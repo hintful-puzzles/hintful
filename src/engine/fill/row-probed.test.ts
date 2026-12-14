@@ -13,6 +13,8 @@ import {
 } from "../contract/desc-error.ts";
 import type { Color } from "../contract/types.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
+import { describeParams } from "../game-id/param-label.ts";
+import { paramsError } from "../game-id/params.ts";
 import { CURSOR_LEFT, CURSOR_SELECT, CURSOR_SELECT2 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
@@ -47,6 +49,54 @@ describe("a probed clue kind at the board", () => {
     expect(board.held).toHaveLength(4);
     expect(score(board)).toEqual([]);
     expect(Array.from(board.values)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("writes its fields by their letters, and reads them in any order", () => {
+    const full = { ...P, variations: ["blanks"] };
+    expect(game.encodeParams(full, true)).toBe("c4p4t3bm");
+    expect(game.encodeParams(P, false)).toBe("c4p4t3Bm");
+    const decoded = game.decodeParams("Mt5p3c6b");
+    expect(decoded).toEqual({
+      ...P,
+      w: 3,
+      variations: ["blanks", "no duplicates"],
+      sizes: { colors: 6, tries: 5 },
+    });
+    // A field a string leaves out is its default, a variation off.
+    expect(game.decodeParams("p5")).toEqual({
+      ...P,
+      w: 5,
+      sizes: { colors: 4, tries: 6 },
+    });
+    expect(() => game.decodeParams("c4x")).toThrow('have a "x"');
+  });
+
+  it("names a board by its row and its rows, or by its own name", () => {
+    const titles = game.menu.boards.map((p) => game.menu.title?.(p) ?? null);
+    expect(titles).toEqual(["Small", null]);
+    expect(describeParams(game, game.menu.boards[1])).toBe("5x8, 6 colors");
+  });
+
+  it("has no grid to turn, and the dialog fields of its settings alone", () => {
+    expect(game.transposeParams).toBeUndefined();
+    expect(game.paramConfig.map((i) => i.name)).toEqual([
+      "Colors",
+      "Places",
+      "Guesses",
+      "Allow blanks",
+      "No duplicates",
+    ]);
+  });
+
+  it("refuses the boards no deal can be made of", () => {
+    const distinct = { ...P, variations: ["no duplicates"] };
+    expect(paramsError(game, distinct, true)).toBeNull();
+    expect(paramsError(game, { ...distinct, w: 5 }, true)).toBe(
+      "Colors must be at least 5 with no duplicates.",
+    );
+    expect(
+      paramsError(game, { ...P, w: 1001, sizes: { colors: 4, tries: 10 } }, true),
+    ).toBe("Places times guesses must be at most 10000.");
   });
 
   it("is a board of one row, which its params allow", () => {
@@ -319,6 +369,28 @@ describe("the row being written", () => {
     press("2", "3", CURSOR_SELECT, SUBMIT);
     expect(ui.ready).toBe(false);
     expect(score(board())).toEqual([]);
+  });
+
+  it("sends a row with blanks where the board takes them, one value at least", () => {
+    const blanks = { ...P, variations: ["blanks"] };
+    const { ui, press, board, say } = play(blanks);
+    press(SUBMIT);
+    expect(score(board())).toEqual([]);
+    press("1");
+    expect(say()).toBe("Guess 1 of 3: ready to submit.");
+    press(SUBMIT);
+    expect(score(board())).toEqual([[[1, 0, 0, 0], 1, 1]]);
+    expect(ui.entries).toEqual([0, 0, 0, 0]);
+    expect(() => write([0, 0, 0, 0], board())).toThrow("no row");
+  });
+
+  it("finds no repeat among a row's blanks", () => {
+    const both = { ...P, variations: ["blanks", "no duplicates"] };
+    const { press, board, say } = play(both, [1, 2, 3, 4]);
+    press("1");
+    expect(say()).toBe("Guess 1 of 3: ready to submit.");
+    press(SUBMIT);
+    expect(score(board())).toHaveLength(1);
   });
 
   it("offers a Submit key beside the values", () => {

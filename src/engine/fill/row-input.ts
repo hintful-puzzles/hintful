@@ -39,6 +39,7 @@ import type { FillUi } from "./play.ts";
 import type { RowRender } from "./render/rows.ts";
 import type { FillDrawState } from "./render.ts";
 import {
+  filledEnough,
   mayHold,
   type RowProbe,
   rowLimit,
@@ -77,7 +78,7 @@ export function rowPlay<C extends Clues<C> & object>(
   const readyOn =
     (b: FillBoard<C>) =>
     (entries: readonly number[]): boolean =>
-      entries.every((v) => v !== 0) && broken(b, entries) === null;
+      filledEnough(rows, b, entries) && broken(b, entries) === null;
 
   const submit = (b: FillBoard<C>, ui: RowUi): FillMove | null =>
     ui.ready && rowOutcome(rows, b) === "ongoing"

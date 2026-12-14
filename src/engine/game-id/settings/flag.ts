@@ -6,7 +6,7 @@ import type { ParamConfigItem } from "../../contract/game.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
 import { modifierItem } from "../modifier.ts";
 import { type OnlyOf, onlyWith } from "../only.ts";
-import { flag as flagSegment, num } from "../params-codec.ts";
+import { flag as flagSegment, num, type ParamsSegment } from "../params-codec.ts";
 import { beyond, type SizeBounds } from "./bounds.ts";
 import {
   type AnySetting,
@@ -24,8 +24,10 @@ import {
  * variation, the variation of its id, with the variation's rule; else the
  * deal reads it. Upstream's bytes may write it where off instead, as its
  * letter and `0`, absent read as on (`written: off`), or as its letter alone,
- * absent read as on, and on by default (`written: offAlone`). It may be on by
- * default on a board narrower than `onBelow`. */
+ * absent read as on, and on by default (`written: offAlone`). A variation may
+ * write a letter where it is off too (`offLetter`, upstream guess.c's `b` and
+ * `B`), either read and neither needed. It may be on by default on a board
+ * narrower than `onBelow`. */
 export interface FlagSetting extends SettingBase, SettingField {
   readonly kind: "flag";
   readonly letter: string;
@@ -33,6 +35,7 @@ export interface FlagSetting extends SettingBase, SettingField {
    * the board's size, what it says where it is on or off against it. */
   readonly words?: string | { readonly on: string; readonly off: string };
   readonly written?: "off" | "offAlone";
+  readonly offLetter?: string;
   readonly onBelow?: number;
   readonly gives?: "variation";
   /** Of a flag the deal reads, the symmetry its clues left keep while it is
@@ -120,6 +123,25 @@ export function flagRefusal(
   return null;
 }
 
+/** A flag written by `on` where it is and by `off` where it is not, and off
+ * where a string writes neither. */
+function casedSegment(
+  config: readonly ParamConfigItem<BoardParams>[],
+  kw: string,
+  on: string,
+  off: string,
+): ParamsSegment<BoardParams> {
+  const yes = flagSegment(config, on, kw);
+  const no = flagSegment(config, off, kw, { means: false });
+  return {
+    encode: (p, full) => yes.encode(p, full) || no.encode(p, full),
+    decode(text, i, p) {
+      if (!text.startsWith(off, i)) return yes.decode(text, i, p);
+      return no.decode(text, i, p);
+    },
+  };
+}
+
 export const flag: SettingKind<FlagSetting> = {
   items(s, cx) {
     if (s.gives !== "variation")
@@ -166,6 +188,8 @@ export const flag: SettingKind<FlagSetting> = {
   },
   segments(s, config) {
     if (s.coded === true) return { here: [] };
+    if (s.offLetter !== undefined)
+      return { here: [casedSegment(config, s.kw, s.letter, s.offLetter)] };
     if (s.written === "offAlone")
       return {
         here: [flagSegment(config, s.letter, s.kw, { full: true, means: false })],

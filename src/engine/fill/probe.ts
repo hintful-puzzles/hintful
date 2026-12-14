@@ -47,6 +47,8 @@ export interface Probed {
    * breaking it cannot be submitted. */
   readonly called?: readonly [string, string];
   readonly refused?: Readonly<Record<string, string>>;
+  /** By rows, the variation under which a row may leave squares blank. */
+  readonly blank?: string;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };

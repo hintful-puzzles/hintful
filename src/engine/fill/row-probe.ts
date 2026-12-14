@@ -22,16 +22,27 @@ export interface RowProbe {
   /** By the rule a row breaks, why it cannot be submitted, as the status
    * line says it. */
   readonly refused?: Readonly<Record<string, string>>;
+  /** The variation under which a row may leave squares blank, as long as it
+   * holds one value. The answer never does. */
+  readonly blank?: string;
 }
 
 /** `module`'s probe by rows, or `null` where it probes none. */
 export function rowsOf<C>(module: FillModule<C>): RowProbe | null {
   const { probed } = module;
   if (probed?.row === undefined) return null;
-  const { kind, row, limit, fields, called, refused } = probed;
+  const { kind, row, limit, fields, called, refused, blank } = probed;
   if (limit === undefined || fields === undefined || called === undefined)
     throw new Error("probed row: no limit, fields or name");
-  return { kind, row, limit, fields, called, ...(refused ? { refused } : {}) };
+  return {
+    kind,
+    row,
+    limit,
+    fields,
+    called,
+    ...(refused ? { refused } : {}),
+    ...(blank === undefined ? {} : { blank }),
+  };
 }
 
 /** A board's records of no row yet. */
@@ -76,6 +87,19 @@ export function mayHold<C>(
   return v > 0 && v < 32 && (module.domainOf(sp, board.dealt, c) & (1 << v)) !== 0;
 }
 
+/** Whether a row of `board` may leave a square blank. */
+const takesBlanks = <C>(rows: RowProbe, board: FillBoard<C>): boolean =>
+  rows.blank !== undefined && board.variations.includes(rows.blank);
+
+/** Whether `row` leaves no square blank that must hold a value: none, or
+ * where the board takes blanks, one holding a value. */
+export const filledEnough = <C>(
+  rows: RowProbe,
+  board: FillBoard<C>,
+  row: readonly number[],
+): boolean =>
+  takesBlanks(rows, board) ? row.some((v) => v !== 0) : row.every((v) => v !== 0);
+
 /** The board with `row` written and scored, `kept` the squares whose values
  * the player holds over into the next. */
 export function writeRow<C>(
@@ -93,7 +117,8 @@ export function writeRow<C>(
   const cells = elementsOf(module, sp);
   if (
     row.length !== cells.length ||
-    !cells.every((c) => mayHold(module, board, sp, c, row[c]))
+    !filledEnough(rows, board, row) ||
+    !cells.every((c) => row[c] === 0 || mayHold(module, board, sp, c, row[c]))
   )
     throw new Error(`edit: no row ${row}`);
   if (!kept.every((c) => cells.includes(c)))

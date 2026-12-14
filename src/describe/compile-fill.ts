@@ -9,6 +9,7 @@
  * `clueMax`.
  */
 
+import { givesWidth } from "../engine/game-id/settings/number.ts";
 import { compileExpr } from "./compile-expr.ts";
 import {
   type ClueKind,
@@ -243,6 +244,8 @@ function dealOf(
   if (tierFlag !== null) letters.claim(tierFlag.letter, "tierFlag");
   const unusedLetters = json.unusedLetters ?? null;
   const sizeLetters = json.sizeLetters ?? null;
+  if (json.anyOrder === true && !settings.some(givesWidth))
+    throw new CompileError("anyOrder: of params whose width a setting `w` writes");
   const unnamedTier =
     json.unnamedTier === undefined
       ? null
@@ -278,6 +281,7 @@ function dealOf(
     ...present("unusedLetters", unusedLetters),
     ...present("unnamedTier", unnamedTier),
     ...present("sizeLetters", sizeLetters),
+    ...present("anyOrder", json.anyOrder ?? null),
     ...present("tierAliases", tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
     ...present("latin", latin),

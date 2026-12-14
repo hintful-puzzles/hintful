@@ -28,7 +28,12 @@ import {
 } from "../game-id/settings/bounds.ts";
 import { choiceOf, leastWords } from "../game-id/settings/choice.ts";
 import { dealOn, isFlag, noBoardWith, variationsOf } from "../game-id/settings/flag.ts";
-import { isNumber, noBoardAt, numberOf } from "../game-id/settings/number.ts";
+import {
+  givesWidth,
+  isNumber,
+  noBoardAt,
+  numberOf,
+} from "../game-id/settings/number.ts";
 import {
   type BoardParams,
   gridSize,
@@ -246,6 +251,9 @@ export interface FillDeal extends SettingDeal {
   /** The letters the grid's width and height are each written after, where
    * the params are not `WxH` (`w8h8`). */
   readonly sizeLetters?: readonly [string, string];
+  /** The params' fields are read in any order, one given again as its last
+   * (upstream guess.c): on a board whose width a setting gives. */
+  readonly anyOrder?: true;
   /** A bare letter older IDs write for a tier, by its index: read, never
    * written. */
   readonly tierFlag?: TierFlag;
@@ -521,32 +529,37 @@ export function fillParams(
     );
   const itemsOf = (after: "size" | "tier") =>
     placed(after).flatMap((s) => kindOf(s).items(s, cx));
+  // A setting that gives the width writes it where it stands, and the params
+  // and the dialog have no grid size of their own.
+  const rowed = deal.settings.some(givesWidth);
   const paramConfig: ParamConfigItem<FillParams>[] = [
     ...(grid !== null
       ? kindOf(grid).items(grid, cx)
-      : deal.square === true
-        ? [
-            {
-              kw: "grid-size",
-              name: "Grid size",
-              type: "string" as const,
-              doc: `Width and height of the grid, which is square.${least}`,
+      : rowed
+        ? []
+        : deal.square === true
+          ? [
+              {
+                kw: "grid-size",
+                name: "Grid size",
+                type: "string" as const,
+                doc: `Width and height of the grid, which is square.${least}`,
+                ...sizeBounds,
+                label: {
+                  slot: "size" as const,
+                  words: (p: FillParams) => `${p.w}x${p.w}`,
+                },
+                get: (p: FillParams) => String(p.w),
+                set: (p: FillParams, v: string) => {
+                  p.w = p.h = parseConfigInt(v);
+                },
+              },
+            ]
+          : dimensionParamConfig<FillParams>({
+              doc: `Size of the grid in squares.${step === 2 ? " Both must be even." : ""}${least}`,
               ...sizeBounds,
-              label: {
-                slot: "size" as const,
-                words: (p: FillParams) => `${p.w}x${p.w}`,
-              },
-              get: (p: FillParams) => String(p.w),
-              set: (p: FillParams, v: string) => {
-                p.w = p.h = parseConfigInt(v);
-              },
-            },
-          ]
-        : dimensionParamConfig<FillParams>({
-            doc: `Size of the grid in squares.${step === 2 ? " Both must be even." : ""}${least}`,
-            ...sizeBounds,
-            ...heightBounds,
-          })),
+              ...heightBounds,
+            })),
     ...itemsOf("size"),
     // A game of one tier has no tier to choose, or to write.
     ...(tiers.length > 1 ? [difficultyItem<FillParams>(tiers, "diff")] : []),
@@ -585,12 +598,14 @@ export function fillParams(
     if (offered === null || offered.includes(wanted)) return wanted;
     return offered.find((t) => t > wanted) ?? offered.at(-1) ?? wanted;
   };
-  const codec = paramsCodec(unread, [
+  const segments = [
     ...(grid !== null
       ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
-      : deal.square === true
-        ? [size(paramConfig, "grid-size")]
-        : gridSegments(paramConfig, deal.sizeLetters)),
+      : rowed
+        ? []
+        : deal.square === true
+          ? [size(paramConfig, "grid-size")]
+          : gridSegments(paramConfig, deal.sizeLetters)),
     ...here("size"),
     // After the settings written with the size: upstream's Rectangles
     // writes its `a` after its `e`.
@@ -603,7 +618,11 @@ export function fillParams(
     ...unused("tier"),
     ...here("tier"),
     ...segmentsOf.flatMap((x) => (x.last === undefined ? [] : [x.last])),
-  ]);
+  ];
+  const codec =
+    deal.anyOrder === true
+      ? paramsCodec(unread, [], segments)
+      : paramsCodec(unread, segments);
   return {
     paramConfig,
     encodeParams: codec.encodeParams,

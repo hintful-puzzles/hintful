@@ -240,7 +240,8 @@ export const sizeOf =
     // default counts from its least.
     const sizes: Record<string, number> = Object.fromEntries(
       named
-        .filter(([, s]) => s.gives === "size")
+        // The width is the board's own, written as `WxH`.
+        .filter(([n, s]) => s.gives === "size" && n !== "w")
         .map(([n, s]) => {
           const least = json.sizes[n]?.min ?? 0;
           if (s.kind === "choice") return [n, least + (s.default ?? 0)];
@@ -334,19 +335,27 @@ export function menuOf(
   json: DescriptionJson,
   p: Pick<
     PlayJson,
-    "boards" | "boardTiers" | "boardSkips" | "variants" | "more" | "defaultTier"
+    | "boards"
+    | "boardTiers"
+    | "boardSkips"
+    | "variants"
+    | "more"
+    | "defaultTier"
+    | "boardNames"
   > & {
     byDefault?: string;
   },
 ): string[] {
   const { boards, byDefault, defaultTier, boardTiers, boardSkips, variants, more } = p;
+  const { boardNames } = p;
   if (
     byDefault === undefined &&
     defaultTier === undefined &&
     boardTiers === undefined &&
     boardSkips === undefined &&
     variants === undefined &&
-    more === undefined
+    more === undefined &&
+    boardNames === undefined
   )
     return [];
   const tiers = json.tiers ?? [];
@@ -439,6 +448,14 @@ export function menuOf(
         }),
     variants: (variants ?? []).map((v) => atTier(v, "variants")),
     ...(more === undefined ? {} : { more: more.map((v) => atTier(v, "more")) }),
+    ...(boardNames === undefined
+      ? {}
+      : {
+          names: Object.entries(boardNames).map(([b, name]) => ({
+            ...board(b, "boardNames"),
+            name,
+          })),
+        }),
   };
   return [
     "",

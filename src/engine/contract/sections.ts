@@ -55,6 +55,9 @@ export type NotApplicableReasons = { readonly [S in NotApplicableSection]?: stri
 export const SQUARE_GRID =
   "The grid is square, so it is the same shape either way round.";
 
+/** The `transposeParams` reason of a game played on one row. */
+export const ONE_ROW = "The board is a single row, which has no other way round.";
+
 /** The `transposeParams` reason of a game played on a hexagon of rows. */
 export const HEXAGON =
   "The grid is a hexagon whose rows lie across it, so turned on its side it would be a different shape.";

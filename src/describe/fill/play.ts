@@ -425,6 +425,7 @@ export function playOf(
     boardSkips,
     variants,
     more,
+    boardNames,
     bounds,
     plain: _plain,
     wash,
@@ -645,6 +646,7 @@ export function playOf(
       boardSkips,
       variants,
       more,
+      boardNames,
     }),
     ...boundsOf(json, bounds),
     ...(hintMarks === undefined

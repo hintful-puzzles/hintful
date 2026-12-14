@@ -2,7 +2,13 @@
  * one the deal reads. */
 
 import { noSuchTier } from "../../contract/difficulty.ts";
-import { atof, formatG, parseConfigInt, parseLeadingFloat } from "../params.ts";
+import {
+  atof,
+  formatG,
+  MAX_BOARD_AREA,
+  parseConfigInt,
+  parseLeadingFloat,
+} from "../params.ts";
 import { num, type ParamsSegment } from "../params-codec.ts";
 import { isFlag, variationsOf } from "./flag.ts";
 import {
@@ -19,7 +25,9 @@ import {
 
 /** A number, written as its letter and the number. Where it `gives` a size,
  * the size of its id, written in a brief ID; else only the deal reads it, a
- * full ID alone writes it, and absent it is read as its default. */
+ * full ID alone writes it, and absent it is read as its default. The size `w`
+ * is the grid's width itself, of a board of one row: the params write no
+ * `WxH`, and a board is named by it. */
 export interface NumberSetting extends SettingBase, SettingField {
   readonly kind: "number";
   readonly letter: string;
@@ -29,8 +37,8 @@ export interface NumberSetting extends SettingBase, SettingField {
    * one. */
   readonly max?: number;
   readonly default: number;
-  /** What a board's name says of it, `{n}` the number and `{percent}` a
-   * hundred times it, rounded. */
+  /** What a board's name says of it, `{n}` the number, `{percent}` a
+   * hundred times it, rounded, and `{id}` the size of that name. */
   readonly words?: string;
   /** It may be any number in its range, not a whole one alone, written as C's
    * `%g` writes it and read as `atof` does (upstream net.c's share of
@@ -46,8 +54,13 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Left out of every ID where it is its default, which an ID without it
    * is read as (upstream sixteen.c's number of shuffles). */
   readonly omitted?: true;
-  /** By a variation's id, the least it may be with the variation on. */
-  readonly least?: Readonly<Record<string, number>>;
+  /** By a variation's id, the least it may be with the variation on: a
+   * number, or the grid's width (upstream guess.c, whose colors are at least
+   * its pegs where none repeats). */
+  readonly least?: Readonly<Record<string, number | "w">>;
+  /** The number setting this times which may be at most the most squares any
+   * board has, where the two are what the board is drawn at. */
+  readonly times?: string;
   /** A full ID's count of `what`, this times the number setting `by`, is at
    * most `most[v]` where the number setting `with` is `v` (Ball Sort's balls:
    * the colors times the tube's height, at most 48 with one empty tube). */
@@ -104,21 +117,31 @@ export const NONE = -1;
 export const isNumber = (s: AnySetting): s is NumberSetting => s.kind === "number";
 
 /** What a board's name says of `s` at `v`, or `null` where it says nothing. */
-const wordsOf = (s: NumberSetting, v: number): string | null =>
+const wordsOf = (s: NumberSetting, v: number, p: BoardParams): string | null =>
   (v === NONE
     ? s.none?.words
     : s.words
         ?.replaceAll("{n}", String(v))
         .replaceAll("{s}", v === 1 ? "" : "s")
-        .replace("{percent}", String(Math.round(v * 100)))) ?? null;
+        .replace("{percent}", String(Math.round(v * 100)))
+        .replace(/\{([a-z]+)\}/g, (m, id) => String(p.sizes?.[id] ?? m))) ?? null;
+
+/** Whether `s` gives the grid's width, on a board of one row. */
+export const givesWidth = (s: AnySetting): boolean =>
+  isNumber(s) && s.gives === "size" && s.id === "w";
 
 /** The value `s` has on board `p`. */
-export const numberOf = (s: NumberSetting, p: BoardParams): number =>
-  s.gives === "size" ? (p.sizes?.[s.id] ?? s.default) : dealValue(p, s.id, s.default);
+export const numberOf = (s: NumberSetting, p: BoardParams): number => {
+  if (givesWidth(s)) return p.w;
+  return s.gives === "size"
+    ? (p.sizes?.[s.id] ?? s.default)
+    : dealValue(p, s.id, s.default);
+};
 
 /** Sets `s` to `v` on `p`. */
 function setNumber(s: NumberSetting, p: BoardParams, v: number): void {
-  if (s.gives === "size") p.sizes = { ...p.sizes, [s.id]: v };
+  if (givesWidth(s)) p.w = v;
+  else if (s.gives === "size") p.sizes = { ...p.sizes, [s.id]: v };
   else setDealValue(p, s.id, v);
 }
 
@@ -166,11 +189,13 @@ export function numberRefusal(
     if (most !== undefined && v * numberOf(other(crowded.by), p) > most)
       return `With ${w.name.toLowerCase()} at ${at}, a board can have at most ${most} ${crowded.what}.`;
   }
-  for (const [variation, least] of Object.entries(s.least ?? {}))
+  for (const [variation, bound] of Object.entries(s.least ?? {})) {
+    const least = bound === "w" ? p.w : bound;
     if (variationsOf(p).includes(variation) && v < least) {
       const by = cx.deal.settings.filter(isFlag).find((x) => x.id === variation);
       return `${s.name} must be at least ${least} with ${(by?.name ?? variation).toLowerCase()}.`;
     }
+  }
   // A tier's bounds hold of the board a deal makes, which only a full ID's
   // tier names.
   if (full)
@@ -180,7 +205,7 @@ export function numberRefusal(
         ((t.min !== undefined && v < t.min) || (t.under === "area" && v >= area))
       )
         return noSuchTier(
-          `${puzzleWords(cx, p)} with ${wordsOf(s, v) ?? `${s.name} ${v}`}`,
+          `${puzzleWords(cx, p)} with ${wordsOf(s, v, p) ?? `${s.name} ${v}`}`,
           cx.tiers[t.tier],
         );
   return null;
@@ -195,7 +220,7 @@ export function noBoardAt(
   cx: SettingContext,
 ): string {
   const v = numberOf(s, p);
-  return `No ${puzzleWords(cx, p)} has ${wordsOf(s, v) ?? `${s.name.toLowerCase()} ${v}`}.`;
+  return `No ${puzzleWords(cx, p)} has ${wordsOf(s, v, p) ?? `${s.name.toLowerCase()} ${v}`}.`;
 }
 
 /** What `s` is on board `p` where its ID leaves it out. */
@@ -227,6 +252,9 @@ const decimalSegment = (s: NumberSetting): ParamsSegment<BoardParams> => ({
 
 export const number: SettingKind<NumberSetting> = {
   items(s, cx) {
+    const partner = cx.deal.settings.filter(isNumber).find((x) => x.id === s.times);
+    if (s.times !== undefined && partner === undefined)
+      throw new Error(`settings: no number ${s.times}`);
     return [
       {
         kw: s.kw,
@@ -236,8 +264,11 @@ export const number: SettingKind<NumberSetting> = {
         // The dialog's bounds would refuse a negative number, which is `NONE`;
         // `numberRefusal` holds the others to the range.
         ...(s.none === undefined ? { bounds: { min: s.min, max: s.max } } : {}),
+        ...(partner === undefined
+          ? {}
+          : { area: { times: partner.kw, max: MAX_BOARD_AREA } }),
         label: {
-          slot: "tail",
+          slot: givesWidth(s) ? "size" : "tail",
           words(p) {
             const usual =
               typeof s.unsaid === "number"
@@ -250,7 +281,7 @@ export const number: SettingKind<NumberSetting> = {
                       ? s.default
                       : null;
             const v = numberOf(s, p);
-            return v === usual ? null : wordsOf(s, v);
+            return v === usual ? null : wordsOf(s, v, p);
           },
         },
         get: (p) =>
@@ -303,6 +334,8 @@ export const number: SettingKind<NumberSetting> = {
     };
   },
   start(s, p, board) {
+    // The width is the preset board's own.
+    if (givesWidth(s)) return;
     const v = s.gives === "size" ? board.sizes?.[s.id] : board.settings?.[s.id];
     setNumber(s, p, v ?? s.default);
   },

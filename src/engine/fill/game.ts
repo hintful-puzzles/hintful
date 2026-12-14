@@ -6,18 +6,15 @@
  * registers the game (`describe/sources.ts`, `bornFiles`).
  */
 
-import type { Game, PresetBoards } from "../contract/game.ts";
+import type { Game } from "../contract/game.ts";
 import { type MarkRole, SQUARE } from "../contract/hint-words.ts";
-import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
+import { HEXAGON, ONE_ROW, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
+import { givesWidth } from "../game-id/settings/number.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
-import {
-  describedSpace,
-  type GridSpace,
-  inHexagon,
-} from "../solve/describe-runtime.ts";
+import { type GridSpace, inHexagon } from "../solve/describe-runtime.ts";
 import {
   type AnswerReading,
   clearMistakes,
@@ -54,12 +51,9 @@ import {
   type ClueMax,
   type FillDeal,
   type FillParams,
-  fillParams,
   kindsAt,
   partitionOfKind,
   partKindsOf,
-  sizesOf,
-  startSettings,
   turnedParams,
 } from "./game-id.ts";
 import { inputsOf } from "./game-inputs.ts";
@@ -80,12 +74,12 @@ import { applyMove, type FillMove, fillMoveOf, markAll } from "./notes.ts";
 import { numberInput, typedUi } from "./numbers.ts";
 import { orderOf, toView, viewOf } from "./order.ts";
 import { offKinds } from "./params/settings.ts";
-import type { TallyPreset } from "./params/tally.ts";
 import { partsAim } from "./parts-aim.ts";
 import { geometryOfParts, partsRender } from "./parts-render.ts";
 import { placeAnimLength } from "./place-anim.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillPrefs } from "./prefs.ts";
+import { type Board, type FillMenu, fillPresets } from "./presets.ts";
 import { opensCells } from "./probe.ts";
 import { probePlay } from "./probe-game.ts";
 import { probedHint } from "./probe-hint.ts";
@@ -143,27 +137,7 @@ export interface BornModule<C>
   readonly clueMax: ClueMax<C>;
   readonly boards: readonly Board[];
   /** The preset menu beside its grid of `boards`. */
-  readonly menu?: {
-    readonly default?: Board;
-    /** The tier the default board is dealt at, where it is not the first the
-     * menu offers it at. */
-    readonly defaultTier?: number;
-    readonly tiers: readonly (Board & {
-      readonly first: number;
-      readonly last: number;
-    })[];
-    /** The tiers between a board's first and last the menu leaves out. */
-    readonly skips?: readonly (Board & { readonly tiers: readonly number[] })[];
-    readonly variants: readonly (Board & {
-      readonly variations: readonly string[];
-      readonly diff: number;
-    })[];
-    /** The boards of the "More..." section. */
-    readonly more?: readonly (Board & {
-      readonly variations: readonly string[];
-      readonly diff: number;
-    })[];
-  };
+  readonly menu?: FillMenu;
   /** What the sizes alone cannot say of a board (`play.bounds`). */
   readonly bounds?: BoardBounds;
   /** Whether a board of these sizes has none with the deal flag `setting`
@@ -183,12 +157,6 @@ export interface BornModule<C>
   readonly hintMarks: Readonly<Partial<Record<MarkRole, string>>>;
 }
 
-type Size = { readonly w: number; readonly h: number };
-
-/** A preset board: its size, and the settings it names, the tally by its
- * size, its counts the size's default. */
-type Board = Size & TallyPreset;
-
 /** Whether the status line counts the numbers not yet done with: not a
  * numbered path's, which are placed rather than done with. */
 function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): boolean {
@@ -203,13 +171,6 @@ function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): b
       (module.deal?.tiling !== undefined && kindsAt("faces", module.deal).length > 0))
   );
 }
-
-/** Whether params `p` are those of the board `b`. */
-const isBoard = (p: FillParams, b: Board): boolean =>
-  p.w === b.w &&
-  p.h === b.h &&
-  Object.entries(b.sizes ?? {}).every(([n, v]) => p.sizes?.[n] === v) &&
-  (b.tally === undefined || p.tally?.length === b.tally);
 
 export type FillGame<C> = Game<
   FillParams,
@@ -226,71 +187,8 @@ export function fillGame<C extends Clues<C> & object>(
   id: string,
   module: BornModule<C>,
 ): FillGame<C> {
-  const { play, deal, boards } = module;
-  const byDefault = module.menu?.default ?? boards[0];
-  // A board gives each setting as it names it, else at its default.
-  const sized = (
-    board: Board,
-    diff = 0,
-    variations: readonly string[] = [],
-  ): FillParams =>
-    startSettings(
-      deal,
-      {
-        w: board.w,
-        h: board.h,
-        diff,
-        ...(variations.length === 0 ? {} : { variations }),
-      },
-      board,
-    );
-  // The default board is dealt at the first tier the menu offers it at,
-  // unless the description names another, so a menu that starts a board above
-  // Easy never opens on a board it hides.
-  const defaultTier =
-    module.menu?.defaultTier ??
-    module.menu?.tiers.find((b) => isBoard(sized(byDefault), b))?.first ??
-    0;
-  const defaultParams = (): FillParams => sized(byDefault, defaultTier);
-  const params = fillParams(
-    deal,
-    module.tiers,
-    defaultParams,
-    module.bounds,
-    {
-      noBoard: (p, setting) =>
-        module.noBoard?.(describedSpace([], p.w, p.h), sizesOf(p), setting) ?? false,
-      unreached: (p, values, entry) =>
-        module.unreached?.(describedSpace([], p.w, p.h), values, entry) ?? false,
-    },
-    // A preset's setting where the board is one, else the setting's default.
-    (p, id) =>
-      boards.find((b) => isBoard(p, b))?.settings?.[id] ??
-      sized({ w: p.w, h: p.h }).settings?.[id] ??
-      0,
-  );
-  const boardTiers = module.menu?.tiers ?? [];
-  const variants = module.menu?.variants ?? [];
-  const skips = module.menu?.skips ?? [];
-  const more = module.menu?.more ?? [];
-  const atTier = (list: typeof variants): FillParams[] =>
-    list.map(({ variations, diff, ...board }) => sized(board, diff, variations));
-  const menu: PresetBoards<FillParams> = {
-    boards: boards.map((b) => sized(b)),
-    ...(boardTiers.length === 0
-      ? {}
-      : {
-          tiers: (p: FillParams) => {
-            const got = boardTiers.find((b) => isBoard(p, b));
-            return got === undefined ? null : [got.first, got.last];
-          },
-        }),
-    ...(skips.length === 0
-      ? {}
-      : { skips: (p: FillParams) => skips.find((b) => isBoard(p, b))?.tiers ?? [] }),
-    ...(variants.length === 0 ? {} : { variants: atTier(variants) }),
-    ...(more.length === 0 ? {} : { more: atTier(more) }),
-  };
+  const { play, deal } = module;
+  const { defaultParams, params, menu } = fillPresets(module);
   const notes = play.notes === true;
   const prefs = fillPrefs(module, play);
   const numbered = module.numbers ?? [];
@@ -637,6 +535,7 @@ export function fillGame<C extends Clues<C> & object>(
   const turned = turns === null ? null : turningHint(module);
   // A tiling's corners and pairs are notes of its own.
   const reasoned = play.reasoning === undefined ? null : tilingHint(module);
+  const oneRow = deal.settings.some(givesWidth);
   return {
     id,
     defaultParams,
@@ -644,11 +543,13 @@ export function fillGame<C extends Clues<C> & object>(
     encodeParams: params.encodeParams,
     decodeParams: params.decodeParams,
     validateParams: params.validateParams,
-    ...(deal.square === true
-      ? { notApplicable: { transposeParams: SQUARE_GRID } }
-      : typeof deal.outline?.shape === "string" && deal.outline.shape !== "square"
-        ? { notApplicable: { transposeParams: HEXAGON } }
-        : { transposeParams: turnedParams(deal) }),
+    ...(oneRow
+      ? { notApplicable: { transposeParams: ONE_ROW } }
+      : deal.square === true
+        ? { notApplicable: { transposeParams: SQUARE_GRID } }
+        : typeof deal.outline?.shape === "string" && deal.outline.shape !== "square"
+          ? { notApplicable: { transposeParams: HEXAGON } }
+          : { transposeParams: turnedParams(deal) }),
     paramConfig: params.paramConfig,
 
     ...probing.hooks,

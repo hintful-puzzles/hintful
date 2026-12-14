@@ -1,6 +1,6 @@
 ## Next
 
-2.3e. First check that CI and Gate are green on main.
+2.3f. First check that CI and Gate are green on main.
 
 ## 1. Design
 
@@ -69,14 +69,22 @@ starts.
         fill engine at 2.4. Blank squares are not sent yet (2.3e).
   - [x] 2.3d The drawing (Guess 5, 7): rows with pegs, pictured pieces,
         note blocks, the lost board's answer and the text copy.
-  - [ ] 2.3e Params, IDs and refusals (Guess 1, 10).
+  - [x] 2.3e Params, IDs and refusals (Guess 1, 10), on `guessing`: a number
+        setting `w`, `anyOrder`, `offLetter`, `play.boardNames`,
+        `probed.blank`, `least: w` and `times`.
   - [ ] 2.3f The hint (Guess 9; `typed.gesture` points at the grid's
         unshifted squares, so it moves down by the row's band): the deductions from the scores alone, and
         the probe. First teach `describe-check` to sample rows: it derives no
         score record, so it judged the fixture's one technique "sound on 0
         boards" (2026-12-14), and the fixture states none until then.
   - [ ] 2.3g The flip. Guess states `play.erase: D`, `numbers.zero`,
-        `pictures.labeled` and `pegs`. Differences 2.3d found, for design.md
+        `pictures.labeled` and `pegs`, and its grid's sides are `w` and `h`
+        (`h` of one value). From 2.3e: its width is bounded by `times` alone,
+        so first check that nothing compiled holds a set of cells in 32 bits
+        (the description's `npegs` max of 30 refuses IDs that load today). The
+        Custom dialog's "Allow duplicates" becomes "No duplicates"; a custom
+        board is named "4x10, 6 colors" with blanks a word after, not "+
+        blank". Differences 2.3d found, for design.md
         § "What each flip changed": the answer row is square cells in place of
         slots a row and a half tall in a dark well (six colors in two columns
         of three); the row being written is squares, with no bar beside it; a

@@ -10,7 +10,7 @@ help:
   controls: Type a row and submit it.
 produces: code
 sizes:
-  w: { min: 2, max: 5 }
+  w: { min: 2, max: 10000 }
   h: { min: 1, max: 1 }
   colors: { min: 2, max: 10 }
   tries: { min: 1, max: 20 }
@@ -42,6 +42,7 @@ clues:
       row: peg
       limit: tries
       called: [guess, guesses]
+      blank: blanks
       refused:
         no duplicates.distinct: no number may repeat
 freedom: { kind: query }
@@ -73,10 +74,11 @@ play:
         10: gray
       labeled: true
   pegs: { exact: black, total: total }
-  boards: [4x1c4t6]
+  boards: [4x1c4t6, 5x1c6t8]
+  boardNames: { 4x1c4t6: Small }
   hintMarks:
     ring: the numbers the step acts on.
-sizeLetters: [w, h]
+anyOrder: true
 settings:
   colors:
     kind: number
@@ -89,6 +91,19 @@ settings:
     max: 10
     default: 4
     words: "{n} colors"
+    least: { no duplicates: w }
+  w:
+    kind: number
+    gives: size
+    letter: p
+    kw: places
+    name: Places
+    doc: How many numbers the hidden row holds.
+    min: 2
+    max: 10000
+    default: 4
+    times: tries
+    words: "{n}x{tries}"
   tries:
     kind: number
     gives: size
@@ -99,7 +114,24 @@ settings:
     min: 1
     max: 20
     default: 6
-    words: "{n} guesses"
+  blanks:
+    kind: flag
+    gives: variation
+    letter: b
+    offLetter: B
+    kw: allow-blanks
+    name: Allow blanks
+    words: blanks
+    rule: a guess may leave places empty, as long as it holds a number.
+  no duplicates:
+    kind: flag
+    gives: variation
+    letter: M
+    offLetter: m
+    kw: no-duplicates
+    name: No duplicates
+    words: no duplicates
+    rule: no number repeats, in the answer or in a guess.
 deal:
   answer: a number a square, at random
   tier: the one tier
@@ -107,6 +139,7 @@ deal:
 id:
   - { held: bytes }
 variations:
+  blanks: { add: {} }
   no duplicates:
     add:
       rules:

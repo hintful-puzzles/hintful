@@ -370,3 +370,35 @@ SHALL hold the written rows with their scores.
 
 - **WHEN** the description's pictures may be numbered and the player presses L
 - **THEN** every piece shows its value's glyph, on a finished board too
+
+### Requirement: A row may be written with blanks where a variation allows them
+
+A board probed by rows SHALL be able to name a variation under which a row may
+leave squares empty, as long as one holds a value. The answer SHALL never hold
+an empty square, and an empty square of a row SHALL score nothing and repeat
+nothing.
+
+#### Scenario: One value sent
+
+- **WHEN** the variation is on and the player submits a row holding one value
+- **THEN** the row is scored by that value alone
+
+### Requirement: A board of one row is sized by a setting that gives its width
+
+A fill description of a one-row board SHALL be able to write its width by a
+letter, as a setting in the params and the Custom dialog, in place of the
+grid's `WxH`, with no transpose offered. It SHALL be able to read its params
+fields in any order, to write a variation by one letter where it is on and
+another where it is off, to hold a number to at least the width under a
+variation, to hold the width times another size to the most squares a board may
+have, and to name boards of its menu.
+
+#### Scenario: Fields out of order
+
+- **WHEN** a params string writes its fields in another order than the game's
+- **THEN** it opens the board it names
+
+#### Scenario: Too few values to fill the row without repeating
+
+- **WHEN** a board that repeats no value has fewer values than squares
+- **THEN** it is refused, naming the least there may be

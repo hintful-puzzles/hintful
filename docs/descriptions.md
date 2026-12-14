@@ -554,7 +554,9 @@ description author acts on:
   setting of kind `span`, which the ID and Custom give in place of the
   width and height. A fewest and a most the player names as one (`3-6`,
   the `sounding` fixture's stones) are a setting of kind `range`. Params
-  upstream wrote with the sides after letters (`w8h8`) state `sizeLetters`.
+  upstream wrote with the sides after letters (`w8h8`) state `sizeLetters`. A
+  board of one row writes its width by a number setting `w` in the settings'
+  order, with `anyOrder` where upstream read its fields in any.
   A game of one tier offers no difficulty and writes none. A kind dealt one
   in a group (`deal.oneIn`, the `framing` fixture) is moved inside its
   group at the search tier while the search meets another answer, and a

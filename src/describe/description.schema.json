@@ -1195,6 +1195,11 @@
                 "additionalProperties": { "type": "string", "minLength": 1 },
                 "description": "Of a kind at the board: by each rule a row may break (`<variation>.<rule>` for a variation's), why the row cannot be submitted, as the status line says it after the row's number."
               },
+              "blank": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Of a kind at the board: the variation under which a row may leave squares blank, as long as it holds one value (Guess's `Allow blanks`). The answer never has a blank."
+              },
               "does": {
                 "type": "string",
                 "minLength": 1,
@@ -3668,6 +3673,11 @@
                 }
               ]
             },
+            "boardNames": {
+              "type": "object",
+              "description": "A fill game's names for boards of `boards`, by the board as written there: the menu calls it that in place of its params' words (Guess's `Standard`).",
+              "additionalProperties": { "type": "string", "minLength": 1 }
+            },
             "hintMarks": {
               "type": "object",
               "description": "What each mark of the hint means in this game (`Game.hint.marks`), which the help's `{{hint-marks}}` lists. A game born from its description (`catalog:`) states the roles its steps draw.",
@@ -4415,6 +4425,10 @@
           "items": { "type": "string", "pattern": "^[a-z]$" },
           "minItems": 2,
           "maxItems": 2
+        },
+        "anyOrder": {
+          "const": true,
+          "description": "A fill game's params fields are read in any order, one given again as its last (Guess's `c6p4g10Bm`): on a board of one row, whose width a number setting `w` writes by its letter."
         },
         "tierLetters": {
           "type": "string",
@@ -6936,6 +6950,11 @@
               "enum": ["off", "offAlone"],
               "description": "Written where it is off, absent read as on: `off` as its letter and 0 (Mosaic's `h0`); `offAlone` as its letter alone, the flag on by default (Tracks' `o`)."
             },
+            "offLetter": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]$",
+              "description": "With `gives: variation`, a letter written where it is off (Guess's `B` beside `b`): either is read, and a string with neither is off."
+            },
             "symmetry": {
               "$ref": "#/$defs/symmetry",
               "description": "Of a flag only the deal reads, the symmetry the clues left keep while it is on (`deal.symmetric`)."
@@ -7083,15 +7102,18 @@
             },
             "words": {
               "type": "string",
-              "description": "`{n}` the number, and `{percent}` a hundred times it, rounded."
+              "description": "`{n}` the number, `{percent}` a hundred times it, rounded, and `{id}` the size of that name (`{n}x{tries}`)."
             },
             "least": {
               "type": "object",
-              "description": "By a variation's name, the least it may be with the variation on, where that is more than `min` (ABCD's letters under no diagonal touching).",
+              "description": "By a variation's name, the least it may be with the variation on, where that is more than `min` (ABCD's letters under no diagonal touching), or `w`, the grid's width (Guess's colors with no duplicates).",
               "additionalProperties": {
-                "type": "integer",
-                "minimum": 0
+                "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "w" }]
               }
+            },
+            "times": {
+              "type": "string",
+              "description": "Of the width, a number setting that gives a size: the two multiplied are at most the most squares any board may have (`MAX_BOARD_AREA`), a board probed by rows being drawn that large."
             },
             "crowded": {
               "type": "object",

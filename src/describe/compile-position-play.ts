@@ -31,10 +31,10 @@ import {
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
 import { sizeOf, sumTerms } from "./fill/menu.ts";
+import { numberOut } from "./fill/number-setting.ts";
 import {
   choiceOut,
   flagOut,
-  numberOut,
   type SettingOut,
   type SettingsJson,
 } from "./fill/settings.ts";

@@ -140,3 +140,14 @@ describe("a region size, as upstream palisade.c reads and bounds it", () => {
     expect(noBoardAt(k, at(4, 4, 2), kcx)).toBe("No 4x4 puzzle has regions of size 2.");
   });
 });
+
+describe("a count that leaves squares spare", () => {
+  const mines = size("mines", "Mines", { spare: 9 });
+  const of = (n: number) =>
+    numberRefusal(mines, { w: 4, h: 4, diff: 0, sizes: { mines: n } }, true, cx);
+
+  it("refuses one past the squares less the spare ones", () => {
+    expect(of(7)).toBeNull();
+    expect(of(8)).toBe("There must be at least 9 more squares than mines.");
+  });
+});

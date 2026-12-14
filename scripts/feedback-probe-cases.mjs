@@ -8278,13 +8278,13 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/game.ts",
+    module: "src/engine/fill/presets.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
     cases: [
       {
-        within: "fillGame",
+        within: "fillPresets",
         why: "the rarer boards are left off the menu",
         find: "...(more.length === 0 ? {} : { more: atTier(more) }),",
         replace: "",
@@ -8598,6 +8598,36 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/game-id/settings/flag.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "casedSegment",
+        why: "the letter of a variation off is read by nothing",
+        find: "if (!text.startsWith(off, i)) return yes.decode(text, i, p);",
+        replace: "return yes.decode(text, i, p);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/game-id/settings/number.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "givesWidth",
+        why: "the width's setting writes a size beside the grid, not the width",
+        find: 'isNumber(s) && s.gives === "size" && s.id === "w";',
+        replace: "false;",
+      },
+      {
+        within: "numberRefusal",
+        why: "a least that is the width holds nothing",
+        find: 'const least = bound === "w" ? p.w : bound;',
+        replace: 'const least = bound === "w" ? 0 : bound;',
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/row-probe.ts",
     testedVia: [
       "src/engine/fill/edit.ts",
@@ -8609,6 +8639,12 @@ export const MODULES = [
         why: "the board takes a row past its limit before it is lost",
         find: 'return written.length >= rowLimit(rows, board) ? "lost" : "ongoing";',
         replace: 'return written.length > rowLimit(rows, board) ? "lost" : "ongoing";',
+      },
+      {
+        within: "filledEnough",
+        why: "a board taking blanks sends a row of nothing but blanks",
+        find: "takesBlanks(rows, board) ? row.some((v) => v !== 0) : row.every((v) => v !== 0);",
+        replace: "takesBlanks(rows, board) || row.every((v) => v !== 0);",
       },
       {
         within: "writeRow",
