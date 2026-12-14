@@ -1,10 +1,9 @@
 ## Next
 
-2.5: the planner `untangles`. A board of points has Solve and `hasNoSolution`
-from the engine already (`game.ts`), so the planner gives neither. The layout
-modules are the library `engine/points/`. A hand-written game that imports
-from `engine/position/` is read as playing on that board (`enrollment.ts`)
-and fails the sweeps, so what it still imports of 2.5 stays out of there.
+2.6, the flip. The hint is written and held in the `webbing` fixture's
+description: copy its `phrases`, `steps`, `hint` and `play.hintMarks` over the
+game's. The search is `engine/points/untangle.ts`; the hand-written `hint.ts`
+only says its facts, and goes with the flip.
 
 ## 1. The gap list
 
@@ -23,7 +22,7 @@ its schema text and its guide (design.md § "Decisions" 4).
       layout. Verify: planar by construction, never dealt finished.
 - [x] 2.4 Layouts and Solve: `planar.ts` and `solution.ts` moved, Solve a
       `line` of `place`, `hasNoSolution`.
-- [ ] 2.5 The planner `untangles` (search, endgame, landing moved), its facts
+- [x] 2.5 The planner `untangles` (search, endgame, landing moved), its facts
       and `say` (clause terms, `relation: planned`), the snap preference
       passed to `plan`, keep-track, the hint's drag.
 - [ ] 2.6 The flip: delete its TypeScript, `npm run flip -- untangle`,

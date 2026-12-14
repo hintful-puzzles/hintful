@@ -2841,7 +2841,11 @@ moves never listed).
   The lines that cross are the engine's own pass, not a view of the rules: the
   compiled one costs about ten times as much a frame. A description's finish
   that means "no lines cross" must agree with that pass, which the fixture's
-  test holds. The board has no text format. Exemplar: the
+  test holds. The board has no text format. Its hint is the planner
+  `untangles`: a `say` entry gives a step's `spot` and `cleared` marks by the
+  planner's facts of those names, since neither is a set of cells, a `clause`
+  term as `{ step, terms, marks }`, and a journey's place in its run by
+  `relation: planned`. Exemplar: the
   [`webbing`](../src/engine/testing/fixtures/webbing/webbing.description.yaml)
   fixture.
 - **A list board's numbers are drawn as `cards`**

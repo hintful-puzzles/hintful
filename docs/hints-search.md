@@ -120,11 +120,11 @@ count before and after in one sentence. Exemplar:
 - **Where looking one move ahead thrashes near the end, plan the finish as one
   multi-leg journey**: lift the few pieces causing the trouble and place each
   where it conflicts with nothing
-  ([`untangle/endgame.ts`](../src/games/untangle/endgame.ts)). It keeps the
+  ([`points/endgame.ts`](../src/engine/points/endgame.ts)). It keeps the
   freeze rule, and counts its budget in work, not time, so a hint is the same
   on every machine.
 - **Cap the plan, and end it early once the next request might find something
-  better** (Untangle's `MAX_PLAN_STEPS`). Every step is a fresh measurement,
+  better** (`MAX_PLAN_STEPS` in [`points/untangle.ts`](../src/engine/points/untangle.ts)). Every step is a fresh measurement,
   and the midend recomputes when a plan runs out.
 - **Declare no `hint.keepTrack`.** Without one every move the player makes is
   `"off"`, so any deviation drops the plan and the next request measures again.

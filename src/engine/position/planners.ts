@@ -6,6 +6,7 @@
  */
 
 import type { Relation } from "../contract/hint-words.ts";
+import type { Crossing, Rational } from "../points/points.ts";
 import { INNERS, PART_KINDS } from "../solve/permutation-parts.ts";
 
 /** A fact's value by its kind, a cell as its index and a set of them as
@@ -17,6 +18,10 @@ interface FactKinds {
   readonly cell: number;
   readonly cells: readonly number[];
   readonly relation: Relation | null;
+  /** A place a point may be put, alone in its list, and crossings: marks on
+   * a board of points, which are no formula's. */
+  readonly spot: readonly Rational[];
+  readonly crossings: readonly Crossing[];
 }
 
 /** The compass points of the eight ways a token is sent, clockwise from
@@ -248,6 +253,36 @@ export const PLANNER_FACTS = {
     again: ["none", "another", "later"],
     continues: "flag",
   },
+  /** A move that puts a point of a board of points somewhere, on the plan the
+   * search (`points/untangle.ts`) made, told by: the point, the place it
+   * goes and the crossings of its lines the move clears, how many (`removed`)
+   * and whether any (`some`); what it does to the point's crossings (`how`),
+   * their number `before` and `after` it, and whether fewer (`better`); of a
+   * move that clears none overall, how many the next removes, where that
+   * repays it (`opens`); of a leg of a journey of several points (`told`,
+   * with `legs`, `left` after it, `finishes` and whether it `continues` one),
+   * the points still to move, this one first (`moved`) and left out (`rest`),
+   * and its place in the run (`relation`). */
+  untangles: {
+    point: "cell",
+    spot: "spot",
+    cleared: "crossings",
+    removed: "number",
+    some: "flag",
+    how: ["stay", "all", "some", "cuts", "keeps", "keepsClear", "rises"],
+    before: "number",
+    after: "number",
+    better: "flag",
+    opens: "number",
+    told: ["move", "first", "next", "last"],
+    legs: "number",
+    left: "number",
+    finishes: "flag",
+    continues: "flag",
+    moved: "cells",
+    rest: "cells",
+    relation: "relation",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},
@@ -255,6 +290,10 @@ export const PLANNER_FACTS = {
   string,
   Readonly<Record<string, keyof FactKinds | readonly string[]>>
 >;
+
+/** The sorts a step's marks may name on a board of points beside its points,
+ * each by the kind of the fact that gives it. */
+export const COORDINATE_SORTS = { spot: "spot", cleared: "crossings" } as const;
 
 /** The planners, by the key that names each one's move. */
 export type PlannerName = keyof typeof PLANNER_FACTS;

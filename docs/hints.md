@@ -917,7 +917,7 @@ or a gesture that ends before the step completes throws
   (Crossing, Group, Ascent).
 - **A point on a continuous board must be one a pixel can reach.** Propose
   only spots where the words hold for every landing inside the half-pixel
-  box, at any tile size (`untangle/landing.ts`).
+  box, at any tile size (`engine/points/landing.ts`).
 - **The keyboard is not a gesture.** Its route to every move is held by
   `target-verb.test.ts`, and a game outside the target-verb model owes the
   same in its own tests.

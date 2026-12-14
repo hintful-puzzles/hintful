@@ -2331,7 +2331,9 @@ stream moves every seeded deal, so the hint walks re-record
 on, and the pass that finds which lines cross; `layout.ts` draws such a graph
 with none crossing, from an answer a deal kept or from the lines alone
 (`planar.ts`, a planarity test and a grid drawing; `geometry.ts`, the plane
-geometry). The board that puts points anywhere is the position board's
+geometry). `untangle.ts` plans moves that take crossings off such a board,
+with `endgame.ts`'s journeys of several points near the end and `landing.ts`'s
+account of where a drag can land. The board that puts points anywhere is the position board's
 ([`descriptions.md`](./descriptions.md)).
 
 ## Testing harness

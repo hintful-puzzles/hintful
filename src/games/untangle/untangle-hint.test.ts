@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { HintStep } from "../../engine/contract/game.ts";
 import { NO_MOVE_WORTH_MAKING } from "../../engine/contract/hint-refusal.ts";
 import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { withinReach } from "../../engine/points/landing.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
 import { describeHintPins } from "../../engine/testing/hint-positions.ts";
 import { walkHint, walkPlan } from "../../engine/testing/plan-walk.ts";
@@ -18,7 +19,6 @@ import { itDeep, SLOW_TESTS_ENABLED } from "../../engine/testing/slow.ts";
 import { deduceUntangleHintPlan, say, solvedPlaces } from "./hint.ts";
 import { CROSSING, SPOT, type UntangleMarks, VERTEX } from "./hint-marks.ts";
 import { untangleGame } from "./index.ts";
-import { withinReach } from "./landing.ts";
 import { findCrossings, type UntangleMove, type UntangleState } from "./state.ts";
 
 const isSolved = (s: UntangleState): boolean => untangleGame.status(s) === "solved";

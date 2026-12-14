@@ -12,10 +12,10 @@
 import { describe, expect, it } from "vitest";
 import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../../engine/input/pointer.ts";
 import { Midend } from "../../engine/midend/midend.ts";
+import { TS_MIN } from "../../engine/points/landing.ts";
 import { RecordingDrawing } from "../../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
 import { untangleGame } from "./index.ts";
-import { TS_MIN } from "./landing.ts";
 import { coordLimit } from "./state.ts";
 
 const N = 10;

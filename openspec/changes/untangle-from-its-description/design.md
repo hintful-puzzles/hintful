@@ -153,3 +153,18 @@ The planner's facts: `point` (cell), `spot`, `cleared` (crossings), `moved`
 and `rest` (cells), `how` (the clause's words), `told` (`move`, `first`,
 `next`, `last`), `before`, `after`, `n`, `opens`, `legs`, `left` (numbers),
 `some`, `better`, `finishes` (flags), `relation`.
+
+## The planner `untangles` (2.5, 2026-12-14)
+
+The search, the endgame and the landing moved to `engine/points/`, which the
+hand-written hint says in its own words until the flip; `engine/position/`
+gives them the description's facts. Held to the hand-written hint step by step
+on 40 dealt boards of 6 to 25 points, snapped and not (816 steps: same moves,
+same sentences), then pinned by `position/untangles.test.ts`.
+
+Where the drafts changed: the fact of how many crossings are cleared is
+`removed`, `n` being the number of points; a `continues` fact marks a
+journey's later legs; the last `say` entry has no `when`, as every planner's.
+
+One wording fix, in both descriptions: a move that raises one crossing now
+says "from 1 crossing", not "from 1 crossings".

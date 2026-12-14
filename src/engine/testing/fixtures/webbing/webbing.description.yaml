@@ -93,7 +93,105 @@ deal:
 id:
   - { joins: joined }
   - { circle: [xnum, ynum, denom] }
+# No move is forced, so every step is told by what the planner measured: what
+# the move does to the point's crossings, and on a journey its place in it.
+phrases:
+  spot: "{ring spot: {if better: a better spot | a new spot}}"
+  clearing: "{if some: , clearing {outline cleared: the outlined one | the outlined ones}|}"
+steps:
+  change:
+    ring: point
+    terms:
+      how: [stay, all, some, cuts, keeps, keepsClear, rises]
+      before: number
+      after: number
+      n: number
+      some: flag
+    marks: { outline: [cleared] }
+    wordings:
+      - when: "how = stay"
+        move: "its lines stay clear"
+      - when: "how = all and before = 1"
+        move: "it clears {outline cleared: its only crossing}"
+      - when: "how = all and before = 2"
+        move: "it clears {outline cleared: both of its crossings}"
+      - when: "how = all"
+        move: "it clears {outline cleared: all {before} of its crossings}"
+      - when: "how = some"
+        move: "it clears {outline cleared: the outlined one | the outlined {n}}, leaving {after}"
+      - when: "how = cuts"
+        move: "it cuts its crossings from {before} to {after}{clearing}"
+      - when: "how = keeps"
+        move: "it keeps its crossings at {before}{clearing}"
+      - when: "how = keepsClear"
+        move: "it keeps its lines clear{clearing}"
+      - when: "before = 1"
+        move: "it goes from 1 crossing to {after}{clearing}"
+      - move: "it goes from {before} crossings to {after}{clearing}"
+  clear:
+    ring: [point, spot]
+    terms: { better: flag, change: { clause: [change] } }
+    move: "move {ring point: this point} to {spot}"
+    effect: "{change}"
+  rearrange:
+    ring: [point, spot]
+    terms: { better: flag, change: { clause: [change] }, opens: number }
+    move: "move {ring point: this point} to {spot}"
+    wordings:
+      - when: "opens = 0"
+        look: "No move removes a crossing"
+        effect: "{change}"
+      - effect: "{change}, but frees a move removing {opens}"
+  journeyFirst:
+    ring: [point, spot, all]
+    terms: { better: flag, change: { clause: [change] }, legs: number, finishes: flag }
+    look: "Moving {ring all: these {legs} points} {if finishes: solves the puzzle | clears their lines}"
+    move: "{ring point: this point} goes to {spot}"
+    effect: "{change}"
+  journeyNext:
+    ring: [point, spot, rest]
+    terms: { better: flag, change: { clause: [change] }, left: number }
+    move: "{ring point: this point} goes to {spot}, before {ring rest: the other one | the other {left}}"
+    effect: "{change}"
+  journeyLast:
+    ring: [point, spot]
+    terms: { better: flag, change: { clause: [change] } }
+    move: "{ring point: this point} goes to {spot}"
+    effect: "{change}"
+hint:
+  planner: { untangles: place }
+  say:
+    - step: clear
+      when: "told = move and after < before"
+      ring: &move { point: "{point}", spot: spot }
+      terms:
+        better: better
+        change: &change
+          step: change
+          terms: { how: how, before: before, after: after, n: removed, some: some }
+          marks: { outline: { cleared: cleared } }
+    - step: rearrange
+      when: "told = move"
+      ring: *move
+      terms: { better: better, change: *change, opens: opens }
+    - step: journeyFirst
+      when: "told = first"
+      ring: { point: "{point}", spot: spot, all: "moved" }
+      terms: { better: better, change: *change, legs: legs, finishes: finishes }
+      relation: planned
+    - step: journeyNext
+      when: "told = next"
+      ring: { point: "{point}", spot: spot, rest: "rest" }
+      terms: { better: better, change: *change, left: left }
+      relation: planned
+    - step: journeyLast
+      ring: *move
+      terms: { better: better, change: *change }
+      relation: planned
 play:
+  hintMarks:
+    ring: the point to move and the spot to drop it on, and the points a journey moves after it.
+    outline: the crossings the move clears.
   gestures:
     place:
       point: p

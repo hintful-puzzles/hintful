@@ -799,6 +799,9 @@ export function markedOn({ play }: PlanningJson): {
   const blocks = Object.values(play?.gestures ?? {}).some((g) => "block" in g);
   const marked = { squares: null, onCells: false };
   for (const d of play?.draw ?? []) {
+    // A step's sorts name sets of points, and two places of their own.
+    if ("points" in d)
+      return { sort: "point", striped: false, squares: null, onCells: true };
     if ("tiles" in d && blocks)
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tiles" in d) return { ...marked, sort: d.sort, striped: false, squares: true };

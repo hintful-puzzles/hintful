@@ -8,7 +8,11 @@
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
 import { calloutPieces } from "../engine/hint/stated-clauses.ts";
 import { BUTTON } from "../engine/position/pick-input.ts";
-import { PLANNER_FACTS } from "../engine/position/planners.ts";
+import {
+  COORDINATE_SORTS,
+  PLANNER_FACTS,
+  type PlannerName,
+} from "../engine/position/planners.ts";
 import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param, parsed } from "./compile-position-code.ts";
@@ -153,6 +157,8 @@ const TYPES = {
   cell: "number",
   cells: "readonly number[]",
   relation: "Relation | null",
+  spot: "readonly Rational[]",
+  crossings: "readonly Crossing[]",
 } as const;
 
 /** A fact's kind, or the words it is one of. */
@@ -178,6 +184,22 @@ type FoldsJson = Extract<PlannerJson, { folds: string }>;
 type GathersJson = Extract<PlannerJson, { gathers: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
+type UntanglesJson = Extract<PlannerJson, { untangles: string }>;
+
+/** Whether a fact is a place on a board of points, which no formula reads. */
+const isPlace = (of: string): of is "spot" | "crossings" =>
+  of === "spot" || of === "crossings";
+
+/** Refused unless a gesture puts the point the planner plans putting. */
+function checkUntangles(
+  { json }: PlanningApplied,
+  { untangles: name }: UntanglesJson,
+): void {
+  const gestures = json.play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
+  if (gesture === undefined || !("point" in gesture))
+    throw new CompileError(`hint planner: untangles, and no point is put by ${name}`);
+}
 
 /** The move `name`, which a planner plans. */
 function plannedMove(moves: readonly MoveBinders[], name: string): MoveBinders {
@@ -733,6 +755,13 @@ function followsHead({ json }: PlanningApplied, name: string): string {
   return gesture.tap;
 }
 
+/** What a step's marks and terms are given by: an entry of `say`, or a term
+ * that is another step's clause. */
+type GivenJson = Pick<SayJson, "marks" | "terms">;
+
+/** A term of an entry of `say` that is another step's clause. */
+type ClauseJson = GivenJson & { readonly step: string };
+
 /** The step `entry` gives, as `step-voice.ts` is told it, its marks on what
  * stands on each cell, as `marked` says, or, where it is `waiting`, between
  * the path its ring is on and the one on each cell. */
@@ -748,6 +777,9 @@ function spoken(
   /** The moves of the pick the planner plans, its buttons', where it plans
    * one. */
   buttons: readonly string[] | null,
+  /** The planner's facts that are places on a board of points, by name. */
+  places: ReadonlyMap<string, string>,
+  steps: readonly Step[],
   scope: Map<string, Val>,
   env: Env,
   out: Out,
@@ -771,34 +803,53 @@ function spoken(
   const ringSorts = typeof step.ring === "string" ? null : step.ring;
   if (ringSorts !== null && marked.squares === null && !marked.onCells)
     throw new CompileError(`${where} ring: its step decides several sorts`);
-  // The board draws one only as an outline.
-  const drawn = step.marks.filter(
-    ({ role, sort }) => !(waiting && role === "outline" && sort === WAIT.name),
-  );
-  const ringOwn = typeof step.ring === "string" ? [step.ring] : [];
-  for (const sort of [...ringOwn, ...drawn.map((m) => m.sort)])
-    if (sort !== marked.sort && !marked.onCells)
-      throw new CompileError(
-        `${where}: the board marks ${marked.sort}s, and no ${sort}`,
-      );
-  if (!marked.striped)
-    for (const { role } of step.marks)
-      if (role !== "outline")
+  /** Refuses a step that marks a sort the board does not draw, or in a role
+   * it does not show. */
+  const drawable = (of: Step, ownRing: readonly string[], at: string): void => {
+    // The board draws one only as an outline.
+    const drawn = of.marks.filter(
+      ({ role, sort }) => !(waiting && role === "outline" && sort === WAIT.name),
+    );
+    for (const sort of [...ownRing, ...drawn.map((m) => m.sort)])
+      if (sort !== marked.sort && !marked.onCells)
         throw new CompileError(
-          `${where}: its step's ${role}, which no ${marked.sort} carries`,
+          `${at}: the board marks ${marked.sort}s, and no ${sort}`,
         );
+    if (!marked.striped)
+      for (const { role } of of.marks)
+        if (role !== "outline")
+          throw new CompileError(
+            `${at}: its step's ${role}, which no ${marked.sort} carries`,
+          );
+  };
+  drawable(step, typeof step.ring === "string" ? [step.ring] : [], where);
+  /** The set `src` marks as `sort`: on a board of points, a place is the
+   * planner's fact of that sort, and any other is a set of cells. */
+  const marking = (at: string, sort: string, src: string): string => {
+    const kind = Object.hasOwn(COORDINATE_SORTS, sort)
+      ? COORDINATE_SORTS[sort as keyof typeof COORDINATE_SORTS]
+      : null;
+    if (kind === null || places.size === 0) return set(at, src);
+    if (places.get(src) !== kind)
+      throw new CompileError(
+        `${where} ${at}: a ${sort} is given by the planner's fact of ${kind}, and ${src} is none`,
+      );
+    // A place where the step's type has a cell's index: the engine's speaker
+    // draws this sort as it is.
+    return `(f_${src} as unknown as readonly number[])`;
+  };
   const ringOf = (): string => {
     const { ring } = entry;
     if (ringSorts === null) {
       if (typeof ring !== "string")
         throw new CompileError(`${where} ring: its step decides one sort`);
-      return set("ring", ring);
+      return marking("ring", step.ring as string, ring);
     }
     if (typeof ring === "string")
       throw new CompileError(`${where} ring: its step decides several sorts`);
     sameNames(where, "ring", Object.keys(ring), ringSorts);
     const sets = ringSorts.map((s) => {
-      if (s !== BUTTON.name) return `${s}: ${set(`ring ${s}`, ring[s])}`;
+      if (s !== BUTTON.name) return `${s}: ${marking(`ring ${s}`, s, ring[s])}`;
       // A button is the move's own, by its index in the row.
       if (buttons === null)
         throw new CompileError(
@@ -814,102 +865,131 @@ function spoken(
   };
   const said = [`ring: ${ringOf()}`];
 
-  const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
-    Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
-  );
-  const named = (m: { role: string; sort: string }) => `${m.role} ${m.sort}`;
-  sameNames(where, "mark", given.map(named), step.marks.map(named));
-  const roles = [...new Set(given.map((m) => m.role))].map((role) => {
-    const sets = given
-      .filter((m) => m.role === role)
-      .map((m) => `${m.sort}: ${set(`marks ${named(m)}`, m.src)}`);
-    return `${role}: { ${sets.join(", ")} }`;
-  });
-  if (roles.length > 0) said.push(`marks: { ${roles.join(", ")} }`);
-
-  const terms = entry.terms ?? {};
-  sameNames(
-    where,
-    "term",
-    Object.keys(terms),
-    step.terms.map((t) => t.name),
-  );
-  /** The first of a term's words whose formula holds, as a name. Each formula
-   * is computed only where none before it holds. */
-  const word = (name: string, words: readonly string[]): string => {
-    const at = `${where} terms ${name}`;
-    const given = terms[name];
-    if (typeof given === "string")
-      throw new CompileError(`${at}: its step says one of several words`);
-    const each = Object.entries(given);
-    sameNames(at, "word", Object.keys(given), words);
-    if (each.findIndex(([, src]) => src === "true") !== each.length - 1)
-      throw new CompileError(`${at}: its last word's formula is true, and only its`);
-    const said = Out.fresh("_w");
-    out.emit(`let ${said}: ${words.map((w) => JSON.stringify(w)).join(" | ")};`);
-    each.forEach(([w, src], i) => {
-      const says = `${said} = ${JSON.stringify(w)};`;
-      if (i === each.length - 1) {
-        out.emit(says);
-        return;
-      }
-      const holds = compileExpr(
-        wordsRead(
-          parsed(game, `${where} terms ${name} ${w}`, src),
-          where,
-          wordFacts,
-          scope,
-        ),
-        scope,
-        env,
-        out,
-      );
-      expect(holds, "bool", `${at} ${w}`);
-      out.open(`if (${holds.code}) {`);
-      out.emit(says);
-      out.close();
-      out.open("else {");
+  /** The marks and terms `entry` gives the step `of`, at `where`. */
+  const toldBy = (entry: GivenJson, of: Step, where: string): string[] => {
+    const told: string[] = [];
+    const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
+      Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
+    );
+    const named = (m: { role: string; sort: string }) => `${m.role} ${m.sort}`;
+    sameNames(where, "mark", given.map(named), of.marks.map(named));
+    const roles = [...new Set(given.map((m) => m.role))].map((role) => {
+      const sets = given
+        .filter((m) => m.role === role)
+        .map((m) => `${m.sort}: ${marking(`marks ${named(m)}`, m.sort, m.src)}`);
+      return `${role}: { ${sets.join(", ")} }`;
     });
-    for (let i = 1; i < each.length; i++) out.close();
-    return said;
-  };
-  /** The fact a term of words is given by name, held to have no word the
-   * term lacks. */
-  const fact = (name: string, words: readonly string[]): string => {
-    const given = terms[name] as string;
-    const said = wordFacts.get(given);
-    if (said === undefined)
-      throw new CompileError(
-        `${where} terms ${name}: its step says one of several words, and ${given} is no fact of them`,
-      );
-    for (const w of said)
-      if (!words.includes(w))
-        throw new CompileError(
-          `${where} terms ${name}: ${given} may be ${w}, no word of its`,
+    if (roles.length > 0) told.push(`marks: { ${roles.join(", ")} }`);
+
+    const terms = entry.terms ?? {};
+    sameNames(
+      where,
+      "term",
+      Object.keys(terms),
+      of.terms.map((t) => t.name),
+    );
+    /** The first of a term's words whose formula holds, as a name. Each
+     * formula is computed only where none before it holds. */
+    const word = (name: string, words: readonly string[]): string => {
+      const at = `${where} terms ${name}`;
+      const given = terms[name];
+      if (typeof given !== "object")
+        throw new CompileError(`${at}: its step says one of several words`);
+      const each = Object.entries(given as Readonly<Record<string, string>>);
+      sameNames(at, "word", Object.keys(given), words);
+      if (each.findIndex(([, src]) => src === "true") !== each.length - 1)
+        throw new CompileError(`${at}: its last word's formula is true, and only its`);
+      const said = Out.fresh("_w");
+      out.emit(`let ${said}: ${words.map((w) => JSON.stringify(w)).join(" | ")};`);
+      each.forEach(([w, src], i) => {
+        const says = `${said} = ${JSON.stringify(w)};`;
+        if (i === each.length - 1) {
+          out.emit(says);
+          return;
+        }
+        const holds = compileExpr(
+          wordsRead(
+            parsed(game, `${where} terms ${name} ${w}`, src),
+            where,
+            wordFacts,
+            scope,
+          ),
+          scope,
+          env,
+          out,
         );
-    return `f_${given}`;
+        expect(holds, "bool", `${at} ${w}`);
+        out.open(`if (${holds.code}) {`);
+        out.emit(says);
+        out.close();
+        out.open("else {");
+      });
+      for (let i = 1; i < each.length; i++) out.close();
+      return said;
+    };
+    /** The fact a term of words is given by name, held to have no word the
+     * term lacks. */
+    const fact = (name: string, words: readonly string[]): string => {
+      const given = terms[name] as string;
+      const said = wordFacts.get(given);
+      if (said === undefined)
+        throw new CompileError(
+          `${where} terms ${name}: its step says one of several words, and ${given} is no fact of them`,
+        );
+      for (const w of said)
+        if (!words.includes(w))
+          throw new CompileError(
+            `${where} terms ${name}: ${given} may be ${w}, no word of its`,
+          );
+      return `f_${given}`;
+    };
+    /** The clause a term says in place: one of the steps `ids`, told by its
+     * own marks and terms. */
+    const clause = (name: string, ids: readonly string[]): string => {
+      const at = `${where} terms ${name}`;
+      const given = terms[name];
+      if (typeof given !== "object" || !("step" in given))
+        throw new CompileError(`${at}: its step says another step's clause`);
+      const { step: id } = given as ClauseJson;
+      const inner = ids.includes(id) ? steps.find((s) => s.id === id) : undefined;
+      if (inner === undefined)
+        throw new CompileError(`${at}: ${id} is no step it may say`);
+      drawable(inner, [], at);
+      const said = toldBy(given as ClauseJson, inner, at);
+      return `{ step: ${JSON.stringify(id)}, said: { ${said.join(", ")} } }`;
+    };
+    const values = of.terms.map(({ name, kind }) => {
+      if (Array.isArray(kind))
+        return `${name}: ${typeof terms[name] === "string" ? fact(name, kind) : word(name, kind)}`;
+      if (typeof kind === "object" && "clause" in kind)
+        return `${name}: ${clause(name, kind.clause)}`;
+      const given = terms[name];
+      if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
+        throw new CompileError(`${where}: no formula gives its step's term ${name}`);
+      const v = term(`terms ${name}`, given);
+      // A number held exactly is said as a number while a layer holds it.
+      if (kind === "number" && v.sort.k === "int") {
+        env.used.add("held");
+        return `${name}: held(${v.code})`;
+      }
+      expect(v, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
+      return `${name}: ${v.code}`;
+    });
+    if (values.length > 0) told.push(`terms: { ${values.join(", ")} }`);
+    return told;
   };
-  const values = step.terms.map(({ name, kind }) => {
-    if (Array.isArray(kind))
-      return `${name}: ${typeof terms[name] === "string" ? fact(name, kind) : word(name, kind)}`;
-    const given = terms[name];
-    if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
-      throw new CompileError(`${where}: no formula gives its step's term ${name}`);
-    const v = term(`terms ${name}`, given);
-    // A number held exactly is said as a number while a layer holds it.
-    if (kind === "number" && v.sort.k === "int") {
-      env.used.add("held");
-      return `${name}: held(${v.code})`;
-    }
-    expect(v, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
-    return `${name}: ${v.code}`;
-  });
-  if (values.length > 0) said.push(`terms: { ${values.join(", ")} }`);
+  said.push(...toldBy(entry, step, where));
 
   if (entry.relation === "judged") {
     if (!wordFacts.has("verdict"))
       throw new CompileError(
         `${where} relation: judged, and the planner judges no rival`,
+      );
+    said.push("...(f_relation === null ? {} : { relation: f_relation })");
+  } else if (entry.relation === "planned") {
+    if (!wordFacts.has("told"))
+      throw new CompileError(
+        `${where} relation: planned, and the planner plans no run`,
       );
     said.push("...(f_relation === null ? {} : { relation: f_relation })");
   } else if (entry.relation !== undefined)
@@ -1034,34 +1114,10 @@ export function positionHintBlock(
   if (hint === undefined) return [];
   const { planner, say } = hint;
   const marked = markedOn(applied.json);
-  const [kind, named] =
-    "toggles" in planner
-      ? (["toggles", planner.toggles] as const)
-      : "homing" in planner
-        ? (["homing", planner.homing] as const)
-        : "follows" in planner
-          ? (["follows", planner.follows] as const)
-          : "slides" in planner
-            ? (["slides", planner.slides] as const)
-            : "stages" in planner
-              ? (["stages", planner.stages] as const)
-              : "looks" in planner
-                ? (["looks", planner.looks] as const)
-                : "clears" in planner
-                  ? (["clears", planner.clears] as const)
-                  : "finishes" in planner
-                    ? (["finishes", planner.finishes] as const)
-                    : "reaches" in planner
-                      ? (["reaches", planner.reaches] as const)
-                      : "tours" in planner
-                        ? (["tours", planner.tours] as const)
-                        : "pushes" in planner
-                          ? (["pushes", planner.pushes] as const)
-                          : "folds" in planner
-                            ? (["folds", planner.folds] as const)
-                            : "gathers" in planner
-                              ? (["gathers", planner.gathers] as const)
-                              : (["journeys", planner.journeys] as const);
+  // Each planner is the key that names its move.
+  const kind = (Object.keys(PLANNER_FACTS) as PlannerName[]).find((k) => k in planner);
+  if (kind === undefined) throw new CompileError("hint planner: no planner named");
+  const named = (planner as Readonly<Record<string, unknown>>)[kind] as string;
   const waiting = kind === "follows";
   // A pick plans the moves of its buttons, which bind its places alike.
   const pick = applied.json.play?.gestures[named];
@@ -1078,6 +1134,7 @@ export function positionHintBlock(
   if ("toggles" in planner)
     told = { ...planner, cell: toggledBy(applied, move, planner, env) };
   else if ("homing" in planner) checkHoming(applied, move, planner);
+  else if ("untangles" in planner) checkUntangles(applied, planner);
   else if ("follows" in planner) {
     told = { ...planner, head: followsHead(applied, planner.follows) };
     // A mark has none of them, and the facts say what both moves are of.
@@ -1160,9 +1217,14 @@ export function positionHintBlock(
         `hint planner: ${name} is both a binder of ${move.name} and a fact`,
       );
     // Formulas have no words, and read no relation.
-    if (typeof of === "string" && of !== "relation")
+    if (typeof of === "string" && of !== "relation" && !isPlace(of))
       scope.set(name, { code: `f_${name}`, sort: sorts[of] });
   }
+  const places = new Map(
+    facts.flatMap(([name, of]) =>
+      typeof of === "string" && isPlace(of) ? [[name, of] as const] : [],
+    ),
+  );
   const parted = wordFacts.get("part");
 
   const lines = body(env, 1, (out) => {
@@ -1195,6 +1257,8 @@ export function positionHintBlock(
           waiting,
           wordFacts,
           kind === "folds" ? buttons : null,
+          places,
+          steps,
           scope,
           env,
           out,
@@ -1261,6 +1325,11 @@ export function positionHintBlock(
     "}",
     "",
     `import type { StepClause as SaidStep${"relation" in PLANNER_FACTS[kind] ? ", Relation" : ""} } from "${stepVoice}";`,
+    ...(places.size === 0
+      ? []
+      : [
+          `import type { Crossing, Rational } from "${stepVoice.replace("hint/step-voice.ts", "points/points.ts")}";`,
+        ]),
     "",
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[

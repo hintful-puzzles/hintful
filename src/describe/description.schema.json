@@ -5938,6 +5938,15 @@
                 },
                 {
                   "type": "object",
+                  "description": "`untangles: M`: on a list board drawn as `points`, `M` is the move a `point` gesture puts a point by, and the lines are `draw`'s. The search plans the moves of one point that each clear the most crossings, moving a point toward an untangled drawing where none does, and, once few crossings are left, a journey of several points that clears theirs (`engine/points/untangle.ts`). A move is followed by a drop within half a pixel of the spot that leaves the point's lines crossing the same ones. It gives no Solve and proves nothing lost, which the board does by itself. Its facts are `point`, the point moved; `spot`, where to; `cleared`, the crossings of its lines the move clears, where they are now, `removed` their number and `some` whether any; `how`, what the move does to the point's crossings (`stay`, `all`, `some`, `cuts`, `keeps`, `keepsClear`, `rises`), `before` and `after` their number and `better` whether fewer; `opens`, how many crossings the move after it removes where that repays this one, else 0; `told`, `move` of a move on its own and `first`, `next` or `last` of a journey's leg, with `legs`, `left` after it, `finishes`, `continues`, `moved` (the points still to move, this one first), `rest` (the others) and `relation`, which a step's `relation: planned` reads. A step marks a `spot` with `spot` and `cleared` crossings with `cleared`, by those facts' names. Any game of points put anywhere with lines between them: Untangle.",
+                  "required": ["untangles"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "untangles": { "type": "string" }
+                  }
+                },
+                {
+                  "type": "object",
                   "description": "`journeys: M`: `M` takes a held piece (`play.gestures`) a cell, and the main piece of the `pieces` segment of `id` is where the board is finished from. It searches for a line of the fewest journeys, keeping at most `budget` positions, where pieces of one shape but the main one are alike; past that the hint says the position is out of its reach, and Solve plays from the board as dealt. Whether a piece may step is asked of it alone on the board, and so is whether the main piece finishes it, so other pieces may do nothing but stand in the way: the game has no `lose`, and a test compares its search with its moves on whole positions (`engine/testing/journey-rules.ts`). A plan ends with the main piece's next journey. `hold`'s binder is bound in `say`, and `toward`'s is not. Its facts are `left`, how many journeys are left after this one; `lands`, the cells the piece then covers; `onward`, whether the same piece goes on again before any other needs the room this one leaves; and `waits`, the first cell of the piece that needs it, the moved piece's own where none does.",
                   "required": ["journeys", "budget"],
                   "additionalProperties": false,
@@ -6302,13 +6311,24 @@
                           "additionalProperties": {
                             "$ref": "#/$defs/formula"
                           }
+                        },
+                        {
+                          "type": "object",
+                          "description": "Where the step's term is `{ clause: [steps] }`, one of those steps, told by its own `marks` and `terms` as an entry's are.",
+                          "required": ["step", "terms"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "step": { "type": "string" },
+                            "marks": { "type": "object" },
+                            "terms": { "type": "object" }
+                          }
                         }
                       ]
                     }
                   },
                   "relation": {
-                    "enum": ["oneOf", "judged"],
-                    "description": "`oneOf`: the move is one of several as good (`Relation` in `engine/contract/hint-words.ts`). `judged`, of the planner `clears`: the relation its rival judging gives, which says \"so\" only where every rival was judged lost, and none where it claimed nothing."
+                    "enum": ["oneOf", "judged", "planned"],
+                    "description": "`oneOf`: the move is one of several as good (`Relation` in `engine/contract/hint-words.ts`). `judged`, of a planner that judges rivals: the relation its rival judging gives, which says \"so\" only where every rival was judged lost, and none where it claimed nothing. `planned`, of the planner `untangles`: the move's place in a journey."
                   }
                 }
               }

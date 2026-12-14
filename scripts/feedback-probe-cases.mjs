@@ -1848,6 +1848,30 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/points/untangle.ts",
+    cases: [
+      {
+        within: "Board.land",
+        why: "a spot is planned where a drop within half a pixel crosses other lines",
+        find: "      if (!this.steady(v, p, this.drift)) continue;\n",
+        replace: "",
+      },
+      {
+        within: "followsSpot",
+        why: "a drop that crosses other lines than the spot follows its step",
+        find: "if (!withinReach(got, want)) return false;",
+        replace: "if (!withinReach(got, want)) return true;",
+      },
+      {
+        within: "legOf",
+        why: "a journey's later leg is not marked as continuing it",
+        find: "continues: leg > 0,",
+        replace: "continues: false,",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/pick-input.ts",
     cases: [
       {

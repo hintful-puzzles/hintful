@@ -143,7 +143,7 @@ export const DRAG_THRESHOLD = CIRCLE_RADIUS * 2;
  * the reachable region coincide. */
 export const PLAY_BORDER_INSET = 2;
 /** The clamp margin for a vertex center: blob fully inside the border. */
-export const PLAY_MARGIN = PLAY_BORDER_INSET + CIRCLE_RADIUS;
+const PLAY_MARGIN = PLAY_BORDER_INSET + CIRCLE_RADIUS;
 
 /** Where a drop at pixel `(x, y)` puts a point, on a `w`-square board drawn at
  * `tileSize` with snapping off. Clamped so the vertex blob stays inside the

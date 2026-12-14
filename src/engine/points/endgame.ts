@@ -2,7 +2,7 @@
  * Untangle's endgame: once few crossings are left, find a few points whose
  * re-placement clears every crossing they are in, and where each one goes.
  *
- * A single-point search (`hint.ts`) runs out near the end: every move that
+ * A single-point search (`untangle.ts`) runs out near the end: every move that
  * clears one crossing makes another, and the walk thrashes. A person instead
  * picks out the few points causing the trouble and puts each where its lines
  * cross nothing. This does the same, in two parts.
@@ -22,13 +22,13 @@
  * named by the wedge it opens at one neighbor) rather than over spots, trying a
  * few spots in each, and places the culprit with fewest options first. Each
  * culprit placed joins the settled drawing, and the next is placed against it.
- * The result is checked with the game's exact `cross()`.
+ * The result is checked with the exact crossing test.
  *
  * All the work is counted in candidate spots tested, not time, so a hint is the
  * same on every machine.
  */
 
-import type { Point } from "../../engine/contract/types.ts";
+import type { Point } from "../contract/types.ts";
 import {
   EDGE_GAP,
   pointSpacing,
@@ -37,8 +37,8 @@ import {
   segDist2,
   toRational,
   units,
-} from "../../engine/points/geometry.ts";
-import { cross, type Edge, type RationalPoint } from "./state.ts";
+} from "./geometry.ts";
+import { type Line, type Rational, segmentsMeet } from "./points.ts";
 
 /** The endgame is tried only with at most this many crossings left. */
 export const ENDGAME_CROSSINGS = 30;
@@ -90,7 +90,7 @@ const SPREAD_EPS = 0.25;
 
 export interface EndgameMove {
   vertex: number;
-  to: RationalPoint;
+  to: Rational;
 }
 
 export interface Endgame {
@@ -101,20 +101,20 @@ export interface Endgame {
 }
 
 /** Do edges `e` and `f` share a point? */
-const adjacent = (e: Edge, f: Edge): boolean =>
+const adjacent = (e: Line, f: Line): boolean =>
   f.a === e.a || f.a === e.b || f.b === e.a || f.b === e.b;
 
 /** The crossing pairs as edge indices, tested exactly as `findCrossings` does. */
 function crossingPairs(
-  pts: readonly RationalPoint[],
-  edges: readonly Edge[],
+  pts: readonly Rational[],
+  edges: readonly Line[],
 ): [number, number][] {
   const out: [number, number][] = [];
   for (let i = 0; i < edges.length; i++) {
     for (let j = i + 1; j < edges.length; j++) {
       const e = edges[i];
       const f = edges[j];
-      if (!adjacent(e, f) && cross(pts[f.a], pts[f.b], pts[e.a], pts[e.b]))
+      if (!adjacent(e, f) && segmentsMeet(pts[f.a], pts[f.b], pts[e.a], pts[e.b]))
         out.push([i, j]);
     }
   }
@@ -124,17 +124,18 @@ function crossingPairs(
 /** Does any crossing, tested exactly as `findCrossings` does, have one of
  * `points` at an end? */
 function anyCrossingTouches(
-  pts: readonly RationalPoint[],
-  edges: readonly Edge[],
+  pts: readonly Rational[],
+  edges: readonly Line[],
   points: readonly number[],
 ): boolean {
-  const touches = (e: Edge) => points.includes(e.a) || points.includes(e.b);
+  const touches = (e: Line) => points.includes(e.a) || points.includes(e.b);
   for (let i = 0; i < edges.length; i++) {
     for (let j = i + 1; j < edges.length; j++) {
       const e = edges[i];
       const f = edges[j];
       if (!touches(e) && !touches(f)) continue;
-      if (!adjacent(e, f) && cross(pts[f.a], pts[f.b], pts[e.a], pts[e.b])) return true;
+      if (!adjacent(e, f) && segmentsMeet(pts[f.a], pts[f.b], pts[e.a], pts[e.b]))
+        return true;
     }
   }
   return false;
@@ -143,8 +144,8 @@ function anyCrossingTouches(
 /** How many crossings `v`'s lines make, each pair tested in `findCrossings`'
  * argument order, so the count is the board's own. */
 function lineCrossings(
-  pts: readonly RationalPoint[],
-  edges: readonly Edge[],
+  pts: readonly Rational[],
+  edges: readonly Line[],
   v: number,
 ): number {
   let c = 0;
@@ -155,7 +156,7 @@ function lineCrossings(
       const f = edges[j];
       if (adjacent(e, f)) continue;
       const [hi, lo] = j > i ? [f, e] : [e, f];
-      if (cross(pts[hi.a], pts[hi.b], pts[lo.a], pts[lo.b])) c++;
+      if (segmentsMeet(pts[hi.a], pts[hi.b], pts[lo.a], pts[lo.b])) c++;
     }
   }
   return c;
@@ -163,8 +164,8 @@ function lineCrossings(
 
 /** How many crossings a move takes off the board (negative if it adds). */
 function cutBy(
-  pts: readonly RationalPoint[],
-  edges: readonly Edge[],
+  pts: readonly Rational[],
+  edges: readonly Line[],
   { vertex, to }: EndgameMove,
 ): number {
   const after = pts.slice();
@@ -176,7 +177,7 @@ function cutBy(
  * cleared on its own. */
 function clusters(
   pairs: readonly [number, number][],
-  edges: readonly Edge[],
+  edges: readonly Line[],
 ): [number, number][][] {
   const parent = pairs.map((_, i) => i);
   const find = (i: number): number => {
@@ -208,7 +209,7 @@ function clusters(
  * of them, found by branching on an untouched pair's four points. */
 function hittingSets(
   pairs: readonly [number, number][],
-  edges: readonly Edge[],
+  edges: readonly Line[],
   k: number,
   cap: number,
 ): number[][] {
@@ -285,7 +286,7 @@ function wrongOrder(
 }
 
 interface Candidate {
-  p: RationalPoint;
+  p: Rational;
   u: Point;
 }
 
@@ -303,8 +304,8 @@ class Placer {
   constructor(
     readonly n: number,
     readonly w: number,
-    readonly edges: readonly Edge[],
-    readonly start: readonly RationalPoint[],
+    readonly edges: readonly Line[],
+    readonly start: readonly Rational[],
   ) {
     this.spacing = pointSpacing(n, w);
     this.pointGap = POINT_GAP * this.spacing;
@@ -338,7 +339,7 @@ class Placer {
   place(
     culprits: readonly number[],
     budget: number,
-  ): { pts: RationalPoint[] } | { stuck: number[] } {
+  ): { pts: Rational[] } | { stuck: number[] } {
     const pts = this.start.slice();
     const pu = pts.map(units);
     const settled = this.start.map(() => true);
@@ -399,7 +400,7 @@ class Placer {
    */
   options(
     v: number,
-    pts: readonly RationalPoint[],
+    pts: readonly Rational[],
     pu: readonly Point[],
     settled: readonly boolean[],
   ): Candidate[] {
@@ -579,8 +580,8 @@ class Placer {
  * except that the first is never a frozen point's.
  */
 function orderMoves(
-  start: readonly RationalPoint[],
-  edges: readonly Edge[],
+  start: readonly Rational[],
+  edges: readonly Line[],
   moves: readonly EndgameMove[],
   frozen: readonly boolean[],
 ): EndgameMove[] {
@@ -621,9 +622,9 @@ function orderMoves(
 export function planEndgame(
   n: number,
   w: number,
-  edges: readonly Edge[],
-  pts: readonly RationalPoint[],
-  targets: readonly RationalPoint[] | null,
+  edges: readonly Line[],
+  pts: readonly Rational[],
+  targets: readonly Rational[] | null,
   frozen: readonly boolean[],
 ): Endgame | null {
   const pairs = crossingPairs(pts, edges);

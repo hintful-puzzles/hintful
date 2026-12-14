@@ -10,6 +10,7 @@ import summingYaml from "../engine/testing/fixtures/summing/summing.description.
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import tumblingYaml from "../engine/testing/fixtures/tumbling/tumbling.description.yaml?raw";
 import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
+import webbingYaml from "../engine/testing/fixtures/webbing/webbing.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
 import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
@@ -4697,5 +4698,44 @@ describe("what a board of tiles marks", () => {
       squares: null,
       onCells: true,
     });
+  });
+});
+
+describe("a planner of points put anywhere,", () => {
+  const webbing = loadDescriptionFile(
+    webbingYaml,
+    "webbing.description.yaml",
+  ) as PlanningJson;
+  const hint = webbing.hint as NonNullable<PlanningJson["hint"]>;
+  const [first, ...rest] = hint.say;
+  const said = (over: object): PlanningJson => ({
+    ...webbing,
+    hint: { ...hint, say: [{ ...first, ...over }, ...rest] },
+  });
+  const change = first.terms?.["change"] as object;
+
+  it.each<[string, PlanningJson, string]>([
+    [
+      "a spot that is no fact of the planner",
+      said({ ring: { point: "{point}", spot: "{point}" } }),
+      "a spot is given by the planner's fact of spot",
+    ],
+    [
+      "crossings given by the spot",
+      said({
+        terms: {
+          ...first.terms,
+          change: { ...change, marks: { outline: { cleared: "spot" } } },
+        },
+      }),
+      "a cleared is given by the planner's fact of crossings",
+    ],
+    [
+      "a clause its term may not say",
+      said({ terms: { ...first.terms, change: { ...change, step: "clear" } } }),
+      "clear is no step it may say",
+    ],
+  ])("refuses %s", (_, d, message) => {
+    expect(() => compile(d)).toThrow(message);
   });
 });
