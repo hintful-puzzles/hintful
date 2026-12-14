@@ -24,6 +24,7 @@ import {
   type FillModule,
   type LadderedFillModule,
   spaceOf,
+  writesRows,
 } from "./board.ts";
 import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
 import { applyDone, type DoneMove, isDoneShaped } from "./done.ts";
@@ -320,6 +321,13 @@ function applyNoteMove<C>(
   const notes = board.pencil;
   if (move.type === "set") {
     const c = move.y * board.w + move.x;
+    // Beside rows a square is only noted, and emptying it gives it back every
+    // value it was dealt with.
+    if (move.n === 0 && writesRows(module) && notes !== null) {
+      const pencil = notes.slice();
+      pencil[c] = module.domainOf(spaceOf(module, board), board.dealt, c);
+      return { ...board, pencil };
+    }
     if (!move.pencil || move.n === 0) {
       // A placement is an edit, which clears its cell's notes; an empty
       // value clears them too.

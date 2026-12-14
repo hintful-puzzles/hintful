@@ -19,6 +19,10 @@ space:
   units: []
 answer:
   value: { sort: cell, domain: "range(1, colors)" }
+marks:
+  # What each slot can still hold, the player's own: full as dealt, since no
+  # value is ever placed beside rows.
+  cand: { sort: cell, notation: "set of range(1, colors)" }
 define:
   # How many places of guess k hold number d.
   pegs(k, d): "count(s in cells where peg(k, s) = d)"

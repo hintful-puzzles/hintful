@@ -12,6 +12,7 @@ import {
   pencilKeepHighlightPref,
   stickyPencilPref,
 } from "../hint/pencil-prefs.ts";
+import { notesDealtFull } from "./board.ts";
 import { COUNT_STYLES, countStyleOf } from "./counts.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { sequenceUiOf } from "./sequence-selection.ts";
@@ -43,6 +44,7 @@ export function fillPrefs(
     readonly units: readonly unknown[];
     readonly placing: readonly unknown[];
     readonly deal?: { readonly parts?: unknown };
+    readonly probed?: { readonly row?: string };
   },
   play: FillPlay,
 ): GamePref<FillUi>[] {
@@ -251,7 +253,9 @@ export function fillPrefs(
           noted(stickyPencilPref()),
           noted(pencilKeepHighlightPref()),
           // Full notes leave no square unnoted for the hint to read.
-          ...(play.fullNotes === true ? [] : [noted(candidateReadingPref())]),
+          ...(notesDealtFull({ ...module, play })
+            ? []
+            : [noted(candidateReadingPref())]),
         ]),
     ...(play.numbers?.pictures?.pref === undefined
       ? []

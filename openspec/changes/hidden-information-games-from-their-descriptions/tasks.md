@@ -1,6 +1,6 @@
 ## Next
 
-2.3b.
+2.3c.
 
 ## 1. Design
 
@@ -61,9 +61,9 @@ starts.
   - [x] 2.3a A probed row (S1, S2, Guess 2, 3): `probed.row`, on fixture
         `guessing`, which takes typing in its squares and draws no row until
         2.3c and 2.3d.
-  - [ ] 2.3b The answer row: notes full as dealt and never placed, a
-        narrowing that drops the answer a mistake, no live error from a
-        row's score.
+  - [x] 2.3b The answer row (`writesRows`, on fixture `guessing`): no reveal,
+        Mark-all or walk-of-notes hint, and no typing outside notes until
+        2.3c. 2.3f reads `walk-steps.ts` again for a walk on full notes.
   - [ ] 2.3c The working row (Guess 4, 6, 8): `code-rows.ts` into the fill
         engine, its cursor, holds, note mode by tap, submit and status line.
   - [ ] 2.3d The drawing (Guess 5, 7): scored rows, the answer row's blocks,

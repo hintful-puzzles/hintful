@@ -68,6 +68,7 @@ import {
   type LadderedFillModule,
   paramSpaceOf,
   spaceOf,
+  writesRows,
 } from "./board.ts";
 import { carryInput } from "./carry.ts";
 import { cycleDrag } from "./cycle-drag.ts";
@@ -466,6 +467,14 @@ export function numberInput<
       return UI_UPDATE;
     }
     const pencil = ui.pencilMode && n > 0;
+    // A board of rows places nothing; a value outside notes is the working
+    // row's, which it does not have yet. Emptying a square puts its notes back.
+    if (
+      writesRows(module) &&
+      !pencil &&
+      (n > 0 || noted === module.domainOf(spaceOf(module, b), b.dealt, c))
+    )
+      return noOpEntryResult(ui);
     if (next === null) releaseHighlightAfterEntry(ui);
     else moveOn();
     return pencil

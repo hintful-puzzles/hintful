@@ -8,7 +8,7 @@
 import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
-import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf, writesRows } from "./board.ts";
 import { checkBoard } from "./check.ts";
 import { firstProbe } from "./first-deal.ts";
 import { opensCells, probe } from "./probe.ts";
@@ -236,6 +236,8 @@ export function applyEdit<C>(
     const c = cellOf(set[i]);
     if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
     const v = set[i + 1];
+    if (v !== 0 && writesRows(module))
+      throw new Error(`edit: a board of rows places no value, at cell ${c}`);
     // An opened square has its clue, which only a probe reveals.
     if (opensCells(module.probed) && v === module.probed?.opens)
       throw new Error(`edit: cell ${c} is opened by a probe`);

@@ -23,8 +23,10 @@ import {
   asDealt,
   type FillBoard,
   type FillModule,
+  notesDealtFull,
   ruledValues,
   spaceOf,
+  writesRows,
 } from "./board.ts";
 import { claimedValues } from "./claims.ts";
 import type { CountRecord } from "./counts.ts";
@@ -407,6 +409,9 @@ export function findMistakes<C>(
 ): readonly FillMistake[] {
   const answer = answerOf(module, board);
   if (answer === null || board.dead !== null) return [];
+  // A board of rows that is won or lost shows its answer.
+  const rows = rowsOf(module);
+  if (rows !== null && rowOutcome(rows, board) !== "ongoing") return [];
   if (module.play?.spans !== undefined) return spanMistakes(module, board, answer);
   // A wall of a claim that may still grow is no mistake: it says whose its
   // squares are, which an open edge inside it the answer walls says wrong.
@@ -527,9 +532,15 @@ function noteMistakes<C>(
   const placedElsewhere = (c: number): boolean =>
     module.play?.fullNotes === true &&
     board.values.some((v, d) => d !== c && v === answer[c]);
+  // Beside rows, only the player takes a note off, so a square left none has
+  // lost its answer with the rest.
+  const emptied = (c: number): boolean => writesRows(module) && notes[c] === 0;
   const out: FillMistake[] = [];
   for (let c = 0; c < answer.length; c++)
-    if (!board.fixed[c] && entryMistake(read, c) === "note" && !placedElsewhere(c))
+    if (
+      !board.fixed[c] &&
+      (emptied(c) || (entryMistake(read, c) === "note" && !placedElsewhere(c)))
+    )
       out.push({ cell: c, kind: "note" });
   return out;
 }
@@ -556,7 +567,7 @@ export function clearMistakes<C>(
   const pair: number[] = [];
   const lock: number[] = [];
   const notes: FillMove[] = [];
-  const full = module.play?.fullNotes === true;
+  const full = notesDealtFull(module);
   const emptied = new Set<number>();
   for (let wrong = mistakes; ; ) {
     const fresh = wrong.filter((m) => m.kind === "value" && !emptied.has(m.cell));

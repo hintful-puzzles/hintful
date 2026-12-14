@@ -35,6 +35,7 @@ import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
+import { probedKinds } from "./probed-kinds.ts";
 import { checkReasoning } from "./reasoning.ts";
 import { recordSitesOf } from "./records.ts";
 import { checkSequence } from "./sequence.ts";
@@ -495,7 +496,10 @@ export function playOf(
   const { notes, fullNotes, distinctParts } = notesOf(json, d, env);
   // Features want notes kept full before the walk's steps are asked for.
   checkFeatures(p.numbers, fullNotes);
-  if (notes) checkWalkSteps(json, d, distinctParts, fullNotes);
+  // Notes beside rows are dealt full too, and see no value placed, so their
+  // walk has no step about an unnoted cell or a note to clean.
+  const rows = probedKinds(json).some((k) => json.clues?.[k].probed?.row !== undefined);
+  if (notes) checkWalkSteps(json, d, distinctParts, fullNotes || rows);
   checkSigns(p, d, env);
   checkGaps(p, d, env);
   // A clue is marked done by a press where it is drawn, and the engine finds

@@ -304,3 +304,22 @@ error.
 
 - **WHEN** the last row the board takes is not the answer
 - **THEN** the board is lost and takes no further row
+
+### Requirement: Beside rows, the candidate notes are the player's answer row
+
+A board probed by rows that keeps candidate notes SHALL deal every square its
+whole domain and SHALL place no value: a square narrowed to one value keeps
+that note. Emptying a square SHALL give it back its whole domain. The mistake
+check SHALL report a square whose notes leave out its answer, or hold nothing,
+and nothing once the board is won or lost, and clearing that mistake SHALL give
+the square back its whole domain.
+
+#### Scenario: One value left
+
+- **WHEN** the player narrows a square to one value
+- **THEN** the square holds that note and no value
+
+#### Scenario: Every value ruled out
+
+- **WHEN** every value is ruled out of a square and the player checks
+- **THEN** the square is reported

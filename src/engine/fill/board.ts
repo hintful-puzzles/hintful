@@ -646,7 +646,7 @@ export function newBoard<C>(
     pencil:
       module.play?.notes !== true
         ? null
-        : module.play.fullNotes === true
+        : notesDealtFull(module)
           ? Int32Array.from({ length: w * h }, (_, c) =>
               values[c] === 0 ? module.domainOf(sp, dealt, c) : 0,
             )
@@ -671,6 +671,21 @@ export function newBoard<C>(
       module.play?.order === true ? Int32Array.from({ length: w }, (_, i) => i) : null,
   };
 }
+
+/** Whether the player writes rows and never places a value: the board's
+ * candidate notes are then their own record of what each square can still be,
+ * full as dealt and narrowed only by them. */
+export const writesRows = (module: {
+  readonly probed?: { readonly row?: string };
+}): boolean => module.probed?.row !== undefined;
+
+/** Whether the board's notes are dealt full: kept so as values are placed
+ * (`play.fullNotes`), or beside rows. A square left no note is then one the
+ * player emptied, and never one not yet noted. */
+export const notesDealtFull = (module: {
+  readonly play?: { readonly fullNotes?: true };
+  readonly probed?: { readonly row?: string };
+}): boolean => module.play?.fullNotes === true || writesRows(module);
 
 /** The board as dealt: its fixed cells alone, and no marks, notes, clues
  * marked done, dividers or order of the player's. */

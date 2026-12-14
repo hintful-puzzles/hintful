@@ -30,7 +30,13 @@ import {
   status,
 } from "./answer.ts";
 import { bandKey, pressBadge, pressBand } from "./band.ts";
-import { type Clues, type FillBoard, spaceOf } from "./board.ts";
+import {
+  type Clues,
+  type FillBoard,
+  notesDealtFull,
+  spaceOf,
+  writesRows,
+} from "./board.ts";
 import { buttonGesture } from "./button-gesture.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
@@ -619,7 +625,12 @@ export function fillGame<C extends Clues<C> & object>(
   const planned =
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
-  const walked = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
+  // A board of rows has no hint of its own yet: the walk of notes would end on
+  // a value placed, and none is.
+  const walked =
+    notes && !writesRows(module)
+      ? candidateFill(module, tierOfBoard(module), newUi)
+      : null;
   // A board of turned pieces is hinted by its own walk.
   const turned = turns === null ? null : turningHint(module);
   // A tiling's corners and pairs are notes of its own.
@@ -647,9 +658,9 @@ export function fillGame<C extends Clues<C> & object>(
     ...(keysActAt === null ? {} : { keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
-    // Full notes are never unnoted and strike a placed value as it is
-    // placed, so Mark-all would find nothing to do.
-    ...(!notes || module.play?.fullNotes === true
+    // Notes dealt full are never unnoted, and either strike a placed value as
+    // it is placed or see none placed, so Mark-all would find nothing to do.
+    ...(!notes || notesDealtFull(module)
       ? {}
       : { markAll: (b: FillBoard<C>) => markAll(module, b) }),
     // A held press would become the right button and end a gathering drag.
@@ -681,12 +692,19 @@ export function fillGame<C extends Clues<C> & object>(
     ...loadCheck(module, newState),
     findMistakes: (b) => findMistakes(module, b),
     clearMistakes: (b, mistakes) => clearMistakes(module, b, mistakes),
-    revealOne:
-      play.spans !== undefined
-        ? (b, solved) => revealSpan(module, b, solved)
-        : play.turns !== undefined
-          ? (b, solved) => revealTurn(module, b, solved)
-          : (b, solved) => revealOne(module, b, solved),
+    // A board of rows places no value, so has none to reveal.
+    ...(writesRows(module)
+      ? {}
+      : {
+          revealOne:
+            play.spans !== undefined
+              ? (b: FillBoard<C>, solved: FillBoard<C>) => revealSpan(module, b, solved)
+              : play.turns !== undefined
+                ? (b: FillBoard<C>, solved: FillBoard<C>) =>
+                    revealTurn(module, b, solved)
+                : (b: FillBoard<C>, solved: FillBoard<C>) =>
+                    revealOne(module, b, solved),
+        }),
     // A board of turned pieces has no text copy: its wires are no characters.
     ...(turns !== null ? {} : { textFormat: textOf(module, play, reading) }),
     ...(prefs.length === 0 ? {} : { prefs }),

@@ -35,6 +35,10 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     if (row === undefined || limit === undefined)
       refuse("at the board, with no row and limit");
     if (json.sizes[limit as string] === undefined) refuse(`and ${limit} is no size`);
+    if (Object.values(json.marks ?? {}).some((m) => m.full === true))
+      refuse("by rows, whose notes are dealt full, and `full` would place a value");
+    if (json.play?.hintNotes !== undefined)
+      refuse("by rows, whose notes are dealt full, so no square has none");
     const { says, dug, twins, opens, floods, chords, trap } = stated;
     if ([says, dug, twins, opens, floods, chords, trap].some((x) => x !== undefined))
       refuse("at the board, which takes rows and no more");

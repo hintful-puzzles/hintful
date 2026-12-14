@@ -4962,7 +4962,6 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/answer.ts",
-    testedVia: ["src/generated/engine/testing/fixtures/digging/digging.compiled.ts"],
     cases: [
       {
         within: "answerOf",
@@ -5000,6 +4999,13 @@ export const MODULES = [
         find: "module.tieHolds?.(answer, sp, board.dealt, e) === false",
         replace: "module.tieHolds?.(answer, sp, board.dealt, e) === true",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/digging/digging.compiled.ts"],
+    cases: [
       {
         within: "findMistakes",
         why: "a dead board's marks are called mistakes, which it takes no move to fix",
@@ -8609,6 +8615,54 @@ export const MODULES = [
         why: "a row is written to a board already won or lost",
         find: 'if (rowOutcome(rows, board) !== "ongoing") throw new Error("edit: the board is over");',
         replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/board.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "notesDealtFull",
+        why: "a board of rows deals its slots no notes",
+        find: "module.play?.fullNotes === true || writesRows(module);",
+        replace: "module.play?.fullNotes === true;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "noteMistakes",
+        why: "a slot with every value ruled out passes the check",
+        find: "const emptied = (c: number): boolean => writesRows(module) && notes[c] === 0;",
+        replace: "const emptied = (_c: number): boolean => false;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/notes.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "applyNoteMove",
+        why: "emptying a slot beside rows leaves it no value",
+        find: "if (move.n === 0 && writesRows(module) && notes !== null) {",
+        replace: "if (move.n === -1) {",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/numbers.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "numberInput",
+        why: "a value typed beside rows is placed, which the board refuses",
+        find: "writesRows(module) &&\n      !pencil &&",
+        replace: "writesRows(module) &&\n      pencil &&",
       },
     ],
   },

@@ -1420,7 +1420,10 @@ field the player writes and the size that limits the rows, a move carries the
 row, and its other fields are scored by the formulas its `means` states, so the
 score is said once (`row-probe.ts`, `describe/fill/row-score.ts`). The board is
 won by the row that is the held answer (`held: bytes`) and lost at the limit,
-and a scored row is never a live error. No deal samples a row, so the
+and a scored row is never a live error. Such a board's candidate notes are the
+player's answer row: dealt full, never placed (`writesRows`), a square left
+none as wrong as one that left its answer out, and emptying one puts them all
+back. No deal samples a row, so the
 soundness check judges a technique that reads one on no board. **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,

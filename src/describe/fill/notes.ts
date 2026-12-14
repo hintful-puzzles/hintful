@@ -184,15 +184,15 @@ function distinctPartsOf(json: DescriptionJson, env: Env): string[] {
  * description words the walk's steps that say how far (`WALK_STEPS`), each
  * over the terms the walk supplies and the board's sizes; and where a unit
  * holds a value more than once, the step its cull says (`REPEAT_STEPS`).
- * Notes kept full leave no cell unnoted, so their walk has no step about one.
+ * Notes dealt full leave no cell unnoted, so their walk has no step about one.
  */
 export function checkWalkSteps(
   json: DescriptionJson,
   d: Description,
   distinctParts: readonly string[],
-  fullNotes: boolean,
+  dealtFull: boolean,
 ): void {
-  const walkSteps = walkStepsOf(fullNotes);
+  const walkSteps = walkStepsOf(dealtFull);
   // Every variation's units, as the compiled module lists them.
   const { units } = d.json.space;
   const lines = units.every((u) => u === "rows" || u === "cols" || u === "lines");
@@ -232,7 +232,7 @@ export function checkWalkSteps(
       !spokenBy.has(s.id)
     )
       throw new CompileError(
-        `steps ${s.id}: the walk reads no step of that name${fullNotes && Object.hasOwn(WALK_STEPS, s.id) ? " where the notes are full" : ""}, and speaks it in the engine's words (it reads ${[...Object.keys(walkSteps), ...Object.keys(REPEAT_STEPS), ...(distinctParts.length > 0 ? Object.keys(PART_STEPS) : [])].join(", ")})`,
+        `steps ${s.id}: the walk reads no step of that name${dealtFull && Object.hasOwn(WALK_STEPS, s.id) ? " where the notes are full" : ""}, and speaks it in the engine's words (it reads ${[...Object.keys(walkSteps), ...Object.keys(REPEAT_STEPS), ...(distinctParts.length > 0 ? Object.keys(PART_STEPS) : [])].join(", ")})`,
       );
 }
 
