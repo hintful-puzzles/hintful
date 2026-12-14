@@ -118,7 +118,12 @@ const geometry: TargetGeometry<FillBoard<unknown>, FillUi, Tiled, number> = {
     reseat(g, ui);
     const dot = g.dots[cursor.dot];
     const e = walkEdge(dot, button);
-    if (e === null) return false;
+    if (e === null) {
+      // No edge heads that way: a first press still shows the cursor.
+      const revealed = !ui.cursor.visible;
+      ui.cursor.visible = true;
+      return revealed;
+    }
     cursor.dot = farDot(e, dot).index;
     cursor.edge = e.index;
     cursor.arrow = 0;

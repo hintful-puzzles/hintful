@@ -128,7 +128,10 @@ describe("one keyboard-cursor vocabulary", () => {
       // A board of features' cursor rests on a slot of its square, the fill
       // engine's `FillUi.slot`, and the arrows move it slot to slot; a board
       // of parts' cursor names a part, and the arrows move its square
-      // (`FillUi.square`), which may stay in the part.
+      // (`FillUi.square`), which may stay in the part; a tiling's walks the
+      // dots (`FillUi.dotCursor`), and only `cursor` says it is shown.
+      const dotCursor = ui["dotCursor"] as { dot: number } | undefined;
+      const dotBefore = dotCursor?.dot;
       const slotBefore = ui["slot"];
       const squareBefore = JSON.stringify(ui["square"]);
       game.interpretMove(state, ui, ds, { x: 0, y: 0 }, CURSOR_RIGHT);
@@ -137,6 +140,7 @@ describe("one keyboard-cursor vocabulary", () => {
         c.x !== before.x ||
         c.y !== before.y ||
         ui["slot"] !== slotBefore ||
+        dotCursor?.dot !== dotBefore ||
         JSON.stringify(ui["square"]) !== squareBefore;
       if (!moved) {
         stalled.push(

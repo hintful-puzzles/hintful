@@ -18,6 +18,7 @@ import {
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_SELECT2,
+  CURSOR_UP,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
@@ -322,6 +323,14 @@ describe("a board on a tiling, played", () => {
     press(first, LEFT_RELEASE, point(b));
     if (moved === null || moved === UI_UPDATE) throw new Error("no sweep");
     expect(game.executeMove(first, moved).values[b]).toBe(1);
+  });
+
+  it("shows its cursor at an arrow with no edge to walk", () => {
+    const { board, ui, press } = at();
+    // The cursor starts at the top-left dot, where nothing goes further up.
+    expect(press(board, CURSOR_UP)).toBe(UI_UPDATE);
+    expect(ui.cursor.visible).toBe(true);
+    expect(press(board, CURSOR_UP)).toBeNull();
   });
 
   it("walks the dots, marking the edge behind, and aims without walking", () => {
