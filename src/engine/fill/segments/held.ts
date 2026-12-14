@@ -8,6 +8,9 @@
  * then the column and row of each cell holding `of`, every other holding
  * `rest`; written as lowercase hex.
  *
+ * `bytes` is upstream Guess's: a byte a cell in reading order, its value,
+ * written as lowercase hex.
+ *
  * `bitmap` is upstream Mines', of an answer dealt at the first probe
  * (`first-deal.ts`). Before it: `r`, how many cells hold `of`, `u` or `a`,
  * and the random state the answer is dealt from. After it: the column and row
@@ -40,7 +43,7 @@ type HeldValues = { readonly of?: number; readonly rest?: number };
 
 export type HeldSegment = HeldValues &
   (
-    | { readonly held: "places"; readonly before?: string }
+    | { readonly held: "places" | "bytes"; readonly before?: string }
     | {
         readonly held: "bitmap";
         readonly before?: string;
@@ -93,6 +96,24 @@ const places: SegmentKind<HeldSegment> = {
       answer[c] = of;
     }
     hold(answer);
+  },
+};
+
+const bytes: SegmentKind<HeldSegment> = {
+  encode(seg, { held: answer }) {
+    if (answer === null) throw new Error("id: held, on a board holding no answer");
+    const masked = Uint8Array.from(answer);
+    obfuscateBitmap(masked, masked.length * 8, false);
+    return (seg.before ?? "") + bin2hex(masked);
+  },
+  decode(seg, { r, sp, hold }) {
+    r.expect(seg.before ?? "");
+    let hex = "";
+    for (let i = 0; i < sp.cells.length * 2; i++) hex += r.char(isHex);
+    const unmasked = hex2bin(hex, sp.cells.length);
+    obfuscateBitmap(unmasked, unmasked.length * 8, true);
+    // Whether each value is its cell's is the answer check's to say.
+    hold(Int16Array.from(unmasked));
   },
 };
 
@@ -186,9 +207,11 @@ function decodeBitmap<C>(seg: Bitmap, cx: Decoding<C>): void {
 
 export const held: SegmentKind<HeldSegment> = {
   encode: (seg, cx) =>
-    seg.held === "bitmap" ? encodeBitmap(seg, cx) : places.encode(seg, cx),
+    seg.held === "bitmap"
+      ? encodeBitmap(seg, cx)
+      : (seg.held === "bytes" ? bytes : places).encode(seg, cx),
   decode(seg, cx) {
     if (seg.held === "bitmap") decodeBitmap(seg, cx);
-    else places.decode(seg, cx);
+    else (seg.held === "bytes" ? bytes : places).decode(seg, cx);
   },
 };

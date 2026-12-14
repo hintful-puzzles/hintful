@@ -1,6 +1,6 @@
 ## Next
 
-2.3: Guess born.
+2.3b.
 
 ## 1. Design
 
@@ -56,7 +56,25 @@ starts.
         11), on fixture `digging`, read on a temporary born Mines (2026-12-14).
   - [x] 2.2g The flip; differences in design.md § "What each flip changed".
         `select-tests.ts` checks itself on `wordguess` until 2.4.
-- [ ] 2.3 Guess born, the `code` skeleton retired with it.
+- [ ] 2.3 Guess born, the `code` skeleton retired with it. Its subtasks
+      (numbers are design.md § "Guess", the carrier § "Decisions" 6):
+  - [x] 2.3a A probed row (S1, S2, Guess 2, 3): `probed.row`, on fixture
+        `guessing`, which takes typing in its squares and draws no row until
+        2.3c and 2.3d.
+  - [ ] 2.3b The answer row: notes full as dealt and never placed, a
+        narrowing that drops the answer a mistake, no live error from a
+        row's score.
+  - [ ] 2.3c The working row (Guess 4, 6, 8): `code-rows.ts` into the fill
+        engine, its cursor, holds, note mode by tap, submit and status line.
+  - [ ] 2.3d The drawing (Guess 5, 7): scored rows, the answer row's blocks,
+        a painter a value of a count the params set, the keypad, labels, the
+        win flash.
+  - [ ] 2.3e Params, IDs and refusals (Guess 1, 10).
+  - [ ] 2.3f The hint (Guess 9): the deductions from the scores alone, and
+        the probe. First teach `describe-check` to sample rows: it derives no
+        score record, so it judged the fixture's one technique "sound on 0
+        boards" (2026-12-14), and the fixture states none until then.
+  - [ ] 2.3g The flip.
 - [ ] 2.4 Wordguess born.
 
 ## 3. Judged

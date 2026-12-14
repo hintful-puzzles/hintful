@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a hidden row of numbers, guessed a row at a time, each
+# guess scored by how many numbers are in their places and how many are in the
+# row at all. For the fill engine's tests of a probed clue kind at the board,
+# on a description that names no game.
+game: guessing
+help:
+  rules: Guess the hidden row of numbers.
+  controls: Type a row and submit it.
+produces: code
+sizes:
+  w: { min: 2, max: 5 }
+  h: { min: 1, max: 1 }
+  colors: { min: 2, max: 6 }
+  tries: { min: 1, max: 20 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  value: { sort: cell, domain: "range(1, colors)" }
+define:
+  # How many places of guess k hold number d.
+  pegs(k, d): "count(s in cells where peg(k, s) = d)"
+clues:
+  score:
+    at: board
+    fields:
+      peg: { at: cell, value: "range(0, colors)" }
+      black: { value: "range(0, w)" }
+      total: { value: "range(0, w)" }
+    means: >-
+      black(k) = count(s in cells where value(s) = peg(k, s))
+      and total(k) = sum(d in domain of
+        min(n in {pegs(k, d), count(s in cells where value(s) = d)} of n))
+    probed:
+      does: guess a row
+      row: peg
+      limit: tries
+freedom: { kind: query }
+play:
+  numbers: {}
+  boards: [4x1c4t6]
+  hintMarks:
+    ring: the numbers the step acts on.
+sizeLetters: [w, h]
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: colors
+    name: Colors
+    doc: How many numbers the hidden row is chosen from.
+    min: 2
+    max: 6
+    default: 4
+    words: "{n} colors"
+  tries:
+    kind: number
+    gives: size
+    letter: t
+    kw: tries
+    name: Guesses
+    doc: How many rows you have to find the answer in.
+    min: 1
+    max: 20
+    default: 6
+    words: "{n} guesses"
+deal:
+  answer: a number a square, at random
+  tier: the one tier
+  sample: { uniform: true }
+id:
+  - { held: bytes }
+tiers: [Easy]
+names: {}
+techniques: []

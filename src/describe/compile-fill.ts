@@ -66,6 +66,7 @@ import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
 import { probedKinds } from "./fill/probed-kinds.ts";
 import { probedOf } from "./fill/probes.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
+import { rowScoreOf } from "./fill/row-score.ts";
 import {
   buildCountOf,
   checkFirst,
@@ -116,9 +117,22 @@ export function fillOf(
     ...derivedClues(json, d, env, measured),
     ...playOf(json, d, env, measured),
     ...probedOf(json, d),
+    ...probedRowScoreOf(json, d, env, measured),
     ...dealOf(json, d, env, measured, letters, settings),
     ...numbersOf(json, d, env, measured),
   ];
+}
+
+/** `scoreRow`, where the description probes a kind by rows. */
+function probedRowScoreOf(
+  json: DescriptionJson,
+  d: Description,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const [kind] = probedKinds(json);
+  const row = kind === undefined ? undefined : json.clues?.[kind].probed?.row;
+  return row === undefined ? [] : rowScoreOf(kind, row, d, env, measured);
 }
 
 /**
@@ -193,6 +207,7 @@ function dealOf(
     universes,
     measured,
     new Set(Object.keys(json.deal?.records ?? {})),
+    new Set(probedKinds(json).filter((k) => json.clues?.[k]?.probed?.row)),
   );
   const sample = sampleOf(json);
   const grow = growOf(json);
@@ -287,7 +302,7 @@ function dealOf(
     // and of one valued 0 to 2 from the end it names.
     id: id.map((seg) =>
       // A held answer's two values are `play`'s.
-      "held" in seg
+      "held" in seg && seg.held !== "bytes"
         ? // A board opened a square at a time lists the squares it cannot
           // open, the other value.
           probed.length > 0 && json.clues?.[probed[0]].probed?.opens !== undefined

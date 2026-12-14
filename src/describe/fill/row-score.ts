@@ -1,0 +1,103 @@
+/**
+ * The score of a row on a board whose probed kind is at the board
+ * (`clues.<kind>.probed.row`): the kind's `means` read forward. Each of its
+ * conjuncts is `f(k) = E`, `f` a field the player does not write and `E`
+ * reading the written row and the answer, so the meaning is stated once and
+ * a record it scores holds it.
+ */
+
+import { compileExpr } from "../compile-expr.ts";
+import { CompileError, type Env, elem, Out, type Val } from "../compile-sorts.ts";
+import { freeNames } from "../compile-terms.ts";
+import type { Description } from "../description.ts";
+import type { Expr } from "../expr.ts";
+import { fieldsAsNames } from "./derive.ts";
+import { answerEnv, param } from "./emit.ts";
+
+/** `scoreRow(g, sp, dealt, row)`, the fields kind `kind`'s record of `row`
+ * holds beside it, against the whole answer `g`. */
+export function rowScoreOf(
+  kind: string,
+  row: string,
+  d: Description,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const clue = d.clueKinds.get(kind);
+  if (clue === undefined) throw new CompileError(`no clue kind ${kind}`);
+  const refuse = (why: string): never => {
+    throw new CompileError(`clue ${kind}: probed, ${why}`);
+  };
+  const written = clue.fields.get(row);
+  if (written === undefined || written.at !== "cell" || written.list)
+    refuse(`and ${row} is no field at cells`);
+  const scored = [...clue.fields.keys()].filter((f) => f !== row);
+  const terms = new Map<string, Expr>();
+  const read = (e: Expr): void => {
+    if (e.k === "bin" && e.op === "and") {
+      read(e.a);
+      read(e.b);
+      return;
+    }
+    const field = (x: Expr): string | null =>
+      x.k === "call" &&
+      scored.includes(x.fn) &&
+      x.args.length === 1 &&
+      x.args[0].k === "name" &&
+      x.args[0].name === "k"
+        ? x.fn
+        : null;
+    if (e.k !== "bin" || e.op !== "=")
+      refuse("whose meaning is `f(k) = E` of each scored field, joined by `and`");
+    else {
+      const [f, term] = field(e.a) !== null ? [field(e.a), e.b] : [field(e.b), e.a];
+      if (f === null || terms.has(f))
+        refuse("whose meaning states each scored field once, as `f(k) = E`");
+      else terms.set(f, term);
+    }
+  };
+  read(clue.means);
+  if (env.cellDomain) refuse("by rows, on a board whose squares' values differ");
+  const out = new Out(1);
+  const scratch: string[] = [];
+  const answer = answerEnv(env, { yes: false }, scratch);
+  // `domain` in a formula is the one every square has.
+  const domain = compileExpr(measured(d.domain), new Map(), answer, out);
+  out.emit(`const _domain = ${domain.code};`);
+  const results = scored.map((f): string => {
+    const term = terms.get(f) ?? refuse(`whose meaning states no ${f}`);
+    const named = fieldsAsNames(term, new Set(scored), (x) => `_r_${x}`);
+    const free = new Set<string>();
+    freeNames(named, free, new Set());
+    if (scored.some((x) => free.has(`_r_${x}`)))
+      refuse(`and ${f} is scored from another scored field`);
+    const scope = new Map<string, Val>([
+      ["k", { code: "_k", sort: elem(`clue ${kind}`) }],
+      ["domain", { code: "_domain", sort: domain.sort }],
+    ]);
+    const v = compileExpr(measured(term), scope, answer, out);
+    out.emit(`const _r_${f}: number = Number(${v.code});`);
+    return `${f}: _r_${f}`;
+  });
+  const body = [
+    `  const cl: Dealt = { ...dealt, ${kind}: { n: 1, ${[...clue.fields.keys()]
+      .map((f) => `${f}: ${f === row ? "[row]" : "[]"}`)
+      .join(", ")} } };`,
+    "  const _k = 0;",
+    ...scratch.map((s) => `  ${s}`),
+    ...out.text(),
+    `  return { ${results.join(", ")} };`,
+  ];
+  return [
+    "",
+    `/** What the ${kind} record of \`row\` holds beside it, on the answer \`g\`. */`,
+    `export function scoreRow(${[
+      "g: ArrayLike<number>",
+      param("sp", "GridSpace", body),
+      "dealt: Dealt",
+      "row: readonly number[]",
+    ].join(", ")}) {`,
+    ...body,
+    "}",
+  ];
+}

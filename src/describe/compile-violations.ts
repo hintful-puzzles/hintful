@@ -130,12 +130,16 @@ export function violationCheck(
     concluding: false,
   };
   cenv.used.add("heldIn");
-  cenv.used.add("undecided");
+  // A board probed by rows with no rule has its domain alone to breach.
+  const stated = statements.length + clueMeanings.length > 0;
+  if (stated) cenv.used.add("undecided");
   const out = new Out(1);
   out.emit("const _out: Violation[] = [];");
-  out.emit(`const ${READ}: number[] = [];`);
-  out.emit(`let ${WITNESS}: readonly number[] | null = null;`);
-  out.emit(`const ${SURE}: number = ${T};`);
+  if (stated) {
+    out.emit(`const ${READ}: number[] = [];`);
+    out.emit(`let ${WITNESS}: readonly number[] | null = null;`);
+    out.emit(`const ${SURE}: number = ${T};`);
+  }
   const set = cenv.answerSort === "edge" ? "sp.edges" : "sp.cells";
   // A domain read from the clues may walk them, and they cannot change under
   // one call: each element's is asked once.
@@ -147,7 +151,9 @@ export function violationCheck(
     );
   }
   if (domain !== null) {
-    if (domain.mask === "domainOf") readsClues.yes = true;
+    // A size the domain reads is the clues'.
+    if (domain.mask === "domainOf" || domain.lines.some((l) => l.includes("cl.")))
+      readsClues.yes = true;
     out.entries.push(...domain.lines.map((text) => ({ indent: 1, text })));
     out.open(`for (const x of ${set}) {`);
     out.emit("const held = g[x];");
@@ -262,7 +268,7 @@ export function violationCheck(
     return decl === null || !unread(decl[1]);
   });
   out.entries.splice(0, out.entries.length, ...kept);
-  if (!all.includes(SURE, all.indexOf(SURE) + SURE.length))
+  if (stated && !all.includes(SURE, all.indexOf(SURE) + SURE.length))
     out.entries.splice(
       out.entries.findIndex((l) => "text" in l && l.text.startsWith(`const ${SURE}`)),
       1,

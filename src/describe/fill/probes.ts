@@ -27,14 +27,29 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
   if (json.id?.some((seg) => segmentNames(seg).includes(kind)))
     refuse("and id writes it");
   const clue = d.clueKinds.get(kind);
+  const stated = json.clues?.[kind].probed ?? refuse("with nothing stated");
+  if (json.play?.check === true && stated.row !== undefined)
+    refuse("by rows, which takes no check");
+  if (clue?.at === "board") {
+    const { row, limit, does } = stated;
+    if (row === undefined || limit === undefined)
+      refuse("at the board, with no row and limit");
+    if (json.sizes[limit as string] === undefined) refuse(`and ${limit} is no size`);
+    const { says, dug, twins, opens, floods, chords, trap } = stated;
+    if ([says, dug, twins, opens, floods, chords, trap].some((x) => x !== undefined))
+      refuse("at the board, which takes rows and no more");
+    const fields = [...clue.fields.keys()].filter((f) => f !== row);
+    return probedLines({ kind, does, row, limit, fields });
+  }
+  if (stated.row !== undefined || stated.limit !== undefined)
+    refuse("by rows, which only a kind at the board is");
   if ((clue?.at !== "slot" && clue?.at !== "cell") || clue.per || clue.list)
-    refuse("which only a number at a slot or a cell is");
+    refuse("which only a number at a slot or a cell is, or a clue at the board");
   if (json.play?.done?.[kind] !== undefined)
     refuse("and marked done, which it cannot be");
   if (json.play?.numbers !== undefined || d.answerSort !== "cell")
     refuse("on a board whose squares are not clicked, which alone takes a probe");
-  const { does, twins, says, dug, opens, floods, chords, trap } =
-    json.clues?.[kind].probed ?? refuse("with nothing stated");
+  const { does, twins, says, dug, opens, floods, chords, trap } = stated;
   if (clue?.at === "cell") {
     const { primary, blank, check } = json.play ?? {};
     if (opens === undefined || opens !== primary)
@@ -60,9 +75,11 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     if ((says?.check !== undefined) !== (json.play?.check === true))
       refuse("and says.check is for a checked board, which states it");
   }
-  return [
-    "",
-    "/** The clue kind the player uncovers a clue at a time (`fill/probe.ts`). */",
-    `export const probed = ${JSON.stringify({ kind, does, says, dug, twins, opens, floods, chords, trap })} as const;`,
-  ];
+  return probedLines({ kind, does, says, dug, twins, opens, floods, chords, trap });
 }
+
+const probedLines = (probed: object): string[] => [
+  "",
+  "/** The clue kind the player uncovers a clue at a time (`fill/probe.ts`). */",
+  `export const probed = ${JSON.stringify(probed)} as const;`,
+];

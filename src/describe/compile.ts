@@ -426,6 +426,9 @@ export function compileGame(
   if (json.play !== undefined)
     for (const a of blocksOf(json, boxes) ?? [])
       if (typeof a === "string") env.sizes.read.add(a);
+  // As does the engine the size that limits a probed board's rows.
+  for (const c of Object.values(json.clues ?? {}))
+    if (c.probed?.limit !== undefined) env.sizes.read.add(c.probed.limit);
   Out.own("", () => {
     // A kind's values may read another kind (the givens, over the answer's
     // domain, which reads Undead's mirrors): its sorts come after that
@@ -1085,7 +1088,10 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
     : whole === null
       ? null
       : { mask: "_domain", lines: whole };
+  // A scored row is true of the answer and says nothing against the cells,
+  // which hold no row: it is no live error.
   const clueMeanings = [...d.clueKinds]
+    .filter(([kind]) => json.clues?.[kind]?.probed?.row === undefined)
     .filter(([, c]) => !(c.means.k === "name" && c.means.name === "true"))
     .map(([kind, c]) => ({
       kind,

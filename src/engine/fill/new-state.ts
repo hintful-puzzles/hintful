@@ -22,6 +22,7 @@ import type { BornModule } from "./game.ts";
 import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
 import { settleFullNotes } from "./notes.ts";
 import { unprobed } from "./probe.ts";
+import { noRows, rowsOf } from "./row-probe.ts";
 import { isAnswerOf } from "./solving.ts";
 import { readTiling, tilingType } from "./tessellation.ts";
 
@@ -58,6 +59,7 @@ export function newStateOf<C extends Clues<C> & object>(
           : { w: p.w, h: p.h },
       ),
     );
+    const rows = rowsOf(module);
     const board = newBoard<C>(
       module,
       size.w,
@@ -70,7 +72,9 @@ export function newStateOf<C extends Clues<C> & object>(
         // No desc writes a probed kind: the player's probes reveal it.
         ...(module.probed === undefined
           ? {}
-          : { [module.probed.kind]: unprobed(module.probed, sp) }),
+          : {
+              [module.probed.kind]: rows ? noRows(rows) : unprobed(module.probed, sp),
+            }),
       },
       variationsOf(p),
       tiled?.grid,

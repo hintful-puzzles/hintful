@@ -69,11 +69,13 @@ export function recordsOfKinds(
   universes: Record<string, string>,
   measured: (e: Expr) => Expr,
   bound: ReadonlySet<string> = new Set(),
+  rowed: ReadonlySet<string> = new Set(),
 ): { records?: Record<string, FillRecords> } {
   const out: Record<string, FillRecords> = {};
   for (const [k, c] of d.clueKinds) {
     // A tally and a spelled kind are no kind of the deal's.
-    if (universes[k] !== "board") continue;
+    // Nor is a kind the player's rows are kept in, which no ID writes.
+    if (universes[k] !== "board" || rowed.has(k)) continue;
     const fields = [...c.fields];
     // Records read a binding are as many as the board deals: one list
     // field, each member a digit, as the ID writes it.

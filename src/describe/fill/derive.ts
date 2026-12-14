@@ -68,7 +68,9 @@ function emptyOf(
     kind === words?.lengths ||
     kind === spanned ||
     trailed.includes(kind);
-  if (!never && !laid && !(kind in spelledKindsOf(json))) return null;
+  // The player's rows score a probed kind at the board.
+  const rowed = json.clues?.[kind]?.probed?.row !== undefined;
+  if (!never && !laid && !rowed && !(kind in spelledKindsOf(json))) return null;
   if (c.at === "board")
     return `{ n: 0, ${[...c.fields.keys()].map((f) => `${f}: []`).join(", ")} }`;
   return `clueList([], [], sp.${UNIVERSE[c.at] ?? "cells"}.length)`;
@@ -182,7 +184,7 @@ function listDerived(
 }
 
 /** `e` with each `f(k)` of a field `f` in `fields` read as the name `rename(f)`. */
-function fieldsAsNames(
+export function fieldsAsNames(
   e: Expr,
   fields: ReadonlySet<string>,
   rename: (f: string) => string,

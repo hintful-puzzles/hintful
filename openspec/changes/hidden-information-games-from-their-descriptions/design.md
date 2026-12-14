@@ -214,6 +214,19 @@ New, beside Guess's 1 to 5 and S1 to S4:
    moves into the fill engine: a new game of the kind is born, and
    `docs/new-game.md`'s routes point at Guess.
 
+6. **Guess is a fill board `npegs x 1`, its cells the answer row** (settled
+   2026-12-14, against the risk below). The answer row is the board's
+   candidate notes, the complement of today's rule-outs: full as dealt and
+   never placed, so narrowing a slot to one color enters no peg
+   (`fullNotes`, which places it, is not this). The scored rows are a clue
+   at the board with fields, to which a probe appends a record, scored by the
+   formulas its `means` states; they are drawn above the grid. The working
+   row and its holds stay the `Ui`'s, as today and as the cursor is, so no
+   control changes; `mechanics/code-rows.ts`'s operations move into the fill
+   engine to edit them, and the submit is the move that carries the row. A
+   row wins by equaling the held answer, and the board is lost at the row
+   limit, so neither is a formula.
+
 ## What each flip changed for a player
 
 Blackbox:

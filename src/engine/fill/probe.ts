@@ -5,6 +5,7 @@
  * the ladder and the hint read what the player has found out and no more, and
  * undo takes a probe back with the board it made.
  *
+ * A kind at the board is probed by writing rows, which is `row-probe.ts`'s.
  * A kind at a slot is probed round the rim. A kind at a cell (`opens`) is
  * probed by opening the square, which then holds `opens` for good; opening
  * any other square is a death, which reveals nothing. A press on an opened
@@ -37,6 +38,11 @@ export interface Probed {
   /** Of a kind at a cell, what a chord does, for the Controls paragraph;
    * absent where a board takes none. */
   readonly chords?: string;
+  /** Of a kind at the board, the field a row is written to, the size that
+   * limits the rows, and the fields a row is scored by (`row-probe.ts`). */
+  readonly row?: string;
+  readonly limit?: string;
+  readonly fields?: readonly string[];
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };

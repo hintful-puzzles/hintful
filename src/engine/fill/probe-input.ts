@@ -47,7 +47,9 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
   const { probed } = module;
   // A board opened a square at a time takes its probes on its squares, which
   // are the buttons' own (`buttons.ts`).
-  if (probed === undefined || opensCells(probed)) return null;
+  // One probed by rows has no slot to press.
+  if (probed === undefined || opensCells(probed) || probed.row !== undefined)
+    return null;
   const probeAt = (b: FillBoard<C>, s: number): Edit | UiUpdate =>
     probedList(probed, b).byAt[s] >= 0 ? UI_UPDATE : { probe: [s] };
   const isButton = (b: FillBoard<C>, x: number, y: number): boolean =>

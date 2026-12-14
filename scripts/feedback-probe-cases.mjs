@@ -8591,4 +8591,25 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/row-probe.ts",
+    testedVia: [
+      "src/engine/fill/edit.ts",
+      "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "rowOutcome",
+        why: "the board takes a row past its limit before it is lost",
+        find: 'return written.length >= limit ? "lost" : "ongoing";',
+        replace: 'return written.length > limit ? "lost" : "ongoing";',
+      },
+      {
+        within: "writeRow",
+        why: "a row is written to a board already won or lost",
+        find: 'if (rowOutcome(rows, board) !== "ongoing") throw new Error("edit: the board is over");',
+        replace: "",
+      },
+    ],
+  },
 ];

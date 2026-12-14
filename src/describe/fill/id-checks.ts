@@ -415,7 +415,7 @@ function checkDealtAtProbe(seg: SegmentOf<"held">, json: DescriptionJson): void 
   const count = seg.held === "bitmap" ? seg.count : undefined;
   if (seg.held !== "bitmap") {
     if ("count" in seg)
-      throw new CompileError("id: held places, which lists the cells it holds");
+      throw new CompileError(`id: held ${seg.held}, which lists the cells it holds`);
     return;
   }
   const refuse = (why: string): never => {
@@ -465,6 +465,11 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
     check: (seg, { id, i, json }) => {
       if (i !== id.length - 1) throw new CompileError("id: held ends the desc");
       checkDealtAtProbe(seg, json);
+      if (seg.held === "bytes") {
+        if (json.answer.value.sort !== "cell")
+          throw new CompileError("id: held bytes is an answer of a board's cells");
+        return;
+      }
       const { primary, blank } = json.play ?? {};
       if (
         json.answer.value.sort !== "cell" ||

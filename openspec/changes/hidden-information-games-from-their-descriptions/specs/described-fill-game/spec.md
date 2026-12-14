@@ -284,3 +284,23 @@ number SHALL be read with its number and dropped.
 - **WHEN** the player types `20%` in the field on a 9x9 board
 - **THEN** the board's size is 16
 
+
+### Requirement: A kind at the board is probed by rows
+
+A fill description SHALL be able to probe a clue kind at the board: a move
+writes one value a cell, kept as a record whose other fields are scored against
+the held answer as the kind's `means` states them. A row equal to the answer
+SHALL win, the board SHALL be lost at the described limit of rows without one,
+Solve SHALL write the answer as a row, and no scored row SHALL be a live
+error.
+
+#### Scenario: A row scored
+
+- **WHEN** the player writes a row holding two of the answer's values in their
+  places and one more elsewhere
+- **THEN** the record holds the row, two, and three
+
+#### Scenario: The last row
+
+- **WHEN** the last row the board takes is not the answer
+- **THEN** the board is lost and takes no further row

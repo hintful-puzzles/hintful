@@ -1414,7 +1414,14 @@ in the move, and the board is named from then on by the answer and that cell
 (`first-deal.ts`). The answer is mended until the ladder finishes its board
 from that probe (`deal/mend-held.ts`), so such a board has one tier, and its
 hint asks for what the ladder proves safe as openings, reading the opened squares
-and no mark of the player's (`dig-hint.ts`, words in `probed.dug`). **Where the marks
+and no mark of the player's (`dig-hint.ts`, words in `probed.dug`). **A kind
+at the board is probed by rows** (exemplar fixture `guessing`): it names the
+field the player writes and the size that limits the rows, a move carries the
+row, and its other fields are scored by the formulas its `means` states, so the
+score is said once (`row-probe.ts`, `describe/fill/row-score.ts`). The board is
+won by the row that is the held answer (`held: bytes`) and lost at the limit,
+and a scored row is never a live error. No deal samples a row, so the
+soundness check judges a technique that reads one on no board. **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
 and a probed clue is never a live error. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin

@@ -34,6 +34,7 @@ import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
 import { opensCells, type Probed } from "./probe.ts";
 import { probedAnswer } from "./probe-answer.ts";
+import { rowOutcome, rowsOf } from "./row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import { spanReading } from "./spans.ts";
@@ -234,6 +235,8 @@ export function status<C>(
     module.play?.turns === undefined
       ? checked(reading, board)
       : turnedValues(module, board);
+  const rows = rowsOf(module);
+  if (rows !== null) return rowOutcome(rows, board);
   // A checked board is won by the check alone.
   if (module.play?.check === true)
     return board.checked === "right" ? "solved" : "ongoing";
@@ -351,6 +354,11 @@ export function solve<C>(
   aux?: string,
 ): SolveResult<Edit> {
   if (curr.undealt !== null) return { ok: false, error: NOT_STARTED };
+  // A board of rows is won by writing the answer as one.
+  if (rowsOf(module) !== null) {
+    if (curr.held === null) throw new Error("solve: the board holds no answer");
+    return { ok: true, move: { row: Array.from(curr.held) } };
+  }
   // A count past its budget settles nothing, and the held answer is taken. A
   // board opened a square at a time has the one answer (`probe-answer.ts`),
   // and one dealt at its first probe holds it only from then on.

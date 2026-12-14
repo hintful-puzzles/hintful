@@ -611,7 +611,7 @@ export function fillGame<C extends Clues<C> & object>(
   // A board probed at its slots goes on by probing where the ladder stops, and
   // one opened a square at a time asks for what the ladder proves safe.
   const hint =
-    module.probed === undefined
+    module.probed === undefined || module.probed.row !== undefined
       ? walk.hint
       : opensCells(module.probed)
         ? digHint(module, deal, walk.hint)

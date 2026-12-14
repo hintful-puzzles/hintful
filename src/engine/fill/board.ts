@@ -82,6 +82,14 @@ export interface FillModule<C> {
   toOf?(sp: GridSpace, dealt: C, c: number, d: number): number;
   /** The clue kind the player uncovers a clue at a time (`probe.ts`). */
   readonly probed?: Probed;
+  /** Where it is probed by rows (`row-probe.ts`), what a row's record holds
+   * beside it, against the whole answer `g`. */
+  scoreRow?(
+    g: ArrayLike<number>,
+    sp: GridSpace,
+    dealt: C,
+    row: readonly number[],
+  ): Readonly<Record<string, number>>;
   /** The clues a whole board of values `g` deals, which a probe reads the
    * answer's by. */
   deriveClues?(

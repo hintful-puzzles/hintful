@@ -1175,6 +1175,14 @@
             "additionalProperties": false,
             "description": "A kind the player uncovers a clue at a time, on a fill board whose ID holds the answer (`id`'s `held`, `freedom` `query`), and no ID writes: a press on an element of its sort is a move that reveals the clue the answer gives there, which undo takes back. A kind at a slot: the keyboard's cursor walks the slots round the board, and pressing a revealed one again lights it while held, as the cursor on it does. A kind at a cell states `opens`: the primary button on an empty square reveals its clue and the square takes that value for good, a square whose answer is another value kills the player until the move is undone, and the board is won, the rest marked for the player, once every square whose answer is `opens` is open. One kind a board.",
             "properties": {
+              "row": {
+                "type": "string",
+                "description": "Of a kind at the board, which must state it: the field, at cells, that the player writes. A move gives it one value a cell, and appends a record to the kind, each other field scored against the held answer by the formula `means` states of it (`f(k) = E`, joined by `and`). The board is won by a row that is the answer, and no `values` move writes the answer."
+              },
+              "limit": {
+                "type": "string",
+                "description": "Of a kind at the board, which must state it: the size that says how many rows the board takes. It is lost once they are used and none is the answer."
+              },
               "does": {
                 "type": "string",
                 "minLength": 1,
@@ -3996,9 +4004,9 @@
                 "type": "object",
                 "required": ["held"],
                 "additionalProperties": false,
-                "description": "The board's one answer, held in the desc and masked, where its clues do not give it; status, mistake checking and Solve are judged against it, and no technique reads it. It ends the desc, after `before` where given. `places` is upstream Black Box's: a byte each, the grid's width and height, then the column and row of each cell holding `play.primary` (`play.blank` on a board that opens squares), every other holding the other value, written as hex; the board's deal draws the answer and hides nothing. `bitmap` is upstream Mines', of an answer dealt at the first probe of a kind at a cell that floods, round that cell, which is never a death and opens its neighbors: the desc before it holds a seed, and after it the cell and a bit a cell. `count` is the size that says how many cells hold the other value, which `deal.sample`'s `pinned` draws from and to; a desc says it, over the params'.",
+                "description": "The board's one answer, held in the desc and masked, where its clues do not give it; status, mistake checking and Solve are judged against it, and no technique reads it. It ends the desc, after `before` where given. `places` is upstream Black Box's: a byte each, the grid's width and height, then the column and row of each cell holding `play.primary` (`play.blank` on a board that opens squares), every other holding the other value, written as hex; the board's deal draws the answer and hides nothing. `bitmap` is upstream Mines', of an answer dealt at the first probe of a kind at a cell that floods, round that cell, which is never a death and opens its neighbors: the desc before it holds a seed, and after it the cell and a bit a cell. `count` is the size that says how many cells hold the other value, which `deal.sample`'s `pinned` draws from and to; a desc says it, over the params'. `bytes` is upstream Guess's, of a board whose probed kind is at the board: a byte a cell in reading order, its value, written as hex.",
                 "properties": {
-                  "held": { "enum": ["places", "bitmap"] },
+                  "held": { "enum": ["places", "bitmap", "bytes"] },
                   "count": { "type": "string" },
                   "before": { "type": "string", "minLength": 1, "maxLength": 1 }
                 }

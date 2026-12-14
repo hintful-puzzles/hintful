@@ -7,6 +7,7 @@
 import type { FillBoard, FillModule } from "./board.ts";
 import { spaceOf } from "./board.ts";
 import { opensCells, probe } from "./probe.ts";
+import { rowsOf } from "./row-probe.ts";
 import { type SearchedFillModule, searchAgainst } from "./search.ts";
 
 /** The positions the count may try. Past it the count settles nothing: a deal
@@ -30,8 +31,9 @@ export function probedAnswer<C>(
   const { held } = board;
   if (held === null) throw new Error("probed answer: the board holds none");
   // A board opened a square at a time has one answer by construction: opening
-  // every square that can be opened names them all.
-  if (opensCells(module.probed)) return "one";
+  // every square that can be opened names them all. So has one probed by rows,
+  // since the answer written as a row wins.
+  if (opensCells(module.probed) || rowsOf(module) !== null) return "one";
   // The whole ladder: a probed board has no search tier to stop below.
   const kind = searchAgainst(
     module,
