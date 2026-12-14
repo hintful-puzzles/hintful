@@ -1,7 +1,7 @@
 ## Next
 
-1.6: file the hidden-information change, with its gap list as its first task.
-§ 0 to 1.5 are done.
+1.6: `hidden-information-games-from-their-descriptions` is filed and open;
+the task is done when it is archived. § 0 to 1.5 are done.
 
 ## 0. The refactor first
 
@@ -56,7 +56,8 @@ is archived, with its figures recorded in its own design.md.
       which it expects to find built.
 - [x] 1.5 Moving pieces: its groups' changes, one after another, each
       archived with its figures, the last `untangle-from-its-description`.
-- [ ] 1.6 Hidden information.
+- [ ] 1.6 Hidden information:
+      `hidden-information-games-from-their-descriptions` (filed 2026-12-14).
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,
       and the `game-lines` ceiling stands at the TypeScript that is left
       under `src/games/`, if any.
