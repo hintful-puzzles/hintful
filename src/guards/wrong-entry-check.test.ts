@@ -27,11 +27,12 @@
  *
  * ON {@link GESTURES}. Each defect above, planted, fails on its first or
  * second gesture, so the count is set by the games that are hard to enter
- * anything in, and those are the ones that drag: Ascent and Boats need over a
- * hundred gestures for a first wrong entry, and at this count have one or two
- * where most games have dozens. The last test holds that floor, so a change to
- * the gestures that loses a game says so. A wrong entry
- * that takes a particular drag to make is seen thinly or not at all.
+ * anything in, and those are the ones that drag. A board numbered along one
+ * path takes about one gesture in a hundred as a wrong entry, so which gesture
+ * is its first is luck: a game with none yet goes on to {@link MOST_GESTURES},
+ * which costs the others nothing. The last test holds that floor, so a change
+ * to the gestures that loses a game says so. A wrong entry that takes a
+ * particular drag to make is seen thinly or not at all.
  *
  * THE SECOND QUESTION: A RIGHT ENTRY. A hint carries on from wherever the
  * player is, so from a position with nothing wrong on it the hint finishes the
@@ -75,6 +76,7 @@ import { expectLedger } from "../engine/testing/ledger.ts";
 import { inSweep, itOverWholeSweep } from "../engine/testing/slow.ts";
 
 const GESTURES = 180;
+const MOST_GESTURES = 720;
 const PAIRS = 60;
 
 const CHECKED = REGISTERED_GAMES.filter(
@@ -204,7 +206,9 @@ function sweep(id: string, game: AnyGame): Swept {
     finishFrom(position, `plan steps ${picked.join(" and ")}`);
   }
 
-  for (let n = 0; n < GESTURES; n++) {
+  const more = (n: number): boolean =>
+    n < GESTURES || (result.wrongEntries === 0 && n < MOST_GESTURES);
+  for (let n = 0; more(n); n++) {
     const m = open();
     randomGesture(m, m.size({ w: 600, h: 600 }), rs, GESTURE_KINDS[n % 3]);
     if (made.length === 0) continue;

@@ -526,7 +526,8 @@ export function fillGame<C extends Clues<C> & object>(
     return boardGlyphs(module, spaceOf(module, b), b.dealt).keyCode(v);
   };
   const along = typed?.along ?? null;
-  const keysActAt = parts?.keysActAt ?? typed?.keysActAt ?? null;
+  const keysActAt =
+    sequence?.input.keysActAt ?? parts?.keysActAt ?? typed?.keysActAt ?? null;
   const takeRecord = along === null ? null : along.take;
   /** The input, a left press on a record of the row of counts typing its
    * value's key (`counts.ts`), one on a record of the list taking it where

@@ -181,6 +181,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "findMistakes",
       "hint",
       "hint.gesture",
+      "keysActAt",
       "prefs",
       "requestKeys",
       "revealOne",
@@ -191,7 +192,6 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "ui": [
       "cursor",
-      "drag",
       "dragButton",
       "dragOk",
       "hiddenShown",

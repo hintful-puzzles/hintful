@@ -99,6 +99,9 @@ interface SequenceInput<C, D> {
   changedState(ui: FillUi, old: FillBoard<C> | null, board: FillBoard<C>): void;
   /** A `Ui` as a board starts with. */
   start(ui: FillUi, board: FillBoard<C>): void;
+  /** The middle of the cursor's square, `null` while it is hidden: what it
+   * draws reaches the squares around it (`Game.keysActAt`). */
+  keysActAt(board: FillBoard<C>, ui: FillUi, ds: D): Point | null;
   /** The taps and keys that write a hint step's numbers. */
   gesture(board: FillBoard<C>, ui: FillUi, ds: D, move: Edit): PointerAction[];
 }
@@ -493,9 +496,17 @@ function sequenceInput<C, D extends Tiled>(
   function start(ui: FillUi, board: FillBoard<C>): void {
     const { f } = readOf(module, board);
     ui.sequence = newSequenceUi();
+    // A drag along the squares is this input's own, in what it holds.
+    delete ui.drag;
     let c = 0;
     while (c < f.w * f.h - 1 && !f.open(c)) c++;
     ui.cursor = newCursor(c % f.w, Math.floor(c / f.w));
+  }
+
+  function keysActAt(board: FillBoard<C>, ui: FillUi, ds: D): Point | null {
+    if (!ui.cursor.visible) return null;
+    const { f } = readOf(module, board);
+    return drawing.layout(board, ds.tileSize).center(ui.cursor.y * f.w + ui.cursor.x);
   }
 
   /** The taps and keys that write each of a step's numbers, each tried on
@@ -598,7 +609,7 @@ function sequenceInput<C, D extends Tiled>(
     return { board: b, ui: u, moves };
   }
 
-  return { interpretMove, changedState, start, gesture };
+  return { interpretMove, changedState, start, keysActAt, gesture };
 }
 
 type Tap = Extract<PointerAction, { kind: "key" } | { kind: "click" }>;

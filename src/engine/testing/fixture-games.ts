@@ -1,6 +1,6 @@
 /**
  * The fixtures that are games: each description under `fixtures/` that states
- * `deal:`, built as a born game is (`born-games.ts`), for the guards that run
+ * a `deal:` boards come from, built as a born game is (`born-games.ts`), for the guards that run
  * over born games. A fixture tests a capability before any game has it, and
  * its own tests ask only what their author thought of.
  *
@@ -37,7 +37,11 @@ function build(text: string): [string, AnyGame] | null {
     string,
     unknown
   >;
-  if (data["deal"] === undefined) return null;
+  const deal = data["deal"] as { readonly sample?: unknown } | undefined;
+  if (deal === undefined) return null;
+  // A fill board's deal that samples no answer deals none: it states the
+  // game ID alone, and its own test writes the boards.
+  if (deal.sample === undefined && !("position" in data)) return null;
   const id = String(data["game"]);
   if (id in NO_HINT) return null;
   return [id, gameOf(id, "position" in data)];
