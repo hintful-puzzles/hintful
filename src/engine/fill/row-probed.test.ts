@@ -11,6 +11,7 @@ import {
   validateDesc,
 } from "../contract/desc-error.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
+import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { fillGame } from "./game.ts";
 
@@ -39,6 +40,12 @@ describe("a probed clue kind at the board", () => {
     expect(board.held).toHaveLength(4);
     expect(score(board)).toEqual([]);
     expect(Array.from(board.values)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("is a board of one row, which its params allow", () => {
+    expect(game.validateParams?.(P, true)).toBeNull();
+    const id = `${game.encodeParams(P, false)}:${desc([1, 2, 2, 3])}`;
+    expect(new Midend(game).newGameFromId(id)).toBeNull();
   });
 
   it("scores each row written by the kind's meaning", () => {

@@ -496,6 +496,18 @@ export function fillParams(
     w === undefined
       ? {}
       : { bounds: { min: w.min, ...(w.max === undefined ? {} : { max: w.max }) } };
+  // A board of one row, which a probe by rows is played on, bounds its height
+  // apart from its width.
+  const h = deal.sizes["h"];
+  const heightBounds =
+    h === undefined
+      ? {}
+      : {
+          heightBounds: {
+            min: h.min,
+            ...(h.max === undefined ? {} : { max: h.max }),
+          },
+        };
   const least = leastWords(rulesetChoices(deal));
   /** A board as a refusal names it, its size and ruleset. */
   const boardWords = (p: FillParams): string =>
@@ -533,6 +545,7 @@ export function fillParams(
         : dimensionParamConfig<FillParams>({
             doc: `Size of the grid in squares.${step === 2 ? " Both must be even." : ""}${least}`,
             ...sizeBounds,
+            ...heightBounds,
           })),
     ...itemsOf("size"),
     // A game of one tier has no tier to choose, or to write.
