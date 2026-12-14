@@ -11,6 +11,7 @@ import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
+import { ALIKE, CORNER_NOTES, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
 
 export interface Edit {
   /** Cell, value, cell, value, ...: 0 empties the cell. */
@@ -27,6 +28,12 @@ export interface Edit {
   /** Edge, limit, ...: one more than the most lines the player lets the
    * edge's span carry (`play.spans`), 0 to lift it. */
   readonly limit?: readonly number[];
+  /** Angle, mask, ...: the counts a corner note leaves open, 0 to clear it
+   * (`play.noted`, `tiling-notes.ts`). */
+  readonly corner?: readonly number[];
+  /** Pair, relation, ...: the relation noted of a pair of edges, by
+   * `pairKey`, 0 to clear it. */
+  readonly pair?: readonly number[];
   /** Edge, 1 or 0, ...: the edge tied or let go (`play.tie`). */
   readonly tie?: readonly number[];
   /** Square, value, ...: the player's mark on a square beside an answer on
@@ -60,6 +67,8 @@ function isEdit(move: unknown): move is Edit {
           k === "mark" ||
           k === "notes" ||
           k === "limit" ||
+          k === "corner" ||
+          k === "pair" ||
           k === "tie" ||
           k === "square" ||
           k === "join" ||
@@ -176,6 +185,26 @@ export function applyEdit<C>(
     if (limits === null) throw new Error("edit: the board keeps no limits");
     limits[indexOf(limited[i], limits.length)] = limited[i + 1];
   }
+  const corners = board.corners?.slice() ?? null;
+  const noted = edit.corner ?? [];
+  for (let i = 0; i < noted.length; i += 2) {
+    if (corners === null) throw new Error("edit: the board keeps no corner notes");
+    if (!CORNER_NOTES.includes(noted[i + 1]))
+      throw new Error(`edit: no corner note ${noted[i + 1]}`);
+    corners[indexOf(noted[i], corners.length)] = noted[i + 1];
+  }
+  const pairs = board.pairs === null ? null : new Map(board.pairs);
+  const related = edit.pair ?? [];
+  for (let i = 0; i < related.length; i += 2) {
+    if (pairs === null) throw new Error("edit: the board keeps no pair notes");
+    const key = indexOf(related[i], n * n);
+    const [a, b] = pairEnds(n, key);
+    const relation = related[i + 1];
+    if (a >= b || ![UNPAIRED, ALIKE, OPPOSED].includes(relation))
+      throw new Error(`edit: no pair note ${key} ${relation}`);
+    if (relation === UNPAIRED) pairs.delete(key);
+    else pairs.set(key, relation);
+  }
   const tie = board.tie?.slice() ?? null;
   const ties = edit.tie ?? [];
   for (let i = 0; i < ties.length; i += 2) {
@@ -203,5 +232,16 @@ export function applyEdit<C>(
     for (let c = 0; c < mark.length; c++)
       if (mark[c] >= 0 && !markWhile(values, sp, board.dealt, c)) mark[c] = -1;
   }
-  return { ...board, values, mark, pencil, limits, tie, squares, joins };
+  return {
+    ...board,
+    values,
+    mark,
+    pencil,
+    limits,
+    corners,
+    pairs,
+    tie,
+    squares,
+    joins,
+  };
 }

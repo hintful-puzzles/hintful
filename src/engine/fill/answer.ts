@@ -33,15 +33,25 @@ import type { FillMove } from "./notes.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { spanReading } from "./spans.ts";
 import { clearSpans, fillSpans, spanMistakes } from "./spans-answer.ts";
+import { ALIKE, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
  * on it, or its notes, which leave the answer out; or a tie the answer does
- * not bear out, `cell` then its edge; or an island marked done short of its
- * number, `cell` then its clue. */
+ * not bear out, `cell` then its edge; an island marked done short of its
+ * number, `cell` then its clue; or a corner or pair note (`play.noted`) the
+ * answer does not bear out, `cell` then its angle, or its pair's `pairKey`. */
 export interface FillMistake {
   readonly cell: number;
-  readonly kind: "value" | "mark" | "note" | "tie" | "square" | "done";
+  readonly kind:
+    | "value"
+    | "mark"
+    | "note"
+    | "tie"
+    | "square"
+    | "done"
+    | "corner"
+    | "pair";
   /** On a board of features, the slots of the cell its value or notes decide
    * against the answer, a bit a feature; absent where none does. */
   readonly slots?: number;
@@ -276,7 +286,16 @@ function fillWith<C>(
     if (!board.fixed[c] && board.values[c] !== want) set.push(c, want);
     if (board.mark[c] >= 0) mark.push(c, -1);
   }
-  return { set, mark, ...(square.length > 0 ? { square } : {}) };
+  // The finished loop says what a note would.
+  const corner = [...(board.corners ?? [])].flatMap((m, a) => (m === 0 ? [] : [a, 0]));
+  const pair = [...(board.pairs?.keys() ?? [])].flatMap((k) => [k, UNPAIRED]);
+  return {
+    set,
+    mark,
+    ...(square.length > 0 ? { square } : {}),
+    ...(corner.length > 0 ? { corner } : {}),
+    ...(pair.length > 0 ? { pair } : {}),
+  };
 }
 
 export function solve<C>(
@@ -327,6 +346,7 @@ export function findMistakes<C>(
       slotted(module, board, answer, m),
     ),
     ...tieMistakes(module, board, answer),
+    ...tilingNoteMistakes(module, board, answer),
     ...squareMistakes(module, board, answer),
   ];
   const { marksHold, markHolds } = module;
@@ -364,6 +384,32 @@ function tieMistakes<C>(
   tie.forEach((tied, e) => {
     if (tied === 1 && module.tieHolds?.(answer, sp, board.dealt, e) === false)
       out.push({ cell: e, kind: "tie" });
+  });
+  return out;
+}
+
+/** Each corner note whose angle holds another count of the answer's lines
+ * (`notedOf`), and each pair note the answer's two edges break. */
+function tilingNoteMistakes<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  answer: Int16Array,
+): FillMistake[] {
+  const out: FillMistake[] = [];
+  const { corners, pairs } = board;
+  if (corners !== null) {
+    const sp = spaceOf(module, board);
+    const { notedOf } = module;
+    if (notedOf === undefined) throw new Error("play noted: no notedOf");
+    corners.forEach((mask, a) => {
+      if (mask !== 0 && ((mask >> notedOf(answer, sp, board.dealt, a)) & 1) === 0)
+        out.push({ cell: a, kind: "corner" });
+    });
+  }
+  pairs?.forEach((relation, key) => {
+    const [a, b] = pairEnds(board.values.length, key);
+    if ((answer[a] === answer[b] ? ALIKE : OPPOSED) !== relation)
+      out.push({ cell: key, kind: "pair" });
   });
   return out;
 }
@@ -424,6 +470,8 @@ export function clearMistakes<C>(
   const whole: number[] = [];
   const tie: number[] = [];
   const square: number[] = [];
+  const corner: number[] = [];
+  const pair: number[] = [];
   const notes: FillMove[] = [];
   const full = module.play?.fullNotes === true;
   const emptied = new Set<number>();
@@ -441,6 +489,8 @@ export function clearMistakes<C>(
     else if (m.kind === "mark") mark.push(m.cell, -1);
     else if (m.kind === "tie") tie.push(m.cell, 0);
     else if (m.kind === "square") square.push(m.cell, 0);
+    else if (m.kind === "corner") corner.push(m.cell, 0);
+    else if (m.kind === "pair") pair.push(m.cell, UNPAIRED);
     else if (full)
       whole.push(m.cell, module.domainOf(spaceOf(module, board), board.dealt, m.cell));
     else
@@ -452,7 +502,7 @@ export function clearMistakes<C>(
         pencil: true,
       });
   return [
-    ...(set.length + mark.length + whole.length + tie.length + square.length > 0
+    ...([set, mark, whole, tie, square, corner, pair].some((l) => l.length > 0)
       ? [
           {
             set,
@@ -460,6 +510,8 @@ export function clearMistakes<C>(
             ...(square.length > 0 ? { square } : {}),
             ...(whole.length > 0 ? { notes: whole } : {}),
             ...(tie.length > 0 ? { tie } : {}),
+            ...(corner.length > 0 ? { corner } : {}),
+            ...(pair.length > 0 ? { pair } : {}),
           },
         ]
       : []),

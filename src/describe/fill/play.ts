@@ -26,6 +26,7 @@ import type { Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
+import { notedMarks } from "./edge-marks.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
 import { checkFollow, toOfFn } from "./follow.ts";
@@ -468,6 +469,7 @@ export function playOf(
     whole,
     trace,
     lines,
+    noted: _noted,
     ...rest
   } = p;
   checkLifted(json, d, p);
@@ -543,8 +545,10 @@ export function playOf(
   if (p.cornerCrosses !== undefined && json.variations?.[p.cornerCrosses] === undefined)
     throw new CompileError(`play cornerCrosses: no variation ${p.cornerCrosses}`);
   const features = rest.numbers?.features;
+  const noted = notedMarks(json);
   const plainPlay = {
     ...rest,
+    ...(noted === null ? {} : { noted }),
     // A feature's formula is compiled to `featuresOf`; the engine reads the
     // words alone.
     ...(features === undefined

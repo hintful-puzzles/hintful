@@ -26,7 +26,8 @@ export function fillChanged<C extends Clues<C>>(
     play.trace === undefined &&
     play.hubs === undefined &&
     play.picks === undefined &&
-    play.sets === undefined
+    play.sets === undefined &&
+    play.noted === undefined
   )
     return {};
   return {
@@ -34,6 +35,8 @@ export function fillChanged<C extends Clues<C>>(
       const { cursor } = ui;
       // A line being drawn ran over the board that was replaced.
       if (play.trace !== undefined) ui.stroke = null;
+      // And a note's press or pin was aimed on it.
+      if (play.noted !== undefined) Object.assign(ui, { pin: null, noteDrag: null });
       // As did a drag from a hub.
       if (play.hubs !== undefined) ui.hubDrag = null;
       // The picks and a lit item helped find the answer, which the finished

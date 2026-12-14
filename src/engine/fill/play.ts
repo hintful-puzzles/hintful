@@ -29,6 +29,7 @@ import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence-hint.ts";
 import type { SequenceUi } from "./sequence-selection.ts";
 import type { SquarePress } from "./square-drag.ts";
+import type { NoteDrag } from "./tiling-notes.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -341,6 +342,9 @@ export interface FillPlay {
     readonly name: string;
     readonly choices: readonly [string, string];
   };
+  /** On a board on a tiling, the notes the player may make (`tiling-notes.ts`):
+   * of a corner, the angle two edges make at a dot, and of a pair of edges. */
+  readonly noted?: { readonly corners?: true; readonly pairs?: true };
   /** On a board on a tiling, the preference that draws the edges ruled out,
    * on by default. */
   readonly ruledOut?: { readonly kw: string; readonly name: string };
@@ -454,6 +458,9 @@ export interface FillUi {
   /** On such a board, the drawn edge the pointer rests on, whose run of lines
    * is lit, or `-1`. */
   hoverEdge?: number;
+  /** On a board on a tiling that takes notes (`FillPlay.noted`), the press in
+   * notes mode until its release, `null` where none is. */
+  noteDrag?: NoteDrag | null;
   /** On such a board, the automatic follow (`FillPlay.autoFollow`), by its
    * choice: unset is off. */
   autoFollow?: number;
@@ -513,7 +520,8 @@ export interface FillUi {
   pencilKeepHighlight?: boolean;
   autoPencil?: boolean;
   /** On a board with ties (`FillPlay.tie`), the square Enter pinned in notes
-   * mode, waiting for its partner; `null` where none is. */
+   * mode, waiting for its partner, or on a tiling with pair notes the edge
+   * Space pinned; `null` where none is. */
   pin?: number | null;
   /** On a board of numbers that selects (`FillPlay.select`), the cells
    * selected, a drawn shape's the cursor's first; empty where the selection is

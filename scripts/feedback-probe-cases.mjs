@@ -7788,6 +7788,20 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/board.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "marksOf",
+        why: "the ladder never reads a corner note",
+        find: "if (mask !== 0) marks.edgeCands[a] &= mask;",
+        replace: "if (mask === 0) marks.edgeCands[a] &= 7;",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/tiling-aid.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
@@ -7804,6 +7818,32 @@ export const MODULES = [
         why: "a dot short of its lines is ruled out",
         find: "!== full) return;",
         replace: "> full) return;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/tiling-notes.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "cornerArc",
+        why: "a corner is read the wrong way round its dot",
+        find: "sweep: inCorner ? up : up - TAU",
+        replace: "sweep: inCorner ? up - TAU : up",
+      },
+      {
+        within: "notesInput",
+        why: "a release far from its press is still a tap",
+        find: "drag.dragged = true;",
+        replace: "drag.dragged = false;",
+      },
+      {
+        within: "stepped",
+        why: "the right button goes the left's way",
+        find: "button === RIGHT_BUTTON ? -1 : 0",
+        replace: "button === RIGHT_BUTTON ? 1 : 0",
       },
     ],
   },

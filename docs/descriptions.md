@@ -712,7 +712,10 @@ description author acts on:
   shows its ruled-out edges, and played by `engine/fill/tiling-input.ts`:
   `play.autoFollow` and `play.autoRuleOut` declare the two aids a press may
   take, whose edges are the move's `aided` values (`tiling-aid.ts`), so a
-  hint step judges the player on the edge they pressed.
+  hint step judges the player on the edge they pressed. `play.noted` names
+  the marks the player may write in notes mode (`tiling-notes.ts`): the one
+  on the angles and the relation over the edges. A note narrows what the
+  ladder reads of its mark, so a walk from the player's board starts from it.
 - **A board's cells may be the parts of a partition of squares**
   (`space.parts`, Map's regions): the rules read the parts, which have no
   geometry, and the squares are where the deal divides, the ID writes and

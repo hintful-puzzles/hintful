@@ -1,6 +1,6 @@
 ## Next
 
-2.9e, candidate notes on angles and edge pairs. The change is not split:
+2.9f, the hint. The change is not split:
 design.md § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -163,9 +163,12 @@ reads its gap entry again against its tree and records how much of its
         2.9g lists its "Clues left" line and the square tiling's boxed text.
   - [x] 2.9d Input (gaps 2, 3, 9, 10), in `fill/tiling-input.ts` and
         `tiling-aid.ts`; the hint's marks and gesture came with it (2.9f).
-  - [ ] 2.9e Candidate notes on angles and edge pairs (gap 7).
+  - [x] 2.9e Candidate notes on angles and edge pairs (gap 7): `play.noted`,
+        `fill/tiling-notes.ts` and `tiling-notes-render.ts`. Their frames are
+        looked at in the app at 2.9g.
   - [ ] 2.9f The hint (gaps 7, 8): the walk that places notes and count
-        witnesses; keep-track and gesture again once steps write notes.
+        witnesses; keep-track and gesture again once steps write notes, and
+        the rings and outlines on a note (`tiling-notes-render.ts`).
   - [ ] 2.9g The menu with its "More..." group (gap 4), and the flip. From
         2.9b: Loopy's `means` compares with `clue(number, at)`, which a derive
         refuses, so it says `= v`. Its choices state its minima (the longer

@@ -16,7 +16,14 @@ import {
   gridFindIncenter,
 } from "../board/grid/index.ts";
 import { boxedGridText } from "../board/grid-text.ts";
-import { clueDoneColor, INK, openEdgeColor, ruledEdgeColor } from "../color/palette.ts";
+import {
+  clueDoneColor,
+  INK,
+  openEdgeColor,
+  PENCIL_BODY,
+  pencilColor,
+  ruledEdgeColor,
+} from "../color/palette.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
@@ -33,11 +40,12 @@ import type { Color, DrawTextOptions, Point, Rect, Size } from "../contract/type
 import { n2cUpper } from "../game-id/desc-alphabet.ts";
 import { glyphFont, strokeScaledPolygon } from "../render/draw.ts";
 import { liveErrors } from "../render/live-errors.ts";
+import { drawPencilGlyph, pencilIndicatorBox } from "../render/pencil-indicator.ts";
 import { type RingClear, ringFits, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../render/win-wave.ts";
 import { rulesOf } from "./answer.ts";
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import { type Clues, type FillBoard, listOf, spaceOf } from "./board.ts";
 import { type FillDeal, type FillParams, kindsAt } from "./game-id.ts";
 import { clueDrawn } from "./glyphs.ts";
 import { ASKED_EDGE, FACE, SIDE } from "./marks.ts";
@@ -55,6 +63,16 @@ import {
   tilingPoint,
 } from "./tiling-geometry.ts";
 import { lineRun } from "./tiling-input.ts";
+import { cursorCorner } from "./tiling-notes.ts";
+import {
+  type Drawn,
+  dotRingRadius,
+  drawConnector,
+  drawCorner,
+  drawPairDrag,
+  placePairs,
+  signOptions,
+} from "./tiling-notes-render.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 
@@ -62,6 +80,9 @@ const COL_LINE = FIRST_GAME_SLOT;
 const COL_OPEN = FIRST_GAME_SLOT + 1;
 const COL_SATISFIED = FIRST_GAME_SLOT + 2;
 const COL_RULED_OUT = FIRST_GAME_SLOT + 3;
+const COL_PENCIL = FIRST_GAME_SLOT + 4;
+/** The notes-mode indicator's pencil body. */
+const COL_PENCIL_BODY = FIRST_GAME_SLOT + 5;
 
 /** The colors an edge draws in, in paint order: a later one lies over. */
 const PHASES = [
@@ -79,6 +100,8 @@ function colors(background: Color): Color[] {
   out[COL_OPEN] = openEdgeColor(background);
   out[COL_SATISFIED] = clueDoneColor(background);
   out[COL_RULED_OUT] = ruledEdgeColor(background);
+  out[COL_PENCIL] = pencilColor(background);
+  out[COL_PENCIL_BODY] = PENCIL_BODY;
   return out;
 }
 
@@ -263,7 +286,7 @@ function drawOutlines(dr: GameDrawing, g: Grid, ts: number, marks: StepMarks): v
       Math.max(2, Math.round(lineThickness(ts) * 0.7)),
     );
   }
-  const outer = clamp(5, 2 * dotRadius(ts) + 4, 10);
+  const outer = dotRingRadius(ts);
   for (const { x } of marks.of("outline", CELL)) {
     const p = dot(g.dots[x]);
     dr.drawCircle(p, outer, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
@@ -312,7 +335,12 @@ export function tilingRender<C extends Clues<C>>(
       const broken = Uint8Array.from(live.at);
       for (const [x, y] of live.pairs) broken[x] = broken[y] = 1;
       const wrong = new Set<number>();
-      for (const m of mistakes ?? []) if (m.kind === "value") wrong.add(m.cell);
+      const wrongCorners = new Set<number>();
+      const wrongPairs = new Set<number>();
+      for (const m of mistakes ?? [])
+        if (m.kind === "value") wrong.add(m.cell);
+        else if (m.kind === "corner") wrongCorners.add(m.cell);
+        else if (m.kind === "pair") wrongPairs.add(m.cell);
       const around = flash.winning ? loopOrder(g, lined) : null;
 
       const colorOf = (e: number): number => {
@@ -335,26 +363,60 @@ export function tilingRender<C extends Clues<C>>(
         dr.drawLine(...ends(e), COL_CURSOR, halo);
       if (cursor !== null && cursor.edge >= 0)
         dr.drawLine(...ends(cursor.edge), COL_CURSOR, halo);
+      const pin = ui.pencilMode === true ? (ui.pin ?? null) : null;
+      if (pin !== null) dr.drawLine(...ends(pin), COL_PENCIL, halo);
 
       const marks = stepMarks(frame.hint);
       drawOutlines(dr, g, ts, marks);
 
-      // Every number the frame shows, which a ring keeps off.
-      const texts: Rect[] = [];
+      // Every number the frame shows, which a ring and a pair's sign keep
+      // off.
       const options: DrawTextOptions = glyphFont(Math.floor(ts / 2));
-      for (const c of faceClues(module, b)) {
+      const numbers = faceClues(module, b).map((c) => {
         const f = g.faces[c.face];
         gridFindIncenter(f);
         const at = tilingPoint(g, ts, f.ix, f.iy);
         const text = clueDrawn(deal, c.kind, c.value);
-        texts.push(textBox(at, options, text));
+        return { ...c, at, text };
+      });
+      const texts: Rect[] = numbers.map((c) => textBox(c.at, options, c.text));
+
+      const on: Drawn = { g, sp: spaceOf(module, b), ts };
+      b.corners?.forEach((mask, angle) => {
+        if (mask !== 0)
+          drawCorner(
+            dr,
+            on,
+            angle,
+            mask,
+            wrongCorners.has(angle) ? COL_ERROR : COL_PENCIL,
+          );
+      });
+      const notedPairs = placePairs(on, b.pairs ?? new Map(), texts);
+      const keys = [...(b.pairs?.keys() ?? [])].sort((x, y) => x - y);
+      const pairColor = (k: number): number =>
+        wrongPairs.has(keys[k]) ? COL_ERROR : COL_PENCIL;
+      notedPairs.forEach((p, k) => {
+        drawConnector(dr, on, p, pairColor(k));
+        texts.push(textBox(p.at, signOptions(ts), p.sign));
+      });
+      // Notes mode's previews: the corner Enter would note, and the pair a
+      // drag is drawing out.
+      if (ui.pencilMode === true && cursor !== null) {
+        const angle = cursorCorner(on.sp, cursor);
+        if (angle !== null) drawCorner(dr, on, angle, 0, COL_CURSOR);
+      }
+      const drag = ui.noteDrag;
+      if (drag?.dragged === true && drag.from !== null)
+        drawPairDrag(dr, on, drag.from, drag.at, COL_PENCIL);
+
+      for (const c of numbers)
         dr.drawText(
-          at,
+          c.at,
           options,
           c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE,
-          text,
+          c.text,
         );
-      }
 
       for (const color of PHASES) {
         if (color === COL_RULED_OUT && ui.ruledOutShown === false) continue;
@@ -382,12 +444,22 @@ export function tilingRender<C extends Clues<C>>(
         drawEdgeRing(dr, ...ends(e), line, ts, texts, canvas);
       }
 
+      // Over every edge and ring, so a sign is never crossed out.
+      notedPairs.forEach((p, k) => {
+        dr.drawText(p.at, signOptions(ts), pairColor(k), p.sign);
+      });
+
       // Under the dots, and larger than one.
       if (cursor !== null) {
         const r = clamp(4, 2 * dotRadius(ts) + 2, 9);
         dr.drawCircle(dot(g.dots[cursor.dot]), r, COL_CURSOR, COL_CURSOR);
       }
       for (const d of g.dots) dr.drawCircle(dot(d), dotRadius(ts), COL_LINE, COL_LINE);
+      // Drawn each frame: the frame has just painted over it.
+      if (ui.pencilMode === true) {
+        const box = pencilIndicatorBox(canvas, ts);
+        drawPencilGlyph(dr, box.x, box.y, box.size, COL_PENCIL_BODY, COL_LINE);
+      }
       dr.drawUpdate(canvas);
     },
   };

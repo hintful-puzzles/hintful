@@ -2,7 +2,8 @@
  * The input of a board on a tiling (`tessellation.ts`), upstream Loopy's: a
  * press takes the nearest edge and a drag paints along the edges it passes;
  * the keyboard walks the dots (`input/dot-cursor.ts`); and resting the
- * pointer on a line lights every line joined to it.
+ * pointer on a line lights every line joined to it. In notes mode a press
+ * writes notes instead (`tiling-notes.ts`).
  */
 
 import { type Grid, gridNearestEdge } from "../board/grid/index.ts";
@@ -31,7 +32,7 @@ import {
   type TargetVerbs,
   verbClicks,
 } from "../input/target-verb.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import { type Clues, type FillBoard, spaceOf } from "./board.ts";
 import { type ButtonPlay, buttonsOf, valueVerbs } from "./buttons.ts";
 import { type Button, clickOf } from "./click.ts";
 import type { Edit } from "./edit.ts";
@@ -41,6 +42,7 @@ import { applyMove, type FillMove } from "./notes.ts";
 import { type FillUi, isLineValue } from "./play.ts";
 import { aidedPress } from "./tiling-aid.ts";
 import { tilingGridPoint, tilingPoint } from "./tiling-geometry.ts";
+import { notesInput } from "./tiling-notes.ts";
 
 interface Tiled {
   readonly tileSize: number;
@@ -134,6 +136,10 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
         ? null
         : aidedPress(module, play, b, ui, e, v);
     };
+  const notes =
+    module.play?.noted === undefined
+      ? null
+      : notesInput<C, D>((b) => spaceOf(module, b));
   const clicking = (
     button: Button,
   ): TargetVerb<FillBoard<C>, FillUi, number, Edit> => ({
@@ -170,6 +176,8 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       const g = gridOf(b);
       const button = stripModifiers(raw);
       const cursor = cursorOf(ui);
+      const noted = notes?.interpret(b, ui, ds, p, raw) ?? "pass";
+      if (noted !== "pass") return noted;
       if (isCursorMove(button) && raw & MOD_SHFT) {
         // Aim without moving, for the edges no walk can choose.
         reseat(g, ui);
@@ -217,6 +225,9 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
     start(ui, b) {
       ui.dotCursor = newDotCursor(gridOf(b));
       ui.hoverEdge = -1;
+      // The app reads a `Ui` with a pencil mode as one that takes notes.
+      if (notes !== null)
+        Object.assign(ui, { pencilMode: false, pin: null, noteDrag: null });
       delete ui.drag;
     },
   };

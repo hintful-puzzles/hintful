@@ -12,6 +12,7 @@ import { loadVerdict } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import { generateLoop } from "../generate/loopgen.ts";
 import {
+  CURSOR_DOWN,
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_SELECT2,
@@ -19,19 +20,33 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
   MOD_SHFT,
+  PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
+  RIGHT_DRAG,
+  RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList, tilingSpace } from "../solve/describe-runtime.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { type DrawOp, opsOfKind } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
-import { findMistakes, solve, status } from "./answer.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { clearMistakes, findMistakes, solve, status } from "./answer.ts";
+import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { tilingType, writeTiling } from "./tessellation.ts";
+import { tilingPoint } from "./tiling-geometry.ts";
+import {
+  ALIKE,
+  AT_LEAST_ONE,
+  AT_MOST_ONE,
+  cornerArc,
+  cornerAt,
+  EXACTLY_ONE,
+  OPPOSED,
+  pairKey,
+} from "./tiling-notes.ts";
 
 const game = fillGame<tessellating.Dealt>("tessellating", tessellating);
 const reading = { blank: 2 } as Parameters<typeof status>[1];
@@ -358,5 +373,227 @@ describe("a board on a tiling, played", () => {
     }
     expect(pressed).toBeGreaterThan(0);
     expect(last("game-state-change")?.status).toBe("solved");
+  });
+});
+
+describe("the notes of a board on a tiling", () => {
+  const TS = 32;
+  /** A 4x4 square board with no numbers, so nothing is decided but what a
+   * note or a line says. */
+  function bare() {
+    const { p } = dealt("4x4t0", "notes");
+    const sp = tilingSpace(gridNew(tilingType(tessellating.deal, p), 4, 4, null));
+    const desc = encodeDesc(tessellating, tessellating.deal, sp, {
+      number: clueList(
+        [...sp.faces],
+        sp.faces.map(() => -1),
+        sp.faces.length,
+      ),
+    });
+    const board = game.newState(p, desc);
+    // A corner of four edges at its dot, so no dot's count settles it.
+    const angle = sp.angles.find((a) => sp.cellEdges[sp.angleCell[a]].length === 4);
+    if (angle === undefined) throw new Error("no inner dot");
+    return { board, sp, angle, edges: sp.angleEdges[angle] };
+  }
+
+  it("reads a corner note as the counts it leaves, and nothing where none", () => {
+    const { board, angle, edges } = bare();
+    const [a, b] = edges;
+    const empty = draw(board, Object.assign([], { [a]: 2 }));
+    // With no note, one empty edge says nothing of the other.
+    expect(solveBoard(tessellating, empty, 0).values[b]).toBe(0);
+    const noted = game.executeMove(empty, { corner: [angle, AT_LEAST_ONE] });
+    expect(solveBoard(tessellating, noted, 0).values[b]).toBe(1);
+  });
+
+  it("reads a pair note as the relation it names", () => {
+    const { board, edges } = bare();
+    const [a, b] = edges;
+    const lined = draw(board, Object.assign([], { [a]: 1 }));
+    const key = pairKey(board.values.length, a, b);
+    for (const [relation, other] of [
+      [ALIKE, 1],
+      [OPPOSED, 2],
+    ]) {
+      const noted = game.executeMove(lined, { pair: [key, relation] });
+      expect(solveBoard(tessellating, noted, 0).values[b]).toBe(other);
+    }
+    expect(marksOf(tessellating, board).marks.pairs.related(a)).toEqual([a]);
+  });
+
+  it.each(TILINGS)("finds every corner of %s by a point just inside it", (params) => {
+    const { board } = solvable(params);
+    const g = board.tiling as NonNullable<Board["tiling"]>;
+    const sp = spaceOf(tessellating, board);
+    for (const a of sp.angles) {
+      if (sp.angleCell[a] < 0) continue;
+      const { dot, from, sweep } = cornerArc(g, sp, a);
+      const r = 0.05 * g.tileSize;
+      const x = dot.x + r * Math.cos(from + sweep / 2);
+      const y = dot.y + r * Math.sin(from + sweep / 2);
+      expect(cornerAt(g, sp, x, y)).toBe(a);
+    }
+  });
+
+  /** A board in notes mode, and the hands on it. */
+  function noting() {
+    const { board, sp, angle, edges } = bare();
+    const g = board.tiling as NonNullable<Board["tiling"]>;
+    const ui = game.newUi(board);
+    const ds = game.newDrawState(board, TS);
+    game.interpretMove(board, ui, ds, { x: 0, y: 0 }, PENCIL_MODE_BUTTON);
+    const press = (b: Board, button: number, p = { x: 0, y: 0 }): Board => {
+      const m = game.interpretMove(b, ui, ds, p, button);
+      return m === null || m === UI_UPDATE ? b : game.executeMove(b, m);
+    };
+    const inside = () => {
+      const { dot, from, sweep } = cornerArc(g, sp, angle);
+      return tilingPoint(
+        g,
+        TS,
+        dot.x + 0.3 * g.tileSize * Math.cos(from + sweep / 2),
+        dot.y + 0.3 * g.tileSize * Math.sin(from + sweep / 2),
+      );
+    };
+    const middle = (e: number) =>
+      game.targetVerbs?.geometry.pointAt(board, ds, e, ui) ?? { x: -1, y: -1 };
+    return { board, sp, g, ui, ds, angle, edges, press, inside, middle };
+  }
+  const tap = (
+    h: ReturnType<typeof noting>,
+    b: Board,
+    down: number,
+    up: number,
+    at: { x: number; y: number },
+  ): Board => h.press(h.press(b, down, at), up, at);
+
+  it("takes a corner round its notes by either button", () => {
+    const h = noting();
+    const at = h.inside();
+    let b = h.board;
+    for (const want of [AT_LEAST_ONE, AT_MOST_ONE, EXACTLY_ONE, 0]) {
+      b = tap(h, b, LEFT_BUTTON, LEFT_RELEASE, at);
+      expect(b.corners?.[h.angle]).toBe(want);
+    }
+    b = tap(h, b, RIGHT_BUTTON, RIGHT_RELEASE, at);
+    expect(b.corners?.[h.angle]).toBe(EXACTLY_ONE);
+    // No line was drawn by any of it.
+    expect([...b.values].every((v) => v === 0)).toBe(true);
+  });
+
+  it("notes a pair by a drag from one edge to the other", () => {
+    const h = noting();
+    const [a, c] = h.edges;
+    const key = pairKey(h.board.values.length, a, c);
+    const dragged = (b: Board, down: number, drag: number, up: number): Board => {
+      const started = h.press(b, down, h.middle(a));
+      const far = { x: h.middle(c).x + 20, y: h.middle(c).y };
+      // Out past half a square and back onto the edge: a drag, not a tap.
+      h.press(started, drag, far);
+      return h.press(started, up, h.middle(c));
+    };
+    const alike = dragged(h.board, LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE);
+    expect(alike.pairs?.get(key)).toBe(ALIKE);
+    const opposed = dragged(alike, LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE);
+    expect(opposed.pairs?.get(key)).toBe(OPPOSED);
+    const off = dragged(opposed, RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE);
+    expect(off.pairs?.get(key)).toBe(ALIKE);
+  });
+
+  it("notes from the keyboard: the corner by Enter, a pinned pair by Space", () => {
+    const h = noting();
+    let b = h.press(h.board, CURSOR_RIGHT);
+    const first = h.ui.dotCursor?.edge ?? -1;
+    b = h.press(b, CURSOR_SELECT);
+    const corner = [...(b.corners ?? [])].findIndex((m) => m !== 0);
+    expect(corner).toBeGreaterThanOrEqual(0);
+    expect(h.sp.angleEdges[corner]).toContain(first);
+    b = h.press(b, 8 /* Backspace */);
+    expect(b.corners?.[corner]).toBe(0);
+    b = h.press(b, CURSOR_SELECT2);
+    expect(h.ui.pin).toBe(first);
+    h.press(b, CURSOR_DOWN);
+    const second = h.ui.dotCursor?.edge ?? -1;
+    b = h.press(b, CURSOR_SELECT2);
+    expect(b.pairs?.get(pairKey(b.values.length, first, second))).toBe(ALIKE);
+    expect(h.ui.pin).toBeNull();
+  });
+
+  it("leaves lines alone in notes mode, and draws them again out of it", () => {
+    const h = noting();
+    const noted = tap(h, h.board, LEFT_BUTTON, LEFT_RELEASE, h.middle(h.edges[0]));
+    expect(noted.values[h.edges[0]]).toBe(0);
+    h.press(h.board, PENCIL_MODE_BUTTON);
+    const drawn = h.press(h.board, LEFT_BUTTON, h.middle(h.edges[0]));
+    expect(drawn.values[h.edges[0]]).toBe(1);
+  });
+
+  it("flags a note the answer breaks, clears it, and Solve takes all off", () => {
+    const { board, answer } = solvable("4x4t0");
+    const sp = spaceOf(tessellating, board);
+    const lines = (a: number) => sp.angleEdges[a].filter((e) => answer[e] === 1).length;
+    const corners = sp.angles.filter((a) => sp.angleCell[a] >= 0);
+    const wrong = corners.find((a) => lines(a) === 0) as number;
+    const right = corners.find((a) => lines(a) === 1) as number;
+    const [a, c] = [answer.indexOf(1), answer.indexOf(2)];
+    const n = answer.length;
+    const noted = game.executeMove(board, {
+      corner: [wrong, AT_LEAST_ONE, right, EXACTLY_ONE],
+      pair: [
+        pairKey(n, a, c),
+        ALIKE,
+        pairKey(n, a, a + 1),
+        answer[a + 1] === 1 ? ALIKE : OPPOSED,
+      ],
+    });
+    const mistakes = findMistakes(tessellating, noted);
+    expect(mistakes).toEqual([
+      { cell: wrong, kind: "corner" },
+      { cell: pairKey(n, a, c), kind: "pair" },
+    ]);
+    let cleared = noted;
+    for (const m of clearMistakes(tessellating, noted, mistakes))
+      cleared = game.executeMove(cleared, m);
+    expect(cleared.corners?.[wrong]).toBe(0);
+    expect(cleared.corners?.[right]).toBe(EXACTLY_ONE);
+    expect(cleared.pairs?.size).toBe(1);
+    const solved = solve(tessellating, board, noted, undefined);
+    if (!solved.ok) throw new Error(solved.error);
+    const done = game.executeMove(noted, solved.move);
+    expect([...(done.corners ?? [])].every((m) => m === 0)).toBe(true);
+    expect(done.pairs?.size).toBe(0);
+  });
+
+  it("refuses a note no press makes", () => {
+    const { board } = bare();
+    for (const move of [
+      { corner: [0, 0b100] },
+      { pair: [pairKey(board.values.length, 0, 1), 3] },
+      { pair: [1 * board.values.length, ALIKE] },
+    ])
+      expect(() => game.executeMove(board, move)).toThrow();
+  });
+
+  it("draws a corner's band, a pair's sign and the notes-mode pencil", () => {
+    const { desc } = solvable("4x4t0");
+    const shown = (moves: unknown[]) =>
+      renderScenario({ game, id: `4x4t0:${desc}`, moves: moves as never }).recording
+        .ops;
+    const plain = shown([]);
+    const noted = shown([
+      { corner: [1, EXACTLY_ONE], pair: [pairKey(24, 0, 9), OPPOSED] },
+    ]);
+    // A filled band and its second arc, a connector and its two ends, a sign.
+    expect(opsOfKind(noted, "polygon").length).toBe(
+      opsOfKind(plain, "polygon").length + 1,
+    );
+    expect(opsOfKind(noted, "circle").length).toBe(
+      opsOfKind(plain, "circle").length + 2,
+    );
+    expect(opsOfKind(noted, "line").length).toBeGreaterThan(
+      opsOfKind(plain, "line").length + 1,
+    );
+    expect(opsOfKind(noted, "text").map((t) => t.text)).toContain("≠");
   });
 });

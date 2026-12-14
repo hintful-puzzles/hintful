@@ -36,7 +36,7 @@ import {
   suitsOf,
 } from "./fill/clue-steps.ts";
 import { derivedClues } from "./fill/derive.ts";
-import { edgeMarkValuesOf, tieHoldsOf } from "./fill/edge-marks.ts";
+import { cornerCountOf, edgeMarkValuesOf, tieHoldsOf } from "./fill/edge-marks.ts";
 import { answerEnv, param, present, tierIndex } from "./fill/emit.ts";
 import {
   hideFormulasOf,
@@ -110,6 +110,7 @@ export function fillOf(
     ...markHoldsOf(json, env, measured),
     ...tieHoldsOf(json, env, measured),
     ...edgeMarkValuesOf(json),
+    ...cornerCountOf(json, env, measured),
     ...derivedClues(json, d, env, measured),
     ...playOf(json, d, env, measured),
     ...dealOf(json, d, env, measured, letters, settings),

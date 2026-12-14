@@ -36,6 +36,14 @@ rules:
     and (forall L = {e in edges where value(e) = 1},
     a in cells where dotLines(a) > 0, b in cells where dotLines(b) > 0:
     b in through(a, L))
+marks:
+  # A corner: how many lines its two edges hold.
+  corner:
+    sort: angle
+    notation: "set of range(0, 2)"
+    of: "count(e in edges(at) where value(e) = 1)"
+  # A pair of edges known to match or to be opposites.
+  pair: { sort: edge, notation: "alike or opposite" }
 clues:
   # A face's number: how many of its edges are lines.
   number:
@@ -51,6 +59,7 @@ play:
   secondary: 2
   blank: 2
   lines: { takes: "2", one: true }
+  noted: [corner, pair]
   ruledOut: { kw: draw-faint-lines, name: Draw excluded grid lines faintly }
   autoFollow:
     kw: auto-follow
@@ -122,6 +131,8 @@ names:
   clueFull: "a clue with all its lines"
   clueStarved: "a clue needing every open edge"
   closed: "the loop already closed"
+  related: "an edge paired with a settled one"
+  cornerOther: "a corner's other edge"
 techniques:
   # A dot with no line and one edge open: a line there would end there.
   - id: deadEnd
@@ -178,3 +189,30 @@ techniques:
     says:
       terms: {}
       marks: {}
+  # A corner with at most one line and one edge a line, or at least one and
+  # one edge empty: the other edge is the other way.
+  - id: cornerOther
+    tier: Easy
+    for: >-
+      a in angles where corner(a) != {0, 1, 2}, e in edges(a), g in edges(a)
+      where g != e and known(e) and not known(g)
+      and ((value(e) = 1 and 2 not in corner(a)) or (value(e) = 2 and 0 not in corner(a)))
+    conclude: "place(g, 3 - value(e))"
+    says:
+      terms: { a: a, c: "apex(a)" }
+      marks: { outline: { angle: "{a}" } }
+      look: "{outline angle: The marked corner} settles its other edge"
+      move: "{ring} is decided"
+  # An open edge related to a settled one: it is the same, or the other way.
+  - id: related
+    tier: Easy
+    for: >-
+      e in edges where not known(e), g in related(e) where known(g)
+    conclude: >-
+      (pair(e, g) = {1} implies place(e, value(g)))
+      and (pair(e, g) = {2} implies place(e, 3 - value(g)))
+    says:
+      terms: { e: e, from: g }
+      marks: { outline: { edge: "{g}" } }
+      look: "{outline edge: The marked edge} is paired with {ring}"
+      move: "it is decided"

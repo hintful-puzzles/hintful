@@ -10,3 +10,13 @@ techniques:
   lineContinues:
     for: c in cells, o = dotOpen(c) where dotLines(c) = 1 and o <= 2
     conclude: "forall e in edges(c) where not known(e): place(e, 1)"
+  # A corner that can take no more lines read as settling the other edge
+  # though the known edge is empty.
+  cornerOther:
+    for: >-
+      a in angles where corner(a) != {0, 1, 2}, e in edges(a), g in edges(a)
+      where g != e and known(e) and not known(g)
+    conclude: "place(g, 3 - value(e))"
+  # A pair read as alike whatever it was noted as.
+  related:
+    conclude: "place(e, value(g))"

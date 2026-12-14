@@ -43,6 +43,7 @@ import { aimedKind, type FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import { holdSpans, spanFinish, spanReading } from "./spans.ts";
+import { pairEnds } from "./tiling-notes.ts";
 
 /** A board's clues by kind, a list kind's as lists (Pattern's runs), its
  * dealt partitions by name, the sizes its params give beyond the grid's
@@ -191,6 +192,9 @@ export interface FillModule<C> {
    * edges. */
   readonly edgeMarkValues?: number;
   readonly edgeMarkOn?: string;
+  /** The count the corner notes' mark gives angle `a` on the values `g`
+   * (`play.noted`), by which Check & Save judges a note. */
+  notedOf?(g: ArrayLike<number>, sp: GridSpace, cl: C, a: number): number;
   /** Whether the tie across edge `e` (`play.tie`) holds of the whole answer
    * `g`, by which Check & Save judges it. */
   tieHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
@@ -427,6 +431,13 @@ export interface FillBoard<C> {
    * most lines the player lets its span carry, 0 where they set no limit;
    * `null` on a board that keeps none. */
   readonly limits: Uint8Array | null;
+  /** On a board on a tiling with corner notes (`play.noted`), for each angle
+   * the counts the player's note leaves open, a mask of 0, 1 and 2, 0 where
+   * there is none (`tiling-notes.ts`); `null` on a board that keeps none. */
+  readonly corners: Uint8Array | null;
+  /** On such a board with pair notes, the relation noted of each pair of
+   * edges, by `pairKey`; `null` on a board that keeps none. */
+  readonly pairs: ReadonlyMap<number, number> | null;
   /** 1 an edge the player tied (`play.tie`, `tie.ts`), by the space's own
    * numbering; `null` on a board that keeps none. The ladder never reads
    * them. */
@@ -590,6 +601,9 @@ export function newBoard<C>(
             )
           : new Int32Array(w * h),
     limits: module.play?.spans === undefined ? null : new Uint8Array(sp.edges.length),
+    corners:
+      module.play?.noted?.corners === true ? new Uint8Array(sp.angles.length) : null,
+    pairs: module.play?.noted?.pairs === true ? new Map() : null,
     tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
     squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(
@@ -615,6 +629,8 @@ export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
     limits: board.limits === null ? null : new Uint8Array(board.limits.length),
+    corners: board.corners === null ? null : new Uint8Array(board.corners.length),
+    pairs: board.pairs === null ? null : new Map(),
     tie: board.tie === null ? null : new Uint8Array(board.tie.length),
     squares: board.squares === null ? null : new Uint8Array(board.squares.length),
     done: Object.fromEntries(
@@ -663,6 +679,14 @@ export function marksOf<C>(
   if (module.edgeMarkValues !== undefined) marks.edgeCands.fill(module.edgeMarkValues);
   board.squares?.forEach((v, c) => {
     if (v !== 0) marks.edgeCands[c] &= 1 << v;
+  });
+  // A corner note leaves its angle's mark the counts it names, and a pair
+  // note relates its edges.
+  board.corners?.forEach((mask, a) => {
+    if (mask !== 0) marks.edgeCands[a] &= mask;
+  });
+  board.pairs?.forEach((relation, key) => {
+    marks.relateAt(...pairEnds(board.values.length, key), relation);
   });
   // A side the player tied has the one meaning a tie states.
   const tie = module.play?.tie;

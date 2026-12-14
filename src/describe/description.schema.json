@@ -2980,6 +2980,12 @@
               },
               "description": "On a board with `trace`, the player's preference for how the board looks, by its key and name, `choices` the words for it as squares inside a grid, the default, and as their middles, dots joined by the lines a loop may take."
             },
+            "noted": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" },
+              "description": "On a board on a tiling, the marks the player may note, by name: the mark on the angles, a set of `range(0, 2)` whose `of` counts a corner's lines, noted as at least one, at most one or exactly one; and the relation over the edges, noted as a pair alike or opposed. Notes mode, which the Marks key switches on, turns a tap to a corner and a drag from edge to edge to a pair; Enter notes the corner clockwise of the cursor's edge, and Space pins an edge and pairs it with the next. A note narrows what the ladder reads, and Check & Save marks a wrong one."
+            },
             "ruledOut": {
               "type": "object",
               "additionalProperties": false,
