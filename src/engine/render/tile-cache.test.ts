@@ -14,6 +14,11 @@ describe("TileCache", () => {
     expect(tiles.shown(1)).toBe(5);
   });
 
+  it("refuses a key word it has no room for", () => {
+    expect(() => new TileCache(1).changed(0, 0, 1)).toThrow(RangeError);
+    expect(() => new TileCache(1, { words: 2 }).changed(0, 0, 1)).not.toThrow();
+  });
+
   it("repaints a tile whose overlay moved under an unchanged key, once", () => {
     const wrong = new OverlaySidecar(2);
     const tiles = new TileCache(2, { overlays: [wrong] });

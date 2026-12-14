@@ -76,6 +76,17 @@ export class TileCache {
     const keys = this.keys;
     const at = i * this.words;
     const n = this.words;
+    // A word the cache has no room for would be no part of the key, and a tile
+    // that differs in it alone would never be repainted.
+    if (
+      (n < 2 && k1 !== 0) ||
+      (n < 3 && k2 !== 0) ||
+      (n < 4 && k3 !== 0) ||
+      (n < 5 && k4 !== 0) ||
+      (n < 6 && k5 !== 0) ||
+      (n < 7 && k6 !== 0)
+    )
+      throw new RangeError(`a key word past the cache's ${n}`);
     const same =
       keys[at] === key &&
       (n < 2 || keys[at + 1] === k1) &&
