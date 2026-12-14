@@ -31,6 +31,10 @@ export const POINT: MarkKind<Point> = { name: "point", key: CELL.key };
  * in the hint's outline color. */
 export const SIDE: MarkKind<Point> = { name: "side", key: CELL.key };
 
+/** A face of a tiling a step reasons from. On a tiling every mark is named
+ * by its element's number, as a point `{ x: number, y: 0 }`. */
+export const FACE: MarkKind<Point> = { name: "face", key: CELL.key };
+
 /** A link from cell `cell` to the clue's cell `to`, its orthogonal
  * neighbor. */
 export interface FillLink {

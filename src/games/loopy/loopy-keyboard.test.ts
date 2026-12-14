@@ -30,6 +30,13 @@ import { UI_UPDATE } from "../../engine/contract/game.ts";
 import { presetMenu } from "../../engine/game-id/param-label.ts";
 import { drawPatch } from "../../engine/generate/patch.ts";
 import {
+  type DotCursor,
+  farDot,
+  newDotCursor,
+  nextEdgeFor,
+  walkEdge,
+} from "../../engine/input/dot-cursor.ts";
+import {
   CURSOR_DOWN,
   CURSOR_LEFT,
   CURSOR_RIGHT,
@@ -49,13 +56,6 @@ import {
   RecordingDrawing,
 } from "../../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
-import {
-  farDot,
-  type LoopyCursor,
-  newLoopyCursor,
-  nextEdgeFor,
-  walkEdge,
-} from "./cursor.ts";
 import { newDesc } from "./generator.ts";
 import { type LoopyMove, type LoopyUi, loopyGame } from "./index.ts";
 import {
@@ -105,7 +105,7 @@ function allPresets(): LoopyParams[] {
 /** Aim `arrow` `count` times from a fresh cursor on `dot`, exactly as a
  * Shift+arrow press would, and return the edge chosen after each press. */
 function aimsFrom(dot: GridDot, arrow: number, count: number): GridEdge[] {
-  const cursor: LoopyCursor = { dot: dot.index, edge: -1, arrow: 0, visible: false };
+  const cursor: DotCursor = { dot: dot.index, edge: -1, arrow: 0, visible: false };
   const seen: GridEdge[] = [];
   for (let i = 0; i < count; i++) {
     const e = nextEdgeFor(cursor, dot, arrow);
@@ -126,7 +126,7 @@ function walkCoverage(grid: Grid): { edges: Set<number>; dots: Set<number> } {
       if (e) edges.add(e.index);
     }
   }
-  const start = newLoopyCursor(grid).dot;
+  const start = newDotCursor(grid).dot;
   const dots = new Set<number>([start]);
   const queue = [start];
   while (queue.length > 0) {

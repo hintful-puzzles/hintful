@@ -26,6 +26,10 @@ import type { FillDeal, FillParams } from "./game-id.ts";
  * description holds it. */
 const SEPARATOR = "_";
 
+/** Element `e` of a tiling (a dot, an edge or a face) as the point a hint's
+ * mark or target names it by: a tiling has no grid of squares to lie on. */
+export const tiledPoint = (e: number): { x: number; y: number } => ({ x: e, y: 0 });
+
 /** The choice of the params `p`, which says the board's tiling. */
 export function tilingChoice(deal: FillDeal, p: FillParams): Choice {
   const by = deal.tiling?.by;

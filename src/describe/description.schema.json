@@ -2990,6 +2990,36 @@
               },
               "description": "On a board on a tiling (`space.tiling`), the preference, on by default, that draws the edges ruled out, faint; without it they are always drawn. A red cross over one the mistake check flags is drawn either way."
             },
+            "autoFollow": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kw", "name", "choices"],
+              "properties": {
+                "kw": { "type": "string" },
+                "name": { "type": "string" },
+                "choices": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "description": "On a board on a tiling, the preference, off by default, that carries a pressed edge's new value along the edges that have no other way to go on, `choices` its words for off, for following the grid's shape alone and for following what the board leaves open too (ruled-out edges skipped)."
+            },
+            "autoRuleOut": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kw", "name", "counts"],
+              "properties": {
+                "kw": { "type": "string" },
+                "name": { "type": "string" },
+                "counts": {
+                  "type": "string",
+                  "description": "The clue kind at a face that counts the lines round it."
+                }
+              },
+              "description": "On a board on a tiling, the preference, on by default, that rules out in the same move the edges a drawn line settles by counting: the rest at a dot holding as many lines as it takes (`lines.takes`), and round a face holding as many as its clue."
+            },
             "frames": {
               "type": "string",
               "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."

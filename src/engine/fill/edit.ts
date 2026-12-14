@@ -15,6 +15,9 @@ import { spansOf } from "./spans.ts";
 export interface Edit {
   /** Cell, value, cell, value, ...: 0 empties the cell. */
   readonly set?: readonly number[];
+  /** As `set`, the values the board's own aids set beside the player's
+   * (`tiling-aid.ts`): no part of what the player is judged by. */
+  readonly aided?: readonly number[];
   /** Cell, element, ...: the element the cell's mark names, `-1` to clear
    * it. */
   readonly mark?: readonly number[];
@@ -53,6 +56,7 @@ function isEdit(move: unknown): move is Edit {
     Object.entries(move).every(
       ([k, v]) =>
         (k === "set" ||
+          k === "aided" ||
           k === "mark" ||
           k === "notes" ||
           k === "limit" ||
@@ -135,7 +139,7 @@ export function applyEdit<C>(
     return c;
   };
   const cellOf = (c: number): number => indexOf(c, n);
-  const set = edit.set ?? [];
+  const set = [...(edit.set ?? []), ...(edit.aided ?? [])];
   const spanned = module.play?.spans !== undefined;
   const alone = module.play?.alone;
   const edges = alone === undefined ? null : spaceOf(module, board);

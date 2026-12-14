@@ -8,6 +8,7 @@
 
 import type { Point } from "../contract/types.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
+import type { DotCursor } from "../input/dot-cursor.ts";
 import {
   type GridCursor,
   GridDrag,
@@ -343,6 +344,22 @@ export interface FillPlay {
   /** On a board on a tiling, the preference that draws the edges ruled out,
    * on by default. */
   readonly ruledOut?: { readonly kw: string; readonly name: string };
+  /** On a board on a tiling, the preference that carries a pressed edge's
+   * new value along every edge it forces the way of (`tiling-aid.ts`), by
+   * its key, name and words for off, by the grid and by the board. */
+  readonly autoFollow?: {
+    readonly kw: string;
+    readonly name: string;
+    readonly choices: readonly [string, string, string];
+  };
+  /** On a board on a tiling, the preference, on by default, that crosses the
+   * edges a drawn line settles by counting: at a cell holding its lines, and
+   * round a face holding as many as its clue of kind `counts`. */
+  readonly autoRuleOut?: {
+    readonly kw: string;
+    readonly name: string;
+    readonly counts: string;
+  };
   /** The status line, each `{name}` in it the board's size of that name
    * (`Region size: {k}`). */
   readonly status?: string;
@@ -428,6 +445,21 @@ export interface FillUi {
   /** On a board on a tiling (`tiling-render.ts`), whether the player has its
    * ruled-out edges drawn (`FillPlay.ruledOut`): unset is on. */
   ruledOutShown?: boolean;
+  /** On a board on a tiling, the dot and edge the keyboard is at
+   * (`tiling-input.ts`), shown while `cursor.visible`. */
+  dotCursor?: DotCursor;
+  /** Whether a press has parked that cursor on an edge its dot may not be
+   * on, which the next arrow key puts right. */
+  parked?: boolean;
+  /** On such a board, the drawn edge the pointer rests on, whose run of lines
+   * is lit, or `-1`. */
+  hoverEdge?: number;
+  /** On such a board, the automatic follow (`FillPlay.autoFollow`), by its
+   * choice: unset is off. */
+  autoFollow?: number;
+  /** On such a board, whether settled edges are crossed for the player
+   * (`FillPlay.autoRuleOut`): unset is on. */
+  autoRuleOut?: boolean;
   /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
    * drag under way, `null` where none is. */
   aim?: AimDrag | null;

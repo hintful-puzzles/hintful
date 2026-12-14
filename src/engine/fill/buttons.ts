@@ -62,7 +62,7 @@ import {
   spaceOf,
 } from "./board.ts";
 import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "./claim-drag.ts";
-import { type Button, clickOf } from "./click.ts";
+import { type Button, type Click, clickOf } from "./click.ts";
 import {
   edgeGeometry,
   edgeReach,
@@ -89,12 +89,12 @@ const axisOf = (paint: string): "row" | "column" | null =>
   paint in PAINTERS ? (PAINTERS[paint as keyof typeof PAINTERS].axis ?? null) : null;
 
 /** A board played with the two buttons, each placing a value. */
-type ButtonPlay = FillPlay &
+export type ButtonPlay = FillPlay &
   Required<Pick<FillPlay, "values" | "primary" | "secondary">>;
 
 /** `play` as a board of buttons: the schema gives one all three fields,
  * and a board of numbers (`FillPlay.numbers`) none. */
-function buttonsOf(play: FillPlay): ButtonPlay {
+export function buttonsOf(play: FillPlay): ButtonPlay {
   const { values, primary, secondary } = play;
   if (values === undefined || primary === undefined || secondary === undefined)
     throw new Error("play: a board of numbers has no buttons");
@@ -186,6 +186,35 @@ export interface FillInput<C, D> {
   /** The link edit joining cell `c` to the clue `q`'s cell, or parting them:
    * what a link drag between them makes. */
   linkEdit(board: FillBoard<C>, c: number, q: number): Edit;
+}
+
+/** The verbs no button applies: each value's by its own key, and emptying,
+ * each made by `setting`. */
+export function valueVerbs<S, T, M>(
+  play: ButtonPlay,
+  click: Click,
+  setting: (to: (v: number) => number) => (s: S, t: T) => M | null,
+): KeyOnlyVerb<S, FillUi, T, M>[] {
+  const keyOf = (k: string): VerbKey =>
+    isDigit(k) ? digitKey(Number(k)) : /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);
+  return [
+    ...Object.entries(play.values).map(([k, pv]) => {
+      const value = Number(k);
+      return {
+        does: pv.does,
+        keys: (typeof pv.key === "string" ? [pv.key] : pv.key).map(keyOf),
+        apply: setting(() => value),
+        pointer: { kind: "cycle" as const, button: click.buttonOf(value) },
+      };
+    }),
+    {
+      does: "empty it",
+      keys:
+        play.erase === undefined ? ERASE_KEYS : [letterKey(play.erase), ...ERASE_KEYS],
+      apply: setting(() => 0),
+      pointer: { kind: "cycle" as const, button: "primary" as const },
+    },
+  ];
 }
 
 /**
@@ -288,29 +317,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
     };
   };
-  const keyOf = (k: string): VerbKey =>
-    isDigit(k) ? digitKey(Number(k)) : /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);
-  const keyOnly: KeyOnlyVerb<FillBoard<C>, FillUi, Point, Edit>[] = [
-    ...Object.entries(play.values).map(([k, pv]) => {
-      const value = Number(k);
-      return {
-        does: pv.does,
-        keys: (typeof pv.key === "string" ? [pv.key] : pv.key).map(keyOf),
-        apply: setting(() => value),
-        pointer: {
-          kind: "cycle" as const,
-          button: click.buttonOf(value),
-        },
-      };
-    }),
-    {
-      does: "empty it",
-      keys:
-        play.erase === undefined ? ERASE_KEYS : [letterKey(play.erase), ...ERASE_KEYS],
-      apply: setting(() => 0),
-      pointer: { kind: "cycle", button: "primary" },
-    },
-  ];
+  const keyOnly = valueVerbs<FillBoard<C>, Point, Edit>(play, click, setting);
   const targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit> = {
     geometry,
     primary: clicking("primary"),

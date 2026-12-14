@@ -6820,7 +6820,7 @@ export const MODULES = [
         replace: "((_s: unknown, _d: unknown, p: Point) => p)",
       },
       {
-        within: "fillInput",
+        within: "valueVerbs",
         why: "a punctuation key places nothing",
         find: ": /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);",
         replace: ': letterKey(k === "/" ? "Q" : k);',
@@ -7784,6 +7784,46 @@ export const MODULES = [
         why: "a tiling with no layout in characters is printed anyway",
         find: "if (!isSquareLattice(g)) return null;",
         replace: "if (g.numFaces === 0) return null;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/tiling-aid.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "followed",
+        why: "a follow runs on where a dot has two ways",
+        find: "if (ways.length !== 1 || values[next.index] !== held) break;",
+        replace: "if (ways.length === 0 || values[next.index] !== held) break;",
+      },
+      {
+        within: "settled",
+        why: "a dot short of its lines is ruled out",
+        find: "!== full) return;",
+        replace: "> full) return;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/tiling-input.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "tilingInput",
+        why: "Shift+arrow walks instead of aiming",
+        find: "isCursorMove(button) && raw & MOD_SHFT",
+        replace: "false",
+      },
+      {
+        within: "tilingInput",
+        why: "a hover over an empty edge lights it",
+        find: "e !== null && isLineValue(play, b.values[e]) ? e : -1",
+        replace: "e !== null ? e : -1",
       },
     ],
   },

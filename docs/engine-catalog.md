@@ -60,6 +60,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `loss-count.ts` — how many times the player has lost |
 | – `hint-gesture.ts` — how the pointer makes a hint step |
 | – `pointer.ts` — button codes and cursor helpers |
+| – `dot-cursor.ts` — a cursor on a tiling's dots |
 | – `key-map.ts` — what the keyboard sends |
 | – `key-labels.ts` — on-screen keypad builders |
 | `game-id/` — descs and params |
@@ -614,6 +615,12 @@ key held with Shift", `input.md` § "The numeric keypad never arrives" and
 - **The cursor**: `GridCursor`, `newCursor`, `moveCursor`, `showCursor`,
   `hideCursor`, and for a traversal of the game's own `isCursorMove`,
   `cursorDelta` and `gridCursorMove`.
+
+### `dot-cursor.ts` — a cursor on a tiling's dots
+
+Reach for it where the targets are a grid's edges, which no row or column
+reaches: `walkEdge` steps to the next dot, `nextEdgeFor` aims without moving
+([`input.md`](./input.md) § "Giving a geometric game a keyboard").
 
 ### `key-map.ts` — what the keyboard sends
 

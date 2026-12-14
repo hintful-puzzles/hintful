@@ -19,29 +19,42 @@ import { boxedGridText } from "../board/grid-text.ts";
 import { clueDoneColor, INK, openEdgeColor, ruledEdgeColor } from "../color/palette.ts";
 import {
   COL_BACKGROUND,
+  COL_CURSOR,
   COL_ERROR,
   COL_FLASH,
   COL_FLASH_LEAD,
+  COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
   rolePalette,
 } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
-import type { Color, Point, Size } from "../contract/types.ts";
+import { CELL, type StepMarks, stepMarks } from "../contract/hint-words.ts";
+import type { Color, DrawTextOptions, Point, Rect, Size } from "../contract/types.ts";
 import { n2cUpper } from "../game-id/desc-alphabet.ts";
-import { glyphFont } from "../render/draw.ts";
+import { glyphFont, strokeScaledPolygon } from "../render/draw.ts";
 import { liveErrors } from "../render/live-errors.ts";
-import { pencilIndicatorReach } from "../render/pencil-indicator.ts";
+import { type RingClear, ringFits, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../render/win-wave.ts";
 import { rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, listOf } from "./board.ts";
 import { type FillDeal, type FillParams, kindsAt } from "./game-id.ts";
 import { clueDrawn } from "./glyphs.ts";
+import { ASKED_EDGE, FACE, SIDE } from "./marks.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
 import type { FillRenderModule } from "./render/setup.ts";
 import type { FillRender } from "./render.ts";
 import { tilingType } from "./tessellation.ts";
+import {
+  clamp,
+  dotRadius,
+  faintThickness,
+  lineThickness,
+  tilingBorder,
+  tilingPoint,
+} from "./tiling-geometry.ts";
+import { lineRun } from "./tiling-input.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 
@@ -67,32 +80,6 @@ function colors(background: Color): Color[] {
   out[COL_SATISFIED] = clueDoneColor(background);
   out[COL_RULED_OUT] = ruledEdgeColor(background);
   return out;
-}
-
-const clamp = (lo: number, v: number, hi: number): number =>
-  Math.min(Math.max(lo, v), hi);
-
-const dotRadius = (ts: number): number => clamp(1, (ts * 2.5) / 32, 3);
-const lineThickness = (ts: number): number => clamp(1, (ts * 3) / 32, 3);
-const faintThickness = (ts: number): number => clamp(0.5, ts / 24, 1.5);
-
-/** The gutter round the board, wide enough for what is drawn on a dot or an
- * edge of the rim, in whole pixels so every coordinate is one. */
-function tilingBorder(ts: number): number {
-  const cursorDisc = clamp(4, 2 * dotRadius(ts) + 2, 9);
-  const cornerNote = 0.45 * ts + 6;
-  return Math.ceil(
-    Math.max(dotRadius(ts), cursorDisc, cornerNote, pencilIndicatorReach(ts)),
-  );
-}
-
-/** Where the grid's point `(x, y)` lies on the canvas. */
-function tilingPoint(g: Grid, ts: number, x: number, y: number): Point {
-  const border = tilingBorder(ts);
-  return {
-    x: Math.round(((x - g.lowestX) * ts) / g.tileSize) + border,
-    y: Math.round(((y - g.lowestY) * ts) / g.tileSize) + border,
-  };
 }
 
 /** The canvas of the params `p`, from the tiling's nominal extent: a trimmed
@@ -178,6 +165,112 @@ function drawMistakenCross(dr: GameDrawing, a: Point, b: Point, ts: number): voi
   dr.drawLine({ x: x - r, y: y + r }, { x: x + r, y: y - r }, COL_ERROR, t);
 }
 
+/** How thick a hint's ring round an edge is. */
+const ringThickness = (ts: number): number =>
+  Math.max(2, Math.round(lineThickness(ts) * 0.8));
+
+/** The point `t` of the way from `a` to `b`. */
+const along = (a: Point, b: Point, t: number): Point => ({
+  x: Math.round(a.x + (b.x - a.x) * t),
+  y: Math.round(a.y + (b.y - a.y) * t),
+});
+
+/** Where the pill round the edge from `a` to `b` goes: along its middle half
+ * or, where a number crowds that, slid along the edge, shortened or widened
+ * a pixel or two until it keeps clear of every one. Each of these lies along
+ * the edge alone, so names the same edge. */
+function edgeRingBox(
+  a: Point,
+  b: Point,
+  ts: number,
+  texts: readonly Rect[],
+  room: Rect,
+): { box: Rect; clear: RingClear } {
+  const thickness = ringThickness(ts);
+  // Never so near the line that the stroke leaves no room for it inside.
+  const pad = Math.max(Math.round(0.12 * ts), thickness + lineThickness(ts) + 1);
+  const shape = (start: number, length: number, grow: number) => {
+    const p = along(a, b, start);
+    const q = along(a, b, start + length);
+    const box = {
+      x: Math.min(p.x, q.x) - pad - grow,
+      y: Math.min(p.y, q.y) - pad - grow,
+      w: Math.abs(p.x - q.x) + 2 * (pad + grow),
+      h: Math.abs(p.y - q.y) + 2 * (pad + grow),
+    };
+    return { box, clear: { enclose: [], avoid: texts } };
+  };
+  for (let tenths = 5; tenths >= 3; tenths--) {
+    const length = tenths / 10;
+    const slack = (1 - length) / 2;
+    for (let off = 0; off <= slack + 1e-9; off += 0.05)
+      for (const start of off === 0 ? [slack] : [slack - off, slack + off])
+        for (let grow = 0; grow <= 3; grow++) {
+          const got = shape(start, length, grow);
+          if (ringFits(got.box, got.clear, thickness, room) !== null) return got;
+        }
+  }
+  // Nothing clears: `drawRing` says so.
+  return shape(0.25, 0.5, 0);
+}
+
+/** The ring round an edge a step decides, with the edge drawn inside as it
+ * must become: solid for a line, broken for one ruled out, so the two read
+ * apart without their color. */
+function drawEdgeRing(
+  dr: GameDrawing,
+  a: Point,
+  b: Point,
+  line: boolean,
+  ts: number,
+  texts: readonly Rect[],
+  room: Rect,
+): void {
+  const thickness = lineThickness(ts);
+  const { box, clear } = edgeRingBox(a, b, ts, texts, room);
+  dr.drawRing(box, clear, ringThickness(ts), {
+    room,
+    inside: (ink) => {
+      if (line) {
+        dr.drawLine(a, b, ink, thickness);
+        return;
+      }
+      for (let k = 0; k < 4; k++) {
+        const t = 0.05 + k * 0.25;
+        dr.drawLine(along(a, b, t), along(a, b, t + 0.15), ink, thickness);
+      }
+    },
+  });
+}
+
+/** What a step reasons from, drawn under the edges and the numbers, which
+ * stay legible over it: a band under each edge it cites, an outline inside
+ * each face it counts, and a ring under each dot it names. */
+function drawOutlines(dr: GameDrawing, g: Grid, ts: number, marks: StepMarks): void {
+  const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
+  const band = Math.max(2, Math.round(2 * lineThickness(ts)));
+  for (const { x: e } of marks.of("outline", SIDE))
+    dr.drawLine(dot(g.edges[e].dot1), dot(g.edges[e].dot2), COL_HINT_OUTLINE, band);
+  for (const { x } of marks.of("outline", FACE)) {
+    const f = g.faces[x];
+    gridFindIncenter(f);
+    strokeScaledPolygon(
+      dr,
+      f.dots.flatMap((d) => (d === null ? [] : [dot(d)])),
+      tilingPoint(g, ts, f.ix, f.iy),
+      0.8,
+      COL_HINT_OUTLINE,
+      Math.max(2, Math.round(lineThickness(ts) * 0.7)),
+    );
+  }
+  const outer = clamp(5, 2 * dotRadius(ts) + 4, 10);
+  for (const { x } of marks.of("outline", CELL)) {
+    const p = dot(g.dots[x]);
+    dr.drawCircle(p, outer, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
+    dr.drawCircle(p, outer - ringThickness(ts), COL_BACKGROUND, COL_BACKGROUND);
+  }
+}
+
 export function tilingRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
@@ -234,14 +327,32 @@ export function tilingRender<C extends Clues<C>>(
       const phases = new Map<number, number[]>(PHASES.map((c) => [c, []]));
       for (let e = 0; e < g.numEdges; e++) phases.get(colorOf(e))?.push(e);
 
+      // The run of lines under the pointer and the edge the keyboard is at,
+      // haloed under the edges so each edge's own color reads on top.
+      const halo = 3 * lineThickness(ts);
+      const cursor = ui.cursor.visible ? (ui.dotCursor ?? null) : null;
+      for (const e of lineRun(g, ui.hoverEdge ?? -1, lined))
+        dr.drawLine(...ends(e), COL_CURSOR, halo);
+      if (cursor !== null && cursor.edge >= 0)
+        dr.drawLine(...ends(cursor.edge), COL_CURSOR, halo);
+
+      const marks = stepMarks(frame.hint);
+      drawOutlines(dr, g, ts, marks);
+
+      // Every number the frame shows, which a ring keeps off.
+      const texts: Rect[] = [];
+      const options: DrawTextOptions = glyphFont(Math.floor(ts / 2));
       for (const c of faceClues(module, b)) {
         const f = g.faces[c.face];
         gridFindIncenter(f);
+        const at = tilingPoint(g, ts, f.ix, f.iy);
+        const text = clueDrawn(deal, c.kind, c.value);
+        texts.push(textBox(at, options, text));
         dr.drawText(
-          tilingPoint(g, ts, f.ix, f.iy),
-          glyphFont(Math.floor(ts / 2)),
+          at,
+          options,
           c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE,
-          clueDrawn(deal, c.kind, c.value),
+          text,
         );
       }
 
@@ -264,6 +375,18 @@ export function tilingRender<C extends Clues<C>>(
       for (const e of wrong)
         if (b.values[e] !== 0 && !lined(e)) drawMistakenCross(dr, ...ends(e), ts);
 
+      // Over the edges, so what each ring holds reads on top of the edge's
+      // own line.
+      for (const { x: e, value } of marks.of("ring", ASKED_EDGE)) {
+        const line = isLineValue(play, value);
+        drawEdgeRing(dr, ...ends(e), line, ts, texts, canvas);
+      }
+
+      // Under the dots, and larger than one.
+      if (cursor !== null) {
+        const r = clamp(4, 2 * dotRadius(ts) + 2, 9);
+        dr.drawCircle(dot(g.dots[cursor.dot]), r, COL_CURSOR, COL_CURSOR);
+      }
       for (const d of g.dots) dr.drawCircle(dot(d), dotRadius(ts), COL_LINE, COL_LINE);
       dr.drawUpdate(canvas);
     },

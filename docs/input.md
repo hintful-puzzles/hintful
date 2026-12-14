@@ -617,7 +617,7 @@ the octant of a press and the drag from the token.
 cursor on a dot and reach an edge as (dot, direction).** Every dot has a ring
 of incident edges in clockwise order (`GridDot.edges`); a face or an edge
 gives an arrow nothing well defined to step along. Exemplar:
-[`loopy/cursor.ts`](../src/games/loopy/cursor.ts) and
+[`dot-cursor.ts`](../src/engine/input/dot-cursor.ts) and
 [`loopy-keyboard.test.ts`](../src/games/loopy/loopy-keyboard.test.ts); the
 `loopy` spec states the design in full, from "Loopy is playable from the
 keyboard alone" on.

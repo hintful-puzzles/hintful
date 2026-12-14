@@ -57,6 +57,7 @@ import type {
   Rect,
   Size,
 } from "../../engine/contract/types.ts";
+import type { DotCursor } from "../../engine/input/dot-cursor.ts";
 import { glyphFont, strokeScaledPolygon } from "../../engine/render/draw.ts";
 import { liveErrors } from "../../engine/render/live-errors.ts";
 import {
@@ -78,7 +79,6 @@ import {
   walkLoop,
   winSlot,
 } from "../../engine/render/win-wave.ts";
-import type { LoopyCursor } from "./cursor.ts";
 import type { LoopyMove, LoopyNoteDrag } from "./index.ts";
 import { CORNER, DOT, EDGE, FACE, PAIR } from "./kinds.ts";
 import { cornerArc, cursorCorner } from "./notes.ts";
@@ -119,7 +119,7 @@ export const COL_PENCIL_BODY = FIRST_GAME_SLOT + 5;
  */
 export interface LoopyRenderUi {
   drawFaintLines: boolean;
-  cursor: LoopyCursor;
+  cursor: DotCursor;
   pencilMode: boolean;
   noteDrag: LoopyNoteDrag | null;
   pin: number;

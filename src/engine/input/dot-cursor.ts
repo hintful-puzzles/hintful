@@ -1,54 +1,34 @@
 /**
- * Loopy's keyboard cursor — a **dot**, plus one of its incident edges.
+ * The keyboard cursor of a board whose targets are a grid's edges (Loopy's):
+ * a **dot**, plus one of its incident edges.
  *
- * Every other game's cursor is a cell on an axis-aligned grid, and the engine's
- * shared `GridCursor` (`pointer.ts`) is that shape. Loopy has no such grid: its
- * input is per-*edge*, across tilings that include aperiodic ones, so an edge
- * has no row and no column to arrow between. What every tiling *does*
- * have is a ring of edges around each dot — `GridDot.edges`, which `grid.ts`
- * supplies in rotational order — so the cursor lives on a dot, and an arrow key
- * names one of that dot's edges. An edge is reached as (dot, direction),
- * which is also how a player thinks about drawing a loop: you are at a corner
- * and you go *that* way.
- *
- * The shape is Loopy's own rather than `GridCursor` because the position is a
- * dot index, not an `(x, y)`, and it carries the edge an arrow chose beside the
- * dot it stands on. It still sits under `ui.cursor`, the collection's one name for the
- * thing (`engine-input`, "One keyboard-cursor vocabulary across games").
+ * The shared `GridCursor` (`pointer.ts`) is a cell on an axis-aligned grid,
+ * and a tiling, aperiodic ones among them, has no row or column to arrow
+ * between. What every tiling does have is a ring of edges round each dot, in
+ * rotational order (`GridDot.edges`), so the cursor lives on a dot and an
+ * arrow names one of its edges: you are at a corner and you go *that* way.
  *
  * ## Walking, and aiming
  *
  * A **plain arrow walks**: the cursor moves along the edge that best continues
- * in that direction ({@link walkEdge} — nearest in angle, within 90°), and the
+ * in that direction ({@link walkEdge}, nearest in angle, within 90°), and the
  * edge just walked becomes the chosen one, so Enter marks the line behind you
- * the way a pen inks where it has been. Drawing a loop is one arrow and one
- * Enter per edge; undrawing is walking back over it and pressing Enter again.
+ * the way a pen inks where it has been.
  *
  * A walk can only ever choose the edge it walked, so an edge that is never the
- * nearest choice from *either* endpoint would be unselectable. Ties break in
- * opposite senses for opposite arrows ({@link edgesByDirection}), which covers
- * the triangular grid by construction; the sweep in `loopy-keyboard.test.ts`
- * then finds every edge of every tiling walkable **except a few on Penrose
- * kite/dart**, whose degree-5 dots at 72° leave an edge that loses the nearest
- * contest at both ends. For those, **Shift+arrow aims without moving**
- * ({@link nextEdgeFor}): the first press chooses the nearest edge in that
- * direction, a repeat of the same arrow the next one round, so every incident
- * edge has some rank for every arrow and is reachable in at most `degree`
- * presses. Plain is *go*; Shift is *look*. The test asserts both halves — the
- * walk alone covers every other tiling, and walk plus aim covers Penrose
- * kite/dart, whose unwalkable count it pins — so the residue cannot grow
- * silently.
+ * nearest choice from either end would be unselectable. Ties break in opposite
+ * senses for opposite arrows, which covers the triangular grid; every edge of
+ * every tiling is then walkable except a few on Penrose kite/dart, whose
+ * degree-5 dots at 72° leave an edge that loses the nearest contest at both
+ * ends. For those, **Shift+arrow aims without moving** ({@link nextEdgeFor}):
+ * the first press chooses the nearest edge in that direction, a repeat of the
+ * same arrow the next one round.
  */
 
-import type { Grid, GridDot, GridEdge } from "../../engine/board/grid/index.ts";
-import {
-  CURSOR_DOWN,
-  CURSOR_LEFT,
-  CURSOR_RIGHT,
-  CURSOR_UP,
-} from "../../engine/input/pointer.ts";
+import type { Grid, GridDot, GridEdge } from "../board/grid/index.ts";
+import { CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT, CURSOR_UP } from "./pointer.ts";
 
-export interface LoopyCursor {
+export interface DotCursor {
   /** Index into `grid.dots` of the dot the cursor sits on. */
   dot: number;
   /** Index into `grid.edges` of the highlighted incident edge, or `-1` when
@@ -67,7 +47,7 @@ export interface LoopyCursor {
  * A hidden cursor parked on the top-left-most dot — the smallest `y`, then the
  * smallest `x` — so it starts where a reader's eye does, on every tiling.
  */
-export function newLoopyCursor(grid: Grid): LoopyCursor {
+export function newDotCursor(grid: Grid): DotCursor {
   let best = 0;
   for (let i = 1; i < grid.numDots; i++) {
     const d = grid.dots[i];
@@ -158,7 +138,7 @@ export function walkEdge(dot: GridDot, button: number): GridEdge | null {
  * the module header).
  */
 export function nextEdgeFor(
-  cursor: LoopyCursor,
+  cursor: DotCursor,
   dot: GridDot,
   button: number,
 ): GridEdge | null {

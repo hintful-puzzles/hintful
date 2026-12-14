@@ -9,9 +9,21 @@ import { describe, expect, it } from "vitest";
 import * as tessellating from "../../generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts";
 import { gridNew, gridNewDesc } from "../board/grid/index.ts";
 import { loadVerdict } from "../contract/desc-error.ts";
+import { UI_UPDATE } from "../contract/game.ts";
 import { generateLoop } from "../generate/loopgen.ts";
+import {
+  CURSOR_RIGHT,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  MOD_SHFT,
+  RIGHT_BUTTON,
+} from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList, tilingSpace } from "../solve/describe-runtime.ts";
+import { driveMidend } from "../testing/drive-midend.ts";
 import { type DrawOp, opsOfKind } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { findMistakes, solve, status } from "./answer.ts";
@@ -211,5 +223,140 @@ describe("a board on a tiling, drawn", () => {
     const clues = board.dealt.number.v.length;
     expect(game.statusbarText?.(board, ui)).toBe(`Clues left: ${clues}`);
     expect(game.statusbarText?.(draw(board, answer), ui)).toBe("");
+  });
+});
+
+describe("a board on a tiling, played", () => {
+  const TS = 32;
+  /** A 4x4 square board with its Ui and the hands a player has on it. */
+  function at(params = "4x4t0") {
+    const made = dealt(params, "play");
+    const board = game.newState(made.p, made.desc);
+    const ui = game.newUi(board);
+    const ds = game.newDrawState(board, TS);
+    const g = board.tiling as NonNullable<Board["tiling"]>;
+    const point = (e: number) =>
+      game.targetVerbs?.geometry.pointAt(board, ds, e, ui) ?? { x: -1, y: -1 };
+    const press = (b: Board, button: number, p = { x: 0, y: 0 }) =>
+      game.interpretMove(b, ui, ds, p, button);
+    const thenBoard = (b: Board, button: number, p = { x: 0, y: 0 }): Board => {
+      const m = press(b, button, p);
+      if (m === null || m === UI_UPDATE) throw new Error(`no move: ${String(m)}`);
+      return game.executeMove(b, m);
+    };
+    /** The edges round dot `d`. */
+    const round = (d: number) => g.dots[d].edges.map((e) => e.index);
+    return { board, ui, ds, g, point, press, thenBoard, round };
+  }
+  /** A board's values at `edges`. */
+  const held = (b: Board, edges: readonly number[]) => edges.map((e) => b.values[e]);
+  /** The two edges of a corner of the square grid, which has no other. */
+  const corner = (g: NonNullable<Board["tiling"]>) =>
+    g.dots.find((d) => d.edges.length === 2)?.edges.map((e) => e.index) ?? [];
+
+  it("draws with the left button, crosses with the right, and takes both off", () => {
+    const { board, point, thenBoard } = at();
+    const p = point(5);
+    const line = thenBoard(board, LEFT_BUTTON, p);
+    expect(line.values[5]).toBe(1);
+    expect(thenBoard(line, LEFT_BUTTON, p).values[5]).toBe(0);
+    expect(thenBoard(board, RIGHT_BUTTON, p).values[5]).toBe(2);
+  });
+
+  it("paints along the edges a drag passes over", () => {
+    const { board, g, point, thenBoard, press } = at();
+    const [a, b] = corner(g);
+    const first = thenBoard(board, LEFT_BUTTON, point(a));
+    const moved = press(first, LEFT_DRAG, point(b));
+    expect(moved).not.toBeNull();
+    press(first, LEFT_RELEASE, point(b));
+    if (moved === null || moved === UI_UPDATE) throw new Error("no sweep");
+    expect(game.executeMove(first, moved).values[b]).toBe(1);
+  });
+
+  it("walks the dots, marking the edge behind, and aims without walking", () => {
+    const { board, ui, g, press, thenBoard } = at();
+    expect(press(board, CURSOR_RIGHT)).toBe(UI_UPDATE);
+    const walked = ui.dotCursor?.edge ?? -1;
+    expect(walked).toBeGreaterThanOrEqual(0);
+    expect(thenBoard(board, CURSOR_SELECT).values[walked]).toBe(1);
+    expect(thenBoard(board, CURSOR_SELECT2).values[walked]).toBe(2);
+    const dot = ui.dotCursor?.dot ?? -1;
+    press(board, CURSOR_RIGHT | MOD_SHFT);
+    expect(ui.dotCursor?.dot).toBe(dot);
+    expect(g.dots[dot].edges.map((e) => e.index)).toContain(ui.dotCursor?.edge);
+  });
+
+  it("rules out what a drawn line settles by counting, unless told not to", () => {
+    const { board, ui, g, point, thenBoard } = at();
+    // A dot with three edges: two lines at it settle the third.
+    const dot = g.dots.find((d) => d.edges.length === 3)?.index ?? -1;
+    const [a, b, c] = g.dots[dot].edges.map((e) => e.index);
+    ui.autoRuleOut = false;
+    const bare = thenBoard(
+      thenBoard(board, LEFT_BUTTON, point(a)),
+      LEFT_BUTTON,
+      point(b),
+    );
+    expect(bare.values[c]).toBe(0);
+    ui.autoRuleOut = true;
+    const ruled = thenBoard(
+      thenBoard(board, LEFT_BUTTON, point(a)),
+      LEFT_BUTTON,
+      point(b),
+    );
+    expect(ruled.values[c]).toBe(2);
+  });
+
+  it("follows a line round a corner where the preference says to", () => {
+    const { board, ui, g, point, thenBoard } = at();
+    const [a, b] = corner(g);
+    expect(thenBoard(board, LEFT_BUTTON, point(a)).values[b]).toBe(0);
+    ui.autoFollow = 1;
+    expect(held(thenBoard(board, LEFT_BUTTON, point(a)), [a, b])).toEqual([1, 1]);
+  });
+
+  it("lights the run of lines under the pointer", () => {
+    const { board, ui, ds, g, point } = at();
+    const [a, b] = corner(g);
+    const drawn = draw(
+      board,
+      g.edges.map((_, e) => (e === a || e === b ? 1 : 0)),
+    );
+    // An edge with no line on it has no run.
+    expect(game.hover?.(board, ui, ds, point(a))).toBeNull();
+    expect(game.hover?.(drawn, ui, ds, point(a))).toBe(UI_UPDATE);
+    expect(ui.hoverEdge).toBe(a);
+    expect(game.hover?.(drawn, ui, ds, point(a))).toBeNull();
+    expect(game.hover?.(drawn, ui, ds, null)).toBe(UI_UPDATE);
+  });
+
+  it.each(TILINGS)("keeps a hint taken by hand on %s with the aids on", (params) => {
+    const { p, desc } = solvable(params);
+    const { midend, last } = driveMidend(game);
+    expect(midend.newGameFromId(`${params}:${desc}`)).toBeNull();
+    midend.setPreferences({ "auto-follow": 2 });
+    midend.size(game.computeSize(p, TS));
+    const shown = game.newState(p, desc);
+    const ui = game.newUi(shown);
+    const ds = game.newDrawState(shown, TS);
+    let pressed = 0;
+    for (let i = 0; i < 100 && midend.hint() === null; i++) {
+      const move = midend.activeHintStep()?.move;
+      if (move === undefined || !("set" in move)) break;
+      const asked = move.set ?? [];
+      // The step shrinks as it is taken, so its first edge is the next one.
+      const [e, v] = asked;
+      const at = game.targetVerbs?.geometry.pointAt(shown, ds, e, ui);
+      if (at === undefined) throw new Error("no point");
+      const button = v === 1 ? LEFT_BUTTON : RIGHT_BUTTON;
+      midend.processInput(at.x, at.y, button);
+      pressed++;
+      if (asked.length > 2)
+        expect(midend.activeHintStep(), `step ${i} dropped`).not.toBeNull();
+      midend.timer(10);
+    }
+    expect(pressed).toBeGreaterThan(0);
+    expect(last("game-state-change")?.status).toBe("solved");
   });
 });

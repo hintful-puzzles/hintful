@@ -61,6 +61,7 @@ const SQUARES_OF: Readonly<
   edge: (sp, e) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]],
   point: (sp, e) => sp.pointCells[e],
   center: (sp, e) => sp.centerCells[e],
+  face: (sp, e) => sp.faceCells[e],
 };
 
 /** What a firing's premise reads, as squares: those it outlines, those it

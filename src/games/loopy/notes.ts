@@ -13,8 +13,8 @@
  */
 
 import type { Grid, GridDot, GridFace } from "../../engine/board/grid/index.ts";
+import type { DotCursor } from "../../engine/input/dot-cursor.ts";
 import { isEraseKey, LEFT_BUTTON, RIGHT_BUTTON } from "../../engine/input/pointer.ts";
-import type { LoopyCursor } from "./cursor.ts";
 import { dlineEnds, dlineIndexFromDot, dlineIndexFromFace } from "./dlines.ts";
 import type { PairRelation } from "./index.ts";
 
@@ -127,7 +127,7 @@ export function cornerAt(g: Grid, x: number, y: number): number | null {
 
 /** The corner Enter notes: at the cursor's dot, following its chosen edge round
  * the dot. `null` until an edge is chosen. */
-export function cursorCorner(g: Grid, cursor: LoopyCursor): number | null {
+export function cursorCorner(g: Grid, cursor: DotCursor): number | null {
   if (cursor.edge < 0) return null;
   const dot = g.dots[cursor.dot];
   const j = dot.edges.findIndex((e) => e.index === cursor.edge);

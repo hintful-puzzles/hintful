@@ -63,6 +63,7 @@ import {
   ASKED_EDGE,
   ASKED_TIE,
   CENTER,
+  FACE,
   type FillAim,
   type FillLink,
   LINK,
@@ -74,6 +75,7 @@ import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
 import type { SequenceHighlights } from "./sequence-hint.ts";
 import type { SpansHighlights } from "./spans-hint.ts";
+import { tiledPoint } from "./tessellation.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
  * element it asks the square's mark to name. On an answer on the edges, the
@@ -176,6 +178,12 @@ export function pairPieces(
 export function markedSorts<C>(
   module: FillModule<C>,
 ): Readonly<Record<string, MarkedSort<FillBoard<C>>>> {
+  if (module.deal?.tiling !== undefined)
+    return {
+      cell: { at: (_, c) => tiledPoint(c), kind: CELL },
+      edge: { at: (_, e) => tiledPoint(e), kind: SIDE },
+      face: { at: (_, f) => tiledPoint(f), kind: FACE },
+    };
   return {
     cell: { at: (b, c) => ({ x: c % b.w, y: Math.floor(c / b.w) }), kind: CELL },
     ...(!marksSort(module, "center")
@@ -244,6 +252,9 @@ export function fillHint<C extends object>(
     aims
       ? spaceOf(module, board).centerCells[linkedCell(board, on, q)]
       : [linkedCell(board, on, q)];
+  /** The edge a step's point names: a tiling's by its number. */
+  const edgeOf = (b: FillBoard<C>, p: Point): number =>
+    b.tiling === undefined ? elementAtPoint(spaceOf(module, b), p) : p.x;
   const pieces = pairPieces(module.play);
   const tierOf = tierOfBoard(module);
 
@@ -392,14 +403,14 @@ export function fillHint<C extends object>(
           elements: {
             // A square the player marks is an element past the edges.
             point: (b: FillBoard<C>, e: number) =>
-              e < b.values.length
-                ? pointOfElement(spaceOf(module, b), e)
-                : pointOfSquare(b.w, e - b.values.length),
+              b.tiling !== undefined
+                ? tiledPoint(e)
+                : e < b.values.length
+                  ? pointOfElement(spaceOf(module, b), e)
+                  : pointOfSquare(b.w, e - b.values.length),
             index: (b: FillBoard<C>, p: Point) => {
               const c = b.squares === null ? -1 : squareAtPoint(b.w, p);
-              return c < 0
-                ? elementAtPoint(spaceOf(module, b), p)
-                : b.values.length + c;
+              return c < 0 ? edgeOf(b, p) : b.values.length + c;
             },
             ringKind: ASKED_EDGE,
             // A step rings edges, or the squares marked beside them; on a
@@ -499,6 +510,14 @@ export function fillHint<C extends object>(
             b.values[e] === 0 &&
             besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
         }),
+    // What the player's aids set beside a press is not theirs to be judged by
+    // (`tiling-aid.ts`).
+    ...(module.deal?.tiling === undefined
+      ? {}
+      : {
+          byBoard: (m: FillMove, e: number) =>
+            "aided" in m && (m.aided ?? []).some((v, i) => i % 2 === 0 && v === e),
+        }),
     // A link the player makes is the values its move gives; the board makes
     // the rest of what changes.
     ...(module.play?.follow === undefined
@@ -548,8 +567,7 @@ export function fillHint<C extends object>(
               tie: true,
             }),
             isTie: (t: FillTarget) => t.tie === true,
-            edgeAt: (b: FillBoard<C>, t: Point) =>
-              elementAtPoint(spaceOf(module, b), t),
+            edgeAt: edgeOf,
             edges: (b: FillBoard<C>) => b.tie?.length ?? 0,
             held: (b: FillBoard<C>, e: number) => b.tie?.[e] === 1,
             ring: {
@@ -561,9 +579,7 @@ export function fillHint<C extends object>(
     move: (targets, b) => {
       const cell = (t: FillTarget) => [t.y * b.w + t.x, t.value];
       const element = (t: FillTarget) =>
-        module.answerSort === "edge"
-          ? [elementAtPoint(spaceOf(module, b), t), t.value]
-          : cell(t);
+        module.answerSort === "edge" ? [edgeOf(b, t), t.value] : cell(t);
       const squareOf = (t: FillTarget): number =>
         b.squares === null ? -1 : squareAtPoint(b.w, t);
       const values = targets.filter((t) => t.mark !== true && t.tie !== true);
@@ -573,7 +589,7 @@ export function fillHint<C extends object>(
         .flatMap((t) => [squareOf(t), t.value]);
       const tie = targets
         .filter((t) => t.tie === true)
-        .flatMap((t) => [elementAtPoint(spaceOf(module, b), t), t.value]);
+        .flatMap((t) => [edgeOf(b, t), t.value]);
       const mark = targets.filter((t) => t.mark === true).flatMap(cell);
       return {
         ...(set.length > 0 ? { set } : {}),

@@ -803,6 +803,31 @@ other tiling SHALL offer no text copy.
 - **WHEN** a Penrose board is asked for its text
 - **THEN** it offers none
 
+### Requirement: A board on a tiling is pointed at and walked by its edges
+
+A press SHALL take the nearest edge, the left drawing and the right ruling
+out, and a drag SHALL paint along edges near their middle. Arrows SHALL walk
+the dots, marking the edge walked, and Shift+arrow aim without walking.
+Resting on a drawn line SHALL light every line joined to it.
+
+#### Scenario: A line under the pointer
+
+- **WHEN** the pointer rests on one of two drawn edges sharing a dot
+- **THEN** both are haloed
+
+### Requirement: A tiling's declared aids act with the press
+
+Where `play.autoFollow` is declared and turned on, a pressed edge's new value
+SHALL carry along every edge it forces the way of. Where `play.autoRuleOut`
+is declared and on, a drawn line SHALL rule out the open edges it settles by
+counting. Both SHALL be in the press's move, and a hint step SHALL NOT judge
+the player on them.
+
+#### Scenario: A corner
+
+- **WHEN** one edge at a corner of two is drawn with the follow on
+- **THEN** one move draws both
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

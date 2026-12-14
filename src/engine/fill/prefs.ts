@@ -126,6 +126,33 @@ export function fillPrefs(
             },
           } satisfies GamePref<FillUi>,
         ]),
+    ...(play.autoFollow === undefined
+      ? []
+      : [
+          {
+            kw: play.autoFollow.kw,
+            name: play.autoFollow.name,
+            type: "choices",
+            choices: [...play.autoFollow.choices],
+            get: (ui: FillUi) => ui.autoFollow ?? 0,
+            set: (ui: FillUi, v: number) => {
+              ui.autoFollow = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
+    ...(play.autoRuleOut === undefined
+      ? []
+      : [
+          {
+            kw: play.autoRuleOut.kw,
+            name: play.autoRuleOut.name,
+            type: "boolean",
+            get: (ui: FillUi) => ui.autoRuleOut !== false,
+            set: (ui: FillUi, v: boolean) => {
+              ui.autoRuleOut = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     // Upstream map.c's, by its keys, on any board whose cells are parts.
     ...(module.deal?.parts === undefined
       ? []

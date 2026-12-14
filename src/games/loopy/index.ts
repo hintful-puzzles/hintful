@@ -45,6 +45,13 @@ import {
 import type { Point } from "../../engine/contract/types.ts";
 import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
+  type DotCursor,
+  farDot,
+  newDotCursor,
+  nextEdgeFor,
+  walkEdge,
+} from "../../engine/input/dot-cursor.ts";
+import {
   click,
   drag,
   type GestureButton,
@@ -76,13 +83,6 @@ import {
   verbClicks,
 } from "../../engine/input/target-verb.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
-import {
-  farDot,
-  type LoopyCursor,
-  newLoopyCursor,
-  nextEdgeFor,
-  walkEdge,
-} from "./cursor.ts";
 import { dlineEnds } from "./dlines.ts";
 import { newDesc } from "./generator.ts";
 import {
@@ -171,7 +171,7 @@ export interface LoopyUi {
    * ({@link forcedRuleOuts}). */
   autoRuleOut: boolean;
   /** The keyboard cursor: a dot and one of its incident edges (`cursor.ts`). */
-  cursor: LoopyCursor;
+  cursor: DotCursor;
   /** Notes mode: input notes corners and pairs instead of setting lines. */
   pencilMode: boolean;
   /** A notes-mode press not yet released, or `null`. */
@@ -211,7 +211,7 @@ function newUi(state: LoopyState): LoopyUi {
     // true and forced, so it discards nothing and takes no decision away from the
     // player (owner, 2026-09-18; the reasoning is in the change's proposal).
     autoRuleOut: true,
-    cursor: newLoopyCursor(state.grid),
+    cursor: newDotCursor(state.grid),
     pencilMode: false,
     noteDrag: null,
     pin: -1,
@@ -602,7 +602,7 @@ const targetVerbs: TargetVerbs<
 /** Carry the cursor over `e` to its far dot, keeping `e` chosen (it is incident
  * to the new dot too) and forgetting which arrow chose it, so the next arrow
  * press ranks afresh from the new dot rather than continuing an old cycle. */
-function moveCursorAlong(cursor: LoopyCursor, from: GridDot, e: GridEdge): void {
+function moveCursorAlong(cursor: DotCursor, from: GridDot, e: GridEdge): void {
   cursor.dot = farDot(e, from).index;
   cursor.edge = e.index;
   cursor.arrow = 0;
