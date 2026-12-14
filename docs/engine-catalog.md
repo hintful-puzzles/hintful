@@ -1620,6 +1620,8 @@ Exemplar: `engine/fill/deal/hide.ts` (a symmetric hide, `deal.symmetric`).
 `layPaths` fills a grid with paths worth finding, and `layLine` lays one path
 through every square. A born game whose answer is such paths samples them with
 `sample.paths` (`fill/deal/paths.ts`). Their order deals the boards.
+`growTour` lays one path on any neighbors, a shaped board's too; a born game
+whose answer numbers the squares along it samples it with `sample.tour`.
 
 ### `rim-walk.ts` — a path from one side of a board to another
 

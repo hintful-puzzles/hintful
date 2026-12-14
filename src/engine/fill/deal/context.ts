@@ -56,6 +56,9 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
     readonly clueMax: ClueMax<C>;
     /** The sites a sampled loop is grown toward (`deal.sample.loop.toward`). */
     loopSites?: LoopSites;
+    /** The squares a sampled tour may go to from each (`sample.tour.step`),
+     * read with the sizes. */
+    tourSteps?(sp: GridSpace, sizes: Readonly<Record<string, number>>): number[][];
     growBy?(sp: GridSpace, sizes: Readonly<Record<string, number>>): GrowSizes;
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */

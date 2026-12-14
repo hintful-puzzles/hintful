@@ -40,6 +40,7 @@ export type Sample =
   | PathsSample
   | ThinnedSample
   | TrailSample
+  | TourSample
   | SearchSample
   | UniformSample
   | SpansSample
@@ -155,6 +156,13 @@ export interface PathsSample {
  * bottom right one. */
 export interface TrailSample {
   readonly trail: { readonly corners?: string };
+}
+
+/** One path through every square (`growTour`), an answer on the cells, each
+ * square its number along it from 1. `tour.step` is which squares the path
+ * may go to from a square, the module's `tourSteps`. */
+export interface TourSample {
+  readonly tour: { readonly step: string };
 }
 
 /** A full answer on a king's space thinned edge by edge

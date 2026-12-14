@@ -1,12 +1,13 @@
 /**
  * Paths laid at random: many filling a grid, each long enough to be worth
- * finding and touching itself nowhere, or one through every square.
+ * finding and touching itself nowhere, or one through every square of a grid
+ * or of any neighbors.
  */
 
 import { describe, expect, it } from "vitest";
 import { edgeBetween, squareEdges } from "../board/square-edges.ts";
 import { randomNew } from "../random/index.ts";
-import { boring, layLine, layPaths, MIN_PATH_LENGTH } from "./paths.ts";
+import { boring, growTour, layLine, layPaths, MIN_PATH_LENGTH } from "./paths.ts";
 
 const g = squareEdges(6, 5);
 const beside = (a: number, b: number): boolean => edgeBetween(g, a, b) >= 0;
@@ -54,5 +55,37 @@ describe("one path through every square", () => {
       if (snake.some((i, k) => line[k] !== i)) shaken++;
     }
     expect(shaken).toBeGreaterThan(15);
+  });
+});
+
+describe("one path grown over any neighbors", () => {
+  // The squares of `g` side by side or corner to corner, but the middle two
+  // columns of its top row, a shape no snake runs through.
+  const open = [...Array(g.cells).keys()].filter((i) => i !== 2 && i !== 3);
+  const steps = open.map((a) =>
+    open.flatMap((b, k) =>
+      a !== b &&
+      Math.abs((a % 6) - (b % 6)) <= 1 &&
+      Math.abs(Math.floor(a / 6) - Math.floor(b / 6)) <= 1
+        ? [k]
+        : [],
+    ),
+  );
+
+  it("takes each once, each a step from the one before", () => {
+    let laid = 0;
+    for (let seed = 0; seed < 20; seed++) {
+      const line = growTour(steps, randomNew(`tour ${seed}`));
+      if (line === null) continue;
+      laid++;
+      expect([...line].sort((a, b) => a - b)).toEqual([...open.keys()]);
+      for (let k = 1; k < line.length; k++)
+        expect(steps[line[k - 1]]).toContain(line[k]);
+    }
+    expect(laid).toBe(20);
+  });
+
+  it("is none where a square has no step to it", () => {
+    expect(growTour([[1], [0], []], randomNew("alone"))).toBeNull();
   });
 });

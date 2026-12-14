@@ -1,10 +1,10 @@
 /**
- * Paths through the squares of a grid, laid at random: many filling the board
+ * Paths through the squares of a board, laid at random: many filling a grid
  * with each square on one, or a single path through every square.
  *
  * The many are grown as upstream's path.c sketched: every square starts as a
- * path of its own, and paths are joined end to end. The single path is a
- * snake along the rows shaken by backbites.
+ * path of its own, and paths are joined end to end. A single path is shaken
+ * or grown by backbites.
  */
 
 import { shuffle } from "../board/shuffle.ts";
@@ -121,38 +121,75 @@ export function layPaths(g: SquareEdges, rng: RandomState): Path[] | null {
   return paths.every((p) => p.length >= MIN_PATH_LENGTH) ? paths : null;
 }
 
+/**
+ * A backbite: `square`, beside the path's first, joins it there. Where the
+ * square is on the path that closes a loop, broken just behind the square by
+ * turning round the stretch before it; where it is not, the path grows by it.
+ * `at` holds each square's place on `line`, -1 off it.
+ */
+function bite(line: number[], at: Int32Array, square: number): void {
+  const k = at[square];
+  const head = line.slice(0, Math.max(k, 0)).reverse();
+  line.splice(0, head.length, ...(k < 0 ? [square] : head));
+  for (let i = 0; i < (k < 0 ? line.length : k); i++) at[line[i]] = i;
+}
+
 /** How many backbites per square shake the first path loose: past about
  * this, more changed nothing measurable. */
 const BACKBITES = 20;
 
 /**
  * A path through every square, picked at random: a snake along the rows,
- * then shaken by backbites. A backbite joins an end of the path to a square
- * beside it, which closes a loop, and breaks the loop just behind that
- * square, so the path still covers every square.
+ * then shaken by backbites.
  */
 export function layLine(g: SquareEdges, rng: RandomState): number[] {
   const line: number[] = [];
   for (let y = 0; y < g.h; y++)
     for (let x = 0; x < g.w; x++) line.push(y * g.w + (y % 2 ? g.w - 1 - x : x));
   const at = new Int32Array(g.cells);
-  const place = (from: number, to: number): void => {
-    for (let k = from; k < to; k++) at[line[k]] = k;
+  const place = (): void => {
+    for (let k = 0; k < line.length; k++) at[line[k]] = k;
   };
-  place(0, g.cells);
+  place();
   for (let n = g.cells * BACKBITES; n > 0; n--) {
     if (randomBits(rng, 1)) {
       line.reverse();
-      place(0, g.cells);
+      place();
     }
     const e = g.around[line[0] * 4 + randomUpto(rng, 4)];
-    if (e < 0) continue;
-    const k = at[g.a[e] === line[0] ? g.b[e] : g.a[e]];
-    if (k === 1) continue;
-    // Reverse the squares before it, so that the end comes to sit beside it.
-    const head = line.slice(0, k).reverse();
-    line.splice(0, k, ...head);
-    place(0, k);
+    if (e >= 0) bite(line, at, g.a[e] === line[0] ? g.b[e] : g.a[e]);
   }
   return line;
+}
+
+/** How many backbites in a row may fail to lengthen a growing path before
+ * it is given up (upstream ascent.c's). */
+const STALL = 1000;
+
+/**
+ * A path through every square of a board whose squares lie beside one
+ * another as `steps` says, grown from one square by backbites at either end;
+ * `null` where this draw stalled short of one. The snake `layLine` starts
+ * from needs rows that run through, which a shaped board has none of
+ * (upstream ascent.c's `generate_hamiltonian_path`).
+ */
+export function growTour(
+  steps: readonly (readonly number[])[],
+  rng: RandomState,
+): number[] | null {
+  const n = steps.length;
+  const line = [randomUpto(rng, n)];
+  const at = new Int32Array(n).fill(-1);
+  at[line[0]] = 0;
+  for (let stalled = 0; line.length < n && stalled < STALL; ) {
+    const was = line.length;
+    if (randomBits(rng, 1)) {
+      line.reverse();
+      for (let k = 0; k < line.length; k++) at[line[k]] = k;
+    }
+    const near = steps[line[0]];
+    if (near.length > 0) bite(line, at, near[randomUpto(rng, near.length)]);
+    stalled = line.length === was ? stalled + 1 : 0;
+  }
+  return line.length === n ? line : null;
 }

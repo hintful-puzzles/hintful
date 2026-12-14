@@ -9,6 +9,7 @@ import { drawRejected } from "../../contract/deal-census.ts";
 import { isOn, settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
 import { growIslands } from "../../generate/islands.ts";
+import { growTour } from "../../generate/paths.ts";
 import { rimWalk } from "../../generate/rim-walk.ts";
 import { directionTo, growTrail } from "../../generate/trail.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
@@ -85,6 +86,7 @@ type SampleKey =
   | "once"
   | "paths"
   | "thinned"
+  | "tour"
   | "trail"
   | "scatter"
   | "spans"
@@ -227,6 +229,17 @@ const SAMPLERS: {
     // In by the left side (3), out by the bottom (2).
     const at = [path[0], path[path.length - 1]];
     return { g, grown: null, own: { [ends]: clueList(at, [3, 2], sp.cells.length) } };
+  },
+  tour(_, cx) {
+    const { tourSteps } = cx.module;
+    if (tourSteps === undefined) throw new Error("deal sample tour: no tourSteps");
+    const path = growTour(tourSteps(cx.sp, cx.sizes), cx.rs);
+    if (path === null) return answer(null);
+    const g = new Int16Array(cx.sp.cells.length);
+    path.forEach((c, k) => {
+      g[c] = k + 1;
+    });
+    return answer(g);
   },
   trail(sample, cx) {
     const { follow } = cx.module.play ?? {};

@@ -1,6 +1,6 @@
 ## Next
 
-2.8b, Ascent's deal. The change is not split: design.md § "Decisions" 3
+2.8c, Ascent's shapes. The change is not split: design.md § "Decisions" 3
 allows it, nothing needs it.
 
 ## 1. Design
@@ -127,11 +127,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.8a A wide domain on the fill board (gap 1): values `Int16Array`,
         compiled `domainHolds` and `domainMost`, `WideCellMarks`, and
         `play.sequence` naming the given numbers, on a `winding` fixture.
-  - [ ] 2.8b The deal (gap 2): a path through a board's squares by its
-        neighbors (`generate/paths.ts` walks square edges only), numbers
-        hidden while the tier solves, and the desc's numbers. A deal's `aux`
-        is a base-36 digit a square (`fill/answer.ts`), which a wide board
-        outgrows.
+  - [x] 2.8b The deal (gap 2): `sample.tour`, numbers as a `stream` apart
+        `_`, a wide `aux`, on `winding`. Walled squares come with 2.8c;
+        Ascent's ladder is timed at 2.8h (the fixture's 9x9: under 40 ms).
   - [ ] 2.8c Shapes a setting gives: hexagon, honeycomb and a walled rim
         (gaps 4, 5), and the ID's mode letter with its refusals (gap 6).
   - [ ] 2.8d Numbers moved out to rim arrows by a matching (gap 3).

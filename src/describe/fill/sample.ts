@@ -11,16 +11,18 @@ import type {
   WordsSample,
 } from "../../engine/fill/sample.ts";
 import { SET_BLACKS_SYMM } from "../../engine/generate/symmetry.ts";
-import { CompileError, type Env } from "../compile-sorts.ts";
+import { bindingLoops } from "../compile-expr.ts";
+import { CompileError, type Env, Out, type Val } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
 import {
   type Description,
   type DescriptionJson,
+  parseBinders,
   type SampleJson,
   sampleOf,
 } from "../description.ts";
 import { divisionDeal } from "./division.ts";
-import { sizesFunction } from "./emit.ts";
+import { answerEnv, param, sizesFunction } from "./emit.ts";
 import type { SettingOut } from "./settings.ts";
 import { sizeSettings } from "./sizes.ts";
 import { underOf } from "./under.ts";
@@ -36,6 +38,7 @@ export function sampledValue(sample: SampleJson | null): number {
     "latin" in sample ||
     "once" in sample ||
     "search" in sample ||
+    "tour" in sample ||
     "trail" in sample ||
     "uniform" in sample ||
     "walls" in sample
@@ -258,6 +261,10 @@ export function checkSample(
       if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
         throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
   }
+  if (sample !== null && "tour" in sample) {
+    if (json.answer.value.sort !== "cell" || json.space.grid === undefined)
+      throw new CompileError("deal sample tour: an answer on a grid's cells");
+  }
   if (sample !== null && "trail" in sample) {
     if (json.play?.follow === undefined)
       throw new CompileError("deal sample trail: a board of chains (play.follow)");
@@ -410,6 +417,43 @@ export function fallbackMostOf(json: DescriptionJson, env: Env): string[] {
     "number",
     (term) => term(most),
   );
+}
+
+/** `tourSteps(sp, cl)`, the squares a sampled tour may go to from each
+ * square of a board of these sizes; nothing for any other sample. */
+export function tourStepsOf(json: DescriptionJson, env: Env): string[] {
+  const sample = sampleOf(json);
+  if (sample === null || !("tour" in sample)) return [];
+  const read = new Set<string>();
+  const scratch: string[] = [];
+  const out = new Out(1);
+  const genv = {
+    ...answerEnv(env, { yes: false }, scratch),
+    sizes: { names: env.sizes.names, read },
+  };
+  const binders = parseBinders(`c in cells, ${sample.tour.step}`);
+  if (binders.length !== 2)
+    throw new CompileError("deal sample tour: step is one binder of squares");
+  out.emit("const steps: number[][] = Array.from(sp.cells, () => []);");
+  bindingLoops(binders, new Map(), genv, out, (scope) => {
+    const [from, to] = binders.map((b) => (scope.get(b.name) as Val).code);
+    out.emit(`steps[${from}].push(${to});`);
+  });
+  out.emit("return steps;");
+  const body = [...scratch.map((s) => `  ${s}`), ...out.text()];
+  const sizes = [...read].sort().map((n) => JSON.stringify(n));
+  return [
+    "",
+    "/** The squares a tour may go to from each square. */",
+    `export function tourSteps(${[
+      param("sp", "GridSpace", body),
+      sizes.length === 0
+        ? "_cl: object"
+        : `cl: Readonly<Record<${sizes.join(" | ")}, number>>`,
+    ].join(", ")}): number[][] {`,
+    ...body,
+    "}",
+  ];
 }
 
 /** `buildCount(sp, cl)`, how many cells, the first in a build's order, take

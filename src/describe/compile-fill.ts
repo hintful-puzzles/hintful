@@ -65,6 +65,7 @@ import {
   dealtSample,
   fallbackMostOf,
   sampledValue,
+  tourStepsOf,
   withBuildReads,
 } from "./fill/sample.ts";
 import {
@@ -301,6 +302,7 @@ function dealOf(
     ...noBoardOf(json, env),
     ...unreachedOf(json, env),
     ...buildCountOf(json, env),
+    ...tourStepsOf(json, env),
     ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
     ...hideFormulasOf(json, env, measured),
     ...spelledOf(json, d),

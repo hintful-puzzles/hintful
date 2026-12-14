@@ -141,6 +141,18 @@ where a named clue would hold, at any one or several of its values.
 - **THEN** its answer is one closed loop through the squares, and every other
   edge holds no line
 
+### Requirement: A born game's answer may number one path
+
+A fill game SHALL be able to deal as its answer one path through every square,
+each square holding its number along it from 1, the path's steps the neighbors
+its description states, and SHALL hide the numbers as far as the board stays
+at its tier.
+
+#### Scenario: A board of more than 35 squares
+
+- **WHEN** such a board is dealt and then solved by its Solve
+- **THEN** every square holds its number, past one digit
+
 ### Requirement: A born game's clue may be a stone
 
 A born game SHALL be able to draw a clue on a square as a disc, dark or light

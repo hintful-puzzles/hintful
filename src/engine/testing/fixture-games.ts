@@ -27,19 +27,27 @@ const compiledModules = import.meta.glob<Readonly<Record<string, unknown>>>(
 
 type Build = (id: string, compiled: Readonly<Record<string, unknown>>) => AnyGame;
 
-function build(path: string, text: string): [string, AnyGame] | null {
+/** Fixtures that deal and cannot yet be played, with why: no game is built of
+ * one. `fixture-games.test.ts` fails an entry that builds. */
+export const NO_INPUT: Readonly<Record<string, string>> = {
+  winding: "a board of a sequence takes no input yet; its tests call its deal",
+};
+
+function build(text: string): [string, AnyGame] | null {
   const data = parse(text, { version: "1.2", schema: "core" }) as Record<
     string,
     unknown
   >;
   if (data["deal"] === undefined) return null;
   const id = String(data["game"]);
-  const compiled = Object.entries(compiledModules).find(([p]) =>
-    p.endsWith(`/${id}/${id}.compiled.ts`),
-  )?.[1];
-  if (compiled === undefined) throw new Error(`${path}: ${id} has no compiled module`);
-  const game = ("position" in data ? positionGame : fillGame) as unknown as Build;
-  return [id, game(id, compiled)];
+  if (id in NO_INPUT) return null;
+  return [id, gameOf(id, "position" in data)];
+}
+
+/** The game fixture `id`'s compiled module makes. */
+export function gameOf(id: string, positional = false): AnyGame {
+  const game = (positional ? positionGame : fillGame) as unknown as Build;
+  return game(id, fixtureModule(id));
 }
 
 /**
@@ -65,9 +73,9 @@ export function fixtureModule(id: string): Readonly<Record<string, unknown>> {
   return found;
 }
 
-const stating: readonly [string, AnyGame][] = Object.entries(descriptions)
-  .flatMap(([path, text]) => {
-    const built = build(path, text);
+const stating: readonly [string, AnyGame][] = Object.values(descriptions)
+  .flatMap((text) => {
+    const built = build(text);
     return built === null ? [] : [built];
   })
   .sort(([a], [b]) => a.localeCompare(b));

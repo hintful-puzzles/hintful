@@ -2,7 +2,7 @@
 
 # A fixture, not a game: the squares numbered along one path, each step to a
 # square beside, corners included, some numbers given. For the fill engine's
-# tests of a domain past what a mask holds (`wide: true`), on a description
+# tests of a dealt tour and of a domain past what a mask holds (`wide: true`), on a description
 # that names no game.
 game: winding
 produces: numbers
@@ -31,6 +31,16 @@ clues:
     value: "range(1, w * h)"
     means: "value(at) = v"
 freedom: { kind: fill }
+deal:
+  answer: a path through every square, each number beside the next
+  number: as many hidden as the board stays at its tier
+  tier: one of the tiers
+  sample:
+    tour: { step: "p in adj8(c)" }
+  hide: number
+id:
+  - { digits: number, apart: "_" }
+tierLetters: en
 play:
   sequence: number
   plain: [number]

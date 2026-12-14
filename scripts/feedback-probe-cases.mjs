@@ -4221,6 +4221,19 @@ export const MODULES = [
     ],
   },
   // A wide domain: the values past what a mask holds.
+  // A wide domain's answer and a dealt tour.
+  {
+    module: "src/engine/fill/answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "encodeAnswer",
+        why: "an answer past a digit a square is written as if within one",
+        find: "all.every((v) => v < 36)",
+        replace: "true",
+      },
+    ],
+  },
   {
     module: "src/engine/fill/domain.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
@@ -6774,6 +6787,12 @@ export const MODULES = [
         why: "a path may run back beside itself",
         find: "return true;\n    }\n  return false;",
         replace: "return false;\n    }\n  return false;",
+      },
+      {
+        within: "growTour",
+        why: "a path stalled short of a square is taken as laid",
+        find: "return line.length === n ? line : null;",
+        replace: "return line;",
       },
     ],
   },

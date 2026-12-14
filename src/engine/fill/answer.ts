@@ -170,11 +170,22 @@ export function answerOf<C>(
  * of one game shares: the mistake check asks after every move. */
 const reached = answerCache<object, Int16Array>();
 
-/** The answer a deal's `aux` holds: a base-36 digit a cell. */
-export const encodeAnswer = (values: ArrayLike<number>): string =>
-  Array.from(values, (v) => v.toString(36)).join("");
+/** The answer a deal's `aux` holds: a base-36 digit a cell, or, where a
+ * value is past one digit (a wide domain's), the values in decimal with
+ * commas between. */
+export const encodeAnswer = (values: ArrayLike<number>): string => {
+  const all = Array.from(values);
+  return all.every((v) => v < 36)
+    ? all.map((v) => v.toString(36)).join("")
+    : all.join(",");
+};
 
 function decodeAnswer(aux: string, n: number): Int16Array | null {
+  if (aux.includes(",")) {
+    const values = aux.split(",");
+    if (values.length !== n || !values.every((v) => /^\d+$/.test(v))) return null;
+    return Int16Array.from(values, Number);
+  }
   if (aux.length !== n || !/^[0-9a-z]*$/.test(aux)) return null;
   return Int16Array.from(aux, (ch) => Number.parseInt(ch, 36));
 }

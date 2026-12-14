@@ -5220,6 +5220,20 @@
                 },
                 {
                   "type": "object",
+                  "description": "On a grid's cells, the answer as one path through every square, each square's value its number along it from 1 (`growTour` in `engine/generate/paths.ts`, upstream ascent.c's backbites). `step` is a binder of the squares the path may go to from square `c` (`p in nbr(c)`). A draw whose path stalls short of a square is thrown away. The clues derive the numbers, which the deal then hides.",
+                  "required": ["tour"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tour": {
+                      "type": "object",
+                      "required": ["step"],
+                      "additionalProperties": false,
+                      "properties": { "step": { "type": "string" } }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
                   "description": "On a board of linked chains (`play.follow`), the answer as a trail through every square, each step any distance along one of eight directions (`engine/generate/trail.ts`, upstream signpost.c's): each square's value links it to the next, its arrow clue points that way and its number clue numbers it. The trail runs from the top left square to the bottom right one while the flag `corners` is on, or always with none named, and between any two squares otherwise.",
                   "required": ["trail"],
                   "additionalProperties": false,
