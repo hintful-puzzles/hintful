@@ -828,6 +828,20 @@ the player on them.
 - **WHEN** one edge at a corner of two is drawn with the follow on
 - **THEN** one move draws both
 
+### Requirement: A born board on a tiling takes notes of corners and pairs
+
+Where `play.noted` names the mark on a tiling's angles or the relation over
+its edges, notes mode SHALL write a corner note by a tap or Enter and a pair
+note by a drag between two edges or by Space on one and then another, and
+draw each. The ladder SHALL read a board's notes, Check & Save SHALL mark a
+note the answer does not bear out, and Solve SHALL remove them all.
+
+#### Scenario: A corner note settles the other edge
+
+- **WHEN** a corner is noted as holding at least one line and one of its
+  edges is ruled out
+- **THEN** the ladder draws the other
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks
@@ -859,17 +873,3 @@ and a run of letters SHALL end at one.
 - **WHEN** `4x4:2b1c0c2_2b1` is opened
 - **THEN** its store is five cells wide, its four corners are holes, and a
   press a tile left of a row's first cell takes no cell
-
-### Requirement: A born board on a tiling takes notes of corners and pairs
-
-Where `play.noted` names the mark on a tiling's angles or the relation over
-its edges, notes mode SHALL write a corner note by a tap or Enter and a pair
-note by a drag between two edges or by Space on one and then another, and
-draw each. The ladder SHALL read a board's notes, Check & Save SHALL mark a
-note the answer does not bear out, and Solve SHALL remove them all.
-
-#### Scenario: A corner note settles the other edge
-
-- **WHEN** a corner is noted as holding at least one line and one of its
-  edges is ruled out
-- **THEN** the ladder draws the other
