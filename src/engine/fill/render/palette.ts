@@ -175,6 +175,8 @@ export interface FillPalette {
    * no corners. */
   readonly washesCursor: boolean;
   readonly COL_HIGHLIGHT: number;
+  /** A lit slot's wash, where the board probes. */
+  readonly COL_LIT: number;
   readonly COL_ENTRY: number;
   readonly COL_PENCIL: number;
   readonly COL_PENCIL_BODY: number;
@@ -238,6 +240,8 @@ export function fillPalette(
   cornered = false,
   /** A board whose squares with no letter are dark (`darkOf`). */
   darkSquares = false,
+  /** A board with a probed clue kind, whose lit slots are washed. */
+  probed = false,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
@@ -372,6 +376,8 @@ export function fillPalette(
   /** A dark square's fill, past the squares' marks': a slot of its own, since
    * the walls' is another's on a board with none. */
   const COL_DARK = play.squares !== undefined ? COL_SQUARE + 2 : COL_SQUARE;
+  /** The wash of a lit slot (`probe.ts`), past the dark squares' fill. */
+  const COL_LIT = darkSquares ? COL_DARK + 1 : COL_DARK;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -489,6 +495,7 @@ export function fillPalette(
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
+    if (probed) out[COL_LIT] = highlightWash(bg);
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -534,6 +541,7 @@ export function fillPalette(
     COL_CHAIN_EDGE,
     COL_SQUARE,
     COL_DARK,
+    COL_LIT,
     PENCIL_STYLE,
     colors,
   };

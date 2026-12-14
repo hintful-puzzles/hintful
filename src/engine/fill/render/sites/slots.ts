@@ -80,7 +80,7 @@ export const slots: FillSite = {
       if (lit.has(s))
         dr.drawRect(
           { x: box.x + inset, y: box.y + inset, w: ts - 2 * inset, h: ts - 2 * inset },
-          cx.pal.COL_HIGHLIGHT,
+          cx.pal.COL_LIT,
         );
       if (key & 2) dr.drawHatch(box, hatchPeriod(ts));
       // The grid's frame runs down the first column of a slot right of the

@@ -5,6 +5,9 @@ clue the marks break is red today (the live errors), which would tell a player
 of a wrong ball before they check; Black Box shows nothing until then
 (`breaches`).
 
+The probed rim (2.1b) has been seen only as a rendered fixture frame: the
+flip looks at it in the app, in both schemes, held and by keyboard.
+
 ## 1. Design
 
 - [x] 1.1 The gap list and order against `fb85ee884`, in design.md
