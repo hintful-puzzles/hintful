@@ -39,23 +39,6 @@ thing: it marks a duplicated number and a path segment that breaks adjacency.
   from the unique solution at that cell
 - **THEN** that cell is reported as a mistake
 
-### Requirement: Params: Ascent refuses an area of 1000, a Hexagon out of proportion and a 2×2 in Edges
-
-Ascent's dimensions SHALL declare a `maxArea` of 999, since the path's numbers
-run to the area and a typed number stops at three digits. `validateParams`
-SHALL refuse, on a Hexagon, an even height or a width not greater than half the
-height, and a 2×2 grid in Edges.
-
-#### Scenario: A Hexagon of even height
-
-- **WHEN** a Hexagon board seven wide and six high is validated
-- **THEN** it is refused with "Height must be an odd number."
-
-#### Scenario: A board of a thousand squares
-
-- **WHEN** a board 40 wide and 25 high is validated
-- **THEN** it is refused with "Width times height must be at most 999."
-
 ### Requirement: Params: One mode letter names an Ascent ruleset and its shape
 
 The params encoding SHALL hold the ruleset, Edges and the board's shape, which
@@ -130,19 +113,6 @@ round. Such a board that arrives with its description SHALL load.
   high, are each asked for at Normal
 - **THEN** the first is refused and the second is dealt
 
-### Requirement: Params: An Ascent label names a Hexagon by its size and says only the departures
-
-A Hexagon board's label SHALL give its size as "Size N", N being its width,
-where every other board's gives `WxH`. A label SHALL say "hidden ends" or
-"shown ends" only for a board that departs from its ruleset's habit, which is
-hidden in Edges and shown elsewhere, and "symmetric" for symmetrical clues.
-
-#### Scenario: The Hexagon preset and an Edges board with its ends shown
-
-- **WHEN** `7x7mHdn` and `5x5mE` are labeled
-- **THEN** the labels are "Hex: Size 7 Hexagon Normal" and "Edges: 5x5 Normal,
-  shown ends"
-
 ### Requirement: Params: Ascent refuses a mode letter it does not have, and opens the save one left
 
 An `m` followed by a letter that is none of `O`, `R`, `H`, `C` and `E`, or by
@@ -173,6 +143,36 @@ the board SHALL offer no Easy and no symmetrical clues.
 
 - **WHEN** the player ticks Edge clues and then chooses the game mode Hex
 - **THEN** Edge clues is shown off and disabled, and Easy is offered again
+
+### Requirement: Params: Ascent bounds its boards as its description states
+
+Ascent's board SHALL hold at most 999 squares, since the path's numbers run to
+the area and a typed number stops at three digits. A Hexagon of even height,
+or no wider than half its height, SHALL be refused, and a 2×2 board in Edges
+SHALL be refused as a size with no puzzle of its tier.
+
+#### Scenario: A Hexagon of even height
+
+- **WHEN** a Hexagon board seven wide and six high is validated
+- **THEN** it is refused with "Height must be an odd number."
+
+#### Scenario: A board of a thousand squares
+
+- **WHEN** a board 40 wide and 25 high is validated
+- **THEN** it is refused with "The number of squares must be at most 999."
+
+### Requirement: Params: An Ascent label names its outline and says only the departures
+
+A board's label SHALL give its ruleset, its size as `WxH` and its tier, then
+what departs: a Hex board's shape, Edges with "hidden ends", and "symmetric"
+for symmetrical clues. An Edges board whose ends are shown says nothing of
+them.
+
+#### Scenario: A Hexagon and an Edges board
+
+- **WHEN** `7x7mHdn` and `6x7mEEdn` are labeled
+- **THEN** the labels are "Hex: 7x7 Normal, Hexagon" and "Classic: 6x7 Normal,
+  Edges, hidden ends"
 
 ### Requirement: Description: Ascent descriptions use the upstream run-length encoding
 
@@ -246,15 +246,21 @@ hint finishes.
 ### Requirement: Generation: Ascent's generator keeps every board soluble at its tier
 
 Outside Edges the generator SHALL remove clue numbers from a full path while
-the graded solver still solves, honoring the symmetry and keep-endpoints
-options; in Edges it SHALL move numbers out to arrow clues, retrying until
-soluble.
+the graded solver still solves. In Edges it SHALL move numbers out to arrow
+clues, retrying until soluble. With the ends shown, the first and last numbers
+SHALL stay on their squares, and symmetrical clues SHALL hold the square turned
+half round from a kept one too.
 
 #### Scenario: Every preset produces a uniquely soluble board
 
 - **WHEN** a new game is generated for any preset or legal size and mode
 - **THEN** a board is produced whose clues admit exactly one completion under the
   graded solver
+
+#### Scenario: An Edges board with its ends shown
+
+- **WHEN** an Edges board whose ends are shown is dealt
+- **THEN** 1 and the last number stand in squares, not on arrows
 
 ### Requirement: Solver: Ascent's solver treats the last number like any other
 
@@ -330,19 +336,6 @@ SHALL act on the release, so that a drag from the number places what it offers.
 - **THEN** the number before it is placed there, and a further tap on the
   number instead deselects it
 
-### Requirement: Controls: The UI_UPDATE tail of interpretMove is kept
-
-The tail of `interpretMove` that returns `UI_UPDATE` when typing was finished
-and no move resulted SHALL be kept: it repaints a moved cursor, a click outside
-the grid that clears the UI, and a press that changes the selection without a
-move. It SHALL NOT be narrowed by comparing UI state before and after.
-
-#### Scenario: A typed number still commits on a cursor move or a click
-
-- **WHEN** a partially typed number is pending and the player moves the cursor,
-  presses Enter, or clicks the board
-- **THEN** the number is committed
-
 ### Requirement: Controls: Ascent offers a number keypad
 
 With Ascent's on-screen keypad a number SHALL be written into any empty
@@ -406,6 +399,17 @@ cursor SHALL step as the engine's `shearedHexStep` gives.
 - **THEN** the cursor moves one square up, and no digit is typed
 - **AND** under "Enter numbers" the same key on an empty square begins the
   number 8 there
+
+### Requirement: Controls: A typed Ascent number is written when the player moves on
+
+A number typed into a square SHALL be written when the player moves the
+cursor, presses Enter or acts on the board.
+
+#### Scenario: A typed number is pending
+
+- **WHEN** a number has been typed into a square and the player moves the
+  cursor, presses Enter, or clicks the board
+- **THEN** the square holds the number
 
 ### Requirement: Preferences: Ascent's auto-advance preference moves the selection past numbers already placed
 

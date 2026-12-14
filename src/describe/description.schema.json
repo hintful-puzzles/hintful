@@ -5013,6 +5013,10 @@
                 }
               }
             },
+            "hideFrom": {
+              "enum": ["askedTier"],
+              "description": "A draw is hidden from where the asked tier finishes it with every clue, and not only where the lowest tier does: for a puzzle whose full boards the lowest tier seldom finishes, which would otherwise be drawn again and again (Pearl's: one in a hundred)."
+            },
             "stripFrom": {
               "enum": ["everyClue"],
               "description": "A search tier's deal strips every draw from every clue, and not from a board of the lowest tier but one draw in eight: quicker where the lowest tier's boards leave the search little to strip (Sticks')."

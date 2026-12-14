@@ -18,12 +18,12 @@ The board SHALL be a grid of squares, some holding a number, and a mark on every
 
 #### Scenario: Joining every pair through every square wins
 
-- **WHEN** on `4x3de:1_2_1c2e` the lines on edges 2, 4, 6, 7, 8, 9, 10, 12, 13 and 16 are drawn
+- **WHEN** on `4x3de:1_2_1c2e` the answer's lines are drawn
 - **THEN** the game's status is solved
 
 #### Scenario: A board one line short does not win
 
-- **WHEN** on the same board every one of those lines but edge 2 is drawn
+- **WHEN** on the same board every one of those lines but one is drawn
 - **THEN** the game's status is ongoing
 
 ### Requirement: Rules: A mistake is a line the answer lacks or a cross on one it has
@@ -32,8 +32,8 @@ Check & Save SHALL flag a line on an edge where the answer has none, and a cross
 
 #### Scenario: A wrong line is flagged
 
-- **WHEN** on `4x3de:1_2_1c2e` a line is drawn on edge 5, from the lower 2 rightward
-- **THEN** Check & Save flags edge 5 and nothing else
+- **WHEN** on `4x3de:1_2_1c2e` a line is drawn from the lower 2 rightward
+- **THEN** Check & Save flags that edge and nothing else
 
 ### Requirement: Rules: The Path ruleset joins the numbers in order with one line
 
@@ -46,7 +46,7 @@ Under the Path ruleset each number 1 to K SHALL be on exactly one square. The pu
 
 #### Scenario: The line through the numbers in order wins
 
-- **WHEN** on `4x3zde:1f2_3b4` the lines on edges 0 to 8, 12 and 13 are drawn
+- **WHEN** on `4x3zde:1f2_3b4` one line is drawn from the 1 through every square to the 4, meeting the 2 and then the 3
 - **THEN** the game's status is solved
 
 ### Requirement: Rules: Path comes first of the two rulesets
@@ -103,7 +103,7 @@ Under Path, a description SHALL give each number from 1 to its highest once, the
 #### Scenario: A wall loads crossed and round-trips
 
 - **WHEN** `1f2_3b4,jf` is loaded at 4x3 under Path
-- **THEN** edge 10 is a wall holding a cross, and the description encodes back to `1f2_3b4,jf`
+- **THEN** the edge under the top row's second square is a wall holding a cross, and the description encodes back to `1f2_3b4,jf`
 
 ### Requirement: Description: A Pairs size too small for a tier is refused
 
@@ -112,7 +112,7 @@ A Pairs board SHALL be refused when dealt at a tier no board the generator lays 
 #### Scenario: A 4x4 Unreasonable deal is refused
 
 - **WHEN** a Pairs board is dealt at 4x4 Unreasonable
-- **THEN** it is refused, saying no 4x4 puzzle is Unreasonable
+- **THEN** it is refused, saying no 4x4 Pairs puzzle is Unreasonable
 
 ### Requirement: Generation: A Path board is one path, its numbers and walls stripped
 
@@ -205,7 +205,7 @@ A press and drag with the left button SHALL draw a line along each edge between 
 #### Scenario: A drag draws a line
 
 - **WHEN** on `4x3de:1_2_1c2e` the left button is pressed on the top 2, dragged down one square and right one square, and released
-- **THEN** lines are drawn on edges 10 and 4, and the move is one step of Undo
+- **THEN** lines are drawn on the two edges passed, and the move is one step of Undo
 
 #### Scenario: A drag along a line and past its end carries it on
 
@@ -228,7 +228,7 @@ The arrows SHALL move a cursor over the squares. Enter SHALL start a line at the
 #### Scenario: Enter, two arrows and Enter draw a line
 
 - **WHEN** on `4x3de:1_2_1c2e` Enter shows the cursor on the top-left 1, Enter starts a line, Down twice carries it, and Enter draws it
-- **THEN** lines are drawn on edges 9 and 13
+- **THEN** lines are drawn on the two edges under the top-left 1
 
 ### Requirement: Controls: A wall is the board's
 

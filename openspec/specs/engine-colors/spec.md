@@ -954,10 +954,11 @@ number has the square to itself and is never crossed through.
 
 ### Requirement: Loopy's ruled-out edge is discernible in both schemes
 
-Loopy's ruled-out edge (`loopyLineNo`) SHALL resolve to a color a clear step
-off the board in both schemes, a mid gray, so that a player, and in
-particular a keyboard player whose cursor walks the edges, can see where a
-ruled-out edge lies while still reading it as disabled and not drawn.
+An edge ruled out on a board that draws every edge, Loopy's among them
+(`ruledEdgeColor`), SHALL resolve to a color a clear step off the board in
+both schemes, a mid gray, so that a player, and in particular a keyboard
+player whose cursor walks the edges, can see where a ruled-out edge lies while
+still reading it as disabled and not drawn.
 
 #### Scenario: A ruled-out edge stands off a dark board
 

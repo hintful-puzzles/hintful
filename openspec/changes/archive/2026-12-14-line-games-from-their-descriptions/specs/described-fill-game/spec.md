@@ -1004,6 +1004,18 @@ out by the idea `play.turns.reasons` gives the technique.
 - **WHEN** the one way a square can lie is not the way it is turned
 - **THEN** one step turns it and the next, of the same journey, locks it
 
+### Requirement: A born game's deal may hide from the asked tier
+
+A deal that hides clues SHALL be able to state that it hides from any draw
+the asked tier finishes with every clue, where by default it waits for one the
+lowest tier finishes.
+
+#### Scenario: A puzzle whose full boards the lowest tier does not finish
+
+- **WHEN** such a deal asks a tier above the lowest and the lowest finishes no
+  full board drawn
+- **THEN** no draw the asked tier finishes is thrown away
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

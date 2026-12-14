@@ -24,6 +24,7 @@
 import { describe, expect, it } from "vitest";
 import * as climbing from "../../generated/engine/testing/fixtures/climbing/climbing.compiled.ts";
 import * as growing from "../../generated/engine/testing/fixtures/growing/growing.compiled.ts";
+import * as leaning from "../../generated/engine/testing/fixtures/leaning/leaning.compiled.ts";
 import * as linking from "../../generated/engine/testing/fixtures/linking/linking.compiled.ts";
 import * as mirroring from "../../generated/engine/testing/fixtures/mirroring/mirroring.compiled.ts";
 import * as numbering from "../../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
@@ -724,6 +725,31 @@ describe("a number dealt on each line, and a search tier stripped from every clu
     // that tier does not finish: 105 to 1784 a deal, 2026-11-23.
     const lowestFirst = { ...stretching.deal, stripFrom: undefined } as unknown as Deal;
     expect(Math.min(...thrown(lowestFirst))).toBeGreaterThan(0);
+  });
+});
+
+describe("a hide from the asked tier (`deal.hideFrom`)", () => {
+  /** Leaning with every technique its asked tier's, so that the lowest
+   * finishes no full board: a puzzle whose full boards Easy seldom solves. */
+  const unhelped = {
+    ...leaning,
+    ladder: leaning.ladder.map((r) => ({ ...r, tier: 1 })),
+  };
+  const thrown = (deal: typeof leaning.deal) =>
+    Array.from({ length: 4 }, (_, i) => {
+      const census = newDealCensus();
+      takingCensus(census, () =>
+        dealFill(unhelped, deal, { w: 4, h: 4, diff: 1 }, randomNew(`asked-${i}`)),
+      );
+      return (
+        census.rejected.get("fill: the lowest tier stops short of every clue") ?? 0
+      );
+    });
+
+  it("keeps the first draw its tier finishes, not the first past the run", () => {
+    const asked = { ...leaning.deal, hideFrom: "askedTier" as const };
+    expect(thrown(asked)).toEqual([0, 0, 0, 0]);
+    expect(Math.min(...thrown(leaning.deal))).toBeGreaterThan(0);
   });
 });
 

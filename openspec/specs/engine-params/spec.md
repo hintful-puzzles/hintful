@@ -449,31 +449,6 @@ back every description it writes.
 - **WHEN** no cells are written
 - **THEN** the description is `a`, and reading it for no cells places nothing
 
-### Requirement: The engine provides the run-letter description grammar
-
-`encodeRunLength` SHALL write cells as one value character for each that
-holds a value and a lowercase letter for each run of blanks, `a` for one up
-to `z` for twenty-six, a longer run as a `z` for every twenty-six and a
-letter for the rest. `scanRunLength` SHALL read a letter as its blanks and
-hand back any other character unread. The value characters, their bounds, the
-refusals, and whether a run reaching the last cell is written
-(`keepTrailingBlanks`) are the game's.
-
-#### Scenario: Thirty blanks before a value
-
-- **WHEN** thirty blank cells, a cell the game writes as `3` and one more
-  blank cell are written
-- **THEN** the description is `zd3`, and `zd3a` where the game keeps the
-  trailing run
-- **AND** scanning `zd3a` gives 26 blanks, 4 blanks, the character `3` and 1
-  blank
-
-#### Scenario: A character the game will refuse
-
-- **WHEN** `b?` is scanned
-- **THEN** the scanner gives 2 blanks and hands back `?`, and refusing it is
-  the game's
-
 ### Requirement: The engine provides the wall-list description grammar
 
 `encodeRegionWalls` SHALL write, and `readRegionWalls` read, a grid's regions

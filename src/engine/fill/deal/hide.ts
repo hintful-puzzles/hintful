@@ -306,9 +306,13 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
     // {@link SHORT_OF_LOWEST_RUN} in a row, a 3x3 Penrose (rhombs) Hard deal
     // drew 30,000 boards and a 4x3 kite/dart Normal one found none
     // (2026-12-14).
-    let from = cx.tiling === undefined ? lowest : tier;
+    // `deal.hideFrom` says the same of a puzzle: Pearl's full boards are
+    // finished by Easy one time in a hundred, and waiting out the run drew a
+    // 10x10 Normal deal 110 loops where 70 do (2026-12-14).
+    const askedFirst = cx.tiling !== undefined || deal.hideFrom === "askedTier";
+    let from = askedFirst ? tier : lowest;
     if (finishes(clues, from)) cx.shortOfLowest = 0;
-    else if (cx.tiling !== undefined) return null;
+    else if (askedFirst) return null;
     else {
       if (++cx.shortOfLowest < SHORT_OF_LOWEST_RUN) return null;
       from = lowest + 1;

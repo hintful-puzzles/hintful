@@ -28,13 +28,13 @@ an island or another bridge, and all islands form a single connected group.
 
 ### Requirement: Rules: Bridges draws provably wrong state red
 
-`redraw` SHALL draw in red, as the board is played, what breaks a rule (`Game.rules`): an island its lines can no longer satisfy, when `allowloops` is false a loop's bridges, and a group closed off from the rest, bridges included. A line SHALL read as holding at least the bridges drawn and at most its limit, none past a bridge across it, no more than either island still needs, and what it has at an island marked done.
+`redraw` SHALL draw in red, as the board is played, what breaks a rule (`Game.rules`): an island its lines can no longer satisfy, on a board that forbids loops a loop's bridges, and a group closed off from the rest, bridges included. A line SHALL read as holding at least the bridges drawn and at most its limit, none past a bridge across it, no more than either island still needs, and what it has at an island marked done.
 
 #### Scenario: A loop is red only where loops are forbidden
 
 - **WHEN** the player's bridges close a loop
-- **THEN** the loop's bridges are drawn red on a board with
-  `allowloops = false`, and closing a loop is not what turns anything red on a
+- **THEN** the loop's bridges are drawn red on a board that
+  forbids loops, and closing a loop is not what turns anything red on a
   board that allows loops
 
 #### Scenario: A limit can leave an island short
@@ -93,8 +93,7 @@ stored in the state's per-span maximum, which a bridge drag wraps at.
 A limit SHALL never drop below the bridges already drawn on the span: over a
 bundle the secondary drag's cycle SHALL stop at the bridges drawn and wrap to
 no limit without reaching the cross, and a full bundle with no limit on it
-SHALL have nothing to lower. `executeMove` SHALL reject a limit below the
-bridges drawn, above `maxb`, or of none.
+SHALL have nothing to lower.
 
 #### Scenario: A limit never falls below the bridges drawn
 
@@ -105,20 +104,19 @@ bridges drawn, above `maxb`, or of none.
 
 ### Requirement: Params: Bridges takes its params, their encoding and its label words from its declarations
 
-Bridges' params (a size, a bridge limit, an island and an expansion
-percentage, whether loops are allowed, and a tier), their bounds, encoding and
-label words SHALL be those its `paramConfig` and its declared codec give
-(`engine-params`, "A game declares its params encoding once, and both codec
-halves are derived"), and its menu what `presets` builds. A string that leaves
-out the tier, the island percentage or the expansion SHALL decode with each as
-`defaultParams` has it: Easy, 30% and 10%.
+Bridges' params (a size, a bridge limit, an island and an expansion percentage,
+whether loops are forbidden, and a tier), their bounds, encoding, label words and
+menu SHALL be those its description gives. The three numbers SHALL be number
+fields, taking any value in their range, and forbidding loops SHALL be a
+checkbox. A string that leaves out the tier, the island percentage or the
+expansion SHALL decode at Easy, 30% and 10%.
 
 #### Scenario: A short form drops the tier
 
 - **WHEN** `10x10m2L`, the short form of the preset `10x10i30e10m2Ld1`, is
   decoded
 - **THEN** it is a 10×10 board with two bridges a line and no loops, at Easy,
-  30% islands and 10% expansion, as `defaultParams` has the three it leaves out
+  30% islands and 10% expansion
 
 ### Requirement: Params: Bridges refuses a tier that so few islands cannot need
 
@@ -142,27 +140,11 @@ loops are made where loops are disallowed or the expansion is 0%.
   three at a tier above Easy (e.g. `3×3` Normal at the default density)
 - **THEN** it returns a non-null error string
 
-### Requirement: Params: Bridges refuses a percentage past its last choice when dealing
-
-When a board is to be dealt, `validateParams` SHALL refuse an island
-percentage over 30 and an expansion over 100. A typed ID can carry one that
-the engine's check of the field's choices lets by, the few values that fall
-to the last choice; the engine refuses the rest, for a deal and for a board
-that arrives with its description alike.
-
-#### Scenario: Thirty-two percent islands
-
-- **WHEN** the preset `7x7i30e10m2d0` is asked for with its `i30` written
-  `i32`
-- **THEN** it is refused with "%age of island squares must be between 1% and
-  30%."
-
 ### Requirement: Description: A Bridges description that describes no board is refused
 
 `newState` SHALL refuse a desc that overruns the grid or stops short of it,
-that holds a character which is neither a count from 1 to 16 nor a run length,
-that places two islands orthogonally next to each other, or that has fewer
-than two islands.
+that holds a character which is neither a count from 1 to 16 nor a run
+length, or whose numbers no board can meet, as two islands side by side.
 
 #### Scenario: A malformed description is rejected
 
@@ -204,7 +186,7 @@ Easy SHALL run the single-island deductions: draw the bridges an island must pla
 
 Normal SHALL additionally run stage 2: a bridge in each direction the island's
 count cannot do without, given the most its other directions can hold, and,
-when `allowloops` is false, no bridge that would complete a premature loop.
+when loops are forbidden, no bridge that would complete a premature loop.
 Normal SHALL also run sealing off: forbid a first bridge in a direction when
 that one bridge would finish the island and its neighbor into a group cut off
 from the rest, as two neighboring 1s would.
@@ -250,25 +232,6 @@ bridges, and Solve SHALL lift every limit the player wrote.
 - **WHEN** the player limits a span to one bridge on a `maxb = 2` board and
   then uses Solve
 - **THEN** that span is no longer limited to one bridge on the solved board
-
-### Requirement: Solver: Bridges grades a board the same however its islands are listed
-
-The solver's verdict at every difficulty SHALL be a function of the board: the
-clues, their places and the params. It SHALL NOT depend on the order the state
-lists its islands in, so the state the generator grows and the state loaded
-from that board's description get one grade.
-
-#### Scenario: A board has one grade in every island order
-
-- **WHEN** the islands of `11x11i5e10m3d2:4b7f2zzf2zn3b2g` are listed in any
-  order and the board is solved from its clues at Easy, Normal and Tricky
-- **THEN** every order solves it at all three
-
-#### Scenario: A dealt board has one grade in every island order
-
-- **WHEN** boards are dealt at `11x11i5e10m3d2` and each is solved at every
-  difficulty with its islands listed in several shuffled orders
-- **THEN** no board gets two verdicts
 
 ### Requirement: Solver: An island's room along a span never grows as bridges are drawn
 
@@ -443,30 +406,14 @@ step's limit is progress.
 ### Requirement: Hint: Bridges hint resumes from the player's marks
 
 The hint's working copy SHALL resume from the player's marks and SHALL NOT
-clear them. It SHALL first mark as complete every island whose bridges already
-meet its clue, so a resumed position is the position the certified ladder was
-certified on.
+clear them. The plan SHALL ask for no island to be marked complete.
 
 #### Scenario: An island the player filled and did not mark
 
 - **WHEN** the player has drawn every bridge of an island, left it unmarked,
   and asks for a hint
-- **THEN** the plan is deduced from a board on which that island is complete,
-  and from the player's bridges, crosses and limits as they stand
-
-### Requirement: Hint: Bridges hint hides the bookkeeping mark
-
-Every change a rung makes SHALL be recorded, and the plan SHALL apply to its
-working board, but never show, a firing that declares no reason. Exactly one
-rule SHALL declare none: stage 1's marking as complete of an island that now
-has all its bridges, which is bookkeeping the auto-mark aid already draws and
-the win condition does not read.
-
-#### Scenario: A bookkeeping mark is never a step
-
-- **WHEN** a deduction satisfies an island and the solver marks it complete
-- **THEN** no step in the plan asks the player to mark it, and the plan still
-  reaches a solved board
+- **THEN** the plan is deduced from the player's bridges, crosses and limits as
+  they stand, and never asks for the mark
 
 ### Requirement: Hint: No Bridges hint step leans on a fact the player cannot see
 
@@ -481,9 +428,9 @@ player's board does not.
 - **WHEN** a Tricky board's plan concludes that a span can take at most one
   bridge, and a later step counts the room that leaves
 - **THEN** the limit is a step of its own that writes "≤1" on the span in the
-  action color, with a sentence of the shape "Two bridges here would shut
-  these 2 islands into a finished group of their own, so at most one can run
-  this way.", and every later step's board matches the player's in bridges,
+  action color, with a sentence of the shape "Two bridges on the ringed line
+  would shut these 2 islands off as a finished group, so the line can take at
+  most one.", and every later step's board matches the player's in bridges,
   crosses and limits
 
 ### Requirement: Hint: A Bridges firing carries which cause forced it
@@ -501,25 +448,33 @@ named island left short of its clue.
 
 ### Requirement: Hint: Bridges marks a hint in its own vocabulary
 
-A step's marks SHALL be drawn as the game's own shapes recolored, because
-neither element a Bridges deduction points at is a cell: an island is a circle
-wider than its own tile, and a bridge is a span between two islands, which is
-no cell's border. No mark SHALL come from `engine/render/hint-mark.ts`, whose every
-mark is a band on a cell's border box.
+A step SHALL ring each line it decides with the engine's ring, the bars it adds,
+its crosses or its limit inside in the ring's color, and SHALL outline the
+bridges a sentence reasons from. An island SHALL be marked on its own rim and
+number. A step SHALL only add ink: drawn bridges stay where they are, added ones
+go beside them, and the board is patched under a new limit only where it already
+writes one.
 
 #### Scenario: Raising a span leaves the bridges already there in board ink
 
 - **WHEN** a step raises a span that already carries a bridge
-- **THEN** the frame draws the bundle at the new count with only the added bars
-  in the action color
+- **THEN** that bridge is drawn where it was, in the board's ink, and only the
+  added bars are in the action color
+
+#### Scenario: A limit on a bridged span leaves the bridge
+
+- **WHEN** a step limits a span that carries a bridge
+- **THEN** the bridge stays whole, and the limit is written clear of it in the
+  ring's color
 
 ### Requirement: Hint: A Bridges hint asks its stages in order after every step
 
-The hint SHALL ask its stages in this order and take the first that fires,
-starting again from the first after each firing: the single-island
-arithmetic; from Normal the direction counting with its loop check, then
-sealing off; from Tricky the connected-group deductions. Within a stage it
-SHALL take the islands in the order the description lists them.
+The hint SHALL ask the description's techniques in the order it lists them and
+take the first that fires, starting again from the first after each firing, none
+above the tier the hint has reached: an island with no room to spare, an island
+needing every neighbor, an island its other lines cannot satisfy, a bridge that
+would cut a group off, avoiding a loop, too many bridges for one line, and an
+island that must reach out.
 
 #### Scenario: An Easy deduction is spoken before a Normal one
 
@@ -542,7 +497,7 @@ the way.
 ### Requirement: Hint: A Bridges hint recolors an island's rim and clue digit as an outline
 
 An island SHALL be marked by recoloring its own rim and clue digit, which is a
-ring and not a fill, in `COL_HINT_CELL`: the island a sentence names is a
+ring and not a fill, in the outline's color: the island a sentence names is a
 reference of its own, and the islands it merely counts another. A premise
 that counts a group the island belongs to, and does not name the island,
 SHALL mark every member alike, so "these N islands" points at N marks of one
@@ -561,6 +516,16 @@ reference and not at one mark of each.
   hint is requested
 - **THEN** the step's narration states that count, its move draws exactly that
   many bridges, and the island it names is the one the hint recolors
+
+### Requirement: Status bar: Bridges counts the islands left
+
+The status line SHALL read "Clues left: N", N the islands whose lines do not
+add up to their number.
+
+#### Scenario: A solved board
+
+- **WHEN** every island has the lines its number asks for
+- **THEN** no count is shown
 
 ### Requirement: Look: Every Bridges mark is in the tile diff key
 

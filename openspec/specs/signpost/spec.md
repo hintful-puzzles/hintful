@@ -115,13 +115,11 @@ to make.
 
 ### Requirement: Params: A Signpost params string may leave out its height and its difficulty
 
-Signpost's params, a size, whether the chain starts and ends in corners, and
-a difficulty, SHALL be bounded and encoded as its `paramConfig` and its
-declared codec give (`engine-params`, "A game declares its params encoding
-once, and both codec halves are derived"), and its menu and default SHALL be
-what `presets` and `defaultParams` give. A bare number SHALL decode as a
-square grid, a string with no difficulty letter as Easy, and one with no `c`,
-the short form among them, with free ends.
+Signpost's params (a size, whether the chain starts and ends in corners, and a
+difficulty), their bounds, encoding, label words and menu SHALL be those its
+description gives. A bare number SHALL decode as a square grid, a string with
+no difficulty letter as Easy, and one with no `c`, the short form among them,
+with free ends.
 
 #### Scenario: A string that leaves the difficulty out
 
@@ -133,21 +131,12 @@ the short form among them, with free ends.
 - **WHEN** `6x4` is decoded
 - **THEN** it decodes to the params `6x4de` does, a board with free ends
 
-### Requirement: Params: Signpost refuses to deal a 1×1 board
-
-`validateParams` SHALL refuse a 1×1 grid when a board is to be dealt.
-
-#### Scenario: Invalid params are rejected
-
-- **WHEN** `validateParams` is given a 1×1 grid for full generation
-- **THEN** it answers "Width and height cannot both be one."
-
 ### Requirement: Params: Signpost refuses Unreasonable where no board needs it
 
-`validateParams` SHALL refuse, when a board is to be dealt, an Unreasonable
-board of five squares or fewer, a 2×3 or 2×4 board, and a 3×3 board with its
-ends in the corners. The solver finishes every board of these that shows its
-first and last numbers and has one chain.
+A board to be dealt SHALL be refused at Unreasonable where it has five squares
+or fewer, where it is 2×3 or 2×4, and where it is 3×3 with its ends in the
+corners. The solver finishes every board of these that shows its first and last
+numbers and has one chain.
 
 #### Scenario: Such a board is not dealt at Unreasonable
 
@@ -160,11 +149,9 @@ first and last numbers and has one chain.
 
 #### Scenario: Every board of such a shape is tried
 
-- **WHEN** every chain through a shape's squares, with every set of givens
-  that includes the first and last numbers, is given to the solver, and those
-  it leaves unfinished are counted
-- **THEN** none of them has exactly one chain
-- **AND** the same walk over a 1×6 board with corner start finds two that do
+- **WHEN** the generator is asked for an Unreasonable board of a refused shape
+  all the same, as many times as `engine-difficulty` asks of an absent tier
+- **THEN** it finds none
 
 ### Requirement: Params: Signpost refuses a side longer than 31 squares
 
@@ -176,6 +163,16 @@ the field.
 
 - **WHEN** the preset `4x4cde` has its height changed to `32`
 - **THEN** the params are refused with "Height must be at most 31."
+
+### Requirement: Params: Signpost refuses a board of one square
+
+A 1×1 grid SHALL be refused, both when a board is to be dealt and when one
+arrives with its desc, since it has no link to make.
+
+#### Scenario: One square
+
+- **WHEN** `1x1` is asked for, or the game ID `1x1:1a` is opened
+- **THEN** it is refused with "The number of squares must be at least 2."
 
 ### Requirement: Description: Signpost descriptions use the upstream per-cell encoding
 
@@ -221,21 +218,6 @@ board.
   board the solver does not finish
 - **THEN** that number stays given
 
-### Requirement: Generation: An Unreasonable Signpost board is an Easy one with more numbers taken away
-
-Signpost's Unreasonable boards SHALL be dealt by the engine's deal
-(`engine-difficulty`, "The engine deals the Unreasonable board of a game that
-searches"), from an Easy board, with a strip of the game's own: further given
-numbers are taken away, never the first or the last, each only while the
-search still proves one chain.
-
-#### Scenario: The smallest boards and the largest carry the tier
-
-- **WHEN** an Unreasonable 1×6 board, a 3×3 board with free ends, a 2×5
-  board, a 7×7 board and a 15×15 board is dealt
-- **THEN** each is dealt, and the lowest difficulty that solves it is
-  Unreasonable
-
 ### Requirement: Generation: A Signpost board is Easy where the solver and the hint both finish it
 
 A board SHALL count as Easy where the solver and the hint finish it, and as
@@ -246,6 +228,19 @@ Unreasonable where it has exactly one chain that they do not reach.
 - **WHEN** a 4×4 ID whose board has one chain the solver does not reach is
   entered with no difficulty letter, with `de`, and with `du`
 - **THEN** each opens, and the board's params end in `du`
+
+### Requirement: Generation: An Unreasonable Signpost board keeps no number it can lose
+
+Signpost's Unreasonable boards SHALL be dealt with numbers taken away one at a
+time, never the first or the last, each only while the search still proves one
+chain.
+
+#### Scenario: The smallest boards and the largest carry the tier
+
+- **WHEN** an Unreasonable 1×6 board, a 3×3 board with free ends, a 2×5
+  board and a 7×7 board are dealt
+- **THEN** each is dealt, and the lowest difficulty that solves it is
+  Unreasonable
 
 ### Requirement: Solver: Signpost solves by forced-link deduction
 
@@ -263,28 +258,6 @@ impossible.
   legal continuation
 - **THEN** it links them, and iterating to a fixpoint solves any generated
   Easy board
-
-### Requirement: Solver: Signpost's search assumes each link of the cell with the fewest, nearest first
-
-Signpost's search for a board's chains SHALL run over the solver: where the
-solver stops, it SHALL take the cell with the fewest cells it could link to
-and assume each in turn, nearest first.
-
-#### Scenario: The search tells one answer from several and from none
-
-- **WHEN** the search runs on a 4×4 board the solver finishes, on one with
-  one chain that it does not reach, on the first without its one middle
-  given, and on the first with the `1`'s arrow pointing off the grid
-- **THEN** it reports one answer for the first two, several for the third and
-  none for the fourth
-
-#### Scenario: The search agrees with a count that has no search in it
-
-- **WHEN** dealt boards from 3×3 to 5×5, the same with their middle givens
-  taken away and the same with one arrow turned are each counted by numbering
-  the squares one after another along the arrows
-- **THEN** the search reports one answer exactly where one chain fits,
-  several where more do and none where none does
 
 ### Requirement: Controls: A Signpost drag links the square pressed and the square released on
 

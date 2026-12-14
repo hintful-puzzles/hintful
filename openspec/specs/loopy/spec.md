@@ -159,8 +159,7 @@ it is the moment a loop closes short of it.
 
 ### Requirement: Params: Loopy offers every tiling the geometry module provides
 
-Loopy SHALL support every grid type the geometry module provides, each a row
-of `LOOPY_GRIDS`.
+Loopy SHALL support every grid type the geometry module provides, each a choice of its `type` setting.
 
 #### Scenario: Every grid type produces a playable board
 
@@ -171,10 +170,7 @@ of `LOOPY_GRIDS`.
 
 ### Requirement: Params: Loopy's grid ordering is the wire format
 
-Loopy SHALL keep its own grid ordering, `LOOPY_GRIDS`, which is distinct from
-the geometry module's `GRIDGEN_LIST` ordering, and both orderings SHALL
-survive, with an explicit mapping from each Loopy entry to its grid type. The
-index in Loopy's ordering is frozen into saved game IDs: a new entry SHALL be
+Loopy SHALL keep its own grid ordering, the order of its `type` setting's choices, which is distinct from the geometry module's ordering; each choice SHALL name its grid type. A choice's index in that ordering is frozen into saved game IDs: a new entry SHALL be
 appended at the end, and entries SHALL NOT be reordered or inserted.
 
 #### Scenario: A game ID round-trips through Loopy's own grid ordering
@@ -185,23 +181,19 @@ appended at the end, and entries SHALL NOT be reordered or inserted.
 
 ### Requirement: Params: Loopy enforces each tiling's minimum size
 
-Per-grid-type minimum sizes (both dimensions at least `amin`; at least one
-dimension at least `omin`) SHALL be enforced by Loopy, not by the geometry
-layer, which refuses no size. `validateParams` SHALL also refuse a Penrose
+Each tiling's minimum size (of the shorter side, and for some of the longer) SHALL be stated on its `type` choice and enforced by Loopy, not by the geometry layer, which refuses no size. Loopy SHALL also refuse a Penrose
 (kite/dart) board narrower than 4, at any height, since every patch drawn at
 that width is degenerate and no redraw recovers it.
 
 #### Scenario: A Cairo board needs one side of four
 
 - **WHEN** Cairo params of 3 by 3 and of 3 by 4 are validated
-- **THEN** the first is refused by Loopy's `validateParams`, since neither side
-  reaches the tiling's `omin`, and the second is accepted
+- **THEN** the first is refused, since neither side reaches the tiling's minimum for its longer side, and the second is accepted
 
 #### Scenario: A narrow kite/dart board is refused by its width alone
 
 - **WHEN** Penrose (kite/dart) params of 3 by 8 and of 4 by 3 are validated
-- **THEN** the first is refused with "Width for Penrose (kite/dart) must be at
-  least 4." and the second is accepted
+- **THEN** the first is refused with "Penrose (kite/dart): width must be at least 4." and the second is accepted
 
 ### Requirement: Params: Loopy's presets draw tall, read width first, and turn where the tiling allows
 
@@ -226,8 +218,7 @@ drawn area of upstream's preset.
 
 ### Requirement: Params: Each row of LOOPY_GRIDS states whether its tiling turns
 
-Each row of `LOOPY_GRIDS` SHALL state whether its tiling `turns`, and
-`transposeParams` SHALL turn exactly those. A tiling turns when a patch `h`
+Each `type` choice SHALL state whether its tiling `turns`, and exactly those SHALL be turned to fit a wide area. A tiling turns when a patch `h`
 wide and `w` tall is the same tiling on its side: the square-lattice ones
 (Squares, Snub-Square, Cairo, Octagonal, Compass-Dodecagonal) and the aperiodic
 tilings whose patch fills its box alike both ways (both Penroses, Spectres). A
@@ -241,10 +232,7 @@ the same shape turned: those SHALL NOT turn.
 
 ### Requirement: Params: A Loopy params string may leave out its height, its tiling and its tier
 
-Loopy's params are a size, a tiling and a tier, declared on `paramConfig` and
-encoded by the declared codec (`engine-params`, "A game declares its params
-encoding once, and both codec halves are derived"), the tiling as its index in
-`LOOPY_GRIDS`. `decodeParams` SHALL read a lone size as both sides, and SHALL
+Loopy's params are a size, a tiling and a tier, the tiling written as its `type` choice's index. Reading them SHALL take a lone size as both sides, and SHALL
 keep Squares where `t` is absent and Easy where `d` is absent.
 
 #### Scenario: A part left out keeps its default
@@ -409,21 +397,6 @@ Loopy SHALL grade boards with the ladder its description states, compiled, in fo
 - **WHEN** a board generated at a given difficulty is solved
 - **THEN** it is solvable at that difficulty and not at the tier below
 
-### Requirement: Solver: The dline index is the same from the dot and from the face
-
-The dline machinery SHALL index a pair of edges adjacent around a common dot consistently whether that pair is reached from the dot or from the face, and the description's angle of each index SHALL be the same pair. This consistency SHALL be verified for every grid type, because a mismatch weakens the solver silently rather than failing.
-
-#### Scenario: The dline index is consistent from both directions
-
-- **WHEN** a dline is addressed via its dot and via its face, for any face and
-  corner of any grid type
-- **THEN** both address the same pair of edges
-
-#### Scenario: A corner note is the description's angle
-
-- **WHEN** a dline index is read as the description's angle, on any grid type
-- **THEN** the angle has the same dot and the same two edges
-
 ### Requirement: Solver: Loopy settles a blocked corner pair in one deduction
 
 Loopy's solver SHALL recognize, as a single deduction at its easiest tier, a
@@ -511,20 +484,19 @@ incident edge is reachable in at most `degree` presses.
 
 ### Requirement: Controls: Loopy's keyboard coverage is proven over every preset
 
-Coverage SHALL be proven mechanically over every preset, in two halves. The
-walk alone SHALL reach every edge of every preset except Penrose kite/dart,
+Coverage SHALL be proven mechanically over every tiling, in two halves. The
+walk alone SHALL reach every edge of every tiling except Penrose kite/dart,
 whose degree-5 dots leave a small residue that no tie-break reaches. Walk plus
 aim SHALL reach every edge of that one, with the residue pinned so that it
 cannot grow.
 
 #### Scenario: Every edge is walkable, or aimable where the walk cannot reach
 
-- **WHEN** the walk rule is applied from every dot of every preset's grid
-- **THEN** every edge of every preset except Penrose kite/dart is the edge some
+- **WHEN** the walk rule is applied from every dot of a patch of every tiling
+- **THEN** every edge of every tiling except Penrose kite/dart is the edge some
   arrow walks from one of its endpoints, every dot is reachable by walking
   from the cursor's start, and no walk moves against its arrow
-- **AND** on Penrose kite/dart the unwalkable edges number no more than the
-  pinned residue and each is aimable from an endpoint, with `degree` aim
+- **AND** on Penrose kite/dart the unwalkable edges number no more than nine and each is aimable from an endpoint, with `degree` aim
   presses of one arrow visiting each incident edge exactly once
 
 ### Requirement: Controls: Enter, Space and the erase key act on Loopy's chosen edge
@@ -552,21 +524,6 @@ or Escape SHALL hide the cursor.
 - **WHEN** the auto-follow preference is on and an edge is set from the keyboard
 - **THEN** the forced path is extended exactly as it would be for a click on that
   edge, and the move produced is identical to the click's
-
-### Requirement: Controls: Loopy's cursor is held under ui.cursor in its own shape
-
-The cursor SHALL be held under `ui.cursor`, the collection's one name for it,
-in a Loopy-specific shape (dot, chosen edge, the arrow that chose it, visible)
-rather than the engine's grid-cell shape: its position is a dot index, not a
-cell, and a Shift+arrow chooses an edge without moving it. The cross-game
-cursor guard finds cursors by the grid-cell shape and does not see this one, so
-Loopy's own tests SHALL guard it.
-
-#### Scenario: A new game's cursor is a hidden dot with no edge chosen
-
-- **WHEN** a new game's UI is created
-- **THEN** `ui.cursor` holds a dot index, no chosen edge, no arrow, and is not
-  visible
 
 ### Requirement: Controls: A click sets the nearest edge to an absolute state
 

@@ -27,12 +27,17 @@ export const FACE_WHITE = 0;
 export const FACE_GRAY = 1;
 export const FACE_BLACK = 2;
 
-/** Bias callback: given the (partially-colored) board and the single face
- * that changed since the previous call, return a desirability score. The
- * contract (upstream `loopgen_bias_fn_t`) is that it consumes **no**
- * randomness, and is called tentative-set → restore → notify-commit so it
- * can track incremental state. */
-export type LoopgenBias = (board: Int8Array, face: number) => number;
+/** What steers the growth toward the loops a game wants (upstream
+ * `loopgen_bias_fn_t`, which colors a face, scores the board and puts it
+ * back). It consumes **no** randomness, and keeps what it likes between
+ * calls: the growth tells it of each face it colors, the seed face first. */
+export interface LoopgenBias {
+  /** `face` now holds its color on `board`, for good. */
+  colored(board: Int8Array, face: number): void;
+  /** How much the loop would be wanted were `face` of `board` colored
+   * `color`. Neither the board nor what `colored` has told changes. */
+  score(board: Int8Array, face: number, color: number): number;
+}
 
 /** Color of a face reference: the infinite exterior (null) is always
  * BLACK. Mirrors upstream `FACE_COLOR`. */
@@ -170,7 +175,9 @@ export function generateLoop(
   }
 
   // Color a random finite face white; the infinite face is implicitly black.
-  board[randomUpto(rng, numFaces)] = FACE_WHITE;
+  const seed = randomUpto(rng, numFaces);
+  board[seed] = FACE_WHITE;
+  bias?.colored(board, seed);
 
   // Candidate sets, sorted by (score desc, random asc, index asc). The
   // comparator reads the *current* score arrays; the delete-before-rescore
@@ -217,10 +224,7 @@ export function generateLoop(
       let bestScore = 0;
       for (let k = 0; k < facesToPick.size; k++) {
         const fi = facesToPick.get(k);
-        board[fi] = color;
-        const score = bias(board, fi);
-        board[fi] = FACE_GRAY;
-        bias(board, fi); // let bias know we put it back
+        const score = bias.score(board, fi, color);
         if (k === 0 || score > bestScore) {
           bestScore = score;
           i = fi;
@@ -229,7 +233,7 @@ export function generateLoop(
     }
 
     board[i] = color;
-    if (bias) bias(board, i); // notify bias of the change
+    bias?.colored(board, i);
 
     // Remove the newly-colored face from both lists.
     lightable.delete(i);

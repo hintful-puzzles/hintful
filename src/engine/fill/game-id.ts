@@ -224,6 +224,9 @@ export interface FillDeal extends SettingDeal {
    * answer holding the module's `refusePlaces`: a board they finish so is
    * drawn again. */
   readonly refuse?: { readonly by: readonly string[] };
+  /** Where the hide starts from any draw the asked tier finishes, not from
+   * one the lowest tier does (Pearl's). */
+  readonly hideFrom?: "askedTier";
   /** Where a search tier's strip starts every draw: from every clue, not
    * from a board of the lowest tier one draw in eight (Sticks'). */
   readonly stripFrom?: "everyClue";

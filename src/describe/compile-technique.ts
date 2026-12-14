@@ -579,7 +579,12 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   };
   // A solve makes each fact as it concludes it, so a placement would change
   // a `value` or `known` read before it; a strike changes neither.
-  tenv.hoist = { root: body.slot(0), loops: 0, marks: !places(t.conclude, env) };
+  tenv.hoist = {
+    root: body.slot(0),
+    loops: 0,
+    marks: !places(t.conclude, env),
+    projections: new Map(),
+  };
   tenv.boardRoot = tenv.hoist.root;
   // The facts and the kept candidates live in one buffer each a function,
   // emptied each call: a rung never runs inside its own call (a firing runs

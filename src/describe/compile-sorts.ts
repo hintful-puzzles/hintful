@@ -586,6 +586,21 @@ export interface Hoist {
   /** Whether `value` and `known` may be read early: only where nothing the
    * technique concludes is a placement, the one fact that changes them. */
   marks: boolean;
+  /** The projections of fillings the function keeps, by what each
+   * enumerates (`projection`). */
+  projections: Map<string, Projection>;
+}
+
+/** The names one kept projection of fillings goes by. */
+export interface Projection {
+  /** The values each element takes over the fillings, as masks. */
+  values: string;
+  /** The elements it last wrote. */
+  last: string;
+  /** Whether there was any filling. */
+  any: string;
+  /** The generation of the kept candidates it was enumerated at. */
+  made: string;
 }
 
 export type Scope = ReadonlyMap<string, Val>;

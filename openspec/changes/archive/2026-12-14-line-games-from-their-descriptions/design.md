@@ -752,6 +752,35 @@ G, the hand-written game then the born one (2026-12-14):
 **5. Steps.** No game takes more steps on the same boards. Spokes takes less
 than half, since a step asks for all of a hub's spokes at once.
 
+**6. The bar, fixed (3.1a, 2026-12-14).** Only Pearl was newly over it:
+`10x10dt` at a 517 ms median against 68 on 12 seeds, which 100 seeds put at
+77 against 78 once fixed. The other figures taken for Pearl's cost were wrong
+about where it was: the compiled `ways.lock` was a fifth of the deal. A
+profile put the rest in the sampler and the hide, and each fix is the
+engine's:
+
+- A loop's lean scores each candidate face once, by asking and not by setting
+  and putting back (`LoopgenBias.score`), and counts a cell's sites once for
+  each way the lines round it lie (`fill/loop-sample.ts`). A loop went from
+  2.9 ms to 0.9, level with the hand-written one. Same boards.
+- Two questions of one filling enumeration are answered by one (`ways.lock`'s
+  line and empty side; Pattern's two values of a line). Same boards.
+- A deal may hide from the asked tier (`deal.hideFrom: askedTier`), which
+  Pearl states: Easy finishes about one full board in a hundred, so waiting
+  for it threw the wanted boards away, 110 loops a deal against 70. A seed
+  deals another board; the mix of pearls is as it was at the flip (8x8
+  Normal 8.0 black and 8.4 white a board, 100 boards).
+
+Every other Pearl menu board's median is now level with the hand-written
+deal's or below it (60 seeds; 10x12 Normal 107 ms against 235). Walks had not
+been timed, since `--times` dealt only; it now walks five boards of every
+menu entry, and no board's walk is newly over the bar. Loopy `3x6t9dh` (87 ms
+against 99) and Net `7x9wdu` (98 against 81) are under it on 100 seeds, and
+Path `10x15dt` is over it in both trees on 300 (109 against 101).
+
+**7. No new game.** The route recommends one born from its description; this
+group moved ten and takes none.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

@@ -61,17 +61,20 @@
  * each try is dearer. A deal that redraws until a rare board turns up moves
  * both by luck on few boards, so a rise is read again on 100 seeds.
  *
- * **`--times <seeds>`** also deals each menu board's params on that many
- * seeds in each tree, each seed three times and its least CPU time kept, with
- * Node as the app runs it (no `--predictable`), and prints each board's
- * median with its 95% interval, slowest and how many seeds pass 100 ms,
- * marking a board whose median passes it where the baseline's does not: the
- * bar of `docs/descriptions.md` § "Judging a family moved onto its
- * description", 4. Past the bar where the intervals settle it, unsettled
- * where they overlap the bar, for a run on more seeds to settle. Each board
- * is a process of its own in each tree, and its line is printed as it ends.
- * It needs no rounds, so `--quick --times 12` is the usual call, and
- * `--board <params>`, once a board, times only the boards it left unsettled.
+ * **`--times <seeds>`** takes the CPU times the bar of
+ * `docs/descriptions.md` § "Judging a family moved onto its description", 4,
+ * asks for, with Node as the app runs it (no `--predictable`). It deals each
+ * menu board's params on that many seeds in each tree, and walks
+ * {@link WALKS_TIMED} boards of every menu entry, of any size, dealt at the
+ * baseline and walked by both trees; each deal and walk runs three times and
+ * its least time is kept. A line a board gives each tree's median with its
+ * 95% interval, slowest and how many pass 100 ms, marking a board whose
+ * median passes it where the baseline's does not: past the bar where the
+ * intervals settle it, unsettled where they overlap the bar, for a deal to
+ * settle on more seeds. Each board is a process of its own in each tree, and
+ * its lines are printed as they end. It needs no rounds, so
+ * `--quick --times 12` is the usual call, and `--board <params>`, once a
+ * board, times only the boards it left unsettled.
  */
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -290,17 +293,21 @@ async function counted(bundle: string, env: Record<string, string>): Promise<Cou
   };
 }
 
-/** A `time` run of a worker `bundle`: Node as the app's engine runs, without
+/** A `time` or `timewalk` run of a worker `bundle`: Node as the app's engine runs, without
  * `--predictable`, whose single-threaded compiler is no player's. */
-async function timed(bundle: string, env: Record<string, string>): Promise<CostRun> {
+async function timed(
+  bundle: string,
+  env: Record<string, string>,
+  kind: "time" | "timewalk" = "time",
+): Promise<CostRun> {
   const out = path.join(scratch, "out.json");
   rmSync(out, { force: true });
   await finished(
     scratch,
     process.execPath,
     [bundle],
-    { ...env, COST_KIND: "time", COST_OUT: out },
-    `a time run of ${bundle}`,
+    { ...env, COST_KIND: kind, COST_OUT: out },
+    `a ${kind} run of ${bundle}`,
   );
   return JSON.parse(readFileSync(out, "utf8")) as CostRun;
 }
@@ -308,6 +315,9 @@ async function timed(bundle: string, env: Record<string, string>): Promise<CostR
 /** The 100 ms a player does not notice (`docs/descriptions.md` § "Judging a
  * family moved onto its description", 4). */
 const NOTICED_MS = 100;
+
+/** The boards of each menu entry whose walk `--times` times. */
+const WALKS_TIMED = 5;
 
 /**
  * The 95% interval of the median of the distribution `xs` was drawn from:
@@ -333,11 +343,13 @@ function medianInterval(xs: readonly number[]): [number, number] {
   return k === 0 ? [s[0], s[n - 1]] : [s[k - 1], s[n - k]];
 }
 
-/** A line for each menu board's deal, both trees' median with its interval,
+/** A line for each menu board's deal or walk (`what`), both trees' median with
+ * its interval,
  * slowest ms and how many seeds pass {@link NOTICED_MS}; marked past the bar
  * where the intervals put the working tree's median over it and the
  * baseline's not, and as unsettled where they leave that possible. */
 function timeLines(
+  what: "deal" | "walk",
   base: Record<string, number[]>,
   work: Record<string, number[]>,
 ): string[] {
@@ -357,7 +369,7 @@ function timeLines(
           ? "  ← past the bar"
           : "  ← unsettled: time it on more seeds";
     return (
-      `  deal ms ${params}: median ${ms(median(b))} / ${ms(median(w))} ` +
+      `  ${what} ms ${params}: median ${ms(median(b))} / ${ms(median(w))} ` +
       `(95% ${ms(bLow)}–${ms(bHigh)} / ${ms(wLow)}–${ms(wHigh)}), ` +
       `slowest ${ms(Math.max(...b))} / ${ms(Math.max(...w))}, ` +
       `over ${NOTICED_MS} ${over(b)} / ${over(w)} of ${b.length}${verdict}`
@@ -504,11 +516,29 @@ async function main(): Promise<void> {
       );
       // A process a board, so that each reports as it ends, the kill is one
       // board's and not the menu's, and the trees meet the same load.
+      console.error(`${game}: dealing the boards walked for time`);
+      const walked = await counted(trees.baseline, {
+        COST_KIND: "list",
+        COST_GAMES: game,
+        COST_BOARDS: String(WALKS_TIMED),
+        COST_EVERY_SIZE: "1",
+      });
+      const walkIds = walked.out.boards?.[game] ?? [];
       for (const [k, encoded] of menu.entries()) {
+        writeFileSync(
+          one,
+          JSON.stringify(walkIds.filter((id) => id.startsWith(`${encoded}:`))),
+        );
+        const walkEnv = { COST_GAME: game, COST_LIST: one };
+        const walkBase = await timed(trees.baseline, walkEnv, "timewalk");
+        const walkWork = await timed(trees.working, walkEnv, "timewalk");
+        const walkLines = timeLines("walk", walkBase.times ?? {}, walkWork.times ?? {});
+        console.error(walkLines.join("\n"));
+        times.push(...walkLines);
         writeFileSync(one, JSON.stringify([`${encoded}:`]));
         const base = await timed(trees.baseline, env);
         const work = await timed(trees.working, env);
-        const timedLines = timeLines(base.times ?? {}, work.times ?? {});
+        const timedLines = timeLines("deal", base.times ?? {}, work.times ?? {});
         console.error(
           `${game}: board ${k + 1} of ${menu.length}\n${timedLines.join("\n")}`,
         );

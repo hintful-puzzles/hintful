@@ -4027,8 +4027,14 @@ export const MODULES = [
       {
         within: "loopBias",
         why: "a turned edge's sites are read at its ends alone",
-        find: "for (const n of sp.adj4[c]) out.add(n);",
-        replace: "",
+        find: "[cell, ...sp.adj4[cell]].flatMap((c) => sp.adj4Edges[c])",
+        replace: "sp.adj4Edges[cell]",
+      },
+      {
+        within: "loopBias",
+        why: "a face only asked of is kept in the score's state",
+        find: "if (keep) {",
+        replace: "if (true) {",
       },
       {
         within: "sampleLoop",
@@ -6209,12 +6215,18 @@ export const MODULES = [
     // The shared random-loop generator. Per corpus rule 2 the cases stay off the
     // draw order and off *which* loop comes out, and aim instead at the two
     // things this module owns: the coloring is a single closed loop, and the
-    // bias protocol is the sequence the doc comment promises. Reversing
+    // bias is told of every coloring, as the doc comment promises. Reversing
     // `faceScore`'s sign, or counting opposite-colored neighbors in
     // `faceNumNeighbors`, changes which loop a seed yields, not whether it is
     // one, so neither is a case.
     module: "src/engine/generate/loopgen.ts",
     cases: [
+      {
+        within: "generateLoop",
+        why: "a bias is never told of the seed face",
+        find: "  bias?.colored(board, seed);",
+        replace: "",
+      },
       {
         within: "faceColor",
         why: "the infinite exterior reads as inside, so the boundary is drawn round the wrong side",
@@ -6256,8 +6268,8 @@ export const MODULES = [
       {
         within: "generateLoop",
         why: "no face is seeded white, so there is no inside and no boundary at all",
-        find: "  board[randomUpto(rng, numFaces)] = FACE_WHITE;",
-        replace: "  board[randomUpto(rng, numFaces)] = FACE_BLACK;",
+        find: "  board[seed] = FACE_WHITE;",
+        replace: "  board[seed] = FACE_BLACK;",
       },
       {
         // EQUIVALENT on the evidence, and the weaker of the two arguments here:
@@ -6296,21 +6308,9 @@ export const MODULES = [
       },
       {
         within: "generateLoop",
-        why: "a face tried tentatively for the bias is left colored, so later candidates are scored against a dirty board",
-        find: "        board[fi] = FACE_GRAY;\n        bias(board, fi); // let bias know we put it back",
-        replace: "        bias(board, fi); // let bias know we put it back",
-      },
-      {
-        within: "generateLoop",
-        why: "the bias is not told the tentative color was taken back, so its incremental state drifts",
-        find: "        bias(board, fi); // let bias know we put it back",
-        replace: "        void fi; // let bias know we put it back",
-      },
-      {
-        within: "generateLoop",
         why: "the bias is never told which face was actually committed",
-        find: "    if (bias) bias(board, i); // notify bias of the change",
-        replace: "    void i; // notify bias of the change",
+        find: "    bias?.colored(board, i);",
+        replace: "",
       },
     ],
   },
@@ -8117,8 +8117,8 @@ export const MODULES = [
       {
         within: "hideOf",
         why: "a tiling is hidden from at the lowest tier first",
-        find: "let from = cx.tiling === undefined ? lowest : tier;",
-        replace: "let from = lowest;",
+        find: 'const askedFirst = cx.tiling !== undefined || deal.hideFrom === "askedTier";',
+        replace: 'const askedFirst = deal.hideFrom === "askedTier";',
       },
     ],
   },

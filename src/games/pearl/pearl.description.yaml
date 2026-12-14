@@ -233,6 +233,8 @@ deal:
   sample:
     loop: { value: 1, toward: { pearl: [1, 2] } }
     rest: 2
+  # Easy finishes about one full board in a hundred.
+  hideFrom: askedTier
   # Black pearls all stay, as upstream pearl.c's `new_clues` keeps them.
   hide:
     pearl: { keep: "clue(pearl, at) = 1" }

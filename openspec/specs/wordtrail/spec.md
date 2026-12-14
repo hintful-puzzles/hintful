@@ -88,19 +88,19 @@ the difficulty to Normal: the default board's.
 
 A board SHALL hold between six tenths (rounded up) and eight tenths (rounded
 down) of its squares as letters, and between three and eight letters a
-word. Params where no count of letters meets both SHALL be refused: as too
-many words where three letters a word overfills eight tenths of the squares,
-and as too few otherwise. A side SHALL be between two and eight.
+word. Params where no count of letters meets both SHALL be refused, naming
+the size and the number of words. A side SHALL be between two and eight, and
+the words between one and sixteen.
 
 #### Scenario: Five words are too many for four by four
 
 - **WHEN** a four by four board of five words is asked for
-- **THEN** it is refused as too many words for a grid this size
+- **THEN** it is refused: no 4x4 puzzle has 5 words
 
 #### Scenario: Four words are too few for eight by eight
 
 - **WHEN** an eight by eight board of four words is asked for
-- **THEN** it is refused as too few words for a grid this size
+- **THEN** it is refused: no 8x8 puzzle has 4 words
 
 ### Requirement: Description: The lengths, a comma, then the letters with dark runs counted
 
@@ -153,11 +153,11 @@ many as the words of it, they are all of them.
 ### Requirement: Solver: The ladder is the description's, and Solve plays its answer
 
 The solver SHALL be the ladder `wordtrail.description.yaml` states, run to
-a fixpoint, and Solve SHALL play the lines of the answer it reaches, each
-the way it runs. Every trail of letters that spells a word of a listed
-length SHALL be dealt to the ladder with the board, which is how a technique
-reads the word list; letters that spell a word each way round are two
-trails.
+a fixpoint, and Solve SHALL play the answer: each of its lines the way it
+runs, and a cross on every other edge. Every trail of letters that spells a
+word of a listed length SHALL be dealt to the ladder with the board, which is
+how a technique reads the word list; letters that spell a word each way round
+are two trails.
 
 #### Scenario: Solve finishes the board
 
@@ -215,10 +215,10 @@ asks of it.
 Wordtrail's reference SHALL be titled "Dictionary" and list every common
 word of each length the board asks for, under letter headings, a group a
 length: placed where a drawn piece spells it, outstanding where a trail of
-it still fits the player's lines and crosses, and ruled out otherwise. It SHALL ask for a search box, with a "Fits" filter for
-outstanding words and "Found" for placed ones. Selecting a word SHALL
-spotlight the letters of its trails that still fit, until the board is
-touched.
+it still fits the player's lines and crosses, and ruled out otherwise. It
+SHALL ask for a search box, with a "Fits" filter for outstanding words and
+"Found" for placed ones. Selecting a word SHALL light the squares of its
+trails that still fit, until the board is touched.
 
 #### Scenario: A word no trail spells
 

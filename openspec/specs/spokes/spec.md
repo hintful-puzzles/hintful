@@ -12,21 +12,19 @@ explains why each move is forced and stops at bounded reasoning.
 
 ### Requirement: Rules: A diagonal line automatically rules out its crossing
 
-Spokes SHALL rule out a diagonal's crossing automatically, because a drawn
-diagonal visibly blocks the other diagonal of the same square. Drawing a diagonal
-line SHALL mark its crossing spoke; erasing that line SHALL clear the mark it
-placed, and SHALL leave a mark the player had made there before the line; and a
-crossing so blocked SHALL be inert to input while the line stands. The rule-out
-SHALL be a real mark, so the solver and the hint count it, and the hint SHALL
-therefore never propose it.
+Spokes SHALL read a diagonal's crossing as ruled out while the diagonal holds
+a line, because a drawn diagonal visibly blocks the other diagonal of the same
+square. No mark SHALL be stored on the crossing, so erasing the line leaves it
+as the player had it. A crossing so blocked SHALL be inert to input while the
+line stands, and the hint SHALL never propose ruling it out.
 
 #### Scenario: Drawing a diagonal blocks its crossing, erasing it unblocks
 
 - **WHEN** the player draws a diagonal line across a square
-- **THEN** the crossing diagonal of that square becomes ruled out without any
-  further action, and the player cannot toggle that mark while the line remains
+- **THEN** the crossing diagonal's dots show as unused without any further
+  action, and neither button changes it while the line remains
 - **AND WHEN** the player erases the diagonal line
-- **THEN** the automatic mark on the crossing is removed
+- **THEN** the crossing is open again
 
 #### Scenario: The player's own mark outlives the line drawn over it
 
@@ -84,7 +82,10 @@ deadline"). It SHALL set no upper bound on the width or the height.
 
 ### Requirement: Params: Spokes' top tier is named Unreasonable
 
-The top tier SHALL be named `Unreasonable`, because a board of it has one answer that only a search by trial and error finds. Its internal key SHALL be `hard` and its encoded difficulty character SHALL be `h`, so that a game ID carrying that character names the same board whatever the tier is called.
+The top tier SHALL be named `Unreasonable`, because a board of it has one
+answer that only a search by trial and error finds. Its encoded difficulty
+character SHALL be `h`, so that a game ID carrying that character names the
+same board whatever the tier is called.
 
 #### Scenario: The top tier keeps its difficulty character
 
@@ -156,29 +157,6 @@ Every hub of a generated board SHALL carry at least one line.
 - **THEN** the line stays, whether or not the board would solve uniquely
   without it
 
-### Requirement: Solver: Spokes solves with a tiered deductive solver
-
-Spokes' ladder SHALL be its description's compiled ladder, each technique checked sound, and the hint SHALL walk the same ladder. Easy SHALL hold the rules a hub's count gives; Normal SHALL add its Check on one link. At `Unreasonable` a board SHALL be solved where the engine's search over the ladder finds it one answer.
-
-#### Scenario: The solver deduces the unique solution
-
-- **WHEN** a generated board is solved at its difficulty
-- **THEN** the solver reaches a single fully connected, fully satisfied configuration of lines
-
-#### Scenario: A board the hand-written ladder dealt at Easy is dealt again
-
-- **WHEN** the generator deals a seed at Easy
-- **THEN** it deals the board the hand-written ladder dealt for that seed
-
-### Requirement: Solver: Easy's rungs read a hub's count
-
-Easy SHALL draw the links of a hub with only as many left as lines it still needs, rule out the link between two 1-hubs where the board has another hub, and rule out a full hub's links to hubs still short of lines. A link to a full hub, or across a drawn diagonal, SHALL count as closed, as a player sees it, and no rung SHALL rule it out.
-
-#### Scenario: A finished hub rules out only its open links
-
-- **WHEN** a hub has all its lines, one free link reaches a hub short of lines, and another reaches a full hub
-- **THEN** Easy rules out the first and leaves the second unmarked
-
 ### Requirement: Solver: Spokes' solver decides validity by connectivity
 
 The solver SHALL determine board validity by connectivity, treating a set of hubs
@@ -214,19 +192,46 @@ A Check's trial SHALL break the board where a hub it changed, or one beside it, 
 - **WHEN** drawing a spoke would fill both its hubs and leave their group with every hub full while another hub is outside it
 - **THEN** Normal rules the spoke out
 
+### Requirement: Solver: Spokes solves with its described ladder
+
+Spokes' ladder SHALL be its description's compiled ladder, each technique checked sound, and the hint SHALL walk the same ladder. Easy SHALL hold the rules a hub's count gives; Normal SHALL add its Check on one link. At `Unreasonable` a board SHALL be solved where the engine's search over the ladder finds it one answer.
+
+#### Scenario: The solver deduces the unique solution
+
+- **WHEN** a generated board is solved at its difficulty
+- **THEN** the solver reaches a single fully connected, fully satisfied configuration of lines
+
+### Requirement: Solver: Easy reads a hub's count
+
+Easy SHALL draw the links of a hub with only as many left as lines it still
+needs, and rule out the link between two 1-hubs where the board has another
+hub. A link to a hub with all its lines, or across a drawn diagonal, SHALL
+read as closed, as a player sees it, and no step SHALL ask to rule it out.
+
+#### Scenario: A finished hub asks for no marks
+
+- **WHEN** a hint's lines give a hub all the lines its number asks for
+- **THEN** no step asks the player to rule out that hub's other spokes
+
 ### Requirement: Controls: Spokes is played by dragging between hubs or with a keyboard cursor
 
 Spokes' two verbs, a line and a ruled-out mark, SHALL be applied by a drag
 between two adjacent hubs or by the select keys on a cursor that walks the
 dots' half-grid. Either verb on a spoke that already holds a line or a mark
-SHALL clear it, except a crossing a diagonal line blocks. A drag or key that
-resolves to no valid change SHALL leave the board unchanged.
+SHALL clear it, except a crossing a diagonal line blocks. No line SHALL be
+drawn from a hub that already carries as many as its number. A drag or key
+that resolves to no valid change SHALL leave the board unchanged.
 
 #### Scenario: A left drag over a ruled-out spoke clears the mark
 
 - **WHEN** the player left-drags along a horizontal spoke that holds a ruled-out
   mark
 - **THEN** the mark is cleared and no line is drawn
+
+#### Scenario: A line past a hub's number
+
+- **WHEN** the player drags a line from a hub that has all its lines
+- **THEN** nothing changes
 
 ### Requirement: Controls: The Spokes cursor rests on a dot or on a hub's center
 
@@ -318,18 +323,15 @@ checked.
 
 ### Requirement: Hint: A recomputed Spokes plan resumes a journey part-way
 
-A plan computed again after the player has followed one leg of a journey SHALL
-still hold that journey's remaining legs, and nothing that contradicts the leg
-followed. A move SHALL complete a leg only by setting that leg's own spoke to
-the state the leg shows; another spoke of the same deduction SHALL count as
-leaving the plan.
+A hint step SHALL ask for every spoke its deduction decides, and a plan
+computed again after the player has set some of them SHALL still ask for the
+rest, and nothing that contradicts what was followed.
 
 #### Scenario: A journey resumes where the player left it
 
-- **WHEN** the player follows the first leg of a saturated hub's journey and the
-  plan is computed again
-- **THEN** the plan still holds that hub's remaining spokes as lines, and nothing
-  in it contradicts the step followed
+- **WHEN** the player draws one of the lines a saturated hub's step asks for
+  and the hint is asked again
+- **THEN** the step still asks for that hub's remaining spokes as lines
 
 ### Requirement: Hint: A Spokes hint prefers a connection and never hints a useless rule-out
 
@@ -349,15 +351,6 @@ satisfied advances nothing and SHALL NOT be hinted.
 - **WHEN** one hub's count forces its free spokes to be lines and another hub's
   met count forces a helpful rule-out
 - **THEN** the hint offers the lines first
-
-### Requirement: Hint: Spokes' hint tries its techniques in one order
-
-The plan's next step SHALL be the first of these that the board gives: a hub with exactly as many free spokes as lines it still needs; two neighboring 1-hubs that both still need their line; a hub with all its lines, for those of its free spokes that reach a hub still needing one; then Normal's Check, which tries each free spoke as a line, and last each hub with one spoke to spare without each of its spokes.
-
-#### Scenario: Two 1-hubs come before a finished hub
-
-- **WHEN** no hub's count forces a line, two neighboring 1-hubs both still need their line, and a finished hub elsewhere has a free spoke toward an unfinished one
-- **THEN** the plan's next step rules out the spoke between the 1-hubs
 
 ### Requirement: Hint: A Spokes hint shows a line to draw and marks a dot to rule out
 
@@ -382,6 +375,20 @@ The Spokes hint SHALL walk the ladder alone, which has no rung above Normal. The
 
 - **WHEN** a hint plan is walked to its end on a board the generator dealt at `Unreasonable`
 - **THEN** the board is not solved, and the hint then refuses with no deduction left
+
+### Requirement: Hint: Spokes' techniques have one order
+
+The plan's next step SHALL be the first of these that the board gives: a hub
+with exactly as many free spokes as lines it still needs; two neighboring
+1-hubs that both still need their line; then Normal's Check, which tries each
+free spoke as a line, and last each hub with one spoke to spare without each of
+its spokes.
+
+#### Scenario: Two 1-hubs come before a Check
+
+- **WHEN** no hub's count forces a line and two neighboring 1-hubs both still
+  need their line
+- **THEN** the plan's next step rules out the spoke between the 1-hubs
 
 ### Requirement: Status bar: Spokes counts the hubs still short
 

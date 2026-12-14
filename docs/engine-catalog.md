@@ -1622,10 +1622,11 @@ it with `sample.loop` (`fill/loop-sample.ts`), which on a grid leans the growth
 toward the cells a named clue holds at.
 
 `generateLoop(g, board, rng, bias?)` draws a random loop over a `Grid`.
-Its order deals the boards; its header records the draw order. A `bias`
-callback's only observable effect is its return value, so one that
-recomputes from scratch on each call deals what an incremental one would,
-and is far simpler. Exemplar: `fill/loop-sample.ts`.
+Its order deals the boards; its header records the draw order. A
+`LoopgenBias` is told of each face colored and asked what a candidate would
+score; its scores are all it changes, so one that reads the whole board each
+time deals what an incremental one would, and is far simpler. Exemplar:
+`fill/loop-sample.ts`.
 
 ### `wire-network.ts` — rewiring and scrambling wire tiles
 

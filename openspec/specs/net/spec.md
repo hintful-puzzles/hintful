@@ -37,9 +37,8 @@ move log reproduces the same board without the RNG.
 
 Net SHALL let the player note, on the side two tiles share, that a wire
 crosses it or that none does. A note SHALL be a move, an absolute set of one
-side's note, named from the tile left of the side or above it, so undo covers
-it and a save carries it. A save that carries no notes SHALL load unchanged. A
-side with a wall on it SHALL take no note.
+side's note, so undo covers it and a save carries it. A side with a wall on it
+SHALL take no note.
 
 #### Scenario: A wall takes no note
 
@@ -79,18 +78,18 @@ answer.
 
 ### Requirement: Params: Net's params and their encoding
 
-Params SHALL be `w`, `h`, `wrapping`, `barrierProbability` and the difficulty,
-encoded `{w}x{h}[w][b{prob}]d{e|u}`: `w` for wrapping, and the `b` suffix and
-the difficulty, Easy as `de` or Unreasonable as `du`, only in the full
-encoding. An ID with no difficulty letter SHALL decode as Easy. Decoding SHALL
-skip the letter `a`, which elsewhere asks for an unchecked board, and encoding
-SHALL never write it. `validateParams` SHALL reject a `wrapping` board with a
-side of length 2.
+Params SHALL be a width, a height, the Game mode, the barrier probability and
+the difficulty, encoded `{w}x{h}[w][b{prob}]d{e|u}`: `w` for Wrapping, and the
+`b` suffix and the difficulty, Easy as `de` or Unreasonable as `du`, only in
+the full encoding. An ID with no difficulty letter SHALL decode as Easy.
+Decoding SHALL skip the letter `a`, which elsewhere asks for an unchecked
+board, and encoding SHALL never write it. A Wrapping board with a side of two
+squares SHALL NOT be dealt.
 
 #### Scenario: Params round-trip
 
-- **WHEN** params `{ w: 7, h: 9, wrapping: true, barrierProbability: 0.25 }` at
-  Unreasonable are encoded in full
+- **WHEN** a 7×9 Wrapping board at Unreasonable with a quarter of its places
+  barred is encoded in full
 - **THEN** the result is `7x9wb0.25du`, the shared encoding is `7x9w`, and
   decoding the full one round-trips the params
 
@@ -106,45 +105,45 @@ side of length 2.
 
 ### Requirement: Params: Net refuses Unreasonable where no board needs it
 
-`validateParams` SHALL refuse, when a board is to be dealt, an Unreasonable
-board one square wide, wrapping or not, and without wrapping one two wide and
-up to six long, a 3×3 one and a 3×4 one. The ladder settles every board of
-those shapes that has one answer.
+Net SHALL refuse, when a board is to be dealt, an Unreasonable board one
+square wide, a Wrapping one with both sides of three squares or fewer, and a
+Bordered one with both sides of four or fewer, or with one side of two and the
+other up to six. The ladder settles every board of those shapes that has one
+answer.
 
 #### Scenario: The small boards are not dealt at Unreasonable
 
-- **WHEN** a 1×9, a 2×6 and a 4×3 board are asked for at Unreasonable
-- **THEN** each is refused with the sentence that no puzzle of that kind is
+- **WHEN** a 1×9, a 2×6 and a 4×3 Bordered board and a 3×3 Wrapping one are
+  asked for at Unreasonable
+- **THEN** each is refused, saying that no puzzle of that size and mode is
   Unreasonable
-- **AND** a 2×6 board is still dealt at Easy, and a 3×4 wrapping board is
+- **AND** a 2×6 board is still dealt at Easy, and a 3×4 Wrapping board is
   admitted at Unreasonable
 
 #### Scenario: Every board of a refused shape is tried
 
-- **WHEN** every network on a 2×2 to 2×6, a 3×3 and a 3×4 board, with every
-  set of walls on the sides it leaves unwired, is given to the ladder, and
-  those it leaves unfinished are counted
+- **WHEN** every network on a 2×2 to 2×6, a 3×3 and a 3×4 Bordered board and
+  a 3×3 Wrapping one, with every set of walls on the sides it leaves unwired,
+  is given to the ladder, and those it leaves unfinished are counted
 - **THEN** none of them has exactly one answer
-- **AND** the same walk over a 3×4 wrapping board finds one that does
+- **AND** the same walk over a 3×4 Wrapping board finds one that does
 
 ### Requirement: Params: Net refuses a single square
 
-`validateParams` SHALL refuse a grid whose width and height are both 1,
-whether or not a board is to be dealt. A grid one square wide and longer SHALL
-be admitted at Easy.
+Net SHALL refuse a grid whose width and height are both 1, whether or not a
+board is to be dealt. A grid one square wide and longer SHALL be admitted at
+Easy.
 
 #### Scenario: The smallest and the largest grids
 
-- **WHEN** a 1×1, a 1×2, a 100×100 and a 101×100 grid are validated at Easy
-- **THEN** the 1×1 is refused with "At least one of width and height must be
-  greater than one.", the 101×100 by the engine's bound on a board's area,
-  and the other two admitted
+- **WHEN** a 1×1, a 1×2, a 100×100 and a 101×100 grid are asked for at Easy
+- **THEN** the 1×1 is refused with "Width or height must be at least 2.", the
+  101×100 by the engine's bound on a board's area, and the other two admitted
 
 ### Requirement: Params: Net's game modes are Bordered and Wrapping
 
-Net SHALL offer wrapping as a ruleset, Bordered or Wrapping
-(`wrappingRulesetItem`, `engine/game-id/ruleset.ts`), each a section of the Type
-menu, with the encoding's `w` unchanged.
+Net SHALL offer its Game mode as a ruleset, Bordered or Wrapping, each a
+section of the Type menu, with the encoding's `w` unchanged.
 
 #### Scenario: A wrapping board's label
 
@@ -155,10 +154,8 @@ menu, with the encoding's `w` unchanged.
 ### Requirement: Description: A Net description is the shared wire grid, read under the params' wrap
 
 A Net description SHALL be its tiles and barriers as `encodeWireDesc` writes
-them and `parseWireDesc` reads them under the params' wrap (`engine-helpers`,
-"The engine provides the wire-grid description grammar"), with that reader's
-refusals and none of Net's own. A wrapping description that walls every
-border side SHALL open as a board that does not wrap in play.
+them, read under the params' Game mode. A wrapping description that walls
+every border side SHALL open as a board that does not wrap in play.
 
 #### Scenario: A dealt board with no barrier inside it
 
@@ -187,10 +184,8 @@ the hint finishes every Easy board.
 
 ### Requirement: Generation: A board two squares wide is dealt
 
-The generator SHALL deal a board with a side of two squares without fail. Its
-shuffle reads the grid as a torus when it looks for loops, where two tiles
-side by side on such a board can be joined twice, and SHALL take the two
-joins as a loop.
+The generator SHALL deal a Bordered board with a side of two squares without
+fail.
 
 #### Scenario: Forty deals of each two-wide board
 
@@ -239,35 +234,18 @@ read the same ladder, so no board is finished by one and not the other.
   with no difficulty letter
 - **THEN** it opens, and the board's params read `5x5de`
 
-### Requirement: Solver: Net's search assumes each turning of the tile with the fewest left
+### Requirement: Solver: Net's boards are counted by the engine's search
 
-Net's search SHALL count a board's answers by trial and error over the
-ladder: where the ladder stops, it SHALL take an open side of the first tile
-with the fewest open sides and assume it wired, then not. Solve on a board
-Net dealt SHALL take the network the board was drawn as.
+Net's search SHALL count a board's answers by the engine's search over the
+ladder, and a game ID SHALL open only where it finds one. Solve SHALL turn and
+lock every tile as that answer has it.
 
-#### Scenario: The search tells one answer from several and from none
+#### Scenario: One answer, several and none
 
-- **WHEN** the search runs on a 3×4 wrapping board the ladder finishes, on
-  one with one answer that it does not reach, on a network as first drawn
-  that other turnings join up too, and on a board with one wire end too many
-- **THEN** it reports one answer for the first two, several for the third and
-  none for the fourth
-
-#### Scenario: The search does not read how the tiles are turned
-
-- **WHEN** the search is given four positions on a board that needs five
-- **THEN** it reports that it stopped, and with five it reports one answer
-- **AND** the same holds however the board's tiles are turned when it is asked
-
-#### Scenario: The search agrees with a count that has no search in it
-
-- **WHEN** dealt boards from 3×4 to 5×5, networks as first drawn, the same
-  boards with two tiles swapped and with one wall changed are each counted by
-  turning the tiles one at a time in reading order and reading each finished
-  grid for one network
-- **THEN** the search reports one answer exactly where one turning fits,
-  several where more do and none where none does
+- **WHEN** `3x4w:e21e81374dc1`, which more than one turning answers, and
+  `3x4w:8cec738e1436`, which none does, are entered
+- **THEN** the first is refused as having no unique solution and the second as
+  contradictory
 
 ### Requirement: Controls: A tap in the middle of a tile in notes mode locks it
 

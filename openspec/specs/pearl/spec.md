@@ -31,8 +31,7 @@ The game SHALL report the board solved exactly while its lines are an answer
 of `pearl.description.yaml`: one closed loop through every pearl, with every
 clue's meaning holding. It SHALL show always-on error marks where the board
 breaks a rule (`Game.rules`), reading every side not yet decided as none
-once a loop closes. A move that leaves a line with no reciprocal line in the
-neighboring square SHALL be refused.
+once a loop closes.
 
 #### Scenario: A loop that misses a pearl is not solved
 
@@ -129,26 +128,28 @@ be refused.
 
 ### Requirement: Generation: Pearl's generator gates every board on the solver
 
-The generator SHALL keep a loop only where its full set of pearls passes the
+The generator SHALL grow a loop leaning to squares where a pearl of either
+color would stand, keep it only where its full set of pearls passes the
 collection's two-way gate (`engine-difficulty`, "A difficulty tier binds the
 board it generates"), a tier being the rungs of "Solver: Pearl's solver is a
-certified deduction ladder", and SHALL then greedily remove white pearls,
-trying each in a shuffled order twice. It SHALL remove no black pearl.
+certified deduction ladder", and SHALL then take white pearls away, one at a
+time in a shuffled order, while the board still passes. It SHALL remove no
+black pearl.
 
 #### Scenario: A pearl is taken away after the gate
 
 - **WHEN** a loop's full set of pearls has passed the gate and a white pearl
   is removed
 - **THEN** the removal stands only where the solver still finds the one
-  solution at the tier asked for, and the lower tier is not asked again
+  solution at the tier asked for
 
 ### Requirement: Generation: Pearl's menu boards deal promptly
 
-Every board on Pearl's preset menu SHALL deal near a second at its slowest, measured over a dozen deals at each tier it is offered at, and at least half of the menu's sizes SHALL be upright rectangles. A size that the generator cannot deal that promptly SHALL be left to the Custom dialog.
+Every board on Pearl's preset menu SHALL deal in about a second or less at the median of fifty deals at each tier it is offered at, and at least half of the menu's sizes SHALL be upright rectangles. A size that the generator cannot deal that promptly SHALL be left to the Custom dialog.
 
 #### Scenario: A slow size is left off the menu
 
-- **WHEN** a dozen deals of a size at a tier include one that takes several seconds
+- **WHEN** the median deal of a size at a tier takes several seconds
 - **THEN** the menu does not offer that size at that tier, and the Custom dialog still deals it
 
 ### Requirement: Solver: Pearl's Solve uses the generator's solution when it has one
@@ -167,10 +168,10 @@ clues.
 Pearl's solver SHALL deduce only, as the ladder `pearl.description.yaml`
 states, over the edges alone: at Easy, a square read off its own edges, a
 black pearl's turn one axis at a time, its run-on and the run-on it cannot
-take, a white pearl that cannot turn or turns opposite, and a closed loop;
-at Normal, an edge or a way through a square that would close a loop early.
-Each technique SHALL be checked sound on square boards, and a planted defect
-of each found unsound.
+take, a white pearl that cannot turn, turns opposite or runs straight
+through, and a closed loop; at Normal, an edge or a way through a square that
+would close a loop early. Each technique SHALL be checked sound on square
+boards, and a planted defect of each found unsound.
 
 #### Scenario: A mis-tiered shortcut rung fails
 
@@ -180,17 +181,18 @@ of each found unsound.
 
 #### Scenario: A silenced rung fails
 
-- **WHEN** any technique is removed from the description
-- **THEN** the firing census fails
+- **WHEN** a technique no longer fires, and `pearl.cases.yaml` does not list
+  it as unreached
+- **THEN** the game's cases fail
 
 ### Requirement: Controls: Pearl draws the loop by dragging along grid edges
 
-Pearl SHALL draw its loop with the engine's line drawing, each square taking two lines and a drag back onto its first square closing the loop where that leaves no square more than two, and SHALL save the release as its line-segment flips. A drag SHALL keep the lines it passes, take them up only where it passes nothing else, and stop at a crossed edge or before a square's third line; a click or Ctrl+arrow that would draw a third line SHALL make no move.
+Pearl SHALL draw its loop with the description's line drawing (`play.trace`), each square taking two lines and a drag back onto its first square closing the loop where that leaves no square more than two, and SHALL save the release as the edges it sets. A drag SHALL keep the lines it passes, take them up only where it passes nothing else, and stop at a crossed edge or before a square's third line; a click or Ctrl+arrow that would draw a third line SHALL make no move.
 
 #### Scenario: A drag draws a loop path
 
 - **WHEN** the player left-drags along a sequence of grid edges
-- **THEN** `interpretMove` yields a move whose execution sets those loop segments
+- **THEN** the release makes one move that draws those edges
 
 #### Scenario: Tracing the loop's end carries it on
 
@@ -204,24 +206,13 @@ Pearl SHALL draw its loop with the engine's line drawing, each square taking two
 
 ### Requirement: Controls: Pearl marks no-line crosses with the secondary drag
 
-`interpretMove` SHALL support marking "no-line" crosses with the secondary
-(right) drag. Laying a line over a mark SHALL be rejected.
+The secondary (right) click and drag SHALL mark "no-line" crosses. Laying a
+line over a cross SHALL be refused.
 
 #### Scenario: A line is refused on a crossed edge
 
 - **WHEN** the player left-clicks an edge that holds a no-line cross
-- **THEN** `interpretMove` yields no move, and the cross stays
-
-### Requirement: Controls: Pearl leaves the H key to the app
-
-The game SHALL decline the `H` key, so the app's Next hint shortcut reaches it.
-Upstream's in-place autosolve move SHALL still replay from a saved game.
-
-#### Scenario: A saved game that used the autosolve move
-
-- **WHEN** a saved game whose history holds the in-place autosolve move is
-  loaded
-- **THEN** the move is replayed and not refused
+- **THEN** no move is made, and the cross stays
 
 ### Requirement: Controls: A Pearl click toggles the edge nearest the press
 
@@ -330,21 +321,20 @@ entering a white pearl leaves by the opposite edge.
 
 - **WHEN** a hint step decides that the edge beside a black pearl must be a line,
   and the far edge of the square past it is open
-- **THEN** the step asks for both lines, and its sentence says the pearl's line
-  must run that way through the next square
+- **THEN** the step asks for both lines, and its sentence says the next ringed
+  edge straight on must be a line too
 
 ### Requirement: Hint: Pearl's hint names every line it carries on
 
-Where a hint step draws a line the pearls' rules carry on, the black pearl's
-own sentence SHALL say its line runs through the next square, and a step that
-carries a line through a white pearl SHALL say so in a clause after its own
-move. No step SHALL draw a carried line its sentence does not name.
+Where a hint step draws a line the pearls' rules carry on, the step SHALL say
+so in a clause after its own move, naming the pearl's color whose rule carries
+it. No step SHALL draw a carried line its sentence does not name.
 
 #### Scenario: A line into a white pearl comes out the other side
 
 - **WHEN** a hint step draws a line into a white pearl whose opposite edge is open
 - **THEN** the step also asks for that opposite edge, and its explanation ends
-  ", and on through the next pearl."
+  ", and so must the next ringed edge through a white pearl."
 
 ### Requirement: Hint: Pearl's hint reads a square off its own edges
 
@@ -412,8 +402,7 @@ the loop would miss a pearl or only other lines.
 At each step the hint SHALL take, of every firing the ladder could make, the
 one that continues from the latest steps, the ladder's order breaking ties: a
 square, then a pearl, then a closed loop, all at Easy, and an early loop only
-where no Easy technique fires anywhere. It SHALL apply no difficulty cap, so a
-board dealt at Easy and one dealt at Normal are hinted in the same order.
+where no Easy technique fires anywhere.
 
 #### Scenario: A loop rule waits for the plainer steps
 

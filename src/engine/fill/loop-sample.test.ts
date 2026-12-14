@@ -65,7 +65,7 @@ describe("a loop sampled as a deal", () => {
     expect(count(true)).toBeGreaterThan(count(false));
   });
 
-  it("keeps its score, a face at a time, as a whole read would count it", () => {
+  it("scores a face as a whole read of the board colored so would", () => {
     // Sites that read a cell's neighbors, as Pearl's black pearl does: the
     // fixture's own read their cell alone.
     const sites = (g: Int16Array, s: GridSpace, at: number) => {
@@ -76,14 +76,24 @@ describe("a loop sampled as a deal", () => {
     const faces = (sp.w - 1) * (sp.h - 1);
     const board = new Int8Array(faces).fill(FACE_BLACK);
     const kept = loopBias(sample, sp, sites);
-    kept(board, 0);
+    kept.colored(board, 0);
     let changed = 0;
     for (let turn = 0; turn < 200; turn++) {
       const face = randomUpto(rs, faces);
-      board[face] = board[face] === FACE_WHITE ? FACE_BLACK : FACE_WHITE;
-      const score = kept(board, face);
-      expect(score).toBe(loopBias(sample, sp, sites)(board, face));
-      if (score > 0) changed++;
+      const color = board[face] === FACE_WHITE ? FACE_BLACK : FACE_WHITE;
+      const would = kept.score(board, face, color);
+      const after = board.slice();
+      after[face] = color;
+      // A function of its own, so that it counts afresh.
+      const whole = loopBias(sample, sp, (g, s, at) => sites(g, s, at));
+      whole.colored(after, 0);
+      expect(would).toBe(whole.score(after, 0, after[0]));
+      // Half are asked of and left, so a score that kept what it tried shows.
+      if (randomUpto(rs, 2) === 0) {
+        board[face] = color;
+        kept.colored(board, face);
+      }
+      if (would > 0) changed++;
     }
     // Scores of nothing would agree whatever was read.
     expect(changed).toBeGreaterThan(100);

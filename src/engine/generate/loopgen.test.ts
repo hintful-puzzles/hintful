@@ -115,94 +115,49 @@ describe("generateLoop", () => {
 });
 
 describe("the bias protocol", () => {
-  /** Every call the generator makes to the bias, as `(face, color-then)`. */
-  function record(w: number, h: number, seed: string) {
-    const g = gridNewSquare(w, h);
+  it("tells a bias of every face it colors, the seed face first", () => {
+    // What a bias keeps between calls it keeps from these alone, so a face it
+    // is not told of leaves it scoring a board that is not there.
+    const g = gridNewSquare(6, 6);
     const board = new Int8Array(g.numFaces);
-    const calls: Array<{ face: number; color: number }> = [];
-    const bias: LoopgenBias = (b, face) => {
-      calls.push({ face, color: b[face] });
-      return 0;
+    const told = new Int8Array(g.numFaces).fill(FACE_GRAY);
+    let asked = 0;
+    const stale: number[] = [];
+    const bias: LoopgenBias = {
+      colored: (b, face) => {
+        told[face] = b[face];
+      },
+      score: (b, face, color) => {
+        asked++;
+        if (b[face] !== FACE_GRAY || color === FACE_GRAY) stale.push(face);
+        for (let i = 0; i < b.length; i++) if (b[i] !== told[i]) stale.push(i);
+        return 0;
+      },
     };
-    generateLoop(g, board, randomNew(seed), bias);
-    return { calls, board, numFaces: g.numFaces };
-  }
-
-  it("takes back every tentative coloring, and says so", () => {
-    // The contract is "tentative set → restore → notify-commit", which is what
-    // lets a bias keep incremental state instead of rescanning the board. Two
-    // ways to break it look identical from here and are equally fatal: leaving
-    // the trial color on the board, or restoring it without saying so. Either
-    // shows the same face non-gray on two calls running.
-    const { calls } = record(6, 6, "bias-protocol");
-    expect(calls.length).toBeGreaterThan(50);
-
-    const lastColor = new Map<number, number>();
-    const doubled: number[] = [];
-    for (const { face, color } of calls) {
-      if (color !== FACE_GRAY && lastColor.get(face) !== FACE_GRAY) {
-        if (lastColor.has(face)) doubled.push(face);
-      }
-      lastColor.set(face, color);
-    }
-    expect(doubled).toEqual([]);
+    generateLoop(g, board, randomNew("bias-protocol"), bias);
+    expect(asked).toBeGreaterThan(50);
+    expect(stale).toEqual([]);
   });
 
-  it("lets a bias track the board incrementally rather than rescanning it", () => {
-    // The whole point of the protocol, and the one part of it with no consumer
-    // today — Pearl's bias deliberately rescans, so nothing else would notice a
-    // notification going missing. The doc comment promises it, so it is checked
-    // here.
-    //
-    // Two biases computing the same number, one from the board and one from the
-    // notifications alone: how many faces *before* this one are currently white.
-    // The score must depend on which face is being scored, and on faces other
-    // than that one. A flat count would drift by the same amount for every
-    // candidate in a round, leave the arg-max untouched, and let a whole class
-    // of missed notifications through unseen — a stale *neighbor* is what
-    // actually changes a decision.
-    function run(stateful: boolean) {
-      const g = gridNewSquare(6, 6);
-      const board = new Int8Array(g.numFaces);
-      const shadow = new Int8Array(g.numFaces);
-      let started = false;
-      const bias: LoopgenBias = (b, face) => {
-        // The seed face is colored before any call, so a tracking bias reads
-        // the board once and follows the notifications from there.
-        if (!started) {
-          shadow.set(b);
-          started = true;
-        } else {
-          shadow[face] = b[face];
-        }
-        const source = stateful ? shadow : b;
-        let count = 0;
-        for (let i = 0; i < face; i++) if (source[i] === FACE_WHITE) count++;
-        return count;
-      };
-      generateLoop(g, board, randomNew("bias-incremental"), bias);
-      return Array.from(board);
-    }
-
-    expect(run(true)).toEqual(run(false));
-  });
-
-  it("a biased run is still a single closed loop", () => {
+  it("colors the face the bias scores highest", () => {
+    // Two biases wanting opposite faces grow different loops, and each is
+    // still one closed loop.
     const g = gridNewSquare(7, 7);
-    const board = new Int8Array(g.numFaces);
-    // A bias that genuinely steers: prefer faces low on the board.
-    const bias: LoopgenBias = (_b, face) => face;
-    generateLoop(g, board, randomNew("bias-steers"), bias);
-
-    let anyGray = false;
-    for (let i = 0; i < g.numFaces; i++)
-      if (board[i] !== FACE_WHITE && board[i] !== FACE_BLACK) anyGray = true;
-    expect(anyGray).toBe(false);
+    const grown = (sign: number) => {
+      const board = new Int8Array(g.numFaces);
+      generateLoop(g, board, randomNew("bias-steers"), {
+        colored: () => {},
+        score: (_b, face) => sign * face,
+      });
+      return board;
+    };
+    const low = grown(1);
+    expect(Array.from(low)).not.toEqual(Array.from(grown(-1)));
 
     const dotDegree = new Int32Array(g.numDots);
     for (const e of g.edges) {
-      const c1 = e.face1 ? board[e.face1.index] : FACE_BLACK;
-      const c2 = e.face2 ? board[e.face2.index] : FACE_BLACK;
+      const c1 = e.face1 ? low[e.face1.index] : FACE_BLACK;
+      const c2 = e.face2 ? low[e.face2.index] : FACE_BLACK;
       if (c1 !== c2) {
         dotDegree[e.dot1.index]++;
         dotDegree[e.dot2.index]++;

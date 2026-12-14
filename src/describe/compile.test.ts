@@ -866,6 +866,33 @@ describe("what the fill board reads of a description", () => {
   const compileTents = (over: (json: never) => unknown): string =>
     compileEdited(tentsSource, over);
 
+  it("enumerates a filling asked about twice into one table", () => {
+    // One definition asked three times: of a square's line and of its empty
+    // side, which read one enumeration, and of another square, whose own it
+    // is though it is worded alike.
+    const code = compileEdited(
+      tentsSource,
+      (j: {
+        define: Record<string, string>;
+        techniques: unknown[];
+        names: Record<string, string>;
+      }) => {
+        j.names["asked"] = "a side asked about twice";
+        j.define["may(x, e, v)"] =
+          "exists fill g of adj4(x) from cand where g(e) = v: true";
+        j.techniques.push({
+          id: "asked",
+          tier: "Easy",
+          for: "c in cells, E = adj4(c), W = {e in E where may(c, e, 1)}, N = {e in E where may(c, e, 2)}, k in cells where k != c, M = {e in E where may(k, e, 1)}",
+          conclude:
+            "forall e in E where e not in W and e not in N and e not in M: strike(e, 1)",
+        });
+        return j;
+      },
+    );
+    expect(code.match(/^let asked_p\d+ = new Int32Array\(0\);$/gm)).toHaveLength(2);
+  });
+
   it("writes the clues a sampled deal derives only where the deal samples", () => {
     expect(compileTents((j) => j)).toContain("export function deriveClues(");
     const unsampled = compileTents((j: { deal: { sample?: unknown } }) => {

@@ -404,8 +404,8 @@ cells) is not a decimal digit and is read with `Number.parseInt(c, 16)`.
 #### Scenario: A private copy fails the build
 
 - **WHEN** a game source declares an `isDigit`, `digitValue`,
-  `parseLeadingInt`, `n2c`, `c2n`, `n2cUpper`, `c2nUpper`, `scanRunLength` or
-  `encodeRunLength` of its own
+  `parseLeadingInt`, `n2c`, `c2n`, `n2cUpper` or `c2nUpper` of
+  its own
 - **THEN** a guard reports it, the reserved names being read from the fact
   modules' own export lists
 

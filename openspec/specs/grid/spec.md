@@ -320,19 +320,6 @@ depend on anything but the random stream and, last, the face index.
 - **THEN** the resulting white/black face coloring has a boundary that is one
   closed loop, and the same seed yields the same coloring every run
 
-### Requirement: A bias callback steers loop generation
-
-`generateLoop` SHALL accept an optional `bias` callback that lets a consumer
-bias generation toward desirable loops. It SHALL be invoked with a face
-tentatively set, then again with the face restored, and SHALL be notified when a
-face is committed. The callback SHALL consume no randomness.
-
-#### Scenario: A candidate is tried and put back
-
-- **WHEN** `generateLoop` scores a candidate face with a `bias` callback
-- **THEN** it calls the callback with the face colored, restores the face to
-  uncolored and calls it again, and calls it once more for the face it commits
-
 ### Requirement: Grid descriptions round-trip and keep building the same grid
 
 The grid module SHALL provide `gridNewDesc(type, width, height, rng)` producing
@@ -411,3 +398,16 @@ NOT be recomputed from irrational expressions.
 - **WHEN** a change makes `gridNewDesc` deal another patch for a seed
 - **THEN** no test fails for that alone, since no saved game or shared game ID
   names a seed
+
+### Requirement: A bias steers loop generation
+
+`generateLoop` SHALL accept an optional bias that lets a consumer steer the
+generation toward desirable loops. It SHALL be told of each face colored, the
+seed face first, and SHALL be asked what each candidate coloring would score
+with the board left as it is. It SHALL consume no randomness.
+
+#### Scenario: A candidate is only asked about
+
+- **WHEN** `generateLoop` scores a candidate face with a bias
+- **THEN** it asks what the face colored so would score while the face stays
+  uncolored, and tells the bias of the face it colors

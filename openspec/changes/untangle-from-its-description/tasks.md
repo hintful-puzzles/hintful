@@ -1,10 +1,8 @@
 ## Next
 
-Waits for lines and loops (`describe-the-whole-catalog` task 1.4) to be
-archived, by the owner's order of 2026-12-10 (its design.md § "The
-order"): its points joined by edges build on the board that group makes
-for tilings that are not a square grid. Then 1.1, which reads that
-board's fit first.
+1.1, which reads first how far the board for tilings that are not a square
+grid (`describe-the-whole-catalog` task 1.4, archived 2026-12-14) fits points
+joined by edges.
 
 ## 1. The gap list
 

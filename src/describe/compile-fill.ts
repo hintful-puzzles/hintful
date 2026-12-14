@@ -160,6 +160,9 @@ function dealOf(
   const stripFrom = json.deal?.stripFrom;
   if (stripFrom !== undefined && !hides)
     throw new CompileError("deal stripFrom: everyClue, where the deal hides");
+  const hideFrom = json.deal?.hideFrom;
+  if (hideFrom !== undefined && !hides)
+    throw new CompileError("deal hideFrom: askedTier, where the deal hides");
   const symmetric = json.deal?.symmetric;
   if (symmetric !== undefined && hide?.length !== 1)
     throw new CompileError(
@@ -246,6 +249,7 @@ function dealOf(
     ...present("move", moveOf(json, d, settings, hide)),
     ...present("refuse", refuseOf(json, d)),
     ...(stripFrom === undefined ? {} : { stripFrom }),
+    ...(hideFrom === undefined ? {} : { hideFrom }),
     ...present("unreached", json.deal?.unreached && unreachedData(json, tiers)),
     ...present("tierFlag", tierFlag),
     ...present("unusedLetters", unusedLetters),

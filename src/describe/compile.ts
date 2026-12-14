@@ -911,7 +911,12 @@ function answerCheck(json: DescriptionJson, d: Description, env: Env): string[] 
   // A check reads a whole grid it never changes, so what a rule binds is
   // made once where it is bound: a set of edges is joined into groups there,
   // not walked again from each square (Rectangles' shape).
-  cenv.hoist = { root: out.slot(0), loops: 0, marks: true };
+  cenv.hoist = {
+    root: out.slot(0),
+    loops: 0,
+    marks: true,
+    projections: new Map(),
+  };
   cenv.boardRoot = cenv.hoist.root;
   // A board of cells alone is measured in nothing.
   const { grid } = json.space;

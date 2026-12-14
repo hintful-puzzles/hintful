@@ -57,6 +57,7 @@ import {
   NUM,
   Out,
   once,
+  type Projection,
   type Scope,
   type Slot,
   type Sort,
@@ -1556,6 +1557,34 @@ function rectQuantifier(
   return { code: body.op === "notin" ? `!${call}` : call, sort: BOOL };
 }
 
+/** The tables of a projection of fillings, declared once for the function. */
+function declareProjection(
+  { values, last, any }: Projection,
+  env: Env,
+  out: Out,
+): void {
+  const count = answerCount(env);
+  const decls = [
+    `const ${values} = new Int32Array(${count});`,
+    `let ${last}: readonly number[] = [];`,
+    `let ${any} = false;`,
+  ];
+  if (env.scratch !== null && env.held !== undefined) {
+    env.held.push(
+      `let ${values} = new Int32Array(0);`,
+      `let ${last}: readonly number[] = [];`,
+    );
+    // Cleared whole each run, as the filling's values are.
+    env.scratch.push(
+      `if (${values}.length < ${count}) ${values} = new Int32Array(${count});`,
+      `else ${values}.fill(0);`,
+      `${last} = [];`,
+      `let ${any} = false;`,
+    );
+  } else if (env.scratch !== null) env.scratch.push(...decls);
+  else for (const d of decls) out.emit(d);
+}
+
 /**
  * `exists fill f of S where ... and f(x) = t: B`, asked inside loops that
  * bind only `x` and `t`, as the projection it is: every filling the rest
@@ -1599,31 +1628,35 @@ function projection(
     env.epoch.used = true;
     h.root.lines.push({ indent: 0, text: "let _epoch = 0;" });
   }
-  const pj = heldName("_p", env);
-  const last = heldName("_l", env);
-  const any = Out.fresh("_y");
-  const made = Out.fresh("_g");
-  const decls = [
-    `const ${pj} = new Int32Array(${answerCount(env)});`,
-    `let ${last}: readonly number[] = [];`,
-    `let ${any} = false;`,
-  ];
-  if (env.scratch !== null && env.held !== undefined) {
-    env.held.push(
-      `let ${pj} = new Int32Array(0);`,
-      `let ${last}: readonly number[] = [];`,
-    );
-    // Cleared whole each run, as the filling's values are.
-    env.scratch.push(
-      `if (${pj}.length < ${answerCount(env)}) ${pj} = new Int32Array(${answerCount(env)});`,
-      `else ${pj}.fill(0);`,
-      `${last} = [];`,
-      `let ${any} = false;`,
-    );
-  } else if (env.scratch !== null) env.scratch.push(...decls);
-  else for (const d of decls) out.emit(d);
-  // The rest's names are bound anew there, so the projection is due again.
-  slot.lines.push({ indent: 0, text: `let ${made} = -1;` });
+  // Two questions of one enumeration (`ways.lock`'s `fits`, of a line and of
+  // an empty side) read one projection: it is enumerated by whichever asks
+  // first. Under a supposition the fillings read other candidates, and
+  // without `scratch` the tables are a block's own, so neither shares.
+  const signature =
+    env.supposed.length === 0 && env.scratch !== null
+      ? JSON.stringify([
+          slot.seq,
+          bnd.of,
+          bnd.from,
+          rest,
+          e.body,
+          [...names].sort().map((n) => [n, scope.get(n)?.code]),
+        ])
+      : null;
+  let kept = signature === null ? undefined : h.projections.get(signature);
+  if (kept === undefined) {
+    kept = {
+      values: heldName("_p", env),
+      last: heldName("_l", env),
+      any: Out.fresh("_y"),
+      made: Out.fresh("_g"),
+    };
+    if (signature !== null) h.projections.set(signature, kept);
+    declareProjection(kept, env, out);
+    // The rest's names are bound anew there, so the projection is due again.
+    slot.lines.push({ indent: 0, text: `let ${kept.made} = -1;` });
+  }
+  const { values: pj, last, any, made } = kept;
   out.open(`if (${made} !== _epoch) {`);
   out.emit(`${made} = _epoch;`);
   const x0 = Out.fresh("_e");

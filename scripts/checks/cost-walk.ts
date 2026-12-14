@@ -7,8 +7,9 @@
  * `COST_KIND` says which run:
  *
  * - `list`: deal `COST_BOARDS` boards on each menu entry of `COST_GAMES` of
- *   at most `MAX_AREA` squares, or of the game's least where none is, and
- *   write their IDs to `COST_OUT`, with every menu entry's params;
+ *   at most `MAX_AREA` squares, or of the game's least where none is (of
+ *   every size under `COST_EVERY_SIZE`), and write their IDs to `COST_OUT`,
+ *   with every menu entry's params;
  * - `none`: do nothing, the start-up the others are counted net of;
  * - `walk`: load the boards of `COST_GAME` in `COST_LIST` and walk each by
  *   its hint to the end;
@@ -17,7 +18,9 @@
  * - `time`: deal each params in `COST_LIST` (a board's ID, or params and a
  *   colon) on `COST_SEEDS` seeds, each seed
  *   `TIME_REPEATS` times, and write each seed's least CPU time in ms, by the
- *   params as the list encodes them.
+ *   params as the list encodes them;
+ * - `timewalk`: walk each board of `COST_LIST` `TIME_REPEATS` times and write
+ *   its least CPU time in ms, by the params the list encodes.
  *
  * It writes what it saw to `COST_OUT`. Only the engine's oldest entry points
  * are read, so a baseline from before the counter it reports still runs.
@@ -65,6 +68,26 @@ const MAX_AREA = 100;
  * (`docs/method.md` § "Compare a cost in instructions, not in time"). */
 const TIME_REPEATS = 3;
 
+/** `state` after its hint has been followed to the end, `said` told the rung
+ * of each step. */
+function walk(
+  game: AnyGame,
+  from: unknown,
+  said: (rung: string) => void = () => {},
+): unknown {
+  let state = from;
+  // A plan that never ends the board is cut off, as a player would be.
+  for (let ask = 0; ask < 10_000 && game.status(state) !== "solved"; ask++) {
+    const plan = game.hint.plan(state);
+    if (!plan.ok || plan.steps.length === 0) break;
+    for (const step of plan.steps) {
+      state = game.executeMove(state, step.move);
+      said((step as { rung?: string }).rung ?? "(none)");
+    }
+  }
+  return state;
+}
+
 function list(): CostRun {
   const boardsAPreset = Number(process.env["COST_BOARDS"] ?? 4);
   const boards: Record<string, string[]> = {};
@@ -80,7 +103,10 @@ function list(): CostRun {
     menu[id] = entries.map(({ encoded }) => encoded);
     // A game whose every menu board is larger is walked on its smallest
     // (Map's least is 300 squares), so that it is walked at all.
-    const cap = Math.max(MAX_AREA, Math.min(...entries.map((e) => e.area)));
+    const cap =
+      process.env["COST_EVERY_SIZE"] === "1"
+        ? Number.POSITIVE_INFINITY
+        : Math.max(MAX_AREA, Math.min(...entries.map((e) => e.area)));
     for (const { params, encoded, area: a } of entries) {
       if (a > cap) continue;
       for (let k = 0; k < boardsAPreset; k++) {
@@ -108,6 +134,27 @@ function run(kind: string): CostRun {
       desc: gameId.slice(colon + 1),
     };
   });
+  if (kind === "timewalk") {
+    const times: Record<string, number[]> = {};
+    for (const { gameId, params, desc } of boards) {
+      const encoded = gameId.slice(0, gameId.indexOf(":"));
+      let least = Number.POSITIVE_INFINITY;
+      for (let r = 0; r < TIME_REPEATS; r++) {
+        const t = process.cpuUsage();
+        try {
+          walk(game, game.newState(params, desc));
+        } catch {
+          break; // a board this tree refuses, which the counted walk names
+        }
+        const { user, system } = process.cpuUsage(t);
+        least = Math.min(least, (user + system) / 1000);
+      }
+      if (least === Number.POSITIVE_INFINITY) continue;
+      times[encoded] ??= [];
+      times[encoded].push(least);
+    }
+    return { times };
+  }
   const tries = "techniqueTries" in fixpoint ? fixpoint.techniqueTries : null;
   const triesBefore = tries?.count ?? 0;
   if (kind === "deal") {
@@ -136,7 +183,7 @@ function run(kind: string): CostRun {
   }
   if (kind !== "walk")
     throw new Error(
-      `cost-walk: COST_KIND "${kind}" is none of list, none, walk, deal, time`,
+      `cost-walk: COST_KIND "${kind}" is none of list, none, walk, deal, time, timewalk`,
     );
   const refused: Record<string, string> = {};
   const unsolved: string[] = [];
@@ -150,17 +197,10 @@ function run(kind: string): CostRun {
       refused[gameId] = e instanceof Error ? e.message : String(e);
       continue;
     }
-    // A plan that never ends the board is cut off, as a player would be.
-    for (let ask = 0; ask < 10_000 && game.status(state) !== "solved"; ask++) {
-      const plan = game.hint.plan(state);
-      if (!plan.ok || plan.steps.length === 0) break;
-      for (const step of plan.steps) {
-        state = game.executeMove(state, step.move);
-        steps++;
-        const rung = (step as { rung?: string }).rung ?? "(none)";
-        rungs[rung] = (rungs[rung] ?? 0) + 1;
-      }
-    }
+    state = walk(game, state, (rung) => {
+      steps++;
+      rungs[rung] = (rungs[rung] ?? 0) + 1;
+    });
     if (game.status(state) !== "solved") unsolved.push(gameId);
   }
   return {
