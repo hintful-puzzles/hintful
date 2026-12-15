@@ -10,6 +10,7 @@ import type { Grid } from "../board/grid/index.ts";
 import type { RandomState } from "../random/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { outlineOn, outlineStore } from "../solve/describe-runtime/outline.ts";
+import type { wordList } from "../solve/describe-runtime/worded.ts";
 import {
   blocks,
   type CalloutMarks,
@@ -101,6 +102,9 @@ export interface FillModule<C> {
   ): C;
   /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
   readonly spelled?: (sp: GridSpace, dealt: C) => Partial<C>;
+  /** The lists a board deals a word from (`deal.sample.word`), which bring
+   * their data with them. */
+  readonly wordList?: typeof wordList;
   /** The words a dictionary lists of `n` letters, and the records the marks
    * still allow (`play.dictionary`, `word-panel.ts`). */
   readonly commonWords?: (n: number) => readonly string[];

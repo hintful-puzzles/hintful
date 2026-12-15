@@ -154,9 +154,9 @@ const SAMPLERS: {
     return answer(Int16Array.from(unlikeAreas(cx.sp, top, cx.rs)));
   },
   word(_, cx) {
-    const draw = cx.module.drawAnswer;
-    if (draw === undefined) throw new Error("deal sample word: no word list");
-    const word = draw(cx.sp.cells.length, cx.rs);
+    const list = cx.module.wordList;
+    if (list === undefined) throw new Error("deal sample word: no word list");
+    const word = list.draw(cx.sp.cells.length, cx.rs);
     return answer(Int16Array.from(word, (ch) => ch.charCodeAt(0) - 96));
   },
   search(_, cx) {

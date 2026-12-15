@@ -109,14 +109,14 @@ function runtimeImport(
   const laying = named("layWords")
     ? `\nimport { layWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/lay.ts")}";`
     : "";
-  const listed = ["commonWords", "drawAnswer"].filter(named);
-  const listing =
-    listed.length > 0
-      ? `\nimport { ${listed.join(", ")} } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/index.ts")}";`
-      : "";
-  const worded = named("spellsGuess")
-    ? `\nimport { spellsGuess } from "${runtime.replace("describe-runtime.ts", "describe-runtime/worded.ts")}";`
+  const listing = named("commonWords")
+    ? `\nimport { commonWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/index.ts")}";`
     : "";
+  const lists = ["spellsGuess", "wordList"].filter(named);
+  const worded =
+    lists.length > 0
+      ? `\nimport { ${lists.join(", ")} } from "${runtime.replace("describe-runtime.ts", "describe-runtime/worded.ts")}";`
+      : "";
   const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}${listing}${worded}`;
   // Read once a module: under Vitest each read of `import.meta.env` is a
   // lookup, and in the stale-read guard's condition, in every binding, it

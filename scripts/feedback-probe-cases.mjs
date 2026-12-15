@@ -8865,4 +8865,16 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/row-words.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
+    cases: [
+      {
+        within: "fittingIn",
+        why: "a word the scores rule out is listed as fitting",
+        find: "placedKey(row, 0, letters, w * len, len) === scored[r])",
+        replace: "placedKey(row, 0, letters, w * len, len) >= 0)",
+      },
+    ],
+  },
 ];

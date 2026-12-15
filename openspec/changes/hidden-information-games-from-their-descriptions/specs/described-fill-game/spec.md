@@ -427,6 +427,18 @@ in words naming the row, or the letter and place that broke a rule.
   a letter marked in place
 - **THEN** the status line names the letter and its place
 
+### Requirement: Rows of words have a dictionary
+
+A board whose rows spell words SHALL be able to offer a dictionary of every
+answer of the row's length and every other word fitting every score, ruling out
+those that no longer fit, and a picked word SHALL be written into the row as if
+typed.
+
+#### Scenario: A word picked
+
+- **WHEN** the player picks a word from the dictionary
+- **THEN** the row holds it and can be submitted
+
 ### Requirement: A board of one row is sized by a setting that gives its width
 
 A fill description of a one-row board SHALL be able to write its width by a

@@ -1,6 +1,6 @@
 ## Next
 
-2.4c.
+2.4d.
 
 ## 1. Design
 
@@ -83,7 +83,7 @@ starts.
         the letter keyboard colored by the scores (Wordguess 5, 7, 8).
   - [x] 2.4b The word list: the answer drawn from it, `word(…)` as a rule,
         hard mode's rules and words, the refused row (Wordguess 1 to 4).
-  - [ ] 2.4c The dictionary of a board of rows (Wordguess 6).
+  - [x] 2.4c The dictionary of a board of rows (Wordguess 6).
   - [ ] 2.4d The hint over a list: the best split and the look-ahead
         (Wordguess 9). `code-rows.ts` moves into the fill engine.
   - [ ] 2.4e The flip, spec delta and design.md § "What each flip changed".

@@ -50,6 +50,7 @@ breaches:
 freedom: { kind: query }
 play:
   numbers: { letters: true, keyboard: true }
+  dictionary: { of: score }
   boards: [4x1g6, 5x1g6]
   hintMarks:
     ring: the letters the step acts on.

@@ -643,7 +643,10 @@ export function fillGame<C extends Clues<C> & object>(
     ...(play.sets === undefined || play.alone === undefined
       ? {}
       : { reference: setPanel(module, play.sets, play.alone) }),
-    ...(play.dictionary === undefined ? {} : { reference: wordPanel(module, play) }),
+    // A board of rows has its own (`row-input.ts`).
+    ...(play.dictionary?.fits === undefined
+      ? {}
+      : { reference: wordPanel(module, play) }),
     // A plain number has no cells to be done with, so is never counted.
     ...(!numbersCounted &&
     play.status === undefined &&

@@ -50,6 +50,7 @@ import {
   rowOutcome,
   writtenRows,
 } from "./row-probe.ts";
+import { rowDictionary } from "./row-words.ts";
 
 /** The Submit key's code, which this frontend sends for no physical key. */
 const SUBMIT_BUTTON = 13;
@@ -88,6 +89,7 @@ export function rowPlay<C extends Clues<C> & object>(
    * row has no button past it and holds nothing over. */
   const placed = rows.places !== undefined;
   /** Whether the letters are the board's keyboard. */
+  const listsWords = module.play?.dictionary !== undefined;
   const keyboard = module.play?.numbers?.keyboard === true;
   /** Whether `button` rubs `button` rubs a value out: an erase key, or the board's own
    * letter for it (`play.erase`). */
@@ -338,6 +340,16 @@ export function rowPlay<C extends Clues<C> & object>(
   ) => ({
     uiCodec,
     ...(placed ? { keyStatus: render.keyStatus } : {}),
+    ...(listsWords
+      ? {
+          reference: rowDictionary(module, rows, (b, fillUi) => {
+            const ui = fillUi as RowUi;
+            ui.ready = readyOn(b)(ui.entries);
+            ui.refused = false;
+            restCursor(ui);
+          }),
+        }
+      : {}),
     requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] =>
       keyboard
         ? wordKeys()

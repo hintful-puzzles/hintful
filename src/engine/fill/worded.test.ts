@@ -99,4 +99,26 @@ describe("a board whose rows spell words", () => {
     expect(g.say()).toBe("Guess 2 of 6: use the A again");
     expect(g.board().dealt.score.n).toBe(1);
   });
+
+  it("lists the answers and marks those that fit every score", () => {
+    const g = play("BALD", "4g6");
+    g.press("boat\r");
+    const aid = game.reference;
+    const items = () =>
+      aid?.model(g.board(), g.ui).sections.flatMap((s) => s.items) ?? [];
+    const status = (word: string) => items().find((i) => i.key === word)?.status;
+    expect(status("bald")).toBe("outstanding");
+    // B is in place, so a word without it there is ruled out, and listed yet.
+    expect(status("coal")).toBe("ruledOut");
+    expect(items().length).toBeGreaterThan(1000);
+  });
+
+  it("writes a picked word into the row, ready to send", () => {
+    const g = play("BALD", "4g6");
+    expect(game.reference?.select(g.board(), g.ui, "bald")).not.toBeNull();
+    expect(g.ui.entries).toEqual([2, 1, 12, 4]);
+    expect(g.say()).toBe("Guess 1 of 6: ready to submit.");
+    expect(game.reference?.select(g.board(), g.ui, "bald")).toBeNull();
+    expect(game.reference?.select(g.board(), g.ui, "xqzj")).toBeNull();
+  });
 });

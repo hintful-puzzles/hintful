@@ -3027,7 +3027,7 @@
             },
             "dictionary": {
               "type": "object",
-              "description": "Beside `trace`, a reference aid of the clue `of` that `deal.spelled` reads (`engine/fill/word-panel.ts`): every word of each length the answer has, each marked drawn where a piece of line runs one of its records whole, fitting where `fits` holds of one, else ruled out. A pick lights the squares of the records spelling the word that still fit.",
+              "description": "Beside `trace`, a reference aid of the clue `of` that `deal.spelled` reads (`engine/fill/word-panel.ts`): every word of each length the answer has, each marked drawn where a piece of line runs one of its records whole, fitting where `fits` holds of one, else ruled out. A pick lights the squares of the records spelling the word that still fit. With no `fits`, `of` is a kind probed by rows of words scored by place (`row-words.ts`): every answer of the row's length and every other word fitting every score, a pick writing it into the row.",
               "properties": {
                 "of": { "type": "string", "description": "The spelled clue kind." },
                 "fits": {
@@ -3035,7 +3035,7 @@
                   "description": "Whether the player's lines and crosses still allow record `k` of `of`."
                 }
               },
-              "required": ["of", "fits"],
+              "required": ["of"],
               "additionalProperties": false
             },
             "carries": {

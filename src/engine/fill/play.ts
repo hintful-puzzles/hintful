@@ -294,10 +294,11 @@ export interface FillPlay {
    * beneath the board, which the drawn lines fill (`record-boxes.ts`). */
   readonly boxes?: string;
   /** The dictionary of a clue `deal.spelled` reads (`word-panel.ts`): the
-   * clue kind, and the formula saying its record `k` still fits. */
+   * clue kind, and the formula saying its record `k` still fits. Or, with no
+   * formula, of the rows of words that kind scores (`row-words.ts`). */
   readonly dictionary?: {
     readonly of: string;
-    readonly fits: string;
+    readonly fits?: string;
   };
   /** On an answer on the edges of a king's space whose values are a line
    * and a cross, a board of hubs (`hubs-render.ts`, `hubs-input.ts`): each

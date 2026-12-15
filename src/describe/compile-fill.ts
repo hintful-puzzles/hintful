@@ -370,7 +370,7 @@ function dealOf(
         ]
       : []),
     ...(sample !== null && "word" in sample
-      ? ["", "/** The word the sample deals. */", "export { drawAnswer };"]
+      ? ["", "/** The lists the sample deals a word from. */", "export { wordList };"]
       : []),
   ];
 }
@@ -413,6 +413,8 @@ function dictionaryOf(
 ): string[] {
   const stated = json.play?.dictionary;
   if (stated === undefined) return [];
+  // A board of rows has its own dictionary (`fill/beneath.ts` refused others).
+  if (stated.fits === undefined) return [];
   const readsClues = { yes: false };
   const out = new Out(1);
   const v = compileExpr(

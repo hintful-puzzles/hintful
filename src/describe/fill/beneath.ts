@@ -42,11 +42,26 @@ export function checkBeneath(
 
 /** Refuses `play.dictionary` that names no spelled clue whose lengths are a
  * length and a count, or on a board with no lines to say a word is drawn, or
- * with another reference aid. */
+ * with another reference aid. With no `fits` it is a board of rows', refused
+ * unless the rows are words scored by place. */
 function checkDictionary(json: DescriptionJson, d: Description): void {
   const p = json.play as PlayJson;
   if (p.dictionary === undefined) return;
-  const { of } = p.dictionary;
+  const { of, fits } = p.dictionary;
+  if (p.sets !== undefined || p.along?.panel !== undefined)
+    throw new CompileError("play dictionary: a game has one reference aid");
+  if (fits === undefined) {
+    const sample = json.deal?.sample;
+    if (
+      json.clues?.[of]?.probed?.places === undefined ||
+      sample === undefined ||
+      !("word" in sample)
+    )
+      throw new CompileError(
+        `play dictionary: with no fits, ${of} is rows of words scored by place`,
+      );
+    return;
+  }
   const spelled = spelledKindsOf(json)[of];
   if (spelled === undefined)
     throw new CompileError(`play dictionary: deal spells no clue ${of}`);
@@ -56,8 +71,6 @@ function checkDictionary(json: DescriptionJson, d: Description): void {
     );
   if (p.trace === undefined)
     throw new CompileError("play dictionary: a word is found by drawing lines");
-  if (p.sets !== undefined || p.along?.panel !== undefined)
-    throw new CompileError("play dictionary: a game has one reference aid");
 }
 
 /** Refuses `play.boxes` that names no spelled clue whose lengths are a length

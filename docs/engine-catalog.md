@@ -1447,6 +1447,10 @@ answers }` deals the answer from the answers list. A rule's `refused` words may
 name the row as `{row}`; a rule with `breaches` says its words by its first
 label, which names the letter and the place (`{numeral x(s) + 1}`) that broke
 it.
+**Rows of words have a dictionary** (`row-words.ts`): `play.dictionary: { of }`
+naming the rows' kind, with no `fits`, lists every answer of the row's length
+and every other word still fitting, those that no longer fit ruled out, and a
+pick writes the word into the row.
 **Its hint** (`row-hint.ts`) is the walk of the notes, which there places no
 value and sets no note up, and then a row suggested in the words of
 `probed.suggests` (`row-choose.ts`): of the rows that fit every score, the one
