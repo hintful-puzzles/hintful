@@ -63,7 +63,10 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     ];
     const units = json.space?.units ?? [];
     if (units.length > 0) refuse("by rows, on a board with units");
-    const unsaid = rules.filter((r) => refused?.[r] === undefined);
+    // A rule with breach labels says its words by them, which name what broke it.
+    const unsaid = rules.filter(
+      (r) => refused?.[r] === undefined && json.breaches?.[r] === undefined,
+    );
     if (unsaid.length > 0) refuse(`with no words in refused for ${unsaid[0]}`);
     const unstated = Object.keys(refused ?? {}).filter((r) => !rules.includes(r));
     if (unstated.length > 0) refuse(`refused says ${unstated[0]}, which is no rule`);

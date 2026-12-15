@@ -43,7 +43,12 @@ import {
 } from "./compile-stated.ts";
 import { capitalized, compileTechnique, concludes } from "./compile-technique.ts";
 import { freeNames, kindsRead, reads } from "./compile-terms.ts";
-import { type MarkRead, violationCheck, waitsCheck } from "./compile-violations.ts";
+import {
+  type LabelSource,
+  type MarkRead,
+  violationCheck,
+  waitsCheck,
+} from "./compile-violations.ts";
 import {
   cellMarkOf,
   type ClueKind as DescribedClueKind,
@@ -104,10 +109,15 @@ function runtimeImport(
   const laying = named("layWords")
     ? `\nimport { layWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/lay.ts")}";`
     : "";
-  const listing = named("commonWords")
-    ? `\nimport { commonWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/index.ts")}";`
+  const listed = ["commonWords", "drawAnswer"].filter(named);
+  const listing =
+    listed.length > 0
+      ? `\nimport { ${listed.join(", ")} } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/index.ts")}";`
+      : "";
+  const worded = named("spellsGuess")
+    ? `\nimport { spellsGuess } from "${runtime.replace("describe-runtime.ts", "describe-runtime/worded.ts")}";`
     : "";
-  const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}${listing}`;
+  const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}${listing}${worded}`;
   // Read once a module: under Vitest each read of `import.meta.env` is a
   // lookup, and in the stale-read guard's condition, in every binding, it
   // doubled the cost of a solve (2026-11-10). A build folds it to `false`
@@ -1059,11 +1069,17 @@ function impliedList(json: DescriptionJson): { src: string; name: string; on: nu
 }
 
 /** A breach label's text, its `{term}`s parsed and the rest as written. */
-function labelText(says: string): (string | Expr)[] {
+function labelText(says: string): LabelSource["says"] {
   return says
     .split(/(\{[^{}]*\})/)
     .filter((p) => p !== "")
-    .map((p) => (p.startsWith("{") ? parse(p.slice(1, -1)) : p));
+    .map((p) => {
+      if (!p.startsWith("{")) return p;
+      const term = p.slice(1, -1);
+      return term.startsWith("numeral ")
+        ? { numeral: parse(term.slice("numeral ".length)) }
+        : parse(term);
+    });
 }
 
 /** The lines that make `_domain`, the domain every element has, for a check

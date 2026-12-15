@@ -48,8 +48,15 @@ export type Sample =
   | UniformSample
   | SpansSample
   | WalkSample
+  | WordSample
   | WordsSample
   | WallsSample;
+
+/** The answer a word of the word list's answers, a letter a cell in reading
+ * order (a = 1), each word alike. */
+export interface WordSample {
+  readonly word: "answers";
+}
 
 /** The grid divided into parts no two of which, side by side, are of one
  * size, each cell its part's size, the largest the domain's top

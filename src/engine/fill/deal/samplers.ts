@@ -99,6 +99,7 @@ type SampleKey =
   | "uniform"
   | "walk"
   | "walls"
+  | "word"
   | "words";
 
 type Sampler<S> = <C extends Clues<C>>(sample: S, cx: DealContext<C>) => Drawn | null;
@@ -151,6 +152,12 @@ const SAMPLERS: {
       throw new Error("deal sample areas: a board with holes");
     const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
     return answer(Int16Array.from(unlikeAreas(cx.sp, top, cx.rs)));
+  },
+  word(_, cx) {
+    const draw = cx.module.drawAnswer;
+    if (draw === undefined) throw new Error("deal sample word: no word list");
+    const word = draw(cx.sp.cells.length, cx.rs);
+    return answer(Int16Array.from(word, (ch) => ch.charCodeAt(0) - 96));
   },
   search(_, cx) {
     const grown = divided(cx);

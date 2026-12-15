@@ -32,6 +32,7 @@ import {
   rubOut,
   type WorkingRow,
 } from "../mechanics/code-rows.ts";
+import type { Violation } from "../solve/describe-runtime/violations.ts";
 import { rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { elementsOf } from "./domain.ts";
@@ -100,10 +101,27 @@ export function rowPlay<C extends Clues<C> & object>(
 
   /** The rule the row breaks, its statements about rows written aside: a row
    * need not fit what earlier ones scored. */
-  const broken = (b: FillBoard<C>, entries: readonly number[]): string | null =>
+  const broken = (b: FillBoard<C>, entries: readonly number[]): Violation | null =>
     rules
       .violations(b, Int16Array.from(entries))
-      .find((v) => !v.rule.startsWith("clue."))?.rule ?? null;
+      .find((v) => !v.rule.startsWith("clue.")) ?? null;
+
+  /** The status line's words for a row `entries` breaking `v`: its breach
+   * label's, which name what broke it, or the rule's own with `{row}` the
+   * row. */
+  const refusal = (
+    b: FillBoard<C>,
+    entries: readonly number[],
+    v: Violation,
+  ): string | null => {
+    const label = v.labels?.[0];
+    const words = label === undefined ? rows.refused?.[v.rule] : null;
+    if (label === undefined && words === undefined) return null;
+    const { draw } = boardGlyphs(module, spaceOf(module, b), b.dealt);
+    if (label !== undefined)
+      return label.says.map((p) => (typeof p === "number" ? draw(p) : p)).join("");
+    return (words as string).replace("{row}", () => entries.map(draw).join(""));
+  };
   const readyOn =
     (b: FillBoard<C>) =>
     (entries: readonly number[]): boolean =>
@@ -307,9 +325,9 @@ export function rowPlay<C extends Clues<C> & object>(
     const ui = fillUi as RowUi;
     const where = `${one[0].toUpperCase()}${one.slice(1)} ${written + 1} of ${rowLimit(rows, b)}`;
     if (ui.ready) return `${where}: ready to submit.`;
-    const rule = broken(b, ui.entries);
-    const why = rule === null ? undefined : rows.refused?.[rule];
-    return why === undefined ? where : `${where}: ${why}`;
+    const breach = broken(b, ui.entries);
+    const why = breach === null ? null : refusal(b, ui.entries, breach);
+    return why === null ? where : `${where}: ${why}`;
   };
 
   /** The hooks of the game such a board changes, over the typed board's own

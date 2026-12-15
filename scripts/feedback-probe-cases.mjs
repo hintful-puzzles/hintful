@@ -8841,4 +8841,28 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/solve/describe-runtime/worded.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
+    cases: [
+      {
+        within: "spellsGuess",
+        why: "a row that spells no word is sent",
+        find: "isGuess(String.fromCharCode(...letters.map((v) => 96 + v)));",
+        replace: "letters.length > 0;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/row-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
+    cases: [
+      {
+        within: "rowPlay",
+        why: "a refused row is not spelled out in the words refusing it",
+        find: 'replace("{row}", () => entries.map(draw).join(""));',
+        replace: 'replace("{row}", "");',
+      },
+    ],
+  },
 ];

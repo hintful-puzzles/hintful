@@ -43,7 +43,8 @@ export function sampledValue(sample: SampleJson | null): number {
     "trail" in sample ||
     "turned" in sample ||
     "uniform" in sample ||
-    "walls" in sample
+    "walls" in sample ||
+    "word" in sample
   )
     return 0;
   if ("dominoes" in sample) return sample.dominoes.value;

@@ -89,11 +89,12 @@ export interface Statement {
 }
 
 /** A label of a breach, read in the binding that breaks the statement: the
- * square, and the text, each piece as written or a number. */
+ * square, and the text, each piece as written, a number drawn as the board
+ * draws that value, or a number said as a numeral. */
 export interface LabelSource {
   at: Expr;
   place: "above" | "below";
-  says: readonly (string | Expr)[];
+  says: readonly (string | Expr | { readonly numeral: Expr })[];
 }
 
 /**
@@ -525,9 +526,10 @@ class Check {
       expectElem(square, "cell", `breaches: ${rule}'s label`);
       const says = l.says.map((p) => {
         if (typeof p === "string") return JSON.stringify(p);
-        const v = compileExpr(this.measured(p), scope, env, out);
+        const numeral = "numeral" in p;
+        const v = compileExpr(this.measured(numeral ? p.numeral : p), scope, env, out);
         expect(v, "num", `breaches: ${rule}'s label text`);
-        return v.code;
+        return numeral ? `String(${v.code})` : v.code;
       });
       return `{ at: ${square.code}, place: "${l.place}", says: [${says.join(", ")}] }`;
     });

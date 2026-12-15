@@ -410,6 +410,23 @@ change nothing, unless the player chose a square for it.
 - **WHEN** the row is full, no square is chosen and a letter is typed
 - **THEN** the key is consumed and the row is unchanged
 
+### Requirement: A row may have to spell a word
+
+A fill description SHALL be able to deal its answer as a word of the answers
+list, to hold a row to spelling a word of the guess list, and to refuse a row
+in words naming the row, or the letter and place that broke a rule.
+
+#### Scenario: No word
+
+- **WHEN** the player sends a full row that spells no word of the list
+- **THEN** the row is not scored and the status line says so, naming it
+
+#### Scenario: A revealed letter left out
+
+- **WHEN** a variation holds rows to what earlier marks showed and a row drops
+  a letter marked in place
+- **THEN** the status line names the letter and its place
+
 ### Requirement: A board of one row is sized by a setting that gives its width
 
 A fill description of a one-row board SHALL be able to write its width by a

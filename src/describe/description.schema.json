@@ -1070,7 +1070,7 @@
             },
             "says": {
               "type": "string",
-              "description": "The label's text: each `{term}` a number of that binding, drawn as the board draws that value, the rest as written (Group's `({a}{b}){c}`)."
+              "description": "The label's text: each `{term}` a number of that binding, drawn as the board draws that value, each `{numeral term}` written as a numeral, the rest as written (Group's `({a}{b}){c}`)."
             },
             "place": {
               "enum": ["above", "below"],
@@ -5530,6 +5530,13 @@
                       "const": true
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer a word of the word list's answers, one letter a cell in reading order, a = 1, each word alike (`engine/generate/word-list/index.ts`): the word sizes a board takes are the lengths the lists hold.",
+                  "required": ["word"],
+                  "additionalProperties": false,
+                  "properties": { "word": { "const": "answers" } }
                 },
                 {
                   "type": "object",

@@ -2411,6 +2411,19 @@ function aggregate(
       sort = BOOL;
       break;
     }
+    case "word": {
+      // The values in the binders' order, a = 1.
+      const letters = Out.fresh("_s");
+      out.emit(`const ${letters}: number[] = [];`);
+      loops((sc) => {
+        const t = term(sc);
+        expect(t, "num", e.fn);
+        out.emit(`${letters}.push(${t.code});`);
+      });
+      out.emit(`const ${r} = spellsGuess(${letters});`);
+      sort = BOOL;
+      break;
+    }
     case "set": {
       // A comprehension over one set's members gives each once already.
       const plain =

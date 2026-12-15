@@ -369,6 +369,9 @@ function dealOf(
           "export { layWords };",
         ]
       : []),
+    ...(sample !== null && "word" in sample
+      ? ["", "/** The word the sample deals. */", "export { drawAnswer };"]
+      : []),
   ];
 }
 

@@ -48,10 +48,10 @@ describe("a board of rows scored by place", () => {
   });
 
   it("colors each key by the letter's best mark in any row", () => {
-    const g = play("ABCD", "4g6");
+    const g = play("BALD", "4g6");
     // B in place beside a second B the answer has no copy for, then B
     // elsewhere: its key keeps the first.
-    g.press("bbxx\rbyyy\r");
+    g.press("boob\rslab\r");
     expect(g.board().dealt.score.n).toBe(2);
     const looks = Object.fromEntries(
       (game.keyStatus?.(g.board()) ?? []).map((k) => [
@@ -59,13 +59,19 @@ describe("a board of rows scored by place", () => {
         k.look,
       ]),
     );
-    expect(looks).toEqual({ B: "fill", X: "faint", Y: "faint" });
+    expect(looks).toEqual({
+      A: "disc",
+      B: "fill",
+      L: "disc",
+      O: "faint",
+      S: "faint",
+    });
   });
 });
 
 /** A board hiding `word`, with its `Ui` and draw state, each move told to the
  * `Ui` as the midend tells it, and each frame drawn. */
-function play(word = "ABCD", spec = "4g2") {
+function play(word = "BALD", spec = "4g2") {
   const p = game.decodeParams(spec);
   const bytes = Uint8Array.from(word, (c) => c.charCodeAt(0) - 64);
   obfuscateBitmap(bytes, bytes.length * 8, false);
@@ -112,17 +118,17 @@ describe("typing a row scored by place", () => {
 
   it("takes letters in turn, and keeps a key the row has no room for", () => {
     const g = play();
-    g.press("abcx");
-    expect(g.ui.entries).toEqual([1, 2, 3, 24]);
+    g.press("bolt");
+    expect(g.ui.entries).toEqual([2, 15, 12, 20]);
     // A full row takes no more, and the key is still the board's: declined,
     // it would reach the app's shortcuts.
     expect(g.input("n".charCodeAt(0))).not.toBeNull();
-    expect(g.ui.entries).toEqual([1, 2, 3, 24]);
+    expect(g.ui.entries).toEqual([2, 15, 12, 20]);
   });
 
   it("sends the row on Enter wherever the frame is", () => {
     const g = play();
-    g.press("abcx");
+    g.press("bolt");
     g.input(CURSOR_SELECT);
     expect(g.board().dealt.score.n).toBe(1);
     expect(g.say()).toBe("Guess 2 of 2");
@@ -130,36 +136,36 @@ describe("typing a row scored by place", () => {
 
   it("selects a square by a tap, to change one letter", () => {
     const g = play();
-    g.press("abcx");
+    g.press("bolt");
     // The third square: a margin, and two squares and their gaps.
     const margin = (game.computeSize(game.decodeParams("4g2"), 32).w - 4 * 36 + 4) / 2;
     g.input(LEFT_BUTTON, { x: margin + 2 * 36 + 16, y: 24 });
-    g.press("z");
-    expect(g.ui.entries).toEqual([1, 2, 26, 24]);
+    g.press("a");
+    expect(g.ui.entries).toEqual([2, 15, 1, 20]);
     g.input(SUBMIT);
     expect(g.board().dealt.score.n).toBe(1);
   });
 
   it("names the answer once the rows are used up", () => {
     const g = play();
-    g.press("xxxx");
+    g.press("boat");
     g.input(SUBMIT);
-    g.press("yyyy");
+    g.press("beat");
     g.input(SUBMIT);
     expect(game.status(g.board())).toBe("lost");
-    expect(g.say()).toBe("Out of guesses: the answer was ABCD.");
+    expect(g.say()).toBe("Out of guesses: the answer was BALD.");
   });
 
   it("draws each written square's mark by shape, and no grid", () => {
     const g = play();
-    g.press("acbz");
+    g.press("blah");
     g.input(SUBMIT);
     const ops = g.draw();
-    // A is in place, C and B are elsewhere, Z is absent: two discs, and one
-    // square filled behind the A.
+    // B is in place, L and A are elsewhere, H is absent: two discs, and one
+    // square filled behind the B.
     expect(ops.filter((o) => o.op === "circle")).toHaveLength(2);
     const texts = ops.flatMap((o) => (o.op === "text" ? [o] : []));
-    expect(texts.map((o) => o.text)).toEqual(["A", "C", "B", "Z"]);
+    expect(texts.map((o) => o.text)).toEqual(["B", "L", "A", "H"]);
     expect(new Set(texts.map((o) => o.rgb)).size).toBe(3);
   });
 });

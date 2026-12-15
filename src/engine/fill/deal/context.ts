@@ -7,6 +7,7 @@
 import type { Grid } from "../../board/grid/index.ts";
 import { dealOn, isFlag, variationsOf } from "../../game-id/settings/flag.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
+import type { drawAnswer } from "../../generate/word-list/index.ts";
 import type { layWords } from "../../generate/word-list/lay.ts";
 import type { RandomState } from "../../random/index.ts";
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
@@ -57,6 +58,9 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
     /** The words a sample lays (`deal.sample.words`), which brings the word
      * list with it. */
     layWords?: typeof layWords;
+    /** The word a sample deals (`deal.sample.word`), which brings the word
+     * list with it. */
+    drawAnswer?: typeof drawAnswer;
     /** The most each kind's clue may be. */
     readonly clueMax: ClueMax<C>;
     /** The sites a sampled loop is grown toward (`deal.sample.loop.toward`). */

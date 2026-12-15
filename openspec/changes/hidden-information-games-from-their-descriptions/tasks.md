@@ -1,6 +1,6 @@
 ## Next
 
-2.4b.
+2.4c.
 
 ## 1. Design
 
@@ -81,7 +81,7 @@ starts.
   - [x] 2.4a A row scored place by place (`placed`): tiles, no score column or
         grid where the board has no notes, the answer named in a lost status,
         the letter keyboard colored by the scores (Wordguess 5, 7, 8).
-  - [ ] 2.4b The word list: the answer drawn from it, `word(…)` as a rule,
+  - [x] 2.4b The word list: the answer drawn from it, `word(…)` as a rule,
         hard mode's rules and words, the refused row (Wordguess 1 to 4).
   - [ ] 2.4c The dictionary of a board of rows (Wordguess 6).
   - [ ] 2.4d The hint over a list: the best split and the look-ahead

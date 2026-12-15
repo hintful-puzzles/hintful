@@ -29,6 +29,24 @@ clues:
       limit: tries
       called: [guess, guesses]
       places: mark
+      refused:
+        listed: "{row} is not in the word list"
+rules:
+  listed: "word(value(s) over s in cells)"
+variations:
+  hard:
+    add:
+      rules:
+        inPlace: "forall k in clues(score), s in cells where mark(k, s) = 2: value(s) = peg(k, s)"
+        uses: >-
+          forall k in clues(score), s in cells where mark(k, s) > 0:
+          count(t in cells where value(t) = peg(k, s))
+          >= count(t in cells where peg(k, t) = peg(k, s) and mark(k, t) > 0)
+breaches:
+  hard.inPlace:
+    - { at: s, place: above, says: "keep the {peg(k, s)} in place {numeral x(s) + 1}" }
+  hard.uses:
+    - { at: s, place: above, says: "use the {peg(k, s)} again" }
 freedom: { kind: query }
 play:
   numbers: { letters: true, keyboard: true }
@@ -58,10 +76,18 @@ settings:
     max: 20
     default: 6
     words: "{n} guesses"
+  hard:
+    kind: flag
+    gives: variation
+    letter: h
+    kw: hard
+    name: Hard mode
+    words: hard
+    rule: every guess keeps what the scores have shown.
 deal:
   answer: a letter a square, at random
   tier: the one tier
-  sample: { uniform: true }
+  sample: { word: answers }
 id:
   - { held: bytes }
 tiers: [Easy]

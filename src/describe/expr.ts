@@ -58,7 +58,8 @@ export type AggFn =
   | "max"
   | "distinct"
   | "set"
-  | "the";
+  | "the"
+  | "word";
 
 /** `x in S`, `S` evaluated with the binders before it in scope; `x = t`, a
  * name for a term; or `fill f of S [from m]`, each assignment of a value to
@@ -82,6 +83,7 @@ const AGGS: ReadonlySet<string> = new Set([
   "distinct",
   "set",
   "the",
+  "word",
 ]);
 const KEYWORDS: ReadonlySet<string> = new Set([
   "and",
@@ -453,9 +455,10 @@ export function parse(src: string): Expr {
     }
     return fail("expected a term");
   }
-  // After `fn(`: `count(bs [where P])`, `sum(bs of t)`, `distinct(t over bs)`.
+  // After `fn(`: `count(bs [where P])`, `sum(bs of t)`, `distinct(t over bs)`,
+  // `word(t over bs)`.
   function aggregate(fn: AggFn): Expr {
-    if (fn === "distinct" || fn === "set") {
+    if (fn === "distinct" || fn === "set" || fn === "word") {
       const term = additive();
       eat("over");
       const bs = binders();

@@ -10,6 +10,7 @@
 
 import type { Definition } from "../../src/describe/description.ts";
 import type { Binder, Expr } from "../../src/describe/expr.ts";
+import { spellsGuess } from "../../src/engine/solve/describe-runtime/worded.ts";
 import {
   asElem,
   asNum,
@@ -235,6 +236,14 @@ function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): Value {
         return true;
       });
       return acc;
+    }
+    case "word": {
+      const letters: number[] = [];
+      bindings(e.binders, env, ctx, (inner) => {
+        letters.push(asNum(term(inner), e.fn));
+        return true;
+      });
+      return spellsGuess(letters);
     }
     case "distinct": {
       const seen: Value[] = [];

@@ -1,0 +1,102 @@
+/**
+ * Rows that must spell a word, on the `wording` fixture: the deal from the
+ * answers, the refused row's words, and a variation's rules said by what
+ * broke them.
+ */
+
+import { describe, expect, it } from "vitest";
+import * as wording from "../../generated/engine/testing/fixtures/wording/wording.compiled.ts";
+import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
+import { isAnswer } from "../generate/word-list/index.ts";
+import { randomNew } from "../random/index.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { fillGame } from "./game.ts";
+
+const game = fillGame("wording", wording);
+
+/** The desc hiding `word`. */
+function hiding(word: string): string {
+  const bytes = Uint8Array.from(word, (c) => c.charCodeAt(0) - 64);
+  obfuscateBitmap(bytes, bytes.length * 8, false);
+  return bin2hex(bytes);
+}
+
+/** A board hiding `word`, with its `Ui` and draw state, each move told to the
+ * `Ui` as the midend tells it, and each frame drawn. */
+function play(word = "BALD", spec = "4g2") {
+  const p = game.decodeParams(spec);
+  let board = game.newState(p, hiding(word));
+  const ui = game.newUi(board);
+  game.changedState?.(ui, null, board);
+  const ds = game.newDrawState(board, 32);
+  const input = (button: number, at = { x: 0, y: 0 }) => {
+    const made = game.interpretMove(board, ui, ds, at, button);
+    if (made !== null && typeof made === "object") {
+      const next = game.executeMove(board, made);
+      game.changedState?.(ui, board, next);
+      board = next;
+    }
+    return made;
+  };
+  const press = (keys: string) => {
+    for (const k of keys) input(k.charCodeAt(0));
+  };
+  const draw = () => {
+    const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+    game.redraw(dr, game.newDrawState(board, 32), {
+      state: board,
+      prev: null,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    return dr.ops;
+  };
+  return {
+    ui,
+    input,
+    press,
+    draw,
+    board: () => board,
+    say: () => game.statusbarText?.(board, ui),
+  };
+}
+
+describe("a board whose rows spell words", () => {
+  it("deals an answer from the answers list", () => {
+    for (const seed of ["a", "b", "c", "d", "e"]) {
+      const p = game.decodeParams("5g6");
+      const board = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const word = Array.from(board.held ?? [], (v) => String.fromCharCode(96 + v));
+      expect(isAnswer(word.join(""))).toBe(true);
+    }
+  });
+
+  it("refuses an ID hiding no word", () => {
+    const p = game.decodeParams("4g6");
+    expect(() => game.newState(p, hiding("BALD"))).not.toThrow();
+    expect(() => game.newState(p, hiding("XQZJ"))).toThrow();
+  });
+
+  it("does not send a row that spells none, and says why", () => {
+    const g = play("BALD", "4g6");
+    g.press("xqzj\r");
+    expect(g.board().dealt.score.n).toBe(0);
+    expect(g.say()).toBe("Guess 1 of 6: XQZJ is not in the word list");
+  });
+
+  it("holds a hard board's rows to the marks, naming the letter", () => {
+    const g = play("BALD", "4g6h");
+    // B in place, A elsewhere.
+    g.press("boat\r");
+    g.press("coat\r");
+    expect(g.say()).toBe("Guess 2 of 6: keep the B in place 1");
+    g.press("\b\b\b\b");
+    g.press("bolt");
+    expect(g.say()).toBe("Guess 2 of 6: use the A again");
+    expect(g.board().dealt.score.n).toBe(1);
+  });
+});

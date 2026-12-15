@@ -1440,6 +1440,13 @@ beside pictures, each value's note is a block in a place of its own.
 are tiles told by shape, with no button past them, and a board with no notes
 draws no grid; `play.numbers.keyboard` gives a typist's keyboard whose keys
 show each letter's best mark.
+**A row may have to spell a word** (exemplar fixture `wording`): a rule
+`word(value(s) over s in cells)` holds where the values, a = 1, spell a word of
+the guess list (`solve/describe-runtime/worded.ts`), and `deal.sample: { word:
+answers }` deals the answer from the answers list. A rule's `refused` words may
+name the row as `{row}`; a rule with `breaches` says its words by its first
+label, which names the letter and the place (`{numeral x(s) + 1}`) that broke
+it.
 **Its hint** (`row-hint.ts`) is the walk of the notes, which there places no
 value and sets no note up, and then a row suggested in the words of
 `probed.suggests` (`row-choose.ts`): of the rows that fit every score, the one
