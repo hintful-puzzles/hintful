@@ -1146,6 +1146,12 @@ author writing for speed uses these:
 - **Bind a set a loop reads whole once, outside the loop**, by the statement
   itself: a comprehension or quantifier is never moved out of a loop
   (`set`'s `open`, `hiddenSingle`'s `placed`).
+- **Name a filtered set that a binder loops over inside other loops.**
+  Written inline it is filtered again for every binding outside it; as a
+  definition it is kept (the next rule). Mines' `inside(o)` took two fifths
+  off the hint walk of its largest board, with the same firings in the same
+  order (2026-12-15). Not every naming repays: a set read for few of its
+  arguments costs more kept, so measure each.
 - **A definition of one element or number whose loops nest two deep is
   kept**, its value a set, a number, a truth or an element (Boats' `done(m)`, the
   closed boats of `m` squares counted over the board, kept, took its deals

@@ -1,6 +1,6 @@
 ## Next
 
-3.3, then 3.1.
+3.1; its verdict on cost waits for the owner's answer to 3.4.
 
 ## 1. Design
 
@@ -96,14 +96,18 @@ starts.
       route's task 1.7 taken up.
 - [x] 3.2 Black Box's deal cost, in the engine (2026-12-15): total and median
       are level with the hand-written game's, far under 3.1's bar (the commit).
-- [ ] 3.3 Before 3.1 judges cost: Mines' hint walk of a `16x30n99` board takes
-      407 ms against the hand-written game's 58, and a press up to 300 ms
-      (`compare-cost --quick --times 12`, 2026-12-14), though it is about
-      two thirds fewer instructions on the small boards. The engine's planner
-      (`continuingFiring`) asks every rung of the tier where no firing
-      continues, and `regions` is a third of the walk. `asked: last` on it
-      halves the walk at the same steps on eight boards, but then its `more`
-      and `same` forms turned up on none of 260 large boards, so it changes
-      what the hint teaches. Cheapen the read in the compiler first; what is
-      left after `regions` is `region`, `premiseOf`, the collector and
-      `meetMarked`.
+- [x] 3.3 Mines' large-board hint walk, cheapened at the same steps and tries
+      (2026-12-15): eight `16x30n99` walks from 35 to 21 G instructions.
+- [ ] 3.4 **For the owner, before 3.1's verdict on cost.** The `16x30n99`
+      hint walk is still past the bar: median 150 ms against the hand-written
+      game's 21 (`compare-cost --quick --times 12`; it was about 310). A
+      player waits for a press, not a walk, and on 8 boards of each of
+      `16x16n99`, `16x30n99` and `16x30n170` every press over 100 ms was the
+      first, which deals the board round the first square, a deal both games
+      make. The later ones were all under.
+      **Recommended: count the bar met by the presses.** The alternatives:
+      the compiler re-reads only the bindings near the last step's squares (a
+      large engine piece: a rung finds nothing continuing only after reading
+      the whole board, and the compiled loops are about four fifths of the
+      walk); or `asked: last` on `regions`, which halves the walk again, but
+      its `more` and `same` forms then turned up on none of 260 large boards.

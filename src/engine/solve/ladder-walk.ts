@@ -166,9 +166,15 @@ export function ladderWalk<S extends CellMarks>(
           if (got === "contradiction") return got;
           return got.map((firing) => {
             const f: Taken<S> = { ...firing, entry };
+            // The frontier asks once a step of its depth, and the marks stand
+            // still until it takes one.
+            let read: readonly number[] | null = null;
             return {
               aimed: roles.aim?.(f) ?? 0,
-              reads: () => reads(f),
+              reads: () => {
+                read ??= reads(f);
+                return read;
+              },
               writes: () => (roles.writes ? roles.writes(f) : cellsOfFacts(m, f.facts)),
               take: () => {
                 // What the builder wrote since the last firing is that one's.

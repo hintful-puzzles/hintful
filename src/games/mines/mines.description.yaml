@@ -80,6 +80,17 @@ define:
   meet(a, b): >-
     abs(x(a) - x(b)) <= 2 and abs(y(a) - y(b)) <= 2
     and (exists d in unopened(a): d in unopened(b))
+  # The numbers whose undecided squares all lie among o's, with fewer of
+  # them: o's squares beyond one of these read as a number of their own.
+  inside(o): >-
+    {i in within(o, 2) where i != o and clue(count, i) != none
+    and |unopened(i)| > 0 and unopened(i) subset unopened(o)
+    and |unopened(i)| < |unopened(o)|}
+  # The numbers near o with a square still undecided, out to where one of
+  # their squares can be among o's beyond another's, all of which touch o.
+  numbered(o): >-
+    {b in within(o, 2) where b != o and clue(count, b) != none
+    and |unopened(b)| > 0}
   # The mines still to find.
   left: "mines - count(c in cells where value(c) = 1)"
   # The undecided squares outside X.
@@ -269,9 +280,8 @@ techniques:
     tier: Normal
     for: >-
       k in clues(count), o = at(k) where |unopened(o)| > 0,
-      i in within(o, 2) where i != o and clue(count, i) != none and |unopened(i)| > 0
-      and unopened(i) subset unopened(o) and |unopened(i)| < |unopened(o)|,
-      b in within(o, 3) where b != o and b != i and clue(count, b) != none,
+      i in inside(o),
+      b in numbered(o) where b != i,
       R = unopened(o) - unopened(i), B = unopened(b) where (exists d in R: d in B),
       r = need(o) - need(i), nb = need(b), heavy = (r - nb >= |R - B|)
       where (heavy or nb - r >= |B - R|) and |R - B| + |B - R| > 0
@@ -341,12 +351,10 @@ techniques:
     with:
       group: >-
         k in clues(count), o = at(k) where |unopened(o)| > 0,
-        i in within(o, 2) where i != o and clue(count, i) != none and |unopened(i)| > 0
-        and unopened(i) subset unopened(o) and |unopened(i)| < |unopened(o)|,
+        i in inside(o),
         R = unopened(o) - unopened(i), r = need(o) - need(i),
         p in within(o, 2) where p != o and clue(count, p) != none and |unopened(p)| > 0,
-        q in within(p, 2) where q != p and clue(count, q) != none and |unopened(q)| > 0
-        and unopened(q) subset unopened(p) and |unopened(q)| < |unopened(p)|,
+        q in inside(p),
         S = unopened(p) - unopened(q) where (exists d in R: d in S)
       openA: R
       openB: S
