@@ -146,12 +146,17 @@ const noteTaking = enrolledIn(
  * Members whose selection is not a cell, and so cannot take the cell's
  * picture: a born board whose cells are a partition's parts (`deal.parts`)
  * selects a part, banded inside its border over the squares it covers
- * (`fill/render/parts-bands.ts`, tested on the `mapping` fixture).
+ * (`fill/render/parts-bands.ts`, tested on the `mapping` fixture); or a board
+ * of written rows (`probed.row`), which enters into the row above the grid and
+ * reaches the grid for notes alone (`fill/render/rows.ts`, tested on the
+ * `guessing` fixture).
  */
 const NOT_A_CELL: ReadonlySet<string> = new Set(
   BORN_GAMES.filter(
     ({ planning, compiled }) =>
-      !planning && (compiled["deal"] as { parts?: unknown }).parts !== undefined,
+      !planning &&
+      ((compiled["deal"] as { parts?: unknown }).parts !== undefined ||
+        (compiled["probed"] as { row?: unknown } | undefined)?.row !== undefined),
   ).map(({ id }) => id),
 );
 const cellMembers = noteTaking.ids.filter((id) => !NOT_A_CELL.has(id));

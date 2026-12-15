@@ -300,8 +300,6 @@ export const GREEN_WASH: Color = of("GREEN", "wash");
 
 /** Teal. */
 export const TEAL: Color = of("TEAL", "base");
-/** @see TEAL */
-export const TEAL_WASH: Color = of("TEAL", "wash");
 
 /** Blue. */
 export const BLUE: Color = of("BLUE", "base");
@@ -322,9 +320,6 @@ export const PURPLE_BED: Color = (() => {
   if (deep === null) throw new Error("PURPLE_WASH has no dark value");
   return token(mix(PURPLE_WASH, deep, 0.5), deep);
 })();
-
-/** Pink, which nothing shows but as a wash. */
-export const PINK_WASH: Color = of("PINK", "wash");
 
 /** Gray — the achromatic member. */
 export const GRAY: Color = of("GRAY", "base");

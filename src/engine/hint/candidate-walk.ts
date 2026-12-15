@@ -12,7 +12,9 @@ import {
   type Narration,
   NOTE,
   phrase,
+  type Said,
   type Sentence,
+  sentence,
   so,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
@@ -56,6 +58,7 @@ import type {
 } from "./candidate-plan.ts";
 import type { CellRegion, SingleWhy, WholeRegion } from "./latin-hint.ts";
 import type { Judging, TracedFiring } from "./move-judge.ts";
+import { claimRelation, judgeRivals } from "./rival-judging.ts";
 
 /** A reason's rung: its `kind`. */
 function rungOf<Reason>(reason: Reason | DupReason): PlanRung<Reason> {
@@ -916,7 +919,11 @@ export class CandidateWalk<
     // names it: "so this cell must be 3".
     const here = mark.this("ring", CELL, [{ x, y }], plan.conclude.cell);
     const concluded = (move: Narration): Sentence =>
-      so({ look: premise, move, ...(long === undefined ? {} : { long }) });
+      this.forced({
+        look: premise,
+        move,
+        ...(long === undefined ? {} : { long }),
+      });
     const highlightsOf = (said: Sentence): H =>
       ({
         ...rest,
@@ -960,6 +967,14 @@ export class CandidateWalk<
         plan.pencil[i] = bits;
       },
     };
+  }
+
+  /** A forced step's sentence: in a searching hint, its one rival lost, as
+   * the firing's conclusion is what refuting the others leaves. */
+  private forced(parts: Omit<Said, "relation">): Sentence {
+    if (this.plan.searching !== true) return so(parts);
+    const relation = claimRelation(judgeRivals([null], 0, () => "lost").claim);
+    return sentence({ ...parts, relation: relation ?? { kind: "forced" } });
   }
 
   /** The values a note mask holds, smallest first. */
@@ -1022,7 +1037,7 @@ export class CandidateWalk<
       ...(pressed === undefined ? {} : { pressed }),
     });
     const struckNotes = mark.as("strike", NOTE, marks, (live) => what(valuesOf(live)));
-    const said = so({
+    const said = this.forced({
       look: struckCellsOutlined(premise, marks),
       move: phrase`${struckNotes} ${after}`,
       ...(long === undefined ? {} : { long }),

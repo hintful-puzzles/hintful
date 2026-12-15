@@ -9,7 +9,6 @@ script stamps out a new game from the skeleton" in
 | --- | --- |
 | [`grid`](./grid) | A square grid of cells the player marks, solved by deduction. |
 | [`edges`](./edges) | Lines the player draws along the edges between squares, solved by deduction with connectivity. |
-| [`code`](./code) | A hidden answer found by guessing rows scored against it, with an answer row of rule-outs. It has no generator and no solver: the answer is the desc. |
 
 **A skeleton is a small game that plays**, written the shared way for every
 concern that has one: params, presets, the desc, input, the solver's ladder,

@@ -13,13 +13,16 @@
 import { expect, it } from "vitest";
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import { Midend } from "../engine/midend/midend.ts";
+import { bornProbedByRows } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
 import { type AnyGame, gatePresets } from "../engine/testing/hint-games.ts";
 import { type WalkBoard, walkHints } from "../engine/testing/hint-walk.ts";
 
+// A board of written rows places no value, so breaks no rule live: its rows
+// are scored (`engine/fill/row-probed.test.ts`).
 const RULED: [string, AnyGame][] = REGISTERED_GAMES.filter(
-  ([, g]) => g.rules !== undefined,
+  ([id, g]) => g.rules !== undefined && !bornProbedByRows(id),
 );
 
 /** How many partial boards each answer is undecided into. */

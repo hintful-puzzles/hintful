@@ -338,7 +338,9 @@ describe("every choice the Custom dialog offers is dealt", () => {
     expect(tierDealt("group", "Hard"), "no Group Hard board").toBe(true);
     expect(tierDealt("unequal", "Easy"), "no Unequal Easy board").toBe(true);
     expect(
-      dealtFor("guess").some((p) => p["allowBlank"] === true),
+      dealtFor("guess").some(
+        (p) => Array.isArray(p["variations"]) && p["variations"].includes("blanks"),
+      ),
       "no Guess board allowing blanks",
     ).toBe(true);
     expect(

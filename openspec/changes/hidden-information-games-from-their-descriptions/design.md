@@ -280,6 +280,33 @@ Mines:
   not "the ringed square".
 - The help page's Controls are the engine's: it names F and O, and the drag.
 
+Guess (2.3g):
+
+- The answer row is the board's candidate notes: a square a peg, its colors
+  small, in place of slots a row and a half tall in a dark well (six colors in
+  two columns of three). The row being written is squares, with no bar beside
+  it.
+- A press acts as it goes down, as on every fill board, in place of on the
+  release, and a second press on the chosen square puts the highlight away, as
+  on every notes board.
+- A suggested guess is a ringed small peg in each square of the row being
+  written (a typed peg of another color stays, the suggestion in its corner),
+  in place of ringed color blocks in the answer row.
+- A colors' keypad has a Clear key, and the board has a text copy.
+- The hint reads the player's notes for its strikes, as every notes board's
+  does, where the hand-written one reasoned from the scores alone. A strike
+  names colors ("the struck magentas must go"). A finished board has no hint,
+  and the help page offers no sticky pencil, which does nothing here.
+- The Custom dialog's "Allow duplicates" is "No duplicates"; a custom board is
+  named "4x10, 6 colors", blanks a word after it, and the menu has a blanks
+  line. The status line, the refusals and a game ID's refusals are the
+  engine's words.
+- The hint costs more: on Super a walk's median press went from 32 to 148 ms
+  and its slowest from 91 to 338 ms (`compare-cost`, 2026-12-15), mostly the
+  score read through the engine. A custom board of 10 colors takes about 1 s a
+  press at 8 pegs and 2.7 s at 40 before refusing, with the refusals the
+  hand-written one gave.
+
 ## Risks / Trade-offs
 
 - [The fill board is the wrong carrier for a row of scored guesses: a

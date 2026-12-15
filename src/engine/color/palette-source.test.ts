@@ -24,16 +24,13 @@
  *    are how the *table* builds one color out of others; a game reaching for
  *    them is a game deciding a color.
  *
- * A fourth rule holds the table to the games: a token in `palette-games.ts`
- * is imported only by the game its prefix names, and by some game.
- *
  * Every rule reads the syntax tree, and the first two the type checker: a
  * color is found by its type and an import by its module, never by a
  * spelling (`docs/method.md` § "A scan that keys on a name").
  *
  * What it deliberately does not attempt: a game could still compute a color
  * from values it destructures out of one. That is a review matter. A game is
- * free to call a **named derivation** from the table (`slantGrid(background)`) or
+ * free to call a **named derivation** from the table (`ruledEdgeColor(background)`) or
  * the shared bevel trio (`mkhighlightSpecific(GRID_DARK)`) — those are the
  * intended shape, not an exception to it.
  */
@@ -50,7 +47,6 @@ import {
 } from "../testing/syntax.ts";
 import * as colors from "./colors.ts";
 import * as roles from "./palette.ts";
-import * as gameTokens from "./palette-games.ts";
 
 /** A glob key from this directory, as the repo-relative path every tree a
  * guard parses is named by. */
@@ -58,7 +54,6 @@ const fromHere = (key: string): string =>
   resolveSpecifier("src/engine/color/x.ts", key);
 
 const PALETTE = "src/engine/color/palette.ts";
-const TABLE = "src/engine/color/palette-games.ts";
 const COLORS = "src/engine/color/colors.ts";
 const ROLES = "src/engine/color/roles.ts";
 const COMBINATORS = "src/engine/color/color-token.ts";
@@ -66,13 +61,7 @@ const COMBINATORS = "src/engine/color/color-token.ts";
 /** The table's modules, and the app, which paints a hint's reference colors
  * itself over any game's board. */
 const tableModules = import.meta.glob<string>(
-  [
-    "./palette.ts",
-    "./palette-games.ts",
-    "./colors.ts",
-    "./roles.ts",
-    "../../puzzle/hint-presentation.ts",
-  ],
+  ["./palette.ts", "./colors.ts", "./roles.ts", "../../puzzle/hint-presentation.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -143,7 +132,6 @@ function tree(path: string): ts.SourceFile {
 const paletteTree = tree(PALETTE);
 /** The per-game half of the table: needed to see that a set's members are
  * used by the aggregate the games import. */
-const tableTree = tree(TABLE);
 const colorsTree = tree(COLORS);
 const rolesTree = tree(ROLES);
 const appTree = tree("src/puzzle/hint-presentation.ts");
@@ -273,7 +261,7 @@ describe("a game contains no color value", () => {
     it(`${rel} writes no color literal`, () => {
       expect(
         (found?.literals ?? []).map((f) => `${rel}:${f.line}  ${f.text}`),
-        "a color belongs in the token table (palette.ts / palette-games.ts) " +
+        "a color belongs in the token table (palette.ts) " +
           "under a name that says what it means; add it there and reference it",
       ).toEqual([]);
     });
@@ -282,7 +270,7 @@ describe("a game contains no color value", () => {
       expect(
         (found?.channels ?? []).map((f) => `${rel}:${f.line}  ${f.text}`),
         "a color defined relative to another is still a color decision: " +
-          "give it a name in palette-games.ts as a function of the background, " +
+          "give it a name in palette.ts as a function of the background, " +
           "and call that",
       ).toEqual([]);
     });
@@ -313,49 +301,10 @@ const referencedInOwnModule = (tree: ts.SourceFile, ref: ExportRef): boolean =>
  * to* `mkhighlightSpecific` never appears in a palette with its own value, so
  * an identity check over palette entries calls it unused.
  */
-describe("a per-game token belongs to the game it names", () => {
-  /** The game a token's name claims. `SPOKES_CURSOR` → `spokes`;
-   * `netslideBorder` → `netslide`. Taking the whole run before the first
-   * underscore (or the leading lower-case run) rather than testing prefixes
-   * avoids the trap that `NETSLIDE_*` also starts with `net`. */
-  const owner = (name: string): string =>
-    name === name.toUpperCase()
-      ? (name.split("_")[0] as string).toLowerCase()
-      : (/^[a-z]+/.exec(name)?.[0] ?? name);
-
-  for (const { rel, tree } of sources) {
-    const game = rel.split("/")[0];
-    const wrong = importedNames(tree, TABLE).filter((n) => owner(n) !== game);
-    it(`${rel} imports only its own tokens`, () => {
-      // A copied import line is the realistic way this breaks: `SPOKES_CURSOR`
-      // pasted into Sticks looks right, works, and quietly ties two games'
-      // schemes together.
-      expect(wrong).toEqual([]);
-    });
-  }
-
-  it("declares no token no game uses", () => {
-    // A token with no consumer is a color decision whose effect nobody can see,
-    // and it will be wrong by the time somebody does.
-    //
-    // "Used" includes used *by the table itself*: a set's members are declared
-    // individually so each can carry a name, a meaning and its own scheme value,
-    // and are then gathered into the ordered array the game actually imports
-    // (`FLOOD_TILE_3` → `FLOOD_TILES`). Only a name nothing refers to is dead.
-    const byGames = new Set(sources.flatMap(({ tree }) => importedNames(tree, TABLE)));
-    const dead = Object.keys(gameTokens).filter(
-      (name) =>
-        !byGames.has(name) &&
-        !referencedInOwnModule(tableTree, { module: TABLE, name }),
-    );
-    expect(dead).toEqual([]);
-  });
-});
-
 /**
  * A **named color with no consumer** is a color decision nobody can see.
  *
- * The same rule as the per-game half, over `colors.ts`: when a color's last
+ * Over `colors.ts`: when a color's last
  * consumer moves to another shade, the color stays in the table declaring a
  * shade nothing on any board can show. That is exactly the state the palette is
  * small in order to avoid.
@@ -384,7 +333,6 @@ it("declares no named color nothing can show", () => {
       ...rendererTrees,
       ...painterTrees,
       paletteTree,
-      tableTree,
       appTree,
     ].flatMap((t) => importedNames(t, COLORS)),
   );

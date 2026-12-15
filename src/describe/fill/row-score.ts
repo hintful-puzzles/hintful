@@ -61,7 +61,10 @@ export function rowScoreOf(
   if (env.cellDomain) refuse("by rows, on a board whose squares' values differ");
   const out = new Out(1);
   const scratch: string[] = [];
-  const answer = answerEnv(env, { yes: false }, scratch);
+  // No definition is kept: each row scored is another board to them, and a
+  // hint scores millions, so a store made for one would cost more than it
+  // saves (2026-12-14).
+  const answer = { ...answerEnv(env, { yes: false }, scratch), kept: null };
   // `domain` in a formula is the one every square has.
   const domain = compileExpr(measured(d.domain), new Map(), answer, out);
   out.emit(`const _domain = ${domain.code};`);
@@ -80,16 +83,26 @@ export function rowScoreOf(
     out.emit(`const _r_${f}: number = Number(${v.code});`);
     return `${f}: _r_${f}`;
   });
+  // One record, its row written over at each call: spread anew each time, it
+  // was most of what a score cost.
   const body = [
-    `  const cl: Dealt = { ...dealt, ${kind}: { n: 1, ${[...clue.fields.keys()]
+    "  if (dealt !== scoredOn) {",
+    `    scoring = { ...dealt, ${kind}: { n: 1, ${[...clue.fields.keys()]
       .map((f) => `${f}: ${f === row ? "[row]" : "[]"}`)
       .join(", ")} } };`,
+    "    scoredOn = dealt;",
+    "  }",
+    "  const cl = scoring as Dealt;",
+    `  (cl.${kind}.${row} as unknown as ArrayLike<number>[])[0] = row;`,
     "  const _k = 0;",
     ...scratch.map((s) => `  ${s}`),
     ...out.text(),
     `  return { ${results.join(", ")} };`,
   ];
   return [
+    "",
+    "let scoredOn: Dealt | null = null;",
+    "let scoring: Dealt | null = null;",
     "",
     `/** What the ${kind} record of \`row\` holds beside it, on the answer \`g\`. */`,
     `export function scoreRow(${[

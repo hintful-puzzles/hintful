@@ -54,18 +54,20 @@ const REFUSAL = {
 /** A glob key from this file, as a path from the root. */
 const fromHere = (key: string): string => resolveSpecifier("src/guards/x.ts", key);
 
-/** The born games whose hint probes on where their ladder stops, as their
- * compiled module says. Such a hint has a step while the board is unsolved,
- * and a born game's own code is the whole fill family's, which names the
+/** The born games whose hint probes on, or suggests a row, where their ladder
+ * stops, as their compiled module says. Such a hint has a step while the board
+ * is unsolved, and a born game's own code is the whole fill family's, which names the
  * refusal for the games that can meet it. */
 const PROBING = new Set(
   Object.entries(
-    import.meta.glob<{ probed?: { says?: unknown } }>(
+    import.meta.glob<{ probed?: { says?: unknown; suggests?: unknown } }>(
       "../generated/games/*/*.compiled.ts",
       { eager: true },
     ),
   ).flatMap(([path, module]) =>
-    module.probed?.says === undefined ? [] : [path.split("/").at(-2) as string],
+    (module.probed?.says ?? module.probed?.suggests) === undefined
+      ? []
+      : [path.split("/").at(-2) as string],
   ),
 );
 

@@ -126,17 +126,30 @@ export function bornUnprobed(id: string): boolean {
   return probed === undefined || probed.opens !== undefined;
 }
 
+/** Whether game `id` is born on a board probed by written rows
+ * (`probed.row`), whose entries in the grid are all notes. */
+export function bornProbedByRows(id: string): boolean {
+  const born = BORN_GAMES.find((b) => b.id === id);
+  if (born === undefined || born.planning) return false;
+  return (born.compiled["probed"] as { row?: string } | undefined)?.row !== undefined;
+}
+
 /**
  * The moves that probe `state`, where game `id`'s board is a probed one (its
  * compiled `probed`); else none. Such a board is dealt no clues, so a guard
  * asking what the deductions reach from a board plays these first: at slots,
  * every clue a probe could reveal; at cells, the hint's first probe, which
- * deals the answer of a board dealt at it.
+ * deals the answer of a board dealt at it; by rows, the hint's rows until a
+ * score proves something.
  */
 export function openingMoves(id: string, game: AnyGame, state: unknown): unknown[] {
   const born = BORN_GAMES.find((b) => b.id === id);
   if (born === undefined || born.compiled["probed"] === undefined) return [];
-  const probed = born.compiled["probed"] as { readonly opens?: number };
+  const probed = born.compiled["probed"] as {
+    readonly opens?: number;
+    readonly row?: string;
+  };
+  if (probed.row !== undefined) return openingRows(id, game, state);
   if (probed.opens !== undefined) {
     const plan = game.hint?.plan(state, undefined, game.newUi(state));
     if (!plan?.ok) throw new Error(`${id}: no first probe to open the board`);
@@ -144,6 +157,22 @@ export function openingMoves(id: string, game: AnyGame, state: unknown): unknown
   }
   const { w, h } = state as { readonly w: number; readonly h: number };
   return [{ probe: Array.from({ length: 2 * (w + h) }, (_, s) => s) }];
+}
+
+/** The rows the hint of board `state` suggests before it first says anything
+ * else. */
+function openingRows(id: string, game: AnyGame, state: unknown): unknown[] {
+  const moves: unknown[] = [];
+  let at = state;
+  while (game.status(at) === "ongoing") {
+    const plan = game.hint?.plan(at, undefined, game.newUi(at));
+    if (!plan?.ok) throw new Error(`${id}: no row to open the board by`);
+    const move = plan.steps[0].move as { readonly row?: unknown };
+    if (move.row === undefined) return moves;
+    moves.push(move);
+    at = game.executeMove(at, move);
+  }
+  throw new Error(`${id}: no score proves anything before the board is over`);
 }
 
 /** `state` with its {@link openingMoves} played. */

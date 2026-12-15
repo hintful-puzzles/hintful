@@ -63,6 +63,7 @@ clues:
           move: "guess {ring: the ringed numbers}"
 freedom: { kind: query }
 play:
+  erase: D
   numbers:
     zero: true
     pictures:

@@ -178,25 +178,23 @@ describe("the named colors", () => {
   it("keeps a color's own intensities apart", () => {
     // A wash that reads as the color, or a bold that reads as the base, is an
     // intensity nobody can use.
-    for (const base of [
-      "RED",
-      "ORANGE",
-      "YELLOW",
-      "GREEN",
-      "TEAL",
-      "BLUE",
-      "PURPLE",
-      "GRAY",
-    ]) {
-      const steps = named.filter(
-        ([n]) => n === base || n === `${base}_WASH` || n === `${base}_BOLD`,
+    const has = new Map(named);
+    let compared = 0;
+    for (const [base] of named) {
+      if (/_(WASH|BOLD)$/.test(base)) continue;
+      const steps = [base, `${base}_WASH`, `${base}_BOLD`].flatMap(
+        (n): [string, Color][] => {
+          const color = has.get(n);
+          return color === undefined ? [] : [[n, color]];
+        },
       );
-      // Orange has no wash: nothing needs one (see DESIGN).
-      expect(steps.length, base).toBeGreaterThanOrEqual(2);
+      if (steps.length < 2) continue;
+      compared++;
       for (const resolve of [light, dark]) {
         expect(worstPair(steps, resolve).d, base).toBeGreaterThan(0.1);
       }
     }
+    expect(compared).toBeGreaterThan(4);
   });
 
   it("keeps a color inside its own name", () => {

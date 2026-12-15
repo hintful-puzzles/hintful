@@ -131,7 +131,11 @@ function keypadTop<C>(
  * a board of features its cursor's slot; and no drag of buttons, but where
  * every piece points the drag that chooses one by its way, and what a key
  * armed; where values are carried, what the pointer holds. */
-export function typedUi({ drag, ...rest }: FillUi, play: FillPlay): FillUi {
+export function typedUi(
+  { drag, ...rest }: FillUi,
+  play: FillPlay,
+  dealtFull: boolean,
+): FillUi {
   const ui: FillUi = rest;
   ui.cursorFromKeyboard ??= false;
   if (waysOf({ play }) !== null) {
@@ -148,9 +152,9 @@ export function typedUi({ drag, ...rest }: FillUi, play: FillPlay): FillUi {
     ui.pencilKeepHighlight ??= true;
     ui.autoPencil ??= false;
   }
-  // Full notes leave no square unnoted, so how the hint reads one is no
+  // Notes dealt full leave no square unnoted, so how the hint reads one is no
   // choice (the preference is not offered).
-  if (play.notes === true && play.fullNotes !== true) {
+  if (play.notes === true && !dealtFull) {
     ui.candidateReading ??= play.hintNotes ?? DEFAULT_CANDIDATE_READING;
   }
   if (play.numbers?.raised === true) ui.raised ??= true;

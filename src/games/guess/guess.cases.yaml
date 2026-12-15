@@ -1,0 +1,149 @@
+# Guess's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+
+hint:
+  params:
+    - {w: 4, h: 1, diff: 0, sizes: {colors: 6, tries: 10}}
+    - {w: 5, h: 1, diff: 0, sizes: {colors: 8, tries: 12}}
+    - {w: 4, h: 1, diff: 0, sizes: {colors: 6, tries: 10}, variations: [no duplicates]}
+  seeds: 40
+  unreached:
+    fits: "a board with more rows fitting than are listed, past every preset walked"
+  pins:
+    # Held on 25 of 828 positions walked.
+    scoredNothing:
+      id: "c6p4g10Bm:7bd179b6"
+      moves:
+        - {row: [1, 1, 2, 2], kept: []}
+    # Held on 125 of 828 positions walked.
+    noBlack:
+      id: "c6p4g10Bm:8deb8290"
+      moves:
+        - {row: [1, 1, 2, 2], kept: []}
+    # Held on 51 of 828 positions walked.
+    everyPegScored:
+      id: "c6p4g10BM:59b7091d"
+      moves:
+        - {row: [1, 2, 3, 4], kept: []}
+    # Held on 38 of 828 positions walked.
+    blacksForced:
+      id: "c6p4g10Bm:00562c08"
+      moves:
+        - {row: [1, 1, 2, 2], kept: []}
+        - {row: [1, 3, 4, 4], kept: []}
+        - {row: [1, 4, 4, 5], kept: []}
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 1}, {x: 1, y: 0, n: 4}, {x: 2, y: 0, n: 4}, {x: 3, y: 0, n: 5}]}
+    # Held on 24 of 828 positions walked.
+    blacksAccounted:
+      id: "c6p4g10Bm:5bb24e80"
+      moves:
+        - {row: [1, 1, 2, 2], kept: []}
+        - {row: [1, 1, 3, 4], kept: []}
+        - {row: [1, 3, 5, 2], kept: []}
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 1}, {x: 1, y: 0, n: 3}, {x: 2, y: 0, n: 5}, {x: 3, y: 0, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 0, n: 2}, {x: 1, y: 0, n: 4}, {x: 1, y: 0, n: 5}, {x: 1, y: 0, n: 6}, {x: 2, y: 0, n: 1}, {x: 2, y: 0, n: 3}, {x: 2, y: 0, n: 4}, {x: 2, y: 0, n: 6}]}
+    # Held on 29 of 828 positions walked.
+    totalAccounted:
+      id: "c6p4g10Bm:00562c08"
+      moves:
+        - {row: [1, 1, 2, 2], kept: []}
+        - {row: [1, 3, 4, 4], kept: []}
+        - {row: [1, 4, 4, 5], kept: []}
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 1}, {x: 1, y: 0, n: 4}, {x: 2, y: 0, n: 4}, {x: 3, y: 0, n: 5}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 0, n: 1}, {x: 1, y: 0, n: 2}, {x: 1, y: 0, n: 5}, {x: 1, y: 0, n: 6}, {x: 3, y: 0, n: 1}, {x: 3, y: 0, n: 2}, {x: 3, y: 0, n: 3}, {x: 3, y: 0, n: 6}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 1}, {x: 2, y: 0, n: 3}, {x: 2, y: 0, n: 5}, {x: 2, y: 0, n: 6}]}
+    # Held on 30 of 828 positions walked.
+    noRepeats:
+      id: "c6p4g10BM:4eed1e7b"
+      moves:
+        - {row: [1, 2, 3, 4], kept: []}
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 1}, {x: 1, y: 0, n: 2}, {x: 2, y: 0, n: 3}, {x: 3, y: 0, n: 4}]}
+        - {row: [2, 3, 4, 5], kept: []}
+        - {row: [2, 3, 5, 1], kept: []}
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 2}, {x: 1, y: 0, n: 3}, {x: 2, y: 0, n: 5}, {x: 3, y: 0, n: 1}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 1}, {x: 2, y: 0, n: 2}, {x: 2, y: 0, n: 6}, {x: 3, y: 0, n: 2}, {x: 3, y: 0, n: 3}, {x: 3, y: 0, n: 6}]}
+    # Held on 120 of 828 positions walked.
+    opening: "c6p4g10Bm:d43dd7c5"
+    # Held on 548 of 828 positions walked.
+    best:
+      id: "c6p4g10Bm:d43dd7c5"
+      moves:
+        - {row: [1, 1, 2, 2], kept: []}
+    # Held on 160 of 828 positions walked.
+    only:
+      id: "c6p4g10BM:8169796c"
+      moves:
+        - {row: [1, 2, 3, 4], kept: []}
+        - {row: [1, 2, 4, 5], kept: []}
+        - {row: [1, 3, 5, 4], kept: []}
+
+ids:
+  # The answer, a byte a peg, masked, as upstream writes it.
+  - {id: "c6p4g10Bm:7ed73dbb", opens: "c6p4g10Bm", writesBack: true}
+  - {id: "c6p4g10BM:7ed73dbb", opens: "c6p4g10BM"}
+  # An answer repeating a color, where no guess may.
+  - {id: "c6p4g10Bm:05578ccf", opens: "c6p4g10Bm"}
+  - {id: "c6p4g10BM:05578ccf", refused: DESC_CONTRADICTORY}
+  # A color the board does not have.
+  - {id: "c6p4g10Bm:c41339a3", refused: DESC_CONTRADICTORY}
+  - {id: "c6p4g10Bm:7e", refused: DESC_TOO_SHORT}
+  - {id: "c6p4g10Bm:7ed73dbbaa", refused: DESC_TOO_LONG}
+  - {id: "c6p4g10Bm:7ED73DBB", refused: "/\"E\"/"}
+
+params:
+  # Upstream's params: colors, pegs, guesses, blanks and repeats.
+  - {read: "c6p4g10Bm", full: "c6p4g10Bm", label: "4x10, 6 colors"}
+  - {read: "c8p5g12Bm", full: "c8p5g12Bm", label: "5x12, 8 colors"}
+  - {read: "c7p5g9bM", full: "c7p5g9bM", label: "5x9, 7 colors, blanks, no duplicates"}
+  # Fields in any order, one left out at its default.
+  - {read: "p3", full: "c6p3g10Bm"}
+  - {read: "Mg5p3c4b", full: "c4p3g5bM"}
+  - {read: "c6p40g10", full: "c6p40g10Bm"}
+  - {read: "c1p4", refused: "Colors must be at least 2."}
+  - {read: "c11p4", refused: "Colors must be at most 10."}
+  - {read: "c6p1", refused: "Pegs per guess must be at least 2."}
+  - {read: "c6p4g0", refused: "Guesses must be at least 1."}
+  - {read: "c3p4M", refused: "Colors must be at least 4 with no duplicates."}
+
+positions:
+  # Two guesses scored: a black peg for a color in its place, a white one for
+  # a right color elsewhere.
+  - id: "c6p4g10Bm:7ed73dbb"
+    moves:
+      - {row: [1, 1, 2, 2]}
+      - {row: [5, 5, 6, 6]}
+    status: ongoing
+    statusbar: "Guess 3 of 10"
+    text: " 1  1  2  2  #+
+
+      \ 5  5  6  6
+
+      +---+---+---+---+
+
+      | . | . | . | . |
+
+      +---+---+---+---+\n"
+    recorded: true
+  - id: "c6p4g10Bm:7ed73dbb"
+    moves:
+      - {row: [1, 2, 3, 4]}
+    status: solved
+    statusbar: "Solved in 1 guess."
+    recorded: true
+  # The last row spent, the answer is shown.
+  - id: "c6p4g1Bm:7ed73dbb"
+    moves:
+      - {row: [5, 5, 6, 6]}
+    status: lost
+    statusbar: "Out of guesses: the answer is revealed."
+    recorded: true
+  # A color struck from the square that holds it is a mistake; a guess that
+  # is not the answer is none.
+  - id: "c6p4g10Bm:7ed73dbb"
+    moves:
+      - {row: [2, 2, 2, 2]}
+      - {notes: [0, 124]}
+    mistakes: 1
+    status: ongoing

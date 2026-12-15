@@ -43,7 +43,7 @@ const CLOSE_ON_PURPOSE: Record<string, Record<string, string>> = {
     "mark:8:14": "a white dot's ink rim, white in the dark scheme; the dot carries it",
   },
   guess: {
-    "mark:6:11": "the outline of a white peg, which is white",
+    "mark:8:32": "the outline of a white peg, which is white in the dark scheme",
   },
   pearl: {
     "area:11:19": "a white pearl on the loop; its black outline carries it",

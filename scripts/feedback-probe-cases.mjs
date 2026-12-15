@@ -8637,8 +8637,8 @@ export const MODULES = [
       {
         within: "fittingRows",
         why: "a row part written is left though it can still reach a score",
-        find: ".every((n, f) => n <= scored[f] && n + left >= scored[f]);",
-        replace: ".every((n, f) => n <= scored[f] && n >= scored[f]);",
+        find: "made[field] <= scored[f] && made[field] + left >= scored[f]",
+        replace: "made[field] <= scored[f] && made[field] >= scored[f]",
       },
       {
         within: "chooseRow",

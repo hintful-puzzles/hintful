@@ -106,7 +106,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `line-drawing.ts` — drawn lines |
 | – `border-grid.ts` — the half-grid edge geometry |
 | – `note-taking-cell.ts` — the shared highlight-and-type mechanic |
-| – `code-rows.ts` — the code-breaking mechanic |
+| – `code-rows.ts` — the working row |
 | – `wires.ts` — the Net/Netslide wire model |
 | – `fill/` — the board of a fill game, laid out from its description |
 | – `position/` — the board of a planning game, from its description |
@@ -637,9 +637,6 @@ Build `Game.requestKeys` from these and do not spell digit codes in a game;
 `decimal.test.ts` allows one statement of them in the tree, and it is here.
 
 - `digitKeys(n)` and `clearKey`.
-- `colorKeys(n, firstColor)` for a game whose element is a color: each key
-  carries a palette index (`KeyLabel.swatch`). `colorKeysZeroIsTen` is the
-  same for a game that reads its tenth value off the `0` key.
 - `letterKeyboard()`: the alphabet in QWERTY rows (`KeyLabel.row`), for a
   game that types words.
 - **`pencilModeKey`** is the Marks key the midend appends
@@ -1293,18 +1290,15 @@ own `Move`. Exemplar: `fill/numbers.ts`, for every born game.
 - **The notes' layout**: `noteGrid`
   ([`hints-marks.md`](./hints-marks.md) § "Shade vs ring").
 
-### `code-rows.ts` — the code-breaking mechanic
+### `code-rows.ts` — the working row
 
-Reach for it when a hidden answer is guessed a row at a time and the player
-rules values out of an answer row. The answer row's rule-outs are state
-(`withRuleOuts`, `ruleOutMistakes` for Check & save); the working row is the
-`Ui`'s `WorkingRow`, edited by `enterValue` and `rubOut`. The game keeps its
-score, keys, picture, hint and the routing of taps and keys onto these, and
+Reach for it when the player writes a row and submits it whole: the row is the
+`Ui`'s `WorkingRow`, edited by `enterValue` and `rubOut`. A hand-written game
+keeps its score, keys, picture and the routing of taps and keys onto these, and
 chooses what a value typed onto a full row that cannot go does (`FullRow`).
-A hint that rules values out keeps track of the player's marks through
-`ruleOutProgress` and drops those already made with `pendingRuleOuts`.
-Exemplar: `guess/index.ts`; `wordguess/index.ts` uses the working row alone,
-its dictionary standing in for an answer row.
+A guess scored against a hidden answer is a description's (`probed.row`,
+[`descriptions.md`](./descriptions.md)), which edits its row with these.
+Exemplar: `wordguess/index.ts`.
 
 ### `wires.ts` — the Net/Netslide wire model
 
@@ -2371,8 +2365,7 @@ a plane. Each is one helper made of parts, cataloged by its directory.
 ### `color/` — the palette
 
 When you need a color, import `palette.ts`, the meanings. Beneath it
-`colors.ts` holds the named colors, and beside it `palette-games.ts` the board-relative colors of
-single games and `materials.ts` those of beveled blocks, their walls and their goal; `color-token.ts` is how a color is declared and combined, and
+`colors.ts` holds the named colors, and beside it `materials.ts` those of beveled blocks, their walls and their goal; `color-token.ts` is how a color is declared and combined, and
 `color-mkhighlight.ts` derives a bevel's highlight and lowlight. The rules:
 [`rendering.md`](./rendering.md) § "The palette: three layers, meaning
 first".

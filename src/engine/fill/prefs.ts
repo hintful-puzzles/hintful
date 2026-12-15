@@ -12,7 +12,7 @@ import {
   pencilKeepHighlightPref,
   stickyPencilPref,
 } from "../hint/pencil-prefs.ts";
-import { notesDealtFull } from "./board.ts";
+import { notesDealtFull, writesRows } from "./board.ts";
 import { COUNT_STYLES, countStyleOf } from "./counts.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { sequenceUiOf } from "./sequence-selection.ts";
@@ -250,7 +250,8 @@ export function fillPrefs(
                   ),
                 ),
               ]),
-          noted(stickyPencilPref()),
+          // A board of rows has no right click to latch: there it holds.
+          ...(writesRows(module) ? [] : [noted(stickyPencilPref())]),
           noted(pencilKeepHighlightPref()),
           // Full notes leave no square unnoted for the hint to read.
           ...(notesDealtFull({ ...module, play })

@@ -630,8 +630,8 @@ Three treatments for an expensive test, in order of how little they lose:
 1. **Run a deterministic search once.** A loop that scans seeds until a board
    shows a technique finds the same board every time, so write the board
    down. For a hint's rung that is `describeHintPins`, as in
-   [`guess-hint.test.ts`](../src/games/guess/guess-hint.test.ts); a born
-   game's `hint.pins` are the same, written by `npm run hint-scan`.
+   [`wordguess-hint.test.ts`](../src/games/wordguess/wordguess-hint.test.ts); a
+   born game's `hint.pins` are the same, written by `npm run hint-scan`.
 2. **Turn a seed count down** with `seedBudget(gate, full)`
    ([`slow.ts`](../src/engine/testing/slow.ts)), only for a property whose
    violation would be systematic, and say at the call site how many
@@ -641,7 +641,7 @@ Three treatments for an expensive test, in order of how little they lose:
    board covering a configuration, and state what still covers it.
 
 **In a game's own files, the first lever is the game's deep tier**
-(`itDeep` and `deepBudget(ci, deep)` in `slow.ts`): CI's time
+(`deepBudget(ci, deep)` in `slow.ts`): CI's time
 is the engine's, and a game's depth is the session's that works on the game
 (§ "Narrowing a game's own sweep").
 
@@ -754,7 +754,7 @@ per-commit twin: `PUZZLES_SLOW_TESTS=1 npx vitest run <file> --update=all`.
 
 **CI runs a game's own files shallow.** What only adds confidence about one
 game (more boards, larger ones, longer walks) is the game's deep tier:
-`itDeep` and `deepBudget(ci, deep)` in
+`deepBudget(ci, deep)` in
 [`slow.ts`](../src/engine/testing/slow.ts), whose `inDeepTier` says which
 runs include it. CI keeps one board on which each of the game's rules
 decides something; the commit that stages the game runs the rest. Its

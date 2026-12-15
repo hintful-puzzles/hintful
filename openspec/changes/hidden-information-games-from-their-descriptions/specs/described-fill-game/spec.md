@@ -431,3 +431,14 @@ draws each record, and never at the square of the record's index.
 
 - **WHEN** a step's outline role holds entries of a listed clue
 - **THEN** the entries are outlined in the list
+
+### Requirement: A row board's suggestion is shown in the row
+
+A suggested row SHALL be shown in the row being written, a ringed piece of its
+value in each square. A value typed there SHALL stay, with a differing
+suggestion beside it.
+
+#### Scenario: Another value typed
+
+- **WHEN** a square of the row holds another value than the one suggested
+- **THEN** it shows the typed piece with the suggested one ringed in its corner

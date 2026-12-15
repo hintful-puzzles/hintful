@@ -1,121 +1,13 @@
 /**
- * The code-breaking mechanic: a hidden answer of `n` slots, guessed a row at a
- * time, with an answer row where the player rules values out of each slot.
- * Guess (colors) and Wordguess (letters) are its members.
- *
- * Two things are shared, and each member keeps its own score, keys, picture,
- * hint and the routing of taps and keys onto these operations:
- *
- * - **The answer row**: one bitmask a slot, bit `v` set when the player has
- *   ruled value `v` out of it. Rule-outs, not candidates: an unmarked slot is
- *   one where every value is still possible. It lives in the state, so a mark
- *   is a move, which undoes and which a hint can place. Values are `1..31`.
- * - **The working row**: the half-composed guess, in the `Ui`. A value lands
- *   in the slot the player selected, else the first open one, and the cursor
- *   then rests where the next will go; Backspace rubs out the selected slot,
- *   or the last one typed.
+ * The working row: a row the player writes a value a slot and submits whole, as
+ * a guess or a word, held in the `Ui` until then. A value lands in the slot the
+ * player selected, else the first open one, and the cursor then rests where the
+ * next will go; Backspace rubs out the selected slot, or the last one typed.
+ * Each user keeps its own keys, picture and the routing of taps and keys onto
+ * these operations.
  */
 
 import type { GridCursor } from "../input/pointer.ts";
-
-// --- the answer row -----------------------------------------------------
-
-/** One answer-row mark: value `value` in slot `pos`. */
-export interface RuleOut {
-  readonly pos: number;
-  readonly value: number;
-}
-
-export function isRuledOut(masks: Int32Array, pos: number, value: number): boolean {
-  return (masks[pos] & (1 << value)) !== 0;
-}
-
-/** The values ruled out of slot `pos`, in increasing order. */
-export function ruledOutAt(masks: Int32Array, pos: number, nvalues: number): number[] {
-  const out: number[] = [];
-  for (let v = 1; v <= nvalues; v++) if (isRuledOut(masks, pos, v)) out.push(v);
-  return out;
-}
-
-/**
- * `masks` with every mark in `marks` set to `ruledOut`, as a copy. A mark is
- * *set*, never toggled, so a hint's step is idempotent; a player's toggle is
- * decided where the current mark is known. A mark outside the board is a
- * corrupt move and throws.
- */
-export function withRuleOuts(
-  masks: Int32Array,
-  marks: readonly RuleOut[],
-  ruledOut: boolean,
-  nvalues: number,
-): Int32Array {
-  const next = masks.slice();
-  for (const { pos, value } of marks) {
-    if (pos < 0 || pos >= masks.length || value < 1 || value > nvalues) {
-      throw new Error(`Illegal answer-row mark ${value} at ${pos}`);
-    }
-    if (ruledOut) next[pos] |= 1 << value;
-    else next[pos] &= ~(1 << value);
-  }
-  return next;
-}
-
-/** An answer slot whose rule-outs include the answer's value there. */
-export interface RuleOutMistake {
-  readonly pos: number;
-}
-
-/**
- * The answer slots whose rule-outs include the answer's value there: the one
- * mark a player can get wrong, since a guess is a probe rather than a claim.
- * The slot is reported, never the value, so the check says that a rule-out
- * here is wrong without saying which. Rule-outs are the complement of the
- * candidate masks `entryMistakes` reads, and a slot with every value ruled out
- * would read there as unmarked, so the test is written out here.
- */
-export function ruleOutMistakes(
-  masks: Int32Array,
-  answer: readonly number[],
-): readonly RuleOutMistake[] {
-  const out: RuleOutMistake[] = [];
-  answer.forEach((value, pos) => {
-    if (isRuledOut(masks, pos, value)) out.push({ pos });
-  });
-  return out;
-}
-
-// --- a hint's rule-outs -------------------------------------------------
-
-const sameRuleOut = (a: RuleOut, b: RuleOut): boolean =>
-  a.pos === b.pos && a.value === b.value;
-
-/** The marks of `wanted` the answer row does not already show. */
-export function pendingRuleOuts(
-  masks: Int32Array,
-  wanted: readonly RuleOut[],
-): RuleOut[] {
-  return wanted.filter((m) => !isRuledOut(masks, m.pos, m.value));
-}
-
-/**
- * How the player's rule-outs `made` stand to a hint step that rules `wanted`
- * out, on the answer row `masks` before them: each one the step asks for and
- * together all it still lacks, or some of them, or a mark it does not ask for.
- */
-export function ruleOutProgress(
-  masks: Int32Array,
-  wanted: readonly RuleOut[],
-  made: readonly RuleOut[],
-): "completed" | "onTrack" | "off" {
-  if (!made.every((x) => wanted.some((y) => sameRuleOut(x, y)))) return "off";
-  return pendingRuleOuts(masks, wanted).every((x) =>
-    made.some((y) => sameRuleOut(x, y)),
-  )
-    ? "completed"
-    : "onTrack";
-}
-
-// --- the working row ----------------------------------------------------
 
 /**
  * The fields of a member's `Ui` the working row is edited through.
@@ -129,9 +21,9 @@ export interface WorkingRow {
    * own key rather than picked out of a list.
    */
   cursor: GridCursor;
-  /** Notes mode: a value key rules the value out of the cursor's answer slot
-   * instead of entering it in the working row. Absent in a member with no
-   * answer row, whose `Ui` then reads to the engine as taking no notes. */
+  /** Notes mode: a value key notes the value in the square under the cursor
+   * instead of entering it in the row. Absent where the board takes no notes,
+   * whose `Ui` then reads to the engine as taking none. */
   pencilMode?: boolean;
   /** Whether the row as it stands may be submitted. */
   ready: boolean;
@@ -146,7 +38,7 @@ function firstOpen(row: WorkingRow): number {
 }
 
 /** The slot the player has selected, when the cursor is shown on one, or `-1`. */
-export function selectedSlot(row: WorkingRow): number {
+function selectedSlot(row: WorkingRow): number {
   return row.cursor.visible && row.cursor.x < row.entries.length ? row.cursor.x : -1;
 }
 

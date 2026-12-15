@@ -15,9 +15,6 @@
  *
  * [`color-mkhighlight.ts`](./color-mkhighlight.ts) owns *structural* color (a
  * game's background and its bevel highlight/lowlight trio).
- * [`palette-games.ts`](./palette-games.ts) holds what is left: the colors a game
- * defines **relative to its own board**, which have no value to author because
- * they are functions.
  *
  * These are color *values*, so they do not carry the `COL_` prefix, which
  * throughout the codebase means a palette **index**: a game imports `ERROR` and

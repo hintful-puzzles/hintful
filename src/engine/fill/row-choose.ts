@@ -47,9 +47,11 @@ export interface ChosenRow {
 
 /** What the choosing reads of a board's rows. */
 interface Scores {
-  /** The score of `row` were `answer` the hidden one, a number a field. */
-  of(answer: ArrayLike<number>, row: readonly number[]): readonly number[];
-  /** What each row written scored. */
+  /** The score of `row` were `answer` the hidden one, by field. */
+  of(answer: ArrayLike<number>, row: readonly number[]): Record<string, number>;
+  /** The fields a score has. */
+  readonly fields: readonly string[];
+  /** What each row written scored, a number a field. */
   readonly written: readonly {
     readonly row: readonly number[];
     readonly scored: readonly number[];
@@ -67,12 +69,9 @@ function scoresOf<C>(
   const records = (board.dealt as Readonly<Record<string, unknown>>)[
     rows.kind
   ] as Readonly<Record<string, readonly number[]>>;
-  const of = (answer: ArrayLike<number>, row: readonly number[]) => {
-    const scored = scoreRow(answer, sp, board.dealt, row);
-    return rows.fields.map((f) => scored[f]);
-  };
   return {
-    of,
+    of: (answer, row) => scoreRow(answer, sp, board.dealt, row),
+    fields: rows.fields,
     written: writtenRows(rows, board).map((row, k) => ({
       row,
       scored: rows.fields.map((f) => records[f][k]),
@@ -123,9 +122,10 @@ function fittingRows(
     if (left > 0 && !tallies) return true;
     return scores.written.every(({ row: written, scored }) => {
       work++;
-      return scores
-        .of(row, written)
-        .every((n, f) => n <= scored[f] && n + left >= scored[f]);
+      const made = scores.of(row, written);
+      return scores.fields.every(
+        (field, f) => made[field] <= scored[f] && made[field] + left >= scored[f],
+      );
     });
   };
 
@@ -151,23 +151,28 @@ function fittingRows(
 }
 
 /** The most rows of `fitting` that `row` can leave standing, over every score
- * it might get other than by being the answer. */
+ * it might get other than by being the answer; `past` once it reaches that,
+ * where a row already chosen leaves no more. */
 function worstLeft(
   scores: Scores,
   asAnswer: readonly Int16Array[],
   row: readonly number[],
   self: number,
   base: number,
+  past = Number.POSITIVE_INFINITY,
 ): number {
   const parts = new Map<number, number>();
   let worst = 0;
   for (let a = 0; a < asAnswer.length; a++) {
     if (a === self) continue;
     let key = 0;
-    for (const n of scores.of(asAnswer[a], row)) key = key * base + n;
+    const made = scores.of(asAnswer[a], row);
+    for (let f = 0; f < scores.fields.length; f++)
+      key = key * base + made[scores.fields[f]];
     const n = (parts.get(key) ?? 0) + 1;
     parts.set(key, n);
     if (n > worst) worst = n;
+    if (worst >= past) break;
   }
   return worst;
 }
@@ -242,7 +247,7 @@ export function chooseRow<C extends Clues<C>>(
     worst = worstLeft(scores, asAnswer, fitting.rows[best], best, base);
   else
     for (let g = 0; g < fitting.rows.length; g++) {
-      const w = worstLeft(scores, asAnswer, fitting.rows[g], g, base);
+      const w = worstLeft(scores, asAnswer, fitting.rows[g], g, base, worst);
       if (w < worst) {
         worst = w;
         best = g;

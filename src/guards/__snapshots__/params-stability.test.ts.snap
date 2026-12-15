@@ -275,11 +275,13 @@ bump:sizes.identity  full=6dni  brief=6i"
 exports[`encoded params are byte-stable > guess 1`] = `
 "default  full=c6p4g10Bm
 preset:Super  full=c8p5g12Bm
+preset:4x10, 6 colors, blanks  full=c6p4g10bm
 preset:4x10, 6 colors, no duplicates  full=c6p4g10BM
-bump:ncolors  full=c7p4g10Bm
-bump:npegs  full=c6p5g10Bm
-bump:nguesses  full=c6p4g11Bm
-flip:allowBlank  full=c6p4g10bm"
+bump:w  full=c6p5g10Bm
+bump:h  full=c6p4g10Bm
+bump:diff  full=c6p4g10Bm
+bump:sizes.colors  full=c7p4g10Bm
+bump:sizes.tries  full=c6p4g11Bm"
 `;
 
 exports[`encoded params are byte-stable > inertia 1`] = `

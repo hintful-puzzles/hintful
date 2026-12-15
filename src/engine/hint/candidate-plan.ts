@@ -237,6 +237,9 @@ export interface CandidatePlan<
    * whose notes are all the walk writes): no single is offered, and a strike
    * leaving a cell one value is a strike. */
   places?: false;
+  /** Set where the hint also searches (a board of written rows, which ends
+   * by suggesting one): a forced step then says its rivals are lost. */
+  searching?: true;
   /** Where the walk judges a move rather than writes a hint
    * (`candidate-hint.ts`'s `CandidatePlanPrefs`). */
   judging?: PlanJudging;

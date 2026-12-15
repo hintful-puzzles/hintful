@@ -129,9 +129,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/unlike-areas.ts › drawn": [
     "each pass that goes round again merges two regions",
   ],
-  "games/guess/state.ts › newDesc": [
-    "rejection sampling over colors, and validateParams keeps the pegs no more than the colors",
-  ],
   "engine/fill/deal/turned.ts › network": [
     "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
   ],

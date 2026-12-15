@@ -807,8 +807,7 @@ press coordinates and does the click's thing.
 
 **A game with no drag at all inverts it.** Decline the press, act on the
 release, and the frontend hands over the release at the press point, so a
-press that slides off before it lifts still acts where it started. Exemplar:
-[`guess/index.ts`](../src/games/guess/index.ts). A press with no gesture
+press that slides off before it lifts still acts where it started. A press with no gesture
 behind it claims nothing (§ "A button you did not act on must not be
 claimed").
 
@@ -968,8 +967,8 @@ label where its values are drawn as pictures (Undead's).
 per-cell set**: select a cell, tap a value, and in notes mode the same key
 toggles it as a mark. Send the character codes typed entry already answers, so
 the keys cost no input path. Exemplars:
-`guess/index.ts`, and a born board of pictures, Rome's arrows and Map's
-colors (`play.numbers.pictures`).
+a born board of pictures, Rome's arrows, Map's colors and Guess's pegs
+(`play.numbers.pictures`).
 
 - **A panel key enters at the keyboard cursor, so a tap must be able to place
   one.** Put the selection on a tap that is otherwise a no-op (press and
@@ -986,7 +985,7 @@ colors (`play.numbers.pictures`).
   every refusal come from one function.
 - **A key that enters a color says so with `KeyLabel.swatch`**, a palette
   index the frontend resolves against the game's palette. The label stays the
-  character the key sends. Build the keys with `colorKeys`.
+  character the key sends. The fill engine builds such a keypad itself.
 - **The panel replaces a palette drawn on the board; it does not join it.**
   Two surfaces for one keypress cost board width and disagree once one grows
   state. A drawn palette that arms a tap makes a tap mean "select" or "place"
@@ -1007,7 +1006,8 @@ colors (`play.numbers.pictures`).
 **Offer the key always, decline it when the precondition fails, and say why
 somewhere the player sees** (the status bar). `requestKeys` cannot offer a key
 conditionally and `KeyLabel` has no disabled state, and a silent refusal reads
-as a broken key. Exemplar: the Submit key of `guess/index.ts`.
+as a broken key. Exemplar: the Submit key of a board of rows
+([`row-input.ts`](../src/engine/fill/row-input.ts)).
 
 The inert-panel-key probe of `input-parity.test.ts` primes the board with the
 panel's first key, and with a run of keys, before it tries the key under test.
@@ -1024,9 +1024,9 @@ key follows the values, so "rewrite the tenth entry" and "rewrite the tenth
 value" differ, and the first replaces Clear at nine.
 
 A quirk of the game's own gets a builder of the game's own. A quirk that is
-a fact about the digits lives in
-the engine (`colorKeysZeroIsTen`), because `decimal.test.ts` forbids a
-game source to restate the digit codes. Explicit labels are carried word for word.
+a fact about the digits lives in the engine, because `decimal.test.ts` forbids
+a game source to restate the digit codes. Explicit labels are carried word for
+word.
 
 ### Size the panel to the boards you generate
 

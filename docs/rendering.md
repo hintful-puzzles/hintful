@@ -859,9 +859,6 @@ decision:
   palette itself**: the named colors, most at three intensities (base,
   `_WASH`, `_BOLD`), and the sets made to be told apart (`FREE`,
   `REGION_FILLS`, `FOUR_FILLS`).
-- [`engine/color/palette-games.ts`](../src/engine/color/palette-games.ts)
-  holds colors a game defines **relative to its own board**, prefixed with
-  its id (`ruledEdgeColor`). Functions, not values.
 - [`engine/color/materials.ts`](../src/engine/color/materials.ts) holds
   those of a board of beveled blocks, which no one game owns. Also functions.
 
@@ -1067,14 +1064,14 @@ names the one it applies.
   hue: a strong color against a neutral reads at equal lightness, and it
   should be opposite in hue to the materials, not adjacent. Exemplar:
   [`position/pieces.ts`](../src/engine/position/pieces.ts).
-- **If nothing in the palette fits**, record a function in
-  `palette-games.ts` under the game's prefix, with why no meaning and no
-  named color serves. Aim to add none.
+- **If nothing in the palette fits**, record the color in `palette.ts` as a
+  meaning, with why no other meaning and no named color serves. Aim to add
+  none.
 
 ### A relative color is a named function
 
 **A color defined relative to something is a named function in
-`palette-games.ts`**, never `bg[0] * 0.9` written out in the game. The game
+`palette.ts`**, never `bg[0] * 0.9` written out in the game. The game
 is handed a light background in both schemes, and the app adapts the
 returned palette itself. So a color that must stay legible against the board
 is a function of the background, and an absolute color is a named one.
@@ -1181,7 +1178,7 @@ token's authored dark value first, calculation otherwise, and the game's
 
 **When a derived dark value is wrong, author the dark value on the role
 with `token(light, dark)`**; do not patch the game. Exemplar: `ruledEdgeColor`
-in [`palette-games.ts`](../src/engine/color/palette-games.ts), used by
+in [`palette.ts`](../src/engine/color/palette.ts), used by
 [`fill/tiling-render.ts`](../src/engine/fill/tiling-render.ts).
 
 ### When a palette guard names your game
@@ -1189,11 +1186,11 @@ in [`palette-games.ts`](../src/engine/color/palette-games.ts), used by
 Each guard reads every game without being told about it.
 
 - [`palette-source.test.ts`](../src/engine/color/palette-source.test.ts)
-  fails on a color literal, on indexing the background's channels, on
-  importing the color combinators and on importing another game's token. A
+  fails on a color literal, on indexing the background's channels and on
+  importing the color combinators. A
   color literal is an array TypeScript reads as a `Color`, computed channels
   included, so a triple of numbers that is no color passes as it is; a color a
-  game must compute is a named function in `palette-games.ts`.
+  game must compute is a named function in `palette.ts`.
 - [`neighbor-contrast.test.ts`](../src/puzzle/neighbor-contrast.test.ts)
   fails when two things painted side by side stand too close in the dark
   scheme. Look at the game in the dark scheme before deciding: a pair close

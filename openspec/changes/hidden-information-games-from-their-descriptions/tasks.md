@@ -1,6 +1,6 @@
 ## Next
 
-2.3g. First check that CI and Gate are green on main.
+2.4. First check that CI and Gate are green on main.
 
 ## 1. Design
 
@@ -56,7 +56,7 @@ starts.
         11), on fixture `digging`, read on a temporary born Mines (2026-12-14).
   - [x] 2.2g The flip; differences in design.md § "What each flip changed".
         `select-tests.ts` checks itself on `wordguess` until 2.4.
-- [ ] 2.3 Guess born, the `code` skeleton retired with it. Its subtasks
+- [x] 2.3 Guess born, the `code` skeleton retired with it. Its subtasks
       (numbers are design.md § "Guess", the carrier § "Decisions" 6):
   - [x] 2.3a A probed row (S1, S2, Guess 2, 3): `probed.row`, on fixture
         `guessing`, which takes typing in its squares and draws no row until
@@ -74,28 +74,8 @@ starts.
         `probed.blank`, `least: w` and `times`.
   - [x] 2.3f The hint on a row board (`row-hint.ts`, `row-choose.ts`); its
         ringed notes and striped row are not yet seen in a browser.
-  - [ ] 2.3g The flip. Guess states `play.erase: D`, `numbers.zero`,
-        `pictures.labeled` and `pegs`, and its grid's sides are `w` and `h`
-        (`h` of one value). From 2.3e: its width is bounded by `times` alone,
-        so first check that nothing compiled holds a set of cells in 32 bits
-        (the description's `npegs` max of 30 refuses IDs that load today). The
-        Custom dialog's "Allow duplicates" becomes "No duplicates"; a custom
-        board is named "4x10, 6 colors" with blanks a word after, not "+
-        blank". Differences 2.3d found, for design.md
-        § "What each flip changed": the answer row is square cells in place of
-        slots a row and a half tall in a dark well (six colors in two columns
-        of three); the row being written is squares, with no bar beside it; a
-        colors' keypad has a Clear key; the text copy is gained. From 2.3f: the hint reads
-        the player's notes for its strikes as every notes board's does, where
-        the hand-written one reasoned from the scores alone; a strike says
-        "the struck magentas must go" by color name; a board that is over has
-        no hint. Guess states each technique's `says`, `probed.suggests`,
-        `tallies` and `words.cell: slot`, and its callouts mark `"{k}"`: read
-        whether a callout's record mark is drawn on a row. Look at
-        the hint's ringed notes and striped row in the app. Time a press on
-        Super beside the hand-written one: the engine's took 1.1 s on the
-        fixture (2026-12-14), and 2.7 s on 20 places of 10 colors, which
-        refuses after two rows.
+  - [x] 2.3g The flip, with the Guess spec delta and design.md § "What each
+        flip changed for a player".
 - [ ] 2.4 Wordguess born.
 
 ## 3. Judged

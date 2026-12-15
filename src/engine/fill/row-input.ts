@@ -24,6 +24,7 @@ import {
   RIGHT_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
+import { letterKey } from "../input/target-verb.ts";
 import {
   enterValue,
   restCursor,
@@ -69,6 +70,15 @@ export function rowPlay<C extends Clues<C> & object>(
   reads: Reads<C>,
 ) {
   const rules = rulesOf(module);
+  /** Whether `button` rubs a value out: an erase key, or the board's own
+   * letter for it (`play.erase`). */
+  const erases = (button: number): boolean => {
+    const letter = module.play?.erase;
+    return (
+      isEraseKey(button) ||
+      (letter !== undefined && letterKey(letter).codes.includes(button))
+    );
+  };
 
   /** The rule the row breaks, its statements about rows written aside: a row
    * need not fit what earlier ones scored. */
@@ -88,6 +98,14 @@ export function rowPlay<C extends Clues<C> & object>(
           kept: ui.holds.flatMap((h, c) => (h ? [c] : [])),
         }
       : null;
+
+  /** Whether column `c` is the one the player already chose, in the mode a tap
+   * on it would set: tapping it again puts the highlight away. */
+  const chosen = (ui: RowUi, c: number, notes: boolean): boolean =>
+    ui.cursor.visible &&
+    !ui.cursorFromKeyboard &&
+    ui.cursor.x === c &&
+    (ui.pencilMode === true) === notes;
 
   const hold = (ui: RowUi, c: number): UiUpdate => {
     ui.holds[c] = !ui.holds[c];
@@ -112,14 +130,20 @@ export function rowPlay<C extends Clues<C> & object>(
         const x = fromCoord(press.grid.x, ds.tileSize, origin);
         const y = fromCoord(press.grid.y, ds.tileSize, origin);
         if (y !== 0 || x < 0 || x >= w) return reads(b, ui, ds, press.grid, raw);
-        Object.assign(ui.cursor, { x, y: 0, visible: true });
+        const away = chosen(ui, x, true);
+        Object.assign(ui.cursor, { x, y: 0, visible: !away });
         ui.cursorFromKeyboard = false;
         ui.pencilMode = true;
         return UI_UPDATE;
       }
+      if (button === RIGHT_BUTTON) {
+        ui.pencilMode = false;
+        return hold(ui, press.slot);
+      }
+      const away = chosen(ui, press.slot, false);
       ui.pencilMode = false;
-      if (button === RIGHT_BUTTON) return hold(ui, press.slot);
-      Object.assign(ui.cursor, { x: press.slot, y: 0, visible: true });
+      Object.assign(ui.cursor, { x: press.slot, y: 0, visible: !away });
+      ui.cursorFromKeyboard = false;
       return UI_UPDATE;
     }
     if (button === PENCIL_MODE_BUTTON) {
@@ -147,7 +171,7 @@ export function rowPlay<C extends Clues<C> & object>(
       return hold(ui, ui.cursor.x);
     }
     if (ui.pencilMode) return reads(b, ui, ds, p, raw);
-    if (isEraseKey(button)) {
+    if (erases(button)) {
       // A held value was carried over rather than typed, so Backspace walks
       // past it.
       return rubOut(ui, readyOn(b), (c) => !ui.holds[c]) ? UI_UPDATE : null;
@@ -285,11 +309,27 @@ export function rowPlay<C extends Clues<C> & object>(
     const { keyCode } = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>);
     const at = (c: number): Point => render.rowPoint(b, ds, c);
     const out: PointerAction[] = [];
+    // Where each press leaves the row, since a tap on the square already
+    // chosen would put the highlight away.
+    const row: RowUi = {
+      ...ui,
+      cursor: { ...ui.cursor },
+      entries: ui.entries.slice(),
+    };
     for (let c = 0; c < b.w; c++) {
-      if (ui.holds[c] !== (move.kept?.includes(c) === true))
+      if (ui.holds[c] !== (move.kept?.includes(c) === true)) {
         out.push(click(at(c), "secondary"));
-      if (ui.entries[c] !== move.row[c])
-        out.push(click(at(c)), key(keyCode(move.row[c])));
+        row.pencilMode = false;
+      }
+      if (row.entries[c] === move.row[c]) continue;
+      if (!chosen(row, c, false)) {
+        out.push(click(at(c)));
+        row.pencilMode = false;
+        row.cursorFromKeyboard = false;
+        Object.assign(row.cursor, { x: c, visible: true });
+      }
+      out.push(key(keyCode(move.row[c])));
+      enterValue(row, move.row[c], readyOn(b));
     }
     out.push(key(SUBMIT_BUTTON));
     return out;

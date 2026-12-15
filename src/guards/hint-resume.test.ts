@@ -189,8 +189,9 @@ const SEARCH_REACH: Record<string, string> = {
     "of it, and every hinted roll lowers a potential, so no walk has cycled " +
     "or refused. Largest board on every commit: this walk.",
   guess:
-    "Enumerates the answers that still fit, and a huge custom board can exhaust " +
-    "the enumeration budget before finding one. No preset reaches it. Largest " +
+    "Lists the rows that fit every score to suggest one, and a huge custom " +
+    "board can exhaust the listing's budget before finding one. No preset " +
+    "reaches it. Largest " +
     "board on every commit: this walk, which the gate does not slice for Guess.",
   pegs:
     "Finds a line of jumps by beam search and proves a position lost by an " +

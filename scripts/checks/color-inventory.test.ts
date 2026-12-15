@@ -24,7 +24,6 @@ import { it } from "vitest";
 import { mkhighlight } from "../../src/engine/color/color-mkhighlight.ts";
 import * as colors from "../../src/engine/color/colors.ts";
 import * as roles from "../../src/engine/color/palette.ts";
-import * as gameTokens from "../../src/engine/color/palette-games.ts";
 import type { Color } from "../../src/engine/contract/types.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/catalog.ts";
@@ -77,8 +76,7 @@ function tokenNames(): Map<Color, string> {
       });
     }
   };
-  for (const [name, value] of Object.entries({ ...colors, ...gameTokens }))
-    add(name, value);
+  for (const [name, value] of Object.entries(colors)) add(name, value);
 
   const meanings = new Map<Color, string[]>();
   for (const [name, value] of Object.entries(roles)) {

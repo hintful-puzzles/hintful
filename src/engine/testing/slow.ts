@@ -118,8 +118,8 @@ function collectingGame(): string | null {
  * it or a push whose shared code reaches it, in a hook that runs the file
  * whole, in any run by hand, and in the slow tier; never in CI.
  *
- * Call it while the file is collected or its tests run, as {@link itDeep} and
- * {@link deepBudget} do: it reads the game from the file vitest is on.
+ * Call it while the file is collected or its tests run, as {@link deepBudget}
+ * does: it reads the game from the file vitest is on.
  */
 export function inDeepTier(): boolean {
   if (SLOW_TESTS_ENABLED) return true;
@@ -134,16 +134,6 @@ export function inDeepTier(): boolean {
 export function deepBudget(ci: number, deep: number): number {
   return inDeepTier() ? deep : ci;
 }
-
-/** `it`, skipped outside the game's deep tier ({@link inDeepTier}). Name the
- * shallow case that still holds the rule in CI where it is not obvious. */
-// The proxy's target is a bare function and not `it`: a proxy must answer
-// for the target's read-only properties with the target's own values, and
-// `it.each` reads one of them, which `it.skipIf(…)` holds a value of its own.
-export const itDeep: typeof it = new Proxy((() => {}) as unknown as typeof it, {
-  apply: (_target, self, args) => Reflect.apply(it.skipIf(!inDeepTier()), self, args),
-  get: (_target, key) => Reflect.get(it.skipIf(!inDeepTier()), key),
-});
 
 /** `it`, skipped unless the slow tier was asked for. */
 export const itSlow = it.skipIf(!SLOW_TESTS_ENABLED);

@@ -5,7 +5,11 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
-import { BORN_GAMES, bornWithoutNotes } from "../testing/born-games.ts";
+import {
+  BORN_GAMES,
+  bornProbedByRows,
+  bornWithoutNotes,
+} from "../testing/born-games.ts";
 import { dealt } from "../testing/dealt.ts";
 import { enrolledIn, gamesImporting, gamesUsing } from "../testing/enrollment.ts";
 import { HINT_GAMES } from "../testing/hint-games.ts";
@@ -285,7 +289,11 @@ if (FIRST_SHARE)
  * where its boards are large, so the cases, not the games' boards, are
  * shared. */
 const SHARE_CASES = ofThisShare(
-  FRONTIER_GAMES.flatMap((id) => readingsOf(id).map((reading) => ({ id, reading }))),
+  // A board of rows is dealt with no row, and its plan there is one
+  // suggestion: there is no firing to order until rows are scored.
+  FRONTIER_GAMES.filter((id) => !bornProbedByRows(id)).flatMap((id) =>
+    readingsOf(id).map((reading) => ({ id, reading })),
+  ),
 );
 
 if (FIRST_SHARE)

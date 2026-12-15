@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import * as guessing from "../../generated/engine/testing/fixtures/guessing/guessing.compiled.ts";
 import { BLACK, FREE, WHITE } from "../color/colors.ts";
-import { COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   DESC_CONTRADICTORY,
   DESC_TOO_SHORT,
@@ -323,6 +322,25 @@ describe("the row being written", () => {
     expect(lost.say()).toBe("Out of guesses: the answer is revealed.");
   });
 
+  it("puts the highlight away at a second tap on the chosen square", () => {
+    const { ui, tap } = play();
+    for (const row of ["written", "grid"] as const) {
+      tap(2, LEFT, row);
+      expect(ui.cursor).toMatchObject({ x: 2, visible: true });
+      tap(2, LEFT, row);
+      expect(ui.cursor.visible).toBe(false);
+    }
+  });
+
+  it("rubs out with the board's erase letter, in either case", () => {
+    const { ui, press } = play();
+    press("4", "1", "2");
+    press("d");
+    expect(ui.entries).toEqual([4, 1, 0, 0]);
+    press("D");
+    expect(ui.entries).toEqual([4, 0, 0, 0]);
+  });
+
   it("carries a held square into the next row, past which Backspace rubs", () => {
     const { ui, press, board, moved } = play();
     press("4", "1", "1", "1", CURSOR_LEFT, CURSOR_LEFT, CURSOR_LEFT, CURSOR_LEFT);
@@ -560,10 +578,12 @@ describe("a row board's hint", () => {
 
 describe("a row board's hint as drawn", () => {
   const TS = 32;
-  /** The ops of a frame showing step `k` of the plan on `board`. */
-  const shown = (board: ReturnType<typeof fresh>, k: number) => {
+  /** The ops of a frame showing step `k` of the plan on `board`, less the
+   * marks of the reference at `without` in its words. */
+  const shown = (board: ReturnType<typeof fresh>, k: number, without?: number) => {
     const plan = game.hint?.plan(board, undefined, game.newUi(board));
     if (plan?.ok !== true) throw new Error("no hint");
+    const step = plan.steps[k];
     const ui = game.newUi(board);
     game.changedState?.(ui, null, board);
     const colors = game.colors(DEFAULT_BACKGROUND);
@@ -575,13 +595,16 @@ describe("a row board's hint as drawn", () => {
       ui,
       animTime: 0,
       flash: NO_FLASH,
-      hint: plan.steps[k],
+      hint:
+        without === undefined || !step.words
+          ? step
+          : { ...step, words: step.words.withoutMarksOf(without) },
     });
     return {
       hatches: dr.ops.filter((o) => o.op === "hatch"),
-      frames: dr.ops.filter(
-        (o) => o.op === "rect" && o.rgb === rgbLabel(colors[COL_HINT_OUTLINE]),
-      ),
+      rings: dr.ops.filter((o) => o.op === "ring"),
+      /** The suggested row's pegs, smaller than a written one's. */
+      pegs: dr.ops.filter((o) => o.op === "circle" && o.r > 5 && o.r < 12),
     };
   };
 
@@ -590,9 +613,17 @@ describe("a row board's hint as drawn", () => {
     expect(hatches).toHaveLength(5);
   });
 
-  it("frames the suggested value's note in each square", () => {
-    // Four frames of four sides each.
-    expect(shown(fresh(), 0).frames).toHaveLength(16);
+  it("rings the suggested row where it is to be written, a ring a square", () => {
+    const { rings, pegs } = shown(fresh(), 0);
+    expect(rings).toHaveLength(4);
+    expect(pegs).toHaveLength(4);
+  });
+
+  // The app finds a mark by what a frame without it lacks, so the pegs stay.
+  it("keeps the suggested pegs where the ring's marks are left out", () => {
+    const { rings, pegs } = shown(fresh(), 0, 0);
+    expect(rings).toHaveLength(0);
+    expect(pegs).toHaveLength(4);
   });
 });
 

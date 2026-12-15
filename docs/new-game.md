@@ -85,7 +85,7 @@ is one to weigh against a pointer.
 | Cells marked by state | sets each cell to one of a few states | deduction | the `grid` skeleton, Unruly |
 | Edges and loops | marks the edges between cells, or joins things | deduction, with connectivity | the `edges` skeleton, Tracks |
 | Moves and search | makes moves toward a goal, and no single move is forced | a search or a heuristic | Pegs |
-| Hidden answer and feedback | guesses a hidden answer a row at a time, each row scored, and rules values out of an answer row | guessing against the scores, with deductions as marks | the `code` skeleton, Guess |
+| Hidden answer and feedback | guesses a hidden answer a row at a time, each row scored, and rules values out of an answer row | guessing against the scores, with deductions as marks | Guess, which is a description alone |
 
 **Every game.**
 
@@ -217,8 +217,9 @@ is one to weigh against a pointer.
   "A hidden answer: marks for what is proved, a count for the guess";
   `hints-search.md` § "A hidden answer: one tracer, and a test that the hint
   cannot peek".
-- `engine-catalog.md` § "`code-rows.ts` — the code-breaking mechanic",
-  which holds the working row and the answer row of rule-outs.
+- `engine-catalog.md` § "`code-rows.ts` — the working row".
+- `engine-catalog.md` § "`fill/` — the board of a fill game, laid out from its
+  description", for a board probed by rows (`probed.row`): Guess is one.
 - `solver-and-generator.md` § "One answer, even when it is hidden".
 - `hints-marks.md` § "Give the facts a notation"; `hints-marks.md` § "Hatch
   the line the sentence names".

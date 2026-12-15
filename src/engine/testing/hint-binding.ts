@@ -8,7 +8,11 @@
  * 2. Every element the words name is drawn: narrowing it out of the words
  *    changes the frame.
  * 3. Nothing is drawn that the words do not name: with every reference
- *    narrowed out, the frame is the one with no hint shown.
+ *    narrowed out, the frame is the one with no hint shown, save content
+ *    previewing the step's move, which lies inside a ring the words do name
+ *    (a row the hint suggests, shown where it is to be written). Its ring is
+ *    the mark and the content is not, so the app's flash of a mark, which
+ *    takes what a frame without it lacks, leaves the content as it is.
  * 4. Every role the words name is one the game's legend lists, so the help's
  *    list of marks covers it.
  *
@@ -26,8 +30,60 @@ import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
 import type { Narration } from "../contract/hint-words.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { AnyGame } from "./enrollment.ts";
-import { RecordingDrawing } from "./recording-drawing.ts";
+import { type DrawOp, RecordingDrawing } from "./recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "./render-scenario.ts";
+
+/** Whether `left`, a frame whose words name nothing, is `bare`, one with no
+ * hint, plus only content inside the rings `marked` draws. */
+function onlyPreviews(
+  bare: readonly DrawOp[],
+  left: readonly DrawOp[],
+  marked: readonly DrawOp[],
+): boolean {
+  const unmatched = new Map<string, number>();
+  for (const op of bare) {
+    const key = JSON.stringify(op);
+    unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
+  }
+  const added = left.filter((op) => {
+    const key = JSON.stringify(op);
+    const n = unmatched.get(key) ?? 0;
+    if (n > 0) unmatched.set(key, n - 1);
+    return n === 0;
+  });
+  if ([...unmatched.values()].some((n) => n > 0)) return false;
+  const rings = marked.flatMap((op) => (op.op === "ring" ? [op] : []));
+  return added.every((op) => {
+    const box = previewBox(op);
+    return (
+      box !== null &&
+      rings.some(
+        (r) =>
+          box.x0 >= r.x - r.thickness &&
+          box.y0 >= r.y - r.thickness &&
+          box.x1 <= r.x + r.w + r.thickness &&
+          box.y1 <= r.y + r.h + r.thickness,
+      )
+    );
+  });
+}
+
+/** Where a piece of content lies: a disc, a block or a glyph's anchor. Any
+ * other op is no preview. */
+function previewBox(
+  op: DrawOp,
+): { x0: number; y0: number; x1: number; y1: number } | null {
+  switch (op.op) {
+    case "circle":
+      return { x0: op.cx - op.r, y0: op.cy - op.r, x1: op.cx + op.r, y1: op.cy + op.r };
+    case "rect":
+      return { x0: op.x, y0: op.y, x1: op.x + op.w, y1: op.y + op.h };
+    case "text":
+      return { x0: op.x, y0: op.y, x1: op.x, y1: op.y };
+    default:
+      return null;
+  }
+}
 
 /** What is wrong with `step`, displayed over `state`, one line per defect;
  * empty when it is bound. */
@@ -81,7 +137,7 @@ function defects<W extends Narration>(
 
   const palette = game.colors(DEFAULT_BACKGROUND);
   const tileSize = game.preferredTileSize;
-  const frame = (w?: W): string => {
+  const frame = (w?: W): DrawOp[] => {
     const rec = new RecordingDrawing(palette);
     const ds = game.newDrawState(state, tileSize);
     const { hint, deadEnd } = w ? shown(w) : {};
@@ -95,11 +151,12 @@ function defects<W extends Narration>(
       hint,
       deadEnd,
     });
-    return JSON.stringify(rec.ops);
+    return rec.ops;
   };
 
-  const full = frame(words);
-  if (frame(words.narrow(() => false)) !== frame())
+  const ops = frame(words);
+  const full = JSON.stringify(ops);
+  if (!onlyPreviews(frame(), frame(words.narrow(() => false)), ops))
     out.push(
       "draws a mark no word names (the frame without its references is not the unhinted one)",
     );
@@ -123,7 +180,8 @@ function defects<W extends Narration>(
       const without = words.narrow(
         (role, kind, k) => !drop.has(`${role}|${kind}|${k}`),
       );
-      if (frame(without) === full) out.push(`names ${id}, which is not drawn`);
+      if (JSON.stringify(frame(without)) === full)
+        out.push(`names ${id}, which is not drawn`);
     }
   return out;
 }

@@ -62,8 +62,9 @@ function firingsOf(
   // A hand-written note game names its entries `grid`; a fill board, `values`.
   const entries = "grid" in state0 ? "grid" : "values";
   const n = (state0[entries] as ArrayLike<number>).length;
-  // A game with no dimension pair is square: a Latin square, a Sudoku.
-  const w = width ?? Math.sqrt(n);
+  // A board with no dimension pair says its own width (a row to guess), or is
+  // square: a Latin square, a Sudoku.
+  const w = width ?? (state0["w"] as number | undefined) ?? Math.sqrt(n);
   if (!Number.isInteger(w)) throw new Error("a board of unknown width");
   const h = n / w;
   const cell = (p: Pt): number | null =>

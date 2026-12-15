@@ -13,7 +13,7 @@
 # leaves undone.
 #
 # `kind` names the skeleton, a directory of src/skeleton/ whose table says
-# what each is for: `grid` (the default), `edges` or `code`. The checklist differs
+# what each is for: `grid` (the default) or `edges`. The checklist differs
 # where the skeletons do, which the `case` below says.
 
 set -euo pipefail
@@ -77,24 +77,6 @@ tests for each."
     FAMILY="lines"
     DESCRIPTION="Loop puzzle"
     OBJECTIVE="Draw one loop through every square that never crosses a wall."
-    ;;
-  code)
-    HAS="params and their codec, presets,
-the desc as the hidden answer, the shared working row (keys, a tap, Submit and
-a refused row), the scores, the answer row of rule-outs with its notes mode and
-mistake check, the reference panel, an explained hint (a rule-out the scores
-prove, then a counted guess) with its marks and gesture, a tile-cached
-renderer, and tests for each, the walk over every answer among them. It has no
-generator and no solver: the answer is the desc."
-    PUZZLE="The rules and the hint's sentences live in
-     ${GAME}.description.yaml, the score and what a guess may be in state.ts.
-     Rename what the copy calls a \"digit\" and a \"code\" to this puzzle's own
-     words as you go; keep the hint reading the scores and never the answer,
-     which its test checks."
-    ROLES="Each of the two hint roles in hint.marks (ring, stripes)"
-    FAMILY="hidden"
-    DESCRIPTION="Code-breaking puzzle"
-    OBJECTIVE="Find the hidden code from how each guess is scored."
     ;;
   *)
     echo "scripts/new-game.sh has no checklist for kind '${KIND}'" >&2

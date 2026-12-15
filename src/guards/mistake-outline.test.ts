@@ -19,7 +19,12 @@ import { describe, expect, it } from "vitest";
 import { COL_ERROR } from "../engine/color/roles.ts";
 import type { FillModule } from "../engine/fill/board.ts";
 import { turnedValues } from "../engine/fill/turning.ts";
-import { BORN_GAMES, opened, openingMoves } from "../engine/testing/born-games.ts";
+import {
+  BORN_GAMES,
+  bornProbedByRows,
+  opened,
+  openingMoves,
+} from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
 import { renderScenario } from "../engine/testing/render-scenario.ts";
@@ -58,6 +63,23 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       const solved = game.solve(fresh, fresh);
       if (!solved.ok) throw new Error(`${board}: no answer (${solved.error})`);
       const done = game.executeMove(fresh, solved.move) as FillBoard;
+      // A board of written rows enters notes alone in its grid, and its
+      // answer is the held one.
+      if (bornProbedByRows(id)) {
+        const held = (fresh as unknown as { held: ArrayLike<number> }).held;
+        const moves = [{ notes: [0, 1 << (held[0] === 1 ? 2 : 1)] }];
+        const shown = renderScenario({
+          game,
+          id: board,
+          moves: [...opening, ...moves],
+          showMistakes: true,
+        });
+        expect(shown.mistakeCount, `${board}: the answer struck`).toBe(1);
+        expect(errorOps(shown), `${board}: the answer struck, drawn`).toBeGreaterThan(
+          0,
+        );
+        return;
+      }
       // A board of turned pieces holds the answer in how its squares lie, and
       // its values are the player's notes.
       const answer =

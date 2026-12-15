@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Frame, GameDrawing, HintStep } from "../contract/game.ts";
 import { CELL, mark, phrase, stepMarks } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import type { AnyGame } from "./enrollment.ts";
 import { bindingDefects } from "./hint-binding.ts";
 
@@ -13,7 +14,9 @@ interface H {
 
 /** A two-cell board whose renderer paints a ring and an outline per named cell,
  * and optionally drops the outlines or paints `extra` from the highlights. */
-function toyGame(opts: { dropOutlines?: boolean; roles?: object } = {}): AnyGame {
+function toyGame(
+  opts: { dropOutlines?: boolean; roles?: object; rings?: boolean } = {},
+): AnyGame {
   const cell = (dr: GameDrawing, p: Point, color: number) =>
     dr.drawRect({ x: p.x * 10, y: p.y * 10, w: 10, h: 10 }, color);
   return {
@@ -26,7 +29,10 @@ function toyGame(opts: { dropOutlines?: boolean; roles?: object } = {}): AnyGame
     redraw(dr: GameDrawing, _ds: unknown, { hint }: Frame<unknown, unknown, null, H>) {
       dr.drawRect({ x: 0, y: 0, w: 20, h: 10 }, 0);
       const marks = stepMarks(hint);
-      for (const p of marks.of("ring", CELL)) cell(dr, p, 1);
+      for (const p of marks.of("ring", CELL))
+        if (!opts.rings) cell(dr, p, 1);
+        else
+          dr.drawRing({ x: p.x * 10, y: p.y * 10, w: 10, h: 10 }, NOTHING_TO_CLEAR, 1);
       if (!opts.dropOutlines) for (const p of marks.of("outline", CELL)) cell(dr, p, 2);
       for (const p of hint?.highlights?.extra ?? []) cell(dr, p, 1);
     },
@@ -69,6 +75,16 @@ describe("bindingDefects", () => {
 
   it("finds a mark the frame shows and no word names", () => {
     expect(check(toyGame(), step(words, [b]))).toEqual([
+      "draws a mark no word names (the frame without its references is not the unhinted one)",
+    ]);
+  });
+
+  it("passes content a step previews inside a ring its words name", () => {
+    expect(check(toyGame({ rings: true }), step(words, [a]))).toEqual([]);
+  });
+
+  it("finds previewed content outside every ring", () => {
+    expect(check(toyGame({ rings: true }), step(words, [b]))).toEqual([
       "draws a mark no word names (the frame without its references is not the unhinted one)",
     ]);
   });

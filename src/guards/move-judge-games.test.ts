@@ -14,13 +14,9 @@
 import { describe, expect, it } from "vitest";
 import { sectionState } from "../engine/contract/sections.ts";
 import { verdictOf } from "../engine/hint/move-judge.ts";
-import { opened } from "../engine/testing/born-games.ts";
+import { bornProbedByRows, opened } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
-import {
-  type AnyGame,
-  REGISTERED_GAME_COUNT,
-  workingRowExemption,
-} from "../engine/testing/enrollment.ts";
+import { type AnyGame, REGISTERED_GAME_COUNT } from "../engine/testing/enrollment.ts";
 import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 
@@ -86,12 +82,6 @@ describe("judgeMove", () => {
         found: "hinting games with a mistake check and no `judgeMove`",
         add: "wire `judgeMove`, or add it with why no move of its is forced",
       },
-      [
-        workingRowExemption(
-          judging.map(([id]) => id),
-          "a guess is a probe of the hidden answer, chosen freely, so none is forced",
-        ),
-      ],
     );
   });
 
@@ -134,7 +124,9 @@ describe("judgeMove", () => {
     // mark is never left without words: one no firing makes (Tracks' side
     // a square's two rails close, the edges left once Loopy's loop closes)
     // is the game's to read off the marks (`EdgeHintSpec.holds`).
-    if (game.solve !== undefined)
+    // A board of written rows is solved by a row, which ends it: Check & save
+    // judges its notes alone.
+    if (game.solve !== undefined && !bornProbedByRows(id))
       it(`${id}: the whole answer, as one move, followed`, () => {
         const params = game.defaultParams();
         const { desc, aux } = dealt(game, params);

@@ -515,7 +515,9 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       // The empty square is placed by the description's techniques, which
       // say why a square is empty; a single would call it a value.
       ...(empty === null ? {} : { placeable: (m: Mark) => m.n !== empty }),
-      ...(writesRows(module) ? { places: false as const } : {}),
+      ...(writesRows(module)
+        ? { places: false as const, searching: true as const }
+        : {}),
       // Full notes strike a placed value as it is placed, as auto-pencil
       // does (`notes.ts`'s `settleFullNotes`).
       autoClean: autoClean || module.play?.fullNotes === true,

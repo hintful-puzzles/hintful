@@ -102,6 +102,15 @@ inside the ring, and let the narration say which mark to place. Filling the
 cell with the black square, circle, color or digit the move would place hides
 what the cell holds, and reads as done while the move is still the player's.
 
+**Where no ring fits round the value on the board** (a row to guess, whose
+colors are noted too small to ring), the value may be shown where it is to be
+written, small and ringed, so that it reads as a choice; what is written there
+already stays in sight, the suggestion in its corner
+([`render/rows.ts`](../src/engine/fill/render/rows.ts)). Such content lies
+inside a ring the words name (`hint-binding.ts` fails it anywhere else), and
+is drawn whether or not the ring is: the app flashes a mark by what a frame
+without it lacks, so content that went with its ring would flash over.
+
 The move is made only when the hint is played, through the game's own
 gesture, and the cell then draws as the actual mark with its placement
 animation.

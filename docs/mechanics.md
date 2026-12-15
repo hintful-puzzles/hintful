@@ -771,7 +771,7 @@ bare `UI_UPDATE`, when the player is mid-edit.
   changes, because a mark is a move too and must not wipe the row the player
   is marking against. Check this when you add a move type to a game with a
   rebuilding `changedState`. Exemplar:
-  [`guess/index.ts`](../src/games/guess/index.ts).
+  [`row-input.ts`](../src/engine/fill/row-input.ts).
 - **The engine ends a pointer drag the board changes under**, for an undo, a
   redo, a hint or Solve ([`input.md`](./input.md) § "A board change under a
   gesture is the engine's"). What is left to this hook is a move a key makes

@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "../contract/game.ts";
-import { type MarkRole, SQUARE } from "../contract/hint-words.ts";
+import { CELL, type MarkRole, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, ONE_ROW, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
@@ -83,7 +83,7 @@ import { type Board, type FillMenu, fillPresets } from "./presets.ts";
 import { opensCells } from "./probe.ts";
 import { probePlay } from "./probe-game.ts";
 import { probedHint } from "./probe-hint.ts";
-import { listedOf, listRecords } from "./record-list.ts";
+import { listedOf, listRecords, recordPoint } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
 import { rowRender } from "./render/rows.ts";
 import {
@@ -461,7 +461,8 @@ export function fillGame<C extends Clues<C> & object>(
   const probing = probePlay(module, rowed?.interpretMove ?? reads);
   const { counting, opening } = probing;
   const newUi = (b: FillBoard<C>): FillUi => {
-    const ui = typed === null ? newFillUi() : typedUi(newFillUi(), play);
+    const ui =
+      typed === null ? newFillUi() : typedUi(newFillUi(), play, notesDealtFull(module));
     if (play.highlights !== undefined) ui.highlights = play.highlights.map((h) => h.on);
     // On the edges the cursor is on the half grid (`edge-target.ts`), and
     // starts in the first square's middle; a drag is the target verbs'
@@ -584,12 +585,25 @@ export function fillGame<C extends Clues<C> & object>(
     callouts: rulesCallouts(
       rules,
       play.sequence === undefined && turns === null
-        ? Object.fromEntries(
-            Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
+        ? Object.fromEntries([
+            ...Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
               sort,
               drawnAs(kind, (i: number, b: FillBoard<C>) => at(b, i)),
             ]),
-          )
+            // A clue at the board is marked where its record is drawn.
+            ...Object.entries(deal.universes).flatMap(([kind, universe]) =>
+              universe === "board"
+                ? [
+                    [
+                      `clue ${kind}`,
+                      drawnAs(CELL, (k: number, b: FillBoard<C>) =>
+                        recordPoint(b.h, k),
+                      ),
+                    ],
+                  ]
+                : [],
+            ),
+          ])
         : { cell: byIndex(SQUARE) },
     ),
     ...loadCheck(module, newState),

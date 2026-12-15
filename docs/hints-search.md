@@ -495,27 +495,22 @@ boards the moves reach.
 
 Where the answer is hidden, some facts about it are forced and the next move
 almost never is. Keep the two halves apart in the plan, each to its own
-standard of proof. Exemplar: [`guess/hint.ts`](../src/games/guess/hint.ts).
+standard of proof. A board of scored rows is the engine's
+([`engine/fill/row-hint.ts`](../src/engine/fill/row-hint.ts), Guess).
 
 - **The forced half is marks**, placed as moves in a notation the player has
   ([`hints-marks.md`](./hints-marks.md) § "Give the facts a notation"). Each
-  sentence is a necessity, and a brute force over the whole answer space holds
-  every rule to it.
-- **The unforced half is a probe whose sentence counts and does not argue**:
-  the guess fits everything so far, how many answers still fit, the most it
-  can leave. No "because", no "best", nothing a player could not recount.
-- **Measure the strategy before narrating it, by an exhaustive walk over every
-  answer.** A hint-followed game that loses is a hint that lied by omission,
-  and only that walk sees the worst case.
-- **A plan with no tier can never refuse, so check that it never has to.** Take
-  a census of the rules that fire ([`hints.md`](./hints.md) § "Census the
-  reasons, not only the rungs"); a rule that never fires is another rule in
-  disguise.
-- **The hint derives its own marks and skips what the board already shows.**
-  It cannot rest on the player's marks, since a mistake check against the
-  answer would leak it (contrast
-  [`hints-candidates.md`](./hints-candidates.md) § "Deduce from the notes when
-  the mistake check vouches for them").
+  sentence is a necessity, proved as any technique's is.
+- **The unforced half is a suggestion whose sentence counts and does not
+  argue**: how many rows fit every score, and the most that can stay after
+  this one. No "because", nothing a player could not recount.
+- **Measure the strategy before narrating it, by walking the hint to the end
+  over many answers.** A hint-followed game that loses is a hint that lied by
+  omission, and only the walk sees the worst case.
+- **The hint reads the scores and the player's marks, never the held answer.**
+  It may rest on the marks because the mistake check vouches for them
+  ([`hints-candidates.md`](./hints-candidates.md) § "Deduce from the notes when
+  the mistake check vouches for them"), and it skips what they already show.
 - **When a renderer change alters the shape of a hint mark, grep the game's
   description for the old shape's word in the same change.** No test sees a
   sentence naming a shape the board no longer draws.

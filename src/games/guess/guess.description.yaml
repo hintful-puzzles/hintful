@@ -1,102 +1,88 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: guess
+catalog:
+  name: Guess
+  aliases: [Mastermind, Bulls and Cows]
+  description: Combination-guessing puzzle
+  objective: Guess the hidden combination of colors.
+  collection: original
+  family: hidden
+  similar: Mastermind®
 help:
   rules: |-
-    Try to guess the hidden combination of colors. You will be given
-    limited information about each guess you make, enabling you to
-    refine the next guess.
+    Guess the hidden combination of colors before the rows run out.
 
-    One setting changes what the combination can be, and a board's name
-    in the Type menu says when it is on:
+    Each guess you send is scored: a black peg for every color in its
+    right place, and a white peg for every right color in a wrong place.
 
     {{modifiers}}
   controls: |-
-    Build a guess by pressing the color buttons below the grid. Each
-    color goes into the first empty peg of the row you are filling, and
-    the ring shows you where the next one will land. Press **Submit**
-    when the row is full. The small circles beside it give you your
-    feedback: black pegs indicate how many of the colors you guessed
-    were the right color in the right place, and white pegs indicate how
-    many of the rest were the right colors but in the wrong place.
+    Build a guess by pressing the color buttons. Each color
+    goes into the first empty square of the row you are filling, and the
+    frame shows where the next one will land. Press **Submit** when the row
+    is full: the holes beside it then give its score.
 
-    Tap a peg in the row you are filling to choose where the next color
-    goes instead — useful for changing your mind about one peg, and the
-    only way to leave a gap in the middle of a row if you have turned
-    blanks on. **Clear** empties the peg you chose, or rubs out the last
-    color you placed if you have not chosen one.
-
-    Right-click a peg in that row — or hold a finger on it — to *hold*
-    it, marking that color to be carried into your next guess. A held
-    peg is kept when you clear the rest, so the colors you place go into
-    the gaps around it. Press **L** to number the colors, which can help
+    Tap a square of that row to choose where the next color goes, which is
+    also how to leave a gap in it where blanks are allowed. **Clear** empties
+    the square you chose, or rubs out the last color you placed. Right-click
+    a square of the row, or hold a finger on it, to *hold* its color and carry
+    it into your next guess. Press **L** to number the colors, which helps
     when two of them are hard to tell apart.
+
+    To rule colors out in the answer row, tap one of its squares: the color
+    buttons now rule their color out of that square, or put it back, and
+    **Clear** puts every color back. Tapping the row you are filling returns
+    to entering pegs.
 
     ### The keyboard
 
-    Left and right move the cursor along the row, and a color's digit
-    places it — the digit shown on that color's button. Backspace rubs
-    one out and Space holds a peg. Once the row is full the cursor rests
-    one step past its last peg, where Enter submits the guess. Enter on a
-    peg switches Marks mode on and off, and in Marks mode the digits rule
-    colors out of the slot the cursor is on and Backspace puts them all
-    back. **D** does whatever Backspace does.
+    Left and right move along the row, and a color's digit, shown on its
+    button, places it. Backspace or **D** rubs one out and Space holds a peg.
+    With the row full the cursor rests past its last square, where Enter
+    submits the guess. Enter on a square switches **Marks** mode on and off,
+    and in Marks mode the digits rule colors out of the square the cursor is
+    on.
   sections:
     - heading: The answer row
       body: |-
-        Below the rows is the answer row: one slot for each peg of the hidden
-        combination, each holding a small square of every color that could
-        still be in that slot. It is where you keep track of what you have
-        worked out: when you rule a color out of a slot, its square goes, and
-        the colors that are left are the ones you still have to decide
-        between. Each color always sits in the same place in a slot, so you
-        can tell at a glance which one has gone.
-
-        To rule colors out of a slot, tap the slot. The frame moves there,
-        and the color buttons now rule their color out of that slot, or put
-        it back if it is already out; **Clear** puts every color back.
-        Tapping a peg in the row you are filling takes you back to entering
-        pegs. **Marks** switches between the two as well, keeping the frame
-        in the same column, so whichever row the frame is on is always what
-        the color buttons will change.
+        Below the rows is the answer row: one square for each peg of the
+        hidden combination, each holding a mark for every color that could
+        still be there. It is where you keep track of what you have worked
+        out: when you rule a color out of a square, its mark goes. Each color
+        always sits in the same place in a square, so you can tell at a glance
+        which one has gone.
 
         **Check & save** checks the answer row against the hidden combination,
-        as it checks your answers in every other puzzle. A slot where you have
-        ruled out the color that is really there gets a red frame. It says
-        which slot, not which color, and it never judges your guesses: a guess
-        that isn't the answer is how you learn more.
+        as it checks your answers in every other puzzle: a square where you
+        have ruled out the color that is really there is marked. It never
+        judges your guesses, since a guess that isn't the answer is how you
+        learn more.
   hints: |-
-    **Next hint** first points out anything the scored rows prove that
-    your answer row does not show yet, and rules those colors out of their
-    slots for you, as marks you could have made yourself. It reasons only
-    from the scores, never from the marks already in your answer row, and
-    it waits until no slot rules out its own color, as **Check & save** does.
+    **Hint** first points out anything the scored rows prove that your answer
+    row does not show yet, and crosses those colors out of their squares, as
+    marks you could have made yourself.
 
     {{hint-marks}}
 
-    The ring's mark here is a frame, because it follows the square shape of
-    the color blocks, so the hint calls those colors *framed*.
-
     Some things a single row tells you for certain:
 
-    - A row that scored **no black pegs** has none of its colors where
-      it guessed them.
-    - A row that scored **nothing at all** has none of its colors
-      anywhere in the answer.
+    - A row that scored **no black pegs** has none of its colors where it
+      guessed them.
+    - A row that scored **nothing at all** has none of its colors anywhere in
+      the answer.
     - A row where **every peg scored** holds every color the answer uses.
 
-    Once some slots are narrowed down, a row can say more. If only two
-    of a row's pegs can still be in their right places and it scored two
-    black pegs, those two must be right. And when settled slots already
-    account for all of a row's black pegs, none of its other pegs can be in
-    place.
+    Once some squares are narrowed down, a row can say more. If only two of a
+    row's pegs can still be in their right places and it scored two black
+    pegs, those two must be right. And when settled squares already account
+    for all of a row's black pegs, none of its other pegs can be in place.
 
-    When nothing more follows, the hint suggests a guess, framing one color
-    in each slot. The guess always fits every score so far, so it could be
-    the answer, and the hint tells you how many answers are still possible
-    and the most that could be left after it. That part is a suggestion
-    rather than a deduction, and the hint says so by counting rather than
-    arguing.
+    When nothing more follows, the hint suggests a guess. It always fits every
+    score so far, so it could be the answer, and the hint tells you how many
+    answers are still possible and the most that could be left after it. That
+    part is a suggestion rather than a deduction, and the hint says so by
+    counting rather than arguing.
   callouts:
     - for: "k in clues(score)"
       marks: { stripes: { guess: "{k}" } }
@@ -106,45 +92,173 @@ help:
       says: "{stripes guess: the last guess} scored a black peg for every color, so it is the combination"
 produces: code
 sizes:
-  npegs: { min: 2, max: 30 }
-  ncolors: { min: 2, max: 10 }
+  w: { min: 2, max: 10000 }
+  h: { min: 1, max: 1 }
+  colors: { min: 2, max: 10 }
+  tries: { min: 1, max: 10000 }
 space:
-  # The answer row: a slot a cell.
-  grid: { w: "npegs", h: "1" }
+  # The answer row: a square a peg.
+  grid: { w: "w", h: "h" }
   units: []
 answer:
-  # A color a slot.
-  value: { sort: cell, domain: "range(1, ncolors)" }
+  # A color a square.
+  value: { sort: cell, domain: "range(1, colors)" }
+marks:
+  # What each square can still hold, the player's own: full as dealt, since no
+  # value is ever placed beside rows.
+  cand: { sort: cell, notation: "set of range(1, colors)" }
 define:
   # How many pegs of color d guess k holds.
   pegs(k, d): "count(s in cells where peg(k, s) = d)"
   # The colors guess k holds, blanks aside.
   colors(k): "set(peg(k, s) over s in cells where peg(k, s) > 0)"
-  # Whether guess k's peg in slot s may still be right there.
+  # Whether guess k's peg in square s may still be right there.
   open(k, s): "peg(k, s) > 0 and peg(k, s) in cand(s)"
-  # The slots settled to color d: d is all they can still hold.
+  # The squares settled to color d: d is all they can still hold.
   settled(d): "{s in cells where cand(s) = {d}}"
-  # The slots where guess k put the color they are settled to.
+  # The squares where guess k put the color they are settled to.
   pinned(k): "{s in cells where peg(k, s) > 0 and cand(s) = {peg(k, s)}}"
 clues:
-  # A scored guess: the color it put in each slot, 0 where it left one
-  # blank, how many of them are right (black pegs), and how many are of a
-  # color the answer holds, as many of each as both hold (black and white
-  # pegs together).
   score:
     at: board
     fields:
-      peg: { at: cell, value: "range(0, ncolors)" }
+      peg: { at: cell, value: "range(0, colors)" }
       black: { value: "range(0, w)" }
       total: { value: "range(0, w)" }
     means: >-
       black(k) = count(s in cells where value(s) = peg(k, s))
       and total(k) = sum(d in domain of
         min(n in {pegs(k, d), count(s in cells where value(s) = d)} of n))
+    probed:
+      does: guess a row
+      row: peg
+      limit: tries
+      called: [guess, guesses]
+      blank: blanks
+      refused:
+        no duplicates.distinct: this game allows no repeated colors
+      tallies: true
+      suggests:
+        opening:
+          look: nothing is scored yet
+          move: "guess {ring: the ringed colors}"
+          effect: "whatever they score, at most {numeral worst} of the {numeral fitting} answers will be left"
+        best:
+          look: "{numeral fitting} answers fit every score so far, and {ring: the ringed colors} are one"
+          move: guess them
+          effect: "at most {numeral worst} will be left"
+        only:
+          look: only one answer fits every score so far
+          move: "guess {ring: the ringed colors}"
+        fits:
+          look: only guesses that fit every score so far can win
+          move: "guess {ring: the ringed colors}"
 freedom: { kind: query }
+play:
+  erase: D
+  numbers:
+    zero: true
+    pictures:
+      paint:
+        1: peg1
+        2: peg2
+        3: peg3
+        4: peg4
+        5: peg5
+        6: peg6
+        7: peg7
+        8: peg8
+        9: peg9
+        10: peg10
+      names:
+        1: yellow
+        2: violet
+        3: teal
+        4: magenta
+        5: orange
+        6: olive
+        7: pink
+        8: mint
+        9: brown
+        10: gray
+      labeled: true
+  pegs: { exact: black, total: total }
+  boards: [4x1c6g10, 5x1c8g12]
+  boardNames: { 4x1c6g10: Standard, 5x1c8g12: Super }
+  variants:
+    - { board: 4x1c6g10, tier: Normal, with: [blanks] }
+    - { board: 4x1c6g10, tier: Normal, with: [no duplicates] }
+  hintMarks:
+    ring: >-
+      the color a suggested guess puts in each square of the row you are
+      filling.
+    outline: "what the step leans on: a square whose marks it already knows."
+    stripes: the scored row the step reads.
+    strike: the colors the step crosses out.
+anyOrder: true
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: colors
+    name: Colors
+    doc: How many colors the answer is chosen from.
+    min: 2
+    max: 10
+    default: 6
+    words: "{n} colors"
+    least: { no duplicates: w }
+  w:
+    kind: number
+    gives: size
+    letter: p
+    kw: pegs-per-guess
+    name: Pegs per guess
+    doc: How many pegs the hidden combination has, and so how many go in each guess.
+    min: 2
+    max: 10000
+    default: 4
+    times: tries
+    words: "{n}x{tries}"
+  tries:
+    kind: number
+    gives: size
+    letter: g
+    kw: guesses
+    name: Guesses
+    doc: How many rows you have to find the answer in.
+    min: 1
+    max: 10000
+    default: 10
+  blanks:
+    kind: flag
+    gives: variation
+    letter: b
+    offLetter: B
+    kw: allow-blanks
+    name: Allow blanks
+    words: blanks
+    rule: >-
+      you may send a guess with some pegs left empty, as long as it has at
+      least one color in it. The answer itself never has a blank.
+  no duplicates:
+    kind: flag
+    gives: variation
+    letter: M
+    offLetter: m
+    kw: no-duplicates
+    name: No duplicates
+    words: no duplicates
+    rule: every peg of the answer is a different color, and so is every peg of a guess.
 deal:
   answer: a color a slot, at random
+  tier: the one tier
+  sample: { uniform: true }
+id:
+  - { held: bytes }
 variations:
+  blanks: { add: {} }
   no duplicates:
     add:
       rules:
@@ -155,7 +269,13 @@ variations:
           tier: Normal
           for: "s in cells where |cand(s)| = 1, d in cand(s)"
           conclude: "forall t in cells where t != s: strike(t, d)"
+          says:
+            marks: { outline: "{s}" }
+            look: "{outline: this slot} can only be one color, and no color repeats"
+            follows: no other slot can hold it
 tiers: [Normal]
+words:
+  cell: slot
 names:
   scoredNothing: "a guess that scored nothing"
   noBlack: "a guess with no black pegs"
@@ -170,16 +290,28 @@ techniques:
     tier: Normal
     for: "k in clues(score) where total(k) = 0"
     conclude: "forall d in colors(k), s in cells: strike(s, d)"
+    says:
+      marks: { stripes: "{k}" }
+      look: "{stripes: this guess} scored nothing"
+      follows: none of its colors can be in the answer
   # A guess with no black pegs: none of its colors is where it put it.
   - id: noBlack
     tier: Normal
     for: "k in clues(score) where black(k) = 0"
     conclude: "forall s in cells where peg(k, s) > 0: strike(s, peg(k, s))"
+    says:
+      marks: { stripes: "{k}" }
+      look: "{stripes: this guess} scored no black pegs"
+      follows: none of its colors can be where it was guessed
   # A guess whose every peg scored: the answer holds only its colors.
   - id: everyPegScored
     tier: Normal
     for: "k in clues(score) where total(k) = |cells|"
     conclude: "forall d in domain - colors(k), s in cells: strike(s, d)"
+    says:
+      marks: { stripes: "{k}" }
+      look: "every peg of {stripes: this guess} scored"
+      follows: the answer can only use its colors
   # A guess with only as many pegs that may still be right as it scored
   # black: each of them is right.
   - id: blacksForced
@@ -190,12 +322,27 @@ techniques:
     conclude: >-
       forall s in cells where open(k, s), d in domain where d != peg(k, s):
       strike(s, d)
+    says:
+      terms: { black: "black(k)" }
+      marks:
+        stripes: "{k}"
+        outline: "{s in cells where open(k, s)}"
+      look: "{stripes: this guess}'s {black: 1 black | {numeral black} blacks} can only be in {outline: this slot | these slots}"
+      follows: "{black: that peg is right | those pegs are right}"
   # The slots settled to the color a guess put there account for all its
   # black pegs: its other pegs are all out of place.
   - id: blacksAccounted
     tier: Normal
     for: "k in clues(score), P = pinned(k) where |P| > 0 and |P| = black(k)"
     conclude: "forall s in cells where s not in P and open(k, s): strike(s, peg(k, s))"
+    says:
+      terms: { black: "black(k)" }
+      marks: { stripes: "{k}", outline: "P" }
+      follows: its other pegs are misplaced
+      wordings:
+        - when: "black = 1"
+          look: "{outline: this slot | these slots} accounts for {stripes: this guess}'s black peg"
+        - look: "{outline: this slot | these slots} account for {stripes: this guess}'s {numeral black} blacks"
   # The settled slots account for a guess's whole score, e of it: each of its
   # colors it holds more of than are settled is in the answer only where it
   # is settled.
@@ -208,98 +355,12 @@ techniques:
     conclude: >-
       forall d in colors(k) where pegs(k, d) > |settled(d)|,
       s in cells where s not in settled(d): strike(s, d)
-# A step's words use three references and nothing else: the striped row is
-# the scored guess it reads, an outlined slot one whose marks it leans on,
-# and the framed colors the blocks in the answer row it acts on (its ring).
-# They are framed, not ringed, because the mark follows the block's square
-# shape (`render.ts`, `drawAnswerSlot`). Colors have no names in this game
-# and positions no numbers, so neither is spoken. A deduction ends on the
-# colors it rules out, "out" of the answer, which no mark of the player's
-# is; whether "so" may be said is the rival judging's (`hint.ts`), passed as
-# the relation. A probe is chosen by what it leaves, and ends on that.
-phrases:
-  # The colors the step rules out; `several` is fixed when the step is
-  # made, so a step the player has partly made keeps its words.
-  out: "{if several: {ring: the framed colors} are out | {ring: the framed color} is out}"
-  row: "{stripes row: the striped row}"
-  slots: "{outline slots: the outlined slot | the outlined slots}"
-steps:
-  scoredNothing:
-    ring: color
-    terms: { several: flag }
-    marks: { stripes: [row] }
-    look: "{row} scored nothing"
-    follows: "none of its colors can be in the answer"
-    move: "{out}"
-  noBlack:
-    ring: color
-    terms: { several: flag }
-    marks: { stripes: [row] }
-    look: "{row} scored no black pegs"
-    follows: "none of its colors can be where it was guessed"
-    move: "{out}"
-  everyPegScored:
-    ring: color
-    terms: { several: flag }
-    marks: { stripes: [row] }
-    look: "every peg of {row} scored"
-    follows: "the answer can only use its colors"
-    move: "{out}"
-  noRepeats:
-    ring: color
-    terms: { several: flag }
-    marks: { outline: [slots] }
-    look: "{slots} can only be one color, and no color repeats"
-    follows: "no other slot can hold it"
-    move: "{out}"
-  # `black` is the row's black pegs.
-  blacksForced:
-    ring: color
-    terms: { several: flag, black: number }
-    marks: { stripes: [row], outline: [slots] }
-    look: "{row}'s {black: 1 black | {black} blacks} can only be in {slots}"
-    follows: "{black: that peg is right | those pegs are right}"
-    move: "{out}"
-  blacksAccounted:
-    ring: color
-    terms: { several: flag, black: number }
-    marks: { stripes: [row], outline: [slots] }
-    follows: "its other pegs are misplaced"
-    move: "{out}"
-    wordings:
-      - when: "black = 1"
-        look: "{slots} accounts for {row}'s black peg"
-      - look: "{slots} account for {row}'s {black} blacks"
-  # `total` is every peg the row scored.
-  totalAccounted:
-    ring: color
-    terms: { several: flag, total: number }
-    marks: { stripes: [row], outline: [slots] }
-    move: "{out}"
-    wordings:
-      - when: "|outlineSlots| = 1"
-        look: "{slots} accounts for {total: the 1 peg | all {total} pegs} {row} scored"
-      - look: "{slots} account for {total: the 1 peg | all {total} pegs} {row} scored"
-  onlyAnswer:
-    ring: color
-    look: "only one answer fits every score so far"
-    move: "guess {ring: the framed colors}"
-  # `fitting` answers fit every score; `worst` is the most this guess can
-  # leave, whatever it scores.
-  opening:
-    ring: color
-    terms: { fitting: number, worst: number }
-    look: "nothing is scored yet"
-    move: "guess {ring: the framed colors}"
-    effect: "whatever they score, at most {worst} of the {fitting} answers will be left"
-  probe:
-    ring: color
-    terms: { fitting: number, worst: number }
-    look: "{fitting} answers fit every score so far, and {ring: the framed colors} are one"
-    move: "guess them"
-    effect: "at most {worst} will be left"
-  # Past the enumeration budget: one of the guesses that fit.
-  probeFits:
-    ring: color
-    look: "only guesses that fit every score so far can win"
-    move: "guess {ring: the framed colors}"
+    says:
+      terms: { total: "total(k)" }
+      marks:
+        stripes: "{k}"
+        outline: "{s in cells where exists d in colors(k): cand(s) = {d}}"
+      wordings:
+        - when: "|outline| = 1"
+          look: "{outline: this slot} accounts for {total: the 1 peg | all {numeral total} pegs} {stripes: this guess} scored"
+        - look: "{outline: these slots} account for {total: the 1 peg | all {numeral total} pegs} {stripes: this guess} scored"

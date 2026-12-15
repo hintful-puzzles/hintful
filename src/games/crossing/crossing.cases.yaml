@@ -10,22 +10,20 @@ hint:
     - {w: 7, h: 7, diff: 1}
     - {w: 9, h: 9, diff: 0, settings: {symmetric: 1}}
   unreached:
+    note: >-
+      a step reads a square's own notes and the numbers in the list, so none is penciled in ahead of a step, and a square's candidates come with its first strike
     populate: >-
       spoken under the reading that pencils every digit in first, and Crossing's hint starts on the one that pencils in only as needed (play.hintNotes)
     clean: >-
       a placed digit rules out no other square (Crossing has no unit and no technique run on placing), so no note is left to clean
   pins:
-    # Kept by hand: the walk narrows a square with its runs' numbers and
-    # places it whole, so a square left one digit is the player's own marks.
     single:
       id: "7x7de:1a8a1a1b1a3a3b3b1a1b1a8a1,45,58,88,92,124,143,364,517,554,614,9725,88294,93184,4947743"
       moves:
         - {type: pencilAdd, marks: [{x: 2, y: 0, n: 9}]}
-    # Held on 281 of 916 positions walked.
-    note: "5x5de:1b3a1a2a5a1b4,56,67,68,86,676,794,796,2425,8344"
-    # Held on 831 of 916 positions walked.
+    # Held on 747 of 832 positions walked.
     onlyNumber: "5x5de:1a1a7a1a1a2a3a2,14,16,49,84,483,4326,65259,88325"
-    # Held on 743 of 916 positions walked.
+    # Held on 665 of 832 positions walked.
     onlyRun:
       id: "7x7de:1a8a1a1b1a3a3b3b1a1b1a8a1,45,58,88,92,124,143,364,517,554,614,9725,88294,93184,4947743"
       moves:
@@ -39,15 +37,15 @@ hint:
         - {set: [28, 8]}
         - {set: [37, 9]}
         - {set: [13, 9, 20, 4, 27, 7, 34, 7, 41, 4, 48, 3]}
-    # Held on 143 of 916 positions walked.
+    # Held on 121 of 832 positions walked.
     sharedDigit: "7x7du:2c2a2a1a2a8a1a1a1a3a1b1a7a1,27,36,47,59,65,69,76,77,83,97,343,783,922,976,1822,7432,65362,85873"
-    # Held on 389 of 916 positions walked.
+    # Held on 223 of 832 positions walked.
     crossRuns:
       id: "5x5de:1b3a1a2a5a1b4,56,67,68,86,676,794,796,2425,8344"
       moves:
         - {type: pencilAdd, marks: [{x: 4, y: 0, n: 1}, {x: 4, y: 0, n: 2}, {x: 4, y: 0, n: 3}, {x: 4, y: 0, n: 4}, {x: 4, y: 0, n: 5}, {x: 4, y: 0, n: 6}, {x: 4, y: 0, n: 7}, {x: 4, y: 0, n: 8}, {x: 4, y: 0, n: 9}]}
         - {type: pencilAdd, marks: [{x: 0, y: 1, n: 1}, {x: 0, y: 1, n: 2}, {x: 0, y: 1, n: 3}, {x: 0, y: 1, n: 4}, {x: 0, y: 1, n: 5}, {x: 0, y: 1, n: 6}, {x: 0, y: 1, n: 7}, {x: 0, y: 1, n: 8}, {x: 0, y: 1, n: 9}]}
-    # Held on 323 of 916 positions walked.
+    # Held on 344 of 832 positions walked.
     narrow: "7x7du:3a4a1c2b8d1a8b2a1a3,24,35,99,237,272,336,422,663,732,1482,2323,2695,3315,3562,6442"
 
 ids:

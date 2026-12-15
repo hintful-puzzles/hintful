@@ -1,0 +1,12 @@
+{
+  "scoredNothing": "This guess scored nothing, so the struck yellows and violets must go.",
+  "noBlack": "This guess scored no black pegs, so the struck yellows and violets must go.",
+  "everyPegScored": "Every peg of this guess scored, so the struck oranges and olives must go.",
+  "blacksForced": "This guess's 2 blacks can only be in these slots, so the struck yellows, violets, teals, oranges and olives must go.",
+  "blacksAccounted": "This slot accounts for this guess's black peg, so the struck magenta must go.",
+  "totalAccounted": "This slot accounts for the 1 peg this guess scored, so the struck violet must go.",
+  "noRepeats": "This slot can only be one color, and no color repeats, so the struck magentas must go.",
+  "opening": "Nothing is scored yet. Guess the ringed colors: whatever they score, at most 256 of the 1296 answers will be left.",
+  "best": "208 answers fit every score so far, and the ringed colors are one. Guess them: at most 39 will be left.",
+  "only": "Only one answer fits every score so far, so guess the ringed colors."
+}

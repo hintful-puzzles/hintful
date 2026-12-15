@@ -19,3 +19,18 @@ sentence.
 - **WHEN** a game's `hint` returns a sentence that is neither a refusal constant
   nor made by an escape
 - **THEN** the typecheck fails
+
+## ADDED Requirements
+
+### Requirement: A step may preview what its move would put inside its ring
+
+A bound step MAY draw what its move would put somewhere, inside a ring its
+words name. The binding walk SHALL count content drawn within such a ring as
+that reference's, gone with it.
+
+#### Scenario: A piece previewed inside a ring
+
+- **WHEN** a step draws the piece its move would place inside a ring its words
+  name
+- **THEN** the walk passes, and it fails for such a piece drawn outside every
+  ring
