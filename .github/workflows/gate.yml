@@ -12,7 +12,7 @@
 # shards on runners of their own, and last the shards' costs summed and judged.
 # So the run's wall time is its dearest shard's, and the suite grows a shard at
 # a time instead of lengthening the run. Any part failing fails the run, which
-# is the one verdict `scripts/checks/ci-status.mjs` reads.
+# is the one verdict `scripts/checks/ci-status.ts` reads.
 #
 # A workflow of its own, beside `ci.yml`'s build and deploy and not a job in
 # it, for two reasons. The deploy does not wait on it (owner, 2026-09-27: ten

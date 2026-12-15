@@ -47,7 +47,7 @@ export function probePlay<C extends Clues<C> & object>(
         return { ...made, deal: dealRound(module, deal, b, made.probe[0]) };
       };
   /** Whether the board's wrong moves are counted on the `Ui`. */
-  const counting = play.check === true || opening;
+  const counting = play.check !== undefined || opening;
   /** The input, each wrong check or death of the player's counted on the
    * `Ui`: a board's history takes one back, and the count stays. A dead board
    * takes no move until it is undone. */

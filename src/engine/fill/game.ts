@@ -665,7 +665,9 @@ export function fillGame<C extends Clues<C> & object>(
               ...(size === null ? [] : [size]),
               ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
-              ...(play.check === true ? checkStatus(module, b, ui.deaths ?? 0) : []),
+              ...(play.check !== undefined
+                ? checkStatus(module, b, ui.deaths ?? 0)
+                : []),
               ...(opening
                 ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
                 : []),

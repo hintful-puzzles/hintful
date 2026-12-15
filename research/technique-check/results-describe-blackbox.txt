@@ -1,1 +1,0 @@
-ok  blackbox   ray                            current: recorded src/games/blackbox/blackbox.description.yaml#ray 171f1cebdde299ad

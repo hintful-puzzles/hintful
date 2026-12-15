@@ -150,12 +150,12 @@ doc_only() {
 }
 # What the push runs and a commit does not shows first as a red CI run, and
 # nobody watches one, so both hooks end by saying so when the last finished run
-# on `main` failed (`scripts/checks/ci-status.mjs`). It is a notice and cannot
+# on `main` failed (`scripts/checks/ci-status.ts`). It is a notice and cannot
 # fail the hook, since the commit that meets it is usually the fix; it is
 # silent when it cannot reach GitHub.
 ci_notice() {
   if [ "${GATE_PRECOMMIT:-}" = "1" ]; then
-    node scripts/checks/ci-status.mjs || true
+    node scripts/checks/ci-status.ts || true
   fi
 }
 
@@ -303,7 +303,7 @@ step npm run -s tsc -- -b --noEmit
 step npm run -s tsc -- --noEmit -p tsconfig.node.json
 # A file in neither project above is checked by nothing, and neither compiler
 # run can say so, since each reports on the files it was given. ~3s.
-step node scripts/checks/typescript-projects.mjs
+step node scripts/checks/typescript-projects.ts
 
 # Biome checks lint rules AND formatting AND import order in one read-only pass
 # (the `check`/`ci` form — not `lint`, which misses formatting; not
@@ -397,7 +397,7 @@ step node scripts/checks/guide-paths.mjs
 # rule now says the guide it binds, and this is what holds when that is not
 # followed. Here for the reason the guards above are: editing the file is a
 # documentation-only commit.
-step node scripts/checks/brief-size.mjs
+step node scripts/checks/brief-size.ts
 
 # --- 1b-iii-a'. A change's tasks open with what is next. ~0s. ---
 #
@@ -405,7 +405,7 @@ step node scripts/checks/brief-size.mjs
 # finished steps cost the migration's sessions their context. Here for the
 # reason the guards above are: a change's tasks are a documentation-only
 # commit.
-step node scripts/checks/tasks-next.mjs
+step node scripts/checks/tasks-next.ts
 
 # --- 1b-iii-b. A guide's opening names its sections, and a citation lands. ~0s. ---
 #
@@ -450,14 +450,14 @@ step node scripts/checks/unused-exports.mjs
 # count it last fell to. It refuses a count below the ceiling as well, so the
 # change that deletes a game's code is the one that lowers it. Here rather than
 # in vitest because it is a line count, under a tenth of a second.
-step node scripts/checks/game-lines.mjs
+step node scripts/checks/game-lines.ts
 
 # --- 1b-v-b. No file of the fill engine is over 800 lines. ~0s. ---
 #
 # A concept of the fill board is one module that registers with the code that
 # runs it (`fill-engine-by-concern`); a runner that gathers concepts again
 # grows past the bound. A line count, so here rather than in vitest.
-step node scripts/checks/fill-lines.mjs
+step node scripts/checks/fill-lines.ts
 
 # --- 1b-vi. Absence has one spelling. ~7s. ---
 #

@@ -428,7 +428,7 @@ export function fillPalette(
   const COL_CHECK = COL_LIT + 1;
   /** A broken square's surface and the numbers' inks, on a board opened a
    * square at a time, past the button's color where the board has one. */
-  const COL_BROKEN = play.check === true ? COL_CHECK + 1 : COL_CHECK;
+  const COL_BROKEN = play.check !== undefined ? COL_CHECK + 1 : COL_CHECK;
   const COL_COUNT = COL_BROKEN + 1;
   /** A score's two pegs (`play.pegs`), past the numbers' inks where the board
    * has them. */
@@ -551,7 +551,7 @@ export function fillPalette(
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
     if (probed) out[COL_LIT] = highlightWash(bg);
-    if (play.check === true) out[COL_CHECK] = GREEN;
+    if (play.check !== undefined) out[COL_CHECK] = GREEN;
     // Pinned and not ink or paper: the two are told apart by which is dark.
     if (play.pegs !== undefined) {
       out[COL_SCORE] = BLACK;

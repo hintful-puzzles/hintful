@@ -6,6 +6,7 @@
  * beside it.
  */
 
+import { clamp } from "../board/clamp.ts";
 import type { Grid } from "../board/grid/index.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
@@ -17,7 +18,7 @@ import {
   textBox,
 } from "../render/ring.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import { clamp, dotRadius, lineThickness, tilingPoint } from "./tiling-geometry.ts";
+import { dotRadius, lineThickness, tilingPoint } from "./tiling-geometry.ts";
 import {
   ALIKE,
   AT_LEAST_ONE,
@@ -37,7 +38,7 @@ export interface Drawn {
 /** The radius of the ring under a dot a step names, which a corner note's
  * band starts clear of. */
 export const dotRingRadius = (ts: number): number =>
-  clamp(5, 2 * dotRadius(ts) + 4, 10);
+  clamp(2 * dotRadius(ts) + 4, 5, 10);
 
 const connectorThickness = (ts: number): number =>
   Math.max(2, Math.round(lineThickness(ts) * 0.6));
@@ -126,7 +127,7 @@ export const signOptions = (ts: number): DrawTextOptions => ({
   align: "center",
   baseline: "mathematical",
   fontType: "variable",
-  size: clamp(10, Math.floor(ts / 4), 22),
+  size: clamp(Math.floor(ts / 4), 10, 22),
 });
 
 /** Where a pair note lies: its connector's ends and its sign's point. */
@@ -161,7 +162,7 @@ function segmentRectDistance(a: Point, b: Point, r: Rect): number {
     const dy = t.y - s.y;
     const length = dx * dx + dy * dy;
     const u =
-      length === 0 ? 0 : clamp(0, ((p.x - s.x) * dx + (p.y - s.y) * dy) / length, 1);
+      length === 0 ? 0 : clamp(((p.x - s.x) * dx + (p.y - s.y) * dy) / length, 0, 1);
     return Math.hypot(p.x - s.x - u * dx, p.y - s.y - u * dy);
   };
   const toRect = (p: Point): number =>

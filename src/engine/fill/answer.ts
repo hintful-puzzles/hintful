@@ -240,7 +240,7 @@ export function status<C>(
   const rows = rowsOf(module);
   if (rows !== null) return rowOutcome(rows, board);
   // A checked board is won by the check alone.
-  if (module.play?.check === true)
+  if (module.play?.check !== undefined)
     return board.checked === "right" ? "solved" : "ongoing";
   if (board.undealt !== null) return "ongoing";
   if (reading.blank === null && g.includes(0)) return "ongoing";
@@ -378,7 +378,7 @@ export function solve<C>(
     const fill = fillWith(module, curr, given);
     return {
       ok: true,
-      move: module.play?.check === true ? { ...fill, check: [] } : fill,
+      move: module.play?.check !== undefined ? { ...fill, check: [] } : fill,
     };
   }
   if (searches(module))
@@ -653,7 +653,9 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
   // Where the board is checked, a probed clue the marks break is the check's
   // to show, so it is no live error.
   const hidden =
-    module.play?.check === true && probed !== undefined ? `clue.${probed.kind}` : null;
+    module.play?.check !== undefined && probed !== undefined
+      ? `clue.${probed.kind}`
+      : null;
   const violations: typeof module.violations =
     hidden === null
       ? module.violations

@@ -42,9 +42,8 @@ const BG2: Color = [0.6, 0.7, 0.8];
  * A tool must not write into a change directory: `openspec archive` **renames**
  * it on the day the change ships, and a report written there then failed
  * `ENOENT` on every `npm run diff` — advisory rather than gating, so nothing
- * said so. `metrics/` is where durable generated artifacts live
- * (`metrics/mutation/report.json` is the precedent), and the committed copy
- * there is the baseline to diff a color change against.
+ * said so. `metrics/` is where durable generated artifacts live, and the
+ * committed copy there is the baseline to diff a color change against.
  */
 const OUT = "metrics/color-inventory.md";
 

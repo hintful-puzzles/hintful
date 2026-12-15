@@ -570,34 +570,23 @@ export function lazyPopulate<M, H>(
  * (baked at `interpretMove` time for deterministic replay), else `null` so a
  * fully-cleaned board's press is a true no-op that adds no undo entry.
  *
- * Deliberately knows nothing about how a game stores its grid/pencil or what
- * "obvious" means: a square-Latin game passes `anyEmptyLacksNotes` +
- * {@link obviousCandidateMarks} (via {@link adaptiveMarkAllMove}); a
- * rectangular / non-Latin game (ABCD — adjacency + satisfied-clue eliminations)
- * passes its own. So "multiple presses only ever
- * remove, never reset" reads identically across the collection. The `Mark` type
- * is the game's own — the `pencilStrike` payload it will apply.
+ * It knows nothing of how a board stores its notes or what "obvious" means:
+ * the caller passes both, so "presses only ever remove, never reset" holds
+ * wherever the press is. The `Mark` type is the caller's, the `pencilStrike`
+ * payload it applies.
  *
  * ## THE ADDITIVE RULE, stated once
  *
  * **A `pencilAll` fills only the cells that have no notes yet. It never resets
  * one the player has narrowed.**
  *
- * This is the contract's load-bearing sentence, and each game's `executeMove`
- * cites this heading rather than restating it, so the rule has one statement.
+ * This is the contract's load-bearing sentence, stated here once.
  *
  * **Why the rule is what it is.** Filling *every* empty cell throws away the
  * player's own deductions on any board with some penciled cells and some blank
  * ones, through the hint's opener and the button alike, which share this move.
  * It hides easily, because the usual latch ("does any empty cell lack notes?")
  * only exposes it on a mixed board.
- *
- * **What a game still decides for itself**, and why the loop is not shared: what
- * *empty* means (Undead's `guess[i] === MON_NONE`, Salad's extra CROSS
- * exclusion) and what *every candidate* means — a scalar mask for the square
- * Latin games, a cell's own domain on a born board (Seismic's area), one of two masks
- * by hole type for Salad. A shared loop over those needs three callbacks and is longer at each call site
- * than the four lines it would replace.
  *
  * **What enforces it:** `mark-all.test.ts`, over every game with a `markAll`
  * — a new game with the press joins by shipping the press. */
@@ -635,22 +624,6 @@ export const MARK_ALL_HELP =
  * `{ type: "pencilAll" }` the Latin family's `Move` unions carry verbatim. */
 function populateMove<M>(adapter?: CandidateMoveAdapter<M>): M {
   return adapter?.populate?.() ?? ({ type: "pencilAll" } as unknown as M);
-}
-
-/** The square-Latin adaptive mark-all: `pencilAll` when any empty cell has zero
- * notes, else strike each cell's {@link obviousCandidateMarks} (row/column
- * duplicates). A thin binding of {@link adaptiveMarkAll} to the bitmask-pencil,
- * uniqueness-region games. */
-export function adaptiveMarkAllMove<M>(
-  grid: ArrayLike<number>,
-  pencil: ArrayLike<number>,
-  w: number,
-  regionsOf: (x: number, y: number) => readonly CellRegion[],
-  enc?: NoteEncoding,
-): M | null {
-  return adaptiveMarkAll<M, Mark>(anyEmptyLacksNotes(grid, pencil), () =>
-    obviousCandidateMarks(grid, pencil, w, regionReach(w, regionsOf), enc),
-  );
 }
 
 // --- the per-game move adapter ---------------------------------------------

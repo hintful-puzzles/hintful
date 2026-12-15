@@ -18,8 +18,8 @@
  * **Some ship it unfilled**, and the previous version of this code lifted the
  * placeholder out and put it in the About box verbatim — so the app told its
  * players `Copyright [yyyy] [name of copyright owner]`, which attributes
- * nobody and reads as this project's own unfinished work. Two of twenty-three
- * dependencies do this today (`@material-design-icons/svg`, `signal-polyfill`).
+ * nobody and reads as this project's own unfinished work (`signal-polyfill`
+ * ships its appendix this way).
  *
  * A placeholder is not a notice. When the appendix is unfilled it is **cut**,
  * and the license grant above it is what we reproduce — falling back to the

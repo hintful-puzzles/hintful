@@ -463,7 +463,7 @@ export function fillRender<C extends Clues<C>>(
         slots: new TileCache(cx.slotted ? spaceOf(module, b).slots.length : 0, {
           words: 2,
         }),
-        check: new TileCache(cx.play.check === true ? 1 : 0),
+        check: new TileCache(cx.play.check !== undefined ? 1 : 0),
         discs: new TileCache(cx.disced ? spaceOf(module, b)[cx.discPlace].length : 0),
         centers: new TileCache(cx.centered ? spaceOf(module, b).centers.length : 0),
         marks: new HintMarks(),

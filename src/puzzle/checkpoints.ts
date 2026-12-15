@@ -11,7 +11,6 @@ export type RunArrival = "same" | "undone" | "other";
  * here starts with none.
  */
 export class Checkpoints {
-  // TODO: use reactive set (from signal-utils) rather than replacing value
   private readonly _moves = signal<ReadonlySet<number>>(new Set());
   /** The engine's number for the run in play (`NotifyGameStateChange.board`). */
   private run = 0;

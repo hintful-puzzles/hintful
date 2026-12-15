@@ -6,8 +6,8 @@ import {
   parse,
   sRGB as sRGBspace,
 } from "colorjs.io/fn";
+import { clamp } from "../engine/board/clamp.ts";
 import type { Color } from "../engine/contract/types.ts";
-import { clamp } from "./math.ts";
 
 // Register color spaces for parse() function.
 // Must include anything used by our design tokens, plus sRGB just in case.
@@ -80,8 +80,8 @@ const compressLightness = (
   options?: { floor?: number; headroom?: number; boost?: number },
 ) => {
   const { floor = 0, headroom = 0, boost = 1 } = options ?? {};
-  const compressedL = floor + clamp(0, l, 1) ** boost * (1 - floor - headroom);
-  return clamp(0, compressedL, 1);
+  const compressedL = floor + clamp(l, 0, 1) ** boost * (1 - floor - headroom);
+  return clamp(compressedL, 0, 1);
 };
 
 /**
@@ -129,7 +129,7 @@ function adjustChromatic([l, c, h]: OKLCH, bgl: number): OKLCH {
   // High lightness + high chroma on dark backgrounds causes "neon" glare.
   // Clamp chroma strictly for light colors, but allow more for dark colors.
   const maxChroma = 0.25 - 0.15 * invertedL;
-  adjustedC = clamp(0, adjustedC, maxChroma);
+  adjustedC = clamp(adjustedC, 0, maxChroma);
 
   return [invertedL, adjustedC, h];
 }

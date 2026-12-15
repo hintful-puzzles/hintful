@@ -1,3 +1,0 @@
-ok  sounding   ray                            3  sound    (want sound   )    12 queries    0.3s
-ok  sounding   ray (planted)                  3  unsound  (want unsound )     1 queries    0.0s   at clue beamed 0
-ok  src/engine/testing/fixtures/sounding/sounding.description.yaml#ray: recorded sound, proved whole on all 1 boards

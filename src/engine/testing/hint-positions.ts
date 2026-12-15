@@ -4,8 +4,8 @@
  *
  * A hint test needs a board on which each rung fires. A pin is the right shape
  * for it (an input, never a seed: docs/method.md), and the costly one to
- * keep, because the scan that found it used to be written for the occasion and
- * deleted. {@link describeHintPins} keeps the scan beside the pins: it pins one
+ * keep, because the scan that finds one is needed again when the pin stops
+ * firing. {@link describeHintPins} keeps the scan beside the pins: it pins one
  * position for every rung the game declares (`Game.hint.rungs`), and a pin that
  * stops firing fails with the command that scans again, `npm run hint-scan`
  * (`scripts/hint-scan.ts`), which writes the pins into the test file.

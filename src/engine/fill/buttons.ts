@@ -407,7 +407,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
         : {
             drags: [
               dragWords(play, geometry.noun, axes !== null),
-              ...(play.check === true ? [CHECK_SAYS] : []),
+              ...(play.check !== undefined ? [CHECK_SAYS] : []),
             ].join(" "),
           }),
   };

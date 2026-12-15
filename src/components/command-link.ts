@@ -35,7 +35,6 @@ export class CommandLink extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    // TODO: Screen should make command registry available as a context
     const commandRegistry = closest<Screen>(this, "home-screen,puzzle-screen");
     this.commandIsRegistered = commandRegistry?.hasCommand(this.command) ?? false;
   }

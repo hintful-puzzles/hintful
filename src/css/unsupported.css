@@ -1,5 +1,6 @@
-/* TODO: Replace common.css with something minimal
-     (that also avoids --custom-properties) */
+/* The app's own styles. A browser too old for custom properties drops every
+   declaration that reads one, and shows this page in its default style, which
+   still reads. */
 @import url("common.css");
 
 body {

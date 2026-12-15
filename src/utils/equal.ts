@@ -2,8 +2,7 @@
  * Return true if sets have same items
  */
 export const equalSet = <T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean => {
-  // TODO: can be simplified in ES2024:
-  //   return a.size === b.size && a.isSubsetOf(b);
+  // Not `a.isSubsetOf(b)`: it is Baseline 2024, past the Baseline 2023 target.
   if (a.size !== b.size) {
     return false;
   }

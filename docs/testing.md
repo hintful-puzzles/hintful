@@ -58,7 +58,7 @@ runs, and what a commit may leave to the push and to CI).
 | – A kind a rung id does not say | a test needs a case of a rung, a step's shape, a later leg, or a position off the hint's own line |
 | – Follow a plan through `walkHint` | a game's own test follows its hint, or its internal firings, from a position |
 | A game's verdict in one command | you are writing or changing a game and want everything the collection asks of it, in a minute |
-| A game played in the browser | a game's play changes in a way a player sees, or a game is moved onto its description |
+| A game played in the browser | a game's play changes in a way a player sees |
 | Render scenarios | your game draws a highlight, an overlay, a cursor or an animation frame |
 | – A frame that needs the browser | a check has to be made in the running app and the frame is deep in a game |
 | – Watching an offline update | a change touches the service worker, `pwa.ts` or the offline status in Preferences |
@@ -86,6 +86,7 @@ runs, and what a commit may leave to the push and to CI).
 | – A cross-game guard the hooks can narrow | you are writing a cross-game guard, not a game: its case titles and whole-sweep assertions |
 | – A sweep too long for one worker | a cross-game sweep alone would take more than half a CI shard's run |
 | – A guard that only reads source | you are writing a guard, not a game, and it scans source text |
+| – A script under `scripts/` | you add a script, or convert or delete one |
 | – One concept under several names | you suspect games name the same `Ui` or draw-state field differently |
 | Metrics and instruments | you start or end a refactoring change, or read a jscpd, madge or biome figure |
 | – Timing anything under vitest | you are about to time a test, a generator or a refactor |
@@ -1143,6 +1144,19 @@ text is the subject: a sentence a player reads, help markdown, YAML, markup,
 a shell script, or a byte the file must not hold. Plant the defect a
 converted scan exists for and see it fail, as `syntax.test.ts` does for the
 helper itself.
+
+### A script under `scripts/`
+
+A new script is TypeScript, run by `node` directly, which strips the types:
+the gate typechecks it with the rest of the build side
+(`tsconfig.node.json`). An `.mjs` script is one whose conversion is not a
+rename: as `.ts` it would fail the typecheck or the lint until its types are
+written, or its importers are JavaScript too.
+Convert one when a change already rewrites much of it. `stryker.config.mjs`
+stays JavaScript, the form Stryker loads its configuration in. A script is
+kept while `package.json`, `scripts/gate.sh`, a hook, a workflow or a guide's
+instruction runs it, and a tool kept for occasional use says so in its
+header.
 
 ### One concept under several names
 

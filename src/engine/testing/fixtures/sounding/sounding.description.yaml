@@ -60,7 +60,9 @@ play:
   primary: 1
   secondary: 2
   blank: 2
-  check: true
+  check:
+    ready: Press the button to check.
+    wrong: Wrong! Guess again.
   status: "Stones: {#1} / {stones}"
   boards: [4x4]
   hintMarks:

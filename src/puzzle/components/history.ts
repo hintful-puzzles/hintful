@@ -80,7 +80,6 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
   private renderHistoryButton() {
     const current = this.puzzle?.currentMove ?? 0;
     const total = this.puzzle?.totalMoves ?? 0;
-    // TODO: keyboard nav doesn't work for history items wrapped in <ol>
     return html`
       <wa-dropdown
           placement="bottom-start"
@@ -259,7 +258,6 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
   }
 
   private handleRemoveCheckpoint(event: Event) {
-    // TODO: two-step confirm before removing
     const menuItem =
       event.target instanceof HTMLElement ? event.target.closest("[value]") : null;
     if (menuItem) {

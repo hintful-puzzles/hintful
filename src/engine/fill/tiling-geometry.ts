@@ -3,21 +3,19 @@
  * input both read, and the sizes drawn on its grid.
  */
 
+import { clamp } from "../board/clamp.ts";
 import type { Grid } from "../board/grid/index.ts";
 import type { Point } from "../contract/types.ts";
 import { pencilIndicatorReach } from "../render/pencil-indicator.ts";
 
-export const clamp = (lo: number, v: number, hi: number): number =>
-  Math.min(Math.max(lo, v), hi);
-
-export const dotRadius = (ts: number): number => clamp(1, (ts * 2.5) / 32, 3);
-export const lineThickness = (ts: number): number => clamp(1, (ts * 3) / 32, 3);
-export const faintThickness = (ts: number): number => clamp(0.5, ts / 24, 1.5);
+export const dotRadius = (ts: number): number => clamp((ts * 2.5) / 32, 1, 3);
+export const lineThickness = (ts: number): number => clamp((ts * 3) / 32, 1, 3);
+export const faintThickness = (ts: number): number => clamp(ts / 24, 0.5, 1.5);
 
 /** The gutter round the board, wide enough for what is drawn on a dot or an
  * edge of the rim, in whole pixels so every coordinate is one. */
 export function tilingBorder(ts: number): number {
-  const cursorDisc = clamp(4, 2 * dotRadius(ts) + 2, 9);
+  const cursorDisc = clamp(2 * dotRadius(ts) + 2, 4, 9);
   const cornerNote = 0.45 * ts + 6;
   return Math.ceil(
     Math.max(dotRadius(ts), cursorDisc, cornerNote, pencilIndicatorReach(ts)),

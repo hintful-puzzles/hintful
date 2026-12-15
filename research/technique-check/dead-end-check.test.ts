@@ -5,7 +5,7 @@
  * fired on some board, in `src/describe/soundness.json`; writes
  * `results-dead-end.txt`. `GAMES="sixteen twiddle"` narrows it.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
 import { expect, it } from "vitest";
@@ -45,8 +45,9 @@ it("checks every dead-end claim sound, and finds every planted one unsound", asy
   const sources = globSync("src/**/*.description.yaml", { cwd: ROOT }).sort();
   const resultsPath = fileURLToPath(new URL("results-dead-end.txt", import.meta.url));
   // A narrowed run keeps the other games' lines, as it keeps their verdicts.
+  // The file is a run's output and untracked, so a fresh clone has none.
   const blocks = new Map<string, string[]>();
-  if (only !== null) {
+  if (only !== null && existsSync(resultsPath)) {
     let game = "";
     for (const line of readFileSync(resultsPath, "utf8").split("\n")) {
       if (line === "") continue;

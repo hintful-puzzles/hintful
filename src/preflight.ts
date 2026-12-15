@@ -67,9 +67,8 @@ const asyncPreflightChecks: {
   // biome-ignore lint/suspicious/noConfusingVoidType: try `() => Promise.reject()`
   [feature: string]: () => Promise<boolean | void>;
 } = {
-  // TODO: WorkerGlobalContext.requestAnimationFrame -- Baseline 2023
-  //   Only real way to know is fire up a worker (with an async check).
-  //   Is there any main thread functionality that likely released together?
+  // A worker's requestAnimationFrame needs no check of its own: every engine
+  // shipped it no later than Canvas.transferControlToOffscreen, checked above.
 } as const;
 
 function checkTextMetricsActualBoundingBox() {

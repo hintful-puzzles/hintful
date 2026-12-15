@@ -1,5 +1,0 @@
---  spelling words=11: no board of order 4 has an answer, so nothing is checked there
---  spelling words=12: no board of order 4 has an answer, so nothing is checked there
-ok  spelling   onlyWord                       3  sound    (want sound   )     9 queries    0.7s
-ok  spelling   onlyWord (planted)             3  unsound  (want unsound )     1 queries    0.0s   at cell 0
-ok  src/engine/testing/fixtures/spelling/spelling.description.yaml#onlyWord: recorded sound, proved whole on all 1 boards

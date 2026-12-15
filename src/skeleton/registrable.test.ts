@@ -29,7 +29,7 @@ describe("every skeleton", () => {
 // until a game is stamped, so a module the engine moves leaves them dangling.
 describe("the scaffold's written imports", () => {
   const scripts = import.meta.glob<string>(
-    ["../../scripts/new-game.sh", "../../scripts/new-game-register.mjs"],
+    ["../../scripts/new-game.sh", "../../scripts/new-game-register.ts"],
     { query: "?raw", import: "default", eager: true },
   );
   // Its keys alone are read; `?raw` and lazy, so no module is imported.

@@ -26,7 +26,7 @@ sessions compacted mid-task, each having read a change whose tasks reached
   in the commit's message, a decision in the change's `design.md`, a rule
   in the guide it binds. A long finished task is condensed when it is
   checked.
-- `scripts/checks/tasks-next.mjs`, in the gate, holds both bounds.
+- `scripts/checks/tasks-next.ts`, in the gate, holds both bounds.
 
 ## No approval step, and you archive your own work
 

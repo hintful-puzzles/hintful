@@ -1,6 +1,7 @@
 import { css, html } from "lit";
 import { customElement, eventOptions, property } from "lit/decorators.js";
 import { when } from "lit/directives/when.js";
+import { clamp } from "../../engine/board/clamp.ts";
 import { type Point, PuzzleButton } from "../../engine/contract/types.ts";
 import { puzzleKeyMap } from "../../engine/input/key-map.ts";
 import { digitOf } from "../../engine/input/pointer.ts";
@@ -11,7 +12,6 @@ import {
   isAppleDevice,
   swapButtons,
 } from "../../utils/events.ts";
-import { clamp } from "../../utils/math.ts";
 import { detectSecondaryButton } from "../../utils/touch.ts";
 import { pressPoint } from "../board-view.ts";
 import { TwoFingers } from "../two-fingers.ts";
@@ -174,7 +174,7 @@ export class PuzzleViewInteractive extends PuzzleView {
    */
   protected secondaryButtonFeedback() {
     if (this.secondaryButtonAudioVolume > 0) {
-      const volume = clamp(0, this.secondaryButtonAudioVolume, 100);
+      const volume = clamp(this.secondaryButtonAudioVolume, 0, 100);
       void audioClick({ volume });
     }
   }
@@ -443,7 +443,7 @@ export class PuzzleViewInteractive extends PuzzleView {
     if (zooms) {
       // A notch of a wheel is a hundred pixels or more, and a step of a
       // trackpad's pinch a few.
-      const delta = clamp(-WHEEL_ZOOM_MAX, event.deltaY * unit, WHEEL_ZOOM_MAX);
+      const delta = clamp(event.deltaY * unit, -WHEEL_ZOOM_MAX, WHEEL_ZOOM_MAX);
       this.moveView(Math.exp(-delta / 100), at);
     } else {
       this.moveView(1, at, { x: -event.deltaX * unit, y: -event.deltaY * unit });

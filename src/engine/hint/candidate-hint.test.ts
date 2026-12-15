@@ -14,7 +14,7 @@ import {
 import { click, markAllPress, key as press } from "../input/hint-gesture.ts";
 import { PENCIL_MODE_BUTTON } from "../input/pointer.ts";
 import {
-  adaptiveMarkAllMove,
+  adaptiveMarkAll,
   anyEmptyLacksNotes,
   type CandidateHighlights,
   type CandidateMove,
@@ -320,11 +320,18 @@ describe("impliedNotes", () => {
   });
 });
 
-describe("adaptiveMarkAllMove", () => {
+describe("adaptiveMarkAll", () => {
+  // The square-Latin press: fill where a cell has no notes, else strike each
+  // placed value's row and column copies.
+  const press = (grid: number[], pencil: number[]) =>
+    adaptiveMarkAll<CandidateMove, Mark>(anyEmptyLacksNotes(grid, pencil), () =>
+      obviousCandidateMarks(grid, pencil, 2, regionReach(2, rc(2))),
+    );
+
   it("fills (pencilAll) when some empty cell has no notes", () => {
     const grid = [1, 0, 0, 2];
     const pencil = [0, 0, 0, 0]; // empty cells note-less → fill branch
-    expect(adaptiveMarkAllMove(grid, pencil, 2, rc(2))).toEqual({ type: "pencilAll" });
+    expect(press(grid, pencil)).toEqual({ type: "pencilAll" });
   });
 
   it("strikes the obvious candidates when the board is fully noted", () => {
@@ -332,7 +339,7 @@ describe("adaptiveMarkAllMove", () => {
     // of the 1. The result is one atomic pencilStrike.
     const grid = [1, 0, 0, 0];
     const pencil = [0, bits(1, 2), bits(1, 2), bits(1, 2)];
-    const move = adaptiveMarkAllMove(grid, pencil, 2, rc(2)) as CandidateMove;
+    const move = press(grid, pencil) as CandidateMove;
     expect(move.type).toBe("pencilStrike");
     if (move.type !== "pencilStrike") throw new Error("expected pencilStrike");
     // 1 struck from (1,0) [row of (0,0)] and (0,1) [column of (0,0)]; (1,1) keeps {1,2}.
@@ -342,7 +349,7 @@ describe("adaptiveMarkAllMove", () => {
   it("returns null on an already-cleaned, fully-noted board (a true no-op press)", () => {
     const grid = [1, 0, 0, 2];
     const pencil = [0, bits(2), bits(1), 0];
-    expect(adaptiveMarkAllMove(grid, pencil, 2, rc(2))).toBeNull();
+    expect(press(grid, pencil)).toBeNull();
   });
 });
 

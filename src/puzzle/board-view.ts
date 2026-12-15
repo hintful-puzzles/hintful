@@ -9,8 +9,8 @@
  * on whole pixels and a blitter takes nothing else.
  */
 
+import { clamp } from "../engine/board/clamp.ts";
 import type { Point, Rect, Size } from "../engine/contract/types.ts";
-import { clamp } from "../utils/math.ts";
 
 /** The fitted board. */
 export const MIN_ZOOM = 1;
@@ -30,7 +30,7 @@ export interface BoardView {
 }
 
 export function clampZoom(zoom: number): number {
-  return clamp(MIN_ZOOM, zoom, MAX_ZOOM);
+  return clamp(zoom, MIN_ZOOM, MAX_ZOOM);
 }
 
 /** The view of `board` in `space` nearest to one from `origin`: whole pixels,
@@ -41,8 +41,8 @@ export function viewAt(board: Size, space: Size, origin: Point): BoardView {
     board,
     canvas,
     origin: {
-      x: clamp(0, Math.round(origin.x), board.w - canvas.w),
-      y: clamp(0, Math.round(origin.y), board.h - canvas.h),
+      x: clamp(Math.round(origin.x), 0, board.w - canvas.w),
+      y: clamp(Math.round(origin.y), 0, board.h - canvas.h),
     },
   };
 }
@@ -64,7 +64,7 @@ export function pressPoint(view: BoardView, at: Point): Point {
   const along = (p: number, origin: number, canvas: number, board: number) => {
     const low = origin > 0 ? 0 : Number.NEGATIVE_INFINITY;
     const high = origin + canvas < board ? canvas - 1 : Number.POSITIVE_INFINITY;
-    return origin + clamp(low, Math.floor(p), high);
+    return origin + clamp(Math.floor(p), low, high);
   };
   return {
     x: along(at.x, view.origin.x, view.canvas.w, view.board.w),
@@ -130,7 +130,7 @@ export function gestured(
     const slack = canvas - scale * board;
     // Where the board's own edge lands, not the canvas's.
     const edge = moved - scale * origin;
-    return scale * origin + (slack >= 0 ? slack / 2 : clamp(slack, edge, 0));
+    return scale * origin + (slack >= 0 ? slack / 2 : clamp(edge, slack, 0));
   };
   const { origin, canvas, board } = view;
   return {

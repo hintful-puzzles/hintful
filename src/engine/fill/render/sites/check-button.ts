@@ -12,7 +12,7 @@ import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
 export const checkButton: FillSite = {
-  on: (cx) => cx.play.check === true,
+  on: (cx) => cx.play.check !== undefined,
   paint({ dr, ds, cx, lay, state, ui, hint }) {
     const offered = offersCheck(cx.module, state);
     const cursor = ui.cursor.visible && ui.cursor.x === -1 && ui.cursor.y === -1;

@@ -1,9 +1,6 @@
 # The puzzle layer
 
-This directory holds two roles, in two places. The split is the point: before
-`group-crowded-source-directories` they shared one folder, and every component
-carried a redundant `puzzle-` filename prefix *because* it lived in a directory
-called `puzzle`.
+This directory holds two roles, in two places.
 
 ## `src/puzzle/` — the main-thread runtime
 

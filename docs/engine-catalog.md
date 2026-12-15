@@ -52,6 +52,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `grid-text.ts` — a grid's plain-text board |
 | – `findloop.ts` — loop/bridge finding |
 | – `n-times-root-k.ts` — exact `round(n · √k)` |
+| – `clamp.ts` — a number held to a range |
 | – `sorted-multiset.ts` — `tree234`, idiomatically |
 | – `shuffle.ts` — Fisher–Yates |
 | – `candidate-bits.ts` — one candidate encoding, range-checked |
@@ -524,6 +525,11 @@ reported twice is two edges, which are a loop of two. Exemplar:
 Use it where an aperiodic tiling's exact irrational arithmetic becomes
 integer pixels. **Do not substitute `Math.round(n * Math.sqrt(k))`**: a
 disagreement of one unit splits a shared corner into two dots.
+
+### `clamp.ts` — a number held to a range
+
+Use it wherever a value is held between two bounds: a cursor kept inside the
+grid, a stroke width scaled from the tile size. The value comes first.
 
 ### `sorted-multiset.ts` — `tree234`, idiomatically
 
@@ -1455,7 +1461,8 @@ and a scored row a step reads is striped where the step marks its record
 (`marks: { stripes: "{k}" }`). **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
-and a probed clue is never a live error. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin
+and a probed clue is never a live error. Its `ready` and `wrong` are the
+status line's words. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin
 down is dealt by `sample.pinned` and counted by `probe-answer.ts`**, every
 probe made: a board of several answers is neither dealt nor loaded. `game-id.ts` is its params (a board sized by its blocks or by one number,
 `params/blocks.ts` and `span.ts`, in place of its width and height),
@@ -1466,7 +1473,7 @@ concept a module of `describe/fill/`; a segment kind the compiler reads is
 a line of `fill/id-checks.ts`'s `SEGMENTS`, keyed as `desc.ts`'s, and a
 params letter is claimed in `fill/letters.ts`. A new concept is a new
 module: no file of the fill engine is over 800 lines, which
-`scripts/checks/fill-lines.mjs` holds.
+`scripts/checks/fill-lines.ts` holds.
 `hint.ts` is the hint, `describedFiringHint`'s hooks read off the board,
 the walk begun at the lowest tier that finishes the board as dealt; a step
 decides values (`PLACE` facts) and, where the game's mark is a link, marks

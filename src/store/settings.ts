@@ -269,12 +269,6 @@ class Settings {
     }
   }
 
-  // No `showIntro` and no `showUnfinishedPuzzles`. The intro is one line, so a
-  // control for hiding it cost more attention than it saved; and no puzzle has
-  // ever set the catalog's `unfinished` flag, so the second gated an empty set
-  // — the filter, the badge and the warning dialog with it. Rows already stored
-  // under these keys are harmless: nothing reads them.
-
   @commonSetting({ default: true })
   declare showMouseButtonToggle: boolean;
 
@@ -307,11 +301,6 @@ class Settings {
    * reaches the game first and only becomes a command if the game declined it
    * (`src/puzzle/shortcuts.ts`). The preference is for a player who would
    * rather no bare letter ever meant anything at the app level.
-   *
-   * (No `statusbarPlacement`: the status line has one home, under the board, so
-   * `start` / `end` denote nothing. `CommonSettings` does not declare the
-   * field, so a stored value comes back from `getCommonSettings` and nothing
-   * asks for it.)
    */
   @commonSetting({ default: true })
   declare oneKeyShortcuts: boolean;
@@ -516,9 +505,6 @@ class Settings {
       .sort((a, b) => b.at - a.at)
       .map((r) => r.id);
   }
-
-  // No `get`/`setLastUnfinishedAlert`. They throttled a warning about
-  // unfinished puzzles to once a day, and no puzzle has ever been unfinished.
 
   async clearCommonSettings() {
     await db.settings.delete(COMMON_SETTINGS_ID);

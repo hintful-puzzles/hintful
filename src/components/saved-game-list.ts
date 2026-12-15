@@ -76,10 +76,8 @@ export class SavedGameList extends SignalWatcher(LitElement) {
       name: "Date",
       field: "timestamp",
     },
-    // TODO: add a Puzzle column when no puzzleId
   ];
 
-  // TODO: release the computed when disconnected?
   private _savedGamesSignal?: Signal.State<readonly SavedGameMetadata[]>;
   private _itemsSignal?: Signal.Computed<SavedGameListItem[]>;
 
@@ -91,7 +89,6 @@ export class SavedGameList extends SignalWatcher(LitElement) {
   private selectedItemKey?: string;
 
   private get selectedItem(): SavedGameListItem | null {
-    // TODO: memoize/computed?
     return this.selectedItemKey
       ? (this.items?.find((item) => item.key === this.selectedItemKey) ?? null)
       : null;
@@ -123,9 +120,7 @@ export class SavedGameList extends SignalWatcher(LitElement) {
       ((a: SavedGameListItem, b: SavedGameListItem) =>
         String(a[this.sort]).localeCompare(String(b[this.sort])));
 
-    // TODO: use Array.toSorted (es2023)
-    // TODO: memoize (computed on items signal + sort and sortOrder state)
-    return [...this.items].sort(
+    return this.items.toSorted(
       this.sortOrder === "asc"
         ? compare
         : (a: SavedGameListItem, b: SavedGameListItem) => compare(b, a),
@@ -253,7 +248,7 @@ export class SavedGameList extends SignalWatcher(LitElement) {
       this.sortOrder = this.sortOrder === "asc" ? "desc" : "asc";
     } else {
       this.sort = field as keyof SavedGameMetadata;
-      this.sortOrder = "asc"; // TODO: field-specific default orders?
+      this.sortOrder = "asc";
     }
     // willUpdate will resort items
   }
@@ -270,10 +265,12 @@ export class SavedGameList extends SignalWatcher(LitElement) {
       return;
     }
 
+    // In the order the table shows, not the order the store keeps.
+    const items = this.sortedItems();
     const currentIndex = this.selectedItem
-      ? this.items.findIndex((item) => item.key === this.selectedItem?.key)
+      ? items.findIndex((item) => item.key === this.selectedItem?.key)
       : -1;
-    const totalItems = this.items.length;
+    const totalItems = items.length;
     let newIndex: number | null = null;
     switch (event.key) {
       case "ArrowUp":
@@ -300,14 +297,21 @@ export class SavedGameList extends SignalWatcher(LitElement) {
       }
       case "Enter":
       case " ":
-        // TODO: activate
         event.preventDefault();
+        if (this.selectedItem !== null)
+          this.dispatchEvent(
+            new CustomEvent<SavedGameListEventDetail>("saved-game-list-activate", {
+              composed: true,
+              bubbles: true,
+              detail: { item: this.selectedItem },
+            }),
+          );
         break;
     }
 
     if (newIndex !== null) {
       event.preventDefault();
-      this.setSelectedItem(this.items.at(newIndex));
+      this.setSelectedItem(items.at(newIndex));
     }
   }
 
@@ -347,8 +351,6 @@ export class SavedGameList extends SignalWatcher(LitElement) {
       }
     }
   }
-
-  // TODO: focus, :focus-within styling, keyboard nav and roving tabIndex
 
   static override styles = [
     cssWATweaks,
@@ -494,5 +496,7 @@ declare global {
 
   interface HTMLElementEventMap {
     "saved-game-list-select": SavedGameListEvent;
+    /** Enter or Space on the selected row: what a double-click on it does. */
+    "saved-game-list-activate": SavedGameListEvent;
   }
 }

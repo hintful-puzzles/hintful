@@ -868,8 +868,7 @@ describe("the help's glyphs are a closed set", () => {
    * (`?raw` included, since the stub is applied by the CSS pipeline the query
    * still goes through), so this file cannot read the stylesheet at all — the
    * first cut tried, and its own vacuity guard convicted it. The plugin can, it
-   * already has the icon name in hand, and it is where the standing TODO asking
-   * for this check was written. `vite build` is in the pre-commit gate.
+   * already has the icon name in hand. `vite build` is in the pre-commit gate.
    *
    * What is left here is the direction that needs no stylesheet: the glyphs the
    * help asks for, held to the app's own icon names. A `::typo::` is caught by

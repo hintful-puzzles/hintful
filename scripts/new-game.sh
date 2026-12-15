@@ -128,7 +128,7 @@ cd "${REPO_ROOT}"
 
 # Registered in the collection, so that every cross-game guard reads it from
 # the first verdict on (the script's header says why).
-node scripts/new-game-register.mjs "${GAME}" "${DESCRIPTION}" "${OBJECTIVE}" "${FAMILY}"
+node scripts/new-game-register.ts "${GAME}" "${DESCRIPTION}" "${OBJECTIVE}" "${FAMILY}"
 
 # A longer name reflows lines, and the import added wants its sorted place.
 npx biome check --write "src/games/${GAME}" > /dev/null

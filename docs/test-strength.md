@@ -377,7 +377,7 @@ it faster. The lever that would move it is `timeoutMS`, and lowering it costs
 information (a slow survivor misreported as killed), not correctness.
 
 **Triage survivors by cluster, not in file order.** `mutation-shape.mjs`, in
-the archived audit, turns `metrics/mutation/report.json` into a per-module
+the archived audit, turns the report `npm run mutation` writes into a per-module
 table and survivor clusters by `(module, mutator)`: hundreds of survivors in
 file order is a list, and one mutator's cluster in one module is one decision.
 Expect conditionals and boolean literals in orchestration plumbing to be

@@ -120,7 +120,8 @@ export class LoadGameDialog extends GameFileDialog {
 
         <saved-game-list
             puzzleid=${this.puzzleId}
-            @dblclick=${this.handleSavedGameDoubleClick}
+            @dblclick=${this.handleSavedGameActivate}
+            @saved-game-list-activate=${this.handleSavedGameActivate}
             @saved-game-list-select=${this.handleSavedGameSelect}
         >
           <div slot="placeholder">(saved games will appear here)</div>
@@ -156,7 +157,7 @@ export class LoadGameDialog extends GameFileDialog {
     `;
   }
 
-  private handleSavedGameDoubleClick() {
+  private handleSavedGameActivate() {
     if (this.filename) {
       this.handleLoadClick();
     }

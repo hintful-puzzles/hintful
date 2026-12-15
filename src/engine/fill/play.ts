@@ -208,9 +208,10 @@ export interface FillPlay {
   /** The value an open cell reads as for the answer check, where the answer is
    * the other values alone; absent where every cell must be filled. */
   readonly blank?: number;
-  /** Whether the board is won by checking it (`check.ts`), a button in the
-   * corner of its rim. */
-  readonly check?: true;
+  /** Where the board is won by checking it (`check.ts`), a button in the
+   * corner of its rim: the status line's words while the button is offered,
+   * and after a wrong check. */
+  readonly check?: { readonly ready: string; readonly wrong: string };
   /** A letter that empties a cell, beside Backspace and Delete. */
   readonly erase?: string;
   /** The note the player may make across a side two squares share

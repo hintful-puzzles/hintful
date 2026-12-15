@@ -1,6 +1,6 @@
 import type { LitElement, ReactiveController } from "lit";
+import { clamp } from "../engine/board/clamp.ts";
 import { getNumericProperty } from "./css.ts";
-import { clamp } from "./math.ts";
 
 export interface ScrollAnimationControllerOptions {
   /**
@@ -115,8 +115,8 @@ export class ScrollAnimationController implements ReactiveController {
     const currentTime =
       1000 *
       clamp(
-        0,
         (animationDuration * scrollY) / Math.max(rangeEnd, 1),
+        0,
         animationDuration,
       );
 

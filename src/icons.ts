@@ -2,7 +2,6 @@ import {
   getIconLibrary,
   registerIconLibrary,
 } from "@awesome.me/webawesome/dist/components/icon/library.js";
-import installDesktopIcon from "@material-design-icons/svg/outlined/install_desktop.svg";
 import arrowLeftIcon from "lucide-static/icons/arrow-left.svg";
 import arrowLeftRightIcon from "lucide-static/icons/arrow-left-right.svg";
 import arrowLeftToLineIcon from "lucide-static/icons/arrow-left-to-line.svg";
@@ -116,7 +115,6 @@ const defaultIcons: IconMap = {
   "history-checkpoint": circleCheckIcon,
   "history-current-move": playIcon,
   "timer": timerIcon,
-  "install-offline": installDesktopIcon, // adds license info for icon used in docs
   "new-game": plusIcon,
   "options": squareMenuIcon,
   "puzzle-type": swatchBookIcon,

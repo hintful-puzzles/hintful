@@ -52,6 +52,18 @@ node_modules/
 # its report.
 /.deal-compare/
 
+# Stryker's report, written by `npm run mutation`: one run's evidence, read
+# once after it, and stale the day the tree it measured moves.
+/metrics/mutation/
+
+# The technique checks' run tables, written by each run under research/ (its
+# README names the command). The verdicts that last are in
+# src/describe/soundness.json.
+research/**/results-*.txt
+
+# Agents' working logs and notes.
+/scratchpad/
+
 # Python's bytecode caches, written beside the development tools in research/
 __pycache__/
 

@@ -31,7 +31,9 @@ function checkable<C>(module: FillModule<C>, board: FillBoard<C>): boolean {
 
 /** Whether the player may check the board now: not one already judged. */
 export const offersCheck = <C>(module: FillModule<C>, board: FillBoard<C>): boolean =>
-  module.play?.check === true && board.checked === null && checkable(module, board);
+  module.play?.check !== undefined &&
+  board.checked === null &&
+  checkable(module, board);
 
 /** The status bar's words for a board with a check: what to do, or what the
  * last one said, then how many have been wrong. */
@@ -41,9 +43,11 @@ export function checkStatus<C>(
   wrong: number,
 ): string[] {
   const { checked } = board;
+  const says = module.play?.check;
+  if (says === undefined) return [];
   return [
-    ...(checked !== null && checked !== "right" ? ["Wrong! Guess again."] : []),
-    ...(offersCheck(module, board) ? ["Press the button to check."] : []),
+    ...(checked !== null && checked !== "right" ? [says.wrong] : []),
+    ...(offersCheck(module, board) ? [says.ready] : []),
     ...(wrong > 0 ? [`Errors: ${wrong}`] : []),
   ];
 }
@@ -54,7 +58,11 @@ export function checkBoard<C>(
   board: FillBoard<C>,
 ): FillBoard<C> {
   const { probed, deriveClues } = module;
-  if (module.play?.check !== true || probed === undefined || deriveClues === undefined)
+  if (
+    module.play?.check === undefined ||
+    probed === undefined ||
+    deriveClues === undefined
+  )
     throw new Error("edit: the board is not checked");
   if (board.held === null || !checkable(module, board))
     throw new Error("edit: the board is not to be checked as it stands");

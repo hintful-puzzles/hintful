@@ -4,6 +4,7 @@ import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
+import { clamp } from "../engine/board/clamp.ts";
 import type { PuzzleConfigChangeEvent } from "../puzzle/components/config.ts";
 import { puzzleContext } from "../puzzle/contexts.ts";
 import { type ShapeLayout, type WindowShape, windowShape } from "../puzzle/layout.ts";
@@ -14,7 +15,6 @@ import { APP_VERSION } from "../utils/app-version.ts";
 import { audioClick } from "../utils/audio.ts";
 import { autoBind } from "../utils/autobind.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
-import { clamp } from "../utils/math.ts";
 import { formatBytes, isRunningAsApp, pwaManager } from "../utils/pwa.ts";
 import { sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
@@ -129,7 +129,7 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
         <wa-slider
             label="Maximum puzzle scale"
             hint="How far to stretch smaller puzzles to fill the screen"
-            .value=${clamp(MAX_SCALE_MIN, settings.maxScale, MAX_SCALE_MAX)}
+            .value=${clamp(settings.maxScale, MAX_SCALE_MIN, MAX_SCALE_MAX)}
             min=${MAX_SCALE_MIN}
             max=${MAX_SCALE_MAX}
             step=${MAX_SCALE_STEP}

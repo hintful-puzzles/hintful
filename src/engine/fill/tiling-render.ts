@@ -9,6 +9,7 @@
  * over itself grows thicker.
  */
 
+import { clamp } from "../board/clamp.ts";
 import {
   type Grid,
   type GridDot,
@@ -55,7 +56,6 @@ import type { FillRenderModule } from "./render/setup.ts";
 import type { FillRender } from "./render.ts";
 import { tilingType } from "./tessellation.ts";
 import {
-  clamp,
   dotRadius,
   faintThickness,
   lineThickness,
@@ -499,7 +499,7 @@ export function tilingRender<C extends Clues<C>>(
 
       // Under the dots, and larger than one.
       if (cursor !== null) {
-        const r = clamp(4, 2 * dotRadius(ts) + 2, 9);
+        const r = clamp(2 * dotRadius(ts) + 2, 4, 9);
         dr.drawCircle(dot(g.dots[cursor.dot]), r, COL_CURSOR, COL_CURSOR);
       }
       for (const d of g.dots) dr.drawCircle(dot(d), dotRadius(ts), COL_LINE, COL_LINE);

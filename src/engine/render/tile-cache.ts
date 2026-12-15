@@ -3,7 +3,7 @@
  * key, and the overlays that are part of that key (`docs/rendering.md`
  * § "The tile cache and the diff key").
  *
- * It owns the four things every tiled `redraw` used to write by hand: the
+ * It owns the four things every tiled `redraw` needs: the
  * cache filled with "never drawn", the first frame, the miss test that
  * compares the key **and** every overlay, and the record of what was painted.
  * An overlay is registered once, when the draw state is built, so a frame

@@ -3766,6 +3766,18 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/board/clamp.ts",
+    cases: [
+      {
+        within: "clamp",
+        why: "clamp lets a value below the low bound through",
+        find: "  Math.max(min, Math.min(value, max));",
+        replace: "  Math.min(value, max);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/mechanics/border-grid.ts",
     cases: [
       {
@@ -3773,12 +3785,6 @@ export const MODULES = [
         why: "the y axis is not bounds-checked, so a click above the grid wraps",
         find: "  return x < 0 || x >= w || y < 0 || y >= h;",
         replace: "  return x < 0 || x >= w;",
-      },
-      {
-        within: "clamp",
-        why: "clamp lets a value below the low bound through",
-        find: "  v < lo ? lo : v > hi ? hi : v;",
-        replace: "  v > hi ? hi : v;",
       },
       {
         within: "margin",

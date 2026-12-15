@@ -3514,18 +3514,8 @@ two pilots failed while their families went on (the owner, 2026-11-22).
    its description's lines and what the engine gained for it. That is the
    figure the initiative is for, and it is recorded the first time.
 
-**What a flip has left is one command**, `npm run flip -- <game>`, before
-its commit or after it: what is still in the game's directory, every file
-citing one of its deleted modules (the guides apart), the `game-lines`
-ceiling, the snapshots that name the game with the test that writes each,
-the guards' lines that name its id, and the guards' tests of the game that
-fail. Run it before the flip's commit: the commit hook runs only the tests a
-change touches and the push hook leaves some guards to CI, so a guard a flip
-breaks is otherwise found one gated run at a time. The guards' tests are
-found by the game's id in their titles, so every title a harness makes for
-a game leads with it. A flip is played in the browser by
-`npm run play-smoke -- <game>` ([`testing.md`](./testing.md) § "A game
-played in the browser").
+A game is played in the browser by `npm run play-smoke -- <game>`
+([`testing.md`](./testing.md) § "A game played in the browser").
 
 ## What this builds on
 

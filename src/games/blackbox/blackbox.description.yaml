@@ -133,7 +133,9 @@ play:
   secondary: 2
   # The answer is the balls alone: an open square holds none.
   blank: 2
-  check: true
+  check:
+    ready: Press the button to check.
+    wrong: Wrong! Guess again.
   status: "Balls marked: {#1} / {balls}"
   boards: [5x5m3M3, 6x8m3M6, 8x8m5M5, 8x10m4M10, 10x10m5M5]
   default: 8x8m5M5

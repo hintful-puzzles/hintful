@@ -166,10 +166,10 @@ table.puzzles-list td:not(:last-child) {
   --icon: url(/node_modules/lucide-static/icons/history.svg);
 }
 .icon-install-desktop {
-  --icon: url(/node_modules/@material-design-icons/svg/outlined/install_desktop.svg);
+  --icon: url(/node_modules/lucide-static/icons/monitor-down.svg);
 }
 .icon-ios-share {
-  --icon: url(/node_modules/@material-design-icons/svg/outlined/ios_share.svg);
+  --icon: url(/node_modules/lucide-static/icons/share.svg);
 }
 .icon-ios-add-to-home-screen {
   --icon: url(/node_modules/lucide-static/icons/square-plus.svg);

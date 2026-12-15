@@ -1,5 +1,0 @@
-ok  signpost   onlyNext                       current: recorded src/games/signpost/signpost.description.yaml#onlyNext 3953ba6be8f16211 held
-..  signpost   onlyBefore: not proved whole in time, asked on 104 boards: no defect
-ok  signpost   onlyBefore                     3  held     (want sound   )   832 queries  120.0s
-ok  signpost   onlyBefore (planted)           3  unsound  (want unsound )     1 queries    2.1s   at cell 0
-ok  src/games/signpost/signpost.description.yaml#onlyBefore: recorded held, proved whole on 0 of 1 boards and asked on sampled answers on the rest

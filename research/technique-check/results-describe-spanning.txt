@@ -1,3 +1,0 @@
-ok  spanning   exactSpace                     current: recorded src/engine/testing/fixtures/spanning/spanning.description.yaml#exactSpace 72988e34e15fff80
-ok  spanning   everyNeighbor                  current: recorded src/engine/testing/fixtures/spanning/spanning.description.yaml#everyNeighbor ef2693eec06419c2
-ok  spanning   needsThisWay                   current: recorded src/engine/testing/fixtures/spanning/spanning.description.yaml#needsThisWay 83bce41e7d7b39e4

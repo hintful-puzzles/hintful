@@ -1079,8 +1079,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   }
 
   /** The quick-switch, shared with the home screen: `Ctrl/Cmd+K`, and the
-   * `Switch puzzle…` row in the Menu so touch keeps the capability the
-   * `Other puzzles` menu used to provide. */
+   * `Switch puzzle…` row in the Menu, so touch can switch puzzles too. */
   private openPuzzleSwitcher() {
     this.shadowRoot?.querySelector("puzzle-switcher")?.open();
   }

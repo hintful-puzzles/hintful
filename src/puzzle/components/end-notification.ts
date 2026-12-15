@@ -98,7 +98,6 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
 
     actions.push(html`<slot name="extra-actions"></slot>`);
 
-    // TODO: Move puzzle.status from class to custom element state? (CustomStateSet)
     return html`
       <dialog
           part="dialog"

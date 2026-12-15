@@ -4,6 +4,7 @@ import { query } from "lit/decorators/query.js";
 import { customElement, property, state } from "lit/decorators.js";
 import cssHelpRaw from "../css/help.css?inline";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
+import { hasAnyModifier } from "../utils/events.ts";
 
 // Components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -17,6 +18,9 @@ import "./command-link"; // may appear in included help docs
  * of its initial src (other links open a new tab/window). Renders content
  * using wa-include with a local style sheet.
  */
+/** `url` without its hash. */
+const pageOf = (url: URL | string): string => String(url).replace(/#.*$/, "");
+
 @customElement("help-viewer")
 export class HelpViewer extends LitElement {
   @property({ type: String })
@@ -65,13 +69,12 @@ export class HelpViewer extends LitElement {
     }
   }
 
-  // TODO: handle key events: arrows and page scrolling, back/forward navigation
-  // TODO: allow resizing (add a dragger grip on left edge)
-
   protected override render() {
     const currentSrc = this.history[this.historyIndex] ?? "";
+    // The page alone: wa-include reads a `#fragment` in its src as the one
+    // element to include, and this viewer shows the whole page and scrolls.
+    const page = pageOf(currentSrc);
     const title = this.currentTitle ?? this.label;
-    // TODO: the new tab button (at least) needs a tooltip
     // Must use <div slot=label> rather than <wa-drawer label=...> to avoid
     // Safari bug where slotted content disappears when some other dialog is closed.
     return html`
@@ -97,7 +100,7 @@ export class HelpViewer extends LitElement {
             ? html`<div class="error">Error ${this.error} loading ${this.src}</div>`
             : html`
               <wa-include
-                  src=${currentSrc}
+                  src=${page}
                   mode="same-origin"
                   @wa-include-error=${this.handleDocumentError}
                   @wa-load=${this.handleDocumentLoad}
@@ -177,9 +180,6 @@ export class HelpViewer extends LitElement {
       return;
     }
 
-    // TODO: use base tag (if present) for relative url resolution
-    // const base = doc.querySelector("base")?.innerText;
-
     const currentUrl = this.history[this.historyIndex];
     const anchors = doc.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [];
     for (const anchor of anchors) {
@@ -208,7 +208,6 @@ export class HelpViewer extends LitElement {
     }
 
     // Same thing for src
-    // TODO: other attributes? (srcset? href on non-anchor?)
     for (const element of doc.querySelectorAll("[src]")) {
       const src = element.getAttribute("src");
       if (!src || !("src" in element)) {
@@ -241,9 +240,14 @@ export class HelpViewer extends LitElement {
       doc.appendChild(titleEl); // move to end to avoid breaking layout
     }
 
-    // Scroll to the hash, or to the top
-    // TODO: when navigating back, restore scroll position
-    // TODO: use smooth scroll when navigating within current page
+    this.scrollToHash();
+  }
+
+  /** Scroll to the current url's hash, or to the top. */
+  private scrollToHash() {
+    const doc = this.shadowRoot?.querySelector("wa-include");
+    const currentUrl = this.history[this.historyIndex];
+    if (!doc || !currentUrl) return;
     let scrollTo: Element | null = null;
     if (currentUrl.hash) {
       const anchor = currentUrl.hash.slice(1);
@@ -256,12 +260,22 @@ export class HelpViewer extends LitElement {
     }
   }
 
+  /** The page shown last, which a move within it does not load again. */
+  private shownPage = "";
+
+  protected override updated(changed: Map<string, unknown>) {
+    if (!changed.has("history") && !changed.has("historyIndex")) return;
+    const page = pageOf(this.history[this.historyIndex] ?? "");
+    if (page === this.shownPage) this.scrollToHash();
+    this.shownPage = page;
+  }
+
   private handleDocumentClick = (event: Event) => {
     const anchor = (event.target as HTMLElement).closest("a");
-    if (!anchor) {
+    // A modified click is the browser's: a new tab or window of the page.
+    if (!anchor || (event instanceof MouseEvent && hasAnyModifier(event))) {
       return;
     }
-    // TODO: don't prevent default if any modifiers pressed (new tab, new window)
     event.preventDefault();
     const url = new URL(anchor.href, window.location.href);
     if (this.isOffsite(url)) {

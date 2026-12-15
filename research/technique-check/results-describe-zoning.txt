@@ -1,7 +1,0 @@
-ok  zoning     cull                           current: recorded src/engine/testing/fixtures/zoning/zoning.description.yaml#cull 2fb8b4b2ffeb6290
-ok  zoning     lone                           current: recorded src/engine/testing/fixtures/zoning/zoning.description.yaml#lone 717837a428fc40de
-ok  zoning     areaSingle                     current: recorded src/engine/testing/fixtures/zoning/zoning.description.yaml#areaSingle 1fb136a69589c608
-ok  zoning mode=0 starve                         3  sound    (want sound   )    79 queries    1.4s
-ok  zoning mode=0 starve (planted)               3  unsound  (want unsound )    10 queries    0.2s   at region area 9
-ok  zoning mode=1 starve                         3  sound    (want sound   )    79 queries    1.4s
-ok  src/engine/testing/fixtures/zoning/zoning.description.yaml#starve: recorded sound, proved whole on all 2 boards

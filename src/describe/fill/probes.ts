@@ -13,7 +13,7 @@ import { probedKinds } from "./probed-kinds.ts";
 export function probedOf(json: DescriptionJson, d: Description): string[] {
   const [kind, ...more] = probedKinds(json);
   if (kind === undefined) {
-    if (json.play?.check === true)
+    if (json.play?.check !== undefined)
       throw new CompileError("play check: no clue is probed to show a wrong one");
     return [];
   }
@@ -28,7 +28,7 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     refuse("and id writes it");
   const clue = d.clueKinds.get(kind);
   const stated = json.clues?.[kind].probed ?? refuse("with nothing stated");
-  if (json.play?.check === true && stated.row !== undefined)
+  if (json.play?.check !== undefined && stated.row !== undefined)
     refuse("by rows, which takes no check");
   if (clue?.at === "board") {
     const { row, limit, does } = stated;
@@ -124,7 +124,7 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
       refuse("at a cell, and play.blank is not the other value");
     if (chords !== undefined && json.play?.secondary !== blank)
       refuse("chords, and play.secondary does not mark the other value");
-    if (says !== undefined || twins !== undefined || check === true)
+    if (says !== undefined || twins !== undefined || check !== undefined)
       refuse("at a cell, which takes no says, twins or check");
     if (dug === undefined) refuse("at a cell, with no dug");
     if (trap === undefined) refuse("at a cell, with no trap");
@@ -138,7 +138,7 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
       trap !== undefined
     )
       refuse("at a slot, which opens nothing");
-    if ((says?.check !== undefined) !== (json.play?.check === true))
+    if ((says?.check !== undefined) !== (json.play?.check !== undefined))
       refuse("and says.check is for a checked board, which states it");
   }
   return probedLines({ kind, does, says, dug, twins, opens, floods, chords, trap });

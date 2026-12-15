@@ -1,9 +1,0 @@
-ok  subsets    placed                         current: recorded src/games/subsets/subsets.description.yaml#placed a5127965b069b9b7
-ok  subsets    carryIn                        current: recorded src/games/subsets/subsets.description.yaml#carryIn 98635989542cc733
-ok  subsets    carryOut                       current: recorded src/games/subsets/subsets.description.yaml#carryOut 74b0ffa83e809b78
-ok  subsets    noShoe                         current: recorded src/games/subsets/subsets.description.yaml#noShoe 5ff34cbf677af4e3
-ok  subsets    noShoeBeside                   current: recorded src/games/subsets/subsets.description.yaml#noShoeBeside 540215743f39fd30
-ok  subsets    lone                           current: recorded src/games/subsets/subsets.description.yaml#lone fb215b38445274f0
-ok  subsets    onlyCell                       current: recorded src/games/subsets/subsets.description.yaml#onlyCell 1ab136b8fa432f04 held
-ok  subsets    smaller                        current: recorded src/games/subsets/subsets.description.yaml#smaller 85984037e48ffd0f
-ok  subsets    bigger                         current: recorded src/games/subsets/subsets.description.yaml#bigger c107190e3c0da990

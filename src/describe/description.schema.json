@@ -3403,8 +3403,20 @@
               "description": "On a square board whose rows and columns stand for the same things, the leading diagonal, where a row meets the same column, drawn as a stroke under each square on it, in the order the player gives the lines (upstream Group's): a guide no rule reads."
             },
             "check": {
-              "const": true,
-              "description": "On a board with a probed clue kind, the board is won by checking it (`engine/fill/check.ts`) and never by the marks alone: a button in the top left corner of the rim, offered while the marks, open squares read as `blank`, break no rule and no clue but a probed one. A wrong check shows one probed clue the marks would give otherwise, revealing it where the player had not, and the status line counts the wrong ones; a probed clue is then never a live error."
+              "type": "object",
+              "description": "On a board with a probed clue kind, the board is won by checking it (`engine/fill/check.ts`) and never by the marks alone: a button in the top left corner of the rim, offered while the marks, open squares read as `blank`, break no rule and no clue but a probed one. A wrong check shows one probed clue the marks would give otherwise, revealing it where the player had not, and the status line counts the wrong ones; a probed clue is then never a live error. Its keys are the status line's words: `ready` while the button is offered, `wrong` after a wrong check.",
+              "required": ["ready", "wrong"],
+              "additionalProperties": false,
+              "properties": {
+                "ready": {
+                  "type": "string",
+                  "description": "The status line's words while the button is offered."
+                },
+                "wrong": {
+                  "type": "string",
+                  "description": "The status line's words after a wrong check, until the board next changes."
+                }
+              }
             },
             "covers": {
               "type": "object",

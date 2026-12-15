@@ -9,6 +9,7 @@
  * bytes stored them in; `square-edges.ts` numbers its own, which
  * {@link SQUARE_DIRS} maps to.
  */
+import { clamp } from "../board/clamp.ts";
 import {
   DOWN,
   type EdgeLayout,
@@ -36,9 +37,6 @@ const SQUARE_DIRS: readonly number[] = [UP, RIGHT, DOWN, LEFT];
 export function outOfBounds(x: number, y: number, w: number, h: number): boolean {
   return x < 0 || x >= w || y < 0 || y >= h;
 }
-
-const clamp = (v: number, lo: number, hi: number): number =>
-  v < lo ? lo : v > hi ? hi : v;
 
 // --- geometry ---------------------------------------------------------------
 
