@@ -42,7 +42,7 @@ import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
 import { preventDoubleTapZoomOnButtons } from "../utils/events.ts";
 import { dialogIsOpen, noteDialogShown } from "../utils/open-dialogs.ts";
-import { debounced, sleep } from "../utils/timing.ts";
+import { debounce, sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { renderHintSpans } from "./hint-spans.ts";
 import { LONGEST_HINT, LONGEST_JOURNEY } from "./longest-hint.ts";
@@ -162,6 +162,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     document.addEventListener("click", preventDoubleTapZoomOnButtons);
     document.addEventListener("wa-show", noteDialogShown);
     window.addEventListener("keydown", this.handleBubbledKeyDown);
+    // `visibilitychange` is the last event a mobile OS reliably sends before
+    // it discards a backgrounded app; `pagehide` covers a reload or navigation.
+    document.addEventListener("visibilitychange", this.flushGameState);
+    window.addEventListener("pagehide", this.flushGameState);
     const { puzzleAutoSaveFilename, puzzleAutoSavePuzzleId } =
       window.history.state ?? {};
     if (
@@ -177,6 +181,8 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     document.removeEventListener("click", preventDoubleTapZoomOnButtons);
     document.removeEventListener("wa-show", noteDialogShown);
     window.removeEventListener("keydown", this.handleBubbledKeyDown);
+    document.removeEventListener("visibilitychange", this.flushGameState);
+    window.removeEventListener("pagehide", this.flushGameState);
   }
 
   protected override willUpdate(changedProperties: Map<string, unknown>) {
@@ -1344,10 +1350,36 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     }
   }
 
-  @debounced(250)
-  private async handlePuzzleGameStateChange(event: PuzzleEvent) {
+  private handlePuzzleGameStateChange = debounce(
+    (event: PuzzleEvent) => this.recordGameState(event),
+    250,
+  );
+
+  /** A page about to be hidden may be frozen or discarded without another
+   * event, so the pending autosave is written now rather than when the
+   * debounce would have fired. */
+  private flushGameState = (event: Event) => {
+    if (event.type === "pagehide" || document.visibilityState === "hidden") {
+      this.handlePuzzleGameStateChange.flush();
+    }
+  };
+
+  private async recordGameState(event: PuzzleEvent) {
     const { puzzle } = event.detail;
     if (puzzle.currentGameId) {
+      // The autosave first: a flush on hiding the page starts its write before
+      // the settings writes below, and a page frozen part-way keeps the moves.
+      if (puzzle.played && !puzzle.isSolved) {
+        // Wait to autosave until the user has made at least one actual move,
+        // to avoid autosaving from just browsing through puzzles.
+        this.autoSaveFilename ??= savedGames.makeAutoSaveFilename();
+        await savedGames.autoSaveGame(puzzle, this.autoSaveFilename);
+      } else if (this.autoSaveFilename) {
+        // Don't retain autosave for solved or unstarted puzzle.
+        const autoSaveFilename = this.autoSaveFilename;
+        this.autoSaveFilename = null;
+        await savedGames.removeAutoSavedGame(puzzle, autoSaveFilename);
+      }
       if (puzzle.currentGameId !== this.savedGameId) {
         this.savedFilename = undefined;
         this.savedGameId = puzzle.currentGameId;
@@ -1361,17 +1393,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       if (puzzle.played && !this.playRecorded) {
         this.playRecorded = true;
         await settings.setLastPlayed(puzzle.puzzleId, Date.now());
-      }
-      if (puzzle.played && !puzzle.isSolved) {
-        // Wait to autosave until the user has made at least one actual move,
-        // to avoid autosaving from just browsing through puzzles.
-        this.autoSaveFilename ??= savedGames.makeAutoSaveFilename();
-        await savedGames.autoSaveGame(puzzle, this.autoSaveFilename);
-      } else if (this.autoSaveFilename) {
-        // Don't retain autosave for solved or unstarted puzzle.
-        const autoSaveFilename = this.autoSaveFilename;
-        this.autoSaveFilename = null;
-        await savedGames.removeAutoSavedGame(puzzle, autoSaveFilename);
       }
     }
   }

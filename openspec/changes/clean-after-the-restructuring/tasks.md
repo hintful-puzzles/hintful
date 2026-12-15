@@ -1,13 +1,12 @@
 ## Next
 
-Take the change left in stage 1 (design.md § "The order"):
-`autosave-flushes-on-page-close`. This change is done when every task
-below is checked; the session that checks 7.1 halts and debriefs the owner.
+Take the change judged best next in stage 2 (design.md § "The order").
+This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
 
 - [x] 1.1 `word-trail-redraw-crash` archived
-- [ ] 1.2 `autosave-flushes-on-page-close` archived
+- [x] 1.2 `autosave-flushes-on-page-close` archived
 
 ## 2. Hygiene and instruments
 

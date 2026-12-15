@@ -9,63 +9,47 @@ export const nextAnimationFrame = () =>
  */
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** A debounced function, with `flush()` to make a pending call at once. */
+export type Debounced<A extends unknown[], R> = ((...args: A) => void) & {
+  /** The pending call's result, or `null` when nothing was pending. */
+  flush(): R | null;
+};
+
 /**
  * Returns a function that collapses multiple calls to func during delayMs
  * into a single call occurring at the end of delayMs. Timing restarts on each
  * call, so periodic calls at slightly less than delayMs will result in func
  * never getting called.
  *
+ * `flush()` makes the pending call, with the latest arguments, at once, and
+ * returns its result; with nothing pending it does nothing. A page about to be
+ * hidden flushes, because a hidden page may be frozen or discarded before the
+ * timer fires.
+ *
  * Delay is in milliseconds, and may be 0 to debounce only until the next tick.
  */
-const debounce = <T extends (...args: unknown[]) => unknown>(
-  func: T,
+export const debounce = <A extends unknown[], R>(
+  func: (...args: A) => R,
   delayMs: number,
-): ((this: ThisParameterType<T>, ...args: Parameters<T>) => void) => {
+): Debounced<A, R> => {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  let pendingArgs: A | null = null;
 
-  return function (this: ThisParameterType<T>, ...args: Parameters<T>) {
-    const later = () => {
-      timeoutId = null;
-      func.apply(this, args);
-    };
+  const run = (): R | null => {
+    const args = pendingArgs;
     if (timeoutId !== null) clearTimeout(timeoutId);
-    timeoutId = setTimeout(later, delayMs);
+    timeoutId = null;
+    pendingArgs = null;
+    return args === null ? null : func(...args);
   };
+
+  const debounced = (...args: A) => {
+    pendingArgs = args;
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => void run(), delayMs);
+  };
+  return Object.assign(debounced, { flush: run });
 };
-
-/**
- * Method decorator version of debounce().
- */
-export const debounced =
-  (delayMs: number) =>
-  (_target: unknown, propertyKey: string, descriptor: PropertyDescriptor) => {
-    const originalMethod = descriptor.value;
-    const cache = new WeakMap<object, (...args: unknown[]) => void>();
-
-    descriptor.get = function (this: object) {
-      let fn = cache.get(this);
-      if (!fn) {
-        fn = debounce(originalMethod.bind(this), delayMs);
-        cache.set(this, fn);
-      }
-      return fn;
-    };
-
-    // Keep set behavior if someone reassigns the method on the instance
-    descriptor.set = function (this: object, val: unknown) {
-      Object.defineProperty(this, propertyKey, {
-        value: val,
-        configurable: true,
-        writable: true,
-      });
-    };
-
-    // Prevent the original value from being used
-    delete descriptor.value;
-    delete descriptor.writable;
-
-    return descriptor;
-  };
 
 /**
  * Similar to debounce(), but allows one call to func every delayMs milliseconds.

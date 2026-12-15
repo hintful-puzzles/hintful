@@ -6,7 +6,8 @@ Opening a puzzle SHALL show the board that puzzle last dealt, and not a new
 one, whenever nothing more specific applies. The order of preference SHALL be:
 a game ID supplied in the URL, then the most recent autosave, then the last
 board this puzzle dealt, then a new game. The autosave SHALL hold every move
-made before the page was hidden.
+made before the page was hidden, once the page has been hidden and not
+unloaded, as an app sent to the background is.
 
 #### Scenario: An untouched board survives a reload
 

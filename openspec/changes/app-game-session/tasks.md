@@ -12,6 +12,17 @@ puzzle hears a clear"); check in the app.
       app-shell requirement.
 - [ ] 1.3 The screen uses the session; the six `querySelector`s, the
       `puzzle-game-state-change` event and the mirroring go where unused.
+- [ ] 1.4 The autosave survives a reload or a closed tab made inside the
+      debounce window. The flush cannot do it now: the save's bytes come
+      from the worker, and an unloading page gets no reply
+      (`archive/2026-12-15-autosave-flushes-on-page-close/design.md`,
+      Risks). Have the worker
+      send the save with each `game-state-change`, so the bytes are on the
+      main thread and the flush's `put` starts at once. Measured 2026-12-15
+      on large solved boards: 3 to 24 µs and 0.5 to 5 KB a save (Loopy
+      20x20 the largest). The timer is not in a move's notification, so
+      decide whether the save sent with a move may carry a stale elapsed
+      time, or `timer-change` refreshes it.
 
 ## 2. Settings
 

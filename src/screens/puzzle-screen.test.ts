@@ -69,7 +69,7 @@ import type { DealOutcome } from "../puzzle/puzzle.ts";
 import { CHECK_OUT_OF_REACH, justSaved } from "../puzzle/quick-save-actions.ts";
 import { settings } from "../store/settings.ts";
 import { noteDialogShown } from "../utils/open-dialogs.ts";
-import { sleep } from "../utils/timing.ts";
+import type { Debounced } from "../utils/timing.ts";
 import { PuzzleScreen } from "./puzzle-screen.ts";
 
 const SOUND: CheckVerdict = { kind: "sound", mistakesChecked: true };
@@ -519,18 +519,16 @@ async function load(
     gameId?: string;
     params?: string;
     handlePuzzleLoaded: (e: unknown) => Promise<void>;
-    handlePuzzleGameStateChange: (e: unknown) => Promise<void>;
+    handlePuzzleGameStateChange: Debounced<[unknown], Promise<void>>;
   };
   screen.gameId = opts.gameId;
   screen.params = opts.params;
   const event = { detail: { puzzle }, preventDefault: vi.fn() };
   await screen.handlePuzzleLoaded(event);
-  // `handlePuzzleGameStateChange` is @debounced(250); awaiting the debounce
-  // window would make every test sleep. Record through the same public API it
-  // uses instead, recording the same value it does. `records the board it will
-  // re-deal from` below pays the debounce once so the real handler is exercised
-  // at least somewhere.
-  await settings.setLastGameId(puzzle.puzzleId, puzzle.currentGameId);
+  // The handler is debounced; flushing runs it now rather than after the
+  // debounce window, as hiding the page does.
+  screen.handlePuzzleGameStateChange(event);
+  await screen.handlePuzzleGameStateChange.flush();
 }
 
 describe("which board a puzzle page opens with", () => {
@@ -562,19 +560,10 @@ describe("which board a puzzle page opens with", () => {
   });
 
   it("records the board it will re-deal from, difficulty included", async () => {
-    // THE ONE TEST THAT DRIVES THE REAL HANDLER. Every other test in this block
-    // goes through `load`'s shortcut, which writes the settings key directly to
-    // avoid a 250ms debounce per test — so none of them can see *what
-    // production stored*. This one pays the debounce once and asserts the stored
-    // value, difficulty included: reopening a board whose id has lost the tier
-    // deals it at the puzzle's default difficulty.
+    // The stored value, difficulty included: reopening a board whose id has
+    // lost the tier deals it at the puzzle's default difficulty.
     const puzzle = makeLoadPuzzle();
-    await puzzle.newGame();
-    const screen = new PuzzleScreen() as unknown as {
-      handlePuzzleGameStateChange: (e: unknown) => void;
-    };
-    screen.handlePuzzleGameStateChange({ detail: { puzzle } });
-    await sleep(300);
+    await load(puzzle);
 
     expect(await settings.getLastGameId("abcd")).toBe(puzzle.currentGameId);
     expect(await settings.getLastGameId("abcd")).toMatch(/^5x5n4d1:/);
