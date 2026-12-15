@@ -67,32 +67,7 @@ it(`dumps every hint plan of ${id}`, () => {
           continue;
         }
         lines.push(`== ${title} ${n} ${share}`);
-        let end = "wandering";
-        for (let round = 0; round < ROUND_CAP; round++) {
-          if (game.status(state) === "solved") {
-            end = "solved";
-            break;
-          }
-          const res = game.hint.plan(state, aux);
-          if (!res.ok) {
-            end = `refused ${res.error}`;
-            break;
-          }
-          for (const s of res.steps) {
-            rungs.set(s.rung, (rungs.get(s.rung) ?? 0) + 1);
-            lines.push(
-              [
-                s.rung,
-                s.continuesPrevious ? "+" : "",
-                s.explanation,
-                s.words ? [...markKeys(s.words.refs)].sort().join(" ") : "",
-                JSON.stringify(s.highlights),
-                JSON.stringify(s.move),
-              ].join(" | "),
-            );
-          }
-          state = game.executeMove(state, res.steps[0].move);
-        }
+        const end = walk(game, state, aux, lines, rungs);
         lines.push(end);
       }
     }
@@ -102,3 +77,38 @@ it(`dumps every hint plan of ${id}`, () => {
     `${[...rungs].map(([r, c]) => `${r} ${c}`).join("\n")}\n`,
   );
 });
+
+type HintGame = (typeof HINT_GAMES)[number][1];
+
+/** Ask `game` for plans from `state` until it is solved, refused or has
+ * wandered, each step a line of `lines` and its rung counted in `rungs`:
+ * how the walk ended. */
+function walk(
+  game: HintGame,
+  from: ReturnType<HintGame["newState"]>,
+  aux: Parameters<HintGame["hint"]["plan"]>[1],
+  lines: { push(line: string): void },
+  rungs: Map<string, number>,
+): string {
+  let state = from;
+  for (let round = 0; round < ROUND_CAP; round++) {
+    if (game.status(state) === "solved") return "solved";
+    const res = game.hint.plan(state, aux);
+    if (!res.ok) return `refused ${res.error}`;
+    for (const s of res.steps) {
+      rungs.set(s.rung, (rungs.get(s.rung) ?? 0) + 1);
+      lines.push(
+        [
+          s.rung,
+          s.continuesPrevious ? "+" : "",
+          s.explanation,
+          s.words ? [...markKeys(s.words.refs)].sort().join(" ") : "",
+          JSON.stringify(s.highlights),
+          JSON.stringify(s.move),
+        ].join(" | "),
+      );
+    }
+    state = game.executeMove(state, res.steps[0].move);
+  }
+  return "wandering";
+}

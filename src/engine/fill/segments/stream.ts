@@ -336,82 +336,139 @@ function readStream<C extends Clues<C>>(
     if (v < least || v > max) r.fail(DESC_OUT_OF_RANGE);
     return v;
   };
-  const topNumberCode = Math.max(-1, ...codes.numbers.keys());
-  const isRun = (x: string) => x >= "a" && x <= "z";
-  const isCapital = (x: string) => x >= "A" && x <= "Z";
+  const at: StreamRead<C> = {
+    r,
+    seg,
+    read,
+    codes,
+    own: own ?? null,
+    text,
+    number,
+    ownMax: (e) => maxOf(clueMax, own as keyof C, sp, e, cl),
+    rim,
+    topNumberCode: Math.max(-1, ...codes.numbers.keys()),
+  };
   // Whether the element before was written, so a number here has no run
   // before it.
   let afterClue = false;
   for (let pos = 0; pos < written.length; ) {
-    if (r.peekIs(isRun)) {
-      pos += r.char().charCodeAt(0) - 96;
-      if (pos > written.length) r.fail(DESC_TOO_LONG);
+    const run = runTo(at, written, pos);
+    if (run !== null) {
+      pos = run;
       afterClue = false;
       continue;
     }
-    if (seg.capitals !== undefined && r.peekIs(isCapital)) {
-      const run = r.char().charCodeAt(0) - 64;
-      if (pos + run > written.length) r.fail(DESC_TOO_LONG);
-      for (let k = 0; k < run; k++) read.push(seg.capitals, written[pos++], 0);
-      afterClue = false;
-      continue;
-    }
-    const e = written[pos];
-    const code = codes.read.find((c) => r.accept(c.code));
-    if (code !== undefined) {
-      read.push(code.kind, e, code.value ?? number(code.kind, e));
-      if (code.follows !== null && r.peekIs(isDigit))
-        read.push(code.follows, e, number(code.follows, e));
-      else if (code.follows !== null && code.unwritten !== null)
-        read.push(code.follows, e, code.unwritten);
-      pos++;
-      afterClue = true;
-      continue;
-    }
-    const { read: glyph } = text;
-    if (own !== undefined && glyph !== null) {
-      // A glyph is one character, a value of the kind's at its element.
-      const max = maxOf(clueMax, own, sp, e, cl);
-      if (r.peekIs((x) => glyph(x, max) !== null)) {
-        read.push(String(own), e, glyph(r.char(), max) as number);
-        pos++;
-        continue;
-      }
-    }
-    const startsNumber = (x: string) =>
-      glyph === null && (isDigit(x) || (afterClue && x === seg.apart));
-    if (own === undefined || !r.peekIs(startsNumber)) {
-      // The stream comes last, so where its last run is left off it ends
-      // with the desc.
-      if (seg.lastRun === false && r.peek() === null) break;
-      // Refused: a character no code begins with, or the end of the desc.
-      r.char(() => false);
-      continue;
-    }
-    if (afterClue && seg.apart !== undefined) r.expect(seg.apart);
-    const ownMax = maxOf(clueMax, own, sp, e, cl);
-    if (rim.has(e)) {
-      // The off kind's clue beside it, the one its capitals would have been.
-      const kind = seg.rim as string;
-      read.push(kind, e, number(kind, e));
-      read.push(seg.capitals as string, e, 0);
-      pos++;
-      afterClue = true;
-      continue;
-    }
-    const v = number(String(own), e, Math.max(ownMax, topNumberCode), shiftOf(seg));
+    const step = elementAt(at, written[pos], afterClue);
+    if (step === "end") break;
+    if (step === "refused") continue;
     pos++;
-    afterClue = true;
-    const stands = codes.numbers.get(v);
-    if (stands !== undefined) {
-      read.push(stands.kind, e, stands.value ?? 0);
-      continue;
-    }
-    if (v > ownMax) r.fail(DESC_OUT_OF_RANGE);
-    read.push(String(own), e, v);
+    if (step === "clue") afterClue = true;
   }
   if (seg.after !== undefined) r.expect(seg.after);
   return read.lists(all);
+}
+
+/** What reading one stream's elements needs. */
+interface StreamRead<C> {
+  readonly r: DescReader;
+  readonly seg: StreamSegment;
+  readonly read: Read;
+  readonly codes: ReturnType<typeof codesOf>;
+  /** The segment's own kind, where the board is dealt it. */
+  readonly own: keyof C | null;
+  readonly text: NumberText;
+  /** A number of kind `kind` at `e`, of at most `max`, written `shift` less. */
+  readonly number: (kind: string, e: number, max?: number, shift?: number) => number;
+  /** The most the own kind's clue at `e` may be. */
+  readonly ownMax: (e: number) => number;
+  readonly rim: ReadonlySet<number>;
+  /** The largest code standing for a number, or -1. */
+  readonly topNumberCode: number;
+}
+
+const isRun = (x: string) => x >= "a" && x <= "z";
+const isCapital = (x: string) => x >= "A" && x <= "Z";
+
+/** Where a run read at `pos` ends, a run letter's skipped elements or a run
+ * of capitals' marked ones; `null` where no run is written there. */
+function runTo<C>(
+  at: StreamRead<C>,
+  written: readonly number[],
+  pos: number,
+): number | null {
+  const { r, seg } = at;
+  if (r.peekIs(isRun)) {
+    const to = pos + r.char().charCodeAt(0) - 96;
+    if (to > written.length) r.fail(DESC_TOO_LONG);
+    return to;
+  }
+  if (seg.capitals === undefined || !r.peekIs(isCapital)) return null;
+  const run = r.char().charCodeAt(0) - 64;
+  if (pos + run > written.length) r.fail(DESC_TOO_LONG);
+  for (let k = 0; k < run; k++) at.read.push(seg.capitals, written[pos + k], 0);
+  return pos + run;
+}
+
+/** What one element's text was: a clue, a glyph, the end of the desc where
+ * the stream may stop, or refused. */
+type ElementStep = "clue" | "glyph" | "end" | "refused";
+
+/** Read element `e`'s clue: by a code, a glyph or a number. */
+function elementAt<C>(at: StreamRead<C>, e: number, afterClue: boolean): ElementStep {
+  const { r, seg, read, own } = at;
+  const code = at.codes.read.find((c) => r.accept(c.code));
+  if (code !== undefined) {
+    read.push(code.kind, e, code.value ?? at.number(code.kind, e));
+    if (code.follows !== null && r.peekIs(isDigit))
+      read.push(code.follows, e, at.number(code.follows, e));
+    else if (code.follows !== null && code.unwritten !== null)
+      read.push(code.follows, e, code.unwritten);
+    return "clue";
+  }
+  const { read: glyph } = at.text;
+  if (own !== null && glyph !== null) {
+    // A glyph is one character, a value of the kind's at its element.
+    const max = at.ownMax(e);
+    if (r.peekIs((x) => glyph(x, max) !== null)) {
+      read.push(String(own), e, glyph(r.char(), max) as number);
+      return "glyph";
+    }
+  }
+  const startsNumber = (x: string) =>
+    glyph === null && (isDigit(x) || (afterClue && x === seg.apart));
+  if (own === null || !r.peekIs(startsNumber)) {
+    // The stream comes last, so where its last run is left off it ends
+    // with the desc.
+    if (seg.lastRun === false && r.peek() === null) return "end";
+    // Refused: a character no code begins with, or the end of the desc.
+    r.char(() => false);
+    return "refused";
+  }
+  if (afterClue && seg.apart !== undefined) r.expect(seg.apart);
+  ownNumberAt(at, String(own), e);
+  return "clue";
+}
+
+/** Read the own kind's number at `e`, or the clue a number code stands for,
+ * or on the rim the off kind's clue beside it. */
+function ownNumberAt<C>(at: StreamRead<C>, own: string, e: number): void {
+  const { r, seg, read } = at;
+  const ownMax = at.ownMax(e);
+  if (at.rim.has(e)) {
+    // The off kind's clue beside it, the one its capitals would have been.
+    const kind = seg.rim as string;
+    read.push(kind, e, at.number(kind, e));
+    read.push(seg.capitals as string, e, 0);
+    return;
+  }
+  const v = at.number(own, e, Math.max(ownMax, at.topNumberCode), shiftOf(seg));
+  const stands = at.codes.numbers.get(v);
+  if (stands !== undefined) {
+    read.push(stands.kind, e, stands.value ?? 0);
+    return;
+  }
+  if (v > ownMax) r.fail(DESC_OUT_OF_RANGE);
+  read.push(own, e, v);
 }
 
 export const stream: SegmentKind<StreamSegment> = {

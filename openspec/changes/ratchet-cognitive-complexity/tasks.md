@@ -1,8 +1,8 @@
 ## Next
 
-Task 2.4, at 60: 129 functions are above 40 and 432 above 25 (2026-12-15);
-start from the top of `npm run metrics`' list. Checking a split: in
-`src/describe/`, diff `src/generated/` against HEAD's; a generator, every
+Task 2.4, at 52: 100 unsuppressed functions above 40, 414 above 25, tests
+counted (2026-12-15); start at the top of `npm run metrics`. Checking a split:
+in `src/describe/`, diff `src/generated/` against HEAD's; a generator, every
 `gatePresets` preset's `newDesc` over many seeds, hashed, here and in a HEAD
 worktree; an input or a renderer, a trace of `interpretMove` results and hashed
 `RecordingDrawing` ops over every game by `repaintDifferential` (once plain and
@@ -34,6 +34,10 @@ inner steps; lift them out when the length cap reaches it. Open question: none.
 - [x] 2.3 The same at 60.
 - [ ] 2.4 The same at 40. Re-measure what is left above 25. If it is mostly
       inherent shapes, bring the target to the owner before going on.
+- [ ] 2.6 `hint-deixis.test.ts` fails, at HEAD too (2026-12-15): seven
+      RELATIONAL phrases excuse no row, though all but `as far as this` are
+      in game sources. Find whether its sample (each board's first plan)
+      stopped reaching them before dropping any.
 - [ ] 2.5 The same at 25. Length and parameter caps reach 120 and 6.
 
 ## 3. Close

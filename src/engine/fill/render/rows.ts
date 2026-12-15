@@ -444,6 +444,33 @@ export function rowRender<C extends Clues<C>>(
     };
   };
 
+  /** Row `r`'s squares, each repainted when what it shows changes. */
+  const paintRowSquares = (
+    pen: Pen,
+    b: FillBoard<C>,
+    cache: TileCache,
+    first: boolean,
+    r: number,
+    kind: number,
+    shown: Shown,
+  ): void => {
+    const { dr, ts } = pen;
+    for (let x = 0; x < b.w; x++) {
+      const square = squareShown(shown, kind, r, x);
+      const key = squareKey(square, pen.labeled);
+      if (!cache.changed(r * squares(b.w) + x, key) && !first) continue;
+      const at = squareOf(b, ts, x, r);
+      // The square and the hold bar below it. Its frame's far edge is the
+      // next square's to clear, the last one's its own: a square repaints
+      // without its neighbors.
+      const w = x === b.w - 1 || placed !== undefined ? ts + 1 : ts;
+      const clear = { x: at.x, y: at.y, w, h: pitchOf(ts) };
+      dr.drawRect(clear, COL_BACKGROUND);
+      paintSquare(pen, at, square);
+      dr.drawUpdate(clear);
+    }
+  };
+
   const squareKey = (s: Square, labeled: boolean): number =>
     s.kind |
     (s.tone << 2) |
@@ -590,21 +617,7 @@ export function rowRender<C extends Clues<C>>(
             : r === written.length && !over
               ? WRITING
               : AHEAD;
-        for (let x = 0; x < b.w; x++) {
-          const square = squareShown(shown, kind, r, x);
-          const key = squareKey(square, pen.labeled);
-          if (!cache.changed(r * squares(b.w) + x, key) && !first) continue;
-          const at = squareOf(b, ts, x, r);
-          // The square and the hold bar below it. Its frame's far edge is the
-          // next square's to clear, the last one's its own: a square repaints
-          // without its neighbors.
-          const w = x === b.w - 1 || placed !== undefined ? ts + 1 : ts;
-          const clear = { x: at.x, y: at.y, w, h: pitchOf(ts) };
-          dr.drawRect(clear, COL_BACKGROUND);
-          paintSquare(pen, at, square);
-          dr.drawUpdate(clear);
-        }
-
+        paintRowSquares(pen, b, cache, first, r, kind, shown);
         if (pegs !== undefined)
           paintRowEnd(pen, b, cache, first, r, kind, {
             exact: kind === WRITTEN ? records[pegs.exact][r] : 0,

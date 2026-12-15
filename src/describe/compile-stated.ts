@@ -453,23 +453,27 @@ function stepWhen(step: Step, e: Expr, where: string): string {
       return `t.${x.name}`;
     }
     if (x.k === "not") return `!${bool(x.of)}`;
-    if (x.k === "bin") {
-      if (x.op === "and" || x.op === "or")
-        return `(${bool(x.a)} ${x.op === "and" ? "&&" : "||"} ${bool(x.b)})`;
-      // A word term is compared with one of its words: `why = corner`.
-      if ((x.op === "=" || x.op === "!=") && x.a.k === "name") {
-        const kind = term(x.a.name).kind;
-        if (Array.isArray(kind)) {
-          const word = x.b.k === "name" ? x.b.name : null;
-          if (word === null || !kind.includes(word))
-            fail(`${x.a.name} against no word of it`);
-          return `(t.${x.a.name} ${x.op === "=" ? "===" : "!=="} ${JSON.stringify(word)})`;
-        }
-      }
-      if (["=", "!=", "<", "<=", ">", ">="].includes(x.op))
-        return `(${num(x.a)} ${x.op === "=" ? "===" : x.op === "!=" ? "!==" : x.op} ${num(x.b)})`;
-    }
+    if (x.k === "bin") return binary(x);
     return fail("a condition it cannot compile");
+  };
+  const binary = (x: Extract<Expr, { k: "bin" }>): string => {
+    if (x.op === "and" || x.op === "or")
+      return `(${bool(x.a)} ${x.op === "and" ? "&&" : "||"} ${bool(x.b)})`;
+    const word = wordCompared(x);
+    if (word !== null) return word;
+    if (["=", "!=", "<", "<=", ">", ">="].includes(x.op))
+      return `(${num(x.a)} ${x.op === "=" ? "===" : x.op === "!=" ? "!==" : x.op} ${num(x.b)})`;
+    return fail("a condition it cannot compile");
+  };
+  /** A word term compared with one of its words: `why = corner`. */
+  const wordCompared = (x: Extract<Expr, { k: "bin" }>): string | null => {
+    if ((x.op !== "=" && x.op !== "!=") || x.a.k !== "name") return null;
+    const kind = term(x.a.name).kind;
+    if (!Array.isArray(kind)) return null;
+    const word = x.b.k === "name" ? x.b.name : null;
+    if (word === null || !kind.includes(word))
+      fail(`${x.a.name} against no word of it`);
+    return `(t.${x.a.name} ${x.op === "=" ? "===" : "!=="} ${JSON.stringify(word)})`;
   };
   const body = bool(e);
   // A parameter the condition does not read is named `_`, as `noUnusedParameters` asks.

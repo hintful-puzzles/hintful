@@ -251,64 +251,8 @@ export function diagonalCall(fn: string, vs: readonly Val[], env: Env): Val | nu
         code: `straight(sp, ${vs[0].code}, ${vs[1].code})`,
         sort: setOf(elem("point")),
       };
-    case "linked": {
-      if (vs.length !== 1 && vs.length !== 2)
-        throw new CompileError(`linked takes 1 or 2, given ${vs.length}`);
-      expectElem(vs[0], "point", fn);
-      // `linked(k, c)`: as if square c had no diagonal, which only a rule
-      // reads ("no diagonal closes a loop"), so no group the marks keep
-      // serves it.
-      if (vs.length === 2) {
-        if (!env.answer)
-          throw new CompileError("linked(k, c) is read by a rule, not a technique");
-        const x = Out.fresh("_x");
-        const read = markRead(
-          "value",
-          { code: x, sort: elem("cell") },
-          env,
-          new Out(0),
-        );
-        env.used.add("linked");
-        return {
-          code: `linked(sp, (${x}: number) => ${x} === ${cell(1)} ? 0 : ${read.code}, ${vs[0].code})`,
-          sort: setOf(elem("point")),
-        };
-      }
-      // The marks' own groups, kept while no value is placed, where nothing
-      // is supposed.
-      if (!env.answer && env.supposed.length === 0) {
-        env.used.add("linkedOf");
-        const k = vs[0].code;
-        const set: Val = { code: `linkedOf(sp, b, ${k})`, sort: setOf(elem("point")) };
-        // A point named is read again where the set is summed.
-        return /^[A-Za-z_$][\w$]*$/.test(k) ? { ...set, group: k } : set;
-      }
-      // A cell's value read as the technique reads it, under any `with`.
-      const x = Out.fresh("_x");
-      const read = markRead("value", { code: x, sort: elem("cell") }, env, new Out(0));
-      // The answer check reads one grid, so its groups are joined once a
-      // check, not walked from each point. A board still being filled is
-      // walked from each, so an undecided square stops only the walks that
-      // reach it.
-      if (
-        env.answer &&
-        !env.answer.partial &&
-        env.supposed.length === 0 &&
-        env.scratch !== null
-      ) {
-        if (!env.scratch.some((s) => s.startsWith("const _links ")))
-          env.scratch.push(
-            `const _links = pointGroups(sp, (${x}: number) => ${read.code});`,
-          );
-        env.used.add("pointGroups");
-        return { code: `_links.of(${vs[0].code})`, sort: setOf(elem("point")) };
-      }
-      env.used.add("linked");
-      return {
-        code: `linked(sp, (${x}: number) => ${read.code}, ${vs[0].code})`,
-        sort: setOf(elem("point")),
-      };
-    }
+    case "linked":
+      return linkedCall(vs, env);
     case "path": {
       arity(3);
       const E = vs[2];
@@ -322,38 +266,108 @@ export function diagonalCall(fn: string, vs: readonly Val[], env: Env): Val | nu
         sort: setOf(elem("edge")),
       };
     }
-    case "through": {
-      arity(2);
-      const E = vs[1];
-      if (!isSetOf(E.sort, "edge"))
-        throw new CompileError(
-          `through(c, E): E is a set of edges, not ${show(E.sort)}`,
-        );
-      // A set of edges a binder names is joined into groups once where it
-      // is bound, so each square's is a lookup, not a walk over the set.
-      if (E.at !== undefined && (env.hoist !== null || env.boundSets === true)) {
-        const kept = E.edgeSet?.() ?? null;
-        if (kept?.clues) env.readsClues.yes = true;
-        const key =
-          kept === null
-            ? `edgeGroups(sp, ${E.code})`
-            : `keptEdgeGroups(sp, b, ${kept.clues ? "cl" : "null"}, ${kept.fn}, ${kept.arg}, ${env.answerSort === "edge"})`;
-        let groups = E.at.made.get(key);
-        if (groups === undefined) {
-          const t = Out.fresh("_eg");
-          E.at.lines.push({ indent: 0, text: `const ${t} = ${key};` });
-          groups = { code: t, sort: E.sort, at: E.at };
-          E.at.made.set(key, groups);
-        }
-        if (kept !== null) env.visitAt?.groups.set(E.code, groups.code);
-        env.used.add(kept === null ? "edgeGroups" : "keptEdgeGroups");
-        return { code: `${groups.code}.of(${cell(0)})`, sort: setOf(elem("cell")) };
-      }
-      env.used.add("through");
-      return { code: `through(sp, ${cell(0)}, ${E.code})`, sort: setOf(elem("cell")) };
-    }
+    case "through":
+      return throughCall(vs, env);
   }
   return null;
+}
+
+/** Argument `i`'s code, a cell. */
+function cellCode(vs: readonly Val[], i: number, fn: string): string {
+  expectElem(vs[i], "cell", fn);
+  return vs[i].code;
+}
+
+/** `linked(k)`, the points joined to point `k` by diagonals, or
+ * `linked(k, c)` as if square c had none. */
+function linkedCall(vs: readonly Val[], env: Env): Val {
+  if (vs.length !== 1 && vs.length !== 2)
+    throw new CompileError(`linked takes 1 or 2, given ${vs.length}`);
+  expectElem(vs[0], "point", "linked");
+  // `linked(k, c)`: as if square c had no diagonal, which only a rule
+  // reads ("no diagonal closes a loop"), so no group the marks keep
+  // serves it.
+  if (vs.length === 2) {
+    if (!env.answer)
+      throw new CompileError("linked(k, c) is read by a rule, not a technique");
+    const x = Out.fresh("_x");
+    const read = markRead("value", { code: x, sort: elem("cell") }, env, new Out(0));
+    env.used.add("linked");
+    return {
+      code: `linked(sp, (${x}: number) => ${x} === ${cellCode(vs, 1, "linked")} ? 0 : ${read.code}, ${vs[0].code})`,
+      sort: setOf(elem("point")),
+    };
+  }
+  // The marks' own groups, kept while no value is placed, where nothing
+  // is supposed.
+  if (!env.answer && env.supposed.length === 0) {
+    env.used.add("linkedOf");
+    const k = vs[0].code;
+    const set: Val = { code: `linkedOf(sp, b, ${k})`, sort: setOf(elem("point")) };
+    // A point named is read again where the set is summed.
+    return /^[A-Za-z_$][\w$]*$/.test(k) ? { ...set, group: k } : set;
+  }
+  // A cell's value read as the technique reads it, under any `with`.
+  const x = Out.fresh("_x");
+  const read = markRead("value", { code: x, sort: elem("cell") }, env, new Out(0));
+  // The answer check reads one grid, so its groups are joined once a
+  // check, not walked from each point. A board still being filled is
+  // walked from each, so an undecided square stops only the walks that
+  // reach it.
+  if (
+    env.answer &&
+    !env.answer.partial &&
+    env.supposed.length === 0 &&
+    env.scratch !== null
+  ) {
+    if (!env.scratch.some((s) => s.startsWith("const _links ")))
+      env.scratch.push(
+        `const _links = pointGroups(sp, (${x}: number) => ${read.code});`,
+      );
+    env.used.add("pointGroups");
+    return { code: `_links.of(${vs[0].code})`, sort: setOf(elem("point")) };
+  }
+  env.used.add("linked");
+  return {
+    code: `linked(sp, (${x}: number) => ${read.code}, ${vs[0].code})`,
+    sort: setOf(elem("point")),
+  };
+}
+
+/** `through(c, E)`, the squares joined to square c across edges E. */
+function throughCall(vs: readonly Val[], env: Env): Val {
+  if (vs.length !== 2) throw new CompileError(`through takes 2, given ${vs.length}`);
+  const E = vs[1];
+  if (!isSetOf(E.sort, "edge"))
+    throw new CompileError(`through(c, E): E is a set of edges, not ${show(E.sort)}`);
+  // A set of edges a binder names is joined into groups once where it
+  // is bound, so each square's is a lookup, not a walk over the set.
+  if (E.at !== undefined && (env.hoist !== null || env.boundSets === true)) {
+    const kept = E.edgeSet?.() ?? null;
+    if (kept?.clues) env.readsClues.yes = true;
+    const key =
+      kept === null
+        ? `edgeGroups(sp, ${E.code})`
+        : `keptEdgeGroups(sp, b, ${kept.clues ? "cl" : "null"}, ${kept.fn}, ${kept.arg}, ${env.answerSort === "edge"})`;
+    let groups = E.at.made.get(key);
+    if (groups === undefined) {
+      const t = Out.fresh("_eg");
+      E.at.lines.push({ indent: 0, text: `const ${t} = ${key};` });
+      groups = { code: t, sort: E.sort, at: E.at };
+      E.at.made.set(key, groups);
+    }
+    if (kept !== null) env.visitAt?.groups.set(E.code, groups.code);
+    env.used.add(kept === null ? "edgeGroups" : "keptEdgeGroups");
+    return {
+      code: `${groups.code}.of(${cellCode(vs, 0, "through")})`,
+      sort: setOf(elem("cell")),
+    };
+  }
+  env.used.add("through");
+  return {
+    code: `through(sp, ${cellCode(vs, 0, "through")}, ${E.code})`,
+    sort: setOf(elem("cell")),
+  };
 }
 
 /**

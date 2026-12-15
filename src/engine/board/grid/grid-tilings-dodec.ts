@@ -157,6 +157,153 @@ export function gridNewGreatdodecagonal(width: number, height: number): Grid {
   return builder.finish();
 }
 
+/** Which neighbors a dodecagon of the patch has, and whether its row is odd. */
+interface Beside {
+  readonly above: boolean;
+  readonly below: boolean;
+  readonly left: boolean;
+  readonly right: boolean;
+  readonly odd: boolean;
+}
+
+/** The great great tiling's three hexagons round a dodecagon. */
+function greatgreatHexagons(
+  builder: TilingBuilder,
+  px: number,
+  py: number,
+  { above, below, right, odd }: Beside,
+): void {
+  /* hexagon on top right of dodecagon */
+  if (above && (right || !odd)) {
+    builder.face(
+      [px + (a + 2 * b), py - (4 * a + b)],
+      [px + (a + 2 * b), py - (2 * a + b)],
+      [px + (a + b), py - (a + b)],
+      [px + a, py - (2 * a + b)],
+      [px + a, py - (4 * a + b)],
+      [px + (a + b), py - (5 * a + b)],
+    );
+  }
+
+  /* hexagon on right of dodecagon */
+  if (right) {
+    builder.face(
+      [px + (2 * a + 3 * b), py - a],
+      [px + (2 * a + 3 * b), py + a],
+      [px + (2 * a + 2 * b), py + 2 * a],
+      [px + (2 * a + b), py + a],
+      [px + (2 * a + b), py - a],
+      [px + (2 * a + 2 * b), py - 2 * a],
+    );
+  }
+
+  /* hexagon on bottom right of dodecagon */
+  if (below && (right || !odd)) {
+    builder.face(
+      [px + (a + 2 * b), py + (2 * a + b)],
+      [px + (a + 2 * b), py + (4 * a + b)],
+      [px + (a + b), py + (5 * a + b)],
+      [px + a, py + (4 * a + b)],
+      [px + a, py + (2 * a + b)],
+      [px + (a + b), py + (a + b)],
+    );
+  }
+}
+
+/** The great great tiling's six squares round a dodecagon. */
+function greatgreatSquares(
+  builder: TilingBuilder,
+  px: number,
+  py: number,
+  { above, below, left, right, odd }: Beside,
+): void {
+  /* square on top right of dodecagon */
+  if (above && right) {
+    builder.face(
+      [px + (a + 2 * b), py - (2 * a + b)],
+      [px + (2 * a + 2 * b), py - 2 * a],
+      [px + (2 * a + b), py - a],
+      [px + (a + b), py - (a + b)],
+    );
+  }
+
+  /* square on bottom right of dodecagon */
+  if (below && right) {
+    builder.face(
+      [px + (2 * a + 2 * b), py + 2 * a],
+      [px + (a + 2 * b), py + (2 * a + b)],
+      [px + (a + b), py + (a + b)],
+      [px + (2 * a + b), py + a],
+    );
+  }
+
+  /* square below dodecagon */
+  if (below && (right || !odd) && (left || odd)) {
+    builder.face(
+      [px + a, py + (2 * a + b)],
+      [px + a, py + (4 * a + b)],
+      [px - a, py + (4 * a + b)],
+      [px - a, py + (2 * a + b)],
+    );
+  }
+
+  /* square on bottom left of dodecagon */
+  if (left && below) {
+    builder.face(
+      [px - (2 * a + b), py + a],
+      [px - (a + b), py + (a + b)],
+      [px - (a + 2 * b), py + (2 * a + b)],
+      [px - (2 * a + 2 * b), py + 2 * a],
+    );
+  }
+
+  /* square on top left of dodecagon */
+  if (left && above) {
+    builder.face(
+      [px - (a + b), py - (a + b)],
+      [px - (2 * a + b), py - a],
+      [px - (2 * a + 2 * b), py - 2 * a],
+      [px - (a + 2 * b), py - (2 * a + b)],
+    );
+  }
+
+  /* square above dodecagon */
+  if (above && (right || !odd) && (left || odd)) {
+    builder.face(
+      [px + a, py - (4 * a + b)],
+      [px + a, py - (2 * a + b)],
+      [px - a, py - (2 * a + b)],
+      [px - a, py - (4 * a + b)],
+    );
+  }
+}
+
+/** The great great tiling's two triangles right of a dodecagon. */
+function greatgreatTriangles(
+  builder: TilingBuilder,
+  px: number,
+  py: number,
+  { above, below, right }: Beside,
+): void {
+  /* upper triangle (v) */
+  if (above && right) {
+    builder.face(
+      [px + (3 * a + 2 * b), py - (2 * a + b)],
+      [px + (2 * a + 2 * b), py - 2 * a],
+      [px + (a + 2 * b), py - (2 * a + b)],
+    );
+  }
+
+  /* lower triangle (^) */
+  if (below && right) {
+    builder.face(
+      [px + (3 * a + 2 * b), py + (2 * a + b)],
+      [px + (a + 2 * b), py + (2 * a + b)],
+      [px + (2 * a + 2 * b), py + 2 * a],
+    );
+  }
+}
+
 /**
  * Great great dodecagonal tiling: the densest of the family — twelve face
  * kinds per cell (dodecagon, three hexagons, six squares, two triangles).
@@ -174,119 +321,16 @@ export function gridNewGreatgreatdodecagonal(width: number, height: number): Gri
 
       dodecagon(builder, px, py);
 
-      /* hexagon on top right of dodecagon */
-      if (y && (x < width - 1 || !(y % 2))) {
-        builder.face(
-          [px + (a + 2 * b), py - (4 * a + b)],
-          [px + (a + 2 * b), py - (2 * a + b)],
-          [px + (a + b), py - (a + b)],
-          [px + a, py - (2 * a + b)],
-          [px + a, py - (4 * a + b)],
-          [px + (a + b), py - (5 * a + b)],
-        );
-      }
-
-      /* hexagon on right of dodecagon */
-      if (x < width - 1) {
-        builder.face(
-          [px + (2 * a + 3 * b), py - a],
-          [px + (2 * a + 3 * b), py + a],
-          [px + (2 * a + 2 * b), py + 2 * a],
-          [px + (2 * a + b), py + a],
-          [px + (2 * a + b), py - a],
-          [px + (2 * a + 2 * b), py - 2 * a],
-        );
-      }
-
-      /* hexagon on bottom right of dodecagon */
-      if (y < height - 1 && (x < width - 1 || !(y % 2))) {
-        builder.face(
-          [px + (a + 2 * b), py + (2 * a + b)],
-          [px + (a + 2 * b), py + (4 * a + b)],
-          [px + (a + b), py + (5 * a + b)],
-          [px + a, py + (4 * a + b)],
-          [px + a, py + (2 * a + b)],
-          [px + (a + b), py + (a + b)],
-        );
-      }
-
-      /* square on top right of dodecagon */
-      if (y && x < width - 1) {
-        builder.face(
-          [px + (a + 2 * b), py - (2 * a + b)],
-          [px + (2 * a + 2 * b), py - 2 * a],
-          [px + (2 * a + b), py - a],
-          [px + (a + b), py - (a + b)],
-        );
-      }
-
-      /* square on bottom right of dodecagon */
-      if (y < height - 1 && x < width - 1) {
-        builder.face(
-          [px + (2 * a + 2 * b), py + 2 * a],
-          [px + (a + 2 * b), py + (2 * a + b)],
-          [px + (a + b), py + (a + b)],
-          [px + (2 * a + b), py + a],
-        );
-      }
-
-      /* square below dodecagon */
-      if (y < height - 1 && (x < width - 1 || !(y % 2)) && (x > 0 || y % 2)) {
-        builder.face(
-          [px + a, py + (2 * a + b)],
-          [px + a, py + (4 * a + b)],
-          [px - a, py + (4 * a + b)],
-          [px - a, py + (2 * a + b)],
-        );
-      }
-
-      /* square on bottom left of dodecagon */
-      if (x && y < height - 1) {
-        builder.face(
-          [px - (2 * a + b), py + a],
-          [px - (a + b), py + (a + b)],
-          [px - (a + 2 * b), py + (2 * a + b)],
-          [px - (2 * a + 2 * b), py + 2 * a],
-        );
-      }
-
-      /* square on top left of dodecagon */
-      if (x && y) {
-        builder.face(
-          [px - (a + b), py - (a + b)],
-          [px - (2 * a + b), py - a],
-          [px - (2 * a + 2 * b), py - 2 * a],
-          [px - (a + 2 * b), py - (2 * a + b)],
-        );
-      }
-
-      /* square above dodecagon */
-      if (y && (x < width - 1 || !(y % 2)) && (x > 0 || y % 2)) {
-        builder.face(
-          [px + a, py - (4 * a + b)],
-          [px + a, py - (2 * a + b)],
-          [px - a, py - (2 * a + b)],
-          [px - a, py - (4 * a + b)],
-        );
-      }
-
-      /* upper triangle (v) */
-      if (y && x < width - 1) {
-        builder.face(
-          [px + (3 * a + 2 * b), py - (2 * a + b)],
-          [px + (2 * a + 2 * b), py - 2 * a],
-          [px + (a + 2 * b), py - (2 * a + b)],
-        );
-      }
-
-      /* lower triangle (^) */
-      if (y < height - 1 && x < width - 1) {
-        builder.face(
-          [px + (3 * a + 2 * b), py + (2 * a + b)],
-          [px + (a + 2 * b), py + (2 * a + b)],
-          [px + (2 * a + 2 * b), py + 2 * a],
-        );
-      }
+      const at: Beside = {
+        above: y > 0,
+        below: y < height - 1,
+        left: x > 0,
+        right: x < width - 1,
+        odd: y % 2 === 1,
+      };
+      greatgreatHexagons(builder, px, py, at);
+      greatgreatSquares(builder, px, py, at);
+      greatgreatTriangles(builder, px, py, at);
     }
   }
 

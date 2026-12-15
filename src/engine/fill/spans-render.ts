@@ -581,7 +581,9 @@ export function spansRender<C extends Clues<C>>(
         return { x: left, y: top, w: right - left, h: bottom - top };
       };
 
-      for (let c = 0; c < w * h; c++) {
+      /** What square `c` shows: its island, or the lines through it and the
+       * islands beside it; and the words its tile is keyed by. */
+      const squareOf = (c: number) => {
         const x = c % w;
         const y = Math.floor(c / w);
         const own = scene.island(c);
@@ -607,101 +609,124 @@ export function spansRender<C extends Clues<C>>(
           own === null
             ? [lineWord(across), lineWord(down), ...around.map(islandWord)]
             : [islandWord(own), ...lines.map(lineWord), 0];
-        const [k0, k1, k2, k3, k4, k5] = words;
+        return { own, beside, lines, across, down, around, words };
+      };
+      type Square = ReturnType<typeof squareOf>;
+
+      /** A square with no island: the lines through it, the islands beside it,
+       * and the limits and rings written on it. */
+      const drawOpen = (c: number, ox: number, oy: number, sq: Square): void => {
+        const { beside, across, down, around } = sq;
+        // Where bars cross bevels or crosses, the bars are drawn last.
+        const both = [
+          { look: across, across: true },
+          { look: down, across: false },
+        ].sort((p, q) => (p.look?.count ?? 0) - (q.look?.count ?? 0));
+        for (const { look, across: flat } of both)
+          if (look !== null) drawLineLook(dr, ts, ox, oy, ts, flat, look, true);
+        around.forEach((island, k) => {
+          if (island === null) return;
+          const [dx, dy] = WAYS[k];
+          drawIsland(dr, ts, ox + dx * ts + half, oy + dy * ts + half, island, false);
+        });
+        const lineAt = (flat: boolean): number =>
+          spans.of[beside[flat ? 0 : 2]?.e ?? 0];
+        /** Patches the board under limit `limit` of the line, and writes
+         * it in `color`: no patch where `patched` is false. */
+        const drawLimit = (
+          flat: boolean,
+          limit: number,
+          color: number,
+          patched: boolean,
+          bars = 0,
+        ): void => {
+          const s = lineAt(flat);
+          if (limitSquare(s) !== c) return;
+          const at = limitAt(s, c, flat);
+          const bw = Math.floor((ts * 3) / 4);
+          if (patched)
+            dr.drawRect(
+              {
+                x: at.x - Math.floor(bw / 2),
+                y: at.y - Math.floor(half / 2),
+                w: bw,
+                h: half,
+              },
+              COL_BACKGROUND,
+            );
+          if (limit === 0) return;
+          for (const { origin, options, text } of limitClear(
+            ts,
+            at.x,
+            at.y,
+            limit,
+            flat,
+            bars,
+          ))
+            dr.drawText(origin, options, color, text);
+        };
+        for (const { look, across: flat } of both)
+          if (look?.limit) drawLimit(flat, look.limit, look.color, true);
+        // Last, so neither an island's rim nor a bar covers a ring. Every
+        // square of a ringed line draws the one ring in its own clip.
+        for (const { look, across: flat } of both) {
+          if (look === null || !look.ringed) continue;
+          const { box, clear, room } = ringOf(lineAt(flat), look.adds);
+          dr.drawRing(box, clear, ringStroke(ts), {
+            room,
+            inside: (ink) => {
+              // A step's limit is written over the line's bars, and takes
+              // the place of one the board writes.
+              if (look.asks !== null) {
+                const patched = look.limit > 0;
+                drawLimit(flat, look.asks, ink, patched, patched ? 0 : look.count);
+              }
+              drawAdded(dr, ts, ox, oy, flat, look, ink);
+            },
+          });
+        }
+      };
+
+      /** An island's square: the half of each line that reaches it, and the
+       * island. */
+      const drawIslandSquare = (
+        ox: number,
+        oy: number,
+        lines: Square["lines"],
+        own: IslandLook,
+      ): void => {
+        lines.forEach((look, k) => {
+          if (look === null) return;
+          const [dx, dy] = WAYS[k];
+          const flat = dy === 0;
+          drawLineLook(
+            dr,
+            ts,
+            dx > 0 ? ox + ts - half : ox,
+            dy > 0 ? oy + ts - half : oy,
+            half,
+            flat,
+            look,
+            false,
+          );
+        });
+        drawIsland(dr, ts, ox + half, oy + half, own, true);
+      };
+
+      for (let c = 0; c < w * h; c++) {
+        const sq = squareOf(c);
+        const [k0, k1, k2, k3, k4, k5] = sq.words;
         if (!ds.tiles.changed(c, k0, k1, k2, k3, k4, k5)) continue;
 
+        const x = c % w;
+        const y = Math.floor(c / w);
         const rect = rectOf(x, y);
         const ox = border + x * ts;
         const oy = border + y * ts;
         dr.clip(rect);
         dr.drawRect(rect, COL_BACKGROUND);
-        if (own === null) {
-          // Where bars cross bevels or crosses, the bars are drawn last.
-          const both = [
-            { look: across, across: true },
-            { look: down, across: false },
-          ].sort((p, q) => (p.look?.count ?? 0) - (q.look?.count ?? 0));
-          for (const { look, across: flat } of both)
-            if (look !== null) drawLineLook(dr, ts, ox, oy, ts, flat, look, true);
-          around.forEach((island, k) => {
-            if (island === null) return;
-            const [dx, dy] = WAYS[k];
-            drawIsland(dr, ts, ox + dx * ts + half, oy + dy * ts + half, island, false);
-          });
-          const lineAt = (flat: boolean): number =>
-            spans.of[beside[flat ? 0 : 2]?.e ?? 0];
-          /** Patches the board under limit `limit` of the line, and writes
-           * it in `color`: no patch where `patched` is false. */
-          const drawLimit = (
-            flat: boolean,
-            limit: number,
-            color: number,
-            patched: boolean,
-            bars = 0,
-          ): void => {
-            const s = lineAt(flat);
-            if (limitSquare(s) !== c) return;
-            const at = limitAt(s, c, flat);
-            const bw = Math.floor((ts * 3) / 4);
-            if (patched)
-              dr.drawRect(
-                {
-                  x: at.x - Math.floor(bw / 2),
-                  y: at.y - Math.floor(half / 2),
-                  w: bw,
-                  h: half,
-                },
-                COL_BACKGROUND,
-              );
-            if (limit === 0) return;
-            for (const { origin, options, text } of limitClear(
-              ts,
-              at.x,
-              at.y,
-              limit,
-              flat,
-              bars,
-            ))
-              dr.drawText(origin, options, color, text);
-          };
-          for (const { look, across: flat } of both)
-            if (look?.limit) drawLimit(flat, look.limit, look.color, true);
-          // Last, so neither an island's rim nor a bar covers a ring. Every
-          // square of a ringed line draws the one ring in its own clip.
-          for (const { look, across: flat } of both) {
-            if (look === null || !look.ringed) continue;
-            const { box, clear, room } = ringOf(lineAt(flat), look.adds);
-            dr.drawRing(box, clear, ringStroke(ts), {
-              room,
-              inside: (ink) => {
-                // A step's limit is written over the line's bars, and takes
-                // the place of one the board writes.
-                if (look.asks !== null) {
-                  const patched = look.limit > 0;
-                  drawLimit(flat, look.asks, ink, patched, patched ? 0 : look.count);
-                }
-                drawAdded(dr, ts, ox, oy, flat, look, ink);
-              },
-            });
-          }
-        } else {
-          lines.forEach((look, k) => {
-            if (look === null) return;
-            const [dx, dy] = WAYS[k];
-            const flat = dy === 0;
-            drawLineLook(
-              dr,
-              ts,
-              dx > 0 ? ox + ts - half : ox,
-              dy > 0 ? oy + ts - half : oy,
-              half,
-              flat,
-              look,
-              false,
-            );
-          });
-          drawIsland(dr, ts, ox + half, oy + half, own, true);
-        }
+        if (sq.own === null) drawOpen(c, ox, oy, sq);
+        else drawIslandSquare(ox, oy, sq.lines, sq.own);
         dr.unclip();
         dr.drawUpdate(rect);
       }

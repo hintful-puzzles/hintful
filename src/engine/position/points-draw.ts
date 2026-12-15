@@ -200,24 +200,18 @@ export function redrawPoints<P extends Layers, B, M>(
   const was = prev === null || ui.settled === true ? null : prev;
   const from = was === null ? null : pointsOf(was.position, draw.at);
 
-  let moved = false;
-  for (let i = 0; i < n; i++) {
+  const moved = placePoints(ds, n, (i) => {
     const to = held === i && ui.points !== undefined ? ui.points.at : pts[i];
-    const at =
-      from === null ? pixelOf(to, ts) : between(from[i], to, animTime / length, ts);
-    if (ds.x[i] !== at.x || ds.y[i] !== at.y) moved = true;
-    ds.x[i] = at.x;
-    ds.y[i] = at.y;
-  }
+    return from === null
+      ? pixelOf(to, ts)
+      : between(from[i], to, animTime / length, ts);
+  });
   const middles = ds.x.map((x, i) => ({ x, y: ds.y[i] }));
   // The points sit on no grid, so a point's place is its rank in the sweep.
   const rank = flash.winning ? sweepRanks(middles) : null;
-  let litChanged = false;
-  for (let i = 0; i < n; i++) {
-    const lit = rank === null ? WIN_NONE : flash.win(rank[i]);
-    if (ds.lit[i] !== lit) litChanged = true;
-    ds.lit[i] = lit;
-  }
+  const litChanged = lightPoints(ds, n, (i) =>
+    rank === null ? WIN_NONE : flash.win(rank[i]),
+  );
 
   // During an animation the crossings are those it started from.
   const shown = (prev ?? s).position;
@@ -246,8 +240,7 @@ export function redrawPoints<P extends Layers, B, M>(
   for (const [i, { a, b }] of lines.entries()) {
     // The end the highlight reaches first is the one the line lights with.
     const first = rank !== null && rank[b] < rank[a] ? b : a;
-    const tone = ds.lit[first];
-    const lit = tone ? winSlot(tone) : null;
+    const lit = litSlot(ds.lit[first]);
     const color = lit ?? (showCrossed && red.has(i) ? COL_ERROR : POINTS_COL_LINE);
     // A lit line is wider: one pixel of a flash color is lost on the board.
     dr.drawLine(middles[a], middles[b], color, lit === null ? 1 : 3);
@@ -263,24 +256,10 @@ export function redrawPoints<P extends Layers, B, M>(
           ? COL_NEIGHBOR
           : COL_POINT;
   const numbered = ui.numbers === true;
-  for (const layer of [COL_POINT, COL_NEIGHBOR, COL_CURSOR, COL_HELD]) {
-    for (let i = 0; i < n; i++) {
-      const c = colorOf(i);
-      if (c !== layer) continue;
-      const tone = ds.lit[i];
-      const lit = tone ? winSlot(tone) : null;
-      if (numbered) {
-        const ground = lit ?? COL_PLAY_AREA;
-        dr.drawCircle(middles[i], GRAB_RADIUS, ground, ground);
-        const { origin, options } = numberText(middles[i]);
-        dr.drawText(origin, options, c, String(i));
-      } else {
-        // A lit point rests in the pair's yellow, which is the body's color,
-        // so with its ink ring kept the body would pass over it unseen.
-        dr.drawCircle(middles[i], POINT_RADIUS, lit ?? c, lit ?? POINTS_COL_OUTLINE);
-      }
-    }
-  }
+  for (const layer of [COL_POINT, COL_NEIGHBOR, COL_CURSOR, COL_HELD])
+    for (let i = 0; i < n; i++)
+      if (colorOf(i) === layer)
+        drawPoint(dr, middles[i], i, layer, litSlot(ds.lit[i]), numbered);
 
   drawMarks(
     dr,
@@ -292,6 +271,61 @@ export function redrawPoints<P extends Layers, B, M>(
     hint === undefined ? null : stepOf(hint),
   );
   dr.drawUpdate({ x: 0, y: 0, w: size, h: size });
+}
+
+/** Put each point at its pixel; whether any moved. */
+function placePoints(
+  ds: PointsDrawState,
+  n: number,
+  pixel: (i: number) => Point,
+): boolean {
+  let moved = false;
+  for (let i = 0; i < n; i++) {
+    const at = pixel(i);
+    if (ds.x[i] !== at.x || ds.y[i] !== at.y) moved = true;
+    ds.x[i] = at.x;
+    ds.y[i] = at.y;
+  }
+  return moved;
+}
+
+/** Light each point in its tone of the win flash; whether any changed. */
+function lightPoints(
+  ds: PointsDrawState,
+  n: number,
+  tone: (i: number) => WinTone,
+): boolean {
+  let changed = false;
+  for (let i = 0; i < n; i++) {
+    const lit = tone(i);
+    if (ds.lit[i] !== lit) changed = true;
+    ds.lit[i] = lit;
+  }
+  return changed;
+}
+
+/** The flash color a tone lights with, or `null` where it is unlit. */
+const litSlot = (tone: WinTone): number | null => (tone ? winSlot(tone) : null);
+
+/** Point \`i\` in color \`c\`: a body ringed in ink, or its number on a ground. */
+function drawPoint(
+  dr: GameDrawing,
+  middle: Point,
+  i: number,
+  c: number,
+  lit: number | null,
+  numbered: boolean,
+): void {
+  if (numbered) {
+    const ground = lit ?? COL_PLAY_AREA;
+    dr.drawCircle(middle, GRAB_RADIUS, ground, ground);
+    const { origin, options } = numberText(middle);
+    dr.drawText(origin, options, c, String(i));
+    return;
+  }
+  // A lit point rests in the pair's yellow, which is the body's color,
+  // so with its ink ring kept the body would pass over it unseen.
+  dr.drawCircle(middle, POINT_RADIUS, lit ?? c, lit ?? POINTS_COL_OUTLINE);
 }
 
 /** The square, and the frame of the area a point may be in: what is beyond it

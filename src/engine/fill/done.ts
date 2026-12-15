@@ -23,7 +23,12 @@ import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { slotAt, slotClueAt } from "./slots.ts";
-import { marginClueAt, marginPlaceAt, marginSidesOf } from "./value-margin.ts";
+import {
+  type MarginSides,
+  marginClueAt,
+  marginPlaceAt,
+  marginSidesOf,
+} from "./value-margin.ts";
 
 /** The clue of the part holding cell `c` on a board drawn at tile size
  * `ts`, with the box it is drawn in (`FillRender.partClueBox`). */
@@ -219,16 +224,8 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
       // size serves.
       const own = partClue?.(KEY_TILE, b, y * b.w + x) ?? null;
       if (partClue !== null && own !== null) {
-        for (
-          let [px, py] = [x + step[1], y + step[2]];
-          ;
-          px += step[1], py += step[2]
-        ) {
-          if (px < 0 || py < 0 || px >= b.w || py >= b.h) return null;
-          const clue = partClue(KEY_TILE, b, py * b.w + px);
-          if (clue !== null && (clue.kind !== own.kind || clue.k !== own.k))
-            return marked(clue.kind, clue.k);
-        }
+        const next = nextPartClue(partClue, b, x, y, step, own);
+        return next === null ? null : marked(next.kind, next.k);
       }
       // On a board of clues at slots, the clue at that end of the cursor's
       // line.
@@ -242,12 +239,10 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
       // end of the cursor's row (Left, Right) or column (Up, Down): the
       // one value drawn there, or the cursor's value where several are.
       if (marginKinds.length > 0) {
-        const sides = marginSidesOf(module, b);
-        const back = step[1] < 0 || step[2] < 0;
-        const there = back ? sides.start : sides.end;
-        const v = there.length === 1 ? there[0] : b.values[y * b.w + x];
-        if (v === 0 || !there.includes(v)) return null;
-        return atMargin(b, perPlace(step[2] === 0 ? y : b.h + x, v));
+        const v = marginValue(marginSidesOf(module, b), b, x, y, step);
+        return v === null
+          ? null
+          : atMargin(b, perPlace(step[2] === 0 ? y : b.h + x, v));
       }
       const [nx, ny] = [x + step[1], y + step[2]];
       if (nx < 0 || ny < 0 || nx >= b.w || ny >= b.h) return null;
@@ -255,4 +250,41 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
       return clueAtEdge(module, play, b, sp.edgeOf(y * b.w + x, ny * b.w + nx));
     },
   };
+}
+
+/** A key's step: the key, and the way it moves across and down. */
+type KeyStep = readonly [number, number, number];
+
+/** The clue of the next part from `(x, y)` the step's way, across its wall:
+ * the first not the cursor's own; `null` past the board's edge. Its box is
+ * not read, so any tile size serves. */
+function nextPartClue<C>(
+  partClue: PartClueAt<C>,
+  b: FillBoard<C>,
+  x: number,
+  y: number,
+  step: KeyStep,
+  own: { readonly kind: string; readonly k: number },
+): { readonly kind: string; readonly k: number } | null {
+  for (let [px, py] = [x + step[1], y + step[2]]; ; px += step[1], py += step[2]) {
+    if (px < 0 || py < 0 || px >= b.w || py >= b.h) return null;
+    const clue = partClue(KEY_TILE, b, py * b.w + px);
+    if (clue !== null && (clue.kind !== own.kind || clue.k !== own.k)) return clue;
+  }
+}
+
+/** The value whose margin clue the step names at that end of the cursor's row
+ * (Left, Right) or column (Up, Down): the one value drawn there, or the
+ * cursor's value where several are; `null` where it names none. */
+function marginValue<C>(
+  sides: MarginSides,
+  b: FillBoard<C>,
+  x: number,
+  y: number,
+  step: KeyStep,
+): number | null {
+  const back = step[1] < 0 || step[2] < 0;
+  const there = back ? sides.start : sides.end;
+  const v = there.length === 1 ? there[0] : b.values[y * b.w + x];
+  return v === 0 || !there.includes(v) ? null : v;
 }

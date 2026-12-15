@@ -1199,7 +1199,8 @@ Run `npm run metrics` at the start and end of a refactoring change and quote
 the difference. It records duplication (jscpd), runtime import cycles (madge,
 calibrated), dead code (the gate's unused-export check) and function shape
 (biome: cognitive complexity, length and parameter count, each with its
-highest sites, suppressed ones included) into a dated snapshot, and it is not
+highest sites, suppressed ones included, and a test's complexity and
+parameters as the gate holds them) into a dated snapshot, and it is not
 in the gate. File the snapshot under your change, so the archive carries it;
 top-level `metrics/` is for live instruments only.
 

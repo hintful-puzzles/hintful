@@ -476,14 +476,7 @@ function drawTile<C extends Clues<C>>(
     litLines: cx.lineWave,
     chain,
     lattice,
-    ground:
-      cx.opening === null
-        ? null
-        : v === TRAPPED
-          ? "trapped"
-          : v === cx.opening.opens
-            ? "open"
-            : "covered",
+    ground: groundOf(cx, v),
   };
 
   dr.clip(tile);
@@ -523,27 +516,15 @@ function drawTile<C extends Clues<C>>(
   else if (typed && v !== empty && frame.piece === null)
     paintNumeral(alongInk ?? pal.COL_ENTRY, glyph, frame);
   paintEmpty(pal.COL_ENTRY, empty, frame);
-  // A held record's value previewed, where the cell's notes would be.
-  if (lineWord & PREVIEWED)
-    paintNumeral(pal.COL_PREVIEW, glyph, {
-      ...frame,
-      word: word | notesIn(noteWord)[0],
-    });
-  // The empty square's note is its glyph, an X (upstream Salad's); a
-  // square's features are its notes, drawn above.
-  // A hint's strike on a struck part's notes shows them.
-  else if (lineWord & STRUCK_WHOLE && struck === 0 && typeof play.click === "object")
-    paintStrike(pal.COL_STRIKE, play.click.strike?.glyph ?? "?", frame);
-  else if (cx.features === null)
-    paintNotes(
-      alongInk ?? pal.COL_PENCIL,
-      pal.COL_HINT_STRIKE,
-      glyph,
-      frame,
-      pictured ? pieceOf : null,
-      places,
-      labeled,
-    );
+  paintNoteLayer(
+    cx,
+    frame,
+    alongInk,
+    glyph,
+    pictured ? pieceOf : null,
+    places,
+    labeled,
+  );
   paintBreach(frame);
   if (play.dotted === true) paintDot(pal, frame);
   paintBars(frame);
@@ -558,8 +539,73 @@ function drawTile<C extends Clues<C>>(
   if (t.tk & SQUARE_NONE) drawRuledOutCross(dr, tile, pal.COL_SQUARE + 1);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   paintTies(tied, pal.COL_PENCIL, frame);
-  // The cursor is the surface's highlight or its corners (`washesCursor`); a
-  // board of numbers adds a `?` where a key armed it.
+  paintCursors(cx, frame, framed);
+
+  for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
+  dr.unclip();
+  // A wall, a part's or a divider's, lies over the grid line the tile owns.
+  dr.drawUpdate(
+    part === null && play.dividers !== true && !lattice
+      ? { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }
+      : tile,
+  );
+}
+
+/** What the ground of a board that opens its cells shows under cell value
+ * `v`, or `null` on any other board. */
+function groundOf<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  v: number,
+): TileFrame["ground"] {
+  if (cx.opening === null) return null;
+  if (v === TRAPPED) return "trapped";
+  return v === cx.opening.opens ? "open" : "covered";
+}
+
+/** Over a cell's value, its notes: a held record's value previewed where they
+ * would be, the strike a hint makes on a struck part, or the notes. The empty
+ * square's note is its glyph, an X (upstream Salad's); a square's features
+ * are its notes, drawn with its value. */
+function paintNoteLayer<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  frame: TileFrame,
+  alongInk: number | null,
+  glyph: (v: number) => string,
+  pieceOf: Parameters<typeof paintNotes>[4],
+  places: number,
+  labeled: boolean,
+): void {
+  const { pal, play } = cx;
+  const { word, lineWord, noteWord, struck } = frame;
+  if (lineWord & PREVIEWED)
+    paintNumeral(pal.COL_PREVIEW, glyph, {
+      ...frame,
+      word: word | notesIn(noteWord)[0],
+    });
+  else if (lineWord & STRUCK_WHOLE && struck === 0 && typeof play.click === "object")
+    paintStrike(pal.COL_STRIKE, play.click.strike?.glyph ?? "?", frame);
+  else if (cx.features === null)
+    paintNotes(
+      alongInk ?? pal.COL_PENCIL,
+      pal.COL_HINT_STRIKE,
+      glyph,
+      frame,
+      pieceOf,
+      places,
+      labeled,
+    );
+}
+
+/** The cursor: the surface's highlight or its corners (`washesCursor`), a
+ * frame where each note has a place, the edge's, and the key's; a board of
+ * numbers adds a `?` where a key armed it. */
+function paintCursors<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  frame: TileFrame,
+  framed: boolean,
+): void {
+  const { pal, typed } = cx;
+  const { dr, ts, tx, ty, word, noteWord, part } = frame;
   if (word & CURSOR && word & ARMED && typed)
     paintArmed(noteWord & NOTES_MODE ? pal.COL_PENCIL : pal.COL_ENTRY, frame);
   if (word & CURSOR && !pal.washesCursor)
@@ -575,7 +621,7 @@ function drawTile<C extends Clues<C>>(
   if (framed)
     drawThickRectOutline(dr, tx, ty, ts, ts, Math.max(2, ts >> 4), COL_CURSOR);
   paintEdgeCursor(frame);
-  if (t.tk & KEY_CURSOR)
+  if (frame.tint & KEY_CURSOR)
     drawRectCorners(
       dr,
       tx + Math.floor(ts / 2),
@@ -584,15 +630,6 @@ function drawTile<C extends Clues<C>>(
       COL_CURSOR,
       Math.max(2, ts >> 4),
     );
-
-  for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
-  dr.unclip();
-  // A wall, a part's or a divider's, lies over the grid line the tile owns.
-  dr.drawUpdate(
-    part === null && play.dividers !== true && !lattice
-      ? { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }
-      : tile,
-  );
 }
 
 /** Each tile that changed, with the raised values next door over it. */

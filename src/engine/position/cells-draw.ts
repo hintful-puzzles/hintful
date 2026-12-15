@@ -719,21 +719,29 @@ function joinFlags(
   );
 }
 
-/** Paint the board `draw` describes. */
-export function redrawCells<P extends Layers, B, M>(
-  draw: CellsDraw,
+/** What the board shows mid-travel: each square's layers, the token between
+ * two squares of its path, and the piece it pushes. */
+interface TravelView {
+  readonly travel: Travel | null;
+  /** What square `c` of `layer` shows. */
+  readonly shown: (layer: string, c: number) => number;
+  /** Where the traveling token is, in squares, or `null` at rest. */
+  readonly token: Point | null;
+  /** The pushed piece, while it is on its way. */
+  readonly piece: {
+    readonly at: Point;
+    readonly paints: ReturnType<typeof paintsOf>;
+    readonly code: number;
+  } | null;
+}
+
+function travelViewOf<P extends Layers, B, M>(
+  layers: CellsDraw["cells"]["layers"],
   travelOf: TravelOf,
-  isLost: (state: PositionState<P, B>) => boolean,
-  dr: GameDrawing,
-  ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
-): void {
-  const { state, prev, ui, flash, hint, animTime, dir } = frame;
-  const { w, h } = state.board;
-  const { layers, mover } = draw.cells;
-  const ts = ds.tileSize;
-  const b = border(ts);
-  const token = mover === null ? null : state.position[mover];
+): TravelView {
+  const { state, prev, animTime, dir } = frame;
+  const { w } = state.board;
   // Mid-travel, the token is between two squares of its path and each square
   // that changed keeps what it was until the token reaches it, one off the
   // path until it arrives. A pushed piece leaves its square as the token
@@ -763,8 +771,7 @@ export function redrawCells<P extends Layers, B, M>(
     y: Math.floor(a / w) * (1 - k) + Math.floor(z / w) * k,
   });
   const i = Math.min(Math.floor(f), steps - 1);
-  const { x: tx, y: ty } =
-    travel === null ? { x: 0, y: 0 } : pointAt(path[i], path[i + 1], f - i);
+  const token = travel === null ? null : pointAt(path[i], path[i + 1], f - i);
   // The pushed piece, while it is on its way: what its square's layers that
   // the push changes painted there before.
   const piece = (() => {
@@ -780,14 +787,17 @@ export function redrawCells<P extends Layers, B, M>(
       code: codeOf(changed, before) + 1,
     };
   })();
-  const lost = isLost(state) && frame.prev === null;
-  const named = stepMarks(hint ?? frame.deadEnd);
-  const marked = markFlags(draw, named, w, h);
-  const paints = Array.from({ length: w * h }, (_, c) =>
-    paintsOf(layers, (l) => shown(l, c)),
-  );
-  const walls = (x: number, y: number): boolean =>
-    x >= 0 && y >= 0 && paints[y * w + x].some((p) => p.painter === "wall");
+  return { travel, shown, token, piece };
+}
+
+/** The way the token is aimed on a settled board, and the way the hint sends
+ * it, -1 for none. */
+function aimOf<P extends Layers, B, M>(
+  frame: Frame<PositionState<P, B>, PositionUi, M>,
+  token: Layers[string] | null,
+): { aim: number; hinted: number } {
+  const { ui, hint } = frame;
+  const { w } = frame.state.board;
   // On a settled board, the swipe the player is aiming, else the way the hint
   // sends the token: toward the square it rings.
   const settled = frame.prev === null;
@@ -797,7 +807,35 @@ export function redrawCells<P extends Layers, B, M>(
     ring === undefined || (ui.aim !== null && ui.aim !== undefined)
       ? -1
       : octantOf(ring.x - (at % w), ring.y - Math.floor(at / w));
-  const aim = settled ? (ui.aim ?? hinted) : -1;
+  return { aim: settled ? (ui.aim ?? hinted) : -1, hinted };
+}
+
+/** Paint the board `draw` describes. */
+export function redrawCells<P extends Layers, B, M>(
+  draw: CellsDraw,
+  travelOf: TravelOf,
+  isLost: (state: PositionState<P, B>) => boolean,
+  dr: GameDrawing,
+  ds: PositionDrawState,
+  frame: Frame<PositionState<P, B>, PositionUi, M>,
+): void {
+  const { state, ui, flash, hint } = frame;
+  const { w, h } = state.board;
+  const { layers, mover } = draw.cells;
+  const ts = ds.tileSize;
+  const b = border(ts);
+  const token = mover === null ? null : state.position[mover];
+  const { travel, shown, token: moving, piece } = travelViewOf(layers, travelOf, frame);
+  const lost = isLost(state) && frame.prev === null;
+  const named = stepMarks(hint ?? frame.deadEnd);
+  const marked = markFlags(draw, named, w, h);
+  const paints = Array.from({ length: w * h }, (_, c) =>
+    paintsOf(layers, (l) => shown(l, c)),
+  );
+  const walls = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && paints[y * w + x].some((p) => p.painter === "wall");
+  const settled = frame.prev === null;
+  const { aim, hinted } = aimOf(frame, token);
   // The run a drag aims, from the square it drags to the one it ends on.
   const run = settled && ui.run && ui.run.from >= 0 ? ui.run : null;
   const middle = (c: number): Point => ({
@@ -830,7 +868,7 @@ export function redrawCells<P extends Layers, B, M>(
         : null;
     const key = (p: Point | null): number =>
       p === null ? 0 : ((p.x + ts) << 12) | (p.y + ts) | (1 << 24);
-    const ball = travel === null ? null : near({ x: tx, y: ty });
+    const ball = moving === null ? null : near(moving);
     const pushed = piece === null ? null : near(piece.at);
     if (
       !ds.tiles.changed(

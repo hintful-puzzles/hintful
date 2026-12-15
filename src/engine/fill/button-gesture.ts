@@ -50,18 +50,7 @@ export function buttonGesture<C extends Clues<C>>(
       return move.probe.map((s) =>
         click(geometry.pointAt(b, ds, slotPoint(b.w, b.h, s), ui)),
       );
-    // A square an earlier press's flood opened takes none: a press there
-    // would chord.
-    const presses: PointerAction[] = [];
-    let now = b;
-    for (const c of move.probe) {
-      if (now.values[c] === module.probed?.opens) continue;
-      presses.push(click(at(c)));
-      // The first press of a board with no answer yet deals it.
-      if (now.undealt !== null) break;
-      now = applyMove(module, now, { probe: [c] });
-    }
-    return presses;
+    return probePresses(module, b, move.probe, at);
   }
   if (move.check !== undefined)
     return [click(geometry.pointAt(b, ds, { x: -1, y: -1 }, ui))];
@@ -88,25 +77,8 @@ export function buttonGesture<C extends Clues<C>>(
   // makes the step's board.
   const claim = input.claim;
   if (claim !== null) {
-    const after = applyMove(module, b, move);
-    const claims = claimsOf(module, after, spaceOf(module, after));
-    for (const q of new Set(claims?.owner ?? [])) {
-      if (q < 0) continue;
-      const box = claimBox(claims?.owner ?? new Int32Array(0), q, b.w);
-      if (box === null || !touches(box)) continue;
-      const dragged = claim.gesture(b, ui, ds, box, after);
-      if (dragged !== null) return dragged;
-    }
-  }
-  /** Whether an edge the step sets has a square in box `r`. */
-  function touches(r: Rect): boolean {
-    const sp = spaceOf(module, b);
-    for (let i = 0; i < set.length; i += 2)
-      for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]]) {
-        const [x, y] = [c % b.w, Math.floor(c / b.w)];
-        if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
-      }
-    return false;
+    const dragged = claimDrag(module, claim, b, ui, ds, move);
+    if (dragged !== null) return dragged;
   }
   const clicks: Point[] = [];
   const placed = move.square ?? [];
@@ -153,4 +125,57 @@ export function buttonGesture<C extends Clues<C>>(
   ];
   if (ties.length > 0) return ui.pencilMode === true ? ties : toggled(ties);
   return ui.pencilMode === true ? toggled(actions) : actions;
+}
+
+/** A press on each square a probe opens, but one an earlier press's flood
+ * opened, where a press would chord. */
+function probePresses<C extends Clues<C>>(
+  module: BornModule<C>,
+  b: FillBoard<C>,
+  probe: readonly number[],
+  at: (c: number) => Point,
+): PointerAction[] {
+  const presses: PointerAction[] = [];
+  let now = b;
+  for (const c of probe) {
+    if (now.values[c] === module.probed?.opens) continue;
+    presses.push(click(at(c)));
+    // The first press of a board with no answer yet deals it.
+    if (now.undealt !== null) break;
+    now = applyMove(module, now, { probe: [c] });
+  }
+  return presses;
+}
+
+/** A step that leaves a part claimed is a drag across it, where that drag
+ * makes the step's board; `null` where none does. */
+function claimDrag<C extends Clues<C>>(
+  module: BornModule<C>,
+  claim: NonNullable<FillInput<C, FillDrawState>["claim"]>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  ds: FillDrawState,
+  move: Edit,
+): PointerAction[] | null {
+  const set = move.set ?? [];
+  const sp = spaceOf(module, b);
+  /** Whether an edge the step sets has a square in box `r`. */
+  const touches = (r: Rect): boolean => {
+    for (let i = 0; i < set.length; i += 2)
+      for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]]) {
+        const [x, y] = [c % b.w, Math.floor(c / b.w)];
+        if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
+      }
+    return false;
+  };
+  const after = applyMove(module, b, move);
+  const claims = claimsOf(module, after, spaceOf(module, after));
+  for (const q of new Set(claims?.owner ?? [])) {
+    if (q < 0) continue;
+    const box = claimBox(claims?.owner ?? new Int32Array(0), q, b.w);
+    if (box === null || !touches(box)) continue;
+    const dragged = claim.gesture(b, ui, ds, box, after);
+    if (dragged !== null) return dragged;
+  }
+  return null;
 }

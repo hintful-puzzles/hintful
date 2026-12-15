@@ -356,29 +356,14 @@ function checkEnds(d: Description, env: Env, p: PlayJson): void {
   }
 }
 
-/**
- * `play`, the engine's `FillPlay`, from the description's `play:`: its link
- * named by the clue kind the cell mark names. Nothing where there is no
- * `play:`. A button whose value the player cannot place, or a link that is
- * not the cell mark naming a clue, is refused.
- */
-export function playOf(
-  json: DescriptionJson,
-  d: Description,
-  env: Env,
-  measured: (e: Expr) => Expr,
-): string[] {
-  const p = json.play;
-  const glyphClues = glyphCluesOf(json);
-  if (p === undefined) return [];
-  // The schema gives a board of buttons all three, and one of numbers none.
-  const values = p.values ?? {};
-  checkValues(json, p, values);
-  checkKeypad(json, d, env, p);
-  checkNumbers(json, d, p);
-  const dotted = p.dealt === undefined ? false : dealtDotted(json, p.dealt);
-  if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
-  if (p.reasoning !== undefined) checkReasoning(json, d, p.reasoning);
+/** The play the engine reads: the description's `play:`, less what the
+ * compiler checks or compiles to functions of its own, and with the notes,
+ * dots and noted marks it found. */
+function plainPlayOf(
+  p: PlayJson,
+  noted: ReturnType<typeof notedMarks>,
+  { notes, fullNotes, dotted }: { notes: boolean; fullNotes: boolean; dotted: boolean },
+) {
   const {
     links: _links,
     mirrored: _mirrored,
@@ -408,46 +393,8 @@ export function playOf(
     noted: _noted,
     ...rest
   } = p;
-  checkLifted(json, d, p);
-  checkClick(p);
-  checkClosed(json, d, p);
-  checkAlone(json, p);
-  checkPicks(json, d, p);
-  checkSets(json, p);
-  checkLines(json, d, p);
-  checkCarries(d, p);
-  checkFollow(d, p);
-  checkWhole(json, whole);
-  checkTurns(json, d, p);
-  if (rest.covers !== undefined && values[rest.covers.value] === undefined)
-    throw new CompileError(
-      `play covers: ${rest.covers.value} is not a value the player places`,
-    );
-  const linked = linksOf(json, d, env);
-  const { notes, fullNotes, distinctParts } = notesOf(json, d, env);
-  // Features want notes kept full before the walk's steps are asked for.
-  checkFeatures(p.numbers, fullNotes);
-  // Notes beside rows are dealt full too, and see no value placed, so their
-  // walk has no step about an unnoted cell or a note to clean.
-  const rows = probedKinds(json).some((k) => json.clues?.[k].probed?.row !== undefined);
-  if (notes) checkWalkSteps(json, d, distinctParts, fullNotes || rows);
-  checkSigns(p, d, env);
-  checkGaps(p, d, env);
-  checkDone(d, env, p);
-  checkEnds(d, env, p);
-  // A selection is the typed board's: a board of buttons drags a sweep.
-  if (p.select !== undefined && p.numbers === undefined)
-    throw new CompileError(
-      "play select: a selection is typed into, and play has no `numbers`",
-    );
-  checkCarry(p);
-  checkBeneath(json, d, measured);
-  checkSquareLines(p, json, d);
-  if (p.cornerCrosses !== undefined && json.variations?.[p.cornerCrosses] === undefined)
-    throw new CompileError(`play cornerCrosses: no variation ${p.cornerCrosses}`);
   const features = rest.numbers?.features;
-  const noted = notedMarks(json);
-  const plainPlay = {
+  return {
     ...rest,
     ...(noted === null ? {} : { noted }),
     // A feature's formula is compiled to `featuresOf`; the engine reads the
@@ -503,8 +450,10 @@ export function playOf(
           })),
         }),
   };
-  const play = linked === null ? plainPlay : { ...plainPlay, links: linked };
-  const margins = marginsOf(d, env, labels?.start !== undefined);
+}
+
+/** The rules over a dealt partition's parts, by name. */
+function partRulesOf(json: DescriptionJson, env: Env): string[] {
   // A rule over a dealt partition's parts breaks at the cells it counts, which
   // may happen to lie in a row and still are no run.
   const overParts = (src: string): boolean => {
@@ -512,10 +461,78 @@ export function playOf(
     const of = e.k === "quant" ? e.binders[0]?.of : undefined;
     return of?.k === "name" && env.regions.has(of.name);
   };
-  const partRules = [
+  return [
     ...(json.shape ?? []).flatMap((s, i) => (overParts(s) ? [`shape.${i}`] : [])),
     ...Object.entries(json.rules ?? {}).flatMap(([n, s]) => (overParts(s) ? [n] : [])),
   ];
+}
+
+/**
+ * `play`, the engine's `FillPlay`, from the description's `play:`: its link
+ * named by the clue kind the cell mark names. Nothing where there is no
+ * `play:`. A button whose value the player cannot place, or a link that is
+ * not the cell mark naming a clue, is refused.
+ */
+export function playOf(
+  json: DescriptionJson,
+  d: Description,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const p = json.play;
+  const glyphClues = glyphCluesOf(json);
+  if (p === undefined) return [];
+  // The schema gives a board of buttons all three, and one of numbers none.
+  const values = p.values ?? {};
+  checkValues(json, p, values);
+  checkKeypad(json, d, env, p);
+  checkNumbers(json, d, p);
+  const dotted = p.dealt === undefined ? false : dealtDotted(json, p.dealt);
+  if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
+  if (p.reasoning !== undefined) checkReasoning(json, d, p.reasoning);
+  const { whole, wash, walls, lines, trace, finished, closed, highlights } = p;
+  checkLifted(json, d, p);
+  checkClick(p);
+  checkClosed(json, d, p);
+  checkAlone(json, p);
+  checkPicks(json, d, p);
+  checkSets(json, p);
+  checkLines(json, d, p);
+  checkCarries(d, p);
+  checkFollow(d, p);
+  checkWhole(json, whole);
+  checkTurns(json, d, p);
+  if (p.covers !== undefined && values[p.covers.value] === undefined)
+    throw new CompileError(
+      `play covers: ${p.covers.value} is not a value the player places`,
+    );
+  const linked = linksOf(json, d, env);
+  const { notes, fullNotes, distinctParts } = notesOf(json, d, env);
+  // Features want notes kept full before the walk's steps are asked for.
+  checkFeatures(p.numbers, fullNotes);
+  // Notes beside rows are dealt full too, and see no value placed, so their
+  // walk has no step about an unnoted cell or a note to clean.
+  const rows = probedKinds(json).some((k) => json.clues?.[k].probed?.row !== undefined);
+  if (notes) checkWalkSteps(json, d, distinctParts, fullNotes || rows);
+  checkSigns(p, d, env);
+  checkGaps(p, d, env);
+  checkDone(d, env, p);
+  checkEnds(d, env, p);
+  // A selection is the typed board's: a board of buttons drags a sweep.
+  if (p.select !== undefined && p.numbers === undefined)
+    throw new CompileError(
+      "play select: a selection is typed into, and play has no `numbers`",
+    );
+  checkCarry(p);
+  checkBeneath(json, d, measured);
+  checkSquareLines(p, json, d);
+  if (p.cornerCrosses !== undefined && json.variations?.[p.cornerCrosses] === undefined)
+    throw new CompileError(`play cornerCrosses: no variation ${p.cornerCrosses}`);
+  const features = p.numbers?.features;
+  const plainPlay = plainPlayOf(p, notedMarks(json), { notes, fullNotes, dotted });
+  const play = linked === null ? plainPlay : { ...plainPlay, links: linked };
+  const margins = marginsOf(d, env, p.labels?.start !== undefined);
+  const partRules = partRulesOf(json, env);
   return [
     ...boardDomainOf(d, env, measured),
     ...repeatOf(d, env, measured),
@@ -560,6 +577,27 @@ export function playOf(
           " * of the notes reads a value's places in. */",
           `export const distinctParts = ${JSON.stringify(distinctParts)} as const;`,
         ]),
+    ...menuLinesOf(json, p, env),
+  ];
+}
+
+/** The labels, the preset menu, the bounds and the hint's marks, as the
+ * module writes them. */
+function menuLinesOf(json: DescriptionJson, p: PlayJson, env: Env): string[] {
+  const {
+    labels,
+    boards,
+    hintMarks,
+    default: byDefault,
+    defaultTier,
+    boardTiers,
+    boardSkips,
+    variants,
+    more,
+    boardNames,
+    bounds,
+  } = p;
+  return [
     ...labelsOf(labels, env),
     ...(boards === undefined
       ? []

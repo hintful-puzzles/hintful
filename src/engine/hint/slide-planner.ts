@@ -461,20 +461,17 @@ function bidirectionalPlan(
     return path;
   };
 
-  while (fwdDepth + bwdDepth < caps.maxDepth) {
-    const fwdSize = fwd.count - fwdFrom;
-    const bwdSize = bwd.count - bwdFrom;
-    if (fwdSize === 0 || bwdSize === 0) break;
-
-    const forward = fwdSize <= bwdSize;
+  /** Expand one level of a side, the frontier `[from, until)`, to `depth`:
+   * the cheapest meet it turns up, `null` where none, or `"out"` where the
+   * states ran out. */
+  const expandLevel = (
+    forward: boolean,
+    from: number,
+    until: number,
+    depth: number,
+  ): { fwd: number; bwd: number } | null | "out" => {
     const side = forward ? fwd : bwd;
     const other = forward ? bwd : fwd;
-    const from = forward ? fwdFrom : bwdFrom;
-    // The frontier is the level just appended, so it is the contiguous index
-    // range [from, count) — read once, before this level starts appending to it.
-    const until = side.count;
-    const depth = (forward ? fwdDepth : bwdDepth) + 1;
-
     // Collect every meet this level turns up, so the cheapest can be taken once
     // the level is done (see the note above — this is what makes it shortest).
     let bestFwd = -1;
@@ -489,7 +486,7 @@ function bidirectionalPlan(
       // Abandoning mid-level means giving up rather than answering, because a meet
       // found before the level is finished is not guaranteed to be the cheapest,
       // and a path one move too long is worse than no path at all (see above).
-      if (fwd.count + bwd.count >= caps.maxStates) return null;
+      if (fwd.count + bwd.count >= caps.maxStates) return "out";
 
       side.read(ni, packed);
       packer.unpack(packed, 0, node);
@@ -511,7 +508,25 @@ function bidirectionalPlan(
       }
     }
 
-    if (bestFwd >= 0) return joinPaths(bestFwd, bestBwd);
+    return bestFwd >= 0 ? { fwd: bestFwd, bwd: bestBwd } : null;
+  };
+
+  while (fwdDepth + bwdDepth < caps.maxDepth) {
+    const fwdSize = fwd.count - fwdFrom;
+    const bwdSize = bwd.count - bwdFrom;
+    if (fwdSize === 0 || bwdSize === 0) break;
+
+    const forward = fwdSize <= bwdSize;
+    const side = forward ? fwd : bwd;
+    const from = forward ? fwdFrom : bwdFrom;
+    // The frontier is the level just appended, so it is the contiguous index
+    // range [from, count) — read once, before this level starts appending to it.
+    const until = side.count;
+    const depth = (forward ? fwdDepth : bwdDepth) + 1;
+
+    const met = expandLevel(forward, from, until, depth);
+    if (met === "out") return null;
+    if (met !== null) return joinPaths(met.fwd, met.bwd);
 
     if (forward) {
       fwdFrom = until;

@@ -8,6 +8,7 @@ import { type Edge, edge, other } from "./numbers_loops.ts";
 import {
   type Adj,
   And,
+  type Answer,
   Atom,
   type B,
   Connected,
@@ -356,64 +357,7 @@ export function pathGame(w: number, h: number, mode: string, top = 4): Game<Path
     ),
   );
 
-  const verify: Verify = (a) => {
-    const ln = a["line"];
-    const cl = a["clue"];
-    const vals = cells.map((c) => cl.at(c));
-    const k = Math.max(...vals);
-    if (mode === "path") {
-      const got = vals.filter((v) => v !== 0).sort((p, q) => p - q);
-      if (got.length !== k || !got.every((v, i) => v === i + 1)) return false;
-    }
-    if (
-      mode === "pairs" &&
-      range(1, top + 1).some(
-        (n) => ![0, 2].includes(vals.filter((v) => v === n).length),
-      )
-    )
-      return false;
-    for (const c of cells) {
-      const want = !cl.at(c)
-        ? 2
-        : mode === "pairs" || cl.at(c) === 1 || cl.at(c) === k
-          ? 1
-          : 2;
-      if (at.at(c).reduce((t, e) => t + ln.at(e), 0) !== want) return false;
-    }
-    const nb = dictOf(cells, (c) =>
-      at
-        .at(c)
-        .filter((e) => ln.at(e))
-        .map((e) => other(e, c)),
-    );
-    for (const comp of comps(cells, nb, () => true)) {
-      const es = edges.filter((e) => ln.at(e) && comp.includes(e[0]));
-      if (es.length !== comp.length - 1) return false;
-      const ends = comp.filter((c) => cl.at(c));
-      // walk the piece from each numbered square to the next numbered one
-      for (const s of ends)
-        for (const first of nb.at(s)) {
-          let prev = s;
-          let cur = first;
-          while (!cl.at(cur)) {
-            const nxt = nb.at(cur).filter((x) => x !== prev);
-            if (nxt.length === 0) break;
-            prev = cur;
-            cur = nxt[0];
-          }
-          if (cl.at(cur)) {
-            const p = cl.at(s);
-            const q = cl.at(cur);
-            if (
-              (mode === "path" && Math.abs(p - q) !== 1) ||
-              (mode === "pairs" && p !== q)
-            )
-              return false;
-          }
-        }
-    }
-    return true;
-  };
+  const verify: Verify = (a) => pathAnswerHolds({ a, mode, top, cells, edges, at });
 
   const name = `${mode === "path" ? "Path" : "Pairs"} ${w}x${h}`;
   return new Game(name, rules, consistent, { line, clue }, verify, {
@@ -427,6 +371,92 @@ export function pathGame(w: number, h: number, mode: string, top = 4): Game<Path
     fits,
     adj,
   });
+}
+
+/** A Path or Pairs answer, with its board. */
+interface PathAnswer {
+  readonly a: Answer;
+  readonly mode: string;
+  readonly top: number;
+  readonly cells: readonly Cell[];
+  readonly edges: readonly Edge[];
+  readonly at: Dict<Cell, Edge[]>;
+}
+
+/** Whether a Path or Pairs answer keeps the rules: its numbers dealt as the
+ * mode deals them, each square taking its lines, and each piece a tree whose
+ * numbers joined by a line fit. */
+function pathAnswerHolds(p: PathAnswer): boolean {
+  const { a, mode, cells, edges, at } = p;
+  const ln = a["line"];
+  const cl = a["clue"];
+  const vals = cells.map((c) => cl.at(c));
+  const k = Math.max(...vals);
+  if (!numbersDealt(mode, vals, k, p.top)) return false;
+  for (const c of cells) {
+    const want = !cl.at(c)
+      ? 2
+      : mode === "pairs" || cl.at(c) === 1 || cl.at(c) === k
+        ? 1
+        : 2;
+    if (at.at(c).reduce((t, e) => t + ln.at(e), 0) !== want) return false;
+  }
+  const nb = dictOf(cells, (c) =>
+    at
+      .at(c)
+      .filter((e) => ln.at(e))
+      .map((e) => other(e, c)),
+  );
+  for (const comp of comps(cells, nb, () => true)) {
+    const es = edges.filter((e) => ln.at(e) && comp.includes(e[0]));
+    if (es.length !== comp.length - 1) return false;
+    if (!joinedFit(mode, cl, nb, comp)) return false;
+  }
+  return true;
+}
+
+/** Path's numbers are 1 to the highest once each, Pairs' each on two squares. */
+function numbersDealt(
+  mode: string,
+  vals: readonly number[],
+  k: number,
+  top: number,
+): boolean {
+  if (mode === "path") {
+    const got = vals.filter((v) => v !== 0).sort((p, q) => p - q);
+    if (got.length !== k || !got.every((v, i) => v === i + 1)) return false;
+  }
+  return !(
+    mode === "pairs" &&
+    range(1, top + 1).some((n) => ![0, 2].includes(vals.filter((v) => v === n).length))
+  );
+}
+
+/** Whether every two numbers of a piece joined through unnumbered squares fit:
+ * the piece walked from each numbered square to the next numbered one. */
+function joinedFit(
+  mode: string,
+  cl: Dict<Elem, number>,
+  nb: Dict<Cell, Cell[]>,
+  comp: readonly Cell[],
+): boolean {
+  for (const s of comp.filter((c) => cl.at(c)))
+    for (const first of nb.at(s)) {
+      let prev = s;
+      let cur = first;
+      while (!cl.at(cur)) {
+        const nxt = nb.at(cur).filter((x) => x !== prev);
+        if (nxt.length === 0) break;
+        prev = cur;
+        cur = nxt[0];
+      }
+      if (!cl.at(cur)) continue;
+      const p = cl.at(s);
+      const q = cl.at(cur);
+      if ((mode === "path" && Math.abs(p - q) !== 1) || (mode === "pairs" && p !== q))
+        return false;
+    }
+  return true;
 }
 
 /** Path's rungs, general in `takes` and `fits`: each reads them from the game

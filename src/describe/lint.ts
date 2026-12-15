@@ -399,49 +399,58 @@ function wordDefects(c: StatedClauses, moveRing = false, keepsIsOut = false): st
           if (m !== null)
             out.add(`${part} says "${m[0]}", a retired phrase: "${whole}"`);
         }
-        // Literal words between references, as the render lints them.
-        let lit = "";
-        const lits: string[] = [];
-        for (const i of items)
-          if ("text" in i) lit += i.text;
-          else {
-            lits.push(lit);
-            lit = "";
-          }
-        lits.push(lit);
-        for (const l of lits) {
+        for (const l of literalsOf(items)) {
           const why = unboundDefect(l);
           if (why !== null) out.add(`${part}: ${why}`);
         }
-        // A deictic noun said in two roles does not say which is which.
-        const refs = items.filter(
-          (i): i is Extract<Item, { role: string }> => "role" in i,
-        );
-        const deictic = new Map<string, Set<string>>();
-        for (const r of refs) {
-          const noun = /^(?:this|these|those|that)\s+(.+)$/i.exec(r.words)?.[1];
-          if (noun === undefined) continue;
-          const key = noun.toLowerCase().replace(/s$/, "");
-          deictic.set(key, (deictic.get(key) ?? new Set()).add(r.role));
-        }
-        for (const r of refs) {
-          const role = DRAWN[r.role];
-          const adj = adjectiveDefect(role, r.words);
-          if (adj !== null) out.add(`${part}: ${adj}`);
-          // A ring of sort `move` is the move itself, as the voice draws it.
-          const kind = moveRing && r.role === "ring" ? "move" : "cell";
-          const why = judge(
-            { kind: { name: kind, key: String } },
-            r.words,
-            null,
-            (noun) => (deictic.get(noun)?.size ?? 0) > 1,
-          );
-          if (why !== null)
-            out.add(`${part}: its ${r.role} reference "${r.words}" ${why}`);
-        }
+        for (const why of referenceDefects(items, moveRing)) out.add(`${part}: ${why}`);
       }
     }
   return [...out];
+}
+
+/** The literal words between references, as the render lints them. */
+function literalsOf(items: readonly Item[]): string[] {
+  let lit = "";
+  const lits: string[] = [];
+  for (const i of items)
+    if ("text" in i) lit += i.text;
+    else {
+      lits.push(lit);
+      lit = "";
+    }
+  lits.push(lit);
+  return lits;
+}
+
+/** What is wrong with a form's references: an adjective, or words the judge
+ * refuses. */
+function referenceDefects(items: readonly Item[], moveRing: boolean): string[] {
+  const out: string[] = [];
+  const refs = items.filter((i): i is Extract<Item, { role: string }> => "role" in i);
+  // A deictic noun said in two roles does not say which is which.
+  const deictic = new Map<string, Set<string>>();
+  for (const r of refs) {
+    const noun = /^(?:this|these|those|that)\s+(.+)$/i.exec(r.words)?.[1];
+    if (noun === undefined) continue;
+    const key = noun.toLowerCase().replace(/s$/, "");
+    deictic.set(key, (deictic.get(key) ?? new Set()).add(r.role));
+  }
+  for (const r of refs) {
+    const role = DRAWN[r.role];
+    const adj = adjectiveDefect(role, r.words);
+    if (adj !== null) out.push(adj);
+    // A ring of sort `move` is the move itself, as the voice draws it.
+    const kind = moveRing && r.role === "ring" ? "move" : "cell";
+    const why = judge(
+      { kind: { name: kind, key: String } },
+      r.words,
+      null,
+      (noun) => (deictic.get(noun)?.size ?? 0) > 1,
+    );
+    if (why !== null) out.push(`its ${r.role} reference "${r.words}" ${why}`);
+  }
+  return out;
 }
 
 /** Every wording a description states, each named by where. */

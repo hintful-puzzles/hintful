@@ -940,6 +940,37 @@ function speaksOn(name: string, id: string, rungs: readonly string[]): boolean {
   return false;
 }
 
+/** Hold one step's narration to its game's rungs, the hard ceiling, and the
+ * limit or a reason for passing it. */
+function lintStep(
+  name: string,
+  game: (typeof SHARE_GAMES)[number][1],
+  where: string,
+  step: HintStep<unknown>,
+): void {
+  const text = step.explanation;
+  // The same walk holds a step's rung to the game's list: a
+  // step built outside the typed path could carry any string.
+  expect(
+    game.hint.rungs ?? [],
+    `${name} ${where}: "${text}" is of a rung hintRungs does not list`,
+  ).toContain(step.rung);
+  expect(
+    text.length,
+    `${name} ${where}: "${text}" is over the hard ceiling of ${MAX_NARRATION_CHARS}`,
+  ).toBeLessThanOrEqual(MAX_NARRATION_CHARS);
+  if (text.length <= NARRATION_LIMIT) return;
+  // A description's wording says why beside it (`long:`).
+  if (step.words instanceof Sentence && step.words.long !== null) return;
+  const entry = LONG_NARRATIONS.findIndex(
+    (e) => e.games.includes(name) && e.rungs.includes(step.rung),
+  );
+  expect(
+    entry,
+    `${name} ${where}: "${text}" (rung ${step.rung}) is ${text.length} characters, over ${NARRATION_LIMIT}. Shorten it; or where its description states it, say why it needs the room with long: beside the wording; or else list the rung in LONG_NARRATIONS with the reason.`,
+  ).toBeGreaterThanOrEqual(0);
+}
+
 describe("hint narration stays readable at a glance", () => {
   for (const [name, game] of SHARE_GAMES) {
     it(`${name}: every step within ${NARRATION_LIMIT} characters, or ledgered`, () => {
@@ -960,28 +991,8 @@ describe("hint narration stays readable at a glance", () => {
             const res = game.hint.plan(state, aux);
             if (!res?.ok) break;
             for (const step of res.steps) {
-              const text = step.explanation;
               linted++;
-              // The same walk holds a step's rung to the game's list: a
-              // step built outside the typed path could carry any string.
-              expect(
-                game.hint.rungs ?? [],
-                `${name} ${label}/${seed}: "${text}" is of a rung hintRungs does not list`,
-              ).toContain(step.rung);
-              expect(
-                text.length,
-                `${name} ${label}/${seed}: "${text}" is over the hard ceiling of ${MAX_NARRATION_CHARS}`,
-              ).toBeLessThanOrEqual(MAX_NARRATION_CHARS);
-              if (text.length <= NARRATION_LIMIT) continue;
-              // A description's wording says why beside it (`long:`).
-              if (step.words instanceof Sentence && step.words.long !== null) continue;
-              const entry = LONG_NARRATIONS.findIndex(
-                (e) => e.games.includes(name) && e.rungs.includes(step.rung),
-              );
-              expect(
-                entry,
-                `${name} ${label}/${seed}: "${text}" (rung ${step.rung}) is ${text.length} characters, over ${NARRATION_LIMIT}. Shorten it; or where its description states it, say why it needs the room with long: beside the wording; or else list the rung in LONG_NARRATIONS with the reason.`,
-              ).toBeGreaterThanOrEqual(0);
+              lintStep(name, game, `${label}/${seed}`, step);
             }
             // Walk on through the whole plan, not just its first step: the
             // aim is the sentences deeper in the game, cheaply.

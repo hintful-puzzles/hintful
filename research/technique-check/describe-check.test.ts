@@ -210,6 +210,30 @@ async function checkAll(
   return { failed: bad, held, whole, boards: boardsAsked };
 }
 
+/** Say which world or clue kind no board of an order can hold, which goes
+ * unchecked there: the verdicts alone would not say. */
+async function noteUnchecked(worlds: ReturnType<typeof worldsOf>): Promise<void> {
+  for (const { where, d } of worlds)
+    for (const order of ORDERS)
+      for (const sizes of sizings(d, order)) {
+        const at = [where, ...[...sizes].map(([n, v]) => sizeLabel(order, n, v))].join(
+          " ",
+        );
+        trace(`..  ${at}: whether any board of order ${order} has an answer`);
+        const cells = await regionCells(d, order, sizes);
+        if (!(await hasAnswer(d, order, sizes, cells))) {
+          say(
+            `--  ${at}: no board of order ${order} has an answer, so nothing is checked there`,
+          );
+          continue;
+        }
+        for (const kind of await impossibleKinds(d, order, sizes, cells))
+          say(
+            `--  ${at.padEnd(10)} no board of order ${order} holds a ${kind} clue, so no reading of one is checked there`,
+          );
+      }
+}
+
 /** The shares of {@link CHECK_BUDGET_MS} by which a technique's whole proof,
  * and then its asking on sampled boards, stop: the rest is its plants'. */
 const WHOLE = 0.4;
@@ -337,29 +361,7 @@ it("the techniques the app compiles are sound, and each planted defect is not", 
     }
     if (!isFormal(file) || file.techniques === undefined) continue;
     const worlds = worldsOf(file, libraries, say);
-    // A world or a clue kind no board of an order can hold goes unchecked
-    // there, which the verdicts alone would not say.
-    const note = say;
-    for (const { where, d } of worlds)
-      for (const order of ORDERS)
-        for (const sizes of sizings(d, order)) {
-          const at = [
-            where,
-            ...[...sizes].map(([n, v]) => sizeLabel(order, n, v)),
-          ].join(" ");
-          trace(`..  ${at}: whether any board of order ${order} has an answer`);
-          const cells = await regionCells(d, order, sizes);
-          if (!(await hasAnswer(d, order, sizes, cells))) {
-            note(
-              `--  ${at}: no board of order ${order} has an answer, so nothing is checked there`,
-            );
-            continue;
-          }
-          for (const kind of await impossibleKinds(d, order, sizes, cells))
-            note(
-              `--  ${at.padEnd(10)} no board of order ${order} holds a ${kind} clue, so no reading of one is checked there`,
-            );
-        }
+    await noteUnchecked(worlds);
     const own = new Set(
       worlds.flatMap(({ d }) =>
         d.techniques

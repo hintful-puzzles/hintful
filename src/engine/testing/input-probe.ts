@@ -912,33 +912,38 @@ export function canceledPresses(game: AnyGame, id: string): CanceledPresses {
   let canceled = 0;
   let moved = 0;
   const left: string[] = [];
+  /** Press at `p`, drag to `q` where given, and cancel: what the cancel
+   * left behind, or `null` where it left nothing or the press was
+   * declined. */
+  const cancelAt = (
+    p: Point,
+    button: (typeof buttons)[number],
+    q: Point | null,
+  ): string | null => {
+    const before = { held: b.held(), moves: b.moves() };
+    if (!m.processInput(p.x, p.y, button.press)) {
+      // Declined: the view sends the release at once and tracks nothing.
+      m.processInput(p.x, p.y, button.release);
+      return null;
+    }
+    if (q !== null) m.processInput(q.x, q.y, button.drag);
+    m.cancelPress();
+    canceled++;
+    if (q !== null) moved++;
+    if (b.moves() !== before.moves) return "a move was made";
+    if (b.held() !== before.held) return "the Ui or the history was left changed";
+    return sweepOpen(b.live().ui) ? "a sweep was left open" : null;
+  };
   const round = (label: string) => {
     for (const p of points)
       for (const button of buttons)
         for (const q of [null, ...neighbors(p)]) {
-          const before = { held: b.held(), moves: b.moves() };
-          if (!m.processInput(p.x, p.y, button.press)) {
-            // Declined: the view sends the release at once and tracks nothing.
-            m.processInput(p.x, p.y, button.release);
-            continue;
-          }
-          if (q !== null) m.processInput(q.x, q.y, button.drag);
-          m.cancelPress();
-          canceled++;
-          if (q !== null) moved++;
-          const what =
-            b.moves() !== before.moves
-              ? "a move was made"
-              : b.held() !== before.held
-                ? "the Ui or the history was left changed"
-                : sweepOpen(b.live().ui)
-                  ? "a sweep was left open"
-                  : null;
-          if (what !== null)
-            left.push(
-              `${label}: ${button.name} press at (${p.x},${p.y})` +
-                `${q === null ? "" : ` dragged to (${q.x},${q.y})`}, canceled: ${what}`,
-            );
+          const what = cancelAt(p, button, q);
+          if (what === null) continue;
+          left.push(
+            `${label}: ${button.name} press at (${p.x},${p.y})` +
+              `${q === null ? "" : ` dragged to (${q.x},${q.y})`}, canceled: ${what}`,
+          );
         }
   };
   /** Clicks and drags across the board, completed, so that the next round

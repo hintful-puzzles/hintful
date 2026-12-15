@@ -2073,7 +2073,7 @@ export const MODULES = [
         replace: "0",
       },
       {
-        within: "redrawCells",
+        within: "aimOf",
         why: "the hint's arrow points the way of the square it rings, as the player's does",
         find: "octantOf(ring.x - (at % w), ring.y - Math.floor(at / w))",
         replace: "octantOf(ring.y - Math.floor(at / w), ring.x - (at % w))",
@@ -2103,13 +2103,13 @@ export const MODULES = [
         replace: "void d;",
       },
       {
-        within: "redrawCells",
+        within: "travelViewOf",
         why: "a gem the ball is still to reach is already gone",
         find: "return f < (reach < 0 ? steps : reach) ? before : now;",
         replace: "return now;",
       },
       {
-        within: "redrawCells",
+        within: "travelViewOf",
         why: "a square off the token's path changes as it sets out, not as it arrives",
         find: "(reach < 0 ? steps : reach)",
         replace: "(reach < 0 ? 0 : reach)",
@@ -2160,7 +2160,7 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "the squares the ball overlaps between two of its own are not repainted",
-        find: "const ball = travel === null ? null : near({ x: tx, y: ty });",
+        find: "const ball = moving === null ? null : near(moving);",
         replace: "const ball = null;",
       },
       {
@@ -2176,7 +2176,7 @@ export const MODULES = [
         replace: "dr.clip(face);",
       },
       {
-        within: "redrawCells",
+        within: "travelViewOf",
         why: "a pushed crate jumps to its square at the end, not sliding ahead of the man",
         find: "if (push === null || prev === null || f < push.at || f >= push.at + push.steps)",
         replace: "if (true)",
@@ -2194,13 +2194,13 @@ export const MODULES = [
         replace: "0,",
       },
       {
-        within: "redrawCells",
+        within: "travelViewOf",
         why: "a crate pushed a run of squares slides one square and jumps the rest",
         find: "at: pointAt(push.from, push.onto, (f - push.at) / push.steps),",
         replace: "at: pointAt(push.from, push.onto, Math.min(1, f - push.at)),",
       },
       {
-        within: "redrawCells",
+        within: "travelViewOf",
         why: "a pushed crate stays on its square while it slides away, drawn twice",
         find: "if (push !== null && c === push.from) return f < push.at ? before : now;",
         replace: "if (push !== null && c === push.from) return before;",
@@ -2212,7 +2212,7 @@ export const MODULES = [
         replace: "at: push.at,",
       },
       {
-        within: "redrawCells",
+        within: "travelViewOf",
         why: "the pushed crate's letter is lost on its way",
         find: 'paints: paintsOf(changed, before).filter((p) => p.painter !== "floor"),',
         replace:
@@ -4374,7 +4374,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
-        within: "readStream",
+        within: "runTo",
         why: "a run of capitals is read one square short",
         find: "r.char().charCodeAt(0) - 64",
         replace: "r.char().charCodeAt(0) - 65",
@@ -4435,10 +4435,10 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
-        within: "readStream",
+        within: "ownNumberAt",
         why: "a number on the rim is read as the square's own number",
-        find: "if (rim.has(e)) {",
-        replace: "if (rim.has(-1)) {",
+        find: "if (at.rim.has(e)) {",
+        replace: "if (at.rim.has(-1)) {",
       },
       {
         within: "stream",
@@ -5353,19 +5353,19 @@ export const MODULES = [
     module: "src/engine/fill/divide.ts",
     cases: [
       {
-        within: "dividePartition",
+        within: "equalParts",
         why: "a division asked for as trees keeps the rings it was drawn with",
         find: "return divide.trees === true ? withoutRings(sp, parts, k, rs) : parts;",
         replace: "return parts;",
       },
       {
-        within: "dividePartition",
+        within: "rectangleParts",
         why: "a division into rectangles is stretched by nothing, whatever its setting",
         find: "const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);",
         replace: "const by = 0;",
       },
       {
-        within: "dividePartition",
+        within: "rectangleParts",
         why: "every square of a rectangle is numbered a part of its own",
         find: "for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];",
         replace: "for (const c of sp.cells) part[c] = parts++;",
@@ -5512,13 +5512,13 @@ export const MODULES = [
     testedVia: "src/engine/fill/desc.ts",
     cases: [
       {
-        within: "readStream",
+        within: "elementAt",
         why: "a stray character ends a stream whose last run is left off, refused as too long",
-        find: "if (seg.lastRun === false && r.peek() === null) break;",
-        replace: "if (seg.lastRun === false) break;",
+        find: 'if (seg.lastRun === false && r.peek() === null) return "end";',
+        replace: 'if (seg.lastRun === false) return "end";',
       },
       {
-        within: "readStream",
+        within: "elementAt",
         why: "a code with nothing after it leaves its follower no clue, so Patches' `S` is no `?`",
         find: "else if (code.follows !== null && code.unwritten !== null)",
         replace: "else if (false)",
@@ -6736,7 +6736,7 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "dividePartition",
+        within: "symmetricParts",
         why: "every square of a symmetric division is put in one part",
         find: "const id = ids.get(centers[c]) ?? ids.size;",
         replace: "const id = 0;",

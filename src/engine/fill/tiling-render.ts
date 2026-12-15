@@ -39,6 +39,7 @@ import type { GameDrawing } from "../contract/game.ts";
 import { CELL, type StepMarks, stepMarks } from "../contract/hint-words.ts";
 import type { Color, DrawTextOptions, Point, Rect, Size } from "../contract/types.ts";
 import { n2cUpper } from "../game-id/desc-alphabet.ts";
+import type { DotCursor } from "../input/dot-cursor.ts";
 import { glyphFont, strokeScaledPolygon } from "../render/draw.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { drawPencilGlyph, pencilIndicatorBox } from "../render/pencil-indicator.ts";
@@ -50,7 +51,7 @@ import { type Clues, type FillBoard, listOf, spaceOf } from "./board.ts";
 import { type FillDeal, type FillParams, kindsAt } from "./game-id.ts";
 import { clueDrawn } from "./glyphs.ts";
 import { ASKED_EDGE, CORNER, FACE, PAIR, SIDE } from "./marks.ts";
-import { type FillPlay, isLineValue } from "./play.ts";
+import { type FillPlay, type FillUi, isLineValue } from "./play.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
 import type { FillRenderModule } from "./render/setup.ts";
 import type { FillFrame, FillRender } from "./render.ts";
@@ -514,15 +515,7 @@ export function tilingRender<C extends Clues<C>>(
         texts.push(textBox(p.at, signOptions(ts), p.sign));
         if (keys[k] !== ringedPair) drawConnector(dr, on, p, pairColor(k));
       });
-      // Notes mode's previews: the corner Enter would note, and the pair a
-      // drag is drawing out.
-      if (ui.pencilMode === true && cursor !== null) {
-        const angle = cursorCorner(on.sp, cursor);
-        if (angle !== null) drawCorner(dr, on, angle, 0, COL_CURSOR);
-      }
-      const drag = ui.noteDrag;
-      if (drag?.dragged === true && drag.from !== null)
-        drawPairDrag(dr, on, drag.from, drag.at, COL_PENCIL);
+      drawNotePreviews(dr, on, ui, cursor);
 
       for (const c of numbers)
         dr.drawText(
@@ -551,12 +544,7 @@ export function tilingRender<C extends Clues<C>>(
         drawEdgeRing(dr, ...ends(e), line, ts, texts, canvas);
       }
 
-      // The rings of a note the step places.
-      for (const { x: angle } of marks.of("ring", CORNER)) {
-        const mask = placing?.corner?.[1];
-        if (mask !== undefined)
-          drawCornerRing(dr, on, angle, mask, ringThickness(ts), texts, canvas);
-      }
+      drawCornerRings(dr, on, marks, placing?.corner?.[1] ?? null, texts, canvas);
       if (ringed >= 0)
         drawPairRing(dr, on, laid[ringed], ringThickness(ts), clearOfPair, canvas);
 
@@ -566,12 +554,7 @@ export function tilingRender<C extends Clues<C>>(
           dr.drawText(p.at, signOptions(ts), pairColor(k), p.sign);
       });
 
-      // Under the dots, and larger than one.
-      if (cursor !== null) {
-        const r = clamp(2 * dotRadius(ts) + 2, 4, 9);
-        dr.drawCircle(dot(g.dots[cursor.dot]), r, COL_CURSOR, COL_CURSOR);
-      }
-      for (const d of g.dots) dr.drawCircle(dot(d), dotRadius(ts), COL_LINE, COL_LINE);
+      drawDots(dr, g, ts, cursor, dot);
       // Drawn each frame: the frame has just painted over it.
       if (ui.pencilMode === true) {
         const box = pencilIndicatorBox(canvas, ts);
@@ -580,6 +563,52 @@ export function tilingRender<C extends Clues<C>>(
       dr.drawUpdate(canvas);
     },
   };
+}
+
+/** Notes mode's previews: the corner Enter would note, and the pair a drag is
+ * drawing out. */
+function drawNotePreviews(
+  dr: GameDrawing,
+  on: Drawn,
+  ui: FillUi,
+  cursor: DotCursor | null,
+): void {
+  if (ui.pencilMode === true && cursor !== null) {
+    const angle = cursorCorner(on.sp, cursor);
+    if (angle !== null) drawCorner(dr, on, angle, 0, COL_CURSOR);
+  }
+  const drag = ui.noteDrag;
+  if (drag?.dragged === true && drag.from !== null)
+    drawPairDrag(dr, on, drag.from, drag.at, COL_PENCIL);
+}
+
+/** The rings of a corner note the step places, `mask` its sides. */
+function drawCornerRings(
+  dr: GameDrawing,
+  on: Drawn,
+  marks: StepMarks,
+  mask: number | null,
+  texts: readonly Rect[],
+  canvas: Rect,
+): void {
+  if (mask === null) return;
+  for (const { x: angle } of marks.of("ring", CORNER))
+    drawCornerRing(dr, on, angle, mask, ringThickness(on.ts), texts, canvas);
+}
+
+/** The dots, the cursor's under its own and larger than one. */
+function drawDots(
+  dr: GameDrawing,
+  g: Grid,
+  ts: number,
+  cursor: DotCursor | null,
+  dot: (d: GridDot) => Point,
+): void {
+  if (cursor !== null) {
+    const r = clamp(2 * dotRadius(ts) + 2, 4, 9);
+    dr.drawCircle(dot(g.dots[cursor.dot]), r, COL_CURSOR, COL_CURSOR);
+  }
+  for (const d of g.dots) dr.drawCircle(dot(d), dotRadius(ts), COL_LINE, COL_LINE);
 }
 
 /** Whether a tiling is the square lattice: four-sided faces, every edge

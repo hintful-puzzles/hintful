@@ -105,8 +105,8 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/solve/latin.ts › augmentShortestPaths": [
     "a depth-first walk of the phase's layered graph, each edge tried once",
   ],
-  "engine/generate/laydomino.ts › dominoLayout": [
-    "each pass pairs off two singletons",
+  "engine/generate/laydomino.ts › dominoLayout": ["each pass pairs off two singletons"],
+  "engine/generate/laydomino.ts › farSingleton": [
     "a breadth-first search: each square is queued once",
   ],
   "engine/generate/loopgen.ts › growLoop": [

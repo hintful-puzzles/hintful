@@ -101,6 +101,36 @@ describe("a deal's clues are as its description says", () => {
         .map((on) => ({ ...p, settings: { ...p.settings, [flag.when]: on } }))
         .filter((q) => paramsError(game, q, true) === null);
     });
+    /** What board `n` of params `p` deals wrong, and whether it hid by
+     * the flag and how many withheld clues it read. */
+    const checkBoard = (p: Params, n: number, wrong: string[]) => {
+      const { desc } = dealt(game, p, n);
+      const b = game.newState(p, desc) as FillBoard<Clues<object>>;
+      const id = `${game.encodeParams(p, true)}:${desc}`;
+      const list = (kind: string) =>
+        b.dealt[kind as keyof typeof b.dealt] as unknown as {
+          at: ArrayLike<number>;
+          v: ArrayLike<number>;
+        };
+      let read = 0;
+      for (const [kind, values] of Object.entries(deal.withhold ?? {}))
+        for (const v of Array.from(list(kind).v)) {
+          read++;
+          if (values.includes(v)) wrong.push(`${id}: deals ${kind} ${v}`);
+        }
+      const flag = deal.hideFlag;
+      if (flag === undefined) return { read, flagged: false };
+      const universe = universes[flag.kind];
+      if (universe === undefined)
+        throw new Error(`${born.id}: ${flag.kind} sits nowhere`);
+      const places = placesOf(module, b, flag.kind, universe);
+      const shown = list(flag.kind).at.length;
+      const flagged = p.settings?.[flag.when] === 1;
+      if (flagged && shown >= places) wrong.push(`${id}: hides no ${flag.kind}`);
+      else if (!flagged && shown !== places)
+        wrong.push(`${id}: shows ${shown} of ${places} ${flag.kind}`);
+      return { read, flagged };
+    };
     it(`${born.id}: on ${boards.length} params, ${BOARDS} boards each`, () => {
       const wrong: string[] = [];
       let flagged = 0;
@@ -108,31 +138,9 @@ describe("a deal's clues are as its description says", () => {
       let read = 0;
       for (const p of boards)
         for (let n = 0; n < BOARDS; n++) {
-          const { desc } = dealt(game, p, n);
-          const b = game.newState(p, desc) as FillBoard<Clues<object>>;
-          const id = `${game.encodeParams(p, true)}:${desc}`;
-          const list = (kind: string) =>
-            b.dealt[kind as keyof typeof b.dealt] as unknown as {
-              at: ArrayLike<number>;
-              v: ArrayLike<number>;
-            };
-          for (const [kind, values] of Object.entries(deal.withhold ?? {}))
-            for (const v of Array.from(list(kind).v)) {
-              read++;
-              if (values.includes(v)) wrong.push(`${id}: deals ${kind} ${v}`);
-            }
-          const flag = deal.hideFlag;
-          if (flag === undefined) continue;
-          const universe = universes[flag.kind];
-          if (universe === undefined)
-            throw new Error(`${born.id}: ${flag.kind} sits nowhere`);
-          const places = placesOf(module, b, flag.kind, universe);
-          const shown = list(flag.kind).at.length;
-          if (p.settings?.[flag.when] === 1) {
-            flagged++;
-            if (shown >= places) wrong.push(`${id}: hides no ${flag.kind}`);
-          } else if (shown !== places)
-            wrong.push(`${id}: shows ${shown} of ${places} ${flag.kind}`);
+          const got = checkBoard(p, n, wrong);
+          read += got.read;
+          if (got.flagged) flagged++;
         }
       expect(wrong).toEqual([]);
       if (deal.hideFlag !== undefined) expect(flagged).toBeGreaterThan(0);

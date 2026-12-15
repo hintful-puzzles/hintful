@@ -52,68 +52,122 @@ export function dividePartition(
   rs: RandomState,
   setting?: (id: string) => number,
 ): Int32Array | null {
+  if ("rectangles" in divide) return rectangleParts(divide, sp, rs, setting);
+  if ("symmetric" in divide) return symmetricParts(sp, rs);
+  if ("dominoes" in divide) return dominoParts(sp, rs);
+  if ("equal" in divide) return equalParts(divide, sp, sizes, rs);
+  if ("seeds" in divide) return seedParts(divide, sp, sizes, rs);
+  if ("sizes" in divide) return sizeParts(divide, sp, sizes, rs);
+  return cageParts(divide, sp, rs);
+}
+
+type Way<K extends string> = Extract<FillDivision, Readonly<Record<K, unknown>>>;
+
+/** Into rectangles, on a base grid stretched by a setting. */
+function rectangleParts(
+  divide: Way<"rectangles">,
+  sp: GridSpace,
+  rs: RandomState,
+  setting?: (id: string) => number,
+): Int32Array {
   const n = sp.cells.length;
-  if ("rectangles" in divide) {
-    if (n !== sp.w * sp.h)
-      throw new Error("divide: rectangles laid on a board with holes");
-    const { stretch } = divide;
-    if (stretch !== undefined && setting === undefined)
-      throw new Error(`divide: stretched by ${stretch}, and no setting read`);
-    const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);
-    const corners = rectangleDivision(sp.w, sp.h, by, rs);
-    // Each rectangle is named by its top-left square, its first in reading
-    // order.
-    const part = new Int32Array(n);
-    let parts = 0;
-    for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];
-    return part;
-  }
-  if ("symmetric" in divide) {
-    if (n !== sp.w * sp.h)
-      throw new Error("divide: symmetric parts grown on a board with holes");
-    const centers = symmetricDivision(sp.w, sp.h, rs);
-    if (centers === null) return null;
-    // Each part numbered in the order its first square comes.
-    const ids = new Map<number, number>();
-    return Int32Array.from(sp.cells, (c) => {
-      const id = ids.get(centers[c]) ?? ids.size;
-      ids.set(centers[c], id);
-      return id;
-    });
-  }
-  if ("dominoes" in divide) {
-    if (n !== sp.w * sp.h)
-      throw new Error("divide: dominoes laid on a board with holes");
-    const partner = dominoLayout(sp.w, sp.h, rs);
-    const dsf = new Dsf(n);
-    for (const c of sp.cells) dsf.merge(c, partner[c]);
-    return numbered(dsf, sp.cells);
-  }
-  if ("equal" in divide) {
-    if (n !== sp.w * sp.h) throw new Error("divide: a board with holes tiled");
-    const k = equalSize(divide, sp, sizes);
-    const parts = numbered(divvyRectangle(sp.w, sp.h, k, rs), sp.cells);
-    return divide.trees === true ? withoutRings(sp, parts, k, rs) : parts;
-  }
-  if ("seeds" in divide) {
-    if (n !== sp.w * sp.h) throw new Error("divide: seeds grown on a board with holes");
-    const count = sizes[divide.seeds];
-    if (count === undefined)
-      throw new Error(`divide: no size ${divide.seeds} on the board`);
-    return numbered(growFromSeeds(sp, scatterSeeds(sp, count, rs), rs), sp.cells);
-  }
-  if ("sizes" in divide) {
-    // Grown over the whole grid: a board of every cell.
-    if (n !== sp.w * sp.h) throw new Error("divide: sizes grown on a board with holes");
-    const { by } = divide;
-    const list =
-      divide.sizes[by === undefined ? 0 : (sizes[by.size] ?? by.min) - by.min];
-    if (list === undefined) throw new Error("divide: no list of sizes for the board");
-    return numbered(
-      growToSize(sp, rs, () => list[randomUpto(rs, list.length)]),
-      sp.cells,
-    );
-  }
+  if (n !== sp.w * sp.h)
+    throw new Error("divide: rectangles laid on a board with holes");
+  const { stretch } = divide;
+  if (stretch !== undefined && setting === undefined)
+    throw new Error(`divide: stretched by ${stretch}, and no setting read`);
+  const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);
+  const corners = rectangleDivision(sp.w, sp.h, by, rs);
+  // Each rectangle is named by its top-left square, its first in reading
+  // order.
+  const part = new Int32Array(n);
+  let parts = 0;
+  for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];
+  return part;
+}
+
+/** Grown symmetric about centers; `null` where the growth failed. */
+function symmetricParts(sp: GridSpace, rs: RandomState): Int32Array | null {
+  const n = sp.cells.length;
+  if (n !== sp.w * sp.h)
+    throw new Error("divide: symmetric parts grown on a board with holes");
+  const centers = symmetricDivision(sp.w, sp.h, rs);
+  if (centers === null) return null;
+  // Each part numbered in the order its first square comes.
+  const ids = new Map<number, number>();
+  return Int32Array.from(sp.cells, (c) => {
+    const id = ids.get(centers[c]) ?? ids.size;
+    ids.set(centers[c], id);
+    return id;
+  });
+}
+
+/** Into dominoes. */
+function dominoParts(sp: GridSpace, rs: RandomState): Int32Array {
+  const n = sp.cells.length;
+  if (n !== sp.w * sp.h) throw new Error("divide: dominoes laid on a board with holes");
+  const partner = dominoLayout(sp.w, sp.h, rs);
+  const dsf = new Dsf(n);
+  for (const c of sp.cells) dsf.merge(c, partner[c]);
+  return numbered(dsf, sp.cells);
+}
+
+/** Into parts of one size that tile the board, each a tree where asked;
+ * `null` where none is. */
+function equalParts(
+  divide: Way<"equal">,
+  sp: GridSpace,
+  sizes: Readonly<Record<string, number>>,
+  rs: RandomState,
+): Int32Array | null {
+  const n = sp.cells.length;
+  if (n !== sp.w * sp.h) throw new Error("divide: a board with holes tiled");
+  const k = equalSize(divide, sp, sizes);
+  const parts = numbered(divvyRectangle(sp.w, sp.h, k, rs), sp.cells);
+  return divide.trees === true ? withoutRings(sp, parts, k, rs) : parts;
+}
+
+/** Grown from seeds, as many as a size says. */
+function seedParts(
+  divide: Way<"seeds">,
+  sp: GridSpace,
+  sizes: Readonly<Record<string, number>>,
+  rs: RandomState,
+): Int32Array {
+  const n = sp.cells.length;
+  if (n !== sp.w * sp.h) throw new Error("divide: seeds grown on a board with holes");
+  const count = sizes[divide.seeds];
+  if (count === undefined)
+    throw new Error(`divide: no size ${divide.seeds} on the board`);
+  return numbered(growFromSeeds(sp, scatterSeeds(sp, count, rs), rs), sp.cells);
+}
+
+/** A part at a time, each grown to a size drawn from a list. */
+function sizeParts(
+  divide: Way<"sizes">,
+  sp: GridSpace,
+  sizes: Readonly<Record<string, number>>,
+  rs: RandomState,
+): Int32Array {
+  const n = sp.cells.length;
+  // Grown over the whole grid: a board of every cell.
+  if (n !== sp.w * sp.h) throw new Error("divide: sizes grown on a board with holes");
+  const { by } = divide;
+  const list = divide.sizes[by === undefined ? 0 : (sizes[by.size] ?? by.min) - by.min];
+  if (list === undefined) throw new Error("divide: no list of sizes for the board");
+  return numbered(
+    growToSize(sp, rs, () => list[randomUpto(rs, list.length)]),
+    sp.cells,
+  );
+}
+
+/** Into small parts, mostly pairs; `null` where a cell was left alone. */
+function cageParts(
+  divide: Way<"pairs">,
+  sp: GridSpace,
+  rs: RandomState,
+): Int32Array | null {
+  const n = sp.cells.length;
   const order = Array.from(sp.cells);
   shuffle(order, rs);
   const rank = new Int32Array(n);

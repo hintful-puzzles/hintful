@@ -854,21 +854,8 @@ class Check {
       out.emit(`const ${r}: number = ${a} === ${U} ? ${U} : ${T} - ${a};`);
       return r;
     }
-    if (e.k === "bin" && (e.op === "and" || e.op === "or" || e.op === "implies")) {
-      // `a implies b` is `not a or b`, read with `a` first as written.
-      const and = e.op === "and";
-      const stop = and ? F : T;
-      const a0 = this.verdict(e.a, scope);
-      const a = e.op === "implies" ? this.negated(a0) : a0;
-      out.emit(`let ${r}: number = ${a};`);
-      out.open(`if (${r} !== ${stop}) {`);
-      const b = this.verdict(e.b, scope);
-      out.emit(
-        `${r} = ${b} === ${stop} ? ${stop} : ${r} === ${U} || ${b} === ${U} ? ${U} : ${and ? T : F};`,
-      );
-      out.close();
-      return r;
-    }
+    if (e.k === "bin" && (e.op === "and" || e.op === "or" || e.op === "implies"))
+      return this.logicalVerdict(e, scope, r);
     if (e.k === "bin" && e.op === "iff") {
       const a = this.verdict(e.a, scope);
       const b = this.verdict(e.b, scope);
@@ -877,197 +864,257 @@ class Check {
       );
       return r;
     }
+    return (
+      this.boundsVerdict(e, scope, r) ??
+      this.connectedVerdict(e, scope, r) ??
+      this.joinedVerdict(e, scope, r) ??
+      this.quantVerdict(e, scope, r) ??
+      this.memberVerdict(e, scope, r) ??
+      this.valueVerdict(e, scope, r) ??
+      this.matchedVerdict(e, scope, r) ??
+      this.leaf(e, scope, r)
+    );
+  }
+
+  /** `a and b`, `a or b` and `a implies b`, `b` read only where `a` has not
+   * decided. */
+  private logicalVerdict(
+    e: Extract<Expr, { k: "bin" }>,
+    scope: Scope,
+    r: string,
+  ): string {
+    const { out } = this;
+    // `a implies b` is `not a or b`, read with `a` first as written.
+    const and = e.op === "and";
+    const stop = and ? F : T;
+    const a0 = this.verdict(e.a, scope);
+    const a = e.op === "implies" ? this.negated(a0) : a0;
+    out.emit(`let ${r}: number = ${a};`);
+    out.open(`if (${r} !== ${stop}) {`);
+    const b = this.verdict(e.b, scope);
+    out.emit(
+      `${r} = ${b} === ${stop} ? ${stop} : ${r} === ${U} || ${b} === ${U} ? ${U} : ${and ? T : F};`,
+    );
+    out.close();
+    return r;
+  }
+
+  /** A comparison of a count, decided by the two sides' bounds. */
+  private boundsVerdict(e: Expr, scope: Scope, r: string): string | null {
     if (
-      e.k === "bin" &&
-      COMPARE.has(e.op) &&
-      (counted(e.a, scope, this.env) || counted(e.b, scope, this.env))
-    ) {
-      const a = this.bounds(e.a, scope);
-      const b = this.bounds(e.b, scope);
-      out.emit(`let ${r}: number = ${U};`);
-      // Each comparison decided by the bounds: false where they keep the
-      // two sides apart, and then the side over or under names where.
-      const lt = (x: Bounds, y: Bounds) => `${x.hi} < ${y.lo}`;
-      const gt = (x: Bounds, y: Bounds) => `${x.lo} > ${y.hi}`;
-      const point = `${a.lo} === ${a.hi} && ${b.lo} === ${b.hi}`;
-      const [falseIf, trueIf] = ((): [[string, Bounds | null, boolean][], string] => {
-        switch (e.op) {
-          case "=":
-            return [
-              [
-                [gt(a, b), a, true],
-                [lt(a, b), a, false],
-              ],
-              `${point} && ${a.lo} === ${b.lo}`,
-            ];
-          case "!=":
-            return [
-              [[`${point} && ${a.lo} === ${b.lo}`, null, true]],
-              `${gt(a, b)} || ${lt(a, b)}`,
-            ];
-          case "<":
-            return [[[`${a.lo} >= ${b.hi}`, a, true]], lt(a, b)];
-          case "<=":
-            return [[[gt(a, b), a, true]], `${a.hi} <= ${b.lo}`];
-          case ">":
-            return [[[`${a.hi} <= ${b.lo}`, a, false]], gt(a, b)];
-          default:
-            return [[[lt(a, b), a, false]], `${a.lo} >= ${b.hi}`];
-        }
-      })();
-      for (const [cond, side, over] of falseIf) {
-        out.open(`if (${cond}) {`);
-        out.emit(`${r} = ${F};`);
-        const w = side === null ? null : over ? side.yes : side.no;
-        if (w !== null) out.emit(`${WITNESS} = ${w};`);
-        out.close();
+      e.k !== "bin" ||
+      !COMPARE.has(e.op) ||
+      !(counted(e.a, scope, this.env) || counted(e.b, scope, this.env))
+    )
+      return null;
+    const { out } = this;
+    const a = this.bounds(e.a, scope);
+    const b = this.bounds(e.b, scope);
+    out.emit(`let ${r}: number = ${U};`);
+    // Each comparison decided by the bounds: false where they keep the
+    // two sides apart, and then the side over or under names where.
+    const lt = (x: Bounds, y: Bounds) => `${x.hi} < ${y.lo}`;
+    const gt = (x: Bounds, y: Bounds) => `${x.lo} > ${y.hi}`;
+    const point = `${a.lo} === ${a.hi} && ${b.lo} === ${b.hi}`;
+    const [falseIf, trueIf] = ((): [[string, Bounds | null, boolean][], string] => {
+      switch (e.op) {
+        case "=":
+          return [
+            [
+              [gt(a, b), a, true],
+              [lt(a, b), a, false],
+            ],
+            `${point} && ${a.lo} === ${b.lo}`,
+          ];
+        case "!=":
+          return [
+            [[`${point} && ${a.lo} === ${b.lo}`, null, true]],
+            `${gt(a, b)} || ${lt(a, b)}`,
+          ];
+        case "<":
+          return [[[`${a.lo} >= ${b.hi}`, a, true]], lt(a, b)];
+        case "<=":
+          return [[[gt(a, b), a, true]], `${a.hi} <= ${b.lo}`];
+        case ">":
+          return [[[`${a.hi} <= ${b.lo}`, a, false]], gt(a, b)];
+        default:
+          return [[[lt(a, b), a, false]], `${a.lo} >= ${b.hi}`];
       }
-      out.emit(`if (${trueIf}) ${r} = ${T};`);
-      return r;
-    }
-    if (e.k === "call" && e.fn === "connected" && e.args.length === 1) {
-      const S = this.sureAndMaybe(e.args[0], scope);
-      if (S !== null) {
-        // The sure members split among the groups the possible ones make
-        // are apart on every completion: Range's clear squares cut off.
-        const [must, may, whole] = S;
-        this.env.used.add("apart");
-        const w = Out.fresh("_ap");
-        out.emit(`const ${w} = ${whole} ? apart(sp, ${must}, ${may}) : null;`);
-        out.emit(`let ${r}: number = ${U};`);
-        out.open(`if (${w} !== null) {`);
-        out.emit(`${r} = ${F};`);
-        out.emit(`${WITNESS} = ${w};`);
-        out.close(`} else if (${whole} && ${must}.length === ${may}.length) {`);
-        out.emit(`  ${r} = ${T};`);
-        out.emit("}");
-        return r;
-      }
-    }
-    const join = e.k === "quant" ? joinOf(e) : null;
-    if (join !== null) {
-      const E = this.sureAndMaybe(join.E, scope);
-      if (E !== null) {
-        // Each sure member of A and B must reach the others through the
-        // possible members of E: Spokes' hubs joined by lines.
-        const [mustE, mayE, wholeE] = E;
-        const ends = [join.A, join.B].map((s) => this.sureAndMaybe(s, scope));
-        const [A, B] = ends as [[string, string, string], [string, string, string]];
-        this.env.used.add("apartThrough");
-        const need = Out.fresh("_nd");
-        const w = Out.fresh("_ap");
-        out.emit(
-          `const ${need} = ${A[0]}.length > 0 && ${B[0]}.length > 0 ? [...${A[0]}, ...${B[0]}] : [];`,
-        );
-        out.emit(
-          `const ${w} = ${wholeE} ? apartThrough(sp, ${need}, ${mustE}, ${mayE}) : null;`,
-        );
-        out.emit(`let ${r}: number = ${U};`);
-        out.open(`if (${w} !== null) {`);
-        out.emit(`${r} = ${F};`);
-        out.emit(`${WITNESS} = ${w};`);
-        out.close(
-          `} else if (${wholeE} && ${mustE}.length === ${mayE}.length && ${A[0]}.length === ${A[1]}.length && ${B[0]}.length === ${B[1]}.length) {`,
-        );
-        out.emit(`  ${r} = ${T};`);
-        out.emit("}");
-        return r;
-      }
-    }
-    if (e.k === "quant") {
-      const forall = e.q === "forall";
-      out.emit(`let ${r}: number = ${forall ? T : F};`);
-      const label = Out.fresh("V");
-      out.open(`${label}: {`);
-      this.stoppedOr(
-        () =>
-          this.binders(e.binders, scope, SURE, (sc, g) => {
-            const b = this.verdict(e.body, sc);
-            const decided = forall ? F : T;
-            out.open(`if (${b} === ${decided} && ${g} === ${T}) {`);
-            out.emit(`${r} = ${decided};`);
-            out.emit(`break ${label};`);
-            out.close();
-            out.emit(
-              `if (${b} === ${U} || (${g} === ${U} && ${b} === ${decided})) ${r} = ${U};`,
-            );
-          }),
-        // A binder's set undecided leaves the whole undecided: a binding
-        // that decided it has broken out of the block first.
-        [`${r} = ${U};`],
-      );
+    })();
+    for (const [cond, side, over] of falseIf) {
+      out.open(`if (${cond}) {`);
+      out.emit(`${r} = ${F};`);
+      const w = side === null ? null : over ? side.yes : side.no;
+      if (w !== null) out.emit(`${WITNESS} = ${w};`);
       out.close();
+    }
+    out.emit(`if (${trueIf}) ${r} = ${T};`);
+    return r;
+  }
+
+  /** `connected(S)`, false where its sure members are apart. */
+  private connectedVerdict(e: Expr, scope: Scope, r: string): string | null {
+    if (e.k !== "call" || e.fn !== "connected" || e.args.length !== 1) return null;
+    const { out } = this;
+    const S = this.sureAndMaybe(e.args[0], scope);
+    if (S !== null) {
+      // The sure members split among the groups the possible ones make
+      // are apart on every completion: Range's clear squares cut off.
+      const [must, may, whole] = S;
+      this.env.used.add("apart");
+      const w = Out.fresh("_ap");
+      out.emit(`const ${w} = ${whole} ? apart(sp, ${must}, ${may}) : null;`);
+      out.emit(`let ${r}: number = ${U};`);
+      out.open(`if (${w} !== null) {`);
+      out.emit(`${r} = ${F};`);
+      out.emit(`${WITNESS} = ${w};`);
+      out.close(`} else if (${whole} && ${must}.length === ${may}.length) {`);
+      out.emit(`  ${r} = ${T};`);
+      out.emit("}");
       return r;
     }
-    if (
-      e.k === "bin" &&
-      (e.op === "in" || e.op === "notin") &&
-      !readsHeld(e.a) &&
-      heldSet(e.b, scope, this.env)
-    ) {
-      // In where a sure member, out where no possible one: a square a Path
-      // line's sure links reach is on its piece.
-      const x = once(compileExpr(e.a, scope, this.env, out), out).code;
-      const [must, may, whole] = this.members(
-        e.b,
-        scope,
-        (m) => `!${m}.includes(${x})`,
-      );
-      const [yes, no] = e.op === "in" ? [T, F] : [F, T];
+    return null;
+  }
+
+  /** A quantifier joining two sets through a third, false where they are apart. */
+  private joinedVerdict(e: Expr, scope: Scope, r: string): string | null {
+    const join = e.k === "quant" ? joinOf(e) : null;
+    if (join === null) return null;
+    const { out } = this;
+    const E = this.sureAndMaybe(join.E, scope);
+    if (E !== null) {
+      // Each sure member of A and B must reach the others through the
+      // possible members of E: Spokes' hubs joined by lines.
+      const [mustE, mayE, wholeE] = E;
+      const ends = [join.A, join.B].map((s) => this.sureAndMaybe(s, scope));
+      const [A, B] = ends as [[string, string, string], [string, string, string]];
+      this.env.used.add("apartThrough");
+      const need = Out.fresh("_nd");
+      const w = Out.fresh("_ap");
       out.emit(
-        `const ${r}: number = ${must}.includes(${x}) ? ${yes} : ${whole} && !${may}.includes(${x}) ? ${no} : ${U};`,
+        `const ${need} = ${A[0]}.length > 0 && ${B[0]}.length > 0 ? [...${A[0]}, ...${B[0]}] : [];`,
       );
+      out.emit(
+        `const ${w} = ${wholeE} ? apartThrough(sp, ${need}, ${mustE}, ${mayE}) : null;`,
+      );
+      out.emit(`let ${r}: number = ${U};`);
+      out.open(`if (${w} !== null) {`);
+      out.emit(`${r} = ${F};`);
+      out.emit(`${WITNESS} = ${w};`);
+      out.close(
+        `} else if (${wholeE} && ${mustE}.length === ${mayE}.length && ${A[0]}.length === ${A[1]}.length && ${B[0]}.length === ${B[1]}.length) {`,
+      );
+      out.emit(`  ${r} = ${T};`);
+      out.emit("}");
       return r;
     }
+    return null;
+  }
+
+  /** A quantifier, decided by its first binding that decides it. */
+  private quantVerdict(e: Expr, scope: Scope, r: string): string | null {
+    if (e.k !== "quant") return null;
+    const { out } = this;
+    const forall = e.q === "forall";
+    out.emit(`let ${r}: number = ${forall ? T : F};`);
+    const label = Out.fresh("V");
+    out.open(`${label}: {`);
+    this.stoppedOr(
+      () =>
+        this.binders(e.binders, scope, SURE, (sc, g) => {
+          const b = this.verdict(e.body, sc);
+          const decided = forall ? F : T;
+          out.open(`if (${b} === ${decided} && ${g} === ${T}) {`);
+          out.emit(`${r} = ${decided};`);
+          out.emit(`break ${label};`);
+          out.close();
+          out.emit(
+            `if (${b} === ${U} || (${g} === ${U} && ${b} === ${decided})) ${r} = ${U};`,
+          );
+        }),
+      // A binder's set undecided leaves the whole undecided: a binding
+      // that decided it has broken out of the block first.
+      [`${r} = ${U};`],
+    );
+    out.close();
+    return r;
+  }
+
+  /** Membership of a set the board holds: in where a sure member, out where no possible one. */
+  private memberVerdict(e: Expr, scope: Scope, r: string): string | null {
+    if (
+      e.k !== "bin" ||
+      !(e.op === "in" || e.op === "notin") ||
+      readsHeld(e.a) ||
+      !heldSet(e.b, scope, this.env)
+    )
+      return null;
+    const { out } = this;
+    // In where a sure member, out where no possible one: a square a Path
+    // line's sure links reach is on its piece.
+    const x = once(compileExpr(e.a, scope, this.env, out), out).code;
+    const [must, may, whole] = this.members(e.b, scope, (m) => `!${m}.includes(${x})`);
+    const [yes, no] = e.op === "in" ? [T, F] : [F, T];
+    out.emit(
+      `const ${r}: number = ${must}.includes(${x}) ? ${yes} : ${whole} && !${may}.includes(${x}) ? ${no} : ${U};`,
+    );
+    return r;
+  }
+
+  /** `value(x) = k` of an undecided x, false where x's domain has no k. */
+  private valueVerdict(e: Expr, scope: Scope, r: string): string | null {
     const held = e.k === "bin" && (e.op === "=" || e.op === "!=") ? heldIs(e) : null;
-    if (held !== null && this.domainOf !== null) {
-      // `value(x) = k` of an undecided x is false where x's domain has no k:
-      // a square that is no tree is never one.
-      const { out: o, env } = this;
-      o.emit(`let ${r}: number = ${U};`);
-      o.open("try {");
-      const x = compileExpr(held.x, scope, env, o);
-      const xs = once(x, o).code;
-      const k = once(compileExpr(held.k, scope, env, o), o).code;
-      const mask = this.domainOf(xs);
-      const yes = e.k === "bin" && e.op === "=" ? T : F;
-      o.open(`if (${xs} < 0 || g[${xs}] > 0) {`);
-      o.emit(`if (${xs} >= 0) ${READ}.push(${xs});`);
-      o.emit(`${r} = (${xs} < 0 ? -1 : g[${xs}]) === ${k} ? ${yes} : ${T - yes};`);
-      o.close(`} else if (!(${k} > 0 && ${k} < 32 && (${mask} >> ${k}) & 1)) {`);
-      o.emit(`  ${r} = ${T - yes};`);
-      o.emit("}");
-      o.close("} catch (e) {");
-      o.emit("  undecided(e);");
-      o.emit("}");
+    if (held === null || this.domainOf === null) return null;
+    // `value(x) = k` of an undecided x is false where x's domain has no k:
+    // a square that is no tree is never one.
+    const { out: o, env } = this;
+    o.emit(`let ${r}: number = ${U};`);
+    o.open("try {");
+    const x = compileExpr(held.x, scope, env, o);
+    const xs = once(x, o).code;
+    const k = once(compileExpr(held.k, scope, env, o), o).code;
+    const mask = this.domainOf(xs);
+    const yes = e.k === "bin" && e.op === "=" ? T : F;
+    o.open(`if (${xs} < 0 || g[${xs}] > 0) {`);
+    o.emit(`if (${xs} >= 0) ${READ}.push(${xs});`);
+    o.emit(`${r} = (${xs} < 0 ? -1 : g[${xs}]) === ${k} ? ${yes} : ${T - yes};`);
+    o.close(`} else if (!(${k} > 0 && ${k} < 32 && (${mask} >> ${k}) & 1)) {`);
+    o.emit(`  ${r} = ${T - yes};`);
+    o.emit("}");
+    o.close("} catch (e) {");
+    o.emit("  undecided(e);");
+    o.emit("}");
+    return r;
+  }
+
+  /** `matched(A, B)`, false where a member is unmatched. */
+  private matchedVerdict(e: Expr, scope: Scope, r: string): string | null {
+    if (e.k !== "call" || e.fn !== "matched") return null;
+    const { out } = this;
+    const sides = e.args.map((a) => this.sureAndMaybe(a, scope));
+    if (sides.length === 2 && sides[0] !== null && sides[1] !== null) {
+      const [A, B] = sides as [[string, string, string], [string, string, string]];
+      this.env.used.add("unmatched");
+      this.env.used.add("matched");
+      const w = Out.fresh("_um");
+      // Where either set's members were not all read, nothing is decided.
+      out.emit(
+        `const ${w} = ${A[2]} && ${B[2]} ? unmatched(sp, ${A[0]}, ${A[1]}, ${B[0]}, ${B[1]}) : null;`,
+      );
+      out.emit(`let ${r}: number = ${U};`);
+      out.open(`if (${w} === null) {`);
+      out.close(`} else if (${w}.length > 0) {`);
+      out.emit(`${r} = ${F};`);
+      out.emit(`${WITNESS} = ${w};`);
+      out.close(
+        `} else if (${A[0]}.length === ${A[1]}.length && ${B[0]}.length === ${B[1]}.length) {`,
+      );
+      out.emit(`${r} = matched(sp, ${A[0]}, ${B[0]}) ? ${T} : ${F};`);
+      out.emit(`if (${r} === ${F}) ${WITNESS} = [...${A[0]}, ...${B[0]}];`);
+      out.emit("}");
       return r;
     }
-    if (e.k === "call" && e.fn === "matched") {
-      const sides = e.args.map((a) => this.sureAndMaybe(a, scope));
-      if (sides.length === 2 && sides[0] !== null && sides[1] !== null) {
-        const [A, B] = sides as [[string, string, string], [string, string, string]];
-        this.env.used.add("unmatched");
-        this.env.used.add("matched");
-        const w = Out.fresh("_um");
-        // Where either set's members were not all read, nothing is decided.
-        out.emit(
-          `const ${w} = ${A[2]} && ${B[2]} ? unmatched(sp, ${A[0]}, ${A[1]}, ${B[0]}, ${B[1]}) : null;`,
-        );
-        out.emit(`let ${r}: number = ${U};`);
-        out.open(`if (${w} === null) {`);
-        out.close(`} else if (${w}.length > 0) {`);
-        out.emit(`${r} = ${F};`);
-        out.emit(`${WITNESS} = ${w};`);
-        out.close(
-          `} else if (${A[0]}.length === ${A[1]}.length && ${B[0]}.length === ${B[1]}.length) {`,
-        );
-        out.emit(`${r} = matched(sp, ${A[0]}, ${B[0]}) ? ${T} : ${F};`);
-        out.emit(`if (${r} === ${F}) ${WITNESS} = [...${A[0]}, ...${B[0]}];`);
-        out.emit("}");
-        return r;
-      }
-    }
-    return this.leaf(e, scope, r);
+    return null;
   }
 
   private negated(v: string): string {

@@ -495,7 +495,6 @@ export function sampleAnswer(
   kept: Int16Array | null = null,
   elements: readonly number[] = sp.cells,
 ): Int16Array | null {
-  const n = elements.length;
   const { scatter, partner } = sample;
   if (
     elements !== sp.cells &&
@@ -505,22 +504,55 @@ export function sampleAnswer(
       sample.noBareLine === true)
   )
     throw new Error("sample: only a cell keeps a distance, a partner or a line");
-  const g = new Int16Array(n);
-  if (scatter.each === true) {
-    if (scatter.apart !== undefined || partner !== undefined)
-      throw new Error("sample: a value at each cell's chance keeps no distance");
-    // A chance in 2^16, the share's own where it is a half.
-    const odds = Math.round(scatter.share * 65536);
-    for (const c of elements)
-      g[c] =
-        kept !== null && kept[c] !== 0
-          ? kept[c]
-          : randomBits(rs, 16) < odds
-            ? scatter.value
-            : sample.rest;
-    return g;
-  }
+  if (scatter.each === true) return eachDrawn(sample, rs, kept, elements);
   if (kept !== null) throw new Error("sample: only a cell drawn alone is kept");
+  const g = scattered(scatter, sp, rs, elements);
+  if (g === null) return null;
+  if (partner !== undefined && !partnered(sp, g, scatter.value, partner, rs))
+    return null;
+  for (const c of elements) if (g[c] === 0) g[c] = sample.rest;
+  if (
+    sample.noBareLine === true &&
+    sp.lines.some((L) => sp.lineCells[L].every((c) => g[c] === sample.rest))
+  )
+    return null;
+  return g;
+}
+
+/** Each cell drawn alone, at the share's chance, a cell `kept` holds a value
+ * keeping it. */
+function eachDrawn(
+  sample: ScatterSample,
+  rs: RandomState,
+  kept: Int16Array | null,
+  elements: readonly number[],
+): Int16Array {
+  const { scatter } = sample;
+  if (scatter.apart !== undefined || sample.partner !== undefined)
+    throw new Error("sample: a value at each cell's chance keeps no distance");
+  const g = new Int16Array(elements.length);
+  // A chance in 2^16, the share's own where it is a half.
+  const odds = Math.round(scatter.share * 65536);
+  for (const c of elements)
+    g[c] =
+      kept !== null && kept[c] !== 0
+        ? kept[c]
+        : randomBits(rs, 16) < odds
+          ? scatter.value
+          : sample.rest;
+  return g;
+}
+
+/** The scattered cells' share drawn in a shuffled order, each kept apart and
+ * the rest joined where the scatter asks; `null` where it found no room. */
+function scattered(
+  scatter: ScatterSample["scatter"],
+  sp: GridSpace,
+  rs: RandomState,
+  elements: readonly number[],
+): Int16Array | null {
+  const n = elements.length;
+  const g = new Int16Array(n);
   const order = Int32Array.from(elements);
   const share = shareOf(scatter.share, n);
   // Tried, the share is of the cells tried, and none need be taken.
@@ -546,42 +578,45 @@ export function sampleAnswer(
     taken++;
     left--;
   }
-  if (left > 0) return null;
-  if (partner !== undefined) {
-    // The cells that could partner one, numbered for the matching.
-    const room = new Int32Array(n).fill(-1);
-    const rooms: number[] = [];
-    const lists: number[][] = [];
-    for (const c of sp.cells) {
-      if (g[c] !== scatter.value) continue;
-      const list: number[] = [];
-      for (const o of sp[partner.along][c]) {
-        if (g[o] === scatter.value) continue;
-        if (room[o] < 0) {
-          room[o] = rooms.length;
-          rooms.push(o);
-        }
-        list.push(room[o]);
+  return left > 0 ? null : g;
+}
+
+/** Give each scattered cell (of `value`) a partner beside it, by a matching;
+ * whether every one found one. */
+function partnered(
+  sp: GridSpace,
+  g: Int16Array,
+  value: number,
+  partner: NonNullable<ScatterSample["partner"]>,
+  rs: RandomState,
+): boolean {
+  // The cells that could partner one, numbered for the matching.
+  const room = new Int32Array(g.length).fill(-1);
+  const rooms: number[] = [];
+  const lists: number[][] = [];
+  for (const c of sp.cells) {
+    if (g[c] !== value) continue;
+    const list: number[] = [];
+    for (const o of sp[partner.along][c]) {
+      if (g[o] === value) continue;
+      if (room[o] < 0) {
+        room[o] = rooms.length;
+        rooms.push(o);
       }
-      lists.push(list);
+      list.push(room[o]);
     }
-    const paired = matching(
-      lists.length,
-      rooms.length,
-      lists,
-      lists.map((l) => l.length),
-      rs,
-    );
-    if (paired.includes(-1)) return null;
-    for (const r of paired) g[rooms[r]] = partner.value;
+    lists.push(list);
   }
-  for (const c of elements) if (g[c] === 0) g[c] = sample.rest;
-  if (
-    sample.noBareLine === true &&
-    sp.lines.some((L) => sp.lineCells[L].every((c) => g[c] === sample.rest))
-  )
-    return null;
-  return g;
+  const paired = matching(
+    lists.length,
+    rooms.length,
+    lists,
+    lists.map((l) => l.length),
+    rs,
+  );
+  if (paired.includes(-1)) return false;
+  for (const r of paired) g[rooms[r]] = partner.value;
+  return true;
 }
 
 /** Whether the `count` cells of `g` not holding `value` are one group, side

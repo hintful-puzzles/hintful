@@ -79,6 +79,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import type { HintStep } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
 import {
@@ -121,6 +122,34 @@ const RELATIONAL_ALTS = RELATIONAL.source
 
 const SEEDS = ["deixis-a", "deixis-b"];
 
+/** The steps of the first plan on each board the gate slice offers. */
+function* firstSteps(
+  name: string,
+  game: (typeof HINT_GAMES)[number][1],
+): Generator<HintStep<unknown>> {
+  // Every board the gate slice offers, rather than every tier written onto
+  // the first preset. This sweep's whole subject is *sentences beside marks*,
+  // and the `withTier` form it used to build produced no board with a cage, a
+  // jigsaw block, an X diagonal, an Adjacent clue, a Tectonic region or any
+  // Loopy tiling but Squares — so the modes' narration, which is where a
+  // deictic is most likely to point at one of two marks of the same kind, was
+  // outside the report it is a report about.
+  for (const { title, params } of gatePresets(game)) {
+    if (paramsError(game, params, true)) continue; // refused at this size
+    for (const seed of SEEDS) {
+      let board: { desc: string; aux?: string };
+      try {
+        board = game.newDesc(params, randomNew(`${name}-${title}-${seed}`));
+      } catch {
+        continue; // ungenerable at this size; difficulty-contract.test.ts owns that
+      }
+      const { desc, aux } = board;
+      const res = game.hint.plan(game.newState(params, desc), aux);
+      if (res?.ok) yield* res.steps;
+    }
+  }
+}
+
 it("reports every hint step that points bare while a second mark is displayed", () => {
   const rows: string[] = [];
   const perGame = new Map<string, number>();
@@ -130,45 +159,23 @@ it("reports every hint step that points bare while a second mark is displayed", 
 
   for (const [name, game] of HINT_GAMES) {
     const shapes = new Set<string>();
-    // Every board the gate slice offers, rather than every tier written onto
-    // the first preset. This sweep's whole subject is *sentences beside marks*,
-    // and the `withTier` form it used to build produced no board with a cage, a
-    // jigsaw block, an X diagonal, an Adjacent clue, a Tectonic region or any
-    // Loopy tiling but Squares — so the modes' narration, which is where a
-    // deictic is most likely to point at one of two marks of the same kind, was
-    // outside the report it is a report about.
-    for (const { title, params } of gatePresets(game)) {
-      if (paramsError(game, params, true)) continue; // refused at this size
-      for (const seed of SEEDS) {
-        let board: { desc: string; aux?: string };
-        try {
-          board = game.newDesc(params, randomNew(`${name}-${title}-${seed}`));
-        } catch {
-          continue; // ungenerable at this size; difficulty-contract.test.ts owns that
-        }
-        const { desc, aux } = board;
-        const res = game.hint.plan(game.newState(params, desc), aux);
-        if (!res?.ok) continue;
-        for (const step of res.steps) {
-          examined++;
-          if (markRoles(step.highlights) < 2) continue;
-          withSecondMark++;
-          if (!DEICTIC.test(step.explanation)) continue;
-          if (RELATIONAL.test(step.explanation)) {
-            for (const [alt, re] of RELATIONAL_ALTS)
-              if (re.test(step.explanation))
-                excused.set(alt, (excused.get(alt) ?? 0) + 1);
-            continue;
-          }
-          // Collapse to a sentence *shape* — the formulaic games (Keen, Salad,
-          // Subsets) otherwise report the same sentence once per value.
-          const shape = step.explanation.replace(/\d+/g, "#");
-          if (shapes.has(shape)) continue;
-          shapes.add(shape);
-          rows.push(`| ${name} | ${shape.replace(/\|/g, "\\|")} |`);
-          perGame.set(name, (perGame.get(name) ?? 0) + 1);
-        }
+    for (const step of firstSteps(name, game)) {
+      examined++;
+      if (markRoles(step.highlights) < 2) continue;
+      withSecondMark++;
+      if (!DEICTIC.test(step.explanation)) continue;
+      if (RELATIONAL.test(step.explanation)) {
+        for (const [alt, re] of RELATIONAL_ALTS)
+          if (re.test(step.explanation)) excused.set(alt, (excused.get(alt) ?? 0) + 1);
+        continue;
       }
+      // Collapse to a sentence *shape* — the formulaic games (Keen, Salad,
+      // Subsets) otherwise report the same sentence once per value.
+      const shape = step.explanation.replace(/\d+/g, "#");
+      if (shapes.has(shape)) continue;
+      shapes.add(shape);
+      rows.push(`| ${name} | ${shape.replace(/\|/g, "\\|")} |`);
+      perGame.set(name, (perGame.get(name) ?? 0) + 1);
     }
   }
 

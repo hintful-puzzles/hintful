@@ -134,18 +134,9 @@ export class BoxRaster {
       // As the canvas does (`puzzle/drawing.ts`): a clip saves the one in force
       // and narrows it, and an unclip restores the one saved, so a ring's
       // inside, clipped within a tile's clip, stays within both.
-      case "clip": {
-        const c = this.clipRect;
-        this.clips.push(c);
-        if (o.w < 1 || o.h < 1) return;
-        this.clipRect = {
-          x0: Math.max(c.x0, o.x),
-          y0: Math.max(c.y0, o.y),
-          x1: Math.min(c.x1, o.x + o.w),
-          y1: Math.min(c.y1, o.y + o.h),
-        };
+      case "clip":
+        this.clipTo(o);
         return;
-      }
       case "unclip":
         this.clipRect = this.clips.pop() ?? { x0: 0, y0: 0, x1: this.w, y1: this.h };
         return;
@@ -159,80 +150,99 @@ export class BoxRaster {
       case "line":
         this.segment(o.x1, o.y1, o.x2, o.y2, ink(o.color));
         return;
-      case "circle": {
-        const r2 = o.r * o.r;
-        const x0 = Math.floor(o.cx - o.r) - 1;
-        const y0 = Math.floor(o.cy - o.r) - 1;
-        const x1 = Math.ceil(o.cx + o.r) + 1;
-        const y1 = Math.ceil(o.cy + o.r) + 1;
-        for (let y = y0; y <= y1; y++)
-          for (let x = x0; x <= x1; x++) {
-            const d2 = (x - o.cx) ** 2 + (y - o.cy) ** 2;
-            const d = Math.sqrt(d2);
-            if (o.outline >= 0 && Math.abs(d - o.r) <= 0.5)
-              this.dot(x, y, ink(o.outline));
-            else if (o.fill >= 0 && d2 <= r2) this.dot(x, y, ink(o.fill));
-          }
+      case "circle":
+        this.circle(o);
         return;
-      }
-      case "ring": {
-        // The stroke's middle, one pixel wide, as a circle's outline is: a
-        // rounded rect's signed distance within half a pixel of zero.
-        const cx = o.x + o.w / 2;
-        const cy = o.y + o.h / 2;
-        for (let y = Math.floor(o.y) - 1; y <= Math.ceil(o.y + o.h) + 1; y++)
-          for (let x = Math.floor(o.x) - 1; x <= Math.ceil(o.x + o.w) + 1; x++) {
-            const qx = Math.abs(x - cx) - (o.w / 2 - o.radius);
-            const qy = Math.abs(y - cy) - (o.h / 2 - o.radius);
-            const d =
-              Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
-              Math.min(Math.max(qx, qy), 0) -
-              o.radius;
-            if (Math.abs(d) <= 0.5) this.dot(x, y, ink(o.color));
-          }
+      case "ring":
+        this.ring(o);
         return;
-      }
-      case "polygon": {
-        const pts = o.points;
-        if (o.fill >= 0) {
-          const xs = pts.map((p) => p[0]);
-          const ys = pts.map((p) => p[1]);
-          for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
-            for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
-              if (inside(pts, x, y)) this.dot(x, y, ink(o.fill));
-        }
-        if (o.outline >= 0)
-          for (let k = 0; k < pts.length; k++) {
-            const [x1, y1] = pts[k];
-            const [x2, y2] = pts[(k + 1) % pts.length];
-            this.segment(x1, y1, x2, y2, ink(o.outline));
-          }
+      case "polygon":
+        this.polygon(o);
         return;
-      }
-      case "text": {
-        // A small box at the glyphs' middle: an estimate that stays inside them.
-        const span = (o.text.length * o.size * 0.6) / 2;
-        const cx =
-          o.align === "left" ? o.x + span : o.align === "right" ? o.x - span : o.x;
-        const cy =
-          o.baseline === "top" || o.baseline === "hanging"
-            ? o.y + o.size * 0.35
-            : o.baseline === "middle" || o.baseline === "mathematical"
-              ? o.y
-              : o.y - o.size * 0.35;
-        const s = Math.max(1, Math.floor(o.size * 0.15));
-        const x = Math.round(cx);
-        const y = Math.round(cy);
-        this.fill(
-          x - s,
-          y - s,
-          x + s + 1,
-          y + s + 1,
-          identity(`text:${o.text}`, o.color),
-        );
+      case "text":
+        this.text(o);
         return;
-      }
     }
+  }
+
+  /** A clip saves the one in force and narrows it. */
+  private clipTo(o: Extract<DrawOp, { op: "clip" }>): void {
+    const c = this.clipRect;
+    this.clips.push(c);
+    if (o.w < 1 || o.h < 1) return;
+    this.clipRect = {
+      x0: Math.max(c.x0, o.x),
+      y0: Math.max(c.y0, o.y),
+      x1: Math.min(c.x1, o.x + o.w),
+      y1: Math.min(c.y1, o.y + o.h),
+    };
+  }
+
+  /** A circle's outline one pixel wide, and its inside. */
+  private circle(o: Extract<DrawOp, { op: "circle" }>): void {
+    const r2 = o.r * o.r;
+    const x0 = Math.floor(o.cx - o.r) - 1;
+    const y0 = Math.floor(o.cy - o.r) - 1;
+    const x1 = Math.ceil(o.cx + o.r) + 1;
+    const y1 = Math.ceil(o.cy + o.r) + 1;
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const d2 = (x - o.cx) ** 2 + (y - o.cy) ** 2;
+        const d = Math.sqrt(d2);
+        if (o.outline >= 0 && Math.abs(d - o.r) <= 0.5) this.dot(x, y, ink(o.outline));
+        else if (o.fill >= 0 && d2 <= r2) this.dot(x, y, ink(o.fill));
+      }
+  }
+
+  private ring(o: Extract<DrawOp, { op: "ring" }>): void {
+    // The stroke's middle, one pixel wide, as a circle's outline is: a
+    // rounded rect's signed distance within half a pixel of zero.
+    const cx = o.x + o.w / 2;
+    const cy = o.y + o.h / 2;
+    for (let y = Math.floor(o.y) - 1; y <= Math.ceil(o.y + o.h) + 1; y++)
+      for (let x = Math.floor(o.x) - 1; x <= Math.ceil(o.x + o.w) + 1; x++) {
+        const qx = Math.abs(x - cx) - (o.w / 2 - o.radius);
+        const qy = Math.abs(y - cy) - (o.h / 2 - o.radius);
+        const d =
+          Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
+          Math.min(Math.max(qx, qy), 0) -
+          o.radius;
+        if (Math.abs(d) <= 0.5) this.dot(x, y, ink(o.color));
+      }
+  }
+
+  /** A polygon's inside, and its outline one pixel wide. */
+  private polygon(o: Extract<DrawOp, { op: "polygon" }>): void {
+    const pts = o.points;
+    if (o.fill >= 0) {
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
+        for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
+          if (inside(pts, x, y)) this.dot(x, y, ink(o.fill));
+    }
+    if (o.outline >= 0)
+      for (let k = 0; k < pts.length; k++) {
+        const [x1, y1] = pts[k];
+        const [x2, y2] = pts[(k + 1) % pts.length];
+        this.segment(x1, y1, x2, y2, ink(o.outline));
+      }
+  }
+
+  private text(o: Extract<DrawOp, { op: "text" }>): void {
+    // A small box at the glyphs' middle: an estimate that stays inside them.
+    const span = (o.text.length * o.size * 0.6) / 2;
+    const cx = o.align === "left" ? o.x + span : o.align === "right" ? o.x - span : o.x;
+    const cy =
+      o.baseline === "top" || o.baseline === "hanging"
+        ? o.y + o.size * 0.35
+        : o.baseline === "middle" || o.baseline === "mathematical"
+          ? o.y
+          : o.y - o.size * 0.35;
+    const s = Math.max(1, Math.floor(o.size * 0.15));
+    const x = Math.round(cx);
+    const y = Math.round(cy);
+    this.fill(x - s, y - s, x + s + 1, y + s + 1, identity(`text:${o.text}`, o.color));
   }
 
   private fill(x0: number, y0: number, x1: number, y1: number, v: number): void {

@@ -853,41 +853,56 @@ function searchFrom(
     return { kind: "found", line: pushes };
   };
 
+  /** Where child `child` of `side`, at `next`, ends the search: on the
+   * finished board, or meeting the other side. */
+  const meeting = (
+    side: Side,
+    child: Node,
+    next: Position,
+    key: string,
+  ): Finish | null => {
+    if (side !== forward) {
+      const meet = forward.seen.get(key);
+      return meet ? stitch(meet, child) : null;
+    }
+    if (board.solved(next)) return stitch(child, null);
+    const meet = sides[1]?.seen.get(key);
+    return meet ? stitch(child, meet) : null;
+  };
+
   let work = 0;
-  for (;;) {
+  /** Expand `node` on `side`: the search's end where a child finds one. */
+  const expand = (side: Side, node: Node): Finish | null => {
+    const here = node.p as Position;
+    node.p = null;
+    if (node.push && side.doomed(here, node.push)) return null;
+    const far = ranked ? board.farFrom(here.barrels, side.home) : null;
+    for (const { push, next } of side.moves(here)) {
+      if (++work > budget || --allowance.left < 0) return { kind: "out-of-reach" };
+      if (side.lost(next, push)) continue;
+      const key = board.key(next);
+      if (side.seen.has(key)) continue;
+      const child: Node = { p: next, parent: node, push };
+      const met = meeting(side, child, next, key);
+      if (met !== null) return met;
+      side.seen.set(key, child);
+      // A push far from every piece and goal still out of place seldom
+      // matters to them, and near the end almost every push is one: the
+      // estimate counts for twice the steps between.
+      const rank = far ? far[push.barrel] : 0;
+      side.frontier.push(2 * side.estimate(next) + rank, child);
+    }
+    return null;
+  };
+
+  for (;;)
     for (const side of sides) {
-      const other = side === forward ? sides[1] : forward;
       // A side with nothing left to expand has seen every position on its
       // side of the line it prunes, which proves there is no line.
       if (side.frontier.size === 0) return { kind: "lost" };
-      const node = side.frontier.pop();
-      const here = node.p as Position;
-      node.p = null;
-      if (node.push && side.doomed(here, node.push)) continue;
-      const far = ranked ? board.farFrom(here.barrels, side.home) : null;
-      for (const { push, next } of side.moves(here)) {
-        if (++work > budget || --allowance.left < 0) return { kind: "out-of-reach" };
-        if (side.lost(next, push)) continue;
-        const key = board.key(next);
-        if (side.seen.has(key)) continue;
-        const child: Node = { p: next, parent: node, push };
-        if (side === forward) {
-          if (board.solved(next)) return stitch(child, null);
-          const meet = other?.seen.get(key);
-          if (meet) return stitch(child, meet);
-        } else {
-          const meet = other.seen.get(key);
-          if (meet) return stitch(meet, child);
-        }
-        side.seen.set(key, child);
-        // A push far from every piece and goal still out of place seldom
-        // matters to them, and near the end almost every push is one: the
-        // estimate counts for twice the steps between.
-        const rank = far ? far[push.barrel] : 0;
-        side.frontier.push(2 * side.estimate(next) + rank, child);
-      }
+      const done = expand(side, side.frontier.pop());
+      if (done !== null) return done;
     }
-  }
 }
 
 /**

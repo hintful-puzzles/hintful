@@ -98,44 +98,70 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
         ...new Set(Array.from(answer).filter((v, c) => !fresh.fixed[c] && v !== 0)),
       ];
       expect(entered.length, `${board}: values entered`).toBeGreaterThan(0);
-      for (let c = 0; c < answer.length; c++) {
-        if (fresh.fixed[c]) continue;
-        for (const v of entered) {
-          if (v === answer[c]) continue;
-          // A line with fewer than the answer's is short, not wrong.
-          if (spanned && v < answer[c]) continue;
-          const moves = [{ set: [c, v] }];
-          // An edge no line runs along takes no value on a board of spans.
-          try {
-            game.executeMove(fresh, moves[0]);
-          } catch {
-            continue;
-          }
-          if (
-            errorOps(
-              renderScenario({ game, id: board, moves: [...opening, ...moves] }),
-            ) > 0
-          )
-            continue;
-          // A square played whole with its part writes the part's others too,
-          // and a line its every edge, which is one mistake.
-          const after = (game.executeMove(fresh, moves[0]) as FillBoard).values;
-          const written = after.filter(
-            (x, d) => x !== fresh.values[d] && x !== answer[d],
-          ).length;
-          const wrong = spanned ? Math.min(written, 1) : written;
-          expect(wrong, `${board}: ${v} at ${c}, written wrong`).toBeGreaterThan(0);
-          const shown = renderScenario({
-            game,
-            id: board,
-            moves: [...opening, ...moves],
-            showMistakes: true,
-          });
-          expect(shown.mistakeCount, `${board}: ${v} at ${c}`).toBe(wrong);
-          expect(errorOps(shown), `${board}: ${v} at ${c}, drawn`).toBeGreaterThan(0);
-          return;
-        }
-      }
-      throw new Error(`${board}: no wrong entry that breaks no rule`);
+      const found = quietWrongEntry(
+        { game, board, fresh, opening, spanned },
+        answer,
+        entered,
+      );
+      if (found === null)
+        throw new Error(`${board}: no wrong entry that breaks no rule`);
+      const { c, v, moves } = found;
+      // A square played whole with its part writes the part's others too,
+      // and a line its every edge, which is one mistake.
+      const after = (game.executeMove(fresh, moves[0]) as FillBoard).values;
+      const written = after.filter(
+        (x, d) => x !== fresh.values[d] && x !== answer[d],
+      ).length;
+      const wrong = spanned ? Math.min(written, 1) : written;
+      expect(wrong, `${board}: ${v} at ${c}, written wrong`).toBeGreaterThan(0);
+      const shown = renderScenario({
+        game,
+        id: board,
+        moves: [...opening, ...moves],
+        showMistakes: true,
+      });
+      expect(shown.mistakeCount, `${board}: ${v} at ${c}`).toBe(wrong);
+      expect(errorOps(shown), `${board}: ${v} at ${c}, drawn`).toBeGreaterThan(0);
     });
 });
+
+/** A board under test: its game, id, opened state, the moves that open it,
+ * and whether its values are lines across spans. */
+interface Tried {
+  readonly game: (typeof FILL_GAMES)[number]["game"];
+  readonly board: string;
+  readonly fresh: FillBoard;
+  readonly opening: readonly unknown[];
+  readonly spanned: boolean;
+}
+
+/** The first value `v` entered at an open square `c` other than the answer's
+ * that the board takes and that breaks no rule it draws: the wrong entry
+ * only Check & Save can find; `null` where there is none. */
+function quietWrongEntry(
+  { game, board, fresh, opening, spanned }: Tried,
+  answer: ArrayLike<number>,
+  entered: readonly number[],
+): { c: number; v: number; moves: { set: number[] }[] } | null {
+  for (let c = 0; c < answer.length; c++) {
+    if (fresh.fixed[c]) continue;
+    for (const v of entered) {
+      if (v === answer[c]) continue;
+      // A line with fewer than the answer's is short, not wrong.
+      if (spanned && v < answer[c]) continue;
+      const moves = [{ set: [c, v] }];
+      // An edge no line runs along takes no value on a board of spans.
+      try {
+        game.executeMove(fresh, moves[0]);
+      } catch {
+        continue;
+      }
+      if (
+        errorOps(renderScenario({ game, id: board, moves: [...opening, ...moves] })) > 0
+      )
+        continue;
+      return { c, v, moves };
+    }
+  }
+  return null;
+}

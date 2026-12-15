@@ -53,61 +53,78 @@ export function dominoLayout(w: number, h: number, rs: RandomState): Int32Array 
     }
     // Even area ⇒ no singletons left; odd area ⇒ exactly one. Either way done.
     if (nsingleton === wh % 2) break;
-
-    grid2.fill(-1);
-    grid2[start] = 0;
-
-    let done = 0;
-    let todo = 1;
-    queue[0] = start;
-    let target = -1; // the far singleton this BFS terminates on
-
-    while (done < todo) {
-      const i = queue[done++];
-      const x = i % w;
-      const y = (i - x) / w;
-      const d: number[] = [];
-      if (x > 0) d.push(i - 1);
-      if (x + 1 < w) d.push(i + 1);
-      if (y > 0) d.push(i - w);
-      if (y + 1 < h) d.push(i + w);
-      // Random neighbor order to avoid directional bias.
-      shuffle(d, rs);
-
-      let hitSingleton = -1;
-      for (const k of d) {
-        if (grid[k] === k) {
-          // Found the far singleton: record its predecessor and stop.
-          grid2[k] = i;
-          hitSingleton = k;
-          break;
-        }
-        // Step through the domino on `k`: store the came-from square in
-        // grid2[k] and the BFS distance in grid2 at the domino's far end `m`.
-        const m = grid[k];
-        if (grid2[m] < 0 || grid2[m] > grid2[i] + 1) {
-          grid2[m] = grid2[i] + 1;
-          grid2[k] = i;
-          queue[todo++] = m;
-        }
-      }
-      if (hitSingleton >= 0) {
-        target = hitSingleton;
-        break;
-      }
-    }
-
-    // Follow the trail back to the start singleton, re-laying dominoes.
-    let i = target;
-    while (true) {
-      const j = grid2[i];
-      const k = grid[j];
-      grid[i] = j;
-      grid[j] = i;
-      if (j === k) break; // reached the other singleton
-      i = k;
-    }
+    const target = farSingleton({ w, h, grid, grid2, queue }, start, rs);
+    relay(grid, grid2, target);
   }
 
   return grid;
+}
+
+/** The squares of a layout being mended, and its search's scratch: `grid2`
+ * holds BFS distance and backtrack data, `queue` the work queue. */
+interface Layout {
+  readonly w: number;
+  readonly h: number;
+  readonly grid: Int32Array;
+  readonly grid2: Int32Array;
+  readonly queue: Int32Array;
+}
+
+/** The singleton a BFS from singleton `start` reaches first, stepping across
+ * a domino at a time, its trail back kept in `grid2`. */
+function farSingleton(
+  { w, h, grid, grid2, queue }: Layout,
+  start: number,
+  rs: RandomState,
+): number {
+  grid2.fill(-1);
+  grid2[start] = 0;
+
+  let done = 0;
+  let todo = 1;
+  queue[0] = start;
+
+  while (done < todo) {
+    const i = queue[done++];
+    const x = i % w;
+    const y = (i - x) / w;
+    const d: number[] = [];
+    if (x > 0) d.push(i - 1);
+    if (x + 1 < w) d.push(i + 1);
+    if (y > 0) d.push(i - w);
+    if (y + 1 < h) d.push(i + w);
+    // Random neighbor order to avoid directional bias.
+    shuffle(d, rs);
+
+    for (const k of d) {
+      if (grid[k] === k) {
+        // Found the far singleton: record its predecessor and stop.
+        grid2[k] = i;
+        return k;
+      }
+      // Step through the domino on `k`: store the came-from square in
+      // grid2[k] and the BFS distance in grid2 at the domino's far end `m`.
+      const m = grid[k];
+      if (grid2[m] < 0 || grid2[m] > grid2[i] + 1) {
+        grid2[m] = grid2[i] + 1;
+        grid2[k] = i;
+        queue[todo++] = m;
+      }
+    }
+  }
+  return -1;
+}
+
+/** Follow the trail from `target` back to the start singleton, re-laying
+ * dominoes. */
+function relay(grid: Int32Array, grid2: Int32Array, target: number): void {
+  let i = target;
+  while (true) {
+    const j = grid2[i];
+    const k = grid[j];
+    grid[i] = j;
+    grid[j] = i;
+    if (j === k) break; // reached the other singleton
+    i = k;
+  }
 }

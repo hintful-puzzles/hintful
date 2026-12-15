@@ -1495,66 +1495,71 @@ function binary(e: Extract<Expr, { k: "bin" }>, env: Env, ctx: Ctx): V {
       const m = member(a, b);
       return { k: "bool", v: op === "in" ? m : not(m) };
     }
-    case "subset": {
-      if (a.k === "vset" && b.k === "vset")
-        return {
-          k: "bool",
-          v: and(...a.mem.map((g, d) => implies(g, b.mem[d] ?? false))),
-        };
-      if (a.k === "eset" && b.k === "eset")
-        return {
-          k: "bool",
-          v: and(...a.mem.map(([id, g]) => implies(g, inEset(id, b)))),
-        };
-      throw new TypeError("subset of non-sets");
-    }
+    case "subset":
+      return { k: "bool", v: subset(a, b) };
     case "+":
-    case "-": {
-      if (a.k === "num") return { k: "num", v: arith(op, a.v, num(b, op)) };
-      // A comprehension that binds nothing is an empty set of values, of
-      // whatever the other side holds.
-      const empty = (v: V): boolean =>
-        v.k === "vset" && v.mem.every((g) => g === false);
-      if (a.k === "eset" && empty(b)) return a;
-      if (b.k === "eset" && empty(a)) return op === "+" ? b : { ...b, mem: [] };
-      if (a.k === "vset" && b.k === "vset")
-        return {
-          k: "vset",
-          mem: a.mem.map((g, d) =>
-            op === "+" ? or(g, b.mem[d] ?? false) : and(g, not(b.mem[d] ?? false)),
-          ),
-        };
-      if (a.k === "eset" && b.k === "eset") {
-        const out = new Map<number, Bx>(
-          a.mem.map(([id, g]) => [id, op === "+" ? g : and(g, not(inEset(id, b)))]),
-        );
-        if (op === "+")
-          for (const [id, g] of b.mem) out.set(id, or(out.get(id) ?? false, g));
-        return { k: "eset", sort: a.sort, mem: [...out] };
-      }
-      throw new TypeError(`${op} of mixed sorts`);
-    }
+    case "-":
+      return sum(op, a, b);
     case "*":
       return { k: "num", v: arith("*", num(a, op), num(b, op)) };
     case "mod":
       return { k: "num", v: remainder(num(a, op), num(b, op)) };
-    case "/": {
-      // Truncating, as the compiled code divides, by a number the board
-      // fixes (a line's length, Tracks' 2).
-      const x = num(a, op);
-      const y = num(b, op);
-      if (typeof y !== "number")
-        throw new Error("/ by a number the board does not fix is not checked yet");
-      if (y === 0) throw new Error("/ by 0");
-      if (typeof x === "number") return { k: "num", v: Math.trunc(x / y) };
-      // z3's division floors for a positive divisor, so the quotient of the
-      // magnitude is taken and the sign put back.
-      const m = Math.abs(y);
-      const z = asZ3(x);
-      const q = Z3.If(z.lt(0), z.neg().div(m).neg(), z.div(m));
-      return { k: "num", v: y < 0 ? q.neg() : q };
-    }
+    case "/":
+      return { k: "num", v: divide(num(a, op), num(b, op)) };
   }
+}
+
+/** Whether set `a` is within set `b`, of one sort. */
+function subset(a: V, b: V): Bx {
+  if (a.k === "vset" && b.k === "vset")
+    return and(...a.mem.map((g, d) => implies(g, b.mem[d] ?? false)));
+  if (a.k === "eset" && b.k === "eset")
+    return and(...a.mem.map(([id, g]) => implies(g, inEset(id, b))));
+  throw new TypeError("subset of non-sets");
+}
+
+/** The sum or difference of two numbers or two sets. */
+function sum(op: "+" | "-", a: V, b: V): V {
+  if (a.k === "num") return { k: "num", v: arith(op, a.v, num(b, op)) };
+  // A comprehension that binds nothing is an empty set of values, of
+  // whatever the other side holds.
+  const empty = (v: V): boolean => v.k === "vset" && v.mem.every((g) => g === false);
+  if (a.k === "eset" && empty(b)) return a;
+  if (b.k === "eset" && empty(a)) return op === "+" ? b : { ...b, mem: [] };
+  if (a.k === "vset" && b.k === "vset")
+    return {
+      k: "vset",
+      mem: a.mem.map((g, d) =>
+        op === "+" ? or(g, b.mem[d] ?? false) : and(g, not(b.mem[d] ?? false)),
+      ),
+    };
+  if (a.k === "eset" && b.k === "eset") {
+    const out = new Map<number, Bx>(
+      a.mem.map(([id, g]) => [id, op === "+" ? g : and(g, not(inEset(id, b)))]),
+    );
+    if (op === "+")
+      for (const [id, g] of b.mem) out.set(id, or(out.get(id) ?? false, g));
+    return { k: "eset", sort: a.sort, mem: [...out] };
+  }
+  throw new TypeError(`${op} of mixed sorts`);
+}
+
+/** `x` over `y`, truncating as the compiled code divides, by a number the
+ * board fixes (a line's length, Tracks' 2). */
+function divide(
+  x: ReturnType<typeof num>,
+  y: ReturnType<typeof num>,
+): ReturnType<typeof num> {
+  if (typeof y !== "number")
+    throw new Error("/ by a number the board does not fix is not checked yet");
+  if (y === 0) throw new Error("/ by 0");
+  if (typeof x === "number") return Math.trunc(x / y);
+  // z3's division floors for a positive divisor, so the quotient of the
+  // magnitude is taken and the sign put back.
+  const m = Math.abs(y);
+  const z = asZ3(x);
+  const q = Z3.If(z.lt(0), z.neg().div(m).neg(), z.div(m));
+  return y < 0 ? q.neg() : q;
 }
 
 const pairings = new WeakMap<Board, (a: number, b: number) => B>();

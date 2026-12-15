@@ -18,7 +18,12 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
-import type { Description, DescriptionJson, SizeBoundsJson } from "../description.ts";
+import type {
+  ClueKind as DescribedKind,
+  Description,
+  DescriptionJson,
+  SizeBoundsJson,
+} from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { answerEnv, param, tierIndex } from "./emit.ts";
@@ -80,50 +85,8 @@ export function hideOf(
     if (c === undefined) throw new CompileError(`deal hide: no clue kind ${kind}`);
     if (c.complete)
       throw new CompileError(`deal hide: ${kind} is complete, so none of it is hidden`);
-    const { first, from, whole, when, after, last, to, added, keep, ...rest } = props;
-    if (added === true) {
-      if (c.at !== "cell" || entries.length > 1)
-        throw new CompileError(`deal hide: ${kind} added, the one kind, at cells`);
-      if (
-        [first, from, whole, when, after, last, to, ...Object.values(rest)].some(
-          Boolean,
-        )
-      )
-        throw new CompileError(`deal hide: ${kind} added, which says only its keep`);
-      if (json.tiers?.includes("Unreasonable") === true)
-        throw new CompileError(`deal hide: ${kind} added, and a search tier`);
-    }
-    if (to !== undefined) {
-      // The least of its values, which a range from a number states.
-      const vs = valuesOf(d, kind);
-      if (
-        c.at !== "cell" ||
-        lowBound(c.value) < 0 ||
-        to < lowBound(c.value) ||
-        (vs !== null && to > vs[1])
-      )
-        throw new CompileError(
-          `deal hide: ${kind} to ${to}, which is no value of a clue at a cell`,
-        );
-      if (after !== undefined || last === true)
-        throw new CompileError(`deal hide: ${kind} to ${to}, and after or last`);
-    }
-    // A record at the board has fields, not one value to keep a clue of.
-    if (last === true && c.fields.size > 0)
-      throw new CompileError(`deal hide: ${kind} last, a clue at the board's fields`);
-    if (after !== undefined) {
-      const by = entries.find(([k]) => k === after && k !== kind);
-      if (by === undefined)
-        throw new CompileError(
-          `deal hide: ${kind} after ${after}, no other kind hidden`,
-        );
-      if (d.clueKinds.get(after)?.at !== c.at)
-        throw new CompileError(`deal hide: ${kind} after ${after}, at other places`);
-      if (by[1].after !== undefined)
-        throw new CompileError(
-          `deal hide: ${kind} after ${after}, itself after another`,
-        );
-    }
+    refuseHide(json, d, entries, kind, c, props);
+    const { first, from, whole, when, after, last, to, added } = props;
     return {
       kind,
       ...(first === true ? { first: true as const } : {}),
@@ -148,6 +111,86 @@ export function hideOf(
         `deal hide: no technique reads ${kind}, so the hide keeps none of it`,
       );
   return out;
+}
+
+/** Refuse kind `kind`'s hide where its properties cannot hold together. */
+function refuseHide(
+  json: DescriptionJson,
+  d: Description,
+  entries: readonly [string, HideProps][],
+  kind: string,
+  c: DescribedKind,
+  props: HideProps,
+): void {
+  const {
+    first,
+    from,
+    whole,
+    when,
+    after,
+    last,
+    to,
+    added,
+    keep: _keep,
+    ...rest
+  } = props;
+  if (added === true) {
+    if (c.at !== "cell" || entries.length > 1)
+      throw new CompileError(`deal hide: ${kind} added, the one kind, at cells`);
+    if (
+      [first, from, whole, when, after, last, to, ...Object.values(rest)].some(Boolean)
+    )
+      throw new CompileError(`deal hide: ${kind} added, which says only its keep`);
+    if (json.tiers?.includes("Unreasonable") === true)
+      throw new CompileError(`deal hide: ${kind} added, and a search tier`);
+  }
+  if (to !== undefined) refuseTo(d, kind, c, props, to);
+  // A record at the board has fields, not one value to keep a clue of.
+  if (last === true && c.fields.size > 0)
+    throw new CompileError(`deal hide: ${kind} last, a clue at the board's fields`);
+  if (after !== undefined) refuseAfter(d, entries, kind, c, after);
+}
+
+/** Refuse a hide down `to` a value that is not the least of a clue at a cell,
+ * or one hidden after another or last too. */
+function refuseTo(
+  d: Description,
+  kind: string,
+  c: DescribedKind,
+  { after, last }: HideProps,
+  to: number,
+): void {
+  // The least of its values, which a range from a number states.
+  const vs = valuesOf(d, kind);
+  if (
+    c.at !== "cell" ||
+    lowBound(c.value) < 0 ||
+    to < lowBound(c.value) ||
+    (vs !== null && to > vs[1])
+  )
+    throw new CompileError(
+      `deal hide: ${kind} to ${to}, which is no value of a clue at a cell`,
+    );
+  if (after !== undefined || last === true)
+    throw new CompileError(`deal hide: ${kind} to ${to}, and after or last`);
+}
+
+/** Refuse a hide `after` a kind not hidden, at other places, or itself after
+ * another. */
+function refuseAfter(
+  d: Description,
+  entries: readonly [string, HideProps][],
+  kind: string,
+  c: DescribedKind,
+  after: string,
+): void {
+  const by = entries.find(([k]) => k === after && k !== kind);
+  if (by === undefined)
+    throw new CompileError(`deal hide: ${kind} after ${after}, no other kind hidden`);
+  if (d.clueKinds.get(after)?.at !== c.at)
+    throw new CompileError(`deal hide: ${kind} after ${after}, at other places`);
+  if (by[1].after !== undefined)
+    throw new CompileError(`deal hide: ${kind} after ${after}, itself after another`);
 }
 
 const GIVEN = JSON.stringify(parse("value(at) = v"));

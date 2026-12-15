@@ -182,9 +182,10 @@ function checkRim(seg: SegmentOf<"codes">, { d, json }: IdCheck): void {
  * a cell's digit. */
 function checkCodes(
   seg: SegmentOf<"codes">,
-  { d, env }: IdCheck,
+  cx: IdCheck,
   own: ReturnType<typeof numbered> | null,
 ): void {
+  const { d, env } = cx;
   const said = codesOf(seg);
   if (said.length === 0) return;
   const ats = new Set(said.map((s) => d.clueKinds.get(s.kind)?.at));
@@ -195,52 +196,7 @@ function checkCodes(
     );
   if (own !== null && at !== "cell")
     throw new CompileError(`id: codes beside digits of ${own.kind}, not at cells`);
-  for (const { code, kind, value, follows, unwritten } of said) {
-    if (isElement(env, kind))
-      throw new CompileError(
-        `id: the code ${code} of ${kind}, which is valued an element`,
-      );
-    const vs = valuesOf(d, kind);
-    if (value !== null && vs !== null && (value < vs[0] || value > vs[1]))
-      throw new CompileError(
-        `id: the code ${code}, ${kind} ${value}, which it cannot be`,
-      );
-    if (seg.apart !== undefined && code.startsWith(seg.apart))
-      throw new CompileError(`id: the code ${code} begins with the stream's apart`);
-    if (isNumberCode(code)) {
-      if (own === null || value === null || follows !== null)
-        throw new CompileError(
-          `id: the number ${code}, which stands whole for a kind, in place of one of digits' own`,
-        );
-      if (own.values === null || Number(code) <= own.values[1])
-        throw new CompileError(
-          `id: ${code} written for another kind, which a clue of ${own.kind} may be`,
-        );
-    }
-    if (follows !== null) {
-      // The number after a code is written straight after it: one digit,
-      // or with an apart a whole number, as the stream's own are.
-      const tv = valuesOf(d, follows);
-      const least = tv?.[0] ?? lowBound(d.clueKinds.get(follows)?.value ?? null);
-      if (value === null)
-        throw new CompileError(`id: the code ${code} has a number after it twice`);
-      if (
-        d.clueKinds.get(follows)?.at !== "cell" ||
-        least < 0 ||
-        (seg.apart === undefined && (tv === null || tv[1] > 9))
-      )
-        throw new CompileError(
-          `id: digits of ${follows} after ${code}, which is not a cell's clue of the values 0 to 9`,
-        );
-      if (
-        unwritten !== null &&
-        (unwritten < least || (tv !== null && unwritten > tv[1]))
-      )
-        throw new CompileError(
-          `id: the code ${code} leaves ${follows} ${unwritten} unwritten, which it cannot be`,
-        );
-    }
-  }
+  for (const c of said) checkCode(seg, cx, own, c);
   // A kind is written by its number after its code, or wholly by the codes
   // of each of its values; the stream's own kind by its digits.
   for (const kind of new Set(said.map((s) => s.kind))) {
@@ -259,6 +215,72 @@ function checkCodes(
     if (numberedCodes === 0 && (vs === null || whole.length !== vs[1] - vs[0] + 1))
       throw new CompileError(`id: a value of ${kind} that no code writes`);
   }
+}
+
+/** A code a stream says, with what it writes. */
+type Said = ReturnType<typeof codesOf>[number];
+
+/** Refuses one code: of a kind valued an element, of a value its kind cannot
+ * be, beginning with the stream's apart, a number standing for a kind where it
+ * may be one of the segment's own, or one a number follows that cannot. */
+function checkCode(
+  seg: SegmentOf<"codes">,
+  { d, env }: IdCheck,
+  own: ReturnType<typeof numbered> | null,
+  c: Said,
+): void {
+  const { code, kind, value, follows } = c;
+  if (isElement(env, kind))
+    throw new CompileError(
+      `id: the code ${code} of ${kind}, which is valued an element`,
+    );
+  const vs = valuesOf(d, kind);
+  if (value !== null && vs !== null && (value < vs[0] || value > vs[1]))
+    throw new CompileError(
+      `id: the code ${code}, ${kind} ${value}, which it cannot be`,
+    );
+  if (seg.apart !== undefined && code.startsWith(seg.apart))
+    throw new CompileError(`id: the code ${code} begins with the stream's apart`);
+  if (isNumberCode(code)) {
+    if (own === null || value === null || follows !== null)
+      throw new CompileError(
+        `id: the number ${code}, which stands whole for a kind, in place of one of digits' own`,
+      );
+    if (own.values === null || Number(code) <= own.values[1])
+      throw new CompileError(
+        `id: ${code} written for another kind, which a clue of ${own.kind} may be`,
+      );
+  }
+  if (follows !== null) checkFollows(seg, d, c, follows);
+}
+
+/** Refuses the number after a code where it is no cell's clue of the values
+ * 0 to 9, follows a code holding a number already, or leaves a value
+ * unwritten that it cannot be. */
+function checkFollows(
+  seg: SegmentOf<"codes">,
+  d: Description,
+  { code, value, unwritten }: Said,
+  follows: string,
+): void {
+  // The number after a code is written straight after it: one digit,
+  // or with an apart a whole number, as the stream's own are.
+  const tv = valuesOf(d, follows);
+  const least = tv?.[0] ?? lowBound(d.clueKinds.get(follows)?.value ?? null);
+  if (value === null)
+    throw new CompileError(`id: the code ${code} has a number after it twice`);
+  if (
+    d.clueKinds.get(follows)?.at !== "cell" ||
+    least < 0 ||
+    (seg.apart === undefined && (tv === null || tv[1] > 9))
+  )
+    throw new CompileError(
+      `id: digits of ${follows} after ${code}, which is not a cell's clue of the values 0 to 9`,
+    );
+  if (unwritten !== null && (unwritten < least || (tv !== null && unwritten > tv[1])))
+    throw new CompileError(
+      `id: the code ${code} leaves ${follows} ${unwritten} unwritten, which it cannot be`,
+    );
 }
 
 /** Refuses `sides` that name a side twice, one way and the other. */

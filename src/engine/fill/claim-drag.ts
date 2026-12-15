@@ -356,55 +356,9 @@ export function claimInput<C extends Clues<C>, D extends { readonly tileSize: nu
   ): Edit | UiUpdate | null | "pass" {
     const button = stripModifiers(raw);
     const cd = ui.claim ?? null;
-    if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button)) {
-      const [fx, fy] = inTiles(b, ds, p);
-      const [hx, hy] = coordRound(fx, fy);
-      const [x, y] = [Math.floor(fx), Math.floor(fy)];
-      if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
-        if (hx < 0 || hy < 0 || hx > 2 * b.w || hy > 2 * b.h) return "pass";
-        ui.claim = begin(b, hx, hy, x, y, button === RIGHT_BUTTON, false);
-        ui.cursor.visible = false;
-        return UI_UPDATE;
-      }
-      if (cd === null || cd.keyboard) return "pass";
-      if (isMouseDrag(button)) {
-        if ((button === LEFT_DRAG) === cd.erasing) return UI_UPDATE;
-        moveTo(b, cd, hx, hy, x, y);
-        return UI_UPDATE;
-      }
-      ui.claim = null;
-      if ((button === LEFT_RELEASE) === cd.erasing) return UI_UPDATE;
-      moveTo(b, cd, hx, hy, x, y);
-      if (cd.dragged) return pending(b, { ...ui, claim: cd }) ?? UI_UPDATE;
-      // A click is the verb's, at the edge the press named.
-      if ((cd.sx + cd.sy) % 2 === 0) return UI_UPDATE;
-      const target = { x: cd.sx, y: cd.sy };
-      const verb = buttonVerb(verbs, button);
-      if (verb === null) return UI_UPDATE;
-      pressTarget(verbs, ui, target);
-      return verb.apply(b, target, ui) ?? UI_UPDATE;
-    }
-    if (cd?.keyboard === true) {
-      if (isCancelKey(button)) {
-        ui.claim = null;
-        return UI_UPDATE;
-      }
-      if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
-        ui.claim = null;
-        return pending(b, { ...ui, claim: cd }) ?? UI_UPDATE;
-      }
-      const delta = cursorDelta(button);
-      if (delta === null) return "pass";
-      // The far end steps a square at a time, from middle to middle.
-      const nx = Math.max(1, Math.min(2 * b.w - 1, ui.cursor.x + 2 * delta.dx));
-      const ny = Math.max(1, Math.min(2 * b.h - 1, ui.cursor.y + 2 * delta.dy));
-      if (nx === ui.cursor.x && ny === ui.cursor.y) return null;
-      ui.cursor.x = nx;
-      ui.cursor.y = ny;
-      cd.dragged = true;
-      moveTo(b, cd, nx, ny, (nx - 1) / 2, (ny - 1) / 2);
-      return UI_UPDATE;
-    }
+    if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button))
+      return pointer(b, ui, inTiles(b, ds, p), button);
+    if (cd?.keyboard === true) return keyboard(b, ui, cd, button);
     // Enter or Space on a square's middle begins a drag there; on a line,
     // it is the verbs'.
     const { x: cx, y: cy } = ui.cursor;
@@ -427,6 +381,79 @@ export function claimInput<C extends Clues<C>, D extends { readonly tileSize: nu
       return UI_UPDATE;
     }
     return "pass";
+  }
+
+  /** A press, drag or release of a mouse button at `(fx, fy)`, in tiles. */
+  function pointer(
+    b: FillBoard<C>,
+    ui: FillUi,
+    [fx, fy]: [number, number],
+    button: number,
+  ): Edit | UiUpdate | "pass" {
+    const cd = ui.claim ?? null;
+    const [hx, hy] = coordRound(fx, fy);
+    const [x, y] = [Math.floor(fx), Math.floor(fy)];
+    if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
+      if (hx < 0 || hy < 0 || hx > 2 * b.w || hy > 2 * b.h) return "pass";
+      ui.claim = begin(b, hx, hy, x, y, button === RIGHT_BUTTON, false);
+      ui.cursor.visible = false;
+      return UI_UPDATE;
+    }
+    if (cd === null || cd.keyboard) return "pass";
+    if (isMouseDrag(button)) {
+      if ((button === LEFT_DRAG) === cd.erasing) return UI_UPDATE;
+      moveTo(b, cd, hx, hy, x, y);
+      return UI_UPDATE;
+    }
+    ui.claim = null;
+    if ((button === LEFT_RELEASE) === cd.erasing) return UI_UPDATE;
+    moveTo(b, cd, hx, hy, x, y);
+    if (cd.dragged) return pending(b, { ...ui, claim: cd }) ?? UI_UPDATE;
+    return click(b, ui, cd, button);
+  }
+
+  /** A click is the verb's, at the edge the press named. */
+  function click(
+    b: FillBoard<C>,
+    ui: FillUi,
+    cd: ClaimDrag,
+    button: number,
+  ): Edit | UiUpdate {
+    if ((cd.sx + cd.sy) % 2 === 0) return UI_UPDATE;
+    const target = { x: cd.sx, y: cd.sy };
+    const verb = buttonVerb(verbs, button);
+    if (verb === null) return UI_UPDATE;
+    pressTarget(verbs, ui, target);
+    return verb.apply(b, target, ui) ?? UI_UPDATE;
+  }
+
+  /** A key during a drag the keyboard began: Escape drops it, Enter or Space
+   * ends it, and an arrow steps its far end. */
+  function keyboard(
+    b: FillBoard<C>,
+    ui: FillUi,
+    cd: ClaimDrag,
+    button: number,
+  ): Edit | UiUpdate | null | "pass" {
+    if (isCancelKey(button)) {
+      ui.claim = null;
+      return UI_UPDATE;
+    }
+    if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
+      ui.claim = null;
+      return pending(b, { ...ui, claim: cd }) ?? UI_UPDATE;
+    }
+    const delta = cursorDelta(button);
+    if (delta === null) return "pass";
+    // The far end steps a square at a time, from middle to middle.
+    const nx = Math.max(1, Math.min(2 * b.w - 1, ui.cursor.x + 2 * delta.dx));
+    const ny = Math.max(1, Math.min(2 * b.h - 1, ui.cursor.y + 2 * delta.dy));
+    if (nx === ui.cursor.x && ny === ui.cursor.y) return null;
+    ui.cursor.x = nx;
+    ui.cursor.y = ny;
+    cd.dragged = true;
+    moveTo(b, cd, nx, ny, (nx - 1) / 2, (ny - 1) / 2);
+    return UI_UPDATE;
   }
 
   function gesture(
