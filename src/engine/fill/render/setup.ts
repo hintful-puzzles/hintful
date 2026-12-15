@@ -13,7 +13,13 @@ import { type Clues, type FillBoard, listOf, spaceOf, writesRows } from "../boar
 import { countedOf } from "../counts.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
-import { aimedKind, type ClueMax, kindsAt, partKindsOf } from "../game-id.ts";
+import {
+  aimedKind,
+  type ClueMax,
+  type FillDeal,
+  kindsAt,
+  partKindsOf,
+} from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
@@ -47,6 +53,26 @@ export type FillRenderModule<C> = SearchedFillModule<C> & {
 };
 
 export type FillSetup<C extends Clues<C>> = ReturnType<typeof fillSetup<C>>;
+
+/** Where a broken clue is drawn: by the record beneath the board (its row of
+ * counts, its list or its boxes), at its line, its margin, its slot, its
+ * disc, its center or its gap, at its part's first cell, as its number's
+ * badge, as its cell's piece, as its edge, or along the squares of its
+ * record; or nowhere, for a clue the player's marks cannot break. */
+type BreachPlace =
+  | "never"
+  | "beneath"
+  | "line"
+  | "margin"
+  | "slot"
+  | "disc"
+  | "center"
+  | "gap"
+  | "part"
+  | "badge"
+  | "cell"
+  | "edge"
+  | "record";
 
 export function fillSetup<C extends Clues<C>>(
   module: FillRenderModule<C>,
@@ -268,6 +294,20 @@ export function fillSetup<C extends Clues<C>>(
   const listed = listedOf(play);
   if (listed !== null && (counted !== null || tallied !== null))
     throw new Error("play: a list and a tally or a row of counts beneath the board");
+  const breachPlaces = breachPlacesOf(module.deal ?? null, onEdges, [
+    // A row's score is read off the hidden answer, the only values a board
+    // of rows holds (`writesRows`), so no score is ever broken.
+    ["never", writesRows(module) ? [module.probed?.kind ?? null] : []],
+    ["beneath", [counted?.kind ?? null, listed, boxed?.lengths ?? null]],
+    ["line", [...lineClues, ...lineLists]],
+    ["margin", valueMargins],
+    ["slot", slotClues],
+    ["disc", discKinds],
+    ["center", centerKinds],
+    ["gap", gapKinds.map(([kind]) => kind)],
+    ["part", partKinds],
+    ["badge", numbers],
+  ]);
   /** Whether the board draws the band of every value beneath it
    * (`band.ts`). */
   const banded = play.band === true;
@@ -429,6 +469,7 @@ export function fillSetup<C extends Clues<C>>(
     tallyCounts,
     counted,
     listed,
+    breachPlaces,
     banded,
     bandOf,
     bandGrid,
@@ -451,4 +492,36 @@ export function fillSetup<C extends Clues<C>>(
      * (`cell-text.ts`'s `labelText`). */
     labelSizes: new Map<string, number>(),
   };
+}
+
+/** Where a broken clue of each kind `deal` deals is drawn (`live-errors.ts`):
+ * the first of `drawn` that draws the kind, else by where it sits. Fixed as
+ * the game is built, so that a kind with no place fails every test that
+ * builds it, never a player's redraw. */
+function breachPlacesOf(
+  deal: FillDeal | null,
+  onEdges: boolean,
+  drawn: readonly (readonly [BreachPlace, readonly (PropertyKey | null)[]])[],
+): ReadonlyMap<string, BreachPlace> {
+  const places = new Map<string, BreachPlace>();
+  // A spelled kind's records are dealt beside the kinds the universes place.
+  const kinds = [
+    ...Object.keys(deal?.universes ?? {}),
+    ...Object.keys(deal?.spelled ?? {}),
+  ];
+  for (const kind of kinds) {
+    const universe = deal?.universes[kind];
+    const place =
+      drawn.find(([, of]) => of.includes(kind))?.[0] ??
+      (universe === "cells"
+        ? "cell"
+        : universe === "edges" && onEdges
+          ? "edge"
+          : deal?.spelled?.[kind] !== undefined
+            ? "record"
+            : null);
+    if (place === null) throw new Error(`play: no place to draw a broken ${kind} clue`);
+    places.set(kind, place);
+  }
+  return places;
 }

@@ -70,6 +70,14 @@ positions:
     moves:
       - {set: [9, back, 3, back, 0, back, 1, line, 13, line, 6, line, 4, line]}
     status: ongoing
+  # Three trails of three letters, NAM, DLG and EOP, leave no word of either
+  # length the list has: both lengths are broken, and the redraw outlines the
+  # boxes of each, four and five, in error.
+  - id: "4x3n2de:45,namedlgo3p"
+    moves:
+      - {set: [0, line, 2, line, 7, line, 9, line, 6, line, 13, line, 1, cross, 3, cross, 4, cross, 5, cross, 11, cross]}
+    breaks: [clue.lengths, onWord, shape.1]
+    draws: {rect error: 9}
   # GLAND runs from A to N, never the other way.
   - id: "4x3n2de:45,namedlgo3p"
     moves:

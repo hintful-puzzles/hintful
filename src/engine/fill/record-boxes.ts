@@ -59,13 +59,18 @@ export function recordSquares(records: FieldClue): number[][] {
   });
 }
 
+/** The clue listing each length: each record's length, and how many records
+ * of it the answer has. */
+export const lengthFields = (lengths: FieldClue): ArrayLike<number>[] =>
+  Object.keys(lengths)
+    .filter((f) => f !== "n")
+    .map((f) => lengths[f] as ArrayLike<number>);
+
 /** The lengths the boxes hold, from the clue listing each length (its first
  * field) and how many records of it the answer has (its second): a slot
  * apiece, ascending. */
 export function slotLengths(lengths: FieldClue): number[] {
-  const [len, num] = Object.keys(lengths)
-    .filter((f) => f !== "n")
-    .map((f) => lengths[f] as ArrayLike<number>);
+  const [len, num] = lengthFields(lengths);
   return Array.from(len)
     .flatMap((n, k) => new Array<number>(num[k]).fill(n))
     .sort((a, b) => a - b);

@@ -614,6 +614,12 @@ grid while a gesture is live, and paints only what they say:
   error, which a pair piece shows as a `!` badge (Unruly's run of three,
   its two lines alike, an over-full line's pieces). A shape, never a rule's
   name, so no game names its rules to the renderer.
+- **Where a fill board marks a broken clue is fixed per kind as the game
+  is built** (`render/setup.ts`, `breachPlaces`): at its line, margin, slot,
+  disc, center, gap or part, on the record beneath the board (a list, a row
+  of counts or Wordtrail's boxes), along a spelled record's squares, or at
+  its cell or edge. A kind dealt with none of these fails the build, never a
+  player's redraw; a new way to draw a clue adds its place there.
 - **A violation the description labels (`breaches`) is its labels
   alone**, in `LiveErrors.labels` and in neither `at` nor `byRule`: a fill
   board writes each small in red over or under its square

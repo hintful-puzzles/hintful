@@ -6830,8 +6830,8 @@ export const MODULES = [
       {
         within: "errorWords",
         why: "a dot a rule breaks is marked on the square its center's number names",
-        find: "      else if (centerKinds.includes(kind as keyof C & string)) centerErrors.add(at);\n",
-        replace: "",
+        find: "    center: centerErrors,\n",
+        replace: "    center: discErrors,\n",
       },
     ],
   },

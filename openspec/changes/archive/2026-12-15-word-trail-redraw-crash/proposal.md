@@ -19,6 +19,9 @@ assumes a clue list with cells. A kind declared `at: board` is a
 such kinds (`lengths` and `trail`; `git grep -c 'at: board'
 src/games/*/*.description.yaml`), so a broken clue of the second one reaches
 `undefined[q]`. Boats, Crossing, Guess, Undead and Wordguess each have one.
+(Corrected 2026-12-15 by the reproducer: Word Trail's list is `play.boxes`,
+which `beneath` never named, so the kind that crashes is `lengths` itself;
+`trail` cannot break. design.md has the detail.)
 
 The engine-wide answer, which this change makes: the placement of a broken
 clue is decided per kind when the game is built, and a kind with no place
@@ -34,9 +37,9 @@ the whole class impossible, not only Word Trail's case.
   breach as decided in design.md (its cells in error, read from its fields),
   not through `listOf`.
 - A kind with no placement throws when the game is built.
-- A regression case in Word Trail's `wordtrail.cases.yaml` (or an engine
-  test on a small description with two board kinds) replays a position whose
-  second board kind is broken, and redraws.
+- A regression case in Word Trail's `wordtrail.cases.yaml` replays a
+  position whose lengths are broken, redraws, and counts the boxes drawn in
+  error.
 
 ## Capabilities
 
