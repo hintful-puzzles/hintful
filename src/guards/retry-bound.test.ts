@@ -141,8 +141,8 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/rectangles.ts › rectangleDivision": ["covers a square each pass"],
   "engine/position/backward-deal.ts › backwardGrid": [
     "each pass fills cells, and one that can fill none leaves",
-    "counts down the insertion points",
   ],
+  "engine/position/backward-deal.ts › insertBlob": ["counts down the insertion points"],
   "engine/position/shapes-deal.ts › undoJumps": [
     "each pass adds a piece to a finite board, and one with none to undo leaves",
   ],
