@@ -113,5 +113,9 @@ starts.
       the whole board, and the compiled loops are about four fifths of the
       walk); or `asked: last` on `regions`, which halves the walk again, but
       its `more` and `same` forms then turned up on none of 260 large boards.
+      Re-timed press by press at `cc032fcb1` (2026-12-15), 8 boards a size:
+      `16x16n99` and `16x30n170` have no press over 100 ms but the first;
+      on `16x30n99` one board has two later presses, 110 and 100 ms (a pair
+      split, then a count), where the hand-written game's slowest was 73.
       Guess's slowest Super press is 121 ms against 90 (309 before `common`);
       the owner accepted it, being faster than it was (2026-12-15).
