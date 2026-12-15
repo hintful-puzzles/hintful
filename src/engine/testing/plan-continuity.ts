@@ -49,6 +49,71 @@ function typedArrays(
   ) as [string, ArrayLike<number>][];
 }
 
+/** What a step highlights, as every candidate-elimination step carries it. */
+interface Highlights {
+  area?: Pt[];
+  hatch?: Pt[];
+  reads?: Pt[];
+  targets?: Pt[];
+  marks?: (Pt & { n: number })[];
+}
+
+/** The firing step `s` belongs to, the last of `firings` where it continues
+ * it or else a new one, with what the step reads and targets added. */
+function firingOf(
+  firings: Firing[],
+  s: { move: unknown; continuesPrevious?: boolean },
+  hl: Highlights,
+  cell: (p: Pt) => number | null,
+): Firing {
+  // The line a step hatches is read as much as the cells it outlines.
+  const read = [...(hl.area ?? []), ...(hl.hatch ?? []), ...(hl.reads ?? [])];
+  let f = firings[firings.length - 1];
+  if (!s.continuesPrevious || !f) {
+    const area = read.filter((p) => cell(p) !== null);
+    const targets = new Set((hl.targets ?? []).map(cell).filter((c) => c !== null));
+    f = {
+      wCells: new Set(),
+      wPairs: new Set(),
+      area: new Set(),
+      targets: new Set(),
+      bookkeeping:
+        (s.move as { type?: string }).type === "pencilAll" ||
+        (area.length === 0 && targets.size > 1),
+      placed: null,
+      digits: new Set(),
+    };
+    firings.push(f);
+  }
+  for (const p of read) {
+    const c = cell(p);
+    if (c !== null) f.area.add(c);
+  }
+  for (const p of hl.targets ?? []) {
+    const c = cell(p);
+    if (c !== null) f.targets.add(c);
+  }
+  return f;
+}
+
+/** The note bits `diff` of cell `i` that firing `f` changed, each written
+ * by its bit; a lone bit a lone mark `named` names is that mark's value. */
+function struck(
+  f: Firing,
+  i: number,
+  diff: number,
+  named: readonly { n: number }[],
+  valueOfBit: Map<number, number>,
+): void {
+  const bits: number[] = [];
+  for (let d = 0; d < 31; d++) if (diff & (1 << d)) bits.push(d);
+  if (bits.length === 1 && named.length === 1) valueOfBit.set(bits[0], named[0].n);
+  for (const d of bits) {
+    f.wPairs.add(`${i}:#${d}`);
+    f.digits.add(-1 - d);
+  }
+}
+
 function firingsOf(
   game: AnyGame,
   state0: Record<string, unknown>,
@@ -76,41 +141,9 @@ function firingsOf(
   const firings: Firing[] = [];
   let state = state0;
   for (const s of steps) {
-    const hl = (s.highlights ?? {}) as {
-      area?: Pt[];
-      hatch?: Pt[];
-      reads?: Pt[];
-      targets?: Pt[];
-      marks?: (Pt & { n: number })[];
-    };
-    // The line a step hatches is read as much as the cells it outlines.
-    const read = [...(hl.area ?? []), ...(hl.hatch ?? []), ...(hl.reads ?? [])];
-    let f = firings[firings.length - 1];
-    if (!s.continuesPrevious || !f) {
-      const area = read.filter((p) => cell(p) !== null);
-      const targets = new Set((hl.targets ?? []).map(cell).filter((c) => c !== null));
-      f = {
-        wCells: new Set(),
-        wPairs: new Set(),
-        area: new Set(),
-        targets: new Set(),
-        bookkeeping:
-          (s.move as { type?: string }).type === "pencilAll" ||
-          (area.length === 0 && targets.size > 1),
-        placed: null,
-        digits: new Set(),
-      };
-      firings.push(f);
-    }
+    const hl = (s.highlights ?? {}) as Highlights;
+    const f = firingOf(firings, s, hl, cell);
     const first = f.wCells.size === 0;
-    for (const p of read) {
-      const c = cell(p);
-      if (c !== null) f.area.add(c);
-    }
-    for (const p of hl.targets ?? []) {
-      const c = cell(p);
-      if (c !== null) f.targets.add(c);
-    }
     const next = game.executeMove(state, s.move) as Record<string, unknown>;
     const after = new Map(typedArrays(next, n));
     for (const [key, a] of typedArrays(state, n)) {
@@ -120,16 +153,8 @@ function firingsOf(
         if (a[i] === b[i]) continue;
         f.wCells.add(i);
         if (key === "pencil") {
-          const diff = a[i] ^ b[i];
-          const bits: number[] = [];
-          for (let d = 0; d < 31; d++) if (diff & (1 << d)) bits.push(d);
           const named = (hl.marks ?? []).filter((m) => cell(m) === i);
-          if (bits.length === 1 && named.length === 1)
-            valueOfBit.set(bits[0], named[0].n);
-          for (const d of bits) {
-            f.wPairs.add(`${i}:#${d}`);
-            f.digits.add(-1 - d);
-          }
+          struck(f, i, a[i] ^ b[i], named, valueOfBit);
         } else {
           f.wPairs.add(`${i}:*`);
           if (key === entries && b[i] > 0) {

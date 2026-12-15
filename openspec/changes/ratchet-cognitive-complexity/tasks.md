@@ -1,8 +1,8 @@
 ## Next
 
-Task 2.3, at 79: the five at 79 (`testing/plan-continuity.ts:52`,
-`position/slide-input.ts:185`, `position/cells-draw.ts:672`,
-`describe/compile.ts:316`, `describe/compile-position-play.ts:2094`), then the
+Task 2.3, at 78: `fill/parts-render.ts:195` (78), `describe-runtime/clues.ts:323`
+and `generate/loopgen.ts:158` (77), `permutation-planner.ts:964` (`planByStage`)
+and `position/journey-search.ts:182` (76), then the
 list from `npm run metrics`. Checking a split: in `src/describe/`, diff
 `src/generated/` against HEAD's; a generator, a parity test of the old copy
 (`git show HEAD:`) against the new over many seeds; an input or a renderer,

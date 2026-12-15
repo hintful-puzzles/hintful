@@ -1373,6 +1373,23 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/relations borders: sides, on a board of no parts/);
   });
 
+  it("refuses two partitions among the units", () => {
+    const source = "src/engine/testing/fixtures/boxing/boxing.description.yaml";
+    const boxing = sources.get(source);
+    if (boxing === undefined || !isFormal(boxing)) throw new Error("no boxing");
+    const j = structuredClone(boxing) as unknown as { space: { units: string[] } };
+    j.space.units.push("area");
+    expect(() =>
+      compileGame(
+        j as never,
+        [...sources.values()].filter(isLibrary),
+        source,
+        "../../engine/describe-runtime.ts",
+        "./step-voice.ts",
+      ),
+    ).toThrow(/box, area: one partition among the units/);
+  });
+
   it("writes a horseshoe in a record at the end it names, and refuses a number from 0 with no hidden", () => {
     const source = "src/engine/testing/fixtures/holding/holding.description.yaml";
     const holding = sources.get(source);

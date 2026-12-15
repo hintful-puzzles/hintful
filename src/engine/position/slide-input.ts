@@ -161,6 +161,103 @@ export function slideInput<
     return allowed(s, { slide: line, by: 2 * ahead > length ? ahead - length : ahead });
   };
 
+  /** A press of the pointer, or a drag or release of a square held. */
+  const pointerMove = (
+    s: State,
+    ui: PositionUi,
+    cursor: NonNullable<PositionUi["cursor"]>,
+    dragged: LineDrag | null,
+    p: Point,
+    button: number,
+    tileSize: number,
+  ): LineSlide | UiUpdate | null => {
+    const { board } = s;
+    const pointer = { x: Math.round(p.x), y: Math.round(p.y) };
+    if (isMouseDown(button)) {
+      const inset = arrowBorder(tileSize);
+      const at = {
+        x: fromCoord(p.x, tileSize, inset),
+        y: fromCoord(p.y, tileSize, inset),
+      };
+      const changed = hideCursor(cursor) || dragged !== null;
+      // A finger held still becomes the right button, so either drags.
+      ui.dragged =
+        squares && onGrid(at, board)
+          ? { square: at, from: pointer, at: pointer, line: null, released: false }
+          : null;
+      if (ui.dragged !== null) return UI_UPDATE;
+      return press(s, at, button === RIGHT_BUTTON) ?? (changed ? UI_UPDATE : null);
+    }
+    if (dragged !== null && isMouseDrag(button)) {
+      const dx = Math.abs(pointer.x - dragged.from.x);
+      const dy = Math.abs(pointer.y - dragged.from.y);
+      const line =
+        dragged.line ??
+        (Math.max(dx, dy) <= DRAG_THRESHOLD
+          ? null
+          : lineAlong(dragged.square, dx > dy ? 1 : 0, board));
+      ui.dragged = { ...dragged, at: pointer, line };
+      return UI_UPDATE;
+    }
+    if (dragged === null) return null;
+    const made = dropped(s, { ...dragged, at: pointer }, tileSize);
+    ui.dragged = made === null ? null : { ...dragged, released: true };
+    return made ?? UI_UPDATE;
+  };
+
+  /** An arrow: the cursor moved, or with a line held (a modifier, or the
+   * lock) that line slid by a square. */
+  const arrowMove = (
+    s: State,
+    ui: PositionUi,
+    cursor: NonNullable<PositionUi["cursor"]>,
+    { dx, dy }: { readonly dx: number; readonly dy: number },
+    rawButton: number,
+  ): LineSlide | UiUpdate | null => {
+    const { board } = s;
+    const button = stripModifiers(rawButton);
+    const carries = (rawButton & MOD_CTRL) !== 0;
+    const stays = (rawButton & MOD_SHFT) !== 0;
+    const { lock = null } = ui;
+    if (!squares || !(carries || stays || lock !== null)) {
+      const to = step(s, cursor, dx, dy);
+      const moved = to.x !== cursor.x || to.y !== cursor.y;
+      cursor.x = to.x;
+      cursor.y = to.y;
+      return showCursor(cursor) || moved ? UI_UPDATE : null;
+    }
+    // The arrow slides a line, so a hidden cursor is shown first: the
+    // player cannot see which.
+    if (showCursor(cursor)) return UI_UPDATE;
+    if (!onGrid(cursor, board)) return null;
+    const line = lineAlong(cursor, dx, board);
+    const made = allowed(s, { slide: line, by: dx + dy });
+    if (made !== null && (carries || (!stays && lock === "tile"))) {
+      const { x, y } = cursor;
+      const to = gridCursorMove(button, x, y, board.w, board.h, true);
+      cursor.x = to?.x ?? x;
+      cursor.y = to?.y ?? y;
+    }
+    return made;
+  };
+
+  /** A select key: off the grid it presses an arrow; on it, the first locks
+   * the tile, the second the place, and either again lets go. */
+  const selectMove = (
+    s: State,
+    ui: PositionUi,
+    cursor: NonNullable<PositionUi["cursor"]>,
+    second: boolean,
+  ): UiUpdate | LineSlide | null => {
+    const { board } = s;
+    if (showCursor(cursor)) return UI_UPDATE;
+    if (!onGrid(cursor, board)) return press(s, cursor, second);
+    if (!squares) return null;
+    const lock = second ? "place" : "tile";
+    ui.lock = ui.lock === lock ? null : lock;
+    return UI_UPDATE;
+  };
+
   return {
     /** The cursor starts on the first square, or the first arrow. */
     newUi: (s: State): PositionUi => {
@@ -190,81 +287,21 @@ export function slideInput<
       rawButton: number,
     ): LineSlide | UiUpdate | null {
       const button = stripModifiers(rawButton);
-      const { board } = s;
       // `newUi` gives one: absent, the `Ui` is another game's.
       const { cursor, dragged = null } = ui;
       if (cursor === undefined) throw new Error("position: a slide with no cursor");
-      const pointer = { x: Math.round(p.x), y: Math.round(p.y) };
 
-      if (isMouseDown(button)) {
-        const inset = arrowBorder(tileSize);
-        const at = {
-          x: fromCoord(p.x, tileSize, inset),
-          y: fromCoord(p.y, tileSize, inset),
-        };
-        const changed = hideCursor(cursor) || dragged !== null;
-        // A finger held still becomes the right button, so either drags.
-        ui.dragged =
-          squares && onGrid(at, board)
-            ? { square: at, from: pointer, at: pointer, line: null, released: false }
-            : null;
-        if (ui.dragged !== null) return UI_UPDATE;
-        return press(s, at, button === RIGHT_BUTTON) ?? (changed ? UI_UPDATE : null);
-      }
-      if (dragged !== null && isMouseDrag(button)) {
-        const dx = Math.abs(pointer.x - dragged.from.x);
-        const dy = Math.abs(pointer.y - dragged.from.y);
-        const line =
-          dragged.line ??
-          (Math.max(dx, dy) <= DRAG_THRESHOLD
-            ? null
-            : lineAlong(dragged.square, dx > dy ? 1 : 0, board));
-        ui.dragged = { ...dragged, at: pointer, line };
-        return UI_UPDATE;
-      }
-      if (dragged !== null && isMouseRelease(button)) {
-        const made = dropped(s, { ...dragged, at: pointer }, tileSize);
-        ui.dragged = made === null ? null : { ...dragged, released: true };
-        return made ?? UI_UPDATE;
-      }
+      if (
+        isMouseDown(button) ||
+        (dragged !== null && (isMouseDrag(button) || isMouseRelease(button)))
+      )
+        return pointerMove(s, ui, cursor, dragged, p, button, tileSize);
 
       const delta = cursorDelta(button);
-      if (delta !== null) {
-        const { dx, dy } = delta;
-        const carries = (rawButton & MOD_CTRL) !== 0;
-        const stays = (rawButton & MOD_SHFT) !== 0;
-        const { lock = null } = ui;
-        if (!squares || !(carries || stays || lock !== null)) {
-          const to = step(s, cursor, dx, dy);
-          const moved = to.x !== cursor.x || to.y !== cursor.y;
-          cursor.x = to.x;
-          cursor.y = to.y;
-          return showCursor(cursor) || moved ? UI_UPDATE : null;
-        }
-        // The arrow slides a line, so a hidden cursor is shown first: the
-        // player cannot see which.
-        if (showCursor(cursor)) return UI_UPDATE;
-        if (!onGrid(cursor, board)) return null;
-        const line = lineAlong(cursor, dx, board);
-        const made = allowed(s, { slide: line, by: dx + dy });
-        if (made !== null && (carries || (!stays && lock === "tile"))) {
-          const { x, y } = cursor;
-          const to = gridCursorMove(button, x, y, board.w, board.h, true);
-          cursor.x = to?.x ?? x;
-          cursor.y = to?.y ?? y;
-        }
-        return made;
-      }
+      if (delta !== null) return arrowMove(s, ui, cursor, delta, rawButton);
 
-      if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
-        if (showCursor(cursor)) return UI_UPDATE;
-        const second = button === CURSOR_SELECT2;
-        if (!onGrid(cursor, board)) return press(s, cursor, second);
-        if (!squares) return null;
-        const lock = second ? "place" : "tile";
-        ui.lock = ui.lock === lock ? null : lock;
-        return UI_UPDATE;
-      }
+      if (button === CURSOR_SELECT || button === CURSOR_SELECT2)
+        return selectMove(s, ui, cursor, button === CURSOR_SELECT2);
       return null;
     },
   };

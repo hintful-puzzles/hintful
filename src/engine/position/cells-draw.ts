@@ -668,6 +668,57 @@ const paintsOf = (
     letter: letters === null ? 0 : value(letters),
   }));
 
+/** Each square's flags for the marks a step names: outlined, and for a
+ * push ringed or striped on the piece's square and the one it goes onto,
+ * with an arrow leaving the one and arriving at the other. */
+function markFlags(
+  draw: CellsDraw,
+  named: ReturnType<typeof stepMarks>,
+  w: number,
+  h: number,
+): Int32Array {
+  const index = (p: Point) => p.y * w + p.x;
+  const flags = new Int32Array(w * h);
+  for (const c of named.of("outline", CELL)) flags[index(c)] |= OUTLINED;
+  const pushMarks = (role: "ring" | "stripes" | "outline") =>
+    draw.cells.pushes === undefined ? [] : named.of(role, JOURNEY);
+  const across = (j: Journey) => [index(j.from), index(j.to)];
+  for (const c of pushMarks("ring").flatMap(across)) flags[c] |= RINGED;
+  for (const c of pushMarks("stripes").flatMap(across)) flags[c] |= STRIPED;
+  for (const j of pushMarks("outline")) {
+    const d = octantOf(j.to.x - j.from.x, j.to.y - j.from.y);
+    if (Math.max(Math.abs(j.to.x - j.from.x), Math.abs(j.to.y - j.from.y)) !== 1)
+      throw new Error("cells: a push's mark is of two squares side by side");
+    flags[index(j.from)] |= 1 << (LEAVES_SHIFT + d);
+    flags[index(j.to)] |= 1 << (ARRIVES_SHIFT + d);
+  }
+  return flags;
+}
+
+/** The grid's lines, inside border `b`. */
+function ruleGrid(dr: GameDrawing, b: number, ts: number, w: number, h: number): void {
+  for (let y = 0; y <= h; y++)
+    dr.drawLine({ x: b, y: b + y * ts }, { x: b + w * ts, y: b + y * ts }, COL_GRID, 1);
+  for (let x = 0; x <= w; x++)
+    dr.drawLine({ x: b + x * ts, y: b }, { x: b + x * ts, y: b + h * ts }, COL_GRID, 1);
+}
+
+/** How the wall at `(x, y)` joins the walls left of it, above it, and in
+ * the corner between. */
+function joinFlags(
+  walls: (x: number, y: number) => boolean,
+  x: number,
+  y: number,
+): number {
+  const left = walls(x - 1, y);
+  const up = walls(x, y - 1);
+  return (
+    (left ? JOIN_LEFT : 0) |
+    (up ? JOIN_UP : 0) |
+    (left && up && walls(x - 1, y - 1) ? JOIN_CORNER : 0)
+  );
+}
+
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
   draw: CellsDraw,
@@ -731,22 +782,7 @@ export function redrawCells<P extends Layers, B, M>(
   })();
   const lost = isLost(state) && frame.prev === null;
   const named = stepMarks(hint ?? frame.deadEnd);
-  const index = (p: Point) => p.y * w + p.x;
-  const outlined = new Set(named.of("outline", CELL).map(index));
-  // A push is marked on the piece's square and the one it goes onto.
-  const pushMarks = (role: "ring" | "stripes" | "outline") =>
-    draw.cells.pushes === undefined ? [] : named.of(role, JOURNEY);
-  const across = (j: Journey) => [index(j.from), index(j.to)];
-  const ringed = new Set(pushMarks("ring").flatMap(across));
-  const striped = new Set(pushMarks("stripes").flatMap(across));
-  const arrows = new Int32Array(w * h);
-  for (const j of pushMarks("outline")) {
-    const d = octantOf(j.to.x - j.from.x, j.to.y - j.from.y);
-    if (Math.max(Math.abs(j.to.x - j.from.x), Math.abs(j.to.y - j.from.y)) !== 1)
-      throw new Error("cells: a push's mark is of two squares side by side");
-    arrows[index(j.from)] |= 1 << (LEAVES_SHIFT + d);
-    arrows[index(j.to)] |= 1 << (ARRIVES_SHIFT + d);
-  }
+  const marked = markFlags(draw, named, w, h);
   const paints = Array.from({ length: w * h }, (_, c) =>
     paintsOf(layers, (l) => shown(l, c)),
   );
@@ -769,44 +805,20 @@ export function redrawCells<P extends Layers, B, M>(
     y: b + Math.floor(c / w) * ts + Math.floor(ts / 2),
   });
   const runs = new Set(run === null ? [] : lineOf(w, run.from, run.onto));
-  if (ds.tiles.firstFrame()) {
-    // Rule the grid.
-    for (let y = 0; y <= h; y++)
-      dr.drawLine(
-        { x: b, y: b + y * ts },
-        { x: b + w * ts, y: b + y * ts },
-        COL_GRID,
-        1,
-      );
-    for (let x = 0; x <= w; x++)
-      dr.drawLine(
-        { x: b + x * ts, y: b },
-        { x: b + x * ts, y: b + h * ts },
-        COL_GRID,
-        1,
-      );
-  }
+  if (ds.tiles.firstFrame()) ruleGrid(dr, b, ts, w, h);
 
   for (let c = 0; c < w * h; c++) {
     const x = c % w;
     const y = (c - x) / w;
     const wall = walls(x, y);
     const here = travel === null && token !== null && token[c] !== 0;
-    let flags =
-      (outlined.has(c) ? OUTLINED : 0) |
-      (ringed.has(c) ? RINGED : 0) |
-      (striped.has(c) ? STRIPED : 0) |
-      arrows[c];
+    let flags = marked[c] | (wall ? joinFlags(walls, x, y) : 0);
     if (here)
       flags |=
         TOKEN |
         (lost ? LOST : 0) |
         ((aim + 1) << AIM_SHIFT) |
         (hinted >= 0 && aim === hinted ? HINTED : 0);
-    if (wall && walls(x - 1, y)) flags |= JOIN_LEFT;
-    if (wall && walls(x, y - 1)) flags |= JOIN_UP;
-    if (wall && walls(x - 1, y) && walls(x, y - 1) && walls(x - 1, y - 1))
-      flags |= JOIN_CORNER;
     // The win lights the squares the token can be on: a wall's block covers
     // its tile.
     const tone: WinTone = wall ? 0 : flash.win(sweepStep(x, y));

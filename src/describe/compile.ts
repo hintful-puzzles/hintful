@@ -308,6 +308,83 @@ function rungOrder(
   return out;
 }
 
+type SpaceJson = DescriptionJson["space"];
+
+/** The space's refusals: a fill board is a grid, a tiling or parts, deals
+ * no relation and reads only the parts' sides. Its relations, read. */
+function refuseSpace(
+  game: string,
+  space: SpaceJson,
+  grid: SpaceJson["grid"] | null,
+  tiling: boolean,
+  squares: string | null,
+): string[] {
+  // A board of cells with no geometry, its neighbors a relation it deals, is
+  // a planning game's: a fill board whose cells are not squares is a
+  // partition's parts, which read their neighbors off it.
+  if (space.cells !== undefined)
+    throw new CompileError(
+      `${game}: space cells is a planning game's; a fill board that is not a grid is parts`,
+    );
+  if ([grid !== null, tiling, squares !== null].filter(Boolean).length !== 1)
+    throw new CompileError(
+      `${game}: a space is a grid, a tiling or parts, one of them`,
+    );
+  const relations = Object.keys(space.relations ?? {});
+  const dealt = relations.filter((r) => space.relations?.[r] !== "sides");
+  if (dealt.length > 0)
+    throw new CompileError(
+      `relations ${dealt.join(", ")}: dealt is a planning game's; a board of parts reads sides`,
+    );
+  if (relations.length > 0 && squares === null)
+    throw new CompileError(
+      `relations ${relations.join(", ")}: sides, on a board of no parts`,
+    );
+  if (squares !== null && space.regions?.[squares] !== undefined)
+    throw new CompileError(`space parts: ${squares} is the squares', not the cells'`);
+  return relations;
+}
+
+/** The partition among the units, the space's boxes, dealt or not; and the
+ * other partitions dealt, which no clue kind's name may be. */
+function boxesOf(
+  space: SpaceJson,
+  clueKinds: ReadonlyMap<string, unknown>,
+): { boxes: string | null; regions: Set<string> } {
+  const parts = Object.keys(space.regions ?? {});
+  const unitParts = parts.filter((name) => space.units.includes(name));
+  if (unitParts.length > 1)
+    throw new CompileError(`${unitParts.join(", ")}: one partition among the units`);
+  const boxes = unitParts[0] ?? null;
+  const regions = new Set(
+    parts.filter((name) => name !== boxes && space.regions?.[name] === "dealt"),
+  );
+  for (const kind of clueKinds.keys())
+    if (regions.has(kind))
+      throw new CompileError(
+        `${kind}: a partition and a clue kind are dealt by one name`,
+      );
+  return { boxes, regions };
+}
+
+/** The sizes the board is not measured in: `order`, `w` and `h` are the
+ * space's own, and on a board of parts the squares'. A tiling's `w` and `h`
+ * count its repeating units. */
+function unmeasured(
+  names: readonly string[],
+  measured: { readonly w: string; readonly h: string } | null,
+  tiling: boolean,
+): Set<string> {
+  return new Set(
+    names.filter((n) => {
+      if (measured === null) return !(tiling && (n === "w" || n === "h"));
+      return (
+        n !== "order" && n !== "w" && n !== "h" && n !== measured.w && n !== measured.h
+      );
+    }),
+  );
+}
+
 /**
  * A game's own techniques, its clue lists, and its ladder: every technique,
  * the library's it places included, by id and tier in the description's
@@ -330,44 +407,9 @@ export function compileGame(
   const grid = space.grid ?? null;
   const tiling = space.tiling !== undefined;
   const squares = space.parts?.of ?? null;
-  // A board of cells with no geometry, its neighbors a relation it deals, is
-  // a planning game's: a fill board whose cells are not squares is a
-  // partition's parts, which read their neighbors off it.
-  if (space.cells !== undefined)
-    throw new CompileError(
-      `${json.game}: space cells is a planning game's; a fill board that is not a grid is parts`,
-    );
-  if ([grid !== null, tiling, squares !== null].filter(Boolean).length !== 1)
-    throw new CompileError(
-      `${json.game}: a space is a grid, a tiling or parts, one of them`,
-    );
-  const relations = Object.keys(space.relations ?? {});
-  const dealt = relations.filter((r) => space.relations?.[r] !== "sides");
-  if (dealt.length > 0)
-    throw new CompileError(
-      `relations ${dealt.join(", ")}: dealt is a planning game's; a board of parts reads sides`,
-    );
-  if (relations.length > 0 && squares === null)
-    throw new CompileError(
-      `relations ${relations.join(", ")}: sides, on a board of no parts`,
-    );
-  if (squares !== null && space.regions?.[squares] !== undefined)
-    throw new CompileError(`space parts: ${squares} is the squares', not the cells'`);
+  const relations = refuseSpace(json.game, space, grid, tiling, squares);
   const edgeMark = edgeMarkOf(d.json);
-  const parts = Object.keys(space.regions ?? {});
-  const unitParts = parts.filter((name) => space.units.includes(name));
-  if (unitParts.length > 1)
-    throw new CompileError(`${unitParts.join(", ")}: one partition among the units`);
-  // A partition among the units is the space's boxes, dealt or not.
-  const boxes = unitParts[0] ?? null;
-  const regions = new Set(
-    parts.filter((name) => name !== boxes && space.regions?.[name] === "dealt"),
-  );
-  for (const kind of d.clueKinds.keys())
-    if (regions.has(kind))
-      throw new CompileError(
-        `${kind}: a partition and a clue kind are dealt by one name`,
-      );
+  const { boxes, regions } = boxesOf(space, d.clueKinds);
   const env: Env = {
     defs: d.defs,
     breaks: { of: d.breaks, sorts: new Map() },
@@ -377,23 +419,8 @@ export function compileGame(
     boxes,
     boxesDealt: boxes !== null && space.regions?.[boxes] === "dealt",
     diagonals: space.diagonals === true,
-    // A size the grid is not measured in: `order`, `w` and `h` are the
-    // space's own, and on a board of parts the squares'.
     sizes: {
-      names: new Set(
-        Object.keys(d.json.sizes).filter((n) => {
-          const measured = grid ?? space.parts ?? null;
-          // A tiling's `w` and `h` count its repeating units.
-          if (measured === null) return !(tiling && (n === "w" || n === "h"));
-          return (
-            n !== "order" &&
-            n !== "w" &&
-            n !== "h" &&
-            n !== measured.w &&
-            n !== measured.h
-          );
-        }),
-      ),
+      names: unmeasured(Object.keys(d.json.sizes), grid ?? space.parts ?? null, tiling),
       read: new Set(),
     },
     cellDomain: false,

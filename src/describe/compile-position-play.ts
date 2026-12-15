@@ -2089,6 +2089,96 @@ function listSize(cells: string, json: PlanningJson): ListSize {
   };
 }
 
+type PlayJson = NonNullable<PlanningJson["play"]>;
+type Draws = NonNullable<PlayJson["draw"]>;
+
+/** The marks a mistake is found among (`waits`), which need paths laid and
+ * no dead-end claim, or why there are none (`noMistakes`): one of them. */
+function checkMistakes(
+  json: PlanningJson,
+  applied: PlanningJson,
+  waits: boolean,
+  noMistakes: boolean,
+): void {
+  if (waits === noMistakes)
+    throw new CompileError(
+      "play: the marks a mistake is found among (waits), or why there are none (noMistakes), and not both",
+    );
+  if (waits && json.deal?.lay === undefined)
+    throw new CompileError("play waits: the deal lays no paths, so none has a way out");
+  if (waits && Object.keys(applied.deadEnds ?? {}).length > 0)
+    throw new CompileError(
+      "play waits: and a dead-end claim, where a game with a mistake check proves no solution by Solve",
+    );
+}
+
+/** What the status bar counts: paths or gems left where the id writes paths
+ * or the board draws cells, a limit the id writes in place of the moves, and
+ * a score that is a count over the board. */
+function checkStatusBar(
+  json: PlanningJson,
+  applied: PlanningJson,
+  id: ReturnType<typeof segmentsOf>,
+  draw: Draws,
+  { left, limit, score }: PlayJson,
+): void {
+  if (
+    left !== undefined &&
+    !id.some((s) => "paths" in s) &&
+    !draw.some((d) => "cells" in d)
+  )
+    throw new CompileError(
+      "play left: a count of paths or of gems, and the id writes no paths and the board draws no cells",
+    );
+  if (
+    limit !== undefined &&
+    (left !== undefined || !sizesWritten(json.id).includes(limit))
+  )
+    throw new CompileError(
+      `play limit: ${limit} is no size the id writes, or the status bar counts paths in place of the moves`,
+    );
+  if (score !== undefined) {
+    const layer = Object.hasOwn(applied.position, score)
+      ? applied.position[score]
+      : undefined;
+    if (layer === undefined || !isCount(layer))
+      throw new CompileError(`play score: ${score} is no count over the board`);
+  }
+}
+
+/** What a gesture needs drawn: tubes for a column carried, tiles or a
+ * network for a line slid, cards for a pick, tiles for a block; and a wrap
+ * only for a tap's cursor that no arrow moves. */
+function checkGestureShown(
+  gesture: ReturnType<typeof gestureOf>,
+  draw: Draws,
+  wrap: boolean,
+): void {
+  const tubed = draw.some((d) => "tubes" in d);
+  const byColumn = "lifts" in gesture && gesture.columns === true;
+  if (tubed !== byColumn)
+    throw new CompileError(
+      "play draw: tubes are carried by column (`target: col`), and a column is carried only between tubes",
+    );
+  if (wrap && (!("tap" in gesture) || gesture.arrows !== undefined))
+    throw new CompileError("play wrap: the cursor of a tap, and the arrows move none");
+  const wired = draw.some((d) => "network" in d);
+  if ("slides" in gesture && !wired && !draw.some((d) => "tiles" in d))
+    throw new CompileError(
+      "play draw: a line slides, and only tiles and a network show it",
+    );
+  if (wired && (!("slides" in gesture) || gesture.squares === true))
+    throw new CompileError(
+      "play draw: a network's lines slide, by their arrows alone, and its squares take no press or cursor",
+    );
+  if ("picks" in gesture && !draw.some((d) => "cards" in d))
+    throw new CompileError(
+      "play draw: a pick's buttons are laid under cards, and none are drawn",
+    );
+  if ("block" in gesture && !draw.some((d) => "tiles" in d))
+    throw new CompileError("play draw: a block moves, and only tiles show it");
+}
+
 /** `play`, what the engine builds the game from, or nothing where the
  * description has no `play:`. */
 export function positionPlayBlock(
@@ -2140,16 +2230,7 @@ export function positionPlayBlock(
   if (boards === undefined || draw === undefined)
     throw new CompileError("play: a planning game states its boards and draw");
   const offered = offeredBoards(boards);
-  if ((waits === undefined) === (noMistakes === undefined))
-    throw new CompileError(
-      "play: the marks a mistake is found among (waits), or why there are none (noMistakes), and not both",
-    );
-  if (waits !== undefined && json.deal?.lay === undefined)
-    throw new CompileError("play waits: the deal lays no paths, so none has a way out");
-  if (waits !== undefined && Object.keys(applied.deadEnds ?? {}).length > 0)
-    throw new CompileError(
-      "play waits: and a dead-end claim, where a game with a mistake check proves no solution by Solve",
-    );
+  checkMistakes(json, applied, waits !== undefined, noMistakes !== undefined);
   const tiers = tiersOf(json);
   // The default may be a board of the menu at another tier.
   const untiered = (b: string) => boardTier(b, tiers).board;
@@ -2160,28 +2241,7 @@ export function positionPlayBlock(
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
-  if (
-    left !== undefined &&
-    !id.some((s) => "paths" in s) &&
-    !draw.some((d) => "cells" in d)
-  )
-    throw new CompileError(
-      "play left: a count of paths or of gems, and the id writes no paths and the board draws no cells",
-    );
-  if (
-    limit !== undefined &&
-    (left !== undefined || !sizesWritten(json.id).includes(limit))
-  )
-    throw new CompileError(
-      `play limit: ${limit} is no size the id writes, or the status bar counts paths in place of the moves`,
-    );
-  if (score !== undefined) {
-    const layer = Object.hasOwn(applied.position, score)
-      ? applied.position[score]
-      : undefined;
-    if (layer === undefined || !isCount(layer))
-      throw new CompileError(`play score: ${score} is no count over the board`);
-  }
+  checkStatusBar(json, applied, id, draw, play);
   const moving = gestureOf(play.gestures, applied, moves);
   if ("puts" in moving !== draw.some((d) => "points" in d))
     throw new CompileError(
@@ -2193,30 +2253,8 @@ export function positionPlayBlock(
     "lifts" in moving && discs?.off !== undefined
       ? { ...moving, off: { layer: discs.discs, value: discs.off } }
       : moving;
-  const tubed = draw.some((d) => "tubes" in d);
-  const byColumn = "lifts" in gesture && gesture.columns === true;
-  if (tubed !== byColumn)
-    throw new CompileError(
-      "play draw: tubes are carried by column (`target: col`), and a column is carried only between tubes",
-    );
   const { wrap } = play;
-  if (wrap === true && (!("tap" in gesture) || gesture.arrows !== undefined))
-    throw new CompileError("play wrap: the cursor of a tap, and the arrows move none");
-  const wired = draw.some((d) => "network" in d);
-  if ("slides" in gesture && !wired && !draw.some((d) => "tiles" in d))
-    throw new CompileError(
-      "play draw: a line slides, and only tiles and a network show it",
-    );
-  if (wired && (!("slides" in gesture) || gesture.squares === true))
-    throw new CompileError(
-      "play draw: a network's lines slide, by their arrows alone, and its squares take no press or cursor",
-    );
-  if ("picks" in gesture && !draw.some((d) => "cards" in d))
-    throw new CompileError(
-      "play draw: a pick's buttons are laid under cards, and none are drawn",
-    );
-  if ("block" in gesture && !draw.some((d) => "tiles" in d))
-    throw new CompileError("play draw: a block moves, and only tiles show it");
+  checkGestureShown(gesture, draw, wrap === true);
   // A line these planners find may stop short, or be long and slow to find,
   // so Solve places the board.
   const planner = json.hint?.planner;

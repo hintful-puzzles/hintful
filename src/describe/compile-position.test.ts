@@ -1775,6 +1775,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         "flip: the arrows act beside b, no binder the position gives",
       ],
       [
+        "a wrap of a cursor the arrows move",
+        tiled({ ...arrows("a"), wrap: true }),
+        "play wrap: the cursor of a tap, and the arrows move none",
+      ],
+      [
         "a weight for no move",
         tiled({ weighs: { jump: "1" } }),
         "weighs: no move jump",
