@@ -30,9 +30,10 @@
 import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { difficultyChoiceItem, tierOf } from "../../src/engine/contract/difficulty.ts";
+import type { HintStep } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { dealt } from "../../src/engine/testing/dealt.ts";
-import { HINT_GAMES } from "../../src/engine/testing/hint-games.ts";
+import { type AnyGame, HINT_GAMES } from "../../src/engine/testing/hint-games.ts";
 import { leafPresets } from "../../src/engine/testing/presets.ts";
 
 const OUT = "metrics/hint-depth.md";
@@ -68,6 +69,83 @@ const histogram = (depths: Map<number, number>): string =>
     .map(([d, n]) => `${d}×${n}`)
     .join(" ");
 
+type Step = HintStep<unknown, unknown, string>;
+
+/** Walks one deal of a board along its hint's plans, to the end or the
+ * steps and rounds allowed, handing each step to `seen`. */
+function walkBoard(
+  game: AnyGame,
+  params: unknown,
+  seed: number,
+  seen: (step: Step) => void,
+): void {
+  const { desc, aux } = dealt(game, params, seed);
+  let state = game.newState(params, desc);
+  const ui = game.newUi(state);
+  let walked = 0;
+  for (let round = 0; round < ROUNDS && walked < STEPS; round++) {
+    if (game.status(state) !== "ongoing") break;
+    const res = game.hint.plan(state, aux, ui);
+    if (!res?.ok) break;
+    for (const step of res.steps) {
+      if (walked++ >= STEPS) break;
+      seen(step);
+      const live = game.hint.refreshStep ? game.hint.refreshStep(step, state) : step;
+      if (live === null) continue;
+      state = game.executeMove(state, live.move);
+    }
+  }
+}
+
+/** Records a step's depth against its rung, spoken at `tier`. */
+function recordStep(rungs: Map<string, Rung>, tier: number, step: Step): void {
+  const depth = step.words?.depth ?? 0;
+  const id = step.rung ?? "(no rung)";
+  const r = rungs.get(id) ?? { tier, depths: new Map(), said: new Map() };
+  rungs.set(id, r);
+  r.tier = Math.min(r.tier, tier);
+  r.depths.set(depth, (r.depths.get(depth) ?? 0) + 1);
+  if (!r.said.has(depth)) r.said.set(depth, step.explanation.replace(/\d+/g, "#"));
+}
+
+/** A game's rows of the depth table, and the steps out of order with their
+ * tier: no deeper than a lower tier's typical step, or deeper than a higher
+ * one's. */
+function tierRows(
+  name: string,
+  tiers: readonly string[],
+  rungs: ReadonlyMap<string, Rung>,
+  table: string[],
+  listed: string[],
+): void {
+  const typical = [...rungs].map(([id, r]) => ({
+    id,
+    ...r,
+    typical: median(r.depths),
+  }));
+  for (const r of typical) {
+    table.push(
+      `| ${name} | ${r.id} | ${tiers[r.tier] || "–"} | ${histogram(r.depths)} |`,
+    );
+    const lower = typical.filter((o) => o.tier < r.tier).map((o) => o.typical);
+    const higher = typical.filter((o) => o.tier > r.tier).map((o) => o.typical);
+    const floor = lower.length ? Math.max(...lower) : -1;
+    const ceiling = higher.length ? Math.min(...higher) : Infinity;
+    for (const [d, n] of [...r.depths].sort((a, b) => a[0] - b[0])) {
+      const why =
+        d <= floor
+          ? `no deeper than a lower tier's typical ${floor}`
+          : d > ceiling
+            ? `deeper than a higher tier's typical ${ceiling}`
+            : null;
+      if (why === null) continue;
+      listed.push(
+        `| ${name} | ${r.id} | ${tiers[r.tier] || "–"} | ${d} | ${n} | ${why} | ${(r.said.get(d) ?? "").replace(/\|/g, "\\|")} |`,
+      );
+    }
+  }
+}
+
 it("reports each rung's depth, and the steps out of order with their tier", () => {
   const games = new Map<
     string,
@@ -84,40 +162,17 @@ it("reports each rung's depth, and the steps out of order with their tier", () =
     for (const { params } of leafPresets(game)) {
       if (paramsError(game, params, true)) continue;
       const tier = item ? tierOf(game, params) : 0;
-      for (const seed of SEEDS) {
-        const { desc, aux } = dealt(game, params, seed);
-        let state = game.newState(params, desc);
-        const ui = game.newUi(state);
-        let walked = 0;
-        for (let round = 0; round < ROUNDS && walked < STEPS; round++) {
-          if (game.status(state) !== "ongoing") break;
-          const res = game.hint.plan(state, aux, ui);
-          if (!res?.ok) break;
-          for (const step of res.steps) {
-            if (walked++ >= STEPS) break;
-            const form = step.words?.form;
-            // A journey's later leg rests on the reasoning its first leg gave
-            // and says only what it is for, so its depth is the first leg's.
-            if (form && "relation" in form && form.relation === "again") laterLegs++;
-            else {
-              examined++;
-              const depth = step.words?.depth ?? 0;
-              const id = step.rung ?? "(no rung)";
-              const r = rungs.get(id) ?? { tier, depths: new Map(), said: new Map() };
-              rungs.set(id, r);
-              r.tier = Math.min(r.tier, tier);
-              r.depths.set(depth, (r.depths.get(depth) ?? 0) + 1);
-              if (!r.said.has(depth))
-                r.said.set(depth, step.explanation.replace(/\d+/g, "#"));
-            }
-            const live = game.hint.refreshStep
-              ? game.hint.refreshStep(step, state)
-              : step;
-            if (live === null) continue;
-            state = game.executeMove(state, live.move);
+      for (const seed of SEEDS)
+        walkBoard(game, params, seed, (step) => {
+          // A journey's later leg rests on the reasoning its first leg gave
+          // and says only what it is for, so its depth is the first leg's.
+          const form = step.words?.form;
+          if (form && "relation" in form && form.relation === "again") laterLegs++;
+          else {
+            examined++;
+            recordStep(rungs, tier, step);
           }
-        }
-      }
+        });
     }
   }
 
@@ -131,34 +186,8 @@ it("reports each rung's depth, and the steps out of order with their tier", () =
 
   const table: string[] = [];
   const listed: string[] = [];
-  for (const [name, { tiers, rungs }] of declaring) {
-    const typical = [...rungs].map(([id, r]) => ({
-      id,
-      ...r,
-      typical: median(r.depths),
-    }));
-    for (const r of typical) {
-      table.push(
-        `| ${name} | ${r.id} | ${tiers[r.tier] || "–"} | ${histogram(r.depths)} |`,
-      );
-      const lower = typical.filter((o) => o.tier < r.tier).map((o) => o.typical);
-      const higher = typical.filter((o) => o.tier > r.tier).map((o) => o.typical);
-      const floor = lower.length ? Math.max(...lower) : -1;
-      const ceiling = higher.length ? Math.min(...higher) : Infinity;
-      for (const [d, n] of [...r.depths].sort((a, b) => a[0] - b[0])) {
-        const why =
-          d <= floor
-            ? `no deeper than a lower tier's typical ${floor}`
-            : d > ceiling
-              ? `deeper than a higher tier's typical ${ceiling}`
-              : null;
-        if (why === null) continue;
-        listed.push(
-          `| ${name} | ${r.id} | ${tiers[r.tier] || "–"} | ${d} | ${n} | ${why} | ${(r.said.get(d) ?? "").replace(/\|/g, "\\|")} |`,
-        );
-      }
-    }
-  }
+  for (const [name, { tiers, rungs }] of declaring)
+    tierRows(name, tiers, rungs, table, listed);
   const undeclared = [...games.keys()].filter(
     (g) => !declaring.some(([name]) => name === g),
   );

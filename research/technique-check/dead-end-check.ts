@@ -490,6 +490,110 @@ export interface WorldResult {
 const show = (p: Layers, names: readonly string[]): string =>
   names.map((n) => `${n} ${[...p[n]].join(",")}`).join("; ");
 
+/** The positions of a world and the moves between them: position `i`'s
+ * moves lead to `to[start[i]]` up to `to[start[i + 1]]`. */
+interface Graph {
+  readonly all: readonly Layers[];
+  readonly start: Int32Array;
+  readonly to: readonly number[];
+}
+
+type Rules = ReturnType<Module["rules"]>;
+
+/** Where a permuting world's moves differ from moving pieces: the same moves
+ * everywhere, each must move the pieces the same way, a cell taking its value
+ * from one cell, the same on every position, the first layer as it stands and
+ * every other turned by a fixed amount. `null` where they all do. */
+function permuteBroken(
+  { all, start, to }: Graph,
+  rules: Rules,
+  mod: Module,
+  layers: readonly Layer[],
+  cells: number,
+): string | null {
+  const ms = rules.moves(all[0]);
+  const piece = mod.layers[0];
+  for (const m of ms) {
+    const probe: Record<string, Int32Array> = {};
+    for (const n of mod.layers) probe[n] = new Int32Array(cells);
+    for (let c = 0; c < cells; c++) probe[piece][c] = c;
+    const e = rules.play(probe, m);
+    for (let i = 0; i < all.length; i++) {
+      const p = all[i];
+      const q = all[to[start[i] + ms.indexOf(m)]];
+      for (const l of layers)
+        for (let c = 0; c < cells; c++) {
+          const src = e[piece][c];
+          const want =
+            l.name === piece
+              ? p[piece][src]
+              : l.values[
+                  (l.values.indexOf(p[l.name][src]) + e[l.name][c]) % l.values.length
+                ];
+          if (q[l.name][c] !== want)
+            return `permute: ${JSON.stringify(m)} moves ${l.name} otherwise at ${show(p, mod.layers)}`;
+        }
+    }
+  }
+  return null;
+}
+
+/** Which positions can finish: backward from the finished ones, over the
+ * edges reversed. */
+function finishableFrom({ all, start, to }: Graph, rules: Rules): Uint8Array {
+  const inCount = new Int32Array(all.length + 1);
+  for (const j of to) inCount[j + 1]++;
+  for (let i = 0; i < all.length; i++) inCount[i + 1] += inCount[i];
+  const from = new Int32Array(to.length);
+  const fill = inCount.slice();
+  for (let i = 0; i < all.length; i++)
+    for (let e = start[i]; e < start[i + 1]; e++) from[fill[to[e]]++] = i;
+  const can = new Uint8Array(all.length);
+  const todo: number[] = [];
+  for (let i = 0; i < all.length; i++)
+    if (rules.finished(all[i])) {
+      can[i] = 1;
+      todo.push(i);
+    }
+  while (todo.length > 0) {
+    const j = todo.pop() as number;
+    for (let e = inCount[j]; e < inCount[j + 1]; e++) {
+      const i = from[e];
+      if (!can[i]) {
+        can[i] = 1;
+        todo.push(i);
+      }
+    }
+  }
+  return can;
+}
+
+/** Counts the positions that can finish, each claim's firings and the ones
+ * that refute it, and the dead ends no claim holds of. */
+function tallyClaims(
+  result: WorldResult,
+  mod: Module,
+  claims: ReturnType<Module["claims"]>,
+  all: readonly Layers[],
+  can: Uint8Array,
+): void {
+  for (let i = 0; i < all.length; i++) {
+    if (can[i]) result.finishable++;
+    let any = false;
+    for (const id of mod.deadEnds) {
+      if (!claims[id](all[i])) continue;
+      any = true;
+      const r = result.claims.get(id) as ClaimResult;
+      r.fires++;
+      if (can[i]) {
+        r.unsound++;
+        r.witness ??= show(all[i], mod.layers);
+      }
+    }
+    if (!can[i] && !any) result.missed++;
+  }
+}
+
 /** One world searched whole: every claim of `mod` on every position. */
 export function checkWorld(
   d: PlanningJson,
@@ -612,77 +716,11 @@ export function checkWorld(
     result.moveless = true;
     return result;
   }
+  const graph: Graph = { all, start, to };
   if (permute) {
-    // The same moves everywhere; each must move the pieces the same way: a
-    // cell takes its value from one cell, the same on every position, the
-    // first layer as it stands and every other turned by a fixed amount.
-    const ms = rules.moves(all[0]);
-    const piece = mod.layers[0];
-    for (const m of ms) {
-      const probe: Record<string, Int32Array> = {};
-      for (const n of mod.layers) probe[n] = new Int32Array(cells);
-      for (let c = 0; c < cells; c++) probe[piece][c] = c;
-      const e = rules.play(probe, m);
-      for (let i = 0; i < all.length && result.broken === null; i++) {
-        const p = all[i];
-        const q = all[to[start[i] + ms.indexOf(m)]];
-        for (const l of layers)
-          for (let c = 0; c < cells; c++) {
-            const src = e[piece][c];
-            const want =
-              l.name === piece
-                ? p[piece][src]
-                : l.values[
-                    (l.values.indexOf(p[l.name][src]) + e[l.name][c]) % l.values.length
-                  ];
-            if (q[l.name][c] !== want) {
-              result.broken = `permute: ${JSON.stringify(m)} moves ${l.name} otherwise at ${show(p, mod.layers)}`;
-              break;
-            }
-          }
-      }
-    }
+    result.broken = permuteBroken(graph, rules, mod, layers, cells);
     if (result.broken !== null) return result;
   }
-  // Backward from the finished positions, over the edges reversed.
-  const inCount = new Int32Array(all.length + 1);
-  for (const j of to) inCount[j + 1]++;
-  for (let i = 0; i < all.length; i++) inCount[i + 1] += inCount[i];
-  const from = new Int32Array(to.length);
-  const fill = inCount.slice();
-  for (let i = 0; i < all.length; i++)
-    for (let e = start[i]; e < start[i + 1]; e++) from[fill[to[e]]++] = i;
-  const can = new Uint8Array(all.length);
-  const todo: number[] = [];
-  for (let i = 0; i < all.length; i++)
-    if (rules.finished(all[i])) {
-      can[i] = 1;
-      todo.push(i);
-    }
-  while (todo.length > 0) {
-    const j = todo.pop() as number;
-    for (let e = inCount[j]; e < inCount[j + 1]; e++) {
-      const i = from[e];
-      if (!can[i]) {
-        can[i] = 1;
-        todo.push(i);
-      }
-    }
-  }
-  for (let i = 0; i < all.length; i++) {
-    if (can[i]) result.finishable++;
-    let any = false;
-    for (const id of mod.deadEnds) {
-      if (!claims[id](all[i])) continue;
-      any = true;
-      const r = result.claims.get(id) as ClaimResult;
-      r.fires++;
-      if (can[i]) {
-        r.unsound++;
-        r.witness ??= show(all[i], mod.layers);
-      }
-    }
-    if (!can[i] && !any) result.missed++;
-  }
+  tallyClaims(result, mod, claims, all, finishableFrom(graph, rules));
   return result;
 }

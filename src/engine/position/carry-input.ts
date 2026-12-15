@@ -26,6 +26,7 @@ import {
   CURSOR_SELECT2,
   CURSOR_UP,
   cursorDelta,
+  type GridCursor,
   gridCursorMove,
   hideCursor,
   isCancelKey,
@@ -40,7 +41,7 @@ import {
 } from "../input/pointer.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
-import type { LiftingMove, PositionUi } from "./input.ts";
+import type { Lifted, LiftingMove, PositionUi } from "./input.ts";
 import { border } from "./render.ts";
 import { perRowOf, tubeFoot, tubeUnder } from "./tubes-layout.ts";
 
@@ -84,6 +85,142 @@ export function liftInput<
     ui.lifted = { from: at, dragged: pointer !== null, pointer, again: false };
   };
 
+  type Made = M | UiUpdate | null;
+  /** What an input reads: the board, and the cursor and lifted piece of the
+   * `Ui` it changes. */
+  interface Held {
+    readonly s: State;
+    readonly ui: PositionUi;
+    readonly cursor: GridCursor;
+    readonly lifted: Lifted | null;
+  }
+
+  /** A press: a second tap puts the lifted piece down, and a press on a
+   * piece lifts it. */
+  const press = (
+    { s, ui, cursor, lifted }: Held,
+    pointed: number | null,
+    p: Point,
+  ): Made => {
+    // The pointer takes over from the keyboard's cursor.
+    const hid = hideCursor(cursor);
+    if (pointed !== null && lifted !== null && !lifted.dragged) {
+      // A second tap puts the piece down where it goes.
+      const [made, ...rest] = between(s, lifted.from, pointed);
+      if (made !== undefined && rest.length === 0) {
+        ui.lifted = null;
+        return made;
+      }
+    }
+    const pointedSource = pointed === null ? null : sourceIn(s, pointed);
+    if (pointedSource !== null) {
+      pickUp(ui, pointedSource, p);
+      // A tap on the piece already picked up puts it back.
+      if (lifted?.from === pointedSource && ui.lifted)
+        ui.lifted = { ...ui.lifted, again: true };
+      return UI_UPDATE;
+    }
+    ui.lifted = null;
+    return hid || lifted !== null ? UI_UPDATE : null;
+  };
+
+  /** The release of a dragged piece, which puts it down where it goes. */
+  const release = (
+    s: State,
+    ui: PositionUi,
+    lifted: Lifted,
+    pointed: number | null,
+  ): Made => {
+    if (pointed === unitOf(s, lifted.from)) {
+      // A tap: the piece stays lifted for the second, or goes back.
+      ui.lifted = lifted.again
+        ? null
+        : { from: lifted.from, dragged: false, pointer: null, again: false };
+      return UI_UPDATE;
+    }
+    ui.lifted = null;
+    const [made, ...rest] = pointed === null ? [] : between(s, lifted.from, pointed);
+    return made !== undefined && rest.length === 0 ? made : UI_UPDATE;
+  };
+
+  /** Among the tubes: along a row of them, or to the row above or below. */
+  const tubeArrow = (s: State, cursor: GridCursor, button: number): Made => {
+    const step = tubeStep(perRowOf(s.board), button);
+    const shown = cursor.visible;
+    cursor.visible = true;
+    const next = cursor.x + step;
+    if (step === 0) return null;
+    if (next < 0 || next >= s.board.w) return shown ? null : UI_UPDATE;
+    cursor.x = next;
+    return UI_UPDATE;
+  };
+
+  /** An arrow with nothing carried moves the cursor; a square the board
+   * lacks refuses it, and it stays where it is, shown. */
+  const gridArrow = (s: State, cursor: GridCursor, button: number): Made => {
+    const { w, h } = s.board;
+    const next = gridCursorMove(button, cursor.x, cursor.y, w, h);
+    if (next !== null && !isSquare(s, next.y * w + next.x))
+      return showCursor(cursor) ? UI_UPDATE : null;
+    return moveCursor(cursor, button, w, h) ? UI_UPDATE : null;
+  };
+
+  /** An arrow with a piece picked up names a direction, so the target is the
+   * one of the piece's moves that lies that way. */
+  const carryArrow = (
+    { s, ui, cursor }: Held,
+    lifted: Lifted,
+    button: number,
+  ): Made => {
+    const delta = cursorDelta(button);
+    if (delta === null) return null;
+    const at = squareAt(lifted.from, s.board);
+    const going = movesOf(s).filter((m) => {
+      if (cellOf(m, from) !== lifted.from) return false;
+      const t = squareAt(cellOf(m, to), s.board);
+      return Math.sign(t.x - at.x) === delta.dx && Math.sign(t.y - at.y) === delta.dy;
+    });
+    ui.lifted = null;
+    const [made, ...rest] = going;
+    if (made === undefined || rest.length > 0) return UI_UPDATE;
+    // The cursor goes with the piece.
+    const landed = squareAt(cellOf(made, to), s.board);
+    cursor.x = landed.x;
+    cursor.y = landed.y;
+    cursor.visible = true;
+    return made;
+  };
+
+  /** Enter or Space picks up at the cursor, or puts down into the tube it
+   * is on, where the run goes. */
+  const select = ({ s, ui, cursor, lifted }: Held): Made => {
+    const shown = showCursor(cursor);
+    const at = columns ? cursor.x : cursor.y * s.board.w + cursor.x;
+    if (lifted !== null) {
+      const found = columns ? between(s, lifted.from, at) : [];
+      ui.lifted = null;
+      return found.length === 1 ? found[0] : UI_UPDATE;
+    }
+    const source = sourceIn(s, at);
+    if (source === null) return shown ? UI_UPDATE : null;
+    pickUp(ui, source, null);
+    return UI_UPDATE;
+  };
+
+  /** The unit under the pointer: a tube, or a cell on the board. */
+  const pointedAt = (
+    s: State,
+    ds: { readonly tileSize: number },
+    p: Point,
+  ): number | null => {
+    if (columns) return tubeUnder(s.board, ds.tileSize, p);
+    const { w, h } = s.board;
+    const inset = border(ds.tileSize);
+    const x = fromCoord(p.x, ds.tileSize, inset);
+    const y = fromCoord(p.y, ds.tileSize, inset);
+    return x >= 0 && y >= 0 && x < w && y < h ? y * w + x : null;
+  };
+
   return {
     /** The cursor starts on the first square the board has. */
     newUi: (s: State): PositionUi => {
@@ -125,117 +262,25 @@ export function liftInput<
       ds: { readonly tileSize: number },
       p: Point,
       rawButton: number,
-    ): M | UiUpdate | null {
+    ): Made {
       const button = stripModifiers(rawButton);
-      const { w, h } = s.board;
       // `newUi` gives one: absent, the `Ui` is another game's.
       const { cursor, lifted = null } = ui;
       if (cursor === undefined) throw new Error("position: a lift with no cursor");
-      const inset = border(ds.tileSize);
-      const x = fromCoord(p.x, ds.tileSize, inset);
-      const y = fromCoord(p.y, ds.tileSize, inset);
-      const pointed = columns
-        ? tubeUnder(s.board, ds.tileSize, p)
-        : x >= 0 && y >= 0 && x < w && y < h
-          ? y * w + x
-          : null;
-      const pointedSource = pointed === null ? null : sourceIn(s, pointed);
-
-      if (button === LEFT_BUTTON) {
-        // The pointer takes over from the keyboard's cursor.
-        const hid = hideCursor(cursor);
-        if (pointed !== null && lifted !== null && !lifted.dragged) {
-          // A second tap puts the piece down where it goes.
-          const [made, ...rest] = between(s, lifted.from, pointed);
-          if (made !== undefined && rest.length === 0) {
-            ui.lifted = null;
-            return made;
-          }
-        }
-        if (pointedSource !== null) {
-          pickUp(ui, pointedSource, p);
-          // A tap on the piece already picked up puts it back.
-          if (lifted?.from === pointedSource && ui.lifted)
-            ui.lifted = { ...ui.lifted, again: true };
-          return UI_UPDATE;
-        }
-        ui.lifted = null;
-        return hid || lifted !== null ? UI_UPDATE : null;
-      }
+      const held: Held = { s, ui, cursor, lifted };
+      if (button === LEFT_BUTTON) return press(held, pointedAt(s, ds, p), p);
       if (button === LEFT_DRAG && lifted?.dragged) {
         ui.lifted = { ...lifted, pointer: p };
         return UI_UPDATE;
       }
-      if (button === LEFT_RELEASE && lifted?.dragged) {
-        if (pointed === unitOf(s, lifted.from)) {
-          // A tap: the piece stays lifted for the second, or goes back.
-          ui.lifted = lifted.again
-            ? null
-            : { from: lifted.from, dragged: false, pointer: null, again: false };
-          return UI_UPDATE;
-        }
-        ui.lifted = null;
-        const [made, ...rest] =
-          pointed === null ? [] : between(s, lifted.from, pointed);
-        return made !== undefined && rest.length === 0 ? made : UI_UPDATE;
-      }
-
-      if (columns && isCursorMove(button)) {
-        // Among the tubes: along a row of them, or to the row above or below.
-        const step = tubeStep(perRowOf(s.board), button);
-        const shown = cursor.visible;
-        cursor.visible = true;
-        const next = cursor.x + step;
-        if (step === 0) return null;
-        if (next < 0 || next >= w) return shown ? null : UI_UPDATE;
-        cursor.x = next;
-        return UI_UPDATE;
-      }
+      if (button === LEFT_RELEASE && lifted?.dragged)
+        return release(s, ui, lifted, pointedAt(s, ds, p));
       if (isCursorMove(button)) {
-        if (lifted === null || lifted.dragged) {
-          // A square the board lacks refuses the cursor, which stays where it
-          // is, shown.
-          const next = gridCursorMove(button, cursor.x, cursor.y, w, h);
-          if (next !== null && !isSquare(s, next.y * w + next.x))
-            return showCursor(cursor) ? UI_UPDATE : null;
-          return moveCursor(cursor, button, w, h) ? UI_UPDATE : null;
-        }
-        // The arrow names a direction, so the target is the one of the
-        // piece's moves that lies that way.
-        const delta = cursorDelta(button);
-        if (delta === null) return null;
-        const at = squareAt(lifted.from, s.board);
-        const going = movesOf(s).filter((m) => {
-          if (cellOf(m, from) !== lifted.from) return false;
-          const t = squareAt(cellOf(m, to), s.board);
-          return (
-            Math.sign(t.x - at.x) === delta.dx && Math.sign(t.y - at.y) === delta.dy
-          );
-        });
-        ui.lifted = null;
-        const [made, ...rest] = going;
-        if (made === undefined || rest.length > 0) return UI_UPDATE;
-        // The cursor goes with the piece.
-        const landed = squareAt(cellOf(made, to), s.board);
-        cursor.x = landed.x;
-        cursor.y = landed.y;
-        cursor.visible = true;
-        return made;
+        if (columns) return tubeArrow(s, cursor, button);
+        if (lifted === null || lifted.dragged) return gridArrow(s, cursor, button);
+        return carryArrow(held, lifted, button);
       }
-      if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
-        const shown = showCursor(cursor);
-        const at = columns ? cursor.x : cursor.y * w + cursor.x;
-        if (lifted !== null) {
-          // Put down into the tube the cursor is on, where the run goes.
-          const found = columns ? between(s, lifted.from, at) : [];
-          ui.lifted = null;
-          return found.length === 1 ? found[0] : UI_UPDATE;
-        }
-        const source = sourceIn(s, at);
-        if (source === null) return shown ? UI_UPDATE : null;
-        pickUp(ui, source, null);
-        return UI_UPDATE;
-      }
+      if (button === CURSOR_SELECT || button === CURSOR_SELECT2) return select(held);
       if (isCancelKey(button)) {
         if (lifted === null) return hideCursor(cursor) ? UI_UPDATE : null;
         ui.lifted = null;

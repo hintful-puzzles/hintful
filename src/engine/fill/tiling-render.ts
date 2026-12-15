@@ -302,6 +302,14 @@ function drawOutlines(dr: GameDrawing, g: Grid, ts: number, marks: StepMarks): v
   }
 }
 
+/** How thick an edge of `color` is drawn. A lit edge is wider than a set
+ * one: at a line's width the flash does not read as lit. */
+function phaseThickness(color: number, ts: number): number {
+  if (color === COL_RULED_OUT) return faintThickness(ts);
+  if (color === COL_FLASH || color === COL_FLASH_LEAD) return 2 * lineThickness(ts);
+  return lineThickness(ts);
+}
+
 export function tilingRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
@@ -458,14 +466,7 @@ export function tilingRender<C extends Clues<C>>(
 
       for (const color of PHASES) {
         if (color === COL_RULED_OUT && ui.ruledOutShown === false) continue;
-        // A lit edge is wider than a set one: at a line's width the flash
-        // does not read as lit.
-        const thickness =
-          color === COL_RULED_OUT
-            ? faintThickness(ts)
-            : color === COL_FLASH || color === COL_FLASH_LEAD
-              ? 2 * lineThickness(ts)
-              : lineThickness(ts);
+        const thickness = phaseThickness(color, ts);
         for (const e of phases.get(color) ?? [])
           dr.drawLine(...ends(e), color, thickness);
       }

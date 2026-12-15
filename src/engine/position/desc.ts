@@ -526,6 +526,140 @@ export function encodePosition(
     .join("");
 }
 
+/** A layer of values a cell: letters, digits, or numbers between commas, of
+ * `least` to `most`; and the layer its marked letter's one cell holds. */
+function readValues(
+  r: DescReader,
+  s: ValuesSegment,
+  size: number,
+  [least, most]: readonly [number, number],
+): Record<string, Int32Array | Float64Array> {
+  const layer = s.open === true ? new Float64Array(size) : new Int32Array(size);
+  let marked: number | null = null;
+  for (let c = 0; c < size; c++) {
+    if (s.letters !== undefined) {
+      const { letters, mark } = s;
+      const l = r.char(
+        (l) => letters.includes(l) || (mark !== undefined && l === mark.letter),
+      );
+      if (mark !== undefined && l === mark.letter) {
+        if (marked !== null) r.fail(DESC_REPEATED);
+        marked = c;
+        layer[c] = mark.of;
+      } else layer[c] = letters.indexOf(l);
+      continue;
+    }
+    if (s.digits === true) {
+      layer[c] = digitValue(r.char(isDigit)) as number;
+      if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);
+      continue;
+    }
+    if (c > 0) r.expect(",");
+    layer[c] = r.int(least, most);
+  }
+  if (s.mark === undefined) return { [s.values]: layer };
+  if (marked === null) r.fail(DESC_MALFORMED);
+  const on = new Int32Array(size);
+  on[marked ?? 0] = s.mark.once;
+  return { [s.values]: layer, [s.mark.layer]: on };
+}
+
+/** Tubes of balls, each a column read from the bottom, and the check, once
+ * the reader has found the end, that each color fills a tube: a desc too
+ * long is the more obvious fault, so the balls are counted after. */
+function readTubes(
+  r: DescReader,
+  s: TubesSegment,
+  { w, h }: Pick<BoardParams, "w" | "h">,
+  most: number,
+): { layer: Int32Array; check: () => void } {
+  const letters = s.letters.slice(0, most);
+  const layer = new Int32Array(w * h);
+  const counts = new Array<number>(most + 1).fill(0);
+  for (let x = 0; x < w; x++) {
+    if (x > 0) r.expect(s.break);
+    for (let y = h - 1; y >= 0; y--) {
+      const l = r.peek();
+      if (l === null || !letters.includes(l)) break;
+      r.char();
+      const v = letters.indexOf(l) + 1;
+      layer[y * w + x] = v;
+      counts[v]++;
+    }
+  }
+  const check = (): void => {
+    if (counts.some((n, v) => v > 0 && n !== h)) r.fail(DESC_UNBALANCED_TUBES);
+  };
+  return { layer, check };
+}
+
+/** A layer holding `once` at one cell, read as its index or as `x,y`. */
+function readAt(
+  r: DescReader,
+  s: AtSegment,
+  { w, h }: Pick<BoardParams, "w" | "h">,
+): Int32Array {
+  const layer = new Int32Array(w * h);
+  if (s.index === true) layer[r.int(0, w * h - 1)] = s.once;
+  else {
+    const x = r.int(0, w - 1);
+    r.expect(",");
+    layer[r.int(0, h - 1) * w + x] = s.once;
+  }
+  return layer;
+}
+
+/** A list's pieces a cell, each as many times as the list holds it, and
+ * where they turn, each piece's turn. */
+function readList(
+  r: DescReader,
+  s: ListSegment,
+  size: number,
+  turned: ReturnType<typeof turnedOn>,
+  finished: () => Layers,
+): Record<string, Int32Array> {
+  const { list, from } = s;
+  const pieces =
+    from === undefined
+      ? finished()[list]
+      : Array.from({ length: size }, (_, c) => from + c);
+  // How many of each piece are still to be read.
+  const left = new Map<number, number>();
+  for (const v of pieces) left.set(v, (left.get(v) ?? 0) + 1);
+  const least = Math.min(...left.keys());
+  const most = Math.max(...left.keys());
+  const layer = new Int32Array(size);
+  const turns = new Int32Array(size);
+  for (let c = 0; c < size; c++) {
+    if (c > 0 && turned === null) r.expect(",");
+    layer[c] = r.int(least, most);
+    const more = left.get(layer[c]) ?? 0;
+    if (more === 0) r.fail(DESC_REPEATED);
+    left.set(layer[c], more - 1);
+    if (turned !== null)
+      turns[c] = turned.letters.indexOf(r.char((l) => turned.letters.includes(l)));
+  }
+  return s.turned === undefined
+    ? { [list]: layer }
+    : { [list]: layer, [s.turned.layer]: turns };
+}
+
+/** A dealt relation, a bitmap of pairs: each cell's cells. */
+function readRelation(r: DescReader, s: BitsSegment, size: number): number[][] {
+  const pairs = readBitmap(r, size * size, s.upper === true);
+  const cells = Array.from({ length: size }, (_, c) => c);
+  return cells.map((c) => cells.filter((d) => pairs[c * size + d] === 1));
+}
+
+/** A layer of bits a cell; where it holds `once`, at one cell alone, for a
+ * gesture finds the one cell that holds it. */
+function readBits(r: DescReader, s: BitsSegment, size: number): Int32Array {
+  const layer = Int32Array.from(readBitmap(r, size, s.upper === true));
+  if (s.once !== undefined && layer.filter((v) => v === s.once).length !== 1)
+    r.fail(DESC_MALFORMED);
+  return layer;
+}
+
 /** What `desc` starts a board of these sizes and variations from, whose
  * finished layers `finished` gives where a list's pieces are theirs, and whose
  * free values `bounds` bounds. */
@@ -564,37 +698,7 @@ export const decodePosition = (
         continue;
       }
       if ("values" in s) {
-        const [least, most] = bounds()[s.values];
-        const layer = s.open === true ? new Float64Array(size) : new Int32Array(size);
-        let marked: number | null = null;
-        for (let c = 0; c < size; c++) {
-          if (s.letters !== undefined) {
-            const { letters, mark } = s;
-            const l = r.char(
-              (l) => letters.includes(l) || (mark !== undefined && l === mark.letter),
-            );
-            if (mark !== undefined && l === mark.letter) {
-              if (marked !== null) r.fail(DESC_REPEATED);
-              marked = c;
-              layer[c] = mark.of;
-            } else layer[c] = letters.indexOf(l);
-            continue;
-          }
-          if (s.digits === true) {
-            layer[c] = digitValue(r.char(isDigit)) as number;
-            if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);
-            continue;
-          }
-          if (c > 0) r.expect(",");
-          layer[c] = r.int(least, most);
-        }
-        position[s.values] = layer;
-        if (s.mark !== undefined) {
-          if (marked === null) r.fail(DESC_MALFORMED);
-          const on = new Int32Array(size);
-          on[marked ?? 0] = s.mark.once;
-          position[s.mark.layer] = on;
-        }
+        Object.assign(position, readValues(r, s, size, bounds()[s.values]));
         continue;
       }
       if ("table" in s) {
@@ -604,67 +708,20 @@ export const decodePosition = (
         continue;
       }
       if ("tubes" in s) {
-        const [, most] = bounds()[s.tubes];
-        const letters = s.letters.slice(0, most);
-        const layer = new Int32Array(size);
-        const counts = new Array<number>(most + 1).fill(0);
-        for (let x = 0; x < w; x++) {
-          if (x > 0) r.expect(s.break);
-          for (let y = h - 1; y >= 0; y--) {
-            const l = r.peek();
-            if (l === null || !letters.includes(l)) break;
-            r.char();
-            const v = letters.indexOf(l) + 1;
-            layer[y * w + x] = v;
-            counts[v]++;
-          }
-        }
-        // A desc too long is the more obvious fault, so the balls are
-        // counted after the reader has found the end.
-        afterEnd.push(() => {
-          if (counts.some((n, v) => v > 0 && n !== h)) r.fail(DESC_UNBALANCED_TUBES);
-        });
+        const { layer, check } = readTubes(r, s, board, bounds()[s.tubes][1]);
         position[s.tubes] = layer;
+        afterEnd.push(check);
         continue;
       }
       if ("at" in s) {
-        const layer = new Int32Array(size);
-        if (s.index === true) layer[r.int(0, size - 1)] = s.once;
-        else {
-          const x = r.int(0, w - 1);
-          r.expect(",");
-          layer[r.int(0, h - 1) * w + x] = s.once;
-        }
-        position[s.at] = layer;
+        position[s.at] = readAt(r, s, board);
         continue;
       }
       if ("list" in s) {
-        const { list, from } = s;
-        const turned = turnedOn(s, variations);
-        const pieces =
-          from === undefined
-            ? finished()[list]
-            : Array.from({ length: size }, (_, c) => from + c);
-        // How many of each piece are still to be read.
-        const left = new Map<number, number>();
-        for (const v of pieces) left.set(v, (left.get(v) ?? 0) + 1);
-        const least = Math.min(...left.keys());
-        const most = Math.max(...left.keys());
-        const layer = new Int32Array(size);
-        const turns = new Int32Array(size);
-        for (let c = 0; c < size; c++) {
-          if (c > 0 && turned === null) r.expect(",");
-          layer[c] = r.int(least, most);
-          const more = left.get(layer[c]) ?? 0;
-          if (more === 0) r.fail(DESC_REPEATED);
-          left.set(layer[c], more - 1);
-          if (turned !== null)
-            turns[c] = turned.letters.indexOf(
-              r.char((l) => turned.letters.includes(l)),
-            );
-        }
-        position[list] = layer;
-        if (s.turned !== undefined) position[s.turned.layer] = turns;
+        Object.assign(
+          position,
+          readList(r, s, size, turnedOn(s, variations), finished),
+        );
         continue;
       }
       if ("network" in s) {
@@ -681,19 +738,8 @@ export const decodePosition = (
         Object.assign(position, readPaths(r, s, w, size));
         continue;
       }
-      const { bits, once, relation } = s;
-      const upper = s.upper === true;
-      if (relation === true) {
-        const pairs = readBitmap(r, size * size, upper);
-        const cells = Array.from({ length: size }, (_, c) => c);
-        dealt[bits] = cells.map((c) => cells.filter((d) => pairs[c * size + d] === 1));
-        continue;
-      }
-      const layer = Int32Array.from(readBitmap(r, size, upper));
-      // A gesture finds the one cell that holds it.
-      if (once !== undefined && layer.filter((v) => v === once).length !== 1)
-        r.fail(DESC_MALFORMED);
-      position[bits] = layer;
+      if (s.relation === true) dealt[s.bits] = readRelation(r, s, size);
+      else position[s.bits] = readBits(r, s, size);
     }
     r.end();
     for (const check of afterEnd) check();

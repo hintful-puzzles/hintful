@@ -142,161 +142,202 @@ export function rectangleDivision(
   let p2w = Math.max(Math.trunc(Math.fround(pw / denom)), Math.min(pw, 2));
   let p2h = Math.max(Math.trunc(Math.fround(ph / denom)), Math.min(ph, 2));
 
-  let grid = new Int32Array(p2w * p2h).fill(-1);
-  const scratch = new Int32Array(2 * p2w);
-  let nsquares = p2w * p2h;
+  let grid = placeRandomRects(p2w, p2h, rs);
+  removeSingletons(p2w, p2h, grid, rs);
 
-  // Place random rectangles until the grid is full.
+  // Extend to the full size: expand rows, transpose, expand rows, transpose.
+  for (let i = 0; i < 2; i++) {
+    const grid2 = expandRows(grid, p2w, p2h, ph, rs);
+    grid = transposed(grid2, p2w, ph);
+    [p2w, p2h] = [ph, p2w];
+    [pw, ph] = [ph, pw];
+  }
+  return grid;
+}
+
+/** A `w × h` base grid covered by random rectangles, placed until it is
+ * full, with a singleton (-2) where no rectangle fits. */
+function placeRandomRects(w: number, h: number, rs: RandomState): Int32Array {
+  const grid = new Int32Array(w * h).fill(-1);
+  const scratch = new Int32Array(2 * w);
+  let nsquares = w * h;
   while (nsquares > 0) {
     // The `square`-th uncovered square, counting row-major.
     let square = randomUpto(rs, nsquares);
     let i = 0;
     while (grid[i] !== -1 || square-- > 0) i++;
-    const x = i % p2w;
-    const y = Math.floor(i / p2w);
-
-    const n = enumRects(p2w, p2h, grid, x, y, scratch) as number;
+    const x = i % w;
+    const y = Math.floor(i / w);
+    const n = enumRects(w, h, grid, x, y, scratch) as number;
     if (!n) {
       grid[i] = -2;
       nsquares--;
     } else {
       const pick = randomUpto(rs, n);
-      const r = enumRects(p2w, p2h, grid, x, y, scratch, pick) as Rect;
-      placeRect(p2w, grid, r);
+      const r = enumRects(w, h, grid, x, y, scratch, pick) as Rect;
+      placeRect(w, grid, r);
       nsquares -= r.w * r.h;
     }
   }
+  return grid;
+}
 
-  // Deal with singletons: merge each into a neighbor, which gives up the row
-  // or column the singleton extends (r2), keeping the rest (r1).
-  for (let x = 0; x < p2w; x++) {
-    for (let y = 0; y < p2h; y++) {
-      if (grid[y * p2w + x] >= 0) continue;
-      const dirs: number[] = [];
-      if (x < p2w - 1) {
-        const r = findRect(p2w, p2h, grid, x + 1, y);
-        if ((r.w * r.h > 2 && (r.y === y || r.y + r.h - 1 === y)) || r.h === 1)
-          dirs.push(1); // right
-      }
-      if (y > 0) {
-        const r = findRect(p2w, p2h, grid, x, y - 1);
-        if ((r.w * r.h > 2 && (r.x === x || r.x + r.w - 1 === x)) || r.w === 1)
-          dirs.push(2); // up
-      }
-      if (x > 0) {
-        const r = findRect(p2w, p2h, grid, x - 1, y);
-        if ((r.w * r.h > 2 && (r.y === y || r.y + r.h - 1 === y)) || r.h === 1)
-          dirs.push(4); // left
-      }
-      if (y < p2h - 1) {
-        const r = findRect(p2w, p2h, grid, x, y + 1);
-        if ((r.w * r.h > 2 && (r.x === x || r.x + r.w - 1 === x)) || r.w === 1)
-          dirs.push(8); // down
-      }
-
+/** Merges each singleton into a neighbor, which gives up the row or column
+ * the singleton extends (r2), keeping the rest (r1). */
+function removeSingletons(
+  w: number,
+  h: number,
+  grid: Int32Array,
+  rs: RandomState,
+): void {
+  for (let x = 0; x < w; x++)
+    for (let y = 0; y < h; y++) {
+      if (grid[y * w + x] >= 0) continue;
+      const dirs = mergeDirs(w, h, grid, x, y);
       if (dirs.length === 0) {
         // Four size-2 rectangles surround the singleton: replace with a 3×3.
-        placeRect(p2w, grid, { x: x - 1, y: y - 1, w: 3, h: 3 });
+        placeRect(w, grid, { x: x - 1, y: y - 1, w: 3, h: 3 });
         continue;
       }
-      const dir = dirs[randomUpto(rs, dirs.length)];
-      let r1: Rect;
-      let r2: Rect;
-      if (dir === 1) {
-        r1 = findRect(p2w, p2h, grid, x + 1, y);
-        r2 = { x, y, w: 1 + r1.w, h: 1 };
-        if (r1.y === y) r1.y++;
-        r1.h--;
-      } else if (dir === 2) {
-        r1 = findRect(p2w, p2h, grid, x, y - 1);
-        r2 = { x, y: r1.y, w: 1, h: 1 + r1.h };
-        if (r1.x === x) r1.x++;
-        r1.w--;
-      } else if (dir === 4) {
-        r1 = findRect(p2w, p2h, grid, x - 1, y);
-        r2 = { x: r1.x, y, w: 1 + r1.w, h: 1 };
-        if (r1.y === y) r1.y++;
-        r1.h--;
-      } else {
-        r1 = findRect(p2w, p2h, grid, x, y + 1);
-        r2 = { x, y, w: 1, h: 1 + r1.h };
-        if (r1.x === x) r1.x++;
-        r1.w--;
-      }
-      if (r1.h > 0 && r1.w > 0) placeRect(p2w, grid, r1);
-      placeRect(p2w, grid, r2);
+      const [r1, r2] = merged(w, h, grid, x, y, dirs[randomUpto(rs, dirs.length)]);
+      if (r1.h > 0 && r1.w > 0) placeRect(w, grid, r1);
+      placeRect(w, grid, r2);
+    }
+}
+
+/** The neighbors singleton `(x, y)` can extend: right (1), up (2), left (4)
+ * and down (8), each one that keeps a rectangle where it gives up a line. */
+function mergeDirs(
+  w: number,
+  h: number,
+  grid: Int32Array,
+  x: number,
+  y: number,
+): number[] {
+  /** Whether a neighbor spanning the singleton's row (or column) can lose it. */
+  const across = (r: Rect): boolean =>
+    (r.w * r.h > 2 && (r.y === y || r.y + r.h - 1 === y)) || r.h === 1;
+  const along = (r: Rect): boolean =>
+    (r.w * r.h > 2 && (r.x === x || r.x + r.w - 1 === x)) || r.w === 1;
+  const dirs: number[] = [];
+  if (x < w - 1 && across(findRect(w, h, grid, x + 1, y))) dirs.push(1);
+  if (y > 0 && along(findRect(w, h, grid, x, y - 1))) dirs.push(2);
+  if (x > 0 && across(findRect(w, h, grid, x - 1, y))) dirs.push(4);
+  if (y < h - 1 && along(findRect(w, h, grid, x, y + 1))) dirs.push(8);
+  return dirs;
+}
+
+/** The neighbor in `dir` left without the singleton's line (r1), and the
+ * line with the singleton (r2). */
+function merged(
+  w: number,
+  h: number,
+  grid: Int32Array,
+  x: number,
+  y: number,
+  dir: number,
+): [Rect, Rect] {
+  if (dir === 1) {
+    const r1 = findRect(w, h, grid, x + 1, y);
+    const r2 = { x, y, w: 1 + r1.w, h: 1 };
+    if (r1.y === y) r1.y++;
+    r1.h--;
+    return [r1, r2];
+  }
+  if (dir === 2) {
+    const r1 = findRect(w, h, grid, x, y - 1);
+    const r2 = { x, y: r1.y, w: 1, h: 1 + r1.h };
+    if (r1.x === x) r1.x++;
+    r1.w--;
+    return [r1, r2];
+  }
+  if (dir === 4) {
+    const r1 = findRect(w, h, grid, x - 1, y);
+    const r2 = { x: r1.x, y, w: 1 + r1.w, h: 1 };
+    if (r1.y === y) r1.y++;
+    r1.h--;
+    return [r1, r2];
+  }
+  const r1 = findRect(w, h, grid, x, y + 1);
+  const r2 = { x, y, w: 1, h: 1 + r1.h };
+  if (r1.x === x) r1.x++;
+  r1.w--;
+  return [r1, r2];
+}
+
+/** The `w × h` grid stretched to `w × ph`, the extra rows spread at random
+ * among its rows. */
+function expandRows(
+  grid: Int32Array,
+  w: number,
+  h: number,
+  ph: number,
+  rs: RandomState,
+): Int32Array {
+  const grid2 = new Int32Array(w * ph);
+  const expand = new Int32Array(Math.max(0, h - 1));
+  const where = new Int32Array(w);
+  for (let y = h; y < ph; y++) expand[randomUpto(rs, h - 1)]++;
+
+  let y2 = 0;
+  let y2last = 0;
+  for (let y = 0; y < h; y++) {
+    // Copy row y of grid into row y2 of grid2.
+    for (let x = 0; x < w; x++) {
+      const val = grid[y * w + x];
+      const starts =
+        Math.floor(val / w) === y &&
+        (y2 === 0 || Math.floor(grid2[(y2 - 1) * w + x] / w) < y2last);
+      grid2[y2 * w + x] = starts ? y2 * w + (val % w) : grid2[(y2 - 1) * w + x];
+    }
+    if (++y2 === ph) break;
+    y2last = y2;
+    edgePlaces(grid, w, y, expand[y], where, rs);
+    for (let yy = 0; yy < expand[y]; yy++) {
+      for (let x = 0; x < w; x++)
+        grid2[y2 * w + x] =
+          yy === where[x]
+            ? y2 * w + (grid[(y + 1) * w + x] % w)
+            : grid2[(y2 - 1) * w + x];
+      y2++;
     }
   }
+  return grid2;
+}
 
-  // Extend to the full size: expand rows, transpose, expand rows, transpose.
-  for (let i = 0; i < 2; i++) {
-    const p3w = p2w;
-    const p3h = ph;
-    const grid2 = new Int32Array(p2w * ph);
-    const expand = new Int32Array(Math.max(0, p2h - 1));
-    const where = new Int32Array(p2w);
-    for (let y = p2h; y < ph; y++) expand[randomUpto(rs, p2h - 1)]++;
-
-    let y2 = 0;
-    let y2last = 0;
-    for (let y = 0; y < p2h; y++) {
-      // Copy row y of grid into row y2 of grid2.
-      for (let x = 0; x < p2w; x++) {
-        const val = grid[y * p2w + x];
-        if (
-          Math.floor(val / p2w) === y &&
-          (y2 === 0 || Math.floor(grid2[(y2 - 1) * p3w + x] / p3w) < y2last)
-        ) {
-          grid2[y2 * p3w + x] = y2 * p3w + (val % p2w);
-        } else {
-          grid2[y2 * p3w + x] = grid2[(y2 - 1) * p3w + x];
-        }
-      }
-
-      if (++y2 === p3h) break;
-      y2last = y2;
-
-      // Decide where each coincident edge goes among the invented rows.
-      let yx = -1;
-      for (let x = 0; x < p2w; x++) {
-        if (grid[y * p2w + x] !== grid[(y + 1) * p2w + x]) {
-          if (
-            x === 0 ||
-            (grid[y * p2w + (x - 1)] !== grid[y * p2w + x] &&
-              grid[(y + 1) * p2w + (x - 1)] !== grid[(y + 1) * p2w + x])
-          ) {
-            yx = randomUpto(rs, expand[y] + 1);
-          }
-          // else reuse previous yx
-        } else {
-          yx = -1;
-        }
-        where[x] = yx;
-      }
-
-      for (let yy = 0; yy < expand[y]; yy++) {
-        for (let x = 0; x < p2w; x++) {
-          if (yy === where[x]) {
-            grid2[y2 * p3w + x] = y2 * p3w + (grid[(y + 1) * p2w + x] % p2w);
-          } else {
-            grid2[y2 * p3w + x] = grid2[(y2 - 1) * p3w + x];
-          }
-        }
-        y2++;
-      }
-    }
-
-    // Transpose.
-    p2w = p3h;
-    p2h = p3w;
-    grid = new Int32Array(p2w * p2h);
-    for (let x = 0; x < p2w; x++)
-      for (let y = 0; y < p2h; y++) {
-        const v = grid2[x * p3w + y];
-        grid[y * p2w + x] = (v % p3w) * p2w + Math.floor(v / p3w);
-      }
-    [pw, ph] = [ph, pw];
+/** Decides where each coincident edge below row `y` goes among the `extra`
+ * invented rows: `where[x]`, or -1 where no edge runs. */
+function edgePlaces(
+  grid: Int32Array,
+  w: number,
+  y: number,
+  extra: number,
+  where: Int32Array,
+  rs: RandomState,
+): void {
+  let yx = -1;
+  for (let x = 0; x < w; x++) {
+    const above = y * w;
+    const below = (y + 1) * w;
+    if (grid[above + x] === grid[below + x]) yx = -1;
+    else if (
+      x === 0 ||
+      (grid[above + x - 1] !== grid[above + x] &&
+        grid[below + x - 1] !== grid[below + x])
+    )
+      yx = randomUpto(rs, extra + 1);
+    // else reuse previous yx
+    where[x] = yx;
   }
+}
 
+/** The `w × h` grid of top-left indices transposed. */
+function transposed(grid2: Int32Array, w: number, h: number): Int32Array {
+  const grid = new Int32Array(h * w);
+  for (let x = 0; x < h; x++)
+    for (let y = 0; y < w; y++) {
+      const v = grid2[x * w + y];
+      grid[y * h + x] = (v % w) * h + Math.floor(v / w);
+    }
   return grid;
 }

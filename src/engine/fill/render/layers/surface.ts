@@ -158,65 +158,75 @@ export function paintLeadingDiagonal(frame: TileFrame): void {
   dr.drawLine({ x: tx, y: ty }, { x: tx + ts, y: ty + ts }, COL_GRID, 1);
 }
 
+/** The wash of a site a cell is along: a row's or a column's. A cell
+ * selected for notes keeps its plain surface under the notes' triangle, a
+ * gap in a site's wash as the selection's own is, so the notes stay in the
+ * pencil's ink on the surface it is tuned for. */
+function alongWash(
+  pal: FillPalette,
+  lineWord: number,
+  highlight: CellHighlight,
+): number | null {
+  if (highlight === HIGHLIGHT_NOTES) return null;
+  if (lineWord & ALONG_ROW) return pal.COL_ALONG_ROW;
+  return lineWord & ALONG_COLUMN ? pal.COL_ALONG_COLUMN : null;
+}
+
+/** The ground a mark covering the square opens or leaves: a covered square
+ * is lifted off the opened ones, and either is washed where it breaks a
+ * rule. `null` where nothing covers it. */
+function openedGround(
+  pal: FillPalette,
+  { ground, lineWord, word }: TileFrame,
+): number | null {
+  if (ground === null) return null;
+  if (ground === "trapped") return COL_ERROR;
+  if (ground === "open" ? lineWord & NUMBER_BROKEN : word & ERR_AT)
+    return pal.COL_BROKEN;
+  return ground === "open" ? COL_CELL : pal.COL_GIVEN;
+}
+
+/** The color a square's surface is painted, the first that holds: dark, the
+ * win flash (a mark covering the square takes it, on the ground it had),
+ * the covered ground, a tint, finished, a site's wash, a piece's surface,
+ * a highlight, a given, a held square, a wash, else its part's fill. */
+function groundOf(
+  pal: FillPalette,
+  frame: TileFrame,
+  highlight: CellHighlight,
+): number {
+  const { word, lineWord, tint, piece } = frame;
+  const tone = ((word >> TONE_SHIFT) & 3) as WinTone;
+  if (frame.dark) return pal.COL_DARK;
+  if (tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0)
+    return winSlot(tone);
+  const opened = openedGround(pal, frame);
+  if (opened !== null) return opened;
+  if ((tint & TINT_FILL) === TINT_DARK) return pal.COL_DARK_FINISHED;
+  if ((tint & TINT_FILL) > 0) return pal.COL_TINT + (tint & TINT_FILL) - 1;
+  if (word & FINISHED) return pal.COL_FINISHED;
+  const along = alongWash(pal, lineWord, highlight);
+  if (along !== null) return along;
+  if (piece !== null && piece.painter.surface !== null)
+    return piece.slot[piece.painter.surface];
+  if (frame.highlight >= 0 && !frame.faded)
+    return pal.COL_HIGHLIGHT_PAINT + frame.highlight;
+  if (word & FIXED) return pal.COL_GIVEN;
+  if (tint & SQUARE_HELD) return pal.COL_SQUARE;
+  if (lineWord & WASHED) return pal.COL_WASH;
+  return frame.part?.fill ?? COL_CELL;
+}
+
 export function paintSurface(
   pal: FillPalette,
   frame: TileFrame,
   highlight: CellHighlight,
 ): void {
-  const { dr, ts, tile, tx, ty, word, hintWord, lineWord, part, piece } = frame;
+  const { dr, ts, tile, tx, ty, hintWord, lineWord, part } = frame;
   const [x, y, h] = frame.at;
   const { boardW } = frame.lay.f;
   const { listed } = frame.lay.m;
-  const tone = ((word >> TONE_SHIFT) & 3) as WinTone;
-  // A cell selected for notes keeps its plain surface under the notes'
-  // triangle, a gap in a site's wash as the selection's own is, so the
-  // notes stay in the pencil's ink on the surface it is tuned for.
-  const along =
-    highlight === HIGHLIGHT_NOTES
-      ? null
-      : lineWord & ALONG_ROW
-        ? pal.COL_ALONG_ROW
-        : lineWord & ALONG_COLUMN
-          ? pal.COL_ALONG_COLUMN
-          : null;
-  // A mark covering the square takes the flash, on the ground it had.
-  // A covered square is lifted off the opened ones, and either is washed
-  // where it breaks a rule.
-  const opened =
-    frame.ground === null
-      ? null
-      : frame.ground === "trapped"
-        ? COL_ERROR
-        : (frame.ground === "open" ? lineWord & NUMBER_BROKEN : word & ERR_AT)
-          ? pal.COL_BROKEN
-          : frame.ground === "open"
-            ? COL_CELL
-            : pal.COL_GIVEN;
-  const ground = frame.dark
-    ? pal.COL_DARK
-    : tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0
-      ? winSlot(tone)
-      : opened !== null
-        ? opened
-        : (frame.tint & TINT_FILL) === TINT_DARK
-          ? pal.COL_DARK_FINISHED
-          : (frame.tint & TINT_FILL) > 0
-            ? pal.COL_TINT + (frame.tint & TINT_FILL) - 1
-            : word & FINISHED
-              ? pal.COL_FINISHED
-              : along !== null
-                ? along
-                : piece !== null && piece.painter.surface !== null
-                  ? piece.slot[piece.painter.surface]
-                  : frame.highlight >= 0 && !frame.faded
-                    ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
-                    : word & FIXED
-                      ? pal.COL_GIVEN
-                      : frame.tint & SQUARE_HELD
-                        ? pal.COL_SQUARE
-                        : lineWord & WASHED
-                          ? pal.COL_WASH
-                          : (part?.fill ?? COL_CELL);
+  const ground = groundOf(pal, frame, highlight);
   // Under the content, so the piece stays whole.
   const lay = (surface: Rect) => {
     drawCellBackground(dr, surface, highlight, pal.COL_HIGHLIGHT, ground);

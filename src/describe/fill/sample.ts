@@ -253,6 +253,17 @@ function checkPinned(
     throw new CompileError("deal sample pinned: no clue is probed");
 }
 
+/** What a sample's checks read: the description, its settings, and whether
+ * the deal hides clues. */
+interface SampleSite {
+  readonly json: DescriptionJson;
+  readonly d: Description;
+  readonly settings: readonly SettingOut[];
+  readonly hides: boolean;
+}
+
+type SampleOf<K extends string> = Extract<SampleJson, Record<K, unknown>>;
+
 /** Refuses a sample of lines counted by no size the params give, an unpair
  * of a board not graded by a climb, and a scatter's mend, climb or first
  * cells where it does not redraw a cell at a time. */
@@ -263,7 +274,16 @@ export function checkSample(
   settings: readonly SettingOut[],
   hides: boolean,
 ): void {
-  if (sample !== null && "lines" in sample) {
+  const site: SampleSite = { json, d, settings, hides };
+  if (sample !== null) checkShape(site, sample);
+  checkUnpair(site);
+  if (sample !== null && "scatter" in sample) checkScatter(sample, hides);
+}
+
+/** The checks of the sample's own shape. */
+function checkShape(site: SampleSite, sample: SampleJson): void {
+  const { json, settings } = site;
+  if ("lines" in sample) {
     const { count } = sample.lines;
     if (
       typeof count === "string" &&
@@ -271,133 +291,161 @@ export function checkSample(
     )
       throw new CompileError(`deal sample: ${count} is no size the params give`);
   }
-  if (sample !== null && "pinned" in sample) checkPinned(json, sample, settings);
-  if (sample !== null && "loop" in sample) {
-    const tiled = json.space.tiling !== undefined;
-    if (json.answer.value.sort !== "edge" || (!tiled && json.space.grid === undefined))
-      throw new CompileError("deal sample loop: an answer on a grid's edges");
-    if (tiled && sample.loop.toward !== undefined)
-      throw new CompileError("deal sample loop: toward, on a grid of squares alone");
-    for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
-      if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
-        throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
-  }
-  if (sample !== null && "tour" in sample) {
-    if (json.answer.value.sort !== "cell" || json.space.grid === undefined)
-      throw new CompileError("deal sample tour: an answer on a grid's cells");
-  }
-  if (sample !== null && "trail" in sample) {
-    if (json.play?.follow === undefined)
-      throw new CompileError("deal sample trail: a board of chains (play.follow)");
-    const { corners } = sample.trail;
-    if (
-      corners !== undefined &&
-      !settings.some((s) => s.id === corners && s.kind === "flag")
-    )
-      throw new CompileError(`deal sample trail: ${corners} is no flag`);
-  }
-  if (sample !== null && "turned" in sample) {
-    if (json.play?.turns === undefined)
-      throw new CompileError("deal sample turned: a board of turned pieces");
-    const { walls, quick } = sample.turned;
-    if (!settings.some((s) => s.id === walls && s.kind === "number"))
-      throw new CompileError(`deal sample turned: ${walls} is no number setting`);
-    const stated = new Set(d.techniques.map((t) => t.id));
-    for (const id of quick)
-      if (!stated.has(id))
-        throw new CompileError(`deal sample turned: ${id} is no technique`);
-    if (hides) throw new CompileError("deal sample turned: the deal hides nothing");
-  }
-  if (sample !== null && "walk" in sample) {
-    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
-      throw new CompileError("deal sample walk: an answer on a grid's edges");
-    const { ends, spread } = sample.walk;
-    if (d.clueKinds.get(ends)?.at !== "cell")
-      throw new CompileError(`deal sample walk: ${ends} is no clue kind at a cell`);
-    if (
-      spread !== undefined &&
-      !settings.some((s) => s.id === spread && s.kind === "flag")
-    )
-      throw new CompileError(`deal sample walk: ${spread} is no flag`);
-  }
-  if (sample !== null && "words" in sample) {
-    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
-      throw new CompileError("deal sample words: an answer on a grid's edges");
-    const { letters, lengths, count } = sample.words;
-    if (d.clueKinds.get(letters)?.at !== "cell")
-      throw new CompileError(`deal sample words: ${letters} is no clue kind at a cell`);
-    const listed = d.clueKinds.get(lengths);
-    if (listed?.at !== "board" || !listed.fields.has("num"))
-      throw new CompileError(
-        `deal sample words: ${lengths} is no clue kind at the board with a field num`,
-      );
-    if (!sizeSettings(settings).some((s) => s.id === count))
-      throw new CompileError(`deal sample words: ${count} is no size the params give`);
-  }
-  if (sample !== null && "paths" in sample) {
-    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
-      throw new CompileError("deal sample paths: an answer on a grid's edges");
-    if (hides)
-      throw new CompileError(
-        "deal sample paths: the deal strips the paths, and hides nothing",
-      );
-    const { number, single } = sample.paths;
-    if (d.clueKinds.get(number)?.at !== "cell")
-      throw new CompileError(`deal sample paths: ${number} is no clue kind at a cell`);
-    const wall = single?.walls?.kind;
-    if (wall !== undefined && d.clueKinds.get(wall)?.at !== "edge")
-      throw new CompileError(`deal sample paths: ${wall} is no clue kind at an edge`);
-  }
-  if (sample !== null && "spans" in sample) {
-    const { number, islands, expansion, unlooped } = sample.spans;
-    if (json.play?.spans === undefined)
-      throw new CompileError("deal sample spans: a board of spans (play.spans)");
-    if (d.clueKinds.get(number)?.at !== "cell")
-      throw new CompileError(`deal sample spans: ${number} is no clue kind at a cell`);
-    for (const id of [islands, expansion])
-      if (json.settings?.[id]?.kind !== "number")
-        throw new CompileError(`deal sample spans: ${id} is no number setting`);
-    if (unlooped !== undefined && json.variations?.[unlooped] === undefined)
-      throw new CompileError(`deal sample spans: ${unlooped} is no variation`);
-    if (hides) throw new CompileError("deal sample spans: the deal hides nothing");
-  }
-  if (sample !== null && "thinned" in sample) {
+  if ("pinned" in sample) checkPinned(json, sample, settings);
+  if ("loop" in sample) checkLoop(site, sample);
+  if (
+    "tour" in sample &&
+    (json.answer.value.sort !== "cell" || json.space.grid === undefined)
+  )
+    throw new CompileError("deal sample tour: an answer on a grid's cells");
+  if ("trail" in sample) checkTrail(site, sample);
+  if ("turned" in sample) checkTurned(site, sample);
+  if ("walk" in sample) checkWalk(site, sample);
+  if ("words" in sample) checkWords(site, sample);
+  if ("paths" in sample) checkPaths(site, sample);
+  if ("spans" in sample) checkSpans(site, sample);
+  if ("thinned" in sample) {
     if (json.space.edges !== "king")
       throw new CompileError("deal sample thinned: an answer on a king's space");
-    if (hides)
+    if (site.hides)
       throw new CompileError(
         "deal sample thinned: the deal thins the answer, and hides nothing",
       );
   }
+}
+
+/** Whether the answer is on the edges of a grid of squares. */
+const onGridEdges = (json: DescriptionJson): boolean =>
+  json.answer.value.sort === "edge" && json.space.grid !== undefined;
+
+function checkLoop({ json, d }: SampleSite, sample: SampleOf<"loop">): void {
+  const tiled = json.space.tiling !== undefined;
+  if (json.answer.value.sort !== "edge" || (!tiled && json.space.grid === undefined))
+    throw new CompileError("deal sample loop: an answer on a grid's edges");
+  if (tiled && sample.loop.toward !== undefined)
+    throw new CompileError("deal sample loop: toward, on a grid of squares alone");
+  for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
+    if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
+      throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
+}
+
+function checkTrail({ json, settings }: SampleSite, sample: SampleOf<"trail">): void {
+  if (json.play?.follow === undefined)
+    throw new CompileError("deal sample trail: a board of chains (play.follow)");
+  const { corners } = sample.trail;
+  if (
+    corners !== undefined &&
+    !settings.some((s) => s.id === corners && s.kind === "flag")
+  )
+    throw new CompileError(`deal sample trail: ${corners} is no flag`);
+}
+
+function checkTurned(
+  { json, d, settings, hides }: SampleSite,
+  sample: SampleOf<"turned">,
+): void {
+  if (json.play?.turns === undefined)
+    throw new CompileError("deal sample turned: a board of turned pieces");
+  const { walls, quick } = sample.turned;
+  if (!settings.some((s) => s.id === walls && s.kind === "number"))
+    throw new CompileError(`deal sample turned: ${walls} is no number setting`);
+  const stated = new Set(d.techniques.map((t) => t.id));
+  for (const id of quick)
+    if (!stated.has(id))
+      throw new CompileError(`deal sample turned: ${id} is no technique`);
+  if (hides) throw new CompileError("deal sample turned: the deal hides nothing");
+}
+
+function checkWalk({ json, d, settings }: SampleSite, sample: SampleOf<"walk">): void {
+  if (!onGridEdges(json))
+    throw new CompileError("deal sample walk: an answer on a grid's edges");
+  const { ends, spread } = sample.walk;
+  if (d.clueKinds.get(ends)?.at !== "cell")
+    throw new CompileError(`deal sample walk: ${ends} is no clue kind at a cell`);
+  if (
+    spread !== undefined &&
+    !settings.some((s) => s.id === spread && s.kind === "flag")
+  )
+    throw new CompileError(`deal sample walk: ${spread} is no flag`);
+}
+
+function checkWords(
+  { json, d, settings }: SampleSite,
+  sample: SampleOf<"words">,
+): void {
+  if (!onGridEdges(json))
+    throw new CompileError("deal sample words: an answer on a grid's edges");
+  const { letters, lengths, count } = sample.words;
+  if (d.clueKinds.get(letters)?.at !== "cell")
+    throw new CompileError(`deal sample words: ${letters} is no clue kind at a cell`);
+  const listed = d.clueKinds.get(lengths);
+  if (listed?.at !== "board" || !listed.fields.has("num"))
+    throw new CompileError(
+      `deal sample words: ${lengths} is no clue kind at the board with a field num`,
+    );
+  if (!sizeSettings(settings).some((s) => s.id === count))
+    throw new CompileError(`deal sample words: ${count} is no size the params give`);
+}
+
+function checkPaths({ json, d, hides }: SampleSite, sample: SampleOf<"paths">): void {
+  if (!onGridEdges(json))
+    throw new CompileError("deal sample paths: an answer on a grid's edges");
+  if (hides)
+    throw new CompileError(
+      "deal sample paths: the deal strips the paths, and hides nothing",
+    );
+  const { number, single } = sample.paths;
+  if (d.clueKinds.get(number)?.at !== "cell")
+    throw new CompileError(`deal sample paths: ${number} is no clue kind at a cell`);
+  const wall = single?.walls?.kind;
+  if (wall !== undefined && d.clueKinds.get(wall)?.at !== "edge")
+    throw new CompileError(`deal sample paths: ${wall} is no clue kind at an edge`);
+}
+
+function checkSpans({ json, d, hides }: SampleSite, sample: SampleOf<"spans">): void {
+  const { number, islands, expansion, unlooped } = sample.spans;
+  if (json.play?.spans === undefined)
+    throw new CompileError("deal sample spans: a board of spans (play.spans)");
+  if (d.clueKinds.get(number)?.at !== "cell")
+    throw new CompileError(`deal sample spans: ${number} is no clue kind at a cell`);
+  for (const id of [islands, expansion])
+    if (json.settings?.[id]?.kind !== "number")
+      throw new CompileError(`deal sample spans: ${id} is no number setting`);
+  if (unlooped !== undefined && json.variations?.[unlooped] === undefined)
+    throw new CompileError(`deal sample spans: ${unlooped} is no variation`);
+  if (hides) throw new CompileError("deal sample spans: the deal hides nothing");
+}
+
+/** An unpair is of a board graded by a climb, at a cell, with no hide. */
+function checkUnpair({ json, d, hides }: SampleSite): void {
   const unpair = json.deal?.unpair;
-  if (unpair !== undefined) {
-    if (d.clueKinds.get(unpair)?.at !== "cell")
-      throw new CompileError(`deal unpair: ${unpair} is no clue kind at a cell`);
-    if (hides)
-      throw new CompileError(
-        "deal unpair: a board's answer is the ladder's, and a hide",
-      );
-    const s = sampleOf(json);
-    if (s === null || !("scatter" in s) || s.climb !== true)
-      throw new CompileError("deal unpair: a board unpaired is graded by a climb");
-  }
-  if (sample !== null && "scatter" in sample) {
-    if ((sample.mend === true || sample.climb === true) && sample.scatter.each !== true)
-      throw new CompileError(
-        "deal sample: a mend and a climb redraw a cell at a time, so take `each`",
-      );
-    if (sample.climb === true && hides)
-      throw new CompileError(
-        "deal sample: a climb keeps what the ladder decided, and a hide",
-      );
-    if (
-      sample.first !== undefined &&
-      (sample.scatter.each !== true || sample.climb === true)
-    )
-      throw new CompileError(
-        "deal sample: first cells are kept by a scatter of `each` that does not climb",
-      );
-  }
+  if (unpair === undefined) return;
+  if (d.clueKinds.get(unpair)?.at !== "cell")
+    throw new CompileError(`deal unpair: ${unpair} is no clue kind at a cell`);
+  if (hides)
+    throw new CompileError("deal unpair: a board's answer is the ladder's, and a hide");
+  const s = sampleOf(json);
+  if (s === null || !("scatter" in s) || s.climb !== true)
+    throw new CompileError("deal unpair: a board unpaired is graded by a climb");
+}
+
+/** A scatter's mend, climb and first cells redraw a cell at a time. */
+function checkScatter(sample: SampleOf<"scatter">, hides: boolean): void {
+  if ((sample.mend === true || sample.climb === true) && sample.scatter.each !== true)
+    throw new CompileError(
+      "deal sample: a mend and a climb redraw a cell at a time, so take `each`",
+    );
+  if (sample.climb === true && hides)
+    throw new CompileError(
+      "deal sample: a climb keeps what the ladder decided, and a hide",
+    );
+  if (
+    sample.first !== undefined &&
+    (sample.scatter.each !== true || sample.climb === true)
+  )
+    throw new CompileError(
+      "deal sample: first cells are kept by a scatter of `each` that does not climb",
+    );
 }
 
 /** A build or a uniform sample on first cells, given the clue kinds the

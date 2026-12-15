@@ -70,6 +70,17 @@ export function positionGives(b: Binder, layers: Layers): boolean {
   );
 }
 
+type Gesture = PositionPlayJson["gestures"][string];
+
+/** What a move's gesture is checked against: the layers as `json` states
+ * them and as `applied`, and the gestures by move. */
+interface GestureSite {
+  readonly json: PlanningJson;
+  readonly applied: PlanningJson;
+  readonly gestures: PositionPlayJson["gestures"];
+  readonly tiled: boolean;
+}
+
 /**
  * Refuses a move with no gesture, a gesture for no move, and one that leaves
  * a binder of its move neither it nor the position gives. The layers are read
@@ -82,25 +93,34 @@ function checkGestures(
   gestures: PositionPlayJson["gestures"],
   moves: readonly MoveBinders[],
 ): void {
-  const tiled = json.space.tiles !== undefined;
-  /** The gesture that makes each move that is another's `otherwise` or `back`. */
-  const others = new Map<string, PositionPlayJson["gestures"][string]>();
+  const site: GestureSite = {
+    json,
+    applied,
+    gestures,
+    tiled: json.space.tiles !== undefined,
+  };
+  const others = othersMade(gestures, moves);
+  for (const move of moves) {
+    const where = `play gestures ${move.name}`;
+    const gesture = Object.hasOwn(gestures, move.name)
+      ? gestures[move.name]
+      : others.get(move.name);
+    if (gesture === undefined)
+      throw new CompileError(`${where}: the move has no gesture`);
+    checkMoveGesture(site, where, gesture, move);
+  }
+}
+
+/** The gesture that makes each move that is another's `otherwise` or
+ * `back`, or a pick's button. */
+function othersMade(
+  gestures: PositionPlayJson["gestures"],
+  moves: readonly MoveBinders[],
+): Map<string, Gesture> {
+  const others = new Map<string, Gesture>();
   for (const [name, gesture] of Object.entries(gestures)) {
     if ("pick" in gesture) {
-      // A pick is named for itself, and makes the moves of its buttons.
-      if (moves.some((m) => m.name === name))
-        throw new CompileError(
-          `play gestures ${name}: a pick names itself, and ${name} is a move`,
-        );
-      for (const move of Object.keys(gesture.buttons)) {
-        if (!moves.some((m) => m.name === move))
-          throw new CompileError(`play gestures ${name}: a button for no move ${move}`);
-        if (Object.hasOwn(gestures, move) || others.has(move))
-          throw new CompileError(
-            `play gestures ${name}: ${move} has a gesture of its own`,
-          );
-        others.set(move, gesture);
-      }
+      pickButtons(name, gesture, gestures, moves, others);
       continue;
     }
     if (!moves.some((m) => m.name === name))
@@ -134,106 +154,115 @@ function checkGestures(
       throw new CompileError(`play gestures ${name}: ${key} ${other}, no other move`);
     others.set(other, gesture);
   }
-  for (const { name, binders, sorts } of moves) {
-    const where = `play gestures ${name}`;
-    const gesture = Object.hasOwn(gestures, name) ? gestures[name] : others.get(name);
-    if (gesture === undefined)
-      throw new CompileError(`${where}: the move has no gesture`);
-    if ("point" in gesture) {
-      checkPoint(where, gesture, { name, binders, sorts });
-      continue;
-    }
-    if ("hold" in gesture) {
-      checkHold(where, gesture, binders, sorts);
-      continue;
-    }
-    if ("aim" in gesture) {
-      checkAim(where, gesture, binders, sorts, [json, applied], tiled);
-      continue;
-    }
-    if ("keys" in gesture) {
-      if (tiled)
-        throw new CompileError(
-          `${where}: the keys step to a neighbor among the eight, and a tile's sides are an aim's`,
-        );
-      // A move only the keys make, as another's otherwise, was checked above.
-      if (Object.hasOwn(gestures, name))
-        checkAim(
-          where,
-          { aim: gesture.keys, toward: gesture.toward },
-          binders,
-          sorts,
-          [json, applied],
-          false,
-        );
-      continue;
-    }
-    if ("drag" in gesture) {
-      checkRun(where, gesture, { name, binders, sorts });
-      continue;
-    }
-    if ("carry" in gesture) {
-      checkCarry(where, gesture, binders, sorts);
-      continue;
-    }
-    if ("pick" in gesture) {
-      const given = (b: Binder): boolean =>
-        [json, applied].every(({ position }) => positionGives(b, position));
-      checkPick(where, gesture, binders, sorts, given);
-      continue;
-    }
-    if ("line" in gesture) {
-      checkSlide(where, gesture, binders, applied);
-      continue;
-    }
-    if ("block" in gesture) {
-      checkBlock(where, gesture, binders, applied);
-      continue;
-    }
-    const { tap, arrows, of, selects, otherwise } = gesture;
-    if (
-      selects !== undefined &&
-      (of !== undefined || otherwise !== undefined || arrows !== undefined)
-    )
-      throw new CompileError(
-        `${where}: a press selects ${selects} for one move, and has no of, otherwise or arrows`,
-      );
-    const given = (b: Binder): boolean =>
-      [json, applied].every(({ position }) => positionGives(b, position));
-    // A name for a term is given with what the term reads.
-    const free = binders.filter((b) => b.kind !== "let" && !given(b));
-    if (!free.some((b) => b.name === tap))
-      throw new CompileError(`${where}: the tap gives ${tap}, no free binder of it`);
-    const sort = sorts.get(tap);
-    const { position } = json;
-    if (
-      of !== undefined &&
-      !(Object.hasOwn(position, of) && position[of].over === undefined)
-    )
-      throw new CompileError(
-        `${where}: the tap gives a value of ${of}, no layer of the cells`,
-      );
-    if (of !== undefined && sort?.k !== "num")
-      throw new CompileError(
-        `${where}: the tap gives a value of ${of}, and ${tap} is ${sort === undefined ? "none" : show(sort)}`,
-      );
-    if (of === undefined && (sort?.k !== "elem" || sort.e !== "cell"))
-      throw new CompileError(
-        `${where}: the tap gives a cell, and ${tap} is ${sort === undefined ? "none" : show(sort)}`,
-      );
-    for (const b of free)
-      if (b.name !== tap)
-        throw new CompileError(
-          `${where}: neither the gesture nor the position gives ${b.name}`,
-        );
-    if (
-      arrows !== undefined &&
-      !binders.some((b) => b.name === arrows.beside && given(b))
-    )
-      throw new CompileError(
-        `${where}: the arrows act beside ${arrows.beside}, no binder the position gives`,
-      );
+  return others;
+}
+
+/** A pick is named for itself, and makes the moves of its buttons. */
+function pickButtons(
+  name: string,
+  gesture: Extract<Gesture, { pick: unknown }>,
+  gestures: PositionPlayJson["gestures"],
+  moves: readonly MoveBinders[],
+  others: Map<string, Gesture>,
+): void {
+  if (moves.some((m) => m.name === name))
+    throw new CompileError(
+      `play gestures ${name}: a pick names itself, and ${name} is a move`,
+    );
+  for (const move of Object.keys(gesture.buttons)) {
+    if (!moves.some((m) => m.name === move))
+      throw new CompileError(`play gestures ${name}: a button for no move ${move}`);
+    if (Object.hasOwn(gestures, move) || others.has(move))
+      throw new CompileError(`play gestures ${name}: ${move} has a gesture of its own`);
+    others.set(move, gesture);
   }
+}
+
+/** Checks the gesture that makes one move, by its kind. */
+function checkMoveGesture(
+  site: GestureSite,
+  where: string,
+  gesture: Gesture,
+  move: MoveBinders,
+): void {
+  const { json, applied, tiled } = site;
+  const { name, binders, sorts } = move;
+  const given = (b: Binder): boolean =>
+    [json, applied].every(({ position }) => positionGives(b, position));
+  if ("point" in gesture) checkPoint(where, gesture, move);
+  else if ("hold" in gesture) checkHold(where, gesture, binders, sorts);
+  else if ("aim" in gesture)
+    checkAim(where, gesture, binders, sorts, [json, applied], tiled);
+  else if ("keys" in gesture) {
+    if (tiled)
+      throw new CompileError(
+        `${where}: the keys step to a neighbor among the eight, and a tile's sides are an aim's`,
+      );
+    // A move only the keys make, as another's otherwise, was checked above.
+    if (Object.hasOwn(site.gestures, name))
+      checkAim(
+        where,
+        { aim: gesture.keys, toward: gesture.toward },
+        binders,
+        sorts,
+        [json, applied],
+        false,
+      );
+  } else if ("drag" in gesture) checkRun(where, gesture, move);
+  else if ("carry" in gesture) checkCarry(where, gesture, binders, sorts);
+  else if ("pick" in gesture) checkPick(where, gesture, binders, sorts, given);
+  else if ("line" in gesture) checkSlide(where, gesture, binders, applied);
+  else if ("block" in gesture) checkBlock(where, gesture, binders, applied);
+  else checkTap(where, gesture, move, json, given);
+}
+
+/** Refuses a tap that gives no free cell of its move, or a value of no layer
+ * of the cells, and a move with a free binder the tap does not give. */
+function checkTap(
+  where: string,
+  { tap, arrows, of, selects, otherwise }: Extract<Gesture, { tap: string }>,
+  { binders, sorts }: MoveBinders,
+  { position }: PlanningJson,
+  given: (b: Binder) => boolean,
+): void {
+  if (
+    selects !== undefined &&
+    (of !== undefined || otherwise !== undefined || arrows !== undefined)
+  )
+    throw new CompileError(
+      `${where}: a press selects ${selects} for one move, and has no of, otherwise or arrows`,
+    );
+  // A name for a term is given with what the term reads.
+  const free = binders.filter((b) => b.kind !== "let" && !given(b));
+  if (!free.some((b) => b.name === tap))
+    throw new CompileError(`${where}: the tap gives ${tap}, no free binder of it`);
+  const sort = sorts.get(tap);
+  const shown = sort === undefined ? "none" : show(sort);
+  if (
+    of !== undefined &&
+    !(Object.hasOwn(position, of) && position[of].over === undefined)
+  )
+    throw new CompileError(
+      `${where}: the tap gives a value of ${of}, no layer of the cells`,
+    );
+  if (of !== undefined && sort?.k !== "num")
+    throw new CompileError(
+      `${where}: the tap gives a value of ${of}, and ${tap} is ${shown}`,
+    );
+  if (of === undefined && (sort?.k !== "elem" || sort.e !== "cell"))
+    throw new CompileError(`${where}: the tap gives a cell, and ${tap} is ${shown}`);
+  for (const b of free)
+    if (b.name !== tap)
+      throw new CompileError(
+        `${where}: neither the gesture nor the position gives ${b.name}`,
+      );
+  if (
+    arrows !== undefined &&
+    !binders.some((b) => b.name === arrows.beside && given(b))
+  )
+    throw new CompileError(
+      `${where}: the arrows act beside ${arrows.beside}, no binder the position gives`,
+    );
 }
 
 /** Refuses an aim whose binders are not its move's whole binding: a token's
@@ -955,152 +984,54 @@ function checkPieceMarks(what: string, sort: string, { help }: PlanningJson): vo
         );
 }
 
+type Drawn = NonNullable<PositionPlayJson["draw"]>;
+
+/** Refuses a drawing of one kind beside any other. */
+function drawnAlone(draw: Drawn, what: string): void {
+  if (draw.length > 1) throw new CompileError(`play draw: ${what} drawn alone`);
+}
+
+/** The free values a layer is drawn from, from 0. */
+function freeFromZero(applied: PlanningJson, layer: string): void {
+  const free = freeValues(applied).find((f) => f.layer === layer);
+  if (free === undefined)
+    throw new CompileError(`play draw: ${layer}, no free values the id writes`);
+  if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
+    throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
+}
+
 /** What the engine draws: an arranged layer's tiles alone, the network's wires
  * alone, a layer's pieces or paths alone, or one pair, of a layer of two values, and at most one diagram, of a
  * dealt relation. */
-function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJson) {
-  const tiles = draw.flatMap((d) => ("tiles" in d ? [d] : []));
-  if (tiles.length > 0) {
-    if (draw.length > 1) throw new CompileError("play draw: tiles are drawn alone");
-    const [{ tiles: layer, hole, sort }] = tiles;
-    const held = Object.hasOwn(applied.position, layer)
-      ? applied.position[layer]
-      : undefined;
-    if (!isArranged(held) && !mayRepeat(held))
-      throw new CompileError(`play draw: ${layer} is no arranged layer`);
-    checkPieceMarks("tile", sort, applied);
-    return { tiles: { layer, ...(hole === undefined ? {} : { hole }), sort } };
-  }
+function drawOf(draw: Drawn, applied: PlanningJson) {
+  const [tiles] = draw.flatMap((d) => ("tiles" in d ? [d] : []));
+  if (tiles !== undefined) return drawnTiles(tiles, draw, applied);
   const [wired] = draw.flatMap((d) => ("network" in d ? [d] : []));
-  if (wired !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: a network is drawn alone");
-    const { network: layer, sort, count } = wired;
-    if (layer !== networkOf(applied).wires)
-      throw new CompileError(`play draw: ${layer}, not the network's wires`);
-    checkPieceMarks("piece", sort, applied);
-    return { network: { layer, sort, count } };
-  }
+  if (wired !== undefined) return drawnNetwork(wired, draw, applied);
   const [pieces] = draw.flatMap((d) => ("pieces" in d ? [d] : []));
   if (pieces !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: pieces are drawn alone");
+    drawnAlone(draw, "pieces are");
     return drawnPieces(pieces, applied);
   }
   const [drawn] = draw.flatMap((d) => ("paths" in d ? [d] : []));
-  if (drawn !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: paths are drawn alone");
-    const { paths, ...look } = drawn;
-    const { lost } = look;
-    const { position } = applied;
-    if (lost !== undefined && !(Object.hasOwn(position, lost) && isBit(position[lost])))
-      throw new CompileError(`play draw: ${lost} is no layer of 0 or 1 a cell`);
-    // The ID says which layers are a path's way and head.
-    for (const s of applied.id ?? [])
-      if ("paths" in s && s.paths === paths)
-        return { paths: { paths, way: s.way, head: s.head }, ...look };
-    throw new CompileError(`play draw: ${drawn.paths}, no paths the id writes`);
-  }
+  if (drawn !== undefined) return drawnPaths(drawn, draw, applied);
   const [colored] = draw.flatMap((d) => ("colors" in d ? [d] : []));
-  if (colored !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: colors are drawn alone");
-    // Its `from` is a function of the grid, which `waveSourceBlock` emits.
-    const { colors: layer, bounds, empty } = colored;
-    // A square's color is its value, so the least is the first color; the
-    // engine refuses a board whose most has no color.
-    const free = freeValues(applied).find((f) => f.layer === layer);
-    if (free === undefined)
-      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
-    if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
-      throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
-    if (bounds === "joined" && empty !== 0)
-      throw new CompileError(
-        `play draw: joined colors leave bare the domain's least, 0, as \`empty: 0\``,
-      );
-    if (bounds !== "joined" && empty !== undefined)
-      throw new CompileError("play draw: only joined colors have an empty value");
-    return { colors: { layer, bounds, ...(empty === undefined ? {} : { empty }) } };
-  }
+  if (colored !== undefined) return drawnColors(colored, draw, applied);
   const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
-  if (discs !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: discs are drawn alone");
-    const { discs: layer, hole, off, sort, jumps } = discs;
-    const free = freeValues(applied).find((f) => f.layer === layer);
-    if (free === undefined)
-      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
-    if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
-      throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
-    if (hole === off)
-      throw new CompileError("play draw: discs have a hole that is also off the board");
-    return {
-      discs: {
-        layer,
-        hole,
-        sort,
-        ...(off === undefined ? {} : { off }),
-        ...(jumps === undefined ? {} : { jumps }),
-      },
-    };
-  }
+  if (discs !== undefined) return drawnDiscs(discs, draw, applied);
   const cells = draw.flatMap((d) => ("cells" in d ? [d] : []));
   const [mover] = draw.flatMap((d) => ("mover" in d ? [d] : []));
   if (mover !== undefined && cells.length === 0)
     throw new CompileError("play draw: a mover stands on cells, and none are drawn");
-  if (cells.length > 0) {
-    if (draw.length > cells.length + (mover === undefined ? 0 : 1))
-      throw new CompileError("play draw: cells are drawn alone, with their mover");
-    const layers = cells.map(({ cells: layer, painters, letters }) => {
-      if (!paintsEachValue(applied, layer, painters.length))
-        throw new CompileError(
-          `play draw: ${layer} needs one painter for each value of its domain, from 0, and has ${painters.length}`,
-        );
-      if (letters !== undefined) lettersLayer(applied, layer, letters, painters);
-      return { layer, painters, letters: letters ?? null };
-    });
-    const twice = layers.find(
-      (l, i) => layers.findIndex((m) => m.layer === l.layer) < i,
-    );
-    if (twice !== undefined)
-      throw new CompileError(`play draw: ${twice.layer} is drawn twice`);
-    // A tile's key holds every layer's value in one word.
-    const radix = layers.reduce(
-      (n, l) => n * l.painters.length * (l.letters === null ? 1 : 27),
-      1,
-    );
-    if (radix > 1 << 30)
-      throw new CompileError("play draw: too many layers of cells for a tile's key");
-    const held = mover?.mover;
-    const travel = mover?.travel;
-    const pushes = mover?.pushes;
-    if (held !== undefined) {
-      const { position, moves } = applied;
-      if (!(Object.hasOwn(position, held) && isBit(position[held])))
-        throw new CompileError(`play draw: ${held} is no layer of 0 or 1 a cell`);
-      if (position[held].once?.trim() !== "1")
-        throw new CompileError(`play draw: the mover ${held} is not 1 once`);
-      if (
-        travel !== undefined &&
-        !(Object.hasOwn(moves, travel) && moves[travel].set.some((s) => held in s))
-      )
-        throw new CompileError(
-          `play draw: the mover travels by ${travel}, no move that sets ${held}`,
-        );
-    }
-    return {
-      cells: {
-        layers,
-        mover: held ?? null,
-        travel: travel ?? null,
-        ...(pushes === undefined ? {} : { pushes }),
-      },
-    };
-  }
+  if (cells.length > 0) return drawnCells(cells, mover ?? null, draw, applied);
   const [points] = draw.flatMap((d) => ("points" in d ? [d] : []));
   if (points !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: points are drawn alone");
+    drawnAlone(draw, "points are");
     return drawnPoints(points, applied);
   }
   const [cards] = draw.flatMap((d) => ("cards" in d ? [d] : []));
   if (cards !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: cards are drawn alone");
+    drawnAlone(draw, "cards are");
     return drawnCards(cards, applied);
   }
   const [tiling] = draw.flatMap((d) => ("tiling" in d ? [d] : []));
@@ -1114,21 +1045,163 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
   if (tubes !== undefined) {
-    if (draw.length > 1) throw new CompileError("play draw: tubes are drawn alone");
-    const { tubes: layer } = tubes;
-    const free = freeValues(applied).find((f) => f.layer === layer);
-    if (free === undefined)
-      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
-    if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
-      throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
-    return { tubes: { layer } };
+    drawnAlone(draw, "tubes are");
+    freeFromZero(applied, tubes.tubes);
+    return { tubes: { layer: tubes.tubes } };
   }
+  return drawnPair(draw, applied);
+}
+
+function drawnTiles(
+  { tiles: layer, hole, sort }: Extract<DrawJson, { tiles: string }>,
+  draw: Drawn,
+  applied: PlanningJson,
+) {
+  drawnAlone(draw, "tiles are");
+  const held = Object.hasOwn(applied.position, layer)
+    ? applied.position[layer]
+    : undefined;
+  if (!isArranged(held) && !mayRepeat(held))
+    throw new CompileError(`play draw: ${layer} is no arranged layer`);
+  checkPieceMarks("tile", sort, applied);
+  return { tiles: { layer, ...(hole === undefined ? {} : { hole }), sort } };
+}
+
+function drawnNetwork(
+  { network: layer, sort, count }: Extract<DrawJson, { network: string }>,
+  draw: Drawn,
+  applied: PlanningJson,
+) {
+  drawnAlone(draw, "a network is");
+  if (layer !== networkOf(applied).wires)
+    throw new CompileError(`play draw: ${layer}, not the network's wires`);
+  checkPieceMarks("piece", sort, applied);
+  return { network: { layer, sort, count } };
+}
+
+/** A layer's paths, whose way and head the ID says. */
+function drawnPaths(
+  drawn: Extract<DrawJson, { paths: string }>,
+  draw: Drawn,
+  applied: PlanningJson,
+) {
+  drawnAlone(draw, "paths are");
+  const { paths, ...look } = drawn;
+  const { lost } = look;
+  const { position } = applied;
+  if (lost !== undefined && !(Object.hasOwn(position, lost) && isBit(position[lost])))
+    throw new CompileError(`play draw: ${lost} is no layer of 0 or 1 a cell`);
+  for (const s of applied.id ?? [])
+    if ("paths" in s && s.paths === paths)
+      return { paths: { paths, way: s.way, head: s.head }, ...look };
+  throw new CompileError(`play draw: ${drawn.paths}, no paths the id writes`);
+}
+
+/** A layer of colors, its `from` a function of the grid, which
+ * `waveSourceBlock` emits. A square's color is its value, so the least is
+ * the first color; the engine refuses a board whose most has no color. */
+function drawnColors(
+  { colors: layer, bounds, empty }: Extract<DrawJson, { colors: string }>,
+  draw: Drawn,
+  applied: PlanningJson,
+) {
+  drawnAlone(draw, "colors are");
+  freeFromZero(applied, layer);
+  if (bounds === "joined" && empty !== 0)
+    throw new CompileError(
+      `play draw: joined colors leave bare the domain's least, 0, as \`empty: 0\``,
+    );
+  if (bounds !== "joined" && empty !== undefined)
+    throw new CompileError("play draw: only joined colors have an empty value");
+  return { colors: { layer, bounds, ...(empty === undefined ? {} : { empty }) } };
+}
+
+function drawnDiscs(
+  { discs: layer, hole, off, sort, jumps }: Extract<DrawJson, { discs: string }>,
+  draw: Drawn,
+  applied: PlanningJson,
+) {
+  drawnAlone(draw, "discs are");
+  freeFromZero(applied, layer);
+  if (hole === off)
+    throw new CompileError("play draw: discs have a hole that is also off the board");
+  return {
+    discs: {
+      layer,
+      hole,
+      sort,
+      ...(off === undefined ? {} : { off }),
+      ...(jumps === undefined ? {} : { jumps }),
+    },
+  };
+}
+
+/** Layers of cells, each a painter a value, and the mover that stands on
+ * them. */
+function drawnCells(
+  cells: readonly Extract<DrawJson, { cells: string }>[],
+  mover: Extract<DrawJson, { mover: string }> | null,
+  draw: Drawn,
+  applied: PlanningJson,
+) {
+  if (draw.length > cells.length + (mover === null ? 0 : 1))
+    throw new CompileError("play draw: cells are drawn alone, with their mover");
+  const layers = cells.map(({ cells: layer, painters, letters }) => {
+    if (!paintsEachValue(applied, layer, painters.length))
+      throw new CompileError(
+        `play draw: ${layer} needs one painter for each value of its domain, from 0, and has ${painters.length}`,
+      );
+    if (letters !== undefined) lettersLayer(applied, layer, letters, painters);
+    return { layer, painters, letters: letters ?? null };
+  });
+  const twice = layers.find((l, i) => layers.findIndex((m) => m.layer === l.layer) < i);
+  if (twice !== undefined)
+    throw new CompileError(`play draw: ${twice.layer} is drawn twice`);
+  // A tile's key holds every layer's value in one word.
+  const radix = layers.reduce(
+    (n, l) => n * l.painters.length * (l.letters === null ? 1 : 27),
+    1,
+  );
+  if (radix > 1 << 30)
+    throw new CompileError("play draw: too many layers of cells for a tile's key");
+  if (mover !== null) checkMover(mover, applied);
+  const pushes = mover?.pushes;
+  return {
+    cells: {
+      layers,
+      mover: mover?.mover ?? null,
+      travel: mover?.travel ?? null,
+      ...(pushes === undefined ? {} : { pushes }),
+    },
+  };
+}
+
+/** A mover is a layer of 0 or 1 a cell, 1 once, moved by its `travel`. */
+function checkMover(
+  { mover: held, travel }: Extract<DrawJson, { mover: string }>,
+  { position, moves }: PlanningJson,
+): void {
+  if (!(Object.hasOwn(position, held) && isBit(position[held])))
+    throw new CompileError(`play draw: ${held} is no layer of 0 or 1 a cell`);
+  if (position[held].once?.trim() !== "1")
+    throw new CompileError(`play draw: the mover ${held} is not 1 once`);
+  if (
+    travel !== undefined &&
+    !(Object.hasOwn(moves, travel) && moves[travel].set.some((s) => held in s))
+  )
+    throw new CompileError(
+      `play draw: the mover travels by ${travel}, no move that sets ${held}`,
+    );
+}
+
+/** One pair, of a layer of two values, and at most one diagram, of a dealt
+ * relation. */
+function drawnPair(draw: Drawn, { position, space }: PlanningJson) {
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));
   if (pairs.length !== 1 || diagrams.length > 1)
     throw new CompileError("play draw: one pair, and at most one diagram");
   const [{ pair: layer, first, glyphs }] = pairs;
-  const { position, space } = applied;
   if (!Object.hasOwn(position, layer) || !isBit(position[layer]))
     throw new CompileError(`play draw: ${layer} is no layer of 0 or 1 a cell`);
   const [diagram] = diagrams;

@@ -1,13 +1,16 @@
 ## Next
 
-Task 2.1, at 127: `position/carry-input.ts:122`, then the list from
-`npm run metrics`. Done: backward-deal, path-draw, playOf, stepsAt,
-technique `fire` (says in `compile-says.ts`), divvy, numbers'
-`interpretMove`, `derivedClues`. A split in `src/describe/` is checked by
-diffing `src/generated/` against HEAD's. `compile-expr.ts` `walk` and
-`call()` are suppressed for `one-formula-semantics`; `fillGame` and
-`positionHint` get the same when a cap reaches them, never a split
-(design.md).
+Task 2.2, at 99: `fill/edit.ts:202`, `scripts/checks/unused-exports.mjs:349`,
+`render/blocks.ts:213`, `compile-position-play.ts:1680`, then the list from
+`npm run metrics`. Checking a split: in `src/describe/`, diff
+`src/generated/` against HEAD's; a generator, a parity test of the old copy
+(`git show HEAD:`) against the new over many seeds; an input or a renderer,
+a trace of `interpretMove` results or of hashed `RecordingDrawing` ops over
+every game, run here and in a scratchpad worktree of HEAD, and compared.
+Plant a change to see the trace move. `compile-expr.ts` `walk` and `call()`,
+research `describe-check.ts` `call()` and `fillGame` are suppressed for
+their changes; `positionHint` gets the same when a cap reaches it, never a
+split (design.md).
 `describedFiringHint` grew to 630 lines from its inner steps; lift them
 out when the length cap reaches it. Open question: none.
 
@@ -21,7 +24,7 @@ out when the length cap reaches it. Open question: none.
 
 ## 2. The steps
 
-- [ ] 2.1 Split or suppress every function above 100; set the ceiling to 100.
+- [x] 2.1 Split or suppress every function above 100; set the ceiling to 100.
 - [ ] 2.2 The same at 80.
 - [ ] 2.3 The same at 60.
 - [ ] 2.4 The same at 40. Re-measure what is left above 25. If it is mostly

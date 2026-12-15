@@ -138,7 +138,7 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/wire-network.ts › scrambleTurns": [
     "stalled rounds count to MAX_STALLED_ROUNDS, and a worse round reshuffles under `attempt`",
   ],
-  "engine/generate/rectangles.ts › rectangleDivision": ["covers a square each pass"],
+  "engine/generate/rectangles.ts › placeRandomRects": ["covers a square each pass"],
   "engine/position/backward-deal.ts › backwardGrid": [
     "each pass fills cells, and one that can fill none leaves",
   ],

@@ -73,6 +73,7 @@ runs, and what a commit may leave to the push and to CI).
 | Right-sizing the gate | a test is expensive and you are deciding whether to shrink, defer or retire it |
 | – What runs when | you want to know what a commit, a push and CI each test |
 | – Running the slow tier | a refactor moves a solver, a generator or a hint planner |
+| – Showing a refactor changed nothing | a split or rewrite should leave what a game does exactly as it was |
 | – Narrowing a game's own sweep | a game's own property test is expensive |
 | Break the code under a new test | you have just written a test, or made one cheaper |
 | A shared module needs its own tests | you extract logic from a game into `src/engine/` |
@@ -749,6 +750,25 @@ deferred cases are
 A snapshot a slow case keeps (`hint-walk-<game>-more.txt`) is run by no
 hook and no CI job, so it is written again in the change that writes its
 per-commit twin: `PUZZLES_SLOW_TESTS=1 npx vitest run <file> --update=all`.
+
+### Showing a refactor changed nothing
+
+A green suite says only that nothing it checks moved. Where a refactor should
+change nothing at all, compare its output with HEAD's on the same inputs:
+
+- **A description's compiled modules**: run `node scripts/describe.ts --quiet`
+  and diff `src/generated/` against a copy taken at HEAD.
+- **A generator**: a temporary test deals from HEAD's copy of the file
+  (`git show HEAD:<path>`, beside the new one) and from the new one, over many
+  seeds and sizes, and expects the same boards.
+- **An input or a renderer**: a temporary test writes a trace (each
+  `interpretMove` result and the `Ui` after it, or a hash of each frame's
+  `RecordingDrawing` ops) for the same random inputs over every game that
+  uses it. Run it in the tree and in a worktree of HEAD in the scratchpad,
+  with `node_modules` linked in, and compare the two files.
+
+Plant a change in the new code and see the comparison report it before
+trusting a match. Delete the temporary files before committing.
 
 ### Narrowing a game's own sweep
 

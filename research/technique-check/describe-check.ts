@@ -2260,6 +2260,7 @@ function runLengths(line: V, set: V, sp: GridSpace): V {
   });
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics turns this switch into a lookup in the table of built-ins, so it is not split here.
 function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
   const { board } = ctx;
   const { sp } = board;
@@ -2973,128 +2974,25 @@ function dealSymbolically(d: Description, board: Board): void {
       board.clues.set(kind, boardClues(kind, c.fields, ctx));
       continue;
     }
-    const part = board.regions.get(c.at);
-    const places =
-      c.at === "edge"
-        ? board.sp.edgeEnds.length / 2
-        : c.at === "slot"
-          ? board.sp.slots.length
-          : c.at === "corner"
-            ? board.sp.corners.length
-            : c.at === "cell"
-              ? board.sp.cells.length
-              : c.at === "point"
-                ? board.sp.points.length
-                : c.at === "center"
-                  ? board.sp.centers.length
-                  : c.at === "line"
-                    ? board.sp.lines.length
-                    : c.at === "face"
-                      ? board.sp.faces.length
-                      : part !== undefined
-                        ? part.parts.length
-                        : null;
+    const part = board.regions.get(c.at) ?? null;
+    const places = placesOf(board, c.at, part);
     if (places === null)
       throw new Error(
         `clue ${kind}: only edge, slot, corner, cell, point, center, line, face and region clues are checked yet`,
       );
-    const complete = d.json.clues?.[kind]?.complete === true;
-    const list: ClueSym[] = [];
-    if (c.list) {
-      // A list at each place: as many members as a line of it could have
-      // runs, each read below the list's length, each within the range.
-      if (c.at !== "line" || c.value.k !== "call" || c.value.fn !== "range")
-        throw new Error(`clue ${kind}: a list is checked at lines, with a range`);
-      for (let e = 0; e < places; e++) {
-        const here = new Map([["at", elem(placeSort(board, c.at), e)]]);
-        const [lo, hi] = c.value.args.map((a) => num(evaluate(a, here, ctx), "range"));
-        const longest = Math.ceil(board.sp.lineCells[e].length / 2);
-        const len = Z3.Int.const(`clue_${kind}_${e}_len_${boardCount}`);
-        const items = Array.from({ length: longest }, (_, i) =>
-          Z3.Int.const(`clue_${kind}_${e}_${i}_${boardCount}`),
-        );
-        board.clueDomain.push(
-          and(cmp(">=", len, 0), cmp("<=", len, longest)),
-          ...items.map((x) => and(cmp(">=", x, lo), cmp("<=", x, hi))),
-        );
-        const present: Bx = complete
-          ? true
-          : Z3.Bool.const(`clue_${kind}_${e}_${boardCount}`);
-        list.push({ at: e, present, v: { k: "list", len, items } });
-      }
-      board.clues.set(kind, list);
-      continue;
-    }
-    if (c.per) {
-      // One clue at each place for each value the domain may hold, or of
-      // those its `per` lists, each present or not, its value within its
-      // range.
-      if (c.value.k !== "call" || c.value.fn !== "range")
-        throw new Error(`clue ${kind}: a clue per value is checked with a range`);
-      const dom = domainOfAny(d, ctx);
-      for (let e = 0; e < places; e++) {
-        const here = new Map([["at", elem(placeSort(board, c.at), e)]]);
-        const [lo, hi] = c.value.args.map((a) => num(evaluate(a, here, ctx), "range"));
-        dom.forEach((g, n) => {
-          if (g === false || (c.perOf !== null && !c.perOf.includes(n))) return;
-          const v = Z3.Int.const(`clue_${kind}_${e}_${n}_v_${boardCount}`);
-          const present = Z3.Bool.const(`clue_${kind}_${e}_${n}_${boardCount}`);
-          board.clueDomain.push(
-            and(cmp(">=", v, lo), cmp("<=", v, hi)),
-            implies(present, g),
-          );
-          list.push({ at: perPlace(e, n), present, v: { k: "num", v } });
-        });
-      }
-      board.clues.set(kind, list);
-      continue;
-    }
-    for (let e = 0; e < places; e++) {
-      const here = new Map([["at", elem(placeSort(board, c.at), e)]]);
-      // A range of numbers is read as its bounds, which a value set of the
-      // board's own size could not hold: a cage's sum runs past the order.
-      // A complete kind at a partition's regions is on every region dealt.
-      if (
-        c.value.k === "call" &&
-        c.value.fn === "range" &&
-        (!complete || part !== undefined)
-      ) {
-        const [lo, hi] = c.value.args.map((a) => num(evaluate(a, here, ctx), "range"));
-        const v = Z3.Int.const(`clue_${kind}_${e}_v_${boardCount}`);
-        board.clueDomain.push(and(cmp(">=", v, lo), cmp("<=", v, hi)));
-        if (complete && part !== undefined) {
-          list.push({ at: e, present: part.present[e], v: { k: "num", v } });
-          continue;
-        }
-        const present = Z3.Bool.const(`clue_${kind}_${e}_${boardCount}`);
-        if (part !== undefined)
-          board.clueDomain.push(implies(present, part.present[e]));
-        list.push({ at: e, present, v: { k: "num", v } });
-        continue;
-      }
-      if (part !== undefined)
-        throw new Error(
-          `clue ${kind}: a region's clue is checked with a range of values`,
-        );
-      const values = evaluate(c.value, here, ctx);
-      if (values.k === "eset") {
-        for (const [id] of values.mem)
-          list.push({
-            at: e,
-            present: Z3.Bool.const(`clue_${kind}_${e}_${id}_${boardCount}`),
-            v: elem("cell", id),
-          });
-      } else if (values.k === "vset") {
-        const v = Z3.Int.const(`clue_${kind}_${e}_v_${boardCount}`);
-        board.clueDomain.push(or(...values.mem.map((g, n) => and(g, v.eq(n)))));
-        list.push({
-          at: e,
-          present: complete ? true : Z3.Bool.const(`clue_${kind}_${e}_${boardCount}`),
-          v: { k: "num", v },
-        });
-      }
-    }
-    board.clues.set(kind, list);
+    const site: KindSite = {
+      kind,
+      c,
+      value: c.value,
+      places,
+      part,
+      complete: d.json.clues?.[kind]?.complete === true,
+      ctx,
+    };
+    board.clues.set(
+      kind,
+      c.list ? listClues(site) : c.per ? perValueClues(site) : placeClues(site),
+    );
   }
   // Each cell may name each clue of the kind its mark names, once they are
   // dealt.
@@ -3115,6 +3013,149 @@ function dealSymbolically(d: Description, board: Board): void {
       meaning: new Map(),
     };
   }
+}
+
+/** A kind of clue being dealt symbolically, at each of its places. */
+interface KindSite {
+  readonly kind: string;
+  readonly c: ClueKind;
+  readonly value: Expr;
+  readonly places: number;
+  /** The partition whose regions it sits at, where it sits at one. */
+  readonly part: PartitionSym | null;
+  readonly complete: boolean;
+  readonly ctx: Ctx;
+}
+
+/** How many places a clue at `at` has, or `null` where none is checked. */
+function placesOf(board: Board, at: string, part: PartitionSym | null): number | null {
+  const { sp } = board;
+  const counts = new Map([
+    ["edge", sp.edgeEnds.length / 2],
+    ["slot", sp.slots.length],
+    ["corner", sp.corners.length],
+    ["cell", sp.cells.length],
+    ["point", sp.points.length],
+    ["center", sp.centers.length],
+    ["line", sp.lines.length],
+    ["face", sp.faces.length],
+  ]);
+  return counts.get(at) ?? part?.parts.length ?? null;
+}
+
+/** The bounds a range of numbers clue reads at place `e`. */
+function rangeAt({ c, value, ctx }: KindSite, e: number): Nx[] {
+  if (value.k !== "call") throw new Error("a range");
+  const here = new Map([["at", elem(placeSort(ctx.board, c.at), e)]]);
+  return value.args.map((a) => num(evaluate(a, here, ctx), "range"));
+}
+
+/** A list at each place: as many members as a line of it could have runs,
+ * each read below the list's length, each within the range. */
+function listClues(site: KindSite): ClueSym[] {
+  const { kind, c, value, places, complete, ctx } = site;
+  const { board } = ctx;
+  if (c.at !== "line" || value.k !== "call" || value.fn !== "range")
+    throw new Error(`clue ${kind}: a list is checked at lines, with a range`);
+  const list: ClueSym[] = [];
+  for (let e = 0; e < places; e++) {
+    const [lo, hi] = rangeAt(site, e);
+    const longest = Math.ceil(board.sp.lineCells[e].length / 2);
+    const len = Z3.Int.const(`clue_${kind}_${e}_len_${boardCount}`);
+    const items = Array.from({ length: longest }, (_, i) =>
+      Z3.Int.const(`clue_${kind}_${e}_${i}_${boardCount}`),
+    );
+    board.clueDomain.push(
+      and(cmp(">=", len, 0), cmp("<=", len, longest)),
+      ...items.map((x) => and(cmp(">=", x, lo), cmp("<=", x, hi))),
+    );
+    const present: Bx = complete
+      ? true
+      : Z3.Bool.const(`clue_${kind}_${e}_${boardCount}`);
+    list.push({ at: e, present, v: { k: "list", len, items } });
+  }
+  return list;
+}
+
+/** One clue at each place for each value the domain may hold, or of those
+ * its `per` lists, each present or not, its value within its range. */
+function perValueClues(site: KindSite): ClueSym[] {
+  const { kind, c, value, places, ctx } = site;
+  if (value.k !== "call" || value.fn !== "range")
+    throw new Error(`clue ${kind}: a clue per value is checked with a range`);
+  const dom = domainOfAny(ctx.d, ctx);
+  const list: ClueSym[] = [];
+  for (let e = 0; e < places; e++) {
+    const [lo, hi] = rangeAt(site, e);
+    dom.forEach((g, n) => {
+      if (g === false || (c.perOf !== null && !c.perOf.includes(n))) return;
+      const v = Z3.Int.const(`clue_${kind}_${e}_${n}_v_${boardCount}`);
+      const present = Z3.Bool.const(`clue_${kind}_${e}_${n}_${boardCount}`);
+      ctx.board.clueDomain.push(
+        and(cmp(">=", v, lo), cmp("<=", v, hi)),
+        implies(present, g),
+      );
+      list.push({ at: perPlace(e, n), present, v: { k: "num", v } });
+    });
+  }
+  return list;
+}
+
+/** One clue a place, of a kind whose values are a range of numbers, a set of
+ * values or a set of elements. */
+function placeClues(site: KindSite): ClueSym[] {
+  const { kind, c, value, places, part, complete, ctx } = site;
+  const list: ClueSym[] = [];
+  for (let e = 0; e < places; e++) {
+    // A range of numbers is read as its bounds, which a value set of the
+    // board's own size could not hold: a cage's sum runs past the order.
+    // A complete kind at a partition's regions is on every region dealt.
+    if (value.k === "call" && value.fn === "range" && (!complete || part !== null)) {
+      list.push(rangeClue(site, e));
+      continue;
+    }
+    if (part !== null)
+      throw new Error(
+        `clue ${kind}: a region's clue is checked with a range of values`,
+      );
+    const here = new Map([["at", elem(placeSort(ctx.board, c.at), e)]]);
+    list.push(...setClues(site, e, evaluate(value, here, ctx)));
+  }
+  return list;
+}
+
+/** A clue at place `e` whose value is a number within its range. */
+function rangeClue(site: KindSite, e: number): ClueSym {
+  const { kind, part, complete, ctx } = site;
+  const [lo, hi] = rangeAt(site, e);
+  const v = Z3.Int.const(`clue_${kind}_${e}_v_${boardCount}`);
+  ctx.board.clueDomain.push(and(cmp(">=", v, lo), cmp("<=", v, hi)));
+  if (complete && part !== null)
+    return { at: e, present: part.present[e], v: { k: "num", v } };
+  const present = Z3.Bool.const(`clue_${kind}_${e}_${boardCount}`);
+  if (part !== null) ctx.board.clueDomain.push(implies(present, part.present[e]));
+  return { at: e, present, v: { k: "num", v } };
+}
+
+/** The clues at place `e` whose values are `values`: one each element of an
+ * element set, or one whose value is in a value set. */
+function setClues({ kind, complete, ctx }: KindSite, e: number, values: V): ClueSym[] {
+  if (values.k === "eset")
+    return [...values.mem].map(([id]) => ({
+      at: e,
+      present: Z3.Bool.const(`clue_${kind}_${e}_${id}_${boardCount}`),
+      v: elem("cell", id),
+    }));
+  if (values.k !== "vset") return [];
+  const v = Z3.Int.const(`clue_${kind}_${e}_v_${boardCount}`);
+  ctx.board.clueDomain.push(or(...values.mem.map((g, n) => and(g, v.eq(n)))));
+  return [
+    {
+      at: e,
+      present: complete ? true : Z3.Bool.const(`clue_${kind}_${e}_${boardCount}`),
+      v: { k: "num", v },
+    },
+  ];
 }
 
 /** The answer's domain at cell `c`. A domain may be the cell's own

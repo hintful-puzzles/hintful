@@ -117,7 +117,14 @@ export class Grid {
  * Output: fully-linked, valid grid.
  */
 export function makeConsistent(g: Grid): void {
-  // ====== Stage 1: generate edges ======
+  makeEdges(g);
+  faceEdges(g);
+  dotRings(g);
+  boundingBox(g);
+}
+
+/** Stage 1: generate edges. */
+function makeEdges(g: Grid): void {
   // Each face contributes its edges; the first face to see an edge sets
   // face1, the second (if any) sets face2. Dedup by the sorted dot-index
   // pair (upstream's tree234 keyed by grid_edge_bydots_cmpfn).
@@ -147,8 +154,10 @@ export function makeConsistent(g: Grid): void {
       }
     }
   }
+}
 
-  // ====== Stage 2: for each face, build its clockwise edge list ======
+/** Stage 2: for each face, build its clockwise edge list. */
+function faceEdges(g: Grid): void {
   for (const f of g.faces) {
     f.edges = new Array<GridEdge | null>(f.order).fill(null);
   }
@@ -174,8 +183,10 @@ export function makeConsistent(g: Grid): void {
       throw new Error("Grid broken: bad edge-face relationship");
     }
   }
+}
 
-  // ====== Stage 3: for each dot, build its edge-list and face-list ======
+/** Stage 3: for each dot, build its edge-list and face-list. */
+function dotRings(g: Grid): void {
   for (const d of g.dots) d.order = 0;
   for (const e of g.edges) {
     e.dot1.order++;
@@ -196,45 +207,54 @@ export function makeConsistent(g: Grid): void {
   // Fill the remaining faces/edges around each dot, walking clockwise then
   // (if the exterior blocked us) anticlockwise from the seed face.
   for (const d of g.dots) {
-    let currentFace1 = 0; // ascends clockwise
-    let currentFace2 = 0; // descends anticlockwise
-
-    // clockwise search
-    while (true) {
-      const f = d.faces[currentFace1];
-      if (f === null) throw new Error("Grid broken: null face in clockwise walk");
-      let j = 0;
-      for (; j < f.order; j++) if (f.dots[j] === d) break;
-      // Required edge is anticlockwise from the dot (j-1).
-      j = j === 0 ? f.order - 1 : j - 1;
-      const e = f.edges[j];
-      if (e === null) throw new Error("Grid broken: missing face edge");
-      d.edges[currentFace1] = e;
-      currentFace1++;
-      if (currentFace1 === d.order) break;
-      const next = e.face1 === f ? e.face2 : e.face1;
-      d.faces[currentFace1] = next;
-      if (next === null) break; // cannot progress beyond infinite face
-    }
-    if (currentFace1 === d.order) continue; // dot complete
-
-    // anticlockwise search
-    while (true) {
-      const f = d.faces[currentFace2];
-      if (f === null) throw new Error("Grid broken: null face in anticlockwise walk");
-      let j = 0;
-      for (; j < f.order; j++) if (f.dots[j] === d) break;
-      // Required edge is clockwise from the dot (j).
-      const e = f.edges[j];
-      if (e === null) throw new Error("Grid broken: missing face edge");
-      currentFace2 = currentFace2 === 0 ? d.order - 1 : currentFace2 - 1;
-      d.edges[currentFace2] = e;
-      if (currentFace2 === currentFace1) break;
-      d.faces[currentFace2] = e.face1 === f ? e.face2 : e.face1;
-    }
+    const reached = ringClockwise(d);
+    if (reached < d.order) ringAnticlockwise(d, reached);
   }
+}
 
-  // ====== Stage 4: bounding box ======
+/** Fills dot `d`'s ring clockwise from its seed face, and returns how far it
+ * reached: the dot's order, or where the infinite face stopped it. */
+function ringClockwise(d: GridDot): number {
+  let currentFace1 = 0;
+  while (true) {
+    const f = d.faces[currentFace1];
+    if (f === null) throw new Error("Grid broken: null face in clockwise walk");
+    let j = 0;
+    for (; j < f.order; j++) if (f.dots[j] === d) break;
+    // Required edge is anticlockwise from the dot (j-1).
+    j = j === 0 ? f.order - 1 : j - 1;
+    const e = f.edges[j];
+    if (e === null) throw new Error("Grid broken: missing face edge");
+    d.edges[currentFace1] = e;
+    currentFace1++;
+    if (currentFace1 === d.order) return currentFace1;
+    const next = e.face1 === f ? e.face2 : e.face1;
+    d.faces[currentFace1] = next;
+    if (next === null) return currentFace1; // cannot progress beyond infinite face
+  }
+}
+
+/** Fills the rest of dot `d`'s ring anticlockwise from its seed face, down
+ * to where the clockwise walk stopped. */
+function ringAnticlockwise(d: GridDot, currentFace1: number): void {
+  let currentFace2 = 0;
+  while (true) {
+    const f = d.faces[currentFace2];
+    if (f === null) throw new Error("Grid broken: null face in anticlockwise walk");
+    let j = 0;
+    for (; j < f.order; j++) if (f.dots[j] === d) break;
+    // Required edge is clockwise from the dot (j).
+    const e = f.edges[j];
+    if (e === null) throw new Error("Grid broken: missing face edge");
+    currentFace2 = currentFace2 === 0 ? d.order - 1 : currentFace2 - 1;
+    d.edges[currentFace2] = e;
+    if (currentFace2 === currentFace1) return;
+    d.faces[currentFace2] = e.face1 === f ? e.face2 : e.face1;
+  }
+}
+
+/** Stage 4: the bounding box. */
+function boundingBox(g: Grid): void {
   for (let i = 0; i < g.dots.length; i++) {
     const d = g.dots[i];
     if (i === 0) {

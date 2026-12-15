@@ -262,117 +262,150 @@ export function tileWordsOf<C extends Clues<C>>(
   chains?.words.forEach((word, i) => {
     ds.chained.add(i, word);
   });
+  // On a board of features the cursor is on a slot.
+  const slotted = cx.features !== null;
+  /** The word of what cell `i` holds: its value, given, finished, cursor and
+   * win-flash tone. */
+  const keyWordAt = (
+    x: number,
+    y: number,
+    i: number,
+    v: number,
+    given: boolean,
+  ): number => {
+    let k =
+      words.word[i] | v | (given ? FIXED : 0) | (finished?.[i] === 1 ? FINISHED : 0);
+    // On the half grid a square's middle is a point of its own.
+    // On a board of features it is on a slot, and the edge word says which.
+    if (
+      !slotted &&
+      (halfGrid ? cx0 === 2 * x + 1 && cy0 === 2 * y + 1 : selected.has(i))
+    )
+      k |= CURSOR | (ui.linkArmed || (ui.armed ?? null) !== null ? ARMED : 0);
+    // A part played whole lights whole, at its middle (upstream Magnets'
+    // domino), and so does a mark covering an edge's two squares.
+    const side = cx.onEdges ? coveredSide(cx.pal, words.edgeWord[i]) : -1;
+    const whole =
+      side < 0
+        ? partOf(cx.module, state, i)
+        : [i, i + DIRS[side][0] + DIRS[side][1] * w];
+    return (
+      k |
+      (flashTone(flash, around, whole, w, ds.dark?.[i] === 1 ? null : i) << TONE_SHIFT)
+    );
+  };
+  /** The word of how cell `i`'s pieces and lines are drawn. */
+  const lineWordAt = (
+    x: number,
+    y: number,
+    i: number,
+    v: number,
+    n: number,
+  ): number => {
+    const label = labels.get(i) ?? null;
+    let lk =
+      words.lineWord[i] |
+      (states.get(i) ?? 0) |
+      ((joins[i] & 0xf) << JOIN_SHIFT) |
+      (joins[i] & JOINED_OPEN ? SHAPE_OPEN : 0) |
+      // An open square joins no piece, so its join bits are the strike's.
+      (strikes[i] >= 0 ? STRUCK_WHOLE | (strikes[i] << JOIN_SHIFT) : 0) |
+      washes[i] |
+      along.line[i] |
+      (along.preview[i] !== 0 ? PREVIEWED : 0) |
+      balls[i] |
+      pictured |
+      (label !== null && isDone(state, label.kind, label.k) ? LABEL_DONE : 0) |
+      (dividerSides(state, x, y) << DIVIDER_SHIFT);
+    if (n >= 0 && v === cx.play.covers?.value) lk |= NUMBER_UNDER;
+    if (lay.f.threeD) lk |= THREE_D | (v !== 0 ? RAISED : 0);
+    return lk;
+  };
+  /** The notes cell `i` shows. A bare ball says its notes: every value but
+   * the empty square; and a previewed value stands in place of the notes. */
+  const noteWordAt = (i: number, k: number, lk: number): number => {
+    const noted = noteKey(shown, i, (k & CURSOR) !== 0, ui);
+    if (lk & PREVIEWED) return (noted & NOTES_MODE) | (1 << along.preview[i]);
+    return lk & BALL_BARE ? noted & NOTES_MODE : noted;
+  };
+  /** The word of cell `i`'s tint, square mark, read walls, pick and key
+   * cursor. */
+  const tintWordAt = (x: number, y: number, i: number): number =>
+    (tints?.[i] ?? 0) |
+    squareBits(cx, shown, i, words.edgeWord[i]) |
+    ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
+    (pickOf(cx, state, ui, i) << PICK_SHIFT) |
+    (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
+      ? KEY_CURSOR
+      : 0);
+  /** The word of cell `i`'s edges, with the cursor on the half grid or a
+   * feature's slot. */
+  const edgeWordAt = (x: number, y: number, i: number): number =>
+    words.edgeWord[i] |
+    (halfGrid ? edgeCursorBits(ui.cursor, x, y) : 0) |
+    (slotted && cx0 === x && cy0 === y
+      ? ((ui.slot ?? 0) + 1) << FEATURE_CURSOR_SHIFT
+      : 0);
+  /** Cell `(x, y)`'s words this frame, and whether its tile changed. */
+  const tileAt = (x: number, y: number): TileWords => {
+    const i = y * w + x;
+    const label = labels.get(i) ?? null;
+    const v = valueAt(i);
+    const clue = shownClue(cx, state, i, v, ui.hiddenShown);
+    const n = clue?.n ?? -1;
+    // On the edges `fixed` is an edge's: a square a number stands on, on a
+    // board of walls, is the given, where on lines it is an island.
+    const given = cx.onEdges
+      ? (lifted && n >= 0) || (lifts !== null && lifts.valueAt[i] >= 0)
+      : state.fixed[i] !== 0;
+    const k = keyWordAt(x, y, i, v, given);
+    const hk = words.hintWord(x, y);
+    const lk = lineWordAt(x, y, i, v, n);
+    const part =
+      parts === null
+        ? null
+        : {
+            walls: parts.walls[i],
+            fill: parts.fills[i],
+            inset: parts.inset?.[i] ?? -1,
+            diagonal: parts.diagonal[i],
+          };
+    const nk = noteWordAt(i, k, lk);
+    const tk = tintWordAt(x, y, i);
+    const ak = words.aimWord?.[i] ?? 0;
+    const ek = edgeWordAt(x, y, i);
+    // A growing piece is no key's: its tile is drawn every frame.
+    const grows = before !== null && before[i] !== v;
+    if (grows) ds.tiles.forget(i);
+    const breach = words.breaches.get(i) ?? null;
+    const shows = breachKey(breach);
+    if (ds.breaches[i] !== shows) {
+      ds.breaches[i] = shows;
+      ds.tiles.forget(i);
+    }
+    return {
+      k,
+      hk,
+      lk,
+      nk,
+      ek,
+      tk,
+      ak,
+      n,
+      clue,
+      part,
+      label: label?.text ?? null,
+      dark: ds.dark?.[i] === 1,
+      breach,
+      highlight: highlit[i] - 1,
+      anim: grows ? { from: before[i], frac } : null,
+      changed: grows || ds.tiles.changed(i, k, hk, lk, nk, ek, tk, ak),
+    };
+  };
   const tiles: (TileWords | null)[] = new Array(w * h).fill(null);
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (!lay.m.drawn(state, x, y)) continue;
-      const i = y * w + x;
-      const label = labels.get(i) ?? null;
-      const v = valueAt(i);
-      const clue = shownClue(cx, state, i, v, ui.hiddenShown);
-      const n = clue?.n ?? -1;
-      // On the edges `fixed` is an edge's: a square a number stands on, on a
-      // board of walls, is the given, where on lines it is an island.
-      const given = cx.onEdges
-        ? (lifted && n >= 0) || (lifts !== null && lifts.valueAt[i] >= 0)
-        : state.fixed[i] !== 0;
-      let k =
-        words.word[i] | v | (given ? FIXED : 0) | (finished?.[i] === 1 ? FINISHED : 0);
-      // On the half grid a square's middle is a point of its own.
-      // On a board of features it is on a slot, and the edge word says which.
-      const slotted = cx.features !== null;
-      if (
-        !slotted &&
-        (halfGrid ? cx0 === 2 * x + 1 && cy0 === 2 * y + 1 : selected.has(i))
-      )
-        k |= CURSOR | (ui.linkArmed || (ui.armed ?? null) !== null ? ARMED : 0);
-      // A part played whole lights whole, at its middle (upstream Magnets'
-      // domino), and so does a mark covering an edge's two squares.
-      const side = cx.onEdges ? coveredSide(cx.pal, words.edgeWord[i]) : -1;
-      const whole =
-        side < 0
-          ? partOf(cx.module, state, i)
-          : [i, i + DIRS[side][0] + DIRS[side][1] * w];
-      k |=
-        flashTone(flash, around, whole, w, ds.dark?.[i] === 1 ? null : i) << TONE_SHIFT;
-      const hk = words.hintWord(x, y);
-      let lk =
-        words.lineWord[i] |
-        (states.get(i) ?? 0) |
-        ((joins[i] & 0xf) << JOIN_SHIFT) |
-        (joins[i] & JOINED_OPEN ? SHAPE_OPEN : 0) |
-        // An open square joins no piece, so its join bits are the strike's.
-        (strikes[i] >= 0 ? STRUCK_WHOLE | (strikes[i] << JOIN_SHIFT) : 0) |
-        washes[i] |
-        along.line[i] |
-        (along.preview[i] !== 0 ? PREVIEWED : 0) |
-        balls[i] |
-        pictured |
-        (label !== null && isDone(state, label.kind, label.k) ? LABEL_DONE : 0) |
-        (dividerSides(state, x, y) << DIVIDER_SHIFT);
-      if (n >= 0 && v === cx.play.covers?.value) lk |= NUMBER_UNDER;
-      const part =
-        parts === null
-          ? null
-          : {
-              walls: parts.walls[i],
-              fill: parts.fills[i],
-              inset: parts.inset?.[i] ?? -1,
-              diagonal: parts.diagonal[i],
-            };
-      if (lay.f.threeD) lk |= THREE_D | (v !== 0 ? RAISED : 0);
-      const noted = noteKey(shown, i, (k & CURSOR) !== 0, ui);
-      // A bare ball says its notes: every value but the empty square; and a
-      // previewed value stands in place of the notes.
-      const nk =
-        lk & PREVIEWED
-          ? (noted & NOTES_MODE) | (1 << along.preview[i])
-          : lk & BALL_BARE
-            ? noted & NOTES_MODE
-            : noted;
-      const tk =
-        (tints?.[i] ?? 0) |
-        squareBits(cx, shown, i, words.edgeWord[i]) |
-        ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
-        (pickOf(cx, state, ui, i) << PICK_SHIFT) |
-        (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
-          ? KEY_CURSOR
-          : 0);
-      const ak = words.aimWord?.[i] ?? 0;
-      const ek =
-        words.edgeWord[i] |
-        (halfGrid ? edgeCursorBits(ui.cursor, x, y) : 0) |
-        (slotted && cx0 === x && cy0 === y
-          ? ((ui.slot ?? 0) + 1) << FEATURE_CURSOR_SHIFT
-          : 0);
-      // A growing piece is no key's: its tile is drawn every frame.
-      const grows = before !== null && before[i] !== v;
-      if (grows) ds.tiles.forget(i);
-      const breach = words.breaches.get(i) ?? null;
-      const shows = breachKey(breach);
-      if (ds.breaches[i] !== shows) {
-        ds.breaches[i] = shows;
-        ds.tiles.forget(i);
-      }
-      tiles[i] = {
-        k,
-        hk,
-        lk,
-        nk,
-        ek,
-        tk,
-        ak,
-        n,
-        clue,
-        part,
-        label: label?.text ?? null,
-        dark: ds.dark?.[i] === 1,
-        breach,
-        highlight: highlit[i] - 1,
-        anim: grows ? { from: before[i], frac } : null,
-        changed: grows || ds.tiles.changed(i, k, hk, lk, nk, ek, tk, ak),
-      };
-    }
+    for (let x = 0; x < w; x++)
+      if (lay.m.drawn(state, x, y)) tiles[y * w + x] = tileAt(x, y);
   return tiles;
 }
 

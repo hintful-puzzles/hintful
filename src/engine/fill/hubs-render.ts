@@ -327,6 +327,49 @@ export function hubsRender<C extends Clues<C>>(
         return out;
       };
 
+      /** A line still to draw is ringed between the two hubs' rims, `a` and
+       * `z`, along direction `d`: a pill along an upright or level one, and
+       * a circle round the grid corner a diagonal crosses, which reaches
+       * into the corner's other squares. */
+      const spokeRing = (a: number, z: number, d: number): SpokeRing => {
+        const x0 = a % w;
+        const y0 = Math.floor(a / w);
+        const x1 = z % w;
+        const y1 = Math.floor(z / w);
+        const from = { x: middleOf(x1, ts), y: middleOf(y1, ts) };
+        const to = { x: middleOf(x0, ts), y: middleOf(y0, ts) };
+        const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        const { dx, dy } = HUB_DIRS[d];
+        if (dx !== 0 && dy !== 0) {
+          const half = ts * 0.3;
+          const room = {
+            x: Math.min(x0, x1) * ts,
+            y: Math.min(y0, y1) * ts,
+            w: 2 * ts,
+            h: 2 * ts,
+          };
+          const cxr = Math.max(x0, x1);
+          const cyr = Math.max(y0, y1);
+          for (const [ox, oy] of [
+            [x0, y1],
+            [x1, y0],
+          ])
+            own.hint.add(oy * w + ox, cornerBit(cxr > ox, cyr > oy));
+          const box = { x: mid.x - half, y: mid.y - half, w: 2 * half, h: 2 * half };
+          return { box, clear: { enclose: [], avoid: digitsIn(room) }, room, from, to };
+        }
+        const along = ts - 2 * radius;
+        const across = ts * 0.3;
+        const bw = dx !== 0 ? along : across;
+        const bh = dx !== 0 ? across : along;
+        const box = { x: mid.x - bw / 2, y: mid.y - bh / 2, w: bw, h: bh };
+        // Clear of the squares' corners, which the diagonal pass owns.
+        const rw = dx !== 0 ? ts : ts - 2 * CORNER;
+        const rh = dx !== 0 ? ts - 2 * CORNER : ts;
+        const room = { x: mid.x - rw / 2, y: mid.y - rh / 2, w: rw, h: rh };
+        return { box, clear: { enclose: [], avoid: digitsIn(room) }, room, from, to };
+      };
+
       // Flag both ends of each spoke the step decides, ringed as what the
       // step asks of it, and each hub it reasons from.
       own.hint.clear();
@@ -344,77 +387,14 @@ export function hubsRender<C extends Clues<C>>(
         own.hint.add(a, lines ? 1 << d : markBit(d));
         own.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
         if (!lines || b.values[e] !== 0) continue;
-        // A line still to draw is ringed between the two hubs' rims: a pill
-        // along an upright or level one, and a circle round the grid corner a
-        // diagonal crosses, which reaches into the corner's other squares.
-        const x0 = a % w;
-        const y0 = Math.floor(a / w);
-        const x1 = z % w;
-        const y1 = Math.floor(z / w);
-        const from = { x: middleOf(x1, ts), y: middleOf(y1, ts) };
-        const to = { x: middleOf(x0, ts), y: middleOf(y0, ts) };
-        const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-        const { dx, dy } = HUB_DIRS[d];
-        let box: Rect;
-        let room: Rect;
-        if (dx !== 0 && dy !== 0) {
-          const half = ts * 0.3;
-          box = { x: mid.x - half, y: mid.y - half, w: 2 * half, h: 2 * half };
-          room = {
-            x: Math.min(x0, x1) * ts,
-            y: Math.min(y0, y1) * ts,
-            w: 2 * ts,
-            h: 2 * ts,
-          };
-          const cxr = Math.max(x0, x1);
-          const cyr = Math.max(y0, y1);
-          for (const [ox, oy] of [
-            [x0, y1],
-            [x1, y0],
-          ])
-            own.hint.add(oy * w + ox, cornerBit(cxr > ox, cyr > oy));
-        } else {
-          const along = ts - 2 * radius;
-          const across = ts * 0.3;
-          const bw = dx !== 0 ? along : across;
-          const bh = dx !== 0 ? across : along;
-          box = { x: mid.x - bw / 2, y: mid.y - bh / 2, w: bw, h: bh };
-          // Clear of the squares' corners, which the diagonal pass owns.
-          const rw = dx !== 0 ? ts : ts - 2 * CORNER;
-          const rh = dx !== 0 ? ts - 2 * CORNER : ts;
-          room = { x: mid.x - rw / 2, y: mid.y - rh / 2, w: rw, h: rh };
-        }
-        rings.push({
-          box,
-          clear: { enclose: [], avoid: digitsIn(room) },
-          room,
-          from,
-          to,
-        });
+        rings.push(spokeRing(a, z, d));
       }
       for (const c of marks.of("outline", CELL))
         own.hint.add(c.y * w + c.x, HUB_OUTLINE);
 
       const held = ui.hubDrag ?? null;
-      for (const i of sp.cells) {
-        const x = i % w;
-        const y = Math.floor(i / w);
-        const tile = { x: x * ts, y: y * ts, w: ts, h: ts };
-        if (hubs.numbers[i] === 0) {
-          // A square with no hub is blanked once and left alone.
-          if (ds.tiles.changed(i, 0, 0)) {
-            dr.clip(tile);
-            dr.drawRect(tile, COL_BACKGROUND);
-            dr.drawUpdate(tile);
-            dr.unclip();
-          }
-          continue;
-        }
-        const tx = middleOf(x, ts);
-        const ty = middleOf(y, ts);
-        const hub = hubs.spokes[i];
-        const lines = linesOf(hub);
-
+      /** Hub `i`'s fill, border and number's ink, with `lines` drawn from it. */
+      const colorsOf = (i: number, x: number, y: number, lines: number) => {
         const tone = flash.win(sweepStep(x, y));
         const fill = tone
           ? winSlot(tone)
@@ -432,50 +412,23 @@ export function hubsRender<C extends Clues<C>>(
           : shown && cx === x && cy === y
             ? COL_PURPLE_CURSOR
             : COL_LINE;
-        if (!ds.tiles.changed(i, hub, (fill << 10) | (border << 5) | ink)) continue;
-
-        const wrong = own.wrong.packed[i];
+        return { fill, border, ink };
+      };
+      /** A dot the step rules out is ringed, and keeps its open look: filled,
+       * it would read as one already marked. */
+      const ringRuledDots = (
+        i: number,
+        x: number,
+        y: number,
+        tile: Rect,
+        digitBox: Rect,
+      ) => {
+        const hub = hubs.spokes[i];
         const bits = own.hint.packed[i];
-        dr.clip(tile);
-        // Clear a plus shape, leaving the corners for the diagonal pass.
-        dr.drawRect(
-          { x: x * ts + CORNER, y: y * ts, w: ts - 2 * CORNER, h: ts },
-          COL_BACKGROUND,
-        );
-        dr.drawRect(
-          { x: x * ts, y: y * ts + CORNER, w: ts, h: ts - 2 * CORNER },
-          COL_BACKGROUND,
-        );
-        dr.drawUpdate(tile);
-
-        // Both ends of a line draw the identical segment the identical way,
-        // or rounding leaves a seam at its middle.
-        for (let d = 0; d < 8; d++) {
-          if (spokeOf(hub, d) !== SPOKE_LINE) continue;
-          const here = { x: tx, y: ty };
-          const there = { x: tx + HUB_DIRS[d].dx * ts, y: ty + HUB_DIRS[d].dy * ts };
-          const color = wrong & (1 << d) ? COL_ERROR : COL_LINE;
-          if (d < 4) dr.drawLine(there, here, color, thick);
-          else dr.drawLine(here, there, color, thick);
-        }
-        drawRings(dr, rings, tile, thick);
-        if (bits & HUB_OUTLINE) {
-          // Past the dots, which stand a quarter of a radius out, and short of
-          // the corners, which the square's repaint does not clear.
-          const reach = Math.max(
-            radius + HINT_RING_WIDTH,
-            Math.min(radius * 1.25 + HINT_RING_WIDTH, Math.SQRT2 * (ts / 2 - CORNER)),
-          );
-          dr.drawCircle({ x: tx, y: ty }, reach, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
-        }
-        drawHub(dr, tx, ty, radius, thick, hub, wrong, border, fill);
-
-        // A dot the step rules out is ringed, and keeps its open look: filled,
-        // it would read as one already marked.
+        const tx = middleOf(x, ts);
+        const ty = middleOf(y, ts);
         const edge = radius - thick;
         const pr = radius / 4;
-        const digit = numberText(x, y, ts);
-        const digitBox = textBox(digit.origin, digit.options, String(hubs.numbers[i]));
         for (let d = 0; d < 8; d++) {
           if (!(bits & markBit(d)) || spokeOf(hub, d) !== SPOKE_OPEN) continue;
           const unit = unitOf(d);
@@ -488,10 +441,10 @@ export function hubsRender<C extends Clues<C>>(
             { room: tile },
           );
         }
-        dr.drawText(digit.origin, digit.options, ink, String(hubs.numbers[i]));
-
-        // A repainted square cleared its share of any diagonal running into
-        // one of its corners, so that corner is drawn again.
+      };
+      /** A repainted square cleared its share of any diagonal running into
+       * one of its corners, so that corner is drawn again. */
+      const forgetCorners = (i: number, x: number, y: number): void => {
         const { corners } = own;
         if (x < w - 1 && y < h - 1 && (corners.shown(i) & 7) === 1) corners.forget(i);
         if (x > 0 && y < h - 1 && (corners.shown(i - 1) & 7) === 3)
@@ -500,7 +453,67 @@ export function hubsRender<C extends Clues<C>>(
           corners.forget(i - w);
         if (x > 0 && y > 0 && (corners.shown(i - w - 1) & 7) === 1)
           corners.forget(i - w - 1);
+      };
+      /** Hub `i`'s square, where it changed: its lines, rings, hub, ruled
+       * dots and number. */
+      const drawHubSquare = (i: number, x: number, y: number, tile: Rect): void => {
+        const tx = middleOf(x, ts);
+        const ty = middleOf(y, ts);
+        const hub = hubs.spokes[i];
+        const { fill, border, ink } = colorsOf(i, x, y, linesOf(hub));
+        if (!ds.tiles.changed(i, hub, (fill << 10) | (border << 5) | ink)) return;
+        const wrong = own.wrong.packed[i];
+        dr.clip(tile);
+        // Clear a plus shape, leaving the corners for the diagonal pass.
+        dr.drawRect(
+          { x: x * ts + CORNER, y: y * ts, w: ts - 2 * CORNER, h: ts },
+          COL_BACKGROUND,
+        );
+        dr.drawRect(
+          { x: x * ts, y: y * ts + CORNER, w: ts, h: ts - 2 * CORNER },
+          COL_BACKGROUND,
+        );
+        dr.drawUpdate(tile);
+        // Both ends of a line draw the identical segment the identical way,
+        // or rounding leaves a seam at its middle.
+        for (let d = 0; d < 8; d++) {
+          if (spokeOf(hub, d) !== SPOKE_LINE) continue;
+          const here = { x: tx, y: ty };
+          const there = { x: tx + HUB_DIRS[d].dx * ts, y: ty + HUB_DIRS[d].dy * ts };
+          const color = wrong & (1 << d) ? COL_ERROR : COL_LINE;
+          if (d < 4) dr.drawLine(there, here, color, thick);
+          else dr.drawLine(here, there, color, thick);
+        }
+        drawRings(dr, rings, tile, thick);
+        if (own.hint.packed[i] & HUB_OUTLINE) {
+          // Past the dots, which stand a quarter of a radius out, and short of
+          // the corners, which the square's repaint does not clear.
+          const reach = Math.max(
+            radius + HINT_RING_WIDTH,
+            Math.min(radius * 1.25 + HINT_RING_WIDTH, Math.SQRT2 * (ts / 2 - CORNER)),
+          );
+          dr.drawCircle({ x: tx, y: ty }, reach, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
+        }
+        drawHub(dr, tx, ty, radius, thick, hub, wrong, border, fill);
+        const digit = numberText(x, y, ts);
+        const digitBox = textBox(digit.origin, digit.options, String(hubs.numbers[i]));
+        ringRuledDots(i, x, y, tile, digitBox);
+        dr.drawText(digit.origin, digit.options, ink, String(hubs.numbers[i]));
+        forgetCorners(i, x, y);
         dr.unclip();
+      };
+      for (const i of sp.cells) {
+        const x = i % w;
+        const y = Math.floor(i / w);
+        const tile = { x: x * ts, y: y * ts, w: ts, h: ts };
+        if (hubs.numbers[i] !== 0) drawHubSquare(i, x, y, tile);
+        else if (ds.tiles.changed(i, 0, 0)) {
+          // A square with no hub is blanked once and left alone.
+          dr.clip(tile);
+          dr.drawRect(tile, COL_BACKGROUND);
+          dr.drawUpdate(tile);
+          dr.unclip();
+        }
       }
 
       if (ts >= MIN_CORNER_TILE_SIZE) drawCorners(dr, own, hubs, b, ts, thick, rings);

@@ -20,6 +20,7 @@ import { renderScenario } from "../testing/render-scenario.ts";
 import { dig as digOf } from "./dig.ts";
 import { fillGame } from "./game.ts";
 import { probedList } from "./probe.ts";
+import { COL_CELL } from "./render/palette.ts";
 import { marksOf } from "./solving.ts";
 
 const game = fillGame("digging", digging);
@@ -222,12 +223,15 @@ describe("a probed clue kind at cells", () => {
     const texts = recording.ops.flatMap((o) =>
       o.op === "text" ? [{ text: o.text, color: rgb(o.color) }] : [],
     );
-    return { ops: recording.ops, surface, texts };
+    return { ops: recording.ops, surface, texts, rgb };
   };
 
   it("lifts a covered square off an opened one, which shows its count", () => {
-    const { surface, texts } = drawn({ probe: [11] });
+    const { surface, texts, rgb } = drawn({ probe: [11] });
     expect(surface(11)).not.toEqual(surface(0));
+    // The opened square shows the board's ground, which the covered one is
+    // lifted off.
+    expect(surface(11)).toEqual(rgb(COL_CELL));
     expect(texts.map((t) => t.text)).toEqual(["1"]);
     // A square opened with no stake round it says nothing.
     const flooded = drawn({ probe: [0] });

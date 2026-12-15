@@ -167,6 +167,17 @@ function loadPosition<P, S, M, U, D, H, R extends string>(
   return { state, plan };
 }
 
+/** What a scan has found so far: each kind's best position (where its step
+ * opens the plan before where it comes later, then the fewest moves played,
+ * which is the shortest pin to keep and the least play for a later change to
+ * disturb), how many positions held each kind, and how many it walked. */
+interface ScanTally<M> {
+  readonly best: Map<string, { at: number; depth: number; pin: HintPin<M> }>;
+  readonly held: Map<string, number>;
+  walked: number;
+  boards: number;
+}
+
 /** Walk hint-guided play on the scan's boards, and say how many positions each
  * kind held on and which of them is the one to pin. */
 function scanHintPositions<P, S, M, U, D, H, R extends string>(
@@ -174,16 +185,14 @@ function scanHintPositions<P, S, M, U, D, H, R extends string>(
 ): Pick<HintScanReport, "walked" | "boards"> & {
   kinds: Record<string, KindScanReport>;
 } {
-  const { game, descOf } = scan;
-  const { hint } = game;
+  const { game } = scan;
   const names = Object.keys(scan.kinds);
-  /** A kind's best position so far: where its step opens the plan before
-   * where it comes later, then the fewest moves played, which is the shortest
-   * pin to keep and the least play for a later change to disturb. */
-  const best = new Map<string, { at: number; depth: number; pin: HintPin<M> }>();
-  const held = new Map<string, number>(names.map((k) => [k, 0]));
-  let walked = 0;
-  let boards = 0;
+  const tally: ScanTally<M> = {
+    best: new Map(),
+    held: new Map(names.map((k) => [k, 0])),
+    walked: 0,
+    boards: 0,
+  };
   const seeds = scan.seeds ?? 12;
   for (const [p, params] of scan.params.entries()) {
     // A size the game accepts can have boards too rare to deal promptly
@@ -191,88 +200,128 @@ function scanHintPositions<P, S, M, U, D, H, R extends string>(
     if (!dealsPromptly(game, params)) continue;
     const encoded = game.encodeParams(params, true);
     for (let n = 0; n < seeds; n++) {
-      // `dealsPromptly` vouches for one seed; another of a rare cell can run
-      // out of tries (Group's 8x8 at Hard), and is passed over the same way.
-      let desc: string;
-      try {
-        desc = game.newDesc(params, randomNew(`hint-scan-${n}`)).desc;
-      } catch (thrown) {
-        if (thrown instanceof RetryLimitExceeded) continue;
-        throw thrown;
-      }
-      const id = `${encoded}:${desc}`;
-      boards++;
+      const desc = dealtDesc(scan, params, n);
+      if (desc === null) continue;
+      tally.boards++;
       // One line of play following the hint, and one the game steers.
-      for (const stray of scan.stray ? [null, scan.stray] : [null]) {
-        let state = game.newState(params, desc);
-        const moves: M[] = [...(scan.opening?.(state) ?? [])];
-        for (const m of moves) state = game.executeMove(state, m);
-        const ui = scan.ui?.(state) ?? game.newUi(state);
-        for (let k = 0; k < (scan.maxSteps ?? 400); k++) {
-          if (game.status(state) !== "ongoing") break;
-          // With no `aux`, as a pin is loaded: a `params:desc` carries none.
-          const plan = hint.plan(state, undefined, ui);
-          const steps = plan.ok ? plan.steps : [];
-          if (steps.length > 0) walked++;
-          for (const name of steps.length > 0 ? names : []) {
-            const at = stepOfKind(scan.kinds[name], steps, state);
-            if (at < 0) continue;
-            held.set(name, (held.get(name) ?? 0) + 1);
-            const was = best.get(name);
-            const opens = at === 0;
-            if (was) {
-              const wasOpens = was.at === 0;
-              if (wasOpens && !opens) continue;
-              if (wasOpens === opens && moves.length >= was.depth) continue;
-            }
-            best.set(name, {
-              at,
-              depth: moves.length,
-              pin: descOf
-                ? `${encoded}:${descOf(state)}`
-                : moves.length > 0
-                  ? { id, moves: [...moves] }
-                  : id,
-            });
-          }
-          const hinted = steps[0]?.move ?? null;
-          const next = stray ? stray(state, k, hinted) : hinted;
-          if (next === null) break;
-          state = game.executeMove(state, next);
-          moves.push(next);
-        }
-      }
+      for (const stray of scan.stray ? [null, scan.stray] : [null])
+        walkLine(scan, tally, { params, encoded, desc }, stray);
       stderr?.write(
         `${SCAN_PROGRESS_MARK}${game.id}: ${encoded} seed ${n + 1} of ${seeds}, ` +
-          `params ${p + 1} of ${scan.params.length}: ${walked} positions walked\n`,
+          `params ${p + 1} of ${scan.params.length}: ${tally.walked} positions walked\n`,
       );
     }
   }
   return {
-    walked,
-    boards,
-    kinds: Object.fromEntries(
-      names.map((k) => {
-        const b = best.get(k);
-        const position =
-          b === undefined
-            ? null
-            : typeof b.pin === "string"
-              ? b.pin
-              : {
-                  id: b.pin.id,
-                  moves:
-                    typeof b.pin.moves === "string"
-                      ? (JSON.parse(b.pin.moves) as unknown[])
-                      : [...b.pin.moves],
-                };
-        return [
-          k,
-          { held: held.get(k) ?? 0, pin: b ? pinSource(b.pin) : null, position },
-        ];
-      }),
-    ),
+    walked: tally.walked,
+    boards: tally.boards,
+    kinds: Object.fromEntries(names.map((k) => [k, kindReport(tally, k)])),
   };
+}
+
+/** The scan's `n`th board at `params`; `null` where it cannot be dealt.
+ * `dealsPromptly` vouches for one seed; another of a rare cell can run out
+ * of tries (Group's 8x8 at Hard), and is passed over. */
+function dealtDesc<P, S, M, U, D, H, R extends string>(
+  { game }: KindScan<P, S, M, U, D, H, R>,
+  params: P,
+  n: number,
+): string | null {
+  try {
+    return game.newDesc(params, randomNew(`hint-scan-${n}`)).desc;
+  } catch (thrown) {
+    if (thrown instanceof RetryLimitExceeded) return null;
+    throw thrown;
+  }
+}
+
+/** One line of play on a board, following the hint, or where `stray` steers
+ * it, the game's way; each position's plan is tallied by kind. */
+function walkLine<P, S, M, U, D, H, R extends string>(
+  scan: KindScan<P, S, M, U, D, H, R>,
+  tally: ScanTally<M>,
+  board: { readonly params: P; readonly encoded: string; readonly desc: string },
+  stray: NonNullable<KindScan<P, S, M, U, D, H, R>["stray"]> | null,
+): void {
+  const { game } = scan;
+  let state = game.newState(board.params, board.desc);
+  const moves: M[] = [...(scan.opening?.(state) ?? [])];
+  for (const m of moves) state = game.executeMove(state, m);
+  const ui = scan.ui?.(state) ?? game.newUi(state);
+  for (let k = 0; k < (scan.maxSteps ?? 400); k++) {
+    if (game.status(state) !== "ongoing") break;
+    // With no `aux`, as a pin is loaded: a `params:desc` carries none.
+    const plan = game.hint.plan(state, undefined, ui);
+    const steps = plan.ok ? plan.steps : [];
+    if (steps.length > 0) {
+      tally.walked++;
+      tallySteps(scan, tally, steps, state, moves.length, () =>
+        pinAt(scan, board, state, moves),
+      );
+    }
+    const hinted = steps[0]?.move ?? null;
+    const next = stray ? stray(state, k, hinted) : hinted;
+    if (next === null) break;
+    state = game.executeMove(state, next);
+    moves.push(next);
+  }
+}
+
+/** The pin of a position: its desc where the scan reads one off the state,
+ * else the board and the moves played. */
+function pinAt<P, S, M, U, D, H, R extends string>(
+  { descOf }: KindScan<P, S, M, U, D, H, R>,
+  { encoded, desc }: { readonly encoded: string; readonly desc: string },
+  state: S,
+  moves: readonly M[],
+): HintPin<M> {
+  const id = `${encoded}:${desc}`;
+  if (descOf) return `${encoded}:${descOf(state)}`;
+  return moves.length > 0 ? { id, moves: [...moves] } : id;
+}
+
+/** Counts each kind a position's plan holds, and keeps it as the kind's
+ * best where it beats the one kept: its step opens the plan where the
+ * kept one's comes later, or as early, at fewer moves played (`depth`). */
+function tallySteps<P, S, M, U, D, H, R extends string>(
+  scan: KindScan<P, S, M, U, D, H, R>,
+  tally: ScanTally<M>,
+  steps: readonly HintStep<M, H, R>[],
+  state: S,
+  depth: number,
+  pin: () => HintPin<M>,
+): void {
+  for (const name of Object.keys(scan.kinds)) {
+    const at = stepOfKind(scan.kinds[name], steps, state);
+    if (at < 0) continue;
+    tally.held.set(name, (tally.held.get(name) ?? 0) + 1);
+    const was = tally.best.get(name);
+    if (was !== undefined) {
+      const opens = at === 0;
+      const wasOpens = was.at === 0;
+      if (wasOpens && !opens) continue;
+      if (wasOpens === opens && depth >= was.depth) continue;
+    }
+    tally.best.set(name, { at, depth, pin: pin() });
+  }
+}
+
+/** A kind's report: how many positions held it, and its best as a pin. */
+function kindReport<M>({ best, held }: ScanTally<M>, k: string): KindScanReport {
+  const b = best.get(k);
+  const position =
+    b === undefined
+      ? null
+      : typeof b.pin === "string"
+        ? b.pin
+        : {
+            id: b.pin.id,
+            moves:
+              typeof b.pin.moves === "string"
+                ? (JSON.parse(b.pin.moves) as unknown[])
+                : [...b.pin.moves],
+          };
+  return { held: held.get(k) ?? 0, pin: b ? pinSource(b.pin) : null, position };
 }
 
 /** The report as a reader takes it, over the line the script takes. */

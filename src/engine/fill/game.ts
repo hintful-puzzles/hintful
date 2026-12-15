@@ -184,6 +184,7 @@ export type FillGame<C> = Game<
   string
 >;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change fill-modes-as-records replaces this function with a registry of modes, so it is not split here.
 export function fillGame<C extends Clues<C> & object>(
   id: string,
   module: BornModule<C>,
