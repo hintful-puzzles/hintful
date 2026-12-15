@@ -608,18 +608,75 @@ export function describedFiringHint<
   /** The ring by sort, where a step rings a relation's ends apart. */
   const ringRole = (cells: readonly Target[], state: State) =>
     spec.ringSorts === undefined ? {} : { ring: spec.ringSorts.of(cells, state) };
+  /** A target as the bare point it names. */
+  const bare = (t: Point): Point => ({ x: t.x, y: t.y });
+  /** A ring of the answer's own elements keeps the value it asks, which its
+   * mark draws inside it. */
+  const ringed = (t: Target): Point => (elements === undefined ? bare(t) : t);
+  type Walked = NonNullable<ReturnType<typeof spec.walk>>;
+  type Grid = CellMarks["grid"];
+  /** A walk of the ladder from one state, as its firings' steps read it. */
+  interface Walking {
+    readonly state: State;
+    readonly walked: Walked;
+    readonly m: CellMarks;
+    readonly pointOf: (c: number) => Point;
+    readonly elementAt: (e: number) => Point;
+    readonly index: (t: Point) => number;
+    /** The squares a step reasons from are kept apart from the elements it
+     * decides only where those are squares too. */
+    readonly squaresOf: (es: Iterable<number>) => Set<number>;
+    readonly tieSteps: ReturnType<typeof tieWalk<State, Target, Move, H, Kind>> | null;
+    readonly judging: Judging | null;
+  }
+  /** A firing the walk took, with the board as it found it. */
+  interface Taking {
+    readonly f: Taken;
+    readonly before: Grid;
+    readonly markedBefore: ArrayLike<number> | null;
+    readonly carry: (() => ReadonlyMap<string, readonly number[]>) | null;
+  }
+  /** A firing that says something, and what its steps share. */
+  interface Firing {
+    readonly at: Walking;
+    readonly f: Taken;
+    readonly before: Grid;
+    readonly says: SaysOf;
+    readonly technique: string;
+    readonly kind: Kind;
+    readonly own: ReturnType<typeof decidedBy>["own"];
+    readonly tied: number | null;
+    /** The squares its placing techniques went on to decide. */
+    readonly followed: readonly Target[];
+    readonly followedCells: Set<number>;
+    /** The lines each carried clause runs along. */
+    readonly carried: ReadonlyMap<string, readonly number[]>;
+    /** Whether it makes a step for each square it decides. */
+    readonly each: boolean;
+    /** Whether its steps after its first continue it. */
+    readonly continued: boolean;
+  }
+  /** One step's squares and marks: those it decides and sets, and the
+   * squares its technique outlines, hatches and draws apart. */
+  interface StepLook {
+    readonly leg: number;
+    readonly cells: readonly Target[];
+    readonly squares: readonly number[];
+    readonly outline: readonly number[];
+    readonly stripes: readonly number[];
+    readonly strand: readonly number[];
+    readonly bySort: Map<string, Point[]>;
+    /** A step for one square reads that square's own terms, whether the fact
+     * or the step states the clauses (Clusters' `own`). */
+    readonly ownFact: ReturnType<ReturnType<typeof decidedBy>["own"]["get"]>;
+  }
+
   const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
     const walked = spec.walk(state, cap);
     if (walked === null) return [];
     const { marks: m, entries, settle, writes } = walked;
     const w = spec.width(state);
     const pointOf = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
-    const elementAt = (e: number): Point => elements?.point(state, e) ?? pointOf(e);
-    const index = (t: Point): number => elementOf(t, state);
-    // The squares a step reasons from are kept apart from the elements it
-    // decides only where those are squares too.
-    const squaresOf = (es: Iterable<number>): Set<number> =>
-      new Set(elements === undefined ? es : []);
     m.budget = stepBudget(spec.name);
     const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
     const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
@@ -633,7 +690,6 @@ export function describedFiringHint<
         again.budget = stepBudget(spec.name);
         return again;
       });
-    const steps: Step[] = [];
     const tieSteps =
       ties === undefined
         ? undefined
@@ -648,6 +704,18 @@ export function describedFiringHint<
             Object.keys(spec.carries.clauses),
             spec.carries.line,
           );
+    const at: Walking = {
+      state,
+      walked,
+      m,
+      pointOf,
+      elementAt: (e) => elements?.point(state, e) ?? pointOf(e),
+      index: (t) => elementOf(t, state),
+      squaresOf: (es) => new Set(elements === undefined ? es : []),
+      tieSteps: tieSteps ?? null,
+      judging: judging ?? null,
+    };
+    const steps: Step[] = [];
     for (
       let fired = 0;
       judging ? !judging.done(m) : fired < plan && !spec.done?.(state, m);
@@ -660,7 +728,7 @@ export function describedFiringHint<
       const markedBefore = spec.marks === undefined ? null : m.marked.slice();
       const known = walk.graph.facts.length;
       const firstStep = steps.length;
-      const carry = carrying?.();
+      const carry = carrying?.() ?? null;
       const f = walk.next();
       if (f === null || f === "contradiction") break;
       // A firing that says nothing only rules a value out where the board
@@ -669,223 +737,11 @@ export function describedFiringHint<
         judging?.took(walk.graph, known, f.entry.name, false);
         continue;
       }
-      const { says } = spokenOf<SaysOf>(f);
-      // An ask's firing is its glance technique's.
-      const technique = techniqueOf(f);
-      const kind = (
-        says.arm === undefined ? technique : `${technique}.${says.arm}`
-      ) as Kind;
-      const unseen = unseenOn(state, before, m.grid);
-      const { decided, seen, own } = decidedBy(
-        f.facts,
-        says,
-        before,
-        markedBefore,
-        pointOf,
-        elementAt,
-        unseen,
-        spec.struck === undefined
-          ? null
-          : (at, v) => spec.struck?.(state, m.grid, at, v) ?? null,
+      const { technique, tied } = firingSteps(
+        at,
+        { f, before, markedBefore, carry },
+        steps,
       );
-      const tied = tieSteps?.tied(f.facts) ?? null;
-      if (tied !== null) askTie(decided, state, tied, kind);
-      // A firing that asks for nothing the board shows carries nothing: its
-      // step would ring none of its own, and the lines stay the ladder's.
-      const carried =
-        (decided.length > 0 ? carry?.() : null) ?? new Map<string, readonly number[]>();
-      const carriedLines = new Set([...carried.values()].flat());
-      // The squares its placing techniques went on to decide.
-      const followed: Target[] = placedSince(before, m.grid)
-        .filter(
-          (c) =>
-            (spec.consequences !== false || carriedLines.has(c)) &&
-            !seen.has(c) &&
-            unseen?.(c, m.grid[c]) !== true,
-        )
-        .map((c) => spec.target(elementAt(c), m.grid[c]));
-      const followedCells = squaresOf(followed.map(index));
-      const followedAt = (e: number): Target =>
-        followed.find((t) => index(t) === e) as Target;
-      // A step for the firing, or one for each square it decides, which is then
-      // the only square the evidence is taken less.
-      const each = spec.each?.includes(technique) === true;
-      // A judged move quotes one step alone, so every leg is said as a first.
-      const continued = !judging && continues(technique);
-      for (const [leg, group] of stepGroups(decided, followed, each, state).entries()) {
-        const targets = [...group, ...followed];
-        // The squares it decides, and apart from them the marks it sets.
-        const cells = group.filter((t) => !isMark(t) && !isTie(t));
-        const setMarks = group.filter((t) => isMark(t) || isTie(t));
-        const fills = squaresOf(each ? cells.map(index) : cellsOfFacts(m, f.facts));
-        // What the squares of this step have of their own joins the firing's.
-        const squares = cells.map(index);
-        // A role of one set marks squares; one of several sorts, a set by
-        // sort's name, is drawn by `sorts`, apart from the squares.
-        const bySort = new Map<string, Point[]>();
-        const saidMarks = [
-          says.marks,
-          ...squares.map((c) => own.get(c)?.marks ?? null),
-        ];
-        const marksOf = (role: "outline" | "stripes" | "strand"): number[] =>
-          squaresOfRole(
-            role,
-            saidMarks,
-            bySort,
-            (sort) => spec.sorts?.[sort] ?? null,
-            state,
-            `${spec.name}: ${kind} marks`,
-          );
-        const stripes = marksOf("stripes");
-        const strand = marksOf("strand").filter((c) => !fills.has(c));
-        const outline = marksOf("outline").filter(
-          (c) => !fills.has(c) && !strand.includes(c),
-        );
-        /** A role as the words take it: a set of squares, or one by sort. */
-        const roleOf = (
-          role: "outline" | "stripes" | "strand",
-          squares: readonly Point[],
-        ) => roleBySort(bySort, role, squares);
-        const bare = (t: Point): Point => ({ x: t.x, y: t.y });
-        // A ring of the answer's own elements keeps the value it asks, which
-        // its mark draws inside it.
-        const ringed = (t: Target): Point => (elements === undefined ? bare(t) : t);
-        // A step for one square reads that square's own terms, whether the
-        // fact or the step states the clauses (Clusters' `own`).
-        const ownFact = cells.length === 1 ? own.get(squares[0]) : undefined;
-        const override = say[technique];
-        const clauses = clausesOf(
-          stated[kind] ?? null,
-          { step: says.wording ?? 0, fact: ownFact?.wording ?? 0 },
-          {
-            squares: cells.length,
-            overridden: override !== undefined,
-            carries: carried.size > 0,
-            where: `${spec.name}: ${kind}`,
-          },
-        );
-        const words =
-          clauses !== null
-            ? statedSentence(
-                clauses,
-                {
-                  kind: CELL,
-                  ...(elements === undefined
-                    ? {}
-                    : {
-                        ringKind: elements.ringKind as MarkKind<Point>,
-                        ringNoun: elements.ringNoun(state, cells.map(ringed)),
-                      }),
-                  later: continued && leg > 0,
-                  ...(spec.termKinds === undefined
-                    ? {}
-                    : { termKinds: spec.termKinds }),
-                  at: pointOf,
-                  ring: cells.map(ringed),
-                  placing: (n: number) =>
-                    cells.filter((t) => spec.want(t) === n).map(ringed),
-                  consequences: followed.map(ringed),
-                  carried: Object.entries(spec.carries?.clauses ?? {}).flatMap(
-                    ([id, clause]) => {
-                      const lines = carried.get(id);
-                      return lines === undefined
-                        ? []
-                        : [{ clause, ring: lines.map((e) => ringed(followedAt(e))) }];
-                    },
-                  ),
-                  ...markingOf(setMarks, state),
-                  marks: {
-                    // What a step reasons from is not what its placing
-                    // techniques drag along.
-                    outline: roleOf(
-                      "outline",
-                      outline.filter((c) => !followedCells.has(c)).map(pointOf),
-                    ),
-                    stripes: roleOf("stripes", stripes.map(pointOf)),
-                    strand: roleOf("strand", strand.map(pointOf)),
-                    ...ringRole(cells, state),
-                  },
-                  ...sortKinds,
-                  terms: {
-                    ...(says.terms as Record<string, unknown>),
-                    ...(ownFact?.terms as Record<string, unknown> | undefined),
-                  },
-                  value: (n) => spec.value?.(n, state) ?? String(n),
-                  ...(spec.piece === undefined ? {} : { piece: spec.piece }),
-                  ...(shows === undefined
-                    ? {}
-                    : { shows: (p: Point) => shows(walked.shown?.() ?? state, p) }),
-                  unit: lineName,
-                },
-                null,
-                spec.searching === true ? forced : null,
-              )
-            : (override as NonNullable<typeof override>)(
-                {
-                  terms: says.terms,
-                  arm: says.arm,
-                  facts: cells.map((t) => ({
-                    at: bare(t),
-                    terms: own.get(index(t))?.terms,
-                  })),
-                  targets: cells.map(bare),
-                  outline: outline.map(pointOf),
-                  stripes: stripes.map(pointOf),
-                  strand: strand.map(pointOf),
-                  later: continued && leg > 0,
-                  at: pointOf,
-                  consequences: followed.map(bare),
-                  placing: (n: number) =>
-                    cells.filter((t) => spec.want(t) === n).map(bare),
-                },
-                state,
-              );
-        const marked: Marked<Target> = {
-          targets,
-          outline: outline.map(pointOf),
-          stripes: stripes.map(pointOf),
-          strand: strand.map(pointOf),
-        };
-        const highlights = (
-          spec.highlights
-            ? spec.highlights(marked, state)
-            : { targets, strand: marked.strand }
-        ) as H;
-        const spelledBy = spec.spells?.[technique];
-        const reference = spelledBy?.flatMap((name) =>
-          (((says.terms as Record<string, unknown>)[name] ?? []) as string[]).map((w) =>
-            w.toLowerCase(),
-          ),
-        );
-        const step = {
-          rung: kind,
-          explanation: words.text,
-          words,
-          highlights,
-          ...(reference === undefined ? {} : { reference }),
-        };
-        if (spec.journey === undefined) {
-          const whole: Step = {
-            ...step,
-            move: spec.move(targets, state),
-            ...(continued && leg > 0 ? { continuesPrevious: true } : {}),
-          };
-          if (tieSteps === undefined) steps.push(whole);
-          else tieSteps.take(steps, whole, tied, says, before);
-          continue;
-        }
-        const { journey } = spec;
-        const values = [...new Set(targets.map(spec.want))].sort((a, b) => a - b);
-        const legs = values.flatMap((n) =>
-          journey.legs(
-            targets.filter((t) => spec.want(t) === n),
-            before,
-            state,
-          ),
-        );
-        for (const [i, move] of legs.entries())
-          steps.push({ ...step, move, continuesPrevious: i > 0 });
-      }
       // The plan's length is its steps: a firing that asks for nothing, all
       // it decides being what the board already shows, is none of it, and
       // nor is a tie.
@@ -899,6 +755,271 @@ export function describedFiringHint<
     }
     return tieSteps?.plan(steps) ?? steps;
   };
+
+  /** Push the steps of firing `f` onto `steps`: one for the firing, or one
+   * for each group of the squares it decides. */
+  function firingSteps(
+    at: Walking,
+    { f, before, markedBefore, carry }: Taking,
+    steps: Step[],
+  ): { technique: string; tied: number | null } {
+    const { state, m, elementAt, index, squaresOf } = at;
+    const { says } = spokenOf<SaysOf>(f);
+    // An ask's firing is its glance technique's.
+    const technique = techniqueOf(f);
+    const kind = (
+      says.arm === undefined ? technique : `${technique}.${says.arm}`
+    ) as Kind;
+    const unseen = unseenOn(state, before, m.grid);
+    const { decided, seen, own } = decidedBy(
+      f.facts,
+      says,
+      before,
+      markedBefore,
+      at.pointOf,
+      elementAt,
+      unseen,
+      spec.struck === undefined
+        ? null
+        : (c, v) => spec.struck?.(state, m.grid, c, v) ?? null,
+    );
+    const tied = at.tieSteps?.tied(f.facts) ?? null;
+    if (tied !== null) askTie(decided, state, tied, kind);
+    // A firing that asks for nothing the board shows carries nothing: its
+    // step would ring none of its own, and the lines stay the ladder's.
+    const carried =
+      (decided.length > 0 ? carry?.() : null) ?? new Map<string, readonly number[]>();
+    const carriedLines = new Set([...carried.values()].flat());
+    const followed: Target[] = placedSince(before, m.grid)
+      .filter(
+        (c) =>
+          (spec.consequences !== false || carriedLines.has(c)) &&
+          !seen.has(c) &&
+          unseen?.(c, m.grid[c]) !== true,
+      )
+      .map((c) => spec.target(elementAt(c), m.grid[c]));
+    // A step for the firing, or one for each square it decides, which is then
+    // the only square the evidence is taken less.
+    const each = spec.each?.includes(technique) === true;
+    const firing: Firing = {
+      at,
+      f,
+      before,
+      says,
+      technique,
+      kind,
+      own,
+      tied,
+      followed,
+      followedCells: squaresOf(followed.map(index)),
+      carried,
+      each,
+      // A judged move quotes one step alone, so every leg is said as a first.
+      continued: !at.judging && continues(technique),
+    };
+    for (const [leg, group] of stepGroups(decided, followed, each, state).entries())
+      groupSteps(firing, group, leg, steps);
+    return { technique, tied };
+  }
+
+  /** Push the step, or the journey's legs, for `group` of a firing's squares. */
+  function groupSteps(
+    firing: Firing,
+    group: Target[],
+    leg: number,
+    steps: Step[],
+  ): void {
+    const { at, says, kind, followed, tied, before } = firing;
+    const { state, pointOf } = at;
+    const targets = [...group, ...followed];
+    const look = stepLook(firing, group, leg);
+    // The squares it decides, and apart from them the marks it sets.
+    const setMarks = group.filter((t) => isMark(t) || isTie(t));
+    const clauses = clausesOf(
+      stated[kind] ?? null,
+      { step: says.wording ?? 0, fact: look.ownFact?.wording ?? 0 },
+      {
+        squares: look.cells.length,
+        overridden: say[firing.technique] !== undefined,
+        carries: firing.carried.size > 0,
+        where: `${spec.name}: ${kind}`,
+      },
+    );
+    const words =
+      clauses !== null
+        ? statedWords(firing, look, setMarks, clauses)
+        : overriddenWords(firing, look);
+    const marked: Marked<Target> = {
+      targets,
+      outline: look.outline.map(pointOf),
+      stripes: look.stripes.map(pointOf),
+      strand: look.strand.map(pointOf),
+    };
+    const highlights = (
+      spec.highlights
+        ? spec.highlights(marked, state)
+        : { targets, strand: marked.strand }
+    ) as H;
+    const spelledBy = spec.spells?.[firing.technique];
+    const reference = spelledBy?.flatMap((name) =>
+      (((says.terms as Record<string, unknown>)[name] ?? []) as string[]).map((w) =>
+        w.toLowerCase(),
+      ),
+    );
+    const step = {
+      rung: kind,
+      explanation: words.text,
+      words,
+      highlights,
+      ...(reference === undefined ? {} : { reference }),
+    };
+    const { journey } = spec;
+    if (journey === undefined) {
+      const whole: Step = {
+        ...step,
+        move: spec.move(targets, state),
+        ...(firing.continued && leg > 0 ? { continuesPrevious: true } : {}),
+      };
+      if (at.tieSteps === null) steps.push(whole);
+      else at.tieSteps.take(steps, whole, tied, says, before);
+      return;
+    }
+    const values = [...new Set(targets.map(spec.want))].sort((a, b) => a - b);
+    const legs = values.flatMap((n) =>
+      journey.legs(
+        targets.filter((t) => spec.want(t) === n),
+        before,
+        state,
+      ),
+    );
+    for (const [i, move] of legs.entries())
+      steps.push({ ...step, move, continuesPrevious: i > 0 });
+  }
+
+  /** The squares a step of `firing` for `group` decides, and the squares
+   * its roles mark. */
+  function stepLook(firing: Firing, group: readonly Target[], leg: number): StepLook {
+    const { at, f, own, says, kind } = firing;
+    const cells = group.filter((t) => !isMark(t) && !isTie(t));
+    const fills = at.squaresOf(
+      firing.each ? cells.map(at.index) : cellsOfFacts(at.m, f.facts),
+    );
+    // What the squares of this step have of their own joins the firing's.
+    const squares = cells.map(at.index);
+    // A role of one set marks squares; one of several sorts, a set by sort's
+    // name, is drawn by `sorts`, apart from the squares.
+    const bySort = new Map<string, Point[]>();
+    const saidMarks = [says.marks, ...squares.map((c) => own.get(c)?.marks ?? null)];
+    const marksOf = (role: "outline" | "stripes" | "strand"): number[] =>
+      squaresOfRole(
+        role,
+        saidMarks,
+        bySort,
+        (sort) => spec.sorts?.[sort] ?? null,
+        at.state,
+        `${spec.name}: ${kind} marks`,
+      );
+    const stripes = marksOf("stripes");
+    const strand = marksOf("strand").filter((c) => !fills.has(c));
+    const outline = marksOf("outline").filter(
+      (c) => !fills.has(c) && !strand.includes(c),
+    );
+    const ownFact = cells.length === 1 ? own.get(squares[0]) : undefined;
+    return { leg, cells, squares, outline, stripes, strand, bySort, ownFact };
+  }
+
+  /** A step's words from the clauses its technique states. */
+  function statedWords(
+    firing: Firing,
+    { leg, cells, outline, stripes, strand, bySort, ownFact }: StepLook,
+    setMarks: readonly Target[],
+    clauses: Clauses,
+  ): Sentence {
+    const { at, says, carried, followed } = firing;
+    const { state, pointOf } = at;
+    /** A role as the words take it: a set of squares, or one by sort. */
+    const roleOf = (
+      role: "outline" | "stripes" | "strand",
+      squares: readonly Point[],
+    ) => roleBySort(bySort, role, squares);
+    const followedAt = (e: number): Target =>
+      followed.find((t) => at.index(t) === e) as Target;
+    return statedSentence(
+      clauses,
+      {
+        kind: CELL,
+        ...(elements === undefined
+          ? {}
+          : {
+              ringKind: elements.ringKind as MarkKind<Point>,
+              ringNoun: elements.ringNoun(state, cells.map(ringed)),
+            }),
+        later: firing.continued && leg > 0,
+        ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
+        at: pointOf,
+        ring: cells.map(ringed),
+        placing: (n: number) => cells.filter((t) => spec.want(t) === n).map(ringed),
+        consequences: followed.map(ringed),
+        carried: Object.entries(spec.carries?.clauses ?? {}).flatMap(([id, clause]) => {
+          const lines = carried.get(id);
+          return lines === undefined
+            ? []
+            : [{ clause, ring: lines.map((e) => ringed(followedAt(e))) }];
+        }),
+        ...markingOf(setMarks, state),
+        marks: {
+          // What a step reasons from is not what its placing techniques drag
+          // along.
+          outline: roleOf(
+            "outline",
+            outline.filter((c) => !firing.followedCells.has(c)).map(pointOf),
+          ),
+          stripes: roleOf("stripes", stripes.map(pointOf)),
+          strand: roleOf("strand", strand.map(pointOf)),
+          ...ringRole(cells, state),
+        },
+        ...sortKinds,
+        terms: {
+          ...(says.terms as Record<string, unknown>),
+          ...(ownFact?.terms as Record<string, unknown> | undefined),
+        },
+        value: (n) => spec.value?.(n, state) ?? String(n),
+        ...(spec.piece === undefined ? {} : { piece: spec.piece }),
+        ...(shows === undefined
+          ? {}
+          : { shows: (p: Point) => shows(at.walked.shown?.() ?? state, p) }),
+        unit: lineName,
+      },
+      null,
+      spec.searching === true ? forced : null,
+    );
+  }
+
+  /** A step's words from the sentence the game writes for its technique. */
+  function overriddenWords(
+    firing: Firing,
+    { leg, cells, outline, stripes, strand }: StepLook,
+  ): Sentence {
+    const { at, says, own, followed } = firing;
+    const { state, pointOf } = at;
+    const override = say[firing.technique] as NonNullable<(typeof say)[string]>;
+    return override(
+      {
+        terms: says.terms,
+        arm: says.arm,
+        facts: cells.map((t) => ({ at: bare(t), terms: own.get(at.index(t))?.terms })),
+        targets: cells.map(bare),
+        outline: outline.map(pointOf),
+        stripes: stripes.map(pointOf),
+        strand: strand.map(pointOf),
+        later: firing.continued && leg > 0,
+        at: pointOf,
+        consequences: followed.map(bare),
+        placing: (n: number) => cells.filter((t) => spec.want(t) === n).map(bare),
+      },
+      state,
+    );
+  }
 
   const judgeMove = (before: State, after: State): MoveVerdict | null => {
     const cap = spec.tiers ? spec.tiers.count - 1 : Number.MAX_SAFE_INTEGER;

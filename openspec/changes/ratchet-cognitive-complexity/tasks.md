@@ -1,10 +1,11 @@
 ## Next
 
-Task 2.1, from this change's own first targets (design.md § "Split
-order"), top of `metrics/2026-12-15-start/summary.md` first. Each commit
-that splits a top function lowers the caps to the new maxima. `call()`,
-`walk`, `fillGame`, `positionHint` and the midend are suppressed, never
-split, when a cap reaches them (design.md). Open question: none.
+Task 2.1, at 129: `compile-technique.ts` `fire`, then `divvy.ts:61`; then
+the list from `npm run metrics`. Done: backward-deal, path-draw, playOf,
+stepsAt. `walk`, `call()`, `fillGame`, `positionHint` get a suppression
+naming their change when a cap reaches them, never a split (design.md).
+`describedFiringHint` grew to 630 lines from its inner steps; lift them
+out when the length cap reaches it. Open question: none.
 
 ## 1. The two new rules
 
