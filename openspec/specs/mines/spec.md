@@ -82,17 +82,21 @@ SHALL be drawn as a frame in the error color around the flagged square.
 
 ### Requirement: Rules: The first move carries the layout it laid out
 
-The move that opens the first square SHALL carry the layout it laid out, and
-replaying it SHALL take that layout and generate nothing, so a save restores
-its board whatever the generator has since become. An open that brings no
-layout SHALL be refused on a board not laid out yet, except the one replayed
-onto an older save's layout with no first square. A first move whose layout
-holds a mine in its square or beside it SHALL be refused.
+The move that opens the first square of a board with no layout SHALL carry the
+layout it dealt, and replaying it SHALL take that layout and deal nothing, so a
+save restores its board whatever the generator has since become. Such a move
+with no layout SHALL be refused, as SHALL one whose layout puts a mine in the
+square or beside it.
 
 #### Scenario: A save with the first click undone
 
 - **WHEN** the player undoes their first click and the game is saved and restored
 - **THEN** the board is not laid out, and Redo returns the board the click made
+
+#### Scenario: A flag placed before the first click
+
+- **WHEN** the player flags squares before opening one
+- **THEN** the layout dealt is the one that square deals with no flag down
 
 ### Requirement: Params: Mines' parameters
 
@@ -107,14 +111,14 @@ the grid's area.
 
 ### Requirement: Params: Mines never asks for a board that may need a guess
 
-Decoding params SHALL skip upstream's `a`, which asks for a board that may need
-a guess, and encoding SHALL never write it. A preliminary description SHALL be
-read whether it says `u` or `a`.
+Decoding params SHALL read past upstream's `a`, which asks for a board that may
+need a guess, and encoding SHALL never write it. A preliminary description SHALL
+be read whether it says `u` or `a`.
 
 #### Scenario: Upstream's may-need-a-guess letter
 
 - **WHEN** `16x16n40aX3Y4` is decoded
-- **THEN** the params are those of `16x16n40X3Y4`
+- **THEN** the params are those of `16x16n40`
 
 ### Requirement: Params: Mines' parameters leave room for a safe first click
 
@@ -129,11 +133,8 @@ generated, unless `w > 2 && h > 2`.
 ### Requirement: Params: Mines' short params leave out the mine count
 
 The short encoding SHALL be `{w}x{h}` alone, and a string with no `n` SHALL
-decode to a mine count of a tenth of the grid's area, rounded down. `X{x}` and
-`Y{y}` SHALL name the first square of a board laid out with no click, which
-the game in play never asks for: `newDesc` SHALL NOT read them, they SHALL be
-written in the full encoding only when set, and one outside the grid SHALL be
-refused.
+decode to a mine count of a tenth of the grid's area, rounded down. Upstream's
+`X{x}` and `Y{y}`, which name a first square, SHALL be read and dropped.
 
 #### Scenario: A string with no mine count
 
@@ -143,70 +144,32 @@ refused.
 
 #### Scenario: The first-square letters
 
-- **WHEN** `16x16n40aX3Y4` is decoded and encoded again
-- **THEN** the first square is column 3 of row 4, the full encoding is
-  `16x16n40X3Y4` and the short one `16x16`
-- **AND** `9x9n10X9`, the preset `9x9n10` with `X9` added, is refused with
-  "First-click x coordinate must be inside the grid."
-
-### Requirement: Description: Mines finishes by deduction as its hint's plan
-
-The game SHALL implement `finishesByDeduction` as the engine's walk of its
-hint (`hintFinishes`), played from the first click, opening every safe square.
-A board not laid out yet SHALL pass: it will be laid out to finish from
-whichever square is opened first.
-
-#### Scenario: A board not laid out yet passes
-
-- **WHEN** `finishesByDeduction` is asked of a board whose first square has not
-  been opened
-- **THEN** it answers that the board finishes
-
-### Requirement: Description: A layout with no first square is a board not laid out yet
-
-A description that gives a layout and no first square SHALL read as a board not
-laid out yet. It is what an older save kept as its private description, beside
-a move log whose first open brings no layout, and the layout SHALL be the one
-that replayed first open takes. A first square the player opens on that board
-SHALL lay out afresh, since the layout was made to finish from one square it
-does not name.
-
-#### Scenario: A layout with no first square is typed as a game ID
-
-- **WHEN** a game ID gives a mine layout and no first square (`9x9n10:m…`)
-- **THEN** it opens a board not laid out yet, and the first square opened
-  lays one out to finish from there
-
-#### Scenario: A save whose first open brings no layout
-
-- **WHEN** a save carries a layout alone as its private description, and a move
-  log whose first open brings no layout
-- **THEN** it restores to the board it was saved on
-- **AND** saved again from any position of its history, it restores again
+- **WHEN** `30x16n99aX12Y7` is decoded and encoded again
+- **THEN** the full encoding is `30x16n99` and the short one `30x16`
 
 ### Requirement: Description: A Mines description before the first click is a mine count and a seed
 
-The description `newDesc` writes SHALL be `r{n},u,{state}`: the mine count,
-the letter `u`, and the random state the first click lays the board out from,
-in lowercase hex at the length the engine encodes a random state to. It SHALL
-be refused where `n` leaves fewer than nine squares without a mine, in a
-sentence of the game's own; where the letter is neither `u` nor `a`; and where
-the state is shorter, longer or other than what the encoder writes.
+The description of a new board SHALL be `r{n},u,{state}`: the mine count, the
+letter `u`, and the random state the first click lays the board out from, in
+lowercase hex at the length the engine encodes a random state to. It SHALL be
+refused where `n` leaves fewer than nine squares without a mine, where the
+letter is neither `u` nor `a`, and where the state is shorter, longer or other
+than what the encoder writes, each in the collection's words.
 
 #### Scenario: A dealt description opens a board not laid out
 
 - **WHEN**
   `r10,u,6a340dba8566f93f26b22672ce7dc53b17088d5ef6df68c873a45e1d18f41ba695c44fc5a74fe45cb7bf25462e8aafc6fdf89ace35538a69440ad3ec02`
   is opened on a 9×9 grid
-- **THEN** the board holds ten mines not laid out yet, every square is
-  covered, and the game answers `supersededDesc` with nothing
+- **THEN** every square is covered, and the description names no other board
+  until one is opened
 
 #### Scenario: Too many mines, and a state cut short
 
 - **WHEN** that description is offered with its `r10` changed to `r73`, and
   again with its last digit dropped
-- **THEN** the first is refused with "This game ID has more mines than its
-  board can hold around a safe first click." and the second as too short
+- **THEN** the first is refused as contradicting itself and the second as too
+  short
 
 ### Requirement: Description: A laid-out Mines description is its first square and a masked layout
 
@@ -262,15 +225,15 @@ where it cannot be.
 
 ### Requirement: Description: A Mines description's first square has no mine in it or beside it
 
-`newState` SHALL refuse a laid-out description whose first square holds a mine
-or has one beside it, with a sentence of the game's own that says so. No
-generator writes one: upstream's and this one keep that 3×3 block clear.
+A laid-out description whose first square holds a mine or has one beside it
+SHALL be refused as contradicting itself. No generator writes one: upstream's
+and this one keep that 3×3 block clear.
 
 #### Scenario: A mine beside the first square
 
 - **WHEN** `1,0,u800000000000000000000`, one mine at the top-left square, is
   read on a 9×9 grid
-- **THEN** it is refused as a first square that is a mine or has one beside it
+- **THEN** it is refused
 
 #### Scenario: The first square is the mine
 
@@ -282,6 +245,18 @@ generator writes one: upstream's and this one keep that 3×3 block clear.
 
 - **WHEN** `2,0,u800000000000000000000` is read on a 9×9 grid
 - **THEN** it reads
+
+### Requirement: Description: A layout with no first square opens that layout
+
+A description that gives a layout and no first square SHALL open that layout
+with every square covered: the first square opened is judged against it, as any
+later one is.
+
+#### Scenario: A layout with no first square is typed as a game ID
+
+- **WHEN** a game ID gives a mine layout and no first square (`9x9n10:m…`)
+- **THEN** it opens that layout with nothing opened, and opening one of its
+  mines is a death
 
 ### Requirement: Generation: Generated boards are solvable without guessing
 
@@ -327,34 +302,24 @@ they opened.
 - **WHEN** the player undoes their first click and opens the same square again
 - **THEN** the board is the one that square laid out before
 
-### Requirement: Controls: A plain left-click chords without a false-uncover preview
+### Requirement: Controls: A chord acts on the square the button is let go on
 
-A left-click on a number SHALL chord: clear around it when its flags are
-satisfied. There SHALL be no separate chord button: the left click chords
-wherever chording applies, for a mouse and a finger alike. The 3×3 mouse-down
-"pressed" preview SHALL be shown exactly where the release will chord: while
-the left button is held on a number whose flags are all placed, having been
-pressed on a number.
+A primary release on an opened number SHALL open every unflagged square round
+it once as many flags stand round it as it counts, whichever square was
+pressed, and a number of none SHALL chord too. The secondary button SHALL flag
+a covered square.
 
-#### Scenario: Pressing a number with all its flags previews the chord
+#### Scenario: A press on one number let go on another
 
-- **WHEN** the player presses the left button on a number whose flags are all placed
-- **THEN** the 3×3 around it shows as pressed, and releasing there opens the unflagged squares
+- **WHEN** the player presses on a number and releases on a second number whose
+  flags are all placed
+- **THEN** the second number is chorded
 
-### Requirement: Controls: A Mines press opens on its release, and the secondary button flags
+#### Scenario: A number short of its flags
 
-The left button SHALL act on its release: a press on a covered square opens
-the covered square it is released over, and a press on a number chords the
-number it is released over. A release off the grid SHALL make no move. The flag, its drag, the cursor and the select keys SHALL come
-from `targetVerbs` (`engine-input`, "The engine owns a declaring game's press
-and select keys"), a key acting at once; the left button has no drag. A
-flagged square SHALL NOT be opened, nor an opened one flagged.
-
-#### Scenario: A press slid to another square
-
-- **WHEN** the player presses the left button on a covered square, moves to
-  another covered square and releases
-- **THEN** the second square is opened and the first stays covered
+- **WHEN** the select key is pressed on a number with fewer flags round it than
+  it counts
+- **THEN** no move is made
 
 ### Requirement: Hint: Mines ships an explained deductive hint from proved facts
 
@@ -394,15 +359,15 @@ the collection's deduction-exhausted words.
 
 ### Requirement: Hint: One Mines number alone settles its squares
 
-A number that already touches as many proved mines as it counts SHALL make
-its other unopened squares safe. A number with exactly as many unopened,
-unproved squares as mines still to place SHALL make them all mines.
+A number that already touches as many proved mines as it counts SHALL make its
+other unopened squares safe. A number with exactly as many unopened, unproved
+squares as mines still to place SHALL make them all mines.
 
 #### Scenario: A number with just enough room
 
 - **WHEN** the hint is asked on `0,8,mff9452e1d83a0a7065160`
-- **THEN** its first step flags one square, saying "The outlined 1 has
-  exactly 1 unopened square around it, so the ringed square must be a mine."
+- **THEN** its first step flags one square, saying "The outlined 1 has exactly
+  1 unopened square around it, so this square must be a mine."
 
 ### Requirement: Hint: Two Mines numbers that share squares settle the squares they do not
 
@@ -424,10 +389,10 @@ set SHALL be taken from another set.
 ### Requirement: Hint: Mines counts the mines left
 
 Where every mine left is accounted for by up to five numbers whose unopened
-squares do not overlap, one of them at most a set of the kind above, every
-other unopened square SHALL be safe; where the squares outside them number
-exactly the mines they leave over, those SHALL all be mines. With no number counted the same
-SHALL hold of the whole board: all mines found, or as many squares as mines.
+squares do not overlap, every other unopened square SHALL be safe; where the
+squares outside them number exactly the mines they leave over, those SHALL all
+be mines. With no number counted the same SHALL hold of the whole board: all
+mines found, or as many squares as mines.
 
 #### Scenario: Every mine is found
 
@@ -453,16 +418,15 @@ SHALL NOT be shown.
 
 ### Requirement: Hint: The Mines hint's first square is the middle one
 
-Before the first click the hint SHALL ring the square at `⌊w/2⌋, ⌊h/2⌋`, and
-its move SHALL be the first open of that square, carrying the layout the seed
-gives it.
+Before the first click the hint SHALL ring the square at `⌊w/2⌋, ⌊h/2⌋`, or
+the first after it with no flag on it, and its move SHALL open that square.
 
 #### Scenario: The opening step of a 9×9 board
 
 - **WHEN** the hint is asked on a 9×9 board not laid out yet
 - **THEN** it rings the square at column 4 of row 4, counted from zero, and
-  says "No mine is ever laid in the first square you open or beside it, so
-  this square can't hold one: open it to begin."
+  says "No mine is ever laid in the first square you open or beside it, so this
+  square can't hold one: open it to begin."
 
 ### Requirement: Status bar: The count of deaths persists
 
@@ -476,84 +440,14 @@ through an undo of the death, and SHALL survive a save.
 
 ### Requirement: Status bar: The Mines status bar counts flags against mines
 
-In play the status bar SHALL read `Marked: {flags} / {mines}`, the mines being
-the description's count before the board is laid out. Where one to nine safe
-squares are still covered it SHALL add ` (1 safe square remains)` or
-` ({n} safe squares remain)`. A dead board SHALL read `DEAD!` in its place,
-and a won board SHALL leave the words to the engine. Once the player has
-died, `Deaths: {n}` SHALL follow after two spaces.
+The status bar SHALL read `Marked: {flags} / {mines}`. Where one to nine safe
+squares are still covered it SHALL say how many remain, a dead board SHALL say
+`DEAD!`, and once the player has died it SHALL count the deaths, each after a
+` · `. A won board SHALL leave the win's words to the engine.
 
 #### Scenario: Before and after a death
 
 - **WHEN** the player opens a mine on a ten-mine board with no flag down, and
   then undoes
-- **THEN** the status bar reads "DEAD!  Deaths: 1" on the dead board and
-  "Marked: 0 / 10  Deaths: 1" after the undo
-
-### Requirement: Look: The pressed preview never shows where the release will not chord
-
-The 3×3 "pressed" preview is drawn identically to opened cells, so on a
-not-yet-satisfied number it would flash a false uncover that reverts on
-release. It SHALL NOT be shown there, nor while a press that opens a covered
-square is dragged over a number. A left-press over a covered square SHALL keep
-its single-cell "about to open" highlight.
-
-#### Scenario: Clicking a not-yet-satisfied number
-
-- **WHEN** the player presses the left button on a number whose mines are not all flagged
-- **THEN** no 3×3 preview appears, so nothing looks uncovered and nothing re-covers on release
-
-### Requirement: Look: Mines tells a covered square from an opened one by two flat surfaces
-
-`redraw` SHALL draw the board with no bevel. An opened square SHALL be the
-plain cell surface and a covered square the lifted surface, with the surface's
-grid line between two squares and a frame round the grid no heavier than that
-line, so that "covered" reads at a glance in both color schemes. The game
-SHALL declare no palette swap for the dark scheme: neither surface is half of
-a bevel.
-
-#### Scenario: Two surfaces and no bevel
-
-- **WHEN** a board with opened and covered squares is drawn, with no flag down
-- **THEN** each opened square is a flat fill in the cell surface and each
-  covered square a flat fill in the lifted surface
-- **AND** nothing on the frame is a polygon
-
-### Requirement: Look: What Mines draws on its two surfaces
-
-A square held down by the pointer SHALL take the opened surface until it is
-released. The count digits SHALL keep their own colors, and the flag, the mine
-and the tint on a number with more flags beside it than it counts SHALL be drawn on the two flat surfaces.
-
-#### Scenario: A pressed square previews the opened surface
-
-- **WHEN** the pointer is held down on a covered square
-- **THEN** the square is drawn in the opened surface
-- **AND** it returns to the covered surface when the press is released without
-  opening it
-
-### Requirement: Look: The Mines cursor and marks sit at the square's edge
-
-The keyboard cursor SHALL be drawn at the square's edge and SHALL NOT fill it,
-so the square under the cursor still shows whether it is covered. A hint's ring
-and outline and a mistake's frame SHALL sit at the edge of the square's
-surface.
-
-#### Scenario: The cursor leaves the square readable
-
-- **WHEN** the keyboard cursor is on a covered square, and then on an opened one
-- **THEN** each square keeps its own surface under the cursor's mark
-- **AND** the square the cursor left is repainted with no trace of the mark
-
-### Requirement: Look: A death's flash fills every square in the error color on its lit beats
-
-The flash on a death SHALL be the game's own: it SHALL fill every square in
-the error color on its lit beats. The mine the player trod on SHALL keep the
-error color throughout.
-
-#### Scenario: The trodden mine through a death's flash
-
-- **WHEN** a death's flash moves from a lit beat to an unlit one
-- **THEN** every square is filled in the error color on the lit beat
-- **AND** on the unlit beat the trodden mine's square is still filled in it,
-  while the others return to their own surfaces
+- **THEN** the status bar reads "Marked: 0 / 10 · DEAD! · Deaths: 1" on the
+  dead board and "Marked: 0 / 10 · Deaths: 1" after the undo

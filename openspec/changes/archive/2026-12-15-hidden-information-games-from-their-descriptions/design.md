@@ -336,8 +336,11 @@ Wordguess (2.4e):
 ## The figures (3.1)
 
 Against `fb85ee884`, read 2026-12-15, by `docs/descriptions.md`
-§ "Judging a family moved onto its description". **The verdict on cost (4) is
-open**: tasks.md 3.4.
+§ "Judging a family moved onto its description". **Verdict on cost (4), the
+owner, 2026-12-15: accepted**, counting the 100 ms bar by a press and not a
+walk. Mines' `16x30n99` walk is past it (19 and 120 ms medians) and one board
+of it has two later presses of 110 and 100 ms; Guess's slowest Super press is
+121 ms against 90.
 
 **1. Lines.** The four flips remove 8,754 lines of hand-written TypeScript
 under `src/games/` (tests, JSON and YAML excluded): Blackbox 2,134, Mines

@@ -1,7 +1,6 @@
 ## Next
 
-1.6: `hidden-information-games-from-their-descriptions` is filed and open;
-the task is done when it is archived. § 0 to 1.5 are done.
+Nothing: every task is done.
 
 ## 0. The refactor first
 
@@ -56,7 +55,7 @@ is archived, with its figures recorded in its own design.md.
       which it expects to find built.
 - [x] 1.5 Moving pieces: its groups' changes, one after another, each
       archived with its figures, the last `untangle-from-its-description`.
-- [ ] 1.6 Hidden information:
+- [x] 1.6 Hidden information:
       `hidden-information-games-from-their-descriptions` (filed 2026-12-14).
 - [x] 1.7 design.md § "Context"'s query finds no hand-written game, and
       `game-lines` holds what is left: `index.ts` (2026-12-15).

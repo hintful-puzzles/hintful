@@ -44,24 +44,6 @@ or elsewhere at least as many times as that row scored it.
 - **WHEN** hard mode is on, the answer is CIGAR and CRANE has been scored
 - **THEN** COAST is refused because it drops the R, and CARDS is accepted
 
-### Requirement: Rules: A Wordguess move is a submitted word
-
-A `WordguessMove` SHALL be a guess carrying the working row's letters
-(`{ type: "guess", letters }`, `a` = 1 to `z` = 26). A guess SHALL be
-refused unless every slot holds a letter, the word is in the word list's
-guesses (`isGuess`), and, in hard mode, it keeps what earlier scores
-revealed. Solve SHALL submit the answer as the next guess, which wins.
-
-#### Scenario: Solve plays the answer
-
-- **WHEN** the move `solve` returns is executed on a board in play
-- **THEN** `status()` returns `"solved"`
-
-#### Scenario: A word not in the list is refused
-
-- **WHEN** a guess of CRNAE is executed
-- **THEN** it throws, naming the refusal
-
 ### Requirement: Params: Wordguess's parameters
 
 The params SHALL be the word length (the lengths the word list holds), the
@@ -124,8 +106,8 @@ flanking the last row.
 
 ### Requirement: Controls: Wordguess remembers a half-written word across a save
 
-The working row SHALL be saved with the game as its letters, `.` for an
-empty slot (`cr...`); a submitted or undone guess SHALL empty it.
+The working row SHALL be saved with the game, as every row board's is; a
+submitted or undone guess SHALL empty it.
 
 #### Scenario: A half-written word survives a save
 
@@ -155,7 +137,8 @@ SHALL do the same as Enter.
 ### Requirement: Controls: A tap selects a slot of the working row
 
 A tap on a slot of the working row SHALL select it, the selection made on the
-press and the release doing nothing. Clear and Backspace SHALL rub out the
+press and the release doing nothing. A second tap on the chosen slot SHALL put
+the selection away. Clear and Backspace SHALL rub out the
 selected slot, or the last letter typed.
 
 #### Scenario: A tap then a letter changes one letter
@@ -187,7 +170,7 @@ nothing selected in the list.
 ### Requirement: Hint: The suggested guess is counted, not argued
 
 The hint SHALL read only the scored rows, never the hidden word, and SHALL
-be one step: a guess, ringing the working row's squares. The guess SHALL be
+be one step: a guess, shown in the working row's squares and ringed there. The guess SHALL be
 a word the board accepts, a common one wherever that is sure to find the
 answer in time, and its sentence SHALL name it and claim only what was
 counted: how many common words fit every score, and the most the guess can
@@ -231,13 +214,20 @@ found.
 The status bar SHALL count the guesses (`Guess 2 of 6`), add
 `ready to submit` when the full working row may go, and otherwise the reason
 it may not: that the word is not in the word list, or which revealed letter
-hard mode keeps. A won game SHALL say how many guesses it took, and a lost
+hard mode keeps. A hard mode reason SHALL show as soon as the row breaks it,
+naming a place in the way before any letter dropped. A won game SHALL say how many guesses it took, and a lost
 one the word.
 
 #### Scenario: A full row that is no word
 
 - **WHEN** the working row spells CRNAE on the first guess of six
 - **THEN** the status bar reads `Guess 1 of 6: CRNAE is not in the word list.`
+
+#### Scenario: A letter out of its place
+
+- **WHEN** hard mode is on, C has been scored in the first place and a row
+  begins with M
+- **THEN** the status bar names the C and place 1 before the row is full
 
 ### Requirement: Look: A score is told by shape as well as color
 

@@ -48,90 +48,57 @@ cells with a shared incrementing laser number.
 - **WHEN** a laser is fired across an arena with no ball in its path
 - **THEN** both the entry and exit cells carry the same laser number
 
-### Requirement: Rules: A ball toggle updates the guess count, and a locked cell takes none
-
-Toggling a ball SHALL update the guess count. A locked cell SHALL offer no ball
-toggle: the primary action on it makes no move.
-
-#### Scenario: Toggling a ball updates the guess count
-
-- **WHEN** `executeMove` applies a toggle-ball on an empty unlocked arena cell
-- **THEN** the new state has a guessed ball there and `nguesses` incremented
-- **AND** applying the same toggle again removes it and decrements `nguesses`
-
-#### Scenario: A click on a locked cell
-
-- **WHEN** the player clicks an arena cell that is locked
-- **THEN** no move is made
-
 ### Requirement: Rules: A laser is fired once
 
-`executeMove` SHALL reject firing a laser that is already fired.
+A press on a slot whose laser is fired SHALL make no move and change nothing
+on the board.
 
 #### Scenario: Firing a laser records its result
 
-- **WHEN** `executeMove` applies a fire on an un-fired range cell
-- **THEN** the new state's `exits` for that range index is no longer empty
-- **AND** a second fire on that range cell throws
+- **WHEN** the player fires a laser
+- **THEN** its result is written at its slot, and at the slot it came out at
+- **AND** a second press there makes no move
 
 ### Requirement: Rules: A reveal is gated on the ball count
 
-Revealing SHALL be allowed only when the guess count is within
-`[minballs, maxballs]`.
+The check button SHALL show only while the balls marked number from `minballs`
+to `maxballs`. More balls than `maxballs` SHALL be flagged live on the balls.
 
 #### Scenario: Reveal is gated on the ball count
 
-- **WHEN** the guess count is below `minballs`
-- **THEN** a reveal move is rejected (throws)
-
-### Requirement: Rules: A line lock follows the majority of its cells
-
-A whole-column or whole-row lock SHALL unlock every cell of the line when more
-than half of them are locked, and otherwise lock every cell.
-
-#### Scenario: A row half locked
-
-- **WHEN** a row lock is applied to a row with exactly half its cells locked
-- **THEN** every cell of the row is locked
+- **WHEN** fewer balls than `minballs` are marked
+- **THEN** there is no button to press
 
 ### Requirement: Rules: A verify shows one laser that tells the guess from the answer
 
-The verify (reveal) move SHALL run `checkGuesses`, which compares the player's
-guessed layout with the real one by the lasers. When the player's already-fired
-lasers contradict their guess, or an un-fired laser would have distinguished
-the layouts, it SHALL flag one such laser, deterministically chosen from the
-current grid, and set `justwrong` without revealing.
+A check of balls that do not send every laser where the hidden ones do SHALL
+show one such laser in the error color, deterministically chosen, firing it
+where it was not fired, and leave the board unsolved.
 
 #### Scenario: An inconsistent verify shows one error and does not reveal
 
-- **WHEN** the player verifies a guess that a fired laser contradicts
-- **THEN** `justwrong` is set, exactly one laser is flagged wrong, and the full
-  layout is not revealed
+- **WHEN** the player checks balls that a fired laser contradicts
+- **THEN** exactly one laser is shown wrong, and no ball is revealed
 
 ### Requirement: Rules: A guess no laser tells from the answer is accepted
 
-When no fired laser contradicts the guess and no un-fired laser would have
-distinguished the layouts, every laser goes where the real layout sends it, so
-the guess is the answer: the verify SHALL accept the guesses as the real balls
-and reveal.
+A check of balls that send every laser, fired or not, where the hidden ones do
+SHALL solve the board.
 
 #### Scenario: A correct reveal is solved
 
-- **WHEN** the guessed balls exactly match the real layout and the player
-  verifies
-- **THEN** the arena is revealed and `status` returns `"solved"`
+- **WHEN** the marked balls are the hidden ones and the player checks them
+- **THEN** `status` returns `"solved"`
 
 ### Requirement: Rules: Black Box verifies guesses, and a reveal is a win
 
-`status` SHALL return `"solved"` when revealed and `"ongoing"` before. A reveal
-SHALL only ever be of a guess proven to be the answer, or Solve's, so a Black
-Box board is never lost. On a reveal the game's own status text SHALL hold only
-the session error count, when there is one.
+`status` SHALL return `"solved"` once a check is accepted and `"ongoing"`
+otherwise. A Black Box board SHALL never be lost.
 
 #### Scenario: The status text after a win
 
-- **WHEN** the player verifies the right balls, with no wrong verify before
-- **THEN** `status` returns `"solved"` and `statusbarText` is empty
+- **WHEN** the marked balls are the hidden ones and no check is made
+- **THEN** `status` returns `"ongoing"`
 
 ### Requirement: Rules: A wrong verify is counted for the session
 
@@ -145,13 +112,12 @@ bar.
 
 ### Requirement: Rules: Black Box checks marks against its answer
 
-Black Box SHALL implement `findMistakes`, reporting every guessed ball on a
-square with no ball and every square marked known that holds a ball, and
-nothing once the answer is revealed.
+Black Box SHALL implement `findMistakes`, reporting every ball on a square
+with none and every crossed square that holds one.
 
 #### Scenario: Right marks pass
 
-- **WHEN** every guess is on a ball and every known mark on an empty square
+- **WHEN** every ball marked is on a ball and every cross on an empty square
 - **THEN** `findMistakes` reports nothing
 
 ### Requirement: Params: Black Box params are a size and a ball range
@@ -184,29 +150,28 @@ declaration.
 
 ### Requirement: Params: Black Box refuses params that cannot be played
 
-`validateParams` SHALL reject `minballs < 1`, `minballs > maxballs`, and
-`minballs >= w*h`.
+The params SHALL be refused where `minballs < 1`, where `minballs` is more
+than `maxballs`, and where the balls do not leave a square empty: the most of
+them for a board to be dealt, the fewest for an ID's board to load.
 
 #### Scenario: Invalid params are rejected
 
-- **WHEN** `validateParams` is called with `minballs: 0`, or with
-  `minballs > maxballs`, or with `minballs >= w*h`
-- **THEN** it returns "No. of balls must be at least 1.", "No. of balls may
-  not have a minimum greater than its maximum." or "There must be fewer balls
-  than squares."
+- **WHEN** a board is asked for with `minballs: 0`, with
+  `minballs > maxballs`, or with `maxballs >= w*h`
+- **THEN** it is refused as "No. of balls must be at least 1.", "No. of balls
+  may not have a minimum greater than its maximum." or "No. of balls must be
+  less than the number of squares, N."
 
 ### Requirement: Description: Black Box descriptions are obfuscated ball-layout bitmaps
 
 A desc SHALL encode `[w, h, ball1x, ball1y, …]` as a byte-per-value bitmap,
-apply the shared `obfuscateBitmap` SHA-1 masking, and hex-encode the result
-(`encodeBalls`). `newState` SHALL recover the ball layout by hex-decoding and
-de-obfuscating the desc.
+apply the shared `obfuscateBitmap` SHA-1 masking, and hex-encode the result.
+The balls SHALL be read in any order.
 
 #### Scenario: A description round-trips through obfuscation
 
-- **WHEN** a generated desc is decoded by `newState`
-- **THEN** the recovered ball cells are the balls the generator placed, as many
-  as the params allow
+- **WHEN** a dealt desc is opened
+- **THEN** the hidden balls are the ones dealt, as many as the params allow
 
 ### Requirement: Description: A damaged Black Box description is refused
 
@@ -223,22 +188,19 @@ arena.
 ### Requirement: Description: A Black Box description holds each ball once, and as many as the params allow
 
 A description SHALL be lowercase hex digits alone, four for the board's size
-and four for each ball. `newState` SHALL refuse as too short one with fewer
-balls than `minballs`, or one cut off part-way through a ball the board has
-room for; as too long one with more balls than `maxballs`; and SHALL refuse
-one that puts two balls on one square.
+and four for each ball. One cut off part-way SHALL be refused as too short,
+one that puts two balls on one square as repeating a number, and one holding
+fewer balls than `minballs` or more than `maxballs` as contradicting itself.
 
 #### Scenario: A dealt board of three balls
 
-- **WHEN** `97338cfbf66d3b90` is opened under `w5h5m3M3`
-- **THEN** it is a 5×5 box holding three balls
-- **AND** with its last four digits taken off it is refused as too short
-- **AND** with its sixth digit written `C` it is refused for that character
+- **WHEN** a desc of four balls is opened under `w5h5m3M3`
+- **THEN** it is refused
 
 ### Requirement: Generation: A dealt board has one answer across its whole ball range
 
-`newDesc` SHALL deal only a board with one answer, judged against the params'
-whole range of ball counts.
+A board SHALL be dealt only with one answer, judged against the params' whole
+range of ball counts.
 
 #### Scenario: A dealt board
 
@@ -247,25 +209,24 @@ whole range of ball counts.
 
 ### Requirement: Solver: Solve guesses the real balls and reveals
 
-Solve SHALL guess exactly the real balls and reveal.
+Solve SHALL mark exactly the hidden balls, cross every other square and pass
+the check.
 
 #### Scenario: Solve replaces the guesses with the answer
 
-- **WHEN** the player invokes Solve with some balls guessed wrongly
-- **THEN** the guesses become exactly the real balls, the arena is revealed, and
-  `status` returns `"solved"`
+- **WHEN** the player invokes Solve with some balls marked wrongly
+- **THEN** the balls marked are exactly the hidden ones and `status` returns
+  `"solved"`
 
 ### Requirement: Solver: Black Box plays only boards with one answer
 
-A Black Box board's answers SHALL be the layouts, within the params' ball count,
-that send every laser, fired or not, where its real balls do. They SHALL be
-counted by the hint's own layout search with every laser fired, and the count
-SHALL agree with trying every layout on boards small enough to try.
+A Black Box board's answers SHALL be the layouts, within the params' ball
+count, that send every laser, fired or not, where its hidden balls do.
 
 #### Scenario: A count against every layout
 
-- **WHEN** a board small enough to try every layout is counted
-- **THEN** the count says one answer exactly when trying every layout finds one
+- **WHEN** a board's answers are counted
+- **THEN** every laser's result is a clue of the count, fired or not
 
 ### Requirement: Solver: A board with several answers does not load
 
@@ -289,77 +250,40 @@ generator builds again, and a loaded board loads.
 - **WHEN** a game ID is opened whose answer count runs past its budget
 - **THEN** `solve` does not say `MULTIPLE_SOLUTIONS` and the board loads
 
-### Requirement: Controls: Black Box takes its presses, its cursor and its select keys from its target verbs
-
-Black Box SHALL take its presses, its cursor, its select keys and its drag
-from its `targetVerbs` declaration (`engine-input`, "The engine owns a
-declaring game's press and select keys"), so a select key does at the cursor
-what its button does at the pointer. Its one arm of its own SHALL be the left
-button's release, which ends the showing of a laser pressed again.
-
-#### Scenario: Enter on an edge square
-
-- **WHEN** the keyboard cursor shows on an edge square whose laser is not
-  fired, and Enter is pressed
-- **THEN** that laser is fired, as a primary press there fires it
-
 ### Requirement: Controls: A primary press on the edge fires a laser, or shows again one already fired
 
-A primary press on a square round the edge SHALL fire the laser that enters
-there. On a laser already fired it SHALL make no move and SHALL draw that
-laser's result in the flash color, at the square pressed and at the other end
-of a laser that came out: while the button is held, or for a moment when a
-key made the press. On a revealed board a press on an unfired laser, or
-inside the box, SHALL do nothing.
+A primary press on a rim slot SHALL fire the laser that enters there. A fired
+laser's two slots, or its one, SHALL be lit while the pointer holds either or
+the keyboard cursor rests on one.
 
 #### Scenario: A laser that hit is pressed again
 
-- **WHEN** the player presses the mouse button on an edge square that shows
-  `H`
-- **THEN** no move is made, and the `H` is drawn in the flash color until the
-  button is let go
+- **WHEN** the player holds the button on a slot showing `H`
+- **THEN** no move is made, and the slot is lit until the button is let go
 
 ### Requirement: Controls: The corner button checks the guess while the ball count allows it
 
-The top-left corner SHALL be a target only while the guessed balls number
-from `minballs` to `maxballs`, the board is not revealed, and the last move
-was not a check that failed. A primary press there SHALL make the verify
-move and bring a showing keyboard cursor back to the box's first square; a
-secondary press there SHALL do nothing. The cursor SHALL walk the box and the
-squares round its edge, and no corner but that one while it is a target.
+The top-left corner SHALL hold the check button while the marks break no rule
+and the last move was not a check that failed, and a primary press or Enter
+there SHALL make the check.
 
 #### Scenario: The button comes and goes with the count
 
-- **WHEN** the third ball is guessed on a 5×5 board of three balls
-- **THEN** the corner takes the cursor and a press
-- **AND** after a check that fails it takes neither until another move is made
+- **WHEN** the third ball is marked on a 5×5 board of three balls
+- **THEN** the button shows
+- **AND** after a check that fails it is gone until another move is made
 
-### Requirement: Controls: A secondary press marks a square known, or its whole row or column from the edge
+### Requirement: Controls: A secondary press crosses a square out, or a line from its rim
 
-A secondary press on a square inside the box SHALL toggle its known mark,
-whether or not it holds a guessed ball. On a square round the edge it SHALL
-make the line-lock move for the line that square looks into: the column from
-the top or the bottom edge, the row from the left or the right.
+A secondary press on an empty square of the box SHALL cross it out, and either
+press on a filled square SHALL empty it. A secondary press on a rim slot SHALL
+cross every open square of the line it looks into, or where none is open, take
+the line's crosses off.
 
-#### Scenario: A column marked from above
+#### Scenario: A column crossed from above
 
-- **WHEN** the player right-clicks the edge square above the third column
-- **THEN** the move is the line lock of the third column
-
-### Requirement: Controls: A Black Box drag repeats a ball or a mark inside the box and fires nothing
-
-The game's sweep SHALL cover the squares inside the box alone, and SHALL
-compare a square's guessed ball and its known mark together. A drag that
-starts inside SHALL pass over the edge, and a drag that starts on the edge
-SHALL repeat nothing, since a laser is a move and not a mark.
-
-#### Scenario: A drag of balls runs out onto the edge
-
-- **WHEN** the player presses an empty square inside the box, which guesses a
-  ball there, and drags across an empty square, a square marked known, and
-  out onto the edge
-- **THEN** the empty square takes a ball, the known one is left as it was, and
-  no laser is fired
+- **WHEN** the player right-clicks the slot above a column with open squares
+- **THEN** each open square is crossed out and each ball stays
 
 ### Requirement: Hint: Black Box's hint SHALL reason only from the lasers fired
 
@@ -376,39 +300,40 @@ the same plan.
 
 ### Requirement: Hint: The hint's steps only add marks
 
-The hint's steps SHALL only ever add marks. The midend asks it only about a
-board whose marks the check passes, so no mark it meets is wrong.
+The hint's steps SHALL only ever add marks or fire lasers, and the last SHALL
+press the check.
 
 #### Scenario: A board with marks on it
 
-- **WHEN** the hint is asked about a board with guessed balls and known squares
-  that the check passes
-- **THEN** no step takes a ball off or unmarks a known square
+- **WHEN** the hint is asked about a board with balls and crosses that the
+  check passes
+- **THEN** no step takes a ball or a cross off
 
 ### Requirement: Hint: A fired laser settles the first unsettled square on its path
 
 The hint SHALL settle a square by following a fired laser through the squares
 already settled to the first one nothing has settled, and concluding that the
-square holds what does not send the laser somewhere it did not go. A laser that
-came out at a numbered square SHALL be followed from either end.
+square holds what does not send the laser somewhere it did not go. A laser
+that came out SHALL be followed from either end.
 
 #### Scenario: A square a laser settles
 
-- **WHEN** a fired laser came out at its other numbered end, and a ball on the first unsettled
-  square along its path would keep any ray from running between those ends
-- **THEN** the step rings that square, outlines both ends, says the square must be empty, and
-  marks it known
+- **WHEN** a fired laser came out at its other numbered end, and a ball on the
+  first unsettled square along its path would keep any ray from running
+  between those ends
+- **THEN** the step rings that square, outlines both slots, says the square
+  must be empty, and crosses it out
 
 ### Requirement: Hint: A settled square is shown by a mark, in one step
 
-A settled empty square SHALL be shown by marking it known and a settled ball by
-guessing it, in one step.
+A settled empty square SHALL be shown by crossing it out and a settled ball by
+marking it, in one step.
 
 #### Scenario: A settled ball
 
 - **WHEN** a fired laser settles that a square holds a ball
-- **THEN** one step guesses a ball there, ringing the square and outlining the
-  ends of that laser
+- **THEN** one step marks a ball there, ringing the square and outlining the
+  slots of that laser
 
 ### Requirement: Hint: When nothing more settles, the hint asks for a laser
 
@@ -423,15 +348,14 @@ whose path still depends on unsettled squares.
 
 ### Requirement: Hint: With every laser fired, the hint offers a layout it searched for
 
-When every laser is fired and none settles a square on its own, the hint SHALL
-offer balls that send every laser where it went, found by a bounded search that
-keeps the player's marks. Past the search's budget it SHALL refuse with
-`SEARCH_OUT_OF_REACH`.
+When no laser settles a square on its own and no laser left to fire would tell
+more, the hint SHALL offer balls that send every laser where it went, found by
+a bounded search that keeps the player's marks. Past the search's budget it
+SHALL refuse with `SEARCH_OUT_OF_REACH`.
 
 #### Scenario: A search past its budget
 
-- **WHEN** every laser is fired, none settles a square on its own, and the
-  search runs past its budget
+- **WHEN** the search runs past its budget
 - **THEN** the hint refuses with `SEARCH_OUT_OF_REACH`
 
 ### Requirement: Hint: The hint ends by placing unreached balls and asking for a check
@@ -447,21 +371,16 @@ ask the player to check the answer.
 
 ### Requirement: Status bar: Black Box's status bar counts the balls marked and says when to check
 
-On an unrevealed board `statusbarText` SHALL read "Wrong! Guess again." after
-a check that failed, until the next move; else "N too many balls marked."
-when more balls are guessed than `maxballs`; else "Click button to verify
-guesses." when the count is within the range; else "Balls marked: N / M",
-or "Balls marked: N / min-max." for a board with a range. The session's
-errors SHALL follow in brackets, as "(1 error)" or "(N errors)".
+The status bar SHALL read "Balls marked: N / M", or "N / min-max" for a board
+with a range, followed after " · " by "Press the button to check." while the
+button shows, or "Wrong! Guess again." after a check that failed, and by
+"Errors: N" once a check has failed.
 
 #### Scenario: Guessing up to the count and past it
 
-- **WHEN** one ball is guessed on a 5×5 board of three balls, then three, then
-  four
-- **THEN** the bar reads "Balls marked: 1 / 3", then "Click button to verify
-  guesses.", then "1 too many balls marked."
-- **AND** after a first check that fails it reads "Wrong! Guess again. (1
-  error)"
+- **WHEN** one ball, then three, are marked on a 5×5 board of three balls
+- **THEN** the bar reads "Balls marked: 1 / 3", then "Balls marked: 3 / 3 ·
+  Press the button to check."
 
 ### Requirement: Look: A mistake is framed in the error color
 
@@ -495,33 +414,6 @@ color that none of the marks drawn on the board uses.
 - **WHEN** the player puts a ball on a square
 - **THEN** the square holds a disc in the ball's color, inset on its surface
 
-### Requirement: Look: What is settled sits on the lifted surface
-
-What is settled SHALL sit on the lifted surface: a square marked as known, a
-laser square once it has been fired, and every square of the box after a
-reveal. A laser square not yet fired SHALL be the board's own color inside its
-grid line.
-
-#### Scenario: A fired laser square is lifted
-
-- **WHEN** a laser is fired
-- **THEN** the square it entered, and the square it left by if any, are the
-  lifted surface under their letter or number
-- **AND** the laser squares not fired are not
-
-### Requirement: Look: A known square with no ball holds the ruled-out cross
-
-Until the reveal, a square marked as known that holds no ball SHALL also hold
-the collection's ruled-out cross, so that being marked is never told by a step
-of gray alone.
-
-#### Scenario: A known square is lifted and marked
-
-- **WHEN** the player marks an empty square as known
-- **THEN** the square is the lifted surface and holds the ruled-out cross
-- **AND** a ball on a square marked as known sits on the lifted surface with
-  no cross
-
 ### Requirement: Look: The cursor and the marks keep clear of a ball
 
 The keyboard cursor SHALL be drawn at the corners of its square, beside a ball,
@@ -543,14 +435,3 @@ sentences and help page SHALL name no hue for a ball.
 
 - **WHEN** a hint step puts a ball on a square
 - **THEN** its sentence says "a ball" and names no color
-
-### Requirement: Look: Black Box's win flash lights the squares of the box and never a laser square
-
-A reveal is the win, and the win flash SHALL light the squares of the box
-alone. A laser square SHALL never be lit.
-
-#### Scenario: A check the box accepts
-
-- **WHEN** the player's check is accepted and the win flash runs
-- **THEN** the highlight crosses the squares of the box, and every laser
-  square is drawn as on any other frame

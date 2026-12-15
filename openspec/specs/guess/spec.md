@@ -9,38 +9,23 @@ those marks, and the hint that fills the row and suggests a guess.
 
 ## Requirements
 
-### Requirement: Rules: A Guess move is a submitted row or a set of marks
-
-A `GuessMove` SHALL be a guess submission carrying the working row's pegs and
-holds (`{ type: "guess", pegs, holds }`), or a set of answer-row marks. Solve
-SHALL submit the answer as the next guess, which wins.
-
-#### Scenario: Solve plays the answer
-
-- **WHEN** the move `solve` returns is executed on a board in play
-- **THEN** `status()` returns `"solved"` and the source state is unmutated
-
 ### Requirement: Rules: Guess scores submitted rows with Knuth feedback
 
-A guess submission SHALL validate each peg against
-`[allowBlank ? 0 : 1, ncolors]`, then mark the row with Knuth's feedback:
-`nc_place` exact-position matches (black) and
-`nc_colour = Σ_color min(#guess, #solution) − nc_place` color-only matches
-(white). It SHALL store that feedback on the row, then advance to the next row
-unless every peg is in the correct place.
+A submitted row SHALL be scored against the answer: a black peg for each square
+holding its color of the answer, and a white peg for each further color match,
+counted color by color as the smaller of the row's and the answer's count less
+the black ones. A blank square SHALL score nothing.
 
 #### Scenario: Feedback counts black then white pegs
 
 - **WHEN** a row with two pegs in the correct place and one further peg of a
-  color present elsewhere in the solution is submitted
-- **THEN** the feedback contains exactly two correct-place markers followed by
-  one correct-color marker, and the source state is unmutated
+  color present elsewhere in the answer is submitted
+- **THEN** its score is two black pegs and one white
 
 #### Scenario: A blank peg is refused where blanks are off
 
-- **WHEN** a guess move carrying an empty peg is executed in a game with
-  `allowBlank: false`
-- **THEN** `executeMove` throws
+- **WHEN** a row with an empty square is submitted where blanks are off
+- **THEN** no move is made
 
 ### Requirement: Rules: Guess is won or lost by the rows on the board
 
@@ -61,105 +46,57 @@ without a win.
 - **WHEN** the final available row is submitted without matching the solution
 - **THEN** `status()` returns `"lost"` and the solution becomes visible
 
-### Requirement: Rules: A row is submittable only when it is markable
-
-A row SHALL be submittable (`markable`) only when enough pegs are filled (all,
-or at least one where `allowBlank` is on) and, when `allowMultiple` is false,
-no color repeats.
-
-#### Scenario: Submit is only offered for a markable row
-
-- **WHEN** the working row has fewer filled pegs than required
-- **THEN** `isMarkable` is false and a submit attempt produces no guess move
-
-### Requirement: Rules: A mark is state, set by a move
-
-A slot's ruled-out colors SHALL be part of the state (`ruledOut`, a bitmask per
-slot), changed by a mark move that sets each named mark to ruled out or not
-rather than toggling it, so that a mark undoes, replays from the move log, and
-can be placed by a hint step idempotently.
-
-#### Scenario: The same mark move twice
-
-- **WHEN** a mark move ruling color 5 out of the third slot is executed, and
-  then executed again
-- **THEN** color 5 is ruled out of the third slot after each
-
-### Requirement: Rules: Guess checks the answer row's rule-outs against the code
-
-Guess's `findMistakes` SHALL report each answer slot whose rule-out marks include
-the code's color in that slot, as the slot alone, never the color, and nothing
-once the game is over. It SHALL NOT read the guess rows, scored or in progress,
-and SHALL NOT report any other mark. The mistake SHALL be drawn as a frame in the
-error color in the margin round the slot's well, and SHALL repaint when it comes
-and when it goes.
-
-#### Scenario: A rule-out of the code's own color
-
-- **WHEN** the player rules out of a slot the color the code has there, and runs
-  Check & Save
-- **THEN** that slot is framed as a mistake and the board is not saved
-
-#### Scenario: Every color ruled out
-
-- **WHEN** every color is ruled out of a slot
-- **THEN** that slot is reported, since one of those colors is the code's
-
-#### Scenario: A guess that is not the code
-
-- **WHEN** the player has submitted rows that are not the code, and no slot rules
-  out its own color
-- **THEN** `findMistakes` reports nothing
-
 ### Requirement: Params: Guess's parameters
 
-Params SHALL be `ncolors`, `npegs`, `nguesses`, `allowBlank` and
-`allowMultiple`, encoded `c{ncolors}p{npegs}g{nguesses}{b|B}{m|M}`. Decoding
-SHALL read the fields in any order and SHALL refuse any other character.
+Params SHALL be the number of colors (`c`), of pegs (`p`) and of rows (`g`),
+whether blanks are allowed (`b` or `B`) and whether colors repeat (`m` or `M`),
+written `c{colors}p{pegs}g{rows}{b|B}{m|M}`. Decoding SHALL read the fields in
+any order, one left out at its default.
 
 #### Scenario: Params round-trip and lenient decode
 
-- **WHEN** params `{ ncolors: 8, npegs: 5, nguesses: 12, allowBlank: false, allowMultiple: true }`
+- **WHEN** params of 8 colors, 5 pegs and 12 rows, with repeats and no blanks,
   are encoded
 - **THEN** the result is `c8p5g12Bm`
-- **AND** decoding `c8p5g12Bm` round-trips those params
+- **AND** decoding `Mg5p3c4b` opens `c4p3g5bM`
 
 ### Requirement: Params: Guess refuses params no board can be dealt for
 
-`validateParams` SHALL reject `allowMultiple = false` with `ncolors < npegs`.
+Guess SHALL take 2 to 10 colors, at least 2 pegs and at least 1 row, and where
+no color repeats, at least as many colors as pegs.
+
+#### Scenario: Too few colors to repeat none
+
+- **WHEN** `c3p4M` is read
+- **THEN** it is refused as "Colors must be at least 4 with no duplicates."
 
 #### Scenario: Invalid params are rejected
 
-- **WHEN** `validateParams` is called with `allowMultiple: false` and
-  `ncolors: 3, npegs: 4`
-- **THEN** it returns a non-null error string
+- **WHEN** params repeat no color and hold 3 colors for 4 pegs
+- **THEN** they are refused
 
 ### Requirement: Description: Guess descriptions are obfuscated solution bitmaps
 
-`newDesc` SHALL draw a random color sequence, each peg uniformly from
-`1..ncolors` and redrawn on a repeat when `allowMultiple` is false, encode it as
-a byte-per-peg bitmap, apply `obfuscateBitmap`, and hex-encode the result.
-`newState` SHALL recover the solution by reversing that, and SHALL refuse a desc
-of the wrong length, one whose bytes fall outside `1..ncolors`, and, when
-`allowMultiple` is false, one that repeats a color.
-
-#### Scenario: A description round-trips through obfuscation
-
-- **WHEN** a solution sequence is obfuscated and hex-encoded to a desc, then that
-  desc is hex-decoded and de-obfuscated by `newState`
-- **THEN** the recovered solution equals the original sequence
-
-#### Scenario: A corrupted description is rejected
-
-- **WHEN** the engine validates a desc of the wrong length, or one that
-  de-obfuscates to a color outside `1..ncolors`
-- **THEN** it returns a refusal with its reason
+A desc SHALL be the answer, a byte a peg, masked with the shared
+`obfuscateBitmap` and hex-encoded. A desc SHALL be refused that is too short or
+too long, holds a color the board does not have, or, where no color repeats,
+repeats one.
 
 #### Scenario: A hand-typed answer with a repeat is refused where repeats are off
 
-- **WHEN** a desc that de-obfuscates to the same color in two slots is offered
-  to a game with `allowMultiple: false`
-- **THEN** it is refused as repeating a color
+- **WHEN** a desc holding one color twice is opened where no color repeats
+- **THEN** it is refused as contradicting itself
+
+#### Scenario: A description round-trips through obfuscation
+
+- **WHEN** a dealt desc is opened
+- **THEN** the hidden answer is the one dealt
+
+#### Scenario: A corrupted description is rejected
+
+- **WHEN** a desc of the wrong length, or one unmasking to a color the board
+  does not have, is opened
+- **THEN** it is refused with its reason
 
 ### Requirement: Controls: Guess offers one key per color
 
@@ -228,20 +165,20 @@ than a mistake to correct.
 
 ### Requirement: Controls: A tap selects a peg of the working row
 
-A pointer release over a peg of the current row SHALL select that peg and leave
-notes mode, so that a row can be edited rather than only filled, and a
-deliberate mid-row blank stays expressible under `allowBlank`, where a blank's
-position is part of the guess.
+A press on a square of the row being written SHALL select it and leave notes
+mode, so that a row can be edited rather than only filled, and a deliberate
+mid-row blank stays expressible where blanks are allowed. A press on the
+square already selected SHALL put the highlight away.
 
 #### Scenario: A tap on an empty slot selects it
 
-- **WHEN** an empty slot of the current row is tapped and a color key is pressed
-- **THEN** that color lands in the slot that was tapped
+- **WHEN** an empty square of the row is tapped and a color key is pressed
+- **THEN** that color lands in the square that was tapped
 
 #### Scenario: A tap on a filled slot keeps the cursor
 
-- **WHEN** a filled slot of the current row is tapped
-- **THEN** the slot keeps its color and the cursor is shown on that slot
+- **WHEN** a filled square of the row is tapped
+- **THEN** it keeps its color and the cursor is shown on it
 
 ### Requirement: Controls: The panel is the pointer's only way to choose a color
 
@@ -274,16 +211,14 @@ only by walking a list.
 
 ### Requirement: Controls: A hold stays off the panel
 
-A peg's hold SHALL stay off the panel: a hold is a modifier on a peg rather than
+A square's hold SHALL stay off the panel: it is a modifier on a peg rather than
 an element. It SHALL be reachable by a right click, by a long press on touch,
-and by `CURSOR_SELECT2` at the cursor. Guess SHALL NOT declare
-`ignoresSecondaryButton`, because its secondary button toggles a hold.
+and by `CURSOR_SELECT2` at the cursor.
 
 #### Scenario: A right click toggles a hold
 
-- **WHEN** the right button is pressed on a slot of the current row, and then
-  pressed on it again
-- **THEN** the slot is held after the first press and not held after the second
+- **WHEN** a square of the row is right-clicked, and then right-clicked again
+- **THEN** it is held after the first and not after the second
 
 ### Requirement: Controls: Guess remembers a half-composed row across a save
 
@@ -352,65 +287,47 @@ a guess about which one they meant.
 
 ### Requirement: Controls: The working row lives in the Ui and is rebuilt only when the row changes
 
-The working row, holds, cursor, label toggle and notes mode SHALL live in
-`GuessUi`; submitting holds SHALL carry held pegs into the next working row.
-`changedState` SHALL rebuild the working row only when the row being played
-changes (a submit, an undo or redo of one, a reveal) and SHALL leave it alone
-across a mark, which is a move too.
+The row being written, its holds, the cursor, the numbering of the pieces and
+notes mode SHALL live in the `Ui`; a submitted row SHALL carry its held colors
+into the next. The row SHALL be rebuilt only when the number of rows written
+changes (a submit, an undo or redo of one, a reveal) and SHALL be left alone
+across a change of notes.
 
 #### Scenario: Holds carry pegs to the next guess
 
-- **WHEN** a slot is held and a non-winning guess is submitted
-- **THEN** the next working row is pre-filled with the held peg's color and
-  unheld slots are cleared
+- **WHEN** a square is held and a guess that does not win is submitted
+- **THEN** the next row already has that color there, and the others are empty
 
 #### Scenario: A mark keeps the half-composed row
 
-- **WHEN** two pegs of the working row are filled and a color is ruled out of
-  an answer slot, and that mark is then undone
-- **THEN** the working row still holds both pegs after each
-
-### Requirement: Controls: Guess's pointer acts on the release
-
-A pointer action SHALL happen on the release, keyed on the button class rather
-than the left button specifically, and its press SHALL be declined; the hold
-toggle alone SHALL act on the secondary button's press. A press the touch hold
-promoted to the right button SHALL therefore still act as itself.
-
-#### Scenario: A held finger over the feedback pegs still submits
-
-- **WHEN** the working row is markable and the right button is pressed and
-  released over the feedback pegs beside it
-- **THEN** the press is declined and the release produces a guess move
+- **WHEN** two squares of the row are filled, a color is ruled out of a square
+  of the answer row, and that mark is undone
+- **THEN** the row still holds both colors after each
 
 ### Requirement: Controls: Guess marks an answer slot selected as a whole
 
-Where the selection is SHALL decide what a color key does. A pointer release
-anywhere on an answer slot, its gap and margin included, SHALL select that slot
-and switch notes mode on; a release on a working-row peg SHALL select it and
-switch notes mode off. A right-click or held finger on the answer row SHALL mark
-nothing: its press SHALL be declined, and its release SHALL select the slot as a
-tap does.
+A press anywhere on a square of the answer row SHALL select that square and
+switch notes mode on; a press on the row being written SHALL switch it off.
+Neither a right click nor a held finger on the answer row SHALL mark anything.
 
 #### Scenario: A tap anywhere on an answer slot selects it for marking
 
-- **WHEN** notes mode is off and the third answer slot is tapped at its first
-  or its last point
-- **THEN** notes mode is on, the cursor is shown on the third slot, no move is
-  made, and the working row is unchanged
+- **WHEN** notes mode is off and the third square of the answer row is tapped
+- **THEN** notes mode is on, the cursor is shown on that square, no move is
+  made, and the row being written is unchanged
 
 #### Scenario: A tap on the working row goes back to entering pegs
 
-- **WHEN** an answer slot has been tapped and then the fourth peg of the
-  working row is tapped
-- **THEN** notes mode is off and the cursor is on the fourth peg
+- **WHEN** a square of the answer row has been tapped and then the fourth
+  square of the row being written is tapped
+- **THEN** notes mode is off and the cursor is on the fourth square
 
 #### Scenario: A held finger on the answer row marks nothing
 
-- **WHEN** the right button is pressed on an answer slot and released there, as
-  a right-click or a finger held past the touch hold arrives
-- **THEN** the press returns `null`, and the release shows the cursor on that
-  slot with notes mode on and no color ruled out
+- **WHEN** a square of the answer row is right-clicked, or held by a finger
+  past the touch hold
+- **THEN** the cursor is shown on that square in notes mode and no color is
+  ruled out
 
 ### Requirement: Controls: In notes mode a color key rules its color out
 
@@ -432,25 +349,24 @@ that slot. With no slot selected, both SHALL be declined.
 
 ### Requirement: Controls: Notes mode is the engine's pencil mode
 
-Notes mode SHALL be `GuessUi.pencilMode`, so that the engine supplies the Marks
-key and the pencil-mode indicator. In notes mode a shown cursor SHALL be drawn
-round the answer slot rather than on the working row, in the margin outside the
-well, and SHALL NOT rest on the submit position. The Marks key and
-`CURSOR_SELECT` SHALL therefore move a shown frame between the rows in the same
-column; the Marks key SHALL NOT itself show a hidden cursor.
+Notes mode SHALL be the engine's pencil mode, so that the engine supplies the
+Marks key and the indicator. In notes mode a shown cursor SHALL be on a square
+of the answer row and SHALL NOT rest on the submit position. The Marks key and
+`CURSOR_SELECT` SHALL therefore move a shown cursor between the rows in the
+same column; the Marks key SHALL NOT itself show a hidden cursor.
 
 #### Scenario: Notes mode keeps the cursor off the submit position
 
 - **WHEN** notes mode is switched on while the cursor rests on the submit
   position
-- **THEN** the cursor moves to the last slot
+- **THEN** the cursor moves to the last square
 
 #### Scenario: A row submitted in notes mode leaves a slot framed
 
-- **WHEN** every peg is held, notes mode is on, and a row that does not win is
-  submitted, so that the next working row arrives full
-- **THEN** the frame is on the last answer slot, and a color key rules its
-  color out of that slot
+- **WHEN** every square is held, notes mode is on, and a row that does not win
+  is submitted, so that the next row arrives full
+- **THEN** the cursor is on the last square of the answer row, and a color key
+  rules its color out of that square
 
 ### Requirement: Controls: Guess's rub-out keys act on the row the frame is on
 
@@ -489,200 +405,51 @@ the erase key does in either mode, and in notes mode touch no peg.
 
 ### Requirement: Controls: L numbers the colors
 
-`L` or `l` SHALL switch the color numbers on and off: with them on, every peg
-on the board, the revealed answer's included, and every block of the answer
-row carries the digit of its color's key, the tenth color `0`. The key SHALL
-act after the game is over as well as during it. The setting is not a
-preference and SHALL NOT be carried in a save: a board opens with the numbers
-off.
+`L` SHALL switch numbers on the pieces on and off, each the digit of its
+color's key and the tenth `0`, and SHALL act on a finished board too.
 
 #### Scenario: The numbers after a loss
 
 - **WHEN** the rows are exhausted, the answer is revealed and `L` is pressed
-- **THEN** the pegs of every row and of the revealed answer show their digits,
-  and no move is made
+- **THEN** the pieces show their digits, and no move is made
 
-### Requirement: Hint: Guess's hint places what the rows prove, then suggests a guess
+### Requirement: Hint: Guess reads one scored row at a time
 
-The hint SHALL read nothing but the scored rows, never the hidden answer, so
-that two boards whose rows scored alike get the same plan. Its steps SHALL be
-of two kinds, in this order: marks, then a probe.
-
-#### Scenario: Two answers behind the same rows
-
-- **WHEN** two boards with different hidden answers hold the same scored rows
-  and the same marks
-- **THEN** the hint gives both the same plan
-
-### Requirement: Hint: A mark step places what one reading proves
-
-Each mark step SHALL place, as one mark move, the rule-outs that one one-row
-reading proves and the answer row does not yet show, narrated with the reading.
-The hint SHALL derive its own rule-outs from the rows rather than read the
-player's, and SHALL NOT place a mark the board already has.
-
-#### Scenario: A row with no blacks is read as marks
-
-- **WHEN** repeats are off and the only scored row is `1, 2, 3, 4` with two
-  whites and no blacks
-- **THEN** the first step rules 1, 2, 3 and 4 out of the first, second, third
-  and fourth answer slots respectively, in one mark move
-
-#### Scenario: A mark the player made is not taught again
-
-- **WHEN** the player has already ruled 2 out of the second slot on that board
-- **THEN** the first step rules out the other three and not that one
-
-### Requirement: Hint: The hint's readings are sound
-
-The readings SHALL be sound: no answer that fits every scored row has a color
-the hint rules out of a slot. Soundness SHALL be checked by brute force over the
-whole answer space.
-
-#### Scenario: Every fitting answer survives the rule-outs
-
-- **WHEN** every answer that fits a board's scored rows is enumerated
-- **THEN** none of them has, in any slot, a color the hint rules out of that
-  slot
-
-### Requirement: Hint: Every plan ends with a probe that could win
-
-Every plan SHALL end with a guess that fits every score so far, with one color
-per slot framed, unless its search is out of reach (see the next requirement).
-Its sentence SHALL claim only what was counted: how many
-answers still fit, and the most the guess can leave whatever it scores. Those
-counts SHALL be checked against a recount. The probe SHALL be a function of the
-scored rows alone, so that a plan recomputed after anything but a guess names
-the same guess.
-
-#### Scenario: The plan ends in a guess that could win
-
-- **WHEN** a hint is asked on any board in play
-- **THEN** its last step is a guess move whose pegs fit every scored row
-
-### Requirement: Hint: Following the hint wins, and the hint refuses only a dead end
-
-On the presets a player who follows the hint SHALL win within the row limit,
-checked over every Standard answer. The hint SHALL refuse only once the game is
-over, or on a board so large that its search finds no fitting answer within its
-budget and no mark step is left. With mark steps left on such a board, the plan
-SHALL be those steps alone.
-
-#### Scenario: Following the hint wins
-
-- **WHEN** every Standard answer is played by applying the first step of a
-  freshly computed hint until the game ends
-- **THEN** every game is won within ten rows
-
-#### Scenario: A lost game has no hint
-
-- **WHEN** a hint is asked after the rows are exhausted
-- **THEN** the hint refuses, saying the game is over
-
-### Requirement: Hint: A hint's marks on the answer row sit beside the content
-
-A hint's mark on a color SHALL be a thin frame in the gap beside its block,
-never a fill over it; a hint's evidence outline on a slot SHALL sit in the
-margin outside the well.
-
-#### Scenario: A color the hint rules out
-
-- **WHEN** a mark step is shown before its marks are placed
-- **THEN** each color it rules out is still drawn as its whole block, with a
-  frame round the block in the gap
-
-### Requirement: Hint: Three readings come from one scored row alone
-
-The hint SHALL rule every color of a row that scored nothing out of every
-slot, saying none of its colors can be in the answer. It SHALL rule each
-color of a row that scored no black pegs out of the slot it was guessed in,
-saying none can be where it was guessed. It SHALL rule every color a row does
-not hold out of every slot when every peg of the row scored, saying the
-answer can only use its colors.
+Guess's description SHALL state, as its techniques and in this order: a row
+that scored nothing, a row with no black pegs, a row whose every peg scored, a
+color used once where no color repeats, black pegs with nowhere else to go,
+black pegs already accounted for, and a whole score already accounted for. Each
+SHALL strike colors from the player's notes, leaning on the notes as written
+and on no answer.
 
 #### Scenario: A row that scored nothing
 
 - **WHEN** the only scored row is `1, 1, 2, 2` with no black and no white pegs
-- **THEN** the first step rules colors 1 and 2 out of all four answer slots,
-  and says the striped row scored nothing
+- **THEN** the first step strikes colors 1 and 2 from all four squares of the
+  answer row, and stripes that row
 
-### Requirement: Hint: A score the settled slots account for rules out the rest
+### Requirement: Hint: The suggested guess is said in one of four ways, over the row
 
-A slot is settled when the rows prove it can hold one color only. Where the
-slots settled on a row's own pegs number as many as its black pegs, the hint
-SHALL rule the row's other pegs out of the slots they were guessed in. Where
-settled slots account for a row's whole score, it SHALL rule each color the
-row holds more of than they do out of every slot not settled on it.
-
-#### Scenario: A settled slot holds the row's one black
-
-- **WHEN** a row scored one black peg and a slot is already settled on the
-  color that row guessed there
-- **THEN** a step says the outlined slot accounts for the striped row's black
-  peg, so its other pegs are misplaced
-
-### Requirement: Hint: A settled color is out of the other slots, and forced blacks settle theirs
-
-Where repeats are off, the hint SHALL rule a settled slot's color out of
-every other slot, outlining the slot and reading no row. Where a row has
-exactly as many pegs still possible in the slots they were guessed in as it
-scored black, the hint SHALL settle each of those slots on its peg's color,
-outlining them and striping the row.
-
-#### Scenario: One black and one peg that can still be right
-
-- **WHEN** a row scored one black peg, and what the rows already prove leaves
-  only one of its pegs possible in the slot it was guessed in
-- **THEN** a step says the striped row's 1 black can only be in the outlined
-  slot, so that peg is right, and rules the slot's other remaining colors out
-  of it
-
-#### Scenario: The player's own marks are not leaned on
-
-- **WHEN** the player has ruled colors out of the answer row that the scored
-  rows do not prove are out
-- **THEN** no reading counts a slot as settled because of them
-
-### Requirement: Hint: Guess's readings are tried in one order
-
-The hint SHALL take, until none applies, the first reading in this order: a
-row that scored nothing, a row with no black pegs, a row whose every peg
-scored; then a settled color under no repeats; then blacks that can only be
-in certain slots, blacks already accounted for, and a whole score already
-accounted for. Within a reading it SHALL read the rows oldest first. Only
-when no reading applies SHALL it choose the guess.
-
-#### Scenario: Two rows, each with a reading
-
-- **WHEN** the first scored row has no black pegs and the second scored
-  nothing at all
-- **THEN** the first step reads the second row, since a row that scored
-  nothing is read before a row with no black pegs
-
-### Requirement: Hint: The suggested guess is said in one of four ways
-
-When one answer fits the scores, the step SHALL say so and give it as forced.
-With no row scored it SHALL say so and the most the guess can leave; with
-repeats on, that guess is two pegs of each color in turn from four pegs up,
-one of each below. Otherwise it SHALL say how many answers fit, that the
-framed colors are one, and the most the guess can leave. Answers too many to
-count, even on the first row, SHALL get the first guess that fits, offered
-only as one of those that can win.
+The suggestion's words SHALL be one of four: that nothing is scored yet, with
+the most the guess can leave; how many answers fit, that the ringed colors are
+one, and the most the guess can leave; that only one answer fits; or, where the
+answers are too many to count, that only guesses which fit every score can win.
 
 #### Scenario: The opening of a Standard board
 
 - **WHEN** a hint is asked on a fresh board under `c6p4g10Bm`
-- **THEN** its one step is the guess `1, 1, 2, 2`, and it reads `Nothing is
-  scored yet. Guess the framed colors: whatever they score, at most 256 of the
-  1296 answers will be left.`
+- **THEN** its one step is the guess `1, 1, 2, 2`, and its words say that at
+  most 256 of the 1296 answers will be left
 
-#### Scenario: A fresh board with too many answers to count
+### Requirement: Hint: Following the hint wins on the presets
 
-- **WHEN** a hint is asked on a fresh board of ten colors and five pegs with
-  repeats allowed
-- **THEN** its one step is the guess `1, 1, 1, 1, 1`, and it reads `Only
-  guesses that fit every score so far can win. One of them: guess the framed
-  colors.`
+A player who applies the first step of a freshly computed hint until the game
+ends SHALL win within the row limit on the presets.
+
+#### Scenario: A Standard answer
+
+- **WHEN** a Standard board is played by the hint alone
+- **THEN** it is won within ten rows
 
 ### Requirement: Status bar: Guess says why a row will not go
 
@@ -735,79 +502,15 @@ revealed.`
 - **THEN** the status bar reads `Out of guesses: the answer is revealed.`,
   with no word of the engine's before it
 
-### Requirement: Look: The board draws no palette column
+### Requirement: Look: Guess's answer row is the board's squares
 
-The board SHALL NOT draw a palette column: the key panel already says what a
-column of colors would. The board's width SHALL carry no term for a palette, and
-its height SHALL be that of the guess rows and the answer row, never the greater
-of the rows and a column.
+Below the rows, Guess SHALL draw one square for each peg of the answer, holding
+a small piece for every color the player has not ruled out there, each color in
+the same place in every square. The suggestion of a hint SHALL be shown in the
+squares of the row being written, a ringed piece of the suggested color in
+each.
 
-#### Scenario: The board has no palette to tap
+#### Scenario: A ruled-out color
 
-- **WHEN** the board is tapped to the left of the guess rows
-- **THEN** no move and no UI update is produced, and the working row is
-  unchanged
-
-### Requirement: Look: Guess draws an answer row of the colors still possible
-
-Guess SHALL draw an answer row below the guess rows while the game is in play,
-1.5 tiles tall: one slot per peg of the hidden combination, each a dark well
-divided into one cell per color, in keypad order and in the same place in every
-slot. A color still possible in a slot SHALL be a solid block inset in its
-cell, with no outline; a color ruled out of the slot SHALL be drawn as nothing.
-The reveal SHALL replace the row when the game ends.
-
-#### Scenario: A ruled-out color is drawn as nothing
-
-- **WHEN** the answer row is drawn on a fresh Standard board
-- **THEN** there is one block per color per slot, and a slot with a color ruled
-  out draws one block fewer
-
-### Requirement: Look: The answer row's blocks stay legible
-
-The well SHALL be darker than every peg color in both color schemes, so that no
-block can sink into it and read as ruled out. The cell grid SHALL be the one
-giving the largest cell, fewest wasted cells among equals. A block SHALL be
-small enough never to read as a peg. With labels on, a block SHALL carry its
-color's digit.
-
-#### Scenario: Six colors in a slot
-
-- **WHEN** the answer row is drawn on a fresh Standard board
-- **THEN** each slot's cells are two across and three down, and each block is
-  under half a tile across
-
-### Requirement: Look: Guess draws an empty hole as quiet surface
-
-`redraw` SHALL draw an empty peg hole, and an empty feedback hole, as the
-collection's cell surface inside a rim in the surface's grid line, so that the
-pegs are the color on the board and an empty hole is where a peg goes and no
-state of its own. The ten peg colors, the black and white feedback pegs, the
-wash that lights a row ready to be scored, the held-peg bar and the answer
-row's well SHALL keep their own colors.
-
-#### Scenario: An empty hole recedes
-
-- **WHEN** a board with rows not yet reached is drawn
-- **THEN** each of their holes is filled in the cell surface and rimmed in the
-  grid line
-- **AND** no empty hole is outlined in ink
-
-#### Scenario: A peg keeps its color and its outline
-
-- **WHEN** a row holds pegs
-- **THEN** each peg is filled in its own color and outlined in ink
-
-### Requirement: Look: Guess's win flash sweeps the whole board
-
-The win flash SHALL light every peg position of the board: each guess row's,
-played or not, and the answer's, counted as the row under the last guess. Empty holes light because a quick win leaves the winning row
-and the answer a board apart. The feedback pegs SHALL not be lit.
-
-#### Scenario: A win on the first guess
-
-- **WHEN** the first guess is the answer and frames of the flash are drawn
-  from start to end
-- **THEN** the highlight sets off from the answer's first peg, crosses the
-  empty rows, and ends on the last peg of the first row, with something lit at
-  every frame between
+- **WHEN** a color is ruled out of a square
+- **THEN** the square draws every other color's piece and not that one

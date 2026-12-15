@@ -1,6 +1,6 @@
 ## Next
 
-3.4, the owner's answer; then 3.1's verdict on cost, and archive.
+Nothing: archived.
 
 ## 1. Design
 
@@ -91,7 +91,7 @@ starts.
 
 ## 3. Judged
 
-- [ ] 3.1 The family judged (design.md § "The figures (3.1)"), against a
+- [x] 3.1 The family judged (design.md § "The figures (3.1)"), against a
       worktree of the baseline; `test:hint-sweeps` and the gate pass; the
       route's task 1.7 taken up. Done 2026-12-15 but the verdict on cost,
       which is 3.4's. It found Guess's Super walk dearer than the bar allows
@@ -100,7 +100,7 @@ starts.
       are level with the hand-written game's, far under 3.1's bar (the commit).
 - [x] 3.3 Mines' large-board hint walk, cheapened at the same steps and tries
       (2026-12-15): eight `16x30n99` walks from 35 to 21 G instructions.
-- [ ] 3.4 **For the owner, before 3.1's verdict on cost.** The `16x30n99`
+- [x] 3.4 **Accepted by the owner, 2026-12-15: judge by presses.** The `16x30n99`
       hint walk is still past the bar: median 150 ms against the hand-written
       game's 21 (`compare-cost --quick --times 12`; it was about 310). A
       player waits for a press, not a walk, and on 8 boards of each of

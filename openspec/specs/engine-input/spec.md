@@ -651,39 +651,6 @@ the other.
   fill in the other
 - **THEN** the key's label is inked to contrast with whichever fill it has
 
-### Requirement: A color keypad is built by the shared builder
-
-A keypad of color keys SHALL be built by the shared builder beside
-`digitKeys`, `colorKeys`, and SHALL NOT be spelled out in the game: the button
-codes are the decimal-digit fact, which the engine states exactly once and no
-game restates.
-
-#### Scenario: A four-color game builds its keypad
-
-- **WHEN** a game builds its keypad with `colorKeys(4, firstColor)`
-- **THEN** the keys send `'1'`–`'4'`, each carrying the swatch of its color in
-  turn, and the clear key after them carries none
-
-### Requirement: A color keypad may spell its tenth value zero
-
-The engine SHALL offer a color keypad whose tenth key is `'0'`
-(`colorKeysZeroIsTen`) alongside the one whose tenth key is `'a'`, and a game
-SHALL choose between them and SHALL NOT spell either set of button codes
-itself. A game that can go past ten values reads `'a'`; one whose colors stop
-at ten reads `'0'`, which `digitOf` answers as zero. The builder SHALL be keyed
-on there being a tenth value, not on the tenth entry existing: at nine values
-that entry is the clear key.
-
-#### Scenario: Ten values put zero last and keep Clear
-
-- **WHEN** a zero-is-ten color keypad is built for ten values
-- **THEN** its tenth key sends `'0'` and the clear key is still the last entry
-
-#### Scenario: Nine values are the ordinary keypad
-
-- **WHEN** the same builder is asked for nine values
-- **THEN** the keys are `'1'`–`'9'` and the clear key is untouched
-
 ### Requirement: The engine owns the select-or-drag gesture, and the game supplies only what is about its puzzle
 
 The note-taking cell SHALL provide the two arms a gesture ends in, so a game
