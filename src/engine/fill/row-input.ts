@@ -161,55 +161,51 @@ export function rowPlay<C extends Clues<C> & object>(
     return UI_UPDATE;
   };
 
-  const interpretMove: Reads<C> = (b, fillUi, ds, p, raw) => {
-    const ui = fillUi as RowUi;
+  /** A press of either button on the row, the submit button or a square of
+   * the grid: a square of the row frames it, the right button holds it, and
+   * one of the grid's top row frames it for notes. */
+  const pressAt = (
+    b: FillBoard<C>,
+    ui: RowUi,
+    ds: Parameters<Reads<C>>[2],
+    p: Point,
+    raw: number,
+  ): FillMove | null | UiUpdate => {
     const button = stripModifiers(raw);
-    if (rowOutcome(rows, b) !== "ongoing") {
-      // A finished board still takes the keys that only change how it looks.
-      const looks = reads(b, ui, ds, p, raw);
-      return looks === UI_UPDATE && !isCursorMove(button) ? looks : null;
-    }
     const w = b.w;
-    // A row scored by place with no notes has one action a square.
-    if (button === RIGHT_BUTTON && placed && !noted) return null;
-    if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
-      const press = render.rowPress(b, ds, p);
-      if (press === null) return null;
-      if ("submit" in press) return send(b, ui);
-      if ("grid" in press) {
-        const origin = render.origin(ds.tileSize, b);
-        const x = fromCoord(press.grid.x, ds.tileSize, origin);
-        const y = fromCoord(press.grid.y, ds.tileSize, origin);
-        if (y !== 0 || x < 0 || x >= w) return reads(b, ui, ds, press.grid, raw);
-        const away = chosen(ui, x, true);
-        Object.assign(ui.cursor, { x, y: 0, visible: !away });
-        ui.cursorFromKeyboard = false;
-        ui.pencilMode = true;
-        return UI_UPDATE;
-      }
-      if (button === RIGHT_BUTTON && !placed) {
-        ui.pencilMode = false;
-        return hold(ui, press.slot);
-      }
-      const away = chosen(ui, press.slot, false);
-      ui.pencilMode = false;
-      Object.assign(ui.cursor, { x: press.slot, y: 0, visible: !away });
+    const press = render.rowPress(b, ds, p);
+    if (press === null) return null;
+    if ("submit" in press) return send(b, ui);
+    if ("grid" in press) {
+      const origin = render.origin(ds.tileSize, b);
+      const x = fromCoord(press.grid.x, ds.tileSize, origin);
+      const y = fromCoord(press.grid.y, ds.tileSize, origin);
+      if (y !== 0 || x < 0 || x >= w) return reads(b, ui, ds, press.grid, raw);
+      const away = chosen(ui, x, true);
+      Object.assign(ui.cursor, { x, y: 0, visible: !away });
       ui.cursorFromKeyboard = false;
+      ui.pencilMode = true;
       return UI_UPDATE;
     }
-    if (button === PENCIL_MODE_BUTTON) {
-      if (!noted) return null;
-      ui.pencilMode = !ui.pencilMode;
-      // Notes go in a square, and the submit button is not one.
-      if (ui.pencilMode && ui.cursor.x >= w) ui.cursor.x = w - 1;
-      return UI_UPDATE;
+    if (button === RIGHT_BUTTON && !placed) {
+      ui.pencilMode = false;
+      return hold(ui, press.slot);
     }
-    if (isCursorMove(button)) {
-      ui.cursorFromKeyboard = true;
-      const max = w + (ui.ready && !ui.pencilMode && !placed ? 1 : 0);
-      return moveCursor(ui.cursor, button, max, 1) ? UI_UPDATE : null;
-    }
-    if (button === SUBMIT_BUTTON) return send(b, ui);
+    const away = chosen(ui, press.slot, false);
+    ui.pencilMode = false;
+    Object.assign(ui.cursor, { x: press.slot, y: 0, visible: !away });
+    ui.cursorFromKeyboard = false;
+    return UI_UPDATE;
+  };
+
+  /** Enter and the second select key: send the row, switch notes, or hold
+   * the square framed. */
+  const selectKey = (
+    b: FillBoard<C>,
+    ui: RowUi,
+    button: number,
+  ): FillMove | null | UiUpdate => {
+    const w = b.w;
     if (button === CURSOR_SELECT) {
       // With no notes to switch, Enter sends wherever the frame is: a player
       // types a word and presses Enter.
@@ -220,12 +216,23 @@ export function rowPlay<C extends Clues<C> & object>(
       ui.pencilMode = !ui.pencilMode;
       return UI_UPDATE;
     }
-    if (button === CURSOR_SELECT2) {
-      if (placed || ui.cursor.x >= w) return null;
-      ui.cursor.visible = true;
-      return hold(ui, ui.cursor.x);
-    }
-    if (ui.pencilMode) return reads(b, ui, ds, p, raw);
+    // The second select key holds the square framed.
+    if (placed || ui.cursor.x >= w) return null;
+    ui.cursor.visible = true;
+    return hold(ui, ui.cursor.x);
+  };
+
+  /** A key that writes the row: Backspace, or a value typed into the square
+   * framed or the first one empty. */
+  const typeKey = (
+    b: FillBoard<C>,
+    ui: RowUi,
+    ds: Parameters<Reads<C>>[2],
+    p: Point,
+    raw: number,
+  ): FillMove | null | UiUpdate => {
+    const button = stripModifiers(raw);
+    const w = b.w;
     if (erases(button)) {
       // A held value was carried over rather than typed, so Backspace walks
       // past it.
@@ -251,6 +258,38 @@ export function rowPlay<C extends Clues<C> & object>(
     // it: declined, it would reach the app's one-letter shortcuts, and an N
     // typed past the end of a word would deal a new game.
     return keyboard ? UI_UPDATE : null;
+  };
+
+  const interpretMove: Reads<C> = (b, fillUi, ds, p, raw) => {
+    const ui = fillUi as RowUi;
+    const button = stripModifiers(raw);
+    if (rowOutcome(rows, b) !== "ongoing") {
+      // A finished board still takes the keys that only change how it looks.
+      const looks = reads(b, ui, ds, p, raw);
+      return looks === UI_UPDATE && !isCursorMove(button) ? looks : null;
+    }
+    const w = b.w;
+    // A row scored by place with no notes has one action a square.
+    if (button === RIGHT_BUTTON && placed && !noted) return null;
+    if (button === LEFT_BUTTON || button === RIGHT_BUTTON)
+      return pressAt(b, ui, ds, p, raw);
+    if (button === PENCIL_MODE_BUTTON) {
+      if (!noted) return null;
+      ui.pencilMode = !ui.pencilMode;
+      // Notes go in a square, and the submit button is not one.
+      if (ui.pencilMode && ui.cursor.x >= w) ui.cursor.x = w - 1;
+      return UI_UPDATE;
+    }
+    if (isCursorMove(button)) {
+      ui.cursorFromKeyboard = true;
+      const max = w + (ui.ready && !ui.pencilMode && !placed ? 1 : 0);
+      return moveCursor(ui.cursor, button, max, 1) ? UI_UPDATE : null;
+    }
+    if (button === SUBMIT_BUTTON) return send(b, ui);
+    if (button === CURSOR_SELECT || button === CURSOR_SELECT2)
+      return selectKey(b, ui, button);
+    if (ui.pencilMode) return reads(b, ui, ds, p, raw);
+    return typeKey(b, ui, ds, p, raw);
   };
 
   const newUi = (b: FillBoard<C>, ui: FillUi): FillUi =>

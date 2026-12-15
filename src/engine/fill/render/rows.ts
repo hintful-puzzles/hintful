@@ -304,6 +304,107 @@ export function rowRender<C extends Clues<C>>(
   };
 
   /** What a frame's rows are read from. */
+  /** The first frame's background: the whole canvas, or with a grid of
+   * notes, all but the grid, which clears its own. */
+  const clearAround = (
+    dr: GameDrawing,
+    canvas: Size,
+    band: number,
+    inner: Size,
+  ): void => {
+    const cleared = noted
+      ? [
+          { x: 0, y: 0, w: canvas.w, h: band },
+          { x: inner.w, y: band, w: canvas.w - inner.w, h: inner.h },
+        ]
+      : [{ x: 0, y: 0, ...canvas }];
+    for (const r of cleared) {
+      dr.drawRect(r, COL_BACKGROUND);
+      dr.drawUpdate(r);
+    }
+  };
+
+  /**
+   * The grid of notes below the rows, and the notes mode indicator. The grid
+   * is the row below the last, for the win flash's sweep, and the cursor is
+   * on it in notes mode alone. A suggested row is rung where it is to be
+   * written, so the grid shows no hint then.
+   */
+  const redrawGrid = (
+    dr: GameDrawing,
+    ds: RowDrawState,
+    frame: Parameters<FillRender<C>["redraw"]>[2],
+    canvas: Size,
+    suggesting: boolean,
+  ): void => {
+    const { state: b, ui, flash } = frame;
+    const ts = ds.tileSize;
+    const limit = rowLimit(rows, b);
+    const inNotes = ui.pencilMode === true;
+    const below: Flash = {
+      time: flash.time,
+      winning: flash.winning,
+      win: (position) => flash.win(position - limit),
+    };
+    // Held as already shown, so the grid draws none partway down.
+    ds.pencilModeShown = inNotes;
+    grid.redraw(shiftedDrawing(dr, bandOf(ts, limit)), ds, {
+      ...frame,
+      state: answered(b),
+      hint: suggesting ? undefined : frame.hint,
+      prev: frame.prev === null ? null : answered(frame.prev),
+      flash: below,
+      ui: inNotes ? ui : { ...ui, cursor: { ...ui.cursor, visible: false } },
+    });
+    repaintPencilIndicator(
+      dr,
+      ds.indicator,
+      inNotes,
+      pencilIndicatorBox(canvas, ts),
+      cx.pal.PENCIL_STYLE,
+    );
+  };
+
+  /** What a row's end shows: its score once written, or its button. */
+  interface RowEnd {
+    readonly exact: number;
+    readonly total: number;
+    readonly ready: boolean;
+    readonly here: boolean;
+    readonly striped: boolean;
+  }
+
+  /** Past row `r`'s squares: a written row's score, or the row's button,
+   * repainted when what it shows changes. */
+  const paintRowEnd = (
+    pen: Pen,
+    b: FillBoard<C>,
+    cache: TileCache,
+    first: boolean,
+    r: number,
+    kind: number,
+    end: RowEnd,
+  ): void => {
+    const { dr, ts } = pen;
+    const { exact, total, ready, here, striped } = end;
+    // The score's two counts are each at most the squares of a row.
+    const key =
+      kind |
+      (ready ? 4 : 0) |
+      (here ? 8 : 0) |
+      (striped ? 16 : 0) |
+      (exact << 5) |
+      (total << 18);
+    if (!cache.changed(r * (b.w + 1) + b.w, key) && !first) return;
+    const at = squareOf(b, ts, b.w, r);
+    const clear = { x: at.x, y: at.y, w: sideOf(ts, b.w) + 1, h: pitchOf(ts) };
+    dr.drawRect(clear, COL_BACKGROUND);
+    if (striped) dr.drawHatch(at, hatchPeriod(ts));
+    if (kind === WRITING) paintButton(pen, ready, here, at);
+    else if (kind === WRITTEN) paintScore(pen, exact, total, b.w, at);
+    dr.drawUpdate(clear);
+  };
+
   interface Shown {
     readonly written: readonly (readonly number[])[];
     readonly over: boolean;
@@ -426,50 +527,17 @@ export function rowRender<C extends Clues<C>>(
         ts,
       );
       const canvas = canvasOf(ts, b.w, limit, inner);
-      if (first) {
-        const cleared = noted
-          ? [
-              { x: 0, y: 0, w: canvas.w, h: band },
-              { x: inner.w, y: band, w: canvas.w - inner.w, h: inner.h },
-            ]
-          : [{ x: 0, y: 0, ...canvas }];
-        for (const r of cleared) {
-          dr.drawRect(r, COL_BACKGROUND);
-          dr.drawUpdate(r);
-        }
-      }
+      if (first) clearAround(dr, canvas, band, inner);
 
       // The grid is the row below the last, for the win flash's sweep. The
       // cursor is on it in notes mode alone.
-      const below: Flash = {
-        time: flash.time,
-        winning: flash.winning,
-        win: (position) => flash.win(position - limit),
-      };
       const inNotes = ui.pencilMode === true;
       // A suggested row is rung where it is to be written, at a size its ring
       // can go round, and nowhere on the grid.
       const move = frame.hint?.move;
       const suggested = move !== undefined && "row" in move ? move.row : undefined;
-      if (noted) {
-        // Held as already shown, so the grid draws none partway down.
-        ds.pencilModeShown = inNotes;
-        grid.redraw(shiftedDrawing(dr, band), ds, {
-          ...frame,
-          state: answered(b),
-          hint: suggested === undefined ? frame.hint : undefined,
-          prev: frame.prev === null ? null : answered(frame.prev),
-          flash: below,
-          ui: inNotes ? ui : { ...ui, cursor: { ...ui.cursor, visible: false } },
-        });
-        repaintPencilIndicator(
-          dr,
-          (ds as RowDrawState).indicator,
-          inNotes,
-          pencilIndicatorBox(canvas, ts),
-          cx.pal.PENCIL_STYLE,
-        );
-      }
+      if (noted)
+        redrawGrid(dr, ds as RowDrawState, frame, canvas, suggested !== undefined);
 
       const written = writtenRows(rows, b);
       const over = rowOutcome(rows, b) !== "ongoing";
@@ -537,29 +605,14 @@ export function rowRender<C extends Clues<C>>(
           dr.drawUpdate(clear);
         }
 
-        // Past the squares: a written row's score, or the row's button.
-        if (pegs === undefined) continue;
-        const exact = kind === WRITTEN ? records[pegs.exact][r] : 0;
-        const total = kind === WRITTEN ? records[pegs.total][r] : 0;
-        const ready = kind === WRITING && ui.ready === true;
-        const here = kind === WRITING && cursor === b.w;
-        const striped = read.has(r);
-        // The score's two counts are each at most the squares of a row.
-        const key =
-          kind |
-          (ready ? 4 : 0) |
-          (here ? 8 : 0) |
-          (striped ? 16 : 0) |
-          (exact << 5) |
-          (total << 18);
-        if (!cache.changed(r * (b.w + 1) + b.w, key) && !first) continue;
-        const at = squareOf(b, ts, b.w, r);
-        const clear = { x: at.x, y: at.y, w: sideOf(ts, b.w) + 1, h: pitchOf(ts) };
-        dr.drawRect(clear, COL_BACKGROUND);
-        if (striped) dr.drawHatch(at, hatchPeriod(ts));
-        if (kind === WRITING) paintButton(pen, ready, here, at);
-        else if (kind === WRITTEN) paintScore(pen, exact, total, b.w, at);
-        dr.drawUpdate(clear);
+        if (pegs !== undefined)
+          paintRowEnd(pen, b, cache, first, r, kind, {
+            exact: kind === WRITTEN ? records[pegs.exact][r] : 0,
+            total: kind === WRITTEN ? records[pegs.total][r] : 0,
+            ready: kind === WRITING && ui.ready === true,
+            here: kind === WRITING && cursor === b.w,
+            striped: read.has(r),
+          });
       }
     },
   };

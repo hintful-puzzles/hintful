@@ -49,11 +49,8 @@ import {
   type SequenceFacts,
   segmentsAt,
 } from "./sequence.ts";
-import {
-  type SequenceLayout,
-  type SequenceRender,
-  sequenceRender,
-} from "./sequence-render.ts";
+import type { SequenceLayout } from "./sequence-geometry.ts";
+import { type SequenceRender, sequenceRender } from "./sequence-render.ts";
 import {
   arrowWay,
   backtrack,
@@ -106,6 +103,297 @@ interface SequenceInput<C, D> {
   gesture(board: FillBoard<C>, ui: FillUi, ds: D, move: Edit): PointerAction[];
 }
 
+/** One press or drag of a button on square `i`, or the keyboard's, with
+ * what it reads of the board and the `Ui`. */
+interface Pressing<C> {
+  readonly board: FillBoard<C>;
+  readonly ui: FillUi;
+  readonly i: number;
+  readonly button: number;
+  readonly keyboard: boolean;
+  readonly read: Read;
+  readonly s: SequenceUi;
+  /** The number on square `i`, 0 where there is none. */
+  readonly n: number;
+  /** The number held, 0 where none is or an arrow is. */
+  readonly start: number;
+}
+
+const placeAt = (c: number, v: number): Edit => ({ set: [c, v] });
+
+/** Square `c` emptied, its lines taken up with it. */
+const clearAt = <C>({ read: { joins, f } }: Pressing<C>, c: number): Edit => ({
+  set: [c, 0],
+  part: linesAt(joins, f, c).flatMap((q) => [c, q]),
+});
+
+/** A line from the square held to `to`, or its taking up where they are
+ * joined. */
+const lineTo = <C>({ read: { joins, f }, s }: Pressing<C>, to: number): Edit =>
+  joined(joins, f.w * f.h, s.held, to)
+    ? { part: [s.held, to] }
+    : { join: [s.held, to] };
+
+/** Whether an arrow held drops its number on the empty square pressed. */
+const canDrop = <C>({ read: { f }, s, i, n }: Pressing<C>): boolean =>
+  n === 0 && s.fromArrow && f.open(i) && onArrowLine(s.held, i, f.w, f.h);
+
+/** Whether the press places the number selected on the empty square beside
+ * the one held: a square no offer beside it rules the number out of. */
+function placesNext<C>({ read: { f, at, offers }, s, i, n }: Pressing<C>): boolean {
+  if (n !== 0 || !f.open(i) || s.fromArrow || s.select <= 0) return false;
+  if (at[s.select] !== NOWHERE || s.held < 0 || !f.steps[s.held].includes(i))
+    return false;
+  const offer = offers.get(i);
+  return !offer || offer.next === s.select || offer.prev === s.select;
+}
+
+/** The number selected, placed beside the one held: held next, past any run
+ * already placed beyond it, and pressed again to go round below it. */
+function placeNext<C>(p: Pressing<C>): Edit | null {
+  const { ui, i, keyboard, read, s, start } = p;
+  const { f, at, values, joins } = read;
+  if (segmentsAt(values, joins, f, i) === 2) return null;
+  const placed = s.select;
+  const dir = s.dir;
+  const anchor = s.held;
+  const move = placeAt(i, placed);
+  s.tapCycle =
+    start > 1 && placed === start + 1 && at[start - 1] === NOWHERE
+      ? { cell: i, anchor, n: start }
+      : null;
+  s.held = i;
+  // Past a run already placed, the number after it is the next one open.
+  if (s.skipRuns && dir !== 0) {
+    let edge = placed;
+    while (edge + dir >= 1 && edge + dir <= f.last && at[edge + dir] >= 0) edge += dir;
+    if (edge !== placed) s.held = at[edge];
+  }
+  if (!keyboard) hideCursor(ui.cursor);
+  return move;
+}
+
+/** A drag from an arrow, which guides along the arrow's line. */
+function guideArrow<C>({ read: { f }, s, i }: Pressing<C>): null {
+  const { dx, dy } = arrowWay(s.held, f.w, f.h);
+  s.guide = {
+    column: dx === 0 ? -1 : i % f.w,
+    row: dy === 0 ? -1 : Math.floor(i / f.w),
+  };
+  return null;
+}
+
+/** Whether square `i` holds a number already in sequence with the one held,
+ * as far as the selection runs either way. */
+const inSequence = <C>({ s, n, start }: Pressing<C>): boolean =>
+  n > 0 &&
+  start > 0 &&
+  ((n > start && s.next.connected && n <= s.next.n) ||
+    (n < start && s.prev.connected && n >= s.prev.n));
+
+/** A press or drag that goes on from the square held. */
+function onward<C>(p: Pressing<C>): Edit | null {
+  const { ui, i, button, keyboard, read, s, n } = p;
+  const { f } = read;
+  if (s.again !== i) s.again = -1;
+  if (s.fromArrow && button === LEFT_DRAG) return guideArrow(p);
+  // A drag along numbers already in sequence takes the selection along.
+  if (inSequence(p)) {
+    s.held = i;
+    seek(read, s);
+    hideCursor(ui.cursor);
+    return null;
+  }
+  if (placesNext(p)) return placeNext(p);
+  if (keyboard && s.dir === 0 && mayLine(read, s.held, i)) {
+    const move = lineTo(p, i);
+    s.held = i;
+    return move;
+  }
+  if (n === 0 && f.open(i) && button === LEFT_BUTTON) {
+    release(s);
+    ui.cursor.x = i % f.w;
+    ui.cursor.y = Math.floor(i / f.w);
+    ui.cursor.visible = true;
+    ui.cursorFromKeyboard = keyboard;
+    s.held = i;
+    backtrack(read, s);
+    return null;
+  }
+  if (s.dir === 0 && !s.fromArrow && mayLine(read, s.held, i)) {
+    const move = lineTo(p, i);
+    s.held = i;
+    hideCursor(ui.cursor);
+    return move;
+  }
+  return null;
+}
+
+/** Square `i` emptied by the right button, where it holds what can be. */
+const rub = <C>(p: Pressing<C>): Edit | null => {
+  const { board, read, s, i, n } = p;
+  return s.typingCell < 0 &&
+    read.f.open(i) &&
+    !board.fixed[i] &&
+    (n !== 0 || linesAt(read.joins, read.f, i).length > 0)
+    ? clearAt(p, i)
+    : null;
+};
+
+/** A square pressed again after a number was placed on it: the number
+ * below the one it follows, then empty; `null` where the press is
+ * none of these. */
+function pressedAgain<C>(p: Pressing<C>, cycle: SequenceUi["tapCycle"]): Edit | null {
+  const { i, read, s, n } = p;
+  if (cycle?.cell !== i || read.values[cycle.anchor] !== cycle.n) return null;
+  const lower = cycle.n - 1;
+  if (n === cycle.n + 1 && read.at[lower] === NOWHERE) {
+    s.again = -1;
+    s.tapCycle = cycle;
+    s.held = i;
+    return placeAt(i, lower);
+  }
+  if (n === lower) {
+    s.again = -1;
+    s.held = cycle.anchor;
+    return clearAt(p, i);
+  }
+  return null;
+}
+
+/** The left button pressed on square `i`. */
+function leftPress<C>(p: Pressing<C>, cycle: SequenceUi["tapCycle"]): Edit | null {
+  const { i, keyboard, read, s, n } = p;
+  const { f, at } = read;
+  s.again = s.held === i ? i : -1;
+  // Pressed again: the number above, then the one below, then empty.
+  const again = pressedAgain(p, cycle);
+  if (again !== null) return again;
+  const arrow = f.arrows.get(i);
+  if (arrow !== undefined && at[arrow.n] === NOWHERE) {
+    release(s);
+    s.held = i;
+    s.fromArrow = true;
+    s.select = arrow.n;
+    return null;
+  }
+  if (!f.open(i)) {
+    release(s);
+    return null;
+  }
+  if (n > 0) {
+    if (keyboard && !s.fromArrow && mayLine(read, s.held, i)) {
+      const move = lineTo(p, i);
+      s.held = i;
+      return move;
+    }
+    // One already selected keeps what it offers, so that a drag from it
+    // places that and a release can turn it round.
+    if (s.held !== i) {
+      release(s);
+      s.held = i;
+      seek(read, s);
+    }
+    return null;
+  }
+  if (canDrop(p)) {
+    const v = s.select;
+    release(s);
+    s.held = i;
+    return placeAt(i, v);
+  }
+  return onward(p);
+}
+
+/** The left button released on square `i`. */
+function leftRelease<C>(p: Pressing<C>): Edit | null {
+  const { ui, i, read, s, n } = p;
+  const { at } = read;
+  s.guide = { column: -1, row: -1 };
+  if (
+    s.again === i &&
+    n > 1 &&
+    s.select === n + 1 &&
+    at[n - 1] === NOWHERE &&
+    at[n + 1] === NOWHERE
+  ) {
+    // A second press on a number with neither neighbor placed offers the
+    // one below, and a third lets it go.
+    s.dir = -1;
+    s.select = n - 1;
+    s.again = -1;
+    return null;
+  }
+  if (s.again === i) {
+    release(s);
+    if (!ui.cursorFromKeyboard) hideCursor(ui.cursor);
+    return null;
+  }
+  if (canDrop(p)) {
+    const v = s.select;
+    release(s);
+    return placeAt(i, v);
+  }
+  return null;
+}
+
+/** The right button pressed on square `i`: round the two numbers it can
+ * take, or empty. */
+function rightPress<C>(p: Pressing<C>): Edit | null {
+  const { board, i, read, s, n } = p;
+  const pair = twoFor(board, read, s, i);
+  if (pair !== null) {
+    const [low, high] = pair;
+    if (n !== high) return placeAt(i, n === low ? high : low);
+    // Hold the number the two sit either side of, so that the next press
+    // starts round again.
+    const middle = (low + high) / 2;
+    const anchor = Number.isInteger(middle) ? read.at[middle] : NOWHERE;
+    if (anchor >= 0 && read.f.steps[anchor].includes(i)) s.held = anchor;
+    return clearAt(p, i);
+  }
+  if (n === 0 || board.fixed[i]) release(s);
+  return rub(p);
+}
+
+/** The two numbers the right button goes round on square `i`, lower first,
+ * or `null` where it has no two: those either side of a number held beside
+ * it, those a line's end counts to, or its own and the one across the only
+ * number beside it in sequence. */
+function twoFor<C>(
+  board: FillBoard<C>,
+  read: Read,
+  s: SequenceUi,
+  i: number,
+): readonly [number, number] | null {
+  const { f, at, values, offers } = read;
+  if (!f.open(i) || board.fixed[i]) return null;
+  const v = numberAt(values, f, i);
+  const free = (c: number): boolean =>
+    c >= 1 && c <= f.last && (at[c] === NOWHERE || at[c] === i);
+  const pair = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
+  const held = s.fromArrow ? 0 : numberAt(values, f, s.held);
+  if (held > 0 && f.steps[s.held].includes(i)) {
+    if (v === 0 || v === held - 1 || v === held + 1) {
+      const open = [held - 1, held + 1].filter(free);
+      if (open.length === 2) return pair(open[0], open[1]);
+    }
+  }
+  const offer = offers.get(i);
+  if (v === 0 && offer && offer.prev > 0 && offer.next > 0)
+    return offer.prev === offer.next ? null : pair(offer.prev, offer.next);
+  if (v > 0) {
+    const beside = f.steps[i]
+      .map((q) => numberAt(values, f, q))
+      .filter((m) => m > 0 && Math.abs(m - v) === 1);
+    if (beside.length === 1) {
+      const other = 2 * beside[0] - v;
+      if (free(other)) return pair(v, other);
+    }
+  }
+  return null;
+}
+
 function sequenceInput<C, D extends Tiled>(
   module: FillRenderModule<C>,
   drawing: Drawn<C>,
@@ -121,251 +409,25 @@ function sequenceInput<C, D extends Tiled>(
     keyboard: boolean,
   ): Edit | null {
     const read = readOf(module, board);
-    const { f, at, values, offers, joins } = read;
     const s = sequenceUiOf(ui);
-    const n = numberAt(values, f, i);
-    const start = s.fromArrow ? 0 : numberAt(values, f, s.held);
+    const p: Pressing<C> = {
+      board,
+      ui,
+      i,
+      button,
+      keyboard,
+      read,
+      s,
+      n: numberAt(read.values, read.f, i),
+      start: s.fromArrow ? 0 : numberAt(read.values, read.f, s.held),
+    };
     const cycle = s.tapCycle;
     if (button !== LEFT_RELEASE && button !== LEFT_DRAG) s.tapCycle = null;
-
-    const unline = (c: number): number[] => linesAt(joins, f, c).flatMap((p) => [c, p]);
-    const place = (c: number, v: number): Edit => ({ set: [c, v] });
-    const clear = (c: number): Edit => ({ set: [c, 0], part: unline(c) });
-    const line = (to: number): Edit =>
-      joined(joins, f.w * f.h, s.held, to)
-        ? { part: [s.held, to] }
-        : { join: [s.held, to] };
-    const fitsOffer = (v: number): boolean => {
-      const offer = offers.get(i);
-      return !offer || offer.next === v || offer.prev === v;
-    };
-    const canDrop = (): boolean =>
-      n === 0 && s.fromArrow && f.open(i) && onArrowLine(s.held, i, f.w, f.h);
-
-    /** A press or drag that goes on from the square held. */
-    const onward = (): Edit | null => {
-      if (s.again !== i) s.again = -1;
-      if (s.fromArrow && button === LEFT_DRAG) {
-        const { dx, dy } = arrowWay(s.held, f.w, f.h);
-        s.guide = {
-          column: dx === 0 ? -1 : i % f.w,
-          row: dy === 0 ? -1 : Math.floor(i / f.w),
-        };
-        return null;
-      }
-      // A drag along numbers already in sequence takes the selection along.
-      if (
-        n > 0 &&
-        start > 0 &&
-        ((n > start && s.next.connected && n <= s.next.n) ||
-          (n < start && s.prev.connected && n >= s.prev.n))
-      ) {
-        s.held = i;
-        seek(read, s);
-        hideCursor(ui.cursor);
-        return null;
-      }
-      if (
-        n === 0 &&
-        f.open(i) &&
-        !s.fromArrow &&
-        s.select > 0 &&
-        at[s.select] === NOWHERE &&
-        s.held >= 0 &&
-        f.steps[s.held].includes(i) &&
-        fitsOffer(s.select)
-      ) {
-        if (segmentsAt(values, joins, f, i) === 2) return null;
-        const placed = s.select;
-        const dir = s.dir;
-        const anchor = s.held;
-        const move = place(i, placed);
-        s.tapCycle =
-          start > 1 && placed === start + 1 && at[start - 1] === NOWHERE
-            ? { cell: i, anchor, n: start }
-            : null;
-        s.held = i;
-        // Past a run already placed, the number after it is the next one open.
-        if (s.skipRuns && dir !== 0) {
-          let edge = placed;
-          while (edge + dir >= 1 && edge + dir <= f.last && at[edge + dir] >= 0)
-            edge += dir;
-          if (edge !== placed) s.held = at[edge];
-        }
-        if (!keyboard) hideCursor(ui.cursor);
-        return move;
-      }
-      if (keyboard && s.dir === 0 && mayLine(read, s.held, i)) {
-        const move = line(i);
-        s.held = i;
-        return move;
-      }
-      if (n === 0 && f.open(i) && button === LEFT_BUTTON) {
-        release(s);
-        ui.cursor.x = i % f.w;
-        ui.cursor.y = Math.floor(i / f.w);
-        ui.cursor.visible = true;
-        ui.cursorFromKeyboard = keyboard;
-        s.held = i;
-        backtrack(read, s);
-        return null;
-      }
-      if (s.dir === 0 && !s.fromArrow && mayLine(read, s.held, i)) {
-        const move = line(i);
-        s.held = i;
-        hideCursor(ui.cursor);
-        return move;
-      }
-      return null;
-    };
-
-    const rub = (): Edit | null =>
-      s.typingCell < 0 &&
-      f.open(i) &&
-      !board.fixed[i] &&
-      (n !== 0 || linesAt(joins, f, i).length > 0)
-        ? clear(i)
-        : null;
-
-    if (button === LEFT_BUTTON) {
-      s.again = s.held === i ? i : -1;
-      // Pressed again: the number above, then the one below, then empty.
-      if (cycle?.cell === i && values[cycle.anchor] === cycle.n) {
-        const lower = cycle.n - 1;
-        if (n === cycle.n + 1 && at[lower] === NOWHERE) {
-          s.again = -1;
-          s.tapCycle = cycle;
-          s.held = i;
-          return place(i, lower);
-        }
-        if (n === lower) {
-          s.again = -1;
-          s.held = cycle.anchor;
-          return clear(i);
-        }
-      }
-      const arrow = f.arrows.get(i);
-      if (arrow !== undefined && at[arrow.n] === NOWHERE) {
-        release(s);
-        s.held = i;
-        s.fromArrow = true;
-        s.select = arrow.n;
-        return null;
-      }
-      if (!f.open(i)) {
-        release(s);
-        return null;
-      }
-      if (n > 0) {
-        if (keyboard && !s.fromArrow && mayLine(read, s.held, i)) {
-          const move = line(i);
-          s.held = i;
-          return move;
-        }
-        // One already selected keeps what it offers, so that a drag from it
-        // places that and a release can turn it round.
-        if (s.held !== i) {
-          release(s);
-          s.held = i;
-          seek(read, s);
-        }
-        return null;
-      }
-      if (canDrop()) {
-        const v = s.select;
-        release(s);
-        s.held = i;
-        return place(i, v);
-      }
-      return onward();
-    }
-
-    if (button === LEFT_DRAG) return onward();
-
-    if (button === LEFT_RELEASE) {
-      s.guide = { column: -1, row: -1 };
-      if (
-        s.again === i &&
-        n > 1 &&
-        s.select === n + 1 &&
-        at[n - 1] === NOWHERE &&
-        at[n + 1] === NOWHERE
-      ) {
-        // A second press on a number with neither neighbor placed offers the
-        // one below, and a third lets it go.
-        s.dir = -1;
-        s.select = n - 1;
-        s.again = -1;
-        return null;
-      }
-      if (s.again === i) {
-        release(s);
-        if (!ui.cursorFromKeyboard) hideCursor(ui.cursor);
-        return null;
-      }
-      if (canDrop()) {
-        const v = s.select;
-        release(s);
-        return place(i, v);
-      }
-      return null;
-    }
-
-    if (button === RIGHT_BUTTON) {
-      const pair = twoFor(board, read, s, i);
-      if (pair !== null) {
-        const [low, high] = pair;
-        if (n !== high) return place(i, n === low ? high : low);
-        // Hold the number the two sit either side of, so that the next press
-        // starts round again.
-        const middle = (low + high) / 2;
-        const anchor = Number.isInteger(middle) ? at[middle] : NOWHERE;
-        if (anchor >= 0 && f.steps[anchor].includes(i)) s.held = anchor;
-        return clear(i);
-      }
-      if (n === 0 || board.fixed[i]) release(s);
-      return rub();
-    }
-
-    return button === RIGHT_DRAG ? rub() : null;
-  }
-
-  /** The two numbers the right button goes round on square `i`, lower first,
-   * or `null` where it has no two: those either side of a number held beside
-   * it, those a line's end counts to, or its own and the one across the only
-   * number beside it in sequence. */
-  function twoFor(
-    board: FillBoard<C>,
-    read: Read,
-    s: SequenceUi,
-    i: number,
-  ): readonly [number, number] | null {
-    const { f, at, values, offers } = read;
-    if (!f.open(i) || board.fixed[i]) return null;
-    const v = numberAt(values, f, i);
-    const free = (c: number): boolean =>
-      c >= 1 && c <= f.last && (at[c] === NOWHERE || at[c] === i);
-    const pair = (a: number, b: number): [number, number] => (a < b ? [a, b] : [b, a]);
-    const held = s.fromArrow ? 0 : numberAt(values, f, s.held);
-    if (held > 0 && f.steps[s.held].includes(i)) {
-      if (v === 0 || v === held - 1 || v === held + 1) {
-        const open = [held - 1, held + 1].filter(free);
-        if (open.length === 2) return pair(open[0], open[1]);
-      }
-    }
-    const offer = offers.get(i);
-    if (v === 0 && offer && offer.prev > 0 && offer.next > 0)
-      return offer.prev === offer.next ? null : pair(offer.prev, offer.next);
-    if (v > 0) {
-      const beside = f.steps[i]
-        .map((p) => numberAt(values, f, p))
-        .filter((m) => m > 0 && Math.abs(m - v) === 1);
-      if (beside.length === 1) {
-        const other = 2 * beside[0] - v;
-        if (free(other)) return pair(v, other);
-      }
-    }
-    return null;
+    if (button === LEFT_BUTTON) return leftPress(p, cycle);
+    if (button === LEFT_DRAG) return onward(p);
+    if (button === LEFT_RELEASE) return leftRelease(p);
+    if (button === RIGHT_BUTTON) return rightPress(p);
+    return button === RIGHT_DRAG ? rub(p) : null;
   }
 
   function interpretMove(

@@ -4386,16 +4386,16 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
-        within: "sequenceRender",
+        within: "pathThrough",
         why: "an arrow joins two consecutive numbers placed apart",
         find: "if (steps[from].includes(to)) carry({ from, to });",
         replace: "if (to >= 0) carry({ from, to });",
       },
       {
-        within: "sequenceRender",
+        within: "paintNumber",
         why: "a number's arrow off its line reads as placed on it",
-        find: "offLine.has(arrow.k)\n            ? COL_ERROR",
-        replace: "offLine.has(-1)\n            ? COL_ERROR",
+        find: "offLine.has(arrow.k)\n      ? COL_ERROR",
+        replace: "offLine.has(-1)\n      ? COL_ERROR",
       },
     ],
   },
@@ -7906,10 +7906,10 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
-        within: "sequenceInput",
+        within: "pressedAgain",
         why: "a press on a square tapped again goes no further round",
-        find: "if (cycle?.cell === i && values[cycle.anchor] === cycle.n) {",
-        replace: "if (cycle?.cell === -2) {",
+        find: "if (cycle?.cell !== i || read.values[cycle.anchor] !== cycle.n) return null;",
+        replace: "if (cycle?.cell !== -2) return null;",
       },
       {
         within: "sequenceInput",
@@ -8782,8 +8782,8 @@ export const MODULES = [
       {
         within: "rowPlay",
         why: "a tap on a square below leaves typing on the row",
-        find: "ui.pencilMode = true;\n        return UI_UPDATE;",
-        replace: "ui.pencilMode = false;\n        return UI_UPDATE;",
+        find: "ui.pencilMode = true;\n      return UI_UPDATE;",
+        replace: "ui.pencilMode = false;\n      return UI_UPDATE;",
       },
     ],
   },
