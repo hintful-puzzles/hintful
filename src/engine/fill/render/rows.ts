@@ -303,7 +303,6 @@ export function rowRender<C extends Clues<C>>(
     }
   };
 
-  /** What a frame's rows are read from. */
   /** The first frame's background: the whole canvas, or with a grid of
    * notes, all but the grid, which clears its own. */
   const clearAround = (

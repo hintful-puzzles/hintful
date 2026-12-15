@@ -678,7 +678,6 @@ function alongArrow(
   return t > 0 && x >= 0 && x < f.w && y >= 0 && y < f.h ? y * f.w + x : a;
 }
 
-/** Move the keyboard cursor, keeping to the squares drawn. */
 /** A digit typed into square `c`, the cursor's, onto the number typed so
  * far there: nothing where the square takes no number. */
 function typeDigit(
@@ -725,6 +724,7 @@ function placeTyped(
   return { set: [c, typed] };
 }
 
+/** Move the keyboard cursor, keeping to the squares drawn. */
 function moveCursor(ui: FillUi, f: SequenceFacts, dx: number, dy: number): void {
   ui.cursor.visible = true;
   ui.cursorFromKeyboard = true;
