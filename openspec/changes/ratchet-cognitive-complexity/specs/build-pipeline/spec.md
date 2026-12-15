@@ -1,0 +1,38 @@
+## MODIFIED Requirements
+
+### Requirement: A complexity ceiling is set from the tree's own distribution
+
+The cognitive-complexity ceiling SHALL equal the highest unsuppressed score in the tree, and a commit that lowers that score SHALL lower the ceiling with it; no commit SHALL raise it. Its target is 25. A site above the ceiling SHALL be split, or suppressed with a comment stating why its shape is inherent: an input arbitrator, a redraw diff, a deduction loop or a table.
+
+#### Scenario: a new function exceeds the ceiling
+
+- **WHEN** a function is added whose cognitive complexity is above the ceiling
+- **THEN** the gate fails, and the author either simplifies it or records at the
+  site why the shape is inherent
+
+#### Scenario: a split leaves the ceiling above the tree
+
+- **WHEN** a commit splits the function with the highest score, and leaves the
+  ceiling where it was
+- **THEN** the ceiling is lowered to the new highest score in that commit
+
+#### Scenario: an existing site is accepted rather than simplified
+
+- **WHEN** a site named by the rule is an input arbitrator, a redraw diff or a
+  deduction loop whose branching is inherent
+- **THEN** it stays, with a comment at the site stating the reason it is that
+  shape
+- **AND** the comment states the constraint, not the history of the decision
+
+## ADDED Requirements
+
+### Requirement: Function length and parameter count are held by the same ratchet
+
+Biome's `noExcessiveLinesPerFunction` and `useMaxParams` SHALL run in the gate with caps that, like the complexity ceiling, equal the tree's highest unsuppressed value and are lowered in the commit that lowers it. Their targets are 120 lines and 6 parameters.
+
+#### Scenario: a function gains a seventh parameter after the target is reached
+
+- **WHEN** the parameter cap is at its target and a function is given a
+  seventh parameter
+- **THEN** the gate fails, and the parameters are gathered into an options
+  object or the function is split

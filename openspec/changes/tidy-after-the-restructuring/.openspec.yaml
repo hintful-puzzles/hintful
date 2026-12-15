@@ -1,0 +1,6 @@
+# Housekeeping that keeps every stated behavior: the rules it applies
+# (`metrics/` holds only live instruments, comments say what the code cannot)
+# are already in the specs and the guides.
+schema: spec-driven
+created: 2026-12-15
+skip_specs: true

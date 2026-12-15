@@ -44,6 +44,14 @@ capability with one user is a full success, provided another game could
 adopt it by writing a description. Code addressed to one game, which no
 other game could use in principle, is what this replaces.
 
+**A capability with one user is where the next games come from (owner,
+2026-12-15).** That another game *could* adopt a capability is checked
+only when one does, so the next round of new games is chosen to give every
+capability a second user. A game that brings a one-user capability to two
+goes ahead of one that uses only well-shared capabilities. The count of
+games running each capability is measured, never kept in prose
+(`capability-fan-in`).
+
 - **Adoptable is checked, not assumed.** A capability, or a description
   key, is adoptable when `docs/descriptions.md` can say what it does
   without naming the game that first used it, and its code reads only the

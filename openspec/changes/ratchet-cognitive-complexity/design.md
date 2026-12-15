@@ -1,0 +1,111 @@
+## Context
+
+This change belongs to the route `clean-after-the-restructuring`, and it is
+the one change of that route that owns `biome.json`'s complexity settings.
+The other changes split functions as part of their own restructuring. Each
+of them follows the ratchet rule below, so the ceiling falls as the route
+goes, and not only in this change's own commits.
+
+The existing requirement, `build-pipeline` "A complexity ceiling is set
+from the tree's own distribution", chose the ceiling by the size of the
+exception list it produced. In practice the ceiling then never fell: one
+suppression exists in the whole tree
+(`engine/position/backward-deal.ts:25`), and the ceiling sat at 130.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Bring the ceiling to 25 in steps, and keep it there.
+- Hold function length and parameter count with the same mechanism.
+- Make the falling ceiling the only progress record.
+
+**Non-Goals:**
+
+- Splitting a function only to make its number drop. A split that names
+  no concept is worse than the long function. Where no honest split
+  exists, the site carries a suppression stating why its shape is
+  inherent (input arbitration, a redraw diff, a deduction loop, a
+  generated table).
+- Rewriting the functions that another change of the route restructures.
+
+## Decisions
+
+**The target is 25, not Biome's default 15.** Solver, geometry and hint
+code here has inherent branching (a deduction rung tries several shapes,
+and a tile's redraw compares several layers). At 15 the exception list
+would be several hundred sites long and would stop being read. 25 is
+about where a function still fits on a screen with its branching visible.
+Today 374 functions are over 25, so the last step is the long one, and the
+earlier steps (100, 80, 60, 40) are each a bounded piece of work: 24, 22,
+35 and 92 functions above the next value. The step after 40 is re-measured
+when it is reached, and if the 25 step turns out to be mostly inherent
+shapes, the target is reconsidered with the owner, not quietly kept or
+dropped.
+
+**The ratchet rule.** The ceiling equals the tree's highest unsuppressed
+score after every commit that touches a function at the top. A commit that
+splits the highest function lowers the ceiling in the same diff. This makes
+the ceiling a fact about the tree, not a goal. A suppression's reason
+states the constraint at the site, and the suppression count is the work
+queue (`docs/testing.md` § "Metrics and instruments": "the suppression
+list is the work queue").
+
+**Length and parameters ride the same ratchet.**
+
+- `noExcessiveLinesPerFunction` starts at the tree's maximum and steps
+  down with the complexity steps, to 120 lines.
+- `useMaxParams` starts at 18 and steps down to 6. The fix for a
+  many-parameter function is usually an options object, which is also
+  what the closure factories need when they are split.
+- Biome has no nesting-depth rule. Cognitive complexity already weights
+  nesting, so none is added.
+
+**Split order, and ownership.**
+
+1. Left to other changes of the route:
+   - `describe/compile-expr.ts` `call()` (128) and its `walk` (129) go to
+     `one-formula-semantics`, whose per-built-in table dissolves them.
+   - `engine/fill/game.ts` `fillGame` (114, 539 lines) and
+     `engine/position/hint.ts` `positionHint` (89, 1,016 lines) go to
+     `fill-modes-as-records`, which replaces both with a registry of
+     modes and planners.
+   - The midend's hint and input state go to `engine-state-has-an-owner`.
+
+   This change lowers the ceiling as each lands, and does not touch them
+   first.
+2. **This change's own first targets**, the 130–120 cluster:
+   - `position/path-draw.ts:232`
+   - `hint/described-firing-hint.ts:611` (`stepsAt`, and
+     `describedFiringHint` around it, 596 lines)
+   - `describe/fill/play.ts:310`
+   - `generate/divvy.ts:61`
+   - `describe/compile-technique.ts:630`
+   - `fill/numbers.ts:517`
+   - `describe/fill/derive.ts:358`
+   - `position/carry-input.ts:122`
+   - `fill/render/tile.ts:167`
+   - `fill/turning-render.ts:551`
+   - `describe/fill/sample.ts:259`
+   - `generate/rectangles.ts:129`
+   - `describe/compile-position-play.ts:961`
+3. `describe/compile.ts` `compileGame` (about 556 lines) is split into
+   named passes. `descriptions-are-debuggable` emits provenance from the
+   same passes, so whichever of the two lands second follows the first's
+   pass names.
+4. After that, the list `npm run metrics` gives, from the top.
+
+**No committed report.** The metrics harness already writes the list with
+file, line and score under `metrics/<date>/`, on demand and never in the
+gate (`build-pipeline` "Refactoring metrics are measured on demand"). The
+progress record is the value in `biome.json` and its git history.
+
+## Risks / Trade-offs
+
+- **A split can change behavior.** Every split is a pure refactor and is
+  verified by the gate. A split in hint or deal code also runs
+  `npm run test:hint-sweeps`, since a reordered firing changes behavior
+  (AGENTS.md).
+- **Long work.** The 40 → 25 step is the bulk. Each step is a commit of
+  its own and leaves the tree green, so the change can be paused between
+  steps.
