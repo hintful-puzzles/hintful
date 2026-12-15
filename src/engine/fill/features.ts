@@ -416,14 +416,31 @@ export function featureInput<C, D extends { readonly tileSize: number }>(
     gesture(b, ui, ds, move) {
       // A set placed is every other set its square holds struck, which
       // leaves the square that one set, and so holding it.
-      const marks: readonly Mark[] =
-        "type" in move && move.type === "pencilStrike"
-          ? move.marks
-          : "type" in move && move.type === "set"
-            ? valuesIn((b.pencil?.[move.y * b.w + move.x] ?? 0) & ~(1 << move.n)).map(
-                (n) => ({ x: move.x, y: move.y, n }),
-              )
-            : [];
+      const struck = (): readonly Mark[] => {
+        if (!("type" in move)) return [];
+        if (move.type === "pencilStrike") return move.marks;
+        if (move.type !== "set") return [];
+        const held = (b.pencil?.[move.y * b.w + move.x] ?? 0) & ~(1 << move.n);
+        return valuesIn(held).map((n) => ({ x: move.x, y: move.y, n }));
+      };
+      // The fewest slot presses that make square `c`'s strike of `left`,
+      // which the hint's words name (`featurePresses`); none where no
+      // presses of its slots make it.
+      const slotPresses = (c: number, left: number): PointerAction[] | null => {
+        const presses = featurePresses(b.pencil?.[c] ?? 0, left, of, count);
+        if (presses === null) return null;
+        const at = { x: c % b.w, y: Math.floor(c / b.w) };
+        const pressed: PointerAction[] = [];
+        for (let k = 0; k < count; k++)
+          for (const [mask, button] of [
+            [presses.present, "primary"],
+            [presses.absent, "secondary"],
+          ] as const)
+            if (mask & (1 << k))
+              pressed.push(...verbGesture(verbs, b, ds, ui, [{ ...at, k }], button));
+        return pressed;
+      };
+      const marks = struck();
       if (marks.length === 0)
         throw new Error(
           `play numbers features: no gesture for ${JSON.stringify(move)}`,
@@ -431,21 +448,11 @@ export function featureInput<C, D extends { readonly tileSize: number }>(
       const out: PointerAction[] = [];
       let focus = ui.focus ?? -1;
       for (const c of new Set(marks.map((m) => m.y * b.w + m.x))) {
-        const x = c % b.w;
-        const y = Math.floor(c / b.w);
         let left = 0;
         for (const m of marks) if (m.y * b.w + m.x === c) left |= 1 << m.n;
-        // The fewest slot presses that make the strike, which the hint's
-        // words name (`featurePresses`).
-        const presses = featurePresses(b.pencil?.[c] ?? 0, left, of, count);
-        if (presses !== null) {
-          for (let k = 0; k < count; k++)
-            for (const [mask, button] of [
-              [presses.present, "primary"],
-              [presses.absent, "secondary"],
-            ] as const)
-              if (mask & (1 << k))
-                out.push(...verbGesture(verbs, b, ds, ui, [{ x, y, k }], button));
+        const pressed = slotPresses(c, left);
+        if (pressed !== null) {
+          out.push(...pressed);
           continue;
         }
         // The rest is struck on the band, the square put in focus by its

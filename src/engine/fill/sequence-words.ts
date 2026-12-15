@@ -603,6 +603,86 @@ function pointersSentence(
   return say(2, false);
 }
 
+/** A run that must take a whole route: by the room it leaves a neighboring
+ * run where that is the reason, else by its route and the arrows that fit. */
+function wholeRunSentence(
+  speak: SequenceVoice,
+  before: SequenceFiring["before"],
+  n: number,
+  reason: Extract<SequenceFiring["reason"], { kind: "wholeRun" }>,
+): Sentence {
+  const run = runWith(before, n);
+  if (!run) throw new Error("sequence hint: a whole run that is not a run");
+  const path = reason.cells.map((c) => c.cell);
+  const { room, must } = reason;
+  const other = room === null ? null : runsOf(before).find((r) => r.lo === room);
+  // The arrows that keep the run to its route, when they are the reason.
+  const arrows = reason.arrows
+    ? reason.cells.map(({ n: m }) => before.arrows[m]).filter((a) => a !== NOWHERE)
+    : null;
+  const route = [
+    ...(run.a ? [run.a.cell] : []),
+    ...path,
+    ...(run.b ? [run.b.cell] : []),
+  ];
+  // The neighboring run the route leaves room for is named by its ends,
+  // so they are outlined too.
+  if (other)
+    return speak.sentence("roomRun", {
+      ring: route,
+      terms: { run: runClause(endsOf(run)), other: runClause(endsOf(other)) },
+    });
+  const say = (arrowed: readonly number[]) =>
+    speak.sentence("wholeRun", {
+      ring: route,
+      terms: { run: runClause(endsOf(run)) },
+      marks: { outline: { arrows: arrowed }, stripes: { must } },
+    });
+  const said = say(arrows ?? []);
+  // Taking every striped square is what singles the route out, so the
+  // arrows are dropped where naming them too would not fit at a glance.
+  return said.text.length <= NARRATION_LIMIT || must.length === 0 ? said : say([]);
+}
+
+/** A square a number touches or reaches from its bounds. */
+function boundsSentence(
+  speak: SequenceVoice,
+  f: SequenceFiring,
+  at: readonly number[],
+): Sentence {
+  const bounds = boundsOf(f);
+  const { shape, arrow, line } = lineOf(f.before, arrowNeeded(f, bounds));
+  const [b1, b2] = bounds;
+  const marks = {
+    outline: { at1: b1 ? [b1.cell] : [], at2: b2 ? [b2.cell] : [], arrow },
+    stripes: { line },
+  };
+  return f.reason.kind === "touch"
+    ? speak.sentence("touch", {
+        ring: at,
+        terms: {
+          n: f.n,
+          m1: b1 ? b1.m : 0,
+          m2: b2 ? b2.m : 0,
+          pair: b2 !== undefined,
+          shape,
+        },
+        marks,
+      })
+    : speak.sentence("reach", {
+        ring: at,
+        terms: {
+          n: f.n,
+          m1: b1.m,
+          d1: b1.d,
+          m2: b2 ? b2.m : 0,
+          d2: b2 ? b2.d : 0,
+          shape,
+        },
+        marks,
+      });
+}
+
 /** The sentence a firing's step shows. `may` reads the board by the readings
  * the firing's technique was asked of. */
 export function sentenceOf(
@@ -614,75 +694,11 @@ export function sentenceOf(
   const { last } = before.f;
   const at = cellsOf(f);
   switch (f.reason.kind) {
-    case "wholeRun": {
-      const run = runWith(before, n);
-      if (!run) throw new Error("sequence hint: a whole run that is not a run");
-      const path = f.reason.cells.map((c) => c.cell);
-      const { room, must } = f.reason;
-      const other = room === null ? null : runsOf(before).find((r) => r.lo === room);
-      // The arrows that keep the run to its route, when they are the reason.
-      const arrows = f.reason.arrows
-        ? f.reason.cells
-            .map(({ n: m }) => before.arrows[m])
-            .filter((a) => a !== NOWHERE)
-        : null;
-      const route = [
-        ...(run.a ? [run.a.cell] : []),
-        ...path,
-        ...(run.b ? [run.b.cell] : []),
-      ];
-      // The neighboring run the route leaves room for is named by its ends,
-      // so they are outlined too.
-      if (other)
-        return speak.sentence("roomRun", {
-          ring: route,
-          terms: { run: runClause(endsOf(run)), other: runClause(endsOf(other)) },
-        });
-      const say = (arrowed: readonly number[]) =>
-        speak.sentence("wholeRun", {
-          ring: route,
-          terms: { run: runClause(endsOf(run)) },
-          marks: { outline: { arrows: arrowed }, stripes: { must } },
-        });
-      const said = say(arrows ?? []);
-      // Taking every striped square is what singles the route out, so the
-      // arrows are dropped where naming them too would not fit at a glance.
-      return said.text.length <= NARRATION_LIMIT || must.length === 0 ? said : say([]);
-    }
+    case "wholeRun":
+      return wholeRunSentence(speak, before, n, f.reason);
     case "touch":
-    case "reach": {
-      const bounds = boundsOf(f);
-      const { shape, arrow, line } = lineOf(before, arrowNeeded(f, bounds));
-      const [b1, b2] = bounds;
-      const marks = {
-        outline: { at1: b1 ? [b1.cell] : [], at2: b2 ? [b2.cell] : [], arrow },
-        stripes: { line },
-      };
-      return f.reason.kind === "touch"
-        ? speak.sentence("touch", {
-            ring: at,
-            terms: {
-              n,
-              m1: b1 ? b1.m : 0,
-              m2: b2 ? b2.m : 0,
-              pair: b2 !== undefined,
-              shape,
-            },
-            marks,
-          })
-        : speak.sentence("reach", {
-            ring: at,
-            terms: {
-              n,
-              m1: b1.m,
-              d1: b1.d,
-              m2: b2 ? b2.m : 0,
-              d2: b2 ? b2.d : 0,
-              shape,
-            },
-            marks,
-          });
-    }
+    case "reach":
+      return boundsSentence(speak, f, at);
     case "lines": {
       // Its own line is named by its outlined arrow; the lines it must be
       // near are striped, so the square is where they cross it.

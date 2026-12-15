@@ -748,6 +748,43 @@ export function parseGameCases(text: string, path: string): GameCases {
     return [v[0], v[1]];
   };
   const pointerKinds = Object.keys(POINTER) as (keyof typeof POINTER)[];
+  /** The event an input step sends: a key, a pointer's at a cell or the
+   * margin, or none. */
+  const eventOf = (s: Map<string, Node>, n: unknown, at: string): InputEvent | null => {
+    const kinds = ["key", ...pointerKinds].filter((kind) => s.has(kind));
+    if (kinds.length > 1) return fail(n, `${at} sends ${kinds.join(" and ")} at once`);
+    if (s.has("key")) {
+      const key = str(s.get("key"), `${at}.key`);
+      const button = keyButton(key);
+      if (button === null) return fail(s.get("key"), `${at}.key: no key "${key}"`);
+      return { key, button };
+    }
+    if (kinds.length === 0) return null;
+    const kind = kinds[0] as keyof typeof POINTER;
+    const node = s.get(kind);
+    const button = opt(s.get("button"), (b) => str(b, `${at}.button`)) ?? "left";
+    if (button !== "left" && button !== "right")
+      return fail(s.get("button"), `${at}.button is not left or right`);
+    return {
+      pointer: kind,
+      right: button === "right",
+      at: js(node) === "margin" ? "margin" : cell(node, `${at}.${kind}`),
+    };
+  };
+  /** A step's preferences, each a word, a number, or true or false. */
+  const preferencesOf = (
+    node: unknown,
+    where: string,
+  ): Record<string, string | boolean | number> => {
+    const preferences: Record<string, string | boolean | number> = {};
+    for (const [kw, p] of entries(node, where, null)) {
+      const v = js(p);
+      if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
+        return fail(p, `${where}.${kw} is not a word, number, or true or false`);
+      preferences[kw] = v;
+    }
+    return preferences;
+  };
   const input = items(top.get("input"), "input").map((node, i): InputCase => {
     const where = `input[${i}]`;
     const e = entries(node, where, ["id", "moves", "cursor", "events"]);
@@ -763,27 +800,7 @@ export function parseGameCases(text: string, path: string): GameCases {
         "returns",
         "preferences",
       ]);
-      const kinds = ["key", ...pointerKinds].filter((kind) => s.has(kind));
-      if (kinds.length > 1)
-        return fail(n, `${at} sends ${kinds.join(" and ")} at once`);
-      let event: InputEvent | null = null;
-      if (s.has("key")) {
-        const key = str(s.get("key"), `${at}.key`);
-        const button = keyButton(key);
-        if (button === null) return fail(s.get("key"), `${at}.key: no key "${key}"`);
-        event = { key, button };
-      } else if (kinds.length === 1) {
-        const kind = kinds[0] as keyof typeof POINTER;
-        const node = s.get(kind);
-        const button = opt(s.get("button"), (b) => str(b, `${at}.button`)) ?? "left";
-        if (button !== "left" && button !== "right")
-          return fail(s.get("button"), `${at}.button is not left or right`);
-        event = {
-          pointer: kind,
-          right: button === "right",
-          at: js(node) === "margin" ? "margin" : cell(node, `${at}.${kind}`),
-        };
-      }
+      const event = eventOf(s, n, at);
       const returns = opt(s.get("returns"), (r) => str(r, `${at}.returns`));
       if (
         returns !== null &&
@@ -792,16 +809,7 @@ export function parseGameCases(text: string, path: string): GameCases {
         returns !== "none"
       )
         return fail(s.get("returns"), `${at}.returns is not move, ui or none`);
-      const preferences: Record<string, string | boolean | number> = {};
-      for (const [kw, p] of entries(s.get("preferences"), `${at}.preferences`, null)) {
-        const v = js(p);
-        if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
-          return fail(
-            p,
-            `${at}.preferences.${kw} is not a word, number, or true or false`,
-          );
-        preferences[kw] = v;
-      }
+      const preferences = preferencesOf(s.get("preferences"), `${at}.preferences`);
       const values = s.get("values");
       const values_ = values === undefined ? undefined : named(js(values), values);
       if (values_ !== undefined && !isNumbers(values_))
@@ -1133,6 +1141,50 @@ function circledTexts(ops: readonly DrawOp[]): string[] {
     .sort();
 }
 
+/** How the hint's plan from `state` differs from the steps a case wants. */
+function stepsDiffer(
+  game: AnyGame,
+  state: unknown,
+  steps: NonNullable<PositionCase["steps"]>,
+): string[] {
+  const plan = game.hint?.plan(state);
+  if (plan === undefined) return ["has no hint"];
+  if (!plan.ok) return [`the hint refuses: ${plan.error}`];
+  const out: string[] = [];
+  for (const want of steps) {
+    const step = plan.steps[want.step - 1];
+    const differs = step === undefined ? "is not in the plan" : stepDiffers(want, step);
+    if (differs !== null) out.push(`step ${want.step} ${differs}`);
+  }
+  return out;
+}
+
+/** How the dead end the game proves at `state` differs from the one a case
+ * wants: its words, the squares it outlines, and its bindings. */
+function deadEndDiffers(
+  game: AnyGame,
+  state: unknown,
+  id: string,
+  undo: NonNullable<PositionCase["undo"]>,
+): string[] {
+  const proof = game.hasNoSolution?.(state);
+  if (typeof proof !== "object") return [`no dead end says why: ${String(proof)}`];
+  const out: string[] = [];
+  const text = proof.words.text;
+  if (!saysAs(undo.says, text)) out.push(`says "${text}", not ${shown(undo.says)}`);
+  const { w } = game.decodeParams(splitId(id)[0]) as { readonly w: number };
+  const outlined = stepMarks(proof)
+    .of("outline", CELL)
+    .map(({ x, y }) => y * w + x)
+    .sort((a, b) => a - b);
+  if (JSON.stringify(outlined) !== JSON.stringify(undo.outlines))
+    out.push(
+      `outlines ${JSON.stringify(outlined)}, not ${JSON.stringify(undo.outlines)}`,
+    );
+  out.push(...deadEndBindingDefects(game, state, game.newUi(state), proof));
+  return out;
+}
+
 /** What of a position case the game does not do. */
 export function checkPosition(game: AnyGame, c: PositionCase): string[] {
   const loaded = load(game, c.id);
@@ -1184,34 +1236,8 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
       was("breaks", broken, [...c.breaks].sort());
     }
   }
-  if (c.steps !== null) {
-    const plan = game.hint?.plan(state);
-    if (plan === undefined) out.push("has no hint");
-    else if (!plan.ok) out.push(`the hint refuses: ${plan.error}`);
-    else
-      for (const want of c.steps) {
-        const step = plan.steps[want.step - 1];
-        const differs =
-          step === undefined ? "is not in the plan" : stepDiffers(want, step);
-        if (differs !== null) out.push(`step ${want.step} ${differs}`);
-      }
-  }
-  if (c.undo !== null) {
-    const proof = game.hasNoSolution?.(state);
-    if (typeof proof !== "object") out.push(`no dead end says why: ${String(proof)}`);
-    else {
-      const text = proof.words.text;
-      if (!saysAs(c.undo.says, text))
-        out.push(`says "${text}", not ${shown(c.undo.says)}`);
-      const { w } = game.decodeParams(splitId(c.id)[0]) as { readonly w: number };
-      const outlined = stepMarks(proof)
-        .of("outline", CELL)
-        .map(({ x, y }) => y * w + x)
-        .sort((a, b) => a - b);
-      was("outlines", outlined, c.undo.outlines);
-      out.push(...deadEndBindingDefects(game, state, game.newUi(state), proof));
-    }
-  }
+  if (c.steps !== null) out.push(...stepsDiffer(game, state, c.steps));
+  if (c.undo !== null) out.push(...deadEndDiffers(game, state, c.id, c.undo));
   if (c.within !== null) {
     const { solved, steps } = walkHint(game, state, {
       asks: c.within,

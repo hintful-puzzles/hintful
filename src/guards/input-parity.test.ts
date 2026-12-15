@@ -428,27 +428,31 @@ describe("every on-screen key a game offers reaches that game", () => {
        * is too long only ever costs time.
        */
       const primes = [0, 1, 12];
+      // `button` after `prime` presses of the panel's first key.
+      const primed = (prime: number, button: number): boolean => {
+        for (let n = 0; n < prime; n++) m.processInput(0, 0, panel[0].button);
+        return Boolean(m.processInput(0, 0, button));
+      };
+      const atCursor = (i: number, j: number, button: number): boolean =>
+        primes.some((prime) => {
+          reset();
+          for (let n = 0; n <= i; n++) m.processInput(0, 0, CURSOR_RIGHT);
+          for (let n = 0; n < j; n++) m.processInput(0, 0, CURSOR_DOWN);
+          return primed(prime, button);
+        });
+      const atPoint = (p: (typeof pts)[number], button: number): boolean =>
+        primes.some((prime) => {
+          reset();
+          m.processInput(p.x, p.y, LEFT_BUTTON);
+          m.processInput(p.x, p.y, LEFT_RELEASE);
+          return primed(prime, button);
+        });
       const reaches = (button: number): boolean => {
         // Walk the keyboard cursor, and separately select a cell with the
         // pointer, since a panel key acts on whichever the game tracks.
         for (let j = 0; j < 8; j++)
-          for (let i = 0; i < 8; i++)
-            for (const prime of primes) {
-              reset();
-              for (let n = 0; n <= i; n++) m.processInput(0, 0, CURSOR_RIGHT);
-              for (let n = 0; n < j; n++) m.processInput(0, 0, CURSOR_DOWN);
-              for (let n = 0; n < prime; n++) m.processInput(0, 0, panel[0].button);
-              if (m.processInput(0, 0, button)) return true;
-            }
-        for (const p of pts)
-          for (const prime of primes) {
-            reset();
-            m.processInput(p.x, p.y, LEFT_BUTTON);
-            m.processInput(p.x, p.y, LEFT_RELEASE);
-            for (let n = 0; n < prime; n++) m.processInput(0, 0, panel[0].button);
-            if (m.processInput(0, 0, button)) return true;
-          }
-        return false;
+          for (let i = 0; i < 8; i++) if (atCursor(i, j, button)) return true;
+        return pts.some((p) => atPoint(p, button));
       };
       for (const k of panel)
         if (!reaches(k.button)) dead.push(`${k.label} (button ${k.button})`);

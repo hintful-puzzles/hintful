@@ -463,6 +463,25 @@ function sequenceInput<C, D extends Tiled>(
     }
 
     const cursorSquare = (): number => ui.cursor.y * w + ui.cursor.x;
+    // The square a pointer button presses: along the arrow held, or under
+    // the pointer; none off the squares, where a press lets go of what is
+    // held, and none for a drag beyond reach of the square held.
+    const pointedSquare = (): number | null => {
+      const c =
+        s.fromArrow && !isMouseDown(button)
+          ? alongArrow(layout, f, s.held, p, ts)
+          : layout.cellAt(p, f.drawn);
+      if (c === null) {
+        if (isMouseDown(button)) release(s);
+        return null;
+      }
+      const tooFar =
+        isMouseDrag(button) &&
+        s.held >= 0 &&
+        !s.fromArrow &&
+        beyondReach(layout, c, p, ts);
+      return tooFar ? null : c;
+    };
     const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
     const erase = isEraseKey(key);
     const select = key === CURSOR_SELECT || key === CURSOR_SELECT2 || erase;
@@ -488,21 +507,10 @@ function sequenceInput<C, D extends Tiled>(
 
     // A key arrives at (0, 0), which is a square: a pointer arm needs a
     // pointer button.
+    // A drag beyond reach presses nothing, and makes no move or update.
     if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button)) {
-      const c =
-        s.fromArrow && !isMouseDown(button)
-          ? alongArrow(layout, f, s.held, p, ts)
-          : layout.cellAt(p, f.drawn);
-      if (c === null) {
-        if (isMouseDown(button)) release(s);
-      } else {
-        if (
-          isMouseDrag(button) &&
-          s.held >= 0 &&
-          !s.fromArrow &&
-          beyondReach(layout, c, p, ts)
-        )
-          return null;
+      const c = pointedSquare();
+      if (c !== null) {
         move = press(board, ui, c, button, false);
         finishTyping = true;
       }

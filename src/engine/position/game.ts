@@ -875,6 +875,30 @@ export function positionDeal<
       return { desc: encodePosition(play.id, w, board), aux };
     }
     const rules = module.rules(sp, dealt, variations);
+    // The largest value of `layer`, which a start dealt from bounds needs.
+    const mostOf = (layer: string, how: string): number => {
+      const bounds = module.valueBounds?.(sp, dealt)[layer];
+      if (bounds === undefined)
+        throw new Error(`position: ${layer} ${how}, and no bounds`);
+      return bounds[1];
+    };
+    // Balls shuffled into tubes: where the hint reaches every position, a
+    // deal is kept only where some line of moves sorts it.
+    const sortedTubes = (layer: string, most: number): P => {
+      const { planner } = module;
+      const attempt = retryLimit("position: balls shuffled that its planner sorts");
+      for (;;) {
+        attempt();
+        const position = { [layer]: tubesStart(w, h, most, rng) } as unknown as P;
+        if (
+          planner === undefined ||
+          !("reaches" in planner) ||
+          reacher<P, M, D>(planner, sp, position, rules).sorts()
+        )
+          return position;
+        drawRejected("position: balls shuffled that nothing sorts");
+      }
+    };
     const startOf = (): {
       position: P;
       par: number | null;
@@ -883,33 +907,14 @@ export function positionDeal<
       if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
       if ("cards" in start) return cardsDealt(start, p, sp, dealt, rng);
       if ("backward" in start) {
-        const bounds = module.valueBounds?.(sp, dealt)[start.backward];
-        if (bounds === undefined)
-          throw new Error(`position: ${start.backward} built backward, and no bounds`);
-        return { position: backwardStart<P>(start, w, h, bounds[1], rng), par: null };
+        const most = mostOf(start.backward, "built backward");
+        return { position: backwardStart<P>(start, w, h, most, rng), par: null };
       }
-      if ("tubes" in start) {
-        const bounds = module.valueBounds?.(sp, dealt)[start.tubes];
-        if (bounds === undefined)
-          throw new Error(`position: ${start.tubes} dealt in tubes, and no bounds`);
-        // Where the hint reaches every position, a deal is kept only where
-        // some line of moves sorts it.
-        const { planner } = module;
-        const attempt = retryLimit("position: balls shuffled that its planner sorts");
-        for (;;) {
-          attempt();
-          const position = {
-            [start.tubes]: tubesStart(w, h, bounds[1], rng),
-          } as unknown as P;
-          if (
-            planner === undefined ||
-            !("reaches" in planner) ||
-            reacher<P, M, D>(planner, sp, position, rules).sorts()
-          )
-            return { position, par: null };
-          drawRejected("position: balls shuffled that nothing sorts");
-        }
-      }
+      if ("tubes" in start)
+        return {
+          position: sortedTubes(start.tubes, mostOf(start.tubes, "dealt in tubes")),
+          par: null,
+        };
       if ("shaped" in start) {
         const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);
         return { position: { [start.shaped]: grid } as unknown as P, par: null };

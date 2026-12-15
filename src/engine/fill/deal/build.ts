@@ -159,6 +159,21 @@ export function buildAnswer<C extends Clues<C>>(
     build === null || build.share !== undefined || build.count === true
       ? null
       : build.value;
+  // The values cell `c` may take: the build's alone where it has one.
+  const valuesAt = (c: number): number[] => {
+    const values: number[] = [];
+    for (let m = module.domainOf(sp, blank, c); m !== 0; m &= m - 1) {
+      const v = 31 - Math.clz32(m & -m);
+      if (marks.has(c, v) && (only === null || v === only)) values.push(v);
+    }
+    return values;
+  };
+  // After a placement, how the build ends, or "on" where it goes on.
+  const settled = (): typeof DEAD_END | null | "on" => {
+    const after = settle();
+    if (after === "past") return tooMany();
+    return after ?? "on";
+  };
   let seeded = build?.count === true ? buildCount(module, sp, p) : 0;
   for (const c of order) {
     if (marks.grid[c] !== 0) continue;
@@ -166,16 +181,11 @@ export function buildAnswer<C extends Clues<C>>(
       seeded--;
       if (!marks.has(c, build.value)) return null;
       marks.place(c, build.value);
-      const settled = settle();
-      if (settled === "past") return tooMany();
-      if (settled !== null) return settled;
+      const end = settled();
+      if (end !== "on") return end;
       continue;
     }
-    const values: number[] = [];
-    for (let m = module.domainOf(sp, blank, c); m !== 0; m &= m - 1) {
-      const v = 31 - Math.clz32(m & -m);
-      if (marks.has(c, v) && (only === null || v === only)) values.push(v);
-    }
+    const values = valuesAt(c);
     const preferred = build?.prefer?.find((v) => values.includes(v));
     if (preferred !== undefined) marks.place(c, preferred);
     else if (values.length > 0) marks.place(c, pickValue(values, build, rs));
@@ -183,9 +193,8 @@ export function buildAnswer<C extends Clues<C>>(
       if (only === null) return DEAD_END;
       continue;
     } else if (!fallBack([c])) return tooMany();
-    const settled = settle();
-    if (settled === "past") return tooMany();
-    if (settled !== null) return settled;
+    const end = settled();
+    if (end !== "on") return end;
   }
   if (marks.grid.includes(0)) return DEAD_END;
   const least = build?.least;
