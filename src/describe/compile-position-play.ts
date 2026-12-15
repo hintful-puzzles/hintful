@@ -1683,115 +1683,14 @@ function segmentsOf(
   turning: Turning | null,
 ) {
   const id = json.id ?? [];
-  const isRelation = (name: string): boolean =>
-    Object.hasOwn(applied.space.relations ?? {}, name);
   const written = id.flatMap((s) => writtenBy(s, applied, turning));
   for (const name of written)
     if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
   if (id.filter((s) => "paths" in s).length > 1)
     throw new CompileError("id: a board has one segment of paths");
-  for (const [i, s] of id.entries()) {
-    if ("paths" in s) {
-      checkPaths(s, applied);
-      continue;
-    }
-    if ("joins" in s) {
-      if (!isRelation(s.joins))
-        throw new CompileError(`id: joins of ${s.joins}, no dealt relation`);
-      if (applied.space.cells === undefined)
-        throw new CompileError("id: joins join places, and a list board has them");
-      continue;
-    }
-    if ("circle" in s) {
-      checkCircle(s.circle, applied);
-      continue;
-    }
-    if ("blank" in s) {
-      const layer = Object.hasOwn(applied.position, s.blank)
-        ? applied.position[s.blank]
-        : null;
-      // A layer over faces of a size: 0 on each.
-      const onFaces =
-        layer?.over === "faces" &&
-        isBit({ ...layer, over: undefined }) &&
-        Object.hasOwn(applied.sizes, applied.space.faces ?? "");
-      if (
-        layer === null ||
-        !(onFaces || isBit(layer) || isCount(layer) || isCarriedFromNothing(layer)) ||
-        layer.once !== undefined
-      )
-        throw new CompileError(`id: blank ${s.blank}, no layer that can be all 0`);
-      continue;
-    }
-    if ("values" in s) {
-      if (s.mark !== undefined) checkMark(s, s.mark, applied);
-      continue;
-    }
-    if ("tubes" in s) {
-      tubesBounds(s, applied.position, sizesWritten(id));
-      continue;
-    }
-    if ("table" in s) {
-      checkTable(s, applied);
-      continue;
-    }
-    if ("number" in s) {
-      const { number, before, optional } = s;
-      if (Object.hasOwn(applied.position, number) || isRelation(number))
-        throw new CompileError(`id: ${number} is a number and what the board holds`);
-      const { grid } = applied.space;
-      if (
-        number !== "par" &&
-        (!Object.hasOwn(applied.sizes, number) ||
-          number === grid?.w ||
-          number === grid?.h)
-      )
-        throw new CompileError(`id: ${number}, no par and no size of its own`);
-      if (optional === true && (i < id.length - 1 || (before ?? "") === ""))
-        throw new CompileError(
-          `id: an optional ${number} is the last segment, after something`,
-        );
-      continue;
-    }
-    if ("at" in s) {
-      const layer = Object.hasOwn(applied.position, s.at)
-        ? applied.position[s.at]
-        : null;
-      if (layer === null || !isBit(layer) || layer.once?.trim() !== "1")
-        throw new CompileError(`id: at ${s.at}, no layer of 0 and 1 that is 1 once`);
-      continue;
-    }
-    if ("pieces" in s) {
-      checkPieces("id", s, applied);
-      continue;
-    }
-    if ("network" in s) {
-      if (s.network !== applied.network?.wires)
-        throw new CompileError(`id: network of ${s.network}, not the network's wires`);
-      continue;
-    }
-    if ("list" in s) {
-      const { relations = {}, tables = {} } = applied.space;
-      if (!mayRepeat(applied.position[s.list]))
-        everyCellFrom("id: list of", s.list, applied);
-      else if (Object.keys({ ...relations, ...tables }).length > 0)
-        // The reader has only the sizes to build the finished board from.
-        throw new CompileError(
-          `id: list of ${s.list}, which may repeat, and the board deals more`,
-        );
-      checkTurned(s, turning);
-      continue;
-    }
-    const { bits } = s;
-    const layer = Object.hasOwn(applied.position, bits) ? applied.position[bits] : null;
-    if (layer === null && !isRelation(bits))
-      throw new CompileError(`id: no layer or relation ${bits}`);
-    if (layer !== null && isRelation(bits))
-      throw new CompileError(`id: ${bits} is both a layer and a relation`);
-    if (layer !== null && !isBit(layer))
-      throw new CompileError(`id: bits of ${bits}, not a 0 or 1 a cell`);
-  }
+  for (const [i, s] of id.entries())
+    checkSegment(s, i === id.length - 1, id, applied, turning);
   // The tables a solid's rolls fill are read off the board's params.
   const rolled = Object.values(rollsOf(applied) ?? {});
   const dealt = [
@@ -1802,76 +1701,208 @@ function segmentsOf(
   for (const name of dealt)
     if (!written.includes(name))
       throw new CompileError(`id: no segment writes ${name}`);
-  // A value a layer holds once, which the ID's reader holds it to, and the
-  // range of a size it writes and of a count it leaves blank.
-  return id.map((s) => {
-    // On a list board the cell is its index, as no column and row are.
-    if ("at" in s)
-      return {
-        ...s,
-        once: 1,
-        ...(applied.space.cells === undefined ? {} : { index: true }),
-      };
-    if ("table" in s) {
-      // The value each layer holds once is held on one cell.
-      const once = Object.fromEntries(
-        s.table.flatMap((name) => {
-          const held = applied.position[name].once;
-          const v = held === undefined ? null : parse(held);
-          return v?.k === "num" ? [[name, v.v]] : [];
-        }),
+  return id.map((s) => segmentRead(s, applied, turning));
+}
+
+type Segment = NonNullable<PlanningJson["id"]>[number];
+
+/** Whether `name` is a relation the board deals. */
+const relationIn = (applied: PlanningJson, name: string): boolean =>
+  Object.hasOwn(applied.space.relations ?? {}, name);
+
+/** Refuses a segment of the ID that does not fit the board, `last` where it
+ * ends the ID. */
+function checkSegment(
+  s: Segment,
+  last: boolean,
+  id: readonly Segment[],
+  applied: PlanningJson,
+  turning: Turning | null,
+): void {
+  if ("paths" in s) {
+    checkPaths(s, applied);
+    return;
+  }
+  if ("joins" in s) {
+    if (!relationIn(applied, s.joins))
+      throw new CompileError(`id: joins of ${s.joins}, no dealt relation`);
+    if (applied.space.cells === undefined)
+      throw new CompileError("id: joins join places, and a list board has them");
+    return;
+  }
+  if ("circle" in s) {
+    checkCircle(s.circle, applied);
+    return;
+  }
+  if ("blank" in s) {
+    checkBlank(s.blank, applied);
+    return;
+  }
+  if ("values" in s) {
+    if (s.mark !== undefined) checkMark(s, s.mark, applied);
+    return;
+  }
+  if ("tubes" in s) {
+    tubesBounds(s, applied.position, sizesWritten(id));
+    return;
+  }
+  if ("table" in s) {
+    checkTable(s, applied);
+    return;
+  }
+  if ("number" in s) {
+    checkNumber(s, last, applied);
+    return;
+  }
+  if ("at" in s) {
+    const layer = Object.hasOwn(applied.position, s.at) ? applied.position[s.at] : null;
+    if (layer === null || !isBit(layer) || layer.once?.trim() !== "1")
+      throw new CompileError(`id: at ${s.at}, no layer of 0 and 1 that is 1 once`);
+    return;
+  }
+  if ("pieces" in s) {
+    checkPieces("id", s, applied);
+    return;
+  }
+  if ("network" in s) {
+    if (s.network !== applied.network?.wires)
+      throw new CompileError(`id: network of ${s.network}, not the network's wires`);
+    return;
+  }
+  if ("list" in s) {
+    const { relations = {}, tables = {} } = applied.space;
+    if (!mayRepeat(applied.position[s.list]))
+      everyCellFrom("id: list of", s.list, applied);
+    else if (Object.keys({ ...relations, ...tables }).length > 0)
+      // The reader has only the sizes to build the finished board from.
+      throw new CompileError(
+        `id: list of ${s.list}, which may repeat, and the board deals more`,
       );
-      return { ...s, once };
-    }
-    // `valueBounds` carries the least.
-    if ("values" in s) {
-      const { least: _, mark, ...plain } = s;
-      const values =
-        applied.position[s.values].domain.trim() === OPEN_DOMAIN
-          ? { ...plain, open: true as const }
-          : plain;
-      if (mark === undefined) return values;
-      const once = parse(applied.position[mark.layer].once ?? "");
-      return { ...values, mark: { ...mark, once: once.k === "num" ? once.v : 1 } };
-    }
-    if ("blank" in s) {
-      const layer = applied.position[s.blank];
-      if (layer.over === "board") return { ...s, board: true };
-      if (layer.over === "faces") return { ...s, faces: applied.space.faces };
-      return layer.domain.trim() === OPEN_DOMAIN ? { ...s, open: true } : s;
-    }
-    if ("circle" in s)
-      // The circle is laid on the square the points are drawn on.
-      return { ...s, density: densityOf(applied) };
-    if ("number" in s && s.number !== "par") {
-      const { min, max } = applied.sizes[s.number];
-      return { ...s, least: min, ...(max === undefined ? {} : { most: max }) };
-    }
-    if ("list" in s) {
-      const { turned: letters, ...list } = s;
-      return {
-        ...list,
-        ...(mayRepeat(applied.position[s.list])
-          ? {}
-          : { from: everyCellFrom("id: list of", s.list, applied) }),
-        ...(letters === undefined || turning === null
-          ? {}
-          : { turned: { layer: turning.layer, letters, on: turning.on } }),
-      };
-    }
-    if ("network" in s) {
-      const { across, wraps } = networkOf(applied);
-      return { ...s, across, wraps };
-    }
-    if (!("bits" in s)) return s;
-    if (isRelation(s.bits)) return { ...s, relation: true };
-    const { once } = applied.position[s.bits];
-    const value = once === undefined ? null : parse(once);
-    if (value === null) return s;
-    if (value.k !== "num")
-      throw new CompileError(`id: ${s.bits} holds ${once} once, which is no number`);
-    return { ...s, once: value.v };
-  });
+    checkTurned(s, turning);
+    return;
+  }
+  checkBits(s.bits, applied);
+}
+
+/** Refuses a blank segment of a layer that cannot be all 0. */
+function checkBlank(blank: string, applied: PlanningJson): void {
+  const layer = Object.hasOwn(applied.position, blank) ? applied.position[blank] : null;
+  // A layer over faces of a size: 0 on each.
+  const onFaces =
+    layer?.over === "faces" &&
+    isBit({ ...layer, over: undefined }) &&
+    Object.hasOwn(applied.sizes, applied.space.faces ?? "");
+  if (
+    layer === null ||
+    !(onFaces || isBit(layer) || isCount(layer) || isCarriedFromNothing(layer)) ||
+    layer.once !== undefined
+  )
+    throw new CompileError(`id: blank ${blank}, no layer that can be all 0`);
+}
+
+/** Refuses a number segment that is neither the par nor a size of its own,
+ * or an optional one not last and after something. */
+function checkNumber(
+  { number, before, optional }: Extract<Segment, { number: string }>,
+  last: boolean,
+  applied: PlanningJson,
+): void {
+  if (Object.hasOwn(applied.position, number) || relationIn(applied, number))
+    throw new CompileError(`id: ${number} is a number and what the board holds`);
+  const { grid } = applied.space;
+  if (
+    number !== "par" &&
+    (!Object.hasOwn(applied.sizes, number) || number === grid?.w || number === grid?.h)
+  )
+    throw new CompileError(`id: ${number}, no par and no size of its own`);
+  if (optional === true && (!last || (before ?? "") === ""))
+    throw new CompileError(
+      `id: an optional ${number} is the last segment, after something`,
+    );
+}
+
+/** Refuses a bits segment of neither a 0-or-1 layer nor a relation, or of
+ * both. */
+function checkBits(bits: string, applied: PlanningJson): void {
+  const layer = Object.hasOwn(applied.position, bits) ? applied.position[bits] : null;
+  if (layer === null && !relationIn(applied, bits))
+    throw new CompileError(`id: no layer or relation ${bits}`);
+  if (layer !== null && relationIn(applied, bits))
+    throw new CompileError(`id: ${bits} is both a layer and a relation`);
+  if (layer !== null && !isBit(layer))
+    throw new CompileError(`id: bits of ${bits}, not a 0 or 1 a cell`);
+}
+
+/** A segment as the ID's reader takes it: a value a layer holds once, which
+ * the reader holds it to, and the range of a size it writes and of a count
+ * it leaves blank. */
+function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null) {
+  // On a list board the cell is its index, as no column and row are.
+  if ("at" in s)
+    return {
+      ...s,
+      once: 1,
+      ...(applied.space.cells === undefined ? {} : { index: true }),
+    };
+  if ("table" in s) {
+    // The value each layer holds once is held on one cell.
+    const once = Object.fromEntries(
+      s.table.flatMap((name) => {
+        const held = applied.position[name].once;
+        const v = held === undefined ? null : parse(held);
+        return v?.k === "num" ? [[name, v.v]] : [];
+      }),
+    );
+    return { ...s, once };
+  }
+  // `valueBounds` carries the least.
+  if ("values" in s) {
+    const { least: _, mark, ...plain } = s;
+    const values =
+      applied.position[s.values].domain.trim() === OPEN_DOMAIN
+        ? { ...plain, open: true as const }
+        : plain;
+    if (mark === undefined) return values;
+    const once = parse(applied.position[mark.layer].once ?? "");
+    return { ...values, mark: { ...mark, once: once.k === "num" ? once.v : 1 } };
+  }
+  if ("blank" in s) {
+    const layer = applied.position[s.blank];
+    if (layer.over === "board") return { ...s, board: true };
+    if (layer.over === "faces") return { ...s, faces: applied.space.faces };
+    return layer.domain.trim() === OPEN_DOMAIN ? { ...s, open: true } : s;
+  }
+  if ("circle" in s)
+    // The circle is laid on the square the points are drawn on.
+    return { ...s, density: densityOf(applied) };
+  if ("number" in s && s.number !== "par") {
+    const { min, max } = applied.sizes[s.number];
+    return { ...s, least: min, ...(max === undefined ? {} : { most: max }) };
+  }
+  if ("list" in s) {
+    const { turned: letters, ...list } = s;
+    return {
+      ...list,
+      ...(mayRepeat(applied.position[s.list])
+        ? {}
+        : { from: everyCellFrom("id: list of", s.list, applied) }),
+      ...(letters === undefined || turning === null
+        ? {}
+        : { turned: { layer: turning.layer, letters, on: turning.on } }),
+    };
+  }
+  if ("network" in s) {
+    const { across, wraps } = networkOf(applied);
+    return { ...s, across, wraps };
+  }
+  if (!("bits" in s)) return s;
+  if (relationIn(applied, s.bits)) return { ...s, relation: true };
+  const { once } = applied.position[s.bits];
+  const value = once === undefined ? null : parse(once);
+  if (value === null) return s;
+  if (value.k !== "num")
+    throw new CompileError(`id: ${s.bits} holds ${once} once, which is no number`);
+  return { ...s, once: value.v };
 }
 
 /** The square's units of area to a point, which the points are drawn and

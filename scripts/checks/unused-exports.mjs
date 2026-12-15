@@ -342,112 +342,132 @@ function collectSignature(node, owners) {
   }
 }
 
+/** Records the names `node` exports, and the names its signature reads. */
+function declaredExports(node, names, owners) {
+  // export declarations of every shape
+  const mods = ts.canHaveModifiers(node) ? (ts.getModifiers(node) ?? []) : [];
+  const exported = mods.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  const isDefault = mods.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
+  if (exported) {
+    if (isDefault) {
+      names.add("*default*");
+    } else if (ts.isVariableStatement(node)) {
+      for (const d of node.declarationList.declarations) {
+        if (ts.isIdentifier(d.name)) names.add(d.name.text);
+      }
+    } else if (node.name != null && ts.isIdentifier(node.name)) {
+      names.add(node.name.text);
+    }
+    collectSignature(node, owners);
+  }
+}
+
+/** Records the names an export declaration exports, and where it forwards
+ * them. */
+function reexports(file, node, names) {
+  // `export { a, b }` and `export { a } from "./x.ts"`
+  if (ts.isExportDeclaration(node)) {
+    const from = node.moduleSpecifier;
+    if (from && ts.isStringLiteral(from)) {
+      const target = resolveSpec(file, from.text);
+      if (target) {
+        if (!node.exportClause) {
+          // `export * from` — a forwarding address, resolved after pass 1.
+          if (!starReexports.has(file)) starReexports.set(file, new Set());
+          starReexports.get(file).add(target);
+        } else if (ts.isNamedExports(node.exportClause))
+          for (const e of node.exportClause.elements) {
+            names.add(e.name.text);
+            namedForwards.set(
+              `${file}::${e.name.text}`,
+              `${target}::${(e.propertyName ?? e.name).text}`,
+            );
+          }
+        else wholeModuleUsed.add(target); // `export * as ns from`
+      }
+    }
+    if (node.exportClause && ts.isNamedExports(node.exportClause) && !from)
+      for (const e of node.exportClause.elements) names.add(e.name.text);
+  }
+  if (ts.isExportAssignment(node)) names.add("*default*");
+}
+
+/** Records what an import, a `typeof import(...)`, reads. */
+function imports(file, node) {
+  // imports
+  if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+    const target = resolveSpec(file, node.moduleSpecifier.text);
+    if (target) {
+      const clause = node.importClause;
+      if (!clause)
+        wholeModuleUsed.add(target); // side-effect import
+      else {
+        if (clause.name) used.add(`${target}::*default*`);
+        const b = clause.namedBindings;
+        if (b && ts.isNamespaceImport(b)) wholeModuleUsed.add(target);
+        else if (b && ts.isNamedImports(b))
+          for (const e of b.elements)
+            used.add(`${target}::${(e.propertyName ?? e.name).text}`);
+      }
+    }
+  }
+  // `typeof import("./x.ts")` types a whole module, as a plugin does the one
+  // the build loads by path (`vite-plugins/game-code.ts`).
+  if (
+    ts.isImportTypeNode(node) &&
+    ts.isLiteralTypeNode(node.argument) &&
+    ts.isStringLiteral(node.argument.literal)
+  ) {
+    const target = resolveSpec(file, node.argument.literal.text);
+    if (target) wholeModuleUsed.add(target);
+  }
+}
+
+/** Records what a dynamic `import()` or an `import.meta.glob()` reads. */
+function dynamicImports(file, sf, node) {
+  // dynamic import() and import.meta.glob()
+  if (ts.isCallExpression(node)) {
+    if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const a = node.arguments[0];
+      if (a && ts.isStringLiteral(a)) {
+        const target = resolveSpec(file, a.text);
+        if (target) wholeModuleUsed.add(target);
+      }
+    }
+    const callee = node.expression.getText(sf);
+    if (callee.endsWith("import.meta.glob")) {
+      const a = node.arguments[0];
+      // **A `?raw` glob reads the file as TEXT and uses none of its exports.**
+      // All three globs in this tree are that shape — the enrollment helpers
+      // reading game and engine source as strings — and treating them as
+      // module imports marked every file under `src/engine/` and
+      // `src/games/` as wholly used, which turned the check off across most
+      // of the tree while it printed a clean ✓. Caught by planting a dead
+      // export in `engine/render/draw.ts` and watching this stay silent.
+      const opts = node.arguments[1];
+      const asText =
+        opts != null &&
+        ts.isObjectLiteralExpression(opts) &&
+        opts.properties.some(
+          (p) =>
+            ts.isPropertyAssignment(p) &&
+            (p.name.getText(sf) === "query" || p.name.getText(sf) === "as"),
+        );
+      if (a && ts.isStringLiteral(a) && !asText)
+        globPatterns.push({ from: file, pattern: a.text });
+    }
+  }
+}
+
 for (const [file, sf] of sources) {
   const names = new Set();
   const owners = new Map();
   signatureNames.set(file, owners);
   const visit = (node) => {
-    // export declarations of every shape
-    const mods = ts.canHaveModifiers(node) ? (ts.getModifiers(node) ?? []) : [];
-    const exported = mods.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
-    const isDefault = mods.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
-    if (exported) {
-      if (isDefault) {
-        names.add("*default*");
-      } else if (ts.isVariableStatement(node)) {
-        for (const d of node.declarationList.declarations) {
-          if (ts.isIdentifier(d.name)) names.add(d.name.text);
-        }
-      } else if (node.name != null && ts.isIdentifier(node.name)) {
-        names.add(node.name.text);
-      }
-      collectSignature(node, owners);
-    }
-    // `export { a, b }` and `export { a } from "./x.ts"`
-    if (ts.isExportDeclaration(node)) {
-      const from = node.moduleSpecifier;
-      if (from && ts.isStringLiteral(from)) {
-        const target = resolveSpec(file, from.text);
-        if (target) {
-          if (!node.exportClause) {
-            // `export * from` — a forwarding address, resolved after pass 1.
-            if (!starReexports.has(file)) starReexports.set(file, new Set());
-            starReexports.get(file).add(target);
-          } else if (ts.isNamedExports(node.exportClause))
-            for (const e of node.exportClause.elements) {
-              names.add(e.name.text);
-              namedForwards.set(
-                `${file}::${e.name.text}`,
-                `${target}::${(e.propertyName ?? e.name).text}`,
-              );
-            }
-          else wholeModuleUsed.add(target); // `export * as ns from`
-        }
-      }
-      if (node.exportClause && ts.isNamedExports(node.exportClause) && !from)
-        for (const e of node.exportClause.elements) names.add(e.name.text);
-    }
-    if (ts.isExportAssignment(node)) names.add("*default*");
-
-    // imports
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      const target = resolveSpec(file, node.moduleSpecifier.text);
-      if (target) {
-        const clause = node.importClause;
-        if (!clause)
-          wholeModuleUsed.add(target); // side-effect import
-        else {
-          if (clause.name) used.add(`${target}::*default*`);
-          const b = clause.namedBindings;
-          if (b && ts.isNamespaceImport(b)) wholeModuleUsed.add(target);
-          else if (b && ts.isNamedImports(b))
-            for (const e of b.elements)
-              used.add(`${target}::${(e.propertyName ?? e.name).text}`);
-        }
-      }
-    }
-    // `typeof import("./x.ts")` types a whole module, as a plugin does the one
-    // the build loads by path (`vite-plugins/game-code.ts`).
-    if (
-      ts.isImportTypeNode(node) &&
-      ts.isLiteralTypeNode(node.argument) &&
-      ts.isStringLiteral(node.argument.literal)
-    ) {
-      const target = resolveSpec(file, node.argument.literal.text);
-      if (target) wholeModuleUsed.add(target);
-    }
-    // dynamic import() and import.meta.glob()
-    if (ts.isCallExpression(node)) {
-      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-        const a = node.arguments[0];
-        if (a && ts.isStringLiteral(a)) {
-          const target = resolveSpec(file, a.text);
-          if (target) wholeModuleUsed.add(target);
-        }
-      }
-      const callee = node.expression.getText(sf);
-      if (callee.endsWith("import.meta.glob")) {
-        const a = node.arguments[0];
-        // **A `?raw` glob reads the file as TEXT and uses none of its exports.**
-        // All three globs in this tree are that shape — the enrollment helpers
-        // reading game and engine source as strings — and treating them as
-        // module imports marked every file under `src/engine/` and
-        // `src/games/` as wholly used, which turned the check off across most
-        // of the tree while it printed a clean ✓. Caught by planting a dead
-        // export in `engine/render/draw.ts` and watching this stay silent.
-        const opts = node.arguments[1];
-        const asText =
-          opts != null &&
-          ts.isObjectLiteralExpression(opts) &&
-          opts.properties.some(
-            (p) =>
-              ts.isPropertyAssignment(p) &&
-              (p.name.getText(sf) === "query" || p.name.getText(sf) === "as"),
-          );
-        if (a && ts.isStringLiteral(a) && !asText)
-          globPatterns.push({ from: file, pattern: a.text });
-      }
-    }
+    declaredExports(node, names, owners);
+    reexports(file, node, names);
+    imports(file, node);
+    dynamicImports(file, sf, node);
     ts.forEachChild(node, visit);
   };
   visit(sf);

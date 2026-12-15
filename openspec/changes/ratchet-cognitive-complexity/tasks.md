@@ -1,7 +1,7 @@
 ## Next
 
-Task 2.2, at 99: `fill/edit.ts:202`, `scripts/checks/unused-exports.mjs:349`,
-`render/blocks.ts:213`, `compile-position-play.ts:1680`, then the list from
+Task 2.2, at 96: `guards/placement-brings.test.ts:67`, `solve/latin.ts:163`,
+`line-drawing.ts:553`, `tiling-render.ts:329`, then the list from
 `npm run metrics`. Checking a split: in `src/describe/`, diff
 `src/generated/` against HEAD's; a generator, a parity test of the old copy
 (`git show HEAD:`) against the new over many seeds; an input or a renderer,
@@ -9,8 +9,9 @@ a trace of `interpretMove` results or of hashed `RecordingDrawing` ops over
 every game, run here and in a scratchpad worktree of HEAD, and compared.
 Plant a change to see the trace move. `compile-expr.ts` `walk` and `call()`,
 research `describe-check.ts` `call()` and `fillGame` are suppressed for
-their changes; `positionHint` gets the same when a cap reaches it, never a
-split (design.md).
+their changes; `positionHint` (89) gets the same when a cap reaches it,
+never a split (design.md). A split moves `feedback-probe-cases.mjs`
+anchors: run `node scripts/feedback-probe.mjs --verify` before committing.
 `describedFiringHint` grew to 630 lines from its inner steps; lift them
 out when the length cap reaches it. Open question: none.
 

@@ -231,14 +231,35 @@ export function drawBlockSquare(
       col2,
     );
 
+  const lb = edges & LEFT;
+  const rb = edges & RIGHT;
+  const piece: Piece = { mr, edges, cc, ch, cl };
+  topRows(piece);
+  mr(0, 2, lb ? SKIP : cc);
+  mr(1, 2, lb ? ch : cc);
+  mr(2, 2, cc);
+  mr(3, 2, rb ? cl : cc);
+  mr(4, 2, rb ? SKIP : cc);
+  bottomRows(piece);
+}
+
+/** What a square of a block decides each of its sections from: the painter
+ * of section `(p, q)` of the 5×5, the square's edges and its colors. */
+interface Piece {
+  readonly mr: (p: number, q: number, coltype: number, col2?: number) => void;
+  readonly edges: number;
+  readonly cc: number;
+  readonly ch: number;
+  readonly cl: number;
+}
+
+/** The top two rows of sections of a block's square. */
+function topRows({ mr, edges, cc, ch, cl }: Piece): void {
   const tb = edges & TOP;
-  const bb = edges & BOTTOM;
   const lb = edges & LEFT;
   const rb = edges & RIGHT;
   const tl = edges & TOP_LEFT;
   const tr = edges & TOP_RIGHT;
-  const bl = edges & BOTTOM_LEFT;
-  const br = edges & BOTTOM_RIGHT;
 
   mr(0, 0, edges & (TOP_LEFT | TOP | LEFT) ? SKIP : cc);
   mr(1, 0, tl ? ch : tb ? SKIP : lb ? ch : cc);
@@ -276,12 +297,15 @@ export function drawBlockSquare(
     ch,
   );
   mr(4, 1, tr ? ch : rb ? SKIP : tb ? ch : cc);
+}
 
-  mr(0, 2, lb ? SKIP : cc);
-  mr(1, 2, lb ? ch : cc);
-  mr(2, 2, cc);
-  mr(3, 2, rb ? cl : cc);
-  mr(4, 2, rb ? SKIP : cc);
+/** The bottom two rows of sections of a block's square. */
+function bottomRows({ mr, edges, cc, ch, cl }: Piece): void {
+  const bb = edges & BOTTOM;
+  const lb = edges & LEFT;
+  const rb = edges & RIGHT;
+  const bl = edges & BOTTOM_LEFT;
+  const br = edges & BOTTOM_RIGHT;
 
   mr(0, 3, bl ? cl : lb ? SKIP : bb ? cl : cc);
   mr(1, 3, bl ? cc : SKIP);

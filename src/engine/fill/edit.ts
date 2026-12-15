@@ -204,112 +204,22 @@ export function applyEdit<C>(
   board: FillBoard<C>,
   edit: Edit,
 ): FillBoard<C> {
-  // First, so the rest of the edit is read on the board it reveals.
-  if (edit.deal !== undefined) {
-    if (module.deal === undefined || edit.probe === undefined)
-      throw new Error("edit: an answer is dealt at a probe");
-    board = firstProbe(module, module.deal, board, edit.deal, edit.probe);
-  } else if (edit.probe !== undefined) {
-    if (board.undealt !== null) throw new Error("edit: the board is not dealt yet");
-    board = probe(module, board, edit.probe);
-  }
-  if (edit.row !== undefined)
-    board = writeRow(module, board, edit.row, edit.kept ?? []);
-  else if (edit.kept !== undefined) throw new Error("edit: squares held with no row");
+  board = revealed(module, board, edit);
   const n = board.values.length;
   const values = board.values.slice();
-  const mark = board.mark.slice();
-  // On an answer on the edges a value's index is an edge's, and a mark's
-  // still a square's.
-  const indexOf = (c: number, count: number): number => {
-    if (!Number.isInteger(c) || c < 0 || c >= count)
-      throw new Error(`edit: no cell ${c}`);
-    return c;
-  };
-  const cellOf = (c: number): number => indexOf(c, n);
-  const set = [...(edit.set ?? []), ...(edit.aided ?? [])];
-  const spanned = module.play?.spans !== undefined;
-  const alone = module.play?.alone;
-  const edges = alone === undefined ? null : spaceOf(module, board);
   // A value placed on a cell takes the place of its notes.
   const pencil = board.pencil?.slice() ?? null;
-  const put = (c: number, v: number) => {
-    values[c] = v;
-    if (pencil !== null && v !== 0) pencil[c] = 0;
-  };
-  for (let i = 0; i < set.length; i += 2) {
-    const c = cellOf(set[i]);
-    if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
-    const v = set[i + 1];
-    if (v !== 0 && writesRows(module))
-      throw new Error(`edit: a board of rows places no value, at cell ${c}`);
-    // An opened square has its clue, which only a probe reveals.
-    if (opensCells(module.probed) && v === module.probed?.opens)
-      throw new Error(`edit: cell ${c} is opened by a probe`);
-    if (spanned) for (const e of lineEdges(module, board, c)) put(e, v);
-    else put(c, v);
-    if (edges !== null && v === alone) emptyBeside(edges, values, c);
-    for (const [p, w] of wholeWrites(module, board, c, v)) put(p, w);
-  }
-  if (edges !== null && alone !== undefined) emptyRuledBeside(edges, values, alone);
-  const notes = edit.notes ?? [];
-  for (let i = 0; i < notes.length; i += 2) {
-    const c = cellOf(notes[i]);
-    if (pencil === null) throw new Error("edit: the board keeps no notes");
-    if (board.fixed[c] || values[c] !== 0)
-      throw new Error(`edit: cell ${c} is not open`);
-    pencil[c] = notes[i + 1];
-  }
-  const marks = edit.mark ?? [];
-  for (let i = 0; i < marks.length; i += 2)
-    mark[indexOf(marks[i], mark.length)] = marks[i + 1];
-  const limits = board.limits?.slice() ?? null;
-  const limited = edit.limit ?? [];
-  for (let i = 0; i < limited.length; i += 2) {
-    if (limits === null) throw new Error("edit: the board keeps no limits");
-    limits[indexOf(limited[i], limits.length)] = limited[i + 1];
-  }
-  const corners = board.corners?.slice() ?? null;
-  const noted = edit.corner ?? [];
-  for (let i = 0; i < noted.length; i += 2) {
-    if (corners === null) throw new Error("edit: the board keeps no corner notes");
-    if (!CORNER_NOTES.includes(noted[i + 1]))
-      throw new Error(`edit: no corner note ${noted[i + 1]}`);
-    corners[indexOf(noted[i], corners.length)] = noted[i + 1];
-  }
-  const pairs = board.pairs === null ? null : new Map(board.pairs);
-  const related = edit.pair ?? [];
-  for (let i = 0; i < related.length; i += 2) {
-    if (pairs === null) throw new Error("edit: the board keeps no pair notes");
-    const key = indexOf(related[i], n * n);
-    const [a, b] = pairEnds(n, key);
-    const relation = related[i + 1];
-    if (a >= b || ![UNPAIRED, ALIKE, OPPOSED].includes(relation))
-      throw new Error(`edit: no pair note ${key} ${relation}`);
-    if (relation === UNPAIRED) pairs.delete(key);
-    else pairs.set(key, relation);
-  }
-  const tie = board.tie?.slice() ?? null;
-  const ties = edit.tie ?? [];
-  for (let i = 0; i < ties.length; i += 2) {
-    if (tie === null) throw new Error("edit: the board keeps no ties");
-    tie[indexOf(ties[i], tie.length)] = ties[i + 1];
-  }
-  const squares = board.squares?.slice() ?? null;
-  const placed = edit.square ?? [];
-  for (let i = 0; i < placed.length; i += 2) {
-    if (squares === null) throw new Error("edit: the board marks no squares");
-    squares[indexOf(placed[i], squares.length)] = placed[i + 1];
-  }
-  const joins = board.joins === null ? null : new Set(board.joins);
-  for (const [pairs, on] of [
-    [edit.part ?? [], false],
-    [edit.join ?? [], true],
-  ] as const)
-    for (let i = 0; i < pairs.length; i += 2) {
-      if (joins === null) throw new Error("edit: the board keeps no lines");
-      setLine(joins, n, cellOf(pairs[i]), cellOf(pairs[i + 1]), on);
-    }
+  placeValues(module, board, edit, values, pencil);
+  writeNotes(board, edit.notes ?? [], values, pencil);
+  const mark = edited(board.mark, edit.mark ?? [], "keeps no marks");
+  const corners = edited(
+    board.corners,
+    edit.corner ?? [],
+    "keeps no corner notes",
+    (v) => {
+      if (!CORNER_NOTES.includes(v)) throw new Error(`edit: no corner note ${v}`);
+    },
+  );
   const { markWhile } = module;
   if (markWhile !== undefined) {
     const sp = spaceOf(module, board);
@@ -330,12 +240,159 @@ export function applyEdit<C>(
     values,
     mark,
     pencil,
-    limits,
+    limits: edited(board.limits, edit.limit ?? [], "keeps no limits"),
     corners,
-    pairs,
-    tie,
-    squares,
-    joins,
+    pairs: editedPairs(board.pairs, edit.pair ?? [], n),
+    tie: edited(board.tie, edit.tie ?? [], "keeps no ties"),
+    squares: edited(board.squares, edit.square ?? [], "marks no squares"),
+    joins: editedJoins(board.joins, edit, n),
   };
   return edit.check === undefined ? after : checkBoard(module, after);
+}
+
+/** The board an edit's other parts are read on: what its deal, probe or row
+ * reveals, which comes first. */
+function revealed<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  edit: Edit,
+): FillBoard<C> {
+  if (edit.deal !== undefined) {
+    if (module.deal === undefined || edit.probe === undefined)
+      throw new Error("edit: an answer is dealt at a probe");
+    board = firstProbe(module, module.deal, board, edit.deal, edit.probe);
+  } else if (edit.probe !== undefined) {
+    if (board.undealt !== null) throw new Error("edit: the board is not dealt yet");
+    board = probe(module, board, edit.probe);
+  }
+  if (edit.row !== undefined) return writeRow(module, board, edit.row, edit.kept ?? []);
+  if (edit.kept !== undefined) throw new Error("edit: squares held with no row");
+  return board;
+}
+
+/** `c`, which must index one of `count` places. On an answer on the edges a
+ * value's index is an edge's, and a mark's still a square's. */
+function indexOf(c: number, count: number): number {
+  if (!Number.isInteger(c) || c < 0 || c >= count)
+    throw new Error(`edit: no cell ${c}`);
+  return c;
+}
+
+/** Places the edit's values and aided values in `values`, each clearing its
+ * cell's notes in `pencil`, with what each one brings along. */
+function placeValues<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  edit: Edit,
+  values: Int16Array,
+  pencil: Int32Array | null,
+): void {
+  const set = [...(edit.set ?? []), ...(edit.aided ?? [])];
+  const spanned = module.play?.spans !== undefined;
+  const alone = module.play?.alone;
+  const edges = alone === undefined ? null : spaceOf(module, board);
+  const put = (c: number, v: number) => {
+    values[c] = v;
+    if (pencil !== null && v !== 0) pencil[c] = 0;
+  };
+  for (let i = 0; i < set.length; i += 2) {
+    const c = indexOf(set[i], values.length);
+    if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
+    const v = set[i + 1];
+    if (v !== 0 && writesRows(module))
+      throw new Error(`edit: a board of rows places no value, at cell ${c}`);
+    // An opened square has its clue, which only a probe reveals.
+    if (opensCells(module.probed) && v === module.probed?.opens)
+      throw new Error(`edit: cell ${c} is opened by a probe`);
+    if (spanned) for (const e of lineEdges(module, board, c)) put(e, v);
+    else put(c, v);
+    if (edges !== null && v === alone) emptyBeside(edges, values, c);
+    for (const [p, w] of wholeWrites(module, board, c, v)) put(p, w);
+  }
+  if (edges !== null && alone !== undefined) emptyRuledBeside(edges, values, alone);
+}
+
+/** Writes the edit's notes, each on an open cell, into `pencil`. */
+function writeNotes<C>(
+  board: FillBoard<C>,
+  notes: readonly number[],
+  values: Int16Array,
+  pencil: Int32Array | null,
+): void {
+  for (let i = 0; i < notes.length; i += 2) {
+    const c = indexOf(notes[i], values.length);
+    if (pencil === null) throw new Error("edit: the board keeps no notes");
+    if (board.fixed[c] || values[c] !== 0)
+      throw new Error(`edit: cell ${c} is not open`);
+    pencil[c] = notes[i + 1];
+  }
+}
+
+/** A copy of one of the board's layers with each `[place, value]` of
+ * `pairs` written in, each value passing `check`. A board without the layer
+ * takes no write. */
+function edited(
+  layer: Int32Array,
+  pairs: readonly number[],
+  lacks: string,
+  check?: (v: number) => void,
+): Int32Array;
+function edited(
+  layer: Uint8Array | null,
+  pairs: readonly number[],
+  lacks: string,
+  check?: (v: number) => void,
+): Uint8Array | null;
+function edited(
+  layer: Int32Array | Uint8Array | null,
+  pairs: readonly number[],
+  lacks: string,
+  check: (v: number) => void = () => {},
+): Int32Array | Uint8Array | null {
+  const copy = layer?.slice() ?? null;
+  for (let i = 0; i < pairs.length; i += 2) {
+    if (copy === null) throw new Error(`edit: the board ${lacks}`);
+    check(pairs[i + 1]);
+    copy[indexOf(pairs[i], copy.length)] = pairs[i + 1];
+  }
+  return copy;
+}
+
+/** The board's pair notes with the edit's written in, unpaired ones
+ * dropped. */
+function editedPairs(
+  board: ReadonlyMap<number, number> | null,
+  related: readonly number[],
+  n: number,
+): ReadonlyMap<number, number> | null {
+  const pairs = board === null ? null : new Map(board);
+  for (let i = 0; i < related.length; i += 2) {
+    if (pairs === null) throw new Error("edit: the board keeps no pair notes");
+    const key = indexOf(related[i], n * n);
+    const [a, b] = pairEnds(n, key);
+    const relation = related[i + 1];
+    if (a >= b || ![UNPAIRED, ALIKE, OPPOSED].includes(relation))
+      throw new Error(`edit: no pair note ${key} ${relation}`);
+    if (relation === UNPAIRED) pairs.delete(key);
+    else pairs.set(key, relation);
+  }
+  return pairs;
+}
+
+/** The board's lines with the edit's parted, then its joined. */
+function editedJoins(
+  board: ReadonlySet<number> | null,
+  edit: Edit,
+  n: number,
+): ReadonlySet<number> | null {
+  const joins = board === null ? null : new Set(board);
+  for (const [pairs, on] of [
+    [edit.part ?? [], false],
+    [edit.join ?? [], true],
+  ] as const)
+    for (let i = 0; i < pairs.length; i += 2) {
+      if (joins === null) throw new Error("edit: the board keeps no lines");
+      setLine(joins, n, indexOf(pairs[i], n), indexOf(pairs[i + 1], n), on);
+    }
+  return joins;
 }

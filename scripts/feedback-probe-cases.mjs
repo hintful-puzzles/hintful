@@ -6823,8 +6823,9 @@ export const MODULES = [
       {
         within: "applyEdit",
         why: "a mark on an answer on the edges may be set past the squares",
-        find: "mark[indexOf(marks[i], mark.length)] = marks[i + 1];",
-        replace: "mark[cellOf(marks[i])] = marks[i + 1];",
+        find: 'const mark = edited(board.mark, edit.mark ?? [], "keeps no marks");',
+        replace:
+          'const mark = edited(Int32Array.from({ length: Math.max(n, board.mark.length) }, (_, c) => board.mark[c] ?? -1), edit.mark ?? [], "keeps no marks");',
       },
     ],
   },
