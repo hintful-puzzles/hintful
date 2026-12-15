@@ -113,3 +113,5 @@ starts.
       the whole board, and the compiled loops are about four fifths of the
       walk); or `asked: last` on `regions`, which halves the walk again, but
       its `more` and `same` forms then turned up on none of 260 large boards.
+      Guess's slowest Super press is 121 ms against 90 (309 before `common`);
+      the owner accepted it, being faster than it was (2026-12-15).
