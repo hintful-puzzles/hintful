@@ -53,7 +53,7 @@ import { ASKED_EDGE, CORNER, FACE, PAIR, SIDE } from "./marks.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
 import type { FillRenderModule } from "./render/setup.ts";
-import type { FillRender } from "./render.ts";
+import type { FillFrame, FillRender } from "./render.ts";
 import { tilingType } from "./tessellation.ts";
 import {
   dotRadius,
@@ -310,6 +310,114 @@ function phaseThickness(color: number, ts: number): number {
   return lineThickness(ts);
 }
 
+/** The mistakes a check found, by what each is on. */
+function mistakesOn(mistakes: FillFrame<unknown>["mistakes"]): {
+  readonly edges: Set<number>;
+  readonly corners: Set<number>;
+  readonly pairs: Set<number>;
+} {
+  const on = {
+    edges: new Set<number>(),
+    corners: new Set<number>(),
+    pairs: new Set<number>(),
+  };
+  for (const m of mistakes ?? [])
+    if (m.kind === "value") on.edges.add(m.cell);
+    else if (m.kind === "corner") on.corners.add(m.cell);
+    else if (m.kind === "pair") on.pairs.add(m.cell);
+  return on;
+}
+
+/** Every edge, under the color it is drawn in: a line a rule breaks or a
+ * check found wrong in the error color, and a winning loop's lines in the
+ * flash's tone as it travels round. */
+function edgePhases(
+  g: Grid,
+  live: ReturnType<typeof liveErrors>,
+  values: ArrayLike<number>,
+  lined: (e: number) => boolean,
+  wrong: ReadonlySet<number>,
+  flash: FillFrame<unknown>["flash"],
+): Map<number, number[]> {
+  const broken = Uint8Array.from(live.at);
+  for (const [x, y] of live.pairs) broken[x] = broken[y] = 1;
+  const around = flash.winning ? loopOrder(g, lined) : null;
+  const colorOf = (e: number): number => {
+    if (broken[e] && lined(e)) return COL_ERROR;
+    if (values[e] === 0) return COL_OPEN;
+    if (!lined(e)) return COL_RULED_OUT;
+    if (wrong.has(e)) return COL_ERROR;
+    const tone = around !== null && around[e] >= 0 ? flash.win(around[e]) : WIN_NONE;
+    return tone === WIN_NONE ? COL_LINE : winSlot(tone);
+  };
+  const phases = new Map<number, number[]>(PHASES.map((c) => [c, []]));
+  for (let e = 0; e < g.numEdges; e++) phases.get(colorOf(e))?.push(e);
+  return phases;
+}
+
+/** The run of lines under the pointer, the edge the keyboard is at and the
+ * edge notes mode has pinned, haloed under the edges so each edge's own color
+ * reads on top. */
+function drawHalos(
+  dr: GameDrawing,
+  g: Grid,
+  ts: number,
+  ui: FillFrame<unknown>["ui"],
+  ends: (e: number) => [Point, Point],
+  lined: (e: number) => boolean,
+  cursorEdge: number,
+): void {
+  const halo = 3 * lineThickness(ts);
+  for (const e of lineRun(g, ui.hoverEdge ?? -1, lined))
+    dr.drawLine(...ends(e), COL_CURSOR, halo);
+  if (cursorEdge >= 0) dr.drawLine(...ends(cursorEdge), COL_CURSOR, halo);
+  const pin = ui.pencilMode === true ? (ui.pin ?? null) : null;
+  if (pin !== null) dr.drawLine(...ends(pin), COL_PENCIL, halo);
+}
+
+/**
+ * Where each pair's sign is drawn, the player's together with the one a step
+ * places on the pair it rings. The signs are laid clear of `texts` and the
+ * corner notes' bands; when the ringed sign's ring would not fit, they are
+ * laid again with that one placed first.
+ */
+function layPairs(
+  on: Drawn,
+  b: FillBoard<unknown>,
+  ringedPair: number | null,
+  placedSign: number | null,
+  texts: readonly Rect[],
+  canvas: Rect,
+): {
+  readonly laid: PairDrawn[];
+  readonly keys: number[];
+  readonly ringed: number;
+  readonly clearOfPair: Rect[];
+} {
+  const shownPairs = new Map(b.pairs ?? []);
+  if (ringedPair !== null && placedSign !== null)
+    shownPairs.set(ringedPair, placedSign);
+  const keys = [...shownPairs.keys()].sort((x, y) => x - y);
+  const ringed = keys.indexOf(ringedPair ?? -1);
+  /** Every text but the sign of the pair ringed. */
+  const besides = (signs: readonly PairDrawn[]): Rect[] => [
+    ...texts,
+    ...signs.flatMap((p, k) =>
+      k === ringed ? [] : [textBox(p.at, signOptions(on.ts), p.sign)],
+    ),
+  ];
+  const bands = [...(b.corners ?? [])].flatMap((mask, angle) =>
+    mask === 0 ? [] : [cornerBox(on, angle)],
+  );
+  let laid = placePairs(on, shownPairs, texts, bands);
+  if (
+    ringed >= 0 &&
+    !pairRingFits(on, laid[ringed], ringThickness(on.ts), besides(laid), canvas)
+  )
+    laid = placePairs(on, shownPairs, texts, bands, keys[ringed]);
+  return { laid, keys, ringed, clearOfPair: besides(laid) };
+}
+
 export function tilingRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
@@ -347,40 +455,14 @@ export function tilingRender<C extends Clues<C>>(
       };
       dr.drawRect(canvas, COL_BACKGROUND);
 
-      const live = liveErrors(rules, b);
-      const broken = Uint8Array.from(live.at);
-      for (const [x, y] of live.pairs) broken[x] = broken[y] = 1;
-      const wrong = new Set<number>();
-      const wrongCorners = new Set<number>();
-      const wrongPairs = new Set<number>();
-      for (const m of mistakes ?? [])
-        if (m.kind === "value") wrong.add(m.cell);
-        else if (m.kind === "corner") wrongCorners.add(m.cell);
-        else if (m.kind === "pair") wrongPairs.add(m.cell);
-      const around = flash.winning ? loopOrder(g, lined) : null;
-
-      const colorOf = (e: number): number => {
-        if (broken[e] && lined(e)) return COL_ERROR;
-        if (b.values[e] === 0) return COL_OPEN;
-        if (!lined(e)) return COL_RULED_OUT;
-        if (wrong.has(e)) return COL_ERROR;
-        const tone =
-          around !== null && around[e] >= 0 ? flash.win(around[e]) : WIN_NONE;
-        return tone === WIN_NONE ? COL_LINE : winSlot(tone);
-      };
-      const phases = new Map<number, number[]>(PHASES.map((c) => [c, []]));
-      for (let e = 0; e < g.numEdges; e++) phases.get(colorOf(e))?.push(e);
+      const wrongs = mistakesOn(mistakes);
+      const wrong = wrongs.edges;
+      const phases = edgePhases(g, liveErrors(rules, b), b.values, lined, wrong, flash);
 
       // The run of lines under the pointer and the edge the keyboard is at,
       // haloed under the edges so each edge's own color reads on top.
-      const halo = 3 * lineThickness(ts);
       const cursor = ui.cursor.visible ? (ui.dotCursor ?? null) : null;
-      for (const e of lineRun(g, ui.hoverEdge ?? -1, lined))
-        dr.drawLine(...ends(e), COL_CURSOR, halo);
-      if (cursor !== null && cursor.edge >= 0)
-        dr.drawLine(...ends(cursor.edge), COL_CURSOR, halo);
-      const pin = ui.pencilMode === true ? (ui.pin ?? null) : null;
-      if (pin !== null) dr.drawLine(...ends(pin), COL_PENCIL, halo);
+      drawHalos(dr, g, ts, ui, ends, lined, cursor?.edge ?? -1);
 
       const marks = stepMarks(frame.hint);
       drawOutlines(dr, g, ts, marks);
@@ -410,38 +492,24 @@ export function tilingRender<C extends Clues<C>>(
             on,
             angle,
             mask,
-            noteColor(wrongCorners.has(angle), citedCorners.has(angle)),
+            noteColor(wrongs.corners.has(angle), citedCorners.has(angle)),
           );
       });
       // The note a step places is drawn in its ring, off its move, where the
       // words ring it; a pair's sign is placed along with the player's.
       const move = frame.hint?.move;
       const placing = move !== undefined && !("type" in move) ? move : null;
-      const shownPairs = new Map(b.pairs ?? []);
-      const ringedPair = marks.of("ring", PAIR)[0]?.x;
-      if (ringedPair !== undefined && placing?.pair !== undefined)
-        shownPairs.set(ringedPair, placing.pair[1]);
-      const keys = [...shownPairs.keys()].sort((x, y) => x - y);
-      const ringed = keys.indexOf(ringedPair ?? -1);
-      /** Every text but the sign of the pair ringed. */
-      const besides = (signs: readonly PairDrawn[]): Rect[] => [
-        ...texts,
-        ...signs.flatMap((p, k) =>
-          k === ringed ? [] : [textBox(p.at, signOptions(ts), p.sign)],
-        ),
-      ];
-      const bands = [...(b.corners ?? [])].flatMap((mask, angle) =>
-        mask === 0 ? [] : [cornerBox(on, angle)],
+      const ringedPair = marks.of("ring", PAIR)[0]?.x ?? null;
+      const { laid, keys, ringed, clearOfPair } = layPairs(
+        on,
+        b,
+        ringedPair,
+        placing?.pair?.[1] ?? null,
+        texts,
+        canvas,
       );
-      let laid = placePairs(on, shownPairs, texts, bands);
-      if (
-        ringed >= 0 &&
-        !pairRingFits(on, laid[ringed], ringThickness(ts), besides(laid), canvas)
-      )
-        laid = placePairs(on, shownPairs, texts, bands, keys[ringed]);
-      const clearOfPair = besides(laid);
       const pairColor = (k: number): number =>
-        noteColor(wrongPairs.has(keys[k]), citedPairs.has(keys[k]));
+        noteColor(wrongs.pairs.has(keys[k]), citedPairs.has(keys[k]));
       laid.forEach((p, k) => {
         texts.push(textBox(p.at, signOptions(ts), p.sign));
         if (keys[k] !== ringedPair) drawConnector(dr, on, p, pairColor(k));

@@ -554,16 +554,25 @@ function shortCircuit(
   return { code: r, sort: BOOL };
 }
 
-function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out): Val {
-  const { op } = e;
-  if (op === "and" || op === "or" || op === "implies")
-    return shortCircuit(op, e.a, e.b, scope, env, out);
+/**
+ * `elem in set` where the set is a call whose own reading answers it
+ * without listing the set, or null when it is not one. The element is
+ * compiled here, before the call's arguments.
+ */
+function callMembership(
+  op: "in" | "notin",
+  elem: Expr,
+  set: Expr,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): Val | null {
   // `d in cand(c)` reads one place of the cube, which is cheaper than any
   // kept mask: a mask is kept for what reads the whole of it.
-  if ((op === "in" || op === "notin") && e.b.k === "call" && e.b.fn === "cand") {
-    const d = compileExpr(e.a, scope, env, out);
+  if (set.k === "call" && set.fn === "cand") {
+    const d = compileExpr(elem, scope, env, out);
     expect(d, "num", op);
-    const c = compileExpr(e.b.args[0], scope, env, out);
+    const c = compileExpr(set.args[0], scope, env, out);
     expectElem(c, env.answerSort, "cand");
     const x = env.supposed.length === 0 ? c.code : once(c, out).code;
     const at = env.supposed.length === 0 ? d.code : once(d, out).code;
@@ -578,16 +587,15 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
   // `q in linked(k)` asks whether two points share a group, which the marks'
   // own groups answer without listing one.
   if (
-    (op === "in" || op === "notin") &&
-    e.b.k === "call" &&
-    e.b.fn === "linked" &&
-    e.b.args.length === 1 &&
+    set.k === "call" &&
+    set.fn === "linked" &&
+    set.args.length === 1 &&
     !env.answer &&
     env.supposed.length === 0
   ) {
-    const q = compileExpr(e.a, scope, env, out);
+    const q = compileExpr(elem, scope, env, out);
     expectElem(q, "point", op);
-    const k = compileExpr(e.b.args[0], scope, env, out);
+    const k = compileExpr(set.args[0], scope, env, out);
     expectElem(k, "point", "linked");
     env.used.add("linkedWith");
     const code = `linkedWith(sp, b, ${q.code}, ${k.code})`;
@@ -595,11 +603,11 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
   }
   // `x in chain(c)` asks whether the walk from `c` reaches `x`, which the
   // marks' kept chains answer without walking it.
-  if ((op === "in" || op === "notin") && keptChain(e.b, env)) {
-    const x = compileExpr(e.a, scope, env, out);
+  if (keptChain(set, env)) {
+    const x = compileExpr(elem, scope, env, out);
     expectElem(x, "cell", op);
     const c = compileExpr(
-      (e.b as Extract<Expr, { k: "call" }>).args[0],
+      (set as Extract<Expr, { k: "call" }>).args[0],
       scope,
       env,
       out,
@@ -611,26 +619,35 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
   }
   // Read otherwise, it walks from `c` no further than `x`: decided on a
   // board still being filled once the links reach it.
-  if (
-    (op === "in" || op === "notin") &&
-    e.b.k === "call" &&
-    e.b.fn === "chain" &&
-    e.b.args.length === 1
-  ) {
-    const x = compileExpr(e.a, scope, env, out);
+  if (set.k === "call" && set.fn === "chain" && set.args.length === 1) {
+    const x = compileExpr(elem, scope, env, out);
     expectElem(x, "cell", op);
-    const c = compileExpr(e.b.args[0], scope, env, out);
+    const c = compileExpr(set.args[0], scope, env, out);
     expectElem(c, "cell", "chain");
     env.used.add("chainHolds");
     const code = `chainHolds(sp, ${namedBy(Out.fresh("_x"), env)}, ${c.code}, ${x.code})`;
     return { code: op === "in" ? code : `!${code}`, sort: BOOL };
   }
-  const a = compileExpr(e.a, scope, env, out);
+  return null;
+}
+
+/**
+ * `a in set` where the set is a call whose arguments answer it by a
+ * comparison and no list is made, or null when it is not one.
+ */
+function valueMembership(
+  op: "in" | "notin",
+  a: Val,
+  set: Expr,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): Val | null {
   // `c in cells(r)` of a rectangle a binder names compares the cell with its
   // sides, and no list of its cells is made.
-  const named = e.b.k === "call" && e.b.fn === "cells" ? e.b.args[0] : undefined;
+  const named = set.k === "call" && set.fn === "cells" ? set.args[0] : undefined;
   const r = named?.k === "name" ? scope.get(named.name) : undefined;
-  if ((op === "in" || op === "notin") && r?.sort.k === "elem" && r.sort.e === "rect") {
+  if (r?.sort.k === "elem" && r.sort.e === "rect") {
     expectElem(a, "cell", op);
     env.used.add("rectHolds");
     const code = `rectHolds(sp, ${r.code}, ${a.code})`;
@@ -640,18 +657,75 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
   // range's mask holds 0 to 31 alone, and a clue's value (a product of six
   // squares) runs far past it.
   if (
-    (op === "in" || op === "notin") &&
     a.sort.k === "num" &&
-    e.b.k === "call" &&
-    e.b.fn === "range" &&
-    e.b.args.length === 2
+    set.k === "call" &&
+    set.fn === "range" &&
+    set.args.length === 2
   ) {
-    const lo = compileExpr(e.b.args[0], scope, env, out);
-    const hi = compileExpr(e.b.args[1], scope, env, out);
+    const lo = compileExpr(set.args[0], scope, env, out);
+    const hi = compileExpr(set.args[1], scope, env, out);
     expect(lo, "num", "range");
     expect(hi, "num", "range");
     const code = `(${lo.code} <= ${a.code} && ${a.code} <= ${hi.code})`;
     return { code: op === "in" ? code : `!${code}`, sort: BOOL };
+  }
+  return null;
+}
+
+/** `a = b` and `a != b`, of two values of one sort. */
+function equality(op: "=" | "!=", a: Val, b: Val, env: Env): Val {
+  if (!sameSort(a.sort, b.sort))
+    throw new CompileError(`${show(a.sort)} ${op} ${show(b.sort)}`);
+  if (isArray(a.sort)) {
+    env.used.add("sameSet");
+    const eq = `sameSet(${a.code}, ${b.code})`;
+    return { code: op === "=" ? eq : `!${eq}`, sort: BOOL };
+  }
+  if (a.sort.k === "list") {
+    env.used.add("sameList");
+    const eq = `sameList(${a.code}, ${b.code})`;
+    return { code: op === "=" ? eq : `!${eq}`, sort: BOOL };
+  }
+  return {
+    code: `(${a.code} ${op === "=" ? "===" : "!=="} ${b.code})`,
+    sort: BOOL,
+  };
+}
+
+/** `a in b` and `a notin b` of a value and a set of its sort. */
+function inSet(op: "in" | "notin", a: Val, b: Val, env: Env): Val {
+  if (b.sort.k !== "set" || !sameSort(a.sort, b.sort.of))
+    throw new CompileError(`${show(a.sort)} in ${show(b.sort)}`);
+  // A group of cells joined across a set of edges, read through the
+  // groups joined where the set is bound, is one list each of its cells
+  // reads: a cell is in it where its own group is that list, and no
+  // list is walked.
+  const group = /^(_eg\d+)\.of\(/.exec(setKey(b));
+  if (group !== null) {
+    const same = `(${group[1]}.of(${a.code}) === ${b.code})`;
+    return { code: op === "in" ? same : `!${same}`, sort: BOOL };
+  }
+  const marks = memberTable(b, env);
+  const has = isMask(b.sort)
+    ? maskHas(b.code, a.code, a.bit === true)
+    : marks !== null
+      ? `${marks}[${a.code} + 1] === 1`
+      : `${b.code}.includes(${a.code})`;
+  return { code: op === "in" ? `(${has})` : `!(${has})`, sort: BOOL };
+}
+
+function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out): Val {
+  const { op } = e;
+  if (op === "and" || op === "or" || op === "implies")
+    return shortCircuit(op, e.a, e.b, scope, env, out);
+  if (op === "in" || op === "notin") {
+    const read = callMembership(op, e.a, e.b, scope, env, out);
+    if (read !== null) return read;
+  }
+  const a = compileExpr(e.a, scope, env, out);
+  if (op === "in" || op === "notin") {
+    const read = valueMembership(op, a, e.b, scope, env, out);
+    if (read !== null) return read;
   }
   const b = compileExpr(e.b, scope, env, out);
   if (a.sort.k === "int" || b.sort.k === "int") return exact(op, a, b, env);
@@ -661,24 +735,8 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
       expect(b, "bool", op);
       return { code: `(${a.code} === ${b.code})`, sort: BOOL };
     case "=":
-    case "!=": {
-      if (!sameSort(a.sort, b.sort))
-        throw new CompileError(`${show(a.sort)} ${op} ${show(b.sort)}`);
-      if (isArray(a.sort)) {
-        env.used.add("sameSet");
-        const eq = `sameSet(${a.code}, ${b.code})`;
-        return { code: op === "=" ? eq : `!${eq}`, sort: BOOL };
-      }
-      if (a.sort.k === "list") {
-        env.used.add("sameList");
-        const eq = `sameList(${a.code}, ${b.code})`;
-        return { code: op === "=" ? eq : `!${eq}`, sort: BOOL };
-      }
-      return {
-        code: `(${a.code} ${op === "=" ? "===" : "!=="} ${b.code})`,
-        sort: BOOL,
-      };
-    }
+    case "!=":
+      return equality(op, a, b, env);
     case "<":
     case "<=":
     case ">":
@@ -687,26 +745,8 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
       expect(b, "num", op);
       return { code: `(${a.code} ${op} ${b.code})`, sort: BOOL };
     case "in":
-    case "notin": {
-      if (b.sort.k !== "set" || !sameSort(a.sort, b.sort.of))
-        throw new CompileError(`${show(a.sort)} in ${show(b.sort)}`);
-      // A group of cells joined across a set of edges, read through the
-      // groups joined where the set is bound, is one list each of its cells
-      // reads: a cell is in it where its own group is that list, and no
-      // list is walked.
-      const group = /^(_eg\d+)\.of\(/.exec(setKey(b));
-      if (group !== null) {
-        const same = `(${group[1]}.of(${a.code}) === ${b.code})`;
-        return { code: op === "in" ? same : `!${same}`, sort: BOOL };
-      }
-      const marks = memberTable(b, env);
-      const has = isMask(b.sort)
-        ? maskHas(b.code, a.code, a.bit === true)
-        : marks !== null
-          ? `${marks}[${a.code} + 1] === 1`
-          : `${b.code}.includes(${a.code})`;
-      return { code: op === "in" ? `(${has})` : `!(${has})`, sort: BOOL };
-    }
+    case "notin":
+      return inSet(op, a, b, env);
     case "subset":
       if (!sameSort(a.sort, b.sort) || a.sort.k !== "set")
         throw new CompileError(`${show(a.sort)} subset ${show(b.sort)}`);

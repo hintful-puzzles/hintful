@@ -167,123 +167,161 @@ export function matching(
   adjsizes: number[],
   rs?: RandomState,
 ): Int32Array {
-  const LtoR = new Int32Array(nl).fill(-1);
-  const RtoL = new Int32Array(nr).fill(-1);
-  const Llayer = new Int32Array(nl);
-  const Rlayer = new Int32Array(nr);
-  const Lqueue = new Int32Array(nl);
-  const Rqueue = new Int32Array(nr);
   const nmin = Math.min(nl, nr);
-  const augpath = new Int32Array(2 * nmin);
-  const dfsstate = new Int32Array(nmin + 1);
-  const Lorder = new Int32Array(nl);
+  const run: MatchingRun = {
+    nl,
+    nr,
+    adjlists,
+    adjsizes,
+    rs,
+    LtoR: new Int32Array(nl).fill(-1),
+    RtoL: new Int32Array(nr).fill(-1),
+    Llayer: new Int32Array(nl),
+    Rlayer: new Int32Array(nr),
+    Lqueue: new Int32Array(nl),
+    Rqueue: new Int32Array(nr),
+    augpath: new Int32Array(2 * nmin),
+    dfsstate: new Int32Array(nmin + 1),
+    Lorder: new Int32Array(nl),
+  };
+  for (;;) {
+    const targetLayer = layerFromFree(run);
+    if (targetLayer === -1) return run.LtoR;
+    augmentShortestPaths(run, targetLayer);
+  }
+}
 
-  outer: while (true) {
-    Llayer.fill(-1);
-    Rlayer.fill(-1);
+/** The graph and working arrays of one `matching` run. */
+interface MatchingRun {
+  readonly nl: number;
+  readonly nr: number;
+  readonly adjlists: number[][];
+  readonly adjsizes: number[];
+  readonly rs?: RandomState;
+  readonly LtoR: Int32Array;
+  readonly RtoL: Int32Array;
+  readonly Llayer: Int32Array;
+  readonly Rlayer: Int32Array;
+  readonly Lqueue: Int32Array;
+  readonly Rqueue: Int32Array;
+  readonly augpath: Int32Array;
+  readonly dfsstate: Int32Array;
+  readonly Lorder: Int32Array;
+}
 
-    let Lqs = 0;
-    for (let L = 0; L < nl; L++) {
-      if (LtoR[L] === -1) {
-        Llayer[L] = 0;
+/**
+ * The BFS of one Hopcroft–Karp pass: layers the graph outward from the free
+ * left vertices, alternating unmatched and matched edges, and returns the
+ * layer of the nearest free right vertex, or -1 when no augmenting path is
+ * left and the matching is maximum.
+ */
+function layerFromFree(m: MatchingRun): number {
+  const { LtoR, RtoL, Llayer, Rlayer, Lqueue, Rqueue } = m;
+  Llayer.fill(-1);
+  Rlayer.fill(-1);
+  let Lqs = 0;
+  for (let L = 0; L < m.nl; L++) {
+    if (LtoR[L] === -1) {
+      Llayer[L] = 0;
+      Lqueue[Lqs++] = L;
+    }
+  }
+  let layer = 0;
+  for (;;) {
+    let foundFreeR = false;
+    let Rqs = 0;
+    for (let q = 0; q < Lqs; q++) {
+      const L = Lqueue[q];
+      for (let j = 0; j < m.adjsizes[L]; j++) {
+        const R = m.adjlists[L][j];
+        if (R !== LtoR[L] && Rlayer[R] === -1) {
+          Rlayer[R] = layer + 1;
+          Rqueue[Rqs++] = R;
+          if (RtoL[R] === -1) foundFreeR = true;
+        }
+      }
+    }
+    layer++;
+    if (foundFreeR) return layer;
+    if (Rqs === 0) return -1;
+
+    Lqs = 0;
+    for (let q = 0; q < Rqs; q++) {
+      const L = RtoL[Rqueue[q]];
+      if (L !== -1 && Llayer[L] === -1) {
+        Llayer[L] = layer + 1;
         Lqueue[Lqs++] = L;
       }
     }
-
-    let layer = 0;
-    let targetLayer = -1;
-    while (true) {
-      let foundFreeR = false;
-      let Rqs = 0;
-      for (let q = 0; q < Lqs; q++) {
-        const L = Lqueue[q];
-        for (let j = 0; j < adjsizes[L]; j++) {
-          const R = adjlists[L][j];
-          if (R !== LtoR[L] && Rlayer[R] === -1) {
-            Rlayer[R] = layer + 1;
-            Rqueue[Rqs++] = R;
-            if (RtoL[R] === -1) foundFreeR = true;
-          }
-        }
-      }
-      layer++;
-
-      if (foundFreeR) {
-        targetLayer = layer;
-        break;
-      }
-      if (Rqs === 0) break outer;
-
-      Lqs = 0;
-      for (let q = 0; q < Rqs; q++) {
-        const R = Rqueue[q];
-        const L = RtoL[R];
-        if (L !== -1 && Llayer[L] === -1) {
-          Llayer[L] = layer + 1;
-          Lqueue[Lqs++] = L;
-        }
-      }
-      layer++;
-
-      if (Lqs === 0) break outer;
-    }
-
-    for (let R = 0; R < nr; R++) {
-      if (Rlayer[R] === targetLayer && RtoL[R] !== -1) Rlayer[R] = -1;
-    }
-
-    for (let L = 0; L < nl; L++) Lorder[L] = L;
-    if (rs) shuffle(Lorder as unknown as number[], rs);
-
-    dfsstate[0] = 0;
-    let i = 0;
-    while (true) {
-      let L: number;
-      if (i === 0) {
-        if (dfsstate[0] === nl) break;
-        L = Lorder[dfsstate[0]++];
-        if (Llayer[L] !== 0) continue;
-      } else {
-        L = augpath[2 * i - 2];
-        const j = dfsstate[i]++;
-        if (j === adjsizes[L]) {
-          i--;
-          continue;
-        }
-        if (rs && adjsizes[L] - j > 1) {
-          const which = j + randomUpto(rs, adjsizes[L] - j);
-          const tmp = adjlists[L][which];
-          adjlists[L][which] = adjlists[L][j];
-          adjlists[L][j] = tmp;
-        }
-        const R = adjlists[L][j];
-
-        if (Rlayer[R] !== 2 * i - 1) continue;
-
-        augpath[2 * i - 1] = R;
-        Rlayer[R] = -1;
-
-        if (2 * i - 1 === targetLayer) {
-          for (let k = 0; k < 2 * i; k += 2) {
-            LtoR[augpath[k]] = augpath[k + 1];
-            RtoL[augpath[k + 1]] = augpath[k];
-          }
-          i = 0;
-          continue;
-        }
-
-        L = RtoL[R];
-        if (Llayer[L] !== 2 * i) continue;
-      }
-
-      augpath[2 * i] = L;
-      Llayer[L] = -1;
-      i++;
-      dfsstate[i] = 0;
-    }
+    layer++;
+    if (Lqs === 0) return -1;
   }
+}
 
-  return LtoR;
+/**
+ * L's `j`th neighbor, for the DFS. With a random state it is first swapped
+ * with one of L's untried neighbors drawn at random (upstream's in-place
+ * `random_upto` swap), so the search order is random.
+ */
+function neighborAt(m: MatchingRun, L: number, j: number): number {
+  const adj = m.adjlists[L];
+  if (m.rs && m.adjsizes[L] - j > 1) {
+    const which = j + randomUpto(m.rs, m.adjsizes[L] - j);
+    const tmp = adj[which];
+    adj[which] = adj[j];
+    adj[j] = tmp;
+  }
+  return adj[j];
+}
+
+/**
+ * The DFS of one Hopcroft–Karp pass: from each free left vertex, in an order
+ * shuffled when there is a random state, follows the layers down to
+ * `targetLayer` and flips each vertex-disjoint path it finds. A vertex is
+ * unlayered as the walk passes it, so no two paths share one.
+ */
+function augmentShortestPaths(m: MatchingRun, targetLayer: number): void {
+  const { LtoR, RtoL, Llayer, Rlayer, augpath, dfsstate, Lorder } = m;
+  for (let R = 0; R < m.nr; R++) {
+    if (Rlayer[R] === targetLayer && RtoL[R] !== -1) Rlayer[R] = -1;
+  }
+  for (let L = 0; L < m.nl; L++) Lorder[L] = L;
+  if (m.rs) shuffle(Lorder as unknown as number[], m.rs);
+
+  dfsstate[0] = 0;
+  let i = 0;
+  for (;;) {
+    let L: number;
+    if (i === 0) {
+      if (dfsstate[0] === m.nl) return;
+      L = Lorder[dfsstate[0]++];
+      if (Llayer[L] !== 0) continue;
+    } else {
+      const j = dfsstate[i]++;
+      if (j === m.adjsizes[augpath[2 * i - 2]]) {
+        i--;
+        continue;
+      }
+      const R = neighborAt(m, augpath[2 * i - 2], j);
+      if (Rlayer[R] !== 2 * i - 1) continue;
+      augpath[2 * i - 1] = R;
+      Rlayer[R] = -1;
+      if (2 * i - 1 === targetLayer) {
+        for (let k = 0; k < 2 * i; k += 2) {
+          LtoR[augpath[k]] = augpath[k + 1];
+          RtoL[augpath[k + 1]] = augpath[k];
+        }
+        i = 0;
+        continue;
+      }
+      L = RtoL[R];
+      if (Llayer[L] !== 2 * i) continue;
+    }
+    augpath[2 * i] = L;
+    Llayer[L] = -1;
+    i++;
+    dfsstate[i] = 0;
+  }
 }
 
 /** Generate an `o × o` Latin square (values 1..o), row by row via matching,

@@ -550,16 +550,16 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
     return e >= 0 ? e : null;
   }
 
-  function interpretMove(
+  /** A press, drag or release of either button: a left drag draws a line
+   * through the squares it crosses, a right one sweeps crosses. */
+  function pointerMove(
     state: S,
     ui: U,
     ds: D,
     p: Point,
-    rawButton: number,
+    button: number,
   ): M | null | UiUpdate {
-    const button = stripModifiers(rawButton);
     const squareAtP = () => squareAt(edges(state), input.layout(ds, state), p);
-
     if (button === LEFT_BUTTON) {
       hideCursor(ui.cursor);
       const i = squareAtP();
@@ -592,47 +592,72 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
       const e = drag.at ? aimedEdge(state, ds, drag.at) : null;
       return (e !== null ? clickLine(state, e) : null) ?? UI_UPDATE;
     }
-    if (button === RIGHT_RELEASE) {
-      // A cross drag made its moves as it went; its release is not a click.
-      if (endSweep(ui)) return UI_UPDATE;
-      const e = aimedEdge(state, ds, p);
-      return (e !== null ? toggleCross(state, e) : null) ?? UI_UPDATE;
-    }
+    // RIGHT_RELEASE. A cross drag made its moves as it went; its release is
+    // not a click.
+    if (endSweep(ui)) return UI_UPDATE;
+    const e = aimedEdge(state, ds, p);
+    return (e !== null ? toggleCross(state, e) : null) ?? UI_UPDATE;
+  }
 
-    if (isCursorMove(button)) {
-      // A modified arrow marks an edge, which is too much to do to a player
-      // who cannot yet see where the cursor is, so that one only reveals.
-      if (rawButton & (MOD_SHFT | MOD_CTRL)) {
-        if (showCursor(ui.cursor)) return UI_UPDATE;
-        const e = edgeFromCursor(state, ui, button);
-        if (e === null) return null;
-        if (!(rawButton & MOD_CTRL)) return toggleCross(state, e);
-        const move = keyLine(state, e, ui.cursor.y * state.w + ui.cursor.x);
-        if (move && !(rawButton & MOD_SHFT))
-          moveCursor(ui.cursor, button, state.w, state.h);
-        return move;
-      }
-      if (!moveCursor(ui.cursor, button, state.w, state.h)) return null;
-      if (ui.stroke?.keyboard)
-        extendDrag(rules, state, ui.stroke, ui.cursor.y * state.w + ui.cursor.x);
-      return UI_UPDATE;
-    }
-    if (button === CURSOR_SELECT) {
+  /** An arrow key: a plain one moves the cursor, extending a keyboard line
+   * that is being drawn, and a modified one marks the edge it points at. */
+  function arrowMove(
+    state: S,
+    ui: U,
+    button: number,
+    rawButton: number,
+  ): M | null | UiUpdate {
+    // A modified arrow marks an edge, which is too much to do to a player
+    // who cannot yet see where the cursor is, so that one only reveals.
+    if (rawButton & (MOD_SHFT | MOD_CTRL)) {
       if (showCursor(ui.cursor)) return UI_UPDATE;
-      if (ui.stroke?.keyboard) {
-        const drag = ui.stroke;
-        ui.stroke = null;
-        return moveOf(state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
-      }
-      const i = ui.cursor.y * state.w + ui.cursor.x;
-      ui.stroke = {
-        cells: [i],
-        keyboard: true,
-        at: null,
-        replaces: null,
-      };
-      return UI_UPDATE;
+      const e = edgeFromCursor(state, ui, button);
+      if (e === null) return null;
+      if (!(rawButton & MOD_CTRL)) return toggleCross(state, e);
+      const move = keyLine(state, e, ui.cursor.y * state.w + ui.cursor.x);
+      if (move && !(rawButton & MOD_SHFT))
+        moveCursor(ui.cursor, button, state.w, state.h);
+      return move;
     }
+    if (!moveCursor(ui.cursor, button, state.w, state.h)) return null;
+    if (ui.stroke?.keyboard)
+      extendDrag(rules, state, ui.stroke, ui.cursor.y * state.w + ui.cursor.x);
+    return UI_UPDATE;
+  }
+
+  /** The select key starts a keyboard line at the cursor, or lays the one
+   * being drawn. */
+  function selectMove(state: S, ui: U): M | null | UiUpdate {
+    if (showCursor(ui.cursor)) return UI_UPDATE;
+    if (ui.stroke?.keyboard) {
+      const drag = ui.stroke;
+      ui.stroke = null;
+      return moveOf(state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
+    }
+    const i = ui.cursor.y * state.w + ui.cursor.x;
+    ui.stroke = { cells: [i], keyboard: true, at: null, replaces: null };
+    return UI_UPDATE;
+  }
+
+  function interpretMove(
+    state: S,
+    ui: U,
+    ds: D,
+    p: Point,
+    rawButton: number,
+  ): M | null | UiUpdate {
+    const button = stripModifiers(rawButton);
+    if (
+      button === LEFT_BUTTON ||
+      button === RIGHT_BUTTON ||
+      button === LEFT_DRAG ||
+      button === RIGHT_DRAG ||
+      button === LEFT_RELEASE ||
+      button === RIGHT_RELEASE
+    )
+      return pointerMove(state, ui, ds, p, button);
+    if (isCursorMove(button)) return arrowMove(state, ui, button, rawButton);
+    if (button === CURSOR_SELECT) return selectMove(state, ui);
     if (button === CURSOR_SELECT2 || isCancelKey(button)) {
       if (!ui.stroke) return null;
       ui.stroke = null;

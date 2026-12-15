@@ -49,6 +49,106 @@ const matchings = (description: Readonly<Record<string, unknown>>): Set<string> 
   );
 };
 
+type Born = (typeof declaring)[number]["born"];
+type Game = Born["game"];
+type Rules = NonNullable<Game["rules"]>;
+type Bring = NonNullable<Game["rulesOut"]>["bring"];
+type State = Parameters<Bring>[0];
+
+/**
+ * The open squares of `placed` where `placing` breaks, together with the
+ * placement at `t` on `before`, a statement that neither breaks alone.
+ */
+const ruledOutWith = (
+  rules: Rules,
+  broken: (g: ArrayLike<number>) => Set<string>,
+  before: State,
+  placed: State,
+  t: number,
+  placing: number,
+): number[] => {
+  const g0 = rules.grid(before);
+  const holding = (cells: readonly number[]) => {
+    const g = Uint16Array.from(g0);
+    for (const c of cells) g[c] = placing;
+    return g;
+  };
+  const open = rules.grid(placed);
+  const already = broken(g0);
+  const alone = broken(holding([t]));
+  const want: number[] = [];
+  for (let c = 0; c < g0.length; c++) {
+    if (c === t || open[c] !== 0) continue;
+    const apart = broken(holding([c]));
+    const together = [...broken(holding([t, c]))];
+    if (together.some((k) => !alone.has(k) && !apart.has(k) && !already.has(k)))
+      want.push(c);
+  }
+  return want;
+};
+
+/** What every board of one game is checked with. */
+interface Checking {
+  readonly game: Game;
+  readonly rules: Rules;
+  readonly bring: Bring;
+  readonly skip: ReadonlySet<string>;
+  readonly placing: number;
+}
+
+interface Tally {
+  placements: number;
+  brought: number;
+  readonly wrong: string[];
+}
+
+/**
+ * Each answer placement of one dealt board, alone on the fresh board and
+ * then on the board the answer's earlier ones leave (a domino is ruled on by
+ * its second square), checked against `ruledOutWith`.
+ */
+const checkBoard = (
+  { game, rules, bring, skip, placing }: Checking,
+  label: string,
+  fresh: State,
+  answer: ArrayLike<number>,
+  tally: Tally,
+): void => {
+  const key = (v: { rule: string; clue: number; at: readonly number[] }) =>
+    `${v.rule}|${v.clue}|${[...v.at].sort((a, b) => a - b).join(",")}`;
+  const broken = (g: ArrayLike<number>) =>
+    new Set(
+      rules
+        .violations(fresh, g)
+        .filter((v) => !skip.has(v.rule))
+        .map(key),
+    );
+  const freshGrid = rules.grid(fresh);
+  const placements = Array.from({ length: answer.length }, (_, t) => t).filter(
+    (t) => answer[t] === placing && freshGrid[t] === 0,
+  );
+  let laid = fresh;
+  for (const inOrder of [false, true])
+    for (const t of placements) {
+      const before = inOrder ? laid : fresh;
+      tally.placements++;
+      const placed = game.executeMove(before, { set: [t, placing] });
+      if (inOrder) laid = placed;
+      const set: readonly number[] = bring(before, placed)?.set ?? [];
+      const got = set.filter((_, i) => i % 2 === 0).sort((a, b) => a - b);
+      if (got.length > 0) tally.brought++;
+      const want = ruledOutWith(rules, broken, before, placed, t, placing);
+      const values = set.filter((_, i) => i % 2 === 1);
+      const fits = inOrder
+        ? got.every((c) => want.includes(c)) && !values.includes(placing)
+        : JSON.stringify(got) === JSON.stringify(want);
+      if (!fits)
+        tally.wrong.push(
+          `${label}, ${inOrder ? "in order" : "alone"} ${t}: brings ${JSON.stringify(got)}, the rules ${JSON.stringify(want)}`,
+        );
+    }
+};
+
 describe("a placement brings what the rules rule out with it", () => {
   it("reads a real population, every game that declares it", () => {
     expect(declaring.map((d) => d.born.id).sort()).toEqual(
@@ -67,9 +167,8 @@ describe("a placement brings what the rules rule out with it", () => {
     it(`${born.id}: brings each answer placement's squares, and no others`, () => {
       if (rules === undefined || bring === undefined)
         throw new Error(`${born.id} declares rulesOut and no rules`);
-      let placements = 0;
-      let brought = 0;
-      const wrong: string[] = [];
+      const checking: Checking = { game, rules, bring, skip, placing };
+      const tally: Tally = { placements: 0, brought: 0, wrong: [] };
       for (const { title, params } of gatePresets(game))
         for (let n = 0; n < BOARDS; n++) {
           const { desc } = dealt(game, params, n);
@@ -77,64 +176,14 @@ describe("a placement brings what the rules rule out with it", () => {
           const solved = game.solve(fresh, fresh);
           if (!solved.ok) throw new Error(`${title} ${desc}: ${solved.error}`);
           const answer = rules.grid(game.executeMove(fresh, solved.move));
-          const key = (v: { rule: string; clue: number; at: readonly number[] }) =>
-            `${v.rule}|${v.clue}|${[...v.at].sort((a, b) => a - b).join(",")}`;
-          const broken = (g: ArrayLike<number>) =>
-            new Set(
-              rules
-                .violations(fresh, g)
-                .filter((v) => !skip.has(v.rule))
-                .map(key),
-            );
-          const placements_ = Array.from(answer.keys()).filter(
-            (t) => answer[t] === placing && rules.grid(fresh)[t] === 0,
-          );
-          // Each placement alone on the fresh board, then each on the board
-          // the answer's earlier ones leave: a domino is ruled on by its
-          // second square.
-          let laid = fresh;
-          for (const inOrder of [false, true])
-            for (const t of placements_) {
-              const before = inOrder ? laid : fresh;
-              const g0 = rules.grid(before);
-              const holding = (cells: readonly number[]) => {
-                const g = Uint16Array.from(g0);
-                for (const c of cells) g[c] = placing;
-                return g;
-              };
-              placements++;
-              const placed = game.executeMove(before, { set: [t, placing] });
-              if (inOrder) laid = placed;
-              const set: readonly number[] = bring(before, placed)?.set ?? [];
-              const got = set.filter((_, i) => i % 2 === 0).sort((a, b) => a - b);
-              if (got.length > 0) brought++;
-              const open = rules.grid(placed);
-              const already = broken(g0);
-              const alone = broken(holding([t]));
-              const want: number[] = [];
-              for (let c = 0; c < g0.length; c++) {
-                if (c === t || open[c] !== 0) continue;
-                const apart = broken(holding([c]));
-                if (
-                  [...broken(holding([t, c]))].some(
-                    (k) => !alone.has(k) && !apart.has(k) && !already.has(k),
-                  )
-                )
-                  want.push(c);
-              }
-              const values = set.filter((_, i) => i % 2 === 1);
-              const fits = inOrder
-                ? got.every((c) => want.includes(c)) && !values.includes(placing)
-                : JSON.stringify(got) === JSON.stringify(want);
-              if (!fits)
-                wrong.push(
-                  `${title} ${desc}, ${inOrder ? "in order" : "alone"} ${t}: brings ${JSON.stringify(got)}, the rules ${JSON.stringify(want)}`,
-                );
-            }
+          checkBoard(checking, `${title} ${desc}`, fresh, answer, tally);
         }
-      expect(wrong.slice(0, 5)).toEqual([]);
+      expect(tally.wrong.slice(0, 5)).toEqual([]);
       // A walk that met no placement, or none that brings, tested nothing.
-      expect(brought, `${born.id}: of ${placements} placements`).toBeGreaterThan(0);
+      expect(
+        tally.brought,
+        `${born.id}: of ${tally.placements} placements`,
+      ).toBeGreaterThan(0);
     });
   }
 });

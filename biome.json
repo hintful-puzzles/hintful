@@ -14,7 +14,7 @@
         "noExcessiveCognitiveComplexity": {
           "level": "error",
           "options": {
-            "maxAllowedComplexity": 96
+            "maxAllowedComplexity": 92
           }
         },
         "noExcessiveLinesPerFunction": {
