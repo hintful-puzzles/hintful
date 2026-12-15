@@ -1177,14 +1177,21 @@ what `newDrawState` returned at the preferred tile size, before any `redraw`.
 
 Run `npm run metrics` at the start and end of a refactoring change and quote
 the difference. It records duplication (jscpd), runtime import cycles (madge,
-calibrated), dead code (the gate's unused-export check) and cognitive
-complexity (biome) into a dated snapshot, and it is not in the gate. File the
-snapshot under your change, so the archive carries it; top-level `metrics/`
-is for live instruments only.
+calibrated), dead code (the gate's unused-export check) and function shape
+(biome: cognitive complexity, length and parameter count, each with its
+highest sites, suppressed ones included) into a dated snapshot, and it is not
+in the gate. File the snapshot under your change, so the archive carries it;
+top-level `metrics/` is for live instruments only.
 
 1. **Thresholds are ratchets.** Lower a cap when a change earns it, never
    raise one to fit new code, and never suppress without a specific reason:
-   the suppression list is the work queue.
+   the suppression list is the work queue. The three function-shape caps in
+   `biome.json` (`maxAllowedComplexity`, `maxLines`, `max`) each equal the
+   tree's highest unsuppressed value: a commit that splits the function at
+   the top lowers its cap in the same diff. The targets are 25, 120 lines
+   and 6 parameters (the `build-pipeline` spec). A suppression states why
+   the shape is inherent, or names the open change that replaces the
+   function; that change deletes it.
 2. **Confirm every finding against the config the project runs.** An isolated
    measuring config can report findings the real one does not have.
 3. **Know where an instrument clamps.** Biome's complexity counter saturates

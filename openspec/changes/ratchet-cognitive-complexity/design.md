@@ -72,9 +72,16 @@ list is the work queue").
      modes and planners.
    - The midend's hint and input state go to `engine-state-has-an-owner`.
 
-   This change lowers the ceiling as each lands, and does not touch them
-   first.
-2. **This change's own first targets**, the 130–120 cluster:
+   This change does not split them. Those changes come after this one on
+   the route, so when a cap's next value is below one of these, the
+   function gets a suppression naming the change that replaces it, and that
+   change deletes the suppression when it lands; its replacement is then
+   held to the cap of the day. Waiting for them instead would hold every
+   cap at 129 until stage 4. (2026-12-15: `positionHint`'s length is
+   suppressed this way, so the length cap starts at 670.)
+2. **This change's own first targets**, the 130–120 cluster, and
+   `position/backward-deal.ts:25`, whose suppression hides the tree's
+   highest score (183) under a reason that names no inherent shape:
    - `position/path-draw.ts:232`
    - `hint/described-firing-hint.ts:611` (`stepsAt`, and
      `describedFiringHint` around it, 596 lines)
@@ -94,6 +101,19 @@ list is the work queue").
    same passes, so whichever of the two lands second follows the first's
    pass names.
 4. After that, the list `npm run metrics` gives, from the top.
+
+**Test files are outside the length rule.** A test file's `describe`
+callback is a list of cases (one runs 3,948 lines), and its length says
+nothing about a function's shape. Complexity and parameters still apply to
+tests.
+
+**The harness measures what the gate holds.** `npm run metrics` measured
+only `src/`, and, since compiled descriptions moved to the gitignored
+`src/generated/`, measured them too (its stripped copy is not a git tree):
+172 saturated readings that were not ours. It now copies `src`, `scripts`,
+`vite-plugins` and `research`, excludes `src/generated/` by name, and lists
+the top sites of all three rules. The start snapshot is
+`metrics/2026-12-15-start/` in this change.
 
 **No committed report.** The metrics harness already writes the list with
 file, line and score under `metrics/<date>/`, on demand and never in the

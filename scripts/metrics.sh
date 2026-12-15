@@ -102,21 +102,22 @@ fi
 echo "  unused exports…"
 node scripts/checks/unused-exports.mjs >"$OUT/unused-exports.txt" 2>&1 || true
 
-# --- cognitive complexity ---------------------------------------------------
-# Threshold 15 here is the MEASURING threshold (biome's default), deliberately
-# lower than the RATCHET in biome.json. The harness wants the whole distribution;
-# the gate wants "no new function worse than the worst one we have".
+# --- function shape: complexity, length, parameters -------------------------
+# The thresholds here are MEASURING thresholds (complexity at biome's default
+# 15, length and parameters at their targets 120 and 6), deliberately lower than
+# the RATCHETS in biome.json. The harness wants the whole distribution; the gate
+# wants "no new function worse than the worst one we have".
 #
 # CAVEAT, learned the hard way. scripts/metrics-complexity.json sets
-# `recommended: false` so only the complexity rule runs — which means every
+# `recommended: false` so only the three shape rules run — which means every
 # `biome-ignore` comment in the tree for any OTHER rule shows up in this output
 # as `suppressions/unused`. It is an artifact of the measuring config, not a
 # finding: measured against the ROOT config the count is 0. This cost one
 # spurious "35 free deletions" line in a change proposal before anyone checked.
-# metrics-summary.mjs therefore reads ONLY CognitiveComplexity diagnostics from
+# metrics-summary.mjs therefore reads ONLY the three rules' diagnostics from
 # this file. Never read a suppression count out of it.
-echo "  complexity…"
-# Measured against a SUPPRESSION-STRIPPED COPY of src, deliberately.
+echo "  complexity, length, parameters…"
+# Measured against a SUPPRESSION-STRIPPED COPY of the source, deliberately.
 #
 # The gate honors `biome-ignore` — that is what an accepted exception means. The
 # *harness* must not: a suppressed function vanishing from the measurement is how
@@ -131,14 +132,19 @@ echo "  complexity…"
 # it in place and the patterns mean what they say.
 STRIP=$(mktemp -d)
 trap 'rm -rf "$STRIP"' EXIT
-cp -R src "$STRIP/src"
+# The directories are the ones the gate's lint holds to the ratchet. The copy
+# is not a git tree, so what the root config leaves out through .gitignore
+# (src/generated/, the compiled descriptions) the measuring config names.
+SHAPED="src scripts vite-plugins research"
+for d in $SHAPED; do cp -R "$d" "$STRIP/$d"; done
 cp scripts/metrics-complexity.json "$STRIP/biome.json"
-find "$STRIP/src" -name '*.ts' -exec \
-  sed -i '' '/biome-ignore lint\/complexity\/noExcessiveCognitiveComplexity/d' {} +
+find "$STRIP" -name '*.ts' -exec sed -i '' -E \
+  '/biome-ignore lint\/complexity\/(noExcessiveCognitiveComplexity|noExcessiveLinesPerFunction|useMaxParams)/d' {} +
+# shellcheck disable=SC2086 # SHAPED is a word list.
 (cd "$STRIP" && "$ROOT/node_modules/.bin/biome" lint \
   --max-diagnostics=none \
   --reporter=json \
-  src) >"$OUT/complexity.json" 2>/dev/null || true
+  $SHAPED) >"$OUT/complexity.json" 2>/dev/null || true
 
 # jscpd's raw report embeds the full source text of every clone (~456 KB, ~90% of
 # the snapshot) and a snapshot is committed once per round. Distill it to what a
@@ -160,19 +166,23 @@ node -e '
 # The console log duplicates the JSON; keep only the machine-readable form.
 rm -f "$OUT/jscpd.txt"
 
-# Same for biome's report: keep the rule's own findings (file, line, score) and
+# Same for biome's report: keep the rules' own findings (rule, file, line,
+# score: the complexity, line count or parameter count) and
 # drop the suppression noise the measuring config manufactures (see the caveat
 # above) plus biome's per-diagnostic advice payloads.
 node -e '
   const fs = require("fs"), p = process.argv[1];
   if (!fs.existsSync(p)) process.exit(0);
   const r = JSON.parse(fs.readFileSync(p, "utf8"));
+  const rules = ["noExcessiveCognitiveComplexity", "noExcessiveLinesPerFunction", "useMaxParams"];
   const keep = (r.diagnostics ?? [])
-    .filter((d) => String(d.category).includes("CognitiveComplexity"))
-    .map((d) => ({
+    .map((d) => ({ d, rule: rules.find((x) => String(d.category).endsWith(x)) }))
+    .filter(({ rule }) => rule !== undefined)
+    .map(({ d, rule }) => ({
+      rule,
       file: d.location?.path?.file ?? d.location?.path,
       line: d.location?.start?.line,
-      score: Number(/complexity of (\d+)/.exec(d.message ?? "")?.[1] ?? 0),
+      score: Number(/\d+/.exec(d.message ?? "")?.[0] ?? 0),
     }));
   fs.writeFileSync(p, JSON.stringify({ diagnostics: keep }));
 ' "$OUT/complexity.json"

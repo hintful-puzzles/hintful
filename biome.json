@@ -17,11 +17,33 @@
             "maxAllowedComplexity": 130
           }
         },
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 670
+          }
+        },
+        "useMaxParams": {
+          "level": "error",
+          "options": {
+            "max": 18
+          }
+        },
         "useLiteralKeys": "off"
       }
     }
   },
   "overrides": [
+    {
+      "includes": ["**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["research/**"],
       "linter": {

@@ -36,9 +36,10 @@ judges best next, except where a change's design names an order.
 
 ## What every change on the route does
 
-- **It ratchets.** A change that shrinks a function lowers
-  `maxAllowedComplexity` in `biome.json` to the new maximum in the same
-  commit. The cap never goes up. `ratchet-cognitive-complexity` holds the
+- **It ratchets.** A change that shrinks a function lowers the
+  function-shape caps in `biome.json` (complexity, length, parameters) to
+  the new maxima in the same commit, and deletes any suppression that
+  names it. A cap never goes up. `ratchet-cognitive-complexity` holds the
   target and the schedule.
 - **It moves nothing a player holds** (saves, game IDs, preference keys,
   shared links, how a control behaves) without asking the owner first and

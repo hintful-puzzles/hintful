@@ -115,13 +115,30 @@ try {
 } catch {
   /* absent */
 }
+// metrics.sh distills biome's report to {rule, file, line, score} rows before
+// this runs, dropping the suppression noise the measuring config manufactures.
+// A snapshot from before the length and parameter rules has no `rule`: every
+// row in it is a complexity row.
+const shapeRows = (rule) =>
+  (cc?.diagnostics ?? [])
+    .filter((d) => (d.rule ?? "noExcessiveCognitiveComplexity") === rule)
+    .map((d) => ({
+      file: d.file ?? "?",
+      line: d.line ?? "?",
+      score: Number(d.score ?? 0),
+    }));
+// The ratchet's work queue: the sites at the top, which the next step of the
+// cap has to split or suppress.
+const pushTop = (rows, unit) => {
+  out.push("");
+  out.push("Highest, suppressed sites included:");
+  out.push("");
+  for (const r of [...rows].sort((a, b) => b.score - a.score).slice(0, 15)) {
+    out.push(`- \`${r.file}:${r.line}\` — ${r.score}${unit ? ` ${unit}` : ""}`);
+  }
+};
 if (cc) {
-  // metrics.sh distills biome's report to {file, line, score} rows before this
-  // runs, dropping the suppression noise the measuring config manufactures.
-  const rows = (cc.diagnostics ?? []).map((d) => ({
-    file: d.file ?? "?",
-    score: Number(d.score ?? 0),
-  }));
+  const rows = shapeRows("noExcessiveCognitiveComplexity");
   const saturated = rows.filter((r) => r.score >= SATURATION);
   const measured = rows.filter((r) => r.score < SATURATION).map((r) => r.score);
   measured.sort((a, b) => a - b);
@@ -154,9 +171,27 @@ if (cc) {
   for (const [f, n] of [...byFile.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)) {
     out.push(`- \`${f}\` — ${n}`);
   }
+  pushTop(rows, null);
 } else {
   out.push("_complexity output missing._");
 }
 out.push("");
+
+// --- length and parameters --------------------------------------------------
+for (const [rule, title, target, unit] of [
+  ["noExcessiveLinesPerFunction", "Function length", 120, "lines"],
+  ["useMaxParams", "Parameter count", 6, "parameters"],
+]) {
+  out.push(`## ${title} (biome \`${rule}\`, measuring at the target ${target})`);
+  out.push("");
+  if (!cc) {
+    out.push("_output missing._");
+  } else {
+    const rows = shapeRows(rule);
+    out.push(`- functions over ${target}: **${rows.length}**`);
+    if (rows.length) pushTop(rows, unit);
+  }
+  out.push("");
+}
 
 console.log(out.join("\n"));

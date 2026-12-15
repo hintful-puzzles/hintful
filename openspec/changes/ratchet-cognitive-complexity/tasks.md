@@ -1,17 +1,17 @@
 ## Next
 
-Task 1.1: re-measure the distribution, and add `noExcessiveLinesPerFunction`
-and `useMaxParams` at the tree's current maxima. Each step lowers all
-three caps in one commit. `call()`, `fillGame`, `positionHint` and the
-midend belong to other changes of `clean-after-the-restructuring` (see
-design.md). Open question: none.
+Task 2.1, from this change's own first targets (design.md § "Split
+order"), top of `metrics/2026-12-15-start/summary.md` first. Each commit
+that splits a top function lowers the caps to the new maxima. `call()`,
+`walk`, `fillGame`, `positionHint` and the midend are suppressed, never
+split, when a cap reaches them (design.md). Open question: none.
 
 ## 1. The two new rules
 
-- [ ] 1.1 Re-measure with `npm run metrics`. Add both rules to
+- [x] 1.1 Re-measure with `npm run metrics`. Add both rules to
       `biome.json` at the current maxima, and confirm each fires one above
       its maximum.
-- [ ] 1.2 Update `build-pipeline` (this change's delta) and
+- [x] 1.2 Update `build-pipeline` (this change's delta) and
       `docs/testing.md` § "Metrics and instruments" with the ratchet rule.
 
 ## 2. The steps

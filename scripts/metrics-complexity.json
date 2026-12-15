@@ -9,11 +9,29 @@
           "options": {
             "maxAllowedComplexity": 15
           }
+        },
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": {
+            "maxLines": 120
+          }
+        },
+        "useMaxParams": {
+          "level": "error",
+          "options": {
+            "max": 6
+          }
         }
       }
     }
   },
   "files": {
-    "includes": ["**", "!**/*.test.ts", "!**/__snapshots__/**", "!**/__fixtures__/**"]
+    "includes": [
+      "**",
+      "!**/*.test.ts",
+      "!**/__snapshots__/**",
+      "!**/__fixtures__/**",
+      "!src/generated/**"
+    ]
   }
 }

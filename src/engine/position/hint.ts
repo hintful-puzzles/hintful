@@ -227,6 +227,7 @@ interface Planner<S, M> {
 /** The hint, Solve and `hasNoSolution` of the game `module` compiles, whose
  * marks are on what `draw` draws, and whose finished board is `finished`'s,
  * where it has one. */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change fill-modes-as-records replaces this function with a registry of planners, so it is not split here.
 export function positionHint<
   P extends Layers,
   M extends { readonly move: string },

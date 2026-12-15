@@ -2,7 +2,7 @@
 
 ### Requirement: A complexity ceiling is set from the tree's own distribution
 
-The cognitive-complexity ceiling SHALL equal the highest unsuppressed score in the tree, and a commit that lowers that score SHALL lower the ceiling with it; no commit SHALL raise it. Its target is 25. A site above the ceiling SHALL be split, or suppressed with a comment stating why its shape is inherent: an input arbitrator, a redraw diff, a deduction loop or a table.
+The cognitive-complexity ceiling SHALL equal the highest unsuppressed score in the tree, and a commit that lowers that score SHALL lower the ceiling with it; no commit SHALL raise it. Its target is 25. A site above it SHALL be split, or suppressed with a comment stating why its shape is inherent (an input arbitrator, a redraw diff, a deduction loop or a table) or naming the open change that replaces it.
 
 #### Scenario: a new function exceeds the ceiling
 
@@ -24,11 +24,20 @@ The cognitive-complexity ceiling SHALL equal the highest unsuppressed score in t
   shape
 - **AND** the comment states the constraint, not the history of the decision
 
+#### Scenario: a site another change rewrites stands in the ceiling's way
+
+- **WHEN** the ceiling's next value is below a function that an open change
+  replaces
+- **THEN** the function is suppressed with a comment naming that change, and
+  is not split
+- **AND** that change deletes the suppression, so its replacement is held to
+  the ceiling of the day
+
 ## ADDED Requirements
 
 ### Requirement: Function length and parameter count are held by the same ratchet
 
-Biome's `noExcessiveLinesPerFunction` and `useMaxParams` SHALL run in the gate with caps that, like the complexity ceiling, equal the tree's highest unsuppressed value and are lowered in the commit that lowers it. Their targets are 120 lines and 6 parameters.
+Biome's `noExcessiveLinesPerFunction` and `useMaxParams` SHALL run in the gate with caps that, like the complexity ceiling, equal the tree's highest unsuppressed value and are lowered in the commit that lowers it. Their targets are 120 lines and 6 parameters. Test files are outside the length rule: a `describe` callback is a list of cases, and its length says nothing about a function's shape.
 
 #### Scenario: a function gains a seventh parameter after the target is reached
 
