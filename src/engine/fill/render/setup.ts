@@ -298,7 +298,11 @@ export function fillSetup<C extends Clues<C>>(
     // A row's score is read off the hidden answer, the only values a board
     // of rows holds (`writesRows`), so no score is ever broken.
     ["never", writesRows(module) ? [module.probed?.kind ?? null] : []],
-    ["beneath", [counted?.kind ?? null, listed, boxed?.lengths ?? null]],
+    // A tally strikes a length found too often in the error color itself.
+    [
+      "beneath",
+      [counted?.kind ?? null, listed, boxed?.lengths ?? null, tallied?.kind ?? null],
+    ],
     ["line", [...lineClues, ...lineLists]],
     ["margin", valueMargins],
     ["slot", slotClues],
@@ -504,10 +508,13 @@ function breachPlacesOf(
   drawn: readonly (readonly [BreachPlace, readonly (PropertyKey | null)[]])[],
 ): ReadonlyMap<string, BreachPlace> {
   const places = new Map<string, BreachPlace>();
-  // A spelled kind's records are dealt beside the kinds the universes place.
+  // A spelled kind's records are dealt beside the kinds the universes place,
+  // and a tally's board clue is read off the settings.
+  const tally = deal === null ? null : tallyIn(deal);
   const kinds = [
     ...Object.keys(deal?.universes ?? {}),
     ...Object.keys(deal?.spelled ?? {}),
+    ...(tally === null ? [] : [tally.id]),
   ];
   for (const kind of kinds) {
     const universe = deal?.universes[kind];
