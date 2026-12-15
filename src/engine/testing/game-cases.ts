@@ -18,6 +18,9 @@
  *   `{ cell, exhaustive: true }` is shown absent over every answer of its
  *   size in place of the generator's tries, with `unfinished` the count of
  *   those no lower tier finishes (`every-answer.ts`).
+ * - `wins`: params of a board whose answer is a listed word. The hint,
+ *   followed from its first step, wins a spread of the list's answers on
+ *   each run, and every one of them in the slow tier.
  * - `ids`: a game ID, what it opens as (`opens`, the params the midend then
  *   holds, or `refused`), what its desc reads as (`holds`), refused or
  *   not, and whether the desc is written back byte for byte (`writesBack`).
@@ -100,7 +103,7 @@ import type { Layers } from "../solve/position-runtime.ts";
 import { describeAbsentTiers, describeDealtTiers } from "./absent-tiers.ts";
 import { holdsDiffers } from "./case-fields.ts";
 import type { AnyGame } from "./enrollment.ts";
-import { everyAnswer } from "./every-answer.ts";
+import { everyAnswer, followEveryAnswer } from "./every-answer.ts";
 import { deadEndBindingDefects } from "./hint-binding.ts";
 import { describeHintPins, type HintKind } from "./hint-positions.ts";
 import {
@@ -114,7 +117,7 @@ import {
 import { walkHint } from "./plan-walk.ts";
 import type { DrawOp } from "./recording-drawing.ts";
 import { renderScenario } from "./render-scenario.ts";
-import { itSlow } from "./slow.ts";
+import { itSlow, seedBudget } from "./slow.ts";
 
 /** A message as a case expects it. */
 export type Said =
@@ -247,6 +250,11 @@ export interface AbsentCell {
   readonly line: number;
 }
 
+/** Params whose every listed answer the hint is to win. */
+export interface WinsCase extends At {
+  readonly cell: string;
+}
+
 export interface GameCases {
   readonly path: string;
   readonly values: Readonly<Record<string, number>>;
@@ -255,6 +263,7 @@ export interface GameCases {
     readonly absent: readonly AbsentCell[];
     readonly dealt: readonly string[];
   };
+  readonly wins: readonly WinsCase[];
   readonly ids: readonly IdCase[];
   readonly params: readonly ParamsCase[];
   readonly positions: readonly PositionCase[];
@@ -303,6 +312,7 @@ const SECTIONS = [
   "values",
   "hint",
   "tiers",
+  "wins",
   "ids",
   "params",
   "positions",
@@ -822,7 +832,10 @@ export function parseGameCases(text: string, path: string): GameCases {
     };
   });
 
-  return { path, values, hint, tiers, ids, params, positions, input, wordings };
+  const wins = items(top.get("wins"), "wins").map(
+    (n, i): WinsCase => ({ cell: str(n, `wins[${i}]`), line: lineOf(n) }),
+  );
+  return { path, values, hint, tiers, wins, ids, params, positions, input, wordings };
 }
 
 /** A planning game's steps, spoken as its hint speaks them. */
@@ -1287,6 +1300,16 @@ export function describeGameCases(
         });
     });
   if (cases.tiers.dealt.length > 0) describeDealtTiers(game, cases.tiers.dealt);
+  // Every listed answer takes minutes, so a run walks a spread of them.
+  if (cases.wins.length > 0)
+    describe(`${game.id}: following the hint wins`, () => {
+      for (const c of cases.wins)
+        it(`${cases.path}:${c.line} ${c.cell}`, () => {
+          const got = followEveryAnswer(game, compiled, c.cell, seedBudget(60, 1));
+          expect(got.lost, "words the hint did not win").toEqual([]);
+          expect(got.answers, "answers walked").toBeGreaterThan(0);
+        });
+    });
   const each = <C extends At>(
     section: string,
     list: readonly C[],

@@ -389,7 +389,8 @@ A kind probed by rows SHALL be able to name a field that marks each place of a
 row: in place where the answer has the row's value there, elsewhere where it
 has it in another place and no earlier mark has claimed every copy, and neither
 otherwise. Each written square SHALL show its mark by shape as well as color,
-with no score or button past the row.
+with no score or button past the row. Such a square has one action, so a board
+of them with no notes SHALL ignore the secondary button.
 
 #### Scenario: A value the answer holds once, guessed twice
 
@@ -414,7 +415,13 @@ change nothing, unless the player chose a square for it.
 
 A fill description SHALL be able to deal its answer as a word of the answers
 list, to hold a row to spelling a word of the guess list, and to refuse a row
-in words naming the row, or the letter and place that broke a rule.
+in words naming the row, or the letter and place that broke a rule. Words that
+name the row SHALL wait until every square of it is written.
+
+#### Scenario: Half a word
+
+- **WHEN** a row holds some of its letters
+- **THEN** the status line does not say it is missing from the list
 
 #### Scenario: No word
 

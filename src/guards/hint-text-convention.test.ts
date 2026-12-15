@@ -28,17 +28,20 @@ const WITH_TEXT = new Set(
 );
 
 /** Game ids whose description states its sentences: a compiled module with a
- * non-empty `STATED` (a technique's words) or `STEPS` (a planner's kinds of
- * step). The hint already loads these modules, so reading them here costs
- * nothing. */
+ * non-empty `STATED` (a technique's words), `STEPS` (a planner's kinds of
+ * step) or a probed kind's `suggests` (a suggested row's). The hint already
+ * loads these modules, so reading them here costs nothing. */
 const STATED_GAMES = new Set(
   Object.entries(
     import.meta.glob<Record<string, object>>("../generated/games/*/*.compiled.ts", {
       eager: true,
     }),
   )
-    .filter(([, m]) =>
-      ["STATED", "STEPS"].some((name) => name in m && Object.keys(m[name]).length > 0),
+    .filter(
+      ([, m]) =>
+        ["STATED", "STEPS"].some(
+          (name) => name in m && Object.keys(m[name]).length > 0,
+        ) || "suggests" in (m["probed"] ?? {}),
     )
     .map(([p]) => p.split("/").at(-2) ?? ""),
 );

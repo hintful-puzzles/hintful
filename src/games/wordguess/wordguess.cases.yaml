@@ -1,0 +1,76 @@
+# Wordguess's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, that following the hint wins, IDs read and its params with their
+# bounds, and boards as they are played.
+
+hint:
+  params:
+    - {w: 4, h: 1, diff: 0, sizes: {tries: 6}}
+    - {w: 5, h: 1, diff: 0, sizes: {tries: 6}}
+    - {w: 5, h: 1, diff: 0, sizes: {tries: 6}, variations: [hard]}
+    - {w: 6, h: 1, diff: 0, sizes: {tries: 6}}
+  seeds: 8
+  pins:
+    # Held on 32 of 117 positions walked.
+    opening: "4g6:c97b5898"
+    # Held on 39 of 117 positions walked.
+    best:
+      id: "4g6:1042f5c4"
+      moves:
+        - {row: [20, 1, 12, 5], kept: []}
+    # Held on 27 of 117 positions walked.
+    only:
+      id: "4g6:c97b5898"
+      moves:
+        - {row: [20, 1, 12, 5], kept: []}
+        - {row: [19, 12, 15, 16], kept: []}
+    # Held on 19 of 117 positions walked.
+    split:
+      id: "4g6:c97b5898"
+      moves:
+        - {row: [20, 1, 12, 5], kept: []}
+
+# The help page says the suggestions find every common word within the rows.
+wins: [4g6, 5g6, 5g6h, 6g6]
+
+ids:
+  # The answer, a byte a letter, masked, as Guess's colors are (CIGAR).
+  - {id: "5g6:f17e0471a6", opens: "5g6", writesBack: true}
+  - {id: "5g6h:f17e0471a6", opens: "5g6h"}
+  # A word no guess may be (QZXQZ): no board could be won.
+  - {id: "5g6:13b5432d9b", refused: DESC_CONTRADICTORY}
+  - {id: "5g6:f17e0471", refused: DESC_TOO_SHORT}
+  - {id: "5g6:f17e0471a600", refused: DESC_TOO_LONG}
+
+params:
+  - {read: "5g6", full: "5g6", label: "5 letters, 6 guesses"}
+  - {read: "4g8", full: "4g8", label: "4 letters, 8 guesses"}
+  - {read: "5g6h", full: "5g6h", label: "5 letters, 6 guesses, hard"}
+  - {read: "4", full: "4g6"}
+  - {read: "2g6", refused: "Letters must be at least 3."}
+  - {read: "9g6", refused: "Letters must be at most 8."}
+  - {read: "5g0", refused: "Guesses must be at least 1."}
+  - {read: "5g21", refused: "Guesses must be at most 20."}
+
+positions:
+  # CRANE against CIGAR: C in place, R and A elsewhere.
+  - id: "5g6:f17e0471a6"
+    moves:
+      - {row: [3, 18, 1, 14, 5]}
+    status: ongoing
+    statusbar: "Guess 2 of 6"
+    recorded: true
+  - id: "5g6:f17e0471a6"
+    moves:
+      - {row: [3, 18, 1, 14, 5]}
+      - {row: [3, 9, 7, 1, 18]}
+    status: solved
+    statusbar: "Solved in 2 guesses."
+    recorded: true
+  # The last row spent, the answer is named.
+  - id: "5g1:f17e0471a6"
+    moves:
+      - {row: [3, 18, 1, 14, 5]}
+    status: lost
+    statusbar: "Out of guesses: the answer was CIGAR."
+    recorded: true

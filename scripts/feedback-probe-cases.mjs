@@ -8751,8 +8751,8 @@ export const MODULES = [
       {
         within: "rowPlay",
         why: "a row that breaks a rule is sent",
-        find: '.find((v) => !v.rule.startsWith("clue."))',
-        replace: ".find(() => false)",
+        find: '.filter((v) => !v.rule.startsWith("clue."))',
+        replace: ".filter(() => false)",
       },
       {
         within: "rowPlay",

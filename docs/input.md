@@ -933,7 +933,7 @@ label where its values are drawn as pictures (Undead's).
   a mode kept under another name never lights it. `pencil-mode-key.test.ts`
   holds the key to being there, to acting, and to showing the mode.
 - **A board with a `pencil` array offers a keypad, and so does a game with
-  a working row (`engine/mechanics/code-rows.ts`); no other game does without a ledger
+  a working row (`engine/fill/working-row.ts`); no other game does without a ledger
   entry.** `input-parity.test.ts` holds the biconditional (`hasPencilArray`,
   `workingRowGames`); any other keypad is named in `KEYPAD_WITHOUT_PENCIL`
   with the reason touch play needs it.
@@ -944,7 +944,7 @@ label where its values are drawn as pictures (Undead's).
   key's value goes through `Game.keyStatus(state)` instead, which the midend
   sends with every move: a key filled, given a disc behind its label, or made
   faint, each in the board's own picture of that score and with the board's
-  words for it read out. Exemplar: `wordguess/index.ts`.
+  words for it read out. A board of rows scored by place gives it (`row-input.ts`).
 - **A keypad a player already knows by its layout gives each key its `row`**
   (`KeyLabel.row`, on every key or none), and the panel draws it as a
   keyboard: a line a row, the keys sharing the width, no column fitting.

@@ -26,12 +26,6 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import { letterKey } from "../input/target-verb.ts";
-import {
-  enterValue,
-  restCursor,
-  rubOut,
-  type WorkingRow,
-} from "../mechanics/code-rows.ts";
 import type { Violation } from "../solve/describe-runtime/violations.ts";
 import { rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
@@ -51,6 +45,7 @@ import {
   writtenRows,
 } from "./row-probe.ts";
 import { rowDictionary } from "./row-words.ts";
+import { enterValue, restCursor, rubOut, type WorkingRow } from "./working-row.ts";
 
 /** The Submit key's code, which this frontend sends for no physical key. */
 const SUBMIT_BUTTON = 13;
@@ -101,24 +96,28 @@ export function rowPlay<C extends Clues<C> & object>(
     );
   };
 
-  /** The rule the row breaks, its statements about rows written aside: a row
+  /** The rules the row breaks, its statements about rows written aside: a row
    * need not fit what earlier ones scored. */
-  const broken = (b: FillBoard<C>, entries: readonly number[]): Violation | null =>
+  const broken = (b: FillBoard<C>, entries: readonly number[]): Violation[] =>
     rules
       .violations(b, Int16Array.from(entries))
-      .find((v) => !v.rule.startsWith("clue.")) ?? null;
+      .filter((v) => !v.rule.startsWith("clue."));
 
   /** The status line's words for a row `entries` breaking `v`: its breach
    * label's, which name what broke it, or the rule's own with `{row}` the
-   * row. */
+   * row, which waits for every square to be written. */
   const refusal = (
     b: FillBoard<C>,
     entries: readonly number[],
     v: Violation,
   ): string | null => {
     const label = v.labels?.[0];
-    const words = label === undefined ? rows.refused?.[v.rule] : null;
-    if (label === undefined && words === undefined) return null;
+    const words = label === undefined ? (rows.refused?.[v.rule] ?? null) : null;
+    if (
+      label === undefined &&
+      (words === null || (words.includes("{row}") && entries.includes(0)))
+    )
+      return null;
     const { draw } = boardGlyphs(module, spaceOf(module, b), b.dealt);
     if (label !== undefined)
       return label.says.map((p) => (typeof p === "number" ? draw(p) : p)).join("");
@@ -127,7 +126,7 @@ export function rowPlay<C extends Clues<C> & object>(
   const readyOn =
     (b: FillBoard<C>) =>
     (entries: readonly number[]): boolean =>
-      filledEnough(rows, b, entries) && broken(b, entries) === null;
+      filledEnough(rows, b, entries) && broken(b, entries).length === 0;
 
   const submit = (b: FillBoard<C>, ui: RowUi): FillMove | null =>
     ui.ready && rowOutcome(rows, b) === "ongoing"
@@ -171,6 +170,8 @@ export function rowPlay<C extends Clues<C> & object>(
       return looks === UI_UPDATE && !isCursorMove(button) ? looks : null;
     }
     const w = b.w;
+    // A row scored by place with no notes has one action a square.
+    if (button === RIGHT_BUTTON && placed && !noted) return null;
     if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
       const press = render.rowPress(b, ds, p);
       if (press === null) return null;
@@ -327,9 +328,10 @@ export function rowPlay<C extends Clues<C> & object>(
     const ui = fillUi as RowUi;
     const where = `${one[0].toUpperCase()}${one.slice(1)} ${written + 1} of ${rowLimit(rows, b)}`;
     if (ui.ready) return `${where}: ready to submit.`;
-    const breach = broken(b, ui.entries);
-    const why = breach === null ? null : refusal(b, ui.entries, breach);
-    return why === null ? where : `${where}: ${why}`;
+    const why = broken(b, ui.entries)
+      .map((v) => refusal(b, ui.entries, v))
+      .find((words) => words !== null);
+    return why === undefined ? where : `${where}: ${why}`;
   };
 
   /** The hooks of the game such a board changes, over the typed board's own

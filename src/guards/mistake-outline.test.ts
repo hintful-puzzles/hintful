@@ -22,6 +22,7 @@ import { turnedValues } from "../engine/fill/turning.ts";
 import {
   BORN_GAMES,
   bornProbedByRows,
+  bornWithoutNotes,
   opened,
   openingMoves,
 } from "../engine/testing/born-games.ts";
@@ -53,6 +54,12 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
   for (const { id, game, compiled } of FILL_GAMES)
     it(id, () => {
       const spanned = "spans" in (compiled["play"] as object);
+      // Beside rows with no notes a player marks nothing a check could read.
+      if (bornProbedByRows(id) && bornWithoutNotes(id)) {
+        expect(game.findMistakes, `${id} has a mistake check`).toBeUndefined();
+        expect(game.notApplicable?.findMistakes, `${id} says why`).toBeDefined();
+        return;
+      }
       expect(game.findMistakes, `${id} has no mistake check`).toBeDefined();
       const { params } = dealtBoards(game, { scalarEnds: false })[0];
       const board = `${game.encodeParams(params, true)}:${dealt(game, params).desc}`;

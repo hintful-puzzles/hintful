@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import * as wording from "../../generated/engine/testing/fixtures/wording/wording.compiled.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
-import { CURSOR_SELECT, LEFT_BUTTON } from "../input/pointer.ts";
+import { CURSOR_SELECT, LEFT_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { placedKey, placedMarks } from "../solve/describe-runtime/placed.ts";
@@ -144,6 +144,13 @@ describe("typing a row scored by place", () => {
     expect(g.ui.entries).toEqual([2, 15, 1, 20]);
     g.input(SUBMIT);
     expect(g.board().dealt.score.n).toBe(1);
+  });
+
+  it("has one action a square, so takes no secondary button", () => {
+    const g = play();
+    expect(game.ignoresSecondaryButton).toBe(true);
+    g.press("bolt");
+    expect(g.input(RIGHT_BUTTON, { x: 24, y: 24 })).toBeNull();
   });
 
   it("names the answer once the rows are used up", () => {

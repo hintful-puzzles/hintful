@@ -106,7 +106,6 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `line-drawing.ts` — drawn lines |
 | – `border-grid.ts` — the half-grid edge geometry |
 | – `note-taking-cell.ts` — the shared highlight-and-type mechanic |
-| – `code-rows.ts` — the working row |
 | – `wires.ts` — the Net/Netslide wire model |
 | – `fill/` — the board of a fill game, laid out from its description |
 | – `position/` — the board of a planning game, from its description |
@@ -1290,16 +1289,6 @@ own `Move`. Exemplar: `fill/numbers.ts`, for every born game.
 - **The notes' layout**: `noteGrid`
   ([`hints-marks.md`](./hints-marks.md) § "Shade vs ring").
 
-### `code-rows.ts` — the working row
-
-Reach for it when the player writes a row and submits it whole: the row is the
-`Ui`'s `WorkingRow`, edited by `enterValue` and `rubOut`. A hand-written game
-keeps its score, keys, picture and the routing of taps and keys onto these, and
-chooses what a value typed onto a full row that cannot go does (`FullRow`).
-A guess scored against a hidden answer is a description's (`probed.row`,
-[`descriptions.md`](./descriptions.md)), which edits its row with these.
-Exemplar: `wordguess/index.ts`.
-
 ### `wires.ts` — the Net/Netslide wire model
 
 Reach for it for tiles that carry wires: the step across the torus, the
@@ -1424,7 +1413,7 @@ and a scored row is never a live error. Such a board's candidate notes are the
 player's answer row: dealt full, never placed (`writesRows`), a square left
 none as wrong as one that left its answer out, and emptying one puts them all
 back. The row being written is the `Ui`'s, drawn above the grid
-(`row-input.ts`, `render/rows.ts`, editing it by `mechanics/code-rows.ts`):
+(`row-input.ts`, `render/rows.ts`, editing it by `working-row.ts`):
 outside notes a value is written into it, in notes the square below notes it,
 and a tap on either sets the mode. A row that breaks a rule of the description
 is not sent, and the status line says the rule's words in `probed.refused`.

@@ -217,7 +217,6 @@ is one to weigh against a pointer.
   "A hidden answer: marks for what is proved, a count for the guess";
   `hints-search.md` § "A hidden answer: one tracer, and a test that the hint
   cannot peek".
-- `engine-catalog.md` § "`code-rows.ts` — the working row".
 - `engine-catalog.md` § "`fill/` — the board of a fill game, laid out from its
   description", for a board probed by rows (`probed.row`): Guess is one.
 - `solver-and-generator.md` § "One answer, even when it is hidden".

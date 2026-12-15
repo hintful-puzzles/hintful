@@ -149,7 +149,9 @@ export function openingMoves(id: string, game: AnyGame, state: unknown): unknown
     readonly opens?: number;
     readonly row?: string;
   };
-  if (probed.row !== undefined) return openingRows(id, game, state);
+  // Beside rows with no notes nothing is deduced, so no row opens the ladder.
+  if (probed.row !== undefined)
+    return bornWithoutNotes(id) ? [] : openingRows(id, game, state);
   if (probed.opens !== undefined) {
     const plan = game.hint?.plan(state, undefined, game.newUi(state));
     if (!plan?.ok) throw new Error(`${id}: no first probe to open the board`);

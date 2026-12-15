@@ -315,6 +315,24 @@ Guess (2.3g):
   press at 8 pegs and 2.7 s at 40 before refusing, with the refusals the
   hand-written one gave.
 
+Wordguess (2.4e):
+
+- A half-written row is saved in the row board's form, so a save from before
+  keeps its guesses' place no longer: saves break with the flip (approved).
+- A second press on the chosen square puts the highlight away, as on every
+  board. A press on a square of the row acts as before.
+- A row refused is framed red a square at a time, not once round the row.
+- Hard mode's reason shows as soon as the row breaks it, naming every place in
+  the way before any dropped letter; a word not in the list is named once the
+  row is full.
+- A suggested word is shown in the ringed squares, not only named.
+- The hard board follows 6x1g6 in the menu rather than sitting after 5x1g6.
+- One guess is "1 guess" on a board's name.
+- A lost board says "the answer was", and the text copy gains the rows.
+- A solved example's two sentences, the refusals of the dialog and of a game
+  ID, and the status line are the engine's words; hard mode's reasons and the
+  word list's keep Wordguess's.
+
 ## Risks / Trade-offs
 
 - [The fill board is the wrong carrier for a row of scored guesses: a

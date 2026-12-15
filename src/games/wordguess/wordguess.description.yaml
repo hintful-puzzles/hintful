@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: wordguess
+catalog:
+  name: Wordguess
+  aliases: []
+  description: Word-guessing puzzle
+  objective: Find the hidden word in a few guesses.
+  collection: own
+  family: hidden
+  similar: Wordle®, Lingo
 help:
   rules: |-
     Find the hidden word in a few guesses. Each guess must be a word, as
@@ -88,70 +96,120 @@ help:
       says: "{stripes guess: the last guess} has every letter in its place, so it is the hidden word"
 produces: code
 sizes:
-  len: { min: 3, max: 8 }
+  w: { min: 3, max: 8 }
+  h: { min: 1, max: 1 }
+  tries: { min: 1, max: 20 }
 space:
-  # The answer: a letter a slot.
-  grid: { w: "len", h: "1" }
+  # The answer: a letter a square.
+  grid: { w: "w", h: "h" }
   units: []
 answer:
-  # A letter a slot, a = 1 to z = 26.
+  # A letter a square, a = 1 to z = 26.
   value: { sort: cell, domain: "range(1, 26)" }
 clues:
-  # A scored guess: its letter in each slot and that slot's mark, 2 where
-  # the answer has the letter there, 1 where the answer has it elsewhere
-  # and not every copy of it is already marked, earlier slots first, and 0
-  # otherwise.
+  # A scored guess: its letter in each square and that square's mark, 2 where
+  # the answer has the letter there, 1 where the answer has it elsewhere and
+  # not every copy of it is already marked, earlier squares first, and 0
+  # otherwise. The engine states that score (`places`).
   score:
     at: board
     fields:
       peg: { at: cell, value: "range(1, 26)" }
       mark: { at: cell, value: "range(0, 2)" }
-    means: >-
-      forall s in cells:
-        (mark(k, s) = 2 iff value(s) = peg(k, s))
-        and (mark(k, s) = 1 iff value(s) != peg(k, s)
-          and count(t in cells where index(t, cells) < index(s, cells)
-            and peg(k, t) = peg(k, s) and value(t) != peg(k, t))
-          < count(u in cells where value(u) = peg(k, s) and peg(k, u) != value(u)))
+    probed:
+      does: guess a row
+      row: peg
+      limit: tries
+      called: [guess, guesses]
+      places: mark
+      suggests:
+        # A guess is chosen among the common words, the ones a game deals,
+        # and among every word of the list only once no common word fits (a
+        # game ID may hide any word).
+        only:
+          look: "{if common: {word} is the only common word | no common word fits, and {word} is the only word} that fits every score"
+          move: "guess it in {ring: the ringed squares}"
+        opening:
+          look: nothing is scored yet
+          move: "guess {word} in {ring: the ringed squares}"
+          effect: "at most {numeral worst} of the {numeral fitting} common words will be left"
+        best:
+          look: "{if common: {numeral fitting} common words fit | no common word fits, but {numeral fitting} words fit} every score, and {word} is one"
+          move: "guess it in {ring: the ringed squares}"
+          effect: "it may win, or leave at most {numeral worst}"
+        # A word that does not fit, so cannot win, but leaves fewer than any
+        # that does.
+        split:
+          look: "{if common: {numeral fitting} common words fit | no common word fits, but {numeral fitting} words fit} every score"
+          move: "guess {word} in {ring: the ringed squares}"
+          effect: "it can't win, but at most {numeral worst} will be left"
+      refused:
+        listed: "{row} is not in the word list."
+rules:
+  listed: "word(value(s) over s in cells)"
+variations:
+  hard:
+    add:
+      rules:
+        inPlace: "forall k in clues(score), s in cells where mark(k, s) = 2: value(s) = peg(k, s)"
+        uses: >-
+          forall k in clues(score), s in cells where mark(k, s) > 0:
+          count(t in cells where value(t) = peg(k, s))
+          >= count(t in cells where peg(k, t) = peg(k, s) and mark(k, t) > 0)
+breaches:
+  hard.inPlace:
+    - { at: s, place: above, says: "hard mode keeps the {peg(k, s)} in place {numeral x(s) + 1}." }
+  hard.uses:
+    - { at: s, place: above, says: "hard mode uses the {peg(k, s)} again." }
 freedom: { kind: query }
+play:
+  numbers: { letters: true, keyboard: true }
+  dictionary: { of: score }
+  boards: [4x1g6, 5x1g6, 6x1g6]
+  default: 5x1g6
+  variants:
+    - { board: 5x1g6, tier: Easy, with: [hard] }
+  hintMarks:
+    ring: "the squares of the row you are writing: *the ringed squares* the suggested word goes in."
+settings:
+  w:
+    kind: number
+    gives: size
+    letter: ""
+    kw: letters
+    name: Letters
+    doc: How many letters the hidden word has, and so every guess.
+    min: 3
+    max: 8
+    default: 5
+    words: "{n} letters"
+  tries:
+    kind: number
+    gives: size
+    letter: g
+    kw: guesses
+    name: Guesses
+    doc: How many guesses you have to find the word in.
+    min: 1
+    max: 20
+    default: 6
+    words: "{n} guess{es}"
+  hard:
+    kind: flag
+    gives: variation
+    letter: h
+    kw: hard
+    name: Hard mode
+    words: hard
+    rule: >-
+      every guess keeps what the scores have shown: a letter scored in place
+      stays in its place, and a letter scored elsewhere is used again.
 deal:
-  answer: a word of the list, at random
-# Nothing is deduced: the hint only suggests a guess, counted, which its
-# steps say.
+  answer: a letter a square, at random
+  tier: the one tier
+  sample: { word: answers }
+id:
+  - { held: bytes }
+tiers: [Easy]
+# Nothing is deduced: the hint only suggests a guess, counted.
 techniques: []
-# A step's one reference is the ringed squares of the working row, where
-# the suggested guess goes. A guess is chosen by what it leaves, and ends on
-# that.
-steps:
-  # A guess is chosen among the common words, the ones a game deals, and
-  # among every word of the list only once no common word fits (a game ID
-  # may hide any word); `common` says which. `word` is the guess.
-  #
-  # The only word that fits every score.
-  onlyAnswer:
-    ring: square
-    terms: { word: word, common: flag }
-    look: "{if common: {word} is the only common word | no common word fits, and {word} is the only word} that fits every score"
-    move: "guess it in {ring: the ringed squares}"
-  # `fitting` words fit every score; `worst` is the most this guess can
-  # leave, whatever it scores.
-  opening:
-    ring: square
-    terms: { word: word, fitting: number, worst: number }
-    look: "nothing is scored yet"
-    move: "guess {word} in {ring: the ringed squares}"
-    effect: "at most {numeral worst} of the {numeral fitting} common words will be left"
-  probe:
-    ring: square
-    terms: { word: word, common: flag, fitting: number, worst: number }
-    look: "{if common: {numeral fitting} common words fit | no common word fits, but {numeral fitting} words fit} every score, and {word} is one"
-    move: "guess it in {ring: the ringed squares}"
-    effect: "it may win, or leave at most {numeral worst}"
-  # A word that does not fit, so cannot win, but leaves fewer than any that
-  # does.
-  split:
-    ring: square
-    terms: { word: word, common: flag, fitting: number, worst: number }
-    look: "{if common: {numeral fitting} common words fit | no common word fits, but {numeral fitting} words fit} every score"
-    move: "guess {word} in {ring: the ringed squares}"
-    effect: "it can't win, but at most {numeral worst} will be left"

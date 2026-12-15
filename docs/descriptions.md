@@ -193,9 +193,8 @@ description cannot: the rules for writing one, and why.
   reader meets the prose rules beside the formal ones. A rules section is
   whole or absent; the schema says what each part requires.
 - **Only a library, a description with techniques and a planning game's
-  description compile.** A game whose hint deduces nothing but whose steps
-  should compile writes `techniques: []` (Wordguess), and needs no `tiers`
-  for it. `npm run describe` names a description with `steps` that does not
+  description compile.** A game whose hint deduces nothing still writes
+  `techniques: []` to compile (Wordguess), and needs no `tiers` for it. `npm run describe` names a description with `steps` that does not
   compile, at `--quiet` too, and without `--quiet` every other one it skips.
 - **A clue revealed during play is a dealt clue**: a guess's score, an
   opened square's number, a fired laser. The game builds `Dealt` from its
@@ -1892,14 +1891,11 @@ where they are unless a reference already names their squares alone, and
 "too" on a later leg. **A step whose struck notes are not cells' notes declares
 them as a mark**, `marks: { strike: [letter] }`, and names them with a
 reference, `{strike letter: the struck letters}`, drawn on the sort's kind as
-any other mark is: Wordguess's letters in an answer slot, which a step rules
-out and whose slot is no cell. Terms and marks are required where the step declares any, so a
+any other mark is. Terms and marks are required where the step declares any, so a
 term left out is a type error; a game whose words vary by the board (Salad's
 mode) makes a voice for them. **A term of kind `unit`** is a row, column, block
 or diagonal, said as its name (`{axis}`, `{axis}s`); `StepsById` types it as
 `Unit`, and `lineUnit` turns a Latin reason's `"row" | "col"` into one. **A
-term of kind `word`** is a word the planner makes, said as it is and not
-linted as prose, since a guess may spell "this" (Wordguess's `{word}`). **A
 term of kind `values`** is several numbers, said by the value words as a list
 ("1, 2 and 4") and counted by a count form (`{vs: isn't | aren't}`): the
 notes a step pencils (Seismic's `note`); `{either vs}` says them as

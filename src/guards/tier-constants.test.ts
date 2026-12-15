@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 const sources = import.meta.glob<string>(
-  ["../games/*/*.ts", "!../games/**/*.test.ts"],
+  ["../games/**/*.ts", "!../games/**/*.test.ts"],
   {
     eager: true,
     query: "?raw",
@@ -57,7 +57,8 @@ function findings(read: Record<string, string>): Finding[] {
 
 describe("tier constants", () => {
   it("each names the tier it holds, read from the description", () => {
-    // Vacuity: an unmatched glob yields `{}`.
+    // Vacuity: an unmatched glob yields `{}`. The registry is there whether or
+    // not any game has code of its own.
     expect(Object.keys(sources).length).toBeGreaterThan(0);
     expect(findings(sources)).toEqual([]);
   });

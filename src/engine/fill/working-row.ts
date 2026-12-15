@@ -1,17 +1,14 @@
 /**
- * The working row: a row the player writes a value a slot and submits whole, as
- * a guess or a word, held in the `Ui` until then. A value lands in the slot the
+ * The working row of a board probed by rows: a value a square, submitted
+ * whole, and held in the `Ui` until then. A value lands in the square the
  * player selected, else the first open one, and the cursor then rests where the
- * next will go; Backspace rubs out the selected slot, or the last one typed.
- * Each user keeps its own keys, picture and the routing of taps and keys onto
- * these operations.
+ * next will go; Backspace rubs out the selected square, or the last one typed.
+ * `row-input.ts` routes keys and taps onto these.
  */
 
 import type { GridCursor } from "../input/pointer.ts";
 
-/**
- * The fields of a member's `Ui` the working row is edited through.
- */
+/** The fields of the board's `Ui` the working row is edited through. */
 export interface WorkingRow {
   /** The row being composed, a value a slot, `0` empty. */
   readonly entries: number[];
@@ -77,16 +74,16 @@ function setEntry(
 }
 
 /**
- * Where the cursor goes when a value fills a row that cannot be submitted,
- * each member's choice by what makes its row unsendable:
+ * Where the cursor goes when a value fills a row that cannot be submitted, by
+ * what makes the row unsendable:
  *
- * - `"stay"`: on the slot just filled, so the next value rewrites it. Guess's
- *   refusal is about a peg, a color repeated, and the peg last typed is the
- *   one that repeated.
- * - `"close"`: hidden, so a value typed past the end of the row is declined,
- *   as a word game's keyboard does. Wordguess's refusal is about the word, and
- *   rewriting its last letter would change a letter the player did not name.
- *   A slot the player selected to change keeps the cursor all the same.
+ * - `"stay"`: on the square just filled, so the next value rewrites it. A row
+ *   of pegs is refused for a peg, a value repeated, and the peg last typed is
+ *   the one that repeated.
+ * - `"close"`: hidden, so a value typed past the end of the row is declined, as
+ *   a word game's keyboard does. A word is refused as a whole, and rewriting
+ *   its last letter would change a letter the player did not name. A square the
+ *   player selected to change keeps the cursor all the same.
  */
 export type FullRow = "stay" | "close";
 
@@ -121,8 +118,8 @@ export function enterValue(
 /**
  * Rub out the selected slot, or, with nothing selected or the selection on an
  * empty slot, the last value the player typed: the rightmost filled slot
- * `typed` accepts (a member that carries slots over from the last row says
- * those were not typed). Backspacing is what makes the key work on a *full*
+ * `typed` accepts (a row carrying squares over from the last one says those
+ * were not typed). Backspacing is what makes the key work on a *full*
  * row, where the cursor rests on the submit position: the moment a typo is
  * most likely. Declines, returning `false`, when there is nothing to rub out.
  */

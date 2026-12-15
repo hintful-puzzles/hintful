@@ -88,6 +88,12 @@ describe("a board whose rows spell words", () => {
     expect(g.say()).toBe("Guess 1 of 6: XQZJ is not in the word list");
   });
 
+  it("says nothing of the list until every square is written", () => {
+    const g = play("BALD", "4g6");
+    g.press("xqz");
+    expect(g.say()).toBe("Guess 1 of 6");
+  });
+
   it("holds a hard board's rows to the marks, naming the letter", () => {
     const g = play("BALD", "4g6h");
     // B in place, A elsewhere.

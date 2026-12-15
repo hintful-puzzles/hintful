@@ -316,17 +316,14 @@ const LONG_WORDS = `${LONG_WORD}, ${LONG_WORD} and ${LONG_WORD}`;
 
 /** What the terms a wording's game supplies as words print, by name, laid
  * over `spoken`: `lists` say several words, `single` one. */
-function withSuppliedWords(
-  spoken: Spoken,
-  lists: readonly string[],
-  single: readonly string[],
-): Spoken {
-  if (lists.length + single.length === 0) return spoken;
+function withSuppliedWords(spoken: Spoken, lists: readonly string[]): Spoken {
+  if (lists.length === 0) return spoken;
   const shortest = { ...spoken.shortest };
   const longest = { ...spoken.longest };
-  for (const name of [...lists, ...single]) shortest[name] = SHORT_WORD;
-  for (const name of lists) longest[name] = LONG_WORDS;
-  for (const name of single) longest[name] = LONG_WORD;
+  for (const name of lists) {
+    shortest[name] = SHORT_WORD;
+    longest[name] = LONG_WORDS;
+  }
   return { shortest, longest };
 }
 
@@ -457,7 +454,7 @@ function wordingsIn(
     if (says === null) return;
     for (const v of says.variants) {
       const lists = v.terms.filter((x) => x.spells === true).map((x) => x.name);
-      const spoken = withSuppliedWords(NO_CLAUSES, lists, []);
+      const spoken = withSuppliedWords(NO_CLAUSES, lists);
       for (const w of v.words) out.push({ where: id, w, spoken });
     }
     for (const w of says.fact?.words ?? []) out.push({ where: id, w });
@@ -471,8 +468,7 @@ function wordingsIn(
   const parsed = stepsOf(steps, (_, src) => parse(src));
   const spoken = spokenOf(parsed);
   for (const s of parsed) {
-    const words = s.terms.filter((t) => t.kind === "word").map((t) => t.name);
-    const said = withSuppliedWords(spoken.get(s.id) ?? NO_CLAUSES, [], words);
+    const said = spoken.get(s.id) ?? NO_CLAUSES;
     for (const w of s.words)
       out.push({ where: "", w, moveRing: s.ring === "move", spoken: said });
   }

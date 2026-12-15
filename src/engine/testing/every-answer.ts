@@ -1,5 +1,9 @@
 /**
- * A tier's absence from a small size shown over every answer of that size,
+ * What is shown over every answer of a size rather than on dealt boards: a
+ * listed board's hint wins each word ({@link followEveryAnswer}), and a tier
+ * is absent from a small size.
+ *
+ * A tier's absence from a small size is shown over every answer of that size,
  * not sampled from the generator: for a fill game whose clues are all its
  * answer's, every grid of its values that is an answer to the clues it
  * derives is a board, and none may need the tier.
@@ -13,14 +17,17 @@ import {
   lowestSolvingCap,
   tierOf,
 } from "../contract/difficulty.ts";
-import { type Clues, spaceOf } from "../fill/board.ts";
+import { type Clues, type FillBoard, type FillModule, spaceOf } from "../fill/board.ts";
 import type { DealtFillModule } from "../fill/deal/context.ts";
 import { hiddenKinds } from "../fill/deal/hide-settings.ts";
 import { encodeDesc } from "../fill/desc.ts";
 import { topValue } from "../fill/domain.ts";
 import { type FillDeal, type FillParams, givenOf } from "../fill/game-id.ts";
+import { letterValues } from "../fill/row-words.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
+import { randomNew } from "../random/index.ts";
 import type { AnyGame } from "./enrollment.ts";
+import { walkHint } from "./plan-walk.ts";
 
 /** The most grids one cell is enumerated over: two values on sixteen
  * squares, seconds of solving. */
@@ -103,4 +110,42 @@ export function everyAnswer(
     if (lowest === tier) needing.push(`${cell}:${desc}`);
   }
   return { answers, unfinished, needing };
+}
+
+/**
+ * Follow the hint from the first step on a board of `cell`'s params hiding
+ * each `stride`th word its deal draws from, and say which words it did not
+ * win. Throws where the game deals no listed word.
+ */
+export function followEveryAnswer(
+  game: AnyGame,
+  compiled: Readonly<Record<string, unknown>>,
+  cell: string,
+  stride: number,
+): { readonly answers: number; readonly lost: readonly string[] } {
+  const list = (compiled as unknown as FillModule<object>).wordList;
+  if (list === undefined) throw new Error(`${cell}: ${game.id} deals no listed word`);
+  const p = game.decodeParams(cell) as FillParams;
+  const dealt = game.newState(
+    p,
+    game.newDesc(p, randomNew(cell)).desc,
+  ) as FillBoard<object>;
+  const words = list.answers(p.w).filter((_, i) => i % stride === 0);
+  const lost: string[] = [];
+  for (const word of words) {
+    const held = Uint8Array.from(letterValues(word));
+    const { solved } = walkHint(
+      game,
+      { ...dealt, held },
+      {
+        // A plan writes a row at least, and no walk here takes more rows than
+        // the board does; a lost board refuses a plan.
+        asks: 100,
+        refuse: "stop",
+        label: `${cell} ${word}`,
+      },
+    );
+    if (!solved) lost.push(word);
+  }
+  return { answers: words.length, lost };
 }

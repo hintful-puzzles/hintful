@@ -92,7 +92,7 @@ settings:
     min: 1
     max: 20
     default: 6
-    words: "{n} guesses"
+    words: "{n} guess{es}"
   hard:
     kind: flag
     gives: variation

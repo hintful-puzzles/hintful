@@ -573,8 +573,9 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!notes || notesDealtFull(module)
       ? {}
       : { markAll: (b: FillBoard<C>) => markAll(module, b) }),
-    // A held press would become the right button and end a gathering drag.
-    ...(!notes && module.play?.select === "any"
+    // A held press would become the right button and end a gathering drag. A
+    // row scored by place holds nothing over, so there is no second action.
+    ...(!notes && (module.play?.select === "any" || rows?.places !== undefined)
       ? { ignoresSecondaryButton: true }
       : {}),
     ...changed,

@@ -679,7 +679,7 @@ two ways (owner, 2026-11-13, `standardize-hint-vocabulary`).
 - **"rule out" and "is out" are retired as closings**, and so is ", so there
   is something to cross out" (the notes are on the board). Mastermind keeps
   "is out" for a letter or color that is out of the answer, where no mark of
-  the player's is involved: the `code` family's games (Guess, Wordguess).
+  the player's is involved: the games of scored guesses (Guess, Wordguess).
   `describe/hint-retired-phrases.test.ts` scans every hinting
   game's source and the engine's for them.
 - **One form per kind of deduction**, where games say the same thing: a

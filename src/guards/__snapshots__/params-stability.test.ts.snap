@@ -1018,9 +1018,11 @@ bump:sizes.n  full=11"
 exports[`encoded params are byte-stable > wordguess 1`] = `
 "default  full=5g6
 preset:4 letters, 6 guesses  full=4g6
-preset:5 letters, 6 guesses, hard  full=5g6h
 preset:6 letters, 6 guesses  full=6g6
-bump:nguesses  full=5g7"
+preset:5 letters, 6 guesses, hard  full=5g6h
+bump:h  full=5g6
+bump:diff  full=5g6
+bump:sizes.tries  full=5g7"
 `;
 
 exports[`encoded params are byte-stable > wordtrail 1`] = `

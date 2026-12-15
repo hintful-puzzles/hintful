@@ -1,6 +1,6 @@
 ## Next
 
-2.4e.
+3.2, then 3.3, then 3.1.
 
 ## 1. Design
 
@@ -76,7 +76,7 @@ starts.
         ringed notes and striped row are not yet seen in a browser.
   - [x] 2.3g The flip, with the Guess spec delta and design.md § "What each
         flip changed for a player".
-- [ ] 2.4 Wordguess born. Its subtasks (numbers are design.md § "Wordguess",
+- [x] 2.4 Wordguess born. Its subtasks (numbers are design.md § "Wordguess",
       the carrier § "Decisions" 7), each on fixture `wording`:
   - [x] 2.4a A row scored place by place (`placed`): tiles, no score column or
         grid where the board has no notes, the answer named in a lost status,
@@ -85,25 +85,9 @@ starts.
         hard mode's rules and words, the refused row (Wordguess 1 to 4).
   - [x] 2.4c The dictionary of a board of rows (Wordguess 6).
   - [x] 2.4d The hint over a list: the best split and the look-ahead (Wordguess 9).
-  - [ ] 2.4e The flip, `code-rows.ts` into the fill engine, spec delta and design.md § "What each flip changed".
-
-        Notes for the flip (2026-12-15):
-        - The fixture `engine/testing/fixtures/wording` is the template: its
-          rules, variation, breach labels, `suggests` and `play` are Wordguess's.
-          The params keep `5g6h` (setting letters "", `g`, `h`; no `g` is 6
-          guesses, no `h` is off) and the desc is `held: bytes`, byte for byte.
-          The refusals keep Wordguess's words, each with its period.
-        - Wordguess is the last hand-written game. `scripts/checks/select-tests.ts`
-          checks itself on it, and `scripts/flip.ts` and other tooling may
-          assume one exists.
-        - `wordguess-hint.test.ts` plays the hint over every answer of each
-          preset: keep that assurance on the born game or say what replaces it
-          in the spec delta. COWS is no answer (a plural), and is lost in 4g6.
-        - To record in design.md § "What each flip changed": a saved
-          half-written row changes codec (approved); a second tap on the chosen
-          square puts the highlight away; a row's refusal shows as soon as it
-          breaks a rule, hard mode naming every place before any dropped letter;
-          a lost board says "the answer was"; the text copy gains the rows.
+  - [x] 2.4e The flip; differences in design.md § "What each flip changed".
+        The hint's win is `wins:` in the cases (every word of all four presets
+        walked, 2026-12-15). No hand-written game is left.
 
 ## 3. Judged
 

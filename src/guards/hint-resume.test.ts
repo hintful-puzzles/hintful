@@ -188,6 +188,12 @@ const SEARCH_REACH: Record<string, string> = {
     "the presets can outrun it. Every preset measured stays under a quarter " +
     "of it, and every hinted roll lowers a potential, so no walk has cycled " +
     "or refused. Largest board on every commit: this walk.",
+  wordguess:
+    "Suggests a word by scoring the list against the words that still fit, " +
+    "and refuses only where none fits, which no board that opens can reach: " +
+    "its ID is refused unless its word is one a guess may be. The born " +
+    "game's cases follow the hint to the answer on every preset. Largest " +
+    "board on every commit: this walk.",
   guess:
     "Lists the rows that fit every score to suggest one, and a huge custom " +
     "board can exhaust the listing's budget before finding one. No preset " +

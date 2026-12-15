@@ -24,7 +24,7 @@
 import ts from "typescript";
 import "../../games/index.ts";
 import { type Game, hasHint } from "../contract/game.ts";
-import type { WorkingRow } from "../mechanics/code-rows.ts";
+import type { WorkingRow } from "../fill/working-row.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
 import { randomNew } from "../random/index.ts";
 import { linesMatching, stripComments } from "./code-lines.ts";
@@ -224,7 +224,7 @@ export function capabilitySets(): CapabilitySet[] {
 }
 
 /** Each field of the working row, and what a `Ui` holds there. Keyed by the
- * type, so a field renamed in `code-rows.ts` fails to compile here. */
+ * type, so a field renamed in `working-row.ts` fails to compile here. */
 const WORKING_ROW_FIELDS: {
   readonly [K in keyof Required<WorkingRow>]: (v: unknown) => boolean;
 } = {
@@ -235,7 +235,7 @@ const WORKING_ROW_FIELDS: {
 };
 
 /**
- * The code-breaking games, by the working row of `code-rows.ts` on their
+ * The code-breaking games, by the working row (`fill/working-row.ts`) on their
  * `Ui`: a guess composed a slot at a time, each value named by its own key,
  * and sent whole as a probe of a hidden answer. Throws on none, so a
  * derivation that stopped seeing the row cannot excuse nothing in silence.
@@ -256,7 +256,7 @@ export function workingRowExemption(
 ): KindExemption {
   const rows = workingRowGames();
   return {
-    kind: "a working row (engine/mechanics/code-rows.ts)",
+    kind: "a working row (engine/fill/working-row.ts)",
     ids: population.filter((id) => rows.includes(id)),
     reason,
   };

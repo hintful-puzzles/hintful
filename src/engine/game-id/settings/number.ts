@@ -37,8 +37,9 @@ export interface NumberSetting extends SettingBase, SettingField {
    * one. */
   readonly max?: number;
   readonly default: number;
-  /** What a board's name says of it, `{n}` the number, `{percent}` a
-   * hundred times it, rounded, and `{id}` the size of that name. */
+  /** What a board's name says of it, `{n}` the number, `{s}` and `{es}`
+   * those letters unless it is 1, `{percent}` a hundred times it, rounded,
+   * and `{id}` the size of that name. */
   readonly words?: string;
   /** It may be any number in its range, not a whole one alone, written as C's
    * `%g` writes it and read as `atof` does (upstream net.c's share of
@@ -123,6 +124,7 @@ const wordsOf = (s: NumberSetting, v: number, p: BoardParams): string | null =>
     : s.words
         ?.replaceAll("{n}", String(v))
         .replaceAll("{s}", v === 1 ? "" : "s")
+        .replaceAll("{es}", v === 1 ? "" : "es")
         .replace("{percent}", String(Math.round(v * 100)))
         .replace(/\{([a-z]+)\}/g, (m, id) => String(p.sizes?.[id] ?? m))) ?? null;
 
