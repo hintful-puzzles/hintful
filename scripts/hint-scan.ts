@@ -85,7 +85,6 @@ interface VitestJson {
   }[];
 }
 
-/** Run the file's scans, and return their reports in the order declared. */
 /** Run vitest on the file's scans, passing each board's progress line on as
  * it comes, and resolve with everything else it wrote to stderr. */
 function runScan(json: string): Promise<string> {
@@ -117,6 +116,7 @@ function runScan(json: string): Promise<string> {
   return Promise.all([read, exited]).then(() => stderr);
 }
 
+/** Run the file's scans, and return their reports in the order declared. */
 async function scan(): Promise<HintScanReport[]> {
   const out = mkdtempSync(path.join(tmpdir(), "hint-scan-"));
   const json = path.join(out, "report.json");

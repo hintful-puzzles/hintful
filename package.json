@@ -49,6 +49,7 @@
     "describe": "node scripts/describe.ts",
     "predead-exports": "node scripts/describe.ts --quiet",
     "dead-exports": "node scripts/checks/unused-exports.mjs",
+    "orphan-docs": "node scripts/checks/orphan-doc-comments.mjs",
     "absence": "node scripts/checks/absence-spelling.mjs"
   },
   "dependencies": {

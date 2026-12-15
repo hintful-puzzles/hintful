@@ -469,6 +469,12 @@ step node scripts/checks/fill-lines.ts
 # whole tree; build-side work for the same reason as the step above.
 step node scripts/checks/absence-spelling.mjs
 
+# --- 1b-vii. No doc comment sits on another's member. ~0s. ---
+#
+# A regex over every tracked script, so here, where every commit and push runs
+# it, rather than in a vitest file the hooks' cost fit can leave to CI.
+step node scripts/checks/orphan-doc-comments.mjs
+
 # --- 1c. The specs and every open change parse and validate. ~1s. ---
 #
 # This is the tool's own check, deliberately, and it replaces a hand-written one.

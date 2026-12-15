@@ -883,9 +883,10 @@ it, with the sections it cites. What the author knows beforehand:
   declares `notApplicable.findMistakes`, and every guard that asks about a
   wrong or forced move reads that. A pinned board is written as `params:desc`,
   printed by `npm run game-id -- <game> [<params>] --seed <any>`.
-- **An exported function inserted directly above another** strands the second
-  one's doc comment on the first
-  ([`asset-integrity.test.ts`](../src/asset-integrity.test.ts)).
+- **A function inserted directly above another, or split out from under its
+  doc comment**, strands the comment on the wrong member
+  ([`orphan-doc-comments.mjs`](../scripts/checks/orphan-doc-comments.mjs), one
+  of the gate's fast checks).
 
 The last two take their population from the whole tree, so an edit inside one
 game's directory can move them (§ "A game's verdict in one command").
