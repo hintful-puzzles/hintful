@@ -122,3 +122,54 @@ describe("a board whose rows spell words", () => {
     expect(game.reference?.select(g.board(), g.ui, "xqzj")).toBeNull();
   });
 });
+
+describe("the hint of a board of words", () => {
+  /** Follow the hint until the board ends, every step's row sent. */
+  function follow(word: string, spec = "4g6") {
+    const g = play(word, spec);
+    const rungs: string[] = [];
+    while (game.status(g.board()) === "ongoing") {
+      const hint = game.hint?.plan(g.board(), undefined, g.ui);
+      if (hint?.ok !== true) throw new Error("no hint");
+      const [step] = hint.steps;
+      rungs.push(step.rung ?? "");
+      const { move } = step;
+      if (!("row" in move) || move.row === undefined) throw new Error("no row");
+      g.ui.entries = [...move.row];
+      g.ui.ready = true;
+      g.input(13);
+    }
+    return { rungs, status: game.status(g.board()) };
+  }
+
+  it("opens, narrows, and finds the word within the rows", () => {
+    for (const word of ["BALD", "GILL", "COLD", "ZEST", "FIZZ"]) {
+      const { rungs, status } = follow(word);
+      expect([word, status]).toEqual([word, "solved"]);
+      expect(rungs[0]).toBe("opening");
+      expect(new Set(rungs.slice(1)).has("opening")).toBe(false);
+    }
+  });
+
+  it("names a word that cannot win as one, and the last word as the only one", () => {
+    const seen = new Set<string>();
+    for (const word of ["BALD", "GILL", "COLD", "ZEST", "FIZZ", "WILL", "HOST"])
+      for (const rung of follow(word).rungs) seen.add(rung);
+    expect([...seen].sort()).toEqual(["best", "only", "opening", "split"]);
+  });
+
+  it("suggests rows a hard board takes", () => {
+    for (const word of ["BALD", "GILL", "COLD"])
+      expect(follow(word, "4g20h").status).toBe("solved");
+  });
+
+  it("says what it counted, and rings the row it suggests", () => {
+    const g = play("BALD", "4g6");
+    const hint = game.hint?.plan(g.board(), undefined, g.ui);
+    if (hint?.ok !== true) throw new Error("no hint");
+    expect(hint.steps).toHaveLength(1);
+    expect(hint.steps[0].explanation).toMatch(
+      /^Nothing is scored yet. Guess [A-Z]{4} in the ringed squares.* common words will be left\.$/,
+    );
+  });
+});

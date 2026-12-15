@@ -439,6 +439,24 @@ typed.
 - **WHEN** the player picks a word from the dictionary
 - **THEN** the row holds it and can be submitted
 
+### Requirement: A board of words suggests the word that splits best
+
+The hint of a board whose rows spell words SHALL suggest one word, chosen from
+the scored rows alone, to leave the fewest words standing and, where a bounded
+search shows one does, to find the answer within the rows left. It SHALL say
+how many words fit and the most that can be left, SHALL say so where the word
+cannot win, and SHALL argue the one word that fits as the only one.
+
+#### Scenario: A word that cannot win
+
+- **WHEN** a word that no longer fits leaves fewer than any that does
+- **THEN** the step suggests it and says it cannot win
+
+#### Scenario: One word fits
+
+- **WHEN** one word fits every score
+- **THEN** the step says it is the only one
+
 ### Requirement: A board of one row is sized by a setting that gives its width
 
 A fill description of a one-row board SHALL be able to write its width by a

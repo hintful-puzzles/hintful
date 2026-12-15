@@ -49,7 +49,20 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
       if (by === undefined || by.at !== "cell" || by.list || fields.length !== 1)
         refuse(`scored by place, and ${places} is not its one field at cells`);
       if (tallies === true) refuse("scored by place, which its hint lists no rows by");
-    } else if (suggests === undefined) refuse("at the board, with no suggests");
+    }
+    if (suggests === undefined) refuse("at the board, with no suggests");
+    // Rows of words are counted always, and may suggest one that cannot win.
+    const { fits, split } = suggests as { fits?: unknown; split?: unknown };
+    if (
+      places === undefined
+        ? fits === undefined || split !== undefined
+        : split === undefined || fits !== undefined
+    )
+      refuse(
+        places === undefined
+          ? "with suggests needing fits, and no split"
+          : "scored by place, with suggests needing split, and no fits",
+      );
     if (blank !== undefined && json.variations?.[blank] === undefined)
       refuse(`blank under ${blank}, which is no variation`);
     if (called === undefined) refuse("at the board, with no called");

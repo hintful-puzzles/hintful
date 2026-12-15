@@ -29,6 +29,22 @@ clues:
       limit: tries
       called: [guess, guesses]
       places: mark
+      suggests:
+        only:
+          look: "{if common: {word} is the only common word | no common word fits, and {word} is the only word} that fits every score"
+          move: "guess it in {ring: the ringed squares}"
+        opening:
+          look: nothing is scored yet
+          move: "guess {word} in {ring: the ringed squares}"
+          effect: "at most {numeral worst} of the {numeral fitting} common words will be left"
+        best:
+          look: "{if common: {numeral fitting} common words fit | no common word fits, but {numeral fitting} words fit} every score, and {word} is one"
+          move: "guess it in {ring: the ringed squares}"
+          effect: "it may win, or leave at most {numeral worst}"
+        split:
+          look: "{if common: {numeral fitting} common words fit | no common word fits, but {numeral fitting} words fit} every score"
+          move: "guess {word} in {ring: the ringed squares}"
+          effect: "it can't win, but at most {numeral worst} will be left"
       refused:
         listed: "{row} is not in the word list"
 rules:

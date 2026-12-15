@@ -530,7 +530,7 @@ export function fillGame<C extends Clues<C> & object>(
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
   const noted = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
-  const walked = noted !== null && rows !== null ? rowHint(module, noted) : noted;
+  const walked = rows !== null ? rowHint(module, noted) : noted;
   // A board of turned pieces is hinted by its own walk.
   const turned = turns === null ? null : turningHint(module);
   // A tiling's corners and pairs are notes of its own.

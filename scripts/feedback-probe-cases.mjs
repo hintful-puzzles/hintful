@@ -8877,4 +8877,16 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/word-choose.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
+    cases: [
+      {
+        within: "chooseWord",
+        why: "the look-ahead is skipped and a word is left unfound in the rows",
+        find: "if (among.length > SEARCH_AMONG) return best();",
+        replace: "if (among.length > 0) return best();",
+      },
+    ],
+  },
 ];

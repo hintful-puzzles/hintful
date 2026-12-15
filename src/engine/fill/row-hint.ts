@@ -2,8 +2,10 @@
  * The hint of a board of rows (`row-probe.ts`), in two halves. What the
  * scored rows prove is deduction, and is the walk of the notes: each step
  * strikes notes the player could strike. Which row to write next is not, so
- * every plan ends by suggesting one (`row-choose.ts`), in the words of
- * `probed.suggests`, claiming only what was counted.
+ * every plan ends by suggesting one (`row-choose.ts`, or `word-choose.ts`
+ * where the rows are words), in the words of `probed.suggests`, claiming only
+ * what was counted. A board with no notes has no walk, and its plan is the
+ * suggestion alone.
  */
 
 import type { HintStep } from "../contract/game.ts";
@@ -29,6 +31,8 @@ import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import { type ChosenRow, chooseRow } from "./row-choose.ts";
 import { rowOutcome, rowsOf, writtenRows } from "./row-probe.ts";
+import { letterValues } from "./row-words.ts";
+import { type ChosenWord, chooseWord } from "./word-choose.ts";
 
 /** What a kind probed by rows says in suggesting the next one. */
 export interface RowSays {
@@ -39,11 +43,23 @@ export interface RowSays {
   /** Where one row fits. */
   readonly only: Clauses;
   /** Where the rows that fit are too many to count. */
-  readonly fits: Clauses;
+  readonly fits?: Clauses;
+  /** Of rows of words: a word that cannot be the answer. */
+  readonly split?: Clauses;
 }
 
-/** The rungs of the step this adds to the walk's. */
+/** The rungs of the step this adds to the walk's: of rows counted over their
+ * values, and of rows of words. */
 const ROW_RUNGS = ["opening", "best", "only", "fits"] as const;
+const WORD_RUNGS = ["opening", "best", "only", "split"] as const;
+type Rung = (typeof ROW_RUNGS)[number] | (typeof WORD_RUNGS)[number];
+
+/** A suggestion, however it was chosen. */
+interface Suggested {
+  readonly row: readonly number[];
+  readonly rung: Rung;
+  readonly terms: Readonly<Record<string, string | number | boolean>>;
+}
 
 type Step = HintStep<FillMove, CandidateFillHint, string>;
 
@@ -53,38 +69,79 @@ const rowOf = (move: FillMove): readonly number[] | null =>
 
 export function rowHint<C extends Clues<C>, Ui extends FillUi>(
   module: LadderedFillModule<C>,
-  walk: CandidateFillHooks<C, Ui>,
+  walk: CandidateFillHooks<C, Ui> | null,
 ): CandidateFillHooks<C, Ui> {
   const rows = rowsOf(module);
   const says = module.probed?.suggests;
   if (rows === null || says === undefined)
     throw new Error("row hint: the board takes no rows, or says nothing of them");
 
-  const rungOf = (chosen: ChosenRow): (typeof ROW_RUNGS)[number] =>
-    chosen.fitting === null
-      ? "fits"
-      : chosen.fitting === 1
+  const words = rows.places !== undefined;
+
+  const counted = (chosen: ChosenRow): Suggested => ({
+    row: chosen.row,
+    rung:
+      chosen.fitting === null
+        ? "fits"
+        : chosen.fitting === 1
+          ? "only"
+          : chosen.opening
+            ? "opening"
+            : "best",
+    terms:
+      chosen.fitting === null
+        ? {}
+        : { fitting: chosen.fitting, worst: chosen.worst as number },
+  });
+
+  const spelled = (chosen: ChosenWord): Suggested => ({
+    row: letterValues(chosen.word),
+    rung:
+      chosen.fitting === 1
         ? "only"
         : chosen.opening
           ? "opening"
-          : "best";
+          : chosen.fits
+            ? "best"
+            : "split",
+    terms: {
+      word: chosen.word.toUpperCase(),
+      common: chosen.common,
+      fitting: chosen.fitting,
+      worst: chosen.worst,
+    },
+  });
 
-  /** The step that writes `chosen`, its values ringed in the squares' notes. */
-  const suggest = (board: FillBoard<C>, chosen: ChosenRow, ui?: Ui): Step => {
+  const choose = (board: FillBoard<C>): Suggested | null => {
+    if (words) {
+      const chosen = chooseWord(module, rows, board);
+      return chosen === null ? null : spelled(chosen);
+    }
+    const chosen = chooseRow(module, rows, board);
+    return chosen === null ? null : counted(chosen);
+  };
+
+  /** The step that writes `chosen`, its values ringed where they go. */
+  const suggest = (board: FillBoard<C>, chosen: Suggested, ui?: Ui): Step => {
     const sp = spaceOf(module, board);
     const cells = elementsOf(module, sp);
-    const rung = rungOf(chosen);
+    const { rung } = chosen;
     const value = spokenOf(module, boardGlyphs(module, sp, board.dealt));
     // One row fitting, every other was counted out by a score; past counting,
     // the row is one of those that fit.
     const relation: Relation | null =
       rung === "only"
-        ? claimRelation(judgeRivals(["every other row"], 0, () => "lost").claim)
+        ? claimRelation(
+            judgeRivals([`every other ${words ? "word" : "row"}`], 0, () => "lost")
+              .claim,
+          )
         : rung === "fits"
           ? { kind: "oneOf" }
           : null;
-    const words: Sentence = statedSentence(
-      says[rung],
+    const clauses = says[rung];
+    if (clauses === undefined) throw new Error(`row hint: nothing says ${rung}`);
+    const sentence: Sentence = statedSentence(
+      clauses,
       {
         kind: NOTE,
         at: (c) => ({ x: c, y: 0, n: 0 }),
@@ -94,10 +151,7 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
           n: chosen.row[c],
         })),
         marks: {},
-        terms:
-          chosen.fitting === null
-            ? {}
-            : { fitting: chosen.fitting, worst: chosen.worst },
+        terms: chosen.terms,
         value,
       },
       null,
@@ -112,20 +166,20 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
         ),
       },
       rung,
-      words,
+      words: sentence,
       highlights: { area: [], targets: [], marks: [] },
     });
   };
 
   return {
     ...walk,
-    rungs: [...(walk.rungs ?? []), ...ROW_RUNGS],
+    rungs: [...(walk?.rungs ?? []), ...(words ? WORD_RUNGS : ROW_RUNGS)],
     plan(board, aux, ui) {
       if (rowOutcome(rows, board) !== "ongoing") return { ok: false, error: GAME_OVER };
-      const walked = walk.plan(board, aux, ui);
-      if (!walked.ok && walked.error !== DEDUCTION_EXHAUSTED) return walked;
-      const steps = walked.ok ? walked.steps : [];
-      const chosen = chooseRow(module, rows, board);
+      const walked = walk?.plan(board, aux, ui) ?? null;
+      if (walked?.ok === false && walked.error !== DEDUCTION_EXHAUSTED) return walked;
+      const steps = walked?.ok === true ? walked.steps : [];
+      const chosen = choose(board);
       if (chosen !== null)
         return { ok: true, steps: [...steps, suggest(board, chosen, ui)] };
       // The rows fit the held answer always, so only the listing's budget
@@ -135,7 +189,7 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
         : { ok: false, error: SEARCH_OUT_OF_REACH };
     },
     // A row is suggested, not forced, so writing another is no deduction.
-    ...(walk.judgeMove === undefined
+    ...(walk?.judgeMove === undefined
       ? {}
       : {
           judgeMove: (before: FillBoard<C>, after: FillBoard<C>, ui?: Ui) =>
@@ -145,11 +199,15 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
         }),
     keepTrack(m, shown, board) {
       const asked = rowOf(shown.move);
-      if (asked === null) return walk.keepTrack(m, shown, board);
+      if (asked === null) {
+        // Every step of a board with no walk writes a row.
+        if (walk === null) throw new Error("row hint: a step that writes no row");
+        return walk.keepTrack(m, shown, board);
+      }
       return rowOf(m)?.every((v, c) => v === asked[c]) === true ? "completed" : "off";
     },
     refreshStep(shown, board) {
-      if (rowOf(shown.move) === null) return walk.refreshStep?.(shown, board) ?? null;
+      if (rowOf(shown.move) === null) return walk?.refreshStep?.(shown, board) ?? null;
       return rowOutcome(rows, board) === "ongoing" ? shown : null;
     },
   };

@@ -12,12 +12,12 @@ import type { FillUi } from "./play.ts";
 import { type RowProbe, rowOutcome, writtenRows } from "./row-probe.ts";
 
 /** A word's letters as a row holds them, a = 1. */
-const letterValues = (word: string): number[] =>
+export const letterValues = (word: string): number[] =>
   Array.from(word, (ch) => ch.charCodeAt(0) - 96);
 
 /** A list's words and their letters, `len` a word in one array, as the score
  * is read off many of them. */
-interface Encoded {
+export interface Encoded {
   readonly words: readonly string[];
   readonly letters: Uint8Array;
 }
@@ -25,7 +25,7 @@ interface Encoded {
 const encoded = new WeakMap<readonly string[], Encoded>();
 
 /** `words`, encoded once a list. */
-function encodedWords(words: readonly string[]): Encoded {
+export function encodedWords(words: readonly string[]): Encoded {
   let made = encoded.get(words);
   if (made === undefined) {
     made = { words, letters: Uint8Array.from(words.flatMap(letterValues)) };
@@ -36,7 +36,7 @@ function encodedWords(words: readonly string[]): Encoded {
 
 /** The words of a `len`-letter list, by index, that every written row would
  * have been scored as it was against. */
-function fittingIn<C>(
+export function fittingIn<C>(
   rows: RowProbe,
   b: FillBoard<C>,
   { words, letters }: Encoded,
@@ -73,7 +73,7 @@ function fittingWords<C extends Clues<C>>(
   return { words: fitting(list.guesses(b.w)), common: false };
 }
 
-function wordListOf<C>(module: FillModule<C>) {
+export function wordListOf<C>(module: FillModule<C>) {
   const list = module.wordList;
   if (list === undefined) throw new Error("rows of words: no word list");
   return list;

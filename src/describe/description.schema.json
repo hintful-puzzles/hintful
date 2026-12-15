@@ -1211,14 +1211,15 @@
               },
               "suggests": {
                 "type": "object",
-                "required": ["opening", "best", "only", "fits"],
+                "required": ["opening", "best", "only"],
                 "additionalProperties": false,
-                "description": "Of a kind at the board, which must state them: the hint's words in suggesting the next row, the last step of every plan. `{ring: these}` is the values of the row, ringed in the squares' notes; `fitting` counts the rows that fit every score and `worst` the most this one can leave. `opening` is said before any row is scored, `best` after, `only` where one row fits, and `fits` where the rows are too many to count.",
+                "description": "Of a kind at the board, which must state them: the hint's words in suggesting the next row, the last step of every plan. `{ring: these}` is the values of the row, ringed in the squares' notes; `fitting` counts the rows that fit every score and `worst` the most this one can leave. `opening` is said before any row is scored, `best` after, `only` where one row fits, and `fits` where the rows are too many to count. Rows of words scored by place are always counted, so take no `fits` and state `split`, a word that cannot win yet leaves fewer than any that can; their steps also fill `word`, and `common`, a flag for the words counted being answers.",
                 "properties": {
                   "opening": { "$ref": "#/$defs/probedStep" },
                   "best": { "$ref": "#/$defs/probedStep" },
                   "only": { "$ref": "#/$defs/probedStep" },
-                  "fits": { "$ref": "#/$defs/probedStep" }
+                  "fits": { "$ref": "#/$defs/probedStep" },
+                  "split": { "$ref": "#/$defs/probedStep" }
                 }
               },
               "does": {

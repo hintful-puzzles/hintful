@@ -1451,6 +1451,10 @@ it.
 naming the rows' kind, with no `fits`, lists every answer of the row's length
 and every other word still fitting, those that no longer fit ruled out, and a
 pick writes the word into the row.
+**Rows of words are hinted by the word that splits best** (`word-choose.ts`):
+counted over the words still fitting, searched far enough ahead to find the
+answer in the rows left, and said by `suggests`'s `only`, `opening`, `best`
+and `split`, with no walk where the board keeps no notes.
 **Its hint** (`row-hint.ts`) is the walk of the notes, which there places no
 value and sets no note up, and then a row suggested in the words of
 `probed.suggests` (`row-choose.ts`): of the rows that fit every score, the one
