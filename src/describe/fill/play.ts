@@ -7,7 +7,6 @@
 
 import { waysOf } from "../../engine/fill/glyphs.ts";
 import { slotsOf } from "../../engine/hint/stated-clauses.ts";
-import { EDGE_VALUE_PAINTERS } from "../../engine/render/pieces/edge-value.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   type ClueKind,
@@ -32,13 +31,17 @@ import { checkFollow, toOfFn } from "./follow.ts";
 import { checkLines } from "./lines.ts";
 import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
-import { checkAlphabet, checkPictures } from "./looks.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
+import {
+  checkKeypad,
+  checkNumbers,
+  checkValues,
+  glyphCluesOf,
+} from "./placed-values.ts";
 import { probedKinds } from "./probed-kinds.ts";
 import { checkReasoning } from "./reasoning.ts";
 import { recordSitesOf } from "./records.ts";
-import { checkPegs, probesRows } from "./row-score.ts";
 import { checkSequence } from "./sequence.ts";
 import {
   finishedCellsOf,
@@ -49,7 +52,7 @@ import {
   washedOf,
 } from "./tests-of.ts";
 import { checkTurns } from "./turns.ts";
-import { isValueAt, partBound } from "./values.ts";
+import { isValueAt } from "./values.ts";
 import { checkClick, checkWhole, wholeOthersOf } from "./whole.ts";
 
 /**
@@ -290,15 +293,67 @@ function checkSquareLines(p: PlayJson, json: DescriptionJson, d: Description): v
     );
 }
 
-/** Refuses a typist's keyboard off the one board that takes it. */
-function checkKeyboard(json: DescriptionJson, p: PlayJson): void {
-  if (
-    p.numbers?.keyboard === true &&
-    (p.numbers.letters !== true || p.pegs !== undefined || !probesRows(json))
-  )
+/** Whether the dealt kind `dealt` is drawn with a dot on its piece. */
+function dealtDotted(json: DescriptionJson, dealt: string): boolean {
+  // A dealt kind whose meaning says more than its cell's value is drawn
+  // with a dot on the piece (Clusters' dot, which also counts its like
+  // neighbors).
+  const kind = json.clues?.[dealt];
+  const means = kind?.means === undefined ? null : parse(kind.means);
+  if (kind?.at !== "cell" || means === null || !fixesItsValue(means))
     throw new CompileError(
-      "play numbers: a keyboard, of letters from A on a board probed by rows with no pegs",
+      `play dealt: ${dealt} is not a clue at a cell meaning \`value(at) = v\`, alone or before an \`and\``,
     );
+  return !isValueAt(means);
+}
+
+/** Refuses a clue kind marked done that no press can reach. */
+function checkDone(d: Description, env: Env, p: PlayJson): void {
+  // A clue is marked done by a press where it is drawn, and the engine finds
+  // a press on a clue in a gap, at a slot, on one at a part, or on a line's
+  // one a value in the margin before its start, alone; the press goes to the
+  // board of numbers' input, which takes no press off its squares of its
+  // own.
+  for (const k of Object.keys(p.done ?? {})) {
+    const at = d.clueKinds.get(k)?.at ?? "";
+    const margined = at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per;
+    if (
+      p.spans?.clue !== k &&
+      p.gaps?.[k] === undefined &&
+      !env.regions.has(at) &&
+      at !== "slot" &&
+      margined !== true
+    )
+      throw new CompileError(
+        `play done: ${k} is no clue kind drawn in a gap, at a slot, at a part or one a value at a line, the places a press marks a clue done`,
+      );
+    if (p.spans?.clue === k) continue;
+    if (p.numbers === undefined)
+      throw new CompileError(
+        `play done: ${k} is marked done on a board of numbers alone, and play has no \`numbers\``,
+      );
+  }
+}
+
+/** Refuses ends that do not lay every value of the clues at lines. */
+function checkEnds(d: Description, env: Env, p: PlayJson): void {
+  // The ends lay the margin of clues one a value at lines: each value of
+  // theirs drawn at one end, so every clue is drawn and no square is empty.
+  if (p.ends !== undefined) {
+    const margined = [...d.clueKinds].filter(
+      ([k, c]) => c.at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per,
+    );
+    const laid = [...p.ends.start, ...p.ends.end];
+    if (margined.length === 0)
+      throw new CompileError("play ends: no clue one a value at the lines to lay");
+    for (const [k, c] of margined) {
+      const of = c.perOf;
+      if (of === null || laid.length !== of.length || of.some((v) => !laid.includes(v)))
+        throw new CompileError(
+          `play ends: ${k}'s values are not laid each at one end, its \`per\` listing them`,
+        );
+    }
+  }
 }
 
 /**
@@ -314,112 +369,14 @@ export function playOf(
   measured: (e: Expr) => Expr,
 ): string[] {
   const p = json.play;
-  // A clue saying a value is drawn as its glyph, beyond a line's end.
-  const glyphClues = Object.entries(json.clues ?? {})
-    .filter(([, c]) => c.glyph === true)
-    .map(([k]) => k);
-  for (const k of glyphClues)
-    if (p?.numbers === undefined || json.clues?.[k]?.at !== "slot")
-      throw new CompileError(`clue ${k}: a glyph, not at a slot of a board of numbers`);
+  const glyphClues = glyphCluesOf(json);
   if (p === undefined) return [];
   // The schema gives a board of buttons all three, and one of numbers none.
   const values = p.values ?? {};
-  for (const [button, v] of [
-    ["primary", p.primary],
-    ["secondary", p.secondary],
-  ] as const)
-    if (v !== undefined && values[v] === undefined)
-      throw new CompileError(
-        `play: the ${button} value ${v} is not one the player places`,
-      );
-  // A value on a cell prints as its glyph; one on an edge, which runs one of
-  // two ways, as its edge painter says.
-  const onEdges = json.answer.value.sort === "edge";
-  for (const [v, { glyph, paint }] of Object.entries(values)) {
-    if (!onEdges && glyph === undefined)
-      throw new CompileError(`play values: ${v} has no glyph`);
-    if (onEdges && glyph !== undefined)
-      throw new CompileError(
-        `play values: ${v} is on an edge, which its painter prints, and has a glyph`,
-      );
-    if (onEdges && !(paint in EDGE_VALUE_PAINTERS))
-      throw new CompileError(
-        `play values: ${v} is on an edge, and ${paint} is no edge painter`,
-      );
-  }
-  // The keypad is the domain, which the params alone must give: the board's,
-  // or the numbers 1 to a cell's part's size, the part dealt to sizes drawn
-  // from a list (Seismic's areas), whose largest is the keypad's last; or,
-  // where the deal alone places some values (Undead's mirrors), the numbers
-  // below them, those values differing from cell to cell.
-  const given = Object.keys(p.given ?? {}).map(Number);
-  if (p.numbers !== undefined && given.length > 0) {
-    const least = Math.min(...given);
-    if (given.some((v) => !given.includes(v + 1) && v !== Math.max(...given)))
-      throw new CompileError(
-        "play given: on a board of numbers, the values the deal alone places run on from one another",
-      );
-    for (const v of Object.keys(p.numbers.pictures?.paint ?? {}).map(Number))
-      if (v >= least)
-        throw new CompileError(
-          `play given: ${least} and above are the deal's, and pictures paint ${v}`,
-        );
-  } else if (
-    p.numbers !== undefined &&
-    env.cellDomain &&
-    partBound(d.domain, json) === null
-  )
-    throw new CompileError(
-      "play numbers: the domain differs from cell to cell, and is no part's numbers",
-    );
-  // A raised value leans into the squares next door, where a gap or a clue
-  // at a part's first square would be.
-  if (p.numbers?.raised === true && (p.gaps !== undefined || p.signs !== undefined))
-    throw new CompileError("play numbers: raised, on a board with gaps or part clues");
-  // A block as tall as its value is a number's.
-  if (p.numbers?.raised === true && p.numbers.letters !== undefined)
-    throw new CompileError("play numbers: raised letters");
-  checkAlphabet("play numbers", p.numbers?.letters);
-  checkPictures(p.numbers);
-  checkPegs(json, p);
-  checkKeyboard(json, p);
-  if (
-    p.numbers?.zero === true &&
-    (p.numbers.letters !== undefined || p.numbers.empty !== undefined)
-  )
-    throw new CompileError("play numbers: zero, with letters or an empty square");
-  if (p.labels?.glyph === true && p.numbers === undefined)
-    throw new CompileError(
-      "play labels glyph: a label is drawn as a value, and play has no `numbers`",
-    );
-  // The empty square is the value a line holds more than once; its ball is
-  // a clue at a square ruling that value out of it, and holds none itself.
-  const empty = p.numbers?.empty;
-  if (empty !== undefined) {
-    if (d.repeat === null)
-      throw new CompileError("play numbers empty: the answer declares no `repeat`");
-    // A raised block is as tall as its number, and a cross has none.
-    if (p.numbers?.raised === true)
-      throw new CompileError("play numbers: raised, with an empty square");
-    const ball = json.clues?.[empty.ball];
-    if (ball?.at !== "cell" || ball.value !== "range(0, 0)")
-      throw new CompileError(
-        `play numbers empty: ${empty.ball} is not a clue at a square holding no value`,
-      );
-  }
-  // A dealt kind whose meaning says more than its cell's value is drawn
-  // with a dot on the piece (Clusters' dot, which also counts its like
-  // neighbors).
-  let dotted = false;
-  if (p.dealt !== undefined) {
-    const kind = json.clues?.[p.dealt];
-    const means = kind?.means === undefined ? null : parse(kind.means);
-    if (kind?.at !== "cell" || means === null || !fixesItsValue(means))
-      throw new CompileError(
-        `play dealt: ${p.dealt} is not a clue at a cell meaning \`value(at) = v\`, alone or before an \`and\``,
-      );
-    dotted = !isValueAt(means);
-  }
+  checkValues(json, p, values);
+  checkKeypad(json, d, env, p);
+  checkNumbers(json, d, p);
+  const dotted = p.dealt === undefined ? false : dealtDotted(json, p.dealt);
   if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
   if (p.reasoning !== undefined) checkReasoning(json, d, p.reasoning);
   const {
@@ -476,47 +433,8 @@ export function playOf(
   if (notes) checkWalkSteps(json, d, distinctParts, fullNotes || rows);
   checkSigns(p, d, env);
   checkGaps(p, d, env);
-  // A clue is marked done by a press where it is drawn, and the engine finds
-  // a press on a clue in a gap, at a slot, on one at a part, or on a line's
-  // one a value in the margin before its start, alone; the press goes to the
-  // board of numbers' input, which takes no press off its squares of its
-  // own.
-  for (const k of Object.keys(p.done ?? {})) {
-    const at = d.clueKinds.get(k)?.at ?? "";
-    const margined = at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per;
-    if (
-      p.spans?.clue !== k &&
-      p.gaps?.[k] === undefined &&
-      !env.regions.has(at) &&
-      at !== "slot" &&
-      margined !== true
-    )
-      throw new CompileError(
-        `play done: ${k} is no clue kind drawn in a gap, at a slot, at a part or one a value at a line, the places a press marks a clue done`,
-      );
-    if (p.spans?.clue === k) continue;
-    if (p.numbers === undefined)
-      throw new CompileError(
-        `play done: ${k} is marked done on a board of numbers alone, and play has no \`numbers\``,
-      );
-  }
-  // The ends lay the margin of clues one a value at lines: each value of
-  // theirs drawn at one end, so every clue is drawn and no square is empty.
-  if (p.ends !== undefined) {
-    const margined = [...d.clueKinds].filter(
-      ([k, c]) => c.at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per,
-    );
-    const laid = [...p.ends.start, ...p.ends.end];
-    if (margined.length === 0)
-      throw new CompileError("play ends: no clue one a value at the lines to lay");
-    for (const [k, c] of margined) {
-      const of = c.perOf;
-      if (of === null || laid.length !== of.length || of.some((v) => !laid.includes(v)))
-        throw new CompileError(
-          `play ends: ${k}'s values are not laid each at one end, its \`per\` listing them`,
-        );
-    }
-  }
+  checkDone(d, env, p);
+  checkEnds(d, env, p);
   // A selection is the typed board's: a board of buttons drags a sweep.
   if (p.select !== undefined && p.numbers === undefined)
     throw new CompileError(
