@@ -28,7 +28,7 @@ import {
 } from "../engine/color/color-mkhighlight.ts";
 import { highlightWash } from "../engine/color/palette.ts";
 import { NO_FLASH } from "../engine/render/win-wave.ts";
-import { BORN_GAMES } from "../engine/testing/born-games.ts";
+import { BORN_GAMES, bornWithoutNotes } from "../engine/testing/born-games.ts";
 import {
   type BuiltGame,
   builtGames,
@@ -153,10 +153,12 @@ const noteTaking = enrolledIn(
  */
 const NOT_A_CELL: ReadonlySet<string> = new Set(
   BORN_GAMES.filter(
-    ({ planning, compiled }) =>
+    ({ id, planning, compiled }) =>
       !planning &&
       ((compiled["deal"] as { parts?: unknown }).parts !== undefined ||
-        (compiled["probed"] as { row?: unknown } | undefined)?.row !== undefined),
+        // A board of rows with no notes has no note-taking cell to excuse.
+        ((compiled["probed"] as { row?: unknown } | undefined)?.row !== undefined &&
+          !bornWithoutNotes(id))),
   ).map(({ id }) => id),
 );
 const cellMembers = noteTaking.ids.filter((id) => !NOT_A_CELL.has(id));

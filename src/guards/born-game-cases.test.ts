@@ -17,16 +17,20 @@ const only = (globalThis as { process?: { env?: Record<string, string | undefine
 /** Whether the checks over every game are left to another run. */
 const once = only !== undefined || !FIRST_SHARE;
 
-/** Every test file under a game's directory, from the root: listed, never
- * loaded. */
-const GAME_TEST_FILES = Object.keys(import.meta.glob("../games/*/*.test.ts")).map(
+/** Every test file of the tree: listed, never loaded. */
+const TEST_FILES = Object.keys(import.meta.glob("../**/*.test.ts"));
+
+/** Those under a game's directory, from the root. */
+const GAME_TEST_FILES = TEST_FILES.filter((key) => key.startsWith("../games/")).map(
   (key) => key.replace(/^\.\.\//, "src/"),
 );
 
 describe("a born game's cases", () => {
   it.skipIf(once)("reads a real population", () => {
     expect(BORN_GAMES.length).toBeGreaterThanOrEqual(14);
-    expect(GAME_TEST_FILES.length).toBeGreaterThan(0);
+    // Over the whole tree, since no game need have a test file for the glob
+    // to be working.
+    expect(TEST_FILES.length).toBeGreaterThan(100);
   });
 
   // Write `<game>.cases.yaml` beside the description (docs/testing.md
