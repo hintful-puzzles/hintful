@@ -291,8 +291,11 @@ filling satisfies only what its `where` says, the Latin rule included:
 Towers' line says `distinct(f(x) over x in L)`.
 
 **Aggregates**: `count(B)`, `sum(B of t)`, `prod(B of t)`, `min(B of t)`,
-`max(B of t)`, `the(B)`, `distinct(t over B)`, `set(t over B)`. Without
-`of`, a term is the last binder.
+`max(B of t)`, `the(B)`, `distinct(t over B)`, `set(t over B)`,
+`common(t, u over B)`. Without `of`, a term is the last binder. `common` is
+how many values the two terms share over the bindings, each as often as both
+hold it (a row's colors in another, wherever they stand); its values are
+numbers under 32, and one outside that is shared with nothing.
 
 **Names and functions** are the ones
 [`compile-geometry.ts`](../src/describe/compile-geometry.ts) knows, over the space in

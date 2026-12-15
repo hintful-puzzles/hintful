@@ -305,6 +305,17 @@ error.
 - **WHEN** the last row the board takes is not the answer
 - **THEN** the board is lost and takes no further row
 
+### Requirement: A formula counts the values two terms share
+
+A formula SHALL be able to count, as `common(t, u over B)`, how many values the
+two terms take over the bindings in common, each value counted as often as both
+take it, and SHALL count no pair for a value that is none.
+
+#### Scenario: A value held twice by one side
+
+- **WHEN** a row holds a value twice and the answer holds it once
+- **THEN** that value is counted once
+
 ### Requirement: Beside rows, the candidate notes are the player's answer row
 
 A board probed by rows that keeps candidate notes SHALL deal every square its

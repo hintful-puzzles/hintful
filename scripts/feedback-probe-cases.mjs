@@ -8628,6 +8628,18 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/solve/describe-runtime/common.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "pairOff",
+        why: "a value the second side holds first is never paired with the first's",
+        find: "if (left[a] < 0) paired++;",
+        replace: "",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/row-choose.ts",
     testedVia: [
       "src/engine/fill/game.ts",

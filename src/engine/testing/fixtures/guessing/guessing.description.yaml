@@ -35,8 +35,7 @@ clues:
       total: { value: "range(0, w)" }
     means: >-
       black(k) = count(s in cells where value(s) = peg(k, s))
-      and total(k) = sum(d in domain of
-        min(n in {pegs(k, d), count(s in cells where value(s) = d)} of n))
+      and total(k) = common(peg(k, s), value(s) over s in cells)
     probed:
       does: guess a row
       row: peg

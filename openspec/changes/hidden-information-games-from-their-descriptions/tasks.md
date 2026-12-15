@@ -1,6 +1,6 @@
 ## Next
 
-3.1; its verdict on cost waits for the owner's answer to 3.4.
+3.4, the owner's answer; then 3.1's verdict on cost, and archive.
 
 ## 1. Design
 
@@ -93,7 +93,9 @@ starts.
 
 - [ ] 3.1 The family judged (design.md § "The figures (3.1)"), against a
       worktree of the baseline; `test:hint-sweeps` and the gate pass; the
-      route's task 1.7 taken up.
+      route's task 1.7 taken up. Done 2026-12-15 but the verdict on cost,
+      which is 3.4's. It found Guess's Super walk dearer than the bar allows
+      and cut it, in the engine (`common`).
 - [x] 3.2 Black Box's deal cost, in the engine (2026-12-15): total and median
       are level with the hand-written game's, far under 3.1's bar (the commit).
 - [x] 3.3 Mines' large-board hint walk, cheapened at the same steps and tries

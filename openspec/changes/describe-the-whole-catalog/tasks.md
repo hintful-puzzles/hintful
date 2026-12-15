@@ -58,6 +58,5 @@ is archived, with its figures recorded in its own design.md.
       archived with its figures, the last `untangle-from-its-description`.
 - [ ] 1.6 Hidden information:
       `hidden-information-games-from-their-descriptions` (filed 2026-12-14).
-- [ ] 1.7 The query in design.md § "Context" finds no hand-written game,
-      and the `game-lines` ceiling stands at the TypeScript that is left
-      under `src/games/`, if any.
+- [x] 1.7 design.md § "Context"'s query finds no hand-written game, and
+      `game-lines` holds what is left: `index.ts` (2026-12-15).

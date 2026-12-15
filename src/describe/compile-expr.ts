@@ -109,7 +109,7 @@ import {
   sizeTest,
 } from "./compile-terms.ts";
 import type { Definition } from "./description.ts";
-import type { Binder, Expr } from "./expr.ts";
+import { type Binder, commonTerms, type Expr } from "./expr.ts";
 
 export function compileExpr(e: Expr, scope: Scope, env: Env, out: Out): Val {
   if (env.hoist !== null && e.k !== "num" && e.k !== "name") {
@@ -2422,6 +2422,26 @@ function aggregate(
       });
       out.emit(`const ${r} = spellsGuess(${letters});`);
       sort = BOOL;
+      break;
+    }
+    case "common": {
+      const terms = commonTerms(e);
+      // As a set's, one a site where there is a place for one.
+      const tally = Out.fresh("_s");
+      const made = `const ${tally} = new Int32Array(32);`;
+      if (env.scratch === null) out.emit(made);
+      else env.scratch.push(made);
+      env.used.add("pairOff");
+      out.emit(`${tally}.fill(0);`);
+      out.emit(`let ${r} = 0;`);
+      loops((sc) => {
+        const [a, b] = terms.map((x) => {
+          const t = once(compileExpr(x, sc, env, out), out);
+          expect(t, "num", e.fn);
+          return t.code;
+        });
+        out.emit(`${r} += pairOff(${tally}, ${a}, ${b});`);
+      });
       break;
     }
     case "set": {

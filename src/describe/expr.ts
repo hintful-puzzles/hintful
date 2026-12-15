@@ -59,7 +59,8 @@ export type AggFn =
   | "distinct"
   | "set"
   | "the"
-  | "word";
+  | "word"
+  | "common";
 
 /** `x in S`, `S` evaluated with the binders before it in scope; `x = t`, a
  * name for a term; or `fill f of S [from m]`, each assignment of a value to
@@ -84,6 +85,7 @@ const AGGS: ReadonlySet<string> = new Set([
   "set",
   "the",
   "word",
+  "common",
 ]);
 const KEYWORDS: ReadonlySet<string> = new Set([
   "and",
@@ -456,8 +458,18 @@ export function parse(src: string): Expr {
     return fail("expected a term");
   }
   // After `fn(`: `count(bs [where P])`, `sum(bs of t)`, `distinct(t over bs)`,
-  // `word(t over bs)`.
+  // `word(t over bs)`, `common(t, u over bs)`, whose two terms are kept as a
+  // set's members so that every walk of a formula reads both.
   function aggregate(fn: AggFn): Expr {
+    if (fn === "common") {
+      const a = additive();
+      eat(",");
+      const term: Expr = { k: "set", elems: [a, additive()] };
+      eat("over");
+      const bs = binders();
+      eat(")");
+      return { k: "agg", fn, binders: bs, where: null, term };
+    }
     if (fn === "distinct" || fn === "set" || fn === "word") {
       const term = additive();
       eat("over");
@@ -478,4 +490,11 @@ export function parse(src: string): Expr {
   const e = expr();
   if (peek().t !== "end") fail("expected the end");
   return e;
+}
+
+/** The two terms of a `common(…)`. */
+export function commonTerms(e: Extract<Expr, { k: "agg" }>): readonly [Expr, Expr] {
+  if (e.term?.k !== "set" || e.term.elems.length !== 2)
+    throw new Error("common(…) takes two terms");
+  return [e.term.elems[0], e.term.elems[1]];
 }

@@ -38,8 +38,7 @@ import {
   variationWord,
   withVariations,
 } from "../../src/describe/description.ts";
-import type { Binder, Expr } from "../../src/describe/expr.ts";
-import { parse } from "../../src/describe/expr.ts";
+import { type Binder, commonTerms, type Expr, parse } from "../../src/describe/expr.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
 import {
   compass,
@@ -1919,7 +1918,30 @@ function clueOf(ctx: Ctx, v: V): { clue: ClueSym | null; g: Bx }[] {
   return v.alts.map(([i, g]) => ({ clue: list[i] ?? null, g }));
 }
 
+/** `common(t, u over B)`: a binding's `t` is paired where no more of its
+ * value come before it than `u` takes in all. */
+function common(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): V {
+  const [a, b] = commonTerms(e);
+  const parts: { g: Bx; a: V; b: V }[] = [];
+  bindings(e.binders, 0, env, true, ctx, (inner, g) => {
+    parts.push({ g, a: evaluate(a, inner, ctx), b: evaluate(b, inner, ctx) });
+  });
+  const tally = (of: typeof parts, holds: (p: (typeof parts)[number]) => Bx): Nx =>
+    sumOf(of.map((p) => ite(and(p.g, holds(p)), 1, 0)));
+  return {
+    k: "num",
+    v: sumOf(
+      parts.map((p, i) => {
+        const before = tally(parts.slice(0, i + 1), (q) => equal(q.a, p.a));
+        const taken = tally(parts, (q) => equal(q.b, p.a));
+        return ite(and(p.g, cmp("<=", before, taken)), 1, 0);
+      }),
+    ),
+  };
+}
+
 function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): V {
+  if (e.fn === "common") return common(e, env, ctx);
   const last = e.binders[e.binders.length - 1];
   const parts: { g: Bx; t: V }[] = [];
   bindings(e.binders, 0, env, true, ctx, (inner, g) => {

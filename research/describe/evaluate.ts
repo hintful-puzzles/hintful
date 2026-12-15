@@ -9,7 +9,7 @@
  */
 
 import type { Definition } from "../../src/describe/description.ts";
-import type { Binder, Expr } from "../../src/describe/expr.ts";
+import { type Binder, commonTerms, type Expr } from "../../src/describe/expr.ts";
 import { spellsGuess } from "../../src/engine/solve/describe-runtime/worded.ts";
 import {
   asElem,
@@ -244,6 +244,24 @@ function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): Value {
         return true;
       });
       return spellsGuess(letters);
+    }
+    case "common": {
+      const [a, b] = commonTerms(e);
+      const left: Value[] = [];
+      const other: Value[] = [];
+      bindings(e.binders, env, ctx, (inner) => {
+        left.push(evaluate(a, inner, ctx));
+        other.push(evaluate(b, inner, ctx));
+        return true;
+      });
+      let count = 0;
+      for (const v of other) {
+        const at = left.indexOf(v);
+        if (at < 0) continue;
+        left.splice(at, 1);
+        count++;
+      }
+      return count;
     }
     case "distinct": {
       const seen: Value[] = [];

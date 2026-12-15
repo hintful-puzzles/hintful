@@ -74,9 +74,12 @@ export function rowScoreOf(
   // hint scores millions, so a store made for one would cost more than it
   // saves (2026-12-14).
   const answer = { ...answerEnv(env, { yes: false }, scratch), kept: null };
-  // `domain` in a formula is the one every square has.
-  const domain = compileExpr(measured(d.domain), new Map(), answer, out);
-  out.emit(`const _domain = ${domain.code};`);
+  // `domain` in a formula is the one every square has, worked out only where a
+  // term reads it.
+  const head = new Out(1);
+  const domain = compileExpr(measured(d.domain), new Map(), answer, head);
+  head.emit(`const _domain = ${domain.code};`);
+  let readsDomain = false;
   const results = scored.map((f): string => {
     const term = terms.get(f) ?? refuse(`whose meaning states no ${f}`);
     const named = fieldsAsNames(term, new Set(scored), (x) => `_r_${x}`);
@@ -84,6 +87,7 @@ export function rowScoreOf(
     freeNames(named, free, new Set());
     if (scored.some((x) => free.has(`_r_${x}`)))
       refuse(`and ${f} is scored from another scored field`);
+    if (free.has("domain")) readsDomain = true;
     const scope = new Map<string, Val>([
       ["k", { code: "_k", sort: elem(`clue ${kind}`) }],
       ["domain", { code: "_domain", sort: domain.sort }],
@@ -106,11 +110,18 @@ export function rowScoreOf(
       "  const cl = scoring as Dealt;",
       `  (cl.${kind}.${row} as unknown as ArrayLike<number>[])[0] = row;`,
       "  const _k = 0;",
-      ...scratch.map((s) => `  ${s}`),
+      ...(readsDomain ? head.text() : []),
       ...out.text(),
       `  return { ${results.join(", ")} };`,
     ],
-    ["let scoredOn: Dealt | null = null;", "let scoring: Dealt | null = null;", ""],
+    // What a term keeps as it works, made once: a hint scores millions of
+    // rows, and each use empties it.
+    [
+      "let scoredOn: Dealt | null = null;",
+      "let scoring: Dealt | null = null;",
+      ...scratch,
+      "",
+    ],
   );
 }
 

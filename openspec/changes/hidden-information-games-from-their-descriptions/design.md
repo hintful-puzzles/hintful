@@ -309,9 +309,9 @@ Guess (2.3g):
   named "4x10, 6 colors", blanks a word after it, and the menu has a blanks
   line. The status line, the refusals and a game ID's refusals are the
   engine's words.
-- The hint costs more: on Super a walk's median press went from 32 to 148 ms
-  and its slowest from 91 to 338 ms (`compare-cost`, 2026-12-15), mostly the
-  score read through the engine. A custom board of 10 colors takes about 1 s a
+- The hint costs more, mostly the score read through the engine: the slowest
+  press of four Super boards is 121 ms against 90 (2026-12-15, § "The figures
+  (3.1)"). A custom board of 10 colors takes about 1 s a
   press at 8 pegs and 2.7 s at 40 before refusing, with the refusals the
   hand-written one gave.
 
@@ -332,6 +332,65 @@ Wordguess (2.4e):
 - A solved example's two sentences, the refusals of the dialog and of a game
   ID, and the status line are the engine's words; hard mode's reasons and the
   word list's keep Wordguess's.
+
+## The figures (3.1)
+
+Against `fb85ee884`, read 2026-12-15, by `docs/descriptions.md`
+§ "Judging a family moved onto its description". **The verdict on cost (4) is
+open**: tasks.md 3.4.
+
+**1. Lines.** The four flips remove 8,754 lines of hand-written TypeScript
+under `src/games/` (tests, JSON and YAML excluded): Blackbox 2,134, Mines
+2,665, Guess 2,427, Wordguess 1,528. `src/engine/` (its `testing/` aside) and
+`src/describe/` gain about 6,370 net, 0.73 of that, nearly all of it in the
+fill engine, a module a concern. The `code` skeleton goes too. The four
+descriptions go from 1,081 lines to 1,304. No file of TypeScript is left
+under `src/games/` but the registry's `index.ts`.
+
+**2. Capabilities, each a concept.**
+
+| Flip | Added |
+| --- | --- |
+| Blackbox | an answer held in the description and judged against; a probe move revealing a clue; a board won by its check, with its evidence; marks over a slot's whole line; a deal pinned to one answer; a hint that probes; a fewest and a most as one setting |
+| Mines | a probe that opens a square, floods and can kill; a chord; an answer dealt at the first probe; a deal that mends it until the ladder finishes; the hint of a dug board; a count of pieces as a setting |
+| Guess | a kind probed by rows and scored; notes as the answer row; a row being written, its holds and refusals; a one-row board sized by a setting; a row board's hint; a count of the values two terms share (`common`, added at 3.1) |
+| Wordguess | a row scored a place at a time; a row that must spell a word; rules that say what broke them; a dictionary of rows; a hint over a word list |
+
+**3. Share met.** Counted from § "The gap list (1.1)", each listed need one
+item: Blackbox 11 of 24, Mines 15 of 26, Guess 16 of 26, Wordguess 15 of 24.
+It rises along the family, and then holds: what Wordguess did not meet is its
+word list.
+
+**4. Cost**, instructions in G over five rounds, the hand-written game then
+the born one:
+
+| Game | Walk | Deal | Tries, walk | Hint steps |
+| --- | --- | --- | --- | --- |
+| Blackbox | 2.63, 2.07 (-21%) | 1.82, 2.29 (+26%) | 21,464, 2,357 | 1,574, 1,567 |
+| Mines | 3.03, 2.42 (-20%) | 0.010, 0.040 (+284%) | 8,931, 2,413 | 228, 235 |
+| Guess | 4.70, 8.90 (+90%) | 0.022, 0.061 (+174%) | 574, 515 | 95, 97 |
+| Wordguess | 29.0, 31.1 (+7%) | 0.023, 0.052 (+129%) | none | 52, 52 |
+
+The Mines and Guess deals rise from next to nothing: no menu board of either
+has a median deal of a millisecond. Black Box's was brought level in time at
+3.2. Guess's walk is dearer by what a score costs through the engine; it was
++223% before `common`. The slowest press of four Super boards is now 121 ms
+against the hand-written game's 90.
+
+In time (`compare-cost --quick --times 12`), medians in ms, hand-written and
+born: the one menu board past the bar is Mines' `16x30n99` walk, 19 and 120
+(tasks.md 3.4; its eight-board figures are 3.3's). `16x30n170` is past 100 ms
+in both, 116 and 175, and `16x16n99` is 154 and 81. Guess's Super walk is 34
+and 72. Every other menu board's median deal and walk is under 30 ms in both.
+
+**5. Steps.** Blackbox takes fewer: the same boards need 337 probes, not 348.
+Mines takes 235 against 228 for the same 216 deductions after the first
+squares: a comparison that settles mines and safe squares is two legs, and the
+born walk picks 11 such where the hand-written picked 4. Guess takes 97
+against 95: both strike the same 144 marks, the born walk in 38 steps and the
+hand-written in 36, by the order the rules fire in. Wordguess is equal.
+
+**6.** Not a born game.
 
 ## Risks / Trade-offs
 

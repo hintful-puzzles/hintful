@@ -163,7 +163,8 @@ function worstLeft(
   base: number,
   past = Number.POSITIVE_INFINITY,
 ): number {
-  const parts = new Map<number, number>();
+  // A count a score, in an array: this is read for every pair of rows.
+  const parts = new Int32Array(base ** scores.fields.length);
   let worst = 0;
   for (let a = 0; a < asAnswer.length; a++) {
     if (a === self) continue;
@@ -171,8 +172,7 @@ function worstLeft(
     const made = scores.of(asAnswer[a], row);
     for (let f = 0; f < scores.fields.length; f++)
       key = key * base + made[scores.fields[f]];
-    const n = (parts.get(key) ?? 0) + 1;
-    parts.set(key, n);
+    const n = ++parts[key];
     if (n > worst) worst = n;
     if (worst >= past) break;
   }

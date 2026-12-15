@@ -64,6 +64,7 @@ export {
   runsOf,
   sameList,
 } from "./describe-runtime/clues.ts";
+export { pairOff } from "./describe-runtime/common.ts";
 export {
   hexShift,
   inHexagon,
