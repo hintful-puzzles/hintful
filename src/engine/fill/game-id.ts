@@ -472,16 +472,7 @@ export function fillParams(
   tiers: readonly string[],
   defaults: () => FillParams,
   bounds: BoardBounds = { all: {}, tiers: [] },
-  holds: {
-    noBoard?(p: FillParams, setting: string): boolean;
-    /** Whether the deal's `unreached` entry `entry` holds, by `values`, the
-     * board's sizes, number settings and deal flags. */
-    unreached?(
-      p: FillParams,
-      values: Readonly<Record<string, number>>,
-      entry: number,
-    ): boolean;
-  } = {},
+  holds: BoardHolds = {},
   usual: SettingContext["usual"] = (_p, id) => {
     const s = deal.settings.find((x) => x.id === id);
     return s !== undefined && "default" in s ? s.default : 0;
@@ -641,41 +632,9 @@ export function fillParams(
         const on = outlineOn(deal.outline, sizesOf(p), variationsOf(p));
         if (outlineRefusal(on, p.w, p.h) !== null) return outlineRefusal(on, p.w, p.h);
       }
-      // The pieces fit where they can be laid on the board, taken upright.
-      const { sample } = deal;
-      if (
-        sample !== null &&
-        "pieces" in sample &&
-        samplePieces(
-          sample,
-          Math.min(p.w, p.h),
-          Math.max(p.w, p.h),
-          piecesOf(deal, p),
-          null,
-        ) === null
-      )
-        return `The ${tallyIn(deal)?.id ?? "pieces"} does not fit into the grid.`;
-      // Parts of one size tile the board where it divides the board's area.
-      if (
-        sample !== null &&
-        "walls" in sample &&
-        "equal" in sample.walls.division &&
-        (p.w * p.h) % equalSize(sample.walls.division, p, sizesOf(p)) !== 0
-      )
-        return `The region size must divide the number of squares, ${p.w * p.h}.`;
-      // A deal flag on, or a size, at sizes with no board, which only a
-      // board to be dealt holds.
-      if (full)
-        for (const s of deal.settings)
-          if (
-            isFlag(s) &&
-            s.gives === undefined &&
-            dealOn(s, p) &&
-            holds.noBoard?.(p, s.id)
-          )
-            return noBoardWith(puzzleWords(cx, p), s.name);
-          else if (isNumber(s) && s.gives === "size" && holds.noBoard?.(p, s.id))
-            return noBoardAt(s, p, cx);
+      if (sampleRefusal(deal, p) !== null) return sampleRefusal(deal, p);
+      if (full && noBoardRefusal(holds, p, cx) !== null)
+        return noBoardRefusal(holds, p, cx);
       const outside = beyond(bounds.all, p);
       if (outside !== null) return `${outside}.`;
       // A tier's own bounds hold of the board a deal makes, which only a full
@@ -684,28 +643,8 @@ export function fillParams(
         for (const { tier, ...b } of bounds.tiers)
           if (tier === p.diff && beyond(b, p) !== null)
             return noSuchTier(puzzleWords(cx, p), tiers[tier]);
-      if (full && deal.unreached !== undefined) {
-        const values = {
-          ...sizesOf(p),
-          ...Object.fromEntries(
-            deal.settings.flatMap((s) => {
-              if (isNumber(s)) return [[s.id, numberOf(s, p)]];
-              return isFlag(s) && s.gives === undefined
-                ? [[s.id, dealOn(s, p) ? 1 : 0]]
-                : [];
-            }),
-          ),
-        };
-        const on = variationsOf(p);
-        for (const [i, u] of deal.unreached.entries())
-          if (
-            u.tiers.includes(p.diff) &&
-            (u.with === undefined || on.includes(u.with)) &&
-            (u.without === undefined || !on.includes(u.without)) &&
-            holds.unreached?.(p, values, i)
-          )
-            return noSuchTier(u.of ?? boardWords(p), tiers[p.diff]);
-      }
+      if (full && unreachedRefusal(holds, p, { deal, tiers }, boardWords) !== null)
+        return unreachedRefusal(holds, p, { deal, tiers }, boardWords);
       if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))
         return step === 2
           ? "Width and height must both be even."
@@ -713,6 +652,90 @@ export function fillParams(
       return null;
     },
   };
+}
+
+/** What a deal says of a board past its params: whether a setting has no
+ * board at the board's sizes, and whether an `unreached` entry holds. */
+interface BoardHolds {
+  noBoard?(p: FillParams, setting: string): boolean;
+  /** Whether the deal's `unreached` entry `entry` holds, by `values`, the
+   * board's sizes, number settings and deal flags. */
+  unreached?(
+    p: FillParams,
+    values: Readonly<Record<string, number>>,
+    entry: number,
+  ): boolean;
+}
+
+/** A sample that cannot make the board: the pieces fit where they can be
+ * laid on it, taken upright, and parts of one size tile it where that size
+ * divides its area. */
+function sampleRefusal(deal: FillDeal, p: FillParams): string | null {
+  const { sample } = deal;
+  if (sample === null) return null;
+  if (
+    "pieces" in sample &&
+    samplePieces(
+      sample,
+      Math.min(p.w, p.h),
+      Math.max(p.w, p.h),
+      piecesOf(deal, p),
+      null,
+    ) === null
+  )
+    return `The ${tallyIn(deal)?.id ?? "pieces"} does not fit into the grid.`;
+  if (
+    "walls" in sample &&
+    "equal" in sample.walls.division &&
+    (p.w * p.h) % equalSize(sample.walls.division, p, sizesOf(p)) !== 0
+  )
+    return `The region size must divide the number of squares, ${p.w * p.h}.`;
+  return null;
+}
+
+/** A deal flag on, or a size, at sizes with no board, which only a board to
+ * be dealt holds. */
+function noBoardRefusal(
+  holds: BoardHolds,
+  p: FillParams,
+  cx: SettingContext,
+): string | null {
+  for (const s of cx.deal.settings)
+    if (isFlag(s) && s.gives === undefined && dealOn(s, p) && holds.noBoard?.(p, s.id))
+      return noBoardWith(puzzleWords(cx, p), s.name);
+    else if (isNumber(s) && s.gives === "size" && holds.noBoard?.(p, s.id))
+      return noBoardAt(s, p, cx);
+  return null;
+}
+
+/** A tier the deal's `unreached` entries say no board of these settings
+ * reaches, which only a full ID's tier names. */
+function unreachedRefusal(
+  holds: BoardHolds,
+  p: FillParams,
+  { deal, tiers }: { readonly deal: FillDeal; readonly tiers: readonly string[] },
+  boardWords: (p: FillParams) => string,
+): string | null {
+  if (deal.unreached === undefined) return null;
+  const values = {
+    ...sizesOf(p),
+    ...Object.fromEntries(
+      deal.settings.flatMap((s) => {
+        if (isNumber(s)) return [[s.id, numberOf(s, p)]];
+        return isFlag(s) && s.gives === undefined ? [[s.id, dealOn(s, p) ? 1 : 0]] : [];
+      }),
+    ),
+  };
+  const on = variationsOf(p);
+  for (const [i, u] of deal.unreached.entries())
+    if (
+      u.tiers.includes(p.diff) &&
+      (u.with === undefined || on.includes(u.with)) &&
+      (u.without === undefined || !on.includes(u.without)) &&
+      holds.unreached?.(p, values, i)
+    )
+      return noSuchTier(u.of ?? boardWords(p), tiers[p.diff]);
+  return null;
 }
 
 /** `transposeParams` of a board that turns: its width and height exchanged,

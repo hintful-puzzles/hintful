@@ -145,6 +145,42 @@ function probedRowScoreOf(
  * its `value: range(lo, hi)`, which bounds what a game ID may say. Nothing
  * where there is no `play:`.
  */
+/** The deal's hiding fields each need a hide: `stripFrom` and `hideFrom`
+ * any, and `symmetric` one of a single kind. */
+function checkHiding(json: DescriptionJson, hide: readonly unknown[] | null): void {
+  const { stripFrom, hideFrom, symmetric } = json.deal ?? {};
+  if (stripFrom !== undefined && hide === null)
+    throw new CompileError("deal stripFrom: everyClue, where the deal hides");
+  if (hideFrom !== undefined && hide === null)
+    throw new CompileError("deal hideFrom: askedTier, where the deal hides");
+  if (symmetric !== undefined && hide?.length !== 1)
+    throw new CompileError(
+      "deal symmetric: the symmetry of the clues left, and no hide of one kind",
+    );
+}
+
+/** The tiers' letters in an ID, one each and distinct: by default each
+ * tier's initial. */
+function tierLettersOf(json: DescriptionJson, tiers: readonly string[]): string {
+  const tierLetters =
+    json.tierLetters ?? tiers.map((t) => t[0]?.toLowerCase() ?? "").join("");
+  if (tierLetters.length !== tiers.length || new Set(tierLetters).size !== tiers.length)
+    throw new CompileError(`tierLetters: ${tierLetters} is not one letter a tier`);
+  return tierLetters;
+}
+
+/** A retired letter is one an old ID may still hold, so no field takes it. */
+function checkRetiredLetters(
+  letters: Letters,
+  sizeLetters: readonly string[] | string | null,
+  unusedLetters: Readonly<Record<string, unknown>> | null,
+): void {
+  for (const letter of sizeLetters ?? []) letters.claim(letter, "sizeLetters");
+  for (const letter of Object.keys(unusedLetters ?? {}))
+    if (letters.has(letter))
+      throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
+}
+
 function dealOf(
   json: DescriptionJson,
   d: Description,
@@ -180,22 +216,10 @@ function dealOf(
     throw new CompileError(
       "deal thorough: a setting of how the deal hides, and no hide",
     );
-  const stripFrom = json.deal?.stripFrom;
-  if (stripFrom !== undefined && !hides)
-    throw new CompileError("deal stripFrom: everyClue, where the deal hides");
-  const hideFrom = json.deal?.hideFrom;
-  if (hideFrom !== undefined && !hides)
-    throw new CompileError("deal hideFrom: askedTier, where the deal hides");
-  const symmetric = json.deal?.symmetric;
-  if (symmetric !== undefined && hide?.length !== 1)
-    throw new CompileError(
-      "deal symmetric: the symmetry of the clues left, and no hide of one kind",
-    );
+  checkHiding(json, hide);
+  const { stripFrom, hideFrom, symmetric } = json.deal ?? {};
   const tiers = json.tiers ?? [];
-  const tierLetters =
-    json.tierLetters ?? tiers.map((t) => t[0]?.toLowerCase() ?? "").join("");
-  if (tierLetters.length !== tiers.length || new Set(tierLetters).size !== tiers.length)
-    throw new CompileError(`tierLetters: ${tierLetters} is not one letter a tier`);
+  const tierLetters = tierLettersOf(json, tiers);
   const universes = universesOf(json, d, env);
   const perValue = kinds.filter((k) => env.clues.get(k)?.per === true);
   const perOf = Object.fromEntries(
@@ -255,11 +279,7 @@ function dealOf(
   const firstKind = firstKindOf(json, d);
   const tierAliases = tierAliasesOf(json, tiers, tierLetters);
   const { grid } = json.space;
-  // A retired letter is one an old ID may still hold, so no field takes it.
-  for (const letter of sizeLetters ?? []) letters.claim(letter, "sizeLetters");
-  for (const letter of Object.keys(unusedLetters ?? {}))
-    if (letters.has(letter))
-      throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
+  checkRetiredLetters(letters, sizeLetters, unusedLetters);
   const lettered = letteredOf(json, d);
   for (const seg of id)
     if (!("cells" in seg))

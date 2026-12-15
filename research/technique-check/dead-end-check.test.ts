@@ -40,21 +40,63 @@ function planting(d: PlanningJson, id: string, src: string): PlanningJson {
   return { ...d, variations };
 }
 
+type WorldResult = ReturnType<typeof checkWorld>;
+
+/** A narrowed run's other games' lines from the last run's results, which
+ * it keeps as it keeps their verdicts; none for a whole run. The file is a
+ * run's output and untracked, so a fresh clone has none. */
+function keptBlocks(
+  only: readonly string[] | null,
+  resultsPath: string,
+): Map<string, string[]> {
+  const blocks = new Map<string, string[]>();
+  if (only === null || !existsSync(resultsPath)) return blocks;
+  let game = "";
+  for (const line of readFileSync(resultsPath, "utf8").split("\n")) {
+    if (line === "") continue;
+    if (!line.startsWith(" ")) game = line.split(/[ :]/)[0];
+    if (!only.includes(game)) blocks.set(game, [...(blocks.get(game) ?? []), line]);
+  }
+  return blocks;
+}
+
+/** What searching one world found. */
+function worldLine(game: string, r: WorldResult): string {
+  return (
+    `${game} ${worldName(r.world)}: ${r.positions} positions, ${r.finishable} can finish, ${r.missed} that cannot are claimed by none` +
+    (r.beyond === 0 ? "" : `, ${r.beyond} with a move out of the window`) +
+    (r.broken === null ? "" : `; BROKEN: ${r.broken}`)
+  );
+}
+
+/** Claim `id`'s verdict over every world, each world's line pushed to
+ * `lines`: unsound where a position it holds of can finish, else sound
+ * where it fires at all. */
+function claimVerdict(
+  id: string,
+  results: readonly WorldResult[],
+  lines: string[],
+): string {
+  let fires = 0;
+  let unsound: string | null = null;
+  for (const r of results) {
+    const c = r.claims.get(id);
+    if (c === undefined) continue;
+    fires += c.fires;
+    if (c.unsound > 0) unsound ??= `${worldName(r.world)} at ${c.witness}`;
+    lines.push(
+      `  ${id} in ${worldName(r.world)}: holds of ${c.fires}, ${c.unsound} of them can finish`,
+    );
+  }
+  if (unsound !== null) return `UNSOUND in ${unsound}`;
+  return fires === 0 ? "never fires" : "sound";
+}
+
 it("checks every dead-end claim sound, and finds every planted one unsound", async () => {
   const only = process.env["GAMES"]?.split(/[ ,]+/).filter(Boolean) ?? null;
   const sources = globSync("src/**/*.description.yaml", { cwd: ROOT }).sort();
   const resultsPath = fileURLToPath(new URL("results-dead-end.txt", import.meta.url));
-  // A narrowed run keeps the other games' lines, as it keeps their verdicts.
-  // The file is a run's output and untracked, so a fresh clone has none.
-  const blocks = new Map<string, string[]>();
-  if (only !== null && existsSync(resultsPath)) {
-    let game = "";
-    for (const line of readFileSync(resultsPath, "utf8").split("\n")) {
-      if (line === "") continue;
-      if (!line.startsWith(" ")) game = line.split(/[ :]/)[0];
-      if (!only.includes(game)) blocks.set(game, [...(blocks.get(game) ?? []), line]);
-    }
-  }
+  const blocks = keptBlocks(only, resultsPath);
   let lines: string[] = [];
   const verdicts: Record<string, string> = {};
   const bad: string[] = [];
@@ -91,31 +133,11 @@ it("checks every dead-end claim sound, and finds every planted one unsound", asy
       );
     const results = all.filter((r) => !r.moveless);
     for (const r of results) {
-      lines.push(
-        `${d.game} ${worldName(r.world)}: ${r.positions} positions, ${r.finishable} can finish, ${r.missed} that cannot are claimed by none` +
-          (r.beyond === 0 ? "" : `, ${r.beyond} with a move out of the window`) +
-          (r.broken === null ? "" : `; BROKEN: ${r.broken}`),
-      );
+      lines.push(worldLine(d.game, r));
       if (r.broken !== null) bad.push(`${d.game} ${worldName(r.world)}: ${r.broken}`);
     }
     for (const { id, src } of claims) {
-      let fires = 0;
-      let unsound: string | null = null;
-      for (const r of results) {
-        const c = r.claims.get(id);
-        if (c === undefined) continue;
-        fires += c.fires;
-        if (c.unsound > 0) unsound ??= `${worldName(r.world)} at ${c.witness}`;
-        lines.push(
-          `  ${id} in ${worldName(r.world)}: holds of ${c.fires}, ${c.unsound} of them can finish`,
-        );
-      }
-      const verdict =
-        unsound !== null
-          ? `UNSOUND in ${unsound}`
-          : fires === 0
-            ? "never fires"
-            : "sound";
+      const verdict = claimVerdict(id, results, lines);
       lines.push(`${d.game} ${id}: ${verdict} (${seconds.toFixed(1)}s for the game)`);
       if (verdict === "sound")
         verdicts[deadEndKey(source, id)] = deadEndFingerprint(d, src);

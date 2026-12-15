@@ -441,6 +441,47 @@ function drawWinRoute(
   return drawn;
 }
 
+/** What a square's flags read beside its errors. */
+interface SquareLooks {
+  readonly w: number;
+  /** Where the cursor shows, or null. */
+  readonly cursor: { readonly x: number; readonly y: number } | null;
+  readonly held: FillUi["followDrag"] | null;
+  readonly chains: Chains;
+  readonly nums: Int32Array;
+  readonly flash: FillFrame<unknown>["flash"];
+  readonly hintArrows: ReadonlySet<number>;
+}
+
+/** Square `i`'s flags but its errors: the cursor, the drag's source and the
+ * squares it cannot link to, a given square, the win flash, which runs the
+ * sequence (a square's position is its number), a hint's arrow, and the
+ * arrows out of it and into it. */
+function flagsOf(l: SquareLooks, i: number): number {
+  const { held, chains, nums } = l;
+  let f = 0;
+  if (l.cursor !== null && i % l.w === l.cursor.x && Math.floor(i / l.w) === l.cursor.y)
+    f |= F_CUR;
+  if (held !== null && held !== undefined) {
+    if (i === held.from) f |= F_DRAG_SRC;
+    else if (
+      held.before
+        ? chains.valueTo(held.from, i) === 0
+        : chains.valueTo(i, held.from) === 0
+    )
+      f |= F_DIM;
+  }
+  if (chains.given[i] >= 0) f |= F_IMMUTABLE;
+  if (nums[i] > 0) {
+    const tone = l.flash.win(nums[i]);
+    if (tone) f |= tone === WIN_LEAD ? F_FLASH | F_FLASH_LEAD : F_FLASH;
+  }
+  if (l.hintArrows.has(i)) f |= F_HINT_ARROW;
+  if (chains.next[i] >= 0) f |= F_ARROW_POINT;
+  if (chains.prev[i] >= 0) f |= F_ARROW_INPOINT;
+  return f;
+}
+
 /** A board of chains drawn: the squares, the win's route over them, and the
  * arrow a drag carries. */
 export function followRender<C>(
@@ -480,36 +521,16 @@ export function followRender<C>(
     // it off; the next frame's route, if any, goes on after the tiles.
     if (ds.route) ds.tiles.forgetAll();
 
+    const cursor = ui.cursor.visible ? ui.cursor : null;
+    const looks: SquareLooks = { w, cursor, held, chains, nums, flash, hintArrows };
     for (let i = 0; i < n; i++) {
       const x = i % w;
       const y = Math.floor(i / w);
-      let f = 0;
-      let dirIn = -1;
-      if (ui.cursor.visible && x === ui.cursor.x && y === ui.cursor.y) f |= F_CUR;
-      if (held !== null) {
-        if (i === held.from) f |= F_DRAG_SRC;
-        else if (
-          held.before
-            ? chains.valueTo(held.from, i) === 0
-            : chains.valueTo(i, held.from) === 0
-        )
-          f |= F_DIM;
-      }
+      let f = flagsOf(looks, i);
       if (spoiled || broken.has(i)) f |= F_ERROR;
       if (wrong.has(i)) f |= F_MISTAKE;
-      if (chains.given[i] >= 0) f |= F_IMMUTABLE;
-      // The win flash runs the sequence: a square's position is its number.
-      if (nums[i] > 0) {
-        const tone = flash.win(nums[i]);
-        if (tone) f |= tone === WIN_LEAD ? F_FLASH | F_FLASH_LEAD : F_FLASH;
-      }
-      if (hintArrows.has(i)) f |= F_HINT_ARROW;
-      if (chains.next[i] >= 0) f |= F_ARROW_POINT;
       const prev = chains.prev[i];
-      if (prev >= 0) {
-        f |= F_ARROW_INPOINT;
-        dirIn = chains.arrow[prev] - 1;
-      }
+      const dirIn = prev >= 0 ? chains.arrow[prev] - 1 : -1;
       if (ds.tiles.changed(i, f, nums[i], dirIn))
         tileRedraw(
           dr,

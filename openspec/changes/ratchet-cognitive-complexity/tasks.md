@@ -1,8 +1,8 @@
 ## Next
 
-Task 2.3, at 67: `fill/follow-render.ts:452` (67), `describe/compile.ts:393`
-and research `dead-end-check.test.ts:43` (66), then the list from
-`npm run metrics`. Checking a split: in `src/describe/`, diff
+Task 2.3, at 64: `guards/input-parity.test.ts:431` and `position/game.ts:882`
+(64), `fill/sequence-words.ts:608` and `fill/sequence-input.ts:433` (63), then
+the list from `npm run metrics`. Checking a split: in `src/describe/`, diff
 `src/generated/` against HEAD's; a generator, every `gatePresets` preset's
 `newDesc` over many seeds, hashed, here and in a scratchpad worktree of HEAD;
 an input or a renderer, a trace of `interpretMove` results and hashed
@@ -31,7 +31,7 @@ out when the length cap reaches it. Open question: none.
 
 - [x] 2.1 Split or suppress every function above 100; set the ceiling to 100.
 - [x] 2.2 The same at 80.
-- [ ] 2.3 The same at 60. (At 67, 2026-12-15.)
+- [ ] 2.3 The same at 60. (At 64, 2026-12-15.)
 - [ ] 2.4 The same at 40. Re-measure what is left above 25. If it is mostly
       inherent shapes, bring the target to the owner before going on.
 - [ ] 2.5 The same at 25. Length and parameter caps reach 120 and 6.

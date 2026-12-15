@@ -534,30 +534,7 @@ export function compileGame(
     ...(env.boxesDealt && boxes !== null ? [boxes] : []),
     ...(squares === null ? [] : [squares]),
   ];
-  const clueLines =
-    clues.size + dealtParts.length + sizes.length === 0
-      ? []
-      : [
-          "/** What the board deals: its partitions by name, its clues by kind, and",
-          " * the sizes a technique or the rules read that the grid does not give. */",
-          "export interface Dealt {",
-          // A partition a ruleset deals in place of a formula's (Solo's
-          // jigsaw blocks) is dealt only on a board of that ruleset.
-          ...dealtParts.map((r) =>
-            r === boxes && json.space.regions?.[r] !== "dealt"
-              ? `  ${r}?: Partition;`
-              : r === squares
-                ? `  ${r}: Squares;`
-                : `  ${r}: Partition;`,
-          ),
-          ...[...clues].map(
-            ([k, c]) =>
-              `  ${k}: ${c.fields ? recordsType(c.fields) : c.list ? "ListClues" : "ClueList"};`,
-          ),
-          ...sizes.map((n) => `  ${n}: number;`),
-          "}",
-          "",
-        ];
+  const clueLines = dealtBlock(json, clues, dealtParts, sizes, boxes, squares);
   const ids = d.techniques.filter((t) => t.on === null).map((t) => t.id);
   const placing = d.techniques.filter((t) => t.on === "place").map((t) => t.id);
   const striking = d.techniques.filter((t) => t.on === "strike").map((t) => t.id);
@@ -576,52 +553,8 @@ export function compileGame(
     ];
     return `  { ${fields.join(", ")} },`;
   };
-  // Read before any variation: a ruleset that deals the partition (Solo's
-  // Jigsaw) leaves the formula every other board cuts it by.
-  const boxBlocks = blocksOf(json, boxes);
-  const dealtBy = boxBlocks === null ? null : boxesDealtBy(json, env);
-  // A unit a variation adds is a unit only of a board it is on.
-  const unitVariations = Object.fromEntries(
-    Object.entries(json.variations ?? {}).flatMap(([name, v]) =>
-      (v.add?.space?.units ?? []).map((u) => [u, name]),
-    ),
-  );
   const ladder = [
-    "/** The units no value repeats in, in the description's order: the",
-    " * engine builds the space from them. */",
-    `export const units: readonly string[] = ${JSON.stringify(space.units)};`,
-    "",
-    ...(Object.keys(unitVariations).length === 0
-      ? []
-      : [
-          "/** The variation that adds each unit it adds: a board has the unit",
-          " * only where it is on. */",
-          `export const unitVariations = ${JSON.stringify(unitVariations)} as const;`,
-          "",
-        ]),
-    ...(boxes === null
-      ? []
-      : boxBlocks === null
-        ? [
-            "/** The partition among the units, which every board deals. */",
-            `export const boxes = ${JSON.stringify({ name: boxes })} as const;`,
-            "",
-          ]
-        : [
-            "/** The partition among the units, cut into blocks this wide and tall,",
-            " * each a number or a size the params give, where the board deals none:",
-            " * one the variation `dealtBy` is on deals it. */",
-            `export const boxes = ${JSON.stringify({ name: boxes, blocks: boxBlocks, ...(dealtBy === null ? {} : { dealtBy }) })} as const;`,
-            "",
-          ]),
-    ...(space.edges === "king"
-      ? [
-          "/** A diagonal neighbor is across an edge too: the engine builds the",
-          " * space's edges by it. */",
-          'export const edgeGeometry = "king";',
-          "",
-        ]
-      : []),
+    ...spaceBlock(json, env, space, boxes),
     "/** Every technique a rung runs, by id: the description's, in its order. */",
     `export type LadderId = ${quoted(ids)};`,
     "",
@@ -641,93 +574,7 @@ export function compileGame(
           "",
         ]),
     ...stepsBlock(d.steps, own, json.words ?? null, stepVoice),
-    ...(own.some((t) => t.says !== null)
-      ? [
-          "/** What a firing of each technique that says anything says, by id. */",
-          "export interface SaysById {",
-          ...own
-            .filter((t) => t.says !== null)
-            .map((t) => `  ${t.id}: ${capitalized(t.id)}Says;`),
-          "}",
-          "",
-          "/** The kinds of step a firing can be: a technique's id, and for one whose",
-          " * `says` has arms, `<id>.<arm>` for each. */",
-          `export const SAYS_KINDS = ${JSON.stringify(
-            own.flatMap((t) =>
-              t.says === null
-                ? []
-                : t.says.variants.map((v) =>
-                    v.name === null ? t.id : `${t.id}.${v.name}`,
-                  ),
-            ),
-          )} as const;`,
-          "",
-          ...statedTable(own),
-          ...(own.some(supplies)
-            ? [
-                "/** What the game supplies to each technique that declares a term or mark",
-                " * `supplied`, by id: its hook for the technique returns it. */",
-                "export interface SuppliedById {",
-                ...own
-                  .filter(supplies)
-                  .map((t) => `  ${t.id}: ${capitalized(t.id)}Supplied;`),
-                "}",
-                "",
-              ]
-            : []),
-          ...((sorts) =>
-            sorts.length === 0
-              ? []
-              : [
-                  "/** The sorts besides squares a step's words mark, each drawn where it lies. */",
-                  `export const MARKED_SORTS: readonly string[] = ${JSON.stringify(sorts)};`,
-                  "",
-                ])(
-            [
-              ...new Set(
-                own.flatMap((t) =>
-                  (t.says?.variants ?? []).flatMap((v) =>
-                    v.marks.flatMap((m) =>
-                      m.sort === null || m.sort === "cell" ? [] : [m.sort],
-                    ),
-                  ),
-                ),
-              ),
-            ].sort(),
-          ),
-          ...(own.some((t) => t.says?.each)
-            ? [
-                "/** The techniques whose step is made for each square the firing decides. */",
-                `export const SAYS_EACH: readonly (keyof SaysById)[] = ${JSON.stringify(
-                  own.filter((t) => t.says?.each).map((t) => t.id),
-                )};`,
-                "",
-              ]
-            : []),
-          ...(own.some(spells)
-            ? [
-                "/** The terms of each technique's firing that are words a spelled clue's",
-                " * records spell, which a step's reference marks. */",
-                `export const SAYS_SPELLS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(
-                  Object.fromEntries(
-                    own.filter(spells).map((t) => [t.id, spelledTerms(t)]),
-                  ),
-                )};`,
-                "",
-              ]
-            : []),
-          ...(own.some((t) => t.says?.legs)
-            ? [
-                "/** The techniques whose later squares' steps continue the first (a subset of",
-                " * `SAYS_EACH`). */",
-                `export const SAYS_LEGS: readonly (keyof SaysById)[] = ${JSON.stringify(
-                  own.filter((t) => t.says?.legs).map((t) => t.id),
-                )};`,
-                "",
-              ]
-            : []),
-        ]
-      : []),
+    ...saysBlock(own),
     "/** Every technique run as each value is placed, by id. */",
     `export type PlacingId = ${quoted(placing)};`,
     "",
@@ -1374,3 +1221,181 @@ function wideDomain(domain: Expr, env: Env): string[] {
 }
 
 export { HEADER };
+
+/** What a firing of each technique that says anything says, and the tables
+ * of its kinds, terms and marks a step reads. */
+function saysBlock(own: readonly Technique[]): string[] {
+  if (!own.some((t) => t.says !== null)) return [];
+  return [
+    "/** What a firing of each technique that says anything says, by id. */",
+    "export interface SaysById {",
+    ...own
+      .filter((t) => t.says !== null)
+      .map((t) => `  ${t.id}: ${capitalized(t.id)}Says;`),
+    "}",
+    "",
+    "/** The kinds of step a firing can be: a technique's id, and for one whose",
+    " * `says` has arms, `<id>.<arm>` for each. */",
+    `export const SAYS_KINDS = ${JSON.stringify(
+      own.flatMap((t) =>
+        t.says === null
+          ? []
+          : t.says.variants.map((v) => (v.name === null ? t.id : `${t.id}.${v.name}`)),
+      ),
+    )} as const;`,
+    "",
+    ...statedTable(own),
+    ...(own.some(supplies)
+      ? [
+          "/** What the game supplies to each technique that declares a term or mark",
+          " * `supplied`, by id: its hook for the technique returns it. */",
+          "export interface SuppliedById {",
+          ...own
+            .filter(supplies)
+            .map((t) => `  ${t.id}: ${capitalized(t.id)}Supplied;`),
+          "}",
+          "",
+        ]
+      : []),
+    ...((sorts) =>
+      sorts.length === 0
+        ? []
+        : [
+            "/** The sorts besides squares a step's words mark, each drawn where it lies. */",
+            `export const MARKED_SORTS: readonly string[] = ${JSON.stringify(sorts)};`,
+            "",
+          ])(
+      [
+        ...new Set(
+          own.flatMap((t) =>
+            (t.says?.variants ?? []).flatMap((v) =>
+              v.marks.flatMap((m) =>
+                m.sort === null || m.sort === "cell" ? [] : [m.sort],
+              ),
+            ),
+          ),
+        ),
+      ].sort(),
+    ),
+    ...(own.some((t) => t.says?.each)
+      ? [
+          "/** The techniques whose step is made for each square the firing decides. */",
+          `export const SAYS_EACH: readonly (keyof SaysById)[] = ${JSON.stringify(
+            own.filter((t) => t.says?.each).map((t) => t.id),
+          )};`,
+          "",
+        ]
+      : []),
+    ...(own.some(spells)
+      ? [
+          "/** The terms of each technique's firing that are words a spelled clue's",
+          " * records spell, which a step's reference marks. */",
+          `export const SAYS_SPELLS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(
+            Object.fromEntries(own.filter(spells).map((t) => [t.id, spelledTerms(t)])),
+          )};`,
+          "",
+        ]
+      : []),
+    ...(own.some((t) => t.says?.legs)
+      ? [
+          "/** The techniques whose later squares' steps continue the first (a subset of",
+          " * `SAYS_EACH`). */",
+          `export const SAYS_LEGS: readonly (keyof SaysById)[] = ${JSON.stringify(
+            own.filter((t) => t.says?.legs).map((t) => t.id),
+          )};`,
+          "",
+        ]
+      : []),
+  ];
+}
+
+/** The space's units, the variation that adds each it adds, its partition
+ * and how the blocks are cut, and its edges' geometry. */
+function spaceBlock(
+  json: DescriptionJson,
+  env: Env,
+  space: SpaceJson,
+  boxes: string | null,
+): string[] {
+  // Read before any variation: a ruleset that deals the partition (Solo's
+  // Jigsaw) leaves the formula every other board cuts it by.
+  const boxBlocks = blocksOf(json, boxes);
+  const dealtBy = boxBlocks === null ? null : boxesDealtBy(json, env);
+  // A unit a variation adds is a unit only of a board it is on.
+  const unitVariations = Object.fromEntries(
+    Object.entries(json.variations ?? {}).flatMap(([name, v]) =>
+      (v.add?.space?.units ?? []).map((u) => [u, name]),
+    ),
+  );
+  return [
+    "/** The units no value repeats in, in the description's order: the",
+    " * engine builds the space from them. */",
+    `export const units: readonly string[] = ${JSON.stringify(space.units)};`,
+    "",
+    ...(Object.keys(unitVariations).length === 0
+      ? []
+      : [
+          "/** The variation that adds each unit it adds: a board has the unit",
+          " * only where it is on. */",
+          `export const unitVariations = ${JSON.stringify(unitVariations)} as const;`,
+          "",
+        ]),
+    ...(boxes === null
+      ? []
+      : boxBlocks === null
+        ? [
+            "/** The partition among the units, which every board deals. */",
+            `export const boxes = ${JSON.stringify({ name: boxes })} as const;`,
+            "",
+          ]
+        : [
+            "/** The partition among the units, cut into blocks this wide and tall,",
+            " * each a number or a size the params give, where the board deals none:",
+            " * one the variation `dealtBy` is on deals it. */",
+            `export const boxes = ${JSON.stringify({ name: boxes, blocks: boxBlocks, ...(dealtBy === null ? {} : { dealtBy }) })} as const;`,
+            "",
+          ]),
+    ...(space.edges === "king"
+      ? [
+          "/** A diagonal neighbor is across an edge too: the engine builds the",
+          " * space's edges by it. */",
+          'export const edgeGeometry = "king";',
+          "",
+        ]
+      : []),
+  ];
+}
+
+/** The interface of what the board deals: its partitions, its clues and the
+ * sizes read that the grid does not give; nothing where it deals none. */
+function dealtBlock(
+  json: DescriptionJson,
+  clues: ReadonlyMap<string, ClueKind>,
+  dealtParts: readonly string[],
+  sizes: readonly string[],
+  boxes: string | null,
+  squares: string | null,
+): string[] {
+  if (clues.size + dealtParts.length + sizes.length === 0) return [];
+  return [
+    "/** What the board deals: its partitions by name, its clues by kind, and",
+    " * the sizes a technique or the rules read that the grid does not give. */",
+    "export interface Dealt {",
+    // A partition a ruleset deals in place of a formula's (Solo's
+    // jigsaw blocks) is dealt only on a board of that ruleset.
+    ...dealtParts.map((r) =>
+      r === boxes && json.space.regions?.[r] !== "dealt"
+        ? `  ${r}?: Partition;`
+        : r === squares
+          ? `  ${r}: Squares;`
+          : `  ${r}: Partition;`,
+    ),
+    ...[...clues].map(
+      ([k, c]) =>
+        `  ${k}: ${c.fields ? recordsType(c.fields) : c.list ? "ListClues" : "ClueList"};`,
+    ),
+    ...sizes.map((n) => `  ${n}: number;`),
+    "}",
+    "",
+  ];
+}

@@ -386,6 +386,36 @@ function rechecked(r: Recheck, body: Out, rerun: string | null, env: Env): boole
     (env.edgeMark === null ? 0 : 1 << MADE.edgeMark) |
     (env.cellMark === null ? 0 : 1 << MADE.cellMark) |
     (env.relation === null ? 0 : 1 << MADE.relation);
+  const before = readsBefore(body);
+  const taken = new Map<string, string>();
+  const labels = new Map<Line, string>();
+  let stale = false;
+  for (const check of r.checks) {
+    if (check.reads.length === 0) continue;
+    const kinds = (before.get(check.at) ?? EVERY_KIND) & kept;
+    const moved = countsMoved(check, kinds, before, taken);
+    if (moved.length === 0) continue;
+    const again =
+      check.visit === null ? "" : `if (_visit !== null) _visit[${check.visit}] = 1; `;
+    const lines: Line[] = [{ indent: 0, text: `if (${moved.join(" || ")}) {` }];
+    // A read that fails fails for every binding it governs, so its scope is
+    // left: its loop goes on to the next, and the function's start is left
+    // by returning.
+    for (const read of check.reads) {
+      if (read.leave !== 0 && rerun !== null) stale = true;
+      const leave = leaveOf(read.leave, check.loops, { body, labels, rerun });
+      for (const l of read.lines) lines.push({ indent: l.indent + 1, text: l.text });
+      lines.push({ indent: 1, text: `if (!(${read.code})) { ${again}${leave} }` });
+    }
+    lines.push({ indent: 0, text: "}" });
+    check.at.lines.push(...lines);
+  }
+  if (stale) r.chain[0].slot.lines.push({ indent: 0, text: "let _stale = false;" });
+  return stale;
+}
+
+/** The kinds of mark read before each slot of `body`. */
+function readsBefore(body: Out): Map<Slot, number> {
   const before = new Map<Slot, number>();
   let read = 0;
   for (const e of body.entries) {
@@ -396,70 +426,68 @@ function rechecked(r: Recheck, body: Out, rerun: string | null, env: Env): boole
     before.set(e, read);
     for (const l of e.lines) read |= kindsRead(l.text);
   }
-  const taken = new Map<string, string>();
-  const labels = new Map<Line, string>();
-  let stale = false;
-  for (const check of r.checks) {
-    if (check.reads.length === 0) continue;
-    const kinds = (before.get(check.at) ?? EVERY_KIND) & kept;
-    const moved: string[] = [];
-    for (const k of Object.values(MADE)) {
-      if ((kinds & (1 << k)) === 0) continue;
-      let place = check.chain[0];
-      for (let i = check.chain.length - 1; i >= 0; i--)
-        if (((before.get(check.chain[i].slot) ?? EVERY_KIND) & (1 << k)) === 0) {
-          place = check.chain[i];
-          break;
-        }
-      // Only a loop opened since the count runs another binding, whose
-      // facts could move it.
-      if (place.loops === check.loops.length) continue;
-      const at = place.slot;
-      const key = `${at.seq}_${k}`;
-      let name = taken.get(key);
-      if (name === undefined) {
-        name = `${Out.fresh("_m")}_${k}`;
-        taken.set(key, name);
-        at.lines.push({ indent: 0, text: `const ${name} = b.made[${k}];` });
+  return before;
+}
+
+/** The comparisons by which a check's counts of the kinds `kinds` moved,
+ * each count taken (once, by `taken`) in the latest slot of its chain that
+ * no read of the kind precedes. */
+function countsMoved(
+  check: Recheck["checks"][number],
+  kinds: number,
+  before: ReadonlyMap<Slot, number>,
+  taken: Map<string, string>,
+): string[] {
+  const moved: string[] = [];
+  for (const k of Object.values(MADE)) {
+    if ((kinds & (1 << k)) === 0) continue;
+    let place = check.chain[0];
+    for (let i = check.chain.length - 1; i >= 0; i--)
+      if (((before.get(check.chain[i].slot) ?? EVERY_KIND) & (1 << k)) === 0) {
+        place = check.chain[i];
+        break;
       }
-      moved.push(`b.made[${k}] !== ${name}`);
+    // Only a loop opened since the count runs another binding, whose
+    // facts could move it.
+    if (place.loops === check.loops.length) continue;
+    const at = place.slot;
+    const key = `${at.seq}_${k}`;
+    let name = taken.get(key);
+    if (name === undefined) {
+      name = `${Out.fresh("_m")}_${k}`;
+      taken.set(key, name);
+      at.lines.push({ indent: 0, text: `const ${name} = b.made[${k}];` });
     }
-    if (moved.length === 0) continue;
-    const again =
-      check.visit === null ? "" : `if (_visit !== null) _visit[${check.visit}] = 1; `;
-    const lines: Line[] = [{ indent: 0, text: `if (${moved.join(" || ")}) {` }];
-    // A read that fails fails for every binding it governs, so its scope is
-    // left: its loop goes on to the next, and the function's start is left
-    // by returning.
-    for (const read of check.reads) {
-      let leave: string;
-      if (read.leave === 0)
-        leave = rerun === null ? "return fired;" : `return ${rerun} | fired;`;
-      else {
-        const loop = check.loops[read.leave - 1];
-        let label = labels.get(loop);
-        if (label === undefined) {
-          // A technique's binders' loops nest in one chain, so the depth
-          // names one in the function; a fresh name would renumber the
-          // module's others.
-          label = `R${read.leave}`;
-          labels.set(loop, label);
-          const i = body.entries.indexOf(loop);
-          if (i < 0)
-            throw new CompileError("a binder's loop is not the technique's own");
-          body.entries.splice(i, 0, { indent: loop.indent, text: `${label}:` });
-        }
-        if (rerun !== null) stale = true;
-        leave = `${rerun === null ? "" : "_stale = true; "}continue ${label};`;
-      }
-      for (const l of read.lines) lines.push({ indent: l.indent + 1, text: l.text });
-      lines.push({ indent: 1, text: `if (!(${read.code})) { ${again}${leave} }` });
-    }
-    lines.push({ indent: 0, text: "}" });
-    check.at.lines.push(...lines);
+    moved.push(`b.made[${k}] !== ${name}`);
   }
-  if (stale) r.chain[0].slot.lines.push({ indent: 0, text: "let _stale = false;" });
-  return stale;
+  return moved;
+}
+
+/** How a failed read leaves its scope: the function's start by returning,
+ * and a loop by going on to its next, under a label written once. */
+function leaveOf(
+  depth: number,
+  loops: readonly Line[],
+  at: {
+    readonly body: Out;
+    readonly labels: Map<Line, string>;
+    readonly rerun: string | null;
+  },
+): string {
+  const { body, labels, rerun } = at;
+  if (depth === 0) return rerun === null ? "return fired;" : `return ${rerun} | fired;`;
+  const loop = loops[depth - 1];
+  let label = labels.get(loop);
+  if (label === undefined) {
+    // A technique's binders' loops nest in one chain, so the depth names one
+    // in the function; a fresh name would renumber the module's others.
+    label = `R${depth}`;
+    labels.set(loop, label);
+    const i = body.entries.indexOf(loop);
+    if (i < 0) throw new CompileError("a binder's loop is not the technique's own");
+    body.entries.splice(i, 0, { indent: loop.indent, text: `${label}:` });
+  }
+  return `${rerun === null ? "" : "_stale = true; "}continue ${label};`;
 }
 
 /** Write each binding's stale-read guard, after its reads made again: under

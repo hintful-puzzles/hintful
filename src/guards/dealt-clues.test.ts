@@ -68,6 +68,23 @@ const declaring = BORN_GAMES.filter((b) => !b.planning).flatMap((born) => {
 
 type Params = { settings?: Readonly<Record<string, number>> };
 
+/** How many clues of `kind` a board shows that hides none: one at each
+ * place of its universe, and one a value there for a clue one a value
+ * (ABCD's counts), of the values its kind lists where it lists them
+ * (Magnets' poles). */
+function placesOf(
+  module: FillModule<Clues<object>>,
+  b: FillBoard<Clues<object>>,
+  kind: string,
+  universe: string,
+): number {
+  const sp = spaceOf(module, b);
+  const perValue = (module.deal?.perValue ?? []).includes(kind)
+    ? (module.deal?.perOf?.[kind]?.length ?? perValuesOf(module, sp, b.dealt))
+    : 1;
+  return (sp as unknown as Record<string, unknown[]>)[universe].length * perValue;
+}
+
 describe("a deal's clues are as its description says", () => {
   it("reads a real population", () => {
     expect(declaring.map((d) => d.born.id)).toEqual(expect.arrayContaining(["boats"]));
@@ -109,15 +126,7 @@ describe("a deal's clues are as its description says", () => {
           const universe = universes[flag.kind];
           if (universe === undefined)
             throw new Error(`${born.id}: ${flag.kind} sits nowhere`);
-          const sp = spaceOf(module, b);
-          // A clue one a value (ABCD's counts) sits once a value at each place,
-          // for the values its kind lists where it lists them (Magnets' poles).
-          const perValue = (module.deal?.perValue ?? []).includes(flag.kind)
-            ? (module.deal?.perOf?.[flag.kind]?.length ??
-              perValuesOf(module, sp, b.dealt))
-            : 1;
-          const places =
-            (sp as unknown as Record<string, unknown[]>)[universe].length * perValue;
+          const places = placesOf(module, b, flag.kind, universe);
           const shown = list(flag.kind).at.length;
           if (p.settings?.[flag.when] === 1) {
             flagged++;

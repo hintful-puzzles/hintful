@@ -81,6 +81,37 @@ function paintIndices(
       stamp(x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps, side, index);
   };
 
+  // Scanlines through each row's middle, filled between crossings in pairs.
+  const fillPolygon = (
+    pts: readonly (readonly [number, number])[],
+    index: number,
+  ): void => {
+    const ys = pts.map((p) => p[1]);
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
+      const at = y + 0.5;
+      const xs: number[] = [];
+      for (let i = 0; i < pts.length; i++) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[(i + 1) % pts.length];
+        if (ay <= at === by <= at) continue;
+        xs.push(ax + ((at - ay) * (bx - ax)) / (by - ay));
+      }
+      xs.sort((p, q) => p - q);
+      for (let i = 0; i + 1 < xs.length; i += 2)
+        for (let x = Math.round(xs[i]); x <= Math.round(xs[i + 1]); x++)
+          set(x, y, index);
+    }
+  };
+  const circle = (op: Extract<DrawOp, { op: "circle" }>): void => {
+    const r = op.r;
+    for (let y = Math.floor(op.cy - r - 1); y <= op.cy + r + 1; y++)
+      for (let x = Math.floor(op.cx - r - 1); x <= op.cx + r + 1; x++) {
+        const d = Math.hypot(x - op.cx, y - op.cy);
+        if (op.outline >= 0 && Math.abs(d - r) <= 0.5) set(x, y, op.outline);
+        else if (op.fill >= 0 && d <= r) set(x, y, op.fill);
+      }
+  };
+
   for (const op of ops) {
     switch (op.op) {
       case "clip":
@@ -103,43 +134,18 @@ function paintIndices(
           op.color,
         );
         break;
-      case "polygon": {
-        const pts = op.points;
-        if (op.fill >= 0) {
-          const ys = pts.map((p) => p[1]);
-          for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
-            const at = y + 0.5;
-            const xs: number[] = [];
-            for (let i = 0; i < pts.length; i++) {
-              const [ax, ay] = pts[i];
-              const [bx, by] = pts[(i + 1) % pts.length];
-              if (ay <= at === by <= at) continue;
-              xs.push(ax + ((at - ay) * (bx - ax)) / (by - ay));
-            }
-            xs.sort((p, q) => p - q);
-            for (let i = 0; i + 1 < xs.length; i += 2)
-              for (let x = Math.round(xs[i]); x <= Math.round(xs[i + 1]); x++)
-                set(x, y, op.fill);
-          }
-        }
+      case "polygon":
+        if (op.fill >= 0) fillPolygon(op.points, op.fill);
         if (op.outline >= 0)
-          for (let i = 0; i < pts.length; i++) {
-            const [ax, ay] = pts[i];
-            const [bx, by] = pts[(i + 1) % pts.length];
+          for (let i = 0; i < op.points.length; i++) {
+            const [ax, ay] = op.points[i];
+            const [bx, by] = op.points[(i + 1) % op.points.length];
             line(ax, ay, bx, by, 1, op.outline);
           }
         break;
-      }
-      case "circle": {
-        const r = op.r;
-        for (let y = Math.floor(op.cy - r - 1); y <= op.cy + r + 1; y++)
-          for (let x = Math.floor(op.cx - r - 1); x <= op.cx + r + 1; x++) {
-            const d = Math.hypot(x - op.cx, y - op.cy);
-            if (op.outline >= 0 && Math.abs(d - r) <= 0.5) set(x, y, op.outline);
-            else if (op.fill >= 0 && d <= r) set(x, y, op.fill);
-          }
+      case "circle":
+        circle(op);
         break;
-      }
       case "text":
       case "hatch":
         break;

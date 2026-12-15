@@ -5542,7 +5542,7 @@ export const MODULES = [
     module: "src/engine/fill/game-id.ts",
     cases: [
       {
-        within: "fillParams",
+        within: "noBoardRefusal",
         why: "a size at sizes with no board is dealt",
         find: 'else if (isNumber(s) && s.gives === "size" && holds.noBoard?.(p, s.id))',
         replace: 'else if (isNumber(s) && s.gives === "size" && false)',
@@ -7816,7 +7816,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "validateParams",
+        within: "unreachedRefusal",
         why: "a board the description says is never dealt is dealt",
         find: "u.tiers.includes(p.diff) &&",
         replace: "u.tiers.includes(-1) &&",
