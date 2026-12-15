@@ -174,6 +174,97 @@ function piecesOf(
   ];
 }
 
+/** A corner of a square: the grid point `(px, py)`, at `(kx, ky)` on the
+ * canvas. */
+interface Corner {
+  readonly px: number;
+  readonly py: number;
+  readonly kx: number;
+  readonly ky: number;
+}
+
+/** Fill `band`'s strip along each of `piece`'s borders, cut into dashes
+ * where it is dashed. */
+function bandSides(
+  piece: Piece,
+  band: Band,
+  fill: (poly: readonly Pt[]) => void,
+): void {
+  const { from, to, dash } = band;
+  const { poly, border } = piece;
+  for (let i = 0; i < poly.length; i++) {
+    if (!border[i]) continue;
+    const d = inwardDistance(poly, i);
+    let strip = clipHalfPlane(
+      clipHalfPlane(poly, (p) => d(p) - to),
+      (p) => from - d(p),
+    );
+    // A band set in from the border keeps clear of the piece's other
+    // borders too, or at a corner it reaches back across the gap.
+    if (from > 0)
+      for (let j = 0; j < poly.length; j++)
+        if (j !== i && border[j]) {
+          const dj = inwardDistance(poly, j);
+          strip = clipHalfPlane(strip, (p) => from - dj(p));
+        }
+    if (dash === undefined) {
+      fill(strip);
+      continue;
+    }
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    for (const seg of dashes(strip, (b.x - a.x) / len, (b.y - a.y) / len, dash))
+      fill(seg);
+  }
+}
+
+/** Fill `band`'s join at each of `corners` a border runs through and no
+ * side of `piece` along a border already covers, in the square drawn from
+ * `(x0, y0)`. */
+function bandCorners(
+  g: PartsGeometry,
+  piece: Piece,
+  band: Band,
+  corners: readonly Corner[],
+  x0: number,
+  y0: number,
+  fill: (poly: readonly Pt[]) => void,
+): void {
+  const { from, to } = band;
+  const { poly, border } = piece;
+  for (const k of corners) {
+    // A side of the piece already running along the border from this
+    // corner has covered it.
+    const own = poly.some(
+      (p, i) =>
+        border[i] &&
+        ((p.x === k.kx && p.y === k.ky) ||
+          (poly[(i + 1) % poly.length].x === k.kx &&
+            poly[(i + 1) % poly.length].y === k.ky)),
+    );
+    if (own || !borderAtPoint(g, k.px, k.py)) continue;
+    const sx = k.kx === x0 ? 1 : -1;
+    const sy = k.ky === y0 ? 1 : -1;
+    const along = (p: Pt) => sx * (p.x - k.kx);
+    const across = (p: Pt) => sy * (p.y - k.ky);
+    // The band's share of the corner square is an L between `from` and
+    // `to`, two convex pieces; at `from = 0` the second is empty.
+    const inCorner = clipHalfPlane(
+      clipHalfPlane(poly, (p) => along(p) - to),
+      (p) => across(p) - to,
+    );
+    fill(clipHalfPlane(inCorner, (p) => from - along(p)));
+    if (from > 0)
+      fill(
+        clipHalfPlane(
+          clipHalfPlane(inCorner, (p) => along(p) - from),
+          (p) => from - across(p),
+        ),
+      );
+  }
+}
+
 /** Paint the bands of square `s`, drawn from `(x0, y0)`, over its fills:
  * `top` in its top piece, `bottom` in its bottom one where it is split,
  * each outermost first; and the note-taking corner in each piece `corner`
@@ -206,68 +297,13 @@ export function drawBands(
   // corner an inner band's strip along the other also covers, and the outer
   // one must be left showing there.
   for (const [piece, bands] of marked)
-    for (const { from, to, color, dash } of [...bands].reverse()) {
+    for (const band of [...bands].reverse()) {
       const fill = (poly: readonly Pt[]) => {
-        if (poly.length >= 3) dr.drawPolygon([...poly], color, color);
+        if (poly.length >= 3) dr.drawPolygon([...poly], band.color, band.color);
       };
-      const { poly, border } = piece;
-      for (let i = 0; i < poly.length; i++) {
-        if (!border[i]) continue;
-        const d = inwardDistance(poly, i);
-        let strip = clipHalfPlane(
-          clipHalfPlane(poly, (p) => d(p) - to),
-          (p) => from - d(p),
-        );
-        // A band set in from the border keeps clear of the piece's other
-        // borders too, or at a corner it reaches back across the gap.
-        if (from > 0)
-          for (let j = 0; j < poly.length; j++)
-            if (j !== i && border[j]) {
-              const dj = inwardDistance(poly, j);
-              strip = clipHalfPlane(strip, (p) => from - dj(p));
-            }
-        if (dash === undefined) {
-          fill(strip);
-          continue;
-        }
-        const a = poly[i];
-        const b = poly[(i + 1) % poly.length];
-        const len = Math.hypot(b.x - a.x, b.y - a.y);
-        for (const seg of dashes(strip, (b.x - a.x) / len, (b.y - a.y) / len, dash))
-          fill(seg);
-      }
+      bandSides(piece, band, fill);
       // A dashed band needs no corner joins: its gaps already break it.
-      if (dash !== undefined) continue;
-      for (const k of corners) {
-        // A side of the piece already running along the border from this
-        // corner has covered it.
-        const own = poly.some(
-          (p, i) =>
-            border[i] &&
-            ((p.x === k.kx && p.y === k.ky) ||
-              (poly[(i + 1) % poly.length].x === k.kx &&
-                poly[(i + 1) % poly.length].y === k.ky)),
-        );
-        if (own || !borderAtPoint(g, k.px, k.py)) continue;
-        const sx = k.kx === x0 ? 1 : -1;
-        const sy = k.ky === y0 ? 1 : -1;
-        const along = (p: Pt) => sx * (p.x - k.kx);
-        const across = (p: Pt) => sy * (p.y - k.ky);
-        // The band's share of the corner square is an L between `from` and
-        // `to`, two convex pieces; at `from = 0` the second is empty.
-        const inCorner = clipHalfPlane(
-          clipHalfPlane(poly, (p) => along(p) - to),
-          (p) => across(p) - to,
-        );
-        fill(clipHalfPlane(inCorner, (p) => from - along(p)));
-        if (from > 0)
-          fill(
-            clipHalfPlane(
-              clipHalfPlane(inCorner, (p) => along(p) - from),
-              (p) => from - across(p),
-            ),
-          );
-      }
+      if (band.dash === undefined) bandCorners(g, piece, band, corners, x0, y0, fill);
     }
   const half = Math.floor(ts / 2);
   const triangle = [

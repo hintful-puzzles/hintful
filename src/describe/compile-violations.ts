@@ -97,6 +97,143 @@ export interface LabelSource {
   says: readonly (string | Expr | { readonly numeral: Expr })[];
 }
 
+/** A dealt clue kind's meaning, as the check reads it. */
+interface ClueMeaning {
+  kind: string;
+  means: Expr;
+  sorts: ClueKind;
+  readsV: boolean;
+}
+
+/** The answer's domain: a mask, or the name of what reads it, and the lines
+ * that compute it. */
+interface Domain {
+  mask: string;
+  lines: string[];
+}
+
+/** Write the check that each decided element holds a value of its domain.
+ * A domain read from the clues may walk them, and they cannot change under
+ * one call: each element's is asked once. */
+function emitDomainCheck(
+  out: Out,
+  domain: Domain,
+  env: Env,
+  readsClues: { yes: boolean },
+  set: string,
+): void {
+  if (domain.mask === "domainOf" && !env.wide) {
+    out.emit("const _dom: number[] = [];");
+    out.emit(
+      "const domainAt = (c: number): number => (_dom[c] ??= domainOf(sp, cl, c));",
+    );
+  }
+  // A size the domain reads is the clues'.
+  if (domain.mask === "domainOf" || domain.lines.some((l) => l.includes("cl.")))
+    readsClues.yes = true;
+  out.entries.push(...domain.lines.map((text) => ({ indent: 1, text })));
+  out.open(`for (const x of ${set}) {`);
+  out.emit("const held = g[x];");
+  const has =
+    domain.mask === "domainOf"
+      ? env.wide
+        ? "domainHolds(sp, cl, x, held)"
+        : "(domainAt(x) >> held) & 1"
+      : `(${domain.mask} >> held) & 1`;
+  out.emit(
+    `if (held > 0 && !(${has})) _out.push({ rule: "domain", clue: -1, at: [x] });`,
+  );
+  out.close();
+}
+
+/** What reads an element's domain in a statement, or `null` where a wide
+ * board's domain is read per element. */
+function domainReader(
+  domain: Domain,
+  env: Env,
+  readsClues: { yes: boolean },
+): ((x: string) => string) | null {
+  if (domain.mask !== "domainOf") return () => domain.mask;
+  if (env.wide) return null;
+  return (x: string) => {
+    readsClues.yes = true;
+    return `domainAt(${x})`;
+  };
+}
+
+/** Write statement `s`'s check, dropped where it reads nothing of the
+ * board. */
+function emitStatement(
+  c: Check,
+  s: Statement,
+  out: Out,
+  scratch: string[],
+  base: Scope,
+): void {
+  const from = out.entries.length;
+  const hoisted = scratch.length;
+  if (s.on !== null) out.open(`if (variations.includes(${JSON.stringify(s.on)})) {`);
+  c.statement(s.name, "-1", s.expr, base, s.labels);
+  if (s.on !== null) out.close();
+  // A statement whose code reads nothing of the board `g` is the same of
+  // every board the deal makes: it says whether the board was dealt
+  // right, which the deal and the answer check settle, and never where a
+  // player's board breaks: Path's numbers, counted over every square for
+  // every number, at every redraw. `overDomain` takes
+  // the board only once a read of it has stopped a term, and a read may
+  // be hoisted ahead of the statements (Slant's `linked`).
+  const text = [
+    ...out.entries.slice(from).map((l) => ("text" in l ? l.text : "")),
+    ...scratch.slice(hoisted),
+  ]
+    .join("\n")
+    .replaceAll("overDomain(g,", "");
+  if (!/\bg\b/.test(text)) {
+    out.entries.splice(from);
+    scratch.splice(hoisted);
+  }
+}
+
+/** Write the check of each dealt clue of kind `m` against its meaning. */
+function emitClueMeaning(
+  c: Check,
+  m: ClueMeaning,
+  out: Out,
+  cenv: Env,
+  base: Scope,
+): void {
+  const k = Out.fresh("_k");
+  const own: [string, Val][] = [];
+  out.open(
+    `for (let ${k} = 0; ${k} < cl.${m.kind}.${m.sorts.fields ? "n" : "at.length"}; ${k}++) {`,
+  );
+  if (m.sorts.fields)
+    own.push(["k", { code: k, sort: { k: "elem", e: `clue ${m.kind}` } }]);
+  else {
+    const at = Out.fresh("_at");
+    const v = Out.fresh("_v");
+    if (m.sorts.per) {
+      const per = Out.fresh("_per");
+      cenv.used.add("perElement");
+      cenv.used.add("perValue");
+      out.emit(`const ${at} = perElement(cl.${m.kind}.at[${k}]);`);
+      out.emit(`const ${per} = perValue(cl.${m.kind}.at[${k}]);`);
+      out.emit(`const ${v} = cl.${m.kind}.v[${k}];`);
+      own.push(["per", { code: per, sort: { k: "num" } }]);
+    } else {
+      out.emit(`const ${at} = cl.${m.kind}.at[${k}];`);
+      if (m.readsV)
+        out.emit(`const ${v} = cl.${m.kind}.${m.sorts.list ? "lists" : "v"}[${k}];`);
+    }
+    own.push(
+      ["at", { code: at, sort: m.sorts.at }],
+      ["v", { code: v, sort: m.sorts.v }],
+    );
+  }
+  c.statement(`clue.${m.kind}`, k, m.means, new Map([...base, ...own]));
+  out.close();
+}
+
 /**
  * The function `violations(g, sp, cl?, variations?)`: each statement of the
  * shape, the rules and the dealt clues' meanings that the board `g`, a value
@@ -104,13 +241,8 @@ export interface LabelSource {
  */
 export function violationCheck(
   statements: readonly Statement[],
-  clueMeanings: readonly {
-    kind: string;
-    means: Expr;
-    sorts: ClueKind;
-    readsV: boolean;
-  }[],
-  domain: { mask: string; lines: string[] } | null,
+  clueMeanings: readonly ClueMeaning[],
+  domain: Domain | null,
   measured: (e: Expr) => Expr,
   repeat: Repeat,
   env: Env,
@@ -142,48 +274,14 @@ export function violationCheck(
     out.emit(`const ${SURE}: number = ${T};`);
   }
   const set = cenv.answerSort === "edge" ? "sp.edges" : "sp.cells";
-  // A domain read from the clues may walk them, and they cannot change under
-  // one call: each element's is asked once.
-  const perCall = domain?.mask === "domainOf" && !env.wide;
-  if (perCall) {
-    out.emit("const _dom: number[] = [];");
-    out.emit(
-      "const domainAt = (c: number): number => (_dom[c] ??= domainOf(sp, cl, c));",
-    );
-  }
-  if (domain !== null) {
-    // A size the domain reads is the clues'.
-    if (domain.mask === "domainOf" || domain.lines.some((l) => l.includes("cl.")))
-      readsClues.yes = true;
-    out.entries.push(...domain.lines.map((text) => ({ indent: 1, text })));
-    out.open(`for (const x of ${set}) {`);
-    out.emit("const held = g[x];");
-    const has =
-      domain.mask === "domainOf"
-        ? env.wide
-          ? "domainHolds(sp, cl, x, held)"
-          : "(domainAt(x) >> held) & 1"
-        : `(${domain.mask} >> held) & 1`;
-    out.emit(
-      `if (held > 0 && !(${has})) _out.push({ rule: "domain", clue: -1, at: [x] });`,
-    );
-    out.close();
-  }
+  if (domain !== null) emitDomainCheck(out, domain, env, readsClues, set);
   // A rule may read the domain by name (Group's associativity).
   const base: Scope = new Map(
     domain?.mask === "_domain"
       ? [["domain", { code: "_domain", sort: { k: "set", of: { k: "num" } } }]]
       : [],
   );
-  const domainOf =
-    domain === null || (domain.mask === "domainOf" && env.wide)
-      ? null
-      : domain.mask === "domainOf"
-        ? (x: string) => {
-            readsClues.yes = true;
-            return `domainAt(${x})`;
-          }
-        : () => domain.mask;
+  const domainOf = domain === null ? null : domainReader(domain, env, readsClues);
   if (narrowed && domainOf === null)
     throw new Error(
       "the answer's candidates narrow a domain the check reads per element",
@@ -200,63 +298,9 @@ export function violationCheck(
     narrowed && domainOf !== null ? (x) => `(${domainOf(x)} & cands[${x}])` : domainOf,
     mark,
   );
-  for (const s of statements) {
-    const from = out.entries.length;
-    const hoisted = scratch.length;
-    if (s.on !== null) out.open(`if (variations.includes(${JSON.stringify(s.on)})) {`);
-    c.statement(s.name, "-1", s.expr, base, s.labels);
-    if (s.on !== null) out.close();
-    // A statement whose code reads nothing of the board `g` is the same of
-    // every board the deal makes: it says whether the board was dealt
-    // right, which the deal and the answer check settle, and never where a
-    // player's board breaks: Path's numbers, counted over every square for
-    // every number, at every redraw. `overDomain` takes
-    // the board only once a read of it has stopped a term, and a read may
-    // be hoisted ahead of the statements (Slant's `linked`).
-    const text = [
-      ...out.entries.slice(from).map((l) => ("text" in l ? l.text : "")),
-      ...scratch.slice(hoisted),
-    ]
-      .join("\n")
-      .replaceAll("overDomain(g,", "");
-    if (!/\bg\b/.test(text)) {
-      out.entries.splice(from);
-      scratch.splice(hoisted);
-    }
-  }
-  for (const m of clueMeanings) {
-    readsClues.yes = true;
-    const k = Out.fresh("_k");
-    const own: [string, Val][] = [];
-    out.open(
-      `for (let ${k} = 0; ${k} < cl.${m.kind}.${m.sorts.fields ? "n" : "at.length"}; ${k}++) {`,
-    );
-    if (m.sorts.fields)
-      own.push(["k", { code: k, sort: { k: "elem", e: `clue ${m.kind}` } }]);
-    else {
-      const at = Out.fresh("_at");
-      const v = Out.fresh("_v");
-      if (m.sorts.per) {
-        const per = Out.fresh("_per");
-        cenv.used.add("perElement");
-        cenv.used.add("perValue");
-        out.emit(`const ${at} = perElement(cl.${m.kind}.at[${k}]);`);
-        out.emit(`const ${per} = perValue(cl.${m.kind}.at[${k}]);`);
-        out.emit(`const ${v} = cl.${m.kind}.v[${k}];`);
-        own.push(["per", { code: per, sort: { k: "num" } }]);
-      } else {
-        out.emit(`const ${at} = cl.${m.kind}.at[${k}];`);
-        if (m.readsV)
-          out.emit(`const ${v} = cl.${m.kind}.${m.sorts.list ? "lists" : "v"}[${k}];`);
-      }
-      own.push(
-        ["at", { code: at, sort: m.sorts.at }],
-        ["v", { code: v, sort: m.sorts.v }],
-      );
-    }
-    c.statement(`clue.${m.kind}`, k, m.means, new Map([...base, ...own]));
-    out.close();
-  }
+  for (const st of statements) emitStatement(c, st, out, scratch, base);
+  if (clueMeanings.length > 0) readsClues.yes = true;
+  for (const m of clueMeanings) emitClueMeaning(c, m, out, cenv, base);
   // A check no statement of which reads a witness keeps none, and a count
   // over no element of the answer names none.
   const all = out.entries.map((l) => ("text" in l ? l.text : "")).join("\n");

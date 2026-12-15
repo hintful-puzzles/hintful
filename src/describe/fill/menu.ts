@@ -7,7 +7,7 @@
 import { NONE } from "../../engine/game-id/settings/number.ts";
 import { SOLID_TILINGS, tilingArea } from "../../engine/position/tiling.ts";
 import { CompileError } from "../compile-sorts.ts";
-import type { DescriptionJson, PlayJson } from "../description.ts";
+import type { DescriptionJson, PlayJson, SettingJson } from "../description.ts";
 import { type Expr, parse } from "../expr.ts";
 import { present } from "./emit.ts";
 import { blocksOf } from "./partitions.ts";
@@ -206,122 +206,173 @@ export const sizeOf =
     const spanned = named.find(([, s]) => s.kind === "span");
     if (spanned !== undefined && grid !== undefined)
       return spanBoard(spanned[0], spanned[1], grid, b);
-    const blocks = named.find(([, s]) => s.kind === "blocks")?.[1];
-    // A board sized by its blocks is written as its ID writes it: `{b}x{a}`
-    // of `blocks(a, b)`, or `{b}` and the letter where they are dealt.
-    const cut =
-      blocks === undefined
-        ? null
-        : blocksOf(
-            json,
-            Object.keys(json.space.regions ?? {}).find((r) =>
-              json.space.units?.includes(r),
-            ) ?? null,
-          );
-    const dealtAt =
-      blocks === undefined ? null : new RegExp(`^(\\d+)${blocks.letter}`).exec(b);
-    const written =
-      dealtAt === null ? b : `${dealtAt[1]}x1${b.slice(dealtAt[0].length)}`;
-    // A choice whose code is a word (Pegs' `octagon`) ends the board's name.
-    const word = named.flatMap(([id, s]) =>
-      (s.choices ?? []).flatMap((c, index) =>
-        c.code !== undefined && c.code.length > 1 && written.endsWith(c.code)
-          ? [{ id, s, index, code: c.code }]
-          : [],
-      ),
-    )[0];
-    const m = /^(\d+)x(\d+)((?:[A-Za-z]\d+|[A-Za-z](?!\d))*)$/.exec(
-      word === undefined ? written : written.slice(0, -word.code.length),
-    );
-    if (m === null) throw new CompileError(`play boards: ${b} is not WxH`);
-    // A size a board's name does not give is at its default, as an ID that
-    // writes none reads it (Path's Pairs boards, whose code is empty and whose
-    // choice is the second), and at its least where it states none. A choice's
-    // default counts from its least.
-    const sizes: Record<string, number> = Object.fromEntries(
-      named
-        // The width is the board's own, written as `WxH`.
-        .filter(([n, s]) => s.gives === "size" && n !== "w")
-        .map(([n, s]) => {
-          const least = json.sizes[n]?.min ?? 0;
-          if (s.kind === "choice") return [n, least + (s.default ?? 0)];
-          return [n, s.default ?? least];
-        }),
-    );
-    // A range's two sizes, each at its default and named by its own letter.
-    const ranges = named.flatMap(([, s]) => (s.kind === "range" ? [s] : []));
-    for (const r of ranges) for (const n of r.sizes) sizes[n] = r.default;
-    if (cut !== null) {
-      const [down, across] = cut;
-      const side = Number(m[1]) * Number(m[2]);
-      sizes[String(across)] = Number(m[1]);
-      sizes[String(down)] = Number(m[2]);
-      m[1] = String(side);
-      m[2] = String(side);
-    }
-    const settings: Record<string, number> = {};
-    if (word !== undefined) {
-      if (word.s.gives === "size")
-        sizes[word.id] = (json.sizes[word.id]?.min ?? 0) + word.index;
-      else settings[word.id] = word.index;
-    }
-    const variations: string[] = [];
-    let tally: number | null = null;
-    for (const [, letter, n] of m[3].matchAll(/([A-Za-z])(\d*)/g)) {
-      // A bare letter is a choice written by its code (`6x6T`, Tectonic).
-      if (n === "") {
-        const none = named.find(([, s]) => s.none?.letter === letter);
-        if (none !== undefined) {
-          settings[none[0]] = NONE;
-          continue;
-        }
-        const flag = named.find(
-          ([, s]) => s.gives === "variation" && s.letter === letter,
-        );
-        if (switches && flag !== undefined) {
-          variations.push(flag[0]);
-          continue;
-        }
-        const coded = named.find(([, s]) => s.choices?.some((c) => c.code === letter));
-        // A deal flag's letter alone turns it on, as the ID writes it
-        // (Magnets' `5x6S`, clues stripped).
-        const on = named.find(
-          ([, s]) => s.kind === "flag" && s.gives === undefined && s.letter === letter,
-        );
-        if (coded === undefined && on !== undefined) {
-          settings[on[0]] = 1;
-          continue;
-        }
-        if (coded === undefined)
-          throw new CompileError(`play boards: ${b}: ${letter} is no choice's code`);
-        const [id, s] = coded;
-        const index = (s.choices ?? []).findIndex((c) => c.code === letter);
-        if (s.gives === "size") sizes[id] = (json.sizes[id]?.min ?? 0) + index;
-        else settings[id] = index;
-        continue;
-      }
-      const ranged = ranges.find((r) => r.letters.includes(letter));
-      if (ranged !== undefined) {
-        sizes[ranged.sizes[ranged.letters.indexOf(letter)]] = Number(n);
-        continue;
-      }
-      const found = named.find(([, s]) => s.letter === letter && s.kind !== "blocks");
-      if (found === undefined)
-        throw new CompileError(`play boards: ${b}: ${letter} is no setting's letter`);
-      const [id, s] = found;
-      if (s.kind === "tally") tally = Number(n);
-      else if (s.gives === "size") sizes[id] = Number(n);
-      else settings[id] = Number(n);
-    }
-    return {
-      w: Number(m[1]),
-      h: Number(m[2]),
-      ...(Object.keys(sizes).length === 0 ? {} : { sizes }),
-      ...(Object.keys(settings).length === 0 ? {} : { settings }),
-      ...(variations.length === 0 ? {} : { variations }),
-      ...present("tally", tally),
-    };
+    return letteredBoard(json, named, b, switches);
   };
+
+/** A description's settings, by id. */
+type Named = readonly (readonly [string, SettingJson])[];
+
+/** What reading a board's letters fills in. */
+interface LetterReading {
+  readonly json: SettingsJson;
+  readonly named: Named;
+  /** The range settings, each of two sizes named by their own letters. */
+  readonly ranges: readonly Extract<SettingJson, { kind: "range" }>[];
+  /** The board's name, for a refusal. */
+  readonly b: string;
+  readonly switches: boolean;
+  readonly sizes: Record<string, number>;
+  readonly settings: Record<string, number>;
+  readonly variations: string[];
+}
+
+/** A board named `WxH` and its settings' letters, after a choice's word. */
+function letteredBoard(
+  json: SettingsJson,
+  named: Named,
+  b: string,
+  switches: boolean,
+): MenuBoard {
+  const { cut, written } = blocksWritten(json, named, b);
+  const word = wordChoice(named, written);
+  const m = /^(\d+)x(\d+)((?:[A-Za-z]\d+|[A-Za-z](?!\d))*)$/.exec(
+    word === undefined ? written : written.slice(0, -word.code.length),
+  );
+  if (m === null) throw new CompileError(`play boards: ${b} is not WxH`);
+  const sizes = defaultSizes(json, named);
+  // A range's two sizes, each at its default and named by its own letter.
+  const ranges = named.flatMap(([, s]) => (s.kind === "range" ? [s] : []));
+  for (const r of ranges) for (const n of r.sizes) sizes[n] = r.default;
+  if (cut !== null) {
+    const [down, across] = cut;
+    const side = Number(m[1]) * Number(m[2]);
+    sizes[String(across)] = Number(m[1]);
+    sizes[String(down)] = Number(m[2]);
+    m[1] = String(side);
+    m[2] = String(side);
+  }
+  const settings: Record<string, number> = {};
+  if (word !== undefined) {
+    if (word.s.gives === "size")
+      sizes[word.id] = (json.sizes[word.id]?.min ?? 0) + word.index;
+    else settings[word.id] = word.index;
+  }
+  const variations: string[] = [];
+  const reading = { json, named, ranges, b, switches, sizes, settings, variations };
+  let tally: number | null = null;
+  for (const [, letter, n] of m[3].matchAll(/([A-Za-z])(\d*)/g)) {
+    if (n === "") bareLetter(reading, letter);
+    else tally = numberedLetter(reading, letter, n) ?? tally;
+  }
+  return {
+    w: Number(m[1]),
+    h: Number(m[2]),
+    ...(Object.keys(sizes).length === 0 ? {} : { sizes }),
+    ...(Object.keys(settings).length === 0 ? {} : { settings }),
+    ...(variations.length === 0 ? {} : { variations }),
+    ...present("tally", tally),
+  };
+}
+
+/** A board sized by its blocks is written as its ID writes it: `{b}x{a}`
+ * of `blocks(a, b)`, or `{b}` and the letter where they are dealt. The
+ * blocks' two sizes, or `null` where no setting is blocks, and `b` written
+ * as `WxH`. */
+function blocksWritten(
+  json: SettingsJson,
+  named: Named,
+  b: string,
+): { cut: ReturnType<typeof blocksOf> | null; written: string } {
+  const blocks = named.find(([, s]) => s.kind === "blocks")?.[1];
+  if (blocks === undefined) return { cut: null, written: b };
+  const cut = blocksOf(
+    json,
+    Object.keys(json.space.regions ?? {}).find((r) => json.space.units?.includes(r)) ??
+      null,
+  );
+  const dealtAt = new RegExp(`^(\\d+)${blocks.letter}`).exec(b);
+  const written = dealtAt === null ? b : `${dealtAt[1]}x1${b.slice(dealtAt[0].length)}`;
+  return { cut, written };
+}
+
+/** A choice whose code is a word (Pegs' `octagon`) and ends the board's
+ * name, or `undefined`. */
+function wordChoice(named: Named, written: string) {
+  return named.flatMap(([id, s]) =>
+    (s.choices ?? []).flatMap((c, index) =>
+      c.code !== undefined && c.code.length > 1 && written.endsWith(c.code)
+        ? [{ id, s, index, code: c.code }]
+        : [],
+    ),
+  )[0];
+}
+
+/** A size a board's name does not give is at its default, as an ID that
+ * writes none reads it (Path's Pairs boards, whose code is empty and whose
+ * choice is the second), and at its least where it states none. A choice's
+ * default counts from its least. */
+function defaultSizes(json: SettingsJson, named: Named): Record<string, number> {
+  return Object.fromEntries(
+    named
+      // The width is the board's own, written as `WxH`.
+      .filter(([n, s]) => s.gives === "size" && n !== "w")
+      .map(([n, s]) => {
+        const least = json.sizes[n]?.min ?? 0;
+        if (s.kind === "choice") return [n, least + (s.default ?? 0)];
+        return [n, s.default ?? least];
+      }),
+  );
+}
+
+/** A bare letter: a setting's none, a variation's flag where the menu
+ * switches them, or a choice written by its code (`6x6T`, Tectonic). */
+function bareLetter(r: LetterReading, letter: string): void {
+  const { json, named } = r;
+  const none = named.find(([, s]) => s.none?.letter === letter);
+  if (none !== undefined) {
+    r.settings[none[0]] = NONE;
+    return;
+  }
+  const flag = named.find(([, s]) => s.gives === "variation" && s.letter === letter);
+  if (r.switches && flag !== undefined) {
+    r.variations.push(flag[0]);
+    return;
+  }
+  const coded = named.find(([, s]) => s.choices?.some((c) => c.code === letter));
+  // A deal flag's letter alone turns it on, as the ID writes it
+  // (Magnets' `5x6S`, clues stripped).
+  const on = named.find(
+    ([, s]) => s.kind === "flag" && s.gives === undefined && s.letter === letter,
+  );
+  if (coded === undefined && on !== undefined) {
+    r.settings[on[0]] = 1;
+    return;
+  }
+  if (coded === undefined)
+    throw new CompileError(`play boards: ${r.b}: ${letter} is no choice's code`);
+  const [id, s] = coded;
+  const index = (s.choices ?? []).findIndex((c) => c.code === letter);
+  if (s.gives === "size") r.sizes[id] = (json.sizes[id]?.min ?? 0) + index;
+  else r.settings[id] = index;
+}
+
+/** A letter and its number: one of a range's sizes, or a setting's; the
+ * board's tally where the setting is one, else `null`. */
+function numberedLetter(r: LetterReading, letter: string, n: string): number | null {
+  const ranged = r.ranges.find((s) => s.letters.includes(letter));
+  if (ranged !== undefined) {
+    r.sizes[ranged.sizes[ranged.letters.indexOf(letter)]] = Number(n);
+    return null;
+  }
+  const found = r.named.find(([, s]) => s.letter === letter && s.kind !== "blocks");
+  if (found === undefined)
+    throw new CompileError(`play boards: ${r.b}: ${letter} is no setting's letter`);
+  const [id, s] = found;
+  if (s.kind === "tally") return Number(n);
+  if (s.gives === "size") r.sizes[id] = Number(n);
+  else r.settings[id] = Number(n);
+  return null;
+}
 
 /**
  * `menu`, what the preset menu offers beside its grid of `boards`: the

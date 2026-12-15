@@ -157,75 +157,92 @@ function perturb(
   starty: number,
   startd: number,
 ): void {
-  // Trace all the way round the ambiguous area, wall-following.
+  const g: Wires = { w, h, tiles, wrapping };
+  const perimeter = tracePerimeter(g, { x: startx, y: starty, direction: startd });
+  const joined = joinPerimeter(g, perimeter, rs);
+  if (joined === null) return; // nothing we can do
+  severLoop(g, joined, rs);
+  lockSection(g, perimeter);
+}
+
+/** A board of wires being perturbed. */
+interface Wires {
+  readonly w: number;
+  readonly h: number;
+  readonly tiles: Uint8Array;
+  readonly wrapping: boolean;
+}
+
+/** Whether the step from `(x, y)` to `o` crosses no edge it may not: a
+ * wrapping board's every edge, else no step of more than one square. */
+const stepsWithin = (g: Wires, x: number, y: number, o: { x: number; y: number }) =>
+  g.wrapping || (Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1);
+
+/** The perimeter of the ambiguous area, traced all the way round from
+ * `start`, wall-following. */
+function tracePerimeter(g: Wires, start: Xyd): Xyd[] {
+  const { w, h, tiles } = g;
   const perimeter: Xyd[] = [];
-  let x = startx;
-  let y = starty;
-  let d = startd;
+  let { x, y, direction: d } = start;
   do {
     perimeter.push({ x, y, direction: d });
 
     // Try to simply turn left and find another locked square.
     const d2 = anticlockwise(d);
     let o = offset(x, y, d2, w, h);
-    if (
-      (!wrapping && (Math.abs(o.x - x) > 1 || Math.abs(o.y - y) > 1)) ||
-      tiles[o.y * w + o.x] & SETTLED
-    ) {
+    if (!stepsWithin(g, x, y, o) || tiles[o.y * w + o.x] & SETTLED) {
       d = d2;
     } else {
       // Step left into the new square and look in front.
       x = o.x;
       y = o.y;
       o = offset(x, y, d, w, h);
-      if (
-        (wrapping || (Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1)) &&
-        !(tiles[o.y * w + o.x] & SETTLED)
-      ) {
+      if (stepsWithin(g, x, y, o) && !(tiles[o.y * w + o.x] & SETTLED)) {
         // Step forward into that square and turn right.
         x = o.x;
         y = o.y;
         d = clockwise(d);
       }
     }
-  } while (x !== startx || y !== starty || d !== startd);
+  } while (x !== start.x || y !== start.y || d !== start.direction);
+  return perimeter;
+}
 
-  // Search the perimeter, in shuffled order, for a join we can make.
+/** Search the perimeter, in shuffled order, for a join that makes no cross
+ * either side, and make it; the join, or `null` where there is none. */
+function joinPerimeter(
+  g: Wires,
+  perimeter: readonly Xyd[],
+  rs: RandomState,
+): Xyd | null {
+  const { w, h, tiles } = g;
   const shuffled = perimeter.slice();
   shuffleArray(shuffled, rs);
-  let joined = false;
-  for (let i = 0; i < shuffled.length; i++) {
-    x = shuffled[i].x;
-    y = shuffled[i].y;
-    d = shuffled[i].direction;
-
+  for (const at of shuffled) {
+    const { x, y, direction: d } = at;
     const o = offset(x, y, d, w, h);
-    if (!wrapping && (Math.abs(o.x - x) > 1 || Math.abs(o.y - y) > 1)) continue;
+    if (!stepsWithin(g, x, y, o)) continue;
     if (tiles[y * w + x] & d) continue; // already linked this way
     if (((tiles[y * w + x] | d) & 15) === 15) continue; // would make a cross
     if (((tiles[o.y * w + o.x] | opposite(d)) & 15) === 15) continue; // other side
-
     tiles[y * w + x] |= d;
     tiles[o.y * w + o.x] |= opposite(d);
-    joined = true;
-    break;
+    return { x, y, direction: d };
   }
+  return null;
+}
 
-  if (!joined) return; // nothing we can do
-
-  // Find the loop the new link is part of, using two parallel wall-followers
-  // (one hugging the left wall, one the right); stop as soon as either closes.
+/** Find the loop the new link `joined` is part of, using two parallel
+ * wall-followers (one hugging the left wall, one the right); as soon as
+ * either closes, sever the loop at a random point other than the join. */
+function severLoop(g: Wires, joined: Xyd, rs: RandomState): void {
+  const { w, h, tiles } = g;
   const loop: Xyd[][] = [[], []];
-  const looppos: Xyd[] = [
-    { x, y, direction: d },
-    { x, y, direction: d },
-  ];
-  outer: for (;;) {
+  const looppos: Xyd[] = [joined, joined];
+  for (;;) {
     for (let i = 0; i < 2; i++) {
-      x = looppos[i].x;
-      y = looppos[i].y;
-      d = looppos[i].direction;
-
+      const { x, y } = looppos[i];
+      let d = looppos[i].direction;
       const o = offset(x, y, d, w, h);
 
       // Add this segment to the loop — unless it exactly reverses the previous
@@ -251,30 +268,31 @@ function perturb(
         }
       }
 
+      const first = loop[i][0];
       if (
-        looppos[i].x === loop[i][0].x &&
-        looppos[i].y === loop[i][0].y &&
-        looppos[i].direction === loop[i][0].direction
+        looppos[i].x === first.x &&
+        looppos[i].y === first.y &&
+        looppos[i].direction === first.direction
       ) {
         // Sever the loop at a random point other than the join (loop[i][0]).
-        const j = randomUpto(rs, loop[i].length - 1) + 1;
-        x = loop[i][j].x;
-        y = loop[i][j].y;
-        d = loop[i][j].direction;
-        const so = offset(x, y, d, w, h);
-        tiles[y * w + x] &= ~d;
-        tiles[so.y * w + so.x] &= ~opposite(d);
-        break outer;
+        const cut = loop[i][randomUpto(rs, loop[i].length - 1) + 1];
+        const so = offset(cut.x, cut.y, cut.direction, w, h);
+        tiles[cut.y * w + cut.x] &= ~cut.direction;
+        tiles[so.y * w + so.x] &= ~opposite(cut.direction);
+        return;
       }
     }
   }
+}
 
-  // Lock the whole disputed section so it isn't perturbed again this pass. Sort
-  // the perimeter into columns (each in vertical order) and fill each column
-  // from an Up edge down to the matching Down edge.
+/** Lock the whole disputed section so it isn't perturbed again this pass:
+ * sort the perimeter into columns (each in vertical order) and fill each
+ * column from an Up edge down to the matching Down edge. */
+function lockSection(g: Wires, perimeter: Xyd[]): void {
+  const { w, h, tiles } = g;
   perimeter.sort((a, b) => a.x - b.x || a.y - b.y || a.direction - b.direction);
-  x = -1;
-  y = -1;
+  let x = -1;
+  let y = -1;
   for (let i = 0; i <= perimeter.length; i++) {
     if (i === perimeter.length || perimeter[i].x > x) {
       // Close out the previous column.

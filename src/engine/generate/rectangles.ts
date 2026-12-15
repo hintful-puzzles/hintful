@@ -33,11 +33,47 @@ function enumRects(
   scratch: Int32Array,
   pick?: number,
 ): number | Rect {
-  const maxarea = Math.max(2, Math.floor((w * h) / 6));
   const top = scratch.subarray(0, w);
   const bottom = scratch.subarray(w);
+  boundRects(w, h, grid, sx, sy, top, bottom);
+  const area = Math.min(
+    placeableArea(w, sx, top, bottom),
+    Math.max(2, Math.floor((w * h) / 6)),
+  );
 
-  // Region within which any rectangle containing (sx,sy) must fall.
+  // Rectangles spanning the whole grid are boring; bound rw/rh below full size.
+  let mw = w - 1;
+  if (mw < 3) mw++;
+  let mh = h - 1;
+  if (mh < 3) mh++;
+
+  let index = 0;
+  for (let rw = 1; rw <= mw; rw++)
+    for (let rh = 1; rh <= mh; rh++) {
+      if (rw * rh > area) continue;
+      if (rw * rh === 1) continue;
+      for (let x = Math.max(sx - rw + 1, 0); x <= Math.min(sx, w - rw); x++)
+        for (let y = Math.max(sy - rh + 1, 0); y <= Math.min(sy, h - rh); y++) {
+          if (!fits(top, bottom, x, y, rw, rh)) continue;
+          if (pick !== undefined && index === pick) return { x, y, w: rw, h: rh };
+          index++;
+        }
+    }
+  return index;
+}
+
+/** Fill `top` and `bottom` with the region within which any rectangle
+ * containing `(sx, sy)` must fall: each column's highest and lowest row it
+ * may reach. */
+function boundRects(
+  w: number,
+  h: number,
+  grid: Int32Array,
+  sx: number,
+  sy: number,
+  top: Int32Array,
+  bottom: Int32Array,
+): void {
   for (let dy = -1; dy <= 1; dy += 2) {
     const bound = dy === -1 ? top : bottom;
     for (let dx = -1; dx <= 1; dx += 2) {
@@ -51,9 +87,17 @@ function enumRects(
       }
     }
   }
+}
 
-  // Largest rectangle actually placeable, to bound the enumeration.
-  let realmaxarea = 0;
+/** The area of the largest rectangle actually placeable in the region, to
+ * bound the enumeration. */
+function placeableArea(
+  w: number,
+  sx: number,
+  top: Int32Array,
+  bottom: Int32Array,
+): number {
+  let most = 0;
   for (let x = 0; x < w; x++) {
     const rh = bottom[x] - top[x] + 1;
     if (rh <= 0) continue;
@@ -62,38 +106,26 @@ function enumRects(
     for (; x2 >= 0 && x2 < w; x2 += dx)
       if (bottom[x2] < bottom[x] || top[x2] > top[x]) break;
     const rw = Math.abs(x2 - x);
-    if (realmaxarea < rw * rh) realmaxarea = rw * rh;
+    if (most < rw * rh) most = rw * rh;
   }
-  if (realmaxarea > maxarea) realmaxarea = maxarea;
+  return most;
+}
 
-  // Rectangles spanning the whole grid are boring; bound rw/rh below full size.
-  let mw = w - 1;
-  if (mw < 3) mw++;
-  let mh = h - 1;
-  if (mh < 3) mh++;
-
-  let index = 0;
-  for (let rw = 1; rw <= mw; rw++)
-    for (let rh = 1; rh <= mh; rh++) {
-      if (rw * rh > realmaxarea) continue;
-      if (rw * rh === 1) continue;
-      for (let x = Math.max(sx - rw + 1, 0); x <= Math.min(sx, w - rw); x++)
-        for (let y = Math.max(sy - rh + 1, 0); y <= Math.min(sy, h - rh); y++) {
-          if (
-            top[x] <= y &&
-            top[x + rw - 1] <= y &&
-            bottom[x] >= y + rh - 1 &&
-            bottom[x + rw - 1] >= y + rh - 1
-          ) {
-            if (pick !== undefined && index === pick) {
-              return { x, y, w: rw, h: rh };
-            }
-            index++;
-          }
-        }
-    }
-
-  return index;
+/** Whether the `rw` by `rh` rectangle at `(x, y)` lies in the region. */
+function fits(
+  top: Int32Array,
+  bottom: Int32Array,
+  x: number,
+  y: number,
+  rw: number,
+  rh: number,
+): boolean {
+  return (
+    top[x] <= y &&
+    top[x + rw - 1] <= y &&
+    bottom[x] >= y + rh - 1 &&
+    bottom[x + rw - 1] >= y + rh - 1
+  );
 }
 
 function placeRect(w: number, grid: Int32Array, r: Rect): void {

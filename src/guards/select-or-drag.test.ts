@@ -139,6 +139,82 @@ function repeatTaps(game: AnyGame, id: string): RepeatTaps {
   return out;
 }
 
+/** What a sweep of sticky right taps found: where one hid the highlight,
+ * how often one switched the mode, and how often it did so on a cell that
+ * holds something. */
+interface RightTaps {
+  hides: string[];
+  switches: number;
+  carveOuts: number;
+}
+
+/** Right-tap every probe point of member `id` with the highlight held
+ * elsewhere; `null` where the game has no sticky preference, so no sticky
+ * rule. */
+function stickyRightTaps(game: AnyGame, id: string): RightTaps | null {
+  const { m, selection, tap, reset } = member(game, id);
+  if (!selection().sticky) return null;
+  const points = probePoints(m.preferredSize());
+  /** The game's own first board element, off its keypad — what the prime
+   * below puts into a cell to make it refuse a mark. */
+  const element = game.requestKeys?.(game.defaultParams())?.[0]?.button ?? null;
+
+  // A place the highlight shows, to hold it while the right tap lands
+  // somewhere else. Derived by trying, never tabulated: a table of each
+  // game's selectable cells is a manifest, and one that rots quietly.
+  const home =
+    points.find((p) => {
+      reset();
+      tap(p, LEFT_BUTTON);
+      return selection().visible;
+    }) ?? null;
+  expect(home, `${id}: no tap anywhere on the board selects`).not.toBeNull();
+  if (home === null) return null;
+
+  // Whether a right tap switched the mode anywhere: a board whose right
+  // button selects in notes as the left does (Magnets') has no sticky
+  // branch for the sweep to reach.
+  const out: RightTaps = { hides: [], switches: 0, carveOuts: 0 };
+  for (const q of points) {
+    // Most members have no cell that refuses a mark until the player has
+    // filled one — a fresh Keen or Rome is empty everywhere the pointer can
+    // reach — so the carve-out is unreachable on an untouched board. The
+    // prime fills the cell the way that game's own player would: select it
+    // and press the first element off its keypad, which is the one "put
+    // something here" gesture every member has and none of them share the
+    // spelling of. It runs only while the plain pass has not reached the
+    // branch.
+    for (const prime of out.carveOuts === 0 ? [false, true] : [false]) {
+      reset();
+      let filled = false;
+      if (prime) {
+        if (element === null) continue;
+        const empty = fingerprint(m);
+        tap(q, LEFT_BUTTON);
+        m.processInput(0, 0, element);
+        filled = fingerprint(m) !== empty;
+      }
+      tap(home, LEFT_BUTTON);
+      const before = selection();
+      if (!before.visible) continue;
+
+      tap(q, RIGHT_BUTTON);
+      const after = selection();
+      if (!after.visible) out.hides.push(`${id}: at (${q.x},${q.y})`);
+
+      // The carve-out reached, proved from the two facts that define it and
+      // from nothing about the highlight — which is the state under test, so
+      // reading it here would make the sweep's power depend on the very
+      // defect it is measuring. The cell holds something (so it refuses a
+      // mark, in every member's vocabulary), and the mode switched (so the
+      // sticky branch is the one that ran).
+      if (after.pencilMode !== before.pencilMode) out.switches++;
+      if (filled && after.pencilMode !== before.pencilMode) out.carveOuts++;
+    }
+  }
+  return out;
+}
+
 describe("the select-or-drag gesture answers like every other press", () => {
   it("finds the members, derived from what their Ui carries", () => {
     // The vacuity guard: every assertion below iterates this list, so an empty
@@ -179,71 +255,9 @@ describe("the select-or-drag gesture answers like every other press", () => {
 
     for (const { id, game } of builtGames()) {
       if (!noteTaking.ids.includes(id)) continue;
-      const { m, selection, tap, reset } = member(game, id);
-      if (!selection().sticky) continue; // no sticky preference, so no sticky rule
-      const points = probePoints(m.preferredSize());
-      /** The game's own first board element, off its keypad — what the prime
-       * below puts into a cell to make it refuse a mark. */
-      const element = game.requestKeys?.(game.defaultParams())?.[0]?.button ?? null;
-
-      // A place the highlight shows, to hold it while the right tap lands
-      // somewhere else. Derived by trying, never tabulated: a table of each
-      // game's selectable cells is a manifest, and one that rots quietly.
-      let home: Point | null = null;
-      for (const p of points) {
-        reset();
-        tap(p, LEFT_BUTTON);
-        if (selection().visible) {
-          home = p;
-          break;
-        }
-      }
-      expect(home, `${id}: no tap anywhere on the board selects`).not.toBeNull();
-      if (home === null) continue;
-
-      let carveOuts = 0;
-      // Whether a right tap switched the mode anywhere: a board whose right
-      // button selects in notes as the left does (Magnets') has no sticky
-      // branch for the sweep to reach.
-      let switches = 0;
-      const hides: string[] = [];
-      for (const q of points) {
-        // Most members have no cell that refuses a mark until the player has
-        // filled one — a fresh Keen or Rome is empty everywhere the pointer can
-        // reach — so the carve-out is unreachable on an untouched board. The
-        // prime fills the cell the way that game's own player would: select it
-        // and press the first element off its keypad, which is the one "put
-        // something here" gesture every member has and none of them share the
-        // spelling of. It runs only while the plain pass has not reached the
-        // branch.
-        for (const prime of carveOuts === 0 ? [false, true] : [false]) {
-          reset();
-          let filled = false;
-          if (prime) {
-            if (element === null) continue;
-            const empty = fingerprint(m);
-            tap(q, LEFT_BUTTON);
-            m.processInput(0, 0, element);
-            filled = fingerprint(m) !== empty;
-          }
-          tap(home, LEFT_BUTTON);
-          const before = selection();
-          if (!before.visible) continue;
-
-          tap(q, RIGHT_BUTTON);
-          const after = selection();
-          if (!after.visible) hides.push(`${id}: at (${q.x},${q.y})`);
-
-          // The carve-out reached, proved from the two facts that define it and
-          // from nothing about the highlight — which is the state under test, so
-          // reading it here would make the sweep's power depend on the very
-          // defect it is measuring. The cell holds something (so it refuses a
-          // mark, in every member's vocabulary), and the mode switched (so the
-          // sticky branch is the one that ran).
-          if (after.pencilMode !== before.pencilMode) switches++;
-          if (filled && after.pencilMode !== before.pencilMode) carveOuts++;
-        }
-      }
+      const sweep = stickyRightTaps(game, id);
+      if (sweep === null) continue;
+      const { hides, switches, carveOuts } = sweep;
       // A right tap that switches nothing selects as the left does, and rule 1
       // holds it instead.
       if (switches > 0) hidden.push(...hides);

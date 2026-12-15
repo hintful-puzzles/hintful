@@ -113,29 +113,56 @@ class Heap {
   }
 }
 
-/** A level unplayed on a `w` by `h` board. */
-function unplayLevel(w: number, h: number, rng: RandomState): Level {
-  const n = w * h;
-  const kind = new Uint8Array(n);
-  const goal = new Uint8Array(n);
-  const piece = new Uint8Array(n);
-  const dist = new Int32Array(n);
-  const prev = new Int32Array(n);
-  const heap = new Heap(n, dist);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      kind[y * w + x] = x === 0 || y === 0 || x === w - 1 || y === h - 1 ? WALL : ROCK;
+/** A pull: the piece on `from`, or one invented out of rock, drawn onto
+ * `to` by a token that stands there and steps on one square more. */
+interface Pull {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A level being unplayed on a `w` by `h` board. */
+class Unplaying {
+  readonly kind: Uint8Array;
+  readonly goal: Uint8Array;
+  readonly piece: Uint8Array;
+  token: number;
+  /** How much rock the route from the token to each square carves, and the
+   * square before it on that route; -1 where no route reaches. */
+  private readonly dist: Int32Array;
+  private readonly prev: Int32Array;
+  private readonly heap: Heap;
+
+  constructor(
+    private readonly w: number,
+    private readonly h: number,
+    rng: RandomState,
+  ) {
+    const n = w * h;
+    this.kind = new Uint8Array(n);
+    this.goal = new Uint8Array(n);
+    this.piece = new Uint8Array(n);
+    this.dist = new Int32Array(n);
+    this.prev = new Int32Array(n);
+    this.heap = new Heap(n, this.dist);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        this.kind[y * w + x] =
+          x === 0 || y === 0 || x === w - 1 || y === h - 1 ? WALL : ROCK;
+    const i = randomUpto(rng, (w - 2) * (h - 2));
+    this.token = (1 + Math.floor(i / (w - 2))) * w + 1 + (i % (w - 2));
+    this.kind[this.token] = OPEN;
+  }
+
   /** The token may stand on c, or carve it. */
-  const passable = (c: number): boolean => kind[c] !== WALL && piece[c] === 0;
+  private passable(c: number): boolean {
+    return this.kind[c] !== WALL && this.piece[c] === 0;
+  }
 
-  const i = randomUpto(rng, (w - 2) * (h - 2));
-  let token = (1 + Math.floor(i / (w - 2))) * w + 1 + (i % (w - 2));
-  kind[token] = OPEN;
-
-  for (let round = 0; round <= n; round++) {
-    // Every pull: the piece on `from`, or one invented out of rock, drawn
-    // onto `to` by a token that stands there and steps on one square more.
-    const pulls: { readonly from: number; readonly to: number }[] = [];
+  /** Every pull there is. */
+  pulls(): Pull[] {
+    const w = this.w;
+    const h = this.h;
+    const pulls: Pull[] = [];
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
         for (const [dx, dy] of WAYS) {
@@ -143,17 +170,22 @@ function unplayLevel(w: number, h: number, rng: RandomState): Level {
           if (bx < 0 || bx >= w || by < 0 || by >= h) continue;
           const from = y * w + x;
           const to = from + dy * w + dx;
-          if (piece[from] === 0 && kind[from] !== ROCK) continue;
-          if (passable(to) && passable(by * w + bx)) pulls.push({ from, to });
+          if (this.piece[from] === 0 && this.kind[from] !== ROCK) continue;
+          if (this.passable(to) && this.passable(by * w + bx)) pulls.push({ from, to });
         }
-    if (pulls.length === 0) break;
+    return pulls;
+  }
 
-    // How much rock the route from the token to each square carves, and the
-    // square before it on that route; -1 where no route reaches.
+  /** Find the routes from the token that carve the least rock. */
+  route(): void {
+    const w = this.w;
+    const h = this.h;
+    const heap = this.heap;
+    const { dist, prev } = this;
     dist.fill(-1);
     prev.fill(-1);
-    dist[token] = 0;
-    heap.push(token);
+    dist[this.token] = 0;
+    heap.push(this.token);
     while (!heap.empty) {
       const c = heap.pop();
       const [x, y] = [c % w, Math.floor(c / w)];
@@ -161,28 +193,49 @@ function unplayLevel(w: number, h: number, rng: RandomState): Level {
         const [nx, ny] = [x + dx, y + dy];
         if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
         const next = ny * w + nx;
-        if (!passable(next) || dist[next] !== -1) continue;
-        dist[next] = dist[c] + (kind[next] === ROCK ? 1 : 0);
+        if (!this.passable(next) || dist[next] !== -1) continue;
+        dist[next] = dist[c] + (this.kind[next] === ROCK ? 1 : 0);
         prev[next] = c;
         heap.push(next);
       }
     }
+  }
 
-    // A route through the pull's own rock would carve the piece it invents,
-    // and where it does, that rock is the step before the route's end.
-    const feasible = pulls.filter(({ from, to }) => dist[to] >= 0 && prev[to] !== from);
-    if (feasible.length === 0) break;
-    const { from, to } = feasible[randomUpto(rng, feasible.length)];
+  /** Whether the token can reach pull `p`'s squares: a route through the
+   * pull's own rock would carve the piece it invents, and where it does,
+   * that rock is the step before the route's end. */
+  reaches({ from, to }: Pull): boolean {
+    return this.dist[to] >= 0 && this.prev[to] !== from;
+  }
+
+  /** Carve the route to pull `p` and play it. */
+  play({ from, to }: Pull): void {
+    const { kind, piece, prev } = this;
     for (let k = to; prev[k] >= 0; k = prev[k]) if (kind[k] === ROCK) kind[k] = OPEN;
-    token = 2 * to - from;
-    if (kind[token] === ROCK) kind[token] = OPEN;
+    this.token = 2 * to - from;
+    if (kind[this.token] === ROCK) kind[this.token] = OPEN;
     kind[to] = OPEN;
     piece[to] = 1;
     // A piece invented out of rock was on a goal.
-    if (kind[from] === ROCK) goal[from] = 1;
+    if (kind[from] === ROCK) this.goal[from] = 1;
     kind[from] = OPEN;
     piece[from] = 0;
   }
+}
+
+/** A level unplayed on a `w` by `h` board. */
+function unplayLevel(w: number, h: number, rng: RandomState): Level {
+  const n = w * h;
+  const level = new Unplaying(w, h, rng);
+  for (let round = 0; round <= n; round++) {
+    const pulls = level.pulls();
+    if (pulls.length === 0) break;
+    level.route();
+    const feasible = pulls.filter((p) => level.reaches(p));
+    if (feasible.length === 0) break;
+    level.play(feasible[randomUpto(rng, feasible.length)]);
+  }
+  const { kind, goal, piece, token } = level;
   for (let c = 0; c < n; c++) if (kind[c] === ROCK) kind[c] = WALL;
   return { kind, goal, piece, token };
 }

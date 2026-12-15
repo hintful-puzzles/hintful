@@ -683,38 +683,9 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     benv.visitAt = visitAt;
     env.used.add("type Footprint");
   }
-  let params: string;
-  if (onPlace) {
-    const [first, ...rest] = t.binders;
-    if (first === undefined || first.kind !== "in")
-      throw new CompileError(
-        `${t.id}: a technique run on ${t.on === "strike" ? "striking binds the struck" : "placing binds the placed"} cell first`,
-      );
-    const of = compileExpr(
-      first.of,
-      new Map(),
-      { ...tenv, hoist: null, boardRoot: null },
-      new Out(0),
-    );
-    const held = env.answerSort;
-    if (!isSetOf(of.sort, held))
-      throw new CompileError(`${t.id}: its first binder is not over ${held}s`);
-    const sc = new Map<string, Val>([
-      [first.name, { code: `v_${first.name}`, sort: elem(held), at: tenv.hoist.root }],
-    ]);
-    if (first.where !== null) {
-      const w = compileExpr(first.where, sc, benv, body);
-      expect(w, "bool", `where of ${first.name}`);
-      body.emit(`if (!(${w.code})) return 0;`);
-    }
-    recheck.binders = rest;
-    bindingLoops(rest, sc, benv, body, fire);
-    params = `v_${first.name}: number, `;
-  } else {
-    recheck.binders = t.binders;
-    bindingLoops(t.binders, new Map(), benv, body, fire);
-    params = "";
-  }
+  const params = onPlace
+    ? placedLoops(t, { tenv, benv, env, body, recheck, root: tenv.hoist.root }, fire)
+    : allLoops(t, benv, body, recheck, fire);
   const end = body.slot(0);
   body.emit("return fired;");
   // A read made again runs only once a fact has moved a count, so it is no
@@ -729,31 +700,8 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   if (rechecked(recheck, body, rerun, env))
     end.lines.push({ indent: 0, text: `if (_stale) return ${rerun} | fired;` });
   freshChecked(recheck, t.id, env);
-  if (foot !== null) {
-    if (visitAt.slot === null)
-      throw new CompileError(`${t.id}: its visited binder was not met`);
-    // A set whose groups are not kept hands none, and its technique visits
-    // every element each run.
-    const groups = (foot.sets ?? []).map(
-      (name) => visitAt.groups.get(`v_${name}`) ?? "undefined",
-    );
-    const args = groups.length === 0 ? footName : `${footName}, [${groups.join(", ")}]`;
-    visitAt.slot.lines.push({
-      indent: 0,
-      text: `const _visit = fire === null ? (b.visit?.(${args}) ?? null) : null;`,
-    });
-  }
-  if (readsCands.yes) {
-    keep.lines.push(
-      {
-        indent: 0,
-        text: `if (${buffer}.length < ${answerCount(env)}) ${buffer} = new Int32Array(${answerCount(env)});`,
-      },
-      { indent: 0, text: `const cands = ${buffer};` },
-      { indent: 0, text: "cands.fill(-1);" },
-    );
-    for (const s of refills) s.lines.push({ indent: 0, text: "cands.fill(-1);" });
-  }
+  if (foot !== null) emitVisit(t, foot, footName, visitAt);
+  if (readsCands.yes) keepCands([keep, ...refills], buffer, env);
   // A probe of the body's sorts may have called a function the body does
   // not.
   const called = body.text().join("\n");
@@ -816,33 +764,13 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     ...text,
     "}",
   ];
-  const named = (s: { sort: Sort }): string | null =>
-    s.sort.k === "elem" ? s.sort.e : null;
-  // The terms a firing says that name slots, which a fill board marks in its
-  // margin, off the cells every other term names.
-  const slotTerms = new Set<string>();
-  // And those that name a clue, which a fill board marks where it draws it.
-  const clueTerms: Record<string, string> = {};
-  for (const sortsOf of [
-    ...saysFields.variants.map((v) => v.sorts),
-    tenv.factSays?.sorts ?? new Map<string, Sort>(),
-  ])
-    for (const [name, s] of sortsOf) {
-      const of = s.k === "set" ? s.of : s;
-      if (of.k !== "elem") continue;
-      if (of.e === "slot") slotTerms.add(name);
-      if (of.e.startsWith("clue ") && env.clues.has(of.e.slice("clue ".length)))
-        clueTerms[name] = of.e.slice("clue ".length);
-    }
-  const readsCandidates =
-    t.binders.some((b) => b.kind === "fill") ||
+  const { slotTerms, clueTerms } = saidTerms(
     [
-      ...t.binders.flatMap((b) => (b.kind === "fill" ? [] : [b.of, b.where])),
-      t.premise,
-      t.conclude,
-    ].some((x) => x !== null && mentions(x, "cand", env.defs, new Set()));
-  const readAt = clueReadsAt(t.binders, [t.premise, t.conclude], env.defs);
-  const marked = env.markedKinds ?? new Set<string>();
+      ...saysFields.variants.map((v) => v.sorts),
+      tenv.factSays?.sorts ?? new Map<string, Sort>(),
+    ],
+    env,
+  );
   return {
     code: lines.join("\n"),
     clues: readsClues.yes,
@@ -852,30 +780,169 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     leads:
       places(t.conclude, env) &&
       !concludes(t.conclude, "strike", env) &&
-      !readsCandidates,
-    reads: {
-      at: Object.fromEntries(
-        sorts.flatMap((s) => {
-          const e = named(s);
-          const kinds = [...env.clues]
-            .filter(
-              ([k, c]) =>
-                c.at.k === "elem" &&
-                c.at.e === e &&
-                (marked.has(k) || readAt.get(s.name)?.has(k) === true),
-            )
-            .map(([k]) => k);
-          return kinds.length === 0 ? [] : [[s.name, kinds]];
-        }),
-      ),
-      clues: Object.fromEntries(
-        sorts.flatMap((s) => {
-          const e = named(s);
-          return e?.startsWith("clue ") ? [[s.name, e.slice("clue ".length)]] : [];
-        }),
-      ),
-    },
+      !readsCandidatesOf(t, env),
+    reads: techniqueReads(t, sorts, env),
   };
+}
+
+/** What a technique's bindings read: each an element's, with the kinds
+ * placed at its sort whose clues it reads, and each a clue's kind. */
+function techniqueReads(
+  t: Technique,
+  sorts: readonly { name: string; sort: Sort }[],
+  env: Env,
+): CompiledTechnique["reads"] {
+  const named = (s: { sort: Sort }): string | null =>
+    s.sort.k === "elem" ? s.sort.e : null;
+  const readAt = clueReadsAt(t.binders, [t.premise, t.conclude], env.defs);
+  const marked = env.markedKinds ?? new Set<string>();
+  return {
+    at: Object.fromEntries(
+      sorts.flatMap((s) => {
+        const e = named(s);
+        const kinds = [...env.clues]
+          .filter(
+            ([k, c]) =>
+              c.at.k === "elem" &&
+              c.at.e === e &&
+              (marked.has(k) || readAt.get(s.name)?.has(k) === true),
+          )
+          .map(([k]) => k);
+        return kinds.length === 0 ? [] : [[s.name, kinds]];
+      }),
+    ),
+    clues: Object.fromEntries(
+      sorts.flatMap((s) => {
+        const e = named(s);
+        return e?.startsWith("clue ") ? [[s.name, e.slice("clue ".length)]] : [];
+      }),
+    ),
+  };
+}
+
+/** The terms a firing says that name slots, which a fill board marks in its
+ * margin, off the cells every other term names; and those that name a clue,
+ * which a fill board marks where it draws it, by its kind. */
+function saidTerms(
+  sortsOf: readonly ReadonlyMap<string, Sort>[],
+  env: Env,
+): { slotTerms: Set<string>; clueTerms: Record<string, string> } {
+  const slotTerms = new Set<string>();
+  const clueTerms: Record<string, string> = {};
+  for (const sorts of sortsOf)
+    for (const [name, s] of sorts) {
+      const of = s.k === "set" ? s.of : s;
+      if (of.k !== "elem") continue;
+      if (of.e === "slot") slotTerms.add(name);
+      if (of.e.startsWith("clue ") && env.clues.has(of.e.slice("clue ".length)))
+        clueTerms[name] = of.e.slice("clue ".length);
+    }
+  return { slotTerms, clueTerms };
+}
+
+/** Whether technique `t` reads candidates: binds a filling, or mentions
+ * `cand` in a binder, its premise or its conclusion. */
+function readsCandidatesOf(t: Technique, env: Env): boolean {
+  return (
+    t.binders.some((b) => b.kind === "fill") ||
+    [
+      ...t.binders.flatMap((b) => (b.kind === "fill" ? [] : [b.of, b.where])),
+      t.premise,
+      t.conclude,
+    ].some((x) => x !== null && mentions(x, "cand", env.defs, new Set()))
+  );
+}
+
+/** What compiling a technique's loops writes into. */
+interface LoopsEnv {
+  readonly tenv: Env;
+  readonly benv: Env;
+  readonly env: Env;
+  readonly body: Out;
+  readonly recheck: Recheck;
+  /** The function body.s start, where the placed cell is in scope. */
+  readonly root: Slot;
+}
+
+/** A technique run on placing or striking: its first binder is the placed
+ * or struck cell, a parameter, filtered by its `where`, and the rest loop.
+ * Its parameter's declaration. */
+function placedLoops(t: Technique, l: LoopsEnv, fire: (sc: Scope) => void): string {
+  const { tenv, benv, env, body, recheck, root } = l;
+  const [first, ...rest] = t.binders;
+  if (first === undefined || first.kind !== "in")
+    throw new CompileError(
+      `${t.id}: a technique run on ${t.on === "strike" ? "striking binds the struck" : "placing binds the placed"} cell first`,
+    );
+  const of = compileExpr(
+    first.of,
+    new Map(),
+    { ...tenv, hoist: null, boardRoot: null },
+    new Out(0),
+  );
+  const held = env.answerSort;
+  if (!isSetOf(of.sort, held))
+    throw new CompileError(`${t.id}: its first binder is not over ${held}s`);
+  const sc = new Map<string, Val>([
+    [first.name, { code: `v_${first.name}`, sort: elem(held), at: root }],
+  ]);
+  if (first.where !== null) {
+    const w = compileExpr(first.where, sc, benv, body);
+    expect(w, "bool", `where of ${first.name}`);
+    body.emit(`if (!(${w.code})) return 0;`);
+  }
+  recheck.binders = rest;
+  bindingLoops(rest, sc, benv, body, fire);
+  return `v_${first.name}: number, `;
+}
+
+/** A rung: every binder loops. It has no parameter. */
+function allLoops(
+  t: Technique,
+  benv: Env,
+  body: Out,
+  recheck: Recheck,
+  fire: (sc: Scope) => void,
+): string {
+  recheck.binders = t.binders;
+  bindingLoops(t.binders, new Map(), benv, body, fire);
+  return "";
+}
+
+/** Write the line that reads which elements of its visited binder a run
+ * visits, where the binder was met: a set whose groups are not kept hands
+ * none, and its technique visits every element each run. */
+function emitVisit(
+  t: Technique,
+  foot: NonNullable<ReturnType<typeof footprintOf>>,
+  footName: string,
+  visitAt: { slot: Slot | null; groups: Map<string, string> },
+): void {
+  if (visitAt.slot === null)
+    throw new CompileError(`${t.id}: its visited binder was not met`);
+  const groups = (foot.sets ?? []).map(
+    (name) => visitAt.groups.get(`v_${name}`) ?? "undefined",
+  );
+  const args = groups.length === 0 ? footName : `${footName}, [${groups.join(", ")}]`;
+  visitAt.slot.lines.push({
+    indent: 0,
+    text: `const _visit = fire === null ? (b.visit?.(${args}) ?? null) : null;`,
+  });
+}
+
+/** Write the kept candidates' buffer, sized to the answer, at the first of
+ * `slots`, and empty it there and at each other. */
+function keepCands(slots: readonly Slot[], buffer: string, env: Env): void {
+  const [keep, ...refills] = slots;
+  keep.lines.push(
+    {
+      indent: 0,
+      text: `if (${buffer}.length < ${answerCount(env)}) ${buffer} = new Int32Array(${answerCount(env)});`,
+    },
+    { indent: 0, text: `const cands = ${buffer};` },
+    { indent: 0, text: "cands.fill(-1);" },
+  );
+  for (const s of refills) s.lines.push({ indent: 0, text: "cands.fill(-1);" });
 }
 
 /** Whether `e` concludes by `fn` (`place` or `strike`), in a definition it

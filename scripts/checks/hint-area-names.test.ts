@@ -28,7 +28,7 @@
 import { writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { HintStep } from "../../src/engine/contract/game.ts";
-import type { MarkRef, Sentence } from "../../src/engine/contract/hint-words.ts";
+import type { MarkRef, Sentence, Words } from "../../src/engine/contract/hint-words.ts";
 import { NO_FLASH } from "../../src/engine/render/win-wave.ts";
 import { dealt } from "../../src/engine/testing/dealt.ts";
 import { gatePresets, HINT_GAMES } from "../../src/engine/testing/hint-games.ts";
@@ -111,79 +111,109 @@ interface Row {
   said: Map<string, number>;
 }
 
-it("reports every reference that names one thing and paints an area", () => {
-  const rows = new Map<string, Row>();
-  let references = 0;
-  let measured = 0;
+/** What the walks found: each kind of reference's rows, and the references
+ * walked and measured. */
+interface Tally {
+  readonly rows: Map<string, Row>;
+  references: number;
+  measured: number;
+}
 
-  for (const [name, game] of HINT_GAMES) {
-    const palette = game.colors(DEFAULT_BACKGROUND);
-    const tile = game.preferredTileSize;
-    for (const { params } of gatePresets(game))
-      for (const seed of SEEDS) {
-        const { desc, aux } = dealt(game, params, seed);
-        let state = game.newState(params, desc);
-        const ui = game.newUi(state);
-        const frame = (step: HintStep<unknown>, words: Sentence): string[] => {
-          const rec = new RecordingDrawing(palette);
-          const ds = game.newDrawState(state, tile);
-          game.redraw(rec, ds, {
-            prev: null,
-            state,
-            dir: 1,
-            ui,
-            animTime: 0,
-            flash: NO_FLASH,
-            hint: { ...step, words },
-          });
-          return rec.ops.map((o) => JSON.stringify(o));
-        };
-        let walked = 0;
-        for (let round = 0; round < 40 && walked < STEPS; round++) {
-          if (game.status(state) !== "ongoing") break;
-          const res = game.hint.plan(state, aux, ui);
-          if (!res?.ok) break;
-          for (const step of res.steps) {
-            if (walked++ >= STEPS) break;
-            const words = step.words;
-            let full: string[] | null = null;
-            for (const r of (words?.refs ?? []) as MarkRef[]) {
-              if (r.role === "ring" || !words) continue;
-              references++;
-              const unit = r.kind.unit?.bind(r.kind) ?? r.kind.key.bind(r.kind);
-              if (new Set(r.elements.map(unit)).size !== 1) continue;
-              measured++;
-              const id = `${name} | ${r.role} | ${r.kind.name}`;
-              const row = rows.get(id) ?? { oneUnit: 0, wide: 0, said: new Map() };
-              rows.set(id, row);
-              row.oneUnit++;
-              full ??= frame(step, words);
-              const keys = new Set(r.elements.map((e) => r.kind.key(e)));
-              const without = frame(
-                step,
-                words.narrow(
-                  (role, kind, key) =>
-                    !(role === r.role && kind === r.kind.name && keys.has(key)),
-                ),
-              );
-              if (spanOfDifference(full, without) <= WIDE * tile) continue;
-              row.wide++;
-              // A reference carries its words, which `MarkRef` does not show.
-              const said = (r as MarkRef & { words(e: readonly unknown[]): string })
-                .words(r.elements)
-                .toLowerCase()
-                .replace(/\d+/g, "#");
-              row.said.set(said, (row.said.get(said) ?? 0) + 1);
-            }
-            const live = game.hint.refreshStep
-              ? game.hint.refreshStep(step, state)
-              : step;
-            if (live === null) continue;
-            state = game.executeMove(state, live.move);
-          }
-        }
-      }
+type AnyHintGame = (typeof HINT_GAMES)[number][1];
+
+/** Walk the hint on the board `game` deals at `params` from `seed`, and
+ * measure each reference of each step. */
+function walkBoard(
+  name: string,
+  game: AnyHintGame,
+  params: unknown,
+  seed: number,
+  tally: Tally,
+): void {
+  const palette = game.colors(DEFAULT_BACKGROUND);
+  const tile = game.preferredTileSize;
+  const { desc, aux } = dealt(game, params, seed);
+  let state = game.newState(params, desc);
+  const ui = game.newUi(state);
+  const frame = (step: HintStep<unknown>, words: Sentence): string[] => {
+    const rec = new RecordingDrawing(palette);
+    const ds = game.newDrawState(state, tile);
+    game.redraw(rec, ds, {
+      prev: null,
+      state,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+      hint: { ...step, words },
+    });
+    return rec.ops.map((o) => JSON.stringify(o));
+  };
+  let walked = 0;
+  for (let round = 0; round < 40 && walked < STEPS; round++) {
+    if (game.status(state) !== "ongoing") break;
+    const res = game.hint.plan(state, aux, ui);
+    if (!res?.ok) break;
+    for (const step of res.steps) {
+      if (walked++ >= STEPS) break;
+      measureStep(name, step, frame, tile, tally);
+      const live = game.hint.refreshStep ? game.hint.refreshStep(step, state) : step;
+      if (live === null) continue;
+      state = game.executeMove(state, live.move);
+    }
   }
+}
+
+/** Measure each outline and stripes reference of `step` that names one
+ * unit: the span of the paint it takes away when narrowed out. */
+function measureStep(
+  name: string,
+  step: HintStep<unknown>,
+  frame: (step: HintStep<unknown>, words: Sentence) => string[],
+  tile: number,
+  tally: Tally,
+): void {
+  const words = step.words;
+  if (!words) return;
+  let full: string[] | null = null;
+  for (const r of (words.refs ?? []) as MarkRef[]) {
+    if (r.role === "ring") continue;
+    tally.references++;
+    const unit = r.kind.unit?.bind(r.kind) ?? r.kind.key.bind(r.kind);
+    if (new Set(r.elements.map(unit)).size !== 1) continue;
+    tally.measured++;
+    const id = `${name} | ${r.role} | ${r.kind.name}`;
+    const row = tally.rows.get(id) ?? { oneUnit: 0, wide: 0, said: new Map() };
+    tally.rows.set(id, row);
+    row.oneUnit++;
+    full ??= frame(step, words);
+    const keys = new Set(r.elements.map((e) => r.kind.key(e)));
+    const without = frame(
+      step,
+      words.narrow(
+        (role, kind, key) =>
+          !(role === r.role && kind === r.kind.name && keys.has(key)),
+      ),
+    );
+    if (spanOfDifference(full, without) <= WIDE * tile) continue;
+    row.wide++;
+    // A reference carries its words, which `MarkRef` does not show.
+    const named = (r as MarkRef & { words(e: readonly unknown[]): Words }).words(
+      r.elements,
+    );
+    const said = (typeof named === "string" ? named : named.text)
+      .toLowerCase()
+      .replace(/\d+/g, "#");
+    row.said.set(said, (row.said.get(said) ?? 0) + 1);
+  }
+}
+
+it("reports every reference that names one thing and paints an area", () => {
+  const tally: Tally = { rows: new Map(), references: 0, measured: 0 };
+  for (const [name, game] of HINT_GAMES)
+    for (const { params } of gatePresets(game))
+      for (const seed of SEEDS) walkBoard(name, game, params, seed, tally);
+  const { rows, references, measured } = tally;
 
   // The "how many did I look at?" guard, and the instrument's known positive:
   // a striped row is one unit and as wide as the board.

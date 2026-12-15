@@ -7,6 +7,7 @@
  */
 
 import fs from "node:fs";
+import type { ServerResponse } from "node:http";
 import path from "node:path";
 import { attrs as mditPluginAttrs } from "@mdit/plugin-attrs";
 import { icon as mditPluginIcon } from "@mdit/plugin-icon";
@@ -28,6 +29,20 @@ import {
 } from "vite";
 
 const PLUGIN_ID = "extra-pages";
+
+/** What a pathname resolves to in a dev pages set: its source file or virtual
+ * data. */
+interface ResolvedPage {
+  sourceFile?: string;
+  data?: TransformData;
+  resolvedPathname?: string;
+}
+
+/** A page a dev pages set serves, and the set. */
+interface ManagedPage {
+  pagesSet: DevPagesSet;
+  resolved: ResolvedPage;
+}
 
 const escapeHtml = Handlebars.Utils.escapeExpression;
 
@@ -296,14 +311,7 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
 
   // Return resolved source file or virtual data for a pathname, if one matches.
   // pathname must be relative to base (no leading '/').
-  function resolveUrl(
-    pathname: string,
-    pagesSet: DevPagesSet,
-  ): {
-    sourceFile?: string;
-    data?: TransformData;
-    resolvedPathname?: string;
-  } | null {
+  function resolveUrl(pathname: string, pagesSet: DevPagesSet): ResolvedPage | null {
     if (pagesSet.virtualPages) {
       if (pagesSet.virtualPages.has(pathname)) {
         return {
@@ -380,7 +388,7 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
     return null; // no matches
   }
 
-  function findManagedPage(pathname: string) {
+  function findManagedPage(pathname: string): ManagedPage | null {
     for (const pagesSet of devPagesSets) {
       const resolved = resolveUrl(pathname, pagesSet);
       if (resolved) {
@@ -472,6 +480,84 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
       error: (msg: string) => config.logger.error(msg, { timestamp: true }),
     } as unknown as MinimalPluginContextWithoutEnvironment;
 
+    /** The page file `pathname` is served from: a managed page's own,
+     * an `.html` path as it is, or the clean form's `.html` or `index.html`
+     * where that file exists; null where none is. */
+    const canonicalOf = (
+      pathname: string,
+      managed: ManagedPage | null,
+    ): string | null => {
+      if (managed) return managed.resolved.resolvedPathname ?? pathname;
+      if (pathname.endsWith(".html")) return pathname;
+      const html = `${pathname.replace(/\/$/, "") || "/index"}.html`;
+      return checkFileExists(html) ? html : null;
+    };
+
+    /** Redirect /foo.html to its clean form /foo; whether it did. */
+    const redirectedToClean = (
+      pathname: string,
+      url: URL,
+      req: Connect.IncomingMessage,
+      res: ServerResponse,
+    ): boolean => {
+      const cleaned = cleanUrl(pathname);
+      if (cleaned === pathname) return false;
+      const targetPath = base + cleaned;
+      if (targetPath === url.pathname) return false;
+      const newUrl = new URL(String(req.url), "http://origin-unused");
+      newUrl.pathname = targetPath;
+      res.statusCode = 308;
+      res.setHeader("Location", newUrl.pathname + newUrl.search + newUrl.hash);
+      res.end();
+      return true;
+    };
+
+    /** In dev, render managed page `managed` on the fly. */
+    const renderManaged = (
+      managed: ManagedPage,
+      pathname: string,
+      originalReqUrl: string,
+      req: Connect.IncomingMessage,
+      res: ServerResponse,
+    ): void => {
+      const { data, sourceFile, resolvedPathname } = managed.resolved;
+      const urlPathname = resolvedPathname ?? pathname;
+      if (debug) {
+        config.logger.info(
+          `responding to ${req.url} with ${sourceFile ?? "virtual page"} (${urlPathname})`,
+          { timestamp: true },
+        );
+      }
+      const transforms = managed.pagesSet.transforms
+        ? [...managed.pagesSet.transforms]
+        : [defaultTransform];
+      if (managed.pagesSet.entryPoint) {
+        transforms.push(transformIndexHtml);
+      }
+      renderPage(
+        pathname,
+        transforms,
+        pluginContextProxy,
+        { ...data, originalUrl: originalReqUrl },
+        sourceFile,
+        (watchFile) => addDependency?.(watchFile, pathname),
+      )
+        .then((html) => {
+          if (managed.pagesSet.entryPoint) {
+            res.setHeader("Content-Type", "text/html");
+          }
+          res.statusCode = 200;
+          res.end(html);
+        })
+        .catch((err) => {
+          res.statusCode = 500;
+          res.end(`Error rendering page: ${err}`);
+          config.logger.error(`error rendering ${urlPathname}: ${err}`, {
+            timestamp: true,
+          });
+        });
+    };
+
     return (req, res, next) => {
       if (!req.url) {
         return next();
@@ -495,86 +581,27 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
         return;
       }
 
-      // Resolve the page: canonical, clean, or index.
       const managed = findManagedPage(pathname);
-      const canonical = managed
-        ? (managed.resolved.resolvedPathname ?? pathname)
-        : pathname.endsWith(".html")
-          ? pathname
-          : checkFileExists(`${pathname.replace(/\/$/, "") || "/index"}.html`)
-            ? `${pathname.replace(/\/$/, "") || "/index"}.html`
-            : null;
-
+      const canonical = canonicalOf(pathname, managed);
       const isPage = managed || (canonical && checkFileExists(canonical));
+      if (!isPage || !canonical) return next();
+      if (redirectedToClean(pathname, url, req, res)) return;
 
-      if (isPage && canonical) {
-        // Redirect /foo.html to its clean form /foo.
-        const cleaned = cleanUrl(pathname);
-        if (cleaned !== pathname) {
-          const targetPath = base + cleaned;
-          if (targetPath !== url.pathname) {
-            const newUrl = new URL(req.url, "http://origin-unused");
-            newUrl.pathname = targetPath;
-            res.statusCode = 308;
-            res.setHeader("Location", newUrl.pathname + newUrl.search + newUrl.hash);
-            res.end();
-            return;
-          }
-        }
+      if (canonical !== pathname) {
+        const newUrl = new URL(req.url, "http://origin-unused");
+        newUrl.pathname = base + canonical;
+        req.url = newUrl.pathname + newUrl.search + newUrl.hash;
 
-        if (canonical !== pathname) {
-          const newUrl = new URL(req.url, "http://origin-unused");
-          newUrl.pathname = base + canonical;
-          req.url = newUrl.pathname + newUrl.search + newUrl.hash;
-
-          // If we're in preview, let Vite serve the rewritten URL from dist
-          if (!isDev) {
-            return next();
-          }
-        }
-
-        // In dev, render managed pages on the fly
-        if (isDev && managed) {
-          const { data, sourceFile, resolvedPathname } = managed.resolved;
-          const urlPathname = resolvedPathname ?? pathname;
-          if (debug) {
-            config.logger.info(
-              `responding to ${req.url} with ${sourceFile ?? "virtual page"} (${urlPathname})`,
-              { timestamp: true },
-            );
-          }
-          const transforms = managed.pagesSet.transforms
-            ? [...managed.pagesSet.transforms]
-            : [defaultTransform];
-          if (managed.pagesSet.entryPoint) {
-            transforms.push(transformIndexHtml);
-          }
-          renderPage(
-            pathname,
-            transforms,
-            pluginContextProxy,
-            { ...data, originalUrl: originalReqUrl },
-            sourceFile,
-            (watchFile) => addDependency?.(watchFile, pathname),
-          )
-            .then((html) => {
-              if (managed.pagesSet.entryPoint) {
-                res.setHeader("Content-Type", "text/html");
-              }
-              res.statusCode = 200;
-              res.end(html);
-            })
-            .catch((err) => {
-              res.statusCode = 500;
-              res.end(`Error rendering page: ${err}`);
-              config.logger.error(`error rendering ${urlPathname}: ${err}`, {
-                timestamp: true,
-              });
-            });
-          return;
+        // If we're in preview, let Vite serve the rewritten URL from dist
+        if (!isDev) {
+          return next();
         }
       }
 
+      if (isDev && managed) {
+        renderManaged(managed, pathname, originalReqUrl, req, res);
+        return;
+      }
       next();
     };
   };

@@ -167,8 +167,6 @@ export function generateLoop(
   board.fill(FACE_GRAY, 0, numFaces);
 
   // Per-face score record: white/black score plus a fixed random field.
-  const whiteScore = new Int32Array(numFaces);
-  const blackScore = new Int32Array(numFaces);
   const random = new Float64Array(numFaces); // 31-bit values fit exactly
   for (let i = 0; i < numFaces; i++) {
     random[i] = randomBits(rng, 31);
@@ -179,98 +177,129 @@ export function generateLoop(
   board[seed] = FACE_WHITE;
   bias?.colored(board, seed);
 
-  // Candidate sets, sorted by (score desc, random asc, index asc). The
-  // comparator reads the *current* score arrays; the delete-before-rescore
-  // discipline (mirroring del234/add234) keeps the invariant.
-  const cmp =
-    (score: Int32Array) =>
-    (a: number, b: number): number => {
-      const r = score[b] - score[a];
-      if (r) return r;
-      if (random[a] < random[b]) return -1;
-      if (random[a] > random[b]) return 1;
-      return a - b;
-    };
-  const lightable = new SortedMultiset<number>(cmp(whiteScore));
-  const darkable = new SortedMultiset<number>(cmp(blackScore));
-
+  const candidates = new LoopCandidates(g, board, random);
   // Initialize both candidate lists (needs the full colorability check —
   // the grid keeps no list of the infinite face's neighbors).
-  for (let i = 0; i < numFaces; i++) {
-    if (board[i] !== FACE_GRAY) continue;
-    if (canColorFace(g, board, i, FACE_BLACK)) {
-      blackScore[i] = faceScore(board, g.faces[i], FACE_BLACK);
-      darkable.add(i);
+  for (let i = 0; i < numFaces; i++) if (board[i] === FACE_GRAY) candidates.rescore(i);
+  growLoop(board, rng, candidates, bias);
+  growTendrils(g, board, rng);
+}
+
+/**
+ * The gray faces that may be colored white (`lightable`) and black
+ * (`darkable`), each sorted by (score desc, random asc, index asc). The
+ * comparator reads the *current* score arrays; the delete-before-rescore
+ * discipline (mirroring del234/add234) keeps the invariant.
+ */
+class LoopCandidates {
+  readonly lightable: SortedMultiset<number>;
+  readonly darkable: SortedMultiset<number>;
+  private readonly whiteScore: Int32Array;
+  private readonly blackScore: Int32Array;
+
+  constructor(
+    private readonly g: Grid,
+    private readonly board: Int8Array,
+    random: Float64Array,
+  ) {
+    this.whiteScore = new Int32Array(g.numFaces);
+    this.blackScore = new Int32Array(g.numFaces);
+    const cmp =
+      (score: Int32Array) =>
+      (a: number, b: number): number => {
+        const r = score[b] - score[a];
+        if (r) return r;
+        if (random[a] < random[b]) return -1;
+        if (random[a] > random[b]) return 1;
+        return a - b;
+      };
+    this.lightable = new SortedMultiset<number>(cmp(this.whiteScore));
+    this.darkable = new SortedMultiset<number>(cmp(this.blackScore));
+  }
+
+  /** Recompute gray face `fi`'s colorability and scores: remove-then-add
+   * (even if still colorable) to keep sort order. */
+  rescore(fi: number): void {
+    const { g, board } = this;
+    const f = g.faces[fi];
+    this.lightable.delete(fi);
+    if (canColorFace(g, board, fi, FACE_WHITE)) {
+      this.whiteScore[fi] = faceScore(board, f, FACE_WHITE);
+      this.lightable.add(fi);
     }
-    if (canColorFace(g, board, i, FACE_WHITE)) {
-      whiteScore[i] = faceScore(board, g.faces[i], FACE_WHITE);
-      lightable.add(i);
+    this.darkable.delete(fi);
+    if (canColorFace(g, board, fi, FACE_BLACK)) {
+      this.blackScore[fi] = faceScore(board, f, FACE_BLACK);
+      this.darkable.add(fi);
     }
   }
 
-  // Color faces one at a time until none is colorable.
-  while (true) {
-    const cLight = lightable.size;
-    const cDark = darkable.size;
-    if (cLight === 0 && cDark === 0) break; // no more faces we can use
-
-    const color = randomUpto(rng, 2) ? FACE_WHITE : FACE_BLACK;
-    const facesToPick = color === FACE_WHITE ? lightable : darkable;
-
-    let i = facesToPick.get(0);
-    if (bias) {
-      // Pick the face the bias likes best, breaking ties by the sorted
-      // order (replace only on strictly-greater, matching C's `> bestscore`).
-      let bestScore = 0;
-      for (let k = 0; k < facesToPick.size; k++) {
-        const fi = facesToPick.get(k);
-        const score = bias.score(board, fi, color);
-        if (k === 0 || score > bestScore) {
-          bestScore = score;
-          i = fi;
-        }
-      }
-    }
-
-    board[i] = color;
-    bias?.colored(board, i);
-
-    // Remove the newly-colored face from both lists.
-    lightable.delete(i);
-    darkable.delete(i);
-
-    // Recompute colorability/scores of every face touching the one we just
-    // colored (edge or corner). Iterate its corners, then each corner's faces.
-    const curFace = g.faces[i];
+  /** Take colored face `i` off both lists, and rescore every gray face
+   * touching it (edge or corner): its corners, then each corner's faces. */
+  colored(i: number): void {
+    this.lightable.delete(i);
+    this.darkable.delete(i);
+    const curFace = this.g.faces[i];
     for (let ci = 0; ci < curFace.order; ci++) {
       const d = curFace.dots[ci];
       if (d === null) continue;
       for (let cj = 0; cj < d.order; cj++) {
         const f = d.faces[cj];
         if (f === null || f === curFace) continue;
-        if (faceColor(board, f) !== FACE_GRAY) continue;
-        const fi = f.index;
-        // Remove-then-add (even if still colorable) to keep sort order.
-        lightable.delete(fi);
-        if (canColorFace(g, board, fi, FACE_WHITE)) {
-          whiteScore[fi] = faceScore(board, f, FACE_WHITE);
-          lightable.add(fi);
-        }
-        darkable.delete(fi);
-        if (canColorFace(g, board, fi, FACE_BLACK)) {
-          blackScore[fi] = faceScore(board, f, FACE_BLACK);
-          darkable.add(fi);
-        }
+        if (faceColor(this.board, f) !== FACE_GRAY) continue;
+        this.rescore(f.index);
       }
     }
   }
+}
 
-  // The tendril / random-flip pass needs a shuffled list of all faces.
+/** Color faces one at a time until none is colorable. */
+function growLoop(
+  board: Int8Array,
+  rng: RandomState,
+  candidates: LoopCandidates,
+  bias?: LoopgenBias,
+): void {
+  const { lightable, darkable } = candidates;
+  while (lightable.size > 0 || darkable.size > 0) {
+    const color = randomUpto(rng, 2) ? FACE_WHITE : FACE_BLACK;
+    const facesToPick = color === FACE_WHITE ? lightable : darkable;
+    const i = bias ? favoredFace(board, facesToPick, color, bias) : facesToPick.get(0);
+    board[i] = color;
+    bias?.colored(board, i);
+    candidates.colored(i);
+  }
+}
+
+/** The face of `faces` the bias likes best for `color`, breaking ties by the
+ * sorted order (replace only on strictly-greater, matching C's
+ * `> bestscore`). */
+function favoredFace(
+  board: Int8Array,
+  faces: SortedMultiset<number>,
+  color: number,
+  bias: LoopgenBias,
+): number {
+  let i = faces.get(0);
+  let bestScore = 0;
+  for (let k = 0; k < faces.size; k++) {
+    const fi = faces.get(k);
+    const score = bias.score(board, fi, color);
+    if (k === 0 || score > bestScore) {
+      bestScore = score;
+      i = fi;
+    }
+  }
+  return i;
+}
+
+/** Grow 'tendrils' (flip a face adjacent to exactly one opposite-colored
+ * face) until no flip occurs, then make one final random pass, over one
+ * shuffled list of all faces. */
+function growTendrils(g: Grid, board: Int8Array, rng: RandomState): void {
+  const numFaces = g.numFaces;
   const faceList = Array.from({ length: numFaces }, (_, i) => i);
   shuffle(faceList, rng);
-
-  // Normal passes grow 'tendrils' (flip a face adjacent to exactly one
-  // opposite-colored face) until no flip occurs, then one final random pass.
   let doRandomPass = false;
   const pass = retryLimit("loopgen: tendril passes");
   while (true) {
@@ -279,14 +308,12 @@ export function generateLoop(
     for (let idx = 0; idx < numFaces; idx++) {
       const jf = faceList[idx];
       const opp = board[jf] === FACE_WHITE ? FACE_BLACK : FACE_WHITE;
-      if (canColorFace(g, board, jf, opp)) {
-        const face = g.faces[jf];
-        if (doRandomPass) {
-          if (randomUpto(rng, 10) === 0) board[jf] = opp;
-        } else if (faceNumNeighbors(board, face, opp) === 1) {
-          board[jf] = opp;
-          flipped = true;
-        }
+      if (!canColorFace(g, board, jf, opp)) continue;
+      if (doRandomPass) {
+        if (randomUpto(rng, 10) === 0) board[jf] = opp;
+      } else if (faceNumNeighbors(board, g.faces[jf], opp) === 1) {
+        board[jf] = opp;
+        flipped = true;
       }
     }
     if (doRandomPass) break;

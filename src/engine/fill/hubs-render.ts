@@ -548,30 +548,7 @@ export function hubsRender<C extends Clues<C>>(
     for (let y = 0; y < h - 1; y++)
       for (let x = 0; x < w - 1; x++) {
         const i = y * w + x;
-        // Down and right from this square (1), or down and left from the
-        // square beside it (3).
-        const down =
-          spokeOf(hubs.spokes[i], 1) === SPOKE_LINE
-            ? 1
-            : spokeOf(hubs.spokes[i + 1], 3) === SPOKE_LINE
-              ? 3
-              : 0;
-        const hinted =
-          down !== 0
-            ? 0
-            : own.hint.packed[i] & (1 << 1)
-              ? 1
-              : own.hint.packed[i + 1] & (1 << 3)
-                ? 3
-                : 0;
-        const wrong =
-          down !== 0 && (own.wrong.packed[down === 1 ? i : i + 1] & (1 << down)) !== 0;
-        const key =
-          down !== 0
-            ? down | (wrong ? CORNER_WRONG : 0)
-            : hinted !== 0
-              ? hinted | CORNER_HINT
-              : 0;
+        const { down, hinted, wrong, key } = cornerOf(own, hubs, i);
         if (!own.corners.changed(i, key)) continue;
 
         const box = {
@@ -594,6 +571,30 @@ export function hubsRender<C extends Clues<C>>(
         dr.unclip();
       }
   }
+}
+
+/** The diagonal through the grid corner below and right of square `i`:
+ * down and right from the square (1), or down and left from the square
+ * beside it (3), or 0 where none is drawn; the direction a hint asks for one
+ * where none is; whether the drawn one is wrong; and the corner's key. */
+function cornerOf(
+  own: HubsDraw,
+  hubs: Hubs,
+  i: number,
+): { down: number; hinted: number; wrong: boolean; key: number } {
+  const down =
+    spokeOf(hubs.spokes[i], 1) === SPOKE_LINE
+      ? 1
+      : spokeOf(hubs.spokes[i + 1], 3) === SPOKE_LINE
+        ? 3
+        : 0;
+  if (down !== 0) {
+    const wrong = (own.wrong.packed[down === 1 ? i : i + 1] & (1 << down)) !== 0;
+    return { down, hinted: 0, wrong, key: down | (wrong ? CORNER_WRONG : 0) };
+  }
+  const hinted =
+    own.hint.packed[i] & (1 << 1) ? 1 : own.hint.packed[i + 1] & (1 << 3) ? 3 : 0;
+  return { down, hinted, wrong: false, key: hinted !== 0 ? hinted | CORNER_HINT : 0 };
 }
 
 /** The board as text: the numbers, with `-`, `|`, `\` and `/` for the drawn

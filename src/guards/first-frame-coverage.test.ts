@@ -24,53 +24,67 @@ import {
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { renderScenario } from "../engine/testing/render-scenario.ts";
 
+type Paint = (x: number, y: number) => void;
+
 function unpaintedPixels(ops: readonly DrawOp[], w: number, h: number): number {
   const painted = new Uint8Array(w * h);
-  const paint = (x: number, y: number) => {
+  const paint: Paint = (x, y) => {
     if (x >= 0 && y >= 0 && x < w && y < h) painted[y * w + x] = 1;
   };
   for (const op of ops) {
     if (op.op === "rect") {
       for (let y = op.y; y < op.y + op.h; y++)
         for (let x = op.x; x < op.x + op.w; x++) paint(x, y);
-    } else if (op.op === "line") {
-      const steps = Math.max(Math.abs(op.x2 - op.x1), Math.abs(op.y2 - op.y1), 1);
-      const t = Math.max(1, Math.round(op.thickness));
-      for (let i = 0; i <= steps; i++) {
-        const x = Math.round(op.x1 + ((op.x2 - op.x1) * i) / steps) - (t >> 1);
-        const y = Math.round(op.y1 + ((op.y2 - op.y1) * i) / steps) - (t >> 1);
-        for (let dy = 0; dy < t; dy++)
-          for (let dx = 0; dx < t; dx++) paint(x + dx, y + dy);
-      }
-    } else if (op.op === "circle" && op.fill >= 0) {
-      for (let y = op.cy - op.r; y <= op.cy + op.r; y++)
-        for (let x = op.cx - op.r; x <= op.cx + op.r; x++)
-          if ((x - op.cx) ** 2 + (y - op.cy) ** 2 <= op.r ** 2) paint(x, y);
-    } else if (op.op === "polygon" && op.fill >= 0) {
-      const pts = op.points;
-      const ys = pts.map((p) => p[1]);
-      const xs = pts.map((p) => p[0]);
-      for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
-        for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
-          // Even-odd test at the pixel's center.
-          let inside = false;
-          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-            const [xi, yi] = pts[i];
-            const [xj, yj] = pts[j];
-            if (
-              yi > y + 0.5 !== yj > y + 0.5 &&
-              x + 0.5 < ((xj - xi) * (y + 0.5 - yi)) / (yj - yi) + xi
-            ) {
-              inside = !inside;
-            }
-          }
-          if (inside) paint(x, y);
-        }
-    }
+    } else if (op.op === "line") paintLine(op, paint);
+    else if (op.op === "circle" && op.fill >= 0) paintCircle(op, paint);
+    else if (op.op === "polygon" && op.fill >= 0) paintPolygon(op.points, paint);
   }
   let bare = 0;
   for (const p of painted) if (!p) bare++;
   return bare;
+}
+
+function paintLine(op: Extract<DrawOp, { op: "line" }>, paint: Paint): void {
+  const steps = Math.max(Math.abs(op.x2 - op.x1), Math.abs(op.y2 - op.y1), 1);
+  const t = Math.max(1, Math.round(op.thickness));
+  for (let i = 0; i <= steps; i++) {
+    const x = Math.round(op.x1 + ((op.x2 - op.x1) * i) / steps) - (t >> 1);
+    const y = Math.round(op.y1 + ((op.y2 - op.y1) * i) / steps) - (t >> 1);
+    for (let dy = 0; dy < t; dy++) for (let dx = 0; dx < t; dx++) paint(x + dx, y + dy);
+  }
+}
+
+function paintCircle(op: Extract<DrawOp, { op: "circle" }>, paint: Paint): void {
+  for (let y = op.cy - op.r; y <= op.cy + op.r; y++)
+    for (let x = op.cx - op.r; x <= op.cx + op.r; x++)
+      if ((x - op.cx) ** 2 + (y - op.cy) ** 2 <= op.r ** 2) paint(x, y);
+}
+
+function paintPolygon(
+  pts: Extract<DrawOp, { op: "polygon" }>["points"],
+  paint: Paint,
+): void {
+  const ys = pts.map((p) => p[1]);
+  const xs = pts.map((p) => p[0]);
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
+      if (insidePolygon(pts, x + 0.5, y + 0.5)) paint(x, y);
+}
+
+/** The even-odd test at `(px, py)`. */
+function insidePolygon(
+  pts: Extract<DrawOp, { op: "polygon" }>["points"],
+  px: number,
+  py: number,
+): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)
+      inside = !inside;
+  }
+  return inside;
 }
 
 describe("first-frame coverage", () => {

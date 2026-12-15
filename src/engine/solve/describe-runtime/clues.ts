@@ -330,7 +330,21 @@ function fitsOf(
   const k = R.length;
   const bit = 1 << v;
   const stride = n + 1;
-  const size = (k + 1) * stride;
+  growFitScratch(n, (k + 1) * stride);
+  runEnds(masks, n, bit, R);
+  if (!reachForward(n, k)) {
+    out?.fill(0, 0, n);
+    return false;
+  }
+  if (out === null) return true;
+  reachBackward(n, k);
+  projectFits(masks, n, bit, R, out);
+  return true;
+}
+
+/** Grow the scratch tables to a line of `n` squares and a place table of
+ * `size`. */
+function growFitScratch(n: number, size: number): void {
   if (fitFrom.length < size) {
     fitFrom = new Uint8Array(size * 2);
     fitTo = new Uint8Array(size * 2);
@@ -341,23 +355,32 @@ function fitsOf(
     fitCover = new Int32Array((n + 1) * 2);
   }
   if (fitEnd.length < size) fitEnd = new Int32Array(size * 2);
+}
+
+/** Fill `fitEnd` with where the j-th run from place i leads: its squares all
+ * may hold `bit`'s value, and the square after it, if any, may hold another
+ * value; -1 where it cannot. `fitClear` says which squares can hold another
+ * value. */
+function runEnds(
+  masks: Int32Array,
+  n: number,
+  bit: number,
+  R: ArrayLike<number>,
+): void {
   const blocked = fitBlocked;
   const clear = fitClear;
-  // How many squares before each place cannot hold `v`, and whether each
-  // square can hold another value.
+  const stride = n + 1;
+  // How many squares before each place cannot hold the value.
   blocked[0] = 0;
   for (let i = 0; i < n; i++) {
     blocked[i + 1] = blocked[i] + ((masks[i] & bit) === 0 ? 1 : 0);
     clear[i] = (masks[i] & ~bit) !== 0 ? 1 : 0;
   }
-  // Where the j-th run from place i leads: its squares all may hold `v`, and
-  // the square after it, if any, may hold another value; -1 where it cannot.
-  const end = fitEnd;
-  for (let j = 0; j < k; j++) {
+  for (let j = 0; j < R.length; j++) {
     const r = R[j];
     for (let i = 0; i < n; i++) {
       const e = i + r;
-      end[j * stride + i] =
+      fitEnd[j * stride + i] =
         r <= 0 || e > n || blocked[e] - blocked[i] > 0
           ? -1
           : e === n
@@ -367,47 +390,68 @@ function fitsOf(
               : -1;
     }
   }
+}
+
+/** Mark in `fitFrom` every place a filling's prefix reaches, and say
+ * whether one reaches the line's end with all `k` runs placed. */
+function reachForward(n: number, k: number): boolean {
+  const stride = n + 1;
   const from = fitFrom;
-  const to = fitTo;
-  from.fill(0, 0, size);
-  to.fill(0, 0, size);
+  from.fill(0, 0, (k + 1) * stride);
   from[0] = 1;
   for (let j = 0; j <= k; j++)
     for (let i = 0; i < n; i++) {
       if (!from[j * stride + i]) continue;
-      if (clear[i]) from[j * stride + i + 1] = 1;
+      if (fitClear[i]) from[j * stride + i + 1] = 1;
       if (j < k) {
-        const e = end[j * stride + i];
+        const e = fitEnd[j * stride + i];
         if (e >= 0) from[(j + 1) * stride + e] = 1;
       }
     }
-  if (!from[k * stride + n]) {
-    out?.fill(0, 0, n);
-    return false;
-  }
-  if (out === null) return true;
+  return from[k * stride + n] === 1;
+}
+
+/** Mark in `fitTo` every place from which a filling's suffix reaches the
+ * line's end with the runs after it placed. */
+function reachBackward(n: number, k: number): void {
+  const stride = n + 1;
+  const to = fitTo;
+  to.fill(0, 0, (k + 1) * stride);
   to[k * stride + n] = 1;
   for (let j = k; j >= 0; j--)
     for (let i = n - 1; i >= 0; i--) {
-      let reach = clear[i] === 1 && to[j * stride + i + 1] === 1;
+      let reach = fitClear[i] === 1 && to[j * stride + i + 1] === 1;
       if (!reach && j < k) {
-        const e = end[j * stride + i];
+        const e = fitEnd[j * stride + i];
         reach = e >= 0 && to[(j + 1) * stride + e] === 1;
       }
       if (reach) to[j * stride + i] = 1;
     }
-  // A square some run covers on a path through, counted by where each such
-  // run starts and ends; a square a path passes clear.
+}
+
+/** Give each square's place in `out` the values it takes on some path
+ * through: a square some run covers, counted by where each such run starts
+ * and ends, takes `bit`'s value, and a square a path passes clear takes its
+ * others. */
+function projectFits(
+  masks: Int32Array,
+  n: number,
+  bit: number,
+  R: ArrayLike<number>,
+  out: Int32Array,
+): void {
+  const k = R.length;
+  const stride = n + 1;
   const cover = fitCover;
   cover.fill(0, 0, n + 1);
   out.fill(0, 0, n);
   for (let j = 0; j <= k; j++)
     for (let i = 0; i < n; i++) {
-      if (!from[j * stride + i]) continue;
-      if (clear[i] && to[j * stride + i + 1]) out[i] |= masks[i] & ~bit;
+      if (!fitFrom[j * stride + i]) continue;
+      if (fitClear[i] && fitTo[j * stride + i + 1]) out[i] |= masks[i] & ~bit;
       if (j === k) continue;
-      const e = end[j * stride + i];
-      if (e < 0 || !to[(j + 1) * stride + e]) continue;
+      const e = fitEnd[j * stride + i];
+      if (e < 0 || !fitTo[(j + 1) * stride + e]) continue;
       const r = R[j];
       cover[i]++;
       cover[i + r]--;
@@ -418,5 +462,4 @@ function fitsOf(
     covered += cover[i];
     if (covered > 0) out[i] |= bit;
   }
-  return true;
 }

@@ -22,7 +22,7 @@ import {
   COL_HINT_OUTLINE,
 } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
-import { CELL, NOTE, stepMarks } from "../contract/hint-words.ts";
+import { CELL, NOTE, type StepMarks, stepMarks } from "../contract/hint-words.ts";
 import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
 import { drawStrike, glyphFont } from "../render/draw.ts";
 import { liveErrors } from "../render/live-errors.ts";
@@ -141,6 +141,95 @@ function bandsOf(selected: boolean, role: number, ts: number): Band[] {
   return out;
 }
 
+/** The borders between parts on square `s`'s top and left, at `tile`,
+ * and its top left corner where any border meets it. */
+function drawBorders(dr: GameDrawing, g: PartsGeometry, s: number, tile: Rect): void {
+  const { w } = g;
+  const x = s % w;
+  const y = Math.floor(s / w);
+  const { x: px, y: py, w: ts } = tile;
+  const at = (t: number, sx: number, sy: number) => partAt(g, t, sy * w + sx);
+  if (x === 0 || at(RIGHT, x - 1, y) !== at(LEFT, x, y))
+    dr.drawRect({ x: px, y: py, w: 1, h: ts }, COL_INK);
+  if (y === 0 || at(BOTTOM, x, y - 1) !== at(TOP, x, y))
+    dr.drawRect({ x: px, y: py, w: ts, h: 1 }, COL_INK);
+  if (
+    x === 0 ||
+    y === 0 ||
+    at(RIGHT, x - 1, y - 1) !== at(TOP, x, y) ||
+    at(BOTTOM, x - 1, y - 1) !== at(LEFT, x, y)
+  )
+    dr.drawRect({ x: px, y: py, w: 1, h: 1 }, COL_INK);
+}
+
+/** A mistake: a red outline inset in `tile`, a square of the part. */
+function drawMistake(dr: GameDrawing, tile: Rect): void {
+  const { x: px, y: py, w: ts } = tile;
+  const inset = Math.max(1, Math.floor(ts / 12));
+  const t = Math.max(1, Math.floor(ts / 16));
+  const x0 = px + inset;
+  const y0 = py + inset;
+  const bw = ts - 2 * inset;
+  dr.drawRect({ x: x0, y: y0, w: bw, h: t }, COL_ERROR);
+  dr.drawRect({ x: x0, y: y0 + bw - t, w: bw, h: t }, COL_ERROR);
+  dr.drawRect({ x: x0, y: y0, w: t, h: bw }, COL_ERROR);
+  dr.drawRect({ x: x0 + bw - t, y: y0, w: t, h: bw }, COL_ERROR);
+}
+
+/** The square that takes the note-taking corner while notes are typed in
+ * part `p`: the part's first whose top left corner is the part's, where
+ * the corner shows whole, else its first. */
+function notesSquareOf(g: PartsGeometry, p: number): number {
+  const squares = Array.from({ length: g.w * g.h }, (_, s) => s);
+  return (
+    squares.find((s) => partAt(g, TOP, s) === p && partAt(g, LEFT, s) === p) ??
+    squares.find((s) => partAt(g, TOP, s) === p || partAt(g, BOTTOM, s) === p) ??
+    -1
+  );
+}
+
+/** Each square's error word: a diamond on each border of `pairs`, the
+ * pairs of parts the rules say clash, on every square its point touches. */
+function borderErrors(
+  g: PartsGeometry,
+  pairs: readonly (readonly [number, number])[],
+): Int32Array {
+  const { w, h, n } = g;
+  const errs = new Int32Array(w * h);
+  const mark = (sx: number, sy: number, bx: number, by: number) => {
+    if (sx >= 0 && sx < w && sy >= 0 && sy < h) errs[sy * w + sx] |= 1 << (by * 3 + bx);
+  };
+  for (const [a, c] of pairs) {
+    const at = g.borders.get(a * n + c);
+    if (at === undefined) continue;
+    const ex = Math.floor(at.x / 2);
+    const ey = Math.floor(at.y / 2);
+    const xo = at.x % 2;
+    const yo = at.y % 2;
+    mark(ex, ey, xo, yo);
+    if (xo === 0) mark(ex - 1, ey, 2, yo);
+    if (yo === 0) mark(ex, ey - 1, xo, 2);
+    if (xo === 0 && yo === 0) mark(ex - 1, ey - 1, 2, 2);
+  }
+  return errs;
+}
+
+/** The hint's role for each of `n` parts, a ring winning over an outline,
+ * the parts it rings, and the notes it strikes where the board takes notes. */
+function hintRoles(
+  marks: StepMarks,
+  n: number,
+  noted: boolean,
+): { role: Uint8Array; struck: Uint8Array; ringed: number[] } {
+  const role = new Uint8Array(n);
+  const struck = new Uint8Array(n);
+  for (const c of marks.of("outline", CELL)) role[c.x] = EVIDENCE;
+  const ringed = marks.of("ring", CELL).map((c) => c.x);
+  for (const p of ringed) role[p] = TARGET;
+  if (noted) for (const m of marks.of("strike", NOTE)) struck[m.x] |= 1 << (m.n - 1);
+  return { role, struck, ringed };
+}
+
 /** Where a board of parts lies on its squares, which its drawing and its
  * input both read: one board is drawn and pressed frame after frame, so a
  * board's geometry is made once, from its clues. */
@@ -256,8 +345,32 @@ export function partsRender<C extends Clues<C>>(
       COL_INK,
     );
 
-    // The notes, a value a row, each in its column of a 5 by 5 formation,
-    // on the triangle it falls in; none on the diagonal of a split square.
+    drawNotes(dr, g, s, tile, key, hint);
+    drawBorders(dr, g, s, tile);
+    drawErrors(dr, errs, tile);
+    if (key & NUMBERED) drawLabels(dr, g, s, ts);
+    if (key & MISTAKE) drawMistake(dr, tile);
+
+    // A hint's rings over the square, each the part of it this square holds.
+    for (const ring of rings)
+      dr.drawRing(ring.box, ring.clear, ring.thickness, { room: ring.room });
+
+    dr.unclip();
+    dr.drawUpdate(tile);
+  }
+
+  /** The notes, a value a row, each in its column of a 5 by 5 formation, on
+   * the triangle of square `s` it falls in; none on the diagonal of a split
+   * square. */
+  function drawNotes(
+    dr: GameDrawing,
+    g: PartsGeometry,
+    s: number,
+    tile: Rect,
+    key: number,
+    hint: number,
+  ): void {
+    const { x: px, y: py, w: ts } = tile;
     const top = partAt(g, TOP, s);
     for (let yo = 0; yo < NOTED; yo++) {
       const xo = (yo * 2 + 1) % 5;
@@ -288,63 +401,19 @@ export function partsRender<C extends Clues<C>>(
           slant: true,
         });
     }
+  }
 
-    // The borders between parts, on the square's top and left, and its top
-    // left corner where any border meets it.
-    const at = (t: number, sx: number, sy: number) => partAt(g, t, sy * w + sx);
-    if (x === 0 || at(RIGHT, x - 1, y) !== at(LEFT, x, y))
-      dr.drawRect({ x: px, y: py, w: 1, h: ts }, COL_INK);
-    if (y === 0 || at(BOTTOM, x, y - 1) !== at(TOP, x, y))
-      dr.drawRect({ x: px, y: py, w: ts, h: 1 }, COL_INK);
-    if (
-      x === 0 ||
-      y === 0 ||
-      at(RIGHT, x - 1, y - 1) !== at(TOP, x, y) ||
-      at(BOTTOM, x - 1, y - 1) !== at(LEFT, x, y)
-    )
-      dr.drawRect({ x: px, y: py, w: 1, h: 1 }, COL_INK);
-
-    // A live error's diamond, at each of the square's nine half points it
-    // reaches.
-    for (let yo = 0; yo < 3; yo++)
-      for (let xo = 0; xo < 3; xo++)
-        if (errs & (1 << (yo * 3 + xo)))
-          drawError(
-            dr,
-            ts,
-            Math.floor((px * 2 + ts * xo) / 2),
-            Math.floor((py * 2 + ts * yo) / 2),
-          );
-
-    // Each part's number, in every square its label point touches.
-    if (key & NUMBERED)
-      for (const p of new Set([top, partAt(g, BOTTOM, s)])) {
-        const xo = g.labels[p].x - 2 * x;
-        const yo = g.labels[p].y - 2 * y;
-        if (xo < 0 || xo > 2 || yo < 0 || yo > 2) continue;
-        const label = labelOf(g, p, ts, origin(ts));
-        dr.drawText(label.origin, label.options, COL_INK, String(p));
-      }
-
-    // A mistake: a red outline inset in every square of the part.
-    if (key & MISTAKE) {
-      const inset = Math.max(1, Math.floor(ts / 12));
-      const t = Math.max(1, Math.floor(ts / 16));
-      const x0 = px + inset;
-      const y0 = py + inset;
-      const bw = ts - 2 * inset;
-      dr.drawRect({ x: x0, y: y0, w: bw, h: t }, COL_ERROR);
-      dr.drawRect({ x: x0, y: y0 + bw - t, w: bw, h: t }, COL_ERROR);
-      dr.drawRect({ x: x0, y: y0, w: t, h: bw }, COL_ERROR);
-      dr.drawRect({ x: x0 + bw - t, y: y0, w: t, h: bw }, COL_ERROR);
+  /** Each part's number, in every square its label point touches. */
+  function drawLabels(dr: GameDrawing, g: PartsGeometry, s: number, ts: number): void {
+    const x = s % g.w;
+    const y = Math.floor(s / g.w);
+    for (const p of new Set([partAt(g, TOP, s), partAt(g, BOTTOM, s)])) {
+      const xo = g.labels[p].x - 2 * x;
+      const yo = g.labels[p].y - 2 * y;
+      if (xo < 0 || xo > 2 || yo < 0 || yo > 2) continue;
+      const label = labelOf(g, p, ts, origin(ts));
+      dr.drawText(label.origin, label.options, COL_INK, String(p));
     }
-
-    // A hint's rings over the square, each the part of it this square holds.
-    for (const ring of rings)
-      dr.drawRing(ring.box, ring.clear, ring.thickness, { room: ring.room });
-
-    dr.unclip();
-    dr.drawUpdate(tile);
   }
 
   /** A clash's diamond at `(x, y)`, with an exclamation mark drawn by hand,
@@ -371,6 +440,21 @@ export function partsRender<C extends Clues<C>>(
       { x: x - xext, y: y + yext - xext * 2 + 1, w: xext * 2 + 1, h: xext * 2 },
       COL_ERRTEXT,
     );
+  }
+
+  /** A live error's diamond, at each of the nine half points of `tile`
+   * that `errs` says it reaches. */
+  function drawErrors(dr: GameDrawing, errs: number, tile: Rect): void {
+    const { x: px, y: py, w: ts } = tile;
+    for (let yo = 0; yo < 3; yo++)
+      for (let xo = 0; xo < 3; xo++)
+        if (errs & (1 << (yo * 3 + xo)))
+          drawError(
+            dr,
+            ts,
+            Math.floor((px * 2 + ts * xo) / 2),
+            Math.floor((py * 2 + ts * yo) / 2),
+          );
   }
 
   /**
@@ -454,18 +538,8 @@ export function partsRender<C extends Clues<C>>(
       // first whose top left corner is the part's, where the corner shows
       // whole, else its first.
       const selected = ui.cursor.visible && !flash.winning ? ui.cursor.x : -1;
-      let notesSquare = -1;
-      if (selected >= 0 && ui.pencilMode === true) {
-        const squares = Array.from({ length: wh }, (_, s) => s);
-        notesSquare =
-          squares.find(
-            (s) => partAt(g, TOP, s) === selected && partAt(g, LEFT, s) === selected,
-          ) ??
-          squares.find(
-            (s) => partAt(g, TOP, s) === selected || partAt(g, BOTTOM, s) === selected,
-          ) ??
-          -1;
-      }
+      const notesSquare =
+        selected >= 0 && ui.pencilMode === true ? notesSquareOf(g, selected) : -1;
       const wrong = new Set((mistakes ?? []).map((m) => m.cell));
       const notesOf = (p: number): number =>
         b.values[p] !== 0 || b.pencil === null ? 0 : (b.pencil[p] >> 1) & 15;
@@ -489,36 +563,8 @@ export function partsRender<C extends Clues<C>>(
           (ui.largeNotes === true ? LARGE_NOTES : 0);
       }
 
-      // A diamond on each border the rules say is broken, on every square
-      // its point touches.
-      const errs = new Int32Array(wh);
-      for (const [a, c] of liveErrors(rules, b).pairs) {
-        const at = g.borders.get(a * n + c);
-        if (at === undefined) continue;
-        const ex = Math.floor(at.x / 2);
-        const ey = Math.floor(at.y / 2);
-        const xo = at.x % 2;
-        const yo = at.y % 2;
-        const mark = (sx: number, sy: number, bx: number, by: number) => {
-          if (sx >= 0 && sx < w && sy >= 0 && sy < h)
-            errs[sy * w + sx] |= 1 << (by * 3 + bx);
-        };
-        mark(ex, ey, xo, yo);
-        if (xo === 0) mark(ex - 1, ey, 2, yo);
-        if (yo === 0) mark(ex, ey - 1, xo, 2);
-        if (xo === 0 && yo === 0) mark(ex - 1, ey - 1, 2, 2);
-      }
-
-      // The hint's role for each part, a ring winning over an outline, and
-      // the notes it strikes.
-      const marks = stepMarks(hint);
-      const role = new Uint8Array(n);
-      const struck = new Uint8Array(n);
-      for (const c of marks.of("outline", CELL)) role[c.x] = EVIDENCE;
-      const ringed = marks.of("ring", CELL).map((c) => c.x);
-      for (const p of ringed) role[p] = TARGET;
-      if (b.pencil !== null)
-        for (const m of marks.of("strike", NOTE)) struck[m.x] |= 1 << (m.n - 1);
+      const errs = borderErrors(g, liveErrors(rules, b).pairs);
+      const { role, struck, ringed } = hintRoles(stepMarks(hint), n, b.pencil !== null);
       const rings = ringed.map((p) => ringOf(g, p, ts, ui.partNumbers === true));
       let ringKeys = drawnRings.get(ds);
       if (ringKeys === undefined) {

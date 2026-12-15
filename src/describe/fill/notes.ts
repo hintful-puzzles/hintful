@@ -49,57 +49,79 @@ export function notesOf(
     throw new CompileError(
       "play hintNotes: the notes are full, so the hint never reads a square with none",
     );
-  // The walk of notes names a step by the arm that held, each a rung the
-  // description gives the technique, or by its one rung.
-  if (notes)
-    for (const t of d.techniques) {
-      if (t.id.includes(".")) continue;
-      // A part played whole is written by the placement itself.
-      if (t.on !== null && !WALK_MAKES.has(t.kind ?? "") && p?.whole === undefined)
-        throw new CompileError(
-          `${t.id}: run on ${t.on === "place" ? "placing" : "striking"}, which the walk of notes never runs, so no hint would take its step: state it as a rung`,
-        );
-      if (t.says === null) {
-        const makes =
-          concludes(t.conclude, "place", env) || concludes(t.conclude, "strike", env);
-        if (makes && !WALK_MAKES.has(t.kind ?? ""))
-          throw new CompileError(
-            `${t.id}: states no says, and the walk of notes has no words for its step`,
-          );
-        continue;
-      }
-      const arms = t.says.variants.flatMap((v) => (v.name === null ? [] : [v.name]));
-      if (arms.length === 0 && t.rungs.length > 1)
-        throw new CompileError(
-          `${t.id}: its steps are recorded under one rung, and it has ${t.rungs.length}: arms named for them choose`,
-        );
-      for (const arm of arms)
-        if (t.rungs.length > 0 && !t.rungs.includes(arm))
-          throw new CompileError(
-            `${t.id}: a step of arm ${arm} is no rung of the technique's (${t.rungs.join(", ")})`,
-          );
-    }
-  for (const t of d.techniques) {
-    if (!notes && t.says?.byValue === true)
-      throw new CompileError(`${t.id}: says shown value, and the board keeps no notes`);
-    if (t.says?.whole !== true) continue;
-    if (!notes)
-      throw new CompileError(`${t.id}: says shown whole, and the board keeps no notes`);
-    // One move places the values, and culls nothing they rule out.
-    if ((json.space?.units ?? []).length > 0 || concludes(t.conclude, "strike", env))
-      throw new CompileError(
-        `${t.id}: says shown whole, and a value it places rules others out: a step placing them at once is a board's whose units are none, and whose technique only places`,
-      );
-  }
+  if (notes) for (const t of d.techniques) checkWalkNames(t, p, env);
+  for (const t of d.techniques) checkShown(t, json, notes, env);
   if (notes && p?.numbers === undefined)
     throw new CompileError(
       "marks: candidate notes are a board of numbers', and play has no `numbers`",
     );
+  if (!notes) checkNoNotes(json, d, env);
+  const distinctParts = notes ? distinctPartsOf(json, env) : [];
+  return { notes, fullNotes, distinctParts };
+}
+
+type Technique = Description["techniques"][number];
+
+/** The walk of notes names a step by the arm that held, each a rung the
+ * description gives the technique, or by its one rung: refuse technique `t`
+ * where it cannot. */
+function checkWalkNames(t: Technique, p: DescriptionJson["play"], env: Env): void {
+  if (t.id.includes(".")) return;
+  // A part played whole is written by the placement itself.
+  if (t.on !== null && !WALK_MAKES.has(t.kind ?? "") && p?.whole === undefined)
+    throw new CompileError(
+      `${t.id}: run on ${t.on === "place" ? "placing" : "striking"}, which the walk of notes never runs, so no hint would take its step: state it as a rung`,
+    );
+  if (t.says === null) {
+    const makes =
+      concludes(t.conclude, "place", env) || concludes(t.conclude, "strike", env);
+    if (makes && !WALK_MAKES.has(t.kind ?? ""))
+      throw new CompileError(
+        `${t.id}: states no says, and the walk of notes has no words for its step`,
+      );
+    return;
+  }
+  const arms = t.says.variants.flatMap((v) => (v.name === null ? [] : [v.name]));
+  if (arms.length === 0 && t.rungs.length > 1)
+    throw new CompileError(
+      `${t.id}: its steps are recorded under one rung, and it has ${t.rungs.length}: arms named for them choose`,
+    );
+  for (const arm of arms)
+    if (t.rungs.length > 0 && !t.rungs.includes(arm))
+      throw new CompileError(
+        `${t.id}: a step of arm ${arm} is no rung of the technique's (${t.rungs.join(", ")})`,
+      );
+}
+
+/** Refuse technique `t` saying a shown value or a shown whole where the
+ * board keeps no notes, and a shown whole where a value it places rules
+ * others out. */
+function checkShown(
+  t: Technique,
+  json: DescriptionJson,
+  notes: boolean,
+  env: Env,
+): void {
+  if (!notes && t.says?.byValue === true)
+    throw new CompileError(`${t.id}: says shown value, and the board keeps no notes`);
+  if (t.says?.whole !== true) return;
+  if (!notes)
+    throw new CompileError(`${t.id}: says shown whole, and the board keeps no notes`);
+  // One move places the values, and culls nothing they rule out.
+  if ((json.space?.units ?? []).length > 0 || concludes(t.conclude, "strike", env))
+    throw new CompileError(
+      `${t.id}: says shown whole, and a value it places rules others out: a step placing them at once is a board's whose units are none, and whose technique only places`,
+    );
+}
+
+/** Refuse what reads or shows notes on a board that keeps none. */
+function checkNoNotes(json: DescriptionJson, d: Description, env: Env): void {
+  const p = json.play;
   // A board of numbers with no notes shows no strike, so a technique that only
   // strikes is made and never said: the walk takes its firing and shows no
   // step (`stepGroups`), and words for one would never be read. What it rules
   // out, a player has to find by looking, as they do the numbers.
-  if (!notes && p?.numbers !== undefined)
+  if (p?.numbers !== undefined)
     for (const t of d.techniques)
       if (
         t.on === null &&
@@ -110,16 +132,14 @@ export function notesOf(
         throw new CompileError(
           `technique ${t.id}: it states says and only strikes, and a board of numbers shows a strike only in notes \`marks\` declares`,
         );
-  if (!notes && typeof p?.click === "object" && p.click.strike !== undefined)
+  if (typeof p?.click === "object" && p.click.strike !== undefined)
     throw new CompileError(
       "play click strike: it strikes a note, and `marks` declares none",
     );
-  if (!notes && p?.hintNotes !== undefined)
+  if (p?.hintNotes !== undefined)
     throw new CompileError(
       "play hintNotes: the hint reads notes, and `marks` declares none",
     );
-  const distinctParts = notes ? distinctPartsOf(json, env) : [];
-  return { notes, fullNotes, distinctParts };
 }
 
 /**

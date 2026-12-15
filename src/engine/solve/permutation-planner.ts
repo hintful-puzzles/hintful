@@ -962,18 +962,75 @@ function played(b: Board, e: Effect, spins: number): Board {
  * one, in the order they are played.
  */
 export function planByStage(puzzle: PermutationPuzzle): PermutationPlan {
-  const { spins, goal } = puzzle;
-  const lib = libraryFor(puzzle.generators, spins);
-  const size = lib.size;
-  let board: Board = {
-    values: Int32Array.from(puzzle.values),
-    turned: puzzle.turned ? Uint8Array.from(puzzle.turned) : new Uint8Array(size),
-  };
-  const segments: Segment[] = [];
+  return new StagePlanner(puzzle).plan();
+}
+
+/** A way on from a board: the stage it reaches and the moves it costs, and
+ * the remainder played first, if any. Its rank is (reach, cost). */
+interface WayOn {
+  reach: number;
+  cost: number;
+  rest: Sequence | null;
+}
+
+/** One plan in the making: the board as the plan so far leaves it, and the
+ * plan's segments. */
+class StagePlanner {
+  private readonly lib: Library;
+  private readonly spins: number;
+  private readonly goal: PermutationPuzzle["goal"];
+  private readonly size: number;
+  /** Where pieces repeat a value, a remainder can rebuild a finished cell
+   * with another piece of its value: it may start anywhere. */
+  private readonly identical: boolean;
+  private board: Board;
+  private readonly segments: Segment[] = [];
+
+  constructor(puzzle: PermutationPuzzle) {
+    this.spins = puzzle.spins;
+    this.goal = puzzle.goal;
+    this.lib = libraryFor(puzzle.generators, puzzle.spins);
+    this.size = this.lib.size;
+    this.board = {
+      values: Int32Array.from(puzzle.values),
+      turned: puzzle.turned
+        ? Uint8Array.from(puzzle.turned)
+        : new Uint8Array(this.size),
+    };
+    this.identical = new Set(puzzle.goal).size < this.size;
+  }
+
+  plan(): PermutationPlan {
+    const { size, segments } = this;
+    let learned = false;
+    for (let guard = 0; guard < 4 * size * size; guard++) {
+      const done = this.prefix(this.board, null, 0);
+      if (done === size) return { segments, solves: true };
+      const best = this.bestWayOn(done);
+      if (best.reach < 0) {
+        // The library holds no way on from here: learn one for this stage's
+        // piece, and plan again. At most once a plan, and only where it has
+        // nothing yet to offer: the moves so far are a plan, and the hint
+        // asked at their end learns the next.
+        if (learned || segments.length > 0) return { segments, solves: false };
+        learned = true;
+        if (this.learnStage(done)) continue;
+        return { segments, solves: false };
+      }
+      let stage = done;
+      if (best.rest) {
+        stage = this.playRemainder(best.rest);
+        if (stage === size) return { segments, solves: true };
+      }
+      this.playStage(stage);
+    }
+    throw new Error("permutation-planner: the plan did not finish");
+  }
 
   /** How many cells, from the start, `e` leaves right on `b`; it is known to
    * leave the cells before `from` alone. */
-  const prefix = (b: Board, e: Effect | null, from: number): number => {
+  private prefix(b: Board, e: Effect | null, from: number): number {
+    const { size, goal, spins } = this;
     let c = from;
     for (; c < size; c++) {
       const s = e ? e.src[c] : c;
@@ -981,11 +1038,16 @@ export function planByStage(puzzle: PermutationPuzzle): PermutationPlan {
       if ((b.turned[s] + (e ? e.spin[c] : 0)) % spins !== 0) break;
     }
     return c;
-  };
+  }
 
-  /** The cheapest piece state for `stage` on `b` after `e`: any piece of the
-   * stage's value not yet among the finished cells. */
-  const stageState = (b: Board, e: Sequence | null, stage: number) => {
+  /** The cheapest piece state for `stage` on `b` after `e`: any piece of
+   * the stage's value not yet among the finished cells. */
+  private stageState(
+    b: Board,
+    e: Sequence | null,
+    stage: number,
+  ): { cost: number; at: number } {
+    const { size, goal, spins, lib } = this;
     let best = INF;
     let at = -1;
     for (let q = 0; q < size; q++) {
@@ -1000,21 +1062,21 @@ export function planByStage(puzzle: PermutationPuzzle): PermutationPlan {
       }
     }
     return { cost: best, at };
-  };
+  }
 
   /** `moves` played from `b` up to the first move that leaves every cell to
-   * `stage` right: a sequence's last moves can only put back pieces after the
-   * stage's, which the plan from there does not need. */
-  const cutAt = (
+   * `stage` right: a sequence's last moves can only put back pieces after
+   * the stage's, which the plan from there does not need. */
+  private cutAt(
     b: Board,
     moves: readonly Move[],
     roles: readonly Role[],
     stage: number,
-  ) => {
+  ): { moves: readonly Move[]; roles: readonly Role[]; board: Board } {
     let at = b;
     for (let k = 0; k < moves.length; k++) {
-      at = played(at, lib.moveEffect(moves[k]), spins);
-      if (prefix(at, null, 0) > stage)
+      at = played(at, this.lib.moveEffect(moves[k]), this.spins);
+      if (this.prefix(at, null, 0) > stage)
         return {
           moves: moves.slice(0, k + 1),
           roles: roles.slice(0, k + 1),
@@ -1022,114 +1084,123 @@ export function planByStage(puzzle: PermutationPuzzle): PermutationPlan {
         };
     }
     return { moves, roles, board: at };
-  };
+  }
 
-  // Where pieces repeat a value, a remainder can rebuild a finished cell with
-  // another piece of its value: it may start anywhere.
-  const identical = new Set(goal).size < size;
-  let learned = false;
+  /** The best way on from the board with `done` cells right: the direct
+   * plan, this stage's piece home, at rank (stage + 1, cost), unless a
+   * remainder that restores the prefix or carries the piece ranks higher;
+   * a reach of -1 where there is none. */
+  private bestWayOn(done: number): WayOn {
+    const direct = this.stageState(this.board, null, done);
+    let best: WayOn = {
+      reach: direct.cost < INF ? done + 1 : -1,
+      cost: direct.cost,
+      rest: null,
+    };
+    for (const r of this.remaindersFrom(done)) {
+      const way = this.remainderWay(r, done);
+      if (
+        way !== null &&
+        (way.reach > best.reach || (way.reach === best.reach && way.cost < best.cost))
+      )
+        best = way;
+    }
+    return best;
+  }
 
-  for (let guard = 0; guard < 4 * size * size; guard++) {
-    const done = prefix(board, null, 0);
-    if (done === size) return { segments, solves: true };
-
-    // The direct plan: this stage's piece home. Its rank is (stage + 1, cost).
-    const direct = stageState(board, null, done);
-    let bestReach = direct.cost < INF ? done + 1 : -1;
-    let bestCost = direct.cost;
-    let bestRest: Sequence | null = null;
-
-    // A remainder first, where one restores the prefix or carries the piece.
+  /** The remainders worth trying with `done` cells right: those that fix
+   * the stage, those that move a piece of its value, and where pieces repeat
+   * a value, any that fixes a finished cell. */
+  private remaindersFrom(done: number): Set<Sequence> {
+    const { lib, board, goal, size } = this;
     const tried = new Set<Sequence>(lib.restByFix[done]);
     for (let q = done; q < size; q++)
       if (board.values[q] === goal[done])
         for (const r of lib.restByCell[q]) if (r.fix > done) tried.add(r);
-    if (identical)
+    if (this.identical)
       for (let f = 0; f < done; f++) for (const r of lib.restByFix[f]) tried.add(r);
-    for (const r of tried) {
-      const reached = prefix(board, r.effect, Math.min(done, r.fix));
-      if (reached < done) continue;
-      let reach: number;
-      let cost: number;
-      if (reached === size) {
-        reach = size + 1;
-        cost = r.moves.length;
-      } else {
-        const next = stageState(board, r, reached);
-        if (next.cost < INF) {
-          reach = reached + 1;
-          cost = r.moves.length + next.cost;
-        } else if (reached > done) {
-          reach = reached;
-          cost = r.moves.length;
-        } else continue;
-      }
-      if (reach > bestReach || (reach === bestReach && cost < bestCost)) {
-        bestReach = reach;
-        bestCost = cost;
-        bestRest = r;
-      }
-    }
-    if (bestReach < 0) {
-      // The library holds no way on from here: learn one for this stage's
-      // piece, and plan again. At most once a plan, and only where it has
-      // nothing yet to offer: the moves so far are a plan, and the hint asked
-      // at their end learns the next.
-      if (learned || segments.length > 0) return { segments, solves: false };
-      learned = true;
-      let from = -1;
-      for (let q = done; q < size && from < 0; q++)
-        if (board.values[q] === goal[done]) from = q;
-      if (from >= 0 && lib.learn(board, done, from)) continue;
-      return { segments, solves: false };
-    }
+    return tried;
+  }
 
-    let stage = done;
-    if (bestRest) {
-      const before = board;
-      board = played(board, bestRest.effect, spins);
-      stage = prefix(board, null, 0);
-      // The remainder serves the piece it carries on toward home, where the
-      // stage plan goes on with it; else the last piece it put in place.
-      const carried =
-        stage < size &&
-        stageState(board, null, stage).cost > 0 &&
-        before.values.some((v, q) => v === goal[stage] && bestRest?.dest[q] !== q);
-      if (carried)
-        segments.push({
-          stage,
-          moves: bestRest.moves,
-          roles: bestRest.roles,
-          remainder: true,
-        });
-      else {
-        const cut = cutAt(before, bestRest.moves, bestRest.roles, stage - 1);
-        segments.push({
-          stage: stage - 1,
-          moves: cut.moves,
-          roles: cut.roles,
-          remainder: true,
-        });
-        board = cut.board;
-        stage = prefix(board, null, 0);
-      }
-      if (stage === size) return { segments, solves: true };
+  /** Where remainder `r` leads from the board with `done` cells right, or
+   * null where it undoes one of them or reaches nothing. */
+  private remainderWay(r: Sequence, done: number): WayOn | null {
+    const { board, size } = this;
+    const reached = this.prefix(board, r.effect, Math.min(done, r.fix));
+    if (reached < done) return null;
+    if (reached === size) return { reach: size + 1, cost: r.moves.length, rest: r };
+    const next = this.stageState(board, r, reached);
+    if (next.cost < INF)
+      return { reach: reached + 1, cost: r.moves.length + next.cost, rest: r };
+    if (reached > done) return { reach: reached, cost: r.moves.length, rest: r };
+    return null;
+  }
+
+  /** Learn a way home for stage `done`'s first piece not yet home; whether
+   * the library learned one. */
+  private learnStage(done: number): boolean {
+    const { board, goal, size } = this;
+    let from = -1;
+    for (let q = done; q < size && from < 0; q++)
+      if (board.values[q] === goal[done]) from = q;
+    return from >= 0 && this.lib.learn(board, done, from);
+  }
+
+  /** Play remainder `rest` as a segment, and return the stage the plan goes
+   * on from. The remainder serves the piece it carries on toward home, where
+   * the stage plan goes on with it; else the last piece it put in place, and
+   * it is cut where that piece is home. */
+  private playRemainder(rest: Sequence): number {
+    const { size, goal, spins } = this;
+    const before = this.board;
+    this.board = played(before, rest.effect, spins);
+    const stage = this.prefix(this.board, null, 0);
+    const carried =
+      stage < size &&
+      this.stageState(this.board, null, stage).cost > 0 &&
+      before.values.some((v, q) => v === goal[stage] && rest.dest[q] !== q);
+    if (carried) {
+      this.segments.push({
+        stage,
+        moves: rest.moves,
+        roles: rest.roles,
+        remainder: true,
+      });
+      return stage;
     }
-    // The stage plan: sequences off the policy until the piece is home.
+    const cut = this.cutAt(before, rest.moves, rest.roles, stage - 1);
+    this.segments.push({
+      stage: stage - 1,
+      moves: cut.moves,
+      roles: cut.roles,
+      remainder: true,
+    });
+    this.board = cut.board;
+    return this.prefix(this.board, null, 0);
+  }
+
+  /** The stage plan: sequences off the policy until `stage`'s piece is
+   * home, the last cut where it gets there. */
+  private playStage(stage: number): void {
+    const { lib, spins } = this;
     for (;;) {
-      const at = stageState(board, null, stage);
+      const at = this.stageState(this.board, null, stage);
       if (at.cost === 0 || at.cost >= INF) break;
       const s = lib.sequences[lib.policy[stage][at.at]];
-      const after = played(board, s.effect, spins);
-      if (stageState(after, null, stage).cost === 0) {
-        const cut = cutAt(board, s.moves, s.roles, stage);
-        segments.push({ stage, moves: cut.moves, roles: cut.roles, remainder: false });
-        board = cut.board;
+      const after = played(this.board, s.effect, spins);
+      if (this.stageState(after, null, stage).cost === 0) {
+        const cut = this.cutAt(this.board, s.moves, s.roles, stage);
+        this.segments.push({
+          stage,
+          moves: cut.moves,
+          roles: cut.roles,
+          remainder: false,
+        });
+        this.board = cut.board;
       } else {
-        segments.push({ stage, moves: s.moves, roles: s.roles, remainder: false });
-        board = after;
+        this.segments.push({ stage, moves: s.moves, roles: s.roles, remainder: false });
+        this.board = after;
       }
     }
   }
-  throw new Error("permutation-planner: the plan did not finish");
 }

@@ -101,13 +101,15 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   ],
   "engine/solve/latin.ts › matching": [
     "Hopcroft–Karp: each phase enlarges the matching, which neither side can exceed",
+  ],
+  "engine/solve/latin.ts › augmentShortestPaths": [
     "a depth-first walk of the phase's layered graph, each edge tried once",
   ],
   "engine/generate/laydomino.ts › dominoLayout": [
     "each pass pairs off two singletons",
     "a breadth-first search: each square is queued once",
   ],
-  "engine/generate/loopgen.ts › generateLoop": [
+  "engine/generate/loopgen.ts › growLoop": [
     "each pass colors a gray face, and none is uncolored",
   ],
   "engine/random/index.ts › randomUpto": [
@@ -132,7 +134,7 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/fill/deal/turned.ts › network": [
     "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
   ],
-  "engine/generate/wire-network.ts › perturb": [
+  "engine/generate/wire-network.ts › severLoop": [
     "two wall-followers round a finite loop, ending when either closes",
   ],
   "engine/generate/wire-network.ts › scrambleTurns": [

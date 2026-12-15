@@ -1423,15 +1423,15 @@ export const MODULES = [
         replace: "break;",
       },
       {
-        within: "unplayLevel",
+        within: "Unplaying.route",
         why: "a route counts only the rock it carves, so it keeps to open ground",
-        find: "dist[next] = dist[c] + (kind[next] === ROCK ? 1 : 0);",
+        find: "dist[next] = dist[c] + (this.kind[next] === ROCK ? 1 : 0);",
         replace: "dist[next] = dist[c] + 1;",
       },
       {
-        within: "unplayLevel",
+        within: "Unplaying.play",
         why: "a piece invented out of rock is on a goal",
-        find: "if (kind[from] === ROCK) goal[from] = 1;",
+        find: "if (kind[from] === ROCK) this.goal[from] = 1;",
         replace: "",
       },
       {
@@ -2675,14 +2675,14 @@ export const MODULES = [
       {
         within: "journeySearch",
         why: "a limit allows one journey fewer",
-        find: "if (depth[i] >= limit)",
-        replace: "if (depth[i] + 1 >= limit)",
+        find: "if (kept.depth[i] >= limit)",
+        replace: "if (kept.depth[i] + 1 >= limit)",
       },
       {
         within: "journeySearch",
         why: "a search that kept its whole budget has no answer, though it settled it",
-        find: "if (hashes.length >= budget)",
-        replace: "if (hashes.length + 1 >= budget)",
+        find: "if (kept.count >= budget)",
+        replace: "if (kept.count + 1 >= budget)",
       },
       {
         within: "journeySearch",
@@ -3182,10 +3182,10 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "encodePosition",
+        within: "writeValues",
         why: "the marked cell is written as its value's own letter",
-        find: "c === marked && mark !== undefined ? mark.letter : letters[v],",
-        replace: "letters[v],",
+        find: "(c === marked && mark !== undefined ? mark.letter : letters[v])",
+        replace: "(letters[v])",
       },
       {
         within: "readTable",
@@ -6442,33 +6442,32 @@ export const MODULES = [
         // leave faces gray, and the harness reporting this case as CAUGHT is how
         // that would announce itself. Loopy's generator also throws outright on a
         // gray face, so the consumer side is guarded independently.
-        within: "generateLoop",
+        within: "growLoop",
         why: "coloring stops as soon as either list empties, leaving faces gray",
         equivalent: true,
-        find: "    if (cLight === 0 && cDark === 0) break; // no more faces we can use",
-        replace:
-          "    if (cLight === 0 || cDark === 0) break; // no more faces we can use",
+        find: "  while (lightable.size > 0 || darkable.size > 0) {",
+        replace: "  while (lightable.size > 0 && darkable.size > 0) {",
       },
       {
-        within: "generateLoop",
+        within: "LoopCandidates.colored",
         why: "a face just colored stays in the other candidate list and can be colored again",
-        find: "    lightable.delete(i);\n    darkable.delete(i);",
-        replace: "    lightable.delete(i);",
+        find: "    this.lightable.delete(i);\n    this.darkable.delete(i);",
+        replace: "    this.lightable.delete(i);",
       },
       {
-        within: "generateLoop",
+        within: "LoopCandidates.colored",
         why: "colorability is recomputed for the already-colored neighbors instead of the gray ones",
-        find: "        if (faceColor(board, f) !== FACE_GRAY) continue;",
-        replace: "        if (faceColor(board, f) === FACE_GRAY) continue;",
+        find: "        if (faceColor(this.board, f) !== FACE_GRAY) continue;",
+        replace: "        if (faceColor(this.board, f) === FACE_GRAY) continue;",
       },
       {
-        within: "generateLoop",
+        within: "growTendrils",
         why: "tendrils grow from faces with two opposite neighbors, not one, so a flip can cut the loop",
-        find: "        } else if (faceNumNeighbors(board, face, opp) === 1) {",
-        replace: "        } else if (faceNumNeighbors(board, face, opp) === 2) {",
+        find: "      } else if (faceNumNeighbors(board, g.faces[jf], opp) === 1) {",
+        replace: "      } else if (faceNumNeighbors(board, g.faces[jf], opp) === 2) {",
       },
       {
-        within: "generateLoop",
+        within: "growLoop",
         why: "the bias is never told which face was actually committed",
         find: "    bias?.colored(board, i);",
         replace: "",

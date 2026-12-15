@@ -83,6 +83,83 @@ function spread(n: number): number {
   return h ^ (h >>> 16);
 }
 
+/** The positions a walk keeps, each with how it was reached, and the
+ * position it is working on. */
+class KeptPositions {
+  /** Position `i` is the `size` codes from `i * size` on. */
+  private kept: Uint16Array;
+  /** The position being worked on. */
+  readonly scratch: Uint16Array;
+  readonly hashes: number[] = [];
+  readonly depth: number[] = [];
+  // The journey that reached each position, and the position it left.
+  private readonly before: number[] = [];
+  private readonly from: number[] = [];
+  private readonly to: number[] = [];
+  // The last position kept with each hash, and the one before each.
+  private readonly latest = new Map<number, number>();
+  private readonly earlier: number[] = [];
+
+  constructor(private readonly size: number) {
+    this.kept = new Uint16Array(size * 1024);
+    this.scratch = new Uint16Array(size);
+  }
+
+  get count(): number {
+    return this.hashes.length;
+  }
+
+  /** Whether the scratch position, of hash `hash`, is kept. */
+  has(hash: number): boolean {
+    const { size, kept, scratch } = this;
+    for (let i = this.latest.get(hash) ?? -1; i >= 0; i = this.earlier[i]) {
+      const base = i * size;
+      let c = 0;
+      while (c < size && kept[base + c] === scratch[c]) c++;
+      if (c === size) return true;
+    }
+    return false;
+  }
+
+  /** Keep the scratch position, of hash `hash`, reached from position
+   * `prev` by the journey of the piece at `hold` to `at`. */
+  keep(hash: number, prev: number, hold: number, at: number): void {
+    const { size } = this;
+    const i = this.hashes.length;
+    if ((i + 1) * size > this.kept.length) {
+      const more = new Uint16Array(this.kept.length * 2);
+      more.set(this.kept);
+      this.kept = more;
+    }
+    this.kept.set(this.scratch, i * size);
+    this.hashes.push(hash);
+    this.depth.push(prev < 0 ? 0 : this.depth[prev] + 1);
+    this.before.push(prev);
+    this.from.push(hold);
+    this.to.push(at);
+    this.earlier.push(this.latest.get(hash) ?? -1);
+    this.latest.set(hash, i);
+  }
+
+  /** The journeys that reach position `last`, then `journey`. */
+  lineTo(last: number, journey: Journey): Journey[] {
+    const line = [journey];
+    for (let i = last; this.before[i] >= 0; i = this.before[i])
+      line.push({ hold: this.from[i], to: this.to[i] });
+    return line.reverse();
+  }
+
+  /** Position `i`'s codes. */
+  codes(i: number): Uint16Array {
+    return this.kept.slice(i * this.size, (i + 1) * this.size);
+  }
+
+  /** Work on position `i`. */
+  load(i: number): void {
+    this.scratch.set(this.kept.subarray(i * this.size, (i + 1) * this.size));
+  }
+}
+
 /**
  * The search of the boards that differ from `board` in their pieces alone.
  * What the rules answer is kept by shape, so a deal that searches many such
@@ -180,55 +257,12 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
     { limit = Number.POSITIVE_INFINITY, budget }: SearchBounds,
     finishing: boolean,
   ): Walked => {
-    // Position `i` is the `size` codes from `i * size` on.
-    let kept = new Uint16Array(size * 1024);
-    const scratch = new Uint16Array(size);
-    const hashes: number[] = [];
-    const depth: number[] = [];
-    // The journey that reached each position, and the position it left.
-    const before: number[] = [];
-    const from: number[] = [];
-    const to: number[] = [];
-    // The last position kept with each hash, and the one before each.
-    const latest = new Map<number, number>();
-    const earlier: number[] = [];
-
-    const isKept = (hash: number): boolean => {
-      for (let i = latest.get(hash) ?? -1; i >= 0; i = earlier[i]) {
-        const base = i * size;
-        let c = 0;
-        while (c < size && kept[base + c] === scratch[c]) c++;
-        if (c === size) return true;
-      }
-      return false;
-    };
-    const keep = (hash: number, prev: number, hold: number, at: number): void => {
-      const i = hashes.length;
-      if ((i + 1) * size > kept.length) {
-        const more = new Uint16Array(kept.length * 2);
-        more.set(kept);
-        kept = more;
-      }
-      kept.set(scratch, i * size);
-      hashes.push(hash);
-      depth.push(prev < 0 ? 0 : depth[prev] + 1);
-      before.push(prev);
-      from.push(hold);
-      to.push(at);
-      earlier.push(latest.get(hash) ?? -1);
-      latest.set(hash, i);
-    };
-    const lineTo = (last: number, journey: Journey): Journey[] => {
-      const line = [journey];
-      for (let i = last; before[i] >= 0; i = before[i])
-        line.push({ hold: from[i], to: to[i] });
-      return line.reverse();
-    };
-
+    const kept = new KeptPositions(size);
+    const { scratch } = kept;
     const ended = (outcome: SearchOutcome<Journey>): Walked => ({
-      outcome: { ...outcome, positions: hashes.length },
-      depth,
-      codes: (i) => kept.slice(i * size, (i + 1) * size),
+      outcome: { ...outcome, positions: kept.count },
+      depth: kept.depth,
+      codes: (i) => kept.codes(i),
     });
 
     for (const start of starts) {
@@ -237,7 +271,7 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
       start.forEach((code, c) => {
         if (code !== 0) startHash ^= shapes[code - 1].hash[c];
       });
-      keep(startHash, -1, -1, -1);
+      kept.keep(startHash, -1, -1, -1);
     }
 
     // One more than the first cell of the piece on each cell, or 0.
@@ -246,44 +280,52 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
     const reached = new Int32Array(size);
     const queue = new Int32Array(size);
     let turn = 0;
-    for (let i = 0; i < hashes.length; i++) {
-      if (depth[i] >= limit) return ended({ kind: "out-of-reach" });
-      scratch.set(kept.subarray(i * size, (i + 1) * size));
+
+    /** Keep every position position `i` reaches by a journey of the piece
+     * whose first cell is `a`; why the walk stops, where it does. */
+    const journeysOf = (i: number, a: number): SearchOutcome<Journey> | null => {
+      const code = scratch[a];
+      const shape = shapes[code - 1];
+      const { cells, hash } = shape;
+      const without = kept.hashes[i] ^ hash[a];
+      reached[a] = ++turn;
+      queue[0] = a;
+      let tail = 1;
+      for (let head = 0; head < tail; head++)
+        next: for (const at of stepsFrom(shape, queue[head])) {
+          if (reached[at] === turn) continue;
+          for (const d of cells) {
+            const other = owner[at + d];
+            if (other !== 0 && other !== a + 1) continue next;
+          }
+          reached[at] = turn;
+          queue[tail++] = at;
+          if (finishing && finishesAt(shape, at))
+            return { kind: "found", line: kept.lineTo(i, { hold: a, to: at }) };
+          const changed = without ^ hash[at];
+          scratch[a] = 0;
+          scratch[at] = code;
+          if (!kept.has(changed)) {
+            if (kept.count >= budget) return { kind: "out-of-reach" };
+            kept.keep(changed, i, a, at);
+          }
+          scratch[at] = 0;
+          scratch[a] = code;
+        }
+      return null;
+    };
+
+    for (let i = 0; i < kept.count; i++) {
+      if (kept.depth[i] >= limit) return ended({ kind: "out-of-reach" });
+      kept.load(i);
       owner.fill(0);
       for (let a = 0; a < size; a++)
         if (scratch[a] !== 0)
           for (const d of shapes[scratch[a] - 1].cells) owner[a + d] = a + 1;
-
       for (let a = 0; a < size; a++) {
-        const code = scratch[a];
-        if (code === 0) continue;
-        const shape = shapes[code - 1];
-        const { cells, hash } = shape;
-        const without = hashes[i] ^ hash[a];
-        reached[a] = ++turn;
-        queue[0] = a;
-        let tail = 1;
-        for (let head = 0; head < tail; head++)
-          next: for (const at of stepsFrom(shape, queue[head])) {
-            if (reached[at] === turn) continue;
-            for (const d of cells) {
-              const other = owner[at + d];
-              if (other !== 0 && other !== a + 1) continue next;
-            }
-            reached[at] = turn;
-            queue[tail++] = at;
-            if (finishing && finishesAt(shape, at))
-              return ended({ kind: "found", line: lineTo(i, { hold: a, to: at }) });
-            const changed = without ^ hash[at];
-            scratch[a] = 0;
-            scratch[at] = code;
-            if (!isKept(changed)) {
-              if (hashes.length >= budget) return ended({ kind: "out-of-reach" });
-              keep(changed, i, a, at);
-            }
-            scratch[at] = 0;
-            scratch[a] = code;
-          }
+        if (scratch[a] === 0) continue;
+        const stop = journeysOf(i, a);
+        if (stop !== null) return ended(stop);
       }
     }
     return ended({ kind: "lost" });

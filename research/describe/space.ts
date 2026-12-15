@@ -171,107 +171,158 @@ export function buildSpace(spec: SpaceSpec): Space {
   }
   names.set("lines", [...rows, ...cols]);
 
-  if (spec.slots) {
-    // Slots in Towers' clue order: top, bottom, left, right; each sees its
-    // line from its own end.
-    const slots: Elem[] = [];
-    const sees = new Map<Elem, Elem[]>();
-    const add = (label: string, cs: Elem[]) => {
-      const s: Elem = { sort: "slot", id: slots.length, label };
-      slots.push(s);
-      sees.set(s, cs);
-    };
-    for (let x = 0; x < w; x++) add(`above column ${x}`, lineCells.get(cols[x]) ?? []);
-    for (let x = 0; x < w; x++)
-      add(`below column ${x}`, [...(lineCells.get(cols[x]) ?? [])].reverse());
-    for (let y = 0; y < h; y++) add(`left of row ${y}`, lineCells.get(rows[y]) ?? []);
-    for (let y = 0; y < h; y++)
-      add(`right of row ${y}`, [...(lineCells.get(rows[y]) ?? [])].reverse());
-    names.set("slots", slots);
-    fns.set("sight", ([s]) => sees.get(asElem(s, "slot")) ?? []);
-    // The slot at the other end of a slot's line.
-    fns.set("opposite", ([s]) => {
-      const i = asElem(s, "slot").id;
-      const n = slots.length / 4;
-      return slots[i % (2 * n) < n ? i + n : i - n];
-    });
-  }
+  const b: Builder = {
+    w,
+    h,
+    names,
+    fns,
+    cells,
+    rows,
+    cols,
+    lineCells,
+    at,
+    where,
+    line,
+  };
+  if (spec.slots) addSlots(b);
+  if (spec.edges) addEdges(b);
+  if (spec.corners) addCorners(b);
+  addUnits(b, spec.units);
+  return { names, fns, cells };
+}
 
-  if (spec.edges) {
-    const edges: Elem[] = [];
-    const ends = new Map<Elem, [Elem, Elem]>();
-    for (const c of cells) {
-      const { x, y } = where(c);
-      for (const n of [at(x + 1, y), at(x, y + 1)]) {
-        if (n === null) continue;
-        const e: Elem = {
-          sort: "edge",
-          id: edges.length,
-          label: `${c.label}-${n.label}`,
-        };
-        edges.push(e);
-        ends.set(e, [c, n]);
-      }
+/** A space being built: its grid, what it names so far, its rows and
+ * columns, each line's cells, and how a cell is found and placed. */
+interface Builder {
+  readonly w: number;
+  readonly h: number;
+  readonly names: Map<string, Value>;
+  readonly fns: Map<string, (args: Value[]) => Value>;
+  readonly cells: Elem[];
+  readonly rows: Elem[];
+  readonly cols: Elem[];
+  readonly lineCells: Map<Elem, Elem[]>;
+  at(x: number, y: number): Elem | null;
+  where(v: Value): { x: number; y: number };
+  line(sort: string, id: number, label: string, cs: Elem[]): Elem;
+}
+
+/** One slot outside each end of every row and column. */
+function addSlots({ w, h, names, fns, rows, cols, lineCells }: Builder): void {
+  // Slots in Towers' clue order: top, bottom, left, right; each sees its
+  // line from its own end.
+  const slots: Elem[] = [];
+  const sees = new Map<Elem, Elem[]>();
+  const add = (label: string, cs: Elem[]) => {
+    const s: Elem = { sort: "slot", id: slots.length, label };
+    slots.push(s);
+    sees.set(s, cs);
+  };
+  for (let x = 0; x < w; x++) add(`above column ${x}`, lineCells.get(cols[x]) ?? []);
+  for (let x = 0; x < w; x++)
+    add(`below column ${x}`, [...(lineCells.get(cols[x]) ?? [])].reverse());
+  for (let y = 0; y < h; y++) add(`left of row ${y}`, lineCells.get(rows[y]) ?? []);
+  for (let y = 0; y < h; y++)
+    add(`right of row ${y}`, [...(lineCells.get(rows[y]) ?? [])].reverse());
+  names.set("slots", slots);
+  fns.set("sight", ([s]) => sees.get(asElem(s, "slot")) ?? []);
+  // The slot at the other end of a slot's line.
+  fns.set("opposite", ([s]) => {
+    const i = asElem(s, "slot").id;
+    const n = slots.length / 4;
+    return slots[i % (2 * n) < n ? i + n : i - n];
+  });
+}
+
+/** The orthogonal pairs, as `edge` elements. */
+function addEdges({ names, fns, cells, at, where }: Builder): void {
+  const edges: Elem[] = [];
+  const ends = new Map<Elem, [Elem, Elem]>();
+  for (const c of cells) {
+    const { x, y } = where(c);
+    for (const n of [at(x + 1, y), at(x, y + 1)]) {
+      if (n === null) continue;
+      const e: Elem = {
+        sort: "edge",
+        id: edges.length,
+        label: `${c.label}-${n.label}`,
+      };
+      edges.push(e);
+      ends.set(e, [c, n]);
     }
-    names.set("edges", edges);
-    const endsOf = (e: Value): [Elem, Elem] => {
-      const p = ends.get(asElem(e, "edge"));
-      if (p === undefined) throw new TypeError(`not an edge: ${show(e)}`);
-      return p;
-    };
-    fns.set("ends", ([e]) => endsOf(e));
-    fns.set("end1", ([e]) => endsOf(e)[0]);
-    fns.set("end2", ([e]) => endsOf(e)[1]);
-    fns.set("other", ([e, c]) => {
-      const [a, b] = endsOf(e);
-      return c === a ? b : a;
-    });
-    fns.set(
-      "edge",
-      ([a, b]) =>
-        edges.find((e) => {
-          const [p, q] = endsOf(e);
-          return (p === a && q === b) || (p === b && q === a);
-        }) ?? null,
-    );
   }
+  names.set("edges", edges);
+  const endsOf = (e: Value): [Elem, Elem] => {
+    const p = ends.get(asElem(e, "edge"));
+    if (p === undefined) throw new TypeError(`not an edge: ${show(e)}`);
+    return p;
+  };
+  fns.set("ends", ([e]) => endsOf(e));
+  fns.set("end1", ([e]) => endsOf(e)[0]);
+  fns.set("end2", ([e]) => endsOf(e)[1]);
+  fns.set("other", ([e, c]) => {
+    const [a, b] = endsOf(e);
+    return c === a ? b : a;
+  });
+  fns.set(
+    "edge",
+    ([a, b]) =>
+      edges.find((e) => {
+        const [p, q] = endsOf(e);
+        return (p === a && q === b) || (p === b && q === a);
+      }) ?? null,
+  );
+}
 
-  if (spec.corners) {
-    // In reading order, each the corner below and right of cell (x, y), its
-    // cells in reading order; a cell's are read below right, above right,
-    // below left, above left, as the compiled code reads them.
-    const corners: Elem[] = [];
-    const cornerAt = new Map<string, Elem>();
-    for (let y = 0; y + 1 < h; y++)
-      for (let x = 0; x + 1 < w; x++) {
-        const k = line("corner", corners.length, `corner (${x},${y})`, [
-          cells[y * w + x],
-          cells[y * w + x + 1],
-          cells[(y + 1) * w + x],
-          cells[(y + 1) * w + x + 1],
-        ]);
-        corners.push(k);
-        cornerAt.set(`${x},${y}`, k);
-      }
-    names.set("corners", corners);
-    fns.set("corners", ([c]) => {
-      const { x, y } = where(c);
-      return [
-        [x, y],
-        [x, y - 1],
-        [x - 1, y],
-        [x - 1, y - 1],
-      ].flatMap(([kx, ky]) => cornerAt.get(`${kx},${ky}`) ?? []);
-    });
-    fns.set("across", ([k, c]) => {
-      const cs = lineCells.get(asElem(k, "corner")) ?? [];
-      const i = cs.indexOf(asElem(c, "cell"));
-      if (i < 0) throw new TypeError(`${show(c)} is not at ${show(k)}`);
-      return cs[3 - i];
-    });
-  }
+/** The points inside the grid where four cells meet. */
+function addCorners({
+  w,
+  h,
+  names,
+  fns,
+  cells,
+  lineCells,
+  where,
+  line,
+}: Builder): void {
+  // In reading order, each the corner below and right of cell (x, y), its
+  // cells in reading order; a cell's are read below right, above right,
+  // below left, above left, as the compiled code reads them.
+  const corners: Elem[] = [];
+  const cornerAt = new Map<string, Elem>();
+  for (let y = 0; y + 1 < h; y++)
+    for (let x = 0; x + 1 < w; x++) {
+      const k = line("corner", corners.length, `corner (${x},${y})`, [
+        cells[y * w + x],
+        cells[y * w + x + 1],
+        cells[(y + 1) * w + x],
+        cells[(y + 1) * w + x + 1],
+      ]);
+      corners.push(k);
+      cornerAt.set(`${x},${y}`, k);
+    }
+  names.set("corners", corners);
+  fns.set("corners", ([c]) => {
+    const { x, y } = where(c);
+    return [
+      [x, y],
+      [x, y - 1],
+      [x - 1, y],
+      [x - 1, y - 1],
+    ].flatMap(([kx, ky]) => cornerAt.get(`${kx},${ky}`) ?? []);
+  });
+  fns.set("across", ([k, c]) => {
+    const cs = lineCells.get(asElem(k, "corner")) ?? [];
+    const i = cs.indexOf(asElem(c, "cell"));
+    if (i < 0) throw new TypeError(`${show(c)} is not at ${show(k)}`);
+    return cs[3 - i];
+  });
+}
 
-  const units: Elem[] = spec.units.flatMap((n) => {
+/** The named sets of units, a cell's units, and its peers. */
+function addUnits(b: Builder, named: readonly string[]): void {
+  const { w, h, names, fns, cells, rows, cols, lineCells, where } = b;
+  const units: Elem[] = named.flatMap((n) => {
     const v = names.get(n);
     if (!Array.isArray(v)) throw new TypeError(`no such set of units: ${n}`);
     return v.filter(isElem);
@@ -308,8 +359,6 @@ export function buildSpace(spec: SpaceSpec): Space {
     peers.set(c, [...ps]);
   }
   fns.set("peers", ([c]) => peers.get(asElem(c, "cell")) ?? []);
-
-  return { names, fns, cells };
 }
 
 /** `blocks(rw, rh)`: an `n × n` board, `n = rw·rh`, cut into `rw × rh`

@@ -47,7 +47,8 @@ const GAMES: [string, AnyGame][] = [
 
 /** Boards beyond the presets: Killer at other sizes and tiers, and with X. */
 const EXTRA: Record<string, unknown[]> = {
-  group: [2, 3, 4].map((diff) => ({ w: 8, diff, id: false })),
+  // Not Hard: the menu skips it at 8x8, where a board takes seconds.
+  group: [2, 4].map((diff) => ({ ...groupGame.defaultParams(), w: 8, h: 8, diff })),
   solo: ["2x3kadi", "3x3kadi", "3x3kada", "6jkadi", "3x3xkadb"].map((p) =>
     soloGame.decodeParams(p),
   ),

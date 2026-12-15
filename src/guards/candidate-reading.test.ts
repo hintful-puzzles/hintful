@@ -186,6 +186,95 @@ function withAndWithoutUi(
   };
 }
 
+type Preset = ReturnType<typeof presetsOf>[number];
+
+/** Walk the plan of `game`'s board at `params` under `reading`: every step
+ * is live, its blank premise is noted, its effects are the reading's own,
+ * and the plan finishes. */
+function walkReading(
+  game: ReturnType<typeof gameOf>,
+  title: string,
+  params: Preset["params"],
+  reading: CandidateReading,
+): void {
+  const { desc, aux } = dealt(game, params);
+  const width = boardWidth(game, params);
+  let state = game.newState(params, desc);
+  const res = game.hint.plan(state, aux, uiFor(game, state, reading));
+  if (!res?.ok) {
+    // A tier that allows trial and error may need it from the first
+    // move: Group's Unreasonable 6x6 does on most boards.
+    expect(permitsSearch(game, params), `${title}: refused on a fresh board`).toBe(
+      true,
+    );
+    return;
+  }
+  const effects = new Set<Effect>();
+  for (const step of res.steps) {
+    // Refreshing a step against the board it is about to be shown on
+    // changes nothing: no strike of a note the board lacks, no note
+    // step for a note already written, no placement in a filled cell.
+    expect(game.hint.refreshStep?.(step, state), step.explanation).toBe(step);
+    const next = game.executeMove(state, step.move);
+    const effect = effectOf(state, next, width);
+    effects.add(effect);
+    // Every blank element the step reasons from shows its notes: the
+    // premise is on the board, not left to be worked out
+    // (docs/hints-candidates.md § "Two readings of an unmarked cell").
+    const blank = blanks(state, width, step, effect);
+    blankPremises[reading] += blank.length;
+    expect(
+      blank.filter((c) => !c.noted),
+      step.explanation,
+    ).toEqual([]);
+    state = next;
+  }
+  // Each reading's own setup, and never the other's.
+  expect(effects.has(reading === "implicit" ? "fill" : "note")).toBe(false);
+  seenSetUp[reading] += effects.has(reading === "implicit" ? "note" : "fill") ? 1 : 0;
+  if (!permitsSearch(game, params)) expect(game.status(state)).toBe("solved");
+}
+
+/** Play the board of `game` at `params` from the player's positions, the
+ * plan asked for again after each stride of its steps, under the reading the
+ * game does not start on. */
+function resumeUnderOther(
+  game: ReturnType<typeof gameOf>,
+  title: string,
+  params: Preset["params"],
+): void {
+  // The default reading is `hint-resume.test.ts`'s walk; this is its
+  // twin for the reading the player may switch to.
+  const { desc, aux } = dealt(game, params);
+  let state = game.newState(params, desc);
+  const other = READINGS.find((r) => r !== game.newUi(state).candidateReading);
+  if (!other) throw new Error("two readings");
+  const first = game.hint.plan(state, aux, uiFor(game, state, other));
+  const stride = resumeStride(first?.ok ? first.steps.length : 0);
+  for (let moves = 0; moves < 800; ) {
+    if (game.status(state) === "solved") return;
+    const res = game.hint.plan(state, aux, uiFor(game, state, other));
+    if (!res?.ok) {
+      expect(permitsSearch(game, params), `gave up after ${moves} moves`).toBe(true);
+      return;
+    }
+    // The plan's next `stride` steps, each refreshed against the board
+    // it meets, as `hint-resume.test.ts` plays them.
+    let played = 0;
+    for (const step of res.steps) {
+      if (played > 0 && game.status(state) === "solved") break;
+      const live =
+        played > 0 && game.hint.refreshStep ? game.hint.refreshStep(step, state) : step;
+      if (live === null) continue;
+      state = game.executeMove(state, live.move);
+      if (++played === stride) break;
+    }
+    if (played === 0) throw new Error(`${title}: a plan of resolved steps`);
+    moves += played;
+  }
+  throw new Error(`${title}: did not converge`);
+}
+
 describe("a hint asked for with no Ui", () => {
   it("differs from the game's own where a hint drops the Ui it was not given", () => {
     // The defect the cases below exist for, on a game made to have it.
@@ -239,84 +328,11 @@ describe("the hint-notes preference", () => {
     describe(`${id}: every preset`, () => {
       for (const { title, params } of presetsOf(game)) {
         for (const reading of READINGS) {
-          it(`${title}, ${reading}: every step is live and its premise noted when shown, and the plan finishes`, () => {
-            const { desc, aux } = dealt(game, params);
-            const width = boardWidth(game, params);
-            let state = game.newState(params, desc);
-            const res = game.hint.plan(state, aux, uiFor(game, state, reading));
-            if (!res?.ok) {
-              // A tier that allows trial and error may need it from the first
-              // move: Group's Unreasonable 6x6 does on most boards.
-              expect(
-                permitsSearch(game, params),
-                `${title}: refused on a fresh board`,
-              ).toBe(true);
-              return;
-            }
-            const effects = new Set<Effect>();
-            for (const step of res.steps) {
-              // Refreshing a step against the board it is about to be shown on
-              // changes nothing: no strike of a note the board lacks, no note
-              // step for a note already written, no placement in a filled cell.
-              expect(game.hint.refreshStep?.(step, state), step.explanation).toBe(step);
-              const next = game.executeMove(state, step.move);
-              const effect = effectOf(state, next, width);
-              effects.add(effect);
-              // Every blank element the step reasons from shows its notes: the
-              // premise is on the board, not left to be worked out
-              // (docs/hints-candidates.md § "Two readings of an unmarked cell").
-              const blank = blanks(state, width, step, effect);
-              blankPremises[reading] += blank.length;
-              expect(
-                blank.filter((c) => !c.noted),
-                step.explanation,
-              ).toEqual([]);
-              state = next;
-            }
-            // Each reading's own setup, and never the other's.
-            expect(effects.has(reading === "implicit" ? "fill" : "note")).toBe(false);
-            seenSetUp[reading] += effects.has(reading === "implicit" ? "note" : "fill")
-              ? 1
-              : 0;
-            if (!permitsSearch(game, params)) expect(game.status(state)).toBe("solved");
-          });
+          it(`${title}, ${reading}: every step is live and its premise noted when shown, and the plan finishes`, () =>
+            walkReading(game, title, params, reading));
         }
-        it(`${title}: resumes from the player's positions under the other reading`, () => {
-          // The default reading is `hint-resume.test.ts`'s walk; this is its
-          // twin for the reading the player may switch to.
-          const { desc, aux } = dealt(game, params);
-          let state = game.newState(params, desc);
-          const other = READINGS.find((r) => r !== game.newUi(state).candidateReading);
-          if (!other) throw new Error("two readings");
-          const first = game.hint.plan(state, aux, uiFor(game, state, other));
-          const stride = resumeStride(first?.ok ? first.steps.length : 0);
-          for (let moves = 0; moves < 800; ) {
-            if (game.status(state) === "solved") return;
-            const res = game.hint.plan(state, aux, uiFor(game, state, other));
-            if (!res?.ok) {
-              expect(permitsSearch(game, params), `gave up after ${moves} moves`).toBe(
-                true,
-              );
-              return;
-            }
-            // The plan's next `stride` steps, each refreshed against the board
-            // it meets, as `hint-resume.test.ts` plays them.
-            let played = 0;
-            for (const step of res.steps) {
-              if (played > 0 && game.status(state) === "solved") break;
-              const live =
-                played > 0 && game.hint.refreshStep
-                  ? game.hint.refreshStep(step, state)
-                  : step;
-              if (live === null) continue;
-              state = game.executeMove(state, live.move);
-              if (++played === stride) break;
-            }
-            if (played === 0) throw new Error(`${title}: a plan of resolved steps`);
-            moves += played;
-          }
-          throw new Error(`${title}: did not converge`);
-        });
+        it(`${title}: resumes from the player's positions under the other reading`, () =>
+          resumeUnderOther(game, title, params));
       }
     });
   }

@@ -425,6 +425,67 @@ function circleLayers(
   };
 }
 
+/** A number the board was dealt, or its par, after its prefix; nothing
+ * where the board has none and the desc may leave it out. */
+function writeNumber(s: NumberSegment, dealt: object, par: number | null): string {
+  const n =
+    s.number === "par"
+      ? par
+      : ((dealt as Readonly<Record<string, number>>)[s.number] ?? null);
+  if (n !== null) return `${s.before ?? ""}${n}`;
+  if (s.optional === true) return "";
+  throw new Error(`position: a board with no ${s.number}, which its desc states`);
+}
+
+/** A layer of values a cell: letters, the marked cell's its own; digits; or
+ * numbers between commas. */
+function writeValues(s: ValuesSegment, position: Layers): string {
+  const values = Array.from(position[s.values]);
+  if (s.digits === true && values.some((v) => v < 0 || v > 9))
+    throw new Error(`position: ${s.values} past a digit, which its desc writes`);
+  if (s.letters === undefined) return values.join(s.digits === true ? "" : ",");
+  const { letters, mark } = s;
+  if (values.some((v) => v < 0 || v >= letters.length))
+    throw new Error(`position: ${s.values} past its letters, which its desc writes`);
+  const marked = mark === undefined ? null : position[mark.layer].indexOf(mark.once);
+  return values
+    .map((v, c) => (c === marked && mark !== undefined ? mark.letter : letters[v]))
+    .join("");
+}
+
+/** Tubes of balls on a board `w` wide, each a column from the bottom. */
+function writeTubes(s: TubesSegment, position: Layers, w: number): string {
+  const { letters } = s;
+  const layer = position[s.tubes];
+  const h = layer.length / w;
+  const tubes = Array.from({ length: w }, (_, x) => {
+    let tube = "";
+    for (let y = h - 1; y >= 0; y--) {
+      const v = layer[y * w + x];
+      if (v < 0 || v > letters.length)
+        throw new Error(`position: ${s.tubes} past its letters, which its desc writes`);
+      if (v !== 0) tube += letters[v - 1];
+    }
+    return tube;
+  });
+  return tubes.join(s.break);
+}
+
+/** A list of values, between commas, or each followed by its turn's letter
+ * where a variation turns it. */
+function writeList(
+  s: ListSegment,
+  position: Layers,
+  variations: readonly string[],
+): string {
+  const turned = turnedOn(s, variations);
+  const values = Array.from(position[s.list]);
+  if (turned === null) return values.join(",");
+  return values
+    .map((v, c) => `${v}${turned.letters[position[turned.layer][c]]}`)
+    .join("");
+}
+
 /** The desc of a board `w` wide that starts so, `dealt` with its sizes, with
  * these `variations` on. */
 export function encodePosition(
@@ -449,70 +510,15 @@ export function encodePosition(
         const lines = linesOf((dealt as Relations)[s.joins]);
         return `${s.before ?? ""}${lines.map(({ a, b }) => `${a}-${b}`).join(",")}`;
       }
-      if ("number" in s) {
-        const n =
-          s.number === "par"
-            ? par
-            : ((dealt as Readonly<Record<string, number>>)[s.number] ?? null);
-        if (n !== null) return `${s.before ?? ""}${n}`;
-        if (s.optional === true) return "";
-        throw new Error(`position: a board with no ${s.number}, which its desc states`);
-      }
-      if ("values" in s) {
-        const values = Array.from(position[s.values]);
-        if (s.digits === true && values.some((v) => v < 0 || v > 9))
-          throw new Error(`position: ${s.values} past a digit, which its desc writes`);
-        if (s.letters !== undefined) {
-          const { letters } = s;
-          if (values.some((v) => v < 0 || v >= letters.length))
-            throw new Error(
-              `position: ${s.values} past its letters, which its desc writes`,
-            );
-          const { mark } = s;
-          const marked =
-            mark === undefined ? null : position[mark.layer].indexOf(mark.once);
-          return `${s.before ?? ""}${values
-            .map((v, c) =>
-              c === marked && mark !== undefined ? mark.letter : letters[v],
-            )
-            .join("")}`;
-        }
-        return `${s.before ?? ""}${values.join(s.digits === true ? "" : ",")}`;
-      }
+      if ("number" in s) return writeNumber(s, dealt, par);
+      if ("values" in s) return `${s.before ?? ""}${writeValues(s, position)}`;
       if ("table" in s) return `${s.before ?? ""}${writeTable(s, position)}`;
-      if ("tubes" in s) {
-        const { letters } = s;
-        const layer = position[s.tubes];
-        const h = layer.length / w;
-        const tubes = Array.from({ length: w }, (_, x) => {
-          let tube = "";
-          for (let y = h - 1; y >= 0; y--) {
-            const v = layer[y * w + x];
-            if (v < 0 || v > letters.length)
-              throw new Error(
-                `position: ${s.tubes} past its letters, which its desc writes`,
-              );
-            if (v !== 0) tube += letters[v - 1];
-          }
-          return tube;
-        });
-        return `${s.before ?? ""}${tubes.join(s.break)}`;
-      }
+      if ("tubes" in s) return `${s.before ?? ""}${writeTubes(s, position, w)}`;
       if ("at" in s) {
         const c = position[s.at].indexOf(s.once);
         return `${s.before ?? ""}${s.index === true ? c : `${c % w},${Math.floor(c / w)}`}`;
       }
-      if ("list" in s) {
-        const turned = turnedOn(s, variations);
-        const values = Array.from(position[s.list]);
-        const list =
-          turned === null
-            ? values.join(",")
-            : values
-                .map((v, c) => `${v}${turned.letters[position[turned.layer][c]]}`)
-                .join("");
-        return `${s.before ?? ""}${list}`;
-      }
+      if ("list" in s) return `${s.before ?? ""}${writeList(s, position, variations)}`;
       if ("network" in s) {
         // A network's layer is of 0 to 15, so it is no `Float64Array`.
         const wires = position[s.network] as Int32Array;
