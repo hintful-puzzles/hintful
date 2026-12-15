@@ -198,7 +198,6 @@ export type DivideJson = Schema.Divide;
 
 export type DivisionJson = Schema.Division;
 
-/** The kinds dealt one a part (`deal.oneKind`), or `null`. */
 /** What clue kind `kind` means: its `means`, or nothing to check where its
  * rows are scored by place, which the engine does (`probed.places`). */
 function meaningOf(
@@ -214,6 +213,7 @@ function meaningOf(
   return c.means ?? "true";
 }
 
+/** The kinds dealt one a part (`deal.oneKind`), or `null`. */
 export function oneKindOf(json: DescriptionJson): OneKindJson | null {
   return json.deal?.oneKind ?? null;
 }
