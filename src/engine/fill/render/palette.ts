@@ -439,8 +439,9 @@ export function fillPalette(
     ink: COL_GRID,
   };
 
-  function colors(bg: Color): Color[] {
-    const out = rolePalette(bg);
+  /** The board's own surfaces: its grid, cells, ink and givens, a
+   * numbered piece's numbers, the walls and regions, and the dots. */
+  function boardColors(out: Color[], bg: Color): void {
     out[COL_GRID] = surfaceGrid(bg);
     out[COL_CELL] = cellSurface(bg);
     out[COL_INK] = INK;
@@ -471,6 +472,12 @@ export function fillPalette(
       out[COL_DOT] = BLACK;
       out[COL_DOT_LIGHT] = WHITE;
     }
+  }
+
+  /** What the player puts on the board and the board answers with: the
+   * washes, the selection, typed entries and notes, the highlights, and
+   * the regions finished and tinted. */
+  function markColors(out: Color[], bg: Color): void {
     // The wash step, not plain yellow: a washed cell is a large fill under the
     // pieces and must read as the board, lit, not as an object on it.
     if (play.wash !== undefined) out[COL_WASH] = YELLOW_WASH;
@@ -519,6 +526,12 @@ export function fillPalette(
       REGION_LINES.forEach((line, k) => {
         out[COL_TINT_LINE + k] = line;
       });
+  }
+
+  /** The pieces' own colors and the scores': picks, strokes, stones,
+   * chains, squares, the drag, the probe's and the check's, and a score's
+   * pegs. */
+  function pieceColors(out: Color[], bg: Color): void {
     // Upstream Dominosa's two highlight colors.
     if (play.picks !== undefined) {
       out[COL_PICK] = RED;
@@ -571,6 +584,13 @@ export function fillPalette(
         out[COL_COUNT + k] = ink;
       });
     }
+  }
+
+  function colors(bg: Color): Color[] {
+    const out = rolePalette(bg);
+    boardColors(out, bg);
+    markColors(out, bg);
+    pieceColors(out, bg);
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;

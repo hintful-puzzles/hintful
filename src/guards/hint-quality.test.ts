@@ -637,6 +637,85 @@ function journeyOf(
   return { leg: i - first + 1, legs: last - first + 1 };
 }
 
+/** What the walk holds each step to, at `at`. */
+type StepVisit = (
+  state: unknown,
+  ui: unknown,
+  step: Parameters<typeof bindingDefects>[3],
+  at: string,
+  journey: { leg: number; legs: number },
+) => void;
+
+/** A step's defects: its binding to the board, its form, the references in
+ * its words and its place in the journey; and the forms it was heard in. */
+function stepDefects(
+  game: (typeof BOUND_GAMES)[number][1],
+  name: string,
+  state: unknown,
+  ui: unknown,
+  step: Parameters<typeof bindingDefects>[3],
+  at: string,
+  { leg, legs }: { leg: number; legs: number },
+): string[] {
+  const defects: string[] = [];
+  for (const d of bindingDefects(game, state, ui, step))
+    defects.push(`${at}: "${step.explanation}": ${d}`);
+  for (const d of formDefects(step, SEARCHING.has(name)))
+    defects.push(`${at}: "${step.explanation}": ${d}`);
+  if (step.words && game.hint.marks)
+    for (const d of referenceDefects(step.words, game.hint.marks))
+      defects.push(`${at} (${step.rung}): "${step.explanation}": ${d}`);
+  if (legs > 1) heard(JOURNEY, name);
+  for (const d of journeyDefects(step.explanation, leg, legs))
+    defects.push(`${at}: "${step.explanation}": ${d}`);
+  const form = step.words?.form;
+  if (form) {
+    const key =
+      "unshaped" in form
+        ? `unshaped:${form.unshaped}`
+        : `${SEARCHING.has(name) ? "searching " : ""}${form.relation}${form.rivals ? `:${form.rivals}` : ""}`;
+    heard(key, name);
+  }
+  return defects;
+}
+
+/** The hint's steps on board `seed` of `params`, read in `reading`, each
+ * visited over the board it is narrated for (the state after the steps
+ * before it), fresh and refreshed, up to {@link BOUND_STEPS}. */
+function walkBoard(
+  game: (typeof BOUND_GAMES)[number][1],
+  params: unknown,
+  seed: number,
+  reading: string | null,
+  at: string,
+  visit: StepVisit,
+): void {
+  const { desc, aux } = dealt(game, params, seed);
+  let state = game.newState(params, desc);
+  const ui = game.newUi(state);
+  if (reading) (ui as { candidateReading: string }).candidateReading = reading;
+  let walked = 0;
+  for (
+    let round = 0;
+    round < 60 && walked < BOUND_STEPS && game.status(state) === "ongoing";
+    round++
+  ) {
+    const res = game.hint.plan(state, aux, ui);
+    if (!res?.ok) break;
+    for (const [i, step] of res.steps.entries()) {
+      if (walked++ >= BOUND_STEPS) break;
+      const journey = journeyOf(res.steps, i);
+      visit(state, ui, step, `${at} round ${round} step ${i}`, journey);
+      // `null` is a step already resolved: the midend skips it.
+      const live = game.hint.refreshStep ? game.hint.refreshStep(step, state) : step;
+      if (live === null) continue;
+      if (live !== step)
+        visit(state, ui, live, `${at} round ${round} step ${i}, refreshed`, journey);
+      state = game.executeMove(state, live.move);
+    }
+  }
+}
+
 /**
  * Both readings of a note-less cell for a game whose `Ui` offers the choice
  * (`candidateReading`), since the player may pick either and the implicit one
@@ -710,72 +789,21 @@ describe("a bound hint's words name exactly the marks it draws", () => {
     it(`${name}: every step, fresh and refreshed`, () => {
       let checked = 0;
       const defects: string[] = [];
-      const check = (
-        state: unknown,
-        ui: unknown,
-        step: Parameters<typeof bindingDefects>[3],
-        at: string,
-        { leg, legs }: { leg: number; legs: number },
-      ): void => {
+      const check: StepVisit = (state, ui, step, at, journey) => {
         checked++;
-        for (const d of bindingDefects(game, state, ui, step))
-          defects.push(`${at}: "${step.explanation}": ${d}`);
-        for (const d of formDefects(step, SEARCHING.has(name)))
-          defects.push(`${at}: "${step.explanation}": ${d}`);
-        if (step.words && game.hint.marks)
-          for (const d of referenceDefects(step.words, game.hint.marks))
-            defects.push(`${at} (${step.rung}): "${step.explanation}": ${d}`);
-        if (legs > 1) heard(JOURNEY, name);
-        for (const d of journeyDefects(step.explanation, leg, legs))
-          defects.push(`${at}: "${step.explanation}": ${d}`);
-        const form = step.words?.form;
-        if (form) {
-          const key =
-            "unshaped" in form
-              ? `unshaped:${form.unshaped}`
-              : `${SEARCHING.has(name) ? "searching " : ""}${form.relation}${form.rivals ? `:${form.rivals}` : ""}`;
-          heard(key, name);
-        }
+        defects.push(...stepDefects(game, name, state, ui, step, at, journey));
       };
       for (const { title, params } of gatePresets(game))
         for (const seed of SEEDS)
           for (const reading of readingsOf(game, params)) {
-            const { desc, aux } = dealt(game, params, seed);
-            let state = game.newState(params, desc);
-            const ui = game.newUi(state);
-            if (reading)
-              (ui as { candidateReading: string }).candidateReading = reading;
-            const at = `${title}/${seed}${reading ? `/${reading}` : ""}`;
-            let walked = 0;
-            for (
-              let round = 0;
-              round < 60 && walked < BOUND_STEPS && game.status(state) === "ongoing";
-              round++
-            ) {
-              const res = game.hint.plan(state, aux, ui);
-              if (!res?.ok) break;
-              // Each step over the board it is narrated for: the state after
-              // the steps before it.
-              for (const [i, step] of res.steps.entries()) {
-                if (walked++ >= BOUND_STEPS) break;
-                const journey = journeyOf(res.steps, i);
-                check(state, ui, step, `${at} round ${round} step ${i}`, journey);
-                // `null` is a step already resolved: the midend skips it.
-                const live = game.hint.refreshStep
-                  ? game.hint.refreshStep(step, state)
-                  : step;
-                if (live === null) continue;
-                if (live !== step)
-                  check(
-                    state,
-                    ui,
-                    live,
-                    `${at} round ${round} step ${i}, refreshed`,
-                    journey,
-                  );
-                state = game.executeMove(state, live.move);
-              }
-            }
+            walkBoard(
+              game,
+              params,
+              seed,
+              reading,
+              `${title}/${seed}${reading ? `/${reading}` : ""}`,
+              check,
+            );
             if (defects.length > 0) break;
           }
       expect(defects.slice(0, 20)).toEqual([]);

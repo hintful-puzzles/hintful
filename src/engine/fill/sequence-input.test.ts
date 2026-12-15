@@ -206,6 +206,25 @@ describe("a typed number", () => {
     expect(g.values()[10]).toBe(7);
   });
 
+  it("stays held where it was typed, offering the way the path is open", () => {
+    const g = bare();
+    g.tap(10);
+    g.key("7");
+    g.key(CURSOR_SELECT);
+    expect([g.values()[10], g.seq().held, g.seq().dir, g.seq().select]).toEqual([
+      7, 10, 1, 8,
+    ]);
+    // The last number can only be reached from below.
+    const h = bare();
+    h.tap(10);
+    h.key("1");
+    h.key("6");
+    h.key(CURSOR_SELECT);
+    expect([h.values()[10], h.seq().held, h.seq().dir, h.seq().select]).toEqual([
+      16, 10, -1, 15,
+    ]);
+  });
+
   it("takes no digit from a number pad that moves", () => {
     const g = bare();
     g.seq().padMoves = true;
@@ -216,6 +235,18 @@ describe("a typed number", () => {
     g.seq().padMoves = false;
     g.key(MOD_NUM_KEYPAD | "3".charCodeAt(0));
     expect(g.seq().typingNumber).toBe(3);
+  });
+});
+
+describe("a drag from the number held", () => {
+  it("enters a square near its middle, not across its corner", () => {
+    const g = bare();
+    g.send(g.at(0), LEFT_BUTTON);
+    const m = g.at(5);
+    g.send({ x: m.x - 0.4 * TS, y: m.y - 0.4 * TS }, LEFT_DRAG);
+    expect(g.values()[5]).toBe(0);
+    g.send({ x: m.x - 0.2 * TS, y: m.y - 0.2 * TS }, LEFT_DRAG);
+    expect(g.values()[5]).toBe(2);
   });
 });
 

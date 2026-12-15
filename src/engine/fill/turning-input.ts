@@ -56,7 +56,7 @@ import {
   wallsOf,
   wrapsOf,
 } from "./turning.ts";
-import { boardMargin, lineThick } from "./turning-render.ts";
+import { boardMargin, lineThick } from "./turning-tile.ts";
 
 /** The Source key, on the keypad as well as the keyboard, and J. */
 const KEY_SOURCE = "c".charCodeAt(0);

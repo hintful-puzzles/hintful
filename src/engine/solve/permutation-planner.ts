@@ -430,6 +430,110 @@ function parityProducts(
   return { products: [...products.values()], cleaned: [...cleaned.values()] };
 }
 
+/** What the library builds its sequences with: a word of moves and roles,
+ * the commutator `a b a⁻¹ b⁻¹` of two words, a word placed by another
+ * (`s c s⁻¹`), and the placings to place by (none, or one move). */
+interface Words {
+  readonly word: (ms: readonly Move[], roles: readonly Role[]) => Word;
+  readonly commutator: (a: Word, b: Word, of: "moves" | "cycles") => Word;
+  readonly conjugate: (s: Word, c: Word) => Word;
+  readonly setups: readonly Word[];
+}
+
+/** Commutators of two of the `n` generators' single and double steps, one
+ * for each effect that moves something. */
+function firstCommutators(n: number, { word, commutator }: Words): Word[] {
+  const powers = (g: number): Move[][] => [[2 * g], [2 * g + 1], [2 * g, 2 * g]];
+  const first: Word[] = [];
+  const seen = new Set<string>();
+  for (let a = 0; a < n; a++)
+    for (let b = 0; b < n; b++) {
+      if (a === b) continue;
+      for (const x of powers(a))
+        for (const y of powers(b)) {
+          const c = commutator(
+            word(x, fill(x.length, "turn")),
+            word(y, fill(y.length, "turn")),
+            "moves",
+          );
+          const k = keyOf(c.effect);
+          if (seen.has(k) || supportOf(c.effect).length === 0) continue;
+          seen.add(k);
+          first.push(c);
+        }
+    }
+  return first;
+}
+
+/**
+ * Commutators of the smallest first commutators with a placing of another
+ * that moves exactly one piece in common with it: a three-piece cycle. Small
+ * by the pieces they move, not by the cells they change: a commutator's turns
+ * cancel on every cell neither part moves a piece off, so the pieces an odd
+ * block turns where they stand drop out here.
+ */
+function cycleCommutators(
+  first: readonly Word[],
+  { commutator, conjugate, setups }: Words,
+  spins: number,
+): Word[] {
+  const second: Word[] = [];
+  if (first.length === 0) return second;
+  const least = Math.min(...first.map((c) => movedOf(c.effect).length));
+  const narrow = first.filter((c) => movedOf(c.effect).length <= least + 1);
+  const placed = setups.flatMap((s) =>
+    narrow.map((b0) => {
+      const b = conjugate(s, b0);
+      return { b, moved: movedOf(b.effect), back: inverse(b.effect, spins) };
+    }),
+  );
+  const seen = new Set<string>();
+  for (const a of narrow) {
+    const inA = new Set(movedOf(a.effect));
+    const aBack = inverse(a.effect, spins);
+    for (const { b, moved, back } of placed) {
+      let meet = 0;
+      for (const c of moved) if (inA.has(c) && ++meet > 1) break;
+      if (meet !== 1) continue;
+      // Keyed by its effect before its word is built: most repeat one.
+      const effect = compose(
+        compose(compose(a.effect, b.effect, spins), aBack, spins),
+        back,
+        spins,
+      );
+      const k = keyOf(effect);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      second.push(commutator(a, b, "cycles"));
+    }
+  }
+
+  return second;
+}
+
+/** Twists: two small sequences that move the same pieces the same way, one
+ * undone after the other. */
+function sameMoveTwists(small: readonly Word[], { word }: Words): Word[] {
+  const twists: Word[] = [];
+  const byPerm = new Map<string, Word[]>();
+  for (const c of small) {
+    const k = permutationKey(c.effect);
+    byPerm.set(k, [...(byPerm.get(k) ?? []), c]);
+  }
+  for (const same of byPerm.values())
+    for (const a of same)
+      for (const b of same)
+        if (a !== b)
+          twists.push(
+            word(
+              [...a.moves, ...undo(b.moves)],
+              [...fill(a.moves.length, "twist"), ...fill(b.moves.length, "twistBack")],
+            ),
+          );
+
+  return twists;
+}
+
 /** Everything the planner needs for one move set. */
 class Library {
   readonly size: number;
@@ -509,89 +613,13 @@ class Library {
     }));
     const setups: Word[] = [{ effect: identity, moves: [], roles: [] }, ...single];
 
-    // Commutators of two generators' single and double steps.
-    const powers = (g: number): Move[][] => [[2 * g], [2 * g + 1], [2 * g, 2 * g]];
-    const first: Word[] = [];
-    {
-      const seen = new Set<string>();
-      for (let a = 0; a < generators.length; a++)
-        for (let b = 0; b < generators.length; b++) {
-          if (a === b) continue;
-          for (const x of powers(a))
-            for (const y of powers(b)) {
-              const c = commutator(
-                word(x, fill(x.length, "turn")),
-                word(y, fill(y.length, "turn")),
-                "moves",
-              );
-              const k = keyOf(c.effect);
-              if (seen.has(k) || supportOf(c.effect).length === 0) continue;
-              seen.add(k);
-              first.push(c);
-            }
-        }
-    }
+    const words: Words = { word, commutator, conjugate, setups };
+    const first = firstCommutators(generators.length, words);
 
-    // Commutators of the smallest of those with a placing of another that
-    // moves exactly one piece in common with it: a three-piece cycle. Small
-    // by the pieces they move, not by the cells they change: a commutator's
-    // turns cancel on every cell neither part moves a piece off, so the
-    // pieces an odd block turns where they stand drop out here.
-    const second: Word[] = [];
-    if (first.length > 0) {
-      const least = Math.min(...first.map((c) => movedOf(c.effect).length));
-      const narrow = first.filter((c) => movedOf(c.effect).length <= least + 1);
-      const placed = setups.flatMap((s) =>
-        narrow.map((b0) => {
-          const b = conjugate(s, b0);
-          return { b, moved: movedOf(b.effect), back: inverse(b.effect, spins) };
-        }),
-      );
-      const seen = new Set<string>();
-      for (const a of narrow) {
-        const inA = new Set(movedOf(a.effect));
-        const aBack = inverse(a.effect, spins);
-        for (const { b, moved, back } of placed) {
-          let meet = 0;
-          for (const c of moved) if (inA.has(c) && ++meet > 1) break;
-          if (meet !== 1) continue;
-          // Keyed by its effect before its word is built: most repeat one.
-          const effect = compose(
-            compose(compose(a.effect, b.effect, spins), aBack, spins),
-            back,
-            spins,
-          );
-          const k = keyOf(effect);
-          if (seen.has(k)) continue;
-          seen.add(k);
-          second.push(commutator(a, b, "cycles"));
-        }
-      }
-    }
+    const second = cycleCommutators(first, words, spins);
 
     const small = [...first, ...second].filter((c) => supportOf(c.effect).length <= 6);
-    // Twists: two small sequences that move the same pieces the same way.
-    const twists: Word[] = [];
-    if (spins > 1) {
-      const byPerm = new Map<string, Word[]>();
-      for (const c of small) {
-        const k = permutationKey(c.effect);
-        byPerm.set(k, [...(byPerm.get(k) ?? []), c]);
-      }
-      for (const same of byPerm.values())
-        for (const a of same)
-          for (const b of same)
-            if (a !== b)
-              twists.push(
-                word(
-                  [...a.moves, ...undo(b.moves)],
-                  [
-                    ...fill(a.moves.length, "twist"),
-                    ...fill(b.moves.length, "twistBack"),
-                  ],
-                ),
-              );
-    }
+    const twists = spins > 1 ? sameMoveTwists(small, words) : [];
 
     // Every placing of the small sequences, by conjugating with single moves.
     const closure = new Map<string, Word>();

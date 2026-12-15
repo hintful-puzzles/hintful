@@ -438,7 +438,7 @@ function sequenceInput<C, D extends Tiled>(
     raw: number,
   ): Edit | UiUpdate | null {
     const read = readOf(module, board);
-    const { f, at, values } = read;
+    const { f } = read;
     const s = sequenceUiOf(ui);
     const ts = ds.tileSize;
     const layout = drawing.layout(board, ts);
@@ -478,16 +478,8 @@ function sequenceInput<C, D extends Tiled>(
     if (key === CURSOR_SELECT || key === CURSOR_SELECT2) finishTyping = true;
 
     const digit = padStep ? null : digitOf(key);
-    if (digit !== null && ui.cursor.visible) {
-      const c = cursorSquare();
-      if (!f.open(c) || board.fixed[c]) return null;
-      if (s.typingCell < 0 && values[c] !== 0) return null;
-      const typed = s.typingNumber * 10 + digit;
-      release(s);
-      s.typingCell = c;
-      if (typed <= MOST_TYPED) s.typingNumber = typed;
-      return UI_UPDATE;
-    }
+    if (digit !== null && ui.cursor.visible)
+      return typeDigit(read, s, board.fixed, cursorSquare(), digit);
     if (erase && s.typingCell >= 0) {
       s.typingNumber = Math.floor(s.typingNumber / 10);
       if (s.typingNumber === 0) s.typingCell = -1;
@@ -504,31 +496,25 @@ function sequenceInput<C, D extends Tiled>(
       if (c === null) {
         if (isMouseDown(button)) release(s);
       } else {
-        if (isMouseDrag(button) && s.held >= 0 && !s.fromArrow) {
-          const m = layout.center(c);
-          if (Math.abs(p.x - m.x) + Math.abs(p.y - m.y) > DRAG_REACH * ts) return null;
-        }
+        if (
+          isMouseDrag(button) &&
+          s.held >= 0 &&
+          !s.fromArrow &&
+          beyondReach(layout, c, p, ts)
+        )
+          return null;
         move = press(board, ui, c, button, false);
         finishTyping = true;
       }
     }
 
     // A number half typed is placed by whatever comes next.
-    if (finishTyping && move === null && s.typingCell >= 0) {
-      const c = s.typingCell;
-      const typed = s.typingNumber;
-      s.typingCell = -1;
-      s.typingNumber = 0;
-      // Typed into the square a press selected, the number stays held.
-      if (ui.cursor.visible && !ui.cursorFromKeyboard && cursorSquare() === c) {
-        s.held = c;
-        const above = typed < f.last && at[typed + 1] === NOWHERE;
-        s.dir = !above && typed > 1 && at[typed - 1] === NOWHERE ? -1 : 1;
-        s.select = typed + s.dir;
-      }
-      if (values[c] === typed || typed > f.last) return UI_UPDATE;
-      move = { set: [c, typed] };
-    }
+    if (finishTyping && move === null && s.typingCell >= 0)
+      return placeTyped(
+        read,
+        s,
+        ui.cursor.visible && !ui.cursorFromKeyboard ? cursorSquare() : -1,
+      );
 
     if (move !== null) return move;
     return finishTyping ? UI_UPDATE : null;
@@ -697,6 +683,52 @@ function alongArrow(
 }
 
 /** Move the keyboard cursor, keeping to the squares drawn. */
+/** A digit typed into square `c`, the cursor's, onto the number typed so
+ * far there: nothing where the square takes no number. */
+function typeDigit(
+  { f, values }: Read,
+  s: SequenceUi,
+  fixed: FillBoard<unknown>["fixed"],
+  c: number,
+  digit: number,
+): UiUpdate | null {
+  if (!f.open(c) || fixed[c]) return null;
+  if (s.typingCell < 0 && values[c] !== 0) return null;
+  const typed = s.typingNumber * 10 + digit;
+  release(s);
+  s.typingCell = c;
+  if (typed <= MOST_TYPED) s.typingNumber = typed;
+  return UI_UPDATE;
+}
+
+/** Whether pointer `p` is too far from square `c`'s middle for a drag to
+ * enter it. */
+function beyondReach(layout: SequenceLayout, c: number, p: Point, ts: number): boolean {
+  const m = layout.center(c);
+  return Math.abs(p.x - m.x) + Math.abs(p.y - m.y) > DRAG_REACH * ts;
+}
+
+/** The number half typed, placed where it was typed. Typed into
+ * `selected`, the square a press selected (else -1), it stays held. */
+function placeTyped(
+  { f, at, values }: Read,
+  s: SequenceUi,
+  selected: number,
+): Edit | UiUpdate {
+  const c = s.typingCell;
+  const typed = s.typingNumber;
+  s.typingCell = -1;
+  s.typingNumber = 0;
+  if (selected === c) {
+    s.held = c;
+    const above = typed < f.last && at[typed + 1] === NOWHERE;
+    s.dir = !above && typed > 1 && at[typed - 1] === NOWHERE ? -1 : 1;
+    s.select = typed + s.dir;
+  }
+  if (values[c] === typed || typed > f.last) return UI_UPDATE;
+  return { set: [c, typed] };
+}
+
 function moveCursor(ui: FillUi, f: SequenceFacts, dx: number, dy: number): void {
   ui.cursor.visible = true;
   ui.cursorFromKeyboard = true;

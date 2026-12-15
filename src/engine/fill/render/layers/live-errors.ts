@@ -81,7 +81,7 @@ export function errorWords<C extends Clues<C>>(
   state: FillBoard<C>,
   errors: LiveErrors,
 ) {
-  const { partRules, gapped, labeledBy } = setup;
+  const { partRules, gapped } = setup;
   const { w, h } = state;
   const word = new Int32Array(w * h);
   // On an answer on the edges a rule breaks at edges, each drawn in error
@@ -96,6 +96,56 @@ export function errorWords<C extends Clues<C>>(
   const pairs = cellRules.flatMap(([rule, list]) =>
     partRules.includes(rule) ? [] : list.filter((at) => at.length === 2),
   );
+  markPairs(word, pairs, w, h, gapped);
+  const lineWord = new Int32Array(w * h);
+  markShapes(word, lineWord, cellRules, partRules, w, h);
+  const lineErrors = new Set<number>();
+  const gapErrors = new Set<number>();
+  const slotErrors = new Set<number>();
+  const discErrors = new Set<number>();
+  const centerErrors = new Set<number>();
+  const marginErrors = new Set<number>();
+  // A record of the clue drawn beneath the board, red by its index.
+  const recordErrors = new Set<number>();
+  const sets = {
+    line: lineErrors,
+    gap: gapErrors,
+    slot: slotErrors,
+    disc: discErrors,
+    center: centerErrors,
+    margin: marginErrors,
+  };
+  placeBreaches(setup, state, errors, {
+    word,
+    lineWord,
+    edgeErrors,
+    sets,
+    recordErrors,
+  });
+  return {
+    word,
+    lineWord,
+    edgeErrors,
+    lineErrors,
+    gapErrors,
+    slotErrors,
+    discErrors,
+    centerErrors,
+    marginErrors,
+    recordErrors,
+  };
+}
+
+/** The pairs of cells a rule breaks at together: a diamond on the point two
+ * neighbors share, painted by each tile it lies across, and both cells in
+ * error where they share none or it is in a gap. */
+function markPairs(
+  word: Int32Array,
+  pairs: readonly (readonly number[])[],
+  w: number,
+  h: number,
+  gapped: boolean,
+): void {
   for (const [a, b] of pairs) {
     const [ax, ay, bx, by] = [a % w, Math.floor(a / w), b % w, Math.floor(b / w)];
     // A point two cells share is in a gap, which neither tile draws.
@@ -113,10 +163,19 @@ export function errorWords<C extends Clues<C>>(
         if (cx >= 0 && cy >= 0 && cx < w && cy < h)
           word[cy * w + cx] |= diamondBit(px - cx * 2, py - cy * 2);
   }
-  // Every other broken rule by how its cells lie: a run along a line gets a
-  // bar, two or more whole lines a bar across each, and any other cells
-  // their pieces in error.
-  const lineWord = new Int32Array(w * h);
+}
+
+/** Every other broken rule by how its cells lie: a run along a line gets a
+ * bar, two or more whole lines a bar across each, and any other cells their
+ * pieces in error. */
+function markShapes(
+  word: Int32Array,
+  lineWord: Int32Array,
+  cellRules: readonly (readonly [string, readonly (readonly number[])[]])[],
+  partRules: readonly string[],
+  w: number,
+  h: number,
+): void {
   for (const [rule, list] of cellRules)
     for (const at of list) {
       const ofPart = partRules.includes(rule);
@@ -132,22 +191,28 @@ export function errorWords<C extends Clues<C>>(
           if (i < shape.cells.length - 1) lineWord[c] |= 1 << (RUN_SHIFT + on);
         });
     }
-  const lineErrors = new Set<number>();
-  const gapErrors = new Set<number>();
-  const slotErrors = new Set<number>();
-  const discErrors = new Set<number>();
-  const centerErrors = new Set<number>();
-  const marginErrors = new Set<number>();
-  // A record of the clue drawn beneath the board, red by its index.
-  const recordErrors = new Set<number>();
-  const sets = {
-    line: lineErrors,
-    gap: gapErrors,
-    slot: slotErrors,
-    disc: discErrors,
-    center: centerErrors,
-    margin: marginErrors,
-  };
+}
+
+/** The words and sets a broken clue is marked in. */
+interface Breached {
+  readonly word: Int32Array;
+  readonly lineWord: Int32Array;
+  readonly edgeErrors: Uint8Array;
+  readonly sets: Readonly<
+    Record<"line" | "gap" | "slot" | "disc" | "center" | "margin", Set<number>>
+  >;
+  readonly recordErrors: Set<number>;
+}
+
+/** Each broken clue, marked where its kind's breach is drawn
+ * (`setup.breachPlaces`). */
+function placeBreaches<C extends Clues<C>>(
+  setup: FillSetup<C>,
+  state: FillBoard<C>,
+  errors: LiveErrors,
+  { word, lineWord, edgeErrors, sets, recordErrors }: Breached,
+): void {
+  const { labeledBy } = setup;
   for (const [kind, broken] of errors.clues) {
     const place = setup.breachPlaces.get(kind);
     if (place === undefined)
@@ -169,18 +234,6 @@ export function errorWords<C extends Clues<C>>(
       }
     }
   }
-  return {
-    word,
-    lineWord,
-    edgeErrors,
-    lineErrors,
-    gapErrors,
-    slotErrors,
-    discErrors,
-    centerErrors,
-    marginErrors,
-    recordErrors,
-  };
 }
 
 /** Record `q` of the clue of kind `kind` at the board's records, broken,

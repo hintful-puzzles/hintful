@@ -1,16 +1,19 @@
 ## Next
 
-Task 2.2, at 96: `guards/placement-brings.test.ts:67`, `solve/latin.ts:163`,
-`line-drawing.ts:553`, `tiling-render.ts:329`, then the list from
-`npm run metrics`. Checking a split: in `src/describe/`, diff
+Task 2.3, at 79: the five at 79 (`testing/plan-continuity.ts:52`,
+`position/slide-input.ts:185`, `position/cells-draw.ts:672`,
+`describe/compile.ts:316`, `describe/compile-position-play.ts:2094`), then the
+list from `npm run metrics`. Checking a split: in `src/describe/`, diff
 `src/generated/` against HEAD's; a generator, a parity test of the old copy
 (`git show HEAD:`) against the new over many seeds; an input or a renderer,
 a trace of `interpretMove` results or of hashed `RecordingDrawing` ops over
-every game, run here and in a scratchpad worktree of HEAD, and compared.
-Plant a change to see the trace move. `compile-expr.ts` `walk` and `call()`,
-research `describe-check.ts` `call()` and `fillGame` are suppressed for
-their changes; `positionHint` (89) gets the same when a cap reaches it,
-never a split (design.md). A split moves `feedback-probe-cases.mjs`
+every game (gestures, then Solve, undo and redo for the win flash), run here
+and in a scratchpad worktree of HEAD, and compared; a palette, every game's
+`getColorPalette` on two backgrounds. Plant a change to see the check move;
+where nothing moves, add the test (as for the sequence board's drag reach).
+`compile-expr.ts` `walk` and `call()`, research `describe-check.ts`
+`call()`, `fillGame` and `positionHint` are suppressed for their changes,
+never split (design.md). A split moves `feedback-probe-cases.mjs`
 anchors: run `node scripts/feedback-probe.mjs --verify` before committing.
 `describedFiringHint` grew to 630 lines from its inner steps; lift them
 out when the length cap reaches it. Open question: none.
@@ -26,7 +29,7 @@ out when the length cap reaches it. Open question: none.
 ## 2. The steps
 
 - [x] 2.1 Split or suppress every function above 100; set the ceiling to 100.
-- [ ] 2.2 The same at 80.
+- [x] 2.2 The same at 80.
 - [ ] 2.3 The same at 60.
 - [ ] 2.4 The same at 40. Re-measure what is left above 25. If it is mostly
       inherent shapes, bring the target to the owner before going on.

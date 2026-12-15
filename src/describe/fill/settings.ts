@@ -193,16 +193,7 @@ export function choiceOut(
 ): SettingOut {
   const choices = s.choices ?? [];
   if (choices.length === 0) throw new CompileError(`settings ${id}: no choices`);
-  const tiled = tiledBy(json) === id;
-  if (tiled && (s.gives !== "size" || choices.some((c) => c.tiling === undefined)))
-    throw new CompileError(
-      `settings ${id}: the board's tiling, so a size, each choice its \`tiling\``,
-    );
-  if (!tiled && choices.some((c) => c.tiling !== undefined || c.turns !== undefined))
-    throw new CompileError(
-      `settings ${id}: a tiling, which \`space.tiling\` reads none of`,
-    );
-  const codes = choices.map((c) => c.code);
+  checkChoiceTiling(json, id, s, choices);
   const size = s.gives === "size";
   const range = json.sizes[id];
   if (size) {
@@ -232,6 +223,57 @@ export function choiceOut(
   if (byDefault < 0 || byDefault >= choices.length)
     throw new CompileError(`settings ${id}: the default is no choice`);
   const coded = codedBy(json).has(id);
+  claimChoiceWriting(id, s, choices, coded, byDefault, letters);
+  checkChoiceDeals(env, id, choices, size);
+  checkChoiceLetters(json, id, choices, size);
+  checkChoiceSymmetry(json, id, choices);
+  return {
+    kind: "choice",
+    id,
+    ...(s.after === undefined ? {} : { after: s.after }),
+    ...(s.letter === undefined ? {} : { letter: s.letter }),
+    ...(s.gives === "size" || s.gives === "ruleset" ? { gives: s.gives } : {}),
+    ...(s.gives === undefined || field ? fieldOf(id, s) : {}),
+    from: size ? (range?.min ?? 0) : 0,
+    default: byDefault,
+    ...(coded ? { coded: true as const } : {}),
+    choices: choicesOut(json, id, choices, tiers),
+  };
+}
+
+type Choices = NonNullable<SettingJson["choices"]>;
+
+/** The setting the board's tiling is chosen by is a size, each choice its
+ * tiling, and no other setting's choices name one. */
+function checkChoiceTiling(
+  json: SettingsJson,
+  id: string,
+  s: SettingJson,
+  choices: Choices,
+): void {
+  const tiled = tiledBy(json) === id;
+  if (tiled && (s.gives !== "size" || choices.some((c) => c.tiling === undefined)))
+    throw new CompileError(
+      `settings ${id}: the board's tiling, so a size, each choice its \`tiling\``,
+    );
+  if (!tiled && choices.some((c) => c.tiling !== undefined || c.turns !== undefined))
+    throw new CompileError(
+      `settings ${id}: a tiling, which \`space.tiling\` reads none of`,
+    );
+}
+
+/** How a choice is written: by the setting's letter, by its choices' codes
+ * (`""` the default's alone, each code's first letter claimed), or by the
+ * setting that codes it. */
+function claimChoiceWriting(
+  id: string,
+  s: SettingJson,
+  choices: Choices,
+  coded: boolean,
+  byDefault: number,
+  letters: Letters,
+): void {
+  const codes = choices.map((c) => c.code);
   if (coded) {
     if (s.letter !== undefined || codes.some((c) => c !== undefined))
       throw new CompileError(`settings ${id}: coded, and written by itself`);
@@ -257,6 +299,10 @@ export function choiceOut(
       throw new CompileError(`settings ${id}: a letter and codes`);
     letters.claim(s.letter, `settings ${id}`);
   }
+}
+
+/** What a choice deals is a clue kind, and only a ruleset deals. */
+function checkChoiceDeals(env: Env, id: string, choices: Choices, size: boolean): void {
   for (const c of choices)
     for (const k of c.deals ?? []) {
       if (!size)
@@ -264,9 +310,17 @@ export function choiceOut(
       if (!env.clues.has(k))
         throw new CompileError(`settings ${id}: deals ${k}, no clue kind`);
     }
-  // A ruleset's letters are a board of numbers' glyphs, which a raised
-  // block, as tall as its number, has none of, and which one ruleset alone
-  // chooses.
+}
+
+/** A ruleset's letters are a board of numbers' glyphs, which a raised
+ * block, as tall as its number, has none of, and which one ruleset alone
+ * chooses. */
+function checkChoiceLetters(
+  json: SettingsJson,
+  id: string,
+  choices: Choices,
+  size: boolean,
+): void {
   if (choices.some((c) => c.letters !== undefined)) {
     const numbers = json.play?.numbers;
     if (!size) throw new CompileError(`settings ${id}: letters, and is no ruleset`);
@@ -283,6 +337,11 @@ export function choiceOut(
         throw new CompileError(`settings ${id}: letters, and ${other} too`);
     for (const c of choices) checkAlphabet(`settings ${id} ${c.name}`, c.letters);
   }
+}
+
+/** A symmetry is on every choice or none, and one only a square keeps on a
+ * board whose bounds make it square. */
+function checkChoiceSymmetry(json: SettingsJson, id: string, choices: Choices): void {
   const symmetries = choices.filter((c) => c.symmetry !== undefined).length;
   if (symmetries > 0 && symmetries !== choices.length)
     throw new CompileError(`settings ${id}: a symmetry on some choices only`);
@@ -296,18 +355,6 @@ export function choiceOut(
       throw new CompileError(
         `settings ${id}: ${c.name} keeps ${c.symmetry}, which needs a square board`,
       );
-  return {
-    kind: "choice",
-    id,
-    ...(s.after === undefined ? {} : { after: s.after }),
-    ...(s.letter === undefined ? {} : { letter: s.letter }),
-    ...(s.gives === "size" || s.gives === "ruleset" ? { gives: s.gives } : {}),
-    ...(s.gives === undefined || field ? fieldOf(id, s) : {}),
-    from: size ? (range?.min ?? 0) : 0,
-    default: byDefault,
-    ...(coded ? { coded: true as const } : {}),
-    choices: choicesOut(json, id, choices, tiers),
-  };
 }
 
 /** A flag: a variation of its name, which only adds, or the deal's. */

@@ -20,21 +20,20 @@ import { CELL } from "../../../contract/hint-words.ts";
 import { drawThickRectOutline, glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { NOTHING_TO_CLEAR } from "../../../render/ring.ts";
-import { spaceOf } from "../../board.ts";
+import { type Clues, spaceOf } from "../../board.ts";
 import { isDone } from "../../done.ts";
 import { litWith, probedText } from "../../probe.ts";
 import { slotAt, slotClueAt, slotPoint } from "../../slots.ts";
 import { COL_GRID, COL_INK } from "../palette.ts";
 import { paintRaised } from "../three-d.ts";
-import type { FillSite } from "./site.ts";
+import type { FillSite, SiteFrame } from "./site.ts";
 
 export const slots: FillSite = {
   on: (cx) => cx.slotted,
-  paint({ dr, ds, cx, lay, state: b, ui, errors, hint, raisedInto }) {
+  paint(f) {
+    const { ds, cx, state: b, ui, errors, hint } = f;
     const { slotErrors } = errors;
     const { stripedLine, marks } = hint;
-    const { coord } = lay;
-    const ts = ds.tileSize;
     const { w, h } = b;
     const sp = spaceOf(cx.module, b);
     // A step names a slot by the square it lies in, off the grid.
@@ -88,61 +87,87 @@ export const slots: FillSite = {
         0,
       );
       if (!ds.slots.changed(s, key, chars)) continue;
-      const box = { x: coord(p.x, ts), y: coord(p.y, ts), w: ts, h: ts };
-      dr.drawRect(box, COL_BACKGROUND);
-      const thick = Math.max(2, Math.floor(ts / 16));
-      const inset = Math.floor(ts / 8);
-      if (lit.has(s))
-        dr.drawRect(
-          { x: box.x + inset, y: box.y + inset, w: ts - 2 * inset, h: ts - 2 * inset },
-          cx.pal.COL_LIT,
-        );
-      if (key & 2) dr.drawHatch(box, hatchPeriod(ts));
-      // The grid's frame runs down the first column of a slot right of the
-      // board and along the first row of one below it.
-      const frame = ds.parts === null ? COL_GRID : cx.pal.COL_WALL;
-      if (p.x === w) dr.drawRect({ x: box.x, y: box.y, w: 1, h: ts }, frame);
-      if (p.y === h) dr.drawRect({ x: box.x, y: box.y, w: ts, h: 1 }, frame);
-      // A clue the check revealed is written in the error color; one the
-      // player had already seen is ringed in it.
-      const center = { x: box.x + (ts >> 1), y: box.y + (ts >> 1) };
-      if (key & 128) {
-        const r = (ts >> 1) - inset;
-        dr.drawCircle(center, r, COL_ERROR, COL_ERROR);
-        const within = lit.has(s) ? cx.pal.COL_LIT : COL_BACKGROUND;
-        dr.drawCircle(center, r - thick, within, COL_ERROR);
-      }
-      if (written !== null)
-        dr.drawText(
-          center,
-          glyphFont(Math.floor(ts / 2)),
-          err || key & 64 ? COL_ERROR : done ? cx.pal.COL_DONE : COL_INK,
-          written,
-        );
-      else if (probed !== undefined)
-        drawThickRectOutline(
-          dr,
-          box.x + 3 * inset,
-          box.y + 3 * inset,
-          ts - 6 * inset,
-          ts - 6 * inset,
-          1,
-          COL_GRID,
-        );
-      if (key & 256) dr.drawRing(box, NOTHING_TO_CLEAR, thick);
-      if (cursor === s)
-        drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_CURSOR);
-      if (key & 8) {
-        drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_HINT_OUTLINE);
-      }
-      const raised = raisedInto(p.x, p.y);
-      if (raised.length > 0) {
-        dr.clip(box);
-        for (const r of raised)
-          paintRaised(cx, lay.f.top, dr, r.tile, r, cx.glyphOf(b));
-        dr.unclip();
-      }
-      dr.drawUpdate(box);
+      paintSlot({ f, lit, cursor, probed }, s, p, key, written, err, done);
     }
   },
 };
+
+/** What every slot of one frame is drawn with. */
+interface SlotFrame<C extends Clues<C>> {
+  readonly f: SiteFrame<C>;
+  readonly lit: ReadonlySet<number>;
+  readonly cursor: number;
+  readonly probed: SiteFrame<C>["cx"]["module"]["probed"];
+}
+
+/** Slot `s`, at `p` off the grid, drawn as its change key `key` says:
+ * its wash, hatch and frame, its clue `written` in the error, done or
+ * plain ink, or a frame to press, the rings and outlines, and the raised
+ * values reaching in over it. */
+function paintSlot<C extends Clues<C>>(
+  { f, lit, cursor, probed }: SlotFrame<C>,
+  s: number,
+  p: { readonly x: number; readonly y: number },
+  key: number,
+  written: string | null,
+  err: boolean,
+  done: boolean,
+): void {
+  const { dr, ds, cx, lay, state: b, raisedInto } = f;
+  const { coord } = lay;
+  const ts = ds.tileSize;
+  const { w, h } = b;
+  const box = { x: coord(p.x, ts), y: coord(p.y, ts), w: ts, h: ts };
+  dr.drawRect(box, COL_BACKGROUND);
+  const thick = Math.max(2, Math.floor(ts / 16));
+  const inset = Math.floor(ts / 8);
+  if (lit.has(s))
+    dr.drawRect(
+      { x: box.x + inset, y: box.y + inset, w: ts - 2 * inset, h: ts - 2 * inset },
+      cx.pal.COL_LIT,
+    );
+  if (key & 2) dr.drawHatch(box, hatchPeriod(ts));
+  // The grid's frame runs down the first column of a slot right of the
+  // board and along the first row of one below it.
+  const frame = ds.parts === null ? COL_GRID : cx.pal.COL_WALL;
+  if (p.x === w) dr.drawRect({ x: box.x, y: box.y, w: 1, h: ts }, frame);
+  if (p.y === h) dr.drawRect({ x: box.x, y: box.y, w: ts, h: 1 }, frame);
+  // A clue the check revealed is written in the error color; one the
+  // player had already seen is ringed in it.
+  const center = { x: box.x + (ts >> 1), y: box.y + (ts >> 1) };
+  if (key & 128) {
+    const r = (ts >> 1) - inset;
+    dr.drawCircle(center, r, COL_ERROR, COL_ERROR);
+    const within = lit.has(s) ? cx.pal.COL_LIT : COL_BACKGROUND;
+    dr.drawCircle(center, r - thick, within, COL_ERROR);
+  }
+  if (written !== null)
+    dr.drawText(
+      center,
+      glyphFont(Math.floor(ts / 2)),
+      err || key & 64 ? COL_ERROR : done ? cx.pal.COL_DONE : COL_INK,
+      written,
+    );
+  else if (probed !== undefined)
+    drawThickRectOutline(
+      dr,
+      box.x + 3 * inset,
+      box.y + 3 * inset,
+      ts - 6 * inset,
+      ts - 6 * inset,
+      1,
+      COL_GRID,
+    );
+  if (key & 256) dr.drawRing(box, NOTHING_TO_CLEAR, thick);
+  if (cursor === s) drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_CURSOR);
+  if (key & 8) {
+    drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_HINT_OUTLINE);
+  }
+  const raised = raisedInto(p.x, p.y);
+  if (raised.length > 0) {
+    dr.clip(box);
+    for (const r of raised) paintRaised(cx, lay.f.top, dr, r.tile, r, cx.glyphOf(b));
+    dr.unclip();
+  }
+  dr.drawUpdate(box);
+}

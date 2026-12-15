@@ -7912,10 +7912,10 @@ export const MODULES = [
         replace: "if (cycle?.cell !== -2) return null;",
       },
       {
-        within: "sequenceInput",
+        within: "placeTyped",
         why: "a typed number is dropped by what comes next",
-        find: "move = { set: [c, typed] };",
-        replace: "move = null;",
+        find: "return { set: [c, typed] };",
+        replace: "return UI_UPDATE;",
       },
       {
         within: "alongArrow",

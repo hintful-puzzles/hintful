@@ -50,8 +50,74 @@ export function numberOut(
   const byDefault = s.default ?? min;
   if (byDefault < min || byDefault > max)
     throw new CompileError(`settings ${id}: the default is out of range`);
-  // The size `w` is the grid's width, which the params write by the letter
-  // where the board is one row.
+  checkSize(json, env, id, s, min, max);
+  checkLeasts(json, id, s, min, max);
+  checkCrowded(json, id, s);
+  checkReadings(id, s, min);
+  // A tier's least is within the range, and only above the lowest tier
+  // is a tier's bound not the range's own.
+  const byTier = Object.entries(s.tiers ?? {}).map(([t, b]) => {
+    const tier = tierIndex(tiers, t, `settings ${id}`);
+    if (tier === 0)
+      throw new CompileError(`settings ${id}: bounds at the lowest tier, the range's`);
+    if (b.min !== undefined && (b.min <= min || b.min > max))
+      throw new CompileError(`settings ${id}: ${t}'s least is past its range`);
+    return { tier, ...b };
+  });
+  return {
+    kind: "number",
+    id,
+    ...(size ? { gives: "size" as const } : {}),
+    letter,
+    ...(s.after === undefined ? {} : { after: s.after }),
+    ...fieldOf(id, s),
+    min,
+    ...(s.max === undefined ? {} : { max: s.max }),
+    default: byDefault,
+    ...present({
+      words: typeof s.words === "string" ? s.words : undefined,
+      none,
+      decimal: s.decimal === true ? (true as const) : undefined,
+      brief: s.brief === true ? (true as const) : undefined,
+      omitted: s.omitted === true ? (true as const) : undefined,
+      least: s.least,
+      times: s.times,
+      crowded: s.crowded,
+      under: s.under,
+      atMost: s.atMost,
+      zero: s.zero,
+      unsaid: s.unsaid,
+      onePer: s.onePer,
+      spare,
+      percent,
+      absent: s.absent,
+      fraction: s.fraction === true ? (true as const) : undefined,
+      tiers: byTier.length === 0 ? undefined : byTier,
+    }),
+  };
+}
+
+/** `fields` without those that are absent, which the out leaves unsaid. */
+function present<T extends Record<string, unknown>>(
+  fields: T,
+): { [K in keyof T]?: Exclude<T[K], undefined> } {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, v]) => v !== undefined),
+  ) as { [K in keyof T]?: Exclude<T[K], undefined> };
+}
+
+/** A size is one beyond the grid's, within its range, and the size `w` is
+ * the grid's width, which the params write by the letter where the board is
+ * one row and may give as a number of copies of another size (`times`). */
+function checkSize(
+  json: SettingsJson,
+  env: Env,
+  id: string,
+  s: SettingJson,
+  min: number,
+  max: number,
+): void {
+  const size = s.gives === "size";
   const width = size && id === "w";
   const { grid } = json.space;
   if (width && !(grid?.w === "w" && (grid.h === "1" || json.sizes[grid.h]?.max === 1)))
@@ -64,17 +130,25 @@ export function numberOut(
         `settings ${id}: times, of the width by a number setting giving a size`,
       );
   }
-  if (size) {
-    const range = json.sizes[id];
-    if (range === undefined || !(width || env.sizes.names.has(id)))
-      throw new CompileError(`settings ${id}: gives no size beyond the grid's`);
-    // The rules are checked sound on the size's range, so the params give
-    // no value past it.
-    if (min < range.min || (range.max !== undefined && max > range.max))
-      throw new CompileError(`settings ${id}: a range past the size's`);
-  }
-  // A least under a variation is one a flag setting gives, within the
-  // range.
+  if (!size) return;
+  const range = json.sizes[id];
+  if (range === undefined || !(width || env.sizes.names.has(id)))
+    throw new CompileError(`settings ${id}: gives no size beyond the grid's`);
+  // The rules are checked sound on the size's range, so the params give no
+  // value past it.
+  if (min < range.min || (range.max !== undefined && max > range.max))
+    throw new CompileError(`settings ${id}: a range past the size's`);
+}
+
+/** A least under a variation is one a flag setting gives, within the
+ * range. */
+function checkLeasts(
+  json: SettingsJson,
+  id: string,
+  s: SettingJson,
+  min: number,
+  max: number,
+): void {
   for (const [v, least] of Object.entries(s.least ?? {})) {
     const by = json.settings?.[v];
     if (by?.kind !== "flag" || by.gives !== "variation")
@@ -83,18 +157,26 @@ export function numberOut(
     if (least <= min || least > max)
       throw new CompileError(`settings ${id}: least under ${v} is past its range`);
   }
+}
+
+/** A number crowded is crowded by two other number settings. */
+function checkCrowded(json: SettingsJson, id: string, s: SettingJson): void {
   const { crowded } = s;
-  if (crowded !== undefined) {
-    for (const id2 of [crowded.with, crowded.by])
-      if (json.settings?.[id2]?.kind !== "number")
-        throw new CompileError(`settings ${id}: crowded by ${id2}, no number setting`);
-    if (crowded.by === id || crowded.with === id || crowded.by === crowded.with)
-      throw new CompileError(`settings ${id}: crowded by itself`);
-  }
-  const { under, absent } = s;
+  if (crowded === undefined) return;
+  for (const id2 of [crowded.with, crowded.by])
+    if (json.settings?.[id2]?.kind !== "number")
+      throw new CompileError(`settings ${id}: crowded by ${id2}, no number setting`);
+  if (crowded.by === id || crowded.with === id || crowded.by === crowded.with)
+    throw new CompileError(`settings ${id}: crowded by itself`);
+}
+
+/** How a number is read where it is unsaid or bounded by the grid: at most
+ * one of its default, one per so many squares and the width. */
+function checkReadings(id: string, s: SettingJson, min: number): void {
+  const size = s.gives === "size";
+  const { under, absent, onePer } = s;
   if (under !== undefined && under !== "w" && under !== "h" && under !== "area")
     throw new CompileError(`settings ${id}: under ${under}, not a side of the grid`);
-  const { atMost, onePer } = s;
   if (s.omitted === true && onePer !== undefined)
     throw new CompileError(
       `settings ${id}: omitted at its default, and read as one per ${onePer}`,
@@ -116,43 +198,4 @@ export function numberOut(
     throw new CompileError(`settings ${id}: zero is its default, and it may be 0`);
   if (onePer !== undefined && (!Number.isInteger(onePer) || onePer < 1))
     throw new CompileError(`settings ${id}: one per ${onePer} squares`);
-  // A tier's least is within the range, and only above the lowest tier
-  // is a tier's bound not the range's own.
-  const byTier = Object.entries(s.tiers ?? {}).map(([t, b]) => {
-    const tier = tierIndex(tiers, t, `settings ${id}`);
-    if (tier === 0)
-      throw new CompileError(`settings ${id}: bounds at the lowest tier, the range's`);
-    if (b.min !== undefined && (b.min <= min || b.min > max))
-      throw new CompileError(`settings ${id}: ${t}'s least is past its range`);
-    return { tier, ...b };
-  });
-  return {
-    kind: "number",
-    id,
-    ...(size ? { gives: "size" as const } : {}),
-    letter,
-    ...(s.after === undefined ? {} : { after: s.after }),
-    ...fieldOf(id, s),
-    min,
-    ...(s.max === undefined ? {} : { max: s.max }),
-    default: byDefault,
-    ...(typeof s.words === "string" ? { words: s.words } : {}),
-    ...(none === undefined ? {} : { none }),
-    ...(s.decimal === true ? { decimal: true } : {}),
-    ...(s.brief === true ? { brief: true } : {}),
-    ...(s.omitted === true ? { omitted: true } : {}),
-    ...(s.least === undefined ? {} : { least: s.least }),
-    ...(times === undefined ? {} : { times }),
-    ...(crowded === undefined ? {} : { crowded }),
-    ...(under === undefined ? {} : { under }),
-    ...(atMost === undefined ? {} : { atMost }),
-    ...(s.zero === undefined ? {} : { zero: s.zero }),
-    ...(s.unsaid === undefined ? {} : { unsaid: s.unsaid }),
-    ...(onePer === undefined ? {} : { onePer }),
-    ...(spare === undefined ? {} : { spare }),
-    ...(percent === undefined ? {} : { percent }),
-    ...(absent === undefined ? {} : { absent }),
-    ...(s.fraction === true ? { fraction: true } : {}),
-    ...(byTier.length === 0 ? {} : { tiers: byTier }),
-  };
 }

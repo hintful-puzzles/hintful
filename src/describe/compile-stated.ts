@@ -93,6 +93,81 @@ export function checkStated(
   const isNum = (s?: Sort): boolean => s?.k === "num" || s?.k === "int";
   const isElems = (s?: Sort): boolean =>
     s !== undefined && (s.k === "elem" || (s.k === "set" && s.of.k === "elem"));
+  /** A slot's numbers are no unit terms, what it shows are terms of
+   * elements, and what it chooses by are flags. */
+  const checkSlotTerms = (
+    at: string,
+    s: ClauseSlot,
+    sorts: ReadonlyMap<string, Sort>,
+  ): void => {
+    for (const n of s.numbers ?? [])
+      if (units.has(n))
+        throw new CompileError(
+          `${id}: says ${at} says {${n}} as a number, which is a unit term`,
+        );
+    for (const t of s.shown ?? [])
+      if (!isElems(sorts.get(t)))
+        throw new CompileError(
+          `${id}: says ${at} says {shown ${t}}, and ${t} is no term of elements`,
+        );
+    for (const flag of s.flags)
+      if (sorts.get(flag)?.k !== "bool")
+        throw new CompileError(
+          `${id}: says ${at} chooses by {if ${flag}}, which is no flag term`,
+        );
+  };
+  /** What one slot of clause `at` names: a role the step marks, a term of
+   * elements, or a word that is a number, a unit term or the lexicon's. */
+  const checkSlot = (
+    at: string,
+    s: ClauseSlot,
+    sorts: ReadonlyMap<string, Sort>,
+    roles: ReadonlyMap<string, ReadonlySet<string> | null>,
+    words: ReadonlySet<string>,
+  ): void => {
+    // `s`'s numbers are the terms it says as numbers, `{numeral …}` and the like.
+    const plain = (name: string, inner: boolean, s: ClauseSlot): void => {
+      if (counted.has(name) && !STATED_WORDS.has(name) && !s.numbers?.includes(name))
+        throw new CompileError(
+          `${id}: says ${at} says {${name}}, a number counted or a clue's, as a value is drawn: say {numeral ${name}}`,
+        );
+      if (
+        STATED_WORDS.has(name) ||
+        isNum(sorts.get(name)) ||
+        units.has(name) ||
+        words.has(name)
+      )
+        return;
+      if (inner && STATED_INNER_WORDS.has(name)) return;
+      throw new CompileError(
+        `${id}: says ${at} says {${name}}, which is no number or unit term and no word of the lexicon`,
+      );
+    };
+    checkSlotTerms(at, s, sorts);
+    // Squares the step places, whatever the description marks.
+    if (s.role === "if" || s.role === "has" || s.role === "fit") return;
+    if (s.role === "ring" && s.name !== null && ringNames(s.name) !== null) {
+      for (const n of s.inner) plain(n, true, s);
+      return;
+    }
+    if (s.role === null) plain(s.name as string, false, s);
+    else if (s.name === null) {
+      if (s.role !== "ring" && !roles.has(s.role))
+        throw new CompileError(
+          `${id}: says ${at} names {${s.role}}, which it marks nothing in`,
+        );
+      if (roles.get(s.role) != null)
+        throw new CompileError(
+          `${id}: says ${at} names {${s.role}}, which marks several sorts: name one, as {${s.role} ${[...(roles.get(s.role) as ReadonlySet<string>)][0]}}`,
+        );
+    } else if (roles.get(s.role)?.has(s.name)) {
+      // A role of several sorts, and the reference names one of them.
+    } else if (!isElems(sorts.get(s.name)))
+      throw new CompileError(
+        `${id}: says ${at} names {${s.role} ${s.name}}, and ${s.name} is no term of elements`,
+      );
+    for (const n of s.inner) plain(n, true, s);
+  };
   const check = (
     where: string,
     clauses: StatedClauses,
@@ -107,64 +182,7 @@ export function checkStated(
       } catch (e) {
         throw new CompileError(`${id}: says ${where}${part}: ${(e as Error).message}`);
       }
-      // `s`'s numbers are the terms it says as numbers, `{numeral …}` and the like.
-      const plain = (name: string, inner: boolean, s: ClauseSlot): void => {
-        if (counted.has(name) && !STATED_WORDS.has(name) && !s.numbers?.includes(name))
-          throw new CompileError(
-            `${id}: says ${where}${part} says {${name}}, a number counted or a clue's, as a value is drawn: say {numeral ${name}}`,
-          );
-        if (
-          STATED_WORDS.has(name) ||
-          isNum(sorts.get(name)) ||
-          units.has(name) ||
-          words.has(name)
-        )
-          return;
-        if (inner && STATED_INNER_WORDS.has(name)) return;
-        throw new CompileError(
-          `${id}: says ${where}${part} says {${name}}, which is no number or unit term and no word of the lexicon`,
-        );
-      };
-      for (const s of slots) {
-        for (const n of s.numbers ?? [])
-          if (units.has(n))
-            throw new CompileError(
-              `${id}: says ${where}${part} says {${n}} as a number, which is a unit term`,
-            );
-        for (const t of s.shown ?? [])
-          if (!isElems(sorts.get(t)))
-            throw new CompileError(
-              `${id}: says ${where}${part} says {shown ${t}}, and ${t} is no term of elements`,
-            );
-        for (const flag of s.flags)
-          if (sorts.get(flag)?.k !== "bool")
-            throw new CompileError(
-              `${id}: says ${where}${part} chooses by {if ${flag}}, which is no flag term`,
-            );
-        // Squares the step places, whatever the description marks.
-        if (s.role === "if" || s.role === "has" || s.role === "fit") continue;
-        if (s.role === "ring" && s.name !== null && ringNames(s.name) !== null) {
-          for (const n of s.inner) plain(n, true, s);
-          continue;
-        }
-        if (s.role === null) plain(s.name as string, false, s);
-        else if (s.name === null) {
-          if (s.role !== "ring" && !roles.has(s.role))
-            throw new CompileError(
-              `${id}: says ${where}${part} names {${s.role}}, which it marks nothing in`,
-            );
-          if (roles.get(s.role) != null)
-            throw new CompileError(
-              `${id}: says ${where}${part} names {${s.role}}, which marks several sorts: name one, as {${s.role} ${[...(roles.get(s.role) as ReadonlySet<string>)][0]}}`,
-            );
-        } else if (roles.get(s.role)?.has(s.name)) {
-          // A role of several sorts, and the reference names one of them.
-        } else if (!isElems(sorts.get(s.name)))
-          throw new CompileError(
-            `${id}: says ${where}${part} names {${s.role} ${s.name}}, and ${s.name} is no term of elements`,
-          );
-        for (const n of s.inner) plain(n, true, s);
-      }
+      for (const s of slots) checkSlot(`${where}${part}`, s, sorts, roles, words);
     }
   };
   /** Each role a step marks, with the sorts it holds where it holds several. */

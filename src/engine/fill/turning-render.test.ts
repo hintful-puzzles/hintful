@@ -19,14 +19,14 @@ import { spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
 import { turnedView, WIRE, wallsOf } from "./turning.ts";
+import { TURN_TIME } from "./turning-render.ts";
 import {
   boardMargin,
   COL_LOCKED,
   COL_PENCIL,
   COL_POWERED,
   COL_WALL,
-  TURN_TIME,
-} from "./turning-render.ts";
+} from "./turning-tile.ts";
 
 const game = fillGame("turning", turning);
 /** A comb: a spine down the middle column and a dead end each side of it,
