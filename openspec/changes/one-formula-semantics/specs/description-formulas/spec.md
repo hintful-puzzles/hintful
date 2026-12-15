@@ -22,7 +22,7 @@ For every technique and rule of every description, on dealt boards with partial 
 
 ### Requirement: Formula operators keep their stated precedence and meaning
 
-A formula SHALL parse with precedence, lowest first: `forall`/`exists` and `with place`, `iff`, `implies` (right-associative), `or`, `and`, `not`, comparison and membership at one level, `+`/`-`, `*`/`/`/`mod`. `and` and `or` SHALL short-circuit, so a premise guards what it reads. `/` SHALL truncate, and `none` SHALL be the one absent value of an element and of a value.
+A formula written or printed in the notation SHALL read with precedence, lowest first: `forall`/`exists` and `with place`, `iff`, `implies` (right-associative), `or`, `and`, `not`, comparison and membership at one level, `+`/`-`, `*`/`/`/`mod`. `and` and `or` SHALL short-circuit, so a premise guards what it reads. `/` SHALL truncate, and `none` SHALL be the one absent value of an element and of a value.
 
 #### Scenario: A premise guards a read
 

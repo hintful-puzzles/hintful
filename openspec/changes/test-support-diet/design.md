@@ -10,7 +10,6 @@ one of the long functions, so this change is likely to lower the cap.
 ## Goals / Non-Goals
 
 **Goals:**
-- One schema-backed validator per YAML format.
 - Render tests whose failures a reviewer reads.
 - One copy of each test helper.
 - No production imports of test support.
@@ -22,19 +21,19 @@ one of the long functions, so this change is likely to lower the cap.
 
 ## Decisions
 
-### The cases schema
+### The cases file keeps its validator
 
-- `src/engine/testing/cases.schema.json` is written from what `parseGameCases`
-  accepts today, key by key.
-- It is validated with the same `ajv` setup as `src/describe/load.ts`.
-- Errors are mapped from ajv's `instancePath` to the YAML node with
-  `doc.getIn(path, true)` and its range, so a failure still reads
-  `path:line: message`. Today's validator gives that, and it must not be lost.
-- Types come from the schema through `json-schema-to-typescript`, as
-  `src/describe/schema-types.ts` does for descriptions.
-- Checks the schema cannot express stay as code, with a comment saying why.
-  Examples are a step's id existing in the game, or a position loading.
-- **Seen failing:** a planted bad key in one cases file names its line.
+A JSON Schema for `*.cases.yaml` was this change's first item. It is
+withdrawn (owner, 2026-12-15). `descriptions-in-typescript` removes the
+description's JSON Schema, its generated types and `ajv`, so that a
+description's shape is stated once, in TypeScript. A cases schema would
+bring that layer back for one format.
+
+The cases files stay YAML, because tools write them
+(`descriptions-in-typescript` design.md § "Cases and plants stay YAML").
+`parseGameCases` keeps its hand checks. Its length is the ratchet's to cut,
+as one of the long functions, and that does not need a second statement of
+the shape.
 
 ### Draw snapshots → assertions plus one golden
 
@@ -93,6 +92,3 @@ hint's rings and stripes, the win flash, in both schemes.
 - **Assertions miss what the golden caught.** An assertion set can miss a
   stray op that the whole-record snapshot would have caught. The golden frame
   stays as the net for exactly that.
-- **The schema validator reports differently.** It may word errors less well
-  than the hand-written one. Compare messages for five planted errors before
-  deleting the old code.

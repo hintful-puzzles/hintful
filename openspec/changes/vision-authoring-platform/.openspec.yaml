@@ -1,0 +1,5 @@
+# A vision parked on purpose (owner, 2026-12-15): the owner is not taking it
+# up yet, so it states no behavior and has no tasks.md.
+schema: spec-driven
+created: 2026-12-15
+skip_specs: true

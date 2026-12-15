@@ -49,10 +49,13 @@ Measured 2026-12-15:
   and the evaluator must give the same result. A z3 reading of the same
   board's statement must agree with both.
 - **The language spec is promoted.** A new capability,
-  `description-formulas`, states the formula language's syntax and
-  meaning: the expression layer of `language.md`, updated to what
-  `expr.ts` parses today. `docs/descriptions.md` § "The formula syntax"
-  and the code then cite the spec, not the archive.
+  `description-formulas`, states the formula language's forms (the tree,
+  `Expr`) and their meaning, and the notation's syntax: the expression
+  layer of `language.md`, updated to what `expr.ts` parses today. It speaks
+  of the tree first, because `descriptions-in-typescript`, which follows
+  this change, writes formulas with builders and keeps the notation only as
+  what its printer writes. `docs/descriptions.md` § "The formula syntax" and
+  the code then cite the spec, not the archive.
 - **`evaluate.ts` moves from `research/` to `src/describe/`.** It is no
   longer research: it is one of the language's three readings, and the
   differential check needs it.

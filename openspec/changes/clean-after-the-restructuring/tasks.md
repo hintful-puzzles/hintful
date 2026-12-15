@@ -24,8 +24,8 @@ This change is done when every task below is checked; the session that checks 7.
 
 ## 4. The descriptions
 
-- [ ] 4.1 `descriptions-are-debuggable` archived
-- [ ] 4.2 `one-formula-semantics` archived
+- [ ] 4.1 `one-formula-semantics` archived
+- [ ] 4.2 `descriptions-in-typescript` archived
 
 ## 5. The app shell
 

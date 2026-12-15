@@ -90,7 +90,7 @@ list is the work queue").
    - `generate/rectangles.ts:129`
    - `describe/compile-position-play.ts:961`
 3. `describe/compile.ts` `compileGame` (about 556 lines) is split into
-   named passes. `descriptions-are-debuggable` emits provenance from the
+   named passes. `descriptions-in-typescript` emits provenance from the
    same passes, so whichever of the two lands second follows the first's
    pass names.
 4. After that, the list `npm run metrics` gives, from the top.

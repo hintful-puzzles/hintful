@@ -24,8 +24,9 @@ judges best next, except where a change's design names an order.
    (it adopts the drag primitive inside each mode's own directory), and
    `engine-state-has-an-owner`. This stage most lowers what the next game
    costs.
-4. **The descriptions**: `descriptions-are-debuggable`,
-   `one-formula-semantics`.
+4. **The descriptions**, in this order: `one-formula-semantics`, then
+   `descriptions-in-typescript`, which gives each entry of the former's
+   table its builder.
 5. **The app shell**: `app-game-session`, `app-shell-one-way`.
 6. **The tests**: `lint-rules-out-of-tests`, `test-support-diet`.
 7. **The debrief, then the process layer**: the session that archives the
@@ -62,6 +63,24 @@ judges best next, except where a change's design names an order.
   and the gate changes how the project's own rules work, which is the
   owner's call. The owner chose to leave it underspecified until the rest
   is clean, so it is a draft with no tasks.
+- **Realigned to a vision, without taking it on (owner, 2026-12-15).**
+  `vision-authoring-platform` records where the language may go: an
+  authoring tool, with games published as data. It is parked like
+  `process-layer-weight`, with no tasks, and is not on this route. A change
+  on the route takes a step toward it only where that step is also useful
+  to the collection now. Under that rule:
+  - `descriptions-in-typescript` replaces `descriptions-are-debuggable`,
+    which was deleted unstarted. A description becomes TypeScript built
+    from the language's builders. The parts of the old change that still
+    hold (positions, every error in one run, provenance) moved into it.
+  - `one-formula-semantics` keys its table on the tree, and states the tree
+    in its spec.
+  - `test-support-diet` withdrew its cases schema.
+  - `capability-fan-in` reads description keys from the loaded
+    descriptions.
+
+  The other changes on the route neither block the vision nor build
+  toward it alone, and are unchanged.
 - **One-user capabilities are not refactored away.** The owner's decision
   (`docs/doctrine.md` § "Where the engine is heading: a game is its
   description"): they set the order of the next games. This route

@@ -41,8 +41,9 @@ modules not counted.
 
 - **A committed tool, `npm run fan-in`.** It reports, for each engine
   capability module under `src/engine/fill/` and `src/engine/position/`,
-  and for each description-schema key, how many games use it and which
-  ones. The single-user ones are ranked by the lines they hold. The report
+  and for each description key, how many games use it and which ones. The
+  keys are read from the loaded descriptions, not from the schema, so the
+  tool outlives `descriptions-in-typescript`, which removes the schema. The single-user ones are ranked by the lines they hold. The report
   is printed or written under the scratchpad, and is never committed.
 - **A deeper driver.** Each game runs every preset and a sample of Custom
   params, with every preference toggled. A module that runs while a game

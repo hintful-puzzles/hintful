@@ -1,0 +1,196 @@
+## Context
+
+This change belongs to the route `clean-after-the-restructuring`, stage 4, and
+comes after `one-formula-semantics`. That change puts each built-in in one
+table with its sort signature and its three readings. This change gives each
+entry a fourth column, its builder, so a built-in is still declared once.
+
+Other changes on the route that touch the same code:
+
+- `ratchet-cognitive-complexity` splits `compileGame` into passes. The
+  provenance comments are emitted from those passes.
+- `lint-rules-out-of-tests` moves the source rules into Biome plugins and a
+  node runner. Its GritQL plugins cannot see types, so this change's lint
+  does not go there (§ "The lint").
+- `capability-fan-in` counts the use of description keys. It reads them
+  from the loaded description, not from the schema, so it survives this
+  change.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- A description is one TypeScript module that builds one tree, in one
+  language, which the editor, the typecheck and `npm run refs` all see.
+- A description stays declarative, and a check holds that.
+- Every failure leads to a description's line in one step.
+- The tree has the properties `vision-authoring-platform` needs, each of
+  them also useful now.
+
+**Non-Goals:**
+
+- Removing the generated code. The CSP forbids `eval`, and the solvers need
+  compiled speed.
+- Changing what a description means. The migration's guard is an equal tree
+  and a byte-identical compiled module.
+- Moving `*.cases.yaml` and `*.plants.yaml` (§ "Decisions").
+
+## Decisions
+
+**The tree is the language, and the TypeScript is how it is written (owner,
+2026-12-15).** A paper presents the language's abstract syntax and its
+meaning, in a notation that the printer writes from the tree. The builders
+are where an author, or their agent, writes the tree. Ludii's description
+language is the precedent: a grammar generated from the constructors of the
+classes that implement it (Browne, "A Class Grammar for General Games",
+2016). The code that adopts this credits it, as do `CREDITS.md` and About's
+credits.
+
+**Where it lives.** `src/language/` is a leaf: it imports nothing from
+`src/`. A description imports only it. The compiler and the research tools
+import it and the descriptions. `module-layering.ts` gains both rules.
+
+**The surface, as sketched with the owner on 2026-12-15:**
+
+```ts
+const mine = (d: Cell) => value(d).eq(1);
+need: (c) => count.at(c).minus(adj8(c).count(mine)),
+inside: (o) => within(o, 2).where((i) => all(
+  i.ne(o), count.at(i).ne(none),
+  unopened(i).size.gt(0), unopened(i).subsetOf(unopened(o)),
+  unopened(i).size.lt(unopened(o).size),
+)),
+look: say`${outline(c)`the ${shown(c)`outlined`}`} already touches ${outline(found)`its mine (outlined)`}`,
+```
+
+- Operators are methods (`.eq`, `.lt`, `.minus`), and `and` and `or` are
+  `all` and `any`. This costs the infix form and its precedence, which the
+  printed notation keeps.
+- A lambda is called once, at build time, with a symbolic variable. Its
+  binder takes the parameter's name, read from the function's source. The
+  lint keeps every parameter a plain identifier, so that reading is exact,
+  and the compiled code keeps today's names (`v_c`).
+- A group of binders (`k in clues(count), a = at(k) where …`) builds the same
+  flat binder list the compiler reads today.
+- The exact API is task 1's. It is settled on Mines and Loopy (Loopy has the
+  largest description) and shown to the owner before the bulk conversion,
+  since the owner asked for this change by name.
+
+**A built-in is declared once.** Each entry of `one-formula-semantics`'
+table gains its builder, typed from the entry's sort signature. The table
+keeps `sig` as a check on the tree itself. The builders' types guard what
+an author writes, but a tree read as data, or made with a cast, reaches
+only `sig`.
+
+**Definitions keep their names.** `define({ open: …, need: … })` takes each
+name from its key, and a use of it is a call node, as today. A plain helper
+such as `mine` above is a macro that expands where it is used. The
+difference matters to the narration and to the language's vocabulary.
+
+**Kinds of rule are library functions.** `count.both({...})` is a function in
+`src/language/` that returns techniques. Go-to-definition opens it, and
+`withKinds` goes. The other loader rewrites become builders or go, each
+recorded here as it is done.
+
+**The lint.** A description file holds:
+
+- imports from `src/language/` only;
+- `const` bindings whose value is a language expression or an
+  expression-bodied lambda;
+- one `export default game(...)`.
+
+On a value of a language type, it fails any JavaScript operator (`===`, `<`,
+`+`, `&&`, `!`), conditional, template literal without a language tag, or
+statement. These all evaluate at build time. The typecheck already refuses
+arithmetic on objects, but it accepts comparisons, `&&` and `?:`, which fold
+to a constant without a sound. The rule needs the types, so it runs from a
+TypeScript program: the program `npm run typecheck` builds, through a
+language service plugin or a check that shares it. Task 4 measures what that
+costs the gate. Each forbidden form is planted and seen to fail.
+
+**Positions.**
+
+- Shape and sort errors are the typecheck's, with its positions, all of
+  them in one run.
+- Each builder call records its call site (a stack frame, mapped through the
+  module's source map) in a side map keyed by node identity. The tree stays
+  clean data, and the JSON form drops the map.
+- A `CompileError` carries its node, and the describe script prints the
+  node's `file:line:col`.
+- A run compiles each description, and each technique within it, on its
+  own. It gathers the errors and fails at the end with all of them. A
+  description with an error writes no module, and its old module is
+  removed.
+- `CompileError` moves to `src/describe/errors.ts`.
+
+**The printer.** It writes a tree in the notation, with the notation's
+precedence, so it parenthesizes only where precedence needs it. It produces
+the provenance comments, `--expanded`, and a paper's figures. While the
+parser lives, a round-trip check (parse what the printer wrote, and get the
+same tree) holds the two together. The parser goes when nothing reads the
+notation: a test that states a formula uses the builders.
+
+**Narration and help.** A sentence is a tagged template, `say`, whose
+references are the expressions they name. Plural forms and numerals are
+builders (`plural(n, "square", "squares")`, `numeral(n)`). Help prose is a
+template literal, and `{{controls}}` becomes a reference to a language
+constant.
+
+**The tree is plain data (`vision-authoring-platform`).**
+
+- Its nodes are plain objects and arrays, with no function and no class
+  instance.
+- The root carries `language`, the version of the language module.
+- A check compiles every description from `JSON.parse(JSON.stringify(tree))`
+  and requires the same module.
+- The compiler and the printer import nothing that runs only under Node,
+  which `module-layering.ts` checks.
+- Generated code carries a tree's text only through one escaping function,
+  for comments and for strings. A planted name holding `*/`, a backtick and
+  `${` compiles safely. A backtick or `*/` in a comment has ended a block
+  here before.
+
+**Cases and plants stay YAML.** Tools write them: `hint-scan` rewrites a
+cases file's pins and keeps its comments through YAML's document model. They
+are test data, not the game. `test-support-diet` withdraws its cases schema,
+since that is the layer this change removes for descriptions.
+
+**The migration.**
+
+1. The compiler takes `Expr` trees where it took formula strings, and the
+   loader parses. Compiled modules are byte-identical.
+2. `src/language/`: the types, the builders, `game()`, `define()`, `say`,
+   the kinds.
+3. The converter (YAML through the loader to TypeScript, kept until step 5),
+   and the equality guard: for each description, the TypeScript's tree deep
+   equals the loaded YAML's, and the compiled module is byte-identical.
+   Mines and Loopy first, shown to the owner.
+4. Every description, a family at a time: the Latin library, the fixtures,
+   the skeletons, then the games.
+5. Delete the YAML, the schema, the generated types, the loader and the
+   converter. Point `scripts/describe.ts`, the dev server plugin and
+   `research/` at the modules.
+6. The lint, positions and gathered errors, provenance, `--expanded`, the
+   plain-data properties.
+7. The guides and specs.
+
+## Risks / Trade-offs
+
+- **Byte-identity may be the wrong bar somewhere.** A builder may build a
+  tree that is better than the loader's but not equal to it, such as a
+  binder the rewrite renamed. Such a case is recorded here, and its diff is
+  read by its shape (`docs/method.md`), never accepted unread.
+- **Reading a parameter name from a function's source** is unusual. It is
+  exact under the lint's plain-identifier rule, and it runs only where a
+  description is evaluated, never in the minified bundle. The alternative,
+  writing each name twice, invites the two to drift.
+- **The typecheck's cost.** About 170 description modules with deep generic
+  builder types. Task 2 measures `npm run typecheck` before and after on
+  Mines and Loopy. If it grows badly, the builder types are simplified
+  before the bulk conversion.
+- **The host-operator trap is silent by nature.** The lint is the only thing
+  that catches it, so every form it forbids is planted and seen to fail
+  before any description is converted.
+- **Guides are large.** `docs/descriptions.md` is about 3.5k lines written
+  around YAML keys. It is rewritten by its sections. A detail found stale is
+  deleted, not carried across.

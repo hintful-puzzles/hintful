@@ -54,11 +54,11 @@ code cannot.
 
 ## What Changes
 
-- A JSON Schema for `*.cases.yaml`, next to the description schema.
-  - Each cases file names it in a `yaml-language-server` line.
-  - `parseGameCases` validates with `ajv` and maps each error back to its YAML
-    line, so failures still name `file:line`.
-  - The types come from the schema, as the description's do.
+- **Withdrawn (owner, 2026-12-15): a JSON Schema for `*.cases.yaml`.**
+  `descriptions-in-typescript` removes the description's schema layer, and
+  a cases schema would bring it back (design.md § "The cases file keeps its
+  validator"). The finding above stands, and `parseGameCases`' length is
+  the ratchet's to cut.
 - The three position draw snapshots are replaced by targeted assertions on
   what each frame must show, plus one small golden frame per capability and
   scheme.
@@ -89,8 +89,6 @@ code cannot.
 
 Affected files:
 - `src/engine/testing/game-cases.ts`
-- a new `cases.schema.json`
-- the 67 `*.cases.yaml` headers
 - `src/engine/position/{tubes,discs,cards}-draw.test.ts` and their snapshots
 - three guard tests
 - test files with local helpers

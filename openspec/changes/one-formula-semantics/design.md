@@ -7,8 +7,9 @@ changes of the route touch the same code:
   (complexity 128) and its `walk` closure (line 754, complexity 129) to
   this change. When the table replaces them, this change lowers the
   ceiling in the same commit.
-- `descriptions-are-debuggable` adds positions to `CompileError`. The
-  table's arity and sort errors are raised through it.
+- `descriptions-in-typescript` follows this change. It adds positions to
+  `CompileError`, and the table's arity and sort errors are raised through
+  it.
 
 The z3 checker runs by hand and takes minutes to hours. CI runs only its
 `*.guard.test.ts` files (`research/vitest.guards.config.ts`).
@@ -28,9 +29,19 @@ The z3 checker runs by hand and takes minutes to hours. CI runs only its
   function from argument terms to a z3 term, and the table's z3 column is
   typed against an interface that `research/` implements. So `src/` gains
   no dependency on `z3-solver`.
-- Changing the syntax.
+- Changing the syntax. `descriptions-in-typescript`, which follows this
+  change on the route (owner, 2026-12-15), writes descriptions with
+  builders, and adds each built-in's builder to this table as a fourth
+  column.
 
 ## Decisions
+
+**The table is keyed on the tree, not the text.** Each entry reads `Expr`
+nodes and never a formula string, so it outlives the parser. `sig` checks
+the tree itself. The builders' types will guard what an author writes, but
+a tree read as data, or made with a cast, reaches only `sig`, so it stays a
+runtime check after `descriptions-in-typescript`. That also keeps open
+`vision-authoring-platform`, where a game arrives as data.
 
 **The table's shape.**
 
