@@ -210,6 +210,7 @@ export function fillSetup<C extends Clues<C>>(
     spelledLetters !== null,
     module.probed !== undefined,
     opening?.trap ?? null,
+    module.probed?.places !== undefined,
   );
   /** Whether the answer sits on the edges: each tile then draws its four
    * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */

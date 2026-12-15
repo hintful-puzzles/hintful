@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a hidden row of letters, guessed a row at a time and
+# scored a place at a time, on a board with no notes. For the fill engine's
+# tests of rows scored by place, on a description that names no game.
+game: wording
+help:
+  rules: Guess the hidden row of letters.
+  controls: Type a row and submit it.
+produces: code
+sizes:
+  w: { min: 3, max: 8 }
+  h: { min: 1, max: 1 }
+  tries: { min: 1, max: 20 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  value: { sort: cell, domain: "range(1, 26)" }
+clues:
+  score:
+    at: board
+    fields:
+      peg: { at: cell, value: "range(1, 26)" }
+      mark: { at: cell, value: "range(0, 2)" }
+    probed:
+      does: guess a row
+      row: peg
+      limit: tries
+      called: [guess, guesses]
+      places: mark
+freedom: { kind: query }
+play:
+  numbers: { letters: true, keyboard: true }
+  boards: [4x1g6, 5x1g6]
+  hintMarks:
+    ring: the letters the step acts on.
+settings:
+  w:
+    kind: number
+    gives: size
+    letter: ""
+    kw: places
+    name: Places
+    doc: How many letters the hidden row holds.
+    min: 3
+    max: 8
+    default: 4
+    words: "{n} letters"
+  tries:
+    kind: number
+    gives: size
+    letter: g
+    kw: tries
+    name: Guesses
+    doc: How many rows you have to find the answer in.
+    min: 1
+    max: 20
+    default: 6
+    words: "{n} guesses"
+deal:
+  answer: a letter a square, at random
+  tier: the one tier
+  sample: { uniform: true }
+id:
+  - { held: bytes }
+tiers: [Easy]
+techniques: []

@@ -38,7 +38,7 @@ import { checkWalkSteps, notesOf } from "./notes.ts";
 import { probedKinds } from "./probed-kinds.ts";
 import { checkReasoning } from "./reasoning.ts";
 import { recordSitesOf } from "./records.ts";
-import { checkPegs } from "./row-score.ts";
+import { checkPegs, probesRows } from "./row-score.ts";
 import { checkSequence } from "./sequence.ts";
 import {
   finishedCellsOf,
@@ -290,6 +290,17 @@ function checkSquareLines(p: PlayJson, json: DescriptionJson, d: Description): v
     );
 }
 
+/** Refuses a typist's keyboard off the one board that takes it. */
+function checkKeyboard(json: DescriptionJson, p: PlayJson): void {
+  if (
+    p.numbers?.keyboard === true &&
+    (p.numbers.letters !== true || p.pegs !== undefined || !probesRows(json))
+  )
+    throw new CompileError(
+      "play numbers: a keyboard, of letters from A on a board probed by rows with no pegs",
+    );
+}
+
 /**
  * `play`, the engine's `FillPlay`, from the description's `play:`: its link
  * named by the clue kind the cell mark names. Nothing where there is no
@@ -371,6 +382,7 @@ export function playOf(
   checkAlphabet("play numbers", p.numbers?.letters);
   checkPictures(p.numbers);
   checkPegs(json, p);
+  checkKeyboard(json, p);
   if (
     p.numbers?.zero === true &&
     (p.numbers.letters !== undefined || p.numbers.empty !== undefined)
@@ -401,7 +413,7 @@ export function playOf(
   let dotted = false;
   if (p.dealt !== undefined) {
     const kind = json.clues?.[p.dealt];
-    const means = kind === undefined ? null : parse(kind.means);
+    const means = kind?.means === undefined ? null : parse(kind.means);
     if (kind?.at !== "cell" || means === null || !fixesItsValue(means))
       throw new CompileError(
         `play dealt: ${p.dealt} is not a clue at a cell meaning \`value(at) = v\`, alone or before an \`and\``,

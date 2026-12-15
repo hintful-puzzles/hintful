@@ -89,7 +89,7 @@ export interface FillModule<C> {
     sp: GridSpace,
     dealt: C,
     row: readonly number[],
-  ): Readonly<Record<string, number>>;
+  ): Readonly<Record<string, number | readonly number[]>>;
   /** The clues a whole board of values `g` deals, which a probe reads the
    * answer's by. */
   deriveClues?(

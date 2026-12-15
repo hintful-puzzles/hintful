@@ -8,7 +8,7 @@
 
 import type { Game } from "../contract/game.ts";
 import { CELL, type MarkRole, SQUARE } from "../contract/hint-words.ts";
-import { HEXAGON, ONE_ROW, SQUARE_GRID } from "../contract/sections.ts";
+import { HEXAGON, NO_MARKS, ONE_ROW, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { givesWidth } from "../game-id/settings/number.ts";
@@ -536,6 +536,8 @@ export function fillGame<C extends Clues<C> & object>(
   // A tiling's corners and pairs are notes of its own.
   const reasoned = play.reasoning === undefined ? null : tilingHint(module);
   const oneRow = deal.settings.some(givesWidth);
+  // Beside rows with no notes, the player marks nothing a check could read.
+  const unmarked = rows !== null && !notes;
   return {
     id,
     defaultParams,
@@ -544,7 +546,12 @@ export function fillGame<C extends Clues<C> & object>(
     decodeParams: params.decodeParams,
     validateParams: params.validateParams,
     ...(oneRow
-      ? { notApplicable: { transposeParams: ONE_ROW } }
+      ? {
+          notApplicable: {
+            transposeParams: ONE_ROW,
+            ...(unmarked ? { findMistakes: NO_MARKS } : {}),
+          },
+        }
       : deal.square === true
         ? { notApplicable: { transposeParams: SQUARE_GRID } }
         : typeof deal.outline?.shape === "string" && deal.outline.shape !== "square"
@@ -607,8 +614,13 @@ export function fillGame<C extends Clues<C> & object>(
         : { cell: byIndex(SQUARE) },
     ),
     ...loadCheck(module, newState),
-    findMistakes: (b) => findMistakes(module, b),
-    clearMistakes: (b, mistakes) => clearMistakes(module, b, mistakes),
+    ...(unmarked
+      ? {}
+      : {
+          findMistakes: (b: FillBoard<C>) => findMistakes(module, b),
+          clearMistakes: (b: FillBoard<C>, mistakes: readonly FillMistake[]) =>
+            clearMistakes(module, b, mistakes),
+        }),
     // A board of rows places no value, so has none to reveal.
     ...(writesRows(module)
       ? {}

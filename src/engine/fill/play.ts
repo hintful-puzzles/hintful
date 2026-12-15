@@ -95,6 +95,9 @@ export interface FillPlay {
        * the numbers off. */
       readonly labeled?: true;
     };
+    /** Whether the keypad is a typist's keyboard, on a board of letters
+     * probed by rows. */
+    readonly keyboard?: true;
     /** Whether the tenth value is typed by and drawn as `0`, in place of the
      * letter a keypad's tenth key is. */
     readonly zero?: true;
@@ -536,10 +539,12 @@ export interface FillUi {
   lit?: number;
   /** On a board probed by rows, the row being written, a value a square and
    * 0 for none, the squares it holds over, and whether it may be submitted
-   * (`row-input.ts`). */
+   * (`row-input.ts`); `refused`, that it was sent full and refused, until it
+   * is edited. */
   entries?: number[];
   holds?: boolean[];
   ready?: boolean;
+  refused?: boolean;
   /** On a board with a check, how many have been wrong, which Undo does not
    * take back (`input/loss-count.ts`). */
   deaths?: number;

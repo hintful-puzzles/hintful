@@ -1086,7 +1086,7 @@
       "description": "Clue kinds: where one sits, its values, and what it means, reading `at` and `v`.",
       "additionalProperties": {
         "type": "object",
-        "required": ["at", "means"],
+        "required": ["at"],
         "oneOf": [
           {
             "required": ["value"]
@@ -1199,6 +1199,11 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "Of a kind at the board: the variation under which a row may leave squares blank, as long as it holds one value (Guess's `Allow blanks`). The answer never has a blank."
+              },
+              "places": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Of a kind at the board: the field at cells that a row's score is, marked a place at a time: 2 where the answer has the row's value there, 1 where it has it elsewhere and not every copy is already marked, earlier places first, and 0 otherwise (Wordguess's letters). It is the field's meaning, so the kind states no `means`, and the board draws each written square by its mark."
               },
               "tallies": {
                 "const": true,
@@ -2726,6 +2731,10 @@
                       "description": "`L` numbers each piece with its value's numeral, and `L` again takes the numbers off (upstream guess.c's labels). Each painter has a color to write a numeral over it in."
                     }
                   }
+                },
+                "keyboard": {
+                  "const": true,
+                  "description": "The keypad is a typist's keyboard, the letters in QWERTY rows with Submit and Clear flanking the last (a word game's). With `letters: true`, on a board probed by rows; where its rows are scored by place, each key shows the best mark its letter has had."
                 },
                 "zero": {
                   "const": true,

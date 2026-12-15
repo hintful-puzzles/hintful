@@ -18,7 +18,7 @@ export function checkSequence(
   sequence: NonNullable<PlayJson["sequence"]>,
 ): void {
   const kind = json.clues?.[sequence.number];
-  if (kind?.at !== "cell" || !isValueAt(parse(kind.means)))
+  if (kind?.at !== "cell" || !isValueAt(parse(kind.means ?? "true")))
     throw new CompileError(
       `play sequence: ${sequence.number} is not a clue at a cell meaning \`value(at) = v\``,
     );

@@ -26,19 +26,34 @@ export function textOf<C extends Clues<C> & object>(
   if (module.deal.tiling !== undefined) return (b) => tilingText(module, play, b);
   const rows = rowsOf(module);
   const { pegs } = play;
-  if (rows === null || pegs === undefined) return (b) => textFormat(reading, b);
-  // Each row written above the grid: its values, then a `#` for each in its
-  // place and a `+` for each other the answer holds.
+  if (rows === null) return (b) => textFormat(reading, b);
+  const { places } = rows;
+  // Each row written above the grid, its values and then its score: a `#`
+  // for each value in its place and a `+` for each other the answer holds;
+  // or, scored by place, a mark under each value, `#` in its place, `+`
+  // elsewhere and `-` neither.
   return (b) => {
     const glyphs = reading.glyphs(b);
     const records = (b.dealt as Readonly<Record<string, unknown>>)[
       rows.kind
     ] as Readonly<Record<string, readonly number[]>>;
-    const lines = writtenRows(rows, b).map((row, r) => {
+    const scoreOf = (r: number): string => {
+      if (places !== undefined) {
+        const marks = records[places][r] as unknown as readonly number[];
+        return marks.map((m) => "-+#"[m]).join("");
+      }
+      if (pegs === undefined) throw new Error("play: a board of rows with no pegs");
       const exact = records[pegs.exact][r];
-      const score = "#".repeat(exact) + "+".repeat(records[pegs.total][r] - exact);
-      return `${row.map((v) => glyphs[v]).join("")} ${score}`.trimEnd();
-    });
-    return [...lines, textFormat(reading, b)].join("\n");
+      return "#".repeat(exact) + "+".repeat(records[pegs.total][r] - exact);
+    };
+    const lines = writtenRows(rows, b).map((row, r) =>
+      // A word is read as one; numbers each keep their column.
+      `${row
+        .map((v) => (places === undefined ? glyphs[v] : glyphs[v]?.trim()))
+        .join("")} ${scoreOf(r)}`.trimEnd(),
+    );
+    return [...lines, ...(play.notes === true ? [textFormat(reading, b)] : [])].join(
+      "\n",
+    );
   };
 }

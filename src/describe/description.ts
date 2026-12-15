@@ -199,6 +199,21 @@ export type DivideJson = Schema.Divide;
 export type DivisionJson = Schema.Division;
 
 /** The kinds dealt one a part (`deal.oneKind`), or `null`. */
+/** What clue kind `kind` means: its `means`, or nothing to check where its
+ * rows are scored by place, which the engine does (`probed.places`). */
+function meaningOf(
+  game: string,
+  kind: string,
+  c: NonNullable<DescriptionJson["clues"]>[string],
+): string {
+  const scored = c.probed?.places !== undefined;
+  if ((c.means === undefined) !== scored)
+    throw new SyntaxError(
+      `${game} clue ${kind}: \`means\`, or rows scored by \`places\`, and not both`,
+    );
+  return c.means ?? "true";
+}
+
 export function oneKindOf(json: DescriptionJson): OneKindJson | null {
   return json.deal?.oneKind ?? null;
 }
@@ -1146,7 +1161,7 @@ export function loadDescription(
           ];
         }),
       ),
-      means: at(`clue ${kind}`, c.means),
+      means: at(`clue ${kind}`, meaningOf(json.game, kind, c)),
       complete: c.complete === true,
     });
   }

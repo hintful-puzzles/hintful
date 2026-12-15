@@ -383,6 +383,33 @@ nothing.
 - **WHEN** the variation is on and the player submits a row holding one value
 - **THEN** the row is scored by that value alone
 
+### Requirement: A row may be scored a place at a time
+
+A kind probed by rows SHALL be able to name a field that marks each place of a
+row: in place where the answer has the row's value there, elsewhere where it
+has it in another place and no earlier mark has claimed every copy, and neither
+otherwise. Each written square SHALL show its mark by shape as well as color,
+with no score or button past the row.
+
+#### Scenario: A value the answer holds once, guessed twice
+
+- **WHEN** the answer holds a value once and a row holds it twice, neither in
+  its place
+- **THEN** the earlier square is marked elsewhere and the later one neither
+
+### Requirement: A board of marked rows stands alone
+
+A board whose rows are scored by place and which keeps no notes SHALL draw no
+grid under them, offer no mistake check and name the answer in a lost board's
+status. With a typist's keyboard each letter's key SHALL show the best mark
+that letter has had, and a letter typed onto a full row SHALL be consumed and
+change nothing, unless the player chose a square for it.
+
+#### Scenario: A letter past a full row
+
+- **WHEN** the row is full, no square is chosen and a letter is typed
+- **THEN** the key is consumed and the row is unchanged
+
 ### Requirement: A board of one row is sized by a setting that gives its width
 
 A fill description of a one-row board SHALL be able to write its width by a

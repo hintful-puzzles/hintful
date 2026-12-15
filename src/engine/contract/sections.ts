@@ -58,6 +58,10 @@ export const SQUARE_GRID =
 /** The `transposeParams` reason of a game played on one row. */
 export const ONE_ROW = "The board is a single row, which has no other way round.";
 
+/** The `findMistakes` reason of a board probed by rows with no notes. */
+export const NO_MARKS =
+  "A guess is a question about the hidden answer, so no guess can be wrong, only less telling, and the board takes no other mark.";
+
 /** The `transposeParams` reason of a game played on a hexagon of rows. */
 export const HEXAGON =
   "The grid is a hexagon whose rows lie across it, so turned on its side it would be a different shape.";

@@ -124,6 +124,7 @@ export {
   type Witness,
   witnessAll,
 } from "./describe-runtime/marks.ts";
+export { placedMarks } from "./describe-runtime/placed.ts";
 export {
   connected,
   cutEdges,

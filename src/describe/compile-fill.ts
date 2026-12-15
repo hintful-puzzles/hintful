@@ -132,8 +132,10 @@ function probedRowScoreOf(
   measured: (e: Expr) => Expr,
 ): string[] {
   const [kind] = probedKinds(json);
-  const row = kind === undefined ? undefined : json.clues?.[kind].probed?.row;
-  return row === undefined ? [] : rowScoreOf(kind, row, d, env, measured);
+  const probed = kind === undefined ? undefined : json.clues?.[kind].probed;
+  return probed?.row === undefined
+    ? []
+    : rowScoreOf(kind, probed.row, probed.places ?? null, d, env, measured);
 }
 
 /**

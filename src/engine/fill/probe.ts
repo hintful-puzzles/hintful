@@ -54,6 +54,9 @@ export interface Probed {
    * a hint says in suggesting the next row (`row-hint.ts`). */
   readonly tallies?: true;
   readonly suggests?: RowSays;
+  /** By rows scored a place at a time, the field holding the marks
+   * (`describe-runtime/placed.ts`). */
+  readonly places?: string;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };

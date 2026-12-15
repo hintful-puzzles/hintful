@@ -20,12 +20,21 @@ import { probedKinds } from "./probed-kinds.ts";
 export function rowScoreOf(
   kind: string,
   row: string,
+  places: string | null,
   d: Description,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
   const clue = d.clueKinds.get(kind);
   if (clue === undefined) throw new CompileError(`no clue kind ${kind}`);
+  if (places !== null) {
+    env.used.add("placedMarks");
+    return scoreRowLines(
+      kind,
+      [`  return { ${places}: placedMarks(g, sp.cells, row) };`],
+      [],
+    );
+  }
   const refuse = (why: string): never => {
     throw new CompileError(`clue ${kind}: probed, ${why}`);
   };
@@ -85,36 +94,48 @@ export function rowScoreOf(
   });
   // One record, its row written over at each call: spread anew each time, it
   // was most of what a score cost.
-  const body = [
-    "  if (dealt !== scoredOn) {",
-    `    scoring = { ...dealt, ${kind}: { n: 1, ${[...clue.fields.keys()]
-      .map((f) => `${f}: ${f === row ? "[row]" : "[]"}`)
-      .join(", ")} } };`,
-    "    scoredOn = dealt;",
-    "  }",
-    "  const cl = scoring as Dealt;",
-    `  (cl.${kind}.${row} as unknown as ArrayLike<number>[])[0] = row;`,
-    "  const _k = 0;",
-    ...scratch.map((s) => `  ${s}`),
-    ...out.text(),
-    `  return { ${results.join(", ")} };`,
-  ];
-  return [
-    "",
-    "let scoredOn: Dealt | null = null;",
-    "let scoring: Dealt | null = null;",
-    "",
-    `/** What the ${kind} record of \`row\` holds beside it, on the answer \`g\`. */`,
-    `export function scoreRow(${[
-      "g: ArrayLike<number>",
-      param("sp", "GridSpace", body),
-      "dealt: Dealt",
-      "row: readonly number[]",
-    ].join(", ")}) {`,
-    ...body,
-    "}",
-  ];
+  return scoreRowLines(
+    kind,
+    [
+      "  if (dealt !== scoredOn) {",
+      `    scoring = { ...dealt, ${kind}: { n: 1, ${[...clue.fields.keys()]
+        .map((f) => `${f}: ${f === row ? "[row]" : "[]"}`)
+        .join(", ")} } };`,
+      "    scoredOn = dealt;",
+      "  }",
+      "  const cl = scoring as Dealt;",
+      `  (cl.${kind}.${row} as unknown as ArrayLike<number>[])[0] = row;`,
+      "  const _k = 0;",
+      ...scratch.map((s) => `  ${s}`),
+      ...out.text(),
+      `  return { ${results.join(", ")} };`,
+    ],
+    ["let scoredOn: Dealt | null = null;", "let scoring: Dealt | null = null;", ""],
+  );
 }
+
+/** `scoreRow`, of body `body`, after the lines `before` it declares. */
+const scoreRowLines = (
+  kind: string,
+  body: readonly string[],
+  before: readonly string[],
+): string[] => [
+  "",
+  ...before,
+  `/** What the ${kind} record of \`row\` holds beside it, on the answer \`g\`. */`,
+  `export function scoreRow(${[
+    "g: ArrayLike<number>",
+    param("sp", "GridSpace", body),
+    param("dealt", "Dealt", body),
+    "row: readonly number[]",
+  ].join(", ")}) {`,
+  ...body,
+  "}",
+];
+
+/** Whether the description probes a kind by rows. */
+export const probesRows = (json: DescriptionJson): boolean =>
+  probedKinds(json).some((k) => json.clues?.[k].probed?.row !== undefined);
 
 /** Refuses a row's pegs (`play.pegs`) that names no field the board's rows
  * are scored by, a board of rows that states none, and one on any other. */
@@ -125,6 +146,11 @@ export function checkPegs(json: DescriptionJson, p: PlayJson): void {
   if (probed === undefined) {
     if (p.pegs !== undefined)
       throw new CompileError("play pegs: the board is probed by no rows");
+    return;
+  }
+  if (probed.places !== undefined) {
+    if (p.pegs !== undefined)
+      throw new CompileError("play pegs: the rows are scored by place, and drawn so");
     return;
   }
   if (p.pegs === undefined)

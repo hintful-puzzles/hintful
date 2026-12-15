@@ -1,6 +1,6 @@
 ## Next
 
-2.4. First check that CI and Gate are green on main.
+2.4b.
 
 ## 1. Design
 
@@ -76,7 +76,17 @@ starts.
         ringed notes and striped row are not yet seen in a browser.
   - [x] 2.3g The flip, with the Guess spec delta and design.md § "What each
         flip changed for a player".
-- [ ] 2.4 Wordguess born.
+- [ ] 2.4 Wordguess born. Its subtasks (numbers are design.md § "Wordguess",
+      the carrier § "Decisions" 7), each on fixture `wording`:
+  - [x] 2.4a A row scored place by place (`placed`): tiles, no score column or
+        grid where the board has no notes, the answer named in a lost status,
+        the letter keyboard colored by the scores (Wordguess 5, 7, 8).
+  - [ ] 2.4b The word list: the answer drawn from it, `word(…)` as a rule,
+        hard mode's rules and words, the refused row (Wordguess 1 to 4).
+  - [ ] 2.4c The dictionary of a board of rows (Wordguess 6).
+  - [ ] 2.4d The hint over a list: the best split and the look-ahead
+        (Wordguess 9). `code-rows.ts` moves into the fill engine.
+  - [ ] 2.4e The flip, spec delta and design.md § "What each flip changed".
 
 ## 3. Judged
 

@@ -22,6 +22,8 @@ export interface RowProbe {
   /** By the rule a row breaks, why it cannot be submitted, as the status
    * line says it. */
   readonly refused?: Readonly<Record<string, string>>;
+  /** The field of a row's marks, where rows are scored a place at a time. */
+  readonly places?: string;
   /** The variation under which a row may leave squares blank, as long as it
    * holds one value. The answer never does. */
   readonly blank?: string;
@@ -31,7 +33,7 @@ export interface RowProbe {
 export function rowsOf<C>(module: FillModule<C>): RowProbe | null {
   const { probed } = module;
   if (probed?.row === undefined) return null;
-  const { kind, row, limit, fields, called, refused, blank } = probed;
+  const { kind, row, limit, fields, called, refused, blank, places } = probed;
   if (limit === undefined || fields === undefined || called === undefined)
     throw new Error("probed row: no limit, fields or name");
   return {
@@ -42,6 +44,7 @@ export function rowsOf<C>(module: FillModule<C>): RowProbe | null {
     called,
     ...(refused ? { refused } : {}),
     ...(blank === undefined ? {} : { blank }),
+    ...(places === undefined ? {} : { places }),
   };
 }
 

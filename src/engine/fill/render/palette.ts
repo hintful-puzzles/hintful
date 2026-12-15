@@ -33,6 +33,7 @@ import {
   ERROR_TEXT,
   ERROR_WASH,
   fadedPiece,
+  GOAL,
   GOAL_WASH,
   GRID_DARK,
   givenSurface,
@@ -48,6 +49,7 @@ import {
   REGION_DONE,
   RULED_OUT,
   regionHighlightWash,
+  SHADED,
   surfaceGrid,
   wallFill,
 } from "../../color/palette.ts";
@@ -211,7 +213,9 @@ export interface FillPalette {
   readonly COL_BROKEN: number;
   readonly COL_COUNT: number;
   /** On a board of rows, a score's dark peg and, one past it, its light
-   * one. */
+   * one. Where rows are scored by place, the fill under a value in its place,
+   * the disc under one elsewhere, the ink on the fill, and the faint ink of a
+   * value marked neither. */
   readonly COL_SCORE: number;
   readonly COL_ENTRY: number;
   readonly COL_PENCIL: number;
@@ -281,6 +285,8 @@ export function fillPalette(
   /** The painter of a set-off square, on a board opened a square at a
    * time; `null` on any other. */
   trap: string | null = null,
+  /** A board whose rows are scored by place (`probed.places`). */
+  placed = false,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
@@ -550,6 +556,13 @@ export function fillPalette(
     if (play.pegs !== undefined) {
       out[COL_SCORE] = BLACK;
       out[COL_SCORE + 1] = WHITE;
+    }
+    // Told by shape as well as color: a square filled, a disc, faint ink.
+    if (placed) {
+      out[COL_SCORE] = SHADED;
+      out[COL_SCORE + 1] = GOAL;
+      out[COL_SCORE + 2] = PAPER;
+      out[COL_SCORE + 3] = clueDoneColor(cellSurface(bg));
     }
     if (trap !== null) {
       out[COL_GIVEN] = givenSurface(bg);

@@ -6,12 +6,17 @@
  * them, and a row the hint suggests is ringed in those squares; a row still to
  * come is small holes. The grid is drawn below them by the
  * renderer any fill board has, and once the board is over it shows the answer.
+ *
+ * Where rows are scored by place (`probed.places`) there is no score past a
+ * row and no button: each written square is told by its mark, filled in its
+ * place, on a disc elsewhere, and in faint ink where neither. A board with no
+ * notes draws no grid.
  */
 
-import { COL_BACKGROUND, COL_CURSOR } from "../../color/roles.ts";
+import { COL_BACKGROUND, COL_CURSOR, COL_ERROR } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { CELL, NOTE, stepMarks } from "../../contract/hint-words.ts";
-import type { Point, Rect, Size } from "../../contract/types.ts";
+import type { KeyStatus, Point, Rect, Size } from "../../contract/types.ts";
 import { drawThickRectOutline, glyphFont } from "../../render/draw.ts";
 import { hatchPeriod } from "../../render/hatch.ts";
 import {
@@ -24,7 +29,10 @@ import { NOTHING_TO_CLEAR } from "../../render/ring.ts";
 import { shiftedDrawing } from "../../render/shifted.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { type Flash, sweepStep, type WinTone, winSlot } from "../../render/win-wave.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import { ABSENT, ELSEWHERE, IN_PLACE } from "../../solve/describe-runtime/placed.ts";
+import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { boardGlyphs } from "../glyphs.ts";
+import type { FillUi } from "../play.ts";
 import { recordAt } from "../record-list.ts";
 import type { FillDrawState, FillLook, FillRender } from "../render.ts";
 import { type RowProbe, rowLimit, rowOutcome, writtenRows } from "../row-probe.ts";
@@ -49,6 +57,9 @@ interface RowDrawState extends FillDrawState {
 
 export interface RowRender<C> extends FillRender<C> {
   rowPress(board: FillBoard<C>, ds: FillDrawState, p: Point): RowPress;
+  /** Where rows are scored by place, each value's key as its best mark in any
+   * row draws it; a value not yet written has none. */
+  keyStatus(board: FillBoard<C>): KeyStatus[];
   /** The middle of square `x` of the row being written. */
   rowPoint(board: FillBoard<C>, ds: FillDrawState, x: number): Point;
   /** How far down the grid's own points lie, past the rows. */
@@ -60,11 +71,9 @@ export interface RowRender<C> extends FillRender<C> {
 const gapOf = (ts: number): number => Math.floor(ts / 4);
 /** From one row's top to the next's: a square, and room for a held one's bar. */
 const pitchOf = (ts: number): number => ts + Math.max(4, ts >> 3);
-/** The top of row `r`, the first clear of the pencil-mode indicator. */
-const topOf = (ts: number, r: number): number =>
-  Math.max(gapOf(ts), pencilIndicatorReach(ts)) + r * pitchOf(ts);
-/** The height of `limit` rows above the grid. */
-const bandOf = (ts: number, limit: number): number => topOf(ts, limit) + gapOf(ts);
+/** The space between two squares of a row scored by place, each a tile of
+ * its own. */
+const spaceBetween = (ts: number): number => Math.max(2, ts >> 3);
 
 /** A score's holes, a hole a square of the row, in two lines. */
 function holesOf(ts: number, w: number) {
@@ -88,11 +97,27 @@ export function rowRender<C extends Clues<C>>(
   grid: FillRender<C>,
 ): RowRender<C> {
   const cx = fillSetup(module, look, (b: FillBoard<C>) => b);
-  const pegs = cx.play.pegs;
-  if (pegs === undefined) throw new Error("play: a board of rows with no pegs");
+  const { pegs } = cx.play;
+  const placed = rows.places;
+  if (pegs === undefined && placed === undefined)
+    throw new Error("play: a board of rows with no pegs");
+  /** Whether the grid of notes is drawn under the rows. */
+  const noted = cx.play.notes === true;
+
+  /** The top of row `r`, the first clear of the pencil-mode indicator. */
+  const topOf = (ts: number, r: number): number =>
+    (noted ? Math.max(gapOf(ts), pencilIndicatorReach(ts)) : gapOf(ts)) +
+    r * pitchOf(ts);
+  /** The height of `limit` rows above the grid. */
+  const bandOf = (ts: number, limit: number): number => topOf(ts, limit) + gapOf(ts);
+  /** From one square's left to the next's. */
+  const acrossOf = (ts: number): number =>
+    ts + (placed === undefined ? 0 : spaceBetween(ts));
+  /** The squares of a row, and the button past them where it is drawn. */
+  const squares = (w: number): number => w + (placed === undefined ? 1 : 0);
 
   const squareOf = (b: FillBoard<C>, ts: number, x: number, r: number): Rect => ({
-    x: grid.origin(ts, b) + x * ts + (x === b.w ? gapOf(ts) : 0),
+    x: grid.origin(ts, b) + x * acrossOf(ts) + (x === b.w ? gapOf(ts) : 0),
     y: topOf(ts, r),
     w: ts,
     h: ts,
@@ -104,6 +129,19 @@ export function rowRender<C extends Clues<C>>(
     w: sideOf(ts, w) + gapOf(ts),
     h: bandOf(ts, limit),
   });
+  /** The whole canvas of a board `w` wide whose grid would be `inner`. */
+  const canvasOf = (ts: number, w: number, limit: number, inner: Size): Size => {
+    if (!noted) {
+      // The margin a grid of `w` squares of this size has.
+      const margin = (inner.w - w * ts) >> 1;
+      return {
+        w: 2 * margin + w * acrossOf(ts) - spaceBetween(ts),
+        h: bandOf(ts, limit),
+      };
+    }
+    const more = added(ts, w, limit);
+    return { w: inner.w + more.w, h: inner.h + more.h };
+  };
 
   /** The board over: its grid holds the answer, which no note says. */
   const answered = (b: FillBoard<C>): FillBoard<C> =>
@@ -129,19 +167,23 @@ export function rowRender<C extends Clues<C>>(
     readonly v: number;
     /** The value the hint suggests here, 0 for none. */
     readonly hinted: number;
+    /** Where rows are scored by place, a written square's mark; else null. */
+    readonly mark: number | null;
+    /** In a row that was sent and refused. */
+    readonly refused: boolean;
     readonly ring: boolean;
     readonly held: boolean;
     readonly here: boolean;
   }
 
   /** Value `v` in square `at`: its piece and, where the pieces are numbered,
-   * its numeral; or its glyph. */
-  const paintValue = (pen: Pen, v: number, at: Rect): void => {
+   * its numeral; or its glyph, in `ink`. */
+  const paintValue = (pen: Pen, v: number, at: Rect, color = COL_INK): void => {
     const { dr, glyph } = pen;
     const placed = pen.pictured ? cx.pal.byValue.get(v) : undefined;
     const center = { x: at.x + (at.w >> 1), y: at.y + (at.h >> 1) };
     if (placed === undefined) {
-      dr.drawText(center, glyphFont(Math.floor((at.w * 3) / 5)), COL_INK, glyph(v));
+      dr.drawText(center, glyphFont(Math.floor((at.w * 3) / 5)), color, glyph(v));
       return;
     }
     placed.painter.paint(dr, at, placed.slot, false);
@@ -176,15 +218,20 @@ export function rowRender<C extends Clues<C>>(
     const { dr, ts } = pen;
     const { kind, tone, v } = square;
     const thick = Math.max(2, ts >> 4);
+    const tiled = placed !== undefined;
     if (tone !== 0) dr.drawRect(at, winSlot(tone));
-    if (kind === WRITING) {
+    if (kind === WRITING || tiled) {
       dr.drawRect({ x: at.x, y: at.y, w: ts + 1, h: ts + 1 }, COL_GRID);
-      dr.drawRect({ x: at.x + 1, y: at.y + 1, w: ts - 1, h: ts - 1 }, COL_CELL);
+      dr.drawRect(
+        { x: at.x + 1, y: at.y + 1, w: ts - 1, h: ts - 1 },
+        tone !== 0 ? winSlot(tone) : COL_CELL,
+      );
     }
+    const ink = square.mark === null ? COL_INK : paintMark(pen, at, square.mark, tone);
     if (square.striped) dr.drawHatch(at, hatchPeriod(ts));
-    if (v !== 0) paintValue(pen, v, at);
+    if (v !== 0) paintValue(pen, v, at, ink);
     if (square.hinted !== 0) paintSuggestion(pen, at, square);
-    if (v === 0 && kind !== WRITING)
+    if (v === 0 && kind !== WRITING && !tiled)
       dr.drawCircle(
         { x: at.x + (ts >> 1), y: at.y + (ts >> 1) },
         Math.floor(ts * 0.18),
@@ -193,7 +240,28 @@ export function rowRender<C extends Clues<C>>(
       );
     if (square.held)
       dr.drawRect({ x: at.x + 2, y: at.y + ts + 2, w: ts - 3, h: thick }, COL_INK);
-    if (square.here) drawThickRectOutline(dr, at.x, at.y, ts, ts, thick, COL_CURSOR);
+    if (square.refused || square.here) {
+      const color = square.refused ? COL_ERROR : COL_CURSOR;
+      drawThickRectOutline(dr, at.x, at.y, ts, ts, thick, color);
+    }
+  };
+
+  /** A written square's mark, under its value: the ink the value takes over
+   * it. A winning row is lit by the flash in place of its fill. */
+  const paintMark = (pen: Pen, at: Rect, mark: number, tone: WinTone): number => {
+    const { dr, ts } = pen;
+    const { COL_SCORE } = cx.pal;
+    if (mark === IN_PLACE) {
+      if (tone !== 0) return COL_INK;
+      dr.drawRect({ x: at.x + 1, y: at.y + 1, w: ts - 1, h: ts - 1 }, COL_SCORE);
+      return COL_SCORE + 2;
+    }
+    if (mark === ELSEWHERE) {
+      const center = { x: at.x + (ts >> 1), y: at.y + (ts >> 1) };
+      dr.drawCircle(center, Math.floor(ts * 0.42), COL_SCORE + 1, COL_SCORE + 1);
+      return COL_INK;
+    }
+    return tone !== 0 ? COL_INK : COL_SCORE + 3;
   };
 
   /** The button: a tick in a ring, faint until the row can go. */
@@ -235,18 +303,70 @@ export function rowRender<C extends Clues<C>>(
     }
   };
 
+  /** What a frame's rows are read from. */
+  interface Shown {
+    readonly written: readonly (readonly number[])[];
+    readonly over: boolean;
+    /** The column the cursor is on in the row, or -1. */
+    readonly cursor: number;
+    readonly suggested: readonly number[] | null;
+    readonly ringed: ReadonlySet<number>;
+    /** The rows a hint's step reads. */
+    readonly read: ReadonlySet<number>;
+    /** The marks of each written row, where rows are scored by place. */
+    readonly marks: readonly unknown[] | null;
+    readonly winRow: number;
+    readonly ui: FillUi;
+    readonly flash: Flash;
+  }
+
+  /** The square `x` of row `r`, a row of kind `kind`. */
+  const squareShown = (s: Shown, kind: number, r: number, x: number): Square => {
+    const writing = kind === WRITING;
+    const hinted = writing ? (s.suggested?.[x] ?? 0) : 0;
+    // On a row of tiles the winning row alone waves.
+    const waves = placed === undefined || r === s.winRow;
+    return {
+      kind,
+      tone: waves ? s.flash.win(sweepStep(x, placed === undefined ? r : 0)) : 0,
+      striped: s.read.has(r),
+      v: kind === WRITTEN ? s.written[r][x] : writing ? (s.ui.entries?.[x] ?? 0) : 0,
+      hinted,
+      ring: hinted !== 0 && s.ringed.has(x),
+      held: writing && s.ui.holds?.[x] === true,
+      here: writing && s.cursor === x,
+      mark:
+        kind === WRITTEN && s.marks !== null
+          ? (s.marks[r] as readonly number[])[x]
+          : null,
+      refused: writing && s.ui.refused === true,
+    };
+  };
+
+  const squareKey = (s: Square, labeled: boolean): number =>
+    s.kind |
+    (s.tone << 2) |
+    (s.held ? 16 : 0) |
+    (s.here ? 32 : 0) |
+    (labeled ? 64 : 0) |
+    (s.striped ? 128 : 0) |
+    (s.v << 8) |
+    (s.hinted << 16) |
+    ((s.mark === null ? 0 : s.mark + 1) << 24) |
+    (s.refused ? 1 << 26 : 0) |
+    (s.ring ? 1 << 30 : 0);
+
   return {
     ...grid,
     computeSize: (p, size) => {
       const inner = grid.computeSize(p, size);
       const limit = p.sizes?.[rows.limit];
       if (limit === undefined) throw new Error("probed row: params set no limit");
-      const more = added(size, p.w, limit);
-      return { w: inner.w + more.w, h: inner.h + more.h };
+      return canvasOf(size, p.w, limit, inner);
     },
     newDrawState: (b, ts) =>
       Object.assign(grid.newDrawState(b, ts), {
-        rows: new TileCache(rowLimit(rows, b) * (b.w + 1)),
+        rows: new TileCache(rowLimit(rows, b) * squares(b.w)),
         indicator: { pencilModeShown: null },
       }),
     rowPoint(b, ds, x) {
@@ -254,12 +374,42 @@ export function rowRender<C extends Clues<C>>(
       return { x: at.x + (at.w >> 1), y: at.y + (at.h >> 1) };
     },
     rowBand: (b, ds) => bandOf(ds.tileSize, rowLimit(rows, b)),
+    keyStatus(b) {
+      if (placed === undefined) return [];
+      const records = (b.dealt as Readonly<Record<string, unknown>>)[
+        rows.kind
+      ] as Readonly<Record<string, readonly (readonly number[])[]>>;
+      // A value marked in place in one row outranks its mark in another, and
+      // only a copy past those the answer has is marked absent.
+      const best = new Map<number, number>();
+      writtenRows(rows, b).forEach((row, r) => {
+        row.forEach((v, x) => {
+          if (v !== 0)
+            best.set(v, Math.max(best.get(v) ?? ABSENT, records[placed][r][x]));
+        });
+      });
+      const { COL_SCORE } = cx.pal;
+      const glyphs = boardGlyphs(module, spaceOf(module, b), b.dealt);
+      return [...best].map(([v, mark]): KeyStatus => {
+        const button = glyphs.keyCode(v);
+        if (mark === IN_PLACE)
+          return { button, look: "fill", swatch: COL_SCORE, spoken: "in place" };
+        if (mark === ELSEWHERE)
+          return {
+            button,
+            look: "disc",
+            swatch: COL_SCORE + 1,
+            spoken: "in the word",
+          };
+        return { button, look: "faint", spoken: "not in the word" };
+      });
+    },
     rowPress(b, ds, p) {
       const ts = ds.tileSize;
       const band = bandOf(ts, rowLimit(rows, b));
-      if (p.y >= band) return { grid: { x: p.x, y: p.y - band } };
+      if (p.y >= band) return noted ? { grid: { x: p.x, y: p.y - band } } : null;
       const r = writtenRows(rows, b).length;
-      for (let x = 0; x <= b.w; x++)
+      for (let x = 0; x < squares(b.w); x++)
         if (within(p, squareOf(b, ts, x, r)))
           return x < b.w ? { slot: x } : { submit: true };
       return null;
@@ -271,15 +421,19 @@ export function rowRender<C extends Clues<C>>(
       const limit = rowLimit(rows, b);
       const band = bandOf(ts, limit);
       const first = cache.firstFrame();
+      const inner = grid.computeSize(
+        { w: b.w, h: b.h, diff: 0, sizes: sizesOf(b) },
+        ts,
+      );
+      const canvas = canvasOf(ts, b.w, limit, inner);
       if (first) {
-        const inner = grid.computeSize(
-          { w: b.w, h: b.h, diff: 0, sizes: sizesOf(b) },
-          ts,
-        );
-        const more = added(ts, b.w, limit);
-        const above = { x: 0, y: 0, w: inner.w + more.w, h: band };
-        const beside = { x: inner.w, y: band, w: more.w, h: inner.h };
-        for (const r of [above, beside]) {
+        const cleared = noted
+          ? [
+              { x: 0, y: 0, w: canvas.w, h: band },
+              { x: inner.w, y: band, w: canvas.w - inner.w, h: inner.h },
+            ]
+          : [{ x: 0, y: 0, ...canvas }];
+        for (const r of cleared) {
           dr.drawRect(r, COL_BACKGROUND);
           dr.drawUpdate(r);
         }
@@ -297,32 +451,25 @@ export function rowRender<C extends Clues<C>>(
       // can go round, and nowhere on the grid.
       const move = frame.hint?.move;
       const suggested = move !== undefined && "row" in move ? move.row : undefined;
-      // Held as already shown, so the grid draws none partway down.
-      ds.pencilModeShown = inNotes;
-      grid.redraw(shiftedDrawing(dr, band), ds, {
-        ...frame,
-        state: answered(b),
-        hint: suggested === undefined ? frame.hint : undefined,
-        prev: frame.prev === null ? null : answered(frame.prev),
-        flash: below,
-        ui: inNotes ? ui : { ...ui, cursor: { ...ui.cursor, visible: false } },
-      });
-
-      const inner = grid.computeSize(
-        { w: b.w, h: b.h, diff: 0, sizes: sizesOf(b) },
-        ts,
-      );
-      const canvas: Size = {
-        w: inner.w + added(ts, b.w, limit).w,
-        h: inner.h + band,
-      };
-      repaintPencilIndicator(
-        dr,
-        (ds as RowDrawState).indicator,
-        inNotes,
-        pencilIndicatorBox(canvas, ts),
-        cx.pal.PENCIL_STYLE,
-      );
+      if (noted) {
+        // Held as already shown, so the grid draws none partway down.
+        ds.pencilModeShown = inNotes;
+        grid.redraw(shiftedDrawing(dr, band), ds, {
+          ...frame,
+          state: answered(b),
+          hint: suggested === undefined ? frame.hint : undefined,
+          prev: frame.prev === null ? null : answered(frame.prev),
+          flash: below,
+          ui: inNotes ? ui : { ...ui, cursor: { ...ui.cursor, visible: false } },
+        });
+        repaintPencilIndicator(
+          dr,
+          (ds as RowDrawState).indicator,
+          inNotes,
+          pencilIndicatorBox(canvas, ts),
+          cx.pal.PENCIL_STYLE,
+        );
+      }
 
       const written = writtenRows(rows, b);
       const over = rowOutcome(rows, b) !== "ongoing";
@@ -340,6 +487,8 @@ export function rowRender<C extends Clues<C>>(
       };
       // The rows a hint's step reads are striped, a record marked where the
       // list beneath a grid would have it.
+      const marks = placed === undefined ? null : records[placed];
+      const winRow = rowOutcome(rows, b) === "solved" ? written.length - 1 : -1;
       const read = new Set(
         stepMarks(frame.hint ?? frame.deadEnd)
           .of("stripes", CELL)
@@ -354,6 +503,18 @@ export function rowRender<C extends Clues<C>>(
               .map((m) => m.x),
       );
 
+      const shown: Shown = {
+        written,
+        over,
+        cursor,
+        suggested: suggested ?? null,
+        ringed,
+        read,
+        marks,
+        winRow,
+        ui,
+        flash,
+      };
       for (let r = 0; r < limit; r++) {
         const kind =
           r < written.length
@@ -362,50 +523,22 @@ export function rowRender<C extends Clues<C>>(
               ? WRITING
               : AHEAD;
         for (let x = 0; x < b.w; x++) {
-          const v =
-            kind === WRITTEN
-              ? written[r][x]
-              : kind === WRITING
-                ? (ui.entries?.[x] ?? 0)
-                : 0;
-          const held = kind === WRITING && ui.holds?.[x] === true;
-          const here = kind === WRITING && cursor === x;
-          const tone = flash.win(sweepStep(x, r));
-          const striped = read.has(r);
-          const hinted = kind === WRITING ? (suggested?.[x] ?? 0) : 0;
-          const ring = hinted !== 0 && ringed.has(x);
-          const key =
-            kind |
-            (tone << 2) |
-            (held ? 16 : 0) |
-            (here ? 32 : 0) |
-            (pen.labeled ? 64 : 0) |
-            (striped ? 128 : 0) |
-            (v << 8) |
-            (hinted << 16) |
-            (ring ? 1 << 30 : 0);
-          if (!cache.changed(r * (b.w + 1) + x, key) && !first) continue;
+          const square = squareShown(shown, kind, r, x);
+          const key = squareKey(square, pen.labeled);
+          if (!cache.changed(r * squares(b.w) + x, key) && !first) continue;
           const at = squareOf(b, ts, x, r);
           // The square and the hold bar below it. Its frame's far edge is the
           // next square's to clear, the last one's its own: a square repaints
           // without its neighbors.
-          const w = x === b.w - 1 ? ts + 1 : ts;
+          const w = x === b.w - 1 || placed !== undefined ? ts + 1 : ts;
           const clear = { x: at.x, y: at.y, w, h: pitchOf(ts) };
           dr.drawRect(clear, COL_BACKGROUND);
-          paintSquare(pen, at, {
-            kind,
-            tone,
-            striped,
-            v,
-            hinted,
-            ring,
-            held,
-            here,
-          });
+          paintSquare(pen, at, square);
           dr.drawUpdate(clear);
         }
 
         // Past the squares: a written row's score, or the row's button.
+        if (pegs === undefined) continue;
         const exact = kind === WRITTEN ? records[pegs.exact][r] : 0;
         const total = kind === WRITTEN ? records[pegs.total][r] : 0;
         const ready = kind === WRITING && ui.ready === true;

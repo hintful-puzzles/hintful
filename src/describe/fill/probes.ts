@@ -43,8 +43,13 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     if ([says, dug, twins, opens, floods, chords, trap].some((x) => x !== undefined))
       refuse("at the board, which takes rows and no more");
     const fields = [...clue.fields.keys()].filter((f) => f !== row);
-    const { called, refused, blank, tallies, suggests } = stated;
-    if (suggests === undefined) refuse("at the board, with no suggests");
+    const { called, refused, blank, tallies, suggests, places } = stated;
+    if (places !== undefined) {
+      const by = clue?.fields.get(places);
+      if (by === undefined || by.at !== "cell" || by.list || fields.length !== 1)
+        refuse(`scored by place, and ${places} is not its one field at cells`);
+      if (tallies === true) refuse("scored by place, which its hint lists no rows by");
+    } else if (suggests === undefined) refuse("at the board, with no suggests");
     if (blank !== undefined && json.variations?.[blank] === undefined)
       refuse(`blank under ${blank}, which is no variation`);
     if (called === undefined) refuse("at the board, with no called");
@@ -73,6 +78,7 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
       blank,
       tallies,
       suggests,
+      places,
     });
   }
   const byRows = [
@@ -83,6 +89,7 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     stated.blank,
     stated.tallies,
     stated.suggests,
+    stated.places,
   ];
   if (byRows.some((x) => x !== undefined))
     refuse("by rows, which only a kind at the board is");

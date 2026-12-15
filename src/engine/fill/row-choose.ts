@@ -70,7 +70,9 @@ function scoresOf<C>(
     rows.kind
   ] as Readonly<Record<string, readonly number[]>>;
   return {
-    of: (answer, row) => scoreRow(answer, sp, board.dealt, row),
+    // A board whose hint lists rows scores them by counts.
+    of: (answer, row) =>
+      scoreRow(answer, sp, board.dealt, row) as Record<string, number>,
     fields: rows.fields,
     written: writtenRows(rows, board).map((row, k) => ({
       row,

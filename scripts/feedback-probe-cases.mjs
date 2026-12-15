@@ -8796,4 +8796,49 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/solve/describe-runtime/placed.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
+    cases: [
+      {
+        within: "placedMarks",
+        why: "a repeated value is marked elsewhere for a copy already claimed",
+        find: "marks[i] = ELSEWHERE;\n    spare[v]--;",
+        replace: "marks[i] = ELSEWHERE;",
+      },
+      {
+        within: "placedKey",
+        why: "a value elsewhere counts as one in place",
+        find: "key += digit;\n    spare[v]--;",
+        replace: "key += IN_PLACE * digit;\n    spare[v]--;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/row-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
+    cases: [
+      {
+        within: "rowPlay",
+        why: "a letter past a full row reaches the app's shortcuts",
+        find: "return keyboard ? UI_UPDATE : null;",
+        replace: "return null;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/rows.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/wording/wording.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "rowRender",
+        why: "a key shows its last mark and not its best",
+        find: "best.set(v, Math.max(best.get(v) ?? ABSENT, records[placed][r][x]));",
+        replace: "best.set(v, records[placed][r][x]);",
+      },
+    ],
+  },
 ];

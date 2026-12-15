@@ -1434,6 +1434,12 @@ and once the board is over the grid shows the answer. Values drawn as pictures
 may be numbered on `L` (`pictures.labeled`, a painter that takes a `label`
 color), and a tenth is typed by 0 (`numbers.zero`). Where notes are dealt full
 beside pictures, each value's note is a block in a place of its own.
+**A score may instead be a mark a place** (`probed.places`, exemplar fixture
+`wording`): the engine states that meaning, in
+`solve/describe-runtime/placed.ts`, so the kind writes no `means`. Its squares
+are tiles told by shape, with no button past them, and a board with no notes
+draws no grid; `play.numbers.keyboard` gives a typist's keyboard whose keys
+show each letter's best mark.
 **Its hint** (`row-hint.ts`) is the walk of the notes, which there places no
 value and sets no note up, and then a row suggested in the words of
 `probed.suggests` (`row-choose.ts`): of the rows that fit every score, the one

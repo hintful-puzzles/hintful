@@ -13,6 +13,7 @@ import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { KeyLabel, Point } from "../contract/types.ts";
 import { parseLeadingInt } from "../game-id/decimal.ts";
 import { click, key, type PointerAction } from "../input/hint-gesture.ts";
+import { clearKey, letterKeyboard } from "../input/key-labels.ts";
 import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
@@ -35,7 +36,7 @@ import { rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { elementsOf } from "./domain.ts";
 import type { FillParams } from "./game-id.ts";
-import { glyphsOf } from "./glyphs.ts";
+import { boardGlyphs, glyphsOf } from "./glyphs.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import type { RowRender } from "./render/rows.ts";
@@ -62,6 +63,16 @@ type Reads<C> = (
   button: number,
 ) => FillMove | null | UiUpdate;
 
+/** A word game's keyboard: Submit and Clear flank its last row, where such a
+ * keyboard keeps Enter and Backspace. */
+function wordKeys(): KeyLabel[] {
+  const keys = letterKeyboard();
+  const last = keys.findIndex((k) => k.row === 2);
+  keys.splice(last, 0, { button: SUBMIT_BUTTON, label: "Submit", row: 2 });
+  keys.push({ ...clearKey, row: 2 });
+  return keys;
+}
+
 export function rowPlay<C extends Clues<C> & object>(
   module: FillModule<C>,
   rows: RowProbe,
@@ -70,7 +81,14 @@ export function rowPlay<C extends Clues<C> & object>(
   reads: Reads<C>,
 ) {
   const rules = rulesOf(module);
-  /** Whether `button` rubs a value out: an erase key, or the board's own
+  /** Whether the board keeps notes, on a grid under its rows. */
+  const noted = module.play?.notes === true;
+  /** Whether rows are scored by place, each square told by its mark: such a
+   * row has no button past it and holds nothing over. */
+  const placed = rows.places !== undefined;
+  /** Whether the letters are the board's keyboard. */
+  const keyboard = module.play?.numbers?.keyboard === true;
+  /** Whether `button` rubs `button` rubs a value out: an erase key, or the board's own
    * letter for it (`play.erase`). */
   const erases = (button: number): boolean => {
     const letter = module.play?.erase;
@@ -107,6 +125,18 @@ export function rowPlay<C extends Clues<C> & object>(
     ui.cursor.x === c &&
     (ui.pencilMode === true) === notes;
 
+  /** Submit, from the key or Enter: a full row that may not go is refused
+   * where the player is looking, framed until it is edited, while the status
+   * line says why, since a key that seemed to do nothing would read as
+   * broken. */
+  const send = (b: FillBoard<C>, ui: RowUi): FillMove | null | UiUpdate => {
+    const move = submit(b, ui);
+    if (move !== null || ui.refused === true) return move;
+    if (!filledEnough(rows, b, ui.entries)) return null;
+    ui.refused = true;
+    return UI_UPDATE;
+  };
+
   const hold = (ui: RowUi, c: number): UiUpdate => {
     ui.holds[c] = !ui.holds[c];
     return UI_UPDATE;
@@ -124,7 +154,7 @@ export function rowPlay<C extends Clues<C> & object>(
     if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
       const press = render.rowPress(b, ds, p);
       if (press === null) return null;
-      if ("submit" in press) return submit(b, ui);
+      if ("submit" in press) return send(b, ui);
       if ("grid" in press) {
         const origin = render.origin(ds.tileSize, b);
         const x = fromCoord(press.grid.x, ds.tileSize, origin);
@@ -136,7 +166,7 @@ export function rowPlay<C extends Clues<C> & object>(
         ui.pencilMode = true;
         return UI_UPDATE;
       }
-      if (button === RIGHT_BUTTON) {
+      if (button === RIGHT_BUTTON && !placed) {
         ui.pencilMode = false;
         return hold(ui, press.slot);
       }
@@ -147,6 +177,7 @@ export function rowPlay<C extends Clues<C> & object>(
       return UI_UPDATE;
     }
     if (button === PENCIL_MODE_BUTTON) {
+      if (!noted) return null;
       ui.pencilMode = !ui.pencilMode;
       // Notes go in a square, and the submit button is not one.
       if (ui.pencilMode && ui.cursor.x >= w) ui.cursor.x = w - 1;
@@ -154,19 +185,22 @@ export function rowPlay<C extends Clues<C> & object>(
     }
     if (isCursorMove(button)) {
       ui.cursorFromKeyboard = true;
-      const max = w + (ui.ready && !ui.pencilMode ? 1 : 0);
+      const max = w + (ui.ready && !ui.pencilMode && !placed ? 1 : 0);
       return moveCursor(ui.cursor, button, max, 1) ? UI_UPDATE : null;
     }
-    if (button === SUBMIT_BUTTON) return submit(b, ui);
+    if (button === SUBMIT_BUTTON) return send(b, ui);
     if (button === CURSOR_SELECT) {
+      // With no notes to switch, Enter sends wherever the frame is: a player
+      // types a word and presses Enter.
+      if (!noted) return send(b, ui);
       // On the button Enter submits; on a square it switches notes.
       if (!ui.cursor.visible) return null;
-      if (ui.cursor.x >= w) return submit(b, ui);
+      if (ui.cursor.x >= w) return send(b, ui);
       ui.pencilMode = !ui.pencilMode;
       return UI_UPDATE;
     }
     if (button === CURSOR_SELECT2) {
-      if (ui.cursor.x >= w) return null;
+      if (placed || ui.cursor.x >= w) return null;
       ui.cursor.visible = true;
       return hold(ui, ui.cursor.x);
     }
@@ -174,7 +208,9 @@ export function rowPlay<C extends Clues<C> & object>(
     if (erases(button)) {
       // A held value was carried over rather than typed, so Backspace walks
       // past it.
-      return rubOut(ui, readyOn(b), (c) => !ui.holds[c]) ? UI_UPDATE : null;
+      if (!rubOut(ui, readyOn(b), (c) => !ui.holds[c])) return null;
+      ui.refused = false;
+      return UI_UPDATE;
     }
     const v = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
       button,
@@ -183,8 +219,17 @@ export function rowPlay<C extends Clues<C> & object>(
     const sp = spaceOf(module, b);
     const c =
       ui.cursor.visible && ui.cursor.x < w ? ui.cursor.x : ui.entries.indexOf(0);
-    if (c < 0 || !mayHold(module, b, sp, elementsOf(module, sp)[c], v)) return null;
-    return enterValue(ui, v, readyOn(b)) ? UI_UPDATE : null;
+    if (c >= 0 && !mayHold(module, b, sp, elementsOf(module, sp)[c], v)) return null;
+    // A full row of tiles takes no more: a value typed past its end is
+    // declined rather than written over the last.
+    if (c >= 0 && enterValue(ui, v, readyOn(b), placed ? "close" : "stay")) {
+      ui.refused = false;
+      return UI_UPDATE;
+    }
+    // A keyboard's letter is the board's even where the row has no room for
+    // it: declined, it would reach the app's one-letter shortcuts, and an N
+    // typed past the end of a word would deal a new game.
+    return keyboard ? UI_UPDATE : null;
   };
 
   const newUi = (b: FillBoard<C>, ui: FillUi): FillUi =>
@@ -192,6 +237,7 @@ export function rowPlay<C extends Clues<C> & object>(
       entries: new Array<number>(b.w).fill(0),
       holds: new Array<boolean>(b.w).fill(false),
       ready: false,
+      refused: false,
     });
 
   /** The row rebuilt from the values held over, whenever the rows written
@@ -212,6 +258,7 @@ export function rowPlay<C extends Clues<C> & object>(
       ui.entries[c] = ui.holds[c] && last !== undefined ? last[c] : 0;
     }
     ui.ready = readyOn(b)(ui.entries);
+    ui.refused = false;
     if (over) ui.cursor.visible = false;
     restCursor(ui);
   };
@@ -250,7 +297,13 @@ export function rowPlay<C extends Clues<C> & object>(
     const outcome = rowOutcome(rows, b);
     if (outcome === "solved")
       return `Solved in ${written} ${written === 1 ? one : many}.`;
-    if (outcome === "lost") return `Out of ${many}: the answer is revealed.`;
+    if (outcome === "lost") {
+      // A board with a grid shows the answer there.
+      if (noted) return `Out of ${many}: the answer is revealed.`;
+      const glyphs = boardGlyphs(module, spaceOf(module, b), b.dealt);
+      const answer = Array.from(b.held ?? [], glyphs.draw).join("");
+      return `Out of ${many}: the answer was ${answer}.`;
+    }
     const ui = fillUi as RowUi;
     const where = `${one[0].toUpperCase()}${one.slice(1)} ${written + 1} of ${rowLimit(rows, b)}`;
     if (ui.ready) return `${where}: ready to submit.`;
@@ -266,10 +319,11 @@ export function rowPlay<C extends Clues<C> & object>(
     changed: typeof changedState | null,
   ) => ({
     uiCodec,
-    requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] => [
-      ...keypad(p, b),
-      { button: SUBMIT_BUTTON, label: "Submit" },
-    ],
+    ...(placed ? { keyStatus: render.keyStatus } : {}),
+    requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] =>
+      keyboard
+        ? wordKeys()
+        : [...keypad(p, b), { button: SUBMIT_BUTTON, label: "Submit" }],
     changedState: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>): void => {
       changed?.(ui, old, b);
       changedState(ui, old, b);

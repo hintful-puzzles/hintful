@@ -227,6 +227,14 @@ New, beside Guess's 1 to 5 and S1 to S4:
    row wins by equaling the held answer, and the board is lost at the row
    limit, so neither is a formula.
 
+7. **Wordguess is Guess's board with no notes** (2026-12-15). Its score is
+   the built-in `placed(s, …)`, a mark a place: stated once, so the rules
+   and the hint call one function, written by hand, where the list hint
+   scores millions of pairs a press and the compiled formula would not. A row
+   must be a word by a rule (`word(…)`), so an ID hiding no word is refused
+   by the answer check, and hard mode is a variation's rules, their status
+   words their `breaches`. A board with no marks draws no grid under its rows.
+
 ## What each flip changed for a player
 
 Blackbox:
