@@ -1,6 +1,6 @@
 ## Next
 
-3.2, then 3.3, then 3.1.
+3.3, then 3.1.
 
 ## 1. Design
 
@@ -94,13 +94,8 @@ starts.
 - [ ] 3.1 The family judged (design.md § "The figures (3.1)"), against a
       worktree of the baseline; `test:hint-sweeps` and the gate pass; the
       route's task 1.7 taken up.
-- [ ] 3.2 Before 3.1 judges cost: Black Box's deal is about 60% more
-      instructions than the hand-written one's for about the same tries
-      (`compare-cost --quick`, 2026-12-14, 40072 to 41105), so each try of
-      the probed count is dearer. On `w8h10m4M10`, 18 of 100 deals pass
-      100 ms against 8, the slowest 676 ms against 440; every other menu
-      board deals in a few ms. Profile the count's search and fix it in the
-      engine.
+- [x] 3.2 Black Box's deal cost, in the engine (2026-12-15): total and median
+      are level with the hand-written game's, far under 3.1's bar (the commit).
 - [ ] 3.3 Before 3.1 judges cost: Mines' hint walk of a `16x30n99` board takes
       407 ms against the hand-written game's 58, and a press up to 300 ms
       (`compare-cost --quick --times 12`, 2026-12-14), though it is about

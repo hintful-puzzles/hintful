@@ -193,6 +193,7 @@ export {
   heldIn,
   knownIn,
   markRange,
+  mostStopping,
   overDomain,
   rimEdges,
   stoppedAt,

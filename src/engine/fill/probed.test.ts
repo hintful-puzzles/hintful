@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import * as sounding from "../../generated/engine/testing/fixtures/sounding/sounding.compiled.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
 import { CURSOR_DOWN, CURSOR_SELECT, CURSOR_UP } from "../input/pointer.ts";
+import { clueList } from "../solve/describe-runtime.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { probedList, probedText } from "./probe.ts";
 
@@ -67,6 +69,17 @@ describe("a probed clue kind", () => {
     });
     const texts = recording.ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
     expect(texts.sort()).toEqual(["1", "1", "H"]);
+  });
+
+  it("has the search assume at the square most beams wait on", () => {
+    // Down the second and fourth columns and leftward along the top row: on an
+    // open board the first stops at the second square, the other two at the
+    // fourth.
+    const board = fresh();
+    const beamed = clueList([1, 3, 12], [0, 0, 0], 16);
+    const sp = spaceOf(sounding, board);
+    const open = new Int16Array(16);
+    expect(sounding.waitsAt(open, sp, { ...board.dealt, beamed })).toBe(3);
   });
 
   it("is pressed by the cursor, which walks the rim", () => {

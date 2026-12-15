@@ -348,11 +348,13 @@ export function violationCheck(
 }
 
 /**
- * `waitsAt(g, sp, cl)`, of a probed clue kind: the first open element the
- * meaning of one of its clues stops at, which a search assumes at
- * (`engine/fill/search.ts`). Guessing anywhere else learns nothing of that
- * clue: Black Box's search in reading order took 150 s where this takes under
- * one (8x8, 16 balls, 2026-12-14).
+ * `waitsAt(g, sp, cl)`, of a probed clue kind: the open element the meanings
+ * of most of its clues stop at, which a search assumes at
+ * (`engine/fill/search.ts`). Guessing where no clue waits learns nothing:
+ * Black Box's search in reading order took 150 s where guessing at a waiting
+ * beam took under one (8x8, 16 balls, 2026-12-14). Among the waiting
+ * elements, the one most wait on tries about half the positions of the first
+ * one met (100 deals of 8x10, 4 to 10 balls, 2026-12-15).
  */
 export function waitsCheck(
   kind: string,
@@ -374,6 +376,7 @@ export function waitsCheck(
   };
   wenv.used.add("undecided");
   wenv.used.add("stoppedAt");
+  wenv.used.add("mostStopping");
   const out = new Out(2);
   const at = Out.fresh("_at");
   const v = Out.fresh("_v");
@@ -393,8 +396,9 @@ export function waitsCheck(
   const records = [...lines, term.code].some((l) => l.includes(READ));
   return [
     "",
-    `/** The first open element a ${kind} clue's meaning stops at, or -1. */`,
+    `/** The open element most ${kind} clues' meanings stop at, or -1. */`,
     "export function waitsAt(g: ArrayLike<number>, sp: GridSpace, cl: Dealt): number {",
+    "  const stops: number[] = [];",
     ...(records ? [`  const ${READ}: number[] = [];`] : []),
     ...scratch.map((s) => `  ${s}`),
     `  for (let ${k} = 0; ${k} < cl.${kind}.at.length; ${k}++) {`,
@@ -405,10 +409,10 @@ export function waitsCheck(
     `      ${term.code};`,
     "    } catch (e) {",
     "      undecided(e);",
-    "      if (stoppedAt() >= 0) return stoppedAt();",
+    "      if (stoppedAt() >= 0) stops.push(stoppedAt());",
     "    }",
     "  }",
-    "  return -1;",
+    "  return mostStopping(stops);",
     "}",
   ];
 }

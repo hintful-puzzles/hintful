@@ -31,8 +31,8 @@ import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
 export type SearchedFillModule<C> = LadderedFillModule<C> &
   NumberedModule & {
     readonly deal?: FillDeal;
-    /** Of a probed clue kind: the first open element the meaning of one of
-     * its clues stops at, or -1. */
+    /** Of a probed clue kind: the open element the meanings of most of its
+     * clues stop at, or -1. */
     waitsAt?(g: ArrayLike<number>, sp: GridSpace, cl: C): number;
   };
 

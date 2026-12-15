@@ -56,6 +56,21 @@ export function stoppedAt(): number {
   return stop;
 }
 
+/** The element `stops` names most often, the first named among equals, or -1
+ * of none. */
+export function mostStopping(stops: readonly number[]): number {
+  const times = new Map<number, number>();
+  for (const x of stops) times.set(x, (times.get(x) ?? 0) + 1);
+  let best = -1;
+  let most = 0;
+  for (const [x, n] of times)
+    if (n > most) {
+      best = x;
+      most = n;
+    }
+  return best;
+}
+
 /** Stop the term unless `known`: for a set the check could not read the
  * members of, which a quantifier over it then cannot range over. */
 export function decidedIf(known: boolean): void {

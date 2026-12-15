@@ -13,6 +13,10 @@ type Deflects = (c: number) => boolean | null;
 /** The steps a beam takes, clockwise from up, as `(dx, dy)`. */
 const STEPS = [0, -1, 1, 0, 0, 1, -1, 0];
 
+/** The same steps by way, for the beam's tracer. */
+const DX = [0, 1, 0, -1];
+const DY = [-1, 0, 1, 0];
+
 /**
  * Where a beam fired in from slot `s` goes, Black Box's physics, as one
  * number: the slot it comes out at, `s` itself where it is reflected, and
@@ -32,53 +36,57 @@ export function traceBeam(sp: GridSpace, s: number, holds: Deflects): number {
   else if (s < 2 * w) [x, y, dir] = [s - w, h, 0];
   else if (s < 2 * w + h) [x, y, dir] = [-1, s - 2 * w, 1];
   else [x, y, dir] = [w, s - 2 * w - h, 3];
-  /** What lies ahead of `(x, y)`, turned `side` steps from the beam's way
-   * first (-1 left, 1 right): off the grid, never a deflecting cell. */
-  const look = (side: number): { at: number; v: boolean | null } => {
-    const d = 2 * dir;
-    let ax = x + STEPS[d];
-    let ay = y + STEPS[d + 1];
+  // Traced for every clue at every position of a search, so a step allocates
+  // nothing.
+  /** The cell the last {@link look} read. */
+  let at = -1;
+  /** What lies ahead of `(x, y)`, turned `side` quarter turns from the beam's
+   * way first (-1 left, 1 right): off the grid, never a deflecting cell. */
+  const look = (side: number): boolean | null => {
+    let ax = x + DX[dir];
+    let ay = y + DY[dir];
     if (side !== 0) {
-      const e = 2 * ((dir + side + 4) % 4);
-      ax += STEPS[e];
-      ay += STEPS[e + 1];
+      const turned = (dir + side) & 3;
+      ax += DX[turned];
+      ay += DY[turned];
     }
-    if (ax < 0 || ay < 0 || ax >= w || ay >= h) return { at: -1, v: false };
-    const at = ay * w + ax;
-    return { at, v: holds(at) };
+    if (ax < 0 || ay < 0 || ax >= w || ay >= h) return false;
+    at = ay * w + ax;
+    return holds(at);
   };
   const front = look(0);
-  if (front.v === null) return ~front.at;
-  if (front.v) return sp.slots.length;
-  const left = look(-1);
-  const right = look(1);
-  if (left.v || right.v) return s;
-  if (left.v === null) return ~left.at;
-  if (right.v === null) return ~right.at;
-  x += STEPS[2 * dir];
-  y += STEPS[2 * dir + 1];
+  if (front === null) return ~at;
+  if (front) return sp.slots.length;
+  const entryLeft = look(-1);
+  const leftAt = at;
+  const entryRight = look(1);
+  if (entryLeft || entryRight) return s;
+  if (entryLeft === null) return ~leftAt;
+  if (entryRight === null) return ~at;
+  x += DX[dir];
+  y += DY[dir];
   for (;;) {
     if (y < 0) return x;
     if (y >= h) return w + x;
     if (x < 0) return 2 * w + y;
     if (x >= w) return 2 * w + h + y;
     const ahead = look(0);
-    if (ahead.v === null) return ~ahead.at;
-    if (ahead.v) return sp.slots.length;
-    const l = look(-1);
-    if (l.v === null) return ~l.at;
-    if (l.v) {
-      dir = (dir + 1) % 4;
+    if (ahead === null) return ~at;
+    if (ahead) return sp.slots.length;
+    const left = look(-1);
+    if (left === null) return ~at;
+    if (left) {
+      dir = (dir + 1) & 3;
       continue;
     }
-    const r = look(1);
-    if (r.v === null) return ~r.at;
-    if (r.v) {
-      dir = (dir + 3) % 4;
+    const right = look(1);
+    if (right === null) return ~at;
+    if (right) {
+      dir = (dir + 3) & 3;
       continue;
     }
-    x += STEPS[2 * dir];
-    y += STEPS[2 * dir + 1];
+    x += DX[dir];
+    y += DY[dir];
   }
 }
 
