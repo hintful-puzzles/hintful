@@ -14,13 +14,13 @@
         "noExcessiveCognitiveComplexity": {
           "level": "error",
           "options": {
-            "maxAllowedComplexity": 129
+            "maxAllowedComplexity": 127
           }
         },
         "noExcessiveLinesPerFunction": {
           "level": "error",
           "options": {
-            "maxLines": 670
+            "maxLines": 628
           }
         },
         "useMaxParams": {

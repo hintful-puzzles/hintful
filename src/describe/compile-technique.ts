@@ -4,11 +4,11 @@
  */
 
 import { MADE } from "../engine/solve/marks-made.ts";
-import { bindingLoops, compileExpr, type Recheck, witnessOf } from "./compile-expr.ts";
-import { drawBrokeSets, MAX_GROWTH, power, techniqueGrowth } from "./compile-growth.ts";
+import { bindingLoops, compileExpr, type Recheck } from "./compile-expr.ts";
+import { MAX_GROWTH, power, techniqueGrowth } from "./compile-growth.ts";
+import { emitSays, type SaysVariant, saysDeclarations } from "./compile-says.ts";
 import {
   answerCount,
-  BOOL,
   CompileError,
   type Env,
   elem,
@@ -18,33 +18,21 @@ import {
   isSetOf,
   type Line,
   Out,
-  once,
   type Scope,
   type Shared,
   type Slot,
   type Sort,
-  show,
-  suppliedSort,
   tsType,
   type Val,
 } from "./compile-sorts.ts";
-import { checkStated, wordingIndex } from "./compile-stated.ts";
+import { checkStated } from "./compile-stated.ts";
 import { clueReadsAt, freeNames, mentions, readsMarks } from "./compile-terms.ts";
-import type { SaidTerm, SuppliedKind, Technique } from "./description.ts";
+import type { Technique } from "./description.ts";
 import { type Binder, children, type Expr } from "./expr.ts";
 import { footprintOf } from "./footprint.ts";
 
 // --- a technique ------------------------------------------------------------
 
-/** The element sorts that lie between squares or beyond them, which a role
- * names: their indexes are no square's. */
-const OFF_SQUARES: ReadonlySet<string> = new Set([
-  "edge",
-  "corner",
-  "point",
-  "center",
-  "slot",
-]);
 export const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
 /** The sorts each binder of a technique takes, for its binding's type. */
@@ -613,20 +601,7 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   });
   // The fields of what a firing says, by group, as the module's type for it.
   const clueMarks: Record<string, string> = {};
-  const saysFields = {
-    variants: [] as {
-      name: string | null;
-      terms: string[];
-      marks: string[];
-      sorts: Map<string, Sort>;
-      /** The terms the game supplies as words, which have no sort. */
-      words: string[];
-      /** Whether a firing carries the `wording` that held. */
-      worded: boolean;
-      /** The fields of the terms and marks the game supplies. */
-      supplied: { terms: string[]; marks: string[] };
-    }[],
-  };
+  const saysFields = { variants: [] as SaysVariant[] };
   const fire = (sc: Scope): void => {
     const shared: Shared = { made: new Map() };
     const visited =
@@ -664,305 +639,17 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     if (t.says !== null) {
       said = ", _says";
       body.open("if (fire !== null) {");
-      saysFields.variants.length = 0;
-      const { variants } = t.says;
-      const arms = variants[0].name !== null;
-      // The arm that holds, the first true one: every condition is read where
-      // the others are, on the marks before the facts are made.
-      if (arms) {
-        const holds = variants.map((v) => {
-          const w = compileExpr(v.when as Expr, sc, { ...tenv, shared }, body);
-          expect(w, "bool", `says ${v.name} when`);
-          return w.code;
-        });
-        body.emit(`let _arm = -1;`);
-        body.emit(
-          holds
-            .map((h, i) => `if (${h}) _arm = ${i};`)
-            .reduceRight(
-              (rest, line, i) =>
-                i === holds.length - 1 ? line : `${line} else ${rest}`,
-              "",
-            ),
-        );
-      }
-      if (tenv.factSays !== undefined)
-        body.emit(
-          `if (${tenv.factSays.buffer}.length * 3 !== facts.length) throw new Error(${JSON.stringify(`${t.id}: a fact of its conclusion is made where says.fact is not read`)});`,
-        );
-      // What held in the technique's `where`s and `premise`, read on the
-      // same marks as the terms.
-      if (t.says.witness) {
-        env.used.add("type Witness");
-        env.used.add("witnessAll");
-        const held = [
-          ...t.binders.flatMap((b) => (b.kind === "fill" ? [] : [b.where])),
-          t.premise,
-        ].filter((x): x is Expr => x !== null);
-        const parts = held
-          // Its buffers are declared where it is read, not once a call.
-          .map((x) =>
-            witnessOf(
-              x,
-              sc,
-              { ...tenv, shared: { made: new Map() }, scratch: null },
-              body,
-            ),
-          )
-          .filter((w): w is string => w !== null);
-        body.emit(
-          `const _w: Witness | null = ${
-            parts.length === 0
-              ? "null"
-              : parts.length === 1
-                ? parts[0]
-                : `witnessAll(${parts.join(", ")})`
-          };`,
-        );
-      }
-      // The elements those same formulas read, a second time on the same
-      // marks, recording each read of a mark.
-      if (t.says.reads) {
-        env.used.add("type Reads");
-        body.emit(`const _rc: number[] = [];`);
-        body.emit(`const _re: number[] = [];`);
-        const readEnv: Env = {
-          ...tenv,
-          shared: { made: new Map() },
-          scratch: null,
-          // In place: a read moved out of its loop would run before `_rc`
-          // is declared, and one shared with the solve path's is not made.
-          hoist: null,
-          boardRoot: null,
-          reads: { cells: "_rc", edges: "_re" },
-        };
-        // What a binder is drawn from or defined as is read too: a number's
-        // lines left are the marks round it, bound before any `where`.
-        for (const x of [
-          ...t.binders.flatMap((b) => (b.kind === "fill" ? [] : [b.of, b.where])),
-          t.premise,
-        ]) {
-          if (x === null) continue;
-          const v = compileExpr(x, sc, readEnv, body);
-          if (x === t.premise || t.binders.some((b) => b.where === x)) {
-            expect(v, "bool", "reads");
-            once(v, body);
-          } else if (/_r[ce]\.push\(/.test(v.code)) {
-            // A value is wanted for its reads alone.
-            body.emit(`void (${v.code});`);
-          }
-        }
-        body.emit(
-          `const _r: Reads = { cells: [...new Set(_rc)], edges: [...new Set(_re)] };`,
-        );
-      }
-      if (arms) body.emit(`let _says: ${saysType} | null = null;`);
-      for (const [i, v] of variants.entries()) {
-        const fields = { terms: [] as string[], marks: [] as string[] };
-        const supplied = { terms: [] as string[], marks: [] as string[] };
-        const words: string[] = [];
-        const sorts = new Map<string, Sort>();
-        // A term read inside an arm is not in scope in another.
-        const inArm: Shared = { made: new Map(shared.made) };
-        if (arms) body.open(`if (_arm === ${i}) {`);
-        // Where the step has wordings, each term and mark is bound once, for
-        // their `when`s to read by name.
-        const worded = v.words.length > 1;
-        const named = new Map(sc);
-        const read = (e: Expr, group: "terms" | "marks", name: string): string => {
-          const r = compileExpr(e, sc, { ...tenv, shared: inArm }, body);
-          if (group === "marks" && !isArray(r.sort))
-            throw new CompileError(
-              `${t.id}: says marks ${name} is not a set of elements`,
-            );
-          // A role of one set is drawn by index, as squares are; an element of
-          // {@link OFF_SQUARES} is not where a square is, so its sort is
-          // named, for the engine to draw it where it lies.
-          if (
-            group === "marks" &&
-            r.sort.k === "set" &&
-            r.sort.of.k === "elem" &&
-            OFF_SQUARES.has(r.sort.of.e)
-          )
-            throw new CompileError(
-              `${t.id}: says marks ${name} is a set of ${r.sort.of.e}s: name its sort, \`${name}: { ${r.sort.of.e}: … }\``,
-            );
-          // A role of clues is marked where each is drawn, as a term naming
-          // one is, and not at the square of the clue's index.
-          const of = r.sort.k === "set" && r.sort.of.k === "elem" ? r.sort.of.e : "";
-          if (group === "marks" && of.startsWith("clue "))
-            clueMarks[name] = of.slice("clue ".length);
-          fields[group].push(`${name}: ${tsType(r.sort)};`);
-          if (group === "terms") sorts.set(name, r.sort);
-          // A set is a buffer the next binding refills.
-          const code = isArray(r.sort) ? `${r.code}.slice()` : r.code;
-          if (!worded) return `${name}: ${code}`;
-          const bound = `_sw_${name}`;
-          body.emit(`const ${bound} = ${code};`);
-          named.set(name, { code: bound, sort: r.sort });
-          return `${name}: ${bound}`;
-        };
-        // What the game supplies is a placeholder here, which its hook for
-        // the technique replaces; a wording's `when` cannot read it, for the
-        // wording is chosen before the game supplies it.
-        const placeholder = (
-          kind: SuppliedKind,
-          group: "terms" | "marks",
-          name: string,
-        ): string => {
-          const sort = suppliedSort(kind);
-          fields[group].push(`${name}: ${tsType(sort)};`);
-          if (kind !== "several") supplied[group].push(`${name}: ${tsType(sort)};`);
-          if (group === "terms") sorts.set(name, sort);
-          return `${name}: ${isArray(sort) ? "[]" : sort.k === "bool" ? "false" : sort.k === "elem" ? "-1" : "0"}`;
-        };
-        // A term of a break (`{broke}`, `load.ts`) is read off the witness:
-        // whether the break that held is this one, or its term where it is,
-        // the placeholder elsewhere.
-        let at: string | null = null;
-        const broken = (b: NonNullable<SaidTerm["broke"]>, name: string): string => {
-          if (!t.says?.witness)
-            throw new CompileError(
-              `${t.id}: ${name} is a break's, read off a witness it does not say`,
-            );
-          if (at === null) {
-            env.used.add("brokeAt");
-            at = Out.fresh("_bk");
-            body.emit(
-              `const ${at} = brokeAt(_w, ${JSON.stringify([...env.breaks.of.keys()])});`,
-            );
-            // Its words would say the last break's, with none of its terms.
-            body.emit(
-              `if (${at} === null) throw new Error(${JSON.stringify(`${t.id}: its witness holds no break`)});`,
-            );
-          }
-          const sort =
-            b.term === null ? BOOL : env.breaks.sorts.get(`${b.name}.${b.term}`);
-          if (sort === undefined)
-            throw new CompileError(
-              `${t.id}: its witness never holds break ${b.name}, whose ${b.term} it says`,
-            );
-          fields.terms.push(`${name}: ${tsType(sort)};`);
-          sorts.set(name, sort);
-          const none = isArray(sort)
-            ? "[]"
-            : sort.k === "bool"
-              ? "false"
-              : sort.k === "elem"
-                ? "-1"
-                : "0";
-          const held = `${at}?.name === ${JSON.stringify(b.name)}`;
-          const code =
-            b.term === null
-              ? held
-              : `(${held} ? (${at}.says[${JSON.stringify(b.term)}] as ${tsType(sort)}) : ${none})`;
-          if (isArray(sort) && b.term !== null) brokeSets.set(name, `_sw_${name}`);
-          if (!worded && !isArray(sort)) return `${name}: ${code}`;
-          body.emit(`const _sw_${name} = ${code};`);
-          named.set(name, { code: `_sw_${name}`, sort });
-          return `${name}: _sw_${name}`;
-        };
-        // A break's set of elements, by term, which its words may draw.
-        const brokeSets = new Map<string, string>();
-        // The words a set of a spelled clue's records spell.
-        const spelling = (x: SaidTerm): string => {
-          const r = compileExpr(x.expr as Expr, sc, { ...tenv, shared: inArm }, body);
-          const of = r.sort.k === "set" && r.sort.of.k === "elem" ? r.sort.of.e : "";
-          const kind = of.startsWith("clue ") ? of.slice("clue ".length) : "";
-          const from = env.spelled?.[kind];
-          if (from === undefined)
-            throw new CompileError(
-              `${t.id}: ${x.name} spells ${show(r.sort)}, no set of a spelled clue's records`,
-            );
-          readsClues.yes = true;
-          fields.terms.push(`${x.name}: readonly string[];`);
-          words.push(x.name);
-          return `${x.name}: spelledWords(cl.${kind}, cl.${from.letters}, ${r.code})`;
-        };
-        const terms = v.terms.map((x) =>
-          x.spells === true
-            ? spelling(x)
-            : x.broke !== null
-              ? broken(x.broke, x.name)
-              : x.supplied === null
-                ? read(x.expr as Expr, "terms", x.name)
-                : placeholder(x.supplied, "terms", x.name),
-        );
-        const marks: string[] = [];
-        for (const role of new Set(v.marks.map((m) => m.role))) {
-          const ofRole = v.marks.filter((m) => m.role === role);
-          if (ofRole[0].sort === null) {
-            const { expr } = ofRole[0];
-            marks.push(
-              expr === null
-                ? placeholder("elements", "marks", role)
-                : read(expr, "marks", role),
-            );
-            continue;
-          }
-          // A role holding several sorts is an object of a set by sort. A
-          // wording's `when` reads each by the role and the sort, `outlineFace`.
-          const parts = ofRole.map((m) => {
-            const r = compileExpr(m.expr as Expr, sc, { ...tenv, shared: inArm }, body);
-            if (r.sort.k !== "set" || r.sort.of.k !== "elem" || r.sort.of.e !== m.sort)
-              throw new CompileError(
-                `${t.id}: says marks ${role} ${m.sort} is not a set of ${m.sort}s, but ${show(r.sort)}`,
-              );
-            const code = `${r.code}.slice()`;
-            if (!worded) return { sort: m.sort, code };
-            const name = `${role}${(m.sort as string).replace(/^./, (c) => c.toUpperCase())}`;
-            body.emit(`const _sw_${name} = ${code};`);
-            named.set(name, { code: `_sw_${name}`, sort: r.sort });
-            return { sort: m.sort, code: `_sw_${name}` };
-          });
-          fields.marks.push(
-            `${role}: { ${parts.map((p) => `${JSON.stringify(p.sort)}: readonly number[];`).join(" ")} };`,
-          );
-          marks.push(
-            `${role}: { ${parts.map((p) => `${JSON.stringify(p.sort)}: ${p.code}`).join(", ")} }`,
-          );
-        }
-        drawBrokeSets(t.id, v, brokeSets, marks, fields.marks);
-        const own =
-          tenv.factSays === undefined ? "" : `, facts: ${tenv.factSays.buffer}.slice()`;
-        const readsSupplied = (e: Expr): void => {
-          const free = new Set<string>();
-          freeNames(e, free, new Set());
-          const name = v.terms.find(
-            (x) => x.supplied !== null && free.has(x.name),
-          )?.name;
-          if (name !== undefined)
-            throw new CompileError(
-              `${t.id}: a wording's when reads ${name}, which is supplied after the wording is chosen: choose by {if ${name}: …} in the clause`,
-            );
-        };
-        const wording = worded
-          ? `, wording: ${wordingIndex(
-              v.words,
-              `${t.id}: says${v.name === null ? "" : ` ${v.name}`}`,
-              (e) => {
-                readsSupplied(e);
-                return compileExpr(e, named, { ...tenv, shared: inArm }, body);
-              },
-            )}`
-          : "";
-        body.emit(
-          `${arms ? "" : "const "}_says = { ${arms ? `arm: ${JSON.stringify(v.name)}, ` : ""}terms: { ${terms.join(", ")} }, marks: { ${marks.join(", ")} }${wording}${own}${t.says.witness ? ", witness: _w" : ""}${t.says.reads ? ", reads: _r" : ""} };`,
-        );
-        if (arms) body.close();
-        saysFields.variants.push({
-          name: v.name,
-          ...fields,
-          sorts,
-          words,
-          worded,
-          supplied,
-        });
-      }
-      if (arms)
-        body.emit(
-          `if (_says === null) throw new Error(${JSON.stringify(`${t.id}: no arm of says holds`)});`,
-        );
+      saysFields.variants = emitSays({
+        t,
+        says: t.says,
+        sc,
+        tenv,
+        body,
+        shared,
+        saysType,
+        readsClues,
+        clueMarks,
+      });
     }
     // A technique run on placing makes every firing; a rung stops at the
     // first unless `fire` asks for the rest.
@@ -1095,20 +782,6 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
       env.rings ?? null,
       env.numerals ? t.binders : null,
     );
-  // The game's hook supplies a technique's terms whichever arm held, so every
-  // arm supplies the same.
-  const suppliedFields = ((): { terms: string[]; marks: string[] } | null => {
-    const [first] = saysFields.variants;
-    if (first === undefined) return null;
-    const key = JSON.stringify(first.supplied);
-    if (saysFields.variants.some((v) => JSON.stringify(v.supplied) !== key))
-      throw new CompileError(
-        `${t.id}: its arms supply different terms or marks: declare what the game supplies on its says, for every arm`,
-      );
-    return first.supplied.terms.length + first.supplied.marks.length === 0
-      ? null
-      : first.supplied;
-  })();
   const lines = [
     `export interface ${bindingType} {`,
     ...fields,
@@ -1116,64 +789,14 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     "",
     ...(t.says === null
       ? []
-      : [
-          ...(tenv.factSays === undefined
-            ? []
-            : [
-                `/** What a square the firing decides has of its own, read where it is made. */`,
-                `export interface ${saysType}Fact {`,
-                ...(tenv.factSays.says.words.length > 1
-                  ? [
-                      "  /** The index of the wording that held (`STATED`). */",
-                      "  wording: number;",
-                    ]
-                  : []),
-                `  terms: { ${tenv.factSays.fields.terms.join(" ")} };`,
-                `  marks: { ${tenv.factSays.fields.marks.join(" ")} };`,
-                "}",
-                "",
-              ]),
-          `/** What a step for a firing of it speaks of: its terms, and the elements it marks by role${saysFields.variants[0].name === null ? "" : "; the arm that holds says which way it reads"}${tenv.factSays === undefined ? "" : "; and `facts`, what each of its facts has of its own"}. */`,
-          ...(saysFields.variants[0].name === null
-            ? [
-                `export interface ${saysType} {`,
-                `  terms: { ${saysFields.variants[0].terms.join(" ")} };`,
-                `  marks: { ${saysFields.variants[0].marks.join(" ")} };`,
-                ...(saysFields.variants[0].worded
-                  ? [
-                      "  /** The index of the wording that held (`STATED`). */",
-                      "  wording: number;",
-                    ]
-                  : []),
-                ...(tenv.factSays === undefined ? [] : [`  facts: ${saysType}Fact[];`]),
-                ...(t.says.witness ? ["  witness: Witness | null;"] : []),
-                ...(t.says.reads ? ["  reads: Reads;"] : []),
-                "}",
-              ]
-            : [
-                `export type ${saysType} =`,
-                ...saysFields.variants.map(
-                  (v) =>
-                    `  | { arm: ${JSON.stringify(v.name)}; terms: { ${v.terms.join(" ")} }; marks: { ${v.marks.join(" ")} }${v.worded ? "; wording: number" : ""}${tenv.factSays === undefined ? "" : `; facts: ${saysType}Fact[]`}${t.says?.witness ? "; witness: Witness | null" : ""}${t.says?.reads ? "; reads: Reads" : ""} }`,
-                ),
-                ";",
-              ]),
-          "",
-          ...(suppliedFields === null
-            ? []
-            : [
-                "/** What the game's hook for it supplies: the terms and marks it declares `supplied`. */",
-                `export interface ${capitalized(fnName)}Supplied {`,
-                ...(suppliedFields.terms.length === 0
-                  ? []
-                  : [`  terms: { ${suppliedFields.terms.join(" ")} };`]),
-                ...(suppliedFields.marks.length === 0
-                  ? []
-                  : [`  marks: { ${suppliedFields.marks.join(" ")} };`]),
-                "}",
-                "",
-              ]),
-        ]),
+      : saysDeclarations(
+          t.id,
+          t.says,
+          saysFields.variants,
+          tenv.factSays ?? null,
+          saysType,
+          `${capitalized(fnName)}Supplied`,
+        )),
     `const ${fnName}Facts: number[] = [];`,
     ...(tenv.factSays === undefined
       ? []

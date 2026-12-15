@@ -58,13 +58,11 @@ import {
   toggleNoteTakingMode,
 } from "../mechanics/note-taking-cell.ts";
 import { pressedRaised } from "../render/raised.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
 import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "./along.ts";
 import { BALL_KEYS, ballMove, EMPTY_KEYS } from "./ball-keys.ts";
 import {
   type Clues,
   type FillBoard,
-  type FillModule,
   type LadderedFillModule,
   paramSpaceOf,
   spaceOf,
@@ -80,7 +78,7 @@ import {
   KEY_BAR,
   KEY_MINUS,
 } from "./dividers.ts";
-import { topValue } from "./domain.ts";
+import { keypadTop, topValue } from "./domain.ts";
 import { type ClueSites, type DoneInput, type DoneMove, doneInput } from "./done.ts";
 import type { Edit } from "./edit.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "./features.ts";
@@ -97,32 +95,6 @@ import { selectionInput } from "./select-input.ts";
 /** What a step of the input answers where the button is not its own, so the
  * next takes it: `null` is an answer, "nothing happened". */
 const PASS = "pass";
-
-/**
- * The keypad's last value on a board of `size`, which the params alone
- * give: the top of the domain, the same at every cell; or where a cell's is
- * the numbers 1 to its part's size, the largest part the deal divides
- * (Seismic's), as the compiler holds it. A key past it would type nothing
- * on any board dealt. Where the deal alone places some values (Undead's
- * mirrors), the value below them, on every board.
- */
-function keypadTop<C>(
-  module: FillModule<C>,
-  sp: GridSpace,
-  sizes: Readonly<Record<string, number>>,
-): number {
-  const dealOnly = Object.keys(module.play?.given ?? {}).map(Number);
-  if (dealOnly.length > 0) return Math.min(...dealOnly) - 1;
-  const divide = module.deal?.divide?.find((d) => "sizes" in d);
-  if (divide === undefined || !("sizes" in divide))
-    // The compiler refuses any other domain that differs from cell to cell.
-    // A domain read off a size reads it among the clues, where a deal keeps
-    // the sizes the params give.
-    return topValue(module, sp, sizes as unknown as C);
-  const { by } = divide;
-  const list = divide.sizes[by === undefined ? 0 : (sizes[by.size] ?? by.min) - by.min];
-  return Math.max(...(list ?? []));
-}
 
 /** `ui` as a board of numbers keeps it, which `newUi` gives it: the
  * note-taking cell's fields, and where the board keeps notes its mode and
@@ -503,6 +475,121 @@ export function numberInput<
       ? { type: "set", x, y, n, pencil }
       : { type: "set", x, y, n, pencil, autoElim: fillUi.autoPencil ?? false };
   }
+  type Made = ReturnType<NumberInput<C, D>["interpretMove"]>;
+  /** A press selects a cell the player may type into, or with the right
+   * button one that may take notes: an open one, empty for notes. A given is
+   * neither, and is not left highlighted. */
+  function pressCell(
+    b: FillBoard<C>,
+    fillUi: FillUi,
+    ds: D,
+    p: Point,
+    at: Point,
+    button: number,
+  ): Made {
+    const ui = noteTaking(fillUi);
+    const c = at.y * b.w + at.x;
+    const open = b.fixed[c] === 0;
+    // A left press drops a held record, or turns the way; a press on a
+    // fixed cell leaves the record held.
+    if (along !== null && open && button === LEFT_BUTTON) {
+      const made = along.press(b, fillUi, c, highlightIsOn(ui, at.x, at.y));
+      if (made !== null) return made;
+    }
+    const pressed = pressNoteTakingCell(ui, selectsWith(button), at.x, at.y, {
+      canEnter: open,
+      canMark: notes && open && b.values[c] === 0,
+    });
+    if (pressed === "moved") parts?.pressed(b, ds, p, fillUi);
+    if (along !== null && pressed === "moved") along.snap(b, fillUi, c);
+    return UI_UPDATE;
+  }
+  /** A key that is no press: a cursor move, a mode or look switch, a
+   * divider, or a value typed at the cursor. */
+  function keyed(b: FillBoard<C>, fillUi: FillUi, button: number): Made {
+    const ui = noteTaking(fillUi);
+    if (isCursorMove(button)) {
+      ui.cursorFromKeyboard = true;
+      const moved = geometry.moveCursor(b, fillUi, button);
+      selection?.cursorMoved(b, fillUi, moved);
+      if (along === null) return moved ? UI_UPDATE : null;
+      // The arrow says the way the player works along.
+      along.snap(b, fillUi, ui.cursor.y * b.w + ui.cursor.x, arrowWay(button));
+      return UI_UPDATE;
+    }
+    if (notes) {
+      const toggled = toggleNoteTakingMode(ui, button);
+      if (toggled !== null) return toggled;
+    }
+    if (lookKey(fillUi, button)) return UI_UPDATE;
+    if (dividers && (button === KEY_BAR || button === KEY_MINUS)) {
+      // A hidden cursor is shown first, so the line it divides after is
+      // seen.
+      if (!ui.cursor.visible) {
+        ui.cursor.visible = true;
+        ui.cursorFromKeyboard = true;
+        return UI_UPDATE;
+      }
+      return dividerKeyed(b, ui.cursor, button);
+    }
+    if (!ui.cursor.visible) return null;
+    return typedAtCursor(b, fillUi, button);
+  }
+  /** A value, a clear or a ball typed at the visible cursor, into the cell or
+   * the selection it is in. */
+  function typedAtCursor(b: FillBoard<C>, fillUi: FillUi, button: number): Made {
+    const ui = noteTaking(fillUi);
+    const { x, y } = ui.cursor;
+    const c = y * b.w + x;
+    const sp = spaceOf(module, b);
+    const empty = emptyOf(module, sp, b.dealt);
+    if (empty !== null && BALL_KEYS.includes(button)) {
+      // A ball is a state of the notes, on an open square holding nothing.
+      if (b.fixed[c] || b.values[c] !== 0 || b.pencil === null) return null;
+      releaseHighlightAfterEntry(ui);
+      return ballMove(c, b.w, b.pencil[c], empty, module.domainOf(sp, b.dealt, c));
+    }
+    const emptyKey = empty !== null && EMPTY_KEYS.includes(button);
+    const n =
+      button === CURSOR_SELECT2 || isEraseKey(button)
+        ? 0
+        : emptyKey
+          ? empty
+          : glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
+              button,
+            );
+    // The empty square's glyph's key types nothing: it is drawn a cross.
+    if (n === null || (n === empty && !emptyKey)) return null;
+    // A value or a clear typed puts a held record down.
+    if (along !== null) fillUi.held = NONE_HELD;
+    const holds = (cell: number) =>
+      (module.domainOf(sp, b.dealt, cell) & (1 << n)) !== 0;
+    const cells = typedCells(select ?? null, c, fillUi.selected);
+    // A gathered selection is typed into whole, one cell of it or many, and
+    // the value ends it.
+    const gathered = select === "any" && (fillUi.selected?.length ?? 0) > 0;
+    if (cells.length > 1 || gathered) {
+      const made = selectionMove(
+        b,
+        cells,
+        n,
+        ui.pencilMode,
+        fillUi.autoPencil ?? false,
+        holds,
+      );
+      if (made === null) return null;
+      if (gathered) {
+        fillUi.selected = [];
+        fillUi.keySweep = false;
+      }
+      if (made === "same") return noOpEntryResult(ui);
+      releaseHighlightAfterEntry(ui);
+      return made;
+    }
+    // A number the cell cannot hold is not typed (Seismic's past its area).
+    if (n > 0 && !holds(c)) return null;
+    return typeInto(b, fillUi, c, n);
+  }
   const input: NumberInput<C, D> = {
     done,
     along,
@@ -556,106 +643,11 @@ export function numberInput<
       // Nothing on a board of features is selected or typed into.
       if (features !== null) return null;
       const at = raisedAt ?? geometry.pointerTarget(b, ds, p, ui);
-      // A press selects a cell the player may type into, or with the right
-      // button one that may take notes: an open one, empty for notes. A given
-      // is neither, and is not left highlighted.
       const cycled = cycleDragging?.press(b, fillUi, at, p, button);
       if (cycled) return cycled;
-      if (
-        at !== null &&
-        (button === LEFT_BUTTON || (notes && button === RIGHT_BUTTON))
-      ) {
-        const c = at.y * b.w + at.x;
-        const open = b.fixed[c] === 0;
-        // A left press drops a held record, or turns the way; a press on a
-        // fixed cell leaves the record held.
-        if (along !== null && open && button === LEFT_BUTTON) {
-          const made = along.press(b, fillUi, c, highlightIsOn(ui, at.x, at.y));
-          if (made !== null) return made;
-        }
-        const pressed = pressNoteTakingCell(ui, selectsWith(button), at.x, at.y, {
-          canEnter: open,
-          canMark: notes && open && b.values[c] === 0,
-        });
-        if (pressed === "moved") parts?.pressed(b, ds, p, fillUi);
-        if (along !== null && pressed === "moved") along.snap(b, fillUi, c);
-        return UI_UPDATE;
-      }
-      if (isCursorMove(button)) {
-        ui.cursorFromKeyboard = true;
-        const moved = geometry.moveCursor(b, fillUi, button);
-        selection?.cursorMoved(b, fillUi, moved);
-        if (along === null) return moved ? UI_UPDATE : null;
-        // The arrow says the way the player works along.
-        along.snap(b, fillUi, ui.cursor.y * b.w + ui.cursor.x, arrowWay(button));
-        return UI_UPDATE;
-      }
-      if (notes) {
-        const toggled = toggleNoteTakingMode(ui, button);
-        if (toggled !== null) return toggled;
-      }
-      if (lookKey(fillUi, button)) return UI_UPDATE;
-      if (dividers && (button === KEY_BAR || button === KEY_MINUS)) {
-        // A hidden cursor is shown first, so the line it divides after is
-        // seen.
-        if (!ui.cursor.visible) {
-          ui.cursor.visible = true;
-          ui.cursorFromKeyboard = true;
-          return UI_UPDATE;
-        }
-        return dividerKeyed(b, ui.cursor, button);
-      }
-      if (!ui.cursor.visible) return null;
-      const { x, y } = ui.cursor;
-      const c = y * b.w + x;
-      const sp = spaceOf(module, b);
-      const empty = emptyOf(module, sp, b.dealt);
-      if (empty !== null && BALL_KEYS.includes(button)) {
-        // A ball is a state of the notes, on an open square holding nothing.
-        if (b.fixed[c] || b.values[c] !== 0 || b.pencil === null) return null;
-        releaseHighlightAfterEntry(ui);
-        return ballMove(c, b.w, b.pencil[c], empty, module.domainOf(sp, b.dealt, c));
-      }
-      const emptyKey = empty !== null && EMPTY_KEYS.includes(button);
-      const n =
-        button === CURSOR_SELECT2 || isEraseKey(button)
-          ? 0
-          : emptyKey
-            ? empty
-            : glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
-                button,
-              );
-      // The empty square's glyph's key types nothing: it is drawn a cross.
-      if (n === null || (n === empty && !emptyKey)) return null;
-      // A value or a clear typed puts a held record down.
-      if (along !== null) fillUi.held = NONE_HELD;
-      const holds = (cell: number) =>
-        (module.domainOf(sp, b.dealt, cell) & (1 << n)) !== 0;
-      const cells = typedCells(select ?? null, c, fillUi.selected);
-      // A gathered selection is typed into whole, one cell of it or many, and
-      // the value ends it.
-      const gathered = select === "any" && (fillUi.selected?.length ?? 0) > 0;
-      if (cells.length > 1 || gathered) {
-        const made = selectionMove(
-          b,
-          cells,
-          n,
-          ui.pencilMode,
-          fillUi.autoPencil ?? false,
-          holds,
-        );
-        if (made === null) return null;
-        if (gathered) {
-          fillUi.selected = [];
-          fillUi.keySweep = false;
-        }
-        if (made === "same") return noOpEntryResult(ui);
-        releaseHighlightAfterEntry(ui);
-        return made;
-      }
-      // A number the cell cannot hold is not typed (Seismic's past its area).
-      if (n > 0 && !holds(c)) return null;
-      return typeInto(b, fillUi, c, n);
+      if (at !== null && (button === LEFT_BUTTON || (notes && button === RIGHT_BUTTON)))
+        return pressCell(b, fillUi, ds, p, at, button);
+      return keyed(b, fillUi, button);
     },
     requestKeys(p, board) {
       const sp = paramSpaceOf(module, p);

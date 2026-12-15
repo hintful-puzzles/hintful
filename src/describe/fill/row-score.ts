@@ -11,9 +11,9 @@ import { CompileError, type Env, elem, Out, type Val } from "../compile-sorts.ts
 import { freeNames } from "../compile-terms.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
-import { fieldsAsNames } from "./derive.ts";
 import { answerEnv, param } from "./emit.ts";
 import { probedKinds } from "./probed-kinds.ts";
+import { fieldsAsNames } from "./records.ts";
 
 /** `scoreRow(g, sp, dealt, row)`, the fields kind `kind`'s record of `row`
  * holds beside it, against the whole answer `g`. */

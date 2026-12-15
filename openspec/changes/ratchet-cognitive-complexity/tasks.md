@@ -1,9 +1,13 @@
 ## Next
 
-Task 2.1, at 129: `compile-technique.ts` `fire`, then `divvy.ts:61`; then
-the list from `npm run metrics`. Done: backward-deal, path-draw, playOf,
-stepsAt. `walk`, `call()`, `fillGame`, `positionHint` get a suppression
-naming their change when a cap reaches them, never a split (design.md).
+Task 2.1, at 127: `position/carry-input.ts:122`, then the list from
+`npm run metrics`. Done: backward-deal, path-draw, playOf, stepsAt,
+technique `fire` (says in `compile-says.ts`), divvy, numbers'
+`interpretMove`, `derivedClues`. A split in `src/describe/` is checked by
+diffing `src/generated/` against HEAD's. `compile-expr.ts` `walk` and
+`call()` are suppressed for `one-formula-semantics`; `fillGame` and
+`positionHint` get the same when a cap reaches them, never a split
+(design.md).
 `describedFiringHint` grew to 630 lines from its inner steps; lift them
 out when the length cap reaches it. Open question: none.
 

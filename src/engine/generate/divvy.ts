@@ -53,6 +53,27 @@ function addremcommon(
   return count === 2;
 }
 
+/** One attempt's working state (upstream `divvy_rectangle_attempt`'s locals). */
+interface Divvy {
+  readonly w: number;
+  readonly h: number;
+  readonly k: number;
+  readonly n: number;
+  readonly wh: number;
+  /** The squares in random order; prevents directional bias and feeds the BFS. */
+  readonly order: number[];
+  /** Scratch: the incomplete ominoes, then the BFS's back-pointer table. */
+  readonly tmp: Int32Array;
+  /** Each square's omino, or -1 where unclaimed. */
+  readonly own: Int32Array;
+  readonly sizes: Int32Array;
+  readonly queue: Int32Array;
+  /** By square and direction, the 4-adjacent omino it could be added to, or -1. */
+  readonly addable: Int32Array;
+  /** By square, whether it can be removed from its omino. */
+  readonly removable: Uint8Array;
+}
+
 /**
  * One attempt at partitioning a `w × h` rectangle into `n = w*h/k` ominoes of
  * size `k` (upstream `divvy_rectangle_attempt`). Returns a `w*h`-sized `Dsf` of
@@ -66,144 +87,165 @@ function divvyRectangleAttempt(
 ): Dsf | null {
   const wh = w * h;
   const n = (wh / k) | 0;
-
-  const order = Array.from({ length: wh }, (_, i) => i);
-  const tmp = new Int32Array(wh);
-  const own = new Int32Array(wh).fill(-1);
-  const sizes = new Int32Array(n);
-  const queue = new Int32Array(n);
-  const addable = new Int32Array(wh * 4);
-  const removable = new Uint8Array(wh);
-
-  // Random iteration order; prevents directional bias and feeds the BFS.
-  shuffle(order, rng);
+  const d: Divvy = {
+    w,
+    h,
+    k,
+    n,
+    wh,
+    order: Array.from({ length: wh }, (_, i) => i),
+    tmp: new Int32Array(wh),
+    own: new Int32Array(wh).fill(-1),
+    sizes: new Int32Array(n),
+    queue: new Int32Array(n),
+    addable: new Int32Array(wh * 4),
+    removable: new Uint8Array(wh),
+  };
+  shuffle(d.order, rng);
 
   // Choose a starting square for each omino (the first n of the shuffled order).
   for (let i = 0; i < n; i++) {
-    own[order[i]] = i;
-    sizes[i] = 1;
+    d.own[d.order[i]] = i;
+    d.sizes[i] = 1;
   }
 
   while (true) {
-    // Compute, for each square, whether it can be removed from its omino and to
-    // which 4-adjacent ominoes it could be added (ignoring contention).
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const yx = y * w + x;
-        const curr = own[yx];
-        if (curr < 0) removable[yx] = 0;
-        else if (sizes[curr] === 1) removable[yx] = 1;
-        else removable[yx] = addremcommon(w, h, x, y, own, curr) ? 1 : 0;
-
-        for (let dir = 0; dir < 4; dir++) {
-          const dx = dir === 0 ? -1 : dir === 1 ? 1 : 0;
-          const dy = dir === 2 ? -1 : dir === 3 ? 1 : 0;
-          const sx = x + dx;
-          const sy = y + dy;
-          addable[yx * 4 + dir] = -1;
-          if (sx < 0 || sx >= w || sy < 0 || sy >= h) continue;
-          const syx = sy * w + sx;
-          if (own[syx] < 0) continue;
-          if (own[syx] === own[yx]) continue;
-          if (!addremcommon(w, h, x, y, own, own[syx])) continue;
-          addable[yx * 4 + dir] = own[syx];
-        }
-      }
-    }
-
-    // Pick a random incomplete omino to expand.
-    let j = 0;
-    for (let i = 0; i < n; i++) if (sizes[i] < k) tmp[j++] = i;
-    if (j === 0) break; // all ominoes are complete
-    j = tmp[randomUpto(rng, j)];
-
-    // BFS outward from omino j across the space of ominoes. tmp is reused as the
-    // back-pointer table: tmp[2*i] = the omino we reached i from, tmp[2*i+1] =
-    // the grid square it stole from us.
-    for (let i = 0; i < n; i++) {
-      tmp[2 * i] = -1;
-      tmp[2 * i + 1] = -1;
-    }
-    let qhead = 0;
-    let qtail = 0;
-    queue[qtail++] = j;
-    tmp[2 * j] = -2; // special: starting point
-    tmp[2 * j + 1] = -2;
-
-    while (qhead < qtail) {
-      j = queue[qhead];
-
-      // Temporarily un-own the square j had stolen, so adjacency calcs don't
-      // assume it belongs to j.
-      const tmpsq = tmp[2 * j + 1];
-      if (tmpsq >= 0) own[tmpsq] = -3;
-
-      // First, look for an unclaimed square we can expand j into; success there
-      // terminates the whole BFS.
-      let found = -1;
-      for (let i = 0; i < wh; i++) {
-        if (own[order[i]] !== -1) continue;
-        if (sizes[j] === 1 && tmpsq >= 0) {
-          found = i;
-          break;
-        }
-        let dir = 0;
-        for (; dir < 4; dir++)
-          if (addable[order[i] * 4 + dir] === j) {
-            if (!addremcommon(w, h, order[i] % w, (order[i] / w) | 0, own, j)) continue;
-            break;
-          }
-        if (dir === 4) continue;
-        found = i;
-        break;
-      }
-
-      if (found >= 0) {
-        let i = order[found];
-        // Restore the temporarily removed square before shifting ownerships.
-        if (tmpsq >= 0) own[tmpsq] = j;
-        // Backtrack the trail, moving squares between ominoes, finally growing
-        // the starting omino by one.
-        while (true) {
-          own[i] = j;
-          if (tmp[2 * j] === -2) break;
-          i = tmp[2 * j + 1];
-          j = tmp[2 * j];
-        }
-        sizes[j]++;
-        break; // terminate BFS
-      }
-
-      // Otherwise, queue unvisited ominoes we could expand into by poaching a
-      // removable square.
-      for (let i = 0; i < wh; i++) {
-        const nj = own[order[i]];
-        if (nj < 0 || tmp[2 * nj] !== -1) continue;
-        if (!removable[order[i]]) continue;
-        for (let dir = 0; dir < 4; dir++)
-          if (addable[order[i] * 4 + dir] === j) {
-            if (!addremcommon(w, h, order[i] % w, (order[i] / w) | 0, own, j)) continue;
-            queue[qtail++] = nj;
-            tmp[2 * nj] = j;
-            tmp[2 * nj + 1] = order[i];
-            break;
-          }
-      }
-
-      // Restore the temporarily removed square and advance.
-      if (tmpsq >= 0) own[tmpsq] = j;
-      qhead++;
-    }
-
-    if (qhead === qtail) return null; // BFS exhausted with no expansion: fail
+    markMoves(d);
+    const start = randomIncomplete(d, rng);
+    if (start < 0) break;
+    if (!growOne(d, start)) return null;
   }
 
   // Build the output dsf: merge each square with a fixed representative of its
   // omino (the highest-indexed square owning it).
+  const { tmp, own } = d;
   for (let i = 0; i < wh; i++) tmp[own[i]] = i;
   const ret = new Dsf(wh);
   for (let i = 0; i < wh; i++) ret.merge(i, tmp[own[i]]);
   return ret;
+}
+
+/** For each square, whether it can be removed from its omino and to which
+ * 4-adjacent ominoes it could be added (ignoring contention). */
+function markMoves(d: Divvy): void {
+  const { w, h, own, sizes } = d;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const yx = y * w + x;
+      const curr = own[yx];
+      d.removable[yx] =
+        curr >= 0 && (sizes[curr] === 1 || addremcommon(w, h, x, y, own, curr)) ? 1 : 0;
+      for (let dir = 0; dir < 4; dir++)
+        d.addable[yx * 4 + dir] = addableTo(d, x, y, dir);
+    }
+  }
+}
+
+/** The omino beside `(x, y)` in direction `dir` the square could join, or -1. */
+function addableTo(d: Divvy, x: number, y: number, dir: number): number {
+  const { w, h, own } = d;
+  const sx = x + (dir === 0 ? -1 : dir === 1 ? 1 : 0);
+  const sy = y + (dir === 2 ? -1 : dir === 3 ? 1 : 0);
+  if (sx < 0 || sx >= w || sy < 0 || sy >= h) return -1;
+  const other = own[sy * w + sx];
+  if (other < 0 || other === own[y * w + x]) return -1;
+  return addremcommon(w, h, x, y, own, other) ? other : -1;
+}
+
+/** A random incomplete omino to expand, or -1 when all are complete. */
+function randomIncomplete(d: Divvy, rng: RandomState): number {
+  let j = 0;
+  for (let i = 0; i < d.n; i++) if (d.sizes[i] < d.k) d.tmp[j++] = i;
+  return j === 0 ? -1 : d.tmp[randomUpto(rng, j)];
+}
+
+/** Whether square `sq` can be added to omino `j` as the ominoes now lie. */
+function canJoin(d: Divvy, sq: number, j: number): boolean {
+  for (let dir = 0; dir < 4; dir++)
+    if (d.addable[sq * 4 + dir] === j)
+      return addremcommon(d.w, d.h, sq % d.w, (sq / d.w) | 0, d.own, j);
+  return false;
+}
+
+/**
+ * BFS outward from omino `start` across the space of ominoes, until one can
+ * take an unclaimed square; then each omino on the trail takes a square from
+ * the next, and `start` grows by one. Returns false where the BFS exhausts.
+ * `tmp` is the back-pointer table: `tmp[2*i]` is the omino `i` was reached
+ * from, `tmp[2*i+1]` the square it stole from that omino.
+ */
+function growOne(d: Divvy, start: number): boolean {
+  const { n, tmp, queue, own } = d;
+  for (let i = 0; i < n; i++) {
+    tmp[2 * i] = -1;
+    tmp[2 * i + 1] = -1;
+  }
+  let qhead = 0;
+  let qtail = 0;
+  queue[qtail++] = start;
+  tmp[2 * start] = -2; // special: starting point
+  tmp[2 * start + 1] = -2;
+
+  while (qhead < qtail) {
+    const j = queue[qhead];
+    // Temporarily un-own the square j had stolen, so adjacency calcs don't
+    // assume it belongs to j.
+    const tmpsq = tmp[2 * j + 1];
+    if (tmpsq >= 0) own[tmpsq] = -3;
+    const sq = unclaimedFor(d, j, tmpsq);
+    if (sq >= 0) {
+      // Restore the temporarily removed square before shifting ownerships.
+      if (tmpsq >= 0) own[tmpsq] = j;
+      shiftAlong(d, sq, j);
+      return true;
+    }
+    qtail = queuePoachers(d, j, qtail);
+    if (tmpsq >= 0) own[tmpsq] = j;
+    qhead++;
+  }
+  return false;
+}
+
+/** An unclaimed square omino `j` can expand into, or -1. */
+function unclaimedFor(d: Divvy, j: number, tmpsq: number): number {
+  for (let i = 0; i < d.wh; i++) {
+    const sq = d.order[i];
+    if (d.own[sq] !== -1) continue;
+    if ((d.sizes[j] === 1 && tmpsq >= 0) || canJoin(d, sq, j)) return sq;
+  }
+  return -1;
+}
+
+/** Backtracks the trail from omino `j`, which takes `sq`, moving squares
+ * between ominoes, finally growing the starting omino by one. */
+function shiftAlong(d: Divvy, sq: number, j: number): void {
+  const { tmp, own } = d;
+  let i = sq;
+  let at = j;
+  while (true) {
+    own[i] = at;
+    if (tmp[2 * at] === -2) break;
+    i = tmp[2 * at + 1];
+    at = tmp[2 * at];
+  }
+  d.sizes[at]++;
+}
+
+/** Queues the unvisited ominoes `j` could expand into by poaching a removable
+ * square; returns the new queue tail. */
+function queuePoachers(d: Divvy, j: number, qtail: number): number {
+  const { tmp, own, queue } = d;
+  let tail = qtail;
+  for (let i = 0; i < d.wh; i++) {
+    const sq = d.order[i];
+    const nj = own[sq];
+    if (nj < 0 || tmp[2 * nj] !== -1 || !d.removable[sq]) continue;
+    if (!canJoin(d, sq, j)) continue;
+    queue[tail++] = nj;
+    tmp[2 * nj] = j;
+    tmp[2 * nj + 1] = sq;
+  }
+  return tail;
 }
 
 const MAX_DIVVY_ATTEMPTS = 10000;

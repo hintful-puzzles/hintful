@@ -81,3 +81,29 @@ export function domainMask<C>(module: FillModule<C>, sp: GridSpace, dealt: C): n
   for (const c of elementsOf(module, sp)) mask |= module.domainOf(sp, dealt, c);
   return mask;
 }
+
+/**
+ * The keypad's last value on a board of `size`, which the params alone
+ * give: the top of the domain, the same at every cell; or where a cell's is
+ * the numbers 1 to its part's size, the largest part the deal divides
+ * (Seismic's), as the compiler holds it. A key past it would type nothing
+ * on any board dealt. Where the deal alone places some values (Undead's
+ * mirrors), the value below them, on every board.
+ */
+export function keypadTop<C>(
+  module: FillModule<C>,
+  sp: GridSpace,
+  sizes: Readonly<Record<string, number>>,
+): number {
+  const dealOnly = Object.keys(module.play?.given ?? {}).map(Number);
+  if (dealOnly.length > 0) return Math.min(...dealOnly) - 1;
+  const divide = module.deal?.divide?.find((d) => "sizes" in d);
+  if (divide === undefined || !("sizes" in divide))
+    // The compiler refuses any other domain that differs from cell to cell.
+    // A domain read off a size reads it among the clues, where a deal keeps
+    // the sizes the params give.
+    return topValue(module, sp, sizes as unknown as C);
+  const { by } = divide;
+  const list = divide.sizes[by === undefined ? 0 : (sizes[by.size] ?? by.min) - by.min];
+  return Math.max(...(list ?? []));
+}
