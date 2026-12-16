@@ -52,7 +52,7 @@ A function a commit or push writes SHALL score at most 25 in cognitive complexit
 
 ### Requirement: Function length and parameter count are held by the same ratchet
 
-Biome's `noExcessiveLinesPerFunction` and `useMaxParams` SHALL run in the gate with caps that, like the complexity ceiling, equal the tree's highest unsuppressed value and are lowered in the commit that lowers it. Their targets are 120 lines and 6 parameters. Test files are outside the length rule: a `describe` callback is a list of cases, and its length says nothing about a function's shape.
+Biome's `noExcessiveLinesPerFunction` and `useMaxParams` SHALL run in the gate with caps that, like the complexity ceiling, equal the tree's highest unsuppressed value and are lowered in the commit that lowers it. Their targets are 80 lines and 6 parameters. Test files are outside the length rule: a `describe` callback is a list of cases, and its length says nothing about a function's shape.
 
 #### Scenario: a function gains a seventh parameter after the target is reached
 
@@ -60,3 +60,12 @@ Biome's `noExcessiveLinesPerFunction` and `useMaxParams` SHALL run in the gate w
   seventh parameter
 - **THEN** the gate fails, and the parameters are gathered into an options
   object or the function is split
+
+### Requirement: A change's own functions are held to 40 lines
+
+A function a change writes SHALL be at most 40 lines, and one it edits SHALL be no longer than it was, checked over the change's files as its functions' complexity is. Test files are outside this rule, as they are outside the length cap.
+
+#### Scenario: a commit writes a function of 60 lines
+
+- **WHEN** a commit adds a non-test function of 60 lines, under the tree's length cap
+- **THEN** the gate fails, naming the function, and the function is split

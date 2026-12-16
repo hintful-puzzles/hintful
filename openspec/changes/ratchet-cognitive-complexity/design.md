@@ -60,6 +60,17 @@ deduction and redraw branching would be split for the number. Length is
 the next lever: one study finds no classical complexity metric predicts an
 LLM's success once length is controlled for (arXiv 2602.07882).
 
+**Length stops at 80; new code is held to 40** (the owner, 2026-12-16).
+Measured that day over the non-test code: 25 functions over 120 lines, 65
+over 100, 138 over 80, 264 over 60 and 576 over 40. To 80 the splits still
+name a concept (a walk's setup, a move's legality and play, a tile's
+notes); below about 60 most would split a code emitter, a redraw or a
+declarative builder for the number, the shape this design refuses. So the
+tree-wide cap stops at 80, as complexity stops at 40, and a function a
+change writes is held to 40 lines and one it edits to its own length, by
+the same diff-scoped check as complexity (`new-complexity.ts` extended to
+length, matching a function by its header line).
+
 **The ratchet rule.** The ceiling equals the tree's highest unsuppressed
 score after every commit that touches a function at the top. A commit that
 splits the highest function lowers the ceiling in the same diff. This makes
@@ -71,7 +82,7 @@ list is the work queue").
 **Length and parameters ride the same ratchet.**
 
 - `noExcessiveLinesPerFunction` starts at the tree's maximum and steps
-  down with the complexity steps, to 120 lines.
+  down to 80 lines; new code is held to 40 (below).
 - `useMaxParams` starts at 18 and steps down to 6. The fix for a
   many-parameter function is usually an options object, which is also
   what the closure factories need when they are split.

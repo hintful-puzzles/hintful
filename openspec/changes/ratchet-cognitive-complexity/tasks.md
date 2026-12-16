@@ -1,7 +1,8 @@
 ## Next
 
-Task 2.5: the length ratchet, from 168 toward 120 (2026-12-16: 25
-functions over 120, none over 168; tests outside the rule), then the
+Task 2.5: the length ratchet, from 168 toward 80 (2026-12-16: 25
+functions over 120, 138 over 80, none over 168; tests outside the rule),
+with new code held to 40 lines (design.md), then the
 parameter cap from 18 toward 6 (104 functions over 6). A closure factory splits as a
 context record built once and module functions taking it; arguments past
 six go in a record.
@@ -35,7 +36,9 @@ to their changes (design.md). Run `node scripts/feedback-probe.mjs
 - [x] 2.6 `hint-deixis.test.ts` failed at HEAD: seven RELATIONAL phrases
       excused no row. `markRoles` now counts a step's marks from its words.
 - [x] 2.7 Stop complexity at 40; hold new code to 25 (`new-complexity.ts`).
-- [ ] 2.5 Length and parameter caps reach 120 and 6.
+- [ ] 2.5 Length and parameter caps reach 80 and 6.
+- [ ] 2.8 Hold new code to 40 lines and edited code to its own length:
+      extend `new-complexity.ts` to length.
 
 ## 3. Close
 

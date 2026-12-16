@@ -50,7 +50,7 @@ Function length and parameter count are not held at all:
   in the same commit. No commit raises the ceiling.
 - **The two Biome rules it lacks are added as ratchets**, each starting at
   the tree's current maximum and stepping down with the ceiling:
-  `noExcessiveLinesPerFunction` (target 120 lines) and `useMaxParams`
+  `noExcessiveLinesPerFunction` (target 80 lines, new code 40) and `useMaxParams`
   (target 6).
 - **The functions above the next step are split in an order**
   (design.md). The ones that another change of the route restructures are
