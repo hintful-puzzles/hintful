@@ -72,7 +72,7 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
         : cells.filter((c) => b.values[c] === v).flatMap((c) => [c, 0]);
     return set.length > 0 ? { set } : null;
   };
-  return (b, ui, ds, p, raw) => {
+  const input: ProbeInput<C, D> = (b, ui, ds, p, raw) => {
     const button = stripModifiers(raw);
     // The slot the pointer holds is let go by its release.
     if (ui.lit !== undefined && (isMouseDrag(button) || isMouseRelease(button))) {
@@ -86,19 +86,7 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
       const border = origin(ts, b);
       const x = fromCoord(p.x, pitch, border);
       const y = fromCoord(p.y, pitch, border);
-      if (button === LEFT_BUTTON && isButton(b, x, y)) {
-        ui.cursor.visible = false;
-        return { check: [] };
-      }
-      const s = slotAt(b.w, b.h, x, y);
-      if (s < 0) return "pass";
-      if (button === RIGHT_BUTTON) {
-        ui.cursor.visible = false;
-        return markLine(b, s);
-      }
-      ui.lit = s;
-      ui.cursor.visible = false;
-      return probeAt(b, s);
+      return pressed(b, ui, { x, y }, button);
     }
     const { x, y } = ui.cursor;
     const at = slotAt(b.w, b.h, x, y);
@@ -108,6 +96,36 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
       if (at < 0) return "pass";
       return button === CURSOR_SELECT ? probeAt(b, at) : markLine(b, at);
     }
+    return stepped(b, ui, button, at);
+  };
+  /** A press at square `(x, y)`: the left button on the check button checks,
+   * on a slot probes it and holds it lit; the right marks the slot's line. */
+  const pressed = (
+    b: FillBoard<C>,
+    ui: FillUi,
+    { x, y }: Point,
+    button: number,
+  ): Edit | UiUpdate | "pass" | null => {
+    if (button === LEFT_BUTTON && isButton(b, x, y)) {
+      ui.cursor.visible = false;
+      return { check: [] };
+    }
+    const s = slotAt(b.w, b.h, x, y);
+    if (s < 0) return "pass";
+    ui.cursor.visible = false;
+    if (button === RIGHT_BUTTON) return markLine(b, s);
+    ui.lit = s;
+    return probeAt(b, s);
+  };
+  /** An arrow from the cursor, on slot `at` or not: round the rim, and onto
+   * the grid where the board's own keys take over. */
+  const stepped = (
+    b: FillBoard<C>,
+    ui: FillUi,
+    button: number,
+    at: number,
+  ): UiUpdate | "pass" => {
+    const { x, y } = ui.cursor;
     const delta = cursorDelta(button);
     if (delta === null) return "pass";
     const to = { x: x + delta.dx, y: y + delta.dy };
@@ -120,4 +138,5 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
     ui.cursor.visible = true;
     return UI_UPDATE;
   };
+  return input;
 }

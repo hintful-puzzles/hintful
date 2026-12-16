@@ -385,24 +385,14 @@ function unmeasured(
   );
 }
 
-/**
- * A game's own techniques, its clue lists, and its ladder: every technique,
- * the library's it places included, by id and tier in the description's
- * order, which is the order a rung runs them in.
- */
-export function compileGame(
+/** What a game's module compiles in: its space, its partitions and marks,
+ * and the sizes the engine reads off its board. */
+function gameEnv(
   json: DescriptionJson,
-  libraries: readonly LibraryJson[],
-  source: string,
-  runtime: string,
-  stepVoice: string,
-): string {
-  Out.reset();
-  const every = withEveryVariation(json);
-  refuseCellOnly(every);
-  const d = loadDescription(every, libraries);
+  d: Description,
+  clues: ReadonlyMap<string, ClueKind>,
+): Env {
   const used = new Set<string>();
-  const clues = new Map<string, ClueKind>();
   const { space } = d.json;
   const grid = space.grid ?? null;
   const tiling = space.tiling !== undefined;
@@ -466,31 +456,57 @@ export function compileGame(
   // As does the engine the size that limits a probed board's rows.
   for (const c of Object.values(json.clues ?? {}))
     if (c.probed?.limit !== undefined) env.sizes.read.add(c.probed.limit);
-  Out.own("", () => {
-    // A kind's values may read another kind (the givens, over the answer's
-    // domain, which reads Undead's mirrors): its sorts come after that
-    // kind's, and the kinds keep the description's order.
-    const pending = new Map(d.clueKinds);
-    while (pending.size > 0) {
-      const ready = [...pending].filter(
-        ([kind, c]) =>
-          c.value === null ||
-          [...kindsRead(c.value, d.defs)].every((k) => k === kind || !pending.has(k)),
+  return env;
+}
+
+/** Each clue kind's sorts, into `clues` (`env`'s) in the description's
+ * order. A kind's values may read another kind (the givens, over the answer's
+ * domain, which reads Undead's mirrors), so its sorts are made after that
+ * kind's. */
+function sortClues(d: Description, env: Env, clues: Map<string, ClueKind>): void {
+  const pending = new Map(d.clueKinds);
+  while (pending.size > 0) {
+    const ready = [...pending].filter(
+      ([kind, c]) =>
+        c.value === null ||
+        [...kindsRead(c.value, d.defs)].every((k) => k === kind || !pending.has(k)),
+    );
+    if (ready.length === 0)
+      throw new CompileError(
+        `clues: ${[...pending.keys()].join(", ")} each read another's values`,
       );
-      if (ready.length === 0)
-        throw new CompileError(
-          `clues: ${[...pending.keys()].join(", ")} each read another's values`,
-        );
-      for (const [kind, c] of ready) {
-        clues.set(kind, clueSorts(kind, c, env));
-        pending.delete(kind);
-      }
+    for (const [kind, c] of ready) {
+      clues.set(kind, clueSorts(kind, c, env));
+      pending.delete(kind);
     }
-    const sorted = new Map(clues);
-    clues.clear();
-    for (const kind of d.clueKinds.keys())
-      clues.set(kind, sorted.get(kind) as ClueKind);
-  });
+  }
+  const sorted = new Map(clues);
+  clues.clear();
+  for (const kind of d.clueKinds.keys()) clues.set(kind, sorted.get(kind) as ClueKind);
+}
+
+/**
+ * A game's own techniques, its clue lists, and its ladder: every technique,
+ * the library's it places included, by id and tier in the description's
+ * order, which is the order a rung runs them in.
+ */
+export function compileGame(
+  json: DescriptionJson,
+  libraries: readonly LibraryJson[],
+  source: string,
+  runtime: string,
+  stepVoice: string,
+): string {
+  Out.reset();
+  const every = withEveryVariation(json);
+  refuseCellOnly(every);
+  const d = loadDescription(every, libraries);
+  const clues = new Map<string, ClueKind>();
+  const env = gameEnv(json, d, clues);
+  const { used, boxes, regions, squares } = env;
+  const { space } = d.json;
+  const grid = space.grid ?? null;
+  Out.own("", () => sortClues(d, env, clues));
   const domainLines = Out.own("domainOf", () =>
     cellDomain(d.domain, env, d.json.sizes),
   );

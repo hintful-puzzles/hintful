@@ -1330,63 +1330,73 @@ export function inputAnswers(game: AnyGame, id: string): InputAnswers {
     ]),
   ];
 
-  for (const p of points)
-    for (const bt of buttons) {
-      run([...click(bt, p), ...click(bt, p)]);
-      for (const q of off(p, 1)) {
-        run(drag(bt, p, [q, p], p));
-        run(drag(bt, p, [q], q));
+  /** Each click repeated and drag out and back, and each key pressed again. */
+  const scripted = () => {
+    for (const p of points)
+      for (const bt of buttons) {
+        run([...click(bt, p), ...click(bt, p)]);
+        for (const q of off(p, 1)) {
+          run(drag(bt, p, [q, p], p));
+          run(drag(bt, p, [q], q));
+        }
+        for (const q of off(p, 2)) run(drag(bt, p, [q], q));
       }
-      for (const q of off(p, 2)) run(drag(bt, p, [q], q));
+    for (const mode of modes) {
+      for (const k of keys) {
+        for (const prefix of [[], ...arrows.map((a) => [key(a)])])
+          run([...mode, ...prefix, key(k), key(k), key(k)]);
+        for (const p of sparse) run([...mode, ...click(buttons[0], p), key(k), key(k)]);
+      }
+      for (const a of arrows) run([...mode, key(a), key(a)]);
     }
-  for (const mode of modes) {
-    for (const k of keys) {
-      for (const prefix of [[], ...arrows.map((a) => [key(a)])])
-        run([...mode, ...prefix, key(k), key(k), key(k)]);
-      for (const p of sparse) run([...mode, ...click(buttons[0], p), key(k), key(k)]);
-    }
-    for (const a of arrows) run([...mode, key(a), key(a)]);
-  }
-  const random = randomNew(`answers-${id}`);
-  const pick = <T>(from: readonly T[]) => from[randomUpto(random, from.length)];
-  for (const mode of modes)
-    for (let walk = 0; walk < WALKS; walk++) {
-      run(mode);
-      for (let step = 0; step < WALK_STEPS; step++) {
-        const kind = randomUpto(random, 10);
-        if (kind < 2) run([key(pick(arrows))], false);
-        else if (kind < 5) run(click(pick(buttons), pick(points)), false);
-        else if (kind < 7) {
-          const p = pick(points);
-          const q = pick([...off(p, 1), ...off(p, 2), p]);
-          run(drag(pick(buttons), p, [q], q), false);
-        } else {
-          const k = pick(keys);
-          run([key(k), key(k)], false);
+  };
+  /** Random walks over every kind of input, on a board in play. */
+  const walked = () => {
+    const random = randomNew(`answers-${id}`);
+    const pick = <T>(from: readonly T[]) => from[randomUpto(random, from.length)];
+    for (const mode of modes)
+      for (let walk = 0; walk < WALKS; walk++) {
+        run(mode);
+        for (let step = 0; step < WALK_STEPS; step++) {
+          const kind = randomUpto(random, 10);
+          if (kind < 2) run([key(pick(arrows))], false);
+          else if (kind < 5) run(click(pick(buttons), pick(points)), false);
+          else if (kind < 7) {
+            const p = pick(points);
+            const q = pick([...off(p, 1), ...off(p, 2), p]);
+            run(drag(pick(buttons), p, [q], q), false);
+          } else {
+            const k = pick(keys);
+            run([key(k), key(k)], false);
+          }
         }
       }
-    }
-  // Random keys spell no move in a game whose move is a word: the opening
-  // hint's own gesture, sent as these inputs, makes one in any game with a hint.
-  if (hasHint(game)) {
+  };
+  /** Random keys spell no move in a game whose move is a word: the opening
+   * hint's own gesture, sent as these inputs, makes one in any game with a
+   * hint. */
+  const hinted = () => {
+    if (!hasHint(game)) return;
     rewind();
     const { state, ui } = b.live();
     const res = game.hint.plan(state, undefined, ui);
     const step = res.ok ? res.steps[0] : undefined;
-    if (step !== undefined) {
-      const ds = game.newDrawState(state, tileSize);
-      const gesture = hintGesture(game, state, ui, ds, step);
-      run(
-        gesture.flatMap((a) => {
-          if (a.kind === "key") return [key(a.code)];
-          const bt = buttons[a.button === "primary" ? 0 : 1];
-          return a.kind === "click"
-            ? click(bt, a.at)
-            : drag(bt, a.from, a.through ?? [], a.to);
-        }),
-      );
-    }
-  }
+    if (step === undefined) return;
+    const ds = game.newDrawState(state, tileSize);
+    const gesture = hintGesture(game, state, ui, ds, step);
+    run(
+      gesture.flatMap((a) => {
+        if (a.kind === "key") return [key(a.code)];
+        const bt = buttons[a.button === "primary" ? 0 : 1];
+        return a.kind === "click"
+          ? click(bt, a.at)
+          : drag(bt, a.from, a.through ?? [], a.to);
+      }),
+    );
+  };
+  scripted();
+  walked();
+  hinted();
   return {
     ...out,
     inputs,

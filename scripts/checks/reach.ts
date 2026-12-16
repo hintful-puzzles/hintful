@@ -350,21 +350,7 @@ export function reach(start: string, { cutAtGames = false } = {}): Reach {
   const queue = [start];
   for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
     const { imports, globs } = edges(file);
-    const globbed: Edges["imports"] = [];
-    for (const glob of globs) {
-      out.bases.push(...glob.bases);
-      if (glob.query !== null) out.textBases.push(...glob.bases);
-      else if (!(cutAtGames && intoGames(glob.bases))) {
-        for (const base of glob.bases) {
-          const matches = base.base === "" ? null : globMatches(base);
-          // A module a plugin compiles from another language imports what
-          // this walk cannot read off it.
-          if (matches === null || matches.some((f) => !LEAF_OR_SCRIPT.test(f)))
-            out.everything = true;
-          else for (const target of matches) globbed.push({ target, queried: false });
-        }
-      }
-    }
+    const globbed = globbedImports(globs, out, cutAtGames);
     for (const { target, queried } of [...imports, ...globbed]) {
       if (target === null) {
         out.everything = true;
@@ -387,6 +373,32 @@ export function reach(start: string, { cutAtGames = false } = {}): Reach {
     }
   }
   return out;
+}
+
+/** The modules `globs` import, recording in `out` where each glob can match
+ * and whether one reaches everything; a cut walk follows no glob into the
+ * games. */
+function globbedImports(
+  globs: readonly GlobCall[],
+  out: Reach,
+  cutAtGames: boolean,
+): Edges["imports"] {
+  const globbed: Edges["imports"] = [];
+  for (const glob of globs) {
+    out.bases.push(...glob.bases);
+    if (glob.query !== null) out.textBases.push(...glob.bases);
+    else if (!(cutAtGames && intoGames(glob.bases))) {
+      for (const base of glob.bases) {
+        const matches = base.base === "" ? null : globMatches(base);
+        // A module a plugin compiles from another language imports what
+        // this walk cannot read off it.
+        if (matches === null || matches.some((f) => !LEAF_OR_SCRIPT.test(f)))
+          out.everything = true;
+        else for (const target of matches) globbed.push({ target, queried: false });
+      }
+    }
+  }
+  return globbed;
 }
 
 /** Whether a walk reached `file` (repo-relative), by import or by glob. */

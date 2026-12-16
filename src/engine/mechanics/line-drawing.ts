@@ -559,18 +559,37 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
     p: Point,
     button: number,
   ): M | null | UiUpdate {
-    const squareAtP = () => squareAt(edges(state), input.layout(ds, state), p);
-    if (button === LEFT_BUTTON) {
-      hideCursor(ui.cursor);
-      const i = squareAtP();
-      ui.stroke = i < 0 ? null : { cells: [i], keyboard: false, at: p, replaces: null };
-      return UI_UPDATE;
-    }
+    if (button === LEFT_BUTTON || button === LEFT_DRAG || button === LEFT_RELEASE)
+      return leftMove(state, ui, ds, p, button);
     if (button === RIGHT_BUTTON) {
       hideCursor(ui.cursor);
       ui.stroke = null;
       const e = aimedEdge(state, ds, p);
       if (e !== null) beginSweep(crossDrag, state, ui, e, button, p, false);
+      return UI_UPDATE;
+    }
+    if (button === RIGHT_DRAG)
+      return sweepOpen(ui) ? sweepTo(crossDrag, state, ui, ds, p) : null;
+    // RIGHT_RELEASE. A cross drag made its moves as it went; its release is
+    // not a click.
+    if (endSweep(ui)) return UI_UPDATE;
+    const e = aimedEdge(state, ds, p);
+    return (e !== null ? toggleCross(state, e) : null) ?? UI_UPDATE;
+  }
+
+  /** A press, drag or release of the left button, which draws a line. */
+  function leftMove(
+    state: S,
+    ui: U,
+    ds: D,
+    p: Point,
+    button: number,
+  ): M | null | UiUpdate {
+    const squareAtP = () => squareAt(edges(state), input.layout(ds, state), p);
+    if (button === LEFT_BUTTON) {
+      hideCursor(ui.cursor);
+      const i = squareAtP();
+      ui.stroke = i < 0 ? null : { cells: [i], keyboard: false, at: p, replaces: null };
       return UI_UPDATE;
     }
     if (button === LEFT_DRAG) {
@@ -579,24 +598,15 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
       if (i >= 0) extendDrag(rules, state, ui.stroke, i);
       return UI_UPDATE;
     }
-    if (button === RIGHT_DRAG)
-      return sweepOpen(ui) ? sweepTo(crossDrag, state, ui, ds, p) : null;
-    if (button === LEFT_RELEASE) {
-      const drag = ui.stroke;
-      if (!drag || drag.keyboard) return null;
-      ui.stroke = null;
-      if (drag.cells.length > 1)
-        return moveOf(state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
-      // A press released where it began is a click on the edge it was aimed
-      // at, which is more controllable than where it was released.
-      const e = drag.at ? aimedEdge(state, ds, drag.at) : null;
-      return (e !== null ? clickLine(state, e) : null) ?? UI_UPDATE;
-    }
-    // RIGHT_RELEASE. A cross drag made its moves as it went; its release is
-    // not a click.
-    if (endSweep(ui)) return UI_UPDATE;
-    const e = aimedEdge(state, ds, p);
-    return (e !== null ? toggleCross(state, e) : null) ?? UI_UPDATE;
+    const drag = ui.stroke;
+    if (!drag || drag.keyboard) return null;
+    ui.stroke = null;
+    if (drag.cells.length > 1)
+      return moveOf(state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
+    // A press released where it began is a click on the edge it was aimed
+    // at, which is more controllable than where it was released.
+    const e = drag.at ? aimedEdge(state, ds, drag.at) : null;
+    return (e !== null ? clickLine(state, e) : null) ?? UI_UPDATE;
   }
 
   /** An arrow key: a plain one moves the cursor, extending a keyboard line

@@ -254,19 +254,32 @@ interface Piece {
 }
 
 /** The top two rows of sections of a block's square. */
-function topRows({ mr, edges, cc, ch, cl }: Piece): void {
+function topRows(piece: Piece): void {
+  topGapRow(piece);
+  topBevelRow(piece);
+}
+
+/** The top row of sections, in the gap above the block. */
+function topGapRow({ mr, edges, cc, ch, cl }: Piece): void {
   const tb = edges & TOP;
   const lb = edges & LEFT;
   const rb = edges & RIGHT;
   const tl = edges & TOP_LEFT;
   const tr = edges & TOP_RIGHT;
-
   mr(0, 0, edges & (TOP_LEFT | TOP | LEFT) ? SKIP : cc);
   mr(1, 0, tl ? ch : tb ? SKIP : lb ? ch : cc);
   mr(2, 0, tb ? SKIP : cc);
   mr(3, 0, tr ? cl : tb ? SKIP : rb ? cl : cc);
   mr(4, 0, edges & (TOP_RIGHT | TOP | RIGHT) ? SKIP : cc);
+}
 
+/** The second row of sections, along the block's top bevel. */
+function topBevelRow({ mr, edges, cc, ch, cl }: Piece): void {
+  const tb = edges & TOP;
+  const lb = edges & LEFT;
+  const rb = edges & RIGHT;
+  const tl = edges & TOP_LEFT;
+  const tr = edges & TOP_RIGHT;
   mr(0, 1, tl ? ch : lb ? SKIP : tb ? ch : cc);
   mr(1, 1, tl ? cc : SKIP);
   mr(
@@ -300,13 +313,18 @@ function topRows({ mr, edges, cc, ch, cl }: Piece): void {
 }
 
 /** The bottom two rows of sections of a block's square. */
-function bottomRows({ mr, edges, cc, ch, cl }: Piece): void {
+function bottomRows(piece: Piece): void {
+  bottomBevelRow(piece);
+  bottomGapRow(piece);
+}
+
+/** The fourth row of sections, along the block's bottom bevel. */
+function bottomBevelRow({ mr, edges, cc, ch, cl }: Piece): void {
   const bb = edges & BOTTOM;
   const lb = edges & LEFT;
   const rb = edges & RIGHT;
   const bl = edges & BOTTOM_LEFT;
   const br = edges & BOTTOM_RIGHT;
-
   mr(0, 3, bl ? cl : lb ? SKIP : bb ? cl : cc);
   mr(1, 3, bl ? cc : SKIP);
   mr(
@@ -337,7 +355,15 @@ function bottomRows({ mr, edges, cc, ch, cl }: Piece): void {
           : cc,
   );
   mr(4, 3, br ? cl : rb ? SKIP : bb ? cl : cc);
+}
 
+/** The bottom row of sections, in the gap below the block. */
+function bottomGapRow({ mr, edges, cc, ch, cl }: Piece): void {
+  const bb = edges & BOTTOM;
+  const lb = edges & LEFT;
+  const rb = edges & RIGHT;
+  const bl = edges & BOTTOM_LEFT;
+  const br = edges & BOTTOM_RIGHT;
   mr(0, 4, edges & (BOTTOM_LEFT | BOTTOM | LEFT) ? SKIP : cc);
   mr(1, 4, bl ? ch : bb ? SKIP : lb ? ch : cc);
   mr(2, 4, bb ? SKIP : cc);

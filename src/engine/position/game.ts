@@ -942,26 +942,28 @@ export function positionDeal<
           position: sprinkled(start, sp, dealt, rng, tileClasses(play, p)),
           par: null,
         };
-      if ("unplay" in start) {
-        const { planner } = module;
-        if (planner === undefined || !("pushes" in planner))
-          throw new Error("position: a start unplayed, and no planner pushes");
-        return { position: unplayed<P>(start, planner, w, h, rng), par: null };
-      }
       if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
       if ("lay" in start)
         return { position: laidStart(start, rules, sp, dealt, rng), par: null };
       if ("arrange" in start)
         return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
+      return { position: playedBack(start), par: null };
+    };
+    /** A start played backward from a finished board: unplayed, shuffled or
+     * scrambled. */
+    const playedBack = (start: Unplay | Shuffle<P, M, B> | Scramble): P => {
+      if ("unplay" in start) {
+        const { planner } = module;
+        if (planner === undefined || !("pushes" in planner))
+          throw new Error("position: a start unplayed, and no planner pushes");
+        return unplayed<P>(start, planner, w, h, rng);
+      }
       // The compiler holds a scrambled or shuffled game's moves to assign
       // every layer, so the finished layers, which it compiles, are a whole
       // position.
       const finished = module.finishedLayers?.(sp, dealt, variations) as P;
-      if ("times" in start) {
-        const position = shuffled(start, p, finished, rules, sp, dealt, rng);
-        return { position, par: null };
-      }
-      return { position: scrambled(start, finished, rules, rng), par: null };
+      if ("times" in start) return shuffled(start, p, finished, rules, sp, dealt, rng);
+      return scrambled(start, finished, rules, rng);
     };
     const { sized = {}, ...made } = startOf();
     const board = { ...made, dealt: { ...dealt, ...sized } as object, variations };

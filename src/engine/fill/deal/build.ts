@@ -198,25 +198,25 @@ export function buildAnswer<C extends Clues<C>>(
     return after ?? "on";
   };
   let seeded = build?.count === true ? buildCount(module, sp, p) : 0;
-  for (const c of order) {
-    if (marks.grid[c] !== 0) continue;
+  // Undecided cell `c` given a value, and how the build ends, or "on".
+  const place = (c: number): typeof DEAD_END | null | "on" => {
     if (seeded > 0 && build !== null) {
       seeded--;
       if (!marks.has(c, build.value)) return null;
       marks.place(c, build.value);
-      const end = settled();
-      if (end !== "on") return end;
-      continue;
+      return settled();
     }
     const values = valuesAt(c);
     const preferred = build?.prefer?.find((v) => values.includes(v));
     if (preferred !== undefined) marks.place(c, preferred);
     else if (values.length > 0) marks.place(c, pickValue(values, build, rs));
-    else if (fallback === null) {
-      if (only === null) return DEAD_END;
-      continue;
-    } else if (!fallBack([c])) return tooMany();
-    const end = settled();
+    else if (fallback === null) return only === null ? DEAD_END : "on";
+    else if (!fallBack([c])) return tooMany();
+    return settled();
+  };
+  for (const c of order) {
+    if (marks.grid[c] !== 0) continue;
+    const end = place(c);
     if (end !== "on") return end;
   }
   if (marks.grid.includes(0)) return DEAD_END;

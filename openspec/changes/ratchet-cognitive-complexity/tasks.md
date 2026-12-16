@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.4, at 47: 69 unsuppressed functions above 40 (2026-12-16), tests
+Task 2.4, at 44: 46 unsuppressed functions above 40 (2026-12-16), tests
 counted; set the cap to 40 and lint, from the top. Checking a split:
 in `src/describe/`, diff `src/generated/` against HEAD's; a generator, every
 `gatePresets` preset's `newDesc` over many seeds, hashed, here and in a HEAD

@@ -749,7 +749,7 @@ export const MODULES = [
         replace: "b.x - a.x",
       },
       {
-        within: "interpretMove",
+        within: "holdInput",
         why: "a piece jumps to put its first cell under the pointer, whichever cell it is held by",
         find: "pointed.x - grip.x",
         replace: "pointed.x",
@@ -761,9 +761,9 @@ export const MODULES = [
         replace: "({ hold: from, to: at })",
       },
       {
-        within: "interpretMove",
+        within: "holdInput",
         why: "a press on no piece leaves the keyboard's piece held, and the next drag moves it",
-        find: "const hid = hideCursor(cursor);\n        ui.held = null;",
+        find: "const hid = hideCursor(cursor);\n      ui.held = null;",
         replace: "const hid = hideCursor(cursor);",
       },
       {
@@ -3164,7 +3164,7 @@ export const MODULES = [
         replace: "if (layer[c] < least) r.fail(DESC_OUT_OF_RANGE);",
       },
       {
-        within: "decodePosition",
+        within: "readSegment",
         why: "a size the desc writes is read and not kept as the board's",
         find: "else dealt[s.number] = r.int(",
         replace: "else void r.int(",
@@ -7804,9 +7804,9 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spansHint",
+        within: "toward",
         why: "a line drawn against the step is followed",
-        find: 'if (want === null) return "off";',
+        find: "if (want === null) return false;",
         replace: "if (want === null) continue;",
       },
     ],

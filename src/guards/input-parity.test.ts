@@ -485,6 +485,55 @@ describe("every on-screen key a game offers reaches that game", () => {
   });
 });
 
+/** The key sequences asked of a game: the arrows, the selects, and the keys
+ * it answers, each alone and with a select. */
+function keySequences(answered: readonly number[]): number[][] {
+  return [
+    // All four directions, because in a direct-action game the arrow key
+    // *is* the move and the walk below has already driven it as far right
+    // and as far down as it goes — Fifteen's gap starts in the top-left
+    // corner, where `CURSOR_RIGHT` and `CURSOR_DOWN` correctly do nothing.
+    [CURSOR_RIGHT],
+    [CURSOR_LEFT],
+    [CURSOR_UP],
+    [CURSOR_DOWN],
+    [CURSOR_SELECT],
+    [CURSOR_SELECT2],
+    [CURSOR_SELECT, CURSOR_SELECT],
+    [CURSOR_SELECT, CURSOR_RIGHT, CURSOR_SELECT],
+    [CURSOR_SELECT, CURSOR_DOWN, CURSOR_SELECT],
+    [CURSOR_SELECT, CURSOR_RIGHT, CURSOR_RIGHT, CURSOR_SELECT],
+    [CURSOR_SELECT, CURSOR_DOWN, CURSOR_DOWN, CURSOR_SELECT],
+    ...answered.flatMap((c) => [
+      [c],
+      [c, CURSOR_SELECT],
+      [c, c, CURSOR_SELECT],
+      // A move picked in parts: one target, a key, then another target
+      // (Target's number, operator, number).
+      [CURSOR_SELECT, c, CURSOR_RIGHT, CURSOR_SELECT],
+    ]),
+  ];
+}
+
+/** Whether one of `sequences`, sent with the cursor walked to one of the
+ * top left 5×5 squares, changes the board. */
+function commits(
+  { m, reset }: Pick<ReturnType<typeof board>, "m" | "reset">,
+  sequences: readonly number[][],
+): boolean {
+  for (let j = 0; j < 5; j++)
+    for (let i = 0; i < 5; i++)
+      for (const seq of sequences) {
+        reset();
+        for (let n = 0; n <= i; n++) m.processInput(0, 0, CURSOR_RIGHT);
+        for (let n = 0; n < j; n++) m.processInput(0, 0, CURSOR_DOWN);
+        const before = fingerprint(m);
+        for (const b of seq) m.processInput(0, 0, b);
+        if (fingerprint(m) !== before) return true;
+      }
+  return false;
+}
+
 describe("the keyboard can commit a move, not merely move a cursor", () => {
   /**
    * A cursor that goes everywhere and does nothing is not a keyboard. This
@@ -510,50 +559,9 @@ describe("the keyboard can commit a move, not merely move a cursor", () => {
         if (m.processInput(0, 0, c)) chars.push(c);
       }
 
-      const sequences: number[][] = [
-        // All four directions, because in a direct-action game the arrow key
-        // *is* the move and the walk below has already driven it as far right
-        // and as far down as it goes — Fifteen's gap starts in the top-left
-        // corner, where `CURSOR_RIGHT` and `CURSOR_DOWN` correctly do nothing.
-        [CURSOR_RIGHT],
-        [CURSOR_LEFT],
-        [CURSOR_UP],
-        [CURSOR_DOWN],
-        [CURSOR_SELECT],
-        [CURSOR_SELECT2],
-        [CURSOR_SELECT, CURSOR_SELECT],
-        [CURSOR_SELECT, CURSOR_RIGHT, CURSOR_SELECT],
-        [CURSOR_SELECT, CURSOR_DOWN, CURSOR_SELECT],
-        [CURSOR_SELECT, CURSOR_RIGHT, CURSOR_RIGHT, CURSOR_SELECT],
-        [CURSOR_SELECT, CURSOR_DOWN, CURSOR_DOWN, CURSOR_SELECT],
-        ...[...new Set([...chars, ...panelButtons])].flatMap((c) => [
-          [c],
-          [c, CURSOR_SELECT],
-          [c, c, CURSOR_SELECT],
-          // A move picked in parts: one target, a key, then another target
-          // (Target's number, operator, number).
-          [CURSOR_SELECT, c, CURSOR_RIGHT, CURSOR_SELECT],
-        ]),
-      ];
-
-      let committed = false;
-      outer: for (let j = 0; j < 5; j++) {
-        for (let i = 0; i < 5; i++) {
-          for (const seq of sequences) {
-            reset();
-            for (let n = 0; n <= i; n++) m.processInput(0, 0, CURSOR_RIGHT);
-            for (let n = 0; n < j; n++) m.processInput(0, 0, CURSOR_DOWN);
-            const before = fingerprint(m);
-            for (const b of seq) m.processInput(0, 0, b);
-            if (fingerprint(m) !== before) {
-              committed = true;
-              break outer;
-            }
-          }
-        }
-      }
+      const sequences = keySequences([...new Set([...chars, ...panelButtons])]);
       expect(
-        committed,
+        commits({ m, reset }, sequences),
         `${id}: no keyboard-only sequence changed the board, so a player with ` +
           "no pointer cannot play it.",
       ).toBe(true);

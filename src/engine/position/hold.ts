@@ -12,6 +12,7 @@ import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
+  type GridCursor,
   hideCursor,
   isCancelKey,
   isCursorMove,
@@ -77,6 +78,15 @@ function walkHeld(
   return UI_UPDATE;
 }
 
+/** The square under point `p`. */
+function pointedAt(ds: { readonly tileSize: number }, p: Point): Point {
+  const inset = border(ds.tileSize);
+  return {
+    x: fromCoord(p.x, ds.tileSize, inset),
+    y: fromCoord(p.y, ds.tileSize, inset),
+  };
+}
+
 /** The input of a game whose pieces are held and taken by `carrying`. */
 export function holdInput<
   P extends Layers,
@@ -111,6 +121,32 @@ export function holdInput<
     return true;
   };
 
+  /** The left button at square `pointed`: a press picks up the piece there,
+   * a drag carries it to the reachable square nearest the pointer, and the
+   * release puts it down. */
+  const pointerHold = (
+    s: State,
+    ui: PositionUi,
+    { cursor, held }: { cursor: GridCursor; held: HeldPiece | null },
+    pointed: Point,
+    button: number,
+  ): Journey | UiUpdate | null => {
+    if (button === LEFT_BUTTON) {
+      // The pointer takes over, so what the keyboard held is put back: a
+      // drag would move it.
+      const hid = hideCursor(cursor);
+      ui.held = null;
+      return pickUp(s, ui, pointed) || hid || held !== null ? UI_UPDATE : null;
+    }
+    if (held === null) return null;
+    if (button === LEFT_RELEASE) return putDown(ui, held);
+    const { grip, reach } = held;
+    const at = nearest(reach, pointed.x - grip.x, pointed.y - grip.y, s.board);
+    if (at === held.at) return null;
+    ui.held = { ...held, at };
+    return UI_UPDATE;
+  };
+
   return {
     newUi: (): PositionUi => ({ cursor: newCursor(), held: null }),
 
@@ -132,28 +168,8 @@ export function holdInput<
       // `newUi` gives one: absent, the `Ui` is another game's.
       const { cursor, held = null } = ui;
       if (cursor === undefined) throw new Error("position: a hold with no cursor");
-      const inset = border(ds.tileSize);
-      const pointed = {
-        x: fromCoord(p.x, ds.tileSize, inset),
-        y: fromCoord(p.y, ds.tileSize, inset),
-      };
-
-      if (button === LEFT_BUTTON) {
-        // The pointer takes over, so what the keyboard held is put back: a
-        // drag would move it.
-        const hid = hideCursor(cursor);
-        ui.held = null;
-        return pickUp(s, ui, pointed) || hid || held !== null ? UI_UPDATE : null;
-      }
-      if (button === LEFT_DRAG && held !== null) {
-        const { grip, reach } = held;
-        const at = nearest(reach, pointed.x - grip.x, pointed.y - grip.y, s.board);
-        if (at === held.at) return null;
-        ui.held = { ...held, at };
-        return UI_UPDATE;
-      }
-      if (button === LEFT_RELEASE && held !== null) return putDown(ui, held);
-
+      if (button === LEFT_BUTTON || button === LEFT_DRAG || button === LEFT_RELEASE)
+        return pointerHold(s, ui, { cursor, held }, pointedAt(ds, p), button);
       if (isCursorMove(button)) {
         if (held === null) return moveCursor(cursor, button, w, h) ? UI_UPDATE : null;
         return walkHeld(ui, cursor, held, button, s.board);

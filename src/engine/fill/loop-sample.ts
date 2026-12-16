@@ -117,18 +117,17 @@ export function loopBias(
   let score = 0;
   let read = false;
 
-  /** Bring one side up to `board` with `face` colored `color`, over
-   * `edgesOf`, and return the change in its score; `keep` holds the side to
-   * it, and without it the side is left as it was. */
-  const turn = (
+  /** Turn the edges of `edgesOf` on one side to `board` with `face` colored
+   * `color`: the count turned, into `turned`, and of the cells that read
+   * them, into `cells` with their bits in `flips`. */
+  const turnEdges = (
     side: (typeof sides)[number],
     board: Int8Array,
     face: number,
     color: number,
     edgesOf: readonly number[],
-    keep: boolean,
-  ): number => {
-    const { values, pattern, count } = side;
+  ): { turns: number; n: number } => {
+    const { values } = side;
     let turns = 0;
     let n = 0;
     for (const i of edgesOf) {
@@ -147,6 +146,22 @@ export function loopBias(
         flips[cell] |= readList[k + 1];
       }
     }
+    return { turns, n };
+  };
+
+  /** Bring one side up to `board` with `face` colored `color`, over
+   * `edgesOf`, and return the change in its score; `keep` holds the side to
+   * it, and without it the side is left as it was. */
+  const turn = (
+    side: (typeof sides)[number],
+    board: Int8Array,
+    face: number,
+    color: number,
+    edgesOf: readonly number[],
+    keep: boolean,
+  ): number => {
+    const { values, pattern, count } = side;
+    const { turns, n } = turnEdges(side, board, face, color, edgesOf);
     let change = 0;
     for (let k = 0; k < n; k++) {
       const c = cells[k];

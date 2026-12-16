@@ -508,6 +508,17 @@ export interface DescribedFiringHint<
 const lineName = (els: readonly Point[]): string =>
   els[0]?.y === els[1]?.y ? "row" : "column";
 
+/** A target as the bare point it names. */
+const bare = (t: Point): Point => ({ x: t.x, y: t.y });
+
+/** A firing the walk took, with the board as it found it. */
+interface Taking {
+  readonly f: Taken;
+  readonly before: CellMarks["grid"];
+  readonly markedBefore: ArrayLike<number> | null;
+  readonly carry: (() => ReadonlyMap<string, readonly number[]>) | null;
+}
+
 /** The hooks of a game whose hint is its ladder's firings, a step each. */
 export function describedFiringHint<
   State,
@@ -608,13 +619,10 @@ export function describedFiringHint<
   /** The ring by sort, where a step rings a relation's ends apart. */
   const ringRole = (cells: readonly Target[], state: State) =>
     spec.ringSorts === undefined ? {} : { ring: spec.ringSorts.of(cells, state) };
-  /** A target as the bare point it names. */
-  const bare = (t: Point): Point => ({ x: t.x, y: t.y });
   /** A ring of the answer's own elements keeps the value it asks, which its
    * mark draws inside it. */
   const ringed = (t: Target): Point => (elements === undefined ? bare(t) : t);
   type Walked = NonNullable<ReturnType<typeof spec.walk>>;
-  type Grid = CellMarks["grid"];
   /** A walk of the ladder from one state, as its firings' steps read it. */
   interface Walking {
     readonly state: State;
@@ -629,18 +637,11 @@ export function describedFiringHint<
     readonly tieSteps: ReturnType<typeof tieWalk<State, Target, Move, H, Kind>> | null;
     readonly judging: Judging | null;
   }
-  /** A firing the walk took, with the board as it found it. */
-  interface Taking {
-    readonly f: Taken;
-    readonly before: Grid;
-    readonly markedBefore: ArrayLike<number> | null;
-    readonly carry: (() => ReadonlyMap<string, readonly number[]>) | null;
-  }
   /** A firing that says something, and what its steps share. */
   interface Firing {
     readonly at: Walking;
     readonly f: Taken;
-    readonly before: Grid;
+    readonly before: CellMarks["grid"];
     readonly says: SaysOf;
     readonly technique: string;
     readonly kind: Kind;
@@ -671,29 +672,18 @@ export function describedFiringHint<
     readonly ownFact: ReturnType<ReturnType<typeof decidedBy>["own"]["get"]>;
   }
 
-  const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
-    const walked = spec.walk(state, cap);
-    if (walked === null) return [];
-    const { marks: m, entries, settle, writes } = walked;
+  /** What a walk of `state` reads as it goes: the board's points and
+   * elements, the ties' own walk, and what a firing carries. */
+  const walkingAt = (
+    state: State,
+    walked: Walked,
+    caps: Parameters<typeof ladderWalk>[2],
+    judging: Judging | null,
+  ) => {
+    const { marks: m, entries } = walked;
     const w = spec.width(state);
     const pointOf = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
-    m.budget = stepBudget(spec.name);
-    const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
-    const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
-    const walk = ladderWalk(m, entries, caps, read, {
-      ...(writes === undefined ? {} : { writes }),
-      ...(judging ? { aim: judging.aim } : {}),
-    });
-    if (judging)
-      judging.traced = walk.trace(() => {
-        const again = spec.walk(state, cap)?.marks ?? m;
-        again.budget = stepBudget(spec.name);
-        return again;
-      });
-    const tieSteps =
-      ties === undefined
-        ? undefined
-        : tieWalk<State, Target, Move, H, Kind>(ties, state, m);
+    const tieSteps = ties && tieWalk<State, Target, Move, H, Kind>(ties, state, m);
     const carrying =
       spec.carries === undefined
         ? undefined
@@ -713,8 +703,29 @@ export function describedFiringHint<
       index: (t) => elementOf(t, state),
       squaresOf: (es) => new Set(elements === undefined ? es : []),
       tieSteps: tieSteps ?? null,
-      judging: judging ?? null,
+      judging,
     };
+    return { at, tieSteps, carrying };
+  };
+
+  const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
+    const walked = spec.walk(state, cap);
+    if (walked === null) return [];
+    const { marks: m, entries, settle, writes } = walked;
+    m.budget = stepBudget(spec.name);
+    const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
+    const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
+    const walk = ladderWalk(m, entries, caps, read, {
+      ...(writes === undefined ? {} : { writes }),
+      ...(judging ? { aim: judging.aim } : {}),
+    });
+    if (judging)
+      judging.traced = walk.trace(() => {
+        const again = spec.walk(state, cap)?.marks ?? m;
+        again.budget = stepBudget(spec.name);
+        return again;
+      });
+    const { at, tieSteps, carrying } = walkingAt(state, walked, caps, judging ?? null);
     const steps: Step[] = [];
     for (
       let fired = 0;

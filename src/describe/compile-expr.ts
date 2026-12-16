@@ -1339,6 +1339,95 @@ function distinctOverOne(term: Expr, over: readonly Binder[], f: string): boolea
   return read?.k === "name" && read.name === b.name;
 }
 
+/** The names a filling's loop writes its checks in: the element `e` being
+ * given value `d`, at index `i` of the set `a`, an earlier one's index `j`,
+ * the values by cell `fv`, and the loop over the values `valueLoop`. */
+interface FillNames {
+  readonly f: string;
+  readonly e: string;
+  readonly d: string;
+  readonly i: string;
+  readonly j: string;
+  readonly a: string;
+  readonly fv: string;
+  readonly valueLoop: string;
+  readonly filling: Val;
+  readonly held: Sort;
+}
+
+/** The check of a `forall` over two elements of a filling: each pair is
+ * checked once the later of its two cells has its value, the whole
+ * condition, so it is not read again. */
+function pairCheck(
+  pair: NonNullable<ReturnType<typeof pairOf>>,
+  n: Pick<FillNames, "f" | "e" | "i" | "j" | "a" | "valueLoop" | "filling" | "held">,
+  scope: Scope,
+  env: Env,
+): (o: Out) => void {
+  return (o) => {
+    const y = Out.fresh("_y");
+    const inner = new Map(scope);
+    inner.set(n.f, n.filling);
+    inner.set(pair.x, { code: n.e, sort: n.held });
+    inner.set(pair.y, { code: y, sort: n.held });
+    const flat: Env = { ...env, hoist: null, boundSets: env.hoist !== null };
+    o.open(`for (let ${n.j} = 0; ${n.j} < ${n.i}; ${n.j}++) {`);
+    o.emit(`const ${y} = ${n.a}[${n.j}];`);
+    if (pair.when !== null) {
+      const w = compileExpr(pair.when, inner, flat, o);
+      expect(w, "bool", `where of ${pair.y}`);
+      o.emit(`if (!(${w.code})) continue;`);
+    }
+    const b = compileExpr(pair.body, inner, flat, o);
+    expect(b, "bool", "forall");
+    o.emit(`if (!(${b.code})) continue ${n.valueLoop};`);
+    o.close();
+  };
+}
+
+/**
+ * The check of a sum or product over a filling coming to `t`. Each element
+ * still to be given a value adds at least the domain's least and at most its
+ * greatest, so a sum that cannot come to `t` either way is passed over; a
+ * product that does not divide `t` never comes to it, while it is positive.
+ * The whole condition is read again once the filling is.
+ */
+function totalCheck(
+  total: NonNullable<ReturnType<typeof totalOf>>,
+  { d, i, j, a, fv }: Pick<FillNames, "d" | "i" | "j" | "a" | "fv">,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): (o: Out) => void {
+  const unless =
+    total.unless === null
+      ? null
+      : once(compileExpr(total.unless, scope, env, out), out);
+  if (unless !== null) expect(unless, "bool", "or");
+  const t = once(compileExpr(total.t, scope, env, out), out);
+  expect(t, "num", total.fn);
+  const lo = Out.fresh("_lo");
+  const hi = Out.fresh("_hi");
+  if (total.fn === "sum") {
+    out.emit(`const ${lo} = 31 - Math.clz32(b.domain & -b.domain);`);
+    out.emit(`const ${hi} = 31 - Math.clz32(b.domain);`);
+  }
+  return (o) => {
+    const p = Out.fresh("_t");
+    o.open(unless === null ? "{" : `if (!${unless.code}) {`);
+    o.emit(`let ${p} = ${d};`);
+    o.emit(
+      `for (let ${j} = 0; ${j} < ${i}; ${j}++) ${p} ${total.fn === "sum" ? "+=" : "*="} ${fv}[${a}[${j}]];`,
+    );
+    if (total.fn === "sum") {
+      const left = `(${a}.length - ${i} - 1)`;
+      o.emit(`if (${p} + ${left} * ${lo} > ${t.code}) continue;`);
+      o.emit(`if (${p} + ${left} * ${hi} < ${t.code}) continue;`);
+    } else o.emit(`if (${p} > 0 && ${t.code} % ${p} !== 0) continue;`);
+    o.close();
+  };
+}
+
 /**
  * Open the depth-first enumeration of a filling `fill f of S [from cand]`:
  * each element of `S` in order takes each of its values ascending, and the
@@ -1399,62 +1488,13 @@ function fillLoop(
         o.emit(`if (${e} === ${x.code} && ${d} !== ${t.code}) continue;`),
       );
     } else if (pair !== null) {
-      // Each pair is checked once the later of its two cells has its value:
-      // the whole condition, so it is not read again.
       paired = true;
-      checks.push((o) => {
-        const y = Out.fresh("_y");
-        const inner = new Map(scope);
-        inner.set(f, filling);
-        inner.set(pair.x, { code: e, sort: held });
-        inner.set(pair.y, { code: y, sort: held });
-        const flat: Env = { ...env, hoist: null, boundSets: env.hoist !== null };
-        o.open(`for (let ${j} = 0; ${j} < ${i}; ${j}++) {`);
-        o.emit(`const ${y} = ${a}[${j}];`);
-        if (pair.when !== null) {
-          const w = compileExpr(pair.when, inner, flat, o);
-          expect(w, "bool", `where of ${pair.y}`);
-          o.emit(`if (!(${w.code})) continue;`);
-        }
-        const b = compileExpr(pair.body, inner, flat, o);
-        expect(b, "bool", "forall");
-        o.emit(`if (!(${b.code})) continue ${valueLoop};`);
-        o.close();
-      });
+      checks.push(
+        pairCheck(pair, { f, e, i, j, a, valueLoop, filling, held }, scope, env),
+      );
     } else if (total !== null) {
-      // Each element still to be given a value adds at least the domain's
-      // least and at most its greatest, so a sum that cannot come to `t`
-      // either way is passed over; a product that does not divide `t` never
-      // comes to it, while it is positive. The whole condition is read again
-      // once the filling is.
       rest.push(c);
-      const unless =
-        total.unless === null
-          ? null
-          : once(compileExpr(total.unless, scope, env, out), out);
-      if (unless !== null) expect(unless, "bool", "or");
-      const t = once(compileExpr(total.t, scope, env, out), out);
-      expect(t, "num", total.fn);
-      const lo = Out.fresh("_lo");
-      const hi = Out.fresh("_hi");
-      if (total.fn === "sum") {
-        out.emit(`const ${lo} = 31 - Math.clz32(b.domain & -b.domain);`);
-        out.emit(`const ${hi} = 31 - Math.clz32(b.domain);`);
-      }
-      checks.push((o) => {
-        const p = Out.fresh("_t");
-        o.open(unless === null ? "{" : `if (!${unless.code}) {`);
-        o.emit(`let ${p} = ${d};`);
-        o.emit(
-          `for (let ${j} = 0; ${j} < ${i}; ${j}++) ${p} ${total.fn === "sum" ? "+=" : "*="} ${fv}[${a}[${j}]];`,
-        );
-        if (total.fn === "sum") {
-          const left = `(${a}.length - ${i} - 1)`;
-          o.emit(`if (${p} + ${left} * ${lo} > ${t.code}) continue;`);
-          o.emit(`if (${p} + ${left} * ${hi} < ${t.code}) continue;`);
-        } else o.emit(`if (${p} > 0 && ${t.code} % ${p} !== 0) continue;`);
-        o.close();
-      });
+      checks.push(totalCheck(total, { d, i, j, a, fv }, scope, env, out));
     } else if (term !== null && distinctOverOne(term, over, f)) {
       const T = once(compileExpr(over[0].of, scope, env, out), out);
       if (!sameSort(T.sort, s.sort))

@@ -56,7 +56,7 @@ import {
   TOP,
 } from "./render/parts-geometry.ts";
 import type { FillRenderModule } from "./render/setup.ts";
-import type { FillDrawState, FillLook, FillRender } from "./render.ts";
+import type { FillDrawState, FillFrame, FillLook, FillRender } from "./render.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 
@@ -212,6 +212,52 @@ function borderErrors(
     if (xo === 0 && yo === 0) mark(ex - 1, ey - 1, 2, 2);
   }
   return errs;
+}
+
+/** Each square's tile word on frame `frame`: the values and notes of its two
+ * parts, whether either is a mistake, lit by the win flash or selected, and
+ * the note-taking corner and the preferences it shows. */
+function squareKeys<C>(
+  g: PartsGeometry,
+  { state: b, ui, flash, mistakes }: FillFrame<C>,
+): Int32Array {
+  const wh = g.w * g.h;
+  // The win flash sweeps the parts, each lit whole, ranked by its label
+  // point along the diagonal.
+  const lit = new Uint8Array(g.n);
+  if (flash.winning) {
+    const ranks = sweepRanks(g.labels);
+    for (let p = 0; p < g.n; p++) lit[p] = flash.win(ranks[p]);
+  }
+  // The selected part, hidden while the win flash plays, and while notes are
+  // typed the square that takes the note-taking corner.
+  const selected = ui.cursor.visible && !flash.winning ? ui.cursor.x : -1;
+  const notesSquare =
+    selected >= 0 && ui.pencilMode === true ? notesSquareOf(g, selected) : -1;
+  const wrong = new Set((mistakes ?? []).map((m) => m.cell));
+  const notesOf = (p: number): number =>
+    b.values[p] !== 0 || b.pencil === null ? 0 : (b.pencil[p] >> 1) & 15;
+  const shown =
+    (ui.partNumbers === true ? NUMBERED : 0) |
+    (ui.largeNotes === true ? LARGE_NOTES : 0);
+  const keys = new Int32Array(wh);
+  for (let s = 0; s < wh; s++) {
+    const t = partAt(g, TOP, s);
+    const u = partAt(g, BOTTOM, s);
+    keys[s] =
+      b.values[t] |
+      (b.values[u] << BOTTOM_VALUE) |
+      (notesOf(t) << TOP_NOTES) |
+      (notesOf(u) << BOTTOM_NOTES) |
+      (wrong.has(t) || wrong.has(u) ? MISTAKE : 0) |
+      (lit[t] << TOP_LIT) |
+      (lit[u] << BOTTOM_LIT) |
+      (t === selected ? SELECTED_TOP : 0) |
+      (u === selected ? SELECTED_BOTTOM : 0) |
+      (s === notesSquare ? NOTES_CORNER : 0) |
+      shown;
+  }
+  return keys;
 }
 
 /** The hint's role for each of `n` parts, a ring winning over an outline,
@@ -516,7 +562,7 @@ export function partsRender<C extends Clues<C>>(
       return bareDrawState(tileSize, new TileCache(g.w * g.h, { words: 3 }));
     },
     redraw: (dr: GameDrawing, ds: FillDrawState, frame) => {
-      const { state: b, ui, flash, mistakes, hint } = frame;
+      const { state: b, ui, hint } = frame;
       const g = geometryOf(b);
       const { w, h, n } = g;
       const wh = w * h;
@@ -526,42 +572,7 @@ export function partsRender<C extends Clues<C>>(
       if (ds.tiles.firstFrame())
         dr.drawRect({ x: o, y: o, w: w * ts + 1, h: h * ts + 1 }, COL_INK);
 
-      // The win flash sweeps the parts, each lit whole, ranked by its label
-      // point along the diagonal.
-      const lit = new Uint8Array(n);
-      if (flash.winning) {
-        const ranks = sweepRanks(g.labels);
-        for (let p = 0; p < n; p++) lit[p] = flash.win(ranks[p]);
-      }
-      // The selected part, hidden while the win flash plays, and while notes
-      // are typed the square that takes the note-taking corner: the part's
-      // first whose top left corner is the part's, where the corner shows
-      // whole, else its first.
-      const selected = ui.cursor.visible && !flash.winning ? ui.cursor.x : -1;
-      const notesSquare =
-        selected >= 0 && ui.pencilMode === true ? notesSquareOf(g, selected) : -1;
-      const wrong = new Set((mistakes ?? []).map((m) => m.cell));
-      const notesOf = (p: number): number =>
-        b.values[p] !== 0 || b.pencil === null ? 0 : (b.pencil[p] >> 1) & 15;
-
-      const keys = new Int32Array(wh);
-      for (let s = 0; s < wh; s++) {
-        const t = partAt(g, TOP, s);
-        const u = partAt(g, BOTTOM, s);
-        keys[s] =
-          b.values[t] |
-          (b.values[u] << BOTTOM_VALUE) |
-          (notesOf(t) << TOP_NOTES) |
-          (notesOf(u) << BOTTOM_NOTES) |
-          (wrong.has(t) || wrong.has(u) ? MISTAKE : 0) |
-          (lit[t] << TOP_LIT) |
-          (lit[u] << BOTTOM_LIT) |
-          (t === selected ? SELECTED_TOP : 0) |
-          (u === selected ? SELECTED_BOTTOM : 0) |
-          (s === notesSquare ? NOTES_CORNER : 0) |
-          (ui.partNumbers === true ? NUMBERED : 0) |
-          (ui.largeNotes === true ? LARGE_NOTES : 0);
-      }
+      const keys = squareKeys(g, frame);
 
       const errs = borderErrors(g, liveErrors(rules, b).pairs);
       const { role, struck, ringed } = hintRoles(stepMarks(hint), n, b.pencil !== null);

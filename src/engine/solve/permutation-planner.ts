@@ -835,7 +835,6 @@ class Library {
       return out;
     };
     const key = (a: Uint16Array) => unitsKey([a]);
-    type Seen = Map<string, { prev: string | null; move: Move }>;
     const fwd: Seen = new Map([[key(start), { prev: null, move: -1 }]]);
     const bwd: Seen = new Map([[key(goal), { prev: null, move: -1 }]]);
     if (fwd.has(key(goal))) return false;
@@ -860,20 +859,7 @@ class Library {
         if (meet !== null) break;
       }
       if (meet !== null) {
-        const path: Move[] = [];
-        for (let c: string | null = meet; c !== null; ) {
-          const e = fwd.get(c) as { prev: string | null; move: Move };
-          if (e.prev === null) break;
-          path.unshift(e.move);
-          c = e.prev;
-        }
-        for (let c: string | null = meet; c !== null; ) {
-          const e = bwd.get(c) as { prev: string | null; move: Move };
-          if (e.prev === null) break;
-          path.push(e.move);
-          c = e.prev;
-        }
-        this.adopt(path, stage);
+        this.adopt(metPath(fwd, bwd, meet), stage);
         return true;
       }
       if (forward) ff = next;
@@ -923,6 +909,29 @@ class Library {
     }
     return [cost, policy];
   }
+}
+
+/** The states a search from one end has reached, by key: the state each was
+ * reached from and by which move. */
+type Seen = Map<string, { prev: string | null; move: Move }>;
+
+/** The moves of a search from both ends that met at `meet`: those from the
+ * start to it, then those from it to the goal. */
+function metPath(fwd: Seen, bwd: Seen, meet: string): Move[] {
+  const path: Move[] = [];
+  for (let c: string | null = meet; c !== null; ) {
+    const e = fwd.get(c) as { prev: string | null; move: Move };
+    if (e.prev === null) break;
+    path.unshift(e.move);
+    c = e.prev;
+  }
+  for (let c: string | null = meet; c !== null; ) {
+    const e = bwd.get(c) as { prev: string | null; move: Move };
+    if (e.prev === null) break;
+    path.push(e.move);
+    c = e.prev;
+  }
+  return path;
 }
 
 const libraries = new Map<string, Library>();

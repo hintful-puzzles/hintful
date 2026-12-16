@@ -106,24 +106,8 @@ export function frameMarks(ops: readonly DrawOp[], tileSize: number): Mark[] {
         continue;
       }
       case "rect": {
-        const short = Math.min(op.w, op.h);
-        const long = Math.max(op.w, op.h);
-        if (short <= 0) continue;
-        const center = `${2 * op.x + op.w},${2 * op.y + op.h}`;
-        const inside = insides.get(center) ?? [];
-        insides.set(center, [...inside, op]);
-        const rimmed = inside.some(
-          (o) =>
-            o.w < op.w && o.h < op.h && op.w - o.w <= 2 * RIM && op.h - o.h <= 2 * RIM,
-        );
-        if (rimmed) continue;
-        if (long >= BAR_ASPECT * short) {
-          marks.push({ kind: "bar", slot: op.color, size: short, length: long });
-          continue;
-        }
-        const kind = short >= FILL_SHARE * tileSize ? "fill" : "block";
-        const side = Math.sqrt(op.w * op.h);
-        marks.push({ kind, slot: op.color, size: side, length: side });
+        const mark = rectMark(op, insides, tileSize);
+        if (mark !== null) marks.push(mark);
         continue;
       }
       case "circle": {
@@ -136,22 +120,8 @@ export function frameMarks(ops: readonly DrawOp[], tileSize: number): Mark[] {
         continue;
       }
       case "polygon": {
-        const xs = op.points.map(([x]) => x);
-        const ys = op.points.map(([, y]) => y);
-        const size = Math.sqrt(
-          (Math.max(...xs) - Math.min(...xs) || 1) *
-            (Math.max(...ys) - Math.min(...ys) || 1),
-        );
-        const corners = op.points.length;
-        if (op.fill >= 0)
-          marks.push({ kind: `shape/${corners}`, slot: op.fill, size, length: size });
-        else if (op.outline >= 0)
-          marks.push({
-            kind: `outline/${corners}`,
-            slot: op.outline,
-            size,
-            length: size,
-          });
+        const mark = polygonMark(op);
+        if (mark !== null) marks.push(mark);
         continue;
       }
       case "text":
@@ -165,6 +135,45 @@ export function frameMarks(ops: readonly DrawOp[], tileSize: number): Mark[] {
     }
   }
   return marks;
+}
+
+/** The mark a rect draws: a bar, a fill or a block, or none where a rect
+ * on its center drawn later, of `insides`, leaves it only a rim. */
+function rectMark(
+  op: Extract<DrawOp, { op: "rect" }>,
+  insides: Map<string, { w: number; h: number }[]>,
+  tileSize: number,
+): Mark | null {
+  const short = Math.min(op.w, op.h);
+  const long = Math.max(op.w, op.h);
+  if (short <= 0) return null;
+  const center = `${2 * op.x + op.w},${2 * op.y + op.h}`;
+  const inside = insides.get(center) ?? [];
+  insides.set(center, [...inside, op]);
+  const rimmed = inside.some(
+    (o) => o.w < op.w && o.h < op.h && op.w - o.w <= 2 * RIM && op.h - o.h <= 2 * RIM,
+  );
+  if (rimmed) return null;
+  if (long >= BAR_ASPECT * short)
+    return { kind: "bar", slot: op.color, size: short, length: long };
+  const kind = short >= FILL_SHARE * tileSize ? "fill" : "block";
+  const side = Math.sqrt(op.w * op.h);
+  return { kind, slot: op.color, size: side, length: side };
+}
+
+/** The mark a polygon draws, filled or outlined, by its corners. */
+function polygonMark(op: Extract<DrawOp, { op: "polygon" }>): Mark | null {
+  const xs = op.points.map(([x]) => x);
+  const ys = op.points.map(([, y]) => y);
+  const size = Math.sqrt(
+    (Math.max(...xs) - Math.min(...xs) || 1) * (Math.max(...ys) - Math.min(...ys) || 1),
+  );
+  const corners = op.points.length;
+  if (op.fill >= 0)
+    return { kind: `shape/${corners}`, slot: op.fill, size, length: size };
+  if (op.outline >= 0)
+    return { kind: `outline/${corners}`, slot: op.outline, size, length: size };
+  return null;
 }
 
 /** A line's path, the same whichever end it was drawn from. */

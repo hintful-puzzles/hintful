@@ -608,46 +608,70 @@ class PushBoard {
     const region = new Uint8Array(this.n);
     const { count } = this.flood(p);
     for (let i = 0; i < count; i++) region[this.queue[i]] = 1;
-    const around = (c: number) =>
-      [0, 1, 2, 3].map((d) => this.step(c, d)).filter((q) => q >= 0);
     // Pockets beside the piece, or beside a piece it now leans on.
-    const starts = around(at);
-    for (const q of around(at)) if (p.barrels[q]) starts.push(...around(q));
+    const starts = this.around(at);
+    for (const q of this.around(at)) if (p.barrels[q]) starts.push(...this.around(q));
     const done = new Uint8Array(this.n);
     for (const q of starts) {
       if (done[q] || region[q] || p.barrels[q] || p.terrain[q] !== FLOOR) continue;
-      // The pocket, the pieces around it, and the pieces those lean on.
-      const fence = new Set<number>([at]);
-      const pocket = [q];
-      done[q] = 1;
-      for (let i = 0; i < pocket.length && fence.size <= FENCE_MAX; i++) {
-        for (const r of around(pocket[i])) {
-          if (p.terrain[r] !== FLOOR) continue;
-          if (p.barrels[r]) fence.add(r);
-          else if (!done[r] && !region[r]) {
-            done[r] = 1;
-            pocket.push(r);
-          }
-        }
-      }
-      for (const c of [...fence]) {
-        for (const r of around(c)) if (p.barrels[r]) fence.add(r);
-      }
+      const fence = this.fenceOf(p, at, q, { region, done });
       if (fence.size > FENCE_MAX) continue;
       if ([...fence].every((c) => this.target[c])) continue;
-      const barrels = new Uint8Array(this.n);
-      for (const c of fence) barrels[c] = 1;
-      const alone: Position = { barrels, terrain: p.terrain, player: p.player };
-      const key = this.key(alone);
-      let lost = this.fences.get(key);
-      if (lost === undefined) {
-        const r = searchFrom(this, alone, FENCE_BUDGET, { left: FENCE_BUDGET }, false);
-        lost = r.kind === "lost";
-        this.fences.set(key, lost);
-      }
-      if (lost) return true;
+      if (this.fenceLost(p, fence)) return true;
     }
     return false;
+  }
+
+  /** The squares one step from `c` on the board. */
+  private around(c: number): number[] {
+    return [0, 1, 2, 3].map((d) => this.step(c, d)).filter((q) => q >= 0);
+  }
+
+  /**
+   * The fence round the pocket at `q` off the token's `region`: the piece at
+   * `at`, the pieces round the pocket, and the pieces those lean on, grown no
+   * further once past {@link FENCE_MAX}. The pocket's squares are marked in
+   * `done`.
+   */
+  private fenceOf(
+    p: Position,
+    at: number,
+    q: number,
+    { region, done }: { region: Uint8Array; done: Uint8Array },
+  ): Set<number> {
+    const fence = new Set<number>([at]);
+    const pocket = [q];
+    done[q] = 1;
+    for (let i = 0; i < pocket.length && fence.size <= FENCE_MAX; i++) {
+      for (const r of this.around(pocket[i])) {
+        if (p.terrain[r] !== FLOOR) continue;
+        if (p.barrels[r]) fence.add(r);
+        else if (!done[r] && !region[r]) {
+          done[r] = 1;
+          pocket.push(r);
+        }
+      }
+    }
+    for (const c of [...fence]) {
+      for (const r of this.around(c)) if (p.barrels[r]) fence.add(r);
+    }
+    return fence;
+  }
+
+  /** Whether the pieces of `fence`, alone on the board, cannot all reach
+   * goals, searched once a fence. */
+  private fenceLost(p: Position, fence: ReadonlySet<number>): boolean {
+    const barrels = new Uint8Array(this.n);
+    for (const c of fence) barrels[c] = 1;
+    const alone: Position = { barrels, terrain: p.terrain, player: p.player };
+    const key = this.key(alone);
+    let lost = this.fences.get(key);
+    if (lost === undefined) {
+      const r = searchFrom(this, alone, FENCE_BUDGET, { left: FENCE_BUDGET }, false);
+      lost = r.kind === "lost";
+      this.fences.set(key, lost);
+    }
+    return lost;
   }
 
   /** Names a position: its pieces and filled pits, and the least square of

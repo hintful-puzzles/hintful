@@ -140,60 +140,83 @@ export function checkInput(game: AnyGame, c: InputCase): string[] {
     cursor.visible = true;
   }
   const out: string[] = [];
+  const play: Played = { game, state, ui, ds };
+  for (const step of c.events) {
+    const returned = step.event === null ? null : played(play, step.event);
+    out.push(...stepDiffers(play, step, returned));
+  }
+  return out;
+}
+
+/** A case's board as its events leave it, and what the game draws and
+ * keeps of the player's view of it. */
+interface Played {
+  readonly game: AnyGame;
+  state: unknown;
+  readonly ui: unknown;
+  readonly ds: unknown;
+}
+
+/** Send event `e` to the game as the midend would, applying each move it
+ * makes: what it made of the event, a move winning over an update. */
+function played(play: Played, e: InputEvent): "move" | "ui" | "none" | null {
+  const { game, ui, ds } = play;
+  const geometry = game.targetVerbs?.geometry;
   const pointAt = (at: readonly [number, number] | "margin"): Point => {
     if (at === "margin") return { x: 0, y: 0 };
     if (geometry === undefined) throw new Error(`${game.id}: no target geometry`);
-    return geometry.pointAt(state, ds, { x: at[0], y: at[1] }, ui);
+    return geometry.pointAt(play.state, ds, { x: at[0], y: at[1] }, ui);
   };
-  for (const step of c.events) {
-    const where = `line ${step.line}`;
-    const e = step.event;
-    let returned: "move" | "ui" | "none" | null = null;
-    if (e !== null) {
-      const sends: [Point, number][] =
-        "key" in e
-          ? [[{ x: -1, y: -1 }, e.button]]
-          : POINTER[e.pointer][e.right ? "right" : "left"].map((b) => [
-              pointAt(e.at),
-              b,
-            ]);
-      for (const [p, button] of sends) {
-        const m = game.interpretMove(state, ui, ds, p, button);
-        if (m === null) returned = returned ?? "none";
-        else if (m === UI_UPDATE) returned = returned === "move" ? "move" : "ui";
-        else {
-          returned = "move";
-          const old = state;
-          state = game.executeMove(state, m);
-          // The midend's step after a move, which may move the cursor.
-          game.changedState?.(ui, old, state);
-        }
-      }
+  const sends: [Point, number][] =
+    "key" in e
+      ? [[{ x: -1, y: -1 }, e.button]]
+      : POINTER[e.pointer][e.right ? "right" : "left"].map((b) => [pointAt(e.at), b]);
+  let returned: "move" | "ui" | "none" | null = null;
+  for (const [p, button] of sends) {
+    const m = game.interpretMove(play.state, ui, ds, p, button);
+    if (m === null) returned = returned ?? "none";
+    else if (m === UI_UPDATE) returned = returned === "move" ? "move" : "ui";
+    else {
+      returned = "move";
+      const old = play.state;
+      play.state = game.executeMove(play.state, m);
+      // The midend's step after a move, which may move the cursor.
+      game.changedState?.(ui, old, play.state);
     }
-    const was = (what: string, got: unknown, want: unknown) => {
-      if (JSON.stringify(got) !== JSON.stringify(want))
-        out.push(
-          `${where}: ${what} ${JSON.stringify(got)}, not ${JSON.stringify(want)}`,
-        );
-    };
-    if (step.returns !== undefined) was("returns", returned, step.returns);
-    if (step.values !== undefined)
-      was(
-        "values",
-        Array.from((state as { values: ArrayLike<number> }).values),
-        step.values,
-      );
-    if (step.holds !== undefined)
-      out.push(...holdsDiffers(step.holds, state).map((d) => `${where}: ${d}`));
-    if (step.cursor !== undefined) {
-      const t = geometry?.cursorTarget(state, ui) as CellTarget | null | undefined;
-      was("cursor", t === null || t === undefined ? null : [t.x, t.y], step.cursor);
-    }
-    for (const [kw, want] of Object.entries(step.preferences ?? {})) {
-      const pref = game.prefs?.find((p) => p.kw === kw);
-      if (pref === undefined) out.push(`${where}: no preference ${kw}`);
-      else was(`preference ${kw}`, pref.get(ui), want);
-    }
+  }
+  return returned;
+}
+
+/** Where the board after `step` differs from what the case says of it. */
+function stepDiffers(
+  { game, state, ui }: Played,
+  step: InputStep,
+  returned: "move" | "ui" | "none" | null,
+): string[] {
+  const out: string[] = [];
+  const where = `line ${step.line}`;
+  const was = (what: string, got: unknown, want: unknown) => {
+    if (JSON.stringify(got) !== JSON.stringify(want))
+      out.push(`${where}: ${what} ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+  };
+  if (step.returns !== undefined) was("returns", returned, step.returns);
+  if (step.values !== undefined)
+    was(
+      "values",
+      Array.from((state as { values: ArrayLike<number> }).values),
+      step.values,
+    );
+  if (step.holds !== undefined)
+    out.push(...holdsDiffers(step.holds, state).map((d) => `${where}: ${d}`));
+  if (step.cursor !== undefined) {
+    const geometry = game.targetVerbs?.geometry;
+    const t = geometry?.cursorTarget(state, ui) as CellTarget | null | undefined;
+    was("cursor", t === null || t === undefined ? null : [t.x, t.y], step.cursor);
+  }
+  for (const [kw, want] of Object.entries(step.preferences ?? {})) {
+    const pref = game.prefs?.find((p) => p.kw === kw);
+    if (pref === undefined) out.push(`${where}: no preference ${kw}`);
+    else was(`preference ${kw}`, pref.get(ui), want);
   }
   return out;
 }

@@ -677,77 +677,75 @@ export const decodePosition = (
   bounds: ValueBounds = () => ({}),
 ): DescParse<PositionStart<Layers, Written>> =>
   readDesc(desc, (r) => {
-    const position: Record<string, Int32Array | Float64Array> = {};
-    const dealt: Record<string, number[][] | number> = {};
-    const { w, h, variations = [] } = board;
-    const size = w * h;
-    let par: number | null = null;
-    const afterEnd: (() => void)[] = [];
+    const read: Read = { position: {}, dealt: {}, par: null, afterEnd: [] };
+    const size = board.w * board.h;
     for (const s of id) {
-      if ("blank" in s) {
-        position[s.blank] = blankLayer(s, size, board.sizes);
-        continue;
+      if ("blank" in s) read.position[s.blank] = blankLayer(s, size, board.sizes);
+      else if ("circle" in s) Object.assign(read.position, circleLayers(s, size));
+      else if (!("number" in s && s.optional === true && r.peek() === null)) {
+        r.expect(s.before ?? "");
+        readSegment(r, s, read, { board, finished, bounds });
       }
-      if ("circle" in s) {
-        Object.assign(position, circleLayers(s, size));
-        continue;
-      }
-      if ("number" in s && s.optional === true && r.peek() === null) continue;
-      r.expect(s.before ?? "");
-      if ("joins" in s) {
-        dealt[s.joins] = readJoins(r, size);
-        continue;
-      }
-      if ("number" in s) {
-        if (s.number === "par") par = r.int(0, MOST);
-        else dealt[s.number] = r.int(s.least ?? 0, s.most ?? Number.MAX_SAFE_INTEGER);
-        continue;
-      }
-      if ("values" in s) {
-        Object.assign(position, readValues(r, s, size, bounds()[s.values]));
-        continue;
-      }
-      if ("table" in s) {
-        const { layers, check } = readTable(r, s, size);
-        Object.assign(position, layers);
-        afterEnd.push(check);
-        continue;
-      }
-      if ("tubes" in s) {
-        const { layer, check } = readTubes(r, s, board, bounds()[s.tubes][1]);
-        position[s.tubes] = layer;
-        afterEnd.push(check);
-        continue;
-      }
-      if ("at" in s) {
-        position[s.at] = readAt(r, s, board);
-        continue;
-      }
-      if ("list" in s) {
-        Object.assign(
-          position,
-          readList(r, s, size, turnedOn(s, variations), finished),
-        );
-        continue;
-      }
-      if ("network" in s) {
-        const { wires, across } = readNetwork(r, s, board);
-        position[s.network] = wires;
-        dealt[s.across] = across;
-        continue;
-      }
-      if ("pieces" in s) {
-        Object.assign(position, readPieces(r, s, size));
-        continue;
-      }
-      if ("paths" in s) {
-        Object.assign(position, readPaths(r, s, w, size));
-        continue;
-      }
-      if (s.relation === true) dealt[s.bits] = readRelation(r, s, size);
-      else position[s.bits] = readBits(r, s, size);
     }
     r.end();
-    for (const check of afterEnd) check();
-    return { position, dealt, par };
+    for (const check of read.afterEnd) check();
+    return { position: read.position, dealt: read.dealt, par: read.par };
   });
+
+/** What a desc's segments have read: the layers of its position, what it
+ * deals, its par, and the checks that wait on its end. */
+interface Read {
+  readonly position: Record<string, Int32Array | Float64Array>;
+  readonly dealt: Record<string, number[][] | number>;
+  par: number | null;
+  readonly afterEnd: (() => void)[];
+}
+
+/** Segment `s`, written in the desc, read into `read`. */
+function readSegment(
+  r: DescReader,
+  s: PositionSegment,
+  read: Read,
+  {
+    board,
+    finished,
+    bounds,
+  }: {
+    board: Pick<BoardParams, "w" | "h" | "sizes" | "variations">;
+    finished: () => Layers;
+    bounds: ValueBounds;
+  },
+): void {
+  const { position, dealt, afterEnd } = read;
+  const size = board.w * board.h;
+  if ("joins" in s) dealt[s.joins] = readJoins(r, size);
+  else if ("number" in s) {
+    if (s.number === "par") read.par = r.int(0, MOST);
+    else dealt[s.number] = r.int(s.least ?? 0, s.most ?? Number.MAX_SAFE_INTEGER);
+  } else if ("values" in s)
+    Object.assign(position, readValues(r, s, size, bounds()[s.values]));
+  else if ("table" in s) {
+    const { layers, check } = readTable(r, s, size);
+    Object.assign(position, layers);
+    afterEnd.push(check);
+  } else if ("tubes" in s) {
+    const { layer, check } = readTubes(r, s, board, bounds()[s.tubes][1]);
+    position[s.tubes] = layer;
+    afterEnd.push(check);
+  } else if ("at" in s) position[s.at] = readAt(r, s, board);
+  else if ("list" in s)
+    Object.assign(
+      position,
+      readList(r, s, size, turnedOn(s, board.variations ?? []), finished),
+    );
+  else if ("network" in s) {
+    const { wires, across } = readNetwork(r, s, board);
+    position[s.network] = wires;
+    dealt[s.across] = across;
+  } else if ("pieces" in s) Object.assign(position, readPieces(r, s, size));
+  else if ("paths" in s) Object.assign(position, readPaths(r, s, board.w, size));
+  else if ("blank" in s || "circle" in s)
+    throw new Error("a blank or circle segment is not written in the desc");
+  else if (s.relation === true) dealt[s.bits] = readRelation(r, s, size);
+  else position[s.bits] = readBits(r, s, size);
+}

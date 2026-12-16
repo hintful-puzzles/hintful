@@ -52,6 +52,35 @@ interface Context<C> {
   readonly most: number;
 }
 
+/** Whether each line edit `m` makes is one the step asks of, a move toward
+ * the count it asks for and not past it. */
+function toward<C>(
+  m: Edit,
+  targets: readonly SpanTarget[],
+  { board, spans, most }: Context<C>,
+): boolean {
+  const edits = [
+    { list: m.set, key: "lines" },
+    { list: m.limit, key: "limit" },
+  ] as const;
+  for (const { list = [], key } of edits)
+    for (let i = 0; i < list.length; i += 2) {
+      const s = spans.of[list[i]];
+      const want = targets.find((t) => t.span === s)?.[key] ?? null;
+      if (want === null) return false;
+      const span = spans.list[s];
+      const stored = list[i + 1];
+      if (key === "lines") {
+        const n = Math.max(stored, 1) - 1;
+        if (n <= drawnOn(board, span) || n > want) return false;
+      } else {
+        const n = stored === 0 ? most : stored - 1;
+        if (n >= limitOn(board, span, most) || n < want) return false;
+      }
+    }
+  return true;
+}
+
 type Says = Record<
   string,
   { terms: object; marks: { outline?: readonly number[] }; arm?: string }
@@ -189,26 +218,7 @@ export function spansHint<C extends object>(
           : "onTrack";
       }
       const most = spanMost(module, board);
-      const edits = [
-        { list: m.set, key: "lines" },
-        { list: m.limit, key: "limit" },
-      ] as const;
-      for (const { list = [], key } of edits)
-        for (let i = 0; i < list.length; i += 2) {
-          const s = spans.of[list[i]];
-          const want = targets.find((t) => t.span === s)?.[key] ?? null;
-          if (want === null) return "off";
-          const span = spans.list[s];
-          const stored = list[i + 1];
-          // A move toward the count the step asks for, and not past it.
-          if (key === "lines") {
-            const n = Math.max(stored, 1) - 1;
-            if (n <= drawnOn(board, span) || n > want) return "off";
-          } else {
-            const n = stored === 0 ? most : stored - 1;
-            if (n >= limitOn(board, span, most) || n < want) return "off";
-          }
-        }
+      if (!toward(m, targets, { board, spans, most })) return "off";
       if (m.set === undefined && m.limit === undefined) return "off";
       const after = apply(board, m);
       const left = targets.filter((t) => {

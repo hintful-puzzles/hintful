@@ -132,6 +132,20 @@ function axesOf(play: ButtonPlay): { row: number; column: number } | null {
 
 /** The Controls paragraph's sentence about the drag, for a game whose
  * values are lines (`lines`) or not. */
+/** The line a modified arrow draws where the values are lines: Ctrl the one
+ * along the way the cursor moves, Shift the one across it; both empty the
+ * cells. */
+function strokeLine(
+  axes: { row: number; column: number },
+  raw: number,
+  delta: ReturnType<typeof cursorDelta>,
+): number {
+  const both = MOD_SHFT | MOD_CTRL;
+  if ((raw & both) === both) return 0;
+  const across = delta !== null && delta.dy === 0;
+  return (raw & MOD_CTRL ? across : !across) ? axes.row : axes.column;
+}
+
 function dragWords(play: FillPlay, noun: string, lines: boolean): string {
   const along = play.straight === true ? " along a row or column" : "";
   if (lines)
@@ -492,20 +506,31 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     const link = dragLink(b, ui, drag);
     if (link !== null) return link;
     const { sx, sy, ex, ey } = drag;
-    // A square is opened where the button is let go.
-    if (opens !== undefined && ui.dragButton === LEFT_BUTTON) {
-      // A drag from an empty square opens no square around an opened one,
-      // nor does a drag from an opened one open an empty square.
-      const opened = (x: number, y: number) => b.values[y * b.w + x] === opens;
-      if (opened(sx, sy) !== opened(ex, ey)) return null;
-      const got = buttonVerb(targetVerbs, ui.dragButton)?.apply(
-        b,
-        { x: ex, y: ey },
-        ui,
-      );
-      return got === undefined || got === UI_UPDATE ? null : got;
-    }
+    if (opens !== undefined && ui.dragButton === LEFT_BUTTON)
+      return openEdit(b, ui, drag, opens);
     if (axes !== null && (sx !== ex || sy !== ey)) return alongEdit(b, drag, axes);
+    return sweptEdit(b, ui, drag);
+  }
+
+  /** A left drag where squares are opened: the square opened where the
+   * button is let go. A drag from an empty square opens no square around an
+   * opened one, nor does a drag from an opened one open an empty square. */
+  function openEdit(
+    b: FillBoard<C>,
+    ui: FillUi,
+    drag: GridDrag,
+    opens: number,
+  ): Edit | null {
+    const { sx, sy, ex, ey } = drag;
+    const opened = (x: number, y: number) => b.values[y * b.w + x] === opens;
+    if (opened(sx, sy) !== opened(ex, ey)) return null;
+    const got = buttonVerb(targetVerbs, ui.dragButton)?.apply(b, { x: ex, y: ey }, ui);
+    return got === undefined || got === UI_UPDATE ? null : got;
+  }
+
+  /** A press or drag of a button whose verb places values. */
+  function sweptEdit(b: FillBoard<C>, ui: FillUi, drag: GridDrag): Edit | null {
+    const { sx, sy } = drag;
     // The press is its button's verb where it began, and a drag gives every
     // cell it passes that held what the first held what the first became.
     const first = sy * b.w + sx;
@@ -663,22 +688,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     );
     const c1 = ui.cursor.y * b.w + ui.cursor.x;
     const set: number[] = [];
-    // Where the values are lines, Ctrl draws the line along the way the
-    // cursor moves, Shift the one across it, and both empty the cells.
-    const both = MOD_SHFT | MOD_CTRL;
-    const across = delta !== null && delta.dy === 0;
-    const line =
-      axes === null
-        ? null
-        : (raw & both) === both
-          ? 0
-          : raw & MOD_CTRL
-            ? across
-              ? axes.row
-              : axes.column
-            : across
-              ? axes.column
-              : axes.row;
+    const line = axes === null ? null : strokeLine(axes, raw, delta);
     for (const c of c0 === c1 ? [c0] : [c0, c1]) {
       const v = b.values[c];
       if (b.fixed[c]) continue;

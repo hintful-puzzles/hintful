@@ -196,7 +196,6 @@ export function paintedNeighbors(
   size: Size,
   background: number,
 ): NeighborPair[] {
-  const { w, h } = size;
   const pairs = new Map<string, NeighborPair>();
   const see = (kind: NeighborKind, a: number, b: number): void => {
     if (a === b || a < 0 || b < 0) return;
@@ -207,23 +206,40 @@ export function paintedNeighbors(
     pairs.set(key, pair);
   };
 
-  // A glyph sits on whatever had been painted when it was drawn, so the
-  // record is replayed up to each one.
-  const texts = ops.flatMap((op, i) => (op.op === "text" ? [{ op, i }] : []));
-  if (texts.length > 0) {
-    let upTo = 0;
-    let under = paintIndices([], size, background);
-    for (const { op, i } of texts) {
-      // Repainting from the start is quadratic in the record, so only what
-      // was drawn since the last glyph is added; a clip left open carries.
-      under = paintOnto(under, ops.slice(upTo, i), ops.slice(0, upTo), size);
-      upTo = i;
-      const [x, y] = glyphMiddle(op);
-      if (x >= 0 && y >= 0 && x < w && y < h) see("text", op.color, under[y * w + x]);
-    }
-  }
+  seeGlyphs(ops, size, background, see);
+  seePixels(paintIndices(ops, size, background), size, see);
+  return [...pairs.values()];
+}
 
-  const buf = paintIndices(ops, size, background);
+type See = (kind: NeighborKind, a: number, b: number) => void;
+
+/** Each glyph and what it was drawn on. A glyph sits on whatever had been
+ * painted when it was drawn, so the record is replayed up to each one. */
+function seeGlyphs(
+  ops: readonly DrawOp[],
+  size: Size,
+  background: number,
+  see: See,
+): void {
+  const { w, h } = size;
+  const texts = ops.flatMap((op, i) => (op.op === "text" ? [{ op, i }] : []));
+  if (texts.length === 0) return;
+  let upTo = 0;
+  let under = paintIndices([], size, background);
+  for (const { op, i } of texts) {
+    // Repainting from the start is quadratic in the record, so only what
+    // was drawn since the last glyph is added; a clip left open carries.
+    under = paintOnto(under, ops.slice(upTo, i), ops.slice(0, upTo), size);
+    upTo = i;
+    const [x, y] = glyphMiddle(op);
+    if (x >= 0 && y >= 0 && x < w && y < h) see("text", op.color, under[y * w + x]);
+  }
+}
+
+/** Each pair of painted pixels side by side, and of areas a hairline apart:
+ * two areas, or a mark on an area. */
+function seePixels(buf: Int16Array, size: Size, see: See): void {
+  const { w, h } = size;
   const area = areaMask(buf, size);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -246,7 +262,6 @@ export function paintedNeighbors(
         }
       }
     }
-  return [...pairs.values()];
 }
 
 /** `more` painted over `under`, with the clip state `before` left behind. */
