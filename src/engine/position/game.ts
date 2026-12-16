@@ -25,7 +25,7 @@ import { transposeDimensions } from "../game-id/params.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import { settingOf } from "../game-id/settings/settings.ts";
-import { byIndex, drawnAs, positionCallouts } from "../hint/callouts.ts";
+import { byIndex, type Drawn, drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
 import { closestOrientation, solvedLayout, writeLayout } from "../points/layout.ts";
@@ -274,6 +274,32 @@ const onTiles = (draw: TilesDraw) =>
     pieceKind(draw),
     (c, s: PositionState<Layers, unknown>) => s.position[draw.tiles.layer][c],
   );
+
+/** What a callout's cell is drawn as on a board drawn as `draw`, its tiles
+ * turning `blocks` where they are: the piece that stands there. */
+const calloutCellsOf = (
+  draw: PositionDraw,
+  blocks: boolean,
+): Drawn<PositionState<Layers, unknown>> =>
+  "tiles" in draw
+    ? { cell: blocks ? byIndex(blockKind(draw)) : onTiles(draw) }
+    : "network" in draw
+      ? { cell: byIndex(wiredKind(draw)) }
+      : "points" in draw
+        ? { cell: byIndex(POINT) }
+        : {};
+
+/** The tile size a board drawn as `draw` prefers. */
+const preferredTileOf = (draw: PositionDraw): number =>
+  "points" in draw
+    ? POINTS_TILE
+    : "tubes" in draw
+      ? PREFERRED_TUBES_TILE
+      : "cards" in draw
+        ? PREFERRED_CARDS_TILE
+        : "cells" in draw
+          ? PREFERRED_CELLS_TILE
+          : PREFERRED_TILE_SIZE;
 
 /** The board `module` is played on, its held pieces' journeys included. */
 const playOf = <
@@ -705,13 +731,7 @@ export function positionParts<
     callouts: positionCallouts(
       rulesOf,
       (s: State) => s.position,
-      "tiles" in play.draw
-        ? { cell: blocks === null ? onTiles(play.draw) : byIndex(blockKind(play.draw)) }
-        : "network" in play.draw
-          ? { cell: byIndex(wiredKind(play.draw)) }
-          : "points" in play.draw
-            ? { cell: byIndex(POINT) }
-            : {},
+      calloutCellsOf(play.draw, blocks !== null),
     ),
     notApplicable: {
       ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
@@ -721,16 +741,7 @@ export function positionParts<
       `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
     textFormat: (s) =>
       positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
-    preferredTileSize:
-      "points" in play.draw
-        ? POINTS_TILE
-        : "tubes" in play.draw
-          ? PREFERRED_TUBES_TILE
-          : "cards" in play.draw
-            ? PREFERRED_CARDS_TILE
-            : "cells" in play.draw
-              ? PREFERRED_CELLS_TILE
-              : PREFERRED_TILE_SIZE,
+    preferredTileSize: preferredTileOf(play.draw),
     ...painted,
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>

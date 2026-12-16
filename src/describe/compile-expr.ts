@@ -48,6 +48,7 @@ import {
   isArray,
   isMask,
   isSetOf,
+  type KeptDefinition,
   type Line,
   MASK_IN_WIDE,
   markRead,
@@ -3651,8 +3652,26 @@ function keptDefinition(
   env: Env,
 ): Val | null {
   const { kept } = env;
+  if (kept === null) return null;
+  const board = keptFor(def, vs, env);
+  if (board === null) return null;
+  let made = kept.defs.get(fn);
+  if (made === undefined) {
+    const compiled = compileKept(fn, def, vs, env, kept.used, board);
+    if (compiled === null) return null;
+    made = compiled;
+    kept.defs.set(fn, made);
+  }
+  return keptRead(fn, made, vs, env);
+}
+
+/**
+ * Whether definition `def`, read with `vs`, repays keeping: `true` where it is
+ * kept for the board, since it reads no marks, `false` where it is kept for
+ * the marks, and `null` where it is not kept.
+ */
+function keptFor(def: Definition, vs: readonly Val[], env: Env): boolean | null {
   if (
-    kept === null ||
     env.position !== null ||
     env.supposed.length > 0 ||
     vs.length === 0 ||
@@ -3686,114 +3705,154 @@ function keptDefinition(
   // each pair's value made again after every placement cost Rect's and
   // Path's deals more than it saved (2026-11-08).
   if (vs.length > 1 && !board) return null;
-  let made = kept.defs.get(fn);
-  if (made === undefined) {
-    // Compiled once, as a function of its own. A mask is not kept: its
-    // loops are over values, and cost less to make again than to look up. A
-    // number or a truth whose loops nest two deep is: Boats' `done(m)`
-    // counts the closed boats over the whole board.
-    const ps = def.params.map((p) => `v_${p}`);
-    const readsClues = { yes: false };
-    const body = new Out(1);
-    const val = Out.own(fn, () =>
-      compileExpr(
-        def.body,
-        new Map(def.params.map((p, i) => [p, { code: ps[i], sort: vs[i].sort }])),
-        // Its own arrays, not a technique's reused ones: each is kept.
-        {
-          ...env,
-          used: kept.used,
-          readsClues,
-          readsSizes: undefined,
-          scratch: null,
-          hoist: null,
-          boardRoot: null,
-          concluding: false,
-          memo: false,
-          epoch: null,
-        },
-        body,
-      ),
-    );
-    // An element is kept as its index: Bridges' `far(c, y)`, the island a
-    // ray from an island reaches, is read for every line at every rung.
-    if (
-      !isArray(val.sort) &&
-      val.sort.k !== "num" &&
-      val.sort.k !== "bool" &&
-      val.sort.k !== "elem"
-    )
-      return null;
-    // A statement whose loop compiles away costs less than the lookup: Rect's
-    // `meets(r, s)` is a comparison of corners, and kept, its deals took 1.09
-    // of the time (2026-11-08).
-    if (
-      body.entries.length === 0 &&
-      !BOARD_WALKS.test(val.code) &&
-      !LINE_WALKS.test(val.code)
-    )
-      return null;
-    const type = tsType(val.sort);
-    // One array a parameter, the last holding the values: `under[i]` is the
-    // type of what the array reached by the first `i` arguments holds.
-    const under = [type];
-    for (let i = 1; i < ps.length; i++) under.push(`Kept<${under[i - 1]}>`);
-    const held = under[ps.length - 1];
-    const last = ps[ps.length - 1];
-    const reach = ps
-      .slice(0, -1)
-      .map(
-        (p, i) => `  const _kept${i + 1} = (_kept${i === 0 ? "" : i}[${p}] ??= []);`,
-      );
-    const at = ps.length === 1 ? "_kept" : `_kept${ps.length - 1}`;
-    kept.used.add("keptStore");
-    kept.used.add("type Kept");
-    const store = `${fn}Kept`;
-    const keptAt = board
-      ? `${store}.board(${readsClues.yes ? "cl" : "sp"})`
-      : `${store}.marks(b)`;
-    const spParam = [keptAt, val.code, ...body.text()].some((l) => /\bsp\b/.test(l))
-      ? "sp"
-      : "_sp";
-    // The board last read and its values, in the module: asking the store
-    // at every read cost Net's deals a twentieth, its function shared by
-    // every store.
-    const on = readsClues.yes ? "cl" : spParam;
-    made = {
+  return board;
+}
+
+/**
+ * Definition `fn` compiled once, as a function of its own, or `null` where
+ * it costs less to make again than to look up. A mask is not kept: its loops
+ * are over values. A number or a truth whose loops nest two deep is: Boats'
+ * `done(m)` counts the closed boats over the whole board.
+ */
+function compileKept(
+  fn: string,
+  def: Definition,
+  vs: readonly Val[],
+  env: Env,
+  used: Set<string>,
+  board: boolean,
+): KeptDefinition | null {
+  const ps = def.params.map((p) => `v_${p}`);
+  const readsClues = { yes: false };
+  const body = new Out(1);
+  const val = Out.own(fn, () =>
+    compileExpr(
+      def.body,
+      new Map(def.params.map((p, i) => [p, { code: ps[i], sort: vs[i].sort }])),
+      // Its own arrays, not a technique's reused ones: each is kept.
+      {
+        ...env,
+        used,
+        readsClues,
+        readsSizes: undefined,
+        scratch: null,
+        hoist: null,
+        boardRoot: null,
+        concluding: false,
+        memo: false,
+        epoch: null,
+      },
+      body,
+    ),
+  );
+  // An element is kept as its index: Bridges' `far(c, y)`, the island a
+  // ray from an island reaches, is read for every line at every rung.
+  if (
+    !isArray(val.sort) &&
+    val.sort.k !== "num" &&
+    val.sort.k !== "bool" &&
+    val.sort.k !== "elem"
+  )
+    return null;
+  // A statement whose loop compiles away costs less than the lookup: Rect's
+  // `meets(r, s)` is a comparison of corners, and kept, its deals took 1.09
+  // of the time (2026-11-08).
+  if (
+    body.entries.length === 0 &&
+    !BOARD_WALKS.test(val.code) &&
+    !LINE_WALKS.test(val.code)
+  )
+    return null;
+  used.add("keptStore");
+  used.add("type Kept");
+  return {
+    sort: val.sort,
+    clues: readsClues.yes,
+    board,
+    code: keptCode({
+      fn,
+      params: def.params,
+      ps,
       sort: val.sort,
-      clues: readsClues.yes,
+      made: val.code,
+      body: body.text(),
       board,
-      code: [
-        `const ${store} = keptStore<${held}>();`,
-        ...(board
-          ? [`let ${fn}On: object | null = null;`, `let ${fn}At: Kept<${held}> = [];`]
-          : []),
-        "",
-        `/** \`${fn}(${def.params.join(", ")})\` as the description defines it, kept for the`,
-        board
-          ? " * board, since it reads no marks. */"
-          : " * marks while no value is placed in them. */",
-        `export function ${fn}(${board ? "" : "b: Marks, "}${spParam}: GridSpace, ${readsClues.yes ? "cl: Dealt, " : ""}${ps.map((p) => `${p}: number`).join(", ")}): ${type} {`,
-        ...(board
-          ? [
-              `  if (${on} !== ${fn}On) {`,
-              `    ${fn}At = ${keptAt};`,
-              `    ${fn}On = ${on};`,
-              "  }",
-              `  const _kept: Kept<${held}> = ${fn}At;`,
-            ]
-          : [`  const _kept: Kept<${held}> = ${keptAt};`]),
-        ...reach,
-        `  if (${at}[${last}] !== undefined) return ${at}[${last}];`,
-        ...body.text(),
-        `  const _made = ${val.code};`,
-        `  ${at}[${last}] = _made;`,
-        "  return _made;",
-        "}",
-      ].join("\n"),
-    };
-    kept.defs.set(fn, made);
-  }
+      clues: readsClues.yes,
+    }),
+  };
+}
+
+/** The module text of a kept definition: its store, and the function that
+ * reads the store and makes a value not yet in it. */
+function keptCode(k: {
+  fn: string;
+  params: readonly string[];
+  /** The function's parameter names, one an argument. */
+  ps: readonly string[];
+  sort: Sort;
+  /** The value's code, after the lines of `body`. */
+  made: string;
+  body: readonly string[];
+  board: boolean;
+  clues: boolean;
+}): string {
+  const { fn, ps, board } = k;
+  const type = tsType(k.sort);
+  // One array a parameter, the last holding the values: `under[i]` is the
+  // type of what the array reached by the first `i` arguments holds.
+  const under = [type];
+  for (let i = 1; i < ps.length; i++) under.push(`Kept<${under[i - 1]}>`);
+  const held = under[ps.length - 1];
+  const last = ps[ps.length - 1];
+  const reach = ps
+    .slice(0, -1)
+    .map((p, i) => `  const _kept${i + 1} = (_kept${i === 0 ? "" : i}[${p}] ??= []);`);
+  const at = ps.length === 1 ? "_kept" : `_kept${ps.length - 1}`;
+  const store = `${fn}Kept`;
+  const keptAt = board
+    ? `${store}.board(${k.clues ? "cl" : "sp"})`
+    : `${store}.marks(b)`;
+  const spParam = [keptAt, k.made, ...k.body].some((l) => /\bsp\b/.test(l))
+    ? "sp"
+    : "_sp";
+  // The board last read and its values, in the module: asking the store
+  // at every read cost Net's deals a twentieth, its function shared by
+  // every store.
+  const on = k.clues ? "cl" : spParam;
+  return [
+    `const ${store} = keptStore<${held}>();`,
+    ...(board
+      ? [`let ${fn}On: object | null = null;`, `let ${fn}At: Kept<${held}> = [];`]
+      : []),
+    "",
+    `/** \`${fn}(${k.params.join(", ")})\` as the description defines it, kept for the`,
+    board
+      ? " * board, since it reads no marks. */"
+      : " * marks while no value is placed in them. */",
+    `export function ${fn}(${board ? "" : "b: Marks, "}${spParam}: GridSpace, ${k.clues ? "cl: Dealt, " : ""}${ps.map((p) => `${p}: number`).join(", ")}): ${type} {`,
+    ...(board
+      ? [
+          `  if (${on} !== ${fn}On) {`,
+          `    ${fn}At = ${keptAt};`,
+          `    ${fn}On = ${on};`,
+          "  }",
+          `  const _kept: Kept<${held}> = ${fn}At;`,
+        ]
+      : [`  const _kept: Kept<${held}> = ${keptAt};`]),
+    ...reach,
+    `  if (${at}[${last}] !== undefined) return ${at}[${last}];`,
+    ...k.body,
+    `  const _made = ${k.made};`,
+    `  ${at}[${last}] = _made;`,
+    "  return _made;",
+    "}",
+  ].join("\n");
+}
+
+/** A read of the kept definition `made`: a value kept for the board is read
+ * from its table, fetched once a run, and the function asked only for one
+ * not yet made. */
+function keptRead(fn: string, made: KeptDefinition, vs: readonly Val[], env: Env): Val {
   if (made.clues) env.readsClues.yes = true;
   const call = `${fn}(${made.board ? "" : "b, "}sp, ${made.clues ? "cl, " : ""}${vs.map((v) => v.code).join(", ")})`;
   // A value kept for the board is read from its table, fetched once a run,

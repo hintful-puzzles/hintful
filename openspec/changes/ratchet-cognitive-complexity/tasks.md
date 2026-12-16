@@ -1,7 +1,7 @@
 ## Next
 
-Task 2.4, at 49: 87 unsuppressed functions above 40, 408 above 25, tests
-counted (2026-12-15); start at the top of `npm run metrics`. Checking a split:
+Task 2.4, at 47: 69 unsuppressed functions above 40 (2026-12-16), tests
+counted; set the cap to 40 and lint, from the top. Checking a split:
 in `src/describe/`, diff `src/generated/` against HEAD's; a generator, every
 `gatePresets` preset's `newDesc` over many seeds, hashed, here and in a HEAD
 worktree; an input or a renderer, a trace of `interpretMove` results and hashed

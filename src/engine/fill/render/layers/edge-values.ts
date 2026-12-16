@@ -71,7 +71,6 @@ export function edgeWordsOf<C extends Clues<C>>(
   const wrong = new Set<number>();
   for (const m of mistakes) if (m.kind === "value") wrong.add(m.cell);
   const blank = cx.module.play?.blank;
-  const line = cx.play.primary;
   const lined = (v: number) => isLineValue(cx.play, v);
   for (const e of sp.edges) {
     // A line turned round is one the drag adds.
@@ -96,9 +95,22 @@ export function edgeWordsOf<C extends Clues<C>>(
       out[a] |= (v << (EDGE_VALUE_BITS * d)) | (flags << d);
     }
   }
+  outerSides(cx, shown, sp.cells, out);
+  return out;
+}
+
+/** Add to `out` the values on the sides no edge is on: the rim's wall, and
+ * the lines that leave the board. */
+function outerSides<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  shown: FillBoard<C>,
+  cells: Iterable<number>,
+  out: Int32Array,
+): void {
+  const { w, h } = shown;
   // The rim is a wall's on every side no edge is on.
   if (cx.rimWall !== 0)
-    for (const c of sp.cells)
+    for (const c of cells)
       for (const [d, [dx, dy]] of DIRS.entries()) {
         const x = (c % w) + dx;
         const y = Math.floor(c / w) + dy;
@@ -108,8 +120,7 @@ export function edgeWordsOf<C extends Clues<C>>(
   // A line that leaves the board does so by a side no edge is on.
   if (cx.ends !== null)
     for (const { cell, side } of exitsOn(cx.ends, shown))
-      out[cell] |= (line as number) << (EDGE_VALUE_BITS * side);
-  return out;
+      out[cell] |= (cx.play.primary as number) << (EDGE_VALUE_BITS * side);
 }
 
 /** The bits of square `(x, y)`'s edge word for the half-grid `cursor`: the
@@ -177,8 +188,6 @@ export function coveredSide(pal: FillPalette, edgeWord: number): number {
  * under it, every edge before any color so that one side's edge never cuts
  * across another at a turn. */
 export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay): void {
-  const piece = (f.chain >> PIECE_SHIFT) & CHAIN_FIELD;
-  const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
   const marks: {
     placed: { painter: EdgeValuePainter; slot: readonly number[] };
     d: number;
@@ -205,45 +214,9 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay):
       else tried?.painter.thin?.(f.dr, f.tile, d, COL_HINT_OUTLINE);
     }
     if (placed === undefined || f.tint & (1 << (TINT_INSIDE_SHIFT + d))) continue;
-    const bad =
-      f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
-    const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
-    const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
-    // The win flash lights a mark covering its squares, and the lines it
-    // runs along.
-    const tone =
-      placed.painter.covers || (f.litLines && isLineValue(play, v))
-        ? (((f.word >> TONE_SHIFT) & 3) as WinTone)
-        : 0;
-    const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
-    const dropped = (f.edgeWord & (1 << (EDGE_DROPPED_SHIFT + d))) !== 0;
-    // The number whose color the side takes: the line arriving from the
-    // number before is still that stretch's.
-    const chain =
-      !isLineValue(play, v) || piece === 0
-        ? 0
-        : d + 1 === arrives
-          ? (f.chain >> ARRIVES_COLOR_SHIFT) & CHAIN_FIELD
-          : piece;
-    const color =
-      added || dropped
-        ? pal.COL_STROKE + (dropped ? 1 : 0)
-        : tone
-          ? winSlot(tone)
-          : bad !== 0
-            ? COL_ERROR
-            : reasoned
-              ? COL_HINT_OUTLINE
-              : chain > 0
-                ? pal.COL_CHAIN + chain - 1
-                : line > 0
-                  ? pal.COL_TINT_LINE + line - 1
-                  : placed.slot[0];
+    const { color, edge } = sideInk(pal, f, play, { d, v, placed });
     marks.push({ placed, d, color, beside: beside(v), value: v });
-    // A lit line is edged as a colored one is, so the flash's pale lead
-    // reads on the square.
-    if (chain > 0 && !added && !dropped && bad === 0 && !reasoned)
-      edged.push({ painter: placed.painter, d });
+    if (edge) edged.push({ painter: placed.painter, d });
   }
   for (const { painter, d } of edged)
     painter.under?.(f.dr, f.tile, d, pal.COL_CHAIN_EDGE);
@@ -252,6 +225,60 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay):
   for (const { placed, d, color, beside } of marks)
     placed.painter.paint(f.dr, f.tile, d, color, beside, placed.slot);
   paintRunStart(f, play, marks);
+}
+
+/** The ink of value `v` on side `d` of the tile, drawn by `placed`, and
+ * whether it is edged as a colored line is. */
+function sideInk(
+  pal: FillPalette,
+  f: TileFrame,
+  play: FillPlay,
+  side: {
+    d: number;
+    v: number;
+    placed: { slot: readonly number[]; painter: EdgeValuePainter };
+  },
+): { color: number; edge: boolean } {
+  const { d, v, placed } = side;
+  const piece = (f.chain >> PIECE_SHIFT) & CHAIN_FIELD;
+  const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
+  const bad =
+    f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
+  const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
+  const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
+  // The win flash lights a mark covering its squares, and the lines it
+  // runs along.
+  const tone =
+    placed.painter.covers || (f.litLines && isLineValue(play, v))
+      ? (((f.word >> TONE_SHIFT) & 3) as WinTone)
+      : 0;
+  const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
+  const dropped = (f.edgeWord & (1 << (EDGE_DROPPED_SHIFT + d))) !== 0;
+  // The number whose color the side takes: the line arriving from the
+  // number before is still that stretch's.
+  const chain =
+    !isLineValue(play, v) || piece === 0
+      ? 0
+      : d + 1 === arrives
+        ? (f.chain >> ARRIVES_COLOR_SHIFT) & CHAIN_FIELD
+        : piece;
+  const color =
+    added || dropped
+      ? pal.COL_STROKE + (dropped ? 1 : 0)
+      : tone
+        ? winSlot(tone)
+        : bad !== 0
+          ? COL_ERROR
+          : reasoned
+            ? COL_HINT_OUTLINE
+            : chain > 0
+              ? pal.COL_CHAIN + chain - 1
+              : line > 0
+                ? pal.COL_TINT_LINE + line - 1
+                : placed.slot[0];
+  // A lit line is edged as a colored one is, so the flash's pale lead
+  // reads on the square.
+  return { color, edge: chain > 0 && !added && !dropped && bad === 0 && !reasoned };
 }
 
 /** The ring round the first square of a run of lines that run one way: a

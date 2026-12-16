@@ -159,6 +159,24 @@ export function numberRefusal(
   if (!full && s.gives !== "size" && s.brief !== true) return null;
   const v = numberOf(s, p);
   if (s.none !== undefined && v === NONE) return null;
+  return (
+    boundRefusal(s, v, p, cx) ??
+    (full ? crowdedRefusal(s, v, p, cx) : null) ??
+    leastRefusal(s, v, p, cx) ??
+    // A tier's bounds hold of the board a deal makes, which only a full ID's
+    // tier names.
+    (full ? tierRefusal(s, v, p, cx) : null)
+  );
+}
+
+/** Why number `s` cannot be `v` on board `p` whatever else it holds: past its
+ * range, or past what the board's size leaves room for. */
+function boundRefusal(
+  s: NumberSetting,
+  v: number,
+  p: BoardParams,
+  cx: SettingContext,
+): string | null {
   if (s.max === undefined) {
     if (v < s.min) return `${s.name} must be at least ${s.min}.`;
   } else if (v < s.min || v > s.max)
@@ -177,20 +195,41 @@ export function numberRefusal(
   const side = Math.min(p.w, p.h);
   if (s.atMost === "side" && v > side)
     return `${s.name} must be at most the shorter side, ${side}.`;
+  return null;
+}
+
+/** Why number `s` cannot be `v` on board `p` with the number it is crowded
+ * against at its value there. */
+function crowdedRefusal(
+  s: NumberSetting,
+  v: number,
+  p: BoardParams,
+  cx: SettingContext,
+): string | null {
   const { crowded } = s;
-  if (full && crowded !== undefined) {
-    const numbers = cx.deal.settings.filter(isNumber);
-    const other = (id: string) => {
-      const found = numbers.find((x) => x.id === id);
-      if (found === undefined) throw new Error(`settings: no number ${id}`);
-      return found;
-    };
-    const w = other(crowded.with);
-    const at = numberOf(w, p);
-    const most = crowded.most[String(at)];
-    if (most !== undefined && v * numberOf(other(crowded.by), p) > most)
-      return `With ${w.name.toLowerCase()} at ${at}, a board can have at most ${most} ${crowded.what}.`;
-  }
+  if (crowded === undefined) return null;
+  const numbers = cx.deal.settings.filter(isNumber);
+  const other = (id: string) => {
+    const found = numbers.find((x) => x.id === id);
+    if (found === undefined) throw new Error(`settings: no number ${id}`);
+    return found;
+  };
+  const w = other(crowded.with);
+  const at = numberOf(w, p);
+  const most = crowded.most[String(at)];
+  if (most !== undefined && v * numberOf(other(crowded.by), p) > most)
+    return `With ${w.name.toLowerCase()} at ${at}, a board can have at most ${most} ${crowded.what}.`;
+  return null;
+}
+
+/** Why number `s` cannot be `v` on board `p` under a variation it has on,
+ * named by the variation's setting. */
+function leastRefusal(
+  s: NumberSetting,
+  v: number,
+  p: BoardParams,
+  cx: SettingContext,
+): string | null {
   for (const [variation, bound] of Object.entries(s.least ?? {})) {
     const least = bound === "w" ? p.w : bound;
     if (variationsOf(p).includes(variation) && v < least) {
@@ -198,18 +237,26 @@ export function numberRefusal(
       return `${s.name} must be at least ${least} with ${(by?.name ?? variation).toLowerCase()}.`;
     }
   }
-  // A tier's bounds hold of the board a deal makes, which only a full ID's
-  // tier names.
-  if (full)
-    for (const t of s.tiers ?? [])
-      if (
-        t.tier === p.diff &&
-        ((t.min !== undefined && v < t.min) || (t.under === "area" && v >= area))
-      )
-        return noSuchTier(
-          `${puzzleWords(cx, p)} with ${wordsOf(s, v, p) ?? `${s.name} ${v}`}`,
-          cx.tiers[t.tier],
-        );
+  return null;
+}
+
+/** Why board `p`, with number `s` at `v`, has no such tier as it names. */
+function tierRefusal(
+  s: NumberSetting,
+  v: number,
+  p: BoardParams,
+  cx: SettingContext,
+): string | null {
+  const area = p.w * p.h;
+  for (const t of s.tiers ?? [])
+    if (
+      t.tier === p.diff &&
+      ((t.min !== undefined && v < t.min) || (t.under === "area" && v >= area))
+    )
+      return noSuchTier(
+        `${puzzleWords(cx, p)} with ${wordsOf(s, v, p) ?? `${s.name} ${v}`}`,
+        cx.tiers[t.tier],
+      );
   return null;
 }
 

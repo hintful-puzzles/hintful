@@ -590,6 +590,51 @@ export function numberInput<
     if (n > 0 && !holds(c)) return null;
     return typeInto(b, fillUi, c, n);
   }
+  /**
+   * What the board's layers above its cells make of an input, or `PASS` where
+   * none takes it: a pointer's, a carried piece's, a feature's slot, a
+   * header's drag, a selection, a divider or a cycle's sweep, and a clue
+   * marked done. `onRaised` says the press is on a raised value's top, which
+   * marks no clue done.
+   */
+  const takenFirst = (
+    b: FillBoard<C>,
+    fillUi: FillUi,
+    ds: D,
+    p: Point,
+    raw: number,
+    onRaised: boolean,
+  ): ReturnType<NumberInput<C, D>["interpretMove"]> | typeof PASS => {
+    const button = stripModifiers(raw);
+    const pointed =
+      pointing === null ? PASS : pointing.interpret(b, fillUi, ds, p, button);
+    if (pointed !== PASS) return pointed;
+    const carried = carry === null ? PASS : carry.interpret(b, fillUi, ds, p, button);
+    if (carried !== PASS) return carried;
+    // A board of features is played on its slots; a key that marks a clue
+    // done is the mark's.
+    if (features !== null && !(done?.isKey(raw) ?? false)) {
+      const made = features.interpret(b, fillUi, ds, p, raw);
+      if (made !== PASS) return made;
+    }
+    // A press on a label is a header drag's, and so is the drag after it;
+    // Shift and an arrow moves a line.
+    if (ordered) {
+      const headed = reordering(b, fillUi, ds, p, raw);
+      if (headed !== PASS) return headed;
+    }
+    if (selection !== null) {
+      const selected = selection.interpret(b, fillUi, ds, p, button);
+      if (selected !== PASS) return selected;
+    }
+    const ruledOrSwept =
+      dividerPress(b, ds, p, button) ??
+      cycleDragging?.drag(b, fillUi, ds, p, button) ??
+      null;
+    if (ruledOrSwept !== null) return ruledOrSwept;
+    if (done !== null && !onRaised) return markingDone(done, b, fillUi, ds, p, raw);
+    return PASS;
+  };
   const input: NumberInput<C, D> = {
     done,
     along,
@@ -604,42 +649,14 @@ export function numberInput<
     interpretMove(b, fillUi, ds, p, raw) {
       const ui = noteTaking(fillUi);
       const button = stripModifiers(raw);
-      const pointed =
-        pointing === null ? PASS : pointing.interpret(b, fillUi, ds, p, button);
-      if (pointed !== PASS) return pointed;
-      const carried = carry === null ? PASS : carry.interpret(b, fillUi, ds, p, button);
-      if (carried !== PASS) return carried;
-      // A board of features is played on its slots; a key that marks a clue
-      // done is the mark's.
-      if (features !== null && !(done?.isKey(raw) ?? false)) {
-        const made = features.interpret(b, fillUi, ds, p, raw);
-        if (made !== PASS) return made;
-      }
       // A press on a raised value's top is its cell's, wherever it is drawn:
       // over a neighbor's square or a clue beside the grid.
       const raisedAt =
         fillUi.raised === true && (button === LEFT_BUTTON || button === RIGHT_BUTTON)
           ? raisedPressed(b, ds, p)
           : null;
-      // A press on a label is a header drag's, and so is the drag after it;
-      // Shift and an arrow moves a line.
-      if (ordered) {
-        const headed = reordering(b, fillUi, ds, p, raw);
-        if (headed !== PASS) return headed;
-      }
-      if (selection !== null) {
-        const selected = selection.interpret(b, fillUi, ds, p, button);
-        if (selected !== PASS) return selected;
-      }
-      const ruledOrSwept =
-        dividerPress(b, ds, p, button) ??
-        cycleDragging?.drag(b, fillUi, ds, p, button) ??
-        null;
-      if (ruledOrSwept !== null) return ruledOrSwept;
-      if (done !== null && raisedAt === null) {
-        const marked = markingDone(done, b, fillUi, ds, p, raw);
-        if (marked !== PASS) return marked;
-      }
+      const taken = takenFirst(b, fillUi, ds, p, raw, raisedAt !== null);
+      if (taken !== PASS) return taken;
       // Nothing on a board of features is selected or typed into.
       if (features !== null) return null;
       const at = raisedAt ?? geometry.pointerTarget(b, ds, p, ui);

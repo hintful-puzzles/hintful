@@ -2191,21 +2191,7 @@ export function positionPlayBlock(
   const { play } = json;
   if (play === undefined) return [];
   checkGestures(json, applied, play.gestures, moves);
-  const { grid, cells } = json.space;
-  const list = cells === undefined ? null : listSize(cells, json);
-  if (list === null && (grid === undefined || grid.w === grid.h))
-    throw new CompileError("play: a grid with a width and a height of its own");
-  const sums = grid === undefined ? null : gridSums(grid, json, settings);
-  const w = grid === undefined ? undefined : json.sizes[grid.w];
-  const h = grid === undefined ? undefined : json.sizes[grid.h];
-  if (
-    list === null &&
-    sums === null &&
-    (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
-  )
-    throw new CompileError("play: a width and height in steps of 1");
-  if (list !== null && play.noTranspose !== undefined)
-    throw new CompileError("play noTranspose: a list board is never turned");
+  const size = playSize(json, settings);
   const { tiers: byTier, dealt, ...bounds } = play.bounds ?? {};
   if (byTier !== undefined)
     throw new CompileError(
@@ -2262,24 +2248,16 @@ export function positionPlayBlock(
     planner !== undefined && ("slides" in planner || "stages" in planner)
       ? planner.layer
       : undefined;
-  // A retired letter is one an old ID may still hold, so no setting takes it.
-  const unused = Object.entries(json.unusedLetters ?? {}).map(([letter, after]) => {
-    if (after !== "size")
-      throw new CompileError(
-        `unusedLetters: ${letter} after a tier, which a planning game writes last`,
-      );
-    if (settings.some((s) => "letter" in s && s.letter === letter))
-      throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
-    return letter;
-  });
+  const unused = retiredLetters(json, settings);
   const rolls = rollsOf(applied);
   const sized = sizeOf(boardJson(json), true);
   const boardOf = (b: string) => {
     const { board, diff } = boardTier(b, tiers);
     return { ...sized(board), ...(diff === 0 ? {} : { diff }) };
   };
+  // A field left undefined is left out of the JSON.
   const out = {
-    size: list ?? sums ?? { w, h },
+    size,
     ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
     ...(dealt === undefined || Object.keys(dealt).length === 0 ? {} : { dealt }),
     settings,
@@ -2295,24 +2273,58 @@ export function positionPlayBlock(
     gesture,
     ...(wrap === true ? { wrap } : {}),
     draw: drawOf(draw, applied),
-    ...(noMistakes === undefined ? {} : { noMistakes }),
-    ...(noTranspose === undefined ? {} : { noTranspose }),
-    ...(waits === undefined ? {} : { waits }),
-    ...(losses === undefined ? {} : { losses }),
-    ...(limit === undefined ? {} : { limit }),
-    ...(score === undefined ? {} : { score }),
-    ...(left === undefined ? {} : { left }),
-    ...(shuffles === undefined ? {} : { shuffles }),
-    ...(places === undefined ? {} : { places }),
+    noMistakes,
+    noTranspose,
+    waits,
+    losses,
+    limit,
+    score,
+    left,
+    shuffles,
+    places,
     ...(unused.length === 0 ? {} : { unused }),
     ...(tiers === null ? {} : { tiers }),
     id,
     ...(rolls === null ? {} : { rolls }),
-    ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
+    hintMarks: play.hintMarks,
   };
   return [
     "/** What the engine builds the game from, beside its rules. */",
     `export const play = ${JSON.stringify(out)} as const;`,
     "",
   ];
+}
+
+/** The size of a planning game's board: its list, its grid's sums, or its
+ * width and height. */
+function playSize(json: PlanningJson, settings: readonly SettingOut[]) {
+  const { grid, cells } = json.space;
+  const list = cells === undefined ? null : listSize(cells, json);
+  if (list === null && (grid === undefined || grid.w === grid.h))
+    throw new CompileError("play: a grid with a width and a height of its own");
+  const sums = grid === undefined ? null : gridSums(grid, json, settings);
+  const w = grid === undefined ? undefined : json.sizes[grid.w];
+  const h = grid === undefined ? undefined : json.sizes[grid.h];
+  if (
+    list === null &&
+    sums === null &&
+    (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
+  )
+    throw new CompileError("play: a width and height in steps of 1");
+  if (list !== null && json.play?.noTranspose !== undefined)
+    throw new CompileError("play noTranspose: a list board is never turned");
+  return list ?? sums ?? { w, h };
+}
+
+/** The letters an old ID may still hold, retired, so no setting takes one. */
+function retiredLetters(json: PlanningJson, settings: readonly SettingOut[]): string[] {
+  return Object.entries(json.unusedLetters ?? {}).map(([letter, after]) => {
+    if (after !== "size")
+      throw new CompileError(
+        `unusedLetters: ${letter} after a tier, which a planning game writes last`,
+      );
+    if (settings.some((s) => "letter" in s && s.letter === letter))
+      throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
+    return letter;
+  });
 }

@@ -424,6 +424,156 @@ function compared(base: readonly number[], work: readonly number[]): string {
   return `${giga(b)} / ${giga(w)} G (±${giga(noise / 2)}) ${change}`;
 }
 
+interface Trees {
+  readonly baseline: string;
+  readonly working: string;
+}
+
+/** One counted run of a kind in a tree's bundle, over the game's list. */
+type Run = (bundle: string, kind: string) => ReturnType<typeof counted>;
+
+/** The boards either tree refuses to walk, each with why. */
+async function refusedIn(
+  trees: Trees,
+  game: string,
+  run: Run,
+): Promise<Map<string, string>> {
+  const refused = new Map<string, string>();
+  for (const [name, bundle] of Object.entries(trees)) {
+    console.error(`${game}: warm-up in the ${name} tree`);
+    const { out } = await run(bundle, "walk");
+    for (const [id, why] of Object.entries(out.refused ?? {}))
+      refused.set(id, `${name} refuses it: ${why}`);
+  }
+  return refused;
+}
+
+/** Each tree's counts over `rounds` rounds, the trees taking turns to go
+ * first, each net of a run that does nothing. */
+async function measured(
+  trees: Trees,
+  game: string,
+  rounds: number,
+  run: Run,
+): Promise<Record<keyof Trees, Side>> {
+  const empty = (): Side => ({
+    walk: [],
+    walkCycles: [],
+    deal: [],
+    steps: 0,
+    rungs: {},
+    tries: null,
+    dealTries: null,
+    unsolved: [],
+  });
+  const sides: Record<keyof Trees, Side> = {
+    baseline: empty(),
+    working: empty(),
+  };
+  for (let r = 0; r < rounds; r++) {
+    const order = (
+      r % 2 === 0 ? ["baseline", "working"] : ["working", "baseline"]
+    ) as (keyof Trees)[];
+    for (const name of order) {
+      console.error(`${game}: round ${r + 1} of ${rounds}, ${name} tree`);
+      const bundle = trees[name];
+      const none = await run(bundle, "none");
+      const walk = await run(bundle, "walk");
+      const deal = await run(bundle, "deal");
+      const side = sides[name];
+      side.walk.push(walk.instructions - none.instructions);
+      side.walkCycles.push(walk.cycles - none.cycles);
+      side.deal.push(deal.instructions - none.instructions);
+      side.steps = walk.out.steps ?? 0;
+      side.rungs = walk.out.rungs ?? {};
+      side.tries = walk.out.tries ?? null;
+      side.dealTries = deal.out.tries ?? null;
+      side.unsolved = walk.out.unsolved ?? [];
+    }
+  }
+  return sides;
+}
+
+/** The time lines of each menu board of `game` the run asks for, of `all`:
+ * its walks' and its deals'. */
+async function menuTimes(
+  trees: Trees,
+  game: string,
+  args: Args,
+  all: readonly string[],
+): Promise<string[]> {
+  const times: string[] = [];
+  const one = path.join(scratch, `${game}-menu.json`);
+  const env = { COST_GAME: game, COST_LIST: one, COST_SEEDS: String(args.times) };
+  const unknown = args.only.filter((encoded) => !all.includes(encoded));
+  if (unknown.length > 0)
+    usage(`${game} has no menu board ${unknown.join(", ")}: ${all.join(", ")}`);
+  const menu = args.only.length > 0 ? args.only : all;
+  console.error(
+    `${game}: timing ${menu.length} menu boards' deals on ${args.times} seeds`,
+  );
+  // A process a board, so that each reports as it ends, the kill is one
+  // board's and not the menu's, and the trees meet the same load.
+  console.error(`${game}: dealing the boards walked for time`);
+  const walked = await counted(trees.baseline, {
+    COST_KIND: "list",
+    COST_GAMES: game,
+    COST_BOARDS: String(WALKS_TIMED),
+    COST_EVERY_SIZE: "1",
+  });
+  const walkIds = walked.out.boards?.[game] ?? [];
+  for (const [k, encoded] of menu.entries()) {
+    writeFileSync(
+      one,
+      JSON.stringify(walkIds.filter((id) => id.startsWith(`${encoded}:`))),
+    );
+    const walkEnv = { COST_GAME: game, COST_LIST: one };
+    const walkBase = await timed(trees.baseline, walkEnv, "timewalk");
+    const walkWork = await timed(trees.working, walkEnv, "timewalk");
+    const walkLines = timeLines("walk", walkBase.times ?? {}, walkWork.times ?? {});
+    console.error(walkLines.join("\n"));
+    times.push(...walkLines);
+    writeFileSync(one, JSON.stringify([`${encoded}:`]));
+    const base = await timed(trees.baseline, env);
+    const work = await timed(trees.working, env);
+    const timedLines = timeLines("deal", base.times ?? {}, work.times ?? {});
+    console.error(
+      `${game}: board ${k + 1} of ${menu.length}\n${timedLines.join("\n")}`,
+    );
+    times.push(...timedLines);
+  }
+  return times;
+}
+
+/** The report of one game: each figure of the two trees side by side, then
+ * what was timed, refused and left unsolved. */
+function gameReport(
+  game: string,
+  boards: number,
+  rounds: number,
+  { baseline: b, working: w }: Record<keyof Trees, Side>,
+  times: readonly string[],
+  refused: ReadonlyMap<string, string>,
+): string {
+  const tries = (n: number | null) => (n === null ? "–" : String(n));
+  return [
+    `${game} (${boards} boards, ${rounds} round${rounds === 1 ? "" : "s"})`,
+    `  walk instructions ${compared(b.walk, w.walk)}`,
+    `  walk cycles       ${compared(b.walkCycles, w.walkCycles)}`,
+    `  deal instructions ${compared(b.deal, w.deal)}, technique tries ${tries(b.dealTries)} / ${tries(w.dealTries)}`,
+    `  steps ${b.steps} / ${w.steps}, technique tries ${tries(b.tries)} / ${tries(w.tries)}` +
+      (b.unsolved.length + w.unsolved.length > 0
+        ? `, unsolved ${b.unsolved.length} / ${w.unsolved.length}`
+        : ""),
+    ...[rungLine(b.rungs, w.rungs) ?? []].flat(),
+    ...times,
+    ...[...refused].map(([id, why]) => `  refused ${id}: ${why}`),
+    // A walk left unsolved is a defect to open, so each is named.
+    ...b.unsolved.map((id) => `  unsolved in the baseline: ${id}`),
+    ...w.unsolved.map((id) => `  unsolved in the working tree: ${id}`),
+  ].join("\n");
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const { rounds, boards: boardsAnEntry, games } = args;
@@ -456,114 +606,16 @@ async function main(): Promise<void> {
       counted(bundle, { COST_KIND: kind, COST_GAME: game, COST_LIST: list });
 
     // The warm-up: what each tree refuses is walked in neither.
-    const refused = new Map<string, string>();
-    for (const [name, bundle] of Object.entries(trees)) {
-      console.error(`${game}: warm-up in the ${name} tree`);
-      const { out } = await run(bundle, "walk");
-      for (const [id, why] of Object.entries(out.refused ?? {}))
-        refused.set(id, `${name} refuses it: ${why}`);
-    }
+    const refused = await refusedIn(trees, game, run);
     ids = ids.filter((id) => !refused.has(id));
     writeFileSync(list, JSON.stringify(ids));
 
-    const empty = (): Side => ({
-      walk: [],
-      walkCycles: [],
-      deal: [],
-      steps: 0,
-      rungs: {},
-      tries: null,
-      dealTries: null,
-      unsolved: [],
-    });
-    const sides: Record<keyof typeof trees, Side> = {
-      baseline: empty(),
-      working: empty(),
-    };
-    for (let r = 0; r < rounds; r++) {
-      const order = (
-        r % 2 === 0 ? ["baseline", "working"] : ["working", "baseline"]
-      ) as ("baseline" | "working")[];
-      for (const name of order) {
-        console.error(`${game}: round ${r + 1} of ${rounds}, ${name} tree`);
-        const bundle = trees[name];
-        const none = await run(bundle, "none");
-        const walk = await run(bundle, "walk");
-        const deal = await run(bundle, "deal");
-        const side = sides[name];
-        side.walk.push(walk.instructions - none.instructions);
-        side.walkCycles.push(walk.cycles - none.cycles);
-        side.deal.push(deal.instructions - none.instructions);
-        side.steps = walk.out.steps ?? 0;
-        side.rungs = walk.out.rungs ?? {};
-        side.tries = walk.out.tries ?? null;
-        side.dealTries = deal.out.tries ?? null;
-        side.unsolved = walk.out.unsolved ?? [];
-      }
-    }
-    const { baseline: b, working: w } = sides;
-    const times: string[] = [];
-    if (args.times > 0) {
-      const one = path.join(scratch, `${game}-menu.json`);
-      const env = { COST_GAME: game, COST_LIST: one, COST_SEEDS: String(args.times) };
-      const all = [...new Set(dealt.out.menu?.[game] ?? [])];
-      const unknown = args.only.filter((encoded) => !all.includes(encoded));
-      if (unknown.length > 0)
-        usage(`${game} has no menu board ${unknown.join(", ")}: ${all.join(", ")}`);
-      const menu = args.only.length > 0 ? args.only : all;
-      console.error(
-        `${game}: timing ${menu.length} menu boards' deals on ${args.times} seeds`,
-      );
-      // A process a board, so that each reports as it ends, the kill is one
-      // board's and not the menu's, and the trees meet the same load.
-      console.error(`${game}: dealing the boards walked for time`);
-      const walked = await counted(trees.baseline, {
-        COST_KIND: "list",
-        COST_GAMES: game,
-        COST_BOARDS: String(WALKS_TIMED),
-        COST_EVERY_SIZE: "1",
-      });
-      const walkIds = walked.out.boards?.[game] ?? [];
-      for (const [k, encoded] of menu.entries()) {
-        writeFileSync(
-          one,
-          JSON.stringify(walkIds.filter((id) => id.startsWith(`${encoded}:`))),
-        );
-        const walkEnv = { COST_GAME: game, COST_LIST: one };
-        const walkBase = await timed(trees.baseline, walkEnv, "timewalk");
-        const walkWork = await timed(trees.working, walkEnv, "timewalk");
-        const walkLines = timeLines("walk", walkBase.times ?? {}, walkWork.times ?? {});
-        console.error(walkLines.join("\n"));
-        times.push(...walkLines);
-        writeFileSync(one, JSON.stringify([`${encoded}:`]));
-        const base = await timed(trees.baseline, env);
-        const work = await timed(trees.working, env);
-        const timedLines = timeLines("deal", base.times ?? {}, work.times ?? {});
-        console.error(
-          `${game}: board ${k + 1} of ${menu.length}\n${timedLines.join("\n")}`,
-        );
-        times.push(...timedLines);
-      }
-    }
-    const tries = (n: number | null) => (n === null ? "–" : String(n));
-    lines.push(
-      [
-        `${game} (${ids.length} boards, ${rounds} round${rounds === 1 ? "" : "s"})`,
-        `  walk instructions ${compared(b.walk, w.walk)}`,
-        `  walk cycles       ${compared(b.walkCycles, w.walkCycles)}`,
-        `  deal instructions ${compared(b.deal, w.deal)}, technique tries ${tries(b.dealTries)} / ${tries(w.dealTries)}`,
-        `  steps ${b.steps} / ${w.steps}, technique tries ${tries(b.tries)} / ${tries(w.tries)}` +
-          (b.unsolved.length + w.unsolved.length > 0
-            ? `, unsolved ${b.unsolved.length} / ${w.unsolved.length}`
-            : ""),
-        ...[rungLine(b.rungs, w.rungs) ?? []].flat(),
-        ...times,
-        ...[...refused].map(([id, why]) => `  refused ${id}: ${why}`),
-        // A walk left unsolved is a defect to open, so each is named.
-        ...b.unsolved.map((id) => `  unsolved in the baseline: ${id}`),
-        ...w.unsolved.map((id) => `  unsolved in the working tree: ${id}`),
-      ].join("\n"),
-    );
+    const sides = await measured(trees, game, rounds, run);
+    const times =
+      args.times > 0
+        ? await menuTimes(trees, game, args, [...new Set(dealt.out.menu?.[game] ?? [])])
+        : [];
+    lines.push(gameReport(game, ids.length, rounds, sides, times, refused));
     console.error(lines.at(-1));
   }
   const against =

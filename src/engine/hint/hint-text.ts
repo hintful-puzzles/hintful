@@ -188,6 +188,26 @@ export interface Conclusions {
   keep(values: readonly number[]): Words;
 }
 
+/** One value, said `word`, struck as `count` notes. One value struck from
+ * several cells is several notes: "the As". A lower-case letter (Group's
+ * elements) has no plural that reads as the letter, so it stays "the a". */
+function struckOne(word: string | ColorWord, count: number): Words {
+  const light = typeof word === "string" ? word : word.light;
+  // A value said with its own article (Subsets' "the empty set") says which
+  // mark it is after it.
+  if (light.startsWith("the "))
+    return wordsOf(
+      "the struck ",
+      mapWord(word, (s) => s.slice(4)),
+    );
+  // A set said by its members ("{B}") is a value, and takes none.
+  if (light.startsWith("{")) return wordsOf(word);
+  return wordsOf("the ", count > 1 && !/^[a-z]$/.test(light) ? plural(word) : word);
+}
+
+const plural = (w: string | ColorWord): string | ColorWord =>
+  mapWord(w, (s) => `${s}s`);
+
 /** The {@link Conclusions} of a game whose values print one way everywhere, in
  * its value vocabulary. A value struck in several cells is named once, in
  * its plural where it is the only one ("the 3s"). `be`
@@ -213,8 +233,6 @@ export function candidateConclusions(vocab: {
    * ghost"). */
   const thing = (n: number): string | ColorWord =>
     vocab.article === true ? mapWord(v(n), (w) => `${indefinite(w)} ${w}`) : v(n);
-  const plural = (w: string | ColorWord): string | ColorWord =>
-    mapWord(w, (s) => `${s}s`);
   return {
     cell,
     strike: ({ where, struck, pressed }) => {
@@ -241,26 +259,7 @@ export function candidateConclusions(vocab: {
             "the struck ",
             joinWords(values.length > ns.length ? words.map(plural) : words),
           );
-        // One value struck from several cells is several notes: "the As".
-        // A lower-case letter (Group's elements) has no plural that reads
-        // as the letter, so it stays "the a".
-        if (ns.length === 1) {
-          const word = words[0];
-          const light = typeof word === "string" ? word : word.light;
-          // A value said with its own article (Subsets' "the empty set")
-          // says which mark it is after it.
-          if (light.startsWith("the "))
-            return wordsOf(
-              "the struck ",
-              mapWord(word, (s) => s.slice(4)),
-            );
-          // A set said by its members ("{B}") is a value, and takes none.
-          if (light.startsWith("{")) return wordsOf(word);
-          return wordsOf(
-            "the ",
-            values.length > 1 && !/^[a-z]$/.test(light) ? plural(word) : word,
-          );
-        }
+        if (ns.length === 1) return struckOne(words[0], values.length);
         return joinWords(words);
       };
       // "Must go" is the necessity voice in the fewest words. A where that

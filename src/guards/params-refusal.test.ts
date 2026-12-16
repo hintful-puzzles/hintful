@@ -99,6 +99,15 @@ function refusals(files: Record<string, string>): {
       read(e.whenFalse, seen);
       return;
     }
+    // The first of several refusals that is one.
+    if (
+      ts.isBinaryExpression(e) &&
+      e.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+    ) {
+      read(e.left, seen);
+      read(e.right, seen);
+      return;
+    }
     if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) {
       out.push({ text: e.text, where: where(e) });
       return;

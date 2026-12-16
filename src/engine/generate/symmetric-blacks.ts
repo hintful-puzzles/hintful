@@ -46,6 +46,53 @@ export interface SymmetricBlacksOptions {
   setBlack(x: number, y: number, black: boolean): void;
 }
 
+/** A symmetry: how many images each square of the region has, and whether
+ * they are turned rather than mirrored. */
+interface Symmetry {
+  readonly degree: number;
+  readonly rotate: boolean;
+}
+
+const SYMMETRIES: Readonly<Record<number, Symmetry>> = {
+  [SYMM_NONE]: { degree: 1, rotate: false },
+  [SYMM_ROT2]: { degree: 2, rotate: true },
+  [SYMM_REF2]: { degree: 2, rotate: false },
+  [SYMM_ROT4]: { degree: 4, rotate: true },
+  [SYMM_REF4]: { degree: 4, rotate: false },
+};
+
+/** The size of the region of a `w` by `h` board that `s` copies over the
+ * rest. */
+function regionOf(w: number, h: number, s: Symmetry): { rw: number; rh: number } {
+  const wodd = w % 2 ? 1 : 0;
+  const hodd = h % 2 ? 1 : 0;
+  if (s.degree === 4)
+    return {
+      // Rotation's odd center is filled in at the end.
+      rw: Math.floor(w / 2) + (s.rotate ? 0 : wodd),
+      rh: Math.floor(h / 2) + hodd,
+    };
+  if (s.degree === 2) return { rw: w, rh: Math.floor(h / 2) + hodd };
+  return { rw: w, rh: h };
+}
+
+/** Square `(x, y)` and its images under `s`, itself first. */
+function imagesOf(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  s: Symmetry,
+): { xs: number[]; ys: number[] } {
+  const { rotate } = s;
+  if (s.degree === 4)
+    return {
+      xs: [x, w - 1 - (rotate ? y : x), rotate ? w - 1 - x : x, rotate ? y : w - 1 - x],
+      ys: [y, rotate ? x : y, h - 1 - y, h - 1 - (rotate ? x : y)],
+    };
+  return { xs: [x, rotate ? w - 1 - x : x], ys: [y, h - 1 - y] };
+}
+
 /**
  * Randomize black squares over the symmetry-reduced region, then
  * mirror/rotate the region over the whole board (upstream `set_blacks`).
@@ -54,49 +101,12 @@ export function placeSymmetricBlacks(opts: SymmetricBlacksOptions): void {
   const { w, h, blackpc, symm, rs, isBlack, setBlack } = opts;
   const wodd = w % 2 ? 1 : 0;
   const hodd = h % 2 ? 1 : 0;
-  let degree: number;
-  let rotate: boolean;
-  switch (symm) {
-    case SYMM_NONE:
-      degree = 1;
-      rotate = false;
-      break;
-    case SYMM_ROT2:
-      degree = 2;
-      rotate = true;
-      break;
-    case SYMM_REF2:
-      degree = 2;
-      rotate = false;
-      break;
-    case SYMM_ROT4:
-      degree = 4;
-      rotate = true;
-      break;
-    case SYMM_REF4:
-      degree = 4;
-      rotate = false;
-      break;
-    default:
-      throw new Error(`Unknown symmetry type ${symm}`);
-  }
+  const shape = SYMMETRIES[symm];
+  if (shape === undefined) throw new Error(`Unknown symmetry type ${symm}`);
+  const { degree, rotate } = shape;
   if (symm === SYMM_ROT4 && h !== w)
     throw new Error("4-fold symmetry unavailable without square grid");
-
-  let rw: number;
-  let rh: number;
-  if (degree === 4) {
-    rw = Math.floor(w / 2);
-    rh = Math.floor(h / 2);
-    if (!rotate) rw += wodd; // rotation's odd center is filled in at the end
-    rh += hodd;
-  } else if (degree === 2) {
-    rw = w;
-    rh = Math.floor(h / 2) + hodd;
-  } else {
-    rw = w;
-    rh = h;
-  }
+  const { rw, rh } = regionOf(w, h, shape);
 
   // Randomize the required region by rejection sampling.
   const nblack = Math.floor((rw * rh * blackpc) / 100);
@@ -118,19 +128,7 @@ export function placeSymmetricBlacks(opts: SymmetricBlacksOptions): void {
   if (symm === SYMM_NONE) return;
   for (let x = 0; x < rw; x++) {
     for (let y = 0; y < rh; y++) {
-      const xs: number[] = [x];
-      const ys: number[] = [y];
-      if (degree === 4) {
-        xs.push(w - 1 - (rotate ? y : x));
-        ys.push(rotate ? x : y);
-        xs.push(rotate ? w - 1 - x : x);
-        ys.push(h - 1 - y);
-        xs.push(rotate ? y : w - 1 - x);
-        ys.push(h - 1 - (rotate ? x : y));
-      } else {
-        xs.push(rotate ? w - 1 - x : x);
-        ys.push(h - 1 - y);
-      }
+      const { xs, ys } = imagesOf(x, y, w, h, shape);
       for (let i = 1; i < degree; i++) {
         setBlack(xs[i], ys[i], isBlack(xs[0], ys[0]));
       }

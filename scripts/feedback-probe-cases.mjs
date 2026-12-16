@@ -315,7 +315,7 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
-        within: "redrawTiles",
+        within: "tilesChanged",
         why: "a ringed square's ring is left behind when its step goes",
         find: " | (squares.has(c) ? 32 : 0)",
         replace: "",
@@ -327,7 +327,7 @@ export const MODULES = [
         replace: "prev === null ? values",
       },
       {
-        within: "redrawTiles",
+        within: "tilesChanged",
         why: "the cursor stays on a square it has left",
         find: "tone | (marked << 2) | (under ? 16 : 0)",
         replace: "tone | (marked << 2)",
@@ -2841,7 +2841,7 @@ export const MODULES = [
         replace: "false",
       },
       {
-        within: "numberRefusal",
+        within: "boundRefusal",
         why: "a region the size of the whole board is dealt",
         find: 'if (s.under === "area" && v >= area)',
         replace: 'if (s.under === "area" && v > area)',
@@ -2859,13 +2859,13 @@ export const MODULES = [
         replace: "v",
       },
       {
-        within: "numberRefusal",
+        within: "boundRefusal",
         why: "a block wider than the shorter side by one is dealt",
         find: 's.atMost === "side" && v > side',
         replace: 's.atMost === "side" && v > side + 1',
       },
       {
-        within: "numberRefusal",
+        within: "crowdedRefusal",
         why: "a board with one ball past a bound on its count is dealt",
         find: "v * numberOf(other(crowded.by), p) > most",
         replace: "v * numberOf(other(crowded.by), p) > most + 1",
@@ -2873,8 +2873,8 @@ export const MODULES = [
       {
         within: "numberRefusal",
         why: "a board past a bound on its count is dealt in a brief ID's params",
-        find: "if (full && crowded !== undefined) {",
-        replace: "if (false && crowded !== undefined) {",
+        find: "(full ? crowdedRefusal(",
+        replace: "(false ? crowdedRefusal(",
       },
       {
         within: "decimalSegment",
@@ -2943,7 +2943,7 @@ export const MODULES = [
         replace: "bounds: { min: s.min, max: s.max },",
       },
       {
-        within: "numberRefusal",
+        within: "boundRefusal",
         why: "a count leaves no square spare",
         find: "v > area - s.spare",
         replace: "v > area",
@@ -4912,7 +4912,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "paintEdgeValues",
+        within: "sideInk",
         why: "an arrow running left or up takes no piece's color",
         find: "!isLineValue(play, v) || piece === 0",
         replace: "v !== play.primary || piece === 0",
@@ -5197,13 +5197,13 @@ export const MODULES = [
         replace: "if (placed === undefined) continue;",
       },
       {
-        within: "paintEdgeValues",
+        within: "sideInk",
         why: "a claim's walls are ink, as if they were the region's end",
         find: "? pal.COL_TINT_LINE + line - 1",
         replace: "? placed.slot[0]",
       },
       {
-        within: "paintEdgeValues",
+        within: "sideInk",
         why: "a line a hint step reasons from is drawn as any line",
         find: "const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;",
         replace: "const reasoned = false;",
@@ -5847,10 +5847,10 @@ export const MODULES = [
     module: "src/engine/generate/symmetric-blacks.ts",
     cases: [
       {
-        within: "placeSymmetricBlacks",
+        within: "SYMMETRIES",
         why: "4-fold rotation places only the 2-fold image, breaking the symmetry",
-        find: "    case SYMM_ROT4:",
-        replace: "    case SYMM_MAX:",
+        find: "[SYMM_ROT4]: { degree: 4,",
+        replace: "[SYMM_ROT4]: { degree: 2,",
       },
     ],
   },
@@ -7132,9 +7132,9 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "edgeWordsOf",
+        within: "outerSides",
         why: "a line leaving the board is not drawn to its edge",
-        find: "out[cell] |= (line as number) << (EDGE_VALUE_BITS * side);",
+        find: "out[cell] |= (cx.play.primary as number) << (EDGE_VALUE_BITS * side);",
         replace: "out[cell] |= 0;",
       },
       {
@@ -8626,7 +8626,7 @@ export const MODULES = [
         replace: "false;",
       },
       {
-        within: "numberRefusal",
+        within: "leastRefusal",
         why: "a least that is the width holds nothing",
         find: 'const least = bound === "w" ? p.w : bound;',
         replace: 'const least = bound === "w" ? 0 : bound;',

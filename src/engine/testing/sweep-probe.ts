@@ -58,38 +58,9 @@ export function expectDragRepeatsThePress<S, U, D, T, M>(
   const verbs = declared as unknown as AnyVerbs;
   const sweep = verbs.sweep;
   if (!sweep) throw new Error(`${id} declares no sweep`);
-  const { geometry } = verbs;
   const b = probeBoard(game, id);
   const opening = b.live();
-  const ds = game.newDrawState(opening.state, b.tileSize);
-
-  // Every target a press reaches, with a point a press addresses it from: its
-  // `pointAt`, or for a mark that declares none the sample nearest the middle
-  // of where it was found.
-  const found = new Map<unknown, { t: unknown; from: Point[] }>();
-  const step = Math.max(1, Math.floor(b.tileSize / 8));
-  for (let x = 0; x < b.size.w; x += step)
-    for (let y = 0; y < b.size.h; y += step) {
-      const t = geometry.pointerTarget(opening.state, ds, { x, y }, opening.ui);
-      if (t === null) continue;
-      const entry = found.get(keyOf(t)) ?? { t, from: [] };
-      entry.from.push({ x, y });
-      found.set(keyOf(t), entry);
-    }
-  const middle = (from: Point[]): Point => {
-    const cx = from.reduce((sum, p) => sum + p.x, 0) / from.length;
-    const cy = from.reduce((sum, p) => sum + p.y, 0) / from.length;
-    return from.reduce((best, p) =>
-      Math.hypot(p.x - cx, p.y - cy) < Math.hypot(best.x - cx, best.y - cy) ? p : best,
-    );
-  };
-  const targets = [...found.values()].map(({ t, from }) => {
-    try {
-      return { t, at: geometry.pointAt(opening.state, ds, t, opening.ui) };
-    } catch {
-      return { t, at: middle(from) };
-    }
-  });
+  const targets = pressedTargets(game, b, verbs);
 
   const slots = (sweep.buttons ?? (["primary", "secondary"] as const)).filter(
     (s) => verbs[s],
@@ -132,38 +103,94 @@ export function expectDragRepeatsThePress<S, U, D, T, M>(
       0,
     );
 
-    let worked = false;
-    for (const { a, c } of pairs.slice(0, PAIRS_TRIED)) {
-      b.reset();
-      for (const key of first) b.m.processInput(0, 0, key);
-      const before = sweep.holds(b.live().state, a.t);
-      b.m.processInput(a.at.x, a.at.y, down);
-      const n = Math.max(
-        1,
-        Math.ceil(Math.hypot(c.at.x - a.at.x, c.at.y - a.at.y) / 4),
-      );
-      for (let i = 1; i <= n; i++)
-        b.m.processInput(
-          a.at.x + ((c.at.x - a.at.x) * i) / n,
-          a.at.y + ((c.at.y - a.at.y) * i) / n,
-          drag,
-        );
-      b.m.processInput(c.at.x, c.at.y, up);
-      const after = b.live().state;
-      const painted =
-        sweep.holds(after, a.t) !== before &&
-        sweep.holds(after, a.t) === sweep.holds(after, c.t);
-      if (!painted || b.moves() < 2) continue;
-      // The whole drag is one step of Undo, and one of Redo.
-      const made = b.moves();
-      b.m.undo();
-      expect(b.moves(), `${slot}: one Undo left part of the drag`).toBe(0);
-      b.m.redo();
-      expect(b.moves(), `${slot}: one Redo replayed part of the drag`).toBe(made);
-      worked = true;
-      break;
-    }
+    const worked = pairs
+      .slice(0, PAIRS_TRIED)
+      .some(({ a, c }) => draggedBoth(b, sweep, { first, slot, a, c, down, drag, up }));
     expect(worked, `${slot}: no drag between two like targets marked both`).toBe(true);
   }
   b.reset();
+}
+
+type ProbeBoard = ReturnType<typeof probeBoard>;
+
+/** A target, and a point a press addresses it from. */
+interface Pressed {
+  readonly t: unknown;
+  readonly at: Point;
+}
+
+/** Every target a press reaches on `b`'s opening, with a point a press
+ * addresses it from: its `pointAt`, or for a mark that declares none the
+ * sample nearest the middle of where it was found. */
+function pressedTargets(game: AnyGame, b: ProbeBoard, verbs: AnyVerbs): Pressed[] {
+  const { geometry } = verbs;
+  const opening = b.live();
+  const ds = game.newDrawState(opening.state, b.tileSize);
+  const found = new Map<unknown, { t: unknown; from: Point[] }>();
+  const step = Math.max(1, Math.floor(b.tileSize / 8));
+  for (let x = 0; x < b.size.w; x += step)
+    for (let y = 0; y < b.size.h; y += step) {
+      const t = geometry.pointerTarget(opening.state, ds, { x, y }, opening.ui);
+      if (t === null) continue;
+      const entry = found.get(keyOf(t)) ?? { t, from: [] };
+      entry.from.push({ x, y });
+      found.set(keyOf(t), entry);
+    }
+  const middle = (from: Point[]): Point => {
+    const cx = from.reduce((sum, p) => sum + p.x, 0) / from.length;
+    const cy = from.reduce((sum, p) => sum + p.y, 0) / from.length;
+    return from.reduce((best, p) =>
+      Math.hypot(p.x - cx, p.y - cy) < Math.hypot(best.x - cx, best.y - cy) ? p : best,
+    );
+  };
+  return [...found.values()].map(({ t, from }) => {
+    try {
+      return { t, at: geometry.pointAt(opening.state, ds, t, opening.ui) };
+    } catch {
+      return { t, at: middle(from) };
+    }
+  });
+}
+
+/** Whether a drag from `a` to `c` with the slot's button, on a fresh board,
+ * left both holding the press's result in more than one move; where it did,
+ * that one Undo takes the whole drag back, and one Redo replays it. */
+function draggedBoth(
+  b: ProbeBoard,
+  sweep: NonNullable<AnyVerbs["sweep"]>,
+  d: {
+    first: readonly number[];
+    slot: string;
+    a: Pressed;
+    c: Pressed;
+    down: number;
+    drag: number;
+    up: number;
+  },
+): boolean {
+  const { a, c, slot } = d;
+  b.reset();
+  for (const key of d.first) b.m.processInput(0, 0, key);
+  const before = sweep.holds(b.live().state, a.t);
+  b.m.processInput(a.at.x, a.at.y, d.down);
+  const n = Math.max(1, Math.ceil(Math.hypot(c.at.x - a.at.x, c.at.y - a.at.y) / 4));
+  for (let i = 1; i <= n; i++)
+    b.m.processInput(
+      a.at.x + ((c.at.x - a.at.x) * i) / n,
+      a.at.y + ((c.at.y - a.at.y) * i) / n,
+      d.drag,
+    );
+  b.m.processInput(c.at.x, c.at.y, d.up);
+  const after = b.live().state;
+  const painted =
+    sweep.holds(after, a.t) !== before &&
+    sweep.holds(after, a.t) === sweep.holds(after, c.t);
+  if (!painted || b.moves() < 2) return false;
+  // The whole drag is one step of Undo, and one of Redo.
+  const made = b.moves();
+  b.m.undo();
+  expect(b.moves(), `${slot}: one Undo left part of the drag`).toBe(0);
+  b.m.redo();
+  expect(b.moves(), `${slot}: one Redo replayed part of the drag`).toBe(made);
+  return true;
 }

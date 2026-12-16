@@ -19,7 +19,13 @@ import {
   ringTileFace,
 } from "../render/numbered-tile.ts";
 import { TileCache } from "../render/tile-cache.ts";
-import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
+import {
+  type Flash,
+  sweepStep,
+  WIN_NONE,
+  type WinTone,
+  winSlot,
+} from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
@@ -118,6 +124,60 @@ function crossedCells(
   return crossed;
 }
 
+/** A cell a frame repaints: the tile in it, whether the tile moves there,
+ * and whether the cursor is on it. */
+interface PaintedTile {
+  c: number;
+  value: number;
+  moving: boolean;
+  under: boolean;
+}
+
+/** Each cell's win tone, and the cells whose key changed or whose tile is
+ * disturbed: the ringed squares among them, and those not on a sliding line,
+ * which are painted. */
+function tilesChanged(
+  ds: PositionDrawState,
+  on: {
+    w: number;
+    h: number;
+    was: Layers[string];
+    values: Layers[string];
+    hole?: number;
+    crossed: ReadonlySet<number>;
+    onLine: ReadonlySet<number>;
+    cursorAt: Point | null;
+    flash: Flash;
+    marks: { ringed: Set<number>; outlined: Set<number>; squares: Set<number> };
+  },
+): { tones: WinTone[]; ringedSquares: number[]; painted: PaintedTile[] } {
+  const { w, h, was, values, hole, crossed, onLine, cursorAt, flash } = on;
+  const { ringed, outlined, squares } = on.marks;
+  const tones: WinTone[] = [];
+  const ringedSquares: number[] = [];
+  const painted: PaintedTile[] = [];
+  for (let c = 0; c < w * h; c++) {
+    const value = values[c];
+    const moving = was[c] !== value;
+    const disturbed = moving || crossed.has(c) || onLine.has(c);
+    const x = c % w;
+    const y = Math.floor(c / w);
+    const under = cursorAt?.x === x && cursorAt.y === y;
+    const tone = value === hole ? WIN_NONE : flash.win(sweepStep(x, y));
+    tones.push(tone);
+    const marked = (ringed.has(value) ? 1 : 0) | (outlined.has(value) ? 2 : 0);
+    const changed = ds.tiles.changed(
+      c,
+      disturbed ? MOVING : value,
+      tone | (marked << 2) | (under ? 16 : 0) | (squares.has(c) ? 32 : 0),
+    );
+    if ((changed || disturbed) && squares.has(c)) ringedSquares.push(c);
+    if ((changed || disturbed) && !onLine.has(c))
+      painted.push({ c, value, moving, under });
+  }
+  return { tones, ringedSquares, painted };
+}
+
 /** Paint the board of tiles `draw` describes, whose lines `sliding` says
  * slide, where they do. */
 export function redrawTiles<P extends Layers, B, M>(
@@ -165,30 +225,19 @@ export function redrawTiles<P extends Layers, B, M>(
     if (outlined.has(value)) outlineTileFace(dr, ts, at);
   };
 
-  const crossed = crossedCells(was, values, w, hole);
   const onLine = new Set(motion?.cells);
-  const tones: WinTone[] = [];
-  const ringedSquares: number[] = [];
-  const painted: { c: number; value: number; moving: boolean; under: boolean }[] = [];
-  for (let c = 0; c < w * h; c++) {
-    const value = values[c];
-    const moving = was[c] !== value;
-    const disturbed = moving || crossed.has(c) || onLine.has(c);
-    const x = c % w;
-    const y = Math.floor(c / w);
-    const under = cursorAt?.x === x && cursorAt.y === y;
-    const tone = value === hole ? WIN_NONE : flash.win(sweepStep(x, y));
-    tones.push(tone);
-    const marked = (ringed.has(value) ? 1 : 0) | (outlined.has(value) ? 2 : 0);
-    const changed = ds.tiles.changed(
-      c,
-      disturbed ? MOVING : value,
-      tone | (marked << 2) | (under ? 16 : 0) | (squares.has(c) ? 32 : 0),
-    );
-    if ((changed || disturbed) && squares.has(c)) ringedSquares.push(c);
-    if ((changed || disturbed) && !onLine.has(c))
-      painted.push({ c, value, moving, under });
-  }
+  const { tones, ringedSquares, painted } = tilesChanged(ds, {
+    w,
+    h,
+    was,
+    values,
+    hole,
+    crossed: crossedCells(was, values, w, hole),
+    onLine,
+    cursorAt,
+    flash,
+    marks: { ringed, outlined, squares },
+  });
   // A tile at rest is under one that crosses it.
   painted.sort((a, b) => Number(a.moving) - Number(b.moving));
 

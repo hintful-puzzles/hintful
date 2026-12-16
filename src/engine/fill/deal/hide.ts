@@ -297,6 +297,16 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
    */
   const hideUpTo = (clues: C, tier: number, forSearch = false): C | null => {
     if (kind === null) return clues;
+    const from = hiddenFrom(clues, tier);
+    if (from === null) return null;
+    const { shown, later } = readAt(clues, from, tier);
+    return keeping(clues, hideFromTo(clues, shown, later, from, tier, forSearch));
+  };
+  /**
+   * The tier a draw is hidden from on its way to `tier`, or `null` where the
+   * draw is thrown away.
+   */
+  const hiddenFrom = (clues: C, tier: number): number | null => {
     // A draw the asked tier does not finish the lowest does not either, and
     // the lowest's solve is the cheaper; the deal holds the board to the
     // asked tier once its clues are hidden. Asking the asked tier first cost
@@ -319,6 +329,18 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
       while (from <= tier && !finishes(clues, from)) from++;
       if (from > tier) return null;
     }
+    return from;
+  };
+  /**
+   * The clues shown before any is tried at `from`: those the ladder at `from`
+   * reads, where the board finishes without the rest, and whether clue `i` is
+   * of a kind only a tier above `from` reads.
+   */
+  const readAt = (
+    clues: C,
+    from: number,
+    tier: number,
+  ): { shown: number[]; later: (i: number) => boolean } => {
     let shown = allShown(clues);
     // A firing reads only the clues its bindings name, so the board finishes
     // without the clues the ladder never read; where a technique reads one
@@ -344,6 +366,20 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
         .flat(),
     );
     if (finishesWith(clues, pruned, from)) shown = pruned;
+    return { shown, later };
+  };
+  /**
+   * The clues of `shown` left after hiding at `from` and then at `tier`.
+   */
+  const hideFromTo = (
+    clues: C,
+    start: number[],
+    later: (i: number) => boolean,
+    from: number,
+    tier: number,
+    forSearch: boolean,
+  ): number[] => {
+    let shown = start;
     const lead = leaderOf(clues);
     const atFrom = (units: number[][]): number[][] =>
       units.filter((u) => !u.some(later));
@@ -378,7 +414,7 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
         if (finishesWith(clues, without, t)) shown = without;
       }
     }
-    return keeping(clues, shown);
+    return shown;
   };
   return {
     keeping,

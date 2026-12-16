@@ -60,7 +60,7 @@ export const squareAt = (i: number, { w }: { readonly w: number }): Point => ({
 });
 
 /** What each sort a callout marks is drawn as, by the sort's name. */
-type Drawn<State> = Readonly<Record<string, DrawnAs<State>>>;
+export type Drawn<State> = Readonly<Record<string, DrawnAs<State>>>;
 
 /** The words of `says`, each reference marking what `marks` gives it, drawn
  * as `drawn` draws its sort; a reference's `several` words where it marks

@@ -369,6 +369,27 @@ class Cited<C> {
   }
 }
 
+/** A neighbor of square `at` that a turning would strand, with the reasons
+ * each of its own ways is ruled out: a loop's squares go to `stripe`, and the
+ * sides it shares with `at` are the sentence's "it", so are not cited. */
+function strandedBy<C>(
+  f: Facts<C>,
+  at: number,
+  why: Extract<Step["because"][number]["why"], { kind: "neighbor" }>,
+  stripe: (t: number) => void,
+): Omit<Stranded, "acrossEdge"> {
+  const fit = new Cited(f);
+  let loops = 0;
+  for (const way of why.ways) {
+    if (way.why.kind === "loop") {
+      loops++;
+      for (const t of way.why.path) if (t !== why.at) stripe(t);
+    } else
+      for (const s of way.why.sides) if (f.neighbor(s.at, s.dir) !== at) fit.cite(s);
+  }
+  return { at: why.at, wires: f.wires[why.at], ...fit.fit(), loops };
+}
+
 /** The reasons `step` cites, as its sentence names them. Read before the step
  * is recorded, so each side's source is the one the board shows now. */
 function premisesOf<C>(f: Facts<C>, step: Step): Premises {
@@ -402,22 +423,8 @@ function premisesOf<C>(f: Facts<C>, step: Step): Premises {
       loop = true;
       for (const t of why.path) stripe(t);
     } else if (why.kind === "neighbor") {
-      // The sides it shares with the step's square are the sentence's "it".
-      const fit = new Cited(f);
-      let loops = 0;
-      for (const way of why.ways) {
-        if (way.why.kind === "loop") {
-          loops++;
-          for (const t of way.why.path) if (t !== why.at) stripe(t);
-        } else
-          for (const s of way.why.sides)
-            if (f.neighbor(s.at, s.dir) !== step.at) fit.cite(s);
-      }
       stranded.push({
-        at: why.at,
-        wires: f.wires[why.at],
-        ...fit.fit(),
-        loops,
+        ...strandedBy(f, step.at, why, stripe),
         acrossEdge: overEdge(why.at),
       });
     } else {

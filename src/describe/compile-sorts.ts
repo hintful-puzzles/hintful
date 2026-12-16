@@ -541,17 +541,7 @@ export interface Env {
    * each compiled once as an exported function of the module
    * (`keptDefinition`); `null` where nothing is kept. */
   kept: {
-    defs: Map<
-      string,
-      {
-        sort: Sort;
-        clues: boolean;
-        board: boolean;
-        code: string;
-        /** The maps a call fills, where a rung keeps it (`rungKept`). */
-        maps?: readonly string[];
-      }
-    >;
+    defs: Map<string, KeptDefinition>;
     /** The terms summed over a group (`linkedAggregate`), each compiled once
      * as a function of the module, by what it sums. */
     terms: Map<string, { fn: string; clues: boolean }>;
@@ -559,6 +549,18 @@ export interface Env {
      * inside a probe still needs. */
     used: Set<string>;
   } | null;
+}
+
+/** A definition kept for each argument, compiled once as an exported
+ * function of the module: its sort, whether it reads the clues, whether it is
+ * kept for the board rather than the marks, and its code. */
+export interface KeptDefinition {
+  sort: Sort;
+  clues: boolean;
+  board: boolean;
+  code: string;
+  /** The maps a call fills, where a rung keeps it (`rungKept`). */
+  maps?: readonly string[];
 }
 
 /** What a position's layer holds a value of (an element's, or the board's

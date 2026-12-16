@@ -18,6 +18,7 @@ import {
 } from "../../render/hint-mark.ts";
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type Clues, type FillBoard, spaceOf } from "../board.ts";
 import {
   elementAtPoint,
@@ -184,28 +185,8 @@ function decidedRectangles<C extends Clues<C>>(
   /** The value at half-grid point `(px, py)` once the step is placed. */
   const after = (px: number, py: number): number =>
     byPoint.get(`${px},${py}`)?.value ?? b.values[elementAtPoint(sp, { x: px, y: py })];
-  // The squares the edges open once the step is placed join, grouped, of
-  // those the step touches.
-  const parent = Int32Array.from({ length: w * h }, (_, i) => i);
-  const root = (c: number): number => {
-    while (parent[c] !== c) c = parent[c] = parent[parent[c]];
-    return c;
-  };
-  for (const e of sp.edges) {
-    const pt = pointOfElement(sp, e);
-    if (after(pt.x, pt.y) !== none) continue;
-    const [p, q] = squaresOfEdge(pt).map((s) => s.y * w + s.x);
-    parent[root(p)] = root(q);
-  }
-  const touched = new Set(
-    asked.flatMap((e) => squaresOfEdge(e).map((s) => root(s.y * w + s.x))),
-  );
-  const all = [...Array(w * h).keys()];
-  const groups = new Map<number, number[]>();
-  for (const c of all)
-    if (touched.has(root(c))) groups.set(root(c), [...(groups.get(root(c)) ?? []), c]);
   const out: { cells: MarkCell[]; edges: AskedEdge[] }[] = [];
-  for (const group of groups.values()) {
+  for (const group of touchedGroups(sp, b, asked, (pt) => after(pt.x, pt.y) === none)) {
     const xs = group.map((c) => c % w);
     const ys = group.map((c) => Math.floor(c / w));
     const [x0, x1, y0, y1] = [
@@ -214,22 +195,7 @@ function decidedRectangles<C extends Clues<C>>(
       Math.min(...ys),
       Math.max(...ys),
     ];
-    // Each edge of the rectangle, by its half-grid point, inside or a side.
-    const inside: string[] = [];
-    const sides: string[] = [];
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        if (x < x1) inside.push(`${2 * x + 2},${2 * y + 1}`);
-        if (y < y1) inside.push(`${2 * x + 1},${2 * y + 2}`);
-      }
-    for (let x = x0; x <= x1; x++) {
-      if (y0 > 0) sides.push(`${2 * x + 1},${2 * y0}`);
-      if (y1 < h - 1) sides.push(`${2 * x + 1},${2 * y1 + 2}`);
-    }
-    for (let y = y0; y <= y1; y++) {
-      if (x0 > 0) sides.push(`${2 * x0},${2 * y + 1}`);
-      if (x1 < w - 1) sides.push(`${2 * x1 + 2},${2 * y + 1}`);
-    }
+    const { inside, sides } = rectangleEdges(x0, x1, y0, y1, w, h);
     const at = (k: string) => k.split(",").map(Number) as [number, number];
     const own = new Set([...inside, ...sides]);
     const edges = asked.filter((e) => own.has(`${e.x},${e.y}`));
@@ -251,6 +217,65 @@ function decidedRectangles<C extends Clues<C>>(
     out.push({ cells, edges });
   }
   return out;
+}
+
+/** The squares the edges open (`open`, at an edge's half-grid point) join,
+ * grouped, of those an edge of `asked` touches. */
+function touchedGroups(
+  sp: GridSpace,
+  b: { w: number; h: number },
+  asked: readonly AskedEdge[],
+  open: (pt: Point) => boolean,
+): Iterable<number[]> {
+  const { w, h } = b;
+  const parent = Int32Array.from({ length: w * h }, (_, i) => i);
+  const root = (c: number): number => {
+    while (parent[c] !== c) c = parent[c] = parent[parent[c]];
+    return c;
+  };
+  for (const e of sp.edges) {
+    const pt = pointOfElement(sp, e);
+    if (!open(pt)) continue;
+    const [p, q] = squaresOfEdge(pt).map((s) => s.y * w + s.x);
+    parent[root(p)] = root(q);
+  }
+  const touched = new Set(
+    asked.flatMap((e) => squaresOfEdge(e).map((s) => root(s.y * w + s.x))),
+  );
+  const all = [...Array(w * h).keys()];
+  const groups = new Map<number, number[]>();
+  for (const c of all)
+    if (touched.has(root(c))) groups.set(root(c), [...(groups.get(root(c)) ?? []), c]);
+  return groups.values();
+}
+
+/** Each edge of the rectangle of squares from `(x0, y0)` to `(x1, y1)` on a
+ * `w` by `h` board, by its half-grid point, inside it or a side of it on the
+ * board. */
+function rectangleEdges(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  w: number,
+  h: number,
+): { inside: string[]; sides: string[] } {
+  const inside: string[] = [];
+  const sides: string[] = [];
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      if (x < x1) inside.push(`${2 * x + 2},${2 * y + 1}`);
+      if (y < y1) inside.push(`${2 * x + 1},${2 * y + 2}`);
+    }
+  for (let x = x0; x <= x1; x++) {
+    if (y0 > 0) sides.push(`${2 * x + 1},${2 * y0}`);
+    if (y1 < h - 1) sides.push(`${2 * x + 1},${2 * y1 + 2}`);
+  }
+  for (let y = y0; y <= y1; y++) {
+    if (x0 > 0) sides.push(`${2 * x0},${2 * y + 1}`);
+    if (x1 < w - 1) sides.push(`${2 * x1 + 2},${2 * y + 1}`);
+  }
+  return { inside, sides };
 }
 
 /** The hint pass over frame `frame`, its board as the drag would leave it

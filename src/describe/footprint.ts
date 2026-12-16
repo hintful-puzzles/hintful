@@ -215,66 +215,85 @@ function kindOf(e: Expr, scope: Scope, ctx: Ctx): Kind {
   switch (e.k) {
     case "num":
       return FIXED;
-    case "name": {
-      const bound = scope.get(e.name);
-      if (bound !== undefined) return bound;
-      const sort = SORT_NAMES[e.name];
-      if (sort !== undefined) return { k: "free", sort };
-      const def = ctx.env.defs.get(e.name);
-      if (def !== undefined) return definition(e.name, def, [], ctx);
-      // A size, `none`, a constant.
-      return FIXED;
-    }
-    case "set": {
-      const ks = e.elems.map((x) => kindOf(x, scope, ctx));
-      if (ks.every((k) => k.k === "fixed")) return FIXED;
-      if (ks.every((k) => k.k === "elems")) return union(ks);
-      if (ks.some((k) => k.k !== "fixed" && k.k !== "local")) throw new Whole();
-      return LOCAL;
-    }
+    case "name":
+      return nameKind(e.name, scope, ctx);
+    case "set":
+      return setKind(e.elems, scope, ctx);
     case "size":
     case "not":
     case "neg":
       return value(kindOf(e.of, scope, ctx));
-    case "bin": {
-      const a = kindOf(e.a, scope, ctx);
-      const b = kindOf(e.b, scope, ctx);
-      if (e.op === "in" || e.op === "notin") {
-        if (b.k === "group") return sameGroup(a, b, ctx);
-      } else if ((e.op === "=" || e.op === "!=") && b.k === "group" && a.k === "group")
-        return sameGroup(a, b, ctx);
-      // A set's members less some: still members of the first.
-      if (e.op === "-" && a.k === "elems") return a;
-      if (e.op === "-" && a.k === "free") return a;
-      return join(value(a), value(b));
-    }
+    case "bin":
+      return binKind(e, scope, ctx);
     case "quant": {
       const sc = binders(e.binders, scope, ctx);
       return value(kindOf(e.body, sc, ctx));
     }
-    case "agg": {
-      const sc = binders(e.binders, scope, ctx);
-      const w = e.where === null ? FIXED : value(kindOf(e.where, sc, ctx));
-      if (e.fn === "set" || e.fn === "the") {
-        // The members a comprehension keeps are its term's, or its binder's.
-        const last = e.binders[e.binders.length - 1];
-        const term =
-          e.term !== null
-            ? kindOf(e.term, sc, ctx)
-            : last === undefined
-              ? FIXED
-              : (sc.get(last.name) ?? FIXED);
-        if (term.k === "elems" || term.k === "free") return term;
-        return join(w, value(term));
-      }
-      const term = e.term === null ? FIXED : value(kindOf(e.term, sc, ctx));
-      return join(w, term);
-    }
+    case "agg":
+      return aggKind(e, scope, ctx);
     case "with":
       throw new Whole();
     case "call":
       return call(e.fn, e.args, scope, ctx);
   }
+}
+
+/** What name `name` is: a binder's, a sort's elements, a definition's value,
+ * or a size, `none` or a constant. */
+function nameKind(name: string, scope: Scope, ctx: Ctx): Kind {
+  const bound = scope.get(name);
+  if (bound !== undefined) return bound;
+  const sort = SORT_NAMES[name];
+  if (sort !== undefined) return { k: "free", sort };
+  const def = ctx.env.defs.get(name);
+  if (def !== undefined) return definition(name, def, [], ctx);
+  // A size, `none`, a constant.
+  return FIXED;
+}
+
+/** What a set written out member by member is. */
+function setKind(elems: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
+  const ks = elems.map((x) => kindOf(x, scope, ctx));
+  if (ks.every((k) => k.k === "fixed")) return FIXED;
+  if (ks.every((k) => k.k === "elems")) return union(ks);
+  if (ks.some((k) => k.k !== "fixed" && k.k !== "local")) throw new Whole();
+  return LOCAL;
+}
+
+/** What a binary operation is: a comparison of groups is read off the
+ * footprint, and a set less some is still members of the first. */
+function binKind(e: Extract<Expr, { k: "bin" }>, scope: Scope, ctx: Ctx): Kind {
+  const a = kindOf(e.a, scope, ctx);
+  const b = kindOf(e.b, scope, ctx);
+  if (e.op === "in" || e.op === "notin") {
+    if (b.k === "group") return sameGroup(a, b, ctx);
+  } else if ((e.op === "=" || e.op === "!=") && b.k === "group" && a.k === "group")
+    return sameGroup(a, b, ctx);
+  // A set's members less some: still members of the first.
+  if (e.op === "-" && a.k === "elems") return a;
+  if (e.op === "-" && a.k === "free") return a;
+  return join(value(a), value(b));
+}
+
+/** What an aggregate is: a comprehension keeps its term's members, or its
+ * binder's; any other is a value. */
+function aggKind(e: Extract<Expr, { k: "agg" }>, scope: Scope, ctx: Ctx): Kind {
+  const sc = binders(e.binders, scope, ctx);
+  const w = e.where === null ? FIXED : value(kindOf(e.where, sc, ctx));
+  if (e.fn === "set" || e.fn === "the") {
+    // The members a comprehension keeps are its term's, or its binder's.
+    const last = e.binders[e.binders.length - 1];
+    const term =
+      e.term !== null
+        ? kindOf(e.term, sc, ctx)
+        : last === undefined
+          ? FIXED
+          : (sc.get(last.name) ?? FIXED);
+    if (term.k === "elems" || term.k === "free") return term;
+    return join(w, value(term));
+  }
+  const term = e.term === null ? FIXED : value(kindOf(e.term, sc, ctx));
+  return join(w, term);
 }
 
 /** A value read off `k`: an element's index is a number the footprint

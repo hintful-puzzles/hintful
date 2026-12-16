@@ -28,7 +28,7 @@ import {
   rolePalette,
 } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
+import { CELL, type StepMarks, stepMarks } from "../contract/hint-words.ts";
 import type { Color, DrawTextOptions, Point, Rect } from "../contract/types.ts";
 import { drawRectCorners, glyphFont } from "../render/draw.ts";
 import { liveErrors } from "../render/live-errors.ts";
@@ -36,11 +36,11 @@ import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import { type RingClear, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, winSlot } from "../render/win-wave.ts";
-import type { ClueList } from "../solve/describe-runtime.ts";
-import { rulesOf } from "./answer.ts";
+import type { ClueList, GridSpace } from "../solve/describe-runtime.ts";
+import { type FillMistake, rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, spaceOf } from "./board.ts";
 import { elementAtPoint } from "./edge-target.ts";
-import type { FiringFillHint } from "./hint.ts";
+import type { FillTarget, FiringFillHint } from "./hint.ts";
 import {
   edgeToward,
   HUB_DIRS,
@@ -208,6 +208,135 @@ function linesOf(word: number): number {
   return lines;
 }
 
+/** The side of the square the keyboard cursor's blitter covers. */
+const cursorSide = (cursorRadius: number): number => cursorRadius * 2 + 1;
+
+/** Put back what the cursor last covered. */
+function liftCursor(dr: GameDrawing, own: HubsDraw, cursorRadius: number): void {
+  if (own.saved === null) return;
+  const side = cursorSide(cursorRadius);
+  const origin = { x: own.saved.x - cursorRadius, y: own.saved.y - cursorRadius };
+  dr.blitterLoad(own.blitter, origin);
+  dr.drawUpdate({ ...origin, w: side, h: side });
+  own.saved = null;
+}
+
+/** Draw the cursor at `at`, keeping what it covers. */
+function dropCursor(
+  dr: GameDrawing,
+  own: HubsDraw,
+  cursorRadius: number,
+  at: Point,
+): void {
+  const side = cursorSide(cursorRadius);
+  own.blitter ??= dr.blitterNew({ w: side, h: side });
+  const origin = { x: at.x - cursorRadius, y: at.y - cursorRadius };
+  dr.blitterSave(own.blitter, origin);
+  own.saved = at;
+  drawRectCorners(dr, at.x, at.y, cursorRadius - 1, COL_PURPLE_CURSOR);
+  dr.drawUpdate({ ...origin, w: side, h: side });
+}
+
+/** Flag each spoke drawn red: one that crosses another line, and one the
+ * check calls a mistake. Both ends of an edge drawn red repaint, so both
+ * halves come out red. */
+function flagWrong(
+  own: HubsDraw,
+  sp: GridSpace,
+  crossing: Uint8Array,
+  mistakes: readonly FillMistake[],
+): void {
+  own.wrong.clear();
+  const flag = (e: number): void => {
+    const a = sp.edgeEnds[2 * e];
+    const z = sp.edgeEnds[2 * e + 1];
+    for (let d = 0; d < 8; d++)
+      if (edgeToward(sp, a, d) === e) {
+        own.wrong.add(a, 1 << d);
+        own.wrong.add(z, 1 << (d ^ 4));
+      }
+  };
+  for (const e of sp.edges) if (crossing[e]) flag(e);
+  for (const m of mistakes) if (m.kind === "value") flag(m.cell);
+}
+
+/** The numbers a ring in `room` might reach. */
+function digitsIn(
+  w: number,
+  hubs: Hubs,
+  sp: GridSpace,
+  room: Rect,
+  ts: number,
+): Rect[] {
+  const out: Rect[] = [];
+  for (const c of sp.cells) {
+    if (hubs.numbers[c] === 0) continue;
+    const x = c % w;
+    const y = Math.floor(c / w);
+    if (!overlaps(room, { x: x * ts, y: y * ts, w: ts, h: ts })) continue;
+    const { origin, options } = numberText(x, y, ts);
+    out.push(textBox(origin, options, String(hubs.numbers[c])));
+  }
+  return out;
+}
+
+/** A line still to draw is ringed between the two hubs' rims, `a` and `z`,
+ * along direction `d`: a pill along an upright or level one, and a circle
+ * round the grid corner a diagonal crosses, which reaches into the corner's
+ * other squares. */
+function spokeRing(
+  own: HubsDraw,
+  w: number,
+  hubs: Hubs,
+  sp: GridSpace,
+  s: { a: number; z: number; d: number; ts: number; radius: number },
+): SpokeRing {
+  const { a, z, d, ts, radius } = s;
+  const x0 = a % w;
+  const y0 = Math.floor(a / w);
+  const x1 = z % w;
+  const y1 = Math.floor(z / w);
+  const from = { x: middleOf(x1, ts), y: middleOf(y1, ts) };
+  const to = { x: middleOf(x0, ts), y: middleOf(y0, ts) };
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  const { dx, dy } = HUB_DIRS[d];
+  if (dx !== 0 && dy !== 0) {
+    const half = ts * 0.3;
+    const room = {
+      x: Math.min(x0, x1) * ts,
+      y: Math.min(y0, y1) * ts,
+      w: 2 * ts,
+      h: 2 * ts,
+    };
+    const cxr = Math.max(x0, x1);
+    const cyr = Math.max(y0, y1);
+    for (const [ox, oy] of [
+      [x0, y1],
+      [x1, y0],
+    ])
+      own.hint.add(oy * w + ox, cornerBit(cxr > ox, cyr > oy));
+    const box = { x: mid.x - half, y: mid.y - half, w: 2 * half, h: 2 * half };
+    const avoid = digitsIn(w, hubs, sp, room, ts);
+    return { box, clear: { enclose: [], avoid }, room, from, to };
+  }
+  const along = ts - 2 * radius;
+  const across = ts * 0.3;
+  const bw = dx !== 0 ? along : across;
+  const bh = dx !== 0 ? across : along;
+  const box = { x: mid.x - bw / 2, y: mid.y - bh / 2, w: bw, h: bh };
+  // Clear of the squares' corners, which the diagonal pass owns.
+  const rw = dx !== 0 ? ts : ts - 2 * CORNER;
+  const rh = dx !== 0 ? ts - 2 * CORNER : ts;
+  const room = { x: mid.x - rw / 2, y: mid.y - rh / 2, w: rw, h: rh };
+  return {
+    box,
+    clear: { enclose: [], avoid: digitsIn(w, hubs, sp, room, ts) },
+    room,
+    from,
+    to,
+  };
+}
+
 export function hubsRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
@@ -277,18 +406,9 @@ export function hubsRender<C extends Clues<C>>(
       const sp = spaceOf(module, b);
       const hubs: Hubs = hubsOf(module, b);
       const cursorRadius = Math.floor(ts * 0.2);
-      const cursorSize = cursorRadius * 2 + 1;
 
       // Lift the cursor before anything else redraws under it.
-      if (own.saved !== null) {
-        const origin = {
-          x: own.saved.x - cursorRadius,
-          y: own.saved.y - cursorRadius,
-        };
-        dr.blitterLoad(own.blitter, origin);
-        dr.drawUpdate({ ...origin, w: cursorSize, h: cursorSize });
-        own.saved = null;
-      }
+      liftCursor(dr, own, cursorRadius);
 
       const shown = ui.cursor.visible && !flash.winning;
       const cx = Math.floor((ui.cursor.x + 1) / 3);
@@ -299,98 +419,12 @@ export function hubsRender<C extends Clues<C>>(
       const radius = ts / 3.5;
       const errors = errorsOf(b);
 
-      // Both ends of an edge drawn red repaint, so both halves come out red.
-      own.wrong.clear();
-      const flag = (e: number): void => {
-        const a = sp.edgeEnds[2 * e];
-        const z = sp.edgeEnds[2 * e + 1];
-        for (let d = 0; d < 8; d++)
-          if (edgeToward(sp, a, d) === e) {
-            own.wrong.add(a, 1 << d);
-            own.wrong.add(z, 1 << (d ^ 4));
-          }
-      };
-      for (const e of sp.edges) if (errors.crossing[e]) flag(e);
-      for (const m of mistakes ?? []) if (m.kind === "value") flag(m.cell);
-
-      // The numbers a ring might reach.
-      const digitsIn = (room: Rect): Rect[] => {
-        const out: Rect[] = [];
-        for (const c of sp.cells) {
-          if (hubs.numbers[c] === 0) continue;
-          const x = c % w;
-          const y = Math.floor(c / w);
-          if (!overlaps(room, { x: x * ts, y: y * ts, w: ts, h: ts })) continue;
-          const { origin, options } = numberText(x, y, ts);
-          out.push(textBox(origin, options, String(hubs.numbers[c])));
-        }
-        return out;
-      };
-
-      /** A line still to draw is ringed between the two hubs' rims, `a` and
-       * `z`, along direction `d`: a pill along an upright or level one, and
-       * a circle round the grid corner a diagonal crosses, which reaches
-       * into the corner's other squares. */
-      const spokeRing = (a: number, z: number, d: number): SpokeRing => {
-        const x0 = a % w;
-        const y0 = Math.floor(a / w);
-        const x1 = z % w;
-        const y1 = Math.floor(z / w);
-        const from = { x: middleOf(x1, ts), y: middleOf(y1, ts) };
-        const to = { x: middleOf(x0, ts), y: middleOf(y0, ts) };
-        const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-        const { dx, dy } = HUB_DIRS[d];
-        if (dx !== 0 && dy !== 0) {
-          const half = ts * 0.3;
-          const room = {
-            x: Math.min(x0, x1) * ts,
-            y: Math.min(y0, y1) * ts,
-            w: 2 * ts,
-            h: 2 * ts,
-          };
-          const cxr = Math.max(x0, x1);
-          const cyr = Math.max(y0, y1);
-          for (const [ox, oy] of [
-            [x0, y1],
-            [x1, y0],
-          ])
-            own.hint.add(oy * w + ox, cornerBit(cxr > ox, cyr > oy));
-          const box = { x: mid.x - half, y: mid.y - half, w: 2 * half, h: 2 * half };
-          return { box, clear: { enclose: [], avoid: digitsIn(room) }, room, from, to };
-        }
-        const along = ts - 2 * radius;
-        const across = ts * 0.3;
-        const bw = dx !== 0 ? along : across;
-        const bh = dx !== 0 ? across : along;
-        const box = { x: mid.x - bw / 2, y: mid.y - bh / 2, w: bw, h: bh };
-        // Clear of the squares' corners, which the diagonal pass owns.
-        const rw = dx !== 0 ? ts : ts - 2 * CORNER;
-        const rh = dx !== 0 ? ts - 2 * CORNER : ts;
-        const room = { x: mid.x - rw / 2, y: mid.y - rh / 2, w: rw, h: rh };
-        return { box, clear: { enclose: [], avoid: digitsIn(room) }, room, from, to };
-      };
-
-      // Flag both ends of each spoke the step decides, ringed as what the
-      // step asks of it, and each hub it reasons from.
-      own.hint.clear();
-      const rings: SpokeRing[] = [];
-      const marks = stepMarks(hint);
-      const targets = (hint?.highlights as FiringFillHint | undefined)?.targets ?? [];
-      for (const at of marks.of("ring", ASKED_EDGE)) {
-        const e = elementAtPoint(sp, at);
-        const want = targets.find((t) => elementAtPoint(sp, t) === e)?.value;
-        if (e < 0 || want === undefined) continue;
-        const a = sp.edgeEnds[2 * e];
-        const z = sp.edgeEnds[2 * e + 1];
-        const d = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => edgeToward(sp, a, k) === e) ?? 0;
-        const lines = isLineValue(play, want);
-        own.hint.add(a, lines ? 1 << d : markBit(d));
-        own.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
-        if (!lines || b.values[e] !== 0) continue;
-        rings.push(spokeRing(a, z, d));
-      }
-      for (const c of marks.of("outline", CELL))
-        own.hint.add(c.y * w + c.x, HUB_OUTLINE);
+      flagWrong(own, sp, errors.crossing, mistakes ?? []);
+      const rings = hintRings(own, b, hubs, sp, stepMarks(hint), {
+        targets: (hint?.highlights as FiringFillHint | undefined)?.targets ?? [],
+        ts,
+        radius,
+      });
 
       const held = ui.hubDrag ?? null;
       /** Hub `i`'s fill, border and number's ink, with `lines` drawn from it. */
@@ -518,20 +552,49 @@ export function hubsRender<C extends Clues<C>>(
 
       if (ts >= MIN_CORNER_TILE_SIZE) drawCorners(dr, own, hubs, b, ts, thick, rings);
 
-      if (shown) {
-        const at = {
+      if (shown)
+        dropCursor(dr, own, cursorRadius, {
           x: middleOf(cx, ts) + Math.trunc(cdx * ts * 0.4 * Math.SQRT1_2),
           y: middleOf(cy, ts) + Math.trunc(cdy * ts * 0.4 * Math.SQRT1_2),
-        };
-        own.blitter ??= dr.blitterNew({ w: cursorSize, h: cursorSize });
-        const origin = { x: at.x - cursorRadius, y: at.y - cursorRadius };
-        dr.blitterSave(own.blitter, origin);
-        own.saved = at;
-        drawRectCorners(dr, at.x, at.y, cursorRadius - 1, COL_PURPLE_CURSOR);
-        dr.drawUpdate({ ...origin, w: cursorSize, h: cursorSize });
-      }
+        });
     },
   };
+
+  /**
+   * Flag both ends of each spoke the step decides, ringed as what the step
+   * asks of it, and each hub it reasons from; the rings round the lines it
+   * asks for that are still to draw.
+   */
+  function hintRings(
+    own: HubsDraw,
+    b: FillBoard<C>,
+    hubs: Hubs,
+    sp: GridSpace,
+    marks: StepMarks,
+    at: { targets: readonly FillTarget[]; ts: number; radius: number },
+  ): SpokeRing[] {
+    const { targets } = at;
+    own.hint.clear();
+    const rings: SpokeRing[] = [];
+    for (const point of marks.of("ring", ASKED_EDGE)) {
+      const e = elementAtPoint(sp, point);
+      const want = targets.find((t) => elementAtPoint(sp, t) === e)?.value;
+      if (e < 0 || want === undefined) continue;
+      const a = sp.edgeEnds[2 * e];
+      const z = sp.edgeEnds[2 * e + 1];
+      const d = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => edgeToward(sp, a, k) === e) ?? 0;
+      const lines = isLineValue(play, want);
+      own.hint.add(a, lines ? 1 << d : markBit(d));
+      own.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
+      if (!lines || b.values[e] !== 0) continue;
+      rings.push(
+        spokeRing(own, b.w, hubs, sp, { a, z, d, ts: at.ts, radius: at.radius }),
+      );
+    }
+    for (const c of marks.of("outline", CELL))
+      own.hint.add(c.y * b.w + c.x, HUB_OUTLINE);
+    return rings;
+  }
 
   /** Redraw the box round each grid corner whose diagonal changed, which
    * keeps a diagonal continuous where four squares meet. */
