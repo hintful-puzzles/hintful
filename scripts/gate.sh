@@ -334,6 +334,15 @@ else
   step npx biome ci .
 fi
 
+# A function the change writes is held to 25 and one it edits to its own score,
+# under the tree-wide cap above. Only a role with a change set has a base to
+# compare with; CI's whole-tree run holds the cap alone. ~1s.
+if [ -n "$changed" ]; then
+  # shellcheck disable=SC2086 # newline-separated paths, no globs.
+  step_as "node scripts/checks/new-complexity.ts <the changed files>" \
+    node scripts/checks/new-complexity.ts $changed
+fi
+
 # The local-feedback corpus still APPLIES — not its result. ~0.2s, no tests run.
 #
 # `scripts/feedback-probe-cases.mjs` anchors each case on a verbatim excerpt of

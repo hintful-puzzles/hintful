@@ -43,6 +43,23 @@ when it is reached, and if the 25 step turns out to be mostly inherent
 shapes, the target is reconsidered with the owner, not quietly kept or
 dropped.
 
+**The ceiling stops at 40; new code is held to 25** (the owner,
+2026-12-16). At 40, 377 functions were above 25, spread over 26–40, and
+the splits above 40 landed their parts in that band: going on meant
+touching most of them for a number. So the tree-wide cap stays at 40, and
+`scripts/checks/new-complexity.ts`, a gate step over a commit's or push's
+changed files, holds a function the change writes to 25 and one it edits
+to its own score. A function is matched across the two versions by its
+header line, so a move keeps its score and a rename is a new function.
+Biome cannot scope a rule to a diff, and lints only files on disk under
+its config's globs, so the step copies both versions beside a config at 25.
+15 was weighed and refused: the evidence for any threshold is thin
+(Cognitive Complexity tracks reading time and rated difficulty, not
+correctness; Muñoz Barón et al., ESEM 2020), and below 25 this code's
+deduction and redraw branching would be split for the number. Length is
+the next lever: one study finds no classical complexity metric predicts an
+LLM's success once length is controlled for (arXiv 2602.07882).
+
 **The ratchet rule.** The ceiling equals the tree's highest unsuppressed
 score after every commit that touches a function at the top. A commit that
 splits the highest function lowers the ceiling in the same diff. This makes

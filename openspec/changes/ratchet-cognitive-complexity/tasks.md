@@ -1,18 +1,18 @@
 ## Next
 
-Waiting on the owner: no cap goes below 40 without their word (2026-12-16).
-Their question: whether to go on, and to what. At 40, 377 functions are
-above 25 (167 at 26–30, 121 at 31–35, 89 at 36–40); every split so far named
-a part, and the parts land in 26–40, so the count above 25 has not fallen.
-Checking a split, against a HEAD worktree: `src/describe/`, the
+Task 2.5: the length ratchet, from 617 toward 120 (2026-12-16: 103
+functions over 120, 49 over 200, 10 over 400; tests outside the rule).
+Complexity stops at 40 by the owner's word, with new code held to 25 by
+`scripts/checks/new-complexity.ts` (design.md); a split's parts obey it.
+Lint at the next value, split from the top, lower `maxLines` to the new
+highest. Checking a split, against a HEAD worktree: `src/describe/`, the
 `src/generated/` diff; a deal, each `gatePresets` preset's `newDesc` over
 many seeds, hashed; input or render, `interpretMove` results and hashed
-`RecordingDrawing` ops by `repaintDifferential` (plain and seeking a
-mistake), then Solve, undo and redo (Net's trace draws from entropy); a hint,
-each whole `HintStep` over the presets' boards. Plant a change to see the
-check move. `walk`, `call()`, `fillGame` and `positionHint` are suppressed
-for their changes (design.md). Run `node scripts/feedback-probe.mjs
---verify` before committing a split.
+`RecordingDrawing` ops by `repaintDifferential`, plain and seeking a
+mistake, then Solve, undo and redo; a hint, each whole `HintStep`. Plant
+a change to see the check move. `positionHint` and `fillGame` are left
+to their changes (design.md). Run `node scripts/feedback-probe.mjs
+--verify` before committing.
 
 ## 1. The two new rules
 
@@ -31,7 +31,8 @@ for their changes (design.md). Run `node scripts/feedback-probe.mjs
       inherent shapes, bring the target to the owner before going on.
 - [x] 2.6 `hint-deixis.test.ts` failed at HEAD: seven RELATIONAL phrases
       excused no row. `markRoles` now counts a step's marks from its words.
-- [ ] 2.5 The same at 25. Length and parameter caps reach 120 and 6.
+- [x] 2.7 Stop complexity at 40; hold new code to 25 (`new-complexity.ts`).
+- [ ] 2.5 Length and parameter caps reach 120 and 6.
 
 ## 3. Close
 
