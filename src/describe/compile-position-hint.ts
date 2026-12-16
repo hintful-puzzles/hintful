@@ -34,6 +34,7 @@ import {
   expect,
   NUM,
   Out,
+  type Sort,
   show,
   type Val,
 } from "./compile-sorts.ts";
@@ -171,6 +172,7 @@ const typeOf = (kind: FactKind): string =>
     : kind.map((w) => JSON.stringify(w)).join(" | ");
 
 type SayJson = HintJson["say"][number];
+type GestureJson = NonNullable<PlanningApplied["json"]["play"]>["gestures"][string];
 type PlannerJson = HintJson["planner"];
 type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
@@ -762,6 +764,24 @@ type GivenJson = Pick<SayJson, "marks" | "terms">;
 /** A term of an entry of `say` that is another step's clause. */
 type ClauseJson = GivenJson & { readonly step: string };
 
+/** What an entry of `say` is compiled in. */
+interface Speaking {
+  readonly game: string;
+  readonly marked: ReturnType<typeof markedOn>;
+  /** Whether the planner follows paths, so a step marks between them. */
+  readonly waiting: boolean;
+  /** The planner's facts that are one of several words, by name. */
+  readonly wordFacts: ReadonlyMap<string, readonly string[]>;
+  /** The moves of the pick the planner plans, its buttons', where it plans
+   * one. */
+  readonly buttons: readonly string[] | null;
+  /** The planner's facts that are places on a board of points, by name. */
+  readonly places: ReadonlyMap<string, string>;
+  readonly steps: readonly Step[];
+  readonly scope: Map<string, Val>;
+  readonly env: Env;
+}
+
 /** The step `entry` gives, as `step-voice.ts` is told it, its marks on what
  * stands on each cell, as `marked` says, or, where it is `waiting`, between
  * the path its ring is on and the one on each cell. */
@@ -769,21 +789,11 @@ function spoken(
   entry: SayJson,
   step: Step,
   where: string,
-  game: string,
-  marked: ReturnType<typeof markedOn>,
-  waiting: boolean,
-  /** The planner's facts that are one of several words, by name. */
-  wordFacts: ReadonlyMap<string, readonly string[]>,
-  /** The moves of the pick the planner plans, its buttons', where it plans
-   * one. */
-  buttons: readonly string[] | null,
-  /** The planner's facts that are places on a board of points, by name. */
-  places: ReadonlyMap<string, string>,
-  steps: readonly Step[],
-  scope: Map<string, Val>,
-  env: Env,
+  speaking: Speaking,
   out: Out,
 ): string {
+  const { game, marked, waiting, wordFacts, buttons, places, steps, scope, env } =
+    speaking;
   const term = (part: string, src: string): Val =>
     compileExpr(
       wordsRead(parsed(game, `${where} ${part}`, src), where, wordFacts, scope),
@@ -1100,6 +1110,22 @@ function undoBlock(applied: PlanningApplied): string[] {
   ];
 }
 
+/** The planner a description's hint runs, as the module writes it: the
+ * planner's own fields and those of the grid, and the planned move's fields
+ * that `say` reads, by the binder each gives, with the move's type. */
+interface PlannerTold {
+  readonly kind: PlannerName;
+  /** The pick whose buttons' moves it plans, where it plans one. */
+  readonly pick: GestureJson | null;
+  readonly buttons: readonly string[] | null;
+  readonly move: MoveBinders;
+  readonly told: object;
+  /** Fields of `told` that are functions of the grid, as their code. */
+  readonly ofTheGrid: readonly string[];
+  readonly binds: readonly { name: string; field: string; sort: Sort }[];
+  readonly type: string;
+}
+
 /** `planner`, `rungs` and `say`, or nothing where the description has no
  * `hint:`. `stepVoice` is the specifier the module imports
  * `step-voice.ts` by. */
@@ -1110,99 +1136,199 @@ export function positionHintBlock(
   env: Env,
   stepVoice: string,
 ): string[] {
-  const { game, hint } = applied.json;
+  const { hint } = applied.json;
   if (hint === undefined) return [];
-  const { planner, say } = hint;
-  const marked = markedOn(applied.json);
+  const { say } = hint;
+  const plan = plannerTold(applied, hint.planner, moves, env);
+  const facts = plannerFacts(applied, plan);
+  const speaking = speakingOf(applied, plan, facts, steps, env);
+  const lines = body(env, 1, (out) => {
+    for (const [i, entry] of say.entries())
+      sayEntry(speaking, plan.kind, { entry, i, last: i === say.length - 1 }, out);
+  });
+  const read = bound(
+    plan.binds.map(({ field }) => field),
+    bound(
+      facts.map(([name]) => name),
+      lines,
+      "  ",
+      "f",
+      "f_",
+    ),
+    "  ",
+  );
+  const rungs = [...new Set(say.map((s) => JSON.stringify(s.step)))];
+  const ringed = say.flatMap(
+    ({ step }) => steps.find((s) => s.id === step)?.ring ?? [],
+  );
+  const squares =
+    speaking.marked.squares === null
+      ? []
+      : [...new Set(ringed)].filter((sort) => sort !== speaking.marked.sort);
+  return [
+    ...undoBlock(applied),
+    ...(squares.length === 0
+      ? []
+      : [
+          "/** The sorts of a step's ring that are squares, and not tiles. */",
+          `export const squareSorts = ${JSON.stringify(squares)} as const;`,
+          "",
+        ]),
+    ...sayDeclarations({
+      plan,
+      facts,
+      rungs,
+      read,
+      places: speaking.places,
+      stepVoice,
+    }),
+  ];
+}
+
+/** The planner the hint names, checked against the description, with what
+ * the module tells the engine of it. */
+function plannerTold(
+  applied: PlanningApplied,
+  planner: PlannerJson,
+  moves: readonly MoveBinders[],
+  env: Env,
+): PlannerTold {
   // Each planner is the key that names its move.
   const kind = (Object.keys(PLANNER_FACTS) as PlannerName[]).find((k) => k in planner);
   if (kind === undefined) throw new CompileError("hint planner: no planner named");
   const named = (planner as Readonly<Record<string, unknown>>)[kind] as string;
-  const waiting = kind === "follows";
   // A pick plans the moves of its buttons, which bind its places alike.
-  const pick = applied.json.play?.gestures[named];
-  const buttons =
-    pick !== undefined && "pick" in pick ? Object.keys(pick.buttons) : null;
+  const pick = applied.json.play?.gestures[named] ?? null;
+  const buttons = pick !== null && "pick" in pick ? Object.keys(pick.buttons) : null;
   const move = plannedMove(moves, buttons?.[0] ?? named);
-  let told: object = planner;
-  /** Fields of `told` that are functions of the grid, as their code. */
-  let ofTheGrid: readonly string[] = [];
-  // The fields of the planned move that `say` reads, by the binder each gives,
-  // and its type.
-  let binds = [...move.sorts].map(([name, sort]) => ({ name, field: name, sort }));
-  let type = `Extract<Move, { move: ${JSON.stringify(move.name)} }>`;
+  const plain: PlannerTold = {
+    kind,
+    pick,
+    buttons,
+    move,
+    told: planner,
+    ofTheGrid: [],
+    binds: [...move.sorts].map(([name, sort]) => ({ name, field: name, sort })),
+    type: `Extract<Move, { move: ${JSON.stringify(move.name)} }>`,
+  };
+  return { ...plain, ...plannerFields({ applied, planner, moves, env, plain }) };
+}
+
+/** What a planner of each kind changes in `plain`, the planner told as it is
+ * with every binder of its move. */
+function plannerFields(c: {
+  applied: PlanningApplied;
+  planner: PlannerJson;
+  moves: readonly MoveBinders[];
+  env: Env;
+  plain: PlannerTold;
+}): Partial<PlannerTold> {
+  const { applied, planner, moves, env } = c;
+  const { move, binds, type } = c.plain;
   if ("toggles" in planner)
-    told = { ...planner, cell: toggledBy(applied, move, planner, env) };
-  else if ("homing" in planner) checkHoming(applied, move, planner);
+    return { told: { ...planner, cell: toggledBy(applied, move, planner, env) } };
+  if ("homing" in planner) checkHoming(applied, move, planner);
   else if ("untangles" in planner) checkUntangles(applied, planner);
-  else if ("follows" in planner) {
-    told = { ...planner, head: followsHead(applied, planner.follows) };
-    // A mark has none of them, and the facts say what both moves are of.
-    binds = [];
-    type = `${type} | { readonly wait: number; readonly on: number }`;
-  } else if ("slides" in planner) {
+  else if ("follows" in planner)
+    return {
+      told: { ...planner, head: followsHead(applied, planner.follows) },
+      // A mark has none of them, and the facts say what both moves are of.
+      binds: [],
+      type: `${type} | { readonly wait: number; readonly on: number }`,
+    };
+  else if ("slides" in planner) {
     const line = slidLine(applied, planner);
     // The player's slide has a way, which the compiled distance has not.
-    binds = binds
-      .filter(({ name }) => name === line)
-      .map((b) => ({ ...b, field: "slide" }));
-    type = "{ readonly slide: number; readonly by: number }";
-  } else if ("clears" in planner) {
-    told = { ...planner, cell: clearedBy(applied, moves, planner, env) };
-  } else if ("finishes" in planner) {
-    told = {
-      ...planner,
-      ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
+    return {
+      binds: binds
+        .filter(({ name }) => name === line)
+        .map((b) => ({ ...b, field: "slide" })),
+      type: "{ readonly slide: number; readonly by: number }",
     };
-  } else if ("reaches" in planner) {
-    told = { ...planner, ...reachedTubes(applied, moves, planner) };
-  } else if ("tours" in planner) {
-    told = { ...planner, ...toured(applied, moves, planner) };
-  } else if ("pushes" in planner) {
-    told = { ...planner, ...pushedBy(applied, move, planner) };
-  } else if ("gathers" in planner) {
-    told = { ...planner, ...gathered(applied, moves, planner) };
-  } else if ("folds" in planner) {
+  } else if ("clears" in planner)
+    return { told: { ...planner, cell: clearedBy(applied, moves, planner, env) } };
+  else if ("finishes" in planner)
+    return {
+      told: {
+        ...planner,
+        ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
+      },
+    };
+  else if ("reaches" in planner)
+    return { told: { ...planner, ...reachedTubes(applied, moves, planner) } };
+  else if ("tours" in planner)
+    return { told: { ...planner, ...toured(applied, moves, planner) } };
+  else if ("pushes" in planner)
+    return { told: { ...planner, ...pushedBy(applied, move, planner) } };
+  else if ("gathers" in planner)
+    return { told: { ...planner, ...gathered(applied, moves, planner) } };
+  else if ("folds" in planner) {
     const how = folded(applied, moves, planner, env);
-    told = { ...planner, ...how.told };
-    ofTheGrid = [`goal: ${how.goal}`];
-    type = `Extract<Move, { move: ${how.told.moves.map((m) => JSON.stringify(m)).join(" | ")} }>`;
+    return {
+      told: { ...planner, ...how.told },
+      ofTheGrid: [`goal: ${how.goal}`],
+      type: `Extract<Move, { move: ${how.told.moves.map((m) => JSON.stringify(m)).join(" | ")} }>`,
+    };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
-    told = rest;
-    ofTheGrid = [
-      `from: ${ofGrid(game, bareOf(env), "hint planner from", from, "cell")}`,
-    ];
+    return {
+      told: rest,
+      ofTheGrid: [
+        `from: ${ofGrid(applied.json.game, bareOf(env), "hint planner from", from, "cell")}`,
+      ],
+    };
   } else if ("stages" in planner) {
     const back = plannedMove(moves, stagedBack(applied, planner)).name;
-    type = `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(back)} }>`;
+    return {
+      type: `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(back)} }>`,
+    };
   } else {
     const how = journeysMove(applied);
-    told = how;
-    binds = binds
-      .filter(({ name }) => name === how.journeys.hold)
-      .map((b) => ({ ...b, field: "hold" }));
-    type = "{ readonly hold: number; readonly to: number }";
+    return {
+      told: how,
+      binds: binds
+        .filter(({ name }) => name === how.journeys.hold)
+        .map((b) => ({ ...b, field: "hold" })),
+      type: "{ readonly hold: number; readonly to: number }",
+    };
   }
+  return {};
+}
 
-  const facts: [string, FactKind][] = Object.entries(PLANNER_FACTS[kind]).map(
-    ([name, of]): [string, FactKind] =>
-      // The claim a rival springs is one of the description's, or none.
-      kind === "clears" && name === "springs"
-        ? [name, ["none", ...applied.deadEnds.map((c) => c.id)]]
-        : // The sign of a fold's button is one of the pick's.
-          kind === "folds" && name === "sign" && pick !== undefined && "pick" in pick
-          ? [name, Object.values(pick.buttons).map((b) => b.sign)]
-          : [name, of],
+/** What the planner says of each move, by name, with the words or sort of
+ * each. */
+function plannerFacts(
+  applied: PlanningApplied,
+  { kind, pick }: PlannerTold,
+): [string, FactKind][] {
+  return Object.entries(PLANNER_FACTS[kind]).map(([name, of]): [string, FactKind] =>
+    // The claim a rival springs is one of the description's, or none.
+    kind === "clears" && name === "springs"
+      ? [name, ["none", ...applied.deadEnds.map((c) => c.id)]]
+      : // The sign of a fold's button is one of the pick's.
+        kind === "folds" && name === "sign" && pick !== null && "pick" in pick
+        ? [name, Object.values(pick.buttons).map((b) => b.sign)]
+        : [name, of],
   );
+}
+
+/** What `say`'s entries are compiled in: the planned move's binders and the
+ * planner's facts in scope, the facts of words, and those of places. */
+function speakingOf(
+  applied: PlanningApplied,
+  plan: PlannerTold,
+  facts: readonly [string, FactKind][],
+  steps: readonly Step[],
+  env: Env,
+): Speaking {
   const wordFacts = new Map(
     facts.flatMap(([name, of]) =>
       typeof of === "string" ? [] : [[name, of] as const],
     ),
   );
   const scope: Map<string, Val> = new Map(
-    binds.map(({ name, field, sort }) => [name, { code: `v_${field}`, sort }]),
+    plan.binds.map(({ name, field, sort }) => [name, { code: `v_${field}`, sort }]),
   );
   const cell = elem("cell");
   const sorts = {
@@ -1214,7 +1340,7 @@ export function positionHintBlock(
   for (const [name, of] of facts) {
     if (scope.has(name))
       throw new CompileError(
-        `hint planner: ${name} is both a binder of ${move.name} and a fact`,
+        `hint planner: ${name} is both a binder of ${plan.move.name} and a fact`,
       );
     // Formulas have no words, and read no relation.
     if (typeof of === "string" && of !== "relation" && !isPlace(of))
@@ -1225,107 +1351,98 @@ export function positionHintBlock(
       typeof of === "string" && isPlace(of) ? [[name, of] as const] : [],
     ),
   );
-  const parted = wordFacts.get("part");
+  return {
+    game: applied.json.game,
+    marked: markedOn(applied.json),
+    waiting: plan.kind === "follows",
+    wordFacts,
+    buttons: plan.kind === "folds" ? plan.buttons : null,
+    places,
+    steps,
+    scope,
+    env,
+  };
+}
 
-  const lines = body(env, 1, (out) => {
-    say.forEach((entry, i) => {
-      const where = `hint say ${i} (${entry.step})`;
-      const last = i === say.length - 1;
-      const { part } = entry;
-      const guarded = entry.when !== undefined || part !== undefined;
-      if (last && guarded)
-        throw new CompileError(
-          `${where}: the last entry has no when or part, so every move has a step`,
-        );
-      if (!last && !guarded)
-        throw new CompileError(
-          `${where}: only the last entry has no when or part, or none after it is said`,
-        );
-      if (part !== undefined && !parted?.includes(part))
-        throw new CompileError(
-          `${where} part: ${part} is no part ${kind} gives (${(parted ?? []).join(", ") || "none"})`,
-        );
-      const step = steps.find((s) => s.id === entry.step);
-      if (step === undefined) throw new CompileError(`${where}: no such step`);
-      const said = () =>
-        spoken(
-          entry,
-          step,
-          where,
-          game,
-          marked,
-          waiting,
-          wordFacts,
-          kind === "folds" ? buttons : null,
-          places,
-          steps,
-          scope,
-          env,
-          out,
-        );
-      if (!guarded) {
-        out.emit(said());
-        return;
-      }
-      // The part is tested first, so a formula of another part's step is
-      // never computed.
-      if (part !== undefined) out.open(`if (f_part === ${JSON.stringify(part)}) {`);
-      if (entry.when !== undefined) {
-        const when = wordsRead(
-          parsed(game, `${where} when`, entry.when),
-          where,
-          wordFacts,
-          scope,
-        );
-        const holds = compileExpr(when, scope, env, out);
-        expect(holds, "bool", `${where} when`);
-        out.open(`if (${holds.code}) {`);
-      }
-      out.emit(said());
-      if (entry.when !== undefined) out.close();
-      if (part !== undefined) out.close();
-    });
-  });
-  const factNames = facts.map(([name]) => name);
-  const read = bound(
-    binds.map(({ field }) => field),
-    bound(factNames, lines, "  ", "f", "f_"),
-    "  ",
-  );
-  const text = read.join("\n");
-  const rungs = [...new Set(say.map((s) => JSON.stringify(s.step)))];
-  const said = rungs.join(" | ");
-  const ringed = say.flatMap(
-    ({ step }) => steps.find((s) => s.id === step)?.ring ?? [],
-  );
-  const squares =
-    marked.squares === null
-      ? []
-      : [...new Set(ringed)].filter((sort) => sort !== marked.sort);
+/** The statements one entry of `say` compiles to: its step, said where its
+ * part and its `when` hold. */
+function sayEntry(
+  s: Speaking,
+  kind: PlannerName,
+  at: { entry: SayJson; i: number; last: boolean },
+  out: Out,
+): void {
+  const { entry, last } = at;
+  const where = `hint say ${at.i} (${entry.step})`;
+  const { part } = entry;
+  const guarded = entry.when !== undefined || part !== undefined;
+  if (last && guarded)
+    throw new CompileError(
+      `${where}: the last entry has no when or part, so every move has a step`,
+    );
+  if (!last && !guarded)
+    throw new CompileError(
+      `${where}: only the last entry has no when or part, or none after it is said`,
+    );
+  const parted = s.wordFacts.get("part");
+  if (part !== undefined && !parted?.includes(part))
+    throw new CompileError(
+      `${where} part: ${part} is no part ${kind} gives (${(parted ?? []).join(", ") || "none"})`,
+    );
+  const step = s.steps.find((st) => st.id === entry.step);
+  if (step === undefined) throw new CompileError(`${where}: no such step`);
+  const said = () => spoken(entry, step, where, s, out);
+  if (!guarded) {
+    out.emit(said());
+    return;
+  }
+  // The part is tested first, so a formula of another part's step is
+  // never computed.
+  if (part !== undefined) out.open(`if (f_part === ${JSON.stringify(part)}) {`);
+  if (entry.when !== undefined) {
+    const when = wordsRead(
+      parsed(s.game, `${where} when`, entry.when),
+      where,
+      s.wordFacts,
+      s.scope,
+    );
+    const holds = compileExpr(when, s.scope, s.env, out);
+    expect(holds, "bool", `${where} when`);
+    out.open(`if (${holds.code}) {`);
+  }
+  out.emit(said());
+  if (entry.when !== undefined) out.close();
+  if (part !== undefined) out.close();
+}
+
+/** The module's planner, its rungs, the facts' type, and `say` around the
+ * statements `read`. */
+function sayDeclarations(c: {
+  plan: PlannerTold;
+  facts: readonly [string, FactKind][];
+  rungs: readonly string[];
+  read: readonly string[];
+  places: ReadonlyMap<string, string>;
+  stepVoice: string;
+}): string[] {
+  const { plan, stepVoice } = c;
+  const text = c.read.join("\n");
   return [
-    ...undoBlock(applied),
-    ...(squares.length === 0
-      ? []
-      : [
-          "/** The sorts of a step's ring that are squares, and not tiles. */",
-          `export const squareSorts = ${JSON.stringify(squares)} as const;`,
-          "",
-        ]),
     "/** The planner the engine runs for the hint, and what it reads. */",
-    ofTheGrid.length === 0
-      ? `export const planner = ${JSON.stringify(told)} as const;`
-      : `export const planner = { ...${JSON.stringify(told)} as const, ${ofTheGrid.join(", ")} };`,
+    plan.ofTheGrid.length === 0
+      ? `export const planner = ${JSON.stringify(plan.told)} as const;`
+      : `export const planner = { ...${JSON.stringify(plan.told)} as const, ${plan.ofTheGrid.join(", ")} };`,
     "",
     "/** The steps `say` gives, each a rung. */",
-    `export const rungs = [${rungs.join(", ")}] as const;`,
+    `export const rungs = [${c.rungs.join(", ")}] as const;`,
     "",
     "/** What the planner says of each move. */",
     "export interface PlannerFacts {",
-    ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
+    ...c.facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
-    `import type { StepClause as SaidStep${"relation" in PLANNER_FACTS[kind] ? ", Relation" : ""} } from "${stepVoice}";`,
-    ...(places.size === 0
+    `import type { StepClause as SaidStep${"relation" in PLANNER_FACTS[plan.kind] ? ", Relation" : ""} } from "${stepVoice}";`,
+    ...(c.places.size === 0
       ? []
       : [
           `import type { Crossing, Rational } from "${stepVoice.replace("hint/step-voice.ts", "points/points.ts")}";`,
@@ -1334,14 +1451,14 @@ export function positionHintBlock(
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[
       ["p", "Position"],
-      ["m", type],
+      ["m", plan.type],
       ["f", "PlannerFacts"],
       ["sp", "GridSpace"],
       ["cl", "Dealt"],
     ]
       .map(([name, type]) => `${param(name, text)}: ${type}`)
-      .join(", ")}): SaidStep<StepsById<number>, ${said}, number> {`,
-    ...read,
+      .join(", ")}): SaidStep<StepsById<number>, ${c.rungs.join(" | ")}, number> {`,
+    ...c.read,
     "}",
     "",
   ];

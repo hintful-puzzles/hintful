@@ -28,7 +28,8 @@ import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { dividerSides } from "../../dividers.ts";
 import type { FillDrawState } from "../../render.ts";
 import { walledParts, walledPlayedWhole } from "../../walled.ts";
-import { COL_CELL, COL_GRID, type FillPalette, REGION_SURFACES } from "../palette.ts";
+import { COL_CELL, COL_GRID, type FillPalette } from "../palette.ts";
+import { REGION_SURFACES } from "../palette-slots.ts";
 import type { FillSetup } from "../setup.ts";
 import {
   ALONG_COLUMN,

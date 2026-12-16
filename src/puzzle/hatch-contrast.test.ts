@@ -271,7 +271,11 @@ describe("Magnets under the hatch", () => {
     // Each pole's fill, with its mark drawn on it in the background's color,
     // and the `?` on an empty tile, the cell surface: a partition played
     // whole is drawn as walls alone.
-    const pal = fillPalette(magnets.play, false, true, false);
+    const pal = fillPalette(magnets.play, {
+      numbered: false,
+      walled: true,
+      onEdges: false,
+    });
     const pole = (v: number): number => {
       const slot = pal.byValue.get(v)?.slot[0];
       if (slot === undefined) throw new Error(`Magnets paints no value ${v}`);

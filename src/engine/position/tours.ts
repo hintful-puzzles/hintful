@@ -372,298 +372,367 @@ function shortenPass<M>(g: Places<M>, tour: number[], step: 1 | -1): number[] {
   return tour;
 }
 
+/** What the planner works from: the move it plans, the board's width, the
+ * board and its compiled rules, and every move from each square the token
+ * can come to rest on, or null past the budget. */
+interface Touring<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+> {
+  readonly how: ToursMove;
+  readonly w: number;
+  readonly base: P;
+  readonly rules: PositionRules<P, M, D>;
+  readonly rests: Map<number, Edge<M>[]> | null;
+}
+
+const cellOf = <M>(m: M, name: string): number =>
+  (m as unknown as Readonly<Record<string, number>>)[name];
+
+const tokenAt = (how: ToursMove, p: Layers): number =>
+  p[how.token].findIndex((v) => v !== 0);
+
+const gemsOf = (how: ToursMove, p: Layers): number[] =>
+  Array.from(p[how.layer].keys()).filter((c) => p[how.layer][c] === how.collects);
+
+/** The octant the move `m` slides the token in. */
+function octantOfMove<M>(how: ToursMove, w: number, m: M): number {
+  const [a, b] = [cellOf(m, how.from), cellOf(m, how.to)];
+  return OCTANT_OF_STEP[
+    (Math.sign(Math.floor(b / w) - Math.floor(a / w)) + 1) * 3 +
+      Math.sign((b % w) - (a % w)) +
+      1
+  ];
+}
+
+/** `p` with the token on `square`. */
+function placed<P extends Layers>(how: ToursMove, p: P, square: number): P {
+  if (tokenAt(how, p) === square) return p;
+  const token = new Int32Array(p[how.token].length);
+  token[square] = 1;
+  return { ...p, [how.token]: token };
+}
+
+/** Every move from each square the token can come to rest on, played on the
+ * board as it stands, or null past the budget; and how many moves it played
+ * to find out. */
+function restsOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  how: ToursMove,
+  w: number,
+  base: P,
+  rules: PositionRules<P, M, D>,
+): { readonly rests: Map<number, Edge<M>[]> | null; readonly played: number } {
+  let played = 0;
+  const out = new Map<number, Edge<M>[]>();
+  const queue = [tokenAt(how, base)];
+  const seen = new Set(queue);
+  for (let at = 0; at < queue.length; at++) {
+    const from = queue[at];
+    const edges: Edge<M>[] = [];
+    const here = placed(how, base, from);
+    for (const move of rules.moves(here)) {
+      if (move.move !== how.tours) continue;
+      if (++played > how.budget) return { rests: null, played };
+      const after = rules.play(here, move);
+      if (rules.lost(after)) continue;
+      const to = tokenAt(how, after);
+      if (to === from) continue;
+      // How far a square is along the slide, the larger of its two offsets.
+      const along = (c: number): number =>
+        Math.max(
+          Math.abs((c % w) - (from % w)),
+          Math.abs(Math.floor(c / w) - Math.floor(from / w)),
+        );
+      const crossed = gemsOf(how, here)
+        .filter((c) => after[how.layer][c] !== how.collects)
+        .sort((a, b) => along(a) - along(b));
+      edges.push({ to, move, gems: crossed, dir: octantOfMove(how, w, move) });
+      if (!seen.has(to)) {
+        seen.add(to);
+        queue.push(to);
+      }
+    }
+    out.set(from, edges);
+  }
+  return { rests: out, played };
+}
+
+/** The slides a walk through `places` from its first place makes: one at
+ * each place it rests on. */
+function slidesOf<M>(
+  rests: Map<number, Edge<M>[]> | null,
+  places: Places<M>,
+  walk: readonly number[],
+  start: number,
+): M[] {
+  const moves: M[] = [];
+  let at = start;
+  for (const v of walk.slice(1)) {
+    if (!places.isAtRest(v)) continue;
+    const to = places.squareOf(v);
+    const edge = (rests?.get(at) ?? []).find((e) => e.to === to);
+    if (edge === undefined) throw new Error("tours: a tour step is no move");
+    moves.push(edge.move);
+    at = to;
+  }
+  return moves;
+}
+
+/** The moves of each tour that collects every cell of `gems`, from where the
+ * token rests on `start`, one grown for each way of reaching and the
+ * shorter first; none where none is found. A heuristic's: where it finds
+ * none, one may still be. */
+function routes<M>(
+  rests: Map<number, Edge<M>[]> | null,
+  gems: ReadonlySet<number>,
+  start: number,
+): M[][] {
+  if (rests === null) return [];
+  if (gems.size === 0) return [[]];
+  const places = new Places(rests, gems, start);
+  const found: M[][] = [];
+  for (const reach of REACHES) {
+    const grown = growTour(places, reach);
+    if (grown === null) continue;
+    const tour = shortenTour(places, grown);
+    const collected = new Set(tour.map((v) => places.squareOf(v)));
+    for (const g of gems)
+      if (!collected.has(g)) throw new Error("tours: the tour lost a cell");
+    found.push(slidesOf(rests, places, tour, start));
+  }
+  return found.sort((a, b) => a.length - b.length);
+}
+
+/** The fewest slides that collect every cell of `gems`, by a breadth-first
+ * search of the places the token can be with the cells collected so far;
+ * `"none"` where there is no such tour, `"over"` where the search spent its
+ * budget in states first, or where the cells are too many to count. */
+function exhaustive<M>(
+  how: ToursMove,
+  rests: Map<number, Edge<M>[]> | null,
+  gems: ReadonlySet<number>,
+  start: number,
+): M[] | "none" | "over" {
+  if (rests === null) return "over";
+  const cells = [...gems].sort((a, b) => a - b);
+  if (cells.length > 30) return "over";
+  const bits = new Map(cells.map((c, i) => [c, 2 ** i]));
+  const radix = 2 ** cells.length;
+  const places = new Places(rests, gems, start);
+  const bitOf = (v: number): number => bits.get(places.squareOf(v)) ?? 0;
+  const at: number[] = [0];
+  const had: number[] = [bitOf(0)];
+  const from: number[] = [-1];
+  const seen = new Set<number>([0 * radix + had[0]]);
+  for (let i = 0; i < at.length; i++) {
+    if (at.length > how.budget) return "over";
+    if (had[i] === radix - 1) {
+      const walk: number[] = [];
+      for (let k = i; k >= 0; k = from[k]) walk.push(at[k]);
+      walk.reverse();
+      // The game ends on the last cell, at the rest the slide comes to.
+      walk.push(...places.slideOut(walk[walk.length - 1]));
+      return slidesOf(rests, places, walk, start);
+    }
+    for (const v of places.next(at[i])) {
+      const mask = had[i] | bitOf(v);
+      const key = v * radix + mask;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      at.push(v);
+      had.push(mask);
+      from.push(i);
+    }
+  }
+  return "none";
+}
+
+/** The tours from `start`, the heuristic's, else the one the search finds;
+ * or that there is none, or that the budget was spent finding out. */
+function toursOf<M>(
+  how: ToursMove,
+  rests: Map<number, Edge<M>[]> | null,
+  gems: ReadonlySet<number>,
+  start: number,
+): { readonly kind: "found"; readonly tours: M[][] } | Unfinished {
+  const grown = routes(rests, gems, start);
+  if (grown.length > 0) return { kind: "found", tours: grown };
+  const searched = exhaustive(how, rests, gems, start);
+  if (searched === "over") return { kind: "out-of-reach" };
+  return searched === "none" ? { kind: "lost" } : { kind: "found", tours: [searched] };
+}
+
+/** The slides to a first collecting one, shortest first, of the walks that
+ * go over squares only: past a collecting slide the board is another. */
+function* collectingLegs<M>(
+  rests: Map<number, Edge<M>[]> | null,
+  start: number,
+): Generator<Edge<M>[]> {
+  if (rests === null) return;
+  const seen = new Set([start]);
+  let frontier: { at: number; path: Edge<M>[] }[] = [{ at: start, path: [] }];
+  while (frontier.length > 0) {
+    const next: typeof frontier = [];
+    for (const { at, path } of frontier)
+      for (const edge of rests.get(at) ?? []) {
+        // Past a collecting slide the board is another.
+        if (edge.gems.length > 0) yield [...path, edge];
+        else if (!seen.has(edge.to)) {
+          seen.add(edge.to);
+          next.push({ at: edge.to, path: [...path, edge] });
+        }
+      }
+    frontier = next;
+  }
+}
+
+/** How many unsafe legs to reject before falling back to the tour's own
+ * first leg. Generous: the nearest cell is almost always safe. */
+const MAX_UNSAFE_LEGS = 16;
+
+/** The nearest leg to a collecting slide after which a tour of the cells
+ * left is found, else the first leg of `tour`, which collects every cell
+ * and so is safe. */
+function safeLeg<M>(
+  rests: Map<number, Edge<M>[]>,
+  gems: ReadonlySet<number>,
+  start: number,
+  tour: readonly M[],
+): Edge<M>[] {
+  let rejected = 0;
+  for (const edges of collectingLegs(rests, start)) {
+    const left = new Set(gems);
+    for (const g of edges[edges.length - 1].gems) left.delete(g);
+    if (
+      left.size === 0 ||
+      routes(rests, left, edges[edges.length - 1].to)[0] !== undefined
+    )
+      return edges;
+    if (++rejected >= MAX_UNSAFE_LEGS) break;
+  }
+  const edges: Edge<M>[] = [];
+  let at = start;
+  for (const move of tour) {
+    const edge = (rests.get(at) ?? []).find((e) => e.move === move);
+    if (edge === undefined) throw new Error("tours: a tour step is no move");
+    edges.push(edge);
+    at = edge.to;
+    if (edge.gems.length > 0) break;
+  }
+  return edges;
+}
+
+/** The rival of `m` on `p` that collects `goal` without running the token
+ * onto a loss, where `m` itself collects nothing and the rivals are not all
+ * settled. */
+function grabOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(t: Touring<P, M, D>, p: P, others: readonly M[], goal: number): M | null {
+  const { how, rules } = t;
+  for (const r of others) {
+    const there = rules.play(p, r);
+    if (rules.lost(there)) continue;
+    if (p[how.layer][goal] === how.collects && there[how.layer][goal] !== how.collects)
+      return r;
+  }
+  return null;
+}
+
+/** What is said of `m` played on `p`, a move of a leg going for `goal`
+ * with `left` moves to make, counting this one. */
+function factsOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(t: Touring<P, M, D>, p: P, m: M, goal: number, left: number): ToursFacts {
+  const { how, rules } = t;
+  const compass = (x: M): Compass => COMPASS[octantOfMove(how, t.w, x)];
+  const after = rules.play(p, m);
+  const sweeps = gemsOf(how, p).filter(
+    (c) => after[how.layer][c] !== how.collects,
+  ).length;
+  const others = rules
+    .moves(p)
+    .filter((r) => r.move === how.tours && cellOf(r, how.to) !== cellOf(m, how.to));
+  // Every rival that runs the token onto a loss is settled by that; nothing
+  // else here settles one.
+  const { claim } = judgeRivals(others, 0, (r) =>
+    rules.lost(rules.play(p, r)) ? "lost" : "unknown",
+  );
+  const grab =
+    sweeps === 0 && claim.kind !== "none" && claim.kind !== "only"
+      ? grabOf(t, p, others, goal)
+      : null;
+  return {
+    way: compass(m),
+    grab: grab === null ? compass(m) : compass(grab),
+    grabs: grab !== null,
+    stranded:
+      grab === null || how.strands === undefined
+        ? 0
+        : rules.witnesses(how.strands as D, rules.play(p, grab)).length,
+    sweeps,
+    left,
+    goal,
+    verdict:
+      claim.kind === "none" ? "none" : claim.kind === "only" ? "only" : "unsettled",
+    relation: claim.kind === "none" || claim.kind === "only" ? claim.relation : null,
+  };
+}
+
+/** The leg to play next, and what is said of each of its moves. */
+function legOf<P extends Layers, M extends { readonly move: string }, D extends string>(
+  t: Touring<P, M, D>,
+):
+  | SearchOutcome<M>
+  | {
+      readonly kind: "leg";
+      readonly line: readonly M[];
+      readonly facts: ToursFacts[];
+    } {
+  const { how, base, rules, rests } = t;
+  if (rests === null) return { kind: "out-of-reach" };
+  const gems = new Set(gemsOf(how, base));
+  if (gems.size === 0) return { kind: "found", line: [] };
+  const start = tokenAt(how, base);
+  const witnessed = toursOf(how, rests, gems, start);
+  if (witnessed.kind !== "found") return witnessed;
+  const chosen = safeLeg(rests, gems, start, witnessed.tours[0]);
+  const goal = chosen[chosen.length - 1].gems.at(-1) as number;
+  const facts: ToursFacts[] = [];
+  let p = base;
+  chosen.forEach((edge, i) => {
+    facts.push(factsOf(t, p, edge.move, goal, chosen.length - i));
+    p = rules.play(p, edge.move);
+  });
+  return { kind: "leg", line: chosen.map((e) => e.move), facts };
+}
+
+/** The planner of the tours `how` names, on the board `base`, whose
+ * compiled rules are `rules`. */
 export function tourer<
   P extends Layers,
   M extends { readonly move: string },
   D extends string,
 >(how: ToursMove, sp: GridSpace, base: P, rules: PositionRules<P, M, D>) {
-  const { w } = sp;
-  const cellOf = (m: M, name: string): number =>
-    (m as unknown as Readonly<Record<string, number>>)[name];
-  const tokenAt = (p: P): number => p[how.token].findIndex((v) => v !== 0);
-  const gemsOf = (p: P): number[] =>
-    Array.from(p[how.layer].keys()).filter((c) => p[how.layer][c] === how.collects);
-  const octantOfMove = (m: M): number => {
-    const [a, b] = [cellOf(m, how.from), cellOf(m, how.to)];
-    return OCTANT_OF_STEP[
-      (Math.sign(Math.floor(b / w) - Math.floor(a / w)) + 1) * 3 +
-        Math.sign((b % w) - (a % w)) +
-        1
-    ];
-  };
-  const compass = (m: M): Compass => COMPASS[octantOfMove(m)];
-
-  /** `p` with the token on `square`. */
-  const placed = (p: P, square: number): P => {
-    if (tokenAt(p) === square) return p;
-    const token = new Int32Array(p[how.token].length);
-    token[square] = 1;
-    return { ...p, [how.token]: token };
-  };
-
-  let played = 0;
-  /** Every move from each square the token can come to rest on, played on the
-   * board as it stands, or null past the budget. */
-  const rests = ((): Map<number, Edge<M>[]> | null => {
-    const out = new Map<number, Edge<M>[]>();
-    const start = tokenAt(base);
-    const queue = [start];
-    const seen = new Set(queue);
-    for (let at = 0; at < queue.length; at++) {
-      const from = queue[at];
-      const edges: Edge<M>[] = [];
-      const here = placed(base, from);
-      for (const move of rules.moves(here)) {
-        if (move.move !== how.tours) continue;
-        if (++played > how.budget) return null;
-        const after = rules.play(here, move);
-        if (rules.lost(after)) continue;
-        const to = tokenAt(after);
-        if (to === from) continue;
-        // How far a square is along the slide, the larger of its two offsets.
-        const along = (c: number): number =>
-          Math.max(
-            Math.abs((c % w) - (from % w)),
-            Math.abs(Math.floor(c / w) - Math.floor(from / w)),
-          );
-        const crossed = gemsOf(here)
-          .filter((c) => after[how.layer][c] !== how.collects)
-          .sort((a, b) => along(a) - along(b));
-        edges.push({ to, move, gems: crossed, dir: octantOfMove(move) });
-        if (!seen.has(to)) {
-          seen.add(to);
-          queue.push(to);
-        }
-      }
-      out.set(from, edges);
-    }
-    return out;
-  })();
-
-  /** The slides a walk through `places` from its first place makes: one at
-   * each place it rests on. */
-  const slidesOf = (places: Places<M>, walk: readonly number[], start: number): M[] => {
-    const moves: M[] = [];
-    let at = start;
-    for (const v of walk.slice(1)) {
-      if (!places.isAtRest(v)) continue;
-      const to = places.squareOf(v);
-      const edge = (rests?.get(at) ?? []).find((e) => e.to === to);
-      if (edge === undefined) throw new Error("tours: a tour step is no move");
-      moves.push(edge.move);
-      at = to;
-    }
-    return moves;
-  };
-
-  /** The moves of each tour that collects every cell of `gems`, from where the
-   * token rests on `start`, one grown for each way of reaching and the
-   * shorter first; none where none is found. A heuristic's: where it finds
-   * none, one may still be. */
-  const routes = (gems: ReadonlySet<number>, start: number): M[][] => {
-    if (rests === null) return [];
-    if (gems.size === 0) return [[]];
-    const places = new Places(rests, gems, start);
-    const found: M[][] = [];
-    for (const reach of REACHES) {
-      const grown = growTour(places, reach);
-      if (grown === null) continue;
-      const tour = shortenTour(places, grown);
-      const collected = new Set(tour.map((v) => places.squareOf(v)));
-      for (const g of gems)
-        if (!collected.has(g)) throw new Error("tours: the tour lost a cell");
-      found.push(slidesOf(places, tour, start));
-    }
-    return found.sort((a, b) => a.length - b.length);
-  };
-  const route = (gems: ReadonlySet<number>, start: number): M[] | null =>
-    routes(gems, start)[0] ?? null;
-
-  /** The fewest slides that collect every cell of `gems`, by a breadth-first
-   * search of the places the token can be with the cells collected so far;
-   * `"none"` where there is no such tour, `"over"` where the search spent its
-   * budget in states first, or where the cells are too many to count. */
-  const exhaustive = (
-    gems: ReadonlySet<number>,
-    start: number,
-  ): M[] | "none" | "over" => {
-    if (rests === null) return "over";
-    const cells = [...gems].sort((a, b) => a - b);
-    if (cells.length > 30) return "over";
-    const bits = new Map(cells.map((c, i) => [c, 2 ** i]));
-    const radix = 2 ** cells.length;
-    const places = new Places(rests, gems, start);
-    const bitOf = (v: number): number => bits.get(places.squareOf(v)) ?? 0;
-    const at: number[] = [0];
-    const had: number[] = [bitOf(0)];
-    const from: number[] = [-1];
-    const seen = new Set<number>([0 * radix + had[0]]);
-    for (let i = 0; i < at.length; i++) {
-      if (at.length > how.budget) return "over";
-      if (had[i] === radix - 1) {
-        const walk: number[] = [];
-        for (let k = i; k >= 0; k = from[k]) walk.push(at[k]);
-        walk.reverse();
-        // The game ends on the last cell, at the rest the slide comes to.
-        walk.push(...places.slideOut(walk[walk.length - 1]));
-        return slidesOf(places, walk, start);
-      }
-      for (const v of places.next(at[i])) {
-        const mask = had[i] | bitOf(v);
-        const key = v * radix + mask;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        at.push(v);
-        had.push(mask);
-        from.push(i);
-      }
-    }
-    return "none";
-  };
-
-  /** The tours from `start`, the heuristic's, else the one the search finds;
-   * or that there is none, or that the budget was spent finding out. */
-  const toursOf = (
-    gems: ReadonlySet<number>,
-    start: number,
-  ): { readonly kind: "found"; readonly tours: M[][] } | Unfinished => {
-    const grown = routes(gems, start);
-    if (grown.length > 0) return { kind: "found", tours: grown };
-    const searched = exhaustive(gems, start);
-    if (searched === "over") return { kind: "out-of-reach" };
-    return searched === "none"
-      ? { kind: "lost" }
-      : { kind: "found", tours: [searched] };
-  };
-
-  /** The slides to a first collecting one, shortest first, of the walks that
-   * go over squares only: past a collecting slide the board is another. */
-  function* collectingLegs(start: number): Generator<Edge<M>[]> {
-    if (rests === null) return;
-    const seen = new Set([start]);
-    let frontier: { at: number; path: Edge<M>[] }[] = [{ at: start, path: [] }];
-    while (frontier.length > 0) {
-      const next: typeof frontier = [];
-      for (const { at, path } of frontier)
-        for (const edge of rests.get(at) ?? []) {
-          // Past a collecting slide the board is another.
-          if (edge.gems.length > 0) yield [...path, edge];
-          else if (!seen.has(edge.to)) {
-            seen.add(edge.to);
-            next.push({ at: edge.to, path: [...path, edge] });
-          }
-        }
-      frontier = next;
-    }
-  }
-
-  /** How many unsafe legs to reject before falling back to the tour's own
-   * first leg. Generous: the nearest cell is almost always safe. */
-  const MAX_UNSAFE_LEGS = 16;
-
-  /** The line from the board, or a proof that no tour is found, or neither
-   * past the budget. */
-  const find = (): SearchOutcome<M> => {
-    if (rests === null) return { kind: "out-of-reach" };
-    const found = toursOf(new Set(gemsOf(base)), tokenAt(base));
-    return found.kind === "found" ? { kind: "found", line: found.tours[0] } : found;
-  };
-
-  /** The leg to play next, and what is said of each of its moves. */
-  const leg = ():
-    | SearchOutcome<M>
-    | {
-        readonly kind: "leg";
-        readonly line: readonly M[];
-        readonly facts: ToursFacts[];
-      } => {
-    if (rests === null) return { kind: "out-of-reach" };
-    const gems = new Set(gemsOf(base));
-    if (gems.size === 0) return { kind: "found", line: [] };
-    const start = tokenAt(base);
-    const witnessed = toursOf(gems, start);
-    if (witnessed.kind !== "found") return witnessed;
-    let chosen: Edge<M>[] | null = null;
-    let rejected = 0;
-    for (const edges of collectingLegs(start)) {
-      const taken = edges[edges.length - 1].gems;
-      const left = new Set(gems);
-      for (const g of taken) left.delete(g);
-      if (left.size === 0 || route(left, edges[edges.length - 1].to) !== null) {
-        chosen = edges;
-        break;
-      }
-      if (++rejected >= MAX_UNSAFE_LEGS) break;
-    }
-    if (chosen === null) {
-      // The tour collects every cell, so its own first leg is safe.
-      const edges: Edge<M>[] = [];
-      let at = start;
-      for (const move of witnessed.tours[0]) {
-        const edge = (rests.get(at) ?? []).find((e) => e.move === move);
-        if (edge === undefined) throw new Error("tours: a tour step is no move");
-        edges.push(edge);
-        at = edge.to;
-        if (edge.gems.length > 0) break;
-      }
-      chosen = edges;
-    }
-    const goal = chosen[chosen.length - 1].gems.at(-1) as number;
-    const facts: ToursFacts[] = [];
-    let p = base;
-    chosen.forEach((edge, i) => {
-      facts.push(factsOf(p, edge.move, goal, chosen.length - i));
-      p = rules.play(p, edge.move);
-    });
-    return { kind: "leg", line: chosen.map((e) => e.move), facts };
-  };
-
-  /** What is said of `m` played on `p`, a move of a leg going for `goal`
-   * with `left` moves to make, counting this one. */
-  const factsOf = (p: P, m: M, goal: number, left: number): ToursFacts => {
-    const after = rules.play(p, m);
-    const sweeps = gemsOf(p).filter((c) => after[how.layer][c] !== how.collects).length;
-    const others = rules
-      .moves(p)
-      .filter((r) => r.move === how.tours && cellOf(r, how.to) !== cellOf(m, how.to));
-    // Every rival that runs the token onto a loss is settled by that; nothing
-    // else here settles one.
-    const { claim } = judgeRivals(others, 0, (r) =>
-      rules.lost(rules.play(p, r)) ? "lost" : "unknown",
-    );
-    let grab: M | null = null;
-    if (sweeps === 0 && claim.kind !== "none" && claim.kind !== "only")
-      for (const r of others) {
-        const there = rules.play(p, r);
-        if (rules.lost(there)) continue;
-        if (
-          p[how.layer][goal] === how.collects &&
-          there[how.layer][goal] !== how.collects
-        ) {
-          grab = r;
-          break;
-        }
-      }
-    return {
-      way: compass(m),
-      grab: grab === null ? compass(m) : compass(grab),
-      grabs: grab !== null,
-      stranded:
-        grab === null || how.strands === undefined
-          ? 0
-          : rules.witnesses(how.strands as D, rules.play(p, grab)).length,
-      sweeps,
-      left,
-      goal,
-      verdict:
-        claim.kind === "none" ? "none" : claim.kind === "only" ? "only" : "unsettled",
-      relation: claim.kind === "none" || claim.kind === "only" ? claim.relation : null,
-    };
-  };
-
+  const { rests, played } = restsOf(how, sp.w, base, rules);
+  const t: Touring<P, M, D> = { how, w: sp.w, base, rules, rests };
   return {
-    find,
-    leg,
+    /** The line from the board, or a proof that no tour is found, or neither
+     * past the budget. */
+    find: (): SearchOutcome<M> => {
+      if (rests === null) return { kind: "out-of-reach" };
+      const found = toursOf(how, rests, new Set(gemsOf(how, base)), tokenAt(how, base));
+      return found.kind === "found" ? { kind: "found", line: found.tours[0] } : found;
+    },
+    leg: () => legOf(t),
     /** How many moves it played to find where the token can come to rest. */
     get plays() {
       return played;

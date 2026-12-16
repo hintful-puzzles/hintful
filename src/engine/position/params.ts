@@ -167,32 +167,48 @@ const kindOf = (s: Setting): SettingKind<Setting> =>
   // `s.kind` names the kind whose entry `s` is.
   SETTING_KINDS[s.kind] as SettingKind<Setting>;
 
-export function positionParams(play: PositionParams, room: DealRoom | null = null) {
-  const { settings } = play;
-  const deal = { settings };
-  const tiers = play.tiers ?? null;
-  const { size } = play;
-  const list = isList(size) ? size : null;
+/** What a planning game's params are read from: its description's params,
+ * the deal's room, and what they say of the board's shape. */
+interface Shape {
+  readonly play: PositionParams;
+  readonly room: DealRoom | null;
+  readonly settings: readonly Setting[];
+  readonly tiers: NonNullable<PositionParams["tiers"]> | null;
+  readonly list: ListSize | null;
+  readonly tiles: TiledSize | null;
+  /** The choice setting naming a tiled board's solid. */
+  readonly tiler: Setting | null;
+  /** The sizes a board's sides are sums of, where they are, or the strip a
+   * list is. */
+  readonly sums: {
+    readonly w: readonly string[];
+    readonly h: readonly string[];
+  } | null;
+  readonly cx: SettingContext;
+}
+
+/** A tiled board's solid and its two sides, or `null` on any other. */
+const tiled = ({ tiles, settings }: Shape, p: BoardParams): TiledBoard | null =>
+  tiles === null ? null : tiledBoard(tiles, settings, p);
+
+/** What the setting kinds read of the game: its deal's settings, its tiers,
+ * a setting's default, and how a board's size is said. */
+function settingContext(
+  settings: readonly Setting[],
+  tiers: readonly string[],
+  list: ListSize | null,
+): SettingContext {
   const tiles = list?.tiles ?? null;
-  const tiler =
-    tiles === null
-      ? null
-      : (settings.filter(isChoice).find((s) => s.id === tiles.by) ?? null);
-  if (tiles !== null && tiler === null)
-    throw new Error(`params: the tiling's ${tiles.by} is no choice`);
-  /** A tiled board's solid and its two sides, or `null` on any other. */
-  const tiled = (p: BoardParams): TiledBoard | null =>
-    tiles === null ? null : tiledBoard(tiles, settings, p);
-  const cx: SettingContext = {
-    deal,
-    tiers: tiers?.names ?? [],
+  return {
+    deal: { settings },
+    tiers,
     usual(_p, id) {
       const s = settings.find((x) => x.id === id);
       return s !== undefined && "default" in s ? s.default : 0;
     },
     size(p) {
       if (list === null) return gridSize(p);
-      const t = tiled(p);
+      const t = tiles === null ? null : tiledBoard(tiles, settings, p);
       if (t !== null) return `${t.d1}x${t.d2}`;
       if (list.length !== undefined) return "";
       // The setting that gives the list's length, as its words say it.
@@ -202,66 +218,89 @@ export function positionParams(play: PositionParams, room: DealRoom | null = nul
       return s.words?.replaceAll("{n}", n) ?? `${s.name} ${n}`;
     },
   };
+}
+
+function shapeOf(play: PositionParams, room: DealRoom | null): Shape {
+  const { settings, size } = play;
+  const tiers = play.tiers ?? null;
+  const list = isList(size) ? size : null;
+  const tiles = list?.tiles ?? null;
+  const tiler =
+    tiles === null
+      ? null
+      : (settings.filter(isChoice).find((s) => s.id === tiles.by) ?? null);
+  if (tiles !== null && tiler === null)
+    throw new Error(`params: the tiling's ${tiles.by} is no choice`);
   const sums =
     "sum" in size ? size.sum : list === null ? null : { w: [list.list], h: [] };
-  /** A board's sides, as its sizes say them, where they are sums of sizes,
-   * or the strip a list is. */
-  const settle = (p: BoardParams): void => {
-    if (sums === null) return;
-    // A list's fixed length is a size the rules read as any other.
-    if (list?.length !== undefined) p.sizes = { ...p.sizes, [list.list]: list.length };
-    // A tiling's tiles are as many as its sides make.
-    const t = tiled(p);
-    if (list !== null && tiles !== null)
-      p.sizes = {
-        ...p.sizes,
-        [list.list]: t === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),
-        // The solid gives its faces their count.
-        ...(tiles.faces === undefined ? {} : { [tiles.faces]: t?.solid.nfaces ?? 0 }),
-      };
-    const sum = (terms: readonly string[]) =>
-      terms.reduce((n, t) => n + (p.sizes?.[t] ?? 0), 0);
-    p.w = sum(sums.w);
-    p.h = list === null ? sum(sums.h) : 1;
-  };
-  /** The params of a menu's board. */
-  const paramsOf = (board: PositionPreset): BoardParams => {
-    const { w, h, variations } = board;
-    const p: BoardParams = {
-      w,
-      h,
-      diff: board.diff ?? 0,
-      ...(variations === undefined ? {} : { variations }),
+  const cx = settingContext(settings, tiers?.names ?? [], list);
+  return { play, room, settings, tiers, list, tiles, tiler, sums, cx };
+}
+
+/** A board's sides, as its sizes say them, where they are sums of sizes,
+ * or the strip a list is. */
+function settle(sh: Shape, p: BoardParams): void {
+  const { sums, list, tiles } = sh;
+  if (sums === null) return;
+  // A list's fixed length is a size the rules read as any other.
+  if (list?.length !== undefined) p.sizes = { ...p.sizes, [list.list]: list.length };
+  // A tiling's tiles are as many as its sides make.
+  const t = tiled(sh, p);
+  if (list !== null && tiles !== null)
+    p.sizes = {
+      ...p.sizes,
+      [list.list]: t === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),
+      // The solid gives its faces their count.
+      ...(tiles.faces === undefined ? {} : { [tiles.faces]: t?.solid.nfaces ?? 0 }),
     };
-    for (const s of settings) kindOf(s).start(s, p, board);
-    // A tiling's sides are sizes no setting gives.
-    if (tiles !== null)
-      p.sizes = {
-        ...p.sizes,
-        [tiles.w]: board.sizes?.[tiles.w] ?? 0,
-        [tiles.h]: board.sizes?.[tiles.h] ?? 0,
-      };
-    settle(p);
-    return p;
+  const sum = (terms: readonly string[]) =>
+    terms.reduce((n, term) => n + (p.sizes?.[term] ?? 0), 0);
+  p.w = sum(sums.w);
+  p.h = list === null ? sum(sums.h) : 1;
+}
+
+/** The params of a menu's board. */
+function paramsOf(sh: Shape, board: PositionPreset): BoardParams {
+  const { w, h, variations } = board;
+  const { tiles } = sh;
+  const p: BoardParams = {
+    w,
+    h,
+    diff: board.diff ?? 0,
+    ...(variations === undefined ? {} : { variations }),
   };
-  const defaultParams = (): BoardParams => paramsOf(play.default);
-  /** A field that sets a size the sides are read from settles them. */
-  const settling = (i: ParamConfigItem<BoardParams>): ParamConfigItem<BoardParams> =>
-    sums === null || i.type === "boolean"
-      ? i
-      : {
-          ...i,
-          set(p: BoardParams, v: never) {
-            i.set(p, v);
-            settle(p);
-          },
-        };
-  // The tiling's choice comes first, as the params write it.
-  const ordered =
-    tiler === null ? settings : [tiler, ...settings.filter((s) => s !== tiler)];
-  /** Whether a tiled board's sides are those of the menu's board of its
-   * tiling's choice, which its name then need not say. */
-  const menuSides = (p: BoardParams): boolean =>
+  for (const s of sh.settings) kindOf(s).start(s, p, board);
+  // A tiling's sides are sizes no setting gives.
+  if (tiles !== null)
+    p.sizes = {
+      ...p.sizes,
+      [tiles.w]: board.sizes?.[tiles.w] ?? 0,
+      [tiles.h]: board.sizes?.[tiles.h] ?? 0,
+    };
+  settle(sh, p);
+  return p;
+}
+
+/** A field that sets a size the sides are read from settles them. */
+function settling(
+  sh: Shape,
+  i: ParamConfigItem<BoardParams>,
+): ParamConfigItem<BoardParams> {
+  return sh.sums === null || i.type === "boolean"
+    ? i
+    : {
+        ...i,
+        set(p: BoardParams, v: never) {
+          i.set(p, v);
+          settle(sh, p);
+        },
+      };
+}
+
+/** Whether a tiled board's sides are those of the menu's board of its
+ * tiling's choice, which its name then need not say. */
+function menuSides({ play, tiles, tiler }: Shape, p: BoardParams): boolean {
+  return (
     tiles !== null &&
     tiler !== null &&
     (play.boards ?? []).some(
@@ -269,8 +308,17 @@ export function positionParams(play: PositionParams, room: DealRoom | null = nul
         (b.sizes?.[tiles.by] ?? null) === (p.sizes?.[tiles.by] ?? null) &&
         b.sizes?.[tiles.w] === p.sizes?.[tiles.w] &&
         b.sizes?.[tiles.h] === p.sizes?.[tiles.h],
-    );
-  const items = ordered
+    )
+  );
+}
+
+/** Every setting's fields, the tiling's choice first, as the params write
+ * it. */
+function settingItems(sh: Shape): ParamConfigItem<BoardParams>[] {
+  const { settings, tiler, cx } = sh;
+  const ordered =
+    tiler === null ? settings : [tiler, ...settings.filter((s) => s !== tiler)];
+  return ordered
     .flatMap((s) =>
       kindOf(s)
         .items(s, cx)
@@ -288,29 +336,39 @@ export function positionParams(play: PositionParams, room: DealRoom | null = nul
               },
         ),
     )
-    .map(settling);
-  /** A tiling's sides, each a size, written as a `WxH`. */
-  const sides: ParamConfigItem<BoardParams>[] =
-    tiles === null
-      ? []
-      : [
-          sideItem(tiles.w, TILE_SIDES.w, "Width / top", {
-            doc: "On a grid of squares, its width. On a grid of triangles, which is a six-sided patch of them, or a single large triangle when the other number is 0, the length of its top edge.",
-            label: { slot: "size", words: (p) => (menuSides(p) ? null : cx.size(p)) },
-          }),
-          sideItem(tiles.h, TILE_SIDES.h, "Height / bottom", {
-            doc: `On a grid of squares, its height; on a grid of triangles, the length of its bottom edge. On a grid of squares both numbers must be at least 2; on a grid of triangles one of them may be 0, as long as the other is not.${room === null ? "" : ` ${room.doc}`} The grid holds at most ${tiles.area.max} squares.`,
-          }),
-        ].map(settling);
+    .map((i) => settling(sh, i));
+}
+
+/** A tiling's sides, each a size, written as a `WxH`. */
+function sideItems(sh: Shape): ParamConfigItem<BoardParams>[] {
+  const { tiles, room, cx } = sh;
+  if (tiles === null) return [];
+  return [
+    sideItem(tiles.w, TILE_SIDES.w, "Width / top", {
+      doc: "On a grid of squares, its width. On a grid of triangles, which is a six-sided patch of them, or a single large triangle when the other number is 0, the length of its top edge.",
+      label: { slot: "size", words: (p) => (menuSides(sh, p) ? null : cx.size(p)) },
+    }),
+    sideItem(tiles.h, TILE_SIDES.h, "Height / bottom", {
+      doc: `On a grid of squares, its height; on a grid of triangles, the length of its bottom edge. On a grid of squares both numbers must be at least 2; on a grid of triangles one of them may be 0, as long as the other is not.${room === null ? "" : ` ${room.doc}`} The grid holds at most ${tiles.area.max} squares.`,
+    }),
+  ].map((i) => settling(sh, i));
+}
+
+/** The Custom form's fields: a tiling's choice and sides, the grid's size,
+ * the tiers, then the other settings. */
+function paramConfigOf(sh: Shape): ParamConfigItem<BoardParams>[] {
+  const { play, tiler, tiers, cx } = sh;
+  const { size } = play;
+  const items = settingItems(sh);
   const leading = tiler === null ? 0 : kindOf(tiler).items(tiler, cx).length;
-  const paramConfig: ParamConfigItem<BoardParams>[] = [
+  return [
     ...items.slice(0, leading),
-    ...sides,
+    ...sideItems(sh),
     ...(!("w" in size)
       ? // A field that sets a size sets the sides the sizes sum to.
         []
       : dimensionParamConfig<BoardParams>({
-          doc: `Size of the grid in squares.${leastWords(rulesetChoices(deal))}`,
+          doc: `Size of the grid in squares.${leastWords(rulesetChoices(cx.deal))}`,
           bounds: size.w,
           heightBounds: size.h,
           ...(play.bounds?.area?.max === undefined
@@ -322,14 +380,22 @@ export function positionParams(play: PositionParams, room: DealRoom | null = nul
       : [difficultyItem(tiers.names, "diff", { doc: tiers.doc })]),
     ...items.slice(leading),
   ];
-  // The size a bare letter writes leads the params, where there is one, and
-  // a tiling's choice and sides where the board is one.
+}
+
+/** The params' codec. The size a bare letter writes leads the params, where
+ * there is one, and a tiling's choice and sides where the board is one. */
+function codecOf(
+  sh: Shape,
+  paramConfig: ParamConfigItem<BoardParams>[],
+  defaultParams: () => BoardParams,
+) {
+  const { settings, tiler, tiles, tiers, sums, cx } = sh;
   const bare = settings.filter((s) => s.kind === "number" && s.letter === "");
   const first = tiler === null ? bare : [tiler];
   const segmentsOfAll = settings.map(
     (s) => [s, kindOf(s).segments(s, paramConfig, cx).here] as const,
   );
-  const codec = paramsCodec(
+  return paramsCodec(
     defaultParams,
     sums === null
       ? [dims(paramConfig)]
@@ -344,52 +410,67 @@ export function positionParams(play: PositionParams, room: DealRoom | null = nul
       ...(tiers === null
         ? []
         : [choice(paramConfig, "d", DIFFICULTY_KW, tiers.letters, { full: true })]),
-      ...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),
+      ...(sh.play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),
     ],
   );
+}
+
+/** What is wrong with a tiled board's tiling, or null. */
+function tilingWrong({ tiles }: Shape, t: TiledBoard | null): string | null {
+  if (tiles === null || t === null) return null;
+  if (tilingRefusal(t.tiling, t.d1, t.d2) !== null)
+    return tilingRefusal(t.tiling, t.d1, t.d2);
+  const n = tilingArea(t.tiling, t.d1, t.d2);
+  if (n > tiles.area.max)
+    return `The grid must hold at most ${tiles.area.max} squares.`;
+  if (n < tiles.area.min)
+    return `The grid must hold at least ${tiles.area.min} squares.`;
+  return null;
+}
+
+function paramsRefusal(sh: Shape, p: BoardParams, full: boolean): string | null {
+  const { play, room, cx } = sh;
+  // Each refusal is returned as the call, so the refusal scan reads its
+  // sentences; the second call is made only on a refusal.
+  for (const s of sh.settings)
+    if (settingRefusal(s, p, full, cx) !== null) return settingRefusal(s, p, full, cx);
+  if (tilingWrong(sh, tiled(sh, p)) !== null) return tilingWrong(sh, tiled(sh, p));
+  // The deal's room, on a board that is one.
+  const short = room?.refusal(p) ?? null;
+  if (short !== null) return `The grid is too small to place ${short}.`;
+  const outside =
+    (play.bounds === undefined ? null : beyond(play.bounds, p)) ??
+    (full && play.dealt !== undefined ? beyond(play.dealt, p) : null);
+  return outside === null ? null : `${outside}.`;
+}
+
+export function positionParams(play: PositionParams, room: DealRoom | null = null) {
+  const sh = shapeOf(play, room);
+  const { tiles } = sh;
+  const defaultParams = (): BoardParams => paramsOf(sh, play.default);
+  const paramConfig = paramConfigOf(sh);
+  const codec = codecOf(sh, paramConfig, defaultParams);
   return {
-    paramsOf,
+    paramsOf: (board: PositionPreset): BoardParams => paramsOf(sh, board),
     defaultParams,
     paramConfig,
     encodeParams: codec.encodeParams,
     decodeParams(text: string): BoardParams {
       const p = codec.decodeParams(text);
-      settle(p);
+      settle(sh, p);
       return p;
     },
-    validateParams(p: BoardParams, full: boolean): string | null {
-      // Returned as the call, so the refusal scan reads its sentences; the
-      // second call is made only on a refusal.
-      for (const s of settings)
-        if (settingRefusal(s, p, full, cx) !== null)
-          return settingRefusal(s, p, full, cx);
-      const t = tiled(p);
-      if (tiles !== null && t !== null) {
-        if (tilingRefusal(t.tiling, t.d1, t.d2) !== null)
-          return tilingRefusal(t.tiling, t.d1, t.d2);
-        const n = tilingArea(t.tiling, t.d1, t.d2);
-        if (n > tiles.area.max)
-          return `The grid must hold at most ${tiles.area.max} squares.`;
-        if (n < tiles.area.min)
-          return `The grid must hold at least ${tiles.area.min} squares.`;
-      }
-      // The deal's room, on a board that is one.
-      const short = room?.refusal(p) ?? null;
-      if (short !== null) return `The grid is too small to place ${short}.`;
-      const outside =
-        (play.bounds === undefined ? null : beyond(play.bounds, p)) ??
-        (full && play.dealt !== undefined ? beyond(play.dealt, p) : null);
-      return outside === null ? null : `${outside}.`;
-    },
+    validateParams: (p: BoardParams, full: boolean): string | null =>
+      paramsRefusal(sh, p, full),
     // A tiling turns, or not, by the tiling its board's choice names.
     ...(tiles === null
       ? {}
       : {
           transposeParams(p: BoardParams): BoardParams | null {
-            const t = tiled(p);
+            const t = tiled(sh, p);
             if (t === null || !turns(t.tiling)) return null;
             const q = { ...p, sizes: { ...p.sizes, [tiles.w]: t.d2, [tiles.h]: t.d1 } };
-            settle(q);
+            settle(sh, q);
             return q;
           },
         }),

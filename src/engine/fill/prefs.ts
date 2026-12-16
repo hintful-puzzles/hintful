@@ -36,23 +36,31 @@ const flag = (
 const noted = <U>(pref: GamePref<U>): GamePref<FillUi> =>
   pref as unknown as GamePref<FillUi>;
 
+/** The module fields the preferences read. */
+interface PrefsModule {
+  readonly units: readonly unknown[];
+  readonly placing: readonly unknown[];
+  readonly deal?: { readonly parts?: unknown };
+  readonly probed?: { readonly row?: string };
+}
+
 /** The preferences of a board played as `play` says, whose module has the
  * `units` and the techniques run as a value is placed (`placing`) given,
  * and a deal that says whether its cells are parts. */
-export function fillPrefs(
-  module: {
-    readonly units: readonly unknown[];
-    readonly placing: readonly unknown[];
-    readonly deal?: { readonly parts?: unknown };
-    readonly probed?: { readonly row?: string };
-  },
-  play: FillPlay,
-): GamePref<FillUi>[] {
-  const notes = play.notes === true;
-  const lattice = play.lattice;
+export function fillPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
+  return [
+    ...sequencePrefs(play),
+    ...assistPrefs(play),
+    ...partsPrefs(module),
+    ...markPrefs(play),
+    ...notesPrefs(module, play),
+    ...glyphPrefs(play),
+  ];
+}
+
+/** Typing along a board numbered along one path. */
+function sequencePrefs(play: FillPlay): GamePref<FillUi>[] {
   const sequence = play.sequence !== undefined;
-  const satisfied = play.hubs?.satisfied ?? play.spans?.satisfied;
-  const possible = play.spans?.possible;
   return [
     // Upstream ascent.c's, by its keys, on any board numbered along one path.
     ...(!sequence
@@ -78,6 +86,17 @@ export function fillPrefs(
             },
           } satisfies GamePref<FillUi>,
         ]),
+  ];
+}
+
+/** What the board shows or does for the player as they play: loops, satisfied
+ * clues, possible spans, the lattice, ruled-out marks and the automatic
+ * follow and rule-out. */
+function assistPrefs(play: FillPlay): GamePref<FillUi>[] {
+  const lattice = play.lattice;
+  const satisfied = play.hubs?.satisfied ?? play.spans?.satisfied;
+  const possible = play.spans?.possible;
+  return [
     // Whether a loop through squares not yet locked shows.
     ...(play.turns === undefined
       ? []
@@ -170,6 +189,12 @@ export function fillPrefs(
             },
           } satisfies GamePref<FillUi>,
         ]),
+  ];
+}
+
+/** A board whose cells are parts. */
+function partsPrefs(module: PrefsModule): GamePref<FillUi>[] {
+  return [
     // Upstream map.c's, by its keys, on any board whose cells are parts.
     ...(module.deal?.parts === undefined
       ? []
@@ -194,6 +219,12 @@ export function fillPrefs(
             },
           } satisfies GamePref<FillUi>,
         ]),
+  ];
+}
+
+/** The wash, aim rings, button order, cover and highlights. */
+function markPrefs(play: FillPlay): GamePref<FillUi>[] {
+  return [
     ...(play.wash?.pref === undefined ? [] : [flag(play.wash.pref, "washedMarks")]),
     ...(play.links?.rings === undefined
       ? []
@@ -233,6 +264,13 @@ export function fillPrefs(
         },
       }),
     ),
+  ];
+}
+
+/** The note-taking cell's. */
+function notesPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
+  const notes = play.notes === true;
+  return [
     // A board of features takes notes by its slots, and types nothing a
     // placement or a mode could act on (`features.ts`).
     ...(!notes || play.numbers?.features !== undefined
@@ -258,6 +296,13 @@ export function fillPrefs(
             ? []
             : [noted(candidateReadingPref())]),
         ]),
+  ];
+}
+
+/** Pictures against glyphs, typing along a list, the counts' style and the
+ * raised look. */
+function glyphPrefs(play: FillPlay): GamePref<FillUi>[] {
+  return [
     ...(play.numbers?.pictures?.pref === undefined
       ? []
       : [

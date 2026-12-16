@@ -49,7 +49,7 @@ import {
 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
-import type { AnyGame } from "./input-probe.ts";
+import type { AnyGame, AnyMidend } from "./input-probe.ts";
 import { type DrawOp, RecordingDrawing } from "./recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "./render-scenario.ts";
 
@@ -421,287 +421,384 @@ export function repaintDifferential(
   const params = board
     ? game.decodeParams(board.slice(0, board.indexOf(":")))
     : game.defaultParams();
-  const tileSize = game.preferredTileSize;
-  const size = game.computeSize(params, tileSize);
   const palette = game.colors(DEFAULT_BACKGROUND);
-  let warm: BoxRaster | null = null;
-  let frames = 0;
-  let mismatch: RepaintMismatch | null = null;
-  let lastEvent = "the first frame";
-  const reached: RepaintReach = {
-    animated: 0,
-    armed: 0,
-    hinted: 0,
-    mistaken: 0,
-    marks: new Set(),
-    asked: new Set(),
-  };
-  const read = StepMarks.prototype.of;
-  let moving = false;
-  /** Whether what is shown is a callout. */
-  let pointing = false;
-
-  const spy: AnyGame = {
-    ...game,
-    // The midend's own drawing is a sink: the warm frame is recorded here. A
-    // frame it draws apart, on another drawing and a draw state of its own, is
-    // none of the screen's.
-    redraw: (dr, ds, frame) => {
-      if (dr !== sink) {
-        game.redraw(dr, ds, frame);
-        return;
-      }
-      const { state: s, animTime: anim, flash, hint, mistakes, deadEnd } = frame;
-      moving = anim > 0 || flash.time > 0 || flash.winning;
-      if (moving) reached.animated++;
-      if (hint && !pointing) reached.hinted++;
-      if (mistakes && mistakes.length > 0) reached.mistaken++;
-      for (const r of [...(hint?.words?.refs ?? []), ...(deadEnd?.words.refs ?? [])])
-        reached.marks.add(`${r.role}|${r.kind.name}`);
-      // The fresh twin runs first, on its own copy of the Ui, so neither call
-      // can see what the other one wrote.
-      const cold = new BlitterRecording(palette);
-      // A fresh draw state paints every tile, so the fresh twin asks for
-      // every pair its renderer reads.
-      StepMarks.prototype.of = function (this: StepMarks, role, kind) {
-        reached.asked.add(`${role}|${kind.name}`);
-        return read.call(this, role, kind);
-      } as typeof read;
-      try {
-        game.redraw(cold, game.newDrawState(s, tileSize), {
-          ...frame,
-          ui: structuredClone(frame.ui),
-        });
-      } finally {
-        StepMarks.prototype.of = read;
-      }
-      const hot = new BlitterRecording(palette);
-      game.redraw(hot, ds, frame);
-      frames++;
-      if (warm === null) warm = new BoxRaster(size.w, size.h);
-      warm.apply(hot, frames);
-      const fresh = new BoxRaster(size.w, size.h);
-      fresh.apply(cold, frames);
-      if (mismatch === null) {
-        let first = -1;
-        let pixels = 0;
-        for (let i = 0; i < fresh.px.length; i++) {
-          if (fresh.px[i] === warm.px[i]) continue;
-          if (first < 0) first = i;
-          pixels++;
-        }
-        if (pixels > 0)
-          mismatch = {
-            frame: frames,
-            after: lastEvent,
-            pixels,
-            at: { x: first % size.w, y: Math.floor(first / size.w) },
-            warm: LABELS.get(warm.px[first]) ?? "?",
-            paintedAt: warm.when[first],
-            fresh: LABELS.get(fresh.px[first]) ?? "?",
-          };
-      }
+  const tileSize = game.preferredTileSize;
+  const run: Run = {
+    game,
+    tileSize,
+    size: game.computeSize(params, tileSize),
+    palette,
+    sink: new RecordingDrawing(palette),
+    id:
+      board ??
+      `${game.encodeParams(params, true)}:${game.newDesc(params, randomNew(`repaint-${seed}`)).desc}`,
+    spy: game,
+    warm: null,
+    frames: 0,
+    mismatch: null,
+    lastEvent: "the first frame",
+    reached: {
+      animated: 0,
+      armed: 0,
+      hinted: 0,
+      mistaken: 0,
+      marks: new Set(),
+      asked: new Set(),
     },
+    moving: false,
+    pointing: false,
   };
-
-  const id =
-    board ??
-    `${game.encodeParams(params, true)}:${game.newDesc(params, randomNew(`repaint-${seed}`)).desc}`;
-  const sink = new RecordingDrawing(palette);
-  /** A midend on the board with a fresh draw state, and its first frame
-   * painted. */
-  const begin = () => {
-    warm = null;
-    const m = new Midend(spy);
-    m.setCallbacks(
-      () => {},
-      () => {},
-      () => {},
-    );
-    const error = m.newGameFromId(id);
-    if (error !== null) throw new Error(`${id}: ${error}`);
-    const paint = () => {
-      m.redraw(sink);
-      sink.ops.length = 0;
-    };
-    // Paint the frame an event left, then tick the clock and paint every frame
-    // until one comes out still, so an animation's and a flash's frames are
-    // compared and not only where they end. `Midend.timer` takes seconds, so a
-    // tick of a whole second or more ends every animation in the collection
-    // unseen inside it. The last tick settles anything longer than the cap.
-    const settle = () => {
-      paint();
-      if (m.currentAnimationMs() > 0) reached.armed++;
-      for (let t = 0; t < MAX_TICKS; t++) {
-        m.timer(TICK_S);
-        paint();
-        if (!moving) return;
-      }
-      m.timer(30);
-      paint();
-    };
-    /** Paint the frame an event left and the one it settles to, skipping the
-     * frames between. */
-    const jump = () => {
-      paint();
-      m.timer(30);
-      paint();
-    };
-    paint();
-    return { m, paint, settle, jump };
-  };
-  const { m, paint, settle } = begin();
-
+  run.spy = spyOn(run);
+  const session = begin(run);
   const rs = randomNew(`repaint-events-${seed}`);
-  const pick = (n: number) => randomUpto(rs, n);
-  const point = () => ({ x: pick(size.w), y: pick(size.h) });
-  const KEYS = [..."0123456789abcdefghijklmnopqrstuvwxyz ", "\r", "\b", "\x1b"].map(
-    (c) => c.charCodeAt(0),
-  );
-  const CURSORS = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
-
-  /** Play one event of `kind`, below {@link EVENT_KINDS}; the kinds below
-   * {@link INPUT_KINDS} are a player's input to the board. */
-  const play = (kind: number) => {
-    const p = point();
-    switch (kind) {
-      case 0:
-      case 1:
-        lastEvent = `left click at ${p.x},${p.y}`;
-        m.processInput(p.x, p.y, LEFT_BUTTON);
-        m.processInput(p.x, p.y, LEFT_RELEASE);
-        break;
-      case 2:
-        lastEvent = `right click at ${p.x},${p.y}`;
-        m.processInput(p.x, p.y, RIGHT_BUTTON);
-        m.processInput(p.x, p.y, RIGHT_RELEASE);
-        break;
-      case 3: {
-        const q = point();
-        lastEvent = `left drag ${p.x},${p.y} → ${q.x},${q.y}`;
-        m.processInput(p.x, p.y, LEFT_BUTTON);
-        m.processInput(q.x, q.y, LEFT_DRAG);
-        // The drag's own preview is a frame too, and what it leaves behind
-        // after the release is repainted by whatever the release changed.
-        paint();
-        m.processInput(q.x, q.y, LEFT_RELEASE);
-        break;
-      }
-      case 4:
-      case 5: {
-        const k = CURSORS[pick(4)];
-        lastEvent = `cursor ${k.toString(16)}`;
-        m.processInput(0, 0, k);
-        break;
-      }
-      case 6: {
-        const k = pick(2) ? CURSOR_SELECT : CURSOR_SELECT2;
-        lastEvent = `select ${k.toString(16)}`;
-        m.processInput(0, 0, k);
-        break;
-      }
-      case 7: {
-        const k = KEYS[pick(KEYS.length)];
-        lastEvent = `key ${JSON.stringify(String.fromCharCode(k))}`;
-        m.processInput(0, 0, k);
-        break;
-      }
-      case 8:
-        lastEvent = `hover at ${p.x},${p.y}`;
-        m.processHover(p);
-        break;
-      case 9:
-        lastEvent = pick(2) ? "hint" : "next hint step";
-        if (lastEvent === "hint") m.hint();
-        else m.executeHint();
-        break;
-      case 10:
-        // Check & save's check: the mistakes, then whether the hint calls the
-        // board a dead end, which a game may mark.
-        lastEvent = "check";
-        m.check();
-        break;
-      case 11:
-        lastEvent = pick(2) ? "undo" : "redo";
-        if (lastEvent === "undo") m.undo();
-        else m.redo();
-        break;
-    }
-    settle();
+  const dice: Dice = {
+    pick: (n) => randomUpto(rs, n),
+    point: () => ({ x: randomUpto(rs, run.size.w), y: randomUpto(rs, run.size.h) }),
   };
 
   // The overlay goes on a board already painted, and the next event takes it
   // off: the two frames a cache that leaves the overlay out of its key gets
   // wrong. Only the mistake half of the check is asked after each input: a
   // board with none would otherwise ask the hint for a dead end every time.
-  for (let e = 0; e < seek && mismatch === null; e++) {
-    play(pick(INPUT_KINDS));
-    if (m.findMistakes() === 0) continue;
-    lastEvent = "check after the sought mistake";
-    settle();
+  for (let e = 0; e < seek && run.mismatch === null; e++) {
+    play(run, session, dice, dice.pick(INPUT_KINDS));
+    if (session.m.findMistakes() === 0) continue;
+    run.lastEvent = "check after the sought mistake";
+    session.settle();
     break;
   }
+  if (hasHint(game)) openWithHint(run, session);
+  for (let e = 0; e < events && run.mismatch === null; e++)
+    play(run, session, dice, dice.pick(EVENT_KINDS));
+  if (hasHint(game) && run.mismatch === null) walkThePlan(run);
+  return { frames: run.frames, mismatch: run.mismatch, reached: run.reached };
+}
 
-  // A hinted game first shows its hint and plays a few of its steps: a random
-  // run on an empty board rarely asks for one, and once its moves have made
-  // the board wrong the hint only refuses, so most hinted games never showed
-  // a hint frame at all.
-  if (hasHint(game)) {
-    // As the app asks: where to look first, painted warm over the bare board,
-    // then the whole step.
-    lastEvent = "hint, where to look";
-    m.hint(true);
-    settle();
-    lastEvent = "explain the hint";
-    m.explainHint();
-    settle();
-    for (let s = 0; s < 3; s++) {
-      lastEvent = "next hint step";
-      m.executeHint();
-      settle();
+/** One run: the board, what it paints with, and what it has seen so far. */
+interface Run {
+  game: AnyGame;
+  tileSize: number;
+  size: { w: number; h: number };
+  palette: ReturnType<AnyGame["colors"]>;
+  /** The midend's own drawing: the warm frame is recorded through it. */
+  sink: RecordingDrawing;
+  /** The board, as a game id. */
+  id: string;
+  /** `game` with its redraw comparing each warm frame with a fresh one. */
+  spy: AnyGame;
+  warm: BoxRaster | null;
+  frames: number;
+  mismatch: RepaintMismatch | null;
+  lastEvent: string;
+  reached: RepaintReach;
+  /** Whether the last frame was painted mid-animation or mid-flash. */
+  moving: boolean;
+  /** Whether what is shown is a callout. */
+  pointing: boolean;
+}
+
+/** The run's seeded event choices. */
+interface Dice {
+  pick: (n: number) => number;
+  point: () => { x: number; y: number };
+}
+
+/** A midend on the run's board, and the ways the run paints its frames. */
+interface Session {
+  m: AnyMidend;
+  paint: () => void;
+  settle: () => void;
+  jump: () => void;
+}
+
+/** The run's game, its redraw painting each sink frame warm and fresh and
+ * comparing the two. */
+function spyOn(run: Run): AnyGame {
+  const { game } = run;
+  return {
+    ...game,
+    // The midend's own drawing is a sink: the warm frame is recorded here. A
+    // frame it draws apart, on another drawing and a draw state of its own, is
+    // none of the screen's.
+    redraw: (dr, ds, frame) => {
+      if (dr !== run.sink) {
+        game.redraw(dr, ds, frame);
+        return;
+      }
+      noteReach(run, frame);
+      const cold = paintFresh(run, frame);
+      const hot = new BlitterRecording(run.palette);
+      game.redraw(hot, ds, frame);
+      run.frames++;
+      run.warm ??= new BoxRaster(run.size.w, run.size.h);
+      const warm = run.warm;
+      warm.apply(hot, run.frames);
+      const fresh = new BoxRaster(run.size.w, run.size.h);
+      fresh.apply(cold, run.frames);
+      if (run.mismatch === null) run.mismatch = compare(run, warm, fresh);
+    },
+  };
+}
+
+type Frame = Parameters<AnyGame["redraw"]>[2];
+
+/** Record what `frame` puts in front of the game. */
+function noteReach(run: Run, frame: Frame): void {
+  const { reached } = run;
+  const { animTime: anim, flash, hint, mistakes, deadEnd } = frame;
+  run.moving = anim > 0 || flash.time > 0 || flash.winning;
+  if (run.moving) reached.animated++;
+  if (hint && !run.pointing) reached.hinted++;
+  if (mistakes && mistakes.length > 0) reached.mistaken++;
+  for (const r of [...(hint?.words?.refs ?? []), ...(deadEnd?.words.refs ?? [])])
+    reached.marks.add(`${r.role}|${r.kind.name}`);
+}
+
+/** `frame` painted on a fresh draw state, noting every mark pair its renderer
+ * asks for. */
+function paintFresh(run: Run, frame: Frame): BlitterRecording {
+  const read = StepMarks.prototype.of;
+  // The fresh twin runs first, on its own copy of the Ui, so neither call
+  // can see what the other one wrote.
+  const cold = new BlitterRecording(run.palette);
+  // A fresh draw state paints every tile, so the fresh twin asks for
+  // every pair its renderer reads.
+  StepMarks.prototype.of = function (this: StepMarks, role, kind) {
+    run.reached.asked.add(`${role}|${kind.name}`);
+    return read.call(this, role, kind);
+  } as typeof read;
+  try {
+    run.game.redraw(cold, run.game.newDrawState(frame.state, run.tileSize), {
+      ...frame,
+      ui: structuredClone(frame.ui),
+    });
+  } finally {
+    StepMarks.prototype.of = read;
+  }
+  return cold;
+}
+
+/** Where `warm` first differs from `fresh`, or null where they agree. */
+function compare(run: Run, warm: BoxRaster, fresh: BoxRaster): RepaintMismatch | null {
+  let first = -1;
+  let pixels = 0;
+  for (let i = 0; i < fresh.px.length; i++) {
+    if (fresh.px[i] === warm.px[i]) continue;
+    if (first < 0) first = i;
+    pixels++;
+  }
+  if (pixels === 0) return null;
+  return {
+    frame: run.frames,
+    after: run.lastEvent,
+    pixels,
+    at: { x: first % run.size.w, y: Math.floor(first / run.size.w) },
+    warm: LABELS.get(warm.px[first]) ?? "?",
+    paintedAt: warm.when[first],
+    fresh: LABELS.get(fresh.px[first]) ?? "?",
+  };
+}
+
+/** A midend on the board with a fresh draw state, and its first frame
+ * painted. */
+function begin(run: Run): Session {
+  run.warm = null;
+  const m = new Midend(run.spy);
+  m.setCallbacks(
+    () => {},
+    () => {},
+    () => {},
+  );
+  const error = m.newGameFromId(run.id);
+  if (error !== null) throw new Error(`${run.id}: ${error}`);
+  const paint = () => {
+    m.redraw(run.sink);
+    run.sink.ops.length = 0;
+  };
+  // Paint the frame an event left, then tick the clock and paint every frame
+  // until one comes out still, so an animation's and a flash's frames are
+  // compared and not only where they end. `Midend.timer` takes seconds, so a
+  // tick of a whole second or more ends every animation in the collection
+  // unseen inside it. The last tick settles anything longer than the cap.
+  const settle = () => {
+    paint();
+    if (m.currentAnimationMs() > 0) run.reached.armed++;
+    for (let t = 0; t < MAX_TICKS; t++) {
+      m.timer(TICK_S);
+      paint();
+      if (!run.moving) return;
+    }
+    m.timer(30);
+    paint();
+  };
+  /** Paint the frame an event left and the one it settles to, skipping the
+   * frames between. */
+  const jump = () => {
+    paint();
+    m.timer(30);
+    paint();
+  };
+  paint();
+  return { m, paint, settle, jump };
+}
+
+const KEYS = [..."0123456789abcdefghijklmnopqrstuvwxyz ", "\r", "\b", "\x1b"].map((c) =>
+  c.charCodeAt(0),
+);
+const CURSORS = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
+
+/** Play one event of `kind`, below {@link EVENT_KINDS}; the kinds below
+ * {@link INPUT_KINDS} are a player's input to the board. */
+function play(run: Run, session: Session, dice: Dice, kind: number): void {
+  const p = dice.point();
+  if (kind < INPUT_KINDS) playInput(run, session, dice, kind, p);
+  else playCommand(run, session, dice, kind, p);
+  session.settle();
+}
+
+/** A player's input to the board, `kind` below {@link INPUT_KINDS}, at `p`. */
+function playInput(
+  run: Run,
+  { m, paint }: Session,
+  dice: Dice,
+  kind: number,
+  p: { x: number; y: number },
+): void {
+  switch (kind) {
+    case 0:
+    case 1:
+      run.lastEvent = `left click at ${p.x},${p.y}`;
+      m.processInput(p.x, p.y, LEFT_BUTTON);
+      m.processInput(p.x, p.y, LEFT_RELEASE);
+      break;
+    case 2:
+      run.lastEvent = `right click at ${p.x},${p.y}`;
+      m.processInput(p.x, p.y, RIGHT_BUTTON);
+      m.processInput(p.x, p.y, RIGHT_RELEASE);
+      break;
+    case 3: {
+      const q = dice.point();
+      run.lastEvent = `left drag ${p.x},${p.y} → ${q.x},${q.y}`;
+      m.processInput(p.x, p.y, LEFT_BUTTON);
+      m.processInput(q.x, q.y, LEFT_DRAG);
+      // The drag's own preview is a frame too, and what it leaves behind
+      // after the release is repainted by whatever the release changed.
+      paint();
+      m.processInput(q.x, q.y, LEFT_RELEASE);
+      break;
+    }
+    case 4:
+    case 5: {
+      const k = CURSORS[dice.pick(4)];
+      run.lastEvent = `cursor ${k.toString(16)}`;
+      m.processInput(0, 0, k);
+      break;
+    }
+    case 6: {
+      const k = dice.pick(2) ? CURSOR_SELECT : CURSOR_SELECT2;
+      run.lastEvent = `select ${k.toString(16)}`;
+      m.processInput(0, 0, k);
+      break;
+    }
+    case 7: {
+      const k = KEYS[dice.pick(KEYS.length)];
+      run.lastEvent = `key ${JSON.stringify(String.fromCharCode(k))}`;
+      m.processInput(0, 0, k);
+      break;
     }
   }
+}
 
-  for (let e = 0; e < events && mismatch === null; e++) play(pick(EVENT_KINDS));
+/** An event that is not input to the board: a hover, a hint, a check, an
+ * undo or redo. */
+function playCommand(
+  run: Run,
+  { m }: Session,
+  dice: Dice,
+  kind: number,
+  p: { x: number; y: number },
+): void {
+  switch (kind) {
+    case 8:
+      run.lastEvent = `hover at ${p.x},${p.y}`;
+      m.processHover(p);
+      break;
+    case 9:
+      run.lastEvent = dice.pick(2) ? "hint" : "next hint step";
+      if (run.lastEvent === "hint") m.hint();
+      else m.executeHint();
+      break;
+    case 10:
+      // Check & save's check: the mistakes, then whether the hint calls the
+      // board a dead end, which a game may mark.
+      run.lastEvent = "check";
+      m.check();
+      break;
+    case 11:
+      run.lastEvent = dice.pick(2) ? "undo" : "redo";
+      if (run.lastEvent === "undo") m.undo();
+      else m.redo();
+      break;
+  }
+}
 
-  // The walk: the hint's own plan followed from the deal to its end, on a
-  // draw state of its own, then a check of where it stopped. The opening
-  // steps above show a deal's first deductions only, and the marks a plan
-  // draws later (a rarer rung, a mark on another kind of element, a marked
-  // dead end) are what a tile key most easily leaves out, as is the frame a
-  // plan's last step wins on. The run above paints animations part-way, so
-  // the walk paints only where each event starts and settles: a slide
-  // puzzle's plan is long, and every step of it moves in slow motion. It
-  // follows each plan as a player pressing Hint again does, each step shown
-  // as the one before it is played, and asks for a plan only when one runs
-  // out: a searching hint asked afresh at every step was most of the file.
-  if (hasHint(game) && mismatch === null) {
-    const walk = begin();
-    for (let s = 0; s < WALK_STEPS && mismatch === null; s++) {
-      if (walk.m.activeHintStep() === null) {
-        lastEvent = "walk: hint";
-        if (walk.m.hint() !== null) break;
-        walk.jump();
-      }
-      lastEvent = "walk: next hint step";
-      walk.m.executeHint();
+/** Show the hint and play a few of its steps. A random run on an empty board
+ * rarely asks for one, and once its moves have made the board wrong the hint
+ * only refuses, so most hinted games never showed a hint frame at all. */
+function openWithHint(run: Run, { m, settle }: Session): void {
+  // As the app asks: where to look first, painted warm over the bare board,
+  // then the whole step.
+  run.lastEvent = "hint, where to look";
+  m.hint(true);
+  settle();
+  run.lastEvent = "explain the hint";
+  m.explainHint();
+  settle();
+  for (let s = 0; s < 3; s++) {
+    run.lastEvent = "next hint step";
+    m.executeHint();
+    settle();
+  }
+}
+
+/**
+ * The hint's own plan followed from the deal to its end, on a draw state of
+ * its own, then a check of where it stopped. The opening steps show a deal's
+ * first deductions only, and the marks a plan draws later (a rarer rung, a
+ * mark on another kind of element, a marked dead end) are what a tile key most
+ * easily leaves out, as is the frame a plan's last step wins on. The random
+ * run paints animations part-way, so the walk paints only where each event
+ * starts and settles: a slide puzzle's plan is long, and every step of it
+ * moves in slow motion. It follows each plan as a player pressing Hint again
+ * does, each step shown as the one before it is played, and asks for a plan
+ * only when one runs out: a searching hint asked afresh at every step was most
+ * of the file.
+ */
+function walkThePlan(run: Run): void {
+  const walk = begin(run);
+  for (let s = 0; s < WALK_STEPS && run.mismatch === null; s++) {
+    if (walk.m.activeHintStep() === null) {
+      run.lastEvent = "walk: hint";
+      if (walk.m.hint() !== null) break;
       walk.jump();
     }
-    lastEvent = "walk: check";
-    walk.m.check();
+    run.lastEvent = "walk: next hint step";
+    walk.m.executeHint();
     walk.jump();
-    // Then the example's callouts, whose marks no hint may draw: the board
-    // played out, each callout shown over the one before, and the last taken
-    // off. They are not hints, so `reached.hinted` leaves them out.
-    lastEvent = "walk: play out";
-    walk.m.playOut();
-    walk.jump();
-    pointing = true;
-    for (const i of [...walk.m.callouts().keys(), null]) {
-      lastEvent = `walk: callout ${i}`;
-      walk.m.showCallout(i);
-      walk.paint();
-    }
   }
-  return { frames, mismatch, reached };
+  run.lastEvent = "walk: check";
+  walk.m.check();
+  walk.jump();
+  // Then the example's callouts, whose marks no hint may draw: the board
+  // played out, each callout shown over the one before, and the last taken
+  // off. They are not hints, so `reached.hinted` leaves them out.
+  run.lastEvent = "walk: play out";
+  walk.m.playOut();
+  walk.jump();
+  run.pointing = true;
+  for (const i of [...walk.m.callouts().keys(), null]) {
+    run.lastEvent = `walk: callout ${i}`;
+    walk.m.showCallout(i);
+    walk.paint();
+  }
 }

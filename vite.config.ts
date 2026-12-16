@@ -22,10 +22,12 @@ import { describeFirst } from "./vite-plugins/describe.ts";
 import { withDescription } from "./vite-plugins/description-page.ts";
 import { draftPuzzles } from "./vite-plugins/draft-puzzles.ts";
 import {
+  type ExtraPagesSet,
   extraPages,
   renderHandlebars,
   renderMarkdown,
   type Transform,
+  type VirtualPagesSet,
 } from "./vite-plugins/extra-pages.ts";
 import { gameCodeLoader } from "./vite-plugins/game-code.ts";
 import { withGameLists } from "./vite-plugins/game-lists.ts";
@@ -61,6 +63,7 @@ declare module "vite" {
 
 type Env = Record<string, string>;
 type Headers = Record<string, string>;
+type PageSet = ExtraPagesSet | VirtualPagesSet;
 
 function getGitSha(env: Env): string {
   return env["VITE_GIT_SHA"]
@@ -372,7 +375,17 @@ function themeColor(token: string): string {
   return value;
 }
 
-export default defineConfig(async ({ command, mode }) => {
+/** What every page and header the build writes is made from, read once. */
+interface Site {
+  readonly env: Env;
+  readonly extraScriptSrc: string[];
+  /** The canonical base URL, with a trailing slash, where one is set. */
+  readonly canonicalBaseUrl: string | null;
+  readonly withCanonicalUrl: Transform;
+  readonly commonTemplateData: Record<string, unknown>;
+}
+
+async function siteOf(command: string, mode: string): Promise<Site> {
   const env = loadEnv(mode, process.cwd());
   const preflightSrc =
     command === "build" ? await buildProductionPreflightModule() : "/src/preflight.ts";
@@ -436,16 +449,244 @@ export default defineConfig(async ({ command, mode }) => {
     colorSchemeInitScript,
     noModuleHeadScript,
   };
-  const createSentryVitePlugin = () =>
-    sentryVitePlugin({
-      applicationKey: sentryFilterApplicationId,
+  return {
+    env,
+    extraScriptSrc,
+    canonicalBaseUrl: canonicalBaseUrl ?? null,
+    withCanonicalUrl,
+    commonTemplateData,
+  };
+}
 
-      // We're not currently uploading sourcemaps or notifying releases from here,
-      // and we use a different mechanism to include the release id in the code.
-      sourcemaps: { disable: true },
-      release: { create: false, inject: false, deploy: false, finalize: false },
-    });
+const createSentryVitePlugin = () =>
+  sentryVitePlugin({
+    applicationKey: sentryFilterApplicationId,
 
+    // We're not currently uploading sourcemaps or notifying releases from here,
+    // and we use a different mechanism to include the release id in the code.
+    sourcemaps: { disable: true },
+    release: { create: false, inject: false, deploy: false, finalize: false },
+  });
+
+/** The front page and a page for each puzzle. */
+function playPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
+  return [
+    {
+      virtualPages: [{ urlPathname: "index.html", data: { ...commonTemplateData } }],
+      transforms: [
+        withCanonicalUrl,
+        renderHandlebars({ file: "templates/index.html.hbs" }),
+      ],
+    },
+    {
+      virtualPages: Object.entries(puzzles).map(([id, puzzleData]) => {
+        let iconUrl: string | null = `src/assets/icons/${id}-64d8.png`;
+        if (!fs.existsSync(iconUrl)) {
+          iconUrl = null;
+        }
+        return {
+          urlPathname: `${id}.html`,
+          data: {
+            ...commonTemplateData,
+            puzzle: {
+              id,
+              isOriginal: puzzleData.collection === "original",
+              ...puzzleData,
+            },
+            iconUrl,
+          },
+        };
+      }),
+      transforms: [
+        withCanonicalUrl,
+        renderHandlebars({ file: "templates/puzzle.html.hbs" }),
+      ],
+    },
+  ];
+}
+
+/** The help pages: our own, and one per puzzle from its description. */
+function helpPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
+  return [
+    {
+      // Our own help pages, served at /help/...
+      sources: "help/*.md",
+      transforms: [
+        withGameLists,
+        renderMarkdown({
+          html: true, // allow HTML tags in markdown
+          linkify: true,
+          typographer: true,
+        }),
+        (data) => ({ ...commonTemplateData, ...data }),
+        withCanonicalUrl,
+        renderHandlebars({ file: "help/_template.html.hbs" }),
+      ],
+    },
+    {
+      // The per-puzzle help pages, one per cataloged game, served at
+      // /help/<puzzleId>.html and rendered from the game's description.
+      virtualPages: Object.entries(puzzles).map(([gameId, { name }]) => ({
+        urlPathname: `help/${gameId}.html`,
+        data: { gameId, gameName: name },
+      })),
+      transforms: [
+        withDescription,
+        (data) => ({ ...commonTemplateData, ...data }),
+        withControls,
+        withNoteControls,
+        withHintMarks,
+        withParameters,
+        withPair,
+        withNotApplicable,
+        renderMarkdown({
+          html: true, // allow HTML tags in markdown
+          linkify: true,
+          typographer: true,
+        }),
+        withCanonicalUrl,
+        renderHandlebars({ file: "help/_game.html.hbs" }),
+      ],
+    },
+  ];
+}
+
+/** Cloudflare `_headers` — read verbatim by Pages and by Workers static
+ * assets. No `puzzleIds`: the file is deliberately constant in the size of
+ * the catalog (see the template's header comment). */
+function headersPage({ env, extraScriptSrc }: Site): PageSet {
+  return {
+    virtualPages: [
+      {
+        urlPathname: "_headers",
+        data: {
+          securityHeaders: securityHeaders({ env, extraScriptSrc }),
+        },
+      },
+    ],
+    transforms: [
+      renderHandlebars({ file: "templates/_headers.txt.hbs" }),
+      checkHeaderRuleBudget,
+    ],
+    entryPoint: false,
+  };
+}
+
+function pwaPlugin(env: Env) {
+  return VitePWA({
+    injectRegister: null, // registered in main.ts
+    manifest: {
+      name: env["VITE_APP_NAME"] || APP_NAME,
+      short_name: APP_SHORT_NAME,
+      // Read out of the stylesheet rather than typed here; see themeColor.
+      background_color: themeColor("--app-color-ground"),
+      theme_color: themeColor("--app-color-rail"),
+    },
+    registerType: "prompt",
+    pwaAssets: {
+      image: "public/favicon.svg",
+    },
+    strategies: "injectManifest",
+    srcDir: "src",
+    filename: "sw.ts",
+    injectManifest: {
+      // enableWorkboxModulesLogs: true, // see workbox logging in production
+      globIgnores: PRECACHE_IGNORES,
+      // Include all help files, icons, fonts, etc. (There is no wasm to
+      // precache any more — every game is native TypeScript, so it ships
+      // inside the worker bundle.)
+      //
+      // `woff2` is here because the app self-hosts IBM Plex (see
+      // `src/css/fonts.css`) precisely so that offline is the same as
+      // online. Without the extension the faces build and ship but are not
+      // precached, so the first offline visit renders in the fallback stack
+      // — a silent, cosmetic-looking failure of the whole reason they are
+      // not loaded from Google Fonts. `src/pwa-precache.test.ts` holds the
+      // pattern to the asset types the build actually emits.
+      // `ico` is the tab icon, which the guard found was also outside the
+      // cache — a second, older gap of the same kind.
+      globPatterns: ["**/*.{css,html,ico,js,json,png,svg,woff2}"],
+      // Workbox leaves a file past this out of the offline cache, and the
+      // build fails rather than ship that. It is no size budget: the game
+      // worker holds every game, and when it outgrows the limit the limit
+      // is raised.
+      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      manifestTransforms: [precacheSizes("dist")],
+    },
+  });
+}
+
+/** sitemap.xml and robots.txt are SEO deploy artifacts that require the
+ * canonical URL; without it the plugin crashes (it calls
+ * hostname.endsWith on undefined) and its output would be meaningless
+ * anyway. Only register it when VITE_CANONICAL_BASE_URL is set. */
+function sitemapPlugin(canonicalBaseUrl: string | null) {
+  return canonicalBaseUrl
+    ? Sitemap({
+        // readable: true, // formatted XML
+        hostname: canonicalBaseUrl.replace(/\/$/, ""),
+        changefreq: "weekly",
+        generateRobotsTxt: true,
+        // The plugin emits `/help` for `help/index.html`, while Cloudflare
+        // serves a folder index WITH a trailing slash and 308s `/help` to
+        // `/help/` — which is also what the app's own header links to and
+        // what the canonical says. The two forms denote one resource, and
+        // the plugin normalizes a trailing slash away (0.8.2, the current
+        // release), so `exclude` + `dynamicRoutes` cannot express it. The
+        // agreement check in `canonical-coverage` compares resources
+        // rather than strings instead, which is the correct comparison
+        // rather than a loosened one.
+        exclude: NOT_IN_SITEMAP,
+      })
+    : undefined;
+}
+
+function plugins(site: Site) {
+  return [
+    describeFirst(),
+    visualizer({
+      filename: "dist-stats.html",
+      gzipSize: true,
+      brotliSize: true,
+      title: "Puzzles Bundle Analysis",
+    }),
+    license({
+      thirdParty: {
+        output: {
+          file: path.join(import.meta.dirname, "dist", "dependencies-app.json"),
+          // Attribution is derived from each package, and the build fails
+          // rather than ship an unfilled license template or an uncredited
+          // package. See vite-plugins/dependency-notices.ts.
+          template: dependencyNotices,
+        },
+      },
+    }),
+    releaseClosedServer(),
+    catalogRestart(),
+    gameCodeLoader(),
+    draftPuzzles(),
+    extraPages({
+      // debug: true,
+      pages: [...playPages(site), ...helpPages(site), headersPage(site)],
+    }),
+    optimizePngs(),
+    pwaPlugin(site.env),
+    // After VitePWA, because it reads the sw.js that plugin writes. It is
+    // handed the *same* globIgnores array, so the files Workbox deliberately
+    // skips and the files this check skips cannot drift apart.
+    precacheCoverage({ globIgnores: PRECACHE_IGNORES }),
+    // Holds `sitemap.xml` and every page's `<link rel="canonical">` to each
+    // other. Inert without VITE_CANONICAL_BASE_URL, since neither exists
+    // then; live in CI, which is the build that reaches players.
+    canonicalCoverage({ excluded: NOT_IN_SITEMAP }),
+    createSentryVitePlugin(), // Must be last plugin
+    sitemapPlugin(site.canonicalBaseUrl),
+  ];
+}
+
+export default defineConfig(async ({ command, mode }) => {
+  const site = await siteOf(command, mode);
+  const { env, extraScriptSrc } = site;
   return {
     appType: "mpa",
     optimizeDeps: {
@@ -496,199 +737,7 @@ export default defineConfig(async ({ command, mode }) => {
     preview: {
       headers: securityHeaders({ env, extraScriptSrc }),
     },
-    plugins: [
-      describeFirst(),
-      visualizer({
-        filename: "dist-stats.html",
-        gzipSize: true,
-        brotliSize: true,
-        title: "Puzzles Bundle Analysis",
-      }),
-      license({
-        thirdParty: {
-          output: {
-            file: path.join(import.meta.dirname, "dist", "dependencies-app.json"),
-            // Attribution is derived from each package, and the build fails
-            // rather than ship an unfilled license template or an uncredited
-            // package. See vite-plugins/dependency-notices.ts.
-            template: dependencyNotices,
-          },
-        },
-      }),
-      releaseClosedServer(),
-      catalogRestart(),
-      gameCodeLoader(),
-      draftPuzzles(),
-      extraPages({
-        // debug: true,
-        pages: [
-          {
-            virtualPages: [
-              { urlPathname: "index.html", data: { ...commonTemplateData } },
-            ],
-            transforms: [
-              withCanonicalUrl,
-              renderHandlebars({ file: "templates/index.html.hbs" }),
-            ],
-          },
-          {
-            virtualPages: Object.entries(puzzles).map(([id, puzzleData]) => {
-              let iconUrl: string | null = `src/assets/icons/${id}-64d8.png`;
-              if (!fs.existsSync(iconUrl)) {
-                iconUrl = null;
-              }
-              return {
-                urlPathname: `${id}.html`,
-                data: {
-                  ...commonTemplateData,
-                  puzzle: {
-                    id,
-                    isOriginal: puzzleData.collection === "original",
-                    ...puzzleData,
-                  },
-                  iconUrl,
-                },
-              };
-            }),
-            transforms: [
-              withCanonicalUrl,
-              renderHandlebars({ file: "templates/puzzle.html.hbs" }),
-            ],
-          },
-          {
-            // Our own help pages, served at /help/...
-            sources: "help/*.md",
-            transforms: [
-              withGameLists,
-              renderMarkdown({
-                html: true, // allow HTML tags in markdown
-                linkify: true,
-                typographer: true,
-              }),
-              (data) => ({ ...commonTemplateData, ...data }),
-              withCanonicalUrl,
-              renderHandlebars({ file: "help/_template.html.hbs" }),
-            ],
-          },
-          {
-            // The per-puzzle help pages, one per cataloged game, served at
-            // /help/<puzzleId>.html and rendered from the game's description.
-            virtualPages: Object.entries(puzzles).map(([gameId, { name }]) => ({
-              urlPathname: `help/${gameId}.html`,
-              data: { gameId, gameName: name },
-            })),
-            transforms: [
-              withDescription,
-              (data) => ({ ...commonTemplateData, ...data }),
-              withControls,
-              withNoteControls,
-              withHintMarks,
-              withParameters,
-              withPair,
-              withNotApplicable,
-              renderMarkdown({
-                html: true, // allow HTML tags in markdown
-                linkify: true,
-                typographer: true,
-              }),
-              withCanonicalUrl,
-              renderHandlebars({ file: "help/_game.html.hbs" }),
-            ],
-          },
-          {
-            // Cloudflare `_headers` — read verbatim by Pages and by Workers
-            // static assets. No `puzzleIds`: the file is deliberately constant
-            // in the size of the catalog (see the template's header comment).
-            virtualPages: [
-              {
-                urlPathname: "_headers",
-                data: {
-                  securityHeaders: securityHeaders({ env, extraScriptSrc }),
-                },
-              },
-            ],
-            transforms: [
-              renderHandlebars({ file: "templates/_headers.txt.hbs" }),
-              checkHeaderRuleBudget,
-            ],
-            entryPoint: false,
-          },
-        ],
-      }),
-      optimizePngs(),
-      VitePWA({
-        injectRegister: null, // registered in main.ts
-        manifest: {
-          name: env["VITE_APP_NAME"] || APP_NAME,
-          short_name: APP_SHORT_NAME,
-          // Read out of the stylesheet rather than typed here; see themeColor.
-          background_color: themeColor("--app-color-ground"),
-          theme_color: themeColor("--app-color-rail"),
-        },
-        registerType: "prompt",
-        pwaAssets: {
-          image: "public/favicon.svg",
-        },
-        strategies: "injectManifest",
-        srcDir: "src",
-        filename: "sw.ts",
-        injectManifest: {
-          // enableWorkboxModulesLogs: true, // see workbox logging in production
-          globIgnores: PRECACHE_IGNORES,
-          // Include all help files, icons, fonts, etc. (There is no wasm to
-          // precache any more — every game is native TypeScript, so it ships
-          // inside the worker bundle.)
-          //
-          // `woff2` is here because the app self-hosts IBM Plex (see
-          // `src/css/fonts.css`) precisely so that offline is the same as
-          // online. Without the extension the faces build and ship but are not
-          // precached, so the first offline visit renders in the fallback stack
-          // — a silent, cosmetic-looking failure of the whole reason they are
-          // not loaded from Google Fonts. `src/pwa-precache.test.ts` holds the
-          // pattern to the asset types the build actually emits.
-          // `ico` is the tab icon, which the guard found was also outside the
-          // cache — a second, older gap of the same kind.
-          globPatterns: ["**/*.{css,html,ico,js,json,png,svg,woff2}"],
-          // Workbox leaves a file past this out of the offline cache, and the
-          // build fails rather than ship that. It is no size budget: the game
-          // worker holds every game, and when it outgrows the limit the limit
-          // is raised.
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          manifestTransforms: [precacheSizes("dist")],
-        },
-      }),
-      // After VitePWA, because it reads the sw.js that plugin writes. It is
-      // handed the *same* globIgnores array, so the files Workbox deliberately
-      // skips and the files this check skips cannot drift apart.
-      precacheCoverage({ globIgnores: PRECACHE_IGNORES }),
-      // Holds `sitemap.xml` and every page's `<link rel="canonical">` to each
-      // other. Inert without VITE_CANONICAL_BASE_URL, since neither exists
-      // then; live in CI, which is the build that reaches players.
-      canonicalCoverage({ excluded: NOT_IN_SITEMAP }),
-      createSentryVitePlugin(), // Must be last plugin
-      // sitemap.xml and robots.txt are SEO deploy artifacts that require the
-      // canonical URL; without it the plugin crashes (it calls
-      // hostname.endsWith on undefined) and its output would be meaningless
-      // anyway. Only register it when VITE_CANONICAL_BASE_URL is set.
-      canonicalBaseUrl
-        ? Sitemap({
-            // readable: true, // formatted XML
-            hostname: canonicalBaseUrl.replace(/\/$/, ""),
-            changefreq: "weekly",
-            generateRobotsTxt: true,
-            // The plugin emits `/help` for `help/index.html`, while Cloudflare
-            // serves a folder index WITH a trailing slash and 308s `/help` to
-            // `/help/` — which is also what the app's own header links to and
-            // what the canonical says. The two forms denote one resource, and
-            // the plugin normalizes a trailing slash away (0.8.2, the current
-            // release), so `exclude` + `dynamicRoutes` cannot express it. The
-            // agreement check in `canonical-coverage` compares resources
-            // rather than strings instead, which is the correct comparison
-            // rather than a loosened one.
-            exclude: NOT_IN_SITEMAP,
-          })
-        : undefined,
-    ],
+    plugins: plugins(site),
     worker: {
       plugins: () => [createSentryVitePlugin()],
     },

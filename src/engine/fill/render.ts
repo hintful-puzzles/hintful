@@ -82,8 +82,9 @@ import { slots } from "./render/sites/slots.ts";
 import { tally } from "./render/sites/tally.ts";
 import { valueMargins } from "./render/sites/value-margins.ts";
 import { raisedIntoOf, repaintMargins } from "./render/three-d.ts";
-import { paintTiles, tileWordsOf } from "./render/tile.ts";
+import { paintTiles } from "./render/tile.ts";
 import { MISTAKE } from "./render/tile-word.ts";
+import { tileWordsOf } from "./render/tile-words.ts";
 
 /** What a fill game is drawn from, beside its board: the compiled module's
  * `play`, `lineClues` and `labels`. */

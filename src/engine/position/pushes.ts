@@ -1005,6 +1005,370 @@ const LONGEST_RUN = 5;
 const same = (a: Push, b: Push) => a.barrel === b.barrel && a.dir === b.dir;
 const keyOf = (p: Push) => `${p.barrel}>${p.dir}`;
 
+/** What the planner works from at a hint: the move it plans, the board's
+ * fixed facts, and the position it plans from. */
+interface Planning {
+  readonly how: PushesMove;
+  readonly board: PushBoard;
+  readonly here: Position;
+}
+
+/** The plan from a position, as {@link planAt} finds it. */
+type Planned =
+  | Unfinished
+  | { kind: "plan"; line: readonly Push[]; next: Finish }
+  | { kind: "finished" };
+
+/** A push's facts while they are being settled. */
+type Settling = { -readonly [F in keyof PushesFacts]: PushesFacts[F] };
+
+const into = (board: PushBoard, p: Push) => board.step(p.barrel, p.dir);
+const cellsOf = (board: PushBoard, p: Push): number[] => [p.barrel, into(board, p)];
+
+/** A push as the compiled move. */
+function moveOf<M>({ how, board }: Planning, p: Push): M {
+  return {
+    move: how.pushes,
+    [how.from]: board.step(p.barrel, (p.dir + 2) % 4),
+    [how.piece]: p.barrel,
+    [how.to]: into(board, p),
+  } as unknown as M;
+}
+
+/** The line of pushes from `p`, searched to the budget alone, so that its
+ * length is a function of the position. */
+function planFrom({ how, board }: Planning, p: Position): Finish {
+  return searchFrom(board, p, how.budget, { left: Number.POSITIVE_INFINITY });
+}
+
+/**
+ * The plan from `here`: the search's line, and the line it finds after that
+ * line's first push. A line found after a push that opens by undoing the
+ * push passes back through `here`, so the rest of it is a line from `here`
+ * too, and where that is the shorter one it is the plan.
+ */
+function planAt(ctx: Planning): Planned {
+  const { board, here } = ctx;
+  const found = planFrom(ctx, here);
+  if (found.kind !== "found") return found;
+  if (found.line.length === 0) return { kind: "finished" };
+  const home = board.key(here);
+  let line = found.line;
+  for (;;) {
+    const after = board.apply(here, line[0]);
+    const next = planFrom(ctx, after);
+    const back =
+      next.kind === "found" &&
+      next.line.length > 1 &&
+      next.line.length - 1 < line.length &&
+      board.key(board.apply(after, next.line[0])) === home;
+    if (!back) return { kind: "plan", line, next };
+    line = next.line.slice(1);
+  }
+}
+
+/** Why the piece at `c` is stuck in `p`, in the facts' words. */
+function stuckWhy(board: PushBoard, p: Position, c: number): Stuck | null {
+  const kind = board.stuckKind(p, c);
+  if (kind === null) return null;
+  return kind === "dead" && board.cornered(c) ? "corner" : kind;
+}
+
+/**
+ * An empty goal that would shut `target` off: with a piece standing on it,
+ * no piece could be pushed onto `target` from any square, even with the
+ * rest of the board empty. Only where every goal has to be filled, so that
+ * one will be.
+ */
+function shutBy({ board, here }: Planning, target: number): number | null {
+  if (!board.exact) return null;
+  for (let x = 0; x < board.n; x++) {
+    if (x === target || !board.target[x] || here.barrels[x]) continue;
+    const from = board.pushDistances(target, "to", x);
+    if (from.every((d, c) => c === target || d < 0)) return x;
+  }
+  return null;
+}
+
+/**
+ * A piece off its goal that the piece at `a` stands in the way of: it
+ * cannot be pushed to an empty goal while the others stand where they are
+ * in `here`, could with that piece lifted off the board, and can in
+ * `after`, the push made. The nearest such piece, or null.
+ */
+function clearedBy(
+  { board, here }: Planning,
+  after: Position,
+  a: number,
+): number | null {
+  if (!board.tight) return null;
+  const homeward = (p: Position, b: number): boolean => {
+    const reached = board.routes(p, b);
+    return reached.some((r, c) => r === 1 && board.target[c] === 1 && !p.barrels[c]);
+  };
+  const lifted: Position = { ...here, barrels: here.barrels.slice() };
+  lifted.barrels[a] = 0;
+  const { w } = board;
+  const far = (b: number) =>
+    Math.abs((b % w) - (a % w)) + Math.abs(Math.floor(b / w) - Math.floor(a / w));
+  const others: number[] = [];
+  for (let b = 0; b < board.n; b++)
+    if (here.barrels[b] && !board.target[b] && b !== a) others.push(b);
+  others.sort((x, y) => far(x) - far(y) || x - y);
+  return (
+    others.find(
+      (b) => !homeward(here, b) && homeward(lifted, b) && homeward(after, b),
+    ) ?? null
+  );
+}
+
+/**
+ * The pushes `line` opens with that take one piece to a goal, when there
+ * are at least two and each lowers the potential: the line the search finds
+ * after it is shorter than the one before. `next` is the line after the
+ * first. A run is told over at most {@link LONGEST_RUN} pushes.
+ */
+function runHome(
+  ctx: Planning,
+  line: readonly Push[],
+  next: Finish,
+): readonly Push[] | null {
+  const { board } = ctx;
+  let at = line[0].barrel;
+  let p = ctx.here;
+  let length = line.length;
+  for (let i = 0; i < line.length && i < LONGEST_RUN; i++) {
+    if (line[i].barrel !== at) return null;
+    p = board.apply(p, line[i]);
+    at = into(board, line[i]);
+    const found = i === 0 ? next : planFrom(ctx, p);
+    if (found.kind !== "found" || found.line.length >= length) return null;
+    length = found.line.length;
+    if (board.target[at]) return i > 0 ? line.slice(0, i + 1) : null;
+  }
+  return null;
+}
+
+/** The facts of a push that say nothing of its rivals. */
+const quiet = (m: Push): Settling => ({
+  way: WAYS[m.dir],
+  trap: false,
+  why: "corner",
+  own: false,
+  victim: [],
+  rival: [],
+  verdict: "unsettled",
+  goods: [],
+  shuts: [],
+  blocked: [],
+  lands: false,
+  frees: false,
+  run: "none",
+  continues: false,
+  relation: null,
+});
+
+/** What judging a rival found at one hint, by push, and how long the line
+ * after it is. */
+interface Judged {
+  readonly verdicts: Map<string, Verdict>;
+  readonly lengths: Map<string, number>;
+}
+
+/** The verdict on the rival push `r`, judged once a hint. */
+function judgeRival(
+  { how, board, here }: Planning,
+  judged: Judged,
+  r: Push,
+  allowance: Allowance,
+  budget = how.rivals.proof,
+): Verdict {
+  const known = judged.verdicts.get(keyOf(r));
+  if (known) return known;
+  const after = board.apply(here, r);
+  let v: Verdict;
+  if (board.stuck(after, into(board, r)) >= 0) v = "lost";
+  else {
+    const res = searchFrom(board, after, budget, allowance);
+    if (res.kind === "found") judged.lengths.set(keyOf(r), res.line.length);
+    v = searchVerdict(res);
+  }
+  judged.verdicts.set(keyOf(r), v);
+  return v;
+}
+
+/**
+ * The offered push lowers the potential: the plan's own first push where
+ * the line after it is shorter, else the first rival found with such a
+ * line. The pushes the plan goes on to make are tried first, in its order,
+ * since one that can be made now mostly leaves the rest of the plan
+ * standing. Each is searched to the plan's own budget: a position whose
+ * plan took more than a rival's proof is allowed leaves every rival
+ * unsettled at that, and the whole allowance spent on nothing.
+ */
+function offer(
+  ctx: Planning,
+  planned: { line: readonly Push[]; next: Finish },
+  judged: Judged,
+): Push {
+  const { how, board, here } = ctx;
+  const length = planned.line.length;
+  const first = planned.line[0];
+  const { next } = planned;
+  if (length <= 1 || (next.kind === "found" && next.line.length < length)) return first;
+  const allowance = { left: how.rivals.allowance };
+  const turns = new Map<string, number>();
+  planned.line.forEach((p, i) => {
+    if (!turns.has(keyOf(p))) turns.set(keyOf(p), i);
+  });
+  const turn = (r: Push) => turns.get(keyOf(r)) ?? planned.line.length;
+  const rivals = board.pushes(here).filter((r) => !same(r, first));
+  for (const r of rivals.sort((a, b) => turn(a) - turn(b))) {
+    if (allowance.left <= 0) break;
+    judgeRival(ctx, judged, r, allowance, how.budget);
+    if ((judged.lengths.get(keyOf(r)) ?? length) >= length) continue;
+    // The plan's own first push still finishes, by the rest of the plan.
+    judged.verdicts.set(keyOf(first), "finishes");
+    return r;
+  }
+  return first;
+}
+
+/**
+ * What is said of the push `m` against its rivals: a trap one of them
+ * springs, or else what judging them settled. The rivals are this piece's
+ * other pushes: which way to push it is the choice the step is about. Some
+ * other piece's bad push is on almost every board (measured: nine steps in
+ * ten), and judging every push drew arrows all over a crowded board and
+ * taught nothing about this one.
+ */
+function settleRivals(ctx: Planning, m: Push, judged: Judged, facts: Settling): void {
+  const { how, board, here } = ctx;
+  const rivals = board.pushes(here).filter((r) => !same(r, m) && r.barrel === m.barrel);
+  const trap = rivals
+    .map((r) => {
+      const after = board.apply(here, r);
+      const victim = board.stuck(after, into(board, r));
+      const why = victim >= 0 ? stuckWhy(board, after, victim) : null;
+      return { r, victim, why };
+    })
+    .find((t) => t.why !== null);
+  if (trap?.why) {
+    // A trap the player can see is said before anything the judging
+    // settles, so the rivals are not judged.
+    facts.trap = true;
+    facts.why = trap.why;
+    facts.own = trap.victim === into(board, trap.r);
+    facts.victim = facts.own ? [] : [trap.victim];
+    facts.rival = cellsOf(board, trap.r);
+    return;
+  }
+  const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
+    judgeRival(ctx, judged, r, allowance),
+  );
+  facts.verdict = claim.kind;
+  if (claim.kind !== "unsettled") facts.relation = claim.relation;
+  if (claim.kind === "onlyThese" || claim.kind === "alsoThese")
+    facts.goods = [m, ...claim.goods].flatMap((p) => cellsOf(board, p));
+}
+
+/** Everything said of the push `m`: its rivals, where it lands, and what it
+ * frees or shuts. */
+function factsOf(ctx: Planning, m: Push, judged: Judged): Settling {
+  const { board, here } = ctx;
+  const facts = quiet(m);
+  const to = into(board, m);
+  const after = board.apply(here, m);
+  facts.lands = board.target[to] === 1;
+  facts.frees = board.region(after).length >= FREED * board.region(here).length;
+  settleRivals(ctx, m, judged, facts);
+  if (facts.lands) {
+    const later = shutBy(ctx, to);
+    if (later !== null) facts.shuts = [later];
+  }
+  if (!facts.frees) {
+    const blocked = clearedBy(ctx, after, m.barrel);
+    if (blocked !== null) facts.blocked = [blocked];
+  }
+  return facts;
+}
+
+/** Whether a push's facts say something of it, so that no run is told. */
+const telling = (facts: PushesFacts): boolean =>
+  facts.trap ||
+  facts.verdict === "only" ||
+  facts.verdict === "onlyThese" ||
+  facts.verdict === "alsoThese" ||
+  facts.shuts.length > 0 ||
+  facts.blocked.length > 0 ||
+  facts.lands ||
+  facts.frees;
+
+/** The pushes to make next, and what is said of each: one push, or one
+ * piece's run home. */
+function planHint<M>(ctx: Planning):
+  | Unfinished
+  | {
+      readonly kind: "planned";
+      readonly line: readonly M[];
+      readonly facts: PushesFacts[];
+    } {
+  const planned = planAt(ctx);
+  if (planned.kind === "finished") return { kind: "planned", line: [], facts: [] };
+  if (planned.kind !== "plan") return planned;
+  const judged: Judged = { verdicts: new Map(), lengths: new Map() };
+  const m = offer(ctx, planned, judged);
+  const facts = factsOf(ctx, m, judged);
+  // A run is told where nothing else is said of its first push.
+  const run =
+    !telling(facts) && m === planned.line[0]
+      ? runHome(ctx, planned.line, planned.next)
+      : null;
+  if (run === null)
+    return { kind: "planned", line: [moveOf<M>(ctx, m)], facts: [facts] };
+  const at = (i: number) => (i === 0 ? "first" : i < run.length - 1 ? "next" : "last");
+  return {
+    kind: "planned",
+    line: run.map((p) => moveOf<M>(ctx, p)),
+    facts: run.map((p, i) => ({
+      ...(i === 0 ? facts : quiet(p)),
+      run: at(i),
+      continues: i > 0,
+      relation: { kind: "sequence", at: at(i) },
+    })),
+  };
+}
+
+/** Throws where the compiled move and the planner's own pushes differ on
+ * the board: which pushes there are, or what one of them leaves. */
+function agrees<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(ctx: Planning, base: P, rules: PositionRules<P, M, D>): void {
+  const { how, board, here } = ctx;
+  const mine = board.pushes(here);
+  const compiled = rules.moves(base, how.pushes);
+  const name = (m: M): string => {
+    const binders = m as unknown as Readonly<Record<string, number>>;
+    return `${binders[how.piece]}>${binders[how.to]}`;
+  };
+  const theirs = new Set(compiled.map(name));
+  const ours = new Set(mine.map((p) => name(moveOf<M>(ctx, p))));
+  if (theirs.size !== ours.size || [...ours].some((k) => !theirs.has(k)))
+    throw new Error(`pushes: the compiled ${how.pushes} allows other pushes`);
+  for (const p of mine) {
+    const played = board.positionOf(rules.play(base, moveOf<M>(ctx, p)));
+    const own = board.apply(here, p);
+    if (
+      played.player !== own.player ||
+      played.barrels.some((v, c) => v !== own.barrels[c]) ||
+      played.terrain.some((v, c) => v !== own.terrain[c])
+    )
+      throw new Error(`pushes: the compiled ${how.pushes} leaves another board`);
+  }
+}
+
 /** The planner of the pushes `how` names, on the board `base`, whose
  * compiled rules are `rules`. */
 export function pusher<
@@ -1013,316 +1377,17 @@ export function pusher<
   D extends string,
 >(how: PushesMove, sp: GridSpace, base: P, rules: PositionRules<P, M, D>) {
   const board = new PushBoard(how, sp.w, sp.h, base);
-  const here = board.positionOf(base);
-  const into = (p: Push) => board.step(p.barrel, p.dir);
-  const cellsOf = (p: Push): number[] => [p.barrel, into(p)];
-
-  /** A push as the compiled move. */
-  const moveOf = (p: Push): M =>
-    ({
-      move: how.pushes,
-      [how.from]: board.step(p.barrel, (p.dir + 2) % 4),
-      [how.piece]: p.barrel,
-      [how.to]: into(p),
-    }) as unknown as M;
-
-  /** The line of pushes from `p`, searched to the budget alone, so that its
-   * length is a function of the position. */
-  const planFrom = (p: Position): Finish =>
-    searchFrom(board, p, how.budget, { left: Number.POSITIVE_INFINITY });
-
-  /**
-   * The plan from `here`: the search's line, and the line it finds after that
-   * line's first push. A line found after a push that opens by undoing the
-   * push passes back through `here`, so the rest of it is a line from `here`
-   * too, and where that is the shorter one it is the plan.
-   */
-  const planAt = ():
-    | Unfinished
-    | { kind: "plan"; line: readonly Push[]; next: Finish }
-    | { kind: "finished" } => {
-    const found = planFrom(here);
-    if (found.kind !== "found") return found;
-    if (found.line.length === 0) return { kind: "finished" };
-    const home = board.key(here);
-    let line = found.line;
-    for (;;) {
-      const after = board.apply(here, line[0]);
-      const next = planFrom(after);
-      const back =
-        next.kind === "found" &&
-        next.line.length > 1 &&
-        next.line.length - 1 < line.length &&
-        board.key(board.apply(after, next.line[0])) === home;
-      if (!back) return { kind: "plan", line, next };
-      line = next.line.slice(1);
-    }
+  const ctx: Planning = { how, board, here: board.positionOf(base) };
+  return {
+    /** The line from the board, or a proof that none finishes, or neither
+     * past the budget. */
+    find: (): SearchOutcome<M> => {
+      const found = planFrom(ctx, ctx.here);
+      return found.kind === "found"
+        ? { kind: "found", line: found.line.map((p) => moveOf<M>(ctx, p)) }
+        : found;
+    },
+    plan: () => planHint<M>(ctx),
+    agrees: () => agrees(ctx, base, rules),
   };
-
-  /** Why the piece at `c` is stuck in `p`, in the facts' words. */
-  const stuckWhy = (p: Position, c: number): Stuck | null => {
-    const kind = board.stuckKind(p, c);
-    if (kind === null) return null;
-    return kind === "dead" && board.cornered(c) ? "corner" : kind;
-  };
-
-  /**
-   * An empty goal that would shut `target` off: with a piece standing on it,
-   * no piece could be pushed onto `target` from any square, even with the
-   * rest of the board empty. Only where every goal has to be filled, so that
-   * one will be.
-   */
-  const shutBy = (target: number): number | null => {
-    if (!board.exact) return null;
-    for (let x = 0; x < board.n; x++) {
-      if (x === target || !board.target[x] || here.barrels[x]) continue;
-      const from = board.pushDistances(target, "to", x);
-      if (from.every((d, c) => c === target || d < 0)) return x;
-    }
-    return null;
-  };
-
-  /**
-   * A piece off its goal that the piece at `a` stands in the way of: it
-   * cannot be pushed to an empty goal while the others stand where they are
-   * in `here`, could with that piece lifted off the board, and can in
-   * `after`, the push made. The nearest such piece, or null.
-   */
-  const clearedBy = (after: Position, a: number): number | null => {
-    if (!board.tight) return null;
-    const homeward = (p: Position, b: number): boolean => {
-      const reached = board.routes(p, b);
-      return reached.some((r, c) => r === 1 && board.target[c] === 1 && !p.barrels[c]);
-    };
-    const lifted: Position = { ...here, barrels: here.barrels.slice() };
-    lifted.barrels[a] = 0;
-    const { w } = board;
-    const far = (b: number) =>
-      Math.abs((b % w) - (a % w)) + Math.abs(Math.floor(b / w) - Math.floor(a / w));
-    const others: number[] = [];
-    for (let b = 0; b < board.n; b++)
-      if (here.barrels[b] && !board.target[b] && b !== a) others.push(b);
-    others.sort((x, y) => far(x) - far(y) || x - y);
-    return (
-      others.find(
-        (b) => !homeward(here, b) && homeward(lifted, b) && homeward(after, b),
-      ) ?? null
-    );
-  };
-
-  /**
-   * The pushes `line` opens with that take one piece to a goal, when there
-   * are at least two and each lowers the potential: the line the search finds
-   * after it is shorter than the one before. `next` is the line after the
-   * first. A run is told over at most {@link LONGEST_RUN} pushes.
-   */
-  const runHome = (line: readonly Push[], next: Finish): readonly Push[] | null => {
-    let at = line[0].barrel;
-    let p = here;
-    let length = line.length;
-    for (let i = 0; i < line.length && i < LONGEST_RUN; i++) {
-      if (line[i].barrel !== at) return null;
-      p = board.apply(p, line[i]);
-      at = into(line[i]);
-      const found = i === 0 ? next : planFrom(p);
-      if (found.kind !== "found" || found.line.length >= length) return null;
-      length = found.line.length;
-      if (board.target[at]) return i > 0 ? line.slice(0, i + 1) : null;
-    }
-    return null;
-  };
-
-  /** The facts of a push that say nothing of its rivals. */
-  const quiet = (m: Push): PushesFacts => ({
-    way: WAYS[m.dir],
-    trap: false,
-    why: "corner",
-    own: false,
-    victim: [],
-    rival: [],
-    verdict: "unsettled",
-    goods: [],
-    shuts: [],
-    blocked: [],
-    lands: false,
-    frees: false,
-    run: "none",
-    continues: false,
-    relation: null,
-  });
-
-  /** The pushes to make next, and what is said of each: one push, or one
-   * piece's run home. */
-  const plan = ():
-    | Unfinished
-    | {
-        readonly kind: "planned";
-        readonly line: readonly M[];
-        readonly facts: PushesFacts[];
-      } => {
-    const planned = planAt();
-    if (planned.kind === "finished") return { kind: "planned", line: [], facts: [] };
-    if (planned.kind !== "plan") return planned;
-    const length = planned.line.length;
-    const pushes = board.pushes(here);
-
-    // What judging a rival found, by push, and how long the line after it is.
-    const verdicts = new Map<string, Verdict>();
-    const lengths = new Map<string, number>();
-    const judge = (
-      r: Push,
-      allowance: Allowance,
-      budget = how.rivals.proof,
-    ): Verdict => {
-      const known = verdicts.get(keyOf(r));
-      if (known) return known;
-      const after = board.apply(here, r);
-      let v: Verdict;
-      if (board.stuck(after, into(r)) >= 0) v = "lost";
-      else {
-        const res = searchFrom(board, after, budget, allowance);
-        if (res.kind === "found") lengths.set(keyOf(r), res.line.length);
-        v = searchVerdict(res);
-      }
-      verdicts.set(keyOf(r), v);
-      return v;
-    };
-    const rivalsOf = (m: Push) => pushes.filter((r) => !same(r, m));
-
-    // The offered push lowers the potential: the plan's own first push where
-    // the line after it is shorter, else the first rival found with such a
-    // line. The pushes the plan goes on to make are tried first, in its order,
-    // since one that can be made now mostly leaves the rest of the plan
-    // standing. Each is searched to the plan's own budget: a position whose
-    // plan took more than a rival's proof is allowed leaves every rival
-    // unsettled at that, and the whole allowance spent on nothing.
-    const offer = (): Push => {
-      const first = planned.line[0];
-      const { next } = planned;
-      if (length <= 1 || (next.kind === "found" && next.line.length < length))
-        return first;
-      const allowance = { left: how.rivals.allowance };
-      const turns = new Map<string, number>();
-      planned.line.forEach((p, i) => {
-        if (!turns.has(keyOf(p))) turns.set(keyOf(p), i);
-      });
-      const turn = (r: Push) => turns.get(keyOf(r)) ?? planned.line.length;
-      for (const r of rivalsOf(first).sort((a, b) => turn(a) - turn(b))) {
-        if (allowance.left <= 0) break;
-        judge(r, allowance, how.budget);
-        if ((lengths.get(keyOf(r)) ?? length) >= length) continue;
-        // The plan's own first push still finishes, by the rest of the plan.
-        verdicts.set(keyOf(first), "finishes");
-        return r;
-      }
-      return first;
-    };
-    const offered = offer();
-    const { next } = planned;
-
-    const m = offered;
-    const facts: { -readonly [F in keyof PushesFacts]: PushesFacts[F] } = quiet(m);
-    // The rivals are this piece's other pushes: which way to push it is the
-    // choice the step is about. Some other piece's bad push is on almost
-    // every board (measured: nine steps in ten), and judging every push drew
-    // arrows all over a crowded board and taught nothing about this one.
-    const rivals = rivalsOf(m).filter((r) => r.barrel === m.barrel);
-    const trap = rivals
-      .map((r) => {
-        const after = board.apply(here, r);
-        const victim = board.stuck(after, into(r));
-        const why = victim >= 0 ? stuckWhy(after, victim) : null;
-        return { r, victim, why };
-      })
-      .find((t) => t.why !== null);
-    const to = into(m);
-    const after = board.apply(here, m);
-    facts.lands = board.target[to] === 1;
-    facts.frees = board.region(after).length >= FREED * board.region(here).length;
-    if (trap?.why) {
-      // A trap the player can see is said before anything the judging
-      // settles, so the rivals are not judged.
-      facts.trap = true;
-      facts.why = trap.why;
-      facts.own = trap.victim === into(trap.r);
-      facts.victim = facts.own ? [] : [trap.victim];
-      facts.rival = cellsOf(trap.r);
-    } else {
-      const { claim } = judgeRivals(rivals, how.rivals.allowance, judge);
-      facts.verdict = claim.kind;
-      if (claim.kind !== "unsettled") facts.relation = claim.relation;
-      if (claim.kind === "onlyThese" || claim.kind === "alsoThese")
-        facts.goods = [m, ...claim.goods].flatMap(cellsOf);
-    }
-    if (facts.lands) {
-      const later = shutBy(to);
-      if (later !== null) facts.shuts = [later];
-    }
-    if (!facts.frees) {
-      const blocked = clearedBy(after, m.barrel);
-      if (blocked !== null) facts.blocked = [blocked];
-    }
-
-    // A run is told where nothing else is said of its first push.
-    const telling =
-      facts.trap ||
-      facts.verdict === "only" ||
-      facts.verdict === "onlyThese" ||
-      facts.verdict === "alsoThese" ||
-      facts.shuts.length > 0 ||
-      facts.blocked.length > 0 ||
-      facts.lands ||
-      facts.frees;
-    const run =
-      !telling && offered === planned.line[0] ? runHome(planned.line, next) : null;
-    if (run === null) return { kind: "planned", line: [moveOf(m)], facts: [facts] };
-    const at = (i: number) =>
-      i === 0 ? "first" : i < run.length - 1 ? "next" : "last";
-    return {
-      kind: "planned",
-      line: run.map(moveOf),
-      facts: run.map((p, i) => ({
-        ...(i === 0 ? facts : quiet(p)),
-        run: at(i),
-        continues: i > 0,
-        relation: { kind: "sequence", at: at(i) },
-      })),
-    };
-  };
-
-  /** The line from the board, or a proof that none finishes, or neither past
-   * the budget. */
-  const find = (): SearchOutcome<M> => {
-    const found = planFrom(here);
-    return found.kind === "found"
-      ? { kind: "found", line: found.line.map(moveOf) }
-      : found;
-  };
-
-  /** Throws where the compiled move and the planner's own pushes differ on
-   * the board: which pushes there are, or what one of them leaves. */
-  const agrees = (): void => {
-    const mine = board.pushes(here);
-    const compiled = rules.moves(base, how.pushes);
-    const name = (m: M): string => {
-      const binders = m as unknown as Readonly<Record<string, number>>;
-      return `${binders[how.piece]}>${binders[how.to]}`;
-    };
-    const theirs = new Set(compiled.map(name));
-    const ours = new Set(mine.map((p) => name(moveOf(p))));
-    if (theirs.size !== ours.size || [...ours].some((k) => !theirs.has(k)))
-      throw new Error(`pushes: the compiled ${how.pushes} allows other pushes`);
-    for (const p of mine) {
-      const played = board.positionOf(rules.play(base, moveOf(p)));
-      const own = board.apply(here, p);
-      if (
-        played.player !== own.player ||
-        played.barrels.some((v, c) => v !== own.barrels[c]) ||
-        played.terrain.some((v, c) => v !== own.terrain[c])
-      )
-        throw new Error(`pushes: the compiled ${how.pushes} leaves another board`);
-    }
-  };
-
-  return { find, plan, agrees };
 }

@@ -34,7 +34,7 @@ import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { type FillParams, fillParams } from "./game-id.ts";
 import { newFillUi } from "./play.ts";
-import { PLACE_ANIM_TIME } from "./render/tile.ts";
+import { PLACE_ANIM_TIME } from "./render/tile-words.ts";
 import { fillRender } from "./render.ts";
 import { solveBoard } from "./solving.ts";
 

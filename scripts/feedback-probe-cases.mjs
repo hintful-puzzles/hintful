@@ -1309,43 +1309,43 @@ export const MODULES = [
     module: "src/engine/position/reaches.ts",
     cases: [
       {
-        within: "reacher",
+        within: "packedKey",
         why: "two positions that differ only in the order of their columns are two",
         find: "codes.sort();",
         replace: "",
       },
       {
-        within: "reacher",
+        within: "sweep",
         why: "the sweep lists positions past its budget",
         find: "if (queue.length > how.budget) return null;",
         replace: "if (queue.length > how.budget + 100000) return null;",
       },
       {
-        within: "reacher",
+        within: "lineOf",
         why: "of the moves that bring the board nearer, the first is taken, not the roomiest",
         find: "bestBy(nearer, (s) => liveRoom(s.board))",
         replace: "bestBy(nearer, () => 0)",
       },
       {
-        within: "reacher",
+        within: "takesAgain",
         why: "a move that adds to its source column before the line takes from it still frees it",
-        find: "if (colOf(binder(m, how.to)) === source) return false;",
-        replace: "if (colOf(binder(m, how.to)) === source) return true;",
+        find: "if (binder(m, how.to) % w === source) return false;",
+        replace: "if (binder(m, how.to) % w === source) return true;",
       },
       {
-        within: "reacher",
+        within: "factsOf",
         why: "a move into a column that is not empty starts it",
-        find: "empty(p, target) &&",
+        find: "empty(p[how.layer], w, h, target) &&",
         replace: "true &&",
       },
       {
-        within: "reacher",
+        within: "factsOf",
         why: "a move that ties for the most room is the roomiest",
         find: "room?.alone === true &&",
         replace: "room !== null &&",
       },
       {
-        within: "reacher",
+        within: "factsOf",
         why: "a rival is named where there are two",
         find: "rivals.length === 1\n",
         replace: "rivals.length <= 2\n",
@@ -1453,7 +1453,7 @@ export const MODULES = [
     module: "src/engine/position/pushes.ts",
     cases: [
       {
-        within: "pusher",
+        within: "agrees",
         why: "the planner refuses a compiled move that allows other pushes",
         find: "if (theirs.size !== ours.size || [...ours].some((k) => !theirs.has(k)))",
         replace: "if (false)",
@@ -1471,28 +1471,28 @@ export const MODULES = [
         replace: "if (t < 0 || barrels[t]) continue;",
       },
       {
-        within: "pusher",
+        within: "settleRivals",
         why: "a rival push that leaves a crate stuck is a trap",
         find: "facts.trap = true;",
         replace: "facts.trap = false;",
       },
       {
-        within: "pusher",
+        within: "settleRivals",
         why: "the rivals' judging is told",
         find: "facts.verdict = claim.kind;",
         replace: 'facts.verdict = "unsettled";',
       },
       {
-        within: "pusher",
+        within: "shutBy",
         why: "a goal that a crate would wall off the one a push fills is told",
         find: "if (from.every((d, c) => c === target || d < 0)) return x;",
         replace: "",
       },
       {
-        within: "pusher",
+        within: "planHint",
         why: "a run of pushes of one crate onto a goal is told as one",
-        find: "!telling && offered === planned.line[0] ? runHome(planned.line, next) : null;",
-        replace: "null;",
+        find: "!telling(facts) && m === planned.line[0]",
+        replace: "false",
       },
     ],
   },
@@ -1501,49 +1501,49 @@ export const MODULES = [
     module: "src/engine/position/tours.ts",
     cases: [
       {
-        within: "tourer",
+        within: "restsOf",
         why: "a slide that runs the token onto a loss is no slide",
         find: "if (rules.lost(after)) continue;",
         replace: "",
       },
       {
-        within: "tourer",
+        within: "restsOf",
         why: "the cells a slide collects are in the order it crosses them",
         find: ".sort((a, b) => along(a) - along(b));",
         replace: ".sort((a, b) => along(b) - along(a));",
       },
       {
-        within: "tourer",
+        within: "safeLeg",
         why: "a leg is taken only where a tour of the rest is found from where it ends",
-        find: "if (left.size === 0 || route(left, edges[edges.length - 1].to) !== null) {",
-        replace: "if (true) {",
+        find: "routes(rests, left, edges[edges.length - 1].to)[0] !== undefined",
+        replace: "true",
       },
       {
-        within: "tourer",
+        within: "exhaustive",
         why: "the search for a tour counts the cells it has collected along the way",
         find: "const mask = had[i] | bitOf(v);",
         replace: "const mask = had[i];",
       },
       {
-        within: "tourer",
+        within: "exhaustive",
         why: "the search for a tour spends only its budget",
         find: 'if (at.length > how.budget) return "over";',
         replace: 'if (at.length > how.budget + 100000) return "over";',
       },
       {
-        within: "tourer",
+        within: "grabOf",
         why: "a grab that runs the token onto a loss is no grab",
         find: "if (rules.lost(there)) continue;",
         replace: "",
       },
       {
-        within: "tourer",
+        within: "factsOf",
         why: "what a grab strands is counted on the board it leaves",
         find: "rules.witnesses(how.strands as D, rules.play(p, grab)).length",
         replace: "rules.witnesses(how.strands as D, p).length",
       },
       {
-        within: "tourer",
+        within: "factsOf",
         why: "a slide with no rival that is safe is the only one, and one every rival loses is too",
         find: 'claim.kind === "none" ? "none" : claim.kind === "only" ? "only" : "unsettled",',
         replace: '"unsettled",',
@@ -3026,19 +3026,19 @@ export const MODULES = [
     module: "src/engine/position/params.ts",
     cases: [
       {
-        within: "positionParams",
+        within: "settle",
         why: "a tiled board's faces are not given their solid's count",
         find: "...(tiles.faces === undefined ? {} : { [tiles.faces]: t?.solid.nfaces ?? 0 }),",
         replace: "",
       },
       {
-        within: "positionParams",
+        within: "paramsRefusal",
         why: "a board short of the deal's room is not refused",
         find: "if (short !== null) return `The grid is too small to place ${short}.`;",
         replace: "",
       },
       {
-        within: "positionParams",
+        within: "settle",
         why: "a tiling's tiles are counted as a grid's, one side times the other",
         find: "[list.list]: t === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),",
         replace: "[list.list]: t === null ? 0 : t.d1 * t.d2,",
@@ -3050,49 +3050,49 @@ export const MODULES = [
         replace: "if (t === null) return null;",
       },
       {
-        within: "positionParams",
+        within: "settingItems",
         why: "a tiled board's name leaves its default solid unsaid",
         find: 's !== tiler || i.type !== "choices"',
         replace: "true",
       },
       {
-        within: "positionParams",
+        within: "paramsOf",
         why: "a menu's tiled board loses its sides",
         find: "[tiles.w]: board.sizes?.[tiles.w] ?? 0,",
         replace: "[tiles.w]: 0,",
       },
       {
-        within: "positionParams",
+        within: "codecOf",
         why: "a tiling's sides are written after the settings, not straight after its choice",
         find: "...(tiles === null ? [] : [dims(paramConfig, TILE_SIDES.w, TILE_SIDES.h)]),",
         replace: "",
       },
       {
-        within: "positionParams",
+        within: "codecOf",
         why: "an old ID's retired letter is refused",
-        find: "...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),",
+        find: "...(sh.play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),",
         replace: "",
       },
       {
-        within: "positionParams",
+        within: "settle",
         why: "a board whose sides are sums of sizes keeps the sides it was dealt, not the sizes' sums",
         find: "p.h = list === null ? sum(sums.h) : 1;",
         replace: "p.h = p.h || (list === null ? sum(sums.h) : 1);",
       },
       {
-        within: "positionParams",
+        within: "settle",
         why: "a list's strip is as high as it is long",
         find: "p.h = list === null ? sum(sums.h) : 1;",
         replace: "p.h = list === null ? sum(sums.h) : p.w;",
       },
       {
-        within: "positionParams",
+        within: "settle",
         why: "a list's fixed length is no size the rules read",
         find: "if (list?.length !== undefined) p.sizes = { ...p.sizes, [list.list]: list.length };",
         replace: "",
       },
       {
-        within: "positionParams",
+        within: "settle",
         why: "a board's height is the sum of the width's sizes",
         find: "p.w = sum(sums.w);",
         replace: "p.w = sum(sums.h);",
@@ -5482,22 +5482,28 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/render/tile.ts",
+    module: "src/engine/fill/render/tile-words.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "tileWordsOf",
+        within: "tileAt",
         why: "a number's square on a board of walls is not the given, and an edge's fixed lifts a square",
         find: "const given = cx.onEdges",
         replace: "const given = false",
       },
       {
-        within: "tileWordsOf",
+        within: "tileWordsFrame",
         why: "a board of walls whose every square holds a number lifts them all as givens",
         find: "cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;",
         replace:
           "cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) <= w * h;",
       },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/tile.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
       {
         within: "drawTile",
         why: "a number on a board of walls stands on an island's disc",
@@ -5639,7 +5645,7 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "aimInput",
+        within: "marksAfter",
         why: "an arrow aimed at a dot leaves the square opposite unaimed",
         find: "const m = mirrored ? opp(sp, to, at[q]) : to;",
         replace: "const m = to;",
@@ -5651,27 +5657,27 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "aimInput",
+        within: "marksAfter",
         why: "a square pointed elsewhere leaves its old partner's arrow",
         find: "for (const s of [to, m]) if (mark[s] !== q) lift(s);",
         replace: "",
       },
       {
-        within: "aimInput",
+        within: "pending",
         why: "an arrow dragged off the board stays",
         find: "if (ad.from < 0 && to < 0) return null;",
         replace: "if (to < 0) return null;",
       },
       {
-        within: "aimInput",
+        within: "interpret",
         why: "a press on a square by a line drags from the square, not the line",
-        find: 'if (q < 0 && (c < 0 || onLine(b, ds, ui, p))) return "pass";',
+        find: 'if (q < 0 && (c < 0 || onLine(cx, b, ds, ui, p))) return "pass";',
         replace: 'if (q < 0 && c < 0) return "pass";',
       },
       {
-        within: "aimInput",
+        within: "gesture",
         why: "the hint drags to a square its mirror's drag already pointed",
-        find: "if (mirrored) done.add(opp(sp, c, at[q]));",
+        find: "if (cx.mirrored) done.add(opp(sp, c, at[q]));",
         replace: "",
       },
       {
@@ -5693,16 +5699,15 @@ export const MODULES = [
         replace: "if (ad === null || ad === undefined || !ad.reverse)",
       },
       {
-        within: "aimInput",
+        within: "pick",
         why: "a reverse drag picks a dot however far the pointer is",
-        find: "return clueNear(b, ds, p, PICK_REACH, Math.hypot, (q) => aimable(b, ad.to, q));",
-        replace:
-          "return clueNear(b, ds, p, Number.POSITIVE_INFINITY, Math.hypot, (q) => aimable(b, ad.to, q));",
+        find: "reach: PICK_REACH,",
+        replace: "reach: Number.POSITIVE_INFINITY,",
       },
       {
-        within: "aimInput",
+        within: "keyedDrag",
         why: "the keyboard's reverse drag picks no dot",
-        find: "ad.q = aimable(b, ad.to, q) ? q : -1;",
+        find: "ad.q = cx.rules.aimable(b, ad.to, q) ? q : -1;",
         replace: "ad.q = -1;",
       },
     ],
@@ -7194,14 +7199,14 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/render/tile.ts",
+    module: "src/engine/fill/render/tile-words.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
     ],
     cases: [
       {
-        within: "tileWordsOf",
+        within: "tileAt",
         why: "a square dealt its sides is not drawn lifted",
         find: "|| (lifts !== null && lifts.valueAt[i] >= 0)",
         replace: "",
@@ -7428,13 +7433,13 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "hubsRender",
+        within: "hubColors",
         why: "a hub with all its lines is not lifted",
-        find: "ui.satisfied !== false && lines === hubs.numbers[i]",
+        find: "p.satisfied && lines === hubs.numbers[i]",
         replace: "false",
       },
       {
-        within: "hubsRender",
+        within: "errorsOf",
         why: "a group closed off has no red rim",
         find: "else rim[sp.edgeEnds[2 * e]] = rim[sp.edgeEnds[2 * e + 1]] = 1;",
         replace: "",
@@ -7720,7 +7725,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spansInput",
+        within: "release",
         why: "a line past its limit is not taken off",
         find: "drawn >= limit ? 0 : drawn + 1",
         replace: "drawn + 1",
@@ -7744,9 +7749,9 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spansInput",
+        within: "release",
         why: "a marked island's lines are still changed",
-        find: "if (locked(b, span)) return null;",
+        find: "if (locked(cx, b, span)) return null;",
         replace: "",
       },
     ],
@@ -8840,7 +8845,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "keyStatusOf.writtenRows",
+        within: "keyStatusOf",
         why: "a key shows its last mark and not its best",
         find: "best.set(v, Math.max(best.get(v) ?? ABSENT, records[placed][r][x]));",
         replace: "best.set(v, records[placed][r][x]);",

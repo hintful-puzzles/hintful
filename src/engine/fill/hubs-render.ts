@@ -35,7 +35,7 @@ import { liveErrors } from "../render/live-errors.ts";
 import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import { type RingClear, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
-import { sweepStep, winSlot } from "../render/win-wave.ts";
+import { type Flash, sweepStep, winSlot } from "../render/win-wave.ts";
 import type { ClueList, GridSpace } from "../solve/describe-runtime.ts";
 import { type FillMistake, rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, spaceOf } from "./board.ts";
@@ -56,7 +56,7 @@ import { ASKED_EDGE } from "./marks.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
 import type { FillRenderModule } from "./render/setup.ts";
-import type { FillDrawState, FillRender } from "./render.ts";
+import type { FillDrawState, FillFrame, FillRender } from "./render.ts";
 
 const PREFERRED_TILE_SIZE = 72;
 
@@ -337,37 +337,59 @@ function spokeRing(
   };
 }
 
+/** What a board of hubs reads to draw, made once. */
+interface HubsContext<C extends Clues<C>> {
+  readonly module: FillRenderModule<C>;
+  readonly play: FillPlay;
+  readonly rules: ReturnType<typeof rulesOf>;
+  /** The clue kind holding the hubs' numbers. */
+  readonly kind: string;
+  readonly drawn: WeakMap<FillDrawState, HubsDraw>;
+}
+
+/** Where the board breaks a rule: per square whether its number can no
+ * longer be met and whether its group is closed off, and per spoke whether
+ * it crosses another line. */
+interface HubErrors {
+  readonly number: Uint8Array;
+  readonly rim: Uint8Array;
+  readonly crossing: Uint8Array;
+}
+
+/** One frame's paint: where it draws, the board's hubs, the sizes, the hint's
+ * rings, and what picks a hub's colors. */
+interface HubsPaint {
+  readonly dr: GameDrawing;
+  readonly ds: FillDrawState;
+  readonly own: HubsDraw;
+  readonly hubs: Hubs;
+  readonly w: number;
+  readonly h: number;
+  readonly ts: number;
+  readonly thick: number;
+  readonly radius: number;
+  readonly rings: readonly SpokeRing[];
+  readonly errors: HubErrors;
+  readonly win: Flash["win"];
+  /** Whether a hub with all its lines shows as satisfied. */
+  readonly satisfied: boolean;
+  /** The hubs a drag runs between. */
+  readonly held: { readonly from: number; readonly to: number } | null;
+  /** The square the keyboard cursor is on, where it shows. */
+  readonly cursor: Point | null;
+}
+
 export function hubsRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
 ): FillRender<C> {
-  const rules = rulesOf(module);
-  const kind = play.hubs?.clue ?? "";
-  const drawn = new WeakMap<FillDrawState, HubsDraw>();
-
-  /** Where the board breaks a rule: per square whether its number can no
-   * longer be met and whether its group is closed off, and per spoke whether
-   * it crosses another line. */
-  function errorsOf(b: FillBoard<C>) {
-    const sp = spaceOf(module, b);
-    const live = liveErrors(rules, b);
-    const number = new Uint8Array(sp.cells.length);
-    const list = b.dealt[kind as keyof C] as ClueList;
-    for (const k of live.clues.get(kind) ?? []) number[list.at[k]] = 1;
-    const rim = new Uint8Array(sp.cells.length);
-    const crossing = new Uint8Array(sp.edges.length);
-    for (const at of [...live.byRule.values()].flat())
-      for (const e of at) {
-        // A group closed off is named by its lines; a lone hub's ruled-out
-        // edges name nothing its number does not already show.
-        if (!isLineValue(play, b.values[e])) continue;
-        const x = sp.crossing[e];
-        if (x >= 0 && isLineValue(play, b.values[x])) crossing[e] = 1;
-        else rim[sp.edgeEnds[2 * e]] = rim[sp.edgeEnds[2 * e + 1]] = 1;
-      }
-    return { number, rim, crossing };
-  }
-
+  const c: HubsContext<C> = {
+    module,
+    play,
+    rules: rulesOf(module),
+    kind: play.hubs?.clue ?? "",
+    drawn: new WeakMap(),
+  };
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
     origin: () => 0,
@@ -382,7 +404,7 @@ export function hubsRender<C extends Clues<C>>(
         tileSize,
         new TileCache(n, { words: 2, overlays: [wrong, hint] }),
       );
-      drawn.set(ds, {
+      c.drawn.set(ds, {
         corners: new TileCache(n),
         wrong,
         hint,
@@ -398,242 +420,296 @@ export function hubsRender<C extends Clues<C>>(
       return numbers.filter((n, c) => n > 0 && linesOf(spokes[c]) !== n).length;
     },
     keySwatch: () => null,
-    redraw: (dr, ds, frame) => {
-      const { state: b, ui, flash, hint, mistakes } = frame;
-      const own = drawn.get(ds) as HubsDraw;
-      const ts = ds.tileSize;
-      const { w, h } = b;
-      const sp = spaceOf(module, b);
-      const hubs: Hubs = hubsOf(module, b);
-      const cursorRadius = Math.floor(ts * 0.2);
-
-      // Lift the cursor before anything else redraws under it.
-      liftCursor(dr, own, cursorRadius);
-
-      const shown = ui.cursor.visible && !flash.winning;
-      const cx = Math.floor((ui.cursor.x + 1) / 3);
-      const cy = Math.floor((ui.cursor.y + 1) / 3);
-      const cdx = ui.cursor.x - 3 * cx;
-      const cdy = ui.cursor.y - 3 * cy;
-      const thick = ts <= 80 ? 2 : 4;
-      const radius = ts / 3.5;
-      const errors = errorsOf(b);
-
-      flagWrong(own, sp, errors.crossing, mistakes ?? []);
-      const rings = hintRings(own, b, hubs, sp, stepMarks(hint), {
-        targets: (hint?.highlights as FiringFillHint | undefined)?.targets ?? [],
-        ts,
-        radius,
-      });
-
-      const held = ui.hubDrag ?? null;
-      /** Hub `i`'s fill, border and number's ink, with `lines` drawn from it. */
-      const colorsOf = (i: number, x: number, y: number, lines: number) => {
-        const tone = flash.win(sweepStep(x, y));
-        const fill = tone
-          ? winSlot(tone)
-          : ui.satisfied !== false && lines === hubs.numbers[i]
-            ? COL_SATISFIED
-            : COL_HUB;
-        const border =
-          held !== null && (i === held.from || i === held.to)
-            ? COL_HOLDING
-            : errors.rim[i]
-              ? COL_ERROR
-              : COL_BORDER;
-        const ink = errors.number[i]
-          ? COL_ERROR
-          : shown && cx === x && cy === y
-            ? COL_PURPLE_CURSOR
-            : COL_LINE;
-        return { fill, border, ink };
-      };
-      /** A dot the step rules out is ringed, and keeps its open look: filled,
-       * it would read as one already marked. */
-      const ringRuledDots = (
-        i: number,
-        x: number,
-        y: number,
-        tile: Rect,
-        digitBox: Rect,
-      ) => {
-        const hub = hubs.spokes[i];
-        const bits = own.hint.packed[i];
-        const tx = middleOf(x, ts);
-        const ty = middleOf(y, ts);
-        const edge = radius - thick;
-        const pr = radius / 4;
-        for (let d = 0; d < 8; d++) {
-          if (!(bits & markBit(d)) || spokeOf(hub, d) !== SPOKE_OPEN) continue;
-          const unit = unitOf(d);
-          const at = { x: tx + edge * unit.x, y: ty + edge * unit.y };
-          const half = pr + 1.5 * thick + 1;
-          dr.drawRing(
-            { x: at.x - half, y: at.y - half, w: 2 * half, h: 2 * half },
-            { enclose: [], avoid: [digitBox] },
-            thick,
-            { room: tile },
-          );
-        }
-      };
-      /** A repainted square cleared its share of any diagonal running into
-       * one of its corners, so that corner is drawn again. */
-      const forgetCorners = (i: number, x: number, y: number): void => {
-        const { corners } = own;
-        if (x < w - 1 && y < h - 1 && (corners.shown(i) & 7) === 1) corners.forget(i);
-        if (x > 0 && y < h - 1 && (corners.shown(i - 1) & 7) === 3)
-          corners.forget(i - 1);
-        if (x < w - 1 && y > 0 && (corners.shown(i - w) & 7) === 3)
-          corners.forget(i - w);
-        if (x > 0 && y > 0 && (corners.shown(i - w - 1) & 7) === 1)
-          corners.forget(i - w - 1);
-      };
-      /** Hub `i`'s square, where it changed: its lines, rings, hub, ruled
-       * dots and number. */
-      const drawHubSquare = (i: number, x: number, y: number, tile: Rect): void => {
-        const tx = middleOf(x, ts);
-        const ty = middleOf(y, ts);
-        const hub = hubs.spokes[i];
-        const { fill, border, ink } = colorsOf(i, x, y, linesOf(hub));
-        if (!ds.tiles.changed(i, hub, (fill << 10) | (border << 5) | ink)) return;
-        const wrong = own.wrong.packed[i];
-        dr.clip(tile);
-        // Clear a plus shape, leaving the corners for the diagonal pass.
-        dr.drawRect(
-          { x: x * ts + CORNER, y: y * ts, w: ts - 2 * CORNER, h: ts },
-          COL_BACKGROUND,
-        );
-        dr.drawRect(
-          { x: x * ts, y: y * ts + CORNER, w: ts, h: ts - 2 * CORNER },
-          COL_BACKGROUND,
-        );
-        dr.drawUpdate(tile);
-        // Both ends of a line draw the identical segment the identical way,
-        // or rounding leaves a seam at its middle.
-        for (let d = 0; d < 8; d++) {
-          if (spokeOf(hub, d) !== SPOKE_LINE) continue;
-          const here = { x: tx, y: ty };
-          const there = { x: tx + HUB_DIRS[d].dx * ts, y: ty + HUB_DIRS[d].dy * ts };
-          const color = wrong & (1 << d) ? COL_ERROR : COL_LINE;
-          if (d < 4) dr.drawLine(there, here, color, thick);
-          else dr.drawLine(here, there, color, thick);
-        }
-        drawRings(dr, rings, tile, thick);
-        if (own.hint.packed[i] & HUB_OUTLINE) {
-          // Past the dots, which stand a quarter of a radius out, and short of
-          // the corners, which the square's repaint does not clear.
-          const reach = Math.max(
-            radius + HINT_RING_WIDTH,
-            Math.min(radius * 1.25 + HINT_RING_WIDTH, Math.SQRT2 * (ts / 2 - CORNER)),
-          );
-          dr.drawCircle({ x: tx, y: ty }, reach, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
-        }
-        drawHub(dr, tx, ty, radius, thick, hub, wrong, border, fill);
-        const digit = numberText(x, y, ts);
-        const digitBox = textBox(digit.origin, digit.options, String(hubs.numbers[i]));
-        ringRuledDots(i, x, y, tile, digitBox);
-        dr.drawText(digit.origin, digit.options, ink, String(hubs.numbers[i]));
-        forgetCorners(i, x, y);
-        dr.unclip();
-      };
-      for (const i of sp.cells) {
-        const x = i % w;
-        const y = Math.floor(i / w);
-        const tile = { x: x * ts, y: y * ts, w: ts, h: ts };
-        if (hubs.numbers[i] !== 0) drawHubSquare(i, x, y, tile);
-        else if (ds.tiles.changed(i, 0, 0)) {
-          // A square with no hub is blanked once and left alone.
-          dr.clip(tile);
-          dr.drawRect(tile, COL_BACKGROUND);
-          dr.drawUpdate(tile);
-          dr.unclip();
-        }
-      }
-
-      if (ts >= MIN_CORNER_TILE_SIZE) drawCorners(dr, own, hubs, b, ts, thick, rings);
-
-      if (shown)
-        dropCursor(dr, own, cursorRadius, {
-          x: middleOf(cx, ts) + Math.trunc(cdx * ts * 0.4 * Math.SQRT1_2),
-          y: middleOf(cy, ts) + Math.trunc(cdy * ts * 0.4 * Math.SQRT1_2),
-        });
-    },
+    redraw: (dr, ds, frame) => redrawHubs(c, dr, ds, frame),
   };
+}
 
-  /**
-   * Flag both ends of each spoke the step decides, ringed as what the step
-   * asks of it, and each hub it reasons from; the rings round the lines it
-   * asks for that are still to draw.
-   */
-  function hintRings(
-    own: HubsDraw,
-    b: FillBoard<C>,
-    hubs: Hubs,
-    sp: GridSpace,
-    marks: StepMarks,
-    at: { targets: readonly FillTarget[]; ts: number; radius: number },
-  ): SpokeRing[] {
-    const { targets } = at;
-    own.hint.clear();
-    const rings: SpokeRing[] = [];
-    for (const point of marks.of("ring", ASKED_EDGE)) {
-      const e = elementAtPoint(sp, point);
-      const want = targets.find((t) => elementAtPoint(sp, t) === e)?.value;
-      if (e < 0 || want === undefined) continue;
-      const a = sp.edgeEnds[2 * e];
-      const z = sp.edgeEnds[2 * e + 1];
-      const d = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => edgeToward(sp, a, k) === e) ?? 0;
-      const lines = isLineValue(play, want);
-      own.hint.add(a, lines ? 1 << d : markBit(d));
-      own.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
-      if (!lines || b.values[e] !== 0) continue;
-      rings.push(
-        spokeRing(own, b.w, hubs, sp, { a, z, d, ts: at.ts, radius: at.radius }),
-      );
+function errorsOf<C extends Clues<C>>(c: HubsContext<C>, b: FillBoard<C>): HubErrors {
+  const { module, play, rules, kind } = c;
+  const sp = spaceOf(module, b);
+  const live = liveErrors(rules, b);
+  const number = new Uint8Array(sp.cells.length);
+  const list = b.dealt[kind as keyof C] as ClueList;
+  for (const k of live.clues.get(kind) ?? []) number[list.at[k]] = 1;
+  const rim = new Uint8Array(sp.cells.length);
+  const crossing = new Uint8Array(sp.edges.length);
+  for (const at of [...live.byRule.values()].flat())
+    for (const e of at) {
+      // A group closed off is named by its lines; a lone hub's ruled-out
+      // edges name nothing its number does not already show.
+      if (!isLineValue(play, b.values[e])) continue;
+      const x = sp.crossing[e];
+      if (x >= 0 && isLineValue(play, b.values[x])) crossing[e] = 1;
+      else rim[sp.edgeEnds[2 * e]] = rim[sp.edgeEnds[2 * e + 1]] = 1;
     }
-    for (const c of marks.of("outline", CELL))
-      own.hint.add(c.y * b.w + c.x, HUB_OUTLINE);
-    return rings;
+  return { number, rim, crossing };
+}
+
+function redrawHubs<C extends Clues<C>>(
+  c: HubsContext<C>,
+  dr: GameDrawing,
+  ds: FillDrawState,
+  frame: FillFrame<C>,
+): void {
+  const { state: b, ui, flash, hint, mistakes } = frame;
+  const own = c.drawn.get(ds) as HubsDraw;
+  const ts = ds.tileSize;
+  const { w, h } = b;
+  const sp = spaceOf(c.module, b);
+  const hubs: Hubs = hubsOf(c.module, b);
+  const cursorRadius = Math.floor(ts * 0.2);
+
+  // Lift the cursor before anything else redraws under it.
+  liftCursor(dr, own, cursorRadius);
+
+  const shown = ui.cursor.visible && !flash.winning;
+  const cx = Math.floor((ui.cursor.x + 1) / 3);
+  const cy = Math.floor((ui.cursor.y + 1) / 3);
+  const cdx = ui.cursor.x - 3 * cx;
+  const cdy = ui.cursor.y - 3 * cy;
+  const thick = ts <= 80 ? 2 : 4;
+  const radius = ts / 3.5;
+  const errors = errorsOf(c, b);
+
+  flagWrong(own, sp, errors.crossing, mistakes ?? []);
+  const rings = hintRings(c.play, own, b, stepMarks(hint), {
+    hubs,
+    sp,
+    targets: (hint?.highlights as FiringFillHint | undefined)?.targets ?? [],
+    ts,
+    radius,
+  });
+  const p: HubsPaint = {
+    dr,
+    ds,
+    own,
+    hubs,
+    w,
+    h,
+    ts,
+    thick,
+    radius,
+    rings,
+    errors,
+    win: (step) => flash.win(step),
+    satisfied: ui.satisfied !== false,
+    held: ui.hubDrag ?? null,
+    cursor: shown ? { x: cx, y: cy } : null,
+  };
+  for (const i of sp.cells) {
+    const x = i % w;
+    const y = Math.floor(i / w);
+    const tile = { x: x * ts, y: y * ts, w: ts, h: ts };
+    if (hubs.numbers[i] !== 0) drawHubSquare(p, i, x, y, tile);
+    else if (ds.tiles.changed(i, 0, 0)) {
+      // A square with no hub is blanked once and left alone.
+      dr.clip(tile);
+      dr.drawRect(tile, COL_BACKGROUND);
+      dr.drawUpdate(tile);
+      dr.unclip();
+    }
   }
 
-  /** Redraw the box round each grid corner whose diagonal changed, which
-   * keeps a diagonal continuous where four squares meet. */
-  function drawCorners(
-    dr: GameDrawing,
-    own: HubsDraw,
-    hubs: Hubs,
-    b: FillBoard<C>,
-    ts: number,
-    thick: number,
-    rings: readonly SpokeRing[],
-  ): void {
-    const { w, h } = b;
-    for (let y = 0; y < h - 1; y++)
-      for (let x = 0; x < w - 1; x++) {
-        const i = y * w + x;
-        const { down, hinted, wrong, key } = cornerOf(own, hubs, i);
-        if (!own.corners.changed(i, key)) continue;
+  if (ts >= MIN_CORNER_TILE_SIZE) drawCorners(p);
 
-        const box = {
-          x: (x + 1) * ts - CORNER,
-          y: (y + 1) * ts - CORNER,
-          w: 2 * CORNER,
-          h: 2 * CORNER,
-        };
-        dr.clip(box);
-        dr.drawRect(box, COL_BACKGROUND);
-        dr.drawUpdate(box);
-        const tx = middleOf(x, ts);
-        const ty = middleOf(y, ts);
-        const color = wrong ? COL_ERROR : COL_LINE;
-        if (hinted !== 0) drawRings(dr, rings, box, thick);
-        else if (down === 1)
-          dr.drawLine({ x: tx, y: ty }, { x: tx + ts, y: ty + ts }, color, thick);
-        else if (down === 3)
-          dr.drawLine({ x: tx, y: ty + ts }, { x: tx + ts, y: ty }, color, thick);
-        dr.unclip();
-      }
+  if (shown)
+    dropCursor(dr, own, cursorRadius, {
+      x: middleOf(cx, ts) + Math.trunc(cdx * ts * 0.4 * Math.SQRT1_2),
+      y: middleOf(cy, ts) + Math.trunc(cdy * ts * 0.4 * Math.SQRT1_2),
+    });
+}
+
+/** Hub `i`'s fill, border and number's ink, with `lines` drawn from it. */
+function hubColors(p: HubsPaint, i: number, x: number, y: number, lines: number) {
+  const { hubs, errors, held } = p;
+  const tone = p.win(sweepStep(x, y));
+  const fill = tone
+    ? winSlot(tone)
+    : p.satisfied && lines === hubs.numbers[i]
+      ? COL_SATISFIED
+      : COL_HUB;
+  const border =
+    held !== null && (i === held.from || i === held.to)
+      ? COL_HOLDING
+      : errors.rim[i]
+        ? COL_ERROR
+        : COL_BORDER;
+  const ink = errors.number[i]
+    ? COL_ERROR
+    : p.cursor !== null && p.cursor.x === x && p.cursor.y === y
+      ? COL_PURPLE_CURSOR
+      : COL_LINE;
+  return { fill, border, ink };
+}
+
+/** A dot the step rules out is ringed, and keeps its open look: filled,
+ * it would read as one already marked. */
+function ringRuledDots(
+  p: HubsPaint,
+  i: number,
+  x: number,
+  y: number,
+  tile: Rect,
+  digitBox: Rect,
+): void {
+  const { dr, hubs, own, ts, radius, thick } = p;
+  const hub = hubs.spokes[i];
+  const bits = own.hint.packed[i];
+  const tx = middleOf(x, ts);
+  const ty = middleOf(y, ts);
+  const edge = radius - thick;
+  const pr = radius / 4;
+  for (let d = 0; d < 8; d++) {
+    if (!(bits & markBit(d)) || spokeOf(hub, d) !== SPOKE_OPEN) continue;
+    const unit = unitOf(d);
+    const at = { x: tx + edge * unit.x, y: ty + edge * unit.y };
+    const half = pr + 1.5 * thick + 1;
+    dr.drawRing(
+      { x: at.x - half, y: at.y - half, w: 2 * half, h: 2 * half },
+      { enclose: [], avoid: [digitBox] },
+      thick,
+      { room: tile },
+    );
   }
+}
+
+/** A repainted square cleared its share of any diagonal running into
+ * one of its corners, so that corner is drawn again. */
+function forgetCorners(p: HubsPaint, i: number, x: number, y: number): void {
+  const { own, w, h } = p;
+  const { corners } = own;
+  if (x < w - 1 && y < h - 1 && (corners.shown(i) & 7) === 1) corners.forget(i);
+  if (x > 0 && y < h - 1 && (corners.shown(i - 1) & 7) === 3) corners.forget(i - 1);
+  if (x < w - 1 && y > 0 && (corners.shown(i - w) & 7) === 3) corners.forget(i - w);
+  if (x > 0 && y > 0 && (corners.shown(i - w - 1) & 7) === 1) corners.forget(i - w - 1);
+}
+
+/** Hub `i`'s square, where it changed: its lines, rings, hub, ruled
+ * dots and number. */
+function drawHubSquare(
+  p: HubsPaint,
+  i: number,
+  x: number,
+  y: number,
+  tile: Rect,
+): void {
+  const { dr, ds, own, hubs, ts, thick, radius, rings } = p;
+  const tx = middleOf(x, ts);
+  const ty = middleOf(y, ts);
+  const hub = hubs.spokes[i];
+  const { fill, border, ink } = hubColors(p, i, x, y, linesOf(hub));
+  if (!ds.tiles.changed(i, hub, (fill << 10) | (border << 5) | ink)) return;
+  const wrong = own.wrong.packed[i];
+  dr.clip(tile);
+  // Clear a plus shape, leaving the corners for the diagonal pass.
+  dr.drawRect(
+    { x: x * ts + CORNER, y: y * ts, w: ts - 2 * CORNER, h: ts },
+    COL_BACKGROUND,
+  );
+  dr.drawRect(
+    { x: x * ts, y: y * ts + CORNER, w: ts, h: ts - 2 * CORNER },
+    COL_BACKGROUND,
+  );
+  dr.drawUpdate(tile);
+  // Both ends of a line draw the identical segment the identical way,
+  // or rounding leaves a seam at its middle.
+  for (let d = 0; d < 8; d++) {
+    if (spokeOf(hub, d) !== SPOKE_LINE) continue;
+    const here = { x: tx, y: ty };
+    const there = { x: tx + HUB_DIRS[d].dx * ts, y: ty + HUB_DIRS[d].dy * ts };
+    const color = wrong & (1 << d) ? COL_ERROR : COL_LINE;
+    if (d < 4) dr.drawLine(there, here, color, thick);
+    else dr.drawLine(here, there, color, thick);
+  }
+  drawRings(dr, rings, tile, thick);
+  if (own.hint.packed[i] & HUB_OUTLINE) {
+    // Past the dots, which stand a quarter of a radius out, and short of
+    // the corners, which the square's repaint does not clear.
+    const reach = Math.max(
+      radius + HINT_RING_WIDTH,
+      Math.min(radius * 1.25 + HINT_RING_WIDTH, Math.SQRT2 * (ts / 2 - CORNER)),
+    );
+    dr.drawCircle({ x: tx, y: ty }, reach, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
+  }
+  drawHub(dr, tx, ty, radius, thick, hub, wrong, border, fill);
+  const digit = numberText(x, y, ts);
+  const digitBox = textBox(digit.origin, digit.options, String(hubs.numbers[i]));
+  ringRuledDots(p, i, x, y, tile, digitBox);
+  dr.drawText(digit.origin, digit.options, ink, String(hubs.numbers[i]));
+  forgetCorners(p, i, x, y);
+  dr.unclip();
+}
+
+/**
+ * Flag both ends of each spoke the step decides, ringed as what the step
+ * asks of it, and each hub it reasons from; the rings round the lines it
+ * asks for that are still to draw.
+ */
+function hintRings<C>(
+  play: FillPlay,
+  own: HubsDraw,
+  b: FillBoard<C>,
+  marks: StepMarks,
+  at: {
+    hubs: Hubs;
+    sp: GridSpace;
+    targets: readonly FillTarget[];
+    ts: number;
+    radius: number;
+  },
+): SpokeRing[] {
+  const { hubs, sp } = at;
+  const { targets } = at;
+  own.hint.clear();
+  const rings: SpokeRing[] = [];
+  for (const point of marks.of("ring", ASKED_EDGE)) {
+    const e = elementAtPoint(sp, point);
+    const want = targets.find((t) => elementAtPoint(sp, t) === e)?.value;
+    if (e < 0 || want === undefined) continue;
+    const a = sp.edgeEnds[2 * e];
+    const z = sp.edgeEnds[2 * e + 1];
+    const d = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => edgeToward(sp, a, k) === e) ?? 0;
+    const lines = isLineValue(play, want);
+    own.hint.add(a, lines ? 1 << d : markBit(d));
+    own.hint.add(z, lines ? 1 << (d ^ 4) : markBit(d ^ 4));
+    if (!lines || b.values[e] !== 0) continue;
+    rings.push(
+      spokeRing(own, b.w, hubs, sp, { a, z, d, ts: at.ts, radius: at.radius }),
+    );
+  }
+  for (const c of marks.of("outline", CELL)) own.hint.add(c.y * b.w + c.x, HUB_OUTLINE);
+  return rings;
+}
+
+/** Redraw the box round each grid corner whose diagonal changed, which
+ * keeps a diagonal continuous where four squares meet. */
+function drawCorners(p: HubsPaint): void {
+  const { dr, own, hubs, w, h, ts, thick, rings } = p;
+  for (let y = 0; y < h - 1; y++)
+    for (let x = 0; x < w - 1; x++) {
+      const i = y * w + x;
+      const { down, hinted, wrong, key } = cornerOf(own, hubs, i);
+      if (!own.corners.changed(i, key)) continue;
+
+      const box = {
+        x: (x + 1) * ts - CORNER,
+        y: (y + 1) * ts - CORNER,
+        w: 2 * CORNER,
+        h: 2 * CORNER,
+      };
+      dr.clip(box);
+      dr.drawRect(box, COL_BACKGROUND);
+      dr.drawUpdate(box);
+      const tx = middleOf(x, ts);
+      const ty = middleOf(y, ts);
+      const color = wrong ? COL_ERROR : COL_LINE;
+      if (hinted !== 0) drawRings(dr, rings, box, thick);
+      else if (down === 1)
+        dr.drawLine({ x: tx, y: ty }, { x: tx + ts, y: ty + ts }, color, thick);
+      else if (down === 3)
+        dr.drawLine({ x: tx, y: ty + ts }, { x: tx + ts, y: ty }, color, thick);
+      dr.unclip();
+    }
 }
 
 /** The diagonal through the grid corner below and right of square `i`:

@@ -124,7 +124,11 @@ function looksLikeMemberDeclaration(text, i) {
   if (text[j] === "<") j = matchFrom(text, j); // generic params
   j = skipSpaces(text, j);
   if (text[j] !== "(") return false;
-  j = matchFrom(text, j);
+  j = skipSpaces(text, matchFrom(text, j));
+  // A method's parameters run into its body or its return type; a call's
+  // into a `,`, `)` or `;`, however soon a later `{` comes.
+  if (text[j] === "{") return true;
+  if (text[j] !== ":") return false;
   // A method's body opens before any `;`; a signature ends at one.
   return text[firstOf(text, j, ["{", ";"])] === "{";
 }

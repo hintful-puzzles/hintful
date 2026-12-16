@@ -453,20 +453,54 @@ export function gameTestFiles(id: string): string[] {
  */
 function verify(): void {
   const problems: string[] = [];
-  const expect = (ok: boolean, what: string) => {
-    if (!ok) problems.push(what);
-  };
   const changed = (paths: string[], prose: string[] = []): Change => ({
     paths,
     prose: new Set(prose),
   });
-  const push = (paths: string[], prose: string[] = []) =>
-    facts(wholePlan(changed(paths, prose), NO_GRAPH));
-  const commit = (paths: string[]) => facts(commitLines(changed(paths), NO_GRAPH));
-  const owed = (paths: string[]) => pushLines(changed(paths), NO_GRAPH);
-  const born = bornGames();
-  const keen = withCompiled(["src/games/keen/keen.description.yaml"]);
+  const probe: Probe = {
+    expect: (ok, what) => {
+      if (!ok) problems.push(what);
+    },
+    changed,
+    push: (paths, prose = []) => facts(wholePlan(changed(paths, prose), NO_GRAPH)),
+    commit: (paths) => facts(commitLines(changed(paths), NO_GRAPH)),
+    owed: (paths) => pushLines(changed(paths), NO_GRAPH),
+    born: bornGames(),
+    keen: withCompiled(["src/games/keen/keen.description.yaml"]),
+  };
+  verifyPushes(probe);
+  verifyCommits(probe);
+  verifyBornBoards(probe);
+  verifyUnknownReach(probe);
+  verifyVerdictAndProse(probe);
 
+  if (problems.length > 0) {
+    console.error("✗ select-tests.ts missed a known coupling, or stopped narrowing:");
+    for (const p of problems) console.error(`  ${p}`);
+    process.exit(1);
+  }
+  console.log("✓ select-tests.ts sees every known coupling, and still narrows.");
+}
+
+/** The plans a known positive asks for, and where a failed one is told. */
+interface Probe {
+  expect: (ok: boolean, what: string) => void;
+  changed: (paths: string[], prose?: string[]) => Change;
+  /** A push's whole plan for the paths, and the prose-only ones among them. */
+  push: (paths: string[], prose?: string[]) => Facts;
+  commit: (paths: string[]) => Facts;
+  /** What a push owes after a commit of the paths. */
+  owed: (paths: string[]) => string[];
+  born: string[];
+  /** Keen's description and its compiled modules. */
+  keen: string[];
+}
+
+type Facts = ReturnType<typeof facts>;
+
+/** A push's plan narrows to the games it reaches, and reads the globs it
+ * must. */
+function verifyPushes({ expect, push, keen }: Probe): void {
   const game = push(keen);
   expect(
     game.scope.join() === "keen" && game.whole.length === 0,
@@ -543,7 +577,11 @@ function verify(): void {
       help.lines.includes("narrow src/guards/help-coverage.test.ts"),
     "a description selects help-coverage through its glob, narrowed to its game",
   );
+}
 
+/** A commit's plan: the same files, and no game's boards but its own; and what
+ * the push that carries it owes. */
+function verifyCommits({ expect, changed, commit, owed, born }: Probe): void {
   // The commit's plan: the same files, and no game's boards but its own.
   // `enrollment.ts` reads `game.ts` as text, and the narration sweep imports
   // it: a reader of the text that also walks boards keeps them for the push.
@@ -601,6 +639,11 @@ function verify(): void {
       (snapshots.narrow.length === 0 || snapshots.scope.includes("keen")),
     "a push of a midend commit runs the snapshot guards over every game it reaches, and no sweep",
   );
+}
+
+/** A commit to an engine board or to the compiler runs the cases of the born
+ * games it builds. */
+function verifyBornBoards({ expect, commit, born }: Probe): void {
   // A born game is the engine's code and the compiler's output, so a commit to
   // either is a commit to it: the capability surface moved on CI after such
   // commits, which ran no born game's cases. Each is built on one engine
@@ -632,6 +675,11 @@ function verify(): void {
       `a commit to ${file} runs the cases of every born game it builds, and no other game's`,
     );
   }
+}
+
+/** A staged test runs whole, a path of unknown reach runs everything, and a
+ * game's own paths leave the push nothing to repeat. */
+function verifyUnknownReach({ expect, commit, owed, keen }: Probe): void {
   expect(
     commit(["src/guards/hint-quality.test.ts"]).whole.includes(
       "src/guards/hint-quality.test.ts",
@@ -655,7 +703,10 @@ function verify(): void {
       `a push of ${paths.join()} alone repeats nothing its commit ran`,
     );
   }
+}
 
+/** One game's verdict, and a change to comments alone. */
+function verifyVerdictAndProse({ expect, push }: Probe): void {
   // One game's verdict: its own tests, the guards that reach it through the
   // registry or read its help page and icons, and no other game's tests.
   const verdict = gameTestFiles("keen");
@@ -692,13 +743,6 @@ function verify(): void {
       !proseEngine.lines.some((l) => l.endsWith(" src/guards/hint-resume.test.ts")),
     "a comment changed in an engine module selects the guard that reads its text, and no walk",
   );
-
-  if (problems.length > 0) {
-    console.error("✗ select-tests.ts missed a known coupling, or stopped narrowing:");
-    for (const p of problems) console.error(`  ${p}`);
-    process.exit(1);
-  }
-  console.log("✓ select-tests.ts sees every known coupling, and still narrows.");
 }
 
 if (process.argv[1] === import.meta.filename) {

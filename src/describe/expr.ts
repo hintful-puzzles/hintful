@@ -215,281 +215,318 @@ export function names(e: Expr, x: string): boolean {
 }
 
 export function parse(src: string): Expr {
-  const toks = tokenize(src);
-  let p = 0;
-  const peek = (): Token => toks[p];
-  const fail = (what: string): never => {
-    throw new SyntaxError(`${what} at ${peek().at} ("${peek().s}") in: ${src}`);
-  };
-  const isOp = (s: string): boolean => peek().t === "op" && peek().s === s;
-  const isKw = (s: string): boolean => peek().t === "id" && peek().s === s;
-  const eat = (s: string): void => {
-    if (!(isOp(s) || isKw(s))) fail(`expected "${s}"`);
-    p++;
-  };
-  const ident = (): string => {
-    const tok = peek();
-    if (tok.t !== "id" || KEYWORDS.has(tok.s)) fail("expected a name");
-    p++;
+  const parser = new Parser(src);
+  const e = parser.expr();
+  if (parser.peek().t !== "end") parser.fail("expected the end");
+  return e;
+}
+
+/** A recursive-descent parse of one formula's tokens, one method a level of
+ * precedence, loosest first. */
+class Parser {
+  readonly #src: string;
+  readonly #toks: Token[];
+  #p = 0;
+
+  constructor(src: string) {
+    this.#src = src;
+    this.#toks = tokenize(src);
+  }
+
+  peek(): Token {
+    return this.#toks[this.#p];
+  }
+  /** The token `ahead` past the next. */
+  #after(ahead: number): Token | null {
+    return this.#toks[this.#p + ahead] ?? null;
+  }
+  fail(what: string): never {
+    throw new SyntaxError(
+      `${what} at ${this.peek().at} ("${this.peek().s}") in: ${this.#src}`,
+    );
+  }
+  #isOp(s: string): boolean {
+    return this.peek().t === "op" && this.peek().s === s;
+  }
+  #isKw(s: string): boolean {
+    return this.peek().t === "id" && this.peek().s === s;
+  }
+  #eat(s: string): void {
+    if (!(this.#isOp(s) || this.#isKw(s))) this.fail(`expected "${s}"`);
+    this.#p++;
+  }
+  #ident(): string {
+    const tok = this.peek();
+    if (tok.t !== "id" || KEYWORDS.has(tok.s)) this.fail("expected a name");
+    this.#p++;
     return tok.s;
-  };
+  }
+  #quantifierAhead(): boolean {
+    return this.#isKw("forall") || this.#isKw("exists") || this.#isKw("with");
+  }
 
   // The binders of a quantifier or aggregate: `x in S [where P], y = t, ...`.
   // A binder's set is parsed below `in`, so `x in S where P` reads as hoped.
-  function binders(): Binder[] {
+  #binders(): Binder[] {
     const out: Binder[] = [];
     for (;;) {
-      const fill = isKw("fill");
-      if (fill) p++;
-      const name = ident();
-      let kind: Binder["kind"];
-      if (fill) {
-        eat("of");
-        kind = "fill";
-      } else if (isKw("in")) {
-        p++;
-        kind = "in";
-      } else if (isOp("=")) {
-        p++;
-        kind = "let";
-      } else return fail('expected "in" or "="');
-      const of = additive();
-      let from: string | null = null;
-      if (fill && isKw("from")) {
-        p++;
-        from = ident();
-      }
-      let where: Expr | null = null;
-      if (isKw("where")) {
-        p++;
-        where = implication();
-      }
-      out.push({ name, kind, of, ...(from === null ? {} : { from }), where });
-      if (!isOp(",")) return out;
+      out.push(this.#binder());
+      if (!this.#isOp(",")) return out;
       // A comma inside binders starts another binder only if a name and
       // `in` or `=` follow, or `fill`; otherwise it ends them (an argument
       // list).
-      const next = toks[p + 1];
-      const after = toks[p + 2];
+      const next = this.#after(1);
+      const after = this.#after(2);
       if (
         next?.t === "id" &&
         (next.s === "fill" || after?.s === "in" || after?.s === "=")
       )
-        p++;
+        this.#p++;
       else return out;
     }
   }
-
-  function expr(): Expr {
-    if (isKw("forall") || isKw("exists")) {
-      const q = peek().s as "forall" | "exists";
-      p++;
-      const bs = binders();
-      eat(":");
-      return { k: "quant", q, binders: bs, body: expr() };
+  #binder(): Binder {
+    const fill = this.#isKw("fill");
+    if (fill) this.#p++;
+    const name = this.#ident();
+    let kind: Binder["kind"];
+    if (fill) {
+      this.#eat("of");
+      kind = "fill";
+    } else if (this.#isKw("in")) {
+      this.#p++;
+      kind = "in";
+    } else if (this.#isOp("=")) {
+      this.#p++;
+      kind = "let";
+    } else return this.fail('expected "in" or "="');
+    const of = this.#additive();
+    let from: string | null = null;
+    if (fill && this.#isKw("from")) {
+      this.#p++;
+      from = this.#ident();
     }
-    if (isKw("with")) {
-      p++;
-      if (!(peek().t === "id" && peek().s === "place")) fail('expected "place"');
-      p++;
-      eat("(");
-      const cell = additive();
-      eat(",");
-      const value = additive();
-      eat(")");
-      eat(":");
-      return { k: "with", cell, value, body: expr() };
+    let where: Expr | null = null;
+    if (this.#isKw("where")) {
+      this.#p++;
+      where = this.#implication();
     }
-    return iff();
+    return { name, kind, of, ...(from === null ? {} : { from }), where };
   }
-  function iff(): Expr {
-    const a = implication();
-    if (isKw("iff")) {
-      p++;
-      return { k: "bin", op: "iff", a, b: implication() };
+
+  expr(): Expr {
+    if (this.#isKw("forall") || this.#isKw("exists")) {
+      const q = this.peek().s as "forall" | "exists";
+      this.#p++;
+      const bs = this.#binders();
+      this.#eat(":");
+      return { k: "quant", q, binders: bs, body: this.expr() };
+    }
+    if (this.#isKw("with")) {
+      this.#p++;
+      if (!(this.peek().t === "id" && this.peek().s === "place"))
+        this.fail('expected "place"');
+      this.#p++;
+      this.#eat("(");
+      const cell = this.#additive();
+      this.#eat(",");
+      const value = this.#additive();
+      this.#eat(")");
+      this.#eat(":");
+      return { k: "with", cell, value, body: this.expr() };
+    }
+    return this.#iff();
+  }
+  #iff(): Expr {
+    const a = this.#implication();
+    if (this.#isKw("iff")) {
+      this.#p++;
+      return { k: "bin", op: "iff", a, b: this.#implication() };
     }
     return a;
   }
-  function implication(): Expr {
-    const a = disjunction();
-    if (isKw("implies")) {
-      p++;
+  #implication(): Expr {
+    const a = this.#disjunction();
+    if (this.#isKw("implies")) {
+      this.#p++;
       return {
         k: "bin",
         op: "implies",
         a,
-        b: isKw("forall") || isKw("exists") || isKw("with") ? expr() : implication(),
+        b: this.#quantifierAhead() ? this.expr() : this.#implication(),
       };
     }
     return a;
   }
-  function disjunction(): Expr {
-    let a = conjunction();
-    while (isKw("or")) {
-      p++;
-      a = { k: "bin", op: "or", a, b: conjunction() };
+  #disjunction(): Expr {
+    let a = this.#conjunction();
+    while (this.#isKw("or")) {
+      this.#p++;
+      a = { k: "bin", op: "or", a, b: this.#conjunction() };
     }
     return a;
   }
-  function conjunction(): Expr {
-    let a = negation();
-    while (isKw("and")) {
-      p++;
-      a = { k: "bin", op: "and", a, b: negation() };
+  #conjunction(): Expr {
+    let a = this.#negation();
+    while (this.#isKw("and")) {
+      this.#p++;
+      a = { k: "bin", op: "and", a, b: this.#negation() };
     }
     return a;
   }
-  function negation(): Expr {
-    if (isKw("not")) {
-      p++;
-      return { k: "not", of: negation() };
+  #negation(): Expr {
+    if (this.#isKw("not")) {
+      this.#p++;
+      return { k: "not", of: this.#negation() };
     }
-    if (isKw("forall") || isKw("exists") || isKw("with")) return expr();
-    return comparison();
+    if (this.#quantifierAhead()) return this.expr();
+    return this.#comparison();
   }
-  function comparison(): Expr {
-    const a = additive();
-    const cmp = ["=", "!=", "<=", ">=", "<", ">"].find((o) => isOp(o));
+  #comparison(): Expr {
+    const a = this.#additive();
+    const cmp = ["=", "!=", "<=", ">=", "<", ">"].find((o) => this.#isOp(o));
     if (cmp !== undefined) {
-      p++;
-      return { k: "bin", op: cmp as BinOp, a, b: additive() };
+      this.#p++;
+      return { k: "bin", op: cmp as BinOp, a, b: this.#additive() };
     }
-    if (isKw("in")) {
-      p++;
-      return { k: "bin", op: "in", a, b: additive() };
+    if (this.#isKw("in")) {
+      this.#p++;
+      return { k: "bin", op: "in", a, b: this.#additive() };
     }
-    if (isKw("not") && toks[p + 1]?.s === "in") {
-      p += 2;
-      return { k: "bin", op: "notin", a, b: additive() };
+    if (this.#isKw("not") && this.#after(1)?.s === "in") {
+      this.#p += 2;
+      return { k: "bin", op: "notin", a, b: this.#additive() };
     }
-    if (isKw("subset")) {
-      p++;
-      return { k: "bin", op: "subset", a, b: additive() };
+    if (this.#isKw("subset")) {
+      this.#p++;
+      return { k: "bin", op: "subset", a, b: this.#additive() };
     }
     return a;
   }
-  function additive(): Expr {
-    let a = multiplicative();
-    for (;;) {
-      if (isOp("+") || isOp("-")) {
-        const op = peek().s as "+" | "-";
-        p++;
-        a = { k: "bin", op, a, b: multiplicative() };
-      } else return a;
+  #additive(): Expr {
+    let a = this.#multiplicative();
+    while (this.#isOp("+") || this.#isOp("-")) {
+      const op = this.peek().s as "+" | "-";
+      this.#p++;
+      a = { k: "bin", op, a, b: this.#multiplicative() };
     }
+    return a;
   }
-  function multiplicative(): Expr {
-    let a = unary();
-    for (;;) {
-      if (isOp("*") || isOp("/") || isKw("mod")) {
-        const op = peek().s as "*" | "/" | "mod";
-        p++;
-        a = { k: "bin", op, a, b: unary() };
-      } else return a;
+  #multiplicative(): Expr {
+    let a = this.#unary();
+    while (this.#isOp("*") || this.#isOp("/") || this.#isKw("mod")) {
+      const op = this.peek().s as "*" | "/" | "mod";
+      this.#p++;
+      a = { k: "bin", op, a, b: this.#unary() };
     }
+    return a;
   }
-  function unary(): Expr {
-    if (isOp("-")) {
-      p++;
-      return { k: "neg", of: unary() };
+  #unary(): Expr {
+    if (this.#isOp("-")) {
+      this.#p++;
+      return { k: "neg", of: this.#unary() };
     }
-    return primary();
+    return this.#primary();
   }
-  function primary(): Expr {
-    const tok = peek();
+  #primary(): Expr {
+    const tok = this.peek();
     if (tok.t === "num") {
-      p++;
+      this.#p++;
       return { k: "num", v: Number(tok.s) };
     }
-    if (isOp("(")) {
-      p++;
-      const e = expr();
-      eat(")");
+    if (this.#isOp("(")) {
+      this.#p++;
+      const e = this.expr();
+      this.#eat(")");
       return e;
     }
-    if (isOp("|")) {
-      p++;
-      const e = additive();
-      eat("|");
+    if (this.#isOp("|")) {
+      this.#p++;
+      const e = this.#additive();
+      this.#eat("|");
       return { k: "size", of: e };
     }
-    if (isOp("{")) {
-      p++;
-      const elems: Expr[] = [];
-      // `{x in S where P}` is a comprehension, `set(x over x in S where P)`.
-      if (peek().t === "id" && toks[p + 1]?.s === "in") {
-        const bs = binders();
-        eat("}");
-        const last = bs[0];
-        return {
-          k: "agg",
-          fn: "set",
-          binders: bs,
-          where: null,
-          term: { k: "name", name: last.name },
-        };
-      }
-      if (!isOp("}")) {
-        elems.push(additive());
-        while (isOp(",")) {
-          p++;
-          elems.push(additive());
-        }
-      }
-      eat("}");
-      return { k: "set", elems };
+    if (this.#isOp("{")) {
+      this.#p++;
+      return this.#braces();
     }
     if (tok.t === "id" && !KEYWORDS.has(tok.s)) {
-      p++;
-      if (!isOp("(")) return { k: "name", name: tok.s };
-      p++;
-      if (AGGS.has(tok.s)) return aggregate(tok.s as AggFn);
-      const args: Expr[] = [];
-      if (!isOp(")")) {
-        args.push(expr());
-        while (isOp(",")) {
-          p++;
-          args.push(expr());
-        }
-      }
-      eat(")");
-      return { k: "call", fn: tok.s, args };
+      this.#p++;
+      return this.#named(tok.s);
     }
-    return fail("expected a term");
+    return this.fail("expected a term");
+  }
+  /** After `{`: a set's members, or a comprehension. */
+  #braces(): Expr {
+    // `{x in S where P}` is a comprehension, `set(x over x in S where P)`.
+    if (this.peek().t === "id" && this.#after(1)?.s === "in") {
+      const bs = this.#binders();
+      this.#eat("}");
+      const last = bs[0];
+      return {
+        k: "agg",
+        fn: "set",
+        binders: bs,
+        where: null,
+        term: { k: "name", name: last.name },
+      };
+    }
+    const elems: Expr[] = [];
+    if (!this.#isOp("}")) {
+      elems.push(this.#additive());
+      while (this.#isOp(",")) {
+        this.#p++;
+        elems.push(this.#additive());
+      }
+    }
+    this.#eat("}");
+    return { k: "set", elems };
+  }
+  /** After a name: the name alone, a call, or an aggregate. */
+  #named(name: string): Expr {
+    if (!this.#isOp("(")) return { k: "name", name };
+    this.#p++;
+    if (AGGS.has(name)) return this.#aggregate(name as AggFn);
+    const args: Expr[] = [];
+    if (!this.#isOp(")")) {
+      args.push(this.expr());
+      while (this.#isOp(",")) {
+        this.#p++;
+        args.push(this.expr());
+      }
+    }
+    this.#eat(")");
+    return { k: "call", fn: name, args };
   }
   // After `fn(`: `count(bs [where P])`, `sum(bs of t)`, `distinct(t over bs)`,
   // `word(t over bs)`, `common(t, u over bs)`, whose two terms are kept as a
   // set's members so that every walk of a formula reads both.
-  function aggregate(fn: AggFn): Expr {
+  #aggregate(fn: AggFn): Expr {
     if (fn === "common") {
-      const a = additive();
-      eat(",");
-      const term: Expr = { k: "set", elems: [a, additive()] };
-      eat("over");
-      const bs = binders();
-      eat(")");
+      const a = this.#additive();
+      this.#eat(",");
+      const term: Expr = { k: "set", elems: [a, this.#additive()] };
+      this.#eat("over");
+      const bs = this.#binders();
+      this.#eat(")");
       return { k: "agg", fn, binders: bs, where: null, term };
     }
     if (fn === "distinct" || fn === "set" || fn === "word") {
-      const term = additive();
-      eat("over");
-      const bs = binders();
-      eat(")");
+      const term = this.#additive();
+      this.#eat("over");
+      const bs = this.#binders();
+      this.#eat(")");
       return { k: "agg", fn, binders: bs, where: null, term };
     }
-    const bs = binders();
+    const bs = this.#binders();
     let term: Expr | null = null;
-    if (isKw("of")) {
-      p++;
-      term = additive();
+    if (this.#isKw("of")) {
+      this.#p++;
+      term = this.#additive();
     }
-    eat(")");
+    this.#eat(")");
     return { k: "agg", fn, binders: bs, where: null, term };
   }
-
-  const e = expr();
-  if (peek().t !== "end") fail("expected the end");
-  return e;
 }
 
 /** The two terms of a `common(…)`. */

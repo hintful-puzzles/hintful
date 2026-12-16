@@ -7,7 +7,7 @@
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { FillBoard } from "./board.ts";
 import type { FillPlay } from "./play.ts";
-import { PLACE_ANIM_TIME } from "./render/tile.ts";
+import { PLACE_ANIM_TIME } from "./render/tile-words.ts";
 
 export function placeAnimLength<C>(
   play: FillPlay,

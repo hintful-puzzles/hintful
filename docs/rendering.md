@@ -259,7 +259,9 @@ names a game, the cause is one of these, and each is a rule:
   the mark lands on belongs to one of those squares.** Each tile clips to
   what it owns, and a tile on the board's edge owns the ground beside it
   that the mark reaches. Exemplar:
-  [`fill/render/tile.ts`](../src/engine/fill/render/tile.ts).
+  [`fill/render/tile-words.ts`](../src/engine/fill/render/tile-words.ts)
+  keys each square, and
+  [`fill/render/tile.ts`](../src/engine/fill/render/tile.ts) clips it.
 - **A tile that repaints over a decoration forgets what the decoration
   showed.** A decoration inside a tile's box that repaints only on its own
   change (the pencil indicator in a clue ring's corner) is otherwise filled

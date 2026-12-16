@@ -18,6 +18,7 @@ import {
   type I,
   ite,
   lift,
+  type Members,
   type Membership,
   minus,
   Not,
@@ -166,17 +167,61 @@ export function solo(
 }
 
 export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
-  const { value, cand, units, unitCells: uc, digits, sees, n } = gm.extra;
-  const cells = g.cells;
-  const notCand = (c: Cell, d: number) => Z3.Not(cand.at(cd(c, d)));
-  const inUnit = (u: Bound, c: Bound) =>
-    lift((uu: Unit, cc: Cell) => uc(uu).get(cc) ?? false, u, c);
-  const unitOf = (e: Env) => unionOver(e["u"], uc);
-  const only = (c: Cell, ds: readonly number[]) =>
-    Z3.And(...digits.filter((d) => !ds.includes(d)).map((d) => notCand(c, d)));
-  const out: Technique[] = [];
+  const t = soloTerms(g, gm);
+  return [
+    ...soloSingles(t),
+    soloIntersect(t),
+    ...soloSubsets(t),
+    soloFish(t),
+    ...soloChains(t),
+  ];
+}
 
-  out.push(
+/** What Solo's rungs are stated in, built once for a game. */
+interface SoloTerms {
+  value: Dict<Cell, I>;
+  units: Unit[];
+  digits: number[];
+  sees: (a: Cell, b: Cell) => B;
+  n: number;
+  cells: Cell[];
+  notCand: (c: Cell, d: number) => B;
+  inUnit: (u: Bound, c: Bound) => B;
+  unitOf: (e: Env) => Members<Cell>;
+  /** c's candidates lie in `ds`. */
+  only: (c: Cell, ds: readonly number[]) => B;
+}
+
+type V3 = readonly [number, number, number];
+
+function soloTerms(g: Grid, gm: Game<SoloExtra>): SoloTerms {
+  const { value, cand, units, unitCells: uc, digits, sees, n } = gm.extra;
+  const notCand = (c: Cell, d: number) => Z3.Not(cand.at(cd(c, d)));
+  return {
+    value,
+    units,
+    digits,
+    sees,
+    n,
+    cells: g.cells,
+    notCand,
+    inUnit: (u, c) => lift((uu: Unit, cc: Cell) => uc(uu).get(cc) ?? false, u, c),
+    unitOf: (e) => unionOver(e["u"], uc),
+    only: (c, ds) =>
+      Z3.And(...digits.filter((d) => !ds.includes(d)).map((d) => notCand(c, d))),
+  };
+}
+
+/** hiddenSingle and nakedSingle. */
+function soloSingles({
+  value,
+  units,
+  digits,
+  cells,
+  notCand,
+  unitOf,
+}: SoloTerms): Technique[] {
+  return [
     new Technique(
       "hiddenSingle",
       [
@@ -190,8 +235,6 @@ export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
         ),
       (e) => lift((c: Cell, d: number) => value.at(c).eq(d), e["c"], e["d"]),
     ),
-  );
-  out.push(
     new Technique(
       "nakedSingle",
       [
@@ -207,38 +250,52 @@ export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
         ),
       (e) => lift((c: Cell, d: number) => value.at(c).eq(d), e["c"], e["d"]),
     ),
-  );
-  // intersect: d's candidates in u1 all inside u2 strike d from u2's other cells.
-  out.push(
-    new Technique(
-      "intersect",
-      [
-        ["u1", () => units],
-        ["u2", () => units],
-        ["d", () => digits],
-        ["c", () => cells],
-      ],
-      (e) =>
-        And(
-          Forall(cells, (x) =>
-            Or(
-              Not(inUnit(e["u1"], x)),
-              inUnit(e["u2"], x),
-              lift((d: number) => notCand(x, d), e["d"]),
-            ),
+  ];
+}
+
+/** intersect: d's candidates in u1 all inside u2 strike d from u2's other
+ * cells. */
+function soloIntersect({
+  value,
+  units,
+  digits,
+  cells,
+  notCand,
+  inUnit,
+}: SoloTerms): Technique {
+  return new Technique(
+    "intersect",
+    [
+      ["u1", () => units],
+      ["u2", () => units],
+      ["d", () => digits],
+      ["c", () => cells],
+    ],
+    (e) =>
+      And(
+        Forall(cells, (x) =>
+          Or(
+            Not(inUnit(e["u1"], x)),
+            inUnit(e["u2"], x),
+            lift((d: number) => notCand(x, d), e["d"]),
           ),
-          inUnit(e["u2"], e["c"]),
-          Not(inUnit(e["u1"], e["c"])),
         ),
-      (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
-    ),
+        inUnit(e["u2"], e["c"]),
+        Not(inUnit(e["u1"], e["c"])),
+      ),
+    (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
   );
-  // subset, naked pair: two cells of u whose candidates lie in {d1, d2}
-  // strike d1 and d2 from the rest of u.
+}
+
+/** The pair subsets: naked (subset) and hidden. */
+function soloSubsets(t: SoloTerms): Technique[] {
+  const { value, units, digits, cells, notCand, inUnit, only } = t;
   const pairs: (readonly [number, number])[] = [];
   for (const d1 of digits)
     for (const d2 of digits) if (d1 < d2) pairs.push(tup(d1, d2));
-  out.push(
+  return [
+    // subset, naked pair: two cells of u whose candidates lie in {d1, d2}
+    // strike d1 and d2 from the rest of u.
     new Technique(
       "subset",
       [
@@ -271,10 +328,8 @@ export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
           e["i"],
         ),
     ),
-  );
-  // subset, hidden pair: d1 and d2 have no candidate in u outside a and b, so
-  // a holds one of them.
-  out.push(
+    // subset, hidden pair: d1 and d2 have no candidate in u outside a and b, so
+    // a holds one of them.
     new Technique(
       "hiddenPair",
       [
@@ -311,47 +366,60 @@ export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
           e["p"],
         ),
     ),
-  );
-  // fish, size 2 (an X-wing) over rows and columns.
+  ];
+}
+
+/** fish, size 2 (an X-wing) over rows and columns. */
+function soloFish({ value, digits, n, cells, notCand }: SoloTerms): Technique {
   const rpairs: (readonly [number, number])[] = [];
   for (const i of range(n)) for (const j of range(n)) if (i < j) rpairs.push(tup(i, j));
-  out.push(
-    new Technique(
-      "fish",
-      [
-        ["d", () => digits],
-        ["r", () => rpairs],
-        ["k", () => rpairs],
-        ["c", () => cells],
-      ],
-      (e) =>
-        lift(
-          (d: number, r: readonly number[], k: readonly number[], c: Cell) =>
-            Z3.And(
-              Z3.Bool.val(k.includes(c[0]) && !r.includes(c[1])),
-              ...r.flatMap((y) =>
-                range(n)
-                  .filter((x) => !k.includes(x))
-                  .map((x) => notCand(cell(x, y), d)),
-              ),
+  return new Technique(
+    "fish",
+    [
+      ["d", () => digits],
+      ["r", () => rpairs],
+      ["k", () => rpairs],
+      ["c", () => cells],
+    ],
+    (e) =>
+      lift(
+        (d: number, r: readonly number[], k: readonly number[], c: Cell) =>
+          Z3.And(
+            Z3.Bool.val(k.includes(c[0]) && !r.includes(c[1])),
+            ...r.flatMap((y) =>
+              range(n)
+                .filter((x) => !k.includes(x))
+                .map((x) => notCand(cell(x, y), d)),
             ),
-          e["d"],
-          e["r"],
-          e["k"],
-          e["c"],
-        ),
-      (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
-    ),
+          ),
+        e["d"],
+        e["r"],
+        e["k"],
+        e["c"],
+      ),
+    (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
   );
-  // wing (XY): m holds {x, y}, e1 {x, z}, e2 {y, z}, m sees both ends, and t
-  // sees both ends: t is not z.
-  const trip: (readonly [number, number, number])[] = [];
+}
+
+/** Three digits, each distinct, every order; with `ordered`, only those whose
+ * first two are in increasing order. */
+function digitTriples(digits: readonly number[], ordered: boolean): V3[] {
+  const out: V3[] = [];
   for (const x of digits)
     for (const y of digits)
       for (const z of digits)
-        if (new Set([x, y, z]).size === 3 && x < y) trip.push(tup(x, y, z));
-  type V3 = readonly [number, number, number];
-  out.push(
+        if (new Set([x, y, z]).size === 3 && (!ordered || x < y))
+          out.push(tup(x, y, z));
+  return out;
+}
+
+/** The bivalue chains: wing (XY) and a three-link forcing chain. */
+function soloChains({ value, cells, sees, only, digits }: SoloTerms): Technique[] {
+  const trip = digitTriples(digits, true);
+  const trip3 = digitTriples(digits, false);
+  return [
+    // wing (XY): m holds {x, y}, e1 {x, z}, e2 {y, z}, m sees both ends, and t
+    // sees both ends: t is not z.
     new Technique(
       "wing",
       [
@@ -373,16 +441,9 @@ export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
         ),
       (e) => lift((t: Cell, v: V3) => value.at(t).neq(v[2]), e["t"], e["v"]),
     ),
-  );
-  // forcingChain, three links: s holds {a, b}; q1 sees s and holds {b, c};
-  // q2 sees q1 and holds {c, a}. Either s or q2 is a, so a cell seeing both
-  // is not a.
-  const trip3: V3[] = [];
-  for (const a of digits)
-    for (const b of digits)
-      for (const c of digits)
-        if (new Set([a, b, c]).size === 3) trip3.push(tup(a, b, c));
-  out.push(
+    // forcingChain, three links: s holds {a, b}; q1 sees s and holds {b, c};
+    // q2 sees q1 and holds {c, a}. Either s or q2 is a, so a cell seeing both
+    // is not a.
     new Technique(
       "forcingChain",
       [
@@ -404,8 +465,7 @@ export function soloLadder(g: Grid, gm: Game<SoloExtra>): Technique[] {
         ),
       (e) => lift((t: Cell, v: V3) => value.at(t).neq(v[0]), e["t"], e["v"]),
     ),
-  );
-  return out;
+  ];
 }
 
 // ---------------------------------------------------------------- Seismic
@@ -692,58 +752,103 @@ export function starbattle(
 /** Star Battle's rungs, general in k: each reads the k of the game it is
  * checked in. Marks: 1 star, 0 cross, 2 unknown. */
 export function starbattleLadder(g: Grid, gm: Game<StarExtra>): Technique[] {
+  const t = starTerms(g, gm);
+  return [...starCounts(t), ...starConfined(t), ...starRoom(t)];
+}
+
+/** What Star Battle's rungs are stated in, built once for a game. */
+interface StarTerms {
+  value: Dict<Cell, I>;
+  mark: Dict<Cell, I>;
+  units: Unit[];
+  k: number;
+  cells: Cell[];
+  /** The rows and columns, then the regions. */
+  lines: Unit[];
+  regs: Unit[];
+  inU: (uu: Unit, c: Cell) => B;
+  starsOf: (uu: Unit) => I;
+  inu: (u: Bound, c: Bound) => B;
+  openIn: (uu: Unit, c: Cell) => B;
+  /** k less the stars u holds. */
+  need: (u: Bound) => I;
+}
+
+function starTerms(g: Grid, gm: Game<StarExtra>): StarTerms {
   const { value, mark, units, unitCells: uc, k } = gm.extra;
-  const cells = g.cells;
   const inU = (uu: Unit, c: Cell): B => asBool(uc(uu).get(c) ?? false);
   const starsOf = (uu: Unit): I =>
     sum([...uc(uu)].map(([c, m]) => ite(Z3.And(asBool(m), mark.at(c).eq(1)), 1, 0)));
-  const inu = (u: Bound, c: Bound) => lift(inU, u, c);
-  const starsIn = (u: Bound) => lift(starsOf, u);
-  const openIn = (uu: Unit, c: Cell) => Z3.And(inU(uu, c), mark.at(c).eq(2));
-  const need = (u: Bound) => Z3.Int.val(k).sub(starsIn(u));
-  const touch = (a: Cell, b: Cell) =>
-    a !== b && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+  return {
+    value,
+    mark,
+    units,
+    k,
+    cells: g.cells,
+    lines: units.slice(0, 2 * g.w),
+    regs: units.slice(2 * g.w),
+    inU,
+    starsOf,
+    inu: (u, c) => lift(inU, u, c),
+    openIn: (uu, c) => Z3.And(inU(uu, c), mark.at(c).eq(2)),
+    need: (u) => Z3.Int.val(k).sub(lift(starsOf, u)),
+  };
+}
 
-  /** At least m cells of `pool`, no two touching; m is at most 3, so it is
-   * first-order. */
-  const roomAtLeast = (pool: (c: Cell) => B, m: number): B => {
-    if (m <= 0) return Z3.Bool.val(true);
-    const parts: B[] = [];
-    for (const a of cells) {
-      if (m === 1) {
-        parts.push(pool(a));
+function touch(a: Cell, b: Cell): boolean {
+  return a !== b && Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
+}
+
+/** At least m cells of `pool`, no two touching; m is at most 3, so it is
+ * first-order. */
+function roomAtLeast(cells: readonly Cell[], pool: (c: Cell) => B, m: number): B {
+  if (m <= 0) return Z3.Bool.val(true);
+  const parts: B[] = [];
+  for (const a of cells) {
+    if (m === 1) {
+      parts.push(pool(a));
+      continue;
+    }
+    for (const b of cells) {
+      if (cmp(b, a) <= 0 || touch(a, b)) continue;
+      if (m === 2) {
+        parts.push(Z3.And(pool(a), pool(b)));
         continue;
       }
-      for (const b of cells) {
-        if (cmp(b, a) <= 0 || touch(a, b)) continue;
-        if (m === 2) {
-          parts.push(Z3.And(pool(a), pool(b)));
-          continue;
-        }
-        for (const c of cells) {
-          if (cmp(c, b) <= 0 || touch(a, c) || touch(b, c)) continue;
-          parts.push(Z3.And(pool(a), pool(b), pool(c)));
-        }
+      for (const c of cells) {
+        if (cmp(c, b) <= 0 || touch(a, c) || touch(b, c)) continue;
+        parts.push(Z3.And(pool(a), pool(b), pool(c)));
       }
     }
-    return parts.length > 0 ? Z3.Or(...parts) : Z3.Bool.val(false);
-  };
+  }
+  return parts.length > 0 ? Z3.Or(...parts) : Z3.Bool.val(false);
+}
 
-  const lacksRoom = (pool: (c: Cell) => B, needTerm: I): B =>
-    Z3.Or(
-      ...range(1, k + 1).map((m) =>
-        Z3.And(needTerm.eq(m), Z3.Not(roomAtLeast(pool, m))),
-      ),
-    );
+/** `pool` has no room for the `needTerm` stars still owed. */
+function lacksRoom({ k, cells }: StarTerms, pool: (c: Cell) => B, needTerm: I): B {
+  return Z3.Or(
+    ...range(1, k + 1).map((m) =>
+      Z3.And(needTerm.eq(m), Z3.Not(roomAtLeast(cells, pool, m))),
+    ),
+  );
+}
 
-  const lines = units.slice(0, 2 * g.w);
-  const regs = units.slice(2 * g.w);
-  /** k less the stars u holds, less one more where u holds c. */
-  const owed = (u: Unit, c: Cell | null): I => {
-    const t = Z3.Int.val(k).sub(starsOf(u));
-    return c === null ? t : t.sub(ite(inU(u, c), 1, 0));
-  };
+/** k less the stars u holds, less one more where u holds c. */
+function owed({ k, starsOf, inU }: StarTerms, u: Unit, c: Cell | null): I {
+  const t = Z3.Int.val(k).sub(starsOf(u));
+  return c === null ? t : t.sub(ite(inU(u, c), 1, 0));
+}
 
+/** around, full and exact: what a star's neighbors and a unit's count give. */
+function starCounts({
+  value,
+  mark,
+  units,
+  cells,
+  inu,
+  openIn,
+  need,
+}: StarTerms): Technique[] {
   return [
     new Technique(
       "around",
@@ -793,9 +898,23 @@ export function starbattleLadder(g: Grid, gm: Game<StarExtra>): Technique[] {
         ),
       (e) => lift((c: Cell) => value.at(c).eq(1), e["c"]),
     ),
-    // confined, one line and one region: r's open cells all in line L and
-    // need(r) = need(L): L's other open cells are no star; and the other half,
-    // L's open cells all in r: r's other open cells are no star.
+  ];
+}
+
+/** confined, one line and one region: r's open cells all in line L and
+ * need(r) = need(L): L's other open cells are no star; and the other half,
+ * L's open cells all in r: r's other open cells are no star. */
+function starConfined({
+  value,
+  mark,
+  cells,
+  lines,
+  regs,
+  inU,
+  openIn,
+  need,
+}: StarTerms): Technique[] {
+  return [
     new Technique(
       "confinedLine",
       [
@@ -846,6 +965,13 @@ export function starbattleLadder(g: Grid, gm: Game<StarExtra>): Technique[] {
         ),
       (e) => lift((c: Cell) => value.at(c).eq(0), e["c"]),
     ),
+  ];
+}
+
+/** needed, crowded and starved: a unit left without room for its stars. */
+function starRoom(t: StarTerms): Technique[] {
+  const { value, mark, units, cells, inu, inU, openIn } = t;
+  return [
     // needed: without c, u has no room for its need.
     new Technique(
       "needed",
@@ -861,8 +987,9 @@ export function starbattleLadder(g: Grid, gm: Game<StarExtra>): Technique[] {
             lift(
               (uu: Unit, c: Cell) =>
                 lacksRoom(
+                  t,
                   (x) => Z3.And(Z3.Bool.val(x !== c), openIn(uu, x)),
-                  owed(uu, null),
+                  owed(t, uu, null),
                 ),
               e["u"],
               e["c"],
@@ -886,8 +1013,9 @@ export function starbattleLadder(g: Grid, gm: Game<StarExtra>): Technique[] {
             lift(
               (c: Cell, U: Unit) =>
                 lacksRoom(
+                  t,
                   (x) => Z3.And(Z3.Bool.val(x !== c && !touch(x, c)), openIn(U, x)),
-                  owed(U, c),
+                  owed(t, U, c),
                 ),
               e["c"],
               e["U"],
@@ -911,15 +1039,16 @@ export function starbattleLadder(g: Grid, gm: Game<StarExtra>): Technique[] {
             lift(
               (c: Cell, U: Unit) =>
                 lacksRoom(
+                  t,
                   (x) =>
                     Z3.And(
                       Z3.Bool.val(x !== c && !touch(x, c)),
                       openIn(U, x),
                       ...units.map((o) =>
-                        Z3.Not(Z3.And(inU(o, c), inU(o, x), owed(o, null).eq(1))),
+                        Z3.Not(Z3.And(inU(o, c), inU(o, x), owed(t, o, null).eq(1))),
                       ),
                     ),
-                  owed(U, c),
+                  owed(t, U, c),
                 ),
               e["c"],
               e["U"],

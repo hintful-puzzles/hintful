@@ -506,7 +506,11 @@ describe("the panel of every set the deal deals", () => {
     ).toEqual([0, 1, 2, 3, 4, 5, 5, 6]);
     const { desc: unique } = dealFill(matching, matching.deal, p, randomNew("lit"));
     const dealtBoard = game.newState(p, unique);
-    const { COL_HIGHLIGHT } = fillPalette(matching.play, true, false, true);
+    const { COL_HIGHLIGHT } = fillPalette(matching.play, {
+      numbered: true,
+      walled: false,
+      onEdges: true,
+    });
     const washed = (key: string | null) =>
       renderScenario({
         game,

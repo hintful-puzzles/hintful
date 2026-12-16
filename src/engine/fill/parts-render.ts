@@ -42,8 +42,19 @@ import { encodeDesc } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
 import type { PartsSpace } from "./parts.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
-import { carriedLook, drawCarried, eraseCarried } from "./render/carried.ts";
-import { COL_ERRTEXT, COL_INK, fillPalette, swatchOf } from "./render/palette.ts";
+import {
+  type CarriedLook,
+  carriedLook,
+  drawCarried,
+  eraseCarried,
+} from "./render/carried.ts";
+import {
+  COL_ERRTEXT,
+  COL_INK,
+  type FillPalette,
+  fillPalette,
+  swatchOf,
+} from "./render/palette.ts";
 import { type Band, bandWidth, drawBands } from "./render/parts-bands.ts";
 import {
   BOTTOM,
@@ -300,260 +311,64 @@ export function geometryOfParts<C extends Clues<C>>(
   };
 }
 
+/** The board's corner on a canvas of tile size `ts`, past the pencil
+ * indicator's reach. */
+const origin = (ts: number): number => pencilIndicatorReach(ts);
+
+/** The canvas of a board of `p.w` by `p.h` squares. */
+const partsCanvas = (p: Pick<FillParams, "w" | "h">, ts: number) =>
+  pencilIndicatorCanvas({ w: p.w * ts + 1, h: p.h * ts + 1 }, ts);
+
+/** How a board's values look: its palette, and every value a picture,
+ * drawn by its painter as the carry's are. */
+interface PartsLook {
+  readonly pal: FillPalette;
+  readonly pictured: CarriedLook;
+}
+
+/** What one square is drawn from: its tile, hint and error words, and the
+ * hint's rings that reach it. */
+interface PartsSquare {
+  readonly s: number;
+  readonly key: number;
+  readonly errs: number;
+  readonly hint: number;
+  readonly rings: readonly PartRing[];
+}
+
+/** What a redraw reads, made once a board of parts. */
+interface PartsContext<C extends Clues<C>> {
+  readonly look: PartsLook;
+  readonly rules: ReturnType<typeof rulesOf>;
+  readonly geometryOf: (b: FillBoard<C>) => PartsGeometry;
+  /** Per draw state, the rings each square was last drawn with, which no
+   * tile word holds: a ring reaches squares outside its part. */
+  readonly drawnRings: WeakMap<FillDrawState, string[]>;
+}
+
 export function partsRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   look: FillLook<C>,
   geometryOf: (b: FillBoard<C>) => PartsGeometry,
 ): FillRender<C> {
   const { play } = look;
-  const pal = fillPalette(play, false, false, false);
-  const rules = rulesOf(module);
-
-  const origin = (ts: number): number => pencilIndicatorReach(ts);
-  /** The canvas of a board of `p.w` by `p.h` squares. */
-  const computeSize = (p: Pick<FillParams, "w" | "h">, ts: number) =>
-    pencilIndicatorCanvas({ w: p.w * ts + 1, h: p.h * ts + 1 }, ts);
-
-  // Every value is a picture: a value or a note is drawn by its painter, as
-  // the carry's are.
-  const pictured = carriedLook(pal, (v) => {
-    throw new Error(`parts: no painter for value ${v}`);
-  });
-  /** The surface a part holding `v` takes: its painter's, or the surface of
-   * an undecided cell. */
-  const surfaceOf = pictured.surface;
-
-  /** Draw value `v`'s note as a dot of radius `r` at `(x, y)`. */
-  const drawNote = (dr: GameDrawing, v: number, x: number, y: number, r: number) =>
-    pictured.note(dr, { x: x - r, y: y - r, w: 2 * r, h: 2 * r }, v);
-
-  function drawSquare(
-    dr: GameDrawing,
-    ts: number,
-    g: PartsGeometry,
-    s: number,
-    key: number,
-    errs: number,
-    hint: number,
-    rings: readonly PartRing[],
-  ): void {
-    const { w } = g;
-    const x = s % w;
-    const y = Math.floor(s / w);
-    const o = origin(ts);
-    const px = o + x * ts;
-    const py = o + y * ts;
-    const tile: Rect = { x: px, y: py, w: ts, h: ts };
-    const lit = (shift: number, v: number): number => {
-      const tone = (key >> shift) & 3;
-      return tone === WIN_NONE
-        ? surfaceOf(v)
-        : tone === WIN_LEAD
-          ? COL_FLASH_LEAD
-          : COL_FLASH;
-    };
-    dr.clip(tile);
-    dr.drawRect(tile, lit(TOP_LIT, key & 15));
-
-    // The bottom part's triangle, where the square is split: the diagonal
-    // runs from top right to bottom left where the left triangle goes with
-    // the top one.
-    if (split(g, s)) {
-      const apex = partAt(g, LEFT, s) === partAt(g, TOP, s) ? px + ts + 1 : px - 1;
-      dr.drawPolygon(
-        [
-          { x: px - 1, y: py + ts + 1 },
-          { x: apex, y: py - 1 },
-          { x: px + ts + 1, y: py + ts + 1 },
-        ],
-        lit(BOTTOM_LIT, (key >> BOTTOM_VALUE) & 15),
-        COL_INK,
-      );
-    }
-
-    // The selection's and the hint's bands inside the part's border, under
-    // the notes.
-    const notesCorner = (key & NOTES_CORNER) !== 0;
-    drawBands(
-      dr,
-      g,
-      s,
-      px,
-      py,
-      ts,
-      bandsOf((key & SELECTED_TOP) !== 0, hint & 3, ts),
-      bandsOf((key & SELECTED_BOTTOM) !== 0, (hint >> BOTTOM_ROLE) & 3, ts),
-      {
-        top: notesCorner && (key & SELECTED_TOP) !== 0,
-        bottom: notesCorner && (key & SELECTED_BOTTOM) !== 0,
-        color: COL_CURSOR,
-      },
-      COL_INK,
-    );
-
-    drawNotes(dr, g, s, tile, key, hint);
-    drawBorders(dr, g, s, tile);
-    drawErrors(dr, errs, tile);
-    if (key & NUMBERED) drawLabels(dr, g, s, ts);
-    if (key & MISTAKE) drawMistake(dr, tile);
-
-    // A hint's rings over the square, each the part of it this square holds.
-    for (const ring of rings)
-      dr.drawRing(ring.box, ring.clear, ring.thickness, { room: ring.room });
-
-    dr.unclip();
-    dr.drawUpdate(tile);
-  }
-
-  /** The notes, a value a row, each in its column of a 5 by 5 formation, on
-   * the triangle of square `s` it falls in; none on the diagonal of a split
-   * square. */
-  function drawNotes(
-    dr: GameDrawing,
-    g: PartsGeometry,
-    s: number,
-    tile: Rect,
-    key: number,
-    hint: number,
-  ): void {
-    const { x: px, y: py, w: ts } = tile;
-    const top = partAt(g, TOP, s);
-    for (let yo = 0; yo < NOTED; yo++) {
-      const xo = (yo * 2 + 1) % 5;
-      const t =
-        yo < xo && yo < 3 - xo
-          ? TOP
-          : yo > xo && yo > 3 - xo
-            ? BOTTOM
-            : xo < 2
-              ? LEFT
-              : RIGHT;
-      if (yo === xo && partAt(g, TOP, s) !== partAt(g, LEFT, s)) continue;
-      if (yo === 3 - xo && partAt(g, TOP, s) !== partAt(g, RIGHT, s)) continue;
-      const onTop = partAt(g, t, s) === top;
-      const notes = onTop ? key >> TOP_NOTES : key >> BOTTOM_NOTES;
-      if ((notes & (1 << yo)) === 0) continue;
-      const middle = {
-        x: px + Math.floor(((xo + 1) * ts) / 5),
-        y: py + Math.floor(((yo + 1) * ts) / 5),
-      };
-      const r = key & LARGE_NOTES ? Math.floor(ts / 4) : Math.floor(ts / 7);
-      drawNote(dr, yo + 1, middle.x, middle.y, r);
-      // A struck note is a shape, struck once, as a square board's notes
-      // drawn as pictures are.
-      const struck = onTop ? hint >> TOP_STRUCK : hint >> BOTTOM_STRUCK;
-      if (struck & (1 << yo))
-        drawStrike(dr, middle, Math.floor((4 * r) / 3), pal.COL_HINT_STRIKE, tile, {
-          slant: true,
-        });
-    }
-  }
-
-  /** Each part's number, in every square its label point touches. */
-  function drawLabels(dr: GameDrawing, g: PartsGeometry, s: number, ts: number): void {
-    const x = s % g.w;
-    const y = Math.floor(s / g.w);
-    for (const p of new Set([partAt(g, TOP, s), partAt(g, BOTTOM, s)])) {
-      const xo = g.labels[p].x - 2 * x;
-      const yo = g.labels[p].y - 2 * y;
-      if (xo < 0 || xo > 2 || yo < 0 || yo > 2) continue;
-      const label = labelOf(g, p, ts, origin(ts));
-      dr.drawText(label.origin, label.options, COL_INK, String(p));
-    }
-  }
-
-  /** A clash's diamond at `(x, y)`, with an exclamation mark drawn by hand,
-   * as upstream draws it to keep it centered. */
-  function drawError(dr: GameDrawing, ts: number, x: number, y: number): void {
-    const r = Math.floor((ts * 2) / 5);
-    dr.drawPolygon(
-      [
-        { x: x - r, y },
-        { x, y: y - r },
-        { x: x + r, y },
-        { x, y: y + r },
-      ],
-      COL_ERROR,
-      COL_INK,
-    );
-    const xext = Math.floor(ts / 16);
-    const yext = Math.floor((ts * 2) / 5) - (xext * 2 + 2);
-    dr.drawRect(
-      { x: x - xext, y: y - yext, w: xext * 2 + 1, h: yext * 2 + 1 - xext * 3 },
-      COL_ERRTEXT,
-    );
-    dr.drawRect(
-      { x: x - xext, y: y + yext - xext * 2 + 1, w: xext * 2 + 1, h: xext * 2 },
-      COL_ERRTEXT,
-    );
-  }
-
-  /** A live error's diamond, at each of the nine half points of `tile`
-   * that `errs` says it reaches. */
-  function drawErrors(dr: GameDrawing, errs: number, tile: Rect): void {
-    const { x: px, y: py, w: ts } = tile;
-    for (let yo = 0; yo < 3; yo++)
-      for (let xo = 0; xo < 3; xo++)
-        if (errs & (1 << (yo * 3 + xo)))
-          drawError(
-            dr,
-            ts,
-            Math.floor((px * 2 + ts * xo) / 2),
-            Math.floor((py * 2 + ts * yo) / 2),
-          );
-  }
-
-  /**
-   * The ring round part `p`: a circle a square across at its label point. A
-   * part is no shape a ring can go round, but its label point has the part
-   * on every side for half a square (`parts-geometry.ts`), so the circle
-   * lies inside it; it may reach half a square further, into its
-   * neighbors, and no further than the board. Where the parts' numbers are
-   * shown, it goes round the part's own and keeps off every other near it.
-   */
-  function ringOf(
-    g: PartsGeometry,
-    p: number,
-    ts: number,
-    numbered: boolean,
-  ): PartRing {
-    const o = origin(ts);
-    const { origin: at } = labelOf(g, p, ts, o);
-    const box = { x: at.x - ts / 2, y: at.y - ts / 2, w: ts, h: ts };
-    const x0 = Math.max(o, box.x - ts / 2);
-    const y0 = Math.max(o, box.y - ts / 2);
-    const room = {
-      x: x0,
-      y: y0,
-      w: Math.min(o + g.w * ts, box.x + box.w + ts / 2) - x0,
-      h: Math.min(o + g.h * ts, box.y + box.h + ts / 2) - y0,
-    };
-    const enclose: Rect[] = [];
-    const avoid: Rect[] = [];
-    if (numbered)
-      for (let j = 0; j < g.n; j++) {
-        const label = labelOf(g, j, ts, o);
-        const ink = textBox(label.origin, label.options, String(j));
-        if (j === p) enclose.push(ink);
-        else if (overlaps(ink, room)) avoid.push(ink);
-      }
-    return {
-      box,
-      clear: { enclose, avoid },
-      room,
-      thickness: Math.round(1.5 * bandWidth(ts)),
-    };
-  }
-
-  /** Per draw state, the rings each square was last drawn with, which no
-   * tile word holds: a ring reaches squares outside its part. */
-  const drawnRings = new WeakMap<FillDrawState, string[]>();
-
+  const pal = fillPalette(play, { numbered: false, walled: false, onEdges: false });
+  const c: PartsContext<C> = {
+    look: {
+      pal,
+      pictured: carriedLook(pal, (v) => {
+        throw new Error(`parts: no painter for value ${v}`);
+      }),
+    },
+    rules: rulesOf(module),
+    geometryOf,
+    drawnRings: new WeakMap(),
+  };
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
     origin,
     gap: () => 0,
-    computeSize,
+    computeSize: partsCanvas,
     colors: pal.colors,
     newDrawState: (b, tileSize) => {
       const g = geometryOf(b);
@@ -561,61 +376,286 @@ export function partsRender<C extends Clues<C>>(
         throw new Error(`parts: a square's notes have room for ${NOTED} values`);
       return bareDrawState(tileSize, new TileCache(g.w * g.h, { words: 3 }));
     },
-    redraw: (dr: GameDrawing, ds: FillDrawState, frame) => {
-      const { state: b, ui, hint } = frame;
-      const g = geometryOf(b);
-      const { w, h, n } = g;
-      const wh = w * h;
-      const ts = ds.tileSize;
-      const o = origin(ts);
-      eraseCarried(dr, ds.carried, ts);
-      if (ds.tiles.firstFrame())
-        dr.drawRect({ x: o, y: o, w: w * ts + 1, h: h * ts + 1 }, COL_INK);
-
-      const keys = squareKeys(g, frame);
-
-      const errs = borderErrors(g, liveErrors(rules, b).pairs);
-      const { role, struck, ringed } = hintRoles(stepMarks(hint), n, b.pencil !== null);
-      const rings = ringed.map((p) => ringOf(g, p, ts, ui.partNumbers === true));
-      let ringKeys = drawnRings.get(ds);
-      if (ringKeys === undefined) {
-        ringKeys = new Array<string>(wh).fill("");
-        drawnRings.set(ds, ringKeys);
-      }
-
-      for (let s = 0; s < wh; s++) {
-        const t = partAt(g, TOP, s);
-        const u = partAt(g, BOTTOM, s);
-        const hintWord =
-          role[t] |
-          (role[u] << BOTTOM_ROLE) |
-          (struck[t] << TOP_STRUCK) |
-          (struck[u] << BOTTOM_STRUCK);
-        const tile = {
-          x: o + (s % w) * ts,
-          y: o + Math.floor(s / w) * ts,
-          w: ts,
-          h: ts,
-        };
-        const here = rings.filter((r) => overlaps(r.room, tile));
-        const ringKey = here.length > 0 ? JSON.stringify(here) : "";
-        const changed = ds.tiles.changed(s, keys[s], errs[s], hintWord);
-        if (changed || ringKeys[s] !== ringKey) {
-          drawSquare(dr, ts, g, s, keys[s], errs[s], hintWord, here);
-          ringKeys[s] = ringKey;
-        }
-      }
-
-      repaintPencilIndicator(
-        dr,
-        ds,
-        ui.pencilMode === true,
-        pencilIndicatorBox(computeSize(g, ts), ts),
-        pal.PENCIL_STYLE,
-      );
-      drawCarried(dr, ds.carried, ts, ui.carry ?? null, pictured);
-    },
+    redraw: (dr, ds, frame) => redrawParts(c, dr, ds, frame),
     ...NO_MARGINS,
     keySwatch: (v) => swatchOf(pal.byValue, v),
+  };
+}
+
+function redrawParts<C extends Clues<C>>(
+  c: PartsContext<C>,
+  dr: GameDrawing,
+  ds: FillDrawState,
+  frame: FillFrame<C>,
+): void {
+  const { state: b, ui, hint } = frame;
+  const g = c.geometryOf(b);
+  const { w, h, n } = g;
+  const wh = w * h;
+  const ts = ds.tileSize;
+  const o = origin(ts);
+  eraseCarried(dr, ds.carried, ts);
+  if (ds.tiles.firstFrame())
+    dr.drawRect({ x: o, y: o, w: w * ts + 1, h: h * ts + 1 }, COL_INK);
+
+  const keys = squareKeys(g, frame);
+
+  const errs = borderErrors(g, liveErrors(c.rules, b).pairs);
+  const { role, struck, ringed } = hintRoles(stepMarks(hint), n, b.pencil !== null);
+  const rings = ringed.map((p) => ringOf(g, p, ts, ui.partNumbers === true));
+  let ringKeys = c.drawnRings.get(ds);
+  if (ringKeys === undefined) {
+    ringKeys = new Array<string>(wh).fill("");
+    c.drawnRings.set(ds, ringKeys);
+  }
+
+  for (let s = 0; s < wh; s++) {
+    const t = partAt(g, TOP, s);
+    const u = partAt(g, BOTTOM, s);
+    const hintWord =
+      role[t] |
+      (role[u] << BOTTOM_ROLE) |
+      (struck[t] << TOP_STRUCK) |
+      (struck[u] << BOTTOM_STRUCK);
+    const tile = {
+      x: o + (s % w) * ts,
+      y: o + Math.floor(s / w) * ts,
+      w: ts,
+      h: ts,
+    };
+    const here = rings.filter((r) => overlaps(r.room, tile));
+    const ringKey = here.length > 0 ? JSON.stringify(here) : "";
+    const changed = ds.tiles.changed(s, keys[s], errs[s], hintWord);
+    if (changed || ringKeys[s] !== ringKey) {
+      drawSquare(dr, c.look, ts, g, {
+        s,
+        key: keys[s],
+        errs: errs[s],
+        hint: hintWord,
+        rings: here,
+      });
+      ringKeys[s] = ringKey;
+    }
+  }
+
+  repaintPencilIndicator(
+    dr,
+    ds,
+    ui.pencilMode === true,
+    pencilIndicatorBox(partsCanvas(g, ts), ts),
+    c.look.pal.PENCIL_STYLE,
+  );
+  drawCarried(dr, ds.carried, ts, ui.carry ?? null, c.look.pictured);
+}
+
+function drawSquare(
+  dr: GameDrawing,
+  look: PartsLook,
+  ts: number,
+  g: PartsGeometry,
+  { s, key, errs, hint, rings }: PartsSquare,
+): void {
+  const { w } = g;
+  const x = s % w;
+  const y = Math.floor(s / w);
+  const o = origin(ts);
+  const px = o + x * ts;
+  const py = o + y * ts;
+  const tile: Rect = { x: px, y: py, w: ts, h: ts };
+  const lit = (shift: number, v: number): number => {
+    const tone = (key >> shift) & 3;
+    return tone === WIN_NONE
+      ? look.pictured.surface(v)
+      : tone === WIN_LEAD
+        ? COL_FLASH_LEAD
+        : COL_FLASH;
+  };
+  dr.clip(tile);
+  dr.drawRect(tile, lit(TOP_LIT, key & 15));
+
+  // The bottom part's triangle, where the square is split: the diagonal
+  // runs from top right to bottom left where the left triangle goes with
+  // the top one.
+  if (split(g, s)) {
+    const apex = partAt(g, LEFT, s) === partAt(g, TOP, s) ? px + ts + 1 : px - 1;
+    dr.drawPolygon(
+      [
+        { x: px - 1, y: py + ts + 1 },
+        { x: apex, y: py - 1 },
+        { x: px + ts + 1, y: py + ts + 1 },
+      ],
+      lit(BOTTOM_LIT, (key >> BOTTOM_VALUE) & 15),
+      COL_INK,
+    );
+  }
+
+  // The selection's and the hint's bands inside the part's border, under
+  // the notes.
+  const notesCorner = (key & NOTES_CORNER) !== 0;
+  drawBands(
+    dr,
+    g,
+    s,
+    px,
+    py,
+    ts,
+    bandsOf((key & SELECTED_TOP) !== 0, hint & 3, ts),
+    bandsOf((key & SELECTED_BOTTOM) !== 0, (hint >> BOTTOM_ROLE) & 3, ts),
+    {
+      top: notesCorner && (key & SELECTED_TOP) !== 0,
+      bottom: notesCorner && (key & SELECTED_BOTTOM) !== 0,
+      color: COL_CURSOR,
+    },
+    COL_INK,
+  );
+
+  drawNotes(dr, look, g, { s, tile, key, hint });
+  drawBorders(dr, g, s, tile);
+  drawErrors(dr, errs, tile);
+  if (key & NUMBERED) drawLabels(dr, g, s, ts);
+  if (key & MISTAKE) drawMistake(dr, tile);
+
+  // A hint's rings over the square, each the part of it this square holds.
+  for (const ring of rings)
+    dr.drawRing(ring.box, ring.clear, ring.thickness, { room: ring.room });
+
+  dr.unclip();
+  dr.drawUpdate(tile);
+}
+
+/** The notes, a value a row, each in its column of a 5 by 5 formation, on
+ * the triangle of square `s` it falls in; none on the diagonal of a split
+ * square. */
+function drawNotes(
+  dr: GameDrawing,
+  look: PartsLook,
+  g: PartsGeometry,
+  { s, tile, key, hint }: Pick<PartsSquare, "s" | "key" | "hint"> & { tile: Rect },
+): void {
+  const { x: px, y: py, w: ts } = tile;
+  const top = partAt(g, TOP, s);
+  for (let yo = 0; yo < NOTED; yo++) {
+    const xo = (yo * 2 + 1) % 5;
+    const t =
+      yo < xo && yo < 3 - xo
+        ? TOP
+        : yo > xo && yo > 3 - xo
+          ? BOTTOM
+          : xo < 2
+            ? LEFT
+            : RIGHT;
+    if (yo === xo && partAt(g, TOP, s) !== partAt(g, LEFT, s)) continue;
+    if (yo === 3 - xo && partAt(g, TOP, s) !== partAt(g, RIGHT, s)) continue;
+    const onTop = partAt(g, t, s) === top;
+    const notes = onTop ? key >> TOP_NOTES : key >> BOTTOM_NOTES;
+    if ((notes & (1 << yo)) === 0) continue;
+    const middle = {
+      x: px + Math.floor(((xo + 1) * ts) / 5),
+      y: py + Math.floor(((yo + 1) * ts) / 5),
+    };
+    const r = key & LARGE_NOTES ? Math.floor(ts / 4) : Math.floor(ts / 7);
+    look.pictured.note(
+      dr,
+      { x: middle.x - r, y: middle.y - r, w: 2 * r, h: 2 * r },
+      yo + 1,
+    );
+    // A struck note is a shape, struck once, as a square board's notes
+    // drawn as pictures are.
+    const struck = onTop ? hint >> TOP_STRUCK : hint >> BOTTOM_STRUCK;
+    if (struck & (1 << yo))
+      drawStrike(dr, middle, Math.floor((4 * r) / 3), look.pal.COL_HINT_STRIKE, tile, {
+        slant: true,
+      });
+  }
+}
+
+/** Each part's number, in every square its label point touches. */
+function drawLabels(dr: GameDrawing, g: PartsGeometry, s: number, ts: number): void {
+  const x = s % g.w;
+  const y = Math.floor(s / g.w);
+  for (const p of new Set([partAt(g, TOP, s), partAt(g, BOTTOM, s)])) {
+    const xo = g.labels[p].x - 2 * x;
+    const yo = g.labels[p].y - 2 * y;
+    if (xo < 0 || xo > 2 || yo < 0 || yo > 2) continue;
+    const label = labelOf(g, p, ts, origin(ts));
+    dr.drawText(label.origin, label.options, COL_INK, String(p));
+  }
+}
+
+/** A clash's diamond at `(x, y)`, with an exclamation mark drawn by hand,
+ * as upstream draws it to keep it centered. */
+function drawError(dr: GameDrawing, ts: number, x: number, y: number): void {
+  const r = Math.floor((ts * 2) / 5);
+  dr.drawPolygon(
+    [
+      { x: x - r, y },
+      { x, y: y - r },
+      { x: x + r, y },
+      { x, y: y + r },
+    ],
+    COL_ERROR,
+    COL_INK,
+  );
+  const xext = Math.floor(ts / 16);
+  const yext = Math.floor((ts * 2) / 5) - (xext * 2 + 2);
+  dr.drawRect(
+    { x: x - xext, y: y - yext, w: xext * 2 + 1, h: yext * 2 + 1 - xext * 3 },
+    COL_ERRTEXT,
+  );
+  dr.drawRect(
+    { x: x - xext, y: y + yext - xext * 2 + 1, w: xext * 2 + 1, h: xext * 2 },
+    COL_ERRTEXT,
+  );
+}
+
+/** A live error's diamond, at each of the nine half points of `tile`
+ * that `errs` says it reaches. */
+function drawErrors(dr: GameDrawing, errs: number, tile: Rect): void {
+  const { x: px, y: py, w: ts } = tile;
+  for (let yo = 0; yo < 3; yo++)
+    for (let xo = 0; xo < 3; xo++)
+      if (errs & (1 << (yo * 3 + xo)))
+        drawError(
+          dr,
+          ts,
+          Math.floor((px * 2 + ts * xo) / 2),
+          Math.floor((py * 2 + ts * yo) / 2),
+        );
+}
+
+/**
+ * The ring round part `p`: a circle a square across at its label point. A
+ * part is no shape a ring can go round, but its label point has the part
+ * on every side for half a square (`parts-geometry.ts`), so the circle
+ * lies inside it; it may reach half a square further, into its
+ * neighbors, and no further than the board. Where the parts' numbers are
+ * shown, it goes round the part's own and keeps off every other near it.
+ */
+function ringOf(g: PartsGeometry, p: number, ts: number, numbered: boolean): PartRing {
+  const o = origin(ts);
+  const { origin: at } = labelOf(g, p, ts, o);
+  const box = { x: at.x - ts / 2, y: at.y - ts / 2, w: ts, h: ts };
+  const x0 = Math.max(o, box.x - ts / 2);
+  const y0 = Math.max(o, box.y - ts / 2);
+  const room = {
+    x: x0,
+    y: y0,
+    w: Math.min(o + g.w * ts, box.x + box.w + ts / 2) - x0,
+    h: Math.min(o + g.h * ts, box.y + box.h + ts / 2) - y0,
+  };
+  const enclose: Rect[] = [];
+  const avoid: Rect[] = [];
+  if (numbered)
+    for (let j = 0; j < g.n; j++) {
+      const label = labelOf(g, j, ts, o);
+      const ink = textBox(label.origin, label.options, String(j));
+      if (j === p) enclose.push(ink);
+      else if (overlaps(ink, room)) avoid.push(ink);
+    }
+  return {
+    box,
+    clear: { enclose, avoid },
+    room,
+    thickness: Math.round(1.5 * bandWidth(ts)),
   };
 }

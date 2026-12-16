@@ -120,19 +120,18 @@ export function fillSetup<C extends Clues<C>>(
   const marks = marksOf(module, play);
   const { walled, numbers, centered, disced, discPlace, spelledLetters, opening } =
     kinds;
-  const pal: FillPalette = fillPalette(
-    play,
-    numbers.length > 0,
-    walled !== undefined,
-    module.answerSort === "edge",
-    walled !== undefined && !walledPlayedWhole(module),
+  const pal: FillPalette = fillPalette(play, {
+    numbered: numbers.length > 0,
+    walled: walled !== undefined,
+    onEdges: module.answerSort === "edge",
+    filled: walled !== undefined && !walledPlayedWhole(module),
     centered,
-    disced && discPlace === "points",
-    spelledLetters !== null,
-    module.probed !== undefined,
-    opening?.trap ?? null,
-    module.probed?.places !== undefined,
-  );
+    cornered: disced && discPlace === "points",
+    darkSquares: spelledLetters !== null,
+    probed: module.probed !== undefined,
+    trap: opening?.trap ?? null,
+    placed: module.probed?.places !== undefined,
+  });
   const metrics: FillMetrics = fillMetrics({
     penciled: marks.penciled,
     covers: play.covers !== undefined,

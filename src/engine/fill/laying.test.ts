@@ -284,7 +284,14 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
   // A side a step reasons from that holds no line: tried where it is open,
   // barred where the board fixes it so.
   it("bars a cited side the board fixes at no line", () => {
-    const pal = fillPalette(laying.play, false, false, true, false, false, false);
+    const pal = fillPalette(laying.play, {
+      numbered: false,
+      walled: false,
+      onEdges: true,
+      filled: false,
+      centered: false,
+      cornered: false,
+    });
     const drawn = (edgeWord: number) => {
       const dr = new RecordingDrawing(pal.colors([1, 1, 1]));
       paintEdgeValues(

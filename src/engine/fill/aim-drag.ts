@@ -235,281 +235,365 @@ export interface AimInput<C, D> {
  * `origin(tileSize, board)` pixels in from the canvas's top and left, its
  * clicks the verbs'.
  */
-export function aimInput<C extends Clues<C>, D extends { readonly tileSize: number }>(
+export function aimInput<C extends Clues<C>, D extends Tiled>(
   module: FillModule<C>,
   rules: AimRules<C>,
   mirrored: boolean,
   verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
   origin: (tileSize: number, board: FillBoard<C>) => number,
 ): AimInput<C, D> {
-  const { centersOf, aimable } = rules;
-
-  /** Where pixel `p` is, in tiles from the board's top left. */
-  const inTiles = (b: FillBoard<C>, ds: D, p: Point): [number, number] => {
-    const o = origin(ds.tileSize, b);
-    return [(p.x - o) / ds.tileSize, (p.y - o) / ds.tileSize];
+  const cx: AimCx<C, D> = { module, rules, mirrored, verbs, origin };
+  return {
+    interpret: (b, ui, ds, p, raw) => interpret(cx, b, ui, ds, p, raw),
+    pending: (b, ui) => pending(cx, b, ui),
+    gesture: (b, ds, marks) => gesture(cx, b, ds, marks),
   };
+}
 
-  /** The square under pixel `p`, `-1` off the board. */
-  function squareAt(b: FillBoard<C>, ds: D, p: Point): number {
-    const [fx, fy] = inTiles(b, ds, p);
-    const [x, y] = [Math.floor(fx), Math.floor(fy)];
-    return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x;
-  }
+/** What an aim drag reads: the board's module, where its arrows may stand
+ * and whether they come in mirror pairs, the verbs a click is, and where the
+ * board is drawn. */
+interface AimCx<C, D> {
+  readonly module: FillModule<C>;
+  readonly rules: AimRules<C>;
+  readonly mirrored: boolean;
+  readonly verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
+  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
+}
 
-  /** The clue nearest pixel `p` within `reach` tiles, by `metric`, of those
-   * `ok` admits; `-1` where none is. */
-  function clueNear(
-    b: FillBoard<C>,
-    ds: D,
-    p: Point,
-    reach: number,
-    metric: (dx: number, dy: number) => number,
-    ok: (q: number) => boolean,
-  ): number {
-    const sp = spaceOf(module, b);
-    const [fx, fy] = inTiles(b, ds, p);
-    let best = -1;
-    let bestD = Number.POSITIVE_INFINITY;
-    centersOf(b).forEach((at, q) => {
-      const [cx, cy] = centerAt(sp, at);
-      const d = metric(fx - cx, fy - cy);
-      if (d <= reach && d < bestD && ok(q)) {
-        best = q;
-        bestD = d;
-      }
-    });
-    return best;
-  }
+type Tiled = { readonly tileSize: number };
 
-  /** The clue under pixel `p`, within {@link CLUE_REACH} each way. */
-  const clueUnder = (b: FillBoard<C>, ds: D, p: Point): number =>
-    clueNear(
-      b,
-      ds,
-      p,
-      CLUE_REACH - 1e-9,
-      (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)),
-      () => true,
-    );
+/** Where pixel `p` is, in tiles from the board's top left. */
+function inTiles<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  p: Point,
+): [number, number] {
+  const o = cx.origin(ds.tileSize, b);
+  return [(p.x - o) / ds.tileSize, (p.y - o) / ds.tileSize];
+}
 
-  /** Whether pixel `p` is on a line an edge's value may change on. */
-  function onLine(b: FillBoard<C>, ds: D, ui: FillUi, p: Point): boolean {
-    const t = verbs.geometry.pointerTarget(b, ds, p, ui);
-    if (t === null) return false;
-    const e = elementAtPoint(spaceOf(module, b), t);
-    if (e < 0 || b.fixed[e]) return false;
-    const [fx, fy] = inTiles(b, ds, p);
-    // An even half-grid x is a line between two squares side by side.
-    const off = t.x % 2 === 0 ? Math.abs(fx - t.x / 2) : Math.abs(fy - t.y / 2);
-    return off <= LINE_REACH;
-  }
+/** The square under pixel `p`, `-1` off the board. */
+function squareAt<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  p: Point,
+): number {
+  const [fx, fy] = inTiles(cx, b, ds, p);
+  const [x, y] = [Math.floor(fx), Math.floor(fy)];
+  return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x;
+}
 
-  /** The marks after square `from`'s arrow at clue `q` is taken away, `-1`
-   * for none, and square `to`'s set at it, `-1` for none: each with its
-   * mirror where the arrows are mirrored, and each square's old partner
-   * losing its arrow. */
-  function marksAfter(b: FillBoard<C>, q: number, from: number, to: number): number[] {
-    const sp = spaceOf(module, b);
-    const at = centersOf(b);
-    const mark = Array.from(b.mark);
-    const lift = (s: number) => {
-      const r = mark[s];
-      if (r < 0) return;
-      mark[s] = -1;
-      const m = mirrored ? opp(sp, s, at[r]) : -1;
-      if (m >= 0 && mark[m] === r) mark[m] = -1;
-    };
-    if (from >= 0 && mark[from] === q) lift(from);
-    if (to >= 0) {
-      const m = mirrored ? opp(sp, to, at[q]) : to;
-      for (const s of [to, m]) if (mark[s] !== q) lift(s);
-      mark[to] = q;
-      mark[m] = q;
+/** How a search for a clue near a pixel reaches: within `reach` tiles, by
+ * `metric`, of the clues `ok` admits. */
+interface ClueReach {
+  readonly reach: number;
+  readonly metric: (dx: number, dy: number) => number;
+  readonly ok: (q: number) => boolean;
+}
+
+/** The clue nearest pixel `p` within `near`'s reach; `-1` where none is. */
+function clueNear<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  p: Point,
+  near: ClueReach,
+): number {
+  const sp = spaceOf(cx.module, b);
+  const [fx, fy] = inTiles(cx, b, ds, p);
+  let best = -1;
+  let bestD = Number.POSITIVE_INFINITY;
+  cx.rules.centersOf(b).forEach((at, q) => {
+    const [cx0, cy0] = centerAt(sp, at);
+    const d = near.metric(fx - cx0, fy - cy0);
+    if (d <= near.reach && d < bestD && near.ok(q)) {
+      best = q;
+      bestD = d;
     }
-    return mark;
+  });
+  return best;
+}
+
+/** The clue under pixel `p`, within {@link CLUE_REACH} each way. */
+const clueUnder = <C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  p: Point,
+): number =>
+  clueNear(cx, b, ds, p, {
+    reach: CLUE_REACH - 1e-9,
+    metric: (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)),
+    ok: () => true,
+  });
+
+/** Whether pixel `p` is on a line an edge's value may change on. */
+function onLine<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  ui: FillUi,
+  p: Point,
+): boolean {
+  const t = cx.verbs.geometry.pointerTarget(b, ds, p, ui);
+  if (t === null) return false;
+  const e = elementAtPoint(spaceOf(cx.module, b), t);
+  if (e < 0 || b.fixed[e]) return false;
+  const [fx, fy] = inTiles(cx, b, ds, p);
+  // An even half-grid x is a line between two squares side by side.
+  const off = t.x % 2 === 0 ? Math.abs(fx - t.x / 2) : Math.abs(fy - t.y / 2);
+  return off <= LINE_REACH;
+}
+
+/** The marks after square `from`'s arrow at clue `q` is taken away, `-1`
+ * for none, and square `to`'s set at it, `-1` for none: each with its
+ * mirror where the arrows are mirrored, and each square's old partner
+ * losing its arrow. */
+function marksAfter<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  q: number,
+  from: number,
+  to: number,
+): number[] {
+  const { mirrored } = cx;
+  const sp = spaceOf(cx.module, b);
+  const at = cx.rules.centersOf(b);
+  const mark = Array.from(b.mark);
+  const lift = (s: number) => {
+    const r = mark[s];
+    if (r < 0) return;
+    mark[s] = -1;
+    const m = mirrored ? opp(sp, s, at[r]) : -1;
+    if (m >= 0 && mark[m] === r) mark[m] = -1;
+  };
+  if (from >= 0 && mark[from] === q) lift(from);
+  if (to >= 0) {
+    const m = mirrored ? opp(sp, to, at[q]) : to;
+    for (const s of [to, m]) if (mark[s] !== q) lift(s);
+    mark[to] = q;
+    mark[m] = q;
   }
+  return mark;
+}
 
-  function pending(b: FillBoard<C>, ui: FillUi): Edit | null {
-    const ad = ui.aim;
-    if (ad === null || ad === undefined || !ad.dragged) return null;
-    if (ad.from >= 0 && ad.to === ad.from) return null;
-    const to = aimable(b, ad.to, ad.q) ? ad.to : -1;
-    // From a clue or a square with no arrow, a release where no arrow may
-    // stand makes none.
-    if (ad.from < 0 && to < 0) return null;
-    const after = marksAfter(b, ad.q, ad.from, to);
-    const mark: number[] = [];
-    after.forEach((v, c) => {
-      if (v !== b.mark[c]) mark.push(c, v);
-    });
-    return mark.length === 0 ? null : { mark };
-  }
+function pending<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ui: FillUi,
+): Edit | null {
+  const ad = ui.aim;
+  if (ad === null || ad === undefined || !ad.dragged) return null;
+  if (ad.from >= 0 && ad.to === ad.from) return null;
+  const to = cx.rules.aimable(b, ad.to, ad.q) ? ad.to : -1;
+  // From a clue or a square with no arrow, a release where no arrow may
+  // stand makes none.
+  if (ad.from < 0 && to < 0) return null;
+  const after = marksAfter(cx, b, ad.q, ad.from, to);
+  const mark: number[] = [];
+  after.forEach((v, c) => {
+    if (v !== b.mark[c]) mark.push(c, v);
+  });
+  return mark.length === 0 ? null : { mark };
+}
 
-  /** A reverse drag's pick: the clue nearest pixel `p`, within a square,
-   * that its square may point at. */
-  function pick(b: FillBoard<C>, ds: D, ad: AimDrag, p: Point): number {
-    return clueNear(b, ds, p, PICK_REACH, Math.hypot, (q) => aimable(b, ad.to, q));
-  }
+/** A reverse drag's pick: the clue nearest pixel `p`, within a square,
+ * that its square may point at. */
+function pick<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  ad: AimDrag,
+  p: Point,
+): number {
+  return clueNear(cx, b, ds, p, {
+    reach: PICK_REACH,
+    metric: Math.hypot,
+    ok: (q) => cx.rules.aimable(b, ad.to, q),
+  });
+}
 
-  /** A drag begun at `(press, button)`: from clue `q`, or from square `c`'s
-   * arrow, or from square `c` with none, the reverse drag. */
-  function begin(
-    b: FillBoard<C>,
-    press: Point,
-    button: number,
-    q: number,
-    c: number,
-    keyboard: boolean,
-  ): AimDrag {
-    if (q >= 0)
-      return {
-        press,
-        button,
-        reverse: false,
-        q,
-        from: -1,
-        to: c,
-        dragged: keyboard,
-        keyboard,
-      };
-    const held = b.mark[c];
-    return held >= 0
-      ? {
-          press,
-          button,
-          reverse: false,
-          q: held,
-          from: c,
-          to: c,
-          dragged: keyboard,
-          keyboard,
-        }
-      : {
-          press,
-          button,
-          reverse: true,
-          q: -1,
-          from: -1,
-          to: c,
-          dragged: keyboard,
-          keyboard,
-        };
-  }
+/** A drag begun at `(press, button)`: from clue `q`, or from square `c`'s
+ * arrow, or from square `c` with none, the reverse drag. */
+function begin<C extends Clues<C>>(
+  b: FillBoard<C>,
+  press: Point,
+  button: number,
+  q: number,
+  c: number,
+  keyboard: boolean,
+): AimDrag {
+  const held = q >= 0 ? -1 : b.mark[c];
+  const reverse = q < 0 && held < 0;
+  return {
+    press,
+    button,
+    reverse,
+    q: q >= 0 ? q : held >= 0 ? held : -1,
+    from: q < 0 && held >= 0 ? c : -1,
+    to: c,
+    dragged: keyboard,
+    keyboard,
+  };
+}
 
-  /** The clue at half-grid point `(x, y)`, `-1` where none is. */
-  function clueAtPoint(b: FillBoard<C>, x: number, y: number): number {
-    const across = 2 * b.w - 1;
-    if (x < 1 || y < 1 || x > across || y > 2 * b.h - 1) return -1;
-    return centersOf(b).indexOf((y - 1) * across + (x - 1));
-  }
+/** The clue at half-grid point `(x, y)`, `-1` where none is. */
+function clueAtPoint<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  x: number,
+  y: number,
+): number {
+  const across = 2 * b.w - 1;
+  if (x < 1 || y < 1 || x > across || y > 2 * b.h - 1) return -1;
+  return cx.rules.centersOf(b).indexOf((y - 1) * across + (x - 1));
+}
 
-  /** The square whose middle is half-grid point `(x, y)`, `-1` where it is
-   * none's. */
-  const squareAtPoint = (b: FillBoard<C>, x: number, y: number): number =>
-    x % 2 === 1 && y % 2 === 1 ? ((y - 1) / 2) * b.w + (x - 1) / 2 : -1;
+/** The square whose middle is half-grid point `(x, y)`, `-1` where it is
+ * none's. */
+const squareAtPoint = <C>(b: FillBoard<C>, x: number, y: number): number =>
+  x % 2 === 1 && y % 2 === 1 ? ((y - 1) / 2) * b.w + (x - 1) / 2 : -1;
 
-  function keyed(
-    b: FillBoard<C>,
-    ui: FillUi,
-    button: number,
-  ): Edit | UiUpdate | null | "pass" {
-    const ad = ui.aim ?? null;
-    const select = button === CURSOR_SELECT || button === CURSOR_SELECT2;
-    if (ad?.keyboard === true) {
-      if (isCancelKey(button)) {
-        ui.aim = null;
-        return UI_UPDATE;
-      }
-      if (select) {
-        ui.aim = null;
-        return pending(b, { ...ui, aim: ad }) ?? UI_UPDATE;
-      }
-      if (!isCursorMove(button)) return "pass";
-      if (!verbs.geometry.moveCursor(b, ui, button)) return null;
-      const { x, y } = ui.cursor;
-      // The arrows move the free end: the clue a reverse drag seeks, or the
-      // square the arrow goes in.
-      if (ad.reverse) {
-        const q = clueAtPoint(b, x, y);
-        ad.q = aimable(b, ad.to, q) ? q : -1;
-      } else ad.to = squareAtPoint(b, x, y);
-      return UI_UPDATE;
-    }
-    if (!select || !ui.cursor.visible) return "pass";
-    const { x, y } = ui.cursor;
-    const q = clueAtPoint(b, x, y);
-    const c = squareAtPoint(b, x, y);
-    // On an edge with no clue on it, the key is the verbs'.
-    if (q < 0 && c < 0) return "pass";
-    ui.aim = begin(b, { x: -1, y: -1 }, LEFT_BUTTON, q, c, true);
+/** A key while a keyboard drag is under way: Escape drops it, Enter or
+ * Space makes it, and the arrows move its free end. */
+function keyedDrag<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  ad: AimDrag,
+  button: number,
+): Edit | UiUpdate | null | "pass" {
+  if (isCancelKey(button)) {
+    ui.aim = null;
     return UI_UPDATE;
   }
-
-  function interpret(
-    b: FillBoard<C>,
-    ui: FillUi,
-    ds: D,
-    p: Point,
-    raw: number,
-  ): Edit | UiUpdate | null | "pass" {
-    const button = stripModifiers(raw);
-    if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
-      const q = clueUnder(b, ds, p);
-      const c = squareAt(b, ds, p);
-      if (q < 0 && (c < 0 || onLine(b, ds, ui, p))) return "pass";
-      ui.aim = begin(b, p, button, q, c, false);
-      ui.cursor.visible = false;
-      return UI_UPDATE;
-    }
-    const ad = ui.aim ?? null;
-    if (ad === null || ad.keyboard) return keyed(b, ui, button);
-    // The drag goes on whichever button's class it arrives in, so a touch
-    // held into the right button finishes its own.
-    if (isMouseDrag(button)) {
-      if (!ad.dragged && Math.hypot(p.x - ad.press.x, p.y - ad.press.y) <= SLOP_PX)
-        return null;
-      const was = [ad.q, ad.to, ad.dragged];
-      ad.dragged = true;
-      if (ad.reverse) ad.q = pick(b, ds, ad, p);
-      else ad.to = squareAt(b, ds, p);
-      return was[0] === ad.q && was[1] === ad.to && was[2] === true ? null : UI_UPDATE;
-    }
-    if (!isMouseRelease(button)) return "pass";
+  if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
     ui.aim = null;
-    // The release makes what the drag last showed, not what its own pixel
-    // would: a finger lifting may jump.
-    if (ad.dragged) return pending(b, { ...ui, aim: ad }) ?? UI_UPDATE;
-    const target = verbs.geometry.pointerTarget(b, ds, ad.press, ui);
-    const verb = buttonVerb(verbs, ad.button);
-    if (target === null || verb === null) return UI_UPDATE;
-    pressTarget(verbs, ui, target);
-    return verb.apply(b, target, ui) ?? UI_UPDATE;
+    return pending(cx, b, { ...ui, aim: ad }) ?? UI_UPDATE;
   }
+  if (!isCursorMove(button)) return "pass";
+  if (!cx.verbs.geometry.moveCursor(b, ui, button)) return null;
+  const { x, y } = ui.cursor;
+  // The arrows move the free end: the clue a reverse drag seeks, or the
+  // square the arrow goes in.
+  if (ad.reverse) {
+    const q = clueAtPoint(cx, b, x, y);
+    ad.q = cx.rules.aimable(b, ad.to, q) ? q : -1;
+  } else ad.to = squareAtPoint(b, x, y);
+  return UI_UPDATE;
+}
 
-  function gesture(b: FillBoard<C>, ds: D, marks: readonly number[]): PointerAction[] {
-    const sp = spaceOf(module, b);
-    const at = centersOf(b);
-    const o = origin(ds.tileSize, b);
-    const px = ([x, y]: readonly [number, number]): Point => ({
-      x: o + x * ds.tileSize,
-      y: o + y * ds.tileSize,
-    });
-    const done = new Set<number>();
-    const out: PointerAction[] = [];
-    for (let i = 0; i < marks.length; i += 2) {
-      const [c, q] = [marks[i], marks[i + 1]];
-      if (q < 0 || done.has(c)) continue;
-      out.push(
-        drag(px(centerAt(sp, at[q])), px([(c % b.w) + 0.5, Math.floor(c / b.w) + 0.5])),
-      );
-      done.add(c);
-      if (mirrored) done.add(opp(sp, c, at[q]));
-    }
-    return out;
+function keyed<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  button: number,
+): Edit | UiUpdate | null | "pass" {
+  const ad = ui.aim ?? null;
+  if (ad?.keyboard === true) return keyedDrag(cx, b, ui, ad, button);
+  const select = button === CURSOR_SELECT || button === CURSOR_SELECT2;
+  if (!select || !ui.cursor.visible) return "pass";
+  const { x, y } = ui.cursor;
+  const q = clueAtPoint(cx, b, x, y);
+  const c = squareAtPoint(b, x, y);
+  // On an edge with no clue on it, the key is the verbs'.
+  if (q < 0 && c < 0) return "pass";
+  ui.aim = begin(b, { x: -1, y: -1 }, LEFT_BUTTON, q, c, true);
+  return UI_UPDATE;
+}
+
+/** The pointer moving on a drag under way: past the slop it is dragged, and
+ * its free end follows. */
+function dragTo<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  ad: AimDrag,
+  p: Point,
+): UiUpdate | null {
+  if (!ad.dragged && Math.hypot(p.x - ad.press.x, p.y - ad.press.y) <= SLOP_PX)
+    return null;
+  const was = [ad.q, ad.to, ad.dragged];
+  ad.dragged = true;
+  if (ad.reverse) ad.q = pick(cx, b, ds, ad, p);
+  else ad.to = squareAt(cx, b, ds, p);
+  return was[0] === ad.q && was[1] === ad.to && was[2] === true ? null : UI_UPDATE;
+}
+
+/** The release of a drag under way: a dragged one makes what it showed, and
+ * one that never left its point is the verb's click there. */
+function release<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  ds: D,
+  ad: AimDrag,
+): Edit | UiUpdate | null {
+  ui.aim = null;
+  // The release makes what the drag last showed, not what its own pixel
+  // would: a finger lifting may jump.
+  if (ad.dragged) return pending(cx, b, { ...ui, aim: ad }) ?? UI_UPDATE;
+  const target = cx.verbs.geometry.pointerTarget(b, ds, ad.press, ui);
+  const verb = buttonVerb(cx.verbs, ad.button);
+  if (target === null || verb === null) return UI_UPDATE;
+  pressTarget(cx.verbs, ui, target);
+  return verb.apply(b, target, ui) ?? UI_UPDATE;
+}
+
+function interpret<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  ds: D,
+  p: Point,
+  raw: number,
+): Edit | UiUpdate | null | "pass" {
+  const button = stripModifiers(raw);
+  if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
+    const q = clueUnder(cx, b, ds, p);
+    const c = squareAt(cx, b, ds, p);
+    if (q < 0 && (c < 0 || onLine(cx, b, ds, ui, p))) return "pass";
+    ui.aim = begin(b, p, button, q, c, false);
+    ui.cursor.visible = false;
+    return UI_UPDATE;
   }
+  const ad = ui.aim ?? null;
+  if (ad === null || ad.keyboard) return keyed(cx, b, ui, button);
+  // The drag goes on whichever button's class it arrives in, so a touch
+  // held into the right button finishes its own.
+  if (isMouseDrag(button)) return dragTo(cx, b, ds, ad, p);
+  if (!isMouseRelease(button)) return "pass";
+  return release(cx, b, ui, ds, ad);
+}
 
-  return { interpret, pending, gesture };
+function gesture<C extends Clues<C>, D extends Tiled>(
+  cx: AimCx<C, D>,
+  b: FillBoard<C>,
+  ds: D,
+  marks: readonly number[],
+): PointerAction[] {
+  const sp = spaceOf(cx.module, b);
+  const at = cx.rules.centersOf(b);
+  const o = cx.origin(ds.tileSize, b);
+  const px = ([x, y]: readonly [number, number]): Point => ({
+    x: o + x * ds.tileSize,
+    y: o + y * ds.tileSize,
+  });
+  const done = new Set<number>();
+  const out: PointerAction[] = [];
+  for (let i = 0; i < marks.length; i += 2) {
+    const [c, q] = [marks[i], marks[i + 1]];
+    if (q < 0 || done.has(c)) continue;
+    out.push(
+      drag(px(centerAt(sp, at[q])), px([(c % b.w) + 0.5, Math.floor(c / b.w) + 0.5])),
+    );
+    done.add(c);
+    if (cx.mirrored) done.add(opp(sp, c, at[q]));
+  }
+  return out;
 }
 
 /** The Controls paragraph's sentences about the aim drag, its clues named

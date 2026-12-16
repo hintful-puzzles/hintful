@@ -139,8 +139,9 @@ interface Page {
 }
 
 /**
- * The walk, run in `playwright-cli`'s process by `run-code`: sent as its
- * source, so it names nothing outside itself.
+ * The walk, run in `playwright-cli`'s process by `run-code`. It is sent as
+ * source, so it and its parts, {@link WALK_PARTS}, name nothing outside
+ * themselves but each other.
  */
 async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
   const r: WalkReport = {
@@ -155,6 +156,34 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
     failed: [],
     shots: [],
   };
+  listen(page, r);
+  const w: Walk = {
+    page,
+    o,
+    r,
+    undo: page.getByRole("button", { name: "Undo", exact: true }).first(),
+  };
+  if (!(await deal(w))) return r;
+  const board = (await look(page)).canvas;
+  if (board === null) return r;
+  await tryInput(w, board);
+  await followZoom(w, board);
+  await walkHint(w);
+  await darkScheme(w);
+  return r;
+}
+
+/** A walk's page, its settings and report, and the Undo control it presses. */
+interface Walk {
+  page: Page;
+  o: WalkOptions;
+  r: WalkReport;
+  undo: Locator;
+}
+
+/** Report the console's errors, the page's exceptions and the failed
+ * requests into `r`. */
+function listen(page: Page, r: WalkReport): void {
   page.on("console", (m: { type(): string; text(): string }) => {
     // A failed load is a response, reported below with its address.
     if (m.type() === "error" && !m.text().startsWith("Failed to load resource"))
@@ -168,137 +197,159 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
   page.on("requestfailed", (req: { url(): string }) =>
     r.failed.push(`failed ${req.url()}`),
   );
+}
 
-  // What the shadow roots hold: the board's canvas and the hint's sentence.
-  interface Seen {
-    canvas: { x: number; y: number; w: number; h: number } | null;
-    hint: string;
-    dealing: boolean;
-  }
-  type Box = NonNullable<Seen["canvas"]>;
-  const look = () =>
-    page.evaluate((): Seen => {
-      let canvas: Seen["canvas"] = null as Seen["canvas"];
-      let hint = "";
-      let dealing = false;
-      const visit = (root: Document | ShadowRoot) => {
-        for (const el of root.querySelectorAll("*")) {
-          if (el.tagName === "CANVAS" && canvas === null) {
-            const b = el.getBoundingClientRect();
-            if (b.width > 50) canvas = { x: b.x, y: b.y, w: b.width, h: b.height };
-          }
-          const cls = el.classList;
-          if (cls.contains("hint") && !cls.contains("hint-sizer"))
-            hint = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-          if (cls.contains("deal")) dealing = true;
-          if (el.shadowRoot) visit(el.shadowRoot);
+/** What the shadow roots hold: the board's canvas and the hint's sentence. */
+interface Seen {
+  canvas: Box | null;
+  hint: string;
+  dealing: boolean;
+}
+type Box = { x: number; y: number; w: number; h: number };
+
+function look(page: Page): Promise<Seen> {
+  return page.evaluate((): Seen => {
+    let canvas: Seen["canvas"] = null as Seen["canvas"];
+    let hint = "";
+    let dealing = false;
+    const visit = (root: Document | ShadowRoot) => {
+      for (const el of root.querySelectorAll("*")) {
+        if (el.tagName === "CANVAS" && canvas === null) {
+          const b = el.getBoundingClientRect();
+          if (b.width > 50) canvas = { x: b.x, y: b.y, w: b.width, h: b.height };
         }
-      };
-      visit(document);
-      return { canvas, hint, dealing };
-    });
-  const shot = async (name: string) => {
-    const file = `${o.shots}/${name}.png`;
-    await page.screenshot({ path: file });
-    r.shots.push(file);
-  };
-  const press = async (x: number, y: number, button: "left" | "right") => {
-    await page.mouse.move(x, y);
-    await page.mouse.down({ button });
-    await page.waitForTimeout(80);
-    await page.mouse.up({ button });
-    await page.waitForTimeout(150);
-  };
-  const undo = page.getByRole("button", { name: "Undo", exact: true }).first();
-  // A move that loses the board (a mine, a snag) opens the end notification
-  // over the toolbar: it is closed first, as a player would close it.
-  const undoOnce = async () => {
-    const open = page.locator("puzzle-end-notification dialog[open]");
-    if ((await open.count()) > 0) {
-      await page.keyboard.press("Escape");
-      for (let t = 0; t < 30 && (await open.count()) > 0; t++)
-        await page.waitForTimeout(100);
-    }
-    await undo.click();
-  };
+        const cls = el.classList;
+        if (cls.contains("hint") && !cls.contains("hint-sizer"))
+          hint = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (cls.contains("deal")) dealing = true;
+        if (el.shadowRoot) visit(el.shadowRoot);
+      }
+    };
+    visit(document);
+    return { canvas, hint, dealing };
+  });
+}
 
-  // 1. The deal.
-  const deal = async (): Promise<boolean> => {
-    await page.goto(o.url);
-    for (let t = 0; t < 300; t++) {
-      const seen = await look();
-      if (seen.canvas !== null && !seen.dealing) {
-        r.dealt = true;
+async function shot({ page, o, r }: Walk, name: string): Promise<void> {
+  const file = `${o.shots}/${name}.png`;
+  await page.screenshot({ path: file });
+  r.shots.push(file);
+}
+
+async function press(
+  page: Page,
+  x: number,
+  y: number,
+  button: "left" | "right",
+): Promise<void> {
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button });
+  await page.waitForTimeout(80);
+  await page.mouse.up({ button });
+  await page.waitForTimeout(150);
+}
+
+/** One Undo. A move that loses the board (a mine, a snag) opens the end
+ * notification over the toolbar: it is closed first, as a player would close
+ * it. */
+async function undoOnce({ page, undo }: Walk): Promise<void> {
+  const open = page.locator("puzzle-end-notification dialog[open]");
+  if ((await open.count()) > 0) {
+    await page.keyboard.press("Escape");
+    for (let t = 0; t < 30 && (await open.count()) > 0; t++)
+      await page.waitForTimeout(100);
+  }
+  await undo.click();
+}
+
+/** Undo back to the deal, and close whatever the last press left open. */
+async function undoToDeal(w: Walk): Promise<void> {
+  for (let k = 0; k < 20 && !(await w.undo.isDisabled()); k++) {
+    await undoOnce(w);
+    await w.page.waitForTimeout(100);
+  }
+  await w.page.keyboard.press("Escape");
+}
+
+/** 1. The deal, and the rules' card a first open lays over it. */
+async function deal(w: Walk): Promise<boolean> {
+  const { page, o, r } = w;
+  await page.goto(o.url);
+  for (let t = 0; t < 300; t++) {
+    const seen = await look(page);
+    if (seen.canvas !== null && !seen.dealing) {
+      r.dealt = true;
+      break;
+    }
+    await page.waitForTimeout(100);
+  }
+  if (!r.dealt) return false;
+  // A game's first open shows its rules over the board, until Play. Every
+  // run's open is a first, and on a busy machine the card comes seconds
+  // after the deal: a press made before it shows lands on the card.
+  const play = page.getByRole("button", { name: "Play", exact: true }).first();
+  for (let t = 0; t < 100 && (await play.count()) === 0; t++)
+    await page.waitForTimeout(100);
+  if ((await play.count()) > 0) {
+    await play.click();
+    for (let t = 0; t < 50 && (await play.count()) > 0; t++)
+      await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(300);
+  await shot(w, "dealt");
+  return true;
+}
+
+/** 2. Input, then back to the deal. */
+async function tryInput(w: Walk, board: Box): Promise<void> {
+  const { page, r, undo } = w;
+  // The middle of a board of an even count of squares is a line between
+  // two, so the press moves off it until one makes a move.
+  const at = [
+    [0.5, 0.5],
+    [0.59, 0.59],
+    [0.41, 0.41],
+    [0.3, 0.7],
+  ] as const;
+  for (const [button, what] of [
+    ["left", "a press"],
+    ["right", "a right press"],
+  ] as const) {
+    let made = "no move at any of four points";
+    for (const [fx, fy] of at) {
+      await press(page, board.x + fx * board.w, board.y + fy * board.h, button);
+      const pressed = !(await undo.isDisabled());
+      if (!pressed) {
+        await page.keyboard.press("1");
+        await page.waitForTimeout(150);
+      }
+      const moved = !(await undo.isDisabled());
+      await undoToDeal(w);
+      if (pressed || moved) {
+        made = `${pressed ? "the press made a move" : "the press, then 1, made a move"} at (${fx}, ${fy}) of the board`;
         break;
       }
-      await page.waitForTimeout(100);
     }
-    if (!r.dealt) return false;
-    // A game's first open shows its rules over the board, until Play. Every
-    // run's open is a first, and on a busy machine the card comes seconds
-    // after the deal: a press made before it shows lands on the card.
-    const play = page.getByRole("button", { name: "Play", exact: true }).first();
-    for (let t = 0; t < 100 && (await play.count()) === 0; t++)
-      await page.waitForTimeout(100);
-    if ((await play.count()) > 0) {
-      await play.click();
-      for (let t = 0; t < 50 && (await play.count()) > 0; t++)
-        await page.waitForTimeout(100);
-    }
-    await page.waitForTimeout(300);
-    await shot("dealt");
-    return true;
+    r.input.push(`${what}: ${made}`);
+  }
+}
+
+/** The interactive view's zoom, as the page reports it. */
+interface Zoomed {
+  taken: number;
+  box: Box | null;
+  view: {
+    board: { w: number; h: number };
+    canvas: { w: number; h: number };
+    origin: { x: number; y: number };
   };
-  // 2. Input, then back to the deal.
-  const tryInput = async (board: Box): Promise<void> => {
-    // The middle of a board of an even count of squares is a line between
-    // two, so the press moves off it until one makes a move.
-    const at = [
-      [0.5, 0.5],
-      [0.59, 0.59],
-      [0.41, 0.41],
-      [0.3, 0.7],
-    ] as const;
-    for (const [button, what] of [
-      ["left", "a press"],
-      ["right", "a right press"],
-    ] as const) {
-      let made = "no move at any of four points";
-      for (const [fx, fy] of at) {
-        await press(board.x + fx * board.w, board.y + fy * board.h, button);
-        const pressed = !(await undo.isDisabled());
-        if (!pressed) {
-          await page.keyboard.press("1");
-          await page.waitForTimeout(150);
-        }
-        const moved = !(await undo.isDisabled());
-        for (let k = 0; k < 20 && !(await undo.isDisabled()); k++) {
-          await undoOnce();
-          await page.waitForTimeout(100);
-        }
-        await page.keyboard.press("Escape");
-        if (pressed || moved) {
-          made = `${pressed ? "the press made a move" : "the press, then 1, made a move"} at (${fx}, ${fy}) of the board`;
-          break;
-        }
-      }
-      r.input.push(`${what}: ${made}`);
-    }
-  };
-  // 3. The zoomed board, followed by the arrow keys, then back to the deal.
-  const followZoom = async (board: Box): Promise<void> => {
-    interface Zoomed {
-      taken: number;
-      box: { x: number; y: number; w: number; h: number } | null;
-      view: {
-        board: { w: number; h: number };
-        canvas: { w: number; h: number };
-        origin: { x: number; y: number };
-      };
-    }
-    const zoomed = (factor: number) =>
-      page.evaluate<Zoomed | null>(
-        new Function(`return (async () => {
+}
+
+/** Zoom the view by `factor` (above 1), fit it (0) or leave it (1), and read
+ * where the keys act. */
+function zoomed(page: Page, factor: number): Promise<Zoomed | null> {
+  return page.evaluate<Zoomed | null>(
+    new Function(`return (async () => {
           const find = (root) => {
             for (const el of root.querySelectorAll("*")) {
               if (el.localName === "puzzle-view-interactive") return el;
@@ -317,121 +368,148 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
             view: v.boardView,
           };
         })()`) as () => Promise<Zoomed | null>,
-      );
-    let before = await zoomed(5);
-    if (before === null) r.errors.push("zoom: no board view was found");
-    else if (before.view.board.w * before.view.board.h <= board.w * board.h * 4)
-      r.errors.push("zoom: the board did not grow");
-    for (const key of [
-      "ArrowRight",
-      "ArrowDown",
-      "ArrowRight",
-      "ArrowDown",
-      "ArrowLeft",
-    ]) {
-      await page.keyboard.press(key);
-      await page.waitForTimeout(500);
-      const now = await zoomed(1);
-      if (now === null || before === null || now.taken === before.taken) continue;
-      before = now;
-      r.followed++;
-      const { box, view } = now;
-      if (box === null) {
-        r.errors.push(`zoom: nowhere to show after ${key}`);
-        continue;
-      }
-      // Two frames of the miniature differ only where the cursor is hidden: a
-      // pixel left over from the last one makes this most of the board, which
-      // only a real canvas shows.
-      if (box.w * box.h > (view.board.w * view.board.h) / 4)
-        r.errors.push(`zoom: after ${key} the keys act on over a quarter of the board`);
-      const x = box.x + box.w / 2 - view.origin.x;
-      const y = box.y + box.h / 2 - view.origin.y;
-      if (x < 0 || y < 0 || x > view.canvas.w || y > view.canvas.h)
-        r.errors.push(`zoom: after ${key} where the keys act is out of sight`);
-    }
-    await shot("zoomed");
-    await zoomed(0);
-    for (let k = 0; k < 20 && !(await undo.isDisabled()); k++) {
-      await undoOnce();
-      await page.waitForTimeout(100);
-    }
-    await page.keyboard.press("Escape");
-  };
-  // 4. The hint walk.
-  const walkHint = async (): Promise<void> => {
-    const hint = page
-      .getByRole("button", {
-        name: /^(Hint|Explain the hint|Apply the hint|Thinking…)$/,
-      })
-      .first();
-    let same = 0;
-    let last = "";
-    for (let p = 0; p < o.presses; p++) {
-      if ((await hint.count()) === 0) {
-        r.stalled = "no Hint control";
-        break;
-      }
-      if (await hint.isDisabled()) {
-        r.solved = true;
-        break;
-      }
-      const label = (await hint.innerText()).trim();
-      if (label === "Thinking…") {
-        await page.waitForTimeout(100);
-        continue;
-      }
-      const before = (await look()).hint;
-      await hint.click();
-      for (let t = 0; t < 100; t++) {
-        await page.waitForTimeout(50);
-        if (
-          (await hint.isDisabled()) ||
-          (await hint.innerText()).trim() !== label ||
-          (await look()).hint !== before
-        )
-          break;
-      }
-      if (label === "Explain the hint") r.sentences.push((await look()).hint);
-      if (label === "Apply the hint") r.steps++;
-      // A refusal leaves the control where it was: the walk cannot go on.
-      const now = `${(await hint.innerText()).trim()}|${(await look()).hint}`;
-      same = now === last ? same + 1 : 0;
-      last = now;
-      if (same >= 3) {
-        r.stalled = (await look()).hint || `the control stays at "${label}"`;
-        break;
-      }
-    }
-    // The solve's flash sweeps the board for a while, and then the finish's
-    // dialog covers it: each has its shot.
-    await page.waitForTimeout(3000);
-    await shot("finished");
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(500);
-    await shot("solved");
-  };
-  // 5. The dark scheme, as the system asks for it: a reload would deal the
-  // board again, its moves not yet saved.
-  const darkScheme = async (): Promise<void> => {
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.waitForTimeout(500);
-    const dark = await page.evaluate(() =>
-      document.documentElement.className.includes("wa-dark"),
-    );
-    if (!dark) r.errors.push("the dark scheme did not take: no wa-dark on the page");
-    await shot("solved-dark");
-  };
-
-  if (!(await deal())) return r;
-  const board = (await look()).canvas;
-  if (board === null) return r;
-  await tryInput(board);
-  await followZoom(board);
-  await walkHint();
-  await darkScheme();
-  return r;
+  );
 }
+
+/** 3. The zoomed board, followed by the arrow keys, then back to the deal. */
+async function followZoom(w: Walk, board: Box): Promise<void> {
+  const { page, r } = w;
+  let before = await zoomed(page, 5);
+  if (before === null) r.errors.push("zoom: no board view was found");
+  else if (before.view.board.w * before.view.board.h <= board.w * board.h * 4)
+    r.errors.push("zoom: the board did not grow");
+  for (const key of [
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowLeft",
+  ]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(500);
+    const now = await zoomed(page, 1);
+    if (now === null || before === null || now.taken === before.taken) continue;
+    before = now;
+    r.followed++;
+    lookAtKeys(r, now, key);
+  }
+  await shot(w, "zoomed");
+  await zoomed(page, 0);
+  await undoToDeal(w);
+}
+
+/** Where the keys act after `key`: found, small and in sight. */
+function lookAtKeys(r: WalkReport, { box, view }: Zoomed, key: string): void {
+  if (box === null) {
+    r.errors.push(`zoom: nowhere to show after ${key}`);
+    return;
+  }
+  // Two frames of the miniature differ only where the cursor is hidden: a
+  // pixel left over from the last one makes this most of the board, which
+  // only a real canvas shows.
+  if (box.w * box.h > (view.board.w * view.board.h) / 4)
+    r.errors.push(`zoom: after ${key} the keys act on over a quarter of the board`);
+  const x = box.x + box.w / 2 - view.origin.x;
+  const y = box.y + box.h / 2 - view.origin.y;
+  if (x < 0 || y < 0 || x > view.canvas.w || y > view.canvas.h)
+    r.errors.push(`zoom: after ${key} where the keys act is out of sight`);
+}
+
+/** 4. The hint walk. */
+async function walkHint(w: Walk): Promise<void> {
+  const { page, o, r } = w;
+  const hint = page
+    .getByRole("button", {
+      name: /^(Hint|Explain the hint|Apply the hint|Thinking…)$/,
+    })
+    .first();
+  let same = 0;
+  let last = "";
+  for (let p = 0; p < o.presses; p++) {
+    if ((await hint.count()) === 0) {
+      r.stalled = "no Hint control";
+      break;
+    }
+    if (await hint.isDisabled()) {
+      r.solved = true;
+      break;
+    }
+    const label = (await hint.innerText()).trim();
+    if (label === "Thinking…") {
+      await page.waitForTimeout(100);
+      continue;
+    }
+    await pressHint(w, hint, label);
+    // A refusal leaves the control where it was: the walk cannot go on.
+    const now = `${(await hint.innerText()).trim()}|${(await look(page)).hint}`;
+    same = now === last ? same + 1 : 0;
+    last = now;
+    if (same >= 3) {
+      r.stalled = (await look(page)).hint || `the control stays at "${label}"`;
+      break;
+    }
+  }
+  // The solve's flash sweeps the board for a while, and then the finish's
+  // dialog covers it: each has its shot.
+  await page.waitForTimeout(3000);
+  await shot(w, "finished");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await shot(w, "solved");
+}
+
+/** Press the Hint control showing `label`, wait for its answer, and note a
+ * sentence explained or a step applied. */
+async function pressHint(
+  { page, r }: Walk,
+  hint: Locator,
+  label: string,
+): Promise<void> {
+  const before = (await look(page)).hint;
+  await hint.click();
+  for (let t = 0; t < 100; t++) {
+    await page.waitForTimeout(50);
+    if (
+      (await hint.isDisabled()) ||
+      (await hint.innerText()).trim() !== label ||
+      (await look(page)).hint !== before
+    )
+      break;
+  }
+  if (label === "Explain the hint") r.sentences.push((await look(page)).hint);
+  if (label === "Apply the hint") r.steps++;
+}
+
+/** 5. The dark scheme, as the system asks for it: a reload would deal the
+ * board again, its moves not yet saved. */
+async function darkScheme(w: Walk): Promise<void> {
+  await w.page.emulateMedia({ colorScheme: "dark" });
+  await w.page.waitForTimeout(500);
+  const dark = await w.page.evaluate(() =>
+    document.documentElement.className.includes("wa-dark"),
+  );
+  if (!dark) w.r.errors.push("the dark scheme did not take: no wa-dark on the page");
+  await shot(w, "solved-dark");
+}
+
+/** The walk and every function it calls, sent together as its source. */
+const WALK_PARTS = [
+  walk,
+  listen,
+  look,
+  shot,
+  press,
+  undoOnce,
+  undoToDeal,
+  deal,
+  tryInput,
+  zoomed,
+  followZoom,
+  lookAtKeys,
+  walkHint,
+  pressHint,
+  darkScheme,
+];
 
 function cli(args: readonly string[]): string {
   const r = spawnSync("playwright-cli", args, { cwd: shots, encoding: "utf8" });
@@ -485,7 +563,7 @@ async function main(): Promise<void> {
   const printed = cli([
     `-s=${session}`,
     "run-code",
-    `async page => JSON.stringify(await (${walk.toString()})(page, ${JSON.stringify(options)}))`,
+    `async page => { ${WALK_PARTS.join("\n")}\nreturn JSON.stringify(await walk(page, ${JSON.stringify(options)})); }`,
   ]);
   const result = /### Result\n(.*)\n/.exec(printed)?.[1];
   if (result === undefined) throw new Error(`no result from the walk:\n${printed}`);

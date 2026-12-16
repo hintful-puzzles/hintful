@@ -343,6 +343,393 @@ export const jumpMove = <M>(how: FinishesMove, j: Jump): M =>
     [how.to]: j.to,
   }) as unknown as M;
 
+/** What the planner works from: the move it plans, the board's width, the
+ * start position and its compiled rules, the cells a position leaves with
+ * no piece beside them, and the search's own board. */
+interface Jumping<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+> {
+  readonly how: FinishesMove;
+  readonly w: number;
+  readonly base: P;
+  readonly rules: PositionRules<P, M, D>;
+  readonly alone: (p: P) => readonly number[];
+  readonly board: JumpBoard;
+}
+
+/** The layer the search's `pieces` stand for, every square not off the
+ * board a hole or a piece. */
+function gridOf(
+  {
+    how,
+    base,
+    board,
+  }: { readonly how: FinishesMove; readonly base: Layers; readonly board: JumpBoard },
+  pieces: Uint8Array,
+): Int32Array {
+  const out = Int32Array.from(base[how.layer], (v) => (v === how.off ? v : how.hole));
+  board.squares.forEach((c, i) => {
+    if (pieces[i]) out[c] = how.piece;
+  });
+  return out;
+}
+
+/** A line from `values` that finishes, a proof that none does, or neither,
+ * within the budget. */
+function findLine(
+  { how, board }: { readonly how: FinishesMove; readonly board: JumpBoard },
+  values: ArrayLike<number>,
+  proof: number,
+): SearchOutcome<Jump> {
+  const pieces = board.piecesOf(values);
+  const found = (path: readonly number[]): SearchOutcome<Jump> => ({
+    kind: "found",
+    line: path.map((k) => board.jumpAt(k)),
+  });
+  if (sum(pieces) === 1) return { kind: "found", line: [] };
+  // The one loss that needs no search, asked before the beams spend theirs.
+  if (board.frozen(pieces).length > 0) return { kind: "lost" };
+  for (const width of how.budget.beams) {
+    const path = beam(board, pieces, width);
+    if (path) return found(path);
+  }
+  const r = exhaust(board, pieces, proof);
+  return r.kind === "found" ? found(r.line) : r;
+}
+
+/** Whether `values` can still finish, from what searches costing at most
+ * `proof` positions of their own, and no more than `allowance` holds, can
+ * settle: a narrow beam first, since most positions that can finish are
+ * easy to finish from; then the proof of loss. */
+function judgeValues(
+  board: JumpBoard,
+  values: ArrayLike<number>,
+  allowance: Allowance,
+  proof: number,
+): Verdict {
+  const pieces = board.piecesOf(values);
+  if (sum(pieces) === 1) return "finishes";
+  for (const width of [30, 300])
+    if (beam(board, pieces, width, allowance)) return "finishes";
+  if (allowance.left <= 0) return "unknown";
+  return searchVerdict(exhaust(board, pieces, proof, allowance));
+}
+
+/** The board after `j`, by the compiled move. */
+const jumped = <
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  t: Jumping<P, M, D>,
+  p: P,
+  j: Jump,
+): P => t.rules.play(p, jumpMove<M>(t.how, j));
+
+function legal<P extends Layers, M extends { readonly move: string }, D extends string>(
+  { how, rules }: Jumping<P, M, D>,
+  p: P,
+): Jump[] {
+  return rules.moves(p).map((m) => {
+    const r = m as unknown as Record<string, number>;
+    return { from: r[how.from], over: r[how.over], to: r[how.to] };
+  });
+}
+
+const frozen = <
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  { how, rules }: Jumping<P, M, D>,
+  p: P,
+): number[] => rules.witnesses(how.frozen as D, p);
+
+/** How far apart two cells are by the grid's blocks. */
+const apart = (w: number, a: number, b: number): number =>
+  Math.abs((a % w) - (b % w)) + Math.abs(Math.floor(a / w) - Math.floor(b / w));
+
+const pair = (j: Jump): number[] => [j.from, j.to];
+const sameJump = (a: Jump, b: Jump) => a.from === b.from && a.to === b.to;
+
+/**
+ * The piece rival jump `r` cuts off: one frozen as soon as `r` is made, or
+ * else one that every jump after `r` leaves frozen. A board some reply
+ * finishes from has no frozen piece, so it is never called a trap.
+ */
+function cutOff<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(t: Jumping<P, M, D>, p: P, r: Jump): { victim: number; soon: boolean } | null {
+  const after = jumped(t, p, r);
+  const now = frozen(t, after);
+  if (now.length > 0) return { victim: now[0], soon: false };
+  const replies = legal(t, after);
+  if (replies.length === 0) return null;
+  let common: number[] | null = null;
+  for (const j of replies) {
+    const f = frozen(t, jumped(t, after, j));
+    common = common === null ? f : common.filter((c) => f.includes(c));
+    if (common.length === 0) return null;
+  }
+  return common === null ? null : { victim: common[0], soon: true };
+}
+
+/** The shape the first jumps of `line` clear, if any: three jumps whose only
+ * effect is to empty a line of three, or six that empty a block of two by
+ * three. */
+function packageAt<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  t: Jumping<P, M, D>,
+  p: P,
+  line: readonly Jump[],
+): { pieces: number[]; shape: "row" | "column" | "block"; jumps: number } | null {
+  const { how, w } = t;
+  for (const n of [3, 6]) {
+    if (line.length < n) continue;
+    let end = p;
+    for (const j of line.slice(0, n)) end = jumped(t, end, j);
+    const pieces: number[] = [];
+    let pure = true;
+    t.base[how.layer].forEach((_, i) => {
+      const [before, after] = [p[how.layer][i], end[how.layer][i]];
+      if (after === how.piece && before !== how.piece) pure = false;
+      if (before === how.piece && after !== how.piece) pieces.push(i);
+    });
+    if (!pure || pieces.length !== n) continue;
+    const xs = pieces.map((i) => i % w);
+    const ys = pieces.map((i) => Math.floor(i / w));
+    const bw = Math.max(...xs) - Math.min(...xs) + 1;
+    const bh = Math.max(...ys) - Math.min(...ys) + 1;
+    if (n === 3 && bw * bh === 3)
+      return { pieces, shape: bh === 1 ? "row" : "column", jumps: 3 };
+    if (n === 6 && bw * bh === 6 && Math.min(bw, bh) === 2)
+      return { pieces, shape: "block", jumps: 6 };
+  }
+  return null;
+}
+
+/** The facts of a first jump `j` of a line `left` jumps long after it, with
+ * nothing yet said of its rivals. */
+const plainFacts = (j: Jump, left: number): FinishesFacts => ({
+  left,
+  cut: "none",
+  samePiece: false,
+  victim: j.from,
+  rival: [],
+  verdict: "unsettled",
+  goods: [],
+  kept: 0,
+  stranded: "none",
+  shape: "none",
+  pieces: [],
+  continues: false,
+  relation: null,
+});
+
+/** A trap the player can see among `rivals`, said in place of the jump's
+ * own facts: a cut-off at once before one a move later, and the rival
+ * nearest the suggested jump. */
+function trapFacts<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  t: Jumping<P, M, D>,
+  p: P,
+  j: Jump,
+  rivals: readonly Jump[],
+  plain: FinishesFacts,
+): FinishesFacts | null {
+  const [trap] = rivals
+    .map((r) => ({ r, cut: cutOff(t, p, r) }))
+    .filter((x) => x.cut !== null)
+    .sort(
+      (a, b) =>
+        Number(a.cut?.soon) - Number(b.cut?.soon) ||
+        apart(t.w, a.r.from, j.from) - apart(t.w, b.r.from, j.from),
+    );
+  if (!trap?.cut) return null;
+  return {
+    ...plain,
+    cut: trap.cut.soon ? "soon" : "now",
+    samePiece: trap.r.from === j.from,
+    victim: trap.cut.victim,
+    rival: pair(trap.r),
+  };
+}
+
+/** The run of a package `line` opens with, a fact for each of its jumps. */
+function packageFacts<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  t: Jumping<P, M, D>,
+  p: P,
+  line: readonly Jump[],
+  plain: FinishesFacts,
+): FinishesFacts[] | null {
+  const pkg = packageAt(t, p, line);
+  if (!pkg) return null;
+  const out: FinishesFacts[] = [];
+  for (let i = 0; i < pkg.jumps; i++)
+    out.push({
+      ...plain,
+      left: line.length - 1 - i,
+      shape: pkg.shape,
+      pieces: pkg.pieces,
+      continues: i > 0,
+      relation: {
+        kind: "sequence",
+        at: i === 0 ? "first" : i === pkg.jumps - 1 ? "last" : "next",
+      },
+    });
+  return out;
+}
+
+/** What judging `rivals` settled of `j`, or null where it settled nothing.
+ * No rival at all is no claim about one: the game falls back on what the
+ * player can see, as it does where nothing was settled. */
+function judgedFacts<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  t: Jumping<P, M, D>,
+  p: P,
+  j: Jump,
+  rivals: readonly Jump[],
+  plain: FinishesFacts,
+): FinishesFacts | null {
+  const { how, board } = t;
+  const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
+    judgeValues(board, jumped(t, p, r)[how.layer], allowance, how.rivals.proof),
+  );
+  if (claim.kind === "unsettled" || claim.kind === "none") return null;
+  const goods = "goods" in claim ? claim.goods : [];
+  return {
+    ...plain,
+    verdict: claim.kind,
+    goods: "goods" in claim ? [...pair(j), ...goods.flatMap(pair)] : [],
+    kept: goods.length + 1,
+    relation: claim.relation,
+  };
+}
+
+/**
+ * With nothing settled to contrast, a fact the player can see instead.
+ * First, a piece alone now that this jump lands beside; then a rival that
+ * would newly leave a piece with none beside it, where this jump would not.
+ * Neither is a proof about winning, and the words claim none.
+ */
+function strandedFacts<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  t: Jumping<P, M, D>,
+  p: P,
+  j: Jump,
+  rivals: readonly Jump[],
+  plain: FinishesFacts,
+): FinishesFacts {
+  const { how, alone } = t;
+  const now = new Set(alone(p));
+  const mine = new Set(alone(jumped(t, p, j)));
+  const joined = [...now].find((c) => !mine.has(c) && c !== j.from && c !== j.over);
+  if (joined !== undefined) return { ...plain, stranded: "joins", victim: joined };
+  const lone = rivals
+    .map((r) => {
+      const after = jumped(t, p, r);
+      return {
+        r,
+        c: alone(after).find(
+          (c) =>
+            !mine.has(c) && !now.has(c) && c !== r.to && p[how.layer][c] === how.piece,
+        ),
+      };
+    })
+    .filter((x) => x.c !== undefined)
+    .sort((a, b) => apart(t.w, a.r.from, j.from) - apart(t.w, b.r.from, j.from))[0];
+  return lone?.c === undefined
+    ? plain
+    : {
+        ...plain,
+        stranded: "leaves",
+        samePiece: lone.r.from === j.from,
+        victim: lone.c,
+        rival: pair(lone.r),
+      };
+}
+
+/** What the planner says of each of the first jumps of `line`: one, or a
+ * package's run. Where more than one jump is left, the first is set against
+ * its rivals, the other jumps from the same position. */
+function factsOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(t: Jumping<P, M, D>, p: P, line: readonly Jump[]): FinishesFacts[] {
+  const [j] = line;
+  const plain = plainFacts(j, line.length - 1);
+  if (line.length === 1) return [plain];
+  const rivals = legal(t, p).filter((r) => !sameJump(r, j));
+  const trap = trapFacts(t, p, j, rivals, plain);
+  if (trap) return [trap];
+  const run = packageFacts(t, p, line, plain);
+  if (run) return run;
+  const judged = judgedFacts(t, p, j, rivals, plain);
+  if (judged) return [judged];
+  return [strandedFacts(t, p, j, rivals, plain)];
+}
+
+/** The compiled move agrees with the jump this planner plays, on the board
+ * `p`: the same board after it, and the same jumps. */
+function agrees<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(t: Jumping<P, M, D>, p: P, j: Jump, rules: PositionRules<P, M>): void {
+  const { how, board } = t;
+  const compiled = rules.play(p, jumpMove<M>(how, j))[how.layer];
+  const pieces = board.piecesOf(p[how.layer]);
+  const k = board.legal(pieces).find((o) => {
+    const o3 = board.jumpAt(o);
+    return o3.from === j.from && o3.over === j.over && o3.to === j.to;
+  });
+  if (k === undefined)
+    throw new Error(`position: ${how.finishes} plays a jump the board does not allow`);
+  play(board, pieces, k, true);
+  const own = gridOf(t, pieces);
+  if (own.length !== compiled.length || own.some((v, i) => v !== compiled[i]))
+    throw new Error(
+      `position: ${how.finishes} leaves another board than the jump it plans, from ${j.from} over ${j.over} to ${j.to}`,
+    );
+  const mine = board
+    .legal(board.piecesOf(p[how.layer]))
+    .map((o) => board.jumpAt(o))
+    .map((o) => `${o.from},${o.over},${o.to}`)
+    .sort();
+  const theirs = rules
+    .moves(p)
+    .map((m) => {
+      const r = m as unknown as Record<string, number>;
+      return `${r[how.from]},${r[how.over]},${r[how.to]}`;
+    })
+    .sort();
+  if (mine.length !== theirs.length || mine.some((m, i) => m !== theirs[i]))
+    throw new Error(
+      `position: ${how.finishes} allows other jumps than the compiled move does`,
+    );
+}
+
 /** The search and its judging on one board, from the start position `base`,
  * which every other layer is read from. */
 export function jumper<
@@ -357,278 +744,13 @@ export function jumper<
   alone: (p: P) => readonly number[],
 ) {
   const board = new JumpBoard(base[how.layer], how.piece, how.off, sp.w, sp.h);
-  const gridOf = (pieces: Uint8Array): Int32Array => {
-    const out = Int32Array.from(base[how.layer], (v) => (v === how.off ? v : how.hole));
-    board.squares.forEach((c, i) => {
-      if (pieces[i]) out[c] = how.piece;
-    });
-    return out;
+  const t: Jumping<P, M, D> = { how, w: sp.w, base, rules, alone, board };
+  return {
+    find: (values: ArrayLike<number> = base[how.layer], proof = how.budget.proof) =>
+      findLine(t, values, proof),
+    judge: (values: ArrayLike<number>, allowance: Allowance, proof: number): Verdict =>
+      judgeValues(board, values, allowance, proof),
+    agrees: (p: P, j: Jump, compiled: PositionRules<P, M>) => agrees(t, p, j, compiled),
+    factsOf: (p: P, line: readonly Jump[]) => factsOf(t, p, line),
   };
-
-  /** A line from `values` that finishes, a proof that none does, or neither,
-   * within the budget. */
-  const find = (
-    values: ArrayLike<number> = base[how.layer],
-    proof = how.budget.proof,
-  ): SearchOutcome<Jump> => {
-    const pieces = board.piecesOf(values);
-    const found = (path: readonly number[]): SearchOutcome<Jump> => ({
-      kind: "found",
-      line: path.map((k) => board.jumpAt(k)),
-    });
-    if (sum(pieces) === 1) return { kind: "found", line: [] };
-    // The one loss that needs no search, asked before the beams spend theirs.
-    if (board.frozen(pieces).length > 0) return { kind: "lost" };
-    for (const width of how.budget.beams) {
-      const path = beam(board, pieces, width);
-      if (path) return found(path);
-    }
-    const r = exhaust(board, pieces, proof);
-    return r.kind === "found" ? found(r.line) : r;
-  };
-
-  /** Whether `values` can still finish, from what searches costing at most
-   * `proof` positions of their own, and no more than `allowance` holds, can
-   * settle: a narrow beam first, since most positions that can finish are
-   * easy to finish from; then the proof of loss. */
-  const judge = (
-    values: ArrayLike<number>,
-    allowance: Allowance,
-    proof: number,
-  ): Verdict => {
-    const pieces = board.piecesOf(values);
-    if (sum(pieces) === 1) return "finishes";
-    for (const width of [30, 300])
-      if (beam(board, pieces, width, allowance)) return "finishes";
-    if (allowance.left <= 0) return "unknown";
-    return searchVerdict(exhaust(board, pieces, proof, allowance));
-  };
-
-  /** Every jump `values` allows. */
-  const jumpsOf = (values: ArrayLike<number>): Jump[] => {
-    const pieces = board.piecesOf(values);
-    return board.legal(pieces).map((k) => board.jumpAt(k));
-  };
-
-  /** The board after `j`, by the compiled move. */
-  const jumped = (p: P, j: Jump): P => rules.play(p, jumpMove<M>(how, j));
-  const legal = (p: P): Jump[] =>
-    rules.moves(p).map((m) => {
-      const r = m as unknown as Record<string, number>;
-      return { from: r[how.from], over: r[how.over], to: r[how.to] };
-    });
-  const frozen = (p: P): number[] => rules.witnesses(how.frozen as D, p);
-  const here = (cell: number) => ({ x: cell % sp.w, y: Math.floor(cell / sp.w) });
-  /** How far apart two cells are by the grid's blocks. */
-  const apart = (a: number, b: number): number =>
-    Math.abs(here(a).x - here(b).x) + Math.abs(here(a).y - here(b).y);
-
-  /**
-   * The piece rival jump `r` cuts off: one frozen as soon as `r` is made, or
-   * else one that every jump after `r` leaves frozen. A board some reply
-   * finishes from has no frozen piece, so it is never called a trap.
-   */
-  const cutOff = (p: P, r: Jump): { victim: number; soon: boolean } | null => {
-    const after = jumped(p, r);
-    const now = frozen(after);
-    if (now.length > 0) return { victim: now[0], soon: false };
-    const replies = legal(after);
-    if (replies.length === 0) return null;
-    let common: number[] | null = null;
-    for (const j of replies) {
-      const f = frozen(jumped(after, j));
-      common = common === null ? f : common.filter((c) => f.includes(c));
-      if (common.length === 0) return null;
-    }
-    return common === null ? null : { victim: common[0], soon: true };
-  };
-
-  /** The shape the first jumps of `line` clear, if any: three jumps whose only
-   * effect is to empty a line of three, or six that empty a block of two by
-   * three. */
-  const packageAt = (
-    p: P,
-    line: readonly Jump[],
-  ): { pieces: number[]; shape: "row" | "column" | "block"; jumps: number } | null => {
-    for (const n of [3, 6]) {
-      if (line.length < n) continue;
-      let end = p;
-      for (const j of line.slice(0, n)) end = jumped(end, j);
-      const pieces: number[] = [];
-      let pure = true;
-      base[how.layer].forEach((_, i) => {
-        const [before, after] = [p[how.layer][i], end[how.layer][i]];
-        if (after === how.piece && before !== how.piece) pure = false;
-        if (before === how.piece && after !== how.piece) pieces.push(i);
-      });
-      if (!pure || pieces.length !== n) continue;
-      const xs = pieces.map((i) => here(i).x);
-      const ys = pieces.map((i) => here(i).y);
-      const bw = Math.max(...xs) - Math.min(...xs) + 1;
-      const bh = Math.max(...ys) - Math.min(...ys) + 1;
-      if (n === 3 && bw * bh === 3)
-        return { pieces, shape: bh === 1 ? "row" : "column", jumps: 3 };
-      if (n === 6 && bw * bh === 6 && Math.min(bw, bh) === 2)
-        return { pieces, shape: "block", jumps: 6 };
-    }
-    return null;
-  };
-
-  const pair = (j: Jump): number[] => [j.from, j.to];
-  const sameJump = (a: Jump, b: Jump) => a.from === b.from && a.to === b.to;
-
-  /** What the planner says of each of the first jumps of `line`: one, or a
-   * package's run. Where more than one jump is left, the first is set against
-   * its rivals, the other jumps from the same position. */
-  const factsOf = (p: P, line: readonly Jump[]): FinishesFacts[] => {
-    const [j] = line;
-    const plain: FinishesFacts = {
-      left: line.length - 1,
-      cut: "none",
-      samePiece: false,
-      victim: j.from,
-      rival: [],
-      verdict: "unsettled",
-      goods: [],
-      kept: 0,
-      stranded: "none",
-      shape: "none",
-      pieces: [],
-      continues: false,
-      relation: null,
-    };
-    if (line.length === 1) return [plain];
-    const rivals = legal(p).filter((r) => !sameJump(r, j));
-
-    // A trap the player can see leads: a cut-off at once before one a move
-    // later, and the rival nearest the suggested jump.
-    const traps = rivals
-      .map((r) => ({ r, cut: cutOff(p, r) }))
-      .filter((t) => t.cut !== null)
-      .sort(
-        (a, b) =>
-          Number(a.cut?.soon) - Number(b.cut?.soon) ||
-          apart(a.r.from, j.from) - apart(b.r.from, j.from),
-      );
-    const [trap] = traps;
-    if (trap?.cut)
-      return [
-        {
-          ...plain,
-          cut: trap.cut.soon ? "soon" : "now",
-          samePiece: trap.r.from === j.from,
-          victim: trap.cut.victim,
-          rival: pair(trap.r),
-        },
-      ];
-
-    const pkg = packageAt(p, line);
-    if (pkg) {
-      const out: FinishesFacts[] = [];
-      for (let i = 0; i < pkg.jumps; i++)
-        out.push({
-          ...plain,
-          left: line.length - 1 - i,
-          shape: pkg.shape,
-          pieces: pkg.pieces,
-          continues: i > 0,
-          relation: {
-            kind: "sequence",
-            at: i === 0 ? "first" : i === pkg.jumps - 1 ? "last" : "next",
-          },
-        });
-      return out;
-    }
-
-    const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
-      judge(jumped(p, r)[how.layer], allowance, how.rivals.proof),
-    );
-    // No rival at all is no claim about one: the game falls back on what
-    // the player can see, as it does where nothing was settled.
-    if (claim.kind !== "unsettled" && claim.kind !== "none") {
-      const goods = "goods" in claim ? claim.goods : [];
-      return [
-        {
-          ...plain,
-          verdict: claim.kind,
-          goods: "goods" in claim ? [...pair(j), ...goods.flatMap(pair)] : [],
-          kept: goods.length + 1,
-          relation: claim.relation,
-        },
-      ];
-    }
-
-    // With nothing settled to contrast, a fact the player can see instead.
-    // First, a piece alone now that this jump lands beside; then a rival that
-    // would newly leave a piece with none beside it, where this jump would not.
-    // Neither is a proof about winning, and the words claim none.
-    const now = new Set(alone(p));
-    const mine = new Set(alone(jumped(p, j)));
-    const joined = [...now].find((c) => !mine.has(c) && c !== j.from && c !== j.over);
-    if (joined !== undefined) return [{ ...plain, stranded: "joins", victim: joined }];
-    const lone = rivals
-      .map((r) => {
-        const after = jumped(p, r);
-        return {
-          r,
-          c: alone(after).find(
-            (c) =>
-              !mine.has(c) &&
-              !now.has(c) &&
-              c !== r.to &&
-              p[how.layer][c] === how.piece,
-          ),
-        };
-      })
-      .filter((x) => x.c !== undefined)
-      .sort((a, b) => apart(a.r.from, j.from) - apart(b.r.from, j.from))[0];
-    return [
-      lone?.c === undefined
-        ? plain
-        : {
-            ...plain,
-            stranded: "leaves",
-            samePiece: lone.r.from === j.from,
-            victim: lone.c,
-            rival: pair(lone.r),
-          },
-    ];
-  };
-
-  /** The compiled move agrees with the jump this planner plays, on the board
-   * `p`: the same board after it, and the same jumps. */
-  const agrees = (p: P, j: Jump, rules: PositionRules<P, M>): void => {
-    const compiled = rules.play(p, jumpMove<M>(how, j))[how.layer];
-    const pieces = board.piecesOf(p[how.layer]);
-    const k = board.legal(pieces).find((o) => {
-      const o3 = board.jumpAt(o);
-      return o3.from === j.from && o3.over === j.over && o3.to === j.to;
-    });
-    if (k === undefined)
-      throw new Error(
-        `position: ${how.finishes} plays a jump the board does not allow`,
-      );
-    play(board, pieces, k, true);
-    const own = gridOf(pieces);
-    if (own.length !== compiled.length || own.some((v, i) => v !== compiled[i]))
-      throw new Error(
-        `position: ${how.finishes} leaves another board than the jump it plans, from ${j.from} over ${j.over} to ${j.to}`,
-      );
-    const mine = jumpsOf(p[how.layer])
-      .map((o) => `${o.from},${o.over},${o.to}`)
-      .sort();
-    const theirs = rules
-      .moves(p)
-      .map((m) => {
-        const r = m as unknown as Record<string, number>;
-        return `${r[how.from]},${r[how.over]},${r[how.to]}`;
-      })
-      .sort();
-    if (mine.length !== theirs.length || mine.some((m, i) => m !== theirs[i]))
-      throw new Error(
-        `position: ${how.finishes} allows other jumps than the compiled move does`,
-      );
-  };
-
-  return { find, judge, agrees, factsOf };
 }

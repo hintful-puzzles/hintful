@@ -503,26 +503,15 @@ export function compileGame(
   const d = loadDescription(every, libraries);
   const clues = new Map<string, ClueKind>();
   const env = gameEnv(json, d, clues);
-  const { used, boxes, regions, squares } = env;
-  const { space } = d.json;
-  const grid = space.grid ?? null;
+  const { boxes, regions, squares } = env;
+  const grid = d.json.space.grid ?? null;
   Out.own("", () => sortClues(d, env, clues));
   const domainLines = Out.own("domainOf", () =>
     cellDomain(d.domain, env, d.json.sizes),
   );
   const own = d.techniques.filter((t) => !t.id.includes("."));
   checkOwnWords(own);
-  const compiled = own.map((t) => ({
-    id: t.id,
-    kind: t.kind,
-    byValue: t.says?.byValue === true,
-    whole: t.says?.whole === true,
-    check:
-      !concludes(t.conclude, "place", env) && !concludes(t.conclude, "strike", env),
-    byCell: t.says !== null && !t.says.byValue && speaksOfOneCell(t.says),
-    rung: t.rungs.length === 1 && t.rungs[0] !== t.id ? t.rungs[0] : null,
-    ...compileTechnique(t, env),
-  }));
+  const compiled = compiledTechniques(own, env);
   const code = compiled.map((c) => c.code);
   const check = Out.own("isAnswer", () => answerCheck(json, d, env));
   const broken = Out.own("violations", () => violationsOf(json, d, env));
@@ -536,13 +525,7 @@ export function compileGame(
     measured,
     env.cellDomain ? null : wholeDomain(d, env, measured),
   );
-  // Kept by a technique or by the rules alone (Signpost's `nextGiven`).
-  const kept = env.kept?.defs ?? new Map();
-  for (const fn of kept.keys())
-    if (own.some((t) => t.id === fn))
-      throw new CompileError(`${fn}: a kept definition and a technique share the name`);
-  code.push(...[...kept.values()].map((k) => k.code));
-  const scales = Object.entries(d.json.scales ?? {});
+  code.push(...keptCode(env, own));
   const sizes = [...env.sizes.read].sort();
   // A partition among the units the board deals is dealt as any other is.
   const dealtParts = [
@@ -551,26 +534,116 @@ export function compileGame(
     ...(squares === null ? [] : [squares]),
   ];
   const clueLines = dealtBlock(json, clues, dealtParts, sizes, boxes, squares);
+  const ladder = ladderBlock({ json, d, env, own, compiled, stepVoice });
+  const body = [
+    ...clueLines,
+    ...ladder,
+    ...domainLines,
+    "",
+    ...check,
+    "",
+    ...broken,
+    ...fill,
+    ...readSizes,
+    "",
+    ...pointed,
+    "/** The statements a violation names, so a game that draws one its own",
+    " * way names it by a name the description has. */",
+    `export type RuleName = ${quoted([
+      "domain",
+      ...[...ruleList(json), ...impliedList(json)].map((r) => r.name),
+      ...[...d.clueKinds.keys()].map((k) => `clue.${k}`),
+    ])};`,
+    "",
+    code.join("\n\n"),
+  ].join("\n");
+  refuseExportClash(json.game, body);
+  return `${[
+    HEADER(source),
+    "",
+    runtimeImport(
+      env.used,
+      [
+        ...new Set(
+          [...clues.values()].flatMap((c) =>
+            c.fields !== null ? [] : [c.list ? "ListClues" : "ClueList"],
+          ),
+        ),
+      ].sort(),
+      dealtParts.length > 0,
+      runtime,
+      body,
+    ),
+    "",
+    body,
+  ].join("\n")}\n`;
+}
+
+/** The description's own techniques compiled, each with what its entry in
+ * the module's `techniques` table says of it. */
+function compiledTechniques(own: readonly Technique[], env: Env) {
+  return own.map((t) => ({
+    id: t.id,
+    kind: t.kind,
+    byValue: t.says?.byValue === true,
+    whole: t.says?.whole === true,
+    check:
+      !concludes(t.conclude, "place", env) && !concludes(t.conclude, "strike", env),
+    byCell: t.says !== null && !t.says.byValue && speaksOfOneCell(t.says),
+    rung: t.rungs.length === 1 && t.rungs[0] !== t.id ? t.rungs[0] : null,
+    ...compileTechnique(t, env),
+  }));
+}
+
+type CompiledEntry = ReturnType<typeof compiledTechniques>[number];
+
+/** The definitions kept by a technique or by the rules alone (Signpost's
+ * `nextGiven`), each named apart from every technique. */
+function keptCode(env: Env, own: readonly Technique[]): string[] {
+  const kept = env.kept?.defs ?? new Map();
+  for (const fn of kept.keys())
+    if (own.some((t) => t.id === fn))
+      throw new CompileError(`${fn}: a kept definition and a technique share the name`);
+  return [...kept.values()].map((k) => k.code);
+}
+
+/** A technique is exported under its id, beside the module's own tables. */
+function refuseExportClash(game: string, body: string): void {
+  const exported = new Set<string>();
+  for (const [, name] of body.matchAll(/^export (?:const|function) (\w+)/gm)) {
+    if (exported.has(name))
+      throw new Error(
+        `${game}: "${name}" names a technique and one of the module's own exports: rename the technique`,
+      );
+    exported.add(name);
+  }
+}
+
+const quoted = (xs: readonly string[]): string =>
+  xs.length === 0 ? "never" : xs.map((id) => JSON.stringify(id)).join(" | ");
+
+/** What the ladder's part of a module is written from. */
+interface LadderParts {
+  readonly json: DescriptionJson;
+  readonly d: Description;
+  readonly env: Env;
+  readonly own: readonly Technique[];
+  readonly compiled: readonly CompiledEntry[];
+  readonly stepVoice: string;
+}
+
+/** The module's space, its techniques by how each is run, their steps and
+ * words, and the ladder with its tiers. */
+function ladderBlock(g: LadderParts): string[] {
+  const { json, d, env, own } = g;
   const ids = d.techniques.filter((t) => t.on === null).map((t) => t.id);
-  const placing = d.techniques.filter((t) => t.on === "place").map((t) => t.id);
-  const striking = d.techniques.filter((t) => t.on === "strike").map((t) => t.id);
   // A technique a variation adds runs only on a board the variation is on.
   const addedBy = new Map<string, string>();
   for (const [name, v] of Object.entries(json.variations ?? {}))
     for (const t of v.add?.techniques ?? [])
       addedBy.set("use" in t ? t.use : t.id, name);
-  const quoted = (xs: readonly string[]): string =>
-    xs.length === 0 ? "never" : xs.map((id) => JSON.stringify(id)).join(" | ");
-  const onCellEntry = (id: string): string => {
-    const by = addedBy.get(id);
-    const fields = [
-      `id: ${JSON.stringify(id)}`,
-      ...(by === undefined ? [] : [`variation: ${JSON.stringify(by)}`]),
-    ];
-    return `  { ${fields.join(", ")} },`;
-  };
-  const ladder = [
-    ...spaceBlock(json, env, space, boxes),
+  return [
+    ...spaceBlock(json, env, d.json.space, env.boxes),
     "/** Every technique a rung runs, by id: the description's, in its order. */",
     `export type LadderId = ${quoted(ids)};`,
     "",
@@ -589,8 +662,28 @@ export function compileGame(
           `export const RULES_OUT = ${JSON.stringify(d.rulesOut)} as const;`,
           "",
         ]),
-    ...stepsBlock(d.steps, own, json.words ?? null, stepVoice),
+    ...stepsBlock(d.steps, own, json.words ?? null, g.stepVoice),
     ...saysBlock(own),
+    ...onCellBlock(d, addedBy),
+    ...techniquesTable(json, g.compiled),
+    ...rungsTable(json, d, addedBy),
+    ...tiersBlock(json, d),
+  ];
+}
+
+/** The techniques run as a value is placed, and as one is struck. */
+function onCellBlock(d: Description, addedBy: ReadonlyMap<string, string>): string[] {
+  const placing = d.techniques.filter((t) => t.on === "place").map((t) => t.id);
+  const striking = d.techniques.filter((t) => t.on === "strike").map((t) => t.id);
+  const onCellEntry = (id: string): string => {
+    const by = addedBy.get(id);
+    const fields = [
+      `id: ${JSON.stringify(id)}`,
+      ...(by === undefined ? [] : [`variation: ${JSON.stringify(by)}`]),
+    ];
+    return `  { ${fields.join(", ")} },`;
+  };
+  return [
     "/** Every technique run as each value is placed, by id. */",
     `export type PlacingId = ${quoted(placing)};`,
     "",
@@ -610,6 +703,17 @@ export function compileGame(
     ...striking.map(onCellEntry),
     "];",
     "",
+  ];
+}
+
+/** The `techniques` table: each own technique's function and what the
+ * engine reads of it. */
+function techniquesTable(
+  json: DescriptionJson,
+  compiled: readonly CompiledEntry[],
+): string[] {
+  const fill = json.play !== undefined;
+  return [
     "/** Each of the description's own techniques, by id, and whether it reads",
     " * what the board deals: the engine runs each on the board's clues where it",
     " * does (`describedLadder`). A fill game's names the bindings of a firing",
@@ -624,23 +728,29 @@ export function compileGame(
     ...compiled.map(
       (c) =>
         `  ${c.id}: { dealt: ${c.clues}, run: ${c.id}${
-          json.play === undefined ? "" : `, reads: ${JSON.stringify(c.reads)}`
-        }${
-          json.play === undefined || c.slotTerms.length === 0
-            ? ""
-            : `, slotTerms: ${JSON.stringify(c.slotTerms)}`
-        }${
-          json.play === undefined || Object.keys(c.clueTerms).length === 0
+          fill ? `, reads: ${JSON.stringify(c.reads)}` : ""
+        }${!fill || c.slotTerms.length === 0 ? "" : `, slotTerms: ${JSON.stringify(c.slotTerms)}`}${
+          !fill || Object.keys(c.clueTerms).length === 0
             ? ""
             : `, clueTerms: ${JSON.stringify(c.clueTerms)}`
         }${
-          json.play === undefined || Object.keys(c.clueMarks).length === 0
+          !fill || Object.keys(c.clueMarks).length === 0
             ? ""
             : `, clueMarks: ${JSON.stringify(c.clueMarks)}`
-        }${json.play === undefined || noteMarkOf(json) === null ? "" : walkOf(c)} },`,
+        }${!fill || noteMarkOf(json) === null ? "" : walkOf(c)} },`,
     ),
     "} as const;",
     "",
+  ];
+}
+
+/** The `ladder` table: each rung's tier and the bounds it runs within. */
+function rungsTable(
+  json: DescriptionJson,
+  d: Description,
+  addedBy: ReadonlyMap<string, string>,
+): string[] {
+  return [
     "/** The ladder: each technique's tier, on its scale where that is not the",
     " * description's tiers, the least cap it runs at where that is above its",
     " * tier, the cap from which it no longer runs where it has one, the most",
@@ -674,6 +784,13 @@ export function compileGame(
     }),
     "];",
     "",
+  ];
+}
+
+/** The technique names a player reads, and the tiers of each scale. */
+function tiersBlock(json: DescriptionJson, d: Description): string[] {
+  const scales = Object.entries(d.json.scales ?? {});
+  return [
     ...(json.names === undefined
       ? []
       : [
@@ -700,61 +817,8 @@ export function compileGame(
           `export const SCALE: { ${scales.map(([n, ts]) => `readonly ${n}: ${indexType(ts)}`).join("; ")} } = ${JSON.stringify(Object.fromEntries(scales.map(([n, ts]) => [n, tierIndices(ts, n)])))};`,
         ]),
   ];
-  const body = [
-    ...clueLines,
-    ...ladder,
-    ...domainLines,
-    "",
-    ...check,
-    "",
-    ...broken,
-    ...fill,
-    ...readSizes,
-    "",
-    ...pointed,
-    "/** The statements a violation names, so a game that draws one its own",
-    " * way names it by a name the description has. */",
-    `export type RuleName = ${quoted([
-      "domain",
-      ...[...ruleList(json), ...impliedList(json)].map((r) => r.name),
-      ...[...d.clueKinds.keys()].map((k) => `clue.${k}`),
-    ])};`,
-    "",
-    code.join("\n\n"),
-  ].join("\n");
-  // A technique is exported under its id, beside the module's own tables.
-  const exported = new Set<string>();
-  for (const [, name] of body.matchAll(/^export (?:const|function) (\w+)/gm)) {
-    if (exported.has(name))
-      throw new Error(
-        `${json.game}: "${name}" names a technique and one of the module's own exports: rename the technique`,
-      );
-    exported.add(name);
-  }
-  return `${[
-    HEADER(source),
-    "",
-    runtimeImport(
-      used,
-      [
-        ...new Set(
-          [...clues.values()].flatMap((c) =>
-            c.fields !== null ? [] : [c.list ? "ListClues" : "ClueList"],
-          ),
-        ),
-      ].sort(),
-      dealtParts.length > 0,
-      runtime,
-      body,
-    ),
-    "",
-    body,
-  ].join("\n")}\n`;
 }
 
-/** The type of {@link tierIndices}' record: its names fixed and its indices
- * `number`, since a literal `0` would type a parameter defaulted to the
- * easiest tier as accepting no other. */
 /** What the walk of a board's notes reads of a technique, past its entry's
  * own: the kind of rule it was placed as, whether it leads, whether its steps
  * strike a value each or a cell each or place its values in one, whether it
@@ -775,6 +839,9 @@ function walkOf(c: {
   }${c.rung === null ? "" : `, rung: ${JSON.stringify(c.rung)}`}`;
 }
 
+/** The type of {@link tierIndices}' record: its names fixed and its indices
+ * `number`, since a literal `0` would type a parameter defaulted to the
+ * easiest tier as accepting no other. */
 function indexType(names: readonly string[]): string {
   return `{ ${names.map((n) => `readonly ${n.toLowerCase()}: number`).join("; ")} }`;
 }

@@ -100,7 +100,11 @@ const frameBesideLine = (play: FillPlay): Declared => ({
 const numberOnALineDisc = (play: FillPlay): Declared => ({
   among: [
     COL_INK,
-    ...family(fillPalette(play, true, false, true).COL_CHAIN_TEXT, CHAIN_COLORS),
+    ...family(
+      fillPalette(play, { numbered: true, walled: false, onEdges: true })
+        .COL_CHAIN_TEXT,
+      CHAIN_COLORS,
+    ),
   ],
   why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
 });
@@ -130,7 +134,10 @@ const DECLARED: Record<string, Declared[]> = {
   rome: [
     {
       among: [fillSlots(rome.play).painted.get("arrowUp")?.slot[1] ?? -1],
-      against: [fillPalette(rome.play, false, true, false).COL_WALL],
+      against: [
+        fillPalette(rome.play, { numbered: false, walled: true, onEdges: false })
+          .COL_WALL,
+      ],
       why: "a given arrow's shaft beside an area's wall: the arrow has a head and sits inside a square, the wall on its edge",
     },
   ],

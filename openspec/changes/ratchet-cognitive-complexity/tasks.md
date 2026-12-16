@@ -1,8 +1,8 @@
 ## Next
 
-Task 2.5: the length ratchet, from 266 toward 120 (2026-12-16: 73
-functions over 120, 23 over 200, none over 400; tests outside the rule),
-then the parameter cap from 18 toward 6. A closure factory splits as a
+Task 2.5: the length ratchet, from 199 toward 120 (2026-12-16: 49
+functions over 120, none over 199; tests outside the rule), then the
+parameter cap from 18 toward 6 (104 functions over 6). A closure factory splits as a
 context record built once and module functions taking it; arguments past
 six go in a record.
 Complexity stops at 40 by the owner's word, with new code held to 25 by

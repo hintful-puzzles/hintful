@@ -545,15 +545,96 @@ export function compileTechnique(t: Technique, env: Env): CompiledTechnique {
   return Out.own(fnName, () => techniqueFunction(t, fnName, env));
 }
 
+/** What compiling one technique's function shares among its parts: the
+ * environments its statements compile in, the body written, and what the
+ * body turns out to read, known once it is written. */
+interface TechniqueBuild {
+  readonly t: Technique;
+  readonly fnName: string;
+  readonly env: Env;
+  /** The technique's statements' environment. */
+  readonly tenv: Env;
+  /** Its binders' statements' environment, built on `tenv`. */
+  readonly benv: Env;
+  readonly body: Out;
+  /** The body's start, where a placed cell is in scope and reads hoist to. */
+  readonly root: Slot;
+  readonly recheck: Recheck;
+  readonly sorts: readonly { name: string; sort: Sort }[];
+  readonly saysType: string;
+  readonly readsClues: { yes: boolean };
+  readonly readsCands: { yes: boolean };
+  readonly memos: Map<string, readonly string[]>;
+  readonly scratch: string[];
+  readonly held: string[];
+  readonly epoch: { used: boolean };
+  /** Where the kept candidates are first read, and read again after each
+   * firing. */
+  readonly keep: Slot;
+  readonly refills: Slot[];
+  /** The mark roles that hold clues, by the kind. */
+  readonly clueMarks: Record<string, string>;
+  /** The fields of what a firing says, by group, as the module's type for it. */
+  readonly saysFields: { variants: SaysVariant[] };
+  readonly foot: ReturnType<typeof footprintOf>;
+  readonly visitAt: { slot: Slot | null; groups: Map<string, string> };
+}
+
 function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTechnique {
-  const bindingType = `${capitalized(fnName)}Binding`;
-  const saysType = `${capitalized(fnName)}Says`;
-  const readsClues = { yes: false };
-  const onPlace = t.on !== null;
   // A strike runs no placing technique, so a rung's reads of `value` and
   // `known` hold across one (`hoist` below).
   if (t.on === "strike" && places(t.conclude, env))
     throw new CompileError(`${t.id}: a technique run on striking only strikes`);
+  const build = techniqueBuild(t, fnName, env);
+  const { tenv, benv, body, recheck, root } = build;
+  const fire = (sc: Scope): void => fireBinding(build, sc);
+  const params =
+    t.on !== null
+      ? placedLoops(t, { tenv, benv, env, body, recheck, root }, fire)
+      : allLoops(t, benv, body, recheck, fire);
+  const growth = finishBody(build);
+  const text = [...build.scratch.map((d) => `  ${d}`), ...body.text()];
+  if (growth > MAX_GROWTH)
+    throw new CompileError(
+      `${t.id}: its dearest read grows with the board as ${power(growth)}, past ${power(MAX_GROWTH)}: bind a set once outside the loops that read it, or keep what it reads (docs/descriptions.md § "What a technique compiles to")`,
+    );
+  if (t.says !== null)
+    checkStated(
+      t.id,
+      t.says,
+      build.saysFields.variants,
+      tenv.factSays?.sorts ?? null,
+      undefined,
+      env.rings ?? null,
+      env.numerals ? t.binders : null,
+    );
+  const code = techniqueDeclarations(build, { growth, params, text }).join("\n");
+  const { slotTerms, clueTerms } = saidTerms(
+    [
+      ...build.saysFields.variants.map((v) => v.sorts),
+      tenv.factSays?.sorts ?? new Map<string, Sort>(),
+    ],
+    env,
+  );
+  return {
+    code,
+    clues: build.readsClues.yes,
+    slotTerms: [...slotTerms],
+    clueTerms,
+    clueMarks: build.clueMarks,
+    leads:
+      places(t.conclude, env) &&
+      !concludes(t.conclude, "strike", env) &&
+      !readsCandidatesOf(t, env),
+    reads: techniqueReads(t, build.sorts, env),
+  };
+}
+
+/** A technique's environments and its function body's start: the facts'
+ * counters, the hoisting root, and the slot where kept candidates are read. */
+function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild {
+  const onPlace = t.on !== null;
+  const readsClues = { yes: false };
   // A rung reads a cell's candidates many times a scan, so it keeps them;
   // a technique run on placing or striking reads few, each time, and does
   // not.
@@ -586,7 +667,6 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   if (t.binders.some((b) => b.kind === "fill"))
     throw new CompileError(`${t.id}: a filling binds in a quantifier, not a technique`);
   const sorts = binderSorts(t, tenv);
-  const fields = sorts.map((s) => `  ${s.name}: ${tsType(s.sort)};`);
   const body = new Out(1);
   body.emit(`const facts = ${fnName}Facts;`);
   body.emit("let fired = 0;");
@@ -599,13 +679,14 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   };
   // A solve makes each fact as it concludes it, so a placement would change
   // a `value` or `known` read before it; a strike changes neither.
+  const root = body.slot(0);
   tenv.hoist = {
-    root: body.slot(0),
+    root,
     loops: 0,
     marks: !places(t.conclude, env),
     projections: new Map(),
   };
-  tenv.boardRoot = tenv.hoist.root;
+  tenv.boardRoot = root;
   // The facts and the kept candidates live in one buffer each a function,
   // emptied each call: a rung never runs inside its own call (a firing runs
   // only the techniques run on placing and striking), `fire` reads the facts
@@ -613,9 +694,49 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   // runs again, has its facts copied before they are made
   // (`strikingRung`). The candidates are kept only by a technique that
   // reads them, which is known once its body is compiled.
-  const buffer = `${fnName}Cands`;
   const keep = body.slot(0);
-  const refills: Slot[] = [];
+  // The binders' statements share their terms as a premise's do: no fact is
+  // made among them, and one is read again only where `sharedReach` allows.
+  // Bridges' `cap(c, y)` reads `has(c, y)` three times in one `where`.
+  const benv: Env = { ...tenv, shared: { made: new Map() }, recheck };
+  const foot = footprintOf(t, env);
+  const visitAt = { slot: null as Slot | null, groups: new Map<string, string>() };
+  if (foot !== null) {
+    benv.visitBinder = t.binders[foot.sets?.length ?? 0];
+    benv.visitAt = visitAt;
+    env.used.add("type Footprint");
+  }
+  return {
+    t,
+    fnName,
+    env,
+    tenv,
+    benv,
+    body,
+    root,
+    recheck,
+    sorts,
+    saysType: `${capitalized(fnName)}Says`,
+    readsClues,
+    readsCands,
+    memos,
+    scratch,
+    held,
+    epoch,
+    keep,
+    refills: [],
+    clueMarks: {},
+    saysFields: { variants: [] },
+    foot,
+    visitAt,
+  };
+}
+
+/** The statements one binding runs: its reads made again, its premise, its
+ * conclusion, and the firing that hands the facts on. */
+function fireBinding(build: TechniqueBuild, sc: Scope): void {
+  const { t, tenv, benv, body, recheck } = build;
+  const shared: Shared = { made: new Map() };
   // Nothing is moved out of a binding's reads made again, nor shared with
   // what was computed before the facts that made a read stale.
   const readEnv = (): Env => ({
@@ -627,93 +748,86 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     visitBinder: undefined,
     visitAt: undefined,
   });
-  // The fields of what a firing says, by group, as the module's type for it.
-  const clueMarks: Record<string, string> = {};
-  const saysFields = { variants: [] as SaysVariant[] };
-  const fire = (sc: Scope): void => {
-    const shared: Shared = { made: new Map() };
-    const visited =
-      benv.visitBinder === undefined ? undefined : sc.get(benv.visitBinder.name);
-    recheck.checks.push({
-      at: body.slot(0),
-      chain: [...recheck.chain],
-      loops: [...recheck.loops],
-      visit: visited?.code ?? null,
-      reads: rereads(recheck.binders, [t.premise, t.conclude], sc, readEnv()),
-      fresh: freshReads(t.binders, [t.premise, t.conclude], sc, readEnv()),
-    });
-    if (t.premise !== null) {
-      const p = compileExpr(t.premise, sc, { ...tenv, shared }, body);
-      expect(p, "bool", "premise");
-      body.emit(`if (!(${p.code})) continue;`);
-    }
-    body.emit("facts.length = 0;");
-    if (tenv.factSays !== undefined) body.emit(`${tenv.factSays.buffer}.length = 0;`);
-    body.emit("changed = false;");
-    const c = compileExpr(t.conclude, sc, { ...tenv, concluding: true, shared }, body);
-    expect(c, "bool", "conclusion");
-    // A set is a buffer the next binding refills, and a reason may keep it
-    // past that, as a plan does, so the binding holds a copy.
-    const binding = `{ ${sorts
-      .map((s) => `${s.name}: v_${s.name}${isArray(s.sort) ? ".slice()" : ""}`)
-      .join(", ")} }`;
-    // A conclusion that is false proves the marks inconsistent.
-    body.emit(`if (!(${c.code})) return -1;`);
-    body.open("if (changed || facts.length > 0) {");
-    body.emit("fired = 1;");
-    // What the step speaks of is read here, on the marks before the facts are
-    // made, and only on a hint's path: a solve passes no `fire`.
-    let said = "";
-    if (t.says !== null) {
-      said = ", _says";
-      body.open("if (fire !== null) {");
-      saysFields.variants = emitSays({
-        t,
-        says: t.says,
-        sc,
-        tenv,
-        body,
-        shared,
-        saysType,
-        readsClues,
-        clueMarks,
-      });
-    }
-    // A technique run on placing makes every firing; a rung stops at the
-    // first unless `fire` asks for the rest.
-    if (onPlace) {
-      body.emit(
-        `${t.says === null ? "if (fire !== null) " : ""}fire(${binding}, facts${said});`,
-      );
-      if (t.says !== null) body.close();
-    } else {
-      body.emit(
-        t.says === null
-          ? `if (fire !== null && !fire(${binding}, facts)) return 1;`
-          : `if (!fire(${binding}, facts${said})) return 1;`,
-      );
-      if (t.says !== null) body.close();
-      // The firing changed the marks the kept candidates were read from.
-      refills.push(body.slot(0));
-      if (epoch.used) body.emit("_epoch++;");
-    }
-    body.close();
-  };
-  // The binders' statements share their terms as a premise's do: no fact is
-  // made among them, and one is read again only where `sharedReach` allows.
-  // Bridges' `cap(c, y)` reads `has(c, y)` three times in one `where`.
-  const benv: Env = { ...tenv, shared: { made: new Map() }, recheck };
-  const foot = footprintOf(t, env);
-  const footName = `${fnName}Footprint`;
-  const visitAt = { slot: null as Slot | null, groups: new Map<string, string>() };
-  if (foot !== null) {
-    benv.visitBinder = t.binders[foot.sets?.length ?? 0];
-    benv.visitAt = visitAt;
-    env.used.add("type Footprint");
+  const visited =
+    benv.visitBinder === undefined ? undefined : sc.get(benv.visitBinder.name);
+  recheck.checks.push({
+    at: body.slot(0),
+    chain: [...recheck.chain],
+    loops: [...recheck.loops],
+    visit: visited?.code ?? null,
+    reads: rereads(recheck.binders, [t.premise, t.conclude], sc, readEnv()),
+    fresh: freshReads(t.binders, [t.premise, t.conclude], sc, readEnv()),
+  });
+  if (t.premise !== null) {
+    const p = compileExpr(t.premise, sc, { ...tenv, shared }, body);
+    expect(p, "bool", "premise");
+    body.emit(`if (!(${p.code})) continue;`);
   }
-  const params = onPlace
-    ? placedLoops(t, { tenv, benv, env, body, recheck, root: tenv.hoist.root }, fire)
-    : allLoops(t, benv, body, recheck, fire);
+  body.emit("facts.length = 0;");
+  if (tenv.factSays !== undefined) body.emit(`${tenv.factSays.buffer}.length = 0;`);
+  body.emit("changed = false;");
+  const c = compileExpr(t.conclude, sc, { ...tenv, concluding: true, shared }, body);
+  expect(c, "bool", "conclusion");
+  // A conclusion that is false proves the marks inconsistent.
+  body.emit(`if (!(${c.code})) return -1;`);
+  body.open("if (changed || facts.length > 0) {");
+  body.emit("fired = 1;");
+  emitFiring(build, sc, shared);
+  body.close();
+}
+
+/** A binding that changed the marks: what its step speaks of, and the call
+ * of `fire`. */
+function emitFiring(build: TechniqueBuild, sc: Scope, shared: Shared): void {
+  const { t, tenv, body } = build;
+  // A set is a buffer the next binding refills, and a reason may keep it
+  // past that, as a plan does, so the binding holds a copy.
+  const binding = `{ ${build.sorts
+    .map((s) => `${s.name}: v_${s.name}${isArray(s.sort) ? ".slice()" : ""}`)
+    .join(", ")} }`;
+  // What the step speaks of is read here, on the marks before the facts are
+  // made, and only on a hint's path: a solve passes no `fire`.
+  let said = "";
+  if (t.says !== null) {
+    said = ", _says";
+    body.open("if (fire !== null) {");
+    build.saysFields.variants = emitSays({
+      t,
+      says: t.says,
+      sc,
+      tenv,
+      body,
+      shared,
+      saysType: build.saysType,
+      readsClues: build.readsClues,
+      clueMarks: build.clueMarks,
+    });
+  }
+  // A technique run on placing makes every firing; a rung stops at the
+  // first unless `fire` asks for the rest.
+  if (t.on !== null) {
+    body.emit(
+      `${t.says === null ? "if (fire !== null) " : ""}fire(${binding}, facts${said});`,
+    );
+    if (t.says !== null) body.close();
+    return;
+  }
+  body.emit(
+    t.says === null
+      ? `if (fire !== null && !fire(${binding}, facts)) return 1;`
+      : `if (!fire(${binding}, facts${said})) return 1;`,
+  );
+  if (t.says !== null) body.close();
+  // The firing changed the marks the kept candidates were read from.
+  build.refills.push(body.slot(0));
+  if (build.epoch.used) body.emit("_epoch++;");
+}
+
+/** The body's end, once its loops are written: the reads made again, the
+ * visit line, the kept candidates and the memos cleared. Its dearest read's
+ * growth. */
+function finishBody(build: TechniqueBuild): number {
+  const { t, fnName, env, body, recheck, keep, refills } = build;
   const end = body.slot(0);
   body.emit("return fired;");
   // A read made again runs only once a fact has moved a count, so it is no
@@ -722,45 +836,43 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   // Before the `_visit` line, which reads what to visit and no mark.
   // A technique run on placing is not run again by a fixpoint, so where it
   // passed a binding over it runs again on the cell.
-  const rerun = onPlace
-    ? `${fnName}(b, sp, ${readsClues.yes ? "cl, " : ""}v_${t.binders[0].name}, fire)`
-    : null;
+  const rerun =
+    t.on !== null
+      ? `${fnName}(b, sp, ${build.readsClues.yes ? "cl, " : ""}v_${t.binders[0].name}, fire)`
+      : null;
   if (rechecked(recheck, body, rerun, env))
     end.lines.push({ indent: 0, text: `if (_stale) return ${rerun} | fired;` });
   freshChecked(recheck, t.id, env);
-  if (foot !== null) emitVisit(t, foot, footName, visitAt);
-  if (readsCands.yes) keepCands([keep, ...refills], buffer, env);
+  if (build.foot !== null)
+    emitVisit(t, build.foot, `${fnName}Footprint`, build.visitAt);
+  if (build.readsCands.yes) keepCands([keep, ...refills], `${fnName}Cands`, env);
   // A probe of the body's sorts may have called a function the body does
   // not.
   const called = body.text().join("\n");
   const maps = new Set(
-    [...memos].flatMap(([name, m]) => (called.includes(`${name}(`) ? m : [])),
+    [...build.memos].flatMap(([name, m]) => (called.includes(`${name}(`) ? m : [])),
   );
   for (const m of maps)
     for (const s of [keep, ...refills])
       s.lines.push({ indent: 0, text: `${m}.clear();` });
-  const clueParam = readsClues.yes ? "cl: Dealt, " : "";
-  const text = [...scratch.map((d) => `  ${d}`), ...body.text()];
+  return growth;
+}
+
+/** The module text of a technique: its binding's and step's types, its
+ * buffers, its footprint, and the function around `text`. */
+function techniqueDeclarations(
+  build: TechniqueBuild,
+  fn: { growth: number; params: string; text: readonly string[] },
+): string[] {
+  const { t, fnName, tenv, saysType, foot } = build;
+  const bindingType = `${capitalized(fnName)}Binding`;
+  const clueParam = build.readsClues.yes ? "cl: Dealt, " : "";
   // The generated code names nothing else `sp`, so a body that never says it
   // reads no geometry, and the parameter is marked unread.
-  const spParam = text.some((l) => /\bsp\b/.test(l)) ? "sp" : "_sp";
-  if (growth > MAX_GROWTH)
-    throw new CompileError(
-      `${t.id}: its dearest read grows with the board as ${power(growth)}, past ${power(MAX_GROWTH)}: bind a set once outside the loops that read it, or keep what it reads (docs/descriptions.md § "What a technique compiles to")`,
-    );
-  if (t.says !== null)
-    checkStated(
-      t.id,
-      t.says,
-      saysFields.variants,
-      tenv.factSays?.sorts ?? null,
-      undefined,
-      env.rings ?? null,
-      env.numerals ? t.binders : null,
-    );
-  const lines = [
+  const spParam = fn.text.some((l) => /\bsp\b/.test(l)) ? "sp" : "_sp";
+  return [
     `export interface ${bindingType} {`,
-    ...fields,
+    ...build.sorts.map((s) => `  ${s.name}: ${tsType(s.sort)};`),
     "}",
     "",
     ...(t.says === null
@@ -768,7 +880,7 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
       : saysDeclarations(
           t.id,
           t.says,
-          saysFields.variants,
+          build.saysFields.variants,
           tenv.factSays ?? null,
           saysType,
           `${capitalized(fnName)}Supplied`,
@@ -777,40 +889,21 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     ...(tenv.factSays === undefined
       ? []
       : [`const ${fnName}FactSays: ${saysType}Fact[] = [];`]),
-    ...(readsCands.yes ? [`let ${buffer} = new Int32Array(0);`] : []),
-    ...held,
+    ...(build.readsCands.yes ? [`let ${fnName}Cands = new Int32Array(0);`] : []),
+    ...build.held,
     ...(foot === null
       ? []
       : [
           "",
           "/** What a binding at one element of its first binder reads. */",
-          `const ${footName}: Footprint = ${JSON.stringify(foot)};`,
+          `const ${fnName}Footprint: Footprint = ${JSON.stringify(foot)};`,
         ]),
     "",
-    `/** Its dearest read grows with the board as ${power(growth)}. */`,
-    `export function ${fnName}(b: Marks, ${spParam}: GridSpace, ${clueParam}${params}fire: Fire<${bindingType}${t.says === null ? "" : `, ${saysType}`}> | null): number {`,
-    ...text,
+    `/** Its dearest read grows with the board as ${power(fn.growth)}. */`,
+    `export function ${fnName}(b: Marks, ${spParam}: GridSpace, ${clueParam}${fn.params}fire: Fire<${bindingType}${t.says === null ? "" : `, ${saysType}`}> | null): number {`,
+    ...fn.text,
     "}",
   ];
-  const { slotTerms, clueTerms } = saidTerms(
-    [
-      ...saysFields.variants.map((v) => v.sorts),
-      tenv.factSays?.sorts ?? new Map<string, Sort>(),
-    ],
-    env,
-  );
-  return {
-    code: lines.join("\n"),
-    clues: readsClues.yes,
-    slotTerms: [...slotTerms],
-    clueTerms,
-    clueMarks,
-    leads:
-      places(t.conclude, env) &&
-      !concludes(t.conclude, "strike", env) &&
-      !readsCandidatesOf(t, env),
-    reads: techniqueReads(t, sorts, env),
-  };
 }
 
 /** What a technique's bindings read: each an element's, with the kinds

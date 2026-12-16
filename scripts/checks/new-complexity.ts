@@ -124,8 +124,12 @@ try {
     process.exit(1);
   }
 
+  // A function moved to a module of its own is exported there: the export
+  // is no part of which function it is.
   const header = (r: Reading): string =>
-    (texts.get(`${r.side}/${r.path}`) ?? "").split("\n")[r.line - 1]?.trim() ?? "";
+    (
+      (texts.get(`${r.side}/${r.path}`) ?? "").split("\n")[r.line - 1]?.trim() ?? ""
+    ).replace(/^export (?:default )?/, "");
   const was = new Map<string, number>();
   for (const r of found)
     if (r.side === "base")

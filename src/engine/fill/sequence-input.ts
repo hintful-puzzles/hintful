@@ -14,7 +14,6 @@
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { PointerAction } from "../input/hint-gesture.ts";
-import { clearKey } from "../input/key-labels.ts";
 import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
@@ -50,6 +49,7 @@ import {
   segmentsAt,
 } from "./sequence.ts";
 import type { SequenceLayout } from "./sequence-geometry.ts";
+import { type Played, sequenceGesture } from "./sequence-gesture.ts";
 import { type SequenceRender, sequenceRender } from "./sequence-render.ts";
 import {
   arrowWay,
@@ -408,259 +408,194 @@ function sequenceInput<C, D extends Tiled>(
   apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
   solved: (board: FillBoard<C>) => boolean,
 ): SequenceInput<C, D> {
-  /** The press or drag of one button on square `i`, or the keyboard's. */
-  function press(
-    board: FillBoard<C>,
-    ui: FillUi,
-    i: number,
-    button: number,
-    keyboard: boolean,
-  ): Edit | null {
-    const read = readOf(module, board);
-    const s = sequenceUiOf(ui);
-    const p: Pressing<C> = {
-      board,
-      ui,
-      i,
-      button,
-      keyboard,
-      read,
-      s,
-      n: numberAt(read.values, read.f, i),
-      start: s.fromArrow ? 0 : numberAt(read.values, read.f, s.held),
-    };
-    const cycle = s.tapCycle;
-    if (button !== LEFT_RELEASE && button !== LEFT_DRAG) s.tapCycle = null;
-    if (button === LEFT_BUTTON) return leftPress(p, cycle);
-    if (button === LEFT_DRAG) return onward(p);
-    if (button === LEFT_RELEASE) return leftRelease(p);
-    if (button === RIGHT_BUTTON) return rightPress(p);
-    return button === RIGHT_DRAG ? rub(p) : null;
-  }
-
-  function interpretMove(
-    board: FillBoard<C>,
-    ui: FillUi,
-    ds: D,
-    p: Point,
-    raw: number,
-  ): Edit | UiUpdate | null {
-    const read = readOf(module, board);
-    const { f } = read;
-    const s = sequenceUiOf(ui);
-    const ts = ds.tileSize;
-    const layout = drawing.layout(board, ts);
-    const { w, h } = f;
-    const button = stripModifiers(raw);
-    let move: Edit | null = null;
-    let finishTyping = false;
-
-    if (isMouseDown(button)) {
-      hideCursor(ui.cursor);
-      finishTyping = true;
-    }
-
-    // The number pad moves the cursor, or its digits are the top row's.
-    const padStep = s.padMoves ? numpadDirection(raw) : null;
-    const key = button & ~MOD_NUM_KEYPAD;
-    const squareStep = padStep ?? cursorDelta(key);
-    if (squareStep) {
-      const step = layout.hex ? shearedHexStep(squareStep, ui.cursor.y, h) : squareStep;
-      moveCursor(ui, f, step.dx, step.dy);
-      finishTyping = true;
-    }
-    const cursorSquare = (): number => ui.cursor.y * w + ui.cursor.x;
-    const erase = isEraseKey(key);
-    move = keySelect(board, ui, key, cursorSquare());
-    if (key === CURSOR_SELECT || key === CURSOR_SELECT2) finishTyping = true;
-
-    const digit = padStep ? null : digitOf(key);
-    if (digit !== null && ui.cursor.visible)
-      return typeDigit(read, s, board.fixed, cursorSquare(), digit);
-    if (erase && s.typingCell >= 0) return untypeDigit(s);
-
-    // A key arrives at (0, 0), which is a square: a pointer arm needs a
-    // pointer button.
-    // A drag beyond reach presses nothing, and makes no move or update.
-    if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button)) {
-      const c = pointedSquare(layout, f, s, p, ts, button);
-      if (c !== null) {
-        move = press(board, ui, c, button, false);
-        finishTyping = true;
-      }
-    }
-
-    // A number half typed is placed by whatever comes next.
-    if (finishTyping && move === null && s.typingCell >= 0)
-      return placeTyped(
-        read,
-        s,
-        ui.cursor.visible && !ui.cursorFromKeyboard ? cursorSquare() : -1,
-      );
-
-    if (move !== null) return move;
-    return finishTyping ? UI_UPDATE : null;
-  }
-
-  /** Enter and Backspace stand for the two buttons on the cursor's square,
-   * where no number is half typed. */
-  function keySelect(
-    board: FillBoard<C>,
-    ui: FillUi,
-    key: number,
-    c: number,
-  ): Edit | null {
-    const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
-    const select = key === CURSOR_SELECT || key === CURSOR_SELECT2 || isEraseKey(key);
-    if (!select || !keyboard || sequenceUiOf(ui).typingCell >= 0) return null;
-    const left = key === CURSOR_SELECT;
-    return (
-      press(board, ui, c, left ? LEFT_BUTTON : RIGHT_BUTTON, true) ??
-      press(board, ui, c, left ? LEFT_RELEASE : RIGHT_RELEASE, true)
-    );
-  }
-
-  function changedState(
-    ui: FillUi,
-    old: FillBoard<C> | null,
-    board: FillBoard<C>,
-  ): void {
-    const s = sequenceUiOf(ui);
-    const read = readOf(module, board);
-    if (
-      s.held >= 0 &&
-      !s.fromArrow &&
-      s.select > 0 &&
-      numberAt(read.values, read.f, s.held) === 0
-    )
-      backtrack(read, s);
-    if (solved(board) && (old === null || !solved(old))) release(s);
-    else {
-      if (s.fromArrow) release(s);
-      seek(read, s);
-    }
-  }
-
-  function start(ui: FillUi, board: FillBoard<C>): void {
-    const { f } = readOf(module, board);
-    ui.sequence = newSequenceUi();
-    // A drag along the squares is this input's own, in what it holds.
-    delete ui.drag;
-    let c = 0;
-    while (c < f.w * f.h - 1 && !f.open(c)) c++;
-    ui.cursor = newCursor(c % f.w, Math.floor(c / f.w));
-  }
-
-  function keysActAt(board: FillBoard<C>, ui: FillUi, ds: D): Point | null {
-    if (!ui.cursor.visible) return null;
-    const { f } = readOf(module, board);
-    return drawing.layout(board, ds.tileSize).center(ui.cursor.y * f.w + ui.cursor.x);
-  }
-
-  /** The taps and keys that write each of a step's numbers, each tried on
-   * copies of the board and the `Ui` through this input: a press next to the
-   * number held places the one it offers, and a second on the square held
-   * lets it go, so what a number needs depends on the live `Ui`. */
-  function gesture(
-    board: FillBoard<C>,
-    ui: FillUi,
-    ds: D,
-    move: Edit,
-  ): PointerAction[] {
-    const layout = drawing.layout(board, ds.tileSize);
-    const out: Tap[] = [];
-    let b = board;
-    let u = ui;
-    const tapAt = (c: number): Tap => {
-      const m = layout.center(c);
-      return {
-        kind: "click",
-        button: "primary",
-        at: { x: Math.round(m.x), y: Math.round(m.y) },
-      };
-    };
-    const keyFor = (code: number): Tap => ({ kind: "key", code });
-    const set = move.set ?? [];
-    for (let k = 0; k < set.length; k += 2) {
-      const [cell, n] = [set[k], set[k + 1]];
-      const s = sequenceUiOf(u);
-      const { f } = readOf(module, b);
-      // A number half typed elsewhere would be placed by the first tap, so
-      // it is rubbed out a digit at a time.
-      const digits = s.typingCell < 0 ? 0 : String(s.typingNumber).length;
-      const erase = Array.from({ length: digits }, () => keyFor(clearKey.button));
-      const tap = tapAt(cell);
-      const typed = [...String(n)].map((d) => keyFor(d.charCodeAt(0)));
-      const deselect = s.held >= 0 ? [tapAt(s.held)] : [];
-      // A number held away from the square moves the selection off it.
-      const away = Array.from(b.values.keys()).find(
-        (c) =>
-          numberAt(b.values, f, c) > 0 &&
-          c !== s.held &&
-          c !== s.tapCycle?.cell &&
-          !f.steps[c].includes(cell),
-      );
-      const candidates = [
-        [tap],
-        [tap, ...typed, tap],
-        [...deselect, tap, ...typed, tap],
-        [...deselect, ...deselect, tap, ...typed, tap],
-        ...(away === undefined ? [] : [[tapAt(away), tap, ...typed, tap]]),
-      ];
-      let found = false;
-      for (const candidate of candidates) {
-        const actions = [...erase, ...candidate];
-        const r = rehearse(b, u, ds, actions);
-        const [made, ...more] = r.moves;
-        if (more.length > 0 || made?.set?.join() !== `${cell},${n}`) continue;
-        out.push(...actions);
-        b = r.board;
-        u = r.ui;
-        found = true;
-        break;
-      }
-      // Nothing here writes the number: the midend reports the step unplayable.
-      if (!found) return [];
-    }
-    return out;
-  }
-
-  /** What a run of taps and keys makes, played through this input on copies. */
-  function rehearse(
-    board: FillBoard<C>,
-    ui: FillUi,
-    ds: D,
-    actions: readonly Tap[],
-  ): { board: FillBoard<C>; ui: FillUi; moves: Edit[] } {
-    let b = board;
-    const u: FillUi = {
-      ...ui,
-      cursor: { ...ui.cursor },
-      sequence: structuredClone(sequenceUiOf(ui)),
-    };
-    const moves: Edit[] = [];
-    const send = (p: Point, button: number) => {
-      const made = interpretMove(b, u, ds, p, button);
-      if (made === null || made === UI_UPDATE) return;
-      const next = apply(b, made as Edit);
-      changedState(u, b, next);
-      b = next;
-      moves.push(made as Edit);
-    };
-    for (const a of actions) {
-      if (a.kind === "key") send({ x: 0, y: 0 }, a.code);
-      else {
-        send(a.at, LEFT_BUTTON);
-        send(a.at, LEFT_RELEASE);
-      }
-    }
-    return { board: b, ui: u, moves };
-  }
-
-  return { interpretMove, changedState, start, keysActAt, gesture };
+  const cx: SequenceCx<C> = { module, drawing, solved };
+  const played: Played<C, D> = {
+    module,
+    interpretMove: (b, ui, ds, p, raw) => interpretMove(cx, b, ui, ds, p, raw),
+    changedState: (ui, old, b) => changedState(cx, ui, old, b),
+    apply,
+  };
+  return {
+    interpretMove: played.interpretMove,
+    changedState: played.changedState,
+    start: (ui, b) => start(cx, ui, b),
+    keysActAt: (b, ui, ds) => keysActAt(cx, b, ui, ds),
+    gesture: (b, ui, ds, move) =>
+      sequenceGesture(
+        played,
+        drawing.layout(b, ds.tileSize),
+        { board: b, ui, ds },
+        move,
+      ),
+  };
 }
 
-type Tap = Extract<PointerAction, { kind: "key" } | { kind: "click" }>;
+/** What the input reads: the board's module, its drawing, and whether a
+ * board is solved. */
+interface SequenceCx<C> {
+  readonly module: FillRenderModule<C>;
+  readonly drawing: Drawn<C>;
+  readonly solved: (board: FillBoard<C>) => boolean;
+}
+
+/** The press or drag of one button on square `i`, or the keyboard's. */
+function press<C>(
+  cx: SequenceCx<C>,
+  board: FillBoard<C>,
+  ui: FillUi,
+  i: number,
+  button: number,
+  keyboard: boolean,
+): Edit | null {
+  const read = readOf(cx.module, board);
+  const s = sequenceUiOf(ui);
+  const p: Pressing<C> = {
+    board,
+    ui,
+    i,
+    button,
+    keyboard,
+    read,
+    s,
+    n: numberAt(read.values, read.f, i),
+    start: s.fromArrow ? 0 : numberAt(read.values, read.f, s.held),
+  };
+  const cycle = s.tapCycle;
+  if (button !== LEFT_RELEASE && button !== LEFT_DRAG) s.tapCycle = null;
+  if (button === LEFT_BUTTON) return leftPress(p, cycle);
+  if (button === LEFT_DRAG) return onward(p);
+  if (button === LEFT_RELEASE) return leftRelease(p);
+  if (button === RIGHT_BUTTON) return rightPress(p);
+  return button === RIGHT_DRAG ? rub(p) : null;
+}
+
+function interpretMove<C, D extends Tiled>(
+  cx: SequenceCx<C>,
+  board: FillBoard<C>,
+  ui: FillUi,
+  ds: D,
+  p: Point,
+  raw: number,
+): Edit | UiUpdate | null {
+  const read = readOf(cx.module, board);
+  const { f } = read;
+  const s = sequenceUiOf(ui);
+  const ts = ds.tileSize;
+  const layout = cx.drawing.layout(board, ts);
+  const { w, h } = f;
+  const button = stripModifiers(raw);
+  let move: Edit | null = null;
+  let finishTyping = false;
+
+  if (isMouseDown(button)) {
+    hideCursor(ui.cursor);
+    finishTyping = true;
+  }
+
+  // The number pad moves the cursor, or its digits are the top row's.
+  const padStep = s.padMoves ? numpadDirection(raw) : null;
+  const key = button & ~MOD_NUM_KEYPAD;
+  const squareStep = padStep ?? cursorDelta(key);
+  if (squareStep) {
+    const step = layout.hex ? shearedHexStep(squareStep, ui.cursor.y, h) : squareStep;
+    moveCursor(ui, f, step.dx, step.dy);
+    finishTyping = true;
+  }
+  const cursorSquare = (): number => ui.cursor.y * w + ui.cursor.x;
+  const erase = isEraseKey(key);
+  move = keySelect(cx, board, ui, key, cursorSquare());
+  if (key === CURSOR_SELECT || key === CURSOR_SELECT2) finishTyping = true;
+
+  const digit = padStep ? null : digitOf(key);
+  if (digit !== null && ui.cursor.visible)
+    return typeDigit(read, s, board.fixed, cursorSquare(), digit);
+  if (erase && s.typingCell >= 0) return untypeDigit(s);
+
+  // A key arrives at (0, 0), which is a square: a pointer arm needs a
+  // pointer button.
+  // A drag beyond reach presses nothing, and makes no move or update.
+  if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button)) {
+    const c = pointedSquare(layout, f, s, p, ts, button);
+    if (c !== null) {
+      move = press(cx, board, ui, c, button, false);
+      finishTyping = true;
+    }
+  }
+
+  // A number half typed is placed by whatever comes next.
+  if (finishTyping && move === null && s.typingCell >= 0)
+    return placeTyped(
+      read,
+      s,
+      ui.cursor.visible && !ui.cursorFromKeyboard ? cursorSquare() : -1,
+    );
+
+  if (move !== null) return move;
+  return finishTyping ? UI_UPDATE : null;
+}
+
+/** Enter and Backspace stand for the two buttons on the cursor's square,
+ * where no number is half typed. */
+function keySelect<C>(
+  cx: SequenceCx<C>,
+  board: FillBoard<C>,
+  ui: FillUi,
+  key: number,
+  c: number,
+): Edit | null {
+  const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
+  const select = key === CURSOR_SELECT || key === CURSOR_SELECT2 || isEraseKey(key);
+  if (!select || !keyboard || sequenceUiOf(ui).typingCell >= 0) return null;
+  const left = key === CURSOR_SELECT;
+  return (
+    press(cx, board, ui, c, left ? LEFT_BUTTON : RIGHT_BUTTON, true) ??
+    press(cx, board, ui, c, left ? LEFT_RELEASE : RIGHT_RELEASE, true)
+  );
+}
+
+function changedState<C>(
+  cx: SequenceCx<C>,
+  ui: FillUi,
+  old: FillBoard<C> | null,
+  board: FillBoard<C>,
+): void {
+  const { solved } = cx;
+  const s = sequenceUiOf(ui);
+  const read = readOf(cx.module, board);
+  if (
+    s.held >= 0 &&
+    !s.fromArrow &&
+    s.select > 0 &&
+    numberAt(read.values, read.f, s.held) === 0
+  )
+    backtrack(read, s);
+  if (solved(board) && (old === null || !solved(old))) release(s);
+  else {
+    if (s.fromArrow) release(s);
+    seek(read, s);
+  }
+}
+
+function start<C>(cx: SequenceCx<C>, ui: FillUi, board: FillBoard<C>): void {
+  const { f } = readOf(cx.module, board);
+  ui.sequence = newSequenceUi();
+  // A drag along the squares is this input's own, in what it holds.
+  delete ui.drag;
+  let c = 0;
+  while (c < f.w * f.h - 1 && !f.open(c)) c++;
+  ui.cursor = newCursor(c % f.w, Math.floor(c / f.w));
+}
+
+function keysActAt<C, D extends Tiled>(
+  cx: SequenceCx<C>,
+  board: FillBoard<C>,
+  ui: FillUi,
+  ds: D,
+): Point | null {
+  if (!ui.cursor.visible) return null;
+  const { f } = readOf(cx.module, board);
+  return cx.drawing.layout(board, ds.tileSize).center(ui.cursor.y * f.w + ui.cursor.x);
+}
 
 /** The square of rim arrow `a`'s line that the pointer is level with, the
  * arrow itself where it is level with none: a drag need not stay on the
