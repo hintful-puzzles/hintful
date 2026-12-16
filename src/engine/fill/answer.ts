@@ -569,7 +569,10 @@ export function clearMistakes<C>(
   const notes: FillMove[] = [];
   const full = notesDealtFull(module);
   const emptied = new Set<number>();
-  for (let wrong = mistakes; ; ) {
+  // The mistakes of the board with its wrong cells emptied: a note a wrong
+  // placing struck elsewhere is a mistake only once the placing is gone.
+  let wrong = mistakes;
+  for (;;) {
     const fresh = wrong.filter((m) => m.kind === "value" && !emptied.has(m.cell));
     if (fresh.length === 0) break;
     for (const m of fresh) emptied.add(m.cell);
@@ -578,7 +581,7 @@ export function clearMistakes<C>(
     wrong = findMistakes(module, { ...board, values });
   }
   for (const c of emptied) set.push(c, 0);
-  for (const m of mistakes)
+  for (const m of wrong)
     if (m.kind === "value") continue;
     else if (m.kind === "mark") mark.push(m.cell, -1);
     else if (m.kind === "tie") tie.push(m.cell, 0);

@@ -922,6 +922,18 @@ describe("Check & Save on a board of letters", () => {
     expect(cleared.pencil?.[3]).toBe(LEFT);
     expect(game.findMistakes?.(cleared)).toEqual([]);
   });
+
+  it("clears the note a wrong placing struck from the square it belongs in", () => {
+    // {} is square 2's: placed in square 0, it is struck from square 2 by
+    // the board's hand, which is no mistake until square 0 is emptied.
+    const b = played({ set: [0, 1] });
+    expect(game.findMistakes?.(b)).toEqual([{ cell: 0, kind: "value", slots: 1 }]);
+    const cleared = (
+      game.clearMistakes?.(b, game.findMistakes?.(b) ?? []) ?? []
+    ).reduce((at, m) => game.executeMove(at, m), b);
+    expect(cleared.values[0]).toBe(0);
+    expect(game.findMistakes?.(cleared)).toEqual([]);
+  });
 });
 
 describe("a hint's gesture on a board of letters", () => {
