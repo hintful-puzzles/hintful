@@ -353,22 +353,44 @@ function tilingOf(
 const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
   id.flatMap((s) => ("paths" in s ? [s] : []))[0] ?? null;
 
+/** A move of a planning game's module, which names what it does. */
+type Named = { readonly move: string };
+
+/** What the parts of a planning game read of its module and its board. */
+interface PartsCx<P extends Layers, M extends Named, B, D extends string> {
+  readonly module: PlayedPosition<P, M, B, D>;
+  readonly play: PlayedPosition<P, M, B, D>["play"];
+  readonly on: ReturnType<typeof playOf<P, M, B, D>>;
+  /** The cells a press selects, where the gesture's press selects first. */
+  readonly selection?: (s: PositionState<P, B>, at: number) => readonly number[];
+  readonly cards: Extract<PositionDraw, CardsDraw> | null;
+  readonly picking: Extract<PositionGesture, { readonly picks: unknown }> | null;
+  readonly paths: ReturnType<typeof pathsOf>;
+}
+
+/** A planning game's handling of input, as its gesture makes it. */
+type PartsInput<P extends Layers, M, B> = Pick<
+  Game<
+    BoardParams,
+    PositionState<P, B>,
+    PositionMove<M>,
+    PositionUi,
+    PositionDrawState
+  >,
+  "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
+> & { newUi(s: PositionState<P, B>): PositionUi; prefs?: GamePref<PositionUi>[] };
+
 /** The parts of a planning game that need no deal and no planner. A board of
  * paths has its Solve here, since its moves alone give the line, and so has
  * one whose Solve places it as `finished` has it. */
-export function positionParts<
-  P extends Layers,
-  M extends { readonly move: string },
-  B,
-  D extends string,
->(
+export function positionParts<P extends Layers, M extends Named, B, D extends string>(
   id: string,
   module: PlayedPosition<P, M, B, D>,
   on = playOf(id, module),
   finished = statedFinish(module, on.spaceOf),
 ) {
   const { play } = module;
-  const { rulesOf, spaceOf, executeMove, status } = on;
+  const { rulesOf, executeMove, status } = on;
   type State = PositionState<P, B>;
   const { paramsOf, ...params } = positionParams(play, roomOf(module));
   const titles = new Map(
@@ -386,114 +408,27 @@ export function positionParts<
   );
   const { gesture } = play;
   const { selection: selectionOf } = module;
-  const selection =
-    selectionOf === undefined
-      ? undefined
-      : (s: State, at: number) =>
-          selectionOf(s.position, spaceOf(s), s.board.dealt, s.board.variations, at);
-  /** How many cells are selected, and what the move they make would add to
-   * the score, as the status bar says them. */
-  const selectedText = (s: State, { selected }: PositionUi): string => {
-    if (!selected || selection === undefined || !("tap" in gesture)) return "";
-    const found = selectingAt(gesture, rulesOf, selection, s, selected.at);
-    const { score } = play;
-    if (found === null || score === undefined)
-      return `   Selected: ${selected.cells.length}`;
-    const gain =
-      rulesOf(s).play(s.position, found.made)[score][0] - s.position[score][0];
-    return `   Selected: ${selected.cells.length} (${gain})`;
+  const cx: PartsCx<P, M, B, D> = {
+    module,
+    play,
+    on,
+    selection:
+      selectionOf === undefined
+        ? undefined
+        : (s, at) =>
+            selectionOf(
+              s.position,
+              on.spaceOf(s),
+              s.board.dealt,
+              s.board.variations,
+              at,
+            ),
+    cards: "cards" in play.draw ? play.draw : null,
+    picking: "picks" in gesture ? gesture : null,
+    paths: pathsOf(play),
   };
-  type Input = Pick<
-    Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
-    "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
-  > & { newUi(s: State): PositionUi; prefs?: GamePref<PositionUi>[] };
-  const cards = "cards" in play.draw ? play.draw : null;
-  const picking = "picks" in gesture ? gesture : null;
-  /** Where a board of cards lays its cards and a pick's buttons. */
-  const cardsOn = (draw: CardsDraw) =>
-    cardsGrid<State, PositionDrawState>((s: State) =>
-      cardsShape(draw, s.board.w * s.board.h, picking),
-    );
-  /** A tap's input is target verbs, as a block's is with keys of its own, and
-   * a held piece's and a line's are their own. */
-  const input = (): Input => {
-    if ("picks" in gesture) {
-      // The compiler holds a pick to a board of cards, which lays its buttons.
-      if (cards === null) throw new Error("position: a pick, and no cards");
-      return pickInput(gesture, rulesOf, cardsOn(cards));
-    }
-    if ("carries" in gesture) return holdInput(gesture, on);
-    if ("aims" in gesture && on.tiledOf !== null)
-      return sideAimInput(gesture, rulesOf, on.tiledOf);
-    if ("aims" in gesture)
-      return aimInput(
-        gesture,
-        rulesOf,
-        "cells" in play.draw ? play.draw.cells.mover : null,
-      );
-    if ("lifts" in gesture) return liftInput(gesture, rulesOf);
-    if ("slides" in gesture) return slideInput(gesture, on);
-    if ("block" in gesture) return blockInput(gesture, rulesOf);
-    if ("puts" in gesture) {
-      // The compiler holds points to be put where they are drawn.
-      if (!("points" in play.draw))
-        throw new Error("position: a point, and none drawn");
-      return pointsInput<P, M, B, PositionDrawState>(gesture, play.draw);
-    }
-    return tapped(gesture);
-  };
-  /** A tap's target verbs, waiting where the board waits, with the keys of
-   * its own beside them and its run over both. */
-  const tapped = (tap: TapGesture): Input => {
-    const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(tap, rulesOf, {
-      ...(play.wrap === true ? { wrap: true } : {}),
-      ...(selection === undefined ? {} : { selection }),
-      ...(cards === null ? {} : { laidOut: cardsOn(cards) }),
-    });
-    const { waits } = play;
-    const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
-    const played: Input =
-      waits === undefined || paths === null
-        ? { ...keys, ...playedByTargetVerbs(verbs) }
-        : { ...keys, ...waitInput(verbs, paths, waits, isLost) };
-    const mover = "cells" in play.draw ? play.draw.cells.mover : null;
-    const keyed =
-      tap.keys === undefined
-        ? played
-        : keysBeside(played, aimInput(tap.keys, rulesOf, mover));
-    if (tap.run === undefined) return keyed;
-    return runInput(keyed, tap.run, rulesOf, (s: State, at: Point, ui: PositionUi) => {
-      const made = verbs.primary.apply(s, at, ui);
-      return made !== null && made !== UI_UPDATE;
-    });
-  };
-  /** `own`, counting each move the player makes that loses the board. Undo
-   * and Redo make no move, so neither changes the count. */
-  const countingLosses = (own: Input): Input => ({
-    ...own,
-    newUi: (s) => ({ ...own.newUi(s), deaths: 0 }),
-    interpretMove(s, ui, ds, p, button) {
-      const made = own.interpretMove(s, ui, ds, p, button);
-      if (made !== null && made !== UI_UPDATE)
-        if (status(executeMove(s, made)) === "lost") ui.deaths = (ui.deaths ?? 0) + 1;
-      return made;
-    },
-    uiCodec: lossCodec,
-  });
   const inset = borderOf(gesture);
-  const puts =
-    "puts" in gesture
-      ? ({ move }: { readonly move: unknown }) => {
-          const made = move as Readonly<Record<string, number | string>>;
-          if (made["move"] !== gesture.puts) return null;
-          const [x, y, d] = gesture.at.map((b) => made[b] as number);
-          return { point: made[gesture.point] as number, to: { x, y, d } };
-        }
-      : null;
-  const turnedOn = (board: PositionBoard<unknown>) =>
-    "tiles" in play.draw
-      ? turnedOf(play.id, play.draw.tiles.layer, board.variations)
-      : null;
+  const turnedOn = turnedOnOf(play);
   const blocks =
     "block" in gesture
       ? {
@@ -502,159 +437,8 @@ export function positionParts<
           turnedOf: turnedOn,
         }
       : null;
-  const { waveSource } = module;
-  const { moveTime, newDrawState, ...painted } = lookOf(
-    play.draw,
-    "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
-    module.network,
-    blocks,
-    waveSource === undefined
-      ? null
-      : (board: PositionBoard<unknown>) =>
-          waveSource(describedSpace(module.units, board.w, board.h)),
-    // The look is type-erased, as the registry holds it.
-    (s) => status(s as State) === "lost",
-    (board) => on.rulesOnBoard(board as PositionBoard<B>),
-    picking === null
-      ? null
-      : {
-          gesture: picking,
-          rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
-        },
-    on.tiledOf,
-    puts,
-  );
-  const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
-  /** Why the board is never turned on its side, where it is not: a
-   * tiling's params turn it, or not, by its tiling. */
-  const unturned = gated
-    ? GATED
-    : isList(play.size) && play.size.tiles === undefined
-      ? LISTED
-      : (play.noTranspose ?? null);
-  const paths = pathsOf(play);
-  /** On a board of paths, whether they cannot all leave, as it was dealt: so
-   * a lost board, which Undo brings back, is not one with no solution. Solve
-   * takes off those that are left. A path that leaves blocks nothing, so only
-   * a board that began with no solution has none in play. */
-  const leaving: {
-    hasNoSolution?(s: State): boolean;
-    solve?(start: State, s: State): SolveResult<PositionMove<M>>;
-  } =
-    paths === null || !("along" in gesture)
-      ? {}
-      : {
-          // With a mistake check, the load asks Solve instead.
-          ...(play.waits !== undefined
-            ? {}
-            : {
-                hasNoSolution: (s: State): boolean =>
-                  leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
-              }),
-          solve(_start: State, s: State): SolveResult<PositionMove<M>> {
-            const line = leavingLine(gesture.move, paths, rulesOf(s), s.position);
-            return line === null
-              ? { ok: false, error: NO_SOLUTION }
-              : { ok: true, move: { line } };
-          },
-        };
-  /** On a board of points, whether its lines can be drawn with none crossing,
-   * by the planarity test, which is a proof. Solve places every point on such
-   * a drawing, turned the way round that is nearest the board. */
-  const drawn: {
-    hasNoSolution?(s: State): boolean;
-    solve?(start: State, s: State, aux?: string): SolveResult<PositionMove<M>>;
-  } = {};
-  if ("puts" in gesture && "points" in play.draw) {
-    const draw = play.draw.points;
-    const [bx, by, bd] = gesture.at;
-    const layoutOf = (s: State, aux?: string) => {
-      const n = s.board.w;
-      const extent = extentOf(n, draw.density);
-      const joined = (s.board.dealt as Record<string, number[][]>)[draw.lines];
-      return solvedLayout(n, extent, linesOf(joined), aux);
-    };
-    drawn.hasNoSolution = (s) => layoutOf(s) === null;
-    drawn.solve = (_start, s, aux) => {
-      const layout = layoutOf(s, aux);
-      if (layout === null) return { ok: false, error: NO_SOLUTION };
-      const extent = extentOf(s.board.w, draw.density);
-      const at = pointsOf(s.position, draw.at);
-      const line = closestOrientation(layout, at, extent).map(
-        ({ x, y, d }, i) =>
-          ({ move: gesture.puts, [gesture.point]: i, [bx]: x, [by]: y, [bd]: d }) as M &
-            PlayedMove<M>,
-      );
-      return { ok: true, move: { line } };
-    };
-  }
-  const { places } = play;
-  /** The Solve that places the board, checked as the move it makes is. */
-  const placing: {
-    solve?(start: State, s: State, aux?: string): SolveResult<PositionMove<M>>;
-  } =
-    places === undefined
-      ? {}
-      : {
-          solve(_start, s, aux) {
-            if (finished === null)
-              throw new Error("position: a board to place, and no finished one");
-            const layers = finished.of(s, aux);
-            if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
-            const place = Array.from(layers[places]);
-            return on.placed(s, place) === null
-              ? { ok: false, error: NO_SOLUTION }
-              : { ok: true, move: { place } };
-          },
-        };
-  const { wayOut } = module;
-  /** The mistakes are the marks that are not so, and the move that made one
-   * takes it off. */
-  const checked: {
-    findMistakes?(s: State): readonly Wait[];
-    clearMistakes?(s: State, mistakes: readonly Wait[]): readonly Wait[];
-  } =
-    play.waits === undefined || paths === null || wayOut === undefined
-      ? {}
-      : {
-          findMistakes: (s: State): readonly Wait[] =>
-            falseWaits(paths, s.position, s.waits, (head) =>
-              wayOut(s.position, spaceOf(s), s.board.dealt, head),
-            ),
-          clearMistakes: (_s: State, mistakes: readonly Wait[]) => mistakes,
-        };
-  /** How far the player is, as the status bar says it. */
-  const progress = ({ board, count, position }: State): string => {
-    if (play.left !== undefined && paths !== null)
-      return `${play.left} left: ${pathsLeft(paths, position)}`;
-    if (play.left !== undefined && "cells" in play.draw) {
-      const gems = play.draw.cells.layers
-        .map(
-          ({ layer, painters }) =>
-            Array.from(position[layer] as ArrayLike<number>).filter(
-              (v) => painters[v] === "gem",
-            ).length,
-        )
-        .reduce((a, n) => a + n, 0);
-      return `${play.left}: ${gems}`;
-    }
-    const { par, target, dealt } = board;
-    const least = par === null ? "" : ` (min ${par})`;
-    const aim = target === null ? "" : ` (target ${target})`;
-    const limit =
-      play.limit === undefined
-        ? ""
-        : ` (limit ${(dealt as Record<string, number>)[play.limit]})`;
-    const score =
-      play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
-    return `Moves: ${count}${least}${aim}${limit}${score}`;
-  };
-  /** How much of a network is lit, as the status bar says it. */
-  const powered = (s: State): string => {
-    if (!("network" in play.draw) || module.network === undefined) return "";
-    const lit = module.network.lit(s.position, spaceOf(s), s.board.dealt);
-    return `   ${play.draw.network.count}: ${lit.length}/${s.board.w * s.board.h}`;
-  };
+  const { moveTime, newDrawState, ...painted } = lookFor(cx, blocks);
+  const unturned = unturnedOf(play);
   return {
     id,
     ...params,
@@ -669,62 +453,24 @@ export function positionParts<
     ...(unturned !== null || isList(play.size)
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),
-    newState(p, desc): State {
-      const { w, h } = p;
-      // A board's sizes, and the tables its solid's rolls fill.
-      const sizes = { ...p.sizes, ...rolledTables(play, p) };
-      const variations = variationsOf(p);
-      const sp = describedSpace(module.units, w, h);
-      const shuffles = play.shuffles === undefined ? 0 : shufflesOf(play.shuffles, p);
-      // The compiler holds `id` to write each of the position's layers, and
-      // all the board deals; a setting gives each size beyond the grid's.
-      const finished = () =>
-        module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
-      const bounds = () => module.valueBounds?.(sp, { ...sizes } as B) ?? {};
-      // The compiler holds a layer of colors to free values the ID writes.
-      if (
-        "colors" in play.draw &&
-        bounds()[play.draw.colors.layer][1] -
-          (play.draw.colors.empty === undefined ? 0 : 1) >=
-          MOST_COLORS
-      )
-        throw new Error(`position: more values than the ${MOST_COLORS} colors`);
-      const start = descValue(decodePosition(play.id, p, desc, finished, bounds));
-      const position = start.position as P;
-      return {
-        board: {
-          w,
-          h,
-          dealt: { ...sizes, ...start.dealt } as B,
-          variations,
-          par: start.par,
-          target: shuffles === 0 ? null : shuffles,
-        },
-        position,
-        count: 0,
-        carried: null,
-        slid: null,
-        block: null,
-        start: position,
-        waits: [],
-        via: [],
-      };
-    },
-    ...(play.losses === undefined ? input() : countingLosses(input())),
+    newState: newStateOf(module),
+    ...(play.losses === undefined
+      ? positionInput(cx)
+      : countingLosses(on, positionInput(cx))),
     // But for marks, arrows, blocks and a selection, a press has one
     // meaning, so a finger held still must not become the other button's.
     ...(play.waits === undefined &&
     !("slides" in gesture) &&
     !("block" in gesture) &&
-    selection === undefined
+    cx.selection === undefined
       ? { ignoresSecondaryButton: true }
       : {}),
     executeMove,
     status,
-    ...leaving,
-    ...placing,
-    ...drawn,
-    ...checked,
+    ...leavingOf(cx),
+    ...placingOf(cx, finished),
+    ...drawnOf(cx),
+    ...checkedOf(cx),
     callouts: positionCallouts(
       rulesOf,
       (s: State) => s.position,
@@ -735,7 +481,7 @@ export function positionParts<
       ...(unturned === null ? {} : { transposeParams: unturned }),
     },
     statusbarText: (s, ui) =>
-      `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
+      `${progress(cx, s)}${powered(cx, s)}${selectedText(cx, s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
     textFormat: (s) =>
       positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
     preferredTileSize: preferredTileOf(play.draw),
@@ -743,19 +489,7 @@ export function positionParts<
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>
       dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,
-    computeSize: (p: Size, tileSize: number) =>
-      "points" in play.draw
-        ? pointsSize(play.draw, p.w, tileSize)
-        : "tubes" in play.draw
-          ? tubesSize(p, tileSize)
-          : "cards" in play.draw
-            ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
-            : "tiling" in play.draw
-              ? // A tiled board's size is its params', which name the tiling.
-                tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
-              : "colors" in play.draw && play.draw.colors.bounds === "joined"
-                ? joinedSize(p, tileSize)
-                : positionSize(p, tileSize, inset),
+    computeSize: (p: Size, tileSize: number) => sizeOf(cx, inset, p, tileSize),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (from, to, dir, { settled }) =>
       settled === true
@@ -771,6 +505,409 @@ export function positionParts<
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;
+}
+
+/** How many cells are selected, and what the move they make would add to the
+ * score, as the status bar says them. */
+function selectedText<P extends Layers, M extends Named, B, D extends string>(
+  { play, on, selection }: PartsCx<P, M, B, D>,
+  s: PositionState<P, B>,
+  { selected }: PositionUi,
+): string {
+  const { gesture } = play;
+  const { rulesOf } = on;
+  if (!selected || selection === undefined || !("tap" in gesture)) return "";
+  const found = selectingAt(gesture, rulesOf, selection, s, selected.at);
+  const { score } = play;
+  if (found === null || score === undefined)
+    return `   Selected: ${selected.cells.length}`;
+  const gain = rulesOf(s).play(s.position, found.made)[score][0] - s.position[score][0];
+  return `   Selected: ${selected.cells.length} (${gain})`;
+}
+
+/** Where a board of cards lays its cards and a pick's buttons. */
+function cardsOn<P extends Layers, M extends Named, B, D extends string>(
+  { picking }: PartsCx<P, M, B, D>,
+  draw: CardsDraw,
+) {
+  return cardsGrid<PositionState<P, B>, PositionDrawState>((s) =>
+    cardsShape(draw, s.board.w * s.board.h, picking),
+  );
+}
+
+/** A tap's input is target verbs, as a block's is with keys of its own, and a
+ * held piece's and a line's are their own. */
+function positionInput<P extends Layers, M extends Named, B, D extends string>(
+  cx: PartsCx<P, M, B, D>,
+): PartsInput<P, M, B> {
+  const { play, on, cards } = cx;
+  const { gesture } = play;
+  const { rulesOf } = on;
+  if ("picks" in gesture) {
+    // The compiler holds a pick to a board of cards, which lays its buttons.
+    if (cards === null) throw new Error("position: a pick, and no cards");
+    return pickInput(gesture, rulesOf, cardsOn(cx, cards));
+  }
+  if ("carries" in gesture) return holdInput(gesture, on);
+  if ("aims" in gesture && on.tiledOf !== null)
+    return sideAimInput(gesture, rulesOf, on.tiledOf);
+  if ("aims" in gesture)
+    return aimInput(
+      gesture,
+      rulesOf,
+      "cells" in play.draw ? play.draw.cells.mover : null,
+    );
+  if ("lifts" in gesture) return liftInput(gesture, rulesOf);
+  if ("slides" in gesture) return slideInput(gesture, on);
+  if ("block" in gesture) return blockInput(gesture, rulesOf);
+  if ("puts" in gesture) {
+    // The compiler holds points to be put where they are drawn.
+    if (!("points" in play.draw)) throw new Error("position: a point, and none drawn");
+    return pointsInput<P, M, B, PositionDrawState>(gesture, play.draw);
+  }
+  return tapped(cx, gesture);
+}
+
+/** A tap's target verbs, waiting where the board waits, with the keys of its
+ * own beside them and its run over both. */
+function tapped<P extends Layers, M extends Named, B, D extends string>(
+  cx: PartsCx<P, M, B, D>,
+  tap: TapGesture,
+): PartsInput<P, M, B> {
+  const { play, on, selection, cards, paths } = cx;
+  const { rulesOf } = on;
+  type State = PositionState<P, B>;
+  const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(tap, rulesOf, {
+    ...(play.wrap === true ? { wrap: true } : {}),
+    ...(selection === undefined ? {} : { selection }),
+    ...(cards === null ? {} : { laidOut: cardsOn(cx, cards) }),
+  });
+  const { waits } = play;
+  const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
+  const played: PartsInput<P, M, B> =
+    waits === undefined || paths === null
+      ? { ...keys, ...playedByTargetVerbs(verbs) }
+      : { ...keys, ...waitInput(verbs, paths, waits, isLost) };
+  const mover = "cells" in play.draw ? play.draw.cells.mover : null;
+  const keyed =
+    tap.keys === undefined
+      ? played
+      : keysBeside(played, aimInput(tap.keys, rulesOf, mover));
+  if (tap.run === undefined) return keyed;
+  return runInput(keyed, tap.run, rulesOf, (s: State, at: Point, ui: PositionUi) => {
+    const made = verbs.primary.apply(s, at, ui);
+    return made !== null && made !== UI_UPDATE;
+  });
+}
+
+/** `own`, counting each move the player makes that loses the board. Undo and
+ * Redo make no move, so neither changes the count. */
+function countingLosses<P extends Layers, M extends Named, B, D extends string>(
+  { status, executeMove }: PartsCx<P, M, B, D>["on"],
+  own: PartsInput<P, M, B>,
+): PartsInput<P, M, B> {
+  return {
+    ...own,
+    newUi: (s) => ({ ...own.newUi(s), deaths: 0 }),
+    interpretMove(s, ui, ds, p, button) {
+      const made = own.interpretMove(s, ui, ds, p, button);
+      if (made !== null && made !== UI_UPDATE)
+        if (status(executeMove(s, made)) === "lost") ui.deaths = (ui.deaths ?? 0) + 1;
+      return made;
+    },
+    uiCodec: lossCodec,
+  };
+}
+
+/** How the tiles of a board drawn as tiles are turned, by its variations. */
+function turnedOnOf(play: PlayedPosition<Layers, unknown, unknown, string>["play"]) {
+  return (board: PositionBoard<unknown>) =>
+    "tiles" in play.draw
+      ? turnedOf(play.id, play.draw.tiles.layer, board.variations)
+      : null;
+}
+
+/** Why the board is never turned on its side, where it is not: a tiling's
+ * params turn it, or not, by its tiling. */
+function unturnedOf(play: PlayedPosition<Layers, unknown, unknown, string>["play"]) {
+  const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
+  return gated
+    ? GATED
+    : isList(play.size) && play.size.tiles === undefined
+      ? LISTED
+      : (play.noTranspose ?? null);
+}
+
+/** How the board is drawn, as its look is made. */
+function lookFor<P extends Layers, M extends Named, B, D extends string>(
+  { module, play, on, picking }: PartsCx<P, M, B, D>,
+  blocks: TurningBlocks | null,
+) {
+  const { gesture } = play;
+  const { status, spaceOf } = on;
+  const puts =
+    "puts" in gesture
+      ? ({ move }: { readonly move: unknown }) => {
+          const made = move as Readonly<Record<string, number | string>>;
+          if (made["move"] !== gesture.puts) return null;
+          const [x, y, d] = gesture.at.map((b) => made[b] as number);
+          return { point: made[gesture.point] as number, to: { x, y, d } };
+        }
+      : null;
+  const { waveSource } = module;
+  return lookOf(
+    play.draw,
+    "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
+    module.network,
+    blocks,
+    waveSource === undefined
+      ? null
+      : (board: PositionBoard<unknown>) =>
+          waveSource(describedSpace(module.units, board.w, board.h)),
+    // The look is type-erased, as the registry holds it.
+    (s) => status(s as PositionState<P, B>) === "lost",
+    (board) => on.rulesOnBoard(board as PositionBoard<B>),
+    picking === null
+      ? null
+      : {
+          gesture: picking,
+          rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
+        },
+    on.tiledOf,
+    puts,
+  );
+}
+
+/** On a board of paths, whether they cannot all leave, as it was dealt: so a
+ * lost board, which Undo brings back, is not one with no solution. Solve takes
+ * off those that are left. A path that leaves blocks nothing, so only a board
+ * that began with no solution has none in play. */
+function leavingOf<P extends Layers, M extends Named, B, D extends string>({
+  play,
+  on,
+  paths,
+}: PartsCx<P, M, B, D>): {
+  hasNoSolution?(s: PositionState<P, B>): boolean;
+  solve?(
+    start: PositionState<P, B>,
+    s: PositionState<P, B>,
+  ): SolveResult<PositionMove<M>>;
+} {
+  const { gesture } = play;
+  const { rulesOf } = on;
+  if (paths === null || !("along" in gesture)) return {};
+  return {
+    // With a mistake check, the load asks Solve instead.
+    ...(play.waits !== undefined
+      ? {}
+      : {
+          hasNoSolution: (s: PositionState<P, B>): boolean =>
+            leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+        }),
+    solve(_start: PositionState<P, B>, s: PositionState<P, B>) {
+      const line = leavingLine(gesture.move, paths, rulesOf(s), s.position);
+      return line === null
+        ? { ok: false, error: NO_SOLUTION }
+        : { ok: true, move: { line } };
+    },
+  };
+}
+
+/** On a board of points, whether its lines can be drawn with none crossing, by
+ * the planarity test, which is a proof. Solve places every point on such a
+ * drawing, turned the way round that is nearest the board. */
+function drawnOf<P extends Layers, M extends Named, B, D extends string>({
+  play,
+}: PartsCx<P, M, B, D>): {
+  hasNoSolution?(s: PositionState<P, B>): boolean;
+  solve?(
+    start: PositionState<P, B>,
+    s: PositionState<P, B>,
+    aux?: string,
+  ): SolveResult<PositionMove<M>>;
+} {
+  const { gesture } = play;
+  if (!("puts" in gesture && "points" in play.draw)) return {};
+  const draw = play.draw.points;
+  const [bx, by, bd] = gesture.at;
+  const layoutOf = (s: PositionState<P, B>, aux?: string) => {
+    const n = s.board.w;
+    const extent = extentOf(n, draw.density);
+    const joined = (s.board.dealt as Record<string, number[][]>)[draw.lines];
+    return solvedLayout(n, extent, linesOf(joined), aux);
+  };
+  return {
+    hasNoSolution: (s) => layoutOf(s) === null,
+    solve: (_start, s, aux) => {
+      const layout = layoutOf(s, aux);
+      if (layout === null) return { ok: false, error: NO_SOLUTION };
+      const extent = extentOf(s.board.w, draw.density);
+      const at = pointsOf(s.position, draw.at);
+      const line = closestOrientation(layout, at, extent).map(
+        ({ x, y, d }, i) =>
+          ({ move: gesture.puts, [gesture.point]: i, [bx]: x, [by]: y, [bd]: d }) as M &
+            PlayedMove<M>,
+      );
+      return { ok: true, move: { line } };
+    },
+  };
+}
+
+/** The Solve that places the board, checked as the move it makes is. */
+function placingOf<P extends Layers, M extends Named, B, D extends string>(
+  { play, on }: PartsCx<P, M, B, D>,
+  finished: ReturnType<typeof statedFinish<P, B>>,
+): {
+  solve?(
+    start: PositionState<P, B>,
+    s: PositionState<P, B>,
+    aux?: string,
+  ): SolveResult<PositionMove<M>>;
+} {
+  const { places } = play;
+  if (places === undefined) return {};
+  return {
+    solve(_start, s, aux) {
+      if (finished === null)
+        throw new Error("position: a board to place, and no finished one");
+      const layers = finished.of(s, aux);
+      if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
+      const place = Array.from(layers[places]);
+      return on.placed(s, place) === null
+        ? { ok: false, error: NO_SOLUTION }
+        : { ok: true, move: { place } };
+    },
+  };
+}
+
+/** The mistakes are the marks that are not so, and the move that made one
+ * takes it off. */
+function checkedOf<P extends Layers, M extends Named, B, D extends string>({
+  module,
+  play,
+  on,
+  paths,
+}: PartsCx<P, M, B, D>): {
+  findMistakes?(s: PositionState<P, B>): readonly Wait[];
+  clearMistakes?(s: PositionState<P, B>, mistakes: readonly Wait[]): readonly Wait[];
+} {
+  const { wayOut } = module;
+  if (play.waits === undefined || paths === null || wayOut === undefined) return {};
+  return {
+    findMistakes: (s) =>
+      falseWaits(paths, s.position, s.waits, (head) =>
+        wayOut(s.position, on.spaceOf(s), s.board.dealt, head),
+      ),
+    clearMistakes: (_s, mistakes) => mistakes,
+  };
+}
+
+/** How far the player is, as the status bar says it. */
+function progress<P extends Layers, M extends Named, B, D extends string>(
+  { play, paths }: PartsCx<P, M, B, D>,
+  { board, count, position }: PositionState<P, B>,
+): string {
+  if (play.left !== undefined && paths !== null)
+    return `${play.left} left: ${pathsLeft(paths, position)}`;
+  if (play.left !== undefined && "cells" in play.draw) {
+    const gems = play.draw.cells.layers
+      .map(
+        ({ layer, painters }) =>
+          Array.from(position[layer] as ArrayLike<number>).filter(
+            (v) => painters[v] === "gem",
+          ).length,
+      )
+      .reduce((a, n) => a + n, 0);
+    return `${play.left}: ${gems}`;
+  }
+  const { par, target, dealt } = board;
+  const least = par === null ? "" : ` (min ${par})`;
+  const aim = target === null ? "" : ` (target ${target})`;
+  const limit =
+    play.limit === undefined
+      ? ""
+      : ` (limit ${(dealt as Record<string, number>)[play.limit]})`;
+  const score = play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
+  return `Moves: ${count}${least}${aim}${limit}${score}`;
+}
+
+/** How much of a network is lit, as the status bar says it. */
+function powered<P extends Layers, M extends Named, B, D extends string>(
+  { module, play, on }: PartsCx<P, M, B, D>,
+  s: PositionState<P, B>,
+): string {
+  if (!("network" in play.draw) || module.network === undefined) return "";
+  const lit = module.network.lit(s.position, on.spaceOf(s), s.board.dealt);
+  return `   ${play.draw.network.count}: ${lit.length}/${s.board.w * s.board.h}`;
+}
+
+/** The state a board of `module` starts as, read off its params and desc. */
+function newStateOf<P extends Layers, M extends Named, B, D extends string>(
+  module: PlayedPosition<P, M, B, D>,
+) {
+  const { play } = module;
+  return (p: BoardParams, desc: string): PositionState<P, B> => {
+    const { w, h } = p;
+    // A board's sizes, and the tables its solid's rolls fill.
+    const sizes = { ...p.sizes, ...rolledTables(play, p) };
+    const variations = variationsOf(p);
+    const sp = describedSpace(module.units, w, h);
+    const shuffles = play.shuffles === undefined ? 0 : shufflesOf(play.shuffles, p);
+    // The compiler holds `id` to write each of the position's layers, and all
+    // the board deals; a setting gives each size beyond the grid's.
+    const finished = () =>
+      module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
+    const bounds = () => module.valueBounds?.(sp, { ...sizes } as B) ?? {};
+    // The compiler holds a layer of colors to free values the ID writes.
+    if (
+      "colors" in play.draw &&
+      bounds()[play.draw.colors.layer][1] -
+        (play.draw.colors.empty === undefined ? 0 : 1) >=
+        MOST_COLORS
+    )
+      throw new Error(`position: more values than the ${MOST_COLORS} colors`);
+    const start = descValue(decodePosition(play.id, p, desc, finished, bounds));
+    const position = start.position as P;
+    return {
+      board: {
+        w,
+        h,
+        dealt: { ...sizes, ...start.dealt } as B,
+        variations,
+        par: start.par,
+        target: shuffles === 0 ? null : shuffles,
+      },
+      position,
+      count: 0,
+      carried: null,
+      slid: null,
+      block: null,
+      start: position,
+      waits: [],
+      via: [],
+    };
+  };
+}
+
+/** The size of board `p` drawn at `tileSize`. */
+function sizeOf<P extends Layers, M extends Named, B, D extends string>(
+  { play, picking }: PartsCx<P, M, B, D>,
+  inset: ReturnType<typeof borderOf>,
+  p: Size,
+  tileSize: number,
+): Size {
+  return "points" in play.draw
+    ? pointsSize(play.draw, p.w, tileSize)
+    : "tubes" in play.draw
+      ? tubesSize(p, tileSize)
+      : "cards" in play.draw
+        ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
+        : "tiling" in play.draw
+          ? // A tiled board's size is its params', which name the tiling.
+            tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
+          : "colors" in play.draw && play.draw.colors.bounds === "joined"
+            ? joinedSize(p, tileSize)
+            : positionSize(p, tileSize, inset);
 }
 
 /** What a deal reads of a planning game's module: the rules, what is dealt

@@ -1,7 +1,10 @@
 ## Next
 
-Task 2.5: the length ratchet, from 617 toward 120 (2026-12-16: 103
-functions over 120, 49 over 200, 10 over 400; tests outside the rule).
+Task 2.5: the length ratchet, from 266 toward 120 (2026-12-16: 73
+functions over 120, 23 over 200, none over 400; tests outside the rule),
+then the parameter cap from 18 toward 6. A closure factory splits as a
+context record built once and module functions taking it; arguments past
+six go in a record.
 Complexity stops at 40 by the owner's word, with new code held to 25 by
 `scripts/checks/new-complexity.ts` (design.md); a split's parts obey it.
 Lint at the next value, split from the top, lower `maxLines` to the new

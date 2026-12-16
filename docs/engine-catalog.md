@@ -1245,8 +1245,8 @@ it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
 leaving the board there; and `one` where the answer is one loop or path, a loop
 finishing nothing where lines leave the board. walls the board gives are
 `play.walls`, drawn as bars and never on the rim. Counted lines straight from
-island to island are a board of spans (`play.spans`: `fill/spans-render.ts`,
-`spans-input.ts`), aimed by a drag between two islands. Squares linked into one
+island to island are a board of spans (`play.spans`: `fill/spans-render.ts` with its pieces in
+`spans-draw.ts`, `spans-input.ts`), aimed by a drag between two islands. Squares linked into one
 numbered sequence are a board of chains (`play.follow`: `fill/follow.ts`, its
 numbers and letters; `follow-input.ts`, `follow-render.ts`), linked by a drag
 from one square to another. Lines between numbered discs,

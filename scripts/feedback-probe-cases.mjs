@@ -1129,25 +1129,25 @@ export const MODULES = [
         replace: "titles.get(params.encodeParams(play.boards.map(paramsOf)[0], true))",
       },
       {
-        within: "positionParts",
+        within: "unturnedOf",
         why: "a tiling's grid of squares is never turned, as a list is",
         find: "isList(play.size) && play.size.tiles === undefined",
         replace: "isList(play.size)",
       },
       {
-        within: "positionParts",
+        within: "unturnedOf",
         why: "a list of places is turned on its side as a grid is",
         find: "? LISTED",
         replace: "? null",
       },
       {
-        within: "positionParts",
+        within: "newStateOf",
         why: "a board that was not shuffled has a target of 0",
         find: "shuffles === 0 ? null : shuffles",
         replace: "shuffles",
       },
       {
-        within: "positionParts",
+        within: "leavingOf",
         why: "Solve takes off the paths of the board as dealt, not those left",
         find: "leavingLine(gesture.move, paths, rulesOf(s), s.position)",
         replace: "leavingLine(gesture.move, paths, rulesOf(s), s.start)",
@@ -1159,13 +1159,13 @@ export const MODULES = [
         replace: "planned.solve ?? parts.solve;",
       },
       {
-        within: "positionParts",
+        within: "progress",
         why: "the score the moves add to goes unsaid",
         find: 'play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;',
         replace: '"";',
       },
       {
-        within: "positionParts",
+        within: "selectedText",
         why: "what the selected cells would score goes unsaid",
         find: "return `   Selected: ${selected.cells.length} (${gain})`;",
         replace: "return `   Selected: ${selected.cells.length}`;",
@@ -1183,7 +1183,7 @@ export const MODULES = [
         replace: "const moves = line.length;",
       },
       {
-        within: "positionParts",
+        within: "progress",
         why: "the limit the desc writes is not said",
         find: "return `Moves: ${count}${least}${aim}${limit}${score}`;",
         replace: "return `Moves: ${count}${least}${aim}${score}`;",
@@ -4952,13 +4952,13 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "hideOf",
+        within: "ranked",
         why: "a tier's order is read as the lowest tier's",
-        find: "list.at[u[0] - offsets[k]], p.diff);",
+        find: "list.at[u[0] - offsets[k]], cx.p.diff);",
         replace: "list.at[u[0] - offsets[k]], 0);",
       },
       {
-        within: "hideOf",
+        within: "groupsOf",
         why: "a set of clues is never tried together",
         find: "if (group.size > u.length) out.push([...group].sort(byIndex));",
         replace: "if (group.size < 0) out.push([...group].sort(byIndex));",
@@ -5265,7 +5265,7 @@ export const MODULES = [
     testedVia: "src/engine/fill/render.ts",
     cases: [
       {
-        within: "fillSetup",
+        within: "clueKindsOf",
         why: "the kind drawn as frames is drawn as a number too",
         find: "(k) => k !== framed,",
         replace: "() => true,",
@@ -5287,43 +5287,43 @@ export const MODULES = [
         replace: ": {}),",
       },
       {
-        within: "fillHint",
+        within: "lineAt.struck",
         why: "a square a line runs to is asked for its mark",
-        find: "lineAt(module.play ?? {}, spaceOf(module, b), grid, c)",
+        find: "lineAt(play ?? {}, spaceOf(module, b), grid, c)",
         replace: "false",
       },
       {
-        within: "fillHint",
+        within: "doneOf",
         why: "a plan ends on a board whose claim's wall, read as none, the board still draws",
         find: ": board.values[c] !== 0",
         replace: ": false",
       },
       {
-        within: "fillHint",
+        within: "unseenOf.unseen",
         why: "opening a wall the board draws is taken as no step where a claim reads it as none",
         find: "b.values[f.at] === 0 &&",
         replace: "true &&",
       },
       {
-        within: "fillHint",
+        within: "unseenOf.unseen",
         why: "a step only opening a walled region the board fills already is asked for",
         find: "b.values[f.at] === 0 && heldValues(module, b, grid)[f.at] === f.value",
         replace: "false",
       },
       {
-        within: "fillHint",
+        within: "unseenOf.unseen",
         why: "a step asks for crosses the domino it lays clears",
         find: "besideAlone(spaceOf(module, b), after, alone, f.at)",
         replace: "false",
       },
       {
-        within: "fillHint",
+        within: "unseenOf.unseen",
         why: "a step asks for crosses the lines it draws settle",
         find: "f.value === module.play.secondary &&",
         replace: "false &&",
       },
       {
-        within: "fillHint",
+        within: "notThePlayers",
         why: "a domino that clears a cross beside it is judged off its own step",
         find: "b.values[e] === 0 &&\n",
         replace: "false &&\n",
@@ -5341,7 +5341,7 @@ export const MODULES = [
         replace: "const name = [...words, ...signs, ...numerals];",
       },
       {
-        within: "fillHint",
+        within: "showsOf",
         why: "a square is named by its first clue's numeral where its kinds say words",
         find: "if (said === undefined) return values[0]?.v ?? -1;",
         replace: "return values[0]?.v ?? -1;",
@@ -5589,13 +5589,13 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "fillRender",
+        within: "redraw",
         why: "a claim drag under way draws the board as it was, not as the drag would leave it",
         find: "ui.claim?.dragged === true ||",
         replace: "false ||",
       },
       {
-        within: "fillRender",
+        within: "redraw",
         why: "an arrow drag under way draws the board as it was, not as the drag would leave it",
         find: "ui.aim?.dragged === true ||",
         replace: "false ||",
@@ -5713,45 +5713,45 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "claimInput",
+        within: "drawn",
         why: "a box round no clue, or two, is drawn open inside",
         find: "if (ia && iz) into.set(e, held === 1 ? none : 0);",
         replace: "if (ia && iz) into.set(e, none);",
       },
       {
-        within: "claimInput",
+        within: "resized",
         why: "a resize takes up a wall its claim shares with another",
         find: "else if ((ia && !held(z)) || (iz && !held(a))) into.set(e, 0);",
         replace: "else if (ia || iz) into.set(e, 0);",
       },
       {
-        within: "claimInput",
+        within: "pending",
         why: "a right drag clears the box's sides as well as its inside",
-        find: `          inBox(box, a % b.w, Math.floor(a / b.w)) &&
-          inBox(box, z % b.w, Math.floor(z / b.w))`,
-        replace: `          inBox(box, a % b.w, Math.floor(a / b.w)) ||
-          inBox(box, z % b.w, Math.floor(z / b.w))`,
+        find: `        inBox(box, a % b.w, Math.floor(a / b.w)) &&
+        inBox(box, z % b.w, Math.floor(z / b.w))`,
+        replace: `        inBox(box, a % b.w, Math.floor(a / b.w)) ||
+        inBox(box, z % b.w, Math.floor(z / b.w))`,
       },
       {
-        within: "claimInput",
+        within: "resizeBox",
         why: "a resize grows over another claim",
         find: "cd.box = tries.find(free) ?? cd.box;",
         replace: "cd.box = tries[0];",
       },
       {
-        within: "claimInput",
+        within: "moveTo",
         why: "a drag is taken as a click, as it never leaves its press",
         find: "if (ex !== cd.sx || ey !== cd.sy) cd.dragged = true;",
         replace: "",
       },
       {
-        within: "claimInput",
+        within: "keyboard",
         why: "an arrow moves a keyboard drag's far end half a square",
         find: "ui.cursor.x + 2 * delta.dx",
         replace: "ui.cursor.x + delta.dx",
       },
       {
-        within: "claimInput",
+        within: "gesture",
         why: "the hint's drag is refused, and its step played as clicks",
         find: "? [drag(from, to)] : null;",
         replace: "? null : null;",
@@ -6974,13 +6974,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "fillInput",
-        why: "a square a line runs to is marked to hold none",
-        find: "if (v === secondary && play.lines !== undefined && holdsLine(module, b, s))",
-        replace: "if (false)",
-      },
-      {
-        within: "fillInput",
+        within: "buttonsCx",
         why: "a right press in a square marks the edge nearest it",
         find: "squared.secondaryAim",
         replace: "((_s: unknown, _d: unknown, p: Point) => p)",
@@ -6990,12 +6984,6 @@ export const MODULES = [
         why: "a punctuation key places nothing",
         find: ": /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);",
         replace: ': letterKey(k === "/" ? "Q" : k);',
-      },
-      {
-        within: "fillInput",
-        why: "swapped buttons still do their own clicks",
-        find: "(ui.buttonsSwapped === true ? theirs : own)(b, t)",
-        replace: "own(b, t)",
       },
     ],
   },
@@ -7389,7 +7377,7 @@ export const MODULES = [
     testedVia: "src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts",
     cases: [
       {
-        within: "describedFiringHint",
+        within: "spelled",
         why: "a step's words are not the reference aid's keys, so none is marked",
         find: "w.toLowerCase(),",
         replace: "w,",
@@ -7660,25 +7648,25 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
-        within: "turningInput",
+        within: "noteEdge",
         why: "a wall and the grid's edge take a note",
         find: "wallsOf(module, b)[i] & dir",
         replace: "false",
       },
       {
-        within: "turningInput",
+        within: "jumble",
         why: "a jumble turns a locked square",
         find: "if (lockedAt(b, i)) continue;",
         replace: "",
       },
       {
-        within: "turningInput",
+        within: "moveView",
         why: "a board that does not wrap scrolls",
         find: "if (shift && !wraps) return null;",
         replace: "",
       },
       {
-        within: "turningInput",
+        within: "gestureOf",
         why: "a hint's lock is gestured as if notes mode were off",
         find: "notesOn: ui.pencilMode ?? false,",
         replace: "notesOn: false,",
@@ -7768,7 +7756,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spansRender",
+        within: "islandLook",
         why: "a satisfied island is lifted against the preference",
         find: "ui.satisfied !== false && ",
         replace: "",
@@ -7780,7 +7768,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spansRender",
+        within: "lineLook",
         why: "a limit is not written",
         find: "limit: limit > 0 && limit < most ? limit : 0,",
         replace: "limit: 0,",
@@ -7828,7 +7816,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spansRender",
+        within: "drawOpen",
         why: "the line a step asks about is not ringed",
         find: "if (look === null || !look.ringed) continue;",
         replace: "if (look === null || !look.locked) continue;",
@@ -7929,13 +7917,13 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
-        within: "sequenceHint",
+        within: "followRun",
         why: "a run the plan began is not carried on",
         find: "if (!run || run.lo === run.hi) return [];",
         replace: "return [];",
       },
       {
-        within: "sequenceHint",
+        within: "keepSequenceTrack",
         why: "a run placed a number at a time is taken as off the plan",
         find: 'return "onTrack";',
         replace: 'return "off";',
@@ -7984,9 +7972,9 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
-        within: "hideOf",
+        within: "keptOf",
         why: "a kept clue's orbit is hidden while it stays",
-        find: "for (const j of orbitClues(list, i) ?? []) out.add(j);",
+        find: "for (const j of orbitClues(cx, list, i) ?? []) out.add(j);",
         replace: "",
       },
     ],
@@ -8114,7 +8102,7 @@ export const MODULES = [
         replace: "i++;",
       },
       {
-        within: "tilingWalk",
+        within: "citing",
         why: "a corner's count cites no corner it was taken over",
         find: "for (const a of witness.corners) bits.push([a, bound]);",
         replace: "",
@@ -8276,10 +8264,10 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "hideOf",
+        within: "hiddenFrom",
         why: "a tiling is hidden from at the lowest tier first",
-        find: 'const askedFirst = cx.tiling !== undefined || deal.hideFrom === "askedTier";',
-        replace: 'const askedFirst = deal.hideFrom === "askedTier";',
+        find: 'const askedFirst = cx.tiling !== undefined || cx.deal.hideFrom === "askedTier";',
+        replace: 'const askedFirst = cx.deal.hideFrom === "askedTier";',
       },
     ],
   },
@@ -8749,10 +8737,10 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
     cases: [
       {
-        within: "numberInput",
+        within: "typeInto",
         why: "a value typed beside rows is placed, which the board refuses",
-        find: "writesRows(module) &&\n      !pencil &&",
-        replace: "writesRows(module) &&\n      pencil &&",
+        find: "writesRows(module) &&\n    !pencil &&",
+        replace: "writesRows(module) &&\n    pencil &&",
       },
     ],
   },
@@ -8761,28 +8749,28 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
     cases: [
       {
-        within: "rowPlay",
+        within: "rowsChanged",
         why: "a held square comes back empty in the next row",
         find: "ui.holds[c] = !over && b.kept.includes(c);",
         replace: "ui.holds[c] = false;",
       },
       {
-        within: "rowPlay",
+        within: "broken",
         why: "a row that breaks a rule is sent",
         find: '.filter((v) => !v.rule.startsWith("clue."))',
         replace: ".filter(() => false)",
       },
       {
-        within: "rowPlay",
+        within: "submit",
         why: "the row move forgets which squares are held",
         find: "kept: ui.holds.flatMap((h, c) => (h ? [c] : [])),",
         replace: "kept: [],",
       },
       {
-        within: "rowPlay",
+        within: "pressAt",
         why: "a tap on a square below leaves typing on the row",
-        find: "ui.pencilMode = true;\n      return UI_UPDATE;",
-        replace: "ui.pencilMode = false;\n      return UI_UPDATE;",
+        find: "ui.pencilMode = true;\n    return UI_UPDATE;",
+        replace: "ui.pencilMode = false;\n    return UI_UPDATE;",
       },
     ],
   },
@@ -8795,22 +8783,22 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "rowRender",
+        within: "answered",
         why: "a finished board's grid does not show the answer",
         find: ": { ...b, values: Int16Array.from(b.held), pencil: null };",
         replace: ": b;",
       },
       {
-        within: "rowRender",
+        within: "paintScore",
         why: "every scored value is a light peg",
         find: "const peg = i < exact ? 0 : i < total ? 1 : null;",
         replace: "const peg = i < total ? 1 : null;",
       },
       {
-        within: "rowRender",
+        within: "canvasOf",
         why: "the board is no taller for the rows it takes",
-        find: "return { w: inner.w + more.w, h: inner.h + more.h };",
-        replace: "return { w: inner.w + more.w, h: inner.h };",
+        find: "h: inner.h + bandOf(rx, ts, limit),",
+        replace: "h: inner.h,",
       },
     ],
   },
@@ -8837,9 +8825,9 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
     cases: [
       {
-        within: "rowPlay",
+        within: "typeKey",
         why: "a letter past a full row reaches the app's shortcuts",
-        find: "return keyboard ? UI_UPDATE : null;",
+        find: "return cx.keyboard ? UI_UPDATE : null;",
         replace: "return null;",
       },
     ],
@@ -8852,7 +8840,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "rowRender",
+        within: "keyStatusOf.writtenRows",
         why: "a key shows its last mark and not its best",
         find: "best.set(v, Math.max(best.get(v) ?? ABSENT, records[placed][r][x]));",
         replace: "best.set(v, records[placed][r][x]);",
@@ -8876,7 +8864,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/wording/wording.compiled.ts"],
     cases: [
       {
-        within: "rowPlay",
+        within: "refusal",
         why: "a refused row is not spelled out in the words refusing it",
         find: 'replace("{row}", () => entries.map(draw).join(""));',
         replace: 'replace("{row}", "");',
@@ -8904,6 +8892,23 @@ export const MODULES = [
         why: "the look-ahead is skipped and a word is left unfound in the rows",
         find: "if (among.length > SEARCH_AMONG) return best();",
         replace: "if (among.length > 0) return best();",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/button-verbs.ts",
+    cases: [
+      {
+        within: "squareSet",
+        why: "a square a line runs to is marked to hold none",
+        find: "if (v === play.secondary && play.lines !== undefined && holdsLine(module, b, s))",
+        replace: "if (false)",
+      },
+      {
+        within: "clicking",
+        why: "swapped buttons still do their own clicks",
+        find: "(ui.buttonsSwapped === true ? theirs : own)(b, t)",
+        replace: "own(b, t)",
       },
     ],
   },

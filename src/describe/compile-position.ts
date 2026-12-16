@@ -472,8 +472,6 @@ export function compilePlanning(
   if (layers.length === 0)
     throw new CompileError(`${json.game}: a position has a layer`);
   const used = new Set<string>();
-  const relations = Object.keys(d.space.relations ?? {});
-  const tables = Object.entries(d.space.tables ?? {});
   const grid = d.space.grid ?? null;
   if ((grid === null) === (d.space.cells === undefined))
     throw new CompileError(`${json.game}: a space is a grid or cells, one of them`);
@@ -482,15 +480,128 @@ export function compilePlanning(
     (d.space.cells === undefined || d.play === undefined)
   )
     throw new CompileError(`${json.game}: tiles lay out the cells of a list board`);
-  const elemOf = (s: "cell" | "face" | "num"): Sort =>
-    s === "num" ? { k: "num" } : { k: "elem", e: s };
   for (const [l, layer] of Object.entries(d.position))
     if (layer.over === "faces" && d.space.faces === undefined)
       throw new CompileError(`${json.game}: ${l} is over faces, which the space lacks`);
+  const env = planningEnv(json, d, used);
+  const moves = applied.moves.map((m) => compileMove(m, layers, json.game, env));
+  const finished = formulas("finished", applied.finish, "all", json.game, env);
+  const lost = formulas(
+    "lost",
+    (d.lose ?? []).map((src) => ({ src, on: null })),
+    "any",
+    json.game,
+    env,
+  );
+  for (const { id } of applied.deadEnds)
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(id))
+      throw new CompileError(`${json.game}: claim id ${id} is not a plain name`);
+  const claims = claimPredicates(applied.deadEnds, json.game, env);
+  const witnesses = claimWitnesses(applied.deadEnds, json.game, env);
+  // A press that selects reads what it selects as a view.
+  const selects = pressSelections(json, env);
+  const viewNames = viewNamesOf(json, d, selects);
+  const views = viewFunctions(viewNames, json.game, env);
+  const viewText = views.join("\n");
+  const pointed = calloutsBlock(
+    json,
+    env,
+    ["p: Position", "sp: GridSpace", "cl: Dealt"],
+    (e) => e,
+  );
+  const steps = stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src));
+  const settings = positionSettings(json, env);
+  const turning = turningOf(applied);
+  const planned = [
+    ...finishedBlock(applied, env),
+    ...positionHintBlock(applied, moves, steps, env, stepVoice),
+  ];
+  const dealing = [
+    ...networkBlock(applied, env),
+    ...positionDealBlock(applied, moves, settings, turning, env),
+  ];
+  const weighed = positionWeighsBlock(d, moves, env);
+  const bounded = [...valueBoundsBlock(applied, env), ...waveSourceBlock(applied, env)];
+  const viewTypes = viewNames.map((name) => {
+    const n = (env.defs.get(name)?.params.length ?? 1) - 1;
+    const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
+    return `  readonly ${name}: (p: Position${args}) => number[];`;
+  });
+  // A lost position has no moves: it can only be undone.
+  const loses = (d.lose ?? []).length > 0;
+  const ids = applied.deadEnds.map((c) => JSON.stringify(c.id));
+  const sizes = [...env.sizes.read].sort();
+  const inner = rulesBody(moves, finished, lost, {
+    ids,
+    loses,
+    called: pointed.length > 0,
+  });
+  const runtimeNames = [
+    ...(pointed.length === 0 ? [] : ["type CalloutMarks"]),
+    "type GridSpace",
+    ...[...used].sort(),
+  ];
+  return `${[
+    HEADER(source),
+    "",
+    `import { ${runtimeNames.join(", ")} } from "${runtime}";`,
+    `import type { PositionRules${dealing.length === 0 ? "" : ", RelationDeal"} } from "${positionRuntime}";`,
+    "",
+    "/** The space's units, for `describedSpace`: the description's. */",
+    `export const units: readonly string[] = ${JSON.stringify(d.space.units)};`,
+    "",
+    ...planningTypes(d, layers, sizes, moves),
+    ...stepsBlock(steps, [], null, stepVoice),
+    ...planned,
+    ...dealing,
+    ...bounded,
+    ...claimsText(ids, claims, witnesses),
+    ...(viewNames.length === 0
+      ? []
+      : [
+          "/** The definitions the game reads beside the rules, each giving the",
+          " * cells it holds of for values of its other parameters. */",
+          `export function views(${param("sp", viewText)}: GridSpace, ${param("cl", viewText)}: Dealt, ${param("variations", viewText)}: readonly string[]): {`,
+          ...viewTypes,
+          "} {",
+          "  return {",
+          ...views,
+          "  };",
+          "}",
+          "",
+        ]),
+    ...selects.flatMap((name) => [
+      "/** The cells a press on `s` selects. */",
+      `export const selection = (p: Position, sp: GridSpace, cl: Dealt, variations: readonly string[], s: number): readonly number[] => views(sp, cl, variations).${name}(p, s);`,
+      "",
+    ]),
+    ...pointed,
+    ...positionPlayBlock(json, d, moves, settings, turning),
+    ...weighed,
+    "/** The rules on one board: its grid, what it deals, and the variations it",
+    " * has on. */",
+    `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,
+    ...inner,
+    "}",
+  ].join("\n")}\n`;
+}
+
+/** The environment a planning game's formulas compile in, as its description
+ * starts it. */
+function planningEnv(
+  json: PlanningJson,
+  d: PlanningApplied["json"],
+  used: Set<string>,
+): Env {
+  const relations = Object.keys(d.space.relations ?? {});
+  const tables = Object.entries(d.space.tables ?? {});
+  const grid = d.space.grid ?? null;
+  const elemOf = (s: "cell" | "face" | "num"): Sort =>
+    s === "num" ? { k: "num" } : { k: "elem", e: s };
   // A grid whose sides are sums of sizes names no size as its own.
   const summed =
     grid !== null && [grid.w, grid.h].some((side) => !(sumTerms(side)?.length === 1));
-  const env: Env = {
+  return {
     defs: parseDefinitions(json.game, d.define ?? {}),
     breaks: { of: new Map(), sorts: new Map() },
     clues: new Map(),
@@ -547,60 +658,29 @@ export function compilePlanning(
     supposed: [],
     kept: null,
   };
-  const moves = applied.moves.map((m) => compileMove(m, layers, json.game, env));
-  const finished = formulas("finished", applied.finish, "all", json.game, env);
-  const lost = formulas(
-    "lost",
-    (d.lose ?? []).map((src) => ({ src, on: null })),
-    "any",
-    json.game,
-    env,
-  );
-  for (const { id } of applied.deadEnds)
-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(id))
-      throw new CompileError(`${json.game}: claim id ${id} is not a plain name`);
-  const claims = claimPredicates(applied.deadEnds, json.game, env);
-  const claimText = claims.join("\n");
-  const witnesses = claimWitnesses(applied.deadEnds, json.game, env);
-  const witnessText = witnesses.join("\n");
-  // A press that selects reads what it selects as a view.
-  const selects = pressSelections(json, env);
-  const viewNames = viewNamesOf(json, d, selects);
-  const views = viewFunctions(viewNames, json.game, env);
-  const viewText = views.join("\n");
-  const pointed = calloutsBlock(
-    json,
-    env,
-    ["p: Position", "sp: GridSpace", "cl: Dealt"],
-    (e) => e,
-  );
-  const steps = stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src));
-  const settings = positionSettings(json, env);
-  const turning = turningOf(applied);
-  const planned = [
-    ...finishedBlock(applied, env),
-    ...positionHintBlock(applied, moves, steps, env, stepVoice),
-  ];
-  const dealing = [
-    ...networkBlock(applied, env),
-    ...positionDealBlock(applied, moves, settings, turning, env),
-  ];
-  const weighed = positionWeighsBlock(d, moves, env);
-  const bounded = [...valueBoundsBlock(applied, env), ...waveSourceBlock(applied, env)];
-  const viewTypes = viewNames.map((name) => {
-    const n = (env.defs.get(name)?.params.length ?? 1) - 1;
-    const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
-    return `  readonly ${name}: (p: Position${args}) => number[];`;
-  });
-  // A lost position has no moves: it can only be undone.
-  const loses = (d.lose ?? []).length > 0;
-  const ids = applied.deadEnds.map((c) => JSON.stringify(c.id));
-  const sizes = [...env.sizes.read].sort();
+}
+
+/** The body of `rules`: each move's functions, the finished and lost tests,
+ * the dead-end claims, and the rules they make. */
+function rulesBody(
+  moves: readonly CompiledMove[],
+  finished: readonly string[],
+  lost: readonly string[],
+  {
+    ids,
+    loses,
+    called,
+  }: {
+    readonly ids: readonly string[];
+    readonly loses: boolean;
+    readonly called: boolean;
+  },
+): string[] {
   const dispatch = (fn: "Legal" | "Play", args: string): string[] =>
     moves.map(
       (m) => `        case ${JSON.stringify(m.name)}: return ${m.name}${fn}(${args});`,
     );
-  const inner = [
+  return [
     ...moves.flatMap((m) => [...m.enumerate, "", ...m.legal, "", ...m.play, ""]),
     ...finished,
     "",
@@ -647,25 +727,24 @@ export function compilePlanning(
     ids.length === 0
       ? "    witnesses: () => [],"
       : "    witnesses: (id, p) => at[id](p),",
-    pointed.length === 0
+    !called
       ? "    callouts: () => ({ w: 0, stated: [], found: [] }),"
       : "    callouts: (p) => ({ w: sp.w, stated: CALLOUTS, found: callouts(p, sp, cl, variations) }),",
     "  };",
   ];
-  const runtimeNames = [
-    ...(pointed.length === 0 ? [] : ["type CalloutMarks"]),
-    "type GridSpace",
-    ...[...used].sort(),
-  ];
-  return `${[
-    HEADER(source),
-    "",
-    `import { ${runtimeNames.join(", ")} } from "${runtime}";`,
-    `import type { PositionRules${dealing.length === 0 ? "" : ", RelationDeal"} } from "${positionRuntime}";`,
-    "",
-    "/** The space's units, for `describedSpace`: the description's. */",
-    `export const units: readonly string[] = ${JSON.stringify(d.space.units)};`,
-    "",
+}
+
+/** The types of a planning game's module: its layers, a position, what it
+ * deals and a move. */
+function planningTypes(
+  d: PlanningApplied["json"],
+  layers: readonly string[],
+  sizes: readonly string[],
+  moves: readonly CompiledMove[],
+): string[] {
+  const relations = Object.keys(d.space.relations ?? {});
+  const tables = Object.entries(d.space.tables ?? {});
+  return [
     "/** The position's layers, in the description's order. */",
     `export const layers = ${JSON.stringify(layers)} as const;`,
     "",
@@ -697,10 +776,19 @@ export function compilePlanning(
     "/** A move: its name and its binding. */",
     `export type Move = ${moves.map((m) => `${capitalized(m.name)}Move`).join(" | ")};`,
     "",
-    ...stepsBlock(steps, [], null, stepVoice),
-    ...planned,
-    ...dealing,
-    ...bounded,
+  ];
+}
+
+/** The dead-end claims as a module states them: their ids in the order
+ * `deadEnd` tries them, each claim alone, and the cells each holds of. */
+function claimsText(
+  ids: readonly string[],
+  claims: readonly string[],
+  witnesses: readonly string[],
+): string[] {
+  const claimText = claims.join("\n");
+  const witnessText = witnesses.join("\n");
+  return [
     "/** The description's dead-end claims, by id. */",
     `export type DeadEndId = ${ids.length === 0 ? "never" : ids.join(" | ")};`,
     "",
@@ -723,32 +811,5 @@ export function compilePlanning(
     "  };",
     "}",
     "",
-    ...(viewNames.length === 0
-      ? []
-      : [
-          "/** The definitions the game reads beside the rules, each giving the",
-          " * cells it holds of for values of its other parameters. */",
-          `export function views(${param("sp", viewText)}: GridSpace, ${param("cl", viewText)}: Dealt, ${param("variations", viewText)}: readonly string[]): {`,
-          ...viewTypes,
-          "} {",
-          "  return {",
-          ...views,
-          "  };",
-          "}",
-          "",
-        ]),
-    ...selects.flatMap((name) => [
-      "/** The cells a press on `s` selects. */",
-      `export const selection = (p: Position, sp: GridSpace, cl: Dealt, variations: readonly string[], s: number): readonly number[] => views(sp, cl, variations).${name}(p, s);`,
-      "",
-    ]),
-    ...pointed,
-    ...positionPlayBlock(json, d, moves, settings, turning),
-    ...weighed,
-    "/** The rules on one board: its grid, what it deals, and the variations it",
-    " * has on. */",
-    `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,
-    ...inner,
-    "}",
-  ].join("\n")}\n`;
+  ];
 }

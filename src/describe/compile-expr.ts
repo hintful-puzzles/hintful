@@ -784,6 +784,7 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
   }
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics dissolves this function's walk into a table per built-in, so it is not split here.
 export function bindingLoops(
   binders: readonly Binder[],
   scope: Scope,
@@ -792,6 +793,7 @@ export function bindingLoops(
   body: (scope: Scope) => void,
   descending = false,
 ): void {
+  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics dissolves this walk into a table per built-in, so it is not split here.
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics dissolves this walk into a table per built-in, so it is not split here.
   const walk = (i: number, sc: Scope): void => {
     if (i === binders.length) {
@@ -2994,6 +2996,7 @@ function cellRelationCall(
   return { code: `${read}[${c.code}]`, sort: setOf(elem("cell")) };
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics dissolves this function into a table per built-in, so it is not split here.
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics dissolves this function into a table per built-in, so it is not split here.
 function call(
   fn: string,

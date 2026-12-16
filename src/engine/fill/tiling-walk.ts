@@ -292,142 +292,15 @@ export function tilingWalk<C extends Clues<C>>(
       opposite: relation === 2,
     });
   });
-  const notes = new Map<number, Note>();
-  /** What each firing was found to cite, as it was asked what it cites. */
-  const chains = new Map<Taken, readonly Link[]>();
-  const witnesses = new Map<Taken, readonly Witness[]>();
-  const saidOf = (got: Taken, fact = 0): FiringSaid => {
-    const reason = got.reasons[fact] as { says: FiringSaid };
-    return reason.says;
-  };
-  const roleOf = (got: Taken): TilingRole | null => roles.get(techniqueOf(got)) ?? null;
-
-  /**
-   * The dots a firing reads, which a plan continues from: those of the face,
-   * dot or corner it is about, its terms `f`, `c` and `a`, and of what it
-   * decides. Not all it outlines: a loop's whole length, and the clues it
-   * would leave unmet, are evidence that a line would close it early, and no
-   * place the plan is working.
-   */
-  const reads = (got: Taken): number[] => {
-    const { facts } = got;
-    const out: number[] = [];
-    const terms = spokenOf<FiringSaid>(got)?.says?.terms ?? {};
-    const { f, c, a } = terms;
-    if (typeof f === "number") out.push(...sp.faceCells[f]);
-    if (typeof c === "number") out.push(c);
-    if (typeof a === "number") out.push(sp.angleCell[a]);
-    for (let i = 0; i < facts.length; i += 3) {
-      if (facts[i] === STRIKE_EDGE) out.push(sp.angleCell[facts[i + 1]]);
-      else if (facts[i] === PLACE)
-        out.push(sp.edgeEnds[2 * facts[i + 1]], sp.edgeEnds[2 * facts[i + 1] + 1]);
-    }
-    return out;
-  };
-
-  /** What fact `i` of a clue's count rests on: the clue's other edges round
-   * from the one decided, or from the corner narrowed. */
-  const countOf = (got: Taken, role: "bound" | "cornerCount", i: number): Witness => {
-    const said = saidOf(got, i);
-    const f = termOf(said, "f");
-    const size = sp.faceEdges[f].length;
-    const value = got.facts[3 * i + 2];
-    if (role === "bound") {
-      // Empty where the others already need every line, which counts the
-      // fewest; a line where they can hold one fewer, which counts the most.
-      const at = sp.faceEdges[f].indexOf(got.facts[3 * i + 1]);
-      return boundOf(
-        m,
-        f,
-        (at + 1) % size,
-        (at + size - 1) % size,
-        isLine(value) ? "max" : "min",
-        isLine,
-      );
-    }
-    // A corner's edges are the one into its place round the face and the one
-    // out of it.
-    const at = sp.faceAngles[f].indexOf(termOf(said, "a"));
-    return boundOf(
-      m,
-      f,
-      (at + 1) % size,
-      (at + size - 2) % size,
-      value === AT_MOST_A_LINE ? "min" : "max",
-      isLine,
-    );
-  };
-
-  // What a firing rests on: the corners its count or its dot reads, and the
-  // chain of relations it reads through, asked before its facts are made. A
-  // line is no premise: the player sees it.
-  const citing = (got: Taken): Reads | readonly Reads[] | null => {
-    const role = roleOf(got);
-    if (role === null) return null;
-    const said = saidOf(got);
-    const bits: [number, number][] = [];
-    let chain: readonly Link[] = [];
-    switch (role) {
-      case "bound": {
-        const witness = countOf(got, role, 0);
-        witnesses.set(got, [witness]);
-        const bound = isLine(got.facts[2]) ? AT_MOST_A_LINE : NEEDS_LINE;
-        for (const a of witness.corners) bits.push([a, bound]);
-        break;
-      }
-      case "cornerCount": {
-        // A strike each, each resting on its own count.
-        const each = got.reasons.map((_, i) => countOf(got, role, i));
-        witnesses.set(got, each);
-        return each.map((witness, i) => ({
-          cells: [],
-          edges: [],
-          edgeValues: witness.corners.map((a): [number, number] => [
-            a,
-            got.facts[3 * i + 2] === AT_MOST_A_LINE ? NEEDS_LINE : AT_MOST_A_LINE,
-          ]),
-        }));
-      }
-      case "settles":
-        // A line beside the one the corner takes, or the one it needs.
-        bits.push([
-          termOf(said, "a"),
-          isLine(got.facts[2]) ? NEEDS_LINE : AT_MOST_A_LINE,
-        ]);
-        break;
-      case "cornerAcross":
-        bits.push([termOf(said, "a"), NEEDS_LINE]);
-        break;
-      case "exit":
-      case "cornerOpposite":
-      case "pairFromCorner": {
-        const a = termOf(said, "a");
-        bits.push([a, NEEDS_LINE], [a, AT_MOST_A_LINE]);
-        break;
-      }
-      case "matching":
-      case "faceParity":
-      case "dotParity":
-      case "linkFace":
-      case "linkDot":
-      case "cornerFromPair":
-        chain = relations.path(termOf(said, "e"), termOf(said, "g"));
-        break;
-      case "related":
-        chain = relations.path(termOf(said, "from"), termOf(said, "e"));
-        break;
-      case "cornerAtDot":
-      case "pairAtFace":
-      case "pairAtDot":
-        return null;
-    }
-    chains.set(got, chain);
-    return {
-      cells: [],
-      edges: [],
-      edgeValues: bits,
-      relations: chain.map((l) => relationKey(l.edges[0], l.edges[1])),
-    };
+  const cx: TilingCx = {
+    sp,
+    m,
+    isLine,
+    roles,
+    relations,
+    notes: new Map(),
+    chains: new Map(),
+    witnesses: new Map(),
   };
 
   const ahead = new Set(reasoning.ahead ?? []);
@@ -435,10 +308,16 @@ export function tilingWalk<C extends Clues<C>>(
     ...entries.filter((e) => ahead.has(e.id)),
     ...entries.filter((e) => !ahead.has(e.id)),
   ];
-  const walk = ladderWalk(m, order, { ...capsOf(module, top), [TIERS]: top }, reads, {
-    citing,
-    ...(judging ? { aim: judging.aim } : {}),
-  });
+  const walk = ladderWalk(
+    m,
+    order,
+    { ...capsOf(module, top), [TIERS]: top },
+    (got) => reads(cx, got),
+    {
+      citing: (got) => citing(cx, got),
+      ...(judging ? { aim: judging.aim } : {}),
+    },
+  );
 
   const solved = (): boolean => {
     const values = decidedValues(module, board, m.grid);
@@ -458,89 +337,6 @@ export function tilingWalk<C extends Clues<C>>(
     };
   }
 
-  const noteOf = (got: Taken, i: number, id: number): Note => {
-    const at = got.facts[3 * i + 1];
-    const v = got.facts[3 * i + 2];
-    const said = saidOf(got, i);
-    const role = roleOf(got);
-    const chain = chains.get(got) ?? [];
-    const outline = outlineOf(said);
-    if (got.facts[3 * i] === RELATE) {
-      const why = ((): RelationWhy => {
-        switch (role) {
-          case "pairFromCorner":
-            return { kind: "exactlyOneAtCorner" };
-          case "pairAtFace":
-            return {
-              kind: "faceParity",
-              face: termOf(said, "f"),
-              clue: termOf(said, "n"),
-            };
-          case "pairAtDot":
-            return { kind: "dotParity", dot: termOf(said, "c") };
-          case "linkFace":
-            return {
-              kind: "faceLink",
-              face: termOf(said, "f"),
-              clue: termOf(said, "n"),
-              path: chain,
-            };
-          case "linkDot":
-            return { kind: "dotLink", dot: termOf(said, "c"), path: chain };
-          default:
-            throw new Error(`tiling hint: ${techniqueOf(got)} notes no pair`);
-        }
-      })();
-      return {
-        kind: "relation",
-        id,
-        edges: [at, v >> 2],
-        opposite: (v & 3) === 2,
-        why,
-        outline,
-      };
-    }
-    const why = ((): CornerWhy => {
-      switch (role) {
-        case "cornerAtDot":
-          return { kind: "atDot" };
-        case "cornerCount":
-          return {
-            kind: "clue",
-            face: termOf(said, "f"),
-            clue: termOf(said, "n"),
-            witness: (witnesses.get(got) as readonly Witness[])[i],
-          };
-        case "cornerAcross":
-          return { kind: "acrossTheDot" };
-        case "cornerOpposite":
-          return { kind: "exactlyOneAcross" };
-        case "cornerFromPair":
-          return { kind: "opposites", path: chain };
-        default:
-          throw new Error(`tiling hint: ${techniqueOf(got)} notes no corner`);
-      }
-    })();
-    const bound = v === AT_MOST_A_LINE ? AT_MOST_A_LINE : NEEDS_LINE;
-    return { kind: "corner", id, angle: at, bound, why, outline };
-  };
-
-  /** Keep the notes a firing takes, its facts from `first` in the graph on: a
-   * firing either draws lines or notes, never both. */
-  const keepNotes = (got: Taken, first: number, draws: boolean): void => {
-    for (let i = 0; i < got.facts.length / 3; i++) {
-      const kind = got.facts[3 * i];
-      const noting = kind === STRIKE_EDGE || kind === RELATE;
-      if (noting === draws)
-        throw new Error(`tiling hint: ${techniqueOf(got)} both draws lines and notes`);
-      if (!noting) continue;
-      const note = noteOf(got, i, first + i);
-      notes.set(note.id, note);
-      if (note.kind === "relation")
-        relations.add({ edges: note.edges, opposite: note.opposite });
-    }
-  };
-
   let contradiction = !ok;
   const next = (): TilingFiring | null => {
     for (;;) {
@@ -558,30 +354,273 @@ export function tilingWalk<C extends Clues<C>>(
       const technique = techniqueOf(got);
       const set: number[] = [];
       for (const e of sp.edges) if (m.grid[e] !== before[e]) set.push(e, m.grid[e]);
-      keepNotes(got, first, set.length > 0);
+      keepNotes(cx, got, first, set.length > 0);
       const firing = fired++;
       judging?.took(walk.graph, first, got.entry.name, set.length > 0);
       if (set.length === 0) continue;
       const said = saidOf(got);
       return {
         technique,
-        role: roleOf(got),
+        role: roleOf(cx, got),
         said,
         outline: outlineOf(said),
         set,
         firing,
         before,
-        chain: chains.get(got) ?? [],
-        witness: witnesses.get(got)?.[0] ?? null,
+        chain: cx.chains.get(got) ?? [],
+        witness: cx.witnesses.get(got)?.[0] ?? null,
       };
     }
   };
 
   return {
     graph: walk.graph,
-    notes,
+    notes: cx.notes,
     space: sp,
     next,
     contradiction: () => contradiction,
   };
+}
+
+/** What a tiling's walk reads and keeps as it goes. */
+interface TilingCx {
+  readonly sp: GridSpace;
+  readonly m: CellMarks;
+  readonly isLine: (v: number) => boolean;
+  readonly roles: ReturnType<typeof rolesOf>;
+  readonly relations: Relations;
+  /** The notes the walk's firings made, by their facts' places. */
+  readonly notes: Map<number, Note>;
+  /** What each firing was found to cite, as it was asked what it cites. */
+  readonly chains: Map<Taken, readonly Link[]>;
+  readonly witnesses: Map<Taken, readonly Witness[]>;
+}
+
+function saidOf(got: Taken, fact = 0): FiringSaid {
+  const reason = got.reasons[fact] as { says: FiringSaid };
+  return reason.says;
+}
+
+function roleOf({ roles }: TilingCx, got: Taken): TilingRole | null {
+  return roles.get(techniqueOf(got)) ?? null;
+}
+
+/**
+ * The dots a firing reads, which a plan continues from: those of the face,
+ * dot or corner it is about, its terms `f`, `c` and `a`, and of what it
+ * decides. Not all it outlines: a loop's whole length, and the clues it
+ * would leave unmet, are evidence that a line would close it early, and no
+ * place the plan is working.
+ */
+function reads({ sp }: TilingCx, got: Taken): number[] {
+  const { facts } = got;
+  const out: number[] = [];
+  const terms = spokenOf<FiringSaid>(got)?.says?.terms ?? {};
+  const { f, c, a } = terms;
+  if (typeof f === "number") out.push(...sp.faceCells[f]);
+  if (typeof c === "number") out.push(c);
+  if (typeof a === "number") out.push(sp.angleCell[a]);
+  for (let i = 0; i < facts.length; i += 3) {
+    if (facts[i] === STRIKE_EDGE) out.push(sp.angleCell[facts[i + 1]]);
+    else if (facts[i] === PLACE)
+      out.push(sp.edgeEnds[2 * facts[i + 1]], sp.edgeEnds[2 * facts[i + 1] + 1]);
+  }
+  return out;
+}
+
+/** What fact `i` of a clue's count rests on: the clue's other edges round
+ * from the one decided, or from the corner narrowed. */
+function countOf(
+  cx: TilingCx,
+  got: Taken,
+  role: "bound" | "cornerCount",
+  i: number,
+): Witness {
+  const { sp, m, isLine } = cx;
+  const said = saidOf(got, i);
+  const f = termOf(said, "f");
+  const size = sp.faceEdges[f].length;
+  const value = got.facts[3 * i + 2];
+  if (role === "bound") {
+    // Empty where the others already need every line, which counts the
+    // fewest; a line where they can hold one fewer, which counts the most.
+    const at = sp.faceEdges[f].indexOf(got.facts[3 * i + 1]);
+    return boundOf(
+      m,
+      f,
+      (at + 1) % size,
+      (at + size - 1) % size,
+      isLine(value) ? "max" : "min",
+      isLine,
+    );
+  }
+  // A corner's edges are the one into its place round the face and the one
+  // out of it.
+  const at = sp.faceAngles[f].indexOf(termOf(said, "a"));
+  return boundOf(
+    m,
+    f,
+    (at + 1) % size,
+    (at + size - 2) % size,
+    value === AT_MOST_A_LINE ? "min" : "max",
+    isLine,
+  );
+}
+
+// What a firing rests on: the corners its count or its dot reads, and the
+// chain of relations it reads through, asked before its facts are made. A
+// line is no premise: the player sees it.
+function citing(cx: TilingCx, got: Taken): Reads | readonly Reads[] | null {
+  const { isLine, witnesses, chains, relations } = cx;
+  const role = roleOf(cx, got);
+  if (role === null) return null;
+  const said = saidOf(got);
+  const bits: [number, number][] = [];
+  let chain: readonly Link[] = [];
+  switch (role) {
+    case "bound": {
+      const witness = countOf(cx, got, role, 0);
+      witnesses.set(got, [witness]);
+      const bound = isLine(got.facts[2]) ? AT_MOST_A_LINE : NEEDS_LINE;
+      for (const a of witness.corners) bits.push([a, bound]);
+      break;
+    }
+    case "cornerCount": {
+      // A strike each, each resting on its own count.
+      const each = got.reasons.map((_, i) => countOf(cx, got, role, i));
+      witnesses.set(got, each);
+      return each.map((witness, i) => ({
+        cells: [],
+        edges: [],
+        edgeValues: witness.corners.map((a): [number, number] => [
+          a,
+          got.facts[3 * i + 2] === AT_MOST_A_LINE ? NEEDS_LINE : AT_MOST_A_LINE,
+        ]),
+      }));
+    }
+    case "settles":
+      // A line beside the one the corner takes, or the one it needs.
+      bits.push([
+        termOf(said, "a"),
+        isLine(got.facts[2]) ? NEEDS_LINE : AT_MOST_A_LINE,
+      ]);
+      break;
+    case "cornerAcross":
+      bits.push([termOf(said, "a"), NEEDS_LINE]);
+      break;
+    case "exit":
+    case "cornerOpposite":
+    case "pairFromCorner": {
+      const a = termOf(said, "a");
+      bits.push([a, NEEDS_LINE], [a, AT_MOST_A_LINE]);
+      break;
+    }
+    case "matching":
+    case "faceParity":
+    case "dotParity":
+    case "linkFace":
+    case "linkDot":
+    case "cornerFromPair":
+      chain = relations.path(termOf(said, "e"), termOf(said, "g"));
+      break;
+    case "related":
+      chain = relations.path(termOf(said, "from"), termOf(said, "e"));
+      break;
+    case "cornerAtDot":
+    case "pairAtFace":
+    case "pairAtDot":
+      return null;
+  }
+  chains.set(got, chain);
+  return {
+    cells: [],
+    edges: [],
+    edgeValues: bits,
+    relations: chain.map((l) => relationKey(l.edges[0], l.edges[1])),
+  };
+}
+
+function noteOf(cx: TilingCx, got: Taken, i: number, id: number): Note {
+  const { witnesses, chains } = cx;
+  const at = got.facts[3 * i + 1];
+  const v = got.facts[3 * i + 2];
+  const said = saidOf(got, i);
+  const role = roleOf(cx, got);
+  const chain = chains.get(got) ?? [];
+  const outline = outlineOf(said);
+  if (got.facts[3 * i] === RELATE) {
+    const why = ((): RelationWhy => {
+      switch (role) {
+        case "pairFromCorner":
+          return { kind: "exactlyOneAtCorner" };
+        case "pairAtFace":
+          return {
+            kind: "faceParity",
+            face: termOf(said, "f"),
+            clue: termOf(said, "n"),
+          };
+        case "pairAtDot":
+          return { kind: "dotParity", dot: termOf(said, "c") };
+        case "linkFace":
+          return {
+            kind: "faceLink",
+            face: termOf(said, "f"),
+            clue: termOf(said, "n"),
+            path: chain,
+          };
+        case "linkDot":
+          return { kind: "dotLink", dot: termOf(said, "c"), path: chain };
+        default:
+          throw new Error(`tiling hint: ${techniqueOf(got)} notes no pair`);
+      }
+    })();
+    return {
+      kind: "relation",
+      id,
+      edges: [at, v >> 2],
+      opposite: (v & 3) === 2,
+      why,
+      outline,
+    };
+  }
+  const why = ((): CornerWhy => {
+    switch (role) {
+      case "cornerAtDot":
+        return { kind: "atDot" };
+      case "cornerCount":
+        return {
+          kind: "clue",
+          face: termOf(said, "f"),
+          clue: termOf(said, "n"),
+          witness: (witnesses.get(got) as readonly Witness[])[i],
+        };
+      case "cornerAcross":
+        return { kind: "acrossTheDot" };
+      case "cornerOpposite":
+        return { kind: "exactlyOneAcross" };
+      case "cornerFromPair":
+        return { kind: "opposites", path: chain };
+      default:
+        throw new Error(`tiling hint: ${techniqueOf(got)} notes no corner`);
+    }
+  })();
+  const bound = v === AT_MOST_A_LINE ? AT_MOST_A_LINE : NEEDS_LINE;
+  return { kind: "corner", id, angle: at, bound, why, outline };
+}
+
+/** Keep the notes a firing takes, its facts from `first` in the graph on: a
+ * firing either draws lines or notes, never both. */
+function keepNotes(cx: TilingCx, got: Taken, first: number, draws: boolean): void {
+  const { notes, relations } = cx;
+  for (let i = 0; i < got.facts.length / 3; i++) {
+    const kind = got.facts[3 * i];
+    const noting = kind === STRIKE_EDGE || kind === RELATE;
+    if (noting === draws)
+      throw new Error(`tiling hint: ${techniqueOf(got)} both draws lines and notes`);
+    if (!noting) continue;
+    const note = noteOf(cx, got, i, first + i);
+    notes.set(note.id, note);
+    if (note.kind === "relation")
+      relations.add({ edges: note.edges, opposite: note.opposite });
+  }
 }

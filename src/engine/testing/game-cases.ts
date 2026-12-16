@@ -320,6 +320,14 @@ const SECTIONS = [
   "wordings",
 ] as const;
 
+/** A cases file as it is read: its path, where each node's line is, and the
+ * value names it declares. */
+interface CaseReader {
+  readonly path: string;
+  readonly lines: LineCounter;
+  readonly values: Record<string, number>;
+}
+
 /** Read `text`, the cases file at `path`. A malformed entry throws, naming
  * the file and the line. */
 export function parseGameCases(text: string, path: string): GameCases {
@@ -331,519 +339,562 @@ export function parseGameCases(text: string, path: string): GameCases {
     lineCounter: lines,
   });
   if (doc.errors.length > 0) throw new Error(`${path}: ${doc.errors[0].message}`);
-  const lineOf = (node: unknown): number =>
-    node !== null && typeof node === "object" && "range" in node
-      ? lines.linePos((node as Node).range?.[0] ?? 0).line
-      : 1;
-  const fail = (node: unknown, message: string): never => {
-    throw new Error(`${path}:${lineOf(node)}: ${message}`);
-  };
-
-  /** A map node's entries, each key a string, with only `allowed` keys. */
-  const entries = (
-    node: unknown,
-    where: string,
-    allowed: readonly string[] | null,
-  ): Map<string, Node> => {
-    if (node === null || node === undefined) return new Map();
-    if (!isMap(node)) return fail(node, `${where} is not a map`);
-    const out = new Map<string, Node>();
-    for (const pair of node.items) {
-      const key = isScalar(pair.key) ? String(pair.key.value) : null;
-      if (key === null) return fail(pair.key, `${where} has a key that is not a name`);
-      if (allowed !== null && !allowed.includes(key))
-        return fail(
-          pair.key,
-          `${where} has no "${key}" (it takes ${allowed.join(", ")})`,
-        );
-      out.set(key, pair.value as Node);
-    }
-    return out;
-  };
-  const items = (node: unknown, where: string): Node[] => {
-    if (node === null || node === undefined) return [];
-    if (!isSeq(node)) return fail(node, `${where} is not a list`);
-    return node.items as Node[];
-  };
-  const js = (node: unknown): unknown =>
-    node !== null && typeof node === "object" && "toJSON" in node
-      ? (node as Node).toJSON()
-      : node;
-  const str = (node: unknown, where: string): string => {
-    const v = js(node);
-    if (typeof v !== "string") return fail(node, `${where} is not a string`);
-    return v;
-  };
-  const num = (node: unknown, where: string): number => {
-    const v = js(node);
-    if (typeof v !== "number" || !Number.isInteger(v))
-      return fail(node, `${where} is not a whole number`);
-    return v;
-  };
-  const bool = (node: unknown, where: string): boolean => {
-    const v = js(node);
-    if (typeof v !== "boolean") return fail(node, `${where} is not true or false`);
-    return v;
-  };
-  const opt = <T>(node: unknown, read: (n: Node) => T): T | null =>
-    isNode(node) ? read(node) : null;
-  /** `key` of `e` as words, or `null` written for none; nothing where the
-   * key is absent. */
-  const orNone = <K extends string>(
-    e: Map<string, Node>,
-    key: K,
-    where: string,
-  ): Partial<Record<K, string | null>> => {
-    if (!e.has(key)) return {};
-    const node = e.get(key);
-    const v = js(node);
-    return { [key]: v === null ? null : str(node, `${where}.${key}`) } as Partial<
-      Record<K, string | null>
-    >;
-  };
-
-  const top = entries(doc.contents, path, SECTIONS);
-
-  const values: Record<string, number> = {};
-  for (const [name, node] of entries(top.get("values"), "values", null))
-    values[name] = num(node, `values.${name}`);
-  /** `v` with every value name in it read as its number. */
-  const named = (v: unknown, node: unknown): unknown => {
-    if (typeof v === "string" && v in values) return values[v];
-    if (Array.isArray(v)) return v.map((x) => named(x, node));
-    if (v !== null && typeof v === "object")
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, named(x, node)]));
-    return v;
-  };
-
-  const said = (node: Node, where: string): Said => {
-    const s = str(node, where);
-    if (s.length > 1 && s.startsWith("/") && s.endsWith("/"))
-      return { pattern: new RegExp(s.slice(1, -1)) };
-    if (/^DESC_[A-Z_]+$/.test(s)) {
-      const text = CONSTANTS[s];
-      if (text === undefined) return fail(node, `${where}: no refusal ${s}`);
-      return { constant: s, text };
-    }
-    return { exact: s };
-  };
-
-  const stepShape = (
-    node: Node,
-    where: string,
-    allowed: readonly string[],
-  ): StepShape => {
-    const e = entries(node, where, allowed);
-    const set = e.get("set");
-    const setV = set === undefined ? undefined : named(js(set), set);
-    if (setV !== undefined && setV !== false && !isNumbers(setV))
-      return fail(set, `${where}.set is not a list of numbers or false`);
-    const sets = e.get("sets");
-    const setsV = sets === undefined ? undefined : named(js(sets), sets);
-    if (setsV !== undefined && typeof setsV !== "number")
-      return fail(sets, `${where}.sets is not a value`);
-    return {
-      ...(e.has("rung") ? { rung: str(e.get("rung"), `${where}.rung`) } : {}),
-      ...(setV === undefined ? {} : { set: setV as readonly number[] | false }),
-      ...(setsV === undefined ? {} : { sets: setsV as number }),
-      ...(e.has("marks") ? { marks: bool(e.get("marks"), `${where}.marks`) } : {}),
-      ...(e.has("says") ? { says: said(e.get("says") as Node, `${where}.says`) } : {}),
-    };
-  };
-
-  /** A plan's steps expected, each the one after the last unless it names
-   * its `step`, counted from 1. */
-  const planSteps = (node: unknown, where: string): PlanStep[] => {
-    let last = 0;
-    return items(node, where).map((n, k) => {
-      const at = `${where}[${k}]`;
-      const step =
-        isMap(n) && n.has("step") ? num(n.get("step", true), `${at}.step`) : last + 1;
-      if (step <= last) return fail(n, `${at}.step ${step} is not after step ${last}`);
-      last = step;
-      return {
-        step,
-        ...stepShape(n, at, ["step", "rung", "set", "sets", "marks", "says"]),
-      };
-    });
-  };
-
-  const holds = (node: unknown, where: string): Record<string, unknown> => {
-    const out: Record<string, unknown> = {};
-    for (const [field, v] of entries(node, where, null)) out[field] = named(js(v), v);
-    return out;
-  };
-
-  let hint: HintCases | null = null;
+  const r: CaseReader = { path, lines, values: {} };
+  const top = entries(r, doc.contents, path, SECTIONS);
+  for (const [name, node] of entries(r, top.get("values"), "values", null))
+    r.values[name] = num(r, node, `values.${name}`);
+  const { values } = r;
   const hintNode = top.get("hint");
-  if (hintNode !== undefined) {
-    const h = entries(hintNode, "hint", [
-      "params",
-      "seeds",
-      "unreached",
-      "kinds",
-      "pins",
-    ]);
-    const params = items(h.get("params"), "hint.params").map((n, i) => {
-      const v = js(n);
-      if (v === null || typeof v !== "object" || Array.isArray(v))
-        return fail(n, `hint.params[${i}] is not a map`);
-      return v as Record<string, unknown>;
-    });
-    if (params.length === 0) fail(hintNode, "hint.params names no params to deal");
-    const unreached: Record<string, string> = {};
-    for (const [rung, why] of entries(h.get("unreached"), "hint.unreached", null))
-      unreached[rung] = str(why, `hint.unreached.${rung}`);
-    const kinds: Record<string, KindShape> = {};
-    for (const [kind, node] of entries(h.get("kinds"), "hint.kinds", null)) {
-      const shape = stepShape(node, `hint.kinds.${kind}`, [
-        "rung",
-        "set",
-        "sets",
-        "marks",
-        "leg",
-      ]);
-      const leg = entries(node, `hint.kinds.${kind}`, null).get("leg");
-      kinds[kind] = leg === undefined ? shape : { ...shape, leg: bool(leg, "leg") };
-    }
-    const pins: Record<string, string | { id: string; moves: unknown[] }> = {};
-    for (const [kind, node] of entries(h.get("pins"), "hint.pins", null)) {
-      if (isScalar(node)) {
-        pins[kind] = str(node, `hint.pins.${kind}`);
-        continue;
-      }
-      const p = entries(node, `hint.pins.${kind}`, ["id", "moves"]);
-      const moves = items(p.get("moves"), `hint.pins.${kind}.moves`).map((m) =>
-        named(js(m), m),
-      );
-      pins[kind] = { id: str(p.get("id"), `hint.pins.${kind}.id`), moves };
-    }
-    hint = {
-      line: lineOf(hintNode),
-      params,
-      seeds: opt(h.get("seeds"), (n) => num(n, "hint.seeds")),
-      unreached,
-      kinds,
-      pins,
-    };
-  }
-
-  const t = entries(top.get("tiers"), "tiers", ["absent", "dealt"]);
-  const cells = (key: string) =>
-    items(t.get(key), `tiers.${key}`).map((n, i) => str(n, `tiers.${key}[${i}]`));
-  const absent = items(t.get("absent"), "tiers.absent").map((n, i): AbsentCell => {
-    const where = `tiers.absent[${i}]`;
-    if (!isMap(n)) return { cell: str(n, where), every: null, line: lineOf(n) };
-    const e = entries(n, where, ["cell", "exhaustive", "unfinished"]);
-    if (js(e.get("exhaustive")) !== true)
-      return fail(n, `${where} is a map only to say exhaustive: true`);
-    return {
-      cell: str(e.get("cell"), `${where}.cell`),
-      every: {
-        unfinished: opt(e.get("unfinished"), (u) => num(u, `${where}.unfinished`)),
-      },
-      line: lineOf(n),
-    };
-  });
-  const tiers = { absent, dealt: cells("dealt") };
-
-  const ids = items(top.get("ids"), "ids").map((node, i): IdCase => {
-    const where = `ids[${i}]`;
-    const e = entries(node, where, [
-      "id",
-      "opens",
-      "refused",
-      "holds",
-      "writesBack",
-      "recorded",
-    ]);
-    const c: IdCase = {
-      line: lineOf(node),
-      id: str(e.get("id"), `${where}.id`),
-      opens: opt(e.get("opens"), (n) => str(n, `${where}.opens`)),
-      refused: opt(e.get("refused"), (n) => said(n, `${where}.refused`)),
-      holds: holds(e.get("holds"), `${where}.holds`),
-      writesBack:
-        opt(e.get("writesBack"), (n) => bool(n, `${where}.writesBack`)) ?? false,
-      recorded: opt(e.get("recorded"), (n) => bool(n, `${where}.recorded`)) ?? false,
-    };
-    if (c.opens !== null && c.refused !== null)
-      fail(node, `${where} both opens and is refused`);
-    return c;
-  });
-
-  const params = items(top.get("params"), "params").map((node, i): ParamsCase => {
-    const where = `params[${i}]`;
-    const e = entries(node, where, [
-      "read",
-      "full",
-      "brief",
-      "label",
-      "refused",
-      "loads",
-    ]);
-    const refused = e.get("refused");
-    return {
-      line: lineOf(node),
-      read: str(e.get("read"), `${where}.read`),
-      full: opt(e.get("full"), (n) => str(n, `${where}.full`)),
-      brief: opt(e.get("brief"), (n) => str(n, `${where}.brief`)),
-      label: opt(e.get("label"), (n) => str(n, `${where}.label`)),
-      refused:
-        refused === undefined
-          ? null
-          : js(refused) === false
-            ? false
-            : said(refused, `${where}.refused`),
-      loads: opt(e.get("loads"), (n) => bool(n, `${where}.loads`)),
-    };
-  });
-
-  const positions = items(top.get("positions"), "positions").map(
-    (node, i): PositionCase => {
-      const where = `positions[${i}]`;
-      const e = entries(node, where, [
-        "id",
-        "moves",
-        "solve",
-        "status",
-        "text",
-        "statusbar",
-        "breaks",
-        "mistakes",
-        "steps",
-        "within",
-        "undo",
-        "slow",
-        "holds",
-        "brings",
-        "draws",
-        "preferences",
-        "showHint",
-        "circled",
-        "recorded",
-      ]);
-      const preferences: Record<string, string | boolean | number> = {};
-      for (const [kw, n] of entries(
-        e.get("preferences"),
-        `${where}.preferences`,
-        null,
-      )) {
-        const v = js(n);
-        if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
-          fail(n, `${where}.preferences.${kw} is not a word, number, or true or false`);
-        preferences[kw] = v as string | boolean | number;
-      }
-      const draws: Record<string, Count> = {};
-      for (const [key, n] of entries(e.get("draws"), `${where}.draws`, null)) {
-        const [op, color] = key.split(" ");
-        if (
-          op === undefined ||
-          color === undefined ||
-          !(color in COLORS || color in NAMED || color === "any")
-        )
-          fail(
-            n,
-            `${where}.draws: "${key}" is not "<op> <color role, collection color or any>"`,
-          );
-        const v = js(n);
-        const over = typeof v === "string" ? /^> (\d+)$/.exec(v) : null;
-        if (over) draws[key] = { over: Number(over[1]) };
-        else draws[key] = { exactly: num(n, `${where}.draws.${key}`) };
-      }
-      const breaks = e.get("breaks");
-      return {
-        line: lineOf(node),
-        id: str(e.get("id"), `${where}.id`),
-        moves: items(e.get("moves"), `${where}.moves`).map((m) => named(js(m), m)),
-        solve: opt(e.get("solve"), (n) => bool(n, `${where}.solve`)) ?? false,
-        status: opt(e.get("status"), (n) => str(n, `${where}.status`)),
-        ...orNone(e, "text", where),
-        ...orNone(e, "statusbar", where),
-        breaks:
-          breaks === undefined
-            ? null
-            : items(breaks, `${where}.breaks`).map((n, k) =>
-                str(n, `${where}.breaks[${k}]`),
-              ),
-        mistakes: opt(e.get("mistakes"), (n) => num(n, `${where}.mistakes`)),
-        steps:
-          e.get("steps") === undefined
-            ? null
-            : planSteps(e.get("steps"), `${where}.steps`),
-        within: opt(e.get("within"), (n) => num(n, `${where}.within`)),
-        undo: opt(e.get("undo"), (n) => {
-          const u = entries(n, `${where}.undo`, ["says", "outlines"]);
-          return {
-            says: said(u.get("says") as Node, `${where}.undo.says`),
-            outlines: items(u.get("outlines"), `${where}.undo.outlines`).map((m, k) =>
-              num(m, `${where}.undo.outlines[${k}]`),
-            ),
-          };
-        }),
-        slow: opt(e.get("slow"), (n) => bool(n, `${where}.slow`)) ?? false,
-        holds: holds(e.get("holds"), `${where}.holds`),
-        ...(e.has("brings")
-          ? { brings: named(js(e.get("brings")), e.get("brings")) }
-          : {}),
-        draws,
-        preferences,
-        showHint: opt(e.get("showHint"), (n) => bool(n, `${where}.showHint`)) ?? false,
-        circled:
-          e.get("circled") === undefined
-            ? null
-            : items(e.get("circled"), `${where}.circled`).map((n, k) =>
-                str(n, `${where}.circled[${k}]`),
-              ),
-        recorded: opt(e.get("recorded"), (n) => bool(n, `${where}.recorded`)) ?? false,
-      };
-    },
+  const hint = hintNode === undefined ? null : hintCases(r, hintNode);
+  const tiers = tierCases(r, top.get("tiers"));
+  const ids = items(r, top.get("ids"), "ids").map((node, i) =>
+    idCase(r, node, `ids[${i}]`),
   );
-
-  const cellList = (node: unknown, where: string): number[] =>
-    items(node, where).map((n, k) => num(n, `${where}[${k}]`));
-  const wordings = items(top.get("wordings"), "wordings").map(
-    (node, i): WordingCase => {
-      const where = `wordings[${i}]`;
-      const e = entries(node, where, [
-        "technique",
-        "wording",
-        "width",
-        "ring",
-        "marks",
-        "terms",
-        "struck",
-        "says",
-      ]);
-      const marks: Record<string, number[]> = {};
-      for (const [role, n] of entries(e.get("marks"), `${where}.marks`, null))
-        marks[role] = cellList(n, `${where}.marks.${role}`);
-      const terms: Record<string, number | boolean> = {};
-      for (const [term, n] of entries(e.get("terms"), `${where}.terms`, null)) {
-        const v = named(js(n), n);
-        if (typeof v !== "number" && typeof v !== "boolean")
-          fail(n, `${where}.terms.${term} is not a number or true or false`);
-        terms[term] = v as number | boolean;
-      }
-      const says = e.get("says");
-      if (says === undefined) return fail(node, `${where} says nothing`);
-      return {
-        line: lineOf(node),
-        technique: str(e.get("technique"), `${where}.technique`),
-        wording: opt(e.get("wording"), (n) => num(n, `${where}.wording`)) ?? 0,
-        width: num(e.get("width"), `${where}.width`),
-        ring: cellList(e.get("ring"), `${where}.ring`),
-        marks,
-        terms,
-        struck: opt(e.get("struck"), (n) => cellList(n, `${where}.struck`)) ?? [],
-        says: said(says, `${where}.says`),
-      };
-    },
+  const params = items(r, top.get("params"), "params").map((node, i) =>
+    paramsCase(r, node, `params[${i}]`),
   );
-
-  const cell = (node: unknown, where: string): [number, number] => {
-    const v = js(node);
-    if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isInteger))
-      return fail(node, `${where} is not a cell, [x, y]`);
-    return [v[0], v[1]];
-  };
-  const pointerKinds = Object.keys(POINTER) as (keyof typeof POINTER)[];
-  /** The event an input step sends: a key, a pointer's at a cell or the
-   * margin, or none. */
-  const eventOf = (s: Map<string, Node>, n: unknown, at: string): InputEvent | null => {
-    const kinds = ["key", ...pointerKinds].filter((kind) => s.has(kind));
-    if (kinds.length > 1) return fail(n, `${at} sends ${kinds.join(" and ")} at once`);
-    if (s.has("key")) {
-      const key = str(s.get("key"), `${at}.key`);
-      const button = keyButton(key);
-      if (button === null) return fail(s.get("key"), `${at}.key: no key "${key}"`);
-      return { key, button };
-    }
-    if (kinds.length === 0) return null;
-    const kind = kinds[0] as keyof typeof POINTER;
-    const node = s.get(kind);
-    const button = opt(s.get("button"), (b) => str(b, `${at}.button`)) ?? "left";
-    if (button !== "left" && button !== "right")
-      return fail(s.get("button"), `${at}.button is not left or right`);
-    return {
-      pointer: kind,
-      right: button === "right",
-      at: js(node) === "margin" ? "margin" : cell(node, `${at}.${kind}`),
-    };
-  };
-  /** A step's preferences, each a word, a number, or true or false. */
-  const preferencesOf = (
-    node: unknown,
-    where: string,
-  ): Record<string, string | boolean | number> => {
-    const preferences: Record<string, string | boolean | number> = {};
-    for (const [kw, p] of entries(node, where, null)) {
-      const v = js(p);
-      if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
-        return fail(p, `${where}.${kw} is not a word, number, or true or false`);
-      preferences[kw] = v;
-    }
-    return preferences;
-  };
-  const input = items(top.get("input"), "input").map((node, i): InputCase => {
-    const where = `input[${i}]`;
-    const e = entries(node, where, ["id", "moves", "cursor", "events"]);
-    const events = items(e.get("events"), `${where}.events`).map((n, k): InputStep => {
-      const at = `${where}.events[${k}]`;
-      const s = entries(n, at, [
-        "key",
-        ...pointerKinds,
-        "button",
-        "values",
-        "holds",
-        "cursor",
-        "returns",
-        "preferences",
-      ]);
-      const event = eventOf(s, n, at);
-      const returns = opt(s.get("returns"), (r) => str(r, `${at}.returns`));
-      if (
-        returns !== null &&
-        returns !== "move" &&
-        returns !== "ui" &&
-        returns !== "none"
-      )
-        return fail(s.get("returns"), `${at}.returns is not move, ui or none`);
-      const preferences = preferencesOf(s.get("preferences"), `${at}.preferences`);
-      const values = s.get("values");
-      const values_ = values === undefined ? undefined : named(js(values), values);
-      if (values_ !== undefined && !isNumbers(values_))
-        return fail(values, `${at}.values is not a list of values`);
-      return {
-        line: lineOf(n),
-        event,
-        ...(values_ === undefined ? {} : { values: values_ as number[] }),
-        ...(s.has("holds") ? { holds: holds(s.get("holds"), `${at}.holds`) } : {}),
-        ...(s.has("cursor")
-          ? {
-              cursor:
-                js(s.get("cursor")) === null
-                  ? null
-                  : cell(s.get("cursor"), `${at}.cursor`),
-            }
-          : {}),
-        ...(returns === null ? {} : { returns }),
-        ...(Object.keys(preferences).length === 0 ? {} : { preferences }),
-      };
-    });
-    return {
-      line: lineOf(node),
-      id: str(e.get("id"), `${where}.id`),
-      moves: items(e.get("moves"), `${where}.moves`).map((m) => named(js(m), m)),
-      cursor: opt(e.get("cursor"), (n) => cell(n, `${where}.cursor`)),
-      events,
-    };
-  });
-
-  const wins = items(top.get("wins"), "wins").map(
-    (n, i): WinsCase => ({ cell: str(n, `wins[${i}]`), line: lineOf(n) }),
+  const positions = items(r, top.get("positions"), "positions").map((node, i) =>
+    positionCase(r, node, `positions[${i}]`),
+  );
+  const wordings = items(r, top.get("wordings"), "wordings").map((node, i) =>
+    wordingCase(r, node, `wordings[${i}]`),
+  );
+  const input = items(r, top.get("input"), "input").map((node, i) =>
+    inputCase(r, node, `input[${i}]`),
+  );
+  const wins = items(r, top.get("wins"), "wins").map(
+    (n, i): WinsCase => ({ cell: str(r, n, `wins[${i}]`), line: lineOf(r, n) }),
   );
   return { path, values, hint, tiers, wins, ids, params, positions, input, wordings };
+}
+
+function lineOf({ lines }: CaseReader, node: unknown): number {
+  return node !== null && typeof node === "object" && "range" in node
+    ? lines.linePos((node as Node).range?.[0] ?? 0).line
+    : 1;
+}
+
+function fail(r: CaseReader, node: unknown, message: string): never {
+  throw new Error(`${r.path}:${lineOf(r, node)}: ${message}`);
+}
+
+/** A map node's entries, each key a string, with only `allowed` keys. */
+function entries(
+  r: CaseReader,
+  node: unknown,
+  where: string,
+  allowed: readonly string[] | null,
+): Map<string, Node> {
+  if (node === null || node === undefined) return new Map();
+  if (!isMap(node)) return fail(r, node, `${where} is not a map`);
+  const out = new Map<string, Node>();
+  for (const pair of node.items) {
+    const key = isScalar(pair.key) ? String(pair.key.value) : null;
+    if (key === null) return fail(r, pair.key, `${where} has a key that is not a name`);
+    if (allowed !== null && !allowed.includes(key))
+      return fail(
+        r,
+        pair.key,
+        `${where} has no "${key}" (it takes ${allowed.join(", ")})`,
+      );
+    out.set(key, pair.value as Node);
+  }
+  return out;
+}
+
+function items(r: CaseReader, node: unknown, where: string): Node[] {
+  if (node === null || node === undefined) return [];
+  if (!isSeq(node)) return fail(r, node, `${where} is not a list`);
+  return node.items as Node[];
+}
+
+function js(node: unknown): unknown {
+  return node !== null && typeof node === "object" && "toJSON" in node
+    ? (node as Node).toJSON()
+    : node;
+}
+
+function str(r: CaseReader, node: unknown, where: string): string {
+  const v = js(node);
+  if (typeof v !== "string") return fail(r, node, `${where} is not a string`);
+  return v;
+}
+
+function num(r: CaseReader, node: unknown, where: string): number {
+  const v = js(node);
+  if (typeof v !== "number" || !Number.isInteger(v))
+    return fail(r, node, `${where} is not a whole number`);
+  return v;
+}
+
+function bool(r: CaseReader, node: unknown, where: string): boolean {
+  const v = js(node);
+  if (typeof v !== "boolean") return fail(r, node, `${where} is not true or false`);
+  return v;
+}
+
+function opt<T>(node: unknown, read: (n: Node) => T): T | null {
+  return isNode(node) ? read(node) : null;
+}
+
+/** `key` of `e` as words, or `null` written for none; nothing where the key
+ * is absent. */
+function orNone<K extends string>(
+  r: CaseReader,
+  e: Map<string, Node>,
+  key: K,
+  where: string,
+): Partial<Record<K, string | null>> {
+  if (!e.has(key)) return {};
+  const node = e.get(key);
+  const v = js(node);
+  return { [key]: v === null ? null : str(r, node, `${where}.${key}`) } as Partial<
+    Record<K, string | null>
+  >;
+}
+
+/** `v` with every value name in it read as its number. */
+function named(r: CaseReader, v: unknown): unknown {
+  const { values } = r;
+  if (typeof v === "string" && v in values) return values[v];
+  if (Array.isArray(v)) return v.map((x) => named(r, x));
+  if (v !== null && typeof v === "object")
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, named(r, x)]));
+  return v;
+}
+
+function said(r: CaseReader, node: Node, where: string): Said {
+  const s = str(r, node, where);
+  if (s.length > 1 && s.startsWith("/") && s.endsWith("/"))
+    return { pattern: new RegExp(s.slice(1, -1)) };
+  if (/^DESC_[A-Z_]+$/.test(s)) {
+    const text = CONSTANTS[s];
+    if (text === undefined) return fail(r, node, `${where}: no refusal ${s}`);
+    return { constant: s, text };
+  }
+  return { exact: s };
+}
+
+function stepShape(
+  r: CaseReader,
+  node: Node,
+  where: string,
+  allowed: readonly string[],
+): StepShape {
+  const e = entries(r, node, where, allowed);
+  const set = e.get("set");
+  const setV = set === undefined ? undefined : named(r, js(set));
+  if (setV !== undefined && setV !== false && !isNumbers(setV))
+    return fail(r, set, `${where}.set is not a list of numbers or false`);
+  const sets = e.get("sets");
+  const setsV = sets === undefined ? undefined : named(r, js(sets));
+  if (setsV !== undefined && typeof setsV !== "number")
+    return fail(r, sets, `${where}.sets is not a value`);
+  return {
+    ...(e.has("rung") ? { rung: str(r, e.get("rung"), `${where}.rung`) } : {}),
+    ...(setV === undefined ? {} : { set: setV as readonly number[] | false }),
+    ...(setsV === undefined ? {} : { sets: setsV as number }),
+    ...(e.has("marks") ? { marks: bool(r, e.get("marks"), `${where}.marks`) } : {}),
+    ...(e.has("says") ? { says: said(r, e.get("says") as Node, `${where}.says`) } : {}),
+  };
+}
+
+/** A plan's steps expected, each the one after the last unless it names its
+ * `step`, counted from 1. */
+function planSteps(r: CaseReader, node: unknown, where: string): PlanStep[] {
+  let last = 0;
+  return items(r, node, where).map((n, k) => {
+    const at = `${where}[${k}]`;
+    const step =
+      isMap(n) && n.has("step") ? num(r, n.get("step", true), `${at}.step`) : last + 1;
+    if (step <= last) return fail(r, n, `${at}.step ${step} is not after step ${last}`);
+    last = step;
+    return {
+      step,
+      ...stepShape(r, n, at, ["step", "rung", "set", "sets", "marks", "says"]),
+    };
+  });
+}
+
+function holds(r: CaseReader, node: unknown, where: string): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [field, v] of entries(r, node, where, null)) out[field] = named(r, js(v));
+  return out;
+}
+
+function hintCases(r: CaseReader, hintNode: Node): HintCases {
+  const h = entries(r, hintNode, "hint", [
+    "params",
+    "seeds",
+    "unreached",
+    "kinds",
+    "pins",
+  ]);
+  const params = items(r, h.get("params"), "hint.params").map((n, i) => {
+    const v = js(n);
+    if (v === null || typeof v !== "object" || Array.isArray(v))
+      return fail(r, n, `hint.params[${i}] is not a map`);
+    return v as Record<string, unknown>;
+  });
+  if (params.length === 0) fail(r, hintNode, "hint.params names no params to deal");
+  const unreached: Record<string, string> = {};
+  for (const [rung, why] of entries(r, h.get("unreached"), "hint.unreached", null))
+    unreached[rung] = str(r, why, `hint.unreached.${rung}`);
+  const kinds: Record<string, KindShape> = {};
+  for (const [kind, node] of entries(r, h.get("kinds"), "hint.kinds", null)) {
+    const shape = stepShape(r, node, `hint.kinds.${kind}`, [
+      "rung",
+      "set",
+      "sets",
+      "marks",
+      "leg",
+    ]);
+    const leg = entries(r, node, `hint.kinds.${kind}`, null).get("leg");
+    kinds[kind] = leg === undefined ? shape : { ...shape, leg: bool(r, leg, "leg") };
+  }
+  const pins: Record<string, string | { id: string; moves: unknown[] }> = {};
+  for (const [kind, node] of entries(r, h.get("pins"), "hint.pins", null)) {
+    if (isScalar(node)) {
+      pins[kind] = str(r, node, `hint.pins.${kind}`);
+      continue;
+    }
+    const p = entries(r, node, `hint.pins.${kind}`, ["id", "moves"]);
+    const moves = items(r, p.get("moves"), `hint.pins.${kind}.moves`).map((m) =>
+      named(r, js(m)),
+    );
+    pins[kind] = { id: str(r, p.get("id"), `hint.pins.${kind}.id`), moves };
+  }
+  return {
+    line: lineOf(r, hintNode),
+    params,
+    seeds: opt(h.get("seeds"), (n) => num(r, n, "hint.seeds")),
+    unreached,
+    kinds,
+    pins,
+  };
+}
+
+function tierCases(r: CaseReader, node: unknown): GameCases["tiers"] {
+  const t = entries(r, node, "tiers", ["absent", "dealt"]);
+  const absent = items(r, t.get("absent"), "tiers.absent").map((n, i): AbsentCell => {
+    const where = `tiers.absent[${i}]`;
+    if (!isMap(n)) return { cell: str(r, n, where), every: null, line: lineOf(r, n) };
+    const e = entries(r, n, where, ["cell", "exhaustive", "unfinished"]);
+    if (js(e.get("exhaustive")) !== true)
+      return fail(r, n, `${where} is a map only to say exhaustive: true`);
+    return {
+      cell: str(r, e.get("cell"), `${where}.cell`),
+      every: {
+        unfinished: opt(e.get("unfinished"), (u) => num(r, u, `${where}.unfinished`)),
+      },
+      line: lineOf(r, n),
+    };
+  });
+  const dealt = items(r, t.get("dealt"), "tiers.dealt").map((n, i) =>
+    str(r, n, `tiers.dealt[${i}]`),
+  );
+  return { absent, dealt };
+}
+
+function idCase(r: CaseReader, node: Node, where: string): IdCase {
+  const e = entries(r, node, where, [
+    "id",
+    "opens",
+    "refused",
+    "holds",
+    "writesBack",
+    "recorded",
+  ]);
+  const c: IdCase = {
+    line: lineOf(r, node),
+    id: str(r, e.get("id"), `${where}.id`),
+    opens: opt(e.get("opens"), (n) => str(r, n, `${where}.opens`)),
+    refused: opt(e.get("refused"), (n) => said(r, n, `${where}.refused`)),
+    holds: holds(r, e.get("holds"), `${where}.holds`),
+    writesBack:
+      opt(e.get("writesBack"), (n) => bool(r, n, `${where}.writesBack`)) ?? false,
+    recorded: opt(e.get("recorded"), (n) => bool(r, n, `${where}.recorded`)) ?? false,
+  };
+  if (c.opens !== null && c.refused !== null)
+    fail(r, node, `${where} both opens and is refused`);
+  return c;
+}
+
+function paramsCase(r: CaseReader, node: Node, where: string): ParamsCase {
+  const e = entries(r, node, where, [
+    "read",
+    "full",
+    "brief",
+    "label",
+    "refused",
+    "loads",
+  ]);
+  const refused = e.get("refused");
+  return {
+    line: lineOf(r, node),
+    read: str(r, e.get("read"), `${where}.read`),
+    full: opt(e.get("full"), (n) => str(r, n, `${where}.full`)),
+    brief: opt(e.get("brief"), (n) => str(r, n, `${where}.brief`)),
+    label: opt(e.get("label"), (n) => str(r, n, `${where}.label`)),
+    refused:
+      refused === undefined
+        ? null
+        : js(refused) === false
+          ? false
+          : said(r, refused, `${where}.refused`),
+    loads: opt(e.get("loads"), (n) => bool(r, n, `${where}.loads`)),
+  };
+}
+
+const POSITION_KEYS = [
+  "id",
+  "moves",
+  "solve",
+  "status",
+  "text",
+  "statusbar",
+  "breaks",
+  "mistakes",
+  "steps",
+  "within",
+  "undo",
+  "slow",
+  "holds",
+  "brings",
+  "draws",
+  "preferences",
+  "showHint",
+  "circled",
+  "recorded",
+];
+
+function positionCase(r: CaseReader, node: Node, where: string): PositionCase {
+  const e = entries(r, node, where, POSITION_KEYS);
+  const preferences: Record<string, string | boolean | number> = {};
+  for (const [kw, n] of entries(
+    r,
+    e.get("preferences"),
+    `${where}.preferences`,
+    null,
+  )) {
+    const v = js(n);
+    if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
+      fail(r, n, `${where}.preferences.${kw} is not a word, number, or true or false`);
+    preferences[kw] = v as string | boolean | number;
+  }
+  const draws = drawsOf(r, e.get("draws"), `${where}.draws`);
+  const breaks = e.get("breaks");
+  return {
+    line: lineOf(r, node),
+    id: str(r, e.get("id"), `${where}.id`),
+    moves: items(r, e.get("moves"), `${where}.moves`).map((m) => named(r, js(m))),
+    solve: opt(e.get("solve"), (n) => bool(r, n, `${where}.solve`)) ?? false,
+    status: opt(e.get("status"), (n) => str(r, n, `${where}.status`)),
+    ...orNone(r, e, "text", where),
+    ...orNone(r, e, "statusbar", where),
+    breaks:
+      breaks === undefined
+        ? null
+        : items(r, breaks, `${where}.breaks`).map((n, k) =>
+            str(r, n, `${where}.breaks[${k}]`),
+          ),
+    mistakes: opt(e.get("mistakes"), (n) => num(r, n, `${where}.mistakes`)),
+    steps:
+      e.get("steps") === undefined
+        ? null
+        : planSteps(r, e.get("steps"), `${where}.steps`),
+    within: opt(e.get("within"), (n) => num(r, n, `${where}.within`)),
+    undo: opt(e.get("undo"), (n) => {
+      const u = entries(r, n, `${where}.undo`, ["says", "outlines"]);
+      return {
+        says: said(r, u.get("says") as Node, `${where}.undo.says`),
+        outlines: items(r, u.get("outlines"), `${where}.undo.outlines`).map((m, k) =>
+          num(r, m, `${where}.undo.outlines[${k}]`),
+        ),
+      };
+    }),
+    slow: opt(e.get("slow"), (n) => bool(r, n, `${where}.slow`)) ?? false,
+    holds: holds(r, e.get("holds"), `${where}.holds`),
+    ...(e.has("brings") ? { brings: named(r, js(e.get("brings"))) } : {}),
+    draws,
+    preferences,
+    showHint: opt(e.get("showHint"), (n) => bool(r, n, `${where}.showHint`)) ?? false,
+    circled:
+      e.get("circled") === undefined
+        ? null
+        : items(r, e.get("circled"), `${where}.circled`).map((n, k) =>
+            str(r, n, `${where}.circled[${k}]`),
+          ),
+    recorded: opt(e.get("recorded"), (n) => bool(r, n, `${where}.recorded`)) ?? false,
+  };
+}
+
+/** A position's `draws`: how many of each op it draws in each color. */
+function drawsOf(r: CaseReader, node: unknown, where: string): Record<string, Count> {
+  const draws: Record<string, Count> = {};
+  for (const [key, n] of entries(r, node, where, null)) {
+    const [op, color] = key.split(" ");
+    if (
+      op === undefined ||
+      color === undefined ||
+      !(color in COLORS || color in NAMED || color === "any")
+    )
+      fail(
+        r,
+        n,
+        `${where}: "${key}" is not "<op> <color role, collection color or any>"`,
+      );
+    const v = js(n);
+    const over = typeof v === "string" ? /^> (\d+)$/.exec(v) : null;
+    if (over) draws[key] = { over: Number(over[1]) };
+    else draws[key] = { exactly: num(r, n, `${where}.${key}`) };
+  }
+  return draws;
+}
+
+function cellList(r: CaseReader, node: unknown, where: string): number[] {
+  return items(r, node, where).map((n, k) => num(r, n, `${where}[${k}]`));
+}
+
+function wordingCase(r: CaseReader, node: Node, where: string): WordingCase {
+  const e = entries(r, node, where, [
+    "technique",
+    "wording",
+    "width",
+    "ring",
+    "marks",
+    "terms",
+    "struck",
+    "says",
+  ]);
+  const marks: Record<string, number[]> = {};
+  for (const [role, n] of entries(r, e.get("marks"), `${where}.marks`, null))
+    marks[role] = cellList(r, n, `${where}.marks.${role}`);
+  const terms: Record<string, number | boolean> = {};
+  for (const [term, n] of entries(r, e.get("terms"), `${where}.terms`, null)) {
+    const v = named(r, js(n));
+    if (typeof v !== "number" && typeof v !== "boolean")
+      fail(r, n, `${where}.terms.${term} is not a number or true or false`);
+    terms[term] = v as number | boolean;
+  }
+  const says = e.get("says");
+  if (says === undefined) return fail(r, node, `${where} says nothing`);
+  return {
+    line: lineOf(r, node),
+    technique: str(r, e.get("technique"), `${where}.technique`),
+    wording: opt(e.get("wording"), (n) => num(r, n, `${where}.wording`)) ?? 0,
+    width: num(r, e.get("width"), `${where}.width`),
+    ring: cellList(r, e.get("ring"), `${where}.ring`),
+    marks,
+    terms,
+    struck: opt(e.get("struck"), (n) => cellList(r, n, `${where}.struck`)) ?? [],
+    says: said(r, says, `${where}.says`),
+  };
+}
+
+function cell(r: CaseReader, node: unknown, where: string): [number, number] {
+  const v = js(node);
+  if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isInteger))
+    return fail(r, node, `${where} is not a cell, [x, y]`);
+  return [v[0], v[1]];
+}
+
+const POINTER_KINDS = Object.keys(POINTER) as (keyof typeof POINTER)[];
+
+/** The event an input step sends: a key, a pointer's at a cell or the margin,
+ * or none. */
+function eventOf(
+  r: CaseReader,
+  s: Map<string, Node>,
+  n: unknown,
+  at: string,
+): InputEvent | null {
+  const kinds = ["key", ...POINTER_KINDS].filter((kind) => s.has(kind));
+  if (kinds.length > 1) return fail(r, n, `${at} sends ${kinds.join(" and ")} at once`);
+  if (s.has("key")) {
+    const key = str(r, s.get("key"), `${at}.key`);
+    const button = keyButton(key);
+    if (button === null) return fail(r, s.get("key"), `${at}.key: no key "${key}"`);
+    return { key, button };
+  }
+  if (kinds.length === 0) return null;
+  const kind = kinds[0] as keyof typeof POINTER;
+  const node = s.get(kind);
+  const button = opt(s.get("button"), (b) => str(r, b, `${at}.button`)) ?? "left";
+  if (button !== "left" && button !== "right")
+    return fail(r, s.get("button"), `${at}.button is not left or right`);
+  return {
+    pointer: kind,
+    right: button === "right",
+    at: js(node) === "margin" ? "margin" : cell(r, node, `${at}.${kind}`),
+  };
+}
+
+/** A step's preferences, each a word, a number, or true or false. */
+function preferencesOf(
+  r: CaseReader,
+  node: unknown,
+  where: string,
+): Record<string, string | boolean | number> {
+  const preferences: Record<string, string | boolean | number> = {};
+  for (const [kw, p] of entries(r, node, where, null)) {
+    const v = js(p);
+    if (typeof v !== "string" && typeof v !== "boolean" && typeof v !== "number")
+      return fail(r, p, `${where}.${kw} is not a word, number, or true or false`);
+    preferences[kw] = v;
+  }
+  return preferences;
+}
+
+function inputCase(r: CaseReader, node: Node, where: string): InputCase {
+  const e = entries(r, node, where, ["id", "moves", "cursor", "events"]);
+  return {
+    line: lineOf(r, node),
+    id: str(r, e.get("id"), `${where}.id`),
+    moves: items(r, e.get("moves"), `${where}.moves`).map((m) => named(r, js(m))),
+    cursor: opt(e.get("cursor"), (n) => cell(r, n, `${where}.cursor`)),
+    events: items(r, e.get("events"), `${where}.events`).map((n, k) =>
+      inputStep(r, n, `${where}.events[${k}]`),
+    ),
+  };
+}
+
+function inputStep(r: CaseReader, n: Node, at: string): InputStep {
+  const s = entries(r, n, at, [
+    "key",
+    ...POINTER_KINDS,
+    "button",
+    "values",
+    "holds",
+    "cursor",
+    "returns",
+    "preferences",
+  ]);
+  const event = eventOf(r, s, n, at);
+  const returns = opt(s.get("returns"), (x) => str(r, x, `${at}.returns`));
+  if (returns !== null && returns !== "move" && returns !== "ui" && returns !== "none")
+    return fail(r, s.get("returns"), `${at}.returns is not move, ui or none`);
+  const preferences = preferencesOf(r, s.get("preferences"), `${at}.preferences`);
+  const values = s.get("values");
+  const values_ = values === undefined ? undefined : named(r, js(values));
+  if (values_ !== undefined && !isNumbers(values_))
+    return fail(r, values, `${at}.values is not a list of values`);
+  return {
+    line: lineOf(r, n),
+    event,
+    ...(values_ === undefined ? {} : { values: values_ as number[] }),
+    ...(s.has("holds") ? { holds: holds(r, s.get("holds"), `${at}.holds`) } : {}),
+    ...(s.has("cursor")
+      ? {
+          cursor:
+            js(s.get("cursor")) === null
+              ? null
+              : cell(r, s.get("cursor"), `${at}.cursor`),
+        }
+      : {}),
+    ...(returns === null ? {} : { returns }),
+    ...(Object.keys(preferences).length === 0 ? {} : { preferences }),
+  };
 }
 
 /** A planning game's steps, spoken as its hint speaks them. */

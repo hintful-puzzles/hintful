@@ -115,14 +115,126 @@ export function fillSetup<C extends Clues<C>>(
   previewed: (board: FillBoard<C>, ui: FillUi) => FillBoard<C>,
 ) {
   const play: FillPlay = look.play;
-  const { lineClues, labels } = look;
-  const lineLists = look.lineLists ?? [];
+  const kinds = clueKindsOf(module, look);
+  const glyphs = glyphsOf(module, look, play);
+  const marks = marksOf(module, play);
+  const { walled, numbers, centered, disced, discPlace, spelledLetters, opening } =
+    kinds;
+  const pal: FillPalette = fillPalette(
+    play,
+    numbers.length > 0,
+    walled !== undefined,
+    module.answerSort === "edge",
+    walled !== undefined && !walledPlayedWhole(module),
+    centered,
+    disced && discPlace === "points",
+    spelledLetters !== null,
+    module.probed !== undefined,
+    opening?.trap ?? null,
+    module.probed?.places !== undefined,
+  );
+  const metrics: FillMetrics = fillMetrics({
+    penciled: marks.penciled,
+    covers: play.covers !== undefined,
+    pointed: disced && discPlace === "points",
+    lineLabels: glyphs.labelStart !== null,
+    listed: kinds.lineLists.length > 0,
+    margined: kinds.margined,
+    marginEnd: kinds.margined ? (play.ends?.end.length ?? 0) : 0,
+    lineClued: kinds.lineClues.length > 0,
+    exits: kinds.ends !== null,
+    slotted: kinds.slotted,
+    gapped: kinds.gapped,
+    hexagon: kinds.hexagon,
+  });
+  const beneath = beneathSetup(module, { play, kinds, glyphs, pal, metrics });
+  const readers = boardReaders(module, kinds);
+  return {
+    opening,
+    module,
+    play,
+    previewed,
+    lineClues: kinds.lineClues,
+    lineLists: kinds.lineLists,
+    valueMargins: kinds.valueMargins,
+    margined: kinds.margined,
+    slotClues: kinds.slotClues,
+    slotted: kinds.slotted,
+    labelStart: glyphs.labelStart,
+    /** The board is drawn in the order the player gives its lines
+     * (`order.ts`). */
+    ordered: play.order === true,
+    walled,
+    inset: kinds.inset,
+    labeledBy: kinds.labeledBy,
+    partRules: kinds.partRules,
+    rules: kinds.rules,
+    numbers,
+    clueCells: kinds.clueCells,
+    partKinds: kinds.partKinds,
+    labeledOn: readers.labeledOn,
+    discKinds: kinds.discKinds,
+    discPlace,
+    disced,
+    centerKinds: kinds.centerKinds,
+    centered,
+    gapKinds: kinds.gapKinds,
+    gapped: kinds.gapped,
+    hexagon: kinds.hexagon,
+    typed: marks.typed,
+    glyphOf: glyphs.glyphOf,
+    glyphClues: glyphs.glyphClues,
+    notes: marks.notes,
+    /** Whether a hint's step rings notes: one suggesting a row does. */
+    ringsNotes: writesRows(module),
+    penciled: marks.penciled,
+    raises: marks.raises,
+    pictured: marks.pictured,
+    features: glyphs.features,
+    linkClues: marks.linkClues,
+    aimClues: marks.aimClues,
+    aims: marks.aims,
+    onEdges: kinds.onEdges,
+    rimWall: kinds.rimWall,
+    pal,
+    metrics,
+    tallied: beneath.tallied,
+    tallyCounts: tallyCounts<C>,
+    counted: beneath.counted,
+    listed: beneath.listed,
+    breachPlaces: beneath.breachPlaces,
+    banded: beneath.banded,
+    bandOf: beneath.bandOf,
+    bandGrid: beneath.bandGrid,
+    untalliedBeneath: beneath.untalliedBeneath,
+    beneathOf: beneath.beneathOf,
+    numberAt: readers.numberAt,
+    numberText: readers.numberText,
+    frameAt: readers.frameAt,
+    stones: kinds.stones,
+    stoneAt: readers.stoneAt,
+    numbered: kinds.numbered,
+    boxed: kinds.boxed,
+    darkBy: spelledLetters as (keyof C & string) | null,
+    lineWave: kinds.lineWave,
+    ends: kinds.ends,
+    marginValues: readers.marginValues,
+    marginSides: readers.marginSides,
+    labelParts: readers.labelParts,
+    /** Each part clue's size, by tile size, walls and length
+     * (`cell-text.ts`'s `labelText`). */
+    labelSizes: new Map<string, number>(),
+  };
+}
+
+/** Which clue kinds a board draws, and where. */
+function clueKindsOf<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  look: FillLook<C>,
+) {
+  const play: FillPlay = look.play;
   const valueMargins = look.valueMargins ?? [];
-  const margined = valueMargins.length > 0;
   const slotClues = look.slotClues ?? [];
-  const slotted = slotClues.length > 0;
-  const labelValue = labels?.value;
-  const labelText = labels?.start;
   // The partition drawn as walls and fills: the one among the units where
   // the board has one (a Sudoku's blocks), else the first it deals.
   const boxes = module.boxes;
@@ -136,59 +248,138 @@ export function fillSetup<C extends Clues<C>>(
       ? undefined
       : module.deal?.partitions?.find((r) => r !== boxes.name)
   ) as (keyof C & string) | undefined;
-  /** The partition whose parts the part clues sit at. */
-  const labeledBy = inset ?? walled;
-  const partRules: readonly string[] = module.partRules ?? [];
-  const rules = rulesOf(module);
   /** The clue kind drawn as a frame round its square's number
    * (`play.frames`), which is drawn as no number. */
   const framed = (play.frames ?? null) as (keyof C & string) | null;
-  const numbers = ((module.numbers ?? []) as readonly (keyof C & string)[]).filter(
-    (k) => k !== framed,
-  );
-  /** The clue kind drawn as a disc on its square (`play.stones`). */
-  const stones = (play.stones ?? null) as (keyof C & string) | null;
   /** The clue kind the drawn lines run through (`play.trace.numbered`). */
   const numbered = play.trace?.numbered?.clue ?? null;
-  /** Whether the win flash runs along the drawn lines, along the one they
-   * make or through the numbers, lighting them and no square's ground. */
-  const lineWave = play.lines?.one === true || numbered !== null;
-  /** The boxes beneath the board and the spelled clue they are filled from
-   * (`play.boxes`), with the kinds that clue is spelled by. */
-  const boxed =
-    play.boxes === undefined
-      ? null
-      : ({
-          records: play.boxes,
-          ...(module.deal?.spelled?.[play.boxes] as {
-            letters: string;
-            lengths: string;
-          }),
-        } as {
-          records: keyof C & string;
-          letters: keyof C & string;
-          lengths: keyof C & string;
-        });
-  /** Where the lines leave the board, `null` where they never do. */
-  const ends = endsOf(module.deal);
-  const clueCells = module.clueCells ?? {};
-  /** The kinds at the dealt partition's parts, each drawn at its part's
-   * first cell as its number and its sign. */
-  const partKinds = partKindsOf(module.deal) as (keyof C & string)[];
-  /** The kinds drawn on discs, where grid lines cross, and where those sit. */
   const discKinds = discKindsOf(module.deal) as (keyof C & string)[];
-  const disced = discKinds.length > 0;
-  const discPlace = discPlaceOf(module.deal);
-  /** The kinds at centers, each drawn as a disc at its middle of a square,
-   * an edge or a corner. */
   const centerKinds = kindsAt("centers", module.deal) as (keyof C & string)[];
-  const centered = centerKinds.length > 0;
   const gapKinds = gapKindsOf<C>(play);
-  const gapped = gapKinds.length > 0;
-  const hexagon = module.deal?.outline?.shape === "sheared";
-  /** On a board of numbers (`play.numbers`), each value is drawn as its
-   * glyph. */
-  const typed = play.numbers !== undefined;
+  /** Whether the answer sits on the edges: each tile then draws its four
+   * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
+  const onEdges = module.answerSort === "edge";
+  return {
+    lineClues: look.lineClues,
+    lineLists: look.lineLists ?? [],
+    valueMargins,
+    margined: valueMargins.length > 0,
+    slotClues,
+    slotted: slotClues.length > 0,
+    walled,
+    inset,
+    /** The partition whose parts the part clues sit at. */
+    labeledBy: inset ?? walled,
+    partRules: (module.partRules ?? []) as readonly string[],
+    rules: rulesOf(module),
+    framed,
+    numbers: ((module.numbers ?? []) as readonly (keyof C & string)[]).filter(
+      (k) => k !== framed,
+    ),
+    /** The clue kind drawn as a disc on its square (`play.stones`). */
+    stones: (play.stones ?? null) as (keyof C & string) | null,
+    numbered,
+    /** Whether the win flash runs along the drawn lines, along the one they
+     * make or through the numbers, lighting them and no square's ground. */
+    lineWave: play.lines?.one === true || numbered !== null,
+    boxed: boxedOf(module, play),
+    /** Where the lines leave the board, `null` where they never do. */
+    ends: endsOf(module.deal),
+    clueCells: module.clueCells ?? {},
+    /** The kinds at the dealt partition's parts, each drawn at its part's
+     * first cell as its number and its sign. */
+    partKinds: partKindsOf(module.deal) as (keyof C & string)[],
+    /** The kinds drawn on discs, where grid lines cross, and where those
+     * sit. */
+    discKinds,
+    disced: discKinds.length > 0,
+    discPlace: discPlaceOf(module.deal),
+    /** The kinds at centers, each drawn as a disc at its middle of a square,
+     * an edge or a corner. */
+    centerKinds,
+    centered: centerKinds.length > 0,
+    gapKinds,
+    gapped: gapKinds.length > 0,
+    hexagon: module.deal?.outline?.shape === "sheared",
+    /** The letters of a spelled clue, whose squares without one are dark. */
+    spelledLetters:
+      (Object.values(module.deal?.spelled ?? {})[0] as { letters: string } | undefined)
+        ?.letters ?? null,
+    /** On a board opened a square at a time, the value an opened square
+     * holds, the clue value left unwritten, and the set-off square's painter;
+     * `null` on any other. */
+    opening: openingOf(module.probed),
+    onEdges,
+    /** On an answer on the edges, the value painted a wall, which the board's
+     * rim is drawn as: a partition's regions end there, as at a wall. 0 where
+     * no value is a wall. */
+    rimWall: onEdges ? wallValue(play) : 0,
+  };
+}
+
+type ClueKinds<C extends Clues<C>> = ReturnType<typeof clueKindsOf<C>>;
+
+/** The boxes beneath the board and the spelled clue they are filled from
+ * (`play.boxes`), with the kinds that clue is spelled by. */
+function boxedOf<C extends Clues<C>>(module: FillRenderModule<C>, play: FillPlay) {
+  return play.boxes === undefined
+    ? null
+    : ({
+        records: play.boxes,
+        ...(module.deal?.spelled?.[play.boxes] as {
+          letters: string;
+          lengths: string;
+        }),
+      } as {
+        records: keyof C & string;
+        letters: keyof C & string;
+        lengths: keyof C & string;
+      });
+}
+
+/** What the player marks a board with: values, notes, links and arrows. */
+function marksOf<C extends Clues<C>>(module: FillRenderModule<C>, play: FillPlay) {
+  const notes = play.notes === true;
+  /** The clue kind a link from a cell names the clue of: drawn to the clue's
+   * square beside it, or, where the clue is at a center, as an arrow aimed at
+   * it (`aimClues`). */
+  const aimClues = aimedKind(module) as (keyof C & string) | null;
+  return {
+    /** On a board of numbers (`play.numbers`), each value is drawn as its
+     * glyph. */
+    typed: play.numbers !== undefined,
+    notes,
+    /** Whether the board has a notes mode: for candidate notes, or for
+     * ties. */
+    penciled: notes || play.tie !== undefined,
+    /** Where the board draws its values raised (`play.numbers.raised`). */
+    raises: play.numbers?.raised === true,
+    /** Whether the player's preference draws a board of numbers' values as
+     * pictures (`play.numbers.pictures`), which only such a board has. */
+    pictured: (ui: FillUi): boolean =>
+      play.numbers?.pictures !== undefined && ui.pictures !== false,
+    aimClues,
+    /** Where an arrow may stand, which the rings a drag draws show. */
+    aims:
+      aimClues === null
+        ? null
+        : aimRules<C>(module, aimClues, play.links?.mirrored === true),
+    linkClues:
+      play.links === undefined || aimClues !== null
+        ? null
+        : (play.links.clue as keyof C),
+  };
+}
+
+/** How a board's values and labels are written. */
+function glyphsOf<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  look: FillLook<C>,
+  play: FillPlay,
+) {
+  const { labels } = look;
+  const labelValue = labels?.value;
+  const labelText = labels?.start;
   // A board's glyphs are its ruleset's, and one board is drawn frame after
   // frame.
   const glyphsBy = new WeakMap<object, (v: number) => string>();
@@ -210,111 +401,71 @@ export function fillSetup<C extends Clues<C>>(
       : labelText === undefined
         ? null
         : (_, line) => labelText(line);
-  /** The clue kinds whose number is a value, drawn as its glyph. */
-  const glyphClues: readonly (keyof C)[] = look.glyphClues ?? [];
-  const notes = play.notes === true;
-  /** Whether the board has a notes mode: for candidate notes, or for ties. */
-  const penciled = notes || play.tie !== undefined;
-  /** Where the board draws its values raised (`play.numbers.raised`). */
-  const raises = play.numbers?.raised === true;
-  /** Whether the player's preference draws a board of numbers' values as
-   * pictures (`play.numbers.pictures`), which only such a board has. */
-  const pictured = (ui: FillUi): boolean =>
-    play.numbers?.pictures !== undefined && ui.pictures !== false;
-  /** Where each value is a set of features (`play.numbers.features`), each
-   * one's letter and value `d`'s features, drawn in a square's slots in
-   * place of its glyph and its notes; `null` where the values are none. */
-  const features = ((): {
-    readonly names: string;
-    readonly of: (d: number) => number;
-  } | null => {
-    const names = play.numbers?.features?.names;
-    if (names === undefined) return null;
-    const of = module.featuresOf;
-    if (of === undefined) throw new Error("play numbers features: no featuresOf");
-    return { names, of };
-  })();
-  /** The clue kind a link from a cell names the clue of: drawn to the
-   * clue's square beside it, or, where the clue is at a center, as an arrow
-   * aimed at it (`aimClues`). */
-  const aimClues = aimedKind(module) as (keyof C & string) | null;
-  /** Where an arrow may stand, which the rings a drag draws show. */
-  const aims =
-    aimClues === null
-      ? null
-      : aimRules<C>(module, aimClues, play.links?.mirrored === true);
-  const linkClues =
-    play.links === undefined || aimClues !== null ? null : (play.links.clue as keyof C);
-  /** The letters of a spelled clue, whose squares without one are dark. */
-  const spelledLetters =
-    (Object.values(module.deal?.spelled ?? {})[0] as { letters: string } | undefined)
-      ?.letters ?? null;
-  /** On a board opened a square at a time, the value an opened square
-   * holds, the clue value left unwritten, and the set-off square's painter;
-   * `null` on any other. */
-  const opening = openingOf(module.probed);
-  const pal: FillPalette = fillPalette(
-    play,
-    numbers.length > 0,
-    walled !== undefined,
-    module.answerSort === "edge",
-    walled !== undefined && !walledPlayedWhole(module),
-    centered,
-    disced && discPlace === "points",
-    spelledLetters !== null,
-    module.probed !== undefined,
-    opening?.trap ?? null,
-    module.probed?.places !== undefined,
-  );
-  /** Whether the answer sits on the edges: each tile then draws its four
-   * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
-  const onEdges = module.answerSort === "edge";
-  /** On an answer on the edges, the value painted a wall, which the board's
-   * rim is drawn as: a partition's regions end there, as at a wall. 0 where
-   * no value is a wall. */
-  const rimWall = onEdges ? wallValue(play) : 0;
-  const metrics: FillMetrics = fillMetrics({
-    penciled,
-    covers: play.covers !== undefined,
-    pointed: disced && discPlace === "points",
-    lineLabels: labelStart !== null,
-    listed: lineLists.length > 0,
-    margined,
-    marginEnd: margined ? (play.ends?.end.length ?? 0) : 0,
-    lineClued: lineClues.length > 0,
-    exits: ends !== null,
-    slotted,
-    gapped,
-    hexagon,
-  });
+  return {
+    glyphOf,
+    labelStart,
+    /** The clue kinds whose number is a value, drawn as its glyph. */
+    glyphClues: (look.glyphClues ?? []) as readonly (keyof C)[],
+    features: featuresOf(module, play),
+  };
+}
 
+/** Where each value is a set of features (`play.numbers.features`), each
+ * one's letter and value `d`'s features, drawn in a square's slots in place of
+ * its glyph and its notes; `null` where the values are none. */
+function featuresOf<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  play: FillPlay,
+): {
+  readonly names: string;
+  readonly of: (d: number) => number;
+} | null {
+  const names = play.numbers?.features?.names;
+  if (names === undefined) return null;
+  const of = module.featuresOf;
+  if (of === undefined) throw new Error("play numbers features: no featuresOf");
+  return { names, of };
+}
+
+/** The counts of a board's tally, the pieces of each length. */
+function tallyCounts<C extends Clues<C>>(
+  b: FillBoard<C>,
+  kind: keyof C,
+  count: string,
+): readonly number[] {
+  return (b.dealt[kind] as unknown as Readonly<Record<string, readonly number[]>>)[
+    count
+  ];
+}
+
+/** What is drawn beneath a board: its tally, its row of counts, its list, its
+ * band or its boxes; and where each broken clue is drawn. */
+function beneathSetup<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  {
+    play,
+    kinds,
+    glyphs,
+    pal,
+    metrics,
+  }: {
+    readonly play: FillPlay;
+    readonly kinds: ClueKinds<C>;
+    readonly glyphs: ReturnType<typeof glyphsOf<C>>;
+    readonly pal: FillPalette;
+    readonly metrics: FillMetrics;
+  },
+) {
+  const { boxed } = kinds;
+  const { glyphOf, features } = glyphs;
   /** The board's tally of pieces (`deal.tally`), drawn beneath it as the
    * piece whose painter runs; `null` where it deals none. */
-  const tallied = ((): {
-    kind: keyof C;
-    count: string;
-    value: number;
-    piece: { painter: Painter; slot: readonly number[] };
-  } | null => {
-    const t = module.deal === undefined ? null : tallyIn(module.deal);
-    if (t === null) return null;
-    const run = [...pal.byValue.entries()].find(([, p]) => p.painter.runs === true);
-    if (run === undefined) throw new Error("play: a tally, and no piece that runs");
-    return { kind: t.id as keyof C, count: t.count, value: run[0], piece: run[1] };
-  })();
-  /** The counts of a board's tally, the pieces of each length. */
-  const tallyCounts = (
-    b: FillBoard<C>,
-    kind: keyof C,
-    count: string,
-  ): readonly number[] =>
-    (b.dealt[kind] as unknown as Readonly<Record<string, readonly number[]>>)[count];
-
+  const tallied = talliedOf<C>(module, pal);
   /** The clue at the board drawn as a row of counts beneath it, or `null`. */
   const counted = countedOf(play);
   /** The clue at the board drawn as a list beneath it, or `null`. */
   const listed = listedOf(play);
-  const breachPlaces = breachPlacesOf(module.deal ?? null, onEdges, [
+  const breachPlaces = breachPlacesOf(module.deal ?? null, kinds.onEdges, [
     // A row's score is read off the hidden answer, the only values a board
     // of rows holds (`writesRows`), so no score is ever broken.
     ["never", writesRows(module) ? [module.probed?.kind ?? null] : []],
@@ -323,14 +474,14 @@ export function fillSetup<C extends Clues<C>>(
       "beneath",
       [counted?.kind ?? null, listed, boxed?.lengths ?? null, tallied?.kind ?? null],
     ],
-    ["line", [...lineClues, ...lineLists]],
-    ["margin", valueMargins],
-    ["slot", slotClues],
-    ["disc", discKinds],
-    ["center", centerKinds],
-    ["gap", gapKinds.map(([kind]) => kind)],
-    ["part", partKinds],
-    ["badge", numbers],
+    ["line", [...kinds.lineClues, ...kinds.lineLists]],
+    ["margin", kinds.valueMargins],
+    ["slot", kinds.slotClues],
+    ["disc", kinds.discKinds],
+    ["center", kinds.centerKinds],
+    ["gap", kinds.gapKinds.map(([kind]) => kind)],
+    ["part", kinds.partKinds],
+    ["badge", kinds.numbers],
   ]);
   /** Whether the board draws the band of every value beneath it
    * (`band.ts`). */
@@ -386,108 +537,8 @@ export function fillSetup<C extends Clues<C>>(
     tallied !== null
       ? tallyBeneath(tallyCounts(b, tallied.kind, tallied.count), b.w)
       : untalliedBeneath(b.w);
-
-  /** A number of kind `kind` as drawn: the sign its kind says it is
-   * (`said`), or a capital where its kind's values are letters. */
-  const numberText = (kind: string, n: number): string =>
-    clueDrawn(module.deal ?? {}, kind, n);
-
-  /** The frame round cell `c`'s number on board `b` (`play.frames`), named
-   * by what its kind says its value is, or `null`. */
-  const frameAt = (b: FillBoard<C>, c: number): FrameName | null => {
-    if (framed === null) return null;
-    const v = listOf(b.dealt, framed).valueAt[c];
-    return v < 0 ? null : (module.deal?.said?.[framed]?.[v] as FrameName);
-  };
-
-  /** The color of a stone of kind `kind` valued `v` (`play.stones`). */
-  const stoneAt = (kind: string, v: number): "black" | "white" =>
-    module.deal?.said?.[kind]?.[v] === "black" ? "black" : "white";
-
-  /** The number on cell `c`, its kind and its index in the kind's list, or
-   * `null`. */
-  const numberAt = (
-    b: FillBoard<C>,
-    c: number,
-  ): { kind: keyof C & string; k: number } | null => {
-    for (const kind of numbers) {
-      const k = listOf(b.dealt, kind).byAt[c];
-      if (k >= 0) return { kind, k };
-    }
-    return null;
-  };
-
-  /** How board `b`'s margin of clues one a value is laid, nothing at either
-   * end where it has none. */
-  const marginSides = (b: FillBoard<C>): MarginSides =>
-    margined ? marginSidesOf(module, b) : { start: [], end: [] };
-  /** The values the margin heads before the lines' start, its depth. */
-  const marginValues = (b: FillBoard<C>): number => marginSides(b).start.length;
-
-  /** The partition the part clues sit at on board `b`: absent from a board a
-   * variation that deals it is off on. */
-  const labelParts = (b: FillBoard<C>): Partition | null =>
-    labeledBy === undefined
-      ? null
-      : ((b.dealt[labeledBy] as Partition | undefined) ?? null);
-
-  /** Whether board `b` holds clues at its parts, which every square then
-   * keeps a line for above what it holds: a board without the partition a
-   * variation deals (a Solo board with Killer off) keeps none. */
-  const labeledOn = (b: FillBoard<C>): boolean =>
-    partKinds.length > 0 && labelParts(b) !== null;
-
   return {
-    opening,
-    module,
-    play,
-    previewed,
-    lineClues,
-    lineLists,
-    valueMargins,
-    margined,
-    slotClues,
-    slotted,
-    labelStart,
-    /** The board is drawn in the order the player gives its lines
-     * (`order.ts`). */
-    ordered: play.order === true,
-    walled,
-    inset,
-    labeledBy,
-    partRules,
-    rules,
-    numbers,
-    clueCells,
-    partKinds,
-    labeledOn,
-    discKinds,
-    discPlace,
-    disced,
-    centerKinds,
-    centered,
-    gapKinds,
-    gapped,
-    hexagon,
-    typed,
-    glyphOf,
-    glyphClues,
-    notes,
-    /** Whether a hint's step rings notes: one suggesting a row does. */
-    ringsNotes: writesRows(module),
-    penciled,
-    raises,
-    pictured,
-    features,
-    linkClues,
-    aimClues,
-    aims,
-    onEdges,
-    rimWall,
-    pal,
-    metrics,
     tallied,
-    tallyCounts,
     counted,
     listed,
     breachPlaces,
@@ -496,22 +547,80 @@ export function fillSetup<C extends Clues<C>>(
     bandGrid,
     untalliedBeneath,
     beneathOf,
-    numberAt,
-    numberText,
-    frameAt,
-    stones,
-    stoneAt,
-    numbered,
-    boxed,
-    darkBy: spelledLetters as (keyof C & string) | null,
-    lineWave,
-    ends,
-    marginValues,
+  };
+}
+
+/** The board's tally of pieces (`deal.tally`), drawn beneath it as the piece
+ * whose painter runs; `null` where it deals none. */
+function talliedOf<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  pal: FillPalette,
+): {
+  kind: keyof C;
+  count: string;
+  value: number;
+  piece: { painter: Painter; slot: readonly number[] };
+} | null {
+  const t = module.deal === undefined ? null : tallyIn(module.deal);
+  if (t === null) return null;
+  const run = [...pal.byValue.entries()].find(([, p]) => p.painter.runs === true);
+  if (run === undefined) throw new Error("play: a tally, and no piece that runs");
+  return { kind: t.id as keyof C, count: t.count, value: run[0], piece: run[1] };
+}
+
+/** What a frame reads off a board of its clues: the number on a cell and how
+ * it is written, a frame or a stone, the margin and the part clues. */
+function boardReaders<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  kinds: ClueKinds<C>,
+) {
+  const { framed, numbers, margined, labeledBy, partKinds } = kinds;
+  /** The partition the part clues sit at on board `b`: absent from a board a
+   * variation that deals it is off on. */
+  const labelParts = (b: FillBoard<C>): Partition | null =>
+    labeledBy === undefined
+      ? null
+      : ((b.dealt[labeledBy] as Partition | undefined) ?? null);
+  /** How board `b`'s margin of clues one a value is laid, nothing at either
+   * end where it has none. */
+  const marginSides = (b: FillBoard<C>): MarginSides =>
+    margined ? marginSidesOf(module, b) : { start: [], end: [] };
+  return {
+    /** A number of kind `kind` as drawn: the sign its kind says it is
+     * (`said`), or a capital where its kind's values are letters. */
+    numberText: (kind: string, n: number): string =>
+      clueDrawn(module.deal ?? {}, kind, n),
+    /** The frame round cell `c`'s number on board `b` (`play.frames`), named
+     * by what its kind says its value is, or `null`. */
+    frameAt: (b: FillBoard<C>, c: number): FrameName | null => {
+      if (framed === null) return null;
+      const v = listOf(b.dealt, framed).valueAt[c];
+      return v < 0 ? null : (module.deal?.said?.[framed]?.[v] as FrameName);
+    },
+    /** The color of a stone of kind `kind` valued `v` (`play.stones`). */
+    stoneAt: (kind: string, v: number): "black" | "white" =>
+      module.deal?.said?.[kind]?.[v] === "black" ? "black" : "white",
+    /** The number on cell `c`, its kind and its index in the kind's list, or
+     * `null`. */
+    numberAt: (
+      b: FillBoard<C>,
+      c: number,
+    ): { kind: keyof C & string; k: number } | null => {
+      for (const kind of numbers) {
+        const k = listOf(b.dealt, kind).byAt[c];
+        if (k >= 0) return { kind, k };
+      }
+      return null;
+    },
     marginSides,
+    /** The values the margin heads before the lines' start, its depth. */
+    marginValues: (b: FillBoard<C>): number => marginSides(b).start.length,
     labelParts,
-    /** Each part clue's size, by tile size, walls and length
-     * (`cell-text.ts`'s `labelText`). */
-    labelSizes: new Map<string, number>(),
+    /** Whether board `b` holds clues at its parts, which every square then
+     * keeps a line for above what it holds: a board without the partition a
+     * variation deals (a Solo board with Killer off) keeps none. */
+    labeledOn: (b: FillBoard<C>): boolean =>
+      partKinds.length > 0 && labelParts(b) !== null,
   };
 }
 

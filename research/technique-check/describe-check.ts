@@ -2271,6 +2271,7 @@ function runLengths(line: V, set: V, sp: GridSpace): V {
   });
 }
 
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics turns this switch into a lookup in the table of built-ins, so it is not split here.
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics turns this switch into a lookup in the table of built-ins, so it is not split here.
 function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
   const { board } = ctx;

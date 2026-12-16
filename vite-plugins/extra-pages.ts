@@ -21,6 +21,7 @@ import { globSync } from "tinyglobby";
 import {
   type Connect,
   createFilter,
+  type IndexHtmlTransformContext,
   type MinimalPluginContextWithoutEnvironment,
   type Plugin,
   type PreviewServer,
@@ -274,495 +275,64 @@ function isViteMagicUrl(url: URL) {
   return viteMagicParams.some((param) => url.searchParams.has(param));
 }
 
+/** What the plugin holds between its hooks: the resolved config, and the
+ * pages sets read from it for a build or for a server. */
+interface PluginState {
+  readonly debug: boolean;
+  config: Readonly<ResolvedConfig>;
+  buildPagesSets: BuildPagesSet[];
+  devPagesSets: DevPagesSet[];
+}
+
 export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
-  const { debug = false } = options;
-
-  let config: Readonly<ResolvedConfig>;
-  let buildPagesSets: BuildPagesSet[] = [];
-  let devPagesSets: DevPagesSet[] = [];
-
-  const makeAbsolutePath = (filePath: string) =>
-    path.isAbsolute(filePath) ? filePath : path.join(config.root, filePath);
-
-  function constructBuildPagesSet(
-    pagesSet: ExtraPagesSet | VirtualPagesSet,
-  ): BuildPagesSet {
-    const pages = new Map<string, { sourceFile?: string; data?: TransformData }>();
-
-    if ("virtualPages" in pagesSet) {
-      for (const { urlPathname, data } of pagesSet.virtualPages) {
-        pages.set(urlPathname, { data });
-      }
-    } else {
-      for (const filePath of globSync(pagesSet.sources)) {
-        const absFilePath = makeAbsolutePath(filePath);
-        let urlPath = filePath;
-        if (pagesSet.resolve && filePath.startsWith(pagesSet.resolve.path)) {
-          urlPath = pagesSet.resolve.url + filePath.slice(pagesSet.resolve.path.length);
-        }
-        // Switch source extension (e.g., .md) to .html to handle as index page.
-        urlPath = urlPath.replace(/\.[^.]+$/, ".html");
-        pages.set(urlPath, { sourceFile: absFilePath });
-      }
-    }
-
-    return {
-      transforms: pagesSet.transforms,
-      entryPoint: pagesSet.entryPoint ?? true,
-      pages,
-    };
-  }
-
-  function constructDevPagesSet(
-    pagesSet: ExtraPagesSet | VirtualPagesSet,
-  ): DevPagesSet {
-    if ("virtualPages" in pagesSet) {
-      const virtualPages = new Map<string, TransformData>();
-      for (const { urlPathname, data } of pagesSet.virtualPages) {
-        virtualPages.set(urlPathname, data ?? {});
-      }
-      return {
-        transforms: pagesSet.transforms,
-        entryPoint: pagesSet.entryPoint ?? true,
-        virtualPages,
-      };
-    } else {
-      const sourceExts = extractGlobExtensions(pagesSet.sources);
-      if (sourceExts.length < 1) {
-        throw new Error(`Unable to extract extensions from glob ${pagesSet.sources}`);
-      }
-      const matchesSource = createFilter(pagesSet.sources, [], { resolve: false });
-      return {
-        transforms: pagesSet.transforms,
-        entryPoint: pagesSet.entryPoint ?? true,
-        sources: pagesSet.sources,
-        resolve: pagesSet.resolve,
-        sourceExts,
-        matchesSource,
-      };
-    }
-  }
-
-  // Return resolved source file or virtual data for a pathname, if one matches.
-  // pathname must be relative to base (no leading '/').
-  function resolveUrl(pathname: string, pagesSet: DevPagesSet): ResolvedPage | null {
-    if (pagesSet.virtualPages)
-      return resolveVirtualUrl(pathname, pagesSet.virtualPages);
-    return resolveSourceUrl(pathname, pagesSet);
-  }
-
-  // Return the source file a pathname names in a pages set of sources, if one
-  // matches and exists.
-  function resolveSourceUrl(
-    pathname: string,
-    pagesSet: DevPagesSet,
-  ): ResolvedPage | null {
-    // First, reverse resolve (url -> path) if configured; else keep as-is
-    let sourcePathRel: string;
-    if (pagesSet.resolve) {
-      if (!pathname.startsWith(pagesSet.resolve.url)) {
-        // Not in this pages set
-        return null;
-      }
-      sourcePathRel =
-        pagesSet.resolve.path + pathname.slice(pagesSet.resolve.url.length);
-    } else {
-      sourcePathRel = pathname;
-    }
-
-    // Remove any .html extension and handle index routing before testing
-    // pagesSet.sourceExts. We only remove .html, not arbitrary extensions,
-    // because the build output of this plugin is html only.
-    if (sourcePathRel.endsWith(".html")) {
-      sourcePathRel = sourcePathRel.slice(0, -5);
-    } else if (sourcePathRel.endsWith("/") || sourcePathRel === "") {
-      // Index routing
-      sourcePathRel = `${sourcePathRel}index`;
-    }
-
-    // Try each possible extension looking for a match
-    for (const ext of pagesSet.sourceExts ?? []) {
-      // Verify that the constructed source file path would match the glob...
-      const possiblePath = `${sourcePathRel}${ext}`;
-      if (pagesSet.matchesSource?.(possiblePath)) {
-        // ... and that it exists
-        const sourceFile = makeAbsolutePath(possiblePath);
-        if (fs.existsSync(sourceFile) && fs.statSync(sourceFile).isFile()) {
-          // Canonical URL for physical files always ends in .html
-          let resolvedPathname = sourcePathRel;
-          if (pagesSet.resolve) {
-            // Restore URL prefix: replace resolve.path with resolve.url
-            resolvedPathname =
-              pagesSet.resolve.url + sourcePathRel.slice(pagesSet.resolve.path.length);
-          }
-          resolvedPathname += ".html";
-          return { sourceFile, resolvedPathname };
-        }
-      }
-    }
-    return null; // no matches
-  }
-
-  function findManagedPage(pathname: string): ManagedPage | null {
-    for (const pagesSet of devPagesSets) {
-      const resolved = resolveUrl(pathname, pagesSet);
-      if (resolved) {
-        return { pagesSet, resolved };
-      }
-    }
-    return null;
-  }
-
-  function isSourceFile(pathname: string) {
-    for (const pagesSet of devPagesSets) {
-      if (pagesSet.matchesSource?.(pathname)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  async function renderPage(
-    urlPathname: string,
-    transforms: Transform[] | null,
-    pluginContext: MinimalPluginContextWithoutEnvironment,
-    initialData: TransformData = {},
-    sourceFile?: string, // absolute path
-    addWatchFile?: TransformAddWatchFile,
-  ) {
-    let data: TransformData = { ...initialData, urlPathname };
-    if (sourceFile) {
-      addWatchFile?.(sourceFile);
-      const source = fs.readFileSync(sourceFile).toString();
-      data = { ...data, source, sourceFile };
-    }
-
-    for (const transform of transforms ?? [defaultTransform]) {
-      data = await transform.call(pluginContext, data, addWatchFile);
-    }
-    if (!Object.hasOwn(data, "html")) {
-      const keys = Object.keys(data).join(", ");
-      const context = sourceFile ? `page ${sourceFile}` : `virtual page ${urlPathname}`;
-      pluginContext.error(
-        `transforms pipeline for ${context} did not return 'html'. Got ${keys}`,
-      );
-    }
-    return data.html ? String(data.html) : "";
-  }
-
-  const createMiddleware = (
-    server: ViteDevServer | PreviewServer,
-    isDev: boolean,
-    addDependency?: (sourceFile: string, urlPathname: string) => void,
-  ): Connect.NextHandleFunction => {
-    const base = config.base ?? "/";
-    const servableDirs = isDev
-      ? [config.publicDir, config.root]
-      : [config.build.outDir];
-
-    const checkFileExists = (pathname: string): boolean => {
-      const rel = pathname.startsWith("/") ? pathname.slice(1) : pathname;
-      for (const dir of servableDirs) {
-        const resolved = path.join(dir, rel);
-        if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-          return true;
-        }
-      }
-      return false;
-    };
-
-    // Add vite's transformIndexHtml to the end of each pipeline
-    // for env substitution, HMR, etc.
-    const transformIndexHtml: Transform = async (data) => {
-      if (!isDev) {
-        return data;
-      }
-      const devServer = server as ViteDevServer;
-      return {
-        ...data,
-        html: await devServer.transformIndexHtml(
-          String(data.urlPathname),
-          String(data.html),
-          data.originalUrl ? String(data.originalUrl) : undefined,
-        ),
-      };
-    };
-
-    // Surrogate plugin context for rendering outside hooks
-    const pluginContextProxy = {
-      info: (msg: string) => config.logger.info(msg, { timestamp: true }),
-      warn: (msg: string) => config.logger.warn(msg, { timestamp: true }),
-      error: (msg: string) => config.logger.error(msg, { timestamp: true }),
-    } as unknown as MinimalPluginContextWithoutEnvironment;
-
-    /** The page file `pathname` is served from: a managed page's own,
-     * an `.html` path as it is, or the clean form's `.html` or `index.html`
-     * where that file exists; null where none is. */
-    const canonicalOf = (
-      pathname: string,
-      managed: ManagedPage | null,
-    ): string | null => {
-      if (managed) return managed.resolved.resolvedPathname ?? pathname;
-      if (pathname.endsWith(".html")) return pathname;
-      const html = `${pathname.replace(/\/$/, "") || "/index"}.html`;
-      return checkFileExists(html) ? html : null;
-    };
-
-    /** Redirect /foo.html to its clean form /foo; whether it did. */
-    const redirectedToClean = (
-      pathname: string,
-      url: URL,
-      req: Connect.IncomingMessage,
-      res: ServerResponse,
-    ): boolean => {
-      const cleaned = cleanUrl(pathname);
-      if (cleaned === pathname) return false;
-      const targetPath = base + cleaned;
-      if (targetPath === url.pathname) return false;
-      const newUrl = new URL(String(req.url), "http://origin-unused");
-      newUrl.pathname = targetPath;
-      res.statusCode = 308;
-      res.setHeader("Location", newUrl.pathname + newUrl.search + newUrl.hash);
-      res.end();
-      return true;
-    };
-
-    /** In dev, render managed page `managed` on the fly. */
-    const renderManaged = (
-      managed: ManagedPage,
-      pathname: string,
-      originalReqUrl: string,
-      req: Connect.IncomingMessage,
-      res: ServerResponse,
-    ): void => {
-      const { data, sourceFile, resolvedPathname } = managed.resolved;
-      const urlPathname = resolvedPathname ?? pathname;
-      if (debug) {
-        config.logger.info(
-          `responding to ${req.url} with ${sourceFile ?? "virtual page"} (${urlPathname})`,
-          { timestamp: true },
-        );
-      }
-      const transforms = managed.pagesSet.transforms
-        ? [...managed.pagesSet.transforms]
-        : [defaultTransform];
-      if (managed.pagesSet.entryPoint) {
-        transforms.push(transformIndexHtml);
-      }
-      renderPage(
-        pathname,
-        transforms,
-        pluginContextProxy,
-        { ...data, originalUrl: originalReqUrl },
-        sourceFile,
-        (watchFile) => addDependency?.(watchFile, pathname),
-      )
-        .then((html) => {
-          if (managed.pagesSet.entryPoint) {
-            res.setHeader("Content-Type", "text/html");
-          }
-          res.statusCode = 200;
-          res.end(html);
-        })
-        .catch((err) => {
-          res.statusCode = 500;
-          res.end(`Error rendering page: ${err}`);
-          config.logger.error(`error rendering ${urlPathname}: ${err}`, {
-            timestamp: true,
-          });
-        });
-    };
-
-    return (req, res, next) => {
-      if (!req.url) {
-        return next();
-      }
-      const url = new URL(req.url, "http://origin-unused");
-      if (isViteMagicUrl(url)) {
-        // Don't process vite internals or requests for ?raw, etc.
-        return next();
-      }
-
-      const originalReqUrl = req.url;
-      let pathname = url.pathname;
-      if (pathname.startsWith(base)) {
-        pathname = pathname.slice(base.length);
-      }
-
-      // Don't serve source files that are part of an extra pages set.
-      if (isDev && isSourceFile(pathname)) {
-        res.statusCode = 404;
-        res.end();
-        return;
-      }
-
-      const managed = findManagedPage(pathname);
-      const canonical = canonicalOf(pathname, managed);
-      const isPage = managed || (canonical && checkFileExists(canonical));
-      if (!isPage || !canonical) return next();
-      if (redirectedToClean(pathname, url, req, res)) return;
-
-      if (canonical !== pathname) {
-        const newUrl = new URL(req.url, "http://origin-unused");
-        newUrl.pathname = base + canonical;
-        req.url = newUrl.pathname + newUrl.search + newUrl.hash;
-
-        // If we're in preview, let Vite serve the rewritten URL from dist
-        if (!isDev) {
-          return next();
-        }
-      }
-
-      if (isDev && managed) {
-        renderManaged(managed, pathname, originalReqUrl, req, res);
-        return;
-      }
-      next();
-    };
+  const st: PluginState = {
+    debug: options.debug ?? false,
+    config: undefined as unknown as Readonly<ResolvedConfig>,
+    buildPagesSets: [],
+    devPagesSets: [],
   };
 
   return {
     name: PLUGIN_ID,
 
     configResolved(resolvedConfig) {
-      config = resolvedConfig;
+      st.config = resolvedConfig;
       if (!options.pages) {
         return;
       }
-      if (config.command === "build") {
-        buildPagesSets = options.pages.map(constructBuildPagesSet);
+      if (st.config.command === "build") {
+        st.buildPagesSets = options.pages.map((p) =>
+          constructBuildPagesSet(st.config.root, p),
+        );
       }
-      if (config.command === "serve") {
-        devPagesSets = options.pages.map(constructDevPagesSet);
+      if (st.config.command === "serve") {
+        st.devPagesSets = options.pages.map(constructDevPagesSet);
       }
     },
 
     configureServer(devServer) {
-      // Track dependencies: map from source/template file -> set of url pathnames that depend on it
-      const fileDependencies = new Map<string, Set<string>>();
-      const addDependency = (sourceFile: string, urlPathname: string) => {
-        const absPath = makeAbsolutePath(sourceFile);
-        let dependencies = fileDependencies.get(absPath);
-        if (!dependencies) {
-          dependencies = new Set();
-          fileDependencies.set(absPath, dependencies);
-          devServer.watcher.add(absPath);
-        }
-        dependencies.add(urlPathname);
-      };
-
-      // Watch for changes to dependency files and trigger HMR
-      devServer.watcher.on("change", (changedFile) => {
-        const dependentPages = fileDependencies.get(changedFile);
-        if (dependentPages && dependentPages.size > 0) {
-          if (debug) {
-            config.logger.info(
-              `${changedFile} changed, reloading pages: ${[...dependentPages].join(", ")}`,
-              { timestamp: true },
-            );
-          }
-          // Trigger HMR for all pages that depend on this file
-          for (const urlPathname of dependentPages) {
-            devServer.hot.send({
-              type: "full-reload",
-              path: urlPathname,
-            });
-          }
-        }
-      });
-
-      devServer.middlewares.use(createMiddleware(devServer, true, addDependency));
+      devServer.middlewares.use(
+        createMiddleware(st, devServer, true, watchDependencies(st, devServer)),
+      );
     },
 
     configurePreviewServer(previewServer) {
-      previewServer.middlewares.use(createMiddleware(previewServer, false));
+      previewServer.middlewares.use(createMiddleware(st, previewServer, false));
     },
 
-    // Safari workaround:
-    // Vite's code splitting injects _shared_ chunks (used by multiple entry points)
-    // as parallel <script type="module" src="...">, to prevent waterfalls.
-    // This can cause a broken Safari module graph, stalling execution, if any
-    // two modules import from a third module that uses top-level await.
-    // https://bugs.webkit.org/show_bug.cgi?id=242740
-    // An effective workaround seems to be converting hoisted, code-split chunks
-    // to <link rel="modulepreload">, which somehow avoids the problem. (Vite
-    // already prefers <link rel="modulepreload"> for non-shared chunks.)
     transformIndexHtml: {
       order: "post",
-      handler(html, ctx) {
-        // Only run if we have a bundle (build mode).
-        // Only process entry chunks (which includes html entry points).
-        if (!ctx.bundle || !ctx.chunk?.isEntry) {
-          return html;
-        }
-
-        // Figure out which scripts are the root modules from the original html
-        // and which were added by Vite's code splitting.
-        // (Looking at a single level of imports is sufficient.)
-        const rootImports = new Set(ctx.chunk.imports);
-        const codeSplitImports = new Set<string>();
-        for (const rootImport of rootImports) {
-          const chunk = ctx.bundle[rootImport];
-          if (chunk && "imports" in chunk) {
-            for (const subImport of chunk.imports) {
-              codeSplitImports.add(subImport);
-              rootImports.delete(subImport);
-            }
-          }
-        }
-        if (codeSplitImports.size < 1) {
-          return html;
-        }
-        // For the codeSplitImports, convert:
-        //   <script type="module" [crossorigin] src="..."></script>
-        // to:
-        //   <link rel="modulepreload" [crossorigin] href="...">
-        //
-        // In non-shared-chunk cases, vite may have _already_ generated
-        // <link rel="modulepreload"> for what we've (mis-)identified as rootImports.
-        // That's OK, leave those unchanged. (vite has also included an actual root
-        // script module, probably ctx.chunk.fileName.)
-        return html.replace(
-          /<script\s+type="module"\s+([^>]*)\s*src="\/([^"]+)"([^>]*)><\/script>/g,
-          (scriptTag, attrs1, src, attrs2) => {
-            if (codeSplitImports.has(src)) {
-              // Preserve crossorigin, integrity, nonce, etc. attrs.
-              return `<link rel="modulepreload" ${attrs1}href="/${src}"${attrs2}>`;
-            } else {
-              return scriptTag;
-            }
-          },
-        );
-      },
+      handler: preloadSharedChunks,
     },
 
     options: {
       handler(options) {
-        // Add entryPoint pages to rollup inputs
-        const extraInputs = buildPagesSets
-          .filter(({ entryPoint }) => entryPoint)
-          .flatMap((pagesSet) => [...pagesSet.pages.keys()]);
-        if (extraInputs.length === 0) {
-          return;
-        }
-
-        if (typeof options.input === "string") {
-          options.input = [...new Set([...extraInputs, options.input])];
-        } else if (Array.isArray(options.input)) {
-          options.input = [...new Set([...extraInputs, ...options.input])];
-        } else if (typeof options.input === "object") {
-          options.input = {
-            ...Object.fromEntries(extraInputs.map((id) => [id, id])),
-            ...options.input,
-          };
-        } else if (options.input === undefined) {
-          options.input = extraInputs;
-        }
+        addEntryPoints(st.buildPagesSets, options);
       },
     },
 
     resolveId(id, _importer, _options) {
-      for (const pagesSet of buildPagesSets) {
+      for (const pagesSet of st.buildPagesSets) {
         if (pagesSet.pages.has(id)) {
           return {
             id,
@@ -790,7 +360,7 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
           page.sourceFile,
           (file) => this.addWatchFile(file),
         );
-        if (debug) {
+        if (st.debug) {
           const from = page.sourceFile ?? "virtual page";
           this.info(`generated ${id} from ${from}`);
         }
@@ -801,7 +371,9 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
 
     async generateBundle(_options, _bundle) {
       // Emit non-entryPoint pages
-      for (const pagesSet of buildPagesSets.filter(({ entryPoint }) => !entryPoint)) {
+      for (const pagesSet of st.buildPagesSets.filter(
+        ({ entryPoint }) => !entryPoint,
+      )) {
         for (const [id, page] of pagesSet.pages) {
           const content = await renderPage(
             cleanUrl(id),
@@ -821,6 +393,504 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
     },
   };
 };
+
+function makeAbsolutePath(root: string, filePath: string): string {
+  return path.isAbsolute(filePath) ? filePath : path.join(root, filePath);
+}
+
+function constructBuildPagesSet(
+  root: string,
+  pagesSet: ExtraPagesSet | VirtualPagesSet,
+): BuildPagesSet {
+  const pages = new Map<string, { sourceFile?: string; data?: TransformData }>();
+
+  if ("virtualPages" in pagesSet) {
+    for (const { urlPathname, data } of pagesSet.virtualPages) {
+      pages.set(urlPathname, { data });
+    }
+  } else {
+    for (const filePath of globSync(pagesSet.sources)) {
+      const absFilePath = makeAbsolutePath(root, filePath);
+      let urlPath = filePath;
+      if (pagesSet.resolve && filePath.startsWith(pagesSet.resolve.path)) {
+        urlPath = pagesSet.resolve.url + filePath.slice(pagesSet.resolve.path.length);
+      }
+      // Switch source extension (e.g., .md) to .html to handle as index page.
+      urlPath = urlPath.replace(/\.[^.]+$/, ".html");
+      pages.set(urlPath, { sourceFile: absFilePath });
+    }
+  }
+
+  return {
+    transforms: pagesSet.transforms,
+    entryPoint: pagesSet.entryPoint ?? true,
+    pages,
+  };
+}
+
+function constructDevPagesSet(pagesSet: ExtraPagesSet | VirtualPagesSet): DevPagesSet {
+  if ("virtualPages" in pagesSet) {
+    const virtualPages = new Map<string, TransformData>();
+    for (const { urlPathname, data } of pagesSet.virtualPages) {
+      virtualPages.set(urlPathname, data ?? {});
+    }
+    return {
+      transforms: pagesSet.transforms,
+      entryPoint: pagesSet.entryPoint ?? true,
+      virtualPages,
+    };
+  } else {
+    const sourceExts = extractGlobExtensions(pagesSet.sources);
+    if (sourceExts.length < 1) {
+      throw new Error(`Unable to extract extensions from glob ${pagesSet.sources}`);
+    }
+    const matchesSource = createFilter(pagesSet.sources, [], { resolve: false });
+    return {
+      transforms: pagesSet.transforms,
+      entryPoint: pagesSet.entryPoint ?? true,
+      sources: pagesSet.sources,
+      resolve: pagesSet.resolve,
+      sourceExts,
+      matchesSource,
+    };
+  }
+}
+
+// Return resolved source file or virtual data for a pathname, if one matches.
+// pathname must be relative to base (no leading '/').
+function resolveUrl(
+  root: string,
+  pathname: string,
+  pagesSet: DevPagesSet,
+): ResolvedPage | null {
+  if (pagesSet.virtualPages) return resolveVirtualUrl(pathname, pagesSet.virtualPages);
+  return resolveSourceUrl(root, pathname, pagesSet);
+}
+
+// Return the source file a pathname names in a pages set of sources, if one
+// matches and exists.
+function resolveSourceUrl(
+  root: string,
+  pathname: string,
+  pagesSet: DevPagesSet,
+): ResolvedPage | null {
+  // First, reverse resolve (url -> path) if configured; else keep as-is
+  let sourcePathRel: string;
+  if (pagesSet.resolve) {
+    if (!pathname.startsWith(pagesSet.resolve.url)) {
+      // Not in this pages set
+      return null;
+    }
+    sourcePathRel = pagesSet.resolve.path + pathname.slice(pagesSet.resolve.url.length);
+  } else {
+    sourcePathRel = pathname;
+  }
+
+  // Remove any .html extension and handle index routing before testing
+  // pagesSet.sourceExts. We only remove .html, not arbitrary extensions,
+  // because the build output of this plugin is html only.
+  if (sourcePathRel.endsWith(".html")) {
+    sourcePathRel = sourcePathRel.slice(0, -5);
+  } else if (sourcePathRel.endsWith("/") || sourcePathRel === "") {
+    // Index routing
+    sourcePathRel = `${sourcePathRel}index`;
+  }
+
+  // Try each possible extension looking for a match
+  for (const ext of pagesSet.sourceExts ?? []) {
+    // Verify that the constructed source file path would match the glob...
+    const possiblePath = `${sourcePathRel}${ext}`;
+    if (pagesSet.matchesSource?.(possiblePath)) {
+      // ... and that it exists
+      const sourceFile = makeAbsolutePath(root, possiblePath);
+      if (fs.existsSync(sourceFile) && fs.statSync(sourceFile).isFile()) {
+        // Canonical URL for physical files always ends in .html
+        let resolvedPathname = sourcePathRel;
+        if (pagesSet.resolve) {
+          // Restore URL prefix: replace resolve.path with resolve.url
+          resolvedPathname =
+            pagesSet.resolve.url + sourcePathRel.slice(pagesSet.resolve.path.length);
+        }
+        resolvedPathname += ".html";
+        return { sourceFile, resolvedPathname };
+      }
+    }
+  }
+  return null; // no matches
+}
+
+function findManagedPage(st: PluginState, pathname: string): ManagedPage | null {
+  for (const pagesSet of st.devPagesSets) {
+    const resolved = resolveUrl(st.config.root, pathname, pagesSet);
+    if (resolved) {
+      return { pagesSet, resolved };
+    }
+  }
+  return null;
+}
+
+function isSourceFile(st: PluginState, pathname: string) {
+  for (const pagesSet of st.devPagesSets) {
+    if (pagesSet.matchesSource?.(pathname)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function renderPage(
+  urlPathname: string,
+  transforms: Transform[] | null,
+  pluginContext: MinimalPluginContextWithoutEnvironment,
+  initialData: TransformData = {},
+  sourceFile?: string, // absolute path
+  addWatchFile?: TransformAddWatchFile,
+) {
+  let data: TransformData = { ...initialData, urlPathname };
+  if (sourceFile) {
+    addWatchFile?.(sourceFile);
+    const source = fs.readFileSync(sourceFile).toString();
+    data = { ...data, source, sourceFile };
+  }
+
+  for (const transform of transforms ?? [defaultTransform]) {
+    data = await transform.call(pluginContext, data, addWatchFile);
+  }
+  if (!Object.hasOwn(data, "html")) {
+    const keys = Object.keys(data).join(", ");
+    const context = sourceFile ? `page ${sourceFile}` : `virtual page ${urlPathname}`;
+    pluginContext.error(
+      `transforms pipeline for ${context} did not return 'html'. Got ${keys}`,
+    );
+  }
+  return data.html ? String(data.html) : "";
+}
+
+/** Tracks the files each served page was rendered from, and reloads those
+ * pages when one changes; returns how a page names such a file. */
+function watchDependencies(
+  st: PluginState,
+  devServer: ViteDevServer,
+): (sourceFile: string, urlPathname: string) => void {
+  // Track dependencies: map from source/template file -> set of url pathnames that depend on it
+  const fileDependencies = new Map<string, Set<string>>();
+  const addDependency = (sourceFile: string, urlPathname: string) => {
+    const absPath = makeAbsolutePath(st.config.root, sourceFile);
+    let dependencies = fileDependencies.get(absPath);
+    if (!dependencies) {
+      dependencies = new Set();
+      fileDependencies.set(absPath, dependencies);
+      devServer.watcher.add(absPath);
+    }
+    dependencies.add(urlPathname);
+  };
+
+  // Watch for changes to dependency files and trigger HMR
+  devServer.watcher.on("change", (changedFile) => {
+    const dependentPages = fileDependencies.get(changedFile);
+    if (dependentPages && dependentPages.size > 0) {
+      if (st.debug) {
+        st.config.logger.info(
+          `${changedFile} changed, reloading pages: ${[...dependentPages].join(", ")}`,
+          { timestamp: true },
+        );
+      }
+      // Trigger HMR for all pages that depend on this file
+      for (const urlPathname of dependentPages) {
+        devServer.hot.send({
+          type: "full-reload",
+          path: urlPathname,
+        });
+      }
+    }
+  });
+  return addDependency;
+}
+
+/** What a server's middleware reads as it serves: the plugin's state, the
+ * server, and the folders a page file may be served from. */
+interface Serving {
+  readonly st: PluginState;
+  readonly server: ViteDevServer | PreviewServer;
+  readonly isDev: boolean;
+  readonly base: string;
+  readonly servableDirs: readonly string[];
+  readonly addDependency?: (sourceFile: string, urlPathname: string) => void;
+}
+
+function createMiddleware(
+  st: PluginState,
+  server: ViteDevServer | PreviewServer,
+  isDev: boolean,
+  addDependency?: (sourceFile: string, urlPathname: string) => void,
+): Connect.NextHandleFunction {
+  const { config } = st;
+  const sv: Serving = {
+    st,
+    server,
+    isDev,
+    base: config.base ?? "/",
+    servableDirs: isDev ? [config.publicDir, config.root] : [config.build.outDir],
+    addDependency,
+  };
+
+  return (req, res, next) => {
+    if (!req.url) {
+      return next();
+    }
+    const url = new URL(req.url, "http://origin-unused");
+    if (isViteMagicUrl(url)) {
+      // Don't process vite internals or requests for ?raw, etc.
+      return next();
+    }
+
+    const originalReqUrl = req.url;
+    let pathname = url.pathname;
+    if (pathname.startsWith(sv.base)) {
+      pathname = pathname.slice(sv.base.length);
+    }
+
+    // Don't serve source files that are part of an extra pages set.
+    if (isDev && isSourceFile(st, pathname)) {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
+
+    const managed = findManagedPage(st, pathname);
+    const canonical = canonicalOf(sv, pathname, managed);
+    const isPage = managed || (canonical && checkFileExists(sv, canonical));
+    if (!isPage || !canonical) return next();
+    if (redirectedToClean(sv, pathname, url, { req, res })) return;
+
+    if (canonical !== pathname) {
+      const newUrl = new URL(req.url, "http://origin-unused");
+      newUrl.pathname = sv.base + canonical;
+      req.url = newUrl.pathname + newUrl.search + newUrl.hash;
+
+      // If we're in preview, let Vite serve the rewritten URL from dist
+      if (!isDev) {
+        return next();
+      }
+    }
+
+    if (isDev && managed) {
+      renderManaged(sv, managed, { pathname, originalReqUrl }, { req, res });
+      return;
+    }
+    next();
+  };
+}
+
+function checkFileExists({ servableDirs }: Serving, pathname: string): boolean {
+  const rel = pathname.startsWith("/") ? pathname.slice(1) : pathname;
+  for (const dir of servableDirs) {
+    const resolved = path.join(dir, rel);
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The page file `pathname` is served from: a managed page's own, an `.html`
+ * path as it is, or the clean form's `.html` or `index.html` where that file
+ * exists; null where none is. */
+function canonicalOf(
+  sv: Serving,
+  pathname: string,
+  managed: ManagedPage | null,
+): string | null {
+  if (managed) return managed.resolved.resolvedPathname ?? pathname;
+  if (pathname.endsWith(".html")) return pathname;
+  const html = `${pathname.replace(/\/$/, "") || "/index"}.html`;
+  return checkFileExists(sv, html) ? html : null;
+}
+
+/** A request and the response it is answered with. */
+interface Exchange {
+  readonly req: Connect.IncomingMessage;
+  readonly res: ServerResponse;
+}
+
+/** Redirect /foo.html to its clean form /foo; whether it did. */
+function redirectedToClean(
+  { base }: Serving,
+  pathname: string,
+  url: URL,
+  { req, res }: Exchange,
+): boolean {
+  const cleaned = cleanUrl(pathname);
+  if (cleaned === pathname) return false;
+  const targetPath = base + cleaned;
+  if (targetPath === url.pathname) return false;
+  const newUrl = new URL(String(req.url), "http://origin-unused");
+  newUrl.pathname = targetPath;
+  res.statusCode = 308;
+  res.setHeader("Location", newUrl.pathname + newUrl.search + newUrl.hash);
+  res.end();
+  return true;
+}
+
+/** Vite's transformIndexHtml, added to the end of each pipeline in dev for
+ * env substitution, HMR, etc. */
+function transformIndexHtmlOf({ isDev, server }: Serving): Transform {
+  return async (data) => {
+    if (!isDev) {
+      return data;
+    }
+    const devServer = server as ViteDevServer;
+    return {
+      ...data,
+      html: await devServer.transformIndexHtml(
+        String(data.urlPathname),
+        String(data.html),
+        data.originalUrl ? String(data.originalUrl) : undefined,
+      ),
+    };
+  };
+}
+
+/** A surrogate plugin context, for rendering outside hooks. */
+function pluginContextProxyOf(
+  config: Readonly<ResolvedConfig>,
+): MinimalPluginContextWithoutEnvironment {
+  return {
+    info: (msg: string) => config.logger.info(msg, { timestamp: true }),
+    warn: (msg: string) => config.logger.warn(msg, { timestamp: true }),
+    error: (msg: string) => config.logger.error(msg, { timestamp: true }),
+  } as unknown as MinimalPluginContextWithoutEnvironment;
+}
+
+/** In dev, render managed page `managed` on the fly. */
+function renderManaged(
+  sv: Serving,
+  managed: ManagedPage,
+  {
+    pathname,
+    originalReqUrl,
+  }: { readonly pathname: string; readonly originalReqUrl: string },
+  { req, res }: Exchange,
+): void {
+  const { config, debug } = sv.st;
+  const { data, sourceFile, resolvedPathname } = managed.resolved;
+  const urlPathname = resolvedPathname ?? pathname;
+  if (debug) {
+    config.logger.info(
+      `responding to ${req.url} with ${sourceFile ?? "virtual page"} (${urlPathname})`,
+      { timestamp: true },
+    );
+  }
+  const transforms = managed.pagesSet.transforms
+    ? [...managed.pagesSet.transforms]
+    : [defaultTransform];
+  if (managed.pagesSet.entryPoint) {
+    transforms.push(transformIndexHtmlOf(sv));
+  }
+  renderPage(
+    pathname,
+    transforms,
+    pluginContextProxyOf(config),
+    { ...data, originalUrl: originalReqUrl },
+    sourceFile,
+    (watchFile) => sv.addDependency?.(watchFile, pathname),
+  )
+    .then((html) => {
+      if (managed.pagesSet.entryPoint) {
+        res.setHeader("Content-Type", "text/html");
+      }
+      res.statusCode = 200;
+      res.end(html);
+    })
+    .catch((err) => {
+      res.statusCode = 500;
+      res.end(`Error rendering page: ${err}`);
+      config.logger.error(`error rendering ${urlPathname}: ${err}`, {
+        timestamp: true,
+      });
+    });
+}
+
+/** Adds the entry-point pages to rollup's inputs. */
+function addEntryPoints(
+  buildPagesSets: readonly BuildPagesSet[],
+  options: { input?: string | string[] | Record<string, string> },
+): void {
+  const extraInputs = buildPagesSets
+    .filter(({ entryPoint }) => entryPoint)
+    .flatMap((pagesSet) => [...pagesSet.pages.keys()]);
+  if (extraInputs.length === 0) {
+    return;
+  }
+
+  if (typeof options.input === "string") {
+    options.input = [...new Set([...extraInputs, options.input])];
+  } else if (Array.isArray(options.input)) {
+    options.input = [...new Set([...extraInputs, ...options.input])];
+  } else if (typeof options.input === "object") {
+    options.input = {
+      ...Object.fromEntries(extraInputs.map((id) => [id, id])),
+      ...options.input,
+    };
+  } else if (options.input === undefined) {
+    options.input = extraInputs;
+  }
+}
+
+// Safari workaround:
+// Vite's code splitting injects _shared_ chunks (used by multiple entry points)
+// as parallel <script type="module" src="...">, to prevent waterfalls.
+// This can cause a broken Safari module graph, stalling execution, if any
+// two modules import from a third module that uses top-level await.
+// https://bugs.webkit.org/show_bug.cgi?id=242740
+// An effective workaround seems to be converting hoisted, code-split chunks
+// to <link rel="modulepreload">, which somehow avoids the problem. (Vite
+// already prefers <link rel="modulepreload"> for non-shared chunks.)
+function preloadSharedChunks(html: string, ctx: IndexHtmlTransformContext): string {
+  // Only run if we have a bundle (build mode).
+  // Only process entry chunks (which includes html entry points).
+  if (!ctx.bundle || !ctx.chunk?.isEntry) {
+    return html;
+  }
+
+  // Figure out which scripts are the root modules from the original html
+  // and which were added by Vite's code splitting.
+  // (Looking at a single level of imports is sufficient.)
+  const rootImports = new Set(ctx.chunk.imports);
+  const codeSplitImports = new Set<string>();
+  for (const rootImport of rootImports) {
+    const chunk = ctx.bundle[rootImport];
+    if (chunk && "imports" in chunk) {
+      for (const subImport of chunk.imports) {
+        codeSplitImports.add(subImport);
+        rootImports.delete(subImport);
+      }
+    }
+  }
+  if (codeSplitImports.size < 1) {
+    return html;
+  }
+  // For the codeSplitImports, convert:
+  //   <script type="module" [crossorigin] src="..."></script>
+  // to:
+  //   <link rel="modulepreload" [crossorigin] href="...">
+  //
+  // In non-shared-chunk cases, vite may have _already_ generated
+  // <link rel="modulepreload"> for what we've (mis-)identified as rootImports.
+  // That's OK, leave those unchanged. (vite has also included an actual root
+  // script module, probably ctx.chunk.fileName.)
+  return html.replace(
+    /<script\s+type="module"\s+([^>]*)\s*src="\/([^"]+)"([^>]*)><\/script>/g,
+    (scriptTag, attrs1, src, attrs2) => {
+      if (codeSplitImports.has(src)) {
+        // Preserve crossorigin, integrity, nonce, etc. attrs.
+        return `<link rel="modulepreload" ${attrs1}href="/${src}"${attrs2}>`;
+      } else {
+        return scriptTag;
+      }
+    },
+  );
+}
 
 //
 // Some helpful transforms

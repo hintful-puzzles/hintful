@@ -59,7 +59,7 @@ import { numbersLeft } from "./render/layers/numbers.ts";
 import { partClueBox } from "./render/layers/part-clues.ts";
 import { darkOf, partsOf } from "./render/layers/surface.ts";
 import { swatchOf } from "./render/palette.ts";
-import { type FillRenderModule, fillSetup } from "./render/setup.ts";
+import { type FillRenderModule, type FillSetup, fillSetup } from "./render/setup.ts";
 import { aimRings } from "./render/sites/aim-rings.ts";
 import { badged, badgeOf, badges } from "./render/sites/badges.ts";
 import { band } from "./render/sites/band.ts";
@@ -303,234 +303,37 @@ export function fillRender<C extends Clues<C>>(
   previewed: (board: FillBoard<C>, ui: FillUi) => FillBoard<C>,
 ): FillRender<C> {
   const cx = fillSetup(module, look, previewed);
-  const { metrics, play } = cx;
+  const { metrics } = cx;
   const sites = SITES.filter((s) => s.on(cx));
-
-  /** The layout of a frame of board `b`, raised in 3D where `threeD`. */
-  const layoutFor = (b: FillBoard<C>, threeD: boolean, top: number) =>
-    cellLayoutOf(
-      layoutOf(metrics, {
-        depth: metrics.depthOf(b, cx.marginValues(b)),
-        boardW: b.w,
-        threeD,
-        top,
-      }),
-      cx.labeledOn(b),
-      cx.labelSizes,
-    );
-
-  /** The words each tile reads of the rules' errors (`live`, on the board
-   * as stored) and the player's mistakes, on `state` as drawn and `shown`,
-   * the board as the drag under way would leave it. */
-  function wordsOf(
-    stored: FillFrame<C>,
-    state: FillBoard<C>,
-    shown: FillBoard<C>,
-    live: ReturnType<typeof liveErrors>,
-    lines: Int32Array | null,
-    mistakes: NonNullable<FillFrame<C>["mistakes"]>,
-  ) {
-    const { ui } = stored;
-    const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
-    const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
-    const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
-    // A piece of numbered line that breaks a rule is red whole.
-    for (const e of chainsOf(cx, shown)?.broken ?? []) edgeErrors[e] = 1;
-    addLinks(cx, word, shown, mistakes);
-    const aimWord = aimWords(
-      cx,
-      state,
-      shown,
-      mistakes,
-      cx.aims?.ringsOf(stored.state, ui) ?? null,
-    );
-    // A board of drawn lines is in no order, so the stroke's board is the
-    // one stored.
-    const edgeWord = edgeWordsOf(
-      cx,
-      shown,
-      edgeErrors,
-      mistakes,
-      (ui.stroke ?? null) !== null ? state : null,
-    );
-    // On the edges a value's index is an edge's, and a square's mark its own.
-    if (!cx.onEdges) addMistakes(word, edgeWord, mistakes);
-    else for (const m of mistakes) if (m.kind === "square") word[m.cell] |= MISTAKE;
-    return { word, lineWord, edgeWord, aimWord, breaches, errors };
-  }
-
-  function redraw(dr: GameDrawing, ds: FillDrawState, stored: FillFrame<C>): void {
-    const { ui } = stored;
-    // A death's flash of the game's own is the collection's blink of a loss.
-    const flash = lossBlink(stored.flash);
-    // The live errors, on the board as the drag would leave it: read on the
-    // board as it is stored, where its rules hold.
-    // A drag under way, the sweep's, a claim's or an arrow's, is drawn as it
-    // would leave the board.
-    const dragging =
-      ui.drag?.live === true ||
-      ui.claim?.dragged === true ||
-      ui.aim?.dragged === true ||
-      (ui.stroke ?? null) !== null;
-    const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
-    const live = liveErrors(cx.rules, previewedStored);
-    // A board in an order is drawn as its view, each cell at its place.
-    const lines = cx.ordered ? orderOf(stored.state, ui) : null;
-    const viewed0 = lines === null ? stored : viewedFrame(stored, lines);
-    const frame = { ...viewed0, flash };
-    const { state, mistakes } = frame;
-    const ts = ds.tileSize;
-    const lay = layoutFor(
-      state,
-      cx.raises && ui.raised !== false,
-      cx.raises ? topValue(module, spaceOf(module, state), state.dealt) : 1,
-    );
-    const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
-
-    eraseCarried(dr, ds.carried, ts);
-    const lattice = play.lattice !== undefined && ui.lattice === true;
-    if (ds.tiles.firstFrame())
-      drawFrame(cx, lay, dr, ds, state, cx.pictured(ui), lattice);
-
-    const { word, lineWord, edgeWord, aimWord, breaches, errors } = wordsOf(
-      stored,
-      state,
-      shown,
-      live,
-      lines,
-      mistakes ?? [],
-    );
-    const hint = hintPass(cx, lay, ds, frame, shown);
-
-    // Numbering the pieces changes what a tile draws and none of its words.
-    const labeled = ui.labeled === true;
-    if (ds.labeled.shown !== labeled) {
-      ds.labeled.shown = labeled;
-      ds.tiles.forgetAll();
-    }
-    const tiles = tileWordsOf(cx, lay, ds, frame, shown, {
-      word,
-      lineWord,
-      edgeWord,
-      hintWord: hint.hintWord,
-      citedTies: hint.citedTies,
-      breaches,
-      aimWord,
-    });
-    const raisedInto = raisedIntoOf(lay, state, ts, tiles);
-    paintTiles(cx, lay, dr, ds, state, tiles, raisedInto, lattice, labeled);
-    if (cx.raises) repaintMargins(cx, lay, dr, ds, state, tiles, raisedInto);
-
-    const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
-    for (const site of sites) site.paint(f);
-    const look = carriedLook(cx.pal, cx.glyphOf(state));
-    drawCarried(dr, ds.carried, ts, ui.carry ?? null, look);
-  }
 
   return {
     preferredTileSize: PREFERRED_TILE_SIZE,
     origin: (ts, b) => metrics.startAt(ts, metrics.depthOf(b, cx.marginValues(b))),
     gap: metrics.gapOf,
     // A hexagon's rows reach half a tile past its width.
-    computeSize: (p, size) => {
-      const t = module.deal === undefined ? null : tallyIn(module.deal);
-      // The margin of clues one a value is as deep as the values its ends
-      // lay before the start, or the domain the params' sizes give.
-      const values = !cx.margined
-        ? 0
-        : (module.play?.ends?.start.length ??
-          (module.deal === undefined
-            ? 0
-            : perValuesOf(
-                module,
-                paramSpaceOf(module, p),
-                givenOf(module.deal, p) as C,
-              )));
-      return metrics.canvasOf(
-        p,
-        values,
-        t !== null ? tallyBeneath(tallyOf(t, p), p.w) : cx.untalliedBeneath(p.w),
-        metrics.tileOf(size),
-      );
-    },
+    computeSize: (p, size) => canvasSize(cx, p, size),
     colors: cx.pal.colors,
-    newDrawState: (b, tileSize) => {
-      const struck = new OverlaySidecar(b.w * b.h);
-      const ringedNotes = new OverlaySidecar(b.w * b.h);
-      const highlit = new OverlaySidecar(b.w * b.h);
-      const tied = new OverlaySidecar(b.w * b.h);
-      const joints = new OverlaySidecar(b.w * b.h);
-      const chained = new OverlaySidecar(b.w * b.h);
-      return {
-        tileSize: metrics.tileOf(tileSize),
-        parts: partsOf(cx, b),
-        dark: darkOf(cx, b),
-        labeled: { shown: false },
-        tiles: new TileCache(b.w * b.h, {
-          words: 7,
-          overlays: [struck, ringedNotes, highlit, tied, joints, chained],
-        }),
-        breaches: new Array<string | null>(b.w * b.h).fill(null),
-        struck,
-        ringedNotes,
-        highlit,
-        tied,
-        joints,
-        chained,
-        clues: new TileCache(b.w + b.h),
-        lists: new TileCache(b.w + b.h),
-        labels: new TileCache(cx.labelStart === null ? 0 : b.w + b.h),
-        margins: new TileCache(cx.margined ? perPlace(b.w + b.h, 0) : 0),
-        gaps: new TileCache(cx.gapped ? spaceOf(module, b).edges.length : 0),
-        slots: new TileCache(cx.slotted ? spaceOf(module, b).slots.length : 0, {
-          words: 2,
-        }),
-        check: new TileCache(cx.play.check !== undefined ? 1 : 0),
-        discs: new TileCache(cx.disced ? spaceOf(module, b)[cx.discPlace].length : 0),
-        centers: new TileCache(cx.centered ? spaceOf(module, b).centers.length : 0),
-        marks: new HintMarks(),
-        tally: { shown: null },
-        counts: { shown: null },
-        recordList: { shown: null },
-        boxes: { shown: null },
-        band: { shown: null },
-        badges: new TileCache(badged(cx) ? b.w * b.h : 0, { words: 2 }),
-        pencilModeShown: null,
-        carried: newCarriedSprite(),
-      };
-    },
-    redraw,
+    newDrawState: (b, tileSize) => newFillDrawState(cx, b, tileSize),
+    redraw: (dr, ds, stored) => redraw(cx, sites, dr, ds, stored),
     numbersLeft: (b) => numbersLeft(cx, b),
     keySwatch: (v) => swatchOf(cx.pal.byValue, v),
     partClueBox: (ts, b, c) =>
       partClueBox(
         cx,
-        layoutFor(b, false, 1),
+        layoutFor(cx, b, false, 1),
         metrics.tileOf(ts),
         b,
         c,
         (first) => partsOf(cx, b)?.walls[first] ?? null,
       ),
-    countPressed: (b, ds, p) => {
-      if (cx.counted === null) return null;
-      const ts = ds.tileSize;
-      const { x, y } = metrics.beneathAt(
-        ts,
-        metrics.depthOf(b, cx.marginValues(b)),
-        b.h,
-      );
-      const records = countRecords(b, cx.counted);
-      const lay = countsLayout(records, countsAcross(b.w));
-      const i = countPressed(lay, x, y, ts, p.x, p.y);
-      return i < 0 ? null : records[i].value;
-    },
+    countPressed: (b, ds, p) => countPressedAt(cx, b, ds, p),
     recordPressed: (b, ds, p) => {
-      const at = listPixelsOf(b, ds);
+      const at = listPixelsOf(cx, b, ds);
       const k = at === null ? -1 : recordAtPixel(at, p);
       return k < 0 ? null : k;
     },
     recordPoint: (b, ds, k) => {
-      const at = listPixelsOf(b, ds);
+      const at = listPixelsOf(cx, b, ds);
       if (at === null) throw new Error("play list: the board has no list");
       return recordMiddle(at, k);
     },
@@ -542,60 +345,323 @@ export function fillRender<C extends Clues<C>>(
       return k < 0 ? null : values[k];
     },
     bandGrid: (b) => (cx.banded ? cx.bandGrid(b) : null),
-    bandPoint: (b, ds, v) => {
-      if (!cx.banded) return null;
-      const depth = metrics.depthOf(b, cx.marginValues(b));
-      const { values, pixels } = cx.bandOf(b, ds.tileSize, depth);
-      const o = pixels.origins[values.indexOf(v)];
-      if (o === undefined) return null;
-      return { x: Math.round(o.x + o.w / 2), y: Math.round(o.y - pixels.font * 0.35) };
-    },
+    bandPoint: (b, ds, v) => bandPointOf(cx, b, ds, v),
     badgePoint: (b, ds, c) => {
       if (!badged(cx) || b.fixed[c]) return null;
-      const lay = layoutFor(b, false, 1);
+      const lay = layoutFor(cx, b, false, 1);
       const { hit } = badgeOf(lay, ds.tileSize, c % b.w, Math.floor(c / b.w), b.h);
       return { x: Math.round(hit.x + hit.w / 2), y: Math.round(hit.y + hit.h / 2) };
     },
-    badgePressed: (b, ds, p) => {
-      if (!badged(cx)) return null;
-      const lay = layoutFor(b, false, 1);
-      for (let c = 0; c < b.w * b.h; c++) {
-        if (b.fixed[c]) continue;
-        const { hit } = badgeOf(lay, ds.tileSize, c % b.w, Math.floor(c / b.w), b.h);
-        if (p.x >= hit.x && p.x < hit.x + hit.w && p.y >= hit.y && p.y < hit.y + hit.h)
-          return c;
-      }
-      return null;
-    },
+    badgePressed: (b, ds, p) => badgePressedAt(cx, b, ds, p),
     featureSlots: (b, ds, c) => {
       if (cx.features === null) throw new Error("play numbers: no features");
       const at = [c % b.w, Math.floor(c / b.w), b.h] as const;
       // A board of features is never raised.
-      return layoutFor(b, false, 1).featureSlots(
+      return layoutFor(cx, b, false, 1).featureSlots(
         ds.tileSize,
         at,
         partsOf(cx, b)?.walls[c] ?? null,
         cx.features.names.length,
       );
     },
-    featureLetters: (b, ds, c) => {
-      if (cx.features === null) throw new Error("play numbers: no features");
-      const at = [c % b.w, Math.floor(c / b.w), b.h] as const;
-      const lay = layoutFor(b, false, 1);
-      const walls = partsOf(cx, b)?.walls[c] ?? null;
-      return featureTexts(
-        lay.featureSlots(ds.tileSize, at, walls, cx.features.names.length),
-        lay.markBand(ds.tileSize, at, walls),
-      ).map((t) => t.origin);
-    },
+    featureLetters: (b, ds, c) => featureLettersOf(cx, b, ds, c),
   };
+}
 
-  /** Where each record of board `b`'s list lies, as its site draws it;
-   * `null` where the board has no list. */
-  function listPixelsOf(b: FillBoard<C>, ds: FillDrawState): ListPixels | null {
-    if (cx.listed === null) return null;
-    const ts = ds.tileSize;
-    const { x, y } = metrics.beneathAt(ts, metrics.depthOf(b, cx.marginValues(b)), b.h);
-    return listPixels(recordTexts(b, cx.listed, cx.glyphOf(b)), b.w, ts, x, y);
+/** The layout of a frame of board `b`, raised in 3D where `threeD`. */
+function layoutFor<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  threeD: boolean,
+  top: number,
+) {
+  const { metrics } = cx;
+  return cellLayoutOf(
+    layoutOf(metrics, {
+      depth: metrics.depthOf(b, cx.marginValues(b)),
+      boardW: b.w,
+      threeD,
+      top,
+    }),
+    cx.labeledOn(b),
+    cx.labelSizes,
+  );
+}
+
+/** The words each tile reads of the rules' errors (`live`, on the board
+ * as stored) and the player's mistakes, on `state` as drawn and `shown`,
+ * the board as the drag under way would leave it. */
+function wordsOf<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  stored: FillFrame<C>,
+  state: FillBoard<C>,
+  shown: FillBoard<C>,
+  live: ReturnType<typeof liveErrors>,
+  {
+    lines,
+    mistakes,
+  }: {
+    readonly lines: Int32Array | null;
+    readonly mistakes: NonNullable<FillFrame<C>["mistakes"]>;
+  },
+) {
+  const { ui } = stored;
+  const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
+  const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
+  const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
+  // A piece of numbered line that breaks a rule is red whole.
+  for (const e of chainsOf(cx, shown)?.broken ?? []) edgeErrors[e] = 1;
+  addLinks(cx, word, shown, mistakes);
+  const aimWord = aimWords(
+    cx,
+    state,
+    shown,
+    mistakes,
+    cx.aims?.ringsOf(stored.state, ui) ?? null,
+  );
+  // A board of drawn lines is in no order, so the stroke's board is the
+  // one stored.
+  const edgeWord = edgeWordsOf(
+    cx,
+    shown,
+    edgeErrors,
+    mistakes,
+    (ui.stroke ?? null) !== null ? state : null,
+  );
+  // On the edges a value's index is an edge's, and a square's mark its own.
+  if (!cx.onEdges) addMistakes(word, edgeWord, mistakes);
+  else for (const m of mistakes) if (m.kind === "square") word[m.cell] |= MISTAKE;
+  return { word, lineWord, edgeWord, aimWord, breaches, errors };
+}
+
+function redraw<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  sites: readonly FillSite[],
+  dr: GameDrawing,
+  ds: FillDrawState,
+  stored: FillFrame<C>,
+): void {
+  const { module, play, previewed } = cx;
+  const { ui } = stored;
+  // A death's flash of the game's own is the collection's blink of a loss.
+  const flash = lossBlink(stored.flash);
+  // The live errors, on the board as the drag would leave it: read on the
+  // board as it is stored, where its rules hold.
+  // A drag under way, the sweep's, a claim's or an arrow's, is drawn as it
+  // would leave the board.
+  const dragging =
+    ui.drag?.live === true ||
+    ui.claim?.dragged === true ||
+    ui.aim?.dragged === true ||
+    (ui.stroke ?? null) !== null;
+  const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
+  const live = liveErrors(cx.rules, previewedStored);
+  // A board in an order is drawn as its view, each cell at its place.
+  const lines = cx.ordered ? orderOf(stored.state, ui) : null;
+  const viewed0 = lines === null ? stored : viewedFrame(stored, lines);
+  const frame = { ...viewed0, flash };
+  const { state, mistakes } = frame;
+  const ts = ds.tileSize;
+  const lay = layoutFor(
+    cx,
+    state,
+    cx.raises && ui.raised !== false,
+    cx.raises ? topValue(module, spaceOf(module, state), state.dealt) : 1,
+  );
+  const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
+
+  eraseCarried(dr, ds.carried, ts);
+  const lattice = play.lattice !== undefined && ui.lattice === true;
+  if (ds.tiles.firstFrame())
+    drawFrame(cx, lay, dr, ds, state, cx.pictured(ui), lattice);
+
+  const { word, lineWord, edgeWord, aimWord, breaches, errors } = wordsOf(
+    cx,
+    stored,
+    state,
+    shown,
+    live,
+    { lines, mistakes: mistakes ?? [] },
+  );
+  const hint = hintPass(cx, lay, ds, frame, shown);
+
+  // Numbering the pieces changes what a tile draws and none of its words.
+  const labeled = ui.labeled === true;
+  if (ds.labeled.shown !== labeled) {
+    ds.labeled.shown = labeled;
+    ds.tiles.forgetAll();
   }
+  const tiles = tileWordsOf(cx, lay, ds, frame, shown, {
+    word,
+    lineWord,
+    edgeWord,
+    hintWord: hint.hintWord,
+    citedTies: hint.citedTies,
+    breaches,
+    aimWord,
+  });
+  const raisedInto = raisedIntoOf(lay, state, ts, tiles);
+  paintTiles(cx, lay, dr, ds, state, tiles, raisedInto, lattice, labeled);
+  if (cx.raises) repaintMargins(cx, lay, dr, ds, state, tiles, raisedInto);
+
+  const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
+  for (const site of sites) site.paint(f);
+  const look = carriedLook(cx.pal, cx.glyphOf(state));
+  drawCarried(dr, ds.carried, ts, ui.carry ?? null, look);
+}
+
+function canvasSize<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  p: FillParams,
+  size: number,
+): Size {
+  const { module, metrics } = cx;
+  const t = module.deal === undefined ? null : tallyIn(module.deal);
+  // The margin of clues one a value is as deep as the values its ends
+  // lay before the start, or the domain the params' sizes give.
+  const values = !cx.margined
+    ? 0
+    : (module.play?.ends?.start.length ??
+      (module.deal === undefined
+        ? 0
+        : perValuesOf(module, paramSpaceOf(module, p), givenOf(module.deal, p) as C)));
+  return metrics.canvasOf(
+    p,
+    values,
+    t !== null ? tallyBeneath(tallyOf(t, p), p.w) : cx.untalliedBeneath(p.w),
+    metrics.tileOf(size),
+  );
+}
+
+function newFillDrawState<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  tileSize: number,
+): FillDrawState {
+  const { module, metrics } = cx;
+  const struck = new OverlaySidecar(b.w * b.h);
+  const ringedNotes = new OverlaySidecar(b.w * b.h);
+  const highlit = new OverlaySidecar(b.w * b.h);
+  const tied = new OverlaySidecar(b.w * b.h);
+  const joints = new OverlaySidecar(b.w * b.h);
+  const chained = new OverlaySidecar(b.w * b.h);
+  return {
+    tileSize: metrics.tileOf(tileSize),
+    parts: partsOf(cx, b),
+    dark: darkOf(cx, b),
+    labeled: { shown: false },
+    tiles: new TileCache(b.w * b.h, {
+      words: 7,
+      overlays: [struck, ringedNotes, highlit, tied, joints, chained],
+    }),
+    breaches: new Array<string | null>(b.w * b.h).fill(null),
+    struck,
+    ringedNotes,
+    highlit,
+    tied,
+    joints,
+    chained,
+    clues: new TileCache(b.w + b.h),
+    lists: new TileCache(b.w + b.h),
+    labels: new TileCache(cx.labelStart === null ? 0 : b.w + b.h),
+    margins: new TileCache(cx.margined ? perPlace(b.w + b.h, 0) : 0),
+    gaps: new TileCache(cx.gapped ? spaceOf(module, b).edges.length : 0),
+    slots: new TileCache(cx.slotted ? spaceOf(module, b).slots.length : 0, {
+      words: 2,
+    }),
+    check: new TileCache(cx.play.check !== undefined ? 1 : 0),
+    discs: new TileCache(cx.disced ? spaceOf(module, b)[cx.discPlace].length : 0),
+    centers: new TileCache(cx.centered ? spaceOf(module, b).centers.length : 0),
+    marks: new HintMarks(),
+    tally: { shown: null },
+    counts: { shown: null },
+    recordList: { shown: null },
+    boxes: { shown: null },
+    band: { shown: null },
+    badges: new TileCache(badged(cx) ? b.w * b.h : 0, { words: 2 }),
+    pencilModeShown: null,
+    carried: newCarriedSprite(),
+  };
+}
+
+/** Where each record of board `b`'s list lies, as its site draws it;
+ * `null` where the board has no list. */
+function listPixelsOf<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  ds: FillDrawState,
+): ListPixels | null {
+  const { metrics } = cx;
+  if (cx.listed === null) return null;
+  const ts = ds.tileSize;
+  const { x, y } = metrics.beneathAt(ts, metrics.depthOf(b, cx.marginValues(b)), b.h);
+  return listPixels(recordTexts(b, cx.listed, cx.glyphOf(b)), b.w, ts, x, y);
+}
+
+/** The value of the count pressed at `p` beneath board `b`, or `null`. */
+function countPressedAt<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  ds: FillDrawState,
+  p: Point,
+): number | null {
+  const { metrics } = cx;
+  if (cx.counted === null) return null;
+  const ts = ds.tileSize;
+  const { x, y } = metrics.beneathAt(ts, metrics.depthOf(b, cx.marginValues(b)), b.h);
+  const records = countRecords(b, cx.counted);
+  const lay = countsLayout(records, countsAcross(b.w));
+  const i = countPressed(lay, x, y, ts, p.x, p.y);
+  return i < 0 ? null : records[i].value;
+}
+
+/** Where value `v` of board `b`'s band is pressed, or `null`. */
+function bandPointOf<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  ds: FillDrawState,
+  v: number,
+): Point | null {
+  const { metrics } = cx;
+  if (!cx.banded) return null;
+  const depth = metrics.depthOf(b, cx.marginValues(b));
+  const { values, pixels } = cx.bandOf(b, ds.tileSize, depth);
+  const o = pixels.origins[values.indexOf(v)];
+  if (o === undefined) return null;
+  return { x: Math.round(o.x + o.w / 2), y: Math.round(o.y - pixels.font * 0.35) };
+}
+
+/** The cell whose badge is pressed at `p`, or `null`. */
+function badgePressedAt<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  ds: FillDrawState,
+  p: Point,
+): number | null {
+  if (!badged(cx)) return null;
+  const lay = layoutFor(cx, b, false, 1);
+  for (let c = 0; c < b.w * b.h; c++) {
+    if (b.fixed[c]) continue;
+    const { hit } = badgeOf(lay, ds.tileSize, c % b.w, Math.floor(c / b.w), b.h);
+    if (p.x >= hit.x && p.x < hit.x + hit.w && p.y >= hit.y && p.y < hit.y + hit.h)
+      return c;
+  }
+  return null;
+}
+
+/** Where the letters of cell `c`'s features are written. */
+function featureLettersOf<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  ds: FillDrawState,
+  c: number,
+): Point[] {
+  if (cx.features === null) throw new Error("play numbers: no features");
+  const at = [c % b.w, Math.floor(c / b.w), b.h] as const;
+  const lay = layoutFor(cx, b, false, 1);
+  const walls = partsOf(cx, b)?.walls[c] ?? null;
+  return featureTexts(
+    lay.featureSlots(ds.tileSize, at, walls, cx.features.names.length),
+    lay.markBand(ds.tileSize, at, walls),
+  ).map((t) => t.origin);
 }
