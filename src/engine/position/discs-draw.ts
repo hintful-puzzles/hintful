@@ -196,14 +196,7 @@ export function redrawDiscs<P extends Layers, B, M>(
   };
   const { lifted = null } = ui;
 
-  // Erase the sprite currently being dragged, if any.
-  if (drag.at !== null) {
-    if (drag.background) {
-      dr.blitterLoad(drag.background, drag.at);
-      dr.drawUpdate({ ...drag.at, w: ts, h: ts });
-    }
-    drag.at = null;
-  }
+  eraseDragged(dr, drag, ts);
 
   if (ds.tiles.firstFrame()) {
     // The grid line round every cell: a cell paints the line along its own top
@@ -256,15 +249,34 @@ export function redrawDiscs<P extends Layers, B, M>(
   }
 
   // The dragged sprite, over everything.
-  if (lifted?.dragged === true && lifted.pointer !== null) {
-    // Allocated lazily: only `redraw` has the `GameDrawing`.
-    drag.background ??= dr.blitterNew({ w: ts, h: ts });
-    const at = {
-      x: lifted.pointer.x - Math.floor(ts / 2),
-      y: lifted.pointer.y - Math.floor(ts / 2),
-    };
-    drag.at = at;
-    dr.blitterSave(drag.background, at);
-    drawCell(dr, at, ts, 0, false, -1, false);
+  if (lifted?.dragged === true && lifted.pointer !== null)
+    paintDragged(dr, drag, lifted.pointer, ts);
+}
+
+/** Erase the sprite being dragged, if any. */
+function eraseDragged(dr: GameDrawing, drag: DiscDrag, ts: number): void {
+  if (drag.at === null) return;
+  if (drag.background) {
+    dr.blitterLoad(drag.background, drag.at);
+    dr.drawUpdate({ ...drag.at, w: ts, h: ts });
   }
+  drag.at = null;
+}
+
+/** The dragged piece, centered on the pointer, saving what it covers. */
+function paintDragged(
+  dr: GameDrawing,
+  drag: DiscDrag,
+  pointer: Point,
+  ts: number,
+): void {
+  // Allocated lazily: only `redraw` has the `GameDrawing`.
+  drag.background ??= dr.blitterNew({ w: ts, h: ts });
+  const at = {
+    x: pointer.x - Math.floor(ts / 2),
+    y: pointer.y - Math.floor(ts / 2),
+  };
+  drag.at = at;
+  dr.blitterSave(drag.background, at);
+  drawCell(dr, at, ts, 0, false, -1, false);
 }

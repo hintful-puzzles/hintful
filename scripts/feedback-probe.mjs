@@ -316,6 +316,44 @@ const USAGE = `feedback-probe — "would the file I am editing tell me I broke i
   filter     substring(s) of a module path — e.g. \`deduction-fixpoint\`.
 `;
 
+/** The run's verdict: the cases argued equivalent that were caught, each
+ * module's local-catch rate, and the cases its own tests let survive. */
+function printReport({ total, scores, findings, regressions }) {
+  if (regressions.length) {
+    console.log(
+      `\n## marked equivalent but CAUGHT (${regressions.length}) — re-read the note`,
+    );
+    for (const { mod, probe } of regressions)
+      console.log(`  ${label(mod)}: ${probe.why}`);
+  }
+
+  // Repeated at the end so the table survives a `| tail`, which is how this
+  // gets read after a long run.
+  console.log("\n## local-catch rate by module\n");
+  for (const s of [...scores].sort((a, b) => a.pct - b.pct)) {
+    console.log(
+      `  ${s.name.padEnd(26)} ${String(s.caught).padStart(3)}/${String(s.total).padEnd(3)} ${String(`${s.pct}%`).padStart(5)}`,
+    );
+  }
+  const scored = scores.reduce((n, s) => n + s.total, 0);
+  const equivalent = total - scored;
+  console.log(
+    `\n${scored - findings.length}/${scored} caught locally` +
+      (equivalent
+        ? `, ${equivalent} case${equivalent === 1 ? "" : "s"} excluded as equivalent.`
+        : "."),
+  );
+  if (findings.length) {
+    console.log(`\n## survived the module's own tests (${findings.length})`);
+    for (const { mod, probe } of findings) console.log(`  ${label(mod)}: ${probe.why}`);
+    console.log(
+      "\nEach is either a test worth writing or a guarantee that genuinely belongs\n" +
+        "to the games' tests — and if it is the second, say so in the test file and\n" +
+        "verify a game's test does fail on it (the testing spec requires both).",
+    );
+  }
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
@@ -417,39 +455,7 @@ function main() {
     restore();
   }
 
-  if (regressions.length) {
-    console.log(
-      `\n## marked equivalent but CAUGHT (${regressions.length}) — re-read the note`,
-    );
-    for (const { mod, probe } of regressions)
-      console.log(`  ${label(mod)}: ${probe.why}`);
-  }
-
-  // Repeated at the end so the table survives a `| tail`, which is how this
-  // gets read after a long run.
-  console.log("\n## local-catch rate by module\n");
-  for (const s of [...scores].sort((a, b) => a.pct - b.pct)) {
-    console.log(
-      `  ${s.name.padEnd(26)} ${String(s.caught).padStart(3)}/${String(s.total).padEnd(3)} ${String(`${s.pct}%`).padStart(5)}`,
-    );
-  }
-  const scored = scores.reduce((n, s) => n + s.total, 0);
-  const equivalent = total - scored;
-  console.log(
-    `\n${scored - findings.length}/${scored} caught locally` +
-      (equivalent
-        ? `, ${equivalent} case${equivalent === 1 ? "" : "s"} excluded as equivalent.`
-        : "."),
-  );
-  if (findings.length) {
-    console.log(`\n## survived the module's own tests (${findings.length})`);
-    for (const { mod, probe } of findings) console.log(`  ${label(mod)}: ${probe.why}`);
-    console.log(
-      "\nEach is either a test worth writing or a guarantee that genuinely belongs\n" +
-        "to the games' tests — and if it is the second, say so in the test file and\n" +
-        "verify a game's test does fail on it (the testing spec requires both).",
-    );
-  }
+  printReport({ total, scores, findings, regressions });
 }
 
 // Run only when invoked as a command, never on import — a run rewrites files

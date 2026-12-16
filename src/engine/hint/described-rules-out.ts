@@ -56,6 +56,25 @@ export interface RulesOutSpec<State, Move, Target extends Point> {
   move(targets: readonly Target[], state: State): Move;
 }
 
+/** The elements a move changed, and of those the ones it gave `placing`. */
+function movedElements<State>(
+  placing: number,
+  spec: Pick<RulesOutSpec<State, unknown, Point>, "size" | "valueAt">,
+  before: State,
+  after: State,
+): { placed: Set<number>; changed: Set<number> } {
+  const placed = new Set<number>();
+  const changed = new Set<number>();
+  for (let c = 0; c < spec.size(after); c++) {
+    const was = spec.valueAt(before, c);
+    const now = spec.valueAt(after, c);
+    if (was === now) continue;
+    changed.add(c);
+    if (now === placing) placed.add(c);
+  }
+  return { placed, changed };
+}
+
 /** `Game.rulesOut` of a game whose description states `rulesOut`. */
 export function describedRulesOut<State, Move, Target extends Point>(
   rulesOut: DescribedRulesOut,
@@ -64,15 +83,7 @@ export function describedRulesOut<State, Move, Target extends Point>(
   return {
     name: rulesOut.name,
     bring(before, after) {
-      const placed = new Set<number>();
-      const changed = new Set<number>();
-      for (let c = 0; c < spec.size(after); c++) {
-        const was = spec.valueAt(before, c);
-        const now = spec.valueAt(after, c);
-        if (was === now) continue;
-        changed.add(c);
-        if (now === rulesOut.placing) placed.add(c);
-      }
+      const { placed, changed } = movedElements(rulesOut.placing, spec, before, after);
       if (placed.size === 0) return null;
       const walked = spec.walk(after, Number.MAX_SAFE_INTEGER);
       if (walked === null) return null;

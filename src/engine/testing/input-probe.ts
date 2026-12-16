@@ -1038,6 +1038,25 @@ export function changedUnder(game: AnyGame, id: string): ChangedUnder {
     }
   };
 
+  /** The rest of a gesture pressed at `p` and dragged to `q`: a drag a tile
+   * further on and back, then the release. A move aimed at a board that is
+   * gone can be one its game refuses, so what it threw is returned. */
+  const restOfGesture = (p: Point, button: Button, q: Point | null): string | null => {
+    const end = q ?? p;
+    try {
+      if (q !== null) {
+        const on = { x: 2 * q.x - p.x, y: 2 * q.y - p.y };
+        const further = inside(on) ? on : p;
+        m.processInput(further.x, further.y, button.drag);
+        m.processInput(q.x, q.y, button.drag);
+      }
+      m.processInput(end.x, end.y, button.release);
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+    return null;
+  };
+
   const trial = (
     label: string,
     p: Point,
@@ -1094,20 +1113,7 @@ export function changedUnder(game: AnyGame, id: string): ChangedUnder {
           );
       };
       check("at the change");
-      const end = q ?? p;
-      // A move aimed at a board that is gone can be one its game refuses.
-      let threw: string | null = null;
-      try {
-        if (q !== null) {
-          const on = { x: 2 * q.x - p.x, y: 2 * q.y - p.y };
-          const further = inside(on) ? on : p;
-          m.processInput(further.x, further.y, button.drag);
-          m.processInput(q.x, q.y, button.drag);
-        }
-        m.processInput(end.x, end.y, button.release);
-      } catch (e) {
-        threw = e instanceof Error ? e.message : String(e);
-      }
+      const threw = restOfGesture(p, button, q);
       if (threw !== null)
         carriedOn.push(`${what}: the rest of the gesture threw "${threw}"`);
       else if (b.moves() !== changedAt || b.board() !== b.digestOf(now))

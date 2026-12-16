@@ -64,14 +64,7 @@ export const slots: FillSite = {
       const line = p.y >= 0 && p.y < h ? p.y : h + p.x;
       const err = slotErrors.has(s);
       const done = clue !== null && isDone(b, clue.kind, clue.k);
-      const written =
-        clue === null
-          ? null
-          : probed?.kind === clue.kind
-            ? probedText(probed, b, s)
-            : cx.glyphClues.includes(clue.kind)
-              ? cx.glyphOf(b)(clue.v)
-              : String(clue.v);
+      const written = clue === null ? null : writtenClue(f, s, clue);
       const key =
         (err ? 1 : 0) |
         (stripedLine === line ? 2 : 0) |
@@ -91,6 +84,18 @@ export const slots: FillSite = {
     }
   },
 };
+
+/** Slot `s`'s clue as the board writes it: what its probe revealed (`null`
+ * for nothing yet), its glyph, or its number. */
+function writtenClue<C extends Clues<C>>(
+  { cx, state: b }: SiteFrame<C>,
+  s: number,
+  clue: { readonly kind: keyof C & string; readonly v: number },
+): string | null {
+  const { probed } = cx.module;
+  if (probed?.kind === clue.kind) return probedText(probed, b, s);
+  return cx.glyphClues.includes(clue.kind) ? cx.glyphOf(b)(clue.v) : String(clue.v);
+}
 
 /** What every slot of one frame is drawn with. */
 interface SlotFrame<C extends Clues<C>> {

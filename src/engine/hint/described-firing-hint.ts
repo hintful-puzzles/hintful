@@ -511,6 +511,37 @@ const lineName = (els: readonly Point[]): string =>
 /** A target as the bare point it names. */
 const bare = (t: Point): Point => ({ x: t.x, y: t.y });
 
+/** The ladder's walk of `state` at tier `cap`, aimed at the judged move's
+ * facts and traced where `judging` is given; `null` where the description
+ * cannot walk the state. */
+function ladderWalkOf<State>(
+  spec: Pick<
+    FiringShape<State, unknown, Point, Record<never, SaysOf>, { targets: Point[] }>,
+    "name" | "walk" | "caps"
+  >,
+  state: State,
+  cap: number,
+  judging: Judging | null,
+) {
+  const walked = spec.walk(state, cap);
+  if (walked === null) return null;
+  const { marks: m, entries, writes } = walked;
+  m.budget = stepBudget(spec.name);
+  const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
+  const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
+  const walk = ladderWalk(m, entries, caps, read, {
+    ...(writes === undefined ? {} : { writes }),
+    ...(judging ? { aim: judging.aim } : {}),
+  });
+  if (judging)
+    judging.traced = walk.trace(() => {
+      const again = spec.walk(state, cap)?.marks ?? m;
+      again.budget = stepBudget(spec.name);
+      return again;
+    });
+  return { walked, walk, caps };
+}
+
 /** A firing the walk took, with the board as it found it. */
 interface Taking {
   readonly f: Taken;
@@ -709,22 +740,10 @@ export function describedFiringHint<
   };
 
   const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
-    const walked = spec.walk(state, cap);
-    if (walked === null) return [];
-    const { marks: m, entries, settle, writes } = walked;
-    m.budget = stepBudget(spec.name);
-    const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
-    const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
-    const walk = ladderWalk(m, entries, caps, read, {
-      ...(writes === undefined ? {} : { writes }),
-      ...(judging ? { aim: judging.aim } : {}),
-    });
-    if (judging)
-      judging.traced = walk.trace(() => {
-        const again = spec.walk(state, cap)?.marks ?? m;
-        again.budget = stepBudget(spec.name);
-        return again;
-      });
+    const started = ladderWalkOf(spec, state, cap, judging ?? null);
+    if (started === null) return [];
+    const { walked, walk, caps } = started;
+    const { marks: m, settle } = walked;
     const { at, tieSteps, carrying } = walkingAt(state, walked, caps, judging ?? null);
     const steps: Step[] = [];
     for (

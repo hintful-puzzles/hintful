@@ -17,6 +17,17 @@ export const BOARD_WALKS =
   /\b(through|throughWhere|linked|reaches|connected|cuts|edgeGroups|pointGroups|beam|look)\(/;
 export const LINE_WALKS = /\b(stretch|ray|chain)\(/;
 
+/** What the loop `t` opens costs, in halves of a power of the board's size,
+ * by what it runs over: `arrays` holds each named array's code. */
+function loopCost(t: string, arrays: ReadonlyMap<string, string>): number {
+  const over = /< (_a\d+)\.length/.exec(t);
+  const of = over === null ? null : (arrays.get(over[1]) ?? "");
+  if (of !== null) return BOARD_ARRAY.test(of) ? 2 : LINE_ARRAY.test(of) ? 1 : 0;
+  // A kind dealt at elements is as many as they are; one of the
+  // board's fields (a fleet) is a handful.
+  return /< cl\.\w+\.at\.length|<= .*\bsp\.(w|h)\b/.test(t) ? 2 : 0;
+}
+
 /**
  * How a technique's dearest read grows with the board, from its code: the
  * loops round it over the board or a line, and a walk of the board or a line
@@ -46,15 +57,7 @@ export function techniqueGrowth(lines: readonly string[]): number {
     const t = line.trim();
     const a = /^const (_a\d+) = (.*);$/.exec(t);
     if (a !== null) arrays.set(a[1], a[2]);
-    let cost = 0;
-    if (t.startsWith("for (")) {
-      const over = /< (_a\d+)\.length/.exec(t);
-      const of = over === null ? null : (arrays.get(over[1]) ?? "");
-      if (of !== null) cost = BOARD_ARRAY.test(of) ? 2 : LINE_ARRAY.test(of) ? 1 : 0;
-      // A kind dealt at elements is as many as they are; one of the
-      // board's fields (a fleet) is a handful.
-      else if (/< cl\.\w+\.at\.length|<= .*\bsp\.(w|h)\b/.test(t)) cost = 2;
-    }
+    const cost = t.startsWith("for (") ? loopCost(t, arrays) : 0;
     const walk = BOARD_WALKS.test(t) ? 2 : LINE_WALKS.test(t) ? 1 : 0;
     const round = open.reduce((s, x) => s + x.cost, 0);
     worst = Math.max(worst, round + cost + walk);

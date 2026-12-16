@@ -594,6 +594,18 @@ function tallyClaims(
   }
 }
 
+/** What `world` deals: its board's, or with none its sizes but the grid's. */
+function dealtOf(d: PlanningJson, world: World): Record<string, unknown> {
+  const { board } = world;
+  const dealt: Record<string, unknown> = { ...board?.dealt };
+  if (board === null) {
+    const grid = d.space.grid as { w: string; h: string };
+    for (const [k, v] of Object.entries(world.sizes))
+      if (k !== grid.w && k !== grid.h) dealt[k] = v;
+  }
+  return dealt;
+}
+
 /** One world searched whole: every claim of `mod` on every position. */
 export function checkWorld(
   d: PlanningJson,
@@ -605,12 +617,7 @@ export function checkWorld(
   const { w, h } = board ?? gridOf(d, world.sizes);
   const cells = w * h;
   const sp = describedSpace([], w, h);
-  const dealt: Record<string, unknown> = { ...board?.dealt };
-  if (board === null) {
-    const grid = d.space.grid as { w: string; h: string };
-    for (const [k, v] of Object.entries(world.sizes))
-      if (k !== grid.w && k !== grid.h) dealt[k] = v;
-  }
+  const dealt = dealtOf(d, world);
   const rules = mod.rules(sp, dealt, world.variations);
   const claims = mod.claims(sp, dealt, world.variations);
   const active = new Set(layers.map((l) => l.name));

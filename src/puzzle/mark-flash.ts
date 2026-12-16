@@ -128,8 +128,6 @@ export function withoutSpecks(
   reach = 2,
 ): Uint8ClampedArray<ArrayBuffer> {
   const height = alpha.length / width;
-  const most = (x: number, y: number): boolean =>
-    x >= 0 && y >= 0 && x < width && y < height && alpha[y * width + x] >= 128;
   // Whether a core lies within `reach` along the row, then down the column:
   // the square round each pixel, in two passes.
   const row = new Uint8Array(alpha.length);
@@ -137,12 +135,7 @@ export function withoutSpecks(
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const p = y * width + x;
-      if (alpha[p] < 128) continue;
-      let beside = 0;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++)
-          if ((dx || dy) && most(x + dx, y + dy)) beside++;
-      if (alpha[p] < 255 && beside < CORE_NEIGHBORS) continue;
+      if (!isCore(alpha, width, x, y)) continue;
       cores++;
       for (let dx = -reach; dx <= reach; dx++)
         if (x + dx >= 0 && x + dx < width) row[p + dx] = 1;
@@ -164,6 +157,25 @@ export function withoutSpecks(
 /** How many of a pixel's eight neighbors a mark's core pixel has as much of
  * the mark: a speck's run, a pixel wide, has two at most. */
 const CORE_NEIGHBORS = 3;
+
+/** Whether pixel (`x`, `y`) is in a mark's core: all the mark's, or most of
+ * it with `CORE_NEIGHBORS` of its eight neighbors as much. */
+function isCore(
+  alpha: Uint8ClampedArray,
+  width: number,
+  x: number,
+  y: number,
+): boolean {
+  const height = alpha.length / width;
+  const most = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && x < width && y < height && alpha[y * width + x] >= 128;
+  const p = y * width + x;
+  if (alpha[p] < 128) return false;
+  let beside = 0;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && most(x + dx, y + dy)) beside++;
+  return alpha[p] >= 255 || beside >= CORE_NEIGHBORS;
+}
 
 /** The smallest box round every pixel the marks touch. */
 export function markBox(alpha: Uint8ClampedArray, width: number): MarkBox | null {
@@ -225,6 +237,15 @@ export function edgeFor(
   return (y + 0.05) ** 2 > 0.05 * 1.05 ? [0, 0, 0] : [255, 255, 255];
 }
 
+/** A pixel `p` on a pass across or down, `c` along it, and the ends of its
+ * reach along it, `lo` to `hi`. */
+interface Reach {
+  readonly p: number;
+  readonly c: number;
+  readonly lo: number;
+  readonly hi: number;
+}
+
 /** How a mark takes its edge: round it, on the pixels beside it, or within
  * it, on its own outermost pixels, for a mark the game draws under its
  * content, whose neighbors are that content. */
@@ -263,6 +284,32 @@ export function edged(
   // reach; inside, only the mark's own pixels look round them.
   const across = new Uint8ClampedArray(alpha.length);
   const near = new Uint8ClampedArray(alpha.length);
+  /** Outside: pixel `p`, `c` along the pass, spreads its coverage over its
+   * reach, from `lo` to `hi`. */
+  const spreadMost = (
+    from: Uint8ClampedArray,
+    to: Uint8ClampedArray,
+    step: number,
+    { p, c, lo, hi }: Reach,
+  ) => {
+    const v = from[p];
+    for (let i = lo; i <= hi; i++) {
+      const q = p + (i - c) * step;
+      if (to[q] < v) to[q] = v;
+    }
+  };
+  /** Inside: pixel `p`, `c` along the pass, takes the least within its reach,
+   * from `lo` to `hi`; a reach cut short by the canvas's side takes none. */
+  const takeLeast = (
+    from: Uint8ClampedArray,
+    to: Uint8ClampedArray,
+    step: number,
+    { p, c, lo, hi }: Reach,
+  ) => {
+    let v = lo > c - reach || hi < c + reach ? 0 : 255;
+    for (let i = lo; i <= hi; i++) v = Math.min(v, from[p + (i - c) * step]);
+    to[p] = v;
+  };
   const spread = (
     from: Uint8ClampedArray,
     to: Uint8ClampedArray,
@@ -275,19 +322,14 @@ export function edged(
         const p = y * width + x;
         if ((side === "outside" ? from : alpha)[p] === 0) continue;
         const c = at(p);
-        const lo = Math.max(0, c - reach);
-        const hi = Math.min(size - 1, c + reach);
-        if (side === "outside") {
-          const v = from[p];
-          for (let i = lo; i <= hi; i++) {
-            const q = p + (i - c) * step;
-            if (to[q] < v) to[q] = v;
-          }
-        } else {
-          let v = lo > c - reach || hi < c + reach ? 0 : 255;
-          for (let i = lo; i <= hi; i++) v = Math.min(v, from[p + (i - c) * step]);
-          to[p] = v;
-        }
+        const r = {
+          p,
+          c,
+          lo: Math.max(0, c - reach),
+          hi: Math.min(size - 1, c + reach),
+        };
+        if (side === "outside") spreadMost(from, to, step, r);
+        else takeLeast(from, to, step, r);
       }
   };
   spread(alpha, across, 1, (p) => p % width, width);

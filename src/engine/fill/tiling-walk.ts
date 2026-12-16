@@ -525,6 +525,22 @@ export function tilingWalk<C extends Clues<C>>(
     return { kind: "corner", id, angle: at, bound, why, outline };
   };
 
+  /** Keep the notes a firing takes, its facts from `first` in the graph on: a
+   * firing either draws lines or notes, never both. */
+  const keepNotes = (got: Taken, first: number, draws: boolean): void => {
+    for (let i = 0; i < got.facts.length / 3; i++) {
+      const kind = got.facts[3 * i];
+      const noting = kind === STRIKE_EDGE || kind === RELATE;
+      if (noting === draws)
+        throw new Error(`tiling hint: ${techniqueOf(got)} both draws lines and notes`);
+      if (!noting) continue;
+      const note = noteOf(got, i, first + i);
+      notes.set(note.id, note);
+      if (note.kind === "relation")
+        relations.add({ edges: note.edges, opposite: note.opposite });
+    }
+  };
+
   let contradiction = !ok;
   const next = (): TilingFiring | null => {
     for (;;) {
@@ -542,17 +558,7 @@ export function tilingWalk<C extends Clues<C>>(
       const technique = techniqueOf(got);
       const set: number[] = [];
       for (const e of sp.edges) if (m.grid[e] !== before[e]) set.push(e, m.grid[e]);
-      for (let i = 0; i < got.facts.length / 3; i++) {
-        const kind = got.facts[3 * i];
-        const noting = kind === STRIKE_EDGE || kind === RELATE;
-        if (noting === set.length > 0)
-          throw new Error(`tiling hint: ${technique} both draws lines and notes`);
-        if (!noting) continue;
-        const note = noteOf(got, i, first + i);
-        notes.set(note.id, note);
-        if (note.kind === "relation")
-          relations.add({ edges: note.edges, opposite: note.opposite });
-      }
+      keepNotes(got, first, set.length > 0);
       const firing = fired++;
       judging?.took(walk.graph, first, got.entry.name, set.length > 0);
       if (set.length === 0) continue;

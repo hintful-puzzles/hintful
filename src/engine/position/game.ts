@@ -82,6 +82,7 @@ import {
   type PositionGesture,
   type PositionUi,
   selectingAt,
+  type TapGesture,
   tapInput,
 } from "./input.ts";
 import { joinedSize } from "./joined-draw.ts";
@@ -439,36 +440,32 @@ export function positionParts<
         throw new Error("position: a point, and none drawn");
       return pointsInput<P, M, B, PositionDrawState>(gesture, play.draw);
     }
-    const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
-      gesture,
-      rulesOf,
-      {
-        ...(play.wrap === true ? { wrap: true } : {}),
-        ...(selection === undefined ? {} : { selection }),
-        ...(cards === null ? {} : { laidOut: cardsOn(cards) }),
-      },
-    );
+    return tapped(gesture);
+  };
+  /** A tap's target verbs, waiting where the board waits, with the keys of
+   * its own beside them and its run over both. */
+  const tapped = (tap: TapGesture): Input => {
+    const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(tap, rulesOf, {
+      ...(play.wrap === true ? { wrap: true } : {}),
+      ...(selection === undefined ? {} : { selection }),
+      ...(cards === null ? {} : { laidOut: cardsOn(cards) }),
+    });
     const { waits } = play;
     const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
-    const tapped: Input =
+    const played: Input =
       waits === undefined || paths === null
         ? { ...keys, ...playedByTargetVerbs(verbs) }
         : { ...keys, ...waitInput(verbs, paths, waits, isLost) };
     const mover = "cells" in play.draw ? play.draw.cells.mover : null;
     const keyed =
-      gesture.keys === undefined
-        ? tapped
-        : keysBeside(tapped, aimInput(gesture.keys, rulesOf, mover));
-    if (gesture.run === undefined) return keyed;
-    return runInput(
-      keyed,
-      gesture.run,
-      rulesOf,
-      (s: State, at: Point, ui: PositionUi) => {
-        const made = verbs.primary.apply(s, at, ui);
-        return made !== null && made !== UI_UPDATE;
-      },
-    );
+      tap.keys === undefined
+        ? played
+        : keysBeside(played, aimInput(tap.keys, rulesOf, mover));
+    if (tap.run === undefined) return keyed;
+    return runInput(keyed, tap.run, rulesOf, (s: State, at: Point, ui: PositionUi) => {
+      const made = verbs.primary.apply(s, at, ui);
+      return made !== null && made !== UI_UPDATE;
+    });
   };
   /** `own`, counting each move the player makes that loses the board. Undo
    * and Redo make no move, so neither changes the count. */

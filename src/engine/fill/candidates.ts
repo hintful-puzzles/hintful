@@ -402,31 +402,36 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         },
       };
     };
-    const placed = new Set<number>();
-    const places: Extract<
-      Firing<FillMove, CandidateFillHint, Reason>[number],
-      { place: Mark }
-    >[] = [];
-    for (let k = 0; k < f.facts.length; k += 3) {
-      if (f.facts[k] !== PLACE) continue;
-      // A row's fact and a column's may both place one cell.
-      const c = f.facts[k + 1];
-      if (placed.has(c)) continue;
-      placed.add(c);
-      // A part played whole has its other squares written by this one, so a
-      // later fact placing one of them is no leg of its own.
-      for (const [p] of wholeWrites(module, board, c, f.facts[k + 2])) placed.add(p);
-      const place = { ...at(c), n: f.facts[k + 2] };
-      const { clauses, context } = wordsOf(k / 3, [place]);
-      places.push({
-        place,
-        reason: {
-          kind,
-          say: (later) => statedSentence(clauses, { ...context, later }),
-        },
-        ...(reads === undefined ? {} : { reads }),
-      });
-    }
+    /** A leg for each cell the firing places, worded by its fact. */
+    const placings = () => {
+      const placed = new Set<number>();
+      const legs: Extract<
+        Firing<FillMove, CandidateFillHint, Reason>[number],
+        { place: Mark }
+      >[] = [];
+      for (let k = 0; k < f.facts.length; k += 3) {
+        if (f.facts[k] !== PLACE) continue;
+        // A row's fact and a column's may both place one cell.
+        const c = f.facts[k + 1];
+        if (placed.has(c)) continue;
+        placed.add(c);
+        // A part played whole has its other squares written by this one, so a
+        // later fact placing one of them is no leg of its own.
+        for (const [p] of wholeWrites(module, board, c, f.facts[k + 2])) placed.add(p);
+        const place = { ...at(c), n: f.facts[k + 2] };
+        const { clauses, context } = wordsOf(k / 3, [place]);
+        legs.push({
+          place,
+          reason: {
+            kind,
+            say: (later) => statedSentence(clauses, { ...context, later }),
+          },
+          ...(reads === undefined ? {} : { reads }),
+        });
+      }
+      return legs;
+    };
+    const places = placings();
     const split = module.techniques[id];
     if (places.length > 0) {
       for (let k = 0; k < f.facts.length; k += 3)

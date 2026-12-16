@@ -1163,6 +1163,36 @@ class Check {
     return r;
   }
 
+  /** The bounds on a sum, difference or product of terms, at least one of
+   * them counted or valued, written to `lo` and `hi`. */
+  private arithmeticBounds(
+    e: Extract<Expr, { k: "bin" }>,
+    scope: Scope,
+    aCounted: boolean,
+    { lo, hi }: { readonly lo: string; readonly hi: string },
+  ): Bounds {
+    const { out } = this;
+    const a = this.bounds(e.a, scope);
+    const b = this.bounds(e.b, scope);
+    if (e.op === "+") {
+      out.emit(`const ${lo} = ${a.lo} + ${b.lo};`);
+      out.emit(`const ${hi} = ${a.hi} + ${b.hi};`);
+    } else if (e.op === "-") {
+      out.emit(`const ${lo} = ${a.lo} - ${b.hi};`);
+      out.emit(`const ${hi} = ${a.hi} - ${b.lo};`);
+    } else {
+      const ps = Out.fresh("_ps");
+      out.emit(
+        `const ${ps} = [${a.lo} * ${b.lo}, ${a.lo} * ${b.hi}, ${a.hi} * ${b.lo}, ${a.hi} * ${b.hi}].map((p) => (Number.isNaN(p) ? 0 : p));`,
+      );
+      out.emit(`const ${lo} = Math.min(...${ps});`);
+      out.emit(`const ${hi} = Math.max(...${ps});`);
+    }
+    // A scaled count still names where it is over or under.
+    const one = e.op === "*" ? (aCounted ? a : b) : e.op === "-" ? a : aCounted ? a : b;
+    return { lo, hi, yes: one.yes, no: one.no };
+  }
+
   /** The bounds on a numeric term over every completion. */
   private bounds(e0: Expr, scope: Scope): Bounds {
     const { out } = this;
@@ -1200,28 +1230,8 @@ class Check {
       e.k === "bin" &&
       (e.op === "+" || e.op === "-" || e.op === "*") &&
       (aCounted || counted(e.b, scope, this.env) || valued(e.a) || valued(e.b))
-    ) {
-      const a = this.bounds(e.a, scope);
-      const b = this.bounds(e.b, scope);
-      if (e.op === "+") {
-        out.emit(`const ${lo} = ${a.lo} + ${b.lo};`);
-        out.emit(`const ${hi} = ${a.hi} + ${b.hi};`);
-      } else if (e.op === "-") {
-        out.emit(`const ${lo} = ${a.lo} - ${b.hi};`);
-        out.emit(`const ${hi} = ${a.hi} - ${b.lo};`);
-      } else {
-        const ps = Out.fresh("_ps");
-        out.emit(
-          `const ${ps} = [${a.lo} * ${b.lo}, ${a.lo} * ${b.hi}, ${a.hi} * ${b.lo}, ${a.hi} * ${b.hi}].map((p) => (Number.isNaN(p) ? 0 : p));`,
-        );
-        out.emit(`const ${lo} = Math.min(...${ps});`);
-        out.emit(`const ${hi} = Math.max(...${ps});`);
-      }
-      // A scaled count still names where it is over or under.
-      const one =
-        e.op === "*" ? (aCounted ? a : b) : e.op === "-" ? a : aCounted ? a : b;
-      return { lo, hi, yes: one.yes, no: one.no };
-    }
+    )
+      return this.arithmeticBounds(e, scope, aCounted, { lo, hi });
     const agg = lastFilterOut(sizeAsCount(e));
     if (agg !== null && (agg.fn === "count" || agg.fn === "sum")) {
       const yes = Out.fresh("_yes");

@@ -89,22 +89,7 @@ function solveByHints(
     const res = game.hint.plan(state, aux);
     if (!res) throw new Error(`${at}:game has no hint() method`);
     if (!res.ok) {
-      if (boundedSearch) {
-        if (res.error !== SEARCH_OUT_OF_REACH) {
-          throw new Error(
-            `${at}:a hint that plans by searching ran out after ${moves} moves and said "${res.error}" — the only honest thing past its reach is the collection's one wording for that`,
-          );
-        }
-        return moves;
-      }
-      if (!permitsSearch) {
-        throw new Error(`${at}:hint gave up after ${moves} moves: "${res.error}"`);
-      }
-      if (res.error !== DEDUCTION_EXHAUSTED) {
-        throw new Error(
-          `${at}:ran out of deduction after ${moves} moves and said "${res.error}" — a board whose tier permits search must use the collection's one wording for it`,
-        );
-      }
+      acceptRefusal(res.error, at, moves, permitsSearch, boundedSearch);
       return moves;
     }
     // The plan's next `stride` steps, as a player pressing Hint again plays
@@ -128,6 +113,35 @@ function solveByHints(
     moves += played;
   }
   throw new Error(`${at}:did not converge within ${cap} moves (wandering?)`);
+}
+
+/** Throws unless a refusal `error`, met after `moves` hinted moves, is an
+ * honest end of the walk: a searching hint's out of its reach, or a board
+ * whose tier permits search running out of deduction, each in the
+ * collection's one wording for it. */
+function acceptRefusal(
+  error: string,
+  at: string,
+  moves: number,
+  permitsSearch: boolean,
+  boundedSearch: boolean,
+): void {
+  if (boundedSearch) {
+    if (error !== SEARCH_OUT_OF_REACH) {
+      throw new Error(
+        `${at}:a hint that plans by searching ran out after ${moves} moves and said "${error}" — the only honest thing past its reach is the collection's one wording for that`,
+      );
+    }
+    return;
+  }
+  if (!permitsSearch) {
+    throw new Error(`${at}:hint gave up after ${moves} moves: "${error}"`);
+  }
+  if (error !== DEDUCTION_EXHAUSTED) {
+    throw new Error(
+      `${at}:ran out of deduction after ${moves} moves and said "${error}" — a board whose tier permits search must use the collection's one wording for it`,
+    );
+  }
 }
 
 /** The moves a walk may take before it is called wandering, where its first

@@ -425,6 +425,28 @@ export function turningInput<C, Draw extends FillDrawState>(
     return walls.some((w, i) => (i < b.w && !(w & U)) || (i % b.w === 0 && !(w & L)));
   }
 
+  /** A modified arrow moves the view one square: Shift scrolls its origin and
+   * Ctrl moves its source. */
+  function moveView(
+    b: FillBoard<C>,
+    ui: FillUi,
+    dir: number,
+    { shift, ctrl, wraps }: { shift: boolean; ctrl: boolean; wraps: boolean },
+  ): UiUpdate | null {
+    // Scrolling is meaningless on a board that does not wrap.
+    if (shift && !wraps) return null;
+    let view = turnedView(ui);
+    if (shift)
+      view = { ...view, origin: offset(view.origin.x, view.origin.y, dir, b.w, b.h) };
+    if (ctrl) {
+      const s = view.source;
+      const o = offset(s % b.w, Math.floor(s / b.w), dir, b.w, b.h);
+      view = { ...view, source: index(b, o) };
+    }
+    ui.turns = view;
+    return UI_UPDATE;
+  }
+
   function interpretMove(
     b: FillBoard<C>,
     ui: FillUi,
@@ -472,21 +494,8 @@ export function turningInput<C, Draw extends FillDrawState>(
     // view's; a bare arrow moves the cursor.
     const shift = (rawButton & MOD_SHFT) !== 0;
     const ctrl = (rawButton & MOD_CTRL) !== 0;
-    if (isCursorMove(button) && (shift || ctrl)) {
-      const dir = arrowDir(button);
-      // Scrolling is meaningless on a board that does not wrap.
-      if (shift && !wraps) return null;
-      let view = turnedView(ui);
-      if (shift)
-        view = { ...view, origin: offset(view.origin.x, view.origin.y, dir, b.w, b.h) };
-      if (ctrl) {
-        const s = view.source;
-        const o = offset(s % b.w, Math.floor(s / b.w), dir, b.w, b.h);
-        view = { ...view, source: index(b, o) };
-      }
-      ui.turns = view;
-      return UI_UPDATE;
-    }
+    if (isCursorMove(button) && (shift || ctrl))
+      return moveView(b, ui, arrowDir(button), { shift, ctrl, wraps });
 
     if (isKey(button, KEY_JUMBLE)) return jumble(b);
     return interpretTargetVerbs(targetVerbs, b, ui, ds, p, rawButton);

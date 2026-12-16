@@ -557,25 +557,51 @@ export function judgeByWalk(
     asked.set(key, got);
     return got;
   };
+  const { tried, named, alone, passed } =
+    all === null
+      ? indispensable(
+          candidates.map((c) => techniques[c]),
+          without,
+        )
+      : { tried: [], named: null, alone: false, passed: candidates.length };
+  listener?.({ whole: all, tried, alone, passed, offers: MOST_OFFERS - offers.left });
+  const maker = techniques[first - 1];
+  if (alone && maker !== null) return { kind: "direct", techniques: [maker] };
+  return { kind: "chained", technique: named };
+}
+
+/** The search for the earliest candidate a chain cannot do without, given
+ * each candidate's technique and `without(from, to)`: why the chain stops
+ * short without candidates `from` to `to` (`null` where it reaches the move
+ * all the same), or `null` past the replays' bound. */
+function indispensable(
+  techniques: readonly (string | null)[],
+  without: (from: number, to: number) => { why: string | null } | null,
+): {
+  tried: { start: string | null; without: string | null }[];
+  named: string | null;
+  alone: boolean;
+  passed: number;
+} {
   const tried: { start: string | null; without: string | null }[] = [];
   let named: string | null = null;
   let alone = false;
-  let passed = candidates.length;
+  let passed = techniques.length;
   // Leaving more out seldom brings the move back, so the earliest candidate
   // the chain cannot do without is found by halving: the first `j` such that
   // the chain without every candidate from `lo` to `j` stops short. Left out
   // alone, it is confirmed; where the chain reaches the move without it (a
   // later candidate stood in for it), the search goes on past it.
   let lo = 0;
-  search: while (all === null && lo < candidates.length) {
-    const rest = without(lo, candidates.length - 1);
+  search: while (lo < techniques.length) {
+    const rest = without(lo, techniques.length - 1);
     // Without every candidate, the firing that made the move makes it from
     // the board: the walk came to it late only by the order it takes them in
     // (Adjacent's, a placement's cull the aim does not count).
     if (rest?.why === null && lo === 0) alone = true;
     if (rest === null || rest.why === null) break;
     let a = lo;
-    let b = candidates.length - 1;
+    let b = techniques.length - 1;
     while (a < b) {
       const mid = (a + b) >> 1;
       const half = without(lo, mid);
@@ -586,18 +612,15 @@ export function judgeByWalk(
     const one = without(a, a);
     if (one === null) break;
     const { why } = one;
-    tried.push({ start: techniques[candidates[a]], without: why });
+    tried.push({ start: techniques[a], without: why });
     if (why !== null) {
-      named = techniques[candidates[a]];
+      named = techniques[a];
       passed = a;
       break;
     }
     lo = a + 1;
   }
-  listener?.({ whole: all, tried, alone, passed, offers: MOST_OFFERS - offers.left });
-  const maker = techniques[first - 1];
-  if (alone && maker !== null) return { kind: "direct", techniques: [maker] };
-  return { kind: "chained", technique: named };
+  return { tried, named, alone, passed };
 }
 
 /** The most techniques a verdict names; the rest it counts. */

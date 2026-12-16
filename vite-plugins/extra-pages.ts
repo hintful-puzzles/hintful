@@ -234,6 +234,40 @@ function cleanUrl(pathname: string): string {
   return cleaned;
 }
 
+// Return the virtual page a pathname names, with clean URLs and index routing.
+function resolveVirtualUrl(
+  pathname: string,
+  virtualPages: Map<string, TransformData>,
+): ResolvedPage | null {
+  if (virtualPages.has(pathname)) {
+    return {
+      data: virtualPages.get(pathname),
+      resolvedPathname: pathname,
+    };
+  }
+  // Clean URLs: /foo -> foo.html
+  if (pathname !== "" && !pathname.endsWith("/") && !/\.[^.]+$/.test(pathname)) {
+    const withHtml = `${pathname}.html`;
+    if (virtualPages.has(withHtml)) {
+      return {
+        data: virtualPages.get(withHtml),
+        resolvedPathname: withHtml,
+      };
+    }
+  }
+  // Index routing: /foo/ -> foo/index.html, or / -> index.html
+  if (pathname.endsWith("/") || pathname === "") {
+    const withIndex = `${pathname}index.html`;
+    if (virtualPages.has(withIndex)) {
+      return {
+        data: virtualPages.get(withIndex),
+        resolvedPathname: withIndex,
+      };
+    }
+  }
+  return null;
+}
+
 function isViteMagicUrl(url: URL) {
   if (url.pathname.includes("@vite")) return true;
   const viteMagicParams = ["import", "raw", "inline", "url", "v", "t"];
@@ -312,36 +346,17 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
   // Return resolved source file or virtual data for a pathname, if one matches.
   // pathname must be relative to base (no leading '/').
   function resolveUrl(pathname: string, pagesSet: DevPagesSet): ResolvedPage | null {
-    if (pagesSet.virtualPages) {
-      if (pagesSet.virtualPages.has(pathname)) {
-        return {
-          data: pagesSet.virtualPages.get(pathname),
-          resolvedPathname: pathname,
-        };
-      }
-      // Clean URLs: /foo -> foo.html
-      if (pathname !== "" && !pathname.endsWith("/") && !/\.[^.]+$/.test(pathname)) {
-        const withHtml = `${pathname}.html`;
-        if (pagesSet.virtualPages.has(withHtml)) {
-          return {
-            data: pagesSet.virtualPages.get(withHtml),
-            resolvedPathname: withHtml,
-          };
-        }
-      }
-      // Index routing: /foo/ -> foo/index.html, or / -> index.html
-      if (pathname.endsWith("/") || pathname === "") {
-        const withIndex = `${pathname}index.html`;
-        if (pagesSet.virtualPages.has(withIndex)) {
-          return {
-            data: pagesSet.virtualPages.get(withIndex),
-            resolvedPathname: withIndex,
-          };
-        }
-      }
-      return null;
-    }
+    if (pagesSet.virtualPages)
+      return resolveVirtualUrl(pathname, pagesSet.virtualPages);
+    return resolveSourceUrl(pathname, pagesSet);
+  }
 
+  // Return the source file a pathname names in a pages set of sources, if one
+  // matches and exists.
+  function resolveSourceUrl(
+    pathname: string,
+    pagesSet: DevPagesSet,
+  ): ResolvedPage | null {
     // First, reverse resolve (url -> path) if configured; else keep as-is
     let sourcePathRel: string;
     if (pagesSet.resolve) {

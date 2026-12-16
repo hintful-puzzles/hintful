@@ -394,6 +394,14 @@ function twoFor<C>(
   return null;
 }
 
+/** An erase key takes the last digit off the number half typed, and with the
+ * last one the typing ends. */
+function untypeDigit(s: SequenceUi): UiUpdate {
+  s.typingNumber = Math.floor(s.typingNumber / 10);
+  if (s.typingNumber === 0) s.typingCell = -1;
+  return UI_UPDATE;
+}
+
 function sequenceInput<C, D extends Tiled>(
   module: FillRenderModule<C>,
   drawing: Drawn<C>,
@@ -469,11 +477,7 @@ function sequenceInput<C, D extends Tiled>(
     const digit = padStep ? null : digitOf(key);
     if (digit !== null && ui.cursor.visible)
       return typeDigit(read, s, board.fixed, cursorSquare(), digit);
-    if (erase && s.typingCell >= 0) {
-      s.typingNumber = Math.floor(s.typingNumber / 10);
-      if (s.typingNumber === 0) s.typingCell = -1;
-      return UI_UPDATE;
-    }
+    if (erase && s.typingCell >= 0) return untypeDigit(s);
 
     // A key arrives at (0, 0), which is a square: a pointer arm needs a
     // pointer button.

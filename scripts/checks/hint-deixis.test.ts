@@ -37,7 +37,7 @@
  * figure of the day; these are what that reading covered.
  *
  * Two things that read found are worth carrying. **A row can mark one place,
- * not two**: `markRoles` counts declared role *fields*, and a step whose
+ * not two**: `markRoles` counts declared roles, and a step whose
  * evidence is the acted-on square itself declares two of them — which is why
  * Sticks can name a clue of the same value as its target (46 of 49 such steps)
  * with nothing ambiguous on the board. And the sweep's blind spot is the
@@ -108,11 +108,14 @@ const DEICTIC =
  * sentences out from under them — which is why Light Up's *"The ringed square
  * is still dark and only this square can still light it"* is a row today. It
  * ties by naming the other mark, so it stays a row rather than a phrase.
+ * Binding the words to the marks retired three more the same way: Range's
+ * `as far as this`, Boats' `sits` and Mines' `beyond` now sit in sentences
+ * that name both marks and point at neither.
  *
  * The liveness is asserted below rather than left to this paragraph, over the
  * alternatives read back off the source so there is one copy of them. */
 const RELATIONAL =
-  /\bbeside\b|\bnext to\b|\bneighbor|\babove\b|\bbelow\b|\bbetween\b|\bpast\b|\bbeyond\b|\baround it\b|\bfrom it\b|\breaches\b|\bsits\b|\btouch|\bas far as this\b/i;
+  /\bbeside\b|\bnext to\b|\bneighbor|\babove\b|\bbelow\b|\bbetween\b|\bpast\b|\baround it\b|\bfrom it\b|\breaches\b|\btouch/i;
 
 /** Each alternative of {@link RELATIONAL}, on its own, so the sweep can say
  * which one excused a step. None contains a top-level `|`. */
@@ -161,7 +164,7 @@ it("reports every hint step that points bare while a second mark is displayed", 
     const shapes = new Set<string>();
     for (const step of firstSteps(name, game)) {
       examined++;
-      if (markRoles(step.highlights) < 2) continue;
+      if (markRoles(step) < 2) continue;
       withSecondMark++;
       if (!DEICTIC.test(step.explanation)) continue;
       if (RELATIONAL.test(step.explanation)) {

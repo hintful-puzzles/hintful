@@ -138,6 +138,30 @@ function shuffledCounts(
   return values;
 }
 
+/** Each of `counts`' values spread over the classes `groups`: each class's
+ * cells, in a random order, take its share of each count in turn. */
+function spreadCounts(
+  counts: readonly (readonly [number, number])[],
+  groups: readonly (readonly number[])[],
+  size: number,
+  rng: RandomState,
+): Int32Array {
+  const values = new Int32Array(size);
+  for (const cells of groups) {
+    const order = [...cells];
+    shuffle(order, rng);
+    let at = 0;
+    for (const [value, count] of counts) {
+      const share = shareOf(count, groups.length);
+      if (at + share > order.length)
+        throw new Error("position: more cells counted than a class has");
+      for (const c of order.slice(at, at + share)) values[c] = value;
+      at += share;
+    }
+  }
+  return values;
+}
+
 /** A position `start` sprinkles on the grid `sp`. */
 export function sprinkled<P extends Layers, B>(
   start: Sprinkle<P, B>,
@@ -162,21 +186,9 @@ export function sprinkled<P extends Layers, B>(
   for (;;) {
     attempt();
     const values =
-      groups === null ? shuffledCounts(counts, size, rng) : new Int32Array(size);
-    // Each class's cells take its share of each count in turn.
-    if (groups !== null)
-      for (const cells of groups) {
-        const order = [...cells];
-        shuffle(order, rng);
-        let at = 0;
-        for (const [value, count] of counts) {
-          const share = shareOf(count, groups.length);
-          if (at + share > order.length)
-            throw new Error("position: more cells counted than a class has");
-          for (const c of order.slice(at, at + share)) values[c] = value;
-          at += share;
-        }
-      }
+      groups === null
+        ? shuffledCounts(counts, size, rng)
+        : spreadCounts(counts, groups, size, rng);
     const token = new Int32Array(size);
     const p = {
       [start.sprinkle]: values,

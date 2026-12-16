@@ -442,4 +442,11 @@ describe("a board whose every piece points, played by its way", () => {
     press("", moved, CURSOR_DOWN);
     expect(moved.cursor.y).toBe(1);
   });
+
+  it("types a value as a note where a note is armed", () => {
+    const ui = at(open);
+    press(" ", ui, CURSOR_SELECT2);
+    expect(press("2", ui)).toMatchObject({ type: "set", n: 2, pencil: true });
+    expect(ui.armed).toBeNull();
+  });
 });

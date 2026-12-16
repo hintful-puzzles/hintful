@@ -319,6 +319,46 @@ export function fillRender<C extends Clues<C>>(
       cx.labelSizes,
     );
 
+  /** The words each tile reads of the rules' errors (`live`, on the board
+   * as stored) and the player's mistakes, on `state` as drawn and `shown`,
+   * the board as the drag under way would leave it. */
+  function wordsOf(
+    stored: FillFrame<C>,
+    state: FillBoard<C>,
+    shown: FillBoard<C>,
+    live: ReturnType<typeof liveErrors>,
+    lines: Int32Array | null,
+    mistakes: NonNullable<FillFrame<C>["mistakes"]>,
+  ) {
+    const { ui } = stored;
+    const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
+    const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
+    const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
+    // A piece of numbered line that breaks a rule is red whole.
+    for (const e of chainsOf(cx, shown)?.broken ?? []) edgeErrors[e] = 1;
+    addLinks(cx, word, shown, mistakes);
+    const aimWord = aimWords(
+      cx,
+      state,
+      shown,
+      mistakes,
+      cx.aims?.ringsOf(stored.state, ui) ?? null,
+    );
+    // A board of drawn lines is in no order, so the stroke's board is the
+    // one stored.
+    const edgeWord = edgeWordsOf(
+      cx,
+      shown,
+      edgeErrors,
+      mistakes,
+      (ui.stroke ?? null) !== null ? state : null,
+    );
+    // On the edges a value's index is an edge's, and a square's mark its own.
+    if (!cx.onEdges) addMistakes(word, edgeWord, mistakes);
+    else for (const m of mistakes) if (m.kind === "square") word[m.cell] |= MISTAKE;
+    return { word, lineWord, edgeWord, aimWord, breaches, errors };
+  }
+
   function redraw(dr: GameDrawing, ds: FillDrawState, stored: FillFrame<C>): void {
     const { ui } = stored;
     // A death's flash of the game's own is the collection's blink of a loss.
@@ -352,32 +392,14 @@ export function fillRender<C extends Clues<C>>(
     if (ds.tiles.firstFrame())
       drawFrame(cx, lay, dr, ds, state, cx.pictured(ui), lattice);
 
-    const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
-    const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
-    const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
-    // A piece of numbered line that breaks a rule is red whole.
-    for (const e of chainsOf(cx, shown)?.broken ?? []) edgeErrors[e] = 1;
-    addLinks(cx, word, shown, mistakes ?? []);
-    const aimWord = aimWords(
-      cx,
+    const { word, lineWord, edgeWord, aimWord, breaches, errors } = wordsOf(
+      stored,
       state,
       shown,
+      live,
+      lines,
       mistakes ?? [],
-      cx.aims?.ringsOf(stored.state, ui) ?? null,
     );
-    // A board of drawn lines is in no order, so the stroke's board is the
-    // one stored.
-    const edgeWord = edgeWordsOf(
-      cx,
-      shown,
-      edgeErrors,
-      mistakes ?? [],
-      (ui.stroke ?? null) !== null ? state : null,
-    );
-    // On the edges a value's index is an edge's, and a square's mark its own.
-    if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
-    else
-      for (const m of mistakes ?? []) if (m.kind === "square") word[m.cell] |= MISTAKE;
     const hint = hintPass(cx, lay, ds, frame, shown);
 
     // Numbering the pieces changes what a tile draws and none of its words.

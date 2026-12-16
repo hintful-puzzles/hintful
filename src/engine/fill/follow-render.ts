@@ -273,6 +273,36 @@ function numberText(
   };
 }
 
+/** The ink of a square's large arrow, on a square of set color `setcol`. */
+function arrowInk(f: number, setcol: number): number {
+  if (f & F_DRAG_SRC) return COL_DRAG_ORIGIN;
+  if (f & F_DIM) return dim(setcol);
+  if (f & F_ARROW_POINT) return mid(setcol);
+  return COL_ARROW;
+}
+
+/** The ink of a square's number `num` of `n`, on a square of set color
+ * `setcol`. */
+function numberInk(f: number, setcol: number, num: number, n: number): number {
+  if (f & F_MISTAKE || (f & F_ERROR && !(f & F_IMMUTABLE))) return COL_ERROR;
+  // A given's number is read against its lifted surface, which the faint
+  // strengths made for a region's fill do not clear in the dark scheme: it
+  // steps down once while a drag dims the board, and never when linked.
+  if (f & F_IMMUTABLE) return f & F_DIM ? COL_NUMBER_SET_MID : COL_NUMBER_SET;
+  if (f & F_DIM) return dim(setcol);
+  if ((f & F_ARROW_POINT || num === n) && (f & F_ARROW_INPOINT || num === 1))
+    return mid(setcol);
+  return COL_NUMBER;
+}
+
+/** The square's surface. A given keeps its lift while a drag dims the rest,
+ * since who put the number there does not change with the player's focus. */
+function surfaceInk(f: number, setcol: number, empty: boolean): number {
+  if (f & F_FLASH) return f & F_FLASH_LEAD ? COL_FLASH_LEAD : COL_FLASH;
+  if (empty || !(f & (F_IMMUTABLE | F_DIM))) return setcol;
+  return f & F_IMMUTABLE ? COL_GIVEN : dimbg(setcol);
+}
+
 function tileRedraw(
   dr: GameDrawing,
   ds: FollowDrawState,
@@ -290,46 +320,11 @@ function tileRedraw(
 
   const setcol = empty ? COL_CELL : num2col(n, num);
 
-  let arrowcol: number;
-  if (f & F_DRAG_SRC) arrowcol = COL_DRAG_ORIGIN;
-  else if (f & F_DIM) arrowcol = dim(setcol);
-  else if (f & F_ARROW_POINT) arrowcol = mid(setcol);
-  else arrowcol = COL_ARROW;
-
-  let textcol: number;
-  if (f & F_MISTAKE || (f & F_ERROR && !(f & F_IMMUTABLE))) {
-    textcol = COL_ERROR;
-  } else {
-    // A given's number is read against its lifted surface, which the faint
-    // strengths made for a region's fill do not clear in the dark scheme: it
-    // steps down once while a drag dims the board, and never when linked.
-    if (f & F_IMMUTABLE) {
-      textcol = f & F_DIM ? COL_NUMBER_SET_MID : COL_NUMBER_SET;
-    } else if (f & F_DIM) {
-      textcol = dim(setcol);
-    } else if ((f & F_ARROW_POINT || num === n) && (f & F_ARROW_INPOINT || num === 1)) {
-      textcol = mid(setcol);
-    } else {
-      textcol = COL_NUMBER;
-    }
-  }
-
+  const arrowcol = arrowInk(f, setcol);
+  const textcol = numberInk(f, setcol, num, n);
   const sarrowcol = f & F_DIM ? dim(setcol) : COL_ARROW;
 
-  // The square's surface. A given keeps its lift while a drag dims the rest,
-  // since who put the number there does not change with the player's focus.
-  dr.drawRect(
-    { x: tx, y: ty, w: ts, h: ts },
-    f & F_FLASH
-      ? f & F_FLASH_LEAD
-        ? COL_FLASH_LEAD
-        : COL_FLASH
-      : empty || !(f & (F_IMMUTABLE | F_DIM))
-        ? setcol
-        : f & F_IMMUTABLE
-          ? COL_GIVEN
-          : dimbg(setcol),
-  );
+  dr.drawRect({ x: tx, y: ty, w: ts, h: ts }, surfaceInk(f, setcol, empty));
   // The grid line this square shares with its upper and left neighbors; the
   // frame closes the first row and column.
   if (ty > BORDER) dr.drawRect({ x: tx, y: ty, w: ts, h: 1 }, COL_GRID);

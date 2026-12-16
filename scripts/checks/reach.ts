@@ -168,6 +168,41 @@ function globReaches(glob: GlobBase, file: string): boolean {
   return depth >= minDepth && (maxDepth === null || depth <= maxDepth);
 }
 
+/** The query a glob call reads its files with: its options' `query`, else
+ * a `?raw` or `?url` written in its patterns. */
+function globQuery(
+  patterns: ts.Expression | null,
+  options: ts.Expression | null,
+  source: ts.SourceFile,
+): string | null {
+  let query: string | null = null;
+  if (options && ts.isObjectLiteralExpression(options)) {
+    for (const p of options.properties) {
+      if (
+        ts.isPropertyAssignment(p) &&
+        p.name.getText(source) === "query" &&
+        ts.isStringLiteralLike(p.initializer)
+      ) {
+        query = p.initializer.text;
+      }
+    }
+  }
+  const inPattern = patterns?.getText(source).match(/\?(raw|url)\b/);
+  if (query === null && inPattern) query = `?${inPattern[1]}`;
+  return query;
+}
+
+/** A glob call's patterns, where each is a string literal; `null` where one
+ * is computed, which may match anything. */
+function literalPatterns(patterns: ts.Expression | null): string[] | null {
+  if (patterns === null) return null;
+  if (ts.isStringLiteralLike(patterns)) return [patterns.text];
+  return ts.isArrayLiteralExpression(patterns) &&
+    patterns.elements.every(ts.isStringLiteralLike)
+    ? patterns.elements.map((e) => (e as ts.StringLiteralLike).text)
+    : null;
+}
+
 /**
  * Every `import.meta.glob` call in `text`, read from the syntax tree: the doc
  * comments in this tree mention the call constantly, and a regular expression
@@ -182,30 +217,9 @@ function globCalls(file: string, text: string): GlobCall[] {
       ts.isCallExpression(node) &&
       node.expression.getText(source) === "import.meta.glob"
     ) {
-      const [patterns, options] = node.arguments;
-      let query: string | null = null;
-      if (options && ts.isObjectLiteralExpression(options)) {
-        for (const p of options.properties) {
-          if (
-            ts.isPropertyAssignment(p) &&
-            p.name.getText(source) === "query" &&
-            ts.isStringLiteralLike(p.initializer)
-          ) {
-            query = p.initializer.text;
-          }
-        }
-      }
-      const inPattern = patterns?.getText(source).match(/\?(raw|url)\b/);
-      if (query === null && inPattern) query = `?${inPattern[1]}`;
-      const literals =
-        patterns === undefined
-          ? null
-          : ts.isStringLiteralLike(patterns)
-            ? [patterns.text]
-            : ts.isArrayLiteralExpression(patterns) &&
-                patterns.elements.every(ts.isStringLiteralLike)
-              ? patterns.elements.map((e) => (e as ts.StringLiteralLike).text)
-              : null;
+      const patterns = node.arguments[0] ?? null;
+      const query = globQuery(patterns, node.arguments[1] ?? null, source);
+      const literals = literalPatterns(patterns);
       const bases =
         literals === null
           ? [EVERYTHING]

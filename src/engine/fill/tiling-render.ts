@@ -525,12 +525,7 @@ export function tilingRender<C extends Clues<C>>(
           c.text,
         );
 
-      for (const color of PHASES) {
-        if (color === COL_RULED_OUT && ui.ruledOutShown === false) continue;
-        const thickness = phaseThickness(color, ts);
-        for (const e of phases.get(color) ?? [])
-          dr.drawLine(...ends(e), color, thickness);
-      }
+      drawPhases(dr, phases, ends, ts, ui.ruledOutShown !== false);
 
       // Drawn whether or not ruled-out edges are shown: a mistake is never
       // hidden by a preference.
@@ -563,6 +558,22 @@ export function tilingRender<C extends Clues<C>>(
       dr.drawUpdate(canvas);
     },
   };
+}
+
+/** Each phase's edges in its color, in the order of {@link PHASES}; the
+ * ruled-out ones only where `ruledOut` shows them. */
+function drawPhases(
+  dr: GameDrawing,
+  phases: ReadonlyMap<number, readonly number[]>,
+  ends: (e: number) => [Point, Point],
+  ts: number,
+  ruledOut: boolean,
+): void {
+  for (const color of PHASES) {
+    if (color === COL_RULED_OUT && !ruledOut) continue;
+    const thickness = phaseThickness(color, ts);
+    for (const e of phases.get(color) ?? []) dr.drawLine(...ends(e), color, thickness);
+  }
 }
 
 /** Notes mode's previews: the corner Enter would note, and the pair a drag is

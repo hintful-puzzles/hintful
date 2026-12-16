@@ -281,6 +281,16 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
     const queue = new Int32Array(size);
     let turn = 0;
 
+    /** Whether the piece of `cells` whose first cell is `a` fits with its
+     * first cell at `at`: no other piece owns a cell it would cover. */
+    const fits = (cells: readonly number[], a: number, at: number): boolean => {
+      for (const d of cells) {
+        const other = owner[at + d];
+        if (other !== 0 && other !== a + 1) return false;
+      }
+      return true;
+    };
+
     /** Keep every position position `i` reaches by a journey of the piece
      * whose first cell is `a`; why the walk stops, where it does. */
     const journeysOf = (i: number, a: number): SearchOutcome<Journey> | null => {
@@ -292,12 +302,8 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
       queue[0] = a;
       let tail = 1;
       for (let head = 0; head < tail; head++)
-        next: for (const at of stepsFrom(shape, queue[head])) {
-          if (reached[at] === turn) continue;
-          for (const d of cells) {
-            const other = owner[at + d];
-            if (other !== 0 && other !== a + 1) continue next;
-          }
+        for (const at of stepsFrom(shape, queue[head])) {
+          if (reached[at] === turn || !fits(cells, a, at)) continue;
           reached[at] = turn;
           queue[tail++] = at;
           if (finishing && finishesAt(shape, at))

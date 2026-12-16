@@ -146,6 +146,36 @@ export function dealFill<C extends Clues<C>>(
   );
 }
 
+/** The deal of a searching game's top tier, the one its search finishes. */
+function dealSearchTier<C extends Clues<C>>(
+  draws: ReturnType<typeof fillDraws<C>>,
+): { desc: string; aux: string } {
+  const { cx, hide, draw, sample: sampled } = draws;
+  const { module, deal, p } = cx;
+  const { kind } = cx.hide;
+  const { onceEach, everySet } = deal;
+  if (onceEach !== undefined && "walls" in sampled)
+    return dealSwapped(cx, draw, 0, onceEach, (g) => insideExchanges(cx, sampled, g));
+  if (everySet !== undefined && "walls" in sampled)
+    return dealSwapped(cx, draw, p.diff - 1, everySet, (g) =>
+      setExchanges(cx, sampled, g),
+    );
+  // A deal that hides strips a board of every clue, unmended: Framed's
+  // draws, every shape shown, had one answer 60 times in 60 at 12x12
+  // (2026-12-11), and mending Sticks' first would change its deal.
+  if (kind !== null) return dealStripped(cx, hide, draw);
+  const { oneIn, besideKinds = {} } = module;
+  if (oneIn === undefined) return dealEveryClue(cx, draw);
+  return dealEveryClue(cx, (tier) => {
+    const drawn = draw(tier);
+    if (drawn === null) return null;
+    const clues = oneInMended(cx, oneIn, besideKinds, drawn.g, drawn.clues);
+    return clues === null
+      ? drawRejected("fill: one-in mend found no board of one answer")
+      : { g: drawn.g, clues };
+  });
+}
+
 /** The deal of one board: on a tiling, of its patch `tiling`, in at most
  * `boards` draws where given. */
 function dealBoard<C extends Clues<C>>(
@@ -161,34 +191,13 @@ function dealBoard<C extends Clues<C>>(
     return climbFill(module, deal, sample, p, rs);
   if (sample !== null && "paths" in sample)
     return dealPaths(dealContext(module, deal, p, rs), sample);
-  const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs, tiling);
+  const draws = fillDraws(module, deal, p, rs, tiling);
+  const { cx, hide, draw, sample: sampled } = draws;
   const { sp } = cx;
-  const { kind } = cx.hide;
   if (holdsAnswer(deal)) return dealHeld(cx, draw);
   if ("thinned" in sampled) return dealThinned(cx, sampled, draw);
-  if (searches(module) && p.diff === module.tiers.length - 1) {
-    const { onceEach, everySet } = deal;
-    if (onceEach !== undefined && "walls" in sampled)
-      return dealSwapped(cx, draw, 0, onceEach, (g) => insideExchanges(cx, sampled, g));
-    if (everySet !== undefined && "walls" in sampled)
-      return dealSwapped(cx, draw, p.diff - 1, everySet, (g) =>
-        setExchanges(cx, sampled, g),
-      );
-    // A deal that hides strips a board of every clue, unmended: Framed's
-    // draws, every shape shown, had one answer 60 times in 60 at 12x12
-    // (2026-12-11), and mending Sticks' first would change its deal.
-    if (kind !== null) return dealStripped(cx, hide, draw);
-    const { oneIn, besideKinds = {} } = module;
-    if (oneIn === undefined) return dealEveryClue(cx, draw);
-    return dealEveryClue(cx, (tier) => {
-      const drawn = draw(tier);
-      if (drawn === null) return null;
-      const clues = oneInMended(cx, oneIn, besideKinds, drawn.g, drawn.clues);
-      return clues === null
-        ? drawRejected("fill: one-in mend found no board of one answer")
-        : { g: drawn.g, clues };
-    });
-  }
+  if (searches(module) && p.diff === module.tiers.length - 1)
+    return dealSearchTier(draws);
 
   const refusal = refusalOf(cx);
   const moved = movesOut(cx);

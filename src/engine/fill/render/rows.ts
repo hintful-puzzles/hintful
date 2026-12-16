@@ -90,6 +90,11 @@ const AHEAD = 0;
 const WRITTEN = 1;
 const WRITING = 2;
 
+/** Row `r`'s kind, `written` rows being written and the game `over` or
+ * not. */
+const rowKind = (r: number, written: number, over: boolean): number =>
+  r < written ? WRITTEN : r === written && !over ? WRITING : AHEAD;
+
 export function rowRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   look: FillLook<C>,
@@ -610,12 +615,7 @@ export function rowRender<C extends Clues<C>>(
         flash,
       };
       for (let r = 0; r < limit; r++) {
-        const kind =
-          r < written.length
-            ? WRITTEN
-            : r === written.length && !over
-              ? WRITING
-              : AHEAD;
+        const kind = rowKind(r, written.length, over);
         paintRowSquares(pen, b, cache, first, r, kind, shown);
         if (pegs !== undefined)
           paintRowEnd(pen, b, cache, first, r, kind, {

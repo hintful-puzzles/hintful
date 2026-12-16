@@ -227,6 +227,23 @@ function idSegment(
   );
 }
 
+/** The deal flag that makes the deal hide thoroughly, refused where the
+ * deal hides nothing; `null` where the description names none. */
+function thoroughOf(
+  json: DescriptionJson,
+  settings: readonly SettingOut[],
+  hides: boolean,
+): string | null {
+  const thoroughJson = json.deal?.thorough;
+  if (thoroughJson === undefined) return null;
+  const thorough = dealFlag(settings, thoroughJson, "deal thorough");
+  if (!hides)
+    throw new CompileError(
+      "deal thorough: a setting of how the deal hides, and no hide",
+    );
+  return thorough;
+}
+
 function dealOf(
   json: DescriptionJson,
   d: Description,
@@ -253,15 +270,7 @@ function dealOf(
   checkSegments(id, d, env, json);
   const hide = hideOf(json, d, settings);
   const hides = hide !== null;
-  const thoroughJson = json.deal?.thorough;
-  const thorough =
-    thoroughJson === undefined
-      ? null
-      : dealFlag(settings, thoroughJson, "deal thorough");
-  if (thorough !== null && !hides)
-    throw new CompileError(
-      "deal thorough: a setting of how the deal hides, and no hide",
-    );
+  const thorough = thoroughOf(json, settings, hides);
   checkHiding(json, hide);
   const { stripFrom, hideFrom, symmetric } = json.deal ?? {};
   const tiers = json.tiers ?? [];

@@ -1341,21 +1341,7 @@ export function freeValues({ id = [], position, deal }: PlanningJson): {
     const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
     if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
       throw new CompileError(`${where}, no layer of a value a cell`);
-    // A layer of every integer is bounded where it is read by the cards its
-    // decks hold: the one statement of what a board may start with.
-    if (layer.domain.trim() === OPEN_DOMAIN) {
-      if (deal?.cards?.layer !== s.values)
-        throw new CompileError(`${where}, of every integer, and no deck deals it`);
-      if (s.letters !== undefined || s.digits !== undefined || s.least !== undefined)
-        throw new CompileError(
-          `${where}, of every integer, written as more than numbers`,
-        );
-      const held = deal.cards.decks.flatMap((d) => d.values);
-      const [least, most] = [Math.min(...held), Math.max(...held)].map((v) =>
-        parse(String(v)),
-      );
-      return [{ layer: s.values, least, most, domainLeast: least }];
-    }
+    if (layer.domain.trim() === OPEN_DOMAIN) return [dealtBounds(s, deal, where)];
     const domain = parse(layer.domain);
     if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
       throw new CompileError(`${where}, whose domain is no range(a, b)`);
@@ -1389,6 +1375,25 @@ export function freeValues({ id = [], position, deal }: PlanningJson): {
       { layer: s.values, least: parse(String(s.least)), most, domainLeast: least },
     ];
   });
+}
+
+/** The values a `values` segment writes of a layer of every integer: those
+ * the cards its decks hold, the one statement of what a board may start
+ * with. */
+function dealtBounds(
+  s: Extract<PositionSegmentJson, { values: string }>,
+  deal: PlanningJson["deal"],
+  where: string,
+) {
+  if (deal?.cards?.layer !== s.values)
+    throw new CompileError(`${where}, of every integer, and no deck deals it`);
+  if (s.letters !== undefined || s.digits !== undefined || s.least !== undefined)
+    throw new CompileError(`${where}, of every integer, written as more than numbers`);
+  const held = deal.cards.decks.flatMap((d) => d.values);
+  const [least, most] = [Math.min(...held), Math.max(...held)].map((v) =>
+    parse(String(v)),
+  );
+  return { layer: s.values, least, most, domainLeast: least };
 }
 
 /** Whether `layer` is a carried value a cell that 0 is a value of, so a

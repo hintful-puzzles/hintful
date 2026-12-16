@@ -311,23 +311,28 @@ describe("a board with gaps", () => {
   });
 });
 
+/** The sign steps of the hint followed on a board dealt from `seed` until the
+ * board is solved. */
+function signSteps(seed: string): { words: string; move: FillMove }[] {
+  const signs: { words: string; move: FillMove }[] = [];
+  const p = params(5, NORMAL);
+  let b = board(5, game.newDesc(p, randomNew(seed)).desc);
+  for (let made = 0; game.status(b) !== "solved"; made++) {
+    // A note step a square, and a placement a square, on 25 squares.
+    expect(made).toBeLessThan(60);
+    const got = game.hint.plan(b);
+    if (!got.ok) throw new Error(`no hint: ${got.error}`);
+    const [step] = got.steps;
+    if (step.rung === "sign")
+      signs.push({ words: step.explanation ?? "", move: step.move });
+    b = game.executeMove(b, step.move);
+  }
+  return signs;
+}
+
 describe("the hint of a board with signs", () => {
   it("finishes a dealt board, the sign stepping where the Latin square stops", () => {
-    const signs: { words: string; move: FillMove }[] = [];
-    for (const seed of ["a", "b", "c", "d", "e", "f"]) {
-      const p = params(5, NORMAL);
-      let b = board(5, game.newDesc(p, randomNew(seed)).desc);
-      for (let made = 0; game.status(b) !== "solved"; made++) {
-        // A note step a square, and a placement a square, on 25 squares.
-        expect(made).toBeLessThan(60);
-        const got = game.hint.plan(b);
-        if (!got.ok) throw new Error(`no hint: ${got.error}`);
-        const [step] = got.steps;
-        if (step.rung === "sign")
-          signs.push({ words: step.explanation ?? "", move: step.move });
-        b = game.executeMove(b, step.move);
-      }
-    }
+    const signs = ["a", "b", "c", "d", "e", "f"].flatMap(signSteps);
     // Each worded by the fact of the end it strikes, as the description
     // says: the larger end loses the numbers up to the smaller's least, and
     // the smaller end those from the larger's greatest up.

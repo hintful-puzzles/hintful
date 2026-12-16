@@ -157,6 +157,26 @@ async function checkAll(
         );
         return v;
       };
+      /** Whether the check finds the technique with `plant` planted unsound
+       * on this board. Where it is the order's only board, it must. */
+      const catches = async (
+        label: string,
+        plant: TechniquePlant,
+      ): Promise<boolean> => {
+        const tp = { ...planted(t, plant), id: `${t.id} (${label})` };
+        let p = await checkTechnique(d, tp, order, sizes, 1, cells, {
+          deadline: Math.min(deadline, performance.now() + CHECK_BUDGET_MS / 10),
+        });
+        const plantSampled = p.outOfTime === true;
+        if (plantSampled) p = await pinned(tp, 1, deadline);
+        line(
+          where,
+          p,
+          p.verdict === "unsound" || boards.length === 1 ? "unsound" : "either",
+          plantSampled,
+        );
+        return p.verdict === "unsound";
+      };
       let v = await checkTechnique(d, t, order, sizes, SPLIT, cells, {
         shard: SHARD ?? undefined,
         progress: (done, of, at) =>
@@ -184,19 +204,7 @@ async function checkAll(
         // check is shown to catch it, and a later board's whole query may
         // outgrow the heap (Bridges' `tooMany` at three bridges a line).
         if (caught[i]) continue;
-        const tp = { ...planted(t, plant), id: `${t.id} (${label})` };
-        let p = await checkTechnique(d, tp, order, sizes, 1, cells, {
-          deadline: Math.min(deadline, performance.now() + CHECK_BUDGET_MS / 10),
-        });
-        const plantSampled = p.outOfTime === true;
-        if (plantSampled) p = await pinned(tp, 1, deadline);
-        line(
-          where,
-          p,
-          p.verdict === "unsound" || boards.length === 1 ? "unsound" : "either",
-          plantSampled,
-        );
-        if (p.verdict === "unsound") caught[i] = true;
+        if (await catches(label, plant)) caught[i] = true;
       }
     }
     if (tried && caught.every((c) => c)) break;
@@ -317,6 +325,24 @@ it("the techniques the app compiles are sound, and each planted defect is not", 
       `ok  ${where.padEnd(10)} ${id.padEnd(30)} current: recorded ${k} ${recorded[k]}`,
     );
   };
+  /** Check the technique `id` of `where` in `worlds`, and record it found
+   * sound, or keep its verdict where that is current. */
+  const checkOrKeep = async (
+    key: string,
+    fp: string,
+    id: string,
+    where: string,
+    worlds: readonly World[],
+    plants: () => Plants,
+  ): Promise<void> => {
+    if (!due(key, fp, id)) {
+      keep(key, fp, id, where);
+      return;
+    }
+    const { failed, ...how } = await checkAll(worlds, id, plants());
+    bad.push(...failed);
+    if (failed.length === 0) record(key, fp, how);
+  };
   for (const [source, file] of files) {
     const name = isLibrary(file) ? file.library : file.game;
     if (only !== null && !only.includes(name)) continue;
@@ -349,13 +375,7 @@ it("the techniques the app compiles are sound, and each planted defect is not", 
       for (const id of Object.keys(file.techniques)) {
         const key = soundnessKey(source, id);
         const fp = libraryFingerprint(file, id);
-        if (!due(key, fp, id)) {
-          keep(key, fp, id, file.library);
-          continue;
-        }
-        const { failed, ...how } = await checkAll(worlds, id, plants());
-        bad.push(...failed);
-        if (failed.length === 0) record(key, fp, how);
+        await checkOrKeep(key, fp, id, file.library, worlds, plants);
       }
       continue;
     }
@@ -373,13 +393,7 @@ it("the techniques the app compiles are sound, and each planted defect is not", 
       if ("use" in stated || !own.has(stated.id)) continue;
       const key = soundnessKey(source, stated.id);
       const fp = gameFingerprint(file, stated);
-      if (!due(key, fp, stated.id)) {
-        keep(key, fp, stated.id, file.game);
-        continue;
-      }
-      const { failed, ...how } = await checkAll(worlds, stated.id, plants());
-      bad.push(...failed);
-      if (failed.length === 0) record(key, fp, how);
+      await checkOrKeep(key, fp, stated.id, file.game, worlds, plants);
     }
   }
   writeFileSync(

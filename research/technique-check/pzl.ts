@@ -755,17 +755,7 @@ export async function checkTechnique(
         const m = s.model();
         if (verify === null || answerVars === null)
           return { verdict: "unsound", model: m, env };
-        const values: Record<string, Dict<Elem, B | I>> = {};
-        const concrete: Answer = {};
-        for (const [k, d] of Object.entries(answerVars)) {
-          values[k] = new Dict();
-          concrete[k] = new Dict();
-          for (const [e, t] of d) {
-            const v = Z3.isBool(t) ? m.eval(t, true) : m.eval(t as I, true);
-            values[k].set(e, v);
-            concrete[k].set(e, concreteOf(v));
-          }
-        }
+        const { values, concrete } = answerOf(m, answerVars);
         if (verify(concrete)) return { verdict: "unsound", model: m, env };
         rejected++;
         if (rejected > rounds) return { verdict: "unknown", model: null, env };
@@ -783,6 +773,26 @@ export async function checkTechnique(
     model: null,
     env: {},
   };
+}
+
+/** The answer the model `m` reads `answerVars` as: each variable's value, as
+ * z3 holds it and as a plain number. */
+function answerOf(
+  m: Model<"main">,
+  answerVars: AnswerVars,
+): { values: Record<string, Dict<Elem, B | I>>; concrete: Answer } {
+  const values: Record<string, Dict<Elem, B | I>> = {};
+  const concrete: Answer = {};
+  for (const [k, d] of Object.entries(answerVars)) {
+    values[k] = new Dict();
+    concrete[k] = new Dict();
+    for (const [e, t] of d) {
+      const v = Z3.isBool(t) ? m.eval(t, true) : m.eval(t as I, true);
+      values[k].set(e, v);
+      concrete[k].set(e, concreteOf(v));
+    }
+  }
+  return { values, concrete };
 }
 
 function concreteOf(v: B | I): number {

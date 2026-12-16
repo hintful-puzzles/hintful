@@ -11,11 +11,13 @@
  */
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
+import type { GameDrawing } from "../../../contract/game.ts";
+import type { Point } from "../../../contract/types.ts";
 import { RING_PICKED } from "../../aim-drag.ts";
 import { listOf, spaceOf } from "../../board.ts";
 import { CENTER } from "../../marks.ts";
 import { marksSort } from "../../solving.ts";
-import { COL_INK } from "../palette.ts";
+import { COL_INK, type FillPalette } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
 export const centers: FillSite = {
@@ -68,21 +70,40 @@ export const centers: FillSite = {
         x: lay.coord(((p % across) + 1) / 2, ts),
         y: lay.coord((Math.floor(p / across) + 1) / 2, ts),
       };
-      // A filled halo with the disc drawn back over it: a stroke is a
-      // hairline however many are stacked.
-      if (haloed) dr.drawCircle(at, r + halo, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
-      dr.drawCircle(
-        at,
-        r,
-        light ? pal.COL_DOT_LIGHT : pal.COL_DOT,
-        err ? COL_ERROR : COL_INK,
-      );
-      // The ring stays inside the squares round the clue, whose tiles
-      // repaint as it comes and goes (`layers/aims.ts`).
-      const width = ring === RING_PICKED ? 3 : ring === 0 ? 0 : 1;
-      for (let k = 0; k < width; k++) dr.drawCircle(at, r + 2 + k, -1, pal.COL_DRAG);
-      const out = Math.max(r + 2 + width, haloed ? r + halo : 0);
-      dr.drawUpdate({ x: at.x - out, y: at.y - out, w: 2 * out + 1, h: 2 * out + 1 });
+      paintCenter(dr, pal, at, { r, halo }, { err, light, ring, haloed });
     }
   },
 };
+
+/** One center's clue at `at`, a disc of radius `r`: haloed `halo` wider
+ * where a step reasons from it, light at its kind's least value, its rim red
+ * where it breaks, and ringed as a drag aims at it. */
+function paintCenter(
+  dr: GameDrawing,
+  pal: FillPalette,
+  at: Point,
+  { r, halo }: { readonly r: number; readonly halo: number },
+  look: {
+    readonly err: boolean;
+    readonly light: boolean;
+    readonly ring: number;
+    readonly haloed: boolean;
+  },
+): void {
+  const { err, light, ring, haloed } = look;
+  // A filled halo with the disc drawn back over it: a stroke is a
+  // hairline however many are stacked.
+  if (haloed) dr.drawCircle(at, r + halo, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
+  dr.drawCircle(
+    at,
+    r,
+    light ? pal.COL_DOT_LIGHT : pal.COL_DOT,
+    err ? COL_ERROR : COL_INK,
+  );
+  // The ring stays inside the squares round the clue, whose tiles
+  // repaint as it comes and goes (`layers/aims.ts`).
+  const width = ring === RING_PICKED ? 3 : ring === 0 ? 0 : 1;
+  for (let k = 0; k < width; k++) dr.drawCircle(at, r + 2 + k, -1, pal.COL_DRAG);
+  const out = Math.max(r + 2 + width, haloed ? r + halo : 0);
+  dr.drawUpdate({ x: at.x - out, y: at.y - out, w: 2 * out + 1, h: 2 * out + 1 });
+}

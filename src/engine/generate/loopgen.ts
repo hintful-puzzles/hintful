@@ -77,17 +77,7 @@ function canColorFace(
   const testFace = g.faces[faceIndex];
 
   // Can only color a face adjacent to a face already of this color.
-  let foundSame = false;
-  for (let i = 0; i < testFace.order; i++) {
-    const e = testFace.edges[i];
-    if (e === null) continue;
-    const f = e.face1 === testFace ? e.face2 : e.face1;
-    if (faceColor(board, f) === color) {
-      foundSame = true;
-      break;
-    }
-  }
-  if (!foundSame) return false;
+  if (faceNumNeighbors(board, testFace, color) === 0) return false;
 
   // Walk the inflated path around the test face, counting color/not-color
   // transitions. i indexes a dot around the test face; j indexes a face

@@ -185,18 +185,22 @@ export function parseClause(src: string): Piece[] {
   return out;
 }
 
+/** A `{derived …}` slot: a reference to a mark's role, its words claiming
+ * what the board does not show. */
+function derivedSlot(body: string, src: string): Piece {
+  const each = /^\s*derived\s+each\s/.test(body);
+  const ref = slot(body.replace(/^\s*derived\s+(each\s+)?/, ""), src);
+  if (
+    !("name" in ref) ||
+    ref.role === null ||
+    !["ring", "outline", "stripes", "strand"].includes(ref.role)
+  )
+    throw new Error(`"{${body}}" is no derived reference, in "${src}"`);
+  return { ...ref, derived: each ? "each" : "fact" };
+}
+
 function slot(body: string, src: string): Piece {
-  if (/^\s*derived\s/.test(body)) {
-    const each = /^\s*derived\s+each\s/.test(body);
-    const ref = slot(body.replace(/^\s*derived\s+(each\s+)?/, ""), src);
-    if (
-      !("name" in ref) ||
-      ref.role === null ||
-      !["ring", "outline", "stripes", "strand"].includes(ref.role)
-    )
-      throw new Error(`"{${body}}" is no derived reference, in "${src}"`);
-    return { ...ref, derived: each ? "each" : "fact" };
-  }
+  if (/^\s*derived\s/.test(body)) return derivedSlot(body, src);
   const colon = body.indexOf(":");
   const head = (colon < 0 ? body : body.slice(0, colon)).trim().split(/ +/);
   const words =

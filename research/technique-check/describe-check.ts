@@ -1337,75 +1337,81 @@ function timesOf(ctx: Ctx, d: Nx): Nx {
   return ite(cmp("=", d, at), times, 1);
 }
 
-function evaluate(e: Expr, env: Env, ctx: Ctx): V {
+/** The value a name stands for: a binding, a constant, the board's parts and
+ * sizes, a region, or a definition of no parameters. */
+function nameValue(name: string, env: Env, ctx: Ctx): V {
   const { board } = ctx;
   const { sp } = board;
+  const bound = env.get(name);
+  if (bound !== undefined) return bound;
+  switch (name) {
+    case "true":
+      return { k: "bool", v: true };
+    case "false":
+      return { k: "bool", v: false };
+    case "none":
+      return { k: "elem", sort: "none", alts: [[-1, true]] };
+    case "cells":
+      return allOf("cell", sp.cells);
+    case "rows":
+      return allOf("line", sp.rows);
+    case "cols":
+      return allOf("line", sp.cols);
+    case "lines":
+      return allOf("line", sp.lines);
+    case "units":
+      return allOf("line", sp.units);
+    case "diagonals":
+      return allOf("line", sp.diagonals);
+    case "slots":
+      return allOf("slot", sp.slots);
+    case "corners":
+      return allOf("corner", sp.corners);
+    case "points":
+      return allOf("point", sp.points);
+    case "centers":
+      return allOf("center", sp.centers);
+    case "edges":
+      return allOf("edge", sp.edges);
+    // A tiling's own; elsewhere `faces` may be a size (Cube's).
+    case "faces":
+      if (sp.tiling) return allOf("face", sp.faces);
+      break;
+    case "angles":
+      if (sp.tiling) return allOf("angle", sp.angles);
+      break;
+    case "domain":
+      return evaluate(ctx.d.domain, new Map(), ctx);
+    case "order":
+      return { k: "num", v: board.order };
+    case "w":
+      return { k: "num", v: sp.w };
+    case "h":
+      return { k: "num", v: sp.h };
+  }
+  const size = board.sizes.get(name);
+  if (size !== undefined) return { k: "num", v: size };
+  if (ctx.d.json.space.units.includes(name)) return allOf("line", sp.boxes);
+  const part = board.regions.get(name);
+  if (part !== undefined)
+    return {
+      k: "eset",
+      sort: `region ${name}`,
+      mem: part.present.map((g, i) => [i, g] as const),
+    };
+  const def = ctx.d.defs.get(name);
+  if (def !== undefined && def.params.length === 0)
+    return evaluate(def.body, new Map(), ctx);
+  throw new ReferenceError(`unknown name ${name}`);
+}
+
+function evaluate(e: Expr, env: Env, ctx: Ctx): V {
+  const { board } = ctx;
   switch (e.k) {
     case "num":
       return { k: "num", v: e.v };
-    case "name": {
-      const bound = env.get(e.name);
-      if (bound !== undefined) return bound;
-      switch (e.name) {
-        case "true":
-          return { k: "bool", v: true };
-        case "false":
-          return { k: "bool", v: false };
-        case "none":
-          return { k: "elem", sort: "none", alts: [[-1, true]] };
-        case "cells":
-          return allOf("cell", sp.cells);
-        case "rows":
-          return allOf("line", sp.rows);
-        case "cols":
-          return allOf("line", sp.cols);
-        case "lines":
-          return allOf("line", sp.lines);
-        case "units":
-          return allOf("line", sp.units);
-        case "diagonals":
-          return allOf("line", sp.diagonals);
-        case "slots":
-          return allOf("slot", sp.slots);
-        case "corners":
-          return allOf("corner", sp.corners);
-        case "points":
-          return allOf("point", sp.points);
-        case "centers":
-          return allOf("center", sp.centers);
-        case "edges":
-          return allOf("edge", sp.edges);
-        // A tiling's own; elsewhere `faces` may be a size (Cube's).
-        case "faces":
-          if (sp.tiling) return allOf("face", sp.faces);
-          break;
-        case "angles":
-          if (sp.tiling) return allOf("angle", sp.angles);
-          break;
-        case "domain":
-          return evaluate(ctx.d.domain, new Map(), ctx);
-        case "order":
-          return { k: "num", v: board.order };
-        case "w":
-          return { k: "num", v: sp.w };
-        case "h":
-          return { k: "num", v: sp.h };
-      }
-      const size = board.sizes.get(e.name);
-      if (size !== undefined) return { k: "num", v: size };
-      if (ctx.d.json.space.units.includes(e.name)) return allOf("line", sp.boxes);
-      const part = board.regions.get(e.name);
-      if (part !== undefined)
-        return {
-          k: "eset",
-          sort: `region ${e.name}`,
-          mem: part.present.map((g, i) => [i, g] as const),
-        };
-      const def = ctx.d.defs.get(e.name);
-      if (def !== undefined && def.params.length === 0)
-        return evaluate(def.body, new Map(), ctx);
-      throw new ReferenceError(`unknown name ${e.name}`);
-    }
+    case "name":
+      return nameValue(e.name, env, ctx);
     case "set": {
       const vs = e.elems.map((x) => evaluate(x, env, ctx));
       if (vs.every((v) => v.k === "num")) {
@@ -3740,6 +3746,33 @@ async function checkWithin(
     "sat",
   ).solver();
   for (const w of rules) blasted.add(w);
+  /** The answer to `bad`, already on `solver`: the default for `QUICK_MS`, then
+   * bit-blasted, then the default again with no limit but the deadline; and
+   * whether the bit-blasted solver settled it. */
+  const settle = async (bad: Bx) => {
+    let ms = timeLeft(QUICK_MS, deadline);
+    if (ms === 0) throw new OutOfTime();
+    solver.set("timeout", ms);
+    let r = await solver.check();
+    let blastedSettled = false;
+    if (r === "unknown") {
+      ms = timeLeft(NO_LIMIT, deadline);
+      if (ms === 0) throw new OutOfTime();
+      blasted.push();
+      blasted.add(asZ3(bad));
+      blasted.set("timeout", ms);
+      r = await blasted.check();
+      blastedSettled = r !== "unknown";
+      blasted.pop();
+    }
+    if (r === "unknown") {
+      ms = timeLeft(NO_LIMIT, deadline);
+      if (ms === 0) throw new OutOfTime();
+      solver.set("timeout", ms);
+      r = await solver.check();
+    }
+    return { r, blastedSettled };
+  };
   // The first `split` binders concrete, one query each; the rest one
   // disjunction of every binding's premise without its conclusion, built as
   // its query runs, so that one group is held at a time.
@@ -3781,27 +3814,7 @@ async function checkWithin(
     }
     solver.push();
     solver.add(asZ3(bad));
-    let ms = timeLeft(QUICK_MS, deadline);
-    if (ms === 0) throw new OutOfTime();
-    solver.set("timeout", ms);
-    let r = await solver.check();
-    let blastedSettled = false;
-    if (r === "unknown") {
-      ms = timeLeft(NO_LIMIT, deadline);
-      if (ms === 0) throw new OutOfTime();
-      blasted.push();
-      blasted.add(asZ3(bad));
-      blasted.set("timeout", ms);
-      r = await blasted.check();
-      blastedSettled = r !== "unknown";
-      blasted.pop();
-    }
-    if (r === "unknown") {
-      ms = timeLeft(NO_LIMIT, deadline);
-      if (ms === 0) throw new OutOfTime();
-      solver.set("timeout", ms);
-      r = await solver.check();
-    }
+    const { r, blastedSettled } = await settle(bad);
     // `CHECK_MODEL=1` prints the board an unsound verdict was found on, which
     // the result line names only by its first binder. The bit-blasted solver
     // keeps no model once popped, so a verdict it settled has none.

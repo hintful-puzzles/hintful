@@ -13,6 +13,7 @@
  * Dev/test-only; never imported by production code.
  */
 import { hasHint } from "../contract/game.ts";
+import type { Narration } from "../contract/hint-words.ts";
 import { bornUnprobed, bornWithoutPlanner } from "./born-games.ts";
 import { type AnyGame, gamesUsing, REGISTERED_GAMES } from "./enrollment.ts";
 import { dealtBoards } from "./presets.ts";
@@ -137,13 +138,24 @@ export function declaresNoMarks(highlights: unknown): boolean {
  * cell index, or a coordinate object. A field holding a *mode* rather than a
  * place does not — Bricks' `forced: "shade"` and Lightup's `kind: "light"` say
  * what the step does, not where. Strings and booleans are therefore skipped,
- * which is the whole of the rule.
+ * which is the whole of the rule. A step whose words name marks is counted by
+ * them instead, one role per role and kind named: a bound game paints its hint
+ * marks from the words alone (`stepMarks`), and its highlights repeat the
+ * acted-on target at most.
  *
  * Declared roles, not rendered ones: cheap enough to sweep every tier of every
  * game, and it cannot see a role the renderer ignores. `scripts/checks/
  * hint-deixis.test.ts` is where that limitation is written down.
  */
-export function markRoles(highlights: unknown): number {
+export function markRoles(step: {
+  readonly highlights?: unknown;
+  readonly words?: Narration;
+}): number {
+  const named = new Set(step.words?.refs.map((r) => `${r.role}|${r.kind.name}`));
+  return named.size > 0 ? named.size : highlightRoles(step.highlights);
+}
+
+function highlightRoles(highlights: unknown): number {
   if (highlights == null || typeof highlights !== "object") return 0;
   let roles = 0;
   for (const v of Object.values(highlights)) {

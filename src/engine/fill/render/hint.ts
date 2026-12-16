@@ -278,6 +278,18 @@ function rectangleEdges(
   return { inside, sides };
 }
 
+/** The line the stripes are the whole of, rows first and then columns past
+ * `h`, or -1: a line of one cell is a row. Stripes on part of a row (a
+ * sightline's squares) are no line, and the row's clues are not theirs. */
+function stripedLineOf(stripes: readonly MarkCell[], w: number, h: number): number {
+  if (stripes.length === 0) return -1;
+  const across = new Set(stripes.map((p) => p.x)).size;
+  const down = new Set(stripes.map((p) => p.y)).size;
+  if (down === 1 && across === w) return stripes[0].y;
+  if (across === 1 && down === h) return h + stripes[0].x;
+  return -1;
+}
+
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
 export function hintPass<C extends Clues<C>>(
@@ -439,23 +451,10 @@ export function hintPass<C extends Clues<C>>(
   }
   const stripes = marks.of("stripes", CELL).filter(onGrid);
   for (const p of stripes) hintWord[p.y * w + p.x] |= HINT_LINE;
-  // The striped line, where the stripes are the whole of one: a line of one
-  // cell is a row. Stripes on part of a row (a sightline's squares) are no
-  // line, and the row's clues are not theirs.
-  const across = new Set(stripes.map((p) => p.x)).size;
-  const down = new Set(stripes.map((p) => p.y)).size;
-  const stripedLine =
-    stripes.length === 0
-      ? -1
-      : down === 1 && across === w
-        ? stripes[0].y
-        : across === 1 && down === h
-          ? h + stripes[0].x
-          : -1;
   return {
     marks,
     hintWord: (x, y) => hintWord[y * w + x] | outlines.packed(x, y),
-    stripedLine,
+    stripedLine: stripedLineOf(stripes, w, h),
     unlinked,
     area,
     markStyle,

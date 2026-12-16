@@ -417,6 +417,42 @@ function viewFunctions(names: readonly string[], game: string, env: Env): string
   });
 }
 
+/** The views the presses select, each refused unless it is a view of two
+ * cells. */
+function pressSelections(json: PlanningJson, env: Env): string[] {
+  const selects = Object.values(json.play?.gestures ?? {}).flatMap((g) =>
+    "tap" in g && g.selects !== undefined ? [g.selects] : [],
+  );
+  for (const name of selects)
+    if (env.defs.get(name)?.params.length !== 2)
+      throw new CompileError(
+        `${json.game}: a press selects ${name}, no view of two cells`,
+      );
+  return selects;
+}
+
+/** The definitions a planning game reads as views, each once: those the
+ * description names, and those its deal, presses and planner read. */
+function viewNamesOf(
+  json: PlanningJson,
+  d: PlanningJson,
+  selects: readonly string[],
+): string[] {
+  // A deal that lays paths reads their way out as a view.
+  const wayOut = json.deal?.lay === undefined ? [] : [json.deal.lay.out];
+  // The planner `clears` counts the cells of a view, and `finishes` reads the
+  // pieces a view holds of.
+  const counted =
+    d.hint === undefined
+      ? []
+      : "clears" in d.hint.planner
+        ? [d.hint.planner.fewest]
+        : "finishes" in d.hint.planner
+          ? [d.hint.planner.alone]
+          : [];
+  return [...new Set([...(d.views ?? []), ...wayOut, ...selects, ...counted])];
+}
+
 /** The type of a dealt table of `n` arguments: arrays `n` deep. */
 const tableType = (n: number): string =>
   n === 0 ? "number" : `readonly ${n === 1 ? "number" : `(${tableType(n - 1)})`}[]`;
@@ -527,30 +563,9 @@ export function compilePlanning(
   const claimText = claims.join("\n");
   const witnesses = claimWitnesses(applied.deadEnds, json.game, env);
   const witnessText = witnesses.join("\n");
-  // A deal that lays paths reads their way out as a view.
-  const wayOut = json.deal?.lay === undefined ? [] : [json.deal.lay.out];
   // A press that selects reads what it selects as a view.
-  const selects = Object.values(json.play?.gestures ?? {}).flatMap((g) =>
-    "tap" in g && g.selects !== undefined ? [g.selects] : [],
-  );
-  for (const name of selects)
-    if (env.defs.get(name)?.params.length !== 2)
-      throw new CompileError(
-        `${json.game}: a press selects ${name}, no view of two cells`,
-      );
-  // The planner `clears` counts the cells of a view, and `finishes` reads the
-  // pieces a view holds of.
-  const counted =
-    d.hint === undefined
-      ? []
-      : "clears" in d.hint.planner
-        ? [d.hint.planner.fewest]
-        : "finishes" in d.hint.planner
-          ? [d.hint.planner.alone]
-          : [];
-  const viewNames = [
-    ...new Set([...(d.views ?? []), ...wayOut, ...selects, ...counted]),
-  ];
+  const selects = pressSelections(json, env);
+  const viewNames = viewNamesOf(json, d, selects);
   const views = viewFunctions(viewNames, json.game, env);
   const viewText = views.join("\n");
   const pointed = calloutsBlock(

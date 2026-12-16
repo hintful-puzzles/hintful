@@ -971,6 +971,32 @@ function lintStep(
   ).toBeGreaterThanOrEqual(0);
 }
 
+/** Lint every step of `LINT_ROUNDS` plans followed through from the board
+ * `board`; the steps linted. */
+function lintBoard(
+  name: string,
+  game: (typeof SHARE_GAMES)[number][1],
+  params: unknown,
+  { desc, aux }: { desc: string; aux?: string },
+  where: string,
+): number {
+  let linted = 0;
+  let state = game.newState(params, desc);
+  for (let round = 0; round < LINT_ROUNDS; round++) {
+    if (game.status(state) === "solved") break;
+    const res = game.hint.plan(state, aux);
+    if (!res?.ok) break;
+    for (const step of res.steps) {
+      linted++;
+      lintStep(name, game, where, step);
+    }
+    // Walk on through the whole plan, not just its first step: the
+    // aim is the sentences deeper in the game, cheaply.
+    for (const step of res.steps) state = game.executeMove(state, step.move);
+  }
+  return linted;
+}
+
 describe("hint narration stays readable at a glance", () => {
   for (const [name, game] of SHARE_GAMES) {
     it(`${name}: every step within ${NARRATION_LIMIT} characters, or ledgered`, () => {
@@ -984,20 +1010,7 @@ describe("hint narration stays readable at a glance", () => {
           } catch {
             continue;
           }
-          const { desc, aux } = board;
-          let state = game.newState(params, desc);
-          for (let round = 0; round < LINT_ROUNDS; round++) {
-            if (game.status(state) === "solved") break;
-            const res = game.hint.plan(state, aux);
-            if (!res?.ok) break;
-            for (const step of res.steps) {
-              linted++;
-              lintStep(name, game, `${label}/${seed}`, step);
-            }
-            // Walk on through the whole plan, not just its first step: the
-            // aim is the sentences deeper in the game, cheaply.
-            for (const step of res.steps) state = game.executeMove(state, step.move);
-          }
+          linted += lintBoard(name, game, params, board, `${label}/${seed}`);
         }
       }
       // A game whose every board refused would pass having read nothing.

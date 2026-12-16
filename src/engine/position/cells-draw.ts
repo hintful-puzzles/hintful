@@ -810,6 +810,32 @@ function aimOf<P extends Layers, B, M>(
   return { aim: settled ? (ui.aim ?? hinted) : -1, hinted };
 }
 
+/** The token's flags on its square: whether the board is lost, the way it is
+ * aimed, and whether that is the way the hint sends it. */
+function tokenFlags(lost: boolean, aim: number, hinted: number): number {
+  return (
+    TOKEN |
+    (lost ? LOST : 0) |
+    ((aim + 1) << AIM_SHIFT) |
+    (hinted >= 0 && aim === hinted ? HINTED : 0)
+  );
+}
+
+/** Where `p`, a traveling token or the piece it pushes, is from square
+ * (`x`, `y`) in pixels, while it overlaps that square; `null` when it does
+ * not. */
+function overlapOn(p: Point | null, x: number, y: number, ts: number): Point | null {
+  if (p === null) return null;
+  return Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1
+    ? { x: Math.round((p.x - x) * ts), y: Math.round((p.y - y) * ts) }
+    : null;
+}
+
+/** An overlap's part of a tile's key, 0 for none. */
+function overlapKey(p: Point | null, ts: number): number {
+  return p === null ? 0 : ((p.x + ts) << 12) | (p.y + ts) | (1 << 24);
+}
+
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
   draw: CellsDraw,
@@ -851,34 +877,24 @@ export function redrawCells<P extends Layers, B, M>(
     const wall = walls(x, y);
     const here = travel === null && token !== null && token[c] !== 0;
     let flags = marked[c] | (wall ? joinFlags(walls, x, y) : 0);
-    if (here)
-      flags |=
-        TOKEN |
-        (lost ? LOST : 0) |
-        ((aim + 1) << AIM_SHIFT) |
-        (hinted >= 0 && aim === hinted ? HINTED : 0);
+    if (here) flags |= tokenFlags(lost, aim, hinted);
     // The win lights the squares the token can be on: a wall's block covers
     // its tile.
     const tone: WinTone = wall ? 0 : flash.win(sweepStep(x, y));
     // Where the traveling token, and the piece it pushes, are from here, on
     // a square they overlap.
-    const near = (p: Point): Point | null =>
-      Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1
-        ? { x: Math.round((p.x - x) * ts), y: Math.round((p.y - y) * ts) }
-        : null;
-    const key = (p: Point | null): number =>
-      p === null ? 0 : ((p.x + ts) << 12) | (p.y + ts) | (1 << 24);
-    const ball = moving === null ? null : near(moving);
-    const pushed = piece === null ? null : near(piece.at);
+    const ball = overlapOn(moving, x, y, ts);
+    const pushed = piece === null ? null : overlapOn(piece.at, x, y, ts);
+    const aimed = run !== null && runs.has(c) ? run : null;
     if (
       !ds.tiles.changed(
         c,
         codeOf(layers, (l) => shown(l, c)),
         flags | (tone << TONE_SHIFT),
-        key(ball),
-        key(pushed),
+        overlapKey(ball, ts),
+        overlapKey(pushed, ts),
         pushed === null || piece === null ? 0 : piece.code,
-        run !== null && runs.has(c) ? run.from * w * h + run.onto + 1 : 0,
+        aimed === null ? 0 : aimed.from * w * h + aimed.onto + 1,
       )
     )
       continue;
@@ -891,9 +907,9 @@ export function redrawCells<P extends Layers, B, M>(
       tone ? winSlot(tone) : COL_FLOOR,
       pushed === null || piece === null ? null : { paints: piece.paints, at: pushed },
       ball,
-      run !== null && runs.has(c)
-        ? { from: middle(run.from), to: middle(run.onto), ends: c === run.onto }
-        : null,
+      aimed === null
+        ? null
+        : { from: middle(aimed.from), to: middle(aimed.onto), ends: c === aimed.onto },
     );
   }
 }

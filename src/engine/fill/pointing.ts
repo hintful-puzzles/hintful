@@ -173,6 +173,22 @@ export function pointingInput<C, D extends { readonly tileSize: number }>(
     dragEnteredNoteTakingCell(ui, x, y);
     return pointedMove(b, fillUi, c, v, note);
   }
+  /** A key typed at cell `c` while a note is armed there: its value as a
+   * note, outside notes mode, which types notes as ever. */
+  function typedNote(
+    b: FillBoard<C>,
+    { fillUi, ui }: { fillUi: FillUi; ui: NoteTakingUi },
+    c: number,
+    button: number,
+  ): CandidateMove | UiUpdate | typeof PASS {
+    if (ui.pencilMode) return PASS;
+    const v = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
+      button,
+    );
+    if (v === null || v === 0) return PASS;
+    releaseHighlightAfterEntry(ui);
+    return pointedMove(b, fillUi, c, v, true);
+  }
   /** A key, at the cursor's cell. */
   function keyed(
     b: FillBoard<C>,
@@ -205,17 +221,9 @@ export function pointingInput<C, D extends { readonly tileSize: number }>(
     // An armed selection takes the next arrow key as it was armed; a value's
     // key is typed as ever, a note where a note was armed.
     const way = ARROW_WAYS.get(button);
-    if (way === undefined) {
-      fillUi.armed = null;
-      if (armed !== "note" || ui.pencilMode) return PASS;
-      const v = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
-        button,
-      );
-      if (v === null || v === 0) return PASS;
-      releaseHighlightAfterEntry(ui);
-      return pointedMove(b, fillUi, c, v, true);
-    }
     fillUi.armed = null;
+    if (way === undefined)
+      return armed === "note" ? typedNote(b, { fillUi, ui }, c, button) : PASS;
     const v = open ? wayValue(b, c, way[0], way[1]) : 0;
     return v === 0 ? UI_UPDATE : pointedMove(b, fillUi, c, v, armed === "note");
   }

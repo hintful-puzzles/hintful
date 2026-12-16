@@ -1196,25 +1196,29 @@ export function pusher<
     // standing. Each is searched to the plan's own budget: a position whose
     // plan took more than a rival's proof is allowed leaves every rival
     // unsettled at that, and the whole allowance spent on nothing.
-    let offered = planned.line[0];
-    const { next } = planned;
-    if (length > 1 && (next.kind !== "found" || next.line.length >= length)) {
+    const offer = (): Push => {
+      const first = planned.line[0];
+      const { next } = planned;
+      if (length <= 1 || (next.kind === "found" && next.line.length < length))
+        return first;
       const allowance = { left: how.rivals.allowance };
       const turns = new Map<string, number>();
       planned.line.forEach((p, i) => {
         if (!turns.has(keyOf(p))) turns.set(keyOf(p), i);
       });
       const turn = (r: Push) => turns.get(keyOf(r)) ?? planned.line.length;
-      for (const r of rivalsOf(offered).sort((a, b) => turn(a) - turn(b))) {
+      for (const r of rivalsOf(first).sort((a, b) => turn(a) - turn(b))) {
         if (allowance.left <= 0) break;
         judge(r, allowance, how.budget);
         if ((lengths.get(keyOf(r)) ?? length) >= length) continue;
         // The plan's own first push still finishes, by the rest of the plan.
-        verdicts.set(keyOf(offered), "finishes");
-        offered = r;
-        break;
+        verdicts.set(keyOf(first), "finishes");
+        return r;
       }
-    }
+      return first;
+    };
+    const offered = offer();
+    const { next } = planned;
 
     const m = offered;
     const facts: { -readonly [F in keyof PushesFacts]: PushesFacts[F] } = quiet(m);

@@ -56,6 +56,16 @@ export function findLoops(
 
   let anyLoop = false;
 
+  /** Move `w` out of the list and back in immediately before `v`. */
+  const relinkBefore = (w: number, v: number): void => {
+    if (prev[w] >= 0) next[prev[w]] = next[w];
+    if (next[w] >= 0) prev[next[w]] = prev[w];
+    prev[w] = prev[v];
+    next[w] = v;
+    if (prev[v] >= 0) next[prev[v]] = w;
+    prev[v] = w;
+  };
+
   // The DFS visits each node twice — once on the way down (schedule the
   // children just before it in the list, note back-edges), once on the way
   // back up (fold subtree stats into the parent). The doubly-linked list
@@ -91,15 +101,9 @@ export function findLoops(
             continue;
           }
           parent[w] = u;
-          // Remove the neighbor from the linked list…
-          if (prev[w] >= 0) next[prev[w]] = next[w];
-          if (next[w] >= 0) prev[next[w]] = prev[w];
-          // …and re-insert it immediately before the next node to visit.
-          prev[w] = prev[v];
-          next[w] = v;
-          if (prev[v] >= 0) next[prev[v]] = w;
-          prev[v] = w;
-          // Mark this as the next node to visit.
+          // Schedule the neighbor immediately before the next node to visit,
+          // and make it the next node to visit.
+          relinkBefore(w, v);
           v = w;
         } else {
           // Back-edge to an ancestor: part of a loop.

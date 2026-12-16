@@ -365,6 +365,20 @@ export function redraw(
     ),
   );
 
+  /** What edge `e` shows on a square's side: its mark, a wall, a broken
+   * rule, a mistake, and what the drag adds or removes. */
+  const sideOf = (e: number): number => {
+    const was = dragged.get(e);
+    return (
+      edges[e] |
+      (walls[e] ? S_WALL : 0) |
+      (broken[e] ? S_ERROR : 0) |
+      (wrong.has(e) && was === undefined ? S_WRONG : 0) |
+      (was === LINE ? S_DRAG_ADD : 0) |
+      (was !== undefined && was !== LINE && state.edges[e] === LINE ? S_DRAG_REMOVE : 0)
+    );
+  };
+
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -380,17 +394,7 @@ export function redraw(
           sides |= S_WALL << (k * SIDE_BITS);
           continue;
         }
-        const was = dragged.get(e);
-        const s =
-          edges[e] |
-          (walls[e] ? S_WALL : 0) |
-          (broken[e] ? S_ERROR : 0) |
-          (wrong.has(e) && was === undefined ? S_WRONG : 0) |
-          (was === LINE ? S_DRAG_ADD : 0) |
-          (was !== undefined && was !== LINE && state.edges[e] === LINE
-            ? S_DRAG_REMOVE
-            : 0);
-        sides |= s << (k * SIDE_BITS);
+        sides |= sideOf(e) << (k * SIDE_BITS);
       }
       if (!ds.tiles.changed(i, square, sides, hints)) continue;
       drawTile(dr, ds, x, y, square, sides, hints);

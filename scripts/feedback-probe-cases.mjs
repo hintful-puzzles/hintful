@@ -1207,10 +1207,10 @@ export const MODULES = [
         replace: "const isHole = values[c] === hole;",
       },
       {
-        within: "redrawDiscs",
+        within: "paintDragged",
         why: "the dragged sprite is not set a half tile off the pointer",
-        find: "x: lifted.pointer.x - Math.floor(ts / 2),",
-        replace: "x: lifted.pointer.x,",
+        find: "x: pointer.x - Math.floor(ts / 2),",
+        replace: "x: pointer.x,",
       },
     ],
   },
@@ -1387,7 +1387,7 @@ export const MODULES = [
         replace: "if (++rejected === fill.patience + 1e9) {",
       },
       {
-        within: "sprinkled",
+        within: "spreadCounts",
         why: "a count spread over classes gives each class the whole count",
         find: "const share = shareOf(count, groups.length);",
         replace: "const share = count;",
@@ -2061,13 +2061,13 @@ export const MODULES = [
         replace: "const tone: WinTone = flash.win(sweepStep(x, y));",
       },
       {
-        within: "redrawCells",
+        within: "tokenFlags",
         why: "the ball never shows the way the swipe is aimed",
         find: "((aim + 1) << AIM_SHIFT) |",
         replace: "0 |",
       },
       {
-        within: "redrawCells",
+        within: "tokenFlags",
         why: "the hint's arrow is drawn in the player's ink",
         find: "(hinted >= 0 && aim === hinted ? HINTED : 0)",
         replace: "0",
@@ -2160,7 +2160,7 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "the squares the ball overlaps between two of its own are not repainted",
-        find: "const ball = moving === null ? null : near(moving);",
+        find: "const ball = overlapOn(moving, x, y, ts);",
         replace: "const ball = null;",
       },
       {
@@ -2190,7 +2190,7 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "a run called off leaves its arrow on the squares it crossed",
-        find: "run !== null && runs.has(c) ? run.from * w * h + run.onto + 1 : 0,",
+        find: "aimed === null ? 0 : aimed.from * w * h + aimed.onto + 1,",
         replace: "0,",
       },
       {
@@ -2651,14 +2651,14 @@ export const MODULES = [
       {
         within: "journeySearch",
         why: "a piece goes through the others",
-        find: "if (other !== 0 && other !== a + 1) continue next;",
+        find: "if (other !== 0 && other !== a + 1) return false;",
         replace: "",
       },
       {
         within: "journeySearch",
         why: "a piece is blocked by the squares it leaves",
-        find: "if (other !== 0 && other !== a + 1) continue next;",
-        replace: "if (other !== 0) continue next;",
+        find: "if (other !== 0 && other !== a + 1) return false;",
+        replace: "if (other !== 0) return false;",
       },
       {
         within: "journeySearch",
@@ -6397,8 +6397,8 @@ export const MODULES = [
       {
         within: "canColorFace",
         why: "a face need not touch its own color, so a region can start anywhere and the loop breaks into pieces",
-        find: "  if (!foundSame) return false;",
-        replace: "  if (false) return false;",
+        find: "if (faceNumNeighbors(board, testFace, color) === 0) return false;",
+        replace: "",
       },
       {
         // EQUIVALENT, argued and then measured. `transitions` counts state
@@ -6752,7 +6752,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "centers",
+        within: "paintCenter",
         why: "a white dot is drawn black, and a black one white",
         find: "light ? pal.COL_DOT_LIGHT : pal.COL_DOT",
         replace: "light ? pal.COL_DOT : pal.COL_DOT_LIGHT",
@@ -6764,19 +6764,19 @@ export const MODULES = [
         replace: "x: lay.coord((p % across) / 2, ts),",
       },
       {
-        within: "centers",
+        within: "paintCenter",
         why: "a broken dot's rim is drawn in ink",
         find: "err ? COL_ERROR : COL_INK",
         replace: "COL_INK",
       },
       {
-        within: "centers",
+        within: "paintCenter",
         why: "a dot a hint step reasons from wears no halo",
         find: "if (haloed) dr.drawCircle(at, r + halo, COL_HINT_OUTLINE, COL_HINT_OUTLINE);",
         replace: "",
       },
       {
-        within: "centers",
+        within: "paintCenter",
         why: "the dot a reverse drag picked is ringed as thinly as the others",
         find: "const width = ring === RING_PICKED ? 3 : ring === 0 ? 0 : 1;",
         replace: "const width = ring === 0 ? 0 : 1;",
@@ -8048,9 +8048,9 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "tilingRender",
+        within: "drawPhases",
         why: "the preference hides no ruled-out edge",
-        find: "color === COL_RULED_OUT && ui.ruledOutShown === false",
+        find: "color === COL_RULED_OUT && !ruledOut",
         replace: "false",
       },
       {
