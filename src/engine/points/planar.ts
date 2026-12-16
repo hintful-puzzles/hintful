@@ -133,7 +133,54 @@ const isEmpty = (i: Interval): boolean => i.low === NONE && i.high === NONE;
 /** The rotation system of a planar graph, or `null` when it is not planar. */
 function lrEmbedding(n: number, lines: readonly Line[]): Embedding | null {
   if (n > 2 && lines.length > 3 * n - 6) return null;
+  const o = lrOrient(n, lines);
+  const sides = lrTest(o);
+  if (sides === null) return null;
+  const { ref, side } = sides;
+  const sign = (e: number): number => {
+    // Iterative form of the recursive sign resolution: follow the ref chain,
+    // then fold the sides back down it.
+    const chain: number[] = [];
+    let x = e;
+    while (ref[x] !== NONE) {
+      chain.push(x);
+      x = ref[x];
+    }
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const c = chain[i];
+      side[c] *= side[ref[c]];
+      ref[c] = NONE;
+    }
+    return side[e];
+  };
+  for (let e = 0; e < o.src.length; e++) o.nesting[e] *= sign(e);
+  return lrPlace(o, byNesting(o), side);
+}
 
+/** A graph's edges oriented by a depth-first search, with each vertex's
+ * height in its tree, each edge's lowpoints and nesting depth, each vertex's
+ * outgoing edges, and the roots of the trees. */
+interface Orientation {
+  readonly n: number;
+  readonly src: number[];
+  readonly dst: number[];
+  readonly height: number[];
+  readonly parentLine: number[];
+  readonly lowpt: number[];
+  readonly lowpt2: number[];
+  readonly nesting: number[];
+  readonly out: number[][];
+  readonly roots: number[];
+}
+
+/** Each vertex's outgoing edges in order of nesting depth. */
+const byNesting = ({ n, out, nesting }: Orientation): number[][] =>
+  Array.from({ length: n }, (_, v) =>
+    out[v].slice().sort((a, b) => nesting[a] - nesting[b]),
+  );
+
+/** The orientation phase of the left-right test. */
+function lrOrient(n: number, lines: readonly Line[]): Orientation {
   const adj: number[][] = Array.from({ length: n }, () => []);
   for (const e of lines) {
     adj[e.a].push(e.b);
@@ -192,6 +239,14 @@ function lrEmbedding(n: number, lines: readonly Line[]): Embedding | null {
     orient(v);
   }
 
+  return { n, src, dst, height, parentLine, lowpt, lowpt2, nesting, out, roots };
+}
+
+/** The testing phase of the left-right test: each edge's side and the edge
+ * its side is relative to, or `null` where the graph is not planar. */
+function lrTest(o: Orientation): { ref: number[]; side: number[] } | null {
+  const { src, dst, height, parentLine, lowpt } = o;
+  const ordered = byNesting(o);
   const m = src.length;
   const ref = new Array<number>(m).fill(NONE);
   const side = new Array<number>(m).fill(1);
@@ -211,10 +266,6 @@ function lrEmbedding(n: number, lines: readonly Line[]): Embedding | null {
     p.left = p.right;
     p.right = t;
   };
-
-  const byNesting = (v: number): number[] =>
-    out[v].slice().sort((a, b) => nesting[a] - nesting[b]);
-  let ordered = Array.from({ length: n }, (_, v) => byNesting(v));
 
   const addConstraints = (ei: number, e: number): boolean => {
     const P: ConflictPair = { left: emptyInterval(), right: emptyInterval() };
@@ -298,27 +349,17 @@ function lrEmbedding(n: number, lines: readonly Line[]): Embedding | null {
     if (e !== NONE) removeBackLines(e);
     return true;
   };
-  for (const r of roots) if (!test(r)) return null;
+  for (const r of o.roots) if (!test(r)) return null;
+  return { ref, side };
+}
 
-  const sign = (e: number): number => {
-    // Iterative form of the recursive sign resolution: follow the ref chain,
-    // then fold the sides back down it.
-    const chain: number[] = [];
-    let x = e;
-    while (ref[x] !== NONE) {
-      chain.push(x);
-      x = ref[x];
-    }
-    for (let i = chain.length - 1; i >= 0; i--) {
-      const c = chain[i];
-      side[c] *= side[ref[c]];
-      ref[c] = NONE;
-    }
-    return side[e];
-  };
-  for (let e = 0; e < m; e++) nesting[e] *= sign(e);
-  ordered = Array.from({ length: n }, (_, v) => byNesting(v));
-
+/** The embedding phase: each vertex's neighbors in clockwise order, from the
+ * edges `ordered` by their signed nesting depth and their sides. */
+function lrPlace(
+  { n, dst, parentLine, roots }: Orientation,
+  ordered: readonly (readonly number[])[],
+  side: readonly number[],
+): Embedding {
   const emb = new Embedding(n);
   for (let v = 0; v < n; v++) {
     let prev = NONE;

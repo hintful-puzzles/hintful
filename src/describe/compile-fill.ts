@@ -244,6 +244,106 @@ function thoroughOf(
   return thorough;
 }
 
+/** What a deal is compiled from: the description as written and as read,
+ * the environment, a term's measure, and the settings. */
+interface Dealing {
+  readonly json: DescriptionJson;
+  readonly d: Description;
+  readonly env: Env;
+  readonly measured: (e: Expr) => Expr;
+  readonly settings: readonly SettingOut[];
+}
+
+/** The parts of a deal its partitions make: the kinds' parts and records,
+ * the sample, the grown, divided and merged partitions, and the kinds dealt
+ * one a part. */
+function dealPartitions(
+  { json, d, env, measured, settings }: Dealing,
+  universes: ReturnType<typeof universesOf>,
+  partitions: readonly string[],
+  tiers: readonly string[],
+) {
+  const partsOf = partsOfKinds(d, universes);
+  const records = recordsOfKinds(
+    d,
+    universes,
+    measured,
+    new Set(Object.keys(json.deal?.records ?? {})),
+    new Set(probedKinds(json).filter((k) => json.clues?.[k]?.probed?.row)),
+  );
+  const sample = sampleOf(json);
+  const grow = growOf(json);
+  const divides = dividesOf(json);
+  const dividedNames = divides.map((x) => x.partition);
+  const merge = mergeOf(json);
+  checkPartitions(grow, divides, merge, sample, partitions, tiers, env);
+  const divided =
+    divides.length === 0
+      ? null
+      : divides.map((x) => divideOn(x, sizeSettings(settings), json));
+  // The kinds dealt one a part sit at the parts of one partition divided.
+  const oneKind = oneKindDeal(
+    json,
+    d,
+    dividedNames.find((r) => [...d.clueKinds.values()].some((c) => c.at === r)) ??
+      dividedNames[0] ??
+      null,
+    settings,
+  );
+  return { partsOf, records, sample, grow, merge, divided, oneKind };
+}
+
+/** The deal's module lines: the deal, each clue kind's largest value, and
+ * the formulas and lists the deal reads. */
+function dealLines(
+  { json, d, env, measured }: Dealing,
+  deal: object,
+  {
+    grow,
+    oneKind,
+    tiers,
+    sample,
+  }: Pick<ReturnType<typeof dealPartitions>, "grow" | "oneKind" | "sample"> & {
+    readonly tiers: readonly string[];
+  },
+): string[] {
+  const { max, least } = clueMaxOf(json, d, env, measured);
+  return [
+    "",
+    "/** How the engine deals the board and writes its game ID. */",
+    `export const deal = ${JSON.stringify({ ...deal, least })} as const;`,
+    "",
+    "/** Each clue kind's largest value at an element. */",
+    "export const clueMax = {",
+    ...max,
+    "};",
+    ...(grow === null ? [] : growByOf(grow, env)),
+    ...refusePlacesOf(json, env),
+    ...keepsOf(json, d, env, measured),
+    ...sightlinesOf(json, d, env, measured),
+    ...fallbackMostOf(json, env),
+    ...noBoardOf(json, env),
+    ...unreachedOf(json, env),
+    ...buildCountOf(json, env),
+    ...tourStepsOf(json, env),
+    ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
+    ...hideFormulasOf(json, env, measured),
+    ...moveOntoOf(json, env, measured),
+    ...spelledOf(json, d),
+    ...dictionaryOf(json, env, measured),
+    ...(sample !== null && "words" in sample
+      ? [
+          "",
+          "/** The words the sample lays, from the word list. */",
+          "export { layWords };",
+        ]
+      : []),
+    ...(sample !== null && "word" in sample
+      ? ["", "/** The lists the sample deals a word from. */", "export { wordList };"]
+      : []),
+  ];
+}
+
 function dealOf(
   json: DescriptionJson,
   d: Description,
@@ -283,32 +383,11 @@ function dealOf(
       return of === null ? [] : [[k, of]];
     }),
   );
-  const partsOf = partsOfKinds(d, universes);
-  const records = recordsOfKinds(
-    d,
+  const { partsOf, records, sample, grow, merge, divided, oneKind } = dealPartitions(
+    { json, d, env, measured, settings },
     universes,
-    measured,
-    new Set(Object.keys(json.deal?.records ?? {})),
-    new Set(probedKinds(json).filter((k) => json.clues?.[k]?.probed?.row)),
-  );
-  const sample = sampleOf(json);
-  const grow = growOf(json);
-  const divides = dividesOf(json);
-  const dividedNames = divides.map((x) => x.partition);
-  const merge = mergeOf(json);
-  checkPartitions(grow, divides, merge, sample, partitions, tiers, env);
-  const divided =
-    divides.length === 0
-      ? null
-      : divides.map((x) => divideOn(x, sizeSettings(settings), json));
-  // The kinds dealt one a part sit at the parts of one partition divided.
-  const oneKind = oneKindDeal(
-    json,
-    d,
-    dividedNames.find((r) => [...d.clueKinds.values()].some((c) => c.at === r)) ??
-      dividedNames[0] ??
-      null,
-    settings,
+    partitions,
+    tiers,
   );
   checkSample(json, d, sample, settings, hides);
   const unpair = json.deal?.unpair;
@@ -391,41 +470,12 @@ function dealOf(
     tierLetters,
     sizes: json.sizes,
   };
-  const { max, least } = clueMaxOf(json, d, env, measured);
-  return [
-    "",
-    "/** How the engine deals the board and writes its game ID. */",
-    `export const deal = ${JSON.stringify({ ...deal, least })} as const;`,
-    "",
-    "/** Each clue kind's largest value at an element. */",
-    "export const clueMax = {",
-    ...max,
-    "};",
-    ...(grow === null ? [] : growByOf(grow, env)),
-    ...refusePlacesOf(json, env),
-    ...keepsOf(json, d, env, measured),
-    ...sightlinesOf(json, d, env, measured),
-    ...fallbackMostOf(json, env),
-    ...noBoardOf(json, env),
-    ...unreachedOf(json, env),
-    ...buildCountOf(json, env),
-    ...tourStepsOf(json, env),
-    ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
-    ...hideFormulasOf(json, env, measured),
-    ...moveOntoOf(json, env, measured),
-    ...spelledOf(json, d),
-    ...dictionaryOf(json, env, measured),
-    ...(sample !== null && "words" in sample
-      ? [
-          "",
-          "/** The words the sample lays, from the word list. */",
-          "export { layWords };",
-        ]
-      : []),
-    ...(sample !== null && "word" in sample
-      ? ["", "/** The lists the sample deals a word from. */", "export { wordList };"]
-      : []),
-  ];
+  return dealLines({ json, d, env, measured, settings }, deal, {
+    grow,
+    oneKind,
+    tiers,
+    sample,
+  });
 }
 
 /** `spelled`, the clues `deal.spelled` reads off a board's letters. */

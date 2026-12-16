@@ -67,36 +67,16 @@ export function cellLayoutOf(
     let size = labelSizes.get(key);
     if (size === undefined) {
       size = labelFont(ts).size;
-      while (size > 1 && !ringStepsRound(ts, at, walls, band, place(size), text))
+      while (
+        size > 1 &&
+        !ringStepsRound(band, place(size), text, (count) =>
+          noteSlots(ts, at, walls, count),
+        )
+      )
         size--;
       labelSizes.set(key, size);
     }
     return place(size);
-  };
-
-  /** Whether a hint's ring on cell `(x, y)`, centered on it, steps round its
-   * clue set at `t`: on the empty cell, and round every count of notes
-   * below the clue. A clue of four characters at a small tile, and of five at
-   * any, is set smaller until one does. */
-  const ringStepsRound = (
-    ts: number,
-    at: readonly [number, number, number],
-    walls: number | null,
-    band: MarkBand,
-    t: { origin: Point; options: DrawTextOptions },
-    text: string,
-  ): boolean => {
-    const avoid = [textBox(t.origin, t.options, text)];
-    const thickness = ringThickness(band);
-    const room = { ...band.box };
-    for (let count = 0; count <= NOTES_CHECKED; count++) {
-      const enclose = noteSlots(ts, at, walls, count).map(({ origin, options }) =>
-        textBox(origin, options, "8"),
-      );
-      if (ringFits(band.box, { enclose, avoid }, thickness, room, true) === null)
-        return false;
-    }
-    return true;
   };
 
   /** On a board of clues at parts, the part of cell `(x, y)` a hint's ring
@@ -113,6 +93,14 @@ export function cellLayoutOf(
     const top = area.y + line.h + Math.max(1, Math.floor(ts / 32));
     return { ...area, y: top, h: area.y + area.h - top };
   };
+
+  /** The part of cell `(x, y)` its slots fill: inside a hint's band, below
+   * a clue's line on a board of clues at parts. */
+  const slotArea = (
+    ts: number,
+    at: readonly [number, number, number],
+    walls: number | null,
+  ): Rect => (labeled ? belowClue(ts, at, walls) : markBand(ts, at, walls).box);
 
   /** Where `count` notes go in cell `(x, y)`, in order: the box a hint's
    * ring goes round, so it encloses them all, below a clue's line on a board
@@ -153,17 +141,7 @@ export function cellLayoutOf(
     walls: number | null,
     count: number,
   ): Rect[] => {
-    const area = labeled ? belowClue(ts, at, walls) : markBand(ts, at, walls).box;
-    const across = Math.max(2, Math.ceil(Math.sqrt(count)));
-    const side = Math.floor(Math.min(area.w, area.h) / across);
-    const left = area.x + Math.floor((area.w - side * across) / 2);
-    const top = area.y + Math.floor((area.h - side * across) / 2);
-    return Array.from({ length: count }, (_, j) => ({
-      x: left + side * (j % across),
-      y: top + side * Math.floor(j / across),
-      w: side,
-      h: side,
-    }));
+    return pictureGrid(slotArea(ts, at, walls), count);
   };
 
   /** Where each of `count` features goes in cell `(x, y)`, in reading order:
@@ -176,17 +154,7 @@ export function cellLayoutOf(
     walls: number | null,
     count: number,
   ): Rect[] => {
-    const area = labeled ? belowClue(ts, at, walls) : markBand(ts, at, walls).box;
-    const { across, down } = featureGrid(count);
-    const side = Math.floor(Math.min(area.w / across, area.h / down));
-    const left = area.x + Math.floor((area.w - side * across) / 2);
-    const top = area.y + Math.floor((area.h - side * down) / 2);
-    return Array.from({ length: count }, (_, j) => ({
-      x: left + side * (j % across),
-      y: top + side * Math.floor(j / across),
-      w: side,
-      h: side,
-    }));
+    return featureRects(slotArea(ts, at, walls), count);
   };
 
   /** Where a note of a piece pointing `[dx, dy]` goes in cell `(x, y)`: a
@@ -196,18 +164,9 @@ export function cellLayoutOf(
     ts: number,
     at: readonly [number, number, number],
     walls: number | null,
-    [dx, dy]: readonly [number, number],
+    dir: readonly [number, number],
   ): Rect => {
-    const area = labeled ? belowClue(ts, at, walls) : markBand(ts, at, walls).box;
-    const side = Math.floor(Math.min(area.w, area.h) / 4);
-    const x = area.x + Math.floor(area.w / 2) + dx * Math.floor(area.w / 4);
-    const y = area.y + Math.floor(area.h / 2) + dy * Math.floor(area.h / 4);
-    return {
-      x: x - Math.floor(side / 2),
-      y: y - Math.floor(side / 2),
-      w: side,
-      h: side,
-    };
+    return pointedRect(slotArea(ts, at, walls), dir);
   };
 
   /** Where a typed value goes in cell `(x, y)`, its tile at `(tx, ty)`: the
@@ -221,19 +180,8 @@ export function cellLayoutOf(
     tx: number,
     ty: number,
   ) => {
-    // A wall takes a strip off the side it stands on, so the tile's middle
-    // sits off the middle of a square on a part's edge.
     const { box } = markBand(ts, at, walls);
-    const x = Math.floor(box.x + box.w / 2);
-    if (!labeled) {
-      const { options } = numberText(ts, tx, ty);
-      return { origin: { x, y: Math.floor(box.y + box.h / 2) }, options };
-    }
-    const area = belowClue(ts, at, walls);
-    return {
-      origin: { x, y: Math.floor(area.y + area.h / 2) },
-      options: glyphFont(Math.floor(ts / 2)),
-    };
+    return valueAt(box, labeled ? belowClue(ts, at, walls) : null, ts, [tx, ty]);
   };
 
   return {
@@ -244,5 +192,93 @@ export function cellLayoutOf(
     featureSlots,
     pointedSlot,
     valueText,
+  };
+}
+
+/** Whether a hint's ring on a cell, centered on it, steps round its clue set
+ * at `t`: on the empty cell, and round every count of notes below the clue,
+ * which `notesOf` places. A clue of four characters at a small tile, and of
+ * five at any, is set smaller until one does. */
+function ringStepsRound(
+  band: MarkBand,
+  t: { origin: Point; options: DrawTextOptions },
+  text: string,
+  notesOf: (count: number) => NoteSlot[],
+): boolean {
+  const avoid = [textBox(t.origin, t.options, text)];
+  const thickness = ringThickness(band);
+  const room = { ...band.box };
+  for (let count = 0; count <= NOTES_CHECKED; count++) {
+    const enclose = notesOf(count).map(({ origin, options }) =>
+      textBox(origin, options, "8"),
+    );
+    if (ringFits(band.box, { enclose, avoid }, thickness, room, true) === null)
+      return false;
+  }
+  return true;
+}
+
+/** `count` pictures in reading order in `area`: square slots filling it, two
+ * by two where there are four or fewer, as upstream undead.c draws them. */
+function pictureGrid(area: Rect, count: number): Rect[] {
+  const across = Math.max(2, Math.ceil(Math.sqrt(count)));
+  const side = Math.floor(Math.min(area.w, area.h) / across);
+  const left = area.x + Math.floor((area.w - side * across) / 2);
+  const top = area.y + Math.floor((area.h - side * across) / 2);
+  return Array.from({ length: count }, (_, j) => ({
+    x: left + side * (j % across),
+    y: top + side * Math.floor(j / across),
+    w: side,
+    h: side,
+  }));
+}
+
+/** `count` features in reading order in `area`: square slots in a grid as
+ * near square as holds them ({@link featureGrid}). */
+function featureRects(area: Rect, count: number): Rect[] {
+  const { across, down } = featureGrid(count);
+  const side = Math.floor(Math.min(area.w / across, area.h / down));
+  const left = area.x + Math.floor((area.w - side * across) / 2);
+  const top = area.y + Math.floor((area.h - side * down) / 2);
+  return Array.from({ length: count }, (_, j) => ({
+    x: left + side * (j % across),
+    y: top + side * Math.floor(j / across),
+    w: side,
+    h: side,
+  }));
+}
+
+/** A square a quarter of `area` on side `[dx, dy]` of its middle. */
+function pointedRect(area: Rect, [dx, dy]: readonly [number, number]): Rect {
+  const side = Math.floor(Math.min(area.w, area.h) / 4);
+  const x = area.x + Math.floor(area.w / 2) + dx * Math.floor(area.w / 4);
+  const y = area.y + Math.floor(area.h / 2) + dy * Math.floor(area.h / 4);
+  return {
+    x: x - Math.floor(side / 2),
+    y: y - Math.floor(side / 2),
+    w: side,
+    h: side,
+  };
+}
+
+/** Where a typed value goes in a cell inside `box`, its tile at `[tx, ty]`:
+ * the middle of the square inside its walls; below a clue's line, in `below`,
+ * at half a tile as upstream keen.c's, so a clue never sits under it. */
+function valueAt(
+  box: Rect,
+  below: Rect | null,
+  ts: number,
+  [tx, ty]: readonly [number, number],
+): { origin: Point; options: DrawTextOptions } {
+  // A wall takes a strip off the side it stands on, so the tile's middle sits
+  // off the middle of a square on a part's edge.
+  const x = Math.floor(box.x + box.w / 2);
+  if (below === null) {
+    const { options } = numberText(ts, tx, ty);
+    return { origin: { x, y: Math.floor(box.y + box.h / 2) }, options };
+  }
+  return {
+    origin: { x, y: Math.floor(below.y + below.h / 2) },
+    options: glyphFont(Math.floor(ts / 2)),
   };
 }

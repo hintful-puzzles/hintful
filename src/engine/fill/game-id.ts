@@ -483,31 +483,12 @@ export function fillParams(
   decodeParams(s: string): FillParams;
   validateParams(p: FillParams, full: boolean): string | null;
 } {
-  const w = deal.sizes["w"];
-  const step = w?.step;
   const cx: SettingContext = { deal, tiers, usual, size: gridSize };
   const grid = deal.settings.find(sizesGrid) ?? null;
   const placed = (after: "size" | "tier") =>
     deal.settings.filter(
       (s) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"),
     );
-  const sizeBounds =
-    w === undefined
-      ? {}
-      : { bounds: { min: w.min, ...(w.max === undefined ? {} : { max: w.max }) } };
-  // A board of one row, which a probe by rows is played on, bounds its height
-  // apart from its width.
-  const h = deal.sizes["h"];
-  const heightBounds =
-    h === undefined
-      ? {}
-      : {
-          heightBounds: {
-            min: h.min,
-            ...(h.max === undefined ? {} : { max: h.max }),
-          },
-        };
-  const least = leastWords(rulesetChoices(deal));
   /** A board as a refusal names it, its size and ruleset. */
   const boardWords = (p: FillParams): string =>
     puzzleWords(
@@ -524,33 +505,7 @@ export function fillParams(
   // and the dialog have no grid size of their own.
   const rowed = deal.settings.some(givesWidth);
   const paramConfig: ParamConfigItem<FillParams>[] = [
-    ...(grid !== null
-      ? kindOf(grid).items(grid, cx)
-      : rowed
-        ? []
-        : deal.square === true
-          ? [
-              {
-                kw: "grid-size",
-                name: "Grid size",
-                type: "string" as const,
-                doc: `Width and height of the grid, which is square.${least}`,
-                ...sizeBounds,
-                label: {
-                  slot: "size" as const,
-                  words: (p: FillParams) => `${p.w}x${p.w}`,
-                },
-                get: (p: FillParams) => String(p.w),
-                set: (p: FillParams, v: string) => {
-                  p.w = p.h = parseConfigInt(v);
-                },
-              },
-            ]
-          : dimensionParamConfig<FillParams>({
-              doc: `Size of the grid in squares.${step === 2 ? " Both must be even." : ""}${least}`,
-              ...sizeBounds,
-              ...heightBounds,
-            })),
+    ...(grid !== null ? kindOf(grid).items(grid, cx) : rowed ? [] : sizeConfig(deal)),
     ...itemsOf("size"),
     // A game of one tier has no tier to choose, or to write.
     ...(tiers.length > 1 ? [difficultyItem<FillParams>(tiers, "diff")] : []),
@@ -622,36 +577,103 @@ export function fillParams(
       if (p.diff === UNNAMED) p.diff = unnamed(p);
       return p;
     },
-    validateParams(p, full) {
-      // Returned as the call, so the refusal scan reads its sentences; the
-      // second call is made only on a refusal.
-      for (const s of deal.settings)
-        if (fillSettingRefusal(s, p, full, cx) !== null)
-          return fillSettingRefusal(s, p, full, cx);
-      if (deal.outline !== undefined) {
-        const on = outlineOn(deal.outline, sizesOf(p), variationsOf(p));
-        if (outlineRefusal(on, p.w, p.h) !== null) return outlineRefusal(on, p.w, p.h);
-      }
-      if (sampleRefusal(deal, p) !== null) return sampleRefusal(deal, p);
-      if (full && noBoardRefusal(holds, p, cx) !== null)
-        return noBoardRefusal(holds, p, cx);
-      const outside = beyond(bounds.all, p);
-      if (outside !== null) return `${outside}.`;
-      // A tier's own bounds hold of the board a deal makes, which only a full
-      // ID's tier names.
-      if (full)
-        for (const { tier, ...b } of bounds.tiers)
-          if (tier === p.diff && beyond(b, p) !== null)
-            return noSuchTier(puzzleWords(cx, p), tiers[tier]);
-      if (full && unreachedRefusal(holds, p, { deal, tiers }, boardWords) !== null)
-        return unreachedRefusal(holds, p, { deal, tiers }, boardWords);
-      if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))
-        return step === 2
-          ? "Width and height must both be even."
-          : `Width and height must both be multiples of ${step}.`;
-      return null;
-    },
+    validateParams: (p, full) =>
+      fillRefusal({ deal, tiers, cx, holds, bounds, boardWords }, p, full),
   };
+}
+
+/** The grid's size as the params' custom form asks it: one number where the
+ * grid is square, else its width and height, within the deal's bounds. */
+function sizeConfig(deal: FillDeal): ParamConfigItem<FillParams>[] {
+  const w = deal.sizes["w"];
+  const sizeBounds =
+    w === undefined
+      ? {}
+      : { bounds: { min: w.min, ...(w.max === undefined ? {} : { max: w.max }) } };
+  // A board of one row, which a probe by rows is played on, bounds its height
+  // apart from its width.
+  const h = deal.sizes["h"];
+  const heightBounds =
+    h === undefined
+      ? {}
+      : {
+          heightBounds: {
+            min: h.min,
+            ...(h.max === undefined ? {} : { max: h.max }),
+          },
+        };
+  const least = leastWords(rulesetChoices(deal));
+  if (deal.square === true)
+    return [
+      {
+        kw: "grid-size",
+        name: "Grid size",
+        type: "string" as const,
+        doc: `Width and height of the grid, which is square.${least}`,
+        ...sizeBounds,
+        label: {
+          slot: "size" as const,
+          words: (p: FillParams) => `${p.w}x${p.w}`,
+        },
+        get: (p: FillParams) => String(p.w),
+        set: (p: FillParams, v: string) => {
+          p.w = p.h = parseConfigInt(v);
+        },
+      },
+    ];
+  return dimensionParamConfig<FillParams>({
+    doc: `Size of the grid in squares.${w?.step === 2 ? " Both must be even." : ""}${least}`,
+    ...sizeBounds,
+    ...heightBounds,
+  });
+}
+
+/** What the params' refusal reads: the deal and its tiers, the settings'
+ * context, what the deal says of a board, its bounds, and a board's words. */
+interface Refusing {
+  readonly deal: FillDeal;
+  readonly tiers: readonly string[];
+  readonly cx: SettingContext;
+  readonly holds: BoardHolds;
+  readonly bounds: BoardBounds;
+  readonly boardWords: (p: FillParams) => string;
+}
+
+/** Why params `p` are refused, a full ID's where `full`; `null` where they
+ * are not. */
+function fillRefusal(
+  { deal, tiers, cx, holds, bounds, boardWords }: Refusing,
+  p: FillParams,
+  full: boolean,
+): string | null {
+  const step = deal.sizes["w"]?.step;
+  // Returned as the call, so the refusal scan reads its sentences; the
+  // second call is made only on a refusal.
+  for (const s of deal.settings)
+    if (fillSettingRefusal(s, p, full, cx) !== null)
+      return fillSettingRefusal(s, p, full, cx);
+  if (deal.outline !== undefined) {
+    const on = outlineOn(deal.outline, sizesOf(p), variationsOf(p));
+    if (outlineRefusal(on, p.w, p.h) !== null) return outlineRefusal(on, p.w, p.h);
+  }
+  if (sampleRefusal(deal, p) !== null) return sampleRefusal(deal, p);
+  if (full && noBoardRefusal(holds, p, cx) !== null)
+    return noBoardRefusal(holds, p, cx);
+  const outside = beyond(bounds.all, p);
+  if (outside !== null) return `${outside}.`;
+  // A tier's own bounds hold of the board a deal makes, which only a full
+  // ID's tier names.
+  if (full)
+    for (const { tier, ...b } of bounds.tiers)
+      if (tier === p.diff && beyond(b, p) !== null)
+        return noSuchTier(puzzleWords(cx, p), tiers[tier]);
+  if (full && unreachedRefusal(holds, p, { deal, tiers }, boardWords) !== null)
+    return unreachedRefusal(holds, p, { deal, tiers }, boardWords);
+  if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))
+    return step === 2
+      ? "Width and height must both be even."
+      : `Width and height must both be multiples of ${step}.`;
+  return null;
 }
 
 /** What a deal says of a board past its params: whether a setting has no

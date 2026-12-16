@@ -123,68 +123,19 @@ export function onceEachDealt<C extends Clues<C>>(
   const read = new Uint8Array(n);
   for (const c of at.read) read[c] = 1;
 
-  /** The group of `c` that the values `at` reached join. */
-  const groupOf = (c: number): Set<number> => {
-    const group = new Set([c]);
-    const stack = [c];
-    for (let x = stack.pop(); x !== undefined; x = stack.pop())
-      for (const y of sp.adj4[x])
-        if (!group.has(y) && at.values[sp.edgeOf(x, y)] === sample.walls.rest) {
-          group.add(y);
-          stack.push(y);
-        }
-    return group;
-  };
-
-  /** How near each cell's group is to being forced, lower nearer: the
-   * undecided edges from it to other parts, and far behind where it has
-   * other than one undecided edge left into its own part, which the ladder
-   * takes once the rest are walls. */
-  const nearness = (): Int32Array => {
-    const out = new Int32Array(n);
-    const seen = new Uint8Array(n);
-    for (const c of sp.cells) {
-      if (seen[c]) continue;
-      const group = groupOf(c);
-      let apart = 0;
-      let inside = 0;
-      for (const x of group) {
-        seen[x] = 1;
-        for (const y of sp.adj4[x]) {
-          if (group.has(y) || at.values[sp.edgeOf(x, y)] !== 0) continue;
-          if (partOf[x] === partOf[y]) inside++;
-          else apart++;
-        }
-      }
-      for (const x of group) out[x] = apart + (inside === 1 ? 0 : 4 * n);
-    }
-    return out;
-  };
-
+  const groupOf = (c: number): Set<number> =>
+    groupAt(sp, sample.walls.rest, at.values, c);
   /** The undecided edges between two parts, those of the groups nearest
    * to being forced first ({@link nearness}). */
   const aimed = (): number[] => {
-    const near = nearness();
+    const near = nearness(sp, sample.walls.rest, partOf, at.values);
     const end = (e: number, i: number) => sp.edgeEnds[2 * e + i];
     const open = at.open.slice();
     shuffle(open, rs);
     const nearOf = (e: number) => Math.min(near[end(e, 0)], near[end(e, 1)]);
     return open.sort((a, b) => nearOf(a) - nearOf(b));
   };
-
-  /** The ends of edge `e` in a random order, then the other. */
-  const sides = (e: number): [number, number][] => {
-    const [a, b] = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
-    return randomUpto(rs, 2) === 0
-      ? [
-          [a, b],
-          [b, a],
-        ]
-      : [
-          [b, a],
-          [a, b],
-        ];
-  };
+  const sides = (e: number) => sidesOf(sp, rs, e);
 
   /**
    * The swaps that give `x`'s group a value `y`'s group holds, which no part
@@ -271,6 +222,74 @@ export function onceEachDealt<C extends Clues<C>>(
       stalled = 0;
     }
   }
+}
+
+/** The group of `c` that the values `values` reached join: the cells
+ * reached across edges valued `rest`. */
+function groupAt(
+  sp: DealContext<never>["sp"],
+  rest: number,
+  values: Int16Array,
+  c: number,
+): Set<number> {
+  const group = new Set([c]);
+  const stack = [c];
+  for (let x = stack.pop(); x !== undefined; x = stack.pop())
+    for (const y of sp.adj4[x])
+      if (!group.has(y) && values[sp.edgeOf(x, y)] === rest) {
+        group.add(y);
+        stack.push(y);
+      }
+  return group;
+}
+
+/** How near each cell's group is to being forced, lower nearer: the
+ * undecided edges from it to other parts, and far behind where it has other
+ * than one undecided edge left into its own part, which the ladder takes
+ * once the rest are walls. */
+function nearness(
+  sp: DealContext<never>["sp"],
+  rest: number,
+  partOf: Int32Array,
+  values: Int16Array,
+): Int32Array {
+  const n = sp.cells.length;
+  const out = new Int32Array(n);
+  const seen = new Uint8Array(n);
+  for (const c of sp.cells) {
+    if (seen[c]) continue;
+    const group = groupAt(sp, rest, values, c);
+    let apart = 0;
+    let inside = 0;
+    for (const x of group) {
+      seen[x] = 1;
+      for (const y of sp.adj4[x]) {
+        if (group.has(y) || values[sp.edgeOf(x, y)] !== 0) continue;
+        if (partOf[x] === partOf[y]) inside++;
+        else apart++;
+      }
+    }
+    for (const x of group) out[x] = apart + (inside === 1 ? 0 : 4 * n);
+  }
+  return out;
+}
+
+/** The ends of edge `e` in a random order, then the other. */
+function sidesOf(
+  sp: DealContext<never>["sp"],
+  rs: DealContext<never>["rs"],
+  e: number,
+): [number, number][] {
+  const [a, b] = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
+  return randomUpto(rs, 2) === 0
+    ? [
+        [a, b],
+        [b, a],
+      ]
+    : [
+        [b, a],
+        [a, b],
+      ];
 }
 
 /** A search tier's exchanges: every two clues inside a part of answer `g`,

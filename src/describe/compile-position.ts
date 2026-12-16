@@ -123,101 +123,81 @@ function bindingSorts(bs: readonly Binder[], env: Env): Map<string, Sort> {
   return sorts;
 }
 
-function compileMove(
-  m: PlanningApplied["moves"][number],
-  layers: readonly string[],
-  game: string,
-  env: Env,
-): CompiledMove {
-  const bs = binders(game, `move ${m.name} for`, m.for);
-  if (bs.some((b) => b.kind === "fill"))
-    throw new CompileError(`${m.name}: a filling binds in a quantifier, not a move`);
-  // Binders over every integer come last: the move's binding is then given,
-  // checked by `legal`, and never listed.
-  const opens = bs.findIndex(unlisted);
-  const listed = opens < 0 ? bs : bs.slice(0, opens);
-  if (!bs.slice(listed.length).every(unlisted))
-    throw new CompileError(`${m.name}: a binder over integers comes after every other`);
-  const when = m.when === null ? null : parsed(game, `move ${m.name} when`, m.when);
-  const sorts = bindingSorts(listed, env);
-  for (const b of bs.slice(listed.length)) sorts.set(b.name, { k: "int" });
-  const fields = [...sorts.keys()];
-  const type = `${capitalized(m.name)}Move`;
-  const tag = JSON.stringify(m.name);
+/** What a move's code is compiled in: the move, the game, the environment,
+ * and the scope its binders are bound in, which its legality fills. */
+interface MoveCompiling {
+  readonly m: PlanningApplied["moves"][number];
+  readonly game: string;
+  readonly env: Env;
+  readonly scope: Map<string, Val>;
+}
 
-  // Every legal binding, pushed in binding order.
-  const enBody =
-    listed.length < bs.length
-      ? ["    // Bound over every integer: checked and played, never listed."]
-      : body(env, 2, (en) =>
-          bindingLoops(bs, new Map(), env, en, (sc) => {
-            const fieldsOf = fields.map((f) => `${f}: ${(sc.get(f) as Val).code}`);
-            const push = `into.push({ move: ${tag}, ${fieldsOf.join(", ")} });`;
-            if (when === null) {
-              en.emit(push);
-              return;
-            }
-            const w = compileExpr(when, sc, env, en);
-            expect(w, "bool", `${m.name} when`);
-            en.emit(`if (${w.code}) ${push}`);
-          }),
-        );
-
-  // A binding is legal where each binder holds it, in turn, and the guard.
-  const scope = new Map<string, Val>();
-  const lgBody = body(env, 2, (lg) => {
-    for (const b of bs) {
-      const v = `v_${b.name}`;
-      const sort = sorts.get(b.name) as Sort;
-      if (unlisted(b)) {
-        // A safe integer, so the binding is an exact value as it is.
-        lg.emit(`if (!Number.isSafeInteger(${v})) return false;`);
-        scope.set(b.name, { code: v, sort });
-        if (b.where !== null) {
-          const w = compileExpr(b.where, scope, env, lg);
-          expect(w, "bool", `where of ${b.name}`);
-          lg.emit(`if (!(${w.code})) return false;`);
-        }
-        continue;
-      }
-      if (b.kind === "let") {
-        const t = compileExpr(b.of, scope, env, lg);
-        lg.emit(`if (${v} !== ${t.code}) return false;`);
-      } else {
-        const s = compileExpr(b.of, scope, env, lg);
-        // A move read from a save may hold anything, and a fraction passes a
-        // range or a shift.
-        if (s.code === "sp.cells" || s.code === "sp.lines")
-          lg.emit(
-            `if (!(Number.isInteger(${v}) && ${v} >= 0 && ${v} < ${s.code}.length)) return false;`,
-          );
-        else if (s.sort.k === "set" && s.sort.of.k === "num")
-          lg.emit(
-            `if (!(Number.isInteger(${v}) && ${v} >= 0 && ${v} < 31 && ((${s.code} >> ${v}) & 1) !== 0)) return false;`,
-          );
-        else lg.emit(`if (!${s.code}.includes(${v})) return false;`);
-      }
+/** The body of a move's legality: each binder holds the binding, in turn,
+ * and then the guard `when`. */
+function legalLines(
+  { m, env, scope }: MoveCompiling,
+  bs: ReturnType<typeof binders>,
+  sorts: ReadonlyMap<string, Sort>,
+  when: Expr | null,
+  lg: Out,
+): void {
+  for (const b of bs) {
+    const v = `v_${b.name}`;
+    const sort = sorts.get(b.name) as Sort;
+    if (unlisted(b)) {
+      // A safe integer, so the binding is an exact value as it is.
+      lg.emit(`if (!Number.isSafeInteger(${v})) return false;`);
       scope.set(b.name, { code: v, sort });
       if (b.where !== null) {
         const w = compileExpr(b.where, scope, env, lg);
         expect(w, "bool", `where of ${b.name}`);
         lg.emit(`if (!(${w.code})) return false;`);
       }
+      continue;
     }
-    if (when === null) lg.emit("return true;");
-    else {
-      const w = compileExpr(when, scope, env, lg);
-      expect(w, "bool", `${m.name} when`);
-      lg.emit(`return ${w.code};`);
+    if (b.kind === "let") {
+      const t = compileExpr(b.of, scope, env, lg);
+      lg.emit(`if (${v} !== ${t.code}) return false;`);
+    } else {
+      const s = compileExpr(b.of, scope, env, lg);
+      // A move read from a save may hold anything, and a fraction passes a
+      // range or a shift.
+      if (s.code === "sp.cells" || s.code === "sp.lines")
+        lg.emit(
+          `if (!(Number.isInteger(${v}) && ${v} >= 0 && ${v} < ${s.code}.length)) return false;`,
+        );
+      else if (s.sort.k === "set" && s.sort.of.k === "num")
+        lg.emit(
+          `if (!(Number.isInteger(${v}) && ${v} >= 0 && ${v} < 31 && ((${s.code} >> ${v}) & 1) !== 0)) return false;`,
+        );
+      else lg.emit(`if (!${s.code}.includes(${v})) return false;`);
     }
-  });
+    scope.set(b.name, { code: v, sort });
+    if (b.where !== null) {
+      const w = compileExpr(b.where, scope, env, lg);
+      expect(w, "bool", `where of ${b.name}`);
+      lg.emit(`if (!(${w.code})) return false;`);
+    }
+  }
+  if (when === null) lg.emit("return true;");
+  else {
+    const w = compileExpr(when, scope, env, lg);
+    expect(w, "bool", `${m.name} when`);
+    lg.emit(`return ${w.code};`);
+  }
+}
 
-  // The position after it: each assignment reads `p` and writes `q`, which
-  // shares every layer the move does not assign.
+/** The body of a move's play: the position after it, each assignment
+ * reading `p` and writing `q`, which shares every layer the move does not
+ * assign. */
+function playBody(
+  { m, game, env, scope }: MoveCompiling,
+  layers: readonly string[],
+): string[] {
   const assigned = layers.filter((l) =>
     m.set.some(({ assign }) => Object.hasOwn(assign, l)),
   );
-  const plBody = body(env, 2, (pl) => {
+  return body(env, 2, (pl) => {
     pl.emit(
       `const q: Position = { ...p${assigned.map((l) => `, ${l}: p.${l}.slice()`).join("")} };`,
     );
@@ -273,6 +253,54 @@ function compileMove(
     });
     pl.emit("return q;");
   });
+}
+
+function compileMove(
+  m: PlanningApplied["moves"][number],
+  layers: readonly string[],
+  game: string,
+  env: Env,
+): CompiledMove {
+  const bs = binders(game, `move ${m.name} for`, m.for);
+  if (bs.some((b) => b.kind === "fill"))
+    throw new CompileError(`${m.name}: a filling binds in a quantifier, not a move`);
+  // Binders over every integer come last: the move's binding is then given,
+  // checked by `legal`, and never listed.
+  const opens = bs.findIndex(unlisted);
+  const listed = opens < 0 ? bs : bs.slice(0, opens);
+  if (!bs.slice(listed.length).every(unlisted))
+    throw new CompileError(`${m.name}: a binder over integers comes after every other`);
+  const when = m.when === null ? null : parsed(game, `move ${m.name} when`, m.when);
+  const sorts = bindingSorts(listed, env);
+  for (const b of bs.slice(listed.length)) sorts.set(b.name, { k: "int" });
+  const fields = [...sorts.keys()];
+  const type = `${capitalized(m.name)}Move`;
+  const tag = JSON.stringify(m.name);
+
+  // Every legal binding, pushed in binding order.
+  const enBody =
+    listed.length < bs.length
+      ? ["    // Bound over every integer: checked and played, never listed."]
+      : body(env, 2, (en) =>
+          bindingLoops(bs, new Map(), env, en, (sc) => {
+            const fieldsOf = fields.map((f) => `${f}: ${(sc.get(f) as Val).code}`);
+            const push = `into.push({ move: ${tag}, ${fieldsOf.join(", ")} });`;
+            if (when === null) {
+              en.emit(push);
+              return;
+            }
+            const w = compileExpr(when, sc, env, en);
+            expect(w, "bool", `${m.name} when`);
+            en.emit(`if (${w.code}) ${push}`);
+          }),
+        );
+
+  // A binding is legal where each binder holds it, in turn, and the guard.
+  const scope = new Map<string, Val>();
+  const lgBody = body(env, 2, (lg) =>
+    legalLines({ m, game, env, scope }, bs, sorts, when, lg),
+  );
+  const plBody = playBody({ m, game, env, scope }, layers);
 
   const sig = (lines: string[]) => param("p", lines.join("\n"));
   return {

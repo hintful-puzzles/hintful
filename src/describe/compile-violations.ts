@@ -1195,26 +1195,8 @@ class Check {
 
   /** The bounds on a numeric term over every completion. */
   private bounds(e0: Expr, scope: Scope): Bounds {
-    const { out } = this;
-    if (
-      this.mark !== null &&
-      e0.k === "call" &&
-      e0.fn === this.mark.def &&
-      e0.args.length === 1 &&
-      !scope.has(e0.fn)
-    ) {
-      // The definition the player's mark speaks of, narrowed to what the
-      // mark allows: a Tracks square marked track counts as track.
-      const x = once(compileExpr(e0.args[0], scope, this.env, out), out).code;
-      const inner = this.bounds(inlined(e0, scope, this.env), scope);
-      this.readsMarks = true;
-      this.env.used.add("markRange");
-      const r = Out.fresh("_mr");
-      out.emit(
-        `const ${r} = markRange(${inner.lo}, ${inner.hi}, marks?.[${x}] ?? -1, (d) => _ofMark(${x}, d));`,
-      );
-      return { lo: `${r}[0]`, hi: `${r}[1]`, yes: inner.yes, no: inner.no };
-    }
+    const marked = this.markedBounds(e0, scope);
+    if (marked !== null) return marked;
     const e = inlined(e0, scope, this.env);
     const lo = Out.fresh("_lo");
     const hi = Out.fresh("_hi");
@@ -1233,139 +1215,213 @@ class Check {
     )
       return this.arithmeticBounds(e, scope, aCounted, { lo, hi });
     const agg = lastFilterOut(sizeAsCount(e));
-    if (agg !== null && (agg.fn === "count" || agg.fn === "sum")) {
-      const yes = Out.fresh("_yes");
-      const no = Out.fresh("_no");
-      out.emit(`let ${lo} = 0;`);
-      out.emit(`let ${hi} = 0;`);
-      out.emit(`const ${yes}: number[] = [];`);
-      out.emit(`const ${no}: number[] = [];`);
-      // What its filters name is not where the count breaks: WordTrail's
-      // count of squares whose piece is a word's length.
-      const saved = Out.fresh("_wsv");
-      out.emit(`const ${saved}: readonly number[] | null = ${WITNESS};`);
-      let named = false;
-      this.stoppedOr(
-        () =>
-          this.binders(agg.binders, scope, SURE, (sc, g, names) => {
-            const p = agg.where === null ? null : this.verdict(agg.where, sc);
-            const sure = p === null ? g : Out.fresh("_s");
-            if (p !== null)
-              out.emit(
-                `const ${sure}: number = ${g} === ${T} && ${p} === ${T} ? ${T} : ${g} === ${F} || ${p} === ${F} ? ${F} : ${U};`,
-              );
-            const el = names.at(-1);
-            if (agg.fn === "count") {
-              out.emit(`if (${sure} === ${T}) ${lo}++;`);
-              out.emit(`if (${sure} !== ${F}) ${hi}++;`);
-            } else {
-              if (agg.term === null) throw new CompileError("sum with no term");
-              const t = this.bounds(agg.term, sc);
-              out.open(`if (${sure} === ${T}) {`);
-              out.emit(`${lo} += ${t.lo};`);
-              out.emit(`${hi} += ${t.hi};`);
-              out.close(`} else if (${sure} === ${U}) {`);
-              out.emit(`${lo} += Math.min(0, ${t.lo});`);
-              out.emit(`${hi} += Math.max(0, ${t.hi});`);
-              out.emit("}");
-            }
-            if (el !== undefined) {
-              named = true;
-              out.emit(`if (${sure} === ${T}) ${yes}.push(${el});`);
-              out.emit(`else if (${sure} === ${F}) ${no}.push(${el});`);
-            }
-          }),
-        // A set it counts over that is itself undecided bounds nothing.
-        [`${lo} = -Infinity;`, `${hi} = Infinity;`],
-      );
-      out.emit(`${WITNESS} = ${saved};`);
-      // A count over no element of the answer names none, and where it
-      // breaks is what it read (a Dominosa square's barred sides).
-      return named ? { lo, hi, yes, no } : { lo, hi, yes: null, no: null };
-    }
-    if (agg !== null && (agg.fn === "min" || agg.fn === "max")) {
-      // The least or greatest of the terms of the members a completion may
-      // keep, `-1` where it may keep none: Range's view stops at the first
-      // square that may be shaded at the soonest, and at the first that
-      // surely is at the latest.
-      const min = agg.fn === "min";
-      const [mayLo, mayHi, sureLo, sureHi, any] = [
-        "_mlo",
-        "_mhi",
-        "_slo",
-        "_shi",
-        "_any",
-      ].map((p) => Out.fresh(p));
-      out.emit(`let ${lo} = -Infinity;`);
-      out.emit(`let ${hi} = Infinity;`);
-      out.emit(`let ${mayLo} = Infinity;`);
-      out.emit(`let ${mayHi} = -1;`);
-      out.emit(`let ${sureLo} = -1;`);
-      out.emit(`let ${sureHi} = Infinity;`);
-      // Whether any member is sure, which only the least reads.
-      if (min) out.emit(`let ${any} = false;`);
-      const last = agg.binders.at(-1);
-      const saved = Out.fresh("_wsv");
-      out.emit(`const ${saved}: readonly number[] | null = ${WITNESS};`);
-      this.stoppedOr(() => {
-        this.binders(agg.binders, scope, SURE, (sc, g) => {
+    if (agg !== null && (agg.fn === "count" || agg.fn === "sum"))
+      return this.countBounds(agg, scope, { lo, hi });
+    if (agg !== null && (agg.fn === "min" || agg.fn === "max"))
+      return this.extremeBounds(agg, scope, { lo, hi });
+    if (e.k === "size" && heldSet(e.of, scope, this.env))
+      return this.sizeBounds(e, scope, { lo, hi });
+    return (
+      this.stretchBounds(e, scope, { lo, hi }) ?? this.plainBounds(e, scope, { lo, hi })
+    );
+  }
+
+  /** The bounds on the definition the player's mark speaks of, narrowed
+   * to what the mark allows: a Tracks square marked track counts as track.
+   * `null` for any other term. */
+  private markedBounds(e0: Expr, scope: Scope): Bounds | null {
+    const { out, mark } = this;
+    if (
+      mark === null ||
+      e0.k !== "call" ||
+      e0.fn !== mark.def ||
+      e0.args.length !== 1 ||
+      scope.has(e0.fn)
+    )
+      return null;
+    const x = once(compileExpr(e0.args[0], scope, this.env, out), out).code;
+    const inner = this.bounds(inlined(e0, scope, this.env), scope);
+    this.readsMarks = true;
+    this.env.used.add("markRange");
+    const r = Out.fresh("_mr");
+    out.emit(
+      `const ${r} = markRange(${inner.lo}, ${inner.hi}, marks?.[${x}] ?? -1, (d) => _ofMark(${x}, d));`,
+    );
+    return { lo: `${r}[0]`, hi: `${r}[1]`, yes: inner.yes, no: inner.no };
+  }
+
+  /** The bounds on a count or a sum over the members a completion may keep. */
+  private countBounds(
+    agg: NonNullable<ReturnType<typeof lastFilterOut>>,
+    scope: Scope,
+    { lo, hi }: { readonly lo: string; readonly hi: string },
+  ): Bounds {
+    const { out } = this;
+    const yes = Out.fresh("_yes");
+    const no = Out.fresh("_no");
+    out.emit(`let ${lo} = 0;`);
+    out.emit(`let ${hi} = 0;`);
+    out.emit(`const ${yes}: number[] = [];`);
+    out.emit(`const ${no}: number[] = [];`);
+    // What its filters name is not where the count breaks: WordTrail's
+    // count of squares whose piece is a word's length.
+    const saved = Out.fresh("_wsv");
+    out.emit(`const ${saved}: readonly number[] | null = ${WITNESS};`);
+    let named = false;
+    this.stoppedOr(
+      () =>
+        this.binders(agg.binders, scope, SURE, (sc, g, names) => {
           const p = agg.where === null ? null : this.verdict(agg.where, sc);
           const sure = p === null ? g : Out.fresh("_s");
           if (p !== null)
             out.emit(
               `const ${sure}: number = ${g} === ${T} && ${p} === ${T} ? ${T} : ${g} === ${F} || ${p} === ${F} ? ${F} : ${U};`,
             );
-          out.open(`if (${sure} !== ${F}) {`);
-          const t = this.bounds(agg.term ?? nm(last?.name ?? ""), sc);
-          out.emit(`${mayLo} = Math.min(${mayLo}, ${t.lo});`);
-          out.emit(`${mayHi} = Math.max(${mayHi}, ${t.hi});`);
-          out.open(`if (${sure} === ${T}) {`);
-          if (min) out.emit(`${any} = true;`);
-          out.emit(`${sureLo} = Math.max(${sureLo}, ${t.lo});`);
-          out.emit(`${sureHi} = Math.min(${sureHi}, ${t.hi});`);
-          out.close();
-          out.close();
-        });
-        if (min) {
-          out.emit(`${lo} = ${any} ? ${mayLo} : -1;`);
-          out.emit(`${hi} = ${any} ? ${sureHi} : ${mayHi};`);
-        } else {
-          out.emit(`${lo} = ${sureLo};`);
-          out.emit(`${hi} = ${mayHi};`);
-        }
-      }, [`${lo} = -Infinity;`, `${hi} = Infinity;`]);
-      out.emit(`${WITNESS} = ${saved};`);
+          const el = names.at(-1);
+          if (agg.fn === "count") {
+            out.emit(`if (${sure} === ${T}) ${lo}++;`);
+            out.emit(`if (${sure} !== ${F}) ${hi}++;`);
+          } else {
+            if (agg.term === null) throw new CompileError("sum with no term");
+            const t = this.bounds(agg.term, sc);
+            out.open(`if (${sure} === ${T}) {`);
+            out.emit(`${lo} += ${t.lo};`);
+            out.emit(`${hi} += ${t.hi};`);
+            out.close(`} else if (${sure} === ${U}) {`);
+            out.emit(`${lo} += Math.min(0, ${t.lo});`);
+            out.emit(`${hi} += Math.max(0, ${t.hi});`);
+            out.emit("}");
+          }
+          if (el !== undefined) {
+            named = true;
+            out.emit(`if (${sure} === ${T}) ${yes}.push(${el});`);
+            out.emit(`else if (${sure} === ${F}) ${no}.push(${el});`);
+          }
+        }),
+      // A set it counts over that is itself undecided bounds nothing.
+      [`${lo} = -Infinity;`, `${hi} = Infinity;`],
+    );
+    out.emit(`${WITNESS} = ${saved};`);
+    // A count over no element of the answer names none, and where it
+    // breaks is what it read (a Dominosa square's barred sides).
+    return named ? { lo, hi, yes, no } : { lo, hi, yes: null, no: null };
+  }
+
+  /** The bounds on the least or greatest term of the members a completion
+   * may keep. */
+  private extremeBounds(
+    agg: NonNullable<ReturnType<typeof lastFilterOut>>,
+    scope: Scope,
+    { lo, hi }: { readonly lo: string; readonly hi: string },
+  ): Bounds {
+    const { out } = this;
+    // The least or greatest of the terms of the members a completion may
+    // keep, `-1` where it may keep none: Range's view stops at the first
+    // square that may be shaded at the soonest, and at the first that
+    // surely is at the latest.
+    const min = agg.fn === "min";
+    const [mayLo, mayHi, sureLo, sureHi, any] = [
+      "_mlo",
+      "_mhi",
+      "_slo",
+      "_shi",
+      "_any",
+    ].map((p) => Out.fresh(p));
+    out.emit(`let ${lo} = -Infinity;`);
+    out.emit(`let ${hi} = Infinity;`);
+    out.emit(`let ${mayLo} = Infinity;`);
+    out.emit(`let ${mayHi} = -1;`);
+    out.emit(`let ${sureLo} = -1;`);
+    out.emit(`let ${sureHi} = Infinity;`);
+    // Whether any member is sure, which only the least reads.
+    if (min) out.emit(`let ${any} = false;`);
+    const last = agg.binders.at(-1);
+    const saved = Out.fresh("_wsv");
+    out.emit(`const ${saved}: readonly number[] | null = ${WITNESS};`);
+    this.stoppedOr(() => {
+      this.binders(agg.binders, scope, SURE, (sc, g) => {
+        const p = agg.where === null ? null : this.verdict(agg.where, sc);
+        const sure = p === null ? g : Out.fresh("_s");
+        if (p !== null)
+          out.emit(
+            `const ${sure}: number = ${g} === ${T} && ${p} === ${T} ? ${T} : ${g} === ${F} || ${p} === ${F} ? ${F} : ${U};`,
+          );
+        out.open(`if (${sure} !== ${F}) {`);
+        const t = this.bounds(agg.term ?? nm(last?.name ?? ""), sc);
+        out.emit(`${mayLo} = Math.min(${mayLo}, ${t.lo});`);
+        out.emit(`${mayHi} = Math.max(${mayHi}, ${t.hi});`);
+        out.open(`if (${sure} === ${T}) {`);
+        if (min) out.emit(`${any} = true;`);
+        out.emit(`${sureLo} = Math.max(${sureLo}, ${t.lo});`);
+        out.emit(`${sureHi} = Math.min(${sureHi}, ${t.hi});`);
+        out.close();
+        out.close();
+      });
+      if (min) {
+        out.emit(`${lo} = ${any} ? ${mayLo} : -1;`);
+        out.emit(`${hi} = ${any} ? ${sureHi} : ${mayHi};`);
+      } else {
+        out.emit(`${lo} = ${sureLo};`);
+        out.emit(`${hi} = ${mayHi};`);
+      }
+    }, [`${lo} = -Infinity;`, `${hi} = Infinity;`]);
+    out.emit(`${WITNESS} = ${saved};`);
+    return { lo, hi, yes: null, no: null };
+  }
+
+  /** The bounds on the size of a set {@link heldSet} reads. */
+  private sizeBounds(
+    e: Extract<Expr, { k: "size" }>,
+    scope: Scope,
+    { lo, hi }: { readonly lo: string; readonly hi: string },
+  ): Bounds {
+    const { out } = this;
+    // A set holds its sure members at least and its possible ones at most.
+    const [must, may, whole] = this.members(e.of, scope);
+    out.emit(`const ${lo} = ${must}.length;`);
+    out.emit(`const ${hi} = ${whole} ? ${may}.length : Infinity;`);
+    if (throughSet(inlined(e.of, scope, this.env), scope, this.env) === null)
       return { lo, hi, yes: null, no: null };
-    }
-    if (e.k === "size" && heldSet(e.of, scope, this.env)) {
-      // A set holds its sure members at least and its possible ones at most.
-      const [must, may, whole] = this.members(e.of, scope);
-      out.emit(`const ${lo} = ${must}.length;`);
-      out.emit(`const ${hi} = ${whole} ? ${may}.length : Infinity;`);
-      if (throughSet(inlined(e.of, scope, this.env), scope, this.env) === null)
-        return { lo, hi, yes: null, no: null };
-      // A region too big is named by its sure squares, one too small by its
-      // possible ones; where the answer is on the edges, by the edges round
-      // them: Palisade's region outlined.
-      if (this.env.answerSort !== "edge") return { lo, hi, yes: must, no: may };
-      this.env.used.add("rimEdges");
-      return { lo, hi, yes: `rimEdges(sp, ${must})`, no: `rimEdges(sp, ${may})` };
-    }
+    // A region too big is named by its sure squares, one too small by its
+    // possible ones; where the answer is on the edges, by the edges round
+    // them: Palisade's region outlined.
+    if (this.env.answerSort !== "edge") return { lo, hi, yes: must, no: may };
+    this.env.used.add("rimEdges");
+    return { lo, hi, yes: `rimEdges(sp, ${must})`, no: `rimEdges(sp, ${may})` };
+  }
+
+  /** The bounds on a stretch of a set along a line; `null` where `e` is none
+   * or its set is not read as sure and possible members. */
+  private stretchBounds(
+    e: Expr,
+    scope: Scope,
+    { lo, hi }: { readonly lo: string; readonly hi: string },
+  ): Bounds | null {
+    const { out } = this;
     const run = stretchOf(e, scope, this.env);
     const sides = run === null ? null : this.sureAndMaybe(run[2], scope);
-    if (run !== null && sides !== null) {
-      // A stretch only grows as its set does: Bricks' run of three is three
-      // once three bricks sit in a row, whatever squares are still open.
-      const [must, may, whole] = sides;
-      const L = compileExpr(run[0], scope, this.env, out).code;
-      const c = compileExpr(run[1], scope, this.env, out).code;
-      this.env.used.add("stretch");
-      out.emit(`const ${lo} = stretch(sp.lineCells[${L}], ${c}, ${must}).length;`);
-      out.emit(
-        `const ${hi} = ${whole} ? stretch(sp.lineCells[${L}], ${c}, ${may}).length : Infinity;`,
-      );
-      return { lo, hi, yes: null, no: null };
-    }
+    if (run === null || sides === null) return null;
+    // A stretch only grows as its set does: Bricks' run of three is three
+    // once three bricks sit in a row, whatever squares are still open.
+    const [must, may, whole] = sides;
+    const L = compileExpr(run[0], scope, this.env, out).code;
+    const c = compileExpr(run[1], scope, this.env, out).code;
+    this.env.used.add("stretch");
+    out.emit(`const ${lo} = stretch(sp.lineCells[${L}], ${c}, ${must}).length;`);
+    out.emit(
+      `const ${hi} = ${whole} ? stretch(sp.lineCells[${L}], ${c}, ${may}).length : Infinity;`,
+    );
+    return { lo, hi, yes: null, no: null };
+  }
+
+  /** The bounds on any other term: an undecided element's value by its
+   * domain, and else the term's value once it is decided. */
+  private plainBounds(
+    e: Expr,
+    scope: Scope,
+    { lo, hi }: { readonly lo: string; readonly hi: string },
+  ): Bounds {
+    const { out } = this;
     out.emit(`let ${lo} = -Infinity;`);
     out.emit(`let ${hi} = Infinity;`);
     out.open("try {");

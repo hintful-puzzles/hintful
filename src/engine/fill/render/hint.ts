@@ -290,6 +290,88 @@ function stripedLineOf(stripes: readonly MarkCell[], w: number, h: number): numb
   return -1;
 }
 
+/** The notes the step strikes, where the board keeps notes, and those it
+ * rings, where it rings them. */
+function markNotes<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  ds: FillDrawState,
+  marks: ReturnType<typeof stepMarks>,
+  w: number,
+): void {
+  if (cx.notes)
+    ds.struck.pack(
+      marks,
+      (x, y) => y * w + x,
+      (m) => 1 << m.n,
+    );
+  if (cx.ringsNotes) {
+    ds.ringedNotes.clear();
+    for (const m of marks.of("ring", NOTE))
+      ds.ringedNotes.struck[m.y * w + m.x] |= 1 << m.n;
+  }
+}
+
+/** The numbers a step reasons from, `named`, circled in `hintWord`, and the
+ * block each counts outlined whole. */
+function markNamedNumbers<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  lay: CellLayout,
+  state: FillBoard<C>,
+  named: readonly MarkCell[],
+  hintWord: Int32Array,
+): void {
+  const { w } = state;
+  const sp = spaceOf(cx.module, state);
+  for (const c of named) {
+    const at = c.y * w + c.x;
+    const { kind } = cx.numberAt(state, at) as { kind: keyof C & string };
+    hintWord[at] |= HINT_NUMBER;
+    // On an answer on the edges a number counts edges, not cells: the
+    // circle round it is all its mark.
+    if (cx.onEdges) continue;
+    // A hexagon's corners are no cells a number counts on the board.
+    const cells = (cx.clueCells[kind] ?? (() => []))(sp, at).filter((d) =>
+      lay.m.drawn(state, d % w, Math.floor(d / w)),
+    );
+    const block = new MarkOutlines(
+      [],
+      cells.map((d) => ({ x: d % w, y: Math.floor(d / w) })),
+      lay.m.sides,
+    );
+    for (const d of cells)
+      hintWord[d] |= block.evidenceSides(d % w, Math.floor(d / w)) << BLOCK_SHIFT;
+  }
+}
+
+/** The edges and the clues at centers a step reasons from, drawn in the
+ * outline's color, the line on its tiles and the halo after them; on a board
+ * of ties (`tying`) its sides are ties, drawn apart. */
+function markOutlinedSides<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  state: FillBoard<C>,
+  marks: ReturnType<typeof stepMarks>,
+  tying: boolean,
+  hintWord: Int32Array,
+): void {
+  const { w } = state;
+  if (!tying && marksSort(cx.module, "edge"))
+    for (const e of marks.of("outline", SIDE)) {
+      const [a, b] = squaresOfEdge(e);
+      const d = dirTo(w, a.y * w + a.x, b.y * w + b.x);
+      hintWord[a.y * w + a.x] |= 1 << (HINT_SIDE_SHIFT + d);
+      hintWord[b.y * w + b.x] |= 1 << (HINT_SIDE_SHIFT + ((d + 2) % 4));
+    }
+  const outlinedCenters = marksSort(cx.module, "center")
+    ? marks.of("outline", CENTER)
+    : [];
+  if (outlinedCenters.length > 0) {
+    const sp = spaceOf(cx.module, state);
+    for (const { x, y } of outlinedCenters)
+      for (const c of sp.centerCells[(y - 1) * (2 * w - 1) + x - 1])
+        hintWord[c] |= HINT_CENTER;
+  }
+}
+
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
 export function hintPass<C extends Clues<C>>(
@@ -305,18 +387,7 @@ export function hintPass<C extends Clues<C>>(
   const { w, h } = state;
   // A refusal over a dead end marks its cause as a step marks its premise.
   const marks = stepMarks(hint ?? deadEnd);
-  // The notes the step strikes, where the board keeps notes.
-  if (cx.notes)
-    ds.struck.pack(
-      marks,
-      (x, y) => y * w + x,
-      (m) => 1 << m.n,
-    );
-  if (cx.ringsNotes) {
-    ds.ringedNotes.clear();
-    for (const m of marks.of("ring", NOTE))
-      ds.ringedNotes.struck[m.y * w + m.x] |= 1 << m.n;
-  }
+  markNotes(cx, ds, marks, w);
   const byReading = (cells: readonly MarkCell[]): MarkCell[] =>
     [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
   // A clue at a slot is outlined in its margin, and a record of a clue at the
@@ -370,28 +441,7 @@ export function hintPass<C extends Clues<C>>(
     hintWord[l.cell] |= 1 << (HINT_LINK_SHIFT + d);
     hintWord[l.to] |= 1 << (HINT_LINK_SHIFT + ((d + 2) % 4));
   }
-  if (named.length > 0) {
-    const sp = spaceOf(cx.module, state);
-    for (const c of named) {
-      const at = c.y * w + c.x;
-      const { kind } = cx.numberAt(state, at) as { kind: keyof C & string };
-      hintWord[at] |= HINT_NUMBER;
-      // On an answer on the edges a number counts edges, not cells: the
-      // circle round it is all its mark.
-      if (cx.onEdges) continue;
-      // A hexagon's corners are no cells a number counts on the board.
-      const cells = (clueCells[kind] ?? (() => []))(sp, at).filter((d) =>
-        lay.m.drawn(state, d % w, Math.floor(d / w)),
-      );
-      const block = new MarkOutlines(
-        [],
-        cells.map((d) => ({ x: d % w, y: Math.floor(d / w) })),
-        lay.m.sides,
-      );
-      for (const d of cells)
-        hintWord[d] |= block.evidenceSides(d % w, Math.floor(d / w)) << BLOCK_SHIFT;
-    }
-  }
+  if (named.length > 0) markNamedNumbers(cx, lay, state, named, hintWord);
   // A ring round a raised value goes round its top, where its numeral is.
   const ringedAt = new Set(targets.map((c) => c.y * w + c.x));
   const markStyle: HintMarkStyle = {
@@ -431,24 +481,7 @@ export function hintPass<C extends Clues<C>>(
           .map((p) => elementAtPoint(spaceOf(cx.module, state), p))
       : [],
   );
-  // The edges and the clues at centers it reasons from, drawn in the
-  // outline's color, the line on its tiles and the halo after them.
-  if (!tying && marksSort(cx.module, "edge"))
-    for (const e of marks.of("outline", SIDE)) {
-      const [a, b] = squaresOfEdge(e);
-      const d = dirTo(w, a.y * w + a.x, b.y * w + b.x);
-      hintWord[a.y * w + a.x] |= 1 << (HINT_SIDE_SHIFT + d);
-      hintWord[b.y * w + b.x] |= 1 << (HINT_SIDE_SHIFT + ((d + 2) % 4));
-    }
-  const outlinedCenters = marksSort(cx.module, "center")
-    ? marks.of("outline", CENTER)
-    : [];
-  if (outlinedCenters.length > 0) {
-    const sp = spaceOf(cx.module, state);
-    for (const { x, y } of outlinedCenters)
-      for (const c of sp.centerCells[(y - 1) * (2 * w - 1) + x - 1])
-        hintWord[c] |= HINT_CENTER;
-  }
+  markOutlinedSides(cx, state, marks, tying, hintWord);
   const stripes = marks.of("stripes", CELL).filter(onGrid);
   for (const p of stripes) hintWord[p.y * w + p.x] |= HINT_LINE;
   return {

@@ -219,18 +219,8 @@ export function describedEdgeHint<
   spec: EdgeHintSpec<State, Move, H, Marked, Ctx, Says, Ring, Elem, Supplied>,
 ): DescribedEdgeHint<State, Move, H, Kind> {
   type Step = HintStep<Move, H, Kind>;
-  type Say = (spoken: unknown, marked: Marked, state: State) => Sentence;
-  const { say } = spec;
   const stated = spec.stated ?? {};
-  // A technique is stated or overridden, never both.
-  if (typeof say === "object")
-    for (const id of Object.keys(say))
-      if (Object.keys(stated).some((k) => k === id || k.startsWith(`${id}.`)))
-        throw new Error(`${spec.name}: ${id} is both stated and overridden`);
-  const sayOf = (technique: string): Say | null =>
-    typeof say === "function"
-      ? (say as Say)
-      : ((say as unknown as Record<string, Say> | undefined)?.[technique] ?? null);
+  const sayOf = sayerOf<State, Marked>(spec.name, spec.say, stated);
   const plan = spec.plan ?? DEFAULT_PLAN;
 
   /** The steps the ladder makes from `state` at tier `cap`, or the refusal
@@ -242,38 +232,9 @@ export function describedEdgeHint<
     cap: number,
     judging?: Judging,
   ): Step[] | "contradiction" | "clash" => {
-    const walked = spec.walk(state, cap);
-    if (walked === null) return "clash";
-    const { marks: m, entries, ctx } = walked;
-    m.budget = stepBudget(spec.name);
-    const walk = ladderWalk(
-      m,
-      entries,
-      { [TIERS]: cap },
-      (taken) => {
-        const { marks } = spokenOf<SaysOf>(taken).says;
-        return [
-          ...(marks.reads ?? []),
-          ...(marks.outline ?? []),
-          ...(spec.reads?.(taken, ctx) ?? []),
-        ];
-      },
-      {
-        ...(spec.writes === undefined
-          ? {}
-          : { writes: (taken: Taken) => spec.writes?.(taken, ctx) ?? [] }),
-        ...(judging ? { aim: judging.aim } : {}),
-      },
-    );
-    if (judging) {
-      judging.traced = walk.trace(() => {
-        const again = spec.walk(state, cap)?.marks ?? m;
-        again.budget = stepBudget(spec.name);
-        return again;
-      });
-      const { holds } = spec;
-      if (holds) judging.holds = (marks, fact) => holds(marks, ctx, fact);
-    }
+    const started = startWalk(spec, state, cap, judging);
+    if (started === null) return "clash";
+    const { m, ctx, walk } = started;
     const steps: Step[] = [];
     while (judging ? !judging.done(m) : steps.length < plan && !spec.done?.(m, ctx)) {
       if (spec.settle?.(m, ctx) === false) return "contradiction";
@@ -302,87 +263,39 @@ export function describedEdgeHint<
             Record<string, (marked: Marked, state: State, terms: object) => SuppliedOf>
           >
         | undefined;
-      /** What a stated sentence reads of leg `leg`, which marks `marked`. */
-      const contextOf = (marked: Marked, leg: number): StatedContext<Elem, Ring> => {
-        const ring = (spec.ring as NonNullable<typeof spec.ring>)(marked);
-        const own = hooks?.[technique]?.(marked, state, says.terms) ?? {};
+      const firing: StatedFiring<State, Marked, Elem, Ring> = {
+        spec,
+        state,
+        says,
+        supplied: (marked) => hooks?.[technique]?.(marked, state, says.terms) ?? {},
         // Whether the firing decides more than one element: it has several
         // legs, or its one leg rings several.
-        const several =
+        several: () =>
           legs.length > 1 ||
-          (spec.ring as NonNullable<typeof spec.ring>)(legs[0].marked).length > 1;
-        const { kind, at: pointOf } =
-          spec.elements ??
-          (() => {
-            const w = (spec.width as NonNullable<typeof spec.width>)(state);
-            return {
-              kind: CELL as unknown as MarkKind<Elem>,
-              at: (c: number) => ({ x: c % w, y: Math.floor(c / w) }) as Elem,
-            };
-          })();
-        const { ringKind, shows } = spec;
-        return {
-          kind,
-          ...(ringKind === undefined
-            ? {}
-            : {
-                ringKind: typeof ringKind === "function" ? ringKind(marked) : ringKind,
-              }),
-          ...(shows === undefined ? {} : { shows: (e: Elem) => shows(state, e) }),
-          ...(spec.ringNoun === undefined ? {} : { ringNoun: spec.ringNoun }),
-          at: (index) => pointOf(index, state),
-          ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
-          ...(spec.termAt === undefined
-            ? {}
-            : {
-                termAt: Object.fromEntries(
-                  Object.entries(spec.termAt).map(([name, at]) => [
-                    name,
-                    (index: number) => at(index, state),
-                  ]),
-                ),
-              }),
-          ring,
-          marks: {
-            outline: (own.marks?.outline ?? says.marks.outline ?? []).map((i) =>
-              pointOf(i, state),
-            ),
-            stripes: (own.marks?.stripes ?? says.marks.stripes ?? []).map((i) =>
-              pointOf(i, state),
-            ),
-          },
-          terms: {
-            ...(says.terms as Record<string, unknown>),
-            ...Object.fromEntries(
-              (stated[rung]?.several ?? []).map((n) => [n, several]),
-            ),
-            ...own.terms,
-          },
-          value: (n) => spec.value?.(n, state) ?? String(n),
-          later: leg > 0,
-        };
+          (spec.ring as NonNullable<typeof spec.ring>)(legs[0].marked).length > 1,
+        severalTerms: stated[rung]?.several ?? [],
       };
       legs.forEach(({ move, highlights, marked, reference }, leg) => {
-        let words: Sentence;
-        if (clauses !== undefined) {
-          const cx = contextOf(marked, leg);
-          words = statedSentence(clauses, cx);
-        } else
-          words = (
-            sayOf(technique) ??
-            (() => {
-              throw new Error(`${spec.name}: ${rung} is neither stated nor overridden`);
-            })
-          )(
-            {
-              terms: says.terms,
-              arm: says.arm,
-              outline: says.marks.outline ?? [],
-              stripes: says.marks.stripes ?? [],
-            },
-            marked,
-            state,
-          );
+        const words =
+          clauses !== undefined
+            ? statedSentence(clauses, statedContext(firing, marked, leg))
+            : (
+                sayOf(technique) ??
+                (() => {
+                  throw new Error(
+                    `${spec.name}: ${rung} is neither stated nor overridden`,
+                  );
+                })
+              )(
+                {
+                  terms: says.terms,
+                  arm: says.arm,
+                  outline: says.marks.outline ?? [],
+                  stripes: says.marks.stripes ?? [],
+                },
+                marked,
+                state,
+              );
         steps.push({
           move,
           rung,
@@ -437,4 +350,167 @@ export function describedEdgeHint<
   };
 
   return { plan: hint, judgeMove };
+}
+
+/** A game's override of a technique's words. */
+type Say<State, Marked> = (spoken: unknown, marked: Marked, state: State) => Sentence;
+
+/** The override of each technique's words `say` gives, refused where a
+ * technique is both stated and overridden. */
+function sayerOf<State, Marked>(
+  name: string,
+  say: unknown,
+  stated: Readonly<Record<string, unknown>>,
+): (technique: string) => Say<State, Marked> | null {
+  if (typeof say === "object" && say !== null)
+    for (const id of Object.keys(say))
+      if (Object.keys(stated).some((k) => k === id || k.startsWith(`${id}.`)))
+        throw new Error(`${name}: ${id} is both stated and overridden`);
+  return (technique) =>
+    typeof say === "function"
+      ? (say as Say<State, Marked>)
+      : ((say as Record<string, Say<State, Marked>> | undefined)?.[technique] ?? null);
+}
+
+/** The hooks of a game's spec its walk is made from. */
+type WalkHooks<State, Ctx> = Pick<
+  EdgeHintSpec<State, unknown, unknown, unknown, Ctx, Record<never, never>>,
+  "name" | "walk" | "reads" | "writes" | "holds"
+>;
+
+/** The walk of the ladder from `state` at tier `cap`, its marks and what the
+ * game reads its firings by; `null` where the player's marks clash. Judging a
+ * move, the walk is aimed at its facts and traced. */
+function startWalk<State, Ctx>(
+  spec: WalkHooks<State, Ctx>,
+  state: State,
+  cap: number,
+  judging?: Judging,
+): { m: CellMarks; ctx: Ctx; walk: ReturnType<typeof ladderWalk> } | null {
+  const walked = spec.walk(state, cap);
+  if (walked === null) return null;
+  const { marks: m, entries, ctx } = walked;
+  m.budget = stepBudget(spec.name);
+  const walk = ladderWalk(
+    m,
+    entries,
+    { [TIERS]: cap },
+    (taken) => {
+      const { marks } = spokenOf<SaysOf>(taken).says;
+      return [
+        ...(marks.reads ?? []),
+        ...(marks.outline ?? []),
+        ...(spec.reads?.(taken, ctx) ?? []),
+      ];
+    },
+    {
+      ...(spec.writes === undefined
+        ? {}
+        : { writes: (taken: Taken) => spec.writes?.(taken, ctx) ?? [] }),
+      ...(judging ? { aim: judging.aim } : {}),
+    },
+  );
+  if (judging) {
+    judging.traced = walk.trace(() => {
+      const again = spec.walk(state, cap)?.marks ?? m;
+      again.budget = stepBudget(spec.name);
+      return again;
+    });
+    const { holds } = spec;
+    if (holds) judging.holds = (marks, fact) => holds(marks, ctx, fact);
+  }
+  return { m, ctx, walk };
+}
+
+/** The hooks of a game's spec a stated sentence reads. */
+type StatedHooks<State, Marked, Elem, Ring> = Pick<
+  EdgeHintSpec<
+    State,
+    unknown,
+    unknown,
+    Marked,
+    unknown,
+    Record<never, never>,
+    Ring,
+    Elem
+  >,
+  | "ring"
+  | "width"
+  | "elements"
+  | "termKinds"
+  | "termAt"
+  | "value"
+  | "shows"
+  | "ringKind"
+  | "ringNoun"
+>;
+
+/** A firing a stated sentence is said of: the spec's hooks, the state, what
+ * the firing says, what the game supplies of a leg, whether it decides
+ * several elements, and the terms that say so. */
+interface StatedFiring<State, Marked, Elem, Ring> {
+  readonly spec: StatedHooks<State, Marked, Elem, Ring>;
+  readonly state: State;
+  readonly says: SaysOf;
+  readonly supplied: (marked: Marked) => SuppliedOf;
+  readonly several: () => boolean;
+  readonly severalTerms: readonly string[];
+}
+
+/** What a stated sentence reads of leg `leg`, which marks `marked`. */
+function statedContext<State, Marked, Elem, Ring>(
+  firing: StatedFiring<State, Marked, Elem, Ring>,
+  marked: Marked,
+  leg: number,
+): StatedContext<Elem, Ring> {
+  const { spec, state, says } = firing;
+  const ring = (spec.ring as NonNullable<typeof spec.ring>)(marked);
+  const own = firing.supplied(marked);
+  const several = firing.several();
+  const { kind, at: pointOf } =
+    spec.elements ??
+    (() => {
+      const w = (spec.width as NonNullable<typeof spec.width>)(state);
+      return {
+        kind: CELL as unknown as MarkKind<Elem>,
+        at: (c: number) => ({ x: c % w, y: Math.floor(c / w) }) as Elem,
+      };
+    })();
+  const { ringKind, shows, termAt } = spec;
+  return {
+    kind,
+    ...(ringKind === undefined
+      ? {}
+      : { ringKind: typeof ringKind === "function" ? ringKind(marked) : ringKind }),
+    ...(shows === undefined ? {} : { shows: (e: Elem) => shows(state, e) }),
+    ...(spec.ringNoun === undefined ? {} : { ringNoun: spec.ringNoun }),
+    at: (index) => pointOf(index, state),
+    ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
+    ...(termAt === undefined
+      ? {}
+      : {
+          termAt: Object.fromEntries(
+            Object.entries(termAt).map(([name, at]) => [
+              name,
+              (index: number) => at(index, state),
+            ]),
+          ),
+        }),
+    ring,
+    marks: {
+      outline: (own.marks?.outline ?? says.marks.outline ?? []).map((i) =>
+        pointOf(i, state),
+      ),
+      stripes: (own.marks?.stripes ?? says.marks.stripes ?? []).map((i) =>
+        pointOf(i, state),
+      ),
+    },
+    terms: {
+      ...(says.terms as Record<string, unknown>),
+      ...Object.fromEntries(firing.severalTerms.map((n) => [n, several])),
+      ...own.terms,
+    },
+    value: (n) => spec.value?.(n, state) ?? String(n),
+    later: leg > 0,
+  };
 }

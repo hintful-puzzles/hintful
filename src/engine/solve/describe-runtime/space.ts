@@ -430,9 +430,56 @@ function gridSpace(
   boxCells: readonly (readonly number[])[],
   king: boolean,
 ): GridSpace {
-  const n = w * h;
+  const cells = Array.from({ length: w * h }, (_, c) => c);
+  const { latin, ...units } = gridUnits(unitNames, w, h, boxCells);
+  const { lineCells, unitsOf } = units;
+  const near = gridNeighbors(w, h, units.boxes, lineCells);
+  const { adj4, adj8, peers } = near;
+  const edges = gridEdges(w, h, king, adj4, adj8);
+  if (!latin) {
+    for (const c of cells)
+      peers[c] = cells.filter(
+        (k) => k !== c && unitsOf[k].some((L) => unitsOf[c].includes(L)),
+      );
+  }
+  return {
+    w,
+    h,
+    cells,
+    ...units,
+    ...near,
+    ...edges,
+    king,
+    edgeAdj: king ? adj8 : adj4,
+    cellEdges: king ? edges.adj8Edges : edges.adj4Edges,
+    ...gridSight(w, h, lineCells),
+    ...gridCorners(w, h, cells),
+    tiling: false,
+    faces: [],
+    faceCells: [],
+    faceEdges: [],
+    faceAngles: [],
+    edgeFaces: [],
+    angles: [],
+    angleEdges: [],
+    angleCell: new Int32Array(0),
+    cellAngles: [],
+  };
+}
+
+/** A grid's units by name: its rows, then its columns, then its boxes, then
+ * its two diagonals where it has them, each unit's cells, and the units each
+ * cell is in. */
+function gridUnits(
+  unitNames: readonly string[],
+  w: number,
+  h: number,
+  boxCells: readonly (readonly number[])[],
+): Pick<
+  GridSpace,
+  "rows" | "cols" | "lines" | "boxes" | "diagonals" | "units" | "unitsOf" | "lineCells"
+> & { readonly latin: boolean } {
   const hasDiagonals = unitNames.includes("diagonals");
-  const cells = Array.from({ length: n }, (_, c) => c);
   const rows = Array.from({ length: h }, (_, y) => y);
   const cols = Array.from({ length: w }, (_, x) => h + x);
   const lines = [...rows, ...cols];
@@ -458,10 +505,26 @@ function gridSpace(
     ["diagonals", diagonals],
   ]);
   const units = unitNames.flatMap((u) => named.get(u) ?? boxes);
-  const unitsOf = cells.map((c) => units.filter((L) => lineCells[L].includes(c)));
+  const unitsOf = Array.from({ length: w * h }, (_, c) =>
+    units.filter((L) => lineCells[L].includes(c)),
+  );
   // The Latin engine has always visited a cell's peers row and column
   // interleaved.
   const latin = units.length === lines.length && lines.every((L) => units.includes(L));
+  return { rows, cols, lines, boxes, diagonals, units, unitsOf, lineCells, latin };
+}
+
+/** Each cell's row, column and box, its Latin peers, and its side and
+ * king's-move neighbors. */
+function gridNeighbors(
+  w: number,
+  h: number,
+  boxes: readonly number[],
+  lineCells: readonly (readonly number[])[],
+): Pick<GridSpace, "rowOf" | "colOf" | "boxOf" | "peers" | "adj4" | "adj8"> & {
+  readonly peers: number[][];
+} {
+  const n = w * h;
   const rowOf = new Int32Array(n);
   const colOf = new Int32Array(n);
   const boxOf = new Int32Array(n).fill(-1);
@@ -469,11 +532,6 @@ function gridSpace(
   const peers: number[][] = [];
   const adj4: number[][] = [];
   const adj8: number[][] = [];
-  const right = new Int32Array(n).fill(-1);
-  const down = new Int32Array(n).fill(-1);
-  const downLeft = new Int32Array(n).fill(-1);
-  const downRight = new Int32Array(n).fill(-1);
-  const ends: number[] = [];
   for (let c = 0; c < n; c++) {
     const x = c % w;
     const y = (c / w) | 0;
@@ -482,22 +540,40 @@ function gridSpace(
     peers.push(peersOf(x, y, w, h));
     adj4.push(sidesOf(c, x, y, w, h));
     adj8.push(ringOf(x, y, w, h));
-    if (x + 1 < w) {
-      right[c] = ends.length / 2;
-      ends.push(c, c + 1);
-    }
-    if (king && y + 1 < h && x > 0) {
-      downLeft[c] = ends.length / 2;
-      ends.push(c, c + w - 1);
-    }
-    if (y + 1 < h) {
-      down[c] = ends.length / 2;
-      ends.push(c, c + w);
-    }
-    if (king && y + 1 < h && x + 1 < w) {
-      downRight[c] = ends.length / 2;
-      ends.push(c, c + w + 1);
-    }
+  }
+  return { rowOf, colOf, boxOf, peers, adj4, adj8 };
+}
+
+/** The edges between neighboring cells, a cell's to the right, down-left,
+ * down and down-right in turn (the diagonals on a `king` grid only), and the
+ * edge between two cells. */
+function gridEdges(
+  w: number,
+  h: number,
+  king: boolean,
+  adj4: readonly (readonly number[])[],
+  adj8: readonly (readonly number[])[],
+): Pick<
+  GridSpace,
+  "adj4Edges" | "adj8Edges" | "edgeEnds" | "edges" | "crossing" | "edgeOf"
+> {
+  const n = w * h;
+  const right = new Int32Array(n).fill(-1);
+  const down = new Int32Array(n).fill(-1);
+  const downLeft = new Int32Array(n).fill(-1);
+  const downRight = new Int32Array(n).fill(-1);
+  const ends: number[] = [];
+  const add = (to: Int32Array, c: number, q: number) => {
+    to[c] = ends.length / 2;
+    ends.push(c, q);
+  };
+  for (let c = 0; c < n; c++) {
+    const x = c % w;
+    const y = (c / w) | 0;
+    if (x + 1 < w) add(right, c, c + 1);
+    if (king && y + 1 < h && x > 0) add(downLeft, c, c + w - 1);
+    if (y + 1 < h) add(down, c, c + w);
+    if (king && y + 1 < h && x + 1 < w) add(downRight, c, c + w + 1);
   }
   // `right` holds -1 at a row's end, and a grid one square wide has its
   // squares below one another 1 apart, so `w` is tried first.
@@ -522,14 +598,29 @@ function gridSpace(
         return dx === -1 ? downLeft[lo] : -1;
       }
     : square;
-  const adj4Edges = adj4.map((around, c) => around.map((q) => edgeOf(c, q)));
-  const adj8Edges = adj8.map((around, c) => around.map((q) => edgeOf(c, q)));
   const crossing = new Int32Array(ends.length / 2).fill(-1);
   for (let c = 0; c < n; c++) {
     if (downRight[c] < 0) continue;
     crossing[downRight[c]] = downLeft[c + 1];
     crossing[downLeft[c + 1]] = downRight[c];
   }
+  return {
+    adj4Edges: adj4.map((around, c) => around.map((q) => edgeOf(c, q))),
+    adj8Edges: adj8.map((around, c) => around.map((q) => edgeOf(c, q))),
+    edgeEnds: Int32Array.from(ends),
+    edges: Array.from({ length: ends.length / 2 }, (_, e) => e),
+    crossing,
+    edgeOf,
+  };
+}
+
+/** The lines of sight in from the border: down each column, up each, then
+ * right along each row and left along each, and each one's opposite. */
+function gridSight(
+  w: number,
+  h: number,
+  lineCells: readonly (readonly number[])[],
+): Pick<GridSpace, "slots" | "sight" | "opposite"> {
   const colCells = lineCells.slice(h);
   const rowCells = lineCells.slice(0, h);
   const sight = [
@@ -538,6 +629,29 @@ function gridSpace(
     ...rowCells,
     ...rowCells.map((cs) => cs.toReversed()),
   ];
+  const opposite = Int32Array.from(sight, (_, s) =>
+    s < 2 * w ? (s < w ? s + w : s - w) : s < 2 * w + h ? s + h : s - h,
+  );
+  return { slots: sight.map((_, s) => s), sight, opposite };
+}
+
+/** The grid's inner corners, its points (corners with the border's), and
+ * the centers of its half grid, each with the cells round it. */
+function gridCorners(
+  w: number,
+  h: number,
+  cells: readonly number[],
+): Pick<
+  GridSpace,
+  | "corners"
+  | "cornerCells"
+  | "cellCorners"
+  | "points"
+  | "pointCells"
+  | "cellPoints"
+  | "centers"
+  | "centerCells"
+> {
   const cw = w - 1;
   const corners = Array.from({ length: cw * (h - 1) }, (_, k) => k);
   const cornerCells = corners.map((k) => {
@@ -582,45 +696,7 @@ function gridSpace(
       for (const x of X & 1 ? [(X - 1) / 2] : [X / 2 - 1, X / 2]) out.push(y * w + x);
     return out;
   });
-  const opposite = Int32Array.from(sight, (_, s) =>
-    s < 2 * w ? (s < w ? s + w : s - w) : s < 2 * w + h ? s + h : s - h,
-  );
-  if (!latin) {
-    for (const c of cells)
-      peers[c] = cells.filter(
-        (k) => k !== c && unitsOf[k].some((L) => unitsOf[c].includes(L)),
-      );
-  }
   return {
-    w,
-    h,
-    cells,
-    rows,
-    cols,
-    lines,
-    boxes,
-    diagonals,
-    units,
-    unitsOf,
-    lineCells,
-    rowOf,
-    colOf,
-    boxOf,
-    peers,
-    adj4,
-    adj4Edges,
-    adj8,
-    adj8Edges,
-    king,
-    edgeAdj: king ? adj8 : adj4,
-    cellEdges: king ? adj8Edges : adj4Edges,
-    edgeEnds: Int32Array.from(ends),
-    edges: Array.from({ length: ends.length / 2 }, (_, e) => e),
-    crossing,
-    edgeOf,
-    slots: sight.map((_, s) => s),
-    sight,
-    opposite,
     corners,
     cornerCells,
     cellCorners,
@@ -629,16 +705,6 @@ function gridSpace(
     cellPoints,
     centers,
     centerCells,
-    tiling: false,
-    faces: [],
-    faceCells: [],
-    faceEdges: [],
-    faceAngles: [],
-    edgeFaces: [],
-    angles: [],
-    angleEdges: [],
-    angleCell: new Int32Array(0),
-    cellAngles: [],
   };
 }
 

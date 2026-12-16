@@ -500,6 +500,68 @@ function stepOf<C>(
 const turnTo = (from: number, to: number): number =>
   anticlockwise(from) === to ? 1 : clockwise(from) === to ? -1 : 2;
 
+/** What a turning hint's steps are told into: the facts, the voice, the
+ * squares as the steps so far leave them, and the steps. */
+interface Telling<C> {
+  readonly f: Facts<C>;
+  readonly say: ReturnType<typeof sayer>;
+  readonly tiles: Uint8Array;
+  readonly steps: HintStep<FillMove, TurnedHighlights, string>[];
+}
+
+/** Tells `step` as rung `id`'s: a note placed, or a square turned where it
+ * shows another way and then locked. */
+function tellStep<C>(
+  { f, say, tiles, steps }: Telling<C>,
+  step: Step,
+  id: string,
+): void {
+  const push = (
+    move: Edit,
+    words: Sentence,
+    highlights: TurnedHighlights,
+    continuesPrevious?: boolean,
+  ) =>
+    steps.push({
+      move,
+      rung: id,
+      explanation: words.text,
+      words,
+      highlights,
+      ...(continuesPrevious === undefined ? {} : { continuesPrevious }),
+    });
+  const p = premisesOf(f, step);
+  const { at } = step;
+  if (step.kind === "note") {
+    const edge = f.g.sideEdge[at * 16 + step.dir];
+    const side = { edge, value: step.value };
+    push(
+      { set: [edge, step.value] },
+      say.note(at, tiles[at] & 0xf, side, step.dir, p),
+      { kind: "note", ...side },
+    );
+  } else {
+    const { wires } = step;
+    const shows = tiles[at] & 0xf;
+    const turned = shows !== wires;
+    if (turned) {
+      push({ turn: [at, turnTo(shows, wires)] }, say.tile(at, wires, p, false), {
+        kind: "turn",
+        cell: at,
+        wires,
+      });
+    }
+    push(
+      { lock: [at, 1] },
+      turned ? say.thenLock(at, wires) : say.tile(at, wires, p, true),
+      { kind: "lock", cell: at, wires },
+      turned,
+    );
+    tiles[at] = wires | LOCKED;
+  }
+  record(f, step);
+}
+
 export function turningHint<C>(module: LadderedFillModule<C>) {
   const reasons = module.play?.turns?.reasons;
   if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
@@ -567,56 +629,8 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
     // The squares as the steps so far leave them turned and locked.
     const tiles = Uint8Array.from(turnedOf(board).tiles);
     const steps: HintStep<FillMove, TurnedHighlights, string>[] = [];
-    const push = (
-      move: Edit,
-      rung: string,
-      words: Sentence,
-      highlights: TurnedHighlights,
-      continuesPrevious?: boolean,
-    ) =>
-      steps.push({
-        move,
-        rung,
-        explanation: words.text,
-        words,
-        highlights,
-        ...(continuesPrevious === undefined ? {} : { continuesPrevious }),
-      });
-    const say1 = (step: Step, id: string): void => {
-      const p = premisesOf(f, step);
-      const { at } = step;
-      if (step.kind === "note") {
-        const edge = f.g.sideEdge[at * 16 + step.dir];
-        const side = { edge, value: step.value };
-        push(
-          { set: [edge, step.value] },
-          id,
-          say.note(at, tiles[at] & 0xf, side, step.dir, p),
-          { kind: "note", ...side },
-        );
-      } else {
-        const { wires } = step;
-        const shows = tiles[at] & 0xf;
-        const turned = shows !== wires;
-        if (turned) {
-          push(
-            { turn: [at, turnTo(shows, wires)] },
-            id,
-            say.tile(at, wires, p, false),
-            { kind: "turn", cell: at, wires },
-          );
-        }
-        push(
-          { lock: [at, 1] },
-          id,
-          turned ? say.thenLock(at, wires) : say.tile(at, wires, p, true),
-          { kind: "lock", cell: at, wires },
-          turned,
-        );
-        tiles[at] = wires | LOCKED;
-      }
-      record(f, step);
-    };
+    const telling: Telling<C> = { f, say, tiles, steps };
+    const say1 = (step: Step, id: string): void => tellStep(telling, step, id);
     // A square whose every side its neighbors settled gives the ladder nothing
     // to place, so it is locked here, as the one way its known sides fit.
     const lockIfSettled = (c: number): void => {
@@ -672,39 +686,41 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
         },
       ),
 
-    /**
-     * A note step completes when the move places its note; a turn when the
-     * square ends up showing the step's wiring, and is on track when it is
-     * turned some other way (the step then asks for the rest of the turn); a
-     * lock when the square is locked showing it. Anything else drops the plan.
-     */
-    keepTrack(
-      m: FillMove,
-      step: HintStep<FillMove, TurnedHighlights>,
-      board: FillBoard<C>,
-    ): HintTrackVerdict {
-      const h = step.highlights;
-      if (!h || "type" in m) return "off";
-      if (h.kind === "note")
-        return m.set?.length === 2 && m.set[0] === h.edge && m.set[1] === h.value
-          ? "completed"
-          : "off";
-      const { tiles } = turnedOf(board);
-      if (h.kind === "turn") {
-        if (m.turn?.length !== 2 || m.turn[0] !== h.cell) return "off";
-        const turned = turn(tiles[h.cell] & 0xf, m.turn[1]);
-        if (turned === h.wires) return "completed";
-        step.move = { turn: [h.cell, turnTo(turned, h.wires)] };
-        return "onTrack";
-      }
-      return m.lock?.length === 2 &&
-        m.lock[0] === h.cell &&
-        m.lock[1] === 1 &&
-        m.turn === undefined &&
-        (tiles[h.cell] & 0xf) === h.wires &&
-        !(tiles[h.cell] & LOCKED)
-        ? "completed"
-        : "off";
-    },
+    keepTrack: turnTrack,
   };
+}
+
+/**
+ * A note step completes when the move places its note; a turn when the
+ * square ends up showing the step's wiring, and is on track when it is
+ * turned some other way (the step then asks for the rest of the turn); a
+ * lock when the square is locked showing it. Anything else drops the plan.
+ */
+function turnTrack<C>(
+  m: FillMove,
+  step: HintStep<FillMove, TurnedHighlights>,
+  board: FillBoard<C>,
+): HintTrackVerdict {
+  const h = step.highlights;
+  if (!h || "type" in m) return "off";
+  if (h.kind === "note")
+    return m.set?.length === 2 && m.set[0] === h.edge && m.set[1] === h.value
+      ? "completed"
+      : "off";
+  const { tiles } = turnedOf(board);
+  if (h.kind === "turn") {
+    if (m.turn?.length !== 2 || m.turn[0] !== h.cell) return "off";
+    const turned = turn(tiles[h.cell] & 0xf, m.turn[1]);
+    if (turned === h.wires) return "completed";
+    step.move = { turn: [h.cell, turnTo(turned, h.wires)] };
+    return "onTrack";
+  }
+  return m.lock?.length === 2 &&
+    m.lock[0] === h.cell &&
+    m.lock[1] === 1 &&
+    m.turn === undefined &&
+    (tiles[h.cell] & 0xf) === h.wires &&
+    !(tiles[h.cell] & LOCKED)
+    ? "completed"
+    : "off";
 }

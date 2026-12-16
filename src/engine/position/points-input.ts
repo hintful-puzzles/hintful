@@ -128,22 +128,6 @@ export function pointsInput<
         : droppedAt(extent, tileSize, x, y);
   };
 
-  /** The nearest point to pixel `(x, y)` that is close enough to take, or
-   * -1. */
-  const under = (s: State, ts: number, x: number, y: number): number => {
-    let best = -1;
-    let bestd = GRAB_RADIUS * GRAB_RADIUS;
-    for (const [i, p] of pointsIn(s).entries()) {
-      const middle = pixelOf(p, ts);
-      const d = (middle.x - x) ** 2 + (middle.y - y) ** 2;
-      if (d <= bestd && (best === -1 || d < bestd)) {
-        best = i;
-        bestd = d;
-      }
-    }
-    return best;
-  };
-
   /** Puts the held point down, the cursor staying on it where `stay`. */
   const putDown = (ui: PositionUi, ds: Ds, to: Rational, stay: boolean): M => {
     const held = ui.points as PointsUi;
@@ -167,21 +151,7 @@ export function pointsInput<
     // The nearest point within a quarter turn of the arrow's way.
     const shown = held.cursor >= 0;
     if (!shown) held.cursor = 0;
-    const pts = pointsIn(s);
-    const here = pts[held.cursor];
-    let best = -1;
-    let bestd = 0;
-    for (const [i, p] of pts.entries()) {
-      const dx = p.x * here.d - here.x * p.d;
-      const dy = p.y * here.d - here.y * p.d;
-      if (i === held.cursor || (dx === 0 && dy === 0) || !towards(button, dx, dy))
-        continue;
-      const d = (dx * dx + dy * dy) / (here.d * p.d) ** 2;
-      if (best === -1 || d < bestd) {
-        best = i;
-        bestd = d;
-      }
-    }
+    const best = nearestToward(pointsIn(s), held.cursor, button);
     if (best >= 0) {
       held.cursor = best;
       return UI_UPDATE;
@@ -190,30 +160,92 @@ export function pointsInput<
     return shown ? null : UI_UPDATE;
   };
 
-  const select = (s: State, ui: PositionUi, ds: Ds) => {
-    const held = ui.points as PointsUi;
-    if (held.held >= 0) {
-      // A point put down where it was picked up goes back as it was held,
-      // not rounded to the pixel the pick-up read it at, so that the board is
-      // the same board and no step of the history.
-      const was = pointsIn(s)[held.held];
-      const pixel = pixelOf(was, ds.tileSize);
-      const unmoved =
-        held.at.d === ds.tileSize && held.at.x === pixel.x && held.at.y === pixel.y;
-      return putDown(ui, ds, unmoved ? was : held.at, true);
-    }
-    if (held.cursor < 0) {
-      held.cursor = 0;
-      return UI_UPDATE;
-    }
-    held.held = held.cursor;
-    held.cursor = -1;
-    const pixel = pixelOf(pointsIn(s)[held.held], ds.tileSize);
-    held.at = { x: pixel.x, y: pixel.y, d: ds.tileSize };
-    return UI_UPDATE;
+  return {
+    prefs: pointsPrefs(gesture, draw),
+    newUi: (): PositionUi => ({
+      points: { held: -1, cursor: -1, at: { x: 0, y: 0, d: 1 }, dropped: false },
+      snap: false,
+      crossed: draw.crossed?.default === true,
+      numbers: false,
+    }),
+    // A move, Undo and Redo each let go of the held point. A drop the board
+    // had drawn is already where it goes.
+    changedState(ui: PositionUi): void {
+      const held = ui.points as PointsUi;
+      held.held = -1;
+      ui.settled = held.dropped;
+      held.dropped = false;
+    },
+    interpretMove(
+      s: State,
+      ui: PositionUi,
+      ds: Ds,
+      p: Point,
+      button: number,
+    ): PositionMove<M> | UiUpdate | null {
+      const held = ui.points as PointsUi;
+      const { x, y } = p;
+      if (button === LEFT_BUTTON) {
+        const i = under(pointsIn(s), ds.tileSize, x, y);
+        if (i < 0) return null;
+        held.held = i;
+        held.cursor = -1;
+        carry(s, ui, ds, x, y);
+        return UI_UPDATE;
+      }
+      if (button === LEFT_DRAG || button === LEFT_RELEASE) {
+        if (held.held < 0) return null;
+        if (button === LEFT_DRAG) {
+          carry(s, ui, ds, x, y);
+          return UI_UPDATE;
+        }
+        // A drop off the board lands where the frame holds it.
+        return putDown(ui, ds, held.at, false);
+      }
+      if (isCursorMove(button)) return arrow(s, ui, ds, button);
+      if (button === CURSOR_SELECT) {
+        const to = selectAt(pointsIn(s), held, ds.tileSize);
+        return to === null ? UI_UPDATE : putDown(ui, ds, to, true);
+      }
+      const base = stripModifiers(button);
+      if (base === CURSOR_SELECT2 || base === TAB) {
+        if (held.held >= 0) return null;
+        cycleCursor(held, s.board.w, button & MOD_SHFT ? -1 : 1);
+        return UI_UPDATE;
+      }
+      return null;
+    },
+    /** The held point, where it is held, or else the cursor's. */
+    keysActAt(s: State, ui: PositionUi, { tileSize }: Ds): Point | null {
+      const held = ui.points as PointsUi;
+      const p = held.held >= 0 ? held.at : pointsIn(s)[held.cursor];
+      return p === undefined ? null : pixelOf(p, tileSize);
+    },
   };
+}
 
-  const prefs: GamePref<PositionUi>[] = [
+/** Each arrow's step along the two axes. */
+const DELTA: Readonly<Record<number, readonly [number, number]>> = {
+  [CURSOR_UP]: [0, -1],
+  [CURSOR_DOWN]: [0, 1],
+  [CURSOR_LEFT]: [-1, 0],
+  [CURSOR_RIGHT]: [1, 0],
+};
+
+/** Whether `(dx, dy)`, `y` growing downward, is within an eighth of a turn
+ * either side of the arrow's way (upstream untangle.c). */
+function towards(button: number, dx: number, dy: number): boolean {
+  const [ux, uy] = DELTA[button];
+  return ux === 0 ? uy * dy >= Math.abs(dx) : ux * dx >= Math.abs(dy);
+}
+
+/** The preferences of a board of points: the snap, where `gesture` has one,
+ * and the crossings and numbers, where `draw` shows them. */
+function pointsPrefs(
+  gesture: PointGesture,
+  draw: PointsDraw["points"],
+): GamePref<PositionUi>[] {
+  return [
     ...(gesture.snap === undefined
       ? []
       : [
@@ -254,81 +286,75 @@ export function pointsInput<
           },
         ]),
   ];
-
-  return {
-    prefs,
-    newUi: (): PositionUi => ({
-      points: { held: -1, cursor: -1, at: { x: 0, y: 0, d: 1 }, dropped: false },
-      snap: false,
-      crossed: draw.crossed?.default === true,
-      numbers: false,
-    }),
-    // A move, Undo and Redo each let go of the held point. A drop the board
-    // had drawn is already where it goes.
-    changedState(ui: PositionUi): void {
-      const held = ui.points as PointsUi;
-      held.held = -1;
-      ui.settled = held.dropped;
-      held.dropped = false;
-    },
-    interpretMove(
-      s: State,
-      ui: PositionUi,
-      ds: Ds,
-      p: Point,
-      button: number,
-    ): PositionMove<M> | UiUpdate | null {
-      const held = ui.points as PointsUi;
-      const { x, y } = p;
-      if (button === LEFT_BUTTON) {
-        const i = under(s, ds.tileSize, x, y);
-        if (i < 0) return null;
-        held.held = i;
-        held.cursor = -1;
-        carry(s, ui, ds, x, y);
-        return UI_UPDATE;
-      }
-      if (button === LEFT_DRAG || button === LEFT_RELEASE) {
-        if (held.held < 0) return null;
-        if (button === LEFT_DRAG) {
-          carry(s, ui, ds, x, y);
-          return UI_UPDATE;
-        }
-        // A drop off the board lands where the frame holds it.
-        return putDown(ui, ds, held.at, false);
-      }
-      if (isCursorMove(button)) return arrow(s, ui, ds, button);
-      if (button === CURSOR_SELECT) return select(s, ui, ds);
-      const base = stripModifiers(button);
-      if (base === CURSOR_SELECT2 || base === TAB) {
-        if (held.held >= 0) return null;
-        const n = s.board.w;
-        const step = button & MOD_SHFT ? -1 : 1;
-        held.cursor = held.cursor < 0 ? 0 : (held.cursor + step + n) % n;
-        return UI_UPDATE;
-      }
-      return null;
-    },
-    /** The held point, where it is held, or else the cursor's. */
-    keysActAt(s: State, ui: PositionUi, { tileSize }: Ds): Point | null {
-      const held = ui.points as PointsUi;
-      const p = held.held >= 0 ? held.at : pointsIn(s)[held.cursor];
-      return p === undefined ? null : pixelOf(p, tileSize);
-    },
-  };
 }
 
-/** Each arrow's step along the two axes. */
-const DELTA: Readonly<Record<number, readonly [number, number]>> = {
-  [CURSOR_UP]: [0, -1],
-  [CURSOR_DOWN]: [0, 1],
-  [CURSOR_LEFT]: [-1, 0],
-  [CURSOR_RIGHT]: [1, 0],
-};
+/** The nearest point to pixel `(x, y)` that is close enough to take, or
+ * -1. */
+function under(pts: readonly Rational[], ts: number, x: number, y: number): number {
+  let best = -1;
+  let bestd = GRAB_RADIUS * GRAB_RADIUS;
+  for (const [i, p] of pts.entries()) {
+    const middle = pixelOf(p, ts);
+    const d = (middle.x - x) ** 2 + (middle.y - y) ** 2;
+    if (d <= bestd && (best === -1 || d < bestd)) {
+      best = i;
+      bestd = d;
+    }
+  }
+  return best;
+}
 
-/** Whether `(dx, dy)`, `y` growing downward, is within an eighth of a turn
- * either side of the arrow's way (upstream untangle.c). */
-function towards(button: number, dx: number, dy: number): boolean {
-  const [ux, uy] = DELTA[button];
-  return ux === 0 ? uy * dy >= Math.abs(dx) : ux * dx >= Math.abs(dy);
+/** The point nearest point `cursor` within a quarter turn of the arrow's
+ * way, or -1. */
+function nearestToward(
+  pts: readonly Rational[],
+  cursor: number,
+  button: number,
+): number {
+  const here = pts[cursor];
+  let best = -1;
+  let bestd = 0;
+  for (const [i, p] of pts.entries()) {
+    const dx = p.x * here.d - here.x * p.d;
+    const dy = p.y * here.d - here.y * p.d;
+    if (i === cursor || (dx === 0 && dy === 0) || !towards(button, dx, dy)) continue;
+    const d = (dx * dx + dy * dy) / (here.d * p.d) ** 2;
+    if (best === -1 || d < bestd) {
+      best = i;
+      bestd = d;
+    }
+  }
+  return best;
+}
+
+/** Enter on a board of points: the place a held point is put down, or
+ * `null` where the key picked up the point under the cursor, or showed it. */
+function selectAt(
+  pts: readonly Rational[],
+  held: PointsUi,
+  ts: number,
+): Rational | null {
+  if (held.held >= 0) {
+    // A point put down where it was picked up goes back as it was held, not
+    // rounded to the pixel the pick-up read it at, so that the board is the
+    // same board and no step of the history.
+    const was = pts[held.held];
+    const pixel = pixelOf(was, ts);
+    const unmoved = held.at.d === ts && held.at.x === pixel.x && held.at.y === pixel.y;
+    return unmoved ? was : held.at;
+  }
+  if (held.cursor < 0) {
+    held.cursor = 0;
+    return null;
+  }
+  held.held = held.cursor;
+  held.cursor = -1;
+  const pixel = pixelOf(pts[held.held], ts);
+  held.at = { x: pixel.x, y: pixel.y, d: ts };
+  return null;
+}
+
+/** The cursor moved `step` round the `n` points, or onto the first. */
+function cycleCursor(held: PointsUi, n: number, step: number): void {
+  held.cursor = held.cursor < 0 ? 0 : (held.cursor + step + n) % n;
 }

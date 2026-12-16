@@ -440,6 +440,139 @@ interface Words {
   readonly setups: readonly Word[];
 }
 
+/** `a b a⁻¹ b⁻¹`: a cycle of two moves, or of two smaller cycles. */
+function commutatorOf(
+  word: Words["word"],
+  a: Word,
+  b: Word,
+  of: "moves" | "cycles",
+): Word {
+  const [r1, r2, r3, r4]: Role[] =
+    of === "moves"
+      ? ["first", "second", "firstBack", "secondBack"]
+      : ["small1", "small2", "small1Back", "small2Back"];
+  return word(
+    [...a.moves, ...b.moves, ...undo(a.moves), ...undo(b.moves)],
+    [
+      ...fill(a.moves.length, r1),
+      ...fill(b.moves.length, r2),
+      ...fill(a.moves.length, r3),
+      ...fill(b.moves.length, r4),
+    ],
+  );
+}
+
+/** `s c s⁻¹`, of effect `effect`: `c` placed by the setup `s`. */
+function conjugateOf(s: Word, c: Word, effect: Effect): Word {
+  const ms = [...s.moves, ...c.moves, ...undo(s.moves)];
+  const at = kept(ms);
+  const inner = s.moves.length + c.moves.length;
+  return {
+    effect,
+    moves: at.map((i) => ms[i]),
+    roles: at.map((i) =>
+      i < s.moves.length
+        ? "lineUp"
+        : i < inner
+          ? c.roles[i - s.moves.length]
+          : "lineBack",
+    ),
+  };
+}
+
+/** What a closure under conjugation grows: the placings by key, the single
+ * moves it conjugates with, the board's size and spins, where each move sends
+ * each cell's piece, and how a placing's word is made. */
+interface Closing {
+  readonly closure: Map<string, Word>;
+  readonly single: readonly Word[];
+  readonly size: number;
+  readonly spins: number;
+  readonly moveDest: readonly Int32Array[];
+  readonly conjugate: (s: Word, c: Word, effect?: Effect) => Word;
+}
+
+/** Close `from` under conjugation. `onePerPermutation` keeps the shortest
+ * placing of each permutation however it turns the pieces, where twists turn
+ * them after. */
+function closeUnder(
+  cl: Closing,
+  from: readonly Word[],
+  onePerPermutation: boolean,
+): void {
+  const { closure, single, size, spins } = cl;
+  const keyFor = onePerPermutation ? permutationKey : keyOf;
+  let front: Word[] = [];
+  for (const c of from) {
+    if (supportOf(c.effect).length > SMALL) continue;
+    const k = keyFor(c.effect);
+    const had = closure.get(k);
+    if (had && had.moves.length <= c.moves.length) continue;
+    closure.set(k, c);
+    front.push(c);
+  }
+  const placing: Effect = { src: new Int32Array(size), spin: new Uint8Array(size) };
+  while (front.length > 0 && closure.size < CLOSURE_CAP) {
+    const next: Word[] = [];
+    for (const c of front)
+      for (const s of single) {
+        // Most placings are found already, so the word, which costs more than
+        // its effect, is built only for one that may be kept. Every word is
+        // reduced, so placing it cancels at most `s` both ways.
+        conjugateInto(placing, s.effect, cl.moveDest[s.moves[0]], c.effect, spins);
+        const k = keyFor(placing);
+        const had = closure.get(k);
+        if (had && had.moves.length <= c.moves.length - 2) continue;
+        const d = cl.conjugate(s, c, {
+          src: placing.src.slice(),
+          spin: placing.spin.slice(),
+        });
+        if (had && had.moves.length <= d.moves.length) continue;
+        closure.set(k, d);
+        next.push(d);
+      }
+    front = next;
+  }
+}
+
+/** Twists from every placing: two placings that move the same pieces but
+ * turn them differently, one undone after the other. The first commutators
+ * alone may show none (an odd block turns its center in place, so none is
+ * small), and a parity product turns pieces in ways no commutator does. */
+function twistsOf(words: readonly Word[], spins: number, word: Words["word"]): Word[] {
+  const shortest = shortestByPermutation(words);
+  const out: Word[] = [];
+  for (const c of words) {
+    const base = shortest.get(permutationKey(c.effect)) as Word;
+    if (
+      base !== c &&
+      supportOf(compose(c.effect, inverse(base.effect, spins), spins)).length <=
+        TWIST_CELLS
+    )
+      out.push(
+        word(
+          [...c.moves, ...undo(base.moves)],
+          [...fill(c.moves.length, "twist"), ...fill(base.moves.length, "twistBack")],
+        ),
+      );
+  }
+  return out;
+}
+
+/** The library of `offered` words, the shortest of each effect kept as a
+ * sequence, in the order each effect was first offered. */
+function libraryOf(offered: readonly Word[]): Sequence[] {
+  const library = new Map<string, Sequence>();
+  for (const c of offered) {
+    const s = sequenceOf(c);
+    if (!s) continue;
+    const k = keyOf(c.effect);
+    const had = library.get(k);
+    if (!had || had.moves.length > c.moves.length) library.set(k, s);
+  }
+  return [...library.values()];
+}
+
 /** Commutators of two of the `n` generators' single and double steps, one
  * for each effect that moves something. */
 function firstCommutators(n: number, { word, commutator }: Words): Word[] {
@@ -570,42 +703,13 @@ class Library {
     });
     const word = (ms: readonly Move[], roles: readonly Role[]): Word =>
       this.word(ms, roles);
-    /** `a b a⁻¹ b⁻¹`: a cycle of two moves, or of two smaller cycles. */
-    const commutator = (a: Word, b: Word, of: "moves" | "cycles"): Word => {
-      const [r1, r2, r3, r4]: Role[] =
-        of === "moves"
-          ? ["first", "second", "firstBack", "secondBack"]
-          : ["small1", "small2", "small1Back", "small2Back"];
-      return word(
-        [...a.moves, ...b.moves, ...undo(a.moves), ...undo(b.moves)],
-        [
-          ...fill(a.moves.length, r1),
-          ...fill(b.moves.length, r2),
-          ...fill(a.moves.length, r3),
-          ...fill(b.moves.length, r4),
-        ],
-      );
-    };
+    const commutator = (a: Word, b: Word, of: "moves" | "cycles"): Word =>
+      commutatorOf(word, a, b, of);
     const conjugate = (
       s: Word,
       c: Word,
       effect = conjugated(s.effect, c.effect, spins),
-    ): Word => {
-      const ms = [...s.moves, ...c.moves, ...undo(s.moves)];
-      const at = kept(ms);
-      const inner = s.moves.length + c.moves.length;
-      return {
-        effect,
-        moves: at.map((i) => ms[i]),
-        roles: at.map((i) =>
-          i < s.moves.length
-            ? "lineUp"
-            : i < inner
-              ? c.roles[i - s.moves.length]
-              : "lineBack",
-        ),
-      };
-    };
+    ): Word => conjugateOf(s, c, effect);
     const single: Word[] = moves.map((effect, m) => ({
       effect,
       moves: [m],
@@ -623,76 +727,18 @@ class Library {
 
     // Every placing of the small sequences, by conjugating with single moves.
     const closure = new Map<string, Word>();
-    /** Close `from` under conjugation. `onePerPermutation` keeps the shortest
-     * placing of each permutation however it turns the pieces, where twists
-     * turn them after. */
-    const close = (from: readonly Word[], onePerPermutation = false) => {
-      const keyFor = onePerPermutation ? permutationKey : keyOf;
-      let front: Word[] = [];
-      for (const c of from) {
-        if (supportOf(c.effect).length > SMALL) continue;
-        const k = keyFor(c.effect);
-        const had = closure.get(k);
-        if (had && had.moves.length <= c.moves.length) continue;
-        closure.set(k, c);
-        front.push(c);
-      }
-      const placing: Effect = { src: new Int32Array(size), spin: new Uint8Array(size) };
-      while (front.length > 0 && closure.size < CLOSURE_CAP) {
-        const next: Word[] = [];
-        for (const c of front)
-          for (const s of single) {
-            // Most placings are found already, so the word, which costs more
-            // than its effect, is built only for one that may be kept. Every
-            // word is reduced, so placing it cancels at most `s` both ways.
-            conjugateInto(
-              placing,
-              s.effect,
-              this.moveDest[s.moves[0]],
-              c.effect,
-              spins,
-            );
-            const k = keyFor(placing);
-            const had = closure.get(k);
-            if (had && had.moves.length <= c.moves.length - 2) continue;
-            const d = conjugate(s, c, {
-              src: placing.src.slice(),
-              spin: placing.spin.slice(),
-            });
-            if (had && had.moves.length <= d.moves.length) continue;
-            closure.set(k, d);
-            next.push(d);
-          }
-        front = next;
-      }
+    const closing: Closing = {
+      closure,
+      single,
+      size,
+      spins,
+      moveDest: this.moveDest,
+      conjugate,
     };
-    /** Twists from every placing: two placings that move the same pieces
-     * but turn them differently, one undone after the other. The first
-     * commutators alone may show none (an odd block turns its center in
-     * place, so none is small), and a parity product turns pieces in ways no
-     * commutator does. */
-    const twistsAmong = (words: readonly Word[]): Word[] => {
-      const shortest = shortestByPermutation(words);
-      const out: Word[] = [];
-      for (const c of words) {
-        const base = shortest.get(permutationKey(c.effect)) as Word;
-        if (
-          base !== c &&
-          supportOf(compose(c.effect, inverse(base.effect, spins), spins)).length <=
-            TWIST_CELLS
-        )
-          out.push(
-            word(
-              [...c.moves, ...undo(base.moves)],
-              [
-                ...fill(c.moves.length, "twist"),
-                ...fill(base.moves.length, "twistBack"),
-              ],
-            ),
-          );
-      }
-      return out;
-    };
+    const close = (from: readonly Word[], onePerPermutation = false) =>
+      closeUnder(closing, from, onePerPermutation);
+    const twistsAmong = (words: readonly Word[]): Word[] =>
+      twistsOf(words, spins, word);
     const twistPlacings = () => close(twistsAmong([...closure.values()]));
     close([...small, ...twists]);
     if (spins > 1) twistPlacings();
@@ -718,18 +764,12 @@ class Library {
 
     // The library: single moves, the first commutators placed by one move,
     // and the small sequences.
-    const library = new Map<string, Sequence>();
-    const offer = (c: Word) => {
-      const s = sequenceOf(c);
-      if (!s) return;
-      const k = keyOf(c.effect);
-      const had = library.get(k);
-      if (!had || had.moves.length > c.moves.length) library.set(k, s);
-    };
-    for (const s of single) offer(s);
-    for (const s of setups) for (const c of first) offer(conjugate(s, c));
-    for (const c of closure.values()) offer(c);
-    this.sequences = [...library.values()];
+    const library = libraryOf([
+      ...single,
+      ...setups.flatMap((s) => first.map((c) => conjugate(s, c))),
+      ...closure.values(),
+    ]);
+    this.sequences = library;
 
     this.cost = [];
     this.policy = [];

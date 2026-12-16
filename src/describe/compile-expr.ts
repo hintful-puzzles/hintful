@@ -2429,6 +2429,7 @@ function aggregate(
     bindingLoops(e.binders, scope, env, out, body);
     out.close();
   };
+  const ag: Aggregating = { e, scope, env, out, r, label, term, loops };
   switch (e.fn) {
     case "count":
       out.emit(`let ${r} = 0;`);
@@ -2445,36 +2446,7 @@ function aggregate(
       break;
     case "min":
     case "max":
-      // `-1` is none, below every value, so the first term always replaces it.
-      out.emit(`let ${r} = -1;`);
-      if (countedSlope(e) !== 0) {
-        // Of the numbers a range counts, the first that passes from the end
-        // the answer lies at is the answer: a position along a long line, or
-        // Signpost's nearest number held, found without reading the rest.
-        out.open(`${label}: {`);
-        bindingLoops(
-          e.binders,
-          scope,
-          env,
-          out,
-          (sc) => {
-            const t = once(term(sc), out);
-            expect(t, "num", e.fn);
-            out.emit(`${r} = ${t.code};`);
-            out.emit(`break ${label};`);
-          },
-          (e.fn === "max") === (countedSlope(e) === 1),
-        );
-        out.close();
-        break;
-      }
-      loops((sc) => {
-        const t = once(term(sc), out);
-        expect(t, "num", e.fn);
-        out.emit(
-          `if (${r} === -1 || ${t.code} ${e.fn === "min" ? "<" : ">"} ${r}) ${r} = ${t.code};`,
-        );
-      });
+      extremeAggregate(ag);
       break;
     case "the": {
       const n = Out.fresh("_n");
@@ -2541,76 +2513,139 @@ function aggregate(
       });
       break;
     }
-    case "set": {
-      // A comprehension over one set's members gives each once already.
-      const plain =
-        e.binders.length === 1 &&
-        e.binders[0].kind === "in" &&
-        e.term?.k === "name" &&
-        e.term.name === e.binders[0].name;
-      // The term's sort decides the result's representation, so it is read
-      // off a pass whose code is thrown away before the result is declared.
-      let termSort: Sort = NUM;
-      const probe: Env = {
-        ...env,
-        used: new Set(),
-        scratch: null,
-        hoist: null,
-        boardRoot: null,
-      };
-      bindingLoops(e.binders, scope, probe, new Out(0), (sc) => {
-        termSort =
-          e.term === null
-            ? name(last.name, sc, probe, new Out(0)).sort
-            : compileExpr(e.term, sc, probe, new Out(0)).sort;
-      });
-      if (!scalar(termSort) || termSort.k === "none")
-        throw new CompileError(`set(…) of ${show(termSort)}`);
-      sort = setOf(termSort);
-      if (isMask(sort) && env.wide) throw new CompileError(MASK_IN_WIDE);
-      // A member already kept is told by the site's marks, not a scan of
-      // what it has kept, which grows quadratic over a reach across the
-      // board (Net's `run`).
-      const marks =
-        !plain && !isMask(sort) && env.scratch !== null ? heldName("_st", env) : null;
-      if (isMask(sort)) {
-        out.emit(`let ${r} = 0;`);
-        if (memberUnion(e, r, scope, env, out)) break;
-      } else if (env.scratch !== null) {
-        // One array a site, emptied each time the site is evaluated: its
-        // value is read only until the site is evaluated again, and a
-        // reason copies what it keeps.
-        env.scratch.push(`const ${r}: number[] = [];`);
-        out.emit(`${r}.length = 0;`);
-        if (marks !== null) {
-          // A rung's stamps outlive its run: the pass only grows, so a
-          // stamp from an earlier run never matches.
-          if (env.held !== undefined) env.held.push(`const ${marks} = stamps();`);
-          else env.scratch.push(`const ${marks} = stamps();`);
-          env.used.add("stamps");
-          env.used.add("addOnce");
-          out.emit(`${marks}.pass++;`);
-        }
-      } else out.emit(`const ${r}: number[] = [];`);
-      loops((sc) => {
-        const t = once(term(sc), out);
-        if (t.sort.k === "num") out.emit(`${r} |= 1 << ${t.code};`);
-        else if (plain) out.emit(`${r}.push(${t.code});`);
-        else if (marks !== null) {
-          // A short set is scanned in place, which a call to stamp costs
-          // more than: Palisade's deals took 1.13 of the time stamping every
-          // member (2026-11-09).
-          const v = Out.fresh("_t");
-          out.emit(`const ${v} = ${t.code};`);
-          out.emit(
-            `if (${r}.length < ${SCANNED_SET}) { if (!${r}.includes(${v})) ${r}.push(${v}); } else addOnce(${r}, ${marks}, ${v});`,
-          );
-        } else out.emit(`if (!${r}.includes(${t.code})) ${r}.push(${t.code});`);
-      });
+    case "set":
+      sort = setAggregate(ag);
       break;
-    }
   }
   return { code: r, sort };
+}
+
+/** An aggregate being compiled: the expression, where it is compiled, the
+ * name of its result and the label of its loops, its term at a binding, and
+ * its loops over the binders around a body. */
+interface Aggregating {
+  readonly e: Extract<Expr, { k: "agg" }>;
+  readonly scope: Scope;
+  readonly env: Env;
+  readonly out: Out;
+  readonly r: string;
+  readonly label: string;
+  readonly term: (sc: Scope) => Val;
+  readonly loops: (body: (sc: Scope) => void) => void;
+}
+
+/** `min(…)` or `max(…)`, into `r`. */
+function extremeAggregate({
+  e,
+  scope,
+  env,
+  out,
+  r,
+  label,
+  term,
+  loops,
+}: Aggregating): void {
+  // `-1` is none, below every value, so the first term always replaces it.
+  out.emit(`let ${r} = -1;`);
+  if (countedSlope(e) !== 0) {
+    // Of the numbers a range counts, the first that passes from the end
+    // the answer lies at is the answer: a position along a long line, or
+    // Signpost's nearest number held, found without reading the rest.
+    out.open(`${label}: {`);
+    bindingLoops(
+      e.binders,
+      scope,
+      env,
+      out,
+      (sc) => {
+        const t = once(term(sc), out);
+        expect(t, "num", e.fn);
+        out.emit(`${r} = ${t.code};`);
+        out.emit(`break ${label};`);
+      },
+      (e.fn === "max") === (countedSlope(e) === 1),
+    );
+    out.close();
+    return;
+  }
+  loops((sc) => {
+    const t = once(term(sc), out);
+    expect(t, "num", e.fn);
+    out.emit(
+      `if (${r} === -1 || ${t.code} ${e.fn === "min" ? "<" : ">"} ${r}) ${r} = ${t.code};`,
+    );
+  });
+}
+
+/** `set(…)`, into `r`; its sort. */
+function setAggregate({ e, scope, env, out, r, term, loops }: Aggregating): Sort {
+  const last = e.binders[e.binders.length - 1];
+  // A comprehension over one set's members gives each once already.
+  const plain =
+    e.binders.length === 1 &&
+    e.binders[0].kind === "in" &&
+    e.term?.k === "name" &&
+    e.term.name === e.binders[0].name;
+  // The term's sort decides the result's representation, so it is read
+  // off a pass whose code is thrown away before the result is declared.
+  let termSort: Sort = NUM;
+  const probe: Env = {
+    ...env,
+    used: new Set(),
+    scratch: null,
+    hoist: null,
+    boardRoot: null,
+  };
+  bindingLoops(e.binders, scope, probe, new Out(0), (sc) => {
+    termSort =
+      e.term === null
+        ? name(last.name, sc, probe, new Out(0)).sort
+        : compileExpr(e.term, sc, probe, new Out(0)).sort;
+  });
+  if (!scalar(termSort) || termSort.k === "none")
+    throw new CompileError(`set(…) of ${show(termSort)}`);
+  const sort = setOf(termSort);
+  if (isMask(sort) && env.wide) throw new CompileError(MASK_IN_WIDE);
+  // A member already kept is told by the site's marks, not a scan of
+  // what it has kept, which grows quadratic over a reach across the
+  // board (Net's `run`).
+  const marks =
+    !plain && !isMask(sort) && env.scratch !== null ? heldName("_st", env) : null;
+  if (isMask(sort)) {
+    out.emit(`let ${r} = 0;`);
+    if (memberUnion(e, r, scope, env, out)) return sort;
+  } else if (env.scratch !== null) {
+    // One array a site, emptied each time the site is evaluated: its
+    // value is read only until the site is evaluated again, and a
+    // reason copies what it keeps.
+    env.scratch.push(`const ${r}: number[] = [];`);
+    out.emit(`${r}.length = 0;`);
+    if (marks !== null) {
+      // A rung's stamps outlive its run: the pass only grows, so a
+      // stamp from an earlier run never matches.
+      if (env.held !== undefined) env.held.push(`const ${marks} = stamps();`);
+      else env.scratch.push(`const ${marks} = stamps();`);
+      env.used.add("stamps");
+      env.used.add("addOnce");
+      out.emit(`${marks}.pass++;`);
+    }
+  } else out.emit(`const ${r}: number[] = [];`);
+  loops((sc) => {
+    const t = once(term(sc), out);
+    if (t.sort.k === "num") out.emit(`${r} |= 1 << ${t.code};`);
+    else if (plain) out.emit(`${r}.push(${t.code});`);
+    else if (marks !== null) {
+      // A short set is scanned in place, which a call to stamp costs
+      // more than: Palisade's deals took 1.13 of the time stamping every
+      // member (2026-11-09).
+      const v = Out.fresh("_t");
+      out.emit(`const ${v} = ${t.code};`);
+      out.emit(
+        `if (${r}.length < ${SCANNED_SET}) { if (!${r}.includes(${v})) ${r}.push(${v}); } else addOnce(${r}, ${marks}, ${v});`,
+      );
+    } else out.emit(`if (!${r}.includes(${t.code})) ${r}.push(${t.code});`);
+  });
+  return sort;
 }
 
 /**

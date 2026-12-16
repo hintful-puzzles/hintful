@@ -205,141 +205,178 @@ function packWall(
     acw << TILE_CORNER_SHIFT;
 }
 
+/** The index of view cell `(x, y)` in the caches, on a board `w` wide. */
+const viewCell = (w: number, x: number, y: number): number =>
+  (y + 1) * (w + 2) + (x + 1);
+
+/** What a frame of a board of turned pieces packs its tiles from: the board
+ * drawn (the one before a turn while it spins), the square turning and its
+ * angle, the wires and what they reach, and the step's and the mistakes'
+ * marks. */
+function turnFrameOf<C extends Clues<C>>(module: FillModule<C>, frame: FillFrame<C>) {
+  const { state: current, prev, dir, ui, animTime, flash, hint, mistakes } = frame;
+  let board = current;
+  const g = geometryOfBoard(module, board);
+  const { w, h } = board;
+  // A turn animates the board before it, spinning the one square turned.
+  let turning = -1;
+  let angle = 0;
+  const spun = prev === null ? null : turnedOf(dir === -1 ? prev : current).spun;
+  if (prev !== null && animTime < TURN_TIME && spun !== null) {
+    turning = spun[0];
+    angle = spun[1] * dir * 90 * (animTime / TURN_TIME);
+    board = prev;
+  }
+  const { tiles } = turnedOf(board);
+  const view = turnedView(ui);
+  const walls = wallsOf(module, board);
+  const wires = tiles.map((t) => t & 0xf);
+  const source = view.source;
+  const active = computeActive(
+    w,
+    h,
+    wires,
+    walls,
+    source % w,
+    Math.floor(source / w),
+    1,
+  );
+  const errors = wiresInError(module, board, view.loops);
+  // The win flash spreads from the source: a tile's position is its
+  // distance along the wires, and a tile they do not reach is never asked.
+  const reach = flash.winning
+    ? wireDistance(w, h, wires, walls, source % w, Math.floor(source / w))
+    : null;
+  const marks = stepMarks(hint);
+  // Check & Save: a locked tile, and each tile's side of a wrong note.
+  const wrongTiles = new Set<number>();
+  const wrongSides = new Set<number>();
+  for (const m of mistakes ?? [])
+    if (m.kind === "lock") wrongTiles.add(m.cell);
+    else wrongSides.add(m.cell);
+  return {
+    board,
+    g,
+    w,
+    h,
+    ui,
+    flash,
+    turning,
+    angle,
+    tiles,
+    view,
+    walls,
+    wires,
+    source,
+    active,
+    errors,
+    reach,
+    ringTiles: new Set(marks.of("ring", SQUARE)),
+    outlineTiles: new Set(marks.of("outline", SQUARE)),
+    stripedTiles: new Set(marks.of("stripes", SQUARE)),
+    ringSides: new Map(marks.of("ring", ASKED_WIRE).map((s) => [s.edge, s.value])),
+    outlineSides: new Set(marks.of("outline", WIRE_SIDE)),
+    wrongTiles,
+    wrongSides,
+  };
+}
+
+type TurnFrame<C extends Clues<C>> = ReturnType<typeof turnFrameOf<C>>;
+
+/** Tile `i`'s notes word: each side's note, mistake and hint marks, and the
+ * tile's own. */
+function tileNotes<C extends Clues<C>>(tf: TurnFrame<C>, i: number): number {
+  const { g, walls, board, ui } = tf;
+  let notes = 0;
+  for (let d = 1, dsh = 0; d < 16; d *= 2, dsh++) {
+    const e = g.sideEdge[i * 16 + d];
+    if (e < 0) continue;
+    if (!(walls[i] & d)) notes |= noteOn(board.values, g, i, d) << (dsh * NOTE_BITS);
+    if (tf.wrongSides.has(e)) notes |= 1 << (MISTAKE_SIDE_SHIFT + dsh);
+    notes |= (tf.ringSides.get(e) ?? 0) << (HINT_RING_SIDE_SHIFT + 2 * dsh);
+    if (tf.outlineSides.has(e)) notes |= 1 << (HINT_OUTLINE_SIDE_SHIFT + dsh);
+  }
+  if (tf.wrongTiles.has(i)) notes |= MISTAKE_TILE;
+  if (tf.ringTiles.has(i)) notes |= HINT_RING_TILE;
+  if (tf.outlineTiles.has(i)) notes |= HINT_OUTLINE_TILE;
+  if (tf.stripedTiles.has(i)) notes |= HINT_STRIPES;
+  if (ui.pencilMode && ui.pin === i) notes |= NOTE_PIN;
+  return notes;
+}
+
+/** Tile `i`'s own state: turning, an end, locked, and its win flash. */
+function tileState<C extends Clues<C>>(tf: TurnFrame<C>, i: number): number {
+  const { reach, flash } = tf;
+  let word = 0;
+  if (i === tf.turning) word |= TILE_TURNING;
+  if (i === tf.source) word |= 3 << TILE_END_SHIFT;
+  else if (DIRECTIONS.includes(tf.wires[i]))
+    // A tile with a single wire is a dead end.
+    word |= (tf.active[i] ? 2 : 1) << TILE_END_SHIFT;
+  if (tf.tiles[i] & LOCKED) word |= TILE_LOCKED;
+  if (reach !== null && reach[i] >= 0) {
+    const tone = flash.win(reach[i]);
+    if (tone) word |= tone === WIN_LEAD ? TILE_FLASH | TILE_FLASH_LEAD : TILE_FLASH;
+  }
+  return word;
+}
+
+/** Tile `(gx, gy)` at view cell `(dx, dy)`: its walls and wires, on it and
+ * the cells they reach onto, its notes and its state. */
+function packTile<C extends Clues<C>>(
+  tf: TurnFrame<C>,
+  ds: TurnedDrawState,
+  [dx, dy]: readonly [number, number],
+  gx: number,
+  gy: number,
+): void {
+  const { w, wires, walls, ui } = tf;
+  const td = ds.toDraw;
+  const cell = (x: number, y: number): number => viewCell(w, x, y);
+  const i = gy * w + gx;
+  const here = cell(dx, dy);
+  const t = wires[i];
+  for (let d = 1, dsh = 0; d < 16; d *= 2, dsh++) {
+    if (walls[i] & d) packWall(td, cell, dx, dy, d);
+    if (t & d) {
+      const code = tf.errors[i] & d ? 3 : tf.active[i] ? 2 : 1;
+      td[here] |= code << (TILE_WIRE_SHIFT + dsh * 2);
+      if (i !== tf.turning)
+        td[cell(dx + dirX(d), dy + dirY(d))] |=
+          code << (TILE_ONTO_SHIFT + (dsh ^ 2) * 2);
+    }
+  }
+  if (ui.cursor.visible && gx === ui.cursor.x && gy === ui.cursor.y)
+    td[here] |= TILE_CURSOR;
+  ds.notesToDraw[here] = tileNotes(tf, i);
+  td[here] |= tileState(tf, i);
+}
+
 /** A board of turned pieces drawn: the tiles and the notes-mode pencil. */
 export function turningRender<C extends Clues<C>>(
   module: FillModule<C>,
 ): FillRender<C> {
   const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame<C>): void => {
     const ds = base as TurnedDrawState;
-    const { state: current, prev, dir, ui, animTime, flash, hint, mistakes } = frame;
-    let board = current;
-    const g = geometryOfBoard(module, board);
-    const { w, h } = board;
-
-    // A turn animates the board before it, spinning the one square turned.
-    let turning = -1;
-    let angle = 0;
-    const spun = prev === null ? null : turnedOf(dir === -1 ? prev : current).spun;
-    if (prev !== null && animTime < TURN_TIME && spun !== null) {
-      turning = spun[0];
-      angle = spun[1] * dir * 90 * (animTime / TURN_TIME);
-      board = prev;
-    }
-
-    const { tiles } = turnedOf(board);
-    const view = turnedView(ui);
-    const walls = wallsOf(module, board);
-    const wires = tiles.map((t) => t & 0xf);
-    const source = view.source;
-    const active = computeActive(
-      w,
-      h,
-      wires,
-      walls,
-      source % w,
-      Math.floor(source / w),
-      1,
-    );
-    const errors = wiresInError(module, board, view.loops);
-    // The win flash spreads from the source: a tile's position is its
-    // distance along the wires, and a tile they do not reach is never asked.
-    const reach = flash.winning
-      ? wireDistance(w, h, wires, walls, source % w, Math.floor(source / w))
-      : null;
-
-    const marks = stepMarks(hint);
-    const ringTiles = new Set(marks.of("ring", SQUARE));
-    const outlineTiles = new Set(marks.of("outline", SQUARE));
-    const stripedTiles = new Set(marks.of("stripes", SQUARE));
-    const ringSides = new Map(
-      marks.of("ring", ASKED_WIRE).map((s) => [s.edge, s.value]),
-    );
-    const outlineSides = new Set(marks.of("outline", WIRE_SIDE));
-    // Check & Save: a locked tile, and each tile's side of a wrong note.
-    const wrongTiles = new Set<number>();
-    const wrongSides = new Set<number>();
-    for (const m of mistakes ?? [])
-      if (m.kind === "lock") wrongTiles.add(m.cell);
-      else wrongSides.add(m.cell);
-
-    const td = ds.toDraw;
-    td.fill(0);
-    const nd = ds.notesToDraw;
-    nd.fill(0);
-    /** The index of view cell `(x, y)` in the caches. */
-    const cell = (x: number, y: number): number => (y + 1) * (w + 2) + (x + 1);
-
+    const tf = turnFrameOf(module, frame);
+    const { board, w, h, view, angle, ui } = tf;
+    ds.toDraw.fill(0);
+    ds.notesToDraw.fill(0);
     const canvas = computeSize(board, ds.tileSize);
     if (ds.tiles.firstFrame()) {
       dr.drawRect({ x: 0, y: 0, w: canvas.w, h: canvas.h }, COL_BACKGROUND);
       dr.drawUpdate({ x: 0, y: 0, w: canvas.w, h: canvas.h });
     }
-
-    /** Tile `i`'s notes word: each side's note, mistake and hint marks, and
-     * the tile's own. */
-    const notesOf = (i: number): number => {
-      let notes = 0;
-      for (let d = 1, dsh = 0; d < 16; d *= 2, dsh++) {
-        const e = g.sideEdge[i * 16 + d];
-        if (e < 0) continue;
-        if (!(walls[i] & d))
-          notes |= noteOn(board.values, g, i, d) << (dsh * NOTE_BITS);
-        if (wrongSides.has(e)) notes |= 1 << (MISTAKE_SIDE_SHIFT + dsh);
-        notes |= (ringSides.get(e) ?? 0) << (HINT_RING_SIDE_SHIFT + 2 * dsh);
-        if (outlineSides.has(e)) notes |= 1 << (HINT_OUTLINE_SIDE_SHIFT + dsh);
-      }
-      if (wrongTiles.has(i)) notes |= MISTAKE_TILE;
-      if (ringTiles.has(i)) notes |= HINT_RING_TILE;
-      if (outlineTiles.has(i)) notes |= HINT_OUTLINE_TILE;
-      if (stripedTiles.has(i)) notes |= HINT_STRIPES;
-      if (ui.pencilMode && ui.pin === i) notes |= NOTE_PIN;
-      return notes;
-    };
-    /** Tile `i`'s own state: turning, an end, locked, and its win flash. */
-    const stateOf = (i: number): number => {
-      let word = 0;
-      if (i === turning) word |= TILE_TURNING;
-      if (i === source) word |= 3 << TILE_END_SHIFT;
-      else if (DIRECTIONS.includes(wires[i]))
-        // A tile with a single wire is a dead end.
-        word |= (active[i] ? 2 : 1) << TILE_END_SHIFT;
-      if (tiles[i] & LOCKED) word |= TILE_LOCKED;
-      if (reach !== null && reach[i] >= 0) {
-        const tone = flash.win(reach[i]);
-        if (tone) word |= tone === WIN_LEAD ? TILE_FLASH | TILE_FLASH_LEAD : TILE_FLASH;
-      }
-      return word;
-    };
-    /** Tile `(gx, gy)` at view cell `(dx, dy)`: its walls and wires, on it
-     * and the cells they reach onto, its notes and its state. */
-    const packTile = (dx: number, dy: number, gx: number, gy: number): void => {
-      const i = gy * w + gx;
-      const here = cell(dx, dy);
-      const t = wires[i];
-      for (let d = 1, dsh = 0; d < 16; d *= 2, dsh++) {
-        if (walls[i] & d) packWall(td, cell, dx, dy, d);
-        if (t & d) {
-          const code = errors[i] & d ? 3 : active[i] ? 2 : 1;
-          td[here] |= code << (TILE_WIRE_SHIFT + dsh * 2);
-          if (i !== turning)
-            td[cell(dx + dirX(d), dy + dirY(d))] |=
-              code << (TILE_ONTO_SHIFT + (dsh ^ 2) * 2);
-        }
-      }
-      if (ui.cursor.visible && gx === ui.cursor.x && gy === ui.cursor.y)
-        td[here] |= TILE_CURSOR;
-      nd[here] = notesOf(i);
-      td[here] |= stateOf(i);
-    };
     for (let dy = 0; dy < h; dy++)
       for (let dx = 0; dx < w; dx++)
-        packTile(dx, dy, (dx + view.origin.x) % w, (dy + view.origin.y) % h);
+        packTile(tf, ds, [dx, dy], (dx + view.origin.x) % w, (dy + view.origin.y) % h);
 
     // Every tile that differs from last time, and any turning or just turned,
     // since its angle changes every frame.
+    const { toDraw: td, notesToDraw: nd } = ds;
     for (let dy = -1; dy < h + 1; dy++) {
       for (let dx = -1; dx < w + 1; dx++) {
-        const i = cell(dx, dy);
+        const i = viewCell(w, dx, dy);
         const word = td[i];
         const wasTurning = ds.tiles.shown(i) & TILE_TURNING;
         if (ds.tiles.changed(i, word, nd[i]) || (wasTurning | word) & TILE_TURNING)

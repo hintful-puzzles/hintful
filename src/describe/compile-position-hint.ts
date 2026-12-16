@@ -792,203 +792,14 @@ function spoken(
   speaking: Speaking,
   out: Out,
 ): string {
-  const { game, marked, waiting, wordFacts, buttons, places, steps, scope, env } =
-    speaking;
-  const term = (part: string, src: string): Val =>
-    compileExpr(
-      wordsRead(parsed(game, `${where} ${part}`, src), where, wordFacts, scope),
-      scope,
-      env,
-      out,
-    );
-  const set = (part: string, src: string): string => {
-    const v = term(part, src);
-    if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== "cell")
-      throw new CompileError(
-        `${where} ${part}: its step marks a set of cells, and this is ${show(v.sort)}`,
-      );
-    return v.code;
-  };
+  const { marked, wordFacts } = speaking;
+  const v: Voice = { speaking, where, out };
   // On a board of tiles, a ring of several sorts may hold squares beside them.
-  const ringSorts = typeof step.ring === "string" ? null : step.ring;
-  if (ringSorts !== null && marked.squares === null && !marked.onCells)
+  if (typeof step.ring !== "string" && marked.squares === null && !marked.onCells)
     throw new CompileError(`${where} ring: its step decides several sorts`);
-  /** Refuses a step that marks a sort the board does not draw, or in a role
-   * it does not show. */
-  const drawable = (of: Step, ownRing: readonly string[], at: string): void => {
-    // The board draws one only as an outline.
-    const drawn = of.marks.filter(
-      ({ role, sort }) => !(waiting && role === "outline" && sort === WAIT.name),
-    );
-    for (const sort of [...ownRing, ...drawn.map((m) => m.sort)])
-      if (sort !== marked.sort && !marked.onCells)
-        throw new CompileError(
-          `${at}: the board marks ${marked.sort}s, and no ${sort}`,
-        );
-    if (!marked.striped)
-      for (const { role } of of.marks)
-        if (role !== "outline")
-          throw new CompileError(
-            `${at}: its step's ${role}, which no ${marked.sort} carries`,
-          );
-  };
-  drawable(step, typeof step.ring === "string" ? [step.ring] : [], where);
-  /** The set `src` marks as `sort`: on a board of points, a place is the
-   * planner's fact of that sort, and any other is a set of cells. */
-  const marking = (at: string, sort: string, src: string): string => {
-    const kind = Object.hasOwn(COORDINATE_SORTS, sort)
-      ? COORDINATE_SORTS[sort as keyof typeof COORDINATE_SORTS]
-      : null;
-    if (kind === null || places.size === 0) return set(at, src);
-    if (places.get(src) !== kind)
-      throw new CompileError(
-        `${where} ${at}: a ${sort} is given by the planner's fact of ${kind}, and ${src} is none`,
-      );
-    // A place where the step's type has a cell's index: the engine's speaker
-    // draws this sort as it is.
-    return `(f_${src} as unknown as readonly number[])`;
-  };
-  const ringOf = (): string => {
-    const { ring } = entry;
-    if (ringSorts === null) {
-      if (typeof ring !== "string")
-        throw new CompileError(`${where} ring: its step decides one sort`);
-      return marking("ring", step.ring as string, ring);
-    }
-    if (typeof ring === "string")
-      throw new CompileError(`${where} ring: its step decides several sorts`);
-    sameNames(where, "ring", Object.keys(ring), ringSorts);
-    const sets = ringSorts.map((s) => {
-      if (s !== BUTTON.name) return `${s}: ${marking(`ring ${s}`, s, ring[s])}`;
-      // A button is the move's own, by its index in the row.
-      if (buttons === null)
-        throw new CompileError(
-          `${where} ring ${s}: the planner plans no pick's buttons`,
-        );
-      if (ring[s] !== "move")
-        throw new CompileError(
-          `${where} ring ${s}: a button is the move's own, given as move`,
-        );
-      return `${s}: [${JSON.stringify(buttons)}.indexOf(m.move)]`;
-    });
-    return `{ ${sets.join(", ")} }`;
-  };
-  const said = [`ring: ${ringOf()}`];
-
-  /** The marks and terms `entry` gives the step `of`, at `where`. */
-  const toldBy = (entry: GivenJson, of: Step, where: string): string[] => {
-    const told: string[] = [];
-    const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
-      Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
-    );
-    const named = (m: { role: string; sort: string }) => `${m.role} ${m.sort}`;
-    sameNames(where, "mark", given.map(named), of.marks.map(named));
-    const roles = [...new Set(given.map((m) => m.role))].map((role) => {
-      const sets = given
-        .filter((m) => m.role === role)
-        .map((m) => `${m.sort}: ${marking(`marks ${named(m)}`, m.sort, m.src)}`);
-      return `${role}: { ${sets.join(", ")} }`;
-    });
-    if (roles.length > 0) told.push(`marks: { ${roles.join(", ")} }`);
-
-    const terms = entry.terms ?? {};
-    sameNames(
-      where,
-      "term",
-      Object.keys(terms),
-      of.terms.map((t) => t.name),
-    );
-    /** The first of a term's words whose formula holds, as a name. Each
-     * formula is computed only where none before it holds. */
-    const word = (name: string, words: readonly string[]): string => {
-      const at = `${where} terms ${name}`;
-      const given = terms[name];
-      if (typeof given !== "object")
-        throw new CompileError(`${at}: its step says one of several words`);
-      const each = Object.entries(given as Readonly<Record<string, string>>);
-      sameNames(at, "word", Object.keys(given), words);
-      if (each.findIndex(([, src]) => src === "true") !== each.length - 1)
-        throw new CompileError(`${at}: its last word's formula is true, and only its`);
-      const said = Out.fresh("_w");
-      out.emit(`let ${said}: ${words.map((w) => JSON.stringify(w)).join(" | ")};`);
-      each.forEach(([w, src], i) => {
-        const says = `${said} = ${JSON.stringify(w)};`;
-        if (i === each.length - 1) {
-          out.emit(says);
-          return;
-        }
-        const holds = compileExpr(
-          wordsRead(
-            parsed(game, `${where} terms ${name} ${w}`, src),
-            where,
-            wordFacts,
-            scope,
-          ),
-          scope,
-          env,
-          out,
-        );
-        expect(holds, "bool", `${at} ${w}`);
-        out.open(`if (${holds.code}) {`);
-        out.emit(says);
-        out.close();
-        out.open("else {");
-      });
-      for (let i = 1; i < each.length; i++) out.close();
-      return said;
-    };
-    /** The fact a term of words is given by name, held to have no word the
-     * term lacks. */
-    const fact = (name: string, words: readonly string[]): string => {
-      const given = terms[name] as string;
-      const said = wordFacts.get(given);
-      if (said === undefined)
-        throw new CompileError(
-          `${where} terms ${name}: its step says one of several words, and ${given} is no fact of them`,
-        );
-      for (const w of said)
-        if (!words.includes(w))
-          throw new CompileError(
-            `${where} terms ${name}: ${given} may be ${w}, no word of its`,
-          );
-      return `f_${given}`;
-    };
-    /** The clause a term says in place: one of the steps `ids`, told by its
-     * own marks and terms. */
-    const clause = (name: string, ids: readonly string[]): string => {
-      const at = `${where} terms ${name}`;
-      const given = terms[name];
-      if (typeof given !== "object" || !("step" in given))
-        throw new CompileError(`${at}: its step says another step's clause`);
-      const { step: id } = given as ClauseJson;
-      const inner = ids.includes(id) ? steps.find((s) => s.id === id) : undefined;
-      if (inner === undefined)
-        throw new CompileError(`${at}: ${id} is no step it may say`);
-      drawable(inner, [], at);
-      const said = toldBy(given as ClauseJson, inner, at);
-      return `{ step: ${JSON.stringify(id)}, said: { ${said.join(", ")} } }`;
-    };
-    const values = of.terms.map(({ name, kind }) => {
-      if (Array.isArray(kind))
-        return `${name}: ${typeof terms[name] === "string" ? fact(name, kind) : word(name, kind)}`;
-      if (typeof kind === "object" && "clause" in kind)
-        return `${name}: ${clause(name, kind.clause)}`;
-      const given = terms[name];
-      if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
-        throw new CompileError(`${where}: no formula gives its step's term ${name}`);
-      const v = term(`terms ${name}`, given);
-      // A number held exactly is said as a number while a layer holds it.
-      if (kind === "number" && v.sort.k === "int") {
-        env.used.add("held");
-        return `${name}: held(${v.code})`;
-      }
-      expect(v, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
-      return `${name}: ${v.code}`;
-    });
-    if (values.length > 0) told.push(`terms: { ${values.join(", ")} }`);
-    return told;
-  };
-  said.push(...toldBy(entry, step, where));
+  drawable(speaking, step, typeof step.ring === "string" ? [step.ring] : [], where);
+  const said = [`ring: ${ringOf(v, entry, step)}`];
+  said.push(...toldBy(v, entry, step, where));
 
   if (entry.relation === "judged") {
     if (!wordFacts.has("verdict"))
@@ -1005,6 +816,243 @@ function spoken(
   } else if (entry.relation !== undefined)
     said.push(`relation: { kind: ${JSON.stringify(entry.relation)} }`);
   return `return { step: ${JSON.stringify(step.id)}, said: { ${said.join(", ")} } };`;
+}
+
+/** What a step of `say` is compiled in: the planner's facts and the board's
+ * marks, the step's entry's place, and the code it is written into. */
+interface Voice {
+  readonly speaking: Speaking;
+  readonly where: string;
+  readonly out: Out;
+}
+
+/** The formula `src`, part `part` of the step, compiled. */
+function termOf({ speaking, where, out }: Voice, part: string, src: string): Val {
+  const { game, wordFacts, scope, env } = speaking;
+  return compileExpr(
+    wordsRead(parsed(game, `${where} ${part}`, src), where, wordFacts, scope),
+    scope,
+    env,
+    out,
+  );
+}
+
+/** The formula `src`, part `part` of the step, a set of cells. */
+function cellSet(v: Voice, part: string, src: string): string {
+  const t = termOf(v, part, src);
+  if (t.sort.k !== "set" || t.sort.of.k !== "elem" || t.sort.of.e !== "cell")
+    throw new CompileError(
+      `${v.where} ${part}: its step marks a set of cells, and this is ${show(t.sort)}`,
+    );
+  return t.code;
+}
+
+/** Refuses a step that marks a sort the board does not draw, or in a role it
+ * does not show. */
+function drawable(
+  { waiting, marked }: Speaking,
+  of: Step,
+  ownRing: readonly string[],
+  at: string,
+): void {
+  // The board draws one only as an outline.
+  const drawn = of.marks.filter(
+    ({ role, sort }) => !(waiting && role === "outline" && sort === WAIT.name),
+  );
+  for (const sort of [...ownRing, ...drawn.map((m) => m.sort)])
+    if (sort !== marked.sort && !marked.onCells)
+      throw new CompileError(`${at}: the board marks ${marked.sort}s, and no ${sort}`);
+  if (!marked.striped)
+    for (const { role } of of.marks)
+      if (role !== "outline")
+        throw new CompileError(
+          `${at}: its step's ${role}, which no ${marked.sort} carries`,
+        );
+}
+
+/** The set `src` marks as `sort`: on a board of points, a place is the
+ * planner's fact of that sort, and any other is a set of cells. */
+function marking(v: Voice, at: string, sort: string, src: string): string {
+  const { places } = v.speaking;
+  const kind = Object.hasOwn(COORDINATE_SORTS, sort)
+    ? COORDINATE_SORTS[sort as keyof typeof COORDINATE_SORTS]
+    : null;
+  if (kind === null || places.size === 0) return cellSet(v, at, src);
+  if (places.get(src) !== kind)
+    throw new CompileError(
+      `${v.where} ${at}: a ${sort} is given by the planner's fact of ${kind}, and ${src} is none`,
+    );
+  // A place where the step's type has a cell's index: the engine's speaker
+  // draws this sort as it is.
+  return `(f_${src} as unknown as readonly number[])`;
+}
+
+/** The step's ring as `entry` gives it: one set, or a set of each sort. */
+function ringOf(v: Voice, entry: SayJson, step: Step): string {
+  const { where } = v;
+  const { buttons } = v.speaking;
+  const { ring } = entry;
+  const ringSorts = typeof step.ring === "string" ? null : step.ring;
+  if (ringSorts === null) {
+    if (typeof ring !== "string")
+      throw new CompileError(`${where} ring: its step decides one sort`);
+    return marking(v, "ring", step.ring as string, ring);
+  }
+  if (typeof ring === "string")
+    throw new CompileError(`${where} ring: its step decides several sorts`);
+  sameNames(where, "ring", Object.keys(ring), ringSorts);
+  const sets = ringSorts.map((s) => {
+    if (s !== BUTTON.name) return `${s}: ${marking(v, `ring ${s}`, s, ring[s])}`;
+    // A button is the move's own, by its index in the row.
+    if (buttons === null)
+      throw new CompileError(`${where} ring ${s}: the planner plans no pick's buttons`);
+    if (ring[s] !== "move")
+      throw new CompileError(
+        `${where} ring ${s}: a button is the move's own, given as move`,
+      );
+    return `${s}: [${JSON.stringify(buttons)}.indexOf(m.move)]`;
+  });
+  return `{ ${sets.join(", ")} }`;
+}
+
+/** The marks and terms `entry` gives the step `of`, at `where`. */
+function toldBy(v: Voice, entry: GivenJson, of: Step, where: string): string[] {
+  const told: string[] = [];
+  const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
+    Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
+  );
+  const named = (m: { role: string; sort: string }) => `${m.role} ${m.sort}`;
+  sameNames(where, "mark", given.map(named), of.marks.map(named));
+  const roles = [...new Set(given.map((m) => m.role))].map((role) => {
+    const sets = given
+      .filter((m) => m.role === role)
+      .map((m) => `${m.sort}: ${marking(v, `marks ${named(m)}`, m.sort, m.src)}`);
+    return `${role}: { ${sets.join(", ")} }`;
+  });
+  if (roles.length > 0) told.push(`marks: { ${roles.join(", ")} }`);
+
+  const terms = entry.terms ?? {};
+  sameNames(
+    where,
+    "term",
+    Object.keys(terms),
+    of.terms.map((t) => t.name),
+  );
+  const asked: Told = { v, terms, where };
+  const values = of.terms.map(({ name, kind }) => {
+    if (Array.isArray(kind))
+      return `${name}: ${typeof terms[name] === "string" ? factTerm(asked, name, kind) : wordTerm(asked, name, kind)}`;
+    if (typeof kind === "object" && "clause" in kind)
+      return `${name}: ${clauseTerm(asked, name, kind.clause)}`;
+    const given = terms[name];
+    if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
+      throw new CompileError(`${where}: no formula gives its step's term ${name}`);
+    const t = termOf(v, `terms ${name}`, given);
+    // A number held exactly is said as a number while a layer holds it.
+    if (kind === "number" && t.sort.k === "int") {
+      v.speaking.env.used.add("held");
+      return `${name}: held(${t.code})`;
+    }
+    expect(t, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
+    return `${name}: ${t.code}`;
+  });
+  if (values.length > 0) told.push(`terms: { ${values.join(", ")} }`);
+  return told;
+}
+
+/** The terms an entry gives a step, at `where`. */
+interface Told {
+  readonly v: Voice;
+  readonly terms: NonNullable<GivenJson["terms"]>;
+  readonly where: string;
+}
+
+/** The first of a term's words whose formula holds, as a name. Each formula
+ * is computed only where none before it holds. */
+function wordTerm(
+  { v, terms, where }: Told,
+  name: string,
+  words: readonly string[],
+): string {
+  const { out } = v;
+  const { game, wordFacts, scope, env } = v.speaking;
+  const at = `${where} terms ${name}`;
+  const given = terms[name];
+  if (typeof given !== "object")
+    throw new CompileError(`${at}: its step says one of several words`);
+  const each = Object.entries(given as Readonly<Record<string, string>>);
+  sameNames(at, "word", Object.keys(given), words);
+  if (each.findIndex(([, src]) => src === "true") !== each.length - 1)
+    throw new CompileError(`${at}: its last word's formula is true, and only its`);
+  const said = Out.fresh("_w");
+  out.emit(`let ${said}: ${words.map((w) => JSON.stringify(w)).join(" | ")};`);
+  each.forEach(([w, src], i) => {
+    const says = `${said} = ${JSON.stringify(w)};`;
+    if (i === each.length - 1) {
+      out.emit(says);
+      return;
+    }
+    const holds = compileExpr(
+      wordsRead(
+        parsed(game, `${where} terms ${name} ${w}`, src),
+        where,
+        wordFacts,
+        scope,
+      ),
+      scope,
+      env,
+      out,
+    );
+    expect(holds, "bool", `${at} ${w}`);
+    out.open(`if (${holds.code}) {`);
+    out.emit(says);
+    out.close();
+    out.open("else {");
+  });
+  for (let i = 1; i < each.length; i++) out.close();
+  return said;
+}
+
+/** The fact a term of words is given by name, held to have no word the term
+ * lacks. */
+function factTerm(
+  { v, terms, where }: Told,
+  name: string,
+  words: readonly string[],
+): string {
+  const given = terms[name] as string;
+  const said = v.speaking.wordFacts.get(given);
+  if (said === undefined)
+    throw new CompileError(
+      `${where} terms ${name}: its step says one of several words, and ${given} is no fact of them`,
+    );
+  for (const w of said)
+    if (!words.includes(w))
+      throw new CompileError(
+        `${where} terms ${name}: ${given} may be ${w}, no word of its`,
+      );
+  return `f_${given}`;
+}
+
+/** The clause a term says in place: one of the steps `ids`, told by its own
+ * marks and terms. */
+function clauseTerm(
+  { v, terms, where }: Told,
+  name: string,
+  ids: readonly string[],
+): string {
+  const at = `${where} terms ${name}`;
+  const given = terms[name];
+  if (typeof given !== "object" || !("step" in given))
+    throw new CompileError(`${at}: its step says another step's clause`);
+  const { step: id } = given as ClauseJson;
+  const inner = ids.includes(id)
+    ? v.speaking.steps.find((s) => s.id === id)
+    : undefined;
+  if (inner === undefined) throw new CompileError(`${at}: ${id} is no step it may say`);
+  drawable(v.speaking, inner, [], at);
+  const said = toldBy(v, given as ClauseJson, inner, at);
+  return `{ step: ${JSON.stringify(id)}, said: { ${said.join(", ")} } }`;
 }
 
 /**
