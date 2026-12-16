@@ -302,67 +302,70 @@ export function describedEdgeHint<
             Record<string, (marked: Marked, state: State, terms: object) => SuppliedOf>
           >
         | undefined;
+      /** What a stated sentence reads of leg `leg`, which marks `marked`. */
+      const contextOf = (marked: Marked, leg: number): StatedContext<Elem, Ring> => {
+        const ring = (spec.ring as NonNullable<typeof spec.ring>)(marked);
+        const own = hooks?.[technique]?.(marked, state, says.terms) ?? {};
+        // Whether the firing decides more than one element: it has several
+        // legs, or its one leg rings several.
+        const several =
+          legs.length > 1 ||
+          (spec.ring as NonNullable<typeof spec.ring>)(legs[0].marked).length > 1;
+        const { kind, at: pointOf } =
+          spec.elements ??
+          (() => {
+            const w = (spec.width as NonNullable<typeof spec.width>)(state);
+            return {
+              kind: CELL as unknown as MarkKind<Elem>,
+              at: (c: number) => ({ x: c % w, y: Math.floor(c / w) }) as Elem,
+            };
+          })();
+        const { ringKind, shows } = spec;
+        return {
+          kind,
+          ...(ringKind === undefined
+            ? {}
+            : {
+                ringKind: typeof ringKind === "function" ? ringKind(marked) : ringKind,
+              }),
+          ...(shows === undefined ? {} : { shows: (e: Elem) => shows(state, e) }),
+          ...(spec.ringNoun === undefined ? {} : { ringNoun: spec.ringNoun }),
+          at: (index) => pointOf(index, state),
+          ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
+          ...(spec.termAt === undefined
+            ? {}
+            : {
+                termAt: Object.fromEntries(
+                  Object.entries(spec.termAt).map(([name, at]) => [
+                    name,
+                    (index: number) => at(index, state),
+                  ]),
+                ),
+              }),
+          ring,
+          marks: {
+            outline: (own.marks?.outline ?? says.marks.outline ?? []).map((i) =>
+              pointOf(i, state),
+            ),
+            stripes: (own.marks?.stripes ?? says.marks.stripes ?? []).map((i) =>
+              pointOf(i, state),
+            ),
+          },
+          terms: {
+            ...(says.terms as Record<string, unknown>),
+            ...Object.fromEntries(
+              (stated[rung]?.several ?? []).map((n) => [n, several]),
+            ),
+            ...own.terms,
+          },
+          value: (n) => spec.value?.(n, state) ?? String(n),
+          later: leg > 0,
+        };
+      };
       legs.forEach(({ move, highlights, marked, reference }, leg) => {
         let words: Sentence;
         if (clauses !== undefined) {
-          const ring = (spec.ring as NonNullable<typeof spec.ring>)(marked);
-          const own = hooks?.[technique]?.(marked, state, says.terms) ?? {};
-          // Whether the firing decides more than one element: it has several
-          // legs, or its one leg rings several.
-          const several =
-            legs.length > 1 ||
-            (spec.ring as NonNullable<typeof spec.ring>)(legs[0].marked).length > 1;
-          const { kind, at: pointOf } =
-            spec.elements ??
-            (() => {
-              const w = (spec.width as NonNullable<typeof spec.width>)(state);
-              return {
-                kind: CELL as unknown as MarkKind<Elem>,
-                at: (c: number) => ({ x: c % w, y: Math.floor(c / w) }) as Elem,
-              };
-            })();
-          const { ringKind, shows } = spec;
-          const cx: StatedContext<Elem, Ring> = {
-            kind,
-            ...(ringKind === undefined
-              ? {}
-              : {
-                  ringKind:
-                    typeof ringKind === "function" ? ringKind(marked) : ringKind,
-                }),
-            ...(shows === undefined ? {} : { shows: (e: Elem) => shows(state, e) }),
-            ...(spec.ringNoun === undefined ? {} : { ringNoun: spec.ringNoun }),
-            at: (index) => pointOf(index, state),
-            ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
-            ...(spec.termAt === undefined
-              ? {}
-              : {
-                  termAt: Object.fromEntries(
-                    Object.entries(spec.termAt).map(([name, at]) => [
-                      name,
-                      (index: number) => at(index, state),
-                    ]),
-                  ),
-                }),
-            ring,
-            marks: {
-              outline: (own.marks?.outline ?? says.marks.outline ?? []).map((i) =>
-                pointOf(i, state),
-              ),
-              stripes: (own.marks?.stripes ?? says.marks.stripes ?? []).map((i) =>
-                pointOf(i, state),
-              ),
-            },
-            terms: {
-              ...(says.terms as Record<string, unknown>),
-              ...Object.fromEntries(
-                (stated[rung]?.several ?? []).map((n) => [n, several]),
-              ),
-              ...own.terms,
-            },
-            value: (n) => spec.value?.(n, state) ?? String(n),
-            later: leg > 0,
-          };
+          const cx = contextOf(marked, leg);
           words = statedSentence(clauses, cx);
         } else
           words = (

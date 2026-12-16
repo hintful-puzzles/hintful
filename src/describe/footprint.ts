@@ -313,8 +313,27 @@ function call(fn: string, args: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
       ctx,
     );
   const ks = (): Kind[] => args.map((a) => kindOf(a, scope, ctx));
+  const spatial = spatialCall(fn, args.length, ks);
+  if (spatial !== null) return spatial;
+  const marked = markCall(fn, ks, ctx);
+  if (marked !== null) return marked;
+  if (MEMBER.has(fn)) {
+    const [of, ...more] = ks();
+    for (const m of more) value(m);
+    if (of.k === "elems" || of.k === "free" || of.k === "fixed") return of;
+    return value(of);
+  }
+  if (PURE.has(fn)) {
+    return ks().map(value).reduce(join, FIXED);
+  }
+  throw new Whole();
+}
+
+/** A call that moves from a place to the places beside it, which a footprint
+ * follows: `null` where `fn` is not one. */
+function spatialCall(fn: string, arity: number, ks: () => Kind[]): Kind | null {
   const geometry = GEOMETRY[fn];
-  if (geometry !== undefined && args.length === 1) {
+  if (geometry !== undefined && arity === 1) {
     const [arg] = ks();
     if (arg.k === "fixed") return FIXED;
     if (arg.k !== "elems" && arg.k !== "free") throw new Whole();
@@ -328,7 +347,7 @@ function call(fn: string, args: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
     };
   }
   // The square across an edge from one of its ends: among the edge's ends.
-  if (fn === "other" && args.length === 2) {
+  if (fn === "other" && arity === 2) {
     const [x, from] = ks();
     value(from);
     if (x.k === "fixed") return FIXED;
@@ -336,12 +355,19 @@ function call(fn: string, args: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
     if (x.k !== "elems" || x.sort !== "edge") throw new Whole();
     return { k: "elems", sort: "cell", paths: x.paths.map((p) => [...p, "edgeEnds"]) };
   }
-  if (fn === "through" && args.length === 2) {
+  if (fn === "through" && arity === 2) {
     const [at, set] = ks();
     if (set.k !== "edgeSet" || at.k !== "elems" || at.sort !== "cell")
       throw new Whole();
     return { k: "group", set: set.set, paths: at.paths };
   }
+  return null;
+}
+
+/** A call that reads the answer or a mark, or relates values: `null` where
+ * `fn` is not one. */
+function markCall(fn: string, ks: () => Kind[], ctx: Ctx): Kind | null {
+  const { env } = ctx;
   switch (fn) {
     case "known":
     case "value":
@@ -384,16 +410,7 @@ function call(fn: string, args: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
     value(e);
     return { k: "free", sort: "edge" };
   }
-  if (MEMBER.has(fn)) {
-    const [of, ...more] = ks();
-    for (const m of more) value(m);
-    if (of.k === "elems" || of.k === "free" || of.k === "fixed") return of;
-    return value(of);
-  }
-  if (PURE.has(fn)) {
-    return ks().map(value).reduce(join, FIXED);
-  }
-  throw new Whole();
+  return null;
 }
 
 function definition(

@@ -391,6 +391,38 @@ export function latinSpace(o: number): GridSpace {
   return describedSpace(["rows", "cols"], o, o);
 }
 
+/** Cell `(x, y)`'s peers: its row's and its column's other cells, row and
+ * column interleaved. */
+function peersOf(x: number, y: number, w: number, h: number): number[] {
+  const ps: number[] = [];
+  for (let i = 0; i < Math.max(w, h); i++) {
+    if (i < w && i !== x) ps.push(y * w + i);
+    if (i < h && i !== y) ps.push(i * w + x);
+  }
+  return ps;
+}
+
+/** Cell `c`'s side neighbors, up, right, down and left. */
+function sidesOf(c: number, x: number, y: number, w: number, h: number): number[] {
+  const around: number[] = [];
+  if (y > 0) around.push(c - w);
+  if (x + 1 < w) around.push(c + 1);
+  if (y + 1 < h) around.push(c + w);
+  if (x > 0) around.push(c - 1);
+  return around;
+}
+
+/** Cell `(x, y)`'s eight neighbors on the board, in compass order. */
+function ringOf(x: number, y: number, w: number, h: number): number[] {
+  const ring: number[] = [];
+  for (const [dx, dy] of COMPASS) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx >= 0 && nx < w && ny >= 0 && ny < h) ring.push(ny * w + nx);
+  }
+  return ring;
+}
+
 function gridSpace(
   unitNames: readonly string[],
   w: number,
@@ -419,17 +451,13 @@ function gridSpace(
         ]
       : []),
   ];
-  const units = unitNames.flatMap((u) =>
-    u === "rows"
-      ? rows
-      : u === "cols"
-        ? cols
-        : u === "lines"
-          ? lines
-          : u === "diagonals"
-            ? diagonals
-            : boxes,
-  );
+  const named = new Map([
+    ["rows", rows],
+    ["cols", cols],
+    ["lines", lines],
+    ["diagonals", diagonals],
+  ]);
+  const units = unitNames.flatMap((u) => named.get(u) ?? boxes);
   const unitsOf = cells.map((c) => units.filter((L) => lineCells[L].includes(c)));
   // The Latin engine has always visited a cell's peers row and column
   // interleaved.
@@ -451,25 +479,9 @@ function gridSpace(
     const y = (c / w) | 0;
     rowOf[c] = y;
     colOf[c] = h + x;
-    const ps: number[] = [];
-    for (let i = 0; i < Math.max(w, h); i++) {
-      if (i < w && i !== x) ps.push(y * w + i);
-      if (i < h && i !== y) ps.push(i * w + x);
-    }
-    peers.push(ps);
-    const around: number[] = [];
-    if (y > 0) around.push(c - w);
-    if (x + 1 < w) around.push(c + 1);
-    if (y + 1 < h) around.push(c + w);
-    if (x > 0) around.push(c - 1);
-    adj4.push(around);
-    const ring: number[] = [];
-    for (const [dx, dy] of COMPASS) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx >= 0 && nx < w && ny >= 0 && ny < h) ring.push(ny * w + nx);
-    }
-    adj8.push(ring);
+    peers.push(peersOf(x, y, w, h));
+    adj4.push(sidesOf(c, x, y, w, h));
+    adj8.push(ringOf(x, y, w, h));
     if (x + 1 < w) {
       right[c] = ends.length / 2;
       ends.push(c, c + 1);

@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.4, at 52: 100 unsuppressed functions above 40, 414 above 25, tests
+Task 2.4, at 49: 87 unsuppressed functions above 40, 408 above 25, tests
 counted (2026-12-15); start at the top of `npm run metrics`. Checking a split:
 in `src/describe/`, diff `src/generated/` against HEAD's; a generator, every
 `gatePresets` preset's `newDesc` over many seeds, hashed, here and in a HEAD

@@ -140,6 +140,46 @@ function bareWord(word: string): string | null {
   return bare === "" ? null : bare;
 }
 
+/** A line's derived forms, `DERIVED, ...`, each with its variant level: the
+ * line's `level`, or its own where it states one, if that is higher. */
+function derivedForms(derived: string, level: number): [string, number, boolean][] {
+  const out: [string, number, boolean][] = [];
+  for (const entry of derived.split(/,\s*(?![^()]*\))/)) {
+    const inner = entry.trim().replace(/^\(|\)$/g, "");
+    for (const form of inner.split("|")) {
+      const colon = form.indexOf(": ");
+      const info = colon >= 0 ? form.slice(0, colon).trim() : "";
+      const word = colon >= 0 ? form.slice(colon + 2) : form;
+      const formLevel =
+        info !== "" && DERIVED_INFO.test(info)
+          ? Math.max(level, variantLevel(info.replace(/^([.=?v~V\-@x])/, "_$1")))
+          : level;
+      out.push([word, formLevel, true]);
+    }
+  }
+  return out;
+}
+
+/** A word as `known` had it, with one more listing of it, under `lemma`: its
+ * lowest size and level, and any listing's flags. */
+function merged(
+  known: ScowlWord | null,
+  lemma: string | null,
+  seen: Omit<ScowlWord, "lemmas">,
+): ScowlWord {
+  const lemmas = known?.lemmas ?? new Set<string>();
+  if (lemma !== null) lemmas.add(lemma);
+  return {
+    size: Math.min(seen.size, known?.size ?? seen.size),
+    variantLevel: Math.min(seen.variantLevel, known?.variantLevel ?? seen.variantLevel),
+    offensive: seen.offensive || (known?.offensive ?? false),
+    informal: seen.informal || (known?.informal ?? false),
+    inflection: seen.inflection || (known?.inflection ?? false),
+    lemmas,
+    plainSize: Math.min(seen.plainSize, known?.plainSize ?? Infinity),
+  };
+}
+
 /**
  * Every word a SCOWL data file lists, by the format in its README § "File
  * Format": a line is `SIZES: [VARIANT-INFO: ]LEMMA [<POS>] [(USAGE)]
@@ -163,41 +203,28 @@ function readScowl(text: string, into: Map<string, ScowlWord>): void {
     const offensive = /\((offensive|vulgar)-\d\)/.test(lemmaInfo);
     const informal = /\((informal|colloquial|nonstandard)\)/.test(lemmaInfo);
     const lemma = lemmaInfo.replace(/\s*[<({].*$/, "");
-    const words: [string, number, boolean][] = [[lemma, level, false]];
-    for (const entry of fields
-      .slice(at + 1)
-      .join(": ")
-      .split(/,\s*(?![^()]*\))/)) {
-      const inner = entry.trim().replace(/^\(|\)$/g, "");
-      for (const form of inner.split("|")) {
-        const colon = form.indexOf(": ");
-        const info = colon >= 0 ? form.slice(0, colon).trim() : "";
-        const word = colon >= 0 ? form.slice(colon + 2) : form;
-        const formLevel =
-          info !== "" && DERIVED_INFO.test(info)
-            ? Math.max(level, variantLevel(info.replace(/^([.=?v~V\-@x])/, "_$1")))
-            : level;
-        words.push([word, formLevel, true]);
-      }
-    }
+    const words: [string, number, boolean][] = [
+      [lemma, level, false],
+      ...derivedForms(fields.slice(at + 1).join(": "), level),
+    ];
     const lemmaWord: string | null = lemma.trim() === "-" ? previous : bareWord(lemma);
     previous = lemmaWord;
     const plainWord = !NOT_A_WORD.test(lemmaInfo) && !OTHER_REGION.test(fields[0]);
     for (const [word, wordLevel, inflection] of words) {
       const bare = bareWord(word);
       if (bare === null || !/^[a-z]+$/.test(bare)) continue;
-      const known = into.get(bare);
-      const lemmas = known?.lemmas ?? new Set<string>();
-      if (lemmaWord !== null) lemmas.add(lemmaWord);
-      into.set(bare, {
-        size: Math.min(size, known?.size ?? size),
-        variantLevel: Math.min(wordLevel, known?.variantLevel ?? wordLevel),
-        offensive: offensive || (known?.offensive ?? false),
-        informal: informal || (known?.informal ?? false),
-        inflection: inflection || (known?.inflection ?? false),
-        lemmas,
-        plainSize: Math.min(plainWord ? size : Infinity, known?.plainSize ?? Infinity),
-      });
+      const known = into.get(bare) ?? null;
+      into.set(
+        bare,
+        merged(known, lemmaWord, {
+          size,
+          variantLevel: wordLevel,
+          offensive,
+          informal,
+          inflection,
+          plainSize: plainWord ? size : Infinity,
+        }),
+      );
     }
   }
 }

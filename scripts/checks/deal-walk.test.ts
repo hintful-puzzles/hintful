@@ -161,6 +161,69 @@ function lowestTier(game: AnyGame, params: Params, desc: string): string {
 const ends = (cell: DealWalkCell): boolean =>
   cell.died !== null || cell.threw !== null || slowest(cell) > STOP_MS;
 
+/** A cell not yet dealt, refused or not; `named` where it was asked for by
+ * name rather than met on a ladder. */
+function newCell(label: string, refusal: string | null, named: boolean): DealWalkCell {
+  return {
+    label,
+    refusal,
+    ms: [],
+    tries: [],
+    tiers: [],
+    named,
+    rejected: {},
+    mends: {},
+    squares: null,
+    gaveUp: 0,
+    threw: null,
+    died: null,
+    lost: 0,
+    // A cell named is dealt past its refusal: a bound is measured from
+    // the sizes it refuses.
+    done: refusal !== null && !named,
+  };
+}
+
+/** Deal `params` once from `seed` into `cell`: its time, its tries, and,
+ * where the cell is `named`, the tier it dealt and what the deal refused or
+ * mended. */
+function dealOnce(
+  game: AnyGame,
+  params: Params,
+  seed: string,
+  named: boolean,
+  cell: DealWalkCell,
+): void {
+  const started = performance.now();
+  const census = newDealCensus();
+  try {
+    const rng = randomNew(seed);
+    if (!named) takingCensus(census, () => game.newDesc(params, rng));
+    else {
+      const dealt = takingCensus(census, () => generate(game, params, rng));
+      if (dealt === null) cell.gaveUp++;
+      else cell.tiers.push(lowestTier(game, params, dealt.desc));
+    }
+  } catch (e) {
+    if (e instanceof RetryLimitExceeded) cell.gaveUp++;
+    else cell.threw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  }
+  cell.ms.push(Math.round(performance.now() - started));
+  // The game's outermost loop is the guard that tried first, after
+  // `generate`'s own where it dealt.
+  cell.tries.push([...census.tries.values()][named ? 1 : 0] ?? 0);
+  if (named) {
+    for (const [stage, n] of census.rejected)
+      cell.rejected[stage] = (cell.rejected[stage] ?? 0) + n;
+    for (const { why, open, cells } of census.mends) {
+      const opens = cell.mends[why] ?? [];
+      opens.push(open);
+      cell.mends[why] = opens;
+      cell.squares = cells;
+    }
+  }
+}
+
 function walk(id: string, statePath: string): void {
   const game = getTsGame(id) as AnyGame;
   const state = JSON.parse(readFileSync(statePath, "utf8")) as DealWalkState;
@@ -199,59 +262,20 @@ function walk(id: string, statePath: string): void {
       ladder.push(label);
       let cell = cellOf(label);
       if (cell === null) {
-        const refusal = paramsError(game, params, true);
-        cell = {
-          label,
-          refusal,
-          ms: [],
-          tries: [],
-          tiers: [],
-          named: asked !== null,
-          rejected: {},
-          mends: {},
-          squares: null,
-          gaveUp: 0,
-          threw: null,
-          died: null,
-          lost: 0,
-          // A cell named is dealt past its refusal: a bound is measured from
-          // the sizes it refuses.
-          done: refusal !== null && asked === null,
-        };
+        cell = newCell(label, paramsError(game, params, true), asked !== null);
         state.cells.push(cell);
       }
       // The seed goes on from the deals this cell has had, lost ones included.
       for (let seed = cell.ms.length + cell.lost; seed < SEEDS && !cell.done; seed++) {
         state.inFlight = label;
         save();
-        const started = performance.now();
-        const census = newDealCensus();
-        try {
-          const rng = randomNew(`deal-walk-${id}-${label}-${seed}`);
-          if (asked === null) takingCensus(census, () => game.newDesc(params, rng));
-          else {
-            const dealt = takingCensus(census, () => generate(game, params, rng));
-            if (dealt === null) cell.gaveUp++;
-            else cell.tiers.push(lowestTier(game, params, dealt.desc));
-          }
-        } catch (e) {
-          if (e instanceof RetryLimitExceeded) cell.gaveUp++;
-          else cell.threw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
-        }
-        cell.ms.push(Math.round(performance.now() - started));
-        // The game's outermost loop is the guard that tried first, after
-        // `generate`'s own where it dealt.
-        cell.tries.push([...census.tries.values()][asked === null ? 0 : 1] ?? 0);
-        if (asked !== null) {
-          for (const [stage, n] of census.rejected)
-            cell.rejected[stage] = (cell.rejected[stage] ?? 0) + n;
-          for (const { why, open, cells } of census.mends) {
-            const opens = cell.mends[why] ?? [];
-            opens.push(open);
-            cell.mends[why] = opens;
-            cell.squares = cells;
-          }
-        }
+        dealOnce(
+          game,
+          params,
+          `deal-walk-${id}-${label}-${seed}`,
+          asked !== null,
+          cell,
+        );
         // A slow cell on a ladder is dealt for about as long as the deal that
         // would end the ladder, and no longer: the slow cells are most of a
         // walk. A cell asked for by name has every deal it was promised.

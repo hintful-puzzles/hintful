@@ -74,6 +74,41 @@ type BreachPlace =
   | "edge"
   | "record";
 
+/** What `probed` opens a square to, `null` where it opens none. */
+function openingOf(probed: FillRenderModule<Clues<object>>["probed"]) {
+  if (probed === undefined || !opensCells(probed)) return null;
+  return {
+    opens: probed.opens as number,
+    floods: probed.floods ?? null,
+    trap: probed.trap as string,
+  };
+}
+
+/** The value painted a wall, 0 where none is. */
+function wallValue(play: FillPlay): number {
+  return Number(
+    Object.entries(play.values ?? {}).find(([, v]) => v.paint === "wall")?.[0] ?? 0,
+  );
+}
+
+/** At most one thing is drawn beneath the board: a row of counts, a tally, a
+ * list or a band. */
+function checkBeneath(
+  counted: boolean,
+  tallied: boolean,
+  listed: boolean,
+  banded: boolean,
+): void {
+  if (counted && tallied)
+    throw new Error("play: a tally and a row of counts both beneath the board");
+  if (listed && (counted || tallied))
+    throw new Error("play: a list and a tally or a row of counts beneath the board");
+  if (banded && (listed || counted || tallied))
+    throw new Error(
+      "play: a band and a list, a tally or a row of counts beneath the board",
+    );
+}
+
 export function fillSetup<C extends Clues<C>>(
   module: FillRenderModule<C>,
   look: FillLook<C>,
@@ -217,14 +252,7 @@ export function fillSetup<C extends Clues<C>>(
   /** On a board opened a square at a time, the value an opened square
    * holds, the clue value left unwritten, and the set-off square's painter;
    * `null` on any other. */
-  const opening =
-    module.probed === undefined || !opensCells(module.probed)
-      ? null
-      : {
-          opens: module.probed.opens as number,
-          floods: module.probed.floods ?? null,
-          trap: module.probed.trap as string,
-        };
+  const opening = openingOf(module.probed);
   const pal: FillPalette = fillPalette(
     play,
     numbers.length > 0,
@@ -244,11 +272,7 @@ export function fillSetup<C extends Clues<C>>(
   /** On an answer on the edges, the value painted a wall, which the board's
    * rim is drawn as: a partition's regions end there, as at a wall. 0 where
    * no value is a wall. */
-  const rimWall = onEdges
-    ? Number(
-        Object.entries(play.values ?? {}).find(([, v]) => v.paint === "wall")?.[0] ?? 0,
-      )
-    : 0;
+  const rimWall = onEdges ? wallValue(play) : 0;
   const metrics: FillMetrics = fillMetrics({
     penciled,
     covers: play.covers !== undefined,
@@ -288,12 +312,8 @@ export function fillSetup<C extends Clues<C>>(
 
   /** The clue at the board drawn as a row of counts beneath it, or `null`. */
   const counted = countedOf(play);
-  if (counted !== null && tallied !== null)
-    throw new Error("play: a tally and a row of counts both beneath the board");
   /** The clue at the board drawn as a list beneath it, or `null`. */
   const listed = listedOf(play);
-  if (listed !== null && (counted !== null || tallied !== null))
-    throw new Error("play: a list and a tally or a row of counts beneath the board");
   const breachPlaces = breachPlacesOf(module.deal ?? null, onEdges, [
     // A row's score is read off the hidden answer, the only values a board
     // of rows holds (`writesRows`), so no score is ever broken.
@@ -315,10 +335,7 @@ export function fillSetup<C extends Clues<C>>(
   /** Whether the board draws the band of every value beneath it
    * (`band.ts`). */
   const banded = play.band === true;
-  if (banded && (listed !== null || counted !== null || tallied !== null))
-    throw new Error(
-      "play: a band and a list, a tally or a row of counts beneath the board",
-    );
+  checkBeneath(counted !== null, tallied !== null, listed !== null, banded);
   /** Board `b`'s band at tile size `ts`, its margins `depth` deep: its
    * values, each one's text, and where each lies, which the site draws and
    * a press reads. */

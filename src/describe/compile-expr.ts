@@ -1296,6 +1296,48 @@ function totalOf(
   return null;
 }
 
+/** Declare a filling's state: the values by cell, the set they were last
+ * given over, so the next enumeration clears it, and each depth's last value
+ * tried. Each a call, held across runs where the code keeps scratch. */
+function declareFilling(
+  env: Env,
+  out: Out,
+  fv: string,
+  last: string,
+  st: string,
+): void {
+  const decls = [
+    `const ${fv} = new Int32Array(${answerCount(env)}).fill(-1);`,
+    `let ${last}: readonly number[] = [];`,
+    `const ${st}: number[] = [];`,
+  ];
+  if (env.scratch !== null && env.held !== undefined) {
+    env.held.push(
+      `let ${fv} = new Int32Array(0);`,
+      `let ${last}: readonly number[] = [];`,
+    );
+    // Cleared whole each run: the set it was last given over may be a
+    // scratch array the run before has since refilled.
+    env.scratch.push(
+      `if (${fv}.length < ${answerCount(env)}) ${fv} = new Int32Array(${answerCount(env)}).fill(-1);`,
+      `else ${fv}.fill(-1);`,
+      `${last} = [];`,
+      `const ${st}: number[] = [];`,
+    );
+  } else if (env.scratch !== null) env.scratch.push(...decls);
+  else for (const d of decls) out.emit(d);
+}
+
+/** Whether `distinct(term over x in T)` reads the filling `f` at `x` alone,
+ * over one plain `T` that does not read `f`: `distinct(f(x) over x in T)`. */
+function distinctOverOne(term: Expr, over: readonly Binder[], f: string): boolean {
+  if (over.length !== 1) return false;
+  const [b] = over;
+  if (b.kind !== "in" || b.where !== null || reads(b.of, f)) return false;
+  const read = readOf(term, f);
+  return read?.k === "name" && read.name === b.name;
+}
+
 /**
  * Open the depth-first enumeration of a filling `fill f of S [from cand]`:
  * each element of `S` in order takes each of its values ascending, and the
@@ -1327,28 +1369,7 @@ function fillLoop(
   const fv = heldName("_f", env);
   const last = heldName("_l", env);
   const st = Out.fresh("_s");
-  // Each a call: the values by cell, the set they were last given over, so
-  // the next enumeration clears it, and each depth's last value tried.
-  const decls = [
-    `const ${fv} = new Int32Array(${answerCount(env)}).fill(-1);`,
-    `let ${last}: readonly number[] = [];`,
-    `const ${st}: number[] = [];`,
-  ];
-  if (env.scratch !== null && env.held !== undefined) {
-    env.held.push(
-      `let ${fv} = new Int32Array(0);`,
-      `let ${last}: readonly number[] = [];`,
-    );
-    // Cleared whole each run: the set it was last given over may be a
-    // scratch array the run before has since refilled.
-    env.scratch.push(
-      `if (${fv}.length < ${answerCount(env)}) ${fv} = new Int32Array(${answerCount(env)}).fill(-1);`,
-      `else ${fv}.fill(-1);`,
-      `${last} = [];`,
-      `const ${st}: number[] = [];`,
-    );
-  } else if (env.scratch !== null) env.scratch.push(...decls);
-  else for (const d of decls) out.emit(d);
+  declareFilling(env, out, fv, last, st);
   out.emit(`const ${a} = ${s.code};`);
   // Each check is written into the loop over a cell's values, where
   // `continue` passes over the value.
@@ -1433,15 +1454,7 @@ function fillLoop(
         } else o.emit(`if (${p} > 0 && ${t.code} % ${p} !== 0) continue;`);
         o.close();
       });
-    } else if (
-      term !== null &&
-      over.length === 1 &&
-      over[0].kind === "in" &&
-      over[0].where === null &&
-      !reads(over[0].of, f) &&
-      readOf(term, f)?.k === "name" &&
-      (readOf(term, f) as { name: string }).name === over[0].name
-    ) {
+    } else if (term !== null && distinctOverOne(term, over, f)) {
       const T = once(compileExpr(over[0].of, scope, env, out), out);
       if (!sameSort(T.sort, s.sort))
         throw new CompileError(`distinct(${f}(…) over ${show(T.sort)})`);

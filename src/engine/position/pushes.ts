@@ -322,6 +322,31 @@ class PushBoard {
     return out.sort((a, b) => a.barrel - b.barrel || a.dir - b.dir);
   }
 
+  /** The floor the token cannot reach, by connected piece: each square's
+   * piece, 0 where it is in none, and each piece's squares, from 1. */
+  private unreached(p: Position): { piece: Int32Array; pieces: number[][] } {
+    const { seen, n } = this;
+    const reach = this.stamp;
+    const { barrels, terrain } = p;
+    const piece = new Int32Array(n);
+    const pieces: number[][] = [[]];
+    for (let c = 0; c < n; c++) {
+      if (piece[c] || barrels[c] || terrain[c] !== FLOOR || seen[c] === reach) continue;
+      const squares = [c];
+      piece[c] = pieces.length;
+      for (let i = 0; i < squares.length; i++) {
+        for (let d = 0; d < 4; d++) {
+          const q = this.step(squares[i], d);
+          if (q < 0 || piece[q] || barrels[q] || terrain[q] !== FLOOR) continue;
+          piece[q] = pieces.length;
+          squares.push(q);
+        }
+      }
+      pieces.push(squares);
+    }
+    return { piece, pieces };
+  }
+
   /**
    * The pushes worth searching from `p`: all of them, or only those into one
    * corral where the board has one that must be opened first.
@@ -341,24 +366,8 @@ class PushBoard {
     if (!this.tight) return all;
     const reach = this.stamp;
     const { seen, n } = this;
-    const { barrels, terrain } = p;
-    // The floor the token cannot reach, by connected piece.
-    const piece = new Int32Array(n);
-    const pieces: number[][] = [[]];
-    for (let c = 0; c < n; c++) {
-      if (piece[c] || barrels[c] || terrain[c] !== FLOOR || seen[c] === reach) continue;
-      const squares = [c];
-      piece[c] = pieces.length;
-      for (let i = 0; i < squares.length; i++) {
-        for (let d = 0; d < 4; d++) {
-          const q = this.step(squares[i], d);
-          if (q < 0 || piece[q] || barrels[q] || terrain[q] !== FLOOR) continue;
-          piece[q] = pieces.length;
-          squares.push(q);
-        }
-      }
-      pieces.push(squares);
-    }
+    const { barrels } = p;
+    const { piece, pieces } = this.unreached(p);
     let best: Push[] | null = null;
     for (let k = 1; k < pieces.length; k++) {
       const inside = new Uint8Array(pieces.length);

@@ -44,23 +44,19 @@ export function climbBuild<C extends Clues<C>>(
   return drawRejected(stage);
 }
 
-/**
- * A random value of its domain, or the build's one value, on a random
- * undecided cell, then every cell the ladder up to `tier` decides from
- * those, until none is left; {@link DEAD_END} where a placement left no
- * answer or a cell undecided, and `null` where the board offers none at
- * all. The board is built on the clues a blank board derives, which are
- * none where the clues are the placed cells (Unruly's givens). Upstream's
- * unruly.c `unruly_fill_game`. With `first`, its value is dealt first on a
- * share of the cells, as symmetric as the options ask, and the build is on
- * the clues those cells derive with every clue of the hidden kind hidden
- * (Light Up's walls, upstream's lightup.c `set_blacks`). With `fallback`, a
- * cell left no value takes the fallback and the build goes on, the draw
- * refused past its most (Rome's goals). A partition the deal merges on the
- * answer is a cell a part throughout, and one divided apart from it is
- * `divided`'s.
- */
-export function buildAnswer<C extends Clues<C>>(
+/** The cells in the order the build visits them: bottom row first where
+ * `upward`, else shuffled. */
+function buildOrder(upward: boolean, sp: GridSpace, rs: RandomState): number[] {
+  const order = Array.from(sp.cells);
+  if (upward)
+    order.sort((a, b) => Math.floor(b / sp.w) - Math.floor(a / sp.w) || a - b);
+  else shuffle(order, rs);
+  return order;
+}
+
+/** The cells laid first, and the clues the build reads off them, every other
+ * kind blank. */
+function blankOf<C extends Clues<C>>(
   module: DealtFillModule<C>,
   deal: FillDeal,
   sample: BuiltSample,
@@ -68,9 +64,8 @@ export function buildAnswer<C extends Clues<C>>(
   p: FillParams,
   rs: RandomState,
   draw: number,
-  tier: number,
   divided: Grown,
-): Int16Array | typeof DEAD_END | null {
+) {
   const { first } = sample;
   const start =
     first === undefined
@@ -105,6 +100,37 @@ export function buildAnswer<C extends Clues<C>>(
     sp,
     [],
   );
+  return { start, blank };
+}
+
+/**
+ * A random value of its domain, or the build's one value, on a random
+ * undecided cell, then every cell the ladder up to `tier` decides from
+ * those, until none is left; {@link DEAD_END} where a placement left no
+ * answer or a cell undecided, and `null` where the board offers none at
+ * all. The board is built on the clues a blank board derives, which are
+ * none where the clues are the placed cells (Unruly's givens). Upstream's
+ * unruly.c `unruly_fill_game`. With `first`, its value is dealt first on a
+ * share of the cells, as symmetric as the options ask, and the build is on
+ * the clues those cells derive with every clue of the hidden kind hidden
+ * (Light Up's walls, upstream's lightup.c `set_blacks`). With `fallback`, a
+ * cell left no value takes the fallback and the build goes on, the draw
+ * refused past its most (Rome's goals). A partition the deal merges on the
+ * answer is a cell a part throughout, and one divided apart from it is
+ * `divided`'s.
+ */
+export function buildAnswer<C extends Clues<C>>(
+  module: DealtFillModule<C>,
+  deal: FillDeal,
+  sample: BuiltSample,
+  sp: GridSpace,
+  p: FillParams,
+  rs: RandomState,
+  draw: number,
+  tier: number,
+  divided: Grown,
+): Int16Array | typeof DEAD_END | null {
+  const { start, blank } = blankOf(module, deal, sample, sp, p, rs, draw, divided);
   if (module.firstKeeps?.(sp, { ...blank, ...sizesOf(p) }, p.diff) === false)
     return drawRejected("fill: the first cells' keep refuses them");
   const board = newBoard(module, sp.w, sp.h, blank, variationsOf(p));
@@ -147,10 +173,7 @@ export function buildAnswer<C extends Clues<C>>(
   const tooMany = (): null =>
     drawRejected("fill: the build fell back on too many cells");
   const build = sample.build === true ? null : sample.build;
-  const order = Array.from(sp.cells);
-  if (build?.order === "upward")
-    order.sort((a, b) => Math.floor(b / sp.w) - Math.floor(a / sp.w) || a - b);
-  else shuffle(order, rs);
+  const order = buildOrder(build?.order === "upward", sp, rs);
   const open = order.filter((c) => board.fixed[c] === 0);
   // With a share, each cell in turn takes the build's value at that chance
   // where it may, and another value otherwise; with a count, the first

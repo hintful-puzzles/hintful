@@ -803,6 +803,69 @@ export function emitObviousCleanStep<M, H>(
   return true;
 }
 
+type SetMove = Extract<CandidateMove, { type: "set" }>;
+type MarksMove = Extract<CandidateMove, { type: "pencilStrike" | "pencilAdd" }>;
+
+/** The keep-track verdict of move `pm` on a set step `sm`. */
+function keepSet(
+  pm: CandidateMove,
+  sm: SetMove,
+  pencil: ArrayLike<number>,
+  w: number,
+  bit: (n: number) => number,
+): HintTrackVerdict {
+  if (pm.type === "set")
+    return !pm.pencil && pm.x === sm.x && pm.y === sm.y && pm.n === sm.n
+      ? "completed"
+      : "off";
+  // Striking the square's other candidates narrows it to the value: a
+  // board of features places a set by its letters' presses, and a square
+  // left one note holds it.
+  if (
+    pm.type === "pencilStrike" &&
+    pm.marks.length > 0 &&
+    pm.marks.every((k) => k.x === sm.x && k.y === sm.y && k.n !== sm.n)
+  ) {
+    let left = pencil[sm.y * w + sm.x];
+    for (const k of pm.marks) left &= ~bit(k.n);
+    return left === bit(sm.n) ? "completed" : "onTrack";
+  }
+  return "off";
+}
+
+/** The marks of strike or note step `sm` that move `pm` leaves to make,
+ * `"off"` where it makes none of them, or makes others. */
+function marksLeft(
+  pm: CandidateMove,
+  sm: MarksMove,
+  pencil: ArrayLike<number>,
+  w: number,
+  bit: (n: number) => number,
+): Mark[] | "off" {
+  const same = (a: Mark, b: Mark) => a.x === b.x && a.y === b.y && a.n === b.n;
+  if (pm.type === sm.type) {
+    // The whole step at once (the obvious-clean strike is what the mark-all
+    // control's second press makes), or a part of it: a board of features
+    // strikes a letter's half of a square's notes at a press.
+    const marks = (pm as MarksMove).marks;
+    if (sameMarks(marks, sm.marks)) return [];
+    if (marks.length === 0 || !marks.every((k) => sm.marks.some((s) => same(s, k))))
+      return "off";
+    return sm.marks.filter((s) => !marks.some((k) => same(s, k)));
+  }
+  // The player strikes or writes a candidate with a pencil toggle
+  // (`set { pencil }`), one at a time.
+  if (pm.type !== "set" || !pm.pencil) return "off";
+  const hit = sm.marks.findIndex((k) => same(k, pm));
+  if (hit < 0) return "off"; // touched a non-target candidate
+  // A pencil toggle clears the candidate iff it is present now and writes
+  // it iff it is absent, so the toggle follows a strike only on a present
+  // candidate and a note step only on an absent one.
+  const present = (pencil[pm.y * w + pm.x] & bit(pm.n)) !== 0;
+  if (present !== (sm.type === "pencilStrike")) return "off";
+  return sm.marks.filter((_, j) => j !== hit);
+}
+
 /** Classify a player move against the displayed hint step (the engine's
  * keep-track contract). A `pencilAll` matches a populate step; a real placement
  * matches a `set` step; a pencil toggle that *clears* one of a strike step's
@@ -832,52 +895,10 @@ export function keepCandidateHintTrack<M, H extends CandidateHighlights>(
   const sm = dialect.read(step.move);
   if (pm === null || sm === null) return "off";
   if (sm.type === "pencilAll") return pm.type === "pencilAll" ? "completed" : "off";
-  if (sm.type === "set") {
-    if (pm.type === "set")
-      return !pm.pencil && pm.x === sm.x && pm.y === sm.y && pm.n === sm.n
-        ? "completed"
-        : "off";
-    // Striking the square's other candidates narrows it to the value: a
-    // board of features places a set by its letters' presses, and a square
-    // left one note holds it.
-    if (
-      pm.type === "pencilStrike" &&
-      pm.marks.length > 0 &&
-      pm.marks.every((k) => k.x === sm.x && k.y === sm.y && k.n !== sm.n)
-    ) {
-      let left = pencil[sm.y * w + sm.x];
-      for (const k of pm.marks) left &= ~bit(k.n);
-      return left === bit(sm.n) ? "completed" : "onTrack";
-    }
-    return "off";
-  }
+  if (sm.type === "set") return keepSet(pm, sm, pencil, w, bit);
   if (sm.type === "pencilStrike" || sm.type === "pencilAdd") {
-    const same = (a: Mark, b: Mark) => a.x === b.x && a.y === b.y && a.n === b.n;
-    let remaining: Mark[];
-    if (pm.type === sm.type) {
-      // The whole step at once (the obvious-clean strike is what the mark-all
-      // control's second press makes), or a part of it: a board of features
-      // strikes a letter's half of a square's notes at a press.
-      if (sameMarks(pm.marks, sm.marks)) return "completed";
-      if (
-        pm.marks.length === 0 ||
-        !pm.marks.every((k) => sm.marks.some((s) => same(s, k)))
-      )
-        return "off";
-      remaining = sm.marks.filter((s) => !pm.marks.some((k) => same(s, k)));
-    } else {
-      // The player strikes or writes a candidate with a pencil toggle
-      // (`set { pencil }`), one at a time.
-      if (pm.type !== "set" || !pm.pencil) return "off";
-      const hit = sm.marks.findIndex((k) => same(k, pm));
-      if (hit < 0) return "off"; // touched a non-target candidate
-      // A pencil toggle clears the candidate iff it is present now and writes
-      // it iff it is absent, so the toggle follows a strike only on a present
-      // candidate and a note step only on an absent one.
-      const present = (pencil[pm.y * w + pm.x] & bit(pm.n)) !== 0;
-      if (present !== (sm.type === "pencilStrike")) return "off";
-      remaining = sm.marks.filter((_, j) => j !== hit);
-    }
+    const remaining = marksLeft(pm, sm, pencil, w, bit);
+    if (remaining === "off") return "off";
     if (remaining.length === 0) return "completed";
     step.move =
       sm.type === "pencilStrike"

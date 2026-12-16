@@ -181,32 +181,35 @@ function specifierEdits(file, text) {
     const r = f(node.text);
     if (r !== null) edits.push([node.getStart(sf) + 1, node.getEnd() - 1, r]);
   };
+  /** The edits a call takes: an anchor, a dynamic import or a glob. */
+  const callEdit = (node) => {
+    const callee = node.expression.getText(sf);
+    const arg = node.arguments[0];
+    if (callee === "resolveSpecifier" && arg && moves) {
+      // An anchor: a file in this file's directory that a glob key is
+      // resolved from. It follows the file.
+      literal(arg, (s) =>
+        posix.dirname(s) === posix.dirname(file)
+          ? posix.join(posix.dirname(newFile), posix.basename(s))
+          : null,
+      );
+    } else if (node.expression.kind === ts.SyntaxKind.ImportKeyword && arg) {
+      if (ts.isStringLiteralLike(arg)) literal(arg, (s) => repoint(file, newFile, s));
+      else if (moves) unseen.push(`${file}: import(${arg.getText(sf)})`);
+    } else if (callee === "import.meta.glob" && arg) {
+      const items = ts.isArrayLiteralExpression(arg) ? arg.elements : [arg];
+      for (const item of items) literal(item, (s) => repointGlob(file, newFile, s));
+    } else if (moves && /toMatchFileSnapshot$/.test(callee) && arg)
+      unseen.push(`${file}: ${callee}(${arg.getText(sf)})`);
+  };
   const visit = (node) => {
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
       node.moduleSpecifier
     )
       literal(node.moduleSpecifier, (s) => repoint(file, newFile, s));
-    else if (ts.isCallExpression(node)) {
-      const callee = node.expression.getText(sf);
-      const arg = node.arguments[0];
-      if (callee === "resolveSpecifier" && arg && moves) {
-        // An anchor: a file in this file's directory that a glob key is
-        // resolved from. It follows the file.
-        literal(arg, (s) =>
-          posix.dirname(s) === posix.dirname(file)
-            ? posix.join(posix.dirname(newFile), posix.basename(s))
-            : null,
-        );
-      } else if (node.expression.kind === ts.SyntaxKind.ImportKeyword && arg) {
-        if (ts.isStringLiteralLike(arg)) literal(arg, (s) => repoint(file, newFile, s));
-        else if (moves) unseen.push(`${file}: import(${arg.getText(sf)})`);
-      } else if (callee === "import.meta.glob" && arg) {
-        const items = ts.isArrayLiteralExpression(arg) ? arg.elements : [arg];
-        for (const item of items) literal(item, (s) => repointGlob(file, newFile, s));
-      } else if (moves && /toMatchFileSnapshot$/.test(callee) && arg)
-        unseen.push(`${file}: ${callee}(${arg.getText(sf)})`);
-    } else if (
+    else if (ts.isCallExpression(node)) callEdit(node);
+    else if (
       ts.isElementAccessExpression(node) &&
       ts.isCallExpression(node.expression) &&
       node.expression.expression.getText(sf) === "import.meta.glob"

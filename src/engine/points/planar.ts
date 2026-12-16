@@ -491,6 +491,46 @@ function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][
     }
   }
 
+  /** The contour neighbors of `v` at either end of those it covers. */
+  const contourEnds = (v: number): [number, number] => {
+    let wp = NONE;
+    let wq = NONE;
+    for (const w of emb.neighborsCw(v)) {
+      if (marked.has(w) || !onOuter(w)) continue;
+      if (w === v1) wp = v1;
+      else if (w === v2) wq = v2;
+      else if (cwNbr.get(w) === v) wp = w;
+      else wq = w;
+    }
+    if (wp === NONE || wq === NONE) throw new Error("planar: no canonical ordering");
+    return [wp, wq];
+  };
+  /** The chords counted again once the contour runs along `wpq`: an edge
+   * between its ends is one fewer, and the vertices newly on it bring theirs. */
+  const recount = (wpq: number[]): void => {
+    const wp = wpq[0];
+    const wq = wpq[wpq.length - 1];
+    if (wpq.length === 2) {
+      if (--chords[wp] === 0) ready.add(wp);
+      if (--chords[wq] === 0) ready.add(wq);
+      return;
+    }
+    const inner = new Set(wpq.slice(1, -1));
+    for (const x of inner) {
+      ready.add(x);
+      for (const y of emb.neighborsCw(x)) {
+        if (onOuter(y) && !isOuterNbr(x, y)) {
+          chords[x]++;
+          ready.delete(x);
+          if (!inner.has(y)) {
+            chords[y]++;
+            ready.delete(y);
+          }
+        }
+      }
+    }
+  };
+
   const order: [number, number[]][] = new Array(n);
   order[0] = [v1, []];
   order[1] = [v2, []];
@@ -503,16 +543,7 @@ function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][
     ready.delete(v);
     marked.add(v);
 
-    let wp = NONE;
-    let wq = NONE;
-    for (const w of emb.neighborsCw(v)) {
-      if (marked.has(w) || !onOuter(w)) continue;
-      if (w === v1) wp = v1;
-      else if (w === v2) wq = v2;
-      else if (cwNbr.get(w) === v) wp = w;
-      else wq = w;
-    }
-    if (wp === NONE || wq === NONE) throw new Error("planar: no canonical ordering");
+    const [wp, wq] = contourEnds(v);
 
     const wpq = [wp];
     let w = wp;
@@ -525,25 +556,7 @@ function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][
       ccwNbr.set(next, w);
       w = next;
     }
-    if (wpq.length === 2) {
-      if (--chords[wp] === 0) ready.add(wp);
-      if (--chords[wq] === 0) ready.add(wq);
-    } else {
-      const inner = new Set(wpq.slice(1, -1));
-      for (const x of inner) {
-        ready.add(x);
-        for (const y of emb.neighborsCw(x)) {
-          if (onOuter(y) && !isOuterNbr(x, y)) {
-            chords[x]++;
-            ready.delete(x);
-            if (!inner.has(y)) {
-              chords[y]++;
-              ready.delete(y);
-            }
-          }
-        }
-      }
-    }
+    recount(wpq);
     order[k] = [v, wpq];
   }
   return order;

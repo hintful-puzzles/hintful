@@ -181,6 +181,52 @@ function checkRetiredLetters(
       throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
 }
 
+/** A segment of the ID as the description states it. */
+type IdSegmentJson = NonNullable<DescriptionJson["id"]>[number];
+
+/** No kind written as letters is in a segment but `cells`. */
+function checkLettered(
+  id: readonly IdSegmentJson[],
+  lettered: readonly string[] | null,
+): void {
+  for (const seg of id)
+    if (!("cells" in seg))
+      for (const kind of segmentNames(seg))
+        if (lettered?.includes(kind) === true)
+          throw new CompileError(`id: ${kind} is letters, which only cells writes`);
+}
+
+/** A segment of the ID as the deal writes it, with what it reads from
+ * `play` and the sides it writes. A record's sides of a kind valued 0 or 1
+ * are written from both ends, and of one valued 0 to 2 from the end it
+ * names. */
+function idSegment(
+  seg: IdSegmentJson,
+  json: DescriptionJson,
+  d: Description,
+  probed: readonly string[],
+) {
+  return (
+    // A held answer's two values are `play`'s.
+    "held" in seg && seg.held !== "bytes"
+      ? // A board opened a square at a time lists the squares it cannot
+        // open, the other value.
+        probed.length > 0 && json.clues?.[probed[0]].probed?.opens !== undefined
+        ? { ...seg, of: json.play?.blank, rest: json.play?.primary }
+        : { ...seg, of: json.play?.primary, rest: json.play?.blank }
+      : // The size the sides wrap by is `play`'s, and the segment reads it.
+        "turned" in seg
+        ? { ...seg, wraps: json.play?.turns?.wraps }
+        : !("records" in seg)
+          ? seg
+          : flagKind(d, seg.sides)
+            ? { ...seg, both: true }
+            : endKind(d, seg.sides)
+              ? { ...seg, ends: true }
+              : seg
+  );
+}
+
 function dealOf(
   json: DescriptionJson,
   d: Description,
@@ -281,11 +327,7 @@ function dealOf(
   const { grid } = json.space;
   checkRetiredLetters(letters, sizeLetters, unusedLetters);
   const lettered = letteredOf(json, d);
-  for (const seg of id)
-    if (!("cells" in seg))
-      for (const kind of segmentNames(seg))
-        if (lettered?.includes(kind) === true)
-          throw new CompileError(`id: ${kind} is letters, which only cells writes`);
+  checkLettered(id, lettered);
   const deal = {
     ...(grid !== undefined && grid.w === grid.h ? { square: true } : {}),
     ...present("parts", partsSpaceOf(json)),
@@ -326,25 +368,7 @@ function dealOf(
         }),
     // A record's sides of a kind valued 0 or 1 are written from both ends,
     // and of one valued 0 to 2 from the end it names.
-    id: id.map((seg) =>
-      // A held answer's two values are `play`'s.
-      "held" in seg && seg.held !== "bytes"
-        ? // A board opened a square at a time lists the squares it cannot
-          // open, the other value.
-          probed.length > 0 && json.clues?.[probed[0]].probed?.opens !== undefined
-          ? { ...seg, of: json.play?.blank, rest: json.play?.primary }
-          : { ...seg, of: json.play?.primary, rest: json.play?.blank }
-        : // The size the sides wrap by is `play`'s, and the segment reads it.
-          "turned" in seg
-          ? { ...seg, wraps: json.play?.turns?.wraps }
-          : !("records" in seg)
-            ? seg
-            : flagKind(d, seg.sides)
-              ? { ...seg, both: true }
-              : endKind(d, seg.sides)
-                ? { ...seg, ends: true }
-                : seg,
-    ),
+    id: id.map((seg) => idSegment(seg, json, d, probed)),
     ...(ruledKinds(json).size === 0 ? {} : { idKinds: id.map(segmentNames) }),
     universes,
     ...present("perValue", perValue.length === 0 ? null : perValue),

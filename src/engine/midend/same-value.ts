@@ -40,25 +40,8 @@ function same(a: unknown, b: unknown, met: Met, shown: boolean): boolean {
     for (let i = 0; i < x.length; i++) if (!Object.is(x[i], y[i])) return false;
     return true;
   }
-  if (a instanceof Map) {
-    const other = b as Map<unknown, unknown>;
-    if (a.size !== other.size) return false;
-    // In order: two maps filled in different orders read as different, which
-    // costs a step of Undo at worst and never drops a move.
-    const theirs = other.entries();
-    for (const [k, v] of a) {
-      const [ok, ov] = theirs.next().value as [unknown, unknown];
-      if (!same(k, ok, met, shown) || !same(v, ov, met, shown)) return false;
-    }
-    return true;
-  }
-  if (a instanceof Set) {
-    const other = b as Set<unknown>;
-    if (a.size !== other.size) return false;
-    const theirs = other.values();
-    for (const v of a) if (!same(v, theirs.next().value, met, shown)) return false;
-    return true;
-  }
+  if (a instanceof Map) return sameMap(a, b as Map<unknown, unknown>, met, shown);
+  if (a instanceof Set) return sameSet(a, b as Set<unknown>, met, shown);
   // What is left must be an object whose whole content is its own properties.
   // A `Date` or a `WeakMap` would compare as two empty shells, so it is
   // refused by name and never called the same wrongly.
@@ -73,6 +56,32 @@ function same(a: unknown, b: unknown, met: Met, shown: boolean): boolean {
   for (const k of keys) {
     if (!Object.hasOwn(y, k) || !same(x[k], y[k], met, shown)) return false;
   }
+  return true;
+}
+
+/** Two maps the same, entry for entry. In order: two maps filled in
+ * different orders read as different, which costs a step of Undo at worst
+ * and never drops a move. */
+function sameMap(
+  a: Map<unknown, unknown>,
+  b: Map<unknown, unknown>,
+  met: Met,
+  shown: boolean,
+): boolean {
+  if (a.size !== b.size) return false;
+  const theirs = b.entries();
+  for (const [k, v] of a) {
+    const [ok, ov] = theirs.next().value as [unknown, unknown];
+    if (!same(k, ok, met, shown) || !same(v, ov, met, shown)) return false;
+  }
+  return true;
+}
+
+/** Two sets the same, member for member, in order as {@link sameMap}'s. */
+function sameSet(a: Set<unknown>, b: Set<unknown>, met: Met, shown: boolean): boolean {
+  if (a.size !== b.size) return false;
+  const theirs = b.values();
+  for (const v of a) if (!same(v, theirs.next().value, met, shown)) return false;
   return true;
 }
 

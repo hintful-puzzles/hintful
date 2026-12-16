@@ -47,6 +47,36 @@ function putDown(ui: PositionUi, { from, at }: HeldPiece): Journey | UiUpdate {
   return at === from ? UI_UPDATE : { hold: from, to: at };
 }
 
+/** Puts the cursor on the cell `held` is held by, with its first cell on
+ * `at`. */
+function moveTo(cursor: Point, held: HeldPiece, at: number, size: Size): void {
+  const first = squareAt(at, size);
+  cursor.x = first.x + held.grip.x;
+  cursor.y = first.y + held.grip.y;
+}
+
+/** Walks `held` a step by cursor key `button`, where it can reach, and the
+ * cursor with it. */
+function walkHeld(
+  ui: PositionUi,
+  cursor: Point,
+  held: HeldPiece,
+  button: number,
+  size: Size,
+): UiUpdate | null {
+  const delta = cursorDelta(button);
+  if (delta === null) return null;
+  const first = squareAt(held.at, size);
+  const x = first.x + delta.dx;
+  const y = first.y + delta.dy;
+  const at = y * size.w + x;
+  if (x < 0 || x >= size.w || !held.reach.has(at)) return null;
+  ui.held = { ...held, at };
+  // The cursor stays on the cell the piece is held by.
+  moveTo(cursor, held, at, size);
+  return UI_UPDATE;
+}
+
 /** The input of a game whose pieces are held and taken by `carrying`. */
 export function holdInput<
   P extends Layers,
@@ -126,18 +156,7 @@ export function holdInput<
 
       if (isCursorMove(button)) {
         if (held === null) return moveCursor(cursor, button, w, h) ? UI_UPDATE : null;
-        const delta = cursorDelta(button);
-        if (delta === null) return null;
-        const first = squareAt(held.at, s.board);
-        const x = first.x + delta.dx;
-        const y = first.y + delta.dy;
-        const at = y * w + x;
-        if (x < 0 || x >= w || !held.reach.has(at)) return null;
-        ui.held = { ...held, at };
-        // The cursor stays on the cell the piece is held by.
-        cursor.x = x + held.grip.x;
-        cursor.y = y + held.grip.y;
-        return UI_UPDATE;
+        return walkHeld(ui, cursor, held, button, s.board);
       }
       if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
         const shown = showCursor(cursor);
@@ -147,9 +166,7 @@ export function holdInput<
       if (isCancelKey(button)) {
         if (held === null) return hideCursor(cursor) ? UI_UPDATE : null;
         // The cursor went with the piece, so it goes back with it.
-        const first = squareAt(held.from, s.board);
-        cursor.x = first.x + held.grip.x;
-        cursor.y = first.y + held.grip.y;
+        moveTo(cursor, held, held.from, s.board);
         ui.held = null;
         return UI_UPDATE;
       }
