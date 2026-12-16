@@ -317,7 +317,11 @@ step node scripts/checks/typescript-projects.ts
 # tree-wide reformat when biome itself is upgraded. Do not scope those down.
 # The keep-going run takes the files the working tree changed, which the next
 # commit stages, after `fix.sh` has written biome's safe fixes into them.
-if [ "${GATE_BIOME_STAGED:-}" = "1" ]; then
+# A change to `biome.json` can fail a file it does not touch (a lowered cap, an
+# upgrade's new rule), so it takes the whole tree whatever the role. ~2s.
+if printf '%s\n' "$changed" | grep -qx 'biome.json'; then
+  step npx biome ci .
+elif [ "${GATE_BIOME_STAGED:-}" = "1" ]; then
   step npx biome check --staged --no-errors-on-unmatched
 elif [ "${GATE_KEEP_GOING:-}" = "1" ]; then
   biome_files=$(printf '%s\n' "$changed" | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)

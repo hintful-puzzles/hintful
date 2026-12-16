@@ -1210,7 +1210,8 @@ top-level `metrics/` is for live instruments only.
    the suppression list is the work queue. The three function-shape caps in
    `biome.json` (`maxAllowedComplexity`, `maxLines`, `max`) each equal the
    tree's highest unsuppressed value: a commit that splits the function at
-   the top lowers its cap in the same diff. The targets are 25, 120 lines
+   the top lowers its cap in the same diff. `openspec/` is outside them: an
+   archived mockup's script is a record, never refactored. The targets are 25, 120 lines
    and 6 parameters (the `build-pipeline` spec). A suppression states why
    the shape is inherent, or names the open change that replaces the
    function; that change deletes it.

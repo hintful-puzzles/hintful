@@ -9,7 +9,8 @@
 # Two env vars scope this run by role, and both rely on CI as the backstop:
 #
 #   GATE_BIOME_STAGED=1  biome checks only the staged files (a commit can only
-#                        unformat a file it touches).
+#                        unformat a file it touches; one staging biome.json
+#                        checks the whole tree).
 #   GATE_PRECOMMIT=1     a commit touching only documentation (docs/, openspec/,
 #                        AGENTS.md and friends — never help/, which is a build
 #                        input) skips vitest and vite build, and any other runs

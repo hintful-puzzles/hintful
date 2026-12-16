@@ -45,6 +45,18 @@
       }
     },
     {
+      "includes": ["openspec/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off",
+            "noExcessiveLinesPerFunction": "off",
+            "useMaxParams": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["research/**"],
       "linter": {
         "rules": {
