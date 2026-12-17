@@ -48,6 +48,7 @@ import {
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
+import { copyUi } from "../midend/ui-snapshot.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import type { AnyGame, AnyMidend } from "./input-probe.ts";
 import { type DrawOp, RecordingDrawing } from "./recording-drawing.ts";
@@ -570,7 +571,8 @@ function paintFresh(run: Run, frame: Frame): BlitterRecording {
   try {
     run.game.redraw(cold, run.game.newDrawState(frame.state, run.tileSize), {
       ...frame,
-      ui: structuredClone(frame.ui),
+      // As the midend copies it: a `GridDrag` answers from its prototype.
+      ui: copyUi(frame.ui),
     });
   } finally {
     StepMarks.prototype.of = read;
