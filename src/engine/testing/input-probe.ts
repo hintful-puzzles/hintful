@@ -92,39 +92,28 @@ export interface ProbeOptions {
   readonly preferences?: ConfigValues;
 }
 
-/**
- * One board per game, built once — the generators are the expensive part.
- *
- * The board comes from a fixed seed, so a failure names the same board every
- * run. `reset` deals the same id again rather than calling `restartGame`,
- * which replaces the board but keeps the `Ui`: a highlight or mode left by one
- * probe point would otherwise answer for the next.
- *
- * `ui` reads the `Ui` where the engine already hands it out — to `redraw` —
- * rather than opening the midend up, so it is the state the frontend would
- * have painted from. It paints only when called, because the sweeps that never
- * read a `Ui` visit hundreds of points.
- */
-export function probeBoard(
-  game: AnyGame,
-  id: string,
-  options: ProbeOptions = {},
-): ProbeBoard {
-  const params = game.defaultParams();
-  const desc = game.newDesc(params, randomNew(`parity-${id}`)).desc;
-  const tileSize = game.preferredTileSize;
-  let seen: unknown = null;
-  let painted = false;
-  // The state the midend holds and the `Ui` it mutates, as the game's own
-  // constructors and moves hand them over, so reading them costs no frame.
-  let current: unknown = null;
-  let liveUi: unknown = null;
-  // A state is immutable once built (docs/mechanics.md), so its digest is
-  // too: memoized by identity, a walk that revisits one board hundreds of times
-  // serializes it once. Loopy's state holds its whole cyclic grid, which made
-  // the target-verb guard's walk over it cost ~18 s unmemoized.
+/** What {@link spiedOn}'s game has been heard to do. */
+interface Heard {
+  /** The `Ui` of the last frame painted, and whether one has been. */
+  seen: unknown;
+  painted: boolean;
+  /** The state the midend holds and the `Ui` it mutates, as the game's own
+   * constructors and moves hand them over, so reading them costs no frame. */
+  current: unknown;
+  liveUi: unknown;
+  changed: number;
+  unchanged: number;
+  answers: number;
+}
+
+/** A state's digest. A state is immutable once built (docs/mechanics.md), so
+ * its digest is too: memoized by identity, a walk that revisits one board
+ * hundreds of times serializes it once. Loopy's state holds its whole cyclic
+ * grid, which made the target-verb guard's walk over it cost ~18 s
+ * unmemoized. */
+function stateDigester(): (state: unknown) => string {
   const stateDigests = new WeakMap<object, string>();
-  const digestOf = (state: unknown) => {
+  return (state) => {
     if (typeof state !== "object" || state === null) return digest(state);
     let d = stateDigests.get(state);
     if (d === undefined) {
@@ -133,10 +122,10 @@ export function probeBoard(
     }
     return d;
   };
-  let changed = 0;
-  let unchanged = 0;
-  let redraws = 0;
-  let answers = 0;
+}
+
+/** `game` as the midend will call it, writing what it does into `heard`. */
+function spiedOn(game: AnyGame, heard: Heard): AnyGame {
   // What the game says of a board as dealt, asked once a board. The midend
   // holds every board it loads to the game's solver (`loadDesc`, and the tier
   // it then labels the board with), and `reset` loads the one board again for
@@ -155,11 +144,11 @@ export function probeBoard(
     return verdicts.get(key) as T;
   };
   const { difficulty, solve, finishesByDeduction, hasNoSolution } = game;
-  const spy: AnyGame = {
+  return {
     ...game,
     interpretMove: (...args) => {
       const answer = game.interpretMove(...args);
-      if (answer !== null) answers++;
+      if (answer !== null) heard.answers++;
       return answer;
     },
     // A state is immutable (docs/mechanics.md), so a board dealt again is
@@ -174,7 +163,7 @@ export function probeBoard(
         deals.set(board, state);
         if (typeof state === "object" && state) dealtAs.set(state, board);
       }
-      current = state;
+      heard.current = state;
       return state;
     },
     ...(difficulty && {
@@ -200,27 +189,61 @@ export function probeBoard(
       hasNoSolution: (s) => asDealt("no solution", s, () => hasNoSolution(s)),
     }),
     newUi: (...args) => {
-      liveUi = game.newUi(...args);
-      return liveUi;
+      heard.liveUi = game.newUi(...args);
+      return heard.liveUi;
     },
     executeMove: (...args) => {
-      current = game.executeMove(...args);
-      if (sameState(current, args[0])) unchanged++;
-      else changed++;
-      return current;
+      heard.current = game.executeMove(...args);
+      if (sameState(heard.current, args[0])) heard.unchanged++;
+      else heard.changed++;
+      return heard.current;
     },
     // Undo, Redo and a restart make no move: this is where they are heard.
     changedState: (ui, prev, next) => {
-      current = next;
+      heard.current = next;
       game.changedState?.(ui, prev, next);
     },
     redraw: (dr, ds, frame) => {
-      seen = frame.ui;
-      painted = true;
+      heard.seen = frame.ui;
+      heard.painted = true;
       return game.redraw(dr, ds, frame);
     },
   };
-  const m = new Midend(spy);
+}
+
+/**
+ * One board per game, built once — the generators are the expensive part.
+ *
+ * The board comes from a fixed seed, so a failure names the same board every
+ * run. `reset` deals the same id again rather than calling `restartGame`,
+ * which replaces the board but keeps the `Ui`: a highlight or mode left by one
+ * probe point would otherwise answer for the next.
+ *
+ * `ui` reads the `Ui` where the engine already hands it out — to `redraw` —
+ * rather than opening the midend up, so it is the state the frontend would
+ * have painted from. It paints only when called, because the sweeps that never
+ * read a `Ui` visit hundreds of points.
+ */
+export function probeBoard(
+  game: AnyGame,
+  id: string,
+  options: ProbeOptions = {},
+): ProbeBoard {
+  const params = game.defaultParams();
+  const desc = game.newDesc(params, randomNew(`parity-${id}`)).desc;
+  const tileSize = game.preferredTileSize;
+  const digestOf = stateDigester();
+  const heard: Heard = {
+    seen: null,
+    painted: false,
+    current: null,
+    liveUi: null,
+    changed: 0,
+    unchanged: 0,
+    answers: 0,
+  };
+  const m = new Midend(spiedOn(game, heard));
+  let redraws = 0;
   let moveCount = 0;
   m.setCallbacks(
     (n) => {
@@ -238,12 +261,12 @@ export function probeBoard(
   };
   reset();
   const ui = () => {
-    painted = false;
+    heard.painted = false;
     m.redraw(new RecordingDrawing(m.getColorPalette(DEFAULT_BACKGROUND)));
-    if (!painted) throw new Error(`${id} painted no frame`);
-    return seen;
+    if (!heard.painted) throw new Error(`${id} painted no frame`);
+    return heard.seen;
   };
-  const stateDigest = () => digestOf(current);
+  const stateDigest = () => digestOf(heard.current);
   const palette = m.getColorPalette(DEFAULT_BACKGROUND);
   const paint = (state: unknown, ui: unknown) => {
     const dr = new RecordingDrawing(palette);
@@ -265,13 +288,13 @@ export function probeBoard(
     reset,
     ui,
     moves: () => moveCount,
-    executions: () => ({ changed, unchanged }),
+    executions: () => ({ changed: heard.changed, unchanged: heard.unchanged }),
     redraws: () => redraws,
-    answers: () => answers,
+    answers: () => heard.answers,
     board: stateDigest,
-    where: () => `${digest(liveUi)}|${stateDigest()}`,
-    held: () => `${digest(liveUi)}|${fingerprint(m)}`,
-    live: () => ({ state: current, ui: liveUi }),
+    where: () => `${digest(heard.liveUi)}|${stateDigest()}`,
+    held: () => `${digest(heard.liveUi)}|${fingerprint(m)}`,
+    live: () => ({ state: heard.current, ui: heard.liveUi }),
     digestOf,
     paint,
   };
@@ -984,6 +1007,178 @@ export interface ChangedUnder {
   readonly left: string[];
 }
 
+/** A mouse button's three events, as a sweep names them. */
+interface ProbeButton {
+  readonly name: string;
+  readonly press: number;
+  readonly drag: number;
+  readonly release: number;
+}
+
+const PROBE_BUTTONS: readonly ProbeButton[] = [
+  { name: "left", press: LEFT_BUTTON, drag: LEFT_DRAG, release: LEFT_RELEASE },
+  { name: "right", press: RIGHT_BUTTON, drag: RIGHT_DRAG, release: RIGHT_RELEASE },
+];
+
+function insideOf(size: Size): (q: Point) => boolean {
+  return (q) => q.x >= 0 && q.y >= 0 && q.x < size.w && q.y < size.h;
+}
+
+/** The points `by` away from `p` along each axis that are on the board. */
+function offFrom(size: Size, p: Point, by: number): Point[] {
+  return [
+    { x: p.x + by, y: p.y },
+    { x: p.x, y: p.y + by },
+    { x: p.x - by, y: p.y },
+    { x: p.x, y: p.y - by },
+  ].filter(insideOf(size));
+}
+
+/** One {@link changedUnder} sweep: its board, and what it has found so far. */
+interface ChangeSweep {
+  readonly game: AnyGame;
+  readonly b: ProbeBoard;
+  gestures: number;
+  dragged: number;
+  moved: number;
+  readonly carriedOn: string[];
+  readonly painted: string[];
+  readonly left: string[];
+}
+
+/** Step the history toward `target` moves, as far as one direction goes: a
+ * drag's moves are crossed together, so a step can pass it. */
+function stepTo(b: ProbeBoard, target: number): void {
+  const back = b.moves() > target;
+  for (let at = b.moves(); back ? at > target : at < target; at = b.moves()) {
+    if (back) b.m.undo();
+    else b.m.redo();
+    if (b.moves() === at) return;
+  }
+}
+
+/** The rest of a gesture pressed at `p` and dragged to `q`: a drag a tile
+ * further on and back, then the release. A move aimed at a board that is
+ * gone can be one its game refuses, so what it threw is returned. */
+function restOfGesture(
+  b: ProbeBoard,
+  p: Point,
+  button: ProbeButton,
+  q: Point | null,
+): string | null {
+  const end = q ?? p;
+  try {
+    if (q !== null) {
+      const on = { x: 2 * q.x - p.x, y: 2 * q.y - p.y };
+      const further = insideOf(b.size)(on) ? on : p;
+      b.m.processInput(further.x, further.y, button.drag);
+      b.m.processInput(q.x, q.y, button.drag);
+    }
+    b.m.processInput(end.x, end.y, button.release);
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  return null;
+}
+
+/** A gesture whose board has just changed under it. */
+interface ChangedGesture {
+  readonly what: string;
+  readonly p: Point;
+  readonly button: ProbeButton;
+  readonly q: Point | null;
+  readonly change: "an Undo" | "a Redo";
+  /** The states pressed on, changed from and changed to. */
+  readonly pressedOn: unknown;
+  readonly under: unknown;
+  readonly now: unknown;
+  /** A copy of the `Ui` from before the press. */
+  readonly never: unknown;
+}
+
+/** The `Ui` of a player who never made the gesture: told of its moves, as
+ * theirs would have been, and of the change. */
+function tellNever(game: AnyGame, g: ChangedGesture): void {
+  const { never, under, now } = g;
+  if (under !== g.pressedOn) game.changedState?.(never, g.pressedOn, under);
+  game.changedState?.(never, under, now);
+  // A game may write the step's animation to the `Ui` it is asked with.
+  const dir = g.change === "an Undo" ? -1 : 1;
+  game.animLength?.(under, now, dir, never);
+  game.flashLength?.(under, now, dir, never);
+}
+
+/** Ask what the change asks of `g`, and finish its gesture. */
+function judgeChanged(sweep: ChangeSweep, g: ChangedGesture): void {
+  const { b } = sweep;
+  const { what } = g;
+  const changedAt = b.moves();
+  tellNever(sweep.game, g);
+  const neverDigest = digest(g.never);
+  const check = (when: string) => {
+    if (sweepOpen(b.live().ui))
+      sweep.carriedOn.push(`${what}: a sweep was open ${when}`);
+    if (digest(b.live().ui) === neverDigest) return;
+    if (b.paint(b.live().state, b.live().ui) !== b.paint(b.live().state, g.never))
+      sweep.painted.push(`${what}: the frame ${when} shows the gesture`);
+    else
+      sweep.left.push(
+        `${what}: the Ui ${when} is ${digest(b.live().ui)}, and one that ` +
+          `never met the gesture is ${neverDigest}`,
+      );
+  };
+  check("at the change");
+  const threw = restOfGesture(b, g.p, g.button, g.q);
+  if (threw !== null)
+    sweep.carriedOn.push(`${what}: the rest of the gesture threw "${threw}"`);
+  else if (b.moves() !== changedAt || b.board() !== b.digestOf(g.now))
+    sweep.carriedOn.push(`${what}: the rest of the gesture made a move`);
+  else check("after the release");
+  // Take a move it made back off, so the next gesture starts from here.
+  stepTo(b, changedAt);
+}
+
+function changeTrial(
+  sweep: ChangeSweep,
+  label: string,
+  p: Point,
+  button: ProbeButton,
+  q: Point | null,
+  change: "an Undo" | "a Redo",
+): void {
+  const { b } = sweep;
+  const { m } = b;
+  const start = b.moves();
+  if (start === 0) return;
+  if (change === "a Redo") m.undo();
+  const pressedOn = b.live().state;
+  const never = copyUi(b.live().ui);
+  const before = b.moves();
+  if (!m.processInput(p.x, p.y, button.press)) {
+    // Declined: the view sends the release at once and tracks nothing.
+    m.processInput(p.x, p.y, button.release);
+    stepTo(b, start);
+    return;
+  }
+  if (q !== null) m.processInput(q.x, q.y, button.drag);
+  const madeMoves = b.moves() !== before;
+  const under = b.live().state;
+  const held = b.moves();
+  if (change === "an Undo") m.undo();
+  else m.redo();
+  const now = b.live().state;
+  const dragged = q === null ? "" : ` dragged to (${q.x},${q.y})`;
+  const what = `${label}: ${button.name} press at (${p.x},${p.y})${dragged}, then ${change}`;
+  // A press that made a move has dropped what a Redo would have brought back.
+  if (b.moves() !== held) {
+    sweep.gestures++;
+    if (q !== null) sweep.dragged++;
+    if (madeMoves) sweep.moved++;
+    judgeChanged(sweep, { what, p, button, q, change, pressedOn, under, now, never });
+  } else m.processInput((q ?? p).x, (q ?? p).y, button.release);
+  stepTo(b, start);
+}
+
 /**
  * **Does a gesture carry on after the board changed under it?**
  *
@@ -1006,131 +1201,25 @@ export function changedUnder(game: AnyGame, id: string): ChangedUnder {
   const b = probeBoard(game, id);
   const { m, size, tileSize } = b;
   const points = probePoints(size);
-  const inside = (q: Point) => q.x >= 0 && q.y >= 0 && q.x < size.w && q.y < size.h;
-  const neighbors = (p: Point) =>
-    [
-      { x: p.x + tileSize, y: p.y },
-      { x: p.x, y: p.y + tileSize },
-      { x: p.x - tileSize, y: p.y },
-      { x: p.x, y: p.y - tileSize },
-    ].filter(inside);
-  const buttons = [
-    { name: "left", press: LEFT_BUTTON, drag: LEFT_DRAG, release: LEFT_RELEASE },
-    { name: "right", press: RIGHT_BUTTON, drag: RIGHT_DRAG, release: RIGHT_RELEASE },
-  ];
-  type Button = (typeof buttons)[number];
-
-  let gestures = 0;
-  let dragged = 0;
-  let moved = 0;
-  const carriedOn: string[] = [];
-  const painted: string[] = [];
-  const left: string[] = [];
-
-  /** Step the history toward `target` moves, as far as one direction goes: a
-   * drag's moves are crossed together, so a step can pass it. */
-  const stepTo = (target: number) => {
-    const back = b.moves() > target;
-    for (let at = b.moves(); back ? at > target : at < target; at = b.moves()) {
-      if (back) m.undo();
-      else m.redo();
-      if (b.moves() === at) return;
-    }
-  };
-
-  /** The rest of a gesture pressed at `p` and dragged to `q`: a drag a tile
-   * further on and back, then the release. A move aimed at a board that is
-   * gone can be one its game refuses, so what it threw is returned. */
-  const restOfGesture = (p: Point, button: Button, q: Point | null): string | null => {
-    const end = q ?? p;
-    try {
-      if (q !== null) {
-        const on = { x: 2 * q.x - p.x, y: 2 * q.y - p.y };
-        const further = inside(on) ? on : p;
-        m.processInput(further.x, further.y, button.drag);
-        m.processInput(q.x, q.y, button.drag);
-      }
-      m.processInput(end.x, end.y, button.release);
-    } catch (e) {
-      return e instanceof Error ? e.message : String(e);
-    }
-    return null;
-  };
-
-  const trial = (
-    label: string,
-    p: Point,
-    button: Button,
-    q: Point | null,
-    change: "an Undo" | "a Redo",
-  ) => {
-    const start = b.moves();
-    if (start === 0) return;
-    if (change === "a Redo") m.undo();
-    const pressedOn = b.live().state;
-    const never = copyUi(b.live().ui);
-    const before = b.moves();
-    if (!m.processInput(p.x, p.y, button.press)) {
-      // Declined: the view sends the release at once and tracks nothing.
-      m.processInput(p.x, p.y, button.release);
-      stepTo(start);
-      return;
-    }
-    if (q !== null) m.processInput(q.x, q.y, button.drag);
-    const madeMoves = b.moves() !== before;
-    const under = b.live().state;
-    const held = b.moves();
-    if (change === "an Undo") m.undo();
-    else m.redo();
-    const now = b.live().state;
-    const changedAt = b.moves();
-    const what = `${label}: ${button.name} press at (${p.x},${p.y})${
-      q === null ? "" : ` dragged to (${q.x},${q.y})`
-    }, then ${change}`;
-    // A press that made a move has dropped what a Redo would have brought back.
-    if (changedAt !== held) {
-      gestures++;
-      if (q !== null) dragged++;
-      if (madeMoves) moved++;
-      // The `Ui` of a player who never made the gesture: told of its moves,
-      // as theirs would have been, and of the change.
-      if (under !== pressedOn) game.changedState?.(never, pressedOn, under);
-      game.changedState?.(never, under, now);
-      // A game may write the step's animation to the `Ui` it is asked with.
-      const dir = change === "an Undo" ? -1 : 1;
-      game.animLength?.(under, now, dir, never);
-      game.flashLength?.(under, now, dir, never);
-      const neverDigest = digest(never);
-      const check = (when: string) => {
-        if (sweepOpen(b.live().ui)) carriedOn.push(`${what}: a sweep was open ${when}`);
-        if (digest(b.live().ui) === neverDigest) return;
-        if (b.paint(b.live().state, b.live().ui) !== b.paint(b.live().state, never))
-          painted.push(`${what}: the frame ${when} shows the gesture`);
-        else
-          left.push(
-            `${what}: the Ui ${when} is ${digest(b.live().ui)}, and one that ` +
-              `never met the gesture is ${neverDigest}`,
-          );
-      };
-      check("at the change");
-      const threw = restOfGesture(p, button, q);
-      if (threw !== null)
-        carriedOn.push(`${what}: the rest of the gesture threw "${threw}"`);
-      else if (b.moves() !== changedAt || b.board() !== b.digestOf(now))
-        carriedOn.push(`${what}: the rest of the gesture made a move`);
-      else check("after the release");
-      // Take a move it made back off, so the next gesture starts from here.
-      stepTo(changedAt);
-    } else m.processInput((q ?? p).x, (q ?? p).y, button.release);
-    stepTo(start);
+  const inside = insideOf(size);
+  const neighbors = (p: Point) => offFrom(size, p, tileSize);
+  const sweep: ChangeSweep = {
+    game,
+    b,
+    gestures: 0,
+    dragged: 0,
+    moved: 0,
+    carriedOn: [],
+    painted: [],
+    left: [],
   };
 
   const round = (label: string) => {
     for (const p of points)
-      for (const button of buttons)
+      for (const button of PROBE_BUTTONS)
         for (const q of [null, ...neighbors(p)])
           for (const change of ["an Undo", "a Redo"] as const)
-            trial(label, p, button, q, change);
+            changeTrial(sweep, label, p, button, q, change);
   };
   // A game that takes its entries from the keypad makes no move by pointer.
   const typed = m
@@ -1146,7 +1235,7 @@ export function changedUnder(game: AnyGame, id: string): ChangedUnder {
   const play = (every: number) => {
     points.forEach((p, i) => {
       if (i % every !== 0) return;
-      const button = buttons[i % 3 === 2 ? 1 : 0];
+      const button = PROBE_BUTTONS[i % 3 === 2 ? 1 : 0];
       const near = neighbors(p)[i % neighbors(p).length] ?? p;
       const far = { x: 2 * near.x - p.x, y: 2 * near.y - p.y };
       const to = i % 2 === 0 ? p : i % 4 === 1 || !inside(far) ? near : far;
@@ -1164,6 +1253,7 @@ export function changedUnder(game: AnyGame, id: string): ChangedUnder {
   round("on a board barely played on");
   play(1);
   round("on a board played all over");
+  const { gestures, dragged, moved, carriedOn, painted, left } = sweep;
   return { gestures, dragged, moved, carriedOn, painted, left };
 }
 
@@ -1197,36 +1287,18 @@ export interface InputAnswers {
   readonly unpainted: string[];
 }
 
-/**
- * **What does each input's answer leave behind?**
- *
- * `interpretMove` has three answers, and each promises something this sweep
- * can read: a move is a step of the history exactly when it changed the
- * board, and an input left unclaimed leaves the frame as it was. Every input
- * of every script is asked both, so a script needs no expectation of its own.
- *
- * The scripts are the shapes that have made a move for nothing: a click
- * repeated, a drag out and back, a drag that lands one and two tiles off (a
- * jump or a slide makes no move without one), a key pressed again where the
- * cursor or a click left the selection, each with notes mode on as well as
- * off, and a random walk over all of them on a board in play.
- */
-export function inputAnswers(game: AnyGame, id: string): InputAnswers {
-  const b = probeBoard(game, id);
-  const { m, size, tileSize } = b;
-  const out: InputAnswers = {
-    inputs: 0,
-    recorded: 0,
-    unchanged: 0,
-    recordedUnchanged: [],
-    droppedChanged: [],
-    claimedForGame: 0,
-    silent: [],
-    unpainted: [],
-  };
-  let claimedForGame = 0;
-  let inputs = 0;
-  let recorded = 0;
+/** How one {@link inputAnswers} sweep sends inputs. */
+interface AnswerRun {
+  /** Back to the opening position. */
+  readonly rewind: () => void;
+  /** Send `script`, from the opening position unless `fresh` is false, and
+   * judge each input's answer. */
+  readonly run: (script: readonly ProbeInput[], fresh?: boolean) => void;
+}
+
+/** A sender over `b` that writes what each answer left behind into `out`. */
+function answerRun(b: ProbeBoard, out: Tally): AnswerRun {
+  const { m } = b;
   const sent: string[] = [];
   // The opening position again, by a restart and the deal's `Ui` put back. A
   // fresh deal of the same id costs milliseconds in the games that prove their
@@ -1260,11 +1332,11 @@ export function inputAnswers(game: AnyGame, id: string): InputAnswers {
       const redraws = b.redraws();
       const answers = b.answers();
       const consumed = m.processInput(input.at.x, input.at.y, input.button);
-      inputs++;
+      out.inputs++;
       sent.push(input.name);
       const rose = b.moves() - moves;
       const changed = b.executions().changed - before.changed;
-      recorded += rose;
+      out.recorded += rose;
       const how = () => sent.slice(-8).join(", ");
       if (rose > changed) out.recordedUnchanged.push(how());
       if (rose < changed) out.droppedChanged.push(how());
@@ -1276,56 +1348,61 @@ export function inputAnswers(game: AnyGame, id: string): InputAnswers {
       if (uiNow === ui) continue;
       const seen = frame(now.state, now.ui, uiNow) !== frame(was.state, kept, ui);
       if (consumed) {
-        if (seen) claimedForGame++;
+        if (seen) out.claimedForGame++;
         continue;
       }
       if (b.redraws() === redraws) out.unpainted.push(how());
       if (seen) out.silent.push(how());
     }
   };
+  return { rewind, run };
+}
 
-  const origin = { x: 0, y: 0 };
-  const key = (button: number): ProbeInput => ({
-    name: keyName(button),
-    at: origin,
-    button,
-  });
-  const pointer = (what: string, at: Point, button: number): ProbeInput => ({
-    name: `${what} (${at.x},${at.y})`,
-    at,
-    button,
-  });
-  const buttons = [
-    { name: "left", press: LEFT_BUTTON, drag: LEFT_DRAG, release: LEFT_RELEASE },
-    { name: "right", press: RIGHT_BUTTON, drag: RIGHT_DRAG, release: RIGHT_RELEASE },
-  ];
-  type Button = (typeof buttons)[number];
-  const click = (bt: Button, p: Point) => [
-    pointer(`${bt.name} press`, p, bt.press),
-    pointer(`${bt.name} release`, p, bt.release),
-  ];
-  const drag = (bt: Button, p: Point, via: readonly Point[], end: Point) => [
-    pointer(`${bt.name} press`, p, bt.press),
-    ...via.map((q) => pointer(`${bt.name} drag`, q, bt.drag)),
-    pointer(`${bt.name} release`, end, bt.release),
-  ];
-  const inside = (q: Point) => q.x >= 0 && q.y >= 0 && q.x < size.w && q.y < size.h;
-  const off = (p: Point, tiles: number) =>
-    [
-      { x: p.x + tiles * tileSize, y: p.y },
-      { x: p.x, y: p.y + tiles * tileSize },
-      { x: p.x - tiles * tileSize, y: p.y },
-      { x: p.x, y: p.y - tiles * tileSize },
-    ].filter(inside);
+const keyInput = (button: number): ProbeInput => ({
+  name: keyName(button),
+  at: { x: 0, y: 0 },
+  button,
+});
 
+const pointerInput = (what: string, at: Point, button: number): ProbeInput => ({
+  name: `${what} (${at.x},${at.y})`,
+  at,
+  button,
+});
+
+const clickInputs = (bt: ProbeButton, p: Point): ProbeInput[] => [
+  pointerInput(`${bt.name} press`, p, bt.press),
+  pointerInput(`${bt.name} release`, p, bt.release),
+];
+
+const dragInputs = (
+  bt: ProbeButton,
+  p: Point,
+  via: readonly Point[],
+  end: Point,
+): ProbeInput[] => [
+  pointerInput(`${bt.name} press`, p, bt.press),
+  ...via.map((q) => pointerInput(`${bt.name} drag`, q, bt.drag)),
+  pointerInput(`${bt.name} release`, end, bt.release),
+];
+
+const ARROW_KEYS = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
+
+/** What a game's scripts are written from. */
+interface AnswerInputs {
+  readonly points: readonly Point[];
+  /** The opening scripts of each entry mode the game has. */
+  readonly modes: readonly (readonly ProbeInput[])[];
+  readonly keys: readonly number[];
+  readonly off: (p: Point, tiles: number) => Point[];
+}
+
+function answerInputs(b: ProbeBoard): AnswerInputs {
+  const { size, tileSize } = b;
   const points = probePoints(size);
-  // A key after a click is pressed at every third point: with a dozen keys
-  // and two modes that round is otherwise most of the sweep.
-  const sparse = points.filter((_, i) => i % 3 === 0);
-  const arrows = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
-  const panel = m.requestKeys().map((k) => k.button);
+  const panel = b.m.requestKeys().map((k) => k.button);
   const modes = panel.includes(PENCIL_MODE_BUTTON)
-    ? [[], [key(PENCIL_MODE_BUTTON)]]
+    ? [[], [keyInput(PENCIL_MODE_BUTTON)]]
     : [[]];
   const keys = [
     ...new Set([
@@ -1335,81 +1412,119 @@ export function inputAnswers(game: AnyGame, id: string): InputAnswers {
       DELETE,
     ]),
   ];
+  const off = (p: Point, tiles: number) => offFrom(size, p, tiles * tileSize);
+  return { points, modes, keys, off };
+}
 
-  /** Each click repeated and drag out and back, and each key pressed again. */
-  const scripted = () => {
-    for (const p of points)
-      for (const bt of buttons) {
-        run([...click(bt, p), ...click(bt, p)]);
-        for (const q of off(p, 1)) {
-          run(drag(bt, p, [q, p], p));
-          run(drag(bt, p, [q], q));
-        }
-        for (const q of off(p, 2)) run(drag(bt, p, [q], q));
+/** Each click repeated and drag out and back, and each key pressed again. */
+function scriptedAnswers(run: AnswerRun["run"], v: AnswerInputs): void {
+  const { points, keys, off } = v;
+  // A key after a click is pressed at every third point: with a dozen keys
+  // and two modes that round is otherwise most of the sweep.
+  const sparse = points.filter((_, i) => i % 3 === 0);
+  for (const p of points)
+    for (const bt of PROBE_BUTTONS) {
+      run([...clickInputs(bt, p), ...clickInputs(bt, p)]);
+      for (const q of off(p, 1)) {
+        run(dragInputs(bt, p, [q, p], p));
+        run(dragInputs(bt, p, [q], q));
       }
-    for (const mode of modes) {
-      for (const k of keys) {
-        for (const prefix of [[], ...arrows.map((a) => [key(a)])])
-          run([...mode, ...prefix, key(k), key(k), key(k)]);
-        for (const p of sparse) run([...mode, ...click(buttons[0], p), key(k), key(k)]);
-      }
-      for (const a of arrows) run([...mode, key(a), key(a)]);
+      for (const q of off(p, 2)) run(dragInputs(bt, p, [q], q));
     }
-  };
-  /** Random walks over every kind of input, on a board in play. */
-  const walked = () => {
-    const random = randomNew(`answers-${id}`);
-    const pick = <T>(from: readonly T[]) => from[randomUpto(random, from.length)];
-    for (const mode of modes)
-      for (let walk = 0; walk < WALKS; walk++) {
-        run(mode);
-        for (let step = 0; step < WALK_STEPS; step++) {
-          const kind = randomUpto(random, 10);
-          if (kind < 2) run([key(pick(arrows))], false);
-          else if (kind < 5) run(click(pick(buttons), pick(points)), false);
-          else if (kind < 7) {
-            const p = pick(points);
-            const q = pick([...off(p, 1), ...off(p, 2), p]);
-            run(drag(pick(buttons), p, [q], q), false);
-          } else {
-            const k = pick(keys);
-            run([key(k), key(k)], false);
-          }
+  for (const mode of v.modes) {
+    for (const k of keys) {
+      const thrice = [keyInput(k), keyInput(k), keyInput(k)];
+      for (const prefix of [[], ...ARROW_KEYS.map((a) => [keyInput(a)])])
+        run([...mode, ...prefix, ...thrice]);
+      for (const p of sparse)
+        run([...mode, ...clickInputs(PROBE_BUTTONS[0], p), keyInput(k), keyInput(k)]);
+    }
+    for (const a of ARROW_KEYS) run([...mode, keyInput(a), keyInput(a)]);
+  }
+}
+
+/** Random walks over every kind of input, on a board in play. */
+function walkedAnswers(run: AnswerRun["run"], v: AnswerInputs, id: string): void {
+  const { points, keys, off } = v;
+  const random = randomNew(`answers-${id}`);
+  const pick = <T>(from: readonly T[]) => from[randomUpto(random, from.length)];
+  for (const mode of v.modes)
+    for (let walk = 0; walk < WALKS; walk++) {
+      run(mode);
+      for (let step = 0; step < WALK_STEPS; step++) {
+        const kind = randomUpto(random, 10);
+        if (kind < 2) run([keyInput(pick(ARROW_KEYS))], false);
+        else if (kind < 5) run(clickInputs(pick(PROBE_BUTTONS), pick(points)), false);
+        else if (kind < 7) {
+          const p = pick(points);
+          const q = pick([...off(p, 1), ...off(p, 2), p]);
+          run(dragInputs(pick(PROBE_BUTTONS), p, [q], q), false);
+        } else {
+          const k = pick(keys);
+          run([keyInput(k), keyInput(k)], false);
         }
       }
+    }
+}
+
+/** Random keys spell no move in a game whose move is a word: the opening
+ * hint's own gesture, sent as these inputs, makes one in any game with a
+ * hint. */
+function hintedAnswers(game: AnyGame, b: ProbeBoard, send: AnswerRun): void {
+  if (!hasHint(game)) return;
+  send.rewind();
+  const { state, ui } = b.live();
+  const res = game.hint.plan(state, undefined, ui);
+  const step = res.ok ? res.steps[0] : undefined;
+  if (step === undefined) return;
+  const ds = game.newDrawState(state, b.tileSize);
+  const gesture = hintGesture(game, state, ui, ds, step);
+  send.run(
+    gesture.flatMap((a) => {
+      if (a.kind === "key") return [keyInput(a.code)];
+      const bt = PROBE_BUTTONS[a.button === "primary" ? 0 : 1];
+      return a.kind === "click"
+        ? clickInputs(bt, a.at)
+        : dragInputs(bt, a.from, a.through ?? [], a.to);
+    }),
+  );
+}
+
+/** {@link InputAnswers} while it is being counted. */
+type Tally = { -readonly [K in keyof InputAnswers]: InputAnswers[K] };
+
+/**
+ * **What does each input's answer leave behind?**
+ *
+ * `interpretMove` has three answers, and each promises something this sweep
+ * can read: a move is a step of the history exactly when it changed the
+ * board, and an input left unclaimed leaves the frame as it was. Every input
+ * of every script is asked both, so a script needs no expectation of its own.
+ *
+ * The scripts are the shapes that have made a move for nothing: a click
+ * repeated, a drag out and back, a drag that lands one and two tiles off (a
+ * jump or a slide makes no move without one), a key pressed again where the
+ * cursor or a click left the selection, each with notes mode on as well as
+ * off, and a random walk over all of them on a board in play.
+ */
+export function inputAnswers(game: AnyGame, id: string): InputAnswers {
+  const b = probeBoard(game, id);
+  const out: Tally = {
+    inputs: 0,
+    recorded: 0,
+    unchanged: 0,
+    recordedUnchanged: [],
+    droppedChanged: [],
+    claimedForGame: 0,
+    silent: [],
+    unpainted: [],
   };
-  /** Random keys spell no move in a game whose move is a word: the opening
-   * hint's own gesture, sent as these inputs, makes one in any game with a
-   * hint. */
-  const hinted = () => {
-    if (!hasHint(game)) return;
-    rewind();
-    const { state, ui } = b.live();
-    const res = game.hint.plan(state, undefined, ui);
-    const step = res.ok ? res.steps[0] : undefined;
-    if (step === undefined) return;
-    const ds = game.newDrawState(state, tileSize);
-    const gesture = hintGesture(game, state, ui, ds, step);
-    run(
-      gesture.flatMap((a) => {
-        if (a.kind === "key") return [key(a.code)];
-        const bt = buttons[a.button === "primary" ? 0 : 1];
-        return a.kind === "click"
-          ? click(bt, a.at)
-          : drag(bt, a.from, a.through ?? [], a.to);
-      }),
-    );
-  };
-  scripted();
-  walked();
-  hinted();
-  return {
-    ...out,
-    inputs,
-    recorded,
-    claimedForGame,
-    unchanged: b.executions().unchanged,
-  };
+  const send = answerRun(b, out);
+  const inputs = answerInputs(b);
+  scriptedAnswers(send.run, inputs);
+  walkedAnswers(send.run, inputs, id);
+  hintedAnswers(game, b, send);
+  return { ...out, unchanged: b.executions().unchanged };
 }
 
 /** What a game's answers to Shift and Ctrl with an arrow came to. */

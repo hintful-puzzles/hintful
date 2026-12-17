@@ -106,6 +106,41 @@ interface Played {
   readonly places?: string | null;
 }
 
+type BuiltBoard<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+> = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
+
+/** Plays a journey. One that ends where it began is no move. A piece's
+ * journeys in a row could be made as one, so they count as one, as a
+ * planner and a board's par count them, and as none once they take the
+ * piece back. */
+function playJourney<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  game: string,
+  carrying: CarryingMove | null,
+  { sp, rules }: BuiltBoard<P, M, D>,
+  s: PositionState<P, B>,
+  m: Journey,
+): PositionState<P, B> {
+  const position =
+    carrying === null || m.to === m.hold
+      ? undefined
+      : reachOf(carrying, rules, sp, s.position, m.hold).get(m.to);
+  if (position === undefined) return rejectMove(m, `${game}: executeMove`);
+  const { carried, count } = s;
+  // Nothing else has moved since, so the piece there is the same one.
+  if (carried?.at !== m.hold)
+    return { ...s, position, count: count + 1, carried: { from: m.hold, at: m.to } };
+  if (carried.from === m.to) return { ...s, position, count: count - 1, carried: null };
+  return { ...s, position, carried: { from: carried.from, at: m.to } };
+}
+
 /** The engine's half of a planning game on `module`'s rules. */
 export function positionPlay<
   P extends Layers,
@@ -125,7 +160,7 @@ export function positionPlay<
   }: Played = {},
 ) {
   type State = PositionState<P, B>;
-  type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
+  type Built = BuiltBoard<P, M, D>;
   const built = new WeakMap<PositionBoard<B>, Built>();
 
   const builtOf = ({ board }: { readonly board: PositionBoard<B> }): Built => {
@@ -137,31 +172,6 @@ export function positionPlay<
     return made;
   };
   const rulesOf = (s: State): PositionRules<P, M, D> => builtOf(s).rules;
-
-  /** Plays a journey. One that ends where it began is no move. A piece's
-   * journeys in a row could be made as one, so they count as one, as a
-   * planner and a board's par count them, and as none once they take the
-   * piece back. */
-  const playJourney = (s: State, m: Journey): State => {
-    const { sp, rules } = builtOf(s);
-    const position =
-      carrying === null || m.to === m.hold
-        ? undefined
-        : reachOf(carrying, rules, sp, s.position, m.hold).get(m.to);
-    if (position === undefined) return rejectMove(m, `${game}: executeMove`);
-    const { carried, count } = s;
-    // Nothing else has moved since, so the piece there is the same one.
-    if (carried?.at !== m.hold)
-      return {
-        ...s,
-        position,
-        count: count + 1,
-        carried: { from: m.hold, at: m.to },
-      };
-    if (carried.from === m.to)
-      return { ...s, position, count: count - 1, carried: null };
-    return { ...s, position, carried: { from: carried.from, at: m.to } };
-  };
 
   /** Makes or takes off a mark, which changes nothing else. */
   const playWait = (s: State, m: Wait): State => {
@@ -217,7 +227,9 @@ export function positionPlay<
     // Only a compiled move has a name, whatever its binders are called.
     if (!("move" in m)) {
       if ("slide" in m) return playSlide(s, m);
-      return "wait" in m ? playWait(s, m) : playJourney(s, m);
+      return "wait" in m
+        ? playWait(s, m)
+        : playJourney(game, carrying, builtOf(s), s, m);
     }
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;

@@ -419,6 +419,61 @@ function layPairs(
   return { laid, keys, ringed, clearOfPair: besides(laid) };
 }
 
+/** Draw a frame's corner notes and the connectors of its pairs, and lay the
+ * pairs' signs, which are written over the edges later: their boxes join
+ * `texts`, which a ring keeps off. */
+function drawFrameNotes<C extends Clues<C>>(
+  dr: GameDrawing,
+  on: Drawn,
+  b: FillBoard<C>,
+  {
+    marks,
+    wrongs,
+    placedSign,
+    texts,
+    canvas,
+  }: {
+    marks: StepMarks;
+    wrongs: ReturnType<typeof mistakesOn>;
+    /** The sign of the pair note the step places, if it places one. */
+    placedSign: number | null;
+    texts: Rect[];
+    canvas: Rect;
+  },
+) {
+  // A note the step reasons from is redrawn in the evidence color.
+  const citedCorners = new Set(marks.of("outline", CORNER).map((p) => p.x));
+  const citedPairs = new Set(marks.of("outline", PAIR).map((p) => p.x));
+  const noteColor = (wrongNote: boolean, cited: boolean): number =>
+    wrongNote ? COL_ERROR : cited ? COL_HINT_OUTLINE : COL_PENCIL;
+  b.corners?.forEach((mask, angle) => {
+    if (mask !== 0)
+      drawCorner(
+        dr,
+        on,
+        angle,
+        mask,
+        noteColor(wrongs.corners.has(angle), citedCorners.has(angle)),
+      );
+  });
+  const ringedPair = marks.of("ring", PAIR)[0]?.x ?? null;
+  const { laid, keys, ringed, clearOfPair } = layPairs(
+    on,
+    b,
+    ringedPair,
+    placedSign,
+    texts,
+    canvas,
+  );
+  const pairColor = (k: number): number =>
+    noteColor(wrongs.pairs.has(keys[k]), citedPairs.has(keys[k]));
+  laid.forEach((p, k) => {
+    texts.push(textBox(p.at, signOptions(on.ts), p.sign));
+    if (keys[k] !== ringedPair) drawConnector(dr, on, p, pairColor(k));
+  });
+  return { laid, keys, ringed, clearOfPair, ringedPair, pairColor };
+}
+
 export function tilingRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
@@ -481,40 +536,19 @@ export function tilingRender<C extends Clues<C>>(
       const texts: Rect[] = numbers.map((c) => textBox(c.at, options, c.text));
 
       const on: Drawn = { g, sp: spaceOf(module, b), ts };
-      // A note the step reasons from is redrawn in the evidence color.
-      const citedCorners = new Set(marks.of("outline", CORNER).map((p) => p.x));
-      const citedPairs = new Set(marks.of("outline", PAIR).map((p) => p.x));
-      const noteColor = (wrongNote: boolean, cited: boolean): number =>
-        wrongNote ? COL_ERROR : cited ? COL_HINT_OUTLINE : COL_PENCIL;
-      b.corners?.forEach((mask, angle) => {
-        if (mask !== 0)
-          drawCorner(
-            dr,
-            on,
-            angle,
-            mask,
-            noteColor(wrongs.corners.has(angle), citedCorners.has(angle)),
-          );
-      });
       // The note a step places is drawn in its ring, off its move, where the
       // words ring it; a pair's sign is placed along with the player's.
       const move = frame.hint?.move;
       const placing = move !== undefined && !("type" in move) ? move : null;
-      const ringedPair = marks.of("ring", PAIR)[0]?.x ?? null;
-      const { laid, keys, ringed, clearOfPair } = layPairs(
-        on,
-        b,
-        ringedPair,
-        placing?.pair?.[1] ?? null,
+      const placedSign = placing?.pair?.[1] ?? null;
+      const notes = drawFrameNotes(dr, on, b, {
+        marks,
+        wrongs,
+        placedSign,
         texts,
         canvas,
-      );
-      const pairColor = (k: number): number =>
-        noteColor(wrongs.pairs.has(keys[k]), citedPairs.has(keys[k]));
-      laid.forEach((p, k) => {
-        texts.push(textBox(p.at, signOptions(ts), p.sign));
-        if (keys[k] !== ringedPair) drawConnector(dr, on, p, pairColor(k));
       });
+      const { laid, keys, ringed, clearOfPair, ringedPair, pairColor } = notes;
       drawNotePreviews(dr, on, ui, cursor);
 
       for (const c of numbers)

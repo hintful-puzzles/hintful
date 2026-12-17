@@ -922,6 +922,82 @@ type DealtPosition<
   Pick<BornPosition<P, M, B, D, string>, "relations" | "start"> &
   Partial<Pick<BornPosition<P, M, B, D, string>, "planner">>;
 
+/** One board being dealt: the module dealing it, and what is dealt so far. */
+interface Dealing<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+> {
+  readonly module: DealtPosition<P, M, B, D>;
+  readonly p: BoardParams;
+  readonly sp: GridSpace;
+  readonly dealt: B;
+  readonly rng: RandomState;
+}
+
+/** A start dealt at random, and the limit its planner's line sets, where
+ * the deal counts one. */
+function randomlyDealt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { module, p, sp, dealt, rng }: Dealing<P, M, B, D>,
+  start: RandomStart,
+  rules: PositionRules<P, M, D>,
+) {
+  const bounds = module.valueBounds?.(sp, dealt)[start.random];
+  if (bounds === undefined)
+    throw new Error(`position: ${start.random} dealt at random, and no bounds`);
+  const size = p.w * p.h;
+  const { limit } = start;
+  if (limit === null)
+    return { position: randomStart(start, bounds, rules, size, rng), par: null };
+  const { planner } = module;
+  if (planner === undefined || !("looks" in planner))
+    throw new Error("position: a limit the deal counts, and no planner looks");
+  // While the limit is found, there is none.
+  const unlimited = { ...dealt, [limit.size]: Number.POSITIVE_INFINITY } as B;
+  const free = module.rules(sp, unlimited, variationsOf(p));
+  const attempt = retryLimit("position: a random start its planner finishes");
+  for (;;) {
+    attempt();
+    const position = randomStart(start, bounds, free, size, rng);
+    const { line, finished } = looksLine(planner, free, sp, position);
+    if (finished) {
+      const moves = line.length + settingOf(module.play, p, limit.extra);
+      return { position, par: null, sized: { [limit.size]: moves } };
+    }
+  }
+}
+
+/** Cards dealt, and the size they are dealt to aim at, where the deal
+ * aims at one. While the size is found, it is none. */
+function cardsDealt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>({ module, p, sp, dealt, rng }: Dealing<P, M, B, D>, start: Cards) {
+  const deal = () => dealtCards(start, module.play, p, p.w * p.h, rng);
+  const { aim } = start;
+  if (aim === null) return { position: cardsPosition<P>(start, deal()), par: null };
+  const { planner } = module;
+  if (planner === undefined || !("folds" in planner))
+    throw new Error("position: cards dealt to aim at a size, and no planner folds");
+  const rules = module.rules(sp, { ...dealt, [aim.size]: 0 } as B, variationsOf(p));
+  const made = (cards: Int32Array) =>
+    folder(planner, cardsPosition<P>(start, cards), rules, 0).values();
+  const { cards, size } = aimedCards(aim, p.diff, deal, made, rng);
+  return {
+    position: cardsPosition<P>(start, cards),
+    par: null,
+    sized: { [aim.size]: size },
+  };
+}
+
 /** How `module` deals a board: its desc, and the grown tree's wires where it
  * has one. */
 export function positionDeal<
@@ -933,65 +1009,6 @@ export function positionDeal<
   module: DealtPosition<P, M, B, D>,
 ): (p: BoardParams, rng: RandomState) => { desc: string; aux?: string } {
   const { play, start } = module;
-  /** A start dealt at random, and the limit its planner's line sets, where
-   * the deal counts one. */
-  const randomlyDealt = (
-    start: RandomStart,
-    p: BoardParams,
-    sp: GridSpace,
-    dealt: B,
-    rules: PositionRules<P, M, D>,
-    rng: RandomState,
-  ) => {
-    const bounds = module.valueBounds?.(sp, dealt)[start.random];
-    if (bounds === undefined)
-      throw new Error(`position: ${start.random} dealt at random, and no bounds`);
-    const size = p.w * p.h;
-    const { limit } = start;
-    if (limit === null)
-      return { position: randomStart(start, bounds, rules, size, rng), par: null };
-    const { planner } = module;
-    if (planner === undefined || !("looks" in planner))
-      throw new Error("position: a limit the deal counts, and no planner looks");
-    // While the limit is found, there is none.
-    const unlimited = { ...dealt, [limit.size]: Number.POSITIVE_INFINITY } as B;
-    const free = module.rules(sp, unlimited, variationsOf(p));
-    const attempt = retryLimit("position: a random start its planner finishes");
-    for (;;) {
-      attempt();
-      const position = randomStart(start, bounds, free, size, rng);
-      const { line, finished } = looksLine(planner, free, sp, position);
-      if (finished) {
-        const moves = line.length + settingOf(play, p, limit.extra);
-        return { position, par: null, sized: { [limit.size]: moves } };
-      }
-    }
-  };
-  /** Cards dealt, and the size they are dealt to aim at, where the deal
-   * aims at one. While the size is found, it is none. */
-  const cardsDealt = (
-    start: Cards,
-    p: BoardParams,
-    sp: GridSpace,
-    dealt: B,
-    rng: RandomState,
-  ) => {
-    const deal = () => dealtCards(start, play, p, p.w * p.h, rng);
-    const { aim } = start;
-    if (aim === null) return { position: cardsPosition<P>(start, deal()), par: null };
-    const { planner } = module;
-    if (planner === undefined || !("folds" in planner))
-      throw new Error("position: cards dealt to aim at a size, and no planner folds");
-    const rules = module.rules(sp, { ...dealt, [aim.size]: 0 } as B, variationsOf(p));
-    const made = (cards: Int32Array) =>
-      folder(planner, cardsPosition<P>(start, cards), rules, 0).values();
-    const { cards, size } = aimedCards(aim, p.diff, deal, made, rng);
-    return {
-      position: cardsPosition<P>(start, cards),
-      par: null,
-      sized: { [aim.size]: size },
-    };
-  };
   return (p, rng) => {
     const { w, h } = p;
     const variations = variationsOf(p);
@@ -1049,8 +1066,9 @@ export function positionDeal<
       par: number | null;
       sized?: Readonly<Record<string, number>>;
     } => {
-      if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
-      if ("cards" in start) return cardsDealt(start, p, sp, dealt, rng);
+      if ("random" in start)
+        return randomlyDealt({ module, p, sp, dealt, rng }, start, rules);
+      if ("cards" in start) return cardsDealt({ module, p, sp, dealt, rng }, start);
       if ("backward" in start) {
         const most = mostOf(start.backward, "built backward");
         return { position: backwardStart<P>(start, w, h, most, rng), par: null };

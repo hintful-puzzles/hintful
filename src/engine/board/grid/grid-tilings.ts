@@ -164,6 +164,49 @@ export const SPECTRE_UNIT = 8;
 // Size computation — pure integer, needs no constructed grid.
 // ---------------------------------------------------------------------------
 
+/** {@link gridSizeFor} of the four tilings built round dodecagons. */
+function dodecagonalSize(
+  type:
+    | "dodecagonal"
+    | "greatdodecagonal"
+    | "greatgreatdodecagonal"
+    | "compassdodecagonal",
+  width: number,
+  height: number,
+): GridSize {
+  const tileSize = DODEC_TILE_SIZE;
+  const rim = 2 * (2 * DODEC_A + DODEC_B);
+  switch (type) {
+    case "dodecagonal":
+      return {
+        tileSize,
+        xExtent:
+          (4 * DODEC_A + 2 * DODEC_B) * (width - 1) + 3 * (2 * DODEC_A + DODEC_B),
+        yExtent: (3 * DODEC_A + 2 * DODEC_B) * (height - 1) + rim,
+      };
+    case "greatdodecagonal":
+      return {
+        tileSize,
+        xExtent:
+          (6 * DODEC_A + 2 * DODEC_B) * (width - 1) + rim + 3 * DODEC_A + DODEC_B,
+        yExtent: (3 * DODEC_A + 3 * DODEC_B) * (height - 1) + rim,
+      };
+    case "greatgreatdodecagonal":
+      return {
+        tileSize,
+        xExtent:
+          (4 * DODEC_A + 4 * DODEC_B) * (width - 1) + rim + 2 * DODEC_A + 2 * DODEC_B,
+        yExtent: (6 * DODEC_A + 2 * DODEC_B) * (height - 1) + rim,
+      };
+    case "compassdodecagonal":
+      return {
+        tileSize,
+        xExtent: (4 * DODEC_A + 2 * DODEC_B) * width,
+        yExtent: (4 * DODEC_A + 2 * DODEC_B) * height,
+      };
+  }
+}
+
 /**
  * The natural tile size and extent of a tiling, as a pure function of
  * `(type, width, height)`. Mirrors the `grid_size_*` family; the app sizes its
@@ -248,41 +291,10 @@ export function gridSizeFor(type: GridType, width: number, height: number): Grid
       };
     }
     case "dodecagonal":
-      return {
-        tileSize: DODEC_TILE_SIZE,
-        xExtent:
-          (4 * DODEC_A + 2 * DODEC_B) * (width - 1) + 3 * (2 * DODEC_A + DODEC_B),
-        yExtent:
-          (3 * DODEC_A + 2 * DODEC_B) * (height - 1) + 2 * (2 * DODEC_A + DODEC_B),
-      };
     case "greatdodecagonal":
-      return {
-        tileSize: DODEC_TILE_SIZE,
-        xExtent:
-          (6 * DODEC_A + 2 * DODEC_B) * (width - 1) +
-          2 * (2 * DODEC_A + DODEC_B) +
-          3 * DODEC_A +
-          DODEC_B,
-        yExtent:
-          (3 * DODEC_A + 3 * DODEC_B) * (height - 1) + 2 * (2 * DODEC_A + DODEC_B),
-      };
     case "greatgreatdodecagonal":
-      return {
-        tileSize: DODEC_TILE_SIZE,
-        xExtent:
-          (4 * DODEC_A + 4 * DODEC_B) * (width - 1) +
-          2 * (2 * DODEC_A + DODEC_B) +
-          2 * DODEC_A +
-          2 * DODEC_B,
-        yExtent:
-          (6 * DODEC_A + 2 * DODEC_B) * (height - 1) + 2 * (2 * DODEC_A + DODEC_B),
-      };
     case "compassdodecagonal":
-      return {
-        tileSize: DODEC_TILE_SIZE,
-        xExtent: (4 * DODEC_A + 2 * DODEC_B) * width,
-        yExtent: (4 * DODEC_A + 2 * DODEC_B) * height,
-      };
+      return dodecagonalSize(type, width, height);
     // The aperiodic tilings. Note both Penrose variants report the *same*
     // extent despite their different internal x/y units: the unit difference
     // only changes how many tiles land inside the fixed 100·w × 100·h box.

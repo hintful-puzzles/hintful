@@ -906,19 +906,19 @@ export const MODULES = [
     module: "src/engine/position/board.ts",
     cases: [
       {
-        within: "positionPlay",
+        within: "playJourney",
         why: "a piece's second journey in a row counts again",
         find: "if (carried?.at !== m.hold)",
         replace: "if (carried?.at !== m.to)",
       },
       {
-        within: "positionPlay",
+        within: "playJourney",
         why: "a piece taken back to where it began still counts",
         find: "count: count - 1, carried: null",
         replace: "carried: null",
       },
       {
-        within: "positionPlay",
+        within: "playJourney",
         why: "a piece's row of journeys is taken to begin at its last one",
         find: "carried: { from: carried.from, at: m.to }",
         replace: "carried: { from: m.hold, at: m.to }",
@@ -1177,9 +1177,9 @@ export const MODULES = [
         replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
       },
       {
-        within: "positionDeal",
+        within: "randomlyDealt",
         why: "a random deal's limit leaves out the extra moves",
-        find: "const moves = line.length + settingOf(play, p, limit.extra);",
+        find: "const moves = line.length + settingOf(module.play, p, limit.extra);",
         replace: "const moves = line.length;",
       },
       {
@@ -4115,7 +4115,7 @@ export const MODULES = [
         replace: "sample.rest",
       },
       {
-        within: "loopBias",
+        within: "flatGrid",
         why: "a turned edge's sites are read at its ends alone",
         find: "[cell, ...sp.adj4[cell]].flatMap((c) => sp.adj4Edges[c])",
         replace: "sp.adj4Edges[cell]",
@@ -5052,7 +5052,7 @@ export const MODULES = [
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
-        within: "gridFormat",
+        within: "centerDots",
         why: "a black dot is printed as a white one",
         find: 'dots.set(hy * (2 * w + 1) + hx, list.v[k] === least ? "o" : "O");',
         replace: 'dots.set(hy * (2 * w + 1) + hx, "o");',
@@ -5064,7 +5064,7 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "gridFormat",
+        within: "edgeCellText",
         why: "a number on a board of walls is printed as its numeral where its values are letters",
         find: "if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;",
         replace: "if (n >= 0) return `${framed}${n}`;",
@@ -5076,7 +5076,7 @@ export const MODULES = [
         replace: "cellWidth = Math.max(cellWidth, 3);",
       },
       {
-        within: "gridFormat",
+        within: "edgeCellText",
         why: "a clue's shape is printed nowhere: no frame's capital goes before its number",
         find: 'f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();',
         replace: '"";',
@@ -6307,25 +6307,25 @@ export const MODULES = [
         replace: "  if (false) {",
       },
       {
-        within: "planSlides",
+        within: "BucketQueue",
         why: "the queue forgets a newly-cheaper f, so nodes below the current minimum are never popped",
-        find: "    if (node.f < minF) minF = node.f;",
-        replace: "    if (false) minF = node.f;",
+        find: "    if (node.f < this.minF) this.minF = node.f;",
+        replace: "    if (false) this.minF = node.f;",
       },
       {
-        within: "planSlides",
+        within: "bestFirst",
         why: "the partial plan is routed to the worst board the search saw rather than the best",
         find: "    if (curr.h < bestNode.h) bestNode = curr;",
         replace: "    if (curr.h > bestNode.h) bestNode = curr;",
       },
       {
-        within: "planSlides",
+        within: "bestFirst",
         why: "the game's veto on the opening move is applied at every depth, not just the first",
         find: "      if (curr.g === 0 && p.rejectFirstMove?.(move)) continue;",
         replace: "      if (p.rejectFirstMove?.(move)) continue;",
       },
       {
-        within: "planSlides",
+        within: "bestFirst",
         why: "the search is greedy best-first rather than A*, so moves already spent stop counting",
         find: "        f: nextG + nextH,",
         replace: "        f: nextH,",
@@ -6338,10 +6338,10 @@ export const MODULES = [
       // assert the gate still gated. There is no remaining configuration for
       // them to be the only case for.
       {
-        within: "planSlides",
+        within: "pathTo",
         why: "the forward path is handed back leaf-first, so the plan plays in reverse",
-        find: "    return path.reverse();",
-        replace: "    return path;",
+        find: "  return path.reverse();",
+        replace: "  return path;",
       },
       {
         within: "bidirectionalPlan",

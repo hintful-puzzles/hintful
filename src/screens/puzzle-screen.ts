@@ -1160,12 +1160,30 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     const prefs = await settings.getPuzzlePreferences(puzzle.puzzleId);
     await puzzle.setPreferences(prefs);
 
-    // Set up the default params for all new games in this session.
-    // Prefer the url's ?type=<params> if provided from the router and valid.
-    // Otherwise, try the last used params stored in our settings.
-    // Otherwise the first preset: see below.
-    // This applies even when puzzleGameId is provided, to set the default
-    // params for subsequent new games.
+    await this.chooseSessionParams(puzzle);
+
+    // TODO: restore custom presets from settings
+
+    if (!(await this.openRememberedGame(puzzle)) && !(await dealNewGame(puzzle))) {
+      // The remembered type found no board, or the player stopped the search
+      // for one, and there is none on screen to keep.
+      await dealFirstPreset(puzzle);
+    }
+
+    this.puzzleLoaded = true;
+    await this.shadowRoot?.querySelector("puzzle-context")?.updateComplete;
+
+    const rules = await firstOpenRules;
+    if (rules && this.puzzleId === puzzle.puzzleId) {
+      await this.showFirstOpenCard(puzzle.puzzleId, puzzle.displayName, rules);
+    }
+  }
+
+  /** Set the default params for all new games in this session: the url's
+   * `?type=<params>` if provided and valid, else the last used params in our
+   * settings, else the first preset. This applies even when a game id is
+   * provided, to set the default params for subsequent new games. */
+  private async chooseSessionParams(puzzle: Puzzle) {
     const settingsParams = await settings.getParams(puzzle.puzzleId);
     let paramsChosen = false;
     for (const params of [this.params, settingsParams]) {
@@ -1208,14 +1226,12 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       // and easiest first when all of them were read on that date.
       await chooseFirstPreset(puzzle);
     }
+  }
 
-    // TODO: restore custom presets from settings
-
-    // Ensure there's a game, from (in order of preference)
-    // - puzzleGameId (URL hash from router)
-    // - the most recent autoSave
-    // - the board this puzzle last dealt
-    // - a new game
+  /** Put a game on the board from, in order of preference, the URL's game id,
+   * the most recent autosave or the board this puzzle last dealt. False where
+   * none of them gave one. */
+  private async openRememberedGame(puzzle: Puzzle): Promise<boolean> {
     let hasGame = false;
 
     if (this.gameId) {
@@ -1273,20 +1289,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
         }
       }
     }
-
-    if (!hasGame && !(await dealNewGame(puzzle))) {
-      // The remembered type found no board, or the player stopped the search
-      // for one, and there is none on screen to keep.
-      await dealFirstPreset(puzzle);
-    }
-
-    this.puzzleLoaded = true;
-    await this.shadowRoot?.querySelector("puzzle-context")?.updateComplete;
-
-    const rules = await firstOpenRules;
-    if (rules && this.puzzleId === puzzle.puzzleId) {
-      await this.showFirstOpenCard(puzzle.puzzleId, puzzle.displayName, rules);
-    }
+    return hasGame;
   }
 
   /** The game's rules over its board, on its first open. Recorded as it is

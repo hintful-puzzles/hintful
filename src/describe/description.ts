@@ -1084,6 +1084,107 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
   };
 }
 
+/** One clue kind of `game`'s description, its shape checked. */
+function clueKindOf(
+  game: string,
+  kind: string,
+  c: NonNullable<DescriptionJson["clues"]>[string],
+  at: (where: string, src: string) => Expr,
+) {
+  const fields = Object.entries(c.fields ?? {});
+  if (
+    (c.at === BOARD) !== fields.length > 0 ||
+    (c.at === BOARD) !== (c.value === undefined)
+  )
+    throw new SyntaxError(
+      `${game} clue ${kind}: a clue at the board has fields, and any other a value`,
+    );
+  if (c.per !== undefined && c.at === BOARD)
+    throw new SyntaxError(`${game} clue ${kind}: a clue at the board is per nothing`);
+  if (c.list === true && (c.at === BOARD || c.per !== undefined))
+    throw new SyntaxError(`${game} clue ${kind}: a list sits at an element, once`);
+  return {
+    at: c.at,
+    per: c.per !== undefined,
+    perOf: Array.isArray(c.per) ? [...c.per].sort((a, b) => a - b) : null,
+    list: c.list === true,
+    value: c.value === undefined ? null : at(`clue ${kind} value`, c.value),
+    fields: new Map(
+      fields.map(([name, f]) => {
+        if (f.list === true && f.at !== undefined)
+          throw new SyntaxError(
+            `${game} clue ${kind} ${name}: a list is one a clue, at no element`,
+          );
+        // `Dealt` holds the clues' count beside their fields, as `n`.
+        if (name === "n")
+          throw new SyntaxError(
+            `${game} clue ${kind} n: a field may not be named n, the count of the clues`,
+          );
+        return [
+          name,
+          {
+            at: f.at ?? null,
+            list: f.list === true,
+            value: at(`clue ${kind} ${name}`, f.value),
+          },
+        ];
+      }),
+    ),
+    means: at(`clue ${kind}`, meaningOf(game, kind, c)),
+    complete: c.complete === true,
+  };
+}
+
+/** One technique of `json`, parsed and placed on its scale of tiers. */
+function placedTechnique(
+  json: DescriptionJson,
+  libraries: readonly LibraryJson[],
+  t: NonNullable<DescriptionJson["techniques"]>[number],
+): Technique {
+  let parsed: Omit<Technique, Placed>;
+  if ("use" in t) {
+    const [lib, name] = t.use.split(".");
+    const found = libraries.find((l) => l.library === lib)?.techniques[name];
+    if (found === undefined)
+      throw new SyntaxError(`${json.game}: no technique ${t.use}`);
+    parsed = parseTechnique(json.game, t.use, found);
+  } else {
+    parsed = parseTechnique(json.game, t.id, t);
+  }
+  const tiers = json.tiers ?? [];
+  const [scale, onScale] = tiers.includes(t.tier)
+    ? [null, tiers]
+    : (Object.entries(json.scales ?? {}).find(([, ts]) => ts.includes(t.tier)) ?? [
+        null,
+        null,
+      ]);
+  if (onScale === null)
+    throw new SyntaxError(`${json.game} ${parsed.id}: no tier "${t.tier}"`);
+  const tier = onScale.indexOf(t.tier);
+  // A tier above the technique's own, on its scale.
+  const above = (field: string, name?: string): number | null => {
+    if (name === undefined) return null;
+    const i = onScale.indexOf(name);
+    if (i <= tier)
+      throw new SyntaxError(
+        `${json.game} ${parsed.id}: ${field} "${name}" is no tier above its own`,
+      );
+    return i;
+  };
+  const from = above("from", t.from);
+  const until = above("until", t.until);
+  if (from !== null && until !== null && until <= from)
+    throw new SyntaxError(`${json.game} ${parsed.id}: until is not above from`);
+  const rungs =
+    t.rung === undefined ? [] : typeof t.rung === "string" ? [t.rung] : t.rung;
+  const names = json.names ?? {};
+  const key = [parsed.id, ...rungs].find((k) => Object.hasOwn(names, k));
+  const name = key === undefined ? null : names[key];
+  const most = t.most ?? null;
+  const asked = t.asked ?? null;
+  return { ...parsed, tier, scale, from, until, most, asked, rungs, name };
+}
+
 export function loadDescription(
   json: DescriptionJson,
   libraries: readonly LibraryJson[] = [],
@@ -1117,96 +1218,12 @@ export function loadDescription(
   for (const [name, s] of Object.entries(json.rules ?? {}))
     rules.push({ name, expr: at(`rule ${name}`, s) });
   const clueKinds: Description["clueKinds"] = new Map();
-  for (const [kind, c] of Object.entries(json.clues ?? {})) {
-    const fields = Object.entries(c.fields ?? {});
-    if (
-      (c.at === BOARD) !== fields.length > 0 ||
-      (c.at === BOARD) !== (c.value === undefined)
-    )
-      throw new SyntaxError(
-        `${json.game} clue ${kind}: a clue at the board has fields, and any other a value`,
-      );
-    if (c.per !== undefined && c.at === BOARD)
-      throw new SyntaxError(
-        `${json.game} clue ${kind}: a clue at the board is per nothing`,
-      );
-    if (c.list === true && (c.at === BOARD || c.per !== undefined))
-      throw new SyntaxError(
-        `${json.game} clue ${kind}: a list sits at an element, once`,
-      );
-    clueKinds.set(kind, {
-      at: c.at,
-      per: c.per !== undefined,
-      perOf: Array.isArray(c.per) ? [...c.per].sort((a, b) => a - b) : null,
-      list: c.list === true,
-      value: c.value === undefined ? null : at(`clue ${kind} value`, c.value),
-      fields: new Map(
-        fields.map(([name, f]) => {
-          if (f.list === true && f.at !== undefined)
-            throw new SyntaxError(
-              `${json.game} clue ${kind} ${name}: a list is one a clue, at no element`,
-            );
-          // `Dealt` holds the clues' count beside their fields, as `n`.
-          if (name === "n")
-            throw new SyntaxError(
-              `${json.game} clue ${kind} n: a field may not be named n, the count of the clues`,
-            );
-          return [
-            name,
-            {
-              at: f.at ?? null,
-              list: f.list === true,
-              value: at(`clue ${kind} ${name}`, f.value),
-            },
-          ];
-        }),
-      ),
-      means: at(`clue ${kind}`, meaningOf(json.game, kind, c)),
-      complete: c.complete === true,
-    });
-  }
+  for (const [kind, c] of Object.entries(json.clues ?? {}))
+    clueKinds.set(kind, clueKindOf(json.game, kind, c, at));
   const tiers = json.tiers ?? [];
-  const scales = Object.entries(json.scales ?? {});
-  const techniques = (json.techniques ?? []).map((t): Technique => {
-    let parsed: Omit<Technique, Placed>;
-    if ("use" in t) {
-      const [lib, name] = t.use.split(".");
-      const found = libraries.find((l) => l.library === lib)?.techniques[name];
-      if (found === undefined)
-        throw new SyntaxError(`${json.game}: no technique ${t.use}`);
-      parsed = parseTechnique(json.game, t.use, found);
-    } else {
-      parsed = parseTechnique(json.game, t.id, t);
-    }
-    const [scale, onScale] = tiers.includes(t.tier)
-      ? [null, tiers]
-      : (scales.find(([, ts]) => ts.includes(t.tier)) ?? [null, null]);
-    if (onScale === null)
-      throw new SyntaxError(`${json.game} ${parsed.id}: no tier "${t.tier}"`);
-    const tier = onScale.indexOf(t.tier);
-    // A tier above the technique's own, on its scale.
-    const above = (field: string, name?: string): number | null => {
-      if (name === undefined) return null;
-      const i = onScale.indexOf(name);
-      if (i <= tier)
-        throw new SyntaxError(
-          `${json.game} ${parsed.id}: ${field} "${name}" is no tier above its own`,
-        );
-      return i;
-    };
-    const from = above("from", t.from);
-    const until = above("until", t.until);
-    if (from !== null && until !== null && until <= from)
-      throw new SyntaxError(`${json.game} ${parsed.id}: until is not above from`);
-    const rungs =
-      t.rung === undefined ? [] : typeof t.rung === "string" ? [t.rung] : t.rung;
-    const names = json.names ?? {};
-    const key = [parsed.id, ...rungs].find((k) => Object.hasOwn(names, k));
-    const name = key === undefined ? null : names[key];
-    const most = t.most ?? null;
-    const asked = t.asked ?? null;
-    return { ...parsed, tier, scale, from, until, most, asked, rungs, name };
-  });
+  const techniques = (json.techniques ?? []).map((t) =>
+    placedTechnique(json, libraries, t),
+  );
   return {
     json,
     defs,

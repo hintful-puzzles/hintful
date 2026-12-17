@@ -65,6 +65,80 @@ const BUTTON: Point = { x: -1, y: -1 };
 
 type Step = HintStep<FillMove, FiringFillHint, string>;
 
+function said(
+  clauses: Clauses,
+  ring: Point,
+  more: {
+    readonly outline?: readonly Point[];
+    readonly terms?: Readonly<Record<string, unknown>>;
+    readonly relation?: Relation;
+  } = {},
+): Sentence {
+  return statedSentence(
+    clauses,
+    {
+      kind: CELL,
+      // No clause names a term's squares: the squares are passed marked.
+      at: (c) => ({ x: c, y: 0 }),
+      ring: [ring],
+      marks: { outline: more.outline ?? [] },
+      terms: more.terms ?? {},
+      value: String,
+    },
+    null,
+    more.relation ?? null,
+  );
+}
+
+function step(
+  move: FillMove,
+  rung: (typeof PROBED_RUNGS)[number],
+  words: Sentence,
+  targets: { x: number; y: number; value: number }[] = [],
+): Step {
+  return narratedStep({ move, rung, words, highlights: { targets, strand: [] } });
+}
+
+/** A square the search gives a value. */
+type Found = { x: number; y: number; value: number };
+
+/** The steps that enter `add`, the squares a search of the revealed clues
+ * settles, one after another. */
+function searchSteps(
+  says: { readonly search: Clauses },
+  add: readonly Found[],
+  move: (at: Found) => FillMove,
+): Step[] {
+  const bare = (at: Point): Point => ({ x: at.x, y: at.y });
+  return add.map((at, i) => {
+    const first = i === 0;
+    const last = i === add.length - 1;
+    const { look, effect, ...rest } = says.search;
+    const clauses: Clauses = {
+      ...rest,
+      ...(first && look !== undefined ? { look } : {}),
+      ...(last && effect !== undefined ? { effect } : {}),
+    };
+    const words = said(clauses, bare(at), {
+      ...(first
+        ? { outline: add.slice(1).map(bare), terms: { others: add.length > 1 } }
+        : {}),
+      ...(add.length === 1
+        ? {}
+        : {
+            relation: {
+              kind: "sequence",
+              at: first ? "first" : last ? "last" : "next",
+            },
+          }),
+    });
+    return {
+      ...step(move(at), "search", words, [at]),
+      ...(first ? {} : { continuesPrevious: true }),
+    };
+  });
+}
+
 export function probedHint<C extends Clues<C>>(
   module: SearchedFillModule<C>,
   ladder: FillHintHooks<C>,
@@ -75,37 +149,6 @@ export function probedHint<C extends Clues<C>>(
   const { says } = probed;
   if (says === undefined) throw new Error("probed hint: the module says nothing");
   const top = module.tiers.length - 1;
-
-  const said = (
-    clauses: Clauses,
-    ring: Point,
-    more: {
-      readonly outline?: readonly Point[];
-      readonly terms?: Readonly<Record<string, unknown>>;
-      readonly relation?: Relation;
-    } = {},
-  ): Sentence =>
-    statedSentence(
-      clauses,
-      {
-        kind: CELL,
-        // No clause names a term's squares: the squares are passed marked.
-        at: (c) => ({ x: c, y: 0 }),
-        ring: [ring],
-        marks: { outline: more.outline ?? [] },
-        terms: more.terms ?? {},
-        value: String,
-      },
-      null,
-      more.relation ?? null,
-    );
-
-  const step = (
-    move: FillMove,
-    rung: (typeof PROBED_RUNGS)[number],
-    words: Sentence,
-    targets: { x: number; y: number; value: number }[] = [],
-  ): Step => narratedStep({ move, rung, words, highlights: { targets, strand: [] } });
 
   /** The squares settled, by the marks and the whole ladder. */
   const settled = (board: FillBoard<C>): ArrayLike<number> => {
@@ -145,15 +188,14 @@ export function probedHint<C extends Clues<C>>(
       throw new Error("probed hint: the revealed clues admit no answer");
     const [values] = answers;
     const blank = module.play?.blank ?? 0;
-    const add: { x: number; y: number; value: number }[] = [];
+    const add: Found[] = [];
     values.forEach((value, c) => {
       if (board.values[c] === 0 && value !== blank)
         add.push({ x: c % board.w, y: Math.floor(c / board.w), value });
     });
-    const move = (at: (typeof add)[number]): FillMove => ({
+    const move = (at: Found): FillMove => ({
       set: [at.y * board.w + at.x, at.value],
     });
-    const bare = (at: Point): Point => ({ x: at.x, y: at.y });
     // Where every revealed clue is settled already, only the rules are left
     // to read, each square on its own.
     if (waitsAt(grid, spaceOf(module, board), board.dealt) < 0)
@@ -163,37 +205,11 @@ export function probedHint<C extends Clues<C>>(
           step(
             move(at),
             "rules",
-            said(says.rules, bare(at), { terms: { more: add.length } }),
+            said(says.rules, { x: at.x, y: at.y }, { terms: { more: add.length } }),
             [at],
           ),
         );
-    return add.map((at, i) => {
-      const first = i === 0;
-      const last = i === add.length - 1;
-      const { look, effect, ...rest } = says.search;
-      const clauses: Clauses = {
-        ...rest,
-        ...(first && look !== undefined ? { look } : {}),
-        ...(last && effect !== undefined ? { effect } : {}),
-      };
-      const words = said(clauses, bare(at), {
-        ...(first
-          ? { outline: add.slice(1).map(bare), terms: { others: add.length > 1 } }
-          : {}),
-        ...(add.length === 1
-          ? {}
-          : {
-              relation: {
-                kind: "sequence",
-                at: first ? "first" : last ? "last" : "next",
-              },
-            }),
-      });
-      return {
-        ...step(move(at), "search", words, [at]),
-        ...(first ? {} : { continuesPrevious: true }),
-      };
-    });
+    return searchSteps(says, add, move);
   };
 
   /** The slot a probe move asks for. */

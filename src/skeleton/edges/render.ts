@@ -153,6 +153,119 @@ export function newDrawState(
 
 // --- one square -------------------------------------------------------------
 
+/** One square's box: its top left corner and its middle. */
+interface TileBox {
+  ts: number;
+  px: number;
+  py: number;
+  half: number;
+  cx: number;
+  cy: number;
+}
+
+interface Stroke {
+  k: number;
+  color: number;
+  weight: number;
+}
+
+function sideEnd({ cx, cy, half }: TileBox, d: number): Point {
+  return {
+    x: cx + DX[d] * (half + (DX[d] > 0 ? 1 : 0)),
+    y: cy + DY[d] * (half + (DY[d] > 0 ? 1 : 0)),
+  };
+}
+
+function drawCross(
+  dr: GameDrawing,
+  at: TileBox,
+  k: number,
+  { color, size, weight }: { color: number; size: number; weight: number },
+): void {
+  const m = sideEnd(at, k);
+  dr.drawLine(
+    { x: m.x - size, y: m.y - size },
+    { x: m.x + size, y: m.y + size },
+    color,
+    weight,
+  );
+  dr.drawLine(
+    { x: m.x - size, y: m.y + size },
+    { x: m.x + size, y: m.y - size },
+    color,
+    weight,
+  );
+}
+
+/** The lines, each from the middle to its side. A line's ends are round, so
+ * two halves meeting in the middle make a round turn; two that run straight
+ * through are one stroke, as two round ends overlapping there darken their
+ * soft edges into a knob. */
+function segmentsOf(at: TileBox, strokes: readonly Stroke[]) {
+  const [p, q] = strokes;
+  return strokes.length === 2 &&
+    q.k === reverse(p.k) &&
+    p.color === q.color &&
+    p.weight === q.weight
+    ? [
+        {
+          from: sideEnd(at, p.k),
+          to: sideEnd(at, q.k),
+          color: p.color,
+          weight: p.weight,
+        },
+      ]
+    : strokes.map(({ k, color, weight }) => ({
+        from: { x: at.cx, y: at.cy },
+        to: sideEnd(at, k),
+        color,
+        weight,
+      }));
+}
+
+/** The step's edges, under the player's own: the tried thin in the outline's
+ * ink, the asked ones at the weight of a laid line. */
+function drawStepEdges(
+  dr: GameDrawing,
+  at: TileBox,
+  hints: number,
+  { thick, small }: { thick: number; small: number },
+): void {
+  const { ts } = at;
+  const hintCross = Math.max(2, ts >> 4);
+  // An asked side is ringed by a pill across it, round the line from this
+  // middle to the next or round the cross on the side; each of its two
+  // squares draws its half in its own clip.
+  drawEdgeHints(dr, hints, COL_HINT_OUTLINE, {
+    cross: (sides, ink) => {
+      for (let k = 0; k < 4; k++)
+        if (sides & (1 << k))
+          drawCross(dr, at, k, { color: ink, size: small, weight: hintCross });
+    },
+    line: (sides, ink, role) => {
+      const weight = role === "ring" ? thick : Math.max(2, thick >> 1);
+      const strokes: Stroke[] = [];
+      for (let k = 0; k < 4; k++)
+        if (sides & (1 << k)) strokes.push({ k, color: ink, weight });
+      for (const { from, to } of segmentsOf(at, strokes))
+        dr.drawLine(from, to, ink, weight);
+    },
+    ring: (d, shape) => {
+      const m = sideEnd(at, d);
+      const long = shape === "line" ? ts : Math.floor(ts * 0.6);
+      const short = Math.floor(ts * 0.6);
+      const w2 = (DX[d] !== 0 ? long : short) / 2;
+      const h2 = (DX[d] !== 0 ? short : long) / 2;
+      return {
+        box: { x: m.x - w2, y: m.y - h2, w: 2 * w2, h: 2 * h2 },
+        clear: NOTHING_TO_CLEAR,
+        thickness: Math.max(2, ts >> 4),
+        room: { x: m.x - ts, y: m.y - ts, w: 2 * ts, h: 2 * ts },
+      };
+    },
+  });
+}
+
 function drawTile(
   dr: GameDrawing,
   ds: SkeletonDrawState,
@@ -209,84 +322,19 @@ function drawTile(
     COL_HINT_OUTLINE,
   );
 
-  const sideEnd = (d: number): Point => ({
-    x: cx + DX[d] * (half + (DX[d] > 0 ? 1 : 0)),
-    y: cy + DY[d] * (half + (DY[d] > 0 ? 1 : 0)),
-  });
-  const cross = (k: number, color: number, size: number, weight: number): void => {
-    const m = sideEnd(k);
-    dr.drawLine(
-      { x: m.x - size, y: m.y - size },
-      { x: m.x + size, y: m.y + size },
-      color,
-      weight,
-    );
-    dr.drawLine(
-      { x: m.x - size, y: m.y + size },
-      { x: m.x + size, y: m.y - size },
-      color,
-      weight,
-    );
-  };
-
-  // The lines, each from the middle to its side. A line's ends are round, so
-  // two halves meeting in the middle make a round turn; two that run straight
-  // through are one stroke, as two round ends overlapping there darken their
-  // soft edges into a knob.
-  type Stroke = { k: number; color: number; weight: number };
-  const segmentsOf = (strokes: readonly Stroke[]) => {
-    const [p, q] = strokes;
-    return strokes.length === 2 &&
-      q.k === reverse(p.k) &&
-      p.color === q.color &&
-      p.weight === q.weight
-      ? [{ from: sideEnd(p.k), to: sideEnd(q.k), color: p.color, weight: p.weight }]
-      : strokes.map(({ k, color, weight }) => ({
-          from: { x: cx, y: cy },
-          to: sideEnd(k),
-          color,
-          weight,
-        }));
-  };
-
-  // The step's edges, under the player's own: the tried thin in the outline's
-  // ink, the asked ones at the weight of a laid line.
+  const at: TileBox = { ts, px, py, half, cx, cy };
   const small = Math.max(2, Math.floor(ts / 8));
-  const hintCross = Math.max(2, ts >> 4);
-  // An asked side is ringed by a pill across it, round the line from this
-  // middle to the next or round the cross on the side; each of its two
-  // squares draws its half in its own clip.
-  drawEdgeHints(dr, hints, COL_HINT_OUTLINE, {
-    cross: (sides, ink) => {
-      for (let k = 0; k < 4; k++) if (sides & (1 << k)) cross(k, ink, small, hintCross);
-    },
-    line: (sides, ink, role) => {
-      const weight = role === "ring" ? thick : Math.max(2, thick >> 1);
-      const strokes: Stroke[] = [];
-      for (let k = 0; k < 4; k++)
-        if (sides & (1 << k)) strokes.push({ k, color: ink, weight });
-      for (const { from, to } of segmentsOf(strokes))
-        dr.drawLine(from, to, ink, weight);
-    },
-    ring: (d, shape) => {
-      const m = sideEnd(d);
-      const long = shape === "line" ? ts : Math.floor(ts * 0.6);
-      const short = Math.floor(ts * 0.6);
-      const w2 = (DX[d] !== 0 ? long : short) / 2;
-      const h2 = (DX[d] !== 0 ? short : long) / 2;
-      return {
-        box: { x: m.x - w2, y: m.y - h2, w: 2 * w2, h: 2 * h2 },
-        clear: NOTHING_TO_CLEAR,
-        thickness: Math.max(2, ts >> 4),
-        room: { x: m.x - ts, y: m.y - ts, w: 2 * ts, h: 2 * ts },
-      };
-    },
-  });
+  drawStepEdges(dr, at, hints, { thick, small });
 
   // The player's crosses, under any line.
   for (let k = 0; k < 4; k++) {
     const s = side(k);
-    if ((s & 3) === CROSS) cross(k, s & S_WRONG ? COL_ERROR : COL_RULED_OUT, small, 1);
+    if ((s & 3) === CROSS)
+      drawCross(dr, at, k, {
+        color: s & S_WRONG ? COL_ERROR : COL_RULED_OUT,
+        size: small,
+        weight: 1,
+      });
   }
 
   const strokes: Stroke[] = [];
@@ -299,7 +347,7 @@ function drawTile(
       color = s & S_WRONG || s & S_ERROR ? COL_ERROR : COL_LINE;
     if (color >= 0) strokes.push({ k, color, weight: thick });
   }
-  for (const { from, to, color, weight } of segmentsOf(strokes))
+  for (const { from, to, color, weight } of segmentsOf(at, strokes))
     dr.drawLine(from, to, color, weight);
 
   if (square & F_CURSOR)

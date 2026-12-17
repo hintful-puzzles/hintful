@@ -67,18 +67,8 @@ type Step = HintStep<FillMove, CandidateFillHint, string>;
 const rowOf = (move: FillMove): readonly number[] | null =>
   "row" in move && move.row !== undefined ? move.row : null;
 
-export function rowHint<C extends Clues<C>, Ui extends FillUi>(
-  module: LadderedFillModule<C>,
-  walk: CandidateFillHooks<C, Ui> | null,
-): CandidateFillHooks<C, Ui> {
-  const rows = rowsOf(module);
-  const says = module.probed?.suggests;
-  if (rows === null || says === undefined)
-    throw new Error("row hint: the board takes no rows, or says nothing of them");
-
-  const words = rows.places !== undefined;
-
-  const counted = (chosen: ChosenRow): Suggested => ({
+function counted(chosen: ChosenRow): Suggested {
+  return {
     row: chosen.row,
     rung:
       chosen.fitting === null
@@ -92,9 +82,11 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
       chosen.fitting === null
         ? {}
         : { fitting: chosen.fitting, worst: chosen.worst as number },
-  });
+  };
+}
 
-  const spelled = (chosen: ChosenWord): Suggested => ({
+function spelled(chosen: ChosenWord): Suggested {
+  return {
     row: letterValues(chosen.word),
     rung:
       chosen.fitting === 1
@@ -110,7 +102,19 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
       fitting: chosen.fitting,
       worst: chosen.worst,
     },
-  });
+  };
+}
+
+export function rowHint<C extends Clues<C>, Ui extends FillUi>(
+  module: LadderedFillModule<C>,
+  walk: CandidateFillHooks<C, Ui> | null,
+): CandidateFillHooks<C, Ui> {
+  const rows = rowsOf(module);
+  const says = module.probed?.suggests;
+  if (rows === null || says === undefined)
+    throw new Error("row hint: the board takes no rows, or says nothing of them");
+
+  const words = rows.places !== undefined;
 
   const choose = (board: FillBoard<C>): Suggested | null => {
     if (words) {

@@ -290,6 +290,11 @@ interface Candidate {
   u: Point;
 }
 
+interface Spot {
+  c: Candidate;
+  score: number;
+}
+
 /** The search that re-places culprit sets on one board. */
 class Placer {
   readonly adj: number[][];
@@ -513,16 +518,27 @@ class Placer {
     );
     if (!crowdedByMoved && sees(here.u, true)) out.push(here);
 
-    const faces = new Map<number, { c: Candidate; score: number }[]>();
-    const consider = (c: Candidate): void => {
+    const faces = new Map<number, Spot[]>();
+    for (const c of this.candidateSpots(nb, pu, settled)) {
       this.work++;
-      if (!roomy(c.u) || !sees(c.u, false)) return;
+      if (!roomy(c.u) || !sees(c.u, false)) continue;
       const key = faceOf(c.u);
       const list = faces.get(key) ?? [];
       list.push({ c, score: score(c.u) });
       faces.set(key, list);
-    };
-    for (const c of this.grid) consider(c);
+    }
+    out.push(...this.bestPerFace(faces).filter((c) => !samePoint(c.p, here.p)));
+    return out;
+  }
+
+  /** The grid's spots, then a fan of spots in each wedge between the settled
+   * lines at each of `nb`. */
+  private *candidateSpots(
+    nb: readonly number[],
+    pu: readonly Point[],
+    settled: readonly boolean[],
+  ): Generator<Candidate> {
+    yield* this.grid;
     for (const u of nb) {
       const a = pu[u];
       const round = this.adj[u]
@@ -543,17 +559,20 @@ class Placer {
               x: a.x + r * this.spacing * Math.cos(from + f * width),
               y: a.y + r * this.spacing * Math.sin(from + f * width),
             });
-            consider({ p, u: units(p) });
+            yield { p, u: units(p) };
           }
         }
       }
     }
+  }
 
-    // Within a face the spot still matters to the culprits placed after it, so
-    // each face offers a few, best first and each well clear of the ones before.
+  /** Within a face the spot still matters to the culprits placed after it, so
+   * each face offers a few, best first and each well clear of the ones before:
+   * every face's best before any face's second. */
+  private bestPerFace(faces: ReadonlyMap<number, Spot[]>): Candidate[] {
     const picks = [...faces.values()].map((list) => {
       list.sort((a, b) => a.score - b.score);
-      const chosen: { c: Candidate; score: number }[] = [];
+      const chosen: Spot[] = [];
       for (const s of list) {
         if (chosen.length >= SPOTS_PER_FACE) break;
         const far = chosen.every(
@@ -564,10 +583,11 @@ class Placer {
       return chosen;
     });
     picks.sort((a, b) => a[0].score - b[0].score);
+    const out: Candidate[] = [];
     for (let round = 0; round < SPOTS_PER_FACE; round++) {
       for (const list of picks) {
         const c = list[round]?.c;
-        if (c !== undefined && !samePoint(c.p, here.p)) out.push(c);
+        if (c !== undefined) out.push(c);
       }
     }
     return out;

@@ -286,6 +286,52 @@ function drawTile(
   dr.drawUpdate(box);
 }
 
+/** The ring round the pivot of the block the hint turns, at `ringed`: it
+ * encloses an odd block's middle number and keeps off the others. */
+function drawTurnRing(
+  dr: GameDrawing,
+  {
+    ts,
+    n,
+    w,
+    h,
+    values,
+  }: { ts: number; n: number; w: number; h: number; values: ArrayLike<number> },
+  ringed: Point,
+  clockwise: boolean,
+): void {
+  const b = border(ts);
+  const cornerOf = (x: number, y: number): Point => ({ x: b + x * ts, y: b + y * ts });
+  const half = Math.floor(n / 2);
+  const ringLo = half - 1;
+  const ringHi = n % 2 === 1 ? half + 1 : half;
+  const first = cornerOf(ringed.x + ringLo, ringed.y + ringLo);
+  const span = (ringHi - ringLo + 1) * ts;
+  const room = { ...first, w: span, h: span };
+  const numberAt = (x: number, y: number): Rect =>
+    textBox(
+      { x: b + x * ts + ts / 2, y: b + y * ts + ts / 2 },
+      numberFont(ts),
+      String(values[y * w + x]),
+    );
+  const odd = n % 2 === 1;
+  const middle = { x: ringed.x + half, y: ringed.y + half };
+  const enclose = odd ? [numberAt(middle.x, middle.y)] : [];
+  const avoid: Rect[] = [];
+  for (let y = ringed.y + ringLo; y <= ringed.y + ringHi; y++)
+    for (let x = ringed.x + ringLo; x <= ringed.x + ringHi; x++)
+      if (!(odd && x === middle.x && y === middle.y)) avoid.push(numberAt(x, y));
+  // The dots of the blocks beside it, drawn over the ring, stay off its
+  // stroke too; its own is within the arrow.
+  for (let y = ringed.y - 1; y <= ringed.y + 1; y++)
+    for (let x = ringed.x - 1; x <= ringed.x + 1; x++)
+      if (x >= 0 && y >= 0 && x <= w - n && y <= h - n)
+        if (x !== ringed.x || y !== ringed.y)
+          avoid.push(pivotDot(cornerOf(x, y), n, ts));
+  const center = { x: first.x + span / 2, y: first.y + span / 2 };
+  drawPivotRing(dr, center, ts, { enclose, avoid }, room, clockwise);
+}
+
 /** Paint the board of tiles `draw` describes, whose blocks `blocks` turn. */
 export function redrawBlocks<P extends Layers, B, M>(
   draw: TilesDraw,
@@ -353,36 +399,6 @@ export function redrawBlocks<P extends Layers, B, M>(
   const turnedBy = blocks.turnedOf(state.board);
   const turns = turnedBy === null ? null : state.position[turnedBy.layer];
   const ways = turnedBy?.letters.length ?? 1;
-  // The ring round the pivot of the block the hint turns: it encloses an odd
-  // block's middle number and keeps off the others.
-  const drawRing = (ringed: Point, move: string): void => {
-    const first = cornerOf(ringed.x + ringLo, ringed.y + ringLo);
-    const span = (ringHi - ringLo + 1) * ts;
-    const room = { ...first, w: span, h: span };
-    const numberAt = (x: number, y: number): Rect =>
-      textBox(
-        { x: b + x * ts + ts / 2, y: b + y * ts + ts / 2 },
-        numberFont(ts),
-        String(values[y * w + x]),
-      );
-    const odd = n % 2 === 1;
-    const middle = { x: ringed.x + half, y: ringed.y + half };
-    const enclose = odd ? [numberAt(middle.x, middle.y)] : [];
-    const avoid: Rect[] = [];
-    for (let y = ringed.y + ringLo; y <= ringed.y + ringHi; y++)
-      for (let x = ringed.x + ringLo; x <= ringed.x + ringHi; x++)
-        if (!(odd && x === middle.x && y === middle.y)) avoid.push(numberAt(x, y));
-    // The dots of the blocks beside it, drawn over the ring, stay off its
-    // stroke too; its own is within the arrow.
-    for (let y = ringed.y - 1; y <= ringed.y + 1; y++)
-      for (let x = ringed.x - 1; x <= ringed.x + 1; x++)
-        if (x >= 0 && y >= 0 && x <= w - n && y <= h - n)
-          if (x !== ringed.x || y !== ringed.y)
-            avoid.push(pivotDot(cornerOf(x, y), n, ts));
-    const center = { x: first.x + span / 2, y: first.y + span / 2 };
-    const clockwise = senseOf(blocks, draw, state, move) < 0;
-    drawPivotRing(dr, center, ts, { enclose, avoid }, room, clockwise);
-  };
   let ringRepainted = false;
   for (let c = 0; c < w * h; c++) {
     const x = c % w;
@@ -413,7 +429,12 @@ export function redrawBlocks<P extends Layers, B, M>(
   const move =
     typeof made === "object" && made !== null && "move" in made ? made.move : null;
   if (ringed !== null && ringRepainted && typeof move === "string")
-    drawRing(ringed, move);
+    drawTurnRing(
+      dr,
+      { ts, n, w, h, values },
+      ringed,
+      senseOf(blocks, draw, state, move) < 0,
+    );
 
   // A dot at every block's pivot, so each square shows which blocks hold it:
   // over the tiles every frame, as a dot at a grid corner spans four, and a

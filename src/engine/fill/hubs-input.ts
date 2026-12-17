@@ -89,6 +89,58 @@ function aimed<C>(
   return { x: 3 * hx + d.dx, y: 3 * hy + d.dy };
 }
 
+/** Begin a drag from the hub pressed on; false where the press is off the
+ * board. */
+function pressHub<C extends Clues<C>, D extends Tiled>(
+  targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  { ts, p, button }: { ts: number; p: Point; button: number },
+): boolean {
+  const x = fromCoord(p.x, ts, 0);
+  const y = fromCoord(p.y, ts, 0);
+  if (x < 0 || x >= b.w || y < 0 || y >= b.h) return false;
+  ui.hubDrag = { from: y * b.w + x, to: -1, right: button === RIGHT_BUTTON };
+  pressTarget(targetVerbs, ui, aimed(b, ts, x, y, p) ?? { x: 3 * x, y: 3 * y });
+  return true;
+}
+
+function aimHub<C extends Clues<C>>(
+  b: FillBoard<C>,
+  ui: FillUi,
+  ts: number,
+  p: Point,
+): typeof UI_UPDATE | null {
+  const drag = ui.hubDrag ?? null;
+  if (drag === null) return null;
+  const sx = drag.from % b.w;
+  const sy = Math.floor(drag.from / b.w);
+  const at = aimed(b, ts, sx, sy, p);
+  drag.to = at === null ? -1 : (at.y - 2 * sy) * b.w + at.x - 2 * sx;
+  return UI_UPDATE;
+}
+
+/** A release, dragged or not, applies its button's verb to the edge it was
+ * aiming at when it let go. */
+function releaseHub<C extends Clues<C>, D extends Tiled>(
+  targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  button: number,
+): Edit | typeof UI_UPDATE | null {
+  const drag = ui.hubDrag ?? null;
+  ui.hubDrag = null;
+  if (drag === null) return null;
+  if (drag.to < 0) return UI_UPDATE;
+  const sx = drag.from % b.w;
+  const sy = Math.floor(drag.from / b.w);
+  const dot = {
+    x: 3 * sx + (drag.to % b.w) - sx,
+    y: 3 * sy + Math.floor(drag.to / b.w) - sy,
+  };
+  return buttonVerb(targetVerbs, button)?.apply(b, dot, ui) ?? UI_UPDATE;
+}
+
 export function hubsInput<C extends Clues<C>, D extends Tiled>(
   module: FillModule<C>,
   play: FillPlay,
@@ -186,39 +238,14 @@ export function hubsInput<C extends Clues<C>, D extends Tiled>(
   return {
     targetVerbs,
     interpretMove(b, ui, ds, p, raw) {
-      const ts = ds.tileSize;
       const button = stripModifiers(raw);
       const down = button === LEFT_BUTTON || button === RIGHT_BUTTON;
-      if (down) {
-        const x = fromCoord(p.x, ts, 0);
-        const y = fromCoord(p.y, ts, 0);
-        if (x < 0 || x >= b.w || y < 0 || y >= b.h) return null;
-        ui.hubDrag = { from: y * b.w + x, to: -1, right: button === RIGHT_BUTTON };
-        pressTarget(targetVerbs, ui, aimed(b, ts, x, y, p) ?? { x: 3 * x, y: 3 * y });
-      }
-      const drag = ui.hubDrag ?? null;
-      if (down || button === LEFT_DRAG || button === RIGHT_DRAG) {
-        if (drag === null) return null;
-        const sx = drag.from % b.w;
-        const sy = Math.floor(drag.from / b.w);
-        const at = aimed(b, ts, sx, sy, p);
-        drag.to = at === null ? -1 : (at.y - 2 * sy) * b.w + at.x - 2 * sx;
-        return UI_UPDATE;
-      }
-      // A release, dragged or not, applies its button's verb to the edge it
-      // was aiming at when it let go.
-      if (button === LEFT_RELEASE || button === RIGHT_RELEASE) {
-        ui.hubDrag = null;
-        if (drag === null) return null;
-        if (drag.to < 0) return UI_UPDATE;
-        const sx = drag.from % b.w;
-        const sy = Math.floor(drag.from / b.w);
-        const dot = {
-          x: 3 * sx + (drag.to % b.w) - sx,
-          y: 3 * sy + Math.floor(drag.to / b.w) - sy,
-        };
-        return buttonVerb(targetVerbs, button)?.apply(b, dot, ui) ?? UI_UPDATE;
-      }
+      if (down && !pressHub(targetVerbs, b, ui, { ts: ds.tileSize, p, button }))
+        return null;
+      if (down || button === LEFT_DRAG || button === RIGHT_DRAG)
+        return aimHub(b, ui, ds.tileSize, p);
+      if (button === LEFT_RELEASE || button === RIGHT_RELEASE)
+        return releaseHub(targetVerbs, b, ui, button);
       return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
     },
     gesture(b, ui, ds, move) {

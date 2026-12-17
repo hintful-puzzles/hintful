@@ -301,23 +301,7 @@ export function violationCheck(
   for (const st of statements) emitStatement(c, st, out, scratch, base);
   if (clueMeanings.length > 0) readsClues.yes = true;
   for (const m of clueMeanings) emitClueMeaning(c, m, out, cenv, base);
-  // A check no statement of which reads a witness keeps none, and a count
-  // over no element of the answer names none.
-  const all = out.entries.map((l) => ("text" in l ? l.text : "")).join("\n");
-  const unread = (name: string): boolean =>
-    (all.match(new RegExp(`\\b${name}\\b`, "g")) ?? []).length === 1;
-  const kept = out.entries.filter((l) => {
-    if (!("text" in l)) return true;
-    if (!c.readsWitness && l.text.includes(WITNESS)) return false;
-    const decl = /^const (_yes\d+|_no\d+): number\[\] = \[\];$/.exec(l.text);
-    return decl === null || !unread(decl[1]);
-  });
-  out.entries.splice(0, out.entries.length, ...kept);
-  if (stated && !all.includes(SURE, all.indexOf(SURE) + SURE.length))
-    out.entries.splice(
-      out.entries.findIndex((l) => "text" in l && l.text.startsWith(`const ${SURE}`)),
-      1,
-    );
+  dropUnread(out, c.readsWitness, stated);
   out.emit("return _out;");
   if (c.triesValues)
     out.entries.unshift({ indent: 1, text: "const g = Int32Array.from(g0);" });
@@ -354,6 +338,38 @@ export function violationCheck(
     ...(c.readsMarks ? ["marks: ArrayLike<number>"] : []),
     ...(narrowed ? ["cands: ArrayLike<number>"] : []),
   ];
+  return violationLines(params, scratch, out.text(), holds);
+}
+
+/** Drop what the emitted check declares and never reads: a check no statement
+ * of which reads a witness keeps none, and a count over no element of the
+ * answer names none. */
+function dropUnread(out: Out, readsWitness: boolean, stated: boolean): void {
+  const all = out.entries.map((l) => ("text" in l ? l.text : "")).join("\n");
+  const unread = (name: string): boolean =>
+    (all.match(new RegExp(`\\b${name}\\b`, "g")) ?? []).length === 1;
+  const kept = out.entries.filter((l) => {
+    if (!("text" in l)) return true;
+    if (!readsWitness && l.text.includes(WITNESS)) return false;
+    const decl = /^const (_yes\d+|_no\d+): number\[\] = \[\];$/.exec(l.text);
+    return decl === null || !unread(decl[1]);
+  });
+  out.entries.splice(0, out.entries.length, ...kept);
+  if (stated && !all.includes(SURE, all.indexOf(SURE) + SURE.length))
+    out.entries.splice(
+      out.entries.findIndex((l) => "text" in l && l.text.startsWith(`const ${SURE}`)),
+      1,
+    );
+}
+
+/** The source of `violations` over `body`, and of `marksHold` where `holds`
+ * has any lines. */
+function violationLines(
+  params: readonly string[],
+  scratch: readonly string[],
+  body: readonly string[],
+  holds: readonly string[],
+): string[] {
   // `marksHold` takes what `violations` does, a name its body leaves unread
   // marked so.
   const read = (p: string, lines: readonly string[]): string => {
@@ -361,7 +377,6 @@ export function violationCheck(
     return lines.some((l) => new RegExp(`\\b${name}\\b`).test(l)) ? p : `_${p}`;
   };
   const plain = params.map((p) => read(p.replace(/^g0:/, "g:"), holds));
-  const body = out.text();
   // A board nobody has marked, a deal's, is checked with no marks.
   const taken = params.map((p) =>
     p.startsWith("marks:")
@@ -491,6 +506,18 @@ function marksHold(mark: MarkRead, env: Env, readsClues: { yes: boolean }): stri
     `    if (!((marks[at] >> (${of.code})) & 1)) return false;`,
     "  }",
   ];
+}
+
+/** The code and names one `through` set's two walks are emitted with. */
+interface SetWalks {
+  /** The square walked from. */
+  readonly c: string;
+  /** The walk over the edges surely crossed, and over those possibly. */
+  readonly sure: string;
+  readonly may: string;
+  readonly n: string;
+  readonly hit: string;
+  readonly cache: { readonly sure: string; readonly may: string } | null;
 }
 
 class Check {
@@ -1546,70 +1573,8 @@ class Check {
     const may = Out.fresh("_may");
     const ok = Out.fresh("_ok");
     const walked = throughSet(e, scope, env);
-    if (walked !== null) {
-      const [cArg, bnd] = walked;
-      const c = once(compileExpr(cArg, scope, env, out), out).code;
-      const x = Out.fresh("_ce");
-      const crosses = Out.fresh("_cr");
-      out.open(`const ${crosses} = (${x}: number): number => {`);
-      const p =
-        bnd.where === null
-          ? `${T}`
-          : this.verdict(
-              bnd.where,
-              new Map(scope).set(bnd.name, { code: x, sort: elem("edge") }),
-            );
-      out.emit(`return ${p};`);
-      out.close("};");
-      env.used.add("throughWhere");
-      const sureWalk = `[...throughWhere(sp, ${c}, (x) => ${crosses}(x) === ${T})]`;
-      const mayWalk = `[...throughWhere(sp, ${c}, (x) => ${crosses}(x) !== ${F})]`;
-      const n = Out.fresh("_n");
-      const cache = this.walkCache(e, scope);
-      // A set that reads nothing the statement binds is the same set from
-      // every square, so a walk from one square is every square's it
-      // reaches: Path's piece is walked once, not once a square of it.
-      const hit = Out.fresh("_hit");
-      if (cache === null) out.emit(`const ${must}: number[] = ${sureWalk};`);
-      else {
-        out.emit(`let ${must}: number[];`);
-        out.emit(`const ${hit} = ${cache.sure}[${c}];`);
-        out.open(`if (${hit} !== undefined) {`);
-        out.emit(`${must} = ${hit}.m;`);
-        out.emit(`${READ}.push(...${hit}.r);`);
-        out.close("} else {");
-        out.emit(`  const ${n} = ${READ}.length;`);
-        out.emit(`  ${must} = ${sureWalk};`);
-        out.emit(`  const _made = { m: ${must}, r: ${READ}.slice(${n}) };`);
-        out.emit(`  for (const y of ${must}) ${cache.sure}[y] = _made;`);
-        out.emit("}");
-      }
-      if (needMay === NO_MAY) return [must, "([] as number[])", "true"];
-      if (cache === null) {
-        // What the possible members were read from names nothing: a walk
-        // over them may cross the whole board.
-        out.emit(`const ${n} = ${READ}.length;`);
-        out.emit(
-          `const ${may}: number[] = ${needMay === null ? mayWalk : `${needMay(must)} ? ${mayWalk} : []`};`,
-        );
-        out.emit(`${READ}.length = ${n};`);
-      } else {
-        out.emit(`let ${may}: number[] = [];`);
-        out.open(`if (${needMay === null ? "true" : needMay(must)}) {`);
-        out.emit(`const ${hit}m = ${cache.may}[${c}];`);
-        out.open(`if (${hit}m !== undefined) {`);
-        out.emit(`${may} = ${hit}m;`);
-        out.close("} else {");
-        out.emit(`  const ${n}m = ${READ}.length;`);
-        out.emit(`  ${may} = ${mayWalk};`);
-        out.emit(`  ${READ}.length = ${n}m;`);
-        out.emit(`  for (const y of ${may}) ${cache.may}[y] = ${may};`);
-        out.emit("}");
-        out.close();
-      }
-      out.emit(`const ${ok} = true;`);
-      return [must, may, ok];
-    }
+    if (walked !== null)
+      return this.walkedMembers({ e, walked }, scope, [must, may, ok], needMay);
     if (e.k === "bin" && e.op === "+") {
       const [A, B] = [e.a, e.b].map((s) =>
         heldSet(s, scope, env) ? this.members(s, scope) : this.evaluated(s, scope),
@@ -1672,6 +1637,97 @@ class Check {
     out.emit(`${ok} = ${ok} && ${okY};`);
     out.emit(`if (!${ok}) ${must} = [];`);
     return [must, may, ok];
+  }
+
+  /** {@link members} of `e`, a set `through` walks. */
+  private walkedMembers(
+    { e, walked }: { e: Expr; walked: NonNullable<ReturnType<typeof throughSet>> },
+    scope: Scope,
+    names: [string, string, string],
+    needMay: ((must: string) => string) | null,
+  ): [string, string, string] {
+    const { out, env } = this;
+    const [must, , ok] = names;
+    const [cArg, bnd] = walked;
+    const c = once(compileExpr(cArg, scope, env, out), out).code;
+    const x = Out.fresh("_ce");
+    const crosses = Out.fresh("_cr");
+    out.open(`const ${crosses} = (${x}: number): number => {`);
+    const p =
+      bnd.where === null
+        ? `${T}`
+        : this.verdict(
+            bnd.where,
+            new Map(scope).set(bnd.name, { code: x, sort: elem("edge") }),
+          );
+    out.emit(`return ${p};`);
+    out.close("};");
+    env.used.add("throughWhere");
+    const walks = {
+      c,
+      sure: `[...throughWhere(sp, ${c}, (x) => ${crosses}(x) === ${T})]`,
+      may: `[...throughWhere(sp, ${c}, (x) => ${crosses}(x) !== ${F})]`,
+      n: Out.fresh("_n"),
+      cache: this.walkCache(e, scope),
+      hit: Out.fresh("_hit"),
+    };
+    this.emitSureWalk(must, walks);
+    if (needMay === NO_MAY) return [must, "([] as number[])", "true"];
+    this.emitMayWalk(names, walks, needMay);
+    out.emit(`const ${ok} = true;`);
+    return names;
+  }
+
+  /** A set that reads nothing the statement binds is the same set from every
+   * square, so a walk from one square is every square's it reaches: Path's
+   * piece is walked once, not once a square of it. */
+  private emitSureWalk(must: string, { c, sure, n, cache, hit }: SetWalks): void {
+    const { out } = this;
+    if (cache === null) {
+      out.emit(`const ${must}: number[] = ${sure};`);
+      return;
+    }
+    out.emit(`let ${must}: number[];`);
+    out.emit(`const ${hit} = ${cache.sure}[${c}];`);
+    out.open(`if (${hit} !== undefined) {`);
+    out.emit(`${must} = ${hit}.m;`);
+    out.emit(`${READ}.push(...${hit}.r);`);
+    out.close("} else {");
+    out.emit(`  const ${n} = ${READ}.length;`);
+    out.emit(`  ${must} = ${sure};`);
+    out.emit(`  const _made = { m: ${must}, r: ${READ}.slice(${n}) };`);
+    out.emit(`  for (const y of ${must}) ${cache.sure}[y] = _made;`);
+    out.emit("}");
+  }
+
+  private emitMayWalk(
+    [must, may]: [string, string, string],
+    { c, may: walk, n, cache, hit }: SetWalks,
+    needMay: ((must: string) => string) | null,
+  ): void {
+    const { out } = this;
+    if (cache === null) {
+      // What the possible members were read from names nothing: a walk
+      // over them may cross the whole board.
+      out.emit(`const ${n} = ${READ}.length;`);
+      out.emit(
+        `const ${may}: number[] = ${needMay === null ? walk : `${needMay(must)} ? ${walk} : []`};`,
+      );
+      out.emit(`${READ}.length = ${n};`);
+      return;
+    }
+    out.emit(`let ${may}: number[] = [];`);
+    out.open(`if (${needMay === null ? "true" : needMay(must)}) {`);
+    out.emit(`const ${hit}m = ${cache.may}[${c}];`);
+    out.open(`if (${hit}m !== undefined) {`);
+    out.emit(`${may} = ${hit}m;`);
+    out.close("} else {");
+    out.emit(`  const ${n}m = ${READ}.length;`);
+    out.emit(`  ${may} = ${walk};`);
+    out.emit(`  ${READ}.length = ${n}m;`);
+    out.emit(`  for (const y of ${may}) ${cache.may}[y] = ${may};`);
+    out.emit("}");
+    out.close();
   }
 
   /** The loop that fills `must` and `may`, both fresh arrays, with the set

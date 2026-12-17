@@ -57,31 +57,14 @@ function cacheOf(sites: LoopSites, sp: GridSpace): SiteCache {
   return cache;
 }
 
-/**
- * The loop generator's bias: the sites on the boundary of the white faces and
- * on that of the black ones, both of which the growth may end as.
- *
- * **A cell's sites are counted once for each way the lines round it lie.**
- * The generator asks of every candidate face, over and over, so it meets the
- * same neighborhoods many times, and asking the clues of each was most of a
- * deal's time. A site may therefore read its cell's edges and those of the
- * cells beside it, and nothing farther: one that did would be scored from an
- * earlier look, which steers the loop worse and deals no wrong clue.
- */
-export function loopBias(
-  sample: LoopSample,
-  sp: GridSpace,
-  sites: LoopSites,
-): LoopgenBias {
-  const { value } = sample.loop;
-  const { rest } = sample;
+/** The grid as the bias reads it. The generator asks for a score at every
+ * face it considers, so it is read once into flat arrays: per edge its board
+ * edge and its two faces (-1 outside them); per board edge the cells that read
+ * it, each with the bit it is in that cell's pattern, from `readStart` on. */
+function flatGrid(sp: GridSpace) {
   const g = gridNewSquare(sp.w - 1, sp.h - 1);
   const cellOf = (d: { x: number; y: number }) =>
     (d.y / g.tileSize) * sp.w + d.x / g.tileSize;
-  // The generator asks for a score at every face it considers, so the grid is
-  // read once into flat arrays: per edge its board edge and its two faces (-1
-  // outside them); per board edge the cells that read it, each with the bit
-  // it is in that cell's pattern, from `readStart` on.
   const spaceEdge = Int32Array.from(g.edges, (e) =>
     sp.edgeOf(cellOf(e.dot1), cellOf(e.dot2)),
   );
@@ -102,6 +85,29 @@ export function loopBias(
   for (const [e, list] of readers.entries())
     readStart[e + 1] = readStart[e] + list.length;
   const readList = Int32Array.from(readers.flat());
+  return { spaceEdge, face1, face2, faceEdges, everyEdge, readStart, readList };
+}
+
+/**
+ * The loop generator's bias: the sites on the boundary of the white faces and
+ * on that of the black ones, both of which the growth may end as.
+ *
+ * **A cell's sites are counted once for each way the lines round it lie.**
+ * The generator asks of every candidate face, over and over, so it meets the
+ * same neighborhoods many times, and asking the clues of each was most of a
+ * deal's time. A site may therefore read its cell's edges and those of the
+ * cells beside it, and nothing farther: one that did would be scored from an
+ * earlier look, which steers the loop worse and deals no wrong clue.
+ */
+export function loopBias(
+  sample: LoopSample,
+  sp: GridSpace,
+  sites: LoopSites,
+): LoopgenBias {
+  const { value } = sample.loop;
+  const { rest } = sample;
+  const { spaceEdge, face1, face2, faceEdges, everyEdge, readStart, readList } =
+    flatGrid(sp);
   const sides = [FACE_WHITE, FACE_BLACK].map((color) => ({
     color,
     values: new Int16Array(sp.edges.length).fill(rest),

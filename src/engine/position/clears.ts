@@ -123,6 +123,126 @@ interface ClearsFacts {
   readonly relation: Relation | null;
 }
 
+/** How far apart two groups stand, at their nearest squares. */
+function groupDistance(w: number, a: Group, b: Group): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const i of a)
+    for (const j of b)
+      best = Math.min(
+        best,
+        Math.abs((i % w) - (j % w)) + Math.abs(Math.floor(i / w) - Math.floor(j / w)),
+      );
+  return best;
+}
+
+/** What judging a line's first move reads of one board's planner. */
+interface Judge<P extends Layers, D extends string> {
+  readonly how: ClearsMove;
+  readonly sp: GridSpace;
+  readonly at: (values: Int32Array) => P;
+  readonly rules: {
+    witnesses(claim: D, p: P): readonly number[];
+    deadEnd(p: P): D | null;
+  };
+  readonly fewest: (p: P) => readonly number[];
+  readonly claims: readonly D[];
+  readonly judge: (
+    values: Int32Array,
+    allowance: { left: number },
+    proof: number,
+  ) => Verdict;
+}
+
+/** The claim rival `r` springs on the board it leaves, a claim that names
+ * cells before one that names none, and the first cell it names, where it
+ * stands now. */
+function springOf<P extends Layers, D extends string>(
+  { sp, at, rules, claims }: Judge<P, D>,
+  values: Int32Array,
+  r: Group,
+): { claim: D; victim: number | null } | null {
+  const moved = new Int32Array(sp.w * sp.h);
+  const after = at(removal(values, sp.w, sp.h, r, moved));
+  for (const claim of claims) {
+    const [first] = rules.witnesses(claim, after);
+    if (first !== undefined) return { claim, victim: moved.indexOf(first) };
+  }
+  const claim = rules.deadEnd(after);
+  return claim === null ? null : { claim, victim: null };
+}
+
+/** A cell of the board that `fewest` holds of and does not after `g`, the
+ * nearest to `g` first, where it stands now. */
+function joinedBy<P extends Layers, D extends string>(
+  { sp, at, fewest }: Judge<P, D>,
+  values: Int32Array,
+  g: Group,
+): number | null {
+  const moved = new Int32Array(sp.w * sp.h);
+  const after = new Set(fewest(at(removal(values, sp.w, sp.h, g, moved))));
+  const joined = fewest(at(values)).filter((c) => !after.has(moved[c]));
+  if (joined.length === 0) return null;
+  const near = (c: number) => groupDistance(sp.w, g, [c]);
+  return joined.sort((a, b) => near(a) - near(b) || a - b)[0];
+}
+
+/** What the planner says of `line`'s first move: how many follow it, and,
+ * where more than it is left, its rivals. */
+function firstMoveFacts<P extends Layers, D extends string>(
+  ctx: Judge<P, D>,
+  values: Int32Array,
+  line: readonly Group[],
+): ClearsFacts {
+  const { how, sp } = ctx;
+  const [g] = line;
+  const plain: ClearsFacts = {
+    left: line.length - 1,
+    springs: "none",
+    rival: [],
+    victim: g[0],
+    verdict: "unsettled",
+    goods: [],
+    kept: 0,
+    joins: g[0],
+    relation: null,
+  };
+  if (line.length === 1) return plain;
+  const rivals = groupsOf(values, sp.adj4).filter((r) => r[0] !== g[0]);
+  const traps = rivals
+    .flatMap((r) => {
+      const spring = springOf(ctx, values, r);
+      return spring === null ? [] : [{ r, ...spring }];
+    })
+    .sort(
+      (a, b) =>
+        namesCellFirst(a, b) ||
+        groupDistance(sp.w, g, a.r) - groupDistance(sp.w, g, b.r) ||
+        a.r[0] - b.r[0],
+    );
+  const [first] = traps;
+  if (first !== undefined)
+    return {
+      ...plain,
+      springs: first.claim,
+      rival: first.r,
+      victim: first.victim ?? g[0],
+    };
+  const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
+    ctx.judge(removal(values, sp.w, sp.h, r), allowance, how.rivals.proof),
+  );
+  const goods = "goods" in claim ? claim.goods : [];
+  const settled = {
+    ...plain,
+    verdict: claim.kind,
+    goods: goods.flat(),
+    kept: goods.length,
+    relation: "relation" in claim ? claim.relation : null,
+  };
+  return claim.kind === "unsettled"
+    ? { ...settled, joins: joinedBy(ctx, values, g) ?? g[0] }
+    : settled;
+}
+
 /** The search and its judging on one board, from the start position `base`,
  * which every other layer is read from. */
 export function clearer<
@@ -193,96 +313,9 @@ export function clearer<
           search(values, { budget: proof, restart: proof >> 2, tries: 2 }, allowance),
         );
 
-  const distance = (a: Group, b: Group): number => {
-    let best = Number.POSITIVE_INFINITY;
-    for (const i of a)
-      for (const j of b)
-        best = Math.min(
-          best,
-          Math.abs((i % w) - (j % w)) + Math.abs(Math.floor(i / w) - Math.floor(j / w)),
-        );
-    return best;
-  };
-
-  /** The claim rival `r` springs on the board it leaves, a claim that names
-   * cells before one that names none, and the first cell it names, where it
-   * stands now. */
-  const springOf = (
-    values: Int32Array,
-    r: Group,
-  ): { claim: D; victim: number | null } | null => {
-    const moved = new Int32Array(w * h);
-    const after = at(removal(values, w, h, r, moved));
-    for (const claim of claims) {
-      const [first] = rules.witnesses(claim, after);
-      if (first !== undefined) return { claim, victim: moved.indexOf(first) };
-    }
-    const claim = rules.deadEnd(after);
-    return claim === null ? null : { claim, victim: null };
-  };
-
-  /** A cell of the board that `fewest` holds of and does not after `g`, the
-   * nearest to `g` first, where it stands now. */
-  const joinedBy = (values: Int32Array, g: Group): number | null => {
-    const moved = new Int32Array(w * h);
-    const after = new Set(fewest(at(removal(values, w, h, g, moved))));
-    const joined = fewest(at(values)).filter((c) => !after.has(moved[c]));
-    if (joined.length === 0) return null;
-    const near = (c: number) => distance(g, [c]);
-    return joined.sort((a, b) => near(a) - near(b) || a - b)[0];
-  };
-
-  /** What the planner says of `line`'s first move: how many follow it, and,
-   * where more than it is left, its rivals. */
-  const factsOf = (values: Int32Array, line: readonly Group[]): ClearsFacts => {
-    const [g] = line;
-    const plain: ClearsFacts = {
-      left: line.length - 1,
-      springs: "none",
-      rival: [],
-      victim: g[0],
-      verdict: "unsettled",
-      goods: [],
-      kept: 0,
-      joins: g[0],
-      relation: null,
-    };
-    if (line.length === 1) return plain;
-    const rivals = groupsOf(values, sp.adj4).filter((r) => r[0] !== g[0]);
-    const traps = rivals
-      .flatMap((r) => {
-        const spring = springOf(values, r);
-        return spring === null ? [] : [{ r, ...spring }];
-      })
-      .sort(
-        (a, b) =>
-          namesCellFirst(a, b) ||
-          distance(g, a.r) - distance(g, b.r) ||
-          a.r[0] - b.r[0],
-      );
-    const [first] = traps;
-    if (first !== undefined)
-      return {
-        ...plain,
-        springs: first.claim,
-        rival: first.r,
-        victim: first.victim ?? g[0],
-      };
-    const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
-      judge(removal(values, w, h, r), allowance, how.rivals.proof),
-    );
-    const goods = "goods" in claim ? claim.goods : [];
-    const settled = {
-      ...plain,
-      verdict: claim.kind,
-      goods: goods.flat(),
-      kept: goods.length,
-      relation: "relation" in claim ? claim.relation : null,
-    };
-    return claim.kind === "unsettled"
-      ? { ...settled, joins: joinedBy(values, g) ?? g[0] }
-      : settled;
-  };
+  const ctx: Judge<P, D> = { how, sp, at, rules, fewest, claims, judge };
+  const factsOf = (values: Int32Array, line: readonly Group[]): ClearsFacts =>
+    firstMoveFacts(ctx, values, line);
 
   /** The compiled move agrees with the removal this planner plays, on the
    * board `values`, for the group `g`. */

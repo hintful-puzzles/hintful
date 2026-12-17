@@ -501,6 +501,22 @@ export function judgeByWalk(
     judging.made.push(carried);
     judging.techniques.push(carriedName);
   }
+  return walkVerdict(judging, { moved, at, struck, whole });
+}
+
+/** What a finished walk recorded of one move's facts. */
+interface WalkRecord {
+  readonly moved: readonly MovedFact[];
+  /** Per fact, how many firings had been taken when the marks first held it,
+   * -1 where they never did. */
+  readonly at: readonly number[];
+  readonly struck: readonly boolean[] | null;
+  /** Each technique that makes the whole move from the board. */
+  readonly whole: ReadonlySet<string>;
+}
+
+function walkVerdict(judging: Judging, record: WalkRecord): Judged | null {
+  const { moved, at, struck } = record;
   // A fact the board decided before any firing is not judged, but where the
   // move is all such.
   const judged = moved.flatMap((_, i) => (at[i] !== 0 ? [i] : []));
@@ -512,7 +528,7 @@ export function judgeByWalk(
   if (first === 1) {
     if (judged.every((i) => at[i] === 1)) {
       const taken = techniques[0];
-      const names = [...new Set([...(taken === null ? [] : [taken]), ...whole])];
+      const names = [...new Set([...(taken === null ? [] : [taken]), ...record.whole])];
       if (names.length > 0) return { kind: "direct", techniques: names };
     }
     return { kind: "chained", technique: techniques[0] ?? null };
@@ -521,10 +537,25 @@ export function judgeByWalk(
   const { traced } = judging;
   if (traced === null) return { kind: "chained", technique: null };
   const i = judged.find((k) => at[k] === first) ?? judged[0];
-  const found = chainOf(traced.graph, judging.made, moved[i], first - 1);
-  if (found === null) return { kind: "chained", technique: null };
   const target = (m: CellMarks): boolean =>
     reached(m, moved[i], struck?.[i]) || judging.holds?.(m, moved[i]) === true;
+  return chainVerdict(judging, traced, { fact: moved[i], first, target });
+}
+
+/** The verdict on a move whose first fact no firing from the board makes: the
+ * chain to `fact`, replayed. */
+function chainVerdict(
+  judging: Judging,
+  traced: Traced,
+  {
+    fact,
+    first,
+    target,
+  }: { fact: MovedFact; first: number; target: (m: CellMarks) => boolean },
+): Judged {
+  const { techniques } = judging;
+  const found = chainOf(traced.graph, judging.made, fact, first - 1);
+  if (found === null) return { kind: "chained", technique: null };
   // The walked firings that made a fact of firing `k` of `made`.
   const of = (k: number) => {
     const facts = new Set(judging.made[k]);

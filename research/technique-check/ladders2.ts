@@ -462,7 +462,7 @@ function joinedFit(
 /** Path's rungs, general in `takes` and `fits`: each reads them from the game
  * it is checked in. */
 export function pathLadder(gm: Game<PathExtra>): Technique[] {
-  const { line, emark, clue, cells, edges, at, takes, fits, adj } = gm.extra;
+  const { line, emark, clue, cells, edges, at, takes, fits } = gm.extra;
   const linesAt = (c: Cell) => sum(at.at(c).map((e) => ite(emark.at(e).eq(1), 1, 0)));
   const spare = (c: Cell) => linesAt(c).lt(takes(c));
   const live = (e: Edge) => Z3.And(emark.at(e).eq(2), spare(e[0]), spare(e[1]));
@@ -485,29 +485,9 @@ export function pathLadder(gm: Game<PathExtra>): Technique[] {
     );
   };
 
+  const local = { linesAt, spare, live };
   return [
-    new Technique(
-      "forced",
-      [
-        ["c", () => cells],
-        ["e", () => edges],
-      ],
-      (e) =>
-        lift(
-          (c: Cell, ed: Edge) =>
-            Z3.And(
-              Z3.Bool.val(at.at(c).includes(ed)),
-              live(ed),
-              spare(c),
-              linesAt(c)
-                .add(sum(at.at(c).map((x) => ite(live(x), 1, 0))))
-                .eq(takes(c)),
-            ),
-          e["c"],
-          e["e"],
-        ),
-      (e) => lift((ed: Edge) => line.at(ed), e["e"]),
-    ),
+    forcedRung(gm.extra, local),
     new Technique(
       "joined",
       [
@@ -554,40 +534,82 @@ export function pathLadder(gm: Game<PathExtra>): Technique[] {
         ),
       (e) => lift((ed: Edge) => Z3.Not(line.at(ed)), e["e"]),
     ),
-    // stuck: a line on e fills a, so a's other open edges die; a neighbor c of
-    // a then cannot reach its count.
-    new Technique(
-      "stuck",
-      [
-        ["e", () => edges],
-        ["i", () => [0, 1]],
-        ["c", () => cells],
-      ],
-      (e) =>
-        lift(
-          (ed: Edge, i: number, c: Cell) =>
-            Z3.And(
-              Z3.Bool.val(adj.at(ed[i]).includes(c) && c !== ed[1 - i]),
-              emark.at(ed).eq(2),
-              linesAt(ed[i]).add(1).eq(takes(ed[i])),
-              linesAt(c)
-                .add(
-                  sum(
-                    at
-                      .at(c)
-                      .filter((x) => !x.includes(ed[i]))
-                      .map((x) => ite(live(x), 1, 0)),
-                  ),
-                )
-                .lt(takes(c)),
-            ),
-          e["e"],
-          e["i"],
-          e["c"],
-        ),
-      (e) => lift((ed: Edge) => Z3.Not(line.at(ed)), e["e"]),
-    ),
+    stuckRung(gm.extra, local),
   ];
+}
+
+/** How many lines a square of Path has, and which may still take one. */
+interface PathLocal {
+  readonly linesAt: (c: Cell) => ReturnType<typeof sum>;
+  readonly spare: (c: Cell) => B;
+  readonly live: (e: Edge) => B;
+}
+
+function forcedRung(
+  { line, cells, edges, at, takes }: PathExtra,
+  { linesAt, spare, live }: PathLocal,
+): Technique {
+  return new Technique(
+    "forced",
+    [
+      ["c", () => cells],
+      ["e", () => edges],
+    ],
+    (e) =>
+      lift(
+        (c: Cell, ed: Edge) =>
+          Z3.And(
+            Z3.Bool.val(at.at(c).includes(ed)),
+            live(ed),
+            spare(c),
+            linesAt(c)
+              .add(sum(at.at(c).map((x) => ite(live(x), 1, 0))))
+              .eq(takes(c)),
+          ),
+        e["c"],
+        e["e"],
+      ),
+    (e) => lift((ed: Edge) => line.at(ed), e["e"]),
+  );
+}
+
+/** A line on e fills a, so a's other open edges die; a neighbor c of a then
+ * cannot reach its count. */
+function stuckRung(
+  { line, emark, cells, edges, at, takes, adj }: PathExtra,
+  { linesAt, live }: PathLocal,
+): Technique {
+  return new Technique(
+    "stuck",
+    [
+      ["e", () => edges],
+      ["i", () => [0, 1]],
+      ["c", () => cells],
+    ],
+    (e) =>
+      lift(
+        (ed: Edge, i: number, c: Cell) =>
+          Z3.And(
+            Z3.Bool.val(adj.at(ed[i]).includes(c) && c !== ed[1 - i]),
+            emark.at(ed).eq(2),
+            linesAt(ed[i]).add(1).eq(takes(ed[i])),
+            linesAt(c)
+              .add(
+                sum(
+                  at
+                    .at(c)
+                    .filter((x) => !x.includes(ed[i]))
+                    .map((x) => ite(live(x), 1, 0)),
+                ),
+              )
+              .lt(takes(c)),
+          ),
+        e["e"],
+        e["i"],
+        e["c"],
+      ),
+    (e) => lift((ed: Edge) => Z3.Not(line.at(ed)), e["e"]),
+  );
 }
 
 // -------------------------------------------------------------------- Flip
@@ -794,8 +816,11 @@ export function net(w: number, h: number, wrap: boolean): Game<NetExtra> {
 }
 
 export function netLadder(gm: Game<NetExtra>): Technique[] {
-  const { cells, nbr, wireR, cand, rot, barrier } = gm.extra;
+  return netTechniques(gm.extra, netPremises(gm.extra));
+}
 
+/** What each of Net's rungs asks of a turning. */
+function netPremises({ cells, nbr, wireR, cand, barrier }: Game<NetExtra>["extra"]) {
   /** Every turning left to u agrees its side d is wire (s) or not. */
   const sideKnown = (u: Cell, d: number, s: boolean): B =>
     Z3.And(
@@ -884,6 +909,14 @@ export function netLadder(gm: Game<NetExtra>): Technique[] {
     );
   };
 
+  return { sidePremise, loopPremise, sealedPremise, neighborPremise };
+}
+
+function netTechniques(
+  { cells, rot }: Game<NetExtra>["extra"],
+  premises: ReturnType<typeof netPremises>,
+): Technique[] {
+  const { sidePremise, loopPremise, sealedPremise, neighborPremise } = premises;
   const outR = (e: Env) =>
     lift((t: Cell, r: number) => rot.at(t).neq(r), e["t"], e["r"]);
   const four = () => range(4);

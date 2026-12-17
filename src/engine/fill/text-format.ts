@@ -320,6 +320,52 @@ function withPartClues<C extends Clues<C>>(
     .join("\n");
 }
 
+/** A cell of a board whose answer is on the edges holds no value: only its
+ * number, where it has one, after the letter of its frame. */
+function edgeCellText<C extends Clues<C>>(
+  reading: AnswerReading<C>,
+  { w, dealt }: FillBoard<C>,
+  x: number,
+  y: number,
+): string {
+  const { frames } = reading;
+  const f = frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
+  const framed = f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
+  for (const kind of reading.numbers ?? []) {
+    if (kind === frames?.kind) continue;
+    const n = listOf(dealt, kind).valueAt[y * w + x];
+    if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;
+  }
+  return framed;
+}
+
+/** A wall's text above a cell, stretched to the cell's width: a run of one
+ * character repeated, any other centered. */
+function stretched(cellWidth: number, t: string): string {
+  if (t.length >= cellWidth) return t;
+  if (/^(.)\1*$/.test(t)) return t[0].repeat(cellWidth);
+  const left = Math.floor((cellWidth - t.length) / 2);
+  return `${" ".repeat(left)}${t}`.padEnd(cellWidth);
+}
+
+/** The clue at each center, by its point on the half grid: a square's middle,
+ * an edge or a corner, `2x` and `2y` at a corner. */
+function centerDots<C extends Clues<C>>(
+  { centerClues }: AnswerReading<C>,
+  { w, dealt }: FillBoard<C>,
+): (hx: number, hy: number) => string | null {
+  const dots = new Map<number, string>();
+  for (const kind of centerClues?.kinds ?? []) {
+    const list = listOf(dealt, kind);
+    const least = centerClues?.least[kind] ?? 0;
+    list.at.forEach((p, k) => {
+      const [hx, hy] = [(p % (2 * w - 1)) + 1, Math.floor(p / (2 * w - 1)) + 1];
+      dots.set(hy * (2 * w + 1) + hx, list.v[k] === least ? "o" : "O");
+    });
+  }
+  return (hx, hy) => dots.get(hy * (2 * w + 1) + hx) ?? null;
+}
+
 /** {@link textFormat}'s grid: each cell and each line clue. */
 function gridFormat<C extends Clues<C>>(
   reading: AnswerReading<C>,
@@ -351,19 +397,7 @@ function gridFormat<C extends Clues<C>>(
   // value, blank where it is open.
   const { edges } = reading;
   const sp = edges?.space(board) ?? null;
-  // A cell of a board whose answer is on the edges holds no value: only its
-  // number, where it has one, after the letter of its frame.
-  const edgeCell = (x: number, y: number): string => {
-    const { frames } = reading;
-    const f = frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
-    const framed = f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
-    for (const kind of reading.numbers ?? []) {
-      if (kind === frames?.kind) continue;
-      const n = listOf(dealt, kind).valueAt[y * w + x];
-      if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;
-    }
-    return framed;
-  };
+  const edgeCell = (x: number, y: number): string => edgeCellText(reading, board, x, y);
   // Every column as wide as the widest number, so a row of two-digit
   // numbers lines up with one of single digits.
   let cellWidth = 3;
@@ -371,14 +405,7 @@ function gridFormat<C extends Clues<C>>(
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
         cellWidth = Math.max(cellWidth, edgeCell(x, y).length + 2);
-  // A wall's text above a cell, stretched to the cell's width: a run of one
-  // character repeated, any other centered.
-  const across = (t: string): string => {
-    if (t.length >= cellWidth) return t;
-    if (/^(.)\1*$/.test(t)) return t[0].repeat(cellWidth);
-    const left = Math.floor((cellWidth - t.length) / 2);
-    return `${" ".repeat(left)}${t}`.padEnd(cellWidth);
-  };
+  const across = (t: string): string => stretched(cellWidth, t);
   const edgeText = (
     x: number,
     y: number,
@@ -400,20 +427,7 @@ function gridFormat<C extends Clues<C>>(
     gap !== undefined && inside(x, y) && inside(x2, y2)
       ? gap(board, y * w + x, y2 * w + x2)
       : null;
-  // A clue at a center by its point on the half grid, a square's middle, an
-  // edge or a corner, `2x` and `2y` at a corner.
-  const dots = new Map<number, string>();
-  const { centerClues } = reading;
-  for (const kind of centerClues?.kinds ?? []) {
-    const list = listOf(dealt, kind);
-    const least = centerClues?.least[kind] ?? 0;
-    list.at.forEach((p, k) => {
-      const [hx, hy] = [(p % (2 * w - 1)) + 1, Math.floor(p / (2 * w - 1)) + 1];
-      dots.set(hy * (2 * w + 1) + hx, list.v[k] === least ? "o" : "O");
-    });
-  }
-  const dotAt = (hx: number, hy: number): string | null =>
-    dots.get(hy * (2 * w + 1) + hx) ?? null;
+  const dotAt = centerDots(reading, board);
   return boxedGridText(w + margin, h + margin, {
     corner: (x, y) =>
       margin && x === w + 1 && y === h + 1

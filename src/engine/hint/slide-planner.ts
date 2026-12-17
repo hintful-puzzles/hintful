@@ -918,6 +918,111 @@ function deepPlan(
   return plan;
 }
 
+interface SearchNode {
+  board: Int32Array;
+  g: number;
+  h: number;
+  f: number;
+  parent: SearchNode | null;
+  move: SlideMove | null;
+}
+
+/** Nodes by their `f`, which is a small integer, so a bucket per f-value
+ * gives O(1) insert and (amortized) O(1) pop-min. */
+class BucketQueue {
+  private readonly buckets: SearchNode[][] = [];
+  private size = 0;
+  constructor(private minF: number) {}
+
+  get empty(): boolean {
+    return this.size === 0;
+  }
+
+  push(node: SearchNode): void {
+    let bucket = this.buckets[node.f];
+    if (!bucket) {
+      bucket = [];
+      this.buckets[node.f] = bucket;
+    }
+    bucket.push(node);
+    if (node.f < this.minF) this.minF = node.f;
+    this.size++;
+  }
+
+  popMin(): SearchNode | null {
+    while (this.minF < this.buckets.length) {
+      const bucket = this.buckets[this.minF];
+      if (bucket && bucket.length > 0) {
+        this.size--;
+        return bucket.pop() as SearchNode;
+      }
+      this.minF++;
+    }
+    return null;
+  }
+}
+
+function pathTo(node: SearchNode): SlideMove[] {
+  const path: SlideMove[] = [];
+  for (let at: SearchNode | null = node; at?.move != null; at = at.parent) {
+    path.push(at.move);
+  }
+  return path.reverse();
+}
+
+/** A best-first search from `startNode` within `p`'s budget: the node at the
+ * goal where it got there, and the closest node it expanded. */
+function bestFirst(
+  p: SlidePuzzle,
+  startNode: SearchNode,
+  keyOf: (board: Int32Array) => unknown,
+  isGoal: (board: Int32Array) => boolean,
+): { goalNode: SearchNode | null; bestNode: SearchNode } {
+  const { w, h, moves, heuristic } = p;
+  const maxStates = p.maxStates ?? 4000;
+  const open = new BucketQueue(startNode.f);
+  open.push(startNode);
+  const visited = new Map<unknown, number>([[keyOf(startNode.board), 0]]);
+  let bestNode = startNode;
+  let expanded = 0;
+
+  // Scratch buffer: generate a successor and test it against the visited set
+  // *before* allocating anything for it.
+  const scratch = new Int32Array(startNode.board.length);
+
+  while (!open.empty && expanded < maxStates) {
+    const curr = open.popMin();
+    if (!curr) break;
+    expanded++;
+
+    if (curr.h === 0 || isGoal(curr.board)) return { goalNode: curr, bestNode };
+    if (curr.h < bestNode.h) bestNode = curr;
+
+    for (const move of moves) {
+      if (curr.g === 0 && p.rejectFirstMove?.(move)) continue;
+
+      slidePieces(curr.board, scratch, w, h, move);
+      const key = keyOf(scratch);
+      const nextG = curr.g + 1;
+
+      const prevG = visited.get(key);
+      if (prevG !== undefined && prevG <= nextG) continue;
+      visited.set(key, nextG);
+
+      const nextH = heuristic(scratch);
+      open.push({
+        board: new Int32Array(scratch),
+        g: nextG,
+        h: nextH,
+        f: nextG + nextH,
+        parent: curr,
+        move,
+      });
+    }
+  }
+  return { goalNode: null, bestNode };
+}
+
 /**
  * Plan a sequence of slides from `start` toward the goal.
  *
@@ -926,9 +1031,8 @@ function deepPlan(
  * standing still is already as good as the search could do.
  */
 export function planSlides(p: SlidePuzzle): SlidePlan {
-  const { w, h, start, moves, heuristic } = p;
+  const { start, heuristic } = p;
   const n = start.length;
-  const maxStates = p.maxStates ?? 4000;
 
   let maxValue = 0;
   for (let i = 0; i < n; i++) {
@@ -953,45 +1057,6 @@ export function planSlides(p: SlidePuzzle): SlidePlan {
 
   // Out of reach inside the budget: fall through to the heuristic, which at
   // least gets the board closer — and, past that, to the deep search below.
-
-  interface SearchNode {
-    board: Int32Array;
-    g: number;
-    h: number;
-    f: number;
-    parent: SearchNode | null;
-    move: SlideMove | null;
-  }
-
-  // Bucket queue: `f` is a small integer, so a bucket per f-value gives O(1)
-  // insert and (amortized) O(1) pop-min.
-  const buckets: SearchNode[][] = [];
-  let minF = startH;
-  let queueSize = 0;
-
-  const push = (node: SearchNode) => {
-    let bucket = buckets[node.f];
-    if (!bucket) {
-      bucket = [];
-      buckets[node.f] = bucket;
-    }
-    bucket.push(node);
-    if (node.f < minF) minF = node.f;
-    queueSize++;
-  };
-
-  const popMin = (): SearchNode | null => {
-    while (minF < buckets.length) {
-      const bucket = buckets[minF];
-      if (bucket && bucket.length > 0) {
-        queueSize--;
-        return bucket.pop() as SearchNode;
-      }
-      minF++;
-    }
-    return null;
-  };
-
   const startNode: SearchNode = {
     board: start,
     g: 0,
@@ -1000,59 +1065,7 @@ export function planSlides(p: SlidePuzzle): SlidePlan {
     parent: null,
     move: null,
   };
-  push(startNode);
-
-  const visited = new Map<string, number>([[arrayToKey(start), 0]]);
-  let bestNode = startNode;
-  let goalNode: SearchNode | null = null;
-  let expanded = 0;
-
-  // Scratch buffer: generate a successor and test it against the visited set
-  // *before* allocating anything for it.
-  const scratch = new Int32Array(n);
-
-  while (queueSize > 0 && expanded < maxStates) {
-    const curr = popMin();
-    if (!curr) break;
-    expanded++;
-
-    if (curr.h === 0 || isGoal(curr.board)) {
-      goalNode = curr;
-      break;
-    }
-    if (curr.h < bestNode.h) bestNode = curr;
-
-    for (const move of moves) {
-      if (curr.g === 0 && p.rejectFirstMove?.(move)) continue;
-
-      slidePieces(curr.board, scratch, w, h, move);
-      const key = arrayToKey(scratch);
-      const nextG = curr.g + 1;
-
-      const prevG = visited.get(key);
-      if (prevG !== undefined && prevG <= nextG) continue;
-      visited.set(key, nextG);
-
-      const nextH = heuristic(scratch);
-      push({
-        board: new Int32Array(scratch),
-        g: nextG,
-        h: nextH,
-        f: nextG + nextH,
-        parent: curr,
-        move,
-      });
-    }
-  }
-
-  const pathTo = (node: SearchNode): SlideMove[] => {
-    const path: SlideMove[] = [];
-    for (let at: SearchNode | null = node; at?.move != null; at = at.parent) {
-      path.push(at.move);
-    }
-    return path.reverse();
-  };
-
+  const { goalNode, bestNode } = bestFirst(p, startNode, arrayToKey, isGoal);
   if (goalNode) {
     return { moves: pathTo(goalNode), reachedGoal: true };
   }
