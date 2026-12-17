@@ -541,7 +541,7 @@ describe("a number written in the ID, bracketed from 10 up", () => {
   const { desc } = dealFill(matching, matching.deal, p, randomNew("wide"));
   const sp = paramSpaceOf(matching, p);
   const read = (d: string) =>
-    decodeDesc(matching.deal, sp, matching.clueMax, d, null, [], 0, { n: 11 });
+    decodeDesc(matching.deal, sp, matching.clueMax, d, { sizes: { n: 11 } });
 
   it("writes each number in decimal, one of two digits in brackets", () => {
     expect(desc).toMatch(/^(\d|\[1[01]\])+$/);

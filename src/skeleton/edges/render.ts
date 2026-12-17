@@ -269,16 +269,15 @@ function drawStepEdges(
 function drawTile(
   dr: GameDrawing,
   ds: SkeletonDrawState,
-  x: number,
-  y: number,
+  tile: Point,
   square: number,
   sides: number,
   hints: number,
 ): void {
   const ts = ds.tileSize;
   const b = border(ts);
-  const px = x * ts + b;
-  const py = y * ts + b;
+  const px = tile.x * ts + b;
+  const py = tile.y * ts + b;
   const half = Math.floor(ts / 2);
   const cx = px + half;
   const cy = py + half;
@@ -445,7 +444,7 @@ export function redraw(
         sides |= sideOf(e) << (k * SIDE_BITS);
       }
       if (!ds.tiles.changed(i, square, sides, hints)) continue;
-      drawTile(dr, ds, x, y, square, sides, hints);
+      drawTile(dr, ds, { x, y }, square, sides, hints);
     }
   }
 }

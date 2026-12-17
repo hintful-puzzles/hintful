@@ -15,7 +15,7 @@ import { type Painter, surfaceOf } from "./painter.ts";
 export const sea: Painter = {
   colors: () => [BLUE_WASH, RULED_OUT],
   surface: 0,
-  paint(dr, tile, slot, error, _grown, occupied = false) {
+  paint(dr, tile, slot, error, { occupied = false } = {}) {
     if (!occupied) drawRuledOutCross(dr, surfaceOf(tile), error ? COL_ERROR : slot[1]);
   },
   given(dr, { x, y, w: ts }, slot) {
@@ -38,7 +38,7 @@ export const hull: Painter = {
   surface: null,
   dark: true,
   runs: true,
-  paint(dr, tile, slot, error, _grown, _occupied, joined = 0) {
+  paint(dr, tile, slot, error, { joined = 0 } = {}) {
     const color = error ? COL_ERROR : slot[0];
     if (joined & JOINED_OPEN) {
       const r = (tile.w / 2 - tile.w / 10) * 0.7;

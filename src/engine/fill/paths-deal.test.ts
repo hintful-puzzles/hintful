@@ -31,16 +31,9 @@ function deal(ruleset: number, diff: number, seed: number) {
   );
   const sp = paramSpaceOf(chaining, p);
   const read = descValue(
-    decodeDesc<chaining.Dealt>(
-      chaining.deal,
-      sp,
-      chaining.clueMax,
-      desc,
-      null,
-      [],
-      0,
-      p.sizes,
-    ),
+    decodeDesc<chaining.Dealt>(chaining.deal, sp, chaining.clueMax, desc, {
+      sizes: p.sizes,
+    }),
   ).clues;
   const clues = { ...read, ruleset };
   const board = newBoard(chaining, SIDE, SIDE, clues, []);

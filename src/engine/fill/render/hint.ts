@@ -96,8 +96,7 @@ function cellText<C extends Clues<C>>(
   lay: CellLayout,
   b: FillBoard<C>,
   ds: FillDrawState,
-  x: number,
-  y: number,
+  [x, y]: readonly [number, number],
   pictured: boolean,
 ): RingClear {
   const { w, h } = b;
@@ -157,7 +156,7 @@ function cellText<C extends Clues<C>>(
     );
   const clue = shownClue(cx, b, at, v, true);
   if (clue === null) return avoid.length === 0 ? NOTHING_TO_CLEAR : enclosing([]);
-  return enclosing([clueBox(lay, ts, [x, y, h], walls, ...tile, clue)]);
+  return enclosing([clueBox(lay, ts, [x, y, h], walls, tile, clue)]);
 }
 
 /**
@@ -444,7 +443,7 @@ function hintMarkStyle<C extends Clues<C>>(
     },
     // A ring keeps its cell's number inside it and its neighbors' outside;
     // the line clues lie past any ring's reach.
-    text: (x, y) => cellText(cx, lay, state, ds, x, y, pictured),
+    text: (x, y) => cellText(cx, lay, state, ds, [x, y], pictured),
     words: step.marks,
     evidenceColor: COL_HINT_OUTLINE,
     ...lay.m.sides,

@@ -47,14 +47,17 @@ export function partsSpaceOf(
  * either of the others, and a dealt partition the deal neither grows,
  * divides nor merges. */
 export function checkPartitions(
-  grow: GrowJson | null,
-  divides: readonly DivideJson[],
-  merge: MergeJson | null,
-  sample: SampleJson | null,
+  deal: {
+    readonly grow: GrowJson | null;
+    readonly divides: readonly DivideJson[];
+    readonly merge: MergeJson | null;
+    readonly sample: SampleJson | null;
+  },
   partitions: readonly string[],
   tiers: readonly string[],
   env: Env,
 ): void {
+  const { grow, divides, merge, sample } = deal;
   const dividedNames = divides.map((x) => x.partition);
   if (divides.length > 0 && grow !== null)
     throw new CompileError("deal divide: a partition grown, and one divided");
@@ -126,10 +129,12 @@ export function dealtBy(json: DescriptionJson, r: string): string | null {
 export function growByOf(grow: GrowJson, env: Env): string[] {
   return sizesFunction(
     env,
-    "deal grow",
-    "/** What the grown partition's parts hold on a board of these sizes. */",
-    "growBy",
-    "{ holds: number; smallest: number; parts: number | null }",
+    {
+      where: "deal grow",
+      doc: "/** What the grown partition's parts hold on a board of these sizes. */",
+      name: "growBy",
+      type: "{ holds: number; smallest: number; parts: number | null }",
+    },
     (term) =>
       `{ holds: ${term(grow.holds)}, smallest: ${term(grow.smallest)}, parts: ${term(grow.parts)} }`,
   );

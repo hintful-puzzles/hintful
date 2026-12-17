@@ -145,7 +145,7 @@ export function tieInput<C, D extends Tiled>(
         const e = aimed(b, ds, p);
         if (e === null) return null;
         hideCursor(ui.cursor);
-        beginSweep(verbs, b, ui, e, button, p, true);
+        beginSweep(verbs, b, ui, e, { button, at: p, applied: true });
         return toggle(b, e);
       }
       if (isMouseDrag(button)) return sweepTo(verbs, b, ui, ds, p) ?? UI_UPDATE;

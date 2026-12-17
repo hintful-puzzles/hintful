@@ -42,17 +42,23 @@ export function withheldOf(
   ];
 }
 
-/** The lines of `<name>(g, sp, cl, at)`: the first of kind `kind`'s values,
- * but those `withheld`, whose clue at `at` holds as the only one of its kind
+/** A clue kind dealt by its values: where it sits, and the values it is never
+ * derived as. */
+export interface ValuedKind {
+  readonly kind: string;
+  readonly c: { readonly value: Expr | null };
+  readonly sorts: ClueKind;
+  readonly withheld: readonly number[];
+}
+
+/** The lines of `<name>(g, sp, cl, at)`: the first of the kind's values, but
+ * those it withholds, whose clue at `at` holds as the only one of its kind
  * beside the clues `cl`; `null` where none does. */
 export function valueLines(
   name: string,
-  kind: string,
-  c: { readonly value: Expr | null },
-  sorts: ClueKind,
+  { kind, c, sorts, withheld }: ValuedKind,
   env: Env,
   measured: (e: Expr) => Expr,
-  withheld: readonly number[],
 ): string[] {
   return Out.own(name, () => {
     const out = new Out(1);
@@ -83,16 +89,14 @@ export function valueLines(
  * runs after the other kinds.
  */
 export function onceOf(
-  kind: string,
-  c: { readonly value: Expr | null },
+  dealt: ValuedKind,
   group: string,
-  sorts: ClueKind,
   env: Env,
   measured: (e: Expr) => Expr,
-  withheld: readonly number[],
   holds: string[],
   once: Out,
 ): void {
+  const { kind, sorts } = dealt;
   const groupLines = Out.own(`oneInGroup_${kind}`, () => {
     const out = new Out(1);
     out.emit("const out: number[] = [];");
@@ -106,15 +110,7 @@ export function onceOf(
     out.emit("return out;");
     return out.text();
   });
-  const value = valueLines(
-    `oneInValue_${kind}`,
-    kind,
-    c,
-    sorts,
-    env,
-    measured,
-    withheld,
-  );
+  const value = valueLines(`oneInValue_${kind}`, dealt, env, measured);
   holds.push(
     "",
     `/** The cells a ${kind} clue at \`at\` is the one of on the whole board \`g\`. */`,

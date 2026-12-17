@@ -274,7 +274,7 @@ describe("verbClicks: a hint step's clicks, found by its keep-track", () => {
       ["2,1", "fill"],
     ]);
     const ui = { cursor: newCursor(), tally: 0 };
-    const gesture = verbClicks(verbs, rules, state, ui, ds, step, [
+    const gesture = verbClicks(verbs, rules, { state, ui, ds }, step, [
       { x: 0, y: 0 },
       { x: 2, y: 1 },
     ]);
@@ -290,7 +290,7 @@ describe("verbClicks: a hint step's clicks, found by its keep-track", () => {
   it("stops at the click that completes the step", () => {
     const step = stepOf([["1,0", "fill"]]);
     const ui = { cursor: newCursor(), tally: 0 };
-    const gesture = verbClicks(verbs, rules, state, ui, ds, step, [
+    const gesture = verbClicks(verbs, rules, { state, ui, ds }, step, [
       { x: 1, y: 0 },
       { x: 2, y: 0 },
     ]);
@@ -314,7 +314,7 @@ describe("verbClicks: a hint step's clicks, found by its keep-track", () => {
       ["1,0", "dot"],
     ]);
     const ui = { cursor: newCursor(), tally: 0 };
-    const gesture = verbClicks(verbs, cycling, state, ui, ds, step, [
+    const gesture = verbClicks(verbs, cycling, { state, ui, ds }, step, [
       { x: 0, y: 0 },
       { x: 1, y: 0 },
     ]);
@@ -363,7 +363,7 @@ describe("verbClicks: a hint step's clicks, found by its keep-track", () => {
       ["2,0", "fill"],
     ]);
     const ui = { cursor: newCursor(), tally: 0 };
-    const gesture = verbClicks(toggling, judging, state, ui, ds, step, [
+    const gesture = verbClicks(toggling, judging, { state, ui, ds }, step, [
       { x: 0, y: 0 },
       { x: 1, y: 0 },
       { x: 2, y: 0 },
@@ -378,7 +378,7 @@ describe("verbClicks: a hint step's clicks, found by its keep-track", () => {
     const step = stepOf([["1,0", "cross"]]);
     const ui = { cursor: newCursor(), tally: 0 };
     expect(() =>
-      verbClicks(verbs, rules, state, ui, ds, step, [{ x: 1, y: 0 }]),
+      verbClicks(verbs, rules, { state, ui, ds }, step, [{ x: 1, y: 0 }]),
     ).toThrow(/no button's verb keeps the step/);
   });
 });

@@ -58,13 +58,20 @@ function waysOf(shape: string): string[][] {
   return [...ways.values()];
 }
 
-/** Pieces put down at random, beside the main piece on `mainCells`. */
+/** Pieces put down at random on the `open` cells, beside the main piece on
+ * `mainCells`, no piece on more than one of the `crossed` cells. */
 export function scattered(
   sp: GridSpace,
   main: number,
-  mainCells: readonly number[],
-  open: readonly number[],
-  crossed: ReadonlySet<number>,
+  {
+    mainCells,
+    open,
+    crossed,
+  }: {
+    readonly mainCells: readonly number[];
+    readonly open: readonly number[];
+    readonly crossed: ReadonlySet<number>;
+  },
   { shapes, fill }: Pick<Scatter, "shapes" | "fill">,
   rng: RandomState,
 ): Int32Array {
@@ -112,8 +119,10 @@ export function scatteredStart<P extends Layers, M extends { readonly move: stri
   start: Scatter,
   deal: SettingDeal,
   p: BoardParams,
-  rules: PositionRules<P, M>,
-  easier: PositionRules<P, M>,
+  {
+    rules,
+    easier,
+  }: { readonly rules: PositionRules<P, M>; readonly easier: PositionRules<P, M> },
   sp: GridSpace,
   rng: RandomState,
 ): { readonly position: P; readonly par: number } {
@@ -126,13 +135,15 @@ export function scatteredStart<P extends Layers, M extends { readonly move: stri
   const bounds = { budget, ...(limit === undefined ? {} : { limit }) };
   // A player's lower limit is what they asked for.
   const least = Math.min(start.least, limit ?? start.least);
-  const mainCells = start.main(sp);
-  const open = start.open(sp);
-  const crossed = new Set(start.crossed(sp));
+  const where = {
+    mainCells: start.main(sp),
+    open: start.open(sp),
+    crossed: new Set(start.crossed(sp)),
+  };
   const attempt = retryLimit("position: a scattered board that needs its rule");
   for (;;) {
     attempt();
-    const pieces = scattered(sp, main, mainCells, open, crossed, start, rng);
+    const pieces = scattered(sp, main, where, start, rng);
     const found = search.furthest(withPieces(pieces), bounds);
     if (found === null || found.journeys < least) continue;
     const { position, journeys: par } = found;

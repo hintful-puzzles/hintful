@@ -125,9 +125,12 @@ export function repaintMargins<C extends Clues<C>>(
   dr: GameDrawing,
   ds: FillDrawState,
   b: FillBoard<C>,
-  tiles: readonly (TileWords | null)[],
-  raisedInto: (x: number, y: number) => RaisedAt[],
+  shown: {
+    readonly tiles: readonly (TileWords | null)[];
+    readonly raisedInto: (x: number, y: number) => RaisedAt[];
+  },
 ): void {
+  const { tiles, raisedInto } = shown;
   const ts = ds.tileSize;
   const { w, h } = b;
   const pencil = cx.notes

@@ -181,7 +181,7 @@ describe("the description codec", () => {
 describe("growSpanningTree", () => {
   const grow = (w: number, h: number, wrapping: boolean, seed: string) => {
     const tiles = new Uint8Array(w * h);
-    growSpanningTree(tiles, w, h, wrapping, w >> 1, h >> 1, randomNew(seed));
+    growSpanningTree(tiles, w, h, wrapping, { x: w >> 1, y: h >> 1 }, randomNew(seed));
     return tiles;
   };
 
@@ -282,10 +282,10 @@ describe("computeActive", () => {
     tiles: Uint8Array.from([R, R | L, L]),
     barriers: new Uint8Array(3),
   });
+  const left = { x: 0, y: 0 };
 
   it("powers every tile reachable from the source", () => {
-    const { tiles, barriers } = row();
-    const active = computeActive(3, 1, tiles, barriers, 0, 0, ACTIVE);
+    const active = computeActive({ w: 3, h: 1, ...row() }, left, ACTIVE);
     expect([...active]).toEqual([ACTIVE, ACTIVE, ACTIVE]);
   });
 
@@ -295,63 +295,43 @@ describe("computeActive", () => {
     // wrong way (`L` only), the outward check on the far side would stop the
     // flood anyway and the test would pass with the both-sides check deleted.
     const { barriers } = row();
-    const active = computeActive(
-      3,
-      1,
-      Uint8Array.from([R, 0, L]),
-      barriers,
-      0,
-      0,
-      ACTIVE,
-    );
+    const tiles = Uint8Array.from([R, 0, L]);
+    const active = computeActive({ w: 3, h: 1, tiles, barriers }, left, ACTIVE);
     expect([...active]).toEqual([ACTIVE, 0, 0]);
   });
 
   it("needs the source side to be wired too", () => {
     const { barriers } = row();
-    const active = computeActive(
-      3,
-      1,
-      Uint8Array.from([0, R | L, L]),
-      barriers,
-      0,
-      0,
-      ACTIVE,
-    );
+    const tiles = Uint8Array.from([0, R | L, L]);
+    const active = computeActive({ w: 3, h: 1, tiles, barriers }, left, ACTIVE);
     expect([...active]).toEqual([ACTIVE, 0, 0]);
   });
 
   it("does not flow through a barrier", () => {
     const { tiles, barriers } = row();
     barriers[0] |= R;
-    const active = computeActive(3, 1, tiles, barriers, 0, 0, ACTIVE);
+    const active = computeActive({ w: 3, h: 1, tiles, barriers }, left, ACTIVE);
     expect([...active]).toEqual([ACTIVE, 0, 0]);
   });
 
   it("blanks a line that is mid-slide, so power does not leap across it", () => {
-    const { tiles, barriers } = row();
-    // Netslide passes the column currently in motion; Net passes -1.
-    const active = computeActive(3, 1, tiles, barriers, 0, 0, ACTIVE, -1, 1);
+    const board = { w: 3, h: 1, ...row() };
+    // Netslide passes the column currently in motion; Net passes none.
+    const active = computeActive(board, left, ACTIVE, { row: -1, col: 1 });
     expect([...active]).toEqual([ACTIVE, 0, 0]);
   });
 
   it("powers the source itself even when it is wired to nothing", () => {
-    const active = computeActive(
-      2,
-      1,
-      new Uint8Array(2),
-      new Uint8Array(2),
-      1,
-      0,
-      ACTIVE,
-    );
+    const bare = { w: 2, h: 1, tiles: new Uint8Array(2), barriers: new Uint8Array(2) };
+    const active = computeActive(bare, { x: 1, y: 0 }, ACTIVE);
     expect([...active]).toEqual([0, ACTIVE]);
   });
 
   it("flows round a wrapping edge", () => {
     // (0,0) wired left and (2,0) wired right meet across the seam.
     const tiles = Uint8Array.from([L, 0, R]);
-    const active = computeActive(3, 1, tiles, new Uint8Array(3), 0, 0, ACTIVE);
+    const barriers = new Uint8Array(3);
+    const active = computeActive({ w: 3, h: 1, tiles, barriers }, left, ACTIVE);
     expect([...active]).toEqual([ACTIVE, 0, ACTIVE]);
   });
 });

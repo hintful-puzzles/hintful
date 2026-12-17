@@ -160,15 +160,15 @@ function unitOf(d: number): Point {
 /** A hub: its rim, a dot for each spoke it has, and its face. */
 function drawHub(
   dr: GameDrawing,
-  tx: number,
-  ty: number,
-  radius: number,
-  thick: number,
+  middle: Point,
+  size: { readonly radius: number; readonly thick: number },
   hub: number,
   wrong: number,
-  border: number,
-  fill: number,
+  inks: { readonly border: number; readonly fill: number },
 ): void {
+  const { x: tx, y: ty } = middle;
+  const { radius, thick } = size;
+  const { border, fill } = inks;
   const edge = radius - thick;
   const pr = radius / 4;
   dr.drawCircle({ x: tx, y: ty }, radius, border, border);
@@ -631,7 +631,7 @@ function drawHubSquare(
     );
     dr.drawCircle({ x: tx, y: ty }, reach, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
   }
-  drawHub(dr, tx, ty, radius, thick, hub, wrong, border, fill);
+  drawHub(dr, { x: tx, y: ty }, { radius, thick }, hub, wrong, { border, fill });
   const digit = numberText(x, y, ts);
   const digitBox = textBox(digit.origin, digit.options, String(hubs.numbers[i]));
   ringRuledDots(p, i, x, y, tile, digitBox);

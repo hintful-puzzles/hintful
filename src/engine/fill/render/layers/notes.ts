@@ -97,13 +97,20 @@ function ringNote(dr: GameDrawing, box: Rect, ts: number): void {
 export function paintNotes(
   COL_PENCIL: number,
   COL_HINT_STRIKE: number,
-  glyph: (v: number) => string,
   { dr, ts, at, tile, word, lineWord, noteWord, part, struck, ringed, lay }: TileFrame,
-  pieceOf: ((v: number) => Placed | null) | null,
-  /** The number of values, where each has a place of its own, else 0. */
-  places: number,
-  /** Whether each piece is numbered. */
-  labeled: boolean,
+  {
+    glyph,
+    pieceOf,
+    places,
+    labeled,
+  }: {
+    readonly glyph: (v: number) => string;
+    readonly pieceOf: ((v: number) => Placed | null) | null;
+    /** The number of values, where each has a place of its own, else 0. */
+    readonly places: number;
+    /** Whether each piece is numbered. */
+    readonly labeled: boolean;
+  },
 ): void {
   if ((word & 0xff) !== 0) return;
   const shown = notesIn(noteWord);

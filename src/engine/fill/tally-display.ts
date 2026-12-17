@@ -87,11 +87,11 @@ export function drawTally(
   dr: GameDrawing,
   ts: number,
   at: { readonly x: number; readonly y: number; readonly w: number },
-  counts: readonly number[],
-  found: readonly number[],
+  tally: { readonly counts: readonly number[]; readonly found: readonly number[] },
   painter: Painter,
   inks: TallyInks,
 ): void {
+  const { counts, found } = tally;
   const across = tallyAcross(counts, at.w);
   let rows = 1;
   for (const s of layout(counts, across)) rows = Math.max(rows, s.row + 1);
@@ -113,15 +113,8 @@ export function drawTally(
     const ink = done ? [inks.found] : inks.piece;
     for (let k = 0; k < size; k++) {
       const joined = (k > 0 ? JOIN_LEFT : 0) | (k < size - 1 ? JOIN_RIGHT : 0);
-      painter.paint(
-        dr,
-        { x: left + k * cell, y: top, w: cell, h: cell },
-        ink,
-        false,
-        1,
-        false,
-        joined,
-      );
+      const box = { x: left + k * cell, y: top, w: cell, h: cell };
+      painter.paint(dr, box, ink, false, { joined });
     }
     if (!done) continue;
     const strike = (found[size - 1] ?? 0) > counts[size - 1] ? inks.over : inks.strike;

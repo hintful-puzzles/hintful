@@ -54,18 +54,35 @@ function buildOrder(upward: boolean, sp: GridSpace, rs: RandomState): number[] {
   return order;
 }
 
+/** Places on `marks` each cell of `laid` that `start` leaves undecided. */
+function placeLaid(
+  marks: { place(c: number, v: number): void },
+  sp: GridSpace,
+  start: Int16Array,
+  laid: Int16Array,
+): void {
+  for (const c of sp.cells)
+    if (start[c] === 0 && laid[c] !== 0) marks.place(c, laid[c]);
+}
+
+/** What a build is dealt for. */
+interface BuildBoard<C extends Clues<C>> {
+  readonly module: DealtFillModule<C>;
+  readonly deal: FillDeal;
+  readonly sp: GridSpace;
+  readonly p: FillParams;
+  readonly rs: RandomState;
+}
+
 /** The cells laid first, and the clues the build reads off them, every other
  * kind blank. */
 function blankOf<C extends Clues<C>>(
-  module: DealtFillModule<C>,
-  deal: FillDeal,
+  on: BuildBoard<C>,
   sample: BuiltSample,
-  sp: GridSpace,
-  p: FillParams,
-  rs: RandomState,
   draw: number,
   divided: Grown,
 ) {
+  const { module, deal, sp, p, rs } = on;
   const { first } = sample;
   const start =
     first === undefined
@@ -120,17 +137,14 @@ function blankOf<C extends Clues<C>>(
  * `divided`'s.
  */
 export function buildAnswer<C extends Clues<C>>(
-  module: DealtFillModule<C>,
-  deal: FillDeal,
+  on: BuildBoard<C>,
   sample: BuiltSample,
-  sp: GridSpace,
-  p: FillParams,
-  rs: RandomState,
   draw: number,
   tier: number,
   divided: Grown,
 ): Int16Array | typeof DEAD_END | null {
-  const { start, blank } = blankOf(module, deal, sample, sp, p, rs, draw, divided);
+  const { module, sp, p, rs } = on;
+  const { start, blank } = blankOf(on, sample, draw, divided);
   if (module.firstKeeps?.(sp, { ...blank, ...sizesOf(p) }, p.diff) === false)
     return drawRejected("fill: the first cells' keep refuses them");
   const board = newBoard(module, sp.w, sp.h, blank, variationsOf(p));
@@ -141,9 +155,7 @@ export function buildAnswer<C extends Clues<C>>(
   const ladder = ladderTechniques(marks, entries, capsOf(module, tier), {});
   if (runLadder(marks, ladder)) return null;
   if (sample.sightlines !== undefined) {
-    const laid = sightlinesLaid(module, sample.sightlines, start, sp, blank, p, rs);
-    for (const c of sp.cells)
-      if (start[c] === 0 && laid[c] !== 0) marks.place(c, laid[c]);
+    placeLaid(marks, sp, start, sightlinesLaid(on, sample.sightlines, start, blank));
     if (runLadder(marks, ladder)) return DEAD_END;
   }
   const fallback = sample.fallback?.value ?? null;

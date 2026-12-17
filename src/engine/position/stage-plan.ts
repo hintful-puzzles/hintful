@@ -178,7 +178,7 @@ export function plannedStages<P extends Layers, M extends { readonly move: strin
   const size = p[layer].length;
   const spins = turned?.ways ?? 1;
   const effect = (m: M): Effect =>
-    moveEffect(rules, Object.keys(p), size, m, layer, turned?.layer ?? null, spins);
+    moveEffect(rules, Object.keys(p), size, m, layer, turned);
   const moves = generatorsOf(rules.moves(p), stages, block, back, effect, spins);
   const effects = moves.map(effect);
   const plan = planByStage({

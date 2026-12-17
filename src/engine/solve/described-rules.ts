@@ -76,10 +76,13 @@ export function linesHeld<G extends Uint8Array | Int16Array>(
   sp: GridSpace,
   line: number | ((v: number) => boolean),
   none: number,
-  takes: (c: number) => number = () => 2,
-  one = true,
-  leaves?: (c: number) => boolean,
+  board: {
+    readonly takes: (c: number) => number;
+    readonly one?: boolean;
+    readonly leaves?: (c: number) => boolean;
+  } = { takes: () => 2 },
 ): G {
+  const { takes, one = true, leaves } = board;
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
   const root = (c: number): number => {

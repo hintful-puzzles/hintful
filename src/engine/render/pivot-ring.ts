@@ -68,7 +68,14 @@ export function drawPivotRing(
   dr.drawRing(boxOf(side), clear, thickness, {
     room,
     inside: (ink) =>
-      drawTurnArrow(dr, middle, inner, within + MARK_EDGE_PX, ts, clockwise, ink),
+      drawTurnArrow(
+        dr,
+        middle,
+        { inner, within: within + MARK_EDGE_PX },
+        ts,
+        clockwise,
+        ink,
+      ),
   });
 }
 
@@ -77,8 +84,7 @@ export function drawPivotRing(
 function drawTurnArrow(
   dr: GameDrawing,
   center: Point,
-  inner: number,
-  within: number,
+  { inner, within }: { inner: number; within: number },
   ts: number,
   clockwise: boolean,
   ink: number,

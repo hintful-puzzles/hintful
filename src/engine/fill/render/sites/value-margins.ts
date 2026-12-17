@@ -55,7 +55,7 @@ export const valueMargins: FillSite = {
           );
         if (key & 8) {
           const thick = Math.max(2, Math.floor(ts / 16));
-          drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_HINT_OUTLINE);
+          drawThickRectOutline(dr, { ...box, w: ts, h: ts }, thick, COL_HINT_OUTLINE);
         }
         dr.drawUpdate(box);
       }

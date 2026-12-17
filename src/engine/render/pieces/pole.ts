@@ -49,7 +49,7 @@ const tileHalf = (fill: Color, mark: Mark, dark: boolean): Painter => ({
     if (mark === "cross") drawRuledOutCross(dr, grown, slot[0]);
     else drawPole(dr, grown, mark, slot[0]);
   },
-  paint(dr, tile, slot, error, _grown, _occupied, joined = 0) {
+  paint(dr, tile, slot, error, { joined = 0 } = {}) {
     const cell = surfaceOf(tile);
     drawPiecePart(dr, cell, joined, slot[0], {
       ends: "square",

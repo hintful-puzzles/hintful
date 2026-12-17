@@ -242,8 +242,8 @@ const ASIDE = -2;
 function extendOptions(
   p: DividedGrid,
   n: number,
-  owner: Int32Array,
-  around: Int32Array,
+  /** Each cell's owner, and room for the owners of the eight round a cell. */
+  { owner, around }: { readonly owner: Int32Array; readonly around: Int32Array },
   x: number,
   y: number,
   index: number,
@@ -320,7 +320,7 @@ export function growFromSeeds(
   const wh = w * h;
   const n = seeds.length;
   const owner = new Int32Array(wh).fill(FREE);
-  const around = new Int32Array(8);
+  const cells = { owner, around: new Int32Array(8) };
   for (const cell of aside) owner[cell] = ASIDE;
   seeds.forEach((seed, i) => {
     if (owner[seed] !== FREE) throw new Error("growFromSeeds: two seeds on one cell");
@@ -331,30 +331,21 @@ export function growFromSeeds(
   const weights = new Int32Array(wh);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
-      cfAdd(weights, y * w + x, extendOptions(p, n, owner, around, x, y, -1));
+      cfAdd(weights, y * w + x, extendOptions(p, n, cells, x, y, -1));
 
   while (weights[0] > 0) {
     const draw = randomUpto(rng, weights[0]);
     const cell = cfWhichsym(weights, wh, draw);
     const x = cell % w;
     const y = Math.floor(cell / w);
-    owner[cell] = extendOptions(
-      p,
-      n,
-      owner,
-      around,
-      x,
-      y,
-      draw - cfClookup(weights, wh, cell),
-    );
+    owner[cell] = extendOptions(p, n, cells, x, y, draw - cfClookup(weights, wh, cell));
 
     for (let yy = Math.max(y - 1, 0); yy < Math.min(y + 2, h); yy++)
       for (let xx = Math.max(x - 1, 0); xx < Math.min(x + 2, w); xx++)
         cfAdd(
           weights,
           yy * w + xx,
-          -cfSlookup(weights, wh, yy * w + xx) +
-            extendOptions(p, n, owner, around, xx, yy, -1),
+          -cfSlookup(weights, wh, yy * w + xx) + extendOptions(p, n, cells, xx, yy, -1),
         );
   }
 

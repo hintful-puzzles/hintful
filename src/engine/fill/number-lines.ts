@@ -154,7 +154,7 @@ export function markingDone<C, D>(
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     const clue = marks.verbs.geometry.pointerTarget(b, ds, p, fillUi);
     if (clue !== null) {
-      beginSweep(marks.verbs, b, fillUi, clue, button, p, true);
+      beginSweep(marks.verbs, b, fillUi, clue, { button, at: p, applied: true });
       return clue;
     }
   }

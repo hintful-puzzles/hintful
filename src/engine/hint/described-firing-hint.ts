@@ -358,8 +358,7 @@ export interface MarkedSort<State> {
  * (`sortOf`) and added to `bySort` under the role and the sort. `where`
  * names the step for a sort no part of the game can draw. */
 function addRole<State>(
-  squares: Set<number>,
-  bySort: Map<string, Point[]>,
+  { squares, bySort }: { squares: Set<number>; bySort: Map<string, Point[]> },
   role: string,
   r: unknown,
   sortOf: (sort: string) => MarkedSort<State> | null,
@@ -401,7 +400,8 @@ function squaresOfRole<State>(
   where: string,
 ): number[] {
   const out = new Set<number>();
-  for (const m of marks) addRole(out, bySort, role, m?.[role], sortOf, state, where);
+  const into = { squares: out, bySort };
+  for (const m of marks) addRole(into, role, m?.[role], sortOf, state, where);
   return [...out];
 }
 

@@ -191,12 +191,13 @@ describe("a plan made after the player's own slide", () => {
     budget: { states: 2, exact: { depth: 1, states: 1 } },
   };
   const { gesture } = rolling.play;
-  const size = { w: 4, h: 4 };
-
   it("does not open by taking any of it back", () => {
     const s = game.executeMove(at("4x4", [...goal].join()), { slide: 0, by: 1 });
     const plan = (slid: LineSlide | null) =>
-      plannedSlides(steered, gesture, rules, sp, finish, size, s.position, slid);
+      plannedSlides(steered, gesture, rules, sp, finish, {
+        position: s.position,
+        slid,
+      });
     // With no slide before it, going straight back is the best there is.
     expect(plan(null)?.[0].move.slide).toBe(0);
     for (const { move } of plan(s.slid)?.slice(0, 1) ?? [])
@@ -208,16 +209,10 @@ describe("a plan made after the player's own slide", () => {
     const exact = { ...steered, budget: rolling.planner.budget };
     const wayBack = (by: number, how: typeof arrows) => {
       const s = game.executeMove(at("4x4", [...goal].join()), { slide: 0, by });
-      const planned = plannedSlides(
-        exact,
-        how,
-        rules,
-        sp,
-        finish,
-        size,
-        s.position,
-        null,
-      );
+      const planned = plannedSlides(exact, how, rules, sp, finish, {
+        position: s.position,
+        slid: null,
+      });
       return planned?.map(({ move }) => move);
     };
     // Drum 1, the first out of place, goes back to the first square.

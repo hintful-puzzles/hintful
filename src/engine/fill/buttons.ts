@@ -715,7 +715,7 @@ function onEdge<C extends Clues<C>, D extends Tiled>(
   if (play.picks !== undefined) {
     const border = cx.origin(ds.tileSize, b);
     const kind = play.picks as keyof C;
-    const picked = pickArm(b, kind, ui, ds.tileSize, border, p, raw);
+    const picked = pickArm(b, kind, ui, { ts: ds.tileSize, border }, p, raw);
     if (picked !== "pass") return picked;
   }
   const claimed = (cx.claim ?? cx.aim)?.interpret(b, ui, ds, p, raw) ?? "pass";

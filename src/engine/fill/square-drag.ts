@@ -257,7 +257,8 @@ function drawing<C, D extends { readonly tileSize: number }>(
     if (sweepOpen(ui)) return sweepTo(cx.verbs, b, ui, ds, p) ?? UI_UPDATE;
     const first = crossed(cx, scene, press.at, p);
     if (first === null) return UI_UPDATE;
-    beginSweep(cx.verbs, b, ui, first.edge, LEFT_BUTTON, first.at, true);
+    const opened = { button: LEFT_BUTTON, at: first.at, applied: true };
+    beginSweep(cx.verbs, b, ui, first.edge, opened);
     return first.move;
   }
   // A drag that drew made its moves as it went.

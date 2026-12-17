@@ -674,27 +674,27 @@ function lookFor<P extends Layers, M extends Named, B, D extends string>(
         }
       : null;
   const { waveSource } = module;
-  return lookOf(
-    play.draw,
-    "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
-    module.network,
+  return lookOf(play.draw, {
+    sliding: "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
+    network: module.network ?? null,
     blocks,
-    waveSource === undefined
-      ? null
-      : (board: PositionBoard<unknown>) =>
-          waveSource(describedSpace(module.units, board.w, board.h)),
+    waveSource:
+      waveSource === undefined
+        ? null
+        : (board) => waveSource(describedSpace(module.units, board.w, board.h)),
     // The look is type-erased, as the registry holds it.
-    (s) => status(s as PositionState<P, B>) === "lost",
-    (board) => on.rulesOnBoard(board as PositionBoard<B>),
-    picking === null
-      ? null
-      : {
-          gesture: picking,
-          rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
-        },
-    on.tiledOf,
+    lost: (s) => status(s as PositionState<P, B>) === "lost",
+    rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
+    picking:
+      picking === null
+        ? null
+        : {
+            gesture: picking,
+            rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
+          },
+    tiledOf: on.tiledOf,
     puts,
-  );
+  });
 }
 
 /** On a board of paths, whether they cannot all leave, as it was dealt: so a
@@ -1085,7 +1085,7 @@ function playedBack<
   // The compiler holds a scrambled or shuffled game's moves to assign every
   // layer, so the finished layers, which it compiles, are a whole position.
   const finished = module.finishedLayers?.(sp, dealt, variationsOf(p)) as P;
-  if ("times" in start) return shuffled(start, p, finished, rules, sp, dealt, rng);
+  if ("times" in start) return shuffled(start, p, finished, { rules, sp, dealt }, rng);
   return scrambled(start, finished, rules, rng);
 }
 
@@ -1114,7 +1114,7 @@ function laidOut<
     const own = starts[(p.sizes?.[by] ?? from) - from];
     if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
     const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variationsOf(p));
-    return scatteredStart(own, play, p, rules, easier, sp, rng);
+    return scatteredStart(own, play, p, { rules, easier }, sp, rng);
   }
   if ("sprinkle" in start)
     return {

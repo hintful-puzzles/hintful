@@ -76,6 +76,12 @@ export const CLUE_STEPS: readonly ClueStep[] = [
   },
   (clues, cx) => firstKindEach(cx.deal, cx.p, clues),
   (clues, cx, { on, tier }) =>
-    oneKindEach(cx.module, cx.deal, on, clues, tier, aloneOn(cx.deal, cx.p), cx.rs) ??
-    drawRejected("fill: a part suits none of the kinds"),
+    oneKindEach(
+      cx.module,
+      cx.deal,
+      on,
+      clues,
+      { tier, only: aloneOn(cx.deal, cx.p) },
+      cx.rs,
+    ) ?? drawRejected("fill: a part suits none of the kinds"),
 ];

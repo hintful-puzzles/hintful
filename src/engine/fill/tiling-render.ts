@@ -248,8 +248,7 @@ function edgeRingBox(
  * apart without their color. */
 function drawEdgeRing(
   dr: GameDrawing,
-  a: Point,
-  b: Point,
+  [a, b]: readonly [Point, Point],
   line: boolean,
   ts: number,
   texts: readonly Rect[],
@@ -364,10 +363,13 @@ function drawHalos(
   g: Grid,
   ts: number,
   ui: FillFrame<unknown>["ui"],
-  ends: (e: number) => [Point, Point],
-  lined: (e: number) => boolean,
+  edges: {
+    readonly ends: (e: number) => [Point, Point];
+    readonly lined: (e: number) => boolean;
+  },
   cursorEdge: number,
 ): void {
+  const { ends, lined } = edges;
   const halo = 3 * lineThickness(ts);
   for (const e of lineRun(g, ui.hoverEdge ?? -1, lined))
     dr.drawLine(...ends(e), COL_CURSOR, halo);
@@ -558,7 +560,7 @@ function drawUnderNotes<C extends Clues<C>>(
   // The run of lines under the pointer and the edge the keyboard is at,
   // haloed under the edges so each edge's own color reads on top.
   const cursor = ui.cursor.visible ? (ui.dotCursor ?? null) : null;
-  drawHalos(dr, g, ts, ui, ends, lined, cursor?.edge ?? -1);
+  drawHalos(dr, g, ts, ui, { ends, lined }, cursor?.edge ?? -1);
   const marks = stepMarks(frame.hint);
   drawOutlines(dr, g, ts, marks);
   const options: DrawTextOptions = glyphFont(Math.floor(ts / 2));
@@ -602,7 +604,7 @@ function drawOverNotes<C extends Clues<C>>(
   // Over the edges, so what each ring holds reads on top of the edge's own
   // line.
   for (const { x: e, value } of marks.of("ring", ASKED_EDGE))
-    drawEdgeRing(dr, ...ends(e), isLineValue(play, value), ts, texts, canvas);
+    drawEdgeRing(dr, ends(e), isLineValue(play, value), ts, texts, canvas);
   drawCornerRings(dr, on, marks, placing?.corner?.[1] ?? null, texts, canvas);
   if (ringed >= 0)
     drawPairRing(dr, on, laid[ringed], ringThickness(ts), clearOfPair, canvas);
@@ -663,7 +665,7 @@ function drawCornerRings(
 ): void {
   if (mask === null) return;
   for (const { x: angle } of marks.of("ring", CORNER))
-    drawCornerRing(dr, on, angle, mask, ringThickness(on.ts), texts, canvas);
+    drawCornerRing(dr, on, { angle, mask }, ringThickness(on.ts), texts, canvas);
 }
 
 /** The dots, the cursor's under its own and larger than one. */

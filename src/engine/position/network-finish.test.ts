@@ -231,9 +231,7 @@ describe("slides to a finished board that holds like pieces", () => {
       on.rulesOf(s),
       on.spaceOf(s),
       { goal, stated: false },
-      s.board,
-      s.position,
-      s.slid,
+      s,
     );
 
   it("finish it, planned again after each, a click of an arrow each", () => {

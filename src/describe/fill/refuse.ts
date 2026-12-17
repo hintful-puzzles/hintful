@@ -68,22 +68,22 @@ export function keepsOf(
           );
   }
   return [
-    ...keepOf(json, env, measured, json.deal?.keep ?? null, "dealKeeps", "deal keep", [
-      "/** Whether the deal keeps a board of these clues and sizes at `tier`",
-      " * (`deal.keep`). */",
-    ]),
-    ...keepOf(
-      json,
-      env,
-      measured,
-      first ?? null,
-      "firstKeeps",
-      "deal sample first keep",
-      [
+    ...keepOf(json, env, measured, json.deal?.keep ?? null, {
+      name: "dealKeeps",
+      what: "deal keep",
+      doc: [
+        "/** Whether the deal keeps a board of these clues and sizes at `tier`",
+        " * (`deal.keep`). */",
+      ],
+    }),
+    ...keepOf(json, env, measured, first ?? null, {
+      name: "firstKeeps",
+      what: "deal sample first keep",
+      doc: [
         "/** Whether the build keeps first cells dealing these clues, of these",
         " * sizes, at `tier` (`deal.sample.first.keep`). */",
       ],
-    ),
+    }),
   ];
 }
 
@@ -92,9 +92,15 @@ function keepOf(
   env: Env,
   measured: (e: Expr) => Expr,
   keep: Keep | null,
-  name: string,
-  what: string,
-  doc: readonly string[],
+  {
+    name,
+    what,
+    doc,
+  }: {
+    readonly name: string;
+    readonly what: string;
+    readonly doc: readonly string[];
+  },
 ): string[] {
   if (keep === null) return [];
   const tiers = json.tiers ?? [];

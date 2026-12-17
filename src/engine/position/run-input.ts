@@ -42,7 +42,7 @@ export interface Run {
 const cellOf = (m: object, name: string): number =>
   (m as Readonly<Record<string, unknown>>)[name] as number;
 
-/** The moves of a run of `running` on `position`, the first dragging `from`
+/** The moves of a run of `running` on `on`'s board, the first dragging `from`
  * one square along `way`, each next one dragging the square the last reached,
  * at most `n` of them and only while each is legal. */
 export function runLine<
@@ -52,15 +52,17 @@ export function runLine<
 >(
   { runs, drag, behind }: RunningMove,
   rules: PositionRules<P, M, D>,
-  position: P,
-  board: { readonly w: number; readonly h: number },
+  on: {
+    readonly position: P;
+    readonly board: { readonly w: number; readonly h: number };
+  },
   from: number,
   way: Point,
   n: number,
 ): M[] {
-  const { w, h } = board;
+  const { w, h } = on.board;
   const line: M[] = [];
-  let p = position;
+  let p = on.position;
   let [x, y] = [from % w, Math.floor(from / w)];
   while (line.length < n) {
     const [bx, by] = [x - way.x, y - way.y];
@@ -116,7 +118,7 @@ function aimedRun<
   const [nx, ny] = [x + way.x, y + way.y];
   const ahead = nx >= 0 && ny >= 0 && nx < w && ny < h ? [ny * w + nx] : [];
   for (const from of [at, ...ahead]) {
-    const line = runLine(running, rules, s.position, s.board, from, way, n);
+    const line = runLine(running, rules, s, from, way, n);
     if (line.length > 0)
       return { at, from, onto: from + line.length * (way.y * w + way.x) };
   }
@@ -204,15 +206,7 @@ export function runInput<
         const dy = Math.floor(run.onto / w) - Math.floor(run.from / w);
         const n = Math.abs(dx) + Math.abs(dy);
         const way = { x: Math.sign(dx), y: Math.sign(dy) };
-        const line = runLine(
-          running,
-          rulesOf(s),
-          s.position,
-          s.board,
-          run.from,
-          way,
-          n,
-        );
+        const line = runLine(running, rulesOf(s), s, run.from, way, n);
         return line.length === 0 ? UI_UPDATE : asRun(line);
       }
       return inner.interpretMove(s, ui, ds, p, rawButton);

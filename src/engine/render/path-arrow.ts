@@ -23,17 +23,16 @@ import type { Point } from "../contract/types.ts";
 
 /**
  * A filled arrowhead with its tip at `tip`, pointing along the unit vector
- * `(ux, uy)`: `length` from its base to its tip, `width` across its base.
+ * `along`: `length` from its base to its tip, `width` across its base.
  */
 export function drawArrowHead(
   dr: GameDrawing,
   tip: Point,
-  ux: number,
-  uy: number,
-  length: number,
-  width: number,
+  along: Point,
+  { length, width }: { length: number; width: number },
   color: number,
 ): void {
+  const { x: ux, y: uy } = along;
   const base = { x: tip.x - ux * length, y: tip.y - uy * length };
   const half = width / 2;
   const side = (k: number): Point => ({
@@ -86,7 +85,8 @@ export function drawPathArrow(
     color,
     pathStrokeThickness(ts),
   );
-  drawArrowHead(dr, at(len - inset), ux, uy, length, pathHeadWidth(ts), color);
+  const head = { length, width: pathHeadWidth(ts) };
+  drawArrowHead(dr, at(len - inset), { x: ux, y: uy }, head, color);
 }
 
 /** The ring round a path's first square, centered at `center`: `color`

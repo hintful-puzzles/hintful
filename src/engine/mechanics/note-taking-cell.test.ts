@@ -283,7 +283,7 @@ describe("the picture", () => {
       [1, 1, 0],
       [1, 1, 1],
     ]);
-    drawCellBackground(rec, rect, highlight, WASH, BG, FLASH, LEAD);
+    drawCellBackground(rec, rect, highlight, WASH, BG, { flash: FLASH, lead: LEAD });
     return rec.ops;
   };
 

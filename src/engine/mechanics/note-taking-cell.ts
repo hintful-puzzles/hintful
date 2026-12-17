@@ -490,10 +490,10 @@ export function drawCellBackground(
   highlight: CellHighlight,
   wash: number,
   background: number,
-  flash: number = COL_FLASH,
-  flashLead: number = COL_FLASH_LEAD,
+  flashes: { flash: number; lead: number } = { flash: COL_FLASH, lead: COL_FLASH_LEAD },
 ): void {
-  dr.drawRect(rect, highlightFill(highlight, wash, background, flash, flashLead));
+  const { flash, lead } = flashes;
+  dr.drawRect(rect, highlightFill(highlight, wash, background, flash, lead));
   if (highlight !== HIGHLIGHT_NOTES) return;
   const { x, y } = rect;
   dr.drawPolygon(

@@ -306,12 +306,8 @@ function surfaceInk(f: number, setcol: number, empty: boolean): number {
 function tileRedraw(
   dr: GameDrawing,
   ds: FollowDrawState,
-  tx: number,
-  ty: number,
-  dir: number,
-  num: number,
-  f: number,
-  i: number,
+  { tx, ty, i }: { readonly tx: number; readonly ty: number; readonly i: number },
+  { dir, num, f }: { readonly dir: number; readonly num: number; readonly f: number },
 ): void {
   const ts = ds.tileSize;
   const n = ds.n;
@@ -477,6 +473,14 @@ function flagsOf(l: SquareLooks, i: number): number {
   return f;
 }
 
+/** The grid's frame: a pixel outside a board `w` by `h`. */
+const frameOf = (ts: number, w: number, h: number): Rect => ({
+  x: BORDER - 1,
+  y: BORDER - 1,
+  w: ts * w + 2,
+  h: ts * h + 2,
+});
+
 /** A board of chains drawn: the squares, the win's route over them, and the
  * arrow a drag carries. */
 export function followRender<C>(
@@ -502,8 +506,7 @@ export function followRender<C>(
     const nums = shown.chain ?? new Int32Array(n);
     const held = ui.followDrag ?? null;
 
-    if (ds.tiles.firstFrame())
-      drawRectOutline(dr, BORDER - 1, BORDER - 1, ts * w + 2, ts * h + 2, COL_GRID);
+    if (ds.tiles.firstFrame()) drawRectOutline(dr, frameOf(ts, w, h), COL_GRID);
 
     const wrong = new Set(mistakes?.map((m) => m.cell));
     const marks = stepMarks(hint);
@@ -530,12 +533,8 @@ export function followRender<C>(
         tileRedraw(
           dr,
           ds,
-          BORDER + x * ts,
-          BORDER + y * ts,
-          chains.arrow[i] - 1,
-          nums[i],
-          f,
-          i,
+          { tx: BORDER + x * ts, ty: BORDER + y * ts, i },
+          { dir: chains.arrow[i] - 1, num: nums[i], f },
         );
     }
 

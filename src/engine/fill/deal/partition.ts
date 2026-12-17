@@ -158,8 +158,7 @@ export function grownRound<C extends Clues<C>>(
           .filter((cells) => cells.some((c) => g[c] !== grow.value)),
       tooEasy: tier === 0 ? null : () => finishes(withParts(parts), tier - 1),
     }),
-    cx.rs,
-    cx.spent,
+    cx,
   );
   return parts === null ? null : { [grow.partition]: partitionOf(parts) };
 }

@@ -22,8 +22,7 @@ export const tally: FillSite = {
       dr,
       ts,
       { x: lay.coord(0, ts), y: lay.coord(b.h, ts) + ts, w: b.w },
-      counts,
-      found,
+      { counts, found },
       t.piece.painter,
       {
         piece: t.piece.slot,

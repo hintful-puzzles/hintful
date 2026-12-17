@@ -145,6 +145,20 @@ interface PositionLook {
   ): void;
 }
 
+/** What a look reads of its game besides what it draws, each `null` where
+ * the game has none. */
+interface LookParts {
+  readonly sliding: SlidingLines | null;
+  readonly network: PoweredNetwork<never, never> | null;
+  readonly blocks: TurningBlocks | null;
+  readonly waveSource: WaveSource | null;
+  readonly lost: (state: PositionState<Layers, unknown>) => boolean;
+  readonly rulesOn: RulesOn | null;
+  readonly picking: Picking | null;
+  readonly tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null;
+  readonly puts: PointsStepOf | null;
+}
+
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
  * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`;
  * as colors, whose win flash spreads from `waveSource`'s cell where there is
@@ -154,28 +168,20 @@ interface PositionLook {
  * lies as `tiledOf` says. */
 export function lookOf(
   draw: PositionDraw,
-  sliding: SlidingLines | null = null,
-  network?: PoweredNetwork<never, never>,
-  blocks: TurningBlocks | null = null,
-  waveSource: WaveSource | null = null,
-  lost: (state: PositionState<Layers, unknown>) => boolean = () => false,
-  rulesOn: RulesOn | null = null,
-  picking: Picking | null = null,
-  tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null = null,
-  puts: PointsStepOf | null = null,
+  parts: Partial<LookParts> = {},
 ): PositionLook {
-  const look = drawnLook(
-    draw,
-    sliding,
-    network ?? null,
-    blocks,
-    waveSource,
-    lost,
-    rulesOn,
-    picking,
-    tiledOf,
-    puts,
-  );
+  const look = drawnLook(draw, {
+    sliding: null,
+    network: null,
+    blocks: null,
+    waveSource: null,
+    lost: () => false,
+    rulesOn: null,
+    picking: null,
+    tiledOf: null,
+    puts: null,
+    ...parts,
+  });
   return {
     ...look,
     redraw: (dr, ds, frame) =>
@@ -246,15 +252,17 @@ function cellsLook(
 
 function drawnLook(
   draw: PositionDraw,
-  sliding: SlidingLines | null,
-  network: PoweredNetwork<never, never> | null,
-  blocks: TurningBlocks | null,
-  waveSource: WaveSource | null,
-  lost: (state: PositionState<Layers, unknown>) => boolean,
-  rulesOn: RulesOn | null,
-  picking: Picking | null,
-  tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null,
-  puts: PointsStepOf | null,
+  {
+    sliding,
+    network,
+    blocks,
+    waveSource,
+    lost,
+    rulesOn,
+    picking,
+    tiledOf,
+    puts,
+  }: LookParts,
 ): PositionLook {
   if ("tiling" in draw) return tilingLook(draw, tiledOf);
   if ("points" in draw) return pointsLook(draw, puts);
@@ -322,15 +330,7 @@ function drawnLook(
       colors: joinedColors,
       newDrawState: newJoinedDrawState,
       redraw: (dr, ds, frame) =>
-        redrawJoined(
-          draw.colors.layer,
-          draw.colors.empty ?? 0,
-          waveSource,
-          lost,
-          dr,
-          ds,
-          frame,
-        ),
+        redrawJoined(draw.colors, waveSource, lost, dr, ds, frame),
     };
   if ("colors" in draw)
     return {

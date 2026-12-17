@@ -108,7 +108,7 @@ function network<C extends Clues<C>>(
   grow: for (;;) {
     attempt();
     tiles.fill(0);
-    growSpanningTree(tiles, w, h, wraps, Math.floor(w / 2), Math.floor(h / 2), rs);
+    growSpanningTree(tiles, w, h, wraps, { x: w >> 1, y: h >> 1 }, rs);
     let before = Number.POSITIVE_INFINITY;
     for (;;) {
       const { board, all } = settle();

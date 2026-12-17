@@ -47,23 +47,24 @@ export function rewireStalled(
   wrapping: boolean,
   rs: RandomState,
 ): number {
+  const g: Wires = { w, h, tiles, wrapping };
   let n = 0;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       if (x + 1 < w && (tiles[y * w + x] ^ tiles[y * w + x + 1]) & SETTLED) {
         n++;
         if (tiles[y * w + x] & SETTLED) {
-          perturb(w, h, tiles, wrapping, rs, x + 1, y, L);
+          perturb(g, rs, { x: x + 1, y, direction: L });
         } else {
-          perturb(w, h, tiles, wrapping, rs, x, y, R);
+          perturb(g, rs, { x, y, direction: R });
         }
       }
       if (y + 1 < h && (tiles[y * w + x] ^ tiles[(y + 1) * w + x]) & SETTLED) {
         n++;
         if (tiles[y * w + x] & SETTLED) {
-          perturb(w, h, tiles, wrapping, rs, x, y + 1, U);
+          perturb(g, rs, { x, y: y + 1, direction: U });
         } else {
-          perturb(w, h, tiles, wrapping, rs, x, y, D);
+          perturb(g, rs, { x, y, direction: D });
         }
       }
     }
@@ -138,27 +139,16 @@ export function scrambleTurns(
 
 /**
  * Randomly perturb an ambiguous section to steer toward unique solvability —
- * an idiomatic port of `perturb` in net.c. We know the tile at
- * `(startx, starty)` is ambiguous and its neighbor in direction `startd` is
- * fully specified.
+ * an idiomatic port of `perturb` in net.c. We know the tile at `start` is
+ * ambiguous and its neighbor in `start`'s direction is fully specified.
  *
  * The technique: trace the perimeter of the ambiguous area; find a perimeter
  * edge we can newly join without making a cross either side; join it; find the
  * loop that join created; sever that loop at a random other point; and finally
  * lock the whole section so it isn't perturbed again this pass.
  */
-function perturb(
-  w: number,
-  h: number,
-  tiles: Uint8Array,
-  wrapping: boolean,
-  rs: RandomState,
-  startx: number,
-  starty: number,
-  startd: number,
-): void {
-  const g: Wires = { w, h, tiles, wrapping };
-  const perimeter = tracePerimeter(g, { x: startx, y: starty, direction: startd });
+function perturb(g: Wires, rs: RandomState, start: Xyd): void {
+  const perimeter = tracePerimeter(g, start);
   const joined = joinPerimeter(g, perimeter, rs);
   if (joined === null) return; // nothing we can do
   severLoop(g, joined, rs);

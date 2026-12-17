@@ -26,14 +26,17 @@ interface Sightline {
  * alone. `clues` holds the kind the sightlines pass through.
  */
 export function sightlinesLaid<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+  on: {
+    readonly module: DealtFillModule<C>;
+    readonly sp: GridSpace;
+    readonly p: FillParams;
+    readonly rs: RandomState;
+  },
   kinds: { readonly through: string; readonly ends: string },
   start: Int16Array,
-  sp: GridSpace,
   clues: C,
-  p: FillParams,
-  rs: RandomState,
 ): Int16Array {
+  const { module, sp, p, rs } = on;
   const { sightClue, sightlinesOpen } = module;
   if (sightClue === undefined || sightlinesOpen === undefined)
     throw new Error("deal: sightlines, and no clue they derive or cells they leave");

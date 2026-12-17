@@ -60,9 +60,8 @@ export function drawNumberedTile(
   ts: number,
   at: Point,
   tile: number,
-  face: number,
+  { face, ringed }: { face: number; ringed: boolean },
   inks: NumberedTileInks,
-  ringed: boolean,
 ): void {
   drawRaisedTile(dr, { ...at, w: ts, h: ts }, ts, face, inks.highlight, inks.lowlight);
   const { origin, options } = numberText(ts, at);

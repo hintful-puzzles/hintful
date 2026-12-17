@@ -57,13 +57,17 @@ describe("a board of turned pieces", () => {
     expect(Array.from(b.dealt.piece.valueAt)).toEqual([1, 4, 1, 1, 5, 1, 1, 4, 1]);
     const sizes = { w: 3, h: 3 };
     const sp = spaceOf(turning, b);
-    expect(encodeDesc(turning, turning.deal, sp, b.dealt, sizes)).toBe(DESC);
+    expect(encodeDesc(turning, turning.deal, sp, b.dealt, { squares: sizes })).toBe(
+      DESC,
+    );
     // A wrapping board writes walls on the sides round its edge too.
     const walled = "8vd41hf4174v";
     const w = load(params(1), walled);
     const wsp = spaceOf(turning, w);
     expect(wsp.edges.length).toBe(18);
-    expect(encodeDesc(turning, turning.deal, wsp, w.dealt, sizes)).toBe(walled);
+    expect(encodeDesc(turning, turning.deal, wsp, w.dealt, { squares: sizes })).toBe(
+      walled,
+    );
     // Each wall is a side no wire crosses, which no note changes.
     expect(w.values.filter((v) => v === NO_WIRE).length).toBe(3);
     expect(() => edit(w, { set: [side(w, 0, 1), WIRE] })).toThrow("fixed");

@@ -378,7 +378,7 @@ function paintSquare<C extends Clues<C>>(
     dr.drawRect({ x: at.x + 2, y: at.y + ts + 2, w: ts - 3, h: thick }, COL_INK);
   if (square.refused || square.here) {
     const color = square.refused ? COL_ERROR : COL_CURSOR;
-    drawThickRectOutline(dr, at.x, at.y, ts, ts, thick, color);
+    drawThickRectOutline(dr, { x: at.x, y: at.y, w: ts, h: ts }, thick, color);
   }
 }
 
@@ -417,7 +417,7 @@ function paintButton(pen: Pen, ready: boolean, here: boolean, at: Rect): void {
   const low = { x: center.x - (s >> 2), y: center.y + s - (s >> 2) };
   dr.drawLine(from, low, ink, thick);
   dr.drawLine(low, { x: center.x + s, y: center.y - s }, ink, thick);
-  if (here) drawThickRectOutline(dr, at.x, at.y, ts, ts, thick, COL_CURSOR);
+  if (here) drawThickRectOutline(dr, { ...at, w: ts, h: ts }, thick, COL_CURSOR);
 }
 
 /** A score's holes, in a row `w` squares wide: a dark peg for each value in

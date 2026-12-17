@@ -262,15 +262,13 @@ function breachRecord<C extends Clues<C>>(
 function drawErrorBar(dr: GameDrawing, ts: number, box: Rect): void {
   const thick = Math.floor(ts / 10);
   const margin = Math.floor(ts / 20);
-  drawThickRectOutline(
-    dr,
-    box.x + margin,
-    box.y + margin,
-    box.w - 2 * margin,
-    box.h - 2 * margin,
-    thick,
-    COL_ERROR,
-  );
+  const frame = {
+    x: box.x + margin,
+    y: box.y + margin,
+    w: box.w - 2 * margin,
+    h: box.h - 2 * margin,
+  };
+  drawThickRectOutline(dr, frame, thick, COL_ERROR);
 }
 
 /** The bars of a run through the cell and of the lines across it. A run's

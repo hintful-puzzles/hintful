@@ -198,8 +198,7 @@ function shuffleBlock(
   moves: readonly MoveBinders[],
   settings: readonly SettingOut[],
   turning: Turning | null,
-  env: Env,
-  bare: Env,
+  { env, bare }: { readonly env: Env; readonly bare: Env },
 ): string[] {
   const { json } = applied;
   const { times, unset, only = {} } = shuffle as NonNullable<DealJson["shuffle"]>;
@@ -952,7 +951,7 @@ export function positionDealBlock(
     if (deal.scramble !== undefined)
       return scrambleBlock(applied, deal.scramble, moves);
     if (deal.shuffle !== undefined)
-      return shuffleBlock(applied, deal, moves, settings, turning, env, bare);
+      return shuffleBlock(applied, deal, moves, settings, turning, { env, bare });
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
     if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);

@@ -120,16 +120,14 @@ function turnedPoint(
  * the lit wires and the wires in error are overlaid polygons.
  */
 function drawWires(
-  dr: GameDrawing,
-  cx: number,
-  cy: number,
-  radius: number,
-  tile: number,
+  t: TileAt,
+  turned: { readonly radius: number; readonly matrix: readonly number[] },
   bitmap: number,
   color: number,
   halfwidth: number,
-  matrix: readonly number[],
 ): void {
+  const { dr, cx, cy, tile } = t;
+  const { radius, matrix } = turned;
   const points: Point[] = [];
   const at = (ix: number, iy: number) => {
     points.push(turnedPoint(matrix, cx, cy, ix, iy));
@@ -182,13 +180,12 @@ interface TileAt {
 export function drawTile(
   dr: GameDrawing,
   ds: TurnedDrawState,
-  x: number,
-  y: number,
+  at: Point,
   tile: number,
   notes: number,
   angle: number,
 ): void {
-  const t = tileAt(dr, ds, { x, y }, tile, notes);
+  const t = tileAt(dr, ds, at, tile, notes);
   const clip = tileClip(t);
   dr.clip(clip);
   dr.drawRect(clip, t.bg);
@@ -274,7 +271,7 @@ function drawInsetRings({ dr, tile, notes, ts, lt, tx, ty, bg }: TileAt): void {
 
 /** The tile's wires and its end, turned by `angle` where it is turning. */
 function drawTurned(t: TileAt, angle: number): void {
-  const { dr, tile, lt, wireHalf } = t;
+  const { tile, lt, wireHalf } = t;
   // The win flash lights the lit wires and leaves the tile, as a track
   // lights (owner, 2026-11-12). A lit wire is the body's yellow already, so a
   // flashed one is wider as well, and the band shows under either tone.
@@ -295,12 +292,13 @@ function drawTurned(t: TileAt, angle: number): void {
 
   // Wires: the ink of a plain wire and the rim of a lit or looped one, then
   // those two in their colors.
-  const { cx, cy, liveRim } = t;
-  drawWires(dr, cx, cy, radius, tile, 0x2, COL_WIRE, wireHalf, matrix);
-  drawWires(dr, cx, cy, radius, tile, 0xc, COL_WIRE, liveRim + swell, matrix);
+  const { liveRim } = t;
+  const turned = { radius, matrix };
+  drawWires(t, turned, 0x2, COL_WIRE, wireHalf);
+  drawWires(t, turned, 0xc, COL_WIRE, liveRim + swell);
   const litColor = flash < 0 ? COL_POWERED : flash;
-  drawWires(dr, cx, cy, radius, tile, 0x4, litColor, wireHalf + swell, matrix);
-  drawWires(dr, cx, cy, radius, tile, 0x8, COL_ERROR, wireHalf, matrix);
+  drawWires(t, turned, 0x4, litColor, wireHalf + swell);
+  drawWires(t, turned, 0x8, COL_ERROR, wireHalf);
   drawEnd(t, matrix, litColor);
 }
 

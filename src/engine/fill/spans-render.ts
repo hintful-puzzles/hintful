@@ -476,7 +476,8 @@ function drawOpen<C extends Clues<C>>(
     { look: down, across: false },
   ].sort((p, q) => (p.look?.count ?? 0) - (q.look?.count ?? 0));
   for (const { look, across: flat } of both)
-    if (look !== null) drawLineLook(dr, ts, ox, oy, ts, flat, look, true);
+    if (look !== null)
+      drawLineLook(dr, ts, { x: ox, y: oy, len: ts, across: flat }, look, true);
   around.forEach((island, k) => {
     if (island === null) return;
     const [dx, dy] = WAYS[k];
@@ -512,7 +513,7 @@ function drawOpen<C extends Clues<C>>(
             bars: patched ? 0 : look.count,
           });
         }
-        drawAdded(dr, ts, ox, oy, flat, look, ink);
+        drawAdded(dr, ts, { x: ox, y: oy, across: flat }, look, ink);
       },
     });
   }
@@ -564,16 +565,9 @@ function drawIslandSquare<C extends Clues<C>>(
     if (look === null) return;
     const [dx, dy] = WAYS[k];
     const flat = dy === 0;
-    drawLineLook(
-      dr,
-      ts,
-      dx > 0 ? ox + ts - half : ox,
-      dy > 0 ? oy + ts - half : oy,
-      half,
-      flat,
-      look,
-      false,
-    );
+    const x = dx > 0 ? ox + ts - half : ox;
+    const y = dy > 0 ? oy + ts - half : oy;
+    drawLineLook(dr, ts, { x, y, len: half, across: flat }, look, false);
   });
   drawIsland(dr, ts, ox + half, oy + half, own, true);
 }

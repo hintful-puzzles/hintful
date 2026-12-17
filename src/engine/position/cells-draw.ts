@@ -29,7 +29,7 @@ import {
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point } from "../contract/types.ts";
+import type { Color, Point, Rect } from "../contract/types.ts";
 import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
@@ -189,21 +189,35 @@ function drawPushes(dr: GameDrawing, ts: number, middle: Point, flags: number): 
   }
 }
 
+/** What a square shows at rest: what stands on it, over its ground. */
+interface Resting {
+  readonly paints: readonly Paint[];
+  readonly flags: number;
+  readonly ground: number;
+}
+
+/** What is on its way across a square. */
+interface Passing {
+  /** A pushed piece on its way across this square, if one is. */
+  readonly piece: Sprite | null;
+  /** Where the traveling token's middle is from this square's, in pixels. */
+  readonly travel: Point | null;
+  /** The run a drag aims across this square, if it does: the arrow from
+   * the middle of the square it drags to the one it ends on, and whether
+   * this is that square, which shows an outline where the piece will be. */
+  readonly run: {
+    readonly from: Point;
+    readonly to: Point;
+    readonly ends: boolean;
+  } | null;
+}
+
 function drawCell(
   dr: GameDrawing,
   at: Point,
   ts: number,
-  paints: readonly Paint[],
-  flags: number,
-  ground: number,
-  /** A pushed piece on its way across this square, if one is. */
-  piece: Sprite | null,
-  /** Where the traveling token's middle is from this square's, in pixels. */
-  travel: Point | null,
-  /** The run a drag aims across this square, if it does: the arrow from
-   * the middle of the square it drags to the one it ends on, and whether
-   * this is that square, which shows an outline where the piece will be. */
-  run: { readonly from: Point; readonly to: Point; readonly ends: boolean } | null,
+  { paints, flags, ground }: Resting,
+  { piece, travel, run }: Passing,
 ): void {
   const { x, y } = at;
   const face = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
@@ -253,13 +267,13 @@ function drawCell(
     drawToken(
       dr,
       ts,
-      x,
-      y,
+      at,
       lost,
       ((flags >> AIM_SHIFT) & 15) - 1,
       (flags & HINTED) !== 0,
     );
-  else if (travel !== null) drawToken(dr, ts, x + travel.x, y + travel.y, false, -1);
+  else if (travel !== null)
+    drawToken(dr, ts, { x: x + travel.x, y: y + travel.y }, false, -1);
   if (run !== null) {
     drawMoveArrow(dr, ts, run.from, run.to, COL_AIM);
     // Three nested squares, a line that reads, where the piece will stand:
@@ -267,17 +281,15 @@ function drawCell(
     const r = Math.floor((ts * 2) / 7);
     if (run.ends)
       for (let k = 0; k < 3; k++)
-        drawRectOutline(
-          dr,
-          x + half - r - k,
-          y + half - r - k,
-          2 * (r + k) + 1,
-          2 * (r + k) + 1,
-          COL_AIM,
-        );
+        drawRectOutline(dr, squareRound(x + half, y + half, r + k), COL_AIM);
   }
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
+}
+
+/** The pixels `r` out from `(cx, cy)` on every side, as a box. */
+function squareRound(cx: number, cy: number, r: number): Rect {
+  return { x: cx - r, y: cy - r, w: 2 * r + 1, h: 2 * r + 1 };
 }
 
 /** One layer's painter on the square at `at`, whose floor is `ground`. */
@@ -357,8 +369,7 @@ function drawPaint(
 function drawToken(
   dr: GameDrawing,
   ts: number,
-  x: number,
-  y: number,
+  { x, y }: Point,
   lost: boolean,
   aim: number,
   hinted = false,
@@ -893,19 +904,20 @@ export function redrawCells<P extends Layers, B, M>(
       )
     )
       continue;
-    drawCell(
-      dr,
-      { x: b + x * ts, y: b + y * ts },
-      ts,
-      paints[c],
+    const resting = {
+      paints: paints[c],
       flags,
-      tone ? winSlot(tone) : COL_FLOOR,
-      pushed === null || piece === null ? null : { paints: piece.paints, at: pushed },
-      ball,
-      aimed === null
-        ? null
-        : { from: middle(aimed.from), to: middle(aimed.onto), ends: c === aimed.onto },
-    );
+      ground: tone ? winSlot(tone) : COL_FLOOR,
+    };
+    drawCell(dr, { x: b + x * ts, y: b + y * ts }, ts, resting, {
+      piece: pushed && piece && { paints: piece.paints, at: pushed },
+      travel: ball,
+      run: aimed && {
+        from: middle(aimed.from),
+        to: middle(aimed.onto),
+        ends: c === aimed.onto,
+      },
+    });
   }
 }
 

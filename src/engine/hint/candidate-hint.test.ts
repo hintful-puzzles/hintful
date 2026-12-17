@@ -184,7 +184,8 @@ describe("regionDuplicateMarks", () => {
     // empty no-note. Only cells 1 and 3 should be struck.
     const grid = [2, 0, 0, 0, 0, 0, 0, 0, 0];
     const pencil = [0, bits(2), bits(1), bits(2, 3), 0, 0, 0, 0, 0];
-    const marks = regionDuplicateMarks(grid, pencil, 0, 0, 2, 3, rr(3)(0, 2));
+    const placed = { x: 0, y: 0, n: 2 };
+    const marks = regionDuplicateMarks({ grid, pencil, w: 3 }, placed, rr(3)(0, 2));
     expect(new Set(marks.map((m) => `${m.x},${m.y},${m.n}`))).toEqual(
       new Set(["1,0,2", "0,1,2"]),
     );
@@ -195,14 +196,18 @@ describe("regionDuplicateMarks", () => {
     // it does; it must be marked once, not twice.
     const grid = [3, 0, 0, 0];
     const pencil = [0, bits(3), 0, 0];
-    const marks = regionDuplicateMarks(grid, pencil, 0, 0, 3, 2, [0, 1, 1, 0]);
+    const placed = { x: 0, y: 0, n: 3 };
+    const marks = regionDuplicateMarks({ grid, pencil, w: 2 }, placed, [0, 1, 1, 0]);
     expect(marks).toEqual([{ x: 1, y: 0, n: 3 }]);
   });
 
   it("never marks the home cell and returns [] when nothing is live", () => {
     const grid = [1, 2, 0, 0];
     const pencil = [0, 0, bits(2), 0];
-    expect(regionDuplicateMarks(grid, pencil, 0, 0, 1, 2, rr(2)(0, 1))).toEqual([]);
+    const placed = { x: 0, y: 0, n: 1 };
+    expect(regionDuplicateMarks({ grid, pencil, w: 2 }, placed, rr(2)(0, 1))).toEqual(
+      [],
+    );
   });
 
   it("never marks the home cell even when it is still empty and notes the value", () => {
@@ -212,7 +217,8 @@ describe("regionDuplicateMarks", () => {
     // (0,0) empty and noting 1, with 1 as the value being placed there.
     const grid = [0, 0, 0, 0];
     const pencil = [bits(1), bits(1), 0, 0];
-    expect(regionDuplicateMarks(grid, pencil, 0, 0, 1, 2, rr(2)(0, 1))).toEqual([
+    const placed = { x: 0, y: 0, n: 1 };
+    expect(regionDuplicateMarks({ grid, pencil, w: 2 }, placed, rr(2)(0, 1))).toEqual([
       { x: 1, y: 0, n: 1 },
     ]);
   });
@@ -724,9 +730,7 @@ describe("lazyPopulate", () => {
     const steps: HintStep<CandidateMove, CandidateHighlights>[] = [];
     const pop = lazyPopulate<CandidateMove, CandidateHighlights>(
       state,
-      wGrid,
-      wPen,
-      w,
+      { grid: wGrid, pencil: wPen, w },
       steps,
       "fill them in",
     );
@@ -788,7 +792,7 @@ describe("emitObviousCleanStep", () => {
 
   it("pushes one strike step and applies its marks to the working notes", () => {
     const { grid, pencil, steps } = openBoard();
-    expect(emitObviousCleanStep(steps, grid, pencil, 2, rr(2), easy)).toBe(true);
+    expect(emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy)).toBe(true);
     expect(steps).toHaveLength(1);
     expect(steps[0].move).toEqual({
       type: "pencilStrike",
@@ -808,20 +812,20 @@ describe("emitObviousCleanStep", () => {
     steps.push(
       populateStep<CandidateMove, CandidateHighlights>({ type: "pencilAll" }, "fill"),
     );
-    emitObviousCleanStep(steps, grid, pencil, 2, rr(2), easy);
+    emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy);
     expect(steps[1].continuesPrevious).toBe(true);
   });
 
   it("stands alone when the board was already populated", () => {
     const { grid, pencil, steps } = openBoard();
-    emitObviousCleanStep(steps, grid, pencil, 2, rr(2), easy);
+    emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy);
     expect(steps[0].continuesPrevious).toBe(false);
   });
 
   it("continues a populate fill and nothing else", () => {
     const { grid, pencil, steps } = openBoard();
     steps.push(step({ type: "set", x: 0, y: 0, n: 1, pencil: false }));
-    emitObviousCleanStep(steps, grid, pencil, 2, rr(2), easy);
+    emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy);
     expect(steps[1].continuesPrevious).toBe(false);
   });
 
@@ -829,7 +833,9 @@ describe("emitObviousCleanStep", () => {
     const grid = Int8Array.from([1, 0, 0, 2]);
     const pencil = Int32Array.from([0, bits(2), bits(1), 0]);
     const steps: HintStep<CandidateMove, CandidateHighlights>[] = [];
-    expect(emitObviousCleanStep(steps, grid, pencil, 2, rr(2), easy)).toBe(false);
+    expect(emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy)).toBe(
+      false,
+    );
     expect(steps).toEqual([]);
   });
 });
@@ -921,7 +927,7 @@ describe("a game's own move dialect", () => {
     const steps: HintStep<DialectMove, CandidateHighlights>[] = [
       populateStep<DialectMove, CandidateHighlights>({ kind: "fillAll" }, "fill"),
     ];
-    emitObviousCleanStep(steps, grid, pencil, 2, rr(2), easy, {
+    emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy, {
       enc: { bit: bitFrom1 },
       adapter: dialect,
     });

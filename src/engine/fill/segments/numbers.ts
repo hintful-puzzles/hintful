@@ -78,7 +78,7 @@ const runsOfSeg = (
   deal: FillDeal,
   sp: Parameters<typeof runsOf>[1],
   values: number,
-) => runsOf(deal, sp, seg.numbers, values, seg.byValue === true, seg.order, seg.sides);
+) => runsOf(deal, sp, seg.numbers, values, seg);
 
 /** The runs' values a character each (`NumbersSegment.alphabet`). */
 function alphabetEncoded(

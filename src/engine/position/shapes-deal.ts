@@ -138,11 +138,12 @@ function update(
   grid: Int32Array,
   w: number,
   h: number,
-  x: number,
-  y: number,
+  at: number,
   { piece, off }: Values,
   moves: SortedMultiset<Undo>,
 ): void {
+  const x = at % w;
+  const y = (at - x) / w;
   for (const [dx, dy] of DIRECTIONS) {
     for (let pos = 0; pos < 3; pos++) {
       const mx = x - pos * dx;
@@ -178,7 +179,7 @@ function undoJumps(
   const moves = new SortedMultiset<Undo>(byCost);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
-      if (grid[y * w + x] === piece) update(grid, w, h, x, y, values, moves);
+      if (grid[y * w + x] === piece) update(grid, w, h, y * w + x, values, moves);
 
   for (let n = 0; ; n++) {
     // The cheapest on offer, the dearest only early on. The set is cheapest
@@ -194,6 +195,6 @@ function undoJumps(
     grid[(m.y + m.dy) * w + (m.x + m.dx)] = piece;
     grid[(m.y + 2 * m.dy) * w + (m.x + 2 * m.dx)] = piece;
     for (let i = 0; i <= 2; i++)
-      update(grid, w, h, m.x + i * m.dx, m.y + i * m.dy, values, moves);
+      update(grid, w, h, (m.y + i * m.dy) * w + m.x + i * m.dx, values, moves);
   }
 }

@@ -44,20 +44,17 @@ export function newStateOf<C extends Clues<C> & object>(
     const grown = module.growBy?.(sp, sizes) ?? null;
     const given = givenOf(deal, p) as C;
     const { clues, held, first, undealt, counts } = descValue(
-      decodeDesc<C>(
-        deal,
-        sp,
-        module.clueMax,
-        tiled?.clues ?? desc,
+      decodeDesc<C>(deal, sp, module.clueMax, tiled?.clues ?? desc, {
         grown,
-        variationsOf(p),
-        perValuesOf(module, sp, given),
+        variations: variationsOf(p),
+        values: perValuesOf(module, sp, given),
         sizes,
-        glyphsIn(module, sp, given),
-        deal.parts === undefined && play.turns === undefined
-          ? null
-          : { w: p.w, h: p.h },
-      ),
+        glyphs: glyphsIn(module, sp, given),
+        squares:
+          deal.parts === undefined && play.turns === undefined
+            ? null
+            : { w: p.w, h: p.h },
+      }),
     );
     const rows = rowsOf(module);
     const board = newBoard<C>(

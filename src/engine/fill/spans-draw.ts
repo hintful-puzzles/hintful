@@ -149,18 +149,22 @@ function drawCrosses(
   }
 }
 
-/** Draws the board's own bars, crosses or bevel along a stretch of `len` from
- * `(x, y)`, running across or down. */
+/** A stretch of a line from `(x, y)`, running across or down. */
+interface Run {
+  readonly x: number;
+  readonly y: number;
+  readonly across: boolean;
+}
+
+/** Draws the board's own bars, crosses or bevel along the stretch `run`. */
 export function drawLineLook(
   dr: GameDrawing,
   ts: number,
-  x: number,
-  y: number,
-  len: number,
-  across: boolean,
+  run: Run & { readonly len: number },
   look: LineLook,
   crosses: boolean,
 ): void {
+  const { x, y, len, across } = run;
   if (look.crossed) {
     if (crosses) drawCrosses(dr, ts, x, y, across, look.color);
     return;
@@ -183,12 +187,11 @@ export function drawLineLook(
 export function drawAdded(
   dr: GameDrawing,
   ts: number,
-  x: number,
-  y: number,
-  across: boolean,
+  run: Run,
   look: LineLook,
   ink: number,
 ): void {
+  const { x, y, across } = run;
   if (look.asks === 0) drawCrosses(dr, ts, x, y, across, ink);
   const added = look.adds - look.count;
   if (look.adds === 0 || added <= 0) return;

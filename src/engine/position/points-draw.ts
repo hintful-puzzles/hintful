@@ -289,8 +289,7 @@ export function redrawPoints<P extends Layers, B, M>(
     dr,
     ts,
     size,
-    middles,
-    numbered,
+    { middles, numbered },
     hint ?? frame.deadEnd,
     hint === undefined ? null : stepOf(hint),
   );
@@ -357,7 +356,8 @@ function drawPoint(
 function drawBoard(dr: GameDrawing, size: number): void {
   dr.drawRect({ x: 0, y: 0, w: size, h: size }, COL_PLAY_AREA);
   const side = size - 2 * FRAME_INSET;
-  drawRectOutline(dr, FRAME_INSET, FRAME_INSET, side, side, POINTS_COL_OUTLINE);
+  const frame = { x: FRAME_INSET, y: FRAME_INSET, w: side, h: side };
+  drawRectOutline(dr, frame, POINTS_COL_OUTLINE);
 }
 
 /** A ring round each crossing a step clears and each point a callout names,
@@ -367,8 +367,10 @@ function drawMarks(
   dr: GameDrawing,
   ts: number,
   size: number,
-  middles: readonly Point[],
-  numbered: boolean,
+  {
+    middles,
+    numbered,
+  }: { readonly middles: readonly Point[]; readonly numbered: boolean },
   step: Parameters<typeof stepMarks>[0],
   made: PointsStep | null,
 ): void {

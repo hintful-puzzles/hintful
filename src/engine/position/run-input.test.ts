@@ -154,15 +154,9 @@ describe("a run's moves", () => {
     const rules = walking.rules(describedSpace(walking.units, 6, 4), {}, []);
     const east = { x: 1, y: 0 };
     const pushes = (n: number) =>
-      runLine(
-        { runs: "push", drag: "o", behind: "s" },
-        rules,
-        s.position,
-        s.board,
-        8,
-        east,
-        n,
-      ).map((m) => (m as unknown as { o: number }).o);
+      runLine({ runs: "push", drag: "o", behind: "s" }, rules, s, 8, east, n).map(
+        (m) => (m as unknown as { o: number }).o,
+      );
     expect(pushes(1)).toEqual([8]);
     expect(pushes(9)).toEqual([8, 9]);
     // West, the man would stand on the crate's far side, where he can.
@@ -170,8 +164,7 @@ describe("a run's moves", () => {
       runLine(
         { runs: "push", drag: "o", behind: "s" },
         rules,
-        s.position,
-        s.board,
+        s,
         8,
         { x: -1, y: 0 },
         9,

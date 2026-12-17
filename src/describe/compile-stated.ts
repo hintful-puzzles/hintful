@@ -76,14 +76,20 @@ export function checkStated(
     words?: readonly string[];
   }[],
   factSorts: ReadonlyMap<string, Sort> | null,
-  units: ReadonlySet<string> = new Set(),
-  /** A planner's step that decides elements of several sorts names one of
-   * them in each ring reference, as a role of several sorts does. */
-  ringSorts: readonly string[] | null = null,
-  /** On a board that draws its values as numerals, the technique's binders,
-   * whose `let`s a term may name; `null` on any other, whose terms said
-   * plainly are said in digits. */
-  binders: readonly Binder[] | null = null,
+  {
+    units = new Set(),
+    ringSorts = null,
+    binders = null,
+  }: {
+    readonly units?: ReadonlySet<string>;
+    /** A planner's step that decides elements of several sorts names one of
+     * them in each ring reference, as a role of several sorts does. */
+    readonly ringSorts?: readonly string[] | null;
+    /** On a board that draws its values as numerals, the technique's binders,
+     * whose `let`s a term may name; `null` on any other, whose terms said
+     * plainly are said in digits. */
+    readonly binders?: readonly Binder[] | null;
+  } = {},
 ): void {
   // A clause reads a lexicon word before a term, so a term of that name would
   // silently never be said.
@@ -437,14 +443,10 @@ function checkStep(step: Step): void {
       },
     ],
   };
-  checkStated(
-    step.id,
-    says,
-    [{ sorts }],
-    null,
+  checkStated(step.id, says, [{ sorts }], null, {
     units,
-    typeof step.ring === "string" ? null : step.ring,
-  );
+    ringSorts: typeof step.ring === "string" ? null : step.ring,
+  });
   for (const [i, w] of step.words.entries())
     if (w.when !== null) stepWhen(step, w.when, `wording ${i} when`);
 }

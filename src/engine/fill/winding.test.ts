@@ -99,16 +99,10 @@ function boardOf(p: Shaped, desc: string) {
   const sp = paramSpaceOf(stepping, p);
   const variations = p.variations ?? [];
   const read = descValue(
-    decodeDesc<stepping.Dealt>(
-      stepping.deal,
-      sp,
-      stepping.clueMax,
-      desc,
-      null,
+    decodeDesc<stepping.Dealt>(stepping.deal, sp, stepping.clueMax, desc, {
       variations,
-      0,
-      p.sizes,
-    ),
+      sizes: p.sizes,
+    }),
   ).clues;
   return newBoard(stepping, sp.w, sp.h, { ...read, ...p.sizes }, variations);
 }

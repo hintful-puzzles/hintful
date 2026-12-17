@@ -790,16 +790,20 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   /** Begin play on `initial`, the state `desc` builds under `params`, in
    * place of the board `left`, which joins the boards `prior` kept behind it.
-   * `serial` is given where the board has been in play before. */
+   * `place` is given where the board has been in play before, with the serial
+   * it had then. */
   private startFrom(
     params: Params,
     desc: string,
     initial: State,
     left: BoardLeft | null,
     aux?: string,
-    serial: number = this.boards + 1,
-    prior: readonly BoardLeft[] = this.before,
+    place: { serial: number; prior: readonly BoardLeft[] } = {
+      serial: this.boards + 1,
+      prior: this.before,
+    },
   ): void {
+    const { serial, prior } = place;
     this.serial = serial;
     this.boards = Math.max(this.boards, serial);
     this.boardParams = params;
@@ -2450,8 +2454,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         this.stateZero(params, stateDesc, loaded),
         left,
         undefined,
-        serial,
-        prior,
+        { serial, prior },
       );
       let run = 0;
       env.moves.forEach((raw, at) => {
@@ -2475,8 +2478,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         this.game.newState(this.chosen.params, stateDesc),
         left,
         undefined,
-        serial,
-        prior,
+        { serial, prior },
       );
       return `Could not restore this saved game: ${(e as Error).message}`;
     } finally {

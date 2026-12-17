@@ -228,9 +228,7 @@ function stepGesture<C extends Clues<C> & object, D extends Tiled>(
       keepTrack: played.keepTrack,
       settled: (s, e) => s.values[e] === wanted.get(e),
     },
-    b,
-    ui,
-    ds,
+    { state: b, ui, ds },
     // A board of buttons keeps no notes, so its steps are the fill walk's.
     played.step as HintStep<FillMove, FiringFillHint, string>,
     [...wanted.keys()].filter((e) => b.values[e] !== wanted.get(e)),

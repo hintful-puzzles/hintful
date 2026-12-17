@@ -233,12 +233,10 @@ function drawSquare(
   for (const [edge, r] of lines) if (edges & edge) dr.drawRect(r, COL_BOUND);
   if (cursor) {
     const inset = Math.floor(ts / 8);
+    const side = ts - 2 * inset;
     drawRectOutline(
       dr,
-      x + inset,
-      y + inset,
-      ts - 2 * inset,
-      ts - 2 * inset,
+      { x: x + inset, y: y + inset, w: side, h: side },
       COL_ON_SQUARE,
     );
   }

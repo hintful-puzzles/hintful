@@ -124,7 +124,8 @@ export function grownTree(
   const wraps = wrapsOf(p.sizes, tree);
   const source = tree.source(sp);
   const tiles = new Uint8Array(w * h);
-  growSpanningTree(tiles, w, h, wraps, source % w, Math.floor(source / w), rng);
+  const center = { x: source % w, y: Math.floor(source / w) };
+  growSpanningTree(tiles, w, h, wraps, center, rng);
   const barriers = new Uint8Array(w * h);
   const bare = collectBarrierCandidates(tiles, w, h, wraps);
   placeBarriers(barriers, bare, w, h, dealValue(p, tree.barriers, 0), rng);

@@ -63,6 +63,7 @@ export class TileCache {
    * because this runs for every tile of every frame and a rest array is an
    * allocation each time.
    */
+  // biome-ignore lint/complexity/useMaxParams: one parameter a word of the key; a record or a rest array would allocate for every tile of every frame.
   changed(
     i: number,
     key: number,

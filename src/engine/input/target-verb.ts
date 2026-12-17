@@ -466,8 +466,8 @@ const slotOf = (button: number): VerbButton | null =>
       : null;
 
 /**
- * Open a drag on `target`, pressed with `button` at `at`: for a game whose own
- * arm takes the press. `applied` says whether the press has already made the
+ * Open a drag on `target`, pressed with `press.button` at `press.at`: for a
+ * game whose own arm takes the press. `press.applied` says whether the press has already made the
  * verb's move there; where it has not (the click acts on the release), the
  * drag makes it when it reaches a second target. Ends any drag still open,
  * and opens none where the game declares no sweep for the button.
@@ -477,10 +477,13 @@ export function beginSweep<S, U extends object, D, T, M>(
   state: S,
   ui: U,
   target: T,
-  button: number,
-  at: Point,
-  applied: boolean,
+  press: {
+    readonly button: number;
+    readonly at: Point;
+    readonly applied: boolean;
+  },
 ): void {
+  const { button, at, applied } = press;
   sweeps.delete(ui);
   const slot = slotOf(button);
   const sweep = verbs.sweep;
@@ -720,7 +723,7 @@ export function interpretTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
     const made = pressed.apply(state, target, ui);
     // A drag carries on from a press that marked something.
     if (made !== null && made !== UI_UPDATE)
-      beginSweep(verbs, state, ui, target, button, p, true);
+      beginSweep(verbs, state, ui, target, { button, at: p, applied: true });
     else sweeps.delete(ui);
     return made ?? (wasShown ? UI_UPDATE : null);
   }
@@ -768,6 +771,13 @@ export function playedByTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
   };
 }
 
+/** A board as a gesture is made on it: what a geometry places a target by. */
+export interface GestureBoard<S, U, D> {
+  readonly state: S;
+  readonly ui: U;
+  readonly ds: D;
+}
+
 /**
  * The gesture that applies a button's verb at each of `targets`, `times`
  * presses apiece: what a hint step of a target-verb game asks the pointer for
@@ -776,9 +786,7 @@ export function playedByTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
  */
 export function verbGesture<S, U, D, T, M>(
   verbs: Verbs<S, U, D, T, M>,
-  state: S,
-  ds: D,
-  ui: U,
+  { state, ds, ui }: GestureBoard<S, U, D>,
   targets: readonly T[],
   button: VerbButton = "primary",
   times = 1,
@@ -823,9 +831,7 @@ export function verbClicks<S, U, D, T, M, H>(
     /** Whether `target` is already as the step wants it on `state`. */
     readonly settled?: (state: S, target: T) => boolean;
   },
-  state: S,
-  ui: U,
-  ds: D,
+  { state, ui, ds }: GestureBoard<S, U, D>,
   step: HintStep<M, H>,
   targets: readonly T[],
 ): PointerAction[] {
@@ -901,9 +907,7 @@ export function hintGesture<S, U, D, M, H>(
   return verbClicks(
     game.targetVerbs,
     { executeMove: game.executeMove, keepTrack: hint.keepTrack },
-    state,
-    ui,
-    ds,
+    { state, ui, ds },
     step,
     hint.targets(state, step.move, step),
   );
@@ -920,16 +924,15 @@ export function hintGesture<S, U, D, M, H>(
 export function routeGesture<S, U, D, T, M>(
   verbs: Verbs<S, U, D, T, M>,
   verb: KeyOnlyVerb<S, U, T, M>,
-  state: S,
-  ds: D,
-  ui: U,
+  board: GestureBoard<S, U, D>,
   targets: readonly T[],
   options: { notesOn?: boolean; where?: (at: Point) => Point } = {},
 ): PointerAction[] {
+  const { state, ds, ui } = board;
   const route = verb.pointer;
   switch (route.kind) {
     case "repeat":
-      return verbGesture(verbs, state, ds, ui, targets, route.button, route.times);
+      return verbGesture(verbs, board, targets, route.button, route.times);
     case "cycle":
       throw new Error(`a cycle route has no fixed press count (${verb.does})`);
     case "notes": {

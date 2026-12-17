@@ -13,7 +13,7 @@ This change is done when every task below is checked; the session that checks 7.
 - [x] 2.1 `tidy-after-the-restructuring` archived (fc8bb0069)
 - [ ] 2.2 `checks-catch-stale-references` archived
 - [ ] 2.3 `capability-fan-in` archived
-- [ ] 2.4 `ratchet-cognitive-complexity` archived
+- [x] 2.4 `ratchet-cognitive-complexity` archived
 
 ## 3. The engine's structure
 

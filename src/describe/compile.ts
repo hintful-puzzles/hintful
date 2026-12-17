@@ -1119,25 +1119,24 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
   const waits = clueMeanings
     .filter((m) => probed.includes(m.kind))
     .flatMap((m) => waitsCheck(m.kind, m.means, m.sorts, { ...env, answer: null }));
+  const parsed = statements.map((r) => ({
+    name: r.name,
+    expr: parse(r.src),
+    on: r.on,
+    labels:
+      json.breaches?.[r.name]?.map((l) => ({
+        at: parse(l.at),
+        place: l.place,
+        says: labelText(l.says),
+      })) ?? null,
+  }));
   const check = violationCheck(
-    statements.map((r) => ({
-      name: r.name,
-      expr: parse(r.src),
-      on: r.on,
-      labels:
-        json.breaches?.[r.name]?.map((l) => ({
-          at: parse(l.at),
-          place: l.place,
-          says: labelText(l.says),
-        })) ?? null,
-    })),
-    clueMeanings,
+    { statements: parsed, clueMeanings },
     domain,
     measured,
     d.repeat,
     { ...env, answer: { repeats: d.repeat !== null } },
-    markRead(json, env),
-    narrowsAnswer(json),
+    { mark: markRead(json, env), narrowed: narrowsAnswer(json) },
   );
   return [...check, ...waits];
 }

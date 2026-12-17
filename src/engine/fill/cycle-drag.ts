@@ -68,7 +68,7 @@ export function cycleDrag<C, D>(
     press(b, ui, at, p, button) {
       const made = cycles.press(b, noteTaking(ui), at, button);
       if (made !== null && made !== UI_UPDATE && at !== null)
-        beginSweep(verbs, b, ui, at, button, p, true);
+        beginSweep(verbs, b, ui, at, { button, at: p, applied: true });
       return made;
     },
     drag(b, ui, ds, p, button) {

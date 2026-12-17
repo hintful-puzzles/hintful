@@ -79,15 +79,11 @@ export function probePlay<C extends Clues<C> & object>(
           supersededDesc: (b: FillBoard<C>) =>
             b.first === null
               ? null
-              : encodeDesc(
-                  module,
-                  deal,
-                  spaceOf(module, b),
-                  b.dealt,
-                  { w: b.w, h: b.h },
-                  b.held,
-                  { first: b.first },
-                ),
+              : encodeDesc(module, deal, spaceOf(module, b), b.dealt, {
+                  squares: { w: b.w, h: b.h },
+                  answer: b.held,
+                  first: b.first,
+                }),
         }
       : {}),
     ...(counting ? { uiCodec: lossCodec } : {}),

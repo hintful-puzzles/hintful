@@ -289,20 +289,21 @@ class Read {
  * between them, or has no kind of its own. The elements end with the
  * segment, or with `lastRun: false` where nothing more is read. Behind its
  * `before`, the segment is read only where the mark is. A clue's most may
- * read a partition read before it, in `cl` (Seismic's given, at most its
+ * read a partition read before it, in `out` (Seismic's given, at most its
  * area's size).
  */
 function readStream<C extends Clues<C>>(
-  r: DescReader,
-  deal: FillDeal,
-  sp: GridSpace,
-  clueMax: ClueMax<C>,
+  { r, deal, sp, off, out }: Decoding<C>,
   seg: StreamSegment,
-  cl: Partial<C>,
-  off: ReadonlySet<string>,
+  clueMax: ClueMax<C>,
   text: NumberText,
-  hidden: ReturnType<typeof unwritten>,
-  rim: ReadonlySet<number>,
+  {
+    hidden,
+    rim,
+  }: {
+    readonly hidden: ReturnType<typeof unwritten>;
+    readonly rim: ReadonlySet<number>;
+  },
 ): Map<string, ClueList> {
   const u = placeOf(deal, seg);
   const all = sp[u].length;
@@ -327,7 +328,7 @@ function readStream<C extends Clues<C>>(
   const number = (
     kind: string,
     e: number,
-    max = maxOf(clueMax, kind as keyof C, sp, e, cl),
+    max = maxOf(clueMax, kind as keyof C, sp, e, out as Partial<C>),
     shift = 0,
   ) => {
     const least = deal.least?.[kind] ?? 0;
@@ -344,7 +345,7 @@ function readStream<C extends Clues<C>>(
     own: own ?? null,
     text,
     number,
-    ownMax: (e) => maxOf(clueMax, own as keyof C, sp, e, cl),
+    ownMax: (e) => maxOf(clueMax, own as keyof C, sp, e, out as Partial<C>),
     rim,
     topNumberCode: Math.max(-1, ...codes.numbers.keys()),
   };
@@ -649,18 +650,10 @@ export const stream: SegmentKind<StreamSegment> = {
     const { r, deal, sp, clueMax, out } = cx;
     const text = numberTextOf(seg, cx.glyphs);
     if (seg.digits === undefined || deal.universes[seg.digits] !== "parts") {
-      for (const [k, list] of readStream(
-        r,
-        deal,
-        sp,
-        clueMax,
-        seg,
-        out as Partial<C>,
-        cx.off,
-        text,
-        unwritten(deal, sp, cx.sizes, cx.variations),
-        rimSquares(seg, deal, sp, cx.sizes, cx.variations),
-      ))
+      for (const [k, list] of readStream(cx, seg, clueMax, text, {
+        hidden: unwritten(deal, sp, cx.sizes, cx.variations),
+        rim: rimSquares(seg, deal, sp, cx.sizes, cx.variations),
+      }))
         out[k as keyof C] = list;
       return;
     }
@@ -679,18 +672,8 @@ export const stream: SegmentKind<StreamSegment> = {
       [kind]: (s: GridSpace, c: number, cl: C) =>
         maxOf(clueMax, kind, s, parts.of[c], cl),
     } as ClueMax<C>;
-    const cells = readStream(
-      r,
-      deal,
-      sp,
-      atCell,
-      seg,
-      out as Partial<C>,
-      cx.off,
-      text,
-      null,
-      new Set(),
-    ).get(seg.digits);
+    const unmarked = { hidden: null, rim: new Set<number>() };
+    const cells = readStream(cx, seg, atCell, text, unmarked).get(seg.digits);
     const list = cells === undefined ? null : atParts(cells, parts);
     if (list === null) r.fail(DESC_MALFORMED);
     out[kind] = list as ClueList;

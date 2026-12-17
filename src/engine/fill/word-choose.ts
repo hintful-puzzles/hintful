@@ -218,14 +218,13 @@ function findable(s: Search, among: readonly number[], limit: number): boolean {
  * search finds none.
  */
 function choose(
-  guesses: Encoded,
-  pool: readonly number[],
+  from: { readonly guesses: Encoded; readonly pool: readonly number[] },
   answers: Encoded,
   among: readonly number[],
-  len: number,
-  limit: number,
-  held: boolean,
+  by: { readonly len: number; readonly limit: number; readonly held: boolean },
 ): Split | null {
+  const { guesses, pool } = from;
+  const { len, limit, held } = by;
   const s: Search = {
     guesses,
     answers,
@@ -322,7 +321,7 @@ export function chooseWord<C extends Clues<C>>(
   }
   // A variation may hold a row to the earlier scores (a hard board).
   const rules = rulesOf(module);
-  const held = board.variations.length > 0;
+  const by = { len, limit, held: board.variations.length > 0 };
   const allowed = (words: Encoded): number[] =>
     words.words.flatMap((w, i) =>
       rules
@@ -342,14 +341,14 @@ export function chooseWord<C extends Clues<C>>(
         among.length,
       );
     if (among.length > SEARCH_AMONG) return best();
-    const common = choose(answers, pool, answers, among, len, limit, held);
+    const common = choose({ guesses: answers, pool }, answers, among, by);
     if (common !== null) return chosen(answers, common, true, among.length);
     // Where no answer is sure to find the word in time, a word of the whole
     // list may be; not one with no vowel, which is an abbreviation (BLDG) or
     // a sound (TSK) a player would not take for a word.
     const guesses = encodedWords(list.guesses(len));
     const spoken = allowed(guesses).filter((i) => /[aeiouy]/.test(guesses.words[i]));
-    const any = choose(guesses, spoken, answers, among, len, limit, held);
+    const any = choose({ guesses, pool: spoken }, answers, among, by);
     return any !== null ? chosen(guesses, any, true, among.length) : best();
   }
   const guesses = encodedWords(list.guesses(len));
@@ -358,7 +357,7 @@ export function chooseWord<C extends Clues<C>>(
   const s =
     (rare.length > SEARCH_AMONG
       ? null
-      : choose(guesses, rare, guesses, rare, len, limit, true)) ??
+      : choose({ guesses, pool: rare }, guesses, rare, { ...by, held: true })) ??
     ranked(guesses, rare, guesses, rare, len)[0];
   return chosen(guesses, s, false, rare.length);
 }

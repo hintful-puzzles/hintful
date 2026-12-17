@@ -50,8 +50,7 @@ export function pickArm<C extends Clues<C>>(
   b: FillBoard<C>,
   kind: keyof C,
   ui: FillUi,
-  ts: number,
-  border: number,
+  drawn: { readonly ts: number; readonly border: number },
   p: Point,
   button: number,
 ): UiUpdate | null | "pass" {
@@ -63,7 +62,7 @@ export function pickArm<C extends Clues<C>>(
     return UI_UPDATE;
   }
   if (bare !== RIGHT_BUTTON) return "pass";
-  const n = numberUnder(b, kind, ts, border, p);
+  const n = numberUnder(b, kind, drawn.ts, drawn.border, p);
   if (n === null) return "pass";
   ui.cursor.visible = false;
   toggle(ui, n);

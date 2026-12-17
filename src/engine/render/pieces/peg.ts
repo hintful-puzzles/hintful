@@ -21,7 +21,7 @@ function pegOf(k: number): Painter {
     surface: null,
     swatch: 0,
     label: 2,
-    paint(dr, tile, slot, _error, grown = 1) {
+    paint(dr, tile, slot, _error, { grown = 1 } = {}) {
       const center = { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 };
       dr.drawCircle(center, Math.floor(tile.w * RADIUS * grown), slot[0], slot[1]);
     },

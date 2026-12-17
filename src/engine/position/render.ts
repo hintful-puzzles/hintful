@@ -190,15 +190,7 @@ export function redrawPosition<P extends Layers, B, M>(
     // The cursor, at the cell's edge and beside the piece. Wider than a hint
     // mark, so a cell that has both shows the cursor inside the mark.
     if (tile.cursor)
-      drawThickRectOutline(
-        dr,
-        box.x,
-        box.y,
-        box.w,
-        box.h,
-        Math.max(3, Math.floor(ts / 12)),
-        COL_CURSOR,
-      );
+      drawThickRectOutline(dr, box, Math.max(3, Math.floor(ts / 12)), COL_CURSOR);
     // The ring last, so it wins a cell that is both.
     const band: MarkBand = { box, outer: 0, inner: Math.max(2, ts >> 4) };
     drawMarkSides(dr, band, marks.evidenceSides(x, y), COL_HINT_OUTLINE);

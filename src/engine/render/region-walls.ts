@@ -179,10 +179,11 @@ export function drawInsetWalls(
   const t = insetOf(ts);
   const [a, c] = [box.x, box.y];
   const [b, d] = [a + ts, c + ts];
+  const pen = { ts, color };
   const along = (x0: number, x1: number, y: number) =>
-    dashes(dr, x0, x1, y, true, ts, color);
+    dashes(dr, { from: x0, to: x1, at: y, across: true }, pen);
   const down = (y0: number, y1: number, x: number) =>
-    dashes(dr, y0, y1, x, false, ts, color);
+    dashes(dr, { from: y0, to: y1, at: x, across: false }, pen);
   const [top, left, bottom, right] = [
     walls & TOP,
     walls & LEFT,
@@ -219,12 +220,8 @@ export function drawInsetWalls(
  * board's origin so neighbors' dashes line up. */
 function dashes(
   dr: GameDrawing,
-  from: number,
-  to: number,
-  at: number,
-  across: boolean,
-  ts: number,
-  color: number,
+  { from, to, at, across }: { from: number; to: number; at: number; across: boolean },
+  { ts, color }: { ts: number; color: number },
 ): void {
   const dash = Math.max(2, Math.round(ts / 10));
   for (let s = Math.floor(from / (2 * dash)) * 2 * dash; s < to; s += 2 * dash) {

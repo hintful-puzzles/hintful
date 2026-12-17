@@ -185,8 +185,7 @@ function clueInk(
   ts: number,
   at: readonly [number, number, number],
   walls: number | null,
-  tx: number,
-  ty: number,
+  [tx, ty]: readonly [number, number],
   clue: ShownClue,
 ): { origin: Point; options: DrawTextOptions; frame: Rect | null } {
   const full = numberText(ts, tx, ty);
@@ -229,11 +228,10 @@ export function clueBox(
   ts: number,
   at: readonly [number, number, number],
   walls: number | null,
-  tx: number,
-  ty: number,
+  corner: readonly [number, number],
   clue: ShownClue,
 ): Rect {
-  const ink = clueInk(lay, ts, at, walls, tx, ty, clue);
+  const ink = clueInk(lay, ts, at, walls, corner, clue);
   if (clue.stone !== undefined) {
     const r = Math.floor(ts * STONE_RADIUS);
     return { x: ink.origin.x - r, y: ink.origin.y - r, w: 2 * r, h: 2 * r };
@@ -272,17 +270,9 @@ export function paintNumber(
   numbered: boolean,
 ): void {
   if (clue === null) return;
-  const full = clueInk(lay, ts, at, part?.walls ?? null, tx, ty, clue);
+  const full = clueInk(lay, ts, at, part?.walls ?? null, [tx, ty], clue);
   if (full.frame !== null)
-    drawRectOutline(
-      dr,
-      full.frame.x,
-      full.frame.y,
-      full.frame.w,
-      full.frame.h,
-      COL_INK,
-      Math.max(1, Math.round(ts / 32)),
-    );
+    drawRectOutline(dr, full.frame, COL_INK, Math.max(1, Math.round(ts / 32)));
   if (clue.n < 0) return;
   if (clue.stone !== undefined) {
     paintStone(pal, dr, ts, full.origin, clue.stone, lineWord & NUMBER_BROKEN);

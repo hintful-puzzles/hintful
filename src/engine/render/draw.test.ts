@@ -124,7 +124,7 @@ describe("drawRaisedTile", () => {
 describe("drawRectOutline", () => {
   it("draws four lines with inclusive corners (x..x+w-1, y..y+h-1)", () => {
     const { dr, ops } = recordingDrawing();
-    drawRectOutline(dr, 5, 7, 10, 20, 3);
+    drawRectOutline(dr, { x: 5, y: 7, w: 10, h: 20 }, 3);
 
     expect(ops).toHaveLength(4);
     // Far corner is inclusive: (5+10-1, 7+20-1) = (14, 26).
@@ -149,7 +149,7 @@ describe("drawThickRectOutline", () => {
    */
   it("draws four bands that cover exactly the frame, and nothing inside it", () => {
     const { dr, ops: all } = recordingDrawing();
-    drawThickRectOutline(dr, 10, 20, 30, 40, 3, 7);
+    drawThickRectOutline(dr, { x: 10, y: 20, w: 30, h: 40 }, 3, 7);
     const ops = opsOfKind(all, "rect");
 
     expect(ops).toHaveLength(4);
@@ -168,7 +168,7 @@ describe("drawThickRectOutline", () => {
 
   it("stays inside the rect it was given", () => {
     const { dr, ops: all } = recordingDrawing();
-    drawThickRectOutline(dr, 0, 0, 8, 8, 2, 1);
+    drawThickRectOutline(dr, { x: 0, y: 0, w: 8, h: 8 }, 2, 1);
     const ops = opsOfKind(all, "rect");
     for (const o of ops) {
       expect(o.x).toBeGreaterThanOrEqual(0);

@@ -60,9 +60,9 @@ export interface PositionRules<P extends Layers, M, D extends string = string> {
 /**
  * What a move that moves pieces the same way on every position does, as
  * `permutation-planner` takes it: played on a position whose pieces are
- * their own cells (layer `piece`) and face no turn (layer `spin`, read
- * modulo `spins`), each cell then holds the cell its piece came from and how
- * far it turned. Every other layer starts at zero.
+ * their own cells (layer `piece`) and face no turn (`turned.layer`, read
+ * modulo its `ways`, where pieces turn), each cell then holds the cell its
+ * piece came from and how far it turned. Every other layer starts at zero.
  */
 export function moveEffect<P extends Layers, M>(
   rules: PositionRules<P, M>,
@@ -70,9 +70,13 @@ export function moveEffect<P extends Layers, M>(
   size: number,
   m: M,
   piece: keyof P & string,
-  spin: (keyof P & string) | null = null,
-  spins = 1,
+  turned: {
+    readonly layer: keyof P & string;
+    readonly ways: number;
+  } | null = null,
 ): Effect {
+  const spin = turned?.layer ?? null;
+  const spins = turned?.ways ?? 1;
   const start: Record<string, Int32Array> = {};
   for (const layer of layers) start[layer] = new Int32Array(size);
   for (let c = 0; c < size; c++) start[piece][c] = c;

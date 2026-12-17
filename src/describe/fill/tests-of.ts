@@ -41,16 +41,13 @@ export function wallsOf(
   measured: (e: Expr) => Expr,
 ): string[] {
   if (when === null) return [];
-  return testOf(
-    "walled",
-    "/** Whether a wall is drawn across the pair `e` on the values `g` (`play.walls`). */",
+  const walled = {
+    name: "walled",
+    doc: "/** Whether a wall is drawn across the pair `e` on the values `g` (`play.walls`). */",
     when,
-    "play walls",
-    "e",
-    "edge",
-    env,
-    measured,
-  );
+    what: "play walls",
+  };
+  return testOf(walled, "edge", env, measured);
 }
 
 /**
@@ -171,21 +168,19 @@ function cellTestOf(
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
-  return testOf(name, doc, when, what, "c", "cell", env, measured);
+  return testOf({ name, doc, when, what }, "cell", env, measured);
 }
 
 /** `name(g, sp, cl, x)`, exported: whether the formula `when` holds of the
- * element `x`, a cell or an edge, on the values `g`. */
+ * element `x`, a cell `c` or an edge `e`, on the values `g`. */
 function testOf(
-  name: string,
-  doc: string,
-  when: string,
-  what: string,
-  x: string,
+  test: { name: string; doc: string; when: string; what: string },
   of: "cell" | "edge",
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
+  const { name, doc, when, what } = test;
+  const x = of === "cell" ? "c" : "e";
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(

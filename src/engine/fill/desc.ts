@@ -111,19 +111,22 @@ export function encodeDesc<C extends Clues<C>>(
   deal: FillDeal,
   sp: GridSpace,
   dealt: C,
-  /** As `decodeDesc`'s. */
-  squares: { readonly w: number; readonly h: number } | null = null,
-  /** The answer the desc holds, on a board whose clues do not give it. */
-  answer: ArrayLike<number> | null = null,
-  /** Of an answer dealt at the first probe, the cell probed, or before it
-   * what the answer is dealt from. */
-  dealtAt: { readonly first?: number | null; readonly undealt?: Undealt } = {},
+  beside: {
+    /** As {@link DescBoard.squares}. */
+    readonly squares?: DescBoard["squares"];
+    /** The answer the desc holds, on a board whose clues do not give it. */
+    readonly answer?: ArrayLike<number> | null;
+    /** Of an answer dealt at the first probe, the cell probed. */
+    readonly first?: number | null;
+    /** Before that probe, what the answer is dealt from. */
+    readonly undealt?: Undealt;
+  } = {},
 ): string {
   const cx = {
-    held: answer,
-    first: dealtAt.first ?? null,
-    undealt: dealtAt.undealt ?? null,
-    squares,
+    held: beside.answer ?? null,
+    first: beside.first ?? null,
+    undealt: beside.undealt ?? null,
+    squares: beside.squares ?? null,
     deal,
     sp,
     dealt,
@@ -159,6 +162,25 @@ export interface DescRead<C> {
   readonly counts: Readonly<Record<string, number>>;
 }
 
+/** What a desc is read against, beside its space. */
+export interface DescBoard {
+  /** What the grown partition's parts hold on this board, where the deal
+   * grows one. */
+  readonly grown?: GrowSizes | null;
+  /** The variations the board has on, which say whether it deals a
+   * partition a variation deals. */
+  readonly variations?: readonly string[];
+  /** The top of the board's domain, where a kind is one a value. */
+  readonly values?: number;
+  /** The sizes the params give, which choose the kinds a ruleset deals and
+   * which a clue's most may read. */
+  readonly sizes?: Readonly<Record<string, number>>;
+  /** How the board draws its values, where it is a board of numbers. */
+  readonly glyphs?: ValueGlyphs | null;
+  /** The grid of squares a board of parts is divided on (`parts.ts`). */
+  readonly squares?: { readonly w: number; readonly h: number } | null;
+}
+
 /** What `desc` deals, each number read within its kind's largest value at its
  * element. */
 export function decodeDesc<C extends Clues<C>>(
@@ -167,21 +189,14 @@ export function decodeDesc<C extends Clues<C>>(
   // Not read for `C`, which `ClueMax` cannot say: the caller's board says it.
   clueMax: ClueMax<NoInfer<C>>,
   desc: string,
-  /** What the grown partition's parts hold on this board, where the deal
-   * grows one. */
-  grown: GrowSizes | null = null,
-  /** The variations the board has on, which say whether it deals a
-   * partition a variation deals. */
-  variations: readonly string[] = [],
-  /** The top of the board's domain, where a kind is one a value. */
-  values = 0,
-  /** The sizes the params give, which choose the kinds a ruleset deals and
-   * which a clue's most may read. */
-  sizes: Readonly<Record<string, number>> = {},
-  /** How the board draws its values, where it is a board of numbers. */
-  glyphs: ValueGlyphs | null = null,
-  /** The grid of squares a board of parts is divided on (`parts.ts`). */
-  squares: { readonly w: number; readonly h: number } | null = null,
+  {
+    grown = null,
+    variations = [],
+    values = 0,
+    sizes = {},
+    glyphs = null,
+    squares = null,
+  }: DescBoard = {},
 ): DescParse<DescRead<C>> {
   const off = offKinds(deal, sizes);
   // A kind's most reads the board's sizes beside the clues read before it

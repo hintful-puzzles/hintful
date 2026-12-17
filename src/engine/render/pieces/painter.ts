@@ -66,22 +66,29 @@ export interface Painter {
   /**
    * Draw the piece in `tile`, the cell's whole box, the color at index `i`
    * of {@link colors} in slot `slot[i]`. `error` where a rule breaks at the
-   * cell, which a piece shows in the error role. `grown`, from 0 to 1, is
-   * how far a piece just placed has grown from the middle of its cell; a
-   * piece that does not grow is drawn whole. `occupied` where a number
-   * takes the middle of the cell, which a mark that is no piece leaves to it.
-   * `joined`, for a piece that {@link joins}, is the side its other half is
-   * on (`JOIN_*`, `piece.ts`), or 0.
+   * cell, which a piece shows in the error role. `how` is what the cell says
+   * of the piece beyond that, where it says anything.
    */
   paint(
     dr: GameDrawing,
     tile: Rect,
     slot: readonly number[],
     error: boolean,
-    grown?: number,
-    occupied?: boolean,
-    joined?: number,
+    how?: Placing,
   ): void;
+}
+
+/** How a piece stands in its cell, each field left out where it is as usual. */
+export interface Placing {
+  /** From 0 to 1, how far a piece just placed has grown from the middle of
+   * its cell; a piece that does not grow is drawn whole. */
+  readonly grown?: number;
+  /** A number takes the middle of the cell, which a mark that is no piece
+   * leaves to it. */
+  readonly occupied?: boolean;
+  /** For a piece that {@link Painter.joins}, the side its other half is on
+   * (`JOIN_*`, `piece.ts`), or 0. */
+  readonly joined?: number;
 }
 
 /** The box of a tile's surface: inside the grid line on its top and left. */

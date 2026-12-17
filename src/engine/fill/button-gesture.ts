@@ -33,9 +33,11 @@ export function buttonGesture<C extends Clues<C>>(
   module: BornModule<C>,
   hint: ReturnType<typeof fillHint<C>>["hint"],
   input: FillInput<C, FillDrawState>,
-  b: FillBoard<C>,
-  ui: FillUi,
-  ds: FillDrawState,
+  {
+    b,
+    ui,
+    ds,
+  }: { readonly b: FillBoard<C>; readonly ui: FillUi; readonly ds: FillDrawState },
   move: Edit,
   step: HintStep<FillMove, FillHint, string>,
 ): PointerAction[] {
@@ -85,9 +87,7 @@ export function buttonGesture<C extends Clues<C>>(
         executeMove: (s, m) => applyMove(module, s, m),
         keepTrack: hint.keepTrack,
       },
-      b,
-      ui,
-      ds,
+      { state: b, ui, ds },
       // A board of buttons keeps no notes, so its steps are the fill walk's.
       step as HintStep<FillMove, FiringFillHint, string>,
       clicks,

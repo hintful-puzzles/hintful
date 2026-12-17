@@ -401,7 +401,7 @@ function noteInput<C, Draw extends FillDrawState>(
     const made = verb?.apply(b, spot, ui) ?? null;
     // A drag on over more sides, or more middles, repeats the press.
     if (made !== null && made !== UI_UPDATE)
-      beginSweep(noteVerbs, b, ui, spot, button, p, true);
+      beginSweep(noteVerbs, b, ui, spot, { button, at: p, applied: true });
     return made ?? (hid ? UI_UPDATE : null);
   }
   // A select: the first on a hidden cursor only shows it.
@@ -578,12 +578,8 @@ function statusOf<C>(module: FillModule<C>, b: FillBoard<C>, ui: FillUi): string
   // Omitted where the source's square is empty, which would read 1.
   if (wires[source]) {
     const active = computeActive(
-      b.w,
-      b.h,
-      wires,
-      wallsOf(module, b),
-      source % b.w,
-      Math.floor(source / b.w),
+      { w: b.w, h: b.h, tiles: wires, barriers: wallsOf(module, b) },
+      { x: source % b.w, y: Math.floor(source / b.w) },
       1,
     );
     const lit = active.reduce((n, a) => n + a, 0);
@@ -615,18 +611,16 @@ function gestureOf<C, Draw extends FillDrawState>(
     const [i, by] = move.turn;
     out =
       by === 2
-        ? routeGesture(targetVerbs, halfTurn, b, ds, ui, [at(i)])
+        ? routeGesture(targetVerbs, halfTurn, { state: b, ds, ui }, [at(i)])
         : verbGesture(
             targetVerbs,
-            b,
-            ds,
-            ui,
+            { state: b, ds, ui },
             [at(i)],
             by === 1 ? "primary" : "secondary",
           );
     if (ui.pencilMode) out = [key(PENCIL_MODE_BUTTON), ...out, key(PENCIL_MODE_BUTTON)];
   } else if (move.lock !== undefined) {
-    out = routeGesture(targetVerbs, lock, b, ds, ui, [at(move.lock[0])], {
+    out = routeGesture(targetVerbs, lock, { state: b, ds, ui }, [at(move.lock[0])], {
       notesOn: ui.pencilMode ?? false,
     });
   } else if (move.set !== undefined) {

@@ -137,7 +137,10 @@ export function paintPiece<C extends Clues<C>>(
     anim !== null && v === 0 ? cx.pal.byValue.get(anim.from) : undefined;
   const occupied = n >= 0;
   if (shrinking !== undefined && anim !== null)
-    shrinking.painter.paint(dr, tile, shrinking.slot, false, 1 - anim.frac, occupied);
+    shrinking.painter.paint(dr, tile, shrinking.slot, false, {
+      grown: 1 - anim.frac,
+      occupied,
+    });
   if (word & FIXED && piece?.painter.given !== undefined)
     piece.painter.given(dr, tile, piece.slot);
   else
@@ -149,8 +152,11 @@ export function paintPiece<C extends Clues<C>>(
         ? piece.slot.map(() => cx.pal.COL_HIGHLIGHT_PAINT + frame.highlight)
         : piece.slot,
       (word & ERR_AT) !== 0,
-      anim?.frac ?? 1,
-      occupied,
-      ((lineWord >> JOIN_SHIFT) & 0xf) | (lineWord & SHAPE_OPEN ? JOINED_OPEN : 0),
+      {
+        grown: anim?.frac ?? 1,
+        occupied,
+        joined:
+          ((lineWord >> JOIN_SHIFT) & 0xf) | (lineWord & SHAPE_OPEN ? JOINED_OPEN : 0),
+      },
     );
 }

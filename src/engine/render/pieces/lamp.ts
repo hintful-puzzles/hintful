@@ -26,7 +26,7 @@ export const bulb: Painter = {
   colors: () => [WHITE, BLACK],
   surface: null,
   grows: true,
-  paint(dr, tile, slot, error, grown = 1) {
+  paint(dr, tile, slot, error, { grown = 1 } = {}) {
     const ts = Math.min(tile.w, tile.h);
     const r = Math.floor((3 * (ts - 1)) / 8) * grown;
     if (r < 1) return;

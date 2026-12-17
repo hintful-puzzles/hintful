@@ -268,14 +268,8 @@ export function redrawNetwork<P extends Layers, B, M>(
     painted = true;
   });
   if (motion !== null)
-    drawMovingLine(
-      dr,
-      motion,
-      ts,
-      COL_GRID,
-      cornerOf,
-      (at, c) => drawWired(dr, ts, at, squares[c]),
-      1,
+    drawMovingLine(dr, motion, ts, { ground: COL_GRID, edge: 1 }, cornerOf, (at, c) =>
+      drawWired(dr, ts, at, squares[c]),
     );
   // A wall is over the edges of the squares beside it, and never moves.
   if (painted)
@@ -283,5 +277,6 @@ export function redrawNetwork<P extends Layers, B, M>(
       for (const d of [R, U, L, D])
         if (walls & d) dr.drawRect(wallOn(ts, cornerOf(c), d), COL_BARRIER);
     });
-  drawArrows(sliding, dr, ds, frame, ringed.size > 0, COL_ARROW, COL_WIRE);
+  const inks = { plain: COL_ARROW, outline: COL_WIRE };
+  drawArrows(sliding, dr, ds, frame, ringed.size > 0, inks);
 }

@@ -45,10 +45,10 @@ export function oneKindEach<C extends Clues<C>>(
   deal: FillDeal,
   sp: GridSpace,
   derived: C,
-  tier: number,
-  only: boolean,
+  asked: { readonly tier: number; readonly only: boolean },
   rs: RandomState,
 ): C | null {
+  const { tier, only } = asked;
   const one = deal.oneKind;
   if (one === undefined) return derived;
   if (module.suits === undefined) throw new Error("deal: oneKind with no suits");

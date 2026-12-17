@@ -273,6 +273,7 @@ function waitOf<P extends Layers, B>(
 /** The hint, Solve and `hasNoSolution` of the game `module` compiles, whose
  * marks are on what `draw` draws, and whose finished board is `finished`'s,
  * where it has one. */
+// biome-ignore-start lint/complexity/useMaxParams: openspec change fill-modes-as-records replaces this function with a registry of planners, so it is not re-signed here.
 // biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change fill-modes-as-records replaces this function with a registry of planners, so it is not split here.
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change fill-modes-as-records replaces this function with a registry of planners, so it is not split here.
 export function positionHint<
@@ -303,6 +304,7 @@ export function positionHint<
   finished: Finished<PositionState<P, B>> | null,
   id: readonly PositionSegment[],
 ) {
+  // biome-ignore-end lint/complexity/useMaxParams: the parameter list ends here.
   type State = PositionState<P, B>;
 
   /** The binder a press gives. */
@@ -517,9 +519,7 @@ export function positionHint<
           rulesOf(s),
           spaceOf(s),
           { goal: layers[how.layer], stated },
-          s.board,
-          s.position,
-          s.slid,
+          s,
         ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
       );
     },

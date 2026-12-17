@@ -105,10 +105,17 @@ function drawCell(
   dr: GameDrawing,
   at: { readonly x: number; readonly y: number },
   ts: number,
-  flags: number,
-  isHole: boolean,
-  ground: number,
-  striped: boolean,
+  {
+    flags,
+    isHole,
+    ground,
+    striped,
+  }: {
+    readonly flags: number;
+    readonly isHole: boolean;
+    readonly ground: number;
+    readonly striped: boolean;
+  },
   arrows: readonly (readonly [Point, Point])[] = [],
 ): void {
   const { x, y } = at;
@@ -216,7 +223,7 @@ export function redrawDiscs<P extends Layers, B, M>(
     for (let c = 0; c < w * h; c++)
       if (values[c] !== off) {
         const { x, y } = cellAt(c);
-        drawRectOutline(dr, x, y, ts + 1, ts + 1, COL_GRID);
+        drawRectOutline(dr, { x, y, w: ts + 1, h: ts + 1 }, COL_GRID);
       }
   }
 
@@ -247,14 +254,12 @@ export function redrawDiscs<P extends Layers, B, M>(
     )
       continue;
     (ds as DiscsDrawState).jumps[c] = arrowKey;
+    const ground = tone ? winSlot(tone) : COL_CELL;
     drawCell(
       dr,
       cellAt(c),
       ts,
-      flags,
-      isHole,
-      tone ? winSlot(tone) : COL_CELL,
-      striped.has(c),
+      { flags, isHole, ground, striped: striped.has(c) },
       arrows.map((j) => [center(j.from), center(j.to)] as const),
     );
   }
@@ -289,5 +294,5 @@ function paintDragged(
   };
   drag.at = at;
   dr.blitterSave(drag.background, at);
-  drawCell(dr, at, ts, 0, false, -1, false);
+  drawCell(dr, at, ts, { flags: 0, isHole: false, ground: -1, striped: false });
 }

@@ -328,13 +328,13 @@ function boxAround(points: readonly Point[], pad: number): Rect {
 export function drawCornerRing(
   dr: GameDrawing,
   at: Drawn,
-  angle: number,
-  mask: number,
+  note: { readonly angle: number; readonly mask: number },
   thickness: number,
   texts: readonly Rect[],
   room: Rect,
 ): void {
   const { g, sp, ts } = at;
+  const { angle, mask } = note;
   const { dot } = cornerArc(g, sp, angle);
   const p = tilingPoint(g, ts, dot.x, dot.y);
   const shortest = Math.min(

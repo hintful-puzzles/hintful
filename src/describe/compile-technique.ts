@@ -599,15 +599,10 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
       `${t.id}: its dearest read grows with the board as ${power(growth)}, past ${power(MAX_GROWTH)}: bind a set once outside the loops that read it, or keep what it reads (docs/descriptions.md § "What a technique compiles to")`,
     );
   if (t.says !== null)
-    checkStated(
-      t.id,
-      t.says,
-      build.saysFields.variants,
-      tenv.factSays?.sorts ?? null,
-      undefined,
-      env.rings ?? null,
-      env.numerals ? t.binders : null,
-    );
+    checkStated(t.id, t.says, build.saysFields.variants, tenv.factSays?.sorts ?? null, {
+      ringSorts: env.rings ?? null,
+      binders: env.numerals ? t.binders : null,
+    });
   const code = techniqueDeclarations(build, { growth, params, text }).join("\n");
   const { slotTerms, clueTerms } = saidTerms(
     [

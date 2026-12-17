@@ -93,6 +93,9 @@ function takesBack(last: number, m: number, n: number): boolean {
   return shorter(last + m) < shorter(last);
 }
 
+const binder = (m: unknown, name: string): number =>
+  (m as Readonly<Record<string, unknown>>)[name] as number;
+
 /**
  * The slides toward `goal` from `p`, with the piece each is told by, or `null`
  * where the searches run out of reach. They may stop at a board nearer to
@@ -107,13 +110,10 @@ export function plannedSlides<P extends Layers, M>(
   rules: PositionRules<P, M>,
   sp: GridSpace,
   { goal, stated }: { readonly goal: Layers[string]; readonly stated: boolean },
-  { w, h }: Size,
-  p: P,
-  slid: LineSlide | null,
+  { position: p, slid }: { readonly position: P; readonly slid: LineSlide | null },
 ): Planned<LineSlide, "slides">[] | null {
+  const { w, h } = sp;
   const travel = travelTable({ w, h });
-  const binder = (m: M, name: string): number =>
-    (m as Readonly<Record<string, unknown>>)[name] as number;
   // `describedSpace` numbers the rows and then the columns.
   const lineOf = ({ axis, index }: SlideMove): number =>
     axis === "row" ? index : h + index;

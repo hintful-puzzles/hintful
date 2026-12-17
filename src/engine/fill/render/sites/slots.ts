@@ -17,6 +17,7 @@ import {
   COL_HINT_OUTLINE,
 } from "../../../color/roles.ts";
 import { CELL } from "../../../contract/hint-words.ts";
+import type { Rect } from "../../../contract/types.ts";
 import { drawThickRectOutline, glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { NOTHING_TO_CLEAR } from "../../../render/ring.ts";
@@ -80,7 +81,7 @@ export const slots: FillSite = {
         0,
       );
       if (!ds.slots.changed(s, key, chars)) continue;
-      paintSlot({ f, lit, cursor, probed }, s, p, key, written, err, done);
+      paintSlot({ f, lit, cursor, probed }, s, p, key, written);
     }
   },
 };
@@ -96,6 +97,13 @@ function writtenClue<C extends Clues<C>>(
   if (probed?.kind === clue.kind) return probedText(probed, b, s);
   return cx.glyphClues.includes(clue.kind) ? cx.glyphOf(b)(clue.v) : String(clue.v);
 }
+
+const inBy = (box: Rect, by: number): Rect => ({
+  x: box.x + by,
+  y: box.y + by,
+  w: box.w - 2 * by,
+  h: box.h - 2 * by,
+});
 
 /** What every slot of one frame is drawn with. */
 interface SlotFrame<C extends Clues<C>> {
@@ -115,8 +123,6 @@ function paintSlot<C extends Clues<C>>(
   p: { readonly x: number; readonly y: number },
   key: number,
   written: string | null,
-  err: boolean,
-  done: boolean,
 ): void {
   const { dr, ds, cx, lay, state: b, raisedInto } = f;
   const { coord } = lay;
@@ -150,23 +156,15 @@ function paintSlot<C extends Clues<C>>(
     dr.drawText(
       center,
       glyphFont(Math.floor(ts / 2)),
-      err || key & 64 ? COL_ERROR : done ? cx.pal.COL_DONE : COL_INK,
+      key & (1 | 64) ? COL_ERROR : key & 4 ? cx.pal.COL_DONE : COL_INK,
       written,
     );
   else if (probed !== undefined)
-    drawThickRectOutline(
-      dr,
-      box.x + 3 * inset,
-      box.y + 3 * inset,
-      ts - 6 * inset,
-      ts - 6 * inset,
-      1,
-      COL_GRID,
-    );
+    drawThickRectOutline(dr, inBy(box, 3 * inset), 1, COL_GRID);
   if (key & 256) dr.drawRing(box, NOTHING_TO_CLEAR, thick);
-  if (cursor === s) drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_CURSOR);
+  if (cursor === s) drawThickRectOutline(dr, box, thick, COL_CURSOR);
   if (key & 8) {
-    drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_HINT_OUTLINE);
+    drawThickRectOutline(dr, box, thick, COL_HINT_OUTLINE);
   }
   const raised = raisedInto(p.x, p.y);
   if (raised.length > 0) {

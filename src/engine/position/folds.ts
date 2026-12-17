@@ -255,8 +255,7 @@ function foldOn<
   rules: PositionRules<P, M, D>,
   at: P,
   k: number,
-  x: number,
-  y: number,
+  [x, y]: readonly [number, number],
   value: number,
 ) {
   const [p, q] = how.binders;
@@ -330,7 +329,7 @@ export function folder<
 
   const reachOf = (at: P): Reach => reachOn(how.layer, at, combine);
   const fold = (at: P, k: number, x: number, y: number, value: number) =>
-    foldOn(how, rules, at, k, x, y, value);
+    foldOn(how, rules, at, k, [x, y], value);
 
   /** The moves that play `e` from `at`, the first operand's side first, and
    * the place and board they leave its value on. */

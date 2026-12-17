@@ -230,10 +230,7 @@ export function drawRaisedBevel(
  */
 export function drawRectOutline(
   dr: GameDrawing,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
+  { x, y, w, h }: Rect,
   color: number,
   thickness = 1,
 ): void {
@@ -261,10 +258,7 @@ export function drawRectOutline(
  */
 export function drawThickRectOutline(
   dr: GameDrawing,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
+  { x, y, w, h }: Rect,
   thickness: number,
   color: number,
 ): void {
@@ -280,7 +274,8 @@ export function drawMistake(dr: GameDrawing, ts: number, tx: number, ty: number)
   const thick = Math.max(1, Math.floor(ts / 16));
   const inset = Math.max(2, Math.floor(ts / 8));
   const span = ts - 2 * inset;
-  drawThickRectOutline(dr, tx + inset, ty + inset, span, span, thick, COL_ERROR);
+  const frame = { x: tx + inset, y: ty + inset, w: span, h: span };
+  drawThickRectOutline(dr, frame, thick, COL_ERROR);
 }
 
 /**
@@ -335,7 +330,8 @@ export function drawMoveArrow(
   const head = Math.max(4, Math.floor(ts / 4));
   const base = at(tip, -head);
   dr.drawLine(at(a, Math.floor(ts / 3)), base, color, Math.max(2, Math.floor(ts / 12)));
-  drawArrowHead(dr, tip, ux, uy, head, 2 * Math.floor(head / 2), color);
+  const size = { length: head, width: 2 * Math.floor(head / 2) };
+  drawArrowHead(dr, tip, { x: ux, y: uy }, size, color);
 }
 
 /**

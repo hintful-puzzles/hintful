@@ -355,9 +355,11 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
       sp,
       (v) => isLineValue(module.play ?? {}, v),
       none,
-      takesAt(module, board),
-      lines.one === true,
-      exitsOf && ((c) => exitsOf(sp, board.dealt, c) > 0),
+      {
+        takes: takesAt(module, board),
+        one: lines.one === true,
+        leaves: exitsOf && ((c) => exitsOf(sp, board.dealt, c) > 0),
+      },
     );
   }
   if (alone !== undefined && blank !== undefined)

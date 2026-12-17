@@ -630,7 +630,8 @@ function pointerMove<S extends Board, U extends LineDrawingUi, D, M>(
     hideCursor(ui.cursor);
     ui.stroke = null;
     const e = aimedEdge(cx, state, ds, p);
-    if (e !== null) beginSweep(cx.crossDrag, state, ui, e, button, p, false);
+    if (e !== null)
+      beginSweep(cx.crossDrag, state, ui, e, { button, at: p, applied: false });
     return UI_UPDATE;
   }
   if (button === RIGHT_DRAG)

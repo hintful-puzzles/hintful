@@ -31,6 +31,7 @@ import {
   U,
 } from "../board/square-edges.ts";
 import type { DescParse } from "../contract/desc-error.ts";
+import type { Point } from "../contract/types.ts";
 import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import type { RandomState } from "../random/index.ts";
 import { randomUpto } from "../random/index.ts";
@@ -98,8 +99,7 @@ export function growSpanningTree(
   w: number,
   h: number,
   wrapping: boolean,
-  cx: number,
-  cy: number,
+  { x: cx, y: cy }: Point,
   rs: RandomState,
 ): void {
   const possibilities = new SortedMultiset<Xyd>(xydCmp);
@@ -311,9 +311,10 @@ export function encodeWireDesc(
  * are not separated by a barrier. This is both the "how close am I?" visual aid
  * and the win condition — the game is complete when every tile is active.
  *
- * `movingRow` / `movingCol` blank out a line that is mid-slide (Netslide), so
+ * `moving` blanks out a row or a column that is mid-slide (Netslide), so
  * the powered highlight does not appear to leap across a line currently in
- * motion; pass `-1` for a game with no sliding lines (Net). `activeBit` is the
+ * motion; `-1` for neither, as in a game with no sliding lines (Net).
+ * `activeBit` is the
  * per-game flag written into the returned array (each game owns its own high
  * bits — see the `0x10` trap above).
  *
@@ -322,16 +323,19 @@ export function encodeWireDesc(
  * a plain stack is used.
  */
 export function computeActive(
-  w: number,
-  h: number,
-  tiles: Uint8Array,
-  barriers: Uint8Array,
-  cx: number,
-  cy: number,
+  board: {
+    readonly w: number;
+    readonly h: number;
+    readonly tiles: Uint8Array;
+    readonly barriers: Uint8Array;
+  },
+  source: Point,
   activeBit: number,
-  movingRow = -1,
-  movingCol = -1,
+  moving: { readonly row: number; readonly col: number } = { row: -1, col: -1 },
 ): Uint8Array {
+  const { w, h, tiles, barriers } = board;
+  const { x: cx, y: cy } = source;
+  const { row: movingRow, col: movingCol } = moving;
   const active = new Uint8Array(w * h);
 
   active[cy * w + cx] = activeBit;

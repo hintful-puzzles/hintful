@@ -252,14 +252,21 @@ function markReaderLine(mark: MarkRead, env: Env): string {
  * an element and 0 where it is undecided, already breaks.
  */
 export function violationCheck(
-  statements: readonly Statement[],
-  clueMeanings: readonly ClueMeaning[],
+  {
+    statements,
+    clueMeanings,
+  }: {
+    readonly statements: readonly Statement[];
+    readonly clueMeanings: readonly ClueMeaning[];
+  },
   domain: Domain | null,
   measured: (e: Expr) => Expr,
   repeat: Repeat,
   env: Env,
-  mark: MarkRead | null = null,
-  narrowed = false,
+  {
+    mark = null,
+    narrowed = false,
+  }: { readonly mark?: MarkRead | null; readonly narrowed?: boolean } = {},
 ): string[] {
   const readsClues = { yes: false };
   const scratch: string[] = [];

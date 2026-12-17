@@ -17,7 +17,7 @@ export const shade: Painter = {
   surface: null,
   grows: true,
   dark: true,
-  paint(dr, tile, slot, error, grown = 1) {
+  paint(dr, tile, slot, error, { grown = 1 } = {}) {
     drawPiece(dr, surfaceOf(tile), SHADED_SHAPE, error ? COL_ERROR : slot[0], grown);
   },
 };
@@ -30,7 +30,7 @@ export const domino: Painter = {
   surface: null,
   dark: true,
   joins: true,
-  paint(dr, tile, slot, error, _grown, _occupied, joined = 0) {
+  paint(dr, tile, slot, error, { joined = 0 } = {}) {
     drawPiecePart(dr, surfaceOf(tile), joined, error ? COL_ERROR : slot[0], {
       ends: "square",
       divider: COL_BACKGROUND,
@@ -53,7 +53,7 @@ export const open: Painter = {
 export const clear: Painter = {
   colors: () => [CLEAR, CLEAR_MARK],
   surface: 0,
-  paint(dr, tile, slot, error, _grown, occupied = false) {
+  paint(dr, tile, slot, error, { occupied = false } = {}) {
     if (!occupied) drawRuledOutCross(dr, surfaceOf(tile), error ? COL_ERROR : slot[1]);
   },
 };
@@ -66,7 +66,7 @@ export const clear: Painter = {
 export const ring: Painter = {
   colors: () => [RULED_OUT],
   surface: null,
-  paint(dr, tile, slot, error, _grown, occupied = false) {
+  paint(dr, tile, slot, error, { occupied = false } = {}) {
     const cell = surfaceOf(tile);
     const color = error ? COL_ERROR : slot[0];
     if (occupied) drawRingIn(dr, cell, color);
@@ -106,7 +106,7 @@ export function ringInterior(cell: Rect): Rect {
 export const cross: Painter = {
   colors: () => [RULED_OUT],
   surface: null,
-  paint(dr, tile, slot, error, _grown, occupied = false) {
+  paint(dr, tile, slot, error, { occupied = false } = {}) {
     if (!occupied) drawRuledOutCross(dr, surfaceOf(tile), error ? COL_ERROR : slot[0]);
   },
 };

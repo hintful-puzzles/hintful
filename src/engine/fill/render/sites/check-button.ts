@@ -29,7 +29,7 @@ export const checkButton: FillSite = {
       if (rung) dr.drawRing(box, NOTHING_TO_CLEAR, Math.max(2, Math.floor(ts / 16)));
       if (cursor) {
         const thick = Math.max(2, Math.floor(ts / 16));
-        drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_CURSOR);
+        drawThickRectOutline(dr, { ...box, w: ts, h: ts }, thick, COL_CURSOR);
       }
     }
     dr.drawUpdate(box);

@@ -38,7 +38,8 @@ export function seedDesc<C extends Clues<C>>(
 ): string {
   const sp = paramSpaceOf(module, p);
   const given = givenOf(deal, p) as C;
-  return encodeDesc(module, deal, sp, given, boardSizeOf(module, p), null, {
+  return encodeDesc(module, deal, sp, given, {
+    squares: boardSizeOf(module, p),
     undealt: { dealtFrom: from },
   });
 }

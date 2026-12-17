@@ -23,9 +23,7 @@ const scatter = (
   scattered(
     sp,
     1,
-    MAIN,
-    sp.cells,
-    new Set(over.crossed ?? []),
+    { mainCells: MAIN, open: sp.cells, crossed: new Set(over.crossed ?? []) },
     { shapes: ["##"], fill: 1, ...over },
     randomNew(seed),
   );
@@ -109,8 +107,7 @@ describe("a scattered start", () => {
       start,
       hauling.play,
       { w: 4, h: 4, diff: 0, settings: { limit } },
-      rules,
-      easier,
+      { rules, easier },
       sp,
       randomNew(seed),
     );

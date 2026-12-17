@@ -495,12 +495,11 @@ function drawSquare(
   drawBands(
     dr,
     g,
-    s,
-    px,
-    py,
-    ts,
-    bandsOf((key & SELECTED_TOP) !== 0, hint & 3, ts),
-    bandsOf((key & SELECTED_BOTTOM) !== 0, (hint >> BOTTOM_ROLE) & 3, ts),
+    { s, x0: px, y0: py, ts },
+    {
+      top: bandsOf((key & SELECTED_TOP) !== 0, hint & 3, ts),
+      bottom: bandsOf((key & SELECTED_BOTTOM) !== 0, (hint >> BOTTOM_ROLE) & 3, ts),
+    },
     {
       top: notesCorner && (key & SELECTED_TOP) !== 0,
       bottom: notesCorner && (key & SELECTED_BOTTOM) !== 0,

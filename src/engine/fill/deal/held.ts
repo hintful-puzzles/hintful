@@ -23,7 +23,10 @@ export function dealHeld<C extends Clues<C>>(
     if (drawn === null) continue;
     const size = boardSizeOf(module, p);
     return {
-      desc: encodeDesc(module, deal, sp, drawn.clues, size, drawn.g),
+      desc: encodeDesc(module, deal, sp, drawn.clues, {
+        squares: size,
+        answer: drawn.g,
+      }),
       aux: encodeAnswer(drawn.g),
     };
   }

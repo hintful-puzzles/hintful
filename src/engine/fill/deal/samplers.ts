@@ -182,17 +182,7 @@ const SAMPLERS: {
   build(sample, cx) {
     const grown = cx.deal.divide === undefined ? {} : divided(cx);
     if (grown === null) return null;
-    const g = buildAnswer(
-      cx.module,
-      cx.deal,
-      sample,
-      cx.sp,
-      cx.p,
-      cx.rs,
-      cx.layouts++,
-      cx.buildTier,
-      grown,
-    );
+    const g = buildAnswer(cx, sample, cx.layouts++, cx.buildTier, grown);
     if (g === DEAD_END) return climbBuild(cx, "fill: the build met a dead end");
     if (g === null) return drawRejected("fill: the sample drew no answer");
     return { g, grown: cx.deal.divide === undefined ? null : grown };

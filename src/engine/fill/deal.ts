@@ -241,7 +241,7 @@ function dealBoard<C extends Clues<C>>(
       continue;
     }
     return {
-      desc: encodeDesc(module, deal, sp, clues, boardSizeOf(module, p)),
+      desc: encodeDesc(module, deal, sp, clues, { squares: boardSizeOf(module, p) }),
       aux: encodeAnswer(drawn.g),
     };
   }

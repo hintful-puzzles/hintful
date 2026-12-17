@@ -222,9 +222,7 @@ describe("a deal of pieces that turn and may be alike", () => {
         { ...whirling.start, ...over },
         { w: 3, h: 3, diff: 0, sizes: dealt, settings: { whirls: times } },
         finished,
-        rules,
-        sp,
-        dealt,
+        { rules, sp, dealt },
         randomNew(`whirls-${i}`),
       ),
     );
@@ -287,7 +285,8 @@ describe("a deal of pieces that turn and may be alike", () => {
       return new Set(
         Array.from({ length: 20 }, (_, i) => {
           const rng = randomNew(`spun-${i}`);
-          return shuffled(whirling.start, on, finished, spun, sp, dealt, rng).lean[0];
+          return shuffled(whirling.start, on, finished, { rules: spun, sp, dealt }, rng)
+            .lean[0];
         }),
       );
     };

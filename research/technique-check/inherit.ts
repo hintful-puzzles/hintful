@@ -237,7 +237,7 @@ export async function checkInherited(
     const share = (deadline - start) / (boards.length - i);
     let v: Verdict;
     try {
-      v = await checkTechnique(w.d, t, order, sizes, 1, cells, {
+      v = await checkTechnique(w.d, t, { order, sizes, cells }, 1, {
         deadline: start + share * WHOLE,
         model: true,
       });

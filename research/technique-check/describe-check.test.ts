@@ -164,7 +164,7 @@ async function checkAll(
         plant: TechniquePlant,
       ): Promise<boolean> => {
         const tp = { ...planted(t, plant), id: `${t.id} (${label})` };
-        let p = await checkTechnique(d, tp, order, sizes, 1, cells, {
+        let p = await checkTechnique(d, tp, { order, sizes, cells }, 1, {
           deadline: Math.min(deadline, performance.now() + CHECK_BUDGET_MS / 10),
         });
         const plantSampled = p.outOfTime === true;
@@ -177,7 +177,7 @@ async function checkAll(
         );
         return p.verdict === "unsound";
       };
-      let v = await checkTechnique(d, t, order, sizes, SPLIT, cells, {
+      let v = await checkTechnique(d, t, { order, sizes, cells }, SPLIT, {
         shard: SHARD ?? undefined,
         progress: (done, of, at) =>
           trace(`..  ${where} ${id} ${order}: ${done} of ${of}, at ${at}`),

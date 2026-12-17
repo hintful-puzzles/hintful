@@ -102,7 +102,7 @@ export const recordList: FillSite = {
       dr.drawText(o, opts, ink, texts[k]);
       // A held record is boxed, its ink left saying what it is; a hint's
       // outline lies outside the box, so a record both shows both.
-      if (s & HELD) drawRectOutline(dr, box.x, box.y, box.w, box.h, COL_INK);
+      if (s & HELD) drawRectOutline(dr, box, COL_INK);
       if (s & STRUCK) {
         const at = Math.round(o.y - font * 0.3);
         dr.drawLine(

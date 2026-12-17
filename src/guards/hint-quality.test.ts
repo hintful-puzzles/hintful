@@ -651,8 +651,7 @@ type StepVisit = (
 function stepDefects(
   game: (typeof BOUND_GAMES)[number][1],
   name: string,
-  state: unknown,
-  ui: unknown,
+  { state, ui }: { state: unknown; ui: unknown },
   step: Parameters<typeof bindingDefects>[3],
   at: string,
   { leg, legs }: { leg: number; legs: number },
@@ -791,7 +790,7 @@ describe("a bound hint's words name exactly the marks it draws", () => {
       const defects: string[] = [];
       const check: StepVisit = (state, ui, step, at, journey) => {
         checked++;
-        defects.push(...stepDefects(game, name, state, ui, step, at, journey));
+        defects.push(...stepDefects(game, name, { state, ui }, step, at, journey));
       };
       for (const { title, params } of gatePresets(game))
         for (const seed of SEEDS)

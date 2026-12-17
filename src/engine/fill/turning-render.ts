@@ -232,15 +232,8 @@ function turnFrameOf<C extends Clues<C>>(module: FillModule<C>, frame: FillFrame
   const walls = wallsOf(module, board);
   const wires = tiles.map((t) => t & 0xf);
   const source = view.source;
-  const active = computeActive(
-    w,
-    h,
-    wires,
-    walls,
-    source % w,
-    Math.floor(source / w),
-    1,
-  );
+  const at = { x: source % w, y: Math.floor(source / w) };
+  const active = computeActive({ w, h, tiles: wires, barriers: walls }, at, 1);
   const errors = wiresInError(module, board, view.loops);
   // The win flash spreads from the source: a tile's position is its
   // distance along the wires, and a tile they do not reach is never asked.
@@ -380,7 +373,7 @@ export function turningRender<C extends Clues<C>>(
         const word = td[i];
         const wasTurning = ds.tiles.shown(i) & TILE_TURNING;
         if (ds.tiles.changed(i, word, nd[i]) || (wasTurning | word) & TILE_TURNING)
-          drawTile(dr, ds, dx, dy, word, nd[i], angle);
+          drawTile(dr, ds, { x: dx, y: dy }, word, nd[i], angle);
       }
     }
 

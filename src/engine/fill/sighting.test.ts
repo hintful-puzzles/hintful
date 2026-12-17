@@ -237,15 +237,8 @@ describe("a deal of mirrors first, sightlines filled, and boards kept", () => {
       `${sighting.sightClue(g, sp, open.dealt, first)},${sighting.sightClue(g, sp, open.dealt, exit)}`;
     for (const seed of ["l1", "l2", "l3", "l4", "l5", "l6"]) {
       const start = new Int16Array(16);
-      const laid = sightlinesLaid(
-        sighting,
-        kinds,
-        start,
-        sp,
-        open.dealt,
-        p4,
-        randomNew(seed),
-      );
+      const on = { module: sighting, sp, p: p4, rs: randomNew(seed) };
+      const laid = sightlinesLaid(on, kinds, start, open.dealt);
       expect(cells.every((c) => laid[c] !== 0)).toBe(true);
       const want = key(laid);
       let alike = 0;

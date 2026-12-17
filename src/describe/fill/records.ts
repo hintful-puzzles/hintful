@@ -47,10 +47,17 @@ export function recordsBound(
   kind: string,
   c: Description["clueKinds"] extends ReadonlyMap<string, infer K> ? K : never,
   bound: Readonly<Record<string, string>>,
-  dealt: readonly string[],
-  env: Env,
-  measured: (e: Expr) => Expr,
-  derive: Out,
+  {
+    dealt,
+    env,
+    measured,
+    derive,
+  }: {
+    readonly dealt: readonly string[];
+    readonly env: Env;
+    readonly measured: (e: Expr) => Expr;
+    readonly derive: Out;
+  },
 ): string {
   const refuse = (why: string): never => {
     throw new CompileError(`deal records ${kind}: ${why}`);

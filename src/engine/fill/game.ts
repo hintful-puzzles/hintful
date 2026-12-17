@@ -710,9 +710,7 @@ export function fillGame<C extends Clues<C> & object>(
           module,
           hint,
           buttons as FillInput<C, FillDrawState>,
-          b,
-          ui,
-          ds,
+          { b, ui, ds },
           move,
           step,
         );

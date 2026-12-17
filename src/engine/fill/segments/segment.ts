@@ -94,7 +94,7 @@ export function placesOf(
   order?: "columns",
   sides?: readonly Side[],
 ): readonly number[] {
-  return runsOf(deal, sp, kind, values, false, order, sides).flat();
+  return runsOf(deal, sp, kind, values, { order, sides }).flat();
 }
 
 /**
@@ -108,10 +108,13 @@ export function runsOf(
   sp: GridSpace,
   kind: string,
   values: number,
-  byValue: boolean,
-  order?: "columns",
-  sides?: readonly Side[],
+  as: {
+    readonly byValue?: boolean;
+    readonly order?: "columns";
+    readonly sides?: readonly Side[];
+  },
 ): readonly (readonly number[])[] {
+  const { byValue = false, order, sides } = as;
   const universe = universeOf(deal, kind);
   const els = elements(sp, universe, order, sides);
   const axes =

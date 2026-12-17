@@ -21,8 +21,7 @@ export function drawFrame<C extends Clues<C>>(
   dr: GameDrawing,
   ds: FillDrawState,
   state: FillBoard<C>,
-  pictured: boolean,
-  lattice: boolean,
+  { pictured, lattice }: { readonly pictured: boolean; readonly lattice: boolean },
 ): void {
   const { coord, cellX } = lay;
   const ts = ds.tileSize;

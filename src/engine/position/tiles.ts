@@ -69,6 +69,8 @@ export const COL_WELL = FIRST_GAME_SLOT + 4;
  * scheme's swap leaves alone. */
 const COL_ARROW = FIRST_GAME_SLOT + 5;
 
+const ARROW_INKS = { plain: COL_ARROW, outline: COL_TEXT };
+
 const INKS = {
   text: COL_TEXT,
   highlight: COL_HIGHLIGHT,
@@ -220,7 +222,7 @@ export function redrawTiles<P extends Layers, B, M>(
     if (value !== hole) {
       const still = under ? COL_LOWLIGHT : COL_TILE;
       const face = tone ? winSlot(tone) : still;
-      drawNumberedTile(dr, ts, at, value, face, INKS, ringed.has(value));
+      drawNumberedTile(dr, ts, at, value, { face, ringed: ringed.has(value) }, INKS);
     }
     if (outlined.has(value)) outlineTileFace(dr, ts, at);
   };
@@ -264,7 +266,7 @@ export function redrawTiles<P extends Layers, B, M>(
   }
 
   if (motion !== null)
-    drawMovingLine(dr, motion, ts, COL_WELL, cornerOf, (at, c) =>
+    drawMovingLine(dr, motion, ts, { ground: COL_WELL }, cornerOf, (at, c) =>
       drawTile(at, values[c], tones[c], false),
     );
   // A square's ring stays where it is, and a tile on its way goes under it.
@@ -273,6 +275,5 @@ export function redrawTiles<P extends Layers, B, M>(
     ringTileFace(dr, ts, at, values[c] === hole ? null : values[c]);
     dr.drawUpdate({ ...at, w: ts, h: ts });
   }
-  if (sliding !== null)
-    drawArrows(sliding, dr, ds, frame, ringed.size > 0, COL_ARROW, COL_TEXT);
+  if (sliding !== null) drawArrows(sliding, dr, ds, frame, ringed.size > 0, ARROW_INKS);
 }

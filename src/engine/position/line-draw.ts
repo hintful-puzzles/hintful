@@ -83,10 +83,9 @@ export function drawMovingLine(
   dr: GameDrawing,
   { cells, offset }: LineMotion,
   ts: number,
-  ground: number,
+  { ground, edge = 0 }: { readonly ground: number; readonly edge?: number },
   cornerOf: (c: number) => Point,
   paint: (at: Point, c: number) => void,
-  edge = 0,
 ): void {
   const start = cornerOf(cells[0]);
   const span = cells.length * ts;
@@ -121,8 +120,7 @@ export function drawArrows<P extends Layers, B, M>(
   ds: PositionDrawState,
   { state, ui: { cursor }, hint }: Frame<PositionState<P, B>, PositionUi, M>,
   ringsTile: boolean,
-  plain: number,
-  outline: number,
+  { plain, outline }: { readonly plain: number; readonly outline: number },
 ): void {
   const { w, h } = state.board;
   const ts = ds.tileSize;

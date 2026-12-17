@@ -1066,7 +1066,9 @@ export function writtenBack(
   );
   // A board dealt at its first probe is named by that cell once probed, and
   // by what it is dealt from before.
-  const written = encodeDesc(module, deal, sp, b.dealt, size, b.held, {
+  const written = encodeDesc(module, deal, sp, b.dealt, {
+    squares: size,
+    answer: b.held,
     first: b.first,
     ...(b.undealt === null ? {} : { undealt: b.undealt }),
   });

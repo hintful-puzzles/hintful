@@ -227,8 +227,7 @@ function bandCorners(
   piece: Piece,
   band: Band,
   corners: readonly Corner[],
-  x0: number,
-  y0: number,
+  origin: Pt,
   fill: (poly: readonly Pt[]) => void,
 ): void {
   const { from, to } = band;
@@ -244,8 +243,8 @@ function bandCorners(
             poly[(i + 1) % poly.length].y === k.ky)),
     );
     if (own || !borderAtPoint(g, k.px, k.py)) continue;
-    const sx = k.kx === x0 ? 1 : -1;
-    const sy = k.ky === y0 ? 1 : -1;
+    const sx = k.kx === origin.x ? 1 : -1;
+    const sy = k.ky === origin.y ? 1 : -1;
     const along = (p: Pt) => sx * (p.x - k.kx);
     const across = (p: Pt) => sy * (p.y - k.ky);
     // The band's share of the corner square is an L between `from` and
@@ -272,15 +271,18 @@ function bandCorners(
 export function drawBands(
   dr: GameDrawing,
   g: PartsGeometry,
-  s: number,
-  x0: number,
-  y0: number,
-  ts: number,
-  top: readonly Band[],
-  bottom: readonly Band[],
+  square: {
+    readonly s: number;
+    readonly x0: number;
+    readonly y0: number;
+    readonly ts: number;
+  },
+  bands: { readonly top: readonly Band[]; readonly bottom: readonly Band[] },
   corner: { readonly top: boolean; readonly bottom: boolean; readonly color: number },
   ink: number,
 ): void {
+  const { s, x0, y0, ts } = square;
+  const { top, bottom } = bands;
   const [topPiece, bottomPiece] = piecesOf(g, s, x0, y0, ts);
   const x = s % g.w;
   const y = Math.floor(s / g.w);
@@ -303,7 +305,8 @@ export function drawBands(
       };
       bandSides(piece, band, fill);
       // A dashed band needs no corner joins: its gaps already break it.
-      if (band.dash === undefined) bandCorners(g, piece, band, corners, x0, y0, fill);
+      if (band.dash === undefined)
+        bandCorners(g, piece, band, corners, { x: x0, y: y0 }, fill);
     }
   const half = Math.floor(ts / 2);
   const triangle = [

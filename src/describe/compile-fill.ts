@@ -276,7 +276,7 @@ function dealPartitions(
   const divides = dividesOf(json);
   const dividedNames = divides.map((x) => x.partition);
   const merge = mergeOf(json);
-  checkPartitions(grow, divides, merge, sample, partitions, tiers, env);
+  checkPartitions({ grow, divides, merge, sample }, partitions, tiers, env);
   const divided =
     divides.length === 0
       ? null

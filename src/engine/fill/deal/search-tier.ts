@@ -55,7 +55,9 @@ export function dealEveryClue<C extends Clues<C>>(
     answer: (b, budget) => searchAgainst(module, board(b.clues), b.g, budget),
   });
   return {
-    desc: encodeDesc(module, cx.deal, cx.sp, got.clues, boardSizeOf(module, p)),
+    desc: encodeDesc(module, cx.deal, cx.sp, got.clues, {
+      squares: boardSizeOf(module, p),
+    }),
     aux: encodeAnswer(got.g),
   };
 }

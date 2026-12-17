@@ -492,10 +492,12 @@ export function fallbackMostOf(json: DescriptionJson, env: Env): string[] {
   const { most } = sample.fallback;
   return sizesFunction(
     env,
-    "deal sample fallback",
-    "/** The most cells the build gives its fallback value on a board of these sizes. */",
-    "fallbackMost",
-    "number",
+    {
+      where: "deal sample fallback",
+      doc: "/** The most cells the build gives its fallback value on a board of these sizes. */",
+      name: "fallbackMost",
+      type: "number",
+    },
     (term) => term(most),
   );
 }
@@ -548,10 +550,12 @@ export function buildCountOf(json: DescriptionJson, env: Env): string[] {
   if (count === undefined) return [];
   return sizesFunction(
     env,
-    "deal sample build count",
-    "/** How many cells, the first in the build's order, take its value on a board of these sizes. */",
-    "buildCount",
-    "number",
+    {
+      where: "deal sample build count",
+      doc: "/** How many cells, the first in the build's order, take its value on a board of these sizes. */",
+      name: "buildCount",
+      type: "number",
+    },
     (term) => term(count),
   );
 }

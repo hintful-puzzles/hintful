@@ -542,8 +542,7 @@ function settingOut(
   env: Env,
   tiers: readonly string[],
   letters: Letters,
-  id: string,
-  s: SettingJson,
+  [id, s]: readonly [string, SettingJson],
 ): SettingOut {
   if (s.gives === "variation" && s.kind !== "flag")
     throw new CompileError(`settings ${id}: a variation is a flag`);
@@ -594,8 +593,8 @@ export function settingsOf(
   tiers: readonly string[],
   letters: Letters,
 ): SettingOut[] {
-  const out = Object.entries(json.settings ?? {}).map(([id, s]) =>
-    settingOut(json, d, env, tiers, letters, id, s),
+  const out = Object.entries(json.settings ?? {}).map((setting) =>
+    settingOut(json, d, env, tiers, letters, setting),
   );
   // A board sized by its blocks gives their sizes as its own.
   const blocks: readonly (number | string)[] = out.some((s) => s.kind === "blocks")
@@ -643,12 +642,15 @@ export function noBoardOf(json: DescriptionJson, env: Env): string[] {
       : [],
   );
   if (stated.length === 0) return [];
+  const fn = {
+    where: "settings noBoard",
+    doc: "/** Whether a board of these sizes has none with the deal flag `setting` on,\n * or at the size the number `setting` gives. */",
+    name: "noBoard",
+    type: "boolean",
+  };
   return sizesFunction(
     env,
-    "settings noBoard",
-    "/** Whether a board of these sizes has none with the deal flag `setting` on,\n * or at the size the number `setting` gives. */",
-    "noBoard",
-    "boolean",
+    fn,
     (term) =>
       stated
         .map(([id, f]) => `(setting === ${JSON.stringify(id)} && ${term(f)})`)
@@ -692,10 +694,12 @@ export function unreachedOf(json: DescriptionJson, env: Env): string[] {
       ...env,
       sizes: { ...env.sizes, names: new Set([...env.sizes.names, ...numbers]) },
     },
-    "deal unreached",
-    "/** Whether the deal's `unreached` entry `entry` holds of a board's sizes,\n * number settings and deal flags. */",
-    "unreached",
-    "boolean",
+    {
+      where: "deal unreached",
+      doc: "/** Whether the deal's `unreached` entry `entry` holds of a board's sizes,\n * number settings and deal flags. */",
+      name: "unreached",
+      type: "boolean",
+    },
     (term) => stated.map((u, i) => `(entry === ${i} && ${term(u.when)})`).join(" || "),
     ["entry: number"],
   );

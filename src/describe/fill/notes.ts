@@ -228,7 +228,7 @@ export function checkWalkSteps(
     marks: readonly string[],
   ): void => {
     for (const [id, supplied] of Object.entries(table))
-      checkWalkStep(d, id, supplied, why, marks, sizes, flags);
+      checkWalkStep(d, id, supplied, why, marks, { sizes, flags });
   };
   if (units.length === 0 || !lines || distinctParts.length > 0)
     check(walkSteps, "the notes' reach is no row and column", []);
@@ -265,9 +265,9 @@ function checkWalkStep(
   supplied: Readonly<Record<string, string>>,
   why: string,
   marks: readonly string[],
-  sizes: readonly string[],
-  flags: readonly string[],
+  board: { readonly sizes: readonly string[]; readonly flags: readonly string[] },
 ): void {
+  const { sizes, flags } = board;
   const step = d.steps.find((s) => s.id === id);
   if (step === undefined)
     throw new CompileError(`steps: ${id} is unworded, and ${why}`);

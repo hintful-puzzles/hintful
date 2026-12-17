@@ -1765,7 +1765,7 @@ function emitProjectionFill(
     // Every filling at once, by the line's dynamic program.
     const S = once(compileExpr(bnd.of, scope, env, out), out);
     const o = Out.fresh("_o");
-    const fits = fitsCall(bnd, S, pattern, o, scope, env, out);
+    const fits = fitsCall({ bnd, S, pattern, o }, scope, env, out);
     out.open(`if (${fits}) {`);
     out.emit(`${last} = ${S.code};`);
     out.emit(`${any} = true;`);
@@ -1966,14 +1966,17 @@ function onlyRunPattern(
  * fillings into `o`, by the square's place on the line, where `o` is given.
  */
 function fitsCall(
-  bnd: Binder,
-  S: Val,
-  pattern: { L: Expr; v: Expr; R: Expr },
-  o: string | null,
+  line: {
+    readonly bnd: Binder;
+    readonly S: Val;
+    readonly pattern: { L: Expr; v: Expr; R: Expr };
+    readonly o: string | null;
+  },
   scope: Scope,
   env: Env,
   out: Out,
 ): string {
+  const { bnd, S, pattern, o } = line;
   const v = compileExpr(pattern.v, scope, env, out);
   expect(v, "num", "run_lengths");
   const R = compileExpr(pattern.R, scope, env, out);
@@ -2043,7 +2046,7 @@ function runFill(
   const S = once(compileExpr(bnd.of, scope, env, out), out);
   const o = Out.fresh("_o");
   const tests = [
-    fitsCall(bnd, S, pattern, pinned.length > 0 ? o : null, scope, env, out),
+    fitsCall({ bnd, S, pattern, o: pinned.length > 0 ? o : null }, scope, env, out),
   ];
   for (const pin of pinned) {
     const px = once(compileExpr(pin.x, scope, env, out), out);
@@ -3065,14 +3068,13 @@ function clueCall(args: readonly Expr[], scope: Scope, env: Env, out: Out): Val 
  * and records it beside the fact, in step with `facts`.
  */
 function factWithSays(
-  fn: "strike" | "place",
-  c: string,
-  dv: Val,
+  fact: { readonly fn: "strike" | "place"; readonly c: string; readonly dv: Val },
   site: NonNullable<Env["factSays"]>,
   scope: Scope,
   env: Env,
   out: Out,
 ): void {
+  const { fn, c, dv } = fact;
   const d = dv.code;
   const cond =
     fn === "strike" ? hasRead(c, d, env, dv.bit === true) : `!${marksRead("known", c)}`;
@@ -3612,7 +3614,7 @@ function call(
       // A fact that changes nothing is left out, so a binding fires only
       // where its conclusion changes the marks.
       if (env.factSays !== undefined) {
-        factWithSays(fn, c.code, d, env.factSays, scope, env, out);
+        factWithSays({ fn, c: c.code, dv: d }, env.factSays, scope, env, out);
         return { code: "true", sort: BOOL };
       }
       out.emit(

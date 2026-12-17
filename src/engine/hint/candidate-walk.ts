@@ -197,7 +197,7 @@ export class CandidateWalk<
     this.reach = reach;
     const notes = plan.notes;
     const clean = (): boolean =>
-      emitObviousCleanStep(steps, grid, pencil, w, reach, notes.cleanObvious, {
+      emitObviousCleanStep(steps, { grid, pencil, w }, reach, notes.cleanObvious, {
         enc,
         adapter: dialect,
       });
@@ -219,9 +219,7 @@ export class CandidateWalk<
     } else {
       const pop = lazyPopulate<M, H>(
         { grid, pencil },
-        grid,
-        pencil,
-        w,
+        { grid, pencil, w },
         steps,
         notes.populate,
         { enc, adapter: dialect },
@@ -1092,12 +1090,8 @@ export class CandidateWalk<
     grid[y * w + x] = n;
     pencil[y * w + x] = 0;
     const dup = regionDuplicateMarks(
-      grid,
-      pencil,
-      x,
-      y,
-      n,
-      w,
+      { grid, pencil, w },
+      { x, y, n },
       this.reach(y * w + x, n),
       plan.enc,
     );

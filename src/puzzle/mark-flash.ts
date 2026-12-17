@@ -224,7 +224,7 @@ export function nearestMarked(
 }
 
 /** Black or white, whichever stands farther from `color` (0–255 a channel)
- * in WCAG contrast: the edge {@link edged} gives it. */
+ * in WCAG contrast. */
 export function edgeFor(
   color: readonly [number, number, number],
 ): readonly [number, number, number] {
@@ -251,7 +251,8 @@ interface Reach {
  * content, whose neighbors are that content. */
 export type EdgeSide = "outside" | "inside";
 
-/** The marks as RGBA in `color`, edged `reach` pixels wide in `edge`. A mark
+/** The marks as RGBA in `color`, edged `reach` pixels wide in the color
+ * {@link edgeFor} gives it. A mark
  * in one color vanishes on content of its own lightness, and a game may draw
  * anything under its marks; of two colors far apart in lightness, one stands
  * clear of whatever is under it. Outside, the edge is as opaque as the most
@@ -265,14 +266,13 @@ export function edged(
   { alpha, box }: ReferenceMarks,
   width: number,
   color: readonly [number, number, number],
-  edge: readonly [number, number, number],
   reach: number,
   side: EdgeSide,
   covered: Uint8ClampedArray | null = null,
 ): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(alpha.length * 4);
   if (!box) return out;
-  const height = alpha.length / width;
+  const [edge, height] = [edgeFor(color), alpha.length / width];
   const x0 = Math.max(0, box.x - reach);
   const x1 = Math.min(width - 1, box.x + box.w - 1 + reach);
   const y0 = Math.max(0, box.y - reach);
@@ -382,8 +382,8 @@ export function repainted(
     // diagonal band a square's reach goes √2 as far.
     const layer =
       marks.roles[i] === "stripes"
-        ? edged(r, marks.width, rgb, edgeFor(rgb), Math.max(1, reach >> 1), "inside")
-        : edged(r, marks.width, rgb, edgeFor(rgb), reach, "outside", marks.covered);
+        ? edged(r, marks.width, rgb, Math.max(1, reach >> 1), "inside")
+        : edged(r, marks.width, rgb, reach, "outside", marks.covered);
     for (let p = 3; p < layer.length; p += 4)
       if (layer[p] > 0) pixels.set(layer.subarray(p - 3, p + 1), p - 3);
   }

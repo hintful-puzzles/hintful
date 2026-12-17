@@ -25,9 +25,7 @@ function board(w: number, h: number) {
         { ...rolling.start, ...over },
         { w, h, diff: 0, settings: { rolls: times } },
         finished,
-        rules,
-        sp,
-        {},
+        { rules, sp, dealt: {} },
         randomNew(`rolls-${i}`),
       ),
     );

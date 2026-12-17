@@ -136,10 +136,9 @@ describe("a repainted mark's edge", () => {
     ...rgba.subarray(p * 4, p * 4 + 4),
   ];
   const red = [255, 0, 0] as const;
-  const black = [0, 0, 0] as const;
 
   it("lies round a mark outside it, and nowhere past its reach", () => {
-    const out = edged(dot(), 5, red, black, 1, "outside");
+    const out = edged(dot(), 5, red, 1, "outside");
     expect(at(out, 12)).toEqual([255, 0, 0, 255]);
     for (const p of [6, 7, 8, 11, 13, 16, 17, 18])
       expect(at(out, p)).toEqual([0, 0, 0, 255]);
@@ -149,7 +148,7 @@ describe("a repainted mark's edge", () => {
   it("eats into a mark inside it, and leaves the pixels beside it alone", () => {
     const alpha = new Uint8ClampedArray(25);
     for (let y = 1; y < 4; y++) for (let x = 1; x < 4; x++) alpha[y * 5 + x] = 255;
-    const out = edged({ alpha, box: markBox(alpha, 5) }, 5, red, black, 1, "inside");
+    const out = edged({ alpha, box: markBox(alpha, 5) }, 5, red, 1, "inside");
     expect(at(out, 12)).toEqual([255, 0, 0, 255]);
     for (const p of [6, 7, 8, 11, 13, 16, 17, 18])
       expect(at(out, p)).toEqual([0, 0, 0, 255]);
@@ -162,9 +161,9 @@ describe("a repainted mark's edge", () => {
     alpha[2] = 128;
     const marks = { alpha, box: markBox(alpha, 5) };
     // Outside, the rim is part mark, part edge, and fully covered.
-    expect(at(edged(marks, 5, red, black, 1, "outside"), 2)).toEqual([128, 0, 0, 255]);
+    expect(at(edged(marks, 5, red, 1, "outside"), 2)).toEqual([128, 0, 0, 255]);
     // Inside, the rim is all edge, as covered as it was.
-    expect(at(edged(marks, 5, red, black, 1, "inside"), 2)).toEqual([0, 0, 0, 128]);
+    expect(at(edged(marks, 5, red, 1, "inside"), 2)).toEqual([0, 0, 0, 128]);
   });
 
   it("lies on no content that covers the mark", () => {
@@ -182,7 +181,7 @@ describe("a repainted mark's edge", () => {
     const alpha = new Uint8ClampedArray(5);
     alpha[1] = 255;
     const marks = { alpha, box: markBox(alpha, 5) };
-    const out = edged(marks, 5, red, black, 1, "outside", covered);
+    const out = edged(marks, 5, red, 1, "outside", covered);
     expect(at(out, 0)).toEqual([0, 0, 0, 255]);
     expect(at(out, 1)).toEqual([255, 0, 0, 255]);
     expect(at(out, 2)[3]).toBe(0);
@@ -190,7 +189,7 @@ describe("a repainted mark's edge", () => {
 
   it("draws nothing for a reference with no marks", () => {
     const none = { alpha: new Uint8ClampedArray(25), box: null };
-    expect(edged(none, 5, red, black, 2, "outside").some((v) => v > 0)).toBe(false);
+    expect(edged(none, 5, red, 2, "outside").some((v) => v > 0)).toBe(false);
   });
 
   it("lets every reference color read on any color the game draws, in both schemes", () => {

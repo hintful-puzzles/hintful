@@ -204,6 +204,13 @@ function shuffleMoves<M>(
  * without that they alternate, and six of them always change nothing. */
 const STRICT = 100;
 
+/** What a shuffle reads of the board it deals. */
+interface DealtBoard<P extends Layers, M, B> {
+  readonly rules: PositionRules<P, M>;
+  readonly sp: GridSpace;
+  readonly dealt: B;
+}
+
 /**
  * A position `times` random moves from `finished`, each time it is called
  * another, which may be finished. On the first {@link STRICT} calls, `tried`
@@ -218,9 +225,7 @@ function shuffler<P extends Layers, M, B>(
   start: Shuffle<P, M, B>,
   times: number,
   finished: P,
-  rules: PositionRules<P, M>,
-  sp: GridSpace,
-  dealt: B,
+  { rules, sp, dealt }: DealtBoard<P, M, B>,
   rng: RandomState,
 ): (tried: number) => P {
   const layers = Object.keys(finished);
@@ -229,7 +234,7 @@ function shuffler<P extends Layers, M, B>(
   const ways = turned?.ways ?? 1;
   const moves = shuffleMoves(
     rules.moves(finished).filter((m) => start.only(m, sp, dealt)),
-    (m) => moveEffect(rules, layers, size, m, pieces, turned?.layer, ways),
+    (m) => moveEffect(rules, layers, size, m, pieces, turned),
     ways,
   );
   if (moves.length === 0) throw new Error("position: no move to shuffle by");
@@ -262,16 +267,15 @@ export function shuffled<P extends Layers, M, B>(
   start: Shuffle<P, M, B>,
   p: BoardParams,
   finished: P,
-  rules: PositionRules<P, M>,
-  sp: GridSpace,
-  dealt: B,
+  on: DealtBoard<P, M, B>,
   rng: RandomState,
 ): P {
+  const { rules, sp, dealt } = on;
   const { unshuffled } = start;
   const times = timesOf(start, p, sp, rng);
   if (times === 0 && unshuffled !== null)
     return arranged(unshuffled, rules, sp, dealt, p.w * p.h, rng);
-  const shuffle = shuffler(start, times, finished, rules, sp, dealt, rng);
+  const shuffle = shuffler(start, times, finished, on, rng);
   const attempt = retryLimit("position: an unfinished shuffle");
   for (let tried = 0; ; tried++) {
     attempt();
@@ -324,7 +328,7 @@ export function shuffledTree<P extends Layers, M, B>(
     const finished = { [tree.wires]: wires } as unknown as P;
     if (!rules.finished(finished))
       throw new Error("position: a tree the rules do not call finished");
-    const shuffle = shuffler(start, times, finished, rules, sp, dealt, rng);
+    const shuffle = shuffler(start, times, finished, { rules, sp, dealt }, rng);
     const position = shuffle(tried);
     if (!rules.finished(position)) return { position, wires, across };
   }

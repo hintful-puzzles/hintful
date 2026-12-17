@@ -28,14 +28,13 @@ function enumRects(
   w: number,
   h: number,
   grid: Int32Array,
-  sx: number,
-  sy: number,
+  { x: sx, y: sy }: { readonly x: number; readonly y: number },
   scratch: Int32Array,
   pick?: number,
 ): number | Rect {
   const top = scratch.subarray(0, w);
   const bottom = scratch.subarray(w);
-  boundRects(w, h, grid, sx, sy, top, bottom);
+  boundRects(w, h, grid, { x: sx, y: sy }, top, bottom);
   const area = Math.min(
     placeableArea(w, sx, top, bottom),
     Math.max(2, Math.floor((w * h) / 6)),
@@ -69,8 +68,7 @@ function boundRects(
   w: number,
   h: number,
   grid: Int32Array,
-  sx: number,
-  sy: number,
+  { x: sx, y: sy }: { readonly x: number; readonly y: number },
   top: Int32Array,
   bottom: Int32Array,
 ): void {
@@ -200,13 +198,13 @@ function placeRandomRects(w: number, h: number, rs: RandomState): Int32Array {
     while (grid[i] !== -1 || square-- > 0) i++;
     const x = i % w;
     const y = Math.floor(i / w);
-    const n = enumRects(w, h, grid, x, y, scratch) as number;
+    const n = enumRects(w, h, grid, { x, y }, scratch) as number;
     if (!n) {
       grid[i] = -2;
       nsquares--;
     } else {
       const pick = randomUpto(rs, n);
-      const r = enumRects(w, h, grid, x, y, scratch, pick) as Rect;
+      const r = enumRects(w, h, grid, { x, y }, scratch, pick) as Rect;
       placeRect(w, grid, r);
       nsquares -= r.w * r.h;
     }

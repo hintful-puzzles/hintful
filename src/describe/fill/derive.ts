@@ -403,7 +403,7 @@ function deriveKind(x: Deriving, kind: string, c: Declared, rule: Rule | null): 
     dealt.push(
       bound === undefined
         ? recordsDerived(kind, c, env, x.measured, x.holds, x.derive)
-        : recordsBound(kind, c, bound, dealt, env, x.measured, x.derive),
+        : recordsBound(kind, c, bound, x),
     );
     return;
   }
@@ -504,21 +504,14 @@ function dealtInGroups(x: Deriving, k: DerivedKind, h: Holds): void {
   const { kind, c, sorts, rule } = k;
   if (h.per !== null)
     throw new CompileError(`deal oneIn: ${kind} is a clue one a value`);
+  const dealt = { kind, c, sorts, withheld: h.withheld };
   if (h.group !== null) {
-    onceOf(kind, c, h.group, sorts, h.henv, x.measured, h.withheld, x.holds, x.once);
+    onceOf(dealt, h.group, h.henv, x.measured, x.holds, x.once);
     return;
   }
   // A kind a ruleset deals is dealt beside on its boards alone.
   if (rule !== null) x.env.sizes.read.add(rule.size);
-  const value = valueLines(
-    `besideValue_${kind}`,
-    kind,
-    c,
-    sorts,
-    h.henv,
-    x.measured,
-    h.withheld,
-  );
+  const value = valueLines(`besideValue_${kind}`, dealt, h.henv, x.measured);
   besideDealt(kind, h.by as string, value, rule, x.holds, x.besides);
 }
 

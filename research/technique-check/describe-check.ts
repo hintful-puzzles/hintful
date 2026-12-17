@@ -3482,6 +3482,14 @@ export interface Sample {
   clues: ReadonlyMap<string, readonly { present: boolean | null; v: number | null }[]>;
 }
 
+/** The size of a board a description is checked on: its order, its other
+ * sizes by name, and its cells where the order does not give them. */
+export interface BoardSize {
+  readonly order: number;
+  readonly sizes?: ReadonlyMap<string, number>;
+  readonly cells?: number;
+}
+
 /**
  * Up to `count` boards the rules allow on an `order` board, their answers all
  * different and none of `seen`'s, found before `deadline`. A check pinned to
@@ -3493,14 +3501,12 @@ export interface Sample {
  */
 export async function sampleAnswers(
   d: Description,
-  order: number,
-  sizes: ReadonlyMap<string, number>,
-  cells: number,
+  size: BoardSize,
   count: number,
   deadline?: number,
   seen: readonly Sample[] = [],
 ): Promise<{ samples: Sample[]; every: boolean }> {
-  const board = makeBoard(order, d, sizes, cells);
+  const board = makeBoard(size.order, d, size.sizes ?? new Map(), size.cells);
   dealPartitions(d, board);
   dealSymbolically(d, board);
   const solver = new Z3.Solver();
@@ -3571,8 +3577,7 @@ export class SampledBoards {
   ): Promise<{ v: Verdict; asked: number; every: boolean }> {
     const d = this.d;
     const order = this.order;
-    const sizes = this.sizes;
-    const cells = this.cells;
+    const size = { order, sizes: this.sizes, cells: this.cells };
     const pool = this.pool;
     const t0 = performance.now();
     let asked = 0;
@@ -3586,14 +3591,14 @@ export class SampledBoards {
     };
     while (performance.now() < by) {
       if (asked === pool.length && !this.exhausted) {
-        const more = await sampleAnswers(d, order, sizes, cells, SAMPLES, by, pool);
+        const more = await sampleAnswers(d, size, SAMPLES, by, pool);
         this.exhausted = more.every;
         pool.push(...more.samples);
       }
       // Every answer asked, or none found in the time left.
       if (asked === pool.length) break;
       const batch = pool.slice(asked, asked + SAMPLES);
-      v = await checkTechnique(d, t, order, sizes, split, cells, {
+      v = await checkTechnique(d, t, size, split, {
         ...run,
         deadline: by,
         pin: batch,
@@ -3673,10 +3678,8 @@ function pinBoard(board: Board, s: Sample): Bx[] {
 export async function checkTechnique(
   d: Description,
   t: Technique,
-  order: number,
-  sizes: ReadonlyMap<string, number> = new Map(),
+  size: BoardSize,
   split = 1,
-  cells?: number,
   run: {
     /** Only every `of`th query, from the `index`th: one process's share. */
     shard?: { index: number; of: number };
@@ -3695,12 +3698,12 @@ export async function checkTechnique(
   } = {},
 ): Promise<Verdict> {
   const t0 = performance.now();
+  const { order } = size;
   try {
-    if (run.pin === undefined)
-      return await checkWithin(d, t, order, sizes, split, cells ?? null, run, null);
+    if (run.pin === undefined) return await checkWithin(d, t, size, split, run, null);
     let queries = 0;
     for (const s of run.pin) {
-      const v = await checkWithin(d, t, order, sizes, split, cells ?? null, run, s);
+      const v = await checkWithin(d, t, size, split, run, s);
       queries += v.queries;
       if (v.verdict !== "sound")
         return { ...v, queries, seconds: (performance.now() - t0) / 1000 };
@@ -3796,10 +3799,8 @@ function unsoundModel(
 async function checkWithin(
   d: Description,
   t: Technique,
-  order: number,
-  sizes: ReadonlyMap<string, number>,
+  { order, sizes = new Map(), cells }: BoardSize,
   split: number,
-  cells: number | null,
   run: {
     shard?: { index: number; of: number };
     progress?: (done: number, of: number, at: string) => void;
@@ -3816,7 +3817,7 @@ async function checkWithin(
     // The heap's statistics cost more than the clock, so read every 1,000th.
     if (++calls % 1000 === 0 && outOfRoom()) throw new OutOfTime();
   };
-  const board = makeBoard(order, d, sizes, cells ?? undefined);
+  const board = makeBoard(order, d, sizes, cells);
   dealPartitions(d, board);
   dealSymbolically(d, board);
   const pinned = sample === null ? [] : pinBoard(board, sample);

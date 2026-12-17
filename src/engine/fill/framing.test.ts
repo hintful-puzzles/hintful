@@ -77,7 +77,7 @@ function decoded(p: FillParams, desc: string): framing.Dealt {
   const sizes = { ruleset: p.sizes?.["ruleset"] ?? 0 };
   const sp = paramSpaceOf(framing, p);
   const clues = descValue(
-    decodeDesc(framing.deal, sp, framing.clueMax, desc, null, [], 0, sizes),
+    decodeDesc(framing.deal, sp, framing.clueMax, desc, { sizes }),
   ).clues;
   return { ...(clues as framing.Dealt), ...sizes };
 }

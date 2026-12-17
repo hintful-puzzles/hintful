@@ -489,7 +489,9 @@ function slotPresses<C, D>(
       [presses.absent, "secondary"],
     ] as const)
       if (mask & (1 << k))
-        pressed.push(...verbGesture(verbs, b, ds, ui, [{ ...at, k }], button));
+        pressed.push(
+          ...verbGesture(verbs, { state: b, ds, ui }, [{ ...at, k }], button),
+        );
   return pressed;
 }
 

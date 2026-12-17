@@ -36,13 +36,16 @@ export function answerEnv(
  */
 export function sizesFunction(
   env: Env,
-  where: string,
-  doc: string,
-  name: string,
-  type: string,
+  fn: {
+    readonly where: string;
+    readonly doc: string;
+    readonly name: string;
+    readonly type: string;
+  },
   returned: (term: (v?: number | string) => string) => string,
   more: readonly string[] = [],
 ): string[] {
+  const { where, doc, name, type } = fn;
   const read = new Set<string>();
   const scratch: string[] = [];
   const out = new Out(1);

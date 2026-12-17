@@ -63,29 +63,39 @@ import {
   WASH_HIDES,
 } from "./tile-word.ts";
 
-/** Cell `at`'s tile from its words `t`, with `struck` the notes the hint's
- * step strikes from it, and the raised values of the cells next door that
- * reach into it, `spill`, painted over it in turn. */
-function drawTile<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  lay: CellLayout,
-  dr: GameDrawing,
-  ts: number,
-  at: readonly [number, number, number],
-  t: TileWords,
-  struck: number,
-  ringed: number,
-  tied: number,
-  joints: number,
-  chain: number,
-  spill: readonly RaisedAt[],
-  crossed: boolean,
-  empty: number,
-  glyph: (v: number) => string,
-  lattice: boolean,
-  places: number,
-  labeled: boolean,
-): void {
+/** What every tile of one frame is painted with. */
+interface TilePass<C extends Clues<C>> {
+  readonly cx: FillSetup<C>;
+  readonly lay: CellLayout;
+  readonly dr: GameDrawing;
+  readonly ts: number;
+  readonly crossed: boolean;
+  readonly empty: number;
+  readonly glyph: (v: number) => string;
+  readonly lattice: boolean;
+  /** The number of values, where each note has a place of its own, else 0. */
+  readonly places: number;
+  readonly labeled: boolean;
+}
+
+/** One cell's tile: its words `t`, what the draw state marks on it, and the
+ * raised values of the cells next door that reach into it, `spill`. */
+interface TileCell {
+  readonly at: readonly [number, number, number];
+  readonly t: TileWords;
+  /** The notes the hint's step strikes from it. */
+  readonly struck: number;
+  readonly ringed: number;
+  readonly tied: number;
+  readonly joints: number;
+  readonly chain: number;
+  readonly spill: readonly RaisedAt[];
+}
+
+/** One cell's tile, its spill painted over it in turn. */
+function drawTile<C extends Clues<C>>(pass: TilePass<C>, cell: TileCell): void {
+  const { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled } = pass;
+  const { at, t, struck, ringed, tied, joints, chain, spill } = cell;
   const { pal, typed, play } = cx;
   const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, part } = t;
   const [x, y] = at;
@@ -130,15 +140,7 @@ function drawTile<C extends Clues<C>>(
   else if (typed && v !== empty && frame.piece === null)
     paintNumeral(alongInk ?? pal.COL_ENTRY, glyph, frame);
   paintEmpty(pal.COL_ENTRY, empty, frame);
-  paintNoteLayer(
-    cx,
-    frame,
-    alongInk,
-    glyph,
-    pictured ? pieceOf : null,
-    places,
-    labeled,
-  );
+  paintNoteLayer(pass, frame, alongInk, pictured ? pieceOf : null);
   paintBreach(frame);
   if (play.dotted === true) paintDot(pal, frame);
   paintBars(frame);
@@ -271,14 +273,12 @@ function groundOf<C extends Clues<C>>(
  * square's note is its glyph, an X (upstream Salad's); a square's features
  * are its notes, drawn with its value. */
 function paintNoteLayer<C extends Clues<C>>(
-  cx: FillSetup<C>,
+  pass: TilePass<C>,
   frame: TileFrame,
   alongInk: number | null,
-  glyph: (v: number) => string,
-  pieceOf: Parameters<typeof paintNotes>[4],
-  places: number,
-  labeled: boolean,
+  pieceOf: Parameters<typeof paintNotes>[3]["pieceOf"],
 ): void {
+  const { cx, glyph, places, labeled } = pass;
   const { pal, play } = cx;
   const { word, lineWord, noteWord, struck } = frame;
   if (lineWord & PREVIEWED)
@@ -289,15 +289,12 @@ function paintNoteLayer<C extends Clues<C>>(
   else if (lineWord & STRUCK_WHOLE && struck === 0 && typeof play.click === "object")
     paintStrike(pal.COL_STRIKE, play.click.strike?.glyph ?? "?", frame);
   else if (cx.features === null)
-    paintNotes(
-      alongInk ?? pal.COL_PENCIL,
-      pal.COL_HINT_STRIKE,
+    paintNotes(alongInk ?? pal.COL_PENCIL, pal.COL_HINT_STRIKE, frame, {
       glyph,
-      frame,
       pieceOf,
       places,
       labeled,
-    );
+    });
 }
 
 /** The cursor: the surface's highlight or its corners (`washesCursor`), a
@@ -323,7 +320,12 @@ function paintCursors<C extends Clues<C>>(
       word & ARMED ? Math.max(3, ts >> 3) : Math.max(2, ts >> 4),
     );
   if (framed)
-    drawThickRectOutline(dr, tx, ty, ts, ts, Math.max(2, ts >> 4), COL_CURSOR);
+    drawThickRectOutline(
+      dr,
+      { x: tx, y: ty, w: ts, h: ts },
+      Math.max(2, ts >> 4),
+      COL_CURSOR,
+    );
   paintEdgeCursor(frame);
   if (frame.tint & KEY_CURSOR)
     drawRectCorners(
@@ -343,11 +345,14 @@ export function paintTiles<C extends Clues<C>>(
   dr: GameDrawing,
   ds: FillDrawState,
   b: FillBoard<C>,
-  tiles: readonly (TileWords | null)[],
-  raisedInto: (x: number, y: number) => readonly RaisedAt[],
-  lattice: boolean,
-  labeled: boolean,
+  shown: {
+    readonly tiles: readonly (TileWords | null)[];
+    readonly raisedInto: (x: number, y: number) => readonly RaisedAt[];
+    readonly lattice: boolean;
+    readonly labeled: boolean;
+  },
 ): void {
+  const { tiles, raisedInto, lattice, labeled } = shown;
   const ts = ds.tileSize;
   const { w, h } = b;
   const repaint = repainted(lay.f.threeD, w, h, tiles);
@@ -359,30 +364,21 @@ export function paintTiles<C extends Clues<C>>(
   const places = notesDealtFull(cx.module)
     ? topValue(cx.module, spaceOf(cx.module, b), b.dealt)
     : 0;
+  const pass = { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled };
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       const t = tiles[i];
       if (t === null || !repaint[i]) continue;
-      drawTile(
-        cx,
-        lay,
-        dr,
-        ts,
-        [x, y, h],
+      drawTile(pass, {
+        at: [x, y, h],
         t,
-        ds.struck.struck[i],
-        ds.ringedNotes.struck[i],
-        ds.tied.packed[i],
-        ds.joints.packed[i],
-        ds.chained.packed[i],
-        raisedInto(x, y),
-        crossed,
-        empty,
-        glyph,
-        lattice,
-        places,
-        labeled,
-      );
+        struck: ds.struck.struck[i],
+        ringed: ds.ringedNotes.struck[i],
+        tied: ds.tied.packed[i],
+        joints: ds.joints.packed[i],
+        chain: ds.chained.packed[i],
+        spill: raisedInto(x, y),
+      });
     }
 }

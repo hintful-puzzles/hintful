@@ -1212,8 +1212,7 @@ top-level `metrics/` is for live instruments only.
    tree's highest unsuppressed value: a commit that splits the function at
    the top lowers its cap in the same diff. `openspec/` is outside them: an
    archived mockup's script is a record, never refactored. Complexity stops
-   at 40 and length at 80; parameters go on to 6 (the `build-pipeline`
-   spec). Under the caps, `scripts/checks/new-complexity.ts` holds a
+   at 40, length at 80 and parameters at 6 (the `build-pipeline` spec). Under the caps, `scripts/checks/new-complexity.ts` holds a
    function a change writes to 25 and to 40 lines, and one it edits to its
    own score and length. A suppression states why
    the shape is inherent, or names the open change that replaces the

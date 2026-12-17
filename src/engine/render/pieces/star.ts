@@ -25,7 +25,7 @@ export const star: Painter = {
   colors: () => [SHADED],
   surface: null,
   grows: true,
-  paint(dr, tile, slot, error, grown = 1) {
+  paint(dr, tile, slot, error, { grown = 1 } = {}) {
     const middle = { x: tile.x + (tile.w + 1) / 2, y: tile.y + (tile.h + 1) / 2 };
     const color = error ? COL_ERROR : slot[0];
     dr.drawPolygon(

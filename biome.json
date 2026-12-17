@@ -26,7 +26,7 @@
         "useMaxParams": {
           "level": "error",
           "options": {
-            "max": 18
+            "max": 6
           }
         },
         "useLiteralKeys": "off"

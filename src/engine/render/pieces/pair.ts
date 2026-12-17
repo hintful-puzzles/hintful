@@ -29,7 +29,7 @@ const pairPiece = (i: PairIndex): Painter => ({
   grows: true,
   // The purple block is the darker of the pair in both schemes.
   dark: i === 0,
-  paint(dr, tile, slot, error, grown = 1) {
+  paint(dr, tile, slot, error, { grown = 1 } = {}) {
     drawPiece(dr, surfaceOf(tile), TWO_SHAPES[i], slot[0], grown);
     if (error) drawBadge(dr, tile, slot[1]);
   },

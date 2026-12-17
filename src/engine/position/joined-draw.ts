@@ -117,8 +117,7 @@ function drawFrame(dr: GameDrawing, w: number, h: number, ts: number): void {
 /** Paint the board of `layer`'s joined tiles, `empty` the value left bare,
  * where `lost` says whether the board is lost. */
 export function redrawJoined<P extends Layers, B, M>(
-  layer: string,
-  empty: number,
+  { layer, empty = 0 }: { readonly layer: string; readonly empty?: number },
   waveSource: WaveSource | null,
   lost: (state: PositionState<Layers, unknown>) => boolean,
   dr: GameDrawing,
@@ -184,18 +183,8 @@ export function redrawJoined<P extends Layers, B, M>(
       const tone = flash.win(step(x, y));
       tile |= tone << TONE_SHIFT;
       if (!ds.tiles.changed(i, tile)) continue;
-      drawTile(
-        dr,
-        ds,
-        empty,
-        i,
-        x,
-        y,
-        right,
-        below,
-        tile,
-        tone ? winSlot(tone) : COL_CELL,
-      );
+      const bg = tone ? winSlot(tone) : COL_CELL;
+      drawTile(dr, ds, empty, { i, x, y, right, below }, tile, bg);
     }
   }
   // After the tiles, because a mark straddles the gap between two of them.
@@ -208,11 +197,20 @@ function drawTile(
   dr: GameDrawing,
   ds: JoinedDrawState,
   empty: number,
-  i: number,
-  x: number,
-  y: number,
-  right: boolean,
-  below: boolean,
+  {
+    i,
+    x,
+    y,
+    right,
+    below,
+  }: {
+    readonly i: number;
+    readonly x: number;
+    readonly y: number;
+    /** Whether the board has a square to its right, and one below it. */
+    readonly right: boolean;
+    readonly below: boolean;
+  },
   tile: number,
   bgcolor: number,
 ): void {
@@ -272,10 +270,7 @@ function drawTile(
   if (tile & HAS_CURSOR)
     drawRectOutline(
       dr,
-      cx + 2,
-      cy + 2,
-      inner - 4,
-      inner - 4,
+      { x: cx + 2, y: cy + 2, w: inner - 4, h: inner - 4 },
       bare ? COL_INK : COL_ON_TILE,
     );
   dr.drawUpdate({ x: cx, y: cy, w: ts, h: ts });

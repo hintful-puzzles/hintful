@@ -474,7 +474,7 @@ function redraw<C extends Clues<C>>(
   eraseCarried(dr, ds.carried, ts);
   const lattice = play.lattice !== undefined && ui.lattice === true;
   if (ds.tiles.firstFrame())
-    drawFrame(cx, lay, dr, ds, state, cx.pictured(ui), lattice);
+    drawFrame(cx, lay, dr, ds, state, { pictured: cx.pictured(ui), lattice });
 
   const { word, lineWord, edgeWord, aimWord, breaches, errors } = wordsOf(
     cx,
@@ -502,8 +502,8 @@ function redraw<C extends Clues<C>>(
     aimWord,
   });
   const raisedInto = raisedIntoOf(lay, state, ts, tiles);
-  paintTiles(cx, lay, dr, ds, state, tiles, raisedInto, lattice, labeled);
-  if (cx.raises) repaintMargins(cx, lay, dr, ds, state, tiles, raisedInto);
+  paintTiles(cx, lay, dr, ds, state, { tiles, raisedInto, lattice, labeled });
+  if (cx.raises) repaintMargins(cx, lay, dr, ds, state, { tiles, raisedInto });
 
   const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
   for (const site of sites) site.paint(f);

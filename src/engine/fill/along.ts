@@ -148,10 +148,9 @@ function siteFor<C>(
   s: Sites,
   records: readonly ArrayLike<number>[],
   read: Int32Array,
-  c: number,
-  k: number,
-  way: Way,
+  { c, k, ui }: { readonly c: number; readonly k: number; readonly ui: FillUi },
 ): number {
+  const way: Way = ui.way ?? "row";
   const near = siteThrough(s, c, way);
   const far = siteThrough(s, c, way === "row" ? "column" : "row");
   const takes = (at: number) => at >= 0 && fitsAlong(b, s, records, read, at, k);
@@ -214,7 +213,7 @@ export function alongInput<C>(module: FillModule<C>, kind: string): AlongInput<C
   const drop = (b: FillBoard<C>, ui: FillUi, c: number, k: number): Edit | null => {
     const s = sitesOf(module, b);
     const records = recordsOf(b);
-    const at = siteFor(b, s, records, readSites(b, s, records), c, k, ui.way ?? "row");
+    const at = siteFor(b, s, records, readSites(b, s, records), { c, k, ui });
     return at < 0 ? null : writeAlong(b, s.all[at], records[k]);
   };
   return {
@@ -265,7 +264,7 @@ export function alongInput<C>(module: FillModule<C>, kind: string): AlongInput<C
       if (!typing(ui))
         return s.all.some((_, at) => fitsAlong(b, s, records, read, at, k));
       const c = ui.cursor.y * b.w + ui.cursor.x;
-      return siteFor(b, s, records, read, c, k, ui.way ?? "row") >= 0;
+      return siteFor(b, s, records, read, { c, k, ui }) >= 0;
     },
   };
 }

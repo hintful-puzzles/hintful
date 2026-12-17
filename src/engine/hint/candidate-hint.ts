@@ -373,23 +373,27 @@ export interface RegionDuplicate {
   marks: Mark[];
 }
 
-/** The pencil marks the value `n` at `(x, y)` rules out: every still-empty cell
- * of `reached` that still notes `n`, de-duplicated (a region-built reach lists a
- * cell once per region it shares, e.g. a row and a diagonal in Solo X). The single
- * source of truth for "what a placement strikes," shared by the placement
- * dup-cull and {@link findRegionDuplicate}. `reached` is the cell's
- * {@link Reach} for `n`; `w` converts a cell index back to coordinates for the
- * {@link Mark}. The home cell `(x, y)` is never marked. */
+/** A board's values and its notes, row by row, `w` cells to a row. */
+export interface NotedGrid<P extends ArrayLike<number> = ArrayLike<number>> {
+  readonly grid: ArrayLike<number>;
+  readonly pencil: P;
+  readonly w: number;
+}
+
+/** The pencil marks a value placed (`placed`, the value `n` at `(x, y)`) rules
+ * out: every still-empty cell of `reached` that still notes `n`, de-duplicated
+ * (a region-built reach lists a cell once per region it shares, e.g. a row and
+ * a diagonal in Solo X). The single source of truth for "what a placement
+ * strikes," shared by the placement dup-cull and {@link findRegionDuplicate}.
+ * `reached` is the cell's {@link Reach} for `n`. The home cell `(x, y)` is never
+ * marked. */
 export function regionDuplicateMarks(
-  grid: ArrayLike<number>,
-  pencil: ArrayLike<number>,
-  x: number,
-  y: number,
-  n: number,
-  w: number,
+  { grid, pencil, w }: NotedGrid,
+  placed: Mark,
   reached: ArrayLike<number>,
   enc?: NoteEncoding,
 ): Mark[] {
+  const { x, y, n } = placed;
   const home = y * w + x;
   const bit = noteBitOf(enc)(n);
   const seen = new Set<number>();
@@ -425,7 +429,8 @@ export function findRegionDuplicate(
     if (v === 0) continue;
     const px = i % w;
     const py = (i / w) | 0;
-    const marks = regionDuplicateMarks(grid, pencil, px, py, v, w, reach(i, v), enc);
+    const placed = { x: px, y: py, n: v };
+    const marks = regionDuplicateMarks({ grid, pencil, w }, placed, reach(i, v), enc);
     if (marks.length > 0) return { px, py, n: v, marks };
   }
   return null;
@@ -540,9 +545,7 @@ export function populateStep<M, H>(
  * candidates that are no longer on their board. */
 export function lazyPopulate<M, H>(
   state: { grid: ArrayLike<number>; pencil: ArrayLike<number> },
-  wGrid: ArrayLike<number>,
-  wPen: Int32Array,
-  w: number,
+  { grid: wGrid, pencil: wPen, w }: NotedGrid<Int32Array>,
   steps: HintStep<M, H>[],
   explanation: string,
   opts?: { enc?: NoteEncoding; adapter?: CandidateMoveAdapter<M> },
@@ -772,9 +775,7 @@ export function addMove<M>(marks: Mark[], adapter?: CandidateMoveAdapter<M>): M 
  * constructions are asserted here, as elsewhere in this module. */
 export function emitObviousCleanStep<M, H>(
   steps: HintStep<M, H>[],
-  grid: ArrayLike<number>,
-  pencil: Int32Array,
-  w: number,
+  { grid, pencil, w }: NotedGrid<Int32Array>,
   reach: Reach,
   words: (marks: readonly Mark[]) => Sentence,
   opts?: { enc?: NoteEncoding; adapter?: CandidateMoveAdapter<M> },
