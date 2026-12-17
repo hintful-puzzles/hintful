@@ -7,9 +7,9 @@
 
 import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
-import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf, writesRows } from "./board.ts";
 import { checkBoard } from "./check.ts";
+import { emptyBeside, emptyRuledBeside } from "./edge-alone.ts";
 import { firstProbe } from "./first-deal.ts";
 import { opensCells, probe } from "./probe.ts";
 import { writeRow } from "./row-probe.ts";

@@ -54,6 +54,9 @@ new mode becomes one directory and one registration, and no longer edits
 - **Rename only where the new name says more.** `fill/` and `position/`
   may stay if `docs/engine-catalog.md` states the boundary. Recording that
   decision is part of the work.
+- **`fill/` and `position/` keep their names.** Each is already the word
+  its code and its compiled modules use for the family, and what was missing
+  was the sentence: `docs/engine-catalog.md` § "`fill/`" states the boundary.
 - **The complexity ratchet.** `ratchet-cognitive-complexity` owns
   `maxAllowedComplexity` in `biome.json`. Any change that shrinks a
   function lowers it to the new maximum, so `fillGame`'s and

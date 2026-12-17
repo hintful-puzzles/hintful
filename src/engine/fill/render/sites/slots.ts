@@ -23,7 +23,7 @@ import { hatchPeriod } from "../../../render/hatch.ts";
 import { NOTHING_TO_CLEAR } from "../../../render/ring.ts";
 import type { ClueKind } from "../../board.ts";
 import { spaceOf } from "../../board.ts";
-import { isDone } from "../../done.ts";
+import { isDone } from "../../clues-done.ts";
 import { litWith, probedText } from "../../probe.ts";
 import { slotAt, slotClueAt, slotPoint } from "../../slots.ts";
 import { COL_GRID, COL_INK } from "../palette.ts";

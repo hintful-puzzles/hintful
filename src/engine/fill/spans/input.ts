@@ -27,7 +27,7 @@ import {
   stripModifiers,
 } from "../../input/pointer.ts";
 import type { FillBoard, FillModule } from "../board.ts";
-import type { DoneMove } from "../done.ts";
+import type { DoneMove } from "../clues-done.ts";
 import type { Edit } from "../edit.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import {

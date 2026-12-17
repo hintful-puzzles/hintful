@@ -1,6 +1,6 @@
 ## Next
 
-Take stage 3, starting with `game-contract-as-capability-objects` (design.md § "The order").
+Take stage 3 on from `one-primitive-per-idea` (design.md § "The order").
 This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
@@ -17,8 +17,8 @@ This change is done when every task below is checked; the session that checks 7.
 
 ## 3. The engine's structure
 
-- [ ] 3.1 `game-contract-as-capability-objects` archived
-- [ ] 3.2 `fill-modes-as-records` archived
+- [x] 3.1 `game-contract-as-capability-objects` archived
+- [x] 3.2 `fill-modes-as-records` archived
 - [ ] 3.3 `one-primitive-per-idea` archived
 - [ ] 3.4 `engine-state-has-an-owner` archived
 

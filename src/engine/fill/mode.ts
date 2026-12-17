@@ -65,7 +65,7 @@ export interface ModeBoard {
    * keeps none of. */
   start?(ui: FillUi, b: FillBoard): void;
   /** What a change of board ends of the mode's own, beside what it ends on
-   * every board (`changed.ts`). */
+   * every board (`ui-changed.ts`). */
   changed?(ui: FillUi): void;
   /** The mode's whole `changedState`, in place of every board's. */
   changedState?(ui: FillUi, old: FillBoard | null, b: FillBoard): void;

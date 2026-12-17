@@ -54,7 +54,6 @@ import {
 import { type AimInput, aimDragSays, aimInput, aimRules } from "../aim-drag.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "../claim-drag.ts";
-import { type Click, clickOf } from "../click.ts";
 import {
   edgeGeometry,
   edgeReach,
@@ -65,11 +64,12 @@ import {
 import { applyEdit, type Edit } from "../edit.ts";
 import { aimedKind } from "../game-id.ts";
 import { holdsLine } from "../line-room.ts";
-import { pickArm } from "../picks.ts";
+import { pickArm } from "../number-picks.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "../play.ts";
 import { CHECK_SAYS, probeInput } from "../probe-input.ts";
+import { type Click, clickOf } from "../square-click.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "../square-drag.ts";
-import { type TieInput, tieInput } from "../tie.ts";
+import { type TieInput, tieInput } from "../tie-notes.ts";
 import { cluesOf, dragLink, joining, linkable, linkEdit } from "./links.ts";
 import { clicking, elementAt, markedAt, setting, taken } from "./verbs.ts";
 

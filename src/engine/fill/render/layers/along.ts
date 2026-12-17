@@ -7,6 +7,7 @@
  * so none is washed under it.
  */
 
+import type { FillBoard } from "../../board.ts";
 import {
   fitsAlong,
   NONE_HELD,
@@ -14,8 +15,7 @@ import {
   type Site,
   sitesOf,
   siteThrough,
-} from "../../along.ts";
-import type { FillBoard } from "../../board.ts";
+} from "../../list-typing.ts";
 import type { FillUi } from "../../play.ts";
 import { listRecords } from "../../record-list.ts";
 import type { FillSetup } from "../setup.ts";

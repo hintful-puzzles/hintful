@@ -26,11 +26,11 @@ import {
 } from "../solve/describe-runtime.ts";
 import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import type { CompiledLadder } from "../solve/ladder-runtime.ts";
-import { readBeside } from "./alone.ts";
 import type { Checked } from "./check.ts";
 import { claimedValues } from "./claims.ts";
 import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
+import { readBeside } from "./edge-alone.ts";
 import type { FillDeal, Given } from "./game-id.ts";
 import { partsStore } from "./parts/parts.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
@@ -490,11 +490,11 @@ export interface FillBoard {
   /** On such a board with pair notes, the relation noted of each pair of
    * edges, by `pairKey`; `null` on a board that keeps none. */
   readonly pairs: ReadonlyMap<number, number> | null;
-  /** 1 an edge the player tied (`play.tie`, `tie.ts`), by the space's own
+  /** 1 an edge the player tied (`play.tie`, `tie-notes.ts`), by the space's own
    * numbering; `null` on a board that keeps none. The ladder never reads
    * them. */
   readonly tie: Uint8Array | null;
-  /** Of each clue kind the player may mark done (`play.done`, `done.ts`),
+  /** Of each clue kind the player may mark done (`play.done`, `clues-done.ts`),
    * 1 a clue they marked, by its index in the kind's list. */
   readonly done: Readonly<Record<string, Uint8Array>>;
   /** The player's mark on each square beside an answer on the edges

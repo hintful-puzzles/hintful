@@ -280,7 +280,7 @@ button means:
 - **A meaning the drag keeps: continue the drag on the button class.** Test
   `isMouseDrag` and `isMouseRelease`, not `LEFT_DRAG`, so a promoted press
   starts and finishes its own right-button drag. Exemplar:
-  [`fill/tie.ts`](../src/engine/fill/tie.ts).
+  [`fill/tie-notes.ts`](../src/engine/fill/tie-notes.ts).
 - **Best: put the gesture on the left button too**, so a touch player never
   triggers the promotion. The left button then has two meanings
   (§ "A button with two meanings resolves on the release"). Exemplar: the
@@ -532,7 +532,7 @@ lands on it and what it holds, and drives the drag with `beginSweep`,
   reads the wrong array typechecks and drags nothing.
 
 Exemplars: the fill engine's done marks
-([`engine/fill/done.ts`](../src/engine/fill/done.ts)); `crossDrag` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts).
+([`engine/fill/clues-done.ts`](../src/engine/fill/clues-done.ts)); `crossDrag` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts).
 
 ## Keyboard cursors
 
@@ -1054,4 +1054,4 @@ Exemplar: [`fill/parts/draw.ts`](../src/engine/fill/parts/draw.ts)'s
 side of the square it lands nearest. From the keyboard a select picks a
 square, a select on a neighbor marks the side between them, and Escape lets
 go. Do not give the board a second, half-cell cursor for it. Exemplars:
-[`fill/tie.ts`](../src/engine/fill/tie.ts), [`fill/turning/input.ts`](../src/engine/fill/turning/input.ts).
+[`fill/tie-notes.ts`](../src/engine/fill/tie-notes.ts), [`fill/turning/input.ts`](../src/engine/fill/turning/input.ts).

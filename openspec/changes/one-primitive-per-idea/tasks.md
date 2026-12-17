@@ -1,7 +1,6 @@
 ## Next
 
-Waits for `fill-modes-as-records` to be archived (design.md, "Order").
-Then task 1.1: re-list the drag machines at HEAD and grow `GridDrag` to
+Start at task 1.1: re-list the drag machines at HEAD and grow `GridDrag` to
 the union two or more of them need.
 
 ## 1. One drag primitive

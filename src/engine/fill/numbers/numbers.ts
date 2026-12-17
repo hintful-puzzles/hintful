@@ -46,7 +46,6 @@ import {
   toggleNoteTakingMode,
 } from "../../mechanics/note-taking-cell.ts";
 import { pressedRaised } from "../../render/raised.ts";
-import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "../along.ts";
 import { BALL_KEYS, ballMove, EMPTY_KEYS } from "../ball-keys.ts";
 import {
   type Clues,
@@ -57,15 +56,21 @@ import {
   writesRows,
 } from "../board.ts";
 import { carryInput } from "../carry.ts";
+import {
+  type ClueSites,
+  type DoneInput,
+  type DoneMove,
+  doneInput,
+} from "../clues-done.ts";
 import { cycleDrag } from "../cycle-drag.ts";
 import { cyclesInput } from "../cycles.ts";
 import { type DividerMove, dividerKeyed, KEY_BAR, KEY_MINUS } from "../dividers.ts";
 import { keypadTop, topValue } from "../domain.ts";
-import { type ClueSites, type DoneInput, type DoneMove, doneInput } from "../done.ts";
 import type { Edit } from "../edit.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "../features.ts";
 import type { FillParams } from "../game-id.ts";
 import { BALL_GLYPH, boardGlyphs, emptyOf, glyphsOf, waysOf } from "../glyphs.ts";
+import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "../list-typing.ts";
 import { type FillMove, markAll, type SetCellsMove } from "../notes.ts";
 import {
   dividerPress,

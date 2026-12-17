@@ -4,14 +4,14 @@
 
 import type { Point } from "../../contract/types.ts";
 import type { TargetVerb } from "../../input/target-verb.ts";
-import { besideAlone } from "../alone.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
-import type { Button, Click } from "../click.ts";
+import { besideAlone } from "../edge-alone.ts";
 import { elementAtPoint, squareAtPoint } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import { holdsLine, lineFits } from "../line-room.ts";
 import type { FillUi } from "../play.ts";
 import { chord } from "../probe.ts";
+import type { Button, Click } from "../square-click.ts";
 import type { Tiled, VerbBase } from "./buttons.ts";
 
 /** The square whose mark target `t` is, `-1` where it is not one. */
@@ -89,7 +89,7 @@ function elementSet<D extends Tiled>(
   return { set: [c, v] };
 }
 
-/** A button's verb, as its click goes (`click.ts`), or the other's where the
+/** A button's verb, as its click goes (`fill/square-click.ts`), or the other's where the
  * player has swapped them. */
 export function clicking<D extends Tiled>(
   base: VerbBase<D>,

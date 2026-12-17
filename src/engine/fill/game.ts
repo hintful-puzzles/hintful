@@ -24,7 +24,6 @@ import { readingOf } from "./answer-reading.ts";
 import type { ClueKind } from "./board.ts";
 import { type FillBoard, notesDealtFull, writesRows } from "./board.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
-import { fillChanged } from "./changed.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { digHint } from "./dig-hint.ts";
 import {
@@ -57,6 +56,7 @@ import { rowHint } from "./row-hint.ts";
 import { rowPlay } from "./row-input.ts";
 import { rowsOf } from "./row-probe.ts";
 import { textOf } from "./text-copy.ts";
+import { fillChanged } from "./ui-changed.ts";
 
 /** What a game born from its description's compiled module holds. */
 export interface BornModule

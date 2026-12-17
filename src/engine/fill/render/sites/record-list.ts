@@ -8,8 +8,8 @@ import type { DrawTextOptions } from "../../../contract/types.ts";
 import { drawRectOutline } from "../../../render/draw.ts";
 import { drawMarkSides, MARK_ALL } from "../../../render/hint-mark.ts";
 import { textBox } from "../../../render/ring.ts";
-import { NONE_HELD } from "../../along.ts";
 import { spaceOf } from "../../board.ts";
+import { NONE_HELD } from "../../list-typing.ts";
 import {
   LIST_HEIGHT,
   listPixels,

@@ -24,8 +24,8 @@ import {
   spaceOf,
   writesRows,
 } from "./board.ts";
+import { applyDone, type DoneMove, isDoneShaped } from "./clues-done.ts";
 import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
-import { applyDone, type DoneMove, isDoneShaped } from "./done.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
 import { settleFollow } from "./follow/follow.ts";
 import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";

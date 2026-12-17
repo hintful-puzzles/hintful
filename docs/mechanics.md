@@ -1077,7 +1077,7 @@ still take it, click to write it in as one move. It needs no engine seam;
 `interpretMove` hit-tests pixels the game paints. Exemplar: a born list
 ([`engine/fill/record-list.ts`](../src/engine/fill/record-list.ts),
 `listPixels` and `recordAtPixel`, with
-[`engine/fill/along.ts`](../src/engine/fill/along.ts)'s `fitsAlong`).
+[`engine/fill/list-typing.ts`](../src/engine/fill/list-typing.ts)'s `fitsAlong`).
 
 - **Share the layout function between `redraw` and `interpretMove`** ("One
   function, both callers").

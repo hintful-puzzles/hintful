@@ -3,7 +3,7 @@
 
 import { COL_BACKGROUND, COL_ERROR } from "../../../color/roles.ts";
 import { spaceOf } from "../../board.ts";
-import { isDone } from "../../done.ts";
+import { isDone } from "../../clues-done.ts";
 import { gapClueAt } from "../../gaps.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";

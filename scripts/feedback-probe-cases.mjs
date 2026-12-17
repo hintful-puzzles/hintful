@@ -4019,7 +4019,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/picks.ts",
+    module: "src/engine/fill/number-picks.ts",
     testedVia: "src/engine/fill/buttons/buttons.ts",
     cases: [
       {
@@ -4069,7 +4069,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/changed.ts",
+    module: "src/engine/fill/ui-changed.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [
       {
@@ -4664,7 +4664,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/alone.ts",
+    module: "src/engine/fill/edge-alone.ts",
     testedVia: "src/engine/fill/buttons/buttons.ts",
     cases: [
       {
@@ -5030,7 +5030,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/tie.ts",
+    module: "src/engine/fill/tie-notes.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
       {

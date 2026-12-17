@@ -19,8 +19,8 @@ import {
 import { beginSweep, endSweep, sweepTo } from "../input/target-verb.ts";
 import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
 import type { FillBoard } from "./board.ts";
+import type { DoneInput, DoneMove } from "./clues-done.ts";
 import { type DividerMove, dividerAt } from "./dividers.ts";
-import type { DoneInput, DoneMove } from "./done.ts";
 import type { NumbersCx } from "./numbers/numbers.ts";
 import { dragTo, labelAt, type ReorderMove, type Viewed } from "./order.ts";
 import type { FillUi } from "./play.ts";

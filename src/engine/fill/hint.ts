@@ -32,7 +32,6 @@ import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { type ClueList, MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
-import { besideAlone } from "./alone.ts";
 import type { Clues } from "./board.ts";
 import {
   asDealt,
@@ -45,6 +44,7 @@ import {
 import type { CandidateFillHint } from "./candidates.ts";
 import { dig } from "./dig.ts";
 import { discPoint } from "./discs.ts";
+import { besideAlone } from "./edge-alone.ts";
 import {
   elementAtPoint,
   pointOfElement,

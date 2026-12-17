@@ -94,7 +94,7 @@ export function buttonGesture(
     ),
     ...drags,
   ];
-  // In notes mode a press on a square marks a side instead (`tie.ts`).
+  // In notes mode a press on a square marks a side instead (`fill/tie-notes.ts`).
   const toggled = (of: PointerAction[]): PointerAction[] => [
     key(PENCIL_MODE_BUTTON),
     ...of,

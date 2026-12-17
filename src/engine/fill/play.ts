@@ -19,12 +19,12 @@ import {
 import type { LineDrag } from "../mechanics/line-drawing.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
 import type { AimDrag } from "./aim-drag.ts";
-import type { Way } from "./along.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
-import type { ClickCycles } from "./click.ts";
+import type { Way } from "./list-typing.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence/hint.ts";
+import type { ClickCycles } from "./square-click.ts";
 import type { SquarePress } from "./square-drag.ts";
 import type { TilingReasoning } from "./tiling/reasons.ts";
 
@@ -118,7 +118,7 @@ export interface FillPlay {
    * cells. */
   readonly gaps?: Readonly<Record<string, EdgePainterName>>;
   /** The clue kinds the player may mark done, each with what one is called
-   * (`done.ts`): a press on such a clue grays it, and another restores it. */
+   * (`clues-done.ts`): a press on such a clue grays it, and another restores it. */
   readonly done?: Readonly<Record<string, string>>;
   /** The clues at the board drawn as a row of counts beneath it, by kind the
    * field whose value a record's piece shows and a press on it places
@@ -210,7 +210,7 @@ export interface FillPlay {
   /** A letter that empties a cell, beside Backspace and Delete. */
   readonly erase?: string;
   /** The note the player may make across a side two squares share
-   * (`tie.ts`): the mark on the edges it asserts, and the one value it says
+   * (`tie-notes.ts`): the mark on the edges it asserts, and the one value it says
    * the mark holds. */
   readonly tie?: {
     readonly mark: string;
@@ -348,10 +348,10 @@ export interface FillPlay {
     readonly none: string;
   };
   /** On an answer on the edges, the value an edge holds alone among the
-   * edges at its two squares (`alone.ts`). */
+   * edges at its two squares (`edge-alone.ts`). */
   readonly alone?: number;
   /** On an answer on the edges, the clue kind at a cell whose numbers the
-   * player picks, to see every square holding one (`picks.ts`). */
+   * player picks, to see every square holding one (`number-picks.ts`). */
   readonly picks?: string;
   /** The reference aid of the sets of values the deal deals, one a part
    * (`set-panel.ts`): the clue kind holding them, what a set is called and

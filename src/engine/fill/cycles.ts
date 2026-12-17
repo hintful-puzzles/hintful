@@ -23,16 +23,16 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "./board.ts";
+import { applyEdit, type Edit, wholeWrites } from "./edit.ts";
+import { boardGlyphs } from "./glyphs.ts";
+import { type FillMove, markAll } from "./notes.ts";
 import {
   type Button,
   type ClickCycles,
   type ClickStrike,
   cycleNext,
   pressesTo,
-} from "./click.ts";
-import { applyEdit, type Edit, wholeWrites } from "./edit.ts";
-import { boardGlyphs } from "./glyphs.ts";
-import { type FillMove, markAll } from "./notes.ts";
+} from "./square-click.ts";
 
 /** A board of cycles' presses and its hint's gesture. */
 export interface CyclesInput {

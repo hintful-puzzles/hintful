@@ -11,7 +11,7 @@ import { CELL } from "../../../contract/hint-words.ts";
 import { drawThickRectOutline, glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { perPlace } from "../../../solve/describe-runtime.ts";
-import { isDone } from "../../done.ts";
+import { isDone } from "../../clues-done.ts";
 import { marginClueAt, marginPlaceAt, marginPoint } from "../../value-margin.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";

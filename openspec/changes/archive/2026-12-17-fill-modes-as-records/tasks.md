@@ -1,8 +1,6 @@
 ## Next
 
-Sections 2 and 3 and 4.1 are done. Left is the rest of section 4. Of 4.2, the fill mode files are
-renamed; the other bare names (`along`, `alone`, `tie`, `done`, `click`,
-`picks`, `changed`) and the `-render` / `-draw` suffix are not.
+Nothing: archive.
 
 ## 1. Measure and pin
 
@@ -29,6 +27,7 @@ renamed; the other bare names (`along`, `alone`, `tie`, `done`, `click`,
 
 - [x] 4.1 `ClueKind` replaces `C` (an alias, not a brand: design.md); the casts
       deleted.
-- [ ] 4.2 One drawing suffix; bare module names renamed.
-- [ ] 4.3 The fill/position boundary stated in `docs/engine-catalog.md`.
-- [ ] 4.4 Lower `maxAllowedComplexity` in `biome.json` to the new maximum.
+- [x] 4.2 One drawing suffix (a mode's `draw.ts`); bare module names renamed.
+- [x] 4.3 The fill/position boundary stated in `docs/engine-catalog.md`.
+- [x] 4.4 Lower `maxAllowedComplexity` to the new maximum: measured 2026-12-17,
+      still 40, held by functions this change does not touch, so the cap stands.

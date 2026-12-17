@@ -1311,7 +1311,16 @@ tiles make as turned. Exemplar: `engine/fill/turning/turning.ts`.
 
 ### `fill/` — the board of a fill game, laid out from its description
 
-The whole of a game born from its description, which writes no TypeScript.
+`fill/` and `position/` are the two families of game, and neither imports
+the other. **A fill game has an answer**: values the player puts on a board's
+elements, found by a deduction ladder, and judged against that answer. **A
+planning game has a position**: the player's moves change it until it is
+finished, and a planner finds the moves. A kind of fill board with its own
+input and picture is a mode, a record in its directory listed in `modes.ts`;
+a way of planning is a record in `position/planners/`, listed in its
+`registry.ts`.
+
+The whole of a fill game is born from its description, which writes no TypeScript.
 The board (`board.ts`) holds the description's own
 values in the space's own order, one mark a cell and the dealt clues, so
 the ladder reads it with no adapter. `edit.ts` is the one move, and

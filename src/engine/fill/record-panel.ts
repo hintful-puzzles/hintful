@@ -16,12 +16,12 @@ import type {
   ReferenceSection,
 } from "../contract/types.ts";
 import { liveErrors } from "../render/live-errors.ts";
-import { type AlongInput, NONE_HELD } from "./along.ts";
 import { rulesOf } from "./answer.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import type { CandidateFillModule } from "./candidates.ts";
 import type { Edit } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
+import { type AlongInput, NONE_HELD } from "./list-typing.ts";
 import type { FillUi } from "./play.ts";
 import { listRecords, recordTexts } from "./record-list.ts";
 

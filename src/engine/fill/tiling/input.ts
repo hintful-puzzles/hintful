@@ -41,12 +41,12 @@ import {
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import { type ButtonPlay, buttonsOf, valueVerbs } from "../buttons/buttons.ts";
-import { type Button, clickOf } from "../click.ts";
 import type { Edit } from "../edit.ts";
 import type { BornModule } from "../game.ts";
 import type { FillHint, FiringFillHint, fillHint } from "../hint.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { type FillUi, isLineValue } from "../play.ts";
+import { type Button, clickOf } from "../square-click.ts";
 import { aidedPress } from "./aid.ts";
 import { tilingGridPoint, tilingPoint } from "./geometry.ts";
 import { CORNER_NOTES, cornerArc, notesInput, PAIR_NOTES, pairEnds } from "./notes.ts";

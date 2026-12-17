@@ -25,10 +25,10 @@ import {
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { NONE_HELD, sitesOf } from "./along.ts";
 import type { FillBoard } from "./board.ts";
 import type { Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { NONE_HELD, sitesOf } from "./list-typing.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
