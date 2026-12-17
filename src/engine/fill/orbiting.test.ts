@@ -625,7 +625,7 @@ describe("an arrow dragged from a dot", () => {
     if (!got.ok) throw new Error("no plan");
     const step = got.steps[0];
     expect(step.move).toEqual({ mark: [0, 0, 1, 0, 4, 0, 5, 0] });
-    const actions = game.hint.gesture?.(b, ui, ds, step.move, step) ?? [];
+    const actions = game.hint.play.gesture?.(b, ui, ds, step.move, step) ?? [];
     expect(actions).toHaveLength(2);
     let after = b;
     for (const a of actions) {

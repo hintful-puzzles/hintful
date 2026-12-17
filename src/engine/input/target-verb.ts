@@ -781,7 +781,7 @@ export interface GestureBoard<S, U, D> {
 /**
  * The gesture that applies a button's verb at each of `targets`, `times`
  * presses apiece: what a hint step of a target-verb game asks the pointer for
- * (`Game.hint.gesture`). A key-only verb's step asks for its route instead
+ * (`GesturePlay.gesture`). A key-only verb's step asks for its route instead
  * ({@link routeGesture}).
  */
 export function verbGesture<S, U, D, T, M>(
@@ -884,7 +884,7 @@ export function verbClicks<S, U, D, T, M, H>(
 /** What {@link hintGesture} reads off a game. */
 type Gesturing<S, U, D, M, H> = Pick<
   Game<unknown, S, M, U, D, unknown, H>,
-  "id" | "hint" | "targetVerbs" | "executeMove"
+  "hint" | "executeMove"
 >;
 
 /**
@@ -900,16 +900,14 @@ export function hintGesture<S, U, D, M, H>(
   ds: D,
   step: HintStep<M, H>,
 ): readonly PointerAction[] {
-  const { hint } = game;
-  if (hint.gesture) return hint.gesture(state, ui, ds, step.move, step);
-  if (!hint.targets || !game.targetVerbs)
-    throw new Error(`${game.id}: a hint names its gesture, or its targets and verbs`);
+  const { play, keepTrack } = game.hint;
+  if (play.gesture !== undefined) return play.gesture(state, ui, ds, step.move, step);
   return verbClicks(
-    game.targetVerbs,
-    { executeMove: game.executeMove, keepTrack: hint.keepTrack },
+    play.verbs,
+    { executeMove: game.executeMove, keepTrack },
     { state, ui, ds },
     step,
-    hint.targets(state, step.move, step),
+    play.targets(state, step.move, step),
   );
 }
 

@@ -176,7 +176,7 @@ describe("the hint's presses, where a press selects", () => {
 
   /** What the hint's presses make, from `ui` as it is. */
   const pressed = (ui: ReturnType<typeof selecting.newUi>) => {
-    const { gesture } = selecting.hint;
+    const { gesture } = selecting.hint.play;
     if (gesture === undefined) throw new Error("no gesture");
     const clicks = gesture(s, ui, ds, move, { move, rung: "planned", explanation: "" });
     const made = clicks.map((c) => {

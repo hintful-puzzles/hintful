@@ -938,7 +938,10 @@ describe("Check & Save on a board of letters", () => {
 
 describe("a hint's gesture on a board of letters", () => {
   type Board = ReturnType<typeof game.newState>;
-  const { gesture, keepTrack } = game.hint;
+  const {
+    keepTrack,
+    play: { gesture },
+  } = game.hint;
   if (gesture === undefined) throw new Error("holding: no hint gesture");
   /** The first step on the board `hidden` leaves open, its gesture, and
    * each press of it judged by the hint's track as the midend judges it;

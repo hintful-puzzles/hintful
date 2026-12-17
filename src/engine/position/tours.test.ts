@@ -138,7 +138,7 @@ describe("a planner that tours, on `gliding`", () => {
       dragged++;
       const [first] = got.steps;
       const ui = parts.newUi(s);
-      const actions = hint.gesture?.(s, ui, ds(s), first.move, first);
+      const actions = hint.play.gesture?.(s, ui, ds(s), first.move, first);
       if (actions === undefined || actions.length !== 1) throw new Error("one drag");
       const [action] = actions;
       if (action.kind !== "drag") throw new Error("a drag");

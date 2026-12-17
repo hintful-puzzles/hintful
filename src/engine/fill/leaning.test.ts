@@ -554,7 +554,7 @@ describe("a tie in the hint", () => {
   it("is the hint's gesture: a press on the side in notes mode", () => {
     const ds = game.newDrawState(b, TS);
     const ui = game.newUi(b);
-    const actions = game.hint?.gesture?.(b, ui, ds, tie.move, tie) ?? [];
+    const actions = game.hint?.play.gesture?.(b, ui, ds, tie.move, tie) ?? [];
     expect(actions.map((a) => a.kind)).toEqual(["key", "click", "key"]);
     const made: unknown[] = [];
     for (const a of actions) {

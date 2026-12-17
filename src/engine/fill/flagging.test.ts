@@ -207,7 +207,7 @@ describe("a fill board whose squares are marked", () => {
     if (!got.ok) throw new Error(got.error);
     const [step] = got.steps;
     const actions =
-      game.hint.gesture?.(board, game.newUi(board), ds, step.move, step) ?? [];
+      game.hint.play.gesture?.(board, game.newUi(board), ds, step.move, step) ?? [];
     expect(actions).toEqual([{ kind: "click", button: "secondary", at: near(4) }]);
   });
 

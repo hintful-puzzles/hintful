@@ -154,7 +154,7 @@ describe("a planner that looks ahead, on `pouring`", () => {
     // The spout's own tint pours nothing.
     expect(press(2, 0)).toBeNull();
     // Of the two 2s, the one beside a square the pour changes.
-    expect(game.hint.targets?.(s, pour(2), undefined as never)).toEqual([
+    expect(game.hint.play.targets?.(s, pour(2), undefined as never)).toEqual([
       { x: 1, y: 1 },
     ]);
   });

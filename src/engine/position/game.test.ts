@@ -200,7 +200,7 @@ describe("a whole planning game", () => {
       toggle.hint.keepTrack({ move: "press", c: at }, step, start);
     expect(track(c)).toBe("completed");
     expect(track((c + 1) % 4)).toBe("off");
-    expect(toggle.hint.targets?.(start, step.move, step)).toEqual([
+    expect(toggle.hint.play.targets?.(start, step.move, step)).toEqual([
       { x: c % 2, y: Math.floor(c / 2) },
     ]);
   });

@@ -420,7 +420,7 @@ describe("a hint's gesture", () => {
       if (held !== NONE_HELD) g.take(held);
       g.tap(7);
       const ui = structuredClone(g.ui);
-      const { gesture } = game.hint;
+      const { gesture } = game.hint.play;
       if (gesture === undefined) throw new Error("no gesture");
       const actions = gesture(empty, ui, ds(), move, step);
       const after = replay(empty, ui, actions);

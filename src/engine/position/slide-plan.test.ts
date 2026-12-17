@@ -66,7 +66,7 @@ describe("a game whose lines are slid to its finish", () => {
 
           const ui = game.newUi(s);
           const ds = game.newDrawState(s, game.preferredTileSize);
-          const clicks = game.hint.gesture?.(s, ui, ds, step.move, step) ?? [];
+          const clicks = game.hint.play.gesture?.(s, ui, ds, step.move, step) ?? [];
           expect(clicks).toHaveLength(Math.abs(slideOf(step.move).by));
           const verdicts = clicks.map((click) => {
             if (click.kind !== "click") throw new Error("no click");

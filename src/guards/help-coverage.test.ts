@@ -721,11 +721,15 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     why: "the parts pointed out on the solved example",
   },
   changedState: { kind: "internal", why: "a game's own bookkeeping across a move" },
-  "hint.gesture": {
+  "hint.play.verbs": {
+    kind: "internal",
+    why: "the verbs auto-hint clicks a step's targets through",
+  },
+  "hint.play.gesture": {
     kind: "internal",
     why: "how auto-hint plays a step with the pointer",
   },
-  "hint.targets": {
+  "hint.play.targets": {
     kind: "internal",
     why: "how auto-hint plays a step with the pointer, through the game's verbs",
   },

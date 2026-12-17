@@ -112,7 +112,7 @@ describe("a fill game's hint", () => {
     const ui = game.newUi(board);
     const at = (t: Point) =>
       game.targetVerbs?.geometry.pointAt(board, ds, { x: t.x, y: t.y }, ui);
-    expect(game.hint?.gesture?.(board, ui, ds, step.move, step)).toEqual(
+    expect(game.hint?.play.gesture?.(board, ui, ds, step.move, step)).toEqual(
       (step.highlights?.targets ?? []).map((t) => click(at(t) as Point, "secondary")),
     );
   });
@@ -179,7 +179,7 @@ describe("a fill game's hint that asks for a link", () => {
         { x: c % W, y: Math.floor(c / W) },
         ui,
       );
-    expect(linkingGame.hint?.gesture?.(board, ui, ds, step.move, step)).toEqual([
+    expect(linkingGame.hint?.play.gesture?.(board, ui, ds, step.move, step)).toEqual([
       drag(at(cell) as Point, at(anchor) as Point),
     ]);
   });

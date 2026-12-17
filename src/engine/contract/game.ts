@@ -444,6 +444,44 @@ export interface GameDrawing<Blitter = unknown> {
   blitterLoad(blitter: Blitter, origin: Point): void;
 }
 
+/** A hint that says how the pointer makes each of its steps. */
+export interface GesturePlay<State, Move, Ui, DrawState, Highlights> {
+  /** How the pointer makes `move`, the move of the hint step on display, from
+   * `state` with `ui` as it is and the board drawn at `ds`: the taps, drags and
+   * on-screen keys a player would use (`hint-gesture.ts`). `step` is the whole
+   * step, for a gesture found by asking `keepTrack` (`verbClicks`). */
+  gesture(
+    state: State,
+    ui: Ui,
+    ds: DrawState,
+    move: Move,
+    step: HintStep<Move, Highlights>,
+  ): readonly PointerAction[];
+  readonly targets?: never;
+  readonly verbs?: never;
+}
+
+/** A hint that says where each step's move is made, for a game whose verbs make
+ * the gesture: a click on each target with the button whose verb `keepTrack`
+ * keeps (`hintGesture`, `verbClicks`). */
+export interface TargetPlay<State, Move, Ui, DrawState, Highlights> {
+  /** The targets the step's move is made at, in order, of the verbs' target
+   * type. */
+  targets(
+    state: State,
+    move: Move,
+    step: HintStep<Move, Highlights>,
+  ): readonly unknown[];
+  /** The verbs that make the moves, which are the game's
+   * {@link Game.targetVerbs}. */
+  readonly verbs: TargetVerbs<State, Ui, DrawState, unknown, Move>;
+  readonly gesture?: never;
+}
+
+export type HintPlay<State, Move, Ui, DrawState, Highlights> =
+  | GesturePlay<State, Move, Ui, DrawState, Highlights>
+  | TargetPlay<State, Move, Ui, DrawState, Highlights>;
+
 /**
  * A game's explained hint: its plan and everything the midend and the guards
  * ask of it. A hint builder (`describedEdgeHint`, `describedFiringHint`)
@@ -493,32 +531,12 @@ export interface GameHint<
    * game to ensure the resulting state matches the plan's
    * expectation after this step — return `"off"` when in doubt. */
   keepTrack(m: Move, step: HintStep<Move, Highlights>, state: State): HintTrackVerdict;
-  /** How the pointer makes `move`, the move of the hint step on display, from
-   * `state` with `ui` as it is and the board drawn at `ds`: the taps, drags and
-   * on-screen keys a player would use (`hint-gesture.ts`). The midend plays a
-   * hint step by sending this through {@link Game.interpretMove}, never by
-   * applying `move`, and the moves it makes must complete the step by
+  /** How a step is played. The midend plays one through the pointer, by
+   * sending its gesture through {@link Game.interpretMove}, never by applying
+   * its move, and the moves it makes must complete the step by
    * {@link keepTrack}; so a hint cannot ask for a move the pointer does not
-   * make. `step` is the whole step, for a gesture found by asking `keepTrack`
-   * (`verbClicks`).
-   *
-   * A hint has this or {@link targets}, never both (`registerGame`). */
-  gesture?(
-    state: State,
-    ui: Ui,
-    ds: DrawState,
-    move: Move,
-    step: HintStep<Move, Highlights>,
-  ): readonly PointerAction[];
-  /** For a game that plays by {@link Game.targetVerbs}: the targets the step's
-   * move is made at, in order. The engine makes the gesture from them, a click
-   * on each with the button whose verb `keepTrack` keeps (`hintGesture`,
-   * `verbClicks`), so the game says only where. Of the verbs' target type. */
-  targets?(
-    state: State,
-    move: Move,
-    step: HintStep<Move, Highlights>,
-  ): readonly unknown[];
+   * make. */
+  readonly play: HintPlay<State, Move, Ui, DrawState, Highlights>;
   /** Re-validate a *stored* hint step against the current state right
    * before the midend (re-)displays it, so a kept plan can never show a
    * step whose action has already been resolved out from under it. A
@@ -563,7 +581,7 @@ export const DRAFT_HINT: GameHint<never, never, never, never, never, never> = {
   rungs: [],
   marks: { roles: {} },
   keepTrack: () => "off",
-  gesture: () => [],
+  play: { gesture: () => [] },
 };
 
 /** Whether `game`'s hint is written: it is not {@link DRAFT_HINT}. */

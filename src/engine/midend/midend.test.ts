@@ -2362,7 +2362,9 @@ function strikeGame(opts: {
         m.type === "strike" && step.move.type === "strike" && m.i === step.move.i
           ? "completed"
           : "off",
-      gesture: (_s, _ui, _ds, m) => (m.type === "strike" ? [key(100 + m.i)] : []),
+      play: {
+        gesture: (_s, _ui, _ds, m) => (m.type === "strike" ? [key(100 + m.i)] : []),
+      },
       refreshStep: (step, state) =>
         step.move.type === "strike" && present(state, step.move.i) ? step : null,
     },
@@ -2591,7 +2593,7 @@ describe("Midend executeHint plays a step's gesture, never its move", () => {
     // Guess acts only on the release of a press it declines.
     const buttons: number[] = [];
     const h = harness({
-      ...withHint({ gesture: () => [drag({ x: 0, y: 0 }, { x: 5, y: 0 })] }),
+      ...withHint({ play: { gesture: () => [drag({ x: 0, y: 0 }, { x: 5, y: 0 })] } }),
       interpretMove: (_s, _ui, _ds, _p, button) => {
         buttons.push(button);
         return button === LEFT_RELEASE ? "inc" : null;
@@ -2614,8 +2616,10 @@ describe("Midend executeHint plays a step's gesture, never its move", () => {
         }),
         keepTrack: (m, _step, s) =>
           m !== "inc" ? "off" : s.count + 1 >= s.target ? "completed" : "onTrack",
-        gesture: (s) =>
-          Array.from({ length: s.target - s.count }, () => click({ x: 0, y: 0 })),
+        play: {
+          gesture: (s) =>
+            Array.from({ length: s.target - s.count }, () => click({ x: 0, y: 0 })),
+        },
       }),
     );
     h.m.newGame(); // target 3
@@ -2626,33 +2630,25 @@ describe("Midend executeHint plays a step's gesture, never its move", () => {
 
   it("refuses a gesture that makes a move off its step", () => {
     const h = harness(
-      withHint({ gesture: () => [click({ x: 0, y: 0 }, "secondary")] }),
+      withHint({ play: { gesture: () => [click({ x: 0, y: 0 }, "secondary")] } }),
     );
     h.m.newGame();
     expect(() => h.m.executeHint()).toThrow(/makes a move off its step: "dec"/);
   });
 
   it("refuses a key that no on-screen control sends", () => {
-    const h = harness(withHint({ gesture: () => [key(65)] }));
+    const h = harness(withHint({ play: { gesture: () => [key(65)] } }));
     h.m.newGame();
     expect(() => h.m.executeHint()).toThrow(/presses key 65, which no on-screen/);
   });
 
   it("refuses a gesture that ends without completing its step", () => {
     const h = harness({
-      ...withHint({ gesture: () => [key(65)] }),
+      ...withHint({ play: { gesture: () => [key(65)] } }),
       requestKeys: () => [{ button: 65, label: "A" }],
     });
     h.m.newGame();
     expect(() => h.m.executeHint()).toThrow(/does not complete its step/);
-  });
-
-  it("refuses to play a hint with neither a gesture nor targets", () => {
-    const h = harness(withHint({ gesture: undefined }));
-    h.m.newGame();
-    expect(() => h.m.executeHint()).toThrow(
-      /names its gesture, or its targets and verbs/,
-    );
   });
 });
 

@@ -142,6 +142,7 @@ const MEMBER_GROUPS: Readonly<Record<string, readonly string[]>> = {
   deal: ["DealHooks", "TieredDeal", "UntieredDeal"],
   mistakes: ["MistakeCheck", "NoSolutionProof"],
   search: ["Search"],
+  "hint.play": ["GesturePlay", "TargetPlay"],
 };
 
 /**

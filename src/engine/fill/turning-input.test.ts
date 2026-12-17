@@ -226,7 +226,7 @@ describe("a board of turned pieces, played", () => {
           const ui = game.newUi(b);
           ui.pencilMode = notes;
           ui.placingSource = source;
-          const actions = game.hint?.gesture?.(b, ui, ds, move, {} as never) ?? [];
+          const actions = game.hint?.play.gesture?.(b, ui, ds, move, {} as never) ?? [];
           const after = perform(b, ui, actions);
           const want = game.executeMove(b, move);
           expect(turnedOf(after).tiles).toEqual(turnedOf(want).tiles);

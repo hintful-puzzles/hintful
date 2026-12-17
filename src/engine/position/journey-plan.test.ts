@@ -94,7 +94,7 @@ describe("the plan of a held piece's journeys", () => {
           );
           const ui = game.newUi(s);
           const ds = game.newDrawState(s, 48);
-          const [act] = game.hint.gesture?.(s, ui, ds, step.move, step) ?? [];
+          const [act] = game.hint.play.gesture?.(s, ui, ds, step.move, step) ?? [];
           expect(act).toMatchObject({ kind: "drag" });
           expect(game.hint.keepTrack(step.move, step, s)).toBe("completed");
           s = game.executeMove(s, step.move);

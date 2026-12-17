@@ -218,7 +218,7 @@ export const skeletonGame: Game<
         stripes: "the squares two numbers share, where a step reads them together.",
       },
     },
-    targets: hintTargets,
+    play: { targets: hintTargets, verbs: targetVerbs },
   },
 
   colors,

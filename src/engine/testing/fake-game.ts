@@ -112,7 +112,7 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
     rungs: ["inc"],
     marks: { roles: {} },
     // A left click is `inc`, the only move a plan asks for.
-    gesture: () => [click({ x: 0, y: 0 })],
+    play: { gesture: () => [click({ x: 0, y: 0 })] },
   },
   textFormat: (s) => `count=${s.count}`,
   statusbarText: (s) => `count ${s.count}/${s.target}`,

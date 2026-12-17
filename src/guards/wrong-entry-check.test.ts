@@ -116,7 +116,6 @@ function sweep(id: string, game: AnyGame): Swept {
   // A hint that names its targets has its clicks planned on the game's own
   // moves, made on a copy of the board; those are not moves the midend made,
   // so the plan reads the game as it is and only the midend's moves are heard.
-  const { targets: _planned, ...hint } = game.hint;
   const heard: AnyGame = {
     ...game,
     executeMove: (state: unknown, move: unknown) => {
@@ -124,11 +123,13 @@ function sweep(id: string, game: AnyGame): Swept {
       current = game.executeMove(state, move);
       return current;
     },
-    hint: game.hint.targets
+    hint: game.hint.play.targets
       ? {
-          ...hint,
-          gesture: (state, ui, ds, _move, step) =>
-            hintGesture(game, state, ui, ds, step),
+          ...game.hint,
+          play: {
+            gesture: (state, ui, ds, _move, step) =>
+              hintGesture(game, state, ui, ds, step),
+          },
         }
       : game.hint,
   };

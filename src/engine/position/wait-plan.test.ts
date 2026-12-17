@@ -86,7 +86,7 @@ describe("the hint followed by the pointer", () => {
   const made = (s: State, step: ReturnType<typeof planOf>[number]) => {
     const ui = { ...game.newUi(s), picked: s.position.train.find((n) => n !== 0) };
     const ds = game.newDrawState(s, game.preferredTileSize);
-    const [act, more] = game.hint.gesture?.(s, ui, ds, step.move, step) ?? [];
+    const [act, more] = game.hint.play.gesture?.(s, ui, ds, step.move, step) ?? [];
     expect(more).toBeUndefined();
     if (act === undefined || act.kind === "key") throw new Error("no pointer gesture");
     expect(act.button).toBe("primary");

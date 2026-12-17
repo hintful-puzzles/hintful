@@ -515,7 +515,7 @@ describe("a fill board of spans, hinted", () => {
   it("reaches what a step asks by dragging", () => {
     const { step, span } = first();
     const ui = game.newUi(fresh());
-    const drags = game.hint.gesture?.(fresh(), ui, ds(), step.move, step);
+    const drags = game.hint.play.gesture?.(fresh(), ui, ds(), step.move, step);
     expect(drags?.length).toBeGreaterThanOrEqual(2);
     expect(span.edges.length).toBeGreaterThan(0);
   });

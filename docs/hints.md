@@ -83,7 +83,7 @@ Each step names the file of `src/skeleton/grid/` that already does it.
 | The hooks a hinted game implements | you wire `hint`, `hint.keepTrack` or another hint hook into `Game` |
 | – Name the rung a step speaks | you add a deduction, or a test needs to know which one a step is |
 | – The candidate walk stamps its own rungs | your hint runs `runCandidatePlan` |
-| – Every step is a gesture | you write `hint.targets` or `hint.gesture`, or a walk throws on a step's move |
+| – Every step is a gesture | you write `hint.play.targets` or `hint.play.gesture`, or a walk throws on a step's move |
 | – Where the plan loop comes from | your hint turns firings into a plan |
 | – Recording the deduction | the solver must say why each firing happened |
 | – A rung is not a premise, so return per premise | one rung holds several rules, or one step shows several deductions |
@@ -133,7 +133,7 @@ these numbers:
    the tier that needs it becomes `Unreasonable` (`hints-marks.md` § "Give the
    facts a notation").
 7. **A hint asks only for what the pointer does.** A hinted game names a
-   step's targets (`hint.targets`) or its gesture (`hint.gesture`), and the
+   step's targets (`hint.play.targets`) or its gesture (`hint.play.gesture`), and the
    midend plays a step by sending that gesture through `interpretMove` (§
    "Every step is a gesture").
 8. **One deductive step per hint; the rest goes onto the board.** A step
@@ -837,7 +837,7 @@ spec. Exemplar: `src/skeleton/grid/index.ts` and `hint.ts`.
 - **`hint.refreshStep(step, state)`** validates a kept step at display
   (§ "Stale plans and hint.refreshStep").
 - **`hint.rungs`** and **`hint.marks`** are required by the type, and so is
-  one of **`hint.targets(state, move, step)`** and **`hint.gesture(state, ui,
+  one of **`hint.play.targets(state, move, step)`** and **`hint.play.gesture(state, ui,
   ds, move, step)`**, which the registry checks (§ "Every step is a
   gesture", § "Name the rung a step speaks", § "Bind the words to the
   marks").
@@ -897,9 +897,9 @@ or a gesture that ends before the step completes throws
 ([`hint-gesture.ts`](../src/engine/input/hint-gesture.ts) has the actions).
 
 - **A game that declares `targetVerbs` names its step's targets and no
-  more**, as `hint.targets`; the engine clicks each once with a button whose
+  more**, as `hint.play.targets`; the engine clicks each once with a button whose
   verb makes a move the step keeps. A step that presses a target several
-  times, or drags, writes `hint.gesture` instead, and may still call
+  times, or drags, writes `hint.play.gesture` instead, and may still call
   `verbClicks` for its clicks (Loopy, Tents, Boats, Galaxies).
 - **Aim at the middle of what the move changes**, computed from `ds.tileSize`
   with the helper the renderer uses to place the square or edge.

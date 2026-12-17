@@ -560,7 +560,8 @@ describe("a row board's hint", () => {
     for (const k of "4444") press({ kind: "key", code: k.charCodeAt(0) });
     press({ kind: "key", code: SUBMIT });
     for (const step of planned(board)) {
-      for (const action of game.hint?.gesture?.(board, ui, ds, step.move, step) ?? [])
+      for (const action of game.hint?.play.gesture?.(board, ui, ds, step.move, step) ??
+        [])
         press(action);
     }
     expect(Array.from(board.pencil ?? []).map((n) => n & (1 << 4))).toEqual([

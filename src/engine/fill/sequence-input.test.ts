@@ -345,7 +345,7 @@ describe("a hint step's gesture", () => {
     ] as const) {
       const g = play("4x4mCde", "1h9f");
       if (held >= 0) g.tap(held);
-      const actions = game.hint?.gesture?.(
+      const actions = game.hint?.play.gesture?.(
         g.board(),
         g.ui,
         g.ds,

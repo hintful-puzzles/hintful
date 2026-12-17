@@ -1242,7 +1242,7 @@ export function positionGame<
   };
   const planned = positionHint<P, M, B, D, R>(
     module,
-    on,
+    { ...on, verbs: parts.targetVerbs ?? null },
     play.gesture,
     play.draw,
     play.hintMarks,

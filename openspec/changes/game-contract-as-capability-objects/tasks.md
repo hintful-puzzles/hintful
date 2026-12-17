@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.4, then 1.6. Capabilities are named by their path (`mistakes.find`);
+Task 1.6. Capabilities are named by their path (`mistakes.find`);
 `OPTIONAL_GAME_MEMBERS` derives them from `game.ts`, so a new group is added
 to its `MEMBER_GROUPS`. The guides still name the old members bare
 (`findMistakes`): task 1.7 sweeps them once. This change goes before
@@ -13,7 +13,7 @@ question: none.
 - [x] 1.2 `deal`: the tiers / `finishesByDeduction` union, and
       `supersededDesc` and `timerHolds`. Delete the registration throw.
 - [x] 1.3 `mistakes`: `{ find, clear }` / `noSolution`. Delete the two throws.
-- [ ] 1.4 `hint.play`: `{ gesture }` / `{ targets, verbs }`. Delete the two throws.
+- [x] 1.4 `hint.play`: `{ gesture }` / `{ targets, verbs }`. Delete the two throws.
 - [x] 1.5 `search`: `revealOne` wherever a search tier exists. Delete the throw.
 - [ ] 1.6 `input`: `requestKeys`, `keyStatus`, `keysActAt`,
       `notesWithoutMode`, `ignoresSecondaryButton`.

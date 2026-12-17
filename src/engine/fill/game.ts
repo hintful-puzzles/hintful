@@ -683,37 +683,39 @@ export function fillGame<C extends Clues<C> & object>(
         ? spansHint(module, (b, edit) => applyMove(module, b, edit))
         : (turned ?? reasoned ?? planned ?? walked ?? hint)),
       marks: { roles: module.hintMarks },
-      gesture: (b, ui, ds, move, step) => {
-        if (rowed !== null && typed !== null)
-          return rowed.gesture(b, ui, ds, move, (tapped) =>
-            typed.gesture(b, tapped, ds, move),
+      play: {
+        gesture: (b, ui, ds, move, step) => {
+          if (rowed !== null && typed !== null)
+            return rowed.gesture(b, ui, ds, move, (tapped) =>
+              typed.gesture(b, tapped, ds, move),
+            );
+          if (typed !== null) {
+            // On a board in an order, the step is shown where its view draws it.
+            const lines = orderOf(b, ui);
+            return lines === null
+              ? typed.gesture(b, ui, ds, move)
+              : typed.gesture(viewOf(b, lines), ui, ds, toView(b, lines, move));
+          }
+          // A board of buttons makes edits alone.
+          if ("type" in move)
+            throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
+          if (turns !== null) return turns.gesture(b, ui, ds, move);
+          if (sequence !== null) return sequence.input.gesture(b, ui, ds, move);
+          if (tiling !== null)
+            return tiling.gesture(b, ui, ds, move, step, (reasoned ?? hint).keepTrack);
+          if (trace !== null) return trace.gesture(b, ds, move);
+          if (following !== null) return following.gesture(b, ds, move);
+          if (spans !== null) return spans.gesture(b, ds, move);
+          if (hubs !== null) return hubs.gesture(b, ui, ds, move);
+          return buttonGesture(
+            module,
+            hint,
+            buttons as FillInput<C, FillDrawState>,
+            { b, ui, ds },
+            move,
+            step,
           );
-        if (typed !== null) {
-          // On a board in an order, the step is shown where its view draws it.
-          const lines = orderOf(b, ui);
-          return lines === null
-            ? typed.gesture(b, ui, ds, move)
-            : typed.gesture(viewOf(b, lines), ui, ds, toView(b, lines, move));
-        }
-        // A board of buttons makes edits alone.
-        if ("type" in move)
-          throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
-        if (turns !== null) return turns.gesture(b, ui, ds, move);
-        if (sequence !== null) return sequence.input.gesture(b, ui, ds, move);
-        if (tiling !== null)
-          return tiling.gesture(b, ui, ds, move, step, (reasoned ?? hint).keepTrack);
-        if (trace !== null) return trace.gesture(b, ds, move);
-        if (following !== null) return following.gesture(b, ds, move);
-        if (spans !== null) return spans.gesture(b, ds, move);
-        if (hubs !== null) return hubs.gesture(b, ui, ds, move);
-        return buttonGesture(
-          module,
-          hint,
-          buttons as FillInput<C, FillDrawState>,
-          { b, ui, ds },
-          move,
-          step,
-        );
+        },
       },
     },
 

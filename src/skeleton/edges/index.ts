@@ -155,8 +155,10 @@ export const skeletonGame: Game<
       },
     },
     keepTrack: skeletonKeepTrack,
-    gesture: (state, _ui, ds, move) =>
-      move.kind === "edges" ? input.hintGesture(state, ds, move.changes) : [],
+    play: {
+      gesture: (state, _ui, ds, move) =>
+        move.kind === "edges" ? input.hintGesture(state, ds, move.changes) : [],
+    },
   },
 
   colors,

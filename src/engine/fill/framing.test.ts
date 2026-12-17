@@ -998,7 +998,7 @@ describe("a part claimed by a drag", () => {
         const got = game.hint.plan(start, undefined, ui);
         if (!got.ok) throw new Error("no plan");
         const step = got.steps[0];
-        const actions = game.hint.gesture?.(start, ui, ds, step.move, step) ?? [];
+        const actions = game.hint.play.gesture?.(start, ui, ds, step.move, step) ?? [];
         expect(actions).toHaveLength(1);
         const [a] = actions;
         if (a.kind !== "drag") throw new Error(a.kind);

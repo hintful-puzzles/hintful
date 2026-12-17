@@ -612,7 +612,7 @@ describe("a board of parts drawn over its squares", () => {
     expect(open).toEqual([0, 3]);
     for (const region of open) {
       const ui = game.newUi(b);
-      const gesture = game.hint.gesture;
+      const { gesture } = game.hint.play;
       if (gesture === undefined) throw new Error("mapping: no hint gesture");
       const [press] = gesture(
         b,
@@ -628,7 +628,7 @@ describe("a board of parts drawn over its squares", () => {
   });
 
   it("plays each of a hint's steps by its gesture, to the end", () => {
-    const { gesture } = game.hint;
+    const { gesture } = game.hint.play;
     if (gesture === undefined) throw new Error("mapping: no hint gesture");
     // A board of more regions, with notes to dot and strike.
     const q = game.decodeParams("6x6n9");

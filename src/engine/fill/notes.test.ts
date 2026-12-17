@@ -208,7 +208,7 @@ describe("Mark-all on a board's notes", () => {
   it("is pressed as the hint's gesture for a fill-all", () => {
     const b = dealt();
     expect(
-      game.hint.gesture?.(
+      game.hint.play.gesture?.(
         b,
         game.newUi(b),
         ds as never,

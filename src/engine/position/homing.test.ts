@@ -199,7 +199,7 @@ describe("a game whose pieces are brought home", () => {
           expect([...marks.of("outline", kind)]).toEqual(
             step.rung === "parked" ? [s.position.truck[e]] : [],
           );
-          expect(game.hint.targets?.(s, step.move, step)).toEqual([
+          expect(game.hint.play.targets?.(s, step.move, step)).toEqual([
             { x: t % p.w, y: Math.floor(t / p.w) },
           ]);
           s = game.executeMove(s, step.move);

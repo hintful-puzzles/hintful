@@ -385,7 +385,7 @@ describe("the hint's gesture on a board of cycles", () => {
     return at;
   }
   const gesture = (b: Board, ui: FillUi, move: FillMove) => {
-    const g = game.hint.gesture;
+    const g = game.hint.play.gesture;
     if (g === undefined) throw new Error("poling: no hint gesture");
     return g(b, ui, td(), move, { move, explanation: "", highlights: {} } as never);
   };

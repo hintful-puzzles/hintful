@@ -597,8 +597,8 @@ its description (`play.losses`).
 
 ### `hint-gesture.ts` — how the pointer makes a hint step
 
-A hinted game names a step's targets (`hint.targets`), which `hintGesture`
-in `target-verb.ts` clicks through its verbs, or writes `hint.gesture`,
+A hinted game names a step's targets (`hint.play.targets`), which `hintGesture`
+in `target-verb.ts` clicks through its verbs, or writes `hint.play.gesture`,
 returning `PointerAction`s built with `click`, `drag` or `key`. The midend
 plays a step by sending the
 gesture through `interpretMove` and judging the result with

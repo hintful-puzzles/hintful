@@ -95,7 +95,7 @@ function game() {
     hint: {
       ...fakeGame.hint,
       keepTrack: (m: Move) => (m === "inc" ? "completed" : "off"),
-      gesture: () => [click({ x: 15, y: 5 })],
+      play: { gesture: () => [click({ x: 15, y: 5 })] },
     },
   };
   return g as unknown as typeof fakeGame;
@@ -188,7 +188,7 @@ describe("a move that leaves the board as it was", () => {
     const base = game();
     const g = {
       ...base,
-      hint: { ...base.hint, gesture: () => [click({ x: 5, y: 5 })] },
+      hint: { ...base.hint, play: { gesture: () => [click({ x: 5, y: 5 })] } },
     };
     const m = new Midend(g as unknown as typeof fakeGame);
     m.newGame();
@@ -243,7 +243,10 @@ describe("an input answered as nothing happened", () => {
     const base = game();
     const g = {
       ...base,
-      hint: { ...base.hint, gesture: () => [drag({ x: 5, y: 5 }, { x: 15, y: 5 })] },
+      hint: {
+        ...base.hint,
+        play: { gesture: () => [drag({ x: 5, y: 5 }, { x: 15, y: 5 })] },
+      },
       interpretMove: (
         _s: FakeState,
         ui: Ui,
