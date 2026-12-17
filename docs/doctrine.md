@@ -50,7 +50,7 @@ only when one does, so the next round of new games is chosen to give every
 capability a second user. A game that brings a one-user capability to two
 goes ahead of one that uses only well-shared capabilities. The count of
 games running each capability is measured, never kept in prose
-(`capability-fan-in`).
+(`npm run fan-in`).
 
 - **Adoptable is checked, not assumed.** A capability, or a description
   key, is adoptable when `docs/descriptions.md` can say what it does

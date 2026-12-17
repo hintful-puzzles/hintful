@@ -163,6 +163,10 @@ export interface SlidePuzzle {
     forwardDepth: number;
     /** Plies of the goal-side database, held between hints. */
     databaseDepth: number;
+    /** The most boards the database may hold, 4,000,000 where left out. A
+     * board wide enough that its database would hold more is planned without
+     * the deep search. */
+    databaseBoards?: number;
   };
 }
 
@@ -644,11 +648,7 @@ class SlideEndgame {
           // database that quietly stopped growing would make the search
           // incomplete while still reporting a plan, which is the failure mode
           // that looks like health. The caller derives the bound from the depth.
-          if (this.count === limit) {
-            throw new Error(
-              `slide endgame database exceeded ${limit} boards at depth ${d}`,
-            );
-          }
+          if (this.count === limit) throw new EndgameFull(limit, d);
           this.add(scratch, hash, ni, mi, d);
         }
       }
@@ -784,15 +784,33 @@ class SlideEndgame {
  * ever played. Re-derived when the question changes, which for Sixteen is when
  * the player picks a different size.
  */
-let cachedEndgame: { key: string; endgame: SlideEndgame } | null = null;
+let cachedEndgame: { key: string; endgame: SlideEndgame | null } | null = null;
 
-function endgameFor(p: SlidePuzzle, depth: number, capacity: number): SlideEndgame {
-  const key = `${p.w}x${p.h}:${depth}:${p.goal.join(",")}:${p.moves.length}`;
+class EndgameFull extends Error {
+  constructor(limit: number, depth: number) {
+    super(`slide endgame database exceeded ${limit} boards at depth ${depth}`);
+  }
+}
+
+/** The database, or `null` where it would hold more than `room` boards. That
+ * it would is kept like a database is: finding out costs as much. */
+function endgameFor(
+  p: SlidePuzzle,
+  depth: number,
+  capacity: number,
+  room: number,
+): SlideEndgame | null {
+  const held = Math.min(capacity, room);
+  const key = `${p.w}x${p.h}:${depth}:${p.goal.join(",")}:${p.moves.length}:${held}`;
   if (cachedEndgame?.key !== key) {
-    cachedEndgame = {
-      key,
-      endgame: new SlideEndgame(p.moves, p.w, p.h, p.goal, depth, capacity),
-    };
+    let endgame: SlideEndgame | null = null;
+    try {
+      endgame = new SlideEndgame(p.moves, p.w, p.h, p.goal, depth, held);
+    } catch (e) {
+      // Past the depth's own bound, a database this full is a bug.
+      if (!(e instanceof EndgameFull) || room >= capacity) throw e;
+    }
+    cachedEndgame = { key, endgame };
   }
   return cachedEndgame.endgame;
 }
@@ -823,14 +841,17 @@ function moveColumns({ w, h, moves }: SlidePuzzle) {
   return { isRow, lineIndex, delta, inverseOf };
 }
 
-/** The database of `depth` for `p`. It cannot hold more boards than there are
- * paths of its depth, which is the bound its constructor asserts against,
- * capped so a badly-chosen depth fails loudly rather than by exhausting the
- * tab. */
-function databaseFor(p: SlidePuzzle, depth: number): SlideEndgame {
-  let limit = 1;
-  for (let d = 0; d < depth; d++) limit *= p.moves.length;
-  return endgameFor(p, depth, Math.min(limit + 1, 4_000_000));
+/** The database of `depth` for `p`, or `null` where it would hold more than
+ * `room` boards, which keeps a wide board from exhausting the tab. It cannot
+ * hold more than there are paths of its depth, which is the bound its
+ * constructor asserts against. */
+function databaseFor(p: SlidePuzzle, depth: number, room: number): SlideEndgame | null {
+  let paths = 1;
+  for (let d = 0, step = 1; d < depth; d++) {
+    step *= p.moves.length;
+    paths += step;
+  }
+  return endgameFor(p, depth, paths, room);
 }
 
 /**
@@ -844,12 +865,12 @@ function databaseFor(p: SlidePuzzle, depth: number): SlideEndgame {
  */
 function deepPlan(
   p: SlidePuzzle,
-  caps: { forwardDepth: number; databaseDepth: number },
+  caps: NonNullable<SlidePuzzle["deepSearch"]>,
 ): SlideMove[] | null {
   const { w, h, start, moves } = p;
 
-  const db = databaseFor(p, caps.databaseDepth);
-
+  const db = databaseFor(p, caps.databaseDepth, caps.databaseBoards ?? 4_000_000);
+  if (db === null) return null;
   const strict = sameLineMovesCompose(moves, w, h);
   const M = moves.length;
   const columns = moveColumns(p);

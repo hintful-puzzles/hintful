@@ -1,6 +1,6 @@
 ## Next
 
-Take the change judged best next in stage 2 (design.md § "The order").
+Take stage 3, starting with `game-contract-as-capability-objects` (design.md § "The order").
 This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
@@ -12,7 +12,7 @@ This change is done when every task below is checked; the session that checks 7.
 
 - [x] 2.1 `tidy-after-the-restructuring` archived (fc8bb0069)
 - [x] 2.2 `checks-catch-stale-references` archived
-- [ ] 2.3 `capability-fan-in` archived
+- [x] 2.3 `capability-fan-in` archived
 - [x] 2.4 `ratchet-cognitive-complexity` archived
 
 ## 3. The engine's structure
@@ -40,4 +40,7 @@ This change is done when every task below is checked; the session that checks 7.
 ## 7. The debrief
 
 - [ ] 7.1 Debrief the owner (design.md § "The order", 7) and open the
-      discussion of `process-layer-weight`; this change is archived after it
+      discussion of `process-layer-weight`; this change is archived after it.
+      With the fan-in report go the next-games list and the question of one
+      engine-plugin slot in place of one-game description keys (both in
+      `capability-fan-in`'s archived design.md)

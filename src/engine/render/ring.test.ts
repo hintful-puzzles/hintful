@@ -73,6 +73,15 @@ describe("ringShape", () => {
     expect(r.rect.x).toBe(S + 1);
   });
 
+  it("draws over text that fills a box too small for any ring to clear", () => {
+    const filling = (side: number): [Parameters<typeof ringShape>[0], RingClear] => {
+      const box = { x: 0, y: 0, w: side, h: side };
+      return [box, { enclose: [box], avoid: [] }];
+    };
+    expect(() => ringShape(...filling(11), 2)).not.toThrow();
+    expect(() => ringShape(...filling(40), 2)).toThrow(/No round ring fits/);
+  });
+
   it("throws where notes crowd the corners of a cell and its neighbors", () => {
     expect(() => ringShape(cell(1, 1), notesAround(4), 2, AROUND)).toThrow(
       /No round ring fits/,

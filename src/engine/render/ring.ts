@@ -102,6 +102,12 @@ export interface RingClear {
 /** For a ring round an element with no text near it. */
 export const NOTHING_TO_CLEAR: RingClear = { enclose: [], avoid: [] };
 
+/** The short side of a box below which a ring may cross its text. The stroke
+ * and its rim are a fixed number of pixels, so on a board large enough for
+ * its window (Mosaic's 50x50 on a phone) no ring fits clear of a digit, and no
+ * padding or other role would make one. */
+const RING_CLEARS_FROM_PX = 16;
+
 /**
  * The ring round the element at `box`, clear of the text in `clear`: the
  * stroke, and the {@link MARK_EDGE_PX} the app rims it with, keep off it.
@@ -118,7 +124,8 @@ export const NOTHING_TO_CLEAR: RingClear = { enclose: [], avoid: [] };
  * the block's would cut through the text in its corner square, is then as
  * round at its corners as one round a cell.
  *
- * Throws where none is at least {@link RING_MIN_ROUNDNESS} round.
+ * Throws where none is at least {@link RING_MIN_ROUNDNESS} round, except on a
+ * box under {@link RING_CLEARS_FROM_PX}, where the ring is drawn over the text.
  */
 export function ringShape(
   box: Rect,
@@ -128,7 +135,11 @@ export function ringShape(
   centered = false,
   corner = Number.POSITIVE_INFINITY,
 ): RingShape {
-  const shape = ringFits(box, { enclose, avoid }, thickness, room, centered, corner);
+  const fits = (clear: RingClear) =>
+    ringFits(box, clear, thickness, room, centered, corner);
+  const shape =
+    fits({ enclose, avoid }) ??
+    (Math.min(box.w, box.h) < RING_CLEARS_FROM_PX ? fits(NOTHING_TO_CLEAR) : null);
   if (!shape)
     throw new Error(
       `No round ring fits round (${box.x}, ${box.y}, ${box.w}×${box.h}) clear of its ` +

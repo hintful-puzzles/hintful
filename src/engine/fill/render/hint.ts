@@ -87,6 +87,11 @@ export interface HintPass {
   readonly citedTies: ReadonlySet<number>;
 }
 
+/** Whether value `v` is drawn as a piece: the player draws pictures, or it is
+ * a value only the deal places, a piece whatever the preference. */
+const isPiece = <C extends Clues<C>>(cx: FillSetup<C>, v: number, pictured: boolean) =>
+  pictured || (cx.typed && cx.play.given?.[v] !== undefined);
+
 /** The text cell `(x, y)` shows, for a hint's ring to keep inside it: on a
  * board of numbers its numeral, or its notes; else the number written on
  * it. Drawn as pictures (`pictured`), a value and a note are pieces, which
@@ -135,7 +140,7 @@ function cellText<C extends Clues<C>>(
     const t = numberText(ts, face.x, face.y);
     return enclosing([textBox(t.origin, t.options, glyph(v))]);
   }
-  if (pictured && v !== 0) return enclosing([]);
+  if (v !== 0 && isPiece(cx, v, pictured)) return enclosing([]);
   if (cx.typed && v !== 0) {
     const t = lay.valueText(ts, [x, y, h], walls, ...tile);
     return enclosing([textBox(t.origin, t.options, glyph(v))]);

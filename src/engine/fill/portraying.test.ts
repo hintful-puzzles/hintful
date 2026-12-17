@@ -14,6 +14,7 @@ import { UI_UPDATE } from "../contract/game.ts";
 import { randomNew } from "../random/index.ts";
 import { ghostColor, vampireColor, zombieColor } from "../render/pieces/monster.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { driveMidend } from "../testing/drive-midend.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
@@ -172,6 +173,35 @@ describe("a board of numbers drawn as pictures", () => {
     expect(press("1")).toMatchObject({ type: "set", n: 1 });
     expect(press("3")).toMatchObject({ type: "set", n: 3 });
     expect(press("4")).toBeNull();
+  });
+});
+
+describe("a hint on a board whose givens include pictures alone", () => {
+  // A given value past the letters (a mirror) is a piece under either
+  // preference, and a hint's ring reads what the squares round it hold.
+  it.each([
+    ["pictures", 0],
+    ["letters", 1],
+  ])("is drawn at every step under %s", (_, monsters) => {
+    const mirrored = fillGame("sighting", sighting);
+    const { midend, last } = driveMidend(mirrored);
+    midend.setPreferences({ ...midend.getPreferences(), monsters });
+    expect(
+      midend.newGameFromId(
+        `${mirrored.encodeParams(mirrored.defaultParams(), true)}#1`,
+      ),
+    ).toBeNull();
+    midend.size({ w: 400, h: 400 });
+    const palette = mirrored.colors(DEFAULT_BACKGROUND);
+    let steps = 0;
+    while (last("game-state-change")?.status === "ongoing" && midend.hint() === null) {
+      midend.forceRedraw(new RecordingDrawing(palette));
+      expect(midend.executeHint()).toBeNull();
+      midend.timer(10);
+      steps++;
+    }
+    expect(steps).toBeGreaterThan(0);
+    expect(last("game-state-change")?.status).toBe("solved");
   });
 });
 

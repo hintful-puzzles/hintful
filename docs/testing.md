@@ -89,7 +89,7 @@ runs, and what a commit may leave to the push and to CI).
 | – A guard that only reads source | you are writing a guard, not a game, and it scans source text |
 | – A script under `scripts/` | you add a script, or convert or delete one |
 | – One concept under several names | you suspect games name the same `Ui` or draw-state field differently |
-| Metrics and instruments | you start or end a refactoring change, or read a jscpd, madge or biome figure |
+| Metrics and instruments | you start or end a refactoring change, read a jscpd, madge or biome figure, or choose a game by what it would share |
 | – Timing anything under vitest | you are about to time a test, a generator or a refactor |
 
 ## The test tiers
@@ -1222,6 +1222,10 @@ top-level `metrics/` is for live instruments only.
    measuring config can report findings the real one does not have.
 3. **Know where an instrument clamps.** Biome's complexity counter saturates
    at 255, and a stable 255 is unmeasured, not unchanged.
+
+How many games use each engine capability, which is what the next games are
+chosen by, is `npm run fan-in` ([`scripts/fan-in.ts`](../scripts/fan-in.ts)),
+whose header says how to run and read it.
 
 A raw madge cycle count is not a runtime cycle count here:
 `verbatimModuleSyntax` erases `import type`, the standard fix for a cycle, so

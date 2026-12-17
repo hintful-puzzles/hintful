@@ -584,6 +584,24 @@ describe("planSlides", () => {
       expect(apply(start, w, h, deep.moves)).toEqual(solved(n));
     });
 
+    it("plans without the deep search where its database would not fit", () => {
+      const start = apply(solved(n), w, h, [moves[0], moves[5]]);
+      const plan = (databaseBoards: number) =>
+        planSlides({
+          w,
+          h,
+          start,
+          goal: solved(n),
+          moves,
+          heuristic: () => 1,
+          maxStates: 1,
+          deepSearch: { forwardDepth: 0, databaseDepth: 2, databaseBoards },
+        });
+      expect(plan(20).reachedGoal).toBe(false);
+      // The same database with room for it, so it was the room that refused.
+      expect(plan(100_000).reachedGoal).toBe(true);
+    });
+
     it("shortens the distance to the goal on every step of the walk", () => {
       // The same convergence property the stored search carries, asserted of the
       // deep one — because a game mixes the two and the walk must descend either
