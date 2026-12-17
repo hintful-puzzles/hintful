@@ -17,6 +17,7 @@ import type { GameDrawing } from "../../contract/game.ts";
 import { CELL, stepMarks } from "../../contract/hint-words.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { n2cUpper } from "../../game-id/desc-alphabet.ts";
+import { liveDrag } from "../../input/pointer.ts";
 import { liveErrors } from "../../render/live-errors.ts";
 import { NOTHING_TO_CLEAR, ringFits, textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
@@ -172,12 +173,6 @@ function drawnAt(module: FillRenderModule, b: FillBoard): Int32Array {
 
 type SpansFrame = ReturnType<typeof frameOf>;
 
-/** The drag from an island, while it is running. */
-function liveDrag(ui: FillUi) {
-  const { drag } = spansUi.of(ui);
-  return drag?.live ? drag : null;
-}
-
 /** What a frame of board `frame.state` reads as it draws: the board, its
  * spans and what is wrong, the drag held, and what the hint's step marks. */
 function frameOf(
@@ -190,7 +185,7 @@ function frameOf(
   const { state: b, ui, flash, mistakes } = frame;
   const { w } = b;
   const spans = spansOf(module, b);
-  const held = liveDrag(ui);
+  const held = liveDrag(spansUi.of(ui).drag);
   // Each square is asked about once a frame, however often it is drawn.
   const tones = new Map<number, WinTone>();
   const tone = (c: number): WinTone => {
@@ -218,7 +213,7 @@ function frameOf(
     wrong: wrongOf(cx, b, spans, mistakes ?? []),
     got: drawnAt(module, b),
     held,
-    heldSpan: held !== null && held.span >= 0 ? spans.list[held.span] : null,
+    heldSpan: held !== null && held.of.span >= 0 ? spans.list[held.of.span] : null,
     tone,
     ringed: new Set(marks.of("ring", ASKED_SPAN)),
     outlined,
@@ -334,7 +329,7 @@ function islandLook(f: SpansFrame, c: number): IslandLook | null {
   const lit = f.tone(c);
   const cursor = ui.cursor.visible && ui.cursor.y * w + ui.cursor.x === c;
   const ends =
-    held !== null && (c === held.from || c === heldSpan?.a || c === heldSpan?.b);
+    held !== null && (c === held.of.from || c === heldSpan?.a || c === heldSpan?.b);
   return {
     number: spans.number[c],
     ink:
@@ -367,7 +362,7 @@ function lineLook(f: SpansFrame, e: number, c: number): LineLook | null {
   const s = spans.of[e];
   if (s < 0) return null;
   const span = spans.list[s];
-  const of = s === held?.span ? f.shown : b;
+  const of = s === held?.of.span ? f.shown : b;
   const count = drawnOn(of, span);
   const limit = limitOn(of, span, most);
   const lit = count > 0 ? f.tone(c) : WIN_NONE;
@@ -388,7 +383,7 @@ function lineLook(f: SpansFrame, e: number, c: number): LineLook | null {
         ? winSlot(lit)
         : f.wrong.lines[s]
           ? COL_ERROR
-          : s === held?.span
+          : s === held?.of.span
             ? COL_HELD
             : COL_LINE,
     locked: lockedAt(play, b, span.a) || lockedAt(play, b, span.b),

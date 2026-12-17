@@ -43,6 +43,8 @@ export interface SquarePress {
   /** Where it was pressed, in pixels, and the square it fell in. */
   readonly at: Point;
   readonly square: number;
+  /** The button pressed, whose verb a click applies. */
+  readonly button: number;
   /** Whether its drag draws lines, else marks squares. */
   readonly draws: boolean;
 }
@@ -176,7 +178,7 @@ function pending<D>({ verbs }: SquareCx<D>, b: FillBoard, ui: FillUi): Edit | nu
   if (press === null || press.draws || drag === undefined || !drag.live) return null;
   const { sx, sy, ex, ey } = drag;
   if (sx === ex && sy === ey) return null;
-  const verb = buttonVerb(verbs, ui.dragButton);
+  const verb = buttonVerb(verbs, drag.button);
   if (verb === null) return null;
   const held = b.squares?.[sy * b.w + sx];
   const square: number[] = [];
@@ -225,11 +227,10 @@ function pressed<D extends { readonly tileSize: number }>(
   const draws =
     button === LEFT_BUTTON &&
     (b.squares?.[s] === cx.line || holdsLine(cx.module, b, s));
-  ui.squarePress = { at: p, square: s, draws };
-  ui.dragButton = button;
+  ui.squarePress = { at: p, square: s, button, draws };
   ui.drag ??= newDrag();
   if (draws) endDrag(ui.drag);
-  else startDrag(ui.drag, s % b.w, Math.floor(s / b.w));
+  else startDrag(ui.drag, s % b.w, Math.floor(s / b.w), button);
   const aimed = verbs.geometry.pointerTarget(
     b,
     ds,
@@ -260,7 +261,7 @@ function drawing<D extends { readonly tileSize: number }>(
   // A drag that drew made its moves as it went.
   if (endSweep(ui)) return UI_UPDATE;
   return squareOf(cx, scene, p) === press.square
-    ? click(cx, scene, press, ui.dragButton)
+    ? click(cx, scene, press, press.button)
     : UI_UPDATE;
 }
 
@@ -289,6 +290,6 @@ function spanning<D extends { readonly tileSize: number }>(
   endDrag(drag);
   if (moved) return made ?? UI_UPDATE;
   return squareOf(cx, scene, p) === press.square
-    ? click(cx, scene, press, ui.dragButton)
+    ? click(cx, scene, press, press.button)
     : UI_UPDATE;
 }

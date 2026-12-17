@@ -30,6 +30,7 @@ import {
 import type { GameDrawing } from "../../contract/game.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
 import type { Color, DrawTextOptions, Point, Rect } from "../../contract/types.ts";
+import { liveDrag } from "../../input/pointer.ts";
 import { drawRectCorners, drawRectOutline } from "../../render/draw.ts";
 import { drawMarkSides } from "../../render/hint-mark.ts";
 import { liveErrors } from "../../render/live-errors.ts";
@@ -459,11 +460,11 @@ function flagsOf(l: SquareLooks, i: number): number {
   if (l.cursor !== null && i % l.w === l.cursor.x && Math.floor(i / l.w) === l.cursor.y)
     f |= F_CUR;
   if (held !== null && held !== undefined) {
-    if (i === held.from) f |= F_DRAG_SRC;
+    if (i === held.of.from) f |= F_DRAG_SRC;
     else if (
-      held.before
-        ? chains.valueTo(held.from, i) === 0
-        : chains.valueTo(i, held.from) === 0
+      !held.secondary
+        ? chains.valueTo(held.of.from, i) === 0
+        : chains.valueTo(i, held.of.from) === 0
     )
       f |= F_DIM;
   }
@@ -509,7 +510,7 @@ export function followRender(
     const shown = edit === null ? board : applyMove(module, board, edit);
     const chains = chainsOf(module, shown);
     const nums = shown.chain ?? new Int32Array(n);
-    const held = followUi.of(ui).drag;
+    const held = liveDrag(followUi.of(ui).drag);
 
     if (ds.tiles.firstFrame()) drawRectOutline(dr, frameOf(ts, w, h), COL_GRID);
 
@@ -583,7 +584,9 @@ function drawDragArrow(
   linking: boolean,
 ): void {
   const ts = ds.tileSize;
-  const { at, from, before } = held;
+  const at = { x: held.ex, y: held.ey };
+  const { from } = held.of;
+  const before = !held.secondary;
   const over = followSquareAt({ w, h: chains.next.length / w }, ts, at);
   let angle: number;
   if (linking && over >= 0) {

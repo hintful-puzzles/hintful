@@ -8,10 +8,12 @@
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import {
+  beginDrag,
   isCancelKey,
   isMouseDown,
   isMouseDrag,
   isMouseRelease,
+  liveDrag,
   stripModifiers,
 } from "../input/pointer.ts";
 import {
@@ -25,6 +27,13 @@ import type { PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Wait } from "./waits.ts";
+
+/** Holds a press on `path`, or drops the one held where there is none. */
+function pressOn(ui: PositionUi, path: number | null, p: Point, button: number): void {
+  if (path !== null) ui.pressed = beginDrag({ path }, p, button);
+  // Only where there is one: a `Ui` change claims the press.
+  else if (ui.pressed) ui.pressed = null;
+}
 
 /** The input of a game played by `taps`, with marks between its `paths`, each
  * of which is called a `noun`. */
@@ -72,7 +81,6 @@ export function waitInput<
     /** Either path may have left the board that replaces this one. */
     changedState(ui: PositionUi): void {
       ui.picked = null;
-      ui.pressed = null;
     },
 
     interpretMove(
@@ -89,16 +97,16 @@ export function waitInput<
       if (isMouseDown(button)) {
         const at = pointed();
         const path = pathAt(s, at);
-        ui.pressed = path === null ? null : { path, dragged: false };
+        pressOn(ui, path, p, button);
         if (at !== null && path !== null) {
           pressTarget(targetVerbs, ui, at);
           return UI_UPDATE;
         }
       }
-      const { pressed = null } = ui;
+      const pressed = liveDrag(ui.pressed);
       if (pressed !== null && isMouseDrag(button)) {
-        if (pressed.dragged || pathAt(s, pointed()) === pressed.path) return null;
-        ui.pressed = { ...pressed, dragged: true };
+        if (pressed.dragged || pathAt(s, pointed()) === pressed.of.path) return null;
+        pressed.dragged = true;
         return UI_UPDATE;
       }
       if (pressed !== null && isMouseRelease(button)) {
@@ -106,7 +114,7 @@ export function waitInput<
         const at = pointed();
         const on = pathAt(s, at);
         if (at === null || on === null) return UI_UPDATE;
-        if (on !== pressed.path) return mark(pressed.path, on);
+        if (on !== pressed.of.path) return mark(pressed.of.path, on);
         // A drag that comes back to its own path is let go of, and is no
         // click: a pull can lose the board.
         if (pressed.dragged) return UI_UPDATE;

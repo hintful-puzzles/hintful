@@ -11,6 +11,7 @@ import {
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_SELECT2,
+  cancelDrags,
   ESCAPE,
   LEFT_BUTTON,
   LEFT_DRAG,
@@ -183,6 +184,8 @@ describe("the path picked for a mark", () => {
     const { rightClick, at, ui } = play();
     rightClick(0, 0);
     at(2, 0, LEFT_BUTTON);
+    // What the midend does when the board is replaced.
+    cancelDrags(ui);
     game.changedState?.(ui, play().s, play().s);
     expect(ui.picked).toBeNull();
     expect(at(2, 0, LEFT_RELEASE)).toBeNull();

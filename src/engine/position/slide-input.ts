@@ -9,16 +9,20 @@ import { fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point, Size } from "../contract/types.ts";
 import {
+  beginDrag,
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
+  type GridDrag,
   gridCursorMove,
   hideCursor,
   isMouseDown,
   isMouseDrag,
   isMouseRelease,
+  liveDrag,
   MOD_CTRL,
   MOD_SHFT,
+  moveDrag,
   newCursor,
   RIGHT_BUTTON,
   showCursor,
@@ -38,18 +42,14 @@ import {
 } from "./line-slide.ts";
 import { arrowBorder } from "./render.ts";
 
-/** A line dragged by one of its squares. */
-export interface LineDrag {
-  /** The square pressed, and where the press was and the pointer is, in
-   * pixels. */
+/** A line dragged by one of its squares, in pixels. */
+export type LineDrag = GridDrag<{
   readonly square: Point;
-  readonly from: Point;
-  readonly at: Point;
   /** The line the drag took, or `null` until it has gone far enough to say. */
-  readonly line: number | null;
+  line: number | null;
   /** Whether the drag has ended in the move about to be played. */
-  readonly released: boolean;
-}
+  released: boolean;
+}>;
 
 /** How far a drag goes, in pixels, before it takes a line. */
 const DRAG_THRESHOLD = 5;
@@ -59,9 +59,10 @@ const onGrid = ({ x, y }: Point, { w, h }: Size): boolean =>
 
 /** How far a drag has its line, in pixels along it. */
 export const draggedBy = (
-  { line, from, at }: Pick<LineDrag, "from" | "at"> & { readonly line: number },
+  { sx, sy, ex, ey }: LineDrag,
+  line: number,
   { h }: Size,
-): number => (line < h ? at.x - from.x : at.y - from.y);
+): number => (line < h ? ex - sx : ey - sy);
 
 /** The rules a board's lines slide by. */
 interface SlidingRules<P extends Layers, M, B, D extends string> {
@@ -126,7 +127,7 @@ export function slideInput<
     /** A line let go of is already where its move takes it. Any other change
      * of the board ends the drag. */
     changedState(ui: PositionUi): void {
-      ui.settled = ui.dragged?.released === true;
+      ui.settled = ui.dragged?.of.released === true;
       ui.dragged = null;
     },
 
@@ -139,13 +140,13 @@ export function slideInput<
     ): LineSlide | UiUpdate | null {
       const button = stripModifiers(rawButton);
       // `newUi` gives one: absent, the `Ui` is another game's.
-      const { cursor, dragged = null } = ui;
+      const { cursor } = ui;
       if (cursor === undefined) throw new Error("position: a slide with no cursor");
       const held: Held<P, B> = { s, ui, cursor };
 
       if (
         isMouseDown(button) ||
-        (dragged !== null && (isMouseDrag(button) || isMouseRelease(button)))
+        (liveDrag(ui.dragged) && (isMouseDrag(button) || isMouseRelease(button)))
       )
         return pointerMove(cx, held, { p, button, tileSize });
 
@@ -227,12 +228,14 @@ function step<P extends Layers, B>(
 function dropped<P extends Layers, B>(
   { spaceOf, allowed }: Slider<P, B>,
   s: PositionState<P, B>,
-  { line, from, at }: LineDrag,
+  drag: LineDrag,
+  at: Point,
   tileSize: number,
 ): LineSlide | null {
+  const { line } = drag.of;
   if (line === null) return null;
   const { length } = spaceOf(s).lineCells[line];
-  const pixels = draggedBy({ line, from, at }, s.board);
+  const pixels = line < s.board.h ? at.x - drag.sx : at.y - drag.sy;
   const turned = Math.round(pixels / tileSize) % length;
   const ahead = (turned + length) % length;
   return allowed(s, { slide: line, by: 2 * ahead > length ? ahead - length : ahead });
@@ -252,7 +255,7 @@ function pointerMove<P extends Layers, B>(
   { p, button, tileSize }: Pressed,
 ): LineSlide | UiUpdate | null {
   const { board } = s;
-  const { dragged = null } = ui;
+  const dragged = liveDrag(ui.dragged);
   const pointer = { x: Math.round(p.x), y: Math.round(p.y) };
   if (isMouseDown(button)) {
     const inset = arrowBorder(tileSize);
@@ -264,25 +267,25 @@ function pointerMove<P extends Layers, B>(
     // A finger held still becomes the right button, so either drags.
     ui.dragged =
       cx.squares && onGrid(at, board)
-        ? { square: at, from: pointer, at: pointer, line: null, released: false }
+        ? beginDrag({ square: at, line: null, released: false }, pointer, button)
         : null;
     if (ui.dragged !== null) return UI_UPDATE;
     return press(cx, s, at, button === RIGHT_BUTTON) ?? (changed ? UI_UPDATE : null);
   }
   if (dragged !== null && isMouseDrag(button)) {
-    const dx = Math.abs(pointer.x - dragged.from.x);
-    const dy = Math.abs(pointer.y - dragged.from.y);
-    const line =
-      dragged.line ??
-      (Math.max(dx, dy) <= DRAG_THRESHOLD
+    const dx = Math.abs(pointer.x - dragged.sx);
+    const dy = Math.abs(pointer.y - dragged.sy);
+    dragged.of.line ??=
+      Math.max(dx, dy) <= DRAG_THRESHOLD
         ? null
-        : lineAlong(dragged.square, dx > dy ? 1 : 0, board));
-    ui.dragged = { ...dragged, at: pointer, line };
+        : lineAlong(dragged.of.square, dx > dy ? 1 : 0, board);
+    moveDrag(dragged, pointer.x, pointer.y);
     return UI_UPDATE;
   }
   if (dragged === null) return null;
-  const made = dropped(cx, s, { ...dragged, at: pointer }, tileSize);
-  ui.dragged = made === null ? null : { ...dragged, released: true };
+  const made = dropped(cx, s, dragged, pointer, tileSize);
+  if (made === null) ui.dragged = null;
+  else dragged.of.released = true;
   return made ?? UI_UPDATE;
 }
 

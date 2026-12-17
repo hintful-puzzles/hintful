@@ -12,9 +12,11 @@ import { coord, fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import {
+  beginDrag,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  liveDrag,
   stripModifiers,
 } from "../input/pointer.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
@@ -31,12 +33,12 @@ export interface RunningMove {
   readonly behind: string;
 }
 
-/** A run being dragged: the cell pressed, and the cell the first move drags
- * and the one the last leaves it on, each -1 while none is aimed. */
+/** What a run being dragged holds: the cell pressed, and the cell the first
+ * move drags and the one the last leaves it on, each -1 while none is aimed. */
 export interface Run {
   readonly at: number;
-  readonly from: number;
-  readonly onto: number;
+  from: number;
+  onto: number;
 }
 
 const cellOf = (m: object, name: string): number =>
@@ -136,7 +138,6 @@ export function runInput<
   Ds extends { readonly tileSize: number },
   I extends {
     newUi(s: PositionState<P, B>): PositionUi;
-    changedState?(ui: PositionUi, ...rest: never[]): void;
     interpretMove(
       s: PositionState<P, B>,
       ui: PositionUi,
@@ -169,16 +170,10 @@ export function runInput<
   return {
     ...inner,
     newUi: (s: State): PositionUi => ({ ...inner.newUi(s), run: null }),
-    /** A run held when the board changes under it, by an undo or a hint,
-     * holds a square that may have changed, so it does not survive one. */
-    changedState(ui: PositionUi, ...rest: never[]): void {
-      ui.run = null;
-      inner.changedState?.(ui, ...rest);
-    },
     interpretMove(s: State, ui: PositionUi, ds: Ds, p: Point, rawButton: number) {
       const button = stripModifiers(rawButton);
       const ts = ds.tileSize;
-      const { run } = ui;
+      const run = liveDrag(ui.run);
       if (button === LEFT_BUTTON) {
         const inset = border(ts);
         const sq = { x: fromCoord(p.x, ts, inset), y: fromCoord(p.y, ts, inset) };
@@ -186,27 +181,28 @@ export function runInput<
         const on = sq.x >= 0 && sq.y >= 0 && sq.x < w && sq.y < h;
         const at = sq.y * w + sq.x;
         if (on && !taps(s, sq, ui) && starts(s, at)) {
-          ui.run = { at, from: -1, onto: -1 };
+          ui.run = beginDrag({ at, from: -1, onto: -1 }, p, button);
           return UI_UPDATE;
         }
       }
-      if (run === null || run === undefined)
-        return inner.interpretMove(s, ui, ds, p, rawButton);
+      if (run === null) return inner.interpretMove(s, ui, ds, p, rawButton);
       if (button === LEFT_DRAG) {
-        const now = aimed(s, run.at, p, ts);
-        if (same(run, now)) return null;
-        ui.run = now;
+        const now = aimed(s, run.of.at, p, ts);
+        if (same(run.of, now)) return null;
+        run.of.from = now.from;
+        run.of.onto = now.onto;
         return UI_UPDATE;
       }
       if (button === LEFT_RELEASE) {
         ui.run = null;
-        if (run.from < 0) return UI_UPDATE;
+        const { from, onto } = run.of;
+        if (from < 0) return UI_UPDATE;
         const { w } = s.board;
-        const dx = (run.onto % w) - (run.from % w);
-        const dy = Math.floor(run.onto / w) - Math.floor(run.from / w);
+        const dx = (onto % w) - (from % w);
+        const dy = Math.floor(onto / w) - Math.floor(from / w);
         const n = Math.abs(dx) + Math.abs(dy);
         const way = { x: Math.sign(dx), y: Math.sign(dy) };
-        const line = runLine(running, rulesOf(s), s, run.from, way, n);
+        const line = runLine(running, rulesOf(s), s, from, way, n);
         return line.length === 0 ? UI_UPDATE : asRun(line);
       }
       return inner.interpretMove(s, ui, ds, p, rawButton);

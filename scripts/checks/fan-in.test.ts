@@ -45,7 +45,6 @@ const CUSTOM = 3;
 const HINT_STEPS = 20_000;
 const BACKGROUND: [number, number, number] = [0.9, 0.9, 0.9];
 
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
 import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 
 type AnyMidend = Midend<unknown, unknown, unknown, unknown, unknown>;

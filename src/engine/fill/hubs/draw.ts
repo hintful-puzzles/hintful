@@ -36,6 +36,7 @@ import {
 import type { GameDrawing } from "../../contract/game.ts";
 import { CELL, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
 import type { Color, DrawTextOptions, Point, Rect } from "../../contract/types.ts";
+import { liveDrag } from "../../input/pointer.ts";
 import { drawRectCorners, glyphFont } from "../../render/draw.ts";
 import { liveErrors } from "../../render/live-errors.ts";
 import { OverlaySidecar } from "../../render/overlay-sidecar.ts";
@@ -497,7 +498,7 @@ function redrawHubs(
     errors,
     win: (step) => flash.win(step),
     satisfied: hubsUi.of(ui).satisfied,
-    held: hubsUi.of(ui).drag,
+    held: liveDrag(hubsUi.of(ui).drag)?.of ?? null,
     cursor: shown ? { x: cx, y: cy } : null,
   };
   for (const i of sp.cells) {

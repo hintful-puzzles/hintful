@@ -67,7 +67,6 @@ const SLOW_MS = Number(process.env["TIER_WALK_SLOW_MS"] ?? 3000);
  * starts under any of them and the sizes too small come out as refused. */
 const UNDECLARED_MIN = 1;
 
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
 import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 
 type Params = Record<string, unknown>;

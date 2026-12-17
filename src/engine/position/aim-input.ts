@@ -10,6 +10,7 @@ import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import {
+  beginDrag,
   cursorDelta,
   isMouseDown,
   isMouseDrag,
@@ -17,6 +18,7 @@ import {
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  liveDrag,
   MOD_NUM_KEYPAD,
   numpadDirection,
   stripModifiers,
@@ -42,8 +44,8 @@ export interface KeyedMove extends AimingMove {
   readonly otherwise?: AimingMove;
 }
 
-/** The eight directions' steps, clockwise from north: the order of
- * `PositionUi.aim`. */
+/** The eight directions' steps, clockwise from north: the order of the octant
+ * `PositionUi.aim` holds, which is -1 while no way is aimed. */
 export const OCTANTS: readonly Point[] = [
   { x: 0, y: -1 },
   { x: 1, y: -1 },
@@ -180,11 +182,6 @@ export function aimInput<
   return {
     newUi: (): PositionUi => ({ aim: null }),
 
-    /** A move, Undo and Redo each call off the aim. */
-    changedState(ui: PositionUi): void {
-      ui.aim = null;
-    },
-
     /** The token's middle, which a key acts at. */
     keysActAt(s: State, _ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
       const token = tokenOf(cx, s) ?? drawnOf(cx, s);
@@ -213,7 +210,7 @@ export function aimInput<
       const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));
       if (token === null) {
         // No move: nothing to aim, and an aim that was is put away.
-        if (ui.aim === null || ui.aim === undefined) return null;
+        if (liveDrag(ui.aim) === null) return null;
         ui.aim = null;
         return UI_UPDATE;
       }
@@ -231,21 +228,21 @@ export function aimInput<
 
       if (button === LEFT_BUTTON) {
         if (cell.x === at.x && cell.y === at.y) {
-          ui.aim = -1;
+          ui.aim = beginDrag({ octant: -1 }, p, button);
           return UI_UPDATE;
         }
-        // Away from the token: the octant the press falls in.
-        ui.aim = null;
+        ui.aim = null; // Away from the token: the octant of the press.
         return sending(cx, s, octantOf(cell.x - at.x, cell.y - at.y));
       }
-      if (button === LEFT_DRAG && ui.aim !== null && ui.aim !== undefined) {
+      const held = liveDrag(ui.aim);
+      if (button === LEFT_DRAG && held !== null) {
         const now = aimed();
-        if (now === ui.aim) return null;
-        ui.aim = now;
+        if (now === held.of.octant) return null;
+        held.of.octant = now;
         return UI_UPDATE;
       }
-      if (button === LEFT_RELEASE && ui.aim !== null && ui.aim !== undefined) {
-        const was = ui.aim;
+      if (button === LEFT_RELEASE && held !== null) {
+        const was = held.of.octant;
         ui.aim = null;
         // Let go on the token, or aimed at a wall: called off, but the arrow
         // comes off the token, so this repaints.

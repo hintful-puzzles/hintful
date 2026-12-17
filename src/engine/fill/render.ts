@@ -13,6 +13,7 @@
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, Point, Rect, Size } from "../contract/types.ts";
+import { liveDrag } from "../input/pointer.ts";
 import { HintMarks } from "../render/hint-mark.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { OverlaySidecar } from "../render/overlay-sidecar.ts";
@@ -449,8 +450,8 @@ function redraw(
   // would leave the board.
   const dragging =
     ui.drag?.live === true ||
-    ui.claim?.dragged === true ||
-    ui.aim?.dragged === true ||
+    liveDrag(ui.claim)?.dragged === true ||
+    liveDrag(ui.aim)?.dragged === true ||
     (ui.stroke ?? null) !== null;
   const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
   const live = liveErrors(cx.rules, previewedStored);

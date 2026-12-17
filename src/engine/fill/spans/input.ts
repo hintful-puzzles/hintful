@@ -11,6 +11,7 @@ import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { drag as dragAction, type PointerAction } from "../../input/hint-gesture.ts";
 import {
+  beginDrag,
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
@@ -19,6 +20,7 @@ import {
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  liveDrag,
   MOD_CTRL,
   MOD_SHFT,
   RIGHT_BUTTON,
@@ -40,7 +42,7 @@ import {
   spanMost,
   spansOf,
 } from "./spans.ts";
-import { SpanDrag, spansUi } from "./ui.ts";
+import { type SpanDrag, spansUi } from "./ui.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {
@@ -96,6 +98,13 @@ interface SpansCx {
   readonly kind: string;
 }
 
+/** A drag from island `from`, begun at pixel `at` with `button`. */
+const spanDrag = (from: number, at: Point, button: number): SpanDrag =>
+  beginDrag({ from, span: -1 }, at, button);
+
+/** Where a drag a key began is anchored: a key is pressed at no pixel. */
+const NO_PIXEL: Point = { x: -1, y: -1 };
+
 const locked = (cx: SpansCx, b: FillBoard, span: Span): boolean =>
   lockedAt(cx.play, b, span.a) || lockedAt(cx.play, b, span.b);
 
@@ -134,16 +143,18 @@ function toward(spans: Spans, from: number, dx: number, dy: number): number {
  * release there would do nothing. */
 function aim(cx: SpansCx, b: FillBoard, held: SpanDrag, dx: number, dy: number): void {
   const spans = spansOf(cx.module, b);
-  const s = toward(spans, held.from, dx, dy);
-  held.span = s >= 0 && release(cx, b, spans.list[s], held.right) !== null ? s : -1;
+  const s = toward(spans, held.of.from, dx, dy);
+  held.of.span =
+    s >= 0 && release(cx, b, spans.list[s], held.secondary) !== null ? s : -1;
 }
 
 function finish(cx: SpansCx, b: FillBoard, ui: FillUi): Edit | UiUpdate {
   const slot = spansUi.of(ui);
-  const held = slot.drag;
+  const held = liveDrag(slot.drag);
   slot.drag = null;
-  if (!held || held.span < 0) return UI_UPDATE;
-  return release(cx, b, spansOf(cx.module, b).list[held.span], held.right) ?? UI_UPDATE;
+  if (held === null || held.of.span < 0) return UI_UPDATE;
+  const span = spansOf(cx.module, b).list[held.of.span];
+  return release(cx, b, span, held.secondary) ?? UI_UPDATE;
 }
 
 const done = (cx: SpansCx, b: FillBoard, c: number): DoneMove => ({
@@ -203,14 +214,15 @@ function arrowKey(
   delta: { readonly dx: number; readonly dy: number },
 ): Edit | UiUpdate {
   const slot = spansUi.of(ui);
-  const held = slot.drag;
+  const held = liveDrag(slot.drag);
   const shift = (raw & MOD_SHFT) !== 0;
   const control = (raw & MOD_CTRL) !== 0;
   const at = cursorCell(b, ui);
   ui.cursor.visible = true;
   if (held || shift || control) {
     if (spansOf(cx.module, b).clue[at] < 0) return UI_UPDATE;
-    const drag = held ?? new SpanDrag(at, !control);
+    const drag =
+      held ?? spanDrag(at, NO_PIXEL, control ? CURSOR_SELECT : CURSOR_SELECT2);
     slot.drag = drag;
     aim(cx, b, drag, delta.dx, delta.dy);
     return finish(cx, b, ui);
@@ -234,11 +246,11 @@ function selectKey(
   if (spansOf(cx.module, b).clue[at] < 0) return null;
   // A second Enter, and Space, mark the island done.
   const slot = spansUi.of(ui);
-  if (slot.drag || button === CURSOR_SELECT2) {
+  if (liveDrag(slot.drag) || button === CURSOR_SELECT2) {
     slot.drag = null;
     return done(cx, b, at);
   }
-  slot.drag = new SpanDrag(at, false);
+  slot.drag = spanDrag(at, NO_PIXEL, CURSOR_SELECT);
   return UI_UPDATE;
 }
 
@@ -254,7 +266,7 @@ function key(
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2)
     return selectKey(cx, b, ui, button);
   const slot = spansUi.of(ui);
-  if (isCancelKey(button) && slot.drag) {
+  if (isCancelKey(button) && liveDrag(slot.drag)) {
     slot.drag = null;
     return UI_UPDATE;
   }
@@ -284,13 +296,13 @@ function dragTo<D extends Tiled>(
 ): void {
   const ts = ds.tileSize;
   const border = spansBorder(ts);
-  const fx = held.from % b.w;
-  const fy = Math.floor(held.from / b.w);
+  const fx = held.of.from % b.w;
+  const fy = Math.floor(held.of.from / b.w);
   if (fromCoord(p.x, ts, border) === fx && fromCoord(p.y, ts, border) === fy) {
-    held.span = -1;
+    held.of.span = -1;
     return;
   }
-  held.moved = true;
+  held.dragged = true;
   const ox = p.x - (border + fx * ts + Math.floor(ts / 2));
   const oy = p.y - (border + fy * ts + Math.floor(ts / 2));
   if (Math.abs(ox) < Math.abs(oy)) aim(cx, b, held, 0, Math.sign(oy));
@@ -317,16 +329,14 @@ function interpretMove<D extends Tiled>(
     ui.cursor.visible = false;
     const c = y * b.w + x;
     spansUi.of(ui).drag =
-      spansOf(cx.module, b).clue[c] < 0
-        ? null
-        : new SpanDrag(c, button === RIGHT_BUTTON);
+      spansOf(cx.module, b).clue[c] < 0 ? null : spanDrag(c, p, button);
     return UI_UPDATE;
   }
 
   const slot = spansUi.of(ui);
-  const held = slot.drag;
+  const held = liveDrag(slot.drag);
   if (button === LEFT_DRAG || button === RIGHT_DRAG) {
-    if (!held?.live) return null;
+    if (held === null) return null;
     dragTo(cx, b, ds, held, p);
     return UI_UPDATE;
   }
@@ -334,22 +344,22 @@ function interpretMove<D extends Tiled>(
   if (button === LEFT_RELEASE || button === RIGHT_RELEASE) {
     // A drag the engine ended, the board having changed under it, does
     // nothing, its click included.
-    if (!held?.live) {
+    if (held === null) {
       slot.drag = null;
       return UI_UPDATE;
     }
-    if (held.moved) return finish(cx, b, ui);
+    if (held.dragged) return finish(cx, b, ui);
     slot.drag = null;
-    return y * b.w + x === held.from ? done(cx, b, held.from) : UI_UPDATE;
+    return y * b.w + x === held.of.from ? done(cx, b, held.of.from) : UI_UPDATE;
   }
 
   return key(cx, b, ui, raw);
 }
 
 function previewed(cx: SpansCx, b: FillBoard, ui: FillUi): FillBoard {
-  const held = spansUi.of(ui).drag;
-  if (!held?.live || held.span < 0) return b;
-  const edit = release(cx, b, spansOf(cx.module, b).list[held.span], held.right);
+  const held = liveDrag(spansUi.of(ui).drag);
+  if (held === null || held.of.span < 0) return b;
+  const edit = release(cx, b, spansOf(cx.module, b).list[held.of.span], held.secondary);
   return edit === null ? b : cx.apply(b, edit);
 }
 

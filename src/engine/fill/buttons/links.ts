@@ -6,7 +6,6 @@ import { type GridDrag, LEFT_BUTTON } from "../../input/pointer.ts";
 import { type ClueList, clueAt } from "../../solve/describe-runtime.ts";
 import { type FillBoard, listOf } from "../board.ts";
 import type { Edit } from "../edit.ts";
-import type { FillUi } from "../play.ts";
 import type { ButtonPlay } from "./buttons.ts";
 
 /** The clues a link joins a cell to, where the board has links. */
@@ -57,14 +56,9 @@ export function linkEdit(primary: number, b: FillBoard, c: number, q: number): E
 
 /** The link the live drag draws: a left drag between a cell and the clue
  * beside it. */
-export function dragLink(
-  play: ButtonPlay,
-  b: FillBoard,
-  ui: FillUi,
-  drag: GridDrag,
-): Edit | null {
+export function dragLink(play: ButtonPlay, b: FillBoard, drag: GridDrag): Edit | null {
   const { sx, sy, ex, ey } = drag;
-  if (ui.dragButton !== LEFT_BUTTON) return null;
+  if (drag.button !== LEFT_BUTTON) return null;
   const got = joining(play, b, sy * b.w + sx, ey * b.w + ex);
   return got === null ? null : linkEdit(play.primary, b, got.c, got.q);
 }

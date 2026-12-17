@@ -65,9 +65,9 @@ export function motionOf<P extends Layers, B, M>(
   ts: number,
 ): LineMotion | null {
   const sp = sliding.spaceOf(state);
-  if (dragged && dragged.line !== null && sliding.slides(state, dragged.line)) {
-    const { line, from, at } = dragged;
-    const offset = draggedBy({ line, from, at }, state.board);
+  const line = dragged?.of.line ?? null;
+  if (dragged && line !== null && sliding.slides(state, line)) {
+    const offset = draggedBy(dragged, line, state.board);
     return { cells: sp.lineCells[line], offset, slid: null };
   }
   const slid = prev && slideBetween(prev, state, dir < 0, sp);

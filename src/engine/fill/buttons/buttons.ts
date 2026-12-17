@@ -470,11 +470,11 @@ function pendingEdit<D extends Tiled>(
   if (aim !== null) return aim.pending(b, ui);
   if (marking !== null) return marking.pending(b, ui);
   const drag = ui.drag;
-  if (drag === undefined || !drag.live || !ui.dragOk || ui.dragButton < 0) return null;
-  const link = dragLink(cx.play, b, ui, drag);
+  if (drag === undefined || !drag.live || !ui.dragOk) return null;
+  const link = dragLink(cx.play, b, drag);
   if (link !== null) return link;
   const { sx, sy, ex, ey } = drag;
-  if (opens !== undefined && ui.dragButton === LEFT_BUTTON)
+  if (opens !== undefined && drag.button === LEFT_BUTTON)
     return openEdit(cx.targetVerbs, b, ui, drag, opens);
   if (axes !== null && (sx !== ex || sy !== ey)) return alongEdit(b, drag, axes);
   return sweptEdit(cx, b, ui, drag);
@@ -493,7 +493,7 @@ function openEdit<D>(
   const { sx, sy, ex, ey } = drag;
   const opened = (x: number, y: number) => b.values[y * b.w + x] === opens;
   if (opened(sx, sy) !== opened(ex, ey)) return null;
-  const got = buttonVerb(targetVerbs, ui.dragButton)?.apply(b, { x: ex, y: ey }, ui);
+  const got = buttonVerb(targetVerbs, drag.button)?.apply(b, { x: ex, y: ey }, ui);
   return got === undefined || got === UI_UPDATE ? null : got;
 }
 
@@ -508,9 +508,9 @@ function sweptEdit<D extends Tiled>(
   // The press is its button's verb where it began, and a drag gives every
   // cell it passes that held what the first held what the first became.
   const first = sy * b.w + sx;
-  const made = buttonVerb(targetVerbs, ui.dragButton)?.apply(b, { x: sx, y: sy }, ui);
+  const made = buttonVerb(targetVerbs, drag.button)?.apply(b, { x: sx, y: sy }, ui);
   if (made === undefined || made === null || made === UI_UPDATE) return null;
-  const sweeps = play.sweepWith === undefined || ui.dragButton === RIGHT_BUTTON;
+  const sweeps = play.sweepWith === undefined || drag.secondary;
   const became = made.set?.[1];
   if (!sweeps || became === undefined) return made;
   const set = [first, became];
@@ -586,8 +586,8 @@ function dragArm<D extends Tiled>(
   const at = targetVerbs.geometry.pointerTarget(b, ds, p, ui);
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     if (at === null) return PASS;
-    ui.dragButton = button;
-    startDrag(drag, at.x, at.y);
+    ui.pressed = true;
+    startDrag(drag, at.x, at.y, button);
     ui.path = [at.y * b.w + at.x];
     ui.last = p;
     ui.dragOk = true;
@@ -595,12 +595,11 @@ function dragArm<D extends Tiled>(
     pressTarget(targetVerbs, ui, at);
     return UI_UPDATE;
   }
-  if (!(isMouseDrag(button) || isMouseRelease(button)) || ui.dragButton < 0)
-    return PASS;
+  if (!(isMouseDrag(button) || isMouseRelease(button)) || !ui.pressed) return PASS;
   // The engine ends a drag the board changed under: the gesture goes on, but
   // commits nothing from an anchor the change made stale.
   if (!drag.live) {
-    if (isMouseRelease(button)) ui.dragButton = -1;
+    if (isMouseRelease(button)) ui.pressed = false;
     return UI_UPDATE;
   }
   if (play.straight !== true) {
@@ -618,7 +617,7 @@ function dragArm<D extends Tiled>(
   }
   if (isMouseDrag(button)) return UI_UPDATE;
   const edit = pendingEdit(cx, b, ui);
-  ui.dragButton = -1;
+  ui.pressed = false;
   endDrag(drag);
   return edit ?? UI_UPDATE;
 }
@@ -764,7 +763,7 @@ function interpreted<D extends Tiled>(
   const button = stripModifiers(raw);
   const probed = cx.probing?.(b, ui, ds, p, raw) ?? "pass";
   if (probed !== "pass") return probed;
-  if (isMouseDown(button) || ui.dragButton >= 0) {
+  if (isMouseDown(button) || ui.pressed) {
     ui.drag ??= newDrag();
     const got = dragArm(cx, b, ui, ds, ui.drag, { p, button });
     if (got !== PASS) return got;

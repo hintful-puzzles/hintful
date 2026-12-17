@@ -30,6 +30,7 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Rect } from "../contract/types.ts";
+import { liveDrag } from "../input/pointer.ts";
 import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
@@ -809,11 +810,12 @@ function aimOf<P extends Layers, B, M>(
   const settled = frame.prev === null;
   const at = token === null ? -1 : tokenAt(token);
   const [ring] = settled && at >= 0 ? stepMarks(hint).of("ring", CELL) : [];
+  const aiming = liveDrag(ui.aim);
   const hinted =
-    ring === undefined || (ui.aim !== null && ui.aim !== undefined)
+    ring === undefined || aiming !== null
       ? -1
       : octantOf(ring.x - (at % w), ring.y - Math.floor(at / w));
-  return { aim: settled ? (ui.aim ?? hinted) : -1, hinted };
+  return { aim: settled ? (aiming?.of.octant ?? hinted) : -1, hinted };
 }
 
 /** The token's flags on its square: whether the board is lost, the way it is
@@ -842,6 +844,12 @@ function overlapKey(p: Point | null, ts: number): number {
   return p === null ? 0 : ((p.x + ts) << 12) | (p.y + ts) | (1 << 24);
 }
 
+/** The run a drag aims, from the square it drags to the one it ends on. */
+function aimedRun(ui: PositionUi, settled: boolean) {
+  const run = liveDrag(ui.run)?.of ?? null;
+  return settled && run !== null && run.from >= 0 ? run : null;
+}
+
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
   draw: CellsDraw,
@@ -868,8 +876,7 @@ export function redrawCells<P extends Layers, B, M>(
     x >= 0 && y >= 0 && paints[y * w + x].some((p) => p.painter === "wall");
   const settled = frame.prev === null;
   const { aim, hinted } = aimOf(frame, token);
-  // The run a drag aims, from the square it drags to the one it ends on.
-  const run = settled && ui.run && ui.run.from >= 0 ? ui.run : null;
+  const run = aimedRun(ui, settled);
   const middle = (c: number): Point => ({
     x: b + (c % w) * ts + Math.floor(ts / 2),
     y: b + Math.floor(c / w) * ts + Math.floor(ts / 2),

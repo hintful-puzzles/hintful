@@ -61,6 +61,42 @@ review's reviewer counted the drag machines by hand. They were confirmed
   position's registrations. The point is one registry and one reader, not
   one set of kinds.
 
+## Findings: the drag machines (2026-12-17)
+
+Re-listed at HEAD, the filed eleven were not the population. What was found:
+
+- **Press-to-release records, now all `GridDrag`s**: fill's claim drag, aim
+  drag, follow drag, hub drag, span drag, tiling's note drag and the header
+  (reorder) drag; position's aim, run, wait press and line drag. The fill
+  board's own drag, pointing and square drag already were, with the button
+  kept a second time in `FillUi`.
+- **A piece in hand, left as it is**: `carry-input.ts`, `hold.ts` and
+  `points-input.ts`. One record serves the pointer and the keyboard, and it
+  outlives a release (a tap lifts) or never had a press (Enter lifts).
+- **No record at all**: `select-input.ts` and `sequence/input.ts` hold a
+  selection, which persists between gestures by design.
+- **Left with their own state, one user each**: turning's margin scroll (a
+  view offset) and trace's stroke (`mechanics/line-drawing.ts`, already a
+  shared helper).
+
+The surface two or more need: the button that began it, both ends, a sticky
+`dragged`, and a payload `of`. Whether a drag has left is asked separately
+from moving its end (`dragLeft`), because a stored end is a `Ui` change and
+the midend counts a `Ui` change as a consumed event.
+
+**Verification.** A throwaway test dealt each registered game, sent it 300
+seeded gestures (multi-step drags with both buttons, clicks and keys) and
+hashed every painted frame, every `processInput` answer and every save,
+before and after. Identical for every game but Galaxies.
+
+**The one behavior change.** A drag begun with Enter or Space (an aim or a
+claim) was cleared by nothing, so it outlived an Undo, and the next Enter
+made a move from the stale anchor. It is now ended with every other
+`GridDrag` when the board is replaced (`orbiting.test.ts`).
+
+The work was committed as one commit and not one per machine: the parity run
+takes seconds and was run after each, where a gate per machine is not.
+
 ## Open Questions
 
-(none at filing)
+(none)

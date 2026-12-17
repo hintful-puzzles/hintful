@@ -641,6 +641,14 @@ keyboard alone" on.
 
 ## Drag models
 
+**Every press that is held until its release is a `GridDrag`**
+([`pointer.ts`](../src/engine/input/pointer.ts)): a game writes what the press
+claims (its `of`) and what the release makes, and the tracking is the
+primitive's. Storing an end with `moveDrag` changes the `Ui`, which claims the
+event, so a gesture that answers `null` for a move within its slop asks
+`dragLeft` and stores nothing. A piece in hand that a key can pick up and that
+outlives the press (a carry, a held piece, a held point) is not one.
+
 Pick a drag's shape by what the press decides. The preview, the `moves.ts`
 split, the blitter and canceling a dangling drag in `changedState` are in
 [`rendering.md`](./rendering.md).
@@ -729,12 +737,10 @@ for a game whose clues are on rows and columns.
 
 **A move that carries a piece from one cell to another is a `carry`
 gesture (`play.gestures`, [`position/carry-input.ts`](../src/engine/position/carry-input.ts)):
-Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any other, copy [`fill/follow/input.ts`](../src/engine/fill/follow/input.ts); do not bend
-`GridDrag` to it.** `GridDrag` keeps both ends in one coordinate space, and there the
-`Ui` holds the anchor as a square and the pointer in pixels, and the
-release does not read the far end: it derives the target cell from the pixel
-position again. A sprite drag that is not a carry, a third one, is
-the time to build an anchor-only drag in the engine.
+Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any
+other, copy [`fill/follow/input.ts`](../src/engine/fill/follow/input.ts):** a
+`GridDrag` in pixels, the square it began on in `of`, and the target cell read
+from the pointer's end.
 
 ### The aim drag
 
@@ -781,10 +787,10 @@ press point, and a release that never traveled is the click. Exemplar:
 - **Measure the release against the press, not against a flag.** A release can
   arrive far from its press with no drag event the game took as one. A
   distance test rejects it; a flag needs the case spelled out.
-- **A flag kept for it is named `dragged`**: set once the gesture moved off
-  its start, so a drag that returns is still a drag. It is not
-  `GridDrag.live`, which a press sets at once, and not `aiming`, which names
-  an aim drag's direction.
+- **The flag for it is `GridDrag.dragged`**: set once the gesture moved off
+  its start (`dragLeft`, or by the game where "off" is a square and not a
+  distance), so a drag that returns is still a drag. It is not
+  `GridDrag.live`, which a press sets at once.
 - **A second tap that cycles acts on the release too**, where a press on the
   selected thing also begins a drag from it. The press leaves the cycle's
   state alone, or the release could not tell which state it was in. Exemplar:
@@ -843,10 +849,10 @@ rebuild from the two boards (a tally), is put back with the rest.
 
 **A move made by a key does not end the gesture**, so that a digit typed with
 a finger still down on a cell goes into it. A key's move ends every `GridDrag`
-and closes the open press, and no more. So **write a `changedState` that
-clears a pointer drag only for a key's move**, and only where the drag is in
-fields of the game's own and a key can move the board while it is held.
-Exemplar: `engine/position/run-input.ts`. Do not write one for Undo. What else
+and closes the open press, and no more. That includes a drag a key began,
+which no press holds. So **keep a drag in a `GridDrag` and write no
+`changedState` for it**, and read it through `liveDrag`: an ended one is still
+in its field. What else
 `changedState` is for is in [`mechanics.md`](./mechanics.md) §
 "changedState".
 

@@ -492,8 +492,9 @@ export interface FillUi {
   /** Where the dragging pointer last was, so a fast drag takes the cells it
    * passed between two events. */
   last: Point;
-  /** The button the live drag began with, `-1` where none did. */
-  dragButton: number;
+  /** Whether a press the drag claimed is still down: it stays so where the
+   * engine has ended the drag, whose release is still the drag's to take. */
+  pressed: boolean;
   /** Whether the dragging pointer is over the board. */
   dragOk: boolean;
   /** Whether `L` armed a link, which the next arrow draws. */
@@ -582,7 +583,7 @@ export function newFillUi(): FillUi {
     drag: newDrag(),
     path: [],
     last: { x: 0, y: 0 },
-    dragButton: -1,
+    pressed: false,
     dragOk: false,
     linkArmed: false,
     washedMarks: true,

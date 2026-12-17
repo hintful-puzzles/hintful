@@ -21,6 +21,7 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { stepMarks } from "../contract/hint-words.ts";
 import type { Point, Rect, Size } from "../contract/types.ts";
+import { liveDrag } from "../input/pointer.ts";
 import { drawMoveArrow, drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, type MarkBand } from "../render/hint-mark.ts";
@@ -211,15 +212,16 @@ function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): b
 /** The path held for a mark, and the paths whose marks' lines are drawn: those
  * the player has picked, is pressing or is at with the cursor. */
 function askedAbout(
-  { cursor, picked = null, pressed = null }: PositionUi,
+  { cursor, picked = null, pressed: press = null }: PositionUi,
   numbers: ArrayLike<number>,
   w: number,
 ) {
+  const pressed = liveDrag(press);
   return {
-    held: pressed?.dragged ? pressed.path : picked,
+    held: pressed?.dragged ? pressed.of.path : picked,
     near: new Set([
       picked,
-      pressed?.path,
+      pressed?.of.path,
       cursor?.visible ? numbers[cursor.y * w + cursor.x] : null,
     ]),
   };

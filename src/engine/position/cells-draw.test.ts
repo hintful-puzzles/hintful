@@ -14,6 +14,7 @@ import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
 import { markedDeadEnd } from "../contract/hint-refusal.ts";
 import { CELL, JOURNEY, mark, phrase, unshaped } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import { beginDrag, LEFT_BUTTON as PRESS } from "../input/pointer.ts";
 import { type Flash, NO_FLASH, WIN_BODY, WIN_NONE } from "../render/win-wave.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import {
@@ -66,7 +67,10 @@ function drawn(frames: readonly Shown[]): DrawOp[][] {
   return frames.map((shown) => {
     const state = shown.state ?? made;
     const ui = game.newUi(state);
-    ui.aim = shown.aim ?? null;
+    ui.aim =
+      shown.aim === undefined
+        ? null
+        : beginDrag({ octant: shown.aim }, { x: 0, y: 0 }, PRESS);
     const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
     game.redraw(dr, ds, {
       prev: null,

@@ -102,7 +102,7 @@ function draggedWay<D>(
   const d = ui.drag;
   if (d === undefined || !d.live) return null;
   const c = d.sy * b.w + d.sx;
-  const note = ui.dragButton === RIGHT_BUTTON || ui.pencilMode === true;
+  const note = d.secondary || ui.pencilMode === true;
   const v =
     note && b.values[c] !== 0 ? 0 : wayValue(at, b, c, [d.ex - d.sx, d.ey - d.sy]);
   return { c, v, note };
@@ -149,8 +149,7 @@ function pointer<D extends { readonly tileSize: number }>(
     // The selection is left alone until the gesture resolves
     // (`note-taking-cell.ts` § "the select-or-drag gesture").
     if (b.fixed[at.y * b.w + at.x]) return null;
-    startDrag(drag, at.x, at.y);
-    fillUi.dragButton = button;
+    startDrag(drag, at.x, at.y, button);
     return UI_UPDATE;
   }
   if (!drag.live) return null;

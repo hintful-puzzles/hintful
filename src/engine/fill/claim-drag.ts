@@ -15,9 +15,12 @@ import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point, Rect } from "../contract/types.ts";
 import { drag, type PointerAction } from "../input/hint-gesture.ts";
 import {
+  beginDrag,
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
+  dragLeft,
+  type GridDrag,
   isCancelKey,
   isMouseDown,
   isMouseDrag,
@@ -25,6 +28,8 @@ import {
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  liveDrag,
+  moveDrag,
   RIGHT_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
@@ -36,20 +41,13 @@ import { claimBox, claimsOf } from "./claims.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
-/** A drag that claims a part, under way. */
-export interface ClaimDrag {
-  /** The half-grid points of the press and of the pointer now: `(2x + 1,
-   * 2y + 1)` the middle of square `(x, y)`, an even coordinate a line. */
-  sx: number;
-  sy: number;
-  ex: number;
-  ey: number;
-  /** The right button, or Space: it clears the edges inside the box. */
-  erasing: boolean;
-  /** Whether the gesture left its press, so its release is no click. */
-  dragged: boolean;
-  /** Whether Enter or Space began it, so the arrows move its far end. */
-  keyboard: boolean;
+/** A drag that claims a part, under way. Its ends are half-grid points:
+ * `(2x + 1, 2y + 1)` the middle of square `(x, y)`, an even coordinate a line.
+ * A secondary one clears the edges inside the box, and the arrows move the far
+ * end of one a key began. */
+export type ClaimDrag = GridDrag<Claimed>;
+
+interface Claimed {
   /** Where the press was in a claim: the claim's box, and the square
    * pressed, which the far side follows. */
   resizing: { readonly from: Rect; readonly x: number; readonly y: number } | null;
@@ -264,10 +262,10 @@ function pending<D extends Tiled>(
   ui: FillUi,
 ): Edit | null {
   const { module } = cx;
-  const cd = ui.claim;
-  if (cd === null || cd === undefined || !cd.dragged || cd.box === null) return null;
-  const { box } = cd;
-  if (cd.erasing) {
+  const cd = liveDrag(ui.claim);
+  if (cd === null || !cd.dragged || cd.of.box === null) return null;
+  const { box } = cd.of;
+  if (cd.secondary) {
     const sp = spaceOf(module, b);
     const into = new Map<number, number>();
     for (const e of sp.edges) {
@@ -281,12 +279,8 @@ function pending<D extends Tiled>(
     }
     return editOf(b, into);
   }
-  const from = cd.resizing?.from ?? null;
-  // The claim pressed in is moved, while it is still one: a key's move may
-  // have taken it away under the drag.
-  const still = from === null ? null : claimBoxAt(cx, b, from.x, from.y);
-  if (from !== null && still !== null && sameBox(still, from))
-    return sameBox(from, box) ? null : resized(cx, b, from, box);
+  const from = cd.of.resizing?.from ?? null;
+  if (from !== null) return sameBox(from, box) ? null : resized(cx, b, from, box);
   const into = new Map<number, number>();
   drawn(cx, b, box, into);
   return editOf(b, into);
@@ -309,7 +303,7 @@ function resizeBox<D extends Tiled>(
   y: number,
 ): void {
   const { module } = cx;
-  const resizing = cd.resizing;
+  const resizing = cd.of.resizing;
   if (resizing === null) return;
   const { from } = resizing;
   const ax = Math.max(0, Math.min(b.w - 1, x));
@@ -331,13 +325,13 @@ function resizeBox<D extends Tiled>(
           return false;
     return true;
   };
-  const last = cd.box ?? from;
+  const last = cd.of.box ?? from;
   const tries: Rect[] = [
     { x: nx1, y: ny1, w: nx2 - nx1 + 1, h: ny2 - ny1 + 1 },
     { x: last.x, y: ny1, w: last.w, h: ny2 - ny1 + 1 },
     { x: nx1, y: last.y, w: nx2 - nx1 + 1, h: last.h },
   ];
-  cd.box = tries.find(free) ?? cd.box;
+  cd.of.box = tries.find(free) ?? cd.of.box;
 }
 
 /** The drag's far end moved to half-grid point `(ex, ey)`, on square
@@ -350,23 +344,24 @@ function moveTo<D extends Tiled>(
   [x, y]: readonly [number, number],
 ): void {
   if (ex < 0 || ey < 0 || ex > 2 * b.w || ey > 2 * b.h) {
-    if (cd.resizing === null) cd.box = null;
+    if (cd.of.resizing === null) cd.of.box = null;
     return;
   }
-  cd.ex = ex;
-  cd.ey = ey;
   // A resize follows the square under the pointer: the near half of the
   // square past a side rounds to that side, so a drag into it would move
   // nothing.
-  if (cd.resizing !== null) {
-    if (x !== cd.resizing.x || y !== cd.resizing.y || cd.dragged) {
+  const { resizing } = cd.of;
+  if (resizing !== null) {
+    moveDrag(cd, ex, ey);
+    if (x !== resizing.x || y !== resizing.y || cd.dragged) {
       cd.dragged = true;
       resizeBox(cx, b, cd, x, y);
     }
     return;
   }
-  if (ex !== cd.sx || ey !== cd.sy) cd.dragged = true;
-  cd.box = spanned(cd.sx, cd.sy, ex, ey);
+  moveDrag(cd, ex, ey);
+  dragLeft(cd, ex, ey);
+  cd.of.box = spanned(cd.sx, cd.sy, ex, ey);
 }
 
 /** A drag begun at half-grid point `(sx, sy)` on square `(x, y)`: from a
@@ -385,22 +380,16 @@ function begin<D extends Tiled>(
     readonly x: number;
     readonly y: number;
   },
-  erasing: boolean,
-  keyboard: boolean,
+  button: number,
 ): ClaimDrag {
+  const erasing = button === RIGHT_BUTTON || button === CURSOR_SELECT2;
   const from =
     !erasing && x >= 0 && y >= 0 && x < b.w && y < b.h ? claimBoxAt(cx, b, x, y) : null;
-  return {
-    sx,
-    sy,
-    ex: sx,
-    ey: sy,
-    erasing,
-    dragged: false,
-    keyboard,
-    resizing: from === null ? null : { from, x, y },
-    box: from,
-  };
+  return beginDrag(
+    { resizing: from === null ? null : { from, x, y }, box: from },
+    { x: sx, y: sy },
+    button,
+  );
 }
 
 /** Where pixel `p` is, in tiles from the board's top left. */
@@ -424,7 +413,7 @@ function interpret<D extends Tiled>(
   raw: number,
 ): Edit | UiUpdate | null | "pass" {
   const button = stripModifiers(raw);
-  const cd = ui.claim ?? null;
+  const cd = liveDrag(ui.claim);
   if (isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button))
     return pointer(cx, b, ui, inTiles(cx, b, ds, p), button);
   if (cd?.keyboard === true) return keyboard(cx, b, ui, cd, button);
@@ -442,8 +431,7 @@ function interpret<D extends Tiled>(
       cx,
       b,
       { sx: kx, sy: ky, x: (kx - 1) / 2, y: (ky - 1) / 2 },
-      button === CURSOR_SELECT2,
-      true,
+      button,
     );
     return UI_UPDATE;
   }
@@ -458,23 +446,29 @@ function pointer<D extends Tiled>(
   [fx, fy]: [number, number],
   button: number,
 ): Edit | UiUpdate | "pass" {
-  const cd = ui.claim ?? null;
+  const cd = liveDrag(ui.claim);
   const [hx, hy] = coordRound(fx, fy);
   const [x, y] = [Math.floor(fx), Math.floor(fy)];
   if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
     if (hx < 0 || hy < 0 || hx > 2 * b.w || hy > 2 * b.h) return "pass";
-    ui.claim = begin(cx, b, { sx: hx, sy: hy, x, y }, button === RIGHT_BUTTON, false);
+    ui.claim = begin(cx, b, { sx: hx, sy: hy, x, y }, button);
     ui.cursor.visible = false;
     return UI_UPDATE;
   }
-  if (cd === null || cd.keyboard) return "pass";
+  if (cd === null) {
+    // One the engine ended does nothing more, its click included.
+    if (ui.claim?.keyboard !== false) return "pass";
+    if (isMouseRelease(button)) ui.claim = null;
+    return UI_UPDATE;
+  }
+  if (cd.keyboard) return "pass";
   if (isMouseDrag(button)) {
-    if ((button === LEFT_DRAG) === cd.erasing) return UI_UPDATE;
+    if ((button === LEFT_DRAG) === cd.secondary) return UI_UPDATE;
     moveTo(cx, b, cd, [hx, hy], [x, y]);
     return UI_UPDATE;
   }
   ui.claim = null;
-  if ((button === LEFT_RELEASE) === cd.erasing) return UI_UPDATE;
+  if ((button === LEFT_RELEASE) === cd.secondary) return UI_UPDATE;
   moveTo(cx, b, cd, [hx, hy], [x, y]);
   if (cd.dragged) return pending(cx, b, { ...ui, claim: cd }) ?? UI_UPDATE;
   return click(cx, b, ui, cd, button);
@@ -566,6 +560,7 @@ export const CLAIM_DRAG_SAYS =
 
 /** The size of the box a claim drag spans, as `3x2`, while one does. */
 export function claimSize(ui: FillUi): string | null {
-  const box = ui.claim?.box ?? null;
-  return ui.claim?.dragged === true && box !== null ? `${box.w}x${box.h}` : null;
+  const cd = liveDrag(ui.claim);
+  const box = cd?.of.box ?? null;
+  return cd?.dragged === true && box !== null ? `${box.w}x${box.h}` : null;
 }

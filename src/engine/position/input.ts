@@ -4,6 +4,7 @@
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
+import type { GridDrag } from "../input/pointer.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
 import {
   squareGrid,
@@ -100,7 +101,7 @@ export interface PositionUi {
   picked?: number | null;
   /** The path the pointer's press is on, and whether the pointer has been off
    * it since, in a game whose player marks paths. */
-  pressed?: { readonly path: number; readonly dragged: boolean } | null;
+  pressed?: GridDrag<{ readonly path: number }> | null;
   /** What the plain arrow keys do on a square, in a game whose squares slide
    * their lines: slide and take the cursor with its piece, slide and leave it,
    * or, where `null`, move it. */
@@ -116,13 +117,13 @@ export interface PositionUi {
   /** The direction, 0 to 7 clockwise from north, a swipe on the token is
    * aimed along while the pointer is held, in a game whose token is aimed:
    * -1 while it is held on the token and no way is aimed, `null` otherwise. */
-  aim?: number | null;
+  aim?: GridDrag<{ octant: number }> | null;
   /** The cell pressed and the cells it selected, in a game whose press
    * selects first, until a move or the other button lets them go. */
   selected?: Selected | null;
   /** The run a drag is aiming while the pointer is down, in a game whose
    * drag makes one. */
-  run?: Run | null;
+  run?: GridDrag<Run> | null;
   /** The cell picked and the button chosen, in a game whose moves are picked
    * by two cells and a button, until a move or Escape puts them down. */
   pick?: Picked | null;

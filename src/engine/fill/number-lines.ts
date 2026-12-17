@@ -5,6 +5,7 @@
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import {
+  beginDrag,
   CURSOR_DOWN,
   CURSOR_LEFT,
   CURSOR_UP,
@@ -104,7 +105,7 @@ function headerDrag<D extends { readonly tileSize: number }>(
     const label = labelAt(b.w, o, pitch, p);
     if (label === null) return PASS;
     const { place, rows } = label;
-    ui.reorder = { line: linesOf(b)[place], rows, to: place, moved: false, press: p };
+    ui.reorder = beginDrag({ line: linesOf(b)[place], rows, to: place }, p, button);
     return UI_UPDATE;
   }
   if (drag === null) return PASS;
@@ -114,8 +115,11 @@ function headerDrag<D extends { readonly tileSize: number }>(
   }
   if (!isMouseRelease(button)) return PASS;
   ui.reorder = null;
-  if (drag.moved) return { type: "reorder", line: drag.line, to: drag.to };
-  return (dividers ? dividerAt(b, o, pitch, drag.press) : null) ?? UI_UPDATE;
+  // One the engine ended does nothing, its click included.
+  if (!drag.live) return UI_UPDATE;
+  if (drag.dragged) return { type: "reorder", line: drag.of.line, to: drag.of.to };
+  const press = { x: drag.sx, y: drag.sy };
+  return (dividers ? dividerAt(b, o, pitch, press) : null) ?? UI_UPDATE;
 }
 
 /** A press of either button on a divider rules it. */

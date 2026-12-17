@@ -137,9 +137,9 @@ describe("a fill board of hubs", () => {
     const board = fresh();
     const ui = game.newUi(board);
     game.interpretMove(board, ui, ds, middle(4), LEFT_BUTTON);
-    expect(hubsUi.of(ui).drag).toEqual({ from: 4, to: -1, right: false });
+    expect(hubsUi.of(ui).drag).toMatchObject({ live: true, of: { from: 4, to: -1 } });
     game.interpretMove(board, ui, ds, middle(8), LEFT_DRAG);
-    expect(hubsUi.of(ui).drag?.to).toBe(8);
+    expect(hubsUi.of(ui).drag?.of.to).toBe(8);
     // Past the next hub, the aim is still the neighbor that way.
     expect(game.interpretMove(board, ui, ds, middle(8), LEFT_RELEASE)).toEqual({
       set: [edge(4, 8), LINE],

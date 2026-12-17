@@ -29,7 +29,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
 import * as fixpoint from "../../src/engine/solve/deduction-fixpoint.ts";
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
 import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 import { leafPresets } from "../../src/engine/testing/presets.ts";
 import type { CostRun } from "../compare-cost.ts";

@@ -29,6 +29,7 @@ import {
   CURSOR_LEFT,
   CURSOR_SELECT,
   CURSOR_UP,
+  cancelDrags,
   ESCAPE,
   LEFT_BUTTON,
   LEFT_DRAG,
@@ -617,6 +618,24 @@ describe("an arrow dragged from a dot", () => {
     }
     expect(made[0]).toEqual({ set: [sp.edgeOf(0, 1), 1] });
     expect(ui.aim).toBeNull();
+  });
+
+  it("is ended by a board change where a key began it, as a pointer's is", () => {
+    const ds = game.newDrawState(TWO, TS);
+    const ui = game.newUi(TWO);
+    ui.cursor.visible = true;
+    game.interpretMove(TWO, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT);
+    expect(ui.aim?.live).toBe(true);
+    // What the midend does when Undo or a move replaces the board.
+    expect(cancelDrags(ui)).toBe(1);
+    expect(ui.aim?.live).toBe(false);
+    // Enter now begins another, and does not finish the old one.
+    const old = ui.aim;
+    expect(game.interpretMove(TWO, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT)).toBe(
+      UI_UPDATE,
+    );
+    expect(ui.aim).not.toBe(old);
+    expect(ui.aim?.live).toBe(true);
   });
 
   it("is the hint's gesture, one drag a pair of squares opposite about the dot", () => {

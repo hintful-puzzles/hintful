@@ -22,6 +22,7 @@ import {
   whole,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import { beginDrag, LEFT_BUTTON as PRESS } from "../input/pointer.ts";
 import { type Flash, NO_FLASH, WIN_BODY } from "../render/win-wave.ts";
 import {
   type DrawOp,
@@ -51,6 +52,13 @@ const two = started("rRd2D", "3x2");
 /** Train 1 goes right, down, and then points left along an empty cell; train
  * 2 goes up the last column, and is clear too. */
 const bent = started("rd3L1U3u", "4x3");
+
+/** A press held on path `path`, which the pointer has been off or not. */
+function pressedOn(path: number, dragged: boolean) {
+  const drag = beginDrag({ path }, { x: 0, y: 0 }, PRESS);
+  drag.dragged = dragged;
+  return drag;
+}
 
 describe("a path's cells", () => {
   it("are in order from its tail, whichever way it turns", () => {
@@ -383,7 +391,7 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
       ["a path waited on at the cursor", { cursor: { x: 4, y: 0 } }, 1],
       ["an empty cell at the cursor", { cursor: { x: 2, y: 0 } }, 0],
       ["the waiting path picked", { ui: { picked: 1 } }, 2],
-      ["a path waited on pressed", { ui: { pressed: { path: 3, dragged: false } } }, 1],
+      ["a path waited on pressed", { ui: { pressed: pressedOn(3, false) } }, 1],
     ])("draws the lines of %s, and takes them off", (_, shown, count) => {
       const ds = fresh(marked);
       frame(ds, marked);
@@ -455,8 +463,8 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
 
     it.each<[string, PositionUi, boolean]>([
       ["picked", { picked: 1 }, true],
-      ["dragged from", { pressed: { path: 1, dragged: true } }, true],
-      ["only pressed", { pressed: { path: 1, dragged: false } }, false],
+      ["dragged from", { pressed: pressedOn(1, true) }, true],
+      ["only pressed", { pressed: pressedOn(1, false) }, false],
     ])("shows whether a path is held: %s", (_, ui, held) => {
       const ds = fresh(three);
       frame(ds, three);

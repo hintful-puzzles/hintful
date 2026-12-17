@@ -209,13 +209,13 @@ export const MODULES = [
       {
         within: "changedState",
         why: "the undo after a drag has no animation",
-        find: "ui.settled = ui.dragged?.released === true;",
-        replace: "ui.settled = ui.settled || ui.dragged?.released === true;",
+        find: "ui.settled = ui.dragged?.of.released === true;",
+        replace: "ui.settled = ui.settled || ui.dragged?.of.released === true;",
       },
       {
         within: "pointerMove",
         why: "a drag changes its line part of the way",
-        find: "dragged.line ??",
+        find: "dragged.of.line ??",
         replace: "null ??",
       },
       {
@@ -347,8 +347,8 @@ export const MODULES = [
       {
         within: "motionOf",
         why: "a line no move slides follows the pointer",
-        find: "dragged.line !== null && sliding.slides(state, dragged.line)",
-        replace: "dragged.line !== null",
+        find: "line !== null && sliding.slides(state, line)",
+        replace: "line !== null",
       },
       {
         within: "drawMovingLine",
@@ -1977,12 +1977,6 @@ export const MODULES = [
         replace: "numpadDirection(button) ?? cursorDelta(button)",
       },
       {
-        within: "aimInput",
-        why: "an aim outlives the move that changed the board",
-        find: "ui.aim = null;\n    },\n\n    /** The token's middle",
-        replace: "\n    },\n\n    /** The token's middle",
-      },
-      {
         within: "sending",
         why: "a key into a crate steps nowhere, where it should push it",
         find: "if (own !== undefined || otherwise === undefined) return own ?? null;",
@@ -2030,12 +2024,6 @@ export const MODULES = [
         why: "a drag from the man toward a crate aims nothing",
         find: "for (const from of [at, ...ahead]) {",
         replace: "for (const from of [at]) {",
-      },
-      {
-        within: "runInput",
-        why: "a run outlives the move that changed the board",
-        find: "ui.run = null;\n      inner.changedState",
-        replace: "inner.changedState",
       },
       {
         within: "runLine",
@@ -2191,8 +2179,8 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "a drag's run is not previewed",
-        find: "const run = settled && ui.run && ui.run.from >= 0 ? ui.run : null;",
-        replace: "const run = null as typeof ui.run;",
+        find: "const run = aimedRun(ui, settled);",
+        replace: "const run = null as ReturnType<typeof aimedRun>;",
       },
       {
         within: "redrawCells",
@@ -2380,14 +2368,8 @@ export const MODULES = [
       {
         within: "changedState",
         why: "a path picked before a change of the board is still picked after it",
-        find: "ui.picked = null;\n      ui.pressed = null;",
-        replace: "ui.pressed = null;",
-      },
-      {
-        within: "changedState",
-        why: "a press from before a change of the board acts on its release",
-        find: "ui.picked = null;\n      ui.pressed = null;",
-        replace: "ui.picked = null;",
+        find: "ui.picked = null;",
+        replace: "",
       },
       {
         within: "interpretMove",
@@ -2398,8 +2380,8 @@ export const MODULES = [
       {
         within: "interpretMove",
         why: "a drag marks the second path as waiting on the first",
-        find: "return mark(pressed.path, on);",
-        replace: "return mark(on, pressed.path);",
+        find: "return mark(pressed.of.path, on);",
+        replace: "return mark(on, pressed.of.path);",
       },
     ],
   },
@@ -5605,13 +5587,13 @@ export const MODULES = [
       {
         within: "redraw",
         why: "a claim drag under way draws the board as it was, not as the drag would leave it",
-        find: "ui.claim?.dragged === true ||",
+        find: "liveDrag(ui.claim)?.dragged === true ||",
         replace: "false ||",
       },
       {
         within: "redraw",
         why: "an arrow drag under way draws the board as it was, not as the drag would leave it",
-        find: "ui.aim?.dragged === true ||",
+        find: "liveDrag(ui.aim)?.dragged === true ||",
         replace: "false ||",
       },
     ],
@@ -5673,7 +5655,7 @@ export const MODULES = [
       {
         within: "pending",
         why: "an arrow dragged off the board stays",
-        find: "if (ad.from < 0 && to < 0) return null;",
+        find: "if (from < 0 && to < 0) return null;",
         replace: "if (to < 0) return null;",
       },
       {
@@ -5703,8 +5685,8 @@ export const MODULES = [
       {
         within: "aimRules",
         why: "the rings show with the player's preference off",
-        find: "if (ad === null || ad === undefined || !ad.reverse || ui.aimRings === false)",
-        replace: "if (ad === null || ad === undefined || !ad.reverse)",
+        find: "if (ad === null || !ad.of.reverse || ui.aimRings === false)",
+        replace: "if (ad === null || !ad.of.reverse)",
       },
       {
         within: "pick",
@@ -5715,8 +5697,8 @@ export const MODULES = [
       {
         within: "keyedDrag",
         why: "the keyboard's reverse drag picks no dot",
-        find: "ad.q = cx.rules.aimable(b, ad.to, q) ? q : -1;",
-        replace: "ad.q = -1;",
+        find: "ad.of.q = cx.rules.aimable(b, ad.of.to, q) ? q : -1;",
+        replace: "ad.of.q = -1;",
       },
     ],
   },
@@ -5748,13 +5730,13 @@ export const MODULES = [
       {
         within: "resizeBox",
         why: "a resize grows over another claim",
-        find: "cd.box = tries.find(free) ?? cd.box;",
-        replace: "cd.box = tries[0];",
+        find: "cd.of.box = tries.find(free) ?? cd.of.box;",
+        replace: "cd.of.box = tries[0];",
       },
       {
         within: "moveTo",
         why: "a drag is taken as a click, as it never leaves its press",
-        find: "if (ex !== cd.sx || ey !== cd.sy) cd.dragged = true;",
+        find: "dragLeft(cd, ex, ey);",
         replace: "",
       },
       {
@@ -8159,10 +8141,10 @@ export const MODULES = [
         replace: "sweep: inCorner ? up - TAU : up",
       },
       {
-        within: "notesInput",
+        within: "movedTo",
         why: "a release far from its press is still a tap",
-        find: "drag.dragged = true;",
-        replace: "drag.dragged = false;",
+        find: "dragLeft(drag, p.x, p.y, ts / 2);",
+        replace: "",
       },
       {
         within: "stepped",

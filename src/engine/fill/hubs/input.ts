@@ -11,10 +11,13 @@ import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { click, type PointerAction } from "../../input/hint-gesture.ts";
 import {
+  beginDrag,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  liveDrag,
   moveCursor,
+  moveDrag,
   RIGHT_BUTTON,
   RIGHT_DRAG,
   RIGHT_RELEASE,
@@ -101,7 +104,7 @@ function pressHub<D extends Tiled>(
   const x = fromCoord(p.x, ts, 0);
   const y = fromCoord(p.y, ts, 0);
   if (x < 0 || x >= b.w || y < 0 || y >= b.h) return false;
-  hubsUi.of(ui).drag = { from: y * b.w + x, to: -1, right: button === RIGHT_BUTTON };
+  hubsUi.of(ui).drag = beginDrag({ from: y * b.w + x, to: -1 }, p, button);
   pressTarget(targetVerbs, ui, aimed(b, ts, x, y, p) ?? { x: 3 * x, y: 3 * y });
   return true;
 }
@@ -112,12 +115,13 @@ function aimHub(
   ts: number,
   p: Point,
 ): typeof UI_UPDATE | null {
-  const { drag } = hubsUi.of(ui);
+  const drag = liveDrag(hubsUi.of(ui).drag);
   if (drag === null) return null;
-  const sx = drag.from % b.w;
-  const sy = Math.floor(drag.from / b.w);
+  moveDrag(drag, p.x, p.y);
+  const sx = drag.of.from % b.w;
+  const sy = Math.floor(drag.of.from / b.w);
   const at = aimed(b, ts, sx, sy, p);
-  drag.to = at === null ? -1 : (at.y - 2 * sy) * b.w + at.x - 2 * sx;
+  drag.of.to = at === null ? -1 : (at.y - 2 * sy) * b.w + at.x - 2 * sx;
   return UI_UPDATE;
 }
 
@@ -130,15 +134,17 @@ function releaseHub<D extends Tiled>(
   button: number,
 ): Edit | typeof UI_UPDATE | null {
   const slot = hubsUi.of(ui);
-  const { drag } = slot;
+  const held = slot.drag;
   slot.drag = null;
-  if (drag === null) return null;
-  if (drag.to < 0) return UI_UPDATE;
-  const sx = drag.from % b.w;
-  const sy = Math.floor(drag.from / b.w);
+  if (held === null) return null;
+  // One the engine ended applies nothing.
+  if (!held.live || held.of.to < 0) return UI_UPDATE;
+  const { from, to } = held.of;
+  const sx = from % b.w;
+  const sy = Math.floor(from / b.w);
   const dot = {
-    x: 3 * sx + (drag.to % b.w) - sx,
-    y: 3 * sy + Math.floor(drag.to / b.w) - sy,
+    x: 3 * sx + (to % b.w) - sx,
+    y: 3 * sy + Math.floor(to / b.w) - sy,
   };
   return buttonVerb(targetVerbs, button)?.apply(b, dot, ui) ?? UI_UPDATE;
 }

@@ -13,9 +13,11 @@ import {
   CURSOR_LEFT,
   CURSOR_RIGHT,
   CURSOR_UP,
+  cancelDrags,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  liveDrag,
 } from "../input/pointer.ts";
 import { OCTANTS, octantOf } from "./aim-input.ts";
 import { positionParts } from "./game.ts";
@@ -79,11 +81,11 @@ describe("a token aimed by key, press and drag", () => {
   it("is aimed by a drag from the token, and let go sends it", () => {
     const p = play();
     expect(p.at(2, 1, LEFT_BUTTON)).toBe(UI_UPDATE);
-    expect(p.ui.aim).toBe(-1);
+    expect(p.ui.aim?.of.octant).toBe(-1);
     // Still on the token: no way is aimed, so nothing to repaint.
     expect(p.at(2, 1, LEFT_DRAG)).toBeNull();
     expect(p.at(4, 1, LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(p.ui.aim).toBe(2);
+    expect(p.ui.aim?.of.octant).toBe(2);
     expect(p.at(4, 1, LEFT_DRAG)).toBeNull();
     expect(p.at(4, 1, LEFT_RELEASE)).toEqual(slide(8));
     expect(p.ui.aim).toBeNull();
@@ -94,21 +96,22 @@ describe("a token aimed by key, press and drag", () => {
     p.at(2, 1, LEFT_BUTTON);
     p.at(4, 1, LEFT_DRAG);
     expect(p.at(2, 1, LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(p.ui.aim).toBe(-1);
+    expect(p.ui.aim?.of.octant).toBe(-1);
     expect(p.at(2, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
     expect(p.ui.aim).toBeNull();
 
     p.at(2, 1, LEFT_BUTTON);
     expect(p.at(0, 1, LEFT_DRAG)).toBeNull();
-    expect(p.ui.aim).toBe(-1);
+    expect(p.ui.aim?.of.octant).toBe(-1);
     expect(p.at(0, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
   });
 
   it("is no aim once a move, Undo or Redo changes the board", () => {
     const p = play();
     p.at(2, 1, LEFT_BUTTON);
-    game.changedState?.(p.ui, p.s, p.s);
-    expect(p.ui.aim).toBeNull();
+    // What the midend does when the board is replaced.
+    cancelDrags(p.ui);
+    expect(liveDrag(p.ui.aim)).toBeNull();
     // A drag with no press before it aims nothing.
     expect(p.at(4, 1, LEFT_DRAG)).toBeNull();
     expect(p.at(4, 1, LEFT_RELEASE)).toBeNull();

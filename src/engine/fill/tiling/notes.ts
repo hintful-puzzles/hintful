@@ -21,8 +21,11 @@ import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import type { DotCursor } from "../../input/dot-cursor.ts";
 import {
+  beginDrag,
   CURSOR_SELECT,
   CURSOR_SELECT2,
+  dragLeft,
+  type GridDrag,
   hideCursor,
   isCancelKey,
   isEraseKey,
@@ -30,6 +33,8 @@ import {
   isMouseDrag,
   isMouseRelease,
   LEFT_BUTTON,
+  liveDrag,
+  moveDrag,
   PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
   stripModifiers,
@@ -188,14 +193,10 @@ export function cursorCorner(sp: GridSpace, cursor: DotCursor): number | null {
 
 /** A press in notes mode until its release, which says whether it was a tap
  * on a corner or a drag between two edges. */
-export interface NoteDrag {
-  readonly start: Point;
-  at: Point;
+export type NoteDrag = GridDrag<{
   /** The edge it began on, `null` off the grid. */
   readonly from: number | null;
-  readonly button: number;
-  dragged: boolean;
-}
+}>;
 
 export interface NotesInput<D> {
   /** What `raw` does in the notes' own right, `"pass"` where the board's
@@ -226,6 +227,15 @@ function pair(b: FillBoard, from: number, to: number, button: number): Edit | nu
   return next === null || next === was ? null : { pair: [key, next] };
 }
 
+/** Takes `held` to the pointer at `p`, and gives it while it runs. */
+function movedTo(held: NoteDrag, p: Point, ts: number): NoteDrag | null {
+  const drag = liveDrag(held);
+  if (drag === null) return null;
+  moveDrag(drag, p.x, p.y);
+  dragLeft(drag, p.x, p.y, ts / 2);
+  return drag;
+}
+
 export function notesInput<D extends { readonly tileSize: number }>(
   spaceOfBoard: (b: FillBoard) => GridSpace,
 ): NotesInput<D> {
@@ -233,17 +243,18 @@ export function notesInput<D extends { readonly tileSize: number }>(
     const at = tilingGridPoint(g, ts, p);
     return gridNearestEdge(g, at.x, at.y)?.index ?? null;
   };
-  const released = (b: FillBoard, ds: D, drag: NoteDrag): Edit | null => {
+  const released = (b: FillBoard, ds: D, drag: NoteDrag | null): Edit | null => {
+    if (drag === null) return null; // one the engine ended notes nothing
     const g = b.tiling as Grid;
     if (!drag.dragged) {
-      const at = tilingGridPoint(g, ds.tileSize, drag.start);
+      const at = tilingGridPoint(g, ds.tileSize, { x: drag.sx, y: drag.sy });
       const a = cornerAt(g, spaceOfBoard(b), at.x, at.y);
       return a === null ? null : corner(b, a, drag.button);
     }
-    const to = edgeUnder(g, ds.tileSize, drag.at);
-    return drag.from === null || to === null
+    const to = edgeUnder(g, ds.tileSize, { x: drag.ex, y: drag.ey });
+    return drag.of.from === null || to === null
       ? null
-      : pair(b, drag.from, to, drag.button);
+      : pair(b, drag.of.from, to, drag.button);
   };
   /** Enter and Space at the cursor, or an erase key. A key that changes
    * nothing still shows the cursor. */
@@ -276,13 +287,11 @@ export function notesInput<D extends { readonly tileSize: number }>(
         tilingUi.of(ui).noteDrag = null;
         return UI_UPDATE;
       }
-      const drag = tilingUi.of(ui).noteDrag;
+      const held = tilingUi.of(ui).noteDrag;
       // Whatever button the drag and release arrive as: a finger held before
       // dragging arrives as the right button, and the press said which way.
-      if (drag !== null && (isMouseDrag(button) || isMouseRelease(button))) {
-        drag.at = p;
-        if (Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > ds.tileSize / 2)
-          drag.dragged = true;
+      if (held !== null && (isMouseDrag(button) || isMouseRelease(button))) {
+        const drag = movedTo(held, p, ds.tileSize);
         if (isMouseDrag(button)) return UI_UPDATE;
         tilingUi.of(ui).noteDrag = null;
         return released(b, ds, drag) ?? UI_UPDATE;
@@ -292,7 +301,7 @@ export function notesInput<D extends { readonly tileSize: number }>(
         hideCursor(ui.cursor);
         ui.pin = null;
         const from = edgeUnder(b.tiling as Grid, ds.tileSize, p);
-        tilingUi.of(ui).noteDrag = { start: p, at: p, from, button, dragged: false };
+        tilingUi.of(ui).noteDrag = beginDrag({ from }, p, button);
         return UI_UPDATE;
       }
       if (button === CURSOR_SELECT || button === CURSOR_SELECT2 || isEraseKey(button))

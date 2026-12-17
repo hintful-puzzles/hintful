@@ -18,6 +18,7 @@
 
 import { type HintStep, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
+import { type GridDrag, liveDrag } from "../input/pointer.ts";
 import type { LiveErrors } from "../render/live-errors.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
@@ -32,16 +33,14 @@ export interface ReorderMove {
   readonly to: number;
 }
 
-/** A header drag the player has under way: the board's line whose label
- * they pressed, along the rows or the columns, the place the pointer is
- * over, where the press was, and whether the pointer has moved since. */
-export interface ReorderDrag {
+/** A header drag the player has under way, in pixels: the board's line whose
+ * label they pressed, along the rows or the columns, and the place the pointer
+ * is over. It is dragged once that is another than the press's. */
+export type ReorderDrag = GridDrag<{
   readonly line: number;
   readonly rows: boolean;
   to: number;
-  moved: boolean;
-  readonly press: Point;
-}
+}>;
 
 /** Whether `move` has a reorder move's shape, as a save holds it. */
 export function isReorderShaped(move: unknown): move is ReorderMove {
@@ -92,8 +91,7 @@ export function labelAt(
 }
 
 /** The header drag's next frame, the pointer at `p`: the place it is over
- * along the drag's lines, where it is over one, and moved once that is
- * another than the press's. */
+ * along the drag's lines, where it is over one. */
 export function dragTo(
   drag: ReorderDrag,
   n: number,
@@ -101,20 +99,19 @@ export function dragTo(
   pitch: number,
   p: Point,
 ): void {
-  const place = Math.floor(((drag.rows ? p.y : p.x) - origin) / pitch);
-  if (place < 0 || place >= n || place === drag.to) return;
-  drag.to = place;
-  drag.moved = true;
+  const place = Math.floor(((drag.of.rows ? p.y : p.x) - origin) / pitch);
+  if (place < 0 || place >= n || place === drag.of.to) return;
+  drag.of.to = place;
+  drag.dragged = true;
 }
 
 /** The cells of the view the live header drag carries, which are drawn as
  * the selected cell is: the dragged line's at the place it is over. */
 export function draggedCells(ui: FillUi, w: number): number[] {
-  const drag = ui.reorder;
-  if (drag === undefined || drag === null || !drag.moved) return [];
-  return Array.from({ length: w }, (_, i) =>
-    drag.rows ? drag.to * w + i : i * w + drag.to,
-  );
+  const drag = liveDrag(ui.reorder);
+  if (drag === null || !drag.dragged) return [];
+  const { rows, to } = drag.of;
+  return Array.from({ length: w }, (_, i) => (rows ? to * w + i : i * w + to));
 }
 
 /** The order the board is drawn in, `null` where it keeps none: while `ui`'s
@@ -122,10 +119,10 @@ export function draggedCells(ui: FillUi, w: number): number[] {
  * over. */
 export function orderOf(board: FillBoard, ui: FillUi): Int32Array | null {
   const { order } = board;
-  const drag = ui.reorder;
-  return order === null || drag === undefined || drag === null
+  const drag = liveDrag(ui.reorder);
+  return order === null || drag === null
     ? order
-    : movedIn(order, drag.line, drag.to);
+    : movedIn(order, drag.of.line, drag.of.to);
 }
 
 /** How the cells of a board `w` wide lie in the view drawn in the order

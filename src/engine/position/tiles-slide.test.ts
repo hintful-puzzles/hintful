@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as rolling from "../../generated/engine/testing/fixtures/rolling/rolling.compiled.ts";
 import { COL_CURSOR } from "../color/roles.ts";
 import { mark, phrase, SQUARE, unshaped } from "../contract/hint-words.ts";
+import { beginDrag, moveDrag, LEFT_BUTTON as PRESS } from "../input/pointer.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import {
   type DrawOp,
@@ -207,16 +208,16 @@ describe("a line that slides", () => {
 });
 
 describe("a line that is dragged", () => {
-  const dragging = (line: number, x: number, dx: number, dy = 0): Ui => ({
-    ...game.newUi(start),
-    dragged: {
-      square: { x, y: 0 },
-      from: middle(x, 0),
-      at: { x: middle(x, 0).x + dx, y: middle(x, 0).y + dy },
-      line,
-      released: false,
-    },
-  });
+  const dragging = (line: number, x: number, dx: number, dy = 0): Ui => {
+    const from = middle(x, 0);
+    const dragged = beginDrag(
+      { square: { x, y: 0 }, line, released: false },
+      from,
+      PRESS,
+    );
+    moveDrag(dragged, from.x + dx, from.y + dy);
+    return { ...game.newUi(start), dragged };
+  };
   const y = middle(0, 0).y;
 
   it("follows the pointer round the edge, and goes back when let go of", () => {

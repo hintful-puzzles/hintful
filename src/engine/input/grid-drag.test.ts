@@ -8,7 +8,20 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { endDrag, GridDrag, moveDrag, newDrag, startDrag } from "./pointer.ts";
+import {
+  beginDrag,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  dragLeft,
+  endDrag,
+  GridDrag,
+  LEFT_BUTTON,
+  liveDrag,
+  moveDrag,
+  newDrag,
+  RIGHT_BUTTON,
+  startDrag,
+} from "./pointer.ts";
 
 describe("GridDrag", () => {
   it("starts idle, and says so", () => {
@@ -75,6 +88,64 @@ describe("GridDrag", () => {
     moveDrag(d, 6, 4);
     endDrag(d);
     expect([d.sx, d.sy, d.ex, d.ey]).toEqual([2, 4, 6, 4]);
+  });
+
+  it("begins live, holding what its press claimed", () => {
+    const d = beginDrag({ square: 4 }, { x: 3, y: 7 }, RIGHT_BUTTON);
+    expect([d.live, d.button, d.sx, d.sy, d.ex, d.ey]).toEqual([
+      true,
+      RIGHT_BUTTON,
+      3,
+      7,
+      3,
+      7,
+    ]);
+    expect(d.of).toEqual({ square: 4 });
+  });
+
+  it.each([
+    [LEFT_BUTTON, false, false],
+    [RIGHT_BUTTON, true, false],
+    [CURSOR_SELECT, false, true],
+    [CURSOR_SELECT2, true, true],
+  ])("reads what began it from its button (%i)", (button, secondary, keyboard) => {
+    const d = beginDrag(null, { x: 0, y: 0 }, button);
+    expect([d.secondary, d.keyboard]).toEqual([secondary, keyboard]);
+  });
+
+  it("is read only while it runs", () => {
+    const d = beginDrag(null, { x: 0, y: 0 }, LEFT_BUTTON);
+    expect(liveDrag(d)).toBe(d);
+    endDrag(d);
+    expect(liveDrag(d)).toBeNull();
+    expect(liveDrag(null)).toBeNull();
+    expect(liveDrag(undefined)).toBeNull();
+  });
+
+  it("has left its press past the slop, and not at it", () => {
+    const d = beginDrag(null, { x: 10, y: 10 }, LEFT_BUTTON);
+    expect(dragLeft(d, 13, 14, 5)).toBe(false);
+    expect(dragLeft(d, 13, 14.1, 5)).toBe(true);
+  });
+
+  it("stays left when it comes back to its press", () => {
+    const d = beginDrag(null, { x: 10, y: 10 }, LEFT_BUTTON);
+    expect(dragLeft(d, 11, 10)).toBe(true);
+    expect(dragLeft(d, 10, 10)).toBe(true);
+  });
+
+  it("asks whether it left without moving either end", () => {
+    const d = beginDrag(null, { x: 10, y: 10 }, LEFT_BUTTON);
+    dragLeft(d, 40, 40);
+    expect([d.ex, d.ey]).toEqual([10, 10]);
+  });
+
+  it("has not left again once a new press starts it", () => {
+    const d = newDrag();
+    startDrag(d, 1, 1);
+    dragLeft(d, 9, 9);
+    startDrag(d, 1, 1);
+    expect(d.dragged).toBe(false);
   });
 
   it("is recognizable by instanceof, which is how the engine finds one", () => {

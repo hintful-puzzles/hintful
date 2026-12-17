@@ -20,13 +20,17 @@ import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { drag, type PointerAction } from "../input/hint-gesture.ts";
 import {
+  beginDrag,
   CURSOR_SELECT,
   CURSOR_SELECT2,
+  dragLeft,
+  type GridDrag,
   isCancelKey,
   isCursorMove,
   isMouseDrag,
   isMouseRelease,
   LEFT_BUTTON,
+  liveDrag,
   RIGHT_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
@@ -38,12 +42,11 @@ import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
 import { finishedOf } from "./render/layers/finished.ts";
 
-/** An aim drag under way. */
-export interface AimDrag {
-  /** The pixel pressed, which a click acts at. */
-  readonly press: Point;
-  /** The button pressed, whose verb a click applies. */
-  readonly button: number;
+/** An aim drag under way, in pixels: a click acts where it was pressed. One
+ * a key began is dragged from the start, and the arrows move its free end. */
+export type AimDrag = GridDrag<Aimed>;
+
+interface Aimed {
   /** Whether the drag holds its square and seeks its clue: begun on a
    * square with no arrow. */
   readonly reverse: boolean;
@@ -55,10 +58,6 @@ export interface AimDrag {
   /** The square the arrow goes in: in a reverse drag the one held, else
    * the one the pointer is on, `-1` off the board. */
   to: number;
-  /** Whether the pointer left the press, so its release is no click. */
-  dragged: boolean;
-  /** Whether Enter or Space began it, so the arrows move its free end. */
-  readonly keyboard: boolean;
 }
 
 /** How far a press may travel and still be a click, in pixels: a finger's
@@ -190,13 +189,12 @@ export function aimRules(
   }
 
   function ringsOf(b: FillBoard, ui: FillUi): ReadonlyMap<number, number> | null {
-    const ad = ui.aim;
-    if (ad === null || ad === undefined || !ad.reverse || ui.aimRings === false)
-      return null;
-    if (!ad.dragged && !ad.keyboard) return null;
+    const ad = liveDrag(ui.aim);
+    if (ad === null || !ad.of.reverse || ui.aimRings === false) return null;
+    if (!ad.dragged) return null;
     const out = new Map<number, number>();
     for (let q = 0; q < centersOf(b).length; q++)
-      if (aimable(b, ad.to, q)) out.set(q, q === ad.q ? RING_PICKED : RING_LEGAL);
+      if (aimable(b, ad.of.to, q)) out.set(q, q === ad.of.q ? RING_PICKED : RING_LEGAL);
     return out;
   }
 
@@ -374,14 +372,15 @@ function marksAfter<D extends Tiled>(
 }
 
 function pending<D extends Tiled>(cx: AimCx<D>, b: FillBoard, ui: FillUi): Edit | null {
-  const ad = ui.aim;
-  if (ad === null || ad === undefined || !ad.dragged) return null;
-  if (ad.from >= 0 && ad.to === ad.from) return null;
-  const to = cx.rules.aimable(b, ad.to, ad.q) ? ad.to : -1;
+  const ad = liveDrag(ui.aim);
+  if (ad === null || !ad.dragged) return null;
+  const { from, q } = ad.of;
+  if (from >= 0 && ad.of.to === from) return null;
+  const to = cx.rules.aimable(b, ad.of.to, q) ? ad.of.to : -1;
   // From a clue or a square with no arrow, a release where no arrow may
   // stand makes none.
-  if (ad.from < 0 && to < 0) return null;
-  const after = marksAfter(cx, b, ad.q, ad.from, to);
+  if (from < 0 && to < 0) return null;
+  const after = marksAfter(cx, b, q, from, to);
   const mark: number[] = [];
   after.forEach((v, c) => {
     if (v !== b.mark[c]) mark.push(c, v);
@@ -401,7 +400,7 @@ function pick<D extends Tiled>(
   return clueNear(cx, b, ds, p, {
     reach: PICK_REACH,
     metric: Math.hypot,
-    ok: (q) => cx.rules.aimable(b, ad.to, q),
+    ok: (q) => cx.rules.aimable(b, ad.of.to, q),
   });
 }
 
@@ -413,20 +412,21 @@ function begin(
   button: number,
   q: number,
   c: number,
-  keyboard: boolean,
 ): AimDrag {
   const held = q >= 0 ? -1 : b.mark[c];
   const reverse = q < 0 && held < 0;
-  return {
+  const drag = beginDrag(
+    {
+      reverse,
+      q: q >= 0 ? q : held >= 0 ? held : -1,
+      from: q < 0 && held >= 0 ? c : -1,
+      to: c,
+    },
     press,
     button,
-    reverse,
-    q: q >= 0 ? q : held >= 0 ? held : -1,
-    from: q < 0 && held >= 0 ? c : -1,
-    to: c,
-    dragged: keyboard,
-    keyboard,
-  };
+  );
+  drag.dragged = drag.keyboard;
+  return drag;
 }
 
 /** The clue at half-grid point `(x, y)`, `-1` where none is. */
@@ -468,10 +468,10 @@ function keyedDrag<D extends Tiled>(
   const { x, y } = ui.cursor;
   // The arrows move the free end: the clue a reverse drag seeks, or the
   // square the arrow goes in.
-  if (ad.reverse) {
+  if (ad.of.reverse) {
     const q = clueAtPoint(cx, b, x, y);
-    ad.q = cx.rules.aimable(b, ad.to, q) ? q : -1;
-  } else ad.to = squareAtPoint(b, x, y);
+    ad.of.q = cx.rules.aimable(b, ad.of.to, q) ? q : -1;
+  } else ad.of.to = squareAtPoint(b, x, y);
   return UI_UPDATE;
 }
 
@@ -481,7 +481,7 @@ function keyed<D extends Tiled>(
   ui: FillUi,
   button: number,
 ): Edit | UiUpdate | null | "pass" {
-  const ad = ui.aim ?? null;
+  const ad = liveDrag(ui.aim);
   if (ad?.keyboard === true) return keyedDrag(cx, b, ui, ad, button);
   const select = button === CURSOR_SELECT || button === CURSOR_SELECT2;
   if (!select || !ui.cursor.visible) return "pass";
@@ -490,7 +490,7 @@ function keyed<D extends Tiled>(
   const c = squareAtPoint(b, x, y);
   // On an edge with no clue on it, the key is the verbs'.
   if (q < 0 && c < 0) return "pass";
-  ui.aim = begin(b, { x: -1, y: -1 }, LEFT_BUTTON, q, c, true);
+  ui.aim = begin(b, { x: -1, y: -1 }, button, q, c);
   return UI_UPDATE;
 }
 
@@ -503,13 +503,13 @@ function dragTo<D extends Tiled>(
   ad: AimDrag,
   p: Point,
 ): UiUpdate | null {
-  if (!ad.dragged && Math.hypot(p.x - ad.press.x, p.y - ad.press.y) <= SLOP_PX)
-    return null;
-  const was = [ad.q, ad.to, ad.dragged];
-  ad.dragged = true;
-  if (ad.reverse) ad.q = pick(cx, b, ds, ad, p);
-  else ad.to = squareAt(cx, b, ds, p);
-  return was[0] === ad.q && was[1] === ad.to && was[2] === true ? null : UI_UPDATE;
+  const was = [ad.of.q, ad.of.to, ad.dragged];
+  if (!dragLeft(ad, p.x, p.y, SLOP_PX)) return null;
+  if (ad.of.reverse) ad.of.q = pick(cx, b, ds, ad, p);
+  else ad.of.to = squareAt(cx, b, ds, p);
+  return was[0] === ad.of.q && was[1] === ad.of.to && was[2] === true
+    ? null
+    : UI_UPDATE;
 }
 
 /** The release of a drag under way: a dragged one makes what it showed, and
@@ -525,7 +525,7 @@ function release<D extends Tiled>(
   // The release makes what the drag last showed, not what its own pixel
   // would: a finger lifting may jump.
   if (ad.dragged) return pending(cx, b, { ...ui, aim: ad }) ?? UI_UPDATE;
-  const target = cx.verbs.geometry.pointerTarget(b, ds, ad.press, ui);
+  const target = cx.verbs.geometry.pointerTarget(b, ds, { x: ad.sx, y: ad.sy }, ui);
   const verb = buttonVerb(cx.verbs, ad.button);
   if (target === null || verb === null) return UI_UPDATE;
   pressTarget(cx.verbs, ui, target);
@@ -545,11 +545,16 @@ function interpret<D extends Tiled>(
     const q = clueUnder(cx, b, ds, p);
     const c = squareAt(cx, b, ds, p);
     if (q < 0 && (c < 0 || onLine(cx, b, ds, ui, p))) return "pass";
-    ui.aim = begin(b, p, button, q, c, false);
+    ui.aim = begin(b, p, button, q, c);
     ui.cursor.visible = false;
     return UI_UPDATE;
   }
-  const ad = ui.aim ?? null;
+  const ad = liveDrag(ui.aim);
+  if (ad === null && ui.aim?.keyboard === false) {
+    // One the engine ended does nothing more, its click included.
+    if (isMouseRelease(button)) ui.aim = null;
+    if (isMouseDrag(button) || isMouseRelease(button)) return UI_UPDATE;
+  }
   if (ad === null || ad.keyboard) return keyed(cx, b, ui, button);
   // The drag goes on whichever button's class it arrives in, so a touch
   // held into the right button finishes its own.

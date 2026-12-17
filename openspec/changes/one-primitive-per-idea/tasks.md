@@ -1,17 +1,19 @@
 ## Next
 
-Start at task 1.1: re-list the drag machines at HEAD and grow `GridDrag` to
-the union two or more of them need.
+Section 1 is done (design.md § "Findings: the drag machines"). Start at task
+2.1: the ID parity harness, before any desc code moves. A throwaway test over
+`REGISTERED_GAMES` that hashes, run at HEAD and compared after, was enough for
+section 1.
 
 ## 1. One drag primitive
 
-- [ ] 1.1 Re-list the machines (input modules handling `LEFT_DRAG` /
+- [x] 1.1 Re-list the machines (input modules handling `LEFT_DRAG` /
       `RIGHT_DRAG`); write down what each tracks.
-- [ ] 1.2 Grow `GridDrag` in `engine/input/pointer.ts`: button, anchor,
+- [x] 1.2 Grow `GridDrag` in `engine/input/pointer.ts`: button, anchor,
       current point, left-the-anchor, cancel; tests on a small description.
-- [ ] 1.3 Adopt it in the fill machines, one per commit, probes run on
+- [x] 1.3 Adopt it in the fill machines, one per commit, probes run on
       their games and each drag tried in the app.
-- [ ] 1.4 Adopt it in the position machines, the same way.
+- [x] 1.4 Adopt it in the position machines, the same way.
 
 ## 2. One segment codec
 

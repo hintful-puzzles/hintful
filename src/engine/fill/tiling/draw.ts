@@ -46,6 +46,7 @@ import type {
 } from "../../contract/types.ts";
 import { n2cUpper } from "../../game-id/desc-alphabet.ts";
 import type { DotCursor } from "../../input/dot-cursor.ts";
+import { liveDrag } from "../../input/pointer.ts";
 import { glyphFont, strokeScaledPolygon } from "../../render/draw.ts";
 import { liveErrors } from "../../render/live-errors.ts";
 import { drawPencilGlyph, pencilIndicatorBox } from "../../render/pencil-indicator.ts";
@@ -650,9 +651,9 @@ function drawNotePreviews(
     const angle = cursorCorner(on.sp, cursor);
     if (angle !== null) drawCorner(dr, on, angle, 0, COL_CURSOR);
   }
-  const drag = tilingUi.of(ui).noteDrag;
-  if (drag?.dragged === true && drag.from !== null)
-    drawPairDrag(dr, on, drag.from, drag.at, COL_PENCIL);
+  const drag = liveDrag(tilingUi.of(ui).noteDrag);
+  if (drag?.dragged === true && drag.of.from !== null)
+    drawPairDrag(dr, on, drag.of.from, { x: drag.ex, y: drag.ey }, COL_PENCIL);
 }
 
 /** The rings of a corner note the step places, `mask` its sides. */

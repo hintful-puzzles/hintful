@@ -62,7 +62,6 @@ const STOP_MS = Number(env("DEAL_WALK_STOP_MS") ?? 10_000);
 
 const FACTORS = [1, 1.5, 2, 3, 4, 6, 8];
 
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
 import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 
 type Params = Record<string, unknown>;

@@ -337,17 +337,15 @@ export function hideCursor(cursor: GridCursor): boolean {
 }
 
 /**
- * Where a pointer drag started and where it is now, held under `ui.drag`.
+ * **A press held until its release**: what began it, where, where it is now,
+ * and whether it has left its press. The engine's press/drag/release
+ * primitive: a gesture is written as what its press claims ({@link GridDrag.of})
+ * and what its release makes, and the tracking is here.
  *
- * The **noun only**, exactly as {@link GridCursor} is. What the press picked,
- * what the release commits and how the two positions are read stay in the game:
- * Boats snaps the drag to an axis, Pattern fills the rectangle between them,
- * Bridges resolves a target island from the direction. None of that is here.
- *
- * **The coordinate space is the game's.** Most of these hold grid cells; Rect
- * works in half-grid coordinates (0..2w, 0..2h) because its rectangles are
- * edge-aligned. A shared type holding two pairs has no opinion about that, and
- * must not grow one.
+ * **The coordinate space is the game's**: grid cells, half-grid points or
+ * pixels, both ends in the same one. How the two ends are read is the game's
+ * too (snapped to an axis, a rectangle between them, a direction), and what
+ * only one gesture keeps goes in {@link GridDrag.of}.
  *
  * **A class rather than an interface**, which is the one place this diverges
  * from `GridCursor`, and the reason is the midend. Nothing outside a game reads
@@ -355,51 +353,109 @@ export function hideCursor(cursor: GridCursor): boolean {
  * changes under it — and the engine finds one by `instanceof` on the `Ui`'s own
  * values. Recognizing it by its field names instead would be a scan keyed on a
  * name, which is the failure this collection has hit most often. A game joins by
- * **having** one; there is nothing to declare and nothing to forget.
+ * **having** one; there is nothing to declare and nothing to forget. A drag the
+ * engine ended is still in its field, so a game reads one through
+ * {@link liveDrag}.
  */
-export class GridDrag {
-  /** Whether a drag is in progress. The one question every game asked its own
-   * way — a `dragOk`, a `dragging`, or a `-1` in a coordinate. */
+export class GridDrag<T = undefined> {
+  /** Whether a drag is in progress. */
   live = false;
+  /** The press that began it: `LEFT_BUTTON` or `RIGHT_BUTTON`, or for a drag
+   * a key began, `CURSOR_SELECT` or `CURSOR_SELECT2`. */
+  button = LEFT_BUTTON;
   /** Where the drag started. Meaningless while `live` is false. */
   sx = -1;
   sy = -1;
   /** Where the pointer is now, in the same space as the anchor. */
   ex = -1;
   ey = -1;
+  /** Whether the drag has left its press. It stays set, so a drag that comes
+   * back to its anchor is still a drag and its release no click. */
+  dragged = false;
+
+  /** What the press claimed, and whatever else this gesture alone keeps. */
+  readonly of: T;
+
+  constructor(of: T) {
+    this.of = of;
+  }
+
+  /** Whether the right button began it, or the key that stands for it. */
+  get secondary(): boolean {
+    return this.button === RIGHT_BUTTON || this.button === CURSOR_SELECT2;
+  }
+
+  /** Whether Enter or Space began it, and not a pointer. */
+  get keyboard(): boolean {
+    return this.button === CURSOR_SELECT || this.button === CURSOR_SELECT2;
+  }
 }
 
 /** A drag that is not running. */
 export function newDrag(): GridDrag {
-  return new GridDrag();
+  return new GridDrag(undefined);
 }
 
-/** Begin a drag at `(x, y)`: both ends start there. */
-export function startDrag(drag: GridDrag, x: number, y: number): void {
+/** Begin a drag at `(x, y)` with `button`: both ends start there. */
+export function startDrag(
+  drag: GridDrag<unknown>,
+  x: number,
+  y: number,
+  button = LEFT_BUTTON,
+): void {
   drag.live = true;
+  drag.dragged = false;
+  drag.button = button;
   drag.sx = drag.ex = x;
   drag.sy = drag.ey = y;
 }
 
+/** A drag begun at `at` with `button`, whose press claimed `of`. */
+export function beginDrag<T>(of: T, at: Point, button: number): GridDrag<T> {
+  const drag = new GridDrag(of);
+  startDrag(drag, at.x, at.y, button);
+  return drag;
+}
+
+/** `drag` while it runs; `null` where there is none or it has ended. */
+export function liveDrag<T>(drag: GridDrag<T> | null = null): GridDrag<T> | null {
+  return drag?.live === true ? drag : null;
+}
+
 /**
- * Move a live drag's near end to `(x, y)`, and report whether that changed
- * anything.
- *
- * The return value is not decoration: a game needs this predicate to
- * suppress a repaint for a drag event that landed on the cell it
- * was already on, and it is the same predicate every time. `false` for a drag
- * that is not running, so a stray move event cannot start one.
+ * Move a live drag's near end to `(x, y)`, and report whether that moved it:
+ * the predicate that suppresses a repaint for a drag event landing where the
+ * last one did. `false` for a drag that is not running, so a stray move event
+ * cannot start one.
  */
-export function moveDrag(drag: GridDrag, x: number, y: number): boolean {
+export function moveDrag(drag: GridDrag<unknown>, x: number, y: number): boolean {
   if (!drag.live || (drag.ex === x && drag.ey === y)) return false;
   drag.ex = x;
   drag.ey = y;
   return true;
 }
 
+/**
+ * Whether `drag` has left its press, `(x, y)` being further than `slop` from
+ * its anchor now or a point before it having been. It moves neither end: an
+ * end is part of the `Ui`, and storing one makes the event a `Ui` change.
+ *
+ * A gesture that reads "left" from something else (the square under the
+ * pointer) sets {@link GridDrag.dragged} itself.
+ */
+export function dragLeft(
+  drag: GridDrag<unknown>,
+  x: number,
+  y: number,
+  slop = 0,
+): boolean {
+  if (drag.live && Math.hypot(x - drag.sx, y - drag.sy) > slop) drag.dragged = true;
+  return drag.dragged;
+}
+
 /** End the drag. True iff one was running — the caller's cue that there is
  * something to commit, or something to repaint. */
-export function endDrag(drag: GridDrag): boolean {
+export function endDrag(drag: GridDrag<unknown>): boolean {
   if (!drag.live) return false;
   drag.live = false;
   return true;
