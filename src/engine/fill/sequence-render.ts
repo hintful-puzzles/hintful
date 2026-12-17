@@ -610,6 +610,69 @@ function paintSquare<C>(
   dr.unclip();
 }
 
+/** What a frame's squares are painted from. */
+function sceneOf<C extends Clues<C>>(
+  dr: GameDrawing,
+  ds: SequenceDrawState,
+  { state: board, ui, hint, mistakes }: FillFrame<C>,
+  game: {
+    readonly module: FillRenderModule<C>;
+    readonly rules: ReturnType<typeof rulesOf<C>>;
+    readonly arrowKind: keyof C | null;
+  },
+): SequenceScene<C> {
+  const { layout, diagonal, facts: f } = ds.sequence;
+  const { w, h, values } = board;
+  const ts = ds.tileSize;
+  const joins = board.joins ?? new Set<number>();
+  const at = positionsOf(values, f);
+  const { through, apart } = pathThrough(f, layout.hex, at, joins, sequenceUiOf(ui));
+  const { hinted, routed } = sequenceHintMarks(values, w * h, hint);
+  const offLine =
+    game.arrowKind === null
+      ? []
+      : [...(liveErrors(game.rules, board).clues.get(game.arrowKind as string) ?? [])];
+  return {
+    ...{ dr, board, f, layout, ts, at, through, apart, hinted, routed },
+    cut: diagonal ? cornerCut(ts) : 0,
+    thickness: Math.max(2, Math.round(ts / 7)),
+    offers: lineOffers(values, joins, f),
+    shown: shownOn(game.module, board, ui),
+    wrong: new Set(mistakes?.map((m) => m.cell)),
+    offLine: new Set(offLine),
+    cursor:
+      ui.cursor.visible && ui.cursorFromKeyboard ? ui.cursor.y * w + ui.cursor.x : -1,
+  };
+}
+
+/** Each square's ground this frame: the win flash runs the path, a square's
+ * position its number; then the lane an arrow is dragged along, what is held,
+ * and where a number may go. */
+function groundFor<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  { state: board, ui, flash }: FillFrame<C>,
+  f: Sequence["facts"],
+): (c: number, wall: boolean) => number {
+  const { w, values } = board;
+  const input = sequenceUiOf(ui);
+  const targets = targetSquares(module, board, ui);
+  const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
+  const hovered = ui.cursor.visible && !keyboard ? ui.cursor.y * w + ui.cursor.x : -1;
+  return (c, wall) => {
+    const own = numberAt(values, f, c);
+    const tone = own > 0 ? flash.win(own) : WIN_NONE;
+    if (f.arrows.has(c)) return COL_BACKGROUND;
+    if (wall) return SEQUENCE_INK;
+    if (tone !== WIN_NONE) return winSlot(tone);
+    if (input.guide.column === c % w || input.guide.row === Math.floor(c / w))
+      return SEQUENCE_TARGET;
+    if (input.held === c || input.typingCell === c || hovered === c)
+      return SEQUENCE_HELD;
+    if (targets.has(c)) return SEQUENCE_TARGET;
+    return board.fixed[c] ? SEQUENCE_GIVEN : SEQUENCE_CELL;
+  };
+}
+
 export function sequenceRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
 ): SequenceRender<C> {
@@ -644,59 +707,14 @@ export function sequenceRender<C extends Clues<C>>(
 
   const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame<C>): void => {
     const ds = base as SequenceDrawState;
-    const { state: board, ui, flash, hint, mistakes } = frame;
-    const { layout, diagonal } = ds.sequence;
     const f = ds.sequence.facts;
-    const { w, h, values } = board;
-    const ts = ds.tileSize;
-    const at = positionsOf(values, f);
-    const joins = board.joins ?? new Set<number>();
-    const input = sequenceUiOf(ui);
-    const { through, apart } = pathThrough(f, layout.hex, at, joins, input);
-    const { hinted, routed } = sequenceHintMarks(values, w * h, hint);
-    const scene: SequenceScene<C> = {
-      dr,
-      board,
-      f,
-      layout,
-      ts,
-      cut: diagonal ? cornerCut(ts) : 0,
-      thickness: Math.max(2, Math.round(ts / 7)),
-      at,
-      offers: lineOffers(values, joins, f),
-      shown: shownOn(module, board, ui),
-      through,
-      apart,
-      hinted,
-      routed,
-      wrong: new Set(mistakes?.map((m) => m.cell)),
-      offLine: new Set(
-        arrowKind === undefined
-          ? []
-          : [...(liveErrors(rules, board).clues.get(arrowKind as string) ?? [])],
-      ),
-      cursor:
-        ui.cursor.visible && ui.cursorFromKeyboard ? ui.cursor.y * w + ui.cursor.x : -1,
-    };
-    const targets = targetSquares(module, board, ui);
-    const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
-    const hovered = ui.cursor.visible && !keyboard ? ui.cursor.y * w + ui.cursor.x : -1;
-    /** The square's ground: the win flash runs the path, a square's position
-     * its number; then the lane an arrow is dragged along, what is held, and
-     * where a number may go. */
-    const groundOf = (c: number, wall: boolean): number => {
-      const own = numberAt(values, f, c);
-      const tone = own > 0 ? flash.win(own) : WIN_NONE;
-      if (f.arrows.has(c)) return COL_BACKGROUND;
-      if (wall) return SEQUENCE_INK;
-      if (tone !== WIN_NONE) return winSlot(tone);
-      if (input.guide.column === c % w || input.guide.row === Math.floor(c / w))
-        return SEQUENCE_TARGET;
-      if (input.held === c || input.typingCell === c || hovered === c)
-        return SEQUENCE_HELD;
-      if (targets.has(c)) return SEQUENCE_TARGET;
-      return board.fixed[c] ? SEQUENCE_GIVEN : SEQUENCE_CELL;
-    };
+    const { w, h } = frame.state;
+    const scene = sceneOf(dr, ds, frame, {
+      module,
+      rules,
+      arrowKind: arrowKind ?? null,
+    });
+    const groundOf = groundFor(module, frame, f);
     for (let c = 0; c < w * h; c++) {
       if (!f.drawn(c)) continue;
       const wall = f.walls.has(c) && !f.arrows.has(c);

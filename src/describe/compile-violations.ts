@@ -617,6 +617,81 @@ class Check {
     );
   }
 
+  /** Where `e` says the answer has no cycle, of edges or of diagonals, its
+   * breaches are the elements on one. Whether it was such a statement. */
+  private cycles(
+    rule: string,
+    clue: string,
+    e: Extract<Expr, { k: "quant" }>,
+    scope: Scope,
+    bound: readonly string[],
+    guard: string,
+  ): boolean {
+    const sort = this.env.answerSort;
+    const cycle = sort === "edge" ? cycleOf(e, scope, this.env) : null;
+    if (cycle !== null) {
+      this.unlabeled(rule, "a cycle");
+      // Read as one: the sure edges, and each of them on a cycle of the
+      // others, found together rather than by a walk from each.
+      const sure = this.sureOf("_se", [cycle], scope, guard);
+      this.pushEach(rule, clue, bound, "cycleEdges", sure);
+      return true;
+    }
+    const diagonals = sort === "cell" ? pointCycleOf(e, scope, this.env) : null;
+    if (diagonals === null) return false;
+    this.unlabeled(rule, "a cycle of diagonals");
+    // The same over the points: each drawn diagonal, by its square and
+    // the two points it joins, and those on a cycle of the others.
+    const lines = this.sureOf("_dl", diagonals, scope, guard);
+    this.pushEach(rule, clue, bound, "cycleDiagonals", lines);
+    return true;
+  }
+
+  /** A list, named from `prefix`, of what each sure binding of `binders` binds. */
+  private sureOf(
+    prefix: string,
+    binders: readonly Binder[],
+    scope: Scope,
+    guard: string,
+  ): string {
+    const { out } = this;
+    const list = Out.fresh(prefix);
+    out.emit(`const ${list}: number[] = [];`);
+    this.stopped(() =>
+      this.binders(
+        binders,
+        scope,
+        guard,
+        (sc, g) =>
+          out.emit(
+            `if (${g} === ${T}) ${list}.push(${binders
+              .map((b) => (sc.get(b.name) as Val).code)
+              .join(", ")});`,
+          ),
+        [],
+        true,
+      ),
+    );
+    return list;
+  }
+
+  /** A breach at each element `find` gives of `list`, after what is bound. */
+  private pushEach(
+    rule: string,
+    clue: string,
+    bound: readonly string[],
+    find: string,
+    list: string,
+  ): void {
+    this.env.used.add(find);
+    const x = Out.fresh("_cy");
+    this.out.open(`for (const ${x} of ${find}(sp, ${list})) {`);
+    this.out.emit(
+      `_out.push({ rule: ${JSON.stringify(rule)}, clue: ${clue}, at: [${[...bound, x].join(", ")}] });`,
+    );
+    this.out.close();
+  }
+
   private where(
     rule: string,
     clue: string,
@@ -643,72 +718,7 @@ class Check {
       out.close();
       return;
     }
-    const cycle =
-      e.k === "quant" && this.env.answerSort === "edge"
-        ? cycleOf(e, scope, this.env)
-        : null;
-    if (cycle !== null) {
-      this.unlabeled(rule, "a cycle");
-      // Read as one: the sure edges, and each of them on a cycle of the
-      // others, found together rather than by a walk from each.
-      const sure = Out.fresh("_se");
-      out.emit(`const ${sure}: number[] = [];`);
-      this.stopped(() =>
-        this.binders(
-          [cycle],
-          scope,
-          guard,
-          (sc, g) =>
-            out.emit(
-              `if (${g} === ${T}) ${sure}.push(${(sc.get(cycle.name) as Val).code});`,
-            ),
-          [],
-          true,
-        ),
-      );
-      this.env.used.add("cycleEdges");
-      const x = Out.fresh("_cy");
-      out.open(`for (const ${x} of cycleEdges(sp, ${sure})) {`);
-      out.emit(
-        `_out.push({ rule: ${JSON.stringify(rule)}, clue: ${clue}, at: [${[...bound, x].join(", ")}] });`,
-      );
-      out.close();
-      return;
-    }
-    const diagonals =
-      e.k === "quant" && this.env.answerSort === "cell"
-        ? pointCycleOf(e, scope, this.env)
-        : null;
-    if (diagonals !== null) {
-      this.unlabeled(rule, "a cycle of diagonals");
-      // The same over the points: each drawn diagonal, by its square and
-      // the two points it joins, and those on a cycle of the others.
-      const lines = Out.fresh("_dl");
-      out.emit(`const ${lines}: number[] = [];`);
-      this.stopped(() =>
-        this.binders(
-          diagonals,
-          scope,
-          guard,
-          (sc, g) =>
-            out.emit(
-              `if (${g} === ${T}) ${lines}.push(${diagonals
-                .map((b) => (sc.get(b.name) as Val).code)
-                .join(", ")});`,
-            ),
-          [],
-          true,
-        ),
-      );
-      this.env.used.add("cycleDiagonals");
-      const x = Out.fresh("_cy");
-      out.open(`for (const ${x} of cycleDiagonals(sp, ${lines})) {`);
-      out.emit(
-        `_out.push({ rule: ${JSON.stringify(rule)}, clue: ${clue}, at: [${[...bound, x].join(", ")}] });`,
-      );
-      out.close();
-      return;
-    }
+    if (e.k === "quant" && this.cycles(rule, clue, e, scope, bound, guard)) return;
     if (e.k === "quant" && e.q === "forall" && joinOf(e) === null) {
       // A binding a filter leaves undecided breaks nothing yet, so the
       // statement reads no further into it: Signpost's squares a given
@@ -1257,7 +1267,8 @@ class Check {
    * to what the mark allows: a Tracks square marked track counts as track.
    * `null` for any other term. */
   private markedBounds(e0: Expr, scope: Scope): Bounds | null {
-    const { out, mark } = this;
+    const { out } = this;
+    const mark = this.mark;
     if (
       mark === null ||
       e0.k !== "call" ||

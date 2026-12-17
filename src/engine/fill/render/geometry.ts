@@ -49,22 +49,26 @@ export interface FillShape {
 
 export type FillMetrics = ReturnType<typeof fillMetrics>;
 
-/** The geometry of a board of shape `shape` that no frame changes. */
-export function fillMetrics(shape: FillShape) {
-  const {
-    penciled,
-    covers,
-    pointed,
-    lineLabels,
-    listed,
-    margined,
-    marginEnd,
-    lineClued,
-    exits,
-    slotted,
-    gapped,
-    hexagon,
-  } = shape;
+/** How far the rim of a board of shape `shape` reaches past its grid. */
+function rimOf({ penciled, covers, pointed }: FillShape): (ts: number) => number {
+  // Where a press off the grid shows the covered numbers, the board keeps
+  // half a tile round it to press (upstream singles.c's BORDER); where it has
+  // a notes mode, the pencil-mode indicator's room at its top right, past any
+  // disc on that corner.
+  // A disc on the rim is a third of a tile's radius past the grid.
+  const disc = (ts: number): number => (pointed ? Math.floor(ts / 3) + 1 : 0);
+  return (ts) =>
+    penciled
+      ? Math.max(Math.floor(ts / 2), disc(ts) + pencilIndicatorReach(ts))
+      : !covers
+        ? Math.max(1, disc(ts))
+        : Math.floor(ts / 2);
+}
+
+/** A board's margins: how deep its lines' margin is, where its grid starts and
+ * how much it keeps past the grid's end. */
+function marginsOf(shape: FillShape) {
+  const { lineLabels, listed, margined, marginEnd, lineClued, exits, slotted } = shape;
   /** The tiles before a board's lines its lists take, upstream pattern.c's
    * `TLBORDER`: a line of `d` holds at most about `d / 2` runs, which stack
    * a fifth as deep with room to spare. Its clues one a value take a tile
@@ -72,39 +76,28 @@ export function fillMetrics(shape: FillShape) {
    * longer side's, so the board has one origin. */
   const depthOf = (b: { w: number; h: number }, values: number): number =>
     listed ? Math.floor(Math.max(b.w, b.h) / 5) + 2 : margined ? values : 0;
-  // Where a press off the grid shows the covered numbers, the board keeps
-  // half a tile round it to press (upstream singles.c's BORDER); where it has
-  // a notes mode, the pencil-mode indicator's room at its top right, past any
-  // disc on that corner.
-  // A disc on the rim is a third of a tile's radius past the grid.
-  const disc = (ts: number): number => (pointed ? Math.floor(ts / 3) + 1 : 0);
-  const rim = (ts: number): number =>
-    penciled
-      ? Math.max(Math.floor(ts / 2), disc(ts) + pencilIndicatorReach(ts))
-      : !covers
-        ? Math.max(1, disc(ts))
-        : Math.floor(ts / 2);
+  const rim = rimOf(shape);
   // A board with clues at slots keeps a tile's margin round it for them, and
   // an eighth more, upstream towers.c's BORDER, or the rim where that is wider.
   const slotMargin = (ts: number): number => Math.max(ts + Math.floor(ts / 8), rim(ts));
-  const startAt = (ts: number, d: number): number =>
-    lineLabels || exits
-      ? ts
-      : d > 0
-        ? d * ts + (margined ? rim(ts) : Math.floor(ts / 4))
-        : slotted
-          ? slotMargin(ts)
-          : rim(ts);
-  const end = (ts: number): number =>
-    exits
-      ? ts
-      : marginEnd > 0
-        ? marginEnd * ts + rim(ts)
-        : lineClued
-          ? ts + 2
-          : slotted
-            ? slotMargin(ts)
-            : rim(ts);
+  const startAt = (ts: number, d: number): number => {
+    if (lineLabels || exits) return ts;
+    if (d > 0) return d * ts + (margined ? rim(ts) : Math.floor(ts / 4));
+    return slotted ? slotMargin(ts) : rim(ts);
+  };
+  const end = (ts: number): number => {
+    if (exits) return ts;
+    if (marginEnd > 0) return marginEnd * ts + rim(ts);
+    if (lineClued) return ts + 2;
+    return slotted ? slotMargin(ts) : rim(ts);
+  };
+  return { depthOf, startAt, end };
+}
+
+/** The geometry of a board of shape `shape` that no frame changes. */
+export function fillMetrics(shape: FillShape) {
+  const { listed, gapped, hexagon } = shape;
+  const { depthOf, startAt, end } = marginsOf(shape);
   // A board with clues at edges has a gap between every two cells to draw
   // them in, half a tile wide (upstream unequal.c's).
   const gapOf = (ts: number): number => (gapped ? Math.floor(ts / 2) : 0);

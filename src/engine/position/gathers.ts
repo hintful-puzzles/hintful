@@ -329,6 +329,94 @@ function canCollectWithoutDropping(packer: Packer, start: Int32Array): boolean {
   return false;
 }
 
+/** Whether roll `i` of a line that passes `at` picks up paint. */
+const collectsAt = (at: readonly Int32Array[], i: number): boolean => {
+  const dest = tileOf(at[i + 1]);
+  return paintedAt(at[i], dest) && !paintedAt(at[i + 1], dest);
+};
+
+/** Whether the line picks up again the tile roll `i` puts paint on, and with
+ * which face: which face is in each place on the solid is carried through each
+ * roll by the permutation, which tells one face from another. */
+function pickedUpAgain(
+  { nfaces, bottom, perm }: Packer["rolls"],
+  line: readonly Roll[],
+  at: readonly Int32Array[],
+): (i: number) => GathersFacts["again"] {
+  const faces: number[][] = [Array.from({ length: nfaces }, (_, i) => i)];
+  line.forEach((r, i) => {
+    const placed = faces[i];
+    const base = (tileOf(at[i]) * WAYS + r) * nfaces;
+    faces.push(placed.map((_, k) => placed[perm[base + k]]));
+  });
+  return (i) => {
+    for (let j = i + 1; j < line.length; j++) {
+      if (tileOf(at[j + 1]) !== tileOf(at[i + 1])) continue;
+      if (collectsAt(at, j))
+        return faces[j + 1][bottom] === faces[i + 1][bottom] ? "later" : "another";
+    }
+    return "none";
+  };
+}
+
+/** Whether some roll from `p` lands on `goal`, and every such roll lands a
+ * painted face on it, which picks nothing up. */
+function landsPainted(packer: Packer, p: Int32Array, goal: number): boolean {
+  let lands = false;
+  for (let r = 0; r < WAYS; r++) {
+    if (!packer.roll(p, r) || tileOf(packer.buf) !== goal) continue;
+    if (!paintedAt(packer.buf, goal)) return false;
+    lands = true;
+  }
+  return lands;
+}
+
+/** Throws where the compiled move and the planner's own rolls differ on
+ * `base`, packed as `here`: which rolls there are, or what one of them
+ * leaves. */
+function assertAgrees<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  packer: Packer,
+  here: Int32Array,
+  how: GathersMove,
+  base: P,
+  rules: PositionRules<P, M, D>,
+  moveOf: (t: number, r: Roll) => M,
+): void {
+  const t = tileOf(here);
+  const sides = (m: M) =>
+    (m as unknown as Readonly<Record<string, number>>)[how.toward];
+  const theirs = rules.moves(base, how.gathers).map(sides).sort();
+  const ours: Roll[] = [];
+  for (let r = 0; r < WAYS; r++) if (packer.roll(here, r)) ours.push(r);
+  if (theirs.join() !== ours.join())
+    throw new Error(`gathers: the compiled ${how.gathers} allows other rolls`);
+  const played = new Packer(packer.rolls);
+  for (const r of ours) {
+    played.pack(rules.play(base, moveOf(t, r)), how);
+    packer.roll(here, r);
+    if (played.buf.some((w, k) => w !== packer.buf[k]))
+      throw new Error(`gathers: the compiled ${how.gathers} leaves another board`);
+  }
+}
+
+/** The positions a line passes, the first `from`. */
+function positionsOf(
+  packer: Packer,
+  from: Int32Array,
+  line: readonly Roll[],
+): Int32Array[] {
+  const out = [from];
+  for (const r of line) {
+    packer.roll(out[out.length - 1], r);
+    out.push(packer.buf.slice());
+  }
+  return out;
+}
+
 /** The planner of board `base`, whose solid and tiles `tiled` gives. */
 export function gatherer<
   P extends Layers,
@@ -365,36 +453,14 @@ export function gatherer<
   const moveOf = (t: number, r: Roll): M =>
     ({ move: how.gathers, [how.at]: t, [how.toward]: r }) as unknown as M;
 
-  /** The positions a line passes, the first `from`. */
-  const positionsOf = (from: Int32Array, line: readonly Roll[]): Int32Array[] => {
-    const out = [from];
-    for (const r of line) {
-      packer.roll(out[out.length - 1], r);
-      out.push(packer.buf.slice());
-    }
-    return out;
-  };
-
   /** The line from the board to the finish, for Solve; out of reach where the
    * plan stops short of it, since a solution that leaves paint on the tiling
    * is no solution. Never "lost", which nothing here could prove. */
   const find = (): SearchOutcome<M> => {
     const { line, finished } = planned();
     if (!finished) return { kind: "out-of-reach" };
-    const at = positionsOf(here, line);
+    const at = positionsOf(packer, here, line);
     return { kind: "found", line: line.map((r, i) => moveOf(tileOf(at[i]), r)) };
-  };
-
-  /** Whether some roll from `p` lands on `goal`, and every such roll lands a
-   * painted face on it, which picks nothing up. */
-  const landsPainted = (p: Int32Array, goal: number): boolean => {
-    let lands = false;
-    for (let r = 0; r < WAYS; r++) {
-      if (!packer.roll(p, r) || tileOf(packer.buf) !== goal) continue;
-      if (!paintedAt(packer.buf, goal)) return false;
-      lands = true;
-    }
-    return lands;
   };
 
   /**
@@ -418,27 +484,10 @@ export function gatherer<
     | { kind: "out-of-reach" } => {
     const { line, finished } = planned();
     if (line.length === 0 && !finished) return { kind: "out-of-reach" };
-    const at = positionsOf(here, line);
-    const { nfaces, bottom } = packer.rolls;
-    // Which face is in each place on the solid, carried through each roll by
-    // the permutation, which tells one face from another.
-    const faces: number[][] = [Array.from({ length: nfaces }, (_, i) => i)];
-    line.forEach((r, i) => {
-      const placed = faces[i];
-      const base = (tileOf(at[i]) * WAYS + r) * nfaces;
-      faces.push(placed.map((_, k) => placed[packer.rolls.perm[base + k]]));
-    });
+    const at = positionsOf(packer, here, line);
     const dest = (i: number): number => tileOf(at[i + 1]);
-    const collects = (i: number): boolean =>
-      paintedAt(at[i], dest(i)) && !paintedAt(at[i + 1], dest(i));
-    const againOf = (i: number): GathersFacts["again"] => {
-      for (let j = i + 1; j < line.length; j++) {
-        if (dest(j) !== dest(i)) continue;
-        if (collects(j))
-          return faces[j + 1][bottom] === faces[i + 1][bottom] ? "later" : "another";
-      }
-      return "none";
-    };
+    const collects = (i: number): boolean => collectsAt(at, i);
+    const againOf = pickedUpAgain(packer.rolls, line, at);
     const facts: GathersFacts[] = [];
     let legStart = 0;
     for (let i = 0; i < line.length; i++) {
@@ -458,7 +507,8 @@ export function gatherer<
         left: paintedOf(at[i + 1]),
         lands,
         goal: aim === null ? [] : [aim],
-        comesRound: lands === "none" && aim !== null && landsPainted(at[i], aim),
+        comesRound:
+          lands === "none" && aim !== null && landsPainted(packer, at[i], aim),
         forced: lands === "down" && !canCollectWithoutDropping(packer, at[i]),
         again: lands === "down" ? againOf(i) : "none",
         continues: i > legStart,
@@ -472,26 +522,7 @@ export function gatherer<
     };
   };
 
-  /** Throws where the compiled move and the planner's own rolls differ on
-   * the board: which rolls there are, or what one of them leaves. */
-  const agrees = (): void => {
-    const t = tileOf(here);
-    const compiled = rules.moves(base, how.gathers);
-    const sides = (m: M) =>
-      (m as unknown as Readonly<Record<string, number>>)[how.toward];
-    const theirs = compiled.map(sides).sort();
-    const ours: Roll[] = [];
-    for (let r = 0; r < WAYS; r++) if (packer.roll(here, r)) ours.push(r);
-    if (theirs.join() !== ours.join())
-      throw new Error(`gathers: the compiled ${how.gathers} allows other rolls`);
-    const played = new Packer(packer.rolls);
-    for (const r of ours) {
-      played.pack(rules.play(base, moveOf(t, r)), how);
-      packer.roll(here, r);
-      if (played.buf.some((w, k) => w !== packer.buf[k]))
-        throw new Error(`gathers: the compiled ${how.gathers} leaves another board`);
-    }
-  };
+  const agrees = (): void => assertAgrees(packer, here, how, base, rules, moveOf);
 
   return { find, plan, agrees };
 }

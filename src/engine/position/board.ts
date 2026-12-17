@@ -141,6 +141,109 @@ function playJourney<
   return { ...s, position, carried: { from: carried.from, at: m.to } };
 }
 
+/** What a board's own moves, the ones no rule compiles, are played by. */
+interface Playing<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+> {
+  readonly game: string;
+  readonly module: PositionModule<P, M, B, D>;
+  builtOf(s: PositionState<P, B>): BuiltBoard<P, M, D>;
+  readonly played: Required<Pick<Played, "sliding" | "paths" | "marks" | "places">>;
+}
+
+/** Makes or takes off a mark, which changes nothing else. */
+function playWait<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { game, builtOf, played: { marks, paths } }: Playing<P, M, B, D>,
+  s: PositionState<P, B>,
+  m: Wait,
+): PositionState<P, B> {
+  const waits =
+    !marks || paths === null || builtOf(s).rules.lost(s.position)
+      ? null
+      : toggleWait(paths, s.position, s.waits, m);
+  return waits === null ? rejectMove(m, `${game}: executeMove`) : { ...s, waits };
+}
+
+/** Plays a slide as the compiled move it is, and keeps which way it went. */
+function playSlide<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { game, builtOf, played: { sliding } }: Playing<P, M, B, D>,
+  s: PositionState<P, B>,
+  m: LineSlide,
+  playOne: (s: PositionState<P, B>, m: M) => PositionState<P, B>,
+): PositionState<P, B> {
+  const { sp, rules } = builtOf(s);
+  const move =
+    sliding === null ? null : compiledSlide(sliding, rules, sp, s.position, m);
+  if (move === null) return rejectMove(m, `${game}: executeMove`);
+  const next = playOne(s, move);
+  if (!slidWhole(s.position, next.position, sp.lineCells[m.slide], m.by))
+    throw new Error(`${game}: ${move.move} does not slide one line whole`);
+  return { ...next, slid: { slide: m.slide, by: m.by } };
+}
+
+/** `s`'s position with its pieces placed as `place` has them, or `null` where
+ * that is no board Solve places. */
+function placed<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { module, builtOf, played: { places } }: Playing<P, M, B, D>,
+  s: PositionState<P, B>,
+  place: unknown,
+): P | null {
+  if (places === null) return null;
+  const { dealt, variations } = s.board;
+  const { sp, rules } = builtOf(s);
+  const finished = module.finishedLayers?.(sp, dealt, variations) ?? {};
+  return placedBoard(places, rules, s.position, place, finished);
+}
+
+/** Places the finished board, which counts as one move and is no slide. */
+function playPlacing<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(cx: Playing<P, M, B, D>, s: PositionState<P, B>, m: Placing): PositionState<P, B> {
+  const position = placed(cx, s, m.place);
+  if (position === null) return rejectMove(m, `${cx.game}: executeMove`);
+  return {
+    ...s,
+    position,
+    count: s.count + 1,
+    carried: null,
+    slid: null,
+    block: null,
+  };
+}
+
+/** The block `m` moves, where it is one of `blocks`' two moves; the compiler
+ * holds both to the one binder. */
+function blockMovedBy(
+  blocks: BlockGesture | null,
+  m: { readonly move: string },
+): BlockMoved | null {
+  if (blocks === null) return null;
+  const back = m.move === blocks.back.move;
+  if (!back && m.move !== blocks.move) return null;
+  return { at: (m as unknown as Record<string, number>)[blocks.block], back };
+}
+
 /** The engine's half of a planning game on `module`'s rules. */
 export function positionPlay<
   P extends Layers,
@@ -173,50 +276,11 @@ export function positionPlay<
   };
   const rulesOf = (s: State): PositionRules<P, M, D> => builtOf(s).rules;
 
-  /** Makes or takes off a mark, which changes nothing else. */
-  const playWait = (s: State, m: Wait): State => {
-    const waits =
-      !marks || paths === null || rulesOf(s).lost(s.position)
-        ? null
-        : toggleWait(paths, s.position, s.waits, m);
-    return waits === null ? rejectMove(m, `${game}: executeMove`) : { ...s, waits };
-  };
-
-  /** Plays a slide as the compiled move it is, and keeps which way it
-   * went. */
-  const playSlide = (s: State, m: LineSlide): State => {
-    const { sp, rules } = builtOf(s);
-    const move =
-      sliding === null ? null : compiledSlide(sliding, rules, sp, s.position, m);
-    if (move === null) return rejectMove(m, `${game}: executeMove`);
-    const next = playOne(s, move);
-    if (!slidWhole(s.position, next.position, sp.lineCells[m.slide], m.by))
-      throw new Error(`${game}: ${move.move} does not slide one line whole`);
-    return { ...next, slid: { slide: m.slide, by: m.by } };
-  };
-
-  /** `s`'s position with its pieces placed as `place` has them, or `null`
-   * where that is no board Solve places. */
-  const placed = (s: State, place: unknown): P | null => {
-    if (places === null) return null;
-    const { dealt, variations } = s.board;
-    const { sp, rules } = builtOf(s);
-    const finished = module.finishedLayers?.(sp, dealt, variations) ?? {};
-    return placedBoard(places, rules, s.position, place, finished);
-  };
-
-  /** Places the finished board, which counts as one move and is no slide. */
-  const playPlacing = (s: State, m: Placing): State => {
-    const position = placed(s, m.place);
-    if (position === null) return rejectMove(m, `${game}: executeMove`);
-    return {
-      ...s,
-      position,
-      count: s.count + 1,
-      carried: null,
-      slid: null,
-      block: null,
-    };
+  const cx: Playing<P, M, B, D> = {
+    game,
+    module,
+    builtOf,
+    played: { sliding, paths, marks, places },
   };
 
   /** Plays one move. A save's moves are read as they come, so what is no
@@ -226,20 +290,15 @@ export function positionPlay<
     if (typeof m !== "object" || m === null) rejectMove(m, `${game}: executeMove`);
     // Only a compiled move has a name, whatever its binders are called.
     if (!("move" in m)) {
-      if ("slide" in m) return playSlide(s, m);
+      if ("slide" in m) return playSlide(cx, s, m, playOne);
       return "wait" in m
-        ? playWait(s, m)
+        ? playWait(cx, s, m)
         : playJourney(game, carrying, builtOf(s), s, m);
     }
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
     const position = rules.play(s.position, m);
-    const back = blocks !== null && m.move === blocks.back.move;
-    // The compiler holds both of a block's moves to its one binder.
-    const block =
-      blocks !== null && (back || m.move === blocks.move)
-        ? { at: (m as unknown as Record<string, number>)[blocks.block], back }
-        : null;
+    const block = blockMovedBy(blocks, m);
     if (paths !== null && !leavesWhole(paths, s.position, position))
       throw new Error(`${game}: ${m.move} does not take one path whole, or none`);
     return {
@@ -258,13 +317,13 @@ export function positionPlay<
     /** The rules on `board`, for what is drawn of it with no state. */
     rulesOnBoard: (board: PositionBoard<B>): PositionRules<P, M, D> =>
       builtOf({ board }).rules,
-    placed,
+    placed: (s: State, place: unknown): P | null => placed(cx, s, place),
     spaceOf: (s: State): GridSpace => builtOf(s).sp,
     executeMove(s: State, m: PositionMove<M>): State {
       // A compiled move may have a binder of either name.
       if (typeof m !== "object" || m === null || "move" in m)
         return { ...playOne(s, m as PlayedMove<M>), via: [] };
-      if ("place" in m) return { ...playPlacing(s, m), via: [] };
+      if ("place" in m) return { ...playPlacing(cx, s, m), via: [] };
       if (!("line" in m)) return { ...playOne(s, m), via: [] };
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       const from =

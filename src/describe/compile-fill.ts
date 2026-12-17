@@ -344,6 +344,90 @@ function dealLines(
   ];
 }
 
+/** The kinds valued per element, and what each is per, as the deal's fields. */
+function perKindFields(kinds: readonly string[], d: Description, env: Env) {
+  const perValue = kinds.filter((k) => env.clues.get(k)?.per === true);
+  const perOf = Object.fromEntries(
+    perValue.flatMap((k) => {
+      const of = d.clueKinds.get(k)?.perOf ?? null;
+      return of === null ? [] : [[k, of]];
+    }),
+  );
+  return {
+    perValue: present("perValue", perValue.length === 0 ? null : perValue),
+    perOf: present("perOf", Object.keys(perOf).length === 0 ? null : perOf),
+  };
+}
+
+/** What the deal states of its tiers and its params' letters, checked. */
+function dealtTierFields(
+  json: DescriptionJson,
+  d: Description,
+  settings: readonly SettingOut[],
+  letters: Letters,
+  tiers: readonly string[],
+  tierLetters: Parameters<typeof tierAliasesOf>[2],
+) {
+  const tierFlag =
+    json.tierFlag === undefined
+      ? null
+      : {
+          letter: json.tierFlag.letter,
+          tier: tierIndex(tiers, json.tierFlag.tier, "tierFlag"),
+        };
+  if (tierFlag !== null) letters.claim(tierFlag.letter, "tierFlag");
+  if (json.anyOrder === true && !settings.some(givesWidth))
+    throw new CompileError("anyOrder: of params whose width a setting `w` writes");
+  const unnamedTier =
+    json.unnamedTier === undefined
+      ? null
+      : tierIndex(tiers, json.unnamedTier, "unnamedTier");
+  return {
+    tierFlag,
+    unnamedTier,
+    unusedLetters: json.unusedLetters ?? null,
+    sizeLetters: json.sizeLetters ?? null,
+    firstKind: firstKindOf(json, d),
+    tierAliases: tierAliasesOf(json, tiers, tierLetters),
+  };
+}
+
+/** How the ID writes the board, checked to name every kind it must. */
+function dealtId(
+  json: DescriptionJson,
+  d: Description,
+  env: Env,
+  kinds: readonly string[],
+  partitions: ReturnType<typeof dealtPartitions>,
+) {
+  const id =
+    json.id ?? kinds.map((k, i) => ({ numbers: k, ...(i > 0 ? { before: "," } : {}) }));
+  const outline = outlineOf(json, (kind: string): boolean => markerKind(d, kind));
+  // The tally is the params', which the ID does not write.
+  // Nor a spelled kind, which is read off the letters.
+  const spelled = spelledKindsOf(json);
+  const probed = probedKinds(json);
+  const written = kinds.filter(
+    (k) => k !== tallyKindOf(json) && !(k in spelled) && !probed.includes(k),
+  );
+  checkNamed(id, [...written, ...partitions], outline?.off ?? null);
+  checkSegments(id, d, env, json);
+  return { id, outline, probed };
+}
+
+type DealtPartitions = ReturnType<typeof dealPartitions>;
+
+function growField(grow: DealtPartitions["grow"], sample: DealtPartitions["sample"]) {
+  if (grow === null) return {};
+  return {
+    grow: {
+      partition: grow.partition,
+      value: sampledValue(sample),
+      ...(grow.closed === undefined ? {} : { closed: grow.closed }),
+    },
+  };
+}
+
 function dealOf(
   json: DescriptionJson,
   d: Description,
@@ -355,19 +439,7 @@ function dealOf(
   if (json.play === undefined) return [];
   const kinds = [...d.clueKinds.keys()];
   const partitions = dealtPartitions(env);
-  const id =
-    json.id ?? kinds.map((k, i) => ({ numbers: k, ...(i > 0 ? { before: "," } : {}) }));
-  const isMarker = (kind: string): boolean => markerKind(d, kind);
-  const outline = outlineOf(json, isMarker);
-  // The tally is the params', which the ID does not write.
-  // Nor a spelled kind, which is read off the letters.
-  const spelled = spelledKindsOf(json);
-  const probed = probedKinds(json);
-  const written = kinds.filter(
-    (k) => k !== tallyKindOf(json) && !(k in spelled) && !probed.includes(k),
-  );
-  checkNamed(id, [...written, ...partitions], outline?.off ?? null);
-  checkSegments(id, d, env, json);
+  const { id, outline, probed } = dealtId(json, d, env, kinds, partitions);
   const hide = hideOf(json, d, settings);
   const hides = hide !== null;
   const thorough = thoroughOf(json, settings, hides);
@@ -376,13 +448,7 @@ function dealOf(
   const tiers = json.tiers ?? [];
   const tierLetters = tierLettersOf(json, tiers);
   const universes = universesOf(json, d, env);
-  const perValue = kinds.filter((k) => env.clues.get(k)?.per === true);
-  const perOf = Object.fromEntries(
-    perValue.flatMap((k) => {
-      const of = d.clueKinds.get(k)?.perOf ?? null;
-      return of === null ? [] : [[k, of]];
-    }),
-  );
+  const perKinds = perKindFields(kinds, d, env);
   const { partsOf, records, sample, grow, merge, divided, oneKind } = dealPartitions(
     { json, d, env, measured, settings },
     universes,
@@ -394,26 +460,9 @@ function dealOf(
   const latin = latinOf(json, d);
   checkFirst(sample, settings, d);
   const symmetricDeal = symmetricOf(symmetric, settings);
-  const tierFlag =
-    json.tierFlag === undefined
-      ? null
-      : {
-          letter: json.tierFlag.letter,
-          tier: tierIndex(tiers, json.tierFlag.tier, "tierFlag"),
-        };
-  if (tierFlag !== null) letters.claim(tierFlag.letter, "tierFlag");
-  const unusedLetters = json.unusedLetters ?? null;
-  const sizeLetters = json.sizeLetters ?? null;
-  if (json.anyOrder === true && !settings.some(givesWidth))
-    throw new CompileError("anyOrder: of params whose width a setting `w` writes");
-  const unnamedTier =
-    json.unnamedTier === undefined
-      ? null
-      : tierIndex(tiers, json.unnamedTier, "unnamedTier");
-  const firstKind = firstKindOf(json, d);
-  const tierAliases = tierAliasesOf(json, tiers, tierLetters);
+  const tiered = dealtTierFields(json, d, settings, letters, tiers, tierLetters);
   const { grid } = json.space;
-  checkRetiredLetters(letters, sizeLetters, unusedLetters);
+  checkRetiredLetters(letters, tiered.sizeLetters, tiered.unusedLetters);
   const lettered = letteredOf(json, d);
   checkLettered(id, lettered);
   const deal = {
@@ -429,12 +478,12 @@ function dealOf(
     ...(stripFrom === undefined ? {} : { stripFrom }),
     ...(hideFrom === undefined ? {} : { hideFrom }),
     ...present("unreached", json.deal?.unreached && unreachedData(json, tiers)),
-    ...present("tierFlag", tierFlag),
-    ...present("unusedLetters", unusedLetters),
-    ...present("unnamedTier", unnamedTier),
-    ...present("sizeLetters", sizeLetters),
+    ...present("tierFlag", tiered.tierFlag),
+    ...present("unusedLetters", tiered.unusedLetters),
+    ...present("unnamedTier", tiered.unnamedTier),
+    ...present("sizeLetters", tiered.sizeLetters),
     ...present("anyOrder", json.anyOrder ?? null),
-    ...present("tierAliases", tierAliases),
+    ...present("tierAliases", tiered.tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
     ...present("latin", latin),
     ...present("onceEach", exchangedOf(json, d, "onceEach")),
@@ -444,26 +493,18 @@ function dealOf(
     ...present("divide", divided),
     ...present("merge", merge),
     ...(oneKind === null ? {} : { oneKind: oneKind.deal }),
-    ...present("firstKind", firstKind),
-    ...(grow === null
-      ? {}
-      : {
-          grow: {
-            partition: grow.partition,
-            value: sampledValue(sample),
-            ...(grow.closed === undefined ? {} : { closed: grow.closed }),
-          },
-        }),
+    ...present("firstKind", tiered.firstKind),
+    ...growField(grow, sample),
     // A record's sides of a kind valued 0 or 1 are written from both ends,
     // and of one valued 0 to 2 from the end it names.
     id: id.map((seg) => idSegment(seg, json, d, probed)),
     ...(ruledKinds(json).size === 0 ? {} : { idKinds: id.map(segmentNames) }),
     universes,
-    ...present("perValue", perValue.length === 0 ? null : perValue),
+    ...perKinds.perValue,
     ...present("lettered", lettered),
     ...present("spelled", json.deal?.spelled ?? null),
     ...present("said", saidOf(json, d)),
-    ...present("perOf", Object.keys(perOf).length === 0 ? null : perOf),
+    ...perKinds.perOf,
     ...partsOf,
     ...records,
     ...(partitions.length === 0 ? {} : { partitions }),

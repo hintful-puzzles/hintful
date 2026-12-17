@@ -20,7 +20,7 @@
         "noExcessiveLinesPerFunction": {
           "level": "error",
           "options": {
-            "maxLines": 120
+            "maxLines": 100
           }
         },
         "useMaxParams": {

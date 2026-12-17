@@ -69,6 +69,93 @@ export function octantOf(dx: number, dy: number): number {
 export const keyStep = (button: number): { dx: number; dy: number } | null =>
   numpadDirection(button | MOD_NUM_KEYPAD) ?? cursorDelta(button);
 
+/** What an aim is read by. */
+interface Aimer<P extends Layers, M, B, D extends string> {
+  readonly by: KeyedMove;
+  rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
+  readonly tokenLayer: string | null;
+}
+
+const cellOf = (m: object, name: string): number =>
+  (m as Readonly<Record<string, unknown>>)[name] as number;
+
+function aimedMoves<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>({ by, rulesOf }: Aimer<P, M, B, D>, s: PositionState<P, B>): M[] {
+  return rulesOf(s)
+    .moves(s.position, by.aims)
+    .filter((m) => m.move === by.aims);
+}
+
+/** The cell the position gives `aim`, the same in each move, or `null` where
+ * the token has no move. */
+function tokenOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(cx: Aimer<P, M, B, D>, s: PositionState<P, B>): number | null {
+  const moves = aimedMoves(cx, s);
+  return moves.length === 0 ? null : cellOf(moves[0], cx.by.aim);
+}
+
+/** The token's square the board draws, or `null`. */
+function drawnOf<P extends Layers, M, B, D extends string>(
+  { tokenLayer }: Aimer<P, M, B, D>,
+  s: PositionState<P, B>,
+): number | null {
+  const layer = tokenLayer === null ? undefined : s.position[tokenLayer as keyof P];
+  const drawn =
+    layer === undefined
+      ? -1
+      : Array.from(layer as ArrayLike<number>).findIndex((v) => v !== 0);
+  return drawn < 0 ? null : drawn;
+}
+
+/** The move that sends the token `octant`, if the rules allow it, or else the
+ * one they allow `otherwise` from the token's square that way. A token with no
+ * move of its own may have the other (a step walled in by what it could push),
+ * so its square is then the one drawn. */
+function sending<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(cx: Aimer<P, M, B, D>, s: PositionState<P, B>, octant: number): M | null {
+  const { toward, otherwise } = cx.by;
+  const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));
+  if (token === null) return null;
+  const { x, y } = squareAt(token, s.board);
+  const step = OCTANTS[octant];
+  const [nx, ny] = [x + step.x, y + step.y];
+  if (nx < 0 || ny < 0 || nx >= s.board.w || ny >= s.board.h) return null;
+  const to = ny * s.board.w + nx;
+  const own = aimedMoves(cx, s).find((m) => cellOf(m, toward) === to);
+  if (own !== undefined || otherwise === undefined) return own ?? null;
+  return (
+    cx
+      .rulesOf(s)
+      .moves(s.position, otherwise.aims)
+      .find(
+        (m) =>
+          m.move === otherwise.aims &&
+          cellOf(m, otherwise.aim) === token &&
+          cellOf(m, otherwise.toward) === to,
+      ) ?? null
+  );
+}
+
+/** The octant a key names, or `null`. */
+function keyOctant(button: number): number | null {
+  const step = keyStep(button);
+  if (step === null) return null;
+  const octant = OCTANTS.findIndex((o) => o.x === step.dx && o.y === step.dy);
+  return octant < 0 ? null : octant;
+}
+
 /** The input of a game whose token is aimed by `aiming`. */
 export function aimInput<
   P extends Layers,
@@ -84,57 +171,10 @@ export function aimInput<
   tokenLayer: string | null = null,
 ) {
   type State = PositionState<P, B>;
-  const cellOf = (m: M, name: string): number =>
-    (m as Readonly<Record<string, unknown>>)[name] as number;
-  const movesOf = (s: State): M[] =>
-    rulesOf(s)
-      .moves(s.position, aims)
-      .filter((m) => m.move === aims);
-  /** The cell the position gives `aim`, the same in each move, or `null`
-   * where the token has no move. */
-  const tokenOf = (moves: readonly M[]): number | null =>
-    moves.length === 0 ? null : cellOf(moves[0], aim);
-  /** The token's square the board draws, or `null`. */
-  const drawnOf = (s: State): number | null => {
-    const layer = tokenLayer === null ? undefined : s.position[tokenLayer as keyof P];
-    const drawn =
-      layer === undefined
-        ? -1
-        : Array.from(layer as ArrayLike<number>).findIndex((v) => v !== 0);
-    return drawn < 0 ? null : drawn;
-  };
-  /** The move that sends the token `octant`, if the rules allow it, or
-   * else the one they allow `otherwise` from the token's square that way. A
-   * token with no move of its own may have the other (a step walled in by
-   * what it could push), so its square is then the one drawn. */
-  const sending = (s: State, octant: number): M | null => {
-    const moves = movesOf(s);
-    const token = tokenOf(moves) ?? (otherwise === undefined ? null : drawnOf(s));
-    if (token === null) return null;
-    const { x, y } = squareAt(token, s.board);
-    const step = OCTANTS[octant];
-    const [nx, ny] = [x + step.x, y + step.y];
-    if (nx < 0 || ny < 0 || nx >= s.board.w || ny >= s.board.h) return null;
-    const to = ny * s.board.w + nx;
-    const own = moves.find((m) => cellOf(m, toward) === to);
-    if (own !== undefined || otherwise === undefined) return own ?? null;
-    return (
-      rulesOf(s)
-        .moves(s.position, otherwise.aims)
-        .find(
-          (m) =>
-            m.move === otherwise.aims &&
-            cellOf(m, otherwise.aim) === token &&
-            cellOf(m, otherwise.toward) === to,
-        ) ?? null
-    );
-  };
-  /** The octant a key names, or `null`. */
-  const keyOctant = (button: number): number | null => {
-    const step = keyStep(button);
-    if (step === null) return null;
-    const octant = OCTANTS.findIndex((o) => o.x === step.dx && o.y === step.dy);
-    return octant < 0 ? null : octant;
+  const cx: Aimer<P, M, B, D> = {
+    by: { aims, aim, toward, otherwise },
+    rulesOf,
+    tokenLayer,
   };
 
   return {
@@ -147,7 +187,7 @@ export function aimInput<
 
     /** The token's middle, which a key acts at. */
     keysActAt(s: State, _ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
-      const token = tokenOf(movesOf(s)) ?? drawnOf(s);
+      const token = tokenOf(cx, s) ?? drawnOf(cx, s);
       if (token === null) return null;
       const { x, y } = squareAt(token, s.board);
       const inset = border(tileSize);
@@ -170,8 +210,7 @@ export function aimInput<
         x: fromCoord(p.x, tileSize, inset),
         y: fromCoord(p.y, tileSize, inset),
       };
-      const token =
-        tokenOf(movesOf(s)) ?? (otherwise === undefined ? null : drawnOf(s));
+      const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));
       if (token === null) {
         // No move: nothing to aim, and an aim that was is put away.
         if (ui.aim === null || ui.aim === undefined) return null;
@@ -187,7 +226,7 @@ export function aimInput<
         // Half a tile: the token itself, and a little forgiveness around it.
         if (Math.hypot(dx, dy) < tileSize / 2) return -1;
         const octant = octantOf(dx, dy);
-        return sending(s, octant) === null ? -1 : octant;
+        return sending(cx, s, octant) === null ? -1 : octant;
       };
 
       if (button === LEFT_BUTTON) {
@@ -197,7 +236,7 @@ export function aimInput<
         }
         // Away from the token: the octant the press falls in.
         ui.aim = null;
-        return sending(s, octantOf(cell.x - at.x, cell.y - at.y));
+        return sending(cx, s, octantOf(cell.x - at.x, cell.y - at.y));
       }
       if (button === LEFT_DRAG && ui.aim !== null && ui.aim !== undefined) {
         const now = aimed();
@@ -210,10 +249,10 @@ export function aimInput<
         ui.aim = null;
         // Let go on the token, or aimed at a wall: called off, but the arrow
         // comes off the token, so this repaints.
-        return was < 0 ? UI_UPDATE : (sending(s, was) ?? UI_UPDATE);
+        return was < 0 ? UI_UPDATE : (sending(cx, s, was) ?? UI_UPDATE);
       }
       const octant = keyOctant(button);
-      return octant === null ? null : sending(s, octant);
+      return octant === null ? null : sending(cx, s, octant);
     },
   };
 }

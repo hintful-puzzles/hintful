@@ -45,39 +45,16 @@ export function cellLayoutOf(
   labelSizes: Map<string, number>,
 ) {
   const { markBand } = lay;
-  const { threeD, top } = lay.f;
 
-  /** Where a part's clue `text` is written in cell `(x, y)`: the top left
-   * of the box a hint's ring goes round (upstream keen.c's). */
   const labelText = (
     ts: number,
     at: readonly [number, number, number],
     walls: number | null,
     text: string,
-  ) => {
-    const band = markBand(ts, at, walls);
-    const area = ringTextBox(band);
-    const place = (size: number) => {
-      const options = { ...labelFont(ts), size };
-      const ink = textBox({ x: 0, y: 0 }, options, text);
-      return { origin: { x: area.x - ink.x, y: area.y - ink.y }, options };
-    };
-    // Every glyph a clue says inks one width, so its length decides its size.
-    const key = `${ts}:${walls}:${text.length}`;
-    let size = labelSizes.get(key);
-    if (size === undefined) {
-      size = labelFont(ts).size;
-      while (
-        size > 1 &&
-        !ringStepsRound(band, place(size), text, (count) =>
-          noteSlots(ts, at, walls, count),
-        )
-      )
-        size--;
-      labelSizes.set(key, size);
-    }
-    return place(size);
-  };
+  ) =>
+    partClueText(markBand(ts, at, walls), labelSizes, { ts, walls, text }, (count) =>
+      noteSlots(ts, at, walls, count),
+    );
 
   /** On a board of clues at parts, the part of cell `(x, y)` a hint's ring
    * goes round below a clue's line, in every cell, so a clue neither shrinks
@@ -86,13 +63,7 @@ export function cellLayoutOf(
     ts: number,
     at: readonly [number, number, number],
     walls: number | null,
-  ) => {
-    const area = ringTextBox(markBand(ts, at, walls));
-    // A clue's digits and signs ink one height whatever they say.
-    const line = textBox({ x: 0, y: 0 }, labelFont(ts), "0");
-    const top = area.y + line.h + Math.max(1, Math.floor(ts / 32));
-    return { ...area, y: top, h: area.y + area.h - top };
-  };
+  ) => belowClueLine(markBand(ts, at, walls), ts);
 
   /** The part of cell `(x, y)` its slots fill: inside a hint's band, below
    * a clue's line on a board of clues at parts. */
@@ -116,16 +87,8 @@ export function cellLayoutOf(
     count: number,
     ringed = false,
   ): NoteSlot[] => {
-    const band = markBand(ts, at, walls);
-    // In 3D, clear of where the tallest value next door reaches in.
-    const area = labeled
-      ? belowClue(ts, at, walls)
-      : threeD
-        ? ringTextBox(band, { within: clearOfRises(band.box, top) })
-        : ringed
-          ? ringTextBox(band, { within: ringInterior(surfaceOf(band.box)) })
-          : ringTextBox(band);
-    return noteGrid(area, count);
+    const below = labeled ? belowClue(ts, at, walls) : null;
+    return noteGrid(below ?? noteArea(markBand(ts, at, walls), lay.f, ringed), count);
   };
 
   /** Where `count` notes drawn as pictures go in cell `(x, y)`, in reading
@@ -140,9 +103,7 @@ export function cellLayoutOf(
     at: readonly [number, number, number],
     walls: number | null,
     count: number,
-  ): Rect[] => {
-    return pictureGrid(slotArea(ts, at, walls), count);
-  };
+  ): Rect[] => pictureGrid(slotArea(ts, at, walls), count);
 
   /** Where each of `count` features goes in cell `(x, y)`, in reading order:
    * square slots in a grid as near square as holds them, filling the cell
@@ -153,9 +114,7 @@ export function cellLayoutOf(
     at: readonly [number, number, number],
     walls: number | null,
     count: number,
-  ): Rect[] => {
-    return featureRects(slotArea(ts, at, walls), count);
-  };
+  ): Rect[] => featureRects(slotArea(ts, at, walls), count);
 
   /** Where a note of a piece pointing `[dx, dy]` goes in cell `(x, y)`: a
    * square a quarter of the cell inside a hint's band, on that side of its
@@ -165,9 +124,7 @@ export function cellLayoutOf(
     at: readonly [number, number, number],
     walls: number | null,
     dir: readonly [number, number],
-  ): Rect => {
-    return pointedRect(slotArea(ts, at, walls), dir);
-  };
+  ): Rect => pointedRect(slotArea(ts, at, walls), dir);
 
   /** Where a typed value goes in cell `(x, y)`, its tile at `(tx, ty)`: the
    * middle of the square inside its walls; on a board of clues at parts, the
@@ -195,6 +152,41 @@ export function cellLayoutOf(
   };
 }
 
+/** Where a part's clue `text` is written in a cell whose hint band is `band`:
+ * the top left of the box a hint's ring goes round (upstream keen.c's), as
+ * large as the ring steps round it over the notes `notesOf` places. */
+function partClueText(
+  band: MarkBand,
+  labelSizes: Map<string, number>,
+  { ts, walls, text }: { ts: number; walls: number | null; text: string },
+  notesOf: (count: number) => NoteSlot[],
+) {
+  const area = ringTextBox(band);
+  const place = (size: number) => {
+    const options = { ...labelFont(ts), size };
+    const ink = textBox({ x: 0, y: 0 }, options, text);
+    return { origin: { x: area.x - ink.x, y: area.y - ink.y }, options };
+  };
+  // Every glyph a clue says inks one width, so its length decides its size.
+  const key = `${ts}:${walls}:${text.length}`;
+  let size = labelSizes.get(key);
+  if (size === undefined) {
+    size = labelFont(ts).size;
+    while (size > 1 && !ringStepsRound(band, place(size), text, notesOf)) size--;
+    labelSizes.set(key, size);
+  }
+  return place(size);
+}
+
+/** The part of a cell below its clue's line, its hint band `band`. */
+function belowClueLine(band: MarkBand, ts: number): Rect {
+  const area = ringTextBox(band);
+  // A clue's digits and signs ink one height whatever they say.
+  const line = textBox({ x: 0, y: 0 }, labelFont(ts), "0");
+  const top = area.y + line.h + Math.max(1, Math.floor(ts / 32));
+  return { ...area, y: top, h: area.y + area.h - top };
+}
+
 /** Whether a hint's ring on a cell, centered on it, steps round its clue set
  * at `t`: on the empty cell, and round every count of notes below the clue,
  * which `notesOf` places. A clue of four characters at a small tile, and of
@@ -216,6 +208,15 @@ function ringStepsRound(
       return false;
   }
   return true;
+}
+
+/** The part of a cell with no clue's line its notes fill, its hint band
+ * `band`: inside the ball's ring where it holds one (`ringed`). */
+function noteArea(band: MarkBand, { threeD, top }: Layout["f"], ringed: boolean): Rect {
+  // In 3D, clear of where the tallest value next door reaches in.
+  if (threeD) return ringTextBox(band, { within: clearOfRises(band.box, top) });
+  if (ringed) return ringTextBox(band, { within: ringInterior(surfaceOf(band.box)) });
+  return ringTextBox(band);
 }
 
 /** `count` pictures in reading order in `area`: square slots filling it, two

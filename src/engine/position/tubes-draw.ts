@@ -415,6 +415,72 @@ function along(path: readonly Point[], f: number): Point {
   return path[path.length - 1];
 }
 
+/** What a frame shows of the tubes while balls are out of them, and the
+ * balls. */
+interface InFlight {
+  readonly shown: ArrayLike<number>;
+  readonly flight: Flight;
+}
+
+/** The balls of `pour`, `animTime` into the move from `was` to `values`: the
+ * run is out of the tube it left and not yet in the one it reaches. */
+function pourFlight(
+  b: TubeBoard,
+  ts: number,
+  was: ArrayLike<number>,
+  values: ArrayLike<number>,
+  pour: NonNullable<ReturnType<typeof pourBetween>>,
+  animTime: number,
+): InFlight {
+  const { w, h } = b;
+  const f = Math.min(1, animTime / POUR_SECONDS);
+  const left = Array.from(values);
+  const landed = h - heightOf(values, b, pour.to);
+  const color = values[landed * w + pour.to];
+  for (let k = 0; k < pour.count; k++) left[(landed + k) * w + pour.to] = 0;
+  const fromTop = slotRect(b, ts, (h - heightOf(was, b, pour.from)) * w + pour.from);
+  const toTop = slotRect(b, ts, landed * w + pour.to);
+  const hoverFrom = tubeAt(b, ts, pour.from).region.y;
+  const hoverTo = tubeAt(b, ts, pour.to).region.y;
+  const midX = tubesSize(b, ts).w / 2;
+  const span = 1 + (pour.count - 1) * POUR_LAG;
+  // Ball k of the run, from the top, leaves k-th and lands the deepest
+  // still empty: the top ball goes first and comes to rest lowest.
+  const balls = Array.from({ length: pour.count }, (_, k) => {
+    const start = { x: fromTop.x, y: fromTop.y + k * ts };
+    const end = { x: toTop.x, y: toTop.y + (pour.count - 1 - k) * ts };
+    return along(
+      flightPath(start, end, hoverFrom, hoverTo, ts, midX),
+      f * span - k * POUR_LAG,
+    );
+  });
+  return { shown: left, flight: { color, balls } };
+}
+
+/** The run lifted from `source`, hanging from `pointer` as it stood in its
+ * tube; `null` where there is no run there. */
+function dragFlight(
+  b: TubeBoard,
+  ts: number,
+  values: ArrayLike<number>,
+  source: { readonly t: number; readonly y: number },
+  pointer: Point,
+): InFlight | null {
+  const run = runFrom(values, b, source.t, source.y);
+  if (run <= 0) return null;
+  const left = Array.from(values);
+  for (let k = 0; k < run; k++) left[(source.y + k) * b.w + source.t] = 0;
+  const x = pointer.x - Math.floor(ts / 2);
+  const y = pointer.y - Math.floor(ts / 2);
+  return {
+    shown: left,
+    flight: {
+      color: values[source.y * b.w + source.t],
+      balls: Array.from({ length: run }, (_, k) => ({ x, y: y + k * ts })),
+    },
+  };
+}
+
 // --- redraw -----------------------------------------------------------------
 
 /** Paint the board `draw` describes. */
@@ -432,13 +498,6 @@ export function redrawTubes<P extends Layers, B, M>(
   const size = tubesSize(b, ts);
   const values = state.position[draw.tubes.layer];
 
-  // What flies this frame: a pour under way, or a run dragged by the pointer.
-  let flight: Flight | null = null;
-  let shown: ArrayLike<number> = values;
-  const pour =
-    prev !== null && animTime > 0
-      ? pourBetween(prev.position[draw.tubes.layer], values, b)
-      : null;
   const { lifted = null } = ui;
   const source =
     lifted === null ? null : { t: lifted.from % w, y: Math.floor(lifted.from / w) };
@@ -449,54 +508,17 @@ export function redrawTubes<P extends Layers, B, M>(
     lifted.pointer !== null &&
     source !== null &&
     !within(tubeAt(b, ts, source.t).region, lifted.pointer);
-  if (prev !== null && pour !== null) {
-    const f = Math.min(1, animTime / POUR_SECONDS);
-    // The run is out of the tube it left and not yet in the one it reaches.
-    const left = Array.from(values);
-    const landed = h - heightOf(values, b, pour.to);
-    const color = values[landed * w + pour.to];
-    for (let k = 0; k < pour.count; k++) left[(landed + k) * w + pour.to] = 0;
-    shown = left;
-    const fromTop = slotRect(
-      b,
-      ts,
-      (h - heightOf(prev.position[draw.tubes.layer], b, pour.from)) * w + pour.from,
-    );
-    const toTop = slotRect(b, ts, landed * w + pour.to);
-    const hoverFrom = tubeAt(b, ts, pour.from).region.y;
-    const hoverTo = tubeAt(b, ts, pour.to).region.y;
-    const span = 1 + (pour.count - 1) * POUR_LAG;
-    // Ball k of the run, from the top, leaves k-th and lands the deepest
-    // still empty: the top ball goes first and comes to rest lowest.
-    const balls = Array.from({ length: pour.count }, (_, k) => {
-      const start = { x: fromTop.x, y: fromTop.y + k * ts };
-      const end = { x: toTop.x, y: toTop.y + (pour.count - 1 - k) * ts };
-      return along(
-        flightPath(start, end, hoverFrom, hoverTo, ts, size.w / 2),
-        f * span - k * POUR_LAG,
-      );
-    });
-    flight = { color, balls };
-  } else if (
-    dragging &&
-    lifted !== null &&
-    lifted.pointer !== null &&
-    source !== null
-  ) {
-    const run = runFrom(values, b, source.t, source.y);
-    if (run > 0) {
-      const left = Array.from(values);
-      for (let k = 0; k < run; k++) left[(source.y + k) * w + source.t] = 0;
-      shown = left;
-      // The dragged run hangs from the pointer as it stood in its tube.
-      const x = lifted.pointer.x - Math.floor(ts / 2);
-      const y = lifted.pointer.y - Math.floor(ts / 2);
-      flight = {
-        color: values[source.y * w + source.t],
-        balls: Array.from({ length: run }, (_, k) => ({ x, y: y + k * ts })),
-      };
-    }
-  }
+  // What flies this frame: a pour under way, or a run dragged by the pointer.
+  const was = prev === null ? null : prev.position[draw.tubes.layer];
+  const pour = was !== null && animTime > 0 ? pourBetween(was, values, b) : null;
+  const flying =
+    was !== null && pour !== null
+      ? pourFlight(b, ts, was, values, pour, animTime)
+      : dragging && lifted?.pointer && source !== null
+        ? dragFlight(b, ts, values, source, lifted.pointer)
+        : null;
+  const flight = flying?.flight ?? null;
+  const shown: ArrayLike<number> = flying?.shown ?? values;
 
   if (state_.flying || flight !== null) {
     dr.drawRect({ x: 0, y: 0, w: size.w, h: size.h }, COL_BACKGROUND);

@@ -2184,6 +2184,54 @@ function checkGestureShown(
     throw new CompileError("play draw: a block moves, and only tiles show it");
 }
 
+/** What a drag, tap or key of `play` is, shown by `draw`. */
+function shownGesture(
+  play: NonNullable<PlanningJson["play"]>,
+  draw: NonNullable<NonNullable<PlanningJson["play"]>["draw"]>,
+  applied: PlanningJson,
+  moves: readonly MoveBinders[],
+) {
+  const moving = gestureOf(play.gestures, applied, moves);
+  if ("puts" in moving !== draw.some((d) => "points" in d))
+    throw new CompileError(
+      "play draw: points are put anywhere by a `point` gesture, and only there",
+    );
+  // A piece lifted from a board with squares it lacks leaves the cursor off them.
+  const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
+  const gesture =
+    "lifts" in moving && discs?.off !== undefined
+      ? { ...moving, off: { layer: discs.discs, value: discs.off } }
+      : moving;
+  checkGestureShown(gesture, draw, play.wrap === true);
+  return gesture;
+}
+
+/** The menu's boards and the default board, each at its tier. */
+function boardFields(
+  json: PlanningJson,
+  boards: NonNullable<NonNullable<PlanningJson["play"]>["boards"]>,
+  byDefault: string | null,
+  offered: ReturnType<typeof offeredBoards>,
+  tiers: ReturnType<typeof tiersOf>,
+) {
+  const sized = sizeOf(boardJson(json), true);
+  const boardOf = (b: string) => {
+    const { board, diff } = boardTier(b, tiers);
+    return { ...sized(board), ...(diff === 0 ? {} : { diff }) };
+  };
+  return {
+    boards: offered
+      .map(({ board, named }) => ({
+        ...boardOf(board),
+        ...(named === null ? {} : { named }),
+      }))
+      // Lists by name are offered smallest first, and those of one size in
+      // the order of their lists.
+      .sort((a, b) => (Array.isArray(boards) ? 0 : a.w * a.h - b.w * b.h)),
+    default: boardOf(byDefault ?? offered[0]?.board ?? ""),
+  };
+}
+
 /** `play`, what the engine builds the game from, or nothing where the
  * description has no `play:`. */
 export function positionPlayBlock(
@@ -2233,19 +2281,8 @@ export function positionPlayBlock(
   const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
   checkStatusBar(json, applied, id, draw, play);
-  const moving = gestureOf(play.gestures, applied, moves);
-  if ("puts" in moving !== draw.some((d) => "points" in d))
-    throw new CompileError(
-      "play draw: points are put anywhere by a `point` gesture, and only there",
-    );
-  // A piece lifted from a board with squares it lacks leaves the cursor off them.
-  const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
-  const gesture =
-    "lifts" in moving && discs?.off !== undefined
-      ? { ...moving, off: { layer: discs.discs, value: discs.off } }
-      : moving;
+  const gesture = shownGesture(play, draw, applied, moves);
   const { wrap } = play;
-  checkGestureShown(gesture, draw, wrap === true);
   // A line these planners find may stop short, or be long and slow to find,
   // so Solve places the board.
   const planner = json.hint?.planner;
@@ -2255,26 +2292,13 @@ export function positionPlayBlock(
       : undefined;
   const unused = retiredLetters(json, settings);
   const rolls = rollsOf(applied);
-  const sized = sizeOf(boardJson(json), true);
-  const boardOf = (b: string) => {
-    const { board, diff } = boardTier(b, tiers);
-    return { ...sized(board), ...(diff === 0 ? {} : { diff }) };
-  };
   // A field left undefined is left out of the JSON.
   const out = {
     size,
     ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
     ...(dealt === undefined || Object.keys(dealt).length === 0 ? {} : { dealt }),
     settings,
-    boards: offered
-      .map(({ board, named }) => ({
-        ...boardOf(board),
-        ...(named === null ? {} : { named }),
-      }))
-      // Lists by name are offered smallest first, and those of one size in
-      // the order of their lists.
-      .sort((a, b) => (Array.isArray(boards) ? 0 : a.w * a.h - b.w * b.h)),
-    default: boardOf(byDefault ?? offered[0]?.board ?? ""),
+    ...boardFields(json, boards, byDefault ?? null, offered, tiers),
     gesture,
     ...(wrap === true ? { wrap } : {}),
     draw: drawOf(draw, applied),

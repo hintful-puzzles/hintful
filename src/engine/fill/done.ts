@@ -176,20 +176,8 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
       p.y < box.y + box.h + slack;
     return inside ? marked(clue.kind, clue.k) : null;
   };
-  /** The edge whose gap holds `p`, or `-1`: past a cell's right side and
-   * within its height, or below it and within its width. */
-  const edgeAt = (sp: GridSpace, b: FillBoard<C>, ts: number, p: Point): number => {
-    const o = origin(ts, b);
-    const x = Math.floor((p.x - o) / pitch(ts));
-    const y = Math.floor((p.y - o) / pitch(ts));
-    if (x < 0 || y < 0 || x >= b.w || y >= b.h) return -1;
-    const right = p.x - o - x * pitch(ts) >= ts;
-    const below = p.y - o - y * pitch(ts) >= ts;
-    if (right === below) return -1;
-    const c = y * b.w + x;
-    if (right) return x + 1 < b.w ? sp.edgeOf(c, c + 1) : -1;
-    return y + 1 < b.h ? sp.edgeOf(c, c + b.w) : -1;
-  };
+  const edgeAt = (sp: GridSpace, b: FillBoard<C>, ts: number, p: Point): number =>
+    gapEdgeAt(sp, b, { origin: origin(ts, b), ts, pitch: pitch(ts) }, p);
   const verbs = dragMarkVerbs<FillBoard<C>, FillUi, D, DoneMove, DoneMove>({
     // One noun the help page says, the first kind's.
     noun: nouns[0],
@@ -217,39 +205,86 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
     keyed(b, ui, raw) {
       const step = stepOf(raw);
       if (step === null) return null;
-      const { x, y } = ui.cursor;
-      // On a board of clues at parts, the clue of the next part that way,
-      // across its wall, as a sign is the one between the cursor and its
-      // neighbor: the key decides which. Its box is not read, so any tile
-      // size serves.
-      const own = partClue?.(KEY_TILE, b, y * b.w + x) ?? null;
-      if (partClue !== null && own !== null) {
-        const next = nextPartClue(partClue, b, x, y, step, own);
-        return next === null ? null : marked(next.kind, next.k);
-      }
-      // On a board of clues at slots, the clue at that end of the cursor's
-      // line.
-      if (slotKinds.length > 0) {
-        const [dx, dy] = [step[1], step[2]];
-        const ex = dx === 0 ? x : dx < 0 ? -1 : b.w;
-        const ey = dy === 0 ? y : dy < 0 ? -1 : b.h;
-        return atSlot(b, slotAt(b.w, b.h, ex, ey));
-      }
-      // On a board of clues one a value in the margins, the clue at that
-      // end of the cursor's row (Left, Right) or column (Up, Down): the
-      // one value drawn there, or the cursor's value where several are.
-      if (marginKinds.length > 0) {
-        const v = marginValue(marginSidesOf(module, b), b, x, y, step);
-        return v === null
-          ? null
-          : atMargin(b, perPlace(step[2] === 0 ? y : b.h + x, v));
-      }
-      const [nx, ny] = [x + step[1], y + step[2]];
-      if (nx < 0 || ny < 0 || nx >= b.w || ny >= b.h) return null;
-      const sp = spaceOf(module, b);
-      return clueAtEdge(module, play, b, sp.edgeOf(y * b.w + x, ny * b.w + nx));
+      return keyedDone(
+        { module, play, partClue, slotKinds, marginKinds, marked, atSlot, atMargin },
+        b,
+        ui.cursor,
+        step,
+      );
     },
   };
+}
+
+/** What a key's done mark is read from: the board's clue sites, and the move
+ * for a clue at each. */
+interface KeyedSites<C extends Clues<C>> {
+  readonly module: FillModule<C>;
+  readonly play: FillPlay;
+  readonly partClue: PartClueAt<C> | null;
+  readonly slotKinds: readonly (keyof C)[];
+  readonly marginKinds: readonly (keyof C)[];
+  readonly marked: (kind: string, k: number) => DoneMove | null;
+  readonly atSlot: (b: FillBoard<C>, s: number) => DoneMove | null;
+  readonly atMargin: (b: FillBoard<C>, place: number) => DoneMove | null;
+}
+
+/** The done move for the clue `step`'s way from the cursor at `(x, y)`,
+ * `null` where no clue is that way. */
+function keyedDone<C extends Clues<C>>(
+  sites: KeyedSites<C>,
+  b: FillBoard<C>,
+  { x, y }: Point,
+  step: KeyStep,
+): DoneMove | null {
+  const { module, partClue } = sites;
+  // On a board of clues at parts, the clue of the next part that way,
+  // across its wall, as a sign is the one between the cursor and its
+  // neighbor: the key decides which. Its box is not read, so any tile
+  // size serves.
+  const own = partClue?.(KEY_TILE, b, y * b.w + x) ?? null;
+  if (partClue !== null && own !== null) {
+    const next = nextPartClue(partClue, b, x, y, step, own);
+    return next === null ? null : sites.marked(next.kind, next.k);
+  }
+  // On a board of clues at slots, the clue at that end of the cursor's line.
+  if (sites.slotKinds.length > 0) {
+    const [dx, dy] = [step[1], step[2]];
+    const ex = dx === 0 ? x : dx < 0 ? -1 : b.w;
+    const ey = dy === 0 ? y : dy < 0 ? -1 : b.h;
+    return sites.atSlot(b, slotAt(b.w, b.h, ex, ey));
+  }
+  // On a board of clues one a value in the margins, the clue at that end of
+  // the cursor's row (Left, Right) or column (Up, Down): the one value drawn
+  // there, or the cursor's value where several are.
+  if (sites.marginKinds.length > 0) {
+    const v = marginValue(marginSidesOf(module, b), b, x, y, step);
+    return v === null
+      ? null
+      : sites.atMargin(b, perPlace(step[2] === 0 ? y : b.h + x, v));
+  }
+  const [nx, ny] = [x + step[1], y + step[2]];
+  if (nx < 0 || ny < 0 || nx >= b.w || ny >= b.h) return null;
+  const sp = spaceOf(module, b);
+  return clueAtEdge(module, sites.play, b, sp.edgeOf(y * b.w + x, ny * b.w + nx));
+}
+
+/** The edge whose gap holds `p`, or `-1`: past a cell's right side and within
+ * its height, or below it and within its width. */
+function gapEdgeAt<C>(
+  sp: GridSpace,
+  b: FillBoard<C>,
+  { origin: o, ts, pitch }: { origin: number; ts: number; pitch: number },
+  p: Point,
+): number {
+  const x = Math.floor((p.x - o) / pitch);
+  const y = Math.floor((p.y - o) / pitch);
+  if (x < 0 || y < 0 || x >= b.w || y >= b.h) return -1;
+  const right = p.x - o - x * pitch >= ts;
+  const below = p.y - o - y * pitch >= ts;
+  if (right === below) return -1;
+  const c = y * b.w + x;
+  if (right) return x + 1 < b.w ? sp.edgeOf(c, c + 1) : -1;
+  return y + 1 < b.h ? sp.edgeOf(c, c + b.w) : -1;
 }
 
 /** A key's step: the key, and the way it moves across and down. */

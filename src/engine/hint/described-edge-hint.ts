@@ -196,6 +196,120 @@ export interface EdgeHintSpec<
       };
 }
 
+/** What a game's firings are said by. */
+interface Telling<State, Marked, Elem, Ring> {
+  readonly spec: StatedHooks<State, Marked, Elem, Ring> & { readonly name: string };
+  readonly supplied?: Readonly<
+    Record<string, (marked: Marked, state: State, terms: object) => SuppliedOf>
+  >;
+  readonly stated: Readonly<
+    Record<
+      string,
+      { readonly step?: readonly Clauses[]; readonly several?: readonly string[] }
+    >
+  >;
+  sayOf(technique: string): Say<State, Marked> | null;
+}
+
+function tellingOf<State, Marked, Elem, Ring>(
+  spec: StatedHooks<State, Marked, Elem, Ring> & {
+    readonly name: string;
+    readonly supplied?: unknown;
+    readonly stated?: Telling<State, Marked, Elem, Ring>["stated"];
+    readonly say?: unknown;
+  },
+): Telling<State, Marked, Elem, Ring> {
+  const stated = spec.stated ?? {};
+  return {
+    spec,
+    supplied: spec.supplied as Telling<State, Marked, Elem, Ring>["supplied"],
+    stated,
+    sayOf: sayerOf<State, Marked>(spec.name, spec.say, stated),
+  };
+}
+
+/** One move of a firing, as the game's `step` gives it. */
+interface Leg<Move, H, Marked> {
+  move: Move;
+  highlights: H;
+  marked: Marked;
+  reference?: readonly string[];
+}
+
+/** What the stated sentences of a firing's legs read of the firing. */
+function statedFiringOf<State, Marked, Elem, Ring>(
+  { spec, supplied, stated }: Telling<State, Marked, Elem, Ring>,
+  state: State,
+  rung: string,
+  technique: string,
+  says: SaysOf,
+  legs: readonly { marked: Marked }[],
+): StatedFiring<State, Marked, Elem, Ring> {
+  return {
+    spec,
+    state,
+    says,
+    supplied: (marked) => supplied?.[technique]?.(marked, state, says.terms) ?? {},
+    // Whether the firing decides more than one element: it has several
+    // legs, or its one leg rings several.
+    several: () =>
+      legs.length > 1 ||
+      (spec.ring as NonNullable<typeof spec.ring>)(legs[0].marked).length > 1,
+    severalTerms: stated[rung]?.several ?? [],
+  };
+}
+
+/** The steps of one firing, a leg each, the legs after the first continuing
+ * it. */
+function firingSteps<State, Move, H, Marked, Kind extends string, Elem, Ring>(
+  telling: Telling<State, Marked, Elem, Ring>,
+  state: State,
+  taken: Taken,
+  says: SaysOf,
+  legs: readonly Leg<Move, H, Marked>[],
+): HintStep<Move, H, Kind>[] {
+  const technique = techniqueOf(taken);
+  const rung = (
+    says.arm === undefined ? technique : `${technique}.${says.arm}`
+  ) as Kind;
+  const clauses = telling.stated[rung]?.step?.[says.wording ?? 0];
+  const firing = statedFiringOf(telling, state, rung, technique, says, legs);
+  return legs.map(({ move, highlights, marked, reference }, leg) => {
+    const words =
+      clauses !== undefined
+        ? statedSentence(clauses, statedContext(firing, marked, leg))
+        : overridden(telling, technique, rung)(spokenBy(says), marked, state);
+    return {
+      move,
+      rung,
+      explanation: words.text,
+      words,
+      highlights,
+      ...(reference === undefined ? {} : { reference }),
+      ...(leg > 0 ? { continuesPrevious: true } : {}),
+    };
+  });
+}
+
+const spokenBy = (says: SaysOf) => ({
+  terms: says.terms,
+  arm: says.arm,
+  outline: says.marks.outline ?? [],
+  stripes: says.marks.stripes ?? [],
+});
+
+/** The game's own sentence for `technique`, whose `rung` is not stated. */
+function overridden<State, Marked, Elem, Ring>(
+  { spec, sayOf }: Telling<State, Marked, Elem, Ring>,
+  technique: string,
+  rung: string,
+): Say<State, Marked> {
+  const say = sayOf(technique);
+  if (say === null)
+    throw new Error(`${spec.name}: ${rung} is neither stated nor overridden`);
+  return say;
+}
+
 /** The part of a game's hint (`Game.hint`) the builder makes: its plan, and
  * what Check & save says of the last move. The game spreads it. */
 export interface DescribedEdgeHint<State, Move, H, Kind extends string> {
@@ -219,8 +333,7 @@ export function describedEdgeHint<
   spec: EdgeHintSpec<State, Move, H, Marked, Ctx, Says, Ring, Elem, Supplied>,
 ): DescribedEdgeHint<State, Move, H, Kind> {
   type Step = HintStep<Move, H, Kind>;
-  const stated = spec.stated ?? {};
-  const sayOf = sayerOf<State, Marked>(spec.name, spec.say, stated);
+  const telling = tellingOf<State, Marked, Elem, Ring>(spec);
   const plan = spec.plan ?? DEFAULT_PLAN;
 
   /** The steps the ladder makes from `state` at tier `cap`, or the refusal
@@ -245,7 +358,6 @@ export function describedEdgeHint<
       const taken = walk.next();
       if (taken === "contradiction") return taken;
       if (taken === null) break;
-      const technique = techniqueOf(taken);
       const { says } = spokenOf<SaysOf>(taken);
       const legs = spec.step(
         { taken, says: says as Says[keyof Says & string], ctx, before, marks: m },
@@ -254,58 +366,15 @@ export function describedEdgeHint<
       // Each leg is one step; a firing with none is bookkeeping (Pearl's
       // square that has its two lines).
       judging?.took(walk.graph, known, taken.entry.name, legs.length > 0);
-      const rung = (
-        says.arm === undefined ? technique : `${technique}.${says.arm}`
-      ) as Kind;
-      const clauses = stated[rung]?.step?.[says.wording ?? 0];
-      const hooks = spec.supplied as
-        | Readonly<
-            Record<string, (marked: Marked, state: State, terms: object) => SuppliedOf>
-          >
-        | undefined;
-      const firing: StatedFiring<State, Marked, Elem, Ring> = {
-        spec,
-        state,
-        says,
-        supplied: (marked) => hooks?.[technique]?.(marked, state, says.terms) ?? {},
-        // Whether the firing decides more than one element: it has several
-        // legs, or its one leg rings several.
-        several: () =>
-          legs.length > 1 ||
-          (spec.ring as NonNullable<typeof spec.ring>)(legs[0].marked).length > 1,
-        severalTerms: stated[rung]?.several ?? [],
-      };
-      legs.forEach(({ move, highlights, marked, reference }, leg) => {
-        const words =
-          clauses !== undefined
-            ? statedSentence(clauses, statedContext(firing, marked, leg))
-            : (
-                sayOf(technique) ??
-                (() => {
-                  throw new Error(
-                    `${spec.name}: ${rung} is neither stated nor overridden`,
-                  );
-                })
-              )(
-                {
-                  terms: says.terms,
-                  arm: says.arm,
-                  outline: says.marks.outline ?? [],
-                  stripes: says.marks.stripes ?? [],
-                },
-                marked,
-                state,
-              );
-        steps.push({
-          move,
-          rung,
-          explanation: words.text,
-          words,
-          highlights,
-          ...(reference === undefined ? {} : { reference }),
-          ...(leg > 0 ? { continuesPrevious: true } : {}),
-        });
-      });
+      steps.push(
+        ...firingSteps<State, Move, H, Marked, Kind, Elem, Ring>(
+          telling,
+          state,
+          taken,
+          says,
+          legs,
+        ),
+      );
     }
     return steps;
   };

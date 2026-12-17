@@ -374,6 +374,64 @@ function numberedLetter(r: LetterReading, letter: string, n: string): number | n
   return null;
 }
 
+/** The tier the default board is dealt at, which the menu offers it at, or
+ * `null` where the description states none. */
+function defaultTierOf(
+  p: Pick<PlayJson, "boards" | "boardTiers" | "defaultTier"> & { byDefault?: string },
+  tiers: readonly string[],
+  tierOf: (name: string, where: string) => number,
+): number | null {
+  const { defaultTier } = p;
+  if (defaultTier === undefined) return null;
+  const offered = p.boardTiers?.[p.byDefault ?? p.boards?.[0] ?? ""] ?? [
+    tiers[0],
+    tiers.at(-1),
+  ];
+  const at = tierOf(defaultTier, "defaultTier");
+  if (
+    at < tierOf(offered[0] ?? "", "defaultTier") ||
+    at > tierOf(offered[1] ?? "", "defaultTier")
+  )
+    throw new CompileError(
+      `play defaultTier: the menu does not offer the default board at ${defaultTier}`,
+    );
+  return at;
+}
+
+/** A board after the grid: one tier of one board. */
+function atTier(
+  json: DescriptionJson,
+  v: NonNullable<PlayJson["variants"]>[number],
+  where: string,
+  tierOf: (name: string, where: string) => number,
+) {
+  // A flag of the deal's is on by its name, and a variation by its own.
+  const flags = (v.with ?? []).filter((id) => {
+    const s = json.settings?.[id];
+    return s?.kind === "flag" && s.gives === undefined;
+  });
+  const variations = (v.with ?? []).filter((id) => !flags.includes(id));
+  for (const name of variations)
+    if (json.variations?.[name] === undefined)
+      throw new CompileError(`play ${where}: ${name} is no variation or flag`);
+  // A variant may need sizes no board of the grid has (ABCD's rule
+  // against diagonal touching, five letters or more).
+  const sized = sizeOf(json)(v.board);
+  return {
+    ...sized,
+    ...(flags.length === 0
+      ? {}
+      : {
+          settings: {
+            ...sized.settings,
+            ...Object.fromEntries(flags.map((id) => [id, 1])),
+          },
+        }),
+    variations,
+    diff: tierOf(v.tier, where),
+  };
+}
+
 /**
  * `menu`, what the preset menu offers beside its grid of `boards`: the
  * default board where it is not the first, the tiers a board stops at and
@@ -429,46 +487,7 @@ export function menuOf(
       throw new CompileError(`play ${where}: ${b} is not in boards`);
     return got;
   };
-  // The default board is offered at its tier.
-  const first = boards?.[0];
-  const offered = boardTiers?.[byDefault ?? first ?? ""] ?? [tiers[0], tiers.at(-1)];
-  const dealtAt = defaultTier === undefined ? null : tierOf(defaultTier, "defaultTier");
-  if (
-    dealtAt !== null &&
-    (dealtAt < tierOf(offered[0] ?? "", "defaultTier") ||
-      dealtAt > tierOf(offered[1] ?? "", "defaultTier"))
-  )
-    throw new CompileError(
-      `play defaultTier: the menu does not offer the default board at ${defaultTier}`,
-    );
-  // A board after the grid: one tier of one board.
-  const atTier = (v: NonNullable<PlayJson["variants"]>[number], where: string) => {
-    // A flag of the deal's is on by its name, and a variation by its own.
-    const flags = (v.with ?? []).filter((id) => {
-      const s = json.settings?.[id];
-      return s?.kind === "flag" && s.gives === undefined;
-    });
-    const variations = (v.with ?? []).filter((id) => !flags.includes(id));
-    for (const name of variations)
-      if (json.variations?.[name] === undefined)
-        throw new CompileError(`play ${where}: ${name} is no variation or flag`);
-    // A variant may need sizes no board of the grid has (ABCD's rule
-    // against diagonal touching, five letters or more).
-    const sized = sizeOf(json)(v.board);
-    return {
-      ...sized,
-      ...(flags.length === 0
-        ? {}
-        : {
-            settings: {
-              ...sized.settings,
-              ...Object.fromEntries(flags.map((id) => [id, 1])),
-            },
-          }),
-      variations,
-      diff: tierOf(v.tier, where),
-    };
-  };
+  const dealtAt = defaultTierOf(p, tiers, tierOf);
   const menu = {
     ...(byDefault === undefined ? {} : { default: board(byDefault, "default") }),
     ...present("defaultTier", dealtAt),
@@ -497,8 +516,10 @@ export function menuOf(
             };
           }),
         }),
-    variants: (variants ?? []).map((v) => atTier(v, "variants")),
-    ...(more === undefined ? {} : { more: more.map((v) => atTier(v, "more")) }),
+    variants: (variants ?? []).map((v) => atTier(json, v, "variants", tierOf)),
+    ...(more === undefined
+      ? {}
+      : { more: more.map((v) => atTier(json, v, "more", tierOf)) }),
     ...(boardNames === undefined
       ? {}
       : {

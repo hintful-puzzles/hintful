@@ -826,20 +826,9 @@ function graphBlock(
   ];
 }
 
-/**
- * `start` and `relations`, or nothing where the description deals no start.
- * Refused where the deal leaves anything the board holds unmade: a layer, a
- * relation with no source, or a table.
- */
-export function positionDealBlock(
-  applied: PlanningApplied,
-  moves: readonly MoveBinders[],
-  settings: readonly SettingOut[],
-  turning: Turning | null,
-  env: Env,
-): string[] {
-  const { game, deal, space } = applied.json;
-  const made = deal?.relations ?? {};
+/** Whether `deal` states a start, refused where it states two, or a part of
+ * a start it does not state. */
+function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
   // A shuffle's arrangement is its start where it plays no move.
   const starts = [
     deal?.scramble,
@@ -865,21 +854,27 @@ export function positionDealBlock(
     throw new CompileError("deal limit: and no start dealt at random");
   if (deal?.aim !== undefined && deal.cards === undefined)
     throw new CompileError("deal aim: and no cards dealt");
-  if (deal === undefined || stated === 0) {
-    if (deal?.relations !== undefined)
-      throw new CompileError("deal relations: and nothing deals the start");
-    return [];
-  }
+  if (stated === 0 && deal?.relations !== undefined)
+    throw new CompileError("deal relations: and nothing deals the start");
+  return stated > 0;
+}
+
+/** Refuses a start that leaves a table or a dealt relation unmade. */
+function checkAllMade(
+  json: PlanningApplied["json"],
+  deal: NonNullable<PlanningApplied["json"]["deal"]>,
+): void {
   if (deal.network !== undefined && deal.shuffle === undefined)
     throw new CompileError("deal network: and nothing shuffles it");
-  const rolled = Object.values(rollsOf(applied.json) ?? {});
-  for (const table of Object.keys(space.tables ?? {}))
+  const rolled = Object.values(rollsOf(json) ?? {});
+  for (const table of Object.keys(json.space.tables ?? {}))
     if (
       !rolled.includes(table) &&
-      (deal.network === undefined || table !== networkOf(applied.json).across)
+      (deal.network === undefined || table !== networkOf(json).across)
     )
       throw new CompileError(`deal: nothing makes the table ${table}`);
-  const dealt = Object.keys(space.relations ?? {});
+  const made = deal.relations ?? {};
+  const dealt = Object.keys(json.space.relations ?? {});
   const graph = deal.graph?.relation;
   if (graph !== undefined && (!dealt.includes(graph) || Object.hasOwn(made, graph)))
     throw new CompileError(
@@ -891,6 +886,24 @@ export function positionDealBlock(
   for (const name of Object.keys(made))
     if (!dealt.includes(name))
       throw new CompileError(`deal relations: no relation ${name}`);
+}
+
+/**
+ * `start` and `relations`, or nothing where the description deals no start.
+ * Refused where the deal leaves anything the board holds unmade: a layer, a
+ * relation with no source, or a table.
+ */
+export function positionDealBlock(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  settings: readonly SettingOut[],
+  turning: Turning | null,
+  env: Env,
+): string[] {
+  const { game, deal } = applied.json;
+  const made = deal?.relations ?? {};
+  if (!statesStart(deal) || deal === undefined) return [];
+  checkAllMade(applied.json, deal);
 
   const bare = bareOf(env);
   /** `src`, a set of cells, as a function's lines. */

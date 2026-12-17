@@ -73,46 +73,15 @@ export function onceEachDealt<C extends Clues<C>>(
   clues: C,
   kind: string,
 ): C | null {
-  const { module, sp, rs } = cx;
+  const { sp, rs } = cx;
   const n = sp.cells.length;
   const least = cx.deal.least?.[kind] ?? 0;
   const parts = partsOf(sample, sp, g);
-  const partOf = new Int32Array(n);
-  const v = new Int16Array(n);
-  for (const [i, cells] of parts.entries()) {
-    const order = cells.map((_, j) => least + j);
-    shuffle(order, rs);
-    cells.forEach((c, j) => {
-      partOf[c] = i;
-      v[c] = order[j];
-    });
-  }
+  const { partOf, v } = valuesInParts(parts, n, least, rs);
   const dealt = (): C => ({ ...clues, [kind]: clueList(sp.cells, Array.from(v), n) });
-  const tier = cx.hide.lowest;
 
-  /** The ladder run on the clues as they are, from the values `from` or
-   * from nothing: the values it reached,
-   * the edges between two parts it left undecided, and the cells whose clue
-   * a firing read. */
-  const run = (from: Int16Array | null) => {
-    const b = cx.board(dealt());
-    const got = readingRun(module, from === null ? b : { ...b, values: from }, tier, [
-      kind,
-    ]);
-    const held = heldValues(module, b, got.values);
-    // An edge inside a part is the ladder's once the walls round it are
-    // placed, so a swap is scored by the walls alone.
-    const open = sp.edges.filter(
-      (e) =>
-        held[e] === 0 && partOf[sp.edgeEnds[2 * e]] !== partOf[sp.edgeEnds[2 * e + 1]],
-    );
-    return {
-      values: got.values,
-      open,
-      solved: !held.includes(0),
-      read: [...got.read].map((i) => sp.cells[i]),
-    };
-  };
+  const run = (from: Int16Array | null) =>
+    ladderRun(cx, { kind, partOf }, dealt(), from);
   const swap = (a: number, b: number) => {
     const was = v[a];
     v[a] = v[b];
@@ -125,38 +94,10 @@ export function onceEachDealt<C extends Clues<C>>(
 
   const groupOf = (c: number): Set<number> =>
     groupAt(sp, sample.walls.rest, at.values, c);
-  /** The undecided edges between two parts, those of the groups nearest
-   * to being forced first ({@link nearness}). */
-  const aimed = (): number[] => {
-    const near = nearness(sp, sample.walls.rest, partOf, at.values);
-    const end = (e: number, i: number) => sp.edgeEnds[2 * e + i];
-    const open = at.open.slice();
-    shuffle(open, rs);
-    const nearOf = (e: number) => Math.min(near[end(e, 0)], near[end(e, 1)]);
-    return open.sort((a, b) => nearOf(a) - nearOf(b));
-  };
+  const aimed = (): number[] => aimedEdges(sp, rs, at, sample.walls.rest, partOf);
   const sides = (e: number) => sidesOf(sp, rs, e);
-
-  /**
-   * The swaps that give `x`'s group a value `y`'s group holds, which no part
-   * holds twice, so the two are apart: a cell of `x`'s group, at random, and
-   * the cell of its part holding the value, each holder of `y`'s group in
-   * turn; with `unread`, of cells no firing has read, those holders read
-   * first, as one fewer newly read.
-   */
-  function* shares(x: number, y: number, unread: boolean) {
-    const mine = [...groupOf(x)].filter((c) => !(unread && read[c]));
-    if (mine.length === 0) return;
-    const theirs = [...groupOf(y)];
-    shuffle(theirs, rs);
-    if (unread) theirs.sort((a, b) => read[b] - read[a]);
-    const part = parts[partOf[x]];
-    for (const holder of theirs) {
-      const from = part.find((c) => v[c] === v[holder]);
-      if (from === undefined || (unread && read[from]) || mine.includes(from)) continue;
-      yield [mine[randomUpto(rs, mine.length)], from] as const;
-    }
-  }
+  const shares = (x: number, y: number, unread: boolean) =>
+    sharedSwaps(rs, { parts, partOf, v, read, groupOf }, x, y, unread);
 
   /** A swap of two unread clues that sets the ends of an undecided edge
    * apart ({@link shares}) and leaves fewer edges undecided, kept; false
@@ -221,6 +162,110 @@ export function onceEachDealt<C extends Clues<C>>(
       fewest = at.open.length;
       stalled = 0;
     }
+  }
+}
+
+/** Each cell's part, and a value for it: each part's cells take the values
+ * from `least`, in a random order. */
+function valuesInParts(
+  parts: readonly (readonly number[])[],
+  n: number,
+  least: number,
+  rs: DealContext<never>["rs"],
+): { partOf: Int32Array; v: Int16Array } {
+  const partOf = new Int32Array(n);
+  const v = new Int16Array(n);
+  for (const [i, cells] of parts.entries()) {
+    const order = cells.map((_, j) => least + j);
+    shuffle(order, rs);
+    cells.forEach((c, j) => {
+      partOf[c] = i;
+      v[c] = order[j];
+    });
+  }
+  return { partOf, v };
+}
+
+/** The ladder run on `clues`, kind `kind` dealt once each a part, from the
+ * values `from` or from nothing: the values it reached, the edges between two
+ * parts it left undecided, and the cells whose clue a firing read. */
+function ladderRun<C extends Clues<C>>(
+  cx: DealContext<C>,
+  { kind, partOf }: { readonly kind: string; readonly partOf: Int32Array },
+  clues: C,
+  from: Int16Array | null,
+) {
+  const { module, sp } = cx;
+  const b = cx.board(clues);
+  const got = readingRun(
+    module,
+    from === null ? b : { ...b, values: from },
+    cx.hide.lowest,
+    [kind],
+  );
+  const held = heldValues(module, b, got.values);
+  // An edge inside a part is the ladder's once the walls round it are
+  // placed, so a swap is scored by the walls alone.
+  const open = sp.edges.filter(
+    (e) =>
+      held[e] === 0 && partOf[sp.edgeEnds[2 * e]] !== partOf[sp.edgeEnds[2 * e + 1]],
+  );
+  return {
+    values: got.values,
+    open,
+    solved: !held.includes(0),
+    read: [...got.read].map((i) => sp.cells[i]),
+  };
+}
+
+/** The undecided edges between two parts `at`, those of the groups nearest
+ * to being forced first ({@link nearness}). */
+function aimedEdges(
+  sp: DealContext<never>["sp"],
+  rs: DealContext<never>["rs"],
+  at: { readonly values: Int16Array; readonly open: readonly number[] },
+  rest: number,
+  partOf: Int32Array,
+): number[] {
+  const near = nearness(sp, rest, partOf, at.values);
+  const end = (e: number, i: number) => sp.edgeEnds[2 * e + i];
+  const open = at.open.slice();
+  shuffle(open, rs);
+  const nearOf = (e: number) => Math.min(near[end(e, 0)], near[end(e, 1)]);
+  return open.sort((a, b) => nearOf(a) - nearOf(b));
+}
+
+/**
+ * The swaps that give `x`'s group a value `y`'s group holds, which no part
+ * holds twice, so the two are apart: a cell of `x`'s group, at random, and
+ * the cell of its part holding the value, each holder of `y`'s group in
+ * turn; with `unread`, of cells no firing has read, those holders read
+ * first, as one fewer newly read.
+ */
+function* sharedSwaps(
+  rs: DealContext<never>["rs"],
+  clues: {
+    readonly parts: readonly (readonly number[])[];
+    readonly partOf: Int32Array;
+    readonly v: Int16Array;
+    readonly read: Uint8Array;
+    readonly groupOf: (c: number) => Set<number>;
+  },
+  x: number,
+  y: number,
+  unread: boolean,
+) {
+  const { v, read } = clues;
+  const mine = [...clues.groupOf(x)].filter((c) => !(unread && read[c]));
+  if (mine.length === 0) return;
+  const theirs = [...clues.groupOf(y)];
+  shuffle(theirs, rs);
+  if (unread) theirs.sort((a, b) => read[b] - read[a]);
+  const part = clues.parts[clues.partOf[x]];
+  for (const holder of theirs) {
+    const from = part.find((c) => v[c] === v[holder]);
+    if (from === undefined || (unread && read[from]) || mine.includes(from)) continue;
+    yield [mine[randomUpto(rs, mine.length)], from] as const;
   }
 }
 

@@ -225,40 +225,112 @@ class Reach {
   }
 }
 
+type FoldExpr = Expr & { kind: "fold" };
+type ValueExpr = Expr & { kind: "value" };
+
+/** What the values on `at`'s `layer` make by `combine`. */
+function reachOn<P extends Layers>(
+  layer: string,
+  at: P,
+  combine: ReturnType<typeof combiner>,
+): Reach {
+  const values: number[] = [];
+  const places: number[] = [];
+  at[layer].forEach((v, place) => {
+    if (v === 0) return;
+    values.push(v);
+    places.push(place);
+  });
+  return new Reach(values, places, combine);
+}
+
+/** Move `k` on the places `x` and `y` of `at`, bound either way round, that
+ * makes `value`, and the place it lands the value on. */
+function foldOn<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
+  how: FoldsMove,
+  rules: PositionRules<P, M, D>,
+  at: P,
+  k: number,
+  x: number,
+  y: number,
+  value: number,
+) {
+  const [p, q] = how.binders;
+  for (const [s, t] of [
+    [x, y],
+    [y, x],
+  ]) {
+    const m = { move: how.moves[k], [p]: s, [q]: t } as unknown as M;
+    if (!rules.legal(at, m)) continue;
+    const after = rules.play(at, m);
+    const into = after[how.layer][s] === 0 ? t : s;
+    if (after[how.layer][into] === value) return { m, after, into };
+  }
+  throw new Error(`folds: ${how.moves[k]} on places ${x} and ${y} makes no ${value}`);
+}
+
+/**
+ * The fold of `e` to make first: of those whose two values are on the board
+ * already, the one whose first operand is the biggest, the first in the order
+ * the line is played between equals. Any of them leaves a line one move
+ * shorter, so which one is the hint's choice to make.
+ */
+function firstFold(e: FoldExpr): FoldExpr & { a: ValueExpr; b: ValueExpr } {
+  let best = e;
+  let found = false;
+  const visit = (n: Expr): void => {
+    if (n.kind === "value") return;
+    visit(n.a);
+    visit(n.b);
+    if (n.a.kind !== "value" || n.b.kind !== "value") return;
+    if (!found || n.a.value > best.a.value) best = n;
+    found = true;
+  };
+  visit(e);
+  const { a, b } = best;
+  if (a.kind !== "value" || b.kind !== "value")
+    throw new Error("folds: a line with no fold of two values on the board");
+  return { ...best, a, b };
+}
+
+/** A board as the player sees it: the values on it, wherever they stand. */
+function keyOf<P extends Layers>(layer: string, at: P): string {
+  return Array.from(at[layer].filter((v) => v !== 0))
+    .sort((x, y) => x - y)
+    .join(",");
+}
+
+/** The other ways to start than the one that leaves `after`: the boards the
+ * moves on `base` leave, one of each. */
+function rivalStarts<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(layer: string, rules: PositionRules<P, M, D>, base: P, after: P): P[] {
+  const own = keyOf(layer, after);
+  const starts = new Map<string, P>();
+  for (const r of rules.moves(base)) {
+    const board = rules.play(base, r);
+    const key = keyOf(layer, board);
+    if (key !== own && !starts.has(key)) starts.set(key, board);
+  }
+  return [...starts.values()];
+}
+
 export function folder<
   P extends Layers,
   M extends { readonly move: string },
   D extends string,
 >(how: FoldsMove, base: P, rules: PositionRules<P, M, D>, goal: number) {
   const combine = combiner(how, rules, base);
-  const [p, q] = how.binders;
 
-  const reachOf = (at: P): Reach => {
-    const values: number[] = [];
-    const places: number[] = [];
-    at[how.layer].forEach((v, place) => {
-      if (v === 0) return;
-      values.push(v);
-      places.push(place);
-    });
-    return new Reach(values, places, combine);
-  };
-
-  /** Move `k` on the places `x` and `y` of `at`, bound either way round,
-   * that makes `value`, and the place it lands the value on. */
-  const fold = (at: P, k: number, x: number, y: number, value: number) => {
-    for (const [s, t] of [
-      [x, y],
-      [y, x],
-    ]) {
-      const m = { move: how.moves[k], [p]: s, [q]: t } as unknown as M;
-      if (!rules.legal(at, m)) continue;
-      const after = rules.play(at, m);
-      const into = after[how.layer][s] === 0 ? t : s;
-      if (after[how.layer][into] === value) return { m, after, into };
-    }
-    throw new Error(`folds: ${how.moves[k]} on places ${x} and ${y} makes no ${value}`);
-  };
+  const reachOf = (at: P): Reach => reachOn(how.layer, at, combine);
+  const fold = (at: P, k: number, x: number, y: number, value: number) =>
+    foldOn(how, rules, at, k, x, y, value);
 
   /** The moves that play `e` from `at`, the first operand's side first, and
    * the place and board they leave its value on. */
@@ -270,35 +342,10 @@ export function folder<
     return { line: [...a.line, ...b.line, m], place: into, board: after };
   };
 
-  /**
-   * The fold of `e` to make first: of those whose two values are on the board
-   * already, the one whose first operand is the biggest, the first in
-   * {@link played}'s order between equals. Any of them leaves a line one move
-   * shorter, so which one is the hint's choice to make.
-   */
-  const firstOf = (e: Expr & { kind: "fold" }) => {
-    let best: Expr & { kind: "fold" } = e;
-    let found = false;
-    const visit = (n: Expr): void => {
-      if (n.kind === "value") return;
-      visit(n.a);
-      visit(n.b);
-      if (n.a.kind !== "value" || n.b.kind !== "value") return;
-      if (!found || n.a.value > best.a.value) best = n;
-      found = true;
-    };
-    visit(e);
-    const { a, b } = best;
-    if (a.kind !== "value" || b.kind !== "value")
-      throw new Error("folds: a line with no fold of two values on the board");
-    return fold(base, best.move, a.place, b.place, best.value);
+  const firstOf = (e: FoldExpr) => {
+    const best = firstFold(e);
+    return fold(base, best.move, best.a.place, best.b.place, best.value);
   };
-
-  /** A board as the player sees it: the values on it, wherever they stand. */
-  const keyOf = (at: P): string =>
-    Array.from(at[how.layer].filter((v) => v !== 0))
-      .sort((x, y) => x - y)
-      .join(",");
 
   const expr = (): Expr | null => reachOf(base).expression(goal);
 
@@ -334,14 +381,7 @@ export function folder<
     // The rivals are the other ways to start: each move on the board that
     // leaves a different board, judged by whether the goal is then one move
     // nearer. The search is exhaustive, so each rival is settled.
-    const own = keyOf(after);
-    const starts = new Map<string, P>();
-    for (const r of rules.moves(base)) {
-      const board = rules.play(base, r);
-      const key = keyOf(board);
-      if (key !== own && !starts.has(key)) starts.set(key, board);
-    }
-    const rivals = [...starts.values()];
+    const rivals = rivalStarts(how.layer, rules, base, after);
     const { claim } = judgeRivals(rivals, rivals.length, (board, allowance) => {
       allowance.left--;
       return reachOf(board).fewest(goal) === left - 1 ? "finishes" : "lost";

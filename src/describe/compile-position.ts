@@ -485,6 +485,70 @@ function viewNamesOf(
 const tableType = (n: number): string =>
   n === 0 ? "number" : `readonly ${n === 1 ? "number" : `(${tableType(n - 1)})`}[]`;
 
+/** A position has a layer, and its space has what its layers and tiles are over. */
+function checkPlanningSpace(
+  game: string,
+  d: PlanningJson,
+  layers: readonly string[],
+): void {
+  if (layers.length === 0) throw new CompileError(`${game}: a position has a layer`);
+  if ((d.space.grid === undefined) === (d.space.cells === undefined))
+    throw new CompileError(`${game}: a space is a grid or cells, one of them`);
+  if (
+    d.space.tiles !== undefined &&
+    (d.space.cells === undefined || d.play === undefined)
+  )
+    throw new CompileError(`${game}: tiles lay out the cells of a list board`);
+  for (const [l, layer] of Object.entries(d.position))
+    if (layer.over === "faces" && d.space.faces === undefined)
+      throw new CompileError(`${game}: ${l} is over faces, which the space lacks`);
+}
+
+/** `views`, the definitions the game reads beside the rules, or nothing where
+ * it reads none. */
+function viewsBlock(
+  names: readonly string[],
+  views: readonly string[],
+  env: Env,
+): string[] {
+  if (names.length === 0) return [];
+  const text = views.join("\n");
+  const types = names.map((name) => {
+    const n = (env.defs.get(name)?.params.length ?? 1) - 1;
+    const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
+    return `  readonly ${name}: (p: Position${args}) => number[];`;
+  });
+  return [
+    "/** The definitions the game reads beside the rules, each giving the",
+    " * cells it holds of for values of its other parameters. */",
+    `export function views(${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt, ${param("variations", text)}: readonly string[]): {`,
+    ...types,
+    "} {",
+    "  return {",
+    ...views,
+    "  };",
+    "}",
+    "",
+  ];
+}
+
+const selectionBlocks = (selects: readonly string[]): string[] =>
+  selects.flatMap((name) => [
+    "/** The cells a press on `s` selects. */",
+    `export const selection = (p: Position, sp: GridSpace, cl: Dealt, variations: readonly string[], s: number): readonly number[] => views(sp, cl, variations).${name}(p, s);`,
+    "",
+  ]);
+
+/** What a planning game's module imports from the runtime. */
+const runtimeImports = (
+  pointed: readonly string[],
+  used: ReadonlySet<string>,
+): string[] => [
+  ...(pointed.length === 0 ? [] : ["type CalloutMarks"]),
+  "type GridSpace",
+  ...[...used].sort(),
+];
+
 /** A planning game's rules, as a module. */
 export function compilePlanning(
   json: PlanningJson,
@@ -497,20 +561,8 @@ export function compilePlanning(
   const applied = planningWith(json, Object.keys(json.variations ?? {}));
   const d = applied.json;
   const layers = Object.keys(d.position);
-  if (layers.length === 0)
-    throw new CompileError(`${json.game}: a position has a layer`);
+  checkPlanningSpace(json.game, d, layers);
   const used = new Set<string>();
-  const grid = d.space.grid ?? null;
-  if ((grid === null) === (d.space.cells === undefined))
-    throw new CompileError(`${json.game}: a space is a grid or cells, one of them`);
-  if (
-    d.space.tiles !== undefined &&
-    (d.space.cells === undefined || d.play === undefined)
-  )
-    throw new CompileError(`${json.game}: tiles lay out the cells of a list board`);
-  for (const [l, layer] of Object.entries(d.position))
-    if (layer.over === "faces" && d.space.faces === undefined)
-      throw new CompileError(`${json.game}: ${l} is over faces, which the space lacks`);
   const env = planningEnv(json, d, used);
   const moves = applied.moves.map((m) => compileMove(m, layers, json.game, env));
   const finished = formulas("finished", applied.finish, "all", json.game, env);
@@ -530,7 +582,6 @@ export function compilePlanning(
   const selects = pressSelections(json, env);
   const viewNames = viewNamesOf(json, d, selects);
   const views = viewFunctions(viewNames, json.game, env);
-  const viewText = views.join("\n");
   const pointed = calloutsBlock(
     json,
     env,
@@ -550,11 +601,6 @@ export function compilePlanning(
   ];
   const weighed = positionWeighsBlock(d, moves, env);
   const bounded = [...valueBoundsBlock(applied, env), ...waveSourceBlock(applied, env)];
-  const viewTypes = viewNames.map((name) => {
-    const n = (env.defs.get(name)?.params.length ?? 1) - 1;
-    const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
-    return `  readonly ${name}: (p: Position${args}) => number[];`;
-  });
   // A lost position has no moves: it can only be undone.
   const loses = (d.lose ?? []).length > 0;
   const ids = applied.deadEnds.map((c) => JSON.stringify(c.id));
@@ -564,11 +610,7 @@ export function compilePlanning(
     loses,
     called: pointed.length > 0,
   });
-  const runtimeNames = [
-    ...(pointed.length === 0 ? [] : ["type CalloutMarks"]),
-    "type GridSpace",
-    ...[...used].sort(),
-  ];
+  const runtimeNames = runtimeImports(pointed, used);
   return `${[
     HEADER(source),
     "",
@@ -584,25 +626,8 @@ export function compilePlanning(
     ...dealing,
     ...bounded,
     ...claimsText(ids, claims, witnesses),
-    ...(viewNames.length === 0
-      ? []
-      : [
-          "/** The definitions the game reads beside the rules, each giving the",
-          " * cells it holds of for values of its other parameters. */",
-          `export function views(${param("sp", viewText)}: GridSpace, ${param("cl", viewText)}: Dealt, ${param("variations", viewText)}: readonly string[]): {`,
-          ...viewTypes,
-          "} {",
-          "  return {",
-          ...views,
-          "  };",
-          "}",
-          "",
-        ]),
-    ...selects.flatMap((name) => [
-      "/** The cells a press on `s` selects. */",
-      `export const selection = (p: Position, sp: GridSpace, cl: Dealt, variations: readonly string[], s: number): readonly number[] => views(sp, cl, variations).${name}(p, s);`,
-      "",
-    ]),
+    ...viewsBlock(viewNames, views, env),
+    ...selectionBlocks(selects),
     ...pointed,
     ...positionPlayBlock(json, d, moves, settings, turning),
     ...weighed,

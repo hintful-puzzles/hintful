@@ -372,6 +372,86 @@ function markOutlinedSides<C extends Clues<C>>(
   }
 }
 
+/** The edges `all` a step asks for, those that are a square's mark
+ * (`play.squares`) apart, each ringed as its square. */
+function splitAsked<P extends Point & { value: number }>(w: number, all: readonly P[]) {
+  return {
+    askedSquares: all.flatMap((e) =>
+      squareAtPoint(w, e) < 0
+        ? []
+        : [{ x: (e.x - 1) / 2, y: (e.y - 1) / 2, value: e.value }],
+    ),
+    asked: all.filter((e) => squareAtPoint(w, e) < 0),
+  };
+}
+
+/** Marks the links and the lone edges a step rings, on the tiles at both
+ * their ends. */
+function markRungLinks(
+  w: number,
+  askedLinks: readonly FillLink[],
+  askedEdges: readonly Point[],
+  hintWord: Int32Array,
+): void {
+  const rung = [
+    ...askedLinks,
+    ...askedEdges.map((e) => {
+      const ends = squaresOfEdge(e);
+      return { cell: ends[0].y * w + ends[0].x, to: ends[1].y * w + ends[1].x };
+    }),
+  ];
+  for (const l of rung) {
+    const d = dirTo(w, l.cell, l.to);
+    hintWord[l.cell] |= 1 << (HINT_LINK_SHIFT + d);
+    hintWord[l.to] |= 1 << (HINT_LINK_SHIFT + ((d + 2) % 4));
+  }
+}
+
+/** How a step's marks `marks` are drawn over the cells: its rings round
+ * `targets`, those of one rectangle of `regions` joined. */
+function hintMarkStyle<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  lay: CellLayout,
+  ds: FillDrawState,
+  {
+    state,
+    ui,
+    shown,
+  }: { state: FillBoard<C>; ui: FillFrame<C>["ui"]; shown: FillBoard<C> },
+  step: {
+    marks: ReturnType<typeof stepMarks>;
+    targets: readonly MarkCell[];
+    regions: readonly { cells: readonly MarkCell[] }[];
+  },
+): HintMarkStyle {
+  const { w, h } = state;
+  const pictured = cx.pictured(ui);
+  // A ring round a raised value goes round its top, where its numeral is.
+  const ringedAt = new Set(step.targets.map((c) => c.y * w + c.x));
+  const regionOf = new Map(
+    step.regions.flatMap((r, k) => r.cells.map((c) => [c.y * w + c.x, k] as const)),
+  );
+  const joinTargets = (a: MarkCell, b: MarkCell) =>
+    regionOf.get(a.y * w + a.x) !== undefined &&
+    regionOf.get(a.y * w + a.x) === regionOf.get(b.y * w + b.x);
+  return {
+    band: (x, y) => {
+      const band = lay.markBand(ds.tileSize, [x, y, h], wallsAt(ds, state, x, y));
+      const v = shown.values[y * w + x];
+      return lay.f.threeD && v !== 0 && ringedAt.has(y * w + x)
+        ? { ...band, box: topFace(band.box, v, lay.f.top) }
+        : band;
+    },
+    // A ring keeps its cell's number inside it and its neighbors' outside;
+    // the line clues lie past any ring's reach.
+    text: (x, y) => cellText(cx, lay, state, ds, x, y, pictured),
+    words: step.marks,
+    evidenceColor: COL_HINT_OUTLINE,
+    ...lay.m.sides,
+    ...(step.regions.length === 0 ? {} : { joinTargets }),
+  };
+}
+
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
 export function hintPass<C extends Clues<C>>(
@@ -381,9 +461,7 @@ export function hintPass<C extends Clues<C>>(
   { state, hint, deadEnd, ui }: FillFrame<C>,
   shown: FillBoard<C>,
 ): HintPass {
-  const pictured = cx.pictured(ui);
   const { clueCells, linkClues } = cx;
-  const ts = ds.tileSize;
   const { w, h } = state;
   // A refusal over a dead end marks its cause as a step marks its premise.
   const marks = stepMarks(hint ?? deadEnd);
@@ -397,19 +475,10 @@ export function hintPass<C extends Clues<C>>(
   // A step that decides a rectangle of squares whole, every edge inside it
   // open and every side a wall, rings the rectangle, not edge by edge.
   const all = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
-  // A square asked for its mark (`play.squares`) is ringed as a square.
-  const askedSquares = all.flatMap((e) =>
-    squareAtPoint(w, e) < 0
-      ? []
-      : [{ x: (e.x - 1) / 2, y: (e.y - 1) / 2, value: e.value }],
-  );
-  const asked = all.filter((e) => squareAtPoint(w, e) < 0);
+  const { askedSquares, asked } = splitAsked(w, all);
   const regions = decidedRectangles(cx, shown, asked);
   const inRegion = new Set(regions.flatMap((r) => r.edges));
   const askedEdges = asked.filter((e) => !inRegion.has(e));
-  const regionOf = new Map(
-    regions.flatMap((r, k) => r.cells.map((c) => [c.y * w + c.x, k] as const)),
-  );
   const targets = byReading([
     ...marks.of("ring", CELL).filter(onGrid),
     ...regions.flatMap((r) => r.cells),
@@ -429,43 +498,19 @@ export function hintPass<C extends Clues<C>>(
   // A game without links has no step that rings one.
   const askedLinks = linkClues === null ? [] : marks.of("ring", LINK);
   const hintWord = new Int32Array(w * h);
-  const rung = [
-    ...askedLinks,
-    ...askedEdges.map((e) => {
-      const ends = squaresOfEdge(e);
-      return { cell: ends[0].y * w + ends[0].x, to: ends[1].y * w + ends[1].x };
-    }),
-  ];
-  for (const l of rung) {
-    const d = dirTo(w, l.cell, l.to);
-    hintWord[l.cell] |= 1 << (HINT_LINK_SHIFT + d);
-    hintWord[l.to] |= 1 << (HINT_LINK_SHIFT + ((d + 2) % 4));
-  }
+  markRungLinks(w, askedLinks, askedEdges, hintWord);
   if (named.length > 0) markNamedNumbers(cx, lay, state, named, hintWord);
-  // A ring round a raised value goes round its top, where its numeral is.
-  const ringedAt = new Set(targets.map((c) => c.y * w + c.x));
-  const markStyle: HintMarkStyle = {
-    band: (x, y) => {
-      const band = lay.markBand(ts, [x, y, h], wallsAt(ds, state, x, y));
-      const v = shown.values[y * w + x];
-      return lay.f.threeD && v !== 0 && ringedAt.has(y * w + x)
-        ? { ...band, box: topFace(band.box, v, lay.f.top) }
-        : band;
+  const markStyle = hintMarkStyle(
+    cx,
+    lay,
+    ds,
+    { state, ui, shown },
+    {
+      marks,
+      targets,
+      regions,
     },
-    // A ring keeps its cell's number inside it and its neighbors' outside;
-    // the line clues lie past any ring's reach.
-    text: (x, y) => cellText(cx, lay, state, ds, x, y, pictured),
-    words: marks,
-    evidenceColor: COL_HINT_OUTLINE,
-    ...lay.m.sides,
-    ...(regions.length === 0
-      ? {}
-      : {
-          joinTargets: (a: MarkCell, b: MarkCell) =>
-            regionOf.get(a.y * w + a.x) !== undefined &&
-            regionOf.get(a.y * w + a.x) === regionOf.get(b.y * w + b.x),
-        }),
-  };
+  );
   const outlines = new MarkOutlines(targets, area, markStyle);
   const ringed = new Set(targets.map((c) => c.y * w + c.x));
   const whole = (l: FillLink): boolean => ringed.has(l.cell) && ringed.has(l.to);

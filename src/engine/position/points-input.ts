@@ -91,6 +91,52 @@ export function snappedAt(
   };
 }
 
+/** The held point taken to pixel `(x, y)`. */
+function carry(
+  draw: PointsDraw["points"],
+  s: { readonly board: { readonly w: number } },
+  ui: PositionUi,
+  { tileSize }: { readonly tileSize: number },
+  x: number,
+  y: number,
+): void {
+  const extent = extentOf(s.board.w, draw.density);
+  const held = ui.points as PointsUi;
+  held.at =
+    ui.snap === true
+      ? snappedAt(extent, tileSize, s.board.w, x, y)
+      : droppedAt(extent, tileSize, x, y);
+}
+
+/** An arrow pressed: a held point stepped, or the cursor moved to another. */
+function arrow<P extends Layers, B>(
+  draw: PointsDraw["points"],
+  s: PositionState<P, B>,
+  ui: PositionUi,
+  ds: { readonly tileSize: number },
+  button: number,
+): UiUpdate | null {
+  const held = ui.points as PointsUi;
+  if (held.held >= 0) {
+    // A held point goes half a tile.
+    const step = Math.trunc(ds.tileSize / 2);
+    const [dx, dy] = DELTA[button];
+    const from = pixelOf(held.at, ds.tileSize);
+    carry(draw, s, ui, ds, from.x + dx * step, from.y + dy * step);
+    return UI_UPDATE;
+  }
+  // The nearest point within a quarter turn of the arrow's way.
+  const shown = held.cursor >= 0;
+  if (!shown) held.cursor = 0;
+  const best = nearestToward(pointsOf(s.position, draw.at), held.cursor, button);
+  if (best >= 0) {
+    held.cursor = best;
+    return UI_UPDATE;
+  }
+  // Nothing lies that way, and the press still showed a hidden cursor.
+  return shown ? null : UI_UPDATE;
+}
+
 /** The input of a game played by `gesture` on the board `draw` describes. */
 export function pointsInput<
   P extends Layers,
@@ -112,22 +158,6 @@ export function pointsInput<
       [at[2]]: to.d,
     }) as unknown as M;
 
-  /** The held point taken to pixel `(x, y)`. */
-  const carry = (
-    s: State,
-    ui: PositionUi,
-    { tileSize }: Ds,
-    x: number,
-    y: number,
-  ): void => {
-    const extent = extentOf(s.board.w, draw.density);
-    const held = ui.points as PointsUi;
-    held.at =
-      ui.snap === true
-        ? snappedAt(extent, tileSize, s.board.w, x, y)
-        : droppedAt(extent, tileSize, x, y);
-  };
-
   /** Puts the held point down, the cursor staying on it where `stay`. */
   const putDown = (ui: PositionUi, ds: Ds, to: Rational, stay: boolean): M => {
     const held = ui.points as PointsUi;
@@ -136,28 +166,6 @@ export function pointsInput<
     held.held = -1;
     held.dropped = (ds as unknown as PointsDrawState).last?.held === i;
     return put(i, to);
-  };
-
-  const arrow = (s: State, ui: PositionUi, ds: Ds, button: number) => {
-    const held = ui.points as PointsUi;
-    if (held.held >= 0) {
-      // A held point goes half a tile.
-      const step = Math.trunc(ds.tileSize / 2);
-      const [dx, dy] = DELTA[button];
-      const from = pixelOf(held.at, ds.tileSize);
-      carry(s, ui, ds, from.x + dx * step, from.y + dy * step);
-      return UI_UPDATE;
-    }
-    // The nearest point within a quarter turn of the arrow's way.
-    const shown = held.cursor >= 0;
-    if (!shown) held.cursor = 0;
-    const best = nearestToward(pointsIn(s), held.cursor, button);
-    if (best >= 0) {
-      held.cursor = best;
-      return UI_UPDATE;
-    }
-    // Nothing lies that way, and the press still showed a hidden cursor.
-    return shown ? null : UI_UPDATE;
   };
 
   return {
@@ -190,19 +198,19 @@ export function pointsInput<
         if (i < 0) return null;
         held.held = i;
         held.cursor = -1;
-        carry(s, ui, ds, x, y);
+        carry(draw, s, ui, ds, x, y);
         return UI_UPDATE;
       }
       if (button === LEFT_DRAG || button === LEFT_RELEASE) {
         if (held.held < 0) return null;
         if (button === LEFT_DRAG) {
-          carry(s, ui, ds, x, y);
+          carry(draw, s, ui, ds, x, y);
           return UI_UPDATE;
         }
         // A drop off the board lands where the frame holds it.
         return putDown(ui, ds, held.at, false);
       }
-      if (isCursorMove(button)) return arrow(s, ui, ds, button);
+      if (isCursorMove(button)) return arrow(draw, s, ui, ds, button);
       if (button === CURSOR_SELECT) {
         const to = selectAt(pointsIn(s), held, ds.tileSize);
         return to === null ? UI_UPDATE : putDown(ui, ds, to, true);

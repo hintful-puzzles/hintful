@@ -149,81 +149,41 @@ export function fillSetup<C extends Clues<C>>(
   const beneath = beneathSetup(module, { play, kinds, glyphs, pal, metrics });
   const readers = boardReaders(module, kinds);
   return {
-    opening,
+    ...kindFields(kinds),
+    ...markFields(marks),
+    ...beneath,
+    ...readers,
     module,
     play,
     previewed,
-    lineClues: kinds.lineClues,
-    lineLists: kinds.lineLists,
-    valueMargins: kinds.valueMargins,
-    margined: kinds.margined,
-    slotClues: kinds.slotClues,
-    slotted: kinds.slotted,
     labelStart: glyphs.labelStart,
     /** The board is drawn in the order the player gives its lines
      * (`order.ts`). */
     ordered: play.order === true,
-    walled,
-    inset: kinds.inset,
-    labeledBy: kinds.labeledBy,
-    partRules: kinds.partRules,
-    rules: kinds.rules,
-    numbers,
-    clueCells: kinds.clueCells,
-    partKinds: kinds.partKinds,
-    labeledOn: readers.labeledOn,
-    discKinds: kinds.discKinds,
-    discPlace,
-    disced,
-    centerKinds: kinds.centerKinds,
-    centered,
-    gapKinds: kinds.gapKinds,
-    gapped: kinds.gapped,
-    hexagon: kinds.hexagon,
-    typed: marks.typed,
     glyphOf: glyphs.glyphOf,
     glyphClues: glyphs.glyphClues,
-    notes: marks.notes,
     /** Whether a hint's step rings notes: one suggesting a row does. */
     ringsNotes: writesRows(module),
-    penciled: marks.penciled,
-    raises: marks.raises,
-    pictured: marks.pictured,
     features: glyphs.features,
-    linkClues: marks.linkClues,
-    aimClues: marks.aimClues,
-    aims: marks.aims,
-    onEdges: kinds.onEdges,
-    rimWall: kinds.rimWall,
     pal,
     metrics,
-    tallied: beneath.tallied,
     tallyCounts: tallyCounts<C>,
-    counted: beneath.counted,
-    listed: beneath.listed,
-    breachPlaces: beneath.breachPlaces,
-    banded: beneath.banded,
-    bandOf: beneath.bandOf,
-    bandGrid: beneath.bandGrid,
-    untalliedBeneath: beneath.untalliedBeneath,
-    beneathOf: beneath.beneathOf,
-    numberAt: readers.numberAt,
-    numberText: readers.numberText,
-    frameAt: readers.frameAt,
-    stones: kinds.stones,
-    stoneAt: readers.stoneAt,
-    numbered: kinds.numbered,
-    boxed: kinds.boxed,
-    darkBy: spelledLetters as (keyof C & string) | null,
-    lineWave: kinds.lineWave,
-    ends: kinds.ends,
-    marginValues: readers.marginValues,
-    marginSides: readers.marginSides,
-    labelParts: readers.labelParts,
     /** Each part clue's size, by tile size, walls and length
      * (`cell-text.ts`'s `labelText`). */
     labelSizes: new Map<string, number>(),
   };
+}
+
+/** What a setup passes on of its board's marks. */
+function markFields<C extends Clues<C>>(marks: ReturnType<typeof marksOf<C>>) {
+  const { typed, notes, penciled, raises, pictured, linkClues, aimClues, aims } = marks;
+  return { typed, notes, penciled, raises, pictured, linkClues, aimClues, aims };
+}
+
+/** What a setup passes on of its board's clue kinds. */
+function kindFields<C extends Clues<C>>(kinds: ClueKinds<C>) {
+  const { framed: _framed, spelledLetters, ...passed } = kinds;
+  return { ...passed, darkBy: spelledLetters as (keyof C & string) | null };
 }
 
 /** Which clue kinds a board draws, and where. */

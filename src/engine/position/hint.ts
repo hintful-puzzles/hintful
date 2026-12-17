@@ -224,6 +224,52 @@ interface Planner<S, M> {
   keepTrack?(made: PositionMove<M>, asked: PositionMove<M>, s: S): HintTrackVerdict;
 }
 
+/** The sorts of a step's marks that are not drawn as the game's cell, each
+ * with its kind; the sort whose marks are two cells each, where there is one;
+ * and the sorts that are places of their own, and no cell's. */
+function sortKinds<E>(
+  squareSorts: readonly string[],
+  draw: PositionDraw,
+  picking: object | null,
+) {
+  const as = (kind: unknown) => kind as MarkKind<E>;
+  // A jump is two cells, the piece's and the hole's, and a set of them is
+  // those in pairs. A push is two cells too, the piece's and the square it
+  // goes onto.
+  const jumpSort =
+    "discs" in draw
+      ? draw.discs.jumps
+      : "cells" in draw
+        ? draw.cells.pushes
+        : undefined;
+  const placeKinds =
+    "points" in draw
+      ? [["spot", as(SPOT)] as const, ["cleared", as(CROSSING)] as const]
+      : [];
+  const kinds: (readonly [string, MarkKind<E>])[] = [
+    ...squareSorts.map((sort) => [sort, as(SQUARE)] as const),
+    ...(jumpSort === undefined ? [] : [[jumpSort, as(JOURNEY)] as const]),
+    // A pick's button is marked by its move.
+    ...(picking === null ? [] : [[BUTTON.name, as(BUTTON)] as const]),
+    ...placeKinds,
+  ];
+  return { jumpSort, kinds, placed: new Set<string>(placeKinds.map(([s]) => s)) };
+}
+
+/** The mark that the path `ring` is on waits on the one on `on`. */
+function waitOf<P extends Layers, B>(
+  waiting: Waiting<PositionState<P, B>> | null,
+  s: PositionState<P, B>,
+  [from]: readonly number[],
+  on: number,
+): Wait {
+  const numbers = waiting === null ? [] : s.position[waiting.paths.paths];
+  const m = { wait: numbers[from], on: numbers[on] };
+  if (!m.wait || !m.on || m.wait === m.on)
+    throw new Error("position: a step marks a wait that is not between two paths");
+  return m;
+}
+
 /** The hint, Solve and `hasNoSolution` of the game `module` compiles, whose
  * marks are on what `draw` draws, and whose finished board is `finished`'s,
  * where it has one. */
@@ -804,37 +850,7 @@ export function positionHint<
     noun?: Noun,
   ) => {
     const { squareSorts = [] } = module;
-    const onSquares = squareSorts.map((sort) => [
-      sort,
-      SQUARE as MarkKind<unknown> as MarkKind<E>,
-    ]);
-    // A jump is two cells, the piece's and the hole's, and a set of them is
-    // those in pairs.
-    // A push is two cells too, the piece's and the square it goes onto.
-    const jumpSort =
-      "discs" in draw
-        ? draw.discs.jumps
-        : "cells" in draw
-          ? draw.cells.pushes
-          : undefined;
-    const jumpKinds =
-      jumpSort === undefined
-        ? []
-        : [[jumpSort, JOURNEY as MarkKind<unknown> as MarkKind<E>] as const];
-    // A pick's button is marked by its move.
-    const buttonKinds =
-      picking === null
-        ? []
-        : [[BUTTON.name, BUTTON as MarkKind<unknown> as MarkKind<E>] as const];
-    // A spot and a crossing are places of their own, and no point's.
-    const placeKinds =
-      "points" in draw
-        ? [
-            ["spot", SPOT as MarkKind<unknown> as MarkKind<E>] as const,
-            ["cleared", CROSSING as MarkKind<unknown> as MarkKind<E>] as const,
-          ]
-        : [];
-    const placed = new Set<string>(placeKinds.map(([sort]) => sort));
+    const { jumpSort, kinds, placed } = sortKinds<E>(squareSorts, draw, picking);
     const voice = module.voice<E>({
       kind,
       // A board of colors or of tubes says a value by the name of its color.
@@ -848,26 +864,10 @@ export function positionHint<
       // The compiler has a step mark this sort only where `follows` plans.
       ...("follows" in module.planner
         ? { kinds: { [WAIT.name]: WAIT as MarkKind<unknown> as MarkKind<E> } }
-        : onSquares.length + jumpKinds.length + buttonKinds.length + placeKinds.length >
-            0
-          ? {
-              kinds: Object.fromEntries([
-                ...onSquares,
-                ...jumpKinds,
-                ...buttonKinds,
-                ...placeKinds,
-              ]),
-            }
+        : kinds.length > 0
+          ? { kinds: Object.fromEntries(kinds) }
           : {}),
     });
-    /** The mark that the path `ring` is on waits on the one on `on`. */
-    const waitOf = (s: State, [from]: readonly number[], on: number): Wait => {
-      const numbers = waiting === null ? [] : s.position[waiting.paths.paths];
-      const m = { wait: numbers[from], on: numbers[on] };
-      if (!m.wait || !m.on || m.wait === m.on)
-        throw new Error("position: a step marks a wait that is not between two paths");
-      return m;
-    };
     return (s: State, step: R, said: Said): Sentence => {
       const at = (cells: readonly number[]): E[] => cells.map((c) => placeOf(s, c));
       /** Cells in pairs, each a mark of two: a jump's, or a push's. */
@@ -907,7 +907,7 @@ export function positionHint<
               sort === WAIT.name && "follows" in module.planner
                 ? // `kinds` draws these, and nothing else reads them.
                   (cells.map((c) =>
-                    waitOf(s, isCells(ring) ? ring : [], c),
+                    waitOf(waiting, s, isCells(ring) ? ring : [], c),
                   ) as unknown as E[])
                 : sort === jumpSort
                   ? pairs(cells)

@@ -491,107 +491,132 @@ export function tilingRender<C extends Clues<C>>(
     numbersLeft: (b) => faceClues(module, b).filter((c) => !c.met).length,
     keySwatch: () => null,
     redraw: (dr, ds, frame) => {
-      const { state: b, ui, flash, mistakes } = frame;
-      const g = gridOf(b);
-      const ts = ds.tileSize;
-      const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
-      const ends = (e: number): [Point, Point] => [
-        dot(g.edges[e].dot1),
-        dot(g.edges[e].dot2),
-      ];
-      const lined = (e: number): boolean => isLineValue(play, b.values[e]);
-
-      // The whole canvas as it was sized, which a trimmed patch falls short
-      // of. A board's size settings are among what it was dealt.
-      const sizes = b.dealt as unknown as Readonly<Record<string, number>>;
-      const canvas = {
-        x: 0,
-        y: 0,
-        ...canvasSize(deal, { w: b.w, h: b.h, diff: 0, sizes }, ts),
-      };
-      dr.drawRect(canvas, COL_BACKGROUND);
-
-      const wrongs = mistakesOn(mistakes);
-      const wrong = wrongs.edges;
-      const phases = edgePhases(g, liveErrors(rules, b), b.values, lined, wrong, flash);
-
-      // The run of lines under the pointer and the edge the keyboard is at,
-      // haloed under the edges so each edge's own color reads on top.
-      const cursor = ui.cursor.visible ? (ui.dotCursor ?? null) : null;
-      drawHalos(dr, g, ts, ui, ends, lined, cursor?.edge ?? -1);
-
-      const marks = stepMarks(frame.hint);
-      drawOutlines(dr, g, ts, marks);
-
-      // Every number the frame shows, which a ring and a pair's sign keep
-      // off.
-      const options: DrawTextOptions = glyphFont(Math.floor(ts / 2));
-      const numbers = faceClues(module, b).map((c) => {
-        const f = g.faces[c.face];
-        gridFindIncenter(f);
-        const at = tilingPoint(g, ts, f.ix, f.iy);
-        const text = clueDrawn(deal, c.kind, c.value);
-        return { ...c, at, text };
-      });
-      const texts: Rect[] = numbers.map((c) => textBox(c.at, options, c.text));
-
-      const on: Drawn = { g, sp: spaceOf(module, b), ts };
-      // The note a step places is drawn in its ring, off its move, where the
-      // words ring it; a pair's sign is placed along with the player's.
-      const move = frame.hint?.move;
-      const placing = move !== undefined && !("type" in move) ? move : null;
-      const placedSign = placing?.pair?.[1] ?? null;
-      const notes = drawFrameNotes(dr, on, b, {
-        marks,
-        wrongs,
-        placedSign,
-        texts,
-        canvas,
-      });
-      const { laid, keys, ringed, clearOfPair, ringedPair, pairColor } = notes;
-      drawNotePreviews(dr, on, ui, cursor);
-
-      for (const c of numbers)
-        dr.drawText(
-          c.at,
-          options,
-          c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE,
-          c.text,
-        );
-
-      drawPhases(dr, phases, ends, ts, ui.ruledOutShown !== false);
-
-      // Drawn whether or not ruled-out edges are shown: a mistake is never
-      // hidden by a preference.
-      for (const e of wrong)
-        if (b.values[e] !== 0 && !lined(e)) drawMistakenCross(dr, ...ends(e), ts);
-
-      // Over the edges, so what each ring holds reads on top of the edge's
-      // own line.
-      for (const { x: e, value } of marks.of("ring", ASKED_EDGE)) {
-        const line = isLineValue(play, value);
-        drawEdgeRing(dr, ...ends(e), line, ts, texts, canvas);
-      }
-
-      drawCornerRings(dr, on, marks, placing?.corner?.[1] ?? null, texts, canvas);
-      if (ringed >= 0)
-        drawPairRing(dr, on, laid[ringed], ringThickness(ts), clearOfPair, canvas);
-
-      // Over every edge and ring, so a sign is never crossed out.
-      laid.forEach((p, k) => {
-        if (keys[k] !== ringedPair)
-          dr.drawText(p.at, signOptions(ts), pairColor(k), p.sign);
-      });
-
-      drawDots(dr, g, ts, cursor, dot);
-      // Drawn each frame: the frame has just painted over it.
-      if (ui.pencilMode === true) {
-        const box = pencilIndicatorBox(canvas, ts);
-        drawPencilGlyph(dr, box.x, box.y, box.size, COL_PENCIL_BODY, COL_LINE);
-      }
-      dr.drawUpdate(canvas);
+      const scene = tilingScene(module, deal, play, dr, ds.tileSize, frame.state);
+      const under = drawUnderNotes(scene, frame, rules);
+      drawOverNotes(scene, frame, play, under);
+      dr.drawUpdate(scene.canvas);
     },
   };
+}
+
+/** What a frame of a board on a tiling is drawn on: its grid, its canvas and
+ * where its dots and edges lie there. */
+function tilingScene<C extends Clues<C>>(
+  module: FillRenderModule<C>,
+  deal: FillDeal,
+  play: FillPlay,
+  dr: GameDrawing,
+  ts: number,
+  b: FillBoard<C>,
+) {
+  const g = gridOf(b);
+  const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
+  // The whole canvas as it was sized, which a trimmed patch falls short of. A
+  // board's size settings are among what it was dealt.
+  const sizes = b.dealt as unknown as Readonly<Record<string, number>>;
+  const size = canvasSize(deal, { w: b.w, h: b.h, diff: 0, sizes }, ts);
+  return {
+    dr,
+    g,
+    ts,
+    dot,
+    ends: (e: number): [Point, Point] => [dot(g.edges[e].dot1), dot(g.edges[e].dot2)],
+    lined: (e: number): boolean => isLineValue(play, b.values[e]),
+    canvas: { x: 0, y: 0, ...size },
+    // Every number the frame shows, which a ring and a pair's sign keep off.
+    numbers: faceClues(module, b).map((c) => {
+      const f = g.faces[c.face];
+      gridFindIncenter(f);
+      const at = tilingPoint(g, ts, f.ix, f.iy);
+      return { ...c, at, text: clueDrawn(deal, c.kind, c.value) };
+    }),
+    on: { g, sp: spaceOf(module, b), ts } as Drawn,
+  };
+}
+
+type TilingScene = ReturnType<typeof tilingScene>;
+
+/** Draws the frame up to its notes: the canvas, the halos, the outlines and
+ * the notes. Returns what the rest of the frame is drawn by. */
+function drawUnderNotes<C extends Clues<C>>(
+  scene: TilingScene,
+  frame: FillFrame<C>,
+  rules: ReturnType<typeof rulesOf<C>>,
+) {
+  const { dr, g, ts, ends, lined, canvas } = scene;
+  const { state: b, ui, flash, mistakes } = frame;
+  dr.drawRect(canvas, COL_BACKGROUND);
+  const wrongs = mistakesOn(mistakes);
+  const phases = edgePhases(
+    g,
+    liveErrors(rules, b),
+    b.values,
+    lined,
+    wrongs.edges,
+    flash,
+  );
+  // The run of lines under the pointer and the edge the keyboard is at,
+  // haloed under the edges so each edge's own color reads on top.
+  const cursor = ui.cursor.visible ? (ui.dotCursor ?? null) : null;
+  drawHalos(dr, g, ts, ui, ends, lined, cursor?.edge ?? -1);
+  const marks = stepMarks(frame.hint);
+  drawOutlines(dr, g, ts, marks);
+  const options: DrawTextOptions = glyphFont(Math.floor(ts / 2));
+  const texts: Rect[] = scene.numbers.map((c) => textBox(c.at, options, c.text));
+  // The note a step places is drawn in its ring, off its move, where the
+  // words ring it; a pair's sign is placed along with the player's.
+  const move = frame.hint?.move;
+  const placing = move !== undefined && !("type" in move) ? move : null;
+  const notes = drawFrameNotes(dr, scene.on, b, {
+    marks,
+    wrongs,
+    placedSign: placing?.pair?.[1] ?? null,
+    texts,
+    canvas,
+  });
+  return { wrong: wrongs.edges, phases, cursor, marks, options, texts, placing, notes };
+}
+
+/** Draws the frame from its notes up: the numbers, the edges, the rings, the
+ * signs and the dots. */
+function drawOverNotes<C extends Clues<C>>(
+  scene: TilingScene,
+  frame: FillFrame<C>,
+  play: FillPlay,
+  under: ReturnType<typeof drawUnderNotes<C>>,
+): void {
+  const { dr, ts, ends, canvas, on } = scene;
+  const { state: b, ui } = frame;
+  const { cursor, marks, texts, placing } = under;
+  const { laid, keys, ringed, clearOfPair, ringedPair, pairColor } = under.notes;
+  drawNotePreviews(dr, on, ui, cursor);
+  for (const c of scene.numbers) {
+    const color = c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE;
+    dr.drawText(c.at, under.options, color, c.text);
+  }
+  drawPhases(dr, under.phases, ends, ts, ui.ruledOutShown !== false);
+  // Drawn whether or not ruled-out edges are shown: a mistake is never hidden
+  // by a preference.
+  for (const e of under.wrong)
+    if (b.values[e] !== 0 && !scene.lined(e)) drawMistakenCross(dr, ...ends(e), ts);
+  // Over the edges, so what each ring holds reads on top of the edge's own
+  // line.
+  for (const { x: e, value } of marks.of("ring", ASKED_EDGE))
+    drawEdgeRing(dr, ...ends(e), isLineValue(play, value), ts, texts, canvas);
+  drawCornerRings(dr, on, marks, placing?.corner?.[1] ?? null, texts, canvas);
+  if (ringed >= 0)
+    drawPairRing(dr, on, laid[ringed], ringThickness(ts), clearOfPair, canvas);
+  // Over every edge and ring, so a sign is never crossed out.
+  laid.forEach((p, k) => {
+    if (keys[k] !== ringedPair)
+      dr.drawText(p.at, signOptions(ts), pairColor(k), p.sign);
+  });
+  drawDots(dr, scene.g, ts, cursor, scene.dot);
+  // Drawn each frame: the frame has just painted over it.
+  if (ui.pencilMode === true) {
+    const box = pencilIndicatorBox(canvas, ts);
+    drawPencilGlyph(dr, box.x, box.y, box.size, COL_PENCIL_BODY, COL_LINE);
+  }
 }
 
 /** Each phase's edges in its color, in the order of {@link PHASES}; the

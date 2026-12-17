@@ -211,111 +211,139 @@ function incenterCandidates(
   edgeDot2: GridDot[],
   dots: GridDot[],
 ): Array<[number, number]> {
-  const nedges = edgeDot1.length;
+  switch (edgeDot1.length) {
+    case 3:
+      return equidistantFromThreeEdges(edgeDot1, edgeDot2);
+    case 2:
+      return equidistantFromTwoEdges(edgeDot1, edgeDot2, dots[0]);
+    case 1:
+      return equidistantFromOneEdge(edgeDot1[0], edgeDot2[0], dots);
+    default:
+      return circumcenter(dots);
+  }
+}
 
-  if (nedges === 3) {
-    // Three edges: purely linear. Each row says "the point (x,y) is at
-    // distance r from this edge", and we solve the three simultaneously for
-    // x, y and r — then discard r.
-    const matrix = new Array<number>(9);
-    const vector = new Array<number>(3);
-    for (let m = 0; m < 3; m++) {
-      const { x1, y1, dx, dy } = edgeVector(edgeDot1[m], edgeDot2[m]);
-      // ((x,y) - (x1,y1)) . (dy,-dx) = r |(dx,dy)|
-      //   =>  x dy - y dx - r |(dx,dy)| = x1 dy - y1 dx
-      matrix[3 * m + 0] = dy;
-      matrix[3 * m + 1] = -dx;
-      matrix[3 * m + 2] = -Math.sqrt(dx * dx + dy * dy);
-      vector[m] = x1 * dy - y1 * dx;
-    }
-    const solution = solve3x3Matrix(matrix, vector);
-    return solution ? [[solution[0], solution[1]]] : [];
+/** Purely linear. Each row says "the point (x,y) is at distance r from this
+ * edge", and we solve the three simultaneously for x, y and r — then discard
+ * r. */
+function equidistantFromThreeEdges(
+  edgeDot1: GridDot[],
+  edgeDot2: GridDot[],
+): Array<[number, number]> {
+  const matrix = new Array<number>(9);
+  const vector = new Array<number>(3);
+  for (let m = 0; m < 3; m++) {
+    const { x1, y1, dx, dy } = edgeVector(edgeDot1[m], edgeDot2[m]);
+    // ((x,y) - (x1,y1)) . (dy,-dx) = r |(dx,dy)|
+    //   =>  x dy - y dx - r |(dx,dy)| = x1 dy - y1 dx
+    matrix[3 * m + 0] = dy;
+    matrix[3 * m + 1] = -dx;
+    matrix[3 * m + 2] = -Math.sqrt(dx * dx + dy * dy);
+    vector[m] = x1 * dy - y1 * dx;
+  }
+  const solution = solve3x3Matrix(matrix, vector);
+  return solution ? [[solution[0], solution[1]]] : [];
+}
+
+/** A line's x, y and distance to an edge, each linear in its parameter t. */
+interface ParametricLine {
+  xt: [number, number];
+  yt: [number, number];
+  rt: [number, number];
+}
+
+/** The angle bisector of two edges. Being distance r from each of two lines
+ * gives two linear equations in x, y, r, and eliminating r between them leaves
+ * a single linear equation in x and y. */
+function angleBisector(edgeDot1: GridDot[], edgeDot2: GridDot[]): ParametricLine {
+  const eqs: number[][] = [];
+  for (let m = 0; m < 2; m++) {
+    const { x1, y1, dx, dy } = edgeVector(edgeDot1[m], edgeDot2[m]);
+    // a, b, c, d  with  ax + by + cr = d
+    eqs.push([dy, -dx, -Math.sqrt(dx * dx + dy * dy), x1 * dy - y1 * dx]);
   }
 
-  if (nedges === 2) {
-    // Two edges and a dot — a quadratic.
-    //
-    // Being distance r from each of two lines gives two linear equations in
-    // x, y, r. Eliminating r between them leaves a single linear equation in
-    // x and y: the angle bisector. Parametrize that line by t, which makes x,
-    // y and r all linear in t, and the circle equation
-    // (x-xd)^2 + (y-yd)^2 = r^2 becomes a quadratic in t.
-    const eqs: number[][] = [];
-    for (let m = 0; m < 2; m++) {
-      const { x1, y1, dx, dy } = edgeVector(edgeDot1[m], edgeDot2[m]);
-      // a, b, c, d  with  ax + by + cr = d
-      eqs.push([dy, -dx, -Math.sqrt(dx * dx + dy * dy), x1 * dy - y1 * dx]);
-    }
+  // Eliminate r: a, b, c with ax + by = c.
+  const eq = [
+    eqs[0][0] * eqs[1][2] - eqs[1][0] * eqs[0][2],
+    eqs[0][1] * eqs[1][2] - eqs[1][1] * eqs[0][2],
+    eqs[0][3] * eqs[1][2] - eqs[1][3] * eqs[0][2],
+  ];
 
-    // Eliminate r to get the angle bisector: a, b, c with ax + by = c.
-    const eq = [
-      eqs[0][0] * eqs[1][2] - eqs[1][0] * eqs[0][2],
-      eqs[0][1] * eqs[1][2] - eqs[1][1] * eqs[0][2],
-      eqs[0][3] * eqs[1][2] - eqs[1][3] * eqs[0][2],
-    ];
-
-    // Parametrize by whichever of x, y is better conditioned.
-    let xt: [number, number];
-    let yt: [number, number];
-    if (Math.abs(eq[0]) < Math.abs(eq[1])) {
-      xt = [1, 0]; // the parameter is x
-      yt = [-eq[0] / eq[1], eq[2] / eq[1]];
-    } else {
-      yt = [1, 0]; // the parameter is y
-      xt = [-eq[1] / eq[0], eq[2] / eq[0]];
-    }
-
-    // r, linear in t, read off the first edge's equation.
-    const rt: [number, number] = [
-      -(eqs[0][0] * xt[0] + eqs[0][1] * yt[0]) / eqs[0][2],
-      (eqs[0][3] - eqs[0][0] * xt[1] - eqs[0][1] * yt[1]) / eqs[0][2],
-    ];
-
-    // (x-xd)^2 + (y-yd)^2 - r^2 = 0, expanded as a t^2 + b t + c = 0.
-    const dx1 = xt[1] - dots[0].x;
-    const dy1 = yt[1] - dots[0].y;
-    const q: [number, number, number] = [
-      -rt[0] * rt[0] + xt[0] * xt[0] + yt[0] * yt[0],
-      -2 * rt[0] * rt[1] + 2 * xt[0] * dx1 + 2 * yt[0] * dy1,
-      -rt[1] * rt[1] + dx1 * dx1 + dy1 * dy1,
-    ];
-    return solveQuadraticPoints(q, xt, yt);
+  // Parametrize by whichever of x, y is better conditioned.
+  let xt: [number, number];
+  let yt: [number, number];
+  if (Math.abs(eq[0]) < Math.abs(eq[1])) {
+    xt = [1, 0]; // the parameter is x
+    yt = [-eq[0] / eq[1], eq[2] / eq[1]];
+  } else {
+    yt = [1, 0]; // the parameter is y
+    xt = [-eq[1] / eq[0], eq[2] / eq[0]];
   }
 
-  if (nedges === 1) {
-    // Two dots and an edge — another quadratic.
-    //
-    // The point must lie on the perpendicular bisector of the two dots, so
-    // parametrize that line by t; x, y and the distance to the edge are then
-    // all linear in t. Setting that distance equal to the radius of the circle
-    // through both dots (Pythagoras on half their separation) gives the
-    // quadratic.
-    const dxd = dots[1].x - dots[0].x;
-    const dyd = dots[1].y - dots[0].y;
-    const d = Math.sqrt(dxd * dxd + dyd * dyd);
-    // t is at standard scale (the direction vector is a unit normal), which
-    // is what lets `halfsep` below be used directly as a length.
-    const xt: [number, number] = [-dyd / d, (dots[0].x + dots[1].x) / 2];
-    const yt: [number, number] = [dxd / d, (dots[0].y + dots[1].y) / 2];
-    const halfsep = 0.5 * d;
+  // r, linear in t, read off the first edge's equation.
+  const rt: [number, number] = [
+    -(eqs[0][0] * xt[0] + eqs[0][1] * yt[0]) / eqs[0][2],
+    (eqs[0][3] - eqs[0][0] * xt[1] - eqs[0][1] * yt[1]) / eqs[0][2],
+  ];
+  return { xt, yt, rt };
+}
 
-    const e = edgeVector(edgeDot1[0], edgeDot2[0]);
-    const elen = Math.sqrt(e.dx * e.dx + e.dy * e.dy);
-    const rt: [number, number] = [
-      (xt[0] * e.dy - yt[0] * e.dx) / elen,
-      ((xt[1] - e.x1) * e.dy - (yt[1] - e.y1) * e.dx) / elen,
-    ];
+/** A quadratic: on the angle bisector x, y and r are all linear in t, so the
+ * circle equation (x-xd)^2 + (y-yd)^2 = r^2 is quadratic in it. */
+function equidistantFromTwoEdges(
+  edgeDot1: GridDot[],
+  edgeDot2: GridDot[],
+  dot: GridDot,
+): Array<[number, number]> {
+  const { xt, yt, rt } = angleBisector(edgeDot1, edgeDot2);
+  // (x-xd)^2 + (y-yd)^2 - r^2 = 0, expanded as a t^2 + b t + c = 0.
+  const dx1 = xt[1] - dot.x;
+  const dy1 = yt[1] - dot.y;
+  const q: [number, number, number] = [
+    -rt[0] * rt[0] + xt[0] * xt[0] + yt[0] * yt[0],
+    -2 * rt[0] * rt[1] + 2 * xt[0] * dx1 + 2 * yt[0] * dy1,
+    -rt[1] * rt[1] + dx1 * dx1 + dy1 * dy1,
+  ];
+  return solveQuadraticPoints(q, xt, yt);
+}
 
-    const q: [number, number, number] = [
-      rt[0] * rt[0] - 1,
-      2 * rt[0] * rt[1],
-      rt[1] * rt[1] - halfsep * halfsep,
-    ];
-    return solveQuadraticPoints(q, xt, yt);
-  }
+/** Another quadratic. The point must lie on the perpendicular bisector of the
+ * two dots, so parametrize that line by t; x, y and the distance to the edge
+ * are then all linear in t. Setting that distance equal to the radius of the
+ * circle through both dots (Pythagoras on half their separation) gives it. */
+function equidistantFromOneEdge(
+  edgeDot1: GridDot,
+  edgeDot2: GridDot,
+  dots: GridDot[],
+): Array<[number, number]> {
+  const dxd = dots[1].x - dots[0].x;
+  const dyd = dots[1].y - dots[0].y;
+  const d = Math.sqrt(dxd * dxd + dyd * dyd);
+  // t is at standard scale (the direction vector is a unit normal), which
+  // is what lets `halfsep` below be used directly as a length.
+  const xt: [number, number] = [-dyd / d, (dots[0].x + dots[1].x) / 2];
+  const yt: [number, number] = [dxd / d, (dots[0].y + dots[1].y) / 2];
+  const halfsep = 0.5 * d;
 
-  // Three dots: the circumcenter, where two perpendicular bisectors meet. Two
-  // bisectors suffice, so this is only a 2x2 system.
+  const e = edgeVector(edgeDot1, edgeDot2);
+  const elen = Math.sqrt(e.dx * e.dx + e.dy * e.dy);
+  const rt: [number, number] = [
+    (xt[0] * e.dy - yt[0] * e.dx) / elen,
+    ((xt[1] - e.x1) * e.dy - (yt[1] - e.y1) * e.dx) / elen,
+  ];
+
+  const q: [number, number, number] = [
+    rt[0] * rt[0] - 1,
+    2 * rt[0] * rt[1],
+    rt[1] * rt[1] - halfsep * halfsep,
+  ];
+  return solveQuadraticPoints(q, xt, yt);
+}
+
+/** Where two perpendicular bisectors of three dots meet. Two bisectors
+ * suffice, so this is only a 2x2 system. */
+function circumcenter(dots: GridDot[]): Array<[number, number]> {
   const matrix = new Array<number>(4);
   const vector = new Array<number>(2);
   for (let m = 0; m < 2; m++) {

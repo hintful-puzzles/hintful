@@ -471,6 +471,90 @@ function ownNumberAt<C>(at: StreamRead<C>, own: string, e: number): void {
   read.push(own, e, v);
 }
 
+/** A code's clue as it is encoded: the lists it is read from. */
+interface ListedCode {
+  readonly code: string;
+  readonly kind: string;
+  readonly value: number | null;
+  readonly unwritten: number | null;
+  readonly list: { readonly valueAt: ArrayLike<number> };
+  readonly followsKind: string | null;
+  readonly follows: { readonly valueAt: ArrayLike<number> } | null;
+}
+
+/** The code element `e` is written with, of the codes `here` that have a clue
+ * there, the element holding clues of `kinds`; `null` where none writes
+ * it. */
+function codeAt(
+  here: readonly ListedCode[],
+  kinds: ReadonlySet<string>,
+  e: number,
+  holds: (c: ListedCode) => boolean,
+): ListedCode | null {
+  // A code writes the element where every clue there is its kind's, of its
+  // value, or the kind that follows it, which where it is the value the code
+  // leaves unwritten is not written (Patches' `S` for a `?`).
+  const writes = (c: ListedCode): boolean => {
+    const value = c.list.valueAt[e];
+    if (value < 0 || (c.value !== null && c.value !== value)) return false;
+    if ([...kinds].some((k) => k !== c.kind && k !== c.followsKind)) return false;
+    return c.follows === null || c.unwritten === null || c.follows.valueAt[e] >= 0;
+  };
+  return (
+    here.find((c) => c.value !== null && holds(c) && writes(c)) ??
+    here.find((c) => holds(c) && writes(c)) ??
+    null
+  );
+}
+
+/** What element `e` is written as, apart from a mark before it; `null` where
+ * it holds no clue. */
+function clueWriter(
+  seg: StreamSegment,
+  text: NumberText,
+  lists: {
+    readonly own: { readonly valueAt: ArrayLike<number> } | null;
+    readonly read: readonly ListedCode[];
+    readonly numbers: readonly (readonly [number, { valueAt: ArrayLike<number> }])[];
+  },
+): (e: number) => { s: string; number: boolean } | null {
+  return (e) => {
+    const v = lists.own?.valueAt[e] ?? -1;
+    const here = lists.read.filter((c) => c.list.valueAt[e] >= 0);
+    const kinds = new Set(here.map((c) => c.kind));
+    if (v >= 0 && seg.digits !== undefined) kinds.add(seg.digits);
+    // Where the element holds the segment's own number, a code is written
+    // only if it writes that number too (Patches' `S3`); else the number
+    // alone is, the other kinds there following from it (Light Up's
+    // numbered wall).
+    const code = codeAt(
+      here,
+      kinds,
+      e,
+      (c) => v < 0 || c.kind === seg.digits || c.followsKind === seg.digits,
+    );
+    if (code !== null) return { s: codeText(code, e), number: false };
+    if (v >= 0) return { s: text.write(v), number: true };
+    if (kinds.size > 1) throw new Error(`id: element ${e} holds ${kinds.size} clues`);
+    const n = lists.numbers.find(([, l]) => l.valueAt[e] >= 0)?.[0];
+    if (n !== undefined) return { s: String(n), number: true };
+    if (here.length === 0) return null;
+    throw new Error(`id: no code writes ${here[0].kind} ${here[0].list.valueAt[e]}`);
+  };
+}
+
+/** Code `code` as it writes element `e`: itself, its clue's value where the
+ * code holds none, and the clue that follows it where that is written. */
+function codeText(code: ListedCode, e: number): string {
+  const value = code.list.valueAt[e];
+  const after = code.follows?.valueAt[e] ?? -1;
+  return (
+    code.code +
+    (code.value === null ? String(value) : "") +
+    (after >= 0 && after !== code.unwritten ? String(after) : "")
+  );
+}
+
 export const stream: SegmentKind<StreamSegment> = {
   encode(seg, { deal, sp, dealt, listOf, glyphs }) {
     const u = placeOf(deal, seg);
@@ -512,49 +596,7 @@ export const stream: SegmentKind<StreamSegment> = {
       numbers.every(([, l]) => l.at.length === 0)
     )
       return "";
-    /** What element `e` is written as, apart from a mark before it; `null`
-     * where it holds no clue. */
-    const clueAt = (e: number): { s: string; number: boolean } | null => {
-      const v = own?.valueAt[e] ?? -1;
-      const here = read.filter((c) => c.list.valueAt[e] >= 0);
-      const kinds = new Set(here.map((c) => c.kind));
-      if (v >= 0 && seg.digits !== undefined) kinds.add(seg.digits);
-      // A code writes the element where every clue there is its kind's, of
-      // its value, or the kind that follows it, which where it is the value
-      // the code leaves unwritten is not written (Patches' `S` for a `?`).
-      const writes = (c: (typeof read)[number]): boolean => {
-        const value = c.list.valueAt[e];
-        if (value < 0 || (c.value !== null && c.value !== value)) return false;
-        if ([...kinds].some((k) => k !== c.kind && k !== c.followsKind)) return false;
-        return c.follows === null || c.unwritten === null || c.follows.valueAt[e] >= 0;
-      };
-      // Where the element holds the segment's own number, a code is written
-      // only if it writes that number too (Patches' `S3`); else the number
-      // alone is, the other kinds there following from it (Light Up's
-      // numbered wall).
-      const holds = (c: (typeof read)[number]): boolean =>
-        v < 0 || c.kind === seg.digits || c.followsKind === seg.digits;
-      const code =
-        here.find((c) => c.value !== null && holds(c) && writes(c)) ??
-        here.find((c) => holds(c) && writes(c));
-      if (code !== undefined) {
-        const value = code.list.valueAt[e];
-        const after = code.follows?.valueAt[e] ?? -1;
-        return {
-          s:
-            code.code +
-            (code.value === null ? String(value) : "") +
-            (after >= 0 && after !== code.unwritten ? String(after) : ""),
-          number: false,
-        };
-      }
-      if (v >= 0) return { s: text.write(v), number: true };
-      if (kinds.size > 1) throw new Error(`id: element ${e} holds ${kinds.size} clues`);
-      const n = numbers.find(([, l]) => l.valueAt[e] >= 0)?.[0];
-      if (n !== undefined) return { s: String(n), number: true };
-      if (here.length === 0) return null;
-      throw new Error(`id: no code writes ${here[0].kind} ${here[0].list.valueAt[e]}`);
-    };
+    const clueAt = clueWriter(seg, text, { own, read, numbers });
     // The unwritten kind's clues are the cells off the board.
     const hidden = u === "cells" ? unwrittenKind(deal) : null;
     const left = hidden === null ? null : listOf(hidden).valueAt;

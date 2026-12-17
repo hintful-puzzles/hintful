@@ -1,8 +1,7 @@
 ## Next
 
-Task 2.5: the length ratchet, from 120 toward 80 (2026-12-17: 44
-functions over 100, 125 over 80, none over 120; tests outside the rule),
-with new code held to 40 lines (design.md), then the
+Task 2.5: the length ratchet, from 100 toward 80 (2026-12-17: 81
+functions over 80, none over 100; tests outside the rule), then the
 parameter cap from 18 toward 6 (104 over 6 on 2026-12-16). Split to 80 or
 under the first time. A closure factory splits as a context record built
 once and module functions taking it; arguments past six go in a record.
@@ -15,7 +14,9 @@ many seeds, hashed; input or render, `interpretMove` results and hashed
 `RecordingDrawing` ops by `repaintDifferential`, plain and seeking a
 mistake, then Solve, undo and redo; a hint, each whole `HintStep`. Plant
 a change to see the check move. `positionHint` and `fillGame` are left
-to their changes (design.md). Run `node scripts/feedback-probe.mjs
+to their changes (design.md). A batch splits well as forks over
+disjoint directories, each in a detached worktree in the scratchpad,
+returning a patch. Run `node scripts/feedback-probe.mjs
 --verify` before committing.
 
 ## 1. The two new rules

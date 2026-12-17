@@ -189,21 +189,17 @@ export function tileWordsOf<C extends Clues<C>>(
   return tiles;
 }
 
-function tileWordsFrame<C extends Clues<C>>(
+/** Where the cursor is and which cells are highlighted as its. */
+function cursorWords<C extends Clues<C>>(
   cx: FillSetup<C>,
-  lay: CellLayout,
-  ds: FillDrawState,
-  frame: FillFrame<C>,
-  shown: FillBoard<C>,
-  words: TileWordInputs,
-): TileWordsFrame<C> {
-  const { state, prev, animTime, ui, flash, hint, mistakes } = frame;
-  const { w, h } = state;
+  ui: FillFrame<C>["ui"],
+  w: number,
+) {
   const cx0 = ui.cursor.visible ? ui.cursor.x : -1;
   const cy0 = ui.cursor.visible ? ui.cursor.y : -1;
+  const shape = cx.play.select ?? null;
   // A selection's every cell is highlighted as the cursor's, and so is the
   // line a header drag carries (`order.ts`).
-  const shape = cx.play.select ?? null;
   const selected = new Set([
     // A gathered selection shows whether or not the cursor does.
     ...(ui.cursor.visible
@@ -213,6 +209,57 @@ function tileWordsFrame<C extends Clues<C>>(
         : []),
     ...draggedCells(ui, w),
   ]);
+  return { cx0, cy0, shape, selected };
+}
+
+/** Packs into the draw state what a frame's tiles read across cells: its
+ * highlights, ties, joints and chains. Returns each cell's highlight. */
+function packFrame<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  ds: FillDrawState,
+  { ui, mistakes }: FillFrame<C>,
+  shown: FillBoard<C>,
+  words: TileWordInputs,
+): Uint8Array {
+  const highlit = highlightsOf(cx, shown, ui);
+  ds.highlit.clear();
+  highlit.forEach((k, i) => {
+    ds.highlit.add(i, k);
+  });
+  packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
+  packJoints(
+    cx,
+    ds.joints,
+    shown,
+    words.word,
+    (c) => cx.play.highlights?.[highlit[c] - 1]?.paint === "faded",
+  );
+  ds.chained.clear();
+  chainsOf(cx, shown)?.words.forEach((word, i) => {
+    ds.chained.add(i, word);
+  });
+  return highlit;
+}
+
+/** The order the win flash travels a board's drawn lines in. */
+function waveOrder<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  shown: FillBoard<C>,
+): Int32Array | null {
+  return cx.numbered === null ? loopOrder(cx, shown) : chainOrder(cx, shown);
+}
+
+function tileWordsFrame<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  lay: CellLayout,
+  ds: FillDrawState,
+  frame: FillFrame<C>,
+  shown: FillBoard<C>,
+  words: TileWordInputs,
+): TileWordsFrame<C> {
+  const { state, prev, animTime, ui, flash, hint } = frame;
+  const { w, h } = state;
+  const { cx0, cy0, shape, selected } = cursorWords(cx, ui, w);
   // Where the lines are drawn the cursor walks the squares, on any other
   // answer on the edges the half grid (`edge-target.ts`).
   const halfGrid = cx.onEdges && cx.play.trace === undefined;
@@ -246,36 +293,14 @@ function tileWordsFrame<C extends Clues<C>>(
     cx.play.lifted === undefined
       ? null
       : listOf(shown.dealt, cx.play.lifted as keyof C);
-  const highlit = highlightsOf(cx, shown, ui);
-  ds.highlit.clear();
-  highlit.forEach((k, i) => {
-    ds.highlit.add(i, k);
-  });
-  packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
-  packJoints(
-    cx,
-    ds.joints,
-    shown,
-    words.word,
-    (c) => cx.play.highlights?.[highlit[c] - 1]?.paint === "faded",
-  );
+  const highlit = packFrame(cx, ds, frame, shown, words);
   const along = alongOf(cx, shown, ui, hint !== undefined);
   const labels = labelsOf(cx, state);
   const balls = ballsOf(cx, shown, emptyIn(cx, shown));
   const pictured = cx.pictured(ui) ? PICTURED : 0;
   // The positions round a loop or along numbered lines, which the win flash
   // travels in place of the sweep.
-  const around =
-    flash.winning && cx.lineWave
-      ? cx.numbered === null
-        ? loopOrder(cx, shown)
-        : chainOrder(cx, shown)
-      : null;
-  const chains = chainsOf(cx, shown);
-  ds.chained.clear();
-  chains?.words.forEach((word, i) => {
-    ds.chained.add(i, word);
-  });
+  const around = flash.winning && cx.lineWave ? waveOrder(cx, shown) : null;
   // On a board of features the cursor is on a slot.
   const slotted = cx.features !== null;
   return {

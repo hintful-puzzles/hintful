@@ -380,35 +380,14 @@ type PartsInput<P extends Layers, M, B> = Pick<
   "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
 > & { newUi(s: PositionState<P, B>): PositionUi; prefs?: GamePref<PositionUi>[] };
 
-/** The parts of a planning game that need no deal and no planner. A board of
- * paths has its Solve here, since its moves alone give the line, and so has
- * one whose Solve places it as `finished` has it. */
-export function positionParts<P extends Layers, M extends Named, B, D extends string>(
-  id: string,
+/** What the parts of `module`'s game read, on `on`. */
+function partsCx<P extends Layers, M extends Named, B, D extends string>(
   module: PlayedPosition<P, M, B, D>,
-  on = playOf(id, module),
-  finished = statedFinish(module, on.spaceOf),
-) {
-  const { play } = module;
-  const { rulesOf, executeMove, status } = on;
-  type State = PositionState<P, B>;
-  const { paramsOf, ...params } = positionParams(play, roomOf(module));
-  const titles = new Map(
-    play.boards.flatMap((b) =>
-      b.named === undefined
-        ? []
-        : [
-            [
-              params.encodeParams(paramsOf(b), true),
-              // A list has no sides to name.
-              isList(play.size) ? b.named : `${b.w}x${b.h} ${b.named}`,
-            ],
-          ],
-    ),
-  );
+  on: PartsCx<P, M, B, D>["on"],
+): PartsCx<P, M, B, D> {
+  const { play, selection: selectionOf } = module;
   const { gesture } = play;
-  const { selection: selectionOf } = module;
-  const cx: PartsCx<P, M, B, D> = {
+  return {
     module,
     play,
     on,
@@ -427,6 +406,53 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
     picking: "picks" in gesture ? gesture : null,
     paths: pathsOf(play),
   };
+}
+
+/** The boards `play` offers, each under its name where it has one. */
+function menuOf(
+  play: {
+    readonly boards: readonly PositionPreset[];
+    readonly size: PositionParams["size"];
+  },
+  paramsOf: (b: PositionPreset) => BoardParams,
+  encode: (p: BoardParams, full: boolean) => string,
+) {
+  const titles = new Map(
+    play.boards.flatMap((b) =>
+      b.named === undefined
+        ? []
+        : [
+            [
+              encode(paramsOf(b), true),
+              // A list has no sides to name.
+              isList(play.size) ? b.named : `${b.w}x${b.h} ${b.named}`,
+            ],
+          ],
+    ),
+  );
+  return {
+    boards: play.boards.map(paramsOf),
+    ...(titles.size === 0
+      ? {}
+      : { title: (p: BoardParams) => titles.get(encode(p, true)) ?? null }),
+  };
+}
+
+/** The parts of a planning game that need no deal and no planner. A board of
+ * paths has its Solve here, since its moves alone give the line, and so has
+ * one whose Solve places it as `finished` has it. */
+export function positionParts<P extends Layers, M extends Named, B, D extends string>(
+  id: string,
+  module: PlayedPosition<P, M, B, D>,
+  on = playOf(id, module),
+  finished = statedFinish(module, on.spaceOf),
+) {
+  const { play } = module;
+  const { rulesOf, executeMove, status } = on;
+  type State = PositionState<P, B>;
+  const { paramsOf, ...params } = positionParams(play, roomOf(module));
+  const { gesture } = play;
+  const cx = partsCx(module, on);
   const inset = borderOf(gesture);
   const turnedOn = turnedOnOf(play);
   const blocks =
@@ -442,14 +468,7 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
   return {
     id,
     ...params,
-    menu: {
-      boards: play.boards.map(paramsOf),
-      ...(titles.size === 0
-        ? {}
-        : {
-            title: (p: BoardParams) => titles.get(params.encodeParams(p, true)) ?? null,
-          }),
-    },
+    menu: menuOf(play, paramsOf, params.encodeParams),
     ...(unturned !== null || isList(play.size)
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),

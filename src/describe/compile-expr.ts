@@ -1430,6 +1430,79 @@ function totalCheck(
   };
 }
 
+/** Open the loop of a filling's depth-first search over the cells of `a`,
+ * each cell's value kept in `fv` and the value it is at in `st`. */
+function emitFillSearch(
+  n: {
+    readonly a: string;
+    readonly fv: string;
+    readonly last: string;
+    readonly st: string;
+    readonly e: string;
+    readonly d: string;
+    readonly i: string;
+    readonly mask: string;
+    readonly label: string;
+  },
+  checks: readonly ((o: Out) => void)[],
+  out: Out,
+): void {
+  const { a, fv, st, e, d, i } = n;
+  const r = Out.fresh("_r");
+  const once0 = Out.fresh("_o");
+  out.emit(`for (const ${e} of ${n.last}) ${fv}[${e}] = -1;`);
+  out.emit(`${n.last} = ${a};`);
+  out.emit(`let ${i} = 0;`);
+  out.emit(`${st}[0] = 0;`);
+  // The empty set has one filling, the empty one.
+  out.emit(`let ${once0} = ${a}.length === 0;`);
+  out.open("for (;;) {");
+  out.open(`if (${a}.length === 0) {`);
+  out.emit(`if (!${once0}) break;`);
+  out.emit(`${once0} = false;`);
+  out.close();
+  out.open(`while (${a}.length > 0 && ${i} >= 0) {`);
+  out.emit(`const ${e} = ${a}[${i}];`);
+  out.emit(`if (${st}[${i}] > 0) ${fv}[${e}] = -1;`);
+  out.emit(`let ${r} = ${n.mask} & ~((2 << ${st}[${i}]) - 1);`);
+  out.emit(`let ${d} = 0;`);
+  out.open(`${n.label}for (; ${r} !== 0; ${r} &= ${r} - 1) {`);
+  out.emit(`${d} = 31 - Math.clz32(${r} & -${r});`);
+  // The value is the cell's while it is checked, for a pair to read; a value
+  // passed over is replaced before any check reads the cell again.
+  out.emit(`${fv}[${e}] = ${d};`);
+  for (const check of checks) check(out);
+  out.emit("break;");
+  out.close();
+  emitFillStep(n, r, out);
+}
+
+/** The end of a filling's loop: back a cell where no value is left, and on to
+ * the next where one is. */
+function emitFillStep(
+  n: {
+    readonly a: string;
+    readonly st: string;
+    readonly d: string;
+    readonly i: string;
+  },
+  r: string,
+  out: Out,
+): void {
+  const { a, st, d, i } = n;
+  out.open(`if (${r} === 0) {`);
+  out.emit(`${st}[${i}] = 0;`);
+  out.emit(`${i}--;`);
+  out.emit("continue;");
+  out.close();
+  out.emit(`${st}[${i}] = ${d};`);
+  out.emit(`if (${i} === ${a}.length - 1) break;`);
+  out.emit(`${i}++;`);
+  out.emit(`${st}[${i}] = 0;`);
+  out.close();
+  out.emit(`if (${i} < 0) break;`);
+}
+
 /**
  * Open the depth-first enumeration of a filling `fill f of S [from cand]`:
  * each element of `S` in order takes each of its values ascending, and the
@@ -1519,43 +1592,11 @@ function fillLoop(
           (s) => `(1 << ${s.value})`,
           env.memo ? candOf(e, env) : marksRead("cand", e, env),
         );
-  const r = Out.fresh("_r");
-  const once0 = Out.fresh("_o");
-  out.emit(`for (const ${e} of ${last}) ${fv}[${e}] = -1;`);
-  out.emit(`${last} = ${a};`);
-  out.emit(`let ${i} = 0;`);
-  out.emit(`${st}[0] = 0;`);
-  // The empty set has one filling, the empty one.
-  out.emit(`let ${once0} = ${a}.length === 0;`);
-  out.open("for (;;) {");
-  out.open(`if (${a}.length === 0) {`);
-  out.emit(`if (!${once0}) break;`);
-  out.emit(`${once0} = false;`);
-  out.close();
-  out.open(`while (${a}.length > 0 && ${i} >= 0) {`);
-  out.emit(`const ${e} = ${a}[${i}];`);
-  out.emit(`if (${st}[${i}] > 0) ${fv}[${e}] = -1;`);
-  out.emit(`let ${r} = ${mask} & ~((2 << ${st}[${i}]) - 1);`);
-  out.emit(`let ${d} = 0;`);
-  out.open(`${paired ? `${valueLoop}: ` : ""}for (; ${r} !== 0; ${r} &= ${r} - 1) {`);
-  out.emit(`${d} = 31 - Math.clz32(${r} & -${r});`);
-  // The value is the cell's while it is checked, for a pair to read; a value
-  // passed over is replaced before any check reads the cell again.
-  out.emit(`${fv}[${e}] = ${d};`);
-  for (const check of checks) check(out);
-  out.emit("break;");
-  out.close();
-  out.open(`if (${r} === 0) {`);
-  out.emit(`${st}[${i}] = 0;`);
-  out.emit(`${i}--;`);
-  out.emit("continue;");
-  out.close();
-  out.emit(`${st}[${i}] = ${d};`);
-  out.emit(`if (${i} === ${a}.length - 1) break;`);
-  out.emit(`${i}++;`);
-  out.emit(`${st}[${i}] = 0;`);
-  out.close();
-  out.emit(`if (${i} < 0) break;`);
+  emitFillSearch(
+    { a, fv, last, st, e, d, i, mask, label: paired ? `${valueLoop}: ` : "" },
+    checks,
+    out,
+  );
   return {
     code: fv,
     arr: a,

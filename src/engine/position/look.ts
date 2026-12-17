@@ -183,6 +183,67 @@ export function lookOf(
   };
 }
 
+function tilingLook(
+  draw: TilingDraw,
+  tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null,
+): PositionLook {
+  // The compiler holds a drawn tiling to a tiled board.
+  if (tiledOf === null) throw new Error("position: a tiling drawn, and no tiles");
+  return {
+    // The solid rolls across each side it crosses.
+    moveTime: (_, was, now, _dir, via) => tilingMoveTime(draw, was, now, via),
+    colors: tilingColors,
+    newDrawState: newPositionDrawState,
+    redraw: (dr, ds, frame) => redrawTiling(draw, tiledOf, dr, ds, frame),
+  };
+}
+
+function pointsLook(draw: PointsDraw, puts: PointsStepOf | null): PositionLook {
+  // The compiler holds a board of points to the gesture that puts them,
+  // whose move a step's marks are read off.
+  if (puts === null) throw new Error("position: points drawn, and none put");
+  return {
+    // A point glides; Solve's line of moves is slower.
+    moveTime: (_, _was, _now, _dir, via) =>
+      via.length > 0 ? POINTS_SOLVE_TIME : POINTS_MOVE_TIME,
+    paletteScheme: pointsScheme,
+    colors: pointsColors,
+    newDrawState: newPointsDrawState,
+    redraw: (dr, ds, frame) => redrawPoints(draw, puts, dr, ds, frame),
+  };
+}
+
+function networkLook(
+  draw: Extract<PositionDraw, { readonly network: unknown }>,
+  sliding: SlidingLines | null,
+  network: PoweredNetwork<never, never> | null,
+): PositionLook {
+  // The compiler holds a drawn network to both.
+  if (sliding === null || network === null)
+    throw new Error("position: a network drawn, and none that slides");
+  return {
+    moveTime: () => SLIDE_TIME,
+    colors: networkColors,
+    newDrawState: newTilesDrawState,
+    redraw: (dr, ds, frame) => redrawNetwork(draw, network, sliding, dr, ds, frame),
+  };
+}
+
+function cellsLook(
+  draw: CellsDraw,
+  rulesOn: RulesOn | null,
+  lost: (state: PositionState<Layers, unknown>) => boolean,
+): PositionLook {
+  const travelOf = traveling(draw, rulesOn);
+  return {
+    // The token travels from its square to its new one.
+    moveTime: (board, was, now, dir) => cellsMoveTime(travelOf, board, was, now, dir),
+    colors: cellsColors,
+    newDrawState: newCellsDrawState,
+    redraw: (dr, ds, frame) => redrawCells(draw, travelOf, lost, dr, ds, frame),
+  };
+}
+
 function drawnLook(
   draw: PositionDraw,
   sliding: SlidingLines | null,
@@ -195,42 +256,9 @@ function drawnLook(
   tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null,
   puts: PointsStepOf | null,
 ): PositionLook {
-  if ("tiling" in draw) {
-    // The compiler holds a drawn tiling to a tiled board.
-    if (tiledOf === null) throw new Error("position: a tiling drawn, and no tiles");
-    return {
-      // The solid rolls across each side it crosses.
-      moveTime: (_, was, now, _dir, via) => tilingMoveTime(draw, was, now, via),
-      colors: tilingColors,
-      newDrawState: newPositionDrawState,
-      redraw: (dr, ds, frame) => redrawTiling(draw, tiledOf, dr, ds, frame),
-    };
-  }
-  if ("points" in draw) {
-    // The compiler holds a board of points to the gesture that puts them,
-    // whose move a step's marks are read off.
-    if (puts === null) throw new Error("position: points drawn, and none put");
-    return {
-      // A point glides; Solve's line of moves is slower.
-      moveTime: (_, _was, _now, _dir, via) =>
-        via.length > 0 ? POINTS_SOLVE_TIME : POINTS_MOVE_TIME,
-      paletteScheme: pointsScheme,
-      colors: pointsColors,
-      newDrawState: newPointsDrawState,
-      redraw: (dr, ds, frame) => redrawPoints(draw, puts, dr, ds, frame),
-    };
-  }
-  if ("network" in draw) {
-    // The compiler holds a drawn network to both.
-    if (sliding === null || network === null)
-      throw new Error("position: a network drawn, and none that slides");
-    return {
-      moveTime: () => SLIDE_TIME,
-      colors: networkColors,
-      newDrawState: newTilesDrawState,
-      redraw: (dr, ds, frame) => redrawNetwork(draw, network, sliding, dr, ds, frame),
-    };
-  }
+  if ("tiling" in draw) return tilingLook(draw, tiledOf);
+  if ("points" in draw) return pointsLook(draw, puts);
+  if ("network" in draw) return networkLook(draw, sliding, network);
   if ("tiles" in draw && blocks !== null)
     return {
       moveTime: (board) => turnTime(sideOf(blocks, board)),
@@ -271,16 +299,7 @@ function drawnLook(
       newDrawState: newDiscsDrawState,
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
     };
-  if ("cells" in draw) {
-    const travelOf = traveling(draw, rulesOn);
-    return {
-      // The token travels from its square to its new one.
-      moveTime: (board, was, now, dir) => cellsMoveTime(travelOf, board, was, now, dir),
-      colors: cellsColors,
-      newDrawState: newCellsDrawState,
-      redraw: (dr, ds, frame) => redrawCells(draw, travelOf, lost, dr, ds, frame),
-    };
-  }
+  if ("cells" in draw) return cellsLook(draw, rulesOn, lost);
   if ("tubes" in draw)
     return {
       // A pour flies from its tube to the other.

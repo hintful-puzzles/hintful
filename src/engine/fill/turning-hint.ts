@@ -562,6 +562,63 @@ function tellStep<C>(
   record(f, step);
 }
 
+/** The ladder `ladder` with each idea, and a note after a lock, asked only
+ * once every one before it has nothing anywhere: the easiest reason first, as
+ * a player would look. */
+const easiestFirst = <E extends object>(ladder: readonly E[]) =>
+  ladder.map((e, i) => (i === 0 ? e : { ...e, asked: "last" as const }));
+
+const firedOf = (taken: Taken): Fired => spokenOf(taken).binding as unknown as Fired;
+
+/** The squares a firing reads: its own, and those across its sides. */
+function firingReads(g: ReturnType<typeof geometryOfBoard>, taken: Taken): number[] {
+  const { c } = firedOf(taken);
+  const out = [c];
+  for (const e of g.sp.cellEdges[c]) {
+    const a = g.sp.edgeEnds[2 * e];
+    out.push(a === c ? g.sp.edgeEnds[2 * e + 1] : a);
+  }
+  return out;
+}
+
+/** A square whose every side its neighbors settled gives the ladder nothing
+ * to place, so it is locked here, as the one way its known sides fit, under
+ * the reason `settled`. */
+function settledLocker<C>(telling: Telling<C>, settled: string): (c: number) => void {
+  const { f } = telling;
+  return (c) => {
+    if (f.locked[c] || DIRECTIONS.some((d) => f.get(c, d) === 0)) return;
+    const r = survey(f, c, "fit");
+    if (r.alive.length !== 1)
+      throw new Error(
+        `turning hint: square ${c} has every side known and ${r.alive.length} ways`,
+      );
+    tellStep(
+      telling,
+      { kind: "lock", at: c, wires: r.alive[0], because: r.ruledOut },
+      settled,
+    );
+  };
+}
+
+/** Tells firing `taken` as its step. The walk returns with the firing's sides
+ * on the marks; its sentence finds them open. */
+function tellFiring<C>(
+  telling: Telling<C>,
+  taken: Taken,
+  rungFor: (id: string) => Rung,
+): void {
+  const { f } = telling;
+  const fired = firedOf(taken);
+  const id = techniqueOf(taken);
+  const placed = new Set<number>();
+  for (let i = 0; i < taken.facts.length; i += 3)
+    if (taken.facts[i] === PLACE) placed.add(taken.facts[i + 1]);
+  f.before(placed, () =>
+    tellStep(telling, stepOf(f, fired, id, rungFor(id), taken.facts), id),
+  );
+}
+
 export function turningHint<C>(module: LadderedFillModule<C>) {
   const reasons = module.play?.turns?.reasons;
   if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
@@ -604,23 +661,8 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
     const g = geometryOfBoard(module, board);
     // The firings the walk takes, by their place in its graph.
     const firings: Fired[] = [];
-    const firedOf = (taken: Taken): Fired =>
-      spokenOf(taken).binding as unknown as Fired;
-    // The squares a firing reads: its own, and those across its sides.
-    const reads = (taken: Taken): number[] => {
-      const { c } = firedOf(taken);
-      const out = [c];
-      for (const e of g.sp.cellEdges[c]) {
-        const a = g.sp.edgeEnds[2 * e];
-        out.push(a === c ? g.sp.edgeEnds[2 * e + 1] : a);
-      }
-      return out;
-    };
-    // Each idea, and a note after a lock, only once every one before it has
-    // nothing anywhere: the easiest reason first, as a player would look.
-    const entries = ladder.map((e, i) =>
-      i === 0 ? e : { ...e, asked: "last" as const },
-    );
+    const reads = (taken: Taken): number[] => firingReads(g, taken);
+    const entries = easiestFirst(ladder);
     const walk = ladderWalk(m, entries, { [TIERS]: 0 }, reads, {
       ...(judging ? { aim: judging.aim } : {}),
     });
@@ -630,33 +672,15 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
     const tiles = Uint8Array.from(turnedOf(board).tiles);
     const steps: HintStep<FillMove, TurnedHighlights, string>[] = [];
     const telling: Telling<C> = { f, say, tiles, steps };
-    const say1 = (step: Step, id: string): void => tellStep(telling, step, id);
-    // A square whose every side its neighbors settled gives the ladder nothing
-    // to place, so it is locked here, as the one way its known sides fit.
-    const lockIfSettled = (c: number): void => {
-      if (f.locked[c] || DIRECTIONS.some((d) => f.get(c, d) === 0)) return;
-      const r = survey(f, c, "fit");
-      if (r.alive.length !== 1)
-        throw new Error(
-          `turning hint: square ${c} has every side known and ${r.alive.length} ways`,
-        );
-      say1({ kind: "lock", at: c, wires: r.alive[0], because: r.ruledOut }, settled);
-    };
+    const lockIfSettled = settledLocker(telling, settled);
     for (let c = 0; c < f.area; c++) lockIfSettled(c);
     while (!judging?.done(m)) {
       const known = walk.graph.facts.length;
       const from = steps.length;
       const taken = walk.next();
       if (taken === null || taken === "contradiction") break;
-      const fired = firedOf(taken);
-      const id = techniqueOf(taken);
-      firings.push(fired);
-      const placed = new Set<number>();
-      for (let i = 0; i < taken.facts.length; i += 3)
-        if (taken.facts[i] === PLACE) placed.add(taken.facts[i + 1]);
-      // The walk returns with the firing's sides on the marks; its sentence
-      // finds them open.
-      f.before(placed, () => say1(stepOf(f, fired, id, rungFor(id), taken.facts), id));
+      firings.push(firedOf(taken));
+      tellFiring(telling, taken, rungFor);
       // The squares it settled are locked as its steps: they are what it decided.
       for (const c of reads(taken)) lockIfSettled(c);
       judging?.took(walk.graph, known, taken.entry.name, steps.length > from);

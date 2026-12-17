@@ -199,28 +199,46 @@ class KiteEnum {
     const lastbut1 = this.lastIndex;
     this.lastIndex = this.currIndex;
     this.currIndex = (this.currIndex + 1) % KE_NKEEP;
+    if (!this.transition(lastbut1)) return false;
+    this.recent[this.currIndex] = KITE_STEPS[this.lastStep](
+      this.recent[this.lastIndex],
+    );
+    return true;
+  }
 
+  /** Takes the machine to its next state and sets the step there; `false`
+   * where the walk is over. */
+  private transition(lastbut1: number): boolean {
+    if (this.state < 1) return false;
+    if (this.state <= 5) return this.rightAndUp(lastbut1);
+    if (this.state <= 8) return this.leftBelowRowEnd();
+    if (this.state <= 11) return this.rightAlongLine(lastbut1);
+    return this.leftAboveRowEnd();
+  }
+
+  /** States 1–5: rightwards along a grid line, then up into the next row. */
+  private rightAndUp(lastbut1: number): boolean {
     switch (this.state) {
       case 1:
         this.lastStep = KiteStep.ForwardRight;
         this.state = 2;
-        break;
+        return true;
 
       case 2:
         if (this.x + 1 >= this.w) {
           this.lastStep = KiteStep.ForwardRight;
           this.state = 4;
-          break;
+          return true;
         }
         this.lastStep = KiteStep.Right;
         this.state = 3;
         this.x++;
-        break;
+        return true;
 
       case 3:
         this.lastStep = KiteStep.Right;
         this.state = 1;
-        break;
+        return true;
 
       // We have just moved up into a row below a grid line, but cannot produce
       // that row's rightmost tile — it is adjacent to nothing emitted so far.
@@ -228,16 +246,21 @@ class KiteEnum {
       case 4:
         this.lastStep = KiteStep.Left;
         this.state = 5;
-        break;
+        return true;
 
       // ...and now the third-rightmost, relative to the last *but one* tile
       // (state 2's, not state 4's).
-      case 5:
+      default:
         this.lastStep = KiteStep.Right;
         this.lastIndex = lastbut1;
         this.state = 6;
-        break;
+        return true;
+    }
+  }
 
+  /** States 6–8: leftwards, ending by moving on to the next grid line. */
+  private leftBelowRowEnd(): boolean {
+    switch (this.state) {
       case 6:
         if (this.x <= 0) {
           if (this.y + 1 >= this.h) {
@@ -247,51 +270,61 @@ class KiteEnum {
           this.lastStep = KiteStep.Right;
           this.state = 9;
           this.y++;
-          break;
+          return true;
         }
         this.lastStep = KiteStep.ForwardRight;
         this.state = 7;
         this.x--;
-        break;
+        return true;
 
       case 7:
         this.lastStep = KiteStep.Right;
         this.state = 8;
-        break;
+        return true;
 
-      case 8:
+      default:
         this.lastStep = KiteStep.Right;
         this.state = 6;
-        break;
+        return true;
+    }
+  }
 
+  /** States 9–11: rightwards, then the other row transition. */
+  private rightAlongLine(lastbut1: number): boolean {
+    switch (this.state) {
       case 9:
         this.lastStep = KiteStep.Right;
         this.state = 10;
-        break;
+        return true;
 
       case 10:
         this.lastStep = KiteStep.Right;
         this.state = 11;
-        break;
+        return true;
 
-      case 11:
+      default:
         if (this.x + 1 >= this.w) {
           // The other awkward row transition — but this one does generate the
           // new row's rightmost tile, so the following states stay simple.
           this.lastStep = KiteStep.ForwardRight;
           this.lastIndex = lastbut1;
           this.state = 12;
-          break;
+          return true;
         }
         this.lastStep = KiteStep.ForwardRight;
         this.state = 9;
         this.x++;
-        break;
+        return true;
+    }
+  }
 
+  /** States 12–14: leftwards, ending back at state 1 on the next grid line. */
+  private leftAboveRowEnd(): boolean {
+    switch (this.state) {
       case 12:
         this.lastStep = KiteStep.ForwardRight;
         this.state = 13;
-        break;
+        return true;
 
       case 13:
         if (this.x <= 0) {
@@ -302,26 +335,21 @@ class KiteEnum {
           this.lastStep = KiteStep.Left;
           this.state = 1;
           this.y++;
-          break;
+          return true;
         }
         this.lastStep = KiteStep.Right;
         this.state = 14;
         this.x--;
-        break;
+        return true;
 
       case 14:
         this.lastStep = KiteStep.Right;
         this.state = 12;
-        break;
+        return true;
 
       default:
         return false;
     }
-
-    this.recent[this.currIndex] = KITE_STEPS[this.lastStep](
-      this.recent[this.lastIndex],
-    );
-    return true;
   }
 }
 

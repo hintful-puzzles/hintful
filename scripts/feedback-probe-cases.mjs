@@ -518,7 +518,7 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
-        within: "plannedStages",
+        within: "generatorsOf",
         why: "a move back that does not undo its move is planned as its inverse",
         find: "both.src.some((s, c) => s !== c) || both.spin.some((t) => t !== 0)",
         replace: "false",
@@ -537,37 +537,37 @@ export const MODULES = [
         replace: "true",
       },
       {
-        within: "plannedStages",
+        within: "settling",
         why: "a run that leaves its stage's cell wrong says its piece lands",
-        find: "if (!settled[run.length][c]) return -1;",
+        find: "if (!settled[last][c]) return -1;",
         replace: "",
       },
       {
-        within: "plannedStages",
+        within: "toldRun",
         why: "the piece served is outlined where it stood before the run",
-        find: "ats.push(destOf(t, ats[ats.length - 1]))",
+        find: "ats.push(cx.effects[t].src.indexOf(ats[ats.length - 1]))",
         replace: "ats.push(ats[ats.length - 1])",
       },
       {
-        within: "plannedStages",
+        within: "toldRun",
         why: "a returning piece is striped where it ends, not where it stands",
-        find: ".map((c) => effects[t].src[c])",
+        find: ".map((c) => cx.effects[t].src[c])",
         replace: "",
       },
       {
-        within: "plannedStages",
+        within: "toldRun",
         why: "a lifted piece is striped a move late",
         find: "before.filter((c) => firstLift(c) === k + 1)",
         replace: "before.filter((c) => firstLift(c) === k + 2)",
       },
       {
-        within: "plannedStages",
+        within: "toldRun",
         why: "a run's second move is said as the start of another",
         find: "continues: k > 0,",
         replace: "continues: k > 1,",
       },
       {
-        within: "plannedStages",
+        within: "toldRun",
         why: "the move is said to be the back, and the back the move",
         find: "inverse: t % 2 === 1,",
         replace: "inverse: t % 2 === 0,",
@@ -936,10 +936,10 @@ export const MODULES = [
         replace: "      count: s.count + weight,",
       },
       {
-        within: "positionPlay",
+        within: "playPlacing",
         why: "a Solve that places the board is taken for the slide before it",
-        find: "count: s.count + 1,\n      carried: null,\n      slid: null,",
-        replace: "count: s.count + 1,\n      carried: null,",
+        find: "count: s.count + 1,\n    carried: null,\n    slid: null,",
+        replace: "count: s.count + 1,\n    carried: null,",
       },
       {
         within: "positionPlay",
@@ -1123,10 +1123,10 @@ export const MODULES = [
     module: "src/engine/position/game.ts",
     cases: [
       {
-        within: "positionParts",
+        within: "menuOf",
         why: "a board of another list's settings has a named board's title",
-        find: "titles.get(params.encodeParams(p, true))",
-        replace: "titles.get(params.encodeParams(play.boards.map(paramsOf)[0], true))",
+        find: "titles.get(encode(p, true))",
+        replace: "titles.get(encode(play.boards.map(paramsOf)[0], true))",
       },
       {
         within: "unturnedOf",
@@ -1740,19 +1740,19 @@ export const MODULES = [
     testedVia: "src/engine/position/hint.ts",
     cases: [
       {
-        within: "folder",
+        within: "firstFold",
         why: "the hint's first fold is the one on the smallest value, not the biggest",
         find: "if (!found || n.a.value > best.a.value) best = n;",
         replace: "if (!found || n.a.value < best.a.value) best = n;",
       },
       {
-        within: "folder",
+        within: "rivalStarts",
         why: "two starts that leave the same board are counted as two ways",
         find: "if (key !== own && !starts.has(key)) starts.set(key, board);",
         replace: "if (key !== own) starts.set(key + starts.size, board);",
       },
       {
-        within: "folder",
+        within: "foldOn",
         why: "a fold is taken to land its value on the place its first binder names",
         find: "const into = after[how.layer][s] === 0 ? t : s;",
         replace: "const into = s;",
@@ -1788,13 +1788,13 @@ export const MODULES = [
         replace: 'forced: lands === "down",',
       },
       {
-        within: "gatherer",
+        within: "landsPainted",
         why: "a roll with no roll from its square onto the goal is said to come round to it",
-        find: "    return lands;",
-        replace: "    return true;",
+        find: "  return lands;",
+        replace: "  return true;",
       },
       {
-        within: "gatherer",
+        within: "assertAgrees",
         why: "the planner refuses a compiled roll that allows other rolls",
         find: "if (theirs.join() !== ours.join())",
         replace: "if (false)",
@@ -1917,10 +1917,10 @@ export const MODULES = [
         replace: "y: inside.y + y * ts,",
       },
       {
-        within: "redrawTubes",
+        within: "dragFlight",
         why: "a run the pointer drags hangs from the pointer's corner, not its middle",
-        find: "const x = lifted.pointer.x - Math.floor(ts / 2);",
-        replace: "const x = lifted.pointer.x;",
+        find: "const x = pointer.x - Math.floor(ts / 2);",
+        replace: "const x = pointer.x;",
       },
       {
         within: "redrawTubes",
@@ -1935,7 +1935,7 @@ export const MODULES = [
         replace: "if (flight !== null) {",
       },
       {
-        within: "redrawTubes",
+        within: "pourFlight",
         why: "a pour lands its balls in the tube it left",
         find: "const toTop = slotRect(b, ts, landed * w + pour.to);",
         replace: "const toTop = slotRect(b, ts, landed * w + pour.from);",
@@ -1955,13 +1955,13 @@ export const MODULES = [
       {
         within: "aimInput",
         why: "letting go on the token sends it where the drag last pointed, not calls it off",
-        find: "return was < 0 ? UI_UPDATE : (sending(s, was) ?? UI_UPDATE);",
-        replace: "return sending(s, was < 0 ? 2 : was) ?? UI_UPDATE;",
+        find: "return was < 0 ? UI_UPDATE : (sending(cx, s, was) ?? UI_UPDATE);",
+        replace: "return sending(cx, s, was < 0 ? 2 : was) ?? UI_UPDATE;",
       },
       {
         within: "aimInput",
         why: "a drag toward a wall is aimed at it, so letting go makes no move but the arrow shows",
-        find: "return sending(s, octant) === null ? -1 : octant;",
+        find: "return sending(cx, s, octant) === null ? -1 : octant;",
         replace: "return octant;",
       },
       {
@@ -1977,16 +1977,16 @@ export const MODULES = [
         replace: "\n    },\n\n    /** The token's middle",
       },
       {
-        within: "aimInput",
+        within: "sending",
         why: "a key into a crate steps nowhere, where it should push it",
         find: "if (own !== undefined || otherwise === undefined) return own ?? null;",
         replace: "return own ?? null;",
       },
       {
-        within: "aimInput",
+        within: "sending",
         why: "a man boxed in by crates has no step, so no key finds him to push",
-        find: "const token = tokenOf(moves) ?? (otherwise === undefined ? null : drawnOf(s));",
-        replace: "const token = tokenOf(moves);",
+        find: "const token = tokenOf(cx, s) ?? (otherwise === undefined ? null : drawnOf(cx, s));",
+        replace: "const token = tokenOf(cx, s);",
       },
       {
         within: "keysBeside",
@@ -4726,7 +4726,7 @@ export const MODULES = [
         replace: "    return dealt();",
       },
       {
-        within: "onceEachDealt",
+        within: "valuesInParts",
         why: "a part's cells take one value each in the same order, so a part can hold a value twice",
         find: "const order = cells.map((_, j) => least + j);",
         replace: "const order = cells.map((_, j) => least + Math.min(j, 1));",
@@ -4738,7 +4738,7 @@ export const MODULES = [
         replace: "if (next.open.length > at.open.length + worse + 1000) {",
       },
       {
-        within: "onceEachDealt",
+        within: "sharedSwaps",
         why: "the swap that sets two groups apart takes a cell of the other part, not the one holding the value",
         find: "const from = part.find((c) => v[c] === v[holder]);",
         replace: "const from = part.find((c) => v[c] !== v[holder]);",
@@ -5530,16 +5530,16 @@ export const MODULES = [
         replace: "else if (false)",
       },
       {
-        within: "stream",
+        within: "codeText",
         why: "the value a code leaves unwritten is written after it (`S0`)",
-        find: '(after >= 0 && after !== code.unwritten ? String(after) : ""),',
-        replace: '(after >= 0 ? String(after) : ""),',
+        find: '(after >= 0 && after !== code.unwritten ? String(after) : "")',
+        replace: '(after >= 0 ? String(after) : "")',
       },
       {
-        within: "stream",
+        within: "clueWriter",
         why: "the segment's own number is written before a code that holds it, which drops the shape",
-        find: "v < 0 || c.kind === seg.digits || c.followsKind === seg.digits;",
-        replace: "v < 0;",
+        find: "(c) => v < 0 || c.kind === seg.digits || c.followsKind === seg.digits,",
+        replace: "(c) => v < 0,",
       },
     ],
   },
@@ -6232,7 +6232,7 @@ export const MODULES = [
         // the defect to plant is applying it to a game whose slides do not
         // compose, which is Netslide's ±1 move set and where a shortest path
         // really does slide one line twice running.
-        within: "bidirectionalPlan",
+        within: "redundantIn",
         why: "sliding the same line twice running is pruned, so any path needing a double slide is missed",
         find: "    return strict || m.delta === -prev.delta;",
         replace: "    return true;",
@@ -6344,10 +6344,10 @@ export const MODULES = [
         replace: "  return path;",
       },
       {
-        within: "bidirectionalPlan",
+        within: "joinPaths",
         why: "the bidirectional path's forward half is not reversed before its backward half is appended",
-        find: "    path.reverse();",
-        replace: "    void path;",
+        find: "  path.reverse();",
+        replace: "  void path;",
       },
       {
         // The one that actually happened, and the reason the deep search's
@@ -6914,7 +6914,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "fillMetrics",
+        within: "rimOf",
         why: "a board with numbers on its rim has no room round it",
         find: "const disc = (ts: number): number => (pointed ? Math.floor(ts / 3) + 1 : 0);",
         replace: "const disc = (_ts: number): number => 0;",
@@ -8047,9 +8047,9 @@ export const MODULES = [
         replace: "false",
       },
       {
-        within: "tilingRender",
+        within: "drawOverNotes",
         why: "a wrong ruled-out edge is left uncrossed",
-        find: "if (b.values[e] !== 0 && !lined(e))",
+        find: "if (b.values[e] !== 0 && !scene.lined(e))",
         replace: "if (false)",
       },
       {

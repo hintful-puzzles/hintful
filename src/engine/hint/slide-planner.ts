@@ -362,6 +362,81 @@ function grown(from: Int32Array, length: number): Int32Array {
   return to;
 }
 
+/** A packer wide enough for every value of both boards. */
+function packerFor(start: Int32Array, goal: Int32Array): BoardPacker {
+  let maxValue = 0;
+  for (let i = 0; i < start.length; i++)
+    maxValue = Math.max(maxValue, start[i], goal[i]);
+  return new BoardPacker(cellBits(maxValue), start.length);
+}
+
+/** The path start→goal through a board present on both sides: the forward
+ * parent chain (reversed), then the backward chain's moves read the other way
+ * round — read forward, a backward edge runs successor --inv(move)--> node. */
+function joinPaths(
+  moves: readonly SlideMove[],
+  fwd: PositionStore,
+  bwd: PositionStore,
+  meet: { fwd: number; bwd: number },
+): SlideMove[] {
+  const path: SlideMove[] = [];
+  for (let i = meet.fwd; i >= 0 && fwd.move[i] >= 0; i = fwd.parent[i])
+    path.push(moves[fwd.move[i]]);
+  path.reverse();
+  for (let i = meet.bwd; i >= 0 && bwd.move[i] >= 0; i = bwd.parent[i])
+    path.push(invert(moves[bwd.move[i]]));
+  return path;
+}
+
+/**
+ * Would this move, played after `prev`, only ever re-tread a board some other
+ * ordering already reaches?
+ *
+ * Slides of the *same axis* commute — sliding row 0 and then row 3 lands
+ * exactly where sliding row 3 and then row 0 does — so a plain breadth-first
+ * search generates every permutation of a run of row-slides and throws all but
+ * one away. Insisting that a run of same-axis moves goes in non-decreasing
+ * index order keeps exactly one representative of each, and loses nothing: any
+ * shortest path can be reordered into that form, because the moves it reorders
+ * commute. It is a large saving — this search is the expensive half of a hint —
+ * and it is what lets the budget reach far enough to cross an endgame with two
+ * tiles swapped.
+ *
+ * The same-line immediate undo goes too. A shortest path never contains one:
+ * it would be shorter without it.
+ *
+ * And where a game's slides of one line **compose** — Sixteen's do, Netslide's
+ * do not, and `sameLineMovesCompose` reads which off the move set — the
+ * ordering tightens from non-decreasing to strictly increasing, because two
+ * slides of one line inside a run would collapse into a single move and the
+ * path would not have been shortest. Worth about a third of the search, which
+ * is what makes the deep search below affordable.
+ *
+ * **Both halves of the search may prune this way**, even though the rule reads
+ * as a statement about a whole path. A run straddling the meet is split into
+ * a prefix the forward side sees and a suffix the backward side sees reversed;
+ * the run's moves all commute and now have distinct indices, so putting the
+ * smallest of them in the prefix (ascending) and the rest in the suffix
+ * (descending, which is ascending read backwards) is always possible. Neither
+ * side ever looks across the meet, so neither is constrained by the other.
+ */
+function redundantIn({
+  w,
+  h,
+  moves,
+}: SlidePuzzle): (prevMove: number, mi: number) => boolean {
+  const strict = sameLineMovesCompose(moves, w, h);
+  return (prevMove, mi) => {
+    if (prevMove < 0) return false;
+    const prev = moves[prevMove];
+    const m = moves[mi];
+    if (prev.axis !== m.axis) return false;
+    if (m.index < prev.index) return true;
+    if (m.index !== prev.index) return false;
+    return strict || m.delta === -prev.delta;
+  };
+}
+
 /**
  * Exact bidirectional BFS from the board to the finished one: expand level by
  * level from both ends, always growing the smaller frontier, until the two
@@ -384,55 +459,9 @@ function bidirectionalPlan(
   const { w, h, start, goal, moves } = p;
   const n = start.length;
 
-  /**
-   * Would this move, played after `prev`, only ever re-tread a board some other
-   * ordering already reaches?
-   *
-   * Slides of the *same axis* commute — sliding row 0 and then row 3 lands
-   * exactly where sliding row 3 and then row 0 does — so a plain breadth-first
-   * search generates every permutation of a run of row-slides and throws all but
-   * one away. Insisting that a run of same-axis moves goes in non-decreasing
-   * index order keeps exactly one representative of each, and loses nothing: any
-   * shortest path can be reordered into that form, because the moves it reorders
-   * commute. It is a large saving — this search is the expensive half of a hint —
-   * and it is what lets the budget reach far enough to cross an endgame with two
-   * tiles swapped.
-   *
-   * The same-line immediate undo goes too. A shortest path never contains one:
-   * it would be shorter without it.
-   *
-   * And where a game's slides of one line **compose** — Sixteen's do, Netslide's
-   * do not, and `sameLineMovesCompose` reads which off the move set — the
-   * ordering tightens from non-decreasing to strictly increasing, because two
-   * slides of one line inside a run would collapse into a single move and the
-   * path would not have been shortest. Worth about a third of the search, which
-   * is what makes the deep search below affordable.
-   *
-   * **Both halves of the search may prune this way**, even though the rule reads
-   * as a statement about a whole path. A run straddling the meet is split into
-   * a prefix the forward side sees and a suffix the backward side sees reversed;
-   * the run's moves all commute and now have distinct indices, so putting the
-   * smallest of them in the prefix (ascending) and the rest in the suffix
-   * (descending, which is ascending read backwards) is always possible. Neither
-   * side ever looks across the meet, so neither is constrained by the other.
-   */
-  const strict = sameLineMovesCompose(moves, w, h);
-  const redundant = (prevMove: number, mi: number): boolean => {
-    if (prevMove < 0) return false;
-    const prev = moves[prevMove];
-    const m = moves[mi];
-    if (prev.axis !== m.axis) return false;
-    if (m.index < prev.index) return true;
-    if (m.index !== prev.index) return false;
-    return strict || m.delta === -prev.delta;
-  };
+  const redundant = redundantIn(p);
 
-  let maxValue = 0;
-  for (let i = 0; i < n; i++) {
-    if (start[i] > maxValue) maxValue = start[i];
-    if (goal[i] > maxValue) maxValue = goal[i];
-  }
-  const packer = new BoardPacker(cellBits(maxValue), n);
+  const packer = packerFor(start, goal);
   const fwd = new PositionStore(packer.words);
   fwd.add(packer.buf, packer.pack(start), -1, -1, 0);
   const bwd = new PositionStore(packer.words);
@@ -441,25 +470,9 @@ function bidirectionalPlan(
   const packed = new Int32Array(packer.words);
   const node = new Int32Array(n);
   const scratch = new Int32Array(n);
-  let fwdFrom = 0;
-  let bwdFrom = 0;
-  let fwdDepth = 0;
-  let bwdDepth = 0;
-
-  /** The path start→goal through a board present on both sides: the forward
-   * parent chain (reversed), then the backward chain's moves read the other way
-   * round — read forward, a backward edge runs successor --inv(move)--> node. */
-  const joinPaths = (meetFwd: number, meetBwd: number): SlideMove[] => {
-    const path: SlideMove[] = [];
-    for (let i = meetFwd; i >= 0 && fwd.move[i] >= 0; i = fwd.parent[i]) {
-      path.push(moves[fwd.move[i]]);
-    }
-    path.reverse();
-    for (let i = meetBwd; i >= 0 && bwd.move[i] >= 0; i = bwd.parent[i]) {
-      path.push(invert(moves[bwd.move[i]]));
-    }
-    return path;
-  };
+  // Where each side's frontier starts in its store, and how deep it is.
+  const fwdAt = { from: 0, depth: 0 };
+  const bwdAt = { from: 0, depth: 0 };
 
   /** Expand one level of a side, the frontier `[from, until)`, to `depth`:
    * the cheapest meet it turns up, `null` where none, or `"out"` where the
@@ -511,30 +524,21 @@ function bidirectionalPlan(
     return bestFwd >= 0 ? { fwd: bestFwd, bwd: bestBwd } : null;
   };
 
-  while (fwdDepth + bwdDepth < caps.maxDepth) {
-    const fwdSize = fwd.count - fwdFrom;
-    const bwdSize = bwd.count - bwdFrom;
+  while (fwdAt.depth + bwdAt.depth < caps.maxDepth) {
+    const fwdSize = fwd.count - fwdAt.from;
+    const bwdSize = bwd.count - bwdAt.from;
     if (fwdSize === 0 || bwdSize === 0) break;
 
     const forward = fwdSize <= bwdSize;
-    const side = forward ? fwd : bwd;
-    const from = forward ? fwdFrom : bwdFrom;
+    const at = forward ? fwdAt : bwdAt;
     // The frontier is the level just appended, so it is the contiguous index
     // range [from, count) — read once, before this level starts appending to it.
-    const until = side.count;
-    const depth = (forward ? fwdDepth : bwdDepth) + 1;
-
-    const met = expandLevel(forward, from, until, depth);
+    const until = (forward ? fwd : bwd).count;
+    const met = expandLevel(forward, at.from, until, at.depth + 1);
     if (met === "out") return null;
-    if (met !== null) return joinPaths(met.fwd, met.bwd);
-
-    if (forward) {
-      fwdFrom = until;
-      fwdDepth = depth;
-    } else {
-      bwdFrom = until;
-      bwdDepth = depth;
-    }
+    if (met !== null) return joinPaths(moves, fwd, bwd, met);
+    at.from = until;
+    at.depth++;
   }
   return null;
 }

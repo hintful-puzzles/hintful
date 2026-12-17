@@ -366,12 +366,63 @@ function centerDots<C extends Clues<C>>(
   return (hx, hy) => dots.get(hy * (2 * w + 1) + hx) ?? null;
 }
 
+/** Cell `c` of a board whose answer is in its cells: its number, or the glyph
+ * of what it holds. */
+function cellText<C extends Clues<C>>(
+  reading: AnswerReading<C>,
+  { values, dealt }: FillBoard<C>,
+  glyphs: ReturnType<AnswerReading<C>["glyphs"]>,
+  c: number,
+): string {
+  // A number on a cell the player fills sits inside the glyph of what the
+  // cell holds, where the glyph leaves its middle blank (Singles' `[3]`).
+  for (const kind of reading.numbers ?? []) {
+    const n = listOf(dealt, kind).valueAt[c];
+    if (n < 0) continue;
+    const g = glyphs[values[c]];
+    return g?.[1] === " " && n < 10 ? `${g[0]}${n}${g[2]}` : ` ${n} `;
+  }
+  const v = values[c];
+  if (v === 0 && reading.ball !== undefined)
+    if (listOf(dealt, reading.ball).valueAt[c] >= 0) return ` ${BALL_GLYPH} `;
+  return v === 0 ? " . " : (glyphs[v] ?? " ? ");
+}
+
+/** The text between cells `(x, y)` and `(x2, y2)` of a board whose answer is
+ * on the edges, stretched by `across` where it stands above a cell; `null` on
+ * any other board and off the grid. */
+function edgeTexter<C extends Clues<C>>(
+  { edges }: AnswerReading<C>,
+  board: FillBoard<C>,
+  inside: (x: number, y: number) => boolean,
+  across: (t: string) => string,
+) {
+  const sp = edges?.space(board) ?? null;
+  return (
+    x: number,
+    y: number,
+    x2: number,
+    y2: number,
+    way: "beside" | "above",
+  ): string | null => {
+    if (edges === undefined || sp === null || !inside(x, y) || !inside(x2, y2))
+      return null;
+    const e = sp.edgeOf(y * board.w + x, y2 * board.w + x2);
+    // A wall stands in place of the value the board holds under it.
+    if (edges.walled?.(board, e) === true) return way === "beside" ? "#" : across("#");
+    const v = board.values[e];
+    if (v !== 0)
+      return way === "beside" ? edges.text[v][way] : across(edges.text[v][way]);
+    return way === "beside" ? " " : across("   ");
+  };
+}
+
 /** {@link textFormat}'s grid: each cell and each line clue. */
 function gridFormat<C extends Clues<C>>(
   reading: AnswerReading<C>,
   board: FillBoard<C>,
 ): string {
-  const { w, h, values, dealt } = board;
+  const { w, h, dealt } = board;
   const glyphs = reading.glyphs(board);
   const margin = reading.lineClues.length > 0 ? 1 : 0;
   const clue = (line: number): string => {
@@ -396,7 +447,6 @@ function gridFormat<C extends Clues<C>>(
   // Between two cells of a board whose answer is on the edges, the edge's
   // value, blank where it is open.
   const { edges } = reading;
-  const sp = edges?.space(board) ?? null;
   const edgeCell = (x: number, y: number): string => edgeCellText(reading, board, x, y);
   // Every column as wide as the widest number, so a row of two-digit
   // numbers lines up with one of single digits.
@@ -406,23 +456,7 @@ function gridFormat<C extends Clues<C>>(
       for (let x = 0; x < w; x++)
         cellWidth = Math.max(cellWidth, edgeCell(x, y).length + 2);
   const across = (t: string): string => stretched(cellWidth, t);
-  const edgeText = (
-    x: number,
-    y: number,
-    x2: number,
-    y2: number,
-    way: "beside" | "above",
-  ): string | null => {
-    if (edges === undefined || sp === null || !inside(x, y) || !inside(x2, y2))
-      return null;
-    const e = sp.edgeOf(y * w + x, y2 * w + x2);
-    // A wall stands in place of the value the board holds under it.
-    if (edges.walled?.(board, e) === true) return way === "beside" ? "#" : across("#");
-    const v = values[e];
-    if (v !== 0)
-      return way === "beside" ? edges.text[v][way] : across(edges.text[v][way]);
-    return way === "beside" ? " " : across("   ");
-  };
+  const edgeText = edgeTexter(reading, board, inside, across);
   const between = (x: number, y: number, x2: number, y2: number): string | null =>
     gap !== undefined && inside(x, y) && inside(x2, y2)
       ? gap(board, y * w + x, y2 * w + x2)
@@ -466,19 +500,7 @@ function gridFormat<C extends Clues<C>>(
       const dot = dotAt(2 * x + 1, 2 * y + 1);
       if (edges !== undefined)
         return ` ${(dot ?? edgeCell(x, y)).padStart(cellWidth - 2)} `;
-      // A number on a cell the player fills sits inside the glyph of what the
-      // cell holds, where the glyph leaves its middle blank (Singles' `[3]`).
-      for (const kind of reading.numbers ?? []) {
-        const n = listOf(dealt, kind).valueAt[y * w + x];
-        if (n < 0) continue;
-        const g = glyphs[values[y * w + x]];
-        return g?.[1] === " " && n < 10 ? `${g[0]}${n}${g[2]}` : ` ${n} `;
-      }
-      const v = values[y * w + x];
-      if (v === 0 && reading.ball !== undefined)
-        if (listOf(dealt, reading.ball).valueAt[y * w + x] >= 0)
-          return ` ${BALL_GLYPH} `;
-      return v === 0 ? " . " : (glyphs[v] ?? " ? ");
+      return cellText(reading, board, glyphs, y * w + x);
     },
   });
 }

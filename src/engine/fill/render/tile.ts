@@ -87,12 +87,9 @@ function drawTile<C extends Clues<C>>(
   labeled: boolean,
 ): void {
   const { pal, typed, play } = cx;
-  const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, ek: edgeWord, part } = t;
-  const [x, y, h] = at;
+  const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, part } = t;
+  const [x, y] = at;
   const v = word & 0xff;
-  const tx = lay.cellX(x, y, h, ts);
-  const ty = lay.coord(y, ts);
-  const tile = { x: tx, y: ty, w: ts, h: ts };
   // A board of numbers draws a value's piece where the player's preference
   // draws pictures, and its glyph otherwise; a value only the deal places
   // (Undead's mirrors) is always its piece.
@@ -101,67 +98,30 @@ function drawTile<C extends Clues<C>>(
     typed && !pictured && play.given?.[v] === undefined
       ? null
       : (pal.byValue.get(v) ?? null);
-  const frame: TileFrame = {
-    dr,
-    ts,
-    at,
-    tx,
-    ty,
-    tile,
-    word,
-    hintWord,
-    lineWord,
-    noteWord,
-    edgeWord,
-    tint: t.tk,
-    aim: t.ak,
-    n: t.n,
-    clue: t.clue,
-    part,
-    struck,
-    ringed,
-    label: t.label,
-    dark: t.dark,
-    breach: t.breach,
-    highlight: t.highlight,
-    faded: play.highlights?.[t.highlight]?.paint === "faded",
-    piece: v === 0 || lineWord & WASH_HIDES ? null : pieceOf(v),
+  const frame = tileFrameOf(
+    cx,
     lay,
-    litLines: cx.lineWave,
-    chain,
-    lattice,
-    ground: groundOf(cx, v),
-  };
+    { dr, ts, at, t, pieceOf },
+    {
+      struck,
+      ringed,
+      chain,
+      lattice,
+    },
+  );
+  const { tx, ty, tile } = frame;
 
   dr.clip(tile);
-  // The notes' triangle would be under a disc too: where only corners wash
-  // the cursor, it washes the whole square, and the pencil says the mode.
-  // Where each note is a block in a place of its own, the notes' triangle
-  // would read as one more: the cursor there is a frame.
   const framed = places > 0 && pictured && (word & CURSOR) !== 0;
-  const highlight = framed
-    ? HIGHLIGHT_NONE
-    : highlightOf(pal.washesCursor, word, typed ? noteWord : 0);
+  const highlight = cursorHighlight(cx, frame, framed);
   paintSurface(pal, frame, highlight);
   if (lattice) paintLattice(frame, lay.f.boardW, play.secondary);
-  // A site's wash is a strong fill, which the ink on it is paper against;
-  // the selection's own wash is not.
-  const alongInk =
-    lineWord & (ALONG_ROW | ALONG_COLUMN) && highlight === HIGHLIGHT_NONE
-      ? pal.COL_ALONG_INK
-      : null;
+  const alongInk = alongInkOf(pal, lineWord, highlight);
   if (crossed) paintCornerCrosses(frame, lay.f.boardW);
   if (play.leadingDiagonal === true && x === y) paintLeadingDiagonal(frame);
   paintPiece(cx, frame, t.anim);
   paintJoints(cx, joints, frame);
-  const ink = frame.piece?.painter.label;
-  if (labeled && frame.piece !== null && ink !== undefined)
-    dr.drawText(
-      { x: tx + (ts >> 1), y: ty + (ts >> 1) },
-      glyphFont(Math.floor(ts / 2)),
-      frame.piece.slot[ink],
-      glyph(v),
-    );
+  if (labeled) paintPieceLabel(frame, () => glyph(v));
   paintPartClue(pal.COL_DONE, frame);
   const raised = (lineWord & RAISED) !== 0;
   if (cx.features !== null) paintFeatures(cx.features, pal.COL_ENTRY, frame);
@@ -203,6 +163,96 @@ function drawTile<C extends Clues<C>>(
       ? { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }
       : tile,
   );
+}
+
+/** What cell `at`'s layers paint from: its words `t`, its place on the canvas
+ * and the piece `pieceOf` draws its value as. */
+function tileFrameOf<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  lay: CellLayout,
+  cell: {
+    readonly dr: GameDrawing;
+    readonly ts: number;
+    readonly at: readonly [number, number, number];
+    readonly t: TileWords;
+    readonly pieceOf: (v: number) => TileFrame["piece"];
+  },
+  marks: Pick<TileFrame, "struck" | "ringed" | "chain" | "lattice">,
+): TileFrame {
+  const { dr, ts, at, t } = cell;
+  const [x, y, h] = at;
+  const tx = lay.cellX(x, y, h, ts);
+  const ty = lay.coord(y, ts);
+  const v = t.k & 0xff;
+  return {
+    dr,
+    ts,
+    at,
+    tx,
+    ty,
+    tile: { x: tx, y: ty, w: ts, h: ts },
+    word: t.k,
+    hintWord: t.hk,
+    lineWord: t.lk,
+    noteWord: t.nk,
+    edgeWord: t.ek,
+    tint: t.tk,
+    aim: t.ak,
+    n: t.n,
+    clue: t.clue,
+    part: t.part,
+    ...marks,
+    label: t.label,
+    dark: t.dark,
+    breach: t.breach,
+    highlight: t.highlight,
+    faded: cx.play.highlights?.[t.highlight]?.paint === "faded",
+    piece: v === 0 || t.lk & WASH_HIDES ? null : cell.pieceOf(v),
+    lay,
+    litLines: cx.lineWave,
+    ground: groundOf(cx, v),
+  };
+}
+
+/** `text` over the middle of a tile's piece, where its painter writes one. */
+function paintPieceLabel(frame: TileFrame, text: () => string): void {
+  const { dr, ts, tx, ty, piece } = frame;
+  const ink = piece?.painter.label;
+  if (piece === null || ink === undefined) return;
+  dr.drawText(
+    { x: tx + (ts >> 1), y: ty + (ts >> 1) },
+    glyphFont(Math.floor(ts / 2)),
+    piece.slot[ink],
+    text(),
+  );
+}
+
+/** How a tile's surface shows the cursor, `framed` where a frame says it is
+ * there. The notes' triangle would be under a disc too: where only corners
+ * wash the cursor, it washes the whole square, and the pencil says the mode.
+ * Where each note is a block in a place of its own, the notes' triangle would
+ * read as one more: the cursor there is a frame. */
+function cursorHighlight<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  frame: TileFrame,
+  framed: boolean,
+): ReturnType<typeof highlightOf> {
+  return framed
+    ? HIGHLIGHT_NONE
+    : highlightOf(cx.pal.washesCursor, frame.word, cx.typed ? frame.noteWord : 0);
+}
+
+/** The ink of what a cell holds along the cursor's row or column, `null` where
+ * it is the cell's own. A site's wash is a strong fill, which the ink on it is
+ * paper against; the selection's own wash is not. */
+function alongInkOf(
+  pal: FillSetup<never>["pal"],
+  lineWord: number,
+  highlight: ReturnType<typeof highlightOf>,
+): number | null {
+  return lineWord & (ALONG_ROW | ALONG_COLUMN) && highlight === HIGHLIGHT_NONE
+    ? pal.COL_ALONG_INK
+    : null;
 }
 
 /** What the ground of a board that opens its cells shows under cell value

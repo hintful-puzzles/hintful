@@ -317,6 +317,41 @@ export class Planner {
     this.placeNote(rung, a, b, opposite, words);
   }
 
+  /** The sentence the game states for firing `p`, ringing `ring`, or `null`
+   * where it states none. */
+  private stated(
+    p: TilingFiring,
+    kind: string,
+    ring: (Point & { value: number })[],
+  ): { rung: string; words: Sentence } | null {
+    const { said } = p;
+    const stated = (this.module as unknown as TiledWords).STATED?.[kind]?.step;
+    if (stated === undefined) return null;
+    const marks = Object.fromEntries(
+      Object.entries(said.marks).map(([role, sorts]) => [
+        role,
+        Object.fromEntries(
+          Object.entries(sorts as Readonly<Record<string, readonly number[]>>).map(
+            ([sort, es]) => [sort, points(es)],
+          ),
+        ),
+      ]),
+    );
+    return {
+      rung: kind,
+      words: statedSentence<Point>(stated[said.wording ?? 0], {
+        kind: ASKED_EDGE,
+        kinds: KINDS,
+        at: tiledPoint,
+        ring,
+        marks,
+        terms: said.terms,
+        value: String,
+        noun: "edge",
+      }),
+    };
+  }
+
   /** The sentence for one line firing, placing first any pair its chain of
    * pairs comes to. */
   private narrate(p: TilingFiring): { rung: string; words: Sentence } {
@@ -329,32 +364,8 @@ export class Planner {
       ring.push({ ...tiledPoint(set[i]), value: set[i + 1] });
 
     const kind = said.arm === undefined ? technique : `${technique}.${said.arm}`;
-    const stated = (this.module as unknown as TiledWords).STATED?.[kind]?.step;
-    if (stated !== undefined) {
-      const marks = Object.fromEntries(
-        Object.entries(said.marks).map(([role, sorts]) => [
-          role,
-          Object.fromEntries(
-            Object.entries(sorts as Readonly<Record<string, readonly number[]>>).map(
-              ([sort, es]) => [sort, points(es)],
-            ),
-          ),
-        ]),
-      );
-      return {
-        rung: kind,
-        words: statedSentence<Point>(stated[said.wording ?? 0], {
-          kind: ASKED_EDGE,
-          kinds: KINDS,
-          at: tiledPoint,
-          ring,
-          marks,
-          terms: said.terms,
-          value: String,
-          noun: "edge",
-        }),
-      };
-    }
+    const own = this.stated(p, kind, ring);
+    if (own !== null) return own;
 
     const sp = this.walk.space;
     const face = { face: points(outline.faces) };

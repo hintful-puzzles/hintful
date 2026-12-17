@@ -165,6 +165,79 @@ export interface TilingInput<C extends object, D> {
   start(ui: FillUi, board: FillBoard<C>): void;
 }
 
+/** The presses that turn the note `move` places round to what it says. */
+function noteGesture<C extends Clues<C> & object, D extends Tiled>(
+  module: BornModule<C>,
+  b: FillBoard<C>,
+  ds: D,
+  move: Edit,
+): PointerAction[] {
+  if (move.corner !== undefined) {
+    const [angle, mask] = move.corner;
+    const at = cornerPoint(gridOf(b), spaceOf(module, b), ds.tileSize, angle);
+    const { button, times } = turns(CORNER_NOTES, b.corners?.[angle] ?? 0, mask);
+    return Array.from({ length: times }, () => tap(at, button));
+  }
+  const [key, relation] = move.pair as readonly number[];
+  const [from, to] = pairEnds(b.values.length, key).map((e) =>
+    geometry.pointAt(b as FillBoard<unknown>, ds, e, {} as FillUi),
+  );
+  const { button, times } = turns(PAIR_NOTES, b.pairs?.get(key) ?? 0, relation);
+  // Out past a square and back, so that two edges close together still
+  // read as a drag and not as a tap.
+  const out = { x: from.x + ds.tileSize, y: from.y };
+  return Array.from({ length: times }, () =>
+    drag(from, to, { button, through: [out] }),
+  );
+}
+
+/** {@link TilingInput.gesture}, over the board's verbs and its notes' input,
+ * `null` where it keeps none. */
+function stepGesture<C extends Clues<C> & object, D extends Tiled>(
+  input: {
+    readonly module: BornModule<C>;
+    readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, number, Edit>;
+    readonly notes: object | null;
+  },
+  b: FillBoard<C>,
+  ui: FillUi,
+  ds: D,
+  played: {
+    readonly move: Edit;
+    readonly step: HintStep<FillMove, FillHint, string>;
+    readonly keepTrack: ReturnType<typeof fillHint<C>>["hint"]["keepTrack"];
+  },
+): PointerAction[] {
+  const { module, notes } = input;
+  const { move } = played;
+  // A step on a note is played in notes mode, and one on lines out of it,
+  // the mode put back as it was.
+  const moded = (noting: boolean, made: PointerAction[]): PointerAction[] =>
+    (ui.pencilMode === true) === noting
+      ? made
+      : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
+  if (notes !== null && (move.corner !== undefined || move.pair !== undefined))
+    return moded(true, noteGesture(module, b, ds, move));
+  const wanted = new Map<number, number>();
+  const set = move.set ?? [];
+  for (let i = 0; i < set.length; i += 2) wanted.set(set[i], set[i + 1]);
+  const pressed = verbClicks(
+    input.targetVerbs,
+    {
+      executeMove: (s, m: FillMove) => applyMove(module, s, m),
+      keepTrack: played.keepTrack,
+      settled: (s, e) => s.values[e] === wanted.get(e),
+    },
+    b,
+    ui,
+    ds,
+    // A board of buttons keeps no notes, so its steps are the fill walk's.
+    played.step as HintStep<FillMove, FiringFillHint, string>,
+    [...wanted.keys()].filter((e) => b.values[e] !== wanted.get(e)),
+  );
+  return notes === null ? pressed : moded(false, pressed);
+}
+
 export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
   module: BornModule<C>,
 ): TilingInput<C, D> {
@@ -212,26 +285,6 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       },
     },
   };
-  /** The presses that turn the note `move` places round to what it says. */
-  const noteGesture = (b: FillBoard<C>, ds: D, move: Edit): PointerAction[] => {
-    if (move.corner !== undefined) {
-      const [angle, mask] = move.corner;
-      const at = cornerPoint(gridOf(b), spaceOf(module, b), ds.tileSize, angle);
-      const { button, times } = turns(CORNER_NOTES, b.corners?.[angle] ?? 0, mask);
-      return Array.from({ length: times }, () => tap(at, button));
-    }
-    const [key, relation] = move.pair as readonly number[];
-    const [from, to] = pairEnds(b.values.length, key).map((e) =>
-      geometry.pointAt(b as FillBoard<unknown>, ds, e, {} as FillUi),
-    );
-    const { button, times } = turns(PAIR_NOTES, b.pairs?.get(key) ?? 0, relation);
-    // Out past a square and back, so that two edges close together still
-    // read as a drag and not as a tap.
-    const out = { x: from.x + ds.tileSize, y: from.y };
-    return Array.from({ length: times }, () =>
-      drag(from, to, { button, through: [out] }),
-    );
-  };
   return {
     targetVerbs,
     interpretMove(b, ui, ds, p, raw) {
@@ -266,32 +319,11 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       return UI_UPDATE;
     },
     gesture(b, ui, ds, move, step, keepTrack) {
-      // A step on a note is played in notes mode, and one on lines out of it,
-      // the mode put back as it was.
-      const moded = (noting: boolean, made: PointerAction[]): PointerAction[] =>
-        (ui.pencilMode === true) === noting
-          ? made
-          : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
-      if (notes !== null && (move.corner !== undefined || move.pair !== undefined))
-        return moded(true, noteGesture(b, ds, move));
-      const wanted = new Map<number, number>();
-      const set = move.set ?? [];
-      for (let i = 0; i < set.length; i += 2) wanted.set(set[i], set[i + 1]);
-      const pressed = verbClicks(
-        targetVerbs,
-        {
-          executeMove: (s, m) => applyMove(module, s, m),
-          keepTrack,
-          settled: (s, e) => s.values[e] === wanted.get(e),
-        },
-        b,
-        ui,
-        ds,
-        // A board of buttons keeps no notes, so its steps are the fill walk's.
-        step as HintStep<FillMove, FiringFillHint, string>,
-        [...wanted.keys()].filter((e) => b.values[e] !== wanted.get(e)),
-      );
-      return notes === null ? pressed : moded(false, pressed);
+      return stepGesture({ module, targetVerbs, notes }, b, ui, ds, {
+        move,
+        step,
+        keepTrack,
+      });
     },
     start(ui, b) {
       ui.dotCursor = newDotCursor(gridOf(b));

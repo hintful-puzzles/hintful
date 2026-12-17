@@ -88,46 +88,40 @@ function flatGrid(sp: GridSpace) {
   return { spaceEdge, face1, face2, faceEdges, everyEdge, readStart, readList };
 }
 
-/**
- * The loop generator's bias: the sites on the boundary of the white faces and
- * on that of the black ones, both of which the growth may end as.
- *
- * **A cell's sites are counted once for each way the lines round it lie.**
- * The generator asks of every candidate face, over and over, so it meets the
- * same neighborhoods many times, and asking the clues of each was most of a
- * deal's time. A site may therefore read its cell's edges and those of the
- * cells beside it, and nothing farther: one that did would be scored from an
- * earlier look, which steers the loop worse and deals no wrong clue.
- */
-export function loopBias(
-  sample: LoopSample,
-  sp: GridSpace,
-  sites: LoopSites,
-): LoopgenBias {
-  const { value } = sample.loop;
-  const { rest } = sample;
-  const { spaceEdge, face1, face2, faceEdges, everyEdge, readStart, readList } =
-    flatGrid(sp);
-  const sides = [FACE_WHITE, FACE_BLACK].map((color) => ({
+/** One side of the growing loop: the edges it would draw, and the sites they
+ * make. */
+interface BiasSide {
+  readonly color: number;
+  readonly values: Int16Array;
+}
+
+function newSide(color: number, sp: GridSpace, rest: number) {
+  return {
     color,
     values: new Int16Array(sp.edges.length).fill(rest),
     pattern: new Int32Array(sp.cells.length),
     count: new Int32Array(sp.cells.length),
-  }));
-  const { keys, counts } = cacheOf(sites, sp);
-  // What a turn of one face changes: its edges, and each cell that reads one
-  // of them, once, with the bits that turn in its pattern.
-  const turned = new Int32Array(sp.edges.length);
-  const flips = new Int32Array(sp.cells.length);
-  const cells = new Int32Array(sp.cells.length);
-  let score = 0;
-  let read = false;
+  };
+}
 
-  /** Turn the edges of `edgesOf` on one side to `board` with `face` colored
-   * `color`: the count turned, into `turned`, and of the cells that read
-   * them, into `cells` with their bits in `flips`. */
-  const turnEdges = (
-    side: (typeof sides)[number],
+/** A turner of one side's edges, into `into`: it brings the edges of `edgesOf`
+ * to `board` with `face` colored `color`, and returns the count turned, listed
+ * in `turned`, and of the cells that read them, listed in `cells` with their
+ * bits in `flips`. */
+function edgeTurner(
+  sample: LoopSample,
+  grid: Pick<
+    ReturnType<typeof flatGrid>,
+    "face1" | "face2" | "spaceEdge" | "readStart" | "readList"
+  >,
+  into: { turned: Int32Array; flips: Int32Array; cells: Int32Array },
+) {
+  const { value } = sample.loop;
+  const { rest } = sample;
+  const { face1, face2, spaceEdge, readStart, readList } = grid;
+  const { turned, flips, cells } = into;
+  return (
+    side: BiasSide,
     board: Int8Array,
     face: number,
     color: number,
@@ -154,6 +148,47 @@ export function loopBias(
     }
     return { turns, n };
   };
+}
+
+/**
+ * The loop generator's bias: the sites on the boundary of the white faces and
+ * on that of the black ones, both of which the growth may end as.
+ *
+ * **A cell's sites are counted once for each way the lines round it lie.**
+ * The generator asks of every candidate face, over and over, so it meets the
+ * same neighborhoods many times, and asking the clues of each was most of a
+ * deal's time. A site may therefore read its cell's edges and those of the
+ * cells beside it, and nothing farther: one that did would be scored from an
+ * earlier look, which steers the loop worse and deals no wrong clue.
+ */
+export function loopBias(
+  sample: LoopSample,
+  sp: GridSpace,
+  sites: LoopSites,
+): LoopgenBias {
+  const { value } = sample.loop;
+  const { rest } = sample;
+  const { spaceEdge, face1, face2, faceEdges, everyEdge, readStart, readList } =
+    flatGrid(sp);
+  const sides = [FACE_WHITE, FACE_BLACK].map((color) => newSide(color, sp, rest));
+  const { keys, counts } = cacheOf(sites, sp);
+  // What a turn of one face changes: its edges, and each cell that reads one
+  // of them, once, with the bits that turn in its pattern.
+  const turned = new Int32Array(sp.edges.length);
+  const flips = new Int32Array(sp.cells.length);
+  const cells = new Int32Array(sp.cells.length);
+  let score = 0;
+  let read = false;
+
+  const turnEdges = edgeTurner(
+    sample,
+    { face1, face2, spaceEdge, readStart, readList },
+    {
+      turned,
+      flips,
+      cells,
+    },
+  );
 
   /** Bring one side up to `board` with `face` colored `color`, over
    * `edgesOf`, and return the change in its score; `keep` holds the side to

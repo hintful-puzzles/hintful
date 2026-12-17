@@ -258,6 +258,62 @@ export interface PathExtra {
 
 const everyCell = (cells: readonly Cell[]) => dictOf<Cell, boolean>(cells, () => true);
 
+interface LineBoard {
+  cells: Cell[];
+  edges: Edge[];
+  at: Dict<Cell, Edge[]>;
+  line: Dict<Edge, B>;
+}
+
+/** No cycle: a line's two ends are never otherwise joined. */
+function noCycleRules({ cells, edges, at, line }: LineBoard): Formula[] {
+  return edges.map((e) => {
+    const [a, b] = e;
+    const others = dictOf(cells, (c) =>
+      at
+        .at(c)
+        .filter((x) => x !== e)
+        .map((x): Link<Cell> => [other(x, c), line.at(x)]),
+    );
+    return Atom(
+      Z3.Implies(
+        line.at(e),
+        Not(Reach(new Map([[a, true]]), b, everyCell(cells), others)).z(1),
+      ),
+    );
+  });
+}
+
+/** Joined numbers fit: a chain from a to b through unnumbered squares. */
+function joinedFitRules(
+  { cells, at, line }: LineBoard,
+  clue: Dict<Cell, I>,
+  fits: (p: I, q: I) => B,
+): Formula[] {
+  const linked = dictOf(cells, (c) =>
+    at.at(c).map((e): Link<Cell> => [other(e, c), line.at(e)]),
+  );
+  const numbered = (c: Cell) => clue.at(c).gt(0);
+  const out: Formula[] = [];
+  for (const a of cells)
+    for (const b of cells)
+      if (cmp(a, b) < 0) {
+        const inner = dictOf(cells, (c) =>
+          Z3.Or(Z3.Not(numbered(c)), Z3.Bool.val(c === a || c === b)),
+        );
+        const chain = Reach(new Map([[a, true]]), b, inner, linked);
+        out.push(
+          Atom(
+            Z3.Implies(
+              Z3.And(numbered(a), numbered(b)),
+              Z3.Or(Not(chain).z(1), fits(clue.at(a), clue.at(b))),
+            ),
+          ),
+        );
+      }
+  return out;
+}
+
 /** Path (collection) in its two rulesets. Lines on edges; a square with no
  * number takes two, a numbered one `takes` (Path: one at 1 and the highest,
  * else two; Pairs: one); no cycle; two numbers joined by a line through
@@ -293,9 +349,6 @@ export function pathGame(w: number, h: number, mode: string, top = 4): Game<Path
   const fits = (p: I, q: I): B =>
     mode === "path" ? Z3.Or(p.sub(q).eq(1), q.sub(p).eq(1)) : p.eq(q);
 
-  const linked = dictOf(cells, (c) =>
-    at.at(c).map((e): Link<Cell> => [other(e, c), line.at(e)]),
-  );
   const countOf = (n: number) => sum(cells.map((c) => ite(clue.at(c).eq(n), 1, 0)));
   const rules: Formula[] = [
     Atom(Z3.And(...cells.map((c) => Z3.And(clue.at(c).ge(0), clue.at(c).le(top))))),
@@ -310,41 +363,9 @@ export function pathGame(w: number, h: number, mode: string, top = 4): Game<Path
       ...range(1, top + 1).map((n) => Atom(Z3.Or(countOf(n).eq(0), countOf(n).eq(2)))),
     );
   rules.push(...cells.map((c) => Atom(deg.at(c).eq(takes(c)))));
-  // No cycle: a line's two ends are never otherwise joined.
-  for (const e of edges) {
-    const [a, b] = e;
-    const others = dictOf(cells, (c) =>
-      at
-        .at(c)
-        .filter((x) => x !== e)
-        .map((x): Link<Cell> => [other(x, c), line.at(x)]),
-    );
-    rules.push(
-      Atom(
-        Z3.Implies(
-          line.at(e),
-          Not(Reach(new Map([[a, true]]), b, everyCell(cells), others)).z(1),
-        ),
-      ),
-    );
-  }
-  // Joined numbers fit: a chain from a to b through unnumbered squares.
-  for (const a of cells)
-    for (const b of cells)
-      if (cmp(a, b) < 0) {
-        const inner = dictOf(cells, (c) =>
-          Z3.Or(Z3.Not(numbered(c)), Z3.Bool.val(c === a || c === b)),
-        );
-        const chain = Reach(new Map([[a, true]]), b, inner, linked);
-        rules.push(
-          Atom(
-            Z3.Implies(
-              Z3.And(numbered(a), numbered(b)),
-              Z3.Or(Not(chain).z(1), fits(clue.at(a), clue.at(b))),
-            ),
-          ),
-        );
-      }
+  const board = { cells, edges, at, line };
+  rules.push(...noCycleRules(board));
+  rules.push(...joinedFitRules(board, clue, fits));
   const consistent = Atom(
     Z3.And(
       ...edges.map((e) =>

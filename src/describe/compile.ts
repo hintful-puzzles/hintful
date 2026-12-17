@@ -860,6 +860,104 @@ function tierIndices(names: readonly string[], scale: string): Record<string, nu
   return out;
 }
 
+/** What the parts of an answer check are written into, and read against. */
+interface AnswerWriter {
+  readonly env: Env;
+  readonly measured: (e: Expr) => Expr;
+  readonly scope: Map<string, Val>;
+  readonly out: Out;
+  readonly readsClues: { yes: boolean };
+}
+
+/** Every cell of the answer holds a value of its domain. A domain that is
+ * the same for every cell is made once, before the loop, and is in scope
+ * after it. */
+function emitAnswerDomain(d: Description, w: AnswerWriter): void {
+  const { env, scope, out } = w;
+  out.open(`for (const cell of ${answerSet(env)}) {`);
+  out.emit("const held = g[cell];");
+  if (env.cellDomain) {
+    w.readsClues.yes = true;
+    out.emit(
+      env.wide
+        ? "if (!(held > 0 && domainHolds(sp, cl, cell, held))) return false;"
+        : "if (!(held > 0 && (domainOf(sp, cl, cell) >> held) & 1)) return false;",
+    );
+    out.close();
+    return;
+  }
+  const at = new Out(1);
+  const dom = compileExpr(w.measured(d.domain), scope, env, at);
+  if (!isMask(dom.sort)) throw new CompileError("the domain is not a set of values");
+  out.emit("if (!(held > 0 && (_domain >> held) & 1)) return false;");
+  out.close();
+  out.entries.unshift(...at.entries, {
+    indent: 1,
+    text: `const _domain = ${dom.code};`,
+  });
+  scope.set("domain", { code: "_domain", sort: setOf(NUM) });
+}
+
+/** What a clue's meaning reads of clue `k` of `kind`, bound in the loop over
+ * the kind's clues, which this opens. */
+function openClues(
+  kind: string,
+  means: Expr,
+  sorts: ClueKind,
+  w: AnswerWriter,
+): [string, Val][] {
+  const { out } = w;
+  const k = Out.fresh("_k");
+  const at = Out.fresh("_at");
+  const v = Out.fresh("_v");
+  const per = sorts.per ? Out.fresh("_per") : "";
+  out.open(
+    `for (let ${k} = 0; ${k} < cl.${kind}.${sorts.fields ? "n" : "at.length"}; ${k}++) {`,
+  );
+  // A clue at the board is `k` in its meaning, its fields read of it.
+  if (sorts.fields) return [["k", { code: k, sort: elem(`clue ${kind}`) }]];
+  if (sorts.per) {
+    w.env.used.add("perElement");
+    w.env.used.add("perValue");
+    out.emit(`const ${at} = perElement(cl.${kind}.at[${k}]);`);
+    out.emit(`const ${per} = perValue(cl.${kind}.at[${k}]);`);
+    out.emit(`const ${v} = cl.${kind}.v[${k}];`);
+  } else {
+    out.emit(`const ${at} = cl.${kind}.at[${k}];`);
+    // A clue whose place is the whole of what it says (a block) has a value
+    // its meaning never reads.
+    if (reads(means, "v"))
+      out.emit(`const ${v} = cl.${kind}.${sorts.list ? "lists" : "v"}[${k}];`);
+  }
+  return [
+    ["at", { code: at, sort: sorts.at }],
+    ["v", { code: v, sort: sorts.v }],
+    ...(sorts.per ? [["per", { code: per, sort: NUM }] as [string, Val]] : []),
+  ];
+}
+
+/** Each dealt clue of `kind` is true of the answer. */
+function emitClueMeaning(
+  kind: string,
+  c: { readonly means: Expr },
+  w: AnswerWriter,
+): void {
+  // A clue that says nothing of the answer itself (Signpost's arrow, which
+  // the domain reads) holds of any.
+  if (c.means.k === "name" && c.means.name === "true") return;
+  w.readsClues.yes = true;
+  const own = openClues(kind, c.means, w.env.clues.get(kind) as ClueKind, w);
+  const means = compileExpr(
+    w.measured(c.means),
+    new Map([...w.scope, ...own]),
+    w.env,
+    w.out,
+  );
+  expect(means, "bool", `clue ${kind}`);
+  w.out.emit(`if (!(${means.code})) return false;`);
+  w.out.close();
+}
+
 /**
  * The answer check: whether a whole grid, a value a cell and 0 where it has
  * none, is an answer to the board `cl` deals. Every cell holds a value of its
@@ -897,28 +995,7 @@ function answerCheck(json: DescriptionJson, d: Description, env: Env): string[] 
   const { grid } = json.space;
   const measured = grid === undefined ? (e: Expr) => e : measuredBy(grid);
   const scope = new Map<string, Val>();
-  out.open(`for (const cell of ${answerSet(env)}) {`);
-  out.emit("const held = g[cell];");
-  if (env.cellDomain) {
-    readsClues.yes = true;
-    out.emit(
-      env.wide
-        ? "if (!(held > 0 && domainHolds(sp, cl, cell, held))) return false;"
-        : "if (!(held > 0 && (domainOf(sp, cl, cell) >> held) & 1)) return false;",
-    );
-    out.close();
-  } else {
-    const at = new Out(1);
-    const dom = compileExpr(measured(d.domain), scope, cenv, at);
-    if (!isMask(dom.sort)) throw new CompileError("the domain is not a set of values");
-    out.emit("if (!(held > 0 && (_domain >> held) & 1)) return false;");
-    out.close();
-    out.entries.unshift(...at.entries, {
-      indent: 1,
-      text: `const _domain = ${dom.code};`,
-    });
-    scope.set("domain", { code: "_domain", sort: setOf(NUM) });
-  }
+  emitAnswerDomain(d, { env: cenv, measured, scope, out, readsClues });
   if (d.repeat !== null) {
     const value = compileExpr(measured(d.repeat.value), scope, cenv, out);
     const times = compileExpr(measured(d.repeat.times), scope, cenv, out);
@@ -933,50 +1010,8 @@ function answerCheck(json: DescriptionJson, d: Description, env: Env): string[] 
     out.emit(`if (!(${v.code})) return false;`);
     if (on !== null) out.close();
   }
-  for (const [kind, c] of d.clueKinds) {
-    // A clue that says nothing of the answer itself (Signpost's arrow, which
-    // the domain reads) holds of any.
-    if (c.means.k === "name" && c.means.name === "true") continue;
-    const sorts = env.clues.get(kind) as ClueKind;
-    const k = Out.fresh("_k");
-    const at = Out.fresh("_at");
-    const v = Out.fresh("_v");
-    const per = sorts.per ? Out.fresh("_per") : "";
-    readsClues.yes = true;
-    // A clue at the board is `k` in its meaning, its fields read of it.
-    const own: [string, Val][] = sorts.fields
-      ? [["k", { code: k, sort: elem(`clue ${kind}`) }]]
-      : [
-          ["at", { code: at, sort: sorts.at }],
-          ["v", { code: v, sort: sorts.v }],
-          ...(sorts.per ? [["per", { code: per, sort: NUM }] as [string, Val]] : []),
-        ];
-    out.open(
-      `for (let ${k} = 0; ${k} < cl.${kind}.${sorts.fields ? "n" : "at.length"}; ${k}++) {`,
-    );
-    if (sorts.per) {
-      cenv.used.add("perElement");
-      cenv.used.add("perValue");
-      out.emit(`const ${at} = perElement(cl.${kind}.at[${k}]);`);
-      out.emit(`const ${per} = perValue(cl.${kind}.at[${k}]);`);
-      out.emit(`const ${v} = cl.${kind}.v[${k}];`);
-    } else if (!sorts.fields) {
-      out.emit(`const ${at} = cl.${kind}.at[${k}];`);
-      // A clue whose place is the whole of what it says (a block) has a value
-      // its meaning never reads.
-      if (reads(c.means, "v"))
-        out.emit(`const ${v} = cl.${kind}.${sorts.list ? "lists" : "v"}[${k}];`);
-    }
-    const means = compileExpr(
-      measured(c.means),
-      new Map([...scope, ...own]),
-      cenv,
-      out,
-    );
-    expect(means, "bool", `clue ${kind}`);
-    out.emit(`if (!(${means.code})) return false;`);
-    out.close();
-  }
+  for (const [kind, c] of d.clueKinds)
+    emitClueMeaning(kind, c, { env: cenv, measured, scope, out, readsClues });
   out.emit("return true;");
   const params = [
     "g: ArrayLike<number>",

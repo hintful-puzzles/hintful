@@ -54,6 +54,112 @@ const partFacts = (
   searched: p.kind === "plain" && p.searched,
 });
 
+/** The plan's moves among `legal`: move `2i` generator `i` and `2i + 1` its
+ * inverse, as the planner numbers them. */
+function generatorsOf<M extends { readonly move: string }>(
+  legal: readonly M[],
+  stages: string,
+  block: string,
+  back: BlockGesture["back"],
+  effect: (m: M) => Effect,
+  spins: number,
+): M[] {
+  const blockOf = (m: M): number =>
+    (m as Readonly<Record<string, unknown>>)[block] as number;
+  return legal
+    .filter((m) => m.move === stages)
+    .flatMap((m) => {
+      const undo = legal.find((u) => u.move === back.move && blockOf(u) === blockOf(m));
+      if (undo === undefined)
+        throw new Error(`position: ${stages} at ${blockOf(m)}, and no ${back.move}`);
+      const both = compose(effect(m), effect(undo), spins);
+      if (both.src.some((s, c) => s !== c) || both.spin.some((t) => t !== 0))
+        throw new Error(`position: ${back.move} does not undo ${stages}`);
+      return [m, undo];
+    });
+}
+
+/** When the cells up to a run's stage come right and go wrong. */
+function settling(settled: readonly (readonly boolean[])[]) {
+  const last = settled.length - 1;
+  return {
+    /** The move (from 1) after which `c` is right to the run's end, or none
+     * where it is wrong at the end: a remainder may put back the finished
+     * pieces and leave its stage's cell wrong. */
+    goesIn: (c: number): number => {
+      if (!settled[last][c]) return -1;
+      let k = last;
+      while (k > 0 && settled[k - 1][c]) k--;
+      return k;
+    },
+    /** The move (from 1) that first takes `c`'s finished piece out, or 0. */
+    firstLift: (c: number): number =>
+      settled[0][c] ? settled.findIndex((row) => !row[c]) : -1,
+  };
+}
+
+/** A run of the plan's moves serving one stage, whose piece is on `at`. */
+interface Run {
+  readonly stage: number;
+  readonly free: boolean;
+  readonly run: readonly Move[];
+  readonly parts: readonly PartOf[];
+  readonly at: number;
+}
+
+/** The moves of a run, each with its facts, `boards` being the position
+ * before it and after each move. */
+function toldRun<P extends Layers, M extends { readonly move: string }>(
+  cx: {
+    readonly moves: readonly M[];
+    readonly effects: readonly Effect[];
+    rightOn(b: P, c: number): boolean;
+  },
+  { stage, free, run, parts, at: first }: Run,
+  boards: readonly P[],
+): Planned<M, "stages">[] {
+  // Which of the cells up to the stage's are right after each move of the
+  // run: a finished piece is told of when the run first lifts it, and any
+  // piece when it goes in for good. What happens to them in between is the
+  // run's working, unsaid.
+  const settled = boards.map((b) =>
+    Array.from({ length: stage + 1 }, (_, c) => cx.rightOn(b, c)),
+  );
+  const { goesIn, firstLift } = settling(settled);
+  const ats = [first];
+  for (const t of run) ats.push(cx.effects[t].src.indexOf(ats[ats.length - 1]));
+  const landsOn = run.map((_, k) => goesIn(stage) === k + 1);
+  const told = linedUp(
+    parts.map((part) => part(landsOn)),
+    ats,
+  );
+  const before = Array.from({ length: stage }, (_, c) => c);
+  // Where the pieces stand as the step is shown: a lifted one on its own
+  // cell, a returning one on the cell it comes back from.
+  const returning = (t: Move, k: number) =>
+    before
+      .filter((c) => settled[0][c] && firstLift(c) > 0 && goesIn(c) === k + 1)
+      .map((c) => cx.effects[t].src[c]);
+  return run.map((t, k) => {
+    const [at, to] = [ats[k], ats[k + 1]];
+    const lands = free ? to === stage && cx.rightOn(boards[k + 1], stage) : landsOn[k];
+    return {
+      move: cx.moves[t],
+      facts: {
+        at,
+        free,
+        lands,
+        carries: !lands && to !== at,
+        lifts: free ? [] : before.filter((c) => firstLift(c) === k + 1),
+        returns: free ? [] : returning(t, k),
+        inverse: t % 2 === 1,
+        continues: k > 0,
+        ...partFacts(free ? { kind: "plain", searched: false } : told[k]),
+      },
+    };
+  });
+}
+
 /**
  * The moves of the staged plan from `p` toward `goal`, the finished board's
  * `layer`, each with its facts; `null` where the plan has none. `turned` is
@@ -71,23 +177,9 @@ export function plannedStages<P extends Layers, M extends { readonly move: strin
 ): Planned<M, "stages">[] | null {
   const size = p[layer].length;
   const spins = turned?.ways ?? 1;
-  const blockOf = (m: M): number =>
-    (m as Readonly<Record<string, unknown>>)[block] as number;
-  const legal = rules.moves(p);
   const effect = (m: M): Effect =>
     moveEffect(rules, Object.keys(p), size, m, layer, turned?.layer ?? null, spins);
-  // The planner numbers move `2i` generator `i` and `2i + 1` its inverse.
-  const moves = legal
-    .filter((m) => m.move === stages)
-    .flatMap((m) => {
-      const undo = legal.find((u) => u.move === back.move && blockOf(u) === blockOf(m));
-      if (undo === undefined)
-        throw new Error(`position: ${stages} at ${blockOf(m)}, and no ${back.move}`);
-      const both = compose(effect(m), effect(undo), spins);
-      if (both.src.some((s, c) => s !== c) || both.spin.some((t) => t !== 0))
-        throw new Error(`position: ${back.move} does not undo ${stages}`);
-      return [m, undo];
-    });
+  const moves = generatorsOf(rules.moves(p), stages, block, back, effect, spins);
   const effects = moves.map(effect);
   const plan = planByStage({
     generators: effects.filter((_, t) => t % 2 === 0),
@@ -98,8 +190,6 @@ export function plannedStages<P extends Layers, M extends { readonly move: strin
   });
   if (plan.segments.length === 0) return null;
 
-  /** Where the piece on `c` goes by move `t`. */
-  const destOf = (t: Move, c: number): number => effects[t].src.indexOf(c);
   /** Each cell's label carried by `t`, in place. */
   const carry = (cells: Int32Array, t: Move) => {
     const was = Int32Array.from(cells);
@@ -141,61 +231,11 @@ export function plannedStages<P extends Layers, M extends { readonly move: strin
     if (free) take(segs[i++]);
     else for (; i < segs.length && segs[i].stage === stage; i++) take(segs[i]);
 
-    // Which of the cells up to the stage's are right after each move of the
-    // run (before it first): a finished piece is told of when the run first
-    // lifts it, and any piece when it goes in for good. What happens to them
-    // in between is the run's working, unsaid.
     const boards = [board];
     for (const t of run) boards.push(rules.play(boards[boards.length - 1], moves[t]));
-    const settled = boards.map((b) =>
-      Array.from({ length: stage + 1 }, (_, c) => rightOn(b, c)),
-    );
-    /** The move (from 1) after which `c` is right to the run's end, or
-     * none where it is wrong at the end: a remainder may put back the
-     * finished pieces and leave its stage's cell wrong. */
-    const goesIn = (c: number) => {
-      if (!settled[run.length][c]) return -1;
-      let k = run.length;
-      while (k > 0 && settled[k - 1][c]) k--;
-      return k;
-    };
-    /** The move (from 1) that first takes `c`'s finished piece out, or 0. */
-    const firstLift = (c: number) =>
-      settled[0][c] ? settled.findIndex((row) => !row[c]) : -1;
-
-    const ats = [track[stage]];
-    for (const t of run) ats.push(destOf(t, ats[ats.length - 1]));
-    const landsOn = run.map((_, k) => goesIn(stage) === k + 1);
-    const told = linedUp(
-      parts.map((part) => part(landsOn)),
-      ats,
-    );
-    const before = Array.from({ length: stage }, (_, c) => c);
-    run.forEach((t, k) => {
-      const [at, to] = [ats[k], ats[k + 1]];
-      board = boards[k + 1];
-      const lands = free ? to === stage && rightOn(board, stage) : landsOn[k];
-      out.push({
-        move: moves[t],
-        facts: {
-          at,
-          free,
-          lands,
-          carries: !lands && to !== at,
-          // Where the pieces stand as the step is shown: a lifted one on its
-          // own cell, a returning one on the cell it comes back from.
-          lifts: free ? [] : before.filter((c) => firstLift(c) === k + 1),
-          returns: free
-            ? []
-            : before
-                .filter((c) => settled[0][c] && firstLift(c) > 0 && goesIn(c) === k + 1)
-                .map((c) => effects[t].src[c]),
-          inverse: t % 2 === 1,
-          continues: k > 0,
-          ...partFacts(free ? { kind: "plain", searched: false } : told[k]),
-        },
-      });
-    });
+    const ran = { stage, free, run, parts, at: track[stage] };
+    out.push(...toldRun({ moves, effects, rightOn }, ran, boards));
+    board = boards[boards.length - 1];
   }
   return out;
 }

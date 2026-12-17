@@ -77,6 +77,59 @@ export interface SpaceSpec {
   units: string[];
 }
 
+type LineMaker = (sort: string, id: number, label: string, cs: Elem[]) => Elem;
+
+/** The two diagonals of a square grid of side `w`. */
+function diagonalLines(
+  w: number,
+  cells: readonly Elem[],
+  rows: readonly Elem[],
+  line: LineMaker,
+): Elem[] {
+  return [
+    line(
+      "diagonal",
+      0,
+      "the main diagonal",
+      rows.map((_, i) => cells[i * w + i]),
+    ),
+    line(
+      "diagonal",
+      1,
+      "the anti-diagonal",
+      rows.map((_, i) => cells[i * w + (w - 1 - i)]),
+    ),
+  ];
+}
+
+/** Each partition's parts by its name, and the part holding a cell as a
+ * function of that name. */
+function addRegions(
+  regions: Record<string, number[][]>,
+  to: {
+    names: Map<string, Value>;
+    fns: Map<string, (args: Value[]) => Value>;
+    cells: readonly Elem[];
+    line: LineMaker;
+  },
+): void {
+  for (const [name, parts] of Object.entries(regions)) {
+    const rs = parts.map((p, i) =>
+      to.line(
+        name,
+        i,
+        `${name} ${i}`,
+        p.map((j) => to.cells[j]),
+      ),
+    );
+    to.names.set(name, rs);
+    to.fns.set(name, ([c]) => {
+      const i = asElem(c, "cell").id;
+      return rs[parts.findIndex((p) => p.includes(i))] ?? null;
+    });
+  }
+}
+
 export function buildSpace(spec: SpaceSpec): Space {
   const { w, h } = spec.grid;
   const names = new Map<string, Value>();
@@ -138,37 +191,8 @@ export function buildSpace(spec: SpaceSpec): Space {
     );
   });
 
-  if (spec.diagonals) {
-    const main = line(
-      "diagonal",
-      0,
-      "the main diagonal",
-      rows.map((_, i) => cells[i * w + i]),
-    );
-    const anti = line(
-      "diagonal",
-      1,
-      "the anti-diagonal",
-      rows.map((_, i) => cells[i * w + (w - 1 - i)]),
-    );
-    names.set("diagonals", [main, anti]);
-  }
-  for (const [name, parts] of Object.entries(spec.regions ?? {})) {
-    const rs = parts.map((p, i) =>
-      line(
-        name,
-        i,
-        `${name} ${i}`,
-        p.map((j) => cells[j]),
-      ),
-    );
-    names.set(name, rs);
-    // A partition named as a function: the part holding a cell.
-    fns.set(name, ([c]) => {
-      const i = asElem(c, "cell").id;
-      return rs[parts.findIndex((p) => p.includes(i))] ?? null;
-    });
-  }
+  if (spec.diagonals) names.set("diagonals", diagonalLines(w, cells, rows, line));
+  addRegions(spec.regions ?? {}, { names, fns, cells, line });
   names.set("lines", [...rows, ...cols]);
 
   const b: Builder = {

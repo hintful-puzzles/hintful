@@ -606,6 +606,42 @@ function dealtOf(d: PlanningJson, world: World): Record<string, unknown> {
   return dealt;
 }
 
+/** Whether a position's finite layers hold values of their domains, and some
+ * open layer one outside its window. */
+const outsideWindow =
+  (layers: readonly Layer[]) =>
+  (p: Layers): boolean => {
+    let out = false;
+    for (const l of layers)
+      for (let c = 0; c < l.length; c++)
+        if (!l.values.includes(p[l.name][c])) {
+          if (!l.open) return false;
+          out = true;
+        }
+    return out;
+  };
+
+/** A position's key: each layer's value's place in its domain, in mixed radix
+ * over its places, or -1 for a value outside it. */
+function positionKey(world: World, layers: readonly Layer[]): (p: Layers) => number {
+  let space = 1;
+  for (const l of layers) space *= l.values.length ** l.length;
+  if (space > Number.MAX_SAFE_INTEGER)
+    throw new Error(`${worldName(world)}: keys overflow`);
+  return (p) => {
+    let k = 0;
+    for (const l of layers) {
+      const a = p[l.name];
+      for (let c = 0; c < l.length; c++) {
+        const i = l.values.indexOf(a[c]);
+        if (i < 0) return -1;
+        k = k * l.values.length + i;
+      }
+    }
+    return k;
+  };
+}
+
 /** One world searched whole: every claim of `mod` on every position. */
 export function checkWorld(
   d: PlanningJson,
@@ -631,36 +667,8 @@ export function checkWorld(
       return [n, over === "faces" ? faces : over === "board" ? 1 : cells];
     }),
   );
-  // A position whose finite layers hold values of their domains, and some
-  // open layer one outside its window.
-  const outside = (p: Layers): boolean => {
-    let out = false;
-    for (const l of layers)
-      for (let c = 0; c < l.length; c++)
-        if (!l.values.includes(p[l.name][c])) {
-          if (!l.open) return false;
-          out = true;
-        }
-    return out;
-  };
-  // A position's key: each layer's value's place in its domain, in mixed
-  // radix over its places, or -1 for a value outside it.
-  let space = 1;
-  for (const l of layers) space *= l.values.length ** l.length;
-  if (space > Number.MAX_SAFE_INTEGER)
-    throw new Error(`${worldName(world)}: keys overflow`);
-  const key = (p: Layers): number => {
-    let k = 0;
-    for (const l of layers) {
-      const a = p[l.name];
-      for (let c = 0; c < l.length; c++) {
-        const i = l.values.indexOf(a[c]);
-        if (i < 0) return -1;
-        k = k * l.values.length + i;
-      }
-    }
-    return k;
-  };
+  const outside = outsideWindow(layers);
+  const key = positionKey(world, layers);
   // A tally that no rule reads (Same Game's score) grows with every move, and
   // is held at 0 as the checker holds every carried layer.
   const tallies = mod.layers.filter(

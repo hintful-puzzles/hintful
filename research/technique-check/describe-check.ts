@@ -2038,6 +2038,65 @@ function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): V {
   }
 }
 
+/** The set of edges `v` is, the empty set of values among them. */
+function edgeSetArg(v: V, fn: string): Extract<V, { k: "eset" }> {
+  const E = v.k === "vset" && v.mem.every((g) => g === false) ? allOf("edge", []) : v;
+  if (E.k !== "eset") throw new TypeError(`${fn}: not a set of edges`);
+  return E;
+}
+
+/** Whether each cell is reached from `from` in as many steps as the board has
+ * cells, `open` saying whether an edge is stepped over. */
+function reachedFrom(ctx: Ctx, from: number, open: (edge: number) => Bx): Bx[] {
+  const { sp } = ctx.board;
+  const across = sp.cells.map((x) =>
+    sp.edgeAdj[x].map((p, k) => [p, open(sp.cellEdges[x][k])] as const),
+  );
+  let reach: Bx[] = sp.cells.map((x) => x === from);
+  for (let k = 1; k < sp.cells.length; k++) {
+    const was = reach;
+    reach = sp.cells.map((x) =>
+      or(was[x], ...across[x].map(([p, g]) => and(was[p], g))),
+    );
+  }
+  return reach;
+}
+
+/** `through(c, E)`, read as reach: a cell is in it where a cell beside it is,
+ * across an edge of the set. */
+function through(fn: string, vs: readonly V[], ctx: Ctx): V {
+  const E = edgeSetArg(vs[1], fn);
+  return lift(vs[0], fn, (c) => {
+    if (c < 0) return allOf("cell", []);
+    const reach = reachedFrom(ctx, c, (e) => inEset(e, E));
+    return {
+      k: "eset",
+      sort: "cell",
+      mem: ctx.board.sp.cells
+        .map((x) => [x, reach[x]] as const)
+        .filter(([, g]) => g !== false),
+    };
+  });
+}
+
+/** `cut_edges(E)`, read as what it answers for each member: its second cell
+ * is not reached from its first across the other members. */
+function cutEdges(fn: string, vs: readonly V[], ctx: Ctx): V {
+  const { sp } = ctx.board;
+  const E = edgeSetArg(vs[0], fn);
+  const edges = sp.edgeEnds.length / 2;
+  const inE: Bx[] = Array.from({ length: edges }, (_, x) => inEset(x, E));
+  const mem: Alt[] = [];
+  for (let e = 0; e < edges; e++) {
+    if (inE[e] === false) continue;
+    const reach = reachedFrom(ctx, sp.edgeEnds[2 * e], (y) =>
+      y === e ? false : inE[y],
+    );
+    mem.push([e, and(inE[e], not(reach[sp.edgeEnds[2 * e + 1]]))] as const);
+  }
+  return { k: "eset", sort: "edge", mem: mem.filter(([, g]) => g !== false) };
+}
+
 /**
  * The readings of a board of diagonals (Slant's): its points, which way a
  * diagonal runs through one, the points the diagonals join, the cells
@@ -2099,67 +2158,10 @@ function diagonalCall(fn: string, vs: readonly V[], ctx: Ctx): V | null {
       );
     case "linked":
       return lift(vs[0], fn, (k) => (k < 0 ? allOf("point", []) : linkedOf(ctx, k)));
-    case "through": {
-      // Read as reach: a cell is in it where a cell beside it is, across an
-      // edge of the set, as many steps as the board has cells.
-      const E =
-        vs[1].k === "vset" && vs[1].mem.every((g) => g === false)
-          ? allOf("edge", [])
-          : vs[1];
-      if (E.k !== "eset") throw new TypeError(`${fn}: not a set of edges`);
-      return lift(vs[0], fn, (c) => {
-        if (c < 0) return allOf("cell", []);
-        const across = sp.cells.map((x) =>
-          sp.edgeAdj[x].map((p, k) => [p, inEset(sp.cellEdges[x][k], E)] as const),
-        );
-        let reach: Bx[] = sp.cells.map((x) => x === c);
-        for (let k = 1; k < sp.cells.length; k++) {
-          const was = reach;
-          reach = sp.cells.map((x) =>
-            or(was[x], ...across[x].map(([p, g]) => and(was[p], g))),
-          );
-        }
-        return {
-          k: "eset",
-          sort: "cell",
-          mem: sp.cells
-            .map((x) => [x, reach[x]] as const)
-            .filter(([, g]) => g !== false),
-        };
-      });
-    }
-    case "cut_edges": {
-      // Read as what it answers for each member: its second cell is not
-      // reached from its first across the other members, as `through` reads
-      // reach.
-      const E =
-        vs[0].k === "vset" && vs[0].mem.every((g) => g === false)
-          ? allOf("edge", [])
-          : vs[0];
-      if (E.k !== "eset") throw new TypeError(`${fn}: not a set of edges`);
-      const edges = sp.edgeEnds.length / 2;
-      const inE: Bx[] = Array.from({ length: edges }, (_, x) => inEset(x, E));
-      const mem: Alt[] = [];
-      for (let e = 0; e < edges; e++) {
-        if (inE[e] === false) continue;
-        const across = sp.cells.map((x) =>
-          sp.edgeAdj[x].map((p, k) => {
-            const y = sp.cellEdges[x][k];
-            return [p, y === e ? false : inE[y]] as const;
-          }),
-        );
-        const from = sp.edgeEnds[2 * e];
-        let reach: Bx[] = sp.cells.map((x) => x === from);
-        for (let k = 1; k < sp.cells.length; k++) {
-          const was = reach;
-          reach = sp.cells.map((x) =>
-            or(was[x], ...across[x].map(([p, g]) => and(was[p], g))),
-          );
-        }
-        mem.push([e, and(inE[e], not(reach[sp.edgeEnds[2 * e + 1]]))] as const);
-      }
-      return { k: "eset", sort: "edge", mem: mem.filter(([, g]) => g !== false) };
-    }
+    case "through":
+      return through(fn, vs, ctx);
+    case "cut_edges":
+      return cutEdges(fn, vs, ctx);
   }
   return null;
 }
@@ -3701,6 +3703,74 @@ export async function checkTechnique(
   }
 }
 
+/**
+ * The answer to a query `bad`, already on `solver`: the default for
+ * `QUICK_MS`, then bit-blasted, then the default again with no limit but the
+ * deadline; and whether the bit-blasted solver settled it.
+ *
+ * A count of squares, a sum of terms each 0 or 1 (Mines' mine total read
+ * alone), sends the default search splitting square by square past an hour,
+ * and bit-blasted to SAT it is settled in seconds (2026-11-02). Each answers
+ * soundly, so which settles a query is only a matter of time.
+ */
+function settler(
+  solver: InstanceType<typeof Z3.Solver>,
+  rules: readonly B[],
+  deadline?: number,
+) {
+  const blasted = Z3.AndThen(
+    "simplify",
+    "lia2card",
+    "pb2bv",
+    "bit-blast",
+    "sat",
+  ).solver();
+  for (const w of rules) blasted.add(w);
+  const left = (limit: number): number => {
+    const ms = timeLeft(limit, deadline);
+    if (ms === 0) throw new OutOfTime();
+    return ms;
+  };
+  return async (bad: Bx) => {
+    solver.set("timeout", left(QUICK_MS));
+    let r = await solver.check();
+    let blastedSettled = false;
+    if (r === "unknown") {
+      const ms = left(NO_LIMIT);
+      blasted.push();
+      blasted.add(asZ3(bad));
+      blasted.set("timeout", ms);
+      r = await blasted.check();
+      blastedSettled = r !== "unknown";
+      blasted.pop();
+    }
+    if (r === "unknown") {
+      solver.set("timeout", left(NO_LIMIT));
+      r = await solver.check();
+    }
+    return { r, blastedSettled };
+  };
+}
+
+/**
+ * The board an unsound verdict was found on, where it is `wanted` or
+ * `CHECK_MODEL=1`, which also prints it: the result line names it only by its
+ * first binder. The bit-blasted solver keeps no model once popped, so a
+ * verdict it settled has none to ask for.
+ */
+function unsoundModel(
+  wanted: boolean,
+  solver: InstanceType<typeof Z3.Solver>,
+  board: Parameters<typeof modelLines>[1],
+  at: string,
+) {
+  const printed = Boolean(process.env["CHECK_MODEL"]);
+  if (!wanted && !printed) return undefined;
+  const model = modelLines(solver, board, at);
+  if (printed) say(model.join("\n"));
+  return model;
+}
+
 async function checkWithin(
   d: Description,
   t: Technique,
@@ -3733,47 +3803,7 @@ async function checkWithin(
   const solver = new Z3.Solver();
   const rules = world.filter((w) => w !== true).map((w) => asZ3(w));
   for (const w of rules) solver.add(w);
-  // A count of squares, a sum of terms each 0 or 1 (Mines' mine total read
-  // alone), sends the default search splitting square by square past an
-  // hour, and bit-blasted to SAT it is settled in seconds (2026-11-02). A
-  // query the default does not settle in a minute is asked of that, and
-  // where it cannot encode the query, of the default again without a limit;
-  // each answers soundly, so which settles a query is only a matter of time.
-  const blasted = Z3.AndThen(
-    "simplify",
-    "lia2card",
-    "pb2bv",
-    "bit-blast",
-    "sat",
-  ).solver();
-  for (const w of rules) blasted.add(w);
-  /** The answer to `bad`, already on `solver`: the default for `QUICK_MS`, then
-   * bit-blasted, then the default again with no limit but the deadline; and
-   * whether the bit-blasted solver settled it. */
-  const settle = async (bad: Bx) => {
-    let ms = timeLeft(QUICK_MS, deadline);
-    if (ms === 0) throw new OutOfTime();
-    solver.set("timeout", ms);
-    let r = await solver.check();
-    let blastedSettled = false;
-    if (r === "unknown") {
-      ms = timeLeft(NO_LIMIT, deadline);
-      if (ms === 0) throw new OutOfTime();
-      blasted.push();
-      blasted.add(asZ3(bad));
-      blasted.set("timeout", ms);
-      r = await blasted.check();
-      blastedSettled = r !== "unknown";
-      blasted.pop();
-    }
-    if (r === "unknown") {
-      ms = timeLeft(NO_LIMIT, deadline);
-      if (ms === 0) throw new OutOfTime();
-      solver.set("timeout", ms);
-      r = await solver.check();
-    }
-    return { r, blastedSettled };
-  };
+  const settle = settler(solver, rules, deadline);
   // The first `split` binders concrete, one query each; the rest one
   // disjunction of every binding's premise without its conclusion, built as
   // its query runs, so that one group is held at a time.
@@ -3816,16 +3846,10 @@ async function checkWithin(
     solver.push();
     solver.add(asZ3(bad));
     const { r, blastedSettled } = await settle(bad);
-    // `CHECK_MODEL=1` prints the board an unsound verdict was found on, which
-    // the result line names only by its first binder. The bit-blasted solver
-    // keeps no model once popped, so a verdict it settled has none.
     const model =
-      r === "sat" &&
-      !blastedSettled &&
-      (run.model === true || process.env["CHECK_MODEL"])
-        ? modelLines(solver, board, `${t.id} at ${key}`)
+      r === "sat" && !blastedSettled
+        ? unsoundModel(run.model === true, solver, board, `${t.id} at ${key}`)
         : undefined;
-    if (model !== undefined && process.env["CHECK_MODEL"]) say(model.join("\n"));
     solver.pop();
     if (r === "unknown") stop();
     if (r !== "unsat")

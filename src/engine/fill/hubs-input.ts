@@ -141,6 +141,45 @@ function releaseHub<C extends Clues<C>, D extends Tiled>(
   return buttonVerb(targetVerbs, button)?.apply(b, dot, ui) ?? UI_UPDATE;
 }
 
+/** A target is a dot on the thirds of a square, the edge it points along. */
+function hubGeometry<C, D extends Tiled>(): TargetGeometry<
+  FillBoard<C>,
+  FillUi,
+  D,
+  Point
+> {
+  return {
+    noun: "dot",
+    pointerTarget(b, ds, p) {
+      const ts = ds.tileSize;
+      const hx = fromCoord(p.x, ts, 0);
+      const hy = fromCoord(p.y, ts, 0);
+      if (hx < 0 || hx >= b.w || hy < 0 || hy >= b.h) return null;
+      return aimed(b, ts, hx, hy, p);
+    },
+    pointAt(_b, ds, t) {
+      // Past the middle and short of the square's side, along the dot's line.
+      const ts = ds.tileSize;
+      const { hx, hy, ox, oy } = onThirds(t);
+      const r = (0.35 * ts) / Math.hypot(ox, oy);
+      return {
+        x: Math.round(middleOf(hx, ts) + r * ox),
+        y: Math.round(middleOf(hy, ts) + r * oy),
+      };
+    },
+    cursorTarget(_b, ui) {
+      const { ox, oy } = onThirds(ui.cursor);
+      return ox === 0 && oy === 0 ? null : { x: ui.cursor.x, y: ui.cursor.y };
+    },
+    parkCursor(ui, t) {
+      ui.cursor.x = t.x;
+      ui.cursor.y = t.y;
+    },
+    moveCursor: (b, ui, button) =>
+      moveCursor(ui.cursor, button, b.w * 3 - 2, b.h * 3 - 2),
+  };
+}
+
 export function hubsInput<C extends Clues<C>, D extends Tiled>(
   module: FillModule<C>,
   play: FillPlay,
@@ -180,36 +219,7 @@ export function hubsInput<C extends Clues<C>, D extends Tiled>(
     apply: toggle(secondary),
   };
 
-  const geometry: TargetGeometry<FillBoard<C>, FillUi, D, Point> = {
-    noun: "dot",
-    pointerTarget(b, ds, p) {
-      const ts = ds.tileSize;
-      const hx = fromCoord(p.x, ts, 0);
-      const hy = fromCoord(p.y, ts, 0);
-      if (hx < 0 || hx >= b.w || hy < 0 || hy >= b.h) return null;
-      return aimed(b, ts, hx, hy, p);
-    },
-    pointAt(_b, ds, t) {
-      // Past the middle and short of the square's side, along the dot's line.
-      const ts = ds.tileSize;
-      const { hx, hy, ox, oy } = onThirds(t);
-      const r = (0.35 * ts) / Math.hypot(ox, oy);
-      return {
-        x: Math.round(middleOf(hx, ts) + r * ox),
-        y: Math.round(middleOf(hy, ts) + r * oy),
-      };
-    },
-    cursorTarget(_b, ui) {
-      const { ox, oy } = onThirds(ui.cursor);
-      return ox === 0 && oy === 0 ? null : { x: ui.cursor.x, y: ui.cursor.y };
-    },
-    parkCursor(ui, t) {
-      ui.cursor.x = t.x;
-      ui.cursor.y = t.y;
-    },
-    moveCursor: (b, ui, button) =>
-      moveCursor(ui.cursor, button, b.w * 3 - 2, b.h * 3 - 2),
-  };
+  const geometry = hubGeometry<C, D>();
 
   const targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit> = {
     geometry,
