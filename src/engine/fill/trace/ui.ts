@@ -12,7 +12,7 @@ export const traceUi = modeSlot<{
 }>("trace");
 
 export function tracePrefs(play: FillPlay): GamePref<FillUi>[] {
-  const { lattice } = play;
+  const lattice = play.trace?.lattice;
   if (lattice === undefined) return [];
   return [
     {

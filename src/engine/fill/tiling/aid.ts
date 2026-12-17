@@ -68,7 +68,7 @@ function settled<C extends Clues<C>>(
     if (at.filter((e) => isLineValue(play, values[e.index])).length !== full) return;
     for (const e of at) if (values[e.index] === 0) out.add(e.index);
   };
-  const clues = listOf(b.dealt, play.autoRuleOut?.counts as keyof C);
+  const clues = listOf(b.dealt, play.tiling?.autoRuleOut?.counts as keyof C);
   for (const e of drawn) {
     for (const dot of [e.dot1, e.dot2]) {
       const takes =
@@ -96,11 +96,15 @@ export function aidedPress<C extends Clues<C>>(
 ): { set: number[]; aided?: number[] } {
   const g = b.tiling as Grid;
   const slot = tilingUi.of(ui);
-  const mode = play.autoFollow === undefined ? FOLLOW_OFF : slot.autoFollow;
+  const mode = play.tiling?.autoFollow === undefined ? FOLLOW_OFF : slot.autoFollow;
   const along =
     mode === FOLLOW_OFF ? [e] : followed(b.values, g.edges[e], mode, play.secondary);
   const aided = along.filter((x) => x !== e).flatMap((x) => [x, value]);
-  if (play.autoRuleOut !== undefined && slot.autoRuleOut && isLineValue(play, value)) {
+  if (
+    play.tiling?.autoRuleOut !== undefined &&
+    slot.autoRuleOut &&
+    isLineValue(play, value)
+  ) {
     const values = b.values.slice();
     for (const x of along) values[x] = value;
     for (const x of settled(

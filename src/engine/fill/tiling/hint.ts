@@ -214,7 +214,7 @@ function planSteps<C extends Clues<C>>(
   plan: readonly TilingFiring[],
 ): TilingStep[] {
   // The compiler holds a board that reasons to name its counts.
-  const clue = module.play?.autoRuleOut?.counts;
+  const clue = module.play?.tiling?.autoRuleOut?.counts;
   const list = board.dealt[clue as keyof C] as ClueList;
   const clueAt = (face: number): number => list.valueAt[face] ?? -1;
   const voice = (module as unknown as TiledWords).voice<Point>({
@@ -468,7 +468,7 @@ function refreshLines<C, H, R extends string>(
 /** Every rung a plan can speak: each technique that draws lines and says so,
  * and each step the planner words for the roles the description names. */
 function tilingRungs<C>(module: TilingHintModule<C>): readonly string[] {
-  const reasoning = module.play?.reasoning ?? {};
+  const reasoning = module.play?.tiling?.reasoning ?? {};
   const roles = rolesOf(reasoning);
   const stated = Object.keys((module as unknown as TiledWords).STATED ?? {}).filter(
     (kind) => !roles.has(kind.split(".")[0]),

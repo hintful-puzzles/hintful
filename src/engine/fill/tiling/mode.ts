@@ -24,7 +24,7 @@ export const tiling: FillMode = {
     const { play, deal } = module;
     const input = tilingInput<C, FillDrawState>(module);
     // A tiling's corners and pairs are notes of its own.
-    const hint = play.reasoning === undefined ? null : tilingHint(module);
+    const hint = play.tiling?.reasoning === undefined ? null : tilingHint(module);
     const tracked = hint ?? cx.ladderHint;
     return {
       render: cx.decorate(tilingRender(module, play)),
@@ -43,7 +43,7 @@ export const tiling: FillMode = {
       },
       changed(ui) {
         // A note's press or pin was aimed on the board that was replaced.
-        if (play.noted === undefined) return;
+        if (play.tiling?.noted === undefined) return;
         ui.pin = null;
         tilingUi.of(ui).noteDrag = null;
       },

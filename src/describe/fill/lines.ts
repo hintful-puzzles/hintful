@@ -82,6 +82,10 @@ function checkTrace(d: Description, p: PlayJson): void {
     throw new CompileError(
       "play carries: it carries lines drawn, and there is no `trace`",
     );
+  if (p.lattice !== undefined && p.trace === undefined)
+    throw new CompileError(
+      "play lattice: it draws the lines a loop may take, and there is no `trace`",
+    );
   if (p.trace === undefined) return;
   if (p.lines === undefined)
     throw new CompileError("play trace: it draws lines, and there is no `lines`");

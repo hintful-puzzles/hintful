@@ -1,11 +1,9 @@
 ## Next
 
 Each mode is a record in its own directory, with its files, its `Ui` slot
-(`fill/slot.ts`) and its preferences. The line drag's `stroke` stays on
-`FillUi`, being `mechanics/line-drawing.ts`'s own field. Left of section 2 is
-2.4, nesting `FillPlay`'s tiling and trace options: the description's keys
-stay, so it is the compiled module's shape that moves. Then 3 (with the
-position half of 1.2 first) and 4. Of 4.2, the mode files are renamed; the
+(`fill/slot.ts`), its preferences and its key in `FillPlay`. The line drag's
+`stroke` stays on `FillUi`, being `mechanics/line-drawing.ts`'s own field.
+Section 2 is done. Next is 3 (with the position half of 1.2 first), then 4. Of 4.2, the mode files are renamed; the
 other bare names (`along`, `alone`, `tie`, `done`, `click`, `picks`,
 `changed`) are not.
 
@@ -23,7 +21,7 @@ other bare names (`along`, `alone`, `tie`, `done`, `click`, `picks`,
       render and status hooks: sequence, turning, tiling, spans, follow,
       hubs, parts, then the rest.
 - [x] 2.3 Cross-mode name tests (`countsNumbers` and the like) become hooks.
-- [ ] 2.4 `FillPlay`'s per-mode options under each mode's key.
+- [x] 2.4 `FillPlay`'s per-mode options under each mode's key.
 
 ## 3. Position planners as a registry
 

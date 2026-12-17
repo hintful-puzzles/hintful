@@ -2815,7 +2815,9 @@ describe("what the fill board reads of a description", () => {
   it("carries lines by a technique of the ladder's, on a board that draws them", () => {
     const threading =
       "src/engine/testing/fixtures/threading/threading.description.yaml";
-    type Threading = { play: { trace?: object; carries: Record<string, string> } };
+    type Threading = {
+      play: { trace?: object; lattice?: object; carries?: Record<string, string> };
+    };
     const edited = (edit: (j: Threading) => void) =>
       compileEdited(threading, (j: Threading) => {
         edit(j);
@@ -2836,6 +2838,13 @@ describe("what the fill board reads of a description", () => {
         delete j.play.trace;
       }),
     ).toThrow(/play carries: it carries lines drawn/);
+    expect(() =>
+      edited((j) => {
+        delete j.play.trace;
+        delete j.play.carries;
+        j.play.lattice = { kw: "look", name: "Look", choices: ["Grid", "Dots"] };
+      }),
+    ).toThrow(/play lattice: it draws the lines/);
   });
 
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {

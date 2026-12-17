@@ -28,7 +28,7 @@ interface TilingUi {
 export const tilingUi = modeSlot<TilingUi>("tiling");
 
 export function tilingPrefs(play: FillPlay): GamePref<FillUi>[] {
-  const { ruledOut, autoFollow, autoRuleOut } = play;
+  const { ruledOut, autoFollow, autoRuleOut } = play.tiling ?? {};
   const prefs: GamePref<FillUi>[] = [];
   if (ruledOut !== undefined)
     prefs.push({

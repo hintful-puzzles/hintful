@@ -356,6 +356,34 @@ function checkEnds(d: Description, env: Env, p: PlayJson): void {
   }
 }
 
+/** The play's `tiling`, what that mode reads of its own, where the
+ * description says any of it. */
+function tilingPlayOf(p: PlayJson, noted: ReturnType<typeof notedMarks>) {
+  const { reasoning, ruledOut, autoFollow, autoRuleOut } = p;
+  const tiling = {
+    ...(noted === null ? {} : { noted }),
+    ...(reasoning === undefined ? {} : { reasoning }),
+    ...(ruledOut === undefined ? {} : { ruledOut }),
+    ...(autoFollow === undefined ? {} : { autoFollow }),
+    ...(autoRuleOut === undefined ? {} : { autoRuleOut }),
+  };
+  return Object.keys(tiling).length === 0 ? {} : { tiling };
+}
+
+/** The play's `trace`, with what the drawn lines alone read. */
+function tracePlayOf({ trace, carries, lattice }: PlayJson) {
+  if (trace === undefined) return {};
+  const { numbered } = trace;
+  return {
+    trace: {
+      ...trace,
+      ...(carries === undefined ? {} : { carries }),
+      ...(lattice === undefined ? {} : { lattice }),
+      ...(numbered === undefined ? {} : { numbered: { clue: numbered.clue } }),
+    },
+  };
+}
+
 /** The play the engine reads: the description's `play:`, less what the
  * compiler checks or compiles to functions of its own, and with the notes,
  * dots and noted marks it found. */
@@ -388,15 +416,21 @@ function plainPlayOf(
     closed,
     highlights,
     whole,
-    trace,
+    trace: _trace,
     lines,
     noted: _noted,
+    reasoning: _reasoning,
+    ruledOut: _ruledOut,
+    autoFollow: _autoFollow,
+    autoRuleOut: _autoRuleOut,
+    carries: _carries,
+    lattice: _lattice,
     ...rest
   } = p;
   const features = rest.numbers?.features;
   return {
     ...rest,
-    ...(noted === null ? {} : { noted }),
+    ...tilingPlayOf(p, noted),
     // A feature's formula is compiled to `featuresOf`; the engine reads the
     // words alone.
     ...(features === undefined
@@ -428,16 +462,7 @@ function plainPlayOf(
             ...(lines.one === undefined ? {} : { one: true }),
           },
         }),
-    ...(trace === undefined
-      ? {}
-      : {
-          trace: {
-            ...trace,
-            ...(trace.numbered === undefined
-              ? {}
-              : { numbered: { clue: trace.numbered.clue } }),
-          },
-        }),
+    ...tracePlayOf(p),
     ...(finished === undefined ? {} : { finished: true }),
     ...(closed === undefined ? {} : { closed: true }),
     ...(highlights === undefined

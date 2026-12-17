@@ -640,6 +640,7 @@ export function newBoard<C>(
       fixed[c] = 1;
     });
   }
+  const noted = module.play?.tiling?.noted;
   return {
     w,
     h,
@@ -664,9 +665,8 @@ export function newBoard<C>(
             )
           : new Int32Array(w * h),
     limits: module.play?.spans === undefined ? null : new Uint8Array(sp.edges.length),
-    corners:
-      module.play?.noted?.corners === true ? new Uint8Array(sp.angles.length) : null,
-    pairs: module.play?.noted?.pairs === true ? new Map() : null,
+    corners: noted?.corners === true ? new Uint8Array(sp.angles.length) : null,
+    pairs: noted?.pairs === true ? new Map() : null,
     tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
     squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(

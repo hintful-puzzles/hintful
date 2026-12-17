@@ -275,7 +275,7 @@ export function tilingWalk<C extends Clues<C>>(
   board: FillBoard<C>,
   judging?: Judging,
 ): TilingWalk {
-  const reasoning = module.play?.reasoning ?? {};
+  const reasoning = module.play?.tiling?.reasoning ?? {};
   const roles = rolesOf(reasoning);
   const primary = module.play?.primary;
   const isLine = (v: number): boolean => v === primary;

@@ -251,7 +251,7 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
         : aidedPress(module, play, b, ui, e, v);
     };
   const notes =
-    module.play?.noted === undefined
+    module.play?.tiling?.noted === undefined
       ? null
       : notesInput<C, D>((b) => spaceOf(module, b));
   const clicking = (

@@ -473,7 +473,7 @@ function redraw<C extends Clues<C>>(
   const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
 
   eraseCarried(dr, ds.carried, ts);
-  const lattice = play.lattice !== undefined && traceUi.of(ui).lattice;
+  const lattice = play.trace?.lattice !== undefined && traceUi.of(ui).lattice;
   if (ds.tiles.firstFrame())
     drawFrame(cx, lay, dr, ds, state, { pictured: cx.pictured(ui), lattice });
 

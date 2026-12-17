@@ -264,6 +264,18 @@ export interface FillPlay {
     /** Where lines run one way, the value of one running from its edge's
      * second square to its first; `primary` runs the other way. */
     readonly back?: number;
+    /** The techniques whose lines a hint's step also draws
+     * from its own, by id, each with what the step adds to its move
+     * (`engine/hint/carried.ts`). */
+    readonly carries?: Readonly<Record<string, string>>;
+    /** The player's preference for how the board
+     * looks, by its key and name: squares inside a grid, or their middles as
+     * dots joined by the lines a loop may take. */
+    readonly lattice?: {
+      readonly kw: string;
+      readonly name: string;
+      readonly choices: readonly [string, string];
+    };
   };
   /** On an answer on the sides of a grid of squares, a wire (1) or none (2),
    * a board of pieces the player turns and locks (`turning.ts`): the clue
@@ -326,10 +338,6 @@ export interface FillPlay {
    * the clue kind `arrow`, and its chain's squares are numbered from a given
    * of the clue kind `number`. */
   readonly follow?: { readonly number: string; readonly arrow: string };
-  /** Beside `trace`, the techniques whose lines a hint's step also draws
-   * from its own, by id, each with what the step adds to its move
-   * (`engine/hint/carried.ts`). */
-  readonly carries?: Readonly<Record<string, string>>;
   /** On an answer on the edges whose primary value is a line, a mark the
    * player puts on a square, holding a line (the primary value) or none (the
    * secondary): a target beside the edges, each button placing its value,
@@ -370,38 +378,34 @@ export interface FillPlay {
   /** The clue kind at a cell drawn as a disc on its square, dark or light
    * by what its kind says its value is (`said`): `black` or `white`. */
   readonly stones?: string;
-  /** On a board with `trace`, the player's preference for how the board
-   * looks, by its key and name: squares inside a grid, or their middles as
-   * dots joined by the lines a loop may take. */
-  readonly lattice?: {
-    readonly kw: string;
-    readonly name: string;
-    readonly choices: readonly [string, string];
-  };
-  /** On a board on a tiling, the notes the player may make (`tiling/notes.ts`):
-   * of a corner, the angle two edges make at a dot, and of a pair of edges. */
-  readonly noted?: { readonly corners?: true; readonly pairs?: true };
-  /** On a board on a tiling that takes notes, how the hint's planner reads
-   * the ladder (`tiling/hint.ts`). */
-  readonly reasoning?: TilingReasoning;
-  /** On a board on a tiling, the preference that draws the edges ruled out,
-   * on by default. */
-  readonly ruledOut?: { readonly kw: string; readonly name: string };
-  /** On a board on a tiling, the preference that carries a pressed edge's
-   * new value along every edge it forces the way of (`tiling/aid.ts`), by
-   * its key, name and words for off, by the grid and by the board. */
-  readonly autoFollow?: {
-    readonly kw: string;
-    readonly name: string;
-    readonly choices: readonly [string, string, string];
-  };
-  /** On a board on a tiling, the preference, on by default, that crosses the
-   * edges a drawn line settles by counting: at a cell holding its lines, and
-   * round a face holding as many as its clue of kind `counts`. */
-  readonly autoRuleOut?: {
-    readonly kw: string;
-    readonly name: string;
-    readonly counts: string;
+  /** What a board on a tiling (`deal.tiling`) has of its own; absent where
+   * the description says none of it. */
+  readonly tiling?: {
+    /** The notes the player may make (`tiling/notes.ts`):
+     * of a corner, the angle two edges make at a dot, and of a pair of edges. */
+    readonly noted?: { readonly corners?: true; readonly pairs?: true };
+    /** Where the board takes notes, how the hint's planner reads
+     * the ladder (`tiling/hint.ts`). */
+    readonly reasoning?: TilingReasoning;
+    /** The preference that draws the edges ruled out,
+     * on by default. */
+    readonly ruledOut?: { readonly kw: string; readonly name: string };
+    /** The preference that carries a pressed edge's
+     * new value along every edge it forces the way of (`tiling/aid.ts`), by
+     * its key, name and words for off, by the grid and by the board. */
+    readonly autoFollow?: {
+      readonly kw: string;
+      readonly name: string;
+      readonly choices: readonly [string, string, string];
+    };
+    /** The preference, on by default, that crosses the
+     * edges a drawn line settles by counting: at a cell holding its lines, and
+     * round a face holding as many as its clue of kind `counts`. */
+    readonly autoRuleOut?: {
+      readonly kw: string;
+      readonly name: string;
+      readonly counts: string;
+    };
   };
   /** The status line, each `{name}` in it the board's size of that name
    * (`Region size: {k}`). */
