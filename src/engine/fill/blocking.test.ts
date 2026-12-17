@@ -24,7 +24,7 @@ const blocks = (across: number, down: number, x = false): FillParams => ({
   ...(x ? { variations: down === 1 ? ["Jigsaw", "X"] : ["X"] } : {}),
 });
 
-const dealt = (p: FillParams, seed: string): FillBoard<blocking.Dealt> =>
+const dealt = (p: FillParams, seed: string): FillBoard =>
   game.newState(p, game.newDesc(p, randomNew(seed)).desc);
 
 /** The Custom dialog's field `kw`. */
@@ -119,7 +119,7 @@ describe("blocks dealt only on a board of the variation that deals them", () => 
       const p = blocks(2, 3, seed === "c");
       const { desc } = game.newDesc(p, randomNew(seed));
       const b = game.newState(p, desc);
-      expect(b.dealt.box).toBeUndefined();
+      expect((b.dealt as blocking.Dealt).box).toBeUndefined();
       expect(desc).not.toContain(",");
       const sp = spaceOf(blocking, b);
       // Blocks 3 squares wide and 2 tall.
@@ -141,7 +141,7 @@ describe("blocks dealt only on a board of the variation that deals them", () => 
     let boards = 0;
     for (const seed of ["a", "b", "c"]) {
       const b = dealt(blocks(5, 1, seed === "c"), seed);
-      const { box } = b.dealt;
+      const { box } = b.dealt as blocking.Dealt;
       if (box === undefined) throw new Error("blocking: a jigsaw dealt no blocks");
       expect(box.cells.map((cs) => cs.length)).toEqual([5, 5, 5, 5, 5]);
       const sp = spaceOf(blocking, b);
@@ -152,7 +152,7 @@ describe("blocks dealt only on a board of the variation that deals them", () => 
   });
 
   it("draws a board of either, and the walls between its blocks differ", () => {
-    const draw = (b: FillBoard<blocking.Dealt>): readonly DrawOp[] => {
+    const draw = (b: FillBoard): readonly DrawOp[] => {
       const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
       game.redraw(dr, game.newDrawState(b, 32), {
         state: b,
@@ -177,8 +177,8 @@ describe("blocks dealt only on a board of the variation that deals them", () => 
     const p = blocks(5, 1);
     const { desc } = game.newDesc(p, randomNew("w"));
     expect(desc).toMatch(/^[^,]+,[^,]+$/);
-    expect(game.newState(p, desc).dealt.box?.cells).toEqual(
-      dealt(p, "w").dealt.box?.cells,
+    expect((game.newState(p, desc).dealt as blocking.Dealt).box?.cells).toEqual(
+      (dealt(p, "w").dealt as blocking.Dealt).box?.cells,
     );
     // A board with blocks cut reads none from its desc, and a board that
     // deals them refuses a desc without them.

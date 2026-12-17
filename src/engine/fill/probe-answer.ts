@@ -16,7 +16,7 @@ import { type SearchedFillModule, searchAgainst } from "./search.ts";
 const PROBED_BUDGET = 20_000;
 
 /** Every clue of the probed kind revealed on `board`, which holds its answer. */
-const allProbed = <C>(module: FillModule<C>, board: FillBoard<C>): FillBoard<C> =>
+const allProbed = (module: FillModule, board: FillBoard): FillBoard =>
   probe(
     module,
     board,
@@ -24,9 +24,9 @@ const allProbed = <C>(module: FillModule<C>, board: FillBoard<C>): FillBoard<C> 
   );
 
 /** Whether the held answer is the only one, with every probe made. */
-export function probedAnswer<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function probedAnswer(
+  module: SearchedFillModule,
+  board: FillBoard,
 ): "one" | "several" | "out-of-reach" {
   const { held } = board;
   if (held === null) throw new Error("probed answer: the board holds none");

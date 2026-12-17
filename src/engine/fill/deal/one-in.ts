@@ -21,21 +21,21 @@ import { searchedPositions } from "../search.ts";
 import type { DealContext } from "./context.ts";
 
 /** A kind dealt one in a group, as the compiled module states it. */
-export interface OneInKind<C> {
+export interface OneInKind {
   /** The cells a clue at `at` is the one of on the whole board `g`. */
   group(g: ArrayLike<number>, sp: GridSpace, at: number): readonly number[];
   /** The value of a clue at `at`, the only one of its kind beside `cl`,
    * on the whole board `g`; `null` where none holds. */
-  value(g: ArrayLike<number>, sp: GridSpace, cl: C, at: number): number | null;
+  value(g: ArrayLike<number>, sp: GridSpace, cl: Clues, at: number): number | null;
 }
 
 /** A kind dealt beside one dealt one in a group, on its clues' squares. */
-export interface BesideKind<C> {
+export interface BesideKind {
   /** The kind dealt one in a group whose squares it is on. */
   readonly of: string;
   /** The value of a clue at `at` beside the clues `cl` on the whole board
    * `g`; `null` where none holds. */
-  value(g: ArrayLike<number>, sp: GridSpace, cl: C, at: number): number | null;
+  value(g: ArrayLike<number>, sp: GridSpace, cl: Clues, at: number): number | null;
 }
 
 /**
@@ -49,15 +49,15 @@ const MOST_MOVED = 200;
 
 /** `clues` with kind `kind`'s clue at `from` moved to `to`, valued `value`
  * there; as they are where it has none at `from`. */
-function movedClue<C extends Clues<C>>(
-  clues: C,
+function movedClue(
+  clues: Clues,
   kind: string,
   from: number,
   to: number,
-  value: (without: C) => number | null,
+  value: (without: Clues) => number | null,
   n: number,
-): C | null {
-  const list = clues[kind as keyof C] as ClueList;
+): Clues | null {
+  const list = clues[kind] as ClueList;
   const i = list.byAt[from];
   if (i < 0) return clues;
   const v = value({ ...clues, [kind]: clueList([], [], n) });
@@ -85,13 +85,13 @@ function movedClue<C extends Clues<C>>(
  * meets is another where there is one. A clue of a kind dealt `beside` one
  * moves with it.
  */
-export function oneInMended<C extends Clues<C>>(
-  cx: DealContext<C>,
-  oneIn: Readonly<Record<string, OneInKind<C>>>,
-  beside: Readonly<Record<string, BesideKind<C>>>,
+export function oneInMended(
+  cx: DealContext,
+  oneIn: Readonly<Record<string, OneInKind>>,
+  beside: Readonly<Record<string, BesideKind>>,
   g: Int16Array,
-  dealt: C,
-): C | null {
+  dealt: Clues,
+): Clues | null {
   const { module, sp, rs } = cx;
   const n = sp.cells.length;
   let clues = dealt;
@@ -109,7 +109,7 @@ export function oneInMended<C extends Clues<C>>(
     // its own group a move may take it to.
     const strayed: { kind: string; i: number; to: number[] }[] = [];
     for (const [kind, { group }] of Object.entries(oneIn)) {
-      const list = clues[kind as keyof C] as ClueList;
+      const list = clues[kind] as ClueList;
       for (const [i, at] of list.at.entries()) {
         const theirs = new Set(group(other, sp, at));
         const to = group(g, sp, at).filter((c) => !theirs.has(c));
@@ -118,7 +118,7 @@ export function oneInMended<C extends Clues<C>>(
     }
     if (strayed.length === 0) return null;
     const { kind, i, to } = strayed[randomUpto(rs, strayed.length)];
-    const from = (clues[kind as keyof C] as ClueList).at[i];
+    const from = (clues[kind] as ClueList).at[i];
     const at = to[randomUpto(rs, to.length)];
     let next = movedClue(
       clues,

@@ -75,14 +75,18 @@ const click = (c: number, n: number, board = fresh(), right = false) => {
 describe("a fill board of hubs", () => {
   it("reads a blocked square off its ID, and writes it back", () => {
     const board = fresh(BLOCKED);
-    expect([...board.dealt.block.at]).toEqual([1]);
-    expect(board.dealt.number.v[1]).toBe(0);
+    expect([...(board.dealt as hubbing.Dealt).block.at]).toEqual([1]);
+    expect((board.dealt as hubbing.Dealt).number.v[1]).toBe(0);
     expect(loadVerdict(game, params, BLOCKED)).toBeNull();
-    expect(encodeDesc(hubbing, hubbing.deal, sp, board.dealt)).toBe(BLOCKED);
+    expect(encodeDesc(hubbing, hubbing.deal, sp, board.dealt as hubbing.Dealt)).toBe(
+      BLOCKED,
+    );
     // A square with a 0 is no hub, and blocks nothing.
     const hole = fresh("102232121");
-    expect([...hole.dealt.block.at]).toEqual([]);
-    expect(encodeDesc(hubbing, hubbing.deal, sp, hole.dealt)).toBe("102232121");
+    expect([...(hole.dealt as hubbing.Dealt).block.at]).toEqual([]);
+    expect(encodeDesc(hubbing, hubbing.deal, sp, hole.dealt as hubbing.Dealt)).toBe(
+      "102232121",
+    );
   });
 
   it("lets no line into a square without a hub, nor past a blocked one", () => {

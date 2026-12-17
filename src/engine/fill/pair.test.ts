@@ -42,7 +42,7 @@ const BLOCK = 1;
 const DISC = 2;
 const W = 6;
 const TS = 32;
-type Board = FillBoard<pairing.Dealt>;
+type Board = FillBoard;
 
 /** A 6x6 board with a given at each of `givens`' cells. */
 function board(givens: Record<number, number> = {}, variations: string[] = []): Board {
@@ -77,7 +77,7 @@ const read = (desc: string) =>
 describe("a fill game of two alike pieces", () => {
   it("cycles a cell round empty and both pieces, the right button the other way", () => {
     const ds = { tileSize: TS };
-    const input = fillInput<pairing.Dealt, typeof ds>(pairing, pairing.play, () => 0);
+    const input = fillInput<typeof ds>(pairing, pairing.play, () => 0);
     const ui = newFillUi();
     const center = { x: TS / 2, y: TS / 2 };
     const clicks = (b: Board, button: number, release: number): number[] => {
@@ -104,7 +104,7 @@ describe("a fill game of two alike pieces", () => {
 
   it("places a piece by each of its digit keys", () => {
     const ds = { tileSize: TS };
-    const input = fillInput<pairing.Dealt, typeof ds>(pairing, pairing.play, () => 0);
+    const input = fillInput<typeof ds>(pairing, pairing.play, () => 0);
     const ui = newFillUi();
     ui.cursor.visible = true;
     const press = (key: string): number => {
@@ -211,7 +211,7 @@ describe("a placement's animation", () => {
 describe("a fill game of two alike pieces, drawn", () => {
   const render = () => {
     const ds = { tileSize: TS };
-    const input = fillInput<pairing.Dealt, typeof ds>(pairing, pairing.play, () => 1);
+    const input = fillInput<typeof ds>(pairing, pairing.play, () => 1);
     return fillRender(pairing, { play: pairing.play, lineClues: [] }, input.previewed);
   };
   function draw(

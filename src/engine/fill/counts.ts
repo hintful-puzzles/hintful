@@ -77,8 +77,8 @@ export interface CountRecord {
 }
 
 /** The records of board `b`'s clue `counted`, in the order dealt. */
-export function countRecords<C>(b: FillBoard<C>, counted: CountedKind): CountRecord[] {
-  const clue = b.dealt[counted.kind as keyof C] as unknown as FieldClue;
+export function countRecords(b: FillBoard, counted: CountedKind): CountRecord[] {
+  const clue = b.dealt[counted.kind] as unknown as FieldClue;
   if (!isFieldClue(clue))
     throw new Error(`play counts: ${counted.kind} is no clue at the board`);
   const fields = Object.keys(clue).filter((f) => f !== "n" && f !== counted.field);

@@ -181,7 +181,7 @@ describe("a fill board of spans", () => {
     const cross = boardOf([1, 3, 5, 7], [2, 2, 2, 2]);
     const down = lineOf(cross, [1, 7]);
     const along = lineOf(cross, [3, 5]);
-    const read = (b: FillBoard<spanning.Dealt>) => ruledValues(spanning, b);
+    const read = (b: FillBoard) => ruledValues(spanning, b);
     expect(read(cross)[along[0]]).toBe(0);
     const drawn = draw(cross, [[1, 7], 1]);
     expect(read(drawn)[along[0]]).toBe(1);
@@ -231,7 +231,7 @@ describe("a fill board of spans, dealt", () => {
       const board = game.newState(p, desc);
       const list = spansOf(spanning, board);
       // An island on every edge of the grid.
-      const islands = board.dealt.number.at;
+      const islands = (board.dealt as spanning.Dealt).number.at;
       expect(Array.from(islands).some((c) => c < w)).toBe(true);
       expect(Array.from(islands).some((c) => c >= (h - 1) * w)).toBe(true);
       expect(Array.from(islands).some((c) => c % w === 0)).toBe(true);
@@ -289,7 +289,7 @@ describe("a fill board of spans, dealt", () => {
           (s) => answered.values[s.edges[0]] > 1,
         ).length;
         // A connected board with as many lines as islands has a loop.
-        if (lines >= board.dealt.number.at.length) closed++;
+        if (lines >= (board.dealt as spanning.Dealt).number.at.length) closed++;
       }
       return closed;
     };
@@ -303,9 +303,14 @@ describe("a fill board of spans, dealt", () => {
     const desc = "4aAa4g2b";
     expect(loadVerdict(game, p, desc)).toBeNull();
     const board = game.newState(p, desc);
-    expect(board.dealt.number.v[1]).toBe(10);
+    expect((board.dealt as spanning.Dealt).number.v[1]).toBe(10);
     expect(
-      encodeDesc(spanning, spanning.deal, spaceOf(spanning, board), board.dealt),
+      encodeDesc(
+        spanning,
+        spanning.deal,
+        spaceOf(spanning, board),
+        board.dealt as spanning.Dealt,
+      ),
     ).toBe(desc);
   });
 });

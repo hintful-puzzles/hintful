@@ -22,7 +22,7 @@ import { NOTHING_TO_CLEAR, ringFits, textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import { ASKED_SPAN } from "../marks.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
@@ -63,21 +63,21 @@ import { spansUi } from "./ui.ts";
 const PREFERRED_TILE_SIZE = 24;
 
 /** What a board of spans is drawn from. */
-interface SpansCx<C extends Clues<C>> {
-  readonly module: FillRenderModule<C>;
+interface SpansCx {
+  readonly module: FillRenderModule;
   readonly play: FillPlay;
-  readonly previewed: (b: FillBoard<C>, ui: FillUi) => FillBoard<C>;
+  readonly previewed: (b: FillBoard, ui: FillUi) => FillBoard;
   readonly rules: ReturnType<typeof rulesOf>;
   /** The kind of clue an island's number is. */
   readonly kind: string;
 }
 
-export function spansRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
+export function spansRender(
+  module: FillRenderModule,
   play: FillPlay,
-  previewed: (b: FillBoard<C>, ui: FillUi) => FillBoard<C>,
-): FillRender<C> {
-  const cx: SpansCx<C> = {
+  previewed: (b: FillBoard, ui: FillUi) => FillBoard,
+): FillRender {
+  const cx: SpansCx = {
     module,
     play,
     previewed,
@@ -125,9 +125,9 @@ export function spansRender<C extends Clues<C>>(
 }
 
 /** The islands and the spans a rule or Check & Save finds wrong. */
-function wrongOf<C extends Clues<C>>(
-  { module, rules, kind }: SpansCx<C>,
-  b: FillBoard<C>,
+function wrongOf(
+  { module, rules, kind }: SpansCx,
+  b: FillBoard,
   spans: Spans,
   mistakes: readonly { readonly cell: number; readonly kind: string }[],
 ): { islands: Uint8Array; lines: Uint8Array } {
@@ -159,10 +159,7 @@ function wrongOf<C extends Clues<C>>(
 }
 
 /** The lines each island has drawn to it. */
-function drawnAt<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  b: FillBoard<C>,
-): Int32Array {
+function drawnAt(module: FillRenderModule, b: FillBoard): Int32Array {
   const spans = spansOf(module, b);
   const got = new Int32Array(b.w * b.h);
   for (const span of spans.list) {
@@ -173,7 +170,7 @@ function drawnAt<C extends Clues<C>>(
   return got;
 }
 
-type SpansFrame<C extends Clues<C>> = ReturnType<typeof frameOf<C>>;
+type SpansFrame = ReturnType<typeof frameOf>;
 
 /** The drag from an island, while it is running. */
 function liveDrag(ui: FillUi) {
@@ -183,11 +180,11 @@ function liveDrag(ui: FillUi) {
 
 /** What a frame of board `frame.state` reads as it draws: the board, its
  * spans and what is wrong, the drag held, and what the hint's step marks. */
-function frameOf<C extends Clues<C>>(
-  cx: SpansCx<C>,
+function frameOf(
+  cx: SpansCx,
   dr: GameDrawing,
   ts: number,
-  frame: Parameters<FillRender<C>["redraw"]>[2],
+  frame: Parameters<FillRender["redraw"]>[2],
 ) {
   const { module } = cx;
   const { state: b, ui, flash, mistakes } = frame;
@@ -239,30 +236,25 @@ function frameOf<C extends Clues<C>>(
 }
 
 /** The square of line `s` its limit is written on. */
-function limitSquare<C extends Clues<C>>({ spans }: SpansFrame<C>, s: number): number {
+function limitSquare({ spans }: SpansFrame, s: number): number {
   const { middle } = spans.list[s];
   return middle[Math.floor((middle.length - 1) / 2)];
 }
 
 /** The limit the step sets on line `s`, 0 the crosses, or `null`. */
-function asksOf<C extends Clues<C>>(f: SpansFrame<C>, s: number): number | null {
+function asksOf(f: SpansFrame, s: number): number | null {
   return f.ringed.has(s) ? (f.target.get(s)?.limit ?? null) : null;
 }
 
 /** The limit the board writes on line `s`, or 0 where it writes none. */
-function limitShown<C extends Clues<C>>(f: SpansFrame<C>, s: number): number {
+function limitShown(f: SpansFrame, s: number): number {
   const limit = limitOn(f.b, f.spans.list[s], f.most);
   return limit > 0 && limit < f.most ? limit : 0;
 }
 
 /** Whether a line crossing `s` on square `c` writes a limit there, the step's
  * counted where `asked`. */
-function crossingLimit<C extends Clues<C>>(
-  f: SpansFrame<C>,
-  s: number,
-  c: number,
-  asked: boolean,
-): boolean {
+function crossingLimit(f: SpansFrame, s: number, c: number, asked: boolean): boolean {
   return f.spans.list.some(
     (_, t) =>
       t !== s &&
@@ -275,12 +267,7 @@ function crossingLimit<C extends Clues<C>>(
  * where the line crossing there writes one too. A limit the step writes over
  * the board's own goes where that is, and nothing of the board's moves for
  * one. */
-function limitAt<C extends Clues<C>>(
-  f: SpansFrame<C>,
-  s: number,
-  c: number,
-  across: boolean,
-): Point {
+function limitAt(f: SpansFrame, s: number, c: number, across: boolean): Point {
   const { ts, border, half, w } = f;
   const asked = limitShown(f, s) === 0 && (asksOf(f, s) ?? 0) > 0;
   const apart = crossingLimit(f, s, c, asked) ? Math.floor(ts / 4) : 0;
@@ -291,13 +278,13 @@ function limitAt<C extends Clues<C>>(
 }
 
 /** Whether line `s` lies across. */
-function lies<C extends Clues<C>>({ spans, w }: SpansFrame<C>, s: number): boolean {
+function lies({ spans, w }: SpansFrame, s: number): boolean {
   return spans.list[s].b - spans.list[s].a < w;
 }
 
 /** The ring round line `s`, a pill along its squares. It holds the limit the
  * step writes there and keeps off those crossing it. */
-function ringOf<C extends Clues<C>>(f: SpansFrame<C>, s: number, adds: number) {
+function ringOf(f: SpansFrame, s: number, adds: number) {
   const { spans, ts, border, w, b } = f;
   const { middle } = spans.list[s];
   const across = lies(f, s);
@@ -341,10 +328,7 @@ function ringOf<C extends Clues<C>>(f: SpansFrame<C>, s: number, adds: number) {
 
 /** The island at square `c` as the frame shows it, or `null` where it has
  * none. */
-function islandLook<C extends Clues<C>>(
-  f: SpansFrame<C>,
-  c: number,
-): IslandLook | null {
+function islandLook(f: SpansFrame, c: number): IslandLook | null {
   const { spans, ui, w, held, heldSpan, b, got } = f;
   if (spans.clue[c] < 0) return null;
   const lit = f.tone(c);
@@ -377,11 +361,7 @@ function islandLook<C extends Clues<C>>(
 
 /** The line on edge `e` as square `c` shows it, or `null` where the edge is
  * on no line. */
-function lineLook<C extends Clues<C>>(
-  f: SpansFrame<C>,
-  e: number,
-  c: number,
-): LineLook | null {
+function lineLook(f: SpansFrame, e: number, c: number): LineLook | null {
   const { spans, held, b, most, ringed, ui } = f;
   const { play } = f.cx;
   const s = spans.of[e];
@@ -423,11 +403,7 @@ function lineLook<C extends Clues<C>>(
 }
 
 /** Square `(x, y)` as a rectangle, grown into the margin beside it. */
-function rectOf<C extends Clues<C>>(
-  { border, ts, w, h }: SpansFrame<C>,
-  x: number,
-  y: number,
-): Rect {
+function rectOf({ border, ts, w, h }: SpansFrame, x: number, y: number): Rect {
   const left = x === 0 ? 0 : border + x * ts;
   const top = y === 0 ? 0 : border + y * ts;
   const right = x === w - 1 ? w * ts + 2 * border : border + (x + 1) * ts;
@@ -439,7 +415,7 @@ type SquareLook = ReturnType<typeof squareLook>;
 
 /** What square `c` shows: its island, or the lines through it and the islands
  * beside it; and the words its tile is keyed by. */
-function squareLook<C extends Clues<C>>(f: SpansFrame<C>, c: number) {
+function squareLook(f: SpansFrame, c: number) {
   const { w, h, sp } = f;
   const x = c % w;
   const y = Math.floor(c / w);
@@ -469,8 +445,8 @@ function squareLook<C extends Clues<C>>(f: SpansFrame<C>, c: number) {
 
 /** A square with no island, at `(ox, oy)`: the lines through it, the islands
  * beside it, and the limits and rings written on it. */
-function drawOpen<C extends Clues<C>>(
-  f: SpansFrame<C>,
+function drawOpen(
+  f: SpansFrame,
   c: number,
   { x: ox, y: oy }: Point,
   sq: SquareLook,
@@ -528,8 +504,8 @@ function drawOpen<C extends Clues<C>>(
 
 /** Patches the board under limit `limit` of line `s`, where square `c` holds
  * it, and writes it in `color`: no patch where `patched` is false. */
-function drawLimit<C extends Clues<C>>(
-  f: SpansFrame<C>,
+function drawLimit(
+  f: SpansFrame,
   c: number,
   s: number,
   {
@@ -562,8 +538,8 @@ function drawLimit<C extends Clues<C>>(
 
 /** An island's square at `(ox, oy)`: the half of each line that reaches it,
  * and the island. */
-function drawIslandSquare<C extends Clues<C>>(
-  { dr, ts, half }: SpansFrame<C>,
+function drawIslandSquare(
+  { dr, ts, half }: SpansFrame,
   { x: ox, y: oy }: Point,
   lines: SquareLook["lines"],
   own: IslandLook,
@@ -582,7 +558,7 @@ function drawIslandSquare<C extends Clues<C>>(
 /** The board as text: the numbers, `.` for an empty square, `-` and `=` for a
  * line across of one and more, `|` and `"` down, and `~` and `!` for a line
  * no bridge may take. */
-export function spansText<C>(module: FillRenderModule<C>, b: FillBoard<C>): string {
+export function spansText(module: FillRenderModule, b: FillBoard): string {
   const spans = spansOf(module, b);
   const sp = spaceOf(module, b);
   const most = spanMost(module, b);

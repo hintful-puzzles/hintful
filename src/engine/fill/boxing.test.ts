@@ -17,7 +17,7 @@ import type { FillMove } from "./notes.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("boxing", boxing);
-type Board = FillBoard<boxing.Dealt>;
+type Board = FillBoard;
 type Step = HintStep<FillMove, FillHint>;
 
 const params = (x: boolean, diff = 0) => ({
@@ -76,7 +76,7 @@ describe("a board in blocks", () => {
         ];
         for (const u of units)
           expect(u.map((c) => g[c]).sort((p, q) => p - q)).toEqual([1, 2, 3, 4]);
-        for (const cs of b.dealt.area.cells)
+        for (const cs of (b.dealt as boxing.Dealt).area.cells)
           expect(new Set(cs.map((c) => g[c])).size).toBe(cs.length);
       }
   });
@@ -100,7 +100,9 @@ describe("a board in blocks", () => {
       const lost = [...Array(16).keys()].filter(
         (c) => c !== 0 && ((b2.pencil?.[c] ?? 0) & 0b10) === 0,
       );
-      const area = b0.dealt.area.cells[b0.dealt.area.of[0]];
+      const area = (b0.dealt as boxing.Dealt).area.cells[
+        (b0.dealt as boxing.Dealt).area.of[0]
+      ];
       const reach = new Set([1, 2, 3, 4, 8, 12, 5, ...area, ...(x ? [10, 15] : [])]);
       reach.delete(0);
       expect(lost).toEqual([...reach].sort((p, q) => p - q));

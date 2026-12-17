@@ -22,7 +22,7 @@ import { fillGame } from "./game.ts";
 import { groupTable } from "./group-table.ts";
 import { solveBoard } from "./solving.ts";
 
-type Board = FillBoard<grouping.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("grouping", grouping);
 const TS = 48;

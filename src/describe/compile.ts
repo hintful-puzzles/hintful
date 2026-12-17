@@ -1492,7 +1492,9 @@ function dealtBlock(
   return [
     "/** What the board deals: its partitions by name, its clues by kind, and",
     " * the sizes a technique or the rules read that the grid does not give. */",
-    "export interface Dealt {",
+    // A type and not an interface: the engine reads it as a record by kind,
+    // which an interface, having no index signature, is not.
+    "export type Dealt = {",
     // A partition a ruleset deals in place of a formula's (Solo's
     // jigsaw blocks) is dealt only on a board of that ruleset.
     ...dealtParts.map((r) =>
@@ -1507,7 +1509,7 @@ function dealtBlock(
         `  ${k}: ${c.fields ? recordsType(c.fields) : c.list ? "ListClues" : "ClueList"};`,
     ),
     ...sizes.map((n) => `  ${n}: number;`),
-    "}",
+    "};",
     "",
   ];
 }

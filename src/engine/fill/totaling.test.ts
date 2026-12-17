@@ -19,7 +19,7 @@ import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("totaling", totaling);
-type Board = FillBoard<totaling.Dealt>;
+type Board = FillBoard;
 
 const dealt = (seed: string): { board: Board; desc: string } => {
   const p = game.decodeParams("4x4");
@@ -33,7 +33,7 @@ describe("a clue at the board derived from the answer", () => {
       const { board } = dealt(seed);
       const solved = solveBoard(totaling, board, 0);
       expect(solved.verdict).toBe("solved");
-      const { total } = board.dealt;
+      const { total } = board.dealt as totaling.Dealt;
       expect(total.item).toEqual([1, 2]);
       expect(total.many).toEqual(
         [1, 2].map((d) => solved.values.filter((v) => v === d).length),
@@ -50,7 +50,7 @@ describe("a clue at the board derived from the answer", () => {
   it("is written first in the ID, each count after a comma, and read back", () => {
     const { board, desc } = dealt("e");
     const [blocks, discs] = desc.split(",").map(Number);
-    expect([blocks, discs]).toEqual(board.dealt.total.many);
+    expect([blocks, discs]).toEqual((board.dealt as totaling.Dealt).total.many);
     const p = game.decodeParams("4x4");
     expect(validateDesc(game, p, desc)).toBeNull();
     // A count past the board's squares is refused.
@@ -93,7 +93,9 @@ describe("a row of counts beneath the board", () => {
 
   it("draws each record's count beneath the board, on the canvas the params size", () => {
     const drawn = counts();
-    expect(drawn.map((t) => t.text)).toEqual(b.dealt.total.many.map(String));
+    expect(drawn.map((t) => t.text)).toEqual(
+      (b.dealt as totaling.Dealt).total.many.map(String),
+    );
     // The two counts on one row, the disc's to the right of the block's.
     expect(drawn[0].y).toBe(drawn[1].y);
     expect(drawn[1].x).toBeGreaterThan(drawn[0].x);

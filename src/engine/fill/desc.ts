@@ -15,7 +15,7 @@ import {
   type ListClues,
   type Partition,
 } from "../solve/describe-runtime.ts";
-import type { Clues, FillModule, Undealt } from "./board.ts";
+import type { ClueKind, Clues, FillModule, Undealt } from "./board.ts";
 import { perValuesOf } from "./domain.ts";
 import type { ClueMax, FillDeal } from "./game-id.ts";
 import { boardGlyphs, type ValueGlyphs } from "./glyphs.ts";
@@ -100,17 +100,17 @@ const segmentsOn = (deal: FillDeal, off: ReadonlySet<string>): readonly IdSegmen
 
 /** How a board of `module` on `sp` dealt `dealt` draws its values, where it
  * is a board of numbers; `null` on any other. */
-export const glyphsIn = <C>(module: FillModule<C>, sp: GridSpace, dealt: C) =>
+export const glyphsIn = (module: FillModule, sp: GridSpace, dealt: Clues) =>
   module.play?.numbers === undefined ? null : boardGlyphs(module, sp, dealt);
 
 /** The desc of the clues `dealt` on the space `sp` of a board of `module`,
  * by the deal's `id`. The sizes a ruleset chooses its kinds and glyphs by
  * are `dealt`'s, which holds each size the deal reads. */
-export function encodeDesc<C extends Clues<C>>(
-  module: FillModule<C>,
+export function encodeDesc(
+  module: FillModule,
   deal: FillDeal,
   sp: GridSpace,
-  dealt: C,
+  dealt: Clues,
   beside: {
     /** As {@link DescBoard.squares}. */
     readonly squares?: DescBoard["squares"];
@@ -130,7 +130,7 @@ export function encodeDesc<C extends Clues<C>>(
     deal,
     sp,
     dealt,
-    listOf: (kind: string): ClueList => dealt[kind as keyof C] as ClueList,
+    listOf: (kind: string): ClueList => dealt[kind] as ClueList,
     values: perValuesOf(module, sp, dealt),
     glyphs: glyphsIn(module, sp, dealt),
   };
@@ -151,8 +151,8 @@ export const dealsAtProbe = (deal: FillDeal): boolean =>
   deal.id.some((seg) => "held" in seg && seg.held === "bitmap");
 
 /** What a desc deals: the clues, and the answer where it holds one. */
-export interface DescRead<C> {
-  readonly clues: C;
+export interface DescRead<D extends Clues = Clues> {
+  readonly clues: D;
   readonly held: Int16Array | null;
   /** The cell the held answer was dealt round, where the desc names one. */
   readonly first: number | null;
@@ -183,11 +183,10 @@ export interface DescBoard {
 
 /** What `desc` deals, each number read within its kind's largest value at its
  * element. */
-export function decodeDesc<C extends Clues<C>>(
+export function decodeDesc<D extends Clues = Clues>(
   deal: FillDeal,
   sp: GridSpace,
-  // Not read for `C`, which `ClueMax` cannot say: the caller's board says it.
-  clueMax: ClueMax<NoInfer<C>>,
+  clueMax: ClueMax,
   desc: string,
   {
     grown = null,
@@ -197,22 +196,22 @@ export function decodeDesc<C extends Clues<C>>(
     glyphs = null,
     squares = null,
   }: DescBoard = {},
-): DescParse<DescRead<C>> {
+): DescParse<DescRead<D>> {
   const off = offKinds(deal, sizes);
   // A kind's most reads the board's sizes beside the clues read before it
   // (Salad's letters, to `n`).
   const sized = Object.fromEntries(
     Object.entries(clueMax).map(([kind, max]) => [
       kind,
-      (s: GridSpace, at: number, cl: C) =>
-        (max as (s: GridSpace, at: number, cl: C) => number)(s, at, {
+      (s: GridSpace, at: number, cl: Clues) =>
+        (max as (s: GridSpace, at: number, cl: Clues) => number)(s, at, {
           ...sizes,
           ...cl,
         }),
     ]),
-  ) as ClueMax<C>;
+  ) as ClueMax;
   return readDesc(desc, (r) => {
-    const out: Partial<Record<keyof C, ClueList | ListClues | Partition>> = {};
+    const out: Partial<Record<ClueKind, ClueList | ListClues | Partition>> = {};
     let held: Int16Array | null = null;
     let first: number | null = null;
     let undealt: Undealt | null = null;
@@ -243,10 +242,9 @@ export function decodeDesc<C extends Clues<C>>(
     };
     for (const seg of segmentsOn(deal, off)) kindOf(seg).decode(seg, cx);
     // A kind the board is not dealt holds no clue.
-    for (const k of off)
-      out[k as keyof C] ??= clueList([], [], placeCount(deal, sp, k));
+    for (const k of off) out[k] ??= clueList([], [], placeCount(deal, sp, k));
     r.end();
     // The compiler holds `id` to naming every kind once.
-    return { clues: out as C, held, first, undealt, counts };
+    return { clues: out as D, held, first, undealt, counts };
   });
 }

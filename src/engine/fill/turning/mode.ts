@@ -2,7 +2,6 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import { revealTurn } from "../answer.ts";
-import type { Clues } from "../board.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
@@ -15,9 +14,9 @@ import { turningPrefs, turningUi } from "./ui.ts";
 export const turning: FillMode = {
   name: "turning",
   claims: (module) => module.play.turns !== undefined,
-  build<C extends Clues<C> & object>(cx: ModeContext<C>): ModeBoard<C> {
+  build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
-    const input: TurningInput<C, FillDrawState> = turningInput(module);
+    const input: TurningInput<FillDrawState> = turningInput(module);
     return {
       render: cx.decorate(turningRender(module)),
       inputs: {

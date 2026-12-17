@@ -29,7 +29,7 @@ const PIECE = 1;
 const EMPTY = 2;
 const ANCHOR = 3;
 
-const reading: AnswerReading<linking.Dealt> = {
+const reading: AnswerReading = {
   blank: EMPTY,
   glyphs: () => ({}),
   lineClues: linking.lineClues,
@@ -60,7 +60,7 @@ function dealt(seed: string) {
 describe("the fill board", () => {
   it("places each anchor as dealt, fixed", () => {
     const { board } = dealt("fill-anchors");
-    const anchors = board.dealt.anchor.at;
+    const anchors = (board.dealt as linking.Dealt).anchor.at;
     expect(anchors.length).toBeGreaterThan(0);
     for (let c = 0; c < board.values.length; c++) {
       expect(board.fixed[c]).toBe(anchors.includes(c) ? 1 : 0);
@@ -179,8 +179,12 @@ describe("the fill board", () => {
       if (answer === null) throw new Error("no answer");
       const got = linking.deriveClues(answer, spaceOf(linking, board));
       for (const kind of ["anchor", "count"] as const) {
-        expect(Array.from(got[kind].at)).toEqual(Array.from(board.dealt[kind].at));
-        expect(Array.from(got[kind].v)).toEqual(Array.from(board.dealt[kind].v));
+        expect(Array.from(got[kind].at)).toEqual(
+          Array.from((board.dealt as linking.Dealt)[kind].at),
+        );
+        expect(Array.from(got[kind].v)).toEqual(
+          Array.from((board.dealt as linking.Dealt)[kind].v),
+        );
       }
     }
   });

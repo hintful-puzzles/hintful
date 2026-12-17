@@ -12,7 +12,7 @@ import type { Point } from "../../../contract/types.ts";
 import { drawMarkSides, MARK_ALL } from "../../../render/hint-mark.ts";
 import type { OverlaySidecar } from "../../../render/overlay-sidecar.ts";
 import type { FillMistake } from "../../answer.ts";
-import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import type { FillSetup } from "../setup.ts";
 import { DIRS, dirTo } from "../tile-word.ts";
@@ -26,10 +26,10 @@ const SIDE_BITS = 2;
 const PIN = 1 << 8;
 
 /** Pack into `into`, a word a cell, the ties of board `b` as shown. */
-export function packTies<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function packTies(
+  cx: FillSetup,
   into: OverlaySidecar,
-  b: FillBoard<C>,
+  b: FillBoard,
   mistakes: readonly FillMistake[],
   cited: ReadonlySet<number>,
   ui: FillUi,

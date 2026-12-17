@@ -94,7 +94,7 @@ describe("an answer with a value a unit holds more than once", () => {
       const p = game.decodeParams(id);
       const k = p.sizes?.["k"] ?? 0;
       const b = game.newState(p, game.newDesc(p, randomNew(id)).desc);
-      const { sees } = b.dealt;
+      const { sees } = b.dealt as emptying.Dealt;
       expect(sees.at.length).toBeGreaterThan(0);
       // The first number a clue sees is never the empty square.
       for (const v of sees.v) expect(v).toBeLessThanOrEqual(k);
@@ -103,7 +103,9 @@ describe("an answer with a value a unit holds more than once", () => {
       const w = p.w;
       for (const counts of lineCounts(got.values, w))
         expect([...counts].sort()).toEqual([...folded(w, k)].sort());
-      expect(emptying.isAnswer(got.values, spaceOf(emptying, b), b.dealt)).toBe(true);
+      expect(
+        emptying.isAnswer(got.values, spaceOf(emptying, b), b.dealt as emptying.Dealt),
+      ).toBe(true);
     }
   });
 });
@@ -111,40 +113,30 @@ describe("an answer with a value a unit holds more than once", () => {
 describe("the empty square", () => {
   const p = game.decodeParams("5k3B");
   // A board dealt a ball, which a deal may hide every one of.
-  const board = ((): FillBoard<emptying.Dealt> => {
+  const board = ((): FillBoard => {
     for (let i = 0; ; i++) {
       const b = game.newState(p, game.newDesc(p, randomNew(`empty-${i}`)).desc);
-      if (b.dealt.ball.at.length > 0) return b;
+      if ((b.dealt as emptying.Dealt).ball.at.length > 0) return b;
     }
   })();
   const EMPTY = 4;
   const TS = 32;
   const ds = { tileSize: TS };
-  const input = numberInput<emptying.Dealt, typeof ds>(emptying, () => 0);
+  const input = numberInput<typeof ds>(emptying, () => 0);
   const open = [...board.fixed].indexOf(0);
   const given = [...board.fixed].indexOf(1);
   const pt = { x: 0, y: 0 };
   /** What `key` does on cell `c` of `b`, selected. */
-  const press = (
-    b: FillBoard<emptying.Dealt>,
-    c: number,
-    key: string,
-    notes = false,
-  ) => {
+  const press = (b: FillBoard, c: number, key: string, notes = false) => {
     const ui = game.newUi(b);
     Object.assign(ui.cursor, { x: c % 5, y: Math.floor(c / 5), visible: true });
     ui.pencilMode = notes;
     return input.interpretMove(b, ui, ds, pt, key.charCodeAt(0));
   };
-  const notesOf = (b: FillBoard<emptying.Dealt>, c: number) =>
+  const notesOf = (b: FillBoard, c: number) =>
     [1, 2, 3, 4].filter((n) => ((b.pencil?.[c] ?? 0) >> n) & 1);
   /** `b` after `key` on cell `c`. */
-  const typing = (
-    b: FillBoard<emptying.Dealt>,
-    c: number,
-    key: string,
-    notes = false,
-  ) => {
+  const typing = (b: FillBoard, c: number, key: string, notes = false) => {
     const move = press(b, c, key, notes);
     if (move === null || typeof move !== "object")
       throw new Error(`${key} made no move`);
@@ -198,7 +190,7 @@ describe("the empty square", () => {
     // A row of five holds the empty square twice: the first placed strikes
     // nothing from the row, the second strikes it from the rest.
     const row = [0, 1, 2, 3, 4];
-    const blank: FillBoard<emptying.Dealt> = {
+    const blank: FillBoard = {
       ...board,
       values: new Int16Array(25),
       fixed: new Uint8Array(25),
@@ -296,7 +288,7 @@ describe("the empty square", () => {
   });
 
   describe("drawn", () => {
-    const draw = (b: FillBoard<emptying.Dealt>): readonly DrawOp[] => {
+    const draw = (b: FillBoard): readonly DrawOp[] => {
       const render = fillRender(
         emptying,
         {
@@ -322,7 +314,7 @@ describe("the empty square", () => {
     const texts = (ops: readonly DrawOp[]) =>
       ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
     /** The texts `b` draws beyond the dealt board's, the givens'. */
-    const added = (b: FillBoard<emptying.Dealt>) => {
+    const added = (b: FillBoard) => {
       const left = texts(draw(board));
       return texts(draw(b))
         .filter((t) => {
@@ -360,12 +352,12 @@ describe("the empty square", () => {
     });
 
     it("draws a clue's ball as the player's, in ink", () => {
-      const balls = board.dealt.ball.at.length;
+      const balls = (board.dealt as emptying.Dealt).ball.at.length;
       expect(balls).toBeGreaterThan(0);
       const inks = (ops: readonly DrawOp[]) =>
         new Set(ops.flatMap((o) => (o.op === "circle" ? [o.outlineRgb] : [])));
       const free = [...board.fixed].findIndex(
-        (f, c) => f === 0 && !board.dealt.ball.at.includes(c),
+        (f, c) => f === 0 && !(board.dealt as emptying.Dealt).ball.at.includes(c),
       );
       expect(inks(draw(board)).size).toBe(1);
       expect(inks(draw(typing(board, free, "O"))).size).toBe(2);
@@ -384,8 +376,8 @@ describe("a clue kind a ruleset deals", () => {
       const p = game.decodeParams(id);
       const { desc } = game.newDesc(p, randomNew(id));
       const b = game.newState(p, desc);
-      expect(b.dealt[on].at.length, id).toBeGreaterThan(0);
-      expect(b.dealt[off].at.length, id).toBe(0);
+      expect((b.dealt as emptying.Dealt)[on].at.length, id).toBeGreaterThan(0);
+      expect((b.dealt as emptying.Dealt)[off].at.length, id).toBe(0);
       expect(solveBoard(emptying, b, 0).verdict, id).toBe("solved");
       // The slots' segment ends in a comma, which a board without them does
       // not write.
@@ -400,7 +392,7 @@ describe("a clue kind a ruleset deals", () => {
   it("reads no code of a kind its board is not dealt", () => {
     // Every slot blank, then a ball on the first square and the rest blank.
     const read = (id: string, desc: string) =>
-      game.newState(game.decodeParams(id), desc).dealt;
+      game.newState(game.decodeParams(id), desc).dealt as emptying.Dealt;
     expect([...read("4k3B", "Oo").ball.at]).toEqual([0]);
     expect(() => read("4k3S", "p,Oo")).toThrow();
     expect([...read("4k3S", "p,Ao").given.at]).toEqual([0]);
@@ -429,8 +421,10 @@ describe("the deal", () => {
     const givens = (id: string) =>
       Array.from({ length: 10 }, (_, i) => {
         const p = game.decodeParams(id);
-        return game.newState(p, game.newDesc(p, randomNew(`whole-${id}-${i}`)).desc)
-          .dealt.given.at.length;
+        return (
+          game.newState(p, game.newDesc(p, randomNew(`whole-${id}-${i}`)).desc)
+            .dealt as emptying.Dealt
+        ).given.at.length;
       });
     expect(givens("4k3S")).toEqual(Array(10).fill(0));
     expect(Math.max(...givens("5k3S"))).toBeGreaterThan(0);
@@ -485,7 +479,7 @@ describe("the deal", () => {
       const { cx, k, clues } = drawn("5k3B", `kept-${i}`);
       const kept = hideOf(cx).hideUpTo(clues, 0);
       if (kept === null) continue;
-      const { given, ball } = kept;
+      const { given, ball } = kept as emptying.Dealt;
       // A number shown has its ball beside it.
       given.at.forEach((at, j) => {
         if (given.v[j] <= k)
@@ -522,7 +516,7 @@ describe("values as a ruleset draws them", () => {
     return { p, desc, b: game.newState(p, desc) };
   };
   const read = (id: string, desc: string) =>
-    game.newState(game.decodeParams(id), desc).dealt;
+    game.newState(game.decodeParams(id), desc).dealt as emptying.Dealt;
 
   it("writes each as its glyph, the slots' clues and a comma, then the squares", () => {
     for (let i = 0; i < 10; i++) {
@@ -535,9 +529,14 @@ describe("values as a ruleset draws them", () => {
       expect(balls.desc, balls.desc).toMatch(/^[a-z]*([1-3XO][a-z]*)*$/);
       // Each reads back to what it was written from.
       for (const { b, desc } of [sight, balls])
-        expect(encodeDesc(emptying, emptying.deal, spaceOf(emptying, b), b.dealt)).toBe(
-          desc,
-        );
+        expect(
+          encodeDesc(
+            emptying,
+            emptying.deal,
+            spaceOf(emptying, b),
+            b.dealt as emptying.Dealt,
+          ),
+        ).toBe(desc);
     }
     // A board of no givens writes its squares as a run (upstream Salad's),
     // and the comma stands between the two.
@@ -572,7 +571,7 @@ describe("values as a ruleset draws them", () => {
       game.input?.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
     expect(labels("5k3S")).toEqual(["A", "B", "C", "X", "O", "Clear"]);
     expect(labels("5k3B")).toEqual(["1", "2", "3", "X", "O", "Clear"]);
-    const input = numberInput<emptying.Dealt, { tileSize: number }>(emptying, () => 0);
+    const input = numberInput<{ tileSize: number }>(emptying, () => 0);
     for (const b of [sight, balls]) {
       const open = [...b.fixed].indexOf(0);
       for (const key of ["A", "a", "1"]) {
@@ -591,7 +590,7 @@ describe("values as a ruleset draws them", () => {
     }
     // Drawn, a Sight board's givens and clues are letters; a Balls board's
     // numerals.
-    const drawn = (b: FillBoard<emptying.Dealt>) => {
+    const drawn = (b: FillBoard) => {
       const render = fillRender(
         emptying,
         {

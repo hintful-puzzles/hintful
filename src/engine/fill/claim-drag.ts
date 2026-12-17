@@ -30,7 +30,8 @@ import {
 } from "../input/pointer.ts";
 import { buttonVerb, pressTarget, type TargetVerbs } from "../input/target-verb.ts";
 import type { ClueList } from "../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { claimBox, claimsOf } from "./claims.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import type { FillPlay, FillUi } from "./play.ts";
@@ -124,11 +125,11 @@ const sameBox = (a: Rect, b: Rect): boolean =>
   a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 /** The input of a board whose parts are claimed by a drag. */
-export interface ClaimInput<C, D> {
+export interface ClaimInput<D> {
   /** What the button does: an edit, `UI_UPDATE`, `null`, or `"pass"` where
    * it is not the drag's, which the verbs then take. */
   interpret(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -136,16 +137,16 @@ export interface ClaimInput<C, D> {
   ): Edit | UiUpdate | null | "pass";
   /** The edit releasing the drag where it is now would make, `null` where
    * it would make none. */
-  pending(b: FillBoard<C>, ui: FillUi): Edit | null;
+  pending(b: FillBoard, ui: FillUi): Edit | null;
   /** The hint's gesture for a step that leaves `box` claimed, a drag from
    * its top left corner to its bottom right one, or `null` where that drag
    * would not make the step's board. */
   gesture(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     box: Rect,
-    after: FillBoard<C>,
+    after: FillBoard,
   ): PointerAction[] | null;
 }
 
@@ -153,15 +154,15 @@ export interface ClaimInput<C, D> {
  * The claim drag `play` states, on a board drawn `origin(tileSize, board)`
  * pixels in from the canvas's top and left, its clicks the verbs'.
  */
-export function claimInput<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  module: FillModule<C>,
+export function claimInput<D extends { readonly tileSize: number }>(
+  module: FillModule,
   play: FillPlay,
-  verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
-): ClaimInput<C, D> {
-  const cx: ClaimCx<C, D> = {
+  verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
+  origin: (tileSize: number, board: FillBoard) => number,
+): ClaimInput<D> {
+  const cx: ClaimCx<D> = {
     module,
-    kind: play.claims as keyof C,
+    kind: play.claims as ClueKind,
     wall: play.primary as number,
     none: play.secondary as number,
     verbs,
@@ -176,22 +177,22 @@ export function claimInput<C extends Clues<C>, D extends { readonly tileSize: nu
 
 /** What a claim drag reads: the board's module, what `play` claims and
  * draws, the verbs a click is, and where the board is drawn. */
-interface ClaimCx<C, D> {
-  readonly module: FillModule<C>;
-  readonly kind: keyof C;
+interface ClaimCx<D> {
+  readonly module: FillModule;
+  readonly kind: ClueKind;
   readonly wall: number;
   readonly none: number;
-  readonly verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
-  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
+  readonly verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
+  readonly origin: (tileSize: number, board: FillBoard) => number;
 }
 
 type Tiled = { readonly tileSize: number };
 
 /** The claim holding square `(x, y)` as its box, where its squares fill
  * the box they span; `null` where none does. */
-function claimBoxAt<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function claimBoxAt<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   x: number,
   y: number,
 ): Rect | null {
@@ -203,9 +204,9 @@ function claimBoxAt<C extends Clues<C>, D extends Tiled>(
 
 /** The edges box `r` draws, by edge: its sides walls, and inside it open
  * where it holds one clue of the claimed kind, else undecided. */
-function drawn<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function drawn<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   r: Rect,
   into: Map<number, number>,
 ): void {
@@ -224,10 +225,7 @@ function drawn<C extends Clues<C>, D extends Tiled>(
 }
 
 /** The edit that sets each edge as `to` says, of those it changes. */
-function editOf<C extends Clues<C>>(
-  b: FillBoard<C>,
-  to: ReadonlyMap<number, number>,
-): Edit | null {
+function editOf(b: FillBoard, to: ReadonlyMap<number, number>): Edit | null {
   const set: number[] = [];
   for (const [e, v] of to) if (!b.fixed[e] && b.values[e] !== v) set.push(e, v);
   return set.length === 0 ? null : { set };
@@ -236,9 +234,9 @@ function editOf<C extends Clues<C>>(
 /** Box `from` moved to `to`: its sides taken up, but where the square
  * across is in another claim or a region whose walls stand, and `to`
  * drawn. */
-function resized<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function resized<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   from: Rect,
   to: Rect,
 ): Edit | null {
@@ -260,9 +258,9 @@ function resized<C extends Clues<C>, D extends Tiled>(
   return editOf(b, into);
 }
 
-function pending<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function pending<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ui: FillUi,
 ): Edit | null {
   const { module } = cx;
@@ -303,9 +301,9 @@ function pending<C extends Clues<C>, D extends Tiled>(
  * short of another claim: where the box would take in one of its squares,
  * it keeps the last box's extent on a side, or both.
  */
-function resizeBox<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function resizeBox<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   cd: ClaimDrag,
   x: number,
   y: number,
@@ -344,9 +342,9 @@ function resizeBox<C extends Clues<C>, D extends Tiled>(
 
 /** The drag's far end moved to half-grid point `(ex, ey)`, on square
  * `(x, y)`, which a resize follows. */
-function moveTo<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function moveTo<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   cd: ClaimDrag,
   [ex, ey]: readonly [number, number],
   [x, y]: readonly [number, number],
@@ -373,9 +371,9 @@ function moveTo<C extends Clues<C>, D extends Tiled>(
 
 /** A drag begun at half-grid point `(sx, sy)` on square `(x, y)`: from a
  * claim with the left button or Enter, it resizes the claim. */
-function begin<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function begin<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   {
     sx,
     sy,
@@ -406,9 +404,9 @@ function begin<C extends Clues<C>, D extends Tiled>(
 }
 
 /** Where pixel `p` is, in tiles from the board's top left. */
-function inTiles<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function inTiles<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
 ): [number, number] {
@@ -417,9 +415,9 @@ function inTiles<C extends Clues<C>, D extends Tiled>(
   return [(p.x - o) / ds.tileSize, (p.y - o) / ds.tileSize];
 }
 
-function interpret<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function interpret<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -453,9 +451,9 @@ function interpret<C extends Clues<C>, D extends Tiled>(
 }
 
 /** A press, drag or release of a mouse button at `(fx, fy)`, in tiles. */
-function pointer<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function pointer<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   [fx, fy]: [number, number],
   button: number,
@@ -483,9 +481,9 @@ function pointer<C extends Clues<C>, D extends Tiled>(
 }
 
 /** A click is the verb's, at the edge the press named. */
-function click<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function click<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   cd: ClaimDrag,
   button: number,
@@ -501,9 +499,9 @@ function click<C extends Clues<C>, D extends Tiled>(
 
 /** A key during a drag the keyboard began: Escape drops it, Enter or Space
  * ends it, and an arrow steps its far end. */
-function keyboard<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function keyboard<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   cd: ClaimDrag,
   button: number,
@@ -529,13 +527,13 @@ function keyboard<C extends Clues<C>, D extends Tiled>(
   return UI_UPDATE;
 }
 
-function gesture<C extends Clues<C>, D extends Tiled>(
-  cx: ClaimCx<C, D>,
-  b: FillBoard<C>,
+function gesture<D extends Tiled>(
+  cx: ClaimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   box: Rect,
-  after: FillBoard<C>,
+  after: FillBoard,
 ): PointerAction[] | null {
   const { module, origin } = cx;
   const o = origin(ds.tileSize, b);

@@ -14,6 +14,7 @@
  */
 
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
+import type { ClueKind } from "../board.ts";
 import { type FillBoard, listOf, spaceOf } from "../board.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 
@@ -45,9 +46,9 @@ export interface SequenceFacts {
 /** Kept by the clues, which every board of one game shares. */
 const factsKept = new WeakMap<object, SequenceFacts>();
 
-export function sequenceFacts<C>(
-  module: FillRenderModule<C>,
-  board: FillBoard<C>,
+export function sequenceFacts(
+  module: FillRenderModule,
+  board: FillBoard,
 ): SequenceFacts {
   const known = factsKept.get(board.dealt as object);
   if (known !== undefined) return known;
@@ -63,11 +64,11 @@ export function sequenceFacts<C>(
           board.variations,
         );
   const off = new Set(on === null ? [] : offOutline(on, w, h));
-  const wallKind = deal?.outline?.off as keyof C | undefined;
+  const wallKind = deal?.outline?.off as ClueKind | undefined;
   // A description with no outline states its walls in the number kind's
   // complement alone, so every square is drawn.
   const walls = new Set(wallKind === undefined ? [] : listOf(board.dealt, wallKind).at);
-  const arrowKind = deal?.move?.to as keyof C | undefined;
+  const arrowKind = deal?.move?.to as ClueKind | undefined;
   const arrowList =
     arrowKind === undefined ? undefined : listOf(board.dealt, arrowKind);
   const arrows = new Map(
@@ -272,10 +273,7 @@ function numberAlongLines(
 
 /** `board`, after a move, with its lines tidied and the numbers they force
  * filled in. */
-export function settleLines<C>(
-  module: FillRenderModule<C>,
-  board: FillBoard<C>,
-): FillBoard<C> {
+export function settleLines(module: FillRenderModule, board: FillBoard): FillBoard {
   if (board.joins === null || board.joins.size === 0) return board;
   const f = sequenceFacts(module, board);
   const values = board.values.slice();

@@ -25,7 +25,7 @@ import { offsetsOf } from "./keeping.ts";
 const MATCHINGS = 100;
 
 /** Whether this board's clues are moved out. */
-export function movesOut<C extends Clues<C>>(cx: DealContext<C>): boolean {
+export function movesOut(cx: DealContext): boolean {
   const { move } = cx.deal;
   return move !== undefined && isUnder(cx.deal, cx.p, cx.variations, move.under);
 }
@@ -53,18 +53,18 @@ function changed(
  * tried that leaves a board tier `tier` finishes; `null` where none does. A
  * square a clue is moved onto keeps the off clue it holds.
  */
-export function movedOut<C extends Clues<C>>(
-  cx: DealContext<C>,
-  hide: Hide<C>,
-  clues: C,
+export function movedOut(
+  cx: DealContext,
+  hide: Hide,
+  clues: Clues,
   tier: number,
-): C | null {
+): Clues | null {
   const { module, deal, rs, sp, finishes } = cx;
   const { move } = deal;
   const { moveOnto } = module;
   if (move === undefined || moveOnto === undefined)
     throw new Error("deal move: nothing says where a clue may go");
-  const from = clues[move.from as keyof C] as ClueList;
+  const from = clues[move.from] as ClueList;
   const offsets = offsetsOf(clues, cx.hide.kinds);
   const k = cx.hide.kinds.indexOf(move.from);
   const kept = hide.keptOf(clues);

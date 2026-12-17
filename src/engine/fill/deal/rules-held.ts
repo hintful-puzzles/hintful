@@ -7,7 +7,7 @@
 
 import { RetryLimitExceeded } from "../../contract/retry-limit.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { FillModule } from "../board.ts";
+import type { Clues, FillModule } from "../board.ts";
 
 /**
  * The answers the rules refuse in a row, none having held, before the deal
@@ -31,13 +31,13 @@ const NAMED_FROM = 10;
  * throws a {@link RetryLimitExceeded} naming the rule that broke most often,
  * by the module's violations of the last {@link NAMED_FROM} answers refused.
  */
-export function rulesHeld<C>(
-  module: Pick<FillModule<C>, "isAnswer" | "violations">,
+export function rulesHeld(
+  module: Pick<FillModule, "isAnswer" | "violations">,
   label: string,
 ): (
   g: ArrayLike<number>,
   sp: GridSpace,
-  cl: C,
+  cl: Clues,
   variations: readonly string[],
 ) => boolean {
   let held = false;

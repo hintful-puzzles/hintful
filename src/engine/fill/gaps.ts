@@ -13,7 +13,8 @@ import {
   type EdgePainter,
 } from "../render/pieces/edge.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, listOf } from "./board.ts";
 import type { FillPlay } from "./play.ts";
 
 /** The clue in the gap of edge `e`: the index of its kind among `play.gaps`'
@@ -28,18 +29,18 @@ export interface GapClue {
 }
 
 /** The kinds `play.gaps` names, in its order, each with its painter. */
-export const gapKindsOf = <C>(
+export const gapKindsOf = (
   play: FillPlay,
-): readonly (readonly [keyof C & string, EdgePainter])[] =>
+): readonly (readonly [ClueKind, EdgePainter])[] =>
   Object.entries(play.gaps ?? {}).map(
-    ([kind, name]) => [kind as keyof C & string, EDGE_PAINTERS[name]] as const,
+    ([kind, name]) => [kind, EDGE_PAINTERS[name]] as const,
   );
 
 /** The clue at edge `e` of the board `b` on its space `sp`, the first of
  * `kinds` that has one; `null` where none does. */
-export function gapClueAt<C extends Clues<C>>(
-  kinds: readonly (readonly [keyof C & string, EdgePainter])[],
-  b: FillBoard<C>,
+export function gapClueAt(
+  kinds: readonly (readonly [ClueKind, EdgePainter])[],
+  b: FillBoard,
   sp: GridSpace,
   e: number,
 ): GapClue | null {

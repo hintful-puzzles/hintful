@@ -15,7 +15,7 @@ import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("merging", merging);
-type Board = FillBoard<merging.Dealt>;
+type Board = FillBoard;
 
 const GOAL = 5;
 const SEEDS = Array.from({ length: 12 }, (_, i) => `seed${i}`);
@@ -36,7 +36,7 @@ function dealt(w: number, h: number, seed: string): { b: Board; g: Uint8Array } 
 
 /** Each pair of areas side by side, by their indices, once. */
 function neighboringAreas(b: Board): [number, number][] {
-  const { of } = b.dealt.area;
+  const { of } = (b.dealt as merging.Dealt).area;
   const out = new Map<string, [number, number]>();
   for (let c = 0; c < b.w * b.h; c++)
     for (const n of [
@@ -57,7 +57,7 @@ describe("a partition merged on the answer", () => {
     for (const [w, h] of SIZES)
       for (const seed of SEEDS) {
         const { b, g } = dealt(w, h, seed);
-        const { cells } = b.dealt.area;
+        const { cells } = (b.dealt as merging.Dealt).area;
         for (const part of cells) {
           const values = part.map((c) => g[c]);
           expect(new Set(values).size).toBe(values.length);

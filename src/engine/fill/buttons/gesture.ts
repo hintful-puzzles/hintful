@@ -8,7 +8,7 @@ import type { Point, Rect } from "../../contract/types.ts";
 import { click, drag, key, type PointerAction } from "../../input/hint-gesture.ts";
 import { PENCIL_MODE_BUTTON } from "../../input/pointer.ts";
 import { verbClicks } from "../../input/target-verb.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import { claimBox, claimsOf } from "../claims.ts";
 import { pointOfElement, pointOfSquare } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
@@ -29,15 +29,15 @@ import type { FillInput } from "./buttons.ts";
 /** The hint's gesture on a board of buttons: a square is clicked with the
  * button whose verb the step keeps, and a link is dragged from its square
  * to its clue, which places the square's value too. */
-export function buttonGesture<C extends Clues<C>>(
-  module: BornModule<C>,
-  hint: ReturnType<typeof fillHint<C>>["hint"],
-  input: FillInput<C, FillDrawState>,
+export function buttonGesture(
+  module: BornModule,
+  hint: ReturnType<typeof fillHint>["hint"],
+  input: FillInput<FillDrawState>,
   {
     b,
     ui,
     ds,
-  }: { readonly b: FillBoard<C>; readonly ui: FillUi; readonly ds: FillDrawState },
+  }: { readonly b: FillBoard; readonly ui: FillUi; readonly ds: FillDrawState },
   move: Edit,
   step: HintStep<FillMove, FillHint, string>,
 ): PointerAction[] {
@@ -110,9 +110,9 @@ export function buttonGesture<C extends Clues<C>>(
  * The squares the secondary value rules out go first: a placement may bring
  * that value onto them (`rulesOut`), and a click after would take it off
  * again. */
-function clickTargets<C extends Clues<C>>(
-  module: BornModule<C>,
-  b: FillBoard<C>,
+function clickTargets(
+  module: BornModule,
+  b: FillBoard,
   move: Edit,
   linked: ReadonlySet<number>,
 ): Point[] {
@@ -140,9 +140,9 @@ function clickTargets<C extends Clues<C>>(
 
 /** A press on each square a probe opens, but one an earlier press's flood
  * opened, where a press would chord. */
-function probePresses<C extends Clues<C>>(
-  module: BornModule<C>,
-  b: FillBoard<C>,
+function probePresses(
+  module: BornModule,
+  b: FillBoard,
   probe: readonly number[],
   at: (c: number) => Point,
 ): PointerAction[] {
@@ -160,10 +160,10 @@ function probePresses<C extends Clues<C>>(
 
 /** A step that leaves a part claimed is a drag across it, where that drag
  * makes the step's board; `null` where none does. */
-function claimDrag<C extends Clues<C>>(
-  module: BornModule<C>,
-  claim: NonNullable<FillInput<C, FillDrawState>["claim"]>,
-  b: FillBoard<C>,
+function claimDrag(
+  module: BornModule,
+  claim: NonNullable<FillInput<FillDrawState>["claim"]>,
+  b: FillBoard,
   ui: FillUi,
   ds: FillDrawState,
   move: Edit,

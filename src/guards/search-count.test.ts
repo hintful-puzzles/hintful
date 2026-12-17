@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { PresetMenu } from "../engine/contract/game.ts";
 import { RetryLimitExceeded } from "../engine/contract/retry-limit.ts";
+import type { Clues } from "../engine/fill/board.ts";
 import {
   type FillBoard,
   heldValues,
@@ -33,8 +34,7 @@ import type { AnyGame } from "../engine/testing/enrollment.ts";
 import { FIXTURE_GAMES, fixtureModule } from "../engine/testing/fixture-games.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
-type Clues = Record<string, never>;
-type Module = DealtFillModule<Clues>;
+type Module = DealtFillModule;
 
 interface Subject {
   readonly id: string;
@@ -70,7 +70,7 @@ const SEVERAL = 3;
  * count ran past {@link COUNT_BUDGET}. */
 function otherAnswer(
   module: Module,
-  board: FillBoard<Clues>,
+  board: FillBoard,
   answer: ArrayLike<number>,
 ): boolean | null {
   const sp = spaceOf(module, board);
@@ -154,7 +154,7 @@ function countSubject(subject: Subject): Tally {
   for (const sizes of sizesFor(subject, climbs)) {
     const rs = randomNew(`count ${subject.id}`);
     const before = tally.several;
-    const check = (board: FillBoard<Clues>, g: Int16Array) => {
+    const check = (board: FillBoard, g: Int16Array) => {
       // A clue taken off may leave the dealt answer none of the board's
       // (one dot a region).
       if (!isAnswerOf(module, board, g)) return;
@@ -174,7 +174,7 @@ function countSubject(subject: Subject): Tally {
     /** The board of `clues`, then with one clue, a half and three quarters
      * of those of each kind the deal hides taken off. */
     const thinned = (
-      { cx }: ReturnType<typeof fillDraws<Clues>>,
+      { cx }: ReturnType<typeof fillDraws>,
       clues: Clues,
       g: Int16Array,
     ) => {
@@ -220,7 +220,7 @@ function countSubject(subject: Subject): Tally {
       const draws = fillDraws(module, deal, p, rs);
       const board = (
         game as unknown as {
-          newState(p: FillParams, desc: string): FillBoard<Clues>;
+          newState(p: FillParams, desc: string): FillBoard;
         }
       ).newState(p, dealt.desc);
       thinned(

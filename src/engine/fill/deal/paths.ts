@@ -42,11 +42,11 @@ import type { DealContext } from "./context.ts";
 import { rulesHeld } from "./rules-held.ts";
 
 /** Paths as laid on a board, and the edits a deal makes to them. */
-export interface Laid<C> {
+export interface Laid {
   /** The answer they make, a value an edge. */
   answer(): Int16Array;
   /** The clue kinds the sample lays itself. */
-  own(): Partial<C>;
+  own(): Clues;
   /** Cut or number where the lowest tier stops short until it finishes the
    * board; `false` where nothing is left to say. */
   mend(): boolean;
@@ -61,24 +61,21 @@ export interface Laid<C> {
 
 /** The clues of the board `laid` makes: those its answer derives, and its
  * own. */
-function laidClues<C extends Clues<C>>(cx: DealContext<C>, laid: Laid<C>): C {
+function laidClues(cx: DealContext, laid: Laid): Clues {
   const derived = cx.module.deriveClues(laid.answer(), cx.sp, {}, cx.given);
   return { ...derived, ...laid.own() };
 }
 
 /** The values the lowest tier reaches on the board `laid` makes, or `null`
  * where it finishes it. */
-function leftOpen<C extends Clues<C>>(
-  cx: DealContext<C>,
-  laid: Laid<C>,
-): Int16Array | null {
+function leftOpen(cx: DealContext, laid: Laid): Int16Array | null {
   const { verdict, values } = solveBoard(cx.module, cx.board(laidClues(cx, laid)), 0);
   return verdict === "solved" ? null : values;
 }
 
 /** What a shape of paths reads of the board it is laid on. */
-interface On<C extends Clues<C>> {
-  readonly cx: DealContext<C>;
+interface On {
+  readonly cx: DealContext;
   readonly sample: PathsSample;
   readonly g: SquareEdges;
   /** The board's edge between two cells side by side. */
@@ -86,11 +83,11 @@ interface On<C extends Clues<C>> {
 }
 
 /** The numbers `at` holds, one a cell, as the sample's kind of clue. */
-function numberList<C extends Clues<C>>({ cx, sample }: On<C>, at: Int16Array) {
+function numberList({ cx, sample }: On, at: Int16Array) {
   const cells = cx.sp.cells.filter((c) => at[c] !== 0);
   const most = cells.reduce((m, c) => Math.max(m, at[c]), 0);
-  const limit = cx.module.clueMax[sample.paths.number as keyof C];
-  if (limit !== undefined && cells.length > 0 && most > limit(cx.sp, 0, {} as C))
+  const limit = cx.module.clueMax[sample.paths.number];
+  if (limit !== undefined && cells.length > 0 && most > limit(cx.sp, 0, {} as Clues))
     throw new Error(`deal paths: a number ${most} past the kind's largest`);
   return {
     [sample.paths.number]: clueList(
@@ -102,10 +99,10 @@ function numberList<C extends Clues<C>>({ cx, sample }: On<C>, at: Int16Array) {
 }
 
 /** Many paths filling the board, each pair of ends taking one number. */
-function joinedPaths<C extends Clues<C>>(on: On<C>, start: readonly Path[]): Laid<C> {
+function joinedPaths(on: On, start: readonly Path[]): Laid {
   const { cx, sample, g, edge } = on;
   let paths = [...start];
-  const laid: Laid<C> = {
+  const laid: Laid = {
     answer() {
       const values = new Int16Array(cx.sp.edges.length).fill(sample.rest);
       for (const path of paths)
@@ -122,7 +119,7 @@ function joinedPaths<C extends Clues<C>>(on: On<C>, start: readonly Path[]): Lai
       ends.forEach(([s, t], k) => {
         at[s] = at[t] = k + 1;
       });
-      return numberList(on, at) as Partial<C>;
+      return numberList(on, at) as Clues;
     },
     mend() {
       // Each cut makes one path more, and no board holds more paths than it
@@ -182,12 +179,12 @@ function joinedPaths<C extends Clues<C>>(on: On<C>, start: readonly Path[]): Lai
 
 /** One path through every cell, numbered along from 1 at one end to the
  * highest at the other, with walls on some edges off it. */
-function singlePath<C extends Clues<C>>(on: On<C>, line: readonly number[]): Laid<C> {
+function singlePath(on: On, line: readonly number[]): Laid {
   const { cx, sample, g, edge } = on;
   const rs: RandomState = cx.rs;
   const walled = sample.paths.single?.walls;
-  const limit = cx.module.clueMax[sample.paths.number as keyof C];
-  const most = limit === undefined ? g.cells : limit(cx.sp, 0, {} as C);
+  const limit = cx.module.clueMax[sample.paths.number];
+  const most = limit === undefined ? g.cells : limit(cx.sp, 0, {} as Clues);
   /** The positions along the path that are numbered. */
   const marks = new Set([0, line.length - 1]);
   const taken = new Set<number>();
@@ -199,7 +196,7 @@ function singlePath<C extends Clues<C>>(on: On<C>, line: readonly number[]): Lai
     walls.push(...free.slice(0, Math.floor(g.cells / walled.every)));
   }
   const up = new Set(walls);
-  const laid: Laid<C> = {
+  const laid: Laid = {
     answer() {
       const values = new Int16Array(cx.sp.edges.length).fill(sample.rest);
       for (const e of taken) values[e] = sample.paths.value;
@@ -220,7 +217,7 @@ function singlePath<C extends Clues<C>>(on: On<C>, line: readonly number[]): Lai
           cx.sp.edges.length,
         );
       }
-      return out as Partial<C>;
+      return out as Clues;
     },
     mend() {
       // Each pass numbers one more cell, and a board with every cell
@@ -273,15 +270,12 @@ function singlePath<C extends Clues<C>>(on: On<C>, line: readonly number[]): Lai
 
 /** Paths laid at random for `cx`'s board, or `null` where this draw left a
  * path too short to stand. */
-export function layDraw<C extends Clues<C>>(
-  sample: PathsSample,
-  cx: DealContext<C>,
-): Laid<C> | null {
+export function layDraw(sample: PathsSample, cx: DealContext): Laid | null {
   const { sp } = cx;
   if (sp.cells.length !== sp.w * sp.h)
     throw new Error("deal sample paths: a board with holes");
   const g = squareEdges(sp.w, sp.h);
-  const on: On<C> = {
+  const on: On = {
     cx,
     sample,
     g,
@@ -296,10 +290,7 @@ export function layDraw<C extends Clues<C>>(
 
 /** A mended board stripped at the lowest tier, or `null` where this draw
  * made none. */
-function mended<C extends Clues<C>>(
-  sample: PathsSample,
-  cx: DealContext<C>,
-): Laid<C> | null {
+function mended(sample: PathsSample, cx: DealContext): Laid | null {
   const laid = layDraw(sample, cx);
   if (laid === null || !laid.mend())
     return drawRejected("fill: no paths the lowest tier finishes");
@@ -310,22 +301,22 @@ function mended<C extends Clues<C>>(
  * A board at exactly the asked tier: mended, then stripped at each of the
  * shape's tiers in turn, so that each strip pushes the board past the last.
  */
-export function dealPaths<C extends Clues<C>>(
-  cx: DealContext<C>,
+export function dealPaths(
+  cx: DealContext,
   sample: PathsSample,
 ): { desc: string; aux: string } {
   const { module, deal, p, sp, finishes, variations } = cx;
   const holds = rulesHeld(module, "fill: deal");
-  const finishesAt = (laid: Laid<C>, tier: number) => () =>
+  const finishesAt = (laid: Laid, tier: number) => () =>
     finishes(laidClues(cx, laid), tier);
-  const encoded = (laid: Laid<C>) => ({
+  const encoded = (laid: Laid) => ({
     desc: encodeDesc(module, deal, sp, laidClues(cx, laid)),
     aux: encodeAnswer(laid.answer()),
   });
   if (searches(module) && p.diff === module.tiers.length - 1) {
     const top = p.diff - 1;
     return encoded(
-      dealUnreasonable<Laid<C>>({
+      dealUnreasonable<Laid>({
         label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
         draw() {
           const laid = mended(sample, cx);

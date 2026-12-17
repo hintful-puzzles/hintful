@@ -15,7 +15,8 @@ import type { Rect } from "../../../contract/types.ts";
 import { drawThickRectOutline } from "../../../render/draw.ts";
 import type { LiveErrors } from "../../../render/live-errors.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
-import { type Clues, type FieldClue, type FillBoard, listOf } from "../../board.ts";
+import type { ClueKind } from "../../board.ts";
+import { type FieldClue, type FillBoard, listOf } from "../../board.ts";
 import { recordSquares } from "../../record-boxes.ts";
 import { COL_ERRTEXT, COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
@@ -76,11 +77,7 @@ const diamondBit = (hx: number, hy: number): number =>
 /** The tile words of the board's live errors `errors`, read on the board
  * as the drag would leave it: a pair's diamond and the cells in error, the
  * bars along a run and across lines, and the line clues broken. */
-export function errorWords<C extends Clues<C>>(
-  setup: FillSetup<C>,
-  state: FillBoard<C>,
-  errors: LiveErrors,
-) {
+export function errorWords(setup: FillSetup, state: FillBoard, errors: LiveErrors) {
   const { partRules, gapped } = setup;
   const { w, h } = state;
   const word = new Int32Array(w * h);
@@ -206,9 +203,9 @@ interface Breached {
 
 /** Each broken clue, marked where its kind's breach is drawn
  * (`setup.breachPlaces`). */
-function placeBreaches<C extends Clues<C>>(
-  setup: FillSetup<C>,
-  state: FillBoard<C>,
+function placeBreaches(
+  setup: FillSetup,
+  state: FillBoard,
   errors: LiveErrors,
   { word, lineWord, edgeErrors, sets, recordErrors }: Breached,
 ): void {
@@ -223,12 +220,12 @@ function placeBreaches<C extends Clues<C>>(
       else if (place === "badge" || place === "never") {
         // A broken number is drawn as a badge (`numberStates`).
       } else {
-        const at = listOf(state.dealt, kind as keyof C).at[q];
+        const at = listOf(state.dealt, kind).at[q];
         if (place === "cell") word[at] |= ERR_AT;
         else if (place === "edge") edgeErrors[at] = 1;
         // A part's clue is red at its part's first cell.
         else if (place === "part")
-          lineWord[(state.dealt[labeledBy as keyof C] as Partition).cells[at][0]] |=
+          lineWord[(state.dealt[labeledBy as ClueKind] as Partition).cells[at][0]] |=
             LABEL_BROKEN;
         else sets[place].add(at);
       }
@@ -239,16 +236,14 @@ function placeBreaches<C extends Clues<C>>(
 /** Record `q` of the clue of kind `kind` at the board's records, broken,
  * marked in error along its squares: on an answer on the edges, the edges
  * joining one to the next, which `edgeErrors` holds; else each square. */
-function breachRecord<C extends Clues<C>>(
-  state: FillBoard<C>,
+function breachRecord(
+  state: FillBoard,
   kind: string,
   q: number,
   word: Int32Array,
   edgeErrors: Uint8Array,
 ): void {
-  const squares = recordSquares(state.dealt[kind as keyof C] as unknown as FieldClue)[
-    q
-  ];
+  const squares = recordSquares(state.dealt[kind] as unknown as FieldClue)[q];
   if (edgeErrors.length === 0) {
     for (const c of squares) word[c] |= ERR_AT;
     return;

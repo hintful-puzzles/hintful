@@ -53,7 +53,7 @@ import { type RingClear, ringFits, textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
+import { type FillBoard, listOf, spaceOf } from "../board.ts";
 import { type FillDeal, type FillParams, kindsAt } from "../game-id.ts";
 import { clueDrawn } from "../glyphs.ts";
 import { ASKED_EDGE, CORNER, FACE, PAIR, SIDE } from "../marks.ts";
@@ -139,10 +139,7 @@ interface FaceClue {
   readonly met: boolean;
 }
 
-function faceClues<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  b: FillBoard<C>,
-): FaceClue[] {
+function faceClues(module: FillRenderModule, b: FillBoard): FaceClue[] {
   const rules = rulesOf(module);
   const g = gridOf(b);
   // As the rules read them: once a loop closes, every open edge is none.
@@ -150,7 +147,7 @@ function faceClues<C extends Clues<C>>(
   const { clues } = liveErrors(rules, b);
   const deal = module.deal as FillDeal;
   return kindsAt("faces", deal).flatMap((kind) => {
-    const list = listOf(b.dealt, kind as keyof C);
+    const list = listOf(b.dealt, kind);
     const wrong = clues.get(kind);
     return Array.from(list.at, (face, k): FaceClue => {
       const broken = wrong?.has(k) === true;
@@ -165,7 +162,7 @@ function faceClues<C extends Clues<C>>(
   });
 }
 
-function gridOf<C>(b: FillBoard<C>): Grid {
+function gridOf(b: FillBoard): Grid {
   if (b.tiling === undefined) throw new Error("fill: a board with no tiling");
   return b.tiling;
 }
@@ -318,7 +315,7 @@ function phaseThickness(color: number, ts: number): number {
 }
 
 /** The mistakes a check found, by what each is on. */
-function mistakesOn(mistakes: FillFrame<unknown>["mistakes"]): {
+function mistakesOn(mistakes: FillFrame["mistakes"]): {
   readonly edges: Set<number>;
   readonly corners: Set<number>;
   readonly pairs: Set<number>;
@@ -344,7 +341,7 @@ function edgePhases(
   values: ArrayLike<number>,
   lined: (e: number) => boolean,
   wrong: ReadonlySet<number>,
-  flash: FillFrame<unknown>["flash"],
+  flash: FillFrame["flash"],
 ): Map<number, number[]> {
   const broken = Uint8Array.from(live.at);
   for (const [x, y] of live.pairs) broken[x] = broken[y] = 1;
@@ -369,7 +366,7 @@ function drawHalos(
   dr: GameDrawing,
   g: Grid,
   ts: number,
-  ui: FillFrame<unknown>["ui"],
+  ui: FillFrame["ui"],
   edges: {
     readonly ends: (e: number) => [Point, Point];
     readonly lined: (e: number) => boolean;
@@ -393,7 +390,7 @@ function drawHalos(
  */
 function layPairs(
   on: Drawn,
-  b: FillBoard<unknown>,
+  b: FillBoard,
   ringedPair: number | null,
   placedSign: number | null,
   texts: readonly Rect[],
@@ -431,10 +428,10 @@ function layPairs(
 /** Draw a frame's corner notes and the connectors of its pairs, and lay the
  * pairs' signs, which are written over the edges later: their boxes join
  * `texts`, which a ring keeps off. */
-function drawFrameNotes<C extends Clues<C>>(
+function drawFrameNotes(
   dr: GameDrawing,
   on: Drawn,
-  b: FillBoard<C>,
+  b: FillBoard,
   {
     marks,
     wrongs,
@@ -483,10 +480,7 @@ function drawFrameNotes<C extends Clues<C>>(
   return { laid, keys, ringed, clearOfPair, ringedPair, pairColor };
 }
 
-export function tilingRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  play: FillPlay,
-): FillRender<C> {
+export function tilingRender(module: FillRenderModule, play: FillPlay): FillRender {
   const rules = rulesOf(module);
   const deal = module.deal as FillDeal;
   return {
@@ -510,13 +504,13 @@ export function tilingRender<C extends Clues<C>>(
 
 /** What a frame of a board on a tiling is drawn on: its grid, its canvas and
  * where its dots and edges lie there. */
-function tilingScene<C extends Clues<C>>(
-  module: FillRenderModule<C>,
+function tilingScene(
+  module: FillRenderModule,
   deal: FillDeal,
   play: FillPlay,
   dr: GameDrawing,
   ts: number,
-  b: FillBoard<C>,
+  b: FillBoard,
 ) {
   const g = gridOf(b);
   const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
@@ -547,10 +541,10 @@ type TilingScene = ReturnType<typeof tilingScene>;
 
 /** Draws the frame up to its notes: the canvas, the halos, the outlines and
  * the notes. Returns what the rest of the frame is drawn by. */
-function drawUnderNotes<C extends Clues<C>>(
+function drawUnderNotes(
   scene: TilingScene,
-  frame: FillFrame<C>,
-  rules: ReturnType<typeof rulesOf<C>>,
+  frame: FillFrame,
+  rules: ReturnType<typeof rulesOf>,
 ) {
   const { dr, g, ts, ends, lined, canvas } = scene;
   const { state: b, ui, flash, mistakes } = frame;
@@ -588,11 +582,11 @@ function drawUnderNotes<C extends Clues<C>>(
 
 /** Draws the frame from its notes up: the numbers, the edges, the rings, the
  * signs and the dots. */
-function drawOverNotes<C extends Clues<C>>(
+function drawOverNotes(
   scene: TilingScene,
-  frame: FillFrame<C>,
+  frame: FillFrame,
   play: FillPlay,
-  under: ReturnType<typeof drawUnderNotes<C>>,
+  under: ReturnType<typeof drawUnderNotes>,
 ): void {
   const { dr, ts, ends, canvas, on } = scene;
   const { state: b, ui } = frame;
@@ -708,10 +702,10 @@ function isSquareLattice(g: Grid): boolean {
 
 /** The board as text, on the square lattice alone: no other tiling lays out
  * in characters. A boxed grid, as every board of edges prints. */
-export function tilingText<C extends Clues<C>>(
-  module: FillRenderModule<C>,
+export function tilingText(
+  module: FillRenderModule,
   play: FillPlay,
-  b: FillBoard<C>,
+  b: FillBoard,
 ): string | null {
   const g = gridOf(b);
   if (!isSquareLattice(g)) return null;
@@ -733,7 +727,7 @@ export function tilingText<C extends Clues<C>>(
   const numbers = new Map<number, string>();
   const deal = module.deal as FillDeal;
   for (const kind of kindsAt("faces", deal)) {
-    const list = listOf(b.dealt, kind as keyof C);
+    const list = listOf(b.dealt, kind);
     list.at.forEach((face, k) => {
       const xs = corners(face).map((d) => d.x);
       const ys = corners(face).map((d) => d.y);

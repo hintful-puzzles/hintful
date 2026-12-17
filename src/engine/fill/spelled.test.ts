@@ -36,8 +36,8 @@ const spell = (places: readonly number[]): string => {
 
 describe("a clue spelled by the board's letters", () => {
   it("holds every trail that reads a word of a listed length, each way", () => {
-    const board = game.newState(params, DESC) as FillBoard<spelling.Dealt>;
-    const words = board.dealt.trail.pos.map(spell);
+    const board = game.newState(params, DESC) as FillBoard;
+    const words = (board.dealt as spelling.Dealt).trail.pos.map(spell);
     expect(words).toContain("cat");
     expect(words).toContain("pen");
     expect(words).toContain("pea");
@@ -107,7 +107,7 @@ describe("a board of words laid as trails", () => {
   it("writes back the ID it reads, dark squares at its end among it", () => {
     const params = game.decodeParams("3x3n2de");
     const desc = "33,cat1pen2";
-    const board = game.newState(params, desc) as FillBoard<spelling.Dealt>;
+    const board = game.newState(params, desc) as FillBoard;
     const sp = paramSpaceOf(spelling, { w: 3, h: 3 });
     expect(
       encodeDesc(spelling as never, spelling.deal as never, sp, board.dealt as never),
@@ -138,17 +138,16 @@ describe("a board with squares that have no letter", () => {
 
 describe("the dictionary of the words the letters spell", () => {
   const small = game.decodeParams("3x2n2de");
-  const board = game.newState(small, DESC) as FillBoard<spelling.Dealt>;
+  const board = game.newState(small, DESC) as FillBoard;
   const sp = paramSpaceOf(spelling, { w: 3, h: 2 });
   const aid = game.reference;
   if (aid === undefined) throw new Error("spelling: no reference aid");
-  const statusOf = (b: FillBoard<spelling.Dealt>, word: string) =>
+  const statusOf = (b: FillBoard, word: string) =>
     aid
       .model(b, game.newUi(b))
       .sections.flatMap((s) => s.items)
       .find((item) => item.key === word)?.status;
-  const played = (set: number[]) =>
-    game.executeMove(board, { set }) as FillBoard<spelling.Dealt>;
+  const played = (set: number[]) => game.executeMove(board, { set }) as FillBoard;
   /** A line along `way`, each square to the next. */
   const drawn = (...way: number[]) =>
     played(way.slice(1).flatMap((c, i) => [sp.edgeOf(way[i], c), way[i] < c ? 1 : 3]));

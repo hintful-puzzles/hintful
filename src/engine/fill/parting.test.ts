@@ -61,7 +61,7 @@ describe("letters once each a region of trees", () => {
         for (const c of sp.cells)
           letters.set(regions[c], [
             ...(letters.get(regions[c]) ?? []),
-            board.dealt.letter.valueAt[c],
+            (board.dealt as parting.Dealt).letter.valueAt[c],
           ]);
         expect(letters.size).toBe((w * h) / k);
         for (const held of letters.values())

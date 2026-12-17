@@ -45,7 +45,7 @@ import {
   ladderTechniques,
   runLadder,
 } from "../../solve/ladder-runtime.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillRenderModule } from "../render/setup.ts";
@@ -144,10 +144,10 @@ type Focus = { lo: number; hi: number } | null;
 /** A placement a plan could take now, with the numbers it reads and writes. */
 type Offer = FrontierCandidate<number> & { writes(): readonly number[] };
 
-export interface SequenceHint<C> {
+export interface SequenceHint {
   readonly rungs: readonly string[];
   plan(
-    board: FillBoard<C>,
+    board: FillBoard,
   ): { ok: true; steps: SequenceStep[] } | { ok: false; error: HintRefusal };
   keepTrack(m: FillMove, step: HintStep<FillMove>): HintTrackVerdict;
 }
@@ -155,25 +155,25 @@ export interface SequenceHint<C> {
 /** What the plans of one game read beside its boards: the module, its play,
  * and each board's readings, read once: a plan asks the same board for every
  * run, and a board is never changed in place. */
-interface SequenceCx<C extends Clues<C>> {
-  readonly module: FillRenderModule<C>;
+interface SequenceCx {
+  readonly module: FillRenderModule;
   readonly play: SequencePlay;
   readonly speak: ReturnType<typeof sequenceVoice>;
   /** The highest tier. */
   readonly tiers: number;
-  readonly readings: WeakMap<FillBoard<C>, Map<Reading, BoardReading | null>>;
-  readonly paths: WeakMap<FillBoard<C>, PathRead>;
+  readonly readings: WeakMap<FillBoard, Map<Reading, BoardReading | null>>;
+  readonly paths: WeakMap<FillBoard, PathRead>;
   /** The board each path was read from. */
-  readonly boardsOf: WeakMap<PathRead, FillBoard<C>>;
+  readonly boardsOf: WeakMap<PathRead, FillBoard>;
 }
 
 /** A plan as its firings: what the hint words, and what a test reads to hold
  * each premise to the board it was shown on. */
-export function sequenceHint<C extends Clues<C>>(
-  module: FillRenderModule<C>,
+export function sequenceHint(
+  module: FillRenderModule,
   play: SequencePlay,
-): SequenceHint<C> & { firings(board: FillBoard<C>): SequenceFiring[] } {
-  const cx: SequenceCx<C> = {
+): SequenceHint & { firings(board: FillBoard): SequenceFiring[] } {
+  const cx: SequenceCx = {
     module,
     play,
     speak: sequenceVoice(module),
@@ -194,7 +194,7 @@ export function sequenceHint<C extends Clues<C>>(
   };
 }
 
-function pathOf<C extends Clues<C>>(cx: SequenceCx<C>, board: FillBoard<C>): PathRead {
+function pathOf(cx: SequenceCx, board: FillBoard): PathRead {
   let read = cx.paths.get(board);
   if (read === undefined) {
     const f = sequenceFacts(cx.module, board);
@@ -208,9 +208,9 @@ function pathOf<C extends Clues<C>>(cx: SequenceCx<C>, board: FillBoard<C>): Pat
 /** The board as reading `how` narrows it, from the board alone, so nothing it
  * holds outlives the board it was read from; `null` where its numbers
  * contradict one another, or the reading finds the marks inconsistent. */
-function narrowed<C extends Clues<C>>(
-  { module, play, tiers }: SequenceCx<C>,
-  board: FillBoard<C>,
+function narrowed(
+  { module, play, tiers }: SequenceCx,
+  board: FillBoard,
   how: Reading,
 ): BoardReading | null {
   const { marks, ok, entries } = marksOf(module, board);
@@ -235,11 +235,7 @@ function narrowed<C extends Clues<C>>(
   };
 }
 
-function reading<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
-  how: Reading,
-): BoardReading | null {
+function reading(cx: SequenceCx, board: FillBoard, how: Reading): BoardReading | null {
   let of = cx.readings.get(board);
   if (!of) {
     of = new Map();
@@ -250,10 +246,7 @@ function reading<C extends Clues<C>>(
 }
 
 /** The tier of each technique on a board with `entries`. */
-function tiersOf<C extends Clues<C>>(
-  { play, tiers }: SequenceCx<C>,
-  entries: readonly LadderEntry[],
-) {
+function tiersOf({ play, tiers }: SequenceCx, entries: readonly LadderEntry[]) {
   /** The lowest tier a technique of `ids` runs at, `null` where the board has
    * none of them. */
   const lowest = (ids: readonly string[]): number | null => {
@@ -291,9 +284,9 @@ const ASKS: Record<PlainKind, readonly [Reading, Placer]> = {
 
 /** The placements `placer` makes on reading `how` of the board, within
  * `focus` when given, in its scan's order. */
-function placementsBy<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
+function placementsBy(
+  cx: SequenceCx,
+  board: FillBoard,
   [how, placer]: readonly [Reading, Placer],
   focus: Focus,
 ): { cell: number; n: number }[] {
@@ -302,19 +295,16 @@ function placementsBy<C extends Clues<C>>(
 }
 
 /** Find the next placement a technique makes, within `focus` when given. */
-type Finder<C> = (board: FillBoard<C>, focus: Focus) => Found | null;
+type Finder = (board: FillBoard, focus: Focus) => Found | null;
 
-function plain<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  kind: Exclude<PlainKind, "deadEnd">,
-): Finder<C> {
+function plain(cx: SequenceCx, kind: Exclude<PlainKind, "deadEnd">): Finder {
   return (board, focus) => {
     const [first] = placementsBy(cx, board, ASKS[kind], focus);
     return first ? { reason: { kind }, ...first } : null;
   };
 }
 
-function deadEnd<C extends Clues<C>>(cx: SequenceCx<C>): Finder<C> {
+function deadEnd(cx: SequenceCx): Finder {
   return (board, focus) => {
     const [first] = placementsBy(cx, board, ASKS.deadEnd, focus);
     if (!first) return null;
@@ -324,7 +314,7 @@ function deadEnd<C extends Clues<C>>(cx: SequenceCx<C>): Finder<C> {
 }
 
 /** The route placement the lines explain most simply. */
-function linesFinder<C extends Clues<C>>(cx: SequenceCx<C>): Finder<C> {
+function linesFinder(cx: SequenceCx): Finder {
   return (board, focus) => {
     let best: Found | null = null;
     let cost = Number.POSITIVE_INFINITY;
@@ -340,11 +330,7 @@ function linesFinder<C extends Clues<C>>(cx: SequenceCx<C>): Finder<C> {
 }
 
 /** The route placement by `placer` the arrows explain with fewest rivals. */
-function pointersFinder<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  placer: Placer,
-  tier: number,
-): Finder<C> {
+function pointersFinder(cx: SequenceCx, placer: Placer, tier: number): Finder {
   return (board, focus) => {
     let best: Found | null = null;
     let rivals = Number.POSITIVE_INFINITY;
@@ -368,9 +354,9 @@ const filled = (f: SequenceFiring): { cell: number; n: number }[] =>
 
 /** Whether writing `own` changed more than its squares: a number a line the
  * player drew filled in. */
-const spilled = <C>(
-  before: FillBoard<C>,
-  after: FillBoard<C>,
+const spilled = (
+  before: FillBoard,
+  after: FillBoard,
   own: readonly number[],
 ): boolean => after.values.some((v, i) => v !== before.values[i] && !own.includes(i));
 
@@ -433,30 +419,30 @@ function wholeRun(first: SequenceFiring, tier: number): SequenceFiring | null {
 }
 
 /** The working board the plan advances. */
-interface Working<C> {
-  board: FillBoard<C>;
+interface Working {
+  board: FillBoard;
   /** A step filled in more than its own squares. */
   spilled: boolean;
 }
 
 /** A technique of the plan's ladder, at its tier on the board. */
-interface Tech<C> {
+interface Tech {
   readonly kind: SequenceReason["kind"];
   readonly tier: number;
-  readonly find: Finder<C>;
+  readonly find: Finder;
 }
 
 /** The techniques a plan from `start` tries, easiest first, and the tier of a
  * firing one of them made. */
-function sequenceLadder<C extends Clues<C>>(cx: SequenceCx<C>, start: FillBoard<C>) {
+function sequenceLadder(cx: SequenceCx, start: FillBoard) {
   const tierOf = tiersOf(cx, ladderOf(cx.module, start).entries);
   const arrowed = pathOf(cx, start).f.arrows.size > 0;
-  const tech = (kind: PlainKind, find: Finder<C>): Tech<C> => ({
+  const tech = (kind: PlainKind, find: Finder): Tech => ({
     kind,
     tier: tierOf(...ASKS[kind]),
     find,
   });
-  const pointers = (placer: Placer): Tech<C> => {
+  const pointers = (placer: Placer): Tech => {
     const tier = tierOf("route", placer);
     return { kind: "pointers", tier, find: pointersFinder(cx, placer, tier) };
   };
@@ -464,7 +450,7 @@ function sequenceLadder<C extends Clues<C>>(cx: SequenceCx<C>, start: FillBoard<
   // listed. The arrows' techniques are listed ahead of the run techniques of
   // their tier: on an arrowed board the arrows decide more than the runs do.
   // On any other board they are absent.
-  const ladder: Tech<C>[] = [
+  const ladder: Tech[] = [
     tech("touch", plain(cx, "touch")),
     tech("reach", plain(cx, "reach")),
     tech("deadEnd", deadEnd(cx)),
@@ -494,47 +480,41 @@ function sequenceLadder<C extends Clues<C>>(cx: SequenceCx<C>, start: FillBoard<
 
 /** No tier cap on the plan: a shared game ID carries no difficulty, and the
  * techniques are tried easiest first, which is the order a hint wants. */
-function firingsOf<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  start: FillBoard<C>,
-): SequenceFiring[] {
+function firingsOf(cx: SequenceCx, start: FillBoard): SequenceFiring[] {
   const { module } = cx;
   const { ladder, tierOfFiring } = sequenceLadder(cx, start);
-  const working: Working<C> = { board: start, spilled: false };
-  const solved = (board: FillBoard<C>) => isAnswerOf(module, board, board.values);
+  const working: Working = { board: start, spilled: false };
+  const solved = (board: FillBoard) => isAnswerOf(module, board, board.values);
   // The plan continues from the numbers its latest steps placed, the order of
   // the techniques breaking ties (`hint-frontier.ts`).
   const frontier = new HintFrontier<number>((n) => n);
   let following: Found[] = [];
-  const { plan: firings } = deduceHintPlan<Working<C>, SequenceFiring, "open" | "done">(
-    {
-      board: working,
-      // A step that spilled past its own squares ends the plan: the numbers a
-      // player's line filled in are theirs to vouch for, so the next hint reads
-      // them afresh, after the mistake check has seen them.
-      status: (w) => (w.spilled || solved(w.board) ? "done" : "open"),
-      incomplete: "open",
-      next: () => {
-        const queued = following.shift();
-        if (queued)
-          return { ...queued, before: pathOf(cx, working.board), joins: true };
-        const first = nextFiring(cx, working.board, ladder, frontier);
-        if (first === null) return null;
-        // When the run has only one route that leaves no gap, it is one
-        // deduction, and the player's: say that, once.
-        const whole = wholeRun(first, tierOfFiring(first));
-        if (whole) return whole;
-        following = followRun(cx, working.board, ladder, first, tierOfFiring(first));
-        return first;
-      },
-      apply: (w, f) => {
-        const after = applyMove(module, w.board, moveOf(filled(f)));
-        w.spilled = spilled(w.board, after, cellsOf(f));
-        w.board = after;
-      },
-      planCap: PLAN_CAP,
+  const { plan: firings } = deduceHintPlan<Working, SequenceFiring, "open" | "done">({
+    board: working,
+    // A step that spilled past its own squares ends the plan: the numbers a
+    // player's line filled in are theirs to vouch for, so the next hint reads
+    // them afresh, after the mistake check has seen them.
+    status: (w) => (w.spilled || solved(w.board) ? "done" : "open"),
+    incomplete: "open",
+    next: () => {
+      const queued = following.shift();
+      if (queued) return { ...queued, before: pathOf(cx, working.board), joins: true };
+      const first = nextFiring(cx, working.board, ladder, frontier);
+      if (first === null) return null;
+      // When the run has only one route that leaves no gap, it is one
+      // deduction, and the player's: say that, once.
+      const whole = wholeRun(first, tierOfFiring(first));
+      if (whole) return whole;
+      following = followRun(cx, working.board, ladder, first, tierOfFiring(first));
+      return first;
     },
-  );
+    apply: (w, f) => {
+      const after = applyMove(module, w.board, moveOf(filled(f)));
+      w.spilled = spilled(w.board, after, cellsOf(f));
+      w.board = after;
+    },
+    planCap: PLAN_CAP,
+  });
   // The cap never ends a plan partway through a run it is following.
   for (const f of following) {
     if (working.spilled || solved(working.board)) break;
@@ -551,10 +531,10 @@ function firingsOf<C extends Clues<C>>(
  * The plan never takes a firing of a higher tier than the first the ladder's
  * order would, so it teaches no harder reasoning than the board needs where it
  * stands. */
-function nextFiring<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
-  ladder: readonly Tech<C>[],
+function nextFiring(
+  cx: SequenceCx,
+  board: FillBoard,
+  ladder: readonly Tech[],
   frontier: HintFrontier<number>,
 ): SequenceFiring | null {
   let found: SequenceFiring | null = null;
@@ -586,10 +566,10 @@ function nextFiring<C extends Clues<C>>(
  * leading: a player follows the path along its numbers, so a plan finishes a
  * stretch of it, and goes on to the next stretch from the number that ends
  * this one. Each reads and writes the run's numbers and the two beside it. */
-function offered<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
-  find: Finder<C>,
+function offered(
+  cx: SequenceCx,
+  board: FillBoard,
+  find: Finder,
   take: (f: Found) => void,
 ): Offer[] {
   const first = find(board, null);
@@ -612,10 +592,10 @@ function offered<C extends Clues<C>>(
 /** The rest of the run `f` began, when the step lets it be finished there and
  * then: the same techniques, asked about that run alone and none harder than
  * `cap`, the one that began it, so the journey teaches nothing above it. */
-function followRun<C extends Clues<C>>(
-  { module }: SequenceCx<C>,
-  from: FillBoard<C>,
-  ladder: readonly Tech<C>[],
+function followRun(
+  { module }: SequenceCx,
+  from: FillBoard,
+  ladder: readonly Tech[],
   f: SequenceFiring,
   cap: number,
 ): Found[] {
@@ -641,10 +621,7 @@ function followRun<C extends Clues<C>>(
 }
 
 /** The step a firing shows: its move, its sentence and its marks. */
-function stepOf<C extends Clues<C>>(
-  cx: SequenceCx<C>,
-  f: SequenceFiring,
-): SequenceStep {
+function stepOf(cx: SequenceCx, f: SequenceFiring): SequenceStep {
   const words = sentenceOf(cx.speak, f, (byRoute) => {
     const board = cx.boardsOf.get(f.before);
     const read =

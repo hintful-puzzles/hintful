@@ -54,20 +54,26 @@ describe("a board of turned pieces", () => {
   it("reads each square's piece and start, and writes the same ID back", () => {
     const b = board();
     expect(Array.from(turnedOf(b).tiles)).toEqual([8, 13, 4, 1, 15, 4, 1, 7, 4]);
-    expect(Array.from(b.dealt.piece.valueAt)).toEqual([1, 4, 1, 1, 5, 1, 1, 4, 1]);
+    expect(Array.from((b.dealt as turning.Dealt).piece.valueAt)).toEqual([
+      1, 4, 1, 1, 5, 1, 1, 4, 1,
+    ]);
     const sizes = { w: 3, h: 3 };
     const sp = spaceOf(turning, b);
-    expect(encodeDesc(turning, turning.deal, sp, b.dealt, { squares: sizes })).toBe(
-      DESC,
-    );
+    expect(
+      encodeDesc(turning, turning.deal, sp, b.dealt as turning.Dealt, {
+        squares: sizes,
+      }),
+    ).toBe(DESC);
     // A wrapping board writes walls on the sides round its edge too.
     const walled = "8vd41hf4174v";
     const w = load(params(1), walled);
     const wsp = spaceOf(turning, w);
     expect(wsp.edges.length).toBe(18);
-    expect(encodeDesc(turning, turning.deal, wsp, w.dealt, { squares: sizes })).toBe(
-      walled,
-    );
+    expect(
+      encodeDesc(turning, turning.deal, wsp, w.dealt as turning.Dealt, {
+        squares: sizes,
+      }),
+    ).toBe(walled);
     // Each wall is a side no wire crosses, which no note changes.
     expect(w.values.filter((v) => v === NO_WIRE).length).toBe(3);
     expect(() => edit(w, { set: [side(w, 0, 1), WIRE] })).toThrow("fixed");
@@ -125,7 +131,7 @@ describe("a board of turned pieces", () => {
       ["lock", 0],
       ["value", side(b, 0, 3)],
     ]);
-    let cleared: FillBoard<typeof b.dealt> = b;
+    let cleared: FillBoard = b;
     for (const m of clearMistakes(turning, b, mistakes))
       cleared = edit(cleared, m as Edit);
     expect(findMistakes(turning, cleared)).toEqual([]);
@@ -172,7 +178,10 @@ function deal(w: number, wrap: number, diff: number, wall: number, seed: string)
 
 /** The sides of `b`'s edges, and how many a wall crosses. */
 function walls(b: Board) {
-  return { sides: spaceOf(turning, b).edges.length, walled: b.dealt.wall.at.length };
+  return {
+    sides: spaceOf(turning, b).edges.length,
+    walled: (b.dealt as turning.Dealt).wall.at.length,
+  };
 }
 
 describe("the deal of turned pieces", () => {

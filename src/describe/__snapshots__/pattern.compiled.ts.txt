@@ -6,10 +6,10 @@ const DEV = import.meta.env.DEV;
 
 /** What the board deals: its partitions by name, its clues by kind, and
  * the sizes a technique or the rules read that the grid does not give. */
-export interface Dealt {
+export type Dealt = {
   runs: ListClues;
   given: ClueList;
-}
+};
 
 /** The units no value repeats in, in the description's order: the
  * engine builds the space from them. */

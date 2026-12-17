@@ -58,6 +58,7 @@ import type { StepTable, StepType } from "../hint/step-voice.ts";
 import { CellMarks } from "../solve/cell-marks.ts";
 import { type GridSpace, PLACE } from "../solve/describe-runtime.ts";
 import type { Firing as LadderFiring, Said } from "../solve/ladder-runtime.ts";
+import type { ClueKind } from "./board.ts";
 import {
   type FillBoard,
   type LadderedFillModule,
@@ -91,7 +92,7 @@ import { walkRungsOf, walkStepsOf } from "./walk-steps.ts";
 export type CandidateFillHint = CandidateHighlights;
 
 /** What the walk reads of a compiled module beside its ladder. */
-export interface CandidateFillModule<C> extends LadderedFillModule<C> {
+export interface CandidateFillModule extends LadderedFillModule {
   /** What a player calls each rung, which Check & save names a move by. */
   readonly NAMES?: Readonly<Record<string, string>>;
   readonly WORDS?: {
@@ -121,8 +122,8 @@ export interface CandidateFillModule<C> extends LadderedFillModule<C> {
   readonly distinctParts?: readonly string[];
   /** The kinds drawn off the grid, where a step that names one of their
    * clues marks it: at slots, and at lines one a value. */
-  readonly slotClues?: readonly (keyof C)[];
-  readonly valueMargins?: readonly (keyof C)[];
+  readonly slotClues?: readonly ClueKind[];
+  readonly valueMargins?: readonly ClueKind[];
 }
 
 /** A step of the description's whose terms and marks are not known here. */
@@ -183,17 +184,9 @@ interface StatedSays {
 
 /** The candidate walk's hint hooks, which `fillGame` takes for a board that
  * keeps notes. */
-export type CandidateFillHooks<C, Ui> = Pick<
+export type CandidateFillHooks<Ui> = Pick<
   NonNullable<
-    Game<
-      unknown,
-      FillBoard<C>,
-      FillMove,
-      Ui,
-      unknown,
-      unknown,
-      CandidateFillHint
-    >["hint"]
+    Game<unknown, FillBoard, FillMove, Ui, unknown, unknown, CandidateFillHint>["hint"]
   >,
   "plan" | "judgeMove" | "keepTrack" | "refreshStep" | "rungs"
 >;
@@ -212,14 +205,14 @@ function unitName(sp: GridSpace, box: string, cells: readonly number[]): string 
 }
 
 /** What the candidate walk of a module's boards reads beside its boards. */
-export interface CandidateCx<C> {
-  readonly module: CandidateFillModule<C>;
-  readonly tierOf: (board: FillBoard<C>) => number;
+export interface CandidateCx {
+  readonly module: CandidateFillModule;
+  readonly tierOf: (board: FillBoard) => number;
   /** The description's own techniques that are steps, by id. */
   readonly own: readonly string[];
   readonly dealtFull: boolean;
   /** The steps the description words for the walk, where it words them all. */
-  readonly walkSteps: NonNullable<CandidateFillModule<C>["STEPS"]> | null;
+  readonly walkSteps: NonNullable<CandidateFillModule["STEPS"]> | null;
   readonly isOwn: (r: Reason) => r is OwnReason;
 }
 
@@ -229,13 +222,13 @@ export interface CandidateCx<C> {
  * past it; `uiOf` is the `Ui` a fresh game starts with, whose reading a hint
  * asked for with none is walked under.
  */
-export function candidateFill<C, Ui extends CandidatePrefsUi>(
-  module: CandidateFillModule<C>,
-  tierOf: (board: FillBoard<C>) => number,
-  uiOf: (board: FillBoard<C>) => Ui,
-): CandidateFillHooks<C, Ui> {
+export function candidateFill<Ui extends CandidatePrefsUi>(
+  module: CandidateFillModule,
+  tierOf: (board: FillBoard) => number,
+  uiOf: (board: FillBoard) => Ui,
+): CandidateFillHooks<Ui> {
   const { cx, ownKinds, libraryKinds, walkRungs } = candidateCx(module, tierOf);
-  const buildSteps = (board: FillBoard<C>, prefs: CandidatePlanPrefs) =>
+  const buildSteps = (board: FillBoard, prefs: CandidatePlanPrefs) =>
     candidateSteps(cx, board, prefs);
   const names = (module.NAMES ?? {}) as RungNames<string>;
   return {
@@ -265,9 +258,9 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
 
 /** The context of `module`'s walk, and the rungs its steps are named by;
  * refusing a module whose walk or steps it cannot word. */
-function candidateCx<C>(
-  module: CandidateFillModule<C>,
-  tierOf: (board: FillBoard<C>) => number,
+function candidateCx(
+  module: CandidateFillModule,
+  tierOf: (board: FillBoard) => number,
 ) {
   // The description's own techniques, beside the library's, each worded by
   // what it states (`ownLegs`). A step's rung is the arm that held where
@@ -323,7 +316,7 @@ function candidateCx<C>(
     if (module.NAMES !== undefined && !Object.hasOwn(module.NAMES, kind))
       throw new Error(`a step of ${kind}, which the description names nothing`);
   const ownSet = new Set(ownKinds);
-  const cx: CandidateCx<C> = {
+  const cx: CandidateCx = {
     module,
     tierOf,
     own,
@@ -336,7 +329,7 @@ function candidateCx<C>(
 
 /** A firing of one of the description's own techniques, on a board, as its
  * legs are worded. */
-type OwnFiring<C> = ReturnType<typeof ownFiring<C>>;
+type OwnFiring = ReturnType<typeof ownFiring>;
 /**
  * A firing of the description's own technique `id` as legs, as the walk makes
  * moves: a placement each, the later legs of the journey saying their
@@ -349,11 +342,11 @@ type OwnFiring<C> = ReturnType<typeof ownFiring<C>>;
  * leg strikes. A look may name the leg's cells (`{ring}`) and the values it
  * strikes (`{struck}`).
  */
-function ownLegs<C>(
-  module: CandidateFillModule<C>,
+function ownLegs(
+  module: CandidateFillModule,
   id: string,
   f: LadderFiring,
-  on: { readonly sp: GridSpace; readonly board: FillBoard<C> },
+  on: { readonly sp: GridSpace; readonly board: FillBoard },
   written: ArrayLike<number>,
 ): Firing<Reason> {
   const o = ownFiring(module, id, f, on);
@@ -383,11 +376,11 @@ function ownLegs<C>(
 /** Firing `f` of technique `id` on `board`: the rung its steps are named by,
  * the cells its `reads` mark, and `wordsOf`, the clauses fact `k` is worded
  * by and what they are rendered against with the leg's cells `ring`. */
-function ownFiring<C>(
-  module: CandidateFillModule<C>,
+function ownFiring(
+  module: CandidateFillModule,
   id: string,
   f: LadderFiring,
-  { sp, board }: { readonly sp: GridSpace; readonly board: FillBoard<C> },
+  { sp, board }: { readonly sp: GridSpace; readonly board: FillBoard },
 ) {
   const { w } = sp;
   const vocab = vocabOf(module, board);
@@ -440,11 +433,11 @@ function ownFiring<C>(
 
 /** The points a firing of technique `id` marks, by role, and where each of
  * its terms that names a slot or a clue is drawn. */
-function ownMarks<C>(
-  module: CandidateFillModule<C>,
+function ownMarks(
+  module: CandidateFillModule,
   id: string,
   says: StatedSays,
-  { sp, board }: { readonly sp: GridSpace; readonly board: FillBoard<C> },
+  { sp, board }: { readonly sp: GridSpace; readonly board: FillBoard },
 ) {
   const { w, h } = sp;
   const at = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
@@ -454,14 +447,13 @@ function ownMarks<C>(
   // board's beneath the grid, and any other's at its cell.
   const clueSquare = (clueKind: string, k: number): Point => {
     if (module.deal?.universes[clueKind] === "board") return recordPoint(h, k);
-    const place = listOf(board.dealt, clueKind as keyof C).at[k];
-    if (module.valueMargins?.includes(clueKind as keyof C) === true) {
+    const place = listOf(board.dealt, clueKind).at[k];
+    if (module.valueMargins?.includes(clueKind) === true) {
       const p = marginPoint(w, h, marginSidesOf(module, board), place);
       if (p === null) throw new Error(`hint: a ${clueKind} clue drawn nowhere marked`);
       return p;
     }
-    if (module.slotClues?.includes(clueKind as keyof C) === true)
-      return slotPoint(w, h, place);
+    if (module.slotClues?.includes(clueKind) === true) return slotPoint(w, h, place);
     return at(place);
   };
   const marks = Object.fromEntries(
@@ -483,7 +475,7 @@ function ownMarks<C>(
 }
 
 /** A leg for each cell the firing places, worded by its fact. */
-function placingLegs<C>(o: OwnFiring<C>) {
+function placingLegs(o: OwnFiring) {
   const { f, kind, reads } = o;
   const placed = new Set<number>();
   const legs: Extract<Firing<Reason>[number], { place: Mark }>[] = [];
@@ -511,7 +503,7 @@ function placingLegs<C>(o: OwnFiring<C>) {
 }
 
 /** The legs of a firing that strikes, each worded by its look. */
-function strikeLegs<C>(o: OwnFiring<C>, written: ArrayLike<number>): Firing<Reason> {
+function strikeLegs(o: OwnFiring, written: ArrayLike<number>): Firing<Reason> {
   const { kind, reads, split, w } = o;
   const strikes = strikesOf(o.f, w);
   const legs =
@@ -537,14 +529,14 @@ function strikeLegs<C>(o: OwnFiring<C>, written: ArrayLike<number>): Firing<Reas
 }
 
 /** The ladder the walk of `board` runs, and the notes it walks from. */
-function notesLadder<C>(
-  { module, tierOf }: CandidateCx<C>,
-  board: FillBoard<C>,
+function notesLadder(
+  { module, tierOf }: CandidateCx,
+  board: FillBoard,
   {
     sp,
     grid,
     repeat,
-  }: { readonly sp: GridSpace; readonly grid: Uint8Array; readonly repeat: Repeat<C> },
+  }: { readonly sp: GridSpace; readonly grid: Uint8Array; readonly repeat: Repeat },
 ): NotesLadder {
   let domain = 0;
   for (const c of sp.cells) domain |= module.domainOf(sp, board.dealt, c);
@@ -564,19 +556,19 @@ function notesLadder<C>(
 
 /** The words the walk of a board says its steps in: the board's vocabulary,
  * and those the description states. */
-export interface WalkVoice<C> {
+export interface WalkVoice {
   readonly vocab: LatinVocab;
-  readonly words: ReturnType<typeof walkWords<C>>;
-  readonly last: ReturnType<typeof lastWords<C>>;
-  readonly partSingle: ReturnType<typeof partWords<C>>;
+  readonly words: ReturnType<typeof walkWords>;
+  readonly last: ReturnType<typeof lastWords>;
+  readonly partSingle: ReturnType<typeof partWords>;
   /** The partitions whose parts hold no value twice. */
   readonly parts: ReadonlySet<string>;
 }
 
 /** The steps of the candidate walk of `board`. */
-function candidateSteps<C>(
-  cx: CandidateCx<C>,
-  board: FillBoard<C>,
+function candidateSteps(
+  cx: CandidateCx,
+  board: FillBoard,
   { autoClean, reading, judging }: CandidatePlanPrefs,
 ): HintStep<FillMove, CandidateFillHint, string>[] {
   const { module } = cx;
@@ -590,7 +582,7 @@ function candidateSteps<C>(
   const empty = emptyOf(module, sp, board.dealt);
   const out: HintStep<FillMove, CandidateFillHint, PlanRung<Reason>>[] = [];
   const regions = regionsOf(module, board, sp);
-  const voice: WalkVoice<C> = {
+  const voice: WalkVoice = {
     vocab: vocabOf(module, board),
     words: walkWords(cx, board),
     last: lastWords(module, board),
@@ -655,8 +647,6 @@ function candidateSteps<C>(
 }
 
 /** The value a unit may hold more than once, where the board has one. */
-export type Repeat<C> = ReturnType<
-  NonNullable<CandidateFillModule<C>["repeatOf"]>
-> | null;
+export type Repeat = ReturnType<NonNullable<CandidateFillModule["repeatOf"]>> | null;
 
 export type PlanOf = Parameters<typeof runCandidatePlan<Reason, FillRegion>>[0];

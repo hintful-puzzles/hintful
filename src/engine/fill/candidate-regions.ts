@@ -17,7 +17,7 @@ const LINE_UNITS: ReadonlySet<string> = new Set(["rows", "cols", "lines", "diago
 
 /** What a board's regions are read off: its units, and the partitions its
  * rules hold distinct. */
-type RegionsModule<C> = LadderedFillModule<C> & {
+type RegionsModule = LadderedFillModule & {
   readonly distinctParts?: readonly string[];
 };
 
@@ -26,9 +26,9 @@ type RegionsModule<C> = LadderedFillModule<C> & {
  * rules hold distinct. A region holds every value where its cells' domains
  * hold as many as it has cells, a value a line holds more than once
  * counted as its copies (Salad's empty square). */
-export function regionsOf<C>(
-  module: RegionsModule<C>,
-  board: FillBoard<C>,
+export function regionsOf(
+  module: RegionsModule,
+  board: FillBoard,
   sp: GridSpace,
 ): FillRegion[][] {
   const repeat = module.repeatOf?.(sp, board.dealt) ?? null;
@@ -53,7 +53,7 @@ export function regionsOf<C>(
   const partition = (name: string): Pick<Partition, "cells" | "of"> =>
     name === WHOLE_BOARD
       ? { cells: [sp.cells], of: new Int32Array(sp.cells.length) }
-      : (board.dealt[name as keyof C] as Partition);
+      : (board.dealt[name] as Partition);
   const partitions = (module.distinctParts ?? []).map(partition);
   const parts = partitions.map((p, k) =>
     p.cells.map(

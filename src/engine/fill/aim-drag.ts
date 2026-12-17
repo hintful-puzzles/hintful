@@ -32,13 +32,7 @@ import {
 } from "../input/pointer.ts";
 import { buttonVerb, pressTarget, type TargetVerbs } from "../input/target-verb.ts";
 import { type GridSpace, opp } from "../solve/describe-runtime.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  listOf,
-  spaceOf,
-} from "./board.ts";
+import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import { elementAtPoint } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
@@ -96,15 +90,15 @@ const centerAt = (sp: GridSpace, p: number): [number, number] => {
 
 /** Where an arrow aimed at clue kind `kind` may stand, and the rings a
  * reverse drag draws: shared by the input and the renderer. */
-export interface AimRules<C> {
+export interface AimRules {
   /** The centers the kind's clues sit at, by clue. */
-  centersOf(b: FillBoard<C>): Int32Array;
+  centersOf(b: FillBoard): Int32Array;
   /** Whether square `c` may point at clue `q`. */
-  aimable(b: FillBoard<C>, c: number, q: number): boolean;
+  aimable(b: FillBoard, c: number, q: number): boolean;
   /** The clues a reverse drag under way may point its square at, each
    * {@link RING_LEGAL} or {@link RING_PICKED}; `null` where none is under
    * way or the player hides them. */
-  ringsOf(b: FillBoard<C>, ui: FillUi): ReadonlyMap<number, number> | null;
+  ringsOf(b: FillBoard, ui: FillUi): ReadonlyMap<number, number> | null;
 }
 
 /**
@@ -116,19 +110,18 @@ export interface AimRules<C> {
  * clues' layout bounds the reach, so the player's own walls and arrows,
  * right or wrong, never refuse an arrow the answer holds.
  */
-export function aimRules<C extends Clues<C>>(
-  module: FillModule<C>,
+export function aimRules(
+  module: FillModule,
   kind: string,
   mirrored: boolean,
-): AimRules<C> {
-  const centersOf = (b: FillBoard<C>): Int32Array =>
-    listOf(b.dealt, kind as keyof C).at;
+): AimRules {
+  const centersOf = (b: FillBoard): Int32Array => listOf(b.dealt, kind).at;
   /** Each board's reach of each clue, a board being immutable and its
    * clues fixed. */
   const reaches = new WeakMap<object, Map<number, Uint8Array>>();
 
   /** The squares round a clue other than `q`. */
-  function othersOf(b: FillBoard<C>, q: number): Uint8Array {
+  function othersOf(b: FillBoard, q: number): Uint8Array {
     const sp = spaceOf(module, b);
     const out = new Uint8Array(sp.cells.length);
     centersOf(b).forEach((o, i) => {
@@ -138,7 +131,7 @@ export function aimRules<C extends Clues<C>>(
   }
 
   /** The squares clue `q`'s region could take, by the clues alone. */
-  function reachOf(b: FillBoard<C>, q: number): Uint8Array {
+  function reachOf(b: FillBoard, q: number): Uint8Array {
     let byClue = reaches.get(b.dealt);
     if (byClue === undefined) {
       byClue = new Map();
@@ -182,7 +175,7 @@ export function aimRules<C extends Clues<C>>(
     return reached;
   }
 
-  function aimable(b: FillBoard<C>, c: number, q: number): boolean {
+  function aimable(b: FillBoard, c: number, q: number): boolean {
     if (c < 0 || q < 0) return false;
     const sp = spaceOf(module, b);
     const p = centersOf(b)[q];
@@ -196,7 +189,7 @@ export function aimRules<C extends Clues<C>>(
     return finished === null || (finished[c] === 0 && finished[m] === 0);
   }
 
-  function ringsOf(b: FillBoard<C>, ui: FillUi): ReadonlyMap<number, number> | null {
+  function ringsOf(b: FillBoard, ui: FillUi): ReadonlyMap<number, number> | null {
     const ad = ui.aim;
     if (ad === null || ad === undefined || !ad.reverse || ui.aimRings === false)
       return null;
@@ -211,11 +204,11 @@ export function aimRules<C extends Clues<C>>(
 }
 
 /** The input of a board whose arrows aim at clues at centers. */
-export interface AimInput<C, D> {
+export interface AimInput<D> {
   /** What the button does: an edit, `UI_UPDATE`, `null`, or `"pass"` where
    * it is not the drag's, which the verbs then take. */
   interpret(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -223,11 +216,11 @@ export interface AimInput<C, D> {
   ): Edit | UiUpdate | null | "pass";
   /** The edit releasing the drag where it is now would make, `null` where
    * it would make none. */
-  pending(b: FillBoard<C>, ui: FillUi): Edit | null;
+  pending(b: FillBoard, ui: FillUi): Edit | null;
   /** The hint's gesture for a step that sets `marks` (square, clue, ...): a
    * drag from the clue to each square, but one whose mirror an earlier drag
    * of the step set. */
-  gesture(b: FillBoard<C>, ds: D, marks: readonly number[]): PointerAction[];
+  gesture(b: FillBoard, ds: D, marks: readonly number[]): PointerAction[];
 }
 
 /**
@@ -235,14 +228,14 @@ export interface AimInput<C, D> {
  * `origin(tileSize, board)` pixels in from the canvas's top and left, its
  * clicks the verbs'.
  */
-export function aimInput<C extends Clues<C>, D extends Tiled>(
-  module: FillModule<C>,
-  rules: AimRules<C>,
+export function aimInput<D extends Tiled>(
+  module: FillModule,
+  rules: AimRules,
   mirrored: boolean,
-  verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
-): AimInput<C, D> {
-  const cx: AimCx<C, D> = { module, rules, mirrored, verbs, origin };
+  verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
+  origin: (tileSize: number, board: FillBoard) => number,
+): AimInput<D> {
+  const cx: AimCx<D> = { module, rules, mirrored, verbs, origin };
   return {
     interpret: (b, ui, ds, p, raw) => interpret(cx, b, ui, ds, p, raw),
     pending: (b, ui) => pending(cx, b, ui),
@@ -253,20 +246,20 @@ export function aimInput<C extends Clues<C>, D extends Tiled>(
 /** What an aim drag reads: the board's module, where its arrows may stand
  * and whether they come in mirror pairs, the verbs a click is, and where the
  * board is drawn. */
-interface AimCx<C, D> {
-  readonly module: FillModule<C>;
-  readonly rules: AimRules<C>;
+interface AimCx<D> {
+  readonly module: FillModule;
+  readonly rules: AimRules;
   readonly mirrored: boolean;
-  readonly verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
-  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
+  readonly verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
+  readonly origin: (tileSize: number, board: FillBoard) => number;
 }
 
 type Tiled = { readonly tileSize: number };
 
 /** Where pixel `p` is, in tiles from the board's top left. */
-function inTiles<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function inTiles<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
 ): [number, number] {
@@ -275,9 +268,9 @@ function inTiles<C extends Clues<C>, D extends Tiled>(
 }
 
 /** The square under pixel `p`, `-1` off the board. */
-function squareAt<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function squareAt<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
 ): number {
@@ -295,9 +288,9 @@ interface ClueReach {
 }
 
 /** The clue nearest pixel `p` within `near`'s reach; `-1` where none is. */
-function clueNear<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function clueNear<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
   near: ClueReach,
@@ -318,9 +311,9 @@ function clueNear<C extends Clues<C>, D extends Tiled>(
 }
 
 /** The clue under pixel `p`, within {@link CLUE_REACH} each way. */
-const clueUnder = <C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+const clueUnder = <D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
 ): number =>
@@ -331,9 +324,9 @@ const clueUnder = <C extends Clues<C>, D extends Tiled>(
   });
 
 /** Whether pixel `p` is on a line an edge's value may change on. */
-function onLine<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function onLine<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   ui: FillUi,
   p: Point,
@@ -352,9 +345,9 @@ function onLine<C extends Clues<C>, D extends Tiled>(
  * for none, and square `to`'s set at it, `-1` for none: each with its
  * mirror where the arrows are mirrored, and each square's old partner
  * losing its arrow. */
-function marksAfter<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function marksAfter<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   q: number,
   from: number,
   to: number,
@@ -380,11 +373,7 @@ function marksAfter<C extends Clues<C>, D extends Tiled>(
   return mark;
 }
 
-function pending<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
-  ui: FillUi,
-): Edit | null {
+function pending<D extends Tiled>(cx: AimCx<D>, b: FillBoard, ui: FillUi): Edit | null {
   const ad = ui.aim;
   if (ad === null || ad === undefined || !ad.dragged) return null;
   if (ad.from >= 0 && ad.to === ad.from) return null;
@@ -402,9 +391,9 @@ function pending<C extends Clues<C>, D extends Tiled>(
 
 /** A reverse drag's pick: the clue nearest pixel `p`, within a square,
  * that its square may point at. */
-function pick<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function pick<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   ad: AimDrag,
   p: Point,
@@ -418,8 +407,8 @@ function pick<C extends Clues<C>, D extends Tiled>(
 
 /** A drag begun at `(press, button)`: from clue `q`, or from square `c`'s
  * arrow, or from square `c` with none, the reverse drag. */
-function begin<C extends Clues<C>>(
-  b: FillBoard<C>,
+function begin(
+  b: FillBoard,
   press: Point,
   button: number,
   q: number,
@@ -441,9 +430,9 @@ function begin<C extends Clues<C>>(
 }
 
 /** The clue at half-grid point `(x, y)`, `-1` where none is. */
-function clueAtPoint<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function clueAtPoint<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   x: number,
   y: number,
 ): number {
@@ -454,14 +443,14 @@ function clueAtPoint<C extends Clues<C>, D extends Tiled>(
 
 /** The square whose middle is half-grid point `(x, y)`, `-1` where it is
  * none's. */
-const squareAtPoint = <C>(b: FillBoard<C>, x: number, y: number): number =>
+const squareAtPoint = (b: FillBoard, x: number, y: number): number =>
   x % 2 === 1 && y % 2 === 1 ? ((y - 1) / 2) * b.w + (x - 1) / 2 : -1;
 
 /** A key while a keyboard drag is under way: Escape drops it, Enter or
  * Space makes it, and the arrows move its free end. */
-function keyedDrag<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function keyedDrag<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ad: AimDrag,
   button: number,
@@ -486,9 +475,9 @@ function keyedDrag<C extends Clues<C>, D extends Tiled>(
   return UI_UPDATE;
 }
 
-function keyed<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function keyed<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   button: number,
 ): Edit | UiUpdate | null | "pass" {
@@ -507,9 +496,9 @@ function keyed<C extends Clues<C>, D extends Tiled>(
 
 /** The pointer moving on a drag under way: past the slop it is dragged, and
  * its free end follows. */
-function dragTo<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function dragTo<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   ad: AimDrag,
   p: Point,
@@ -525,9 +514,9 @@ function dragTo<C extends Clues<C>, D extends Tiled>(
 
 /** The release of a drag under way: a dragged one makes what it showed, and
  * one that never left its point is the verb's click there. */
-function release<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function release<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   ad: AimDrag,
@@ -543,9 +532,9 @@ function release<C extends Clues<C>, D extends Tiled>(
   return verb.apply(b, target, ui) ?? UI_UPDATE;
 }
 
-function interpret<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function interpret<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -569,9 +558,9 @@ function interpret<C extends Clues<C>, D extends Tiled>(
   return release(cx, b, ui, ds, ad);
 }
 
-function gesture<C extends Clues<C>, D extends Tiled>(
-  cx: AimCx<C, D>,
-  b: FillBoard<C>,
+function gesture<D extends Tiled>(
+  cx: AimCx<D>,
+  b: FillBoard,
   ds: D,
   marks: readonly number[],
 ): PointerAction[] {

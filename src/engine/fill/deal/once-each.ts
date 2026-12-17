@@ -66,19 +66,19 @@ export function partsOf(sample: WallsSample, sp: GridSpace, g: Int16Array): numb
  * from nothing, and the swap kept unless more are left undecided than
  * before.
  */
-export function onceEachDealt<C extends Clues<C>>(
-  cx: DealContext<C>,
+export function onceEachDealt(
+  cx: DealContext,
   sample: WallsSample,
   g: Int16Array,
-  clues: C,
+  clues: Clues,
   kind: string,
-): C | null {
+): Clues | null {
   const { sp, rs } = cx;
   const n = sp.cells.length;
   const least = cx.deal.least?.[kind] ?? 0;
   const parts = partsOf(sample, sp, g);
   const { partOf, v } = valuesInParts(parts, n, least, rs);
-  const dealt = (): C => ({ ...clues, [kind]: clueList(sp.cells, Array.from(v), n) });
+  const dealt = () => ({ ...clues, [kind]: clueList(sp.cells, Array.from(v), n) });
 
   const run = (from: Int16Array | null) =>
     ladderRun(cx, { kind, partOf }, dealt(), from);
@@ -171,7 +171,7 @@ function valuesInParts(
   parts: readonly (readonly number[])[],
   n: number,
   least: number,
-  rs: DealContext<never>["rs"],
+  rs: DealContext["rs"],
 ): { partOf: Int32Array; v: Int16Array } {
   const partOf = new Int32Array(n);
   const v = new Int16Array(n);
@@ -189,10 +189,10 @@ function valuesInParts(
 /** The ladder run on `clues`, kind `kind` dealt once each a part, from the
  * values `from` or from nothing: the values it reached, the edges between two
  * parts it left undecided, and the cells whose clue a firing read. */
-function ladderRun<C extends Clues<C>>(
-  cx: DealContext<C>,
+function ladderRun(
+  cx: DealContext,
   { kind, partOf }: { readonly kind: string; readonly partOf: Int32Array },
-  clues: C,
+  clues: Clues,
   from: Int16Array | null,
 ) {
   const { module, sp } = cx;
@@ -221,8 +221,8 @@ function ladderRun<C extends Clues<C>>(
 /** The undecided edges between two parts `at`, those of the groups nearest
  * to being forced first ({@link nearness}). */
 function aimedEdges(
-  sp: DealContext<never>["sp"],
-  rs: DealContext<never>["rs"],
+  sp: DealContext["sp"],
+  rs: DealContext["rs"],
   at: { readonly values: Int16Array; readonly open: readonly number[] },
   rest: number,
   partOf: Int32Array,
@@ -243,7 +243,7 @@ function aimedEdges(
  * first, as one fewer newly read.
  */
 function* sharedSwaps(
-  rs: DealContext<never>["rs"],
+  rs: DealContext["rs"],
   clues: {
     readonly parts: readonly (readonly number[])[];
     readonly partOf: Int32Array;
@@ -272,7 +272,7 @@ function* sharedSwaps(
 /** The group of `c` that the values `values` reached join: the cells
  * reached across edges valued `rest`. */
 function groupAt(
-  sp: DealContext<never>["sp"],
+  sp: DealContext["sp"],
   rest: number,
   values: Int16Array,
   c: number,
@@ -293,7 +293,7 @@ function groupAt(
  * than one undecided edge left into its own part, which the ladder takes
  * once the rest are walls. */
 function nearness(
-  sp: DealContext<never>["sp"],
+  sp: DealContext["sp"],
   rest: number,
   partOf: Int32Array,
   values: Int16Array,
@@ -321,8 +321,8 @@ function nearness(
 
 /** The ends of edge `e` in a random order, then the other. */
 function sidesOf(
-  sp: DealContext<never>["sp"],
-  rs: DealContext<never>["rs"],
+  sp: DealContext["sp"],
+  rs: DealContext["rs"],
   e: number,
 ): [number, number][] {
   const [a, b] = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
@@ -339,8 +339,8 @@ function sidesOf(
 
 /** A search tier's exchanges: every two clues inside a part of answer `g`,
  * in a random order. */
-export function insideExchanges<C extends Clues<C>>(
-  cx: DealContext<C>,
+export function insideExchanges(
+  cx: DealContext,
   sample: WallsSample,
   g: Int16Array,
 ): Exchange[] {

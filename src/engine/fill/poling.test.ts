@@ -34,7 +34,7 @@ import type { FillUi } from "./play.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("poling", poling);
-type Board = FillBoard<poling.Dealt>;
+type Board = FillBoard;
 const TS = 32;
 const p = game.decodeParams("4x4");
 /** A 4x4 board of dominoes side by side, the squares given at `givens`. */
@@ -44,7 +44,7 @@ const board = (givens: Record<number, number> = {}): Board =>
     `${"LR".repeat(8)},${Array.from({ length: 16 }, (_, c) => givens[c] ?? ".").join(",")}`,
   );
 const ds = { tileSize: TS };
-const input = numberInput<poling.Dealt, typeof ds>(poling, () => 0);
+const input = numberInput<typeof ds>(poling, () => 0);
 /** The middle of square `c`, on the input's board drawn from the corner. */
 const middle = (c: number): Point => ({
   x: (c % 4) * TS + TS / 2,
@@ -350,7 +350,7 @@ describe("a part played whole", () => {
     for (const seed of ["a", "b", "c"]) {
       const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
       const g = solveBoard(poling, b, 0).values;
-      for (const cells of b.dealt.tile.cells)
+      for (const cells of (b.dealt as poling.Dealt).tile.cells)
         if (cells.length === 2) expect(g[cells[0]] + g[cells[1]]).toBe(4);
         else expect(g[cells[0]]).toBe(2);
       // Solve's edit, every square at once, leaves the answer as it is.

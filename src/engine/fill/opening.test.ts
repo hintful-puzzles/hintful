@@ -17,7 +17,7 @@ import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("opening", opening);
-type Board = FillBoard<opening.Dealt>;
+type Board = FillBoard;
 
 const WALL = 10;
 const SEEDS = Array.from({ length: 12 }, (_, i) => `seed${i}`);
@@ -228,7 +228,9 @@ describe("the walls as runs", () => {
         run = 0;
       }
     }
-    const listed = b.dealt.numbers.digits.map((l) => Array.from(l).join(""));
+    const listed = (b.dealt as opening.Dealt).numbers.digits.map((l) =>
+      Array.from(l).join(""),
+    );
     expect(desc).toBe(`${runs.join("")},${listed.join(",")}`);
   });
 
@@ -238,8 +240,10 @@ describe("the walls as runs", () => {
     const wide = game.decodeParams("9x4");
     expect(validateDesc(game, wide, "za9,111111111")).toBeNull();
     const b = game.newState(wide, "za9,111111111");
-    expect(b.dealt.wall.at).toHaveLength(27);
-    expect(game.newState(wide, "yb9,111111111").dealt.wall).toEqual(b.dealt.wall);
+    expect((b.dealt as opening.Dealt).wall.at).toHaveLength(27);
+    expect((game.newState(wide, "yb9,111111111").dealt as opening.Dealt).wall).toEqual(
+      (b.dealt as opening.Dealt).wall,
+    );
     expect(validateDesc(game, wide, "zb9,111111111")).not.toBeNull();
   });
 

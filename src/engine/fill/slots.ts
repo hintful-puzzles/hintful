@@ -12,7 +12,8 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, listOf } from "./board.ts";
 
 /** Where slot `s` of a `w` by `h` board lies: a square off the grid, a step
  * beyond its line's end. */
@@ -37,15 +38,15 @@ export function slotAt(w: number, h: number, x: number, y: number): number {
 
 /** The clue at slot `s` of board `b`, the first of `kinds` that has one, with
  * its index in its kind's list; `null` where none does. */
-export function slotClueAt<C extends Clues<C>>(
-  kinds: readonly (keyof C)[],
-  b: FillBoard<C>,
+export function slotClueAt(
+  kinds: readonly ClueKind[],
+  b: FillBoard,
   s: number,
-): { readonly kind: keyof C & string; readonly k: number; readonly v: number } | null {
+): { readonly kind: ClueKind; readonly k: number; readonly v: number } | null {
   for (const kind of kinds) {
     const list = listOf(b.dealt, kind);
     const k = list.byAt[s];
-    if (k >= 0) return { kind: kind as keyof C & string, k, v: list.v[k] };
+    if (k >= 0) return { kind: kind, k, v: list.v[k] };
   }
   return null;
 }

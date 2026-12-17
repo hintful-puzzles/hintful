@@ -12,7 +12,7 @@ import { drawMarkSides, MARK_ALL, ringTextBox } from "../../../render/hint-mark.
 import { liveErrors } from "../../../render/live-errors.ts";
 import { discRadius } from "../../../render/pieces/edge-value.ts";
 import { GLYPH_WIDTH, textBox } from "../../../render/ring.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, listOf, spaceOf } from "../../board.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { numberText } from "../geometry.ts";
 import type { FillPalette } from "../palette.ts";
@@ -47,10 +47,7 @@ const statesOf = new WeakMap<object, WeakMap<object, ReadonlyMap<number, number>
  * agree with it, and done where they are all decided and do; on a board lines
  * are drawn on, an unmarked edge is no line, as the answer check reads it, so
  * one is done where the lines drawn already agree with it. */
-export function numberStates<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): ReadonlyMap<number, number> {
+export function numberStates(cx: FillSetup, b: FillBoard): ReadonlyMap<number, number> {
   let byBoard = statesOf.get(cx);
   if (byBoard === undefined) {
     byBoard = new WeakMap();
@@ -64,10 +61,7 @@ export function numberStates<C extends Clues<C>>(
   return states;
 }
 
-function numberStatesOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): Map<number, number> {
+function numberStatesOf(cx: FillSetup, b: FillBoard): Map<number, number> {
   const { numbers, rules, module, clueCells, numbered } = cx;
   const out = new Map<number, number>();
   if (numbers.length === 0) return out;
@@ -105,10 +99,7 @@ function numberStatesOf<C extends Clues<C>>(
 }
 
 /** The numbers not yet done, of those that can be. */
-export function numbersLeft<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): number {
+export function numbersLeft(cx: FillSetup, b: FillBoard): number {
   const states = numberStates(cx, b);
   let left = 0;
   for (const kind of cx.numbers)
@@ -154,9 +145,9 @@ const STONE_HALO = 3 / 8;
 /** Cell `i`'s clues as drawn, holding `v`: `null` where it has none, or its
  * piece covers its number (`play.covers`) and the preference does not show
  * it. */
-export function shownClue<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  state: FillBoard<C>,
+export function shownClue(
+  cx: FillSetup,
+  state: FillBoard,
   i: number,
   v: number,
   show: boolean,

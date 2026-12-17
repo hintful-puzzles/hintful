@@ -8,26 +8,23 @@ import { COL_ERROR } from "../../../color/roles.ts";
 import type { GameDrawing } from "../../../contract/game.ts";
 import type { Rect } from "../../../contract/types.ts";
 import type { FillMistake } from "../../answer.ts";
-import { type Clues, type FillBoard, listOf } from "../../board.ts";
+import type { ClueKind } from "../../board.ts";
+import { type FillBoard, listOf } from "../../board.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import { BAD_LINK_SHIFT, dirTo, LINK_SHIFT } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
 /** The cell a link from `c` names: the clue's own. */
-const linkTo = <C extends Clues<C>>(
-  linkClues: keyof C | null,
-  b: FillBoard<C>,
-  c: number,
-): number =>
+const linkTo = (linkClues: ClueKind | null, b: FillBoard, c: number): number =>
   linkClues === null || b.mark[c] < 0 ? -1 : listOf(b.dealt, linkClues).at[b.mark[c]];
 
 /** Into the tile words `word`, the links as drawn on `shown`, both halves,
  * those Check & Save found wrong in error. */
-export function addLinks<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function addLinks(
+  cx: FillSetup,
   word: Int32Array,
-  shown: FillBoard<C>,
+  shown: FillBoard,
   mistakes: readonly FillMistake[],
 ): void {
   const { w, h } = shown;

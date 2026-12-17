@@ -57,7 +57,9 @@ describe("a probed clue kind", () => {
 
   it("is a move a probe of a revealed slot does not repeat", () => {
     const board = probe([TOP + 2]);
-    expect(probe([13], board).dealt).toEqual(board.dealt);
+    expect(probe([13], board).dealt as sounding.Dealt).toEqual(
+      board.dealt as sounding.Dealt,
+    );
     expect(() => probe([16])).toThrow("no slot 16");
   });
 
@@ -79,7 +81,9 @@ describe("a probed clue kind", () => {
     const beamed = clueList([1, 3, 12], [0, 0, 0], 16);
     const sp = spaceOf(sounding, board);
     const open = new Int16Array(16);
-    expect(sounding.waitsAt(open, sp, { ...board.dealt, beamed })).toBe(3);
+    expect(
+      sounding.waitsAt(open, sp, { ...(board.dealt as sounding.Dealt), beamed }),
+    ).toBe(3);
   });
 
   it("is pressed by the cursor, which walks the rim", () => {

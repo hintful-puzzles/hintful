@@ -7,7 +7,8 @@
  */
 
 import type { Grid, GridDot, GridEdge } from "../../board/grid/index.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
+import type { ClueKind } from "../board.ts";
+import { type FillBoard, listOf, spaceOf } from "../board.ts";
 import type { BornModule } from "../game.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
 import { tilingUi } from "./ui.ts";
@@ -52,9 +53,9 @@ function followed(
 /** The open edges the lines drawn on `values` settle: the rest at a dot with
  * as many lines as it takes, and round a face with as many as its clue. Only
  * the dots and faces of the edges `drawn` are looked at. */
-function settled<C extends Clues<C>>(
-  module: BornModule<C>,
-  b: FillBoard<C>,
+function settled(
+  module: BornModule,
+  b: FillBoard,
   values: ArrayLike<number>,
   drawn: readonly GridEdge[],
 ): number[] {
@@ -68,7 +69,7 @@ function settled<C extends Clues<C>>(
     if (at.filter((e) => isLineValue(play, values[e.index])).length !== full) return;
     for (const e of at) if (values[e.index] === 0) out.add(e.index);
   };
-  const clues = listOf(b.dealt, play.tiling?.autoRuleOut?.counts as keyof C);
+  const clues = listOf(b.dealt, play.tiling?.autoRuleOut?.counts as ClueKind);
   for (const e of drawn) {
     for (const dot of [e.dot1, e.dot2]) {
       const takes =
@@ -86,10 +87,10 @@ function settled<C extends Clues<C>>(
 
 /** The move that sets edge `e` to `value`, with what the player's aids set
  * beside it. */
-export function aidedPress<C extends Clues<C>>(
-  module: BornModule<C>,
+export function aidedPress(
+  module: BornModule,
   play: Required<Pick<FillPlay, "secondary">> & FillPlay,
-  b: FillBoard<C>,
+  b: FillBoard,
   ui: FillUi,
   e: number,
   value: number,

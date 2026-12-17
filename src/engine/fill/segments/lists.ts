@@ -3,7 +3,6 @@
 
 import { isDigit } from "../../game-id/decimal.ts";
 import { type ListClues, listAt, listClues } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
 import {
   type Decoding,
   elements,
@@ -23,11 +22,8 @@ export const lists: SegmentKind<ListsSegment> = {
   },
   /** Every element's list, an empty one written as nothing, held in the
    * space's order. */
-  decode<C extends Clues<C>>(
-    seg: ListsSegment,
-    { r, deal, sp, clueMax, out }: Decoding<C>,
-  ) {
-    const kind = seg.lists as keyof C;
+  decode(seg: ListsSegment, { r, deal, sp, clueMax, out }: Decoding) {
+    const kind = seg.lists;
     const universe = universeOf(deal, seg.lists);
     const least = deal.least?.[seg.lists] ?? 0;
     const read = elements(sp, universe, seg.order).map((e, i) => {

@@ -30,7 +30,7 @@ const ds = { tileSize: TS };
 const KEY = (n: number) => 48 + n;
 
 /** A dealt 4x4 board. */
-const dealt = (seed = "squaring"): FillBoard<squaring.Dealt> =>
+const dealt = (seed = "squaring"): FillBoard =>
   game.newState(P, game.newDesc(P, randomNew(seed)).desc);
 
 /** Whether `g` holds each of 1 to `w` once in every row and column. */
@@ -60,13 +60,18 @@ describe("a board of numbers' deal", () => {
   it("deals its givens fixed, as `given:` states them, and fewer than every cell", () => {
     for (const seed of ["a", "b", "c"]) {
       const b = dealt(seed);
-      const { given } = b.dealt;
+      const { given } = b.dealt as squaring.Dealt;
       expect(given.at.length).toBeGreaterThan(0);
       expect(given.at.length).toBeLessThan(16);
       for (let c = 0; c < 16; c++) expect(b.fixed[c]).toBe(given.byAt[c] >= 0 ? 1 : 0);
       expect([...given.at].map((c) => b.values[c])).toEqual([...given.v]);
       // The ID writes the givens, and reads back the same board.
-      const desc = encodeDesc(squaring, squaring.deal, spaceOf(squaring, b), b.dealt);
+      const desc = encodeDesc(
+        squaring,
+        squaring.deal,
+        spaceOf(squaring, b),
+        b.dealt as squaring.Dealt,
+      );
       expect([...game.newState(P, desc).values]).toEqual([...b.values]);
     }
   });
@@ -87,7 +92,7 @@ describe("a board of numbers' deal", () => {
 });
 
 describe("a board of numbers' input", () => {
-  const input = numberInput<squaring.Dealt, typeof ds>(squaring, () => 0);
+  const input = numberInput<typeof ds>(squaring, () => 0);
   const at = (c: number) => ({
     x: (c % 4) * TS + TS / 2,
     y: Math.floor(c / 4) * TS + TS / 2,
@@ -160,7 +165,7 @@ describe("a board of numbers' input", () => {
 });
 
 describe("a board of numbers drawn", () => {
-  const draw = (b: FillBoard<squaring.Dealt>, ui: FillUi): readonly DrawOp[] => {
+  const draw = (b: FillBoard, ui: FillUi): readonly DrawOp[] => {
     const render = fillRender(
       squaring,
       { play: squaring.play, lineClues: squaring.lineClues },
@@ -183,8 +188,10 @@ describe("a board of numbers drawn", () => {
   it("draws each value as its numeral, and an open cell as none", () => {
     const b = dealt();
     const shown = texts(draw(b, newFillUi()));
-    expect(shown.length).toBe(b.dealt.given.at.length);
-    expect(shown.sort()).toEqual([...b.dealt.given.v].map(String).sort());
+    expect(shown.length).toBe((b.dealt as squaring.Dealt).given.at.length);
+    expect(shown.sort()).toEqual(
+      [...(b.dealt as squaring.Dealt).given.v].map(String).sort(),
+    );
   });
 
   it("draws the player's number apart from a given, and the selected cell washed", () => {
@@ -209,8 +216,8 @@ describe("a board of numbers drawn", () => {
 
   it("writes its values as numerals in the text format", () => {
     const b = dealt();
-    const c = b.dealt.given.at[0];
+    const c = (b.dealt as squaring.Dealt).given.at[0];
     const row = game.textFormat?.(b)?.split("\n")[2 * Math.floor(c / 4) + 1] ?? "";
-    expect(row).toContain(` ${b.dealt.given.v[0]} `);
+    expect(row).toContain(` ${(b.dealt as squaring.Dealt).given.v[0]} `);
   });
 });

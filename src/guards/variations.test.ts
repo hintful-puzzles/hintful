@@ -41,7 +41,7 @@ const texts = import.meta.glob<string>("../**/*.description.yaml", {
 
 // A fixture is no registered game: it is built as its tests build it, as a
 // planning game where its description is one, and as a fill game otherwise.
-const fixtures = import.meta.glob<BornModule<Record<string, never>>>(
+const fixtures = import.meta.glob<BornModule>(
   "../generated/engine/testing/fixtures/*/*.compiled.ts",
   { eager: true },
 );

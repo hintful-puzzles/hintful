@@ -15,7 +15,7 @@ import { hatchPeriod } from "../../render/hatch.ts";
 import { pencilIndicatorBox } from "../../render/pencil-indicator.ts";
 import { drawSides, RECEIVED_FROM, topFace } from "../../render/raised.ts";
 import { type WinTone, winSlot } from "../../render/win-wave.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import type { FillDrawState } from "../render.ts";
 import { slotAt } from "../slots.ts";
 import { type Layout, numberText } from "./geometry.ts";
@@ -40,8 +40,8 @@ import {
  * Save's outline. The clip is the caller's: a neighbor's tile, where its
  * top reaches in.
  */
-export function paintRaised<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function paintRaised(
+  cx: FillSetup,
   top: number,
   dr: GameDrawing,
   tile: Rect,
@@ -76,7 +76,7 @@ export function paintRaised<C extends Clues<C>>(
 /** The raised values that reach into the tile at `(x, y)` of board `b`,
  * which may be off the board, in the order they are painted over it. */
 export const raisedIntoOf =
-  <C>(lay: Layout, b: FillBoard<C>, ts: number, tiles: readonly (TileWords | null)[]) =>
+  (lay: Layout, b: FillBoard, ts: number, tiles: readonly (TileWords | null)[]) =>
   (x: number, y: number): RaisedAt[] => {
     if (!lay.f.threeD) return [];
     const { w, h } = b;
@@ -119,12 +119,12 @@ export function repainted(
  * clue's slot is drawn again by the slots' site, which paints them over it,
  * and any other square is cleared to the background with them over it.
  */
-export function repaintMargins<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function repaintMargins(
+  cx: FillSetup,
   lay: Layout,
   dr: GameDrawing,
   ds: FillDrawState,
-  b: FillBoard<C>,
+  b: FillBoard,
   shown: {
     readonly tiles: readonly (TileWords | null)[];
     readonly raisedInto: (x: number, y: number) => RaisedAt[];

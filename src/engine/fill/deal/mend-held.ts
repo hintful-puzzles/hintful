@@ -26,8 +26,8 @@ const staleLimit = (w: number): number => w + 1;
  * is drawn afresh, which gives a better board. */
 const WHOLE_AFTER = 100;
 
-export interface Mending<C> {
-  readonly module: LadderedFillModule<C>;
+export interface Mending {
+  readonly module: LadderedFillModule;
   /** The board's cells. */
   readonly cells: number;
   /** How many of them hold `of`, the rest holding `rest`. */
@@ -37,7 +37,7 @@ export interface Mending<C> {
   readonly rs: RandomState;
   /** `board` holding `answer` with the first probe made, or `null` where
    * the answer may not be dealt. */
-  opened(answer: Int16Array): FillBoard<C> | null;
+  opened(answer: Int16Array): FillBoard | null;
   /** The cells an answer may hold `of` in: none the first probe reaches. */
   readonly open: readonly number[];
 }
@@ -61,9 +61,9 @@ function drawn(rs: RandomState, from: readonly number[], count: number): number[
 
 /** What the ladder has of each cell, 0 where nothing, after opening every
  * cell it proves is to be opened; `null` where that opens them all. */
-function stall<C>(
-  module: LadderedFillModule<C>,
-  start: FillBoard<C>,
+function stall(
+  module: LadderedFillModule,
+  start: FillBoard,
 ): (Stopped & { readonly count: number }) | null {
   const dug = dig(module, start);
   const { marks, ok, entries } = marksOf(module, dug.board);
@@ -89,19 +89,13 @@ function stall<C>(
 
 /** Whether the ladder, opening what it proves safe, opens every cell of
  * `board`, just probed, that opens. */
-export const digsOut = <C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
-): boolean => stall(module, board) === null;
+export const digsOut = (module: LadderedFillModule, board: FillBoard): boolean =>
+  stall(module, board) === null;
 
 /** `board`, just opened, with what `had` of an earlier answer still holds of
  * this one: its opened cells opened again, showing their clues of this answer,
  * and the listed cells it held set. */
-function resumed<C>(
-  { module, of }: Mending<C>,
-  board: FillBoard<C>,
-  had: Stopped,
-): FillBoard<C> {
+function resumed({ module, of }: Mending, board: FillBoard, had: Stopped): FillBoard {
   const held = board.held as Int16Array;
   const open: number[] = [];
   for (let c = 0; c < held.length; c++)
@@ -120,9 +114,9 @@ function resumed<C>(
  * any undecided cell next, and a decided one last. `null` where there is
  * nothing to move.
  */
-function perturbed<C>(
-  { rs, of, rest, open }: Mending<C>,
-  board: FillBoard<C>,
+function perturbed(
+  { rs, of, rest, open }: Mending,
+  board: FillBoard,
   answer: Int16Array,
   { values, opened }: Stopped,
   whole: boolean,
@@ -172,7 +166,7 @@ function perturbed<C>(
 }
 
 /** An answer whose board the ladder finishes from the first probe. */
-export function mendedAnswer<C>(mending: Mending<C>): Int16Array {
+export function mendedAnswer(mending: Mending): Int16Array {
   const { module, rs, cells, n, of, rest, open } = mending;
   const attempt = retryLimit("fill: deal mend");
   let draws = 0;
@@ -189,7 +183,7 @@ export function mendedAnswer<C>(mending: Mending<C>): Int16Array {
       perturbing();
       const first = mending.opened(answer);
       if (first === null) break;
-      const board: FillBoard<C> = had === null ? first : resumed(mending, first, had);
+      const board: FillBoard = had === null ? first : resumed(mending, first, had);
       const stopped: ReturnType<typeof stall> = stall(module, board);
       if (stopped === null) {
         if (had === null) return answer;

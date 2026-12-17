@@ -35,9 +35,9 @@ import { pairEnds } from "./tiling/notes.ts";
  * hold of the board's clues, and the ladder's rungs. A value on the board
  * runs the techniques that run on placing, unrecorded, as one the ladder
  * places does: a bulb the player placed shines. */
-export function marksOf<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+export function marksOf(
+  module: LadderedFillModule,
+  board: FillBoard,
 ): { marks: CellMarks; ok: boolean; entries: Ladder["entries"] } {
   const sp = spaceOf(module, board);
   // A claim's walls are its squares' clue's, not the region's end, until it
@@ -91,7 +91,7 @@ export function marksOf<C>(
   // the player draws none there, and it is the clue's.
   const aimed = aimedKind(module);
   if (aimed !== null)
-    (board.dealt[aimed as keyof C] as ClueList).at.forEach((p, q) => {
+    (board.dealt[aimed] as ClueList).at.forEach((p, q) => {
       const under = sp.centerCells[p];
       if (under.length === 1) marks.marked[under[0]] = q;
     });
@@ -112,9 +112,9 @@ export interface Solved {
  * `impossible` where a technique proved the marks inconsistent or the
  * finished values are no answer, and `unsolved` where the ladder ran dry.
  */
-export function solveBoard<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+export function solveBoard(
+  module: LadderedFillModule,
+  board: FillBoard,
   cap: number | Caps,
 ): Solved {
   const { marks, ok, entries } = marksOf(module, board);
@@ -142,7 +142,7 @@ export function solveBoard<C>(
  * asks a tier on another scale, so every board is asked the top of it, as
  * upstream's solo.c asks every Killer board `DIFF_KINTERSECT`.
  */
-export function capsOf<C>(module: LadderedFillModule<C>, tier: number): Caps {
+export function capsOf(module: LadderedFillModule, tier: number): Caps {
   const caps: Record<string, number> = { [TIERS]: tier };
   for (const [scale, tiers] of Object.entries(module.scales ?? {}))
     caps[scale] = tiers.length - 1;
@@ -151,7 +151,7 @@ export function capsOf<C>(module: LadderedFillModule<C>, tier: number): Caps {
 
 /** The ladder on the board's clues with its variations on, each library
  * technique the description places (`use: latin.*`) the engine's. */
-export const ladderOf = <C>(module: LadderedFillModule<C>, board: FillBoard<C>) =>
+export const ladderOf = (module: LadderedFillModule, board: FillBoard) =>
   describedLadder(
     module as unknown as CompiledLadder<string, string, string>,
     board.dealt as never,
@@ -161,9 +161,9 @@ export const ladderOf = <C>(module: LadderedFillModule<C>, board: FillBoard<C>) 
   );
 
 /** Whether `g` is an answer to the board: its clues, its variations on. */
-export function isAnswerOf<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function isAnswerOf(
+  module: FillModule,
+  board: FillBoard,
   g: ArrayLike<number>,
 ): boolean {
   return module.isAnswer(g, spaceOf(module, board), board.dealt, board.variations);
@@ -171,7 +171,7 @@ export function isAnswerOf<C>(
 
 /** Whether a step or a callout of `module` marks an element of `sort`, which
  * the board then draws: it reads none of a sort no step can mark. */
-export function marksSort<C>(module: FillModule<C>, sort: string): boolean {
+export function marksSort(module: FillModule, sort: string): boolean {
   return (
     (module.MARKED_SORTS?.includes(sort) ?? false) ||
     (module.CALLOUTS?.some((c) =>

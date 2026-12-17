@@ -5,8 +5,8 @@
 
 import { regionFills } from "../../../generate/region-fill.ts";
 import { wallGroups } from "../../../solve/described-rules.ts";
+import type { ClueKind } from "../../board.ts";
 import {
-  type Clues,
   type FillBoard,
   type FillModule,
   listOf,
@@ -37,7 +37,7 @@ const clueTints = new WeakMap<object, Int32Array>();
  * that clues nearer each other than any third differ. It is not the
  * answer's division: a fill must not say which clues' regions meet.
  */
-function tintsOfClues<C extends Clues<C>>(b: FillBoard<C>, kind: keyof C): Int32Array {
+function tintsOfClues(b: FillBoard, kind: ClueKind): Int32Array {
   const known = clueTints.get(b.dealt as object);
   if (known !== undefined) return known;
   const { w, h } = b;
@@ -75,12 +75,12 @@ function tintsOfClues<C extends Clues<C>>(b: FillBoard<C>, kind: keyof C): Int32
  * region's end, but against a group whose walls stand, whose wall it is;
  * and each edge inside a claim, whose open mark the fill says.
  */
-export function tintsOf<C extends Clues<C>>(
-  module: FillModule<C>,
+export function tintsOf(
+  module: FillModule,
   play: FillPlay,
-  b: FillBoard<C>,
+  b: FillBoard,
 ): Uint32Array | null {
-  const kind = play.colored as keyof C | undefined;
+  const kind = play.colored as ClueKind | undefined;
   if (kind === undefined && play.claims === undefined) {
     const dark = darkOf(module, b);
     return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));

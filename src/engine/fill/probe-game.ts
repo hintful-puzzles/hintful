@@ -15,7 +15,7 @@ import type { Point } from "../contract/types.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import type { RandomState } from "../random/index.ts";
 import { LOSS_BLINK_S } from "../render/win-wave.ts";
-import { type Clues, type FillBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { dealsAtProbe, encodeDesc } from "./desc.ts";
 import { dealRound, seedDesc } from "./first-deal.ts";
@@ -26,24 +26,24 @@ import type { FillUi } from "./play.ts";
 import { opensCells } from "./probe.ts";
 import type { FillDrawState } from "./render.ts";
 
-type Reads<C> = (
-  b: FillBoard<C>,
+type Reads = (
+  b: FillBoard,
   ui: FillUi,
   ds: FillDrawState,
   p: Point,
   button: number,
 ) => FillMove | null | UiUpdate;
 
-export function probePlay<C extends Clues<C> & object>(
-  module: BornModule<C>,
+export function probePlay(
+  module: BornModule,
   /** The input of a board's squares, before anything here. */
-  reads: Reads<C>,
+  reads: Reads,
 ) {
   const { play, deal } = module;
   const opening = opensCells(module.probed);
   // The first probe of a board dealt at it carries the answer it deals.
   const deferred = dealsAtProbe(deal);
-  const dealing: Reads<C> = !deferred
+  const dealing: Reads = !deferred
     ? reads
     : (b, ui, ds, p, button) => {
         const made = reads(b, ui, ds, p, button);
@@ -56,7 +56,7 @@ export function probePlay<C extends Clues<C> & object>(
   /** The input, each wrong check or death of the player's counted on the
    * `Ui`: a board's history takes one back, and the count stays. A dead board
    * takes no move until it is undone. */
-  const interpretMove: Reads<C> = !counting
+  const interpretMove: Reads = !counting
     ? dealing
     : (b, ui, ds, p, button) => {
         if (b.dead !== null) return null;
@@ -70,7 +70,7 @@ export function probePlay<C extends Clues<C> & object>(
         return made;
       };
   const hooks: Pick<
-    Game<FillParams, FillBoard<C>, FillMove, FillUi>,
+    Game<FillParams, FillBoard, FillMove, FillUi>,
     "newDesc" | "uiCodec" | "flashLength"
   > = {
     // An answer dealt at the first probe is not drawn yet.
@@ -82,7 +82,7 @@ export function probePlay<C extends Clues<C> & object>(
     // engine cannot see it.
     ...(opening
       ? {
-          flashLength: (a: FillBoard<C>, b: FillBoard<C>, dir: number) =>
+          flashLength: (a: FillBoard, b: FillBoard, dir: number) =>
             dir > 0 && a.dead === null && b.dead !== null ? LOSS_BLINK_S : 0,
         }
       : {}),
@@ -91,17 +91,14 @@ export function probePlay<C extends Clues<C> & object>(
   return { interpretMove, hooks, dealHooks, counting, opening };
 }
 
-function dealHooksOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  opening: boolean,
-): DealHooks<FillBoard<C>> {
+function dealHooksOf(module: BornModule, opening: boolean): DealHooks<FillBoard> {
   const { deal } = module;
   return {
     // Once probed, a board dealt at its first probe is named by its answer
     // and that cell; before it, by what it is dealt from.
     ...(dealsAtProbe(deal)
       ? {
-          supersededDesc: (b: FillBoard<C>) =>
+          supersededDesc: (b: FillBoard) =>
             b.first === null
               ? null
               : encodeDesc(module, deal, spaceOf(module, b), b.dealt, {
@@ -112,6 +109,6 @@ function dealHooksOf<C extends Clues<C> & object>(
         }
       : {}),
     // Nobody is playing a dead board.
-    ...(opening ? { timerHolds: (b: FillBoard<C>) => b.dead !== null } : {}),
+    ...(opening ? { timerHolds: (b: FillBoard) => b.dead !== null } : {}),
   };
 }

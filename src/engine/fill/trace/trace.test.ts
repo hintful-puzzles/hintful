@@ -53,11 +53,7 @@ const ds = { tileSize: TS };
 
 const game = fillGame("threading", threading);
 const sp = paramSpaceOf(threading, { w: 3, h: 3 });
-const input = traceInput<threading.Dealt, typeof ds>(
-  threading,
-  threading.play,
-  () => 0,
-);
+const input = traceInput<typeof ds>(threading, threading.play, () => 0);
 /** A 3 by 3 board with a ring of lines round the middle square as its
  * answer. */
 const RING = "222202222";
@@ -87,8 +83,7 @@ function drive(
   }
   return { board, edits };
 }
-const at = (b: FillBoard<threading.Dealt>, a: number, z: number) =>
-  b.values[sp.edgeOf(a, z)];
+const at = (b: FillBoard, a: number, z: number) => b.values[sp.edgeOf(a, z)];
 const stroke = (
   squares: readonly number[],
 ): (readonly [number, { x: number; y: number }])[] => [
@@ -346,7 +341,7 @@ describe("a fill board whose lines are drawn", () => {
         set.push(sp.edgeOf(squares[i - 1], squares[i]), LINE);
       return applyEdit(threading, fresh().board, { set });
     };
-    const read = (b: FillBoard<threading.Dealt>, a: number, z: number) =>
+    const read = (b: FillBoard, a: number, z: number) =>
       heldValues(threading, b, b.values)[sp.edgeOf(a, z)];
 
     it("with no line at an edge of a square that has its two", () => {
@@ -376,9 +371,7 @@ describe("a fill board whose lines are drawn", () => {
           shown: (step, _i, b) => {
             const move = step.move as Edit;
             // The board the step was asked of, which the midend keeps private.
-            const before = (
-              b.midend as unknown as { state: FillBoard<threading.Dealt> }
-            ).state;
+            const before = (b.midend as unknown as { state: FillBoard }).state;
             const held = heldValues(threading, before, before.values);
             const set = move.set ?? [];
             for (let i = 0; i < set.length; i += 2) {
@@ -521,7 +514,7 @@ describe("a fill board whose lines are drawn", () => {
 
 describe("a stroke on a board of lines through numbers", () => {
   const lined = fillGame("chaining", chaining);
-  const paths = traceInput<chaining.Dealt, typeof ds>(chaining, chaining.play, () => 0);
+  const paths = traceInput<typeof ds>(chaining, chaining.play, () => 0);
   const space = paramSpaceOf(chaining, { w: 3, h: 3 });
   /** The lines of a 3 by 3 board after `strokes`, each a way through squares,
    * as the pairs of squares they join. */

@@ -11,7 +11,7 @@ import {
   describedSpace,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
-import type { FillBoard, FillModule } from "../board.ts";
+import type { ClueKind, FillBoard, FillModule } from "../board.ts";
 import type { FillPlay } from "../play.ts";
 
 /** A line two islands may be joined along. */
@@ -44,8 +44,8 @@ export interface Spans {
 const found = new WeakMap<ClueList, Spans>();
 
 /** The lines of board `board` of `module`'s. */
-export function spansOf<C>(module: FillModule<C>, board: FillBoard<C>): Spans {
-  const list = board.dealt[module.play?.spans?.clue as keyof C] as ClueList;
+export function spansOf(module: FillModule, board: FillBoard): Spans {
+  const list = board.dealt[module.play?.spans?.clue as ClueKind] as ClueList;
   const known = found.get(list);
   if (known !== undefined) return known;
   const spans = linesBetween(spaceFor(module, board), list);
@@ -54,7 +54,7 @@ export function spansOf<C>(module: FillModule<C>, board: FillBoard<C>): Spans {
 }
 
 /** The squares and edges of a board of spans, which no variation changes. */
-const spaceFor = <C>(module: FillModule<C>, board: FillBoard<C>): GridSpace =>
+const spaceFor = (module: FillModule, board: FillBoard): GridSpace =>
   describedSpace(module.units, board.w, board.h);
 
 function linesBetween(sp: GridSpace, list: ClueList): Spans {
@@ -90,36 +90,32 @@ function linesBetween(sp: GridSpace, list: ClueList): Spans {
 }
 
 /** The most lines one span may carry on `board`. */
-export function spanMost<C>(module: FillModule<C>, board: FillBoard<C>): number {
+export function spanMost(module: FillModule, board: FillBoard): number {
   // Every edge has the one domain, its values a line more than it counts.
   const domain = module.domainOf(spaceFor(module, board), board.dealt, 0);
   return 30 - Math.clz32(domain);
 }
 
 /** The lines drawn along `span`. */
-export const drawnOn = <C>(board: FillBoard<C>, span: Span): number =>
+export const drawnOn = (board: FillBoard, span: Span): number =>
   Math.max(board.values[span.edges[0]], 1) - 1;
 
 /** The player's limit on `span`, `most` where they set none. */
-export const limitOn = <C>(board: FillBoard<C>, span: Span, most: number): number => {
+export const limitOn = (board: FillBoard, span: Span, most: number): number => {
   const v = board.limits?.[span.edges[0]] ?? 0;
   return v === 0 ? most : v - 1;
 };
 
 /** Whether the island at `c` is marked done, which locks its lines. */
-export function lockedAt<C>(play: FillPlay, board: FillBoard<C>, c: number): boolean {
+export function lockedAt(play: FillPlay, board: FillBoard, c: number): boolean {
   const kind = play.spans?.clue ?? "";
-  const list = board.dealt[kind as keyof C] as ClueList;
+  const list = board.dealt[kind] as ClueList;
   const k = list.at.indexOf(c);
   return k >= 0 && board.done[kind]?.[k] === 1;
 }
 
 /** Whether a line drawn across `span` runs through one of its squares. */
-export function crossedByDrawn<C>(
-  spans: Spans,
-  board: FillBoard<C>,
-  span: Span,
-): boolean {
+export function crossedByDrawn(spans: Spans, board: FillBoard, span: Span): boolean {
   const middle = new Set(span.middle);
   return spans.list.some(
     (other) =>
@@ -135,8 +131,8 @@ const linesMask = (lo: number, hi: number): number =>
 
 /** What a line holds on the player's own marks alone: the lines drawn and at
  * most their limit, which is all a hint may walk from. */
-function spanMarks<C>(
-  board: FillBoard<C>,
+function spanMarks(
+  board: FillBoard,
   span: Span,
   most: number,
 ): { lo: number; hi: number } {
@@ -154,9 +150,9 @@ function spanMarks<C>(
  * has, and a group of islands each with all its lines is finished as it
  * stands. An edge on no line holds none.
  */
-export function spanReading<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function spanReading(
+  module: FillModule,
+  board: FillBoard,
 ): { values: Int16Array; cands: Int32Array } {
   const play = module.play as FillPlay;
   const spans = spansOf(module, board);
@@ -190,9 +186,9 @@ export function spanReading<C>(
  * `cands`, every line at the fewest it may hold, or `null` while an island is
  * short. A board whose islands all have their numbers is finished, though the
  * ladder has not ruled out a line more on some span. */
-export function spanFinish<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function spanFinish(
+  module: FillModule,
+  board: FillBoard,
   cands: ArrayLike<number>,
 ): Int16Array | null {
   const spans = spansOf(module, board);
@@ -212,9 +208,9 @@ export function spanFinish<C>(
  * and so no value placed until the player's limit meets it: writes into
  * `values` the edges certain and clears the rest, and hands back what narrows
  * the marks' candidates once those values are seeded. */
-export function holdSpans<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function holdSpans(
+  module: FillModule,
+  board: FillBoard,
   values: Int16Array,
 ): (cands: Int32Array) => void {
   const { list } = spansOf(module, board);

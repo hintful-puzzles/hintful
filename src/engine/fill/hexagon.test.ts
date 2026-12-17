@@ -38,17 +38,22 @@ describe("a hexagon's store and ID", () => {
     const b = game.newState(P, DESC);
     expect([b.w, b.h]).toEqual([5, 4]);
     expect(outside(b)).toEqual(CORNERS);
-    expect([...b.dealt.corner.at]).toEqual(CORNERS);
+    expect([...(b.dealt as shearing.Dealt).corner.at]).toEqual(CORNERS);
     for (const c of CORNERS) expect([b.fixed[c], b.values[c]]).toEqual([1, CLEAR]);
     // The ID's numbers sit on the hexagon's cells in reading order.
-    expect([...b.dealt.number.at]).toEqual([1, 4, 9, 13, 15, 18]);
+    expect([...(b.dealt as shearing.Dealt).number.at]).toEqual([1, 4, 9, 13, 15, 18]);
   });
 
   it("writes the hexagon's cells alone", () => {
     const b = game.newState(P, DESC);
-    expect(encodeDesc(shearing, shearing.deal, spaceOf(shearing, b), b.dealt)).toBe(
-      DESC,
-    );
+    expect(
+      encodeDesc(
+        shearing,
+        shearing.deal,
+        spaceOf(shearing, b),
+        b.dealt as shearing.Dealt,
+      ),
+    ).toBe(DESC);
   });
 });
 
@@ -82,7 +87,7 @@ describe("a hexagon's deal", () => {
 
 describe("a hexagon's cursor", () => {
   const ds = { tileSize: 32 };
-  const input = fillInput<shearing.Dealt, typeof ds>(shearing, shearing.play, () => 0);
+  const input = fillInput<typeof ds>(shearing, shearing.play, () => 0);
   const pad = (digit: number) => MOD_NUM_KEYPAD | (48 + digit);
   /** The cursor after `keys`, from `from`. */
   const cursorAfter = (from: readonly [number, number], keys: readonly number[]) => {
@@ -116,7 +121,7 @@ describe("a hexagon's cursor", () => {
 
 describe("a hexagon drawn", () => {
   const TS = 32;
-  const draw = (b: FillBoard<shearing.Dealt>): readonly DrawOp[] => {
+  const draw = (b: FillBoard): readonly DrawOp[] => {
     const input = fillInput(shearing, shearing.play, () => 1);
     const render = fillRender(
       shearing,

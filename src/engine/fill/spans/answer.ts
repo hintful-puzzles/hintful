@@ -12,9 +12,9 @@ import type { FillMove } from "../notes.ts";
 import { drawnOn, limitOn, type Span, spanMost, spansOf } from "./spans.ts";
 
 /** Each island marked done whose lines fall short of its number. */
-function shortDone<C>(module: FillModule<C>, board: FillBoard<C>): FillMistake[] {
+function shortDone(module: FillModule, board: FillBoard): FillMistake[] {
   const kind = module.play?.spans?.clue ?? "";
-  const list = listOf(board.dealt, kind as keyof C);
+  const list = listOf(board.dealt, kind);
   const spans = spansOf(module, board);
   const flags = board.done[kind];
   return Array.from(list.at, (c, k) => {
@@ -27,9 +27,9 @@ function shortDone<C>(module: FillModule<C>, board: FillBoard<C>): FillMistake[]
 
 /** Each wrong span once, by its first edge, then each island wrongly marked
  * done: a line is one mistake however long it is. */
-export function spanMistakes<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function spanMistakes(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
 ): FillMistake[] {
   const most = spanMost(module, board);
@@ -45,9 +45,9 @@ export function spanMistakes<C>(
 
 /** Each wrong span emptied of its lines and its limit, and each island then
  * short unmarked. */
-export function clearSpans<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function clearSpans(
+  module: FillModule,
+  board: FillBoard,
   mistakes: readonly FillMistake[],
 ): readonly FillMove[] {
   const set: number[] = [];
@@ -78,7 +78,7 @@ export function clearSpans<C>(
 }
 
 /** The edit that draws the answer's lines and lifts the player's limits. */
-export function fillSpans<C>(board: FillBoard<C>, answer: Int16Array): Edit {
+export function fillSpans(board: FillBoard, answer: Int16Array): Edit {
   const set: number[] = [];
   const limit: number[] = [];
   answer.forEach((v, e) => {
@@ -91,10 +91,10 @@ export function fillSpans<C>(board: FillBoard<C>, answer: Int16Array): Edit {
 
 /** The edit that writes the whole of the first span the solved board holds
  * other lines on, or `null` where none differs. */
-export function revealSpan<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  solved: FillBoard<C>,
+export function revealSpan(
+  module: FillModule,
+  board: FillBoard,
+  solved: FillBoard,
 ): Edit | null {
   const differs = (span: Span): boolean =>
     drawnOn(board, span) !== drawnOn(solved, span);

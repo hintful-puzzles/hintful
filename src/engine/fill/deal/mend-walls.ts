@@ -11,7 +11,7 @@
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { redivide, regionsBeside } from "../../generate/redivide.ts";
 import { randomUpto } from "../../random/index.ts";
-import { type Clues, heldValues } from "../board.ts";
+import { heldValues } from "../board.ts";
 import { type WallsSample, wallsOf } from "../sample.ts";
 import { solveBoard } from "../solving.ts";
 import type { DealContext } from "./context.ts";
@@ -41,9 +41,9 @@ const WORSE_BY = 3;
 
 /** The answer of `drawn`, each cell's part, mended until the deal's lowest
  * tier finishes it with every clue shown. */
-export function mendedWalls<C extends Clues<C>>(
+export function mendedWalls(
   sample: WallsSample,
-  cx: DealContext<C>,
+  cx: DealContext,
   drawn: Int32Array,
 ): Int16Array {
   const { module, sp, given, board, rs } = cx;

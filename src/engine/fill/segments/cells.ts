@@ -10,7 +10,6 @@ import { isDigit } from "../../game-id/decimal.ts";
 import { c2n, n2c } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
 import { clueWord } from "../glyphs.ts";
 import { type Decoding, maxOf, type SegmentKind } from "./segment.ts";
 
@@ -40,11 +39,8 @@ export const cells: SegmentKind<CellsSegment> = {
     }
     return out;
   },
-  decode<C extends Clues<C>>(
-    seg: CellsSegment,
-    { r, deal, sp, clueMax, out }: Decoding<C>,
-  ) {
-    const kind = seg.cells as keyof C;
+  decode(seg: CellsSegment, { r, deal, sp, clueMax, out }: Decoding) {
+    const kind = seg.cells;
     const least = deal.least?.[seg.cells] ?? 0;
     const read = deal.lettered?.includes(seg.cells) === true ? fromA : c2n;
     const marks = Object.entries(seg.marks ?? {});
@@ -65,7 +61,7 @@ export const cells: SegmentKind<CellsSegment> = {
     });
     out[kind] = clueList(sp.cells, v, sp.cells.length);
     marks.forEach(([, k], i) => {
-      out[k as keyof C] = clueList(
+      out[k] = clueList(
         marked[i],
         marked[i].map(() => 0),
         sp.cells.length,

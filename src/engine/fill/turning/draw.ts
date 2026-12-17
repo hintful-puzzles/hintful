@@ -44,7 +44,7 @@ import {
 import { TileCache } from "../../render/tile-cache.ts";
 import { WIN_LEAD } from "../../render/win-wave.ts";
 import { rulesOf } from "../answer.ts";
-import type { Clues, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
 import { ASKED_WIRE, WIRE_SIDE } from "../marks.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
@@ -129,7 +129,7 @@ function computeSize(p: { readonly w: number; readonly h: number }, ts: number):
 
 /** How long a move animates: a turn of one square spins it, and undone spins
  * it back; anything else is instant. */
-export function turnAnimLength<C>(a: FillBoard<C>, b: FillBoard<C>, dir = 1): number {
+export function turnAnimLength(a: FillBoard, b: FillBoard, dir = 1): number {
   return turnedOf(dir === -1 ? a : b).spun === null ? 0 : TURN_TIME;
 }
 
@@ -139,11 +139,7 @@ export function turnAnimLength<C>(a: FillBoard<C>, b: FillBoard<C>, dir = 1): nu
  * `loops`, the sides of the description's loop rule read on the squares as
  * turned rather than as recorded.
  */
-function wiresInError<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-  loops: boolean,
-): Uint8Array {
+function wiresInError(module: FillModule, b: FillBoard, loops: boolean): Uint8Array {
   const turns = module.play?.turns;
   if (turns === undefined) throw new Error("turning: the board turns no pieces");
   const g = geometryOfBoard(module, b);
@@ -213,7 +209,7 @@ const viewCell = (w: number, x: number, y: number): number =>
  * drawn (the one before a turn while it spins), the square turning and its
  * angle, the wires and what they reach, and the step's and the mistakes'
  * marks. */
-function turnFrameOf<C extends Clues<C>>(module: FillModule<C>, frame: FillFrame<C>) {
+function turnFrameOf(module: FillModule, frame: FillFrame) {
   const { state: current, prev, dir, ui, animTime, flash, hint, mistakes } = frame;
   let board = current;
   const g = geometryOfBoard(module, board);
@@ -274,11 +270,11 @@ function turnFrameOf<C extends Clues<C>>(module: FillModule<C>, frame: FillFrame
   };
 }
 
-type TurnFrame<C extends Clues<C>> = ReturnType<typeof turnFrameOf<C>>;
+type TurnFrame = ReturnType<typeof turnFrameOf>;
 
 /** Tile `i`'s notes word: each side's note, mistake and hint marks, and the
  * tile's own. */
-function tileNotes<C extends Clues<C>>(tf: TurnFrame<C>, i: number): number {
+function tileNotes(tf: TurnFrame, i: number): number {
   const { g, walls, board, ui } = tf;
   let notes = 0;
   for (let d = 1, dsh = 0; d < 16; d *= 2, dsh++) {
@@ -298,7 +294,7 @@ function tileNotes<C extends Clues<C>>(tf: TurnFrame<C>, i: number): number {
 }
 
 /** Tile `i`'s own state: turning, an end, locked, and its win flash. */
-function tileState<C extends Clues<C>>(tf: TurnFrame<C>, i: number): number {
+function tileState(tf: TurnFrame, i: number): number {
   const { reach, flash } = tf;
   let word = 0;
   if (i === tf.turning) word |= TILE_TURNING;
@@ -316,8 +312,8 @@ function tileState<C extends Clues<C>>(tf: TurnFrame<C>, i: number): number {
 
 /** Tile `(gx, gy)` at view cell `(dx, dy)`: its walls and wires, on it and
  * the cells they reach onto, its notes and its state. */
-function packTile<C extends Clues<C>>(
-  tf: TurnFrame<C>,
+function packTile(
+  tf: TurnFrame,
   ds: TurnedDrawState,
   [dx, dy]: readonly [number, number],
   gx: number,
@@ -346,10 +342,8 @@ function packTile<C extends Clues<C>>(
 }
 
 /** A board of turned pieces drawn: the tiles and the notes-mode pencil. */
-export function turningRender<C extends Clues<C>>(
-  module: FillModule<C>,
-): FillRender<C> {
-  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame<C>): void => {
+export function turningRender(module: FillModule): FillRender {
+  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
     const ds = base as TurnedDrawState;
     const tf = turnFrameOf(module, frame);
     const { board, w, h, view, angle, ui } = tf;

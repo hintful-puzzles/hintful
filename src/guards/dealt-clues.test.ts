@@ -12,12 +12,7 @@
  * its desc and held to both.
  */
 import { describe, expect, it } from "vitest";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  spaceOf,
-} from "../engine/fill/board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../engine/fill/board.ts";
 import { perValuesOf } from "../engine/fill/domain.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
@@ -73,8 +68,8 @@ type Params = { settings?: Readonly<Record<string, number>> };
  * (ABCD's counts), of the values its kind lists where it lists them
  * (Magnets' poles). */
 function placesOf(
-  module: FillModule<Clues<object>>,
-  b: FillBoard<Clues<object>>,
+  module: FillModule,
+  b: FillBoard,
   kind: string,
   universe: string,
 ): number {
@@ -92,7 +87,7 @@ describe("a deal's clues are as its description says", () => {
 
   for (const { born, deal, universes } of declaring) {
     const { game } = born;
-    const module = born.compiled as unknown as FillModule<Clues<object>>;
+    const module = born.compiled as unknown as FillModule;
     const boards: Params[] = leafPresets(game).flatMap(({ params }) => {
       const p = params as Params;
       const flag = deal.hideFlag;
@@ -105,7 +100,7 @@ describe("a deal's clues are as its description says", () => {
      * the flag and how many withheld clues it read. */
     const checkBoard = (p: Params, n: number, wrong: string[]) => {
       const { desc } = dealt(game, p, n);
-      const b = game.newState(p, desc) as FillBoard<Clues<object>>;
+      const b = game.newState(p, desc) as FillBoard;
       const id = `${game.encodeParams(p, true)}:${desc}`;
       const list = (kind: string) =>
         b.dealt[kind as keyof typeof b.dealt] as unknown as {

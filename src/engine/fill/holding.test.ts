@@ -155,7 +155,9 @@ describe("the deal and the ID", () => {
       const answer = Array.from(solved.values);
       expect([...answer].sort()).toEqual([1, 2, 3, 4]);
       answers.add(answer.join());
-      const hidden = sp.cells.filter((c) => board.dealt.given.valueAt[c] < 0);
+      const hidden = sp.cells.filter(
+        (c) => (board.dealt as holding.Dealt).given.valueAt[c] < 0,
+      );
       hiddenSeen += hidden.length;
       expect(desc).toBe(descOf(answer, hidden));
     }
@@ -172,7 +174,9 @@ describe("the deal and the ID", () => {
     expect(descOf(ANSWER, [0])).toBe(desc);
     expect(validateDesc(game, PARAMS, desc)).toBeNull();
     const board = game.newState(PARAMS, desc);
-    expect(Array.from(board.dealt.given.valueAt)).toEqual([-1, 3, 1, 4]);
+    expect(Array.from((board.dealt as holding.Dealt).given.valueAt)).toEqual([
+      -1, 3, 1, 4,
+    ]);
     expect(solveBoard(holding, board, 0).values).toEqual(Int16Array.from(ANSWER));
   });
 

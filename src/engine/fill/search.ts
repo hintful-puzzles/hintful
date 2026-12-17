@@ -20,6 +20,7 @@ import type { CellMarks } from "../solve/cell-marks.ts";
 import type { ClueList, GridSpace, Partition } from "../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { aimBranch } from "./aim-search.ts";
+import type { Clues } from "./board.ts";
 import {
   asDealt,
   decidedValues,
@@ -33,12 +34,12 @@ import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
 
 /** A fill module as the search reads it: its ladder, where clues are
  * numbers on their cells the cells each reads, and its deal's partitions. */
-export type SearchedFillModule<C> = LadderedFillModule<C> &
+export type SearchedFillModule = LadderedFillModule &
   NumberedModule & {
     readonly deal?: FillDeal;
     /** Of a probed clue kind: the open element the meanings of most of its
      * clues stop at, or -1. */
-    waitsAt?(g: ArrayLike<number>, sp: GridSpace, cl: C): number;
+    waitsAt?(g: ArrayLike<number>, sp: GridSpace, cl: Clues): number;
   };
 
 /** The clue kinds written as numbers on their cells, and the cells each
@@ -67,9 +68,9 @@ const SEARCH_BUDGET = 2_000;
 
 /** The groups of cells a search assumes in: each number's cells, its block,
  * and each part of a dealt partition. */
-function groupsOf<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+function groupsOf(
+  module: SearchedFillModule,
+  board: FillBoard,
   sp: GridSpace,
 ): (readonly number[])[] {
   const out: (readonly number[])[] = [];
@@ -77,15 +78,14 @@ function groupsOf<C>(
   for (const kind of module.numbers ?? []) {
     const cellsOf = clueCells?.[kind];
     if (cellsOf === undefined) continue;
-    for (const c of (board.dealt[kind as keyof C] as ClueList).at)
-      out.push(cellsOf(sp, c));
+    for (const c of (board.dealt[kind] as ClueList).at) out.push(cellsOf(sp, c));
   }
   // A turned piece's sides, so the search fills the squares nearest settled.
   if (module.play?.turns !== undefined)
     for (const c of sp.cells) out.push(sp.cellEdges[c]);
   // A partition a variation deals is absent from a board it is off on.
   for (const kind of module.deal?.partitions ?? [])
-    out.push(...((board.dealt[kind as keyof C] as Partition | undefined)?.cells ?? []));
+    out.push(...((board.dealt[kind] as Partition | undefined)?.cells ?? []));
   return out;
 }
 
@@ -124,9 +124,9 @@ interface SearchFrom {
 }
 
 /** What a search reads in choosing what to assume. */
-interface Assuming<C> {
-  readonly module: SearchedFillModule<C>;
-  readonly board: FillBoard<C>;
+interface Assuming {
+  readonly module: SearchedFillModule;
+  readonly board: FillBoard;
   readonly sp: GridSpace;
   readonly groups: readonly (readonly number[])[];
   readonly from: SearchFrom;
@@ -134,7 +134,7 @@ interface Assuming<C> {
 
 /** The open cell a stuck position `m` is branched on, or -1 where none is
  * open. */
-function assumedCell<C>(m: CellMarks, cx: Assuming<C>): number {
+function assumedCell(m: CellMarks, cx: Assuming): number {
   const values = m.grid;
   let at = cx.module.waitsAt?.(values, cx.sp, cx.board.dealt) ?? -1;
   let fewest = at < 0 ? Number.POSITIVE_INFINITY : 0;
@@ -151,7 +151,7 @@ function assumedCell<C>(m: CellMarks, cx: Assuming<C>): number {
 }
 
 /** The values cell `at` is assumed to hold, in the order they are tried. */
-function assumedValues<C>(m: CellMarks, at: number, cx: Assuming<C>): number[] {
+function assumedValues(m: CellMarks, at: number, cx: Assuming): number[] {
   const { from } = cx;
   const vs: number[] = [];
   for (let d = cx.module.domainOf(cx.sp, cx.board.dealt, at); d !== 0; d &= d - 1) {
@@ -179,9 +179,9 @@ function assumedValues<C>(m: CellMarks, at: number, cx: Assuming<C>): number[] {
  * 12x16 Unreasonable deal (2026-11-23), and the hand-written search it
  * replaced forked as well.
  */
-export function searchedPositions<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function searchedPositions(
+  module: SearchedFillModule,
+  board: FillBoard,
   from: SearchFrom,
   limit: number,
 ): Int16Array[] | null {
@@ -263,9 +263,9 @@ export function searchedPositions<C>(
 
 /** The board's answers up to two, by {@link searchedPositions} from the
  * board as dealt over the whole ladder. */
-export function searchBoard<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function searchBoard(
+  module: SearchedFillModule,
+  board: FillBoard,
   budget: number = SEARCH_BUDGET,
 ): Answer<Int16Array> {
   return answerUpToTwo(searchedPositions(module, board, { budget }, 2), (g) => g);
@@ -281,9 +281,9 @@ export function searchBoard<C>(
  * Up's 12x16 Unreasonable deal asks some 74 such a deal, 2026-11-23).
  * `cap` is the ladder's, the tiers below the search's where absent.
  */
-export function searchAgainst<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function searchAgainst(
+  module: SearchedFillModule,
+  board: FillBoard,
   answer: ArrayLike<number>,
   budget: number = SEARCH_BUDGET,
   techniques?: ReadonlySet<string>,
@@ -313,9 +313,9 @@ const answers = answerCache<object, Int16Array>();
 
 /** What the search established of the board's answers, searched once a
  * deal. The player's values are not read. */
-export function answerSearched<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function answerSearched(
+  module: SearchedFillModule,
+  board: FillBoard,
 ): Answer<Int16Array> {
   return answers(board.dealt as object, () => searchBoard(module, board));
 }

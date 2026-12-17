@@ -46,7 +46,7 @@ const clueSquare = (place: number): Point => {
   if (p === null) throw new Error(`no square for ${place}`);
   return p;
 };
-type Board = FillBoard<counting.Dealt>;
+type Board = FillBoard;
 
 const dealt = (id: string, seed: string): Board => {
   const p = game.decodeParams(id);
@@ -92,7 +92,7 @@ describe("a clue one a value", () => {
         const sp = spaceOf(counting, b);
         const g = solveBoard(counting, b, 0).values;
         const k = game.decodeParams(id).sizes?.["k"] ?? 0;
-        const { count } = b.dealt;
+        const { count } = b.dealt as counting.Dealt;
         expect(count.at.length).toBe(sp.lines.length * k);
         for (const L of sp.lines)
           for (let d = 1; d <= k; d++)
@@ -111,12 +111,16 @@ describe("a clue one a value", () => {
     expect(sp.lines.map((L) => sp.lineCells[L][0])).toEqual([0, 4, 8, 0, 1, 2, 3]);
     sp.lines.forEach((L, i) => {
       for (let d = 1; d <= 3; d++)
-        expect(numbers[3 * i + d - 1]).toBe(b.dealt.count.valueAt[perPlace(L, d)]);
+        expect(numbers[3 * i + d - 1]).toBe(
+          (b.dealt as counting.Dealt).count.valueAt[perPlace(L, d)],
+        );
     });
     // A hidden clue is a `-`, which a board reads as none.
     const hidden = `-,${desc.slice(desc.indexOf(",") + 1)}`;
     const read = game.newState(p, hidden);
-    expect(read.dealt.count.valueAt[perPlace(sp.lines[0], 1)]).toBe(-1);
+    expect((read.dealt as counting.Dealt).count.valueAt[perPlace(sp.lines[0], 1)]).toBe(
+      -1,
+    );
     // A line holds a clue for each value, and no more.
     expect(validateDesc(game, p, `${desc}1,`)).not.toBeNull();
     expect(validateDesc(game, p, desc.slice(0, -2))).not.toBeNull();
@@ -225,7 +229,7 @@ describe("a clue one a value in the margin before its line", () => {
     y: o + y * TS + TS / 2,
   });
   const ds = game.newDrawState(b, TS);
-  const { count } = b.dealt;
+  const { count } = b.dealt as counting.Dealt;
 
   it("is a tile deep for each value, on the canvas the params size", () => {
     const p3 = game.decodeParams("4x4k3");
@@ -360,7 +364,9 @@ describe("a clue one a value in the margin before its line", () => {
             .map((q) => marginPlaceAt(4, 4, K3, q.x, q.y));
           expect(places).toHaveLength(1);
           const [place] = places;
-          expect(s.dealt.count.byAt[place]).toBeGreaterThanOrEqual(0);
+          expect((s.dealt as counting.Dealt).count.byAt[place]).toBeGreaterThanOrEqual(
+            0,
+          );
           // Its line is the one striped.
           const striped = stepMarks(step).of("stripes", CELL);
           const L = perElement(place);
@@ -413,7 +419,8 @@ describe("a size and a tier bounded by a setting", () => {
   it("hides numbers where the flag is on, and none where it is off", () => {
     const p = game.decodeParams("4x4k3");
     const shown = (q: typeof p) =>
-      game.newState(q, game.newDesc(q, randomNew("w")).desc).dealt.count.at.length;
+      (game.newState(q, game.newDesc(q, randomNew("w")).desc).dealt as counting.Dealt)
+        .count.at.length;
     expect(shown(p)).toBe(8 * 3);
     expect(shown({ ...p, settings: { removeClues: 1 } })).toBeLessThan(8 * 3);
   });

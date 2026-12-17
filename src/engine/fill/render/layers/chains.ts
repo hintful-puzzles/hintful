@@ -17,13 +17,7 @@ import {
   chainSteps,
 } from "../../../mechanics/line-chains.ts";
 import { liveErrors } from "../../../render/live-errors.ts";
-import {
-  type Clues,
-  type FieldClue,
-  type FillBoard,
-  listOf,
-  spaceOf,
-} from "../../board.ts";
+import { type FieldClue, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { numberedLines } from "../../numbered.ts";
 import {
   boxedLines,
@@ -62,10 +56,7 @@ const chainsOfBoard = new WeakMap<object, WeakMap<object, Chains>>();
 /** What board `b`'s lines show, `null` on a board whose pieces take no
  * colors. A board is immutable, and a frame asks for its tiles and its status
  * bar. */
-export function chainsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): Chains | null {
+export function chainsOf(cx: FillSetup, b: FillBoard): Chains | null {
   if (cx.numbered === null && cx.boxed === null) return null;
   let byBoard = chainsOfBoard.get(cx);
   if (byBoard === undefined) {
@@ -80,15 +71,15 @@ export function chainsOf<C extends Clues<C>>(
   return chains;
 }
 
-function chainsFor<C extends Clues<C>>(
-  { module, play, rules }: FillSetup<C>,
-  b: FillBoard<C>,
+function chainsFor(
+  { module, play, rules }: FillSetup,
+  b: FillBoard,
   numbered: string,
 ): Chains {
   const lines = numberedLines(module, b, numbered, play.primary as number);
   const { g, numberAt } = lines;
   const sp = spaceOf(module, b);
-  const list = listOf(b.dealt, numbered as keyof C);
+  const list = listOf(b.dealt, numbered);
   // A piece breaks where a rule breaks at one of its edges, or a number on it
   // no longer agrees with it.
   const errors = liveErrors(rules, b);
@@ -130,11 +121,8 @@ function chainsFor<C extends Clues<C>>(
   return { words, whole, broken };
 }
 
-function boxedFor<C extends Clues<C>>(
-  { module, play, boxed }: FillSetup<C>,
-  b: FillBoard<C>,
-): Chains {
-  const { records, lengths } = boxed as NonNullable<FillSetup<C>["boxed"]>;
+function boxedFor({ module, play, boxed }: FillSetup, b: FillBoard): Chains {
+  const { records, lengths } = boxed as NonNullable<FillSetup["boxed"]>;
   const g = squareEdges(b.w, b.h);
   const sp = spaceOf(module, b);
   const valueAt = (e: number) => b.values[sp.edgeOf(g.a[e], g.b[e])];
@@ -156,9 +144,9 @@ function boxedFor<C extends Clues<C>>(
 
 /** Each square's step along board `b`'s numbered lines, for the win flash;
  * `null` where the board has none, or they do not reach every square. */
-export function chainOrder<C extends Clues<C>>(
-  { module, play, numbered }: FillSetup<C>,
-  b: FillBoard<C>,
+export function chainOrder(
+  { module, play, numbered }: FillSetup,
+  b: FillBoard,
 ): Int32Array | null {
   return numbered === null
     ? null

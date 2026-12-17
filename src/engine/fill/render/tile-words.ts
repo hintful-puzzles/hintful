@@ -7,7 +7,7 @@
 import { JOINED_OPEN } from "../../render/piece.ts";
 import { type Flash, sweepStep } from "../../render/win-wave.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, listOf } from "../board.ts";
+import { type FillBoard, listOf } from "../board.ts";
 import { partOf, strikesShown } from "../cycles.ts";
 import { dividerSides } from "../dividers.ts";
 import { isDone } from "../done.ts";
@@ -86,26 +86,21 @@ function flashTone(
 }
 
 /** One more than the pick cell `i`'s number is, or 0. */
-function pickOf<C extends Clues<C>>(
-  { play }: FillSetup<C>,
-  b: FillBoard<C>,
-  ui: FillFrame<C>["ui"],
+function pickOf(
+  { play }: FillSetup,
+  b: FillBoard,
+  ui: FillFrame["ui"],
   i: number,
 ): number {
   if (play.picks === undefined || ui.picks === undefined) return 0;
-  const n = listOf(b.dealt, play.picks as keyof C).valueAt[i];
+  const n = listOf(b.dealt, play.picks).valueAt[i];
   return n < 0 ? 0 : ui.picks.indexOf(n) + 1;
 }
 
 /** On a board whose squares are marked (`play.squares`), what square `i`
  * shows: a line, its mark's or one of its sides' in the edge word `ek`, else
  * its mark of none. */
-function squareBits<C extends Clues<C>>(
-  { play }: FillSetup<C>,
-  b: FillBoard<C>,
-  i: number,
-  ek: number,
-): number {
+function squareBits({ play }: FillSetup, b: FillBoard, i: number, ek: number): number {
   if (b.squares === null) return 0;
   const mark = b.squares[i];
   if (mark === play.primary) return SQUARE_HELD;
@@ -129,24 +124,24 @@ interface TileWordInputs {
 }
 
 /** What every cell's words this frame are read from, worked out once. */
-interface TileWordsFrame<C extends Clues<C>> {
-  readonly cx: FillSetup<C>;
+interface TileWordsFrame {
+  readonly cx: FillSetup;
   readonly lay: CellLayout;
   readonly ds: FillDrawState;
-  readonly frame: FillFrame<C>;
-  readonly shown: FillBoard<C>;
+  readonly frame: FillFrame;
+  readonly shown: FillBoard;
   readonly words: TileWordInputs;
   /** The cursor's place, `-1` each way where it does not show. */
   readonly cx0: number;
   readonly cy0: number;
-  readonly shape: FillSetup<C>["play"]["select"] | null;
+  readonly shape: FillSetup["play"]["select"] | null;
   /** The cells highlighted as the cursor's. */
   readonly selected: ReadonlySet<number>;
   /** Whether the cursor walks the half grid (`edge-target.ts`). */
   readonly halfGrid: boolean;
   readonly trapped: ReadonlySet<number>;
   /** The values before a change, while the engine drives timed redraws. */
-  readonly before: FillBoard<C>["values"] | null;
+  readonly before: FillBoard["values"] | null;
   readonly frac: number;
   readonly states: ReadonlyMap<number, number>;
   readonly joins: Int16Array;
@@ -160,7 +155,7 @@ interface TileWordsFrame<C extends Clues<C>> {
   readonly lifts: ClueList | null;
   readonly highlit: Uint8Array;
   readonly along: AlongWords;
-  readonly labels: ReturnType<typeof labelsOf<C>>;
+  readonly labels: ReturnType<typeof labelsOf>;
   readonly balls: Int32Array;
   readonly pictured: number;
   /** The positions round a loop or along numbered lines, which the win flash
@@ -172,12 +167,12 @@ interface TileWordsFrame<C extends Clues<C>> {
 
 /** Each cell's words this frame, and whether its tile changed; `null` for
  * a cell the board does not draw. */
-export function tileWordsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function tileWordsOf(
+  cx: FillSetup,
   lay: CellLayout,
   ds: FillDrawState,
-  frame: FillFrame<C>,
-  shown: FillBoard<C>,
+  frame: FillFrame,
+  shown: FillBoard,
   words: TileWordInputs,
 ): (TileWords | null)[] {
   const f = tileWordsFrame(cx, lay, ds, frame, shown, words);
@@ -190,11 +185,7 @@ export function tileWordsOf<C extends Clues<C>>(
 }
 
 /** Where the cursor is and which cells are highlighted as its. */
-function cursorWords<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  ui: FillFrame<C>["ui"],
-  w: number,
-) {
+function cursorWords(cx: FillSetup, ui: FillFrame["ui"], w: number) {
   const cx0 = ui.cursor.visible ? ui.cursor.x : -1;
   const cy0 = ui.cursor.visible ? ui.cursor.y : -1;
   const shape = cx.play.select ?? null;
@@ -214,11 +205,11 @@ function cursorWords<C extends Clues<C>>(
 
 /** Packs into the draw state what a frame's tiles read across cells: its
  * highlights, ties, joints and chains. Returns each cell's highlight. */
-function packFrame<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function packFrame(
+  cx: FillSetup,
   ds: FillDrawState,
-  { ui, mistakes }: FillFrame<C>,
-  shown: FillBoard<C>,
+  { ui, mistakes }: FillFrame,
+  shown: FillBoard,
   words: TileWordInputs,
 ): Uint8Array {
   const highlit = highlightsOf(cx, shown, ui);
@@ -242,21 +233,18 @@ function packFrame<C extends Clues<C>>(
 }
 
 /** The order the win flash travels a board's drawn lines in. */
-function waveOrder<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  shown: FillBoard<C>,
-): Int32Array | null {
+function waveOrder(cx: FillSetup, shown: FillBoard): Int32Array | null {
   return cx.numbered === null ? loopOrder(cx, shown) : chainOrder(cx, shown);
 }
 
-function tileWordsFrame<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function tileWordsFrame(
+  cx: FillSetup,
   lay: CellLayout,
   ds: FillDrawState,
-  frame: FillFrame<C>,
-  shown: FillBoard<C>,
+  frame: FillFrame,
+  shown: FillBoard,
   words: TileWordInputs,
-): TileWordsFrame<C> {
+): TileWordsFrame {
   const { state, prev, animTime, ui, flash, hint } = frame;
   const { w, h } = state;
   const { cx0, cy0, shape, selected } = cursorWords(cx, ui, w);
@@ -290,9 +278,7 @@ function tileWordsFrame<C extends Clues<C>>(
     cx.rimWall !== 0 &&
     cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;
   const lifts =
-    cx.play.lifted === undefined
-      ? null
-      : listOf(shown.dealt, cx.play.lifted as keyof C);
+    cx.play.lifted === undefined ? null : listOf(shown.dealt, cx.play.lifted);
   const highlit = packFrame(cx, ds, frame, shown, words);
   const along = alongOf(cx, shown, ui, hint !== undefined);
   const labels = labelsOf(cx, state);
@@ -338,14 +324,14 @@ function tileWordsFrame<C extends Clues<C>>(
 }
 
 /** What cell `i` holds, its value `v` on the board. */
-function valueAt<C extends Clues<C>>(f: TileWordsFrame<C>, i: number): number {
+function valueAt(f: TileWordsFrame, i: number): number {
   return f.cx.onEdges ? 0 : f.trapped.has(i) ? TRAPPED : f.shown.values[i];
 }
 
 /** The word of what cell `i` holds: its value, given, finished, cursor and
  * win-flash tone. */
-function keyWordAt<C extends Clues<C>>(
-  f: TileWordsFrame<C>,
+function keyWordAt(
+  f: TileWordsFrame,
   x: number,
   y: number,
   i: number,
@@ -373,8 +359,8 @@ function keyWordAt<C extends Clues<C>>(
 }
 
 /** The word of how cell `i`'s pieces and lines are drawn. */
-function lineWordAt<C extends Clues<C>>(
-  f: TileWordsFrame<C>,
+function lineWordAt(
+  f: TileWordsFrame,
   x: number,
   y: number,
   i: number,
@@ -406,12 +392,7 @@ function lineWordAt<C extends Clues<C>>(
 
 /** The notes cell `i` shows. A bare ball says its notes: every value but
  * the empty square; and a previewed value stands in place of the notes. */
-function noteWordAt<C extends Clues<C>>(
-  f: TileWordsFrame<C>,
-  i: number,
-  k: number,
-  lk: number,
-): number {
+function noteWordAt(f: TileWordsFrame, i: number, k: number, lk: number): number {
   const noted = noteKey(f.shown, i, (k & CURSOR) !== 0, f.frame.ui);
   if (lk & PREVIEWED) return (noted & NOTES_MODE) | (1 << f.along.preview[i]);
   return lk & BALL_BARE ? noted & NOTES_MODE : noted;
@@ -419,12 +400,7 @@ function noteWordAt<C extends Clues<C>>(
 
 /** The word of cell `i`'s tint, square mark, read walls, pick and key
  * cursor. */
-function tintWordAt<C extends Clues<C>>(
-  f: TileWordsFrame<C>,
-  x: number,
-  y: number,
-  i: number,
-): number {
+function tintWordAt(f: TileWordsFrame, x: number, y: number, i: number): number {
   const { cx, shown, words, tints, readWalls, shape, cx0, cy0 } = f;
   const { state, ui } = f.frame;
   return (
@@ -440,12 +416,7 @@ function tintWordAt<C extends Clues<C>>(
 
 /** The word of cell `i`'s edges, with the cursor on the half grid or a
  * feature's slot. */
-function edgeWordAt<C extends Clues<C>>(
-  f: TileWordsFrame<C>,
-  x: number,
-  y: number,
-  i: number,
-): number {
+function edgeWordAt(f: TileWordsFrame, x: number, y: number, i: number): number {
   const { words, halfGrid, slotted, cx0, cy0 } = f;
   const { ui } = f.frame;
   return (
@@ -458,11 +429,7 @@ function edgeWordAt<C extends Clues<C>>(
 }
 
 /** Cell `(x, y)`'s words this frame, and whether its tile changed. */
-function tileAt<C extends Clues<C>>(
-  f: TileWordsFrame<C>,
-  x: number,
-  y: number,
-): TileWords {
+function tileAt(f: TileWordsFrame, x: number, y: number): TileWords {
   const { cx, ds, words, labels, lifted, lifts, before, frac, highlit } = f;
   const { state, ui } = f.frame;
   const { w } = state;

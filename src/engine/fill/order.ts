@@ -21,7 +21,7 @@ import type { Point } from "../contract/types.ts";
 import type { LiveErrors } from "../render/live-errors.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
-import type { FillBoard } from "./board.ts";
+import type { Clues, FillBoard } from "./board.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
@@ -61,7 +61,7 @@ function movedIn(order: ArrayLike<number>, line: number, to: number): Int32Array
  * whose two lines it parted taken away, as upstream Group's. A board that
  * keeps no order, or a line or place it lacks, was not built by the engine,
  * and throws. */
-export function applyReorder<C>(board: FillBoard<C>, move: ReorderMove): FillBoard<C> {
+export function applyReorder(board: FillBoard, move: ReorderMove): FillBoard {
   const { order } = board;
   const n = order?.length ?? 0;
   if (order === null || [move.line, move.to].some((v) => v < 0 || v >= n))
@@ -120,7 +120,7 @@ export function draggedCells(ui: FillUi, w: number): number[] {
 /** The order the board is drawn in, `null` where it keeps none: while `ui`'s
  * header drag is live, with the dragged line at the place the pointer is
  * over. */
-export function orderOf<C>(board: FillBoard<C>, ui: FillUi): Int32Array | null {
+export function orderOf(board: FillBoard, ui: FillUi): Int32Array | null {
   const { order } = board;
   const drag = ui.reorder;
   return order === null || drag === undefined || drag === null
@@ -167,12 +167,12 @@ class Seen {
 
 /** A board drawn in an order, as its view holds it: the line each place
  * shows. */
-export type Viewed<C> = FillBoard<C> & { readonly lines: Int32Array };
+export type Viewed = FillBoard & { readonly lines: Int32Array };
 
 /** The line drawn at place `i` of `b`: a view's line there, and on a board
  * drawn as it is stored, line `i`. */
-export const shownLine = <C>(b: FillBoard<C>, i: number): number =>
-  (b as Partial<Viewed<C>>).lines?.[i] ?? i;
+export const shownLine = (b: FillBoard, i: number): number =>
+  (b as Partial<Viewed>).lines?.[i] ?? i;
 
 /** A clue of the board, permuted with its cells: a clue list's elements
  * moved, each clue keeping its index; a size beyond the grid's as it is. */
@@ -194,7 +194,7 @@ function viewedClue(clue: unknown, seen: Seen): unknown {
  * givens, notes and clues permuted; its dividers each between the two places
  * whose lines it waits for; and no order of its own, so a view is never
  * permuted again. */
-export function viewOf<C>(board: FillBoard<C>, lines: Int32Array): Viewed<C> {
+export function viewOf(board: FillBoard, lines: Int32Array): Viewed {
   const seen = new Seen(lines, board.w);
   const permute = <A extends Uint8Array | Int16Array | Int32Array>(a: A): A =>
     a.map((_, c) => a[seen.boardCell(c)]) as A;
@@ -203,7 +203,7 @@ export function viewOf<C>(board: FillBoard<C>, lines: Int32Array): Viewed<C> {
       k,
       viewedClue(v, seen),
     ]),
-  ) as C;
+  ) as Clues;
   const { dividers } = board;
   return {
     ...board,
@@ -259,18 +259,15 @@ function across(move: FillMove, seen: Seen, back: boolean): FillMove {
 
 /** A move made on the view drawn in the order `lines`, as the board takes
  * it. */
-const fromView = <C>(
-  board: FillBoard<C>,
-  lines: Int32Array,
-  move: FillMove,
-): FillMove => across(move, new Seen(lines, board.w), true);
+const fromView = (board: FillBoard, lines: Int32Array, move: FillMove): FillMove =>
+  across(move, new Seen(lines, board.w), true);
 
 /** What `interpret` makes of a press on the board as the player sees it, in
  * the order the Ui holds, as the board takes it. */
-export function interpretOnView<C, M extends FillMove | UiUpdate | null>(
-  board: FillBoard<C>,
+export function interpretOnView<M extends FillMove | UiUpdate | null>(
+  board: FillBoard,
   ui: FillUi,
-  interpret: (viewed: FillBoard<C>) => M,
+  interpret: (viewed: FillBoard) => M,
 ): M | FillMove | UiUpdate {
   const lines = orderOf(board, ui);
   if (lines === null) return interpret(board);
@@ -283,11 +280,8 @@ export function interpretOnView<C, M extends FillMove | UiUpdate | null>(
 }
 
 /** A move of the board, as the view drawn in the order `lines` shows it. */
-export const toView = <C>(
-  board: FillBoard<C>,
-  lines: Int32Array,
-  move: FillMove,
-): FillMove => across(move, new Seen(lines, board.w), false);
+export const toView = (board: FillBoard, lines: Int32Array, move: FillMove): FillMove =>
+  across(move, new Seen(lines, board.w), false);
 
 /** The board cell view cell `c` shows, on a board `w` wide drawn in the
  * order `lines`. */

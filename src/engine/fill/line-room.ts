@@ -18,11 +18,7 @@ export const lineAt = (
 
 /** Whether square `c` already holds a line, one drawn to it or leaving the
  * board there, so it cannot be marked to hold none. */
-export function holdsLine<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  c: number,
-): boolean {
+export function holdsLine(module: FillModule, board: FillBoard, c: number): boolean {
   const sp = spaceOf(module, board);
   return (
     (module.exitsOf?.(sp, board.dealt, c) ?? 0) > 0 ||
@@ -32,11 +28,7 @@ export function holdsLine<C>(
 
 /** Whether the line on edge `e` would give neither of its squares more lines
  * than it can have, and cross no line. */
-export function lineFits<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  e: number,
-): boolean {
+export function lineFits(module: FillModule, board: FillBoard, e: number): boolean {
   const sp = spaceOf(module, board);
   const takes = takesAt(module, board);
   const x = sp.crossing[e];

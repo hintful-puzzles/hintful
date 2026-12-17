@@ -30,7 +30,7 @@ export interface RowProbe {
 }
 
 /** `module`'s probe by rows, or `null` where it probes none. */
-export function rowsOf<C>(module: FillModule<C>): RowProbe | null {
+export function rowsOf(module: FillModule): RowProbe | null {
   const { probed } = module;
   if (probed?.row === undefined) return null;
   const { kind, row, limit, fields, called, refused, blank, places } = probed;
@@ -55,18 +55,18 @@ export const noRows = (rows: RowProbe): FieldClue =>
     ...[rows.row, ...rows.fields].map((f) => [f, []]),
   ]) as unknown as FieldClue;
 
-const recordsOf = <C>(rows: RowProbe, board: FillBoard<C>): FieldClue =>
+const recordsOf = (rows: RowProbe, board: FillBoard): FieldClue =>
   (board.dealt as Readonly<Record<string, unknown>>)[rows.kind] as FieldClue;
 
 /** The rows written so far, in the order they were written. */
-export const writtenRows = <C>(
+export const writtenRows = (
   rows: RowProbe,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): readonly (readonly number[])[] =>
   recordsOf(rows, board)[rows.row] as readonly (readonly number[])[];
 
 /** Whether a written row is the answer, or the rows are used up without one. */
-export function rowOutcome<C>(rows: RowProbe, board: FillBoard<C>): GameStatus {
+export function rowOutcome(rows: RowProbe, board: FillBoard): GameStatus {
   const { held } = board;
   if (held === null) throw new Error("probed row: the board holds no answer");
   const written = writtenRows(rows, board);
@@ -76,7 +76,7 @@ export function rowOutcome<C>(rows: RowProbe, board: FillBoard<C>): GameStatus {
 
 /** The values `board` holds, by element, where it places none: the row that
  * won it, and nothing before. */
-export function wonGrid<C>(module: FillModule<C>, board: FillBoard<C>): Int16Array {
+export function wonGrid(module: FillModule, board: FillBoard): Int16Array {
   const rows = rowsOf(module);
   const grid = new Int16Array(board.values.length);
   if (rows === null || rowOutcome(rows, board) !== "solved") return grid;
@@ -89,13 +89,13 @@ export function wonGrid<C>(module: FillModule<C>, board: FillBoard<C>): Int16Arr
 }
 
 /** How many rows the board takes. */
-export const rowLimit = <C>(rows: RowProbe, board: FillBoard<C>): number =>
+export const rowLimit = (rows: RowProbe, board: FillBoard): number =>
   (board.dealt as Readonly<Record<string, number>>)[rows.limit];
 
 /** Whether element `c` may hold `v`. */
-export function mayHold<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function mayHold(
+  module: FillModule,
+  board: FillBoard,
   sp: GridSpace,
   c: number,
   v: number,
@@ -105,26 +105,26 @@ export function mayHold<C>(
 }
 
 /** Whether a row of `board` may leave a square blank. */
-const takesBlanks = <C>(rows: RowProbe, board: FillBoard<C>): boolean =>
+const takesBlanks = (rows: RowProbe, board: FillBoard): boolean =>
   rows.blank !== undefined && board.variations.includes(rows.blank);
 
 /** Whether `row` leaves no square blank that must hold a value: none, or
  * where the board takes blanks, one holding a value. */
-export const filledEnough = <C>(
+export const filledEnough = (
   rows: RowProbe,
-  board: FillBoard<C>,
+  board: FillBoard,
   row: readonly number[],
 ): boolean =>
   takesBlanks(rows, board) ? row.some((v) => v !== 0) : row.every((v) => v !== 0);
 
 /** The board with `row` written and scored, `kept` the squares whose values
  * the player holds over into the next. */
-export function writeRow<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function writeRow(
+  module: FillModule,
+  board: FillBoard,
   row: readonly number[],
   kept: readonly number[],
-): FillBoard<C> {
+): FillBoard {
   const rows = rowsOf(module);
   const { scoreRow } = module;
   if (rows === null || scoreRow === undefined)

@@ -10,7 +10,7 @@ import { givesWidth } from "../game-id/settings/number.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { inHexagon } from "../solve/describe-runtime.ts";
 import type { rulesOf } from "./answer.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { checkStatus } from "./check.ts";
 import { claimSize } from "./claim-drag.ts";
 import type { BornModule, FillGame } from "./game.ts";
@@ -27,14 +27,14 @@ import { setPanel } from "./set-panel.ts";
 import { openingStatus, statusLine } from "./status-line.ts";
 import { wordPanel } from "./word-panel.ts";
 
-type Rowed<C extends Clues<C> & object> = ReturnType<typeof rowPlay<C>> | null;
+type Rowed = ReturnType<typeof rowPlay> | null;
 
 /** How the board's params turn with the screen, or why they do not; `unmarked`
  * where the player marks nothing a mistake check could read. */
-export function turningOf<C>(
+export function turningOf(
   deal: FillDeal,
   unmarked: boolean,
-): Pick<FillGame<C>, "notApplicable" | "transposeParams"> {
+): Pick<FillGame, "notApplicable" | "transposeParams"> {
   if (deal.settings.some(givesWidth))
     return {
       notApplicable: {
@@ -49,12 +49,12 @@ export function turningOf<C>(
 }
 
 /** A new `Ui`: the mode's, then what the description declares of any board. */
-export function newUiOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  board: ModeBoard<C>,
+export function newUiOf(
+  module: BornModule,
+  board: ModeBoard,
   counting: boolean,
-  rowed: Rowed<C>,
-): (b: FillBoard<C>) => FillUi {
+  rowed: Rowed,
+): (b: FillBoard) => FillUi {
   const { play } = module;
   return (b) => {
     const ui = board.newUi?.() ?? newFillUi();
@@ -79,11 +79,11 @@ export function newUiOf<C extends Clues<C> & object>(
 /** A rule's callout, which marks what a step does, drawn the hint's way: a dot
  * outlined where it sits, not on the square its index names, unless the mode's
  * hint marks a square by its index. */
-export function calloutsOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  rules: ReturnType<typeof rulesOf<C>>,
-  board: ModeBoard<C>,
-): FillGame<C>["callouts"] {
+export function calloutsOf(
+  module: BornModule,
+  rules: ReturnType<typeof rulesOf>,
+  board: ModeBoard,
+): FillGame["callouts"] {
   if (board.calloutsByIndex === true)
     return rulesCallouts(rules, { cell: byIndex(SQUARE) });
   return rulesCallouts(
@@ -91,7 +91,7 @@ export function calloutsOf<C extends Clues<C> & object>(
     Object.fromEntries([
       ...Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
         sort,
-        drawnAs(kind, (i: number, b: FillBoard<C>) => at(b, i)),
+        drawnAs(kind, (i: number, b: FillBoard) => at(b, i)),
       ]),
       // A clue at the board is marked where its record is drawn.
       ...Object.entries(module.deal.universes).flatMap(([kind, universe]) =>
@@ -99,7 +99,7 @@ export function calloutsOf<C extends Clues<C> & object>(
           ? [
               [
                 `clue ${kind}`,
-                drawnAs(CELL, (k: number, b: FillBoard<C>) => recordPoint(b.h, k)),
+                drawnAs(CELL, (k: number, b: FillBoard) => recordPoint(b.h, k)),
               ],
             ]
           : [],
@@ -110,10 +110,10 @@ export function calloutsOf<C extends Clues<C> & object>(
 
 /** The reference aid the description declares, where it declares one. A board
  * of rows has its own (`row-input.ts`). */
-export function referenceOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  along: ModeBoard<C>["along"] | null,
-): Pick<FillGame<C>, "reference"> {
+export function referenceOf(
+  module: BornModule,
+  along: ModeBoard["along"] | null,
+): Pick<FillGame, "reference"> {
   const { play } = module;
   if (play.dictionary?.fits !== undefined)
     return { reference: wordPanel(module, play) };
@@ -127,13 +127,13 @@ export function referenceOf<C extends Clues<C> & object>(
 /** The status line, where the board has anything to say there: the size of
  * the box a claim drag spans while one does, the stated line, then the numbers
  * not yet done, while any is left. */
-export function statusbarOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  render: FillRender<C>,
-  rowed: Rowed<C>,
-  { counting, opening }: ReturnType<typeof probePlay<C>>,
+export function statusbarOf(
+  module: BornModule,
+  render: FillRender,
+  rowed: Rowed,
+  { counting, opening }: ReturnType<typeof probePlay>,
   numbersCounted: boolean,
-): Pick<FillGame<C>, "statusbarText"> {
+): Pick<FillGame, "statusbarText"> {
   const { play, deal } = module;
   if (
     !numbersCounted &&

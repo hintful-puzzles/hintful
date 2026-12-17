@@ -8,7 +8,7 @@
 import { shuffle } from "../../board/shuffle.ts";
 import { orbitOf } from "../../generate/symmetry.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import type { ClueKind, Clues } from "../board.ts";
 import { cluesRead } from "./clues-read.ts";
 import type { DealContext } from "./context.ts";
 import { byIndex, keepingAll, offsetsOf } from "./keeping.ts";
@@ -23,38 +23,38 @@ import { byIndex, keepingAll, offsetsOf } from "./keeping.ts";
  */
 const SHORT_OF_LOWEST_RUN = 64;
 
-export interface Hide<C> {
+export interface Hide {
   /** The clues with only `shown` of the hidden kinds, by their index in one
    * numbering of them all (`offsetsOf`). */
-  keeping(clues: C, shown: readonly number[]): C;
+  keeping(clues: Clues, shown: readonly number[]): Clues;
   /** Every hidden clue's index in that numbering, but those of a kind hidden
    * whole: a board that does not finish without them is drawn again. */
-  allShown(clues: C): number[];
+  allShown(clues: Clues): number[];
   /** The indices of the clues at the squares of clue `i`'s orbit under the
    * deal's symmetry, its own first, or `null` where a square has none. */
   orbitClues(list: ClueList, i: number): number[] | null;
   /** The indices of the clues never taken (a hidden kind's `keep`). */
-  keptOf(clues: C): Set<number>;
+  keptOf(clues: Clues): Set<number>;
   /** The clues `shown` in the units they are hidden in. */
-  unitsOf(clues: C, shown: readonly number[]): number[][];
+  unitsOf(clues: Clues, shown: readonly number[]): number[][];
   /** The sets of clues in `units` tried together before them. */
-  groupsOf(clues: C, units: readonly number[][]): number[][];
+  groupsOf(clues: Clues, units: readonly number[][]): number[][];
   /** `units`, shuffled, in the order the deal hides them. */
-  hideOrder(clues: C, units: number[][]): number[][];
+  hideOrder(clues: Clues, units: number[][]): number[][];
   /** Whether a board may show only `shown` of the hidden kinds: each kind
    * hidden `last` shows a clue of every value it deals. */
-  holds(clues: C, shown: readonly number[]): boolean;
+  holds(clues: Clues, shown: readonly number[]): boolean;
   /** The clues with each of the hidden kinds' that may go hidden; `null`
    * where the lowest tier does not finish the board with every clue. On a
    * tiling it is hidden from at `tier` alone, and `null` where that does not
    * finish it. */
-  hideUpTo(clues: C, tier: number, forSearch?: boolean): C | null;
+  hideUpTo(clues: Clues, tier: number, forSearch?: boolean): Clues | null;
 }
 
 /** What a deal's hide reads: the deal's context, and what its settings say of
  * the order the kinds are hidden in. */
-interface HideCx<C extends Clues<C>> {
-  readonly cx: DealContext<C>;
+interface HideCx {
+  readonly cx: DealContext;
   /** Each kind hidden `last`, by its index among the hidden kinds. */
   readonly lasts: readonly number[];
   /** Each kind's index among the hidden kinds of the kind it is hidden
@@ -64,14 +64,14 @@ interface HideCx<C extends Clues<C>> {
   readonly follows: boolean;
 }
 
-export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
+export function hideOf(cx: DealContext): Hide {
   const { deal } = cx;
   const { kinds } = cx.hide;
   const afterOf = kinds.map((k) => {
     const a = deal.hide?.find((h) => h.kind === k)?.after;
     return a === undefined ? -1 : kinds.indexOf(a);
   });
-  const h: HideCx<C> = {
+  const h: HideCx = {
     cx,
     lasts: kinds.flatMap((k, n) =>
       deal.hide?.find((d) => d.kind === k)?.last === true ? [n] : [],
@@ -92,15 +92,15 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
   };
 }
 
-function keeping<C extends Clues<C>>(
-  { deal, hide, sp }: DealContext<C>,
-  clues: C,
+function keeping(
+  { deal, hide, sp }: DealContext,
+  clues: Clues,
   shown: readonly number[],
-): C {
+): Clues {
   return keepingAll(clues, deal, hide.kinds, sp, shown);
 }
 
-function allShown<C extends Clues<C>>({ hide }: DealContext<C>, clues: C): number[] {
+function allShown({ hide }: DealContext, clues: Clues): number[] {
   const { kinds, whole } = hide;
   const offsets = offsetsOf(clues, kinds);
   const hiddenWhole = (i: number): boolean =>
@@ -110,8 +110,8 @@ function allShown<C extends Clues<C>>({ hide }: DealContext<C>, clues: C): numbe
   );
 }
 
-function orbitClues<C extends Clues<C>>(
-  { deal, hide, sp }: DealContext<C>,
+function orbitClues(
+  { deal, hide, sp }: DealContext,
   list: ClueList,
   i: number,
 ): number[] | null {
@@ -126,16 +126,12 @@ function orbitClues<C extends Clues<C>>(
   return out;
 }
 
-function holds<C extends Clues<C>>(
-  { cx, lasts }: HideCx<C>,
-  clues: C,
-  shown: readonly number[],
-): boolean {
+function holds({ cx, lasts }: HideCx, clues: Clues, shown: readonly number[]): boolean {
   const { kinds } = cx.hide;
   if (lasts.length === 0) return true;
   const offsets = offsetsOf(clues, kinds);
   return lasts.every((n) => {
-    const list = clues[kinds[n] as keyof C] as ClueList;
+    const list = clues[kinds[n]] as ClueList;
     const unseen = new Set(list.v);
     for (const i of shown)
       if (i >= offsets[n] && i < offsets[n + 1]) unseen.delete(list.v[i - offsets[n]]);
@@ -145,9 +141,9 @@ function holds<C extends Clues<C>>(
 
 /** Whether a board showing only `shown` of the hidden kinds holds and tier `t`
  * finishes it. */
-function finishesWith<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
+function finishesWith(
+  h: HideCx,
+  clues: Clues,
   shown: readonly number[],
   t: number,
 ): boolean {
@@ -155,16 +151,16 @@ function finishesWith<C extends Clues<C>>(
 }
 
 /** What the hide's formulas read: the clues, and the board's sizes. */
-function withSizes<C extends Clues<C>>(cx: DealContext<C>, clues: C): C {
+function withSizes(cx: DealContext, clues: Clues): Clues {
   return { ...clues, ...cx.sizes };
 }
 
 /** The clues shown in `units` as the sets the hide tries first (a kind's
  * `together`): each set's once, where its first unit lies, but a set of one,
  * which its own try covers. */
-function groupsOf<C extends Clues<C>>(
-  cx: DealContext<C>,
-  clues: C,
+function groupsOf(
+  cx: DealContext,
+  clues: Clues,
   units: readonly number[][],
 ): number[][] {
   const { kinds } = cx.hide;
@@ -178,7 +174,7 @@ function groupsOf<C extends Clues<C>>(
   const out: number[][] = [];
   for (const u of units) {
     const k = offsets.findLastIndex((o) => o <= u[0]);
-    const list = clues[kinds[k] as keyof C] as ClueList;
+    const list = clues[kinds[k]] as ClueList;
     if (grouped.has(u[0])) continue;
     const group = new Set<number>();
     for (const c of hideTogether(cx.sp, read, kinds[k], list.at[u[0] - offsets[k]])) {
@@ -193,7 +189,7 @@ function groupsOf<C extends Clues<C>>(
 
 /** The indices of the clues the hide never takes (a hidden kind's `keep`), but
  * of a kind this board hides whole. */
-function keptOf<C extends Clues<C>>(cx: DealContext<C>, clues: C): Set<number> {
+function keptOf(cx: DealContext, clues: Clues): Set<number> {
   const { kinds, whole, symmetry } = cx.hide;
   const out = new Set<number>();
   const { hideKeep } = cx.module;
@@ -202,7 +198,7 @@ function keptOf<C extends Clues<C>>(cx: DealContext<C>, clues: C): Set<number> {
   const read = withSizes(cx, clues);
   for (const [n, k] of kinds.entries()) {
     if (whole.includes(k)) continue;
-    const list = clues[k as keyof C] as ClueList;
+    const list = clues[k] as ClueList;
     for (const [i, at] of list.at.entries())
       if (hideKeep(cx.sp, read, k, at)) {
         out.add(offsets[n] + i);
@@ -215,11 +211,7 @@ function keptOf<C extends Clues<C>>(cx: DealContext<C>, clues: C): Set<number> {
 }
 
 /** The clues of `run`, and every clue the hide keeps. */
-function withKept<C extends Clues<C>>(
-  cx: DealContext<C>,
-  clues: C,
-  run: readonly number[],
-): number[] {
+function withKept(cx: DealContext, clues: Clues, run: readonly number[]): number[] {
   const kept = keptOf(cx, clues);
   if (kept.size === 0) return [...run].sort(byIndex);
   for (const i of run) kept.add(i);
@@ -228,16 +220,16 @@ function withKept<C extends Clues<C>>(
 
 /** Each with those of its orbit still shown where the deal is symmetric, alone
  * otherwise; none the hide keeps. */
-function unitsOf<C extends Clues<C>>(
-  cx: DealContext<C>,
-  clues: C,
+function unitsOf(
+  cx: DealContext,
+  clues: Clues,
   allShown: readonly number[],
 ): number[][] {
   const { kind, symmetry } = cx.hide;
   const kept = keptOf(cx, clues);
   const shown = kept.size === 0 ? allShown : allShown.filter((i) => !kept.has(i));
   if (symmetry === "none") return shown.map((i) => [i]);
-  const list = clues[kind as keyof C] as ClueList;
+  const list = clues[kind as ClueKind] as ClueList;
   const of = new Set(shown);
   const out: number[][] = [];
   for (const i of shown) {
@@ -250,9 +242,9 @@ function unitsOf<C extends Clues<C>>(
 
 /** For clue `i` of a kind hidden `after` another, the index of that kind's
  * clue at its place; -1 where it has none. */
-function leaderOf<C extends Clues<C>>(
-  { cx, afterOf, follows }: HideCx<C>,
-  clues: C,
+function leaderOf(
+  { cx, afterOf, follows }: HideCx,
+  clues: Clues,
 ): (i: number) => number {
   const { kinds } = cx.hide;
   if (!follows) return () => -1;
@@ -261,19 +253,15 @@ function leaderOf<C extends Clues<C>>(
     const k = offsets.findLastIndex((o) => o <= i);
     const a = afterOf[k];
     if (a < 0) return -1;
-    const at = (clues[kinds[k] as keyof C] as ClueList).at[i - offsets[k]];
-    const j = (clues[kinds[a] as keyof C] as ClueList).byAt[at];
+    const at = (clues[kinds[k]] as ClueList).at[i - offsets[k]];
+    const j = (clues[kinds[a]] as ClueList).byAt[at];
     return j < 0 ? -1 : offsets[a] + j;
   };
 }
 
 /** `order` with each unit of a kind hidden `after` another moved to straight
  * after the unit its leader is in, where one is. */
-function following<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
-  order: number[][],
-): number[][] {
+function following(h: HideCx, clues: Clues, order: number[][]): number[][] {
   if (!h.follows) return order;
   const lead = leaderOf(h, clues);
   const unitOf = new Map<number, number[]>();
@@ -292,11 +280,7 @@ function following<C extends Clues<C>>(
  * a random order, and a kind's units ranked by its `by` taking its places in
  * that order higher first, so the kinds stay mixed as they fell. A unit is of
  * its first clue's kind and ranks as it does. */
-function ranked<C extends Clues<C>>(
-  cx: DealContext<C>,
-  clues: C,
-  units: number[][],
-): number[][] {
+function ranked(cx: DealContext, clues: Clues, units: number[][]): number[][] {
   const { kinds } = cx.hide;
   shuffle(units, cx.rs);
   const firsts = (cx.deal.hide ?? [])
@@ -312,7 +296,7 @@ function ranked<C extends Clues<C>>(
     const read = withSizes(cx, clues);
     const rank = (u: readonly number[]): number => {
       const k = kindOf(u);
-      const list = clues[kinds[k] as keyof C] as ClueList;
+      const list = clues[kinds[k]] as ClueList;
       // By the tier asked for, at each tier the hide goes through.
       return hideRank(cx.sp, read, kinds[k], list.at[u[0] - offsets[k]], cx.p.diff);
     };
@@ -340,11 +324,7 @@ function ranked<C extends Clues<C>>(
 
 /** The units ranked, each of a kind hidden `after` another then straight after
  * its leader's. */
-function hideOrder<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
-  units: number[][],
-): number[][] {
+function hideOrder(h: HideCx, clues: Clues, units: number[][]): number[][] {
   return following(h, clues, ranked(h.cx, clues, units));
 }
 
@@ -359,9 +339,9 @@ function hideOrder<C extends Clues<C>>(
  * start, the givens hidden `first` alone stayed, and a Mathrax Easy board
  * showed no clue.
  */
-function shortestRun<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
+function shortestRun(
+  h: HideCx,
+  clues: Clues,
   units: readonly number[][],
   t: number,
 ): number[] {
@@ -403,12 +383,12 @@ function shortestRun<C extends Clues<C>>(
  * Unreasonable deal from 2.6 G instructions to 4.4 and Bricks' 8x10 from 0.51
  * to 0.46 (2026-11-23).
  */
-function hideUpTo<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
+function hideUpTo(
+  h: HideCx,
+  clues: Clues,
   tier: number,
   forSearch: boolean,
-): C | null {
+): Clues | null {
   if (h.cx.hide.kind === null) return clues;
   const from = hiddenFrom(h.cx, clues, tier);
   if (from === null) return null;
@@ -424,11 +404,7 @@ function hideUpTo<C extends Clues<C>>(
  * The tier a draw is hidden from on its way to `tier`, or `null` where the
  * draw is thrown away.
  */
-function hiddenFrom<C extends Clues<C>>(
-  cx: DealContext<C>,
-  clues: C,
-  tier: number,
-): number | null {
+function hiddenFrom(cx: DealContext, clues: Clues, tier: number): number | null {
   const { lowest } = cx.hide;
   // A draw the asked tier does not finish the lowest does not either, and the
   // lowest's solve is the cheaper; the deal holds the board to the asked tier
@@ -460,9 +436,9 @@ function hiddenFrom<C extends Clues<C>>(
  * reads, where the board finishes without the rest, and whether clue `i` is of
  * a kind only a tier above `from` reads.
  */
-function readAt<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
+function readAt(
+  h: HideCx,
+  clues: Clues,
   from: number,
   tier: number,
 ): { shown: number[]; later: (i: number) => boolean } {
@@ -499,9 +475,9 @@ function readAt<C extends Clues<C>>(
 /**
  * The clues of `shown` left after hiding at `from` and then at `tier`.
  */
-function hideFromTo<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
+function hideFromTo(
+  h: HideCx,
+  clues: Clues,
   start: { readonly shown: number[]; readonly later: (i: number) => boolean },
   {
     from,
@@ -544,9 +520,9 @@ function hideFromTo<C extends Clues<C>>(
 
 /** What is left of `shown` once each unit of `tries` is hidden in turn where
  * tier `t` still finishes the board without it. */
-function tried<C extends Clues<C>>(
-  h: HideCx<C>,
-  clues: C,
+function tried(
+  h: HideCx,
+  clues: Clues,
   {
     shown: start,
     lead,

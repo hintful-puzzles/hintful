@@ -21,7 +21,7 @@ import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillUi } from "./play.ts";
 
-type Board = FillBoard<portraying.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("portraying", portraying);
 const TS = 48;
@@ -212,7 +212,7 @@ describe("a row of counts read in the player's style", () => {
       (op): op is Extract<DrawOp, { op: "text" }> =>
         op.op === "text" && /^[\d−]+(\/\d+)?$/.test(op.text),
     );
-  const { total } = b.dealt;
+  const { total } = b.dealt as portraying.Dealt;
 
   it("offers the styles by the description's name, left over total first", () => {
     const pref = game.prefs?.find((q) => q.kw === "count-style");

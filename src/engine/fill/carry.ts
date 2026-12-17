@@ -31,10 +31,10 @@ import type { Carried, FillUi } from "./play.ts";
 /** What the carry answers for a button that is not its own. */
 export const PASS = "pass";
 
-export interface CarryInput<C, D> {
+export interface CarryInput<D> {
   /** The move or Ui update `button` makes, or {@link PASS}. */
   interpret(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -45,15 +45,15 @@ export interface CarryInput<C, D> {
 /** The carry of `module`'s board, `null` where it carries nothing: `cellAt`
  * the cell a press lands on, `noteTaking` the note-taking cell's view of the
  * Ui, and `pressed` told where a press that moved the selection landed. */
-export function carryInput<C, D>(
-  module: FillModule<C>,
-  cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
+export function carryInput<D>(
+  module: FillModule,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
   noteTaking: (ui: FillUi) => NoteTakingUi,
-  pressed: (b: FillBoard<C>, ds: D, p: Point, ui: FillUi) => void,
-): CarryInput<C, D> | null {
+  pressed: (b: FillBoard, ds: D, p: Point, ui: FillUi) => void,
+): CarryInput<D> | null {
   if (module.play?.carry !== true) return null;
   const notes = module.play.notes === true;
-  const holds = (b: FillBoard<C>, c: number, v: number): boolean =>
+  const holds = (b: FillBoard, c: number, v: number): boolean =>
     (module.domainOf(spaceOf(module, b), b.dealt, c) & (1 << v)) !== 0;
 
   /** What putting `held` on cell `c` does: the value written there, or a
@@ -61,7 +61,7 @@ export function carryInput<C, D>(
    * carried toggled there, on an open cell alone; `UI_UPDATE` where it
    * changes nothing. */
   function dropped(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     held: Carried,
     c: number,

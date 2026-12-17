@@ -10,7 +10,7 @@
 
 import { placedKey } from "../solve/describe-runtime/placed.ts";
 import { rulesOf } from "./answer.ts";
-import type { Clues, FillBoard, FillModule } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import { type RowProbe, rowLimit, writtenRows } from "./row-probe.ts";
 import {
   type Encoded,
@@ -280,10 +280,10 @@ export interface ChosenWord {
  * A pure function of the scored rows, so a plan recomputed after a mark names
  * the same guess.
  */
-export function chooseWord<C extends Clues<C>>(
-  module: FillModule<C>,
+export function chooseWord(
+  module: FillModule,
   rows: RowProbe,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): ChosenWord | null {
   const len = board.w;
   const list = wordListOf(module);

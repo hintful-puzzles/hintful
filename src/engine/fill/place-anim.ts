@@ -9,9 +9,9 @@ import type { FillBoard } from "./board.ts";
 import type { FillPlay } from "./play.ts";
 import { PLACE_ANIM_TIME } from "./render/tile-words.ts";
 
-export function placeAnimLength<C>(
+export function placeAnimLength(
   play: FillPlay,
-): (a: FillBoard<C>, b: FillBoard<C>) => number {
+): (a: FillBoard, b: FillBoard) => number {
   // The values whose piece grows when placed.
   const growing = new Set(
     Object.entries(play.values ?? {})

@@ -106,7 +106,7 @@ export interface Read {
 
 const readsKept = new WeakMap<object, Read>();
 
-export function readOf<C>(module: FillRenderModule<C>, board: FillBoard<C>): Read {
+export function readOf(module: FillRenderModule, board: FillBoard): Read {
   let read = readsKept.get(board);
   if (read === undefined) {
     const f = sequenceFacts(module, board);
@@ -173,9 +173,9 @@ export interface Shown {
 }
 
 /** What each square of `board` shows under `ui`. */
-export function shownOn<C>(
-  module: FillRenderModule<C>,
-  board: FillBoard<C>,
+export function shownOn(
+  module: FillRenderModule,
+  board: FillBoard,
   ui: FillUi,
 ): (c: number) => Shown {
   const read = readOf(module, board);
@@ -214,9 +214,9 @@ export function shownOn<C>(
 }
 
 /** The squares marked as the far ends of the gaps round the number held. */
-export function targetSquares<C>(
-  module: FillRenderModule<C>,
-  board: FillBoard<C>,
+export function targetSquares(
+  module: FillRenderModule,
+  board: FillBoard,
   ui: FillUi,
 ): Set<number> {
   const { at } = readOf(module, board);

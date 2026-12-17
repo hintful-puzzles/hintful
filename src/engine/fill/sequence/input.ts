@@ -36,7 +36,7 @@ import {
   shearedHexStep,
   stripModifiers,
 } from "../../input/pointer.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import type { FillRenderModule } from "../render/setup.ts";
@@ -82,32 +82,32 @@ interface Tiled {
 }
 
 /** What the input reads of the drawing. */
-interface Drawn<C> {
-  layout(b: FillBoard<C>, ts: number): SequenceLayout;
+interface Drawn {
+  layout(b: FillBoard, ts: number): SequenceLayout;
 }
 
-interface SequenceInput<C, D> {
+interface SequenceInput<D> {
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | UiUpdate | null;
-  changedState(ui: FillUi, old: FillBoard<C> | null, board: FillBoard<C>): void;
+  changedState(ui: FillUi, old: FillBoard | null, board: FillBoard): void;
   /** A `Ui` as a board starts with. */
-  start(ui: FillUi, board: FillBoard<C>): void;
+  start(ui: FillUi, board: FillBoard): void;
   /** The middle of the cursor's square, `null` while it is hidden: what it
    * draws reaches the squares around it (`Game.keysActAt`). */
-  keysActAt(board: FillBoard<C>, ui: FillUi, ds: D): Point | null;
+  keysActAt(board: FillBoard, ui: FillUi, ds: D): Point | null;
   /** The taps and keys that write a hint step's numbers. */
-  gesture(board: FillBoard<C>, ui: FillUi, ds: D, move: Edit): PointerAction[];
+  gesture(board: FillBoard, ui: FillUi, ds: D, move: Edit): PointerAction[];
 }
 
 /** One press or drag of a button on square `i`, or the keyboard's, with
  * what it reads of the board and the `Ui`. */
-interface Pressing<C> {
-  readonly board: FillBoard<C>;
+interface Pressing {
+  readonly board: FillBoard;
   readonly ui: FillUi;
   readonly i: number;
   readonly button: number;
@@ -123,25 +123,25 @@ interface Pressing<C> {
 const placeAt = (c: number, v: number): Edit => ({ set: [c, v] });
 
 /** Square `c` emptied, its lines taken up with it. */
-const clearAt = <C>({ read: { joins, f } }: Pressing<C>, c: number): Edit => ({
+const clearAt = ({ read: { joins, f } }: Pressing, c: number): Edit => ({
   set: [c, 0],
   part: linesAt(joins, f, c).flatMap((q) => [c, q]),
 });
 
 /** A line from the square held to `to`, or its taking up where they are
  * joined. */
-const lineTo = <C>({ read: { joins, f }, s }: Pressing<C>, to: number): Edit =>
+const lineTo = ({ read: { joins, f }, s }: Pressing, to: number): Edit =>
   joined(joins, f.w * f.h, s.held, to)
     ? { part: [s.held, to] }
     : { join: [s.held, to] };
 
 /** Whether an arrow held drops its number on the empty square pressed. */
-const canDrop = <C>({ read: { f }, s, i, n }: Pressing<C>): boolean =>
+const canDrop = ({ read: { f }, s, i, n }: Pressing): boolean =>
   n === 0 && s.fromArrow && f.open(i) && onArrowLine(s.held, i, f.w, f.h);
 
 /** Whether the press places the number selected on the empty square beside
  * the one held: a square no offer beside it rules the number out of. */
-function placesNext<C>({ read: { f, at, offers }, s, i, n }: Pressing<C>): boolean {
+function placesNext({ read: { f, at, offers }, s, i, n }: Pressing): boolean {
   if (n !== 0 || !f.open(i) || s.fromArrow || s.select <= 0) return false;
   if (at[s.select] !== NOWHERE || s.held < 0 || !f.steps[s.held].includes(i))
     return false;
@@ -151,7 +151,7 @@ function placesNext<C>({ read: { f, at, offers }, s, i, n }: Pressing<C>): boole
 
 /** The number selected, placed beside the one held: held next, past any run
  * already placed beyond it, and pressed again to go round below it. */
-function placeNext<C>(p: Pressing<C>): Edit | null {
+function placeNext(p: Pressing): Edit | null {
   const { ui, i, keyboard, read, s, start } = p;
   const { f, at, values, joins } = read;
   if (segmentsAt(values, joins, f, i) === 2) return null;
@@ -175,7 +175,7 @@ function placeNext<C>(p: Pressing<C>): Edit | null {
 }
 
 /** A drag from an arrow, which guides along the arrow's line. */
-function guideArrow<C>({ read: { f }, s, i }: Pressing<C>): null {
+function guideArrow({ read: { f }, s, i }: Pressing): null {
   const { dx, dy } = arrowWay(s.held, f.w, f.h);
   s.guide = {
     column: dx === 0 ? -1 : i % f.w,
@@ -186,14 +186,14 @@ function guideArrow<C>({ read: { f }, s, i }: Pressing<C>): null {
 
 /** Whether square `i` holds a number already in sequence with the one held,
  * as far as the selection runs either way. */
-const inSequence = <C>({ s, n, start }: Pressing<C>): boolean =>
+const inSequence = ({ s, n, start }: Pressing): boolean =>
   n > 0 &&
   start > 0 &&
   ((n > start && s.next.connected && n <= s.next.n) ||
     (n < start && s.prev.connected && n >= s.prev.n));
 
 /** A press or drag that goes on from the square held. */
-function onward<C>(p: Pressing<C>): Edit | null {
+function onward(p: Pressing): Edit | null {
   const { ui, i, button, keyboard, read, s, n } = p;
   const { f } = read;
   if (s.again !== i) s.again = -1;
@@ -231,7 +231,7 @@ function onward<C>(p: Pressing<C>): Edit | null {
 }
 
 /** Square `i` emptied by the right button, where it holds what can be. */
-const rub = <C>(p: Pressing<C>): Edit | null => {
+const rub = (p: Pressing): Edit | null => {
   const { board, read, s, i, n } = p;
   return s.typingCell < 0 &&
     read.f.open(i) &&
@@ -244,7 +244,7 @@ const rub = <C>(p: Pressing<C>): Edit | null => {
 /** A square pressed again after a number was placed on it: the number
  * below the one it follows, then empty; `null` where the press is
  * none of these. */
-function pressedAgain<C>(p: Pressing<C>, cycle: SequenceUi["tapCycle"]): Edit | null {
+function pressedAgain(p: Pressing, cycle: SequenceUi["tapCycle"]): Edit | null {
   const { i, read, s, n } = p;
   if (cycle?.cell !== i || read.values[cycle.anchor] !== cycle.n) return null;
   const lower = cycle.n - 1;
@@ -263,7 +263,7 @@ function pressedAgain<C>(p: Pressing<C>, cycle: SequenceUi["tapCycle"]): Edit | 
 }
 
 /** The left button pressed on square `i`. */
-function leftPress<C>(p: Pressing<C>, cycle: SequenceUi["tapCycle"]): Edit | null {
+function leftPress(p: Pressing, cycle: SequenceUi["tapCycle"]): Edit | null {
   const { i, keyboard, read, s, n } = p;
   const { f, at } = read;
   s.again = s.held === i ? i : -1;
@@ -307,7 +307,7 @@ function leftPress<C>(p: Pressing<C>, cycle: SequenceUi["tapCycle"]): Edit | nul
 }
 
 /** The left button released on square `i`. */
-function leftRelease<C>(p: Pressing<C>): Edit | null {
+function leftRelease(p: Pressing): Edit | null {
   const { ui, i, read, s, n } = p;
   const { at } = read;
   s.guide = { column: -1, row: -1 };
@@ -340,7 +340,7 @@ function leftRelease<C>(p: Pressing<C>): Edit | null {
 
 /** The right button pressed on square `i`: round the two numbers it can
  * take, or empty. */
-function rightPress<C>(p: Pressing<C>): Edit | null {
+function rightPress(p: Pressing): Edit | null {
   const { board, i, read, s, n } = p;
   const pair = twoFor(board, read, s, i);
   if (pair !== null) {
@@ -361,8 +361,8 @@ function rightPress<C>(p: Pressing<C>): Edit | null {
  * or `null` where it has no two: those either side of a number held beside
  * it, those a line's end counts to, or its own and the one across the only
  * number beside it in sequence. */
-function twoFor<C>(
-  board: FillBoard<C>,
+function twoFor(
+  board: FillBoard,
   read: Read,
   s: SequenceUi,
   i: number,
@@ -403,14 +403,14 @@ function untypeDigit(s: SequenceUi): UiUpdate {
   return UI_UPDATE;
 }
 
-function sequenceInput<C, D extends Tiled>(
-  module: FillRenderModule<C>,
-  drawing: Drawn<C>,
-  apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
-  solved: (board: FillBoard<C>) => boolean,
-): SequenceInput<C, D> {
-  const cx: SequenceCx<C> = { module, drawing, solved };
-  const played: Played<C, D> = {
+function sequenceInput<D extends Tiled>(
+  module: FillRenderModule,
+  drawing: Drawn,
+  apply: (board: FillBoard, edit: Edit) => FillBoard,
+  solved: (board: FillBoard) => boolean,
+): SequenceInput<D> {
+  const cx: SequenceCx = { module, drawing, solved };
+  const played: Played<D> = {
     module,
     interpretMove: (b, ui, ds, p, raw) => interpretMove(cx, b, ui, ds, p, raw),
     changedState: (ui, old, b) => changedState(cx, ui, old, b),
@@ -433,16 +433,16 @@ function sequenceInput<C, D extends Tiled>(
 
 /** What the input reads: the board's module, its drawing, and whether a
  * board is solved. */
-interface SequenceCx<C> {
-  readonly module: FillRenderModule<C>;
-  readonly drawing: Drawn<C>;
-  readonly solved: (board: FillBoard<C>) => boolean;
+interface SequenceCx {
+  readonly module: FillRenderModule;
+  readonly drawing: Drawn;
+  readonly solved: (board: FillBoard) => boolean;
 }
 
 /** The press or drag of one button on square `i`, or the keyboard's. */
-function press<C>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
+function press(
+  cx: SequenceCx,
+  board: FillBoard,
   ui: FillUi,
   i: number,
   button: number,
@@ -450,7 +450,7 @@ function press<C>(
 ): Edit | null {
   const read = readOf(cx.module, board);
   const s = sequenceUiOf(ui);
-  const p: Pressing<C> = {
+  const p: Pressing = {
     board,
     ui,
     i,
@@ -470,9 +470,9 @@ function press<C>(
   return button === RIGHT_DRAG ? rub(p) : null;
 }
 
-function interpretMove<C, D extends Tiled>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
+function interpretMove<D extends Tiled>(
+  cx: SequenceCx,
+  board: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -537,9 +537,9 @@ function interpretMove<C, D extends Tiled>(
 
 /** Enter and Backspace stand for the two buttons on the cursor's square,
  * where no number is half typed. */
-function keySelect<C>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
+function keySelect(
+  cx: SequenceCx,
+  board: FillBoard,
   ui: FillUi,
   key: number,
   c: number,
@@ -554,11 +554,11 @@ function keySelect<C>(
   );
 }
 
-function changedState<C>(
-  cx: SequenceCx<C>,
+function changedState(
+  cx: SequenceCx,
   ui: FillUi,
-  old: FillBoard<C> | null,
-  board: FillBoard<C>,
+  old: FillBoard | null,
+  board: FillBoard,
 ): void {
   const { solved } = cx;
   const s = sequenceUiOf(ui);
@@ -577,7 +577,7 @@ function changedState<C>(
   }
 }
 
-function start<C>(cx: SequenceCx<C>, ui: FillUi, board: FillBoard<C>): void {
+function start(cx: SequenceCx, ui: FillUi, board: FillBoard): void {
   const { f } = readOf(cx.module, board);
   sequenceUi.put(ui, newSequenceUi());
   // A drag along the squares is this input's own, in what it holds.
@@ -587,9 +587,9 @@ function start<C>(cx: SequenceCx<C>, ui: FillUi, board: FillBoard<C>): void {
   ui.cursor = newCursor(c % f.w, Math.floor(c / f.w));
 }
 
-function keysActAt<C, D extends Tiled>(
-  cx: SequenceCx<C>,
-  board: FillBoard<C>,
+function keysActAt<D extends Tiled>(
+  cx: SequenceCx,
+  board: FillBoard,
   ui: FillUi,
   ds: D,
 ): Point | null {
@@ -623,7 +623,7 @@ function alongArrow(
 function typeDigit(
   { f, values }: Read,
   s: SequenceUi,
-  fixed: FillBoard<unknown>["fixed"],
+  fixed: FillBoard["fixed"],
   c: number,
   digit: number,
 ): UiUpdate | null {
@@ -680,13 +680,13 @@ function moveCursor(ui: FillUi, f: SequenceFacts, dx: number, dy: number): void 
 }
 
 /** A board numbered along one path, drawn and played. */
-export function sequenceBoard<C extends Clues<C>, D extends Tiled>(
-  module: FillRenderModule<C>,
-  apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
-  solved: (board: FillBoard<C>) => boolean,
-): { render: SequenceRender<C>; input: SequenceInput<C, D> } {
+export function sequenceBoard<D extends Tiled>(
+  module: FillRenderModule,
+  apply: (board: FillBoard, edit: Edit) => FillBoard,
+  solved: (board: FillBoard) => boolean,
+): { render: SequenceRender; input: SequenceInput<D> } {
   const render = sequenceRender(module);
-  return { render, input: sequenceInput<C, D>(module, render, apply, solved) };
+  return { render, input: sequenceInput<D>(module, render, apply, solved) };
 }
 
 /** The square a pointer button presses: along the arrow held, or under the

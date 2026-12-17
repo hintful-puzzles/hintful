@@ -10,13 +10,7 @@
 
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { rulesOf } from "./answer.ts";
-import {
-  asDealt,
-  type Clues,
-  type FillBoard,
-  type LadderedFillModule,
-  spaceOf,
-} from "./board.ts";
+import { asDealt, type FillBoard, type LadderedFillModule, spaceOf } from "./board.ts";
 import { elementsOf } from "./domain.ts";
 import { type RowProbe, writtenRows } from "./row-probe.ts";
 import { capsOf, marksOf } from "./solving.ts";
@@ -58,10 +52,10 @@ interface Scores {
   }[];
 }
 
-function scoresOf<C>(
-  module: LadderedFillModule<C>,
+function scoresOf(
+  module: LadderedFillModule,
   rows: RowProbe,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): Scores {
   const { scoreRow } = module;
   if (scoreRow === undefined) throw new Error("row hint: the board scores no rows");
@@ -82,10 +76,7 @@ function scoresOf<C>(
 }
 
 /** What each square can still hold by the scores alone, as a bit a value. */
-function provenOf<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
-): (c: number) => number {
+function provenOf(module: LadderedFillModule, board: FillBoard): (c: number) => number {
   const { marks, ok, entries } = marksOf(module, asDealt(board));
   const top = module.tiers.length - 1;
   if (ok) runLadder(marks, ladderTechniques(marks, entries, capsOf(module, top), {}));
@@ -93,9 +84,9 @@ function provenOf<C extends Clues<C>>(
 }
 
 /** Whether a row, squares still blank in it, breaks no rule of the board's. */
-function lawful<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+function lawful(
+  module: LadderedFillModule,
+  board: FillBoard,
 ): (row: Int16Array) => boolean {
   const rules = rulesOf(module);
   return (row) => rules.violations(board, row).every((v) => v.rule.startsWith("clue."));
@@ -205,10 +196,10 @@ function spreadRow(
 }
 
 /** The row to try on `board`, or `null` where none that fits was found. */
-export function chooseRow<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
+export function chooseRow(
+  module: LadderedFillModule,
   rows: RowProbe,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): ChosenRow | null {
   const sp = spaceOf(module, board);
   const cells = elementsOf(module, sp);

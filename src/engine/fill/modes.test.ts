@@ -11,9 +11,9 @@ import { FILL_MODES } from "./modes.ts";
 
 const claims = BORN_GAMES.filter((b) => !b.planning).map((b) => ({
   id: b.id,
-  by: FILL_MODES.filter((m) =>
-    m.claims(b.compiled as unknown as BornModule<object>),
-  ).map((m) => m.name),
+  by: FILL_MODES.filter((m) => m.claims(b.compiled as unknown as BornModule)).map(
+    (m) => m.name,
+  ),
 }));
 
 describe("the fill modes", () => {

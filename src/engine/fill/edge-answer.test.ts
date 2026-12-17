@@ -77,7 +77,9 @@ describe("an answer on the edges", () => {
     const { g, board } = dealtOn(ring);
     // The center's 0 crosses its four edges, and each side's 2 then has
     // its two lines left.
-    expect(Array.from(board.dealt.number.v)).toEqual([2, 2, 2, 2, 0, 2, 2, 2, 2]);
+    expect(Array.from((board.dealt as lacing.Dealt).number.v)).toEqual([
+      2, 2, 2, 2, 0, 2, 2, 2, 2,
+    ]);
     const got = solveBoard(lacing, board, lacing.TIER.easy);
     expect(got.verdict).toBe("solved");
     expect(Array.from(got.values)).toEqual(Array.from(g));
@@ -85,7 +87,7 @@ describe("an answer on the edges", () => {
 
   it("prints each edge's value where the wall between its squares is", () => {
     const { g, board } = dealtOn(ring);
-    const reading: AnswerReading<lacing.Dealt> = {
+    const reading: AnswerReading = {
       blank: NONE,
       glyphs: () => ({}),
       lineClues: [],
@@ -157,7 +159,7 @@ describe("an answer on the edges", () => {
     const lineInk = slots.get(LINE)?.slot[0] ?? -1;
     const crossInk = slots.get(NONE)?.slot[0] ?? -1;
     const sp = paramSpaceOf(lacing, { w: 3, h: 3 });
-    const id = `3x3:${dealtOn(ring).board.dealt.number.v.join("")}`;
+    const id = `3x3:${(dealtOn(ring).board.dealt as lacing.Dealt).number.v.join("")}`;
     const ops = (moves: { set: number[] }[], showMistakes = false) =>
       renderScenario({ game, id, moves, showMistakes }).recording.ops;
     const tiles = (o: readonly DrawOp[], color: number, op: string) =>
@@ -197,7 +199,7 @@ describe("an answer on the edges", () => {
   describe("is played", () => {
     const TS = 20;
     const ds = { tileSize: TS };
-    const input = fillInput<lacing.Dealt, typeof ds>(lacing, lacing.play, () => 0);
+    const input = fillInput<typeof ds>(lacing, lacing.play, () => 0);
     const { geometry } = input.targetVerbs;
     const sp = paramSpaceOf(lacing, { w: 3, h: 3 });
     const fresh = () => {
@@ -205,7 +207,7 @@ describe("an answer on the edges", () => {
       return { board, ui: fillGame("lacing", lacing).newUi(board) };
     };
     /** The pointer's point aiming at the edge between squares `a` and `b`. */
-    const aim = (b: FillBoard<lacing.Dealt>, a: number, z: number) =>
+    const aim = (b: FillBoard, a: number, z: number) =>
       geometry.pointAt(b, ds, pointOfElement(sp, sp.edgeOf(a, z)), newFillUi());
     /** Each button at its point in turn, every edit made applied. */
     function drive(
@@ -227,7 +229,12 @@ describe("an answer on the edges", () => {
 
     it("aiming at each edge by the point its half-grid cursor rests on", () => {
       for (const sp2 of [sp, paramSpaceOf(lacing, { w: 4, h: 2 })]) {
-        const board = newBoard(lacing, sp2.w, sp2.h, dealtOn(ring).board.dealt);
+        const board = newBoard(
+          lacing,
+          sp2.w,
+          sp2.h,
+          dealtOn(ring).board.dealt as lacing.Dealt,
+        );
         for (const e of sp2.edges) {
           const t = pointOfElement(sp2, e);
           expect(elementAtPoint(sp2, t)).toBe(e);
@@ -298,7 +305,7 @@ describe("an answer on the edges", () => {
 
     describe("with its cursor drawn", () => {
       const game = fillGame("lacing", lacing);
-      const id = `3x3:${dealtOn(ring).board.dealt.number.v.join("")}`;
+      const id = `3x3:${(dealtOn(ring).board.dealt as lacing.Dealt).number.v.join("")}`;
       const cursorLines = (presses: number[]) =>
         renderScenario({ game, id, presses }).recording.ops.filter(
           (o) => o.op === "line" && o.color === COL_CURSOR,
@@ -341,7 +348,7 @@ describe("an answer on the edges", () => {
   describe("is hinted", () => {
     const game = fillGame("lacing", lacing);
     const sp = paramSpaceOf(lacing, { w: 3, h: 3 });
-    const id = `3x3:${dealtOn(ring).board.dealt.number.v.join("")}`;
+    const id = `3x3:${(dealtOn(ring).board.dealt as lacing.Dealt).number.v.join("")}`;
     const shown = () => renderScenario({ game, id, showHint: true });
 
     it("by a step that names each edge it decides at its half-grid point", () => {

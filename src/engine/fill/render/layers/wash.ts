@@ -3,7 +3,7 @@
  * (`play.highlights`). `surface.ts` paints them. */
 
 import { canHold } from "../../band.ts";
-import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import { squaresOfSet } from "../../set-panel.ts";
 import { squaresOfWord } from "../../word-panel.ts";
@@ -13,9 +13,9 @@ import { WASH_HIDES, WASHED } from "../tile-word.ts";
 /** Each cell's wash bits: `WASHED` on a cell the board washes that was not
  * dealt, and `WASH_HIDES` too where it holds the secondary value and the
  * preference leaves that piece out. */
-export function washesOf<C extends Clues<C>>(
-  { module, play }: FillSetup<C>,
-  b: FillBoard<C>,
+export function washesOf(
+  { module, play }: FillSetup,
+  b: FillBoard,
   ui: FillUi,
 ): Uint16Array {
   const out = new Uint16Array(b.values.length);
@@ -35,9 +35,9 @@ export function washesOf<C extends Clues<C>>(
  * band's spotlight (`band.ts`), a lit set's (`set-panel.ts`) or a lit word's
  * (`word-panel.ts`) is one past the last, and covers the rest: it is what
  * the player asked to see last. */
-export function highlightsOf<C extends Clues<C>>(
-  { module, play }: FillSetup<C>,
-  b: FillBoard<C>,
+export function highlightsOf(
+  { module, play }: FillSetup,
+  b: FillBoard,
   ui: FillUi,
 ): Uint8Array {
   const out = new Uint8Array(b.values.length);
@@ -54,10 +54,10 @@ export function highlightsOf<C extends Clues<C>>(
 }
 
 /** Writes into `out` each cell's highlight of `play.highlights`. */
-function painted<C extends Clues<C>>(
-  module: FillSetup<C>["module"],
-  play: FillSetup<C>["play"],
-  b: FillBoard<C>,
+function painted(
+  module: FillSetup["module"],
+  play: FillSetup["play"],
+  b: FillBoard,
   ui: FillUi,
   out: Uint8Array,
 ): void {

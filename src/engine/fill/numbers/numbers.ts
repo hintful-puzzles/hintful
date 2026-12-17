@@ -138,14 +138,14 @@ const KEY_l = "l".charCodeAt(0);
 
 /** A board of numbers' input: `interpretMove`, the keypad, and the taps and
  * keys that make a move, which a hint's gesture shows. */
-export interface NumberInput<C, D> {
+export interface NumberInput<D> {
   /** The board as the live drag would leave it, for the renderer: where
    * every piece points, the value or note its way chooses. */
-  previewed(board: FillBoard<C>, ui: FillUi): FillBoard<C>;
+  previewed(board: FillBoard, ui: FillUi): FillBoard;
   /** Where the board has clues the player marks done, that mark's input. */
-  readonly done: DoneInput<C, D> | null;
+  readonly done: DoneInput<D> | null;
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -161,33 +161,33 @@ export interface NumberInput<C, D> {
     | null;
   /** Where typing goes along the list's sites (`play.along`), what a press
    * on a record of the list does; `null` on any other board. */
-  readonly along: AlongInput<C> | null;
+  readonly along: AlongInput | null;
   /** Where the cursor draws more than its square, the middle of its square,
    * `null` while it is hidden (`Game.keysActAt`); `null` on a board whose
    * cursor draws its square alone. */
-  readonly keysActAt: ((board: FillBoard<C>, ui: FillUi, ds: D) => Point | null) | null;
+  readonly keysActAt: ((board: FillBoard, ui: FillUi, ds: D) => Point | null) | null;
   /** Where the values are features, the verbs a press on a slot applies
    * (`features.ts`); `null` on any other board. */
-  readonly targetVerbs: FeatureInput<C, D>["verbs"] | null;
+  readonly targetVerbs: FeatureInput<D>["verbs"] | null;
   /** A key a value, then the clear key, for a board of the params `p`, and
    * of `board` where it is in play. */
-  requestKeys(p: FillParams, board?: FillBoard<C>): KeyLabel[];
-  gesture(board: FillBoard<C>, ui: FillUi, ds: D, move: FillMove): PointerAction[];
+  requestKeys(p: FillParams, board?: FillBoard): KeyLabel[];
+  gesture(board: FillBoard, ui: FillUi, ds: D, move: FillMove): PointerAction[];
 }
 
 /** Where a press on record `k` of the list lands on a board drawn at the
  * draw state `ds`, which a hint's gesture presses to put a held record
  * down. */
-export type RecordPoint<C, D> = (board: FillBoard<C>, ds: D, k: number) => Point;
+export type RecordPoint<D> = (board: FillBoard, ds: D, k: number) => Point;
 
 /** What the renderer tells a board of numbers' input of where things are
  * drawn, beyond its cells' squares, each where the board has it. */
-export interface NumberSites<C, D> {
-  readonly clues?: ClueSites<C>;
-  readonly recordPoint?: RecordPoint<C, D>;
-  readonly features?: FeatureSites<C, D>;
+export interface NumberSites<D> {
+  readonly clues?: ClueSites;
+  readonly recordPoint?: RecordPoint<D>;
+  readonly features?: FeatureSites<D>;
   /** Where the cells are parts, how they are aimed at on their squares. */
-  readonly parts?: PartsAim<C, D>;
+  readonly parts?: PartsAim<D>;
   /** The palette slot a key placing value `v` is painted in, where its
    * piece is a color alone (`Painter.swatch`); `null` for any other. */
   readonly keySwatch?: (v: number) => number | null;
@@ -196,48 +196,42 @@ export interface NumberSites<C, D> {
 /** What a board of numbers' input reads as it takes a press or a key: the
  * module, where the board is drawn, and the input of each layer above its
  * cells, each where the board has it. */
-export interface NumbersCx<
-  C extends Clues<C>,
-  D extends { readonly tileSize: number },
-> {
-  readonly module: LadderedFillModule<C>;
-  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
+export interface NumbersCx<D extends { readonly tileSize: number }> {
+  readonly module: LadderedFillModule;
+  readonly origin: (tileSize: number, board: FillBoard) => number;
   readonly gap: (tileSize: number) => number;
-  readonly sites: NumberSites<C, D>;
-  readonly parts: PartsAim<C, D> | null;
-  readonly geometry: TargetGeometry<FillBoard<C>, { cursor: GridCursor }, D, Point>;
-  readonly features: ReturnType<typeof featureInput<C, D>>;
+  readonly sites: NumberSites<D>;
+  readonly parts: PartsAim<D> | null;
+  readonly geometry: TargetGeometry<FillBoard, { cursor: GridCursor }, D, Point>;
+  readonly features: ReturnType<typeof featureInput<D>>;
   readonly notes: boolean;
-  readonly along: AlongInput<C> | null;
+  readonly along: AlongInput | null;
   /** Pictures the player may switch for the glyphs. */
   readonly switched: boolean;
   readonly labeled: boolean;
-  readonly pointing: ReturnType<typeof pointingInput<C, D>>;
-  readonly carry: ReturnType<typeof carryInput<C, D>>;
+  readonly pointing: ReturnType<typeof pointingInput<D>>;
+  readonly carry: ReturnType<typeof carryInput<D>>;
   /** A board whose presses go round its cycles outside notes. */
   readonly cycles: ReturnType<typeof cyclesInput>;
-  readonly cycleDragging: ReturnType<typeof cycleDrag<C, D>> | null;
+  readonly cycleDragging: ReturnType<typeof cycleDrag<D>> | null;
   readonly select: FillPlay["select"];
-  readonly selection: ReturnType<typeof selectionInput<C, D>>;
+  readonly selection: ReturnType<typeof selectionInput<D>>;
   readonly dividers: boolean;
   readonly ordered: boolean;
-  readonly done: DoneInput<C, D> | null;
+  readonly done: DoneInput<D> | null;
 }
 
-type Made<C, D> = ReturnType<NumberInput<C, D>["interpretMove"]>;
+type Made<D> = ReturnType<NumberInput<D>["interpretMove"]>;
 
-export function numberInput<
-  C extends Clues<C>,
-  D extends { readonly tileSize: number },
->(
-  module: LadderedFillModule<C>,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+export function numberInput<D extends { readonly tileSize: number }>(
+  module: LadderedFillModule,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number = () => 0,
-  sites: NumberSites<C, D> = {},
-): NumberInput<C, D> {
+  sites: NumberSites<D> = {},
+): NumberInput<D> {
   const cx = numbersCx(module, origin, gap, sites);
   const { along, geometry, features, pointing } = cx;
-  const input: NumberInput<C, D> = {
+  const input: NumberInput<D> = {
     done: cx.done,
     along,
     // The cursor of a board typed along its runs washes the runs through it.
@@ -256,22 +250,18 @@ export function numberInput<
 }
 
 /** The context of a board of numbers' input. */
-function numbersCx<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  module: LadderedFillModule<C>,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+function numbersCx<D extends { readonly tileSize: number }>(
+  module: LadderedFillModule,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
-  sites: NumberSites<C, D>,
-): NumbersCx<C, D> {
+  sites: NumberSites<D>,
+): NumbersCx<D> {
   const parts = sites.parts ?? null;
   // A board whose cells are parts is aimed at on its squares; any other's
   // cells are its squares.
-  const geometry: TargetGeometry<
-    FillBoard<C>,
-    { cursor: GridCursor },
-    D,
-    Point
-  > = parts ?? squareGrid<FillBoard<C>, D>({ size: (b) => b, border: origin, gap });
-  const targetOf = (b: FillBoard<C>, ds: D, p: Point, ui: { cursor: GridCursor }) =>
+  const geometry: TargetGeometry<FillBoard, { cursor: GridCursor }, D, Point> =
+    parts ?? squareGrid<FillBoard, D>({ size: (b) => b, border: origin, gap });
+  const targetOf = (b: FillBoard, ds: D, p: Point, ui: { cursor: GridCursor }) =>
     geometry.pointerTarget(b, ds, p, ui);
   const listed = module.play?.list;
   const cycles = cyclesInput(module);
@@ -282,7 +272,7 @@ function numbersCx<C extends Clues<C>, D extends { readonly tileSize: number }>(
     sites,
     parts,
     geometry,
-    features: featureInput<C, D>(module, targetOf, sites.features ?? null),
+    features: featureInput<D>(module, targetOf, sites.features ?? null),
     notes: module.play?.notes === true,
     along:
       module.play?.along === undefined || listed === undefined
@@ -290,33 +280,32 @@ function numbersCx<C extends Clues<C>, D extends { readonly tileSize: number }>(
         : alongInput(module, listed),
     switched: module.play?.numbers?.pictures?.pref !== undefined,
     labeled: module.play?.numbers?.pictures?.labeled === true,
-    pointing: pointingInput<C, D>(module, targetOf, noteTaking, origin, gap),
-    carry: carryInput<C, D>(module, targetOf, noteTaking, (b, ds, p, ui) =>
+    pointing: pointingInput<D>(module, targetOf, noteTaking, origin, gap),
+    carry: carryInput<D>(module, targetOf, noteTaking, (b, ds, p, ui) =>
       parts?.pressed(b, ds, p, ui),
     ),
     cycles,
-    cycleDragging:
-      cycles === null ? null : cycleDrag<C, D>(cycles, geometry, noteTaking),
+    cycleDragging: cycles === null ? null : cycleDrag<D>(cycles, geometry, noteTaking),
     select: module.play?.select,
-    selection: selectionInput<C, D>(module, targetOf, noteTaking),
+    selection: selectionInput<D>(module, targetOf, noteTaking),
     dividers: module.play?.dividers === true,
     ordered: module.play?.order === true,
     done:
       module.play === undefined
         ? null
-        : doneInput<C, D>(module, module.play, origin, gap, sites.clues ?? {}),
+        : doneInput<D>(module, module.play, origin, gap, sites.clues ?? {}),
   };
 }
 
 /** What a press or a key on board `b` makes. */
-function interpreted<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function interpreted<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   ds: D,
   p: Point,
   raw: number,
-): Made<C, D> {
+): Made<D> {
   const { features, geometry, cycleDragging, notes } = cx;
   const ui = noteTaking(fillUi);
   const button = stripModifiers(raw);
@@ -340,9 +329,9 @@ function interpreted<C extends Clues<C>, D extends { readonly tileSize: number }
 
 /** The cell whose raised value a press at `p` lands on, drawn up and right of
  * its own square, or `null`. A raised board has no gaps. */
-function raisedPressed<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  { module, origin }: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function raisedPressed<D extends { readonly tileSize: number }>(
+  { module, origin }: NumbersCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
 ): Point | null {
@@ -361,8 +350,8 @@ function raisedPressed<C extends Clues<C>, D extends { readonly tileSize: number
 /** Whether `button` is a key that changes how the values look, which it then
  * has: A switches pictures and glyphs, a letter no value of such a board is
  * typed by (upstream Undead's), and L numbers the pieces. */
-function lookKey<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  { switched, labeled }: NumbersCx<C, D>,
+function lookKey<D extends { readonly tileSize: number }>(
+  { switched, labeled }: NumbersCx<D>,
   ui: FillUi,
   button: number,
 ): boolean {
@@ -379,9 +368,9 @@ function lookKey<C extends Clues<C>, D extends { readonly tileSize: number }>(
 
 /** Value `n`, a value the cell holds or 0 for a clear, typed into the
  * selected cell `c`, as a value or a note as the mode says. */
-function typeInto<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  { module, along }: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function typeInto<D extends { readonly tileSize: number }>(
+  { module, along }: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   c: number,
   n: number,
@@ -426,13 +415,13 @@ function typeInto<C extends Clues<C>, D extends { readonly tileSize: number }>(
 /** A press at `p`, on cell `at` with `button`, selects a cell the player may
  * type into, or with the right button one that may take notes: an open one,
  * empty for notes. A given is neither, and is not left highlighted. */
-function pressCell<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function pressCell<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   ds: D,
   { p, at, button }: { readonly p: Point; readonly at: Point; readonly button: number },
-): Made<C, D> {
+): Made<D> {
   const { along, cycles, notes, parts } = cx;
   const ui = noteTaking(fillUi);
   const c = at.y * b.w + at.x;
@@ -455,12 +444,12 @@ function pressCell<C extends Clues<C>, D extends { readonly tileSize: number }>(
 
 /** A key that is no press: a cursor move, a mode or look switch, a divider,
  * or a value typed at the cursor. */
-function keyed<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function keyed<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   button: number,
-): Made<C, D> {
+): Made<D> {
   const { along, dividers } = cx;
   const ui = noteTaking(fillUi);
   if (isCursorMove(button)) {
@@ -492,9 +481,9 @@ function keyed<C extends Clues<C>, D extends { readonly tileSize: number }>(
 
 /** The value key `button` types on board `b`, 0 a clear, or `null` where it
  * types none. */
-function typedValue<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
-  b: FillBoard<C>,
+function typedValue(
+  module: LadderedFillModule,
+  b: FillBoard,
   button: number,
   empty: number | null,
 ): number | null {
@@ -511,12 +500,12 @@ function typedValue<C extends Clues<C>>(
 
 /** A value, a clear or a ball typed at the visible cursor, into the cell or
  * the selection it is in. */
-function typedAtCursor<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function typedAtCursor<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   button: number,
-): Made<C, D> {
+): Made<D> {
   const { module, along, select } = cx;
   const ui = noteTaking(fillUi);
   const { x, y } = ui.cursor;
@@ -568,9 +557,9 @@ function typedAtCursor<C extends Clues<C>, D extends { readonly tileSize: number
  * `onRaised` says the press is on a raised value's top, which marks no clue
  * done.
  */
-function takenFirst<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function takenFirst<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   ds: D,
   {
@@ -578,7 +567,7 @@ function takenFirst<C extends Clues<C>, D extends { readonly tileSize: number }>
     raw,
     onRaised,
   }: { readonly p: Point; readonly raw: number; readonly onRaised: boolean },
-): Made<C, D> | typeof PASS {
+): Made<D> | typeof PASS {
   const { pointing, carry, features, done, selection } = cx;
   const button = stripModifiers(raw);
   const pointed =
@@ -613,10 +602,10 @@ function takenFirst<C extends Clues<C>, D extends { readonly tileSize: number }>
 
 /** A key a value, then the clear key, for a board of the params `p`, and of
  * `board` where it is in play. */
-function requestedKeys<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  { module, sites }: NumbersCx<C, D>,
+function requestedKeys<D extends { readonly tileSize: number }>(
+  { module, sites }: NumbersCx<D>,
   p: FillParams,
-  board?: FillBoard<C>,
+  board?: FillBoard,
 ): KeyLabel[] {
   const sp = paramSpaceOf(module, p);
   const top = keypadTop(module, sp, p.sizes ?? {});
@@ -626,7 +615,7 @@ function requestedKeys<C extends Clues<C>, D extends { readonly tileSize: number
     board === undefined || module.play?.given !== undefined
       ? top
       : Math.max(top, topValue(module, sp, board.dealt));
-  const dealt = (board?.dealt ?? p.sizes ?? {}) as C;
+  const dealt = (board?.dealt ?? p.sizes ?? {}) as Clues;
   const empty = emptyOf(module, sp, dealt);
   const glyphs = glyphsOf(module, dealt as Readonly<Record<string, unknown>>);
   const keys: KeyLabel[] = Array.from({ length: n }, (_, i) => i + 1)
@@ -647,17 +636,17 @@ function requestedKeys<C extends Clues<C>, D extends { readonly tileSize: number
 }
 
 /** Where a gesture is played: board `b`, its Ui and its draw state. */
-interface Played<C, D> {
-  readonly b: FillBoard<C>;
+interface Played<D> {
+  readonly b: FillBoard;
   readonly fillUi: FillUi;
   readonly ds: D;
 }
 
 /** The taps and keys that make `move`, played through `input`. */
-function gestureOf<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  input: NumberInput<C, D>,
-  { b, fillUi, ds }: Played<C, D>,
+function gestureOf<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  input: NumberInput<D>,
+  { b, fillUi, ds }: Played<D>,
   move: FillMove,
 ): PointerAction[] {
   const { module, features, cycles, geometry, along } = cx;
@@ -725,10 +714,10 @@ function gestureOf<C extends Clues<C>, D extends { readonly tileSize: number }>(
  * as they leave it: a press on the record in the list, after switching to
  * notes where a cell is selected for typing, where the press would write the
  * record in. */
-function putDown<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  { along, notes, sites }: NumbersCx<C, D>,
-  input: NumberInput<C, D>,
-  { b, fillUi, ds }: Played<C, D>,
+function putDown<D extends { readonly tileSize: number }>(
+  { along, notes, sites }: NumbersCx<D>,
+  input: NumberInput<D>,
+  { b, fillUi, ds }: Played<D>,
 ): { lead: PointerAction[]; ui: FillUi } {
   const recordPoint = sites.recordPoint ?? null;
   const ui = structuredClone(fillUi);

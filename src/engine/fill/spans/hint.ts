@@ -46,18 +46,18 @@ export interface SpansHighlights {
   readonly joins: readonly number[];
 }
 
-interface Context<C> {
-  readonly board: FillBoard<C>;
+interface Context {
+  readonly board: FillBoard;
   readonly spans: Spans;
   readonly most: number;
 }
 
 /** Whether each line edit `m` makes is one the step asks of, a move toward
  * the count it asks for and not past it. */
-function toward<C>(
+function toward(
   m: Edit,
   targets: readonly SpanTarget[],
-  { board, spans, most }: Context<C>,
+  { board, spans, most }: Context,
 ): boolean {
   const edits = [
     { list: m.set, key: "lines" },
@@ -86,13 +86,13 @@ type Says = Record<
   { terms: object; marks: { outline?: readonly number[] }; arm?: string }
 >;
 
-export interface SpansHint<C>
-  extends DescribedEdgeHint<FillBoard<C>, FillMove, SpansHighlights, string> {
+export interface SpansHint
+  extends DescribedEdgeHint<FillBoard, FillMove, SpansHighlights, string> {
   readonly rungs: readonly string[];
   keepTrack(
     m: FillMove,
     step: HintStep<FillMove, SpansHighlights>,
-    board: FillBoard<C>,
+    board: FillBoard,
   ): HintTrackVerdict;
 }
 
@@ -103,7 +103,7 @@ const atMost = (mask: number): number => 30 - Math.clz32(mask);
 
 /** The firing's targets: the lines it left with more to draw, or fewer to
  * allow, than it found. */
-function targetsOf<C>({ taken, before, marks, ctx }: Fired<unknown, Context<C>>) {
+function targetsOf({ taken, before, marks, ctx }: Fired<unknown, Context>) {
   const touched = new Set<number>();
   for (let i = 0; i < taken.facts.length; i += 3) {
     const s = ctx.spans.of[taken.facts[i + 1]];
@@ -140,12 +140,12 @@ const moveOf = (spans: Spans, targets: readonly SpanTarget[]): Edit => {
 
 /** Whether move `m` follows `step`, which is narrowed to what is left of it
  * where the move goes part of the way. */
-function keepTrack<C extends object>(
-  module: FillModule<C> & FillHintModule<C>,
-  apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
+function keepTrack(
+  module: FillModule & FillHintModule,
+  apply: (board: FillBoard, edit: Edit) => FillBoard,
   m: FillMove,
   step: HintStep<FillMove, SpansHighlights>,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): HintTrackVerdict {
   const targets = step.highlights?.targets ?? [];
   const spans = spansOf(module, board);
@@ -191,17 +191,17 @@ function narrowStep(
   step.explanation = step.words.text;
 }
 
-export function spansHint<C extends object>(
-  module: FillModule<C> & FillHintModule<C>,
-  apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
-): SpansHint<C> {
+export function spansHint(
+  module: FillModule & FillHintModule,
+  apply: (board: FillBoard, edit: Edit) => FillBoard,
+): SpansHint {
   const rungs = module.SAYS_KINDS ?? [];
   const walk = describedEdgeHint<
-    FillBoard<C>,
+    FillBoard,
     FillMove,
     SpansHighlights,
     SpansHighlights,
-    Context<C>,
+    Context,
     Says,
     string,
     number

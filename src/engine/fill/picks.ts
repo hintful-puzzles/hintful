@@ -9,7 +9,8 @@ import { fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { digitOf, RIGHT_BUTTON, stripModifiers } from "../input/pointer.ts";
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, listOf } from "./board.ts";
 import type { FillUi } from "./play.ts";
 
 /** A press this near a square's center, as a share of its side, each way, is
@@ -27,9 +28,9 @@ function toggle(ui: FillUi, n: number): void {
 }
 
 /** The number of kind `kind` on the square whose middle `p` is on, or `null`. */
-function numberUnder<C extends Clues<C>>(
-  b: FillBoard<C>,
-  kind: keyof C,
+function numberUnder(
+  b: FillBoard,
+  kind: ClueKind,
   ts: number,
   border: number,
   p: Point,
@@ -46,9 +47,9 @@ function numberUnder<C extends Clues<C>>(
 /** A button on a board whose numbers the player picks, drawn `border` in at
  * tile size `ts`: a digit some square shows, or a right press on a square's
  * number. `"pass"` for any other, which is the board's. */
-export function pickArm<C extends Clues<C>>(
-  b: FillBoard<C>,
-  kind: keyof C,
+export function pickArm(
+  b: FillBoard,
+  kind: ClueKind,
   ui: FillUi,
   drawn: { readonly ts: number; readonly border: number },
   p: Point,

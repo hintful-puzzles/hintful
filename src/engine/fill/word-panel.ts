@@ -22,8 +22,8 @@ import type {
   ReferenceSection,
 } from "../contract/types.ts";
 import { letterChar } from "../generate/word-list/letters.ts";
+import type { ClueKind } from "./board.ts";
 import {
-  type Clues,
   type FieldClue,
   type FillBoard,
   type FillModule,
@@ -42,24 +42,24 @@ import {
 import { marksOf } from "./solving.ts";
 
 /** What the words of a board are read from. */
-interface Spelled<C> {
-  readonly records: keyof C;
-  readonly letters: keyof C;
-  readonly lengths: keyof C;
+interface Spelled {
+  readonly records: ClueKind;
+  readonly letters: ClueKind;
+  readonly lengths: ClueKind;
 }
 
-function spelledBy<C>(module: FillModule<C>, kind: string): Spelled<C> {
+function spelledBy(module: FillModule, kind: string): Spelled {
   const by = module.deal?.spelled?.[kind] as
-    | { letters: keyof C; lengths: keyof C }
+    | { letters: ClueKind; lengths: ClueKind }
     | undefined;
   if (by === undefined) throw new Error(`play dictionary: ${kind} is not spelled`);
-  return { records: kind as keyof C, ...by };
+  return { records: kind, ...by };
 }
 
 /** Board `b`'s records as the squares of each and the word each spells. */
-function recordsOn<C extends Clues<C>>(
-  b: FillBoard<C>,
-  { records, letters }: Spelled<C>,
+function recordsOn(
+  b: FillBoard,
+  { records, letters }: Spelled,
 ): { squares: number[][]; words: string[] } {
   const squares = recordSquares(b.dealt[records] as unknown as FieldClue);
   const { valueAt } = listOf(b.dealt, letters);
@@ -68,10 +68,7 @@ function recordsOn<C extends Clues<C>>(
 }
 
 /** The records the board's lines and crosses still allow, by index. */
-function fitting<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
-  b: FillBoard<C>,
-): readonly number[] {
+function fitting(module: LadderedFillModule, b: FillBoard): readonly number[] {
   const { dictionaryFits } = module;
   if (dictionaryFits === undefined) throw new Error("play dictionary: no formula");
   return dictionaryFits(marksOf(module, b).marks, spaceOf(module, b), b.dealt);
@@ -79,9 +76,9 @@ function fitting<C extends Clues<C>>(
 
 /** The squares of every trail of board `b` that spells `word` and still
  * fits. */
-export function squaresOfWord<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
-  b: FillBoard<C>,
+export function squaresOfWord(
+  module: LadderedFillModule,
+  b: FillBoard,
   kind: string,
   word: string,
 ): number[] {
@@ -92,20 +89,20 @@ export function squaresOfWord<C extends Clues<C>>(
 }
 
 /** The dictionary of boards of `module`, played as `play`. */
-export function wordPanel<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
+export function wordPanel(
+  module: LadderedFillModule,
   play: FillPlay,
-): ReferenceAid<FillBoard<C>, FillUi, Edit> {
+): ReferenceAid<FillBoard, FillUi, Edit> {
   const spelled = spelledBy(module, (play.dictionary as { of: string }).of);
   const { commonWords } = module;
   if (commonWords === undefined) throw new Error("play dictionary: no word list");
 
   /** The lengths the answer has a word of, ascending. */
-  const lengthsOn = (b: FillBoard<C>): number[] => [
+  const lengthsOn = (b: FillBoard): number[] => [
     ...new Set(slotLengths(b.dealt[spelled.lengths] as unknown as FieldClue)),
   ];
 
-  function model(b: FillBoard<C>, ui: FillUi): ReferenceModel {
+  function model(b: FillBoard, ui: FillUi): ReferenceModel {
     const { squares, words } = recordsOn(b, spelled);
     const sp = spaceOf(module, b);
     const g = squareEdges(b.w, b.h);

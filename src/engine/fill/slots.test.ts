@@ -53,7 +53,7 @@ const hidden: readonly HiddenKind[] = flanking.deal.hide;
 import { slotAt, slotPoint } from "./slots.ts";
 
 const game = fillGame("flanking", flanking);
-type Board = FillBoard<flanking.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, diff = 0) => ({ w, h: w, diff });
 const board = (w: number, desc: string): Board => game.newState(params(w), desc);
@@ -69,7 +69,7 @@ const D4 = `${FLANKS4},a2_3m`;
 describe("a clue at a slot in the desc", () => {
   it("reads a clue a slot between slashes, and the givens after the comma", () => {
     const b = board(4, D4);
-    const { flank, given } = b.dealt;
+    const { flank, given } = b.dealt as flanking.Dealt;
     expect(Array.from(flank.at)).toEqual([0, 1, 3, 4, 9, 15]);
     expect(Array.from(flank.v)).toEqual([4, 6, 6, 6, 7, 7]);
     expect(Array.from(given.at)).toEqual([1, 2]);
@@ -80,9 +80,14 @@ describe("a clue at a slot in the desc", () => {
   it("writes it back byte for byte, and no comma where no square is given", () => {
     for (const desc of [D4, FLANKS4]) {
       const b = board(4, desc);
-      expect(encodeDesc(flanking, flanking.deal, spaceOf(flanking, b), b.dealt)).toBe(
-        desc,
-      );
+      expect(
+        encodeDesc(
+          flanking,
+          flanking.deal,
+          spaceOf(flanking, b),
+          b.dealt as flanking.Dealt,
+        ),
+      ).toBe(desc);
     }
   });
 
@@ -105,11 +110,13 @@ describe("a clue at a slot in the desc", () => {
       expect(solved.verdict).toBe("solved");
       const answer = solved.values;
       const sp = spaceOf(flanking, b);
-      b.dealt.flank.at.forEach((s, k) => {
+      (b.dealt as flanking.Dealt).flank.at.forEach((s, k) => {
         const [a, z] = sp.sight[s];
-        expect(answer[a] + answer[z]).toBe(b.dealt.flank.v[k]);
+        expect(answer[a] + answer[z]).toBe((b.dealt as flanking.Dealt).flank.v[k]);
       });
-      expect(encodeDesc(flanking, flanking.deal, sp, b.dealt)).toBe(desc);
+      expect(encodeDesc(flanking, flanking.deal, sp, b.dealt as flanking.Dealt)).toBe(
+        desc,
+      );
     }
   });
 
@@ -117,8 +124,8 @@ describe("a clue at a slot in the desc", () => {
     for (const seed of ["a", "b", "c"]) {
       const p = params(5);
       const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
-      expect(b.dealt.flank.at.length).toBe(20);
-      expect(b.dealt.given.at.length).toBeLessThan(25);
+      expect((b.dealt as flanking.Dealt).flank.at.length).toBe(20);
+      expect((b.dealt as flanking.Dealt).given.at.length).toBeLessThan(25);
     }
   });
 
@@ -131,8 +138,8 @@ describe("a clue at a slot in the desc", () => {
         const p = params(5, NORMAL);
         const { desc } = dealFill(flanking, deal, p, randomNew(seed));
         const b = game.newState(p, desc);
-        given += b.dealt.given.at.length;
-        flank += b.dealt.flank.at.length;
+        given += (b.dealt as flanking.Dealt).given.at.length;
+        flank += (b.dealt as flanking.Dealt).flank.at.length;
       }
       return { given, flank };
     };
@@ -160,8 +167,8 @@ describe("a clue at a slot in the desc", () => {
     for (const seed of ["a", "b", "c", "d", "e", "f"]) {
       const p = params(5);
       const b = game.newState(p, dealFill(flanking, atEasy, p, randomNew(seed)).desc);
-      given += b.dealt.given.at.length;
-      flank += b.dealt.flank.at.length;
+      given += (b.dealt as flanking.Dealt).given.at.length;
+      flank += (b.dealt as flanking.Dealt).flank.at.length;
     }
     expect(flank).toBeGreaterThan(0);
     expect(given).toBeLessThan(flank);
@@ -185,7 +192,7 @@ describe("a clue at a slot in the desc", () => {
       for (const seed of ["a", "b", "c", "d", "e", "f"]) {
         const p = params(w, NORMAL);
         const { desc } = dealFill(flanking, deal, p, randomNew(seed));
-        n += game.newState(p, desc).dealt.given.at.length;
+        n += (game.newState(p, desc).dealt as flanking.Dealt).given.at.length;
       }
       return n;
     };
@@ -236,8 +243,8 @@ describe("a slot's clue drawn", () => {
       t.x < o || t.y < o || t.x > o + 4 * TS || t.y > o + 4 * TS;
     const drawn = texts(draw(b)).filter((t) => off(t));
     expect(drawn.map((t) => [t.text, at(t)])).toEqual(
-      Array.from(b.dealt.flank.at, (s, k) => [
-        String(b.dealt.flank.v[k]),
+      Array.from((b.dealt as flanking.Dealt).flank.at, (s, k) => [
+        String((b.dealt as flanking.Dealt).flank.v[k]),
         middle(slotPoint(4, 4, s)),
       ]),
     );
@@ -280,7 +287,7 @@ describe("a slot's clue drawn", () => {
   const doneFlags = (s: Board) => Array.from(s.done["flank"] ?? []);
 
   it("is marked done by a press on it with either button, and unmarked by another", () => {
-    const k = (s: number) => b.dealt.flank.byAt[s];
+    const k = (s: number) => (b.dealt as flanking.Dealt).flank.byAt[s];
     const once = pressed(b, middle({ x: 1, y: -1 }));
     expect(doneFlags(once)[k(1)]).toBe(1);
     expect(doneFlags(once).filter((d) => d === 1)).toHaveLength(1);
@@ -317,7 +324,7 @@ describe("a slot's clue drawn", () => {
     const marks = (s: number) => ({
       type: "done",
       kind: "flank",
-      k: b.dealt.flank.byAt[s],
+      k: (b.dealt as flanking.Dealt).flank.byAt[s],
     });
     // Up column 0 to slot 0, down it to slot 4, right along row 3 to slot 15.
     expect(key(CURSOR_UP | MOD_SHFT)).toEqual(marks(0));
@@ -399,11 +406,11 @@ describe("the hint of a board of slots", () => {
             .filter((s) => s >= 0);
           expect(slots, said).toHaveLength(1);
           const [s] = slots;
-          const k = b.dealt.flank.byAt[s];
+          const k = (b.dealt as flanking.Dealt).flank.byAt[s];
           expect(k, said).toBeGreaterThanOrEqual(0);
           expect(said).toMatch(
             new RegExp(
-              `^No two numbers that sum to ${b.dealt.flank.v[k]} for this clue `,
+              `^No two numbers that sum to ${(b.dealt as flanking.Dealt).flank.v[k]} for this clue `,
             ),
           );
           // Drawn: four sides inside the clue's margin square, and the

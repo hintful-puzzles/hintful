@@ -13,7 +13,7 @@ import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 
 const game = fillGame("flanking", flanking);
-type Board = FillBoard<flanking.Dealt>;
+type Board = FillBoard;
 type Step = HintStep<unknown, unknown, string>;
 
 const params = (w: number, diff = 0) => ({ w, h: w, diff });

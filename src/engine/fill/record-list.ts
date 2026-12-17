@@ -31,11 +31,8 @@ export const listedOf = (play: FillPlay): string | null => play.list ?? null;
 
 /** The members of each record of board `b`'s clue `kind`, in the order
  * dealt. */
-export function listRecords<C>(
-  b: FillBoard<C>,
-  kind: string,
-): readonly ArrayLike<number>[] {
-  const clue = b.dealt[kind as keyof C] as unknown as FieldClue;
+export function listRecords(b: FillBoard, kind: string): readonly ArrayLike<number>[] {
+  const clue = b.dealt[kind] as unknown as FieldClue;
   if (!isFieldClue(clue)) throw new Error(`play list: ${kind} is no clue at the board`);
   const [field] = Object.keys(clue).filter((f) => f !== "n");
   return clue[field] as readonly ArrayLike<number>[];
@@ -114,8 +111,8 @@ export function listRows(texts: readonly string[], across: number): number {
 }
 
 /** Each record of board `b`'s clue `kind` as drawn, its members' glyphs. */
-export const recordTexts = <C>(
-  b: FillBoard<C>,
+export const recordTexts = (
+  b: FillBoard,
   kind: string,
   glyph: (v: number) => string,
 ): string[] => listRecords(b, kind).map((r) => Array.from(r, glyph).join(""));

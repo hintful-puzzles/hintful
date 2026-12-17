@@ -4,7 +4,7 @@
 import type { Search, TieredDeal, UntieredDeal } from "../contract/game.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { digsOut } from "./deal/mend-held.ts";
 import { holdsAnswer } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
@@ -16,13 +16,13 @@ import { solveBoard } from "./solving.ts";
 /** How a board is shown to be one the game can solve: each tier's solver
  * where it has tiers, else whether its one solver finishes it. Tiers that
  * search come with `revealer` as the game's search. */
-export function loadCheck<C extends Clues<C> & object>(
-  module: SearchedFillModule<C>,
-  newState: (p: FillParams, desc: string) => FillBoard<C>,
-  revealer: Search<FillBoard<C>, FillMove>,
+export function loadCheck(
+  module: SearchedFillModule,
+  newState: (p: FillParams, desc: string) => FillBoard,
+  revealer: Search<FillBoard, FillMove>,
 ): {
-  held: TieredDeal<FillParams> | UntieredDeal<FillBoard<C>>;
-  search?: Search<FillBoard<C>, FillMove>;
+  held: TieredDeal<FillParams> | UntieredDeal<FillBoard>;
+  search?: Search<FillBoard, FillMove>;
 } {
   if (searches(module)) {
     const { tiers, search } = searchTiers(module.tiers).contract({
@@ -40,7 +40,7 @@ export function loadCheck<C extends Clues<C> & object>(
   // it out from the square its desc says was opened first. One whose desc says
   // none, or has no answer yet, has nothing to dig from.
   const opening = opensCells(module.probed);
-  const verdict = (b: FillBoard<C>, cap: number) => {
+  const verdict = (b: FillBoard, cap: number) => {
     if (opening && b.first !== null) return digsOut(module, b) ? "solved" : "unsolved";
     return b.held !== null || b.undealt !== null
       ? "solved"

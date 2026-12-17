@@ -186,7 +186,9 @@ describe.each(OUTLINES)("a board of shape $shape", ({ shape, size, rows }) => {
       expect([...solved.values].filter((v) => v <= top).sort((a, b) => a - b)).toEqual(
         Array.from({ length: top }, (_, i) => i + 1),
       );
-      expect(encodeDesc(stepping, stepping.deal, sp, board.dealt)).toBe(desc);
+      expect(
+        encodeDesc(stepping, stepping.deal, sp, board.dealt as stepping.Dealt),
+      ).toBe(desc);
     });
   });
 });
@@ -213,7 +215,7 @@ describe("numbers moved out to a rim's arrows", () => {
 
   it("gives every number once, on its square or on an arrow along its line", () => {
     for (const { board, values } of deals) {
-      const { number, arrow } = board.dealt;
+      const { number, arrow } = board.dealt as stepping.Dealt;
       expect(arrow.at.length).toBeGreaterThan(10);
       expect([...number.v, ...arrow.v].sort((a, b) => a - b)).toEqual(
         Array.from({ length: 16 }, (_, i) => i + 1),
@@ -227,7 +229,7 @@ describe("numbers moved out to a rim's arrows", () => {
 
   it("keeps a kept number on its square, and moves every other it can", () => {
     for (const { board } of deals) {
-      const { number, arrow, wall } = board.dealt;
+      const { number, arrow, wall } = board.dealt as stepping.Dealt;
       const free = [...wall.at].filter((a) => arrow.valueAt[a] < 0);
       expect(number.v).toContain(1);
       number.at.forEach((c, k) => {
@@ -247,21 +249,23 @@ describe("numbers moved out to a rim's arrows", () => {
   it("writes an arrow as its number on its rim square, and reads it back", () => {
     for (const { desc, board } of deals) {
       const sp = paramSpaceOf(stepping, framedP);
-      expect(encodeDesc(stepping, stepping.deal, sp, board.dealt)).toBe(desc);
+      expect(
+        encodeDesc(stepping, stepping.deal, sp, board.dealt as stepping.Dealt),
+      ).toBe(desc);
     }
     // The corner arrow 16, the rest of the ring as walls, and the number 1 in
     // the first square inside it.
     const board = boardOf(framedP, "16F1cBdBdBdG");
-    expect([...board.dealt.arrow.at]).toEqual([0]);
-    expect([...board.dealt.arrow.v]).toEqual([16]);
+    expect([...(board.dealt as stepping.Dealt).arrow.at]).toEqual([0]);
+    expect([...(board.dealt as stepping.Dealt).arrow.v]).toEqual([16]);
     expect(board.values[0]).toBe(17);
     expect(board.values[S + 1]).toBe(1);
   });
 
   it("takes no number on a rim the board has not got", () => {
     const board = boardOf(p, "9o");
-    expect(board.dealt.arrow.at).toHaveLength(0);
-    expect([...board.dealt.number.at]).toEqual([0]);
+    expect((board.dealt as stepping.Dealt).arrow.at).toHaveLength(0);
+    expect([...(board.dealt as stepping.Dealt).number.at]).toEqual([0]);
   });
 });
 

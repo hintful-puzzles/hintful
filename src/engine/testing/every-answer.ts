@@ -74,7 +74,7 @@ export function everyAnswer(
     throw new Error(
       `${cell}: ${game.id}'s deal has ${beyond.join(", ")}, so its boards are not one per answer`,
     );
-  const module = compiled as unknown as DealtFillModule<Clues<object>>;
+  const module = compiled as unknown as DealtFillModule;
   const { tiers: difficulty } = game.deal;
   if (difficulty === undefined) throw new Error(`${game.id} has no tiers`);
   const tier = tierOf(game, p);
@@ -83,13 +83,13 @@ export function everyAnswer(
   const given = givenOf(deal, p);
   const variations = variationsOf(p);
   // Every grid of the params' own size: a board of buttons, never a store.
-  const sp = spaceOf(module, { w: p.w, h: p.h, dealt: given, variations });
+  const sp = spaceOf(module, { w: p.w, h: p.h, dealt: given as Clues, variations });
   // A board of buttons' values, else a board of numbers' answer domain.
   const buttons = Object.keys(module.play?.values ?? {}).map(Number);
   const values =
     buttons.length > 0
       ? buttons
-      : Array.from({ length: topValue(module, sp, given) }, (_, k) => k + 1);
+      : Array.from({ length: topValue(module, sp, given as Clues) }, (_, k) => k + 1);
   const grids = values.length ** (p.w * p.h);
   if (values.length === 0 || grids > MOST_GRIDS)
     throw new Error(`${cell}: ${grids} grids of [${values}] are too many to try`);
@@ -123,13 +123,10 @@ export function followEveryAnswer(
   cell: string,
   stride: number,
 ): { readonly answers: number; readonly lost: readonly string[] } {
-  const list = (compiled as unknown as FillModule<object>).wordList;
+  const list = (compiled as unknown as FillModule).wordList;
   if (list === undefined) throw new Error(`${cell}: ${game.id} deals no listed word`);
   const p = game.decodeParams(cell) as FillParams;
-  const dealt = game.newState(
-    p,
-    game.newDesc(p, randomNew(cell)).desc,
-  ) as FillBoard<object>;
+  const dealt = game.newState(p, game.newDesc(p, randomNew(cell)).desc) as FillBoard;
   const words = list.answers(p.w).filter((_, i) => i % stride === 0);
   const lost: string[] = [];
   for (const word of words) {

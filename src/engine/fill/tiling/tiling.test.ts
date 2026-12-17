@@ -18,7 +18,7 @@ describe("a partition dealt as dominoes", () => {
       const p = game.decodeParams(size);
       for (const seed of ["a", "b", "c", "d"]) {
         const b = game.newState(p, game.newDesc(p, randomNew(`${size}${seed}`)).desc);
-        const { cells } = b.dealt.tile;
+        const { cells } = (b.dealt as tiling.Dealt).tile;
         const alone = cells.filter((cs) => cs.length === 1).length;
         expect(alone).toBe((p.w * p.h) % 2);
         for (const cs of cells) {
@@ -48,9 +48,13 @@ describe("a partition dealt as dominoes", () => {
     const step = { L: 1, R: -1, T: 5, B: -5, "*": 0 } as const;
     for (const [c, ch] of Array.from(letters).entries()) {
       const partner = c + step[ch as keyof typeof step];
-      expect(b.dealt.tile.of[partner]).toBe(b.dealt.tile.of[c]);
+      expect((b.dealt as tiling.Dealt).tile.of[partner]).toBe(
+        (b.dealt as tiling.Dealt).tile.of[c],
+      );
     }
-    expect(game.newState(p, desc).dealt.tile).toEqual(b.dealt.tile);
+    expect((game.newState(p, desc).dealt as tiling.Dealt).tile).toEqual(
+      (b.dealt as tiling.Dealt).tile,
+    );
   });
 
   it("refuses a pair whose squares do not point at each other, or one across an edge", () => {

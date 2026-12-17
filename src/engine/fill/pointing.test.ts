@@ -37,7 +37,7 @@ import { type FillBoard, newBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillUi } from "./play.ts";
 
-type Board = FillBoard<pointing.Dealt>;
+type Board = FillBoard;
 type Line = Extract<DrawOp, { op: "line" }>;
 
 const game = fillGame("pointing", pointing);

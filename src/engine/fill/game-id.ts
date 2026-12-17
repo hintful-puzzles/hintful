@@ -61,7 +61,7 @@ import {
   type Partition,
   perPlace,
 } from "../solve/describe-runtime.ts";
-import type { Clues } from "./board.ts";
+import type { ClueKind, Clues } from "./board.ts";
 import type { IdSegment } from "./desc.ts";
 import { equalSize } from "./divide.ts";
 import type { FillGrow } from "./grow.ts";
@@ -124,10 +124,10 @@ export const valuesOfKind = (
   deal.perOf?.[kind] ?? Array.from({ length: top }, (_, d) => d + 1);
 
 /** How many elements kind `kind` may sit at on a board dealt `clues`. */
-export function elementCount<C extends Clues<C>>(
+export function elementCount(
   deal: FillDeal,
   sp: GridSpace,
-  clues: C,
+  clues: Clues,
   kind: string,
 ): number {
   const u = deal.universes[kind];
@@ -141,8 +141,7 @@ export function elementCount<C extends Clues<C>>(
   // A board its partition is not dealt on has no part for it (Solo's
   // cages, Killer's alone).
   return (
-    (clues[partitionOfKind(deal, kind) as keyof C] as Partition | undefined)?.parts
-      .length ?? 0
+    (clues[partitionOfKind(deal, kind)] as Partition | undefined)?.parts.length ?? 0
   );
 }
 
@@ -430,8 +429,10 @@ export const givenOf = (deal: FillDeal, p: FillParams): Given => {
 /** Each clue kind's largest value at an element (`clueMax`); a partition has
  * none. A kind at a partition's parts reads the part's cells off `cl`, the
  * clues read so far, which hold the partition. */
-export type ClueMax<C> = {
-  readonly [K in keyof C]?: (sp: GridSpace, at: number, cl: C) => number;
+export type ClueMax = {
+  readonly [K in ClueKind]?: {
+    max(sp: GridSpace, at: number, cl: Clues): number;
+  }["max"];
 };
 
 /** Each setting of `deal` set on `p`, a preset board's params, as `board`

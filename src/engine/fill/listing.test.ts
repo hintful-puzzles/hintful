@@ -20,7 +20,7 @@ import { recordPoint } from "./record-list.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("listing", listing);
-type Board = FillBoard<listing.Dealt>;
+type Board = FillBoard;
 
 const [W, H] = [4, 3];
 const p = game.decodeParams(`${W}x${H}`);
@@ -45,7 +45,7 @@ describe("a clue at the board read off the answer one a binding", () => {
       const { board } = dealt(seed);
       const solved = solveBoard(listing, board, 0);
       expect(solved.verdict).toBe("solved");
-      const { numbers } = board.dealt;
+      const { numbers } = board.dealt as listing.Dealt;
       const read = numbers.digits.map((l) => Array.from(l));
       expect(read).toEqual(lines(solved.values).sort(compareLists));
       expect(numbers.n).toBe(W + H);
@@ -54,11 +54,15 @@ describe("a clue at the board read off the answer one a binding", () => {
 
   it("is written whole, a digit a member, and read back sorted", () => {
     const { board, desc } = dealt("e");
-    expect(desc).toBe(board.dealt.numbers.digits.map((l) => l.join("")).join(","));
+    expect(desc).toBe(
+      (board.dealt as listing.Dealt).numbers.digits.map((l) => l.join("")).join(","),
+    );
     expect(validateDesc(game, p, desc)).toBeNull();
     // Read in any order, the records are held sorted.
     const reversed = desc.split(",").reverse().join(",");
-    expect(game.newState(p, reversed).dealt.numbers).toEqual(board.dealt.numbers);
+    expect((game.newState(p, reversed).dealt as listing.Dealt).numbers).toEqual(
+      (board.dealt as listing.Dealt).numbers,
+    );
   });
 
   it("refuses a member past the clue's digits, and a record of none", () => {
@@ -127,9 +131,14 @@ describe("the list beneath the board", () => {
     const ink = listed(draw(empty))[4].color;
     expect(drawn[4].color).not.toBe(ink);
     expect(strokes(draw(one))).toHaveLength(1);
-    expect(listing.recordHolds(one.values, spaceOf(listing, one), one.dealt, 4)).toBe(
-      true,
-    );
+    expect(
+      listing.recordHolds(
+        one.values,
+        spaceOf(listing, one),
+        one.dealt as listing.Dealt,
+        4,
+      ),
+    ).toBe(true);
     // The second row reads 1123 too.
     const twice = filled(8, [1, 1, 2, 3, 1, 1, 2, 3]);
     const broken = listed(draw(twice))[4];

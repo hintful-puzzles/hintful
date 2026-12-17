@@ -14,6 +14,7 @@
  */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, listOf } from "./board.ts";
 import { type ClueMax, type FillDeal, kindsAt } from "./game-id.ts";
 
@@ -48,12 +49,12 @@ export function discPoint(
 
 /** The least and the most value of a clue of `kind` on a disc of the board
  * on `sp`, read at its first disc: a signed kind's values do not move. */
-export function discRange<C>(
+export function discRange(
   deal: FillDeal,
-  clueMax: ClueMax<C>,
-  kind: keyof C & string,
+  clueMax: ClueMax,
+  kind: ClueKind,
   sp: GridSpace,
-  dealt: C,
+  dealt: Clues,
 ): readonly [number, number] {
   const most = clueMax[kind];
   if (most === undefined) throw new Error(`discs: ${kind} has no values`);
@@ -62,15 +63,15 @@ export function discRange<C>(
 
 /** The clue at disc `k` of board `b`, the first of `kinds` that has one,
  * with its index in its kind's list; `null` where none does. */
-export function discClueAt<C extends Clues<C>>(
-  kinds: readonly (keyof C)[],
-  b: FillBoard<C>,
+export function discClueAt(
+  kinds: readonly ClueKind[],
+  b: FillBoard,
   k: number,
-): { readonly kind: keyof C & string; readonly i: number; readonly v: number } | null {
+): { readonly kind: ClueKind; readonly i: number; readonly v: number } | null {
   for (const kind of kinds) {
     const list = listOf(b.dealt, kind);
     const i = list.byAt[k];
-    if (i >= 0) return { kind: kind as keyof C & string, i, v: list.v[i] };
+    if (i >= 0) return { kind: kind, i, v: list.v[i] };
   }
   return null;
 }

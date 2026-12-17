@@ -15,7 +15,7 @@ import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
 
 /** A draw for tier `tier`: its answer and every clue it shows. */
-export type Draw<C> = (tier: number) => { g: Int16Array; clues: C } | null;
+export type Draw = (tier: number) => { g: Int16Array; clues: Clues } | null;
 
 /**
  * Which try of a search tier's deal starts from every clue and not from a
@@ -42,13 +42,13 @@ const HIDING_RUN = 6;
 /** Every clue is shown, so a board is drawn again until the tier below
  * stops short of it and the search proves one answer (upstream pattern.c's
  * Unreasonable: most such pictures have several). */
-export function dealEveryClue<C extends Clues<C>>(
-  cx: DealContext<C>,
-  draw: Draw<C>,
+export function dealEveryClue(
+  cx: DealContext,
+  draw: Draw,
 ): { desc: string; aux: string } {
   const { module, p, finishes, board } = cx;
   const top = p.diff - 1;
-  const got = dealUnreasonable<{ g: Int16Array; clues: C }>({
+  const got = dealUnreasonable<{ g: Int16Array; clues: Clues }>({
     label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
     draw: () => draw(p.diff),
     deduced: (b) => finishes(b.clues, top),
@@ -64,10 +64,10 @@ export function dealEveryClue<C extends Clues<C>>(
 
 /** A board of the hidden kinds' clues, stripped while the search proves it
  * has one answer. */
-export function dealStripped<C extends Clues<C>>(
-  cx: DealContext<C>,
-  hide: Hide<C>,
-  draw: Draw<C>,
+export function dealStripped(
+  cx: DealContext,
+  hide: Hide,
+  draw: Draw,
 ): { desc: string; aux: string } {
   const { module, deal, p, thorough, finishes, board } = cx;
   const { keeping, allShown, unitsOf, groupsOf, hideOrder, holds, hideUpTo } = hide;
@@ -75,8 +75,8 @@ export function dealStripped<C extends Clues<C>>(
   const top = p.diff - 1;
   let draws = 0;
   let answer: Int16Array = new Int16Array(0);
-  type Held = { all: C; shown: number[] };
-  const held = (b: Held): C => keeping(b.all, b.shown);
+  type Held = { all: Clues; shown: number[] };
+  const held = (b: Held): Clues => keeping(b.all, b.shown);
   const got = dealUnreasonable<Held>({
     label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
     draw() {

@@ -18,12 +18,7 @@ import {
 import { NOTE, type Relation, type Sentence } from "../contract/hint-words.ts";
 import { claimRelation, judgeRivals } from "../hint/rival-judging.ts";
 import { type Clauses, statedSentence } from "../hint/stated.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type LadderedFillModule,
-  spaceOf,
-} from "./board.ts";
+import { type FillBoard, type LadderedFillModule, spaceOf } from "./board.ts";
 import type { CandidateFillHint, CandidateFillHooks } from "./candidates.ts";
 import { elementsOf } from "./domain.ts";
 import { boardGlyphs, spokenOf } from "./glyphs.ts";
@@ -117,10 +112,10 @@ function suggestionRelation(rung: Rung, words: boolean): Relation | null {
 }
 
 /** What `says` says in suggesting `chosen`, its values ringed where they go. */
-function suggestionSentence<C extends Clues<C>>(
-  module: LadderedFillModule<C>,
-  says: NonNullable<NonNullable<LadderedFillModule<C>["probed"]>["suggests"]>,
-  board: FillBoard<C>,
+function suggestionSentence(
+  module: LadderedFillModule,
+  says: NonNullable<NonNullable<LadderedFillModule["probed"]>["suggests"]>,
+  board: FillBoard,
   chosen: Suggested,
   words: boolean,
 ): Sentence {
@@ -165,10 +160,10 @@ function suggestionStep<Ui extends FillUi>(
   });
 }
 
-export function rowHint<C extends Clues<C>, Ui extends FillUi>(
-  module: LadderedFillModule<C>,
-  walk: CandidateFillHooks<C, Ui> | null,
-): CandidateFillHooks<C, Ui> {
+export function rowHint<Ui extends FillUi>(
+  module: LadderedFillModule,
+  walk: CandidateFillHooks<Ui> | null,
+): CandidateFillHooks<Ui> {
   const rows = rowsOf(module);
   const says = module.probed?.suggests;
   if (rows === null || says === undefined)
@@ -176,7 +171,7 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
 
   const words = rows.places !== undefined;
 
-  const choose = (board: FillBoard<C>): Suggested | null => {
+  const choose = (board: FillBoard): Suggested | null => {
     if (words) {
       const chosen = chooseWord(module, rows, board);
       return chosen === null ? null : spelled(chosen);
@@ -185,7 +180,7 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
     return chosen === null ? null : counted(chosen);
   };
 
-  const suggest = (board: FillBoard<C>, chosen: Suggested, ui?: Ui): Step =>
+  const suggest = (board: FillBoard, chosen: Suggested, ui?: Ui): Step =>
     suggestionStep(chosen, suggestionSentence(module, says, board, chosen, words), ui);
 
   return {
@@ -209,7 +204,7 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
     ...(walk?.judgeMove === undefined
       ? {}
       : {
-          judgeMove: (before: FillBoard<C>, after: FillBoard<C>, ui?: Ui) =>
+          judgeMove: (before: FillBoard, after: FillBoard, ui?: Ui) =>
             writtenRows(rows, before).length === writtenRows(rows, after).length
               ? (walk.judgeMove?.(before, after, ui) ?? null)
               : null,

@@ -44,7 +44,7 @@ import { TileCache } from "../../render/tile-cache.ts";
 import { type Flash, sweepStep, winSlot } from "../../render/win-wave.ts";
 import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
 import { type FillMistake, rulesOf } from "../answer.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import { elementAtPoint } from "../edge-target.ts";
 import type { FillTarget, FiringFillHint } from "../hint.ts";
 import { ASKED_EDGE } from "../marks.ts";
@@ -345,8 +345,8 @@ function spokeRing(
 }
 
 /** What a board of hubs reads to draw, made once. */
-interface HubsContext<C extends Clues<C>> {
-  readonly module: FillRenderModule<C>;
+interface HubsContext {
+  readonly module: FillRenderModule;
   readonly play: FillPlay;
   readonly rules: ReturnType<typeof rulesOf>;
   /** The clue kind holding the hubs' numbers. */
@@ -386,11 +386,8 @@ interface HubsPaint {
   readonly cursor: Point | null;
 }
 
-export function hubsRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  play: FillPlay,
-): FillRender<C> {
-  const c: HubsContext<C> = {
+export function hubsRender(module: FillRenderModule, play: FillPlay): FillRender {
+  const c: HubsContext = {
     module,
     play,
     rules: rulesOf(module),
@@ -431,12 +428,12 @@ export function hubsRender<C extends Clues<C>>(
   };
 }
 
-function errorsOf<C extends Clues<C>>(c: HubsContext<C>, b: FillBoard<C>): HubErrors {
+function errorsOf(c: HubsContext, b: FillBoard): HubErrors {
   const { module, play, rules, kind } = c;
   const sp = spaceOf(module, b);
   const live = liveErrors(rules, b);
   const number = new Uint8Array(sp.cells.length);
-  const list = b.dealt[kind as keyof C] as ClueList;
+  const list = b.dealt[kind] as ClueList;
   for (const k of live.clues.get(kind) ?? []) number[list.at[k]] = 1;
   const rim = new Uint8Array(sp.cells.length);
   const crossing = new Uint8Array(sp.edges.length);
@@ -452,11 +449,11 @@ function errorsOf<C extends Clues<C>>(c: HubsContext<C>, b: FillBoard<C>): HubEr
   return { number, rim, crossing };
 }
 
-function redrawHubs<C extends Clues<C>>(
-  c: HubsContext<C>,
+function redrawHubs(
+  c: HubsContext,
   dr: GameDrawing,
   ds: FillDrawState,
-  frame: FillFrame<C>,
+  frame: FillFrame,
 ): void {
   const { state: b, ui, flash, hint, mistakes } = frame;
   const own = c.drawn.get(ds) as HubsDraw;
@@ -652,10 +649,10 @@ function drawHubSquare(
  * asks of it, and each hub it reasons from; the rings round the lines it
  * asks for that are still to draw.
  */
-function hintRings<C>(
+function hintRings(
   play: FillPlay,
   own: HubsDraw,
-  b: FillBoard<C>,
+  b: FillBoard,
   marks: StepMarks,
   at: {
     hubs: Hubs;
@@ -745,7 +742,7 @@ function cornerOf(
 
 /** The board as text: the numbers, with `-`, `|`, `\` and `/` for the drawn
  * lines. */
-export function hubsText<C>(module: FillRenderModule<C>, b: FillBoard<C>): string {
+export function hubsText(module: FillRenderModule, b: FillBoard): string {
   const hubs = hubsOf(module, b);
   const { w, h } = b;
   const line = (x: number, y: number, d: number): boolean =>

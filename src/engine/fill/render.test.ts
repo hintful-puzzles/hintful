@@ -38,12 +38,12 @@ const PIECE = 1;
 const ANSWER = ["PA..", "...P", "...A", "AP.."];
 const W = 4;
 const TS = 32;
-const look: FillLook<linking.Dealt> = {
+const look: FillLook = {
   play: linking.play,
   lineClues: linking.lineClues,
 };
 
-function dealt(): FillBoard<linking.Dealt> {
+function dealt(): FillBoard {
   const g = Uint8Array.from(ANSWER.join(""), (ch) => "_P.A".indexOf(ch));
   return newBoard(
     linking,
@@ -55,15 +55,11 @@ function dealt(): FillBoard<linking.Dealt> {
 
 function draw(
   edits: readonly Edit[],
-  options: { look?: FillLook<linking.Dealt>; mistakes?: readonly FillMistake[] } = {},
-): { ops: readonly DrawOp[]; render: ReturnType<typeof fillRender<linking.Dealt>> } {
+  options: { look?: FillLook; mistakes?: readonly FillMistake[] } = {},
+): { ops: readonly DrawOp[]; render: ReturnType<typeof fillRender> } {
   let board = dealt();
   for (const e of edits) board = applyEdit(linking, board, e);
-  const input = fillInput<linking.Dealt, { tileSize: number }>(
-    linking,
-    linking.play,
-    () => 1,
-  );
+  const input = fillInput<{ tileSize: number }>(linking, linking.play, () => 1);
   const render = fillRender(linking, options.look ?? look, input.previewed);
   const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
   const ds = render.newDrawState(board, TS);
@@ -145,13 +141,9 @@ describe("a fill game's labels", () => {
     });
     // Without `covers`, which keeps half a tile round the board to press.
     const { covers: _covers, ...play } = playing.play;
-    const frame = (labels: FillLook<playing.Dealt>["labels"]) => {
+    const frame = (labels: FillLook["labels"]) => {
       const lookOf = { play, lineClues: playing.lineClues, labels };
-      const input = fillInput<playing.Dealt, { tileSize: number }>(
-        playing,
-        play,
-        () => 1,
-      );
+      const input = fillInput<{ tileSize: number }>(playing, play, () => 1);
       const render = fillRender(playing, lookOf, input.previewed);
       const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
       render.redraw(dr, render.newDrawState(state, TS), {
@@ -199,15 +191,11 @@ describe("each painter a description may name", () => {
   const MIDDLE = 4;
   const sp = paramSpaceOf(painting, { w: N, h: N });
   const clues = painting.deriveClues(new Uint8Array(N * N).fill(2), sp);
-  const look: FillLook<painting.Dealt> = {
+  const look: FillLook = {
     play: painting.play,
     lineClues: painting.lineClues,
   };
-  const input = fillInput<painting.Dealt, { tileSize: number }>(
-    painting,
-    painting.play,
-    () => 1,
-  );
+  const input = fillInput<{ tileSize: number }>(painting, painting.play, () => 1);
   const frame = (v: number, given: boolean): string => {
     const board = newBoard(painting, N, N, clues);
     board.values[MIDDLE] = v;
@@ -275,11 +263,7 @@ describe("a wash, and a number drawn plain", () => {
   const CROSSED = 2;
   const sp = paramSpaceOf(washing, { w: N, h: N });
   const clues: washing.Dealt = { number: clueList([MIDDLE], [1], N * N) };
-  const input = fillInput<washing.Dealt, { tileSize: number }>(
-    washing,
-    washing.play,
-    () => 1,
-  );
+  const input = fillInput<{ tileSize: number }>(washing, washing.play, () => 1);
   const render = fillRender(
     washing,
     { play: washing.play, lineClues: washing.lineClues },

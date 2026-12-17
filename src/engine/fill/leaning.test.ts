@@ -45,13 +45,13 @@ import { ASKED_TIE, SIDE } from "./marks.ts";
 import { marksOf, solveBoard } from "./solving.ts";
 
 const game = fillGame("leaning", leaning);
-type Board = FillBoard<leaning.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, h = w) => ({ w, h, diff: leaning.TIER.easy });
 const board = (w: number, h: number, desc: string): Board =>
   game.newState(params(w, h), desc);
 const written = (b: Board): string =>
-  encodeDesc(leaning, leaning.deal, spaceOf(leaning, b), b.dealt);
+  encodeDesc(leaning, leaning.deal, spaceOf(leaning, b), b.dealt as leaning.Dealt);
 
 // A 2x2 board: a 1 at the top left point and a 2 at the middle one.
 const TWO = "1c2d";
@@ -91,8 +91,8 @@ const originOf = (w: number) => (game.computeSize(params(w), TS).w - w * TS) / 2
 describe("a clue at a point in the desc", () => {
   it("reads a digit a point and letters between, over the rim, and writes it back", () => {
     const b = board(2, 2, TWO);
-    expect(Array.from(b.dealt.n.at)).toEqual([0, 4]);
-    expect(Array.from(b.dealt.n.v)).toEqual([1, 2]);
+    expect(Array.from((b.dealt as leaning.Dealt).n.at)).toEqual([0, 4]);
+    expect(Array.from((b.dealt as leaning.Dealt).n.v)).toEqual([1, 2]);
     expect(written(b)).toBe(TWO);
   });
 
@@ -297,7 +297,7 @@ describe("a line from corner to corner", () => {
      * at their point. */
     const ready = (descs: readonly string[]) => {
       const all = descs.flatMap((desc) => {
-        const { at, v } = board(5, 5, desc).dealt.n;
+        const { at, v } = (board(5, 5, desc).dealt as leaning.Dealt).n;
         const rim = (n: number) => n === 0 || n === 5;
         return Array.from(at, (k, i) => {
           const sides = Number(rim(k % 6)) + Number(rim(Math.floor(k / 6)));

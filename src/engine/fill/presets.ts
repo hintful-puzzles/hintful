@@ -47,7 +47,7 @@ const isBoard = (p: FillParams, b: Board): boolean =>
   Object.entries(b.sizes ?? {}).every(([n, v]) => p.sizes?.[n] === v) &&
   (b.tally === undefined || p.tally?.length === b.tally);
 
-export function fillPresets<C>(module: BornModule<C>) {
+export function fillPresets(module: BornModule) {
   const { deal, boards } = module;
   const byDefault = module.menu?.default ?? boards[0];
   // A board gives each setting as it names it, else at its default.

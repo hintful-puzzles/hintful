@@ -4,7 +4,7 @@
  */
 
 import type { AnswerReading } from "./answer.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { followText } from "./follow/draw.ts";
 import type { BornModule } from "./game.ts";
 import { hubsText } from "./hubs/draw.ts";
@@ -15,11 +15,11 @@ import { textFormat } from "./text-format.ts";
 import { tilingText } from "./tiling/draw.ts";
 
 /** The board's text copy, by the kind of board it is. */
-export function textOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
+export function textOf(
+  module: BornModule,
   play: FillPlay,
-  reading: AnswerReading<C>,
-): (b: FillBoard<C>) => string | null {
+  reading: AnswerReading,
+): (b: FillBoard) => string | null {
   if (play.hubs !== undefined) return (b) => hubsText(module, b);
   if (play.follow !== undefined) return (b) => followText(module, b);
   if (play.spans !== undefined) return (b) => spansText(module, b);

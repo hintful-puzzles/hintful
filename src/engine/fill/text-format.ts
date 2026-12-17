@@ -17,7 +17,7 @@ import {
   perPlace,
 } from "../solve/describe-runtime.ts";
 import type { AnswerReading } from "./answer.ts";
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import { type FillBoard, listOf } from "./board.ts";
 import { discClueAt, signedText } from "./discs.ts";
 import { BALL_GLYPH } from "./glyphs.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
@@ -51,10 +51,7 @@ export function edgeTextOf(play: FillPlay): Readonly<Record<number, EdgeValuePai
  * is printed after the row of the part's first cell, left to right, since a
  * clue such as `720×` is wider than a cell.
  */
-export function textFormat<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-): string {
+export function textFormat(reading: AnswerReading, board: FillBoard): string {
   const grid = withBeneath(
     reading,
     board,
@@ -106,11 +103,7 @@ export function textFormat<C extends Clues<C>>(
 /** `grid` with what it draws beneath it: the row of counts, each record its
  * value's glyph, a colon and its count (upstream undead.c's `G: 4 V: 2
  * Z: 3`), or the list. */
-function withBeneath<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
+function withBeneath(reading: AnswerReading, board: FillBoard, grid: string): string {
   const records = reading.counts?.(board) ?? [];
   const glyphs = reading.glyphs(board);
   const glyph = (v: number): string => (glyphs[v] ?? String(v)).trim();
@@ -144,9 +137,9 @@ function listLines(texts: readonly string[]): string[] {
  * row of the columns' clues at the end of the line, and the last line,
  * which the corner shares, heads each column of the rows' clues (upstream
  * abcd.c's `game_text_format`). A hidden clue's place is blank. */
-function withValueMargins<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
+function withValueMargins(
+  reading: AnswerReading,
+  board: FillBoard,
   grid: string,
 ): string {
   const margins = reading.valueMargins;
@@ -200,11 +193,7 @@ function withValueMargins<C extends Clues<C>>(
 /** `grid` in a rim of the clues at its slots: each column's above and below
  * the middle of its cell, and each row's before and after it, a clue's
  * place blank where it has none. */
-function withSlotClues<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
+function withSlotClues(reading: AnswerReading, board: FillBoard, grid: string): string {
   const off = reading.off?.(board) ?? new Set();
   const kinds = (reading.slotClues ?? []).filter((k) => !off.has(String(k)));
   if (kinds.length === 0) return grid;
@@ -241,11 +230,7 @@ function withSlotClues<C extends Clues<C>>(
  * at one without a clue: a clue such as `12+` is wider than the `+` it stands
  * for. At points, a number of one character takes its point's place on the
  * wall line. */
-function withDiscClues<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
+function withDiscClues(reading: AnswerReading, board: FillBoard, grid: string): string {
   const { discClues } = reading;
   if (discClues === undefined) return grid;
   const { w, h } = board;
@@ -282,11 +267,7 @@ function withDiscClues<C extends Clues<C>>(
 
 /** `grid` with each row's part clues after it: those whose part's first
  * cell is in the row, in the order of those cells. */
-function withPartClues<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
+function withPartClues(reading: AnswerReading, board: FillBoard, grid: string): string {
   const { partClues, partition } = reading;
   if (partClues === undefined || partition === undefined) return grid;
   const { w, dealt } = board;
@@ -322,9 +303,9 @@ function withPartClues<C extends Clues<C>>(
 
 /** A cell of a board whose answer is on the edges holds no value: only its
  * number, where it has one, after the letter of its frame. */
-function edgeCellText<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  { w, dealt }: FillBoard<C>,
+function edgeCellText(
+  reading: AnswerReading,
+  { w, dealt }: FillBoard,
   x: number,
   y: number,
 ): string {
@@ -350,9 +331,9 @@ function stretched(cellWidth: number, t: string): string {
 
 /** The clue at each center, by its point on the half grid: a square's middle,
  * an edge or a corner, `2x` and `2y` at a corner. */
-function centerDots<C extends Clues<C>>(
-  { centerClues }: AnswerReading<C>,
-  { w, dealt }: FillBoard<C>,
+function centerDots(
+  { centerClues }: AnswerReading,
+  { w, dealt }: FillBoard,
 ): (hx: number, hy: number) => string | null {
   const dots = new Map<number, string>();
   for (const kind of centerClues?.kinds ?? []) {
@@ -368,10 +349,10 @@ function centerDots<C extends Clues<C>>(
 
 /** Cell `c` of a board whose answer is in its cells: its number, or the glyph
  * of what it holds. */
-function cellText<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  { values, dealt }: FillBoard<C>,
-  glyphs: ReturnType<AnswerReading<C>["glyphs"]>,
+function cellText(
+  reading: AnswerReading,
+  { values, dealt }: FillBoard,
+  glyphs: ReturnType<AnswerReading["glyphs"]>,
   c: number,
 ): string {
   // A number on a cell the player fills sits inside the glyph of what the
@@ -391,9 +372,9 @@ function cellText<C extends Clues<C>>(
 /** The text between cells `(x, y)` and `(x2, y2)` of a board whose answer is
  * on the edges, stretched by `across` where it stands above a cell; `null` on
  * any other board and off the grid. */
-function edgeTexter<C extends Clues<C>>(
-  { edges }: AnswerReading<C>,
-  board: FillBoard<C>,
+function edgeTexter(
+  { edges }: AnswerReading,
+  board: FillBoard,
   inside: (x: number, y: number) => boolean,
   across: (t: string) => string,
 ) {
@@ -418,10 +399,7 @@ function edgeTexter<C extends Clues<C>>(
 }
 
 /** {@link textFormat}'s grid: each cell and each line clue. */
-function gridFormat<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-): string {
+function gridFormat(reading: AnswerReading, board: FillBoard): string {
   const { w, h, dealt } = board;
   const glyphs = reading.glyphs(board);
   const margin = reading.lineClues.length > 0 ? 1 : 0;

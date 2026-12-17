@@ -41,7 +41,7 @@ export function setsOf(least: number, most: number, k: number): number[][] {
 /** The exchange of part `a`'s values with part `b`'s, each value of the one
  * taking the place of one of the other's in an order drawn here; where the
  * two are one part, two of its values turned about. */
-function exchangeOf(a: number[], b: number[], rs: DealContext<never>["rs"]): Exchange {
+function exchangeOf(a: number[], b: number[], rs: DealContext["rs"]): Exchange {
   const to = [...b];
   if (a === b) {
     shuffle(to, rs);
@@ -53,8 +53,8 @@ function exchangeOf(a: number[], b: number[], rs: DealContext<never>["rs"]): Exc
 
 /** A set of exchanges for a search tier's strip: each part with one other, or
  * itself, drawn at random, in a random order. */
-export function setExchanges<C extends Clues<C>>(
-  cx: DealContext<C>,
+export function setExchanges(
+  cx: DealContext,
   sample: WallsSample,
   g: Int16Array,
 ): Exchange[] {
@@ -71,14 +71,14 @@ export function setExchanges<C extends Clues<C>>(
  * the ladder finishes the board at `tier`; `null`, the draw refused, where
  * {@link STALLED} exchanges go by with no fewer elements left undecided.
  */
-export function everySetDealt<C extends Clues<C>>(
-  cx: DealContext<C>,
+export function everySetDealt(
+  cx: DealContext,
   sample: WallsSample,
   g: Int16Array,
-  clues: C,
+  clues: Clues,
   kind: string,
   tier: number,
-): C | null {
+): Clues | null {
   const { module, sp, rs } = cx;
   const n = sp.cells.length;
   const parts = partsOf(sample, sp, g);
@@ -86,10 +86,10 @@ export function everySetDealt<C extends Clues<C>>(
   const least = cx.deal.least?.[kind] ?? 0;
   const most = maxOf(
     module.clueMax,
-    kind as keyof C,
+    kind,
     sp,
     sp.cells[0],
-    cx.sizes as unknown as Partial<C>,
+    cx.sizes as unknown as Clues,
   );
   const sets = setsOf(least, most, k);
   if (sets.length !== parts.length || parts.some((p) => p.length !== k))
@@ -106,7 +106,7 @@ export function everySetDealt<C extends Clues<C>>(
       v[c] = sets[i][j];
     });
   }
-  const dealt = (): C => ({ ...clues, [kind]: clueList(sp.cells, Array.from(v), n) });
+  const dealt = () => ({ ...clues, [kind]: clueList(sp.cells, Array.from(v), n) });
 
   /** Whether the ladder finishes the clues as they are, and the elements it
    * leaves undecided. */

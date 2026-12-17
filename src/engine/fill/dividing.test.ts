@@ -20,7 +20,7 @@ import type { FillParams } from "./game-id.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("dividing", dividing);
-type Board = FillBoard<dividing.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, caged: boolean): FillParams => ({
   w,
@@ -38,14 +38,19 @@ describe("a partition a modifier adds", () => {
   it("is not dealt, written or read on a board without the modifier", () => {
     for (const seed of ["a", "b", "c"]) {
       const { desc, b } = deal(5, false, seed);
-      expect(b.dealt.cage).toBeUndefined();
-      expect(b.dealt.total.at.length).toBe(0);
-      expect(b.dealt.given.at.length).toBeGreaterThan(0);
+      expect((b.dealt as dividing.Dealt).cage).toBeUndefined();
+      expect((b.dealt as dividing.Dealt).total.at.length).toBe(0);
+      expect((b.dealt as dividing.Dealt).given.at.length).toBeGreaterThan(0);
       // The givens alone.
       expect(desc).not.toContain(",");
-      expect(encodeDesc(dividing, dividing.deal, spaceOf(dividing, b), b.dealt)).toBe(
-        desc,
-      );
+      expect(
+        encodeDesc(
+          dividing,
+          dividing.deal,
+          spaceOf(dividing, b),
+          b.dealt as dividing.Dealt,
+        ),
+      ).toBe(desc);
     }
   });
 
@@ -54,15 +59,17 @@ describe("a partition a modifier adds", () => {
     for (const w of [4, 5])
       for (const seed of ["a", "b", "c"]) {
         const { b } = deal(w, true, `${w}${seed}`);
-        expect(b.dealt.given.at.length).toBe(0);
+        expect((b.dealt as dividing.Dealt).given.at.length).toBe(0);
         const g = solveBoard(dividing, b, 0).values;
-        b.dealt.cage.cells.forEach((cs, r) => {
+        (b.dealt as dividing.Dealt).cage.cells.forEach((cs, r) => {
           expect(cs.length).toBeGreaterThanOrEqual(2);
           expect(cs.length).toBeLessThanOrEqual(3);
           expect(new Set(cs.map((c) => g[c])).size).toBe(cs.length);
-          expect(b.dealt.total.v[b.dealt.total.byAt[r]]).toBe(
-            cs.reduce((s, c) => s + g[c], 0),
-          );
+          expect(
+            (b.dealt as dividing.Dealt).total.v[
+              (b.dealt as dividing.Dealt).total.byAt[r]
+            ],
+          ).toBe(cs.reduce((s, c) => s + g[c], 0));
           cages++;
         });
       }
@@ -78,10 +85,15 @@ describe("a partition a modifier adds", () => {
     expect(cages).toMatch(/^[a-z_]+$/);
     // A number a cage, at its first square in reading order.
     const numbers = sums.match(/\d+/g) ?? [];
-    expect(numbers.length).toBe(b.dealt.cage.cells.length);
-    expect(encodeDesc(dividing, dividing.deal, spaceOf(dividing, b), b.dealt)).toBe(
-      desc,
-    );
+    expect(numbers.length).toBe((b.dealt as dividing.Dealt).cage.cells.length);
+    expect(
+      encodeDesc(
+        dividing,
+        dividing.deal,
+        spaceOf(dividing, b),
+        b.dealt as dividing.Dealt,
+      ),
+    ).toBe(desc);
   });
 
   it("reads a sum anywhere in its cage, as upstream does, and refuses a cage with none or two", () => {
@@ -89,10 +101,12 @@ describe("a partition a modifier adds", () => {
     const { desc } = game.newDesc(p, randomNew("sums"));
     const [givens, cages, sums] = desc.split(",");
     const b = game.newState(p, desc) as Board;
-    const { cells } = b.dealt.cage;
+    const { cells } = (b.dealt as dividing.Dealt).cage;
     const values = new Array<number>(16).fill(0);
     cells.forEach((cs, r) => {
-      values[cs[0]] = b.dealt.total.v[b.dealt.total.byAt[r]];
+      values[cs[0]] = (b.dealt as dividing.Dealt).total.v[
+        (b.dealt as dividing.Dealt).total.byAt[r]
+      ];
     });
     /** The sums segment with each cage's sum at square `at(r)`. */
     const written = (at: (r: number) => number, extra = -1): string => {
@@ -119,7 +133,9 @@ describe("a partition a modifier adds", () => {
     const last = written((r) => cells[r].at(-1) as number);
     expect(validateDesc(game, p, `${givens},${cages},${last}`)).toBeNull();
     const read = game.newState(p, `${givens},${cages},${last}`) as Board;
-    expect([...read.dealt.total.v]).toEqual([...b.dealt.total.v]);
+    expect([...(read.dealt as dividing.Dealt).total.v]).toEqual([
+      ...(b.dealt as dividing.Dealt).total.v,
+    ]);
     // A second sum in the first cage.
     const two = written((r) => cells[r][0], cells[0][1]);
     expect(validateDesc(game, p, `${givens},${cages},${two}`)).toBe(DESC_MALFORMED);
@@ -151,7 +167,7 @@ describe("a partition a modifier adds", () => {
       .filter((o): o is Extract<DrawOp, { op: "text" }> => o.op === "text")
       .map((o) => o.text)
       .sort();
-    const sums = Array.from(b.dealt.total.v, String).sort();
+    const sums = Array.from((b.dealt as dividing.Dealt).total.v, String).sort();
     expect(texts).toEqual(sums);
   });
 });

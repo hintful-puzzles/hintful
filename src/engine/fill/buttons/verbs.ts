@@ -5,7 +5,7 @@
 import type { Point } from "../../contract/types.ts";
 import type { TargetVerb } from "../../input/target-verb.ts";
 import { besideAlone } from "../alone.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import type { Button, Click } from "../click.ts";
 import { elementAtPoint, squareAtPoint } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
@@ -15,23 +15,23 @@ import { chord } from "../probe.ts";
 import type { Tiled, VerbBase } from "./buttons.ts";
 
 /** The square whose mark target `t` is, `-1` where it is not one. */
-export function markedAt<C>(squares: unknown, b: FillBoard<C>, t: Point): number {
+export function markedAt(squares: unknown, b: FillBoard, t: Point): number {
   return squares === undefined ? -1 : squareAtPoint(b.w, t);
 }
 
 /** The element target `t` is, `-1` where it is none. */
-export function elementAt<C extends Clues<C>, D extends Tiled>(
-  { onEdges, module }: VerbBase<C, D>,
-  b: FillBoard<C>,
+export function elementAt<D extends Tiled>(
+  { onEdges, module }: VerbBase<D>,
+  b: FillBoard,
   t: Point,
 ): number {
   return onEdges ? elementAtPoint(spaceOf(module, b), t) : t.y * b.w + t.x;
 }
 
 /** Whether edge `e` is at a square holding the value held alone. */
-export function taken<C extends Clues<C>, D extends Tiled>(
-  { play, module }: VerbBase<C, D>,
-  b: FillBoard<C>,
+export function taken<D extends Tiled>(
+  { play, module }: VerbBase<D>,
+  b: FillBoard,
   e: number,
 ): boolean {
   return (
@@ -41,10 +41,10 @@ export function taken<C extends Clues<C>, D extends Tiled>(
 
 /** A verb that sets an element to `to(v)` from `v`, or means nothing on a
  * fixed one or where it would leave the element as it is. */
-export function setting<C extends Clues<C>, D extends Tiled>(
-  base: VerbBase<C, D>,
+export function setting<D extends Tiled>(
+  base: VerbBase<D>,
   to: (v: number) => number,
-): (b: FillBoard<C>, t: Point) => Edit | null {
+): (b: FillBoard, t: Point) => Edit | null {
   return (b, t) => {
     const s = markedAt(base.squares, b, t);
     if (s >= 0) return squareSet(base, b, s, to(b.squares?.[s] ?? 0));
@@ -55,9 +55,9 @@ export function setting<C extends Clues<C>, D extends Tiled>(
 
 /** Square `s`'s mark set to `v`, or nothing where it is so already or holds a
  * line. */
-function squareSet<C extends Clues<C>, D extends Tiled>(
-  { module, play }: VerbBase<C, D>,
-  b: FillBoard<C>,
+function squareSet<D extends Tiled>(
+  { module, play }: VerbBase<D>,
+  b: FillBoard,
   s: number,
   v: number,
 ): Edit | null {
@@ -70,9 +70,9 @@ function squareSet<C extends Clues<C>, D extends Tiled>(
 
 /** Element `c` set to `v`: opened, where `v` opens it, and nothing where the
  * board refuses it. */
-function elementSet<C extends Clues<C>, D extends Tiled>(
-  base: VerbBase<C, D>,
-  b: FillBoard<C>,
+function elementSet<D extends Tiled>(
+  base: VerbBase<D>,
+  b: FillBoard,
   c: number,
   v: number,
 ): Edit | null {
@@ -91,11 +91,11 @@ function elementSet<C extends Clues<C>, D extends Tiled>(
 
 /** A button's verb, as its click goes (`click.ts`), or the other's where the
  * player has swapped them. */
-export function clicking<C extends Clues<C>, D extends Tiled>(
-  base: VerbBase<C, D>,
+export function clicking<D extends Tiled>(
+  base: VerbBase<D>,
   click: Click,
   button: Button,
-): TargetVerb<FillBoard<C>, FillUi, Point, Edit> {
+): TargetVerb<FillBoard, FillUi, Point, Edit> {
   const { module, play, opens, squares } = base;
   const other = button === "primary" ? "secondary" : "primary";
   // The button that opens squares empties no filled one.

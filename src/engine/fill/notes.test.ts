@@ -30,14 +30,14 @@ const P = { w: 4, h: 4, diff: 0 };
 const TS = 32;
 const ds = { tileSize: TS };
 const KEY = (n: number) => 48 + n;
-const input = numberInput<squaring.Dealt, typeof ds>(squaring, () => 0);
+const input = numberInput<typeof ds>(squaring, () => 0);
 const at = (c: number) => ({
   x: (c % 4) * TS + TS / 2,
   y: Math.floor(c / 4) * TS + TS / 2,
 });
 const bit = (n: number) => 1 << n;
 
-type Board = FillBoard<squaring.Dealt>;
+type Board = FillBoard;
 
 /** A dealt 4x4 board. */
 const dealt = (seed = "squaring"): Board =>

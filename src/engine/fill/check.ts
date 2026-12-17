@@ -18,28 +18,28 @@ import { probe, probedList } from "./probe.ts";
 export type Checked = "right" | { readonly slot: number; readonly revealed: boolean };
 
 /** The values a check reads: an open cell as the value it reads as. */
-const claimed = <C>(module: FillModule<C>, board: FillBoard<C>): Int16Array => {
+const claimed = (module: FillModule, board: FillBoard): Int16Array => {
   const blank = module.play?.blank ?? 0;
   return Int16Array.from(board.values, (v) => (v === 0 ? blank : v));
 };
 
 /** Whether the board as claimed breaks no rule, and no clue but a probed one,
  * which only the check may say of it. */
-function checkable<C>(module: FillModule<C>, board: FillBoard<C>): boolean {
+function checkable(module: FillModule, board: FillBoard): boolean {
   return rulesOf(module).violations(board, claimed(module, board)).length === 0;
 }
 
 /** Whether the player may check the board now: not one already judged. */
-export const offersCheck = <C>(module: FillModule<C>, board: FillBoard<C>): boolean =>
+export const offersCheck = (module: FillModule, board: FillBoard): boolean =>
   module.play?.check !== undefined &&
   board.checked === null &&
   checkable(module, board);
 
 /** The status bar's words for a board with a check: what to do, or what the
  * last one said, then how many have been wrong. */
-export function checkStatus<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function checkStatus(
+  module: FillModule,
+  board: FillBoard,
   wrong: number,
 ): string[] {
   const { checked } = board;
@@ -53,10 +53,7 @@ export function checkStatus<C>(
 }
 
 /** `board` as a check leaves it. */
-export function checkBoard<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-): FillBoard<C> {
+export function checkBoard(module: FillModule, board: FillBoard): FillBoard {
   const { probed, deriveClues } = module;
   if (
     module.play?.check === undefined ||
@@ -69,7 +66,7 @@ export function checkBoard<C>(
   const sp = spaceOf(module, board);
   const values = claimed(module, board);
   const cluesOf = (g: Int16Array): ClueList =>
-    listOf(deriveClues(g, sp, {}, board.dealt as Given), probed.kind as keyof C);
+    listOf(deriveClues(g, sp, {}, board.dealt as Given), probed.kind);
   const theirs = cluesOf(values);
   const answers = cluesOf(board.held);
   const shown = probedList(probed, board);

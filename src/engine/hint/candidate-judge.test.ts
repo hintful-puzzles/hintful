@@ -8,14 +8,14 @@
  * `move-judge-games.test.ts`.
  */
 import { describe, expect, it } from "vitest";
-import { type Dealt, NAMES } from "../../generated/games/towers/towers.compiled.ts";
+import { NAMES } from "../../generated/games/towers/towers.compiled.ts";
 import { game } from "../../generated/games/towers/towers.game.ts";
 import type { FillBoard } from "../fill/board.ts";
 import type { FillMove } from "../fill/notes.ts";
 import { dealt } from "../testing/dealt.ts";
 import { verdictOf } from "./move-judge.ts";
 
-type Board = FillBoard<Dealt>;
+type Board = FillBoard;
 
 const params = game.defaultParams();
 const { desc, aux } = dealt(game, params);

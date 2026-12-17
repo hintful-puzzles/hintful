@@ -25,20 +25,20 @@ export type Exchange = readonly (readonly [number, number])[];
 
 /** A board of kind `kind` drawn for tier `from` and exchanged by
  * `exchanges` of its answer, to the search tier. */
-export function dealSwapped<C extends Clues<C>>(
-  cx: DealContext<C>,
-  draw: Draw<C>,
+export function dealSwapped(
+  cx: DealContext,
+  draw: Draw,
   from: number,
   kind: string,
   exchanges: (g: Int16Array) => readonly Exchange[],
 ): { desc: string; aux: string } {
   const { module, p, finishes, board, sp } = cx;
-  type Held = { g: Int16Array; clues: C };
+  type Held = { g: Int16Array; clues: Clues };
   const got = dealUnreasonable<Held>({
     label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
     draw: () => draw(from),
     strip(b, one) {
-      const list = b.clues[kind as keyof C] as ClueList;
+      const list = b.clues[kind] as ClueList;
       const v = Array.from(list.v);
       const swap = (moves: Exchange) => {
         for (const [x, y] of moves) {

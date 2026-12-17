@@ -1,7 +1,6 @@
 /** A board of islands and the lines spanning them (`play.spans`). */
 
 import { newCursor } from "../../input/pointer.ts";
-import type { Clues } from "../board.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { applyMove } from "../notes.ts";
@@ -16,10 +15,10 @@ import { spansPrefs, spansUi } from "./ui.ts";
 export const spans: FillMode = {
   name: "spans",
   claims: (module) => module.play.spans !== undefined,
-  build<C extends Clues<C> & object>(cx: ModeContext<C>): ModeBoard<C> {
+  build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play } = module;
-    const input = spansInput<C, FillDrawState>(module, play, (b, edit) =>
+    const input = spansInput<FillDrawState>(module, play, (b, edit) =>
       applyMove(module, b, edit),
     );
     return {

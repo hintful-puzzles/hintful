@@ -53,13 +53,13 @@ import { searchAgainst, searchBoard, searchedPositions } from "./search.ts";
 import { marksOf, solveBoard } from "./solving.ts";
 
 const game = fillGame("orbiting", orbiting);
-type Board = FillBoard<orbiting.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, h = w) => ({ w, h, diff: orbiting.TIER.easy });
 const board = (w: number, h: number, desc: string): Board =>
   game.newState(params(w, h), desc);
 const written = (b: Board): string =>
-  encodeDesc(orbiting, orbiting.deal, spaceOf(orbiting, b), b.dealt);
+  encodeDesc(orbiting, orbiting.deal, spaceOf(orbiting, b), b.dealt as orbiting.Dealt);
 
 /** The squares joined to square `c` across the edges `g` holds open. */
 function regionOf(sp: GridSpace, g: ArrayLike<number>, c: number): number[] {
@@ -80,8 +80,8 @@ const FOUR = "idxD";
 describe("a clue at a center in the desc", () => {
   it("reads a letter a dot, its case its color, and writes it back", () => {
     const b = board(4, 4, FOUR);
-    expect(Array.from(b.dealt.dot.at)).toEqual([8, 12, 36, 40]);
-    expect(Array.from(b.dealt.dot.v)).toEqual([1, 1, 1, 2]);
+    expect(Array.from((b.dealt as orbiting.Dealt).dot.at)).toEqual([8, 12, 36, 40]);
+    expect(Array.from((b.dealt as orbiting.Dealt).dot.v)).toEqual([1, 1, 1, 2]);
     expect(written(b)).toBe(FOUR);
   });
 
@@ -112,8 +112,8 @@ describe("a clue at a center in the desc", () => {
     // The last center of a 9x9 board's 17x17 is 288, eleven 25s and a 13.
     const z = `${"z".repeat(11)}N`;
     const b = board(9, 9, z);
-    expect(Array.from(b.dealt.dot.at)).toEqual([288]);
-    expect(Array.from(b.dealt.dot.v)).toEqual([2]);
+    expect(Array.from((b.dealt as orbiting.Dealt).dot.at)).toEqual([288]);
+    expect(Array.from((b.dealt as orbiting.Dealt).dot.v)).toEqual([2]);
     expect(written(b)).toBe(z);
   });
 
@@ -141,13 +141,15 @@ describe("a clue at a center dealt", () => {
       expect(solved.verdict).toBe("solved");
       const sp = spaceOf(orbiting, b);
       const g = solved.values;
-      expect(orbiting.violations(g, sp, b.dealt)).toEqual([]);
-      expect(Array.from(b.dealt.dot.v).every((v) => v === 1)).toBe(true);
+      expect(orbiting.violations(g, sp, b.dealt as orbiting.Dealt)).toEqual([]);
+      expect(Array.from((b.dealt as orbiting.Dealt).dot.v).every((v) => v === 1)).toBe(
+        true,
+      );
       // Each region holds one dot, at the middle of its box, on the half
       // grid where a square's middle is odd both ways.
       const across = 2 * sp.w - 1;
       const held = new Set<number>();
-      for (const p of b.dealt.dot.at) {
+      for (const p of (b.dealt as orbiting.Dealt).dot.at) {
         const region = regionOf(sp, g, sp.centerCells[p][0]);
         for (const c of region) {
           expect(held.has(c), `square ${c} in two regions`).toBe(false);
@@ -206,7 +208,7 @@ describe("a search on a board of arrows", () => {
     expect(new Set(dots).size).toBe(got.length);
     for (const [i, m] of got.entries()) {
       const marked = markedIn(m);
-      const o = opp(sp, shared[0], b.dealt.dot.at[dots[i]]);
+      const o = opp(sp, shared[0], (b.dealt as orbiting.Dealt).dot.at[dots[i]]);
       expect(marked, `branch ${i}`).toEqual(
         [...new Set([shared[0], o])].sort((x, y) => x - y),
       );
@@ -224,7 +226,7 @@ describe("no wall between two squares under one dot", () => {
     const b = board(4, 4, FOUR);
     const sp = spaceOf(orbiting, b);
     // Each corner dot's four squares and the four edges among them.
-    const under = Array.from(b.dealt.dot.at).flatMap((p) => {
+    const under = Array.from((b.dealt as orbiting.Dealt).dot.at).flatMap((p) => {
       const C = sp.centerCells[p];
       return sp.edges.filter(
         (e) => C.includes(sp.edgeEnds[2 * e]) && C.includes(sp.edgeEnds[2 * e + 1]),

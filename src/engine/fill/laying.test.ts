@@ -63,18 +63,21 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
   it("reads its ID's sides and exits, and writes them back", () => {
     const board = fresh();
     expect(laying.play.lifted).toBe("sides");
-    expect([board.dealt.sides.at[0], board.dealt.sides.v[0]]).toEqual([4, 5]);
-    expect([...board.dealt.end.at]).toEqual([3, 8]);
-    expect([...board.dealt.end.v]).toEqual([3, 2]);
+    expect([
+      (board.dealt as laying.Dealt).sides.at[0],
+      (board.dealt as laying.Dealt).sides.v[0],
+    ]).toEqual([4, 5]);
+    expect([...(board.dealt as laying.Dealt).end.at]).toEqual([3, 8]);
+    expect([...(board.dealt as laying.Dealt).end.v]).toEqual([3, 2]);
     expect(game.textFormat?.(board)).toContain("|");
     expect(loadVerdict(game, params, DESC)).toBeNull();
-    expect(encodeDesc(laying, laying.deal, sp, board.dealt)).toBe(DESC);
+    expect(encodeDesc(laying, laying.deal, sp, board.dealt as laying.Dealt)).toBe(DESC);
   });
 
   // Left and down are 12, `C`: the sides past 9 are letters.
   it("writes sides past nine as a letter", () => {
     const desc = "dCd,1,1,S2,0,S3,1";
-    const { dealt } = game.newState(params, desc);
+    const dealt = game.newState(params, desc).dealt as laying.Dealt;
     expect([...dealt.sides.v]).toEqual([12]);
     expect(encodeDesc(laying, laying.deal, sp, dealt)).toBe(desc);
   });
@@ -136,7 +139,7 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
 
   it("deals a track in from the left and out at the bottom, each end given", () => {
     for (const board of deals(4, 4)) {
-      const { end, sides } = board.dealt;
+      const { end, sides } = board.dealt as laying.Dealt;
       expect([...end.v]).toEqual([3, 2]);
       expect(end.at[0] % 4).toBe(0);
       expect(Math.floor(end.at[1] / 4)).toBe(3);
@@ -147,7 +150,7 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
 
   it("gives no square it does not need, and draws no other square's two sides", () => {
     for (const board of deals(5, 4)) {
-      const { dealt } = board;
+      const dealt = board.dealt as laying.Dealt;
       const finishes = (shown: readonly number[]) => {
         const kept = {
           ...dealt,
@@ -175,7 +178,10 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
   });
 
   it("takes off again what the board finishes without", () => {
-    const givens = deals(5, 4).reduce((n, b) => n + b.dealt.sides.at.length, 0);
+    const givens = deals(5, 4).reduce(
+      (n, b) => n + (b.dealt as laying.Dealt).sides.at.length,
+      0,
+    );
     // 6.2 squares a board with the strip, 7.3 without it (2026-12-13).
     expect(givens / 30).toBeLessThan(6.7);
   });
@@ -183,7 +189,7 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
   it("keeps the line numbers' 1s apart unless told otherwise", () => {
     /** Whether a 1 stands at either end of the numbers or beside another. */
     const lonely = (board: ReturnType<typeof fresh>) => {
-      const { count } = board.dealt;
+      const { count } = board.dealt as laying.Dealt;
       const listed = [...count.at]
         .map((L, i) => ({ L: L < 4 ? L + 4 : L - 4, n: count.v[i] }))
         .sort((x, y) => x.L - y.L)

@@ -39,7 +39,7 @@ import {
   verbClicks,
 } from "../../input/target-verb.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import { type ButtonPlay, buttonsOf, valueVerbs } from "../buttons/buttons.ts";
 import { type Button, clickOf } from "../click.ts";
 import type { Edit } from "../edit.ts";
@@ -56,7 +56,7 @@ interface Tiled {
   readonly tileSize: number;
 }
 
-const gridOf = <C>(b: FillBoard<C>): Grid => b.tiling as Grid;
+const gridOf = (b: FillBoard): Grid => b.tiling as Grid;
 
 /** How a note going round `cycle` gets from `was` to `want`, the shorter way:
  * the left button goes forward and the right back. */
@@ -96,7 +96,7 @@ function edgeAt(g: Grid, ts: number, p: Point): number | null {
 const cursorOf = (ui: FillUi): DotCursor => tilingUi.of(ui).dotCursor;
 
 /** A target is an edge, by its index. */
-const geometry: TargetGeometry<FillBoard<unknown>, FillUi, Tiled, number> = {
+const geometry: TargetGeometry<FillBoard, FillUi, Tiled, number> = {
   noun: "edge",
   pointerTarget: (b, ds, p) => edgeAt(gridOf(b), ds.tileSize, p),
   pointAt(b, ds, e) {
@@ -142,34 +142,34 @@ function reseat(g: Grid, ui: FillUi): void {
   if (dot1.index !== cursor.dot && dot2.index !== cursor.dot) cursor.dot = dot1.index;
 }
 
-export interface TilingInput<C extends object, D> {
-  readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, number, Edit>;
+export interface TilingInput<D> {
+  readonly targetVerbs: TargetVerbs<FillBoard, FillUi, D, number, Edit>;
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | UiUpdate | null;
-  hover(board: FillBoard<C>, ui: FillUi, ds: D, p: Point | null): UiUpdate | null;
+  hover(board: FillBoard, ui: FillUi, ds: D, p: Point | null): UiUpdate | null;
   /** The clicks that play a step's edges, one each, as many as the player's
    * aids leave. */
   gesture(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     move: Edit,
     step: HintStep<FillMove, FillHint, string>,
-    keepTrack: ReturnType<typeof fillHint<C>>["hint"]["keepTrack"],
+    keepTrack: ReturnType<typeof fillHint>["hint"]["keepTrack"],
   ): PointerAction[];
   /** Sets up what a `Ui` holds for this board. */
-  start(ui: FillUi, board: FillBoard<C>): void;
+  start(ui: FillUi, board: FillBoard): void;
 }
 
 /** The presses that turn the note `move` places round to what it says. */
-function noteGesture<C extends Clues<C> & object, D extends Tiled>(
-  module: BornModule<C>,
-  b: FillBoard<C>,
+function noteGesture<D extends Tiled>(
+  module: BornModule,
+  b: FillBoard,
   ds: D,
   move: Edit,
 ): PointerAction[] {
@@ -181,7 +181,7 @@ function noteGesture<C extends Clues<C> & object, D extends Tiled>(
   }
   const [key, relation] = move.pair as readonly number[];
   const [from, to] = pairEnds(b.values.length, key).map((e) =>
-    geometry.pointAt(b as FillBoard<unknown>, ds, e, {} as FillUi),
+    geometry.pointAt(b as FillBoard, ds, e, {} as FillUi),
   );
   const { button, times } = turns(PAIR_NOTES, b.pairs?.get(key) ?? 0, relation);
   // Out past a square and back, so that two edges close together still
@@ -194,19 +194,19 @@ function noteGesture<C extends Clues<C> & object, D extends Tiled>(
 
 /** {@link TilingInput.gesture}, over the board's verbs and its notes' input,
  * `null` where it keeps none. */
-function stepGesture<C extends Clues<C> & object, D extends Tiled>(
+function stepGesture<D extends Tiled>(
   input: {
-    readonly module: BornModule<C>;
-    readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, number, Edit>;
+    readonly module: BornModule;
+    readonly targetVerbs: TargetVerbs<FillBoard, FillUi, D, number, Edit>;
     readonly notes: object | null;
   },
-  b: FillBoard<C>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   played: {
     readonly move: Edit;
     readonly step: HintStep<FillMove, FillHint, string>;
-    readonly keepTrack: ReturnType<typeof fillHint<C>>["hint"]["keepTrack"];
+    readonly keepTrack: ReturnType<typeof fillHint>["hint"]["keepTrack"];
   },
 ): PointerAction[] {
   const { module, notes } = input;
@@ -237,14 +237,12 @@ function stepGesture<C extends Clues<C> & object, D extends Tiled>(
   return notes === null ? pressed : moded(false, pressed);
 }
 
-export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
-  module: BornModule<C>,
-): TilingInput<C, D> {
+export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D> {
   const play: ButtonPlay = buttonsOf(module.play);
   const click = clickOf(play);
   const setting =
     (to: (v: number) => number) =>
-    (b: FillBoard<C>, e: number, ui: FillUi): Edit | null => {
+    (b: FillBoard, e: number, ui: FillUi): Edit | null => {
       const v = to(b.values[e]);
       return b.fixed[e] || v === b.values[e]
         ? null
@@ -253,23 +251,21 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
   const notes =
     module.play?.tiling?.noted === undefined
       ? null
-      : notesInput<C, D>((b) => spaceOf(module, b));
-  const clicking = (
-    button: Button,
-  ): TargetVerb<FillBoard<C>, FillUi, number, Edit> => ({
+      : notesInput<D>((b) => spaceOf(module, b));
+  const clicking = (button: Button): TargetVerb<FillBoard, FillUi, number, Edit> => ({
     does: click.does(button),
     apply: setting((v) => click.next(button, v)),
   });
-  const targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, number, Edit> = {
-    geometry: geometry as unknown as TargetGeometry<FillBoard<C>, FillUi, D, number>,
+  const targetVerbs: TargetVerbs<FillBoard, FillUi, D, number, Edit> = {
+    geometry: geometry as unknown as TargetGeometry<FillBoard, FillUi, D, number>,
     primary: clicking("primary"),
     secondary: rulingOut(clicking("secondary")),
-    keyOnly: valueVerbs<FillBoard<C>, number, Edit>(
+    keyOnly: valueVerbs<FillBoard, number, Edit>(
       play,
       click,
       setting as unknown as (
         to: (v: number) => number,
-      ) => (b: FillBoard<C>, e: number) => Edit | null,
+      ) => (b: FillBoard, e: number) => Edit | null,
     ),
     // An edge is taken near its middle, by its own length, since a tiling's
     // edges are not one size.

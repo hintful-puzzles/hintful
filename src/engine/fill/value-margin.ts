@@ -18,13 +18,8 @@
 
 import type { Point } from "../contract/types.ts";
 import { perElement, perPlace, perValue } from "../solve/describe-runtime.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  listOf,
-  spaceOf,
-} from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import { perValuesOf } from "./domain.ts";
 
 /** Which values' clues a margin draws before each line's start, the
@@ -38,7 +33,7 @@ export interface MarginSides {
 /** The margin of board `b`: as `play.ends` lays it (Magnets' + before the
  * start and − past the end), or every value from 1 to the domain's top
  * before the start. */
-export function marginSidesOf<C>(module: FillModule<C>, b: FillBoard<C>): MarginSides {
+export function marginSidesOf(module: FillModule, b: FillBoard): MarginSides {
   const ends = module.play?.ends;
   if (ends !== undefined) return ends;
   const top = perValuesOf(module, spaceOf(module, b), b.dealt);
@@ -111,16 +106,16 @@ export function marginHeadings(
 
 /** The clue at `place` of board `b`, the first of `kinds` that has one,
  * with its index in its kind's list; `null` where none does. */
-export function marginClueAt<C extends Clues<C>>(
-  kinds: readonly (keyof C)[],
-  b: FillBoard<C>,
+export function marginClueAt(
+  kinds: readonly ClueKind[],
+  b: FillBoard,
   place: number,
-): { readonly kind: keyof C & string; readonly k: number; readonly v: number } | null {
+): { readonly kind: ClueKind; readonly k: number; readonly v: number } | null {
   if (place < 0) return null;
   for (const kind of kinds) {
     const list = listOf(b.dealt, kind);
     const k = list.byAt[place] ?? -1;
-    if (k >= 0) return { kind: kind as keyof C & string, k, v: list.v[k] };
+    if (k >= 0) return { kind: kind, k, v: list.v[k] };
   }
   return null;
 }

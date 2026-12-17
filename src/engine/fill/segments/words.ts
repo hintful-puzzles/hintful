@@ -9,7 +9,7 @@
 import { DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
-import type { Clues, FieldClue } from "../board.ts";
+import type { FieldClue } from "../board.ts";
 import { recordsOf } from "../game-id.ts";
 import { type Decoding, maxOf, type SegmentKind } from "./segment.ts";
 
@@ -31,7 +31,7 @@ export const repeated: SegmentKind<RepeatedSegment> = {
       .join("");
   },
   /** At least one digit, in any order, each a value a record may hold. */
-  decode<C extends Clues<C>>(seg: RepeatedSegment, { r, deal, out }: Decoding<C>) {
+  decode(seg: RepeatedSegment, { r, deal, out }: Decoding) {
     const { fields, keys } = recordsOf(deal, seg.repeated);
     const counts = new Map<number, number>();
     do {
@@ -40,7 +40,7 @@ export const repeated: SegmentKind<RepeatedSegment> = {
       counts.set(v, (counts.get(v) ?? 0) + 1);
     } while (r.peekIs(isDigit));
     const values = [...counts.keys()].sort((a, b) => a - b);
-    out[seg.repeated as keyof C] = {
+    out[seg.repeated] = {
       n: values.length,
       [fields[0]]: values,
       [fields[1]]: values.map((v) => counts.get(v) as number),
@@ -68,11 +68,8 @@ export const letterRuns: SegmentKind<LetterRunsSegment> = {
     }
     return dark > 0 ? out + String(dark) : out;
   },
-  decode<C extends Clues<C>>(
-    seg: LetterRunsSegment,
-    { r, sp, clueMax, out }: Decoding<C>,
-  ) {
-    const kind = seg.letterRuns as keyof C;
+  decode(seg: LetterRunsSegment, { r, sp, clueMax, out }: Decoding) {
+    const kind = seg.letterRuns;
     if (seg.before !== undefined) r.expect(seg.before);
     const at: number[] = [];
     const v: number[] = [];

@@ -25,7 +25,7 @@ const ds = { tileSize: TS };
 
 const game = fillGame("flowing", flowing);
 const sp = paramSpaceOf(flowing, { w: 3, h: 3 });
-const input = traceInput<flowing.Dealt, typeof ds>(flowing, flowing.play, () => 0);
+const input = traceInput<typeof ds>(flowing, flowing.play, () => 0);
 /** A 3 by 3 board whose answer is one run: right along the top row, down the
  * right column, and left along the bottom: squares 0 1 2 5 8 7 6. */
 const BOARD = "442002033";

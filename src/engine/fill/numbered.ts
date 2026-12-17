@@ -9,25 +9,19 @@ import type { NumberedLines } from "../mechanics/line-ahead.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { type ClueList, PLACE } from "../solve/describe-runtime.ts";
 import { cellsOfFacts, type Taken } from "../solve/ladder-walk.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  spaceOf,
-  takesAt,
-} from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf, takesAt } from "./board.ts";
 
 /** Board `b`'s lines, the edges holding `line`, through the numbers of the
  * clue kind `clue`. */
-export function numberedLines<C extends Clues<C>>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function numberedLines(
+  module: FillModule,
+  b: FillBoard,
   clue: string,
   line: number,
 ): NumberedLines {
   const g = squareEdges(b.w, b.h);
   const sp = spaceOf(module, b);
-  const list = b.dealt[clue as keyof C] as ClueList;
+  const list = b.dealt[clue] as ClueList;
   return {
     g,
     lined: (e) => b.values[sp.edgeOf(g.a[e], g.b[e])] === line,
@@ -45,8 +39,8 @@ export function numberedLines<C extends Clues<C>>(
  * cross writes none, as it serves the line in hand, so the plan stays with
  * it. A piece of line that meets no number has none.
  */
-export function lineContinuity<C extends object>(
-  b: FillBoard<C>,
+export function lineContinuity(
+  b: FillBoard,
   m: CellMarks,
   clue: string,
   line: number,
@@ -55,7 +49,7 @@ export function lineContinuity<C extends object>(
   writes(taken: Taken): number[];
 } {
   const g = squareEdges(b.w, b.h);
-  const list = b.dealt[clue as keyof C] as ClueList;
+  const list = b.dealt[clue] as ClueList;
   const lined = (e: number) => m.grid[m.sp.edgeOf(g.a[e], g.b[e])] === line;
   /** The lowest number on each cell's piece of line. */
   const numbersOf = (cells: readonly number[]): number[] =>

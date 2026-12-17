@@ -33,7 +33,7 @@ import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
 const game = fillGame("running", running);
-type Board = FillBoard<running.Dealt>;
+type Board = FillBoard;
 
 /**
  * A dealt 5x4, walls `#`, and the answer:

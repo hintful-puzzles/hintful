@@ -124,7 +124,7 @@ const block = (w: number, h: number): number => Math.min(3, w) * Math.min(3, h);
 /** The hex digits of a bit a cell. */
 const nibbles = (cells: number): number => (cells + 3) >> 2;
 
-function encodeBitmap<C>(seg: Bitmap, cx: Encoding<C>): string {
+function encodeBitmap(seg: Bitmap, cx: Encoding): string {
   const { sp, held: answer, first, undealt } = cx;
   const before = seg.before ?? "";
   if (answer === null) {
@@ -168,7 +168,7 @@ function readBits(r: DescReader, wh: number, masked: boolean): Uint8Array {
   return bits;
 }
 
-function decodeBitmap<C>(seg: Bitmap, cx: Decoding<C>): void {
+function decodeBitmap(seg: Bitmap, cx: Decoding): void {
   const { r, sp } = cx;
   const { of, rest } = valuesOf(seg);
   const wh = sp.cells.length;

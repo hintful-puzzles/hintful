@@ -5,7 +5,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { Dealt } from "../../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
 import * as stepping from "../../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
 import { randomNew } from "../../random/index.ts";
@@ -39,20 +38,19 @@ const BOARDS = [
   ["6x6mFdt", "h3"],
 ] as const;
 
-function dealt(params: string, seed: string): FillBoard<Dealt> {
+function dealt(params: string, seed: string): FillBoard {
   const p = game.decodeParams(params);
   return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
 }
 
-const solutionOf = (board: FillBoard<Dealt>) =>
+const solutionOf = (board: FillBoard) =>
   solveBoard(stepping, board, stepping.tiers.length - 1).values;
 
 /** Every board on the walk from `start`, with the steps each plan showed. */
-function walk(start: FillBoard<Dealt>) {
+function walk(start: FillBoard) {
   const answer = solutionOf(start);
   let board = start;
-  const shown: { board: FillBoard<Dealt>; step: ReturnType<typeof stepsOf>[number] }[] =
-    [];
+  const shown: { board: FillBoard; step: ReturnType<typeof stepsOf>[number] }[] = [];
   for (let round = 0; round < 80 && game.status(board) !== "solved"; round++) {
     for (const step of stepsOf(board)) {
       shown.push({ board, step });
@@ -65,7 +63,7 @@ function walk(start: FillBoard<Dealt>) {
   return { board, shown };
 }
 
-function stepsOf(board: FillBoard<Dealt>) {
+function stepsOf(board: FillBoard) {
   const plan = planner.plan(board);
   if (!plan.ok) throw new Error("the planner ran dry");
   return plan.steps;

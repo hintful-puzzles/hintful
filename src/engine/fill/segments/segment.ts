@@ -15,7 +15,7 @@ import {
   perElement,
   perPlace,
 } from "../../solve/describe-runtime.ts";
-import type { Clues, FieldClue, Undealt } from "../board.ts";
+import type { ClueKind, Clues, FieldClue, Undealt } from "../board.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -26,10 +26,10 @@ import type { ValueGlyphs } from "../glyphs.ts";
 import type { GrowSizes } from "../grow.ts";
 
 /** What a segment writes from: the deal, the space, and the clues dealt. */
-export interface Encoding<C> {
+export interface Encoding {
   readonly deal: FillDeal;
   readonly sp: GridSpace;
-  readonly dealt: C;
+  readonly dealt: Clues;
   /** The clue list of kind `kind`. */
   listOf(kind: string): ClueList;
   /** The values an element holds a clue for, from 1, of a kind one a value
@@ -49,12 +49,12 @@ export interface Encoding<C> {
 
 /** What a segment reads into: `out`, the clues read so far, which a later
  * segment may read (a kind at parts, its partition's). */
-export interface Decoding<C> {
+export interface Decoding {
   readonly r: DescReader;
   readonly deal: FillDeal;
   readonly sp: GridSpace;
-  readonly clueMax: ClueMax<C>;
-  readonly out: Partial<Record<keyof C, ClueList | ListClues | Partition | FieldClue>>;
+  readonly clueMax: ClueMax;
+  readonly out: Partial<Record<ClueKind, ClueList | ListClues | Partition | FieldClue>>;
   /** What the grown partition's parts hold on this board, where the deal
    * grows one. */
   readonly grown: GrowSizes | null;
@@ -145,26 +145,26 @@ export function placeCount(deal: FillDeal, sp: GridSpace, kind: string): number 
 /** A kind of desc segment, `S` its entry in the description's `id:`. */
 export interface SegmentKind<S> {
   /** What `seg` writes of the clues dealt. */
-  encode<C extends Clues<C>>(seg: S, cx: Encoding<C>): string;
+  encode(seg: S, cx: Encoding): string;
   /** Reads `seg`'s clues into `cx.out`, failing the reader on a desc that
    * does not hold. */
-  decode<C extends Clues<C>>(seg: S, cx: Decoding<C>): void;
+  decode(seg: S, cx: Decoding): void;
 }
 
 /** The largest value of kind `kind` at element `at`, beside the clues `cl`
  * read so far; none are needed where the kind is not at a part. */
-export const maxOf = <C>(
-  clueMax: ClueMax<C>,
-  kind: keyof C,
+export const maxOf = (
+  clueMax: ClueMax,
+  kind: ClueKind,
   sp: GridSpace,
   at: number,
-  cl: Partial<C> = {},
+  cl: Clues = {},
 ) => {
   const max = clueMax[kind];
   if (max === undefined) throw new Error(`id: ${String(kind)} has no values`);
   // A kind not at a part reads nothing of `cl`; one at a part is read after
   // its partition (the compiler holds `parts` after it).
-  return max(sp, at, cl as C);
+  return max(sp, at, cl as Clues);
 };
 
 /** A side of the board, whose slots are beyond its lines' ends, its slots

@@ -63,14 +63,14 @@ function uiWith(over: Partial<PartsUi> = {}) {
   partsUi.put(ui, { square: null, partNumbers: false, largeNotes: false, ...over });
   return ui;
 }
-type Board = FillBoard<mapping.Dealt>;
+type Board = FillBoard;
 type Hint = NonNullable<Parameters<typeof game.redraw>[2]["hint"]>;
 
 /** Each region's neighbors across a side, read square by square. */
 function bordersOfSquares(b: Board): number[][] {
-  const { w, h, of } = b.dealt.map;
+  const { w, h, of } = (b.dealt as mapping.Dealt).map;
   const near = Array.from(
-    { length: b.dealt.map.cells.length },
+    { length: (b.dealt as mapping.Dealt).map.cells.length },
     () => new Set<number>(),
   );
   for (let c = 0; c < w * h; c++)
@@ -90,14 +90,16 @@ describe("a board whose cells are a partition's parts", () => {
         const b = game.newState(p, game.newDesc(p, randomNew(`${size}${seed}`)).desc);
         const n = p.sizes?.["n"] ?? 0;
         expect([b.w, b.h]).toEqual([n, 1]);
-        expect(b.dealt.map.cells).toHaveLength(n);
-        expect(b.dealt.map.of).toHaveLength(p.w * p.h);
+        expect((b.dealt as mapping.Dealt).map.cells).toHaveLength(n);
+        expect((b.dealt as mapping.Dealt).map.of).toHaveLength(p.w * p.h);
         // The relation is the regions' sides, as the squares say.
-        expect(b.dealt.map.sides.map((x) => [...x])).toEqual(bordersOfSquares(b));
+        expect((b.dealt as mapping.Dealt).map.sides.map((x) => [...x])).toEqual(
+          bordersOfSquares(b),
+        );
         const solved = solveBoard(mapping, b, 0);
         expect(solved.verdict).toBe("solved");
         for (let a = 0; a < n; a++)
-          for (const o of b.dealt.map.sides[a])
+          for (const o of (b.dealt as mapping.Dealt).map.sides[a])
             expect(solved.values[o]).not.toBe(solved.values[a]);
       }
     }
@@ -110,10 +112,10 @@ describe("a board whose cells are a partition's parts", () => {
     const p = game.decodeParams("5x4n6");
     const desc = "bbebeacacfb,031a12";
     const b = game.newState(p, desc);
-    expect(Array.from(b.dealt.map.of)).toEqual([
+    expect(Array.from((b.dealt as mapping.Dealt).map.of)).toEqual([
       0, 1, 2, 3, 4, 0, 0, 0, 3, 4, 0, 0, 0, 5, 5, 0, 0, 0, 5, 5,
     ]);
-    expect(b.dealt.map.sides.map((x) => [...x])).toEqual([
+    expect((b.dealt as mapping.Dealt).map.sides.map((x) => [...x])).toEqual([
       [1, 2, 3, 5],
       [0, 2],
       [0, 1, 3],
@@ -131,7 +133,9 @@ describe("a board whose cells are a partition's parts", () => {
       const { desc } = game.newDesc(p, randomNew(size));
       expect(validateDesc(game, p, desc)).toBeNull();
       const b = game.newState(p, desc);
-      expect(game.newState(p, desc).dealt.map).toEqual(b.dealt.map);
+      expect((game.newState(p, desc).dealt as mapping.Dealt).map).toEqual(
+        (b.dealt as mapping.Dealt).map,
+      );
     }
   });
 
@@ -164,8 +168,10 @@ describe("a board of parts drawn over its squares", () => {
   it("splits and labels the squares as upstream map.c, seeded by the ID the board writes", () => {
     const b = board();
     // The seed is the board's own ID, written again from its clues.
-    expect(encodeDesc(mapping, mapping.deal, spaceOf(mapping, b), b.dealt)).toBe(DESC);
-    const g = partsGeometry(b.dealt.map as Squares, DESC);
+    expect(
+      encodeDesc(mapping, mapping.deal, spaceOf(mapping, b), b.dealt as mapping.Dealt),
+    ).toBe(DESC);
+    const g = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
     const quadrants = (s: number) =>
       [TOP, BOTTOM, LEFT, RIGHT].map((t) => g.quadrants[t * 25 + s]).join("");
     const split = Array.from({ length: 25 }, (_, s) => s).filter(
@@ -226,7 +232,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("paints each square its region's color, and the bottom of a split square its own", () => {
     const b = board();
-    const { of } = b.dealt.map;
+    const { of } = (b.dealt as mapping.Dealt).map;
     const values = Int16Array.from(b.values);
     // Region 0 yellow and region 3 open.
     values[0] = 2;
@@ -255,7 +261,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("dots an open region's notes on its squares, a color a row", () => {
     const b = board();
-    const { of } = b.dealt.map;
+    const { of } = (b.dealt as mapping.Dealt).map;
     const pencil = new Int32Array(6);
     // Region 3, open: pink and teal.
     pencil[3] = (1 << 1) | (1 << 3);
@@ -280,7 +286,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("rings a wrong region red on every square, and diamonds each clashing border", () => {
     const b = board();
-    const { of } = b.dealt.map;
+    const { of } = (b.dealt as mapping.Dealt).map;
     const values = Int16Array.from(b.values);
     // Regions 0 and 3 yellow beside region 5, yellow too: two clashes.
     values[0] = 2;
@@ -322,7 +328,7 @@ describe("a board of parts drawn over its squares", () => {
   });
   /** Whether square `s` holds any of region `r`. */
   const holds = (b: Board, s: number, r: number) => {
-    const g = partsGeometry(b.dealt.map as Squares, DESC);
+    const g = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
     return [TOP, BOTTOM, LEFT, RIGHT].some((t) => g.quadrants[t * 25 + s] === r);
   };
 
@@ -330,7 +336,7 @@ describe("a board of parts drawn over its squares", () => {
     const b = board();
     const { step, r } = ringingStep(b);
     expect(stepMarks(step).of("ring", CELL)).toHaveLength(1);
-    const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
+    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
     const rings = draw(b, [], uiWith(), step)
       .flat()
@@ -416,7 +422,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("numbers each region at its label point, in every square the number reaches, where the player shows them", () => {
     const b = board();
-    const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
+    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
     const texts = (ui = uiWith()) =>
       draw(b, [], ui).flatMap((ops, s) =>
@@ -452,7 +458,7 @@ describe("a board of parts drawn over its squares", () => {
       .flat()
       .flatMap((op) => (op.op === "ring" ? [op] : []));
     expect(rings.length).toBeGreaterThan(0);
-    const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
+    const { labels } = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
     const at = {
       x: o + Math.floor((TS * labels[r].x) / 2),
@@ -579,7 +585,7 @@ describe("a board of parts drawn over its squares", () => {
   it("walks the cursor over the squares, selecting the triangle on the side it moved toward", () => {
     const b = board();
     const ds = game.newDrawState(b, TS);
-    const g = partsGeometry(b.dealt.map as Squares, DESC);
+    const g = partsGeometry((b.dealt as mapping.Dealt).map as Squares, DESC);
     const ui = game.newUi(b);
     // Tapped on square 6's bottom, region 0.
     tap(b, ui, ds, pointIn(6, BOTTOM));
@@ -718,7 +724,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("bands the selected region inside its border, and corners its first square for notes", () => {
     const b = board();
-    const { of } = b.dealt.map;
+    const { of } = (b.dealt as mapping.Dealt).map;
     const ui = game.newUi(b);
     ui.cursor = { x: 3, y: 0, visible: true };
     const cursor = rgbLabel(game.colors(DEFAULT_BACKGROUND)[COL_CURSOR]);
@@ -756,7 +762,7 @@ describe("a board of parts drawn over its squares", () => {
   /** A point in a whole square of region `r`. */
   const inRegion = (b: Board, r: number): Point => {
     const s = Array.from({ length: 25 }, (_, i) => i).find(
-      (i) => b.dealt.map.of[i] === r && ![6, 7, 8].includes(i),
+      (i) => (b.dealt as mapping.Dealt).map.of[i] === r && ![6, 7, 8].includes(i),
     );
     if (s === undefined) throw new Error(`no whole square of region ${r}`);
     return pointIn(s, TOP);

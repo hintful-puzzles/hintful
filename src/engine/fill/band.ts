@@ -27,7 +27,7 @@ import type { FillUi } from "./play.ts";
 
 /** The values of board `b`'s band, smallest first: every value a square of
  * it can hold. */
-export function bandValues<C>(module: FillModule<C>, b: FillBoard<C>): number[] {
+export function bandValues(module: FillModule, b: FillBoard): number[] {
   const mask = domainMask(module, spaceOf(module, b), b.dealt);
   const out: number[] = [];
   for (let v = 1; v < 32; v++) if (mask & (1 << v)) out.push(v);
@@ -51,15 +51,15 @@ export function bandText(
 
 /** Whether square `c` of board `b` can still hold `v`: it holds it, or it is
  * open and its notes hold it. */
-export const canHold = <C>(b: FillBoard<C>, c: number, v: number): boolean =>
+export const canHold = (b: FillBoard, c: number, v: number): boolean =>
   b.values[c] === v || (b.values[c] === 0 && ((b.pencil?.[c] ?? 0) & (1 << v)) !== 0);
 
 /** A press on value `v` of board `b`'s band. With an open square in focus,
  * `v` struck from its notes or given back, nothing where it is the last;
  * otherwise `v`'s squares spotlit, or the spotlight put out where it was on
  * them, and the focus with it. */
-export function pressBand<C>(
-  b: FillBoard<C>,
+export function pressBand(
+  b: FillBoard,
   ui: FillUi,
   v: number,
 ): FillMove | UiUpdate | null {
@@ -93,12 +93,7 @@ export interface BandGrid {
 /** The keyboard cursor enters the band from square `c` of the board's bottom
  * row: onto the top of the band's column under it, the square put in
  * focus, and the board's cursor put away until it comes back up. */
-export function enterBand<C>(
-  b: FillBoard<C>,
-  ui: FillUi,
-  c: number,
-  grid: BandGrid,
-): void {
+export function enterBand(b: FillBoard, ui: FillUi, c: number, grid: BandGrid): void {
   const cols = Math.ceil(grid.values.length / grid.rows);
   const col = Math.floor(((c % b.w) * cols) / b.w);
   ui.bandAt = Math.min(grid.values.length - 1, col * grid.rows);
@@ -112,8 +107,8 @@ export function enterBand<C>(
  * as a click does; an erase key gives it back to the square in focus.
  * `pass` for any other button, a pointer's among them, which takes the
  * cursor out of the band. */
-export function bandKey<C>(
-  b: FillBoard<C>,
+export function bandKey(
+  b: FillBoard,
   ui: FillUi,
   button: number,
   grid: BandGrid,
@@ -147,7 +142,7 @@ export function bandKey<C>(
 
 /** The number of squares of board `b` that hold each value of `values`, by
  * its index there. */
-export function placedCounts<C>(b: FillBoard<C>, values: readonly number[]): number[] {
+export function placedCounts(b: FillBoard, values: readonly number[]): number[] {
   const at = new Map(values.map((v, i) => [v, i]));
   const out = values.map(() => 0);
   for (const v of b.values) {

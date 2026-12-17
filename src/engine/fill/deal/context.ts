@@ -43,8 +43,8 @@ export type Grown = Readonly<Record<string, Partition>>;
  * beside the partitions grown round it and the clues the params give
  * (`givenOf`); and where it grows a partition, what the parts hold on a
  * board. */
-export type DealtFillModule<C> = SearchedFillModule<C> &
-  OneKindModule<C> & {
+export type DealtFillModule = SearchedFillModule &
+  OneKindModule & {
     deriveClues(
       g: ArrayLike<number>,
       sp: GridSpace,
@@ -53,50 +53,55 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
       /** A random one of `n`, which a kind dealt one in each group is put at
        * (`deal.oneIn`). */
       pick?: (n: number) => number,
-    ): C;
+    ): Clues;
     /** The words a sample lays (`deal.sample.words`), which brings the word
      * list with it. */
     layWords?: typeof layWords;
     /** The most each kind's clue may be. */
-    readonly clueMax: ClueMax<C>;
+    readonly clueMax: ClueMax;
     /** The sites a sampled loop is grown toward (`deal.sample.loop.toward`). */
     loopSites?: LoopSites;
     growBy?(sp: GridSpace, sizes: Readonly<Record<string, number>>): GrowSizes;
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */
-    readonly oneIn?: Readonly<Record<string, OneInKind<C>>>;
+    readonly oneIn?: Readonly<Record<string, OneInKind>>;
     /** By kind dealt beside one of those (`deal.beside`), that kind and its
      * value at a square. */
-    readonly besideKinds?: Readonly<Record<string, BesideKind<C>>>;
+    readonly besideKinds?: Readonly<Record<string, BesideKind>>;
     /** Where a hidden clue of `kind` at `at` goes in the hide, read on the
      * clues as dealt and the sizes (a hidden kind's `by`, or the one for the
      * tier asked for, `tier`): a higher one is hidden first. */
-    hideRank?(sp: GridSpace, cl: C, kind: string, at: number, tier: number): number;
+    hideRank?(sp: GridSpace, cl: Clues, kind: string, at: number, tier: number): number;
     /** The squares whose clues of `kind` the hide tries together with the one
      * at `at`, before any by itself (a hidden kind's `together`). */
-    hideTogether?(sp: GridSpace, cl: C, kind: string, at: number): readonly number[];
+    hideTogether?(
+      sp: GridSpace,
+      cl: Clues,
+      kind: string,
+      at: number,
+    ): readonly number[];
     /** Whether the hide keeps a clue of `kind` at `at`, read on the clues as
      * dealt and the sizes (a hidden kind's `keep`). `cl` holds both, so a
      * module's own may take the sizes it reads beside its clues. */
-    hideKeep?(sp: GridSpace, cl: C, kind: string, at: number): boolean;
+    hideKeep?(sp: GridSpace, cl: Clues, kind: string, at: number): boolean;
     /** The squares a clue at `at` may be moved onto (`deal.move.onto`), read
      * on the clues as dealt and the sizes. */
-    moveOnto?(sp: GridSpace, cl: C, at: number): readonly number[];
+    moveOnto?(sp: GridSpace, cl: Clues, at: number): readonly number[];
     /** The value whose squares `deal.refuse`'s techniques may not place
      * alone, on a board of these sizes. */
     refusePlaces?(sp: GridSpace, sizes: Readonly<Record<string, number>>): number;
     /** Whether the deal keeps a board of these clues at `tier`, read on the
      * clues as the answer derives them and the sizes (`deal.keep`). */
-    dealKeeps?(sp: GridSpace, cl: C, tier: number): boolean;
+    dealKeeps?(sp: GridSpace, cl: Clues, tier: number): boolean;
     /** Whether a build keeps first cells dealing these clues at `tier`, read
      * with the sizes (`sample.first.keep`). */
-    firstKeeps?(sp: GridSpace, cl: C, tier: number): boolean;
+    firstKeeps?(sp: GridSpace, cl: Clues, tier: number): boolean;
     /** The value a clue of `sample.sightlines.ends` at slot `at` derives
      * from board `g`. */
-    sightClue?(g: ArrayLike<number>, sp: GridSpace, cl: C, at: number): number;
+    sightClue?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, at: number): number;
     /** The most cells the sightlines leave the build at `tier`, `n` those
      * the first cells leave, read with the sizes. */
-    sightlinesOpen?(sp: GridSpace, cl: C, tier: number, n: number): number;
+    sightlinesOpen?(sp: GridSpace, cl: Clues, tier: number, n: number): number;
     /** The most cells a build gives its fallback value, read with the sizes
      * (`sample.fallback.most`). */
     fallbackMost?(sp: GridSpace, sizes: Readonly<Record<string, number>>): number;
@@ -106,8 +111,8 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
   };
 
 /** What a deal's board is, and how the ladder does on one. */
-export interface DealBase<C extends Clues<C>> {
-  readonly module: DealtFillModule<C>;
+export interface DealBase {
+  readonly module: DealtFillModule;
   readonly deal: FillDeal;
   readonly p: FillParams;
   readonly rs: RandomState;
@@ -117,16 +122,16 @@ export interface DealBase<C extends Clues<C>> {
   readonly tiling?: Grid;
   readonly variations: readonly string[];
   readonly given: Given;
-  board(clues: C): FillBoard<C>;
+  board(clues: Clues): FillBoard;
   /** Whether the ladder up to `cap` finishes the board of `clues`. */
-  finishes(clues: C, cap: number | Parameters<typeof solveBoard>[2]): boolean;
+  finishes(clues: Clues, cap: number | Parameters<typeof solveBoard>[2]): boolean;
 }
 
 /** A deal's base, and what its draws share. */
-export interface DealContext<C extends Clues<C>> extends DealBase<C> {
+export interface DealContext extends DealBase {
   readonly sizes: Readonly<Record<string, number>>;
   readonly thorough: boolean;
-  readonly hide: HideSettings<C>;
+  readonly hide: HideSettings;
   /** The moves a grown partition's mend has spent, over every draw. */
   readonly spent: { moves: number };
   /** The draws so far, which a ramp of the `first` cells' share counts. */
@@ -149,8 +154,8 @@ export interface DealContext<C extends Clues<C>> extends DealBase<C> {
 /** What the deal holds of a board of `p` before it draws: the sizes and tally
  * the params give, the clues of the squares off its outline, and the sizes
  * read off those. */
-export function givenBy<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function givenBy(
+  module: DealtFillModule,
   deal: FillDeal,
   p: FillParams,
   sp: GridSpace,
@@ -167,22 +172,22 @@ export function givenBy<C extends Clues<C>>(
     );
   }
   if (module.readSizes !== undefined)
-    given = { ...given, ...module.readSizes(sp, given as unknown as C) };
+    given = { ...given, ...module.readSizes(sp, given as unknown as Clues) };
   return given as Given;
 }
 
-export function dealBase<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function dealBase(
+  module: DealtFillModule,
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
   tiling?: Grid,
-): DealBase<C> {
+): DealBase {
   const sp = tiling === undefined ? paramSpaceOf(module, p) : tilingSpace(tiling);
   const variations = variationsOf(p);
   // A tiling's space counts no rows, so its board's size is the params'.
   const size = boardSizeOf(module, p);
-  const board = (clues: C): FillBoard<C> =>
+  const board = (clues: Clues): FillBoard =>
     newBoard(module, size.w, size.h, clues, variations, tiling);
   return {
     module,
@@ -199,13 +204,13 @@ export function dealBase<C extends Clues<C>>(
   };
 }
 
-export function dealContext<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function dealContext(
+  module: DealtFillModule,
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
   tiling?: Grid,
-): DealContext<C> {
+): DealContext {
   const base = dealBase(module, deal, p, rs, tiling);
   const sizes: Record<string, number> = { ...sizesOf(p) };
   // A flag of the deal's alone, which `deal.hide`'s formulas read.
@@ -218,7 +223,7 @@ export function dealContext<C extends Clues<C>>(
     ...base,
     sizes,
     thorough: deal.thorough === undefined || isOn(deal, p, deal.thorough),
-    hide: hideSettingsOf<C>(deal, p, base.variations),
+    hide: hideSettingsOf(deal, p, base.variations),
     spent: { moves: 0 },
     layouts: 0,
     buildTier: 0,

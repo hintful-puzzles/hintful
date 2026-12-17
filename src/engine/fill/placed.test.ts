@@ -52,7 +52,7 @@ describe("a board of rows scored by place", () => {
     // B in place beside a second B the answer has no copy for, then B
     // elsewhere: its key keeps the first.
     g.press("boob\rslab\r");
-    expect(g.board().dealt.score.n).toBe(2);
+    expect((g.board().dealt as wording.Dealt).score.n).toBe(2);
     const looks = Object.fromEntries(
       (game.input?.keyStatus?.(g.board()) ?? []).map((k) => [
         String.fromCharCode(k.button),
@@ -130,7 +130,7 @@ describe("typing a row scored by place", () => {
     const g = play();
     g.press("bolt");
     g.input(CURSOR_SELECT);
-    expect(g.board().dealt.score.n).toBe(1);
+    expect((g.board().dealt as wording.Dealt).score.n).toBe(1);
     expect(g.say()).toBe("Guess 2 of 2");
   });
 
@@ -143,7 +143,7 @@ describe("typing a row scored by place", () => {
     g.press("a");
     expect(g.ui.entries).toEqual([2, 15, 1, 20]);
     g.input(SUBMIT);
-    expect(g.board().dealt.score.n).toBe(1);
+    expect((g.board().dealt as wording.Dealt).score.n).toBe(1);
   });
 
   it("has one action a square, so takes no secondary button", () => {

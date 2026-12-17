@@ -27,7 +27,7 @@ import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("ending", ending);
-type Board = FillBoard<ending.Dealt>;
+type Board = FillBoard;
 const p = game.decodeParams("4x4");
 const dealt = (seed: string): Board =>
   game.newState(p, game.newDesc(p, randomNew(seed)).desc);
@@ -36,7 +36,7 @@ describe("a clue one a value of some values alone", () => {
   it("is dealt for those values, as many as the answer holds, and the rest follow", () => {
     for (const seed of ["a", "b", "c", "d"]) {
       const b = dealt(seed);
-      const { count } = b.dealt;
+      const { count } = b.dealt as ending.Dealt;
       expect(
         Array.from(count.at, (a) => perValue(a)).every((d) => d === 1 || d === 3),
       ).toBe(true);
@@ -68,14 +68,17 @@ describe("a clue one a value of some values alone", () => {
     expect(desc).toMatch(/^([0-4.]{4},){4}$/);
     const b = game.newState(p, desc);
     const runs = desc.split(",").slice(0, 4);
-    const at = (line: number, d: number) => b.dealt.count.valueAt[perPlace(line, d)];
+    const at = (line: number, d: number) =>
+      (b.dealt as ending.Dealt).count.valueAt[perPlace(line, d)];
     const char = (v: number) => (v < 0 ? "." : String(v));
     // Lines are rows (0 to 3) then columns (4 to 7).
     const cols = (d: number) => [4, 5, 6, 7].map((L) => char(at(L, d))).join("");
     const rows = (d: number) => [0, 1, 2, 3].map((L) => char(at(L, d))).join("");
     expect(runs).toEqual([cols(1), rows(1), cols(3), rows(3)]);
     // Read back the same.
-    expect(game.newState(p, desc).dealt.count).toEqual(b.dealt.count);
+    expect((game.newState(p, desc).dealt as ending.Dealt).count).toEqual(
+      (b.dealt as ending.Dealt).count,
+    );
   });
 
   it("refuses a count past its line, a character short, and a run left open", () => {
@@ -174,7 +177,7 @@ describe("a margin laid at a line's two ends", () => {
     const marks = (line: number, d: number) => ({
       type: "done",
       kind: "count",
-      k: b.dealt.count.byAt[perPlace(line, d)],
+      k: (b.dealt as ending.Dealt).count.byAt[perPlace(line, d)],
     });
     expect(pressed({ x: 4, y: 2 })).toEqual(marks(2, 3));
     expect(pressed({ x: 1, y: 4 })).toEqual(marks(4 + 1, 3));

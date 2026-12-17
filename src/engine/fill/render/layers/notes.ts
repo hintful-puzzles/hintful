@@ -27,8 +27,8 @@ export const notesIn = (noteWord: number): number[] => {
 
 /** Cell `i`'s note word: its notes, and `NOTES_MODE` where the selection,
  * on it (`selected`), takes notes, or is armed for one. */
-export const noteKey = <C>(
-  b: FillBoard<C>,
+export const noteKey = (
+  b: FillBoard,
   i: number,
   selected: boolean,
   ui: FillUi,

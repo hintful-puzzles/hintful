@@ -10,22 +10,22 @@ import type { FillUi } from "../play.ts";
 import type { ButtonPlay } from "./buttons.ts";
 
 /** The clues a link joins a cell to, where the board has links. */
-export function cluesOf<C>(play: ButtonPlay, b: FillBoard<C>): ClueList | null {
+export function cluesOf(play: ButtonPlay, b: FillBoard): ClueList | null {
   const { links } = play;
-  return links === undefined ? null : listOf(b.dealt, links.clue as keyof C);
+  return links === undefined ? null : listOf(b.dealt, links.clue);
 }
 
 /** Whether cell `c` may hold the link's near end: open, or the primary value,
  * and not dealt. */
-export function linkable<C>(primary: number, b: FillBoard<C>, c: number): boolean {
+export function linkable(primary: number, b: FillBoard, c: number): boolean {
   return !b.fixed[c] && (b.values[c] === 0 || b.values[c] === primary);
 }
 
 /** The link two orthogonal neighbors `a` and `z` make, as its near cell and
  * the clue's index, or `null` where they make none. */
-export function joining<C>(
+export function joining(
   play: ButtonPlay,
-  b: FillBoard<C>,
+  b: FillBoard,
   a: number,
   z: number,
 ): { c: number; q: number } | null {
@@ -45,12 +45,7 @@ export function joining<C>(
 }
 
 /** The link edit joining cell `c` to the clue `q`'s cell, or parting them. */
-export function linkEdit<C>(
-  primary: number,
-  b: FillBoard<C>,
-  c: number,
-  q: number,
-): Edit {
+export function linkEdit(primary: number, b: FillBoard, c: number, q: number): Edit {
   if (b.mark[c] === q) return { mark: [c, -1] };
   // A link pairs: the clue lets go of any other cell that named it.
   const mark: number[] = [];
@@ -62,9 +57,9 @@ export function linkEdit<C>(
 
 /** The link the live drag draws: a left drag between a cell and the clue
  * beside it. */
-export function dragLink<C>(
+export function dragLink(
   play: ButtonPlay,
-  b: FillBoard<C>,
+  b: FillBoard,
   ui: FillUi,
   drag: GridDrag,
 ): Edit | null {

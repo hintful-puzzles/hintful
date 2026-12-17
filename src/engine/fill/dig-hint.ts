@@ -31,16 +31,16 @@ const FIRST = "first";
 
 type Step = HintStep<FillMove, FiringFillHint, string>;
 
-export function digHint<C>(
-  module: LadderedFillModule<C>,
+export function digHint(
+  module: LadderedFillModule,
   deal: FillDeal,
-  ladder: FillHintHooks<C>,
-): FillHintHooks<C> {
+  ladder: FillHintHooks,
+): FillHintHooks {
   const probed = module.probed as Probed;
   const says = probed.dug;
   if (says === undefined) throw new Error("dig hint: the module says nothing");
   const opens = probed.opens as number;
-  const deadSaid = undoWords<FillBoard<C>>();
+  const deadSaid = undoWords<FillBoard>();
 
   /** The squares a probe step asks to be opened, or `null` of another step. */
   const asked = (step: Step): readonly number[] | null =>

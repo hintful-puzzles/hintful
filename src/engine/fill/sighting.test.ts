@@ -24,7 +24,7 @@ import { fillGame } from "./game.ts";
 import type { FillUi } from "./play.ts";
 import { solveBoard } from "./solving.ts";
 
-type Board = FillBoard<sighting.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("sighting", sighting);
 const TS = 48;
@@ -74,8 +74,8 @@ function inCell(ops: readonly DrawOp[], c: number, w: number): DrawOp[] {
 
 describe("an ID written as upstream undead.c's", () => {
   it("reads the counts, the mirrors and the runs between them", () => {
-    expect(mirrored.dealt.total.many).toEqual([4, 3]);
-    const { mirror } = mirrored.dealt;
+    expect((mirrored.dealt as sighting.Dealt).total.many).toEqual([4, 3]);
+    const { mirror } = mirrored.dealt as sighting.Dealt;
     expect([...mirror.at]).toEqual([0, 4]);
     expect([...mirror.v]).toEqual([1, 2]);
     // A mirror is fixed at its value, `\` 3 and `/` 4.
@@ -85,7 +85,7 @@ describe("an ID written as upstream undead.c's", () => {
   });
 
   it("reads the numbers clockwise from the top left", () => {
-    const { sees } = mirrored.dealt;
+    const { sees } = mirrored.dealt as sighting.Dealt;
     expect(CLOCKWISE.map((s) => sees.valueAt[s])).toEqual(
       Array.from({ length: 12 }, (_, k) => k),
     );
@@ -93,7 +93,12 @@ describe("an ID written as upstream undead.c's", () => {
 
   it("writes a board back as it read it", () => {
     expect(
-      encodeDesc(sighting, sighting.deal, spaceOf(sighting, mirrored), mirrored.dealt),
+      encodeDesc(
+        sighting,
+        sighting.deal,
+        spaceOf(sighting, mirrored),
+        mirrored.dealt as sighting.Dealt,
+      ),
     ).toBe(DESC);
   });
 
@@ -102,9 +107,14 @@ describe("an ID written as upstream undead.c's", () => {
       const { desc } = game.newDesc(p, randomNew(seed));
       expect(validateDesc(game, p, desc)).toBeNull();
       const b = game.newState(p, desc);
-      expect(encodeDesc(sighting, sighting.deal, spaceOf(sighting, b), b.dealt)).toBe(
-        desc,
-      );
+      expect(
+        encodeDesc(
+          sighting,
+          sighting.deal,
+          spaceOf(sighting, b),
+          b.dealt as sighting.Dealt,
+        ),
+      ).toBe(desc);
       expect(desc).toMatch(/^\d+,\d+,[a-zGZLR]+(,\d+){12}$/);
     }
   });
@@ -188,15 +198,19 @@ describe("a deal of mirrors first, sightlines filled, and boards kept", () => {
   );
   /** The most squares a sightline of board `b` passes. */
   const longest = (b: Board): number =>
-    Math.max(...sights(spaceOf(sighting, b), b.dealt.mirror).map((s) => s.all.length));
+    Math.max(
+      ...sights(spaceOf(sighting, b), (b.dealt as sighting.Dealt).mirror).map(
+        (s) => s.all.length,
+      ),
+    );
   /** A 2x6 of twelve ghosts and no mirror, every number 0. */
   const tall = game.newState(game.decodeParams("2x6"), `12,0,l${",0".repeat(16)}`);
-  const sized = (b: Board) => ({ ...b.dealt, w: b.w, h: b.h });
+  const sized = (b: Board) => ({ ...(b.dealt as sighting.Dealt), w: b.w, h: b.h });
 
   it("lays mirrors first on a share of the squares within its bounds, either way", () => {
     const ways = new Set<number>();
     for (const b of boards) {
-      const { at, v } = b.dealt.mirror;
+      const { at, v } = (b.dealt as sighting.Dealt).mirror;
       expect(at.length).toBeGreaterThanOrEqual(2);
       expect(at.length).toBeLessThanOrEqual(8);
       for (const m of v) ways.add(m);
@@ -215,7 +229,7 @@ describe("a deal of mirrors first, sightlines filled, and boards kept", () => {
 
   it("keeps a board holding ghosts, and as many zombies or more", () => {
     for (const b of boards) {
-      const [ghosts, zombies] = b.dealt.total.many;
+      const [ghosts, zombies] = (b.dealt as sighting.Dealt).total.many;
       expect(ghosts).toBeGreaterThan(0);
       expect(zombies).toBeGreaterThanOrEqual(ghosts);
     }
@@ -234,13 +248,15 @@ describe("a deal of mirrors first, sightlines filled, and boards kept", () => {
     const sp = spaceOf(sighting, open);
     const kinds = sighting.deal.sample.sightlines;
     const first = 0;
-    const { all: cells, exit } = sights(sp, open.dealt.mirror)[first];
+    const { all: cells, exit } = sights(sp, (open.dealt as sighting.Dealt).mirror)[
+      first
+    ];
     const key = (g: ArrayLike<number>) =>
-      `${sighting.sightClue(g, sp, open.dealt, first)},${sighting.sightClue(g, sp, open.dealt, exit)}`;
+      `${sighting.sightClue(g, sp, open.dealt as sighting.Dealt, first)},${sighting.sightClue(g, sp, open.dealt as sighting.Dealt, exit)}`;
     for (const seed of ["l1", "l2", "l3", "l4", "l5", "l6"]) {
       const start = new Int16Array(16);
       const on = { module: sighting, sp, p: p4, rs: randomNew(seed) };
-      const laid = sightlinesLaid(on, kinds, start, open.dealt);
+      const laid = sightlinesLaid(on, kinds, start, open.dealt as sighting.Dealt);
       expect(cells.every((c) => laid[c] !== 0)).toBe(true);
       const want = key(laid);
       let alike = 0;

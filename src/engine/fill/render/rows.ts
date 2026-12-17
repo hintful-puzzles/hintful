@@ -30,7 +30,7 @@ import { shiftedDrawing } from "../../render/shifted.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { type Flash, sweepStep, type WinTone, winSlot } from "../../render/win-wave.ts";
 import { ABSENT, ELSEWHERE, IN_PLACE } from "../../solve/describe-runtime/placed.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import { boardGlyphs } from "../glyphs.ts";
 import type { FillUi } from "../play.ts";
 import { recordAt } from "../record-list.ts";
@@ -55,15 +55,15 @@ interface RowDrawState extends FillDrawState {
   readonly indicator: PencilIndicatorCache;
 }
 
-export interface RowRender<C> extends FillRender<C> {
-  rowPress(board: FillBoard<C>, ds: FillDrawState, p: Point): RowPress;
+export interface RowRender extends FillRender {
+  rowPress(board: FillBoard, ds: FillDrawState, p: Point): RowPress;
   /** Where rows are scored by place, each value's key as its best mark in any
    * row draws it; a value not yet written has none. */
-  keyStatus(board: FillBoard<C>): KeyStatus[];
+  keyStatus(board: FillBoard): KeyStatus[];
   /** The middle of square `x` of the row being written. */
-  rowPoint(board: FillBoard<C>, ds: FillDrawState, x: number): Point;
+  rowPoint(board: FillBoard, ds: FillDrawState, x: number): Point;
   /** How far down the grid's own points lie, past the rows. */
-  rowBand(board: FillBoard<C>, ds: FillDrawState): number;
+  rowBand(board: FillBoard, ds: FillDrawState): number;
 }
 
 /** The space above the first row and below the last, and before the column
@@ -97,12 +97,12 @@ const rowKind = (r: number, written: number, over: boolean): number =>
 
 /** What a board of rows is drawn from: the fill setup, the rows' probe and
  * the grid's own renderer. */
-interface RowsCx<C extends Clues<C>> {
-  readonly module: FillRenderModule<C>;
-  readonly cx: FillSetup<C>;
+interface RowsCx {
+  readonly module: FillRenderModule;
+  readonly cx: FillSetup;
   readonly rows: RowProbe;
-  readonly grid: FillRender<C>;
-  readonly pegs: FillSetup<C>["play"]["pegs"];
+  readonly grid: FillRender;
+  readonly pegs: FillSetup["play"]["pegs"];
   /** Where rows are scored by place, the kind holding each row's marks. */
   readonly placed: RowProbe["places"];
   /** Whether the grid of notes is drawn under the rows. */
@@ -164,28 +164,28 @@ interface Shown {
 
 /** One row as a frame repaints it: board `b`, the rows' tiles, whether the
  * frame is the first, and row `r` of kind `kind`. */
-interface RowAt<C> {
-  readonly b: FillBoard<C>;
+interface RowAt {
+  readonly b: FillBoard;
   readonly cache: TileCache;
   readonly first: boolean;
   readonly r: number;
   readonly kind: number;
 }
 
-type RowFrame<C> = Parameters<FillRender<C>["redraw"]>[2];
+type RowFrame = Parameters<FillRender["redraw"]>[2];
 
-export function rowRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  look: FillLook<C>,
+export function rowRender(
+  module: FillRenderModule,
+  look: FillLook,
   rows: RowProbe,
-  grid: FillRender<C>,
-): RowRender<C> {
-  const cx = fillSetup(module, look, (b: FillBoard<C>) => b);
+  grid: FillRender,
+): RowRender {
+  const cx = fillSetup(module, look, (b: FillBoard) => b);
   const { pegs } = cx.play;
   const placed = rows.places;
   if (pegs === undefined && placed === undefined)
     throw new Error("play: a board of rows with no pegs");
-  const rx: RowsCx<C> = {
+  const rx: RowsCx = {
     module,
     cx,
     rows,
@@ -219,11 +219,7 @@ export function rowRender<C extends Clues<C>>(
 }
 
 /** The top of row `r`, the first clear of the pencil-mode indicator. */
-function topOf<C extends Clues<C>>(
-  { noted }: RowsCx<C>,
-  ts: number,
-  r: number,
-): number {
+function topOf({ noted }: RowsCx, ts: number, r: number): number {
   return (
     (noted ? Math.max(gapOf(ts), pencilIndicatorReach(ts)) : gapOf(ts)) +
     r * pitchOf(ts)
@@ -231,24 +227,24 @@ function topOf<C extends Clues<C>>(
 }
 
 /** The height of `limit` rows above the grid. */
-function bandOf<C extends Clues<C>>(rx: RowsCx<C>, ts: number, limit: number): number {
+function bandOf(rx: RowsCx, ts: number, limit: number): number {
   return topOf(rx, ts, limit) + gapOf(ts);
 }
 
 /** From one square's left to the next's. */
-function acrossOf<C extends Clues<C>>({ placed }: RowsCx<C>, ts: number): number {
+function acrossOf({ placed }: RowsCx, ts: number): number {
   return ts + (placed === undefined ? 0 : spaceBetween(ts));
 }
 
 /** The squares of a row, and the button past them where it is drawn. */
-function squares<C extends Clues<C>>({ placed }: RowsCx<C>, w: number): number {
+function squares({ placed }: RowsCx, w: number): number {
   return w + (placed === undefined ? 1 : 0);
 }
 
 /** Square `x` of row `r`. */
-function squareOf<C extends Clues<C>>(
-  rx: RowsCx<C>,
-  b: FillBoard<C>,
+function squareOf(
+  rx: RowsCx,
+  b: FillBoard,
   ts: number,
   { x, r }: { readonly x: number; readonly r: number },
 ): Rect {
@@ -266,8 +262,8 @@ function within(p: Point, r: Rect): boolean {
 
 /** The whole canvas of a board `w` wide of `limit` rows whose grid would be
  * `inner`. */
-function canvasOf<C extends Clues<C>>(
-  rx: RowsCx<C>,
+function canvasOf(
+  rx: RowsCx,
   { ts, w, limit }: { readonly ts: number; readonly w: number; readonly limit: number },
   inner: Size,
 ): Size {
@@ -287,7 +283,7 @@ function canvasOf<C extends Clues<C>>(
 }
 
 /** The board over: its grid holds the answer, which no note says. */
-function answered<C>(rows: RowProbe, b: FillBoard<C>): FillBoard<C> {
+function answered(rows: RowProbe, b: FillBoard): FillBoard {
   return rowOutcome(rows, b) === "ongoing" || b.held === null
     ? b
     : { ...b, values: Int16Array.from(b.held), pencil: null };
@@ -295,8 +291,8 @@ function answered<C>(rows: RowProbe, b: FillBoard<C>): FillBoard<C> {
 
 /** Value `v` in square `at`: its piece and, where the pieces are numbered,
  * its numeral; or its glyph, in `ink`. */
-function paintValue<C extends Clues<C>>(
-  { cx }: RowsCx<C>,
+function paintValue(
+  { cx }: RowsCx,
   pen: Pen,
   v: number,
   at: Rect,
@@ -320,12 +316,7 @@ function paintValue<C extends Clues<C>>(
  * written, and in the corner beside another. Its ring is the mark and the
  * value is not: the app finds a mark by what a frame without it lacks, and
  * would take a piece drawn with it for the mark. */
-function paintSuggestion<C extends Clues<C>>(
-  rx: RowsCx<C>,
-  pen: Pen,
-  at: Rect,
-  square: Square,
-): void {
+function paintSuggestion(rx: RowsCx, pen: Pen, at: Rect, square: Square): void {
   const { dr, ts } = pen;
   const { v, hinted, ring } = square;
   const inside = { x: at.x + 1, y: at.y + 1, w: ts - 1, h: ts - 1 };
@@ -342,12 +333,7 @@ function paintSuggestion<C extends Clues<C>>(
 }
 
 /** A square over its cleared ground. */
-function paintSquare<C extends Clues<C>>(
-  rx: RowsCx<C>,
-  pen: Pen,
-  at: Rect,
-  square: Square,
-): void {
+function paintSquare(rx: RowsCx, pen: Pen, at: Rect, square: Square): void {
   const { dr, ts } = pen;
   const { kind, tone, v } = square;
   const thick = Math.max(2, ts >> 4);
@@ -384,8 +370,8 @@ function paintSquare<C extends Clues<C>>(
 
 /** A written square's mark, under its value: the ink the value takes over
  * it. A winning row is lit by the flash in place of its fill. */
-function paintMark<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function paintMark(
+  cx: FillSetup,
   pen: Pen,
   at: Rect,
   { mark, tone }: { readonly mark: number; readonly tone: WinTone },
@@ -422,8 +408,8 @@ function paintButton(pen: Pen, ready: boolean, here: boolean, at: Rect): void {
 
 /** A score's holes, in a row `w` squares wide: a dark peg for each value in
  * its place, then a light one for each other the answer holds. */
-function paintScore<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function paintScore(
+  cx: FillSetup,
   pen: Pen,
   {
     exact,
@@ -473,11 +459,11 @@ function clearAround(
  * in notes mode alone. A suggested row is rung where it is to be written, so
  * the grid shows no hint then.
  */
-function redrawGrid<C extends Clues<C>>(
-  rx: RowsCx<C>,
+function redrawGrid(
+  rx: RowsCx,
   dr: GameDrawing,
   ds: RowDrawState,
-  frame: RowFrame<C>,
+  frame: RowFrame,
   { canvas, suggesting }: { readonly canvas: Size; readonly suggesting: boolean },
 ): void {
   const { rows } = rx;
@@ -511,10 +497,10 @@ function redrawGrid<C extends Clues<C>>(
 
 /** Past a row's squares: a written row's score, or the row's button,
  * repainted when what it shows changes. */
-function paintRowEnd<C extends Clues<C>>(
-  rx: RowsCx<C>,
+function paintRowEnd(
+  rx: RowsCx,
   pen: Pen,
-  { b, cache, first, r, kind }: RowAt<C>,
+  { b, cache, first, r, kind }: RowAt,
   end: RowEnd,
 ): void {
   const { dr, ts } = pen;
@@ -566,12 +552,7 @@ function squareShown(
 }
 
 /** A row's squares, each repainted when what it shows changes. */
-function paintRowSquares<C extends Clues<C>>(
-  rx: RowsCx<C>,
-  pen: Pen,
-  row: RowAt<C>,
-  shown: Shown,
-): void {
+function paintRowSquares(rx: RowsCx, pen: Pen, row: RowAt, shown: Shown): void {
   const { dr, ts } = pen;
   const { b, cache, first, r } = row;
   for (let x = 0; x < b.w; x++) {
@@ -608,10 +589,7 @@ function squareKey(s: Square, labeled: boolean): number {
 
 /** Where rows are scored by place, each value's key as its best mark in any
  * row draws it; a value not yet written has none. */
-function keyStatusOf<C extends Clues<C>>(
-  { placed, rows, cx, module }: RowsCx<C>,
-  b: FillBoard<C>,
-): KeyStatus[] {
+function keyStatusOf({ placed, rows, cx, module }: RowsCx, b: FillBoard): KeyStatus[] {
   if (placed === undefined) return [];
   const records = (b.dealt as Readonly<Record<string, unknown>>)[rows.kind] as Readonly<
     Record<string, readonly (readonly number[])[]>
@@ -642,12 +620,7 @@ function keyStatusOf<C extends Clues<C>>(
 }
 
 /** Where a press at `p` lands. */
-function rowPressOf<C extends Clues<C>>(
-  rx: RowsCx<C>,
-  b: FillBoard<C>,
-  ds: FillDrawState,
-  p: Point,
-): RowPress {
+function rowPressOf(rx: RowsCx, b: FillBoard, ds: FillDrawState, p: Point): RowPress {
   const { rows } = rx;
   const ts = ds.tileSize;
   const band = bandOf(rx, ts, rowLimit(rows, b));
@@ -660,11 +633,11 @@ function rowPressOf<C extends Clues<C>>(
 }
 
 /** A frame: the grid below, then each row's squares and its end. */
-function redrawRows<C extends Clues<C>>(
-  rx: RowsCx<C>,
+function redrawRows(
+  rx: RowsCx,
   dr: GameDrawing,
   ds: RowDrawState,
-  frame: RowFrame<C>,
+  frame: RowFrame,
 ): void {
   const { rows, grid, cx, pegs } = rx;
   const cache = ds.rows;
@@ -709,9 +682,9 @@ function redrawRows<C extends Clues<C>>(
 
 /** What frame `frame` shows of the rows, the hint suggesting the row
  * `suggested` where it does. */
-function shownOf<C extends Clues<C>>(
-  { rows, placed }: RowsCx<C>,
-  frame: RowFrame<C>,
+function shownOf(
+  { rows, placed }: RowsCx,
+  frame: RowFrame,
   suggested: readonly number[] | null,
 ): Shown {
   const { state: b, ui, flash } = frame;
@@ -749,5 +722,5 @@ function shownOf<C extends Clues<C>>(
 }
 
 /** The sizes a board's params gave, which its clues hold among them. */
-const sizesOf = <C>(b: FillBoard<C>): Readonly<Record<string, number>> =>
+const sizesOf = (b: FillBoard): Readonly<Record<string, number>> =>
   b.dealt as Readonly<Record<string, number>>;

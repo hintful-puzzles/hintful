@@ -32,7 +32,7 @@ import {
   sweepTo,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import type { Clues, FillBoard, FillModule } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import { squareAtPoint } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import { holdsLine } from "./line-room.ts";
@@ -47,10 +47,10 @@ export interface SquarePress {
   readonly draws: boolean;
 }
 
-export interface SquareDragInput<C, D> {
+export interface SquareDragInput<D> {
   /** What the pointer does, or `"pass"` where the event is not its. */
   interpret(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -58,7 +58,7 @@ export interface SquareDragInput<C, D> {
   ): Edit | UiUpdate | null | "pass";
   /** The squares releasing the drag where it is now would mark, `null` where
    * none. */
-  pending(b: FillBoard<C>, ui: FillUi): Edit | null;
+  pending(b: FillBoard, ui: FillUi): Edit | null;
 }
 
 /** The Controls paragraph's sentences about the two drags. */
@@ -68,15 +68,15 @@ export const SQUARE_DRAG_SAYS =
   "has one, to take them away. Any other drag, and every right-drag, marks " +
   "the squares along a row or column as its button marks the first.";
 
-export function squareDrag<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  module: FillModule<C>,
+export function squareDrag<D extends { readonly tileSize: number }>(
+  module: FillModule,
   play: FillPlay,
-  verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
+  verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
   /** What the right button aims at, from the pointer's pixel. */
-  secondaryAim: (b: FillBoard<C>, ds: D, p: Point) => Point,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
-): SquareDragInput<C, D> {
-  const cx: SquareCx<C, D> = {
+  secondaryAim: (b: FillBoard, ds: D, p: Point) => Point,
+  origin: (tileSize: number, board: FillBoard) => number,
+): SquareDragInput<D> {
+  const cx: SquareCx<D> = {
     module,
     line: play.primary as number,
     verbs,
@@ -91,17 +91,17 @@ export function squareDrag<C extends Clues<C>, D extends { readonly tileSize: nu
 
 /** What the square drag reads: the board's module, the value of a line, the
  * target verbs, where the right button aims, and where the board is drawn. */
-interface SquareCx<C, D> {
-  readonly module: FillModule<C>;
+interface SquareCx<D> {
+  readonly module: FillModule;
   readonly line: number;
-  readonly verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
-  readonly secondaryAim: (b: FillBoard<C>, ds: D, p: Point) => Point;
-  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
+  readonly verbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
+  readonly secondaryAim: (b: FillBoard, ds: D, p: Point) => Point;
+  readonly origin: (tileSize: number, board: FillBoard) => number;
 }
 
 /** The board an input lands on, the `Ui` it changes, and the drawing. */
-interface Scene<C, D> {
-  readonly b: FillBoard<C>;
+interface Scene<D> {
+  readonly b: FillBoard;
   readonly ui: FillUi;
   readonly ds: D;
 }
@@ -114,15 +114,15 @@ interface Dragged {
 }
 
 /** The middle of square `s` on the half grid, which a verb targets. */
-const target = <C>(b: FillBoard<C>, s: number): Point => ({
+const target = (b: FillBoard, s: number): Point => ({
   x: 2 * (s % b.w) + 1,
   y: 2 * Math.floor(s / b.w) + 1,
 });
 
 /** The square pixel `p` is in, `-1` off the board. */
-function squareOf<C, D extends { readonly tileSize: number }>(
-  cx: SquareCx<C, D>,
-  { b, ds }: Scene<C, D>,
+function squareOf<D extends { readonly tileSize: number }>(
+  cx: SquareCx<D>,
+  { b, ds }: Scene<D>,
   p: Point,
 ): number {
   const o = cx.origin(ds.tileSize, b);
@@ -132,9 +132,9 @@ function squareOf<C, D extends { readonly tileSize: number }>(
 }
 
 /** The press's click: its button's verb on what it aimed at. */
-function click<C, D>(
-  { verbs, secondaryAim }: SquareCx<C, D>,
-  { b, ui, ds }: Scene<C, D>,
+function click<D>(
+  { verbs, secondaryAim }: SquareCx<D>,
+  { b, ui, ds }: Scene<D>,
   press: SquarePress,
   button: number,
 ): Edit | UiUpdate {
@@ -146,9 +146,9 @@ function click<C, D>(
 
 /** The first edge the drag from the press to `p` crosses that the line's
  * verb takes, sampled along the way so a fast drag misses none. */
-function crossed<C, D>(
-  { verbs }: SquareCx<C, D>,
-  { b, ui, ds }: Scene<C, D>,
+function crossed<D>(
+  { verbs }: SquareCx<D>,
+  { b, ui, ds }: Scene<D>,
   from: Point,
   p: Point,
 ): { edge: Point; at: Point; move: Edit } | null {
@@ -170,11 +170,7 @@ function crossed<C, D>(
   return null;
 }
 
-function pending<C, D>(
-  { verbs }: SquareCx<C, D>,
-  b: FillBoard<C>,
-  ui: FillUi,
-): Edit | null {
+function pending<D>({ verbs }: SquareCx<D>, b: FillBoard, ui: FillUi): Edit | null {
   const press = ui.squarePress ?? null;
   const drag = ui.drag;
   if (press === null || press.draws || drag === undefined || !drag.live) return null;
@@ -194,9 +190,9 @@ function pending<C, D>(
   return square.length === 0 ? null : { square };
 }
 
-function interpret<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: SquareCx<C, D>,
-  scene: Scene<C, D>,
+function interpret<D extends { readonly tileSize: number }>(
+  cx: SquareCx<D>,
+  scene: Scene<D>,
   p: Point,
   raw: number,
 ): Edit | UiUpdate | null | "pass" {
@@ -215,9 +211,9 @@ function interpret<C extends Clues<C>, D extends { readonly tileSize: number }>(
 
 /** A press on a square: one holding a line draws from it, and any other
  * starts a span of like squares along its row or column. */
-function pressed<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: SquareCx<C, D>,
-  scene: Scene<C, D>,
+function pressed<D extends { readonly tileSize: number }>(
+  cx: SquareCx<D>,
+  scene: Scene<D>,
   p: Point,
   button: number,
 ): UiUpdate | "pass" {
@@ -247,9 +243,9 @@ function pressed<C extends Clues<C>, D extends { readonly tileSize: number }>(
 
 /** A drag from a square holding a line: it draws the line along the edges it
  * crosses, and released where it began, it is a click. */
-function drawing<C, D extends { readonly tileSize: number }>(
-  cx: SquareCx<C, D>,
-  scene: Scene<C, D>,
+function drawing<D extends { readonly tileSize: number }>(
+  cx: SquareCx<D>,
+  scene: Scene<D>,
   { p, press, released }: Dragged,
 ): Edit | UiUpdate | null {
   const { b, ui, ds } = scene;
@@ -271,9 +267,9 @@ function drawing<C, D extends { readonly tileSize: number }>(
 /** A drag from any other square: it spans the like squares along the start's
  * row or column, and the release marks them all; released where it began, it
  * is a click. */
-function spanning<C, D extends { readonly tileSize: number }>(
-  cx: SquareCx<C, D>,
-  scene: Scene<C, D>,
+function spanning<D extends { readonly tileSize: number }>(
+  cx: SquareCx<D>,
+  scene: Scene<D>,
   { p, press, released }: Dragged,
 ): Edit | UiUpdate | null {
   const { b, ui, ds } = scene;

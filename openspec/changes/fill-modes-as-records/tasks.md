@@ -1,6 +1,6 @@
 ## Next
 
-Sections 2 and 3 are done. Left is section 4. Of 4.2, the fill mode files are
+Sections 2 and 3 and 4.1 are done. Left is the rest of section 4. Of 4.2, the fill mode files are
 renamed; the other bare names (`along`, `alone`, `tie`, `done`, `click`,
 `picks`, `changed`) and the `-render` / `-draw` suffix are not.
 
@@ -27,7 +27,8 @@ renamed; the other bare names (`along`, `alone`, `tie`, `done`, `click`,
 
 ## 4. Types and names
 
-- [ ] 4.1 Branded `ClueKind` replaces `C`; the casts deleted.
+- [x] 4.1 `ClueKind` replaces `C` (an alias, not a brand: design.md); the casts
+      deleted.
 - [ ] 4.2 One drawing suffix; bare module names renamed.
 - [ ] 4.3 The fill/position boundary stated in `docs/engine-catalog.md`.
 - [ ] 4.4 Lower `maxAllowedComplexity` in `biome.json` to the new maximum.

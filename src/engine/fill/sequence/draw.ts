@@ -56,7 +56,7 @@ import {
   outlineStore,
 } from "../../solve/describe-runtime/outline.ts";
 import { rulesOf } from "../answer.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { ClueKind, FillBoard } from "../board.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
@@ -176,16 +176,16 @@ interface SequenceDrawState extends FillDrawState {
   readonly drawnKeys: string[];
 }
 
-export interface SequenceRender<C> extends FillRender<C> {
+export interface SequenceRender extends FillRender {
   /** The layout of board `b` at tile size `ts`. */
-  layout(b: FillBoard<C>, ts: number): SequenceLayout;
+  layout(b: FillBoard, ts: number): SequenceLayout;
 }
 
 /** What one frame of a sequence board draws from, worked out once for
  * every square. */
-interface SequenceScene<C> {
+interface SequenceScene {
   readonly dr: GameDrawing;
-  readonly board: FillBoard<C>;
+  readonly board: FillBoard;
   readonly f: SequenceFacts;
   readonly layout: SequenceLayout;
   readonly ts: number;
@@ -195,7 +195,7 @@ interface SequenceScene<C> {
   readonly thickness: number;
   readonly at: ArrayLike<number>;
   readonly offers: ReturnType<typeof lineOffers>;
-  readonly shown: ReturnType<typeof shownOn<C>>;
+  readonly shown: ReturnType<typeof shownOn>;
   /** Each square's part of the path (`pathThrough`). */
   readonly through: readonly (readonly Link[])[];
   /** The squares of two numbers in sequence that are not beside each other. */
@@ -269,19 +269,19 @@ function pathThrough(
 }
 
 /** The middle of square `c`, rounded to a pixel. */
-const middleOf = <C>({ layout }: SequenceScene<C>, c: number): Point => {
+const middleOf = ({ layout }: SequenceScene, c: number): Point => {
   const m = layout.center(c);
   return { x: Math.round(m.x), y: Math.round(m.y) };
 };
 
 /** The number on square `v`'s square, `null` where it is not placed once. */
-const singleAt = <C>({ at }: SequenceScene<C>, v: number): number | null =>
+const singleAt = ({ at }: SequenceScene, v: number): number | null =>
   at[v] >= 0 ? at[v] : null;
 
 /** What crosses the corner of square `c` toward (`sx`, `sy`), so that
  * each of the four squares round a corner leaves its pixel the same. */
-function cornerInk<C>(
-  { f, through }: SequenceScene<C>,
+function cornerInk(
+  { f, through }: SequenceScene,
   c: number,
   sx: number,
   sy: number,
@@ -306,8 +306,8 @@ function cornerInk<C>(
 
 /** Everything square `c` is drawn from, so that it is redrawn only when one
  * of them changes. */
-function squareKey<C>(
-  scene: SequenceScene<C>,
+function squareKey(
+  scene: SequenceScene,
   c: number,
   color: number,
   square: Shown,
@@ -353,7 +353,7 @@ interface SquareAt {
 }
 
 /** The square's ground, hatch and cut corners, inside its own clip. */
-function paintGround<C>(scene: SequenceScene<C>, sq: SquareAt, color: number): void {
+function paintGround(scene: SequenceScene, sq: SquareAt, color: number): void {
   const { dr, ts, layout, hinted, cut, f } = scene;
   const { c, center, corner } = sq;
   const { hex } = layout;
@@ -380,8 +380,8 @@ function paintGround<C>(scene: SequenceScene<C>, sq: SquareAt, color: number): v
 
 /** The ring round a square a step fills, under the number so that it never
  * covers one, with a route's line inside it. */
-function paintHintRing<C>(
-  scene: SequenceScene<C>,
+function paintHintRing(
+  scene: SequenceScene,
   sq: SquareAt,
   number: { readonly origin: Point; readonly options: DrawTextOptions },
   v: number,
@@ -425,7 +425,7 @@ function paintHintRing<C>(
 
 /** The grid line round the square, its corner pixels, and the links through
  * it over them, which a grid line would cut in two. */
-function paintLinks<C>(scene: SequenceScene<C>, sq: SquareAt): void {
+function paintLinks(scene: SequenceScene, sq: SquareAt): void {
   const { dr, ts, layout, cut, through, thickness, f } = scene;
   const { c, center, corner } = sq;
   const { hex } = layout;
@@ -460,8 +460,8 @@ function paintLinks<C>(scene: SequenceScene<C>, sq: SquareAt): void {
 
 /** The disc a number sits on along the path, the ring round an end offered
  * to an empty square, and the mark a keyboard line would make. */
-function paintDiscs<C>(
-  scene: SequenceScene<C>,
+function paintDiscs(
+  scene: SequenceScene,
   sq: SquareAt,
   color: number,
   v: number,
@@ -499,8 +499,8 @@ function paintDiscs<C>(
 /** The ink of number `v` on square `c`: a given's, an offer's (on the lit
  * lane it is where the drop lands, and a note's color sinks into the wash),
  * one placed twice, or the player's. */
-function numberInk<C>(
-  { board, at }: SequenceScene<C>,
+function numberInk(
+  { board, at }: SequenceScene,
   c: number,
   v: number,
   offered: boolean,
@@ -513,8 +513,8 @@ function numberInk<C>(
 
 /** A rim arrow and its number, or the square's number, struck through where
  * it is apart from the number before or after it. */
-function paintNumber<C>(
-  scene: SequenceScene<C>,
+function paintNumber(
+  scene: SequenceScene,
   sq: SquareAt,
   number: { readonly origin: Point; readonly options: DrawTextOptions },
   v: number,
@@ -551,7 +551,7 @@ function paintNumber<C>(
 
 /** A check's mistake, a step's outline and the keyboard cursor, over
  * everything else. */
-function paintOverlays<C>(scene: SequenceScene<C>, sq: SquareAt): void {
+function paintOverlays(scene: SequenceScene, sq: SquareAt): void {
   const { dr, ts, layout, wrong, hinted, cursor, cut, f } = scene;
   const { c, center, corner } = sq;
   if (wrong.has(c)) {
@@ -579,12 +579,7 @@ function paintOverlays<C>(scene: SequenceScene<C>, sq: SquareAt): void {
 
 /** Square `c`, painted whole inside its clip on ground `color`, showing
  * number `v`. */
-function paintSquare<C>(
-  scene: SequenceScene<C>,
-  c: number,
-  color: number,
-  v: number,
-): void {
+function paintSquare(scene: SequenceScene, c: number, color: number, v: number): void {
   const { dr, ts, layout, f, hinted, offers } = scene;
   const square = f.walls.has(c) || f.arrows.has(c) ? NOTHING : scene.shown(c);
   const center = middleOf(scene, c);
@@ -611,16 +606,16 @@ function paintSquare<C>(
 }
 
 /** What a frame's squares are painted from. */
-function sceneOf<C extends Clues<C>>(
+function sceneOf(
   dr: GameDrawing,
   ds: SequenceDrawState,
-  { state: board, ui, hint, mistakes }: FillFrame<C>,
+  { state: board, ui, hint, mistakes }: FillFrame,
   game: {
-    readonly module: FillRenderModule<C>;
-    readonly rules: ReturnType<typeof rulesOf<C>>;
-    readonly arrowKind: keyof C | null;
+    readonly module: FillRenderModule;
+    readonly rules: ReturnType<typeof rulesOf>;
+    readonly arrowKind: ClueKind | null;
   },
-): SequenceScene<C> {
+): SequenceScene {
   const { layout, diagonal, facts: f } = ds.sequence;
   const { w, h, values } = board;
   const ts = ds.tileSize;
@@ -648,9 +643,9 @@ function sceneOf<C extends Clues<C>>(
 /** Each square's ground this frame: the win flash runs the path, a square's
  * position its number; then the lane an arrow is dragged along, what is held,
  * and where a number may go. */
-function groundFor<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  { state: board, ui, flash }: FillFrame<C>,
+function groundFor(
+  module: FillRenderModule,
+  { state: board, ui, flash }: FillFrame,
   f: Sequence["facts"],
 ): (c: number, wall: boolean) => number {
   const { w, values } = board;
@@ -673,12 +668,10 @@ function groundFor<C extends Clues<C>>(
   };
 }
 
-export function sequenceRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-): SequenceRender<C> {
+export function sequenceRender(module: FillRenderModule): SequenceRender {
   const rules = rulesOf(module);
   const deal = module.deal;
-  const arrowKind = deal?.move?.to as keyof C | undefined;
+  const arrowKind = deal?.move?.to as ClueKind | undefined;
 
   const outlineFor = (
     sizes: Readonly<Record<string, number>>,
@@ -688,7 +681,7 @@ export function sequenceRender<C extends Clues<C>>(
   const offFor = (on: OutlineOn | null, w: number, h: number): Set<number> =>
     new Set(on === null ? [] : offOutline(on, w, h));
 
-  const facts = (b: FillBoard<C>, ts: number): Sequence => {
+  const facts = (b: FillBoard, ts: number): Sequence => {
     const f = sequenceFacts(module, b);
     const on = outlineFor(b.dealt as unknown as Record<string, number>, b.variations);
     const layout = layoutOf(on, f.off, b.w, b.h, ts);
@@ -705,7 +698,7 @@ export function sequenceRender<C extends Clues<C>>(
     };
   };
 
-  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame<C>): void => {
+  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
     const ds = base as SequenceDrawState;
     const f = ds.sequence.facts;
     const { w, h } = frame.state;

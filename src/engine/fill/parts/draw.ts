@@ -37,7 +37,7 @@ import { TileCache } from "../../render/tile-cache.ts";
 import { sweepRanks, WIN_LEAD, WIN_NONE } from "../../render/win-wave.ts";
 import type { Squares } from "../../solve/describe-runtime.ts";
 import { rulesOf } from "../answer.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import type { FillParams } from "../game-id.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
@@ -229,9 +229,9 @@ function borderErrors(
 /** Each square's tile word on frame `frame`: the values and notes of its two
  * parts, whether either is a mistake, lit by the win flash or selected, and
  * the note-taking corner and the preferences it shows. */
-function squareKeys<C>(
+function squareKeys(
   g: PartsGeometry,
-  { state: b, ui, flash, mistakes }: FillFrame<C>,
+  { state: b, ui, flash, mistakes }: FillFrame,
 ): Int32Array {
   const wh = g.w * g.h;
   // The win flash sweeps the parts, each lit whole, ranked by its label
@@ -291,10 +291,10 @@ function hintRoles(
 /** Where a board of parts lies on its squares, which its drawing and its
  * input both read: one board is drawn and pressed frame after frame, so a
  * board's geometry is made once, from its clues. */
-export function geometryOfParts<C extends Clues<C>>(
-  module: FillModule<C>,
+export function geometryOfParts(
+  module: FillModule,
   parts: PartsSpace,
-): (b: FillBoard<C>) => PartsGeometry {
+): (b: FillBoard) => PartsGeometry {
   const deal = module.deal;
   if (deal === undefined) throw new Error("parts: a board of parts is dealt");
   const made = new WeakMap<object, PartsGeometry>();
@@ -302,7 +302,7 @@ export function geometryOfParts<C extends Clues<C>>(
     const key = b.dealt as object;
     let got = made.get(key);
     if (got === undefined) {
-      const map = b.dealt[parts.of as keyof C] as unknown as Squares;
+      const map = b.dealt[parts.of] as unknown as Squares;
       // Upstream seeds the smoothing with the ID, which the board's clues
       // write again.
       got = partsGeometry(map, encodeDesc(module, deal, spaceOf(module, b), b.dealt));
@@ -338,23 +338,23 @@ interface PartsSquare {
 }
 
 /** What a redraw reads, made once a board of parts. */
-interface PartsContext<C extends Clues<C>> {
+interface PartsContext {
   readonly look: PartsLook;
   readonly rules: ReturnType<typeof rulesOf>;
-  readonly geometryOf: (b: FillBoard<C>) => PartsGeometry;
+  readonly geometryOf: (b: FillBoard) => PartsGeometry;
   /** Per draw state, the rings each square was last drawn with, which no
    * tile word holds: a ring reaches squares outside its part. */
   readonly drawnRings: WeakMap<FillDrawState, string[]>;
 }
 
-export function partsRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  look: FillLook<C>,
-  geometryOf: (b: FillBoard<C>) => PartsGeometry,
-): FillRender<C> {
+export function partsRender(
+  module: FillRenderModule,
+  look: FillLook,
+  geometryOf: (b: FillBoard) => PartsGeometry,
+): FillRender {
   const { play } = look;
   const pal = fillPalette(play, { numbered: false, walled: false, onEdges: false });
-  const c: PartsContext<C> = {
+  const c: PartsContext = {
     look: {
       pal,
       pictured: carriedLook(pal, (v) => {
@@ -383,11 +383,11 @@ export function partsRender<C extends Clues<C>>(
   };
 }
 
-function redrawParts<C extends Clues<C>>(
-  c: PartsContext<C>,
+function redrawParts(
+  c: PartsContext,
   dr: GameDrawing,
   ds: FillDrawState,
-  frame: FillFrame<C>,
+  frame: FillFrame,
 ): void {
   const { state: b, ui, hint } = frame;
   const g = c.geometryOf(b);

@@ -31,7 +31,7 @@ import {
 import type { Point } from "../../contract/types.ts";
 import { type Judging, judgeWalked } from "../../hint/move-judge.ts";
 import { type FactGraph, placeNotes } from "../../solve/fact-graph.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { ClueKind, FillBoard } from "../board.ts";
 import { ASKED_EDGE } from "../marks.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
@@ -207,15 +207,15 @@ function deductions(
  * derivation's last leg; one combining several is a journey of its own after
  * them.
  */
-function planSteps<C extends Clues<C>>(
-  module: TilingHintModule<C>,
-  board: FillBoard<C>,
+function planSteps(
+  module: TilingHintModule,
+  board: FillBoard,
   walk: TilingWalk,
   plan: readonly TilingFiring[],
 ): TilingStep[] {
   // The compiler holds a board that reasons to name its counts.
   const clue = module.play?.tiling?.autoRuleOut?.counts;
-  const list = board.dealt[clue as keyof C] as ClueList;
+  const list = board.dealt[clue as ClueKind] as ClueList;
   const clueAt = (face: number): number => list.valueAt[face] ?? -1;
   const voice = (module as unknown as TiledWords).voice<Point>({
     kind: ASKED_EDGE,
@@ -225,10 +225,10 @@ function planSteps<C extends Clues<C>>(
   });
   const speak = voice.sentence.bind(voice) as unknown as Speak;
   const pl = new Planner(
-    module as TilingHintModule<unknown>,
+    module as TilingHintModule,
     walk,
     speak,
-    board as FillBoard<unknown>,
+    board as FillBoard,
     clueAt,
   );
   const noteOf = (id: number): Note => {
@@ -338,7 +338,7 @@ function firingSteps(
 
 type ClueList = { readonly valueAt: ArrayLike<number> };
 
-export type TilingHintModule<C> = WalkedModule<C>;
+export type TilingHintModule = WalkedModule;
 
 /** Every line firing from the walk's board, until it is solved or the ladder
  * runs dry. */
@@ -349,10 +349,8 @@ function firings(walk: TilingWalk): TilingFiring[] {
 }
 
 /** A board's `Game.hint`, but for its marks and gesture. */
-export function tilingHint<C extends Clues<C>>(module: TilingHintModule<C>) {
-  const plan = (
-    board: FillBoard<C>,
-  ): HintResult<FillMove, TilingHighlights, string> => {
+export function tilingHint(module: TilingHintModule) {
+  const plan = (board: FillBoard): HintResult<FillMove, TilingHighlights, string> => {
     const walk = tilingWalk(module, board);
     const found = firings(walk);
     if (found.length === 0)
@@ -366,7 +364,7 @@ export function tilingHint<C extends Clues<C>>(module: TilingHintModule<C>) {
   /** What Check & save says of the last move: a line drawn or a corner noted.
    * A pair of edges marked alike or opposite is a relation, no fact a firing
    * makes, and is not judged. */
-  const judgeMove = (before: FillBoard<C>, after: FillBoard<C>): MoveVerdict | null =>
+  const judgeMove = (before: FillBoard, after: FillBoard): MoveVerdict | null =>
     judgeWalked(
       before,
       after,
@@ -387,7 +385,7 @@ export function tilingHint<C extends Clues<C>>(module: TilingHintModule<C>) {
   const keepTrack = (
     m: FillMove,
     step: HintStep<FillMove>,
-    board: FillBoard<C>,
+    board: FillBoard,
   ): HintTrackVerdict => {
     if ("type" in m || "type" in step.move) return "off";
     const want = step.move;
@@ -422,9 +420,9 @@ export function tilingHint<C extends Clues<C>>(module: TilingHintModule<C>) {
 
 /** A step shown for what is left of it, or `null` where nothing is: undo and
  * redo move the board under a shown step. */
-function refreshStep<C, H, R extends string>(
+function refreshStep<H, R extends string>(
   step: HintStep<FillMove, H, R>,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): HintStep<FillMove, H, R> | null {
   const want = step.move;
   if ("type" in want) return step;
@@ -441,10 +439,10 @@ function refreshStep<C, H, R extends string>(
 }
 
 /** {@link refreshStep} of a step that sets edges. */
-function refreshLines<C, H, R extends string>(
+function refreshLines<H, R extends string>(
   step: HintStep<FillMove, H, R>,
   want: Exclude<FillMove, { type: unknown }>,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): HintStep<FillMove, H, R> | null {
   const set = want.set ?? [];
   const left: number[] = [];
@@ -467,7 +465,7 @@ function refreshLines<C, H, R extends string>(
 
 /** Every rung a plan can speak: each technique that draws lines and says so,
  * and each step the planner words for the roles the description names. */
-function tilingRungs<C>(module: TilingHintModule<C>): readonly string[] {
+function tilingRungs(module: TilingHintModule): readonly string[] {
   const reasoning = module.play?.tiling?.reasoning ?? {};
   const roles = rolesOf(reasoning);
   const stated = Object.keys((module as unknown as TiledWords).STATED ?? {}).filter(

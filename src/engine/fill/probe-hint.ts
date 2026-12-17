@@ -23,7 +23,7 @@ import type { Point } from "../contract/types.ts";
 import { type Clauses, statedSentence } from "../hint/stated.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
-import { type Clues, type FillBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { offersCheck } from "./check.ts";
 import type { FillHintHooks, FiringFillHint } from "./hint.ts";
 import { applyMove, type FillMove } from "./notes.ts";
@@ -141,9 +141,9 @@ function searchSteps(
 
 /** The squares open on `board` that `values` gives a value to move to. An
  * open square that reads as its value already (`play.blank`) takes no move. */
-function openFound<C extends Clues<C>>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+function openFound(
+  module: SearchedFillModule,
+  board: FillBoard,
   values: Int16Array,
 ): Found[] {
   const blank = module.play?.blank ?? 0;
@@ -158,10 +158,10 @@ function openFound<C extends Clues<C>>(
 /** The steps that give each open square the value the revealed clues allow
  * it, none where the board shows them already, or `null` past the search's
  * budget. */
-function foundSteps<C extends Clues<C>>(
-  module: SearchedFillModule<C>,
+function foundSteps(
+  module: SearchedFillModule,
   says: ProbedSays,
-  board: FillBoard<C>,
+  board: FillBoard,
   grid: ArrayLike<number>,
 ): Step[] | null {
   const answers = searchedPositions(
@@ -191,10 +191,10 @@ function foundSteps<C extends Clues<C>>(
   return searchSteps(says, add, move);
 }
 
-export function probedHint<C extends Clues<C>>(
-  module: SearchedFillModule<C>,
-  ladder: FillHintHooks<C>,
-): FillHintHooks<C> {
+export function probedHint(
+  module: SearchedFillModule,
+  ladder: FillHintHooks,
+): FillHintHooks {
   const { probed, waitsAt } = module;
   if (probed === undefined || waitsAt === undefined)
     throw new Error("probed hint: the module probes nothing");
@@ -203,7 +203,7 @@ export function probedHint<C extends Clues<C>>(
   const top = module.tiers.length - 1;
 
   /** The squares settled, by the marks and the whole ladder. */
-  const settled = (board: FillBoard<C>): ArrayLike<number> => {
+  const settled = (board: FillBoard): ArrayLike<number> => {
     const { marks, ok, entries } = marksOf(module, board);
     if (ok) runLadder(marks, ladderTechniques(marks, entries, capsOf(module, top), {}));
     return marks.grid;
@@ -211,7 +211,7 @@ export function probedHint<C extends Clues<C>>(
 
   /** The first slot with nothing revealed whose clue the squares settled do
    * not give, or -1. */
-  const telling = (board: FillBoard<C>, grid: ArrayLike<number>): number => {
+  const telling = (board: FillBoard, grid: ArrayLike<number>): number => {
     const sp = spaceOf(module, board);
     const shown = probedList(probed, board);
     return sp.slots.findIndex(
@@ -224,7 +224,7 @@ export function probedHint<C extends Clues<C>>(
     );
   };
 
-  const found = (board: FillBoard<C>, grid: ArrayLike<number>): Step[] | null =>
+  const found = (board: FillBoard, grid: ArrayLike<number>): Step[] | null =>
     foundSteps(module, says, board, grid);
 
   /** The slot a probe move asks for. */

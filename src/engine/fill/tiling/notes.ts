@@ -197,11 +197,11 @@ export interface NoteDrag {
   dragged: boolean;
 }
 
-export interface NotesInput<C, D> {
+export interface NotesInput<D> {
   /** What `raw` does in the notes' own right, `"pass"` where the board's
    * verbs take it. */
   interpret(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -210,7 +210,7 @@ export interface NotesInput<C, D> {
 }
 
 /** The note `button` leaves of corner `a`, `null` where it changes nothing. */
-function corner<C>(b: FillBoard<C>, a: number, button: number): Edit | null {
+function corner(b: FillBoard, a: number, button: number): Edit | null {
   const was = b.corners?.[a] ?? 0;
   const next = b.corners === null ? null : nextCorner(was, button);
   return next === null || next === was ? null : { corner: [a, next] };
@@ -218,12 +218,7 @@ function corner<C>(b: FillBoard<C>, a: number, button: number): Edit | null {
 
 /** The note `button` leaves of the pair of edges `from` and `to`, `null` where
  * it changes nothing. */
-function pair<C>(
-  b: FillBoard<C>,
-  from: number,
-  to: number,
-  button: number,
-): Edit | null {
+function pair(b: FillBoard, from: number, to: number, button: number): Edit | null {
   if (b.pairs === null || from === to) return null;
   const key = pairKey(b.values.length, from, to);
   const was = b.pairs.get(key) ?? UNPAIRED;
@@ -231,14 +226,14 @@ function pair<C>(
   return next === null || next === was ? null : { pair: [key, next] };
 }
 
-export function notesInput<C, D extends { readonly tileSize: number }>(
-  spaceOfBoard: (b: FillBoard<C>) => GridSpace,
-): NotesInput<C, D> {
+export function notesInput<D extends { readonly tileSize: number }>(
+  spaceOfBoard: (b: FillBoard) => GridSpace,
+): NotesInput<D> {
   const edgeUnder = (g: Grid, ts: number, p: Point): number | null => {
     const at = tilingGridPoint(g, ts, p);
     return gridNearestEdge(g, at.x, at.y)?.index ?? null;
   };
-  const released = (b: FillBoard<C>, ds: D, drag: NoteDrag): Edit | null => {
+  const released = (b: FillBoard, ds: D, drag: NoteDrag): Edit | null => {
     const g = b.tiling as Grid;
     if (!drag.dragged) {
       const at = tilingGridPoint(g, ds.tileSize, drag.start);
@@ -252,11 +247,7 @@ export function notesInput<C, D extends { readonly tileSize: number }>(
   };
   /** Enter and Space at the cursor, or an erase key. A key that changes
    * nothing still shows the cursor. */
-  const keyed = (
-    b: FillBoard<C>,
-    ui: FillUi,
-    button: number,
-  ): Edit | UiUpdate | null => {
+  const keyed = (b: FillBoard, ui: FillUi, button: number): Edit | UiUpdate | null => {
     const cursor = tilingUi.of(ui).dotCursor;
     const shown = ui.cursor.visible ? null : UI_UPDATE;
     ui.cursor.visible = true;

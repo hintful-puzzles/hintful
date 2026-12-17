@@ -15,7 +15,7 @@ import {
 } from "../../render/draw.ts";
 import { drawRuledOutCross } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
-import { type Clues, type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
+import { type FillBoard, notesDealtFull, spaceOf } from "../board.ts";
 import { topValue } from "../domain.ts";
 import type { FillDrawState } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
@@ -64,8 +64,8 @@ import {
 } from "./tile-word.ts";
 
 /** What every tile of one frame is painted with. */
-interface TilePass<C extends Clues<C>> {
-  readonly cx: FillSetup<C>;
+interface TilePass {
+  readonly cx: FillSetup;
   readonly lay: CellLayout;
   readonly dr: GameDrawing;
   readonly ts: number;
@@ -93,7 +93,7 @@ interface TileCell {
 }
 
 /** One cell's tile, its spill painted over it in turn. */
-function drawTile<C extends Clues<C>>(pass: TilePass<C>, cell: TileCell): void {
+function drawTile(pass: TilePass, cell: TileCell): void {
   const { cx, lay, dr, ts, crossed, empty, glyph, lattice, places, labeled } = pass;
   const { at, t, struck, ringed, tied, joints, chain, spill } = cell;
   const { pal, typed, play } = cx;
@@ -169,8 +169,8 @@ function drawTile<C extends Clues<C>>(pass: TilePass<C>, cell: TileCell): void {
 
 /** What cell `at`'s layers paint from: its words `t`, its place on the canvas
  * and the piece `pieceOf` draws its value as. */
-function tileFrameOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function tileFrameOf(
+  cx: FillSetup,
   lay: CellLayout,
   cell: {
     readonly dr: GameDrawing;
@@ -234,8 +234,8 @@ function paintPieceLabel(frame: TileFrame, text: () => string): void {
  * wash the cursor, it washes the whole square, and the pencil says the mode.
  * Where each note is a block in a place of its own, the notes' triangle would
  * read as one more: the cursor there is a frame. */
-function cursorHighlight<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function cursorHighlight(
+  cx: FillSetup,
   frame: TileFrame,
   framed: boolean,
 ): ReturnType<typeof highlightOf> {
@@ -248,7 +248,7 @@ function cursorHighlight<C extends Clues<C>>(
  * it is the cell's own. A site's wash is a strong fill, which the ink on it is
  * paper against; the selection's own wash is not. */
 function alongInkOf(
-  pal: FillSetup<never>["pal"],
+  pal: FillSetup["pal"],
   lineWord: number,
   highlight: ReturnType<typeof highlightOf>,
 ): number | null {
@@ -259,10 +259,7 @@ function alongInkOf(
 
 /** What the ground of a board that opens its cells shows under cell value
  * `v`, or `null` on any other board. */
-function groundOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  v: number,
-): TileFrame["ground"] {
+function groundOf(cx: FillSetup, v: number): TileFrame["ground"] {
   if (cx.opening === null) return null;
   if (v === TRAPPED) return "trapped";
   return v === cx.opening.opens ? "open" : "covered";
@@ -272,8 +269,8 @@ function groundOf<C extends Clues<C>>(
  * would be, the strike a hint makes on a struck part, or the notes. The empty
  * square's note is its glyph, an X (upstream Salad's); a square's features
  * are its notes, drawn with its value. */
-function paintNoteLayer<C extends Clues<C>>(
-  pass: TilePass<C>,
+function paintNoteLayer(
+  pass: TilePass,
   frame: TileFrame,
   alongInk: number | null,
   pieceOf: Parameters<typeof paintNotes>[3]["pieceOf"],
@@ -300,11 +297,7 @@ function paintNoteLayer<C extends Clues<C>>(
 /** The cursor: the surface's highlight or its corners (`washesCursor`), a
  * frame where each note has a place, the edge's, and the key's; a board of
  * numbers adds a `?` where a key armed it. */
-function paintCursors<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  frame: TileFrame,
-  framed: boolean,
-): void {
+function paintCursors(cx: FillSetup, frame: TileFrame, framed: boolean): void {
   const { pal, typed } = cx;
   const { dr, ts, tx, ty, word, noteWord, part } = frame;
   if (word & CURSOR && word & ARMED && typed)
@@ -339,12 +332,12 @@ function paintCursors<C extends Clues<C>>(
 }
 
 /** Each tile that changed, with the raised values next door over it. */
-export function paintTiles<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function paintTiles(
+  cx: FillSetup,
   lay: CellLayout,
   dr: GameDrawing,
   ds: FillDrawState,
-  b: FillBoard<C>,
+  b: FillBoard,
   shown: {
     readonly tiles: readonly (TileWords | null)[];
     readonly raisedInto: (x: number, y: number) => readonly RaisedAt[];

@@ -91,7 +91,7 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       // its values are the player's notes.
       const answer =
         "turns" in (compiled["play"] as object)
-          ? turnedValues(compiled as unknown as FillModule<unknown>, done as never)
+          ? turnedValues(compiled as unknown as FillModule, done as never)
           : done.values;
       // The values the player enters: those the answer holds on open cells.
       const entered = [

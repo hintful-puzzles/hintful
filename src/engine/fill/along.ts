@@ -44,7 +44,7 @@ export const NONE_HELD = -1;
 const sitesBy = new WeakMap<object, Sites>();
 
 /** The sites of board `b`. */
-export function sitesOf<C>(module: FillModule<C>, b: FillBoard<C>): Sites {
+export function sitesOf(module: FillModule, b: FillBoard): Sites {
   const key = b.dealt as object;
   const got = sitesBy.get(key);
   if (got !== undefined) return got;
@@ -105,8 +105,8 @@ const readsAlong = (
 
 /** By record, the first site that reads it on the values of `b`, `-1`
  * where none does. */
-export function readSites<C>(
-  b: FillBoard<C>,
+export function readSites(
+  b: FillBoard,
   s: Sites,
   records: readonly ArrayLike<number>[],
 ): Int32Array {
@@ -120,8 +120,8 @@ export function readSites<C>(
  * with every value placed there, and read along no other site (`read`, by
  * record, `readSites`'s).
  */
-export function fitsAlong<C>(
-  b: FillBoard<C>,
+export function fitsAlong(
+  b: FillBoard,
   s: Sites,
   records: readonly ArrayLike<number>[],
   read: Int32Array,
@@ -143,8 +143,8 @@ export function fitsAlong<C>(
  * of: a site with none takes every record of its length, so it says nothing
  * of which the player meant; a tie goes `way`.
  */
-function siteFor<C>(
-  b: FillBoard<C>,
+function siteFor(
+  b: FillBoard,
   s: Sites,
   records: readonly ArrayLike<number>[],
   read: Int32Array,
@@ -163,11 +163,7 @@ function siteFor<C>(
 
 /** The edit writing `record` along site `site` of board `b`, `null` where
  * the site holds it already. */
-function writeAlong<C>(
-  b: FillBoard<C>,
-  site: Site,
-  record: ArrayLike<number>,
-): Edit | null {
+function writeAlong(b: FillBoard, site: Site, record: ArrayLike<number>): Edit | null {
   const set: number[] = [];
   site.cells.forEach((c, i) => {
     if (b.values[c] !== record[i]) set.push(c, record[i]);
@@ -177,40 +173,35 @@ function writeAlong<C>(
 
 /** Typing along a board's sites: what the board of numbers' input asks of
  * them, on boards of `module` with the list `kind`. */
-export interface AlongInput<C> {
+export interface AlongInput {
   /** A left press on open cell `c`: a held record dropped into a site
    * through it that takes it, the cell left selected; or, on the cell
    * already selected for typing where two sites cross, the way turned.
    * `null` where the press is the note-taking cell's, a held record put
    * down first. */
-  press(
-    b: FillBoard<C>,
-    ui: FillUi,
-    c: number,
-    repeat: boolean,
-  ): Edit | UiUpdate | null;
+  press(b: FillBoard, ui: FillUi, c: number, repeat: boolean): Edit | UiUpdate | null;
   /** The way snapped to the site through cell `c` the selection moved to,
    * going `way`. */
-  snap(b: FillBoard<C>, ui: FillUi, c: number, way?: Way): void;
+  snap(b: FillBoard, ui: FillUi, c: number, way?: Way): void;
   /** Where a value typed into cell `c` moves the selection, `null` where it
    * stays. */
-  next(b: FillBoard<C>, ui: FillUi, c: number): number | null;
+  next(b: FillBoard, ui: FillUi, c: number): number | null;
   /** Record `k` pressed on the list: written into a site through the cell
    * selected for typing that takes it, or else picked up, or put down where
    * it was held. */
-  take(b: FillBoard<C>, ui: FillUi, k: number): Edit | UiUpdate;
+  take(b: FillBoard, ui: FillUi, k: number): Edit | UiUpdate;
   /** Whether record `k` fits where `take` would write it: a site through
    * the cell selected for typing, or with none selected, any site. */
-  fits(b: FillBoard<C>, ui: FillUi, k: number): boolean;
+  fits(b: FillBoard, ui: FillUi, k: number): boolean;
 }
 
-export function alongInput<C>(module: FillModule<C>, kind: string): AlongInput<C> {
-  const recordsOf = (b: FillBoard<C>) => listRecords(b, kind);
+export function alongInput(module: FillModule, kind: string): AlongInput {
+  const recordsOf = (b: FillBoard) => listRecords(b, kind);
   /** The edit dropping record `k` into the site through cell `c` that takes
    * it, `null` where none does or the site holds it already. */
   /** Whether the cursor is on a cell selected for typing. */
   const typing = (ui: FillUi): boolean => ui.cursor.visible && ui.pencilMode !== true;
-  const drop = (b: FillBoard<C>, ui: FillUi, c: number, k: number): Edit | null => {
+  const drop = (b: FillBoard, ui: FillUi, c: number, k: number): Edit | null => {
     const s = sitesOf(module, b);
     const records = recordsOf(b);
     const at = siteFor(b, s, records, readSites(b, s, records), { c, k, ui });

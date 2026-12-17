@@ -36,12 +36,12 @@ const capitalized = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1
 
 /** The reference aid of the list `kind` of boards of `module`, played by
  * `along`. */
-export function recordPanel<C>(
-  module: FillModule<C> & Pick<CandidateFillModule<C>, "WORDS">,
+export function recordPanel(
+  module: FillModule & Pick<CandidateFillModule, "WORDS">,
   kind: string,
-  along: AlongInput<C>,
+  along: AlongInput,
   words: PanelWords,
-): ReferenceAid<FillBoard<C>, FillUi, Edit> {
+): ReferenceAid<FillBoard, FillUi, Edit> {
   const rules = rulesOf(module);
   const holds =
     module.recordHolds ??
@@ -52,7 +52,7 @@ export function recordPanel<C>(
   const { record, site } = words;
   const typing = (ui: FillUi): boolean => ui.cursor.visible && ui.pencilMode !== true;
 
-  function model(b: FillBoard<C>, ui: FillUi): ReferenceModel {
+  function model(b: FillBoard, ui: FillUi): ReferenceModel {
     const sp = spaceOf(module, b);
     const glyphs = boardGlyphs(module, sp, b.dealt);
     const member = module.WORDS?.value ?? glyphs.noun;

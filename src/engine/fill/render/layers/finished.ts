@@ -4,8 +4,8 @@
  * (`play.closed`), with no rule broken in it. */
 
 import { wallGroups } from "../../../solve/described-rules.ts";
+import type { ClueKind } from "../../board.ts";
 import {
-  type Clues,
   type FillBoard,
   type FillModule,
   listOf,
@@ -24,10 +24,7 @@ const finishedBoards = new WeakMap<object, Uint8Array>();
  * undecided, so a wall it shares with a group in error is no break of its
  * own, as a clue on a square outside it is none.
  */
-export function finishedOf<C extends Clues<C>>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-): Uint8Array | null {
+export function finishedOf(module: FillModule, b: FillBoard): Uint8Array | null {
   const { oneRegion, finishedCell } = module;
   if (finishedCell !== undefined) {
     let read = finishedBoards.get(b);
@@ -59,11 +56,8 @@ export function finishedOf<C extends Clues<C>>(
  * dark clue at a center, one of a value past its kind's least (upstream
  * Galaxies' black dot); `null` where the board has no such kind.
  */
-export function darkOf<C extends Clues<C>>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-): Uint8Array | null {
-  const kinds = kindsAt("centers", module.deal) as (keyof C & string)[];
+export function darkOf(module: FillModule, b: FillBoard): Uint8Array | null {
+  const kinds = kindsAt("centers", module.deal) as ClueKind[];
   const finished = kinds.length === 0 ? null : finishedOf(module, b);
   const wall = module.play?.primary;
   if (finished === null || wall === undefined) return null;

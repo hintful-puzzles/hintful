@@ -106,7 +106,7 @@ describe("an answer divided into rectangles, a number in each", () => {
         expect(got.verdict, `${w}x${h}e${e} ${seed}`).toBe("solved");
         expect(encodeAnswer(got.values)).toBe(aux);
         const regions = partsOf(framing.deal.sample as WallsSample, sp, got.values);
-        const { at, v } = board.dealt.number;
+        const { at, v } = (board.dealt as framing.Dealt).number;
         for (const cells of regions) {
           expect(isRectangle(cells, w)).toBe(true);
           const held = [...at.keys()].filter((q) => cells.includes(at[q]));
@@ -201,7 +201,13 @@ describe("an Unreasonable board, its numbers moved while there is another answer
       );
       if (searchBoard(framing, cx.board(drawn)).kind !== "several") continue;
       several++;
-      const got = oneInMended(cx, framing.oneIn, framing.besideKinds, g, drawn);
+      const got = oneInMended(
+        cx,
+        framing.oneIn,
+        framing.besideKinds,
+        g,
+        drawn,
+      ) as framing.Dealt | null;
       if (got === null) continue;
       mended++;
       const found = searchBoard(framing, cx.board(got));
@@ -253,13 +259,13 @@ describe("an Unreasonable board, its numbers moved while there is another answer
           sp.cells.length,
         ),
       };
-      const got = oneInMended<Marked>(
-        cx as unknown as DealContext<Marked>,
+      const got = oneInMended(
+        cx as unknown as DealContext,
         framing.oneIn,
         { mark },
         g,
         marked,
-      );
+      ) as Marked | null;
       if (got === null) continue;
       mended++;
       expect(Array.from(got.number.at)).not.toEqual(at);
@@ -298,7 +304,7 @@ describe("a Framed board: a shape beside each number, sizes hidden to ?", () => 
       for (const seed of ["a", "b", "c"]) {
         const p = framed(w, h, diff);
         const { board, aux, sp } = dealt(p, `f${w}x${h}d${diff}${seed}`);
-        const { number, shape } = board.dealt;
+        const { number, shape } = board.dealt as framing.Dealt;
         if (diff === framing.TIER.easy) {
           const got = solveBoard(framing, board, diff);
           expect(got.verdict, `${w}x${h} ${seed}`).toBe("solved");
@@ -331,8 +337,8 @@ describe("a Framed board: a shape beside each number, sizes hidden to ?", () => 
 
   it("deals a Plain board no shape and no ?", () => {
     const { board } = dealt(params(7, 7), "plain");
-    expect(board.dealt.shape.at).toHaveLength(0);
-    expect(Array.from(board.dealt.number.v)).not.toContain(0);
+    expect((board.dealt as framing.Dealt).shape.at).toHaveLength(0);
+    expect(Array.from((board.dealt as framing.Dealt).number.v)).not.toContain(0);
   });
 
   it("writes a shape as its letter, its size after it unless it is ?, and a bare ? as A", () => {
@@ -388,7 +394,7 @@ describe("a Framed board: a shape beside each number, sizes hidden to ?", () => 
  * tile size `TS`, by its four lines, as its width and height; `null`
  * where none is. */
 const TS = 48;
-function drawnBoard(board: FillBoard<framing.Dealt>, play: FillPlay = framing.play) {
+function drawnBoard(board: FillBoard, play: FillPlay = framing.play) {
   const render = fillRender(framing, { play, lineClues: [] }, (b) => b);
   const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
   const ds = render.newDrawState(board, TS);
@@ -475,7 +481,7 @@ describe("a colored clue: its square and its finished rectangle wear its fill", 
     const p = params(7, 7);
     const { desc } = dealt(p, "tinted");
     const plain = drawnBoard(game.newState(p, desc));
-    const { number } = plain.board.dealt;
+    const { number } = plain.board.dealt as framing.Dealt;
     const at = (c: number) => [c % 7, Math.floor(c / 7)] as const;
     const empty = [...Array(49).keys()].filter((c) => number.valueAt[c] < 0);
     const ground = plain.surfaceAt(...at(empty[0]));
@@ -558,7 +564,7 @@ describe("a step that decides a rectangle whole rings it, not its edges", () => 
 /** The edit that walls the box of squares `(x0, y0)` to `(x1, y1)`, both
  * inclusive, round and sets each edge inside it to `inside`. */
 function boxEdit(
-  b: FillBoard<framing.Dealt>,
+  b: FillBoard,
   [x0, y0, x1, y1]: readonly [number, number, number, number],
   inside: number,
 ): Edit {
@@ -589,7 +595,7 @@ function claimedBoard() {
   if (!solved.ok) throw new Error("no answer");
   const answer = game.executeMove(board, solved.move).values;
   const sp = spaceOf(framing, board);
-  const { number } = board.dealt;
+  const { number } = board.dealt as framing.Dealt;
   const groups = [...wallGroups(answer, sp, 1).cells.values()];
   for (const q of number.at) {
     const R = groups.find((G) => G.includes(q)) as number[];
@@ -630,7 +636,7 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     // Every wall round it is read as none: no square across is claimed.
     const ruled = ruledValues(framing, b);
     for (const e of sp.edges) if (b.values[e] === 1) expect(ruled[e], `${e}`).toBe(0);
-    expect(framing.violations(ruled, sp, b.dealt)).toEqual([]);
+    expect(framing.violations(ruled, sp, b.dealt as framing.Dealt)).toEqual([]);
     // Inside its number's rectangle, it is no mistake, and the hint goes on
     // from it.
     expect(game.mistakes?.find?.(b)).toEqual([]);
@@ -710,7 +716,7 @@ describe("a claim: a group walled round a number, open inside, its walls none un
         u < 7 &&
         v < 7 &&
         !R.includes(v * 7 + u) &&
-        board.dealt.number.valueAt[v * 7 + u] < 0,
+        (board.dealt as framing.Dealt).number.valueAt[v * 7 + u] < 0,
     );
     if (out === undefined) throw new Error("no square outside beside the number");
     const box = [
@@ -817,7 +823,7 @@ describe("a claim: a group walled round a number, open inside, its walls none un
 describe("a part claimed by a drag", () => {
   /** The pixel at `(x, y)` tiles from the top left of board `b`, drawn at
    * tile size `TS`. */
-  const at = (b: FillBoard<framing.Dealt>, x: number, y: number) => {
+  const at = (b: FillBoard, x: number, y: number) => {
     const o = fillRender(
       framing,
       { play: framing.play, lineClues: [] },
@@ -829,7 +835,7 @@ describe("a part claimed by a drag", () => {
    * there, makes on board `b`, and the size the status line said on the
    * way. */
   function dragged(
-    b: FillBoard<framing.Dealt>,
+    b: FillBoard,
     from: readonly [number, number],
     to: readonly [number, number],
     button: "left" | "right" = "left",
@@ -847,7 +853,7 @@ describe("a part claimed by a drag", () => {
     return { made, size, ui };
   }
   /** Board `b` after move `m`, which must be an edit. */
-  const played = (b: FillBoard<framing.Dealt>, m: unknown) => {
+  const played = (b: FillBoard, m: unknown) => {
     if (m === null || typeof m !== "object") throw new Error(`no move: ${String(m)}`);
     return game.executeMove(b, m as Edit);
   };
@@ -869,7 +875,7 @@ describe("a part claimed by a drag", () => {
   it("draws the board as the drag would leave it while the drag is under way", () => {
     const { board, box } = claimedBoard();
     const [x0, y0, x1, y1] = box;
-    const frame = (b: FillBoard<framing.Dealt>, ui: FillUi) => {
+    const frame = (b: FillBoard, ui: FillUi) => {
       const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
       const ds = game.newDrawState(b, TS);
       game.redraw(dr, ds, {

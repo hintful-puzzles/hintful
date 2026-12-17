@@ -42,9 +42,15 @@ new mode becomes one directory and one registration, and no longer edits
 - **The position registry mirrors the fill one**, so both engines read the
   same way. A planner's record holds its hint, and its input, drawing and
   deal hooks where it has them.
-- **`ClueKind` is a branded string, read from the compiled module.** The
-  clue record's type becomes `Readonly<Record<ClueKind, ClueList>>`, and
-  the `as keyof C` casts are deleted, not moved.
+- **The generic `C` goes, and `ClueKind` names a key of one `Clues`
+  record.** `C` was threaded through every signature only so that a kind
+  string could index the clue record, which the casts then did anyway.
+  `ClueKind` is an alias of `string` and not a brand: the kinds are
+  literals in the compiled modules' `play` and `deal`, so a brand would
+  put a cast on every one of them. A compiled `Dealt` is a type alias, so
+  that it is a record, and the module's functions of it are methods, so that
+  one taking its own `Dealt` is assignable. A test that reads a clue by name
+  casts `dealt` to its fixture's `Dealt`.
 - **Rename only where the new name says more.** `fill/` and `position/`
   may stay if `docs/engine-catalog.md` states the boundary. Recording that
   decision is part of the work.

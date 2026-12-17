@@ -7,7 +7,7 @@
 
 import type { Game, GamePref, GesturePlay } from "../contract/game.ts";
 import type { AnswerReading } from "./answer.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import type { BornModule, FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { kindsAt } from "./game-id.ts";
@@ -18,23 +18,23 @@ import type { FillUi } from "./play.ts";
 import type { FillDrawState, FillLook, FillRender } from "./render.ts";
 
 /** What `fillGame` hands the mode that builds a board. */
-export interface ModeContext<C extends Clues<C> & object> {
+export interface ModeContext {
   readonly id: string;
-  readonly module: BornModule<C>;
-  readonly look: FillLook<C>;
-  readonly reading: AnswerReading<C>;
+  readonly module: BornModule;
+  readonly look: FillLook;
+  readonly reading: AnswerReading;
   /** The hint of the ladder alone, which a board with no walk of its own
    * gives, and whose tracking a gesture may read. */
-  readonly ladderHint: FillHintHooks<C>;
+  readonly ladderHint: FillHintHooks;
   /** A grid render as the game draws it: under the row being written, on a
    * board probed by rows. A mode drawn on the grid builds its input against
    * what this returns. */
-  decorate(grid: FillRender<C>): FillRender<C>;
+  decorate(grid: FillRender): FillRender;
 }
 
-type FillGameOf<C> = Game<
+type FillGameOf = Game<
   FillParams,
-  FillBoard<C>,
+  FillBoard,
   FillMove,
   FillUi,
   FillDrawState,
@@ -45,17 +45,17 @@ type FillGameOf<C> = Game<
 
 /** The hooks of the game contract that are a mode's input, spread into the
  * game. */
-export type ModeInputs<C> = Pick<
-  FillGameOf<C>,
+export type ModeInputs = Pick<
+  FillGameOf,
   "interpretMove" | "input" | "statusbarText" | "uiCodec" | "hover"
 > & {
-  readonly targetVerbs?: FillGameOf<C>["targetVerbs"];
+  readonly targetVerbs?: FillGameOf["targetVerbs"];
 };
 
 /** A mode, built for one game. */
-export interface ModeBoard<C extends Clues<C> & object> {
-  readonly render: FillRender<C>;
-  readonly inputs: ModeInputs<C>;
+export interface ModeBoard {
+  readonly render: FillRender;
+  readonly inputs: ModeInputs;
   /** The preferences that are the mode's own, offered before every board's
    * (`prefs.ts`). */
   readonly prefs?: readonly GamePref<FillUi>[];
@@ -63,24 +63,18 @@ export interface ModeBoard<C extends Clues<C> & object> {
   newUi?(): FillUi;
   /** Puts what the mode keeps in a new `Ui` of `b`, and takes out what it
    * keeps none of. */
-  start?(ui: FillUi, b: FillBoard<C>): void;
+  start?(ui: FillUi, b: FillBoard): void;
   /** What a change of board ends of the mode's own, beside what it ends on
    * every board (`changed.ts`). */
   changed?(ui: FillUi): void;
   /** The mode's whole `changedState`, in place of every board's. */
-  changedState?(ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>): void;
+  changedState?(ui: FillUi, old: FillBoard | null, b: FillBoard): void;
   /** The gesture that makes a hint's step. */
-  gesture: GesturePlay<
-    FillBoard<C>,
-    FillMove,
-    FillUi,
-    FillDrawState,
-    FillHint
-  >["gesture"];
+  gesture: GesturePlay<FillBoard, FillMove, FillUi, FillDrawState, FillHint>["gesture"];
   /** The mode's own hint, in place of the ladder's or the notes' walk. */
-  readonly hint?: Omit<NonNullable<FillGame<C>["hint"]>, "marks" | "play">;
-  revealOne?(b: FillBoard<C>, solved: FillBoard<C>): FillMove | null;
-  animLength?(a: FillBoard<C>, b: FillBoard<C>): number;
+  readonly hint?: Omit<NonNullable<FillGame["hint"]>, "marks" | "play">;
+  revealOne?(b: FillBoard, solved: FillBoard): FillMove | null;
+  animLength?(a: FillBoard, b: FillBoard): number;
   /** Whether the board has no text copy, its pieces being no characters. */
   readonly noTextCopy?: true;
   /** Whether a rule's callout marks a square by its index, as the mode's hint
@@ -89,11 +83,11 @@ export interface ModeBoard<C extends Clues<C> & object> {
   /** Whether the status line counts the numbers of the clue kinds `numbered`
    * not yet done with, where that is not whether any of them is at a cell. */
   countsNumbers?(numbered: readonly string[]): boolean;
-  readonly keysActAt?: NonNullable<FillGameOf<C>["input"]>["keysActAt"];
+  readonly keysActAt?: NonNullable<FillGameOf["input"]>["keysActAt"];
   /** Where typing goes along a list's sites, and the clues the player marks
    * done: a typed board's (`numbers.ts`). */
-  readonly along?: NumberInput<C, FillDrawState>["along"];
-  readonly done?: NumberInput<C, FillDrawState>["done"];
+  readonly along?: NumberInput<FillDrawState>["along"];
+  readonly done?: NumberInput<FillDrawState>["done"];
 }
 
 /** A fill mode. */
@@ -101,18 +95,18 @@ export interface FillMode {
   readonly name: string;
   /** Whether a board of this compiled module is the mode's. Read in the
    * order of `FILL_MODES`, the first that says so taking the board. */
-  claims<C extends Clues<C> & object>(module: BornModule<C>): boolean;
-  build<C extends Clues<C> & object>(cx: ModeContext<C>): ModeBoard<C>;
+  claims(module: BornModule): boolean;
+  build(cx: ModeContext): ModeBoard;
 }
 
 /** Whether `module` has a clue kind of `numbered` at its cells. */
-export const numberedAtCells = <C extends Clues<C> & object>(
-  module: BornModule<C>,
+export const numberedAtCells = (
+  module: BornModule,
   numbered: readonly string[],
 ): boolean => numbered.some((k) => module.clueCells?.[k] !== undefined);
 
 /** Whether `module` has a clue kind at its tiling's faces. */
-export const numberedAtFaces = (deal: BornModule<object>["deal"]): boolean =>
+export const numberedAtFaces = (deal: BornModule["deal"]): boolean =>
   deal?.tiling !== undefined && kindsAt("faces", deal).length > 0;
 
 /** A new `Ui`'s cursor and drag on an answer on the edges, for a mode that

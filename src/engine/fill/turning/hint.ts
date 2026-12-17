@@ -348,12 +348,12 @@ const sayer = (speak: StepVoice<Steps, Marked>) => ({
 // --- the reasons -------------------------------------------------------------
 
 /** The known sides some turnings contradict, by where each is known from. */
-class Cited<C> {
+class Cited {
   private readonly walls = new Set<string>();
   private readonly notes = new Set<number>();
   private readonly locks = new Set<number>();
 
-  constructor(private readonly f: Facts<C>) {}
+  constructor(private readonly f: Facts) {}
 
   cite(s: Side): void {
     const src = this.f.from(s.at, s.dir);
@@ -372,8 +372,8 @@ class Cited<C> {
 /** A neighbor of square `at` that a turning would strand, with the reasons
  * each of its own ways is ruled out: a loop's squares go to `stripe`, and the
  * sides it shares with `at` are the sentence's "it", so are not cited. */
-function strandedBy<C>(
-  f: Facts<C>,
+function strandedBy(
+  f: Facts,
   at: number,
   why: Extract<Step["because"][number]["why"], { kind: "neighbor" }>,
   stripe: (t: number) => void,
@@ -392,7 +392,7 @@ function strandedBy<C>(
 
 /** The reasons `step` cites, as its sentence names them. Read before the step
  * is recorded, so each side's source is the one the board shows now. */
-function premisesOf<C>(f: Facts<C>, step: Step): Premises {
+function premisesOf(f: Facts, step: Step): Premises {
   const own = new Cited(f);
   const stranded: Stranded[] = [];
   const trapping: number[] = [];
@@ -453,8 +453,8 @@ function premisesOf<C>(f: Facts<C>, step: Step): Premises {
  * `reasons.ts` does not rule out so is refused: the words would not be why
  * the step holds.
  */
-function stepOf<C>(
-  f: Facts<C>,
+function stepOf(
+  f: Facts,
   fired: Fired,
   id: string,
   rung: Rung,
@@ -502,8 +502,8 @@ const turnTo = (from: number, to: number): number =>
 
 /** What a turning hint's steps are told into: the facts, the voice, the
  * squares as the steps so far leave them, and the steps. */
-interface Telling<C> {
-  readonly f: Facts<C>;
+interface Telling {
+  readonly f: Facts;
   readonly say: ReturnType<typeof sayer>;
   readonly tiles: Uint8Array;
   readonly steps: HintStep<FillMove, TurnedHighlights, string>[];
@@ -511,11 +511,7 @@ interface Telling<C> {
 
 /** Tells `step` as rung `id`'s: a note placed, or a square turned where it
  * shows another way and then locked. */
-function tellStep<C>(
-  { f, say, tiles, steps }: Telling<C>,
-  step: Step,
-  id: string,
-): void {
+function tellStep({ f, say, tiles, steps }: Telling, step: Step, id: string): void {
   const push = (
     move: Edit,
     words: Sentence,
@@ -584,7 +580,7 @@ function firingReads(g: ReturnType<typeof geometryOfBoard>, taken: Taken): numbe
 /** A square whose every side its neighbors settled gives the ladder nothing
  * to place, so it is locked here, as the one way its known sides fit, under
  * the reason `settled`. */
-function settledLocker<C>(telling: Telling<C>, settled: string): (c: number) => void {
+function settledLocker(telling: Telling, settled: string): (c: number) => void {
   const { f } = telling;
   return (c) => {
     if (f.locked[c] || DIRECTIONS.some((d) => f.get(c, d) === 0)) return;
@@ -603,8 +599,8 @@ function settledLocker<C>(telling: Telling<C>, settled: string): (c: number) => 
 
 /** Tells firing `taken` as its step. The walk returns with the firing's sides
  * on the marks; its sentence finds them open. */
-function tellFiring<C>(
-  telling: Telling<C>,
+function tellFiring(
+  telling: Telling,
   taken: Taken,
   rungFor: (id: string) => Rung,
 ): void {
@@ -619,7 +615,7 @@ function tellFiring<C>(
   );
 }
 
-export function turningHint<C>(module: LadderedFillModule<C>) {
+export function turningHint(module: LadderedFillModule) {
   const reasons = module.play?.turns?.reasons;
   if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
   const rungOf = new Map<string, Rung>(
@@ -648,13 +644,13 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
 
   /** The marks read off the player's walls, notes and locks, which a judged
    * move's facts are the difference of. */
-  const shownMarks = (board: FillBoard<C>) =>
+  const shownMarks = (board: FillBoard) =>
     marksOf(module, { ...board, values: recordedValues(module, board) });
 
   /** The hint's steps from `board`, aimed at a judged move's facts with
    * `judging`. */
   function stepsFrom(
-    board: FillBoard<C>,
+    board: FillBoard,
     judging?: Judging,
   ): HintStep<FillMove, TurnedHighlights, string>[] {
     const { marks: m, entries: ladder } = shownMarks(board);
@@ -671,7 +667,7 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
     // The squares as the steps so far leave them turned and locked.
     const tiles = Uint8Array.from(turnedOf(board).tiles);
     const steps: HintStep<FillMove, TurnedHighlights, string>[] = [];
-    const telling: Telling<C> = { f, say, tiles, steps };
+    const telling: Telling = { f, say, tiles, steps };
     const lockIfSettled = settledLocker(telling, settled);
     for (let c = 0; c < f.area; c++) lockIfSettled(c);
     while (!judging?.done(m)) {
@@ -691,7 +687,7 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
   return {
     rungs: module.ladder.map((e) => e.id),
 
-    plan(board: FillBoard<C>): HintResult<FillMove, TurnedHighlights, string> {
+    plan(board: FillBoard): HintResult<FillMove, TurnedHighlights, string> {
       const steps = stepsFrom(board);
       return steps.length === 0
         ? { ok: false, error: DEDUCTION_EXHAUSTED }
@@ -700,7 +696,7 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
 
     /** What Check & save says of the last move: a lock or a note the player
      * made. */
-    judgeMove: (before: FillBoard<C>, after: FillBoard<C>): MoveVerdict | null =>
+    judgeMove: (before: FillBoard, after: FillBoard): MoveVerdict | null =>
       judgeWalked(
         before,
         after,
@@ -720,10 +716,10 @@ export function turningHint<C>(module: LadderedFillModule<C>) {
  * turned some other way (the step then asks for the rest of the turn); a
  * lock when the square is locked showing it. Anything else drops the plan.
  */
-function turnTrack<C>(
+function turnTrack(
   m: FillMove,
   step: HintStep<FillMove, TurnedHighlights>,
-  board: FillBoard<C>,
+  board: FillBoard,
 ): HintTrackVerdict {
   const h = step.highlights;
   if (!h || "type" in m) return "off";

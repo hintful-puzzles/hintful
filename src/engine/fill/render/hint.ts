@@ -19,7 +19,8 @@ import {
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import type { ClueKind } from "../board.ts";
+import { type FillBoard, spaceOf } from "../board.ts";
 import {
   elementAtPoint,
   pointOfElement,
@@ -89,17 +90,17 @@ export interface HintPass {
 
 /** Whether value `v` is drawn as a piece: the player draws pictures, or it is
  * a value only the deal places, a piece whatever the preference. */
-const isPiece = <C extends Clues<C>>(cx: FillSetup<C>, v: number, pictured: boolean) =>
+const isPiece = (cx: FillSetup, v: number, pictured: boolean) =>
   pictured || (cx.typed && cx.play.given?.[v] !== undefined);
 
 /** The text cell `(x, y)` shows, for a hint's ring to keep inside it: on a
  * board of numbers its numeral, or its notes; else the number written on
  * it. Drawn as pictures (`pictured`), a value and a note are pieces, which
  * the ring goes round the cell over, as it does any piece. */
-function cellText<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function cellText(
+  cx: FillSetup,
   lay: CellLayout,
-  b: FillBoard<C>,
+  b: FillBoard,
   ds: FillDrawState,
   [x, y]: readonly [number, number],
   pictured: boolean,
@@ -173,9 +174,9 @@ function cellText<C extends Clues<C>>(
  * decided is still ringed edge by edge. Each with its squares and the edges
  * it takes.
  */
-function decidedRectangles<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function decidedRectangles(
+  cx: FillSetup,
+  b: FillBoard,
   asked: readonly AskedEdge[],
 ): { cells: MarkCell[]; edges: AskedEdge[] }[] {
   const { primary: wall, secondary: none } = cx.play;
@@ -296,8 +297,8 @@ function stripedLineOf(stripes: readonly MarkCell[], w: number, h: number): numb
 
 /** The notes the step strikes, where the board keeps notes, and those it
  * rings, where it rings them. */
-function markNotes<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function markNotes(
+  cx: FillSetup,
   ds: FillDrawState,
   marks: ReturnType<typeof stepMarks>,
   w: number,
@@ -317,10 +318,10 @@ function markNotes<C extends Clues<C>>(
 
 /** The numbers a step reasons from, `named`, circled in `hintWord`, and the
  * block each counts outlined whole. */
-function markNamedNumbers<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function markNamedNumbers(
+  cx: FillSetup,
   lay: CellLayout,
-  state: FillBoard<C>,
+  state: FillBoard,
   named: readonly MarkCell[],
   hintWord: Int32Array,
 ): void {
@@ -328,7 +329,7 @@ function markNamedNumbers<C extends Clues<C>>(
   const sp = spaceOf(cx.module, state);
   for (const c of named) {
     const at = c.y * w + c.x;
-    const { kind } = cx.numberAt(state, at) as { kind: keyof C & string };
+    const { kind } = cx.numberAt(state, at) as { kind: ClueKind };
     hintWord[at] |= HINT_NUMBER;
     // On an answer on the edges a number counts edges, not cells: the
     // circle round it is all its mark.
@@ -350,9 +351,9 @@ function markNamedNumbers<C extends Clues<C>>(
 /** The edges and the clues at centers a step reasons from, drawn in the
  * outline's color, the line on its tiles and the halo after them; on a board
  * of ties (`tying`) its sides are ties, drawn apart. */
-function markOutlinedSides<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  state: FillBoard<C>,
+function markOutlinedSides(
+  cx: FillSetup,
+  state: FillBoard,
   marks: ReturnType<typeof stepMarks>,
   tying: boolean,
   hintWord: Int32Array,
@@ -413,15 +414,11 @@ function markRungLinks(
 
 /** How a step's marks `marks` are drawn over the cells: its rings round
  * `targets`, those of one rectangle of `regions` joined. */
-function hintMarkStyle<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function hintMarkStyle(
+  cx: FillSetup,
   lay: CellLayout,
   ds: FillDrawState,
-  {
-    state,
-    ui,
-    shown,
-  }: { state: FillBoard<C>; ui: FillFrame<C>["ui"]; shown: FillBoard<C> },
+  { state, ui, shown }: { state: FillBoard; ui: FillFrame["ui"]; shown: FillBoard },
   step: {
     marks: ReturnType<typeof stepMarks>;
     targets: readonly MarkCell[];
@@ -458,12 +455,12 @@ function hintMarkStyle<C extends Clues<C>>(
 
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
-export function hintPass<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function hintPass(
+  cx: FillSetup,
   lay: CellLayout,
   ds: FillDrawState,
-  { state, hint, deadEnd, ui }: FillFrame<C>,
-  shown: FillBoard<C>,
+  { state, hint, deadEnd, ui }: FillFrame,
+  shown: FillBoard,
 ): HintPass {
   const { clueCells, linkClues } = cx;
   const { w, h } = state;

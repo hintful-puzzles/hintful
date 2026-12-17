@@ -15,7 +15,7 @@ import {
   sitesOf,
   siteThrough,
 } from "../../along.ts";
-import type { Clues, FillBoard } from "../../board.ts";
+import type { FillBoard } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import { listRecords } from "../../record-list.ts";
 import type { FillSetup } from "../setup.ts";
@@ -27,9 +27,9 @@ export interface AlongWords {
   readonly preview: Int32Array;
 }
 
-export function alongOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+export function alongOf(
+  cx: FillSetup,
+  b: FillBoard,
   ui: FillUi,
   hinted: boolean,
 ): AlongWords {

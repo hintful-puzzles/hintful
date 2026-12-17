@@ -24,13 +24,7 @@ import {
   lineDrawing,
   OPEN,
 } from "../../mechanics/line-drawing.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  spaceOf,
-  takesAt,
-} from "../board.ts";
+import { type FillBoard, type FillModule, spaceOf, takesAt } from "../board.ts";
 import { applyEdit, type Edit } from "../edit.ts";
 import { numberedLines } from "../numbered.ts";
 import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "../play.ts";
@@ -40,35 +34,35 @@ interface Tiled {
   readonly tileSize: number;
 }
 
-export interface TraceInput<C, D> {
+export interface TraceInput<D> {
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | UiUpdate | null;
   /** The board as the line being drawn would leave it, for the renderer. */
-  previewed(board: FillBoard<C>, ui: FillUi): FillBoard<C>;
+  previewed(board: FillBoard, ui: FillUi): FillBoard;
   /** The clicks that make a hint step's edges. */
-  gesture(board: FillBoard<C>, ds: D, move: Edit): readonly PointerAction[];
+  gesture(board: FillBoard, ds: D, move: Edit): readonly PointerAction[];
   /** The right button's drag, which crosses every edge it passes. */
-  readonly crossDrag: LineDrawing<FillBoard<C>, FillUi, D, Edit>["crossDrag"];
+  readonly crossDrag: LineDrawing<FillBoard, FillUi, D, Edit>["crossDrag"];
 }
 
 /** The input `play` declares, on a board drawn `origin(tileSize, board)`
  * pixels in from the top and left of the canvas. */
-export function traceInput<C extends Clues<C>, D extends Tiled>(
-  module: FillModule<C>,
+export function traceInput<D extends Tiled>(
+  module: FillModule,
   play: FillPlay,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
-): TraceInput<C, D> {
+  origin: (tileSize: number, board: FillBoard) => number,
+): TraceInput<D> {
   const { trace, primary, secondary } = play;
   if (trace === undefined || primary === undefined || secondary === undefined)
     throw new Error("play: lines are drawn with a line's button and a cross's");
-  const grid = (b: FillBoard<C>) => squareEdges(b.w, b.h);
+  const grid = (b: FillBoard) => squareEdges(b.w, b.h);
   /** The space's edge the drawing calls `e`. */
-  const spaceEdge = (b: FillBoard<C>, e: number): number => {
+  const spaceEdge = (b: FillBoard, e: number): number => {
     const g = grid(b);
     return spaceOf(module, b).edgeOf(g.a[e], g.b[e]);
   };
@@ -77,7 +71,7 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
     isLineValue(play, v) ? LINE : v === secondary ? CROSS : OPEN;
   /** The value of a change on the space's edge `e`: a line's by the square it
    * runs from, where lines run one way. */
-  const valueFor = (b: FillBoard<C>, e: number, c: EdgeChange): number => {
+  const valueFor = (b: FillBoard, e: number, c: EdgeChange): number => {
     if (c.mark === CROSS) return secondary;
     if (c.mark !== LINE) return 0;
     if (back === undefined || c.from === spaceOf(module, b).edgeEnds[2 * e])
@@ -85,14 +79,14 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
     return back;
   };
   /** The square the line holding `v` on the space's edge `e` runs from. */
-  const fromOf = (b: FillBoard<C>, e: number, v: number): number =>
+  const fromOf = (b: FillBoard, e: number, v: number): number =>
     spaceOf(module, b).edgeEnds[2 * e + (v === back ? 1 : 0)];
 
   const numbered = trace.numbered?.clue;
-  const ahead = (b: FillBoard<C>, i: number, toward: number): number[] =>
+  const ahead = (b: FillBoard, i: number, toward: number): number[] =>
     lineAhead(numberedLines(module, b, numbered as string, primary), i, toward);
 
-  const rules: LineRules<FillBoard<C>> = {
+  const rules: LineRules<FillBoard> = {
     mark: (b, e) => markOf(b.values[spaceEdge(b, e)]),
     takes: (b, i) => takesAt(module, b)(i),
     loops: trace.loops === true,
@@ -101,7 +95,7 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
       ? {}
       : {
           directed: {
-            from: (b: FillBoard<C>, e: number) => {
+            from: (b: FillBoard, e: number) => {
               const at = spaceEdge(b, e);
               return fromOf(b, at, b.values[at]);
             },
@@ -109,19 +103,19 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
         }),
     ...(numbered === undefined ? {} : { restarts: ahead }),
   };
-  const moveOf = (b: FillBoard<C>, changes: readonly EdgeChange[]): Edit => ({
+  const moveOf = (b: FillBoard, changes: readonly EdgeChange[]): Edit => ({
     set: changes.flatMap((c) => {
       const e = spaceEdge(b, c.edge);
       return [e, valueFor(b, e, c)];
     }),
   });
-  const drawing = lineDrawing<FillBoard<C>, FillUi & LineDrawingUi, D, Edit>(rules, {
+  const drawing = lineDrawing<FillBoard, FillUi & LineDrawingUi, D, Edit>(rules, {
     layout: (ds, b) => ({ tile: ds.tileSize, border: origin(ds.tileSize, b) }),
     move: moveOf,
   });
 
   return {
-    crossDrag: drawing.crossDrag as TraceInput<C, D>["crossDrag"],
+    crossDrag: drawing.crossDrag as TraceInput<D>["crossDrag"],
     interpretMove(b, ui, ds, p, button) {
       // A press on the board puts a lit word out, and repaints where it does
       // nothing else.

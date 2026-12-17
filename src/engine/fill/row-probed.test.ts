@@ -43,10 +43,10 @@ const desc = (answer: readonly number[]) => {
 const fresh = () => game.newState(P, desc([1, 2, 2, 3]));
 const write = (row: number[], board = fresh()) => game.executeMove(board, { row });
 const score = (board: ReturnType<typeof fresh>) =>
-  board.dealt.score.peg.map((peg, k) => [
+  (board.dealt as guessing.Dealt).score.peg.map((peg, k) => [
     peg,
-    board.dealt.score.black[k],
-    board.dealt.score.total[k],
+    (board.dealt as guessing.Dealt).score.black[k],
+    (board.dealt as guessing.Dealt).score.total[k],
   ]);
 
 describe("a probed clue kind at the board", () => {
@@ -273,7 +273,7 @@ describe("the row being written", () => {
       const y =
         row === "grid"
           ? band + Math.floor((size.h - band) / 2)
-          : 24 + board.dealt.score.n * 36;
+          : 24 + (board.dealt as guessing.Dealt).score.n * 36;
       // The button is past the last square, a gap of a quarter between.
       const target = Math.min(column, params.w - 1);
       for (let x = 0; x < size.w; x++) {

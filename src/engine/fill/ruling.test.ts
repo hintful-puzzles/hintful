@@ -21,7 +21,7 @@ import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 
-type Board = FillBoard<ruling.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("ruling", ruling);
 const render = fillRender(
@@ -37,7 +37,7 @@ const O = render.origin(
   TS,
   game.newState(P, game.newDesc(P, randomNew("ruling")).desc),
 );
-const input = numberInput<ruling.Dealt, typeof ds>(ruling, render.origin);
+const input = numberInput<typeof ds>(ruling, render.origin);
 const board = (): Board => game.newState(P, game.newDesc(P, randomNew("ruling")).desc);
 const divider = (a: number) => ({ type: "divider", a, b: a + 1 });
 

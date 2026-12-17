@@ -47,18 +47,18 @@ interface Tiled {
   readonly tileSize: number;
 }
 
-export interface SpansInput<C, D> {
+export interface SpansInput<D> {
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | DoneMove | UiUpdate | null;
   /** The board a release of the drag under way would leave. */
-  previewed(board: FillBoard<C>, ui: FillUi): FillBoard<C>;
+  previewed(board: FillBoard, ui: FillUi): FillBoard;
   /** The drags that make a hint step's lines and limits. */
-  gesture(board: FillBoard<C>, ds: D, move: Edit): PointerAction[];
+  gesture(board: FillBoard, ds: D, move: Edit): PointerAction[];
 }
 
 /** How far in from the canvas's edge the grid lies (upstream bridges.c's
@@ -74,12 +74,12 @@ const numberKeyOf = (button: number): number | null => {
   return letter >= "a" && letter <= "f" ? letter.charCodeAt(0) - 87 : null;
 };
 
-export function spansInput<C, D extends Tiled>(
-  module: FillModule<C>,
+export function spansInput<D extends Tiled>(
+  module: FillModule,
   play: FillPlay,
-  apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
-): SpansInput<C, D> {
-  const cx: SpansCx<C> = { module, play, apply, kind: play.spans?.clue ?? "" };
+  apply: (board: FillBoard, edit: Edit) => FillBoard,
+): SpansInput<D> {
+  const cx: SpansCx = { module, play, apply, kind: play.spans?.clue ?? "" };
   return {
     interpretMove: (b, ui, ds, p, raw) => interpretMove(cx, b, ui, ds, p, raw),
     previewed: (b, ui) => previewed(cx, b, ui),
@@ -89,25 +89,20 @@ export function spansInput<C, D extends Tiled>(
 
 /** What the input reads: the board's module, what `play` states of its
  * spans, how an edit applies, and the clue kind an island is. */
-interface SpansCx<C> {
-  readonly module: FillModule<C>;
+interface SpansCx {
+  readonly module: FillModule;
   readonly play: FillPlay;
-  readonly apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>;
+  readonly apply: (board: FillBoard, edit: Edit) => FillBoard;
   readonly kind: string;
 }
 
-const locked = <C>(cx: SpansCx<C>, b: FillBoard<C>, span: Span): boolean =>
+const locked = (cx: SpansCx, b: FillBoard, span: Span): boolean =>
   lockedAt(cx.play, b, span.a) || lockedAt(cx.play, b, span.b);
 
 /** The edit a release on `span` makes: one more line, or none where it is
  * at its limit, and with `right` the limit one step lower; `null` where it
  * does nothing. */
-function release<C>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
-  span: Span,
-  right: boolean,
-): Edit | null {
+function release(cx: SpansCx, b: FillBoard, span: Span, right: boolean): Edit | null {
   const { module } = cx;
   if (locked(cx, b, span)) return null;
   const spans = spansOf(module, b);
@@ -137,19 +132,13 @@ function toward(spans: Spans, from: number, dx: number, dy: number): number {
 
 /** Aims `held` from its island toward `(dx, dy)`, at no line where a
  * release there would do nothing. */
-function aim<C>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
-  held: SpanDrag,
-  dx: number,
-  dy: number,
-): void {
+function aim(cx: SpansCx, b: FillBoard, held: SpanDrag, dx: number, dy: number): void {
   const spans = spansOf(cx.module, b);
   const s = toward(spans, held.from, dx, dy);
   held.span = s >= 0 && release(cx, b, spans.list[s], held.right) !== null ? s : -1;
 }
 
-function finish<C>(cx: SpansCx<C>, b: FillBoard<C>, ui: FillUi): Edit | UiUpdate {
+function finish(cx: SpansCx, b: FillBoard, ui: FillUi): Edit | UiUpdate {
   const slot = spansUi.of(ui);
   const held = slot.drag;
   slot.drag = null;
@@ -157,24 +146,18 @@ function finish<C>(cx: SpansCx<C>, b: FillBoard<C>, ui: FillUi): Edit | UiUpdate
   return release(cx, b, spansOf(cx.module, b).list[held.span], held.right) ?? UI_UPDATE;
 }
 
-const done = <C>(cx: SpansCx<C>, b: FillBoard<C>, c: number): DoneMove => ({
+const done = (cx: SpansCx, b: FillBoard, c: number): DoneMove => ({
   type: "done",
   kind: cx.kind,
   k: spansOf(cx.module, b).clue[c],
 });
 
-const cursorCell = <C>(b: FillBoard<C>, ui: FillUi): number =>
+const cursorCell = (b: FillBoard, ui: FillUi): number =>
   ui.cursor.y * b.w + ui.cursor.x;
 
 /** Moves the cursor to the next island the way `(dx, dy)` points, looking
  * no further sideways than forward. */
-function walk<C>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
-  ui: FillUi,
-  dx: number,
-  dy: number,
-): void {
+function walk(cx: SpansCx, b: FillBoard, ui: FillUi, dx: number, dy: number): void {
   const { clue } = spansOf(cx.module, b);
   // Which side is tried first, so that going back after a sideways step
   // tends to come back.
@@ -195,7 +178,7 @@ function walk<C>(
 }
 
 /** Moves the cursor to the nearest other island showing `n`. */
-function jump<C>(cx: SpansCx<C>, b: FillBoard<C>, ui: FillUi, n: number): boolean {
+function jump(cx: SpansCx, b: FillBoard, ui: FillUi, n: number): boolean {
   const { number } = spansOf(cx.module, b);
   const at = cursorCell(b, ui);
   const away = (c: number): number =>
@@ -212,9 +195,9 @@ function jump<C>(cx: SpansCx<C>, b: FillBoard<C>, ui: FillUi, n: number): boolea
 
 /** An arrow key: with Shift or Control, or a line held, it draws or limits
  * the line that way from the cursor's island; else it walks the cursor. */
-function arrowKey<C>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
+function arrowKey(
+  cx: SpansCx,
+  b: FillBoard,
   ui: FillUi,
   raw: number,
   delta: { readonly dx: number; readonly dy: number },
@@ -237,9 +220,9 @@ function arrowKey<C>(
 }
 
 /** Enter or Space: shows the cursor, holds its island, or marks it done. */
-function selectKey<C>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
+function selectKey(
+  cx: SpansCx,
+  b: FillBoard,
   ui: FillUi,
   button: number,
 ): DoneMove | UiUpdate | null {
@@ -259,9 +242,9 @@ function selectKey<C>(
   return UI_UPDATE;
 }
 
-function key<C>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
+function key(
+  cx: SpansCx,
+  b: FillBoard,
   ui: FillUi,
   raw: number,
 ): Edit | DoneMove | UiUpdate | null {
@@ -292,9 +275,9 @@ function key<C>(
 
 /** The pointer dragged to `p` on a drag under way: back on its island it
  * aims at nothing, else at the span the way it went furthest. */
-function dragTo<C, D extends Tiled>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
+function dragTo<D extends Tiled>(
+  cx: SpansCx,
+  b: FillBoard,
   ds: D,
   held: SpanDrag,
   p: Point,
@@ -314,9 +297,9 @@ function dragTo<C, D extends Tiled>(
   else aim(cx, b, held, Math.sign(ox), 0);
 }
 
-function interpretMove<C, D extends Tiled>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
+function interpretMove<D extends Tiled>(
+  cx: SpansCx,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -363,16 +346,16 @@ function interpretMove<C, D extends Tiled>(
   return key(cx, b, ui, raw);
 }
 
-function previewed<C>(cx: SpansCx<C>, b: FillBoard<C>, ui: FillUi): FillBoard<C> {
+function previewed(cx: SpansCx, b: FillBoard, ui: FillUi): FillBoard {
   const held = spansUi.of(ui).drag;
   if (!held?.live || held.span < 0) return b;
   const edit = release(cx, b, spansOf(cx.module, b).list[held.span], held.right);
   return edit === null ? b : cx.apply(b, edit);
 }
 
-function gesture<C, D extends Tiled>(
-  cx: SpansCx<C>,
-  b: FillBoard<C>,
+function gesture<D extends Tiled>(
+  cx: SpansCx,
+  b: FillBoard,
   ds: D,
   move: Edit,
 ): PointerAction[] {
@@ -386,7 +369,7 @@ function gesture<C, D extends Tiled>(
   const out: PointerAction[] = [];
   let cur = b;
   const drags = (list: readonly number[], right: boolean): void => {
-    const read = (of: FillBoard<C>, e: number): number =>
+    const read = (of: FillBoard, e: number): number =>
       (right ? of.limits?.[e] : of.values[e]) ?? 0;
     for (let i = 0; i < list.length; i += 2) {
       const [e, want] = [list[i], list[i + 1]];

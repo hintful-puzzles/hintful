@@ -35,10 +35,7 @@ import {
 import type { DealContext } from "./context.ts";
 import type { Drawn } from "./samplers.ts";
 
-export function drawTurned<C extends Clues<C>>(
-  sample: TurnedSample,
-  cx: DealContext<C>,
-): Drawn {
+export function drawTurned(sample: TurnedSample, cx: DealContext): Drawn {
   const { module, p, rs } = cx;
   const turns = module.play?.turns;
   if (turns === undefined) throw new Error("deal sample turned: no `play.turns`");
@@ -61,14 +58,17 @@ export function drawTurned<C extends Clues<C>>(
   return { g: answer, grown: null, own };
 }
 
+/** `own` beside the clues the params give. */
+const withGiven = (cx: DealContext, own: object) => ({ ...cx.given, ...own }) as Clues;
+
 /**
  * The wires of a tree through every square that the ladder settles with no
  * walls to go by, or with `stuck`, the techniques a search tier rewires by,
  * one they do not and a search over them proves has one answer. A wall only
  * adds a side known, so the ladder settles the board with its walls too.
  */
-function network<C extends Clues<C>>(
-  cx: DealContext<C>,
+function network(
+  cx: DealContext,
   g: TurnedGeometry,
   wraps: boolean,
   stuck: ReadonlySet<string> | null,
@@ -84,7 +84,7 @@ function network<C extends Clues<C>>(
   /** Marks each square of `tiles` whose every side the ladder settles, and
    * whether that is all of them, and an answer. */
   const settle = () => {
-    const board = cx.board({ ...cx.given, ...turnedClues(turns, g, tiles, bare) } as C);
+    const board = cx.board(withGiven(cx, turnedClues(turns, g, tiles, bare)));
     const { marks, ok, entries } = marksOf(module, board);
     const ladder =
       stuck === null ? entries : entries.filter((e) => stuck.has(e.id as string));

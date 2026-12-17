@@ -28,7 +28,7 @@ import {
 } from "../input/pointer.ts";
 import { letterKey } from "../input/target-verb.ts";
 import { rulesOf } from "./answer.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { elementsOf } from "./domain.ts";
 import type { FillParams } from "./game-id.ts";
 import { boardGlyphs, glyphsOf } from "./glyphs.ts";
@@ -52,8 +52,8 @@ const SUBMIT_BUTTON = 13;
 
 type RowUi = FillUi & WorkingRow & { entries: number[]; holds: boolean[] };
 
-type Reads<C> = (
-  b: FillBoard<C>,
+type Reads = (
+  b: FillBoard,
   ui: FillUi,
   ds: FillDrawState,
   p: Point,
@@ -71,12 +71,12 @@ function wordKeys(): KeyLabel[] {
 }
 
 /** What a board probed by rows reads as it takes input. */
-interface RowCx<C extends Clues<C> & object> {
-  readonly module: FillModule<C>;
+interface RowCx {
+  readonly module: FillModule;
   readonly rows: RowProbe;
-  readonly render: RowRender<C>;
+  readonly render: RowRender;
   /** The input of the board's squares, before anything here. */
-  readonly reads: Reads<C>;
+  readonly reads: Reads;
   readonly rules: ReturnType<typeof rulesOf>;
   /** Whether the board keeps notes, on a grid under its rows. */
   readonly noted: boolean;
@@ -88,27 +88,27 @@ interface RowCx<C extends Clues<C> & object> {
 }
 
 /** The keys of a board of rows, over the typed board's own `keypad`. */
-function keysOf<C extends Clues<C> & object>(
-  { placed, keyboard, render }: RowCx<C>,
-  keypad: (p: FillParams, b?: FillBoard<C>) => KeyLabel[],
+function keysOf(
+  { placed, keyboard, render }: RowCx,
+  keypad: (p: FillParams, b?: FillBoard) => KeyLabel[],
 ) {
   return {
     ...(placed ? { keyStatus: render.keyStatus } : {}),
-    requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] =>
+    requestKeys: (p: FillParams, b?: FillBoard): KeyLabel[] =>
       keyboard
         ? wordKeys()
         : [...keypad(p, b), { button: SUBMIT_BUTTON, label: "Submit" }],
   };
 }
 
-export function rowPlay<C extends Clues<C> & object>(
-  module: FillModule<C>,
+export function rowPlay(
+  module: FillModule,
   rows: RowProbe,
-  render: RowRender<C>,
+  render: RowRender,
   /** The input of the board's squares, before anything here. */
-  reads: Reads<C>,
+  reads: Reads,
 ) {
-  const cx: RowCx<C> = {
+  const cx: RowCx = {
     module,
     rows,
     render,
@@ -119,16 +119,16 @@ export function rowPlay<C extends Clues<C> & object>(
     keyboard: module.play?.numbers?.keyboard === true,
   };
   const listsWords = module.play?.dictionary !== undefined;
-  const changedState = (fillUi: FillUi, old: FillBoard<C> | null, b: FillBoard<C>) =>
+  const changedState = (fillUi: FillUi, old: FillBoard | null, b: FillBoard) =>
     rowsChanged(cx, fillUi, old, b);
   const uiCodec = rowCodec(cx);
-  const interpretMove: Reads<C> = (b, fillUi, ds, p, raw) =>
+  const interpretMove: Reads = (b, fillUi, ds, p, raw) =>
     interpreted(cx, b, fillUi as RowUi, ds, p, raw);
 
   /** The hooks of the game such a board changes, over the typed board's own
    * keypad and `changedState`. */
   const hooks = (
-    keypad: (p: FillParams, b?: FillBoard<C>) => KeyLabel[],
+    keypad: (p: FillParams, b?: FillBoard) => KeyLabel[],
     changed: typeof changedState | null,
   ) => ({
     uiCodec,
@@ -143,7 +143,7 @@ export function rowPlay<C extends Clues<C> & object>(
         }
       : {}),
     input: keysOf(cx, keypad),
-    changedState: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>): void => {
+    changedState: (ui: FillUi, old: FillBoard | null, b: FillBoard): void => {
       changed?.(ui, old, b);
       changedState(ui, old, b);
     },
@@ -152,10 +152,10 @@ export function rowPlay<C extends Clues<C> & object>(
   return {
     interpretMove,
     newUi,
-    status: (b: FillBoard<C>, fillUi: FillUi): string => rowStatus(cx, b, fillUi),
+    status: (b: FillBoard, fillUi: FillUi): string => rowStatus(cx, b, fillUi),
     hooks,
     gesture: (
-      b: FillBoard<C>,
+      b: FillBoard,
       fillUi: FillUi,
       ds: FillDrawState,
       move: FillMove,
@@ -166,10 +166,7 @@ export function rowPlay<C extends Clues<C> & object>(
 
 /** Whether `button` rubs a value out: an erase key, or the board's own letter
  * for it (`play.erase`). */
-function erases<C extends Clues<C> & object>(
-  { module }: RowCx<C>,
-  button: number,
-): boolean {
+function erases({ module }: RowCx, button: number): boolean {
   const letter = module.play?.erase;
   return (
     isEraseKey(button) ||
@@ -179,9 +176,9 @@ function erases<C extends Clues<C> & object>(
 
 /** The rules the row breaks, its statements about rows written aside: a row
  * need not fit what earlier ones scored. */
-function broken<C extends Clues<C> & object>(
-  { rules }: RowCx<C>,
-  b: FillBoard<C>,
+function broken(
+  { rules }: RowCx,
+  b: FillBoard,
   entries: readonly number[],
 ): Violation[] {
   return rules
@@ -192,9 +189,9 @@ function broken<C extends Clues<C> & object>(
 /** The status line's words for a row `entries` breaking `v`: its breach
  * label's, which name what broke it, or the rule's own with `{row}` the row,
  * which waits for every square to be written. */
-function refusal<C extends Clues<C> & object>(
-  { module, rows }: RowCx<C>,
-  b: FillBoard<C>,
+function refusal(
+  { module, rows }: RowCx,
+  b: FillBoard,
   entries: readonly number[],
   v: Violation,
 ): string | null {
@@ -211,16 +208,12 @@ function refusal<C extends Clues<C> & object>(
   return (words as string).replace("{row}", () => entries.map(draw).join(""));
 }
 
-function readyOn<C extends Clues<C> & object>(cx: RowCx<C>, b: FillBoard<C>) {
+function readyOn(cx: RowCx, b: FillBoard) {
   return (entries: readonly number[]): boolean =>
     filledEnough(cx.rows, b, entries) && broken(cx, b, entries).length === 0;
 }
 
-function submit<C extends Clues<C> & object>(
-  { rows }: RowCx<C>,
-  b: FillBoard<C>,
-  ui: RowUi,
-): FillMove | null {
+function submit({ rows }: RowCx, b: FillBoard, ui: RowUi): FillMove | null {
   return ui.ready && rowOutcome(rows, b) === "ongoing"
     ? {
         row: ui.entries.slice(),
@@ -243,11 +236,7 @@ function chosen(ui: RowUi, c: number, notes: boolean): boolean {
 /** Submit, from the key or Enter: a full row that may not go is refused where
  * the player is looking, framed until it is edited, while the status line says
  * why, since a key that seemed to do nothing would read as broken. */
-function send<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-  b: FillBoard<C>,
-  ui: RowUi,
-): FillMove | null | UiUpdate {
+function send(cx: RowCx, b: FillBoard, ui: RowUi): FillMove | null | UiUpdate {
   const move = submit(cx, b, ui);
   if (move !== null || ui.refused === true) return move;
   if (!filledEnough(cx.rows, b, ui.entries)) return null;
@@ -263,9 +252,9 @@ function hold(ui: RowUi, c: number): UiUpdate {
 /** A press of either button on the row, the submit button or a square of the
  * grid: a square of the row frames it, the right button holds it, and one of
  * the grid's top row frames it for notes. */
-function pressAt<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-  b: FillBoard<C>,
+function pressAt(
+  cx: RowCx,
+  b: FillBoard,
   ui: RowUi,
   ds: FillDrawState,
   p: Point,
@@ -301,9 +290,9 @@ function pressAt<C extends Clues<C> & object>(
 
 /** Enter and the second select key: send the row, switch notes, or hold the
  * square framed. */
-function selectKey<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-  b: FillBoard<C>,
+function selectKey(
+  cx: RowCx,
+  b: FillBoard,
   ui: RowUi,
   button: number,
 ): FillMove | null | UiUpdate {
@@ -326,9 +315,9 @@ function selectKey<C extends Clues<C> & object>(
 
 /** A key that writes the row: Backspace, or a value typed into the square
  * framed or the first one empty. */
-function typeKey<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-  b: FillBoard<C>,
+function typeKey(
+  cx: RowCx,
+  b: FillBoard,
   ui: RowUi,
   ds: FillDrawState,
   p: Point,
@@ -363,9 +352,9 @@ function typeKey<C extends Clues<C> & object>(
   return cx.keyboard ? UI_UPDATE : null;
 }
 
-function interpreted<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-  b: FillBoard<C>,
+function interpreted(
+  cx: RowCx,
+  b: FillBoard,
   ui: RowUi,
   ds: FillDrawState,
   p: Point,
@@ -402,7 +391,7 @@ function interpreted<C extends Clues<C> & object>(
   return typeKey(cx, b, ui, ds, p, raw);
 }
 
-function newUi<C>(b: FillBoard<C>, ui: FillUi): FillUi {
+function newUi(b: FillBoard, ui: FillUi): FillUi {
   return Object.assign(ui, {
     entries: new Array<number>(b.w).fill(0),
     holds: new Array<boolean>(b.w).fill(false),
@@ -414,11 +403,11 @@ function newUi<C>(b: FillBoard<C>, ui: FillUi): FillUi {
 /** The row rebuilt from the values held over, whenever the rows written
  * change: a submit, or an undo or redo of one. Only then, so that noting a
  * value leaves the half-written row alone. */
-function rowsChanged<C extends Clues<C> & object>(
-  cx: RowCx<C>,
+function rowsChanged(
+  cx: RowCx,
   fillUi: FillUi,
-  old: FillBoard<C> | null,
-  b: FillBoard<C>,
+  old: FillBoard | null,
+  b: FillBoard,
 ): void {
   const { rows } = cx;
   const written = writtenRows(rows, b);
@@ -438,9 +427,9 @@ function rowsChanged<C extends Clues<C> & object>(
 
 /** The row and its holds, a value a square and `_` on a held one (`3_,0,2`):
  * neither is in the move log until the row is submitted. */
-function rowCodec<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-): NonNullable<Game<FillParams, FillBoard<C>, FillMove, FillUi>["uiCodec"]> {
+function rowCodec(
+  cx: RowCx,
+): NonNullable<Game<FillParams, FillBoard, FillMove, FillUi>["uiCodec"]> {
   const { module } = cx;
   return {
     encode: (ui) =>
@@ -467,11 +456,7 @@ function rowCodec<C extends Clues<C> & object>(
 
 /** Where the row stands: how the board ended, or which row is being written
  * and why it cannot be submitted. */
-function rowStatus<C extends Clues<C> & object>(
-  cx: RowCx<C>,
-  b: FillBoard<C>,
-  fillUi: FillUi,
-): string {
+function rowStatus(cx: RowCx, b: FillBoard, fillUi: FillUi): string {
   const { module, rows } = cx;
   const [one, many] = rows.called;
   const written = writtenRows(rows, b).length;
@@ -499,13 +484,13 @@ function rowStatus<C extends Clues<C> & object>(
  * moved down past the rows. A tap on the grid turns notes on, so that gesture
  * is read with them on, and with no square chosen while the player is in the
  * row: each is then tapped before it is typed. */
-function rowGesture<C extends Clues<C> & object>(
-  cx: RowCx<C>,
+function rowGesture(
+  cx: RowCx,
   {
     b,
     fillUi,
     ds,
-  }: { readonly b: FillBoard<C>; readonly fillUi: FillUi; readonly ds: FillDrawState },
+  }: { readonly b: FillBoard; readonly fillUi: FillUi; readonly ds: FillDrawState },
   move: FillMove,
   below: (tapped: FillUi) => readonly PointerAction[],
 ): readonly PointerAction[] {

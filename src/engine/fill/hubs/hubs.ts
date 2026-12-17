@@ -5,6 +5,7 @@
  */
 
 import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
+import type { ClueKind } from "../board.ts";
 import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
 import { type FillPlay, isLineValue } from "../play.ts";
 
@@ -47,10 +48,10 @@ export interface Hubs {
 }
 
 /** The hubs of board `b` of `module`'s. */
-export function hubsOf<C>(module: FillModule<C>, b: FillBoard<C>): Hubs {
+export function hubsOf(module: FillModule, b: FillBoard): Hubs {
   const play = module.play as FillPlay;
   const sp = spaceOf(module, b);
-  const list = b.dealt[play.hubs?.clue as keyof C] as ClueList;
+  const list = b.dealt[play.hubs?.clue as ClueKind] as ClueList;
   const numbers = new Int32Array(sp.cells.length);
   list.at.forEach((c, k) => {
     numbers[c] = list.v[k];

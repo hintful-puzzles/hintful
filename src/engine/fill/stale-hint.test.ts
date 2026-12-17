@@ -29,7 +29,7 @@ import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
 const game = fillGame("flanking", flanking);
-type Board = FillBoard<flanking.Dealt>;
+type Board = FillBoard;
 type Me = Midend<unknown, Board, FillMove, FillUi, unknown>;
 
 /** The live midend's Ui and board, which a test reads to drive the cursor

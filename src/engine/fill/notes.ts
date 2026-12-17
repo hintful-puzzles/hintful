@@ -119,11 +119,11 @@ export function fillMoveOf(move: unknown, context: string): FillMove {
 }
 
 /** The board after `move`. */
-export function applyMove<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+export function applyMove(
+  module: LadderedFillModule,
+  board: FillBoard,
   move: FillMove,
-): FillBoard<C> {
+): FillBoard {
   const after = applyAnyMove(module, board, move);
   if (module.play?.follow !== undefined) return settleFollow(module, board, after);
   if (module.play?.sequence !== undefined) return settleLines(module, after);
@@ -143,11 +143,11 @@ export function applyMove<C>(
  * contradiction, which the mistake check shows, leaves an open cell a value
  * placed where it reaches.
  */
-export function settleFullNotes<C>(
-  module: LadderedFillModule<C>,
-  before: FillBoard<C>,
-  after: FillBoard<C>,
-): FillBoard<C> {
+export function settleFullNotes(
+  module: LadderedFillModule,
+  before: FillBoard,
+  after: FillBoard,
+): FillBoard {
   if (after.pencil === null) return after;
   const sp = spaceOf(module, after);
   let board = after;
@@ -177,11 +177,11 @@ export function settleFullNotes<C>(
   }
 }
 
-const applyAnyMove = <C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+const applyAnyMove = (
+  module: LadderedFillModule,
+  board: FillBoard,
   move: FillMove,
-): FillBoard<C> =>
+): FillBoard =>
   !("type" in move)
     ? applyEdit(module, board, move)
     : move.type === "done"
@@ -197,11 +197,11 @@ const applyAnyMove = <C>(
 /** The board after a value typed into a selection: each cell takes it as a
  * typed cell does (`applyNoteMove`), what each reaches read on the board
  * before any of them. */
-function applySetCells<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+function applySetCells(
+  module: LadderedFillModule,
+  board: FillBoard,
   { cells, n, autoElim }: SetCellsMove,
-): FillBoard<C> {
+): FillBoard {
   const placed = applyEdit(module, board, { set: cells.flatMap((c) => [c, n]) });
   if (placed.pencil === null) return placed;
   const pencil = placed.pencil.slice();
@@ -216,9 +216,9 @@ function applySetCells<C>(
 
 /** What a fill-all writes on a board of `module`'s: each open cell's domain,
  * its values' bits. */
-function encodingOf<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function encodingOf(
+  module: FillModule,
+  board: FillBoard,
 ): Required<Pick<NoteEncoding, "values" | "all">> {
   const sp = spaceOf(module, board);
   let top = 0;
@@ -238,9 +238,9 @@ function encodingOf<C>(
  * working grid of a walk that places them as it goes. The one reach
  * auto-pencil, Mark-all's clean and the candidate walk (`candidates.ts`)
  * read; asked once a cell and value, but for that value. */
-export function reachOf<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+export function reachOf(
+  module: LadderedFillModule,
+  board: FillBoard,
   values: ArrayLike<number> = board.values,
 ): Reach {
   const sp = spaceOf(module, board);
@@ -278,11 +278,11 @@ export function reachOf<C>(
  * engine builds never touches a fixed cell or a board without notes, so one
  * that does throws.
  */
-function applyNoteMove<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+function applyNoteMove(
+  module: LadderedFillModule,
+  board: FillBoard,
   move: CandidateMove,
-): FillBoard<C> {
+): FillBoard {
   const notes = board.pencil;
   if (move.type === "set") {
     const c = move.y * board.w + move.x;
@@ -321,9 +321,9 @@ function applyNoteMove<C>(
 /** Mark-all: every open cell's candidates where one has no notes yet, and
  * otherwise each note a placed value rules out (`adaptiveMarkAll`). `null`
  * where there is nothing to do, or the board keeps no notes. */
-export function markAll<C>(
-  module: LadderedFillModule<C>,
-  board: FillBoard<C>,
+export function markAll(
+  module: LadderedFillModule,
+  board: FillBoard,
 ): CandidateMove | null {
   const notes = board.pencil;
   if (notes === null) return null;

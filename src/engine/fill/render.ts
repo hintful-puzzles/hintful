@@ -21,6 +21,7 @@ import { lossBlink } from "../render/win-wave.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
 import type { BandGrid } from "./band.ts";
+import type { ClueKind } from "./board.ts";
 import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { countPressed, countRecords, countsAcross, countsLayout } from "./counts.ts";
 import { perValuesOf, topValue } from "./domain.ts";
@@ -89,21 +90,21 @@ import { traceUi } from "./trace/ui.ts";
 
 /** What a fill game is drawn from, beside its board: the compiled module's
  * `play`, `lineClues` and `labels`. */
-export interface FillLook<C> {
+export interface FillLook {
   readonly play: FillPlay;
   /** The clue kinds at lines, drawn past each line's end. */
-  readonly lineClues: readonly (keyof C)[];
+  readonly lineClues: readonly ClueKind[];
   /** The clue kinds at slots, each drawn in the margin beyond its line's
    * end, at both ends of every line. */
-  readonly slotClues?: readonly (keyof C)[];
+  readonly slotClues?: readonly ClueKind[];
   /** The list kinds at lines, each list stacked before its line's start. */
-  readonly lineLists?: readonly (keyof C)[];
+  readonly lineLists?: readonly ClueKind[];
   /** The clue kinds at lines one a value, each line's before its start, a
    * tile a value (`value-margin.ts`). */
-  readonly valueMargins?: readonly (keyof C)[];
+  readonly valueMargins?: readonly ClueKind[];
   /** The clue kinds whose number is one of the answer's values, drawn as
    * its glyph. */
-  readonly glyphClues?: readonly (keyof C)[];
+  readonly glyphClues?: readonly ClueKind[];
   readonly labels?: FillLabels;
 }
 
@@ -114,7 +115,7 @@ export interface FillLabels {
   readonly value?: (i: number) => number;
 }
 
-export type FillFrame<C> = Frame<FillBoard<C>, FillUi, FillMove, unknown, FillMistake>;
+export type FillFrame = Frame<FillBoard, FillUi, FillMove, unknown, FillMistake>;
 
 export interface FillDrawState {
   readonly tileSize: number;
@@ -200,18 +201,18 @@ export interface FillDrawState {
   readonly carried: CarriedSprite;
 }
 
-export interface FillRender<C> {
+export interface FillRender {
   readonly preferredTileSize: number;
   /** How far in from the canvas's top and left the board's first cell lies. */
-  origin(tileSize: number, board: FillBoard<C>): number;
+  origin(tileSize: number, board: FillBoard): number;
   /** The space between two cells, 0 on a board without gaps. */
   gap(tileSize: number): number;
   computeSize(params: FillParams, tileSize: number): Size;
   colors(background: Color): Color[];
-  newDrawState(board: FillBoard<C>, tileSize: number): FillDrawState;
-  redraw(dr: GameDrawing, ds: FillDrawState, frame: FillFrame<C>): void;
+  newDrawState(board: FillBoard, tileSize: number): FillDrawState;
+  redraw(dr: GameDrawing, ds: FillDrawState, frame: FillFrame): void;
   /** The numbers on cells not yet done, for the status bar. */
-  numbersLeft(board: FillBoard<C>): number;
+  numbersLeft(board: FillBoard): number;
   /** The palette slot of value `v`'s key (`swatchOf`), `null` where its
    * piece is not a color alone. */
   keySwatch(v: number): number | null;
@@ -220,35 +221,35 @@ export interface FillRender<C> {
    * or the board has no clues at parts. */
   partClueBox(
     ts: number,
-    board: FillBoard<C>,
+    board: FillBoard,
     c: number,
   ): { readonly box: Rect; readonly kind: string; readonly k: number } | null;
   /** The value of the record of the row of counts a press at `p` lands on,
    * or `null` where it lands on none or the board has no row. */
-  countPressed(board: FillBoard<C>, ds: FillDrawState, p: Point): number | null;
+  countPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
   /** The record of the list beneath the board a press at `p` lands on,
    * `null` where it lands on none or the board has no list. */
-  recordPressed(board: FillBoard<C>, ds: FillDrawState, p: Point): number | null;
+  recordPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
   /** The middle of record `k` of the list, where a press on it lands. */
-  recordPoint(board: FillBoard<C>, ds: FillDrawState, k: number): Point;
+  recordPoint(board: FillBoard, ds: FillDrawState, k: number): Point;
   /** The value of the band beneath the board a press at `p` lands on, `null`
    * where it lands on none or the board has no band. */
-  bandPressed(board: FillBoard<C>, ds: FillDrawState, p: Point): number | null;
+  bandPressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
   /** Board `b`'s band as the keyboard walks it, `null` where it has none. */
-  bandGrid(board: FillBoard<C>): BandGrid | null;
+  bandGrid(board: FillBoard): BandGrid | null;
   /** Where a press on value `v` of board `b`'s band lands, `null` where it
    * has no band. */
-  bandPoint(board: FillBoard<C>, ds: FillDrawState, v: number): Point | null;
+  bandPoint(board: FillBoard, ds: FillDrawState, v: number): Point | null;
   /** Where a press on square `c`'s badge lands, `null` where it has none. */
-  badgePoint(board: FillBoard<C>, ds: FillDrawState, c: number): Point | null;
+  badgePoint(board: FillBoard, ds: FillDrawState, c: number): Point | null;
   /** The square whose badge a press at `p` lands on, `null` where it lands
    * on none or the board has no badges. */
-  badgePressed(board: FillBoard<C>, ds: FillDrawState, p: Point): number | null;
+  badgePressed(board: FillBoard, ds: FillDrawState, p: Point): number | null;
   /** Where cell `c`'s feature slots are drawn, where the values are features
    * (`play.numbers.features`), a slot a feature. */
-  featureSlots(board: FillBoard<C>, ds: FillDrawState, c: number): readonly Rect[];
+  featureSlots(board: FillBoard, ds: FillDrawState, c: number): readonly Rect[];
   /** Where cell `c`'s feature letters are drawn, slot by slot. */
-  featureLetters(board: FillBoard<C>, ds: FillDrawState, c: number): readonly Point[];
+  featureLetters(board: FillBoard, ds: FillDrawState, c: number): readonly Point[];
 }
 
 const PREFERRED_TILE_SIZE = 32;
@@ -256,7 +257,7 @@ const PREFERRED_TILE_SIZE = 32;
 /** A frame of a board drawn in the order `lines`, as its view: the board
  * and the one animated from, the mistakes and the hint's step, each at the
  * cells of the view that show them. */
-function viewedFrame<C>(frame: FillFrame<C>, lines: Int32Array): FillFrame<C> {
+function viewedFrame(frame: FillFrame, lines: Int32Array): FillFrame {
   const { state, prev, hint, mistakes } = frame;
   const { w } = state;
   return {
@@ -299,11 +300,11 @@ const SITES: readonly FillSite[] = [
   labels,
 ];
 
-export function fillRender<C extends Clues<C>>(
-  module: FillRenderModule<C>,
-  look: FillLook<C>,
-  previewed: (board: FillBoard<C>, ui: FillUi) => FillBoard<C>,
-): FillRender<C> {
+export function fillRender(
+  module: FillRenderModule,
+  look: FillLook,
+  previewed: (board: FillBoard, ui: FillUi) => FillBoard,
+): FillRender {
   const cx = fillSetup(module, look, previewed);
   const { metrics } = cx;
   const sites = SITES.filter((s) => s.on(cx));
@@ -371,12 +372,7 @@ export function fillRender<C extends Clues<C>>(
 }
 
 /** The layout of a frame of board `b`, raised in 3D where `threeD`. */
-function layoutFor<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-  threeD: boolean,
-  top: number,
-) {
+function layoutFor(cx: FillSetup, b: FillBoard, threeD: boolean, top: number) {
   const { metrics } = cx;
   return cellLayoutOf(
     layoutOf(metrics, {
@@ -393,18 +389,18 @@ function layoutFor<C extends Clues<C>>(
 /** The words each tile reads of the rules' errors (`live`, on the board
  * as stored) and the player's mistakes, on `state` as drawn and `shown`,
  * the board as the drag under way would leave it. */
-function wordsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  stored: FillFrame<C>,
-  state: FillBoard<C>,
-  shown: FillBoard<C>,
+function wordsOf(
+  cx: FillSetup,
+  stored: FillFrame,
+  state: FillBoard,
+  shown: FillBoard,
   live: ReturnType<typeof liveErrors>,
   {
     lines,
     mistakes,
   }: {
     readonly lines: Int32Array | null;
-    readonly mistakes: NonNullable<FillFrame<C>["mistakes"]>;
+    readonly mistakes: NonNullable<FillFrame["mistakes"]>;
   },
 ) {
   const { ui } = stored;
@@ -436,12 +432,12 @@ function wordsOf<C extends Clues<C>>(
   return { word, lineWord, edgeWord, aimWord, breaches, errors };
 }
 
-function redraw<C extends Clues<C>>(
-  cx: FillSetup<C>,
+function redraw(
+  cx: FillSetup,
   sites: readonly FillSite[],
   dr: GameDrawing,
   ds: FillDrawState,
-  stored: FillFrame<C>,
+  stored: FillFrame,
 ): void {
   const { module, play, previewed } = cx;
   const { ui } = stored;
@@ -512,11 +508,7 @@ function redraw<C extends Clues<C>>(
   drawCarried(dr, ds.carried, ts, ui.carry ?? null, look);
 }
 
-function canvasSize<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  p: FillParams,
-  size: number,
-): Size {
+function canvasSize(cx: FillSetup, p: FillParams, size: number): Size {
   const { module, metrics } = cx;
   const t = module.deal === undefined ? null : tallyIn(module.deal);
   // The margin of clues one a value is as deep as the values its ends
@@ -526,7 +518,11 @@ function canvasSize<C extends Clues<C>>(
     : (module.play?.ends?.start.length ??
       (module.deal === undefined
         ? 0
-        : perValuesOf(module, paramSpaceOf(module, p), givenOf(module.deal, p) as C)));
+        : perValuesOf(
+            module,
+            paramSpaceOf(module, p),
+            givenOf(module.deal, p) as Clues,
+          )));
   return metrics.canvasOf(
     p,
     values,
@@ -535,9 +531,9 @@ function canvasSize<C extends Clues<C>>(
   );
 }
 
-function newFillDrawState<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function newFillDrawState(
+  cx: FillSetup,
+  b: FillBoard,
   tileSize: number,
 ): FillDrawState {
   const { module, metrics } = cx;
@@ -588,9 +584,9 @@ function newFillDrawState<C extends Clues<C>>(
 
 /** Where each record of board `b`'s list lies, as its site draws it;
  * `null` where the board has no list. */
-function listPixelsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function listPixelsOf(
+  cx: FillSetup,
+  b: FillBoard,
   ds: FillDrawState,
 ): ListPixels | null {
   const { metrics } = cx;
@@ -601,9 +597,9 @@ function listPixelsOf<C extends Clues<C>>(
 }
 
 /** The value of the count pressed at `p` beneath board `b`, or `null`. */
-function countPressedAt<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function countPressedAt(
+  cx: FillSetup,
+  b: FillBoard,
   ds: FillDrawState,
   p: Point,
 ): number | null {
@@ -618,9 +614,9 @@ function countPressedAt<C extends Clues<C>>(
 }
 
 /** Where value `v` of board `b`'s band is pressed, or `null`. */
-function bandPointOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function bandPointOf(
+  cx: FillSetup,
+  b: FillBoard,
   ds: FillDrawState,
   v: number,
 ): Point | null {
@@ -634,9 +630,9 @@ function bandPointOf<C extends Clues<C>>(
 }
 
 /** The cell whose badge is pressed at `p`, or `null`. */
-function badgePressedAt<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function badgePressedAt(
+  cx: FillSetup,
+  b: FillBoard,
   ds: FillDrawState,
   p: Point,
 ): number | null {
@@ -652,9 +648,9 @@ function badgePressedAt<C extends Clues<C>>(
 }
 
 /** Where the letters of cell `c`'s features are written. */
-function featureLettersOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
+function featureLettersOf(
+  cx: FillSetup,
+  b: FillBoard,
   ds: FillDrawState,
   c: number,
 ): Point[] {

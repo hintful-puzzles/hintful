@@ -5,7 +5,7 @@
 
 import type { ClueList } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder, type Said } from "../../solve/ladder-runtime.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { capsOf, marksOf } from "../solving.ts";
 import { offsetsOf } from "./keeping.ts";
@@ -24,23 +24,23 @@ interface Reads {
  * finishing `board` at tier `cap`: each one a binding of the firing names,
  * by its element or by its index.
  */
-export const cluesRead = <C extends Clues<C>>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export const cluesRead = (
+  module: SearchedFillModule,
+  board: FillBoard,
   cap: number,
   kinds: readonly string[],
 ): ReadonlySet<number> => readingRun(module, board, cap, kinds).read;
 
 /** The clues {@link cluesRead} reads, the values the ladder reached, and
  * whether it proved the board inconsistent. */
-export function readingRun<C extends Clues<C>>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function readingRun(
+  module: SearchedFillModule,
+  board: FillBoard,
   cap: number,
   kinds: readonly string[],
 ): { read: ReadonlySet<number>; values: Int16Array; impossible: boolean } {
   const offsets = offsetsOf(board.dealt, kinds);
-  const lists = kinds.map((k) => board.dealt[k as keyof C] as ClueList);
+  const lists = kinds.map((k) => board.dealt[k] as ClueList);
   const reads = module.techniques as unknown as Readonly<
     Record<string, { readonly reads?: Reads }>
   >;

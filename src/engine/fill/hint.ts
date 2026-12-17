@@ -33,6 +33,7 @@ import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { type ClueList, MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
 import { besideAlone } from "./alone.ts";
+import type { Clues } from "./board.ts";
 import {
   asDealt,
   type FillBoard,
@@ -100,7 +101,7 @@ export type FillHint =
   | TurnedHighlights;
 
 /** What the hint reads of a fill game's compiled module beside its ladder. */
-export interface FillHintModule<C> extends LadderedFillModule<C> {
+export interface FillHintModule extends LadderedFillModule {
   /** Every kind of step a firing can be: none where the description words
    * no technique of its own. */
   readonly SAYS_KINDS?: readonly string[];
@@ -124,19 +125,14 @@ export interface FillHintModule<C> extends LadderedFillModule<C> {
 
 /** A fill game's `Game.hint`, but for its legend of marks, its gesture, and
  * what a placement rules out where the description says. */
-export interface FillHintHooks<C>
+export interface FillHintHooks
   extends Omit<
-    FiringHintParts<FillBoard<C>, FillMove, FiringFillHint, string>,
+    FiringHintParts<FillBoard, FillMove, FiringFillHint, string>,
     "judgeMove"
   > {
   readonly rungs: readonly string[];
   /** Absent where a move is opened by its answer, and so none is judged. */
-  judgeMove?: FiringHintParts<
-    FillBoard<C>,
-    FillMove,
-    FiringFillHint,
-    string
-  >["judgeMove"];
+  judgeMove?: FiringHintParts<FillBoard, FillMove, FiringFillHint, string>["judgeMove"];
 }
 
 /** A square as a step names it, from what its clues say (`said`), each a
@@ -154,12 +150,12 @@ export function squareName(says: readonly (string | number)[]): string {
 
 /** The element of clue `q` of the kind `links` names, a link's far end: a
  * cell, or a center where the link is an arrow. */
-export function linkedCell<C>(
-  board: FillBoard<C>,
+export function linkedCell(
+  board: FillBoard,
   links: { readonly clue: string },
   q: number,
 ): number {
-  return (board.dealt[links.clue as keyof C] as ClueList).at[q];
+  return (board.dealt[links.clue] as ClueList).at[q];
 }
 
 /** The member of the pair each value's piece is, where every value's piece
@@ -186,9 +182,9 @@ export function pairPieces(
  * or a callout marks it (`marksSort`). The hint and the solved board's
  * callouts draw each the same way.
  */
-export function markedSorts<C>(
-  module: FillModule<C>,
-): Readonly<Record<string, MarkedSort<FillBoard<C>>>> {
+export function markedSorts(
+  module: FillModule,
+): Readonly<Record<string, MarkedSort<FillBoard>>> {
   if (module.deal?.tiling !== undefined)
     return {
       cell: { at: (_, c) => tiledPoint(c), kind: CELL },
@@ -201,7 +197,7 @@ export function markedSorts<C>(
       ? {}
       : {
           center: {
-            at: (b: FillBoard<C>, p: number) => ({
+            at: (b: FillBoard, p: number) => ({
               x: (p % (2 * b.w - 1)) + 1,
               y: Math.floor(p / (2 * b.w - 1)) + 1,
             }),
@@ -213,7 +209,7 @@ export function markedSorts<C>(
       ? {}
       : {
           slot: {
-            at: (b: FillBoard<C>, s: number) => slotPoint(b.w, b.h, s),
+            at: (b: FillBoard, s: number) => slotPoint(b.w, b.h, s),
             kind: CELL,
           },
         }),
@@ -221,7 +217,7 @@ export function markedSorts<C>(
       ? {}
       : {
           point: {
-            at: (b: FillBoard<C>, k: number) => discPoint(b.w, "points", k),
+            at: (b: FillBoard, k: number) => discPoint(b.w, "points", k),
             kind: POINT,
           },
         }),
@@ -229,7 +225,7 @@ export function markedSorts<C>(
       ? {}
       : {
           edge: {
-            at: (b: FillBoard<C>, e: number) => pointOfElement(spaceOf(module, b), e),
+            at: (b: FillBoard, e: number) => pointOfElement(spaceOf(module, b), e),
             kind: SIDE,
           },
         }),
@@ -238,12 +234,10 @@ export function markedSorts<C>(
 
 /** A board's tier: the lowest at which the ladder finishes it as dealt,
  * which a hint teaches nothing past. */
-export function tierOfBoard<C extends object>(
-  module: LadderedFillModule<C>,
-): (board: FillBoard<C>) => number {
+export function tierOfBoard(module: LadderedFillModule): (board: FillBoard) => number {
   // A board's tier is its deal's, which no move changes: every board of one
   // game shares its `dealt`.
-  const lowest = new WeakMap<C, number>();
+  const lowest = new WeakMap<Clues, number>();
   return (board) => {
     const known = lowest.get(board.dealt);
     if (known !== undefined) return known;
@@ -257,25 +251,26 @@ export function tierOfBoard<C extends object>(
 }
 
 /** What the fill walk gives the firing hint, a part at a time. */
-type FillSpec<C> = FiringHintSpec<
-  FillBoard<C>,
+type FillSpec = FiringHintSpec<
+  FillBoard,
   FillMove,
   FillTarget,
   Record<string, never>,
   FiringFillHint
 >;
 
-type Walked<C> = ReturnType<FillSpec<C>["walk"]>;
+type Walked = ReturnType<FillSpec["walk"]>;
 
-export function fillHint<C extends object>(
-  module: FillHintModule<C>,
-): { hint: FillHintHooks<C>; rulesOut?: RulesOut<FillBoard<C>, FillMove> } {
+export function fillHint(module: FillHintModule): {
+  hint: FillHintHooks;
+  rulesOut?: RulesOut<FillBoard, FillMove>;
+} {
   const pieces = pairPieces(module.play);
   const tierOf = tierOfBoard(module);
   // A board opened a square at a time is walked from what it has opened.
   const opens = module.probed?.opens;
   const described = describedFiringHint<
-    FillBoard<C>,
+    FillBoard,
     FillMove,
     FillTarget,
     Record<string, never>,
@@ -344,14 +339,13 @@ export function fillHint<C extends object>(
 }
 
 /** A mark naming a clue at a center is an arrow aimed at it. */
-const aimsOf = <C extends object>(module: FillHintModule<C>): boolean =>
-  aimedKind(module) !== null;
+const aimsOf = (module: FillHintModule): boolean => aimedKind(module) !== null;
 
 /** The squares a link to clue `q` reaches: the clue's square, or those under
  * the center an arrow aims at. */
-function linkedCells<C extends object>(
-  module: FillHintModule<C>,
-  board: FillBoard<C>,
+function linkedCells(
+  module: FillHintModule,
+  board: FillBoard,
   on: { readonly clue: string },
   q: number,
 ): readonly number[] {
@@ -361,22 +355,14 @@ function linkedCells<C extends object>(
 }
 
 /** The edge a step's point names: a tiling's by its number. */
-function edgeOf<C extends object>(
-  module: FillHintModule<C>,
-  b: FillBoard<C>,
-  p: Point,
-): number {
+function edgeOf(module: FillHintModule, b: FillBoard, p: Point): number {
   return b.tiling === undefined ? elementAtPoint(spaceOf(module, b), p) : p.x;
 }
 
 /** The walk of `board` at tier `cap`: from the board as the player has it, or
  * as a probed board has opened it, or along its chains, its numbered lines or
  * its links read at a glance. */
-function fillWalk<C extends object>(
-  module: FillHintModule<C>,
-  board: FillBoard<C>,
-  cap: number,
-): Walked<C> {
+function fillWalk(module: FillHintModule, board: FillBoard, cap: number): Walked {
   const opens = module.probed?.opens;
   // The player's marks are no premise, and each square the walk proves safe
   // is opened for the firings after it to read.
@@ -422,11 +408,11 @@ function fillWalk<C extends object>(
 }
 
 /** The walk of a board whose chains the player follows. */
-function followWalk<C extends object>(
-  module: FillHintModule<C>,
-  board: FillBoard<C>,
-  { marks, entries }: NonNullable<Walked<C>>,
-): Walked<C> {
+function followWalk(
+  module: FillHintModule,
+  board: FillBoard,
+  { marks, entries }: NonNullable<Walked>,
+): Walked {
   const chains = chainsOf(module, board);
   /** Both ends of each link a firing makes. */
   const ends = ({ facts }: { readonly facts: readonly number[] }): number[] => {
@@ -460,12 +446,12 @@ function followWalk<C extends object>(
 
 /** The walk of a board whose links are read at a glance, where they are, and
  * otherwise the ladder's own. */
-function glancedWalk<C extends object>(
-  module: FillHintModule<C>,
-  board: FillBoard<C>,
+function glancedWalk(
+  module: FillHintModule,
+  board: FillBoard,
   cap: number,
-  { marks, entries }: NonNullable<Walked<C>>,
-): Walked<C> {
+  { marks, entries }: NonNullable<Walked>,
+): Walked {
   const links = module.play?.links;
   if (links?.glance === undefined) return { marks, entries };
   const walk = glanceWalk(
@@ -501,9 +487,7 @@ function glancedWalk<C extends object>(
  * as none is still drawn, and is read as the board has it. A probed board is
  * not answered by its marks, and shows the player what the ladder settles
  * before it asks for another probe. */
-function doneOf<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "done"> {
+function doneOf(module: FillHintModule): Pick<FillSpec, "done"> {
   if (module.play?.blank === undefined || module.probed !== undefined) return {};
   return {
     done: (board, m) =>
@@ -523,9 +507,7 @@ function doneOf<C extends object>(
 
 /** A link is rung at both its ends: the arrow it leaves by and the square it
  * reaches. */
-function ringSortsOf<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "ringSorts"> {
+function ringSortsOf(module: FillHintModule): Pick<FillSpec, "ringSorts"> {
   if (module.play?.follow === undefined) return {};
   return {
     ringSorts: {
@@ -546,9 +528,7 @@ function ringSortsOf<C extends object>(
 
 /** On the edges a step names an edge by its half-grid point, where the
  * gesture clicks, and rings it there. */
-function answerElements<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "elements"> {
+function answerElements(module: FillHintModule): Pick<FillSpec, "elements"> {
   if (module.answerSort !== "edge") return {};
   return {
     elements: {
@@ -578,9 +558,9 @@ function answerElements<C extends object>(
 
 /** What the board reads of a fact where the walk's marks do not: what holds
  * already, what a square's strike decides, and what draws nothing. */
-function boardReads<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "holds" | "struck" | "unseen"> {
+function boardReads(
+  module: FillHintModule,
+): Pick<FillSpec, "holds" | "struck" | "unseen"> {
   const { play } = module;
   return {
     // What the board reads of an open edge is never asked for: a closed
@@ -593,7 +573,7 @@ function boardReads<C extends object>(
     play?.squares === undefined
       ? {}
       : {
-          holds: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
+          holds: (b: FillBoard, grid: CellMarks["grid"], f: MovedFact) =>
             f.kind === STRIKE_EDGE
               ? b.squares !== null &&
                 f.value === play?.secondary &&
@@ -605,12 +585,7 @@ function boardReads<C extends object>(
     ...(play?.squares === undefined
       ? {}
       : {
-          struck: (
-            b: FillBoard<C>,
-            grid: CellMarks["grid"],
-            c: number,
-            gone: number,
-          ) => {
+          struck: (b: FillBoard, grid: CellMarks["grid"], c: number, gone: number) => {
             const { primary = 0, secondary = 0 } = play ?? {};
             const value = primary + secondary - gone;
             if (b.squares?.[c] === value) return null;
@@ -628,9 +603,7 @@ function boardReads<C extends object>(
  * And a value held alone empties what else is at its squares, so ruling one of
  * those out in the same step draws nothing. A board of lines shows what they
  * settle, so no step asks a cross for it. */
-function unseenOf<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "unseen"> {
+function unseenOf(module: FillHintModule): Pick<FillSpec, "unseen"> {
   const opens = module.probed?.opens;
   if (
     (module.oneRegion === undefined || module.play?.claims === undefined) &&
@@ -662,16 +635,14 @@ function unseenOf<C extends object>(
 
 /** What changes with a move that the player did not set, and so is not theirs
  * to be judged by. */
-function notThePlayers<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "cleared" | "byBoard"> {
+function notThePlayers(module: FillHintModule): Pick<FillSpec, "cleared" | "byBoard"> {
   return {
     // Placing a value held alone empties what was ruled out beside it, which
     // is no edit of the player's to follow a step by.
     ...(module.play?.alone === undefined
       ? {}
       : {
-          cleared: (b: FillBoard<C>, e: number) =>
+          cleared: (b: FillBoard, e: number) =>
             b.values[e] === 0 &&
             besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
         }),
@@ -698,9 +669,7 @@ function notThePlayers<C extends object>(
 }
 
 /** Where a cell's mark is a link, the links a step asks for. */
-function linkMarks<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "marks"> {
+function linkMarks(module: FillHintModule): Pick<FillSpec, "marks"> {
   const links = module.play?.links;
   if (links === undefined) return {};
   return {
@@ -710,7 +679,7 @@ function linkMarks<C extends object>(
       markAt: (b, c) => b.mark[c],
       ring: {
         kind: (aimsOf(module) ? AIM : LINK) as MarkKind<unknown>,
-        of: (t: FillTarget, b: FillBoard<C>): FillLink | FillAim => {
+        of: (t: FillTarget, b: FillBoard): FillLink | FillAim => {
           const cell = t.y * b.w + t.x;
           return { cell, to: linkedCell(b, links, t.value) };
         },
@@ -721,9 +690,7 @@ function linkMarks<C extends object>(
 
 /** A side a firing ties is a step of its own, placed before the step that
  * cites it, and marked by the player as a side tied (`play.tie`). */
-function tieMarks<C extends object>(
-  module: FillHintModule<C>,
-): Pick<FillSpec<C>, "ties"> {
+function tieMarks(module: FillHintModule): Pick<FillSpec, "ties"> {
   const tie = module.play?.tie;
   if (tie === undefined) return {};
   return {
@@ -747,10 +714,10 @@ function tieMarks<C extends object>(
 }
 
 /** The move that makes `targets` on `b`. */
-function fillMoveOf<C extends object>(
-  module: FillHintModule<C>,
+function fillMoveOf(
+  module: FillHintModule,
   targets: readonly FillTarget[],
-  b: FillBoard<C>,
+  b: FillBoard,
 ): FillMove {
   const opens = module.probed?.opens;
   const cell = (t: FillTarget) => [t.y * b.w + t.x, t.value];
@@ -780,15 +747,15 @@ function fillMoveOf<C extends object>(
 
 /** What square `{x, y}` shows: the number written on it, the first of the
  * kinds that has one, where no kind says its values; else its name. */
-function showsOf<C extends object>(
-  module: FillHintModule<C>,
-  b: FillBoard<C>,
+function showsOf(
+  module: FillHintModule,
+  b: FillBoard,
   { x, y }: Point,
 ): number | string {
   const said = module.deal?.said;
   const at = y * b.w + x;
   const values = (module.numbers ?? []).flatMap((kind) => {
-    const list = b.dealt[kind as keyof C] as ClueList;
+    const list = b.dealt[kind] as ClueList;
     const v = list.valueAt[at];
     return v < 0 ? [] : [{ kind, v }];
   });

@@ -35,12 +35,12 @@ import { partsUi } from "./ui.ts";
 /** The aim of a board whose cells are parts: a {@link TargetGeometry} over
  * the stored cells, and where a press lands, which puts the cursor's square
  * under the pointer. */
-export interface PartsAim<C, D> extends TargetGeometry<FillBoard<C>, FillUi, D, Point> {
-  pressed(b: FillBoard<C>, ds: D, p: Point, ui: FillUi): void;
+export interface PartsAim<D> extends TargetGeometry<FillBoard, FillUi, D, Point> {
+  pressed(b: FillBoard, ds: D, p: Point, ui: FillUi): void;
   /** The middle of the cursor's square, `null` while it is hidden: what it
    * draws is its whole part, which may be as wide as the board
    * (`Game.keysActAt`). */
-  keysActAt(b: FillBoard<C>, ui: FillUi, ds: D): Point | null;
+  keysActAt(b: FillBoard, ui: FillUi, ds: D): Point | null;
 }
 
 /** The triangle each arrow moves the cursor toward. */
@@ -92,11 +92,11 @@ function squareOf(g: PartsGeometry, ui: FillUi) {
   return { x, y, toward: toward ?? TOP };
 }
 
-export function partsAim<C, D extends { readonly tileSize: number }>(
-  geometryOf: (b: FillBoard<C>) => PartsGeometry,
-  origin: (tileSize: number, b: FillBoard<C>) => number,
-): PartsAim<C, D> {
-  const aim: PartsAim<C, D> = {
+export function partsAim<D extends { readonly tileSize: number }>(
+  geometryOf: (b: FillBoard) => PartsGeometry,
+  origin: (tileSize: number, b: FillBoard) => number,
+): PartsAim<D> {
+  const aim: PartsAim<D> = {
     noun: "part",
     pointerTarget(b, ds, p) {
       const g = geometryOf(b);

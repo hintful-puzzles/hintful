@@ -30,14 +30,14 @@ function segmentOf(deal: FillDeal) {
 
 /** The desc of a board of the params `p` not probed yet: how many cells are
  * to hold the listed value, and what they are dealt from. */
-export function seedDesc<C extends Clues<C>>(
-  module: FillModule<C>,
+export function seedDesc(
+  module: FillModule,
   deal: FillDeal,
   p: FillParams,
   from: RandomState,
 ): string {
   const sp = paramSpaceOf(module, p);
-  const given = givenOf(deal, p) as C;
+  const given = givenOf(deal, p) as Clues;
   return encodeDesc(module, deal, sp, given, {
     squares: boardSizeOf(module, p),
     undealt: { dealtFrom: from },
@@ -47,10 +47,10 @@ export function seedDesc<C extends Clues<C>>(
 /** The cells of `board`'s answer that hold the listed value, dealt round a
  * first probe of cell `c` and mended until the ladder finishes the board from
  * it (`deal/mend-held.ts`): the same ones each time it is asked. */
-export function dealRound<C>(
-  module: LadderedFillModule<C>,
+export function dealRound(
+  module: LadderedFillModule,
   deal: FillDeal,
-  board: FillBoard<C>,
+  board: FillBoard,
   c: number,
 ): readonly number[] {
   const { undealt, w, h } = board;
@@ -79,12 +79,12 @@ export function dealRound<C>(
 
 /** `board` holding `answer`, dealt round cell `c` and `c` probed, or `null`
  * where the answer breaks a rule or `c` does not open its neighbors. */
-export function openedRound<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function openedRound(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
   c: number,
-): FillBoard<C> | null {
+): FillBoard | null {
   const { probed } = module;
   if (probed === undefined) throw new Error("first deal: the board probes nothing");
   if (!isAnswerOf(module, board, answer)) return null;
@@ -98,13 +98,13 @@ export function openedRound<C>(
 
 /** The board after the first probe of cell `c`, its answer the one `listed`
  * names: what a move that dealt it replays. */
-export function firstProbe<C>(
-  module: FillModule<C>,
+export function firstProbe(
+  module: FillModule,
   deal: FillDeal,
-  board: FillBoard<C>,
+  board: FillBoard,
   listed: readonly number[],
   at: readonly number[],
-): FillBoard<C> {
+): FillBoard {
   const seg = segmentOf(deal);
   const { of, rest } = seg;
   if (board.undealt === null) throw new Error("edit: the board is dealt already");

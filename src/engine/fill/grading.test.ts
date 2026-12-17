@@ -19,7 +19,7 @@ import type { FillMove } from "./notes.ts";
 import { capsOf, solveBoard } from "./solving.ts";
 
 const game = fillGame("grading", grading);
-type Board = FillBoard<grading.Dealt>;
+type Board = FillBoard;
 type Step = HintStep<FillMove, FillHint>;
 
 const SETS = grading.SCALE.cages.sets;

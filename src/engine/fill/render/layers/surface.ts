@@ -24,7 +24,7 @@ import {
 } from "../../../render/region-walls.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { dividerSides } from "../../dividers.ts";
 import type { FillDrawState } from "../../render.ts";
 import { walledParts, walledPlayedWhole } from "../../walled.ts";
@@ -56,10 +56,7 @@ import type { TileFrame } from "./layer.ts";
 
 /** The cells with no letter on a board whose letters spell a clue
  * (`deal.spelled`), drawn dark, by index; `null` on any other board. */
-export function darkOf<C extends Clues<C>>(
-  { darkBy }: FillSetup<C>,
-  b: FillBoard<C>,
-): Uint8Array | null {
+export function darkOf({ darkBy }: FillSetup, b: FillBoard): Uint8Array | null {
   if (darkBy === null) return null;
   const { valueAt } = listOf(b.dealt, darkBy);
   return Uint8Array.from({ length: b.w * b.h }, (_, c) => (valueAt[c] < 0 ? 1 : 0));
@@ -68,9 +65,9 @@ export function darkOf<C extends Clues<C>>(
 /** Each cell's walls and the slot of its part's fill, where the board has
  * a partition drawn; and where it has them, its inset partition's walls
  * and the diagonals through it. */
-export function partsOf<C extends Clues<C>>(
-  { module, inset, pal }: FillSetup<C>,
-  b: FillBoard<C>,
+export function partsOf(
+  { module, inset, pal }: FillSetup,
+  b: FillBoard,
 ): FillDrawState["parts"] {
   const of = walledParts(module, b);
   if (of === null) return null;
@@ -99,9 +96,9 @@ export function partsOf<C extends Clues<C>>(
 
 /** Cell `(x, y)`'s walls, its part's and the player's dividers', `null`
  * where it has neither. */
-export function wallsAt<C>(
+export function wallsAt(
   ds: FillDrawState,
-  b: FillBoard<C>,
+  b: FillBoard,
   x: number,
   y: number,
 ): number | null {

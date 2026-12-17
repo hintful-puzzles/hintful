@@ -6,15 +6,12 @@
 
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { encodeAnswer } from "../answer.ts";
-import { boardSizeOf, type Clues } from "../board.ts";
+import { boardSizeOf } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import type { DealContext } from "./context.ts";
 import type { Draw } from "./search-tier.ts";
 
-export function dealHeld<C extends Clues<C>>(
-  cx: DealContext<C>,
-  draw: Draw<C>,
-): { desc: string; aux: string } {
+export function dealHeld(cx: DealContext, draw: Draw): { desc: string; aux: string } {
   const { module, deal, p, sp } = cx;
   const attempt = retryLimit("fill: deal held");
   for (;;) {

@@ -38,7 +38,7 @@ import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
 
 const game = fillGame("ordering", ordering);
-type Board = FillBoard<ordering.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, diff = 0) => ({ w, h: w, diff });
 const sameColor = (a: Color, b: Color): boolean => a.every((v, i) => v === b[i]);
@@ -53,7 +53,7 @@ const UPSTREAM = "0D,0L,0,0,0,0,0,0,0,2R,0,0,2,0,0,0,";
 describe("a record a cell", () => {
   it("reads each record's number and its signs, each valued the cell it is written at", () => {
     const b = board(4, UPSTREAM);
-    const { given, greater } = b.dealt;
+    const { given, greater } = b.dealt as ordering.Dealt;
     expect(Array.from(given.at)).toEqual([9, 12]);
     expect(Array.from(given.v)).toEqual([2, 2]);
     const sp = spaceOf(ordering, b);
@@ -78,9 +78,14 @@ describe("a record a cell", () => {
       "0,0D,0L,0L,0,0,0,0D,0,0,0,0,0R,0,0U,0,",
     ]) {
       const b = board(4, desc);
-      expect(encodeDesc(ordering, ordering.deal, spaceOf(ordering, b), b.dealt)).toBe(
-        desc,
-      );
+      expect(
+        encodeDesc(
+          ordering,
+          ordering.deal,
+          spaceOf(ordering, b),
+          b.dealt as ordering.Dealt,
+        ),
+      ).toBe(desc);
     }
   });
 
@@ -100,10 +105,15 @@ describe("a record a cell", () => {
     for (const seed of ["a", "b", "c", "d"]) {
       const { desc } = game.newDesc(params(5, NORMAL), randomNew(seed));
       const b = board(5, desc);
-      expect(b.dealt.greater.at.length).toBeGreaterThan(0);
-      expect(encodeDesc(ordering, ordering.deal, spaceOf(ordering, b), b.dealt)).toBe(
-        desc,
-      );
+      expect((b.dealt as ordering.Dealt).greater.at.length).toBeGreaterThan(0);
+      expect(
+        encodeDesc(
+          ordering,
+          ordering.deal,
+          spaceOf(ordering, b),
+          b.dealt as ordering.Dealt,
+        ),
+      ).toBe(desc);
     }
   });
 
@@ -115,7 +125,7 @@ describe("a record a cell", () => {
     const kept = (g: typeof game): number[] =>
       ["a", "b", "c", "d", "e", "f"].flatMap((seed) => {
         const { desc } = g.newDesc(params(5, NORMAL), randomNew(seed));
-        return [...board(5, desc).dealt.given.v];
+        return [...(board(5, desc).dealt as ordering.Dealt).given.v];
       });
     const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     const [ranked, random] = [mean(kept(game)), mean(kept(unranked))];
@@ -205,7 +215,7 @@ describe("a board with gaps", () => {
 
     it("is marked by a press in its gap with either button, and unmarked by another", () => {
       // The signs right of cell 0, below it, and right of cell 9.
-      const k = (e: number) => b.dealt.greater.byAt[e];
+      const k = (e: number) => (b.dealt as ordering.Dealt).greater.byAt[e];
       const sp = spaceOf(ordering, b);
       const once = pressed(b, right(0));
       expect(doneSigns(once)[k(sp.edgeOf(0, 1))]).toBe(1);
@@ -246,7 +256,7 @@ describe("a board with gaps", () => {
       expect(down).toEqual({
         type: "done",
         kind: "greater",
-        k: b.dealt.greater.byAt[sp.edgeOf(0, 4)],
+        k: (b.dealt as ordering.Dealt).greater.byAt[sp.edgeOf(0, 4)],
       });
       const across = game.interpretMove(
         b,
@@ -258,7 +268,7 @@ describe("a board with gaps", () => {
       expect(across).toEqual({
         type: "done",
         kind: "greater",
-        k: b.dealt.greater.byAt[sp.edgeOf(0, 1)],
+        k: (b.dealt as ordering.Dealt).greater.byAt[sp.edgeOf(0, 1)],
       });
       // No sign that way: no move, and the cursor stays.
       expect(

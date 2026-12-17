@@ -18,7 +18,7 @@ import {
 } from "../../../render/pieces/edge-value.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { FillMistake } from "../../answer.ts";
-import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
 import { exitsOn } from "../../exits.ts";
 import { type FillPlay, isLineValue } from "../../play.ts";
 import type { FillPalette } from "../palette.ts";
@@ -57,12 +57,12 @@ const VALUE_MASK = (1 << EDGE_VALUE_BITS) - 1;
  * the clue that fixes it (Galaxies' dot) says it. Where `drawn` is the board
  * under a line being drawn, `shown` being what releasing it would make, the
  * lines it would add are marked, and those it would take up stay, marked. */
-export function edgeWordsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  shown: FillBoard<C>,
+export function edgeWordsOf(
+  cx: FillSetup,
+  shown: FillBoard,
   errors: Uint8Array,
   mistakes: readonly FillMistake[],
-  drawn: FillBoard<C> | null,
+  drawn: FillBoard | null,
 ): Int32Array {
   const { w, h } = shown;
   const out = new Int32Array(w * h);
@@ -101,9 +101,9 @@ export function edgeWordsOf<C extends Clues<C>>(
 
 /** Add to `out` the values on the sides no edge is on: the rim's wall, and
  * the lines that leave the board. */
-function outerSides<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  shown: FillBoard<C>,
+function outerSides(
+  cx: FillSetup,
+  shown: FillBoard,
   cells: Iterable<number>,
   out: Int32Array,
 ): void {

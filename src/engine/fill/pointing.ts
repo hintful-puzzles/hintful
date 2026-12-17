@@ -48,43 +48,38 @@ const ARROW_WAYS: ReadonlyMap<number, readonly [number, number]> = new Map([
   [CURSOR_RIGHT, [1, 0]],
 ]);
 
-export interface PointingInput<C, D> {
+export interface PointingInput<D> {
   /** The move or Ui update `button` makes, or {@link PASS}. */
   interpret(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): CandidateMove | UiUpdate | null | typeof PASS;
   /** The board as the live drag would leave it, for the renderer. */
-  previewed(b: FillBoard<C>, ui: FillUi): FillBoard<C>;
+  previewed(b: FillBoard, ui: FillUi): FillBoard;
 }
 
 /** How a pointing board's input reads one module. */
-interface Pointing<C, D> {
-  readonly module: FillModule<C>;
+interface Pointing<D> {
+  readonly module: FillModule;
   readonly ways: NonNullable<ReturnType<typeof waysOf>>;
-  readonly cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null;
+  readonly cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null;
   readonly noteTaking: (ui: FillUi) => NoteTakingUi;
-  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
+  readonly origin: (tileSize: number, board: FillBoard) => number;
   readonly gap: (tileSize: number) => number;
 }
 
-function holds<C, D>(
-  at: Pointing<C, D>,
-  b: FillBoard<C>,
-  c: number,
-  v: number,
-): boolean {
+function holds<D>(at: Pointing<D>, b: FillBoard, c: number, v: number): boolean {
   return (at.module.domainOf(spaceOf(at.module, b), b.dealt, c) & (1 << v)) !== 0;
 }
 
 /** The value pointing way `[dx, dy]` that open cell `c` may hold, or 0: a
  * way its domain does not hold is none. */
-function wayValue<C, D>(
-  at: Pointing<C, D>,
-  b: FillBoard<C>,
+function wayValue<D>(
+  at: Pointing<D>,
+  b: FillBoard,
   c: number,
   [dx, dy]: readonly [number, number],
 ): number {
@@ -99,9 +94,9 @@ function wayValue<C, D>(
 /** The live drag: its cell, the value its way chooses (0 back on the
  * cell), and whether it notes; `null` where none is live. A note goes on
  * an empty cell alone. */
-function draggedWay<C, D>(
-  at: Pointing<C, D>,
-  b: FillBoard<C>,
+function draggedWay<D>(
+  at: Pointing<D>,
+  b: FillBoard,
   ui: FillUi,
 ): { c: number; v: number; note: boolean } | null {
   const d = ui.drag;
@@ -115,9 +110,9 @@ function draggedWay<C, D>(
 
 /** Value `v` (0 clearing) put into open cell `c` as a value, or toggled
  * as a note; `UI_UPDATE` where that changes nothing. */
-function pointedMove<C, D>(
-  ctx: Pointing<C, D>,
-  b: FillBoard<C>,
+function pointedMove<D>(
+  ctx: Pointing<D>,
+  b: FillBoard,
   ui: FillUi,
   { c, v, note }: { c: number; v: number; note: boolean },
 ): CandidateMove | UiUpdate {
@@ -138,9 +133,9 @@ function pointedMove<C, D>(
 }
 
 /** A press, drag or release. */
-function pointer<C, D extends { readonly tileSize: number }>(
-  ctx: Pointing<C, D>,
-  b: FillBoard<C>,
+function pointer<D extends { readonly tileSize: number }>(
+  ctx: Pointing<D>,
+  b: FillBoard,
   fillUi: FillUi,
   { ds, p, button }: { ds: D; p: Point; button: number },
 ): CandidateMove | UiUpdate | null | typeof PASS {
@@ -188,9 +183,9 @@ function pointer<C, D extends { readonly tileSize: number }>(
 
 /** A key typed at cell `c` while a note is armed there: its value as a
  * note, outside notes mode, which types notes as ever. */
-function typedNote<C, D>(
-  ctx: Pointing<C, D>,
-  b: FillBoard<C>,
+function typedNote<D>(
+  ctx: Pointing<D>,
+  b: FillBoard,
   fillUi: FillUi,
   { c, button }: { c: number; button: number },
 ): CandidateMove | UiUpdate | typeof PASS {
@@ -205,9 +200,9 @@ function typedNote<C, D>(
 }
 
 /** A key, at the cursor's cell. */
-function keyed<C, D>(
-  ctx: Pointing<C, D>,
-  b: FillBoard<C>,
+function keyed<D>(
+  ctx: Pointing<D>,
+  b: FillBoard,
   fillUi: FillUi,
   button: number,
 ): CandidateMove | UiUpdate | null | typeof PASS {
@@ -250,16 +245,16 @@ function keyed<C, D>(
  * other: `cellAt` the cell a press lands on, `noteTaking` the note-taking
  * cell's view of the Ui, the board drawn `origin` in, `gap` between
  * squares. */
-export function pointingInput<C, D extends { readonly tileSize: number }>(
-  module: FillModule<C>,
-  cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
+export function pointingInput<D extends { readonly tileSize: number }>(
+  module: FillModule,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
   noteTaking: (ui: FillUi) => NoteTakingUi,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
-): PointingInput<C, D> | null {
+): PointingInput<D> | null {
   const ways = waysOf(module);
   if (ways === null) return null;
-  const ctx: Pointing<C, D> = { module, ways, cellAt, noteTaking, origin, gap };
+  const ctx: Pointing<D> = { module, ways, cellAt, noteTaking, origin, gap };
   return {
     interpret(b, ui, ds, p, button) {
       const pointed =

@@ -32,7 +32,7 @@ import { kindsOn } from "./params/set.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("cornering", cornering);
-type Board = FillBoard<cornering.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, diff = 0) => ({ w, h: w, diff });
 const board = (w: number, desc: string): Board => game.newState(params(w), desc);
@@ -52,7 +52,7 @@ const D4 = "a2n,A5cS2S0c";
 
 describe("a clue at a corner in the desc", () => {
   it("reads a code a corner between runs, the longest code first", () => {
-    const { sum, difference, same, given } = board(4, D4).dealt;
+    const { sum, difference, same, given } = board(4, D4).dealt as cornering.Dealt;
     expect([Array.from(sum.at), Array.from(sum.v)]).toEqual([[0], [5]]);
     expect([Array.from(difference.at), Array.from(difference.v)]).toEqual([[4], [2]]);
     expect([Array.from(same.at), Array.from(same.v)]).toEqual([[5], [0]]);
@@ -61,12 +61,22 @@ describe("a clue at a corner in the desc", () => {
 
   it("writes it back byte for byte, a run at the end too", () => {
     const b = board(4, D4);
-    expect(encodeDesc(cornering, cornering.deal, spaceOf(cornering, b), b.dealt)).toBe(
-      D4,
-    );
+    expect(
+      encodeDesc(
+        cornering,
+        cornering.deal,
+        spaceOf(cornering, b),
+        b.dealt as cornering.Dealt,
+      ),
+    ).toBe(D4);
     const bare = board(4, "p,i");
     expect(
-      encodeDesc(cornering, cornering.deal, spaceOf(cornering, bare), bare.dealt),
+      encodeDesc(
+        cornering,
+        cornering.deal,
+        spaceOf(cornering, bare),
+        bare.dealt as cornering.Dealt,
+      ),
     ).toBe("p,i");
   });
 
@@ -97,7 +107,7 @@ describe("a clue at a corner in the desc", () => {
           [g[tr], g[bl]],
         ];
       };
-      const { sum, difference, same, parity } = b.dealt;
+      const { sum, difference, same, parity } = b.dealt as cornering.Dealt;
       sum.at.forEach((k, i) => {
         for (const [a, z] of pairs(k)) expect(a + z).toBe(sum.v[i]);
       });
@@ -109,7 +119,9 @@ describe("a clue at a corner in the desc", () => {
         for (const c of sp.cornerCells[k]) expect(g[c] % 2).toBe(parity.v[i]);
       });
       expect(sum.at.length + difference.at.length + same.at.length).toBeGreaterThan(0);
-      expect(encodeDesc(cornering, cornering.deal, sp, b.dealt)).toBe(desc);
+      expect(
+        encodeDesc(cornering, cornering.deal, sp, b.dealt as cornering.Dealt),
+      ).toBe(desc);
     }
   });
 });
@@ -130,7 +142,7 @@ describe("one clue a corner, of the kinds switched on", () => {
   const kept = (g: Uint8Array, kinds?: string[]) => {
     const p = kinds === undefined ? params(5) : withKinds(kinds, 0);
     const all = cornering.deriveClues(g, sp5, {}, givenOf(cornering.deal, p));
-    const out = firstKindEach(cornering.deal, p, all);
+    const out = firstKindEach(cornering.deal, p, all) as cornering.Dealt;
     const at = new Map<number, string[]>();
     for (const kind of ["sum", "difference", "same", "parity"] as const)
       for (const k of out[kind].at) at.set(k, [...(at.get(k) ?? []), kind]);
@@ -306,7 +318,7 @@ describe("the clues a ladder reads at corners", () => {
     for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
       const p = params(5, NORMAL);
       const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
-      if (b.dealt.parity.at.length === 0) continue;
+      if ((b.dealt as cornering.Dealt).parity.at.length === 0) continue;
       boards++;
       expect(cluesRead(cornering, b, 0, ["parity"]).size, seed).toBeGreaterThan(0);
       expect(cluesRead(cornering, b, 0, others), seed).toEqual(new Set());

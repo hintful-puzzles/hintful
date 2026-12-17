@@ -445,7 +445,7 @@ interface SquareLooks {
   readonly held: FollowDrag | null;
   readonly chains: Chains;
   readonly nums: Int32Array;
-  readonly flash: FillFrame<unknown>["flash"];
+  readonly flash: FillFrame["flash"];
   readonly hintArrows: ReadonlySet<number>;
 }
 
@@ -488,13 +488,13 @@ const frameOf = (ts: number, w: number, h: number): Rect => ({
 
 /** A board of chains drawn: the squares, the win's route over them, and the
  * arrow a drag carries. */
-export function followRender<C>(
-  module: FillRenderModule<C>,
-  input: FollowInput<C, FillDrawState>,
-): FillRender<C> {
+export function followRender(
+  module: FillRenderModule,
+  input: FollowInput<FillDrawState>,
+): FillRender {
   const rules = rulesOf(module);
 
-  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame<C>): void => {
+  const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
     const ds = base as FollowDrawState;
     const { state: board, ui, flash, hint, mistakes } = frame;
     const ts = ds.tileSize;
@@ -608,7 +608,7 @@ const DIR_NAMES = ["N ", "NE", "E ", "SE", "S ", "SW", "W ", "NW"] as const;
 
 /** The board as text: each square's arrow, with `I` where its number is
  * given, over its number or letter. */
-export function followText<C>(module: FillRenderModule<C>, b: FillBoard<C>): string {
+export function followText(module: FillRenderModule, b: FillBoard): string {
   const chains = chainsOf(module, b);
   const nums = b.chain ?? new Int32Array(b.values.length);
   // Each row is three lines: the arrows, the numbers under them, and a blank.

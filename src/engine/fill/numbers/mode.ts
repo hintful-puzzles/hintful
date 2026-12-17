@@ -3,7 +3,6 @@
 
 import type { Point } from "../../contract/types.ts";
 import { newCursor } from "../../input/pointer.ts";
-import type { Clues } from "../board.ts";
 import { notesDealtFull } from "../board.ts";
 import {
   type FillMode,
@@ -18,10 +17,7 @@ import { newFillUi } from "../play.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
 import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
 
-function typedInputs<C extends Clues<C> & object>(
-  cx: ModeContext<C>,
-  typed: NumberInput<C, FillDrawState>,
-): ModeInputs<C> {
+function typedInputs(cx: ModeContext, typed: NumberInput<FillDrawState>): ModeInputs {
   return {
     ...(typed.targetVerbs === null ? {} : { targetVerbs: typed.targetVerbs }),
     interpretMove: (b, ui, ds, p: Point, button: number) =>
@@ -38,10 +34,10 @@ function typedInputs<C extends Clues<C> & object>(
 
 /** Where the render puts what the input of a typed board presses besides its
  * squares. */
-function sitesOf<C extends Clues<C> & object>(
-  { module }: ModeContext<C>,
-  render: FillRender<C>,
-  aimed: PartsAim<C, FillDrawState> | null,
+function sitesOf(
+  { module }: ModeContext,
+  render: FillRender,
+  aimed: PartsAim<FillDrawState> | null,
 ) {
   return {
     clues: {
@@ -68,18 +64,18 @@ function sitesOf<C extends Clues<C> & object>(
 
 /** The typed board drawn by `drawn`, aimed at its parts where `parts` gives
  * them. */
-export function typedBoard<C extends Clues<C> & object>(
-  cx: ModeContext<C>,
-  drawn: (previewed: Parameters<typeof fillRender<C>>[2]) => FillRender<C>,
-  parts: ((render: FillRender<C>) => PartsAim<C, FillDrawState>) | null,
-): ModeBoard<C> {
+export function typedBoard(
+  cx: ModeContext,
+  drawn: (previewed: Parameters<typeof fillRender>[2]) => FillRender,
+  parts: ((render: FillRender) => PartsAim<FillDrawState>) | null,
+): ModeBoard {
   const { module } = cx;
   const { play } = module;
-  const render: FillRender<C> = cx.decorate(
+  const render: FillRender = cx.decorate(
     drawn((b, ui) => typed?.previewed(b, ui) ?? b),
   );
   const aimed = parts?.(render) ?? null;
-  const typed: NumberInput<C, FillDrawState> = numberInput(
+  const typed: NumberInput<FillDrawState> = numberInput(
     module,
     render.origin,
     render.gap,

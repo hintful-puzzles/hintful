@@ -9,6 +9,7 @@ import {
   clueList,
   type GridSpace,
 } from "../../solve/describe-runtime.ts";
+import type { ClueKind } from "../board.ts";
 import { type Clues, type FieldClue, isFieldClue } from "../board.ts";
 import { elementCount, type FillDeal } from "../game-id.ts";
 
@@ -23,28 +24,23 @@ export const shownOf = (list: ClueList): number[] => Array.from(list.at.keys());
 
 /** Where each hidden kind's clues start in one numbering of them all, the
  * kinds in turn, and after the last where they end. */
-export function offsetsOf<C extends Clues<C>>(
-  clues: C,
-  kinds: readonly string[],
-): number[] {
+export function offsetsOf(clues: Clues, kinds: readonly string[]): number[] {
   const out = [0];
   for (const k of kinds)
-    out.push(
-      out[out.length - 1] + countOf(clues[k as keyof C] as ClueList | FieldClue),
-    );
+    out.push(out[out.length - 1] + countOf(clues[k] as ClueList | FieldClue));
   return out;
 }
 
 /** The clues with only the clues `shown` of the hidden kinds, by their
  * indices in one numbering of them all ({@link offsetsOf}); a kind hidden
  * `to` a value keeps each other clue as that value. */
-export function keepingAll<C extends Clues<C>>(
-  clues: C,
+export function keepingAll(
+  clues: Clues,
   deal: FillDeal,
   kinds: readonly string[],
   sp: GridSpace,
   shown: readonly number[],
-): C {
+): Clues {
   const offsets = offsetsOf(clues, kinds);
   let kept = clues;
   for (const [n, k] of kinds.entries()) {
@@ -54,20 +50,20 @@ export function keepingAll<C extends Clues<C>>(
     const to = deal.hide?.find((h) => h.kind === k)?.to;
     kept =
       to === undefined
-        ? keepingOf(kept, k as keyof C, of, elementCount(deal, sp, clues, k))
-        : turningTo(kept, k as keyof C, of, to);
+        ? keepingOf(kept, k, of, elementCount(deal, sp, clues, k))
+        : turningTo(kept, k, of, to);
   }
   return kept;
 }
 
 /** The clues with each of kind `kind` but those `shown`, by their indices in
  * its list, turned to the value `to`. */
-function turningTo<C extends Clues<C>>(
-  clues: C,
-  kind: keyof C,
+function turningTo(
+  clues: Clues,
+  kind: ClueKind,
   shown: readonly number[],
   to: number,
-): C {
+): Clues {
   const all = clues[kind] as ClueList;
   const of = new Set(shown);
   return {
@@ -82,12 +78,12 @@ function turningTo<C extends Clues<C>>(
 
 /** The clues with only the clues `shown` of kind `kind`, by their indices
  * in its list. */
-export function keepingOf<C extends Clues<C>>(
-  clues: C,
-  kind: keyof C,
+export function keepingOf(
+  clues: Clues,
+  kind: ClueKind,
   shown: readonly number[],
   elements: number,
-): C {
+): Clues {
   const all = clues[kind] as ClueList | FieldClue;
   // A clue at the board keeps its records shown, each field's entry.
   if (isFieldClue(all))
@@ -111,14 +107,13 @@ export function keepingOf<C extends Clues<C>>(
 }
 
 /** Whether `clues` hide one of `kind`: fewer than its universe. */
-export function hidesAny<C extends Clues<C>>(
-  clues: C,
+export function hidesAny(
+  clues: Clues,
   deal: FillDeal,
   sp: GridSpace,
   kind: string,
 ): boolean {
   return (
-    countOf(clues[kind as keyof C] as ClueList | FieldClue) <
-    elementCount(deal, sp, clues, kind)
+    countOf(clues[kind] as ClueList | FieldClue) < elementCount(deal, sp, clues, kind)
   );
 }

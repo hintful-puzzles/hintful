@@ -48,12 +48,16 @@ export interface Undealt {
   readonly dealtFrom: RandomState;
 }
 
+/** The name of a kind of clue, or of a dealt partition: a key of
+ * {@link Clues}. */
+export type ClueKind = string;
+
 /** A board's clues by kind, a list kind's as lists (Pattern's runs), its
  * dealt partitions by name, the sizes its params give beyond the grid's
  * (Star Battle's `stars`), and a clue at the board with fields, its `n`
  * entries a field (Boats' fleet): a compiled module's `Dealt`. */
-export type Clues<C> = {
-  readonly [K in keyof C]: ClueList | ListClues | Partition | number | FieldClue;
+export type Clues = {
+  readonly [K in ClueKind]: ClueList | ListClues | Partition | number | FieldClue;
 };
 
 /** A clue at the board with fields: `n` entries, each field a list of them,
@@ -73,14 +77,16 @@ export const isFieldClue = (x: ClueList | FieldClue): x is FieldClue =>
 
 /** The clues of kind `kind`, which the caller knows is a clue kind and not a
  * partition. */
-export const listOf = <C>(dealt: C, kind: keyof C): ClueList => dealt[kind] as ClueList;
+export const listOf = (dealt: Clues, kind: ClueKind): ClueList =>
+  dealt[kind] as ClueList;
 
-/** What a fill game's compiled module offers the engine, over its clues
- * `C`. */
-export interface FillModule<C> {
+/** What a fill game's compiled module offers the engine. Its functions are
+ * methods, or a method's type: each takes the module's own `Dealt`, which a
+ * function-typed property would refuse as narrower than {@link Clues}. */
+export interface FillModule {
   /** The square `c`'s value `d` links it to, -1 for none, on a board of
    * linked chains (`play.follow`). */
-  toOf?(sp: GridSpace, dealt: C, c: number, d: number): number;
+  toOf?(sp: GridSpace, dealt: Clues, c: number, d: number): number;
   /** The clue kind the player uncovers a clue at a time (`probe.ts`). */
   readonly probed?: Probed;
   /** Where it is probed by rows (`row-probe.ts`), what a row's record holds
@@ -88,7 +94,7 @@ export interface FillModule<C> {
   scoreRow?(
     g: ArrayLike<number>,
     sp: GridSpace,
-    dealt: C,
+    dealt: Clues,
     row: readonly number[],
   ): Readonly<Record<string, number | readonly number[]>>;
   /** The clues a whole board of values `g` deals, which a probe reads the
@@ -99,20 +105,16 @@ export interface FillModule<C> {
     grown: Grown,
     given: Given,
     pick?: (n: number) => number,
-  ): C;
+  ): Clues;
   /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
-  readonly spelled?: (sp: GridSpace, dealt: C) => Partial<C>;
+  spelled?(sp: GridSpace, dealt: Clues): Clues;
   /** The lists a board deals a word from (`deal.sample.word`), which bring
    * their data with them. */
   readonly wordList?: typeof wordList;
   /** The words a dictionary lists of `n` letters, and the records the marks
    * still allow (`play.dictionary`, `word-panel.ts`). */
   readonly commonWords?: (n: number) => readonly string[];
-  readonly dictionaryFits?: (
-    marks: CellMarks,
-    sp: GridSpace,
-    dealt: C,
-  ) => readonly number[];
+  dictionaryFits?(marks: CellMarks, sp: GridSpace, dealt: Clues): readonly number[];
   /** The sort of element the answer's values sit on: a cell, or the edge
    * between two cells side by side. */
   readonly answerSort: "cell" | "edge";
@@ -140,28 +142,31 @@ export interface FillModule<C> {
   readonly play?: FillPlay;
   /** The values element `c` of the answer's sort may hold, as a bitmask
    * (bit `d`). */
-  domainOf(sp: GridSpace, cl: C, c: number): number;
+  domainOf(sp: GridSpace, cl: Clues, c: number): number;
   /** Where the answer's values pass what a mask holds (`wide: true`):
    * `domainOf` answers for none, `holds` says whether element `c` may hold
    * `d`, and `mostAt` the most it may. */
   readonly wideDomain?: boolean;
-  domainHolds?(sp: GridSpace, cl: C, c: number, d: number): boolean;
-  domainMost?(sp: GridSpace, cl: C, c: number): number;
+  domainHolds?(sp: GridSpace, cl: Clues, c: number, d: number): boolean;
+  domainMost?(sp: GridSpace, cl: Clues, c: number): number;
   /** Where the answer has a value a unit may hold more than once (Salad's
    * empty square): it, and how many times each unit holds it. */
-  repeatOf?(sp: GridSpace, cl: C): { readonly value: number; readonly times: number };
+  repeatOf?(
+    sp: GridSpace,
+    cl: Clues,
+  ): { readonly value: number; readonly times: number };
   /** The answer check and the violations, a variation's rules where
    * `variations` has it on: a module with none takes no such argument. */
   isAnswer(
     g: ArrayLike<number>,
     sp: GridSpace,
-    cl: C,
+    cl: Clues,
     variations: readonly string[],
   ): boolean;
   violations(
     g: ArrayLike<number>,
     sp: GridSpace,
-    cl: C,
+    cl: Clues,
     variations: readonly string[],
     /** The values each element may still hold, where the rules read them. */
     cands?: ArrayLike<number>,
@@ -174,7 +179,7 @@ export interface FillModule<C> {
   callouts?(
     g: ArrayLike<number>,
     sp: GridSpace,
-    cl: C,
+    cl: Clues,
     variations: readonly string[],
   ): (CalloutMarks | null)[];
   /** Where the checks read the cells' marks (the element each names, `-1`
@@ -182,16 +187,22 @@ export interface FillModule<C> {
   marksHold?(
     g: ArrayLike<number>,
     sp: GridSpace,
-    cl: C,
+    cl: Clues,
     variations: readonly string[],
     mark: ArrayLike<number>,
   ): boolean;
   /** Whether cell `c`'s mark naming clue `v` holds of the whole answer
    * `g`: the mark's `means`, by which Check & Save judges it. */
-  markHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number, v: number): boolean;
+  markHolds?(
+    g: ArrayLike<number>,
+    sp: GridSpace,
+    cl: Clues,
+    c: number,
+    v: number,
+  ): boolean;
   /** Whether the mark on cell `c` may stand on the values `g`: the mark's
    * `while`. A mark with none stands on any. */
-  markWhile?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;
+  markWhile?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, c: number): boolean;
   /** What each other square of a part played whole (`play.whole`) holds
    * once one holds `d`. */
   wholeOthers?(d: number): number;
@@ -200,17 +211,17 @@ export interface FillModule<C> {
   featuresOf?(d: number): number;
   /** Whether cell `c` is washed on the values `g` (`play.wash`): an open one
    * then reads as the secondary value, which a piece there would break. */
-  washed?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;
+  washed?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, c: number): boolean;
   /** Whether a wall is drawn across edge `e` on the values `g`
    * (`play.walls`). */
-  walled?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
+  walled?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, e: number): boolean;
   /** Whether cell `c` is shaded finished on the values `g`
    * (`play.finished`). */
-  finishedCell?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;
+  finishedCell?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, c: number): boolean;
   /** On an answer on the edges whose primary value is a wall
    * (`play.closed`): whether the group of cells `G`, in reading order, that
    * the walls close off is a single region whatever its open edges hold. */
-  oneRegion?(G: readonly number[], sp: GridSpace, cl: C): boolean;
+  oneRegion?(G: readonly number[], sp: GridSpace, cl: Clues): boolean;
   /** Where a mark narrows the answer from off its elements (`marks` with an
    * `of`, on `edge`, or on `cell` where the player places it), every meaning
    * it starts with, as a mask, and what it sits on where that is not the
@@ -219,48 +230,45 @@ export interface FillModule<C> {
   readonly edgeMarkOn?: string;
   /** The count the corner notes' mark gives angle `a` on the values `g`
    * (`play.noted`), by which Check & Save judges a note. */
-  notedOf?(g: ArrayLike<number>, sp: GridSpace, cl: C, a: number): number;
+  notedOf?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, a: number): number;
   /** Whether the tie across edge `e` (`play.tie`) holds of the whole answer
    * `g`, by which Check & Save judges it. */
-  tieHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
+  tieHolds?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, e: number): boolean;
   /** Each highlight's test (`play.highlights`), in their order: whether it
    * holds at cell `c` on the values `g`. */
-  readonly highlighted?: readonly ((
-    g: ArrayLike<number>,
-    sp: GridSpace,
-    cl: C,
-    c: number,
-  ) => boolean)[];
+  readonly highlighted?: readonly {
+    holds(g: ArrayLike<number>, sp: GridSpace, cl: Clues, c: number): boolean;
+  }["holds"][];
   /** The lines square `c` takes, where each square's clues say
    * (`play.lines.takes`). */
-  takesOf?(sp: GridSpace, cl: C, c: number): number;
+  takesOf?(sp: GridSpace, cl: Clues, c: number): number;
   /** The lines that leave the board at square `c` (`play.lines.exits`). */
-  exitsOf?(sp: GridSpace, cl: C, c: number): number;
+  exitsOf?(sp: GridSpace, cl: Clues, c: number): number;
   /** Whether one line runs through the board's numbers in order
    * (`play.trace.redraws.ordered`). */
-  ordersLines?(sp: GridSpace, cl: C): boolean;
+  ordersLines?(sp: GridSpace, cl: Clues): boolean;
   /** Whether record `k` of the list beneath the board (`play.list`) holds of
    * the values `g` as placed, which strikes it. */
-  recordHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, k: number): boolean;
+  recordHolds?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, k: number): boolean;
   /** The ordered cells each record of the list is read along, which typing
    * goes along (`play.along`, `along.ts`). */
-  recordSites?(sp: GridSpace, cl: C): Int32Array[];
+  recordSites?(sp: GridSpace, cl: Clues): Int32Array[];
   /** The sizes the description reads off the board's clues (`sizes`' `of`),
    * which join what the board is dealt. */
-  readSizes?(sp: GridSpace, cl: C): Readonly<Record<string, number>>;
+  readSizes?(sp: GridSpace, cl: Clues): Readonly<Record<string, number>>;
   /** The deal, whose partition divided by drawn sizes, where it has one,
    * bounds the keypad of a domain that is a part's numbers. */
   readonly deal?: FillDeal;
   /** The squares a sampled tour may go to from each (`sample.tour.step`), read
    * with the sizes: a path's neighbors on a board numbered along one. */
-  tourSteps?(sp: GridSpace, cl: C): number[][];
+  tourSteps?(sp: GridSpace, cl: Clues): number[][];
 }
 
 /** The stored grid of a board of `module`'s that the params `p` ask for:
  * the params' own size, its outline's store, or a board of parts' row of
  * parts. */
-export function boardSizeOf<C>(
-  module: FillModule<C>,
+export function boardSizeOf(
+  module: FillModule,
   p: {
     w: number;
     h: number;
@@ -279,10 +287,7 @@ export function boardSizeOf<C>(
  * none (`claims.ts`) and each open washed cell as the secondary value, as
  * the rules and the live errors read them; the values themselves where
  * neither changes one. */
-export function washedValues<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-): Int16Array {
+export function washedValues(module: FillModule, board: FillBoard): Int16Array {
   const { washed } = module;
   const secondary = module.play?.secondary;
   const values = claimedValues(module, board, () => spaceOf(module, board));
@@ -297,7 +302,7 @@ export function washedValues<C>(
  * of a claim not yet settled as none (`claims.ts`), each open washed cell as
  * the secondary value, and each open edge inside a closed group as none
  * ({@link heldValues}). */
-export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Int16Array {
+export function ruledValues(module: FillModule, board: FillBoard): Int16Array {
   if (module.play?.spans !== undefined) return spanReading(module, board).values;
   if (module.play?.turns !== undefined) return recordedValues(module, board);
   return heldValues(module, board, washedValues(module, board));
@@ -306,10 +311,7 @@ export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Int1
 /** The lines each square of a board of lines (`play.lines`) can have on the
  * board: what it takes less those leaving the board there, and none where the
  * player marked it to hold none. */
-export function takesAt<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-): (c: number) => number {
+export function takesAt(module: FillModule, board: FillBoard): (c: number) => number {
   const { takesOf, exitsOf } = module;
   const stated = module.play?.lines?.takes;
   if (takesOf === undefined && stated === undefined)
@@ -334,9 +336,9 @@ export function takesAt<C>(
  * answer has a wall there. `g` itself where none changes, and a copy where
  * one does.
  */
-export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function heldValues<G extends Uint8Array | Int8Array | Int16Array>(
+  module: FillModule,
+  board: FillBoard,
   g: G,
 ): G | Int16Array {
   const { oneRegion } = module;
@@ -380,9 +382,9 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
  * as none ({@link heldValues}), or `null` where a cell is still open. A
  * ladder that has placed every wall has then finished, though it opened no
  * edge inside a region, as the player who drew them has won. */
-export function decidedValues<C, G extends Uint8Array | Int8Array | Int16Array>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function decidedValues<G extends Uint8Array | Int8Array | Int16Array>(
+  module: FillModule,
+  board: FillBoard,
   g: G,
 ): G | Int16Array | null {
   const held = heldValues(module, board, g);
@@ -393,7 +395,7 @@ export function decidedValues<C, G extends Uint8Array | Int8Array | Int16Array>(
  * any string, and a technique runs as a rung or on a cell by the list its id
  * is in (Light Up's bulb shines as it is placed), which `describedLadder`
  * reads apart; the type cannot say so for an id that is any string. */
-export type LadderedFillModule<C> = FillModule<C> &
+export type LadderedFillModule = FillModule &
   Pick<CompiledLadder<string, never>, "ladder"> & {
     /** The scales it grades on besides `tiers`, each its tiers lowest first
      * (Solo's killer scale). */
@@ -438,10 +440,10 @@ export type LadderedFillModule<C> = FillModule<C> &
     >;
   };
 
-export interface FillBoard<C> {
+export interface FillBoard {
   readonly w: number;
   readonly h: number;
-  readonly dealt: C;
+  readonly dealt: Clues;
   /** The variations on, by name: the params', which no move changes. */
   readonly variations: readonly string[];
   /** Each element's value, the description's, 0 where it has none: an
@@ -539,7 +541,7 @@ const unitsKept = new WeakMap<object, Map<string, readonly string[]>>();
 
 /** The space a board of `module`'s is read on: the units its variations
  * have, its boxes cut as its sizes say. */
-export function spaceOf<C>(module: FillModule<C>, b: SpaceOf): GridSpace {
+export function spaceOf(module: FillModule, b: SpaceOf): GridSpace {
   // A tiling's space is its grid's alone: it has no lines or partitions.
   if (b.tiling !== undefined) return tilingSpace(b.tiling);
   // So are turned pieces' squares, wrapping or not.
@@ -584,8 +586,8 @@ export function spaceOf<C>(module: FillModule<C>, b: SpaceOf): GridSpace {
 }
 
 /** The space a board of the params `p` is read on, before it is dealt. */
-export const paramSpaceOf = <C>(
-  module: FillModule<C>,
+export const paramSpaceOf = (
+  module: FillModule,
   p: {
     w: number;
     h: number;
@@ -602,14 +604,14 @@ export const paramSpaceOf = <C>(
 /** A fresh `w` by `h` board on the clues `dealt` with `variations` on, each
  * element its domain leaves one value, and each cell the `play.dealt` kind
  * sits at, holding it. */
-export function newBoard<C>(
-  module: FillModule<C>,
+export function newBoard(
+  module: FillModule,
   w: number,
   h: number,
-  dealt: C,
+  dealt: Clues,
   variations: readonly string[] = [],
   tiling?: Grid,
-): FillBoard<C> {
+): FillBoard {
   const sp =
     tiling !== undefined
       ? tilingSpace(tiling)
@@ -634,7 +636,7 @@ export function newBoard<C>(
   }
   const kind = module.play?.dealt ?? module.play?.sequence?.number;
   if (kind !== undefined) {
-    const given = dealt[kind as keyof C] as ClueList;
+    const given = dealt[kind] as ClueList;
     given.at.forEach((c, k) => {
       values[c] = given.v[k];
       fixed[c] = 1;
@@ -672,7 +674,7 @@ export function newBoard<C>(
     done: Object.fromEntries(
       Object.keys(module.play?.done ?? {}).map((k) => [
         k,
-        new Uint8Array(listOf(dealt, k as keyof C).at.length),
+        new Uint8Array(listOf(dealt, k).at.length),
       ]),
     ),
     dividers: module.play?.dividers === true ? new Int32Array(w).fill(-1) : null,
@@ -701,7 +703,7 @@ export const notesDealtFull = (module: {
 
 /** The board as dealt: its fixed cells alone, and no marks, notes, clues
  * marked done, dividers or order of the player's. */
-export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
+export function asDealt(board: FillBoard): FillBoard {
   return {
     ...board,
     values: Int16Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),

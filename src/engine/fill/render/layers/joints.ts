@@ -8,7 +8,7 @@
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { OverlaySidecar } from "../../../render/overlay-sidecar.ts";
 import { cornerStub } from "../../../render/pieces/diagonal.ts";
-import type { Clues, FillBoard } from "../../board.ts";
+import type { FillBoard } from "../../board.ts";
 import type { FillSetup } from "../setup.ts";
 import { ERR_AT } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
@@ -41,10 +41,10 @@ const ACROSS = [
 
 /** Pack each cell's spills for this frame: `word` a cell's tile word, and
  * `faded` whether its piece is drawn quieter. */
-export function packJoints<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function packJoints(
+  cx: FillSetup,
   joints: OverlaySidecar,
-  b: FillBoard<C>,
+  b: FillBoard,
   word: ArrayLike<number>,
   faded: (c: number) => boolean,
 ): void {
@@ -74,11 +74,7 @@ export function packJoints<C extends Clues<C>>(
 
 /** Draw the spills `packed` into the tile, in the color of the pieces that
  * spill or, `faded`, in that of highlight `quiet`. */
-export function paintJoints<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  packed: number,
-  frame: TileFrame,
-): void {
+export function paintJoints(cx: FillSetup, packed: number, frame: TileFrame): void {
   if (packed === 0) return;
   const ink = [...cx.pal.byValue.values()].find((p) => p.painter.reaches !== undefined)
     ?.slot[0];

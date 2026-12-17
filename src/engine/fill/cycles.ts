@@ -35,12 +35,12 @@ import { boardGlyphs } from "./glyphs.ts";
 import { type FillMove, markAll } from "./notes.ts";
 
 /** A board of cycles' presses and its hint's gesture. */
-export interface CyclesInput<C> {
+export interface CyclesInput {
   /** What a press of `button` on square `at` makes outside notes, or `null`
    * where it is the selection's: in notes, off the squares, or no button's
    * press. */
   press(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: NoteTakingUi,
     at: Point | null,
     button: number,
@@ -51,7 +51,7 @@ export interface CyclesInput<C> {
   readonly selectsWith: number;
   /** The hint's gesture for `move`, a square at `pointAt(c)`. */
   gesture(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: NoteTakingUi,
     pointAt: (c: number) => Point,
     move: FillMove,
@@ -60,21 +60,17 @@ export interface CyclesInput<C> {
 
 /** Whether square `c` of `b` is open with notes that leave out the value
  * of bit `bit`: where a strike's press gives the value back. */
-const isStruck = <C>(b: FillBoard<C>, c: number, bit: number): boolean => {
+const isStruck = (b: FillBoard, c: number, bit: number): boolean => {
   const notes = b.pencil?.[c] ?? 0;
   return !b.fixed[c] && b.values[c] === 0 && notes !== 0 && (notes & bit) === 0;
 };
 
 /** Square `c` and the other squares of its part played whole, or `c` alone
  * on a board that plays none whole. */
-export function partOf<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-  c: number,
-): readonly number[] {
+export function partOf(module: FillModule, b: FillBoard, c: number): readonly number[] {
   const part = module.play?.whole?.part;
   if (part === undefined) return [c];
-  const { cells, of } = b.dealt[part as keyof C] as unknown as Partition;
+  const { cells, of } = b.dealt[part] as unknown as Partition;
   return cells[of[c]] ?? [c];
 }
 
@@ -86,9 +82,9 @@ export function partOf<C>(
  * open square's notes, none read as every value. `null` elsewhere, where the
  * button's cycle goes on by value.
  */
-function strikePress<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+function strikePress(
+  module: FillModule,
+  b: FillBoard,
   c: number,
   strike: ClickStrike,
   list: readonly number[],
@@ -120,9 +116,9 @@ function strikePress<C>(
  * square; -1 on every other square, on every square of a part with a square
  * `marked`, and on every square of a board with no strike.
  */
-export function strikesShown<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function strikesShown(
+  module: FillModule,
+  b: FillBoard,
   marked: (c: number) => boolean = () => false,
 ): Int8Array {
   const out = new Int8Array(b.values.length).fill(-1);
@@ -146,10 +142,10 @@ export function strikesShown<C>(
  * leave `c` holding `n`: a press on another square of a part played whole
  * writes `c` too (upstream Magnets' − is a press on its tile's other end),
  * so the fewest over the part's squares, `c`'s own where it ties. */
-function fewestPresses<C>(
-  module: FillModule<C>,
+function fewestPresses(
+  module: FillModule,
   cycles: ClickCycles,
-  b: FillBoard<C>,
+  b: FillBoard,
   c: number,
   n: number,
 ): readonly [number, readonly Button[]] {
@@ -177,9 +173,9 @@ function fewestPresses<C>(
  * pressed there or on its tile's other end), and off otherwise. `null`
  * where the edit is no press's.
  */
-export function pressTrack<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function pressTrack(
+  module: FillModule,
+  b: FillBoard,
   edit: FillMove,
   target: Mark,
 ): HintTrackVerdict | null {
@@ -197,7 +193,7 @@ export function pressTrack<C>(
 }
 
 /** The cycles of `module`'s board, `null` where its presses select. */
-export function cyclesInput<C>(module: LadderedFillModule<C>): CyclesInput<C> | null {
+export function cyclesInput(module: LadderedFillModule): CyclesInput | null {
   const cycles = module.play?.click;
   if (typeof cycles !== "object") return null;
   return {

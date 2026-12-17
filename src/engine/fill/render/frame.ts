@@ -6,7 +6,7 @@
 
 import type { GameDrawing } from "../../contract/game.ts";
 import { glyphFont } from "../../render/draw.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { FillBoard } from "../board.ts";
 import { exitsOn } from "../exits.ts";
 import type { FillDrawState } from "../render.ts";
 import { marginHeadings } from "../value-margin.ts";
@@ -15,12 +15,12 @@ import { COL_CELL, COL_GRID, COL_INK, COL_LABEL } from "./palette.ts";
 import type { FillSetup } from "./setup.ts";
 import { DIRS } from "./tile-word.ts";
 
-export function drawFrame<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function drawFrame(
+  cx: FillSetup,
   lay: CellLayout,
   dr: GameDrawing,
   ds: FillDrawState,
-  state: FillBoard<C>,
+  state: FillBoard,
   { pictured, lattice }: { readonly pictured: boolean; readonly lattice: boolean },
 ): void {
   const { coord, cellX } = lay;

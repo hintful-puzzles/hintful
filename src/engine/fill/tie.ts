@@ -33,30 +33,30 @@ interface Tiled {
   readonly tileSize: number;
 }
 
-export interface TieInput<C, D> {
+export interface TieInput<D> {
   /** What `raw` does in the ties' own right, `"pass"` where the board's
    * verbs take it. */
   interpret(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     raw: number,
   ): Edit | UiUpdate | null | "pass";
   /** A point a press marks edge `e` from, inside one of its squares. */
-  pointAt(board: FillBoard<C>, ds: D, e: number): Point;
+  pointAt(board: FillBoard, ds: D, e: number): Point;
 }
 
-const toggle = <C>(b: FillBoard<C>, e: number): Edit => ({
+const toggle = (b: FillBoard, e: number): Edit => ({
   tie: [e, b.tie?.[e] === 1 ? 0 : 1],
 });
 
 /** Enter or Space: pin the cursor's square, or tie it to the pinned one, over
  * the side `between` names. */
-function pinned<C>(
-  b: FillBoard<C>,
+function pinned(
+  b: FillBoard,
   ui: FillUi,
-  between: (b: FillBoard<C>, a: number, z: number) => number,
+  between: (b: FillBoard, a: number, z: number) => number,
 ): Edit | UiUpdate {
   if (showCursor(ui.cursor)) return UI_UPDATE;
   const at = ui.cursor.y * b.w + ui.cursor.x;
@@ -75,29 +75,29 @@ function pinned<C>(
 }
 
 /** The ties' input on a board drawn `origin(tileSize, board)` pixels in. */
-export function tieInput<C, D extends Tiled>(
-  module: FillModule<C>,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
-): TieInput<C, D> {
-  const layout = (b: FillBoard<C>, ds: D): EdgeLayout => ({
+export function tieInput<D extends Tiled>(
+  module: FillModule,
+  origin: (tileSize: number, board: FillBoard) => number,
+): TieInput<D> {
+  const layout = (b: FillBoard, ds: D): EdgeLayout => ({
     tile: ds.tileSize,
     border: origin(ds.tileSize, b),
   });
   /** The space's edge between squares `a` and `z`, which share a side. */
-  const between = (b: FillBoard<C>, a: number, z: number): number =>
+  const between = (b: FillBoard, a: number, z: number): number =>
     spaceOf(module, b).edgeOf(a, z);
-  const squaresOf = (b: FillBoard<C>, e: number): [number, number] => {
+  const squaresOf = (b: FillBoard, e: number): [number, number] => {
     const { edgeEnds } = spaceOf(module, b);
     return [edgeEnds[2 * e], edgeEnds[2 * e + 1]];
   };
   /** The side of its square a press at `p` lies nearest, with no still
    * middle: a square's two diagonals cut it into a triangle a side. */
-  const aimed = (b: FillBoard<C>, ds: D, p: Point): number | null => {
+  const aimed = (b: FillBoard, ds: D, p: Point): number | null => {
     const g = squareEdges(b.w, b.h);
     const e = edgeAt(g, layout(b, ds), p, 0);
     return e === null ? null : between(b, g.a[e], g.b[e]);
   };
-  const center = (b: FillBoard<C>, ds: D, c: number): Point => {
+  const center = (b: FillBoard, ds: D, c: number): Point => {
     const o = origin(ds.tileSize, b);
     return {
       x: o + ((c % b.w) + 0.5) * ds.tileSize,
@@ -105,13 +105,13 @@ export function tieInput<C, D extends Tiled>(
     };
   };
   /** The middle of edge `e`'s side, halfway between its squares'. */
-  const middle = (b: FillBoard<C>, ds: D, e: number): Point => {
+  const middle = (b: FillBoard, ds: D, e: number): Point => {
     const [a, z] = squaresOf(b, e);
     const p = center(b, ds, a);
     const q = center(b, ds, z);
     return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
   };
-  const verbs = dragMarkVerbs<FillBoard<C>, FillUi, D, number, Edit>({
+  const verbs = dragMarkVerbs<FillBoard, FillUi, D, number, Edit>({
     noun: "side",
     button: "either",
     target: aimed,

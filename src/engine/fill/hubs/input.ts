@@ -31,7 +31,7 @@ import {
   type TargetVerb,
   type TargetVerbs,
 } from "../../input/target-verb.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
 import { elementAtPoint, pointOfElement } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import { lineFits } from "../line-room.ts";
@@ -44,17 +44,17 @@ interface Tiled {
   readonly tileSize: number;
 }
 
-export interface HubsInput<C, D> {
-  readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
+export interface HubsInput<D> {
+  readonly targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | UiUpdate | null;
   /** The clicks that make a hint step's edges. */
-  gesture(board: FillBoard<C>, ui: FillUi, ds: D, move: Edit): PointerAction[];
+  gesture(board: FillBoard, ui: FillUi, ds: D, move: Edit): PointerAction[];
 }
 
 /** The middle of the tile at place `v` along one axis. */
@@ -71,8 +71,8 @@ function onThirds(t: Point): { hx: number; hy: number; ox: number; oy: number } 
 /** The place of the dot a point on hub `(hx, hy)`'s square aims at, the one
  * toward the neighbor its direction from the middle is nearest, or `null`
  * close to the middle or toward no square. */
-function aimed<C>(
-  b: FillBoard<C>,
+function aimed(
+  b: FillBoard,
   ts: number,
   hx: number,
   hy: number,
@@ -92,9 +92,9 @@ function aimed<C>(
 
 /** Begin a drag from the hub pressed on; false where the press is off the
  * board. */
-function pressHub<C extends Clues<C>, D extends Tiled>(
-  targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
-  b: FillBoard<C>,
+function pressHub<D extends Tiled>(
+  targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
+  b: FillBoard,
   ui: FillUi,
   { ts, p, button }: { ts: number; p: Point; button: number },
 ): boolean {
@@ -106,8 +106,8 @@ function pressHub<C extends Clues<C>, D extends Tiled>(
   return true;
 }
 
-function aimHub<C extends Clues<C>>(
-  b: FillBoard<C>,
+function aimHub(
+  b: FillBoard,
   ui: FillUi,
   ts: number,
   p: Point,
@@ -123,9 +123,9 @@ function aimHub<C extends Clues<C>>(
 
 /** A release, dragged or not, applies its button's verb to the edge it was
  * aiming at when it let go. */
-function releaseHub<C extends Clues<C>, D extends Tiled>(
-  targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
-  b: FillBoard<C>,
+function releaseHub<D extends Tiled>(
+  targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
+  b: FillBoard,
   ui: FillUi,
   button: number,
 ): Edit | typeof UI_UPDATE | null {
@@ -144,12 +144,7 @@ function releaseHub<C extends Clues<C>, D extends Tiled>(
 }
 
 /** A target is a dot on the thirds of a square, the edge it points along. */
-function hubGeometry<C, D extends Tiled>(): TargetGeometry<
-  FillBoard<C>,
-  FillUi,
-  D,
-  Point
-> {
+function hubGeometry<D extends Tiled>(): TargetGeometry<FillBoard, FillUi, D, Point> {
   return {
     noun: "dot",
     pointerTarget(b, ds, p) {
@@ -182,22 +177,22 @@ function hubGeometry<C, D extends Tiled>(): TargetGeometry<
   };
 }
 
-export function hubsInput<C extends Clues<C>, D extends Tiled>(
-  module: FillModule<C>,
+export function hubsInput<D extends Tiled>(
+  module: FillModule,
   play: FillPlay,
-): HubsInput<C, D> {
+): HubsInput<D> {
   const { primary, secondary, values } = play;
   if (primary === undefined || secondary === undefined || values === undefined)
     throw new Error("play: hubs are joined with a line's button and a cross's");
 
-  type Verb = TargetVerb<FillBoard<C>, FillUi, Point, Edit>;
+  type Verb = TargetVerb<FillBoard, FillUi, Point, Edit>;
 
   /** The edit giving the edge at `t` the value `to(v)` from `v`, or `null`
    * where it means nothing: a hole's edge, one a line crosses, a line past a
    * hub's number, or no change. */
   const setting =
     (to: (v: number) => number) =>
-    (b: FillBoard<C>, t: Point): Edit | null => {
+    (b: FillBoard, t: Point): Edit | null => {
       const sp = spaceOf(module, b);
       const e = elementAtPoint(sp, t);
       if (e < 0 || b.fixed[e]) return null;
@@ -221,9 +216,9 @@ export function hubsInput<C extends Clues<C>, D extends Tiled>(
     apply: toggle(secondary),
   };
 
-  const geometry = hubGeometry<C, D>();
+  const geometry = hubGeometry<D>();
 
-  const targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit> = {
+  const targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit> = {
     geometry,
     primary: primaryVerb,
     secondary: rulingOut(secondaryVerb),

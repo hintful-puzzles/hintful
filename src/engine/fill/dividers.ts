@@ -35,7 +35,7 @@ export function isDividerShaped(move: unknown): move is DividerMove {
 /** The board after `move`: its divider set where it was not, and taken away
  * where it was. A board that keeps none, or a line it lacks, was not built by
  * the engine, and throws. */
-export function applyDivider<C>(board: FillBoard<C>, move: DividerMove): FillBoard<C> {
+export function applyDivider(board: FillBoard, move: DividerMove): FillBoard {
   const { dividers } = board;
   const lines = dividers?.length ?? 0;
   if (dividers === null || [move.a, move.b].some((l) => l < 0 || l >= lines))
@@ -50,7 +50,7 @@ export function applyDivider<C>(board: FillBoard<C>, move: DividerMove): FillBoa
 const following = (a: number): number => a + 1;
 
 /** Whether a divider is drawn after line `a` of `board`. */
-const ruledAfter = <C>(board: FillBoard<C>, a: number): boolean =>
+const ruledAfter = (board: FillBoard, a: number): boolean =>
   a >= 0 && board.dividers !== null && board.dividers[a] === following(a);
 
 /** The divider move for the gap after line `a`, of a board `n` lines across. */
@@ -59,7 +59,7 @@ const gapAfter = (a: number, n: number): DividerMove | null =>
 
 /** The sides of cell `(x, y)` a divider runs along, as `regionWalls` numbers
  * a wall's. */
-export function dividerSides<C>(board: FillBoard<C>, x: number, y: number): number {
+export function dividerSides(board: FillBoard, x: number, y: number): number {
   if (board.dividers === null) return 0;
   return (
     (ruledAfter(board, y - 1) ? TOP : 0) |
@@ -73,8 +73,8 @@ export function dividerSides<C>(board: FillBoard<C>, x: number, y: number): numb
  * `origin` in from the canvas's top and left, a cell every `pitch`: in the
  * margin of labels before the columns' or the rows' start, the gap between
  * two labels nearest the press, as upstream Group's; `null` elsewhere. */
-export function dividerAt<C>(
-  board: FillBoard<C>,
+export function dividerAt(
+  board: FillBoard,
   origin: number,
   pitch: number,
   p: Point,
@@ -89,8 +89,8 @@ export function dividerAt<C>(
 /** The divider move key `button` makes from the cursor at `cursor`: `|` the
  * one after its column, `-` after its row; `null` for any other key, or past
  * the last line. */
-export function dividerKeyed<C>(
-  board: FillBoard<C>,
+export function dividerKeyed(
+  board: FillBoard,
   cursor: Point,
   button: number,
 ): DividerMove | null {

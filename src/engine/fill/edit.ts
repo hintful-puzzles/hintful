@@ -117,23 +117,23 @@ function isEdit(move: unknown): move is Edit {
 
 /** The parts a board's module plays whole (`play.whole`), each cell's part
  * and what its other squares take, or `null` where it plays none. */
-function wholeOf<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function wholeOf(
+  module: FillModule,
+  board: FillBoard,
 ): (Pick<Partition, "cells" | "of"> & { others(d: number): number }) | null {
   const part = module.play?.whole?.part;
   const others = module.wholeOthers;
   if (part === undefined || others === undefined) return null;
-  const { cells, of } = board.dealt[part as keyof C] as unknown as Partition;
+  const { cells, of } = board.dealt[part] as unknown as Partition;
   return { cells, of, others };
 }
 
 /** The other squares a value `v` placed at `c` writes, each with its value,
  * where `module` plays `c`'s part whole (`play.whole`); none elsewhere. A
  * fixed square is left as it is. */
-export function wholeWrites<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function wholeWrites(
+  module: FillModule,
+  board: FillBoard,
   c: number,
   v: number,
 ): (readonly [number, number])[] {
@@ -147,11 +147,7 @@ export function wholeWrites<C>(
 /** The edges a value set on edge `c` writes on a board of spans, its whole
  * line, since a line is played as one. An edge on no line takes none: a move
  * that writes it was not built by the engine. */
-function lineEdges<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  c: number,
-): readonly number[] {
+function lineEdges(module: FillModule, board: FillBoard, c: number): readonly number[] {
   const spans = spansOf(module, board);
   const span = spans.list[spans.of[c]];
   if (span === undefined) throw new Error(`edit: no line runs along edge ${c}`);
@@ -159,8 +155,8 @@ function lineEdges<C>(
 }
 
 /** The pieces after `turns` and `locks` (`play.turns`). */
-function turnPieces<C>(
-  board: FillBoard<C>,
+function turnPieces(
+  board: FillBoard,
   turns: readonly number[],
   locks: readonly number[],
 ): Turned {
@@ -199,11 +195,7 @@ function turnPieces<C>(
  * board that keeps none breaks the edit, which throws: an edit the engine
  * builds never does, so one that does was not built by it.
  */
-export function applyEdit<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  edit: Edit,
-): FillBoard<C> {
+export function applyEdit(module: FillModule, board: FillBoard, edit: Edit): FillBoard {
   board = revealed(module, board, edit);
   const n = board.values.length;
   const values = board.values.slice();
@@ -231,7 +223,7 @@ export function applyEdit<C>(
       ? // Any other edit ends a turn's animation.
         board.turned && { ...board.turned, spun: null }
       : turnPieces(board, edit.turn ?? [], edit.lock ?? []);
-  const after: FillBoard<C> = {
+  const after: FillBoard = {
     ...board,
     // Any change ends what the last check said, and a death.
     checked: null,
@@ -252,11 +244,7 @@ export function applyEdit<C>(
 
 /** The board an edit's other parts are read on: what its deal, probe or row
  * reveals, which comes first. */
-function revealed<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  edit: Edit,
-): FillBoard<C> {
+function revealed(module: FillModule, board: FillBoard, edit: Edit): FillBoard {
   if (edit.deal !== undefined) {
     if (module.deal === undefined || edit.probe === undefined)
       throw new Error("edit: an answer is dealt at a probe");
@@ -280,9 +268,9 @@ function indexOf(c: number, count: number): number {
 
 /** Places the edit's values and aided values in `values`, each clearing its
  * cell's notes in `pencil`, with what each one brings along. */
-function placeValues<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function placeValues(
+  module: FillModule,
+  board: FillBoard,
   edit: Edit,
   values: Int16Array,
   pencil: Int32Array | null,
@@ -313,8 +301,8 @@ function placeValues<C>(
 }
 
 /** Writes the edit's notes, each on an open cell, into `pencil`. */
-function writeNotes<C>(
-  board: FillBoard<C>,
+function writeNotes(
+  board: FillBoard,
   notes: readonly number[],
   values: Int16Array,
   pencil: Int32Array | null,

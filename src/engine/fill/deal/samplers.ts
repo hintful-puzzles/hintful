@@ -102,7 +102,7 @@ type SampleKey =
   | "word"
   | "words";
 
-type Sampler<S> = <C extends Clues<C>>(sample: S, cx: DealContext<C>) => Drawn | null;
+type Sampler<S> = (sample: S, cx: DealContext) => Drawn | null;
 
 /** An answer alone, or the draw refused where there is none. */
 const answer = (g: Int16Array | null): Drawn | null =>
@@ -115,10 +115,7 @@ const PINNED_TRIES = 30;
 /** An answer as `sample` puts it down, or `null` where no square tried kept
  * the board one answer. A board partly laid is judged at the count it has,
  * the last against the sizes' whole range. */
-function pinnedAnswer<C extends Clues<C>>(
-  sample: PinnedSample,
-  cx: DealContext<C>,
-): Int16Array | null {
+function pinnedAnswer(sample: PinnedSample, cx: DealContext): Int16Array | null {
   const { value, from, to } = sample.pinned;
   const { sp, sizes, given, rs } = cx;
   const least = sizes[from];
@@ -147,10 +144,10 @@ function pinnedAnswer<C extends Clues<C>>(
 const SAMPLERS: {
   readonly [K in SampleKey]: Sampler<Extract<Sample, Readonly<Record<K, unknown>>>>;
 } = {
-  areas<C extends Clues<C>>(_: AreasSample, cx: DealContext<C>) {
+  areas(_: AreasSample, cx: DealContext) {
     if (cx.sp.cells.length !== cx.sp.w * cx.sp.h)
       throw new Error("deal sample areas: a board with holes");
-    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
+    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as Clues);
     return answer(Int16Array.from(unlikeAreas(cx.sp, top, cx.rs)));
   },
   word(_, cx) {
@@ -217,15 +214,15 @@ const SAMPLERS: {
     answer(samplePieces(sample, cx.sp.w, cx.sp.h, piecesOf(cx.deal, cx.p), cx.rs)),
   // The domain is read off the sizes, which the clues hold where a deal
   // keeps them.
-  latin<C extends Clues<C>>(_: LatinSample, cx: DealContext<C>) {
-    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
+  latin(_: LatinSample, cx: DealContext) {
+    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as Clues);
     return answer(sampleLatin(cx.sp, cx.rs, top));
   },
-  once<C extends Clues<C>>(_: OnceSample, cx: DealContext<C>) {
-    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
+  once(_: OnceSample, cx: DealContext) {
+    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as Clues);
     return answer(sampleOnce(cx.sp.cells.length, top, cx.rs));
   },
-  spans<C extends Clues<C>>(sample: SpansSample, cx: DealContext<C>) {
+  spans(sample: SpansSample, cx: DealContext) {
     const { number, islands, expansion, unlooped } = sample.spans;
     const { sp } = cx;
     if (sp.cells.length !== sp.w * sp.h)
@@ -238,7 +235,7 @@ const SAMPLERS: {
         share: set(islands),
         expansion: set(expansion),
         // An edge's values are one more than the lines it may carry.
-        most: topValue(cx.module, sp, cx.sizes as unknown as C) - 1,
+        most: topValue(cx.module, sp, cx.sizes as unknown as Clues) - 1,
         loops: unlooped === undefined || !cx.variations.includes(unlooped),
       },
       cx.rs,
@@ -379,7 +376,7 @@ const SAMPLERS: {
       },
     };
   },
-  uniform<C extends Clues<C>>(sample: UniformSample, cx: DealContext<C>) {
+  uniform(sample: UniformSample, cx: DealContext) {
     const first =
       sample.first === undefined
         ? null
@@ -388,14 +385,14 @@ const SAMPLERS: {
     // squares that are no wall), so its top is read with them.
     const laid =
       first === null
-        ? (cx.sizes as unknown as C)
+        ? (cx.sizes as unknown as Clues)
         : firstClues(cx, sample.reads ?? [], first);
     if (first !== null && cx.module.firstKeeps?.(cx.sp, laid, cx.p.diff) === false)
       return drawRejected("fill: the first cells' keep refuses them");
     const top = topValue(cx.module, cx.sp, laid);
     return answer(sampleUniform(sample, cx.sp.cells.length, top, first, cx.rs));
   },
-  pinned<C extends Clues<C>>(sample: PinnedSample, cx: DealContext<C>) {
+  pinned(sample: PinnedSample, cx: DealContext) {
     return answer(pinnedAnswer(sample, cx));
   },
   scatter: (sample, cx) => {
@@ -417,11 +414,11 @@ const SAMPLERS: {
 
 /** The clues `first` derives of the kinds `reads` names, with the sizes:
  * every other kind derived from first cells alone is no answer's. */
-function firstClues<C extends Clues<C>>(
-  cx: DealContext<C>,
+function firstClues(
+  cx: DealContext,
   reads: readonly string[],
   first: Int16Array,
-): C {
+): Clues {
   const laid = keepingAll(
     cx.module.deriveClues(first, cx.sp, {}, cx.given),
     cx.deal,
@@ -439,9 +436,9 @@ function firstClues<C extends Clues<C>>(
  * it is on a board with no outline, and for a scatter not drawn a cell at a
  * time, which keeps no cell.
  */
-function outsideKept<C extends Clues<C>>(
+function outsideKept(
   sample: Extract<Sample, { scatter: unknown }>,
-  cx: DealContext<C>,
+  cx: DealContext,
   kept: Int16Array | null,
 ): Int16Array | null {
   const off = offCells(cx);
@@ -452,17 +449,14 @@ function outsideKept<C extends Clues<C>>(
 }
 
 /** The cells off the board's outline, or `null` on a board with none. */
-function offCells<C extends Clues<C>>(cx: DealContext<C>): readonly number[] | null {
+function offCells(cx: DealContext): readonly number[] | null {
   const { outline } = cx.deal;
   if (outline === undefined) return null;
   return offOutline(outlineOn(outline, cx.sizes, cx.variations), cx.sp.w, cx.sp.h);
 }
 
 /** A draw of `sample`'s answer by its kind's sampler. */
-export function drawSample<C extends Clues<C>>(
-  sample: Sample,
-  cx: DealContext<C>,
-): Drawn | null {
+export function drawSample(sample: Sample, cx: DealContext): Drawn | null {
   const key = (Object.keys(SAMPLERS) as SampleKey[]).find((k) => k in sample);
   if (key === undefined) throw new Error("deal: a sample of no kind");
   return (SAMPLERS[key] as Sampler<Sample>)(sample, cx);

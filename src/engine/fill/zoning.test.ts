@@ -21,7 +21,7 @@ import type { FillMove } from "./notes.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("zoning", zoning);
-type Board = FillBoard<zoning.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, h = w) => ({ w, h, diff: 0 });
 const board = (w: number, h: number, desc: string): Board =>
@@ -42,7 +42,7 @@ describe("an answer searched under a partition dealt first", () => {
       for (const seed of ["a", "b", "c"]) {
         const { desc, aux } = game.newDesc(params(w, h), randomNew(`${w}${h}${seed}`));
         const b = board(w, h, desc);
-        const { area } = b.dealt;
+        const { area } = b.dealt as zoning.Dealt;
         for (const cs of area.cells) expect(cs.length).toBeLessThanOrEqual(4);
         // Some areas reach a size the list draws; a pocket may end short.
         expect(Math.max(...area.cells.map((cs) => cs.length))).toBeGreaterThan(1);
@@ -54,7 +54,9 @@ describe("an answer searched under a partition dealt first", () => {
             cs.map((_, i) => i + 1),
           );
         expect(aux).toBeTruthy();
-        expect(encodeDesc(zoning, zoning.deal, spaceOf(zoning, b), b.dealt)).toBe(desc);
+        expect(
+          encodeDesc(zoning, zoning.deal, spaceOf(zoning, b), b.dealt as zoning.Dealt),
+        ).toBe(desc);
       }
   });
 
@@ -66,7 +68,7 @@ describe("an answer searched under a partition dealt first", () => {
     for (const seed of ["a", "b", "c", "d", "e", "f"]) {
       const b = board(5, 5, game.newDesc(params(5), randomNew(seed)).desc);
       const g = solveBoard(zoning, b, 0).values;
-      for (const cs of b.dealt.area.cells)
+      for (const cs of (b.dealt as zoning.Dealt).area.cells)
         if (cs.length > 1) {
           firsts++;
           if (g[Math.min(...cs)] === 1) ones++;
@@ -87,10 +89,14 @@ describe("an answer searched under a partition dealt first", () => {
 describe("the ID", () => {
   it("reads the walls, then the givens after a comma, and writes them back", () => {
     const b = board(3, 3, ROWS3);
-    expect(b.dealt.area.cells.map((cs) => cs.length)).toEqual([3, 3, 3]);
-    expect(Array.from(b.dealt.given.at)).toEqual([4]);
+    expect((b.dealt as zoning.Dealt).area.cells.map((cs) => cs.length)).toEqual([
+      3, 3, 3,
+    ]);
+    expect(Array.from((b.dealt as zoning.Dealt).given.at)).toEqual([4]);
     expect(b.values[4]).toBe(2);
-    expect(encodeDesc(zoning, zoning.deal, spaceOf(zoning, b), b.dealt)).toBe(ROWS3);
+    expect(
+      encodeDesc(zoning, zoning.deal, spaceOf(zoning, b), b.dealt as zoning.Dealt),
+    ).toBe(ROWS3);
   });
 
   it("refuses a given larger than its area", () => {
@@ -134,7 +140,8 @@ describe("a ruleset written as its bare letter", () => {
     for (const seed of ["a", "b", "c"]) {
       const { desc } = game.newDesc(corners, randomNew(seed));
       const b = game.newState(corners, desc);
-      for (const cs of b.dealt.area.cells) expect(cs.length).toBeLessThanOrEqual(5);
+      for (const cs of (b.dealt as zoning.Dealt).area.cells)
+        expect(cs.length).toBeLessThanOrEqual(5);
       const g = solveBoard(zoning, b, 0).values;
       for (let c = 0; c < 25; c++)
         for (const d of [4, 6])

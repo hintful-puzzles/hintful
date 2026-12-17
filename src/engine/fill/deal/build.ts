@@ -9,7 +9,7 @@ import { variationsOf } from "../../game-id/settings/flag.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
-import { type Clues, newBoard } from "../board.ts";
+import { newBoard } from "../board.ts";
 import { type FillDeal, type FillParams, sizesOf } from "../game-id.ts";
 import type { BuiltSample } from "../sample.ts";
 import { capsOf, marksOf } from "../solving.ts";
@@ -36,10 +36,7 @@ const CHANCE = 1 << 20;
 /** The draw refused at `stage`, a build having met a dead end or built an
  * answer that breaks a rule: the next builds at a tier higher
  * (`DealContext.buildTier`). */
-export function climbBuild<C extends Clues<C>>(
-  cx: DealContext<C>,
-  stage: string,
-): null {
+export function climbBuild(cx: DealContext, stage: string): null {
   cx.buildTier = Math.min(cx.buildTier + 1, cx.module.tiers.length - 1);
   return drawRejected(stage);
 }
@@ -66,8 +63,8 @@ function placeLaid(
 }
 
 /** What a build is dealt for. */
-interface BuildBoard<C extends Clues<C>> {
-  readonly module: DealtFillModule<C>;
+interface BuildBoard {
+  readonly module: DealtFillModule;
   readonly deal: FillDeal;
   readonly sp: GridSpace;
   readonly p: FillParams;
@@ -76,12 +73,7 @@ interface BuildBoard<C extends Clues<C>> {
 
 /** The cells laid first, and the clues the build reads off them, every other
  * kind blank. */
-function blankOf<C extends Clues<C>>(
-  on: BuildBoard<C>,
-  sample: BuiltSample,
-  draw: number,
-  divided: Grown,
-) {
+function blankOf(on: BuildBoard, sample: BuiltSample, draw: number, divided: Grown) {
   const { module, deal, sp, p, rs } = on;
   const { first } = sample;
   const start =
@@ -92,7 +84,7 @@ function blankOf<C extends Clues<C>>(
     start,
     sp,
     { ...unmerged(deal, sp), ...divided },
-    givenBy(module as DealtFillModule<C>, deal, p, sp),
+    givenBy(module as DealtFillModule, deal, p, sp),
   );
   // A Latin kind is a Latin square's on the cells built round, so the ladder
   // reads numbers none of which repeats (upstream singles.c's new_game_desc).
@@ -136,8 +128,8 @@ function blankOf<C extends Clues<C>>(
  * answer is a cell a part throughout, and one divided apart from it is
  * `divided`'s.
  */
-export function buildAnswer<C extends Clues<C>>(
-  on: BuildBoard<C>,
+export function buildAnswer(
+  on: BuildBoard,
   sample: BuiltSample,
   draw: number,
   tier: number,
@@ -257,22 +249,14 @@ function holdsLeast(
 }
 
 /** The most cells a build on these params gives its fallback value. */
-function fallbackMost<C extends Clues<C>>(
-  module: DealtFillModule<C>,
-  sp: GridSpace,
-  p: FillParams,
-): number {
+function fallbackMost(module: DealtFillModule, sp: GridSpace, p: FillParams): number {
   if (module.fallbackMost === undefined)
     throw new Error("deal: a build's fallback with no fallbackMost");
   return module.fallbackMost(sp, sizesOf(p));
 }
 
 /** How many cells, the first in a build's order, take its value. */
-function buildCount<C extends Clues<C>>(
-  module: DealtFillModule<C>,
-  sp: GridSpace,
-  p: FillParams,
-): number {
+function buildCount(module: DealtFillModule, sp: GridSpace, p: FillParams): number {
   if (module.buildCount === undefined)
     throw new Error("deal: a build's count with no buildCount");
   return module.buildCount(sp, sizesOf(p));

@@ -24,28 +24,28 @@ import { PASS } from "./pointing.ts";
 import { type SelectShape, selectedCells } from "./select.ts";
 
 /** A board of numbers' selection, as its input reaches it. */
-export interface SelectionInput<C, D> {
+export interface SelectionInput<D> {
   /** The Ui update `button` makes, `null` where it is taken and changes
    * nothing, or `PASS` where it is not the selection's. */
   interpret(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): UiUpdate | null | typeof PASS;
   /** What an arrow does to the selection, the cursor having moved or not. */
-  cursorMoved(b: FillBoard<C>, ui: FillUi, moved: boolean): void;
+  cursorMoved(b: FillBoard, ui: FillUi, moved: boolean): void;
 }
 
 /** A drawn selection (`diagonal`): a press starts it afresh, a drag from the
  * cell it selected for typing selects the shape to where the pointer is, and
  * an arrow ends it. */
-function drawn<C, D>(
+function drawn<D>(
   shape: Exclude<SelectShape, "any">,
-  cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
   noteTaking: (ui: FillUi) => NoteTakingUi,
-): SelectionInput<C, D> {
+): SelectionInput<D> {
   return {
     interpret(b, fillUi, ds, p, button) {
       const ui = noteTaking(fillUi);
@@ -73,12 +73,12 @@ const RIGHT: readonly number[] = [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE];
  * cell it passes over, Enter starts and ends the keyboard's drag, Space adds
  * or takes away the cursor's cell and Escape lets all go. A given joins
  * none. */
-function gathered<C, D>(
+function gathered<D>(
   notes: boolean,
-  cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
   noteTaking: (ui: FillUi) => NoteTakingUi,
-): SelectionInput<C, D> {
-  const gather = (b: FillBoard<C>, fillUi: FillUi, c: number): void => {
+): SelectionInput<D> {
+  const gather = (b: FillBoard, fillUi: FillUi, c: number): void => {
     const list = fillUi.selected ?? [];
     if (b.fixed[c] === 0 && !list.includes(c)) fillUi.selected = [...list, c];
   };
@@ -89,7 +89,7 @@ function gathered<C, D>(
     fillUi.keySweep = false;
     return held;
   };
-  function dragged(b: FillBoard<C>, fillUi: FillUi, ds: D, p: Point): UiUpdate | null {
+  function dragged(b: FillBoard, fillUi: FillUi, ds: D, p: Point): UiUpdate | null {
     const ui = noteTaking(fillUi);
     const to = cellAt(b, ds, p, ui);
     if (to === null) return null;
@@ -105,7 +105,7 @@ function gathered<C, D>(
     return UI_UPDATE;
   }
   /** Enter and Space, the first press of either showing the cursor. */
-  function keyed(b: FillBoard<C>, fillUi: FillUi, button: number): UiUpdate {
+  function keyed(b: FillBoard, fillUi: FillUi, button: number): UiUpdate {
     const ui = noteTaking(fillUi);
     const shown = ui.cursor.visible;
     ui.cursor.visible = true;
@@ -149,11 +149,11 @@ function gathered<C, D>(
 
 /** The selection input of `module`'s board, `null` where its drag selects
  * nothing. */
-export function selectionInput<C, D>(
-  module: FillModule<C>,
-  cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
+export function selectionInput<D>(
+  module: FillModule,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
   noteTaking: (ui: FillUi) => NoteTakingUi,
-): SelectionInput<C, D> | null {
+): SelectionInput<D> | null {
   const shape = module.play?.select;
   if (shape === undefined) return null;
   return shape === "any"

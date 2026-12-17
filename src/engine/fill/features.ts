@@ -53,7 +53,7 @@ function valuesIn(mask: number): number[] {
 }
 
 /** The sets square `c` can be: its value, or its notes. */
-const setsOf = <C>(b: FillBoard<C>, c: number): number =>
+const setsOf = (b: FillBoard, c: number): number =>
   b.values[c] !== 0 ? 1 << b.values[c] : (b.pencil?.[c] ?? 0);
 
 /** The features every one of the sets `mask` has, and those one has, each a
@@ -200,8 +200,8 @@ export function pressesSaid(
 /** The slots of square `c`, of `count` features by `of`, that its sets decide
  * against `answer`'s: a feature they all have that it lacks, or that none has
  * and it has. */
-export function wrongFeatures<C>(
-  b: FillBoard<C>,
+export function wrongFeatures(
+  b: FillBoard,
   c: number,
   answer: number,
   of: (d: number) => number,
@@ -215,10 +215,10 @@ export function wrongFeatures<C>(
 /** The features of a board's square that its sets can still be, and its
  * input: the target verbs, and the arm `numbers.ts` hands a button first,
  * which answers `pass` for one it leaves to the rest. */
-export interface FeatureInput<C, D> {
-  readonly verbs: TargetVerbs<FillBoard<C>, FillUi, D, FeatureSlot, FillMove>;
+export interface FeatureInput<D> {
+  readonly verbs: TargetVerbs<FillBoard, FillUi, D, FeatureSlot, FillMove>;
   interpret(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -227,18 +227,18 @@ export interface FeatureInput<C, D> {
   /** A hint's strike as slot presses: on each square, an undecided slot
    * pressed to present or absent wherever the half that strikes is all the
    * step's, until its strike is made. */
-  gesture(board: FillBoard<C>, ui: FillUi, ds: D, move: FillMove): PointerAction[];
+  gesture(board: FillBoard, ui: FillUi, ds: D, move: FillMove): PointerAction[];
 }
 
 /** Where a board of features draws what its input reads: each square's
  * slots, and the band beneath it, `null` where it has none (`band.ts`). */
-export interface FeatureSites<C, D> {
-  slotsOf(b: FillBoard<C>, ds: D, c: number): readonly Rect[];
+export interface FeatureSites<D> {
+  slotsOf(b: FillBoard, ds: D, c: number): readonly Rect[];
   /** Where each slot's letter is drawn, which a press goes to. */
-  lettersOf(b: FillBoard<C>, ds: D, c: number): readonly Point[];
-  bandGrid(b: FillBoard<C>): BandGrid | null;
-  bandPoint(b: FillBoard<C>, ds: D, v: number): Point | null;
-  badgePoint(b: FillBoard<C>, ds: D, c: number): Point | null;
+  lettersOf(b: FillBoard, ds: D, c: number): readonly Point[];
+  bandGrid(b: FillBoard): BandGrid | null;
+  bandPoint(b: FillBoard, ds: D, v: number): Point | null;
+  badgePoint(b: FillBoard, ds: D, c: number): Point | null;
 }
 
 /**
@@ -246,11 +246,11 @@ export interface FeatureSites<C, D> {
  * press lands on and `sites` where its slots and band are drawn; `null`
  * where its values are no features.
  */
-export function featureInput<C, D extends { readonly tileSize: number }>(
-  module: FillModule<C>,
-  cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: FillUi) => Point | null,
-  sites: FeatureSites<C, D> | null,
-): FeatureInput<C, D> | null {
+export function featureInput<D extends { readonly tileSize: number }>(
+  module: FillModule,
+  cellAt: (b: FillBoard, ds: D, p: Point, ui: FillUi) => Point | null,
+  sites: FeatureSites<D> | null,
+): FeatureInput<D> | null {
   const names = module.play?.numbers?.features?.names;
   if (names === undefined) return null;
   const of = module.featuresOf;
@@ -258,7 +258,7 @@ export function featureInput<C, D extends { readonly tileSize: number }>(
   if (sites === null) throw new Error("play numbers features: no slots drawn");
   const count = names.length;
   const { across, down } = featureGrid(count);
-  const cx: Features<C, D> = { module, of, count, across, down, cellAt, sites };
+  const cx: Features<D> = { module, of, count, across, down, cellAt, sites };
   const verbs = featureVerbs(cx);
 
   return {
@@ -278,20 +278,20 @@ export function featureInput<C, D extends { readonly tileSize: number }>(
 /** What a board of features' input reads: its module, the features of a
  * value and how many, the grid of a square's slots, the square a press lands
  * on, and where the slots and band are drawn. */
-interface Features<C, D> {
-  readonly module: FillModule<C>;
+interface Features<D> {
+  readonly module: FillModule;
   readonly of: (d: number) => number;
   readonly count: number;
   readonly across: number;
   readonly down: number;
-  readonly cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: FillUi) => Point | null;
-  readonly sites: FeatureSites<C, D>;
+  readonly cellAt: (b: FillBoard, ds: D, p: Point, ui: FillUi) => Point | null;
+  readonly sites: FeatureSites<D>;
 }
 
-type FeatureVerbs<C, D> = TargetVerbs<FillBoard<C>, FillUi, D, FeatureSlot, FillMove>;
+type FeatureVerbs<D> = TargetVerbs<FillBoard, FillUi, D, FeatureSlot, FillMove>;
 
 /** What slot `t` holds by the square's sets. */
-function holdsAt<C, D>(cx: Features<C, D>, b: FillBoard<C>, t: FeatureSlot): Holds {
+function holdsAt<D>(cx: Features<D>, b: FillBoard, t: FeatureSlot): Holds {
   const { all, any } = featureAgreement(setsOf(b, t.y * b.w + t.x), cx.of);
   const bit = 1 << t.k;
   return all & bit ? "present" : any & bit ? "open" : "absent";
@@ -302,8 +302,8 @@ function holdsAt<C, D>(cx: Features<C, D>, b: FillBoard<C>, t: FeatureSlot): Hol
  * cleared first where the square held one. Nothing on a given square, or
  * where no set would be left. */
 const slotMove =
-  <C, D>(cx: Features<C, D>, to: (h: Holds) => Holds) =>
-  (b: FillBoard<C>, t: FeatureSlot): FillMove | null => {
+  <D>(cx: Features<D>, to: (h: Holds) => Holds) =>
+  (b: FillBoard, t: FeatureSlot): FillMove | null => {
     const c = t.y * b.w + t.x;
     if (b.fixed[c] || b.pencil === null) return null;
     const now = setsOf(b, c);
@@ -329,9 +329,9 @@ const slotMove =
 
 /** The domain's sets of square `c` that keep the features its sets agree
  * on, feature `k` aside, and of them those that hold `k` or lack it. */
-function slotHalves<C, D>(
-  { module, of }: Features<C, D>,
-  b: FillBoard<C>,
+function slotHalves<D>(
+  { module, of }: Features<D>,
+  b: FillBoard,
   c: number,
   k: number,
 ): { holding: number; lacking: number } {
@@ -350,14 +350,14 @@ function slotHalves<C, D>(
 
 /** Whether `(x, y)` on the board's grid of slots, `across` by `down` a
  * square, is a slot: the last row of a square may hold fewer. */
-const isSlot = <C, D>(
-  { across, down, count }: Features<C, D>,
+const isSlot = <D>(
+  { across, down, count }: Features<D>,
   gx: number,
   gy: number,
 ): boolean => (gy % down) * across + (gx % across) < count;
 
 /** The verbs of the slots: a press goes round present, absent and open. */
-function featureVerbs<C, D>(cx: Features<C, D>): FeatureVerbs<C, D> {
+function featureVerbs<D>(cx: Features<D>): FeatureVerbs<D> {
   const { cellAt, sites } = cx;
   return {
     geometry: {
@@ -419,9 +419,9 @@ function featureVerbs<C, D>(cx: Features<C, D>): FeatureVerbs<C, D> {
  * missing ones (upstream subsets.c's cursor, over its gaps), and stop at the
  * board's edge, but for down from its bottom row into the band beneath it,
  * where it has one. */
-function moveSlotCursor<C, D>(
-  cx: Features<C, D>,
-  b: FillBoard<C>,
+function moveSlotCursor<D>(
+  cx: Features<D>,
+  b: FillBoard,
   ui: FillUi,
   button: number,
 ): boolean {
@@ -453,17 +453,17 @@ function moveSlotCursor<C, D>(
 
 /** What a hint's gesture over the slots reads: the input, its verbs, and
  * the board, `Ui` and drawing it is made on. */
-interface FeatureScene<C, D> {
-  readonly cx: Features<C, D>;
-  readonly verbs: FeatureVerbs<C, D>;
-  readonly b: FillBoard<C>;
+interface FeatureScene<D> {
+  readonly cx: Features<D>;
+  readonly verbs: FeatureVerbs<D>;
+  readonly b: FillBoard;
   readonly ui: FillUi;
   readonly ds: D;
 }
 
 /** The marks `move` strikes. A set placed is every other set its square
  * holds struck, which leaves the square that one set, and so holding it. */
-function struckBy<C>(b: FillBoard<C>, move: FillMove): readonly Mark[] {
+function struckBy(b: FillBoard, move: FillMove): readonly Mark[] {
   if (!("type" in move)) return [];
   if (move.type === "pencilStrike") return move.marks;
   if (move.type !== "set") return [];
@@ -474,8 +474,8 @@ function struckBy<C>(b: FillBoard<C>, move: FillMove): readonly Mark[] {
 /** The fewest slot presses that make square `c`'s strike of `left`, which
  * the hint's words name (`featurePresses`); none where no presses of its
  * slots make it. */
-function slotPresses<C, D>(
-  { cx, verbs, b, ui, ds }: FeatureScene<C, D>,
+function slotPresses<D>(
+  { cx, verbs, b, ui, ds }: FeatureScene<D>,
   c: number,
   left: number,
 ): PointerAction[] | null {
@@ -498,10 +498,7 @@ function slotPresses<C, D>(
 /** A hint's strike as slot presses: on each square, an undecided slot
  * pressed to present or absent wherever the half that strikes is all the
  * step's, the rest struck on the band. */
-function featureGesture<C, D>(
-  scene: FeatureScene<C, D>,
-  move: FillMove,
-): PointerAction[] {
+function featureGesture<D>(scene: FeatureScene<D>, move: FillMove): PointerAction[] {
   const { cx, b, ui, ds } = scene;
   const { sites } = cx;
   const marks = struckBy(b, move);
@@ -531,8 +528,8 @@ function featureGesture<C, D>(
 
 /** Square `c`'s strike of `left` made on the band, the square put in focus
  * by its badge first where `focus` is another. */
-function bandStrike<C, D>(
-  { cx, b, ds }: FeatureScene<C, D>,
+function bandStrike<D>(
+  { cx, b, ds }: FeatureScene<D>,
   c: number,
   left: number,
   focus: number,

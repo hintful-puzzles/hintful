@@ -10,8 +10,12 @@ import { DESC_MALFORMED, DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts"
 import { isDigit } from "../../game-id/decimal.ts";
 import { c2n, n2c } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
-import { clueList, compareLists } from "../../solve/describe-runtime.ts";
-import type { Clues, FieldClue } from "../board.ts";
+import {
+  clueList,
+  compareLists,
+  type GridSpace,
+} from "../../solve/describe-runtime.ts";
+import type { FieldClue } from "../board.ts";
 import { type FillDeal, recordsOf } from "../game-id.ts";
 import {
   type Decoding,
@@ -182,6 +186,60 @@ function boundDecoded(
   return { n: lists.length, [field]: lists } as unknown as FieldClue;
 }
 
+function alphabetClues(seg: NumbersSegment, cx: Decoding) {
+  const { r, deal, sp, clueMax, values } = cx;
+  const kind = seg.numbers;
+  const read = alphabetDecoded(r, seg, runsOfSeg(seg, deal, sp, values), (e) =>
+    maxOf(clueMax, kind, sp, elementOf(deal, kind, e)),
+  );
+  read.sort((a, b) => a[0] - b[0]);
+  return clueList(
+    read.map(([e]) => e),
+    read.map(([, x]) => x),
+    placeCount(deal, sp, kind),
+  );
+}
+
+/** The numbers written at the kind's places, each with its place, and the
+ * clues written at a line's end instead. */
+function placesRead(seg: NumbersSegment, cx: Decoding, board: boolean) {
+  const { r, deal, sp, clueMax, values } = cx;
+  const kind = seg.numbers;
+  const places = board
+    ? recordsOf(deal, kind).keys.map((_, k) => k)
+    : placesOf(deal, sp, kind, values, seg.order, seg.sides);
+  const read: [number, number][] = [];
+  const ended: [number, number][] = [];
+  places.forEach((e, i) => {
+    if (i > 0) {
+      if (seg.closed !== true) r.expect(seg.between ?? ",");
+    } else if (seg.before !== undefined) r.expect(seg.before);
+    if (seg.ends !== undefined && r.accept(seg.ends.sign)) {
+      const end = endAt(seg.ends, sp, e);
+      ended.push([end.cell, end.v]);
+    }
+    // An absent clue is written as `hidden`, or as nothing.
+    const hidden = seg.hidden !== undefined && r.accept(seg.hidden);
+    if (!hidden && (seg.hidden !== undefined || r.peekIs(isDigit))) {
+      const at = board ? 0 : elementOf(deal, kind, e);
+      read.push([e, r.int(deal.least?.[kind] ?? 0, maxOf(clueMax, kind, sp, at))]);
+    } else if (!hidden) return;
+    if (seg.closed === true) r.expect(",");
+  });
+  return { read, ended };
+}
+
+function endClues(r: DescReader, sp: GridSpace, ended: [number, number][]) {
+  // A corner is the end of a row and of a column, and holds one clue.
+  ended.sort((a, b) => a[0] - b[0]);
+  if (ended.some(([c], i) => i > 0 && c === ended[i - 1][0])) r.fail(DESC_MALFORMED);
+  return clueList(
+    ended.map(([c]) => c),
+    ended.map(([, v]) => v),
+    sp.cells.length,
+  );
+}
+
 export const numbers: SegmentKind<NumbersSegment> = {
   encode(seg, { deal, sp, dealt, listOf, values }) {
     const clue = dealt[seg.numbers as keyof typeof dealt] as FieldClue;
@@ -215,72 +273,25 @@ export const numbers: SegmentKind<NumbersSegment> = {
     });
     return out;
   },
-  decode<C extends Clues<C>>(
-    seg: NumbersSegment,
-    { r, deal, sp, clueMax, out, values }: Decoding<C>,
-  ) {
-    const kind = seg.numbers as keyof C;
-    const board = deal.universes[seg.numbers] === "board";
-    const records = board ? recordsOf(deal, seg.numbers) : null;
+  decode(seg: NumbersSegment, cx: Decoding) {
+    const { r, deal, sp, out } = cx;
+    const kind = seg.numbers;
+    const board = deal.universes[kind] === "board";
+    const records = board ? recordsOf(deal, kind) : null;
     if (records?.bound !== undefined) {
       out[kind] = boundDecoded(r, seg, records.fields[0], records.bound);
       return;
     }
     if (seg.alphabet === true) {
-      const read = alphabetDecoded(r, seg, runsOfSeg(seg, deal, sp, values), (e) =>
-        maxOf(clueMax, kind, sp, elementOf(deal, seg.numbers, e)),
-      );
-      read.sort((a, b) => a[0] - b[0]);
-      out[kind] = clueList(
-        read.map(([e]) => e),
-        read.map(([, x]) => x),
-        placeCount(deal, sp, seg.numbers),
-      );
+      out[kind] = alphabetClues(seg, cx);
       return;
     }
-    const places = board
-      ? recordsOf(deal, seg.numbers).keys.map((_, k) => k)
-      : placesOf(deal, sp, seg.numbers, values, seg.order, seg.sides);
-    const read: [number, number][] = [];
-    const ended: [number, number][] = [];
-    places.forEach((e, i) => {
-      if (i === 0) {
-        if (seg.before !== undefined) r.expect(seg.before);
-      } else if (seg.closed !== true) r.expect(seg.between ?? ",");
-      if (seg.ends !== undefined && r.accept(seg.ends.sign)) {
-        const end = endAt(seg.ends, sp, e);
-        ended.push([end.cell, end.v]);
-      }
-      // An absent clue is written as `hidden`, or as nothing.
-      if (seg.hidden !== undefined && r.accept(seg.hidden)) {
-        if (seg.closed === true) r.expect(",");
-        return;
-      }
-      if (seg.hidden === undefined && !r.peekIs(isDigit)) return;
-      read.push([
-        e,
-        r.int(
-          deal.least?.[seg.numbers] ?? 0,
-          maxOf(clueMax, kind, sp, board ? 0 : elementOf(deal, seg.numbers, e)),
-        ),
-      ]);
-      if (seg.closed === true) r.expect(",");
-    });
+    const { read, ended } = placesRead(seg, cx, board);
     if (board) {
-      out[kind] = recordsRead(deal, seg.numbers, read);
+      out[kind] = recordsRead(deal, kind, read);
       return;
     }
-    if (seg.ends !== undefined) {
-      // A corner is the end of a row and of a column, and holds one clue.
-      ended.sort((a, b) => a[0] - b[0]);
-      if (ended.some(([c], i) => i > 0 && c === ended[i - 1][0]))
-        r.fail(DESC_MALFORMED);
-      out[seg.ends.kind as keyof C] = clueList(
-        ended.map(([c]) => c),
-        ended.map(([, v]) => v),
-        sp.cells.length,
-      );
-    }
+    if (seg.ends !== undefined) out[seg.ends.kind] = endClues(r, sp, ended);
     // The elements in the space's order, as a list is held.
     read.sort((a, b) => a[0] - b[0]);
     out[kind] = clueList(

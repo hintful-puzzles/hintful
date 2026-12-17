@@ -10,13 +10,7 @@
 import { type ReferenceAid, UI_UPDATE } from "../contract/game.ts";
 import type { ReferenceItem, ReferenceModel } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  listOf,
-  spaceOf,
-} from "./board.ts";
+import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { setsOf } from "./deal/every-set.ts";
 import type { Edit } from "./edit.ts";
@@ -33,14 +27,14 @@ function setAt(sp: GridSpace, valueAt: ArrayLike<number>, e: number): string {
 
 /** Every square of a pair side by side on board `b` whose numbers of kind
  * `kind` are the set `key`. */
-export function squaresOfSet<C extends Clues<C>>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function squaresOfSet(
+  module: FillModule,
+  b: FillBoard,
   kind: string,
   key: string,
 ): number[] {
   const sp = spaceOf(module, b);
-  const { valueAt } = listOf(b.dealt, kind as keyof C);
+  const { valueAt } = listOf(b.dealt, kind);
   return sp.edges
     .filter((e) => setAt(sp, valueAt, e) === key)
     .flatMap((e) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]]);
@@ -48,23 +42,23 @@ export function squaresOfSet<C extends Clues<C>>(
 
 /** The reference aid of the sets `words.of` holds on boards of `module`,
  * each placed by an edge holding `alone`. */
-export function setPanel<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function setPanel(
+  module: DealtFillModule,
   words: NonNullable<FillPlay["sets"]>,
   alone: number,
-): ReferenceAid<FillBoard<C>, FillUi, Edit> {
-  const kind = words.of as keyof C;
+): ReferenceAid<FillBoard, FillUi, Edit> {
+  const kind = words.of;
   const record = words.record.charAt(0).toUpperCase() + words.record.slice(1);
 
   /** Board `b`'s sets, by their higher value and then their lower. */
-  function setsOn(b: FillBoard<C>): number[][] {
+  function setsOn(b: FillBoard): number[][] {
     const sp = spaceOf(module, b);
     const least = module.deal?.least?.[words.of] ?? 0;
     const most = maxOf(module.clueMax, kind, sp, sp.cells[0], b.dealt);
     return setsOf(least, most, 2).sort((p, q) => p[1] - q[1] || p[0] - q[0]);
   }
 
-  function model(b: FillBoard<C>, ui: FillUi): ReferenceModel {
+  function model(b: FillBoard, ui: FillUi): ReferenceModel {
     const sp = spaceOf(module, b);
     const { valueAt } = listOf(b.dealt, kind);
     const placed = new Map<string, number>();

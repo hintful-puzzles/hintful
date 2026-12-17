@@ -49,18 +49,18 @@ export interface FollowDrag {
  * `null` where none is under way. */
 export const followUi = modeSlot<{ drag: FollowDrag | null }>("follow");
 
-export interface FollowInput<C, D> {
+export interface FollowInput<D> {
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | UiUpdate | null;
   /** The edit letting the live drag go would make, `null` for none. */
-  released(board: FillBoard<C>, ui: FillUi, ts: number): Edit | null;
+  released(board: FillBoard, ui: FillUi, ts: number): Edit | null;
   /** The drag that makes a hint step's link. */
-  gesture(board: FillBoard<C>, ds: D, move: Edit): PointerAction[];
+  gesture(board: FillBoard, ds: D, move: Edit): PointerAction[];
 }
 
 /** The square at pixel `p`, -1 off the board. */
@@ -84,12 +84,7 @@ const followMiddle = (w: number, ts: number, c: number): Point => ({
  * its arrow reaches it, the two are in different chains, neither is the
  * given end the link would go past, and two numbers of the sequence are
  * consecutive. */
-function mayLink<C>(
-  board: FillBoard<C>,
-  chains: Chains,
-  from: number,
-  to: number,
-): boolean {
+function mayLink(board: FillBoard, chains: Chains, from: number, to: number): boolean {
   if (from === to || chains.valueTo(from, to) === 0) return false;
   const n = board.values.length;
   if (chains.given[from] === n || chains.given[to] === 1) return false;
@@ -116,8 +111,8 @@ const linkEdit = (chains: Chains, from: number, to: number): Edit => {
 
 /** Both of square `c`'s links taken off; `null` where it has none the player
  * may take. */
-function unlinkEdit<C>(
-  board: FillBoard<C>,
+function unlinkEdit(
+  board: FillBoard,
   chains: Chains,
   squares: readonly number[],
 ): Edit | null {
@@ -135,7 +130,7 @@ function unlinkEdit<C>(
 
 /** What breaks up square `c`'s lettered chain: every square of its set, or
  * `c` alone where its chain is numbered from a given. */
-function setMates<C>(board: FillBoard<C>, c: number): number[] {
+function setMates(board: FillBoard, c: number): number[] {
   const n = board.values.length;
   const num = board.chain ?? new Int32Array(n);
   const set = setOfNumber(n, num[c]);
@@ -146,9 +141,9 @@ function setMates<C>(board: FillBoard<C>, c: number): number[] {
 }
 
 /** The edit a drag let go on square `to` (-1 off the board) makes. */
-function droppedOn<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function droppedOn(
+  module: FillModule,
+  board: FillBoard,
   held: FollowDrag,
   to: number,
 ): Edit | null {
@@ -162,9 +157,9 @@ function droppedOn<C>(
 
 /** A press on the board: a drag from a number, after it with the left button
  * and before it with the right, where one can follow or precede it. */
-function pressed<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function pressed(
+  module: FillModule,
+  board: FillBoard,
   ui: FillUi,
   ts: number,
   p: Point,
@@ -185,9 +180,9 @@ function pressed<C>(
 }
 
 /** `x` unlinks the cursor's square, and `X` every square of its set. */
-function unlinkKey<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function unlinkKey(
+  module: FillModule,
+  board: FillBoard,
   ui: FillUi,
   button: number,
 ): Edit | UiUpdate | null {
@@ -198,10 +193,8 @@ function unlinkKey<C>(
   return unlinkEdit(board, chains, key === "x" ? [c] : setMates(board, c)) ?? UI_UPDATE;
 }
 
-export function followInput<C, D extends Tiled>(
-  module: FillModule<C>,
-): FollowInput<C, D> {
-  const released = (board: FillBoard<C>, ui: FillUi, ts: number): Edit | null => {
+export function followInput<D extends Tiled>(module: FillModule): FollowInput<D> {
+  const released = (board: FillBoard, ui: FillUi, ts: number): Edit | null => {
     const held = followUi.of(ui).drag;
     return held === null
       ? null

@@ -51,8 +51,8 @@ import { tilingType } from "./tessellation.ts";
  * description's, which the caller has found to draw an answer and not to
  * climb to one.
  */
-export function fillDraws<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function fillDraws(
+  module: DealtFillModule,
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
@@ -66,14 +66,14 @@ export function fillDraws<C extends Clues<C>>(
   const hide = hideOf(cx);
   const holds = rulesHeld(module, "fill: deal");
   /** `clues` with none of a hidden kind at a cell of `blank`. */
-  const blanked = (clues: C, blank: readonly number[]): C => {
+  const blanked = (clues: Clues, blank: readonly number[]): Clues => {
     const out = new Set(blank);
     let kept = clues;
     for (const k of cx.hide.kinds) {
       if (deal.universes[k] !== "cells") continue;
-      const list = kept[k as keyof C] as ClueList;
+      const list = kept[k] as ClueList;
       const shown = shownOf(list).filter((i) => !out.has(list.at[i]));
-      kept = keepingOf(kept, k as keyof C, shown, elementCount(deal, sp, kept, k));
+      kept = keepingOf(kept, k, shown, elementCount(deal, sp, kept, k));
     }
     return kept;
   };
@@ -86,7 +86,7 @@ export function fillDraws<C extends Clues<C>>(
     tier: number,
     blank: readonly number[],
     own?: object,
-  ): { g: Int16Array; clues: C } | null => {
+  ): { g: Int16Array; clues: Clues } | null => {
     // The board's units, where it deals the partition among them.
     // Nor has a tiling's or a turned board's any units to deal.
     const on =
@@ -124,7 +124,7 @@ export function fillDraws<C extends Clues<C>>(
         : shownOf(list).filter((i) => hide.orbitClues(list, i) !== null);
     return { g, clues: hide.keeping(derived, shown) };
   };
-  const draw: Draw<C> = (tier) => {
+  const draw: Draw = (tier) => {
     const got = drawSample(sample, cx);
     if (got === null) return null;
     const grown = got.grown ?? grownRound(cx, got.g, tier);
@@ -134,8 +134,8 @@ export function fillDraws<C extends Clues<C>>(
   return { cx, hide, draw, sample };
 }
 
-export function dealFill<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function dealFill(
+  module: DealtFillModule,
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
@@ -147,9 +147,10 @@ export function dealFill<C extends Clues<C>>(
 }
 
 /** The deal of a searching game's top tier, the one its search finishes. */
-function dealSearchTier<C extends Clues<C>>(
-  draws: ReturnType<typeof fillDraws<C>>,
-): { desc: string; aux: string } {
+function dealSearchTier(draws: ReturnType<typeof fillDraws>): {
+  desc: string;
+  aux: string;
+} {
   const { cx, hide, draw, sample: sampled } = draws;
   const { module, deal, p } = cx;
   const { kind } = cx.hide;
@@ -178,8 +179,8 @@ function dealSearchTier<C extends Clues<C>>(
 
 /** The deal of one board: on a tiling, of its patch `tiling`, in at most
  * `boards` draws where given. */
-function dealBoard<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+function dealBoard(
+  module: DealtFillModule,
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,

@@ -22,7 +22,7 @@ import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("fitting", fitting);
-type Board = FillBoard<fitting.Dealt>;
+type Board = FillBoard;
 
 const params = (w: number, x = false) => ({
   w,
@@ -60,7 +60,7 @@ describe("a partition among the units divided into equal parts", () => {
     for (const w of [4, 5, 6])
       for (const seed of ["a", "b", "c"]) {
         const b = dealt(w, `${w}${seed}`);
-        const { box, cage } = b.dealt;
+        const { box, cage } = b.dealt as fitting.Dealt;
         expect(box.cells.length).toBe(w);
         expect(box.cells.every((cs) => cs.length === w)).toBe(true);
         expect(connected(box, w)).toBe(true);
@@ -75,9 +75,10 @@ describe("a partition among the units divided into equal parts", () => {
     const sp = spaceOf(fitting, b);
     // The blocks first, in the description's order.
     expect(sp.units.slice(0, 5).map((L) => [...sp.lineCells[L]])).toEqual(
-      b.dealt.box.cells,
+      (b.dealt as fitting.Dealt).box.cells,
     );
-    for (const c of sp.cells) expect(sp.boxOf[c]).toBe(sp.boxes[b.dealt.box.of[c]]);
+    for (const c of sp.cells)
+      expect(sp.boxOf[c]).toBe(sp.boxes[(b.dealt as fitting.Dealt).box.of[c]]);
   });
 
   it("deals an answer of every number once a row, column, block and cage, each cage's sum its own", () => {
@@ -93,7 +94,7 @@ describe("a partition among the units divided into equal parts", () => {
           ...Array.from({ length: w }, (_, i) =>
             Array.from({ length: w }, (_, y) => y * w + i),
           ),
-          ...b.dealt.box.cells,
+          ...(b.dealt as fitting.Dealt).box.cells,
           ...(x
             ? [
                 Array.from({ length: w }, (_, i) => i * w + i),
@@ -103,10 +104,12 @@ describe("a partition among the units divided into equal parts", () => {
         ];
         for (const u of lines)
           expect(u.map((c) => g[c]).sort((p, q) => p - q)).toEqual([1, 2, 3, 4, 5]);
-        b.dealt.cage.cells.forEach((cs, r) => {
+        (b.dealt as fitting.Dealt).cage.cells.forEach((cs, r) => {
           expect(new Set(cs.map((c) => g[c])).size).toBe(cs.length);
-          const k = b.dealt.sum.byAt[r];
-          expect(b.dealt.sum.v[k]).toBe(cs.reduce((s, c) => s + g[c], 0));
+          const k = (b.dealt as fitting.Dealt).sum.byAt[r];
+          expect((b.dealt as fitting.Dealt).sum.v[k]).toBe(
+            cs.reduce((s, c) => s + g[c], 0),
+          );
         });
       }
   });
@@ -116,7 +119,9 @@ describe("a partition among the units divided into equal parts", () => {
     const { desc } = game.newDesc(p, randomNew("id"));
     const b = game.newState(p, desc);
     expect(desc.split(",").length).toBe(4);
-    expect(encodeDesc(fitting, fitting.deal, spaceOf(fitting, b), b.dealt)).toBe(desc);
+    expect(
+      encodeDesc(fitting, fitting.deal, spaceOf(fitting, b), b.dealt as fitting.Dealt),
+    ).toBe(desc);
   });
 
   it("refuses blocks that are not all as large as a row", () => {
@@ -183,18 +188,23 @@ describe("the blocks drawn as walls, the cages inset, the diagonals stroked", ()
         (o): o is Extract<DrawOp, { op: "text" }> =>
           o.op === "text" && o.text.endsWith("+"),
       );
-      expect(sums.length).toBe(b.dealt.cage.cells.length);
+      expect(sums.length).toBe((b.dealt as fitting.Dealt).cage.cells.length);
       const { x: ox, y: oy, ts } = tilesOf(ops);
-      const firsts = new Set(b.dealt.cage.cells.map((cs) => cs[0]));
+      const firsts = new Set((b.dealt as fitting.Dealt).cage.cells.map((cs) => cs[0]));
       for (const s of sums) {
         const c = Math.floor((s.y - oy) / ts) * 5 + Math.floor((s.x - ox) / ts);
         expect(firsts.has(c)).toBe(true);
       }
       const dashes = dashesOf(ops, inkOf(ops), ts);
       const t = insetOf(ts);
-      for (const c of b.dealt.cage.of.keys()) {
+      for (const c of (b.dealt as fitting.Dealt).cage.of.keys()) {
         const [x, y] = [c % 5, Math.floor(c / 5)];
-        if (y > 0 && b.dealt.cage.of[c - 5] === b.dealt.cage.of[c]) continue;
+        if (
+          y > 0 &&
+          (b.dealt as fitting.Dealt).cage.of[c - 5] ===
+            (b.dealt as fitting.Dealt).cage.of[c]
+        )
+          continue;
         const at = oy + y * ts + t;
         expect(
           dashes.some(
@@ -228,14 +238,14 @@ describe("the blocks drawn as walls, the cages inset, the diagonals stroked", ()
     const b = dealt(5, "walls");
     const { walls } = game.newDrawState(b, TS).parts ?? { walls: null };
     if (walls === null) throw new Error("no walls");
-    const { box } = b.dealt;
+    const { box } = b.dealt as fitting.Dealt;
     // A cell's right wall stands where the block changes, and not where
     // only the cage does.
     const pairs = [...Array(25).keys()].filter((c) => c % 5 !== 4);
     for (const c of pairs)
       expect((walls[c] & 8) !== 0).toBe(box.of[c] !== box.of[c + 1]);
     expect(pairs.length).toBe(20);
-    const { cage } = b.dealt;
+    const { cage } = b.dealt as fitting.Dealt;
     expect(
       pairs.some((c) => cage.of[c] !== cage.of[c + 1] && box.of[c] === box.of[c + 1]),
     ).toBe(true);

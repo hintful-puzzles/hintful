@@ -43,7 +43,7 @@ import { COL_INK } from "./render/palette.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("caging", caging);
-type Board = FillBoard<caging.Dealt>;
+type Board = FillBoard;
 
 const sameColor = (a: Color, b: Color): boolean => a.every((v, i) => v === b[i]);
 const params = (w: number, diff = 0, only = false) => ({
@@ -64,7 +64,7 @@ const D4 = `${BLOCKS4},m2a3a9m4m2m6a3`;
 describe("a block structure and a clue a part", () => {
   it("reads the cages in the order of their first squares, each its one clue", () => {
     const b = board(4, D4);
-    const { cage, sum, product } = b.dealt;
+    const { cage, sum, product } = b.dealt as caging.Dealt;
     expect(cage.cells.map((cs) => cs[0])).toEqual([0, 2, 4, 5, 6, 10, 13]);
     expect(cage.cells.map((cs) => cs.length)).toEqual([2, 2, 3, 2, 2, 3, 2]);
     expect(Array.from(product.at)).toEqual([0, 3, 4, 5]);
@@ -75,7 +75,9 @@ describe("a block structure and a clue a part", () => {
 
   it("writes it back byte for byte, a letter run as upstream compresses it", () => {
     const b = board(4, D4);
-    expect(encodeDesc(caging, caging.deal, spaceOf(caging, b), b.dealt)).toBe(D4);
+    expect(
+      encodeDesc(caging, caging.deal, spaceOf(caging, b), b.dealt as caging.Dealt),
+    ).toBe(D4);
   });
 
   it("refuses a clue past what its part can make, a part left out and one too many", () => {
@@ -232,12 +234,12 @@ describe("a part's clue marked done", () => {
   });
 
   it("is marked by Shift or Ctrl with an arrow, the clue of the next cage that way", () => {
-    const { cells } = b.dealt.cage;
+    const { cells } = (b.dealt as caging.Dealt).cage;
     const partOf = (cell: number) => cells.findIndex((cs) => cs.includes(cell));
     /** The part a done move's clue is at. */
     const partMarked = (m: unknown): number => {
-      const { kind, k } = m as { kind: keyof typeof b.dealt; k: number };
-      return (b.dealt[kind] as { at: ArrayLike<number> }).at[k];
+      const { kind, k } = m as { kind: keyof caging.Dealt; k: number };
+      return ((b.dealt as caging.Dealt)[kind] as { at: ArrayLike<number> }).at[k];
     };
     const top = recorded(b)[0];
     let checked = 0;
@@ -292,7 +294,9 @@ describe("the walk", () => {
         b = game.executeMove(b, step.move);
       }
       expect(caged.length).toBeGreaterThan(0);
-      const cages = b.dealt.cage.cells.map((cs) => [...cs].sort((a, c) => a - c));
+      const cages = (b.dealt as caging.Dealt).cage.cells.map((cs) =>
+        [...cs].sort((a, c) => a - c),
+      );
       for (const step of caged) {
         const striped = stepMarks(step)
           .of("stripes", CELL)
@@ -310,14 +314,16 @@ describe("a deal", () => {
     for (const seed of ["a", "b", "c", "d"]) {
       const { desc } = game.newDesc(params(5, NORMAL), randomNew(seed));
       const b = board(5, desc);
-      const { cage, sum, product } = b.dealt;
+      const { cage, sum, product } = b.dealt as caging.Dealt;
       for (const cs of cage.cells) {
         expect(cs.length).toBeGreaterThanOrEqual(2);
         expect(cs.length).toBeLessThanOrEqual(6);
       }
       for (let r = 0; r < cage.parts.length; r++)
         expect(Number(sum.byAt[r] >= 0) + Number(product.byAt[r] >= 0)).toBe(1);
-      expect(encodeDesc(caging, caging.deal, spaceOf(caging, b), b.dealt)).toBe(desc);
+      expect(
+        encodeDesc(caging, caging.deal, spaceOf(caging, b), b.dealt as caging.Dealt),
+      ).toBe(desc);
       // At the tier, and not below it.
       expect(solveBoard(caging, b, NORMAL).verdict).toBe("solved");
       expect(solveBoard(caging, b, NORMAL - 1).verdict).not.toBe("solved");
@@ -330,7 +336,7 @@ describe("a deal", () => {
     let poor = 0;
     for (const seed of ["e", "f", "g", "h", "i", "j"]) {
       const { desc } = game.newDesc(params(5, 0), randomNew(seed));
-      const { cage, sum, product } = board(5, desc).dealt;
+      const { cage, sum, product } = board(5, desc).dealt as caging.Dealt;
       sums += sum.at.length;
       products += product.at.length;
       for (const [i, r] of sum.at.entries())
@@ -346,7 +352,7 @@ describe("a deal", () => {
     expect(game.decodeParams("4dem")).toMatchObject({ settings: { productsOnly: 1 } });
     expect(game.decodeParams("4de")).toMatchObject({ settings: { productsOnly: 0 } });
     const { desc } = game.newDesc(p, randomNew("only"));
-    expect(board(4, desc).dealt.sum.at).toHaveLength(0);
+    expect((board(4, desc).dealt as caging.Dealt).sum.at).toHaveLength(0);
   });
 
   it("deals a clue past 31, as its part makes it", () => {
@@ -355,8 +361,10 @@ describe("a deal", () => {
     const most = Math.max(
       ...["k", "l", "m"].flatMap((seed) =>
         Array.from(
-          board(5, game.newDesc(params(5, 0, true), randomNew(seed)).desc).dealt.product
-            .v,
+          (
+            board(5, game.newDesc(params(5, 0, true), randomNew(seed)).desc)
+              .dealt as caging.Dealt
+          ).product.v,
         ),
       ),
     );

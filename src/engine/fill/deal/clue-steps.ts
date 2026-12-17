@@ -28,11 +28,7 @@ interface DrawAt {
 
 /** A step: the clues it leaves, or `null`, the draw refused, where they are
  * no board. */
-type ClueStep = <C extends Clues<C>>(
-  clues: C,
-  cx: DealContext<C>,
-  at: DrawAt,
-) => C | null;
+type ClueStep = (clues: Clues, cx: DealContext, at: DrawAt) => Clues | null;
 
 /** Whether board `p` deals the one-a-part kinds' `alone` set alone. */
 const aloneOn = (deal: FillDeal, p: FillParams): boolean => {
@@ -42,13 +38,13 @@ const aloneOn = (deal: FillDeal, p: FillParams): boolean => {
 
 /** The clues with the deal's Latin kind numbered round answer `g`, where it
  * has one. A build numbers its blank board's so as well (`build.ts`). */
-export function withLatin<C extends Clues<C>>(
-  clues: C,
+export function withLatin(
+  clues: Clues,
   deal: FillDeal,
   sp: GridSpace,
   g: Int16Array,
   rs: RandomState,
-): C {
+): Clues {
   const { latin } = deal;
   if (latin === undefined) return clues;
   const n = sp.cells.length;

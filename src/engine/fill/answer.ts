@@ -19,6 +19,7 @@ import type { EdgeValuePainter } from "../render/pieces/edge-value.ts";
 import { type Answer, answerCache, solveFromAnswer } from "../solve/answer-search.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { describedRules } from "../solve/described-rules.ts";
+import type { ClueKind, Clues } from "./board.ts";
 import {
   asDealt,
   type FillBoard,
@@ -75,90 +76,90 @@ export interface FillMistake {
 }
 
 /** What the answer is judged with that the compiled module does not say. */
-export interface AnswerReading<C> {
+export interface AnswerReading {
   /** The value an open cell is read as for the answer check, where the
    * answer is the other values alone (Tents' grass); `null` where every
    * cell must be filled. */
   readonly blank: number | null;
   /** How each value prints in the text format on a board, three
    * characters. */
-  readonly glyphs: (board: FillBoard<C>) => Readonly<Record<number, string>>;
+  readonly glyphs: (board: FillBoard) => Readonly<Record<number, string>>;
   /** The clue kinds whose number is one of the answer's values, printed as
    * its glyph. */
-  readonly glyphClues?: readonly (keyof C)[];
+  readonly glyphClues?: readonly ClueKind[];
   /** The clue kinds that sit at lines, printed past each line's end. */
-  readonly lineClues: readonly (keyof C)[];
+  readonly lineClues: readonly ClueKind[];
   /** The list kinds at lines: a column's printed stacked above it, and a
    * row's after it. */
-  readonly lineLists?: readonly (keyof C)[];
+  readonly lineLists?: readonly ClueKind[];
   /** The clue kinds at slots, printed in a rim round the grid. */
-  readonly slotClues?: readonly (keyof C)[];
+  readonly slotClues?: readonly ClueKind[];
   /** The probed kind among those at slots, whose clues are written their own
    * way (`probedText`). */
   readonly probed?: Probed;
   /** The records of the clue at the board drawn as counts (`play.counts`),
    * printed beneath the grid as the board draws them, each its value's
    * glyph and its count. */
-  readonly counts?: (board: FillBoard<C>) => readonly CountRecord[];
+  readonly counts?: (board: FillBoard) => readonly CountRecord[];
   /** The records of the clue at the board drawn as a list (`play.list`),
    * printed beneath the grid a line a length, each its members' glyphs. */
-  readonly list?: (board: FillBoard<C>) => readonly ArrayLike<number>[];
+  readonly list?: (board: FillBoard) => readonly ArrayLike<number>[];
   /** The clue kinds `board`'s ruleset does not deal, which print no rim
    * (Salad's border on a Numbers board). */
-  readonly off?: (board: FillBoard<C>) => ReadonlySet<string>;
+  readonly off?: (board: FillBoard) => ReadonlySet<string>;
   /** The clue kinds at lines one a value, printed before each line's start
    * or after its end a value a column, as a board's margin is laid. */
   readonly valueMargins?: {
-    readonly kinds: readonly (keyof C)[];
-    readonly sides: (board: FillBoard<C>) => MarginSides;
+    readonly kinds: readonly ClueKind[];
+    readonly sides: (board: FillBoard) => MarginSides;
   };
   /** The clue kinds written as numbers on their cells, printed there in
    * place of the cell's value. */
-  readonly numbers?: readonly (keyof C)[];
+  readonly numbers?: readonly ClueKind[];
   /** A number of a kind as printed, where it is not its numeral: the sign
    * its kind says it is (`said`), a capital where its kind's values are
    * letters (`clueDrawn`), or a stone's color's initial (`play.stones`). */
-  readonly numberText?: (kind: keyof C, n: number) => string;
+  readonly numberText?: (kind: ClueKind, n: number) => string;
   /** The clue kind drawn as frames (`play.frames`), printed before the
    * number on its cell as the capital its frame's name begins with, `S`
    * square, `T` tall, `W` wide: upstream Rectangles' text, beside its
    * Patches clues. */
   readonly frames?: {
-    readonly kind: keyof C;
+    readonly kind: ClueKind;
     readonly said: Readonly<Record<number, string>>;
   };
   /** The clue kind that is the empty square's ball (`play.numbers.empty`),
    * printed on an open cell as the ball's letter. */
-  readonly ball?: keyof C;
+  readonly ball?: ClueKind;
   /** Where the board has gaps between its cells (`play.gaps`), the clue in
    * the one between cells `a` and `z` as one character, a space for none:
    * printed in place of the wall between them. */
-  readonly gap?: (board: FillBoard<C>, a: number, z: number) => string;
+  readonly gap?: (board: FillBoard, a: number, z: number) => string;
   /** Each cell's part of the partition printed as walls between its parts
    * (`walledParts`), as the board draws it. */
-  readonly walls?: (board: FillBoard<C>) => ArrayLike<number> | null;
+  readonly walls?: (board: FillBoard) => ArrayLike<number> | null;
   /** Where the answer's values sit on the edges, each value's text by its
    * painter, printed in place of the wall between the edge's two cells, and
    * the space the board's edges are numbered on. */
   readonly edges?: {
     readonly text: Readonly<Record<number, EdgeValuePainter>>;
-    readonly space: (board: FillBoard<C>) => GridSpace;
+    readonly space: (board: FillBoard) => GridSpace;
     /** Whether a wall is drawn across the edge, which the text writes `#`. */
-    readonly walled?: (board: FillBoard<C>, e: number) => boolean;
+    readonly walled?: (board: FillBoard, e: number) => boolean;
   };
   /** The dealt partition whose parts hold the part clues. */
-  readonly partition?: keyof C;
+  readonly partition?: ClueKind;
   /** The clue kinds at the partition's parts, each printed after the row
    * of its part's first cell as its number and its sign (`play.signs`). */
   readonly partClues?: {
-    readonly kinds: readonly (keyof C & string)[];
+    readonly kinds: readonly ClueKind[];
     readonly signs: Readonly<Record<string, string | readonly string[]>>;
   };
   /** The clue kinds at centers, each clue printed where it sits, a square's
    * middle, an edge or a corner: `o` at its kind's least value, `O` past it
    * (upstream Galaxies' white and black dots). */
   readonly centerClues?: {
-    readonly kinds: readonly (keyof C & string)[];
+    readonly kinds: readonly ClueKind[];
     readonly least: Readonly<Record<string, number>>;
   };
   /** The clue kinds on discs, each with where they sit and its least and
@@ -167,21 +168,18 @@ export interface AnswerReading<C> {
    * points, in the point's own place on the wall line. */
   readonly discClues?: {
     readonly place: DiscPlace;
-    readonly kinds: readonly (keyof C & string)[];
+    readonly kinds: readonly ClueKind[];
     readonly signs: Readonly<Record<string, string | readonly string[]>>;
-    readonly range: (
-      kind: keyof C & string,
-      b: FillBoard<C>,
-    ) => readonly [number, number];
+    readonly range: (kind: ClueKind, b: FillBoard) => readonly [number, number];
   };
 }
 
 /** The board's one answer: the one its desc holds; else, where the game
  * searches, the search's, and in any other the one the clues alone reach at
  * the top tier. `null` where there is none to compare with. */
-export function answerOf<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function answerOf(
+  module: SearchedFillModule,
+  board: FillBoard,
 ): Int16Array | null {
   if (board.held !== null) return board.held;
   // Not dealt yet: there is nothing to compare with.
@@ -225,17 +223,17 @@ function decodeAnswer(aux: string, n: number): Int16Array | null {
 
 /** The values the answer check reads: an open cell as `blank`, where the
  * reading has one. */
-function checked<C>(reading: AnswerReading<C>, board: FillBoard<C>): Int16Array {
+function checked(reading: AnswerReading, board: FillBoard): Int16Array {
   const { blank } = reading;
   return blank === null
     ? board.values
     : Int16Array.from(board.values, (v) => (v === 0 ? blank : v));
 }
 
-export function status<C>(
-  module: FillModule<C>,
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
+export function status(
+  module: FillModule,
+  reading: AnswerReading,
+  board: FillBoard,
 ): GameStatus {
   // Turned pieces are judged as they stand, whatever the player recorded.
   const g =
@@ -257,9 +255,9 @@ export function status<C>(
 
 /** Whether the player's marks on the squares (`play.squares`), `placed`,
  * hold of the whole answer `g`. */
-function squaresHold<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function squaresHold(
+  module: FillModule,
+  board: FillBoard,
   g: Int16Array,
   placed: ArrayLike<number> | null,
 ): boolean {
@@ -272,16 +270,16 @@ function squaresHold<C>(
 
 /** The values each square's mark allows, a mask of them: every one where the
  * square is unmarked. */
-function squareMasks<C>(module: FillModule<C>, placed: ArrayLike<number>): Uint8Array {
+function squareMasks(module: FillModule, placed: ArrayLike<number>): Uint8Array {
   const both = module.edgeMarkValues ?? 0;
   return Uint8Array.from(placed, (v) => (v === 0 ? both : 1 << v));
 }
 
 /** Each square's mark the answer does not bear out, judged alone: no two
  * squares' marks exclude each other. */
-function squareMistakes<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function squareMistakes(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
 ): FillMistake[] {
   const { squares } = board;
@@ -300,11 +298,7 @@ function squareMistakes<C>(
 /** The edit that fills every cell with the answer and clears every mark. A
  * cell the answer washes and leaves blank is left open, or as the player
  * marked it: the wash already says it. */
-function fillWith<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  answer: Int16Array,
-): Edit {
+function fillWith(module: FillModule, board: FillBoard, answer: Int16Array): Edit {
   if (module.play?.spans !== undefined) return fillSpans(board, answer);
   // The pieces turned and locked as the answer has them, the notes left.
   if (module.play?.turns !== undefined) return turnToward(module, board, answer);
@@ -346,7 +340,7 @@ function fillWith<C>(
  * Solve is asked of a probed board at every load. */
 const probedCounts = new WeakMap<Int16Array, ReturnType<typeof probedAnswer>>();
 
-function probedCount<C>(module: SearchedFillModule<C>, board: FillBoard<C>) {
+function probedCount(module: SearchedFillModule, board: FillBoard) {
   const { held } = board;
   if (held === null) throw new Error("probed count: the board holds no answer");
   const known = probedCounts.get(held) ?? probedAnswer(module, board);
@@ -354,10 +348,10 @@ function probedCount<C>(module: SearchedFillModule<C>, board: FillBoard<C>) {
   return known;
 }
 
-export function solve<C>(
-  module: SearchedFillModule<C>,
-  orig: FillBoard<C>,
-  curr: FillBoard<C>,
+export function solve(
+  module: SearchedFillModule,
+  orig: FillBoard,
+  curr: FillBoard,
   aux?: string,
 ): SolveResult<Edit> {
   if (curr.undealt !== null) return { ok: false, error: NOT_STARTED };
@@ -408,9 +402,9 @@ export function solve<C>(
  * finish, which has no answer to compare with, nor on a dead one, which
  * takes no move to fix a mark by until Undo revives it.
  */
-export function findMistakes<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function findMistakes(
+  module: SearchedFillModule,
+  board: FillBoard,
 ): readonly FillMistake[] {
   const answer = answerOf(module, board);
   if (answer === null || board.dead !== null) return [];
@@ -464,9 +458,9 @@ export function findMistakes<C>(
 }
 
 /** Each tie the answer does not bear out (`tieHolds`). */
-function tieMistakes<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function tieMistakes(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
 ): FillMistake[] {
   const { tie } = board;
@@ -482,9 +476,9 @@ function tieMistakes<C>(
 
 /** Each corner note whose angle holds another count of the answer's lines
  * (`notedOf`), and each pair note the answer's two edges break. */
-function tilingNoteMistakes<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function tilingNoteMistakes(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
 ): FillMistake[] {
   const out: FillMistake[] = [];
@@ -508,9 +502,9 @@ function tilingNoteMistakes<C>(
 
 /** Mistake `m` with, on a board of features, the cell's slots it decides
  * wrong. */
-function slotted<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function slotted(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
   m: FillMistake,
 ): FillMistake {
@@ -523,9 +517,9 @@ function slotted<C>(
 
 /** Each open cell whose notes leave out its answer: a note set the hint would
  * reason from falsely (`entryMistake`). */
-function noteMistakes<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function noteMistakes(
+  module: FillModule,
+  board: FillBoard,
   answer: Int16Array,
 ): FillMistake[] {
   const notes = board.pencil;
@@ -557,9 +551,9 @@ function noteMistakes<C>(
  * Emptying an edge inside a claim ends the claim, and its walls are then
  * read as walls (`claimedValues`), which may be wrong too: the cells are
  * emptied again until none of the board's values is a mistake. */
-export function clearMistakes<C>(
-  module: SearchedFillModule<C>,
-  board: FillBoard<C>,
+export function clearMistakes(
+  module: SearchedFillModule,
+  board: FillBoard,
   mistakes: readonly FillMistake[],
 ): readonly FillMove[] {
   if (module.play?.spans !== undefined) return clearSpans(module, board, mistakes);
@@ -625,10 +619,10 @@ export function clearMistakes<C>(
 
 /** One square of a board of turned pieces turned and locked as the solved
  * board has it. */
-export function revealTurn<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  solved: FillBoard<C>,
+export function revealTurn(
+  module: FillModule,
+  board: FillBoard,
+  solved: FillBoard,
 ): Edit | null {
   const answer = turnedValues(module, solved);
   const at = nextToReveal(module, board, answer);
@@ -637,10 +631,10 @@ export function revealTurn<C>(
 
 /** The first cell in reading order whose value is not the solved board's,
  * given the solved board's value, or opened where that is what gives it. */
-export function revealOne<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  solved: FillBoard<C>,
+export function revealOne(
+  module: FillModule,
+  board: FillBoard,
+  solved: FillBoard,
 ): Edit | null {
   for (let c = 0; c < board.values.length; c++)
     if (!board.fixed[c] && board.values[c] !== solved.values[c])
@@ -652,7 +646,7 @@ export function revealOne<C>(
 
 /** The rules, read on the board's values as they stand: an open cell is
  * undecided. */
-export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
+export function rulesOf(module: FillModule): RulesOf<FillBoard> {
   // The live checks read the values alone: a mark is judged against the
   // answer (`findMistakes`), never live. A washed cell holds the secondary
   // value, which a piece there would break, and so does an open edge inside
@@ -679,7 +673,7 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
       // compiled checks read it); a module without such marks takes neither
       // argument past `variations`.
       // A board of spans narrows what each line may be beyond its values.
-      deals: (b): [C, readonly string[], ArrayLike<number>?] => {
+      deals: (b): [Clues, readonly string[], ArrayLike<number>?] => {
         if (module.play?.spans !== undefined)
           return [b.dealt, b.variations, spanReading(module, b).cands];
         return b.squares === null

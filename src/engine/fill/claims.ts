@@ -11,11 +11,10 @@
 import type { Rect } from "../contract/types.ts";
 import type { ClueList, GridSpace } from "../solve/describe-runtime.ts";
 import { regionsHeld, wallGroups } from "../solve/described-rules.ts";
-import type { FillBoard, FillModule } from "./board.ts";
+import type { ClueKind, FillBoard, FillModule } from "./board.ts";
 
 /** The clues of kind `kind` on board `b`. */
-const listOf = <C>(b: FillBoard<C>, kind: keyof C): ClueList =>
-  b.dealt[kind] as ClueList;
+const listOf = (b: FillBoard, kind: ClueKind): ClueList => b.dealt[kind] as ClueList;
 
 /**
  * Whether a rule breaks in group `G` of the values `g` on board `b`, its
@@ -23,9 +22,9 @@ const listOf = <C>(b: FillBoard<C>, kind: keyof C): ClueList =>
  * every edge it does not touch undecided, so a wall it shares with a group in
  * error is no break of its own, as a clue on a square outside it is none.
  */
-export function breaksAlone<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function breaksAlone(
+  module: FillModule,
+  b: FillBoard,
   sp: GridSpace,
   g: ArrayLike<number>,
   G: readonly number[],
@@ -38,7 +37,7 @@ export function breaksAlone<C>(
       alone[e] = g[e];
   const universes = module.deal?.universes ?? {};
   const outside = (kind: string, k: number): boolean =>
-    universes[kind] === "cells" && inside[listOf(b, kind as keyof C).at[k]] === 0;
+    universes[kind] === "cells" && inside[listOf(b, kind).at[k]] === 0;
   return module
     .violations(alone, sp, b.dealt, b.variations)
     .some((v) => v.clue < 0 || !outside(v.rule.slice("clue.".length), v.clue));
@@ -65,9 +64,9 @@ const claimsOfBoard = new WeakMap<object, Claims | null>();
 
 /** The claims on board `b`, its space `sp`, `null` where its play states
  * none. */
-export function claimsOf<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function claimsOf(
+  module: FillModule,
+  b: FillBoard,
   sp: GridSpace,
 ): Claims | null {
   const known = claimsOfBoard.get(b);
@@ -77,12 +76,8 @@ export function claimsOf<C>(
   return got;
 }
 
-function readClaims<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-  sp: GridSpace,
-): Claims | null {
-  const kind = module.play?.claims as keyof C | undefined;
+function readClaims(module: FillModule, b: FillBoard, sp: GridSpace): Claims | null {
+  const kind = module.play?.claims as ClueKind | undefined;
   const wall = module.play?.primary;
   const none = module.play?.secondary;
   const { oneRegion } = module;
@@ -146,9 +141,9 @@ function readClaims<C>(
 /** The values of board `b`, its space `space()`, with each wall of a claim
  * not yet settled read as none (`Claims.values`); the values themselves
  * where the board has no claim, read at no cost where its play states none. */
-export function claimedValues<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function claimedValues(
+  module: FillModule,
+  b: FillBoard,
   space: () => GridSpace,
 ): Int16Array {
   if (module.play?.claims === undefined) return b.values;

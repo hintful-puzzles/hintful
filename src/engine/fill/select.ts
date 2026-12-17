@@ -72,8 +72,8 @@ export const typedCells = (
  * another value, a cell that cannot hold `n`, or a note on a filled cell
  * refuses it.
  */
-export function selectionMove<C>(
-  b: FillBoard<C>,
+export function selectionMove(
+  b: FillBoard,
   cells: readonly number[],
   n: number,
   pencil: boolean,

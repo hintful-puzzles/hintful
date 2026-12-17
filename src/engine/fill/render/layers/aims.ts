@@ -10,7 +10,7 @@
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { GameDrawing } from "../../../contract/game.ts";
 import type { FillMistake } from "../../answer.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
+import { type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import type { TileFrame } from "./layer.ts";
@@ -33,10 +33,10 @@ const RING_SHIFT = AIM_SHIFT + 2 * AIM_BITS + 1;
  * would leave it, with `rings` round the dots it may aim at; 0 where it
  * draws no arrow and lies round no ring; `null` where the board draws
  * none. */
-export function aimWords<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  state: FillBoard<C>,
-  shown: FillBoard<C>,
+export function aimWords(
+  cx: FillSetup,
+  state: FillBoard,
+  shown: FillBoard,
   mistakes: readonly FillMistake[],
   rings: ReadonlyMap<number, number> | null,
 ): Int32Array | null {

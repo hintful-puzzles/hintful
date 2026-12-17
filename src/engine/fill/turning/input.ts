@@ -80,13 +80,13 @@ function arrowDir(button: number): number {
   return button === CURSOR_LEFT ? L : R;
 }
 
-export interface TurningInput<C, Draw> {
-  readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, Draw, Point, Edit>;
+export interface TurningInput<Draw> {
+  readonly targetVerbs: TargetVerbs<FillBoard, FillUi, Draw, Point, Edit>;
   /** Notes mode's marks as the engine's drag reads them. Not the game's
    * `targetVerbs`, which are the turns. */
-  readonly noteVerbs: TargetVerbs<FillBoard<C>, FillUi, Draw, NoteSpot, Edit>;
+  readonly noteVerbs: TargetVerbs<FillBoard, FillUi, Draw, NoteSpot, Edit>;
   interpretMove(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     ds: Draw,
     p: Point,
@@ -94,31 +94,31 @@ export interface TurningInput<C, Draw> {
   ): Edit | UiUpdate | null;
   requestKeys(): KeyLabel[];
   /** How many of the wired squares are lit, and what Source mode waits for. */
-  statusbarText(b: FillBoard<C>, ui: FillUi): string;
+  statusbarText(b: FillBoard, ui: FillUi): string;
   /** The view's saving: where it is scrolled and lit from. */
   readonly uiCodec: {
     encode(ui: FillUi): string;
     decode(ui: FillUi, encoded: string): void;
   };
-  gesture(b: FillBoard<C>, ui: FillUi, ds: Draw, move: Edit): PointerAction[];
+  gesture(b: FillBoard, ui: FillUi, ds: Draw, move: Edit): PointerAction[];
 }
 
 /** What a board of turned pieces' input reads as it takes a press or a key. */
-interface TurningCx<C, Draw extends FillDrawState> {
-  readonly module: FillModule<C>;
-  readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, Draw, Point, Edit>;
-  readonly noteVerbs: TargetVerbs<FillBoard<C>, FillUi, Draw, NoteSpot, Edit>;
+interface TurningCx<Draw extends FillDrawState> {
+  readonly module: FillModule;
+  readonly targetVerbs: TargetVerbs<FillBoard, FillUi, Draw, Point, Edit>;
+  readonly noteVerbs: TargetVerbs<FillBoard, FillUi, Draw, NoteSpot, Edit>;
   /** The jumble's RNG, seeded from entropy on first use. It is neither the
    * player's position nor anything replay reads (a jumble is recorded as the
    * turns it made), so it stays out of the `Ui`. */
   readonly jumbling: { rs: RandomState | null };
 }
 
-export function turningInput<C, Draw extends FillDrawState>(
-  module: FillModule<C>,
-): TurningInput<C, Draw> {
-  const geometry = turnGeometry<C, Draw>();
-  const cx: TurningCx<C, Draw> = {
+export function turningInput<Draw extends FillDrawState>(
+  module: FillModule,
+): TurningInput<Draw> {
+  const geometry = turnGeometry<Draw>();
+  const cx: TurningCx<Draw> = {
     module,
     targetVerbs: turnVerbs(geometry),
     noteVerbs: noteVerbsOf(module, geometry),
@@ -151,9 +151,8 @@ export function turningInput<C, Draw extends FillDrawState>(
   };
 }
 
-const index = <C>(b: FillBoard<C>, t: Point) => t.y * b.w + t.x;
-const lockedAt = <C>(b: FillBoard<C>, i: number) =>
-  (turnedOf(b).tiles[i] & LOCKED) !== 0;
+const index = (b: FillBoard, t: Point) => t.y * b.w + t.x;
+const lockedAt = (b: FillBoard, i: number) => (turnedOf(b).tiles[i] & LOCKED) !== 0;
 
 /**
  * The square a press lands in, in the board's coordinates (the grid is drawn
@@ -161,7 +160,7 @@ const lockedAt = <C>(b: FillBoard<C>, i: number) =>
  * fractions `fx`, `fy` of the way across, and whether it is on the line along
  * the square's right or bottom edge. `null` off the grid.
  */
-function pressed<C>(b: FillBoard<C>, ui: FillUi, ds: FillDrawState, p: Point) {
+function pressed(b: FillBoard, ui: FillUi, ds: FillDrawState, p: Point) {
   const ts = ds.tileSize;
   const lt = lineThick(ts);
   const px = Math.floor(p.x) - boardMargin(ts) - lt;
@@ -181,8 +180,8 @@ function pressed<C>(b: FillBoard<C>, ui: FillUi, ds: FillDrawState, p: Point) {
 
 /** The inverse of {@link pressed}: the point `fx`, `fy` of the way across
  * square `t`'s face (the tile less its line), wherever it is scrolled to. */
-function pointOf<C>(
-  b: FillBoard<C>,
+function pointOf(
+  b: FillBoard,
   ui: FillUi,
   ds: FillDrawState,
   t: Point,
@@ -204,8 +203,8 @@ function pointOf<C>(
 
 /** A target is a square. A press on the line between two hits nothing, and
  * the arrows wrap at the edges even on a board that does not. */
-function turnGeometry<C, Draw extends FillDrawState>(): TargetGeometry<
-  FillBoard<C>,
+function turnGeometry<Draw extends FillDrawState>(): TargetGeometry<
+  FillBoard,
   FillUi,
   Draw,
   Point
@@ -235,21 +234,21 @@ function turnGeometry<C, Draw extends FillDrawState>(): TargetGeometry<
 /** Turn the square at `t`, or nothing: a locked square does not turn. */
 const turning =
   (by: number) =>
-  <C>(b: FillBoard<C>, t: Point): Edit | null => {
+  (b: FillBoard, t: Point): Edit | null => {
     const i = index(b, t);
     return lockedAt(b, i) ? null : { turn: [i, by] };
   };
 
-function locking<C>(b: FillBoard<C>, t: Point): Edit {
+function locking(b: FillBoard, t: Point): Edit {
   const i = index(b, t);
   return { lock: [i, lockedAt(b, i) ? 0 : 1] };
 }
 
 /** The turns: a tap turns anticlockwise and a long press clockwise, as the
  * two buttons do. */
-function turnVerbs<C, Draw extends FillDrawState>(
-  geometry: TargetGeometry<FillBoard<C>, FillUi, Draw, Point>,
-): TargetVerbs<FillBoard<C>, FillUi, Draw, Point, Edit> {
+function turnVerbs<Draw extends FillDrawState>(
+  geometry: TargetGeometry<FillBoard, FillUi, Draw, Point>,
+): TargetVerbs<FillBoard, FillUi, Draw, Point, Edit> {
   return {
     geometry,
     primary: {
@@ -288,29 +287,19 @@ function turnVerbs<C, Draw extends FillDrawState>(
 
 /** The side `dir` of square `i` as an edge, or -1 where it takes no note: a
  * wall already says no wire crosses, and so does the grid's edge. */
-function noteEdge<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-  i: number,
-  dir: number,
-): number {
+function noteEdge(module: FillModule, b: FillBoard, i: number, dir: number): number {
   return wallsOf(module, b)[i] & dir
     ? -1
     : geometryOfBoard(module, b).sideEdge[i * 16 + dir];
 }
 
 /** Note `value` on edge `e`, or clear it where it holds it already. */
-function toggled<C>(b: FillBoard<C>, e: number, value: number): Edit | null {
+function toggled(b: FillBoard, e: number, value: number): Edit | null {
   return e < 0 ? null : { set: [e, b.values[e] === value ? 0 : value] };
 }
 
 /** The side from square `a` to its neighbor `z`, wrapping, or -1. */
-function sideBetween<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-  a: number,
-  z: number,
-): number {
+function sideBetween(module: FillModule, b: FillBoard, a: number, z: number): number {
   if (a === z) return -1;
   for (const d of DIRECTIONS) {
     const o = offset(a % b.w, Math.floor(a / b.w), d, b.w, b.h);
@@ -319,8 +308,8 @@ function sideBetween<C>(
   return -1;
 }
 
-function noteSpotAt<C>(
-  b: FillBoard<C>,
+function noteSpotAt(
+  b: FillBoard,
   ds: FillDrawState,
   p: Point,
   ui: FillUi,
@@ -336,11 +325,11 @@ function noteSpotAt<C>(
 /** The left button notes a wire across a side and the right button none, and
  * either locks a middle. A drag from a side takes sides, near their middles,
  * and one from a middle takes middles. */
-function noteVerbsOf<C, Draw extends FillDrawState>(
-  module: FillModule<C>,
-  geometry: TargetGeometry<FillBoard<C>, FillUi, Draw, Point>,
-): TargetVerbs<FillBoard<C>, FillUi, Draw, NoteSpot, Edit> {
-  const noting = (value: number) => (b: FillBoard<C>, t: NoteSpot) =>
+function noteVerbsOf<Draw extends FillDrawState>(
+  module: FillModule,
+  geometry: TargetGeometry<FillBoard, FillUi, Draw, Point>,
+): TargetVerbs<FillBoard, FillUi, Draw, NoteSpot, Edit> {
+  const noting = (value: number) => (b: FillBoard, t: NoteSpot) =>
     t.dir === 0
       ? locking(b, t)
       : toggled(b, noteEdge(module, b, index(b, t), t.dir), value);
@@ -383,9 +372,9 @@ function noteVerbsOf<C, Draw extends FillDrawState>(
  * unlocks it with either button. A lock is the player's other mark, and
  * outside notes mode both buttons turn, so this is where a finger reaches it.
  */
-function noteInput<C, Draw extends FillDrawState>(
-  { module, noteVerbs }: TurningCx<C, Draw>,
-  b: FillBoard<C>,
+function noteInput<Draw extends FillDrawState>(
+  { module, noteVerbs }: TurningCx<Draw>,
+  b: FillBoard,
   ui: FillUi,
   ds: Draw,
   p: Point,
@@ -425,8 +414,8 @@ function noteInput<C, Draw extends FillDrawState>(
  * cursor on a select, and leave the mode; Escape leaves it without moving.
  * `null` for anything else, which the rest of `interpretMove` handles.
  */
-function placeSource<C>(
-  b: FillBoard<C>,
+function placeSource(
+  b: FillBoard,
   ui: FillUi,
   ds: FillDrawState,
   p: Point,
@@ -456,8 +445,8 @@ function placeSource<C>(
 
 /** A drag begun in the margin of a wrapping grid scrolls it by whole squares,
  * the grid following the pointer. The release ends it. */
-function scrollDrag<C>(
-  b: FillBoard<C>,
+function scrollDrag(
+  b: FillBoard,
   ui: FillUi,
   ds: FillDrawState,
   p: Point,
@@ -479,7 +468,7 @@ function scrollDrag<C>(
 }
 
 /** Turn every unlocked square a random amount. */
-function jumble<C>(jumbling: { rs: RandomState | null }, b: FillBoard<C>): Edit {
+function jumble(jumbling: { rs: RandomState | null }, b: FillBoard): Edit {
   jumbling.rs ??= randomNew(crypto.getRandomValues(new Uint8Array(16)));
   const turns: number[] = [];
   for (let i = 0; i < b.w * b.h; i++) {
@@ -492,7 +481,7 @@ function jumble<C>(jumbling: { rs: RandomState | null }, b: FillBoard<C>): Edit 
 
 /** Whether the view scrolls: the sides meet round the grid's edge, and some
  * side there is open, without which the board plays as a bounded one. */
-function scrolls<C>(module: FillModule<C>, b: FillBoard<C>): boolean {
+function scrolls(module: FillModule, b: FillBoard): boolean {
   if (!wrapsOf(module, b.dealt)) return false;
   const walls = wallsOf(module, b);
   return walls.some((w, i) => (i < b.w && !(w & U)) || (i % b.w === 0 && !(w & L)));
@@ -500,8 +489,8 @@ function scrolls<C>(module: FillModule<C>, b: FillBoard<C>): boolean {
 
 /** A modified arrow moves the view one square: Shift scrolls its origin and
  * Ctrl moves its source. */
-function moveView<C>(
-  b: FillBoard<C>,
+function moveView(
+  b: FillBoard,
   ui: FillUi,
   dir: number,
   { shift, ctrl, wraps }: { shift: boolean; ctrl: boolean; wraps: boolean },
@@ -520,9 +509,9 @@ function moveView<C>(
   return UI_UPDATE;
 }
 
-function interpreted<C, Draw extends FillDrawState>(
-  cx: TurningCx<C, Draw>,
-  b: FillBoard<C>,
+function interpreted<Draw extends FillDrawState>(
+  cx: TurningCx<Draw>,
+  b: FillBoard,
   ui: FillUi,
   ds: Draw,
   p: Point,
@@ -574,7 +563,7 @@ function interpreted<C, Draw extends FillDrawState>(
 }
 
 /** How many of the wired squares are lit, and what Source mode waits for. */
-function statusOf<C>(module: FillModule<C>, b: FillBoard<C>, ui: FillUi): string {
+function statusOf(module: FillModule, b: FillBoard, ui: FillUi): string {
   const { source } = turnedView(ui);
   const wires = turnedOf(b).tiles.map((t) => t & 0xf);
   let counter = "";
@@ -600,9 +589,9 @@ function statusOf<C>(module: FillModule<C>, b: FillBoard<C>, ui: FillUi): string
  * side. Notes mode is switched for the step and back after, and so is Source
  * mode, which would take the tap for itself.
  */
-function gestureOf<C, Draw extends FillDrawState>(
-  { module, targetVerbs }: TurningCx<C, Draw>,
-  { b, ui, ds }: { readonly b: FillBoard<C>; readonly ui: FillUi; readonly ds: Draw },
+function gestureOf<Draw extends FillDrawState>(
+  { module, targetVerbs }: TurningCx<Draw>,
+  { b, ui, ds }: { readonly b: FillBoard; readonly ui: FillUi; readonly ds: Draw },
   move: Edit,
 ): PointerAction[] {
   const [halfTurn, lock] = targetVerbs.keyOnly ?? [];

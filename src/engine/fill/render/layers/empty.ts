@@ -8,7 +8,8 @@
 import { drawRuledOutCross } from "../../../render/piece.ts";
 import { surfaceOf } from "../../../render/pieces/painter.ts";
 import { drawRingIn } from "../../../render/pieces/stock.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
+import type { ClueKind } from "../../board.ts";
+import { type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { emptyOf } from "../../glyphs.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
@@ -17,23 +18,16 @@ import type { TileFrame } from "./layer.ts";
 import { numeralInk } from "./numerals.ts";
 
 /** Board `b`'s empty square, 0 where it has none. */
-export const emptyIn = <C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): number =>
+export const emptyIn = (cx: FillSetup, b: FillBoard): number =>
   cx.play.numbers?.empty === undefined
     ? 0
     : (emptyOf(cx.module, spaceOf(cx.module, b), b.dealt) ?? 0);
 
 /** Each cell's ball bits on board `b` (`BALL`, `BALL_GIVEN`, `BALL_BARE`),
  * whose empty square is `empty`. */
-export function ballsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-  empty: number,
-): Int32Array {
+export function ballsOf(cx: FillSetup, b: FillBoard, empty: number): Int32Array {
   const out = new Int32Array(b.values.length);
-  const kind = cx.play.numbers?.empty?.ball as (keyof C & string) | undefined;
+  const kind = cx.play.numbers?.empty?.ball as ClueKind | undefined;
   if (empty === 0 || kind === undefined) return out;
   for (const c of listOf(b.dealt, kind).at) out[c] |= BALL | BALL_GIVEN;
   const bit = 1 << empty;

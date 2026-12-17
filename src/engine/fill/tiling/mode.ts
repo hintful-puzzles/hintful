@@ -1,7 +1,6 @@
 /** A board on a tiling (`deal.tiling`). */
 
 import { newCursor } from "../../input/pointer.ts";
-import type { Clues } from "../board.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import {
   editOf,
@@ -19,10 +18,10 @@ import { tilingPrefs, tilingUi } from "./ui.ts";
 export const tiling: FillMode = {
   name: "tiling",
   claims: (module) => module.deal.tiling !== undefined,
-  build<C extends Clues<C> & object>(cx: ModeContext<C>): ModeBoard<C> {
+  build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play, deal } = module;
-    const input = tilingInput<C, FillDrawState>(module);
+    const input = tilingInput<FillDrawState>(module);
     // A tiling's corners and pairs are notes of its own.
     const hint = play.tiling?.reasoning === undefined ? null : tilingHint(module);
     const tracked = hint ?? cx.ladderHint;

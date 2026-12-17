@@ -39,9 +39,9 @@ export interface AimOrder {
  * is tried last: a search that proves an answer the only one by meeting it
  * first and no other is sound only so.
  */
-export function aimBranch<C>(
+export function aimBranch(
   module: AimedModule,
-  board: FillBoard<C>,
+  board: FillBoard,
   sp: GridSpace,
   fork: (m: CellMarks) => CellMarks,
   order: AimOrder = {},
@@ -49,7 +49,7 @@ export function aimBranch<C>(
   const kind = aimedKind(module);
   if (kind === null) return null;
   const mirrored = module.play?.links?.mirrored === true;
-  const at = (board.dealt[kind as keyof C] as ClueList).at;
+  const at = (board.dealt[kind] as ClueList).at;
   const lastOwner = ownersIn(module, sp, at, order.last);
   // The clue each square lies under, `-1` for none: a square under a clue
   // is that clue's, which the ladder marks, and no other's.

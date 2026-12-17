@@ -100,9 +100,9 @@ describe("a set of numbers on each domino, every set once", () => {
           expect(encodeAnswer(got.values)).toBe(aux);
           if (tier > easy)
             expect(solveBoard(matching, board, tier - 1).verdict).not.toBe("solved");
-          expect(setsHeld(got.values, sp, board.dealt.number.valueAt)).toEqual(
-            everyDomino(n),
-          );
+          expect(
+            setsHeld(got.values, sp, (board.dealt as matching.Dealt).number.valueAt),
+          ).toEqual(everyDomino(n));
         }
   });
 
@@ -180,7 +180,7 @@ describe("a value an edge holds alone, a domino", () => {
 
   const TS = 20;
   const ds = { tileSize: TS };
-  const input = fillInput<matching.Dealt, typeof ds>(matching, matching.play, () => 0);
+  const input = fillInput<typeof ds>(matching, matching.play, () => 0);
   /** Buttons at edges in turn on `board`, every edit made applied. */
   function drive(board: typeof fresh, steps: readonly (readonly [number, number])[]) {
     const ui = newFillUi();
@@ -378,7 +378,7 @@ describe("a value an edge holds alone, a domino", () => {
 describe("the numbers the player picks, two at once", () => {
   const p = { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy };
   const desc = "000111021222";
-  const game = fillGame<matching.Dealt>("matching", matching);
+  const game = fillGame("matching", matching);
   const board = game.newState(p, desc);
   const ds = game.newDrawState(board, 32);
   const border = (game.computeSize(p, 32).w - p.w * 32) / 2;
@@ -446,7 +446,7 @@ describe("the panel of every set the deal deals", () => {
   // side by side at squares 0 and 4, 1 and 5, 2 and 3, and 5 and 6.
   const p = { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy };
   const desc = "000111021222";
-  const game = fillGame<matching.Dealt>("matching", matching);
+  const game = fillGame("matching", matching);
   const board = game.newState(p, desc);
   const sp = paramSpaceOf(matching, p);
   const aid = game.reference;
@@ -537,7 +537,7 @@ describe("the panel of every set the deal deals", () => {
 
 describe("a number written in the ID, bracketed from 10 up", () => {
   const p = { w: 13, h: 12, sizes: { n: 11 }, diff: matching.TIER.easy };
-  const game = fillGame<matching.Dealt>("matching", matching);
+  const game = fillGame("matching", matching);
   const { desc } = dealFill(matching, matching.deal, p, randomNew("wide"));
   const sp = paramSpaceOf(matching, p);
   const read = (d: string) =>
@@ -549,7 +549,7 @@ describe("a number written in the ID, bracketed from 10 up", () => {
     expect(got.ok).toBe(true);
     // Each of 0 to 11 is on 13 squares.
     expect(desc.match(/\[11\]/g)).toHaveLength(13);
-    expect(game.newState(p, desc).dealt.number.v).toContain(11);
+    expect((game.newState(p, desc).dealt as matching.Dealt).number.v).toContain(11);
   });
 
   it("refuses a bracket round a number under 10, past the most, or unclosed", () => {

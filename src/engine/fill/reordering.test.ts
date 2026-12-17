@@ -30,7 +30,7 @@ import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { viewedStep, viewOf } from "./order.ts";
 import type { FillUi } from "./play.ts";
 
-type Board = FillBoard<reordering.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("reordering", reordering);
 const P = { w: 4, h: 4, diff: 0 };

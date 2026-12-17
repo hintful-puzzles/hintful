@@ -79,7 +79,6 @@ import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, ConfigValues, Point } from "../contract/types.ts";
 import {
   boardSizeOf,
-  type Clues,
   type FillBoard,
   type FillModule,
   spaceOf,
@@ -958,11 +957,11 @@ function checkWording(
     const { text } = speak.sentence(c.technique, { ring, terms: c.terms, marks });
     return saysAs(c.says, text) ? [] : [`says "${text}", not ${shown(c.says)}`];
   }
-  const stated = (compiled as Pick<FillHintModule<object>, "STATED">).STATED;
+  const stated = (compiled as Pick<FillHintModule, "STATED">).STATED;
   const clauses = stated?.[c.technique]?.step?.[c.wording];
   if (clauses === undefined)
     return [`no wording ${c.wording} of ${c.technique} is stated`];
-  const pieces = pairPieces((compiled as Pick<FillHintModule<object>, "play">).play);
+  const pieces = pairPieces((compiled as Pick<FillHintModule, "play">).play);
   // As the walk words a step (`fill/candidates.ts`): the description's nouns.
   const words = (compiled as { WORDS?: { cell?: string; value?: string } }).WORDS;
   const { text } = statedSentence(clauses, {
@@ -1057,8 +1056,8 @@ export function writtenBack(
     const { position, board } = read.value as PositionState<Layers, object>;
     return encodePosition(id ?? [], board.w, { position, ...board });
   }
-  const b = read.value as FillBoard<Clues<object>>;
-  const module = compiled as unknown as FillModule<Clues<object>>;
+  const b = read.value as FillBoard;
+  const module = compiled as unknown as FillModule;
   const sp = spaceOf(module, b);
   const size = boardSizeOf(
     module,

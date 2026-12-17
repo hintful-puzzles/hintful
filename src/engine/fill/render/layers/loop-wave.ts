@@ -6,7 +6,7 @@
  */
 
 import { loopSteps, walkLoop } from "../../../render/win-wave.ts";
-import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
 import { exitsOn } from "../../exits.ts";
 import { isLineValue } from "../../play.ts";
 import type { FillSetup } from "../setup.ts";
@@ -14,10 +14,7 @@ import type { FillSetup } from "../setup.ts";
 /** Each square's step along the line board `b`'s lines make: from the first
  * exit where it leaves the board, else round the loop from the square nearest
  * the bottom-left corner, clockwise; -1 for a square off it. */
-export function loopOrder<C extends Clues<C>>(
-  { module, play, ends }: FillSetup<C>,
-  b: FillBoard<C>,
-): Int32Array {
+export function loopOrder({ module, play, ends }: FillSetup, b: FillBoard): Int32Array {
   const sp = spaceOf(module, b);
   const links: [number, number][] = [];
   for (const e of sp.edges)

@@ -22,7 +22,7 @@ const game = fillGame("flanking", {
   ...flanking,
   play: { ...flanking.play, numbers: { raised: true } },
 } as unknown as typeof flanking);
-type Board = FillBoard<flanking.Dealt>;
+type Board = FillBoard;
 
 const TS = 48;
 const params = { w: 4, h: 4, diff: 0 };

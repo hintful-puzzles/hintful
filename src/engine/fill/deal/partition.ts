@@ -28,7 +28,7 @@ const MEND_SEARCH_BUDGET = 24;
 
 /** The partitions divided apart from the answer, by name, where the deal
  * divides any; `null` where this draw left a cell alone. */
-export function divided<C extends Clues<C>>(cx: DealContext<C>): Grown | null {
+export function divided(cx: DealContext): Grown | null {
   const out: Record<string, Partition> = {};
   const squares = cx.deal.parts?.of;
   for (const divide of dividesOn(cx.deal, cx.variations)) {
@@ -63,7 +63,7 @@ export function unmerged(deal: FillDeal, sp: GridSpace): Grown {
  * `merging` fixture, Rome's rules, merges in 8 ms, a quarter of its deal,
  * and a 6x6 in 1.2 (2026-11-28).
  */
-function merged<C extends Clues<C>>(cx: DealContext<C>, g: Int16Array): Grown {
+function merged(cx: DealContext, g: Int16Array): Grown {
   const { module, deal, sp, given, sizes, variations } = cx;
   const name = (deal.merge as { partition: string }).partition;
   const part = Int32Array.from(sp.cells.keys());
@@ -115,11 +115,7 @@ function compacted(part: Int32Array): Int32Array {
 /** The partitions dealt round answer `g` for tier `tier`, by name: divided,
  * or the one grown and mended for that tier; `null` where this draw dealt
  * none. */
-export function grownRound<C extends Clues<C>>(
-  cx: DealContext<C>,
-  g: Int16Array,
-  tier: number,
-): Grown | null {
+export function grownRound(cx: DealContext, g: Int16Array, tier: number): Grown | null {
   const { module, deal, sp, given, board, finishes } = cx;
   const { grow, divide } = deal;
   if (divide !== undefined) return divided(cx);
@@ -127,7 +123,7 @@ export function grownRound<C extends Clues<C>>(
   if (grow === undefined) return {};
   if (module.growBy === undefined)
     throw new Error("deal: a grown partition with no growBy");
-  const withParts = (parts: Int32Array): C =>
+  const withParts = (parts: Int32Array): Clues =>
     module.deriveClues(g, sp, { [grow.partition]: partitionOf(parts) }, given);
   const parts = growPartition(
     { ...grow, ...module.growBy(sp, cx.sizes) },

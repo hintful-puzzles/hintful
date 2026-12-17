@@ -7,7 +7,7 @@
 import { type ReferenceAid, UI_UPDATE } from "../contract/game.ts";
 import type { ReferenceSection } from "../contract/types.ts";
 import { placedKey } from "../solve/describe-runtime/placed.ts";
-import type { Clues, FillBoard, FillModule } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import type { FillUi } from "./play.ts";
 import { type RowProbe, rowOutcome, writtenRows } from "./row-probe.ts";
 
@@ -36,9 +36,9 @@ export function encodedWords(words: readonly string[]): Encoded {
 
 /** The words of a `len`-letter list, by index, that every written row would
  * have been scored as it was against. */
-export function fittingIn<C>(
+export function fittingIn(
   rows: RowProbe,
-  b: FillBoard<C>,
+  b: FillBoard,
   { words, letters }: Encoded,
 ): number[] {
   const len = b.w;
@@ -60,10 +60,10 @@ export function fittingIn<C>(
 
 /** The answers that fit every score; where none does, as under a game ID
  * hiding a word that is no answer, the other words that do. */
-function fittingWords<C extends Clues<C>>(
-  module: FillModule<C>,
+function fittingWords(
+  module: FillModule,
   rows: RowProbe,
-  b: FillBoard<C>,
+  b: FillBoard,
 ): { readonly words: readonly string[]; readonly common: boolean } {
   const list = wordListOf(module);
   const fitting = (words: readonly string[]) =>
@@ -73,7 +73,7 @@ function fittingWords<C extends Clues<C>>(
   return { words: fitting(list.guesses(b.w)), common: false };
 }
 
-export function wordListOf<C>(module: FillModule<C>) {
+export function wordListOf(module: FillModule) {
   const list = module.wordList;
   if (list === undefined) throw new Error("rows of words: no word list");
   return list;
@@ -83,12 +83,12 @@ export function wordListOf<C>(module: FillModule<C>) {
  * every other word that still fits, A to Z, those that no longer fit ruled
  * out, since a word that cannot be the answer may still split the rest. A
  * pick writes the word into the row, which `written` then settles. */
-export function rowDictionary<C extends Clues<C>>(
-  module: FillModule<C>,
+export function rowDictionary(
+  module: FillModule,
   rows: RowProbe,
-  written: (b: FillBoard<C>, ui: FillUi) => void,
-): ReferenceAid<FillBoard<C>, FillUi> {
-  const listed = (b: FillBoard<C>) => {
+  written: (b: FillBoard, ui: FillUi) => void,
+): ReferenceAid<FillBoard, FillUi> {
+  const listed = (b: FillBoard) => {
     const fits = new Set(fittingWords(module, rows, b).words);
     const answers = wordListOf(module).answers(b.w);
     return { fits, words: [...new Set([...answers, ...fits])].sort() };

@@ -26,7 +26,6 @@ import { type LadderEntry, TIERS } from "../../solve/ladder-runtime.ts";
 import { ladderWalk, type Taken } from "../../solve/ladder-walk.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
 import {
-  type Clues,
   decidedValues,
   type FillBoard,
   type LadderedFillModule,
@@ -262,17 +261,17 @@ export interface TilingWalk {
   contradiction(): boolean;
 }
 
-export interface WalkedModule<C> extends LadderedFillModule<C> {
-  readonly play?: LadderedFillModule<C>["play"] & {
+export interface WalkedModule extends LadderedFillModule {
+  readonly play?: LadderedFillModule["play"] & {
     readonly reasoning?: TilingReasoning;
   };
 }
 
 /** The ladder walked from `board`. The player's own notes are roots: no
  * fact, and nothing to place. */
-export function tilingWalk<C extends Clues<C>>(
-  module: WalkedModule<C>,
-  board: FillBoard<C>,
+export function tilingWalk(
+  module: WalkedModule,
+  board: FillBoard,
   judging?: Judging,
 ): TilingWalk {
   const reasoning = module.play?.tiling?.reasoning ?? {};
@@ -362,7 +361,7 @@ export function tilingWalk<C extends Clues<C>>(
 }
 
 /** The pairs the player has noted on `board`. */
-function notedRelations<C extends Clues<C>>(board: FillBoard<C>): Relations {
+function notedRelations(board: FillBoard): Relations {
   const n = board.values.length;
   const relations = new Relations();
   board.pairs?.forEach((relation, key) => {

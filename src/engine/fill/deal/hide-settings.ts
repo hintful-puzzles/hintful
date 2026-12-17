@@ -9,15 +9,15 @@ import { choiceOf } from "../../game-id/settings/choice.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
-import type { Clues } from "../board.ts";
+import type { ClueKind } from "../board.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { symmetricOf } from "../params/settings.ts";
 
-export interface HideSettings<C> {
+export interface HideSettings {
   /** The kinds hidden, in the deal's order. */
   readonly kinds: readonly string[];
   /** The first of them, the one a symmetric hide hides. */
-  readonly kind: keyof C | null;
+  readonly kind: ClueKind | null;
   readonly symmetry: Symmetry;
   /** Whether the hidden kind is added rather than hidden (its `added`). */
   readonly added: boolean;
@@ -28,13 +28,13 @@ export interface HideSettings<C> {
   readonly lowest: number;
 }
 
-export function hideSettingsOf<C extends Clues<C>>(
+export function hideSettingsOf(
   deal: FillDeal,
   p: FillParams,
   variations: readonly string[],
-): HideSettings<C> {
+): HideSettings {
   const kinds = hiddenKinds(deal, p, variations);
-  const kind = (kinds.length === 0 ? null : kinds[0]) as keyof C | null;
+  const kind = (kinds.length === 0 ? null : kinds[0]) as ClueKind | null;
   const symmetry = symmetricOf(deal, p);
   if (kinds.length > 1 && symmetry !== "none")
     throw new Error("deal: a symmetric hide is of one kind");

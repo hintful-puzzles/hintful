@@ -5,20 +5,20 @@
  */
 
 import { type AnswerReading, status } from "./answer.ts";
-import type { Clues, FillBoard, FillModule } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import { boardCellOf, followedCursor } from "./order.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** `changedState` for the game of `module`, to spread into it: nothing on a
  * board whose `Ui` holds no such thing. */
-export function fillChanged<C extends Clues<C>>(
-  module: FillModule<C>,
+export function fillChanged(
+  module: FillModule,
   play: FillPlay,
-  reading: AnswerReading<C>,
+  reading: AnswerReading,
   /** What the board's mode ends of its own (`mode.ts`). */
   ended: ((ui: FillUi) => void) | null,
 ): {
-  changedState?: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>) => void;
+  changedState?: (ui: FillUi, old: FillBoard | null, b: FillBoard) => void;
 } {
   const gathers = play.select === "any";
   if (

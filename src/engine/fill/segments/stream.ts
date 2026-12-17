@@ -22,7 +22,7 @@ import {
   type GridSpace,
   type Partition,
 } from "../../solve/describe-runtime.ts";
-import type { Clues } from "../board.ts";
+import type { ClueKind, Clues } from "../board.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -292,10 +292,10 @@ class Read {
  * read a partition read before it, in `out` (Seismic's given, at most its
  * area's size).
  */
-function readStream<C extends Clues<C>>(
-  { r, deal, sp, off, out }: Decoding<C>,
+function readStream(
+  { r, deal, sp, off, out }: Decoding,
   seg: StreamSegment,
-  clueMax: ClueMax<C>,
+  clueMax: ClueMax,
   text: NumberText,
   {
     hidden,
@@ -319,16 +319,13 @@ function readStream<C extends Clues<C>>(
   if (left !== null) for (const c of left.off) read.push(left.kind, c, 0);
   const codes = codesOf(seg, off);
   // A kind the board is not dealt is read nowhere.
-  const own =
-    seg.digits === undefined || off.has(seg.digits)
-      ? undefined
-      : (seg.digits as keyof C);
+  const own = seg.digits === undefined || off.has(seg.digits) ? undefined : seg.digits;
   const whole = seg.apart !== undefined || own === undefined;
   /** A number of kind `kind` at `e`, of at most `max`. */
   const number = (
     kind: string,
     e: number,
-    max = maxOf(clueMax, kind as keyof C, sp, e, out as Partial<C>),
+    max = maxOf(clueMax, kind, sp, e, out as Clues),
     shift = 0,
   ) => {
     const least = deal.least?.[kind] ?? 0;
@@ -337,7 +334,7 @@ function readStream<C extends Clues<C>>(
     if (v < least || v > max) r.fail(DESC_OUT_OF_RANGE);
     return v;
   };
-  const at: StreamRead<C> = {
+  const at: StreamRead = {
     r,
     seg,
     read,
@@ -345,7 +342,7 @@ function readStream<C extends Clues<C>>(
     own: own ?? null,
     text,
     number,
-    ownMax: (e) => maxOf(clueMax, own as keyof C, sp, e, out as Partial<C>),
+    ownMax: (e) => maxOf(clueMax, own as ClueKind, sp, e, out as Clues),
     rim,
     topNumberCode: Math.max(-1, ...codes.numbers.keys()),
   };
@@ -370,13 +367,13 @@ function readStream<C extends Clues<C>>(
 }
 
 /** What reading one stream's elements needs. */
-interface StreamRead<C> {
+interface StreamRead {
   readonly r: DescReader;
   readonly seg: StreamSegment;
   readonly read: Read;
   readonly codes: ReturnType<typeof codesOf>;
   /** The segment's own kind, where the board is dealt it. */
-  readonly own: keyof C | null;
+  readonly own: ClueKind | null;
   readonly text: NumberText;
   /** A number of kind `kind` at `e`, of at most `max`, written `shift` less. */
   readonly number: (kind: string, e: number, max?: number, shift?: number) => number;
@@ -392,11 +389,7 @@ const isCapital = (x: string) => x >= "A" && x <= "Z";
 
 /** Where a run read at `pos` ends, a run letter's skipped elements or a run
  * of capitals' marked ones; `null` where no run is written there. */
-function runTo<C>(
-  at: StreamRead<C>,
-  written: readonly number[],
-  pos: number,
-): number | null {
+function runTo(at: StreamRead, written: readonly number[], pos: number): number | null {
   const { r, seg } = at;
   if (r.peekIs(isRun)) {
     const to = pos + r.char().charCodeAt(0) - 96;
@@ -415,7 +408,7 @@ function runTo<C>(
 type ElementStep = "clue" | "glyph" | "end" | "refused";
 
 /** Read element `e`'s clue: by a code, a glyph or a number. */
-function elementAt<C>(at: StreamRead<C>, e: number, afterClue: boolean): ElementStep {
+function elementAt(at: StreamRead, e: number, afterClue: boolean): ElementStep {
   const { r, seg, read, own } = at;
   const code = at.codes.read.find((c) => r.accept(c.code));
   if (code !== undefined) {
@@ -452,7 +445,7 @@ function elementAt<C>(at: StreamRead<C>, e: number, afterClue: boolean): Element
 
 /** Read the own kind's number at `e`, or the clue a number code stands for,
  * or on the rim the off kind's clue beside it. */
-function ownNumberAt<C>(at: StreamRead<C>, own: string, e: number): void {
+function ownNumberAt(at: StreamRead, own: string, e: number): void {
   const { r, seg, read } = at;
   const ownMax = at.ownMax(e);
   if (at.rim.has(e)) {
@@ -646,7 +639,7 @@ export const stream: SegmentKind<StreamSegment> = {
     else for (; run >= 26; run -= 26) out += "z";
     return out + (seg.after ?? "");
   },
-  decode<C extends Clues<C>>(seg: StreamSegment, cx: Decoding<C>) {
+  decode(seg: StreamSegment, cx: Decoding) {
     const { r, deal, sp, clueMax, out } = cx;
     const text = numberTextOf(seg, cx.glyphs);
     if (seg.digits === undefined || deal.universes[seg.digits] !== "parts") {
@@ -654,24 +647,22 @@ export const stream: SegmentKind<StreamSegment> = {
         hidden: unwritten(deal, sp, cx.sizes, cx.variations),
         rim: rimSquares(seg, deal, sp, cx.sizes, cx.variations),
       }))
-        out[k as keyof C] = list;
+        out[k] = list;
       return;
     }
     // A part's clue, written at one of its cells, on a board that deals the
     // partition (Solo's Killer totals, upstream reading one anywhere in its
     // cage); read at most its part's largest.
-    const kind = seg.digits as keyof C;
-    const parts = out[partitionOfKind(deal, seg.digits) as keyof C] as
-      | Partition
-      | undefined;
+    const kind = seg.digits;
+    const parts = out[partitionOfKind(deal, seg.digits)] as Partition | undefined;
     if (parts === undefined) {
       out[kind] = clueList([], [], 0);
       return;
     }
-    const atCell: ClueMax<C> = {
-      [kind]: (s: GridSpace, c: number, cl: C) =>
+    const atCell: ClueMax = {
+      [kind]: (s: GridSpace, c: number, cl: Clues) =>
         maxOf(clueMax, kind, s, parts.of[c], cl),
-    } as ClueMax<C>;
+    } as ClueMax;
     const unmarked = { hidden: null, rim: new Set<number>() };
     const cells = readStream(cx, seg, atCell, text, unmarked).get(seg.digits);
     const list = cells === undefined ? null : atParts(cells, parts);

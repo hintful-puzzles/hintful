@@ -84,7 +84,7 @@ describe("a board whose rows spell words", () => {
   it("does not send a row that spells none, and says why", () => {
     const g = play("BALD", "4g6");
     g.press("xqzj\r");
-    expect(g.board().dealt.score.n).toBe(0);
+    expect((g.board().dealt as wording.Dealt).score.n).toBe(0);
     expect(g.say()).toBe("Guess 1 of 6: XQZJ is not in the word list");
   });
 
@@ -103,7 +103,7 @@ describe("a board whose rows spell words", () => {
     g.press("\b\b\b\b");
     g.press("bolt");
     expect(g.say()).toBe("Guess 2 of 6: use the A again");
-    expect(g.board().dealt.score.n).toBe(1);
+    expect((g.board().dealt as wording.Dealt).score.n).toBe(1);
   });
 
   it("lists the answers and marks those that fit every score", () => {

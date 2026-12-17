@@ -35,7 +35,7 @@ import { readWallsOf } from "./render/layers/read-walls.ts";
 import { searchBoard } from "./search.ts";
 import { solveBoard } from "./solving.ts";
 
-type Board = FillBoard<heaping.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("heaping", heaping);
 
@@ -126,7 +126,7 @@ describe("numbers dealt as their region's size", () => {
 describe("a selection the player gathers", () => {
   const TS = 32;
   const ds = { tileSize: TS };
-  const input = numberInput<heaping.Dealt, typeof ds>(heaping, () => 0);
+  const input = numberInput<typeof ds>(heaping, () => 0);
   const THREE = 51;
   /** A 4x4 board, empty but for a given 2 at square 1. */
   const board = (): Board => {

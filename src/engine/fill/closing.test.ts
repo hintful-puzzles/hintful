@@ -46,7 +46,7 @@ function board(
   desc: string,
   walls: readonly (readonly [number, number])[],
   nones: readonly (readonly [number, number])[] = [],
-): FillBoard<fencing.Dealt> {
+): FillBoard {
   const dealt = descValue(
     decodeDesc<fencing.Dealt>(fencing.deal, sp, fencing.clueMax, desc),
   ).clues;
@@ -70,11 +70,11 @@ const ROW_ONE = [
 /** The middle square's 2 or 3; the board's other squares show nothing. */
 const middle = (n: number): string => `d${n}g`;
 
-const brokenNumbers = (b: FillBoard<fencing.Dealt>): number[] => [
+const brokenNumbers = (b: FillBoard): number[] => [
   ...(liveErrors(rulesOf(fencing), b).clues.get("number") ?? []),
 ];
 
-const finishedCells = (b: FillBoard<fencing.Dealt>): number[] =>
+const finishedCells = (b: FillBoard): number[] =>
   [...(finishedOf(fencing, b) ?? [])].flatMap((x, c) => (x === 1 ? [c] : []));
 
 describe("a group the walls close off, read as one region", () => {
@@ -190,8 +190,9 @@ describe("a number on a board of walls", () => {
     { w: 3, h: 4, diff: fencing.TIER.easy },
     randomNew("closing-given"),
   );
-  const shown = game.newState({ ...game.defaultParams(), w: 3, h: 4 }, desc).dealt
-    .number.at.length;
+  const shown = (
+    game.newState({ ...game.defaultParams(), w: 3, h: 4 }, desc).dealt as fencing.Dealt
+  ).number.at.length;
   const ops = renderScenario({ game, id: `3x4:${desc}` }).recording.ops;
 
   it("sits on the given's surface, its square's own and no other's", () => {

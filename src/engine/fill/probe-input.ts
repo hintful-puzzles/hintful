@@ -19,7 +19,7 @@ import {
   RIGHT_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
-import type { Clues, FillBoard, FillModule } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import { offersCheck } from "./check.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
@@ -31,8 +31,8 @@ export const CHECK_SAYS =
   "Once your marks break no rule, a button shows in the top left corner: " +
   "press it to check your answer.";
 
-export type ProbeInput<C, D> = (
-  b: FillBoard<C>,
+export type ProbeInput<D> = (
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -42,12 +42,12 @@ export type ProbeInput<C, D> = (
 /** An arrow from the cursor, on slot `at` or not: round the rim, onto a
  * corner `isButton` allows, and onto the grid where the board's own keys take
  * over. */
-function stepped<C>(
-  b: FillBoard<C>,
+function stepped(
+  b: FillBoard,
   ui: FillUi,
   button: number,
   at: number,
-  isButton: (b: FillBoard<C>, x: number, y: number) => boolean,
+  isButton: (b: FillBoard, x: number, y: number) => boolean,
 ): UiUpdate | "pass" {
   const { x, y } = ui.cursor;
   const delta = cursorDelta(button);
@@ -63,24 +63,24 @@ function stepped<C>(
   return UI_UPDATE;
 }
 
-export function probeInput<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  module: FillModule<C>,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+export function probeInput<D extends { readonly tileSize: number }>(
+  module: FillModule,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
-): ProbeInput<C, D> | null {
+): ProbeInput<D> | null {
   const { probed } = module;
   // A board opened a square at a time takes its probes on its squares, which
   // are the buttons' own (`buttons.ts`).
   // One probed by rows has no slot to press.
   if (probed === undefined || opensCells(probed) || probed.row !== undefined)
     return null;
-  const probeAt = (b: FillBoard<C>, s: number): Edit | UiUpdate =>
+  const probeAt = (b: FillBoard, s: number): Edit | UiUpdate =>
     probedList(probed, b).byAt[s] >= 0 ? UI_UPDATE : { probe: [s] };
-  const isButton = (b: FillBoard<C>, x: number, y: number): boolean =>
+  const isButton = (b: FillBoard, x: number, y: number): boolean =>
     x === -1 && y === -1 && offersCheck(module, b);
   /** The right button's value on every open square of slot `s`'s line, or
    * where none is open, off every square holding it. */
-  const markLine = (b: FillBoard<C>, s: number): Edit | null => {
+  const markLine = (b: FillBoard, s: number): Edit | null => {
     const v = module.play?.secondary;
     if (v === undefined) return null;
     const { x, y } = slotPoint(b.w, b.h, s);
@@ -96,7 +96,7 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
         : cells.filter((c) => b.values[c] === v).flatMap((c) => [c, 0]);
     return set.length > 0 ? { set } : null;
   };
-  const input: ProbeInput<C, D> = (b, ui, ds, p, raw) => {
+  const input: ProbeInput<D> = (b, ui, ds, p, raw) => {
     const button = stripModifiers(raw);
     // The slot the pointer holds is let go by its release.
     if (ui.lit !== undefined && (isMouseDrag(button) || isMouseRelease(button))) {
@@ -125,7 +125,7 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
   /** A press at square `(x, y)`: the left button on the check button checks,
    * on a slot probes it and holds it lit; the right marks the slot's line. */
   const pressed = (
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     { x, y }: Point,
     button: number,

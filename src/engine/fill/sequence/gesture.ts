@@ -20,22 +20,22 @@ import { readOf, sequenceUi, sequenceUiOf } from "./selection.ts";
 import { numberAt } from "./sequence.ts";
 
 /** The input a rehearsal plays through, and how its moves apply. */
-export interface Played<C, D> {
-  readonly module: FillRenderModule<C>;
+export interface Played<D> {
+  readonly module: FillRenderModule;
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
     button: number,
   ): Edit | UiUpdate | null;
-  changedState(ui: FillUi, old: FillBoard<C> | null, board: FillBoard<C>): void;
-  apply(board: FillBoard<C>, edit: Edit): FillBoard<C>;
+  changedState(ui: FillUi, old: FillBoard | null, board: FillBoard): void;
+  apply(board: FillBoard, edit: Edit): FillBoard;
 }
 
 /** A board, its `Ui` and its draw state, as a rehearsal reaches them. */
-interface Playing<C, D> {
-  readonly board: FillBoard<C>;
+interface Playing<D> {
+  readonly board: FillBoard;
   readonly ui: FillUi;
   readonly ds: D;
 }
@@ -56,10 +56,10 @@ function tapAt(layout: SequenceLayout, c: number): Tap {
 
 /** The taps and keys that write each of `move`'s numbers, `[]` where one of
  * them cannot be written. */
-export function sequenceGesture<C, D>(
-  played: Played<C, D>,
+export function sequenceGesture<D>(
+  played: Played<D>,
   layout: SequenceLayout,
-  from: Playing<C, D>,
+  from: Playing<D>,
   move: Edit,
 ): PointerAction[] {
   const out: Tap[] = [];
@@ -76,10 +76,10 @@ export function sequenceGesture<C, D>(
 }
 
 /** The ways to write number `n` on square `cell` from `at`, simplest first. */
-function candidatesFor<C, D>(
-  played: Played<C, D>,
+function candidatesFor<D>(
+  played: Played<D>,
   layout: SequenceLayout,
-  at: Playing<C, D>,
+  at: Playing<D>,
   cell: number,
   n: number,
 ): Tap[][] {
@@ -109,13 +109,13 @@ function candidatesFor<C, D>(
 /** The first of the candidates that makes exactly the one move writing `n`
  * on `cell`, with where it leaves the board and `Ui`; `null` where none
  * does. */
-function writing<C, D>(
-  played: Played<C, D>,
+function writing<D>(
+  played: Played<D>,
   layout: SequenceLayout,
-  at: Playing<C, D>,
+  at: Playing<D>,
   cell: number,
   n: number,
-): { actions: Tap[]; after: Playing<C, D> } | null {
+): { actions: Tap[]; after: Playing<D> } | null {
   const s = sequenceUiOf(at.ui);
   // A number half typed elsewhere would be placed by the first tap, so it is
   // rubbed out a digit at a time.
@@ -132,11 +132,11 @@ function writing<C, D>(
 }
 
 /** What a run of taps and keys makes, played through the input on copies. */
-function rehearse<C, D>(
-  played: Played<C, D>,
-  at: Playing<C, D>,
+function rehearse<D>(
+  played: Played<D>,
+  at: Playing<D>,
   actions: readonly Tap[],
-): { board: FillBoard<C>; ui: FillUi; moves: Edit[] } {
+): { board: FillBoard; ui: FillUi; moves: Edit[] } {
   const { ui, ds } = at;
   let b = at.board;
   const u: FillUi = { ...ui, cursor: { ...ui.cursor } };

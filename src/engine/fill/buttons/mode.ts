@@ -1,7 +1,6 @@
 /** A board of buttons, clicked and dragged: the board no other mode claims. */
 
 import { newCursor } from "../../input/pointer.ts";
-import type { Clues } from "../board.ts";
 import { aimedKind } from "../game-id.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
@@ -12,13 +11,13 @@ import { buttonGesture } from "./gesture.ts";
 export const buttons: FillMode = {
   name: "buttons",
   claims: () => true,
-  build<C extends Clues<C> & object>(cx: ModeContext<C>): ModeBoard<C> {
+  build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play } = module;
-    const render: FillRender<C> = cx.decorate(
+    const render: FillRender = cx.decorate(
       fillRender(module, cx.look, (b, ui) => input.previewed(b, ui)),
     );
-    const input: FillInput<C, FillDrawState> = fillInput(
+    const input: FillInput<FillDrawState> = fillInput(
       module,
       play,
       render.origin,

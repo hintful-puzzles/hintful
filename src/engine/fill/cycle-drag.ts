@@ -22,11 +22,11 @@ import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 
 /** A board's presses round its cycles, with a drag on from one. */
-export interface CycleDrag<C, D> {
+export interface CycleDrag<D> {
   /** A press round the cycles at `at`, which opens a drag on from it; `null`
    * where the press is the selection's. */
   press(
-    b: FillBoard<C>,
+    b: FillBoard,
     ui: FillUi,
     at: Point | null,
     p: Point,
@@ -34,7 +34,7 @@ export interface CycleDrag<C, D> {
   ): Edit | UiUpdate | null;
   /** A drag's next press where a press opened one, and a release ending it;
    * `null` where the drag passes over nothing it takes. */
-  drag(b: FillBoard<C>, ui: FillUi, ds: D, p: Point, button: number): FillMove | null;
+  drag(b: FillBoard, ui: FillUi, ds: D, p: Point, button: number): FillMove | null;
 }
 
 /**
@@ -42,12 +42,12 @@ export interface CycleDrag<C, D> {
  * that held what the pressed one held, its notes with its value (upstream
  * Magnets' drag).
  */
-export function cycleDrag<C, D>(
-  cycles: CyclesInput<C>,
-  geometry: TargetGeometry<FillBoard<C>, { cursor: GridCursor }, D, Point>,
+export function cycleDrag<D>(
+  cycles: CyclesInput,
+  geometry: TargetGeometry<FillBoard, { cursor: GridCursor }, D, Point>,
   noteTaking: (ui: FillUi) => NoteTakingUi,
-): CycleDrag<C, D> {
-  const verbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, FillMove> = {
+): CycleDrag<D> {
+  const verbs: TargetVerbs<FillBoard, FillUi, D, Point, FillMove> = {
     geometry,
     sweep: {
       holds: (b, t) => {

@@ -4,7 +4,8 @@
  */
 
 import type { AnswerReading } from "./answer.ts";
-import { type Clues, type FillBoard, spaceOf } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
 import type { BornModule } from "./game.ts";
@@ -18,9 +19,7 @@ import { marginSidesOf } from "./value-margin.ts";
 import { walledParts } from "./walled.ts";
 
 /** How the edges, and the values drawn in the margins, are read. */
-function edgeReading<C extends Clues<C> & object>(
-  module: BornModule<C>,
-): Partial<AnswerReading<C>> {
+function edgeReading(module: BornModule): Partial<AnswerReading> {
   const { play } = module;
   return {
     ...(module.valueMargins === undefined
@@ -28,7 +27,7 @@ function edgeReading<C extends Clues<C> & object>(
       : {
           valueMargins: {
             kinds: module.valueMargins,
-            sides: (b: FillBoard<C>) => marginSidesOf(module, b),
+            sides: (b: FillBoard) => marginSidesOf(module, b),
           },
         }),
     ...(module.answerSort === "cell"
@@ -46,21 +45,20 @@ function edgeReading<C extends Clues<C> & object>(
 }
 
 /** How the clues that are no cell's are read. */
-function clueReading<C extends Clues<C> & object>(
-  module: BornModule<C>,
-): Partial<AnswerReading<C>> {
+function clueReading(module: BornModule): Partial<AnswerReading> {
   const { play, deal } = module;
-  const gapKinds = gapKindsOf<C>(play);
-  const partKinds = partKindsOf(deal) as (keyof C & string)[];
-  const discKinds = discKindsOf(deal) as (keyof C & string)[];
-  const centerKinds = kindsAt("centers", deal) as (keyof C & string)[];
+  const gapKinds = gapKindsOf(play);
+  const partKinds = partKindsOf(deal) as ClueKind[];
+  const discKinds = discKindsOf(deal) as ClueKind[];
+  const centerKinds = kindsAt("centers", deal) as ClueKind[];
   return {
     ...(deal.partitions === undefined
       ? {}
       : {
-          partition: (partKinds.length === 0
-            ? deal.partitions[0]
-            : partitionOfKind(deal, partKinds[0])) as keyof C,
+          partition:
+            partKinds.length === 0
+              ? deal.partitions[0]
+              : partitionOfKind(deal, partKinds[0]),
         }),
     ...(partKinds.length === 0
       ? {}
@@ -72,7 +70,7 @@ function clueReading<C extends Clues<C> & object>(
             place: discPlaceOf(deal),
             kinds: discKinds,
             signs: play.signs ?? {},
-            range: (kind: keyof C & string, b: FillBoard<C>) =>
+            range: (kind: ClueKind, b: FillBoard) =>
               discRange(deal, module.clueMax, kind, spaceOf(module, b), b.dealt),
           },
         }),
@@ -82,7 +80,7 @@ function clueReading<C extends Clues<C> & object>(
     ...(gapKinds.length === 0
       ? {}
       : {
-          gap: (b: FillBoard<C>, a: number, z: number) => {
+          gap: (b: FillBoard, a: number, z: number) => {
             const sp = spaceOf(module, b);
             const clue = gapClueAt(gapKinds, b, sp, sp.edgeOf(a, z));
             return clue?.painter.glyph(clue.clue) ?? " ";
@@ -92,9 +90,7 @@ function clueReading<C extends Clues<C> & object>(
 }
 
 /** The values' glyphs, on a board whose clues and values are printed. */
-function glyphsReading<C extends Clues<C> & object>(
-  module: BornModule<C>,
-): AnswerReading<C>["glyphs"] {
+function glyphsReading(module: BornModule): AnswerReading["glyphs"] {
   const { play } = module;
   const valueGlyphs = Object.fromEntries(
     Object.entries({ ...play.given, ...play.values }).flatMap(([v, { glyph }]) =>
@@ -116,9 +112,7 @@ function glyphsReading<C extends Clues<C> & object>(
 }
 
 /** How the clues at cells are printed. */
-function printedReading<C extends Clues<C> & object>(
-  module: BornModule<C>,
-): Partial<AnswerReading<C>> {
+function printedReading(module: BornModule): Partial<AnswerReading> {
   const { play, deal } = module;
   const worded =
     deal.lettered !== undefined ||
@@ -128,7 +122,7 @@ function printedReading<C extends Clues<C> & object>(
     ...(worded
       ? {
           // A stone's color has no numeral to print: its initial, `B` or `W`.
-          numberText: (kind: keyof C, n: number) =>
+          numberText: (kind: ClueKind, n: number) =>
             kind === play.stones
               ? (deal.said?.[kind as string]?.[n] ?? "")[0].toUpperCase()
               : clueDrawn(deal, kind as string, n),
@@ -138,25 +132,23 @@ function printedReading<C extends Clues<C> & object>(
       ? {}
       : {
           frames: {
-            kind: play.frames as keyof C,
+            kind: play.frames,
             said: deal.said?.[play.frames] ?? {},
           },
         }),
     ...(play.numbers?.empty?.ball === undefined
       ? {}
-      : { ball: play.numbers.empty.ball as keyof C }),
+      : { ball: play.numbers.empty.ball }),
   };
 }
 
-export function readingOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-): AnswerReading<C> {
+export function readingOf(module: BornModule): AnswerReading {
   const { play, deal } = module;
   const counted = countedOf(play);
   const listed = listedOf(play);
   return {
     blank: play.blank ?? null,
-    numbers: (module.numbers ?? []) as readonly (keyof C)[],
+    numbers: (module.numbers ?? []) as readonly ClueKind[],
     ...printedReading(module),
     glyphs: glyphsReading(module),
     ...(module.glyphClues === undefined ? {} : { glyphClues: module.glyphClues }),

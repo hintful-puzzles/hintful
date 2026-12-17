@@ -11,15 +11,15 @@ import { COL_BACKGROUND, COL_CURSOR, COL_ERROR } from "../../../color/roles.ts";
 import { glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { type ListClues, listAt } from "../../../solve/describe-runtime.ts";
-import type { Clues, FillBoard } from "../../board.ts";
+import type { ClueKind, FillBoard } from "../../board.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
 /** The list of line `k`, the first of the list kinds that has one: empty
  * where none does. */
-const listOfLine = <C extends Clues<C>>(
-  lineLists: readonly (keyof C)[],
-  b: FillBoard<C>,
+const listOfLine = (
+  lineLists: readonly ClueKind[],
+  b: FillBoard,
   k: number,
 ): ArrayLike<number> => {
   for (const kind of lineLists) {

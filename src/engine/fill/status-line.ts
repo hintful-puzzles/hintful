@@ -8,11 +8,7 @@ import { rangeText } from "./params/range.ts";
  * board's size of that name, its width or height or one its params give, or
  * the range setting of that name as its field writes it; `{#v}` the number
  * of cells holding the value `v`. */
-export function statusLine<C>(
-  template: string,
-  deal: FillDeal,
-  b: FillBoard<C>,
-): string {
+export function statusLine(template: string, deal: FillDeal, b: FillBoard): string {
   const sizes = b.dealt as Readonly<Record<string, number>>;
   const ranged = deal.settings.filter((s) => s.kind === "range");
   return template.replace(/\{(#?)([^}]*)\}/g, (_, count: string, name: string) => {
@@ -29,7 +25,7 @@ const FEW_LEFT = 9;
 
 /** How many squares of `board` are still to be opened, those holding
  * `opens`, said while they are few and the player lives. */
-function leftStatus<C>(board: FillBoard<C>, opens: number): string[] {
+function leftStatus(board: FillBoard, opens: number): string[] {
   const { held, dead, fixed } = board;
   if (held === null || dead !== null) return [];
   const left = held.reduce((n, v, c) => (v === opens && !fixed[c] ? n + 1 : n), 0);
@@ -39,8 +35,8 @@ function leftStatus<C>(board: FillBoard<C>, opens: number): string[] {
 
 /** The status line's words for a board squares are opened on: the few left
  * to open, that the player is dead, and how many times they have been. */
-export const openingStatus = <C>(
-  board: FillBoard<C>,
+export const openingStatus = (
+  board: FillBoard,
   opens: number,
   deaths: number,
 ): string[] => [

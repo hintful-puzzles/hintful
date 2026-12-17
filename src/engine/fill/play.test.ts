@@ -21,13 +21,7 @@ import {
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { clueList } from "../solve/describe-runtime.ts";
-import {
-  type Clues,
-  type FillBoard,
-  type FillModule,
-  newBoard,
-  paramSpaceOf,
-} from "./board.ts";
+import { type FillBoard, type FillModule, newBoard, paramSpaceOf } from "./board.ts";
 import { fillInput } from "./buttons/buttons.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
@@ -46,14 +40,14 @@ const at = (c: number) => ({
 const NOWHERE = { x: -1, y: -1 };
 
 /** The board after each of `steps`, a button at a cell, and the edits made. */
-function drive<C extends Clues<C>>(
-  module: FillModule<C>,
+function drive(
+  module: FillModule,
   play: FillPlay,
-  board: FillBoard<C>,
+  board: FillBoard,
   ui: FillUi,
   steps: readonly (readonly [number, number])[],
-): { board: FillBoard<C>; edits: Edit[] } {
-  const input = fillInput<C, typeof ds>(module, play, () => 0);
+): { board: FillBoard; edits: Edit[] } {
+  const input = fillInput<typeof ds>(module, play, () => 0);
   const edits: Edit[] = [];
   for (const [button, c] of steps) {
     const got = input.interpretMove(board, ui, ds, c < 0 ? NOWHERE : at(c), button);
@@ -75,7 +69,7 @@ describe("a fill game's input", () => {
   // Squares dealt holding their value at 1 (shaded) and 11 (crossed); the
   // line counts play no part.
   const GIVEN = { 1: SHADED, 11: CROSSED };
-  function dealt(): FillBoard<playing.Dealt> {
+  function dealt(): FillBoard {
     const sp = paramSpaceOf(playing, { w: W, h: W });
     const { count } = playing.deriveClues(new Uint8Array(W * W).fill(CROSSED), sp);
     const given = clueList(
@@ -88,13 +82,13 @@ describe("a fill game's input", () => {
   // Both buttons' drags sweep where the description names no `sweepWith`.
   const { sweepWith: _sweepWith, ...both } = playing.play as FillPlay;
   const play_ = (
-    board: FillBoard<playing.Dealt>,
+    board: FillBoard,
     ui: FillUi,
     steps: readonly (readonly [number, number])[],
     play: FillPlay = both,
   ) => drive(playing, play, board, ui, steps);
-  const previewed = (b: FillBoard<playing.Dealt>, ui: FillUi, play: FillPlay = both) =>
-    fillInput<playing.Dealt, typeof ds>(playing, play, () => 0).previewed(b, ui);
+  const previewed = (b: FillBoard, ui: FillUi, play: FillPlay = both) =>
+    fillInput<typeof ds>(playing, play, () => 0).previewed(b, ui);
 
   it("holds each square dealt its value, fixed", () => {
     const board = dealt();
@@ -267,13 +261,13 @@ describe("a fill game's input", () => {
 
   it("flips the hidden numbers with a press off the grid, a drag game's too", () => {
     const ui = newFillUi();
-    const input = fillInput<playing.Dealt, typeof ds>(playing, playing.play, () => 0);
+    const input = fillInput<typeof ds>(playing, playing.play, () => 0);
     expect(input.interpretMove(dealt(), ui, ds, { x: 100, y: 5 }, LEFT_BUTTON)).toBe(
       UI_UPDATE,
     );
     expect(ui.hiddenShown).toBe(true);
     const { covers: _covers, ...plain } = both;
-    const off = fillInput<playing.Dealt, typeof ds>(playing, plain, () => 0);
+    const off = fillInput<typeof ds>(playing, plain, () => 0);
     expect(
       off.interpretMove(dealt(), newFillUi(), ds, { x: 100, y: 5 }, LEFT_BUTTON),
     ).not.toBe(UI_UPDATE);
@@ -326,7 +320,7 @@ describe("a fill game's link", () => {
   // Pieces (P), anchors (A) and empty squares (.), the anchors at 1, 11 and
   // 12.
   const ANSWER = ["PA..", "...P", "...A", "AP.."];
-  function dealt(): FillBoard<linking.Dealt> {
+  function dealt(): FillBoard {
     const g = Uint8Array.from(ANSWER.join(""), (ch) => "_P.A".indexOf(ch));
     return newBoard(
       linking,
@@ -336,7 +330,7 @@ describe("a fill game's link", () => {
     );
   }
   const play_ = (
-    board: FillBoard<linking.Dealt>,
+    board: FillBoard,
     ui: FillUi,
     steps: readonly (readonly [number, number])[],
   ) => drive(linking, linking.play, board, ui, steps);

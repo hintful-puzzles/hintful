@@ -34,7 +34,7 @@ const ANSWER = ["####", "#...", "#...", "...."];
 const W = 4;
 const GIVEN = 12;
 
-function dealt(): FillBoard<playing.Dealt> {
+function dealt(): FillBoard {
   const g = Uint8Array.from(ANSWER.join(""), (ch) => (ch === "#" ? SHADED : CROSSED));
   const { count } = playing.deriveClues(g, paramSpaceOf(playing, { w: W, h: W }));
   return newBoard(playing, W, W, { given: clueList([GIVEN], [CROSSED], W * W), count });
@@ -43,7 +43,7 @@ function dealt(): FillBoard<playing.Dealt> {
 const { hint } = fillHint(playing);
 const reading = { blank: CROSSED, glyphs: () => ({}), lineClues: playing.lineClues };
 
-function plan(board: FillBoard<playing.Dealt>) {
+function plan(board: FillBoard) {
   const got = hint.plan(board);
   if (!got.ok) throw new Error(`no hint: ${got.error}`);
   return got.steps;
@@ -135,7 +135,7 @@ describe("a fill game's hint that asks for a link", () => {
   /** A step's move, which on a board of buttons is an edit. */
   const edit = (step: Step): Edit => editOf(step.move, "a fill hint's step");
 
-  function linkingBoard(): FillBoard<linking.Dealt> {
+  function linkingBoard(): FillBoard {
     const g = Uint8Array.from(PIECES.join(""), (ch) => "_P.A".indexOf(ch));
     return newBoard(
       linking,
@@ -147,7 +147,7 @@ describe("a fill game's hint that asks for a link", () => {
 
   /** The first step that sets a mark, on the board the plan was asked on,
    * every step before it made. */
-  function firstLink(): { board: FillBoard<linking.Dealt>; step: Step } {
+  function firstLink(): { board: FillBoard; step: Step } {
     let board = linkingBoard();
     for (let asked = 0; asked < 40; asked++) {
       const got = linkingGame.hint?.plan(board);
@@ -164,7 +164,7 @@ describe("a fill game's hint that asks for a link", () => {
     const mark = edit(step).mark ?? [];
     expect(mark).toHaveLength(2);
     const [cell, q] = mark;
-    const anchor = board.dealt.anchor.at[q];
+    const anchor = (board.dealt as linking.Dealt).anchor.at[q];
     expect(stepMarks(step).of("ring", LINK)).toEqual([{ cell, to: anchor }]);
     expect(step.explanation).toMatch(/the link\.$/);
     // Its move sets the piece where the square is open, and the gesture is
@@ -201,9 +201,9 @@ describe("a fill game's hint that asks for a link", () => {
 
   /** The rungs of every step the hint walks from `board` to the end, each
    * step's move made. */
-  function walkRungs(board: FillBoard<linking.Dealt>): {
+  function walkRungs(board: FillBoard): {
     rungs: string[];
-    board: FillBoard<linking.Dealt>;
+    board: FillBoard;
   } {
     const rungs: string[] = [];
     for (let asked = 0; asked < 80; asked++) {

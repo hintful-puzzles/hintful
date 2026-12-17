@@ -12,9 +12,9 @@ import { hidesAny } from "./keeping.ts";
 
 /** What a board of answer `g` is refused for, by the census's stage; `null`
  * where it is kept. Each check in turn, the cheapest refusal first. */
-export function refusalOf<C extends Clues<C>>(
-  cx: DealContext<C>,
-): (clues: C, g: ArrayLike<number>) => string | null {
+export function refusalOf(
+  cx: DealContext,
+): (clues: Clues, g: ArrayLike<number>) => string | null {
   const { module, deal, p, sp, variations, finishes } = cx;
   const placesAlone = placedAlone(cx);
   /** For each other scale this board's ladder runs an entry of, the caps of
@@ -72,9 +72,9 @@ export function refusalOf<C extends Clues<C>>(
 /** Whether `deal.refuse`'s techniques alone, at the asked tier, place
  * every square of answer `g` that holds the refused value; `null` where the
  * deal refuses no such board. */
-function placedAlone<C extends Clues<C>>(
-  cx: DealContext<C>,
-): ((clues: C, g: ArrayLike<number>) => boolean) | null {
+function placedAlone(
+  cx: DealContext,
+): ((clues: Clues, g: ArrayLike<number>) => boolean) | null {
   const { module, deal, p, sp, sizes, board } = cx;
   const by = deal.refuse?.by;
   if (by === undefined) return null;

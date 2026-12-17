@@ -24,7 +24,7 @@ import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 
 const game = fillGame("squaring", squaring);
-type Board = FillBoard<squaring.Dealt>;
+type Board = FillBoard;
 type Step = HintStep<FillMove, FillHint>;
 
 const params = (w: number) => ({ w, h: w, diff: 0 });

@@ -14,7 +14,7 @@ import { type RandomState, randomUpto } from "../../random/index.ts";
 import { dealUnreasonable } from "../../solve/answer-search.ts";
 import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import type { ClueKind, Clues, FillBoard } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import type { FillDeal, FillParams, givenOf } from "../game-id.ts";
 import { type ScatterSample, sampleAnswer } from "../sample.ts";
@@ -36,8 +36,8 @@ const RESTART_EVERY = 100;
  * 2.3 s in six (2026-10-28). */
 const CLIMB_SEARCH = 200;
 
-export function climbFill<C extends Clues<C>>(
-  module: DealtFillModule<C>,
+export function climbFill(
+  module: DealtFillModule,
   deal: FillDeal,
   sample: ScatterSample,
   p: FillParams,
@@ -54,7 +54,7 @@ export function climbFill<C extends Clues<C>>(
   let draws = 0;
   /** A board's clues as the next draw deals them, or `null` where it dealt
    * none. */
-  const drawn = (): C | null => {
+  const drawn = (): Clues | null => {
     const whole = ++draws % RESTART_EVERY === 0;
     const g = sampleAnswer(sample, sp, rs, whole ? null : position) as Int16Array;
     const derived =
@@ -66,14 +66,12 @@ export function climbFill<C extends Clues<C>>(
       position.fill(0);
       return null;
     }
-    return deal.unpair === undefined
-      ? clues
-      : unpaired(clues, deal.unpair as keyof C, sp);
+    return deal.unpair === undefined ? clues : unpaired(clues, deal.unpair, sp);
   };
   /** The board the tier below the asked one leaves, `null` where it is no
    * board of the asked tier: the climb's next step is taken from where the
    * ladder stopped, and a board it finished, too easy, has a cell turned. */
-  const below = (clues: C, tier: number): FillBoard<C> | null => {
+  const below = (clues: Clues, tier: number): FillBoard | null => {
     const b = board(clues);
     if (tier === 0) return b;
     const got = solveBoard(module, b, tier - 1);
@@ -88,7 +86,7 @@ export function climbFill<C extends Clues<C>>(
   if (searches(module) && p.diff === module.tiers.length - 1) {
     const top = p.diff - 1;
     let answer: Int16Array = new Int16Array(0);
-    const clues = dealUnreasonable<C>({
+    const clues = dealUnreasonable<Clues>({
       label: `fill: ${module.tiers[p.diff]} climb (${p.w}x${p.h})`,
       draw() {
         const clues = drawn();
@@ -130,14 +128,14 @@ export function climbFill<C extends Clues<C>>(
  * where turning a cell for each of the board's cells left one breaking.
  * Upstream's clusters.c turns a tile with none of its color beside it so.
  */
-function mended<C>(
-  module: DealtFillModule<C>,
+function mended(
+  module: DealtFillModule,
   g: Int16Array,
   sp: GridSpace,
   given: ReturnType<typeof givenOf>,
   variations: readonly string[],
   other: (v: number) => number,
-): C | null {
+): Clues | null {
   for (let turned = 0; turned <= sp.cells.length; turned++) {
     const clues = module.deriveClues(g, sp, {}, given);
     let first = Number.POSITIVE_INFINITY;
@@ -155,7 +153,7 @@ function mended<C>(
  * first. Two alike side by side may be meant only by each other: upstream's
  * clusters.c takes them off, so a board's answer need not keep them.
  */
-function unpaired<C extends Clues<C>>(clues: C, kind: keyof C, sp: GridSpace): C {
+function unpaired(clues: Clues, kind: ClueKind, sp: GridSpace): Clues {
   const list = clues[kind] as ClueList;
   const off = new Set<number>();
   for (const [i, c] of list.at.entries()) {

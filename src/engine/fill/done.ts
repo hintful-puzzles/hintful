@@ -19,7 +19,8 @@ import {
 } from "../input/pointer.ts";
 import { dragMarkVerbs, type TargetVerbs } from "../input/target-verb.ts";
 import { type GridSpace, perPlace } from "../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { slotAt, slotClueAt } from "./slots.ts";
@@ -32,9 +33,9 @@ import {
 
 /** The clue of the part holding cell `c` on a board drawn at tile size
  * `ts`, with the box it is drawn in (`FillRender.partClueBox`). */
-export type PartClueAt<C> = (
+export type PartClueAt = (
   ts: number,
-  board: FillBoard<C>,
+  board: FillBoard,
   c: number,
 ) => { readonly box: Rect; readonly kind: string; readonly k: number } | null;
 
@@ -57,7 +58,7 @@ export function isDoneShaped(move: unknown): move is DoneMove {
 
 /** The board after `move`: its clue's flag flipped. A kind the board marks
  * none of, or a clue it lacks, was not built by the engine, and throws. */
-export function applyDone<C>(board: FillBoard<C>, move: DoneMove): FillBoard<C> {
+export function applyDone(board: FillBoard, move: DoneMove): FillBoard {
   const flags = board.done[move.kind];
   if (flags === undefined || move.k < 0 || move.k >= flags.length)
     throw new Error(`done: no clue ${move.k} of ${move.kind}`);
@@ -67,19 +68,19 @@ export function applyDone<C>(board: FillBoard<C>, move: DoneMove): FillBoard<C> 
 }
 
 /** Whether clue `k` of `kind` is marked done on `board`. */
-export const isDone = <C>(board: FillBoard<C>, kind: string, k: number): boolean =>
+export const isDone = (board: FillBoard, kind: string, k: number): boolean =>
   board.done[kind]?.[k] === 1;
 
 /** The done move for the clue drawn at edge `e`, the first of the kinds
  * marked done that has one; `null` where none does. */
-function clueAtEdge<C extends Clues<C>>(
-  module: FillModule<C>,
+function clueAtEdge(
+  module: FillModule,
   play: FillPlay,
-  board: FillBoard<C>,
+  board: FillBoard,
   e: number,
 ): DoneMove | null {
   if (e < 0) return null;
-  const clue = gapClueAt(gapKindsOf<C>(play), board, spaceOf(module, board), e);
+  const clue = gapClueAt(gapKindsOf(play), board, spaceOf(module, board), e);
   if (clue === null || !clue.painter.shows(clue.clue)) return null;
   return clue.name in (play.done ?? {})
     ? { type: "done", kind: clue.name, k: clue.k }
@@ -88,22 +89,22 @@ function clueAtEdge<C extends Clues<C>>(
 
 /** A board's done marks: the drag declaration (`Game.doneClues`), and the
  * Shift or Ctrl arrow that marks the clue beside the cursor. */
-export interface DoneInput<C, D> {
-  readonly verbs: TargetVerbs<FillBoard<C>, FillUi, D, DoneMove, DoneMove>;
+export interface DoneInput<D> {
+  readonly verbs: TargetVerbs<FillBoard, FillUi, D, DoneMove, DoneMove>;
   /** Whether `rawButton` is a Shift or Ctrl arrow, which is the mark's. */
   isKey(rawButton: number): boolean;
   /** The done move the Shift or Ctrl arrow `rawButton` makes from the
    * cursor, `null` where no clue is that way. */
-  keyed(board: FillBoard<C>, ui: FillUi, rawButton: number): DoneMove | null;
+  keyed(board: FillBoard, ui: FillUi, rawButton: number): DoneMove | null;
 }
 
 /** Where a board's clues sit off its cells and edges, which a press there
  * marks done: at parts, found by the box their text is drawn in; at slots;
  * and at lines one a value, in the margin before their start. */
-export interface ClueSites<C> {
-  readonly partClue?: PartClueAt<C> | null;
-  readonly slotKinds?: readonly (keyof C)[];
-  readonly marginKinds?: readonly (keyof C)[];
+export interface ClueSites {
+  readonly partClue?: PartClueAt | null;
+  readonly slotKinds?: readonly ClueKind[];
+  readonly marginKinds?: readonly ClueKind[];
 }
 
 /**
@@ -119,33 +120,33 @@ export interface ClueSites<C> {
  * Ctrl with Left or Up marks the cursor's row's or column's clue for the
  * value the cursor's cell holds.
  */
-export function doneInput<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  module: FillModule<C>,
+export function doneInput<D extends { readonly tileSize: number }>(
+  module: FillModule,
   play: FillPlay,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
-  { partClue = null, slotKinds = [], marginKinds = [] }: ClueSites<C> = {},
-): DoneInput<C, D> | null {
+  { partClue = null, slotKinds = [], marginKinds = [] }: ClueSites = {},
+): DoneInput<D> | null {
   const nouns = Object.values(play.done ?? {});
   if (nouns.length === 0) return null;
   const pitch = (ts: number): number => ts + gap(ts);
   const marked = (kind: string, k: number): DoneMove | null =>
     kind in (play.done ?? {}) ? { type: "done", kind, k } : null;
   /** The clue at slot `s`, where it is one marked done. */
-  const atSlot = (b: FillBoard<C>, s: number): DoneMove | null => {
+  const atSlot = (b: FillBoard, s: number): DoneMove | null => {
     if (s < 0) return null;
     const clue = slotClueAt(slotKinds, b, s);
     return clue === null ? null : marked(clue.kind, clue.k);
   };
   /** The clue at `place` in the margin of clues one a value, where it is one
    * marked done. */
-  const atMargin = (b: FillBoard<C>, place: number): DoneMove | null => {
+  const atMargin = (b: FillBoard, place: number): DoneMove | null => {
     const clue = marginClueAt(marginKinds, b, place);
     return clue === null ? null : marked(clue.kind, clue.k);
   };
   /** The clue in the margin square round `p`: beyond a line's end, or
    * before its start. */
-  const slotClueOf = (b: FillBoard<C>, ts: number, p: Point): DoneMove | null => {
+  const slotClueOf = (b: FillBoard, ts: number, p: Point): DoneMove | null => {
     if (slotKinds.length === 0 && marginKinds.length === 0) return null;
     const o = origin(ts, b);
     const x = Math.floor((p.x - o) / pitch(ts));
@@ -159,7 +160,7 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
   };
   /** The clue of a part drawn round `p`, a few pixels' slack about its
    * text: a press elsewhere in its square selects the square. */
-  const partClueAt = (b: FillBoard<C>, ts: number, p: Point): DoneMove | null => {
+  const partClueAt = (b: FillBoard, ts: number, p: Point): DoneMove | null => {
     if (partClue === null) return null;
     const o = origin(ts, b);
     const x = Math.floor((p.x - o) / pitch(ts));
@@ -176,9 +177,9 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
       p.y < box.y + box.h + slack;
     return inside ? marked(clue.kind, clue.k) : null;
   };
-  const edgeAt = (sp: GridSpace, b: FillBoard<C>, ts: number, p: Point): number =>
+  const edgeAt = (sp: GridSpace, b: FillBoard, ts: number, p: Point): number =>
     gapEdgeAt(sp, b, { origin: origin(ts, b), ts, pitch: pitch(ts) }, p);
-  const verbs = dragMarkVerbs<FillBoard<C>, FillUi, D, DoneMove, DoneMove>({
+  const verbs = dragMarkVerbs<FillBoard, FillUi, D, DoneMove, DoneMove>({
     // One noun the help page says, the first kind's.
     noun: nouns[0],
     target: (b, ds, p) =>
@@ -217,22 +218,22 @@ export function doneInput<C extends Clues<C>, D extends { readonly tileSize: num
 
 /** What a key's done mark is read from: the board's clue sites, and the move
  * for a clue at each. */
-interface KeyedSites<C extends Clues<C>> {
-  readonly module: FillModule<C>;
+interface KeyedSites {
+  readonly module: FillModule;
   readonly play: FillPlay;
-  readonly partClue: PartClueAt<C> | null;
-  readonly slotKinds: readonly (keyof C)[];
-  readonly marginKinds: readonly (keyof C)[];
+  readonly partClue: PartClueAt | null;
+  readonly slotKinds: readonly ClueKind[];
+  readonly marginKinds: readonly ClueKind[];
   readonly marked: (kind: string, k: number) => DoneMove | null;
-  readonly atSlot: (b: FillBoard<C>, s: number) => DoneMove | null;
-  readonly atMargin: (b: FillBoard<C>, place: number) => DoneMove | null;
+  readonly atSlot: (b: FillBoard, s: number) => DoneMove | null;
+  readonly atMargin: (b: FillBoard, place: number) => DoneMove | null;
 }
 
 /** The done move for the clue `step`'s way from the cursor at `(x, y)`,
  * `null` where no clue is that way. */
-function keyedDone<C extends Clues<C>>(
-  sites: KeyedSites<C>,
-  b: FillBoard<C>,
+function keyedDone(
+  sites: KeyedSites,
+  b: FillBoard,
   { x, y }: Point,
   step: KeyStep,
 ): DoneMove | null {
@@ -270,9 +271,9 @@ function keyedDone<C extends Clues<C>>(
 
 /** The edge whose gap holds `p`, or `-1`: past a cell's right side and within
  * its height, or below it and within its width. */
-function gapEdgeAt<C>(
+function gapEdgeAt(
   sp: GridSpace,
-  b: FillBoard<C>,
+  b: FillBoard,
   { origin: o, ts, pitch }: { origin: number; ts: number; pitch: number },
   p: Point,
 ): number {
@@ -293,9 +294,9 @@ type KeyStep = readonly [number, number, number];
 /** The clue of the next part from `(x, y)` the step's way, across its wall:
  * the first not the cursor's own; `null` past the board's edge. Its box is
  * not read, so any tile size serves. */
-function nextPartClue<C>(
-  partClue: PartClueAt<C>,
-  b: FillBoard<C>,
+function nextPartClue(
+  partClue: PartClueAt,
+  b: FillBoard,
   x: number,
   y: number,
   step: KeyStep,
@@ -311,9 +312,9 @@ function nextPartClue<C>(
 /** The value whose margin clue the step names at that end of the cursor's row
  * (Left, Right) or column (Up, Down): the one value drawn there, or the
  * cursor's value where several are; `null` where it names none. */
-function marginValue<C>(
+function marginValue(
   sides: MarginSides,
-  b: FillBoard<C>,
+  b: FillBoard,
   x: number,
   y: number,
   step: KeyStep,

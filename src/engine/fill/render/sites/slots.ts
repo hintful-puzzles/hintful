@@ -21,7 +21,8 @@ import type { Rect } from "../../../contract/types.ts";
 import { drawThickRectOutline, glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { NOTHING_TO_CLEAR } from "../../../render/ring.ts";
-import { type Clues, spaceOf } from "../../board.ts";
+import type { ClueKind } from "../../board.ts";
+import { spaceOf } from "../../board.ts";
 import { isDone } from "../../done.ts";
 import { litWith, probedText } from "../../probe.ts";
 import { slotAt, slotClueAt, slotPoint } from "../../slots.ts";
@@ -88,10 +89,10 @@ export const slots: FillSite = {
 
 /** Slot `s`'s clue as the board writes it: what its probe revealed (`null`
  * for nothing yet), its glyph, or its number. */
-function writtenClue<C extends Clues<C>>(
-  { cx, state: b }: SiteFrame<C>,
+function writtenClue(
+  { cx, state: b }: SiteFrame,
   s: number,
-  clue: { readonly kind: keyof C & string; readonly v: number },
+  clue: { readonly kind: ClueKind; readonly v: number },
 ): string | null {
   const { probed } = cx.module;
   if (probed?.kind === clue.kind) return probedText(probed, b, s);
@@ -106,19 +107,19 @@ const inBy = (box: Rect, by: number): Rect => ({
 });
 
 /** What every slot of one frame is drawn with. */
-interface SlotFrame<C extends Clues<C>> {
-  readonly f: SiteFrame<C>;
+interface SlotFrame {
+  readonly f: SiteFrame;
   readonly lit: ReadonlySet<number>;
   readonly cursor: number;
-  readonly probed: SiteFrame<C>["cx"]["module"]["probed"];
+  readonly probed: SiteFrame["cx"]["module"]["probed"];
 }
 
 /** Slot `s`, at `p` off the grid, drawn as its change key `key` says:
  * its wash, hatch and frame, its clue `written` in the error, done or
  * plain ink, or a frame to press, the rings and outlines, and the raised
  * values reaching in over it. */
-function paintSlot<C extends Clues<C>>(
-  { f, lit, cursor, probed }: SlotFrame<C>,
+function paintSlot(
+  { f, lit, cursor, probed }: SlotFrame,
   s: number,
   p: { readonly x: number; readonly y: number },
   key: number,

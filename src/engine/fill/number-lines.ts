@@ -18,7 +18,7 @@ import {
 } from "../input/pointer.ts";
 import { beginSweep, endSweep, sweepTo } from "../input/target-verb.ts";
 import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
-import type { Clues, FillBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { type DividerMove, dividerAt } from "./dividers.ts";
 import type { DoneInput, DoneMove } from "./done.ts";
 import type { NumbersCx } from "./numbers/numbers.ts";
@@ -51,8 +51,8 @@ export function noteTaking(ui: FillUi): NoteTakingUi {
 
 /** The line each place of the view `b` shows: an ordered board's input is
  * given its view (`order.ts`). */
-function linesOf<C>(b: FillBoard<C>): Int32Array {
-  const { lines } = b as Partial<Viewed<C>>;
+function linesOf(b: FillBoard): Int32Array {
+  const { lines } = b as Partial<Viewed>;
   if (lines === undefined) throw new Error("order: the input is given a view");
   return lines;
 }
@@ -60,9 +60,9 @@ function linesOf<C>(b: FillBoard<C>): Int32Array {
 /** The input of a board in an order: a header drag, and Shift and an arrow,
  * which moves the cursor's column (left, right) or row (up, down) a place
  * along the order, rows and columns being one. */
-export function reordering<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  cx: NumbersCx<C, D>,
-  b: FillBoard<C>,
+export function reordering<D extends { readonly tileSize: number }>(
+  cx: NumbersCx<D>,
+  b: FillBoard,
   fillUi: FillUi,
   ds: D,
   p: Point,
@@ -88,9 +88,9 @@ export function reordering<C extends Clues<C>, D extends { readonly tileSize: nu
 /** A header drag: a press on a label starts it, a drag carries the line
  * along, and its release moves the line there; a release where it never moved
  * is a press between two labels, which toggles the divider there. */
-function headerDrag<C extends Clues<C>, D extends { readonly tileSize: number }>(
-  { origin, gap, dividers }: NumbersCx<C, D>,
-  b: FillBoard<C>,
+function headerDrag<D extends { readonly tileSize: number }>(
+  { origin, gap, dividers }: NumbersCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -119,12 +119,9 @@ function headerDrag<C extends Clues<C>, D extends { readonly tileSize: number }>
 }
 
 /** A press of either button on a divider rules it. */
-export function dividerPress<
-  C extends Clues<C>,
-  D extends { readonly tileSize: number },
->(
-  { origin, gap, dividers }: NumbersCx<C, D>,
-  b: FillBoard<C>,
+export function dividerPress<D extends { readonly tileSize: number }>(
+  { origin, gap, dividers }: NumbersCx<D>,
+  b: FillBoard,
   ds: D,
   p: Point,
   button: number,
@@ -137,9 +134,9 @@ export function dividerPress<
 /** The done mark's input: a press on a clue marks it done, and a drag on
  * marks those that looked the same; a Shift or Ctrl arrow is the mark's
  * alone, and moves no cursor. */
-export function markingDone<C, D>(
-  marks: DoneInput<C, D>,
-  b: FillBoard<C>,
+export function markingDone<D>(
+  marks: DoneInput<D>,
+  b: FillBoard,
   fillUi: FillUi,
   ds: D,
   p: Point,

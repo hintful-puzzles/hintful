@@ -70,4 +70,4 @@ export const NO_MARGINS = {
   featureLetters: (): never => {
     throw new Error("fill: this board has no features");
   },
-} satisfies Partial<FillRender<unknown>>;
+} satisfies Partial<FillRender>;

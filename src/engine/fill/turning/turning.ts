@@ -94,14 +94,14 @@ export function turnedGeometry(w: number, h: number, wraps: boolean): TurnedGeom
 }
 
 /** Whether the sides of a board dealt `dealt` meet round its edge. */
-export function wrapsOf<C>(module: FillModule<C>, dealt: unknown): boolean {
+export function wrapsOf(module: FillModule, dealt: unknown): boolean {
   const name = module.play?.turns?.wraps;
   if (name === undefined) throw new Error("play turns: no board of turned pieces");
   return (dealt as Readonly<Record<string, number>>)[name] === 1;
 }
 
-export const geometryOfBoard = <C>(
-  module: FillModule<C>,
+export const geometryOfBoard = (
+  module: FillModule,
   b: { readonly w: number; readonly h: number; readonly dealt: unknown },
 ): TurnedGeometry => turnedGeometry(b.w, b.h, wrapsOf(module, b.dealt));
 
@@ -178,14 +178,14 @@ export function startTurned(dealt: unknown): Turned {
 }
 
 /** The turning of a board, which every board of turned pieces holds. */
-export function turnedOf<C>(b: FillBoard<C>): Turned {
+export function turnedOf(b: FillBoard): Turned {
   if (b.turned === null) throw new Error("turning: the board turns no pieces");
   return b.turned;
 }
 
 /** Each square's walled sides: the dealt walls, and the edge of a grid whose
  * sides do not meet round it. */
-export function wallsOf<C>(module: FillModule<C>, b: FillBoard<C>): Uint8Array {
+export function wallsOf(module: FillModule, b: FillBoard): Uint8Array {
   const g = geometryOfBoard(module, b);
   const kind = module.play?.turns?.wall as string;
   const dealt = b.dealt as Readonly<Record<string, { readonly at: ArrayLike<number> }>>;
@@ -206,7 +206,7 @@ export function wallsOf<C>(module: FillModule<C>, b: FillBoard<C>): Uint8Array {
  * disagreement where it stands: a wire across a wall, or a locked piece given
  * a wire it has not.
  */
-export function recordedValues<C>(module: FillModule<C>, b: FillBoard<C>): Int16Array {
+export function recordedValues(module: FillModule, b: FillBoard): Int16Array {
   const g = geometryOfBoard(module, b);
   const { tiles } = turnedOf(b);
   const out = new Int16Array(g.sp.edges.length);
@@ -226,7 +226,7 @@ export function recordedValues<C>(module: FillModule<C>, b: FillBoard<C>): Int16
 /** The answer the squares make as they are turned: a wire across a side both
  * its squares wire, and none across any other. A wire across a wall is left
  * for the wall's own meaning to refuse. */
-export function turnedValues<C>(module: FillModule<C>, b: FillBoard<C>): Int16Array {
+export function turnedValues(module: FillModule, b: FillBoard): Int16Array {
   const g = geometryOfBoard(module, b);
   const { tiles } = turnedOf(b);
   const out = new Int16Array(g.sp.edges.length);
@@ -256,9 +256,9 @@ function wiresOfValues(g: TurnedGeometry, values: ArrayLike<number>): Uint8Array
  * or `only` that square. A locked square turned wrong is unlocked, turned and
  * locked again.
  */
-export function turnToward<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function turnToward(
+  module: FillModule,
+  b: FillBoard,
   values: ArrayLike<number>,
   only?: number,
 ): Edit {
@@ -280,9 +280,9 @@ export function turnToward<C>(
 }
 
 /** The locked squares the answer `values` turns differently. */
-export function wrongLocks<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function wrongLocks(
+  module: FillModule,
+  b: FillBoard,
   values: ArrayLike<number>,
 ): number[] {
   const solution = wiresOfValues(geometryOfBoard(module, b), values);
@@ -294,9 +294,9 @@ export function wrongLocks<C>(
 
 /** The square Reveal turns and locks: the first turned wrong and unlocked,
  * or once none is, the first left unlocked; `null` where all are locked. */
-export function nextToReveal<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
+export function nextToReveal(
+  module: FillModule,
+  b: FillBoard,
   values: ArrayLike<number>,
 ): number | null {
   const solution = wiresOfValues(geometryOfBoard(module, b), values);

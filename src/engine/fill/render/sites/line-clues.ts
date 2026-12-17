@@ -5,17 +5,14 @@
 import { COL_BACKGROUND, COL_ERROR } from "../../../color/roles.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { clueAt } from "../../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, listOf } from "../../board.ts";
+import type { ClueKind } from "../../board.ts";
+import { type FillBoard, listOf } from "../../board.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
 /** The clue of line `k`, the first of the line clue kinds it has, or
  * `-1`. */
-const lineClue = <C extends Clues<C>>(
-  lineClues: readonly (keyof C)[],
-  b: FillBoard<C>,
-  k: number,
-): number => {
+const lineClue = (lineClues: readonly ClueKind[], b: FillBoard, k: number): number => {
   for (const kind of lineClues) {
     const v = clueAt(listOf(b.dealt, kind), k);
     if (v >= 0) return v;

@@ -4,7 +4,7 @@
  */
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { FillModule } from "./board.ts";
+import type { Clues, FillModule } from "./board.ts";
 
 /** The elements of `sp` the answer's values sit on, by the module's sort. */
 export const elementsOf = (
@@ -18,7 +18,7 @@ const onlyValue = (mask: number): number =>
   mask !== 0 && (mask & (mask - 1)) === 0 ? 31 - Math.clz32(mask) : 0;
 
 /** A wide domain's two questions, which its module must answer. */
-export function wideOf<C>(module: FillModule<C>) {
+export function wideOf(module: FillModule) {
   const { domainHolds: holds, domainMost: mostAt } = module;
   if (holds === undefined || mostAt === undefined)
     throw new Error("fill: a wide domain is read by `domainHolds` and `domainMost`");
@@ -26,7 +26,7 @@ export function wideOf<C>(module: FillModule<C>) {
 }
 
 /** The most any element of the board may hold, on a wide domain. */
-export function wideMost<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
+export function wideMost(module: FillModule, sp: GridSpace, dealt: Clues): number {
   const { mostAt } = wideOf(module);
   let most = 0;
   for (const c of elementsOf(module, sp)) most = Math.max(most, mostAt(sp, dealt, c));
@@ -34,10 +34,10 @@ export function wideMost<C>(module: FillModule<C>, sp: GridSpace, dealt: C): num
 }
 
 /** Each element's one value where its domain leaves it one, else 0. */
-export function onlyValues<C>(
-  module: FillModule<C>,
+export function onlyValues(
+  module: FillModule,
   sp: GridSpace,
-  dealt: C,
+  dealt: Clues,
 ): (c: number) => number {
   if (module.wideDomain !== true)
     return (c) => onlyValue(module.domainOf(sp, dealt, c));
@@ -55,7 +55,7 @@ export function onlyValues<C>(
 
 /** The largest value a board on the space `sp` dealt `dealt` holds: the
  * top of its domain over every cell. */
-export function topValue<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
+export function topValue(module: FillModule, sp: GridSpace, dealt: Clues): number {
   let mask = 0;
   for (const c of sp.cells) mask |= module.domainOf(sp, dealt, c);
   return 31 - Math.clz32(mask);
@@ -67,7 +67,7 @@ export function topValue<C>(module: FillModule<C>, sp: GridSpace, dealt: C): num
  * params alone give where the domain reads the dealt partition (Magnets'
  * lone square); else the domain's top, a size's, so the sizes alone give
  * it. */
-export function perValuesOf<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
+export function perValuesOf(module: FillModule, sp: GridSpace, dealt: Clues): number {
   const kinds = module.deal?.perValue;
   if (kinds === undefined) return 0;
   const lists = kinds.map((k) => module.deal?.perOf?.[k]);
@@ -76,7 +76,7 @@ export function perValuesOf<C>(module: FillModule<C>, sp: GridSpace, dealt: C): 
 }
 
 /** Every value any element of the board may hold, as a bitmask. */
-export function domainMask<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
+export function domainMask(module: FillModule, sp: GridSpace, dealt: Clues): number {
   let mask = 0;
   for (const c of elementsOf(module, sp)) mask |= module.domainOf(sp, dealt, c);
   return mask;
@@ -90,8 +90,8 @@ export function domainMask<C>(module: FillModule<C>, sp: GridSpace, dealt: C): n
  * on any board dealt. Where the deal alone places some values (Undead's
  * mirrors), the value below them, on every board.
  */
-export function keypadTop<C>(
-  module: FillModule<C>,
+export function keypadTop(
+  module: FillModule,
   sp: GridSpace,
   sizes: Readonly<Record<string, number>>,
 ): number {
@@ -102,7 +102,7 @@ export function keypadTop<C>(
     // The compiler refuses any other domain that differs from cell to cell.
     // A domain read off a size reads it among the clues, where a deal keeps
     // the sizes the params give.
-    return topValue(module, sp, sizes as unknown as C);
+    return topValue(module, sp, sizes as unknown as Clues);
   const { by } = divide;
   const list = divide.sizes[by === undefined ? 0 : (sizes[by.size] ?? by.min) - by.min];
   return Math.max(...(list ?? []));

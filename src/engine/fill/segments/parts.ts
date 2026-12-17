@@ -47,12 +47,9 @@ export const parts: SegmentKind<PartsSegment> = {
     }
     return out;
   },
-  decode<C extends Clues<C>>(
-    seg: PartsSegment,
-    { r, deal, sp, clueMax, out }: Decoding<C>,
-  ) {
+  decode(seg: PartsSegment, { r, deal, sp, clueMax, out }: Decoding) {
     if (seg.before !== undefined) r.expect(seg.before);
-    const { cells } = out[seg.parts as keyof C] as Partition;
+    const { cells } = out[seg.parts] as Partition;
     const codes = codesOf(seg);
     const read = new Map<string, { at: number[]; v: number[] }>(
       codes.map((c) => [c.kind, { at: [], v: [] }]),
@@ -63,14 +60,14 @@ export const parts: SegmentKind<PartsSegment> = {
       if (code === undefined) r.char(() => false);
       const { kind } = code as { kind: string };
       const least = deal.least?.[kind] ?? 0;
-      const max = maxOf(clueMax, kind as keyof C, sp, part, out as Partial<C>);
+      const max = maxOf(clueMax, kind, sp, part, out as Clues);
       const got = read.get(kind) as { at: number[]; v: number[] };
       got.at.push(part);
       got.v.push(r.int(least, max));
     }
     for (const [kind, { at, v }] of read) {
       const order = at.map((_, i) => i).sort((a, b) => at[a] - at[b]);
-      out[kind as keyof C] = clueList(
+      out[kind] = clueList(
         order.map((i) => at[i]),
         order.map((i) => v[i]),
         cells.length,

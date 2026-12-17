@@ -8,7 +8,8 @@
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { textBox } from "../../../render/ring.ts";
-import { type Clues, type FillBoard, listOf } from "../../board.ts";
+import type { ClueKind } from "../../board.ts";
+import { type FillBoard, listOf } from "../../board.ts";
 import { signedText } from "../../discs.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { COL_INK } from "../palette.ts";
@@ -18,11 +19,11 @@ import type { TileFrame } from "./layer.ts";
 
 /** Each part's clue by its first cell: its kind, its index in the kind's
  * list, and its text. */
-export function labelsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): Map<number, { kind: keyof C & string; k: number; text: string }> {
-  const out = new Map<number, { kind: keyof C & string; k: number; text: string }>();
+export function labelsOf(
+  cx: FillSetup,
+  b: FillBoard,
+): Map<number, { kind: ClueKind; k: number; text: string }> {
+  const out = new Map<number, { kind: ClueKind; k: number; text: string }>();
   // Blocks a variation deals are absent from a board it is off on.
   const by = cx.labelParts(b);
   if (by === null) return out;
@@ -54,11 +55,11 @@ export function paintPartClue(
 /** The clue of the part holding cell `c`, with the box it is drawn in at
  * its part's first cell, whose walls are `wallsAt`; `null` where the part has
  * none or the board has no clues at parts. */
-export function partClueBox<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function partClueBox(
+  cx: FillSetup,
   lay: CellLayout,
   ts: number,
-  b: FillBoard<C>,
+  b: FillBoard,
   c: number,
   wallsAt: (first: number) => number | null,
 ): { readonly box: Rect; readonly kind: string; readonly k: number } | null {

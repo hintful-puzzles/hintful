@@ -13,7 +13,7 @@ import { digitKeyCode } from "../input/key-labels.ts";
 import { digitOf, stripModifiers } from "../input/pointer.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { FillModule } from "./board.ts";
+import type { Clues, FillModule } from "./board.ts";
 import type { FillDeal } from "./game-id.ts";
 
 /** How a board of numbers' values are drawn, said and typed. */
@@ -199,7 +199,7 @@ function rulesetLetters(
  * ruleset draws them. Values drawn as pictures are said and labeled by their
  * names. */
 export function glyphsOf(
-  module: Pick<FillModule<unknown>, "play" | "deal">,
+  module: Pick<FillModule, "play" | "deal">,
   sizes: Readonly<Record<string, unknown>> = {},
 ): ValueGlyphs {
   const glyphs = unnamedGlyphsOf(module, sizes);
@@ -251,7 +251,7 @@ const WAY_ARROWS: Readonly<Record<number, string>> = {
  * whose painter is a color the player calls something else on a dark board
  * (`Painter.word`: Map's pink, a maroon there). */
 export function spokenOf(
-  module: Pick<FillModule<unknown>, "play">,
+  module: Pick<FillModule, "play">,
   glyphs: ValueGlyphs,
 ): (v: number) => string | ColorWord {
   const paint = module.play?.numbers?.pictures?.paint;
@@ -270,7 +270,7 @@ export function spokenOf(
  * (`Painter.points`), the way each points, by value; `null` on any other
  * board. A value only the deal places (Rome's goal) is no player's. */
 export function waysOf(
-  module: Pick<FillModule<unknown>, "play">,
+  module: Pick<FillModule, "play">,
 ): ReadonlyMap<number, readonly [number, number]> | null {
   const paint = module.play?.numbers?.pictures?.paint;
   if (paint === undefined) return null;
@@ -286,7 +286,7 @@ export function waysOf(
 }
 
 function unnamedGlyphsOf(
-  module: Pick<FillModule<unknown>, "play" | "deal">,
+  module: Pick<FillModule, "play" | "deal">,
   sizes: Readonly<Record<string, unknown>>,
 ): ValueGlyphs {
   const letters = module.play?.numbers?.letters;
@@ -300,10 +300,10 @@ function unnamedGlyphsOf(
 /** On a board whose answer repeats a value in a unit as its empty square
  * (`play.numbers.empty`), that value, on the space `sp` dealt `dealt` (or
  * the params' sizes, which give it); `null` on any other board. */
-export function emptyOf<C>(
-  module: FillModule<C>,
+export function emptyOf(
+  module: FillModule,
   sp: GridSpace,
-  dealt: C,
+  dealt: Clues,
 ): number | null {
   if (module.play?.numbers?.empty === undefined || module.repeatOf === undefined)
     return null;
@@ -320,10 +320,10 @@ export const BALL_GLYPH = "O";
 /** The glyphs a board of `module` on the space `sp` dealt `dealt` draws,
  * says and writes its values by, its empty square as {@link EMPTY_GLYPH}
  * where it has one. */
-export function boardGlyphs<C>(
-  module: FillModule<C>,
+export function boardGlyphs(
+  module: FillModule,
   sp: GridSpace,
-  dealt: C,
+  dealt: Clues,
 ): ValueGlyphs {
   const glyphs = glyphsOf(module, dealt as Readonly<Record<string, unknown>>);
   const empty = emptyOf(module, sp, dealt);

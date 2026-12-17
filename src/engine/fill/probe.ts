@@ -74,28 +74,28 @@ export const unprobed = (probed: Probed, sp: GridSpace): ClueList =>
   clueList([], [], sites(probed, sp));
 
 /** `board`'s clues of the probed kind. */
-export const probedList = <C>(probed: Probed, board: FillBoard<C>): ClueList =>
-  listOf(board.dealt, probed.kind as keyof C);
+export const probedList = (probed: Probed, board: FillBoard): ClueList =>
+  listOf(board.dealt, probed.kind);
 
 /** The board after a probe of each of `at`, cells or slots. */
-export const probe = <C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export const probe = (
+  module: FillModule,
+  board: FillBoard,
   at: readonly number[],
-): FillBoard<C> =>
+): FillBoard =>
   opensCells(module.probed)
     ? openCells(module, board, at)
     : probeSlots(module, board, at);
 
 /** Every clue the held answer gives of the probed kind. */
-function answered<C>(module: FillModule<C>, board: FillBoard<C>): ClueList {
+function answered(module: FillModule, board: FillBoard): ClueList {
   const { probed, deriveClues } = module;
   const { held } = board;
   if (probed === undefined || deriveClues === undefined || held === null)
     throw new Error("edit: the board probes nothing");
   // The sizes the params give are among the board's clues.
   const all = deriveClues(held, spaceOf(module, board), {}, board.dealt as Given);
-  return listOf(all, probed.kind as keyof C);
+  return listOf(all, probed.kind);
 }
 
 /** The squares touching cell `c`, by side or corner. */
@@ -114,9 +114,9 @@ export function touching(w: number, h: number, c: number): number[] {
  * squares touching it, where the squares touching it that hold
  * `play.secondary` number what its clue counts; `null` anywhere else.
  */
-export function chord<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+export function chord(
+  module: FillModule,
+  board: FillBoard,
   c: number,
 ): { readonly probe: readonly number[] } | null {
   const { probed } = module;
@@ -134,11 +134,11 @@ export function chord<C>(
  * any of `cells` is not `opens` the board dies on those, and none opens.
  * Once no square is left to open, the rest take the
  * other value: the player has found them all. */
-function openCells<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function openCells(
+  module: FillModule,
+  board: FillBoard,
   cells: readonly number[],
-): FillBoard<C> {
+): FillBoard {
   const all = answered(module, board);
   const probed = module.probed as Probed;
   const opens = probed.opens as number;
@@ -186,11 +186,11 @@ function openCells<C>(
 
 /** The board with the clue at each of `slots` revealed, and at each one's
  * twin, in that order after those already revealed. */
-function probeSlots<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
+function probeSlots(
+  module: FillModule,
+  board: FillBoard,
   slots: readonly number[],
-): FillBoard<C> {
+): FillBoard {
   const all = answered(module, board);
   const probed = module.probed as Probed;
   const sp = spaceOf(module, board);
@@ -220,9 +220,9 @@ function probeSlots<C>(
 
 /** The slots lit with slot `s`: itself, and its twin where its clue names
  * one. */
-export function litWith<C>(
+export function litWith(
   probed: Probed,
-  board: FillBoard<C>,
+  board: FillBoard,
   s: number,
 ): readonly number[] {
   const value = probedList(probed, board).valueAt[s];
@@ -236,11 +236,7 @@ export function litWith<C>(
 /** What is written at slot `s`: its number or letter, `null` where nothing
  * is revealed there. A pair of twins shares the number of its place among
  * the pairs, in the order they were revealed. */
-export function probedText<C>(
-  probed: Probed,
-  board: FillBoard<C>,
-  s: number,
-): string | null {
+export function probedText(probed: Probed, board: FillBoard, s: number): string | null {
   const list = probedList(probed, board);
   const value = list.valueAt[s];
   if (value < 0) return null;

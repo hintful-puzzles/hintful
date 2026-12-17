@@ -74,7 +74,7 @@ export interface Side {
  * firing's facts already on the marks, so {@link before} reads them as not
  * yet known, which is how the firing's sentence found the board.
  */
-export class Facts<C = unknown> {
+export class Facts {
   readonly w: number;
   readonly h: number;
   readonly wraps: boolean;
@@ -98,8 +98,8 @@ export class Facts<C = unknown> {
   private supposedAt = -1;
 
   constructor(
-    module: FillModule<C>,
-    private readonly board: FillBoard<C>,
+    module: FillModule,
+    private readonly board: FillBoard,
     private readonly m: CellMarks,
     private readonly graph: FactGraph,
     /** The firings the walk took, by their place in the graph. */
@@ -236,7 +236,7 @@ function wiredComponents(f: Facts): Dsf {
 }
 
 /** The known-wire route from `a` to `b`, which must be joined. */
-function wiredPath<C>(f: Facts<C>, a: number, b: number): number[] {
+function wiredPath(f: Facts, a: number, b: number): number[] {
   const prev = new Map<number, number>([[a, a]]);
   const queue = [a];
   for (let q = 0; q < queue.length; q++) {
@@ -259,7 +259,7 @@ function wiredPath<C>(f: Facts<C>, a: number, b: number): number[] {
 }
 
 /** The known sides turning `i` to `w` contradicts. */
-function clashOf<C>(f: Facts<C>, i: number, w: number): Clash | null {
+function clashOf(f: Facts, i: number, w: number): Clash | null {
   const clash = DIRECTIONS.filter((d) => {
     const k = f.get(i, d);
     return k !== 0 && (k === WIRE) !== ((w & d) !== 0);
@@ -271,7 +271,7 @@ function clashOf<C>(f: Facts<C>, i: number, w: number): Clash | null {
 
 /** The loop turning `i` to `w` closes, across sides not yet known, through
  * squares the known wires (`comps`) already join. */
-function loopOf<C>(f: Facts<C>, i: number, w: number, comps: Dsf): Loop | null {
+function loopOf(f: Facts, i: number, w: number, comps: Dsf): Loop | null {
   const joined: { d: number; t: number }[] = [];
   for (const d of DIRECTIONS) {
     if (!(w & d) || f.get(i, d) !== 0) continue;
@@ -292,7 +292,7 @@ function loopOf<C>(f: Facts<C>, i: number, w: number, comps: Dsf): Loop | null {
 
 /** Whether some way square `t` can turn that fits its known sides wires side
  * `d`. */
-function usable<C>(f: Facts<C>, t: number, d: number): boolean {
+function usable(f: Facts, t: number, d: number): boolean {
   return turnings(f.wires[t]).some((w) => (w & d) !== 0 && clashOf(f, t, w) === null);
 }
 
@@ -301,8 +301,8 @@ function usable<C>(f: Facts<C>, t: number, d: number): boolean {
  * some way of each square there wires, between two squares that are not dead
  * ends, and on to the dead ends beside.
  */
-class Runs<C> {
-  constructor(private readonly f: Facts<C>) {}
+class Runs {
+  constructor(private readonly f: Facts) {}
 
   /** Whether a wire can cross side `d` of square `i`: both squares either side
    * lead on, and some way of each wires it. */
@@ -373,7 +373,7 @@ class Runs<C> {
 
 /** What turning `i` to `wires` would close off from the rest, where its
  * wires and the squares they could reach reach fewer squares than there are. */
-function sealedBy<C>(f: Facts<C>, i: number, wires: number, runs: Runs<C>): Why | null {
+function sealedBy(f: Facts, i: number, wires: number, runs: Runs): Why | null {
   const reached = new Set([i]);
   for (const d of DIRECTIONS)
     if (wires & d) for (const t of runs.reach(i, d)) reached.add(t);
@@ -387,7 +387,7 @@ function sealedBy<C>(f: Facts<C>, i: number, wires: number, runs: Runs<C>): Why 
  * way of that square contradicts the known sides, this one's as turned so
  * among them, or closes a loop through the known wires and this one's.
  */
-function strandedBy<C>(f: Facts<C>, i: number, wires: number): Why | null {
+function strandedBy(f: Facts, i: number, wires: number): Why | null {
   return f.assuming(i, wires, () => {
     const comps = wiredComponents(f);
     for (const d of DIRECTIONS) {
@@ -414,7 +414,7 @@ export type Rung = (typeof RUNGS)[number];
 
 /** Every way square `i` could turn, and why each the rung `rung` rules out
  * is: by the first reason that holds, in the rungs' order. */
-export function survey<C>(f: Facts<C>, i: number, rung: Rung): Survey {
+export function survey(f: Facts, i: number, rung: Rung): Survey {
   const k = RUNGS.indexOf(rung);
   const comps = k >= 1 ? wiredComponents(f) : null;
   const runs = k >= 2 ? new Runs(f) : null;
@@ -452,6 +452,6 @@ export type Step =
 
 /** Record the lock a lock step makes on `f`; a note step is on the marks
  * already. */
-export function record<C>(f: Facts<C>, step: Step): void {
+export function record(f: Facts, step: Step): void {
   if (step.kind === "lock") f.lock(step.at, step.wires);
 }

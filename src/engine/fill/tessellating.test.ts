@@ -54,7 +54,7 @@ import {
 } from "./tiling/notes.ts";
 import { tilingUi } from "./tiling/ui.ts";
 
-const game = fillGame<tessellating.Dealt>("tessellating", tessellating);
+const game = fillGame("tessellating", tessellating);
 const reading = { blank: 2 } as Parameters<typeof status>[1];
 
 /** A loop grown on the tiling the params `params` name, every face's count
@@ -79,7 +79,7 @@ function dealt(params: string, seed: string) {
   return { p, gridDesc, grid, answer, counts, desc: writeTiling(gridDesc, clues) };
 }
 
-type Board = FillBoard<tessellating.Dealt>;
+type Board = FillBoard;
 
 /** `board` with each edge `values` names drawn or crossed. */
 const draw = (board: Board, values: readonly number[]): Board =>
@@ -108,7 +108,7 @@ describe("a fill board on a tiling", () => {
     expect(board.tiling?.numFaces).toBe(grid.numFaces);
     expect(board.values.length).toBe(grid.numEdges);
     expect(spaceOf(tessellating, board).cells.length).toBe(grid.numDots);
-    expect([...board.dealt.number.v]).toEqual(counts);
+    expect([...(board.dealt as tessellating.Dealt).number.v]).toEqual(counts);
     // Only an aperiodic patch has a description of its own to carry.
     expect(desc.includes("_")).toBe(gridDesc !== null);
     // A second load is the same board on the same grid.
@@ -122,7 +122,7 @@ describe("a fill board on a tiling", () => {
     expect(loadVerdict(game, p, desc)).toBeNull();
     const board = game.newState(p, desc);
     // Only some faces keep their number.
-    const shown = board.dealt.number.v.length;
+    const shown = (board.dealt as tessellating.Dealt).number.v.length;
     expect(shown).toBeGreaterThan(0);
     expect(shown).toBeLessThan(board.tiling?.numFaces ?? 0);
     // The deal's answer is the board's, one loop its numbers allow.
@@ -229,7 +229,9 @@ describe("a board on a tiling, drawn", () => {
     const edges = board.tiling?.numEdges ?? 0;
     expect(strokes(ops).length).toBe(edges);
     expect(opsOfKind(ops, "circle").length).toBe(board.tiling?.numDots);
-    expect(opsOfKind(ops, "text").length).toBe(board.dealt.number.v.length);
+    expect(opsOfKind(ops, "text").length).toBe(
+      (board.dealt as tessellating.Dealt).number.v.length,
+    );
     expect(distinct(ops)).toBeGreaterThanOrEqual(3);
   });
 
@@ -266,14 +268,15 @@ describe("a board on a tiling, drawn", () => {
     const lines = game.textFormat?.(draw(board, answer))?.split("\n") ?? [];
     expect(lines).toHaveLength(10);
     expect(lines.join("")).toContain("---");
-    for (const k of board.dealt.number.v) expect(lines.join("")).toContain(String(k));
+    for (const k of (board.dealt as tessellating.Dealt).number.v)
+      expect(lines.join("")).toContain(String(k));
     expect(game.textFormat?.(solvable("5x5t2").board)).toBeNull();
   });
 
   it("counts the numbers not yet met in the status bar", () => {
     const { board, answer } = solvable("4x4t0");
     const ui = game.newUi(board);
-    const clues = board.dealt.number.v.length;
+    const clues = (board.dealt as tessellating.Dealt).number.v.length;
     expect(game.statusbarText?.(board, ui)).toBe(`Clues left: ${clues}`);
     expect(game.statusbarText?.(draw(board, answer), ui)).toBe("");
   });

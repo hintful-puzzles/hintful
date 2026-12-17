@@ -21,10 +21,10 @@ import type { FillDeal } from "../game-id.ts";
 
 /** A module whose deal keeps one clue a part: how well a kind's clue suits a
  * part, 0 never, 1 poorly, 2 well, on a board of a tier. */
-export interface OneKindModule<C> {
+export interface OneKindModule {
   suits?(
     sp: GridSpace,
-    cl: C,
+    cl: Clues,
     kind: string,
     at: number,
     v: number,
@@ -40,22 +40,22 @@ const WELL = 2;
  * `derived` with one clue a part of `deal.oneKind`'s kinds, those the only
  * flag deals alone where `only`; `null` where a part is left with none.
  */
-export function oneKindEach<C extends Clues<C>>(
-  module: OneKindModule<C>,
+export function oneKindEach(
+  module: OneKindModule,
   deal: FillDeal,
   sp: GridSpace,
-  derived: C,
+  derived: Clues,
   asked: { readonly tier: number; readonly only: boolean },
   rs: RandomState,
-): C | null {
+): Clues | null {
   const { tier, only } = asked;
   const one = deal.oneKind;
   if (one === undefined) return derived;
   if (module.suits === undefined) throw new Error("deal: oneKind with no suits");
   const suits = module.suits;
   const kinds = only && one.alone !== undefined ? one.alone.kinds : one.kinds;
-  const parts = (derived[one.partition as keyof C] as Partition).parts.length;
-  const lists = kinds.map((k) => derived[k as keyof C] as ClueList);
+  const parts = (derived[one.partition] as Partition).parts.length;
+  const lists = kinds.map((k) => derived[k] as ClueList);
   /** How well kind `n` suits part `r`, 0 where the answer derives none. */
   const howWell = (n: number, r: number): number => {
     const i = lists[n].byAt[r];
@@ -78,7 +78,7 @@ export function oneKindEach<C extends Clues<C>>(
   const out: Record<string, ClueList> = {};
   for (const k of one.kinds) {
     const n = kinds.indexOf(k);
-    const list = derived[k as keyof C] as ClueList;
+    const list = derived[k] as ClueList;
     const at: number[] = [];
     const v: number[] = [];
     for (let r = 0; r < parts; r++)

@@ -7,10 +7,7 @@ import { type FillBoard, type FillModule, spaceOf } from "../../board.ts";
 /** Each board's walls, a board being immutable. */
 const readBoards = new WeakMap<object, Uint8Array>();
 
-export function readWallsOf<C>(
-  module: FillModule<C>,
-  b: FillBoard<C>,
-): Uint8Array | null {
+export function readWallsOf(module: FillModule, b: FillBoard): Uint8Array | null {
   const { walled } = module;
   if (walled === undefined) return null;
   const known = readBoards.get(b);

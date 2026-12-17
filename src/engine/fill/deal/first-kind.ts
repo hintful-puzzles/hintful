@@ -15,11 +15,7 @@ import { kindsOn } from "../params/set.ts";
  * `derived` with no clue of a kind board `p` switches off, and of
  * `FillDeal.firstKind`'s kinds only the first that holds at each element.
  */
-export function firstKindEach<C extends Clues<C>>(
-  deal: FillDeal,
-  p: FillParams,
-  derived: C,
-): C {
+export function firstKindEach(deal: FillDeal, p: FillParams, derived: Clues): Clues {
   const members = deal.settings.flatMap((s) =>
     s.kind === "set" ? s.members.map((m) => m.kind) : [],
   );
@@ -28,7 +24,7 @@ export function firstKindEach<C extends Clues<C>>(
   const on = new Set(kindsOn(deal, p) ?? members);
   const off = new Set(members.filter((k) => !on.has(k)));
   const out: Record<string, unknown> = { ...derived };
-  const list = (k: string) => derived[k as keyof C] as ClueList;
+  const list = (k: string) => derived[k] as ClueList;
   /** The elements an earlier kind of `order` holds. */
   const taken = new Set<number>();
   for (const k of order) {
@@ -45,5 +41,5 @@ export function firstKindEach<C extends Clues<C>>(
   }
   for (const k of off)
     if (!order.includes(k)) out[k] = clueList([], [], list(k).byAt.length);
-  return out as C;
+  return out as Clues;
 }

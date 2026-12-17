@@ -25,26 +25,26 @@ interface Sightline {
  * clues no other filling derives, and keep their values where none is
  * alone. `clues` holds the kind the sightlines pass through.
  */
-export function sightlinesLaid<C extends Clues<C>>(
+export function sightlinesLaid(
   on: {
-    readonly module: DealtFillModule<C>;
+    readonly module: DealtFillModule;
     readonly sp: GridSpace;
     readonly p: FillParams;
     readonly rs: RandomState;
   },
   kinds: { readonly through: string; readonly ends: string },
   start: Int16Array,
-  clues: C,
+  clues: Clues,
 ): Int16Array {
   const { module, sp, p, rs } = on;
   const { sightClue, sightlinesOpen } = module;
   if (sightClue === undefined || sightlinesOpen === undefined)
     throw new Error("deal: sightlines, and no clue they derive or cells they leave");
   const g = start.slice();
-  const read = { ...clues, ...sizesOf(p) } as C;
+  const read = { ...clues, ...sizesOf(p) } as Clues;
   let open = sp.cells.filter((c) => g[c] === 0).length;
   const most = sightlinesOpen(sp, read, p.diff, open);
-  const sets = sights(sp, clues[kinds.through as keyof C] as ClueList);
+  const sets = sights(sp, clues[kinds.through] as ClueList);
   const lines: Sightline[] = [];
   for (const [i, s] of sp.slots.entries()) {
     const to = sets[i].exit;

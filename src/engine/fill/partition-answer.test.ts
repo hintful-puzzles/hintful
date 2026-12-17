@@ -114,7 +114,7 @@ describe("a partition as an answer on the edges", () => {
   it("is played by a click on an edge, which builds a wall", () => {
     const { sp, board } = dealt("fence-play", 3, 4);
     const ds = { tileSize: 20 };
-    const input = fillInput<fencing.Dealt, typeof ds>(fencing, fencing.play, () => 0);
+    const input = fillInput<typeof ds>(fencing, fencing.play, () => 0);
     const ui = fillGame("fencing", fencing).newUi(board);
     const at = input.targetVerbs.geometry.pointAt(
       board,

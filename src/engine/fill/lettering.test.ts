@@ -23,11 +23,11 @@ import { numberInput } from "./numbers/numbers.ts";
 import { newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 
-type Board = FillBoard<lettering.Dealt>;
+type Board = FillBoard;
 
 const game = fillGame("lettering", lettering);
 const TS = 32;
-const input = numberInput<lettering.Dealt, { tileSize: number }>(lettering, () => 0);
+const input = numberInput<{ tileSize: number }>(lettering, () => 0);
 
 function dealt(id: string): Board {
   const p = game.decodeParams(id);

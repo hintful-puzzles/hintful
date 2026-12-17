@@ -35,10 +35,7 @@ import type { WalkStep } from "./walk-steps.ts";
 /** The words a hint on `board` says its values and squares by: each value its
  * glyph, its picture's name or its features, and what a value is called, by
  * the board's ruleset. */
-export function vocabOf<C>(
-  module: CandidateFillModule<C>,
-  board: FillBoard<C>,
-): LatinVocab {
+export function vocabOf(module: CandidateFillModule, board: FillBoard): LatinVocab {
   const features = module.play?.numbers?.features;
   const { featuresOf } = module;
   const glyphs = boardGlyphs(module, spaceOf(module, board), board.dealt);
@@ -85,9 +82,9 @@ export function singleReason(
 }
 
 /** What a placing step of the walk says. */
-export function placeWords<C>(
-  cx: CandidateCx<C>,
-  { partSingle, parts, words, vocab }: WalkVoice<C>,
+export function placeWords(
+  cx: CandidateCx,
+  { partSingle, parts, words, vocab }: WalkVoice,
   w: number,
   {
     m,
@@ -117,13 +114,13 @@ export function placeWords<C>(
 
 /** What a striking step of the walk says, and on a board of features the
  * presses it makes. */
-export function strikeWords<C>(
-  { module, isOwn }: CandidateCx<C>,
-  { vocab, last, words }: WalkVoice<C>,
+export function strikeWords(
+  { module, isOwn }: CandidateCx,
+  { vocab, last, words }: WalkVoice,
   board: {
     readonly w: number;
     readonly pencil: Int32Array;
-    readonly repeat: Repeat<C>;
+    readonly repeat: Repeat;
   },
   { marks, reason }: { readonly marks: readonly Mark[]; readonly reason: Reason },
 ): ReturnType<PlanOf["strikeWords"]> {
@@ -154,7 +151,7 @@ export function strikeWords<C>(
 }
 
 /** What the walk's steps about the notes themselves say. */
-export function noteWords<C>({ vocab, words }: WalkVoice<C>): PlanOf["notes"] {
+export function noteWords({ vocab, words }: WalkVoice): PlanOf["notes"] {
   return {
     populate: populateText(vocab.noun, vocab.cell),
     cleanObvious:
@@ -175,9 +172,9 @@ export function noteWords<C>({ vocab, words }: WalkVoice<C>): PlanOf["notes"] {
 /** The walk's words the description states for `board`, each told the
  * board's sizes beside its own terms; `null` where it states none, and the
  * walk says a row and a column. */
-export function walkWords<C>(
-  { module, walkSteps, dealtFull }: CandidateCx<C>,
-  board: FillBoard<C>,
+export function walkWords(
+  { module, walkSteps, dealtFull }: CandidateCx,
+  board: FillBoard,
 ) {
   // Full notes leave the walk none of these steps (`walkStepsOf`).
   if (walkSteps === null || dealtFull) return null;
@@ -199,7 +196,7 @@ export function walkWords<C>(
  * (`REPEAT_STEPS`): the value just placed, at the cell `placed`, is the last
  * its row or column holds, and so leaves the `struck` notes; `null` where the
  * description words none. */
-export function lastWords<C>(module: CandidateFillModule<C>, board: FillBoard<C>) {
+export function lastWords(module: CandidateFillModule, board: FillBoard) {
   const steps = module.STEPS;
   if (steps === undefined || !Object.hasOwn(steps, "last")) return null;
   const { voice, said } = stepsOn(module, board, steps);
@@ -219,7 +216,7 @@ export function lastWords<C>(module: CandidateFillModule<C>, board: FillBoard<C>
 /** What a hidden single in a part of a partition the rules hold distinct says
  * on `board` (`PART_STEPS`), its mark the part `area` striped; `null` where
  * the description words none, and the walk says a unit's. */
-export function partWords<C>(module: CandidateFillModule<C>, board: FillBoard<C>) {
+export function partWords(module: CandidateFillModule, board: FillBoard) {
   const steps = module.STEPS;
   if (steps === undefined || !Object.hasOwn(steps, "hiddenSingle")) return null;
   const { voice, said } = stepsOn(module, board, steps);
@@ -233,10 +230,10 @@ export function partWords<C>(module: CandidateFillModule<C>, board: FillBoard<C>
 /** The description's `steps` spoken on `board`, each told the board's sizes
  * and its variations beside its own terms. Their terms are what the walk gives
  * each (`walk-steps.ts`), which the compiler held the description to. */
-function stepsOn<C>(
-  module: CandidateFillModule<C>,
-  board: FillBoard<C>,
-  steps: NonNullable<CandidateFillModule<C>["STEPS"]>,
+function stepsOn(
+  module: CandidateFillModule,
+  board: FillBoard,
+  steps: NonNullable<CandidateFillModule["STEPS"]>,
 ) {
   const vocab = vocabOf(module, board);
   const voice = stepVoice<Readonly<Record<string, StepType>>, Point>(

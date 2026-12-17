@@ -52,7 +52,7 @@ import {
   inHexagon,
 } from "../../solve/describe-runtime.ts";
 import { type AimInput, aimDragSays, aimInput, aimRules } from "../aim-drag.ts";
-import type { Clues, FillBoard, FillModule } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
 import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "../claim-drag.ts";
 import { type Click, clickOf } from "../click.ts";
 import {
@@ -97,10 +97,10 @@ export function buttonsOf(play: FillPlay): ButtonPlay {
 
 /** An edge sweep's reach (`edges`) on a board whose squares are targets too:
  * a square taken near its middle, where `geometry` aims a press at it. */
-function squareSweepReach<C extends Clues<C>, D extends Tiled>(
-  edges: Required<Pick<Sweep<FillBoard<C>, D, Point>, "within" | "middle">>,
-  geometry: TargetGeometry<FillBoard<C>, FillUi, D, Point>,
-): Required<Pick<Sweep<FillBoard<C>, D, Point>, "within" | "middle">> {
+function squareSweepReach<D extends Tiled>(
+  edges: Required<Pick<Sweep<FillBoard, D, Point>, "within" | "middle">>,
+  geometry: TargetGeometry<FillBoard, FillUi, D, Point>,
+): Required<Pick<Sweep<FillBoard, D, Point>, "within" | "middle">> {
   return {
     within: (ds, b, t) =>
       squareAtPoint(b.w, t) < 0 ? edges.within(ds, b, t) : ds.tileSize * 0.3,
@@ -168,10 +168,10 @@ export interface Tiled {
 
 /** A fill game's input: its verbs, `interpretMove`, and the edit a live drag
  * would make, which the renderer previews. */
-export interface FillInput<C, D> {
-  readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
+export interface FillInput<D> {
+  readonly targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
   interpretMove(
-    board: FillBoard<C>,
+    board: FillBoard,
     ui: FillUi,
     ds: D,
     p: Point,
@@ -179,21 +179,21 @@ export interface FillInput<C, D> {
   ): Edit | UiUpdate | null;
   /** The edit releasing the live drag where it is now would make, `null`
    * where it would make none. */
-  pendingEdit(board: FillBoard<C>, ui: FillUi): Edit | null;
+  pendingEdit(board: FillBoard, ui: FillUi): Edit | null;
   /** The board as the live drag would leave it, for the renderer. */
-  previewed(board: FillBoard<C>, ui: FillUi): FillBoard<C>;
+  previewed(board: FillBoard, ui: FillUi): FillBoard;
   /** On a board whose parts are claimed by a drag (`FillPlay.claims`), its
    * drag, `null` on any other. */
-  readonly claim: ClaimInput<C, D> | null;
+  readonly claim: ClaimInput<D> | null;
   /** On a board whose arrows aim at clues at centers, their drag, `null` on
    * any other. */
-  readonly aim: AimInput<C, D> | null;
+  readonly aim: AimInput<D> | null;
   /** On a board whose sides take a note (`FillPlay.tie`), its input, `null`
    * on any other. */
-  readonly tie: TieInput<C, D> | null;
+  readonly tie: TieInput<D> | null;
   /** The link edit joining cell `c` to the clue `q`'s cell, or parting them:
    * what a link drag between them makes. */
-  linkEdit(board: FillBoard<C>, c: number, q: number): Edit;
+  linkEdit(board: FillBoard, c: number, q: number): Edit;
 }
 
 /** The verbs no button applies: each value's by its own key, and emptying,
@@ -237,14 +237,14 @@ export function valueVerbs<S, T, M>(
 
 /** Where a board of buttons is pressed: its squares, its hexagon's cells, or
  * on an answer on the edges its edges and squares. */
-type Geometry<C, D> = TargetGeometry<FillBoard<C>, FillUi, D, Point>;
+type Geometry<D> = TargetGeometry<FillBoard, FillUi, D, Point>;
 
 /** What a board of buttons' verbs are built from. */
-export interface VerbBase<C extends Clues<C>, D extends Tiled> {
-  readonly module: FillModule<C>;
+export interface VerbBase<D extends Tiled> {
+  readonly module: FillModule;
   readonly play: ButtonPlay;
-  readonly origin: (tileSize: number, board: FillBoard<C>) => number;
-  readonly geometry: Geometry<C, D>;
+  readonly origin: (tileSize: number, board: FillBoard) => number;
+  readonly geometry: Geometry<D>;
   readonly axes: { row: number; column: number } | null;
   /** On an answer on the edges, a target is an edge's half-grid point
    * (`edge-target.ts`), and a drag is the engine's sweep along the edges. */
@@ -256,28 +256,28 @@ export interface VerbBase<C extends Clues<C>, D extends Tiled> {
 }
 
 /** What a board of buttons' input reads as it takes a press or a key. */
-interface ButtonsCx<C extends Clues<C>, D extends Tiled> extends VerbBase<C, D> {
+interface ButtonsCx<D extends Tiled> extends VerbBase<D> {
   /** A board whose rows are drawn sheared is pointed at and walked as one. */
   readonly sheared: boolean;
-  readonly targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>;
-  readonly claim: ClaimInput<C, D> | null;
-  readonly aim: AimInput<C, D> | null;
-  readonly probing: ReturnType<typeof probeInput<C, D>>;
-  readonly tie: TieInput<C, D> | null;
-  readonly marking: SquareDragInput<C, D> | null;
+  readonly targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>;
+  readonly claim: ClaimInput<D> | null;
+  readonly aim: AimInput<D> | null;
+  readonly probing: ReturnType<typeof probeInput<D>>;
+  readonly tie: TieInput<D> | null;
+  readonly marking: SquareDragInput<D> | null;
 }
 
 /**
  * The input `play` declares, on a board drawn `origin(tileSize, board)`
  * pixels in from the top and left of the canvas.
  */
-export function fillInput<C extends Clues<C>, D extends Tiled>(
-  module: FillModule<C>,
+export function fillInput<D extends Tiled>(
+  module: FillModule,
   buttons: FillPlay,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number = () => 0,
-): FillInput<C, D> {
-  const cx = buttonsCx<C, D>(module, buttons, origin, gap);
+): FillInput<D> {
+  const cx = buttonsCx<D>(module, buttons, origin, gap);
   return {
     targetVerbs: cx.targetVerbs,
     pendingEdit: (b, ui) => pendingEdit(cx, b, ui),
@@ -291,12 +291,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
 }
 
 /** The context of a board of buttons' input. */
-function buttonsCx<C extends Clues<C>, D extends Tiled>(
-  module: FillModule<C>,
+function buttonsCx<D extends Tiled>(
+  module: FillModule,
   buttons: FillPlay,
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
-): ButtonsCx<C, D> {
+): ButtonsCx<D> {
   const play = buttonsOf(buttons);
   const axes = axesOf(play);
   if (axes !== null && play.straight !== true)
@@ -306,14 +306,13 @@ function buttonsCx<C extends Clues<C>, D extends Tiled>(
   const aimed = onEdges ? aimedKind(module) : null;
   const mirrored = play.links?.mirrored === true;
   const squares = onEdges ? play.squares : undefined;
-  const squared =
-    squares === undefined ? null : squaresAndEdges<FillBoard<C>, D>(origin);
+  const squared = squares === undefined ? null : squaresAndEdges<FillBoard, D>(origin);
   const sheared = module.deal?.outline?.shape === "sheared";
-  const base: VerbBase<C, D> = {
+  const base: VerbBase<D> = {
     module,
     play,
     origin,
-    geometry: boardGeometry<C, D>(play, { onEdges, squared, sheared }, origin, gap),
+    geometry: boardGeometry<D>(play, { onEdges, squared, sheared }, origin, gap),
     axes,
     onEdges,
     squares,
@@ -326,49 +325,49 @@ function buttonsCx<C extends Clues<C>, D extends Tiled>(
     targetVerbs,
     claim:
       onEdges && play.claims !== undefined
-        ? claimInput<C, D>(module, play, targetVerbs, origin)
+        ? claimInput<D>(module, play, targetVerbs, origin)
         : null,
     aim:
       aimed === null
         ? null
-        : aimInput<C, D>(
+        : aimInput<D>(
             module,
             aimRules(module, aimed, mirrored),
             mirrored,
             targetVerbs,
             origin,
           ),
-    probing: probeInput<C, D>(module, origin, gap),
-    tie: play.tie === undefined ? null : tieInput<C, D>(module, origin),
+    probing: probeInput<D>(module, origin, gap),
+    tie: play.tie === undefined ? null : tieInput<D>(module, origin),
     marking:
       squared === null
         ? null
-        : squareDrag<C, D>(module, play, targetVerbs, squared.secondaryAim, origin),
+        : squareDrag<D>(module, play, targetVerbs, squared.secondaryAim, origin),
   };
 }
 
 /** Where a board of buttons is pressed: on the edges, its edges (and its
  * squares where they are marked); else its squares, or a sheared board's
  * hexagon. */
-function boardGeometry<C extends Clues<C>, D extends Tiled>(
+function boardGeometry<D extends Tiled>(
   play: ButtonPlay,
   shape: {
     readonly onEdges: boolean;
-    readonly squared: ReturnType<typeof squaresAndEdges<FillBoard<C>, D>> | null;
+    readonly squared: ReturnType<typeof squaresAndEdges<FillBoard, D>> | null;
     readonly sheared: boolean;
   },
-  origin: (tileSize: number, board: FillBoard<C>) => number,
+  origin: (tileSize: number, board: FillBoard) => number,
   gap: (tileSize: number) => number,
-): Geometry<C, D> {
-  if (shape.onEdges) return shape.squared ?? edgeGeometry<FillBoard<C>, D>(origin);
+): Geometry<D> {
+  if (shape.onEdges) return shape.squared ?? edgeGeometry<FillBoard, D>(origin);
   return !shape.sheared
-    ? squareGrid<FillBoard<C>, D>({
+    ? squareGrid<FillBoard, D>({
         size: (b) => b,
         border: origin,
         gap,
         ...(play.wrap === true ? { wrap: true } : {}),
       })
-    : hexGrid<FillBoard<C>, D>({
+    : hexGrid<FillBoard, D>({
         size: (b) => b,
         border: origin,
         shift: (y, ts, b) => hexShift(y, b.h, ts),
@@ -377,14 +376,14 @@ function boardGeometry<C extends Clues<C>, D extends Tiled>(
 }
 
 /** The verbs of a board of buttons: each button's, the keys', and its drag. */
-function buttonTargetVerbs<C extends Clues<C>, D extends Tiled>(
-  base: VerbBase<C, D>,
+function buttonTargetVerbs<D extends Tiled>(
+  base: VerbBase<D>,
   aimed: ReturnType<typeof aimedKind>,
   mirrored: boolean,
-): TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit> {
+): TargetVerbs<FillBoard, FillUi, D, Point, Edit> {
   const { play } = base;
   const click = clickOf(play);
-  const keyOnly = valueVerbs<FillBoard<C>, Point, Edit>(
+  const keyOnly = valueVerbs<FillBoard, Point, Edit>(
     play,
     click,
     (to) => setting(base, to),
@@ -409,11 +408,11 @@ function buttonTargetVerbs<C extends Clues<C>, D extends Tiled>(
 
 /** What a drag on a board of buttons does: a claim, an aim, the sweep along
  * the edges, or the words of a drag over squares. */
-function dragVerbs<C extends Clues<C>, D extends Tiled>(
-  base: VerbBase<C, D>,
+function dragVerbs<D extends Tiled>(
+  base: VerbBase<D>,
   aimed: ReturnType<typeof aimedKind>,
   mirrored: boolean,
-): Pick<TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>, "drags" | "sweep"> {
+): Pick<TargetVerbs<FillBoard, FillUi, D, Point, Edit>, "drags" | "sweep"> {
   const { module, play, onEdges, squares, origin, geometry } = base;
   // A drag that claims a part is the board's own arm, beside the verbs'
   // clicks; it is no sweep.
@@ -435,7 +434,7 @@ function dragVerbs<C extends Clues<C>, D extends Tiled>(
             buttons: ["primary"] as const,
             // From an edge beside a square holding a line, as the drag that
             // opens there, to edges.
-            reaches: (b: FillBoard<C>, first: Point, next: Point) =>
+            reaches: (b: FillBoard, first: Point, next: Point) =>
               markedAt(squares, b, next) < 0 &&
               squaresOfEdge(first).some(({ x, y }) => {
                 const c = y * b.w + x;
@@ -445,7 +444,7 @@ function dragVerbs<C extends Clues<C>, D extends Tiled>(
           }),
       // A sweep from an edge beside no value held alone takes none that is
       // beside one, which would empty it.
-      holds: (b: FillBoard<C>, t: Point) => {
+      holds: (b: FillBoard, t: Point) => {
         const s = markedAt(squares, b, t);
         if (s >= 0) return `square ${b.squares?.[s]}`;
         const e = elementAt(base, b, t);
@@ -453,17 +452,17 @@ function dragVerbs<C extends Clues<C>, D extends Tiled>(
       },
       ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
       ...(squares === undefined
-        ? edgeReach<FillBoard<C>, D>(origin)
-        : squareSweepReach(edgeReach<FillBoard<C>, D>(origin), geometry)),
+        ? edgeReach<FillBoard, D>(origin)
+        : squareSweepReach(edgeReach<FillBoard, D>(origin), geometry)),
     },
     ...(aimed === null ? {} : { drags: aimDragSays(aimed, mirrored) }),
   };
 }
 
 /** The edit releasing the live drag where it is now would make. */
-function pendingEdit<C extends Clues<C>, D extends Tiled>(
-  cx: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function pendingEdit<D extends Tiled>(
+  cx: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
 ): Edit | null {
   const { claim, aim, marking, opens, axes } = cx;
@@ -484,9 +483,9 @@ function pendingEdit<C extends Clues<C>, D extends Tiled>(
 /** A left drag where squares are opened: the square opened where the button
  * is let go. A drag from an empty square opens no square around an opened
  * one, nor does a drag from an opened one open an empty square. */
-function openEdit<C, D>(
-  targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit>,
-  b: FillBoard<C>,
+function openEdit<D>(
+  targetVerbs: TargetVerbs<FillBoard, FillUi, D, Point, Edit>,
+  b: FillBoard,
   ui: FillUi,
   drag: GridDrag,
   opens: number,
@@ -499,9 +498,9 @@ function openEdit<C, D>(
 }
 
 /** A press or drag of a button whose verb places values. */
-function sweptEdit<C extends Clues<C>, D extends Tiled>(
-  { targetVerbs, play }: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function sweptEdit<D extends Tiled>(
+  { targetVerbs, play }: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
   drag: GridDrag,
 ): Edit | null {
@@ -523,7 +522,7 @@ function sweptEdit<C extends Clues<C>, D extends Tiled>(
 
 /** The cells from a straight drag's start to its end, which share a row or a
  * column. */
-function lineCells<C>(b: FillBoard<C>, { sx, sy, ex, ey }: GridDrag): number[] {
+function lineCells(b: FillBoard, { sx, sy, ex, ey }: GridDrag): number[] {
   const cells: number[] = [];
   for (let y = Math.min(sy, ey); y <= Math.max(sy, ey); y++)
     for (let x = Math.min(sx, ex); x <= Math.max(sx, ex); x++) cells.push(y * b.w + x);
@@ -533,8 +532,8 @@ function lineCells<C>(b: FillBoard<C>, { sx, sy, ex, ey }: GridDrag): number[] {
 /** A drag of either button where the values are lines: the line along the
  * drag's row or column through each cell it passes, or, where the cell it
  * began in already holds that line, each cell it passes emptied. */
-function alongEdit<C>(
-  b: FillBoard<C>,
+function alongEdit(
+  b: FillBoard,
   { sx, sy, ex, ey }: GridDrag,
   by: { row: number; column: number },
 ): Edit | null {
@@ -551,9 +550,9 @@ function alongEdit<C>(
 
 /** Every cell the pointer passed from `from` to `to`, sampled a few pixels
  * apart, added to a free drag's path. */
-function follow<C, D>(
-  geometry: Geometry<C, D>,
-  b: FillBoard<C>,
+function follow<D>(
+  geometry: Geometry<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   from: Point,
@@ -575,9 +574,9 @@ function follow<C, D>(
 /** The drag: a press at `p` starts it, it keeps to one row or column where
  * `play` says it is straight and follows the pointer otherwise, and its
  * release makes the edit it previewed. */
-function dragArm<C extends Clues<C>, D extends Tiled>(
-  cx: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function dragArm<D extends Tiled>(
+  cx: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   drag: GridDrag,
@@ -626,12 +625,7 @@ function dragArm<C extends Clues<C>, D extends Tiled>(
 
 /** `L` arms a link at the cursor, and the next arrow draws it to the neighbor
  * that way, or parts the two, taking the cursor along. */
-function linkKey<C>(
-  play: ButtonPlay,
-  b: FillBoard<C>,
-  ui: FillUi,
-  button: number,
-): Arm {
+function linkKey(play: ButtonPlay, b: FillBoard, ui: FillUi, button: number): Arm {
   if (play.links === undefined) return PASS;
   const isL = KEY_L.includes(button);
   if (ui.linkArmed) {
@@ -665,9 +659,9 @@ function linkKey<C>(
  * with the secondary value: Shift the open ones, Ctrl the primary ones as
  * well; or, where the values are lines, by the way it moves. A bare arrow
  * only moves the cursor. */
-function strokeKey<C extends Clues<C>, D extends Tiled>(
-  { geometry, sheared, axes, play }: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function strokeKey<D extends Tiled>(
+  { geometry, sheared, axes, play }: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
   raw: number,
 ): Edit | UiUpdate | null {
@@ -703,9 +697,9 @@ function movesCursor(sheared: boolean, raw: number): boolean {
 }
 
 /** A button on an answer on the edges. */
-function onEdge<C extends Clues<C>, D extends Tiled>(
-  cx: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function onEdge<D extends Tiled>(
+  cx: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,
@@ -714,7 +708,7 @@ function onEdge<C extends Clues<C>, D extends Tiled>(
   const { play } = cx;
   if (play.picks !== undefined) {
     const border = cx.origin(ds.tileSize, b);
-    const kind = play.picks as keyof C;
+    const kind = play.picks;
     const picked = pickArm(b, kind, ui, { ts: ds.tileSize, border }, p, raw);
     if (picked !== "pass") return picked;
   }
@@ -726,11 +720,11 @@ function onEdge<C extends Clues<C>, D extends Tiled>(
 }
 
 /** The board as the live drag would leave it, for the renderer. */
-function previewedOf<C extends Clues<C>, D extends Tiled>(
-  cx: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function previewedOf<D extends Tiled>(
+  cx: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
-): FillBoard<C> {
+): FillBoard {
   const { opens } = cx;
   const edit = pendingEdit(cx, b, ui);
   if (edit === null) return b;
@@ -745,9 +739,9 @@ function previewedOf<C extends Clues<C>, D extends Tiled>(
 }
 
 /** What a press or a key on board `b` makes. */
-function interpreted<C extends Clues<C>, D extends Tiled>(
-  cx: ButtonsCx<C, D>,
-  b: FillBoard<C>,
+function interpreted<D extends Tiled>(
+  cx: ButtonsCx<D>,
+  b: FillBoard,
   ui: FillUi,
   ds: D,
   p: Point,

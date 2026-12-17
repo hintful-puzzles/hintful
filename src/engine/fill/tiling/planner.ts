@@ -102,10 +102,10 @@ export class Planner {
   private readonly notes: Notes;
 
   constructor(
-    private readonly module: WalkedModule<unknown>,
+    private readonly module: WalkedModule,
     private readonly walk: TilingWalk,
     private readonly speak: Speak,
-    board: FillBoard<unknown>,
+    board: FillBoard,
     private readonly clueAt: (face: number) => number,
   ) {
     this.notes = new Notes(board, board.values.length);

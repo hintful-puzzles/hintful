@@ -14,7 +14,7 @@ import {
 } from "../../../render/piece.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
 import { answerOf } from "../../answer.ts";
-import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
+import { type FillBoard, spaceOf } from "../../board.ts";
 import { tallyPlaced } from "../../tally-display.ts";
 import type { FillSetup } from "../setup.ts";
 import { DIRS, ERR_AT, FIXED, JOIN_SHIFT, SHAPE_OPEN } from "../tile-word.ts";
@@ -25,10 +25,7 @@ import type { TileFrame } from "./layer.ts";
  * (`play.whole`) the part's other square, once it holds a piece too. A run
  * of three stays apart. A piece that runs (`Painter.runs`) joins its line
  * as {@link runJoins} reads it. */
-export function joinsOf<C extends Clues<C>>(
-  cx: FillSetup<C>,
-  b: FillBoard<C>,
-): Int16Array {
+export function joinsOf(cx: FillSetup, b: FillBoard): Int16Array {
   const { module, tallied } = cx;
   const { byValue } = cx.pal;
   const out = new Int16Array(b.values.length);
@@ -38,8 +35,7 @@ export function joinsOf<C extends Clues<C>>(
   if (!keys.some(joins) && !keys.some(runs)) return out;
   const sp = spaceOf(module, b);
   const part = module.play?.whole?.part;
-  const whole =
-    part === undefined ? null : (b.dealt[part as keyof C] as unknown as Partition);
+  const whole = part === undefined ? null : (b.dealt[part] as unknown as Partition);
   const alike = (c: number) => sp.adj4[c].filter((d) => b.values[d] === b.values[c]);
   // An answer the desc holds is the player's to find, and drawn from never.
   const answer =
@@ -82,8 +78,8 @@ export function joinsOf<C extends Clues<C>>(
  * where it is alike on both sides of a line, and ends where it is shut on
  * one side and alike on the other.
  */
-function runJoins<C>(
-  b: FillBoard<C>,
+function runJoins(
+  b: FillBoard,
   answer: Int16Array | null,
   c: number,
   openShut: boolean,
@@ -126,8 +122,8 @@ function runJoins<C>(
  * `anim`, the value it grows from or shrinks into, and how far it has got,
  * 0 to 1. A piece taken away shrinks into its cell; one placed grows alone,
  * since two pieces in one cell read as neither. */
-export function paintPiece<C extends Clues<C>>(
-  cx: FillSetup<C>,
+export function paintPiece(
+  cx: FillSetup,
   frame: TileFrame,
   anim: { readonly from: number; readonly frac: number } | null,
 ): void {

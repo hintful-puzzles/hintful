@@ -4,7 +4,7 @@
  * what a player calls each.
  */
 
-import { type Clues, type FillBoard, listOf } from "./board.ts";
+import { type FillBoard, listOf } from "./board.ts";
 import type { FillDeal } from "./game-id.ts";
 import type { NumbersSegment } from "./segments/numbers.ts";
 
@@ -30,8 +30,8 @@ export interface Exit {
 
 /** Board `b`'s exits in the order a player letters them, from A: the rows'
  * by row, then the columns' by column. */
-export function exitsOn<C extends Clues<C>>(ends: Ends, b: FillBoard<C>): Exit[] {
-  const list = listOf(b.dealt, ends.kind as keyof C);
+export function exitsOn(ends: Ends, b: FillBoard): Exit[] {
+  const list = listOf(b.dealt, ends.kind);
   const out = [...list.at].map((cell, k) => ({ cell, side: SIDE_OF_STEP[list.v[k]] }));
   const column = (e: Exit): number => (e.side % 2 === 0 ? 1 : 0);
   return out.sort(

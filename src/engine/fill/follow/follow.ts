@@ -28,14 +28,14 @@ export interface Chains {
   target(c: number, d: number): number;
 }
 
-export function chainsOf<C>(module: FillModule<C>, board: FillBoard<C>): Chains {
+export function chainsOf(module: FillModule, board: FillBoard): Chains {
   const { follow } = module.play ?? {};
   const { toOf } = module;
   if (follow === undefined || toOf === undefined)
     throw new Error("follow: the board links no chains");
   const sp = spaceOf(module, board);
   const n = board.values.length;
-  const listOf = (kind: string) => board.dealt[kind as keyof C] as ClueList;
+  const listOf = (kind: string) => board.dealt[kind] as ClueList;
   const given = Int32Array.from(
     { length: n },
     (_, c) => listOf(follow.number).valueAt[c],
@@ -195,11 +195,11 @@ function numbersOfChains(chains: Chains, before: Int32Array): Int32Array {
  * number's where its value can name it, and any other link into that square
  * is taken off.
  */
-export function settleFollow<C>(
-  module: FillModule<C>,
-  before: FillBoard<C>,
-  after: FillBoard<C>,
-): FillBoard<C> {
+export function settleFollow(
+  module: FillModule,
+  before: FillBoard,
+  after: FillBoard,
+): FillBoard {
   const n = after.values.length;
   const chains = chainsOf(module, after);
   const num = numbersOfChains(chains, before.chain ?? new Int32Array(n));

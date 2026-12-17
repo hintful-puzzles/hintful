@@ -21,7 +21,8 @@ import {
   status,
 } from "./answer.ts";
 import { readingOf } from "./answer-reading.ts";
-import { type Clues, type FillBoard, notesDealtFull, writesRows } from "./board.ts";
+import type { ClueKind } from "./board.ts";
+import { type FillBoard, notesDealtFull, writesRows } from "./board.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
 import { fillChanged } from "./changed.ts";
 import type { DealtFillModule } from "./deal/context.ts";
@@ -58,22 +59,22 @@ import { rowsOf } from "./row-probe.ts";
 import { textOf } from "./text-copy.ts";
 
 /** What a game born from its description's compiled module holds. */
-export interface BornModule<C>
-  extends FillHintModule<C>,
-    CandidateFillModule<C>,
-    DealtFillModule<C> {
+export interface BornModule
+  extends FillHintModule,
+    CandidateFillModule,
+    DealtFillModule {
   readonly play: FillPlay;
-  readonly deriveClues: DealtFillModule<C>["deriveClues"];
-  readonly lineClues: readonly (keyof C)[];
-  readonly lineLists?: readonly (keyof C)[];
-  readonly slotClues?: readonly (keyof C)[];
-  readonly valueMargins?: readonly (keyof C)[];
+  readonly deriveClues: DealtFillModule["deriveClues"];
+  readonly lineClues: readonly ClueKind[];
+  readonly lineLists?: readonly ClueKind[];
+  readonly slotClues?: readonly ClueKind[];
+  readonly valueMargins?: readonly ClueKind[];
   /** The clue kinds whose number is one of the answer's values, drawn and
    * printed as its glyph (a clue's `glyph`). */
-  readonly glyphClues?: readonly (keyof C)[];
+  readonly glyphClues?: readonly ClueKind[];
   readonly labels?: FillLabels;
   readonly deal: FillDeal;
-  readonly clueMax: ClueMax<C>;
+  readonly clueMax: ClueMax;
   readonly boards: readonly Board[];
   /** The preset menu beside its grid of `boards`. */
   readonly menu?: FillMenu;
@@ -96,9 +97,9 @@ export interface BornModule<C>
   readonly hintMarks: Readonly<Partial<Record<MarkRole, string>>>;
 }
 
-export type FillGame<C> = Game<
+export type FillGame = Game<
   FillParams,
-  FillBoard<C>,
+  FillBoard,
   FillMove,
   FillUi,
   FillDrawState,
@@ -109,12 +110,8 @@ export type FillGame<C> = Game<
 
 /** The board's mode, built, with what it is built against: how it is drawn,
  * the ladder's hint, and the rows drawn above the grid where it has them. */
-function builtBoard<C extends Clues<C> & object>(
-  id: string,
-  module: BornModule<C>,
-  reading: AnswerReading<C>,
-) {
-  const look: FillLook<C> = {
+function builtBoard(id: string, module: BornModule, reading: AnswerReading) {
+  const look: FillLook = {
     play: module.play,
     lineClues: module.lineClues,
     ...(module.lineLists === undefined ? {} : { lineLists: module.lineLists }),
@@ -136,8 +133,8 @@ function builtBoard<C extends Clues<C> & object>(
       : opensCells(module.probed)
         ? digHint(module, module.deal, walk.hint)
         : probedHint(module, walk.hint);
-  let rowDrawn: RowRender<C> | null = null;
-  const board = modeOf(module).build<C>({
+  let rowDrawn: RowRender | null = null;
+  const board = modeOf(module).build({
     id,
     module,
     look,
@@ -150,25 +147,25 @@ function builtBoard<C extends Clues<C> & object>(
     },
   });
   // Read back through a function: the assignment above is in a closure.
-  const drawn = (): RowRender<C> | null => rowDrawn;
+  const drawn = (): RowRender | null => rowDrawn;
   return { board, rows, rowDrawn: drawn(), hint, rulesOut: walk.rulesOut };
 }
 
 /** What a change of board does to the `Ui`, and what the app is told of the
  * input, the mode's and a row's together. */
-function changeAndInput<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  reading: AnswerReading<C>,
-  board: ModeBoard<C>,
-  rows: ReturnType<typeof rowsOf<C>>,
-  rowed: ReturnType<typeof rowPlay<C>> | null,
+function changeAndInput(
+  module: BornModule,
+  reading: AnswerReading,
+  board: ModeBoard,
+  rows: ReturnType<typeof rowsOf>,
+  rowed: ReturnType<typeof rowPlay> | null,
 ) {
   const changed =
     board.changedState === undefined
       ? fillChanged(module, module.play, reading, board.changed ?? null)
       : { changedState: board.changedState };
-  const kindInput: GameInput<FillParams, FillBoard<C>, FillUi, FillDrawState> = board
-    .inputs.input ?? {};
+  const kindInput: GameInput<FillParams, FillBoard, FillUi, FillDrawState> =
+    board.inputs.input ?? {};
   const keypad = kindInput.requestKeys;
   const rowHooks =
     rowed === null || keypad === undefined
@@ -192,9 +189,7 @@ function changeAndInput<C extends Clues<C> & object>(
   };
 }
 
-function mistakesOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-): NonNullable<FillGame<C>["mistakes"]> {
+function mistakesOf(module: BornModule): NonNullable<FillGame["mistakes"]> {
   return {
     find: (b) => findMistakes(module, b),
     clear: (b, mistakes) =>
@@ -204,12 +199,12 @@ function mistakesOf<C extends Clues<C> & object>(
 
 /** The hint the game gives: `walk`, with the game's marks and the gesture that
  * makes each step on its board. */
-function hintOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  board: ModeBoard<C>,
-  rowed: ReturnType<typeof rowPlay<C>> | null,
-  walk: Omit<NonNullable<FillGame<C>["hint"]>, "marks" | "play">,
-): NonNullable<FillGame<C>["hint"]> {
+function hintOf(
+  module: BornModule,
+  board: ModeBoard,
+  rowed: ReturnType<typeof rowPlay> | null,
+  walk: Omit<NonNullable<FillGame["hint"]>, "marks" | "play">,
+): NonNullable<FillGame["hint"]> {
   return {
     ...walk,
     marks: { roles: module.hintMarks },
@@ -225,7 +220,7 @@ function hintOf<C extends Clues<C> & object>(
 }
 
 /** What a fill game's parts are assembled from, built once. */
-function partsOf<C extends Clues<C> & object>(id: string, module: BornModule<C>) {
+function partsOf(id: string, module: BornModule) {
   const reading = readingOf(module);
   const { board, rows, rowDrawn, hint, rulesOut } = builtBoard(id, module, reading);
   const along = board.along ?? null;
@@ -253,34 +248,34 @@ function partsOf<C extends Clues<C> & object>(id: string, module: BornModule<C>)
   };
 }
 
-type Parts<C extends Clues<C> & object> = ReturnType<typeof partsOf<C>>;
+type Parts = ReturnType<typeof partsOf>;
 
 /** The hooks that read and change the answer. */
-function answerHooks<C extends Clues<C> & object>(
+function answerHooks(
   id: string,
-  module: BornModule<C>,
-  { reading, board, unmarked }: Parts<C>,
+  module: BornModule,
+  { reading, board, unmarked }: Parts,
 ) {
   const newState = newStateOf(module);
   const revealer = {
     revealOne:
       board.revealOne ??
-      ((b: FillBoard<C>, solved: FillBoard<C>) => revealOne(module, b, solved)),
+      ((b: FillBoard, solved: FillBoard) => revealOne(module, b, solved)),
   };
   const loaded = loadCheck(module, newState, revealer);
   return {
     newState,
     held: loaded.held,
     hooks: {
-      executeMove: (b: FillBoard<C>, m: FillMove) =>
+      executeMove: (b: FillBoard, m: FillMove) =>
         applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
       // Notes dealt full are never unnoted, and either strike a placed value as
       // it is placed or see none placed, so Mark-all would find nothing to do.
       ...(module.play.notes !== true || notesDealtFull(module)
         ? {}
-        : { markAll: (b: FillBoard<C>) => markAll(module, b) }),
-      status: (b: FillBoard<C>) => status(module, reading, b),
-      solve: (orig: FillBoard<C>, curr: FillBoard<C>, aux?: string) =>
+        : { markAll: (b: FillBoard) => markAll(module, b) }),
+      status: (b: FillBoard) => status(module, reading, b),
+      solve: (orig: FillBoard, curr: FillBoard, aux?: string) =>
         solve(module, orig, curr, aux),
       ...(unmarked ? {} : { mistakes: mistakesOf(module) }),
       // A board of rows places no value, so has none to reveal.
@@ -293,9 +288,9 @@ function answerHooks<C extends Clues<C> & object>(
 }
 
 /** The hooks that draw the board and say things beside it. */
-function shownHooks<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  { board, rowed, probing, along, rulesOut, walk }: Parts<C>,
+function shownHooks(
+  module: BornModule,
+  { board, rowed, probing, along, rulesOut, walk }: Parts,
 ) {
   const { render } = board;
   const numbered = module.numbers ?? [];
@@ -319,10 +314,7 @@ function shownHooks<C extends Clues<C> & object>(
   };
 }
 
-export function fillGame<C extends Clues<C> & object>(
-  id: string,
-  module: BornModule<C>,
-): FillGame<C> {
+export function fillGame(id: string, module: BornModule): FillGame {
   const { defaultParams, params, menu } = fillPresets(module);
   const rules = rulesOf(module);
   const parts = partsOf(id, module);

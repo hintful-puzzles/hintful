@@ -68,13 +68,13 @@ function thin(
   }
 }
 
-export function dealThinned<C extends Clues<C>>(
-  cx: DealContext<C>,
+export function dealThinned(
+  cx: DealContext,
   sample: ThinnedSample,
-  draw: Draw<C>,
+  draw: Draw,
 ): { desc: string; aux: string } {
   const { module, deal, p, sp, rs, finishes, board } = cx;
-  const derive = (g: Int16Array): C => module.deriveClues(g, sp, {}, cx.given);
+  const derive = (g: Int16Array): Clues => module.deriveClues(g, sp, {}, cx.given);
   const dealtAs = (g: Int16Array) => ({
     desc: encodeDesc(module, deal, sp, derive(g)),
     aux: encodeAnswer(g),
