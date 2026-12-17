@@ -395,21 +395,6 @@ makes and not one its family has already answered.
 - **THEN** the firing becomes one leg per cell, in the order the cells first
   appear in it
 
-### Requirement: The shared track and refresh read a game's move dialect
-
-The engine SHALL provide generic `keepCandidateHintTrack` and
-`refreshCandidateHintStep` over the shared pencil-move shape (`set`,
-`pencilAll`, `pencilStrike`, `pencilAdd`), read through a game's move dialect,
-and over `CandidateHighlights`.
-
-#### Scenario: A move the dialect does not read is off the plan
-
-- **WHEN** a game whose moves carry a cell list passes its dialect, and the
-  player fills several cells with one move
-- **THEN** the dialect reads that move as none of the shared shapes and the
-  verdict is `off`, and a step the helper shrinks has its move rebuilt in the
-  game's own shape
-
 ### Requirement: A candidate step is completed by the move that makes it whole
 
 `keepCandidateHintTrack` SHALL answer `completed` to the move that makes the
@@ -1121,3 +1106,17 @@ no hint step is of it. The solver's ladder SHALL still run it.
 - **WHEN** Crossing's hint rungs are listed
 - **THEN** `misread` and `twice` are not among them, and its other five
   techniques are
+
+### Requirement: The shared track and refresh read a fill board's moves
+
+The engine SHALL provide `keepCandidateHintTrack` and
+`refreshCandidateHintStep` over a fill board's moves and
+`CandidateHighlights`: the note-taking cell's moves (`set`, `pencilAll`,
+`pencilStrike`, `pencilAdd`), and an edit that only places values as several
+values placed at once.
+
+#### Scenario: A move that is neither is off the plan
+
+- **WHEN** a plan's step is a strike and the player makes a move that is none
+  of the note-taking cell's
+- **THEN** the verdict is `off`

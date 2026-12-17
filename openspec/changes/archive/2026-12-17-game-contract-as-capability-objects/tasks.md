@@ -33,4 +33,4 @@ question: none.
 
 ## 4. Close
 
-- [ ] 4.1 `npm run test:hint-sweeps`. Archive.
+- [x] 4.1 `npm run test:hint-sweeps`. Archive.

@@ -1215,10 +1215,7 @@ rather than restate it. A title that names no difficulty is permitted.
 
 ### Requirement: An untiered game says whether deduction finishes a board
 
-Every game without a difficulty contract SHALL implement `finishesByDeduction`,
-and `registerGame` SHALL throw for one that does not. A description of such a
-game SHALL load exactly when `finishesByDeduction` answers yes for the board's
-opening state, and SHALL otherwise be refused with `DESC_NOT_DEDUCIBLE`.
+A game's deal SHALL be held to its solver through exactly one of two arms of a union in its type: a difficulty contract, or `finishesByDeduction`. A description of a game with the second SHALL load exactly when `finishesByDeduction` answers yes for the board's opening state, and SHALL otherwise be refused with `DESC_NOT_DEDUCIBLE`.
 
 #### Scenario: An untiered game's board that needs a guess
 
@@ -1233,21 +1230,19 @@ opening state, and SHALL otherwise be refused with `DESC_NOT_DEDUCIBLE`.
 
 #### Scenario: A game that does not answer
 
-- **WHEN** a game with no difficulty contract and no `finishesByDeduction` is
-  registered
-- **THEN** `registerGame` throws, naming the game
+- **WHEN** a builder writes a game with neither a difficulty contract nor
+  `finishesByDeduction`
+- **THEN** it does not type-check
 
 ### Requirement: A tiered game does not answer a second time
 
-A game with a difficulty contract SHALL NOT implement `finishesByDeduction`,
-and `registerGame` SHALL throw for one that does: its boards are held to its
-tiers, and nothing would read the second answer.
+A game with a difficulty contract SHALL NOT carry `finishesByDeduction`, which its type SHALL make impossible: its boards are held to its tiers, and nothing would read the second answer.
 
 #### Scenario: A tiered game with both
 
-- **WHEN** a game with a difficulty contract and a `finishesByDeduction` is
-  registered
-- **THEN** `registerGame` throws, naming the game
+- **WHEN** a builder writes a game with a difficulty contract and a
+  `finishesByDeduction`
+- **THEN** it does not type-check
 
 ### Requirement: An untiered game's answer is held to what the game is
 

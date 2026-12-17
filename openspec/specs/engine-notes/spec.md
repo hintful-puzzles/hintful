@@ -286,8 +286,7 @@ clear strikes nothing. Which regions is the game's to state.
 #### Scenario: A hint's placement
 
 - **WHEN** a candidate hint plans a placement while auto-pencil is on
-- **THEN** the planned move carries the preference as the player's own would,
-  through the dialect's `place`
+- **THEN** the planned move carries the preference as the player's own would
 
 ### Requirement: An unoffered pencil preference is read from its absence
 
@@ -603,22 +602,6 @@ does goes on to teach strikes on notes the player's board never had.
   hold (its board edges or its region sizes bound them) runs a hint plan
 - **THEN** the plan's populate step fills each cell with exactly that cell's set,
   and the plan never offers a strike on a note outside it
-
-### Requirement: A move dialect writes the fill-all as well as reading it
-
-`CandidateMoveAdapter` SHALL be able to build a game's fill-all move, defaulting
-to the canonical `{ type: "pencilAll" }`. Every shared helper that emits a
-fill-all, which are the lazy populate, the adaptive Mark-all press and the
-plan's default setup, SHALL build it through the dialect rather than spelling
-the canonical shape itself. A game SHALL NOT rename its move discriminator to
-suit the engine, because the save format replays the move log.
-
-#### Scenario: A game whose moves are keyed differently is emitted correctly
-
-- **WHEN** a candidate-elimination game whose `Move` union is keyed by something
-  other than `type` runs a hint plan or answers the Mark-all press
-- **THEN** the fill-all move emitted is the game's own, and its `executeMove`
-  applies it
 
 ### Requirement: The note-taking cell's highlight has one picture, drawn by the engine
 
