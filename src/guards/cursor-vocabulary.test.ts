@@ -29,6 +29,9 @@
 
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { partsUi } from "../engine/fill/parts/ui.ts";
+import type { FillUi } from "../engine/fill/play.ts";
+import { tilingUi } from "../engine/fill/tiling/ui.ts";
 import { CURSOR_RIGHT, newCursor } from "../engine/input/pointer.ts";
 import { randomNew } from "../engine/random/index.ts";
 import type { AnyGame } from "../engine/testing/enrollment.ts";
@@ -58,6 +61,20 @@ function isCursorShaped(v: unknown): boolean {
   return (
     keys.length === CURSOR_KEYS.length && keys.every((k, i) => k === CURSOR_KEYS[i])
   );
+}
+
+/** What an arrow may move in place of `cursor`'s coordinates: the fill
+ * engine's slot of a square on a board of features (`FillUi.slot`), the square
+ * a board of parts walks (its cursor names a part, which the square may stay
+ * in), and the dot a tiling's walks (its `cursor` only says it is shown). The
+ * last two are read through their modes' own slots. */
+function walkedBy(ui: Record<string, unknown>): string {
+  const fill = ui as unknown as FillUi;
+  return JSON.stringify([
+    ui["slot"],
+    "parts" in ui ? partsUi.of(fill).square : null,
+    "tiling" in ui ? tilingUi.of(fill).dotCursor.dot : null,
+  ]);
 }
 
 /** A fresh `Ui` per game, built through the game's own `newUi`. */
@@ -123,23 +140,11 @@ describe("one keyboard-cursor vocabulary", () => {
 
       const before = { ...c };
       expect(before.visible, `${id} starts with a hidden cursor`).toBe(false);
-      // A board of features' cursor rests on a slot of its square, the fill
-      // engine's `FillUi.slot`, and the arrows move it slot to slot; a board
-      // of parts' cursor names a part, and the arrows move its square
-      // (`FillUi.square`), which may stay in the part; a tiling's walks the
-      // dots (`FillUi.dotCursor`), and only `cursor` says it is shown.
-      const dotCursor = ui["dotCursor"] as { dot: number } | undefined;
-      const dotBefore = dotCursor?.dot;
-      const slotBefore = ui["slot"];
-      const squareBefore = JSON.stringify(ui["square"]);
+      const walkedBefore = walkedBy(ui);
       game.interpretMove(state, ui, ds, { x: 0, y: 0 }, CURSOR_RIGHT);
       checked++;
       const moved =
-        c.x !== before.x ||
-        c.y !== before.y ||
-        ui["slot"] !== slotBefore ||
-        dotCursor?.dot !== dotBefore ||
-        JSON.stringify(ui["square"]) !== squareBefore;
+        c.x !== before.x || c.y !== before.y || walkedBy(ui) !== walkedBefore;
       if (!moved) {
         stalled.push(
           `${id}: one arrow press revealed the cursor without moving it ` +
