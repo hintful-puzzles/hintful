@@ -1,20 +1,24 @@
 #!/usr/bin/env node
 /**
- * A function a change writes scores at most `NEW_CAP` in cognitive
- * complexity, and one it edits scores no more than it did: the tree-wide cap
- * in `biome.json` holds the rest (`build-pipeline` "A complexity ceiling is
- * set from the tree's own distribution").
+ * A function a change writes scores at most 25 in cognitive complexity and
+ * runs at most 40 lines, and one it edits is no worse than it was on either
+ * count: the tree-wide caps in `biome.json` hold the rest (`build-pipeline`
+ * "A change's own functions are held under the ceiling" and "A change's own
+ * functions are held to 40 lines").
  *
- * A function is known across the two versions by its header, the line Biome
- * reports it at, read over every changed file, so a function moved between
- * files keeps its score and a renamed one is a new one. Each scores at most
- * the larger of `NEW_CAP` and the highest its header scored at the base.
+ * A function is known across the two versions by the line Biome reports it
+ * at: by its name where that line declares one, so a changed signature is the
+ * same function, and by the whole line otherwise. It is read over every
+ * changed file, so a function moved between files keeps its measures and a
+ * renamed one is a new one.
  *
  * Biome lints a file on disk only (`--stdin-file-path` echoes the text), and a
  * config's globs resolve from the config's directory, so both versions are
- * copied under a scratch root beside a copy of the config at `NEW_CAP`. A run
- * lints a fixture of a known score with them, so a changed reporter cannot
- * read as a clean change.
+ * copied under a scratch root beside a copy of the config at the new-code
+ * caps. That config also says which files a rule is off in: Biome reports
+ * those as notices, and only errors are read. A run lints a fixture of a known
+ * measure for each rule with them, so a changed reporter cannot read as a
+ * clean change.
  *
  * Usage: `node scripts/checks/new-complexity.ts <changed paths…>`, against
  * `GATE_SINCE` when set, else `HEAD`. Exit 1 on any report.
@@ -31,28 +35,62 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-const NEW_CAP = 25;
-const RULE = "complexity/noExcessiveCognitiveComplexity";
+interface Measure {
+  /** The rule's name under `complexity` in `biome.json`. */
+  readonly rule: string;
+  /** The rule's option that holds its cap. */
+  readonly option: string;
+  readonly cap: number;
+  /** The measured value, in the rule's message. */
+  readonly message: RegExp;
+  readonly unit: string;
+  /** A file whose one function measures `fixtureValue`. */
+  readonly fixture: string;
+  readonly fixtureValue: number;
+}
+
+const functionOf = (lines: number, line: (i: number) => string): string =>
+  `export function fixture(a: number): number {\n  let n = 0;\n${Array.from(
+    { length: lines },
+    (_, i) => `  ${line(i)}\n`,
+  ).join("")}  return n;\n}\n`;
+
+const MEASURES: readonly Measure[] = [
+  {
+    rule: "noExcessiveCognitiveComplexity",
+    option: "maxAllowedComplexity",
+    cap: 25,
+    message: /complexity of (\d+) detected/,
+    unit: "complexity",
+    // Twenty-six conditions in a row, each costing one.
+    fixture: functionOf(26, (i) => `if (a > ${i}) n++;`),
+    fixtureValue: 26,
+  },
+  {
+    rule: "noExcessiveLinesPerFunction",
+    option: "maxLines",
+    cap: 40,
+    message: /too many lines \((\d+)\)/,
+    unit: "lines",
+    // Biome counts the body: these, the `let` and the `return`.
+    fixture: functionOf(48, (i) => `n += a + ${i};`),
+    fixtureValue: 50,
+  },
+];
+const fixturePath = (m: Measure): string => `new-code-fixture-${m.rule}.ts`;
 const CODE = /\.(?:ts|mts|cts|tsx|js|mjs|cjs|jsx)$/;
 /** Where the shape rules do not apply, or code is written by a tool. */
 const OUTSIDE = /^(?:openspec|src\/generated)\//;
-
-/** Twenty-six conditions in a row, each costing one. */
-const FIXTURE_SCORE = 26;
-const FIXTURE = `export function fixture(a: number): number {\n  let n = 0;\n${Array.from(
-  { length: FIXTURE_SCORE },
-  (_, i) => `  if (a > ${i}) n++;\n`,
-).join("")}  return n;\n}\n`;
-const FIXTURE_PATH = "work/new-complexity-fixture.ts";
 
 const base = process.env["GATE_SINCE"] || "HEAD";
 const files = process.argv.slice(2).filter((f) => CODE.test(f) && !OUTSIDE.test(f));
 
 interface Reading {
+  readonly measure: Measure;
   readonly side: "work" | "base";
   readonly path: string;
   readonly line: number;
-  readonly score: number;
+  readonly value: number;
 }
 
 /** The text of `path` at the base, or `null` where the base has no such file. */
@@ -64,7 +102,7 @@ function atBase(path: string): string | null {
   return shown.status === 0 ? shown.stdout : null;
 }
 
-/** Every function above `NEW_CAP` in the files under `root`. */
+/** Every function above a new-code cap in the files under `root`. */
 function readings(root: string): Reading[] {
   const biome = join(process.cwd(), "node_modules", ".bin", "biome");
   const run = spawnSync(
@@ -72,7 +110,7 @@ function readings(root: string): Reading[] {
     [
       "lint",
       `--config-path=${root}`,
-      `--only=${RULE}`,
+      ...MEASURES.map((m) => `--only=complexity/${m.rule}`),
       "--reporter=github",
       "--max-diagnostics=none",
       "work",
@@ -82,22 +120,37 @@ function readings(root: string): Reading[] {
   );
   const out: Reading[] = [];
   for (const m of `${run.stdout}${run.stderr}`.matchAll(
-    /^::error title=lint\/complexity\/noExcessiveCognitiveComplexity,file=(work|base)\/([^,]+),line=(\d+),.*complexity of (\d+) detected/gm,
-  ))
+    /^::error title=lint\/complexity\/(\w+),file=(work|base)\/([^,]+),line=(\d+),.*?::(.*)$/gm,
+  )) {
+    const measure = MEASURES.find((x) => x.rule === m[1]);
+    const value = measure?.message.exec(m[5])?.[1];
+    if (measure === undefined || value === undefined) continue;
     out.push({
-      side: m[1] === "work" ? "work" : "base",
-      path: m[2],
-      line: Number(m[3]),
-      score: Number(m[4]),
+      measure,
+      side: m[2] === "work" ? "work" : "base",
+      path: m[3],
+      line: Number(m[4]),
+      value: Number(value),
     });
+  }
   return out;
+}
+
+/** Which function a reading is of. An export is no part of it. */
+function key(r: Reading, texts: ReadonlyMap<string, string>): string {
+  const header = (
+    (texts.get(`${r.side}/${r.path}`) ?? "").split("\n")[r.line - 1]?.trim() ?? ""
+  ).replace(/^export (?:default )?/, "");
+  const named =
+    /^(?:async )?function\*? *(\w+)/.exec(header) ?? /^const (\w+)\b.*=/.exec(header);
+  return `${r.measure.rule} ${named?.[1] ?? header}`;
 }
 
 const root = mkdtempSync(join(tmpdir(), "new-complexity-"));
 try {
   const config = JSON.parse(readFileSync("biome.json", "utf8"));
-  config.linter.rules.complexity.noExcessiveCognitiveComplexity.options.maxAllowedComplexity =
-    NEW_CAP;
+  for (const m of MEASURES)
+    config.linter.rules.complexity[m.rule].options[m.option] = m.cap;
   config.vcs = { enabled: false };
   writeFileSync(join(root, "biome.json"), JSON.stringify(config));
 
@@ -113,47 +166,48 @@ try {
     const was = atBase(path);
     if (was !== null) put("base", path, was);
   }
-  put("work", FIXTURE_PATH.slice("work/".length), FIXTURE);
+  for (const m of MEASURES) put("work", fixturePath(m), m.fixture);
 
   const found = readings(root);
-  const fixture = found.find((r) => `${r.side}/${r.path}` === FIXTURE_PATH);
-  if (fixture?.score !== FIXTURE_SCORE) {
-    console.error(
-      `new-complexity: the fixture read ${fixture?.score ?? "nothing"}, not ${FIXTURE_SCORE}: Biome's report has changed shape`,
-    );
-    process.exit(1);
+  for (const m of MEASURES) {
+    const read =
+      found.find(
+        (r) => r.measure === m && r.side === "work" && r.path === fixturePath(m),
+      )?.value ?? null;
+    if (read !== m.fixtureValue) {
+      console.error(
+        `new-complexity: the ${m.unit} fixture read ${read ?? "nothing"}, not ${m.fixtureValue}: Biome's report has changed shape`,
+      );
+      process.exit(1);
+    }
   }
 
-  // A function moved to a module of its own is exported there: the export
-  // is no part of which function it is.
-  const header = (r: Reading): string =>
-    (
-      (texts.get(`${r.side}/${r.path}`) ?? "").split("\n")[r.line - 1]?.trim() ?? ""
-    ).replace(/^export (?:default )?/, "");
   const was = new Map<string, number>();
   for (const r of found)
     if (r.side === "base")
-      was.set(header(r), Math.max(was.get(header(r)) ?? 0, r.score));
+      was.set(key(r, texts), Math.max(was.get(key(r, texts)) ?? 0, r.value));
 
+  const fixtures = new Set(MEASURES.map(fixturePath));
   const reports: string[] = [];
   for (const r of found) {
-    if (r.side !== "work" || `work/${r.path}` === FIXTURE_PATH) continue;
-    const before = was.get(header(r)) ?? null;
-    if (r.score <= Math.max(NEW_CAP, before ?? 0)) continue;
+    if (r.side !== "work" || fixtures.has(r.path)) continue;
+    const before = was.get(key(r, texts)) ?? null;
+    if (r.value <= Math.max(r.measure.cap, before ?? 0)) continue;
+    const { unit, cap } = r.measure;
     reports.push(
       before === null
-        ? `  ${r.path}:${r.line}: ${r.score}, over ${NEW_CAP} for a function this change writes`
-        : `  ${r.path}:${r.line}: ${r.score}, above the ${before} it scored at ${base}`,
+        ? `  ${r.path}:${r.line}: ${unit} ${r.value}, over ${cap} for a function this change writes`
+        : `  ${r.path}:${r.line}: ${unit} ${r.value}, above the ${before} it had at ${base}`,
     );
   }
   if (reports.length > 0) {
     console.error(
-      `new-complexity: ${reports.length} function(s) a change writes above ${NEW_CAP} or grown:\n${reports.join("\n")}\n  Split it along a part it names (docs/testing.md § "Metrics and instruments").`,
+      `new-complexity: ${reports.length} function(s) a change writes over its caps or grows:\n${reports.join("\n")}\n  Split it along a part it names (docs/testing.md § "Metrics and instruments").`,
     );
     process.exit(1);
   }
   console.log(
-    `✓ new-complexity: ${files.length} changed code file(s) against ${base}, no function written above ${NEW_CAP} or grown.`,
+    `✓ new-complexity: ${files.length} changed code file(s) against ${base}, no function written over ${MEASURES.map((m) => `${m.unit} ${m.cap}`).join(" or ")}, and none grown past it.`,
   );
 } finally {
   rmSync(root, { recursive: true, force: true });

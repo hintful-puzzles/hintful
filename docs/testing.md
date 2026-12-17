@@ -1214,9 +1214,8 @@ top-level `metrics/` is for live instruments only.
    archived mockup's script is a record, never refactored. Complexity stops
    at 40 and length at 80; parameters go on to 6 (the `build-pipeline`
    spec). Under the caps, `scripts/checks/new-complexity.ts` holds a
-   function a change writes to 25 and one it edits to its own score; new
-   code is to be held to 40 lines the same way (task 2.8 of
-   `ratchet-cognitive-complexity`). A suppression states why
+   function a change writes to 25 and to 40 lines, and one it edits to its
+   own score and length. A suppression states why
    the shape is inherent, or names the open change that replaces the
    function; that change deletes it.
 2. **Confirm every finding against the config the project runs.** An isolated

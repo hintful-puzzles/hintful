@@ -334,8 +334,8 @@ else
   step npx biome ci .
 fi
 
-# A function the change writes is held to 25 and one it edits to its own score,
-# under the tree-wide cap above. Only a role with a change set has a base to
+# A function the change writes is held to the new-code caps on complexity and
+# length, and one it edits to its own measure, under the tree-wide caps above. Only a role with a change set has a base to
 # compare with; CI's whole-tree run holds the cap alone. ~1s.
 if [ -n "$changed" ]; then
   # shellcheck disable=SC2086 # newline-separated paths, no globs.

@@ -37,7 +37,7 @@ to their changes (design.md). Run `node scripts/feedback-probe.mjs
       excused no row. `markRoles` now counts a step's marks from its words.
 - [x] 2.7 Stop complexity at 40; hold new code to 25 (`new-complexity.ts`).
 - [ ] 2.5 Length and parameter caps reach 80 and 6.
-- [ ] 2.8 Hold new code to 40 lines and edited code to its own length:
+- [x] 2.8 Hold new code to 40 lines and edited code to its own length:
       extend `new-complexity.ts` to length.
 
 ## 3. Close

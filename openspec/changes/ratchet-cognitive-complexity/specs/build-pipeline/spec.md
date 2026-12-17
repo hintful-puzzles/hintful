@@ -37,7 +37,7 @@ The cognitive-complexity ceiling SHALL equal the highest unsuppressed score in t
 
 ### Requirement: A change's own functions are held under the ceiling
 
-A function a commit or push writes SHALL score at most 25 in cognitive complexity, and a function it edits SHALL score no more than it did at the base. A function is known across the two versions by its header line, so one moved between files keeps its score and a renamed one is new. A gate step holds this over the change's files; CI's whole-tree run holds the ceiling alone.
+A function a commit or push writes SHALL score at most 25 in cognitive complexity, and a function it edits SHALL score no more than it did at the base. A function is known across the two versions by its name, or by its header line where that declares none, so one moved between files keeps its score and a renamed one is new. A gate step holds this over the change's files; CI's whole-tree run holds the ceiling alone.
 
 #### Scenario: a commit writes a function above 25
 
