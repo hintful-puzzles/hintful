@@ -321,6 +321,15 @@ function scan(files: Record<string, string>): Scan {
     visit(f.sf);
   }
 
+  /** Whether `n` is read off something other than `this` and not called: a
+   * field, and no function of this file however it is spelled
+   * (`this.game.deal?.held` is not the class's `deal`). */
+  const memberOfOther = (n: ts.Identifier): boolean =>
+    ts.isPropertyAccessExpression(n.parent) &&
+    n.parent.name === n &&
+    n.parent.expression.kind !== ts.SyntaxKind.ThisKeyword &&
+    !(ts.isCallExpression(n.parent.parent) && n.parent.parent.expression === n.parent);
+
   // The functions that draw, to a fixpoint: one that names an RNG, or names a
   // function that draws.
   const drawing = new Set<string>();
@@ -332,7 +341,8 @@ function scan(files: Record<string, string>): Scan {
       if (hit) return;
       if (ts.isIdentifier(n)) {
         const id = f.imports.get(n.text) ?? `${path}#${n.text}`;
-        if (f.rngNames.has(n.text) || drawing.has(id)) hit = true;
+        if (f.rngNames.has(n.text) || (!memberOfOther(n) && drawing.has(id)))
+          hit = true;
         return;
       }
       ts.forEachChild(n, visit);
