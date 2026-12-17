@@ -256,11 +256,6 @@ function lrTest(o: Orientation): { ref: number[]; side: number[] } | null {
   const top = (): ConflictPair | null => (S.length > 0 ? S[S.length - 1] : null);
   const conflicting = (i: Interval, b: number): boolean =>
     !isEmpty(i) && lowpt[i.high] > lowpt[b];
-  const lowest = (p: ConflictPair): number => {
-    if (isEmpty(p.left)) return lowpt[p.right.low];
-    if (isEmpty(p.right)) return lowpt[p.left.low];
-    return Math.min(lowpt[p.left.low], lowpt[p.right.low]);
-  };
   const swap = (p: ConflictPair): void => {
     const t = p.left;
     p.left = p.right;
@@ -297,39 +292,6 @@ function lrTest(o: Orientation): { ref: number[]; side: number[] } | null {
     return true;
   };
 
-  const removeBackLines = (e: number): void => {
-    const u = src[e];
-    while (S.length > 0 && lowest(top() as ConflictPair) === height[u]) {
-      const P = S.pop() as ConflictPair;
-      if (P.left.low !== NONE) side[P.left.low] = -1;
-    }
-    if (S.length > 0) {
-      const P = S.pop() as ConflictPair;
-      while (P.left.high !== NONE && dst[P.left.high] === u)
-        P.left.high = ref[P.left.high];
-      if (P.left.high === NONE && P.left.low !== NONE) {
-        ref[P.left.low] = P.right.low;
-        side[P.left.low] = -1;
-        P.left.low = NONE;
-      }
-      while (P.right.high !== NONE && dst[P.right.high] === u) {
-        P.right.high = ref[P.right.high];
-      }
-      if (P.right.high === NONE && P.right.low !== NONE) {
-        ref[P.right.low] = P.left.low;
-        side[P.right.low] = -1;
-        P.right.low = NONE;
-      }
-      S.push(P);
-    }
-    if (lowpt[e] < height[u]) {
-      const T = top() as ConflictPair;
-      const hl = T.left.high;
-      const hr = T.right.high;
-      ref[e] = hl !== NONE && (hr === NONE || lowpt[hl] > lowpt[hr]) ? hl : hr;
-    }
-  };
-
   const test = (v: number): boolean => {
     const e = parentLine[v];
     for (const ei of ordered[v]) {
@@ -346,11 +308,67 @@ function lrTest(o: Orientation): { ref: number[]; side: number[] } | null {
         else if (!addConstraints(ei, e)) return false;
       }
     }
-    if (e !== NONE) removeBackLines(e);
+    if (e !== NONE) removeBackLines(o, { S, ref, side }, e);
     return true;
   };
   for (const r of o.roots) if (!test(r)) return null;
   return { ref, side };
+}
+
+/** What the testing phase holds: the stack of conflict pairs, and each edge's
+ * side and the edge that side is relative to. */
+interface Sides {
+  readonly S: ConflictPair[];
+  readonly ref: number[];
+  readonly side: number[];
+}
+
+/** The lowest point a conflict pair's back edges return to. */
+function lowest(lowpt: readonly number[], p: ConflictPair): number {
+  if (isEmpty(p.left)) return lowpt[p.right.low];
+  if (isEmpty(p.right)) return lowpt[p.left.low];
+  return Math.min(lowpt[p.left.low], lowpt[p.right.low]);
+}
+
+/** Cut from one interval of a pair the back edges that end at `u`, `other`
+ * being the pair's other interval. */
+function trimInterval(
+  { dst }: Orientation,
+  { ref, side }: Sides,
+  u: number,
+  own: Interval,
+  other: Interval,
+): void {
+  while (own.high !== NONE && dst[own.high] === u) own.high = ref[own.high];
+  if (own.high === NONE && own.low !== NONE) {
+    ref[own.low] = other.low;
+    side[own.low] = -1;
+    own.low = NONE;
+  }
+}
+
+/** Take off the stack the back edges that end where tree edge `e` starts, and
+ * set the edge `e`'s side is relative to. */
+function removeBackLines(o: Orientation, t: Sides, e: number): void {
+  const { height, lowpt } = o;
+  const { S, ref, side } = t;
+  const u = o.src[e];
+  while (S.length > 0 && lowest(lowpt, S[S.length - 1]) === height[u]) {
+    const P = S.pop() as ConflictPair;
+    if (P.left.low !== NONE) side[P.left.low] = -1;
+  }
+  if (S.length > 0) {
+    const P = S.pop() as ConflictPair;
+    trimInterval(o, t, u, P.left, P.right);
+    trimInterval(o, t, u, P.right, P.left);
+    S.push(P);
+  }
+  if (lowpt[e] < height[u]) {
+    const T = S[S.length - 1];
+    const hl = T.left.high;
+    const hr = T.right.high;
+    ref[e] = hl !== NONE && (hr === NONE || lowpt[hl] > lowpt[hr]) ? hl : hr;
+  }
 }
 
 /** The embedding phase: each vertex's neighbors in clockwise order, from the
@@ -498,14 +516,10 @@ function triangulate(emb: Embedding): number[] {
 
 // --- 3. canonical ordering and the shift drawing ----------------------------
 
-/** A canonical ordering: each vertex with the contour neighbors it covers. */
-function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][] {
-  const n = emb.n;
-  const v1 = outer[0];
-  const v2 = outer[1];
-  const chords = new Array<number>(n).fill(0);
-  const marked = new Set<number>();
-  const ready = new Set(outer);
+/** The contour round the outer face: each vertex's neighbor along it, each
+ * way, leaving out the base edge between `outer`'s first two. */
+function contourOf(outer: readonly number[]) {
+  const [v1, v2] = outer;
   const ccwNbr = new Map<number, number>();
   const cwNbr = new Map<number, number>();
   let prev = v2;
@@ -519,6 +533,18 @@ function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][
     cwNbr.set(prev, outer[i]);
     prev = outer[i];
   }
+  return { ccwNbr, cwNbr };
+}
+
+/** A canonical ordering: each vertex with the contour neighbors it covers. */
+function canonicalOrdering(emb: Embedding, outer: number[]): [number, number[]][] {
+  const n = emb.n;
+  const v1 = outer[0];
+  const v2 = outer[1];
+  const chords = new Array<number>(n).fill(0);
+  const marked = new Set<number>();
+  const ready = new Set(outer);
+  const { ccwNbr, cwNbr } = contourOf(outer);
   const isOuterNbr = (x: number, y: number): boolean =>
     ccwNbr.get(x) === y || cwNbr.get(x) === y;
   const onOuter = (x: number): boolean => !marked.has(x) && (ccwNbr.has(x) || x === v1);

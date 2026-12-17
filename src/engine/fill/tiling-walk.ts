@@ -284,24 +284,9 @@ export function tilingWalk<C extends Clues<C>>(
   const { entries, ok } = marksOf(module, board);
   const m = fresh();
   const sp = spaceOf(module, board);
-  const n = board.values.length;
-  const relations = new Relations();
-  board.pairs?.forEach((relation, key) => {
-    relations.add({
-      edges: pairEnds(n, key),
-      opposite: relation === 2,
-    });
-  });
-  const cx: TilingCx = {
-    sp,
-    m,
-    isLine,
-    roles,
-    relations,
-    notes: new Map(),
-    chains: new Map(),
-    witnesses: new Map(),
-  };
+  const relations = notedRelations(board);
+  const maps = { notes: new Map(), chains: new Map(), witnesses: new Map() };
+  const cx: TilingCx = { sp, m, isLine, roles, relations, ...maps };
 
   const ahead = new Set(reasoning.ahead ?? []);
   const order: LadderEntry[] = [
@@ -358,18 +343,7 @@ export function tilingWalk<C extends Clues<C>>(
       const firing = fired++;
       judging?.took(walk.graph, first, got.entry.name, set.length > 0);
       if (set.length === 0) continue;
-      const said = saidOf(got);
-      return {
-        technique,
-        role: roleOf(cx, got),
-        said,
-        outline: outlineOf(said),
-        set,
-        firing,
-        before,
-        chain: cx.chains.get(got) ?? [],
-        witness: cx.witnesses.get(got)?.[0] ?? null,
-      };
+      return lineFiring(cx, got, { technique, set, firing, before });
     }
   };
 
@@ -379,6 +353,37 @@ export function tilingWalk<C extends Clues<C>>(
     space: sp,
     next,
     contradiction: () => contradiction,
+  };
+}
+
+/** The pairs the player has noted on `board`. */
+function notedRelations<C extends Clues<C>>(board: FillBoard<C>): Relations {
+  const n = board.values.length;
+  const relations = new Relations();
+  board.pairs?.forEach((relation, key) => {
+    relations.add({ edges: pairEnds(n, key), opposite: relation === 2 });
+  });
+  return relations;
+}
+
+/** Firing `got`, which drew lines, with what it said and cited. */
+function lineFiring(
+  cx: TilingCx,
+  got: Taken,
+  drew: Pick<TilingFiring, "technique" | "set" | "firing" | "before">,
+): TilingFiring {
+  const { technique, set, firing, before } = drew;
+  const said = saidOf(got);
+  return {
+    technique,
+    role: roleOf(cx, got),
+    said,
+    outline: outlineOf(said),
+    set,
+    firing,
+    before,
+    chain: cx.chains.get(got) ?? [],
+    witness: cx.witnesses.get(got)?.[0] ?? null,
   };
 }
 

@@ -797,29 +797,9 @@ function endgameFor(p: SlidePuzzle, depth: number, capacity: number): SlideEndga
   return cachedEndgame.endgame;
 }
 
-/**
- * The deep search: walk forward depth-first, and stop as soon as the board is
- * one the database can finish.
- *
- * Returns a shortest path of at most `forwardDepth + databaseDepth` moves, or
- * null. It holds one board and one path, whatever the depth — the walk slides a
- * line in place and slides it back on the way out, so nothing is allocated per
- * node and nothing accumulates.
- */
-function deepPlan(
-  p: SlidePuzzle,
-  caps: { forwardDepth: number; databaseDepth: number },
-): SlideMove[] | null {
-  const { w, h, start, moves } = p;
-
-  // The database cannot hold more boards than there are paths of its depth —
-  // that is the bound the constructor asserts against, capped so a badly-chosen
-  // depth fails loudly rather than by exhausting the tab.
-  let limit = 1;
-  for (let d = 0; d < caps.databaseDepth; d++) limit *= moves.length;
-  const db = endgameFor(p, caps.databaseDepth, Math.min(limit + 1, 4_000_000));
-
-  const strict = sameLineMovesCompose(moves, w, h);
+/** A puzzle's moves as one array a field, with each move's inverse, or `null`
+ * where a move has none: the walk undoes a move to run in place. */
+function moveColumns({ w, h, moves }: SlidePuzzle) {
   const M = moves.length;
   const isRow = new Int32Array(M);
   const lineIndex = new Int32Array(M);
@@ -838,10 +818,43 @@ function deepPlan(
         lineIndex[j] === lineIndex[i] &&
         (((delta[j] + delta[i]) % len) + len) % len === 0,
     );
-    // Without an inverse the walk cannot undo a move and so cannot run in
-    // place. Every move set here has one; say so plainly if one ever does not.
     if (inverseOf[i] < 0) return null;
   }
+  return { isRow, lineIndex, delta, inverseOf };
+}
+
+/** The database of `depth` for `p`. It cannot hold more boards than there are
+ * paths of its depth, which is the bound its constructor asserts against,
+ * capped so a badly-chosen depth fails loudly rather than by exhausting the
+ * tab. */
+function databaseFor(p: SlidePuzzle, depth: number): SlideEndgame {
+  let limit = 1;
+  for (let d = 0; d < depth; d++) limit *= p.moves.length;
+  return endgameFor(p, depth, Math.min(limit + 1, 4_000_000));
+}
+
+/**
+ * The deep search: walk forward depth-first, and stop as soon as the board is
+ * one the database can finish.
+ *
+ * Returns a shortest path of at most `forwardDepth + databaseDepth` moves, or
+ * null. It holds one board and one path, whatever the depth — the walk slides a
+ * line in place and slides it back on the way out, so nothing is allocated per
+ * node and nothing accumulates.
+ */
+function deepPlan(
+  p: SlidePuzzle,
+  caps: { forwardDepth: number; databaseDepth: number },
+): SlideMove[] | null {
+  const { w, h, start, moves } = p;
+
+  const db = databaseFor(p, caps.databaseDepth);
+
+  const strict = sameLineMovesCompose(moves, w, h);
+  const M = moves.length;
+  const columns = moveColumns(p);
+  if (columns === null) return null;
+  const { isRow, lineIndex, delta, inverseOf } = columns;
 
   const board = Int32Array.from(start);
   const line = new Int32Array(Math.max(w, h));

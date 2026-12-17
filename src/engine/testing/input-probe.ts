@@ -323,6 +323,42 @@ interface Reached {
   readonly ui: string;
 }
 
+/** What `b` holds now. A selection is the `Ui`'s and no move (Same Game's
+ * highlighted group), so a verb that only selects is told from a dead one by
+ * the `Ui`. The cursor is left out: a key shows it and a press hides it. A
+ * drag's bookkeeping is the `Ui`'s too, and a key and a press leave it
+ * differently, so two boards are compared by their states alone. */
+function reachedOn(b: ProbeBoard): Reached {
+  const { state, ui } = b.live();
+  const { cursor: _, ...held } = ui as { cursor?: unknown };
+  return { state, ui: digest(held) };
+}
+
+/** Whether two {@link Reached} hold one board: by their states, and `bySight`
+ * by their frames where the states differ. */
+function sameReached(
+  game: AnyGame,
+  b: ProbeBoard,
+  bySight: boolean,
+): (x: unknown, y: unknown) => boolean {
+  const frames = new WeakMap<object, string>();
+  const frameOf = (state: unknown) => {
+    if (typeof state !== "object" || state === null)
+      return b.paint(state, game.newUi(state));
+    let frame = frames.get(state);
+    if (frame === undefined) {
+      frame = b.paint(state, game.newUi(state));
+      frames.set(state, frame);
+    }
+    return frame;
+  };
+  return (x, y) => {
+    const a = (x as Reached).state;
+    const c = (y as Reached).state;
+    return sameState(a, c) || (bySight && frameOf(a) === frameOf(c));
+  };
+}
+
 /** A cursor position a key is pressed at, and the point a press pairs with. */
 export interface KeyPosition {
   /** The arrow presses that walk the cursor here from the opening position. */
@@ -399,33 +435,8 @@ export function boardsReached(
     prime(b);
     startMoves = b.moves();
   };
-  // A selection is the `Ui`'s and no move (Same Game's highlighted group), so
-  // a verb that only selects is told from a dead one by the `Ui`. The cursor
-  // is left out: a key shows it and a press hides it. A drag's bookkeeping is
-  // the `Ui`'s too, and a key and a press leave it differently, so two boards
-  // are compared by their states alone.
-  const reachedNow = (): Reached => {
-    const { state, ui } = b.live();
-    const { cursor: _, ...held } = ui as { cursor?: unknown };
-    return { state, ui: digest(held) };
-  };
-
-  const frames = new WeakMap<object, string>();
-  const frameOf = (state: unknown) => {
-    if (typeof state !== "object" || state === null)
-      return b.paint(state, game.newUi(state));
-    let frame = frames.get(state);
-    if (frame === undefined) {
-      frame = b.paint(state, game.newUi(state));
-      frames.set(state, frame);
-    }
-    return frame;
-  };
-  const same = (x: unknown, y: unknown) => {
-    const a = (x as Reached).state;
-    const c = (y as Reached).state;
-    return sameState(a, c) || (options.bySight === true && frameOf(a) === frameOf(c));
-  };
+  const reachedNow = () => reachedOn(b);
+  const same = sameReached(game, b, options.bySight === true);
   const changed = (from: unknown, to: unknown) =>
     !same(from, to) || (from as Reached).ui !== (to as Reached).ui;
 
@@ -698,6 +709,52 @@ const PRIMARY_OF: ReadonlyMap<number, number> = new Map([
   [RIGHT_RELEASE, LEFT_RELEASE],
 ]);
 
+/** One step of a probed gesture, and where it acts. A pointer step acts on the
+ * board; a key arrives at the origin, which is where `worker-adapter.ts`
+ * delivers one. */
+type Step = { button: number; at: "p" | "q" | "r" };
+const at = (button: number): Step => ({ button, at: "p" });
+const to = (button: number): Step => ({ button, at: "q" });
+/** The first neighbor of the press, which a prime can drag to when the gesture
+ * then drags to another. */
+const aside = (button: number): Step => ({ button, at: "r" });
+
+/**
+ * What might reveal a gesture that changed the game's *future* rather than
+ * its board, with the first key of the game's `panel`. Deliberately generous,
+ * and the generosity is not free politeness: an under-detection demands the
+ * flag from a game that has a secondary meaning, which turns off a promotion
+ * it handles — so a missing follow-up here is itself a defect. The neighbor
+ * cases exist because Ascent's secondary press clears a selection, which is
+ * invisible until the *next* cell is pressed.
+ */
+function followUpsOf(
+  panel: readonly { readonly label: string; readonly button: number }[],
+): { label: string; steps: Step[] }[] {
+  return [
+    { label: "on its own", steps: [] },
+    { label: "then a primary press", steps: [at(LEFT_BUTTON), at(LEFT_RELEASE)] },
+    {
+      label: "then a primary press on the next cell",
+      steps: [to(LEFT_BUTTON), to(LEFT_RELEASE)],
+    },
+    {
+      label: "then a primary drag onto the next cell",
+      steps: [at(LEFT_BUTTON), to(LEFT_DRAG), to(LEFT_RELEASE)],
+    },
+    {
+      label: "then a second secondary press",
+      steps: [at(RIGHT_BUTTON), at(RIGHT_RELEASE)],
+    },
+    { label: "then Enter", steps: [at(CURSOR_SELECT)] },
+    { label: "then the secondary select", steps: [at(CURSOR_SELECT2)] },
+    { label: "then '1'", steps: [at(0x31)] },
+    ...(panel[0]
+      ? [{ label: `then the ${panel[0].label} key`, steps: [at(panel[0].button)] }]
+      : []),
+  ];
+}
+
 /**
  * **Does the secondary button do anything of its own in this game?**
  *
@@ -734,16 +791,7 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
     { ...game, ignoresSecondaryButton: false },
     id,
   );
-  const panel = game.requestKeys?.(params) ?? [];
-
-  /** Where a step acts. A pointer step acts on the board; a key arrives at the
-   * origin, which is where `worker-adapter.ts` delivers one. */
-  type Step = { button: number; at: "p" | "q" | "r" };
-  const at = (button: number): Step => ({ button, at: "p" });
-  const to = (button: number): Step => ({ button, at: "q" });
-  /** The first neighbor of the press, which a prime can drag to when the
-   * gesture then drags to another. */
-  const aside = (button: number): Step => ({ button, at: "r" });
+  const followUps = followUpsOf(game.requestKeys?.(params) ?? []);
 
   /**
    * The secondary gestures to try. A press alone is not enough: Rome's
@@ -757,38 +805,6 @@ export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
       label: "a secondary drag",
       steps: [at(RIGHT_BUTTON), to(RIGHT_DRAG), to(RIGHT_RELEASE)],
     },
-  ];
-
-  /**
-   * What might reveal a gesture that changed the game's *future* rather than
-   * its board. Deliberately generous, and the generosity is not free
-   * politeness: an under-detection demands the flag from a game that has a
-   * secondary meaning, which turns off a promotion it handles — so a missing
-   * follow-up here is itself a defect. The neighbor cases exist because
-   * Ascent's secondary press clears a selection, which is invisible until the
-   * *next* cell is pressed.
-   */
-  const followUps: { label: string; steps: Step[] }[] = [
-    { label: "on its own", steps: [] },
-    { label: "then a primary press", steps: [at(LEFT_BUTTON), at(LEFT_RELEASE)] },
-    {
-      label: "then a primary press on the next cell",
-      steps: [to(LEFT_BUTTON), to(LEFT_RELEASE)],
-    },
-    {
-      label: "then a primary drag onto the next cell",
-      steps: [at(LEFT_BUTTON), to(LEFT_DRAG), to(LEFT_RELEASE)],
-    },
-    {
-      label: "then a second secondary press",
-      steps: [at(RIGHT_BUTTON), at(RIGHT_RELEASE)],
-    },
-    { label: "then Enter", steps: [at(CURSOR_SELECT)] },
-    { label: "then the secondary select", steps: [at(CURSOR_SELECT2)] },
-    { label: "then '1'", steps: [at(0x31)] },
-    ...(panel[0]
-      ? [{ label: `then the ${panel[0].label} key`, steps: [at(panel[0].button)] }]
-      : []),
   ];
 
   /**

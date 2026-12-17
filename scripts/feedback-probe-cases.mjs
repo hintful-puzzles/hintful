@@ -50,10 +50,10 @@ export const MODULES = [
     module: "src/engine/position/tiling.ts",
     cases: [
       {
-        within: "tilesOf",
+        within: "triangleTiles",
         why: "a patch's triangles are read into the tetrahedron's four classes one along",
-        find: "if (firstix < 0) firstix = ix & 3;",
-        replace: "if (firstix < 0) firstix = (ix + 1) & 3;",
+        find: "if (firstix < 0) firstix = (ix - lead) & 3;",
+        replace: "if (firstix < 0) firstix = (ix - lead + 1) & 3;",
       },
       {
         within: "tilingArea",
@@ -285,7 +285,7 @@ export const MODULES = [
         replace: "if (!changed) continue;",
       },
       {
-        within: "redrawBlocks",
+        within: "outlinedSides",
         why: "the mouse's block is not outlined",
         find: "...(ui.hovered ? [ui.hovered] : []),",
         replace: "",
@@ -380,13 +380,13 @@ export const MODULES = [
         replace: "there &&",
       },
       {
-        within: "redrawNetwork",
+        within: "ridingWith",
         why: "the ring stays on the cell its piece is leaving",
         find: "asked.by === slid.by ? slid.by : 0",
         replace: "asked.by === slid.by ? 0 : 0",
       },
       {
-        within: "redrawNetwork",
+        within: "ridingWith",
         why: "the ring rides a slide the step did not ask for",
         find: "slid && asked?.slide === slid.slide && asked.by === slid.by ?",
         replace: "slid ?",
@@ -1591,7 +1591,7 @@ export const MODULES = [
         replace: "else changed.push(c);",
       },
       {
-        within: "redrawCards",
+        within: "drawMerging",
         why: "the frame after a merge leaves the sliding card where it last stood",
         find: 'ds.shown.fill("", 0, ds.layout.places.length);',
         replace: "",
@@ -2007,19 +2007,20 @@ export const MODULES = [
         replace: "if (on && starts(s, at)) {",
       },
       {
-        within: "runInput",
+        within: "aimedRun",
         why: "a drag pushes one square however far it goes",
-        find: "const n = Math.round(along / ts);",
-        replace: "const n = Math.min(1, Math.round(along / ts));",
+        find: "const n = Math.round(Math.max(Math.abs(ox), Math.abs(oy)) / ts);",
+        replace:
+          "const n = Math.min(1, Math.round(Math.max(Math.abs(ox), Math.abs(oy)) / ts));",
       },
       {
-        within: "runInput",
+        within: "aimedRun",
         why: "a drag off the board still aims a run",
         find: "if (p.x < inset || p.y < inset || p.x >= inset + w * ts || p.y >= inset + h * ts)",
         replace: "if (false)",
       },
       {
-        within: "runInput",
+        within: "aimedRun",
         why: "a drag from the man toward a crate aims nothing",
         find: "for (const from of [at, ...ahead]) {",
         replace: "for (const from of [at]) {",
@@ -5554,7 +5555,7 @@ export const MODULES = [
         replace: 'else if (isNumber(s) && s.gives === "size" && false)',
       },
       {
-        within: "fillParams",
+        within: "paramSegments",
         why: "an unused letter after the size is read before the settings written with it",
         find: `    ...here("size"),
     // After the settings written with the size: upstream's Rectangles
@@ -5963,22 +5964,22 @@ export const MODULES = [
     module: "src/engine/board/findloop.ts",
     cases: [
       {
-        within: "findLoops",
+        within: "scheduleFrom",
         why: "a back-edge to an ancestor is not recorded, so no loop is ever found",
-        find: "          shallowestReachable[u] = Math.min(shallowestReachable[u], depth[w]);\n          anyLoop = true;",
-        replace: "          void depth[w];",
+        find: "      shallowestReachable[u] = Math.min(shallowestReachable[u], depth[w]);\n      f.anyLoop = true;",
+        replace: "      void depth[w];",
       },
       {
-        within: "findLoops",
+        within: "fold",
         why: "reachability is not folded into the parent, so every edge above a loop reads as a bridge",
-        find: "        shallowestReachable[parent[u]] = Math.min(\n          shallowestReachable[parent[u]],\n          shallowestReachable[u],\n        );",
-        replace: "        void shallowestReachable[u];",
+        find: "  shallowestReachable[parent[u]] = Math.min(\n    shallowestReachable[parent[u]],\n    shallowestReachable[u],\n  );",
+        replace: "  void shallowestReachable[u];",
       },
       {
-        within: "findLoops",
+        within: "fold",
         why: "subtree sizes stop accumulating, so a bridge reports 1 vertex on its far side",
-        find: "        subtreeSize[parent[u]] += subtreeSize[u];",
-        replace: "        subtreeSize[parent[u]] += 0;",
+        find: "  subtreeSize[parent[u]] += subtreeSize[u];",
+        replace: "  subtreeSize[parent[u]] += 0;",
       },
       {
         within: "findLoops.isBridge",
@@ -5994,10 +5995,10 @@ export const MODULES = [
           "        return { uVertices: backward.uVertices, vVertices: backward.vVertices };",
       },
       {
-        within: "findLoops",
+        within: "scheduleFrom",
         why: "the edge back to the parent is followed, so every tree edge looks like a loop",
-        find: "        if (w === parent[u]) continue;",
-        replace: "        if (false) continue;",
+        find: "    if (w === parent[u]) continue;",
+        replace: "    if (false) continue;",
       },
     ],
   },
@@ -7849,7 +7850,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "followInput",
+        within: "droppedOn",
         why: "a right drag off the board takes one square's links alone",
         find: "before ? [from] : setMates(board, from)",
         replace: "[from]",
@@ -8127,7 +8128,7 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "tilingHint",
+        within: "refreshLines",
         why: "a step half taken still rings the edge already set",
         find: 'role !== "ring" || kind !== ASKED_EDGE.name || kept.has(key),',
         replace: "true,",
@@ -8139,7 +8140,7 @@ export const MODULES = [
         replace: 'return got[1] !== 0 && (got[1] & ~mask) === 0 ? "completed" : "off";',
       },
       {
-        within: "planSteps",
+        within: "journey",
         why: "a step's notes are not a journey leading to it",
         find: "pl.steps[k].continuesPrevious = true;",
         replace: "pl.steps[k].continuesPrevious = false;",
@@ -8463,7 +8464,7 @@ export const MODULES = [
         replace: "open.length === 0",
       },
       {
-        within: "probeInput",
+        within: "stepped",
         why: "the cursor walks into the rim's corner",
         find: "if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0 || isButton(b, to.x, to.y))",
         replace: "if (true)",
@@ -8522,7 +8523,7 @@ export const MODULES = [
         replace: "}) >= -1,",
       },
       {
-        within: "probedHint",
+        within: "foundSteps",
         why: "squares the revealed clues settle are offered as a search's run",
         find: "board.dealt) < 0)",
         replace: "board.dealt) < -1)",

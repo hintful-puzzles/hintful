@@ -15,6 +15,40 @@ import { answerEnv, param } from "./emit.ts";
 import { probedKinds } from "./probed-kinds.ts";
 import { fieldsAsNames } from "./records.ts";
 
+/** The `E` of each conjunct `f(k) = E` of `means`, by the scored field `f`. */
+function scoredTerms(
+  means: Expr,
+  scored: readonly string[],
+  refuse: (why: string) => never,
+): ReadonlyMap<string, Expr> {
+  const terms = new Map<string, Expr>();
+  const field = (x: Expr): string | null =>
+    x.k === "call" &&
+    scored.includes(x.fn) &&
+    x.args.length === 1 &&
+    x.args[0].k === "name" &&
+    x.args[0].name === "k"
+      ? x.fn
+      : null;
+  const read = (e: Expr): void => {
+    if (e.k === "bin" && e.op === "and") {
+      read(e.a);
+      read(e.b);
+      return;
+    }
+    if (e.k !== "bin" || e.op !== "=")
+      refuse("whose meaning is `f(k) = E` of each scored field, joined by `and`");
+    else {
+      const [f, term] = field(e.a) !== null ? [field(e.a), e.b] : [field(e.b), e.a];
+      if (f === null || terms.has(f))
+        refuse("whose meaning states each scored field once, as `f(k) = E`");
+      else terms.set(f, term);
+    }
+  };
+  read(means);
+  return terms;
+}
+
 /** `scoreRow(g, sp, dealt, row)`, the fields kind `kind`'s record of `row`
  * holds beside it, against the whole answer `g`. */
 export function rowScoreOf(
@@ -42,31 +76,7 @@ export function rowScoreOf(
   if (written === undefined || written.at !== "cell" || written.list)
     refuse(`and ${row} is no field at cells`);
   const scored = [...clue.fields.keys()].filter((f) => f !== row);
-  const terms = new Map<string, Expr>();
-  const read = (e: Expr): void => {
-    if (e.k === "bin" && e.op === "and") {
-      read(e.a);
-      read(e.b);
-      return;
-    }
-    const field = (x: Expr): string | null =>
-      x.k === "call" &&
-      scored.includes(x.fn) &&
-      x.args.length === 1 &&
-      x.args[0].k === "name" &&
-      x.args[0].name === "k"
-        ? x.fn
-        : null;
-    if (e.k !== "bin" || e.op !== "=")
-      refuse("whose meaning is `f(k) = E` of each scored field, joined by `and`");
-    else {
-      const [f, term] = field(e.a) !== null ? [field(e.a), e.b] : [field(e.b), e.a];
-      if (f === null || terms.has(f))
-        refuse("whose meaning states each scored field once, as `f(k) = E`");
-      else terms.set(f, term);
-    }
-  };
-  read(clue.means);
+  const terms = scoredTerms(clue.means, scored, refuse);
   if (env.cellDomain) refuse("by rows, on a board whose squares' values differ");
   const out = new Out(1);
   const scratch: string[] = [];

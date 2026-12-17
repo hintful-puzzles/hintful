@@ -37,6 +37,29 @@ const isCount = (e: Expr): boolean =>
   e.k === "size" ||
   (e.k === "agg" && (e.fn === "count" || e.fn === "sum" || e.fn === "prod"));
 
+type StatedMark = { readonly role: string; readonly sort: string | null };
+
+/** Each role a step marks, with the sorts it holds where it holds several. */
+function markedRoles(
+  marks: readonly StatedMark[],
+  ringSorts: readonly string[] | null,
+): Map<string, ReadonlySet<string> | null> {
+  return new Map([
+    ...[...new Set(marks.map((m) => m.role))].map(
+      (role): [string, ReadonlySet<string> | null] => {
+        const sortsOf = marks.filter((m) => m.role === role && m.sort !== null);
+        return [
+          role,
+          sortsOf.length === 0 ? null : new Set(sortsOf.map((m) => m.sort as string)),
+        ];
+      },
+    ),
+    ...(ringSorts === null
+      ? []
+      : [["ring", new Set(ringSorts)] as [string, ReadonlySet<string>]]),
+  ]);
+}
+
 /**
  * Every slot of a technique's stated clauses names what the technique states:
  * a number term or a lexicon word said plainly, a role it marks or a term of
@@ -109,24 +132,7 @@ export function checkStated(
         checkSlot(ck, `${where}${part}`, s, { sorts, roles, words });
     }
   };
-  /** Each role a step marks, with the sorts it holds where it holds several. */
-  const rolesOf = (
-    marks: readonly { role: string; sort: string | null }[],
-  ): Map<string, ReadonlySet<string> | null> =>
-    new Map([
-      ...[...new Set(marks.map((m) => m.role))].map(
-        (role): [string, ReadonlySet<string> | null] => {
-          const sortsOf = marks.filter((m) => m.role === role && m.sort !== null);
-          return [
-            role,
-            sortsOf.length === 0 ? null : new Set(sortsOf.map((m) => m.sort as string)),
-          ];
-        },
-      ),
-      ...(ringSorts === null
-        ? []
-        : [["ring", new Set(ringSorts)] as [string, ReadonlySet<string>]]),
-    ]);
+  const rolesOf = (marks: readonly StatedMark[]) => markedRoles(marks, ringSorts);
   const wording = (words: readonly Wording[], i: number): string =>
     words.length > 1 ? `wording ${i} ` : "";
   // A step for one square (`shown: each`) is spoken with that square's fact
@@ -512,16 +518,7 @@ function stepWhen(step: Step, e: Expr, where: string): string {
   return `(${reads("t") ? "t" : "_t"}, ${reads("m") ? "m" : "_m"}${ring}) => ${body}`;
 }
 
-/** The module's planner steps: each kind's clauses in `STATED`'s form, what
- * the planner supplies, and each wording's `when` as code. `stepVoice` is the
- * specifier the module imports `step-voice.ts` by. */
-export function stepsBlock(
-  steps: readonly Step[],
-  own: readonly Technique[],
-  words: GameWords | null,
-  stepVoice: string,
-): string[] {
-  if (steps.length === 0) return [];
+function checkSteps(steps: readonly Step[], own: readonly Technique[]): void {
   for (const s of steps) {
     // A step is a kind of its own, but one name must not have the technique's
     // stated words and the planner's both.
@@ -532,20 +529,37 @@ export function stepsBlock(
         `${s.id}: a technique states its words and a step has the name`,
       );
     checkStep(s);
-    // A clause term speaks another step's move, which must be one.
-    for (const t of s.terms)
-      for (const id of clauseOf(t.kind) ?? []) {
-        const named = steps.find((x) => x.id === id);
-        if (named === undefined)
-          throw new CompileError(
-            `${s.id}: its clause term ${t.name} names ${id}, no step`,
-          );
-        if (named.words.some((w) => w.clauses.move === undefined))
-          throw new CompileError(
-            `${s.id}: its clause term ${t.name} names ${id}, which states no move in some wording`,
-          );
-      }
+    checkClauseTerms(s, steps);
   }
+}
+
+/** A clause term speaks another step's move, which must be one. */
+function checkClauseTerms(s: Step, steps: readonly Step[]): void {
+  for (const t of s.terms)
+    for (const id of clauseOf(t.kind) ?? []) {
+      const named = steps.find((x) => x.id === id);
+      if (named === undefined)
+        throw new CompileError(
+          `${s.id}: its clause term ${t.name} names ${id}, no step`,
+        );
+      if (named.words.some((w) => w.clauses.move === undefined))
+        throw new CompileError(
+          `${s.id}: its clause term ${t.name} names ${id}, which states no move in some wording`,
+        );
+    }
+}
+
+/** The module's planner steps: each kind's clauses in `STATED`'s form, what
+ * the planner supplies, and each wording's `when` as code. `stepVoice` is the
+ * specifier the module imports `step-voice.ts` by. */
+export function stepsBlock(
+  steps: readonly Step[],
+  own: readonly Technique[],
+  words: GameWords | null,
+  stepVoice: string,
+): string[] {
+  if (steps.length === 0) return [];
+  checkSteps(steps, own);
   const clauseTerms = (s: Step): string[] =>
     s.terms.filter((t) => clauseOf(t.kind) !== null).map((t) => t.name);
   const sortsOf = (s: Step, role: string): string[] =>

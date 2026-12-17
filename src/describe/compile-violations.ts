@@ -26,6 +26,7 @@ import {
   Out,
   once,
   type Scope,
+  type Sort,
   type Val,
 } from "./compile-sorts.ts";
 import {
@@ -234,6 +235,17 @@ function emitClueMeaning(
   out.close();
 }
 
+/** `_ofMark`, what `mark` reads of an element. */
+function markReaderLine(mark: MarkRead, env: Env): string {
+  // `_at` is a name the code may leave unread (Tracks' term reads only `_d`).
+  const scope = new Map<string, Val>([
+    ["at", { code: "_at", sort: elem(mark.sort) }],
+    ["_d", { code: "_d", sort: { k: "num" } }],
+  ]);
+  const of = compileExpr(mark.ofDef, scope, env, new Out(0));
+  return `const _ofMark = (_at: number, _d: number): number => ${of.code};`;
+}
+
 /**
  * The function `violations(g, sp, cl?, variations?)`: each statement of the
  * shape, the rules and the dealt clues' meanings that the board `g`, a value
@@ -312,20 +324,7 @@ export function violationCheck(
       : []),
   ];
   if (holds.length > 0) holds.push("  return true;");
-  if (c.readsMarks && mark !== null) {
-    // `_at` is a name the code may leave unread (Tracks' term reads only `_d`).
-    const at = { code: "_at", sort: elem(mark.sort) };
-    const of = compileExpr(
-      mark.ofDef,
-      new Map<string, Val>([
-        ["at", at],
-        ["_d", { code: "_d", sort: { k: "num" } }],
-      ]),
-      cenv,
-      new Out(0),
-    );
-    scratch.unshift(`const _ofMark = (_at: number, _d: number): number => ${of.code};`);
-  }
+  if (c.readsMarks && mark !== null) scratch.unshift(markReaderLine(mark, cenv));
   const params = [
     c.triesValues ? "g0: ArrayLike<number>" : "g: ArrayLike<number>",
     "sp: GridSpace",
@@ -518,6 +517,17 @@ interface SetWalks {
   readonly n: string;
   readonly hit: string;
   readonly cache: { readonly sure: string; readonly may: string } | null;
+}
+
+/** One binder of a check, being entered: what it is bound in, and `inner`,
+ * the binders after it and the body under them. */
+interface BinderAt {
+  readonly first: Binder;
+  readonly scope: Scope;
+  readonly guard: string;
+  readonly names: string[];
+  readonly sureOnly: boolean;
+  readonly inner: (sc: Scope, guard: string, names: string[]) => void;
 }
 
 class Check {
@@ -774,106 +784,114 @@ class Check {
       return;
     }
     const [first, ...rest] = binders;
-    const { out, env } = this;
-    const enter = (w: string) => (sureOnly ? `${w} === ${T}` : `${w} !== ${F}`);
-    const inner = (sc: Scope, g: string, own: string[]) =>
-      this.binders(rest, sc, g, body, own, sureOnly);
+    const { env } = this;
+    const at: BinderAt = {
+      first,
+      scope,
+      guard,
+      names,
+      sureOnly,
+      inner: (sc, g, own) => this.binders(rest, sc, g, body, own, sureOnly),
+    };
     const run =
       first.kind === "in" ? stretchOf({ k: "size", of: first.of }, scope, env) : null;
     const sides = run === null ? null : this.sureAndMaybe(run[2], scope);
-    if (run !== null && sides !== null) {
-      // A stretch of a set still being filled ranges over the run its
-      // possible members make, surely over the run its sure ones do: Sticks'
-      // line beside an open numbered square can no longer take that square.
-      const [must, may, whole] = sides;
-      env.used.add("stretch");
-      env.used.add("decidedIf");
-      const L = compileExpr(run[0], scope, env, out).code;
-      const c = once(compileExpr(run[1], scope, env, out), out);
-      const sure = Out.fresh("_rs");
-      const v = Out.fresh(`v_${first.name}`);
-      out.emit(`decidedIf(${whole});`);
-      out.emit(`const ${sure} = stretch(sp.lineCells[${L}], ${c.code}, ${must});`);
-      out.open(`for (const ${v} of stretch(sp.lineCells[${L}], ${c.code}, ${may})) {`);
-      const sc = new Map(scope).set(first.name, { code: v, sort: c.sort });
-      const own =
-        c.sort.k === "elem" && c.sort.e === env.answerSort ? [...names, v] : names;
-      const g = Out.fresh("_gd");
-      out.emit(`const ${g}: number = ${sure}.includes(${v}) ? ${guard} : ${U};`);
-      if (sureOnly) out.emit(`if (${g} !== ${T}) continue;`);
-      if (first.where === null) inner(sc, g, own);
-      else {
-        const w = this.verdict(first.where, sc);
-        out.open(`if (${enter(w)}) {`);
-        const g2 = Out.fresh("_gd");
-        out.emit(`const ${g2}: number = ${w} === ${T} ? ${g} : ${U};`);
-        inner(sc, g2, own);
-        out.close();
-      }
-      out.close();
+    if (run !== null && sides !== null) this.stretchBinder(at, run, sides);
+    else if (first.kind === "in" && heldSet(first.of, scope, env))
+      this.heldSetBinder(at, first.of);
+    else this.plainBinder(at);
+  }
+
+  /** The rest of the binders under `first`'s filter: skipped where it is
+   * false, and undecided where the filter is. */
+  private filtered(at: BinderAt, sc: Scope, guard: string, own: string[]): void {
+    const { where } = at.first;
+    if (where === null) {
+      at.inner(sc, guard, own);
       return;
     }
-    if (first.kind === "in" && heldSet(first.of, scope, env)) {
-      // A set read from the answer ranges over its possible members, surely
-      // over its sure ones: the numbers a Path line surely reaches. Where
-      // only sure bindings are wanted, it ranges over its sure ones alone,
-      // which a walk finds without the possible ones (Separate's region of
-      // a letter, all the board on an empty one).
-      const sureWalk =
-        sureOnly &&
-        !this.premade.has(first.of) &&
-        throughSet(inlined(first.of, scope, this.env), scope, env) !== null;
-      const [must, mayAll, whole] =
-        this.premade.get(first.of) ??
-        this.members(first.of, scope, sureWalk ? NO_MAY : null);
-      const may = sureWalk ? must : mayAll;
-      // Its sort, from code compiled only to learn it.
-      const sort = compileExpr(
-        first.of,
-        scope,
-        { ...env, scratch: [], used: new Set(), readsClues: { yes: false } },
-        new Out(0),
-      ).sort;
-      const of = sort.k === "set" ? sort.of : sort;
-      env.used.add("decidedIf");
-      out.emit(`decidedIf(${whole});`);
-      const sure = Out.fresh("_ms");
-      out.emit(`const ${sure} = new Set(${must});`);
-      const v = Out.fresh(`v_${first.name}`);
-      out.open(`for (const ${v} of ${may}) {`);
-      const sc = new Map(scope).set(first.name, { code: v, sort: of });
-      const own = of.k === "elem" && of.e === env.answerSort ? [...names, v] : names;
-      const g = Out.fresh("_gd");
-      out.emit(`const ${g}: number = ${sure}.has(${v}) ? ${guard} : ${U};`);
-      if (sureOnly) out.emit(`if (${g} !== ${T}) continue;`);
-      if (first.where === null) inner(sc, g, own);
-      else {
-        const w = this.verdict(first.where, sc);
-        out.open(`if (${enter(w)}) {`);
-        const g2 = Out.fresh("_gd");
-        out.emit(`const ${g2}: number = ${w} === ${T} ? ${g} : ${U};`);
-        inner(sc, g2, own);
-        out.close();
-      }
-      out.close();
-      return;
-    }
-    bindingLoops([{ ...first, where: null }], scope, env, out, (sc) => {
+    const w = this.verdict(where, sc);
+    this.out.open(`if (${at.sureOnly ? `${w} === ${T}` : `${w} !== ${F}`}) {`);
+    const g = Out.fresh("_gd");
+    this.out.emit(`const ${g}: number = ${w} === ${T} ? ${guard} : ${U};`);
+    at.inner(sc, g, own);
+    this.out.close();
+  }
+
+  /** The body of an open loop over `v`, whose binding is sure where `sure`
+   * holds. */
+  private boundMember(at: BinderAt, v: string, sort: Sort, sure: string): void {
+    const sc = new Map(at.scope).set(at.first.name, { code: v, sort });
+    const own =
+      sort.k === "elem" && sort.e === this.env.answerSort ? [...at.names, v] : at.names;
+    const g = Out.fresh("_gd");
+    this.out.emit(`const ${g}: number = ${sure} ? ${at.guard} : ${U};`);
+    if (at.sureOnly) this.out.emit(`if (${g} !== ${T}) continue;`);
+    this.filtered(at, sc, g, own);
+    this.out.close();
+  }
+
+  /** A stretch of a set still being filled ranges over the run its possible
+   * members make, surely over the run its sure ones do: Sticks' line beside an
+   * open numbered square can no longer take that square. */
+  private stretchBinder(
+    at: BinderAt,
+    run: NonNullable<ReturnType<typeof stretchOf>>,
+    [must, may, whole]: readonly [string, string, string],
+  ): void {
+    const { out, env } = this;
+    env.used.add("stretch");
+    env.used.add("decidedIf");
+    const L = compileExpr(run[0], at.scope, env, out).code;
+    const c = once(compileExpr(run[1], at.scope, env, out), out);
+    const sure = Out.fresh("_rs");
+    const v = Out.fresh(`v_${at.first.name}`);
+    out.emit(`decidedIf(${whole});`);
+    out.emit(`const ${sure} = stretch(sp.lineCells[${L}], ${c.code}, ${must});`);
+    out.open(`for (const ${v} of stretch(sp.lineCells[${L}], ${c.code}, ${may})) {`);
+    this.boundMember(at, v, c.sort, `${sure}.includes(${v})`);
+  }
+
+  /** A set read from the answer ranges over its possible members, surely over
+   * its sure ones: the numbers a Path line surely reaches. Where only sure
+   * bindings are wanted, it ranges over its sure ones alone, which a walk
+   * finds without the possible ones (Separate's region of a letter, all the
+   * board on an empty one). */
+  private heldSetBinder(at: BinderAt, set: Expr): void {
+    const { out, env } = this;
+    const { scope } = at;
+    const sureWalk =
+      at.sureOnly &&
+      !this.premade.has(set) &&
+      throughSet(inlined(set, scope, env), scope, env) !== null;
+    const [must, mayAll, whole] =
+      this.premade.get(set) ?? this.members(set, scope, sureWalk ? NO_MAY : null);
+    // Its sort, from code compiled only to learn it.
+    const probe = {
+      ...env,
+      scratch: [],
+      used: new Set<string>(),
+      readsClues: { yes: false },
+    };
+    const { sort } = compileExpr(set, scope, probe, new Out(0));
+    env.used.add("decidedIf");
+    out.emit(`decidedIf(${whole});`);
+    const sure = Out.fresh("_ms");
+    out.emit(`const ${sure} = new Set(${must});`);
+    const v = Out.fresh(`v_${at.first.name}`);
+    out.open(`for (const ${v} of ${sureWalk ? must : mayAll}) {`);
+    this.boundMember(at, v, sort.k === "set" ? sort.of : sort, `${sure}.has(${v})`);
+  }
+
+  private plainBinder(at: BinderAt): void {
+    const { first, scope } = at;
+    bindingLoops([{ ...first, where: null }], scope, this.env, this.out, (sc) => {
       const v = sc.get(first.name);
       const own =
-        v !== undefined && v.sort.k === "elem" && v.sort.e === env.answerSort
-          ? [...names, v.code]
-          : names;
-      if (first.where === null) {
-        inner(sc, guard, own);
-        return;
-      }
-      const w = this.verdict(first.where, sc);
-      out.open(`if (${enter(w)}) {`);
-      const g = Out.fresh("_gd");
-      out.emit(`const ${g}: number = ${w} === ${T} ? ${guard} : ${U};`);
-      inner(sc, g, own);
-      out.close();
+        v !== undefined && v.sort.k === "elem" && v.sort.e === this.env.answerSort
+          ? [...at.names, v.code]
+          : at.names;
+      this.filtered(at, sc, at.guard, own);
     });
   }
 

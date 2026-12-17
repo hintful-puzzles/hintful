@@ -189,6 +189,25 @@ export interface Tiling {
 
 const tilings = new WeakMap<Tiling, GridSpace>();
 
+/** A tiling's angles, from its edges' ends and each dot's edges in turn. */
+function tilingAngles(
+  ends: readonly number[],
+  cellEdges: readonly (readonly number[])[],
+) {
+  const angleOf = (c: number, e: number): number => 2 * e + (ends[2 * e] === c ? 1 : 0);
+  const cellAngles = cellEdges.map((es, c) => es.map((e) => angleOf(c, e)));
+  const angleEdges: number[][] = Array.from({ length: ends.length }, () => []);
+  const angleCell = new Int32Array(ends.length).fill(-1);
+  cellEdges.forEach((es, c) => {
+    es.forEach((e, j) => {
+      const a = angleOf(c, e);
+      angleEdges[a] = [e, es[(j + 1) % es.length]];
+      angleCell[a] = c;
+    });
+  });
+  return { angleOf, cellAngles, angleEdges, angleCell };
+}
+
 /**
  * The space of a tiling (Loopy's): its dots are the cells, each edge joins
  * two, and its faces and angles are elements of their own. It has no rows,
@@ -215,17 +234,7 @@ export function tilingSpace(t: Tiling): GridSpace {
   const edgeAdj = cellEdges.map((es, c) =>
     es.map((e) => (ends[2 * e] === c ? ends[2 * e + 1] : ends[2 * e])),
   );
-  const angleOf = (c: number, e: number): number => 2 * e + (ends[2 * e] === c ? 1 : 0);
-  const cellAngles = cellEdges.map((es, c) => es.map((e) => angleOf(c, e)));
-  const angleEdges: number[][] = Array.from({ length: ends.length }, () => []);
-  const angleCell = new Int32Array(ends.length).fill(-1);
-  cellEdges.forEach((es, c) => {
-    es.forEach((e, j) => {
-      const a = angleOf(c, e);
-      angleEdges[a] = [e, es[(j + 1) % es.length]];
-      angleCell[a] = c;
-    });
-  });
+  const { angleOf, cellAngles, angleEdges, angleCell } = tilingAngles(ends, cellEdges);
   const faceCells = t.faces.map((f) => f.dots.map((d) => d?.index ?? -1));
   const faceEdges = t.faces.map((f) => f.edges.map((e) => e?.index ?? -1));
   // A face's angle at its dot `i` lies between its edges `i − 1` and `i`.

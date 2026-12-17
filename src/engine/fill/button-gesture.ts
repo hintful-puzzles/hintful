@@ -59,20 +59,11 @@ export function buttonGesture<C extends Clues<C>>(
   // places none, so names no element of an answer on the edges.
   const aim = input.aim;
   const linked = new Set(aim !== null ? [] : marks.filter((_, i) => i % 2 === 0));
-  const set = move.set ?? [];
   // A side is tied by a press on it in notes mode.
   const tie = input.tie;
   const ties: PointerAction[] = [];
   for (let i = 0; tie !== null && i < (move.tie ?? []).length; i += 2)
     ties.push(click(tie.pointAt(b, ds, (move.tie ?? [])[i])));
-  // The squares the secondary value rules out go first: a placement
-  // may bring that value onto them (`rulesOut`), and a click after
-  // would take it off again.
-  // An edge is clicked at its half-grid point, the target its input aims.
-  const targetOf = (e: number): Point =>
-    module.answerSort === "edge"
-      ? pointOfElement(spaceOf(module, b), e)
-      : { x: e % b.w, y: Math.floor(e / b.w) };
   // A step that leaves a part claimed is a drag across it, where that drag
   // makes the step's board.
   const claim = input.claim;
@@ -80,21 +71,7 @@ export function buttonGesture<C extends Clues<C>>(
     const dragged = claimDrag(module, claim, b, ui, ds, move);
     if (dragged !== null) return dragged;
   }
-  const clicks: Point[] = [];
-  const placed = move.square ?? [];
-  for (let i = 0; i < placed.length; i += 2)
-    if ((b.squares?.[placed[i]] ?? 0) !== placed[i + 1])
-      clicks.push(pointOfSquare(b.w, placed[i]));
-  // A value the board already holds is no click: a second would take it
-  // off. A claim's wall the hint reads as none is one.
-  for (const ruling of [true, false])
-    for (let i = 0; i < set.length; i += 2)
-      if (
-        !linked.has(set[i]) &&
-        b.values[set[i]] !== set[i + 1] &&
-        (set[i + 1] === play.secondary) === ruling
-      )
-        clicks.push(targetOf(set[i]));
+  const clicks = clickTargets(module, b, move, linked);
   // An arrow is dragged from its clue, a link to the clue's square beside
   // it.
   const drags: PointerAction[] = aim !== null ? aim.gesture(b, ds, marks) : [];
@@ -125,6 +102,40 @@ export function buttonGesture<C extends Clues<C>>(
   ];
   if (ties.length > 0) return ui.pencilMode === true ? ties : toggled(ties);
   return ui.pencilMode === true ? toggled(actions) : actions;
+}
+
+/** The targets a step clicks: the squares it places, then the values it sets
+ * that no link drag places. A value the board already holds is no click, since
+ * a second would take it off (a claim's wall the hint reads as none is one).
+ * The squares the secondary value rules out go first: a placement may bring
+ * that value onto them (`rulesOut`), and a click after would take it off
+ * again. */
+function clickTargets<C extends Clues<C>>(
+  module: BornModule<C>,
+  b: FillBoard<C>,
+  move: Edit,
+  linked: ReadonlySet<number>,
+): Point[] {
+  // An edge is clicked at its half-grid point, the target its input aims.
+  const targetOf = (e: number): Point =>
+    module.answerSort === "edge"
+      ? pointOfElement(spaceOf(module, b), e)
+      : { x: e % b.w, y: Math.floor(e / b.w) };
+  const clicks: Point[] = [];
+  const placed = move.square ?? [];
+  for (let i = 0; i < placed.length; i += 2)
+    if ((b.squares?.[placed[i]] ?? 0) !== placed[i + 1])
+      clicks.push(pointOfSquare(b.w, placed[i]));
+  const set = move.set ?? [];
+  for (const ruling of [true, false])
+    for (let i = 0; i < set.length; i += 2)
+      if (
+        !linked.has(set[i]) &&
+        b.values[set[i]] !== set[i + 1] &&
+        (set[i + 1] === module.play.secondary) === ruling
+      )
+        clicks.push(targetOf(set[i]));
+  return clicks;
 }
 
 /** A press on each square a probe opens, but one an earlier press's flood

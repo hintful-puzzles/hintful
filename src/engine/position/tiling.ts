@@ -75,115 +75,104 @@ export const turns = (tiling: Tiling): boolean => tiling === "squares";
 
 /** The tiles of a tiling of sides `d1` and `d2`, in their order. */
 export function tilesOf(tiling: Tiling, d1: number, d2: number): Tile[] {
+  return tiling === "squares" ? squareTiles(d1, d2) : triangleTiles(d1, d2);
+}
+
+function squareTile(x: number, y: number): Tile {
+  const directions = new Array(8).fill(0);
+  directions[Direction.Left] = 0x03; // points 0,1
+  directions[Direction.Right] = 0x0c; // points 2,3
+  directions[Direction.Up] = 0x09; // points 0,3
+  directions[Direction.Down] = 0x06; // points 1,2
+  // No diagonals in a square.
+  const [left, right, top, bottom] = [x - 0.5, x + 0.5, y - 0.5, y + 0.5];
+  return {
+    x,
+    y,
+    npoints: 4,
+    points: [left, top, left, bottom, right, bottom, right, top],
+    directions,
+    flip: false,
+    tetraClass: 0,
+  };
+}
+
+function squareTiles(d1: number, d2: number): Tile[] {
   const out: Tile[] = [];
+  for (let y = 0; y < d2; y++) for (let x = 0; x < d1; x++) out.push(squareTile(x, y));
+  return out;
+}
 
-  if (tiling === "squares") {
-    for (let y = 0; y < d2; y++) {
-      for (let x = 0; x < d1; x++) {
-        const directions = new Array(8).fill(0);
-        directions[Direction.Left] = 0x03; // points 0,1
-        directions[Direction.Right] = 0x0c; // points 2,3
-        directions[Direction.Up] = 0x09; // points 0,3
-        directions[Direction.Down] = 0x06; // points 1,2
-        // No diagonals in a square.
-        out.push({
-          x,
-          y,
-          npoints: 4,
-          points: [
-            x - 0.5,
-            y - 0.5,
-            x - 0.5,
-            y + 0.5,
-            x + 0.5,
-            y + 0.5,
-            x + 0.5,
-            y - 0.5,
-          ],
-          directions,
-          flip: false,
-          tetraClass: 0,
-        });
-      }
-    }
-    return out;
-  }
+const TRIANGLE_HEIGHT = Math.sqrt(3) / 2.0;
 
-  const triangleHeight = Math.sqrt(3) / 2.0;
+/** The down-pointing triangle at `x` in `row`. */
+function downTriangle(x: number, row: number, tetraClass: number): Tile {
+  const y = TRIANGLE_HEIGHT * row;
+  const directions = new Array(8).fill(0);
+  directions[Direction.Left] = 0x03; // 0,1
+  directions[Direction.Right] = 0x06; // 1,2
+  directions[Direction.Up] = 0x05; // 0,2
+  // No Down; both up-diagonals go up, the down-diagonals left and right.
+  directions[Direction.UpLeft] = directions[Direction.UpRight] =
+    directions[Direction.Up];
+  directions[Direction.DownLeft] = directions[Direction.Left];
+  directions[Direction.DownRight] = directions[Direction.Right];
+  return {
+    x,
+    y: y + TRIANGLE_HEIGHT / 3,
+    npoints: 3,
+    points: [x - 0.5, y, x, y + TRIANGLE_HEIGHT, x + 0.5, y],
+    directions,
+    flip: true,
+    tetraClass,
+  };
+}
+
+/** The up-pointing triangle at `x` in `row`. */
+function upTriangle(x: number, row: number, tetraClass: number): Tile {
+  const y = TRIANGLE_HEIGHT * row;
+  const directions = new Array(8).fill(0);
+  directions[Direction.Left] = 0x06; // 1,2
+  directions[Direction.Right] = 0x03; // 0,1
+  directions[Direction.Down] = 0x05; // 0,2
+  // No Up; both down-diagonals go down, the up-diagonals left and right.
+  directions[Direction.DownLeft] = directions[Direction.DownRight] =
+    directions[Direction.Down];
+  directions[Direction.UpLeft] = directions[Direction.Left];
+  directions[Direction.UpRight] = directions[Direction.Right];
+  return {
+    x,
+    y: y + (2 * TRIANGLE_HEIGHT) / 3,
+    npoints: 3,
+    points: [x + 0.5, y + TRIANGLE_HEIGHT, x, y, x - 0.5, y + TRIANGLE_HEIGHT],
+    directions,
+    flip: false,
+    tetraClass,
+  };
+}
+
+function triangleTiles(d1: number, d2: number): Tile[] {
+  const out: Tile[] = [];
   let firstix = -1;
-
+  /** A triangle's class, from its place `ix` in `row`, counted from the first
+   * triangle's: that one's `ix`, less `lead`, sets where the count starts. */
+  const classOf = (row: number, ix: number, lead: number): number => {
+    if (firstix < 0) firstix = (ix - lead) & 3;
+    const from = ix - firstix;
+    return ((row + (from & 1)) & 2) ^ (from & 3);
+  };
   for (let row = 0; row < d1 + d2; row++) {
-    let other: number;
-    let rowlen: number;
-    if (row < d2) {
-      other = +1;
-      rowlen = row + d1;
-    } else {
-      other = -1;
-      rowlen = 2 * d2 + d1 - row;
-    }
-
-    // Down-pointing triangles.
+    const other = row < d2 ? +1 : -1;
+    const rowlen = row < d2 ? row + d1 : 2 * d2 + d1 - row;
     for (let i = 0; i < rowlen; i++) {
-      let ix = 2 * i - (rowlen - 1);
-      const x = ix * 0.5;
-      const y = triangleHeight * row;
-
-      const directions = new Array(8).fill(0);
-      directions[Direction.Left] = 0x03; // 0,1
-      directions[Direction.Right] = 0x06; // 1,2
-      directions[Direction.Up] = 0x05; // 0,2
-      // No Down; both up-diagonals go up, the down-diagonals left and right.
-      directions[Direction.UpLeft] = directions[Direction.UpRight] =
-        directions[Direction.Up];
-      directions[Direction.DownLeft] = directions[Direction.Left];
-      directions[Direction.DownRight] = directions[Direction.Right];
-
-      if (firstix < 0) firstix = ix & 3;
-      ix -= firstix;
-
-      out.push({
-        x,
-        y: y + triangleHeight / 3,
-        npoints: 3,
-        points: [x - 0.5, y, x, y + triangleHeight, x + 0.5, y],
-        directions,
-        flip: true,
-        tetraClass: ((row + (ix & 1)) & 2) ^ (ix & 3),
-      });
+      const ix = 2 * i - (rowlen - 1);
+      out.push(downTriangle(ix * 0.5, row, classOf(row, ix, 0)));
     }
-
-    // Up-pointing triangles.
     for (let i = 0; i < rowlen + other; i++) {
-      let ix = 2 * i - (rowlen + other - 1);
-      const x = ix * 0.5;
-      const y = triangleHeight * row;
-
-      const directions = new Array(8).fill(0);
-      directions[Direction.Left] = 0x06; // 1,2
-      directions[Direction.Right] = 0x03; // 0,1
-      directions[Direction.Down] = 0x05; // 0,2
-      // No Up; both down-diagonals go down, the up-diagonals left and right.
-      directions[Direction.DownLeft] = directions[Direction.DownRight] =
-        directions[Direction.Down];
-      directions[Direction.UpLeft] = directions[Direction.Left];
-      directions[Direction.UpRight] = directions[Direction.Right];
-
-      if (firstix < 0) firstix = (ix - 1) & 3;
-      ix -= firstix;
-
-      out.push({
-        x,
-        y: y + (2 * triangleHeight) / 3,
-        npoints: 3,
-        points: [x + 0.5, y + triangleHeight, x, y, x - 0.5, y + triangleHeight],
-        directions,
-        flip: false,
-        tetraClass: ((row + (ix & 1)) & 2) ^ (ix & 3),
-      });
+      const ix = 2 * i - (rowlen + other - 1);
+      out.push(upTriangle(ix * 0.5, row, classOf(row, ix, 1)));
     }
   }
-
   return out;
 }
 

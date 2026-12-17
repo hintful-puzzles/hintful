@@ -458,34 +458,41 @@ export function redrawCards<P extends Layers, B, M>(
     }
   }
 
-  if (moving !== null && prev !== null) {
-    const a = ds.layout.places[moving.from];
-    const b = ds.layout.places[moving.into];
-    const t = Math.min(1, animTime / MERGE_SECONDS);
-    const at = {
-      x: Math.round(a.x + (b.x - a.x) * t),
-      y: Math.round(a.y + (b.y - a.y) * t),
-    };
-    drawCard(
-      dr,
-      ds,
-      moving.from,
-      {
-        value: prev.position[layer][moving.from],
-        beneath: beneathOf(draw, prev.position, moving.from),
-        picked: false,
-        dim: false,
-        cursor: false,
-        ring: false,
-        outline: false,
-        tone: 0,
-      },
-      at,
-    );
-    dr.drawUpdate(ds.layout.span);
-    // The frames after the merge repaint every place from scratch.
-    ds.shown.fill("", 0, ds.layout.places.length);
-  }
+  if (moving !== null && prev !== null)
+    drawMerging(dr, ds, draw, prev.position, moving, animTime);
+}
+
+/** The card a merge is taking into another, `animTime` into its flight from
+ * the position it leaves. */
+function drawMerging(
+  dr: GameDrawing,
+  ds: CardsDrawState,
+  draw: CardsDraw,
+  position: Layers,
+  moving: { readonly from: number; readonly into: number },
+  animTime: number,
+): void {
+  const a = ds.layout.places[moving.from];
+  const b = ds.layout.places[moving.into];
+  const t = Math.min(1, animTime / MERGE_SECONDS);
+  const at = {
+    x: Math.round(a.x + (b.x - a.x) * t),
+    y: Math.round(a.y + (b.y - a.y) * t),
+  };
+  const look: Look = {
+    value: position[draw.cards.layer][moving.from],
+    beneath: beneathOf(draw, position, moving.from),
+    picked: false,
+    dim: false,
+    cursor: false,
+    ring: false,
+    outline: false,
+    tone: 0,
+  };
+  drawCard(dr, ds, moving.from, look, at);
+  dr.drawUpdate(ds.layout.span);
+  // The frames after the merge repaint every place from scratch.
+  ds.shown.fill("", 0, ds.layout.places.length);
 }
 
 /** The text of a board of cards: `Target: 952`, where there is one, and the

@@ -208,26 +208,31 @@ export interface NotesInput<C, D> {
   ): Edit | UiUpdate | null | "pass";
 }
 
+/** The note `button` leaves of corner `a`, `null` where it changes nothing. */
+function corner<C>(b: FillBoard<C>, a: number, button: number): Edit | null {
+  const was = b.corners?.[a] ?? 0;
+  const next = b.corners === null ? null : nextCorner(was, button);
+  return next === null || next === was ? null : { corner: [a, next] };
+}
+
+/** The note `button` leaves of the pair of edges `from` and `to`, `null` where
+ * it changes nothing. */
+function pair<C>(
+  b: FillBoard<C>,
+  from: number,
+  to: number,
+  button: number,
+): Edit | null {
+  if (b.pairs === null || from === to) return null;
+  const key = pairKey(b.values.length, from, to);
+  const was = b.pairs.get(key) ?? UNPAIRED;
+  const next = nextPair(was, button);
+  return next === null || next === was ? null : { pair: [key, next] };
+}
+
 export function notesInput<C, D extends { readonly tileSize: number }>(
   spaceOfBoard: (b: FillBoard<C>) => GridSpace,
 ): NotesInput<C, D> {
-  const corner = (b: FillBoard<C>, a: number, button: number): Edit | null => {
-    const was = b.corners?.[a] ?? 0;
-    const next = b.corners === null ? null : nextCorner(was, button);
-    return next === null || next === was ? null : { corner: [a, next] };
-  };
-  const pair = (
-    b: FillBoard<C>,
-    from: number,
-    to: number,
-    button: number,
-  ): Edit | null => {
-    if (b.pairs === null || from === to) return null;
-    const key = pairKey(b.values.length, from, to);
-    const was = b.pairs.get(key) ?? UNPAIRED;
-    const next = nextPair(was, button);
-    return next === null || next === was ? null : { pair: [key, next] };
-  };
   const edgeUnder = (g: Grid, ts: number, p: Point): number | null => {
     const at = tilingGridPoint(g, ts, p);
     return gridNearestEdge(g, at.x, at.y)?.index ?? null;

@@ -247,6 +247,54 @@ export class CandidateWalk<
     return impliedNotes(grid, pencil, w, this.reach, enc);
   }
 
+  /** What each rung of the ladder offers now. Aiming at a move, a rung that
+   * waits its turn offers its firings all the same: the wait is the order a
+   * hint takes them in, not what makes them sound. */
+  private firings(
+    frontier: HintFrontier,
+    aiming: boolean,
+  ): (readonly Firing<M, H, Reason>[])[] {
+    const lists: (readonly Firing<M, H, Reason>[])[] = [];
+    let nothingEarlier = true;
+    this.shown = this.view();
+    for (const [r, rung] of this.ladder.entries()) {
+      const offered = rung({
+        nothingEarlier: aiming || nothingEarlier,
+        populated: this.setUp.done(),
+        shown: this.shown,
+        written: this.plan.pencil,
+        continues: (f) => aiming || frontier.continues(this.premise(f)),
+      });
+      if (offered.length > 0) nothingEarlier = false;
+      for (const f of offered) this.fromRung.set(f, r);
+      lists.push(offered);
+    }
+    return lists;
+  }
+
+  private nameOf(rung: string | null): string | null {
+    return rung === null ? null : (this.plan.judging?.name(rung) ?? null);
+  }
+
+  /** Of the firings offered, the one that makes most of the judged move's
+   * facts, the earliest rung's on a tie; `null` where none makes any. */
+  private aimed(frontier: HintFrontier, aim: Judging): FrontierCandidate | null {
+    let best: Firing<M, H, Reason> | null = null;
+    let most = 0;
+    for (const list of this.firings(frontier, true))
+      for (const f of list) {
+        // A firing's deduction is its first leg's.
+        const leg = f[0];
+        const rung =
+          leg === undefined ? null : "step" in leg ? leg.step.rung : rungOf(leg.reason);
+        const name = this.nameOf(rung);
+        const facts = this.factsOf(f);
+        const n = aim.aim(name === null ? { facts } : { facts, entry: { name } });
+        if (n > most) [best, most] = [f, n];
+      }
+    return best && this.candidate(best);
+  }
+
   run(): void {
     const { plan } = this;
     const w = plan.w;
@@ -258,56 +306,11 @@ export class CandidateWalk<
     const frontier = new HintFrontier(gridKey(w, plan.grid.length / w));
     const budget = stepBudget(plan.label);
     const finished = plan.finished ?? (() => !plan.grid.includes(0));
-    // Aiming at a move, a rung that waits its turn offers its firings all the
-    // same: the wait is the order a hint takes them in, not what makes them
-    // sound.
-    const firings = (aiming = false): (readonly Firing<M, H, Reason>[])[] => {
-      const lists: (readonly Firing<M, H, Reason>[])[] = [];
-      let nothingEarlier = true;
-      this.shown = this.view();
-      for (const [r, rung] of this.ladder.entries()) {
-        const offered = rung({
-          nothingEarlier: aiming || nothingEarlier,
-          populated: this.setUp.done(),
-          shown: this.shown,
-          written: plan.pencil,
-          continues: (f) => aiming || frontier.continues(this.premise(f)),
-        });
-        if (offered.length > 0) nothingEarlier = false;
-        for (const f of offered) this.fromRung.set(f, r);
-        lists.push(offered);
-      }
-      return lists;
-    };
     const listed = (): FrontierCandidate[][] =>
-      firings().map((list) => list.map((f) => this.candidate(f)));
-    // Judging a move, a firing that makes one of its facts is taken before
-    // the frontier's choice, the earliest rung's on a tie.
-    const nameOf = (rung: string | null): string | null =>
-      rung === null ? null : (plan.judging?.name(rung) ?? null);
-    const aimed = (aim: Judging): FrontierCandidate | null => {
-      let best: Firing<M, H, Reason> | null = null;
-      let most = 0;
-      for (const list of firings(true))
-        for (const f of list) {
-          // A firing's deduction is its first leg's.
-          const leg = f[0];
-          const rung =
-            leg === undefined
-              ? null
-              : "step" in leg
-                ? leg.step.rung
-                : rungOf(leg.reason);
-          const name = nameOf(rung);
-          const facts = this.factsOf(f);
-          const n = aim.aim(name === null ? { facts } : { facts, entry: { name } });
-          if (n > most) [best, most] = [f, n];
-        }
-      return best && this.candidate(best);
-    };
+      this.firings(frontier, false).map((list) => list.map((f) => this.candidate(f)));
     const next = (): boolean => {
       if (judging) {
-        const chosen = aimed(judging);
+        const chosen = this.aimed(frontier, judging);
         if (chosen) return frontier.take([[chosen]], plan.steps);
         // The setup lets the rungs that read the notes offer theirs, which
         // the aim may want, so it goes before any firing the aim did not.
@@ -343,8 +346,8 @@ export class CandidateWalk<
       const known = trace.take(this.lastTaken, was, counted, now);
       counted = now;
       // Named by its first step that is no setup's.
-      const own = plan.steps.slice(from).find((s) => nameOf(s.rung) !== null);
-      judging.took(trace.graph, known, nameOf(own?.rung ?? null), true);
+      const own = plan.steps.slice(from).find((s) => this.nameOf(s.rung) !== null);
+      judging.took(trace.graph, known, this.nameOf(own?.rung ?? null), true);
     }
   }
 

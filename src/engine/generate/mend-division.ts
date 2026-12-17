@@ -89,6 +89,21 @@ function sparable(m: DivisionMend<unknown>, cell: number): boolean {
   return left.size === 0;
 }
 
+/** Each way to take one of `from` into a region beside it. */
+function waysToMove(
+  m: DivisionMend<unknown>,
+  from: Iterable<number>,
+): [cell: number, to: number][] {
+  const { regions } = m;
+  const ways: [cell: number, to: number][] = [];
+  for (const cell of from) {
+    if (m.fixed.has(cell) || !sparable(m, cell)) continue;
+    for (const j of adjacentCells(m.grid, cell))
+      if (regions[j] !== regions[cell]) ways.push([cell, regions[j]]);
+  }
+  return ways;
+}
+
 /**
  * Change `m.regions` until the judge's deductions finish the board and the
  * easier tier's do not, and say whether that was reached.
@@ -106,19 +121,9 @@ function sparable(m: DivisionMend<unknown>, cell: number): boolean {
  * board that came right is worth a long walk.
  */
 export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
-  const { grid, regions, fixed, judge, rng, spent } = m;
+  const { grid, regions, judge, rng, spent } = m;
   const cells = grid.w * grid.h;
-
-  /** Each way to take one of `from` into a region beside it. */
-  const waysFrom = (from: Iterable<number>): [cell: number, to: number][] => {
-    const ways: [cell: number, to: number][] = [];
-    for (const cell of from) {
-      if (fixed.has(cell) || !sparable(m, cell)) continue;
-      for (const j of adjacentCells(grid, cell))
-        if (regions[j] !== regions[cell]) ways.push([cell, regions[j]]);
-    }
-    return ways;
-  };
+  const waysFrom = (from: Iterable<number>) => waysToMove(m, from);
 
   /** Move a cell, and keep the move where `keep` says so of the board it
    * makes. Gives the cell where the move was kept. */
@@ -204,9 +209,11 @@ export function mendDivision<Position>(m: DivisionMend<Position>): boolean {
       sinceFewest = 0;
     } else sinceFewest++;
   }
-  return end(
-    at.open.length === 0
-      ? "too easy, out of moves on its walk to a harder board"
-      : "out of moves",
-  );
+  return end(outOfMoves(at));
 }
+
+/** How a mend ended that made every move it may. */
+const outOfMoves = (at: MendReading<unknown>): string =>
+  at.open.length === 0
+    ? "too easy, out of moves on its walk to a harder board"
+    : "out of moves";

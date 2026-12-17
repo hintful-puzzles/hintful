@@ -52,6 +52,26 @@ export class GridTrimmedAwayError extends Error {
   }
 }
 
+/** The root of the largest component of landlocked dots. Strictly-greater
+ * comparison, so a size tie goes to the lowest root index. */
+function largestComponent(dsf: Dsf, landlocked: readonly boolean[]): number {
+  let best: number | null = null;
+  let bestSize = 0;
+  for (let i = 0; i < landlocked.length; i++) {
+    if (!landlocked[i] || dsf.canonify(i) !== i) continue;
+    const size = dsf.size(i);
+    if (size > bestSize) {
+      best = i;
+      bestSize = size;
+    }
+  }
+  // Upstream's modern aperiodic paths would hand back an empty grid here; only
+  // the legacy Penrose path checked. An empty grid surfaces far from its cause
+  // (a puzzle with no faces to clue), so fail at the source instead.
+  if (best === null) throw new GridTrimmedAwayError();
+  return best;
+}
+
 export function gridTrimVigorously(g: Grid): void {
   const numDots = g.dots.length;
 
@@ -107,23 +127,7 @@ export function gridTrimVigorously(g: Grid): void {
   }
 
   // ====== Stage 4: largest component ======
-  // Strictly-greater comparison, so a size tie goes to the lowest root index.
-  let best: number | null = null;
-  let bestSize = 0;
-  for (let i = 0; i < numDots; i++) {
-    if (!landlocked[i] || dsf.canonify(i) !== i) continue;
-    const size = dsf.size(i);
-    if (size > bestSize) {
-      best = i;
-      bestSize = size;
-    }
-  }
-  if (best === null) {
-    // Upstream's modern aperiodic paths would hand back an empty grid here;
-    // only the legacy Penrose path checked. An empty grid surfaces far from its
-    // cause (a puzzle with no faces to clue), so fail at the source instead.
-    throw new GridTrimmedAwayError();
-  }
+  const best = largestComponent(dsf, landlocked);
 
   // ====== Stage 5: select survivors ======
   // A face is kept if *any* of its dots is in the winning component; then every

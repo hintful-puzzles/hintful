@@ -138,6 +138,59 @@ const moveOf = (spans: Spans, targets: readonly SpanTarget[]): Edit => {
   };
 };
 
+/** Whether move `m` follows `step`, which is narrowed to what is left of it
+ * where the move goes part of the way. */
+function keepTrack<C extends object>(
+  module: FillModule<C> & FillHintModule<C>,
+  apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
+  m: FillMove,
+  step: HintStep<FillMove, SpansHighlights>,
+  board: FillBoard<C>,
+): HintTrackVerdict {
+  const targets = step.highlights?.targets ?? [];
+  const spans = spansOf(module, board);
+  if ("type" in m) {
+    // Marking an island done locks its lines, so a step that still asks for
+    // one of them cannot be made.
+    if (m.type !== "done") return "off";
+    const c = spans.clue.indexOf(m.k);
+    const marking = board.done[m.kind]?.[m.k] !== 1;
+    return marking && targets.some((t) => spans.at[c].includes(t.span))
+      ? "off"
+      : "onTrack";
+  }
+  const most = spanMost(module, board);
+  if (!toward(m, targets, { board, spans, most })) return "off";
+  if (m.set === undefined && m.limit === undefined) return "off";
+  const after = apply(board, m);
+  const left = targets.filter((t) => {
+    const span = spans.list[t.span];
+    return (
+      (t.lines !== null && drawnOn(after, span) !== t.lines) ||
+      (t.limit !== null && limitOn(after, span, most) !== t.limit)
+    );
+  });
+  if (left.length === 0) return "completed";
+  narrowStep(step, spans, left);
+  return "onTrack";
+}
+
+/** Narrow `step` to ask for the targets `left` alone. */
+function narrowStep(
+  step: HintStep<FillMove, SpansHighlights>,
+  spans: Spans,
+  left: readonly SpanTarget[],
+): void {
+  step.move = moveOf(spans, left);
+  step.highlights = { targets: left, joins: step.highlights?.joins ?? [] };
+  if (!step.words) return;
+  const kept = new Set(left.map((t) => ASKED_SPAN.key(t.span)));
+  step.words = step.words.narrow(
+    (role, _kind, key) => role !== "ring" || kept.has(key),
+  );
+  step.explanation = step.words.text;
+}
+
 export function spansHint<C extends object>(
   module: FillModule<C> & FillHintModule<C>,
   apply: (board: FillBoard<C>, edit: Edit) => FillBoard<C>,
@@ -204,41 +257,6 @@ export function spansHint<C extends object>(
   return {
     ...walk,
     rungs,
-    keepTrack(m, step, board) {
-      const targets = step.highlights?.targets ?? [];
-      const spans = spansOf(module, board);
-      if ("type" in m) {
-        // Marking an island done locks its lines, so a step that still asks
-        // for one of them cannot be made.
-        if (m.type !== "done") return "off";
-        const c = spans.clue.indexOf(m.k);
-        const marking = board.done[m.kind]?.[m.k] !== 1;
-        return marking && targets.some((t) => spans.at[c].includes(t.span))
-          ? "off"
-          : "onTrack";
-      }
-      const most = spanMost(module, board);
-      if (!toward(m, targets, { board, spans, most })) return "off";
-      if (m.set === undefined && m.limit === undefined) return "off";
-      const after = apply(board, m);
-      const left = targets.filter((t) => {
-        const span = spans.list[t.span];
-        return (
-          (t.lines !== null && drawnOn(after, span) !== t.lines) ||
-          (t.limit !== null && limitOn(after, span, most) !== t.limit)
-        );
-      });
-      if (left.length === 0) return "completed";
-      step.move = moveOf(spans, left);
-      step.highlights = { targets: left, joins: step.highlights?.joins ?? [] };
-      if (step.words) {
-        const kept = new Set(left.map((t) => ASKED_SPAN.key(t.span)));
-        step.words = step.words.narrow(
-          (role, _kind, key) => role !== "ring" || kept.has(key),
-        );
-        step.explanation = step.words.text;
-      }
-      return "onTrack";
-    },
+    keepTrack: (m, step, board) => keepTrack(module, apply, m, step, board),
   };
 }

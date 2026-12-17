@@ -1340,6 +1340,20 @@ function wideDomain(domain: Expr, env: Env): string[] {
 
 export { HEADER };
 
+function markedSortsLines(own: readonly Technique[]): string[] {
+  const marked = own
+    .flatMap((t) => t.says?.variants ?? [])
+    .flatMap((v) => v.marks)
+    .flatMap((m) => (m.sort === null || m.sort === "cell" ? [] : [m.sort]));
+  const sorts = [...new Set(marked)].sort();
+  if (sorts.length === 0) return [];
+  return [
+    "/** The sorts besides squares a step's words mark, each drawn where it lies. */",
+    `export const MARKED_SORTS: readonly string[] = ${JSON.stringify(sorts)};`,
+    "",
+  ];
+}
+
 /** What a firing of each technique that says anything says, and the tables
  * of its kinds, terms and marks a step reads. */
 function saysBlock(own: readonly Technique[]): string[] {
@@ -1375,26 +1389,7 @@ function saysBlock(own: readonly Technique[]): string[] {
           "",
         ]
       : []),
-    ...((sorts) =>
-      sorts.length === 0
-        ? []
-        : [
-            "/** The sorts besides squares a step's words mark, each drawn where it lies. */",
-            `export const MARKED_SORTS: readonly string[] = ${JSON.stringify(sorts)};`,
-            "",
-          ])(
-      [
-        ...new Set(
-          own.flatMap((t) =>
-            (t.says?.variants ?? []).flatMap((v) =>
-              v.marks.flatMap((m) =>
-                m.sort === null || m.sort === "cell" ? [] : [m.sort],
-              ),
-            ),
-          ),
-        ),
-      ].sort(),
-    ),
+    ...markedSortsLines(own),
     ...(own.some((t) => t.says?.each)
       ? [
           "/** The techniques whose step is made for each square the firing decides. */",

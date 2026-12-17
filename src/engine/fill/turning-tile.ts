@@ -188,33 +188,52 @@ export function drawTile(
   notes: number,
   angle: number,
 ): void {
+  const t = tileAt(dr, ds, { x, y }, tile, notes);
+  const clip = tileClip(t);
+  dr.clip(clip);
+  dr.drawRect(clip, t.bg);
+  drawGridLines(t);
+
+  // The tiles a hint's loop runs through, or its turning would seal off:
+  // hatched under the wires, which stay readable over it.
+  if (notes & HINT_STRIPES)
+    dr.drawHatch({ x: t.tx, y: t.ty, w: t.ts, h: t.ts }, hatchPeriod(t.ts));
+
+  drawInsetRings(t);
+  drawOnto(t);
+  drawTurned(t, angle);
+  const ringThickness = Math.max(2, t.lt * 2);
+  drawSideNotes(t, ringThickness);
+  drawTileMark(t, ringThickness);
+  drawWalls(t);
+
+  dr.unclip();
+  dr.drawUpdate(clip);
+}
+
+/** The geometry and ground of the tile at `at`. */
+function tileAt(
+  dr: GameDrawing,
+  ds: TurnedDrawState,
+  { x, y }: Point,
+  tile: number,
+  notes: number,
+): TileAt {
   const ts = ds.tileSize;
   const lt = lineThick(ts);
   const borderBr = Math.floor(lt / 2);
-  const borderTl = lt - borderBr;
-  const wallOutline = Math.floor((lt + 1) / 2);
-  // A lit or looped wire is as wide in its color as a plain wire is in ink,
-  // inside the thinnest rim that closes it: the state is the wire, and a core
-  // between two heavy borders left a pixel of it on a small board.
-  const wireHalf = 2 * lt - 1;
-  // The win flash lights the lit wires and leaves the tile, as a track
-  // lights (owner, 2026-11-12). A lit wire is the body's yellow already, so a
-  // flashed one is wider as well, and the band shows under either tone.
-  const flash = !(tile & TILE_FLASH)
-    ? -1
-    : tile & TILE_FLASH_LEAD
-      ? COL_FLASH_LEAD
-      : COL_FLASH;
-  const swell = flash < 0 ? 0 : lt;
-
   const m = boardMargin(ts);
   const tx = m + ts * x + borderBr;
   const ty = m + ts * y + borderBr;
   // The ring outside the grid is board: only a wall's outline lands on it.
   const onBoard = x >= 0 && x < ds.w && y >= 0 && y < ds.h;
   const bg = !onBoard ? COL_BACKGROUND : tile & TILE_LOCKED ? COL_LOCKED : COL_CELL;
-  let radius = Math.floor((ts + 1) / 2);
-  const t: TileAt = {
+  const radius = Math.floor((ts + 1) / 2);
+  // A lit or looped wire is as wide in its color as a plain wire is in ink,
+  // inside the thinnest rim that closes it: the state is the wire, and a core
+  // between two heavy borders left a pixel of it on a small board.
+  const wireHalf = 2 * lt - 1;
+  return {
     dr,
     ds,
     x,
@@ -224,8 +243,8 @@ export function drawTile(
     ts,
     lt,
     borderBr,
-    borderTl,
-    wallOutline,
+    borderTl: lt - borderBr,
+    wallOutline: Math.floor((lt + 1) / 2),
     tx,
     ty,
     cx: tx + radius,
@@ -234,17 +253,10 @@ export function drawTile(
     liveRim: wireHalf + 1,
     bg,
   };
-  radius++;
-  const clip = tileClip(t);
-  dr.clip(clip);
-  dr.drawRect(clip, bg);
-  drawGridLines(t);
+}
 
-  // The tiles a hint's loop runs through, or its turning would seal off:
-  // hatched under the wires, which stay readable over it.
-  if (notes & HINT_STRIPES)
-    dr.drawHatch({ x: tx, y: ty, w: ts, h: ts }, hatchPeriod(ts));
-
+/** The keyboard cursor, and inside it the tile a keyboard note starts from. */
+function drawInsetRings({ dr, tile, notes, ts, lt, tx, ty, bg }: TileAt): void {
   /** An inset ring of width `lt`, `inset` in from the tile's edge. */
   const insetRing = (inset: number, color: number) => {
     const box = (by: number): Rect => ({
@@ -256,13 +268,23 @@ export function drawTile(
     dr.drawRect(box(inset), color);
     dr.drawRect(box(inset + lt), bg);
   };
-  // The keyboard cursor, and inside it the tile a keyboard note starts from.
   if (tile & TILE_CURSOR) insetRing(Math.floor(ts / 8), COL_CURSOR);
   if (notes & NOTE_PIN) insetRing(Math.floor(ts / 8) + 2 * lt, COL_PENCIL);
+}
 
-  drawOnto(t);
-
-  // The turn of the tile's contents.
+/** The tile's wires and its end, turned by `angle` where it is turning. */
+function drawTurned(t: TileAt, angle: number): void {
+  const { dr, tile, lt, wireHalf } = t;
+  // The win flash lights the lit wires and leaves the tile, as a track
+  // lights (owner, 2026-11-12). A lit wire is the body's yellow already, so a
+  // flashed one is wider as well, and the band shows under either tone.
+  const flash = !(tile & TILE_FLASH)
+    ? -1
+    : tile & TILE_FLASH_LEAD
+      ? COL_FLASH_LEAD
+      : COL_FLASH;
+  const swell = flash < 0 ? 0 : lt;
+  const radius = Math.floor((t.ts + 1) / 2) + 1;
   const matrix = [1, 0, 0, 1];
   if (tile & TILE_TURNING) {
     matrix[0] = Math.cos((angle * Math.PI) / 180);
@@ -280,13 +302,6 @@ export function drawTile(
   drawWires(dr, cx, cy, radius, tile, 0x4, litColor, wireHalf + swell, matrix);
   drawWires(dr, cx, cy, radius, tile, 0x8, COL_ERROR, wireHalf, matrix);
   drawEnd(t, matrix, litColor);
-  const ringThickness = Math.max(2, lt * 2);
-  drawSideNotes(t, ringThickness);
-  drawTileMark(t, ringThickness);
-  drawWalls(t);
-
-  dr.unclip();
-  dr.drawUpdate(clip);
 }
 
 /** The tile's clip, tightened to a wall's outline just outside the grid. */

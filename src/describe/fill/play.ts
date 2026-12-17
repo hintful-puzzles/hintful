@@ -555,29 +555,32 @@ export function playOf(
     "/** How the player fills the board: the engine's `FillPlay`. */",
     `export const play = ${JSON.stringify(play)} as const;`,
     ...margins,
-    ...(glyphClues.length === 0
-      ? []
-      : [
-          "",
-          "/** The clue kinds whose number is a value, drawn as its glyph. */",
-          `export const glyphClues = ${JSON.stringify(glyphClues)} as const;`,
-        ]),
-    ...(partRules.length === 0
-      ? []
-      : [
-          "",
-          "/** The rules over a dealt partition's parts, by name. */",
-          `export const partRules = ${JSON.stringify(partRules)} as const;`,
-        ]),
-    ...(distinctParts.length === 0
-      ? []
-      : [
-          "",
-          "/** The dealt partitions whose parts hold no value twice, which the walk",
-          " * of the notes reads a value's places in. */",
-          `export const distinctParts = ${JSON.stringify(distinctParts)} as const;`,
-        ]),
+    ...namedListLines({ glyphClues, partRules, distinctParts }),
     ...menuLinesOf(json, p, env),
+  ];
+}
+
+/** The exports that list names, each left out where its list is empty. */
+function namedListLines({
+  glyphClues,
+  partRules,
+  distinctParts,
+}: Readonly<Record<"glyphClues" | "partRules" | "distinctParts", readonly string[]>>) {
+  const listed = (name: string, list: readonly string[], doc: readonly string[]) =>
+    list.length === 0
+      ? []
+      : ["", ...doc, `export const ${name} = ${JSON.stringify(list)} as const;`];
+  return [
+    ...listed("glyphClues", glyphClues, [
+      "/** The clue kinds whose number is a value, drawn as its glyph. */",
+    ]),
+    ...listed("partRules", partRules, [
+      "/** The rules over a dealt partition's parts, by name. */",
+    ]),
+    ...listed("distinctParts", distinctParts, [
+      "/** The dealt partitions whose parts hold no value twice, which the walk",
+      " * of the notes reads a value's places in. */",
+    ]),
   ];
 }
 

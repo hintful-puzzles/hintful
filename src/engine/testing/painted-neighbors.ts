@@ -46,6 +46,29 @@ const AREA_SPAN = 6;
  * rounding. */
 const ACROSS_HAIRLINE = 4;
 
+/** A polygon's fill as runs of pixels, `[first, last, row]`: scanlines through
+ * each row's middle, filled between crossings in pairs. */
+function polygonSpans(
+  pts: readonly (readonly [number, number])[],
+): [from: number, to: number, y: number][] {
+  const spans: [from: number, to: number, y: number][] = [];
+  const ys = pts.map((p) => p[1]);
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
+    const at = y + 0.5;
+    const xs: number[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      if (ay <= at === by <= at) continue;
+      xs.push(ax + ((at - ay) * (bx - ax)) / (by - ay));
+    }
+    xs.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < xs.length; i += 2)
+      spans.push([Math.round(xs[i]), Math.round(xs[i + 1]), y]);
+  }
+  return spans;
+}
+
 /** The record painted as one palette index per pixel, `background` where
  * nothing drew. */
 function paintIndices(
@@ -81,26 +104,12 @@ function paintIndices(
       stamp(x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps, side, index);
   };
 
-  // Scanlines through each row's middle, filled between crossings in pairs.
   const fillPolygon = (
     pts: readonly (readonly [number, number])[],
     index: number,
   ): void => {
-    const ys = pts.map((p) => p[1]);
-    for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
-      const at = y + 0.5;
-      const xs: number[] = [];
-      for (let i = 0; i < pts.length; i++) {
-        const [ax, ay] = pts[i];
-        const [bx, by] = pts[(i + 1) % pts.length];
-        if (ay <= at === by <= at) continue;
-        xs.push(ax + ((at - ay) * (bx - ax)) / (by - ay));
-      }
-      xs.sort((p, q) => p - q);
-      for (let i = 0; i + 1 < xs.length; i += 2)
-        for (let x = Math.round(xs[i]); x <= Math.round(xs[i + 1]); x++)
-          set(x, y, index);
-    }
+    for (const [from, to, y] of polygonSpans(pts))
+      for (let x = from; x <= to; x++) set(x, y, index);
   };
   const circle = (op: Extract<DrawOp, { op: "circle" }>): void => {
     const r = op.r;

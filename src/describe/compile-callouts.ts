@@ -57,6 +57,31 @@ function checkWords(where: string, callout: CalloutJson): void {
         throw new CompileError(`${where} marks ${role} ${name}, which no words name`);
 }
 
+/** The fields of what a callout's finder returns, a role each, its sets read
+ * by `read`; each set's sort of element is kept in `sorts`. */
+function markFields(
+  where: string,
+  callout: { readonly marks: Partial<Record<(typeof ROLES)[number], object>> },
+  sorts: Record<string, Record<string, string>>,
+  read: (role: string, name: string, src: string) => Val,
+): string[] {
+  const roles = ROLES.filter((role) => callout.marks[role] !== undefined);
+  return roles.map((role) => {
+    sorts[role] = {};
+    const sets = Object.entries(callout.marks[role] ?? {}).map(([name, src]) => {
+      const v = read(role, name, src as string);
+      const of = v.sort.k === "set" ? v.sort.of : null;
+      if (of?.k !== "elem")
+        throw new CompileError(
+          `${where} marks ${role} ${name} is not a set of elements, but ${show(v.sort)}`,
+        );
+      sorts[role][name] = of.e;
+      return `${JSON.stringify(name)}: ${v.code}`;
+    });
+    return `${role}: { ${sets.join(", ")} }`;
+  });
+}
+
 /** What the module holds of its callouts: their words with each mark's sort,
  * and the finders, a function of `params` (what `env`'s formulas read) and
  * the board's variations. `domain` makes `_domain`, where the answer's
@@ -112,26 +137,9 @@ export function calloutsBlock(
         domain === null ? [] : [["domain", { code: "_domain", sort: setOf(NUM) }]],
       );
       bindingLoops(binders, named, cenv, out, (scope) => {
-        const roles = ROLES.filter((role) => callout.marks[role] !== undefined);
-        const fields = roles.map((role) => {
-          sorts[role] = {};
-          const sets = Object.entries(callout.marks[role] ?? {}).map(([name, src]) => {
-            const v: Val = compileExpr(
-              at(`marks ${role} ${name}`, src),
-              scope,
-              cenv,
-              out,
-            );
-            const of = v.sort.k === "set" ? v.sort.of : null;
-            if (of?.k !== "elem")
-              throw new CompileError(
-                `${where} marks ${role} ${name} is not a set of elements, but ${show(v.sort)}`,
-              );
-            sorts[role][name] = of.e;
-            return `${JSON.stringify(name)}: ${v.code}`;
-          });
-          return `${role}: { ${sets.join(", ")} }`;
-        });
+        const fields = markFields(where, callout, sorts, (role, name, src) =>
+          compileExpr(at(`marks ${role} ${name}`, src), scope, cenv, out),
+        );
         out.emit(`return { ${fields.join(", ")} };`);
       });
     });

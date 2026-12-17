@@ -1017,6 +1017,142 @@ function cardsDealt<
   };
 }
 
+/** A start made, with the par and the sizes the deal found for it. */
+interface Started<P> {
+  readonly position: P;
+  readonly par: number | null;
+  readonly sized?: Readonly<Record<string, number>>;
+}
+
+/** The largest value of `layer`, which a start dealt from bounds needs. */
+function mostOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>({ module, sp, dealt }: Dealing<P, M, B, D>, layer: string, how: string): number {
+  const bounds = module.valueBounds?.(sp, dealt)[layer];
+  if (bounds === undefined) throw new Error(`position: ${layer} ${how}, and no bounds`);
+  return bounds[1];
+}
+
+/** Balls shuffled into tubes: where the hint reaches every position, a deal is
+ * kept only where some line of moves sorts it. */
+function sortedTubes<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { module, p, sp, rng }: Dealing<P, M, B, D>,
+  rules: PositionRules<P, M, D>,
+  layer: string,
+  most: number,
+): P {
+  const { planner } = module;
+  const attempt = retryLimit("position: balls shuffled that its planner sorts");
+  for (;;) {
+    attempt();
+    const position = { [layer]: tubesStart(p.w, p.h, most, rng) } as unknown as P;
+    if (
+      planner === undefined ||
+      !("reaches" in planner) ||
+      reacher<P, M, D>(planner, sp, position, rules).sorts()
+    )
+      return position;
+    drawRejected("position: balls shuffled that nothing sorts");
+  }
+}
+
+/** A start played backward from a finished board: unplayed, shuffled or
+ * scrambled. */
+function playedBack<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { module, p, sp, dealt, rng }: Dealing<P, M, B, D>,
+  rules: PositionRules<P, M, D>,
+  start: Unplay | Shuffle<P, M, B> | Scramble,
+): P {
+  if ("unplay" in start) {
+    const { planner } = module;
+    if (planner === undefined || !("pushes" in planner))
+      throw new Error("position: a start unplayed, and no planner pushes");
+    return unplayed<P>(start, planner, p.w, p.h, rng);
+  }
+  // The compiler holds a scrambled or shuffled game's moves to assign every
+  // layer, so the finished layers, which it compiles, are a whole position.
+  const finished = module.finishedLayers?.(sp, dealt, variationsOf(p)) as P;
+  if ("times" in start) return shuffled(start, p, finished, rules, sp, dealt, rng);
+  return scrambled(start, finished, rules, rng);
+}
+
+/** The starts made by laying values on an unplayed board. */
+function laidOut<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  d: Dealing<P, M, B, D>,
+  rules: PositionRules<P, M, D>,
+  start: Exclude<
+    DealtStart<P, M, B>,
+    Graph | RandomStart | Cards | { backward: unknown } | { tubes: unknown }
+  >,
+): Started<P> {
+  const { module, p, sp, dealt, rng } = d;
+  const { play } = module;
+  if ("shaped" in start) {
+    const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);
+    return { position: { [start.shaped]: grid } as unknown as P, par: null };
+  }
+  if ("starts" in start) {
+    const { by, from, starts } = start;
+    const own = starts[(p.sizes?.[by] ?? from) - from];
+    if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
+    const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variationsOf(p));
+    return scatteredStart(own, play, p, rules, easier, sp, rng);
+  }
+  if ("sprinkle" in start)
+    return {
+      position: sprinkled(start, sp, dealt, rng, tileClasses(play, p)),
+      par: null,
+    };
+  if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
+  if ("lay" in start)
+    return { position: laidStart(start, rules, sp, dealt, rng), par: null };
+  if ("arrange" in start)
+    return { position: arranged(start, rules, sp, dealt, p.w * p.h, rng), par: null };
+  return { position: playedBack(d, rules, start), par: null };
+}
+
+/** The position `start` deals, a start that is no graph. */
+function startedBy<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  d: Dealing<P, M, B, D>,
+  rules: PositionRules<P, M, D>,
+  start: Exclude<DealtStart<P, M, B>, Graph>,
+): Started<P> {
+  if ("random" in start) return randomlyDealt(d, start, rules);
+  if ("cards" in start) return cardsDealt(d, start);
+  if ("backward" in start) {
+    const most = mostOf(d, start.backward, "built backward");
+    return { position: backwardStart<P>(start, d.p.w, d.p.h, most, d.rng), par: null };
+  }
+  if ("tubes" in start) {
+    const most = mostOf(d, start.tubes, "dealt in tubes");
+    return { position: sortedTubes(d, rules, start.tubes, most), par: null };
+  }
+  return laidOut(d, rules, start);
+}
+
 /** How `module` deals a board: its desc, and the grown tree's wires where it
  * has one. */
 export function positionDeal<
@@ -1056,87 +1192,8 @@ export function positionDeal<
       return { desc: encodePosition(play.id, w, board), aux };
     }
     const rules = module.rules(sp, dealt, variations);
-    // The largest value of `layer`, which a start dealt from bounds needs.
-    const mostOf = (layer: string, how: string): number => {
-      const bounds = module.valueBounds?.(sp, dealt)[layer];
-      if (bounds === undefined)
-        throw new Error(`position: ${layer} ${how}, and no bounds`);
-      return bounds[1];
-    };
-    // Balls shuffled into tubes: where the hint reaches every position, a
-    // deal is kept only where some line of moves sorts it.
-    const sortedTubes = (layer: string, most: number): P => {
-      const { planner } = module;
-      const attempt = retryLimit("position: balls shuffled that its planner sorts");
-      for (;;) {
-        attempt();
-        const position = { [layer]: tubesStart(w, h, most, rng) } as unknown as P;
-        if (
-          planner === undefined ||
-          !("reaches" in planner) ||
-          reacher<P, M, D>(planner, sp, position, rules).sorts()
-        )
-          return position;
-        drawRejected("position: balls shuffled that nothing sorts");
-      }
-    };
-    const startOf = (): {
-      position: P;
-      par: number | null;
-      sized?: Readonly<Record<string, number>>;
-    } => {
-      if ("random" in start)
-        return randomlyDealt({ module, p, sp, dealt, rng }, start, rules);
-      if ("cards" in start) return cardsDealt({ module, p, sp, dealt, rng }, start);
-      if ("backward" in start) {
-        const most = mostOf(start.backward, "built backward");
-        return { position: backwardStart<P>(start, w, h, most, rng), par: null };
-      }
-      if ("tubes" in start)
-        return {
-          position: sortedTubes(start.tubes, mostOf(start.tubes, "dealt in tubes")),
-          par: null,
-        };
-      if ("shaped" in start) {
-        const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);
-        return { position: { [start.shaped]: grid } as unknown as P, par: null };
-      }
-      if ("starts" in start) {
-        const { by, from, starts } = start;
-        const own = starts[(p.sizes?.[by] ?? from) - from];
-        if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
-        const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variations);
-        return scatteredStart(own, play, p, rules, easier, sp, rng);
-      }
-      if ("sprinkle" in start)
-        return {
-          position: sprinkled(start, sp, dealt, rng, tileClasses(play, p)),
-          par: null,
-        };
-      if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
-      if ("lay" in start)
-        return { position: laidStart(start, rules, sp, dealt, rng), par: null };
-      if ("arrange" in start)
-        return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
-      return { position: playedBack(start), par: null };
-    };
-    /** A start played backward from a finished board: unplayed, shuffled or
-     * scrambled. */
-    const playedBack = (start: Unplay | Shuffle<P, M, B> | Scramble): P => {
-      if ("unplay" in start) {
-        const { planner } = module;
-        if (planner === undefined || !("pushes" in planner))
-          throw new Error("position: a start unplayed, and no planner pushes");
-        return unplayed<P>(start, planner, w, h, rng);
-      }
-      // The compiler holds a scrambled or shuffled game's moves to assign
-      // every layer, so the finished layers, which it compiles, are a whole
-      // position.
-      const finished = module.finishedLayers?.(sp, dealt, variations) as P;
-      if ("times" in start) return shuffled(start, p, finished, rules, sp, dealt, rng);
-      return scrambled(start, finished, rules, rng);
-    };
-    const { sized = {}, ...made } = startOf();
+    const started = startedBy({ module, p, sp, dealt, rng }, rules, start);
+    const { sized = {}, ...made } = started;
     const board = { ...made, dealt: { ...dealt, ...sized } as object, variations };
     return { desc: encodePosition(play.id, w, board) };
   };

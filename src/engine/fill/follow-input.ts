@@ -140,51 +140,52 @@ function setMates<C>(board: FillBoard<C>, c: number): number[] {
   );
 }
 
+/** The edit a drag let go on square `to` (-1 off the board) makes. */
+function droppedOn<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  held: FollowDrag,
+  to: number,
+): Edit | null {
+  const chains = chainsOf(module, board);
+  const { from, before } = held;
+  if (to === from) return null;
+  if (to < 0) return unlinkEdit(board, chains, before ? [from] : setMates(board, from));
+  const [a, z] = before ? [from, to] : [to, from];
+  return mayLink(board, chains, a, z) ? linkEdit(chains, a, z) : null;
+}
+
+/** A press on the board: a drag from a number, after it with the left button
+ * and before it with the right, where one can follow or precede it. */
+function pressed<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  ui: FillUi,
+  ts: number,
+  p: Point,
+  before: boolean,
+): UiUpdate | null {
+  if (ui.cursor.visible) {
+    ui.cursor.visible = false;
+    ui.followDrag = null;
+  }
+  const c = followSquareAt(board, ts, p);
+  if (c < 0) return null;
+  const given = chainsOf(module, board).given[c];
+  // Nothing follows the last number, and nothing precedes the first.
+  if (given === (before ? board.values.length : 1)) return null;
+  ui.followDrag = { from: c, before, at: { ...p } };
+  return UI_UPDATE;
+}
+
 export function followInput<C, D extends Tiled>(
   module: FillModule<C>,
 ): FollowInput<C, D> {
-  /** The edit a drag let go on square `to` (-1 off the board) makes. */
-  const droppedOn = (
-    board: FillBoard<C>,
-    held: FollowDrag,
-    to: number,
-  ): Edit | null => {
-    const chains = chainsOf(module, board);
-    const { from, before } = held;
-    if (to === from) return null;
-    if (to < 0)
-      return unlinkEdit(board, chains, before ? [from] : setMates(board, from));
-    const [a, z] = before ? [from, to] : [to, from];
-    return mayLink(board, chains, a, z) ? linkEdit(chains, a, z) : null;
-  };
-
   const released = (board: FillBoard<C>, ui: FillUi, ts: number): Edit | null => {
     const held = ui.followDrag;
     return held == null
       ? null
-      : droppedOn(board, held, followSquareAt(board, ts, held.at));
-  };
-
-  /** A press on the board: a drag from a number, after it with the left
-   * button and before it with the right, where one can follow or precede it. */
-  const pressed = (
-    board: FillBoard<C>,
-    ui: FillUi,
-    ts: number,
-    p: Point,
-    before: boolean,
-  ): UiUpdate | null => {
-    if (ui.cursor.visible) {
-      ui.cursor.visible = false;
-      ui.followDrag = null;
-    }
-    const c = followSquareAt(board, ts, p);
-    if (c < 0) return null;
-    const given = chainsOf(module, board).given[c];
-    // Nothing follows the last number, and nothing precedes the first.
-    if (given === (before ? board.values.length : 1)) return null;
-    ui.followDrag = { from: c, before, at: { ...p } };
-    return UI_UPDATE;
+      : droppedOn(module, board, held, followSquareAt(board, ts, held.at));
   };
 
   return {
@@ -218,7 +219,7 @@ export function followInput<C, D extends Tiled>(
         return UI_UPDATE;
       }
       if (button === LEFT_BUTTON || button === RIGHT_BUTTON)
-        return pressed(board, ui, ts, p, button === LEFT_BUTTON);
+        return pressed(module, board, ui, ts, p, button === LEFT_BUTTON);
       if ((button === LEFT_DRAG || button === RIGHT_DRAG) && ui.followDrag) {
         ui.followDrag.at = { ...p };
         return UI_UPDATE;

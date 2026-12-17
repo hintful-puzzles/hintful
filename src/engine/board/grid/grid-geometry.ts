@@ -101,6 +101,36 @@ export function gridNearestEdge(g: Grid, x: number, y: number): GridEdge | null 
  * coordinates, only that the point lies inside the face and the circle it
  * admits is (near enough) the largest one.
  */
+/** A subset of the edges and dots of `f`, partitioned into edges (as dot
+ * pairs) and dots. An index in `[0, 2*order)` means "edge i" when `i < order`,
+ * else "dot i - order": one flat enumeration over the combined set, pushed on
+ * the way into a loop and popped on the way out. */
+function contactSubset(f: GridFace) {
+  const order = f.order;
+  // biome-ignore lint/style/noNonNullAssertion: a built face has all its dots.
+  const dotAt = (i: number): GridDot => f.dots[i]!;
+  const edgeDot1: GridDot[] = [];
+  const edgeDot2: GridDot[] = [];
+  const subsetDots: GridDot[] = [];
+  const push = (i: number): void => {
+    if (i < order) {
+      edgeDot1.push(dotAt(i));
+      edgeDot2.push(dotAt((i + 1) % order));
+    } else {
+      subsetDots.push(dotAt(i - order));
+    }
+  };
+  const pop = (i: number): void => {
+    if (i < order) {
+      edgeDot1.pop();
+      edgeDot2.pop();
+    } else {
+      subsetDots.pop();
+    }
+  };
+  return { edgeDot1, edgeDot2, subsetDots, push, pop };
+}
+
 export function gridFindIncenter(f: GridFace): void {
   if (f.hasIncenter) return;
 
@@ -123,34 +153,7 @@ export function gridFindIncenter(f: GridFace): void {
   // order-3 vertex forces at least one of its three faces to see two of its
   // edges tip-to-tip or tail-to-tail rather than tip-to-tail.
   const order = f.order;
-  // biome-ignore lint/style/noNonNullAssertion: a built face has all its dots.
-  const dotAt = (i: number): GridDot => f.dots[i]!;
-
-  // The current 3-subset, partitioned into edges (as dot pairs) and dots. The
-  // three nested loops push onto these on the way in and pop on the way out,
-  // mirroring the C's nedges/ndots counters.
-  const edgeDot1: GridDot[] = [];
-  const edgeDot2: GridDot[] = [];
-  const subsetDots: GridDot[] = [];
-
-  // Index `i` in `[0, 2*order)` means "edge i" when `i < order`, else "dot
-  // i - order" — one flat enumeration over the combined set.
-  const push = (i: number): void => {
-    if (i < order) {
-      edgeDot1.push(dotAt(i));
-      edgeDot2.push(dotAt((i + 1) % order));
-    } else {
-      subsetDots.push(dotAt(i - order));
-    }
-  };
-  const pop = (i: number): void => {
-    if (i < order) {
-      edgeDot1.pop();
-      edgeDot2.pop();
-    } else {
-      subsetDots.pop();
-    }
-  };
+  const { edgeDot1, edgeDot2, subsetDots, push, pop } = contactSubset(f);
 
   let xBest = 0;
   let yBest = 0;

@@ -454,58 +454,8 @@ class Placer {
       return true;
     };
 
-    // Lower is better: roomy, and near the settled neighbors. The walls count
-    // as neighbors along their length, as in the hint's spot search.
-    const center =
-      nb.length === 0
-        ? null
-        : {
-            x: nb.reduce((s, u) => s + pu[u].x, 0) / nb.length,
-            y: nb.reduce((s, u) => s + pu[u].y, 0) / nb.length,
-          };
-    const score = (p: Point): number => {
-      let s = 0;
-      for (let x = 0; x < this.n; x++) {
-        if (x !== v && settled[x])
-          s += 1 / (Math.hypot(p.x - pu[x].x, p.y - pu[x].y) + SPREAD_EPS);
-      }
-      const wallWeight = Math.sqrt(this.n);
-      for (const gap of [p.x, p.y, this.w - p.x, this.w - p.y]) {
-        s += wallWeight / (gap + SPREAD_EPS);
-      }
-      if (center !== null) {
-        s += (PULL * Math.hypot(p.x - center.x, p.y - center.y)) / this.spacing;
-      }
-      return s;
-    };
-
-    // The face a spot is in, named by the wedge at one settled neighbor that the
-    // line to it leaves through: two spots in one wedge are in one face.
-    const anchor = nb.length > 0 ? nb[0] : -1;
-    const around =
-      anchor < 0
-        ? []
-        : this.adj[anchor]
-            .filter((u) => settled[u])
-            .map((u) => ({
-              u,
-              t: Math.atan2(pu[u].y - pu[anchor].y, pu[u].x - pu[anchor].x),
-            }));
-    const faceOf = (p: Point): number => {
-      if (around.length < 2) return 0;
-      const t = Math.atan2(p.y - pu[anchor].y, p.x - pu[anchor].x);
-      let face = -1;
-      let least = Infinity;
-      for (const a of around) {
-        const turn = (((t - a.t) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-        if (turn < least) {
-          least = turn;
-          face = a.u;
-        }
-      }
-      return face;
-    };
-
+    const score = this.spotScore(v, nb, pu, settled);
+    const faceOf = this.faceNamer(nb, pu, settled);
     const out: Candidate[] = [];
     const here: Candidate = { p: this.start[v], u: units(this.start[v]) };
     this.work++;
@@ -529,6 +479,70 @@ class Placer {
     }
     out.push(...this.bestPerFace(faces).filter((c) => !samePoint(c.p, here.p)));
     return out;
+  }
+
+  /** How good a spot for `v` is, lower better: roomy, and near its settled
+   * neighbors `nb`. The walls count as neighbors along their length, as in the
+   * hint's spot search. */
+  private spotScore(
+    v: number,
+    nb: readonly number[],
+    pu: readonly Point[],
+    settled: readonly boolean[],
+  ): (p: Point) => number {
+    const center =
+      nb.length === 0
+        ? null
+        : {
+            x: nb.reduce((s, u) => s + pu[u].x, 0) / nb.length,
+            y: nb.reduce((s, u) => s + pu[u].y, 0) / nb.length,
+          };
+    return (p) => {
+      let s = 0;
+      for (let x = 0; x < this.n; x++) {
+        if (x !== v && settled[x])
+          s += 1 / (Math.hypot(p.x - pu[x].x, p.y - pu[x].y) + SPREAD_EPS);
+      }
+      const wallWeight = Math.sqrt(this.n);
+      for (const gap of [p.x, p.y, this.w - p.x, this.w - p.y]) {
+        s += wallWeight / (gap + SPREAD_EPS);
+      }
+      if (center !== null) {
+        s += (PULL * Math.hypot(p.x - center.x, p.y - center.y)) / this.spacing;
+      }
+      return s;
+    };
+  }
+
+  /** The face a spot is in, named by the wedge at one settled neighbor that the
+   * line to it leaves through: two spots in one wedge are in one face. */
+  private faceNamer(
+    nb: readonly number[],
+    pu: readonly Point[],
+    settled: readonly boolean[],
+  ): (p: Point) => number {
+    if (nb.length === 0) return () => 0;
+    const anchor = nb[0];
+    const around = this.adj[anchor]
+      .filter((u) => settled[u])
+      .map((u) => ({
+        u,
+        t: Math.atan2(pu[u].y - pu[anchor].y, pu[u].x - pu[anchor].x),
+      }));
+    if (around.length < 2) return () => 0;
+    return (p) => {
+      const t = Math.atan2(p.y - pu[anchor].y, p.x - pu[anchor].x);
+      let face = -1;
+      let least = Infinity;
+      for (const a of around) {
+        const turn = (((t - a.t) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if (turn < least) {
+          least = turn;
+          face = a.u;
+        }
+      }
+      return face;
+    };
   }
 
   /** The grid's spots, then a fan of spots in each wedge between the settled

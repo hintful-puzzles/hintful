@@ -26,6 +26,7 @@ import {
   type Plugin,
   type PreviewServer,
   type ResolvedConfig,
+  type Rollup,
   type ViteDevServer,
 } from "vite";
 
@@ -370,29 +371,30 @@ export const extraPages = (options: ExtraPagesPluginOptions = {}): Plugin => {
     },
 
     async generateBundle(_options, _bundle) {
-      // Emit non-entryPoint pages
-      for (const pagesSet of st.buildPagesSets.filter(
-        ({ entryPoint }) => !entryPoint,
-      )) {
-        for (const [id, page] of pagesSet.pages) {
-          const content = await renderPage(
-            cleanUrl(id),
-            pagesSet.transforms ?? null,
-            this,
-            page.data,
-            page.sourceFile,
-            (file) => this.addWatchFile(file),
-          );
-          this.emitFile({
-            type: "asset",
-            fileName: id,
-            source: content,
-          });
-        }
-      }
+      await emitAssetPages(st.buildPagesSets, this);
     },
   };
 };
+
+/** Renders and emits the pages that are not entry points. */
+async function emitAssetPages(
+  buildPagesSets: readonly BuildPagesSet[],
+  context: Rollup.PluginContext,
+): Promise<void> {
+  for (const pagesSet of buildPagesSets.filter(({ entryPoint }) => !entryPoint)) {
+    for (const [id, page] of pagesSet.pages) {
+      const content = await renderPage(
+        cleanUrl(id),
+        pagesSet.transforms ?? null,
+        context,
+        page.data,
+        page.sourceFile,
+        (file) => context.addWatchFile(file),
+      );
+      context.emitFile({ type: "asset", fileName: id, source: content });
+    }
+  }
+}
 
 function makeAbsolutePath(root: string, filePath: string): string {
   return path.isAbsolute(filePath) ? filePath : path.join(root, filePath);

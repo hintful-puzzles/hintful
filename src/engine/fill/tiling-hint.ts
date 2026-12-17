@@ -266,52 +266,74 @@ function planSteps<C extends Clues<C>>(
   });
   if (stepFirings.some((f, i) => f !== plan[i].firing))
     throw new Error("tiling hint: the graph's steps are not the line firings");
-
-  /** Flag every leg after `start` as continuing the journey `start` leads. */
-  const journey = (start: number): void => {
-    for (let k = start + 1; k < pl.steps.length; k++)
-      pl.steps[k].continuesPrevious = true;
-  };
-
   plan.forEach((p, i) => {
     const groups = deductions(graph, noteOf, before[i]);
-    const uses = (group: readonly number[]): boolean =>
-      group.some((id) => closure[i].has(id));
-    // The groups this firing does not rest on first, so its own come straight
-    // before it.
-    const ordered = [...groups.filter((g) => !uses(g)), ...groups.filter(uses)];
-    let lastStart = -1;
-    let usedGroups = 0;
-    for (const group of ordered) {
-      const start = pl.steps.length;
-      for (let k = 0; k < group.length; k++) {
-        const f = noteOf(group[k]);
-        if (f.kind === "relation") {
-          pl.pair(f, p.before);
-          continue;
-        }
-        const g = k + 1 < group.length ? noteOf(group[k + 1]) : null;
-        if (g?.kind === "corner" && together(f, g)) {
-          pl.corner([f, g]);
-          k++;
-        } else {
-          pl.corner([f]);
-        }
-      }
-      // Counted from what landed: a note already there adds no step, and a
-      // chain adds one a link.
-      if (pl.steps.length === start) continue;
-      journey(start);
-      if (uses(group)) {
-        usedGroups++;
-        lastStart = start;
-      }
-    }
-    const lineStart = usedGroups === 1 ? lastStart : pl.steps.length;
-    pl.line(p);
-    journey(lineStart);
+    firingSteps(pl, noteOf, p, groups, closure[i]);
   });
   return pl.steps;
+}
+
+/** Flag every leg after `start` as continuing the journey `start` leads. */
+function journey(pl: Planner, start: number): void {
+  for (let k = start + 1; k < pl.steps.length; k++)
+    pl.steps[k].continuesPrevious = true;
+}
+
+/** The steps placing the notes of one deduction, firing `p`'s board the one
+ * a pair is placed on. */
+function placeGroup(
+  pl: Planner,
+  noteOf: (id: number) => Note,
+  p: TilingFiring,
+  group: readonly number[],
+): void {
+  for (let k = 0; k < group.length; k++) {
+    const f = noteOf(group[k]);
+    if (f.kind === "relation") {
+      pl.pair(f, p.before);
+      continue;
+    }
+    const g = k + 1 < group.length ? noteOf(group[k + 1]) : null;
+    if (g?.kind === "corner" && together(f, g)) {
+      pl.corner([f, g]);
+      k++;
+    } else {
+      pl.corner([f]);
+    }
+  }
+}
+
+/** The steps of one line firing: the deductions placed before it, then its
+ * line, which joins the journey of the one deduction it rests on. */
+function firingSteps(
+  pl: Planner,
+  noteOf: (id: number) => Note,
+  p: TilingFiring,
+  groups: readonly (readonly number[])[],
+  closure: ReadonlySet<number>,
+): void {
+  const uses = (group: readonly number[]): boolean =>
+    group.some((id) => closure.has(id));
+  // The groups this firing does not rest on first, so its own come straight
+  // before it.
+  const ordered = [...groups.filter((g) => !uses(g)), ...groups.filter(uses)];
+  let lastStart = -1;
+  let usedGroups = 0;
+  for (const group of ordered) {
+    const start = pl.steps.length;
+    placeGroup(pl, noteOf, p, group);
+    // Counted from what landed: a note already there adds no step, and a
+    // chain adds one a link.
+    if (pl.steps.length === start) continue;
+    journey(pl, start);
+    if (uses(group)) {
+      usedGroups++;
+      lastStart = start;
+    }
+  }
+  const lineStart = usedGroups === 1 ? lastStart : pl.steps.length;
+  pl.line(p);
+  journey(pl, lineStart);
 }
 
 type ClueList = { readonly valueAt: ArrayLike<number> };
@@ -395,43 +417,52 @@ export function tilingHint<C extends Clues<C>>(module: TilingHintModule<C>) {
       : "onTrack";
   };
 
-  /** A step shown for what is left of it, or `null` where nothing is: undo
-   * and redo move the board under a shown step. */
-  const refreshStep = <H, R extends string>(
-    step: HintStep<FillMove, H, R>,
-    board: FillBoard<C>,
-  ): HintStep<FillMove, H, R> | null => {
-    const want = step.move;
-    if ("type" in want) return step;
-    if (want.corner !== undefined) {
-      const [angle, mask] = want.corner;
-      const has = board.corners?.[angle] ?? 0;
-      return has !== 0 && (has & ~mask) === 0 ? null : step;
-    }
-    if (want.pair !== undefined) {
-      const [key, relation] = want.pair;
-      return board.pairs?.get(key) === relation ? null : step;
-    }
-    const set = want.set ?? [];
-    const left: number[] = [];
-    for (let i = 0; i < set.length; i += 2)
-      if (board.values[set[i]] !== set[i + 1]) left.push(set[i], set[i + 1]);
-    if (left.length === set.length) return step;
-    if (left.length === 0) return null;
-    const kept = new Set<string>();
-    for (let i = 0; i < left.length; i += 2)
-      kept.add(ASKED_EDGE.key({ ...tiledPoint(left[i]), value: left[i + 1] }));
-    const words = step.words?.narrow(
-      (role, kind, key) => role !== "ring" || kind !== ASKED_EDGE.name || kept.has(key),
-    );
-    return {
-      ...step,
-      ...(words && { words, explanation: words.text }),
-      move: { ...want, set: left },
-    };
-  };
-
   return { plan, judgeMove, keepTrack, refreshStep, rungs: tilingRungs(module) };
+}
+
+/** A step shown for what is left of it, or `null` where nothing is: undo and
+ * redo move the board under a shown step. */
+function refreshStep<C, H, R extends string>(
+  step: HintStep<FillMove, H, R>,
+  board: FillBoard<C>,
+): HintStep<FillMove, H, R> | null {
+  const want = step.move;
+  if ("type" in want) return step;
+  if (want.corner !== undefined) {
+    const [angle, mask] = want.corner;
+    const has = board.corners?.[angle] ?? 0;
+    return has !== 0 && (has & ~mask) === 0 ? null : step;
+  }
+  if (want.pair !== undefined) {
+    const [key, relation] = want.pair;
+    return board.pairs?.get(key) === relation ? null : step;
+  }
+  return refreshLines(step, want, board);
+}
+
+/** {@link refreshStep} of a step that sets edges. */
+function refreshLines<C, H, R extends string>(
+  step: HintStep<FillMove, H, R>,
+  want: Exclude<FillMove, { type: unknown }>,
+  board: FillBoard<C>,
+): HintStep<FillMove, H, R> | null {
+  const set = want.set ?? [];
+  const left: number[] = [];
+  for (let i = 0; i < set.length; i += 2)
+    if (board.values[set[i]] !== set[i + 1]) left.push(set[i], set[i + 1]);
+  if (left.length === set.length) return step;
+  if (left.length === 0) return null;
+  const kept = new Set<string>();
+  for (let i = 0; i < left.length; i += 2)
+    kept.add(ASKED_EDGE.key({ ...tiledPoint(left[i]), value: left[i + 1] }));
+  const words = step.words?.narrow(
+    (role, kind, key) => role !== "ring" || kind !== ASKED_EDGE.name || kept.has(key),
+  );
+  return {
+    ...step,
+    ...(words && { words, explanation: words.text }),
+    move: { ...want, set: left },
+  };
 }
 
 /** Every rung a plan can speak: each technique that draws lines and says so,

@@ -140,78 +140,94 @@ export interface StepVoice<S extends { readonly [K in keyof S]: StepType }, E> {
   ): Narration;
 }
 
+/** A step's terms as given, with each clause term spoken: a clause term is the
+ * named step's move, said with its references, and a `clauses` term is
+ * several, said as a list. */
+function spokenTerms<Id extends string, E>(
+  names: readonly string[] | null,
+  given: Readonly<Record<string, unknown>>,
+  part: (id: Id, which: ClausePart, said: Said<StepType, E>) => Narration,
+): Readonly<Record<string, unknown>> {
+  if (names === null) return given;
+  type Named = { step: Id; said: Said<StepType, E> };
+  const move = (x: Named): Narration => part(x.step, "move", x.said);
+  return {
+    ...given,
+    ...Object.fromEntries(
+      names.map((name) => {
+        const c = given[name] as Named | readonly Named[];
+        return [name, Array.isArray(c) ? listOf(c.map(move)) : move(c as Named)];
+      }),
+    ),
+  };
+}
+
+/** The values a step's strike removes, with the notes it crosses out where
+ * they are its own. */
+function strikeOf<E>(said: Said<StepType, E>, voice: Voice<E>) {
+  if (said.strikes !== undefined)
+    return {
+      strikes: said.strikes,
+      struck: said.strikes.map((k) => voice.noteValue?.(k.n) ?? k.n),
+    };
+  return said.struck !== undefined ? { struck: said.struck } : {};
+}
+
+/** What a step's sentence is stated over: the voice's words, with the kind and
+ * noun of the sort the step rings. */
+function voiceContext<E>(voice: Voice<E>, sort: string) {
+  const { kinds, nouns, ...words } = voice;
+  const noun = nouns?.[sort] ?? voice.noun;
+  return {
+    ...words,
+    ...(kinds === undefined ? {} : { kinds }),
+    // A ring of sort `move` is the move itself, which the board shows
+    // (Pegs' "go back for it"): its words may be a clause.
+    ringKind:
+      kinds?.[sort] ??
+      (sort === "move" ? (MOVE as MarkKind<unknown> as MarkKind<E>) : voice.kind),
+    noun,
+    ...(noun === undefined ? {} : { ringNoun: noun }),
+  };
+}
+
+/** What a step rings, and where its ring is of several sorts, the ring by
+ * sort: each reference names one, as a mark role of several sorts does. */
+function ringOf<E>(sorts: StepType["ring"], said: Said<StepType, E>) {
+  if (typeof sorts === "string")
+    return { bySort: null, ring: (said.ring ?? []) as readonly E[] };
+  const bySort = (said.ring ?? {}) as Readonly<Record<string, readonly E[]>>;
+  return { bySort, ring: Object.values(bySort).flat() };
+}
+
 export function stepVoice<S extends { readonly [K in keyof S]: StepType }, E>(
   steps: StepTable<S>,
   voice: Voice<E>,
 ): StepVoice<S, E> {
-  const { kinds, nouns, ...words } = voice;
   const spoken = (
     id: keyof S & string,
     said: Said<StepType, E>,
   ): { clauses: Clauses; cx: StatedContext<E> } => {
     const step = steps[id];
     const given = (said.terms ?? {}) as Readonly<Record<string, unknown>>;
-    // A clause term is the named step's move, spoken here with its references;
-    // a `clauses` term is several, said as a list.
-    type Named = { step: keyof S & string; said: Said<StepType, E> };
-    const terms = (
-      step.spoken === undefined
-        ? given
-        : {
-            ...given,
-            ...Object.fromEntries(
-              step.spoken.map((name) => {
-                const c = given[name] as Named | readonly Named[];
-                return [
-                  name,
-                  Array.isArray(c)
-                    ? listOf(c.map((x: Named) => part(x.step, "move", x.said)))
-                    : part((c as Named).step, "move", (c as Named).said),
-                ];
-              }),
-            ),
-          }
+    const terms = spokenTerms(
+      step.spoken ?? null,
+      given,
+      part,
     ) as S[typeof id]["terms"];
     const marks = (said.marks ?? {}) as S[typeof id]["marks"];
-    // A ring of several sorts is given by sort, and each reference names one,
-    // as a mark role of several sorts is.
-    const bySort =
-      typeof step.ring === "string"
-        ? null
-        : ((said.ring ?? {}) as Readonly<Record<string, readonly E[]>>);
-    const ring =
-      bySort === null
-        ? ((said.ring ?? []) as readonly E[])
-        : Object.values(bySort).flat();
+    const { bySort, ring } = ringOf<E>(step.ring, said);
     const i = step.when.findIndex(
       (w) => w === null || w(terms, marks, ring, bySort ?? {}),
     );
     if (i < 0) throw new Error(`step ${id}: no wording holds`);
-    const sort = typeof step.ring === "string" ? step.ring : "";
     return {
       clauses: step.clauses[i],
       cx: {
-        ...words,
-        ...(kinds === undefined ? {} : { kinds }),
-        // A ring of sort `move` is the move itself, which the board shows
-        // (Pegs' "go back for it"): its words may be a clause.
-        ringKind:
-          kinds?.[sort] ??
-          (sort === "move" ? (MOVE as MarkKind<unknown> as MarkKind<E>) : voice.kind),
-        noun: nouns?.[sort] ?? voice.noun,
-        ...((nouns?.[sort] ?? voice.noun) === undefined
-          ? {}
-          : { ringNoun: nouns?.[sort] ?? voice.noun }),
+        ...voiceContext(voice, typeof step.ring === "string" ? step.ring : ""),
         ring,
         ...(said.later === undefined ? {} : { later: said.later }),
-        ...(said.strikes !== undefined
-          ? {
-              strikes: said.strikes,
-              struck: said.strikes.map((k) => voice.noteValue?.(k.n) ?? k.n),
-            }
-          : said.struck !== undefined
-            ? { struck: said.struck }
-            : {}),
+        ...strikeOf(said, voice),
         terms: terms as Readonly<Record<string, unknown>>,
         marks: (bySort === null
           ? marks

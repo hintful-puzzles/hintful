@@ -478,39 +478,45 @@ export class PuzzleViewInteractive extends PuzzleView {
     this.endGesture();
   }
 
-  private async handlePointerDown(event: PointerEvent) {
-    if (!this.puzzle || !this.canvas) {
-      return;
-    }
+  /**
+   * Whether a pointer going down begins a press on the puzzle. One that is the
+   * view's, or nobody's, is dealt with here.
+   */
+  private beginsPress(event: PointerEvent, canvas: HTMLElement): boolean {
     if (event.pointerType === "touch") {
       const at = { x: event.clientX, y: event.clientY };
       this.touches.down(event.pointerId, at, event.isPrimary);
-      if (this.touches.isViews) return;
+      if (this.touches.isViews) return false;
     }
     if (event.button === DOMMouseButton.Auxiliary) {
       // No puzzle has a middle button: many touchpads cannot send one, and a
       // finger has nothing like it. Its drag pans the board.
       const { pointerId, clientX, clientY } = event;
       this.panning = { pointerId, at: { x: clientX, y: clientY } };
-      this.canvas.setPointerCapture(pointerId);
-      return;
+      canvas.setPointerCapture(pointerId);
+      return false;
     }
-    if (!event.isPrimary) {
-      // Ignore multiple simultaneous touches (or pens).
-      // (detectSecondaryButton() handles those on its own.)
-      return;
-    }
+    // Ignore multiple simultaneous touches (or pens).
+    // (detectSecondaryButton() handles those on its own.)
+    if (!event.isPrimary) return false;
+    // Ignore simultaneous clicks on different buttons.
     if (event.buttons !== PuzzleViewInteractive.buttonToButtons[event.button]) {
-      // Ignore simultaneous clicks on different buttons.
-      return;
+      return false;
     }
     if (this.pointerTracking) {
       // PointerUp event for earlier tracking was somehow missed.
       // Start over with this PointerDown and let the midend sort it out.
-      if (this.canvas?.hasPointerCapture(this.pointerTracking.pointerId)) {
-        this.canvas.releasePointerCapture(this.pointerTracking.pointerId);
+      if (canvas.hasPointerCapture(this.pointerTracking.pointerId)) {
+        canvas.releasePointerCapture(this.pointerTracking.pointerId);
       }
       this.pointerTracking = undefined;
+    }
+    return true;
+  }
+
+  private async handlePointerDown(event: PointerEvent) {
+    if (!this.puzzle || !this.canvas || !this.beginsPress(event, this.canvas)) {
+      return;
     }
 
     const location = this.getPuzzleLocation(event);

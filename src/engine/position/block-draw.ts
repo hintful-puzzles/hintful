@@ -371,21 +371,7 @@ export function redrawBlocks<P extends Layers, B, M>(
     y >= ringed.y + ringLo &&
     y <= ringed.y + ringHi;
 
-  // The cursor's block, and the one a press would take.
-  const shown = [
-    ...(ui.cursor?.visible === true ? [ui.cursor] : []),
-    ...(ui.hovered ? [ui.hovered] : []),
-  ];
-  const sidesAt = (x: number, y: number): number => {
-    let sides = 0;
-    for (const at of shown) {
-      const inBlock = (cx: number, cy: number): boolean =>
-        cx >= at.x && cx < at.x + n && cy >= at.y && cy < at.y + n;
-      if (inBlock(x, y)) sides |= outlineSides(x, y, inBlock);
-    }
-    return sides;
-  };
-
+  const sidesAt = outlinedSides(ui, n);
   const rot = rotationOf(blocks, draw, frame, ts);
   if (rot !== null) dr.drawRect(rot.block, COL_WELL);
   const inTurn = (x: number, y: number): boolean =>
@@ -436,14 +422,40 @@ export function redrawBlocks<P extends Layers, B, M>(
       senseOf(blocks, draw, state, move) < 0,
     );
 
-  // A dot at every block's pivot, so each square shows which blocks hold it:
-  // over the tiles every frame, as a dot at a grid corner spans four, and a
-  // pivot stands still while its block turns.
+  drawPivotDots(dr, { ts, n, w, h });
+}
+
+/** A dot at every block's pivot, so each square shows which blocks hold it:
+ * over the tiles every frame, as a dot at a grid corner spans four, and a
+ * pivot stands still while its block turns. */
+function drawPivotDots(
+  dr: GameDrawing,
+  { ts, n, w, h }: { ts: number; n: number; w: number; h: number },
+): void {
+  const b = border(ts);
   for (let y = 0; y <= h - n; y++)
     for (let x = 0; x <= w - n; x++) {
-      const dot = pivotDot(cornerOf(x, y), n, ts);
+      const dot = pivotDot({ x: b + x * ts, y: b + y * ts }, n, ts);
       const r = dot.w / 2;
       dr.drawCircle({ x: dot.x + r, y: dot.y + r }, r, COL_CURSOR, COL_CURSOR);
       dr.drawUpdate({ ...dot, w: dot.w + 1, h: dot.h + 1 });
     }
+}
+
+/** The sides of the outlines a square draws, of the cursor's block and of the
+ * one a press would take, both `n` squares across. */
+function outlinedSides(ui: PositionUi, n: number): (x: number, y: number) => number {
+  const shown = [
+    ...(ui.cursor?.visible === true ? [ui.cursor] : []),
+    ...(ui.hovered ? [ui.hovered] : []),
+  ];
+  return (x, y) => {
+    let sides = 0;
+    for (const at of shown) {
+      const inBlock = (cx: number, cy: number): boolean =>
+        cx >= at.x && cx < at.x + n && cy >= at.y && cy < at.y + n;
+      if (inBlock(x, y)) sides |= outlineSides(x, y, inBlock);
+    }
+    return sides;
+  };
 }

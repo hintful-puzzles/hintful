@@ -69,6 +69,32 @@ export function parityAllows(
   return (moving - cyclesOf(goes, moves)) % 2 === 0;
 }
 
+/** The first cell not yet `placed` with the most neighbors that are, or -1
+ * where all are. A cell's neighbors are round the edge and past any barrier:
+ * the order the cells are filled in is the grid's alone. */
+function fullestOf(placed: Uint8Array, w: number, h: number): () => number {
+  const n = w * h;
+  const beside = Array.from({ length: n }, (_, c) =>
+    DIRECTIONS.map((d) => {
+      const at = offset(c % w, Math.floor(c / w), d, w, h);
+      return at.y * w + at.x;
+    }),
+  );
+  return () => {
+    let best = -1;
+    let most = -1;
+    for (let c = 0; c < n; c++) {
+      if (placed[c] === 1) continue;
+      const around = beside[c].reduce((sum, b) => sum + placed[b], 0);
+      if (around > most) {
+        most = around;
+        best = c;
+      }
+    }
+    return best;
+  };
+}
+
 /**
  * The first spanning tree of the pieces of `wires` that `accept` takes, or
  * `null` where there is none. The cells that do not `move` keep theirs.
@@ -101,28 +127,7 @@ export function networkTree(
     }
   });
 
-  /** The cell beside `c`, round the edge and past any barrier: the order the
-   * cells are filled in is the grid's alone. */
-  const beside = Array.from({ length: n }, (_, c) =>
-    DIRECTIONS.map((d) => {
-      const at = offset(c % w, Math.floor(c / w), d, w, h);
-      return at.y * w + at.x;
-    }),
-  );
-  const fullest = (): number => {
-    let best = -1;
-    let most = -1;
-    for (let c = 0; c < n; c++) {
-      if (placed[c] === 1) continue;
-      const around = beside[c].reduce((sum, b) => sum + placed[b], 0);
-      if (around > most) {
-        most = around;
-        best = c;
-      }
-    }
-    return best;
-  };
-
+  const fullest = fullestOf(placed, w, h);
   const joined = new Dsf(n);
   const rejoin = (): void => {
     joined.reinit();

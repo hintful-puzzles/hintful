@@ -459,6 +459,68 @@ const gridSegments = (
     ? [dims(config)]
     : [num(config, letters[0], "width"), num(config, letters[1], "height")];
 
+/** The segments that write the grid's size: a setting's that sizes it, none
+ * where a setting gives the width where it stands, else the size itself. */
+function sizeSegments<H>(
+  deal: FillDeal,
+  config: readonly ParamConfigItem<FillParams>[],
+  segmentsOf: readonly {
+    readonly s: FillDeal["settings"][number];
+    readonly here: readonly H[];
+  }[],
+): readonly (H | ParamsSegment<FillParams>)[] {
+  const grid = deal.settings.find(sizesGrid) ?? null;
+  if (grid !== null)
+    return segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here);
+  if (deal.settings.some(givesWidth)) return [];
+  return deal.square === true
+    ? [size(config, "grid-size")]
+    : gridSegments(config, deal.sizeLetters);
+}
+
+/** The params string's segments, in the order they are written. */
+function paramSegments(
+  deal: FillDeal,
+  cx: SettingContext,
+  config: readonly ParamConfigItem<FillParams>[],
+): ParamsSegment<FillParams>[] {
+  const { tiers } = cx;
+  const unused = (after: "size" | "tier") =>
+    Object.entries(deal.unusedLetters ?? {})
+      .filter(([, at]) => at === after)
+      .map(([letter]) => unusedLetter<FillParams>(letter));
+  // A size the desc counts is a brief ID's to leave out.
+  const counted = new Set(
+    deal.id.flatMap((seg) =>
+      "held" in seg && seg.held === "bitmap" ? [seg.count] : [],
+    ),
+  );
+  const segmentsOf = deal.settings.map((s) => {
+    const read =
+      isNumber(s) && counted.has(s.id) ? { ...s, counted: true as const } : s;
+    return { s, ...kindOf(s).segments(read, config, cx) };
+  });
+  const here = (after: "size" | "tier") =>
+    segmentsOf
+      .filter(({ s }) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"))
+      .flatMap((x) => x.here);
+  return [
+    ...sizeSegments(deal, config, segmentsOf),
+    ...here("size"),
+    // After the settings written with the size: upstream's Rectangles
+    // writes its `a` after its `e`.
+    ...unused("size"),
+    ...(deal.tierFlag === undefined ? [] : [tierFlagSegment(deal.tierFlag)]),
+    ...(deal.tierAliases === undefined ? [] : [tierAliasSegment(deal.tierAliases)]),
+    tiers.length > 1
+      ? choice(config, "d", "difficulty", deal.tierLetters, { full: true })
+      : unusedLetter<FillParams>(`d${deal.tierLetters}`),
+    ...unused("tier"),
+    ...here("tier"),
+    ...segmentsOf.flatMap((x) => (x.last === undefined ? [] : [x.last])),
+  ];
+}
+
 /**
  * The params' custom form and codec: the grid's size, or its blocks; the
  * settings written after it; the tier by its letter, which only a full ID
@@ -511,28 +573,6 @@ export function fillParams(
     ...(tiers.length > 1 ? [difficultyItem<FillParams>(tiers, "diff")] : []),
     ...itemsOf("tier"),
   ];
-  const unused = (after: "size" | "tier") =>
-    Object.entries(deal.unusedLetters ?? {})
-      .filter(([, at]) => at === after)
-      .map(([letter]) => unusedLetter<FillParams>(letter));
-  // A size the desc counts is a brief ID's to leave out.
-  const counted = new Set(
-    deal.id.flatMap((seg) =>
-      "held" in seg && seg.held === "bitmap" ? [seg.count] : [],
-    ),
-  );
-  const segmentsOf = deal.settings.map((s) => ({
-    s,
-    ...kindOf(s).segments(
-      isNumber(s) && counted.has(s.id) ? { ...s, counted: true } : s,
-      paramConfig,
-      cx,
-    ),
-  }));
-  const here = (after: "size" | "tier") =>
-    segmentsOf
-      .filter(({ s }) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"))
-      .flatMap((x) => x.here);
   // What a params string is read over, its segments setting what it names.
   const unread = (): FillParams => ({ ...defaults(), diff: UNNAMED });
   // The tier a string naming none reads as: the deal's, or the default
@@ -544,27 +584,7 @@ export function fillParams(
     if (offered === null || offered.includes(wanted)) return wanted;
     return offered.find((t) => t > wanted) ?? offered.at(-1) ?? wanted;
   };
-  const segments = [
-    ...(grid !== null
-      ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
-      : rowed
-        ? []
-        : deal.square === true
-          ? [size(paramConfig, "grid-size")]
-          : gridSegments(paramConfig, deal.sizeLetters)),
-    ...here("size"),
-    // After the settings written with the size: upstream's Rectangles
-    // writes its `a` after its `e`.
-    ...unused("size"),
-    ...(deal.tierFlag === undefined ? [] : [tierFlagSegment(deal.tierFlag)]),
-    ...(deal.tierAliases === undefined ? [] : [tierAliasSegment(deal.tierAliases)]),
-    tiers.length > 1
-      ? choice(paramConfig, "d", "difficulty", deal.tierLetters, { full: true })
-      : unusedLetter<FillParams>(`d${deal.tierLetters}`),
-    ...unused("tier"),
-    ...here("tier"),
-    ...segmentsOf.flatMap((x) => (x.last === undefined ? [] : [x.last])),
-  ];
+  const segments = paramSegments(deal, cx, paramConfig);
   const codec =
     deal.anyOrder === true
       ? paramsCodec(unread, [], segments)

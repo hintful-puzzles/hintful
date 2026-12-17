@@ -176,6 +176,22 @@ function wallOn(ts: number, { x, y }: Point, d: number): Rect {
     : { x: x - 1, y: y - 1 + (d === D ? ts : 0), w: long, h: 3 };
 }
 
+/** Where a mark of `hint` is drawn while `motion` shows its slide: the step
+ * stays until its slide has been shown, so its mark names the cell its piece
+ * has left, and rides to the one that piece is on its way to. */
+function ridingWith(
+  hint: { readonly move: unknown } | null,
+  motion: ReturnType<typeof motionOf> | null,
+): (c: number) => number {
+  const asked = asLineSlide(hint?.move);
+  const { cells = [], slid = null } = motion ?? {};
+  const by = slid && asked?.slide === slid.slide && asked.by === slid.by ? slid.by : 0;
+  return (c) =>
+    cells.includes(c)
+      ? cells[(cells.indexOf(c) + by + cells.length) % cells.length]
+      : c;
+}
+
 /** Paint the board `draw` describes, which is `network`'s, and whose lines
  * `sliding` says slide. */
 export function redrawNetwork<P extends Layers, B, M>(
@@ -217,17 +233,7 @@ export function redrawNetwork<P extends Layers, B, M>(
   const marks = stepMarks(hint ?? frame.deadEnd);
   const kind = wiredKind(draw);
   const outlined = new Set(marks.of("outline", kind));
-  // The step stays until its slide has been shown, so its mark names the cell
-  // its piece has left, and rides to the one that piece is on its way to.
-  const asked = asLineSlide(hint?.move);
-  const { cells = [], slid = null } = motion ?? {};
-  const by = slid && asked?.slide === slid.slide && asked.by === slid.by ? slid.by : 0;
-  const rides = (c: number): number =>
-    cells.includes(c)
-      ? cells[(cells.indexOf(c) + by + cells.length) % cells.length]
-      : c;
-  const ringed = new Set(marks.of("ring", kind).map(rides));
-
+  const ringed = new Set(marks.of("ring", kind).map(ridingWith(hint ?? null, motion)));
   const wiredAt = (c: number): Wired => {
     const x = c % w;
     const y = Math.floor(c / w);

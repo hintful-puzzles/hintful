@@ -57,6 +57,34 @@ interface Saying {
   says?: Record<string, unknown> & { terms?: Record<string, unknown> };
 }
 
+const cap = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
+
+/** What `{broke}` says for the breaks `said`: each one's words where it is the
+ * one that held, and the last's otherwise. */
+function brokeWords(
+  said: readonly string[],
+  look: ReadonlyMap<string, unknown>,
+): string {
+  return said
+    .slice(0, -1)
+    .reduceRight(
+      (rest, n) => `{if broke${cap(n)}: ${look.get(n)} | ${rest}}`,
+      look.get(said[said.length - 1]) as string,
+    );
+}
+
+/** `v`, a technique's `says` or a part of it under `key`, with each clause's
+ * `{broke}` replaced by `words`. */
+function withBrokeWords(v: unknown, key: string | null, words: string): unknown {
+  if (typeof v === "string")
+    return key !== null && CLAUSE_KEYS.has(key) ? v.replaceAll("{broke}", words) : v;
+  if (Array.isArray(v)) return v.map((x) => withBrokeWords(x, null, words));
+  if (v === null || typeof v !== "object") return v;
+  return Object.fromEntries(
+    Object.entries(v).map(([k, x]) => [k, withBrokeWords(x, k, words)]),
+  );
+}
+
 /**
  * `data` with each break clause (`breaks`) put in `define`, where every
  * reader of the file finds the rule it states, and each `{broke}` of a
@@ -98,7 +126,6 @@ function withBreaks(data: DescriptionFile, path: string): DescriptionFile {
     }
     for (const x of children(e)) reached(x, into);
   };
-  const cap = (s: string): string => s.replace(/^./, (c) => c.toUpperCase());
   const rewrite = (t: Saying): Saying => {
     if (t.says === undefined || !JSON.stringify(t.says).includes("{broke}")) return t;
     const id = t.id ?? t.as ?? "?";
@@ -109,13 +136,6 @@ function withBreaks(data: DescriptionFile, path: string): DescriptionFile {
     if (said.length === 0)
       throw new DescriptionError(
         `${path}: ${id} says {broke}, and its formula reads no break`,
-      );
-    const last = said[said.length - 1];
-    const words = said
-      .slice(0, -1)
-      .reduceRight(
-        (rest, n) => `{if broke${cap(n)}: ${look.get(n)} | ${rest}}`,
-        look.get(last) as string,
       );
     const terms: Record<string, unknown> = { ...t.says.terms };
     const add = (name: string, term: unknown): void => {
@@ -128,19 +148,8 @@ function withBreaks(data: DescriptionFile, path: string): DescriptionFile {
     for (const n of said.slice(0, -1)) add(`broke${cap(n)}`, { broke: n, term: null });
     for (const n of said)
       for (const term of termsOf.get(n) ?? []) add(term, { broke: n, term });
-    const walk = (v: unknown, key: string | null): unknown => {
-      if (typeof v === "string")
-        return key !== null && CLAUSE_KEYS.has(key)
-          ? v.replaceAll("{broke}", words)
-          : v;
-      if (Array.isArray(v)) return v.map((x) => walk(x, null));
-      if (v === null || typeof v !== "object") return v;
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
-    };
-    return {
-      ...t,
-      says: { ...(walk(t.says, null) as object), terms, witness: true },
-    };
+    const worded = withBrokeWords(t.says, null, brokeWords(said, look)) as object;
+    return { ...t, says: { ...worded, terms, witness: true } };
   };
   const rewritten = (ts: readonly object[]): object[] =>
     ts.map((t) => rewrite(t as Saying));

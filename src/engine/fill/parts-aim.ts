@@ -57,48 +57,49 @@ function triangleAt(dx: number, dy: number): number {
   return -dx > dy ? LEFT : BOTTOM;
 }
 
+/** The square and triangle a press at `p` lands in, on a board whose first
+ * square is `o` pixels in, or `null` off the board. */
+function landing(
+  g: PartsGeometry,
+  ts: number,
+  o: number,
+  p: Point,
+): { x: number; y: number; toward: number } | null {
+  const x = fromCoord(p.x, ts, o);
+  const y = fromCoord(p.y, ts, o);
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
+  const half = Math.floor(ts / 2);
+  return {
+    x,
+    y,
+    toward: triangleAt(p.x - o - x * ts - half, p.y - o - y * ts - half),
+  };
+}
+
+/** The cursor's square, where it names the selected part; else a square of
+ * that part, its label's, whose triangle toward the top is the part's where
+ * it can be. */
+function squareOf(g: PartsGeometry, ui: FillUi) {
+  const part = ui.cursor.x;
+  const sq = ui.square;
+  if (sq !== undefined && partAt(g, sq.toward, sq.y * g.w + sq.x) === part) return sq;
+  const label = g.labels[part];
+  const x = Math.min(g.w - 1, Math.floor(label.x / 2));
+  const y = Math.min(g.h - 1, Math.floor(label.y / 2));
+  const s = y * g.w + x;
+  const toward = [TOP, BOTTOM, LEFT, RIGHT].find((t) => partAt(g, t, s) === part);
+  return { x, y, toward: toward ?? TOP };
+}
+
 export function partsAim<C, D extends { readonly tileSize: number }>(
   geometryOf: (b: FillBoard<C>) => PartsGeometry,
   origin: (tileSize: number, b: FillBoard<C>) => number,
 ): PartsAim<C, D> {
-  /** The square and triangle a press at `p` on board `b` lands in, or
-   * `null` off the board. */
-  const landing = (
-    b: FillBoard<C>,
-    ts: number,
-    p: Point,
-  ): { x: number; y: number; toward: number } | null => {
-    const g = geometryOf(b);
-    const o = origin(ts, b);
-    const x = fromCoord(p.x, ts, o);
-    const y = fromCoord(p.y, ts, o);
-    if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
-    const half = Math.floor(ts / 2);
-    return {
-      x,
-      y,
-      toward: triangleAt(p.x - o - x * ts - half, p.y - o - y * ts - half),
-    };
-  };
-  /** The cursor's square, where it names the selected part; else a square
-   * of that part, its label's, whose triangle toward the top is the part's
-   * where it can be. */
-  const squareOf = (g: PartsGeometry, ui: FillUi) => {
-    const part = ui.cursor.x;
-    const sq = ui.square;
-    if (sq !== undefined && partAt(g, sq.toward, sq.y * g.w + sq.x) === part) return sq;
-    const label = g.labels[part];
-    const x = Math.min(g.w - 1, Math.floor(label.x / 2));
-    const y = Math.min(g.h - 1, Math.floor(label.y / 2));
-    const s = y * g.w + x;
-    const toward = [TOP, BOTTOM, LEFT, RIGHT].find((t) => partAt(g, t, s) === part);
-    return { x, y, toward: toward ?? TOP };
-  };
   const aim: PartsAim<C, D> = {
     noun: "part",
     pointerTarget(b, ds, p) {
       const g = geometryOf(b);
-      const at = landing(b, ds.tileSize, p);
+      const at = landing(g, ds.tileSize, origin(ds.tileSize, b), p);
       return at === null ? null : { x: partAt(g, at.toward, at.y * g.w + at.x), y: 0 };
     },
     /** A whole square's middle where the part has one, else the middle of
@@ -157,7 +158,7 @@ export function partsAim<C, D extends { readonly tileSize: number }>(
       return changed;
     },
     pressed(b, ds, p, ui) {
-      const at = landing(b, ds.tileSize, p);
+      const at = landing(geometryOf(b), ds.tileSize, origin(ds.tileSize, b), p);
       if (at !== null) ui.square = at;
     },
     keysActAt(b, ui, { tileSize: ts }) {

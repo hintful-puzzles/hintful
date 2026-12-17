@@ -590,6 +590,67 @@ function domainEnd(
   return value(e.args[1]) ?? 0;
 }
 
+/** The description's mark on an edge, an angle or a cell's own values, with
+ * the set of values its notation is. */
+function checkedEdgeMark(d: Description | null) {
+  if (d === null) return null;
+  const mark = edgeMarkOf(d.json);
+  if (mark === null) return null;
+  const notation = d.json.marks?.[mark.name]?.notation;
+  const set =
+    notation === undefined || notation === null ? null : /^set of (.*)$/.exec(notation);
+  if (set === null)
+    throw new Error(`${mark.name}: only a mark that is a set of values is checked`);
+  return { ...mark, values: set[1] };
+}
+
+/** An unknown for each value each place of `mark` may hold, on board `tag`. */
+function boardEdgeMark(
+  mark: NonNullable<ReturnType<typeof checkedEdgeMark>>,
+  sp: Board["sp"],
+  tag: string,
+  top: number,
+): Board["edgeMark"] {
+  const marked =
+    mark.sort === "angle"
+      ? sp.angles.length
+      : mark.sort === "cell"
+        ? sp.cells.length
+        : sp.edgeEnds.length / 2;
+  return {
+    name: mark.name,
+    sort: mark.sort,
+    of: parse(mark.of),
+    notation: parse(mark.values),
+    // 0 among them: a corner's count of lines is 0 to 2. The notation
+    // holds each to the values it names.
+    cand: Array.from({ length: marked }, (_, e) =>
+      Array.from(
+        { length: Math.max(top, MARK_TOP) + 1 },
+        (_, n): Bx => Z3.Bool.const(`${tag}_mark_${e}_${n}`),
+      ),
+    ),
+    meaning: Array.from({ length: marked }, () => null),
+  };
+}
+
+/** Each two edges known alike or opposite or neither, an unknown each a pair,
+ * shared by its two orders; empty rows where no mark relates them. */
+function relationUnknowns(tag: string, edgeCount: number, related: boolean) {
+  const alike: Bx[][] = Array.from({ length: edgeCount }, () => []);
+  const opposite: Bx[][] = Array.from({ length: edgeCount }, () => []);
+  if (related)
+    for (let e = 0; e < edgeCount; e++) {
+      alike[e][e] = true;
+      opposite[e][e] = false;
+      for (let f = e + 1; f < edgeCount; f++) {
+        alike[e][f] = alike[f][e] = Z3.Bool.const(`${tag}_alike_${e}_${f}`);
+        opposite[e][f] = opposite[f][e] = Z3.Bool.const(`${tag}_opposite_${e}_${f}`);
+      }
+    }
+  return { alike, opposite };
+}
+
 function makeBoard(
   order: number,
   d?: Description,
@@ -639,33 +700,10 @@ function makeBoard(
       ),
     ]),
   );
-  const mark = d === undefined ? null : edgeMarkOf(d.json);
-  const notation = mark === null ? null : d?.json.marks?.[mark.name]?.notation;
-  const set =
-    notation === undefined || notation === null ? null : /^set of (.*)$/.exec(notation);
-  if (mark !== null && set === null)
-    throw new Error(`${mark.name}: only a mark that is a set of values is checked`);
   const edgeCount = sp.edgeEnds.length / 2;
-  const marked =
-    mark?.sort === "angle"
-      ? sp.angles.length
-      : mark?.sort === "cell"
-        ? sp.cells.length
-        : edgeCount;
-  // Each two edges known alike or opposite or neither, an unknown each a
-  // pair, shared by its two orders.
+  const mark = checkedEdgeMark(d ?? null);
   const relName = d === undefined ? null : relationMarkOf(d.json);
-  const alike: Bx[][] = Array.from({ length: edgeCount }, () => []);
-  const opposite: Bx[][] = Array.from({ length: edgeCount }, () => []);
-  if (relName !== null)
-    for (let e = 0; e < edgeCount; e++) {
-      alike[e][e] = true;
-      opposite[e][e] = false;
-      for (let f = e + 1; f < edgeCount; f++) {
-        alike[e][f] = alike[f][e] = Z3.Bool.const(`${tag}_alike_${e}_${f}`);
-        opposite[e][f] = opposite[f][e] = Z3.Bool.const(`${tag}_opposite_${e}_${f}`);
-      }
-    }
+  const { alike, opposite } = relationUnknowns(tag, edgeCount, relName !== null);
   return {
     sp,
     order,
@@ -679,24 +717,7 @@ function makeBoard(
     regionCells: cells,
     clueDomain,
     sizes,
-    edgeMark:
-      mark === null || set === null
-        ? null
-        : {
-            name: mark.name,
-            sort: mark.sort,
-            of: parse(mark.of),
-            notation: parse(set[1]),
-            // 0 among them: a corner's count of lines is 0 to 2. The notation
-            // holds each to the values it names.
-            cand: Array.from({ length: marked }, (_, e) =>
-              Array.from(
-                { length: Math.max(top, MARK_TOP) + 1 },
-                (_, n): Bx => Z3.Bool.const(`${tag}_mark_${e}_${n}`),
-              ),
-            ),
-            meaning: Array.from({ length: marked }, () => null),
-          },
+    edgeMark: mark === null ? null : boardEdgeMark(mark, sp, tag, top),
     cellMark: null,
     relation: relName === null ? null : { name: relName, alike, opposite },
   };
@@ -1802,6 +1823,38 @@ function quantifiedFill(
   return forall ? Z3.ForAll(vars, whole) : Z3.Exists(vars, whole);
 }
 
+/**
+ * Every assignment of a value to each member of `of`, each under its values
+ * being candidates where it is drawn from the marks. A set the marks decide, as
+ * the open squares of a line are, is filled over every square that may be in
+ * it: a value given one that is not is never read, since whatever ranges over
+ * the set reads it under its membership. A set built from nothing has no sort,
+ * and is a set of values.
+ */
+function bindFill(b: Binder, of: V, ctx: Ctx, next: (v: V, g: Bx) => void): void {
+  const empty = of.k === "vset" && of.mem.every((g) => g === false);
+  if (of.k !== "eset" && !empty) throw new TypeError(`fill ${b.name}: not a set`);
+  const cells =
+    of.k === "eset" ? of.mem.flatMap(([id, g]) => (g === false ? [] : [id])) : [];
+  const vals = new Map<number, number>();
+  const assign = (j: number, g: Bx): void => {
+    if (g === false) return;
+    if (j === cells.length) {
+      next({ k: "fill", vals: new Map(vals) }, g);
+      return;
+    }
+    const c = cells[j];
+    for (let d = 1; d <= ctx.board.top; d++) {
+      vals.set(c, d);
+      if (b.from !== undefined && b.from !== "cand")
+        throw new Error(`fill ${b.name} from ${b.from}`);
+      assign(j + 1, and(g, b.from === "cand" ? candAt(ctx, c, d) : true));
+    }
+    vals.delete(c);
+  };
+  assign(0, true);
+}
+
 /** Every binding of `bs` from `i`, each with the guard under which it is one. */
 function bindings(
   bs: readonly Binder[],
@@ -1831,34 +1884,7 @@ function bindings(
     return;
   }
   if (b.kind === "fill") {
-    // Every assignment of a value to each member, each under its values
-    // being candidates where it is drawn from the marks. A set the marks
-    // decide, as the open squares of a line are, is filled over every square
-    // that may be in it: a value given one that is not is never read, since
-    // whatever ranges over the set reads it under its membership.
-    // A set built from nothing has no sort, and is a set of values.
-    const of = evaluate(b.of, env, ctx);
-    const empty = of.k === "vset" && of.mem.every((g) => g === false);
-    if (of.k !== "eset" && !empty) throw new TypeError(`fill ${b.name}: not a set`);
-    const cells =
-      of.k === "eset" ? of.mem.flatMap(([id, g]) => (g === false ? [] : [id])) : [];
-    const vals = new Map<number, number>();
-    const assign = (j: number, g: Bx): void => {
-      if (g === false) return;
-      if (j === cells.length) {
-        next({ k: "fill", vals: new Map(vals) }, g);
-        return;
-      }
-      const c = cells[j];
-      for (let d = 1; d <= ctx.board.top; d++) {
-        vals.set(c, d);
-        if (b.from !== undefined && b.from !== "cand")
-          throw new Error(`fill ${b.name} from ${b.from}`);
-        assign(j + 1, and(g, b.from === "cand" ? candAt(ctx, c, d) : true));
-      }
-      vals.delete(c);
-    };
-    assign(0, true);
+    bindFill(b, evaluate(b.of, env, ctx), ctx, next);
     return;
   }
   // A range bound over is its numbers, each under its being between the
@@ -3191,6 +3217,32 @@ function domainOfAny(d: Description, ctx: Ctx): Bx[] {
   );
 }
 
+/** A consistent relation is true of the answer, and closed, as the runtime's
+ * classes are: two edges each related to a third are related to each other,
+ * alike where both are or neither. */
+function relationWorld(board: Board, rel: NonNullable<Board["relation"]>): Bx[] {
+  const out: Bx[] = [];
+  const n = rel.alike.length;
+  const known = (e: number, f: number): Bx => or(rel.alike[e][f], rel.opposite[e][f]);
+  for (let e = 0; e < n; e++)
+    for (let f = e + 1; f < n; f++) {
+      out.push(not(and(rel.alike[e][f], rel.opposite[e][f])));
+      out.push(implies(rel.alike[e][f], cmp("=", board.ans[e], board.ans[f])));
+      out.push(implies(rel.opposite[e][f], cmp("!=", board.ans[e], board.ans[f])));
+    }
+  for (let e = 0; e < n; e++)
+    for (let f = 0; f < n; f++)
+      for (let g = e + 1; g < n; g++) {
+        if (f === e || f === g) continue;
+        const closed = and(
+          known(e, g),
+          iff(rel.opposite[e][g], not(iff(rel.opposite[e][f], rel.opposite[f][g]))),
+        );
+        out.push(implies(and(known(e, f), known(f, g)), closed));
+      }
+  return out;
+}
+
 /** The rules, the answer's domain, and marks consistent with the answer. */
 function worldOf(d: Description, board: Board): Bx[] {
   const ctx: Ctx = { board, d, mode: "rule", concluding: false, supposed: [] };
@@ -3226,37 +3278,7 @@ function worldOf(d: Description, board: Board): Bx[] {
       });
     });
   }
-  // A consistent relation is true of the answer, and closed, as the
-  // runtime's classes are: two edges each related to a third are related to
-  // each other, alike where both are or neither.
-  const rel = board.relation;
-  if (rel !== null) {
-    const n = rel.alike.length;
-    const known = (e: number, f: number): Bx => or(rel.alike[e][f], rel.opposite[e][f]);
-    for (let e = 0; e < n; e++)
-      for (let f = e + 1; f < n; f++) {
-        out.push(not(and(rel.alike[e][f], rel.opposite[e][f])));
-        out.push(implies(rel.alike[e][f], cmp("=", board.ans[e], board.ans[f])));
-        out.push(implies(rel.opposite[e][f], cmp("!=", board.ans[e], board.ans[f])));
-      }
-    for (let e = 0; e < n; e++)
-      for (let f = 0; f < n; f++)
-        for (let g = e + 1; g < n; g++) {
-          if (f === e || f === g) continue;
-          out.push(
-            implies(
-              and(known(e, f), known(f, g)),
-              and(
-                known(e, g),
-                iff(
-                  rel.opposite[e][g],
-                  not(iff(rel.opposite[e][f], rel.opposite[f][g])),
-                ),
-              ),
-            ),
-          );
-        }
-  }
+  if (board.relation !== null) out.push(...relationWorld(board, board.relation));
   // A consistent mark naming a clue names one at most, which is there, and
   // means what the mark says of the answer.
   const named = board.cellMark;

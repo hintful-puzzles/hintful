@@ -47,6 +47,33 @@ export interface TieInput<C, D> {
   pointAt(board: FillBoard<C>, ds: D, e: number): Point;
 }
 
+const toggle = <C>(b: FillBoard<C>, e: number): Edit => ({
+  tie: [e, b.tie?.[e] === 1 ? 0 : 1],
+});
+
+/** Enter or Space: pin the cursor's square, or tie it to the pinned one, over
+ * the side `between` names. */
+function pinned<C>(
+  b: FillBoard<C>,
+  ui: FillUi,
+  between: (b: FillBoard<C>, a: number, z: number) => number,
+): Edit | UiUpdate {
+  if (showCursor(ui.cursor)) return UI_UPDATE;
+  const at = ui.cursor.y * b.w + ui.cursor.x;
+  const pin = ui.pin ?? null;
+  const beside =
+    pin !== null &&
+    Math.abs((pin % b.w) - ui.cursor.x) +
+      Math.abs(Math.floor(pin / b.w) - ui.cursor.y) ===
+      1;
+  if (beside) {
+    ui.pin = null;
+    return toggle(b, between(b, Math.min(pin, at), Math.max(pin, at)));
+  }
+  ui.pin = pin === at ? null : at;
+  return UI_UPDATE;
+}
+
 /** The ties' input on a board drawn `origin(tileSize, board)` pixels in. */
 export function tieInput<C, D extends Tiled>(
   module: FillModule<C>,
@@ -70,9 +97,6 @@ export function tieInput<C, D extends Tiled>(
     const e = edgeAt(g, layout(b, ds), p, 0);
     return e === null ? null : between(b, g.a[e], g.b[e]);
   };
-  const toggle = (b: FillBoard<C>, e: number): Edit => ({
-    tie: [e, b.tie?.[e] === 1 ? 0 : 1],
-  });
   const center = (b: FillBoard<C>, ds: D, c: number): Point => {
     const o = origin(ds.tileSize, b);
     return {
@@ -98,24 +122,6 @@ export function tieInput<C, D extends Tiled>(
       within: (ds) => ds.tileSize * 0.3,
     },
   });
-
-  /** Enter or Space: pin the cursor's square, or tie it to the pinned one. */
-  function pinned(b: FillBoard<C>, ui: FillUi): Edit | UiUpdate {
-    if (showCursor(ui.cursor)) return UI_UPDATE;
-    const at = ui.cursor.y * b.w + ui.cursor.x;
-    const pin = ui.pin ?? null;
-    const beside =
-      pin !== null &&
-      Math.abs((pin % b.w) - ui.cursor.x) +
-        Math.abs(Math.floor(pin / b.w) - ui.cursor.y) ===
-        1;
-    if (beside) {
-      ui.pin = null;
-      return toggle(b, between(b, Math.min(pin, at), Math.max(pin, at)));
-    }
-    ui.pin = pin === at ? null : at;
-    return UI_UPDATE;
-  }
 
   return {
     pointAt: (b, ds, e) => {
@@ -147,7 +153,8 @@ export function tieInput<C, D extends Tiled>(
         endSweep(ui);
         return null;
       }
-      if (button === CURSOR_SELECT || button === CURSOR_SELECT2) return pinned(b, ui);
+      if (button === CURSOR_SELECT || button === CURSOR_SELECT2)
+        return pinned(b, ui, between);
       // Escape lets the pin go; an erase key empties the square as ever.
       if (isCancelKey(button) && !isEraseKey(button) && (ui.pin ?? null) !== null) {
         ui.pin = null;

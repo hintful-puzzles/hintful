@@ -77,6 +77,32 @@ function defaultAppVersion(env: Record<string, string>): string {
   return `${dateStr}.${gitSha ? gitSha.slice(0, 7) : "unknown"}`;
 }
 
+/** Point the policy's violation reports at the configured endpoint, if any. */
+function addCspReporting(env: Env, csp: Record<string, string>, headers: Headers) {
+  let cspReportUri = env["VITE_CSP_REPORT_URI"];
+  if (!cspReportUri) return;
+  if (cspReportUri.includes("sentry_key") && !cspReportUri.includes("sentry_release")) {
+    // Sentry CSP reporting allows a release id.
+    // Should match Sentry.init 'release' param (see main.ts).
+    const gitSha = getGitSha(env);
+    if (gitSha) {
+      cspReportUri += `&sentry_release=${encodeURIComponent(gitSha)}`;
+    }
+  }
+  const cspReportOrigin = new URL(cspReportUri).origin;
+  if (!csp["connect-src"].includes(cspReportOrigin)) {
+    // (might already be in there if same as sentryDsnOrigin)
+    csp["connect-src"] += ` ${cspReportOrigin}`;
+  }
+  csp["report-uri"] = cspReportUri;
+  csp["report-to"] = "csp-endpoint";
+
+  headers["Reporting-Endpoints"] = `csp-endpoint="${cspReportUri}"`;
+  // Sentry recommends also setting the Report-To JSON header,
+  // but every browser we support either prefers Reporting-Endpoints
+  // or (Firefox) only uses the report-uri from the CSP.
+}
+
 function securityHeaders(options: {
   env: Env;
   reportOnly?: boolean;
@@ -145,32 +171,7 @@ function securityHeaders(options: {
     // surface, and the user-agent string already tells browsers apart.
   }
 
-  if (env["VITE_CSP_REPORT_URI"]) {
-    let cspReportUri = env["VITE_CSP_REPORT_URI"];
-    if (
-      cspReportUri.includes("sentry_key") &&
-      !cspReportUri.includes("sentry_release")
-    ) {
-      // Sentry CSP reporting allows a release id.
-      // Should match Sentry.init 'release' param (see main.ts).
-      const gitSha = getGitSha(env);
-      if (gitSha) {
-        cspReportUri += `&sentry_release=${encodeURIComponent(gitSha)}`;
-      }
-    }
-    const cspReportOrigin = new URL(cspReportUri).origin;
-    if (!csp["connect-src"].includes(cspReportOrigin)) {
-      // (might already be in there if same as sentryDsnOrigin)
-      csp["connect-src"] += ` ${cspReportOrigin}`;
-    }
-    csp["report-uri"] = cspReportUri;
-    csp["report-to"] = "csp-endpoint";
-
-    headers["Reporting-Endpoints"] = `csp-endpoint="${cspReportUri}"`;
-    // Sentry recommends also setting the Report-To JSON header,
-    // but every browser we support either prefers Reporting-Endpoints
-    // or (Firefox) only uses the report-uri from the CSP.
-  }
+  addCspReporting(env, csp, headers);
 
   headers[
     reportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy"

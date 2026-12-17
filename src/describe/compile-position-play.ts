@@ -586,6 +586,42 @@ function pathsAlong(
   return onHeads ? segment.paths : null;
 }
 
+type GestureEntries = readonly (readonly [
+  string,
+  PositionPlayJson["gestures"][string],
+])[];
+
+/** What the keys and a drag make beside a tap, where either makes anything. */
+function besideTap(keyed: GestureEntries, runs: GestureEntries) {
+  const [keys] = keyed.flatMap(([name, g]) =>
+    "keys" in g
+      ? [
+          {
+            aims: name,
+            aim: g.keys,
+            toward: g.toward,
+            ...(g.otherwise === undefined
+              ? {}
+              : {
+                  otherwise: {
+                    aims: g.otherwise.move,
+                    aim: g.otherwise.keys,
+                    toward: g.otherwise.toward,
+                  },
+                }),
+          },
+        ]
+      : [],
+  );
+  const [run] = runs.flatMap(([name, g]) =>
+    "drag" in g ? [{ runs: name, drag: g.drag, behind: g.behind }] : [],
+  );
+  return {
+    ...(keys === undefined ? {} : { keys }),
+    ...(run === undefined ? {} : { run }),
+  };
+}
+
 /** The one gesture, which the engine plays. A press on a cell makes one move,
  * or the one it makes `otherwise`, so it could not tell another from it. A
  * block has one move for each button. Beside a tap, the keys may make a move
@@ -613,33 +649,7 @@ export function gestureOf(
     throw new CompileError(
       `play gestures ${move}: the keys and a drag stand beside a tap with no arrows and no selection`,
     );
-  const [keys] = keyed.flatMap(([name, g]) =>
-    "keys" in g
-      ? [
-          {
-            aims: name,
-            aim: g.keys,
-            toward: g.toward,
-            ...(g.otherwise === undefined
-              ? {}
-              : {
-                  otherwise: {
-                    aims: g.otherwise.move,
-                    aim: g.otherwise.keys,
-                    toward: g.otherwise.toward,
-                  },
-                }),
-          },
-        ]
-      : [],
-  );
-  const [run] = runs.flatMap(([name, g]) =>
-    "drag" in g ? [{ runs: name, drag: g.drag, behind: g.behind }] : [],
-  );
-  const beside = {
-    ...(keys === undefined ? {} : { keys }),
-    ...(run === undefined ? {} : { run }),
-  };
+  const beside = besideTap(keyed, runs);
   if ("pick" in gesture) {
     if (keyed.length > 0 || runs.length > 0)
       throw new CompileError(

@@ -182,15 +182,8 @@ export function buildAnswer<C extends Clues<C>>(
     build === null || build.share !== undefined || build.count === true
       ? null
       : build.value;
-  // The values cell `c` may take: the build's alone where it has one.
-  const valuesAt = (c: number): number[] => {
-    const values: number[] = [];
-    for (let m = module.domainOf(sp, blank, c); m !== 0; m &= m - 1) {
-      const v = 31 - Math.clz32(m & -m);
-      if (marks.has(c, v) && (only === null || v === only)) values.push(v);
-    }
-    return values;
-  };
+  const valuesAt = (c: number): number[] =>
+    takeable(module.domainOf(sp, blank, c), (v) => marks.has(c, v), only);
   // After a placement, how the build ends, or "on" where it goes on.
   const settled = (): typeof DEAD_END | null | "on" => {
     const after = settle();
@@ -220,13 +213,35 @@ export function buildAnswer<C extends Clues<C>>(
     if (end !== "on") return end;
   }
   if (marks.grid.includes(0)) return DEAD_END;
-  const least = build?.least;
-  if (
-    least !== undefined &&
-    open.filter((c) => marks.grid[c] === build?.value).length < least * open.length
-  )
-    return null;
+  if (!holdsLeast(build, open, marks.grid)) return null;
   return Int16Array.from(marks.grid);
+}
+
+/** The values of `domain` a cell that `has` them may take: the value `only`
+ * alone where the build has one. */
+function takeable(
+  domain: number,
+  has: (v: number) => boolean,
+  only: number | null,
+): number[] {
+  const values: number[] = [];
+  for (let m = domain; m !== 0; m &= m - 1) {
+    const v = 31 - Math.clz32(m & -m);
+    if (has(v) && (only === null || v === only)) values.push(v);
+  }
+  return values;
+}
+
+/** Whether the build's value is on at least its least share of the `open`
+ * cells, where it asks for one. */
+function holdsLeast(
+  build: Exclude<BuiltSample["build"], true> | null,
+  open: readonly number[],
+  grid: ArrayLike<number>,
+): boolean {
+  const least = build?.least;
+  if (least === undefined) return true;
+  return open.filter((c) => grid[c] === build?.value).length >= least * open.length;
 }
 
 /** The most cells a build on these params gives its fallback value. */

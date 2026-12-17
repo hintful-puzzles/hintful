@@ -402,32 +402,42 @@ export function witnessOf(e: Expr, scope: Scope, env: Env, out: Out): string | n
     const cell = s.many ? `${s.cell}.slice()` : s.cell;
     return `{ held: "supposing", cell: ${cell}, value: ${s.value}, of: ${of(inner)} }`;
   }
-  if (e.k === "quant" && e.q === "exists") {
-    const r = Out.fresh("_wm");
-    const label = Out.fresh("W");
-    out.emit(`let ${r}: Witness | null = null;`);
-    out.open(`${label}: {`);
-    bindingLoops(e.binders, scope, env, out, (sc) => {
-      const v = bool(e.body, sc);
-      out.open(`if (${v.code}) {`);
-      const member = e.binders
-        .filter((b) => b.kind !== "fill")
-        .map((b) => {
-          const val = sc.get(b.name);
-          if (val === undefined) throw new Error(`witness: ${b.name} is not bound`);
-          return `${b.name}: ${val.code}${isArray(val.sort) ? ".slice()" : ""}`;
-        });
-      const inner = witnessOf(e.body, sc, env, out);
-      out.emit(
-        `${r} = { held: "member", member: { ${member.join(", ")} }, of: ${of(inner)} };`,
-      );
-      out.emit(`break ${label};`);
-      out.close();
-    });
-    out.close();
-    return r;
-  }
+  if (e.k === "quant" && e.q === "exists") return memberWitness(e, scope, env, out);
   return null;
+}
+
+/** An `exists`'s witness: the first member its body held for. */
+function memberWitness(
+  e: Extract<Expr, { k: "quant" }>,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): string {
+  const r = Out.fresh("_wm");
+  const label = Out.fresh("W");
+  out.emit(`let ${r}: Witness | null = null;`);
+  out.open(`${label}: {`);
+  bindingLoops(e.binders, scope, env, out, (sc) => {
+    const held = compileExpr(e.body, sc, env, out);
+    expect(held, "bool", "witness");
+    const v = once(held, out);
+    out.open(`if (${v.code}) {`);
+    const member = e.binders
+      .filter((b) => b.kind !== "fill")
+      .map((b) => {
+        const val = sc.get(b.name);
+        if (val === undefined) throw new Error(`witness: ${b.name} is not bound`);
+        return `${b.name}: ${val.code}${isArray(val.sort) ? ".slice()" : ""}`;
+      });
+    const inner = witnessOf(e.body, sc, env, out);
+    out.emit(
+      `${r} = { held: "member", member: { ${member.join(", ")} }, of: ${inner ?? "null"} };`,
+    );
+    out.emit(`break ${label};`);
+    out.close();
+  });
+  out.close();
+  return r;
 }
 
 function name(n: string, scope: Scope, env: Env, out: Out): Val {
@@ -1725,6 +1735,78 @@ function declareProjection(
   else for (const d of decls) out.emit(d);
 }
 
+/** What a projection enumerates: the fillings `bnd` binds that `rest` and
+ * `body` allow. */
+interface Enumerated {
+  readonly bnd: Binder;
+  readonly rest: readonly Expr[];
+  readonly body: Expr;
+  readonly h: NonNullable<Env["hoist"]>;
+}
+
+/** A projection's tables made again, where the candidates they read have been
+ * cleared since. */
+function emitProjectionFill(
+  kept: Projection,
+  what: Enumerated,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): void {
+  const { values: pj, last, any, made } = kept;
+  out.open(`if (${made} !== _epoch) {`);
+  out.emit(`${made} = _epoch;`);
+  const x0 = Out.fresh("_e");
+  out.emit(`for (const ${x0} of ${last}) ${pj}[${x0}] = 0;`);
+  out.emit(`${any} = false;`);
+  const { bnd } = what;
+  const pattern = onlyRunPattern(bnd, [...what.rest, what.body], scope, env);
+  if (pattern !== null) {
+    // Every filling at once, by the line's dynamic program.
+    const S = once(compileExpr(bnd.of, scope, env, out), out);
+    const o = Out.fresh("_o");
+    const fits = fitsCall(bnd, S, pattern, o, scope, env, out);
+    out.open(`if (${fits}) {`);
+    out.emit(`${last} = ${S.code};`);
+    out.emit(`${any} = true;`);
+    out.emit(
+      `for (let ${x0} = 0; ${x0} < ${S.code}.length; ${x0}++) ${pj}[${S.code}[${x0}]] = ${o}[${x0}];`,
+    );
+    out.close();
+  } else projectEachFilling(kept, x0, what, scope, env, out);
+  out.close();
+}
+
+/** The loop over every filling, each that is allowed keeping its values. */
+function projectEachFilling(
+  { values: pj, last, any }: Projection,
+  x0: string,
+  { bnd, rest, body, h }: Enumerated,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): void {
+  const where =
+    rest.length === 0
+      ? null
+      : rest.reduce((a, b): Expr => ({ k: "bin", op: "and", a, b }));
+  const fl = fillLoop({ ...bnd, where }, scope, env, out);
+  h.loops++;
+  const inner = new Map(scope);
+  inner.set(bnd.name, { code: fl.code, sort: { k: "fill" }, at: out.slot(h.loops) });
+  for (const cond of [fl.rest, body]) {
+    if (cond === null) continue;
+    const v = compileExpr(cond, inner, env, out);
+    expect(v, "bool", "exists fill");
+    out.emit(`if (!(${v.code})) continue;`);
+  }
+  out.emit(`${last} = ${fl.arr};`);
+  out.emit(`${any} = true;`);
+  out.emit(`for (const ${x0} of ${fl.arr}) ${pj}[${x0}] |= 1 << ${fl.code}[${x0}];`);
+  h.loops--;
+  out.close();
+}
+
 /**
  * `exists fill f of S where ... and f(x) = t: B`, asked inside loops that
  * bind only `x` and `t`, as the projection it is: every filling the rest
@@ -1796,47 +1878,8 @@ function projection(
     // The rest's names are bound anew there, so the projection is due again.
     slot.lines.push({ indent: 0, text: `let ${kept.made} = -1;` });
   }
-  const { values: pj, last, any, made } = kept;
-  out.open(`if (${made} !== _epoch) {`);
-  out.emit(`${made} = _epoch;`);
-  const x0 = Out.fresh("_e");
-  out.emit(`for (const ${x0} of ${last}) ${pj}[${x0}] = 0;`);
-  out.emit(`${any} = false;`);
-  const pattern = onlyRunPattern(bnd, [...rest, e.body], scope, env);
-  if (pattern !== null) {
-    // Every filling at once, by the line's dynamic program.
-    const S = once(compileExpr(bnd.of, scope, env, out), out);
-    const o = Out.fresh("_o");
-    const fits = fitsCall(bnd, S, pattern, o, scope, env, out);
-    out.open(`if (${fits}) {`);
-    out.emit(`${last} = ${S.code};`);
-    out.emit(`${any} = true;`);
-    out.emit(
-      `for (let ${x0} = 0; ${x0} < ${S.code}.length; ${x0}++) ${pj}[${S.code}[${x0}]] = ${o}[${x0}];`,
-    );
-    out.close();
-  } else {
-    const where =
-      rest.length === 0
-        ? null
-        : rest.reduce((a, b): Expr => ({ k: "bin", op: "and", a, b }));
-    const fl = fillLoop({ ...bnd, where }, scope, env, out);
-    h.loops++;
-    const inner = new Map(scope);
-    inner.set(f, { code: fl.code, sort: { k: "fill" }, at: out.slot(h.loops) });
-    for (const cond of [fl.rest, e.body]) {
-      if (cond === null) continue;
-      const v = compileExpr(cond, inner, env, out);
-      expect(v, "bool", "exists fill");
-      out.emit(`if (!(${v.code})) continue;`);
-    }
-    out.emit(`${last} = ${fl.arr};`);
-    out.emit(`${any} = true;`);
-    out.emit(`for (const ${x0} of ${fl.arr}) ${pj}[${x0}] |= 1 << ${fl.code}[${x0}];`);
-    h.loops--;
-    out.close();
-  }
-  out.close();
+  const { values: pj, any } = kept;
+  emitProjectionFill(kept, { bnd, rest, body: e.body, h }, scope, env, out);
   const x = once(compileExpr(pin.x, scope, env, out), out);
   expectElem(x, env.answerSort, f);
   const t = once(compileExpr(pin.t, scope, env, out), out);
@@ -2017,6 +2060,76 @@ function runFill(
   return { code: `(${tests.join(" && ")})`, sort: BOOL };
 }
 
+/** What an aggregate over a group reads of one of its points. */
+interface LinkedTerm {
+  readonly how: "sum" | "count" | "forall" | "exists";
+  /** The name the point is bound to. */
+  readonly point: string;
+  readonly filter: Expr | null;
+  readonly term: Expr | null;
+}
+
+/** The body of the function of what one point adds to its group's sum. */
+function linkedTermBody(
+  { how, point, filter, term }: LinkedTerm,
+  own: Env,
+): readonly string[] {
+  const body = new Out(1);
+  const sc: Scope = new Map([[point, { code: `v_${point}`, sort: elem("point") }]]);
+  Out.own("", () => {
+    if (filter !== null) {
+      const w = compileExpr(filter, sc, own, body);
+      expect(w, "bool", how);
+      body.emit(`if (!(${w.code})) return 0;`);
+    }
+    if (term === null || how === "count") body.emit("return 1;");
+    else {
+      const t = compileExpr(term, sc, own, body);
+      expect(t, how === "sum" ? "num" : "bool", how);
+      body.emit(
+        how === "sum"
+          ? `return ${t.code};`
+          : `return (${t.code}) ? ${how === "forall" ? "0 : 1" : "1 : 0"};`,
+      );
+    }
+  });
+  return body.text();
+}
+
+/** The definition of what each point of a group adds to `what`, kept. */
+function makeLinkedTerm(what: LinkedTerm, kept: NonNullable<Env["kept"]>, env: Env) {
+  const readsClues = { yes: false };
+  const own: Env = {
+    ...env,
+    used: kept.used,
+    readsClues,
+    readsSizes: undefined,
+    scratch: null,
+    hoist: null,
+    boardRoot: null,
+    concluding: false,
+    memo: false,
+    epoch: null,
+  };
+  const text = linkedTermBody(what, own);
+  const fn = `linkTerm${kept.terms.size}`;
+  // A term that reads no marks, or no geometry, leaves its parameter unread.
+  const param = (p: string): string =>
+    new RegExp(`\\b${p}\\.`).test(text.join("\n")) ? p : `_${p}`;
+  kept.defs.set(fn, {
+    sort: NUM,
+    clues: readsClues.yes,
+    board: false,
+    code: [
+      `/** What each point of a group adds to a ${what.how} kept over the group. */`,
+      `function ${fn}(${param("b")}: Marks, ${param("sp")}: GridSpace, ${readsClues.yes ? "cl: Dealt" : "_cl: null"}, v_${what.point}: number): number {`,
+      ...text,
+      "}",
+    ].join("\n"),
+  });
+  return { fn, clues: readsClues.yes };
+}
+
 /**
  * A `sum`, `count`, `forall` or `exists` over the set `linked(k)` of the
  * marks, whose term reads them only round its own point, read from the sum
@@ -2065,57 +2178,8 @@ function linkedAggregate(
   const key = JSON.stringify([how, binder.name, filter, term]);
   let made = kept.terms.get(key);
   if (made === undefined) {
-    const v = `v_${binder.name}`;
-    const readsClues = { yes: false };
-    const body = new Out(1);
-    const sc: Scope = new Map([[binder.name, { code: v, sort: elem("point") }]]);
-    const own: Env = {
-      ...env,
-      used: kept.used,
-      readsClues,
-      readsSizes: undefined,
-      scratch: null,
-      hoist: null,
-      boardRoot: null,
-      concluding: false,
-      memo: false,
-      epoch: null,
-    };
     if (how !== "count" && term === null) return null;
-    Out.own("", () => {
-      if (filter !== null) {
-        const w = compileExpr(filter, sc, own, body);
-        expect(w, "bool", how);
-        body.emit(`if (!(${w.code})) return 0;`);
-      }
-      if (term === null || how === "count") body.emit("return 1;");
-      else {
-        const t = compileExpr(term, sc, own, body);
-        expect(t, how === "sum" ? "num" : "bool", how);
-        body.emit(
-          how === "sum"
-            ? `return ${t.code};`
-            : `return (${t.code}) ? ${how === "forall" ? "0 : 1" : "1 : 0"};`,
-        );
-      }
-    });
-    const fn = `linkTerm${kept.terms.size}`;
-    const text = body.text();
-    // A term that reads no marks, or no geometry, leaves its parameter unread.
-    const param = (p: string): string =>
-      new RegExp(`\\b${p}\\.`).test(text.join("\n")) ? p : `_${p}`;
-    kept.defs.set(fn, {
-      sort: NUM,
-      clues: readsClues.yes,
-      board: false,
-      code: [
-        `/** What each point of a group adds to a ${how} kept over the group. */`,
-        `function ${fn}(${param("b")}: Marks, ${param("sp")}: GridSpace, ${readsClues.yes ? "cl: Dealt" : "_cl: null"}, ${v}: number): number {`,
-        ...text,
-        "}",
-      ].join("\n"),
-    });
-    made = { fn, clues: readsClues.yes };
+    made = makeLinkedTerm({ how, point: binder.name, filter, term }, kept, env);
     kept.terms.set(key, made);
   }
   if (made.clues) env.readsClues.yes = true;
@@ -2447,6 +2511,42 @@ function quantifier(
   return { code: r, sort: BOOL };
 }
 
+/** `the(…)`: the one member, or -1 where there is none or a second. Its sort
+ * is the term's. */
+function theAggregate({ out, r, label, term, loops }: Aggregating): Sort {
+  let sort: Sort = NUM;
+  const n = Out.fresh("_n");
+  out.emit(`let ${r} = -1;`);
+  out.emit(`let ${n} = 0;`);
+  loops((sc) => {
+    const t = term(sc);
+    if (!scalar(t.sort)) throw new CompileError(`the(…) of ${show(t.sort)}`);
+    sort = t.sort;
+    out.open(`if (++${n} === 2) {`);
+    out.emit(`${r} = -1;`);
+    out.emit(`break ${label};`);
+    out.close();
+    out.emit(`${r} = ${t.code};`);
+  });
+  return sort;
+}
+
+/** `distinct(…)`: whether no two members give the term one value. */
+function distinctAggregate({ out, r, label, term, loops }: Aggregating): void {
+  const seen = Out.fresh("_s");
+  out.emit(`let ${r} = true;`);
+  out.emit(`const ${seen}: number[] = [];`);
+  loops((sc) => {
+    const t = once(term(sc), out);
+    if (!scalar(t.sort)) throw new CompileError(`distinct(…) of ${show(t.sort)}`);
+    out.open(`if (${seen}.includes(${t.code})) {`);
+    out.emit(`${r} = false;`);
+    out.emit(`break ${label};`);
+    out.close();
+    out.emit(`${seen}.push(${t.code});`);
+  });
+}
+
 function aggregate(
   e: Extract<Expr, { k: "agg" }>,
   scope: Scope,
@@ -2489,38 +2589,13 @@ function aggregate(
     case "max":
       extremeAggregate(ag);
       break;
-    case "the": {
-      const n = Out.fresh("_n");
-      out.emit(`let ${r} = -1;`);
-      out.emit(`let ${n} = 0;`);
-      loops((sc) => {
-        const t = term(sc);
-        if (!scalar(t.sort)) throw new CompileError(`the(…) of ${show(t.sort)}`);
-        sort = t.sort;
-        out.open(`if (++${n} === 2) {`);
-        out.emit(`${r} = -1;`);
-        out.emit(`break ${label};`);
-        out.close();
-        out.emit(`${r} = ${t.code};`);
-      });
+    case "the":
+      sort = theAggregate(ag);
       break;
-    }
-    case "distinct": {
-      const seen = Out.fresh("_s");
-      out.emit(`let ${r} = true;`);
-      out.emit(`const ${seen}: number[] = [];`);
-      loops((sc) => {
-        const t = once(term(sc), out);
-        if (!scalar(t.sort)) throw new CompileError(`distinct(…) of ${show(t.sort)}`);
-        out.open(`if (${seen}.includes(${t.code})) {`);
-        out.emit(`${r} = false;`);
-        out.emit(`break ${label};`);
-        out.close();
-        out.emit(`${seen}.push(${t.code});`);
-      });
+    case "distinct":
+      distinctAggregate(ag);
       sort = BOOL;
       break;
-    }
     case "word": {
       // The values in the binders' order, a = 1.
       const letters = Out.fresh("_s");

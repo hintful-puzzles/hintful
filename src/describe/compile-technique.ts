@@ -630,6 +630,34 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
   };
 }
 
+/** Where what `t` says of a fact is collected, if it says anything. */
+function factSaysOf(t: Technique, fnName: string): Env["factSays"] {
+  if (t.says?.fact == null) return undefined;
+  return {
+    says: t.says.fact,
+    buffer: `${fnName}FactSays`,
+    fields: { terms: [], marks: [] },
+    sorts: new Map(),
+  };
+}
+
+/** What a technique's binders are compiled in: `tenv`, sharing terms and
+ * rechecking, and visiting by the footprint where the technique has one. */
+function binderEnv(t: Technique, env: Env, tenv: Env, recheck: Recheck) {
+  // The binders' statements share their terms as a premise's do: no fact is
+  // made among them, and one is read again only where `sharedReach` allows.
+  // Bridges' `cap(c, y)` reads `has(c, y)` three times in one `where`.
+  const benv: Env = { ...tenv, shared: { made: new Map() }, recheck };
+  const foot = footprintOf(t, env);
+  const visitAt = { slot: null as Slot | null, groups: new Map<string, string>() };
+  if (foot !== null) {
+    benv.visitBinder = t.binders[foot.sets?.length ?? 0];
+    benv.visitAt = visitAt;
+    env.used.add("type Footprint");
+  }
+  return { benv, foot, visitAt };
+}
+
 /** A technique's environments and its function body's start: the facts'
  * counters, the hoisting root, and the slot where kept candidates are read. */
 function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild {
@@ -654,15 +682,7 @@ function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild 
     hoist: null,
     boardRoot: null,
     epoch: onPlace ? null : epoch,
-    factSays:
-      t.says?.fact == null
-        ? undefined
-        : {
-            says: t.says.fact,
-            buffer: `${fnName}FactSays`,
-            fields: { terms: [], marks: [] },
-            sorts: new Map(),
-          },
+    factSays: factSaysOf(t, fnName),
   };
   if (t.binders.some((b) => b.kind === "fill"))
     throw new CompileError(`${t.id}: a filling binds in a quantifier, not a technique`);
@@ -695,17 +715,7 @@ function techniqueBuild(t: Technique, fnName: string, env: Env): TechniqueBuild 
   // (`strikingRung`). The candidates are kept only by a technique that
   // reads them, which is known once its body is compiled.
   const keep = body.slot(0);
-  // The binders' statements share their terms as a premise's do: no fact is
-  // made among them, and one is read again only where `sharedReach` allows.
-  // Bridges' `cap(c, y)` reads `has(c, y)` three times in one `where`.
-  const benv: Env = { ...tenv, shared: { made: new Map() }, recheck };
-  const foot = footprintOf(t, env);
-  const visitAt = { slot: null as Slot | null, groups: new Map<string, string>() };
-  if (foot !== null) {
-    benv.visitBinder = t.binders[foot.sets?.length ?? 0];
-    benv.visitAt = visitAt;
-    env.used.add("type Footprint");
-  }
+  const { benv, foot, visitAt } = binderEnv(t, env, tenv, recheck);
   return {
     t,
     fnName,

@@ -118,6 +118,48 @@ interface SearchFrom {
   readonly random?: RandomState;
 }
 
+/** What a search reads in choosing what to assume. */
+interface Assuming<C> {
+  readonly module: SearchedFillModule<C>;
+  readonly board: FillBoard<C>;
+  readonly sp: GridSpace;
+  readonly groups: readonly (readonly number[])[];
+  readonly from: SearchFrom;
+}
+
+/** The open cell a stuck position `m` is branched on, or -1 where none is
+ * open. */
+function assumedCell<C>(m: CellMarks, cx: Assuming<C>): number {
+  const values = m.grid;
+  let at = cx.module.waitsAt?.(values, cx.sp, cx.board.dealt) ?? -1;
+  let fewest = at < 0 ? Number.POSITIVE_INFINITY : 0;
+  for (const group of cx.groups) {
+    let open = 0;
+    for (const d of group) if (values[d] === 0) open++;
+    if (open === 0 || open >= fewest) continue;
+    fewest = open;
+    at = group.find((d) => values[d] === 0) as number;
+  }
+  if (at >= 0) return at;
+  // A random search draws an answer to deal, and takes the first.
+  return cx.from.random === undefined ? fewestLeft(m) : values.indexOf(0);
+}
+
+/** The values cell `at` is assumed to hold, in the order they are tried. */
+function assumedValues<C>(m: CellMarks, at: number, cx: Assuming<C>): number[] {
+  const { from } = cx;
+  const vs: number[] = [];
+  for (let d = cx.module.domainOf(cx.sp, cx.board.dealt, at); d !== 0; d &= d - 1) {
+    const v = 31 - Math.clz32(d & -d);
+    if (m.has(at, v)) vs.push(v);
+  }
+  if (from.random !== undefined) shuffle(vs, from.random);
+  const last = from.last?.(at);
+  if (last !== undefined && vs.includes(last))
+    vs.sort((a, b) => (a === last ? 1 : b === last ? -1 : 0));
+  return vs;
+}
+
 /**
  * The positions a search by trial and error over the ladder solves, up to
  * `limit`, or `null` where the budget ran out first. Where the ladder stops,
@@ -198,29 +240,9 @@ export function searchedPositions<C>(
         if (m === null) return [];
         const aimed = aims?.(m) ?? null;
         if (aimed !== null) return aimed;
-        const values = m.grid;
-        let at = module.waitsAt?.(values, sp, board.dealt) ?? -1;
-        let fewest = at < 0 ? Number.POSITIVE_INFINITY : 0;
-        for (const group of groups) {
-          let open = 0;
-          for (const d of group) if (values[d] === 0) open++;
-          if (open === 0 || open >= fewest) continue;
-          fewest = open;
-          at = group.find((d) => values[d] === 0) as number;
-        }
-        // A random search draws an answer to deal, and takes the first.
-        if (at < 0) at = from.random === undefined ? fewestLeft(m) : values.indexOf(0);
+        const at = assumedCell(m, { module, board, sp, groups, from });
         if (at < 0) return [];
-        const vs: number[] = [];
-        for (let d = module.domainOf(sp, board.dealt, at); d !== 0; d &= d - 1) {
-          const v = 31 - Math.clz32(d & -d);
-          if (m.has(at, v)) vs.push(v);
-        }
-        if (from.random !== undefined) shuffle(vs, from.random);
-        const last = from.last?.(at);
-        if (last !== undefined && vs.includes(last))
-          vs.sort((a, b) => (a === last ? 1 : b === last ? -1 : 0));
-        return vs.map((v) => {
+        return assumedValues(m, at, { module, board, sp, groups, from }).map((v) => {
           const next = fork(m);
           next.place(at, v);
           return next;

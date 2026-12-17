@@ -154,6 +154,29 @@ function drawCell(
   dr.drawUpdate({ x, y, w: ts, h: ts });
 }
 
+/** A step's marks by the cells that show them, on a board `w` cells across. */
+function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
+  const index = (p: Point) => p.y * w + p.x;
+  // A jump spans its piece's cell, the one it takes and the hole it lands in.
+  const across = (j: { readonly from: Point; readonly to: Point }) => [
+    index(j.from),
+    (index(j.from) + index(j.to)) / 2,
+    index(j.to),
+  ];
+  const arrowsAt = new Map<number, Journey[]>();
+  for (const j of named.of("outline", JOURNEY))
+    for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), j]);
+  return {
+    ringed: new Set(named.of("ring", CELL).map(index)),
+    outlined: new Set(named.of("outline", CELL).map(index)),
+    striped: new Set([
+      ...named.of("stripes", CELL).map(index),
+      ...named.of("stripes", JOURNEY).flatMap(across),
+    ]),
+    arrowsAt,
+  };
+}
+
 /** Paint the board `draw` describes. */
 export function redrawDiscs<P extends Layers, B, M>(
   draw: DiscsDraw,
@@ -172,23 +195,11 @@ export function redrawDiscs<P extends Layers, B, M>(
     x: b + (c % w) * ts,
     y: b + Math.floor(c / w) * ts,
   });
-  const named = stepMarks(hint ?? frame.deadEnd);
-  const ringed = new Set(named.of("ring", CELL).map((p) => p.y * w + p.x));
-  const outlined = new Set(named.of("outline", CELL).map((p) => p.y * w + p.x));
+  const { ringed, outlined, striped, arrowsAt } = discMarks(
+    stepMarks(hint ?? frame.deadEnd),
+    w,
+  );
   const index = (p: Point) => p.y * w + p.x;
-  // A jump spans its piece's cell, the one it takes and the hole it lands in.
-  const across = (j: { readonly from: Point; readonly to: Point }) => [
-    index(j.from),
-    (index(j.from) + index(j.to)) / 2,
-    index(j.to),
-  ];
-  const striped = new Set([
-    ...named.of("stripes", CELL).map(index),
-    ...named.of("stripes", JOURNEY).flatMap(across),
-  ]);
-  const arrowsAt = new Map<number, Journey[]>();
-  for (const j of named.of("outline", JOURNEY))
-    for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), j]);
   const center = (p: Point): Point => {
     const at = cellAt(index(p));
     const half = Math.floor(ds.tileSize / 2);

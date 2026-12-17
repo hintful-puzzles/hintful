@@ -156,6 +156,37 @@ export function waveSourceBlock({ json }: PlanningApplied, env: Env): string[] {
   ];
 }
 
+/** The shuffle's `only`: for each move it names, whether a shuffle may make
+ * it. */
+function onlyLines(
+  game: string,
+  only: Readonly<Record<string, string>>,
+  moves: readonly MoveBinders[],
+  env: Env,
+): string[] {
+  // It is read before there is a position.
+  const unplayed: Env = { ...env, position: new Map() };
+  return Object.entries(only).flatMap(([name, src]) => {
+    const at = `deal shuffle only ${name}`;
+    const move = moves.find((m) => m.name === name);
+    if (move === undefined)
+      throw new CompileError(`deal shuffle only: no move ${name}`);
+    const scope = new Map(
+      [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
+    );
+    const held = body(unplayed, 3, (out) => {
+      const v = compileExpr(parsed(game, at, src), scope, unplayed, out);
+      expect(v, "bool", at);
+      out.emit(`return ${v.code};`);
+    });
+    return [
+      `    if (m.move === ${JSON.stringify(name)}) {`,
+      ...bound([...move.sorts.keys()], held, "      "),
+      "    }",
+    ];
+  });
+}
+
 /** `start` of a shuffle. Refused unless every move is legal, and does the
  * same, on every position, the layers are the pieces they move and how far
  * each is turned, `times` is
@@ -212,30 +243,7 @@ function shuffleBlock(
       throw new CompileError(`deal network: ${barriers} is no decimal from 0 to 1`);
     return `{ ...network, barriers: ${JSON.stringify(barriers)} }`;
   };
-  // It is read before there is a position.
-  const unplayed: Env = { ...env, position: new Map() };
-  const lines = Object.entries(only).flatMap(([name, src]) => {
-    const move = moves.find((m) => m.name === name);
-    if (move === undefined) throw new CompileError(`${where} only: no move ${name}`);
-    const scope = new Map(
-      [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
-    );
-    const held = body(unplayed, 3, (out) => {
-      const v = compileExpr(
-        parsed(json.game, `${where} only ${name}`, src),
-        scope,
-        unplayed,
-        out,
-      );
-      expect(v, "bool", `${where} only ${name}`);
-      out.emit(`return ${v.code};`);
-    });
-    return [
-      `    if (m.move === ${JSON.stringify(name)}) {`,
-      ...bound([...move.sorts.keys()], held, "      "),
-      "    }",
-    ];
-  });
+  const lines = onlyLines(json.game, only, moves, env);
   const text = lines.join("\n");
   return [
     ...(arrange === undefined ? [] : arrangeBlock(applied, arrange, env, "arranged")),
@@ -298,6 +306,26 @@ function arrangeBlock(
   ];
 }
 
+/** Refuses a sprinkle whose two layers are not two of the position's, the
+ * second set once, or which leaves a layer over cells unmade. */
+function checkSprinkleLayers(
+  json: PlanningApplied["json"],
+  layer: string,
+  once: NonNullable<DealJson["sprinkle"]>["once"],
+  faces: readonly string[],
+): void {
+  const where = "deal sprinkle";
+  for (const name of [layer, once.layer])
+    if (!Object.hasOwn(json.position, name))
+      throw new CompileError(`${where}: no layer ${name}`);
+  if (layer === once.layer) throw new CompileError(`${where}: one layer twice`);
+  for (const other of Object.keys(json.position))
+    if (other !== layer && other !== once.layer && !faces.includes(other))
+      throw new CompileError(`${where}: ${other}, which nothing makes`);
+  if (json.position[once.layer].once?.trim() !== "1")
+    throw new CompileError(`${where}: ${once.layer} is not 1 once`);
+}
+
 /** A sprinkled start. Refused where a layer beside the two it makes is
  * left unmade, or a view it reads is none of a cell; where a fill comes
  * without its keep, or the other way; or where it is spread over classes off
@@ -309,18 +337,10 @@ function sprinkleBlock(
 ): string[] {
   const { json } = applied;
   const where = "deal sprinkle";
-  for (const name of [layer, once.layer])
-    if (!Object.hasOwn(json.position, name))
-      throw new CompileError(`${where}: no layer ${name}`);
-  if (layer === once.layer) throw new CompileError(`${where}: one layer twice`);
   const faces = Object.keys(json.position).filter(
     (name) => json.position[name].over === "faces",
   );
-  for (const other of Object.keys(json.position))
-    if (other !== layer && other !== once.layer && !faces.includes(other))
-      throw new CompileError(`${where}: ${other}, which nothing makes`);
-  if (json.position[once.layer].once?.trim() !== "1")
-    throw new CompileError(`${where}: ${once.layer} is not 1 once`);
+  checkSprinkleLayers(json, layer, once, faces);
   if ((fill === undefined) !== (keep === undefined))
     throw new CompileError(`${where}: a fill and its keep, each with the other`);
   for (const name of [once.on, ...(fill === undefined ? [] : [fill.where])])

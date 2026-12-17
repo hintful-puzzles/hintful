@@ -216,10 +216,21 @@ export function redrawTiling<P extends Layers, B, M>(
     drawSolid(dr, tiled, pose, shown[drawn.faces], gs, layout);
   }
 
-  // The hint's marks, inside the tiles they name. Painted after the solid,
-  // which overhangs the tiles beside it (the icosahedron's covers most of
-  // one), and the tile a hint rolls onto is always one of those.
-  const marks = stepMarks(hint ?? frame.deadEnd);
+  // Painted after the solid, which overhangs the tiles beside it (the
+  // icosahedron's covers most of one), and the tile a hint rolls onto is
+  // always one of those.
+  drawTileMarks(dr, stepMarks(hint ?? frame.deadEnd), tiled, gs, layout);
+  dr.drawUpdate({ x: 0, y: 0, w: size.w, h: size.h });
+}
+
+/** A step's marks, inside the tiles they name. */
+function drawTileMarks(
+  dr: GameDrawing,
+  marks: ReturnType<typeof stepMarks>,
+  { tiles }: SolidTiled,
+  gs: number,
+  layout: ReturnType<typeof tilingLayout>,
+): void {
   const thickness = Math.max(2, Math.round(gs / 16));
   const tileAt = (i: number): { corners: Point[]; center: Point } => {
     const sq = tiles[i];
@@ -234,27 +245,34 @@ export function redrawTiling<P extends Layers, B, M>(
     const { corners, center } = tileAt(i);
     strokeScaledPolygon(dr, corners, center, 0.75, COL_HINT_OUTLINE, thickness);
   }
-  // The ring is the circle inside the tile's sides (a triangle's as much as
-  // a square's), drawn in from them as far as the outline is, so a ring and
-  // an outline differ in shape and not by color alone.
   for (const { x: i } of marks.of("ring", CELL)) {
     const { corners, center } = tileAt(i);
-    const inradius = Math.min(
-      ...corners.map((a, j) => {
-        const b = corners[(j + 1) % corners.length];
-        const cross = (b.x - a.x) * (center.y - a.y) - (b.y - a.y) * (center.x - a.x);
-        return Math.abs(cross) / Math.hypot(b.x - a.x, b.y - a.y);
-      }),
-    );
-    const r = inradius * 0.75 + thickness / 2;
-    dr.drawRing(
-      { x: center.x - r, y: center.y - r, w: 2 * r, h: 2 * r },
-      NOTHING_TO_CLEAR,
-      thickness,
-    );
+    drawTileRing(dr, corners, center, thickness);
   }
+}
 
-  dr.drawUpdate({ x: 0, y: 0, w: size.w, h: size.h });
+/** The circle inside a tile's sides (a triangle's as much as a square's),
+ * drawn in from them as far as the outline is, so a ring and an outline differ
+ * in shape and not by color alone. */
+function drawTileRing(
+  dr: GameDrawing,
+  corners: readonly Point[],
+  center: Point,
+  thickness: number,
+): void {
+  const inradius = Math.min(
+    ...corners.map((a, j) => {
+      const b = corners[(j + 1) % corners.length];
+      const cross = (b.x - a.x) * (center.y - a.y) - (b.y - a.y) * (center.x - a.x);
+      return Math.abs(cross) / Math.hypot(b.x - a.x, b.y - a.y);
+    }),
+  );
+  const r = inradius * 0.75 + thickness / 2;
+  dr.drawRing(
+    { x: center.x - r, y: center.y - r, w: 2 * r, h: 2 * r },
+    NOTHING_TO_CLEAR,
+    thickness,
+  );
 }
 
 /** Draws the solid in `pose`, its faces painted where `paint` is 1. */

@@ -207,6 +207,44 @@ function dodecagonalSize(
   }
 }
 
+/** {@link gridSizeFor} of the two tilings that set hexagons apart. */
+function hexagonsApartSize(
+  type: "greathexagonal" | "kagome",
+  width: number,
+  height: number,
+): GridSize {
+  if (type === "kagome")
+    return {
+      tileSize: KAGOME_TILE_SIZE,
+      xExtent: 4 * KAGOME_A * (width - 1) + 6 * KAGOME_A,
+      yExtent: 2 * KAGOME_B * (height - 1) + 2 * KAGOME_B,
+    };
+  return {
+    tileSize: GREATHEX_TILE_SIZE,
+    xExtent: (3 * GREATHEX_A + GREATHEX_B) * (width - 1) + 4 * GREATHEX_A,
+    yExtent:
+      (2 * GREATHEX_A + 2 * GREATHEX_B) * (height - 1) + 3 * GREATHEX_B + GREATHEX_A,
+  };
+}
+
+/** {@link gridSizeFor} of the tiling of florets. */
+function floretSize(width: number, height: number): GridSize {
+  // Math.trunc, not `/`: qy is negative, and C truncates toward zero.
+  const px = FLORET_PX;
+  const py = FLORET_PY;
+  const qx = Math.trunc((4 * px) / 5);
+  const qy = -py * 2;
+  const ry = qy - py;
+  // FLORET_RX is unused in determining grid size.
+  let yExtent = (5 * qy - 4 * py) * (height - 1) + 4 * ry + 2 * qy;
+  if (height === 1) yExtent += Math.trunc((5 * qy - 4 * py) / 2);
+  return {
+    tileSize: FLORET_TILE_SIZE,
+    xExtent: Math.trunc((6 * px + 3 * qx) / 2) * (width - 1) + 4 * px + 2 * qx,
+    yExtent,
+  };
+}
+
 /**
  * The natural tile size and extent of a tiling, as a pure function of
  * `(type, width, height)`. Mirrors the `grid_size_*` family; the app sizes its
@@ -248,20 +286,8 @@ export function gridSizeFor(type: GridType, width: number, height: number): Grid
         yExtent: 2 * CAIRO_B * (height - 1) + 2 * CAIRO_B,
       };
     case "greathexagonal":
-      return {
-        tileSize: GREATHEX_TILE_SIZE,
-        xExtent: (3 * GREATHEX_A + GREATHEX_B) * (width - 1) + 4 * GREATHEX_A,
-        yExtent:
-          (2 * GREATHEX_A + 2 * GREATHEX_B) * (height - 1) +
-          3 * GREATHEX_B +
-          GREATHEX_A,
-      };
     case "kagome":
-      return {
-        tileSize: KAGOME_TILE_SIZE,
-        xExtent: 4 * KAGOME_A * (width - 1) + 6 * KAGOME_A,
-        yExtent: 2 * KAGOME_B * (height - 1) + 2 * KAGOME_B,
-      };
+      return hexagonsApartSize(type, width, height);
     case "octagonal":
       return {
         tileSize: OCTAGONAL_TILE_SIZE,
@@ -274,22 +300,8 @@ export function gridSizeFor(type: GridType, width: number, height: number): Grid
         xExtent: 4 * KITE_B * width + 2 * KITE_B,
         yExtent: 6 * KITE_A * (height - 1) + 8 * KITE_A,
       };
-    case "floret": {
-      // Math.trunc, not `/`: qy is negative, and C truncates toward zero.
-      const px = FLORET_PX;
-      const py = FLORET_PY;
-      const qx = Math.trunc((4 * px) / 5);
-      const qy = -py * 2;
-      const ry = qy - py;
-      // FLORET_RX is unused in determining grid size.
-      let yExtent = (5 * qy - 4 * py) * (height - 1) + 4 * ry + 2 * qy;
-      if (height === 1) yExtent += Math.trunc((5 * qy - 4 * py) / 2);
-      return {
-        tileSize: FLORET_TILE_SIZE,
-        xExtent: Math.trunc((6 * px + 3 * qx) / 2) * (width - 1) + 4 * px + 2 * qx,
-        yExtent,
-      };
-    }
+    case "floret":
+      return floretSize(width, height);
     case "dodecagonal":
     case "greatdodecagonal":
     case "greatgreatdodecagonal":

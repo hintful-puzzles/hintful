@@ -39,6 +39,30 @@ export type ProbeInput<C, D> = (
   raw: number,
 ) => Edit | UiUpdate | null | "pass";
 
+/** An arrow from the cursor, on slot `at` or not: round the rim, onto a
+ * corner `isButton` allows, and onto the grid where the board's own keys take
+ * over. */
+function stepped<C>(
+  b: FillBoard<C>,
+  ui: FillUi,
+  button: number,
+  at: number,
+  isButton: (b: FillBoard<C>, x: number, y: number) => boolean,
+): UiUpdate | "pass" {
+  const { x, y } = ui.cursor;
+  const delta = cursorDelta(button);
+  if (delta === null) return "pass";
+  const to = { x: x + delta.dx, y: y + delta.dy };
+  const onGrid = to.x >= 0 && to.x < b.w && to.y >= 0 && to.y < b.h;
+  // A step within the grid is the board's own, strokes and all.
+  if (onGrid && at < 0) return "pass";
+  // Past the rim, and at its corners but the button's, the cursor stays.
+  if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0 || isButton(b, to.x, to.y))
+    Object.assign(ui.cursor, to);
+  ui.cursor.visible = true;
+  return UI_UPDATE;
+}
+
 export function probeInput<C extends Clues<C>, D extends { readonly tileSize: number }>(
   module: FillModule<C>,
   origin: (tileSize: number, board: FillBoard<C>) => number,
@@ -96,7 +120,7 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
       if (at < 0) return "pass";
       return button === CURSOR_SELECT ? probeAt(b, at) : markLine(b, at);
     }
-    return stepped(b, ui, button, at);
+    return stepped(b, ui, button, at, isButton);
   };
   /** A press at square `(x, y)`: the left button on the check button checks,
    * on a slot probes it and holds it lit; the right marks the slot's line. */
@@ -116,27 +140,6 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
     if (button === RIGHT_BUTTON) return markLine(b, s);
     ui.lit = s;
     return probeAt(b, s);
-  };
-  /** An arrow from the cursor, on slot `at` or not: round the rim, and onto
-   * the grid where the board's own keys take over. */
-  const stepped = (
-    b: FillBoard<C>,
-    ui: FillUi,
-    button: number,
-    at: number,
-  ): UiUpdate | "pass" => {
-    const { x, y } = ui.cursor;
-    const delta = cursorDelta(button);
-    if (delta === null) return "pass";
-    const to = { x: x + delta.dx, y: y + delta.dy };
-    const onGrid = to.x >= 0 && to.x < b.w && to.y >= 0 && to.y < b.h;
-    // A step within the grid is the board's own, strokes and all.
-    if (onGrid && at < 0) return "pass";
-    // Past the rim, and at its corners but the button's, the cursor stays.
-    if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0 || isButton(b, to.x, to.y))
-      Object.assign(ui.cursor, to);
-    ui.cursor.visible = true;
-    return UI_UPDATE;
   };
   return input;
 }

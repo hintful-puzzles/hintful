@@ -479,6 +479,37 @@ export interface SeismicExtra {
   areaSize: (c: Cell) => I;
 }
 
+/** Whether two cells hold one number nearer each other than it allows. */
+function seismicClashes(
+  g: Grid,
+  v: { at(c: Cell): number },
+  x: Cell,
+  y: Cell,
+  tectonic: boolean,
+): boolean {
+  if (x === y || v.at(x) !== v.at(y)) return false;
+  if (tectonic) return g.adj8.at(x).includes(y);
+  const dx = Math.abs(x[0] - y[0]);
+  const dy = Math.abs(x[1] - y[1]);
+  return (dx === 0 || dy === 0) && dx + dy <= v.at(x);
+}
+
+/** Whether an assignment is a finished board of Seismic, or of Tectonic. */
+function seismicVerify(g: Grid, k: number, tectonic: boolean): Verify {
+  return (a) => {
+    const v = a["value"];
+    const lab = a["region"];
+    if (!regionsOk(g, lab, k)) return false;
+    for (const cs of regionsOf(g.cells, lab).values()) {
+      const got = cs.map((c) => v.at(c)).sort((p, q) => p - q);
+      if (!got.every((x, i) => x === i + 1)) return false;
+    }
+    return g.cells.every((x) =>
+      g.cells.every((y) => !seismicClashes(g, v, x, y, tectonic)),
+    );
+  };
+}
+
 /** Seismic (collection): areas of size N hold 1..N once; two equal numbers n
  * may not `clash`. Seismic's clash: same row or column, n or fewer apart.
  * Tectonic's: the eight neighbors. The areas are variables. */
@@ -544,24 +575,7 @@ export function seismic(g: Grid, k: number, tectonic: boolean): Game<SeismicExtr
     ),
   );
 
-  const verify: Verify = (a) => {
-    const v = a["value"];
-    const lab = a["region"];
-    if (!regionsOk(g, lab, k)) return false;
-    for (const cs of regionsOf(g.cells, lab).values()) {
-      const got = cs.map((c) => v.at(c)).sort((p, q) => p - q);
-      if (!got.every((x, i) => x === i + 1)) return false;
-    }
-    for (const x of g.cells)
-      for (const y of g.cells)
-        if (x !== y && v.at(x) === v.at(y)) {
-          if (tectonic && g.adj8.at(x).includes(y)) return false;
-          const dx = Math.abs(x[0] - y[0]);
-          const dy = Math.abs(x[1] - y[1]);
-          if (!tectonic && (dx === 0 || dy === 0) && dx + dy <= v.at(x)) return false;
-        }
-    return true;
-  };
+  const verify = seismicVerify(g, k, tectonic);
 
   return new Game(
     tectonic ? "Tectonic" : "Seismic",
@@ -580,10 +594,63 @@ export function seismic(g: Grid, k: number, tectonic: boolean): Game<SeismicExtr
   );
 }
 
+/** hiddenSingle in an area: n, owed by c's area, has no other home there. */
+function seismicHiddenSingle(
+  cells: readonly Cell[],
+  { value, cand, reg, digits, areaSize }: SeismicExtra,
+): Technique {
+  const alone = (c: Cell, d: number) =>
+    Z3.And(
+      areaSize(c).ge(d),
+      ...cells
+        .filter((x) => x !== c)
+        .map((x) =>
+          Z3.Implies(reg.label.at(x).eq(reg.label.at(c)), Z3.Not(cand.at(cd(x, d)))),
+        ),
+    );
+  return new Technique(
+    "hiddenSingle",
+    [
+      ["c", () => cells],
+      ["d", () => digits],
+    ],
+    (e) => lift(alone, e["c"], e["d"]),
+    (e) => lift((c: Cell, d: number) => value.at(c).eq(d), e["c"], e["d"]),
+  );
+}
+
+/** starve: every home of n in a's area, which owes n, clashes with c. */
+function seismicStarve(
+  cells: readonly Cell[],
+  { value, cand, reg, digits, clash, areaSize }: SeismicExtra,
+): Technique {
+  const starves = (a: Cell, d: number, c: Cell) =>
+    Z3.And(
+      reg.label.at(c).neq(reg.label.at(a)),
+      areaSize(a).ge(d),
+      ...cells.map((h) =>
+        Z3.Implies(
+          Z3.And(reg.label.at(h).eq(reg.label.at(a)), cand.at(cd(h, d))),
+          clash(c, h, d),
+        ),
+      ),
+    );
+  return new Technique(
+    "starve",
+    [
+      ["a", () => cells],
+      ["d", () => digits],
+      ["c", () => cells],
+    ],
+    (e) => lift(starves, e["a"], e["d"], e["c"]),
+    (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
+  );
+}
+
 /** Seismic's rungs, each reading the clash relation of the game it is
  * checked in. */
 export function seismicLadder(g: Grid, gm: Game<SeismicExtra>): Technique[] {
-  const { value, cand, reg, digits, clash, areaSize } = gm.extra;
+  const { value, cand, reg, digits, clash } = gm.extra;
   const cells = g.cells;
   const only = (c: Cell, d: number) =>
     Z3.And(...digits.filter((d2) => d2 !== d).map((d2) => Z3.Not(cand.at(cd(c, d2)))));
@@ -620,59 +687,8 @@ export function seismicLadder(g: Grid, gm: Game<SeismicExtra>): Technique[] {
         ),
       (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
     ),
-    // hiddenSingle in an area: n, owed by c's area, has no other home there.
-    new Technique(
-      "hiddenSingle",
-      [
-        ["c", () => cells],
-        ["d", () => digits],
-      ],
-      (e) =>
-        lift(
-          (c: Cell, d: number) =>
-            Z3.And(
-              areaSize(c).ge(d),
-              ...cells
-                .filter((x) => x !== c)
-                .map((x) =>
-                  Z3.Implies(
-                    reg.label.at(x).eq(reg.label.at(c)),
-                    Z3.Not(cand.at(cd(x, d))),
-                  ),
-                ),
-            ),
-          e["c"],
-          e["d"],
-        ),
-      (e) => lift((c: Cell, d: number) => value.at(c).eq(d), e["c"], e["d"]),
-    ),
-    // starve: every home of n in a's area, which owes n, clashes with c.
-    new Technique(
-      "starve",
-      [
-        ["a", () => cells],
-        ["d", () => digits],
-        ["c", () => cells],
-      ],
-      (e) =>
-        lift(
-          (a: Cell, d: number, c: Cell) =>
-            Z3.And(
-              reg.label.at(c).neq(reg.label.at(a)),
-              areaSize(a).ge(d),
-              ...cells.map((h) =>
-                Z3.Implies(
-                  Z3.And(reg.label.at(h).eq(reg.label.at(a)), cand.at(cd(h, d))),
-                  clash(c, h, d),
-                ),
-              ),
-            ),
-          e["a"],
-          e["d"],
-          e["c"],
-        ),
-      (e) => lift((c: Cell, d: number) => value.at(c).neq(d), e["c"], e["d"]),
-    ),
+    seismicHiddenSingle(cells, gm.extra),
+    seismicStarve(cells, gm.extra),
   ];
 }
 
@@ -968,9 +984,40 @@ function starConfined({
   ];
 }
 
+/** starved: as crowded, and the star also completes each of its own units
+ * that needed one, crossing their other open cells. */
+function starvedRung(t: StarTerms): Technique {
+  const { value, mark, units, cells, inU, openIn } = t;
+  const left = (c: Cell, U: Unit) => (x: Cell) =>
+    Z3.And(
+      Z3.Bool.val(x !== c && !touch(x, c)),
+      openIn(U, x),
+      ...units.map((o) => Z3.Not(Z3.And(inU(o, c), inU(o, x), owed(t, o, null).eq(1)))),
+    );
+  return new Technique(
+    "starved",
+    [
+      ["c", () => cells],
+      ["U", () => units],
+    ],
+    (e) =>
+      And(
+        lift((c: Cell) => mark.at(c).eq(2), e["c"]),
+        Atom(
+          lift(
+            (c: Cell, U: Unit) => lacksRoom(t, left(c, U), owed(t, U, c)),
+            e["c"],
+            e["U"],
+          ),
+        ),
+      ),
+    (e) => lift((c: Cell) => value.at(c).eq(0), e["c"]),
+  );
+}
+
 /** needed, crowded and starved: a unit left without room for its stars. */
 function starRoom(t: StarTerms): Technique[] {
-  const { value, mark, units, cells, inu, inU, openIn } = t;
+  const { value, mark, units, cells, inu, openIn } = t;
   return [
     // needed: without c, u has no room for its need.
     new Technique(
@@ -1024,38 +1071,6 @@ function starRoom(t: StarTerms): Technique[] {
         ),
       (e) => lift((c: Cell) => value.at(c).eq(0), e["c"]),
     ),
-    // starved: as crowded, and the star also completes each of its own units
-    // that needed one, crossing their other open cells.
-    new Technique(
-      "starved",
-      [
-        ["c", () => cells],
-        ["U", () => units],
-      ],
-      (e) =>
-        And(
-          lift((c: Cell) => mark.at(c).eq(2), e["c"]),
-          Atom(
-            lift(
-              (c: Cell, U: Unit) =>
-                lacksRoom(
-                  t,
-                  (x) =>
-                    Z3.And(
-                      Z3.Bool.val(x !== c && !touch(x, c)),
-                      openIn(U, x),
-                      ...units.map((o) =>
-                        Z3.Not(Z3.And(inU(o, c), inU(o, x), owed(t, o, null).eq(1))),
-                      ),
-                    ),
-                  owed(t, U, c),
-                ),
-              e["c"],
-              e["U"],
-            ),
-          ),
-        ),
-      (e) => lift((c: Cell) => value.at(c).eq(0), e["c"]),
-    ),
+    starvedRung(t),
   ];
 }

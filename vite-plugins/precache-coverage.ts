@@ -72,6 +72,87 @@ export interface PrecacheCoverageOptions {
   globIgnores?: string[];
 }
 
+/** Every file of the build that is not excused is named in the worker. */
+function checkPrecached(outDir: string, globIgnores: string[], sw: string): void {
+  const ignore = [...globIgnores, ...Object.keys(NOT_PRECACHEABLE)];
+  const files = globSync("**/*", { cwd: outDir, ignore, onlyFiles: true });
+  if (files.length < 50) {
+    throw new Error(
+      `precache-coverage: only ${files.length} files under ${outDir}/ — ` +
+        "the listing found almost nothing, so this check would pass over " +
+        "an empty population",
+    );
+  }
+
+  // Workbox writes the manifest into sw.js as `{url, revision}` entries;
+  // a file is precached when its emitted path appears there. Reported by
+  // **extension**, because the fix is always to the allowlist and forty
+  // hashed filenames would bury that.
+  const missing = new Map<string, string>();
+  for (const url of files) {
+    const ext = path.extname(url) || url;
+    if (!sw.includes(url) && !missing.has(ext)) missing.set(ext, url);
+  }
+
+  if (missing.size > 0) {
+    const detail = [...missing]
+      .map(([ext, example]) => `  ${ext}  (e.g. ${example})`)
+      .join("\n");
+    throw new Error(
+      "precache-coverage: these asset types are built but NOT precached, " +
+        "so they are missing offline. Add the extensions to " +
+        "`injectManifest.globPatterns` in vite.config.ts, or — if a page " +
+        "genuinely never loads them — to `globIgnores` beside it:\n" +
+        detail,
+    );
+  }
+}
+
+/**
+ * The exclusion list is held to being exactly right in the other direction
+ * too: an unconditional excuse that matches nothing is a note about a file
+ * that is gone, and would quietly cover a future file that happened to take
+ * the same name.
+ */
+function checkExcuses(outDir: string): void {
+  const staleExcuses = Object.entries(NOT_PRECACHEABLE)
+    .filter(([, entry]) => entry.conditional !== true)
+    .map(([pattern]) => pattern)
+    .filter(
+      (pattern) => globSync(pattern, { cwd: outDir, onlyFiles: true }).length === 0,
+    );
+  if (staleExcuses.length > 0) {
+    throw new Error(
+      "precache-coverage: NOT_PRECACHEABLE excuses files the build no " +
+        `longer emits: ${staleExcuses.join(", ")}`,
+    );
+  }
+}
+
+/**
+ * The download's progress and size come from `precache-size.json`; a file it
+ * does not list weighs nothing. A few misses are expected (the web manifest is
+ * added to the precache after the sizes are taken), a mostly-empty map is the
+ * transform having stopped running.
+ */
+function checkSizes(outDir: string, sw: string): void {
+  const sizeFile = path.join(outDir, PRECACHE_SIZE_FILE);
+  if (!fs.existsSync(sizeFile)) {
+    throw new Error(`precache-coverage: ${PRECACHE_SIZE_FILE} was not written`);
+  }
+  const { sizes } = JSON.parse(fs.readFileSync(sizeFile, "utf8")) as PrecacheSizes;
+  const manifestUrls = [...sw.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1]);
+  const unsized = manifestUrls.filter((url) => !(url in sizes));
+  if (manifestUrls.length === 0 || unsized.length > manifestUrls.length / 20) {
+    throw new Error(
+      `precache-coverage: ${PRECACHE_SIZE_FILE} lists no size for ` +
+        `${unsized.length} of ${manifestUrls.length} precached files ` +
+        `(e.g. ${unsized.slice(0, 3).join(", ")}), so the download's ` +
+        "progress and size would be wrong",
+    );
+  }
+}
+
 export function precacheCoverage(options: PrecacheCoverageOptions = {}): Plugin {
   const outDir = options.outDir ?? "dist";
   const globIgnores = options.globIgnores ?? [];
@@ -79,7 +160,7 @@ export function precacheCoverage(options: PrecacheCoverageOptions = {}): Plugin 
    * Whether this build got as far as producing a bundle.
    *
    * `closeBundle` runs even when an earlier plugin's `generateBundle` threw,
-   * and `dist/` is then half-written — so the file-count guard below fired on a
+   * and `dist/` is then half-written — so the file-count guard fired on a
    * failed build and reported "the listing found almost nothing" as the error,
    * burying the one that actually stopped the build. A guard that reports
    * someone else's failure as its own is worse than no guard: it sends the next
@@ -100,79 +181,9 @@ export function precacheCoverage(options: PrecacheCoverageOptions = {}): Plugin 
         const swPath = path.join(outDir, "sw.js");
         if (!fs.existsSync(swPath)) return; // no service worker in this build
         const sw = fs.readFileSync(swPath, "utf8");
-
-        const ignore = [...globIgnores, ...Object.keys(NOT_PRECACHEABLE)];
-        const files = globSync("**/*", { cwd: outDir, ignore, onlyFiles: true });
-        if (files.length < 50) {
-          throw new Error(
-            `precache-coverage: only ${files.length} files under ${outDir}/ — ` +
-              "the listing found almost nothing, so this check would pass over " +
-              "an empty population",
-          );
-        }
-
-        // Workbox writes the manifest into sw.js as `{url, revision}` entries;
-        // a file is precached when its emitted path appears there. Reported by
-        // **extension**, because the fix is always to the allowlist and forty
-        // hashed filenames would bury that.
-        const missing = new Map<string, string>();
-        for (const url of files) {
-          const ext = path.extname(url) || url;
-          if (!sw.includes(url) && !missing.has(ext)) missing.set(ext, url);
-        }
-
-        if (missing.size > 0) {
-          const detail = [...missing]
-            .map(([ext, example]) => `  ${ext}  (e.g. ${example})`)
-            .join("\n");
-          throw new Error(
-            "precache-coverage: these asset types are built but NOT precached, " +
-              "so they are missing offline. Add the extensions to " +
-              "`injectManifest.globPatterns` in vite.config.ts, or — if a page " +
-              "genuinely never loads them — to `globIgnores` beside it:\n" +
-              detail,
-          );
-        }
-
-        // The exclusion list is held to being exactly right in the other
-        // direction too: an unconditional excuse that matches nothing is a note
-        // about a file that is gone, and would quietly cover a future file that
-        // happened to take the same name.
-        const staleExcuses = Object.entries(NOT_PRECACHEABLE)
-          .filter(([, entry]) => entry.conditional !== true)
-          .map(([pattern]) => pattern)
-          .filter(
-            (pattern) =>
-              globSync(pattern, { cwd: outDir, onlyFiles: true }).length === 0,
-          );
-        if (staleExcuses.length > 0) {
-          throw new Error(
-            "precache-coverage: NOT_PRECACHEABLE excuses files the build no " +
-              `longer emits: ${staleExcuses.join(", ")}`,
-          );
-        }
-
-        // The download's progress and size come from `precache-size.json`; a
-        // file it does not list weighs nothing. A few misses are expected (the
-        // web manifest is added to the precache after the sizes are taken), a
-        // mostly-empty map is the transform having stopped running.
-        const sizeFile = path.join(outDir, PRECACHE_SIZE_FILE);
-        if (!fs.existsSync(sizeFile)) {
-          throw new Error(`precache-coverage: ${PRECACHE_SIZE_FILE} was not written`);
-        }
-        const { sizes } = JSON.parse(
-          fs.readFileSync(sizeFile, "utf8"),
-        ) as PrecacheSizes;
-        const manifestUrls = [...sw.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1]);
-        const unsized = manifestUrls.filter((url) => !(url in sizes));
-        if (manifestUrls.length === 0 || unsized.length > manifestUrls.length / 20) {
-          throw new Error(
-            `precache-coverage: ${PRECACHE_SIZE_FILE} lists no size for ` +
-              `${unsized.length} of ${manifestUrls.length} precached files ` +
-              `(e.g. ${unsized.slice(0, 3).join(", ")}), so the download's ` +
-              "progress and size would be wrong",
-          );
-        }
+        checkPrecached(outDir, globIgnores, sw);
+        checkExcuses(outDir);
+        checkSizes(outDir, sw);
       },
     },
   };

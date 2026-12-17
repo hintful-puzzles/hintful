@@ -12,10 +12,9 @@ import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
 import type { StepClause, StepVoice, Voice } from "../hint/step-voice.ts";
 import { ROUTE_PATH } from "./marks.ts";
 import { NOWHERE } from "./sequence.ts";
+import { lineOf, nearClauses, pointersSentence } from "./sequence-arrow-words.ts";
 import type { RuledOut } from "./sequence-arrows.ts";
 import {
-  lineKind,
-  lineSquares,
   type PathRead,
   type Placed,
   type Premise,
@@ -475,134 +474,6 @@ function othersClause(
   };
 }
 
-/** An arrow's line as a step's terms and marks name it: its shape, the arrow
- * outlined and the line striped; none where `arrow` is `NOWHERE`. */
-function lineOf(b: PathRead, arrow: number) {
-  return arrow === NOWHERE
-    ? { shape: "row" as const, arrow: [], line: [] }
-    : {
-        shape: lineKind(b.f, arrow),
-        arrow: [arrow],
-        line: lineSquares(b.f, arrow),
-      };
-}
-
-/** A premise as a sentence names it: a placed number, or a missing one's arrow
- * and its striped line. */
-function targetOf(b: PathRead, p: Premise): Steps["tooFar"]["terms"]["to"] {
-  if (p.arrow === null)
-    return {
-      step: "nearPlaced",
-      said: { terms: { m: p.m }, marks: { outline: { at: [p.cell] } } },
-    };
-  const { shape, arrow, line } = lineOf(b, p.arrow);
-  return {
-    step: "nearLine",
-    said: {
-      terms: { m: p.m, shape },
-      marks: { outline: { arrow }, stripes: { line } },
-    },
-  };
-}
-
-/** "a step of 11's row and 13's row and 3 steps of 20": the premises, those of
- * one distance sharing it. */
-function nearClauses(
-  b: PathRead,
-  ps: readonly Premise[],
-): Steps["lines"]["terms"]["near"] {
-  const groups: { d: number; ps: Premise[] }[] = [];
-  for (const p of [...ps].sort((x, y) => x.d - y.d)) {
-    const g = groups.at(-1);
-    if (g && g.d === p.d) g.ps.push(p);
-    else groups.push({ d: p.d, ps: [p] });
-  }
-  return groups.map((g) => ({
-    step: "near",
-    said: { terms: { d: g.d, targets: g.ps.map((p) => targetOf(b, p)) } },
-  }));
-}
-
-/** A missing number that could stand on a square, by its outlined arrow
- * (`NOWHERE` where it has none). */
-const pointerClause = (
-  m: number,
-  arrow: number,
-): Steps["pointers"]["terms"]["all"][number] =>
-  arrow === NOWHERE
-    ? { step: "loose", said: { terms: { m } } }
-    : {
-        step: "pointer",
-        said: { terms: { m }, marks: { outline: { arrow: [arrow] } } },
-      };
-
-/** The sentence a pointers firing says: of the missing numbers, only `n` and
- * those of `ruledOut` can stand at `at` (their arrows point there, or they
- * have none), and each of `ruledOut` is too far from what it must be near. As
- * much is named as fits at a glance. */
-function pointersSentence(
-  speak: SequenceVoice,
-  b: PathRead,
-  at: readonly number[],
-  n: number,
-  ruledOut: readonly RuledOut[],
-): Sentence {
-  const own = b.arrows[n];
-  const out = ruledOut.map((o) => ({
-    m: o.m,
-    arrow: o.arrowless ? NOWHERE : b.arrows[o.m],
-    by: o.by,
-  }));
-  const all = [...out, { m: n, arrow: own }]
-    .sort((x, y) => x.m - y.m)
-    .map((o) => pointerClause(o.m, o.arrow));
-  const why = (named: boolean): Steps["pointers"]["terms"]["why"] =>
-    out.map((o, k) => ({
-      step: k === 0 ? "tooFar" : "alsoFar",
-      said: {
-        terms: {
-          who: named
-            ? pointerClause(o.m, o.arrow)
-            : { step: "named", said: { terms: { m: o.m } } },
-          to: targetOf(b, o.by),
-        },
-      },
-    }));
-  const say = (form: number, named: boolean) =>
-    speak.sentence("pointers", {
-      ring: at,
-      terms: {
-        n,
-        rivals: out.length,
-        form,
-        // A number without an arrow points nowhere, so it "could go" here.
-        loose: own === NOWHERE || out.some((o) => o.arrow === NOWHERE),
-        all,
-        why: why(named),
-      },
-      marks: {
-        outline: {
-          own: own === NOWHERE ? [] : [own],
-          placed: out.flatMap((o) => (o.by.arrow === null ? [o.by.cell] : [])),
-        },
-        stripes: {
-          lines: out.flatMap((o) =>
-            o.by.arrow === null ? [] : lineSquares(b.f, o.by.arrow),
-          ),
-        },
-      },
-    });
-  for (const [form, named] of [
-    [0, false],
-    [1, true],
-  ] as const) {
-    const said = say(form, named);
-    if (said.text.length <= NARRATION_LIMIT) return said;
-  }
-  // Too many to name each reason at a glance: they are drawn instead.
-  return say(2, false);
-}
-
 /** A run that must take a whole route: by the room it leaves a neighboring
  * run where that is the reason, else by its route and the arrows that fit. */
 function wholeRunSentence(
@@ -683,6 +554,68 @@ function boundsSentence(
       });
 }
 
+/** A square's only number, with the reason in words where one fits at a
+ * glance: the counts are what single the number out of its run, which the
+ * stripes cannot show. `null` where none fits. */
+function countedSentence(
+  speak: SequenceVoice,
+  f: SequenceFiring,
+  at: readonly number[],
+): Sentence | null {
+  for (const { others, counts } of fillReasons(f)) {
+    const [c1, c2] = counts;
+    const said = speak.sentence("fill", {
+      ring: at,
+      terms: {
+        n: f.n,
+        others: othersClause(others, at),
+        counts: counts.length,
+        m1: c1?.m ?? 0,
+        d1: c1?.d ?? 0,
+        m2: c2?.m ?? 0,
+        d2: c2?.d ?? 0,
+        side: c1?.side ?? "lower",
+      },
+      marks: {
+        outline: { c1: c1 ? [c1.cell] : [], c2: c2 ? [c2.cell] : [] },
+      },
+    });
+    if (said.text.length <= NARRATION_LIMIT) return said;
+  }
+  return null;
+}
+
+/** A square in one run's reach and no other's: that reach striped and the
+ * run's ends outlined, so the run the sentence names is on the board beside
+ * the others the player can compare it with. */
+function onlyRunSentence(
+  speak: SequenceVoice,
+  f: SequenceFiring,
+  at: readonly number[],
+  may: (byRoute: boolean) => May,
+): Sentence {
+  const { n } = f;
+  const byRoute = f.reason.kind === "routeBeside" || f.reason.kind === "routeOnly";
+  const run = runSquares(f, may(byRoute));
+  const ends = endsOf({ a: run.below, b: run.above });
+  const marks = { stripes: { reach: run.squares } };
+  // A single number is named for itself: "Only 3, between 2 and 4, …".
+  if (run.lo !== run.hi)
+    return speak.sentence("onlyRun", {
+      ring: at,
+      terms: { n, run: runClause(ends), byRoute },
+      marks,
+    });
+  const span = {
+    step: "span",
+    said: {
+      terms: { lo: ends.lo, hi: ends.hi },
+      marks: { outline: { ends: ends.cells } },
+    },
+  } as const;
+  return speak.sentence("onlyOne", { ring: at, terms: { n, span, byRoute }, marks });
+}
+
 /** The sentence a firing's step shows. `may` reads the board by the readings
  * the firing's technique was asked of. */
 export function sentenceOf(
@@ -735,59 +668,8 @@ export function sentenceOf(
     case "onlyBeside":
     case "only":
     case "routeBeside":
-    case "routeOnly": {
-      // Say the reason in words when it fits at a glance: the counts are what
-      // single the number out of its run, which the stripes cannot show.
-      for (const { others, counts } of fillReasons(f)) {
-        const [c1, c2] = counts;
-        const said = speak.sentence("fill", {
-          ring: at,
-          terms: {
-            n,
-            others: othersClause(others, at),
-            counts: counts.length,
-            m1: c1?.m ?? 0,
-            d1: c1?.d ?? 0,
-            m2: c2?.m ?? 0,
-            d2: c2?.d ?? 0,
-            side: c1?.side ?? "lower",
-          },
-          marks: {
-            outline: { c1: c1 ? [c1.cell] : [], c2: c2 ? [c2.cell] : [] },
-          },
-        });
-        if (said.text.length <= NARRATION_LIMIT) return said;
-      }
-      // Otherwise the square is in one run's reach and no other's: stripe that
-      // reach and outline the run's ends, so the run the sentence names is on
-      // the board beside the others the player can compare it with.
-      const byRoute = f.reason.kind === "routeBeside" || f.reason.kind === "routeOnly";
-      const run = runSquares(f, may(byRoute));
-      const ends = endsOf({ a: run.below, b: run.above });
-      const marks = { stripes: { reach: run.squares } };
-      // A single number is named for itself: "Only 3, between 2 and 4, …".
-      return run.lo === run.hi
-        ? speak.sentence("onlyOne", {
-            ring: at,
-            terms: {
-              n,
-              span: {
-                step: "span",
-                said: {
-                  terms: { lo: ends.lo, hi: ends.hi },
-                  marks: { outline: { ends: ends.cells } },
-                },
-              },
-              byRoute,
-            },
-            marks,
-          })
-        : speak.sentence("onlyRun", {
-            ring: at,
-            terms: { n, run: runClause(ends), byRoute },
-            marks,
-          });
-    }
+    case "routeOnly":
+      return countedSentence(speak, f, at) ?? onlyRunSentence(speak, f, at, may);
     case "route": {
       const run = runSquares(f, may(true));
       return speak.sentence("route", {

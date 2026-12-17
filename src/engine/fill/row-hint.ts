@@ -105,6 +105,66 @@ function spelled(chosen: ChosenWord): Suggested {
   };
 }
 
+/** How a suggestion stands to the rows it was not: one row fitting, every
+ * other was counted out by a score; past counting, the row is one of those
+ * that fit. */
+function suggestionRelation(rung: Rung, words: boolean): Relation | null {
+  if (rung === "only")
+    return claimRelation(
+      judgeRivals([`every other ${words ? "word" : "row"}`], 0, () => "lost").claim,
+    );
+  return rung === "fits" ? { kind: "oneOf" } : null;
+}
+
+/** What `says` says in suggesting `chosen`, its values ringed where they go. */
+function suggestionSentence<C extends Clues<C>>(
+  module: LadderedFillModule<C>,
+  says: NonNullable<NonNullable<LadderedFillModule<C>["probed"]>["suggests"]>,
+  board: FillBoard<C>,
+  chosen: Suggested,
+  words: boolean,
+): Sentence {
+  const sp = spaceOf(module, board);
+  const value = spokenOf(module, boardGlyphs(module, sp, board.dealt));
+  const clauses = says[chosen.rung];
+  if (clauses === undefined) throw new Error(`row hint: nothing says ${chosen.rung}`);
+  return statedSentence(
+    clauses,
+    {
+      kind: NOTE,
+      at: (c) => ({ x: c, y: 0, n: 0 }),
+      ring: elementsOf(module, sp).map((c) => ({
+        x: c % board.w,
+        y: Math.floor(c / board.w),
+        n: chosen.row[c],
+      })),
+      marks: {},
+      terms: chosen.terms,
+      value,
+    },
+    null,
+    suggestionRelation(chosen.rung, words),
+  );
+}
+
+/** The step that writes `chosen`, saying `sentence`. */
+function suggestionStep<Ui extends FillUi>(
+  chosen: Suggested,
+  sentence: Sentence,
+  ui?: Ui,
+): Step {
+  const held = (ui as { holds?: boolean[] } | undefined)?.holds ?? [];
+  return narratedStep({
+    move: {
+      row: Array.from(chosen.row),
+      kept: held.flatMap((kept, c) => (kept ? [c] : [])),
+    },
+    rung: chosen.rung,
+    words: sentence,
+    highlights: { area: [], targets: [], marks: [] },
+  });
+}
+
 export function rowHint<C extends Clues<C>, Ui extends FillUi>(
   module: LadderedFillModule<C>,
   walk: CandidateFillHooks<C, Ui> | null,
@@ -125,55 +185,8 @@ export function rowHint<C extends Clues<C>, Ui extends FillUi>(
     return chosen === null ? null : counted(chosen);
   };
 
-  /** The step that writes `chosen`, its values ringed where they go. */
-  const suggest = (board: FillBoard<C>, chosen: Suggested, ui?: Ui): Step => {
-    const sp = spaceOf(module, board);
-    const cells = elementsOf(module, sp);
-    const { rung } = chosen;
-    const value = spokenOf(module, boardGlyphs(module, sp, board.dealt));
-    // One row fitting, every other was counted out by a score; past counting,
-    // the row is one of those that fit.
-    const relation: Relation | null =
-      rung === "only"
-        ? claimRelation(
-            judgeRivals([`every other ${words ? "word" : "row"}`], 0, () => "lost")
-              .claim,
-          )
-        : rung === "fits"
-          ? { kind: "oneOf" }
-          : null;
-    const clauses = says[rung];
-    if (clauses === undefined) throw new Error(`row hint: nothing says ${rung}`);
-    const sentence: Sentence = statedSentence(
-      clauses,
-      {
-        kind: NOTE,
-        at: (c) => ({ x: c, y: 0, n: 0 }),
-        ring: cells.map((c) => ({
-          x: c % board.w,
-          y: Math.floor(c / board.w),
-          n: chosen.row[c],
-        })),
-        marks: {},
-        terms: chosen.terms,
-        value,
-      },
-      null,
-      relation,
-    );
-    const row = Array.from(chosen.row);
-    return narratedStep({
-      move: {
-        row,
-        kept: ((ui as { holds?: boolean[] } | undefined)?.holds ?? []).flatMap(
-          (held, c) => (held ? [c] : []),
-        ),
-      },
-      rung,
-      words: sentence,
-      highlights: { area: [], targets: [], marks: [] },
-    });
-  };
+  const suggest = (board: FillBoard<C>, chosen: Suggested, ui?: Ui): Step =>
+    suggestionStep(chosen, suggestionSentence(module, says, board, chosen, words), ui);
 
   return {
     ...walk,

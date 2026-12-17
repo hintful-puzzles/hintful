@@ -173,6 +173,41 @@ export type PointsStepOf = (step: HintStep<unknown>) => PointsStep | null;
  * the life of a position. */
 const crossed = new WeakMap<Layers, ReadonlySet<number>>();
 
+/** The lines of `position` that cross another, computed once a position. */
+function crossedLines(
+  position: Layers,
+  at: Parameters<typeof pointsOf>[1],
+  lines: ReturnType<typeof linesOf>,
+): ReadonlySet<number> {
+  let red = crossed.get(position);
+  if (red === undefined) {
+    red = new Set(crossingPairs(pointsOf(position, at), lines).flat());
+    crossed.set(position, red);
+  }
+  return red;
+}
+
+/** The lines between the points at `middles`: each lit where the win sweep
+ * has reached it, by the points' `rank` in it, and else red where it is one of
+ * the `red` shown. */
+function drawLines(
+  dr: GameDrawing,
+  ds: PointsDrawState,
+  lines: ReturnType<typeof linesOf>,
+  middles: readonly Point[],
+  rank: ArrayLike<number> | null,
+  red: ReadonlySet<number> | null,
+): void {
+  for (const [i, { a, b }] of lines.entries()) {
+    // The end the highlight reaches first is the one the line lights with.
+    const first = rank !== null && rank[b] < rank[a] ? b : a;
+    const lit = litSlot(ds.lit[first]);
+    const color = lit ?? (red?.has(i) ? COL_ERROR : POINTS_COL_LINE);
+    // A lit line is wider: one pixel of a flash color is lost on the board.
+    dr.drawLine(middles[a], middles[b], color, lit === null ? 1 : 3);
+  }
+}
+
 export function redrawPoints<P extends Layers, B, M>(
   { points: draw }: PointsDraw,
   stepOf: PointsStepOf,
@@ -231,20 +266,9 @@ export function redrawPoints<P extends Layers, B, M>(
   const size = extentOf(n, draw.density) * ts;
   drawBoard(dr, size);
 
-  let red = crossed.get(shown);
-  if (red === undefined) {
-    red = new Set(crossingPairs(pointsOf(shown, draw.at), lines).flat());
-    crossed.set(shown, red);
-  }
+  const red = crossedLines(shown, draw.at, lines);
   const showCrossed = draw.crossed !== undefined && ui.crossed === true;
-  for (const [i, { a, b }] of lines.entries()) {
-    // The end the highlight reaches first is the one the line lights with.
-    const first = rank !== null && rank[b] < rank[a] ? b : a;
-    const lit = litSlot(ds.lit[first]);
-    const color = lit ?? (showCrossed && red.has(i) ? COL_ERROR : POINTS_COL_LINE);
-    // A lit line is wider: one pixel of a flash color is lost on the board.
-    dr.drawLine(middles[a], middles[b], color, lit === null ? 1 : 3);
-  }
+  drawLines(dr, ds, lines, middles, rank, showCrossed ? red : null);
 
   // The held point and the cursor's go on top.
   const colorOf = (i: number): number =>

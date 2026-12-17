@@ -974,6 +974,49 @@ function wordingsOf(
   return words;
 }
 
+/** A stated term, its formula read by `read`. */
+function saidTerm(
+  name: string,
+  src: NonNullable<StatedSays["terms"]>[string],
+  read: (src: string) => Expr,
+): SaidTerm {
+  if (typeof src === "string")
+    return { name, expr: read(src), supplied: null, broke: null };
+  if ("spells" in src)
+    return { name, expr: read(src.spells), supplied: null, broke: null, spells: true };
+  if ("broke" in src)
+    return {
+      name,
+      expr: null,
+      supplied: null,
+      broke: { name: src.broke, term: src.term },
+    };
+  return { name, expr: null, supplied: src.supplied, broke: null };
+}
+
+/** The stated marks, each role's formulas read at `label`. */
+function saidMarks(
+  marks: StatedSays["marks"],
+  label: string,
+  at: (part: string, src: string) => Expr,
+): SaidMark[] {
+  const roles = Object.entries({ ...marks }) as [
+    SaidRole,
+    string | Record<string, string>,
+  ][];
+  return roles.flatMap(([role, src]): SaidMark[] =>
+    typeof src === "string"
+      ? [{ role, sort: null, expr: at(`${label} ${role}`, src) }]
+      : "supplied" in src
+        ? [{ role, sort: null, expr: null }]
+        : Object.entries(src).map(([sort, s]) => ({
+            role,
+            sort,
+            expr: at(`${label} ${role} ${sort}`, s),
+          })),
+  );
+}
+
 function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr): Says {
   if (stated.arms !== undefined && stated.wordings !== undefined)
     throw new SyntaxError("says: wordings go on its arms where it has arms");
@@ -987,43 +1030,10 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
     return {
       name,
       when,
-      terms: Object.entries({ ...stated.terms, ...terms }).map(
-        ([n, src]): SaidTerm =>
-          typeof src === "string"
-            ? { name: n, expr: at(`${label} ${n}`, src), supplied: null, broke: null }
-            : "spells" in src
-              ? {
-                  name: n,
-                  expr: at(`${label} ${n}`, src.spells),
-                  supplied: null,
-                  broke: null,
-                  spells: true,
-                }
-              : "broke" in src
-                ? {
-                    name: n,
-                    expr: null,
-                    supplied: null,
-                    broke: { name: src.broke, term: src.term },
-                  }
-                : { name: n, expr: null, supplied: src.supplied, broke: null },
+      terms: Object.entries({ ...stated.terms, ...terms }).map(([n, src]) =>
+        saidTerm(n, src, (s) => at(`${label} ${n}`, s)),
       ),
-      marks: (
-        Object.entries({ ...stated.marks, ...marks }) as [
-          SaidRole,
-          string | Record<string, string>,
-        ][]
-      ).flatMap(([role, src]): SaidMark[] =>
-        typeof src === "string"
-          ? [{ role, sort: null, expr: at(`${label} ${role}`, src) }]
-          : "supplied" in src
-            ? [{ role, sort: null, expr: null }]
-            : Object.entries(src).map(([sort, s]) => ({
-                role,
-                sort,
-                expr: at(`${label} ${role} ${sort}`, s),
-              })),
-      ),
+      marks: saidMarks({ ...stated.marks, ...marks }, label, at),
       words:
         name === null
           ? wordingsOf(stated, label, at)

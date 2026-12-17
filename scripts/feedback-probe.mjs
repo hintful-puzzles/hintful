@@ -354,6 +354,70 @@ function printReport({ total, scores, findings, regressions }) {
   }
 }
 
+/** Plants each of one module's cases in turn and files what its own tests said
+ * of it under `report`. `run` holds how a plant is written and taken back. */
+function probeModule(mod, tests, report, run) {
+  process.stdout.write(`\n${mod.module}\n  vs ${tests.join(" ")}\n  `);
+  let caught = 0;
+  let scored = 0;
+  for (const probe of mod.cases) {
+    run.plant(probe);
+    const verdict = runTests(tests);
+    run.restore();
+    if (probe.equivalent) {
+      // Expected to survive: the case was argued behavior-preserving. If
+      // it is now *caught*, the argument has expired — the code changed
+      // under it — and the note needs re-reading, not the test deleting.
+      if (verdict !== "survived") report.regressions.push({ mod: mod.module, probe });
+      process.stdout.write(verdict === "survived" ? "=" : "!");
+      continue;
+    }
+    scored++;
+    if (verdict === "survived") report.findings.push({ mod: mod.module, probe });
+    else caught++;
+    process.stdout.write(
+      verdict === "survived" ? "S" : verdict === "timeout" ? "T" : ".",
+    );
+  }
+  const pct = Math.round((100 * caught) / scored);
+  report.scores.push({ name: label(mod.module), caught, total: scored, pct });
+  process.stdout.write(`  ${caught}/${scored} (${pct}%)\n`);
+}
+
+/**
+ * Probes every module. A run is long, and an edit made during it to any module
+ * but the one being probed is legitimate. So each module is read when its turn
+ * comes, and plants and restores from that copy, and only the module that holds
+ * a plant is ever restored: writing back a copy read earlier reverts whatever
+ * was edited since.
+ */
+function probeModules(modules, files) {
+  let planted = null;
+  const restore = () => {
+    if (planted) writeFileSync(planted.path, planted.source);
+    planted = null;
+  };
+  process.on("SIGINT", () => {
+    restore();
+    process.exit(130);
+  });
+
+  const report = { findings: [], regressions: [], scores: [] };
+  try {
+    for (const mod of modules) {
+      const source = readFileSync(mod.module, "utf8");
+      const plant = (probe) => {
+        planted = { path: mod.module, source };
+        writeFileSync(mod.module, applyCase(source, probe, mod.module));
+      };
+      probeModule(mod, testsFor(mod, files), report, { plant, restore });
+    }
+  } finally {
+    restore();
+  }
+  return report;
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
@@ -383,10 +447,8 @@ function main() {
 
   // Verify every anchor across every module *before* running anything, so a
   // typo in the last case does not surface twenty minutes into a run.
-  const sources = new Map();
   for (const mod of modules) {
     const source = readFileSync(mod.module, "utf8");
-    sources.set(mod.module, source);
     for (const probe of mod.cases) {
       applyCase(source, probe, `${mod.module} — ${probe.why}`);
     }
@@ -401,61 +463,7 @@ function main() {
   );
   if (verifyOnly) return;
 
-  // A run is long, and an edit made during it to any module but the one being
-  // probed is legitimate. So each module is read again when its turn comes, and
-  // plants and restores from that copy, and only the module that holds a plant
-  // is ever restored: writing back a copy read earlier reverts whatever was
-  // edited since.
-  let planted = null;
-  const restore = () => {
-    if (planted) writeFileSync(planted, sources.get(planted));
-    planted = null;
-  };
-  process.on("SIGINT", () => {
-    restore();
-    process.exit(130);
-  });
-
-  const findings = [];
-  const regressions = [];
-  const scores = [];
-  try {
-    for (const mod of modules) {
-      const source = readFileSync(mod.module, "utf8");
-      sources.set(mod.module, source);
-      const tests = testsFor(mod, files);
-      process.stdout.write(`\n${mod.module}\n  vs ${tests.join(" ")}\n  `);
-      let caught = 0;
-      let scored = 0;
-      for (const probe of mod.cases) {
-        planted = mod.module;
-        writeFileSync(mod.module, applyCase(source, probe, mod.module));
-        const verdict = runTests(tests);
-        restore();
-        if (probe.equivalent) {
-          // Expected to survive: the case was argued behavior-preserving. If
-          // it is now *caught*, the argument has expired — the code changed
-          // under it — and the note needs re-reading, not the test deleting.
-          if (verdict !== "survived") regressions.push({ mod: mod.module, probe });
-          process.stdout.write(verdict === "survived" ? "=" : "!");
-          continue;
-        }
-        scored++;
-        if (verdict === "survived") findings.push({ mod: mod.module, probe });
-        else caught++;
-        process.stdout.write(
-          verdict === "survived" ? "S" : verdict === "timeout" ? "T" : ".",
-        );
-      }
-      const pct = Math.round((100 * caught) / scored);
-      scores.push({ name: label(mod.module), caught, total: scored, pct });
-      process.stdout.write(`  ${caught}/${scored} (${pct}%)\n`);
-    }
-  } finally {
-    restore();
-  }
-
-  printReport({ total, scores, findings, regressions });
+  printReport({ total, ...probeModules(modules, files) });
 }
 
 // Run only when invoked as a command, never on import — a run rewrites files

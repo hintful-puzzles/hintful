@@ -139,6 +139,58 @@ function searchSteps(
   });
 }
 
+/** The squares open on `board` that `values` gives a value to move to. An
+ * open square that reads as its value already (`play.blank`) takes no move. */
+function openFound<C extends Clues<C>>(
+  module: SearchedFillModule<C>,
+  board: FillBoard<C>,
+  values: Int16Array,
+): Found[] {
+  const blank = module.play?.blank ?? 0;
+  const add: Found[] = [];
+  values.forEach((value, c) => {
+    if (board.values[c] === 0 && value !== blank)
+      add.push({ x: c % board.w, y: Math.floor(c / board.w), value });
+  });
+  return add;
+}
+
+/** The steps that give each open square the value the revealed clues allow
+ * it, none where the board shows them already, or `null` past the search's
+ * budget. */
+function foundSteps<C extends Clues<C>>(
+  module: SearchedFillModule<C>,
+  says: ProbedSays,
+  board: FillBoard<C>,
+  grid: ArrayLike<number>,
+): Step[] | null {
+  const answers = searchedPositions(
+    module,
+    board,
+    { start: Int16Array.from(grid), cap: module.tiers.length - 1, budget: BUDGET },
+    1,
+  );
+  if (answers === null) return null;
+  if (answers.length === 0)
+    throw new Error("probed hint: the revealed clues admit no answer");
+  const add = openFound(module, board, answers[0]);
+  const move = (at: Found): FillMove => ({ set: [at.y * board.w + at.x, at.value] });
+  // Where every revealed clue is settled already, only the rules are left to
+  // read, each square on its own.
+  const { waitsAt } = module;
+  if (waitsAt !== undefined && waitsAt(grid, spaceOf(module, board), board.dealt) < 0)
+    return add.slice(0, 1).map((at) => {
+      const terms = { more: add.length };
+      return step(
+        move(at),
+        "rules",
+        said(says.rules, { x: at.x, y: at.y }, { terms }),
+        [at],
+      );
+    });
+  return searchSteps(says, add, move);
+}
+
 export function probedHint<C extends Clues<C>>(
   module: SearchedFillModule<C>,
   ladder: FillHintHooks<C>,
@@ -172,45 +224,8 @@ export function probedHint<C extends Clues<C>>(
     );
   };
 
-  /** The steps that give each open square the value the revealed clues
-   * allow it, none where the board shows them already, or `null` past the
-   * search's budget. An open square that reads as its value already
-   * (`play.blank`) takes no move. */
-  const found = (board: FillBoard<C>, grid: ArrayLike<number>): Step[] | null => {
-    const answers = searchedPositions(
-      module,
-      board,
-      { start: Int16Array.from(grid), cap: top, budget: BUDGET },
-      1,
-    );
-    if (answers === null) return null;
-    if (answers.length === 0)
-      throw new Error("probed hint: the revealed clues admit no answer");
-    const [values] = answers;
-    const blank = module.play?.blank ?? 0;
-    const add: Found[] = [];
-    values.forEach((value, c) => {
-      if (board.values[c] === 0 && value !== blank)
-        add.push({ x: c % board.w, y: Math.floor(c / board.w), value });
-    });
-    const move = (at: Found): FillMove => ({
-      set: [at.y * board.w + at.x, at.value],
-    });
-    // Where every revealed clue is settled already, only the rules are left
-    // to read, each square on its own.
-    if (waitsAt(grid, spaceOf(module, board), board.dealt) < 0)
-      return add
-        .slice(0, 1)
-        .map((at) =>
-          step(
-            move(at),
-            "rules",
-            said(says.rules, { x: at.x, y: at.y }, { terms: { more: add.length } }),
-            [at],
-          ),
-        );
-    return searchSteps(says, add, move);
-  };
+  const found = (board: FillBoard<C>, grid: ArrayLike<number>): Step[] | null =>
+    foundSteps(module, says, board, grid);
 
   /** The slot a probe move asks for. */
   const slotOf = (m: FillMove): number | null =>

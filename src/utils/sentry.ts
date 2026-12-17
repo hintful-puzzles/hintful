@@ -40,21 +40,104 @@ const ignoreErrors: (string | RegExp)[] = [
  */
 const OMITTED_INTEGRATIONS = new Set(["BrowserSession", "CultureContext"]);
 
+type Options = Sentry.BrowserOptions;
+
+const beforeBreadcrumb: NonNullable<Options["beforeBreadcrumb"]> = (
+  breadcrumb,
+  hint,
+) => {
+  // The SDK records each captured error as a breadcrumb on the next
+  // report, and the player may have declined to send that error.
+  if (breadcrumb.category === "sentry.event") {
+    return null;
+  }
+  // A console line an extension wrote into the page names the extension.
+  if (EXTENSION_URL.test(breadcrumb.message ?? "")) {
+    return null;
+  }
+  try {
+    // Skip breadcrumbs for fetch("data:...") URIs (like all of our icon images)
+    if (
+      breadcrumb.type === "http" &&
+      typeof breadcrumb.data?.["url"] === "string" &&
+      breadcrumb.data["url"].startsWith("data:")
+    ) {
+      return null;
+    }
+    // Replace ui.click message "body > top-component" with shadow path
+    if (breadcrumb.category === "ui.click" && hint?.["event"] instanceof Event) {
+      breadcrumb.message = describeEventComposedPath(hint["event"]);
+    }
+  } catch {}
+  return breadcrumb;
+};
+
+const beforeSend: NonNullable<Options["beforeSend"]> = (event, hint) => {
+  // If thirdPartyErrorFilterIntegration identified third_party_code,
+  // mark the original error instance for crash-dialog to ignore, and
+  // drop the event: code that is not this app's can quote data that is
+  // not this app's, so it is never held and never sent.
+  if (event.tags?.["third_party_code"]) {
+    if (hint?.originalException instanceof Error) {
+      // @ts-expect-error: TS2339: Adding custom property to Error object
+      hint.originalException.__third_party_code__ = true;
+    }
+    return null;
+  }
+  if (event.event_id) {
+    reportConsent.noteCapture(hint.originalException, event.event_id);
+  }
+  return event;
+};
+
+function displayContext() {
+  const root = document.documentElement;
+  const rootStyle = getComputedStyle(root);
+  const viewport = window.visualViewport;
+  return {
+    "Window Size": `${window.innerWidth}x${window.innerHeight}`,
+    "Document Size": `${root.clientWidth}x${root.clientHeight}`,
+    "Visual Viewport": viewport ? `${viewport.width}x${viewport.height}` : "n/a",
+    DPR: window.devicePixelRatio,
+    "Dark Mode": window.matchMedia("(prefers-color-scheme: dark)").matches,
+    "Touch Points": navigator.maxTouchPoints,
+    "Root Font Size": rootStyle.fontSize,
+    Direction: rootStyle.direction,
+  };
+}
+
+/** Add some additional context (synchronously) to an event. */
+function withOwnContext(event: Sentry.Event): Sentry.Event {
+  // Where the player came from is theirs: the SDK copies the page's
+  // referrer into every event, and it is kept only when it is this app.
+  const headers = event.request?.headers;
+  if (headers?.["Referer"] && !isThisApp(headers["Referer"])) {
+    delete headers["Referer"];
+  }
+  try {
+    event.contexts = { ...event.contexts, Display: displayContext() };
+  } catch {}
+  return event;
+}
+
+function ownIntegrations() {
+  return import.meta.env.VITE_SENTRY_FILTER_APPLICATION_ID
+    ? [
+        Sentry.thirdPartyErrorFilterIntegration({
+          filterKeys: [import.meta.env.VITE_SENTRY_FILTER_APPLICATION_ID],
+          // don't use "drop-if" here -- see beforeSend.
+          behaviour: "apply-tag-if-contains-third-party-frames",
+        }),
+      ]
+    : [];
+}
+
 /** `makeTransport` is a parameter so a test can see what would leave the device. */
 export function initSentry(
   makeTransport = Sentry.makeBrowserOfflineTransport(Sentry.makeFetchTransport),
 ) {
   if (import.meta.env.VITE_SENTRY_DSN) {
-    const integrations = import.meta.env.VITE_SENTRY_FILTER_APPLICATION_ID
-      ? [
-          Sentry.thirdPartyErrorFilterIntegration({
-            filterKeys: [import.meta.env.VITE_SENTRY_FILTER_APPLICATION_ID],
-            // don't use "drop-if" here -- see beforeSend below.
-            behaviour: "apply-tag-if-contains-third-party-frames",
-          }),
-        ]
-      : [];
-
+    const integrations = ownIntegrations();
     Sentry.init({
       dsn: import.meta.env.VITE_SENTRY_DSN,
       sendDefaultPii: false,
@@ -74,81 +157,10 @@ export function initSentry(
       ignoreErrors,
       // An error thrown from inside an extension's file.
       denyUrls: [EXTENSION_URL],
-      beforeBreadcrumb(breadcrumb, hint) {
-        // The SDK records each captured error as a breadcrumb on the next
-        // report, and the player may have declined to send that error.
-        if (breadcrumb.category === "sentry.event") {
-          return null;
-        }
-        // A console line an extension wrote into the page names the extension.
-        if (EXTENSION_URL.test(breadcrumb.message ?? "")) {
-          return null;
-        }
-        try {
-          // Skip breadcrumbs for fetch("data:...") URIs (like all of our icon images)
-          if (
-            breadcrumb.type === "http" &&
-            typeof breadcrumb.data?.["url"] === "string" &&
-            breadcrumb.data["url"].startsWith("data:")
-          ) {
-            return null;
-          }
-          // Replace ui.click message "body > top-component" with shadow path
-          if (breadcrumb.category === "ui.click" && hint?.["event"] instanceof Event) {
-            breadcrumb.message = describeEventComposedPath(hint["event"]);
-          }
-        } catch {}
-        return breadcrumb;
-      },
-      beforeSend(event, hint) {
-        // If thirdPartyErrorFilterIntegration identified third_party_code,
-        // mark the original error instance for crash-dialog to ignore, and
-        // drop the event: code that is not this app's can quote data that is
-        // not this app's, so it is never held and never sent.
-        if (event.tags?.["third_party_code"]) {
-          if (hint?.originalException instanceof Error) {
-            // @ts-expect-error: TS2339: Adding custom property to Error object
-            hint.originalException.__third_party_code__ = true;
-          }
-          return null;
-        }
-        if (event.event_id) {
-          reportConsent.noteCapture(hint.originalException, event.event_id);
-        }
-        return event;
-      },
+      beforeBreadcrumb,
+      beforeSend,
     });
-
-    // Add some additional context (synchronously) to all events.
-    Sentry.addEventProcessor((event, _hint) => {
-      // Where the player came from is theirs: the SDK copies the page's
-      // referrer into every event, and it is kept only when it is this app.
-      const headers = event.request?.headers;
-      if (headers?.["Referer"] && !isThisApp(headers["Referer"])) {
-        delete headers["Referer"];
-      }
-      try {
-        const root = document.documentElement;
-        const rootStyle = getComputedStyle(root);
-        const viewport = window.visualViewport;
-        event.contexts = {
-          ...event.contexts,
-          Display: {
-            "Window Size": `${window.innerWidth}x${window.innerHeight}`,
-            "Document Size": `${root.clientWidth}x${root.clientHeight}`,
-            "Visual Viewport": viewport
-              ? `${viewport.width}x${viewport.height}`
-              : "n/a",
-            DPR: window.devicePixelRatio,
-            "Dark Mode": window.matchMedia("(prefers-color-scheme: dark)").matches,
-            "Touch Points": navigator.maxTouchPoints,
-            "Root Font Size": rootStyle.fontSize,
-            Direction: rootStyle.direction,
-          },
-        };
-      } catch {}
-      return event;
-    });
+    Sentry.addEventProcessor(withOwnContext);
   }
 }
 

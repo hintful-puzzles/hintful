@@ -68,114 +68,151 @@ export async function detectSecondaryButton(
     );
   }
 
-  // Capture event properties we'll need later (since event may be reused)
+  // Captured now, since the event may be reused.
   const { pointerId, pointerType, clientX, clientY, target } = event;
-
-  return new Promise<DetectSecondaryButtonResult>((_resolve) => {
-    // Event properties for a second tap
-    let pointerId2: number | null = null;
-    let clientX2 = 0;
-    let clientY2 = 0;
-
-    const resolve = (result: DetectSecondaryButtonResult) => {
-      clearTimeout(timeoutId);
-      target.removeEventListener("pointermove", handleMove);
-      target.removeEventListener("pointerup", handleUp);
-      target.removeEventListener("pointercancel", handleCancel);
-      window.removeEventListener("pointerdown", handleWindowDown);
-      window.removeEventListener("pointermove", handleWindowMove);
-      window.removeEventListener("pointerup", handleWindowUp);
-      _resolve(result);
+  return new Promise<DetectSecondaryButtonResult>((answer) => {
+    const options = { longPress, twoFingerTap, holdTime, dragThreshold };
+    const press: Press = {
+      ...{ pointerId, pointerType, clientX, clientY, target, options },
+      second: null,
+      timeoutId: 0,
+      resolve: answer,
     };
-
-    const handleMove = (e: PointerEvent) => {
-      if (e.pointerId === pointerId) {
-        // Moved beyond radius dragThreshold?
-        const dx = e.clientX - clientX;
-        const dy = e.clientY - clientY;
-        if (dx * dx + dy * dy > dragThreshold * dragThreshold) {
-          resolve({ isSecondary: false, unhandledEvent: e }); // drag
-        }
-      }
-    };
-
-    const handleUp = (e: PointerEvent) => {
-      if (e.pointerId === pointerId) {
-        // If two fingers are down, releasing either is a two finger tap
-        const isSecondary = pointerId2 !== null;
-        resolve({ isSecondary, unhandledEvent: e });
-      } else if (e.pointerType === pointerType) {
-        // Any other finger is some other gesture
-        resolve({ isSecondary: false });
-      }
-    };
-
-    const handleCancel = (e: PointerEvent) => {
-      if (e.pointerId === pointerId) {
-        resolve({ isSecondary: false, unhandledEvent: e });
-      } else if (e.pointerType === pointerType) {
-        resolve({ isSecondary: false });
-      }
-    };
-
-    // For two finger tap, must watch entire window, not just the target element.
-    // (Also used to reject long press if another finger goes down anywhere.)
-    // These are passive, capture phase handlers on the window, so the events
-    // are never unhandledEvent.
-
-    const handleWindowDown = (e: PointerEvent) => {
-      if (e.pointerType === pointerType) {
-        if (
-          e.pointerId === pointerId || // double click?
-          e.pointerId === pointerId2 || // multi double click?
-          !twoFingerTap ||
-          pointerId2 !== null // three or more fingers down
-        ) {
-          resolve({ isSecondary: false });
-        } else {
-          // A second finger is down; reset timeout and wait for up
-          pointerId2 = e.pointerId;
-          clientX2 = e.clientX;
-          clientY2 = e.clientY;
-          clearTimeout(timeoutId);
-          timeoutId = window.setTimeout(() => {
-            // Since two fingers were involved, cannot be a long press
-            resolve({ isSecondary: false });
-          }, holdTime);
-        }
-      }
-    };
-
-    const handleWindowMove = (e: PointerEvent) => {
-      if (e.pointerId === pointerId2) {
-        const dx = e.clientX - clientX2;
-        const dy = e.clientY - clientY2;
-        if (dx * dx + dy * dy > dragThreshold * dragThreshold) {
-          resolve({ isSecondary: false });
-        }
-      }
-    };
-
-    const handleWindowUp = (e: PointerEvent) => {
-      if (e.pointerId === pointerId2) {
-        // Second finger up before timeout: two finger tap
-        resolve({ isSecondary: true });
-      } else if (e.pointerType === pointerType && e.pointerId !== pointerId) {
-        resolve({ isSecondary: false });
-      } // else pointerId covered in target.handleUp above
-    };
-
-    target.addEventListener("pointermove", handleMove, { passive: true });
-    target.addEventListener("pointerup", handleUp);
-    target.addEventListener("pointercancel", handleCancel);
-
-    const windowOptions = { capture: true, passive: true };
-    window.addEventListener("pointerdown", handleWindowDown, windowOptions);
-    window.addEventListener("pointermove", handleWindowMove, windowOptions);
-    window.addEventListener("pointerup", handleWindowUp, windowOptions);
-
-    let timeoutId = window.setTimeout(() => {
-      resolve({ isSecondary: longPress });
-    }, holdTime);
+    watch(press, answer);
   });
+}
+
+/** The press being watched: what its first finger was, and what has joined it. */
+interface Press {
+  readonly pointerId: number;
+  readonly pointerType: string;
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly target: HTMLElement;
+  readonly options: Required<DetectSecondaryButtonOptions>;
+  /** A second finger, once one is down. */
+  second: { pointerId: number; clientX: number; clientY: number } | null;
+  timeoutId: number;
+  /** Stop listening and answer. */
+  resolve: (result: DetectSecondaryButtonResult) => void;
+}
+
+type Handler = (e: PointerEvent) => void;
+
+function movedPast(
+  press: Press,
+  from: { clientX: number; clientY: number },
+  e: PointerEvent,
+): boolean {
+  const dx = e.clientX - from.clientX;
+  const dy = e.clientY - from.clientY;
+  const { dragThreshold } = press.options;
+  return dx * dx + dy * dy > dragThreshold * dragThreshold;
+}
+
+/** What the press's own element says of the first finger. */
+function targetHandlers(press: Press): Record<"move" | "up" | "cancel", Handler> {
+  return {
+    move: (e) => {
+      if (e.pointerId === press.pointerId && movedPast(press, press, e)) {
+        press.resolve({ isSecondary: false, unhandledEvent: e }); // drag
+      }
+    },
+    up: (e) => {
+      if (e.pointerId === press.pointerId) {
+        // If two fingers are down, releasing either is a two finger tap
+        const isSecondary = press.second !== null;
+        press.resolve({ isSecondary, unhandledEvent: e });
+      } else if (e.pointerType === press.pointerType) {
+        // Any other finger is some other gesture
+        press.resolve({ isSecondary: false });
+      }
+    },
+    cancel: (e) => {
+      if (e.pointerId === press.pointerId) {
+        press.resolve({ isSecondary: false, unhandledEvent: e });
+      } else if (e.pointerType === press.pointerType) {
+        press.resolve({ isSecondary: false });
+      }
+    },
+  };
+}
+
+function secondFingerDown(press: Press, e: PointerEvent): void {
+  if (e.pointerType !== press.pointerType) return;
+  if (
+    e.pointerId === press.pointerId || // double click?
+    e.pointerId === press.second?.pointerId || // multi double click?
+    !press.options.twoFingerTap ||
+    press.second !== null // three or more fingers down
+  ) {
+    press.resolve({ isSecondary: false });
+  } else {
+    // A second finger is down; reset timeout and wait for up
+    press.second = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+    clearTimeout(press.timeoutId);
+    press.timeoutId = window.setTimeout(() => {
+      // Since two fingers were involved, cannot be a long press
+      press.resolve({ isSecondary: false });
+    }, press.options.holdTime);
+  }
+}
+
+/**
+ * What the window says of every other finger. For two finger tap, must watch
+ * the entire window, not just the target element. (Also used to reject long
+ * press if another finger goes down anywhere.) These are passive, capture phase
+ * handlers on the window, so the events are never unhandledEvent.
+ */
+function windowHandlers(press: Press): Record<"down" | "move" | "up", Handler> {
+  return {
+    down: (e) => secondFingerDown(press, e),
+    move: (e) => {
+      const { second } = press;
+      if (second && e.pointerId === second.pointerId && movedPast(press, second, e)) {
+        press.resolve({ isSecondary: false });
+      }
+    },
+    up: (e) => {
+      if (e.pointerId === press.second?.pointerId) {
+        // Second finger up before timeout: two finger tap
+        press.resolve({ isSecondary: true });
+      } else if (
+        e.pointerType === press.pointerType &&
+        e.pointerId !== press.pointerId
+      ) {
+        press.resolve({ isSecondary: false });
+      } // else pointerId covered by the target's own `up`
+    },
+  };
+}
+
+/** Listen for how the press turns out, and answer once. */
+function watch(press: Press, answer: (result: DetectSecondaryButtonResult) => void) {
+  const { target } = press;
+  const own = targetHandlers(press);
+  const all = windowHandlers(press);
+  press.resolve = (result) => {
+    clearTimeout(press.timeoutId);
+    target.removeEventListener("pointermove", own.move);
+    target.removeEventListener("pointerup", own.up);
+    target.removeEventListener("pointercancel", own.cancel);
+    window.removeEventListener("pointerdown", all.down);
+    window.removeEventListener("pointermove", all.move);
+    window.removeEventListener("pointerup", all.up);
+    answer(result);
+  };
+
+  target.addEventListener("pointermove", own.move, { passive: true });
+  target.addEventListener("pointerup", own.up);
+  target.addEventListener("pointercancel", own.cancel);
+
+  const windowOptions = { capture: true, passive: true };
+  window.addEventListener("pointerdown", all.down, windowOptions);
+  window.addEventListener("pointermove", all.move, windowOptions);
+  window.addEventListener("pointerup", all.up, windowOptions);
+
+  press.timeoutId = window.setTimeout(() => {
+    press.resolve({ isSecondary: press.options.longPress });
+  }, press.options.holdTime);
 }

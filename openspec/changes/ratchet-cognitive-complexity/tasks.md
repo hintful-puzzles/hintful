@@ -1,13 +1,12 @@
 ## Next
 
-Task 2.5: the length ratchet, from 100 toward 80 (2026-12-17: 81
-functions over 80, none over 100; tests outside the rule), then the
-parameter cap from 18 toward 6 (104 over 6 on 2026-12-16). Split to 80 or
-under the first time. A closure factory splits as a context record built
-once and module functions taking it; arguments past six go in a record.
-Complexity stops at 40 by the owner's word, with new code held to 25 by
+Task 2.5: length is done, at 80. What is left is the parameter cap, from
+18 toward 6 (2026-12-17: 104 functions over 6, of them 14 over 8). A closure
+factory splits as a context record built once and module functions taking
+it; arguments past six go in a record. Complexity stops at 40 by the
+owner's word, with new code held to 25 by
 `scripts/checks/new-complexity.ts` (design.md); a split's parts obey it.
-Lint at the next value, split from the top, lower `maxLines` to the new
+Lint at the next value, split from the top, lower `max` to the new
 highest. Checking a split, against a HEAD worktree: `src/describe/`, the
 `src/generated/` diff; a deal, each `gatePresets` preset's `newDesc` over
 many seeds, hashed; input or render, `interpretMove` results and hashed

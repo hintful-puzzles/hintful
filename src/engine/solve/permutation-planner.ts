@@ -667,6 +667,40 @@ function sameMoveTwists(small: readonly Word[], { word }: Words): Word[] {
   return twists;
 }
 
+/** Close `closing` under every placing of the sequences `from`, by
+ * conjugating with single moves, and of the twists and parity products they
+ * give. */
+function placeSmall(
+  closing: Closing,
+  from: readonly Word[],
+  generators: readonly Effect[],
+  word: Words["word"],
+): void {
+  const { closure, single, size, spins, conjugate } = closing;
+  const close = (ws: readonly Word[], onePerPermutation = false) =>
+    closeUnder(closing, ws, onePerPermutation);
+  const twistsAmong = (ws: readonly Word[]): Word[] => twistsOf(ws, spins, word);
+  close(from);
+  if (spins > 1) close(twistsAmong([...closure.values()]));
+  if (!hasOddMove(generators, size)) return;
+  const { products, cleaned } = parityProducts(
+    single,
+    [...closure.values()],
+    spins,
+    word,
+  );
+  close(products);
+  if (cleaned.length === 0) return;
+  // Two products that move the same pieces, placed by different moves,
+  // differ by a twist no commutator gives: the parity a product changes
+  // turns them too. Then one placing of each permutation: every turned
+  // placing of these is hundreds of thousands of sequences on 5×5.
+  const pool = [...cleaned];
+  for (const p of cleaned) for (const s of single) pool.push(conjugate(s, p));
+  close(twistsAmong(pool));
+  close([...shortestByPermutation(cleaned).values()], true);
+}
+
 /** Everything the planner needs for one move set. */
 class Library {
   readonly size: number;
@@ -719,48 +753,19 @@ class Library {
 
     const words: Words = { word, commutator, conjugate, setups };
     const first = firstCommutators(generators.length, words);
-
     const second = cycleCommutators(first, words, spins);
-
     const small = [...first, ...second].filter((c) => supportOf(c.effect).length <= 6);
     const twists = spins > 1 ? sameMoveTwists(small, words) : [];
-
-    // Every placing of the small sequences, by conjugating with single moves.
-    const closure = new Map<string, Word>();
     const closing: Closing = {
-      closure,
+      closure: new Map(),
       single,
       size,
       spins,
       moveDest: this.moveDest,
       conjugate,
     };
-    const close = (from: readonly Word[], onePerPermutation = false) =>
-      closeUnder(closing, from, onePerPermutation);
-    const twistsAmong = (words: readonly Word[]): Word[] =>
-      twistsOf(words, spins, word);
-    const twistPlacings = () => close(twistsAmong([...closure.values()]));
-    close([...small, ...twists]);
-    if (spins > 1) twistPlacings();
-    if (hasOddMove(generators, size)) {
-      const { products, cleaned } = parityProducts(
-        single,
-        [...closure.values()],
-        spins,
-        word,
-      );
-      close(products);
-      if (cleaned.length > 0) {
-        // Two products that move the same pieces, placed by different moves,
-        // differ by a twist no commutator gives: the parity a product changes
-        // turns them too. Then one placing of each permutation: every turned
-        // placing of these is hundreds of thousands of sequences on 5×5.
-        const pool = [...cleaned];
-        for (const p of cleaned) for (const s of single) pool.push(conjugate(s, p));
-        close(twistsAmong(pool));
-        close([...shortestByPermutation(cleaned).values()], true);
-      }
-    }
+    placeSmall(closing, [...small, ...twists], generators, word);
+    const { closure } = closing;
 
     // The library: single moves, the first commutators placed by one move,
     // and the small sequences.

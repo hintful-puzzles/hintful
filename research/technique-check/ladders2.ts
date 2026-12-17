@@ -151,8 +151,31 @@ export function ascent(
   });
 }
 
+/** overlap: no square near c can hold the number before n, or the one after. */
+function ascentOverlap(
+  { value, cand, cells, near, N }: AscentExtra,
+  nums: number[],
+): Technique {
+  const nowhere = (n: number, c: Cell, s: number) =>
+    n + s >= 1 && n + s <= N
+      ? Z3.And(
+          ...cells.filter((x) => near(x, c)).map((x) => Z3.Not(cand.at(cd(x, n + s)))),
+        )
+      : Z3.Bool.val(false);
+  return new Technique(
+    "overlap",
+    [
+      ["n", () => nums],
+      ["c", () => cells],
+      ["s", () => [-1, 1]],
+    ],
+    (e) => lift(nowhere, e["n"], e["c"], e["s"]),
+    (e) => lift((n: number, c: Cell) => value.at(c).neq(n), e["n"], e["c"]),
+  );
+}
+
 export function ascentLadder(gm: Game<AscentExtra>): Technique[] {
-  const { value, cand, cells, adj, dist, near, N } = gm.extra;
+  const { value, cand, cells, adj, dist, N } = gm.extra;
   const nums = range(1, N + 1);
   const placed = (p: Cell, m: number) =>
     Z3.And(...nums.filter((k) => k !== m).map((k) => Z3.Not(cand.at(cd(p, k)))));
@@ -193,29 +216,7 @@ export function ascentLadder(gm: Game<AscentExtra>): Technique[] {
         ),
       (e) => lift((k: number, c: Cell) => value.at(c).neq(k), e["k"], e["c"]),
     ),
-    new Technique(
-      "overlap",
-      [
-        ["n", () => nums],
-        ["c", () => cells],
-        ["s", () => [-1, 1]],
-      ],
-      (e) =>
-        lift(
-          (n: number, c: Cell, s: number) =>
-            n + s >= 1 && n + s <= N
-              ? Z3.And(
-                  ...cells
-                    .filter((x) => near(x, c))
-                    .map((x) => Z3.Not(cand.at(cd(x, n + s)))),
-                )
-              : Z3.Bool.val(false),
-          e["n"],
-          e["c"],
-          e["s"],
-        ),
-      (e) => lift((n: number, c: Cell) => value.at(c).neq(n), e["n"], e["c"]),
-    ),
+    ascentOverlap(gm.extra, nums),
     new Technique(
       "deadEnd",
       [["c", () => cells.filter((c) => adj.at(c).length === 1)]],
@@ -840,8 +841,33 @@ export function netLadder(gm: Game<NetExtra>): Technique[] {
   return netTechniques(gm.extra, netPremises(gm.extra));
 }
 
+/** That tile t turned to r joins x by no run of wires that may yet be. */
+function sealedPremiseOf(
+  { cells, nbr, wireR }: Game<NetExtra>["extra"],
+  maybe: (c: Cell, d: number) => B,
+) {
+  return (t: Cell, r: number, x: Cell): Node => {
+    const steps = new Dict<Cell, Link<Cell>[]>();
+    for (const c of cells) {
+      steps.set(c, []);
+      for (const d of range(4)) {
+        const u = nbr(c, d);
+        if (u === null) continue;
+        let g: B;
+        if (c === t)
+          g = Z3.And(wireR(t, d, r), u !== t ? maybe(c, d) : Z3.Bool.val(false));
+        else if (u === t) g = Z3.And(wireR(t, (d + 2) % 4, r), maybe(c, d));
+        else g = maybe(c, d);
+        steps.at(c).push([u, g]);
+      }
+    }
+    return Not(Reach(new Map([[t, Z3.Bool.val(true)]]), x, everyCell(cells), steps));
+  };
+}
+
 /** What each of Net's rungs asks of a turning. */
-function netPremises({ cells, nbr, wireR, cand, barrier }: Game<NetExtra>["extra"]) {
+function netPremises(extra: Game<NetExtra>["extra"]) {
+  const { cells, nbr, wireR, cand, barrier } = extra;
   /** Every turning left to u agrees its side d is wire (s) or not. */
   const sideKnown = (u: Cell, d: number, s: boolean): B =>
     Z3.And(
@@ -899,23 +925,7 @@ function netPremises({ cells, nbr, wireR, cand, barrier }: Game<NetExtra>["extra
     );
   };
 
-  const sealedPremise = (t: Cell, r: number, x: Cell): Node => {
-    const steps = new Dict<Cell, Link<Cell>[]>();
-    for (const c of cells) {
-      steps.set(c, []);
-      for (const d of range(4)) {
-        const u = nbr(c, d);
-        if (u === null) continue;
-        let g: B;
-        if (c === t)
-          g = Z3.And(wireR(t, d, r), u !== t ? maybe(c, d) : Z3.Bool.val(false));
-        else if (u === t) g = Z3.And(wireR(t, (d + 2) % 4, r), maybe(c, d));
-        else g = maybe(c, d);
-        steps.at(c).push([u, g]);
-      }
-    }
-    return Not(Reach(new Map([[t, Z3.Bool.val(true)]]), x, everyCell(cells), steps));
-  };
+  const sealedPremise = sealedPremiseOf(extra, maybe);
 
   const neighborPremise = (t: Cell, r: number, d: number): B => {
     const u = nbr(t, d);

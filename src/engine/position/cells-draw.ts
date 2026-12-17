@@ -173,6 +173,22 @@ interface Sprite {
   readonly at: Point;
 }
 
+/** The outlined pushes `flags` has leaving and arriving at the square whose
+ * middle is `middle`: each an arrow from the piece's middle to the middle of
+ * the square it goes onto, drawn by both squares. */
+function drawPushes(dr: GameDrawing, ts: number, middle: Point, flags: number): void {
+  for (let d = 0; d < DIRECTIONS.length; d++) {
+    const { x: dx, y: dy } = DIRECTIONS[d];
+    const step = { x: dx * ts, y: dy * ts };
+    const onto = { x: middle.x + step.x, y: middle.y + step.y };
+    const off = { x: middle.x - step.x, y: middle.y - step.y };
+    if (flags & (1 << (LEAVES_SHIFT + d)))
+      drawMoveArrow(dr, ts, middle, onto, COL_HINT_OUTLINE);
+    if (flags & (1 << (ARRIVES_SHIFT + d)))
+      drawMoveArrow(dr, ts, off, middle, COL_HINT_OUTLINE);
+  }
+}
+
 function drawCell(
   dr: GameDrawing,
   at: Point,
@@ -232,28 +248,7 @@ function drawCell(
   }
   if (flags & OUTLINED)
     drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
-  // An outlined push, as an arrow from the piece's middle to the middle of
-  // the square it goes onto, drawn by both squares.
-  for (let d = 0; d < DIRECTIONS.length; d++) {
-    const { x: dx, y: dy } = DIRECTIONS[d];
-    const step = { x: dx * ts, y: dy * ts };
-    if (flags & (1 << (LEAVES_SHIFT + d)))
-      drawMoveArrow(
-        dr,
-        ts,
-        middle,
-        { x: middle.x + step.x, y: middle.y + step.y },
-        COL_HINT_OUTLINE,
-      );
-    if (flags & (1 << (ARRIVES_SHIFT + d)))
-      drawMoveArrow(
-        dr,
-        ts,
-        { x: middle.x - step.x, y: middle.y - step.y },
-        middle,
-        COL_HINT_OUTLINE,
-      );
-  }
+  drawPushes(dr, ts, middle, flags);
   if (flags & TOKEN)
     drawToken(
       dr,

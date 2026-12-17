@@ -84,6 +84,45 @@ export function runLine<
 const asRun = <M>(line: readonly M[]): PositionMove<M> =>
   (line.length === 1 ? line[0] : { line }) as PositionMove<M>;
 
+/** The run the pointer at `p` aims, pressed on `at`: along the drag's longer
+ * axis, a square for each tile it has gone from the pressed square's middle,
+ * rounded, so none within half a tile of it, and none off the board, which is
+ * where a pointer that leaves the canvas is reported. */
+function aimedRun<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  running: RunningMove,
+  rules: PositionRules<P, M, D>,
+  s: PositionState<P, B>,
+  at: number,
+  p: Point,
+  ts: number,
+): Run {
+  const none = { at, from: -1, onto: -1 };
+  const { w, h } = s.board;
+  const inset = border(ts);
+  if (p.x < inset || p.y < inset || p.x >= inset + w * ts || p.y >= inset + h * ts)
+    return none;
+  const [x, y] = [at % w, Math.floor(at / w)];
+  const ox = p.x - (coord(x, ts, inset) + ts / 2);
+  const oy = p.y - (coord(y, ts, inset) + ts / 2);
+  const wide = Math.abs(ox) >= Math.abs(oy);
+  const way = wide ? { x: Math.sign(ox), y: 0 } : { x: 0, y: Math.sign(oy) };
+  const n = Math.round(Math.max(Math.abs(ox), Math.abs(oy)) / ts);
+  // Pressed on the dragged cell, or on the one behind it.
+  const [nx, ny] = [x + way.x, y + way.y];
+  const ahead = nx >= 0 && ny >= 0 && nx < w && ny < h ? [ny * w + nx] : [];
+  for (const from of [at, ...ahead]) {
+    const line = runLine(running, rules, s.position, s.board, from, way, n);
+    if (line.length > 0)
+      return { at, from, onto: from + line.length * (way.y * w + way.x) };
+  }
+  return none;
+}
+
 /** `inner`'s input with a drag that runs `running`: a press the tap makes no
  * move with, on a cell a run starts from, is the drag's, and every other
  * press is `inner`'s. */
@@ -120,36 +159,8 @@ export function runInput<
       .some(
         (m) => m.move === runs && (cellOf(m, drag) === at || cellOf(m, behind) === at),
       );
-  /** The run the pointer at `p` aims, pressed on `at`: along the drag's
-   * longer axis, a square for each tile it has gone from the pressed square's
-   * middle, rounded, so none within half a tile of it, and none off the
-   * board, which is where a pointer that leaves the canvas is reported. */
-  const aimed = (s: State, at: number, p: Point, ts: number): Run => {
-    const none = { at, from: -1, onto: -1 };
-    const { w, h } = s.board;
-    const inset = border(ts);
-    if (p.x < inset || p.y < inset || p.x >= inset + w * ts || p.y >= inset + h * ts)
-      return none;
-    const [x, y] = [at % w, Math.floor(at / w)];
-    const ox = p.x - (coord(x, ts, inset) + ts / 2);
-    const oy = p.y - (coord(y, ts, inset) + ts / 2);
-    const along = Math.max(Math.abs(ox), Math.abs(oy));
-    const way =
-      Math.abs(ox) >= Math.abs(oy)
-        ? { x: Math.sign(ox), y: 0 }
-        : { x: 0, y: Math.sign(oy) };
-    const rules = rulesOf(s);
-    const n = Math.round(along / ts);
-    // Pressed on the dragged cell, or on the one behind it.
-    const [nx, ny] = [x + way.x, y + way.y];
-    const ahead = nx >= 0 && ny >= 0 && nx < w && ny < h ? [ny * w + nx] : [];
-    for (const from of [at, ...ahead]) {
-      const line = runLine(running, rules, s.position, s.board, from, way, n);
-      if (line.length > 0)
-        return { at, from, onto: from + line.length * (way.y * w + way.x) };
-    }
-    return none;
-  };
+  const aimed = (s: State, at: number, p: Point, ts: number): Run =>
+    aimedRun(running, rulesOf(s), s, at, p, ts);
   const same = (a: Run, b: Run): boolean =>
     a.at === b.at && a.from === b.from && a.onto === b.onto;
 

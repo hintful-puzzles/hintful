@@ -973,6 +973,61 @@ function dropNever(says: unknown): void {
     for (const arm of Object.values(says["arms"])) dropNever(arm);
 }
 
+/** The words of `kind`'s sentence that a placement's `gameSays` is laid over:
+ * those of `t`, the kind filled in, or its frame. */
+function wordsBeneath(
+  kind: Kind,
+  t: Kind["technique"],
+  gameSays: unknown,
+  { takes, terms, args }: PlacedArgs,
+): unknown {
+  if (t.says !== undefined) {
+    // A clause of the kind's sentence reading words the game did not give is
+    // left out, the game's own `says` wording the step (Unequal's sign).
+    const unsaid = (v: unknown): boolean =>
+      [...JSON.stringify(v).matchAll(/\$(\w+)/g)].some((m) => takes.includes(m[1]));
+    if (gameSays !== undefined)
+      t.says = Object.fromEntries(
+        Object.entries(t.says).filter(([k, v]) => k === "marks" || !unsaid(v)),
+      ) as typeof t.says;
+    return { ...t.says, terms: { ...t.says?.terms, ...terms } };
+  }
+  // A frame is laid only under a game's words: a game whose hint narrates
+  // the firing itself (Mines') gives none, and so takes no words.
+  return kind.saysBeneath === undefined || gameSays === undefined
+    ? undefined
+    : fill(kind.saysBeneath, args);
+}
+
+/** What a placement gives its kind: the parameters the kind takes, the
+ * game's terms and the arguments filled in. */
+interface PlacedArgs {
+  readonly takes: readonly string[];
+  readonly terms: Record<string, unknown>;
+  readonly args: Record<string, unknown>;
+}
+
+/** The sentence of a placed kind: the game's `says` beside the placement laid
+ * over the kind's own (Range shows its touch a square at a time), or over its
+ * frame. */
+function placedWords(
+  kind: Kind,
+  t: Kind["technique"],
+  gameSays: unknown,
+  placed: PlacedArgs,
+): unknown {
+  const beneath = wordsBeneath(kind, t, gameSays, placed);
+  // A `long:` explains the move it was written beside, so it goes with it.
+  const arms = (v: unknown): [string, Record<string, unknown>][] =>
+    isRecord(v) && isRecord(v["arms"])
+      ? (Object.entries(v["arms"]) as [string, Record<string, unknown>][])
+      : [];
+  const reworded = new Map(arms(gameSays));
+  for (const [name, arm] of arms(beneath))
+    if (reworded.get(name)?.["move"] !== undefined) delete arm["long"];
+  return beneath === undefined ? gameSays : laidOver(beneath, gameSays ?? {});
+}
+
 /** The technique a placed kind stands for: `id`, its placing, the statement
  * with the game's nouns, and the plant that stays with it. */
 export function expandKind(
@@ -1037,33 +1092,7 @@ export function expandKind(
   const { kind: _k, as, with: _w, says: placedSays, ...placing } = placed;
   const gameSays = silent ? undefined : placedSays;
   const t = fill(silent ? formula : kind.technique, args) as Kind["technique"];
-  // A clause of the kind's sentence reading words the game did not give is
-  // left out, the game's own `says` wording the step (Unequal's sign).
-  const unsaid = (v: unknown): boolean =>
-    [...JSON.stringify(v).matchAll(/\$(\w+)/g)].some((m) => takes.includes(m[1]));
-  if (t.says !== undefined && gameSays !== undefined)
-    t.says = Object.fromEntries(
-      Object.entries(t.says).filter(([k, v]) => k === "marks" || !unsaid(v)),
-    ) as typeof t.says;
-  // The game's `says` beside the placement is laid over the kind's own (Range
-  // shows its touch a square at a time), or over its frame.
-  // A frame is laid only under a game's words: a game whose hint narrates
-  // the firing itself (Mines') gives none, and so takes no words.
-  const beneath =
-    t.says !== undefined
-      ? { ...t.says, terms: { ...t.says.terms, ...(terms as Record<string, unknown>) } }
-      : kind.saysBeneath === undefined || gameSays === undefined
-        ? undefined
-        : fill(kind.saysBeneath, args);
-  // A `long:` explains the move it was written beside, so it goes with it.
-  const arms = (v: unknown): [string, Record<string, unknown>][] =>
-    isRecord(v) && isRecord(v["arms"])
-      ? (Object.entries(v["arms"]) as [string, Record<string, unknown>][])
-      : [];
-  const reworded = new Map(arms(gameSays));
-  for (const [name, arm] of arms(beneath))
-    if (reworded.get(name)?.["move"] !== undefined) delete arm["long"];
-  const says = beneath === undefined ? gameSays : laidOver(beneath, gameSays ?? {});
+  const says = placedWords(kind, t, gameSays, { takes, terms, args });
   // A wording whose condition a game's parameters left `false` is never said,
   // and may name marks or words that game does not have (Star Battle's
   // `given`, a cause only its starved trial names).
