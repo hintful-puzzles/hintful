@@ -54,6 +54,7 @@ import {
   release,
   type SequenceUi,
   seek,
+  sequenceUi,
   sequenceUiOf,
 } from "./selection.ts";
 import {
@@ -578,7 +579,7 @@ function changedState<C>(
 
 function start<C>(cx: SequenceCx<C>, ui: FillUi, board: FillBoard<C>): void {
   const { f } = readOf(cx.module, board);
-  ui.sequence = newSequenceUi();
+  sequenceUi.put(ui, newSequenceUi());
   // A drag along the squares is this input's own, in what it holds.
   delete ui.drag;
   let c = 0;

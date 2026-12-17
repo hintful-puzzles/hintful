@@ -41,7 +41,6 @@ import { rulesOf } from "../answer.ts";
 import type { FillBoard } from "../board.ts";
 import { ASKED_ARROW } from "../marks.ts";
 import { applyMove } from "../notes.ts";
-import type { FillUi } from "../play.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import { eraseCarried } from "../render/carried.ts";
 import type { FillRenderModule } from "../render/setup.ts";
@@ -53,7 +52,13 @@ import {
   chainsOf,
   setOfNumber,
 } from "./follow.ts";
-import { FOLLOW_BORDER, type FollowInput, followSquareAt } from "./input.ts";
+import {
+  FOLLOW_BORDER,
+  type FollowDrag,
+  type FollowInput,
+  followSquareAt,
+  followUi,
+} from "./input.ts";
 
 const PREFERRED_TILE_SIZE = 48;
 
@@ -437,7 +442,7 @@ interface SquareLooks {
   readonly w: number;
   /** Where the cursor shows, or null. */
   readonly cursor: { readonly x: number; readonly y: number } | null;
-  readonly held: FillUi["followDrag"] | null;
+  readonly held: FollowDrag | null;
   readonly chains: Chains;
   readonly nums: Int32Array;
   readonly flash: FillFrame<unknown>["flash"];
@@ -504,7 +509,7 @@ export function followRender<C>(
     const shown = edit === null ? board : applyMove(module, board, edit);
     const chains = chainsOf(module, shown);
     const nums = shown.chain ?? new Int32Array(n);
-    const held = ui.followDrag ?? null;
+    const held = followUi.of(ui).drag;
 
     if (ds.tiles.firstFrame()) drawRectOutline(dr, frameOf(ts, w, h), COL_GRID);
 
@@ -574,7 +579,7 @@ function drawDragArrow(
   ds: FollowDrawState,
   chains: Chains,
   w: number,
-  held: NonNullable<FillUi["followDrag"]>,
+  held: FollowDrag,
   linking: boolean,
 ): void {
   const ts = ds.tileSize;

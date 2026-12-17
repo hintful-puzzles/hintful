@@ -6,6 +6,7 @@ import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
 import { hubsRender } from "./draw.ts";
 import { hubsInput } from "./input.ts";
+import { hubsPrefs, hubsUi } from "./ui.ts";
 
 export const hubs: FillMode = {
   name: "hubs",
@@ -17,12 +18,13 @@ export const hubs: FillMode = {
     return {
       render: cx.decorate(hubsRender(module, play)),
       inputs: { targetVerbs: input.targetVerbs, interpretMove: input.interpretMove },
+      prefs: hubsPrefs(play),
       start(ui) {
-        ui.hubDrag = null;
+        hubsUi.put(ui, { drag: null, satisfied: true });
         withoutDrag(ui);
       },
       changed(ui) {
-        ui.hubDrag = null;
+        hubsUi.of(ui).drag = null;
       },
       gesture: (b, ui, ds, move) => input.gesture(b, ui, ds, editOf(id, move)),
     };

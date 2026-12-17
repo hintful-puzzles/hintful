@@ -6,7 +6,7 @@ import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
 import { followRender } from "./draw.ts";
-import { followInput } from "./input.ts";
+import { followInput, followUi } from "./input.ts";
 
 export const follow: FillMode = {
   name: "follow",
@@ -19,7 +19,7 @@ export const follow: FillMode = {
       inputs: { interpretMove: input.interpretMove },
       start(ui) {
         if (module.answerSort === "edge") ui.cursor = newCursor(1, 1);
-        ui.followDrag = null;
+        followUi.put(ui, { drag: null });
         withoutDrag(ui);
       },
       gesture: (b, _ui, ds, move) => input.gesture(b, ds, editOf(id, move)),

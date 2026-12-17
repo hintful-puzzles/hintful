@@ -34,7 +34,7 @@ import {
   SEQUENCE_PATH,
   sequenceRender,
 } from "./sequence/draw.ts";
-import { newSequenceUi } from "./sequence/selection.ts";
+import { newSequenceUi, sequenceUi } from "./sequence/selection.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 
 const W = 7;
@@ -408,14 +408,17 @@ const TS = 40;
 
 type Board = ReturnType<typeof boardOf>;
 
+/** A `Ui` the path is drawn under, holding nothing. */
+function idleUi(): FillUi {
+  const ui = { cursor: newCursor(), cursorFromKeyboard: false } as FillUi;
+  sequenceUi.put(ui, newSequenceUi());
+  return ui;
+}
+
 /** What a redraw of `board` into `ds` draws. */
 function redrawn(board: Board, ds = render.newDrawState(board, TS), flash = NO_FLASH) {
   const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
-  const ui = {
-    cursor: newCursor(),
-    cursorFromKeyboard: false,
-    sequence: newSequenceUi(),
-  } as FillUi;
+  const ui = idleUi();
   render.redraw(dr, ds, { prev: null, state: board, dir: 1, ui, animTime: 0, flash });
   return dr.ops;
 }
@@ -447,11 +450,7 @@ describe("a numbered path drawn", () => {
     const b = boardOf(game.decodeParams(BARE[0]) as Shaped, BARE[1]);
     const ts = 41;
     const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
-    const ui = {
-      cursor: newCursor(),
-      cursorFromKeyboard: false,
-      sequence: newSequenceUi(),
-    } as FillUi;
+    const ui = idleUi();
     render.redraw(dr, render.newDrawState(b, ts), {
       prev: null,
       state: b,

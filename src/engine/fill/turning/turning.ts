@@ -57,11 +57,6 @@ export const startView = (w: number, h: number): TurnedView => ({
   loops: true,
 });
 
-export function turnedView(ui: { readonly turns?: TurnedView }): TurnedView {
-  if (ui.turns === undefined) throw new Error("turning: no view of the board");
-  return ui.turns;
-}
-
 /** The turning of a board's squares. */
 export interface Turned {
   /** Per square, its wires as turned, with {@link LOCKED}. */

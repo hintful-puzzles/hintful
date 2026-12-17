@@ -405,6 +405,10 @@ export function endDrag(drag: GridDrag): boolean {
   return true;
 }
 
+/** A part of a `Ui` kept together under one field, whose own drags
+ * {@link cancelDrags} ends as it does the `Ui`'s. */
+export class UiSlot {}
+
 /**
  * End every {@link GridDrag} a `Ui` carries, and report how many were running.
  *
@@ -415,9 +419,9 @@ export function endDrag(drag: GridDrag): boolean {
  * is the failure this repo has hit most often, and it would fail *silently*,
  * reporting that there was nothing to cancel.
  *
- * Only the `Ui`'s own enumerable values are looked at, one level deep. A drag
- * nested inside another object is not found, which is deliberate: one level is
- * where every game keeps it, and a deep walk would be a contract nobody asked
+ * Only the `Ui`'s own enumerable values are looked at, and those of a
+ * {@link UiSlot} among them. A drag nested inside any other object is not
+ * found, which is deliberate: a deep walk would be a contract nobody asked
  * for over data the engine does not own.
  *
  * A game need not have a `Ui` at all — `newUi` is optional, for a game with
@@ -428,7 +432,9 @@ export function cancelDrags(ui: unknown): number {
   if (typeof ui !== "object" || ui === null) return 0;
   let ended = 0;
   for (const value of Object.values(ui)) {
-    if (value instanceof GridDrag && endDrag(value)) ended++;
+    if (value instanceof GridDrag) {
+      if (endDrag(value)) ended++;
+    } else if (value instanceof UiSlot) ended += cancelDrags(value);
   }
   return ended;
 }

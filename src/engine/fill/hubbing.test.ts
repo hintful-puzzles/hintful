@@ -30,6 +30,7 @@ import {
   SPOKE_UNUSED,
   spokeOf,
 } from "./hubs/hubs.ts";
+import { hubsUi } from "./hubs/ui.ts";
 
 const TS = 72;
 const LINE = 1;
@@ -132,14 +133,14 @@ describe("a fill board of hubs", () => {
     const board = fresh();
     const ui = game.newUi(board);
     game.interpretMove(board, ui, ds, middle(4), LEFT_BUTTON);
-    expect(ui.hubDrag).toEqual({ from: 4, to: -1, right: false });
+    expect(hubsUi.of(ui).drag).toEqual({ from: 4, to: -1, right: false });
     game.interpretMove(board, ui, ds, middle(8), LEFT_DRAG);
-    expect(ui.hubDrag?.to).toBe(8);
+    expect(hubsUi.of(ui).drag?.to).toBe(8);
     // Past the next hub, the aim is still the neighbor that way.
     expect(game.interpretMove(board, ui, ds, middle(8), LEFT_RELEASE)).toEqual({
       set: [edge(4, 8), LINE],
     });
-    expect(ui.hubDrag).toBeNull();
+    expect(hubsUi.of(ui).drag).toBeNull();
   });
 
   it("walks the dots with the arrows and marks one by its key", () => {

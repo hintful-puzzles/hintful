@@ -14,6 +14,7 @@ import type { FillDrawState } from "../render.ts";
 import { tilingRender } from "./draw.ts";
 import { tilingHint } from "./hint.ts";
 import { tilingInput } from "./input.ts";
+import { tilingPrefs, tilingUi } from "./ui.ts";
 
 export const tiling: FillMode = {
   name: "tiling",
@@ -27,6 +28,7 @@ export const tiling: FillMode = {
     const tracked = hint ?? cx.ladderHint;
     return {
       render: cx.decorate(tilingRender(module, play)),
+      prefs: tilingPrefs(play),
       inputs: {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,
@@ -41,7 +43,9 @@ export const tiling: FillMode = {
       },
       changed(ui) {
         // A note's press or pin was aimed on the board that was replaced.
-        if (play.noted !== undefined) Object.assign(ui, { pin: null, noteDrag: null });
+        if (play.noted === undefined) return;
+        ui.pin = null;
+        tilingUi.of(ui).noteDrag = null;
       },
       gesture: (b, ui, ds, move, step) =>
         input.gesture(b, ui, ds, editOf(id, move), step, tracked.keepTrack),

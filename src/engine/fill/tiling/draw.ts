@@ -85,6 +85,7 @@ import {
   placePairs,
   signOptions,
 } from "./notes-draw.ts";
+import { tilingUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 
@@ -377,7 +378,7 @@ function drawHalos(
 ): void {
   const { ends, lined } = edges;
   const halo = 3 * lineThickness(ts);
-  for (const e of lineRun(g, ui.hoverEdge ?? -1, lined))
+  for (const e of lineRun(g, tilingUi.of(ui).hoverEdge, lined))
     dr.drawLine(...ends(e), COL_CURSOR, halo);
   if (cursorEdge >= 0) dr.drawLine(...ends(cursorEdge), COL_CURSOR, halo);
   const pin = ui.pencilMode === true ? (ui.pin ?? null) : null;
@@ -565,7 +566,7 @@ function drawUnderNotes<C extends Clues<C>>(
   );
   // The run of lines under the pointer and the edge the keyboard is at,
   // haloed under the edges so each edge's own color reads on top.
-  const cursor = ui.cursor.visible ? (ui.dotCursor ?? null) : null;
+  const cursor = ui.cursor.visible ? tilingUi.of(ui).dotCursor : null;
   drawHalos(dr, g, ts, ui, { ends, lined }, cursor?.edge ?? -1);
   const marks = stepMarks(frame.hint);
   drawOutlines(dr, g, ts, marks);
@@ -602,7 +603,7 @@ function drawOverNotes<C extends Clues<C>>(
     const color = c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE;
     dr.drawText(c.at, under.options, color, c.text);
   }
-  drawPhases(dr, under.phases, ends, ts, ui.ruledOutShown !== false);
+  drawPhases(dr, under.phases, ends, ts, tilingUi.of(ui).ruledOutShown);
   // Drawn whether or not ruled-out edges are shown: a mistake is never hidden
   // by a preference.
   for (const e of under.wrong)
@@ -655,7 +656,7 @@ function drawNotePreviews(
     const angle = cursorCorner(on.sp, cursor);
     if (angle !== null) drawCorner(dr, on, angle, 0, COL_CURSOR);
   }
-  const drag = ui.noteDrag;
+  const drag = tilingUi.of(ui).noteDrag;
   if (drag?.dragged === true && drag.from !== null)
     drawPairDrag(dr, on, drag.from, drag.at, COL_PENCIL);
 }

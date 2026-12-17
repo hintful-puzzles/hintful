@@ -89,10 +89,10 @@ import {
   type TurnedGeometry,
   turnedOf,
   turnedValues,
-  turnedView,
   WIRE,
   wallsOf,
 } from "./turning.ts";
+import { turnedView } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 export const TURN_TIME = 0.13;

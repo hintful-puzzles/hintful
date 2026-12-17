@@ -8,10 +8,9 @@
 
 import type { Point } from "../contract/types.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
-import type { DotCursor } from "../input/dot-cursor.ts";
 import {
   type GridCursor,
-  GridDrag,
+  type GridDrag,
   isMouseDown,
   newCursor,
   newDrag,
@@ -23,15 +22,11 @@ import type { AimDrag } from "./aim-drag.ts";
 import type { Way } from "./along.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
 import type { ClickCycles } from "./click.ts";
-import type { FollowDrag } from "./follow/input.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
 import type { SequencePlay } from "./sequence/hint.ts";
-import type { SequenceUi } from "./sequence/selection.ts";
 import type { SquarePress } from "./square-drag.ts";
-import type { NoteDrag } from "./tiling/notes.ts";
 import type { TilingReasoning } from "./tiling/reasons.ts";
-import type { TurnedView } from "./turning/turning.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -441,24 +436,8 @@ export interface FillPlay {
   };
 }
 
-/** A drag from an island of a board of spans: the island it began on, the
- * line it aims along (`-1` for none), and whether it limits the line rather
- * than drawing it. A `GridDrag`, so the engine ends it where the board
- * changes under it. */
-export class SpanDrag extends GridDrag {
-  constructor(
-    readonly from: number,
-    readonly right: boolean,
-  ) {
-    super();
-    this.live = true;
-  }
-  span = -1;
-  /** Whether the pointer has left the island's square. */
-  moved = false;
-}
-
-/** The engine's `Ui` for a fill game. */
+/** The engine's `Ui` for a fill game: what any board may keep. What one mode
+ * alone keeps is in the mode's slot (`slot.ts`). */
 export interface FillUi {
   cursor: GridCursor;
   /** On a board whose parts are claimed by a drag (`FillPlay.claims`), the
@@ -470,58 +449,6 @@ export interface FillUi {
   /** On a board whose lines are drawn (`FillPlay.trace`), the line being
    * drawn, `null` where none is. */
   stroke?: LineDrag | null;
-  /** On a board of hubs, the drag from a hub: the square it began on, the
-   * one it aims at (`-1` for none) and whether the right button holds it;
-   * `null` where none is under way. */
-  hubDrag?: { from: number; to: number; right: boolean } | null;
-  /** On such a board, or one of spans, whether a hub or island whose lines
-   * are drawn is lifted. */
-  satisfied?: boolean;
-  /** On a board of linked chains, the drag from a square
-   * (`follow/input.ts`). */
-  followDrag?: FollowDrag | null;
-  /** On a board of turned pieces, the player's view of it (`turning.ts`). */
-  turns?: TurnedView;
-  /** On such a board, whether the next press lights the wires from where it
-   * lands (the Source key). */
-  placingSource?: boolean;
-  /** On such a board that wraps, the drag in its margin scrolling it: where
-   * it started, and the origin then. */
-  scroll?: {
-    readonly at: Point;
-    readonly origin: TurnedView["origin"];
-  } | null;
-  /** On a board numbered along one path, what is held, offered and half typed
-   * (`sequence/input.ts`). */
-  sequence?: SequenceUi;
-  /** On a board of spans, the drag from an island (`spans/input.ts`). */
-  spanDrag?: SpanDrag | null;
-  /** On such a board, whether where a line could go is shown. */
-  possible?: boolean;
-  /** On a board with `FillPlay.lattice`, whether the player has its squares
-   * drawn as dots. */
-  lattice?: boolean;
-  /** On a board on a tiling (`tiling/draw.ts`), whether the player has its
-   * ruled-out edges drawn (`FillPlay.ruledOut`): unset is on. */
-  ruledOutShown?: boolean;
-  /** On a board on a tiling, the dot and edge the keyboard is at
-   * (`tiling/input.ts`), shown while `cursor.visible`. */
-  dotCursor?: DotCursor;
-  /** Whether a press has parked that cursor on an edge its dot may not be
-   * on, which the next arrow key puts right. */
-  parked?: boolean;
-  /** On such a board, the drawn edge the pointer rests on, whose run of lines
-   * is lit, or `-1`. */
-  hoverEdge?: number;
-  /** On a board on a tiling that takes notes (`FillPlay.noted`), the press in
-   * notes mode until its release, `null` where none is. */
-  noteDrag?: NoteDrag | null;
-  /** On such a board, the automatic follow (`FillPlay.autoFollow`), by its
-   * choice: unset is off. */
-  autoFollow?: number;
-  /** On such a board, whether settled edges are crossed for the player
-   * (`FillPlay.autoRuleOut`): unset is on. */
-  autoRuleOut?: boolean;
   /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
    * drag under way, `null` where none is. */
   aim?: AimDrag | null;
@@ -617,16 +544,6 @@ export interface FillUi {
   /** On a board whose values are features (`numbers.features`), the slot of
    * the cursor's square the cursor is on (`features.ts`). */
   slot?: number;
-  /** On a board whose cells are parts (`parts/aim.ts`), the square the
-   * cursor walks and the triangle of it on the side it last moved toward,
-   * which name the selected part; unset, or naming another part than the
-   * cursor's, until an arrow or a press sets it. */
-  square?: { x: number; y: number; toward: number };
-  /** On a board whose cells are parts, its display preferences: whether each
-   * part's number is shown at its label point, and whether the notes are
-   * drawn as large dots. */
-  partNumbers?: boolean;
-  largeNotes?: boolean;
   /** On a board with a band of every value (`band.ts`), the value whose
    * squares are spotlit, 0 where none is; and the square in focus, by its
    * badge, whose notes the band strikes from, -1 where none is. */

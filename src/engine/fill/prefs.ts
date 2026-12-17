@@ -1,8 +1,8 @@
 /**
- * The preferences a born fill game offers, each from what its `play`
- * declares: a board of parts' numbers and dot size, a wash, a cover,
- * highlights, the note-taking cell's, pictures against glyphs, typing along
- * a list, the counts' style and the raised look.
+ * The preferences any born fill game may offer, each from what its `play`
+ * declares: a wash, a cover, highlights, the note-taking cell's, pictures
+ * against glyphs, typing along a list, the counts' style and the raised look.
+ * A mode's own are in its directory.
  */
 
 import type { GamePref } from "../contract/game.ts";
@@ -15,8 +15,6 @@ import {
 import { notesDealtFull, writesRows } from "./board.ts";
 import { COUNT_STYLES, countStyleOf } from "./counts.ts";
 import type { FillPlay, FillUi } from "./play.ts";
-import { sequenceUiOf } from "./sequence/selection.ts";
-import { turnedView } from "./turning/turning.ts";
 
 /** A boolean preference on the Ui, by its field. */
 const flag = (
@@ -40,186 +38,13 @@ const noted = <U>(pref: GamePref<U>): GamePref<FillUi> =>
 interface PrefsModule {
   readonly units: readonly unknown[];
   readonly placing: readonly unknown[];
-  readonly deal?: { readonly parts?: unknown };
   readonly probed?: { readonly row?: string };
 }
 
 /** The preferences of a board played as `play` says, whose module has the
- * `units` and the techniques run as a value is placed (`placing`) given,
- * and a deal that says whether its cells are parts. */
+ * `units` and the techniques run as a value is placed (`placing`) given. */
 export function fillPrefs(module: PrefsModule, play: FillPlay): GamePref<FillUi>[] {
-  return [
-    ...sequencePrefs(play),
-    ...assistPrefs(play),
-    ...partsPrefs(module),
-    ...markPrefs(play),
-    ...notesPrefs(module, play),
-    ...glyphPrefs(play),
-  ];
-}
-
-/** Typing along a board numbered along one path. */
-function sequencePrefs(play: FillPlay): GamePref<FillUi>[] {
-  const sequence = play.sequence !== undefined;
-  return [
-    // Upstream ascent.c's, by its keys, on any board numbered along one path.
-    ...(!sequence
-      ? []
-      : [
-          {
-            kw: "numpad",
-            name: "Numpad inputs",
-            type: "choices",
-            choices: ["Enter numbers", "Move cursor"],
-            get: (ui: FillUi) => (sequenceUiOf(ui).padMoves ? 1 : 0),
-            set: (ui: FillUi, v: number) => {
-              sequenceUiOf(ui).padMoves = v === 1;
-            },
-          } satisfies GamePref<FillUi>,
-          {
-            kw: "auto-advance-runs",
-            name: "Skip past already-placed numbers when advancing",
-            type: "boolean",
-            get: (ui: FillUi) => sequenceUiOf(ui).skipRuns,
-            set: (ui: FillUi, v: boolean) => {
-              sequenceUiOf(ui).skipRuns = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-  ];
-}
-
-/** What the board shows or does for the player as they play: loops, satisfied
- * clues, possible spans, the lattice, ruled-out marks and the automatic
- * follow and rule-out. */
-function assistPrefs(play: FillPlay): GamePref<FillUi>[] {
-  const lattice = play.lattice;
-  const satisfied = play.hubs?.satisfied ?? play.spans?.satisfied;
-  const possible = play.spans?.possible;
-  return [
-    // Whether a loop through squares not yet locked shows.
-    ...(play.turns === undefined
-      ? []
-      : [
-          {
-            kw: play.turns.loops.kw,
-            name: play.turns.loops.name,
-            type: "boolean",
-            get: (ui: FillUi) => turnedView(ui).loops,
-            set: (ui: FillUi, v: boolean) => {
-              ui.turns = { ...turnedView(ui), loops: v };
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-    ...(satisfied === undefined
-      ? []
-      : [
-          {
-            kw: satisfied.kw,
-            name: satisfied.name,
-            type: "boolean",
-            get: (ui: FillUi) => ui.satisfied !== false,
-            set: (ui: FillUi, v: boolean) => {
-              ui.satisfied = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-    ...(possible === undefined
-      ? []
-      : [
-          {
-            ...possible,
-            type: "boolean",
-            get: (ui: FillUi) => ui.possible === true,
-            set: (ui: FillUi, v: boolean) => {
-              ui.possible = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-    ...(lattice === undefined
-      ? []
-      : [
-          {
-            kw: lattice.kw,
-            name: lattice.name,
-            type: "choices",
-            choices: [...lattice.choices],
-            get: (ui: FillUi) => (ui.lattice === true ? 1 : 0),
-            set: (ui: FillUi, v: number) => {
-              ui.lattice = v === 1;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-    ...(play.ruledOut === undefined
-      ? []
-      : [
-          {
-            ...play.ruledOut,
-            type: "boolean",
-            get: (ui: FillUi) => ui.ruledOutShown !== false,
-            set: (ui: FillUi, v: boolean) => {
-              ui.ruledOutShown = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-    ...(play.autoFollow === undefined
-      ? []
-      : [
-          {
-            kw: play.autoFollow.kw,
-            name: play.autoFollow.name,
-            type: "choices",
-            choices: [...play.autoFollow.choices],
-            get: (ui: FillUi) => ui.autoFollow ?? 0,
-            set: (ui: FillUi, v: number) => {
-              ui.autoFollow = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-    ...(play.autoRuleOut === undefined
-      ? []
-      : [
-          {
-            kw: play.autoRuleOut.kw,
-            name: play.autoRuleOut.name,
-            type: "boolean",
-            get: (ui: FillUi) => ui.autoRuleOut !== false,
-            set: (ui: FillUi, v: boolean) => {
-              ui.autoRuleOut = v;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-  ];
-}
-
-/** A board whose cells are parts. */
-function partsPrefs(module: PrefsModule): GamePref<FillUi>[] {
-  return [
-    // Upstream map.c's, by its keys, on any board whose cells are parts.
-    ...(module.deal?.parts === undefined
-      ? []
-      : [
-          {
-            kw: "show-numbers",
-            name: "Number regions",
-            type: "boolean",
-            get: (ui: FillUi) => ui.partNumbers === true,
-            set: (ui: FillUi, v: boolean) => {
-              ui.partNumbers = v;
-            },
-          } satisfies GamePref<FillUi>,
-          {
-            kw: "stipple-style",
-            name: "Display style for stipple marks",
-            type: "choices",
-            choices: ["Small", "Large"],
-            get: (ui: FillUi) => (ui.largeNotes === true ? 1 : 0),
-            set: (ui: FillUi, v: number) => {
-              ui.largeNotes = v === 1;
-            },
-          } satisfies GamePref<FillUi>,
-        ]),
-  ];
+  return [...markPrefs(play), ...notesPrefs(module, play), ...glyphPrefs(play)];
 }
 
 /** The wash, aim rings, button order, cover and highlights. */

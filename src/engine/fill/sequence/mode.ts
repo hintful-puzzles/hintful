@@ -9,6 +9,7 @@ import { applyMove } from "../notes.ts";
 import type { FillDrawState } from "../render.ts";
 import { type SequencePlay, sequenceHint } from "./hint.ts";
 import { sequenceBoard } from "./input.ts";
+import { sequencePrefs } from "./prefs.ts";
 
 export const sequence: FillMode = {
   name: "sequence",
@@ -23,6 +24,7 @@ export const sequence: FillMode = {
     const { input } = board;
     return {
       render: cx.decorate(board.render),
+      prefs: sequencePrefs,
       inputs: {
         interpretMove: input.interpretMove,
         input: { requestKeys: () => numberKeys() },

@@ -16,7 +16,7 @@ import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { SequenceLayout } from "./geometry.ts";
-import { readOf, sequenceUiOf } from "./selection.ts";
+import { readOf, sequenceUi, sequenceUiOf } from "./selection.ts";
 import { numberAt } from "./sequence.ts";
 
 /** The input a rehearsal plays through, and how its moves apply. */
@@ -139,11 +139,8 @@ function rehearse<C, D>(
 ): { board: FillBoard<C>; ui: FillUi; moves: Edit[] } {
   const { ui, ds } = at;
   let b = at.board;
-  const u: FillUi = {
-    ...ui,
-    cursor: { ...ui.cursor },
-    sequence: structuredClone(sequenceUiOf(ui)),
-  };
+  const u: FillUi = { ...ui, cursor: { ...ui.cursor } };
+  sequenceUi.put(u, structuredClone(sequenceUiOf(ui)));
   const moves: Edit[] = [];
   const send = (p: Point, button: number) => {
     const made = played.interpretMove(b, u, ds, p, button);

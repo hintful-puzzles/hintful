@@ -68,6 +68,7 @@ import {
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillDrawState, FillFrame, FillLook, FillRender } from "../render.ts";
 import type { PartsSpace } from "./parts.ts";
+import { partsUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 
@@ -249,8 +250,8 @@ function squareKeys<C>(
   const notesOf = (p: number): number =>
     b.values[p] !== 0 || b.pencil === null ? 0 : (b.pencil[p] >> 1) & 15;
   const shown =
-    (ui.partNumbers === true ? NUMBERED : 0) |
-    (ui.largeNotes === true ? LARGE_NOTES : 0);
+    (partsUi.of(ui).partNumbers ? NUMBERED : 0) |
+    (partsUi.of(ui).largeNotes ? LARGE_NOTES : 0);
   const keys = new Int32Array(wh);
   for (let s = 0; s < wh; s++) {
     const t = partAt(g, TOP, s);
@@ -402,7 +403,7 @@ function redrawParts<C extends Clues<C>>(
 
   const errs = borderErrors(g, liveErrors(c.rules, b).pairs);
   const { role, struck, ringed } = hintRoles(stepMarks(hint), n, b.pencil !== null);
-  const rings = ringed.map((p) => ringOf(g, p, ts, ui.partNumbers === true));
+  const rings = ringed.map((p) => ringOf(g, p, ts, partsUi.of(ui).partNumbers));
   let ringKeys = c.drawnRings.get(ds);
   if (ringKeys === undefined) {
     ringKeys = new Array<string>(wh).fill("");

@@ -37,6 +37,7 @@ import type { Edit } from "../edit.ts";
 import { lineFits } from "../line-room.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
 import { HUB_DIRS } from "./hubs.ts";
+import { hubsUi } from "./ui.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {
@@ -100,7 +101,7 @@ function pressHub<C extends Clues<C>, D extends Tiled>(
   const x = fromCoord(p.x, ts, 0);
   const y = fromCoord(p.y, ts, 0);
   if (x < 0 || x >= b.w || y < 0 || y >= b.h) return false;
-  ui.hubDrag = { from: y * b.w + x, to: -1, right: button === RIGHT_BUTTON };
+  hubsUi.of(ui).drag = { from: y * b.w + x, to: -1, right: button === RIGHT_BUTTON };
   pressTarget(targetVerbs, ui, aimed(b, ts, x, y, p) ?? { x: 3 * x, y: 3 * y });
   return true;
 }
@@ -111,7 +112,7 @@ function aimHub<C extends Clues<C>>(
   ts: number,
   p: Point,
 ): typeof UI_UPDATE | null {
-  const drag = ui.hubDrag ?? null;
+  const { drag } = hubsUi.of(ui);
   if (drag === null) return null;
   const sx = drag.from % b.w;
   const sy = Math.floor(drag.from / b.w);
@@ -128,8 +129,9 @@ function releaseHub<C extends Clues<C>, D extends Tiled>(
   ui: FillUi,
   button: number,
 ): Edit | typeof UI_UPDATE | null {
-  const drag = ui.hubDrag ?? null;
-  ui.hubDrag = null;
+  const slot = hubsUi.of(ui);
+  const { drag } = slot;
+  slot.drag = null;
   if (drag === null) return null;
   if (drag.to < 0) return UI_UPDATE;
   const sx = drag.from % b.w;

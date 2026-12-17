@@ -20,7 +20,8 @@ import { fillGame } from "../game.ts";
 import type { FillMove } from "../notes.ts";
 import { TURN_TIME } from "./draw.ts";
 import { boardMargin, COL_LOCKED, COL_PENCIL, COL_POWERED, COL_WALL } from "./tile.ts";
-import { turnedView, WIRE, wallsOf } from "./turning.ts";
+import { WIRE, wallsOf } from "./turning.ts";
+import { turnedView, turningUi } from "./ui.ts";
 
 const game = fillGame("turning", turning);
 /** A comb: a spine down the middle column and a dead end each side of it,
@@ -107,7 +108,7 @@ describe("a board of turned pieces, drawn", () => {
     const at = (x: number) => {
       const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
       const ui = game.newUi(b);
-      ui.turns = { ...turnedView(ui), origin: { x, y: 0 } };
+      turningUi.of(ui).view = { ...turnedView(ui), origin: { x, y: 0 } };
       game.redraw(dr, preferredDrawState(game, b), {
         prev: null,
         state: b,

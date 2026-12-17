@@ -26,6 +26,7 @@ import {
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
+import { modeSlot } from "../slot.ts";
 import { type Chains, chainFrom, chainsOf, setOfNumber } from "./follow.ts";
 
 /** How far in from the canvas's top and left the first square lies. */
@@ -43,6 +44,10 @@ export interface FollowDrag {
   readonly before: boolean;
   at: Point;
 }
+
+/** What a board of linked chains keeps in the `Ui`: the drag from a square,
+ * `null` where none is under way. */
+export const followUi = modeSlot<{ drag: FollowDrag | null }>("follow");
 
 export interface FollowInput<C, D> {
   interpretMove(
@@ -165,25 +170,40 @@ function pressed<C>(
   p: Point,
   before: boolean,
 ): UiUpdate | null {
+  const slot = followUi.of(ui);
   if (ui.cursor.visible) {
     ui.cursor.visible = false;
-    ui.followDrag = null;
+    slot.drag = null;
   }
   const c = followSquareAt(board, ts, p);
   if (c < 0) return null;
   const given = chainsOf(module, board).given[c];
   // Nothing follows the last number, and nothing precedes the first.
   if (given === (before ? board.values.length : 1)) return null;
-  ui.followDrag = { from: c, before, at: { ...p } };
+  slot.drag = { from: c, before, at: { ...p } };
   return UI_UPDATE;
+}
+
+/** `x` unlinks the cursor's square, and `X` every square of its set. */
+function unlinkKey<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  ui: FillUi,
+  button: number,
+): Edit | UiUpdate | null {
+  const key = String.fromCharCode(button);
+  if ((key !== "x" && key !== "X") || !ui.cursor.visible) return null;
+  const c = ui.cursor.y * board.w + ui.cursor.x;
+  const chains = chainsOf(module, board);
+  return unlinkEdit(board, chains, key === "x" ? [c] : setMates(board, c)) ?? UI_UPDATE;
 }
 
 export function followInput<C, D extends Tiled>(
   module: FillModule<C>,
 ): FollowInput<C, D> {
   const released = (board: FillBoard<C>, ui: FillUi, ts: number): Edit | null => {
-    const held = ui.followDrag;
-    return held == null
+    const held = followUi.of(ui).drag;
+    return held === null
       ? null
       : droppedOn(module, board, held, followSquareAt(board, ts, held.at));
   };
@@ -194,24 +214,25 @@ export function followInput<C, D extends Tiled>(
       const ts = ds.tileSize;
       const { w, h } = board;
       const button = stripModifiers(raw);
+      const slot = followUi.of(ui);
       const cursorAt = () => followMiddle(w, ts, ui.cursor.y * w + ui.cursor.x);
       const letGo = (): Edit | UiUpdate => {
         const edit = released(board, ui, ts);
-        ui.followDrag = null;
+        slot.drag = null;
         return edit ?? UI_UPDATE;
       };
       if (isCursorMove(button)) {
         const changed = moveCursor(ui.cursor, button, w, h);
-        if (ui.followDrag) ui.followDrag.at = cursorAt();
-        return changed || ui.followDrag ? UI_UPDATE : null;
+        if (slot.drag) slot.drag.at = cursorAt();
+        return changed || slot.drag ? UI_UPDATE : null;
       }
       if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
         if (!ui.cursor.visible) {
           ui.cursor.visible = true;
           return UI_UPDATE;
         }
-        if (ui.followDrag) return letGo();
-        ui.followDrag = {
+        if (slot.drag) return letGo();
+        slot.drag = {
           from: ui.cursor.y * w + ui.cursor.x,
           before: button === CURSOR_SELECT,
           at: cursorAt(),
@@ -220,23 +241,15 @@ export function followInput<C, D extends Tiled>(
       }
       if (button === LEFT_BUTTON || button === RIGHT_BUTTON)
         return pressed(module, board, ui, ts, p, button === LEFT_BUTTON);
-      if ((button === LEFT_DRAG || button === RIGHT_DRAG) && ui.followDrag) {
-        ui.followDrag.at = { ...p };
+      if ((button === LEFT_DRAG || button === RIGHT_DRAG) && slot.drag) {
+        slot.drag.at = { ...p };
         return UI_UPDATE;
       }
-      if ((button === LEFT_RELEASE || button === RIGHT_RELEASE) && ui.followDrag) {
-        ui.followDrag.at = { ...p };
+      if ((button === LEFT_RELEASE || button === RIGHT_RELEASE) && slot.drag) {
+        slot.drag.at = { ...p };
         return letGo();
       }
-      const key = String.fromCharCode(button);
-      if ((key === "x" || key === "X") && ui.cursor.visible) {
-        const c = ui.cursor.y * w + ui.cursor.x;
-        const chains = chainsOf(module, board);
-        return (
-          unlinkEdit(board, chains, key === "x" ? [c] : setMates(board, c)) ?? UI_UPDATE
-        );
-      }
-      return null;
+      return unlinkKey(module, board, ui, button);
     },
     gesture(board, ds, move) {
       const chains = chainsOf(module, board);

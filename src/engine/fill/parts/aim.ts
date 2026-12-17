@@ -30,6 +30,7 @@ import {
   RIGHT,
   TOP,
 } from "../render/parts-geometry.ts";
+import { partsUi } from "./ui.ts";
 
 /** The aim of a board whose cells are parts: a {@link TargetGeometry} over
  * the stored cells, and where a press lands, which puts the cursor's square
@@ -81,8 +82,8 @@ function landing(
  * it can be. */
 function squareOf(g: PartsGeometry, ui: FillUi) {
   const part = ui.cursor.x;
-  const sq = ui.square;
-  if (sq !== undefined && partAt(g, sq.toward, sq.y * g.w + sq.x) === part) return sq;
+  const sq = partsUi.of(ui).square;
+  if (sq !== null && partAt(g, sq.toward, sq.y * g.w + sq.x) === part) return sq;
   const label = g.labels[part];
   const x = Math.min(g.w - 1, Math.floor(label.x / 2));
   const y = Math.min(g.h - 1, Math.floor(label.y / 2));
@@ -150,7 +151,7 @@ export function partsAim<C, D extends { readonly tileSize: number }>(
       const moved = moveCursor(walked, button, g.w, g.h);
       const toward = TOWARD.get(button) ?? from.toward;
       const part = partAt(g, toward, walked.y * g.w + walked.x);
-      ui.square = { x: walked.x, y: walked.y, toward };
+      partsUi.of(ui).square = { x: walked.x, y: walked.y, toward };
       const changed = moved || part !== ui.cursor.x;
       ui.cursor.x = part;
       ui.cursor.y = 0;
@@ -159,7 +160,7 @@ export function partsAim<C, D extends { readonly tileSize: number }>(
     },
     pressed(b, ds, p, ui) {
       const at = landing(geometryOf(b), ds.tileSize, origin(ds.tileSize, b), p);
-      if (at !== null) ui.square = at;
+      if (at !== null) partsUi.of(ui).square = at;
     },
     keysActAt(b, ui, { tileSize: ts }) {
       const g = geometryOf(b);

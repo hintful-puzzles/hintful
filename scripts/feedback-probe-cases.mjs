@@ -7756,7 +7756,7 @@ export const MODULES = [
       {
         within: "islandLook",
         why: "a satisfied island is lifted against the preference",
-        find: "ui.satisfied !== false && ",
+        find: "spansUi.of(ui).satisfied && ",
         replace: "",
       },
     ],

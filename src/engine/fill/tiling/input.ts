@@ -50,6 +50,7 @@ import { type FillUi, isLineValue } from "../play.ts";
 import { aidedPress } from "./aid.ts";
 import { tilingGridPoint, tilingPoint } from "./geometry.ts";
 import { CORNER_NOTES, cornerArc, notesInput, PAIR_NOTES, pairEnds } from "./notes.ts";
+import { tilingUi } from "./ui.ts";
 
 interface Tiled {
   readonly tileSize: number;
@@ -92,7 +93,7 @@ function edgeAt(g: Grid, ts: number, p: Point): number | null {
   return gridNearestEdge(g, x, y)?.index ?? null;
 }
 
-const cursorOf = (ui: FillUi): DotCursor => ui.dotCursor as DotCursor;
+const cursorOf = (ui: FillUi): DotCursor => tilingUi.of(ui).dotCursor;
 
 /** A target is an edge, by its index. */
 const geometry: TargetGeometry<FillBoard<unknown>, FillUi, Tiled, number> = {
@@ -109,7 +110,7 @@ const geometry: TargetGeometry<FillBoard<unknown>, FillUi, Tiled, number> = {
     cursor.edge = e;
     cursor.arrow = 0;
     // The dot is moved by the next arrow key, which knows the grid.
-    ui.parked = true;
+    tilingUi.of(ui).parked = true;
   },
   moveCursor(b, ui, button) {
     const g = gridOf(b);
@@ -133,8 +134,9 @@ const geometry: TargetGeometry<FillBoard<unknown>, FillUi, Tiled, number> = {
 
 /** Puts the cursor's dot on its edge, where a press parked it elsewhere. */
 function reseat(g: Grid, ui: FillUi): void {
-  if (ui.parked !== true) return;
-  ui.parked = false;
+  const slot = tilingUi.of(ui);
+  if (!slot.parked) return;
+  slot.parked = false;
   const cursor = cursorOf(ui);
   const { dot1, dot2 } = g.edges[cursor.edge];
   if (dot1.index !== cursor.dot && dot2.index !== cursor.dot) cursor.dot = dot1.index;
@@ -311,8 +313,9 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       const e = p === null ? null : edgeAt(gridOf(b), ds.tileSize, p);
       // Only a drawn line has a run to show.
       const next = e !== null && isLineValue(play, b.values[e]) ? e : -1;
-      if (next === (ui.hoverEdge ?? -1)) return null;
-      ui.hoverEdge = next;
+      const slot = tilingUi.of(ui);
+      if (next === slot.hoverEdge) return null;
+      slot.hoverEdge = next;
       return UI_UPDATE;
     },
     gesture(b, ui, ds, move, step, keepTrack) {
@@ -323,15 +326,24 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       });
     },
     start(ui, b) {
-      ui.dotCursor = newDotCursor(gridOf(b));
-      ui.hoverEdge = -1;
+      startTiling(ui, gridOf(b));
       // The app reads a `Ui` with a pencil mode as one that takes notes.
-      if (notes !== null)
-        Object.assign(ui, { pencilMode: false, pin: null, noteDrag: null });
+      if (notes !== null) Object.assign(ui, { pencilMode: false, pin: null });
       delete ui.drag;
     },
   };
 }
+
+const startTiling = (ui: FillUi, g: Grid) =>
+  tilingUi.put(ui, {
+    dotCursor: newDotCursor(g),
+    parked: false,
+    hoverEdge: -1,
+    noteDrag: null,
+    ruledOutShown: true,
+    autoFollow: 0,
+    autoRuleOut: true,
+  });
 
 /** The drawn edges joined to edge `e`, itself among them; none where it is no
  * line. */

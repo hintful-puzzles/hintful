@@ -10,6 +10,7 @@ import { turnAnimLength, turningRender } from "./draw.ts";
 import { turningHint } from "./hint.ts";
 import { type TurningInput, turningInput } from "./input.ts";
 import { startView } from "./turning.ts";
+import { turningPrefs, turningUi } from "./ui.ts";
 
 export const turning: FillMode = {
   name: "turning",
@@ -26,12 +27,13 @@ export const turning: FillMode = {
         statusbarText: input.statusbarText,
         uiCodec: input.uiCodec,
       },
+      prefs: turningPrefs(module.play),
       start(ui, b) {
         withoutDrag(ui);
-        Object.assign(ui, { pencilMode: false, pin: null, placingSource: false });
-        ui.scroll = null;
-        ui.turns = startView(b.w, b.h);
-        const { source } = ui.turns;
+        Object.assign(ui, { pencilMode: false, pin: null });
+        const view = startView(b.w, b.h);
+        turningUi.put(ui, { view, placingSource: false, scroll: null });
+        const { source } = view;
         ui.cursor = newCursor(source % b.w, Math.floor(source / b.w));
       },
       gesture: (b, ui, ds, move) => input.gesture(b, ui, ds, editOf(id, move)),

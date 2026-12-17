@@ -10,6 +10,7 @@ import type { Grid, GridDot, GridEdge } from "../../board/grid/index.ts";
 import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
 import type { BornModule } from "../game.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
+import { tilingUi } from "./ui.ts";
 
 /** The automatic follow's choices: off, by the grid's shape, or skipping the
  * edges already ruled out too. */
@@ -94,15 +95,12 @@ export function aidedPress<C extends Clues<C>>(
   value: number,
 ): { set: number[]; aided?: number[] } {
   const g = b.tiling as Grid;
-  const mode = play.autoFollow === undefined ? FOLLOW_OFF : (ui.autoFollow ?? 0);
+  const slot = tilingUi.of(ui);
+  const mode = play.autoFollow === undefined ? FOLLOW_OFF : slot.autoFollow;
   const along =
     mode === FOLLOW_OFF ? [e] : followed(b.values, g.edges[e], mode, play.secondary);
   const aided = along.filter((x) => x !== e).flatMap((x) => [x, value]);
-  if (
-    play.autoRuleOut !== undefined &&
-    ui.autoRuleOut !== false &&
-    isLineValue(play, value)
-  ) {
+  if (play.autoRuleOut !== undefined && slot.autoRuleOut && isLineValue(play, value)) {
     const values = b.values.slice();
     for (const x of along) values[x] = value;
     for (const x of settled(

@@ -1,11 +1,13 @@
 ## Next
 
-The mode registry is in (`fill/mode.ts`, `fill/modes.ts`), and each mode's
-files are in its directory, its renderer `draw.ts`. Left of section 2: give
-each mode its `Ui` slot, move
-the mode prefs (`prefs.ts`) into the modes, and nest `FillPlay`'s tiling and
-trace options. `cancelDrags` looks one level deep and `SpanDrag` is a
-`GridDrag`, so the spans slot needs it to look into slots. Then 3 and 4.
+Each mode is a record in its own directory, with its files, its `Ui` slot
+(`fill/slot.ts`) and its preferences. The line drag's `stroke` stays on
+`FillUi`, being `mechanics/line-drawing.ts`'s own field. Left of section 2 is
+2.4, nesting `FillPlay`'s tiling and trace options: the description's keys
+stay, so it is the compiled module's shape that moves. Then 3 (with the
+position half of 1.2 first) and 4. Of 4.2, the mode files are renamed; the
+other bare names (`along`, `alone`, `tie`, `done`, `click`, `picks`,
+`changed`) are not.
 
 ## 1. Measure and pin
 
@@ -17,7 +19,7 @@ trace options. `cancelDrags` looks one level deep and `SpanDrag` is a
 ## 2. Fill modes as records
 
 - [x] 2.1 The mode record type and registry; `fillGame` iterates it.
-- [ ] 2.2 Move each mode into its directory with its Ui slot, input,
+- [x] 2.2 Move each mode into its directory with its Ui slot, input,
       render and status hooks: sequence, turning, tiling, spans, follow,
       hubs, parts, then the rest.
 - [x] 2.3 Cross-mode name tests (`countsNumbers` and the like) become hooks.

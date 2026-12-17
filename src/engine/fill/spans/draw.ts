@@ -58,6 +58,7 @@ import {
   spanMost,
   spansOf,
 } from "./spans.ts";
+import { spansUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 24;
 
@@ -174,6 +175,12 @@ function drawnAt<C extends Clues<C>>(
 
 type SpansFrame<C extends Clues<C>> = ReturnType<typeof frameOf<C>>;
 
+/** The drag from an island, while it is running. */
+function liveDrag(ui: FillUi) {
+  const { drag } = spansUi.of(ui);
+  return drag?.live ? drag : null;
+}
+
 /** What a frame of board `frame.state` reads as it draws: the board, its
  * spans and what is wrong, the drag held, and what the hint's step marks. */
 function frameOf<C extends Clues<C>>(
@@ -186,7 +193,7 @@ function frameOf<C extends Clues<C>>(
   const { state: b, ui, flash, mistakes } = frame;
   const { w } = b;
   const spans = spansOf(module, b);
-  const held = ui.spanDrag?.live ? ui.spanDrag : null;
+  const held = liveDrag(ui);
   // Each square is asked about once a frame, however often it is drawn.
   const tones = new Map<number, WinTone>();
   const tone = (c: number): WinTone => {
@@ -362,7 +369,7 @@ function islandLook<C extends Clues<C>>(
         : cursor
           ? COL_CURSOR_WASH
           : lockedAt(f.cx.play, b, c) ||
-              (ui.satisfied !== false && got[c] === spans.number[c])
+              (spansUi.of(ui).satisfied && got[c] === spans.number[c])
             ? COL_SETTLED
             : COL_ISLAND,
   };
@@ -406,7 +413,7 @@ function lineLook<C extends Clues<C>>(
             : COL_LINE,
     locked: lockedAt(play, b, span.a) || lockedAt(play, b, span.b),
     possible:
-      ui.possible === true &&
+      spansUi.of(ui).possible &&
       count === 0 &&
       limit > 0 &&
       !crossedByDrawn(spans, b, span),

@@ -11,6 +11,7 @@ import { spansRender } from "./draw.ts";
 import { spansHint } from "./hint.ts";
 import { spansInput } from "./input.ts";
 import { spansOf } from "./spans.ts";
+import { spansPrefs, spansUi } from "./ui.ts";
 
 export const spans: FillMode = {
   name: "spans",
@@ -24,8 +25,9 @@ export const spans: FillMode = {
     return {
       render: cx.decorate(spansRender(module, play, input.previewed)),
       inputs: { interpretMove: input.interpretMove },
+      prefs: spansPrefs(play),
       start(ui, b) {
-        ui.spanDrag = null;
+        spansUi.put(ui, { drag: null, satisfied: true, possible: false });
         // The cursor walks the islands, from the first.
         const first = spansOf(module, b).clue.findIndex((k) => k >= 0);
         ui.cursor = newCursor(first % b.w, Math.floor(first / b.w));

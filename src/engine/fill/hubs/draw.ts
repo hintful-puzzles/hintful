@@ -63,6 +63,7 @@ import {
   SPOKE_UNUSED,
   spokeOf,
 } from "./hubs.ts";
+import { hubsUi } from "./ui.ts";
 
 const PREFERRED_TILE_SIZE = 72;
 
@@ -498,8 +499,8 @@ function redrawHubs<C extends Clues<C>>(
     rings,
     errors,
     win: (step) => flash.win(step),
-    satisfied: ui.satisfied !== false,
-    held: ui.hubDrag ?? null,
+    satisfied: hubsUi.of(ui).satisfied,
+    held: hubsUi.of(ui).drag,
     cursor: shown ? { x: cx, y: cy } : null,
   };
   for (const i of sp.cells) {

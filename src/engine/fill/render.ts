@@ -85,6 +85,7 @@ import { raisedIntoOf, repaintMargins } from "./render/three-d.ts";
 import { paintTiles } from "./render/tile.ts";
 import { MISTAKE } from "./render/tile-word.ts";
 import { tileWordsOf } from "./render/tile-words.ts";
+import { traceUi } from "./trace/ui.ts";
 
 /** What a fill game is drawn from, beside its board: the compiled module's
  * `play`, `lineClues` and `labels`. */
@@ -472,7 +473,7 @@ function redraw<C extends Clues<C>>(
   const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
 
   eraseCarried(dr, ds.carried, ts);
-  const lattice = play.lattice !== undefined && ui.lattice === true;
+  const lattice = play.lattice !== undefined && traceUi.of(ui).lattice;
   if (ds.tiles.firstFrame())
     drawFrame(cx, lay, dr, ds, state, { pictured: cx.pictured(ui), lattice });
 

@@ -7,6 +7,7 @@
 import type { FillBoard } from "../board.ts";
 import type { FillUi } from "../play.ts";
 import type { FillRenderModule } from "../render/setup.ts";
+import { modeSlot } from "../slot.ts";
 import {
   joined,
   lineOffers,
@@ -78,10 +79,10 @@ export function newSequenceUi(): SequenceUi {
   };
 }
 
-export const sequenceUiOf = (ui: FillUi): SequenceUi => {
-  if (ui.sequence === undefined) throw new Error("play sequence: no Ui for it");
-  return ui.sequence;
-};
+/** What a board numbered along one path keeps in the `Ui`. */
+export const sequenceUi = modeSlot<SequenceUi>("sequence");
+
+export const sequenceUiOf = (ui: FillUi): SequenceUi => sequenceUi.of(ui);
 
 export function release(s: SequenceUi): void {
   s.held = -1;

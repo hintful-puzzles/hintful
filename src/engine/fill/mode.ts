@@ -5,7 +5,7 @@
  * board for everything that differs between kinds of board, and names none.
  */
 
-import type { Game, GesturePlay } from "../contract/game.ts";
+import type { Game, GamePref, GesturePlay } from "../contract/game.ts";
 import type { AnswerReading } from "./answer.ts";
 import type { Clues, FillBoard } from "./board.ts";
 import type { BornModule, FillGame } from "./game.ts";
@@ -56,6 +56,9 @@ export type ModeInputs<C> = Pick<
 export interface ModeBoard<C extends Clues<C> & object> {
   readonly render: FillRender<C>;
   readonly inputs: ModeInputs<C>;
+  /** The preferences that are the mode's own, offered before every board's
+   * (`prefs.ts`). */
+  readonly prefs?: readonly GamePref<FillUi>[];
   /** A new `Ui` before {@link start}, where it is not {@link newFillUi}. */
   newUi?(): FillUi;
   /** Puts what the mode keeps in a new `Ui` of `b`, and takes out what it

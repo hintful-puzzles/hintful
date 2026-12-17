@@ -52,6 +52,7 @@ import {
   OPPOSED,
   pairKey,
 } from "./tiling/notes.ts";
+import { tilingUi } from "./tiling/ui.ts";
 
 const game = fillGame<tessellating.Dealt>("tessellating", tessellating);
 const reading = { blank: 2 } as Parameters<typeof status>[1];
@@ -337,14 +338,17 @@ describe("a board on a tiling, played", () => {
   it("walks the dots, marking the edge behind, and aims without walking", () => {
     const { board, ui, g, press, thenBoard } = at();
     expect(press(board, CURSOR_RIGHT)).toBe(UI_UPDATE);
-    const walked = ui.dotCursor?.edge ?? -1;
+    const { dotCursor } = tilingUi.of(ui);
+    const walked = dotCursor.edge;
     expect(walked).toBeGreaterThanOrEqual(0);
     expect(thenBoard(board, CURSOR_SELECT).values[walked]).toBe(1);
     expect(thenBoard(board, CURSOR_SELECT2).values[walked]).toBe(2);
-    const dot = ui.dotCursor?.dot ?? -1;
+    const { dot } = dotCursor;
     press(board, CURSOR_RIGHT | MOD_SHFT);
-    expect(ui.dotCursor?.dot).toBe(dot);
-    expect(g.dots[dot].edges.map((e) => e.index)).toContain(ui.dotCursor?.edge);
+    expect(tilingUi.of(ui).dotCursor.dot).toBe(dot);
+    expect(g.dots[dot].edges.map((e) => e.index)).toContain(
+      tilingUi.of(ui).dotCursor.edge,
+    );
   });
 
   it("rules out what a drawn line settles by counting, unless told not to", () => {
@@ -352,14 +356,14 @@ describe("a board on a tiling, played", () => {
     // A dot with three edges: two lines at it settle the third.
     const dot = g.dots.find((d) => d.edges.length === 3)?.index ?? -1;
     const [a, b, c] = g.dots[dot].edges.map((e) => e.index);
-    ui.autoRuleOut = false;
+    tilingUi.of(ui).autoRuleOut = false;
     const bare = thenBoard(
       thenBoard(board, LEFT_BUTTON, point(a)),
       LEFT_BUTTON,
       point(b),
     );
     expect(bare.values[c]).toBe(0);
-    ui.autoRuleOut = true;
+    tilingUi.of(ui).autoRuleOut = true;
     const ruled = thenBoard(
       thenBoard(board, LEFT_BUTTON, point(a)),
       LEFT_BUTTON,
@@ -372,7 +376,7 @@ describe("a board on a tiling, played", () => {
     const { board, ui, g, point, thenBoard } = at();
     const [a, b] = corner(g);
     expect(thenBoard(board, LEFT_BUTTON, point(a)).values[b]).toBe(0);
-    ui.autoFollow = 1;
+    tilingUi.of(ui).autoFollow = 1;
     expect(held(thenBoard(board, LEFT_BUTTON, point(a)), [a, b])).toEqual([1, 1]);
   });
 
@@ -386,7 +390,7 @@ describe("a board on a tiling, played", () => {
     // An edge with no line on it has no run.
     expect(game.hover?.(board, ui, ds, point(a))).toBeNull();
     expect(game.hover?.(drawn, ui, ds, point(a))).toBe(UI_UPDATE);
-    expect(ui.hoverEdge).toBe(a);
+    expect(tilingUi.of(ui).hoverEdge).toBe(a);
     expect(game.hover?.(drawn, ui, ds, point(a))).toBeNull();
     expect(game.hover?.(drawn, ui, ds, null)).toBe(UI_UPDATE);
   });
@@ -400,7 +404,7 @@ describe("a board on a tiling, played", () => {
     const shown = game.newState(p, desc);
     const ui = game.newUi(shown);
     const ds = game.newDrawState(shown, TS);
-    ui.autoFollow = 2;
+    tilingUi.of(ui).autoFollow = 2;
     // The board the midend's presses leave, followed here.
     let state = shown;
     let pressed = 0;
@@ -697,7 +701,7 @@ describe("the notes of a board on a tiling", () => {
   it("notes from the keyboard: the corner by Enter, a pinned pair by Space", () => {
     const h = noting();
     let b = h.press(h.board, CURSOR_RIGHT);
-    const first = h.ui.dotCursor?.edge ?? -1;
+    const first = tilingUi.of(h.ui).dotCursor.edge;
     b = h.press(b, CURSOR_SELECT);
     const corner = [...(b.corners ?? [])].findIndex((m) => m !== 0);
     expect(corner).toBeGreaterThanOrEqual(0);
@@ -707,7 +711,7 @@ describe("the notes of a board on a tiling", () => {
     b = h.press(b, CURSOR_SELECT2);
     expect(h.ui.pin).toBe(first);
     h.press(b, CURSOR_DOWN);
-    const second = h.ui.dotCursor?.edge ?? -1;
+    const second = tilingUi.of(h.ui).dotCursor.edge;
     b = h.press(b, CURSOR_SELECT2);
     expect(b.pairs?.get(pairKey(b.values.length, first, second))).toBe(ALIKE);
     expect(h.ui.pin).toBeNull();

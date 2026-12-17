@@ -50,11 +50,19 @@ import type { FillMistake } from "./answer.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
+import { type PartsUi, partsUi } from "./parts/ui.ts";
 import { newFillUi } from "./play.ts";
 import { BOTTOM, LEFT, partsGeometry, RIGHT, TOP } from "./render/parts-geometry.ts";
 import { solveBoard } from "./solving.ts";
 
 const game = fillGame("mapping", mapping);
+
+/** A `Ui` of a board of parts, with what `over` says of the player's. */
+function uiWith(over: Partial<PartsUi> = {}) {
+  const ui = newFillUi();
+  partsUi.put(ui, { square: null, partNumbers: false, largeNotes: false, ...over });
+  return ui;
+}
 type Board = FillBoard<mapping.Dealt>;
 type Hint = NonNullable<Parameters<typeof game.redraw>[2]["hint"]>;
 
@@ -190,7 +198,7 @@ describe("a board of parts drawn over its squares", () => {
   function draw(
     b: Board,
     mistakes: readonly FillMistake[] = [],
-    ui = newFillUi(),
+    ui = uiWith(),
     hint: Hint | null = null,
     ds = game.newDrawState(b, TS),
   ) {
@@ -324,7 +332,7 @@ describe("a board of parts drawn over its squares", () => {
     expect(stepMarks(step).of("ring", CELL)).toHaveLength(1);
     const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
-    const rings = draw(b, [], newFillUi(), step)
+    const rings = draw(b, [], uiWith(), step)
       .flat()
       .flatMap((op) => (op.op === "ring" ? [op] : []));
     expect(rings.length).toBeGreaterThan(0);
@@ -346,7 +354,7 @@ describe("a board of parts drawn over its squares", () => {
     const step = shown(
       phrase`${mark.this("outline", CELL, [{ x: 3, y: 0 }], "region")}`,
     );
-    const squares = draw(b, [], newFillUi(), step);
+    const squares = draw(b, [], uiWith(), step);
     const dashes = (s: number) =>
       squares[s].filter((op) => op.op === "polygon" && op.fill === COL_HINT_OUTLINE)
         .length;
@@ -370,7 +378,7 @@ describe("a board of parts drawn over its squares", () => {
     const step = shown(
       phrase`${mark.as("strike", NOTE, [{ x: 3, y: 0, n: 1 }], "pink")}`,
     );
-    const squares = draw(noted, [], newFillUi(), step);
+    const squares = draw(noted, [], uiWith(), step);
     const pinks = (s: number) =>
       squares[s].filter(
         (op) => op.op === "circle" && op.fillRgb === rgbLabel(FOUR_FILL_MARKS[0]),
@@ -390,7 +398,7 @@ describe("a board of parts drawn over its squares", () => {
   });
 
   it("offers upstream map.c's display preferences by their keys", () => {
-    const ui = newFillUi();
+    const ui = uiWith();
     const pref = (kw: string) => {
       const got = (game.prefs ?? []).find((q) => q.kw === kw);
       if (got === undefined) throw new Error(`no preference ${kw}`);
@@ -398,24 +406,24 @@ describe("a board of parts drawn over its squares", () => {
     };
     expect(pref("show-numbers").get(ui)).toBe(false);
     pref("show-numbers").set(ui, true as never);
-    expect(ui.partNumbers).toBe(true);
+    expect(partsUi.of(ui).partNumbers).toBe(true);
     const stipples = pref("stipple-style");
     expect(stipples.type === "choices" && stipples.choices).toEqual(["Small", "Large"]);
     expect(stipples.get(ui)).toBe(0);
     stipples.set(ui, 1 as never);
-    expect(ui.largeNotes).toBe(true);
+    expect(partsUi.of(ui).largeNotes).toBe(true);
   });
 
   it("numbers each region at its label point, in every square the number reaches, where the player shows them", () => {
     const b = board();
     const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
     const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
-    const texts = (ui = newFillUi()) =>
+    const texts = (ui = uiWith()) =>
       draw(b, [], ui).flatMap((ops, s) =>
         ops.flatMap((op) => (op.op === "text" ? [{ s, op }] : [])),
       );
     expect(texts()).toEqual([]);
-    const shown = texts({ ...newFillUi(), partNumbers: true });
+    const shown = texts(uiWith({ partNumbers: true }));
     for (let r = 0; r < 6; r++) {
       const at = shown.filter(({ op }) => op.text === String(r));
       expect(at.length, `region ${r}`).toBeGreaterThan(0);
@@ -440,7 +448,7 @@ describe("a board of parts drawn over its squares", () => {
   it("rings the region a step decides round its number, where the numbers show", () => {
     const b = board();
     const { step, r } = ringingStep(b);
-    const rings = draw(b, [], { ...newFillUi(), partNumbers: true }, step)
+    const rings = draw(b, [], uiWith({ partNumbers: true }), step)
       .flat()
       .flatMap((op) => (op.op === "ring" ? [op] : []));
     expect(rings.length).toBeGreaterThan(0);
@@ -463,16 +471,14 @@ describe("a board of parts drawn over its squares", () => {
     const b = board();
     const pencil = new Int32Array(6);
     pencil[3] = (1 << 1) | (1 << 3);
-    const radii = (ui = newFillUi()) =>
+    const radii = (ui = uiWith()) =>
       new Set(
         draw({ ...b, pencil }, [], ui)
           .flat()
           .flatMap((op) => (op.op === "circle" ? [op.r] : [])),
       );
     expect(radii()).toEqual(new Set([Math.floor(TS / 7)]));
-    expect(radii({ ...newFillUi(), largeNotes: true })).toEqual(
-      new Set([Math.floor(TS / 4)]),
-    );
+    expect(radii(uiWith({ largeNotes: true }))).toEqual(new Set([Math.floor(TS / 4)]));
   });
 
   it("repaints the squares a ring left when the step is gone", () => {
@@ -485,12 +491,12 @@ describe("a board of parts drawn over its squares", () => {
       const step = shown(
         phrase`${mark.this("ring", CELL, [{ x: r, y: 0 }], "region")}`,
       );
-      const ringed = draw(b, [], newFillUi(), step, ds).map((ops) =>
+      const ringed = draw(b, [], uiWith(), step, ds).map((ops) =>
         ops.some((op) => op.op === "ring"),
       );
       beyond += ringed.filter((rung, s) => rung && !holds(b, s, r)).length;
       // The squares the ring reached, and those whose part it decided.
-      const after = draw(b, [], newFillUi(), null, ds);
+      const after = draw(b, [], uiWith(), null, ds);
       expect(
         after.map((ops) => ops.length > 0),
         `region ${r}`,

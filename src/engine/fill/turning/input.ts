@@ -52,11 +52,11 @@ import {
   LOCKED,
   NO_WIRE,
   turnedOf,
-  turnedView,
   WIRE,
   wallsOf,
   wrapsOf,
 } from "./turning.ts";
+import { turnedView, turningUi } from "./ui.ts";
 
 /** The Source key, on the keypad as well as the keyboard, and J. */
 const KEY_SOURCE = "c".charCodeAt(0);
@@ -144,7 +144,7 @@ export function turningInput<C, Draw extends FillDrawState>(
         const m = /^O(\d+),(\d+);C(\d+)$/.exec(encoded);
         if (!m) return;
         const [x, y, source] = m.slice(1).map(Number);
-        ui.turns = { ...turnedView(ui), origin: { x, y }, source };
+        turningUi.of(ui).view = { ...turnedView(ui), origin: { x, y }, source };
       },
     },
     gesture: (b, ui, ds, move) => gestureOf(cx, { b, ui, ds }, move),
@@ -432,8 +432,9 @@ function placeSource<C>(
   p: Point,
   button: number,
 ): UiUpdate | null {
+  const slot = turningUi.of(ui);
   if (isCancelKey(button) && !isEraseKey(button)) {
-    ui.placingSource = false;
+    slot.placingSource = false;
     return UI_UPDATE;
   }
   if (isMouseDown(button)) {
@@ -448,8 +449,8 @@ function placeSource<C>(
       return UI_UPDATE;
     }
   } else return null;
-  ui.turns = { ...turnedView(ui), source: index(b, ui.cursor) };
-  ui.placingSource = false;
+  slot.view = { ...slot.view, source: index(b, ui.cursor) };
+  slot.placingSource = false;
   return UI_UPDATE;
 }
 
@@ -462,17 +463,18 @@ function scrollDrag<C>(
   p: Point,
   button: number,
 ): UiUpdate | null {
-  const from = ui.scroll;
-  if (from === undefined || from === null) return null;
+  const slot = turningUi.of(ui);
+  const from = slot.scroll;
+  if (from === null) return null;
   const ts = ds.tileSize;
   const wrap = (v: number, n: number) => ((v % n) + n) % n;
   const x = wrap(from.origin.x - Math.round((p.x - from.at.x) / ts), b.w);
   const y = wrap(from.origin.y - Math.round((p.y - from.at.y) / ts), b.h);
   const released = isMouseRelease(button);
-  if (released) ui.scroll = null;
-  const view = turnedView(ui);
+  if (released) slot.scroll = null;
+  const { view } = slot;
   if (x === view.origin.x && y === view.origin.y) return released ? UI_UPDATE : null;
-  ui.turns = { ...view, origin: { x, y } };
+  slot.view = { ...view, origin: { x, y } };
   return UI_UPDATE;
 }
 
@@ -514,7 +516,7 @@ function moveView<C>(
     const o = offset(s % b.w, Math.floor(s / b.w), dir, b.w, b.h);
     view = { ...view, source: index(b, o) };
   }
-  ui.turns = view;
+  turningUi.of(ui).view = view;
   return UI_UPDATE;
 }
 
@@ -529,6 +531,7 @@ function interpreted<C, Draw extends FillDrawState>(
   const button = stripModifiers(rawButton);
   const wraps = scrolls(cx.module, b);
   const selecting = button === CURSOR_SELECT || button === CURSOR_SELECT2;
+  const slot = turningUi.of(ui);
 
   if (button === PENCIL_MODE_BUTTON) {
     ui.pencilMode = !ui.pencilMode;
@@ -536,18 +539,18 @@ function interpreted<C, Draw extends FillDrawState>(
     return UI_UPDATE;
   }
   if (isKey(button, KEY_SOURCE)) {
-    ui.placingSource = !ui.placingSource;
+    slot.placingSource = !slot.placingSource;
     ui.pin = null;
     return UI_UPDATE;
   }
-  if (ui.placingSource) {
+  if (slot.placingSource) {
     const placed = placeSource(b, ui, ds, p, button);
     if (placed !== null) return placed;
   }
-  if (ui.scroll && (isMouseDrag(button) || isMouseRelease(button)))
+  if (slot.scroll && (isMouseDrag(button) || isMouseRelease(button)))
     return scrollDrag(b, ui, ds, p, button);
   if (wraps && isMouseDown(button) && pressed(b, ui, ds, p) === null) {
-    ui.scroll = { at: p, origin: turnedView(ui).origin };
+    slot.scroll = { at: p, origin: slot.view.origin };
     return UI_UPDATE;
   }
   if (ui.pencilMode && (button === LEFT_BUTTON || button === RIGHT_BUTTON || selecting))
@@ -586,7 +589,7 @@ function statusOf<C>(module: FillModule<C>, b: FillBoard<C>, ui: FillUi): string
     const wired = wires.reduce((n, t) => n + (t ? 1 : 0), 0);
     if (lit < wired) counter = `Active: ${lit}/${wired}`;
   }
-  return ui.placingSource
+  return turningUi.of(ui).placingSource
     ? `Tap a square to light the network from it. ${counter}`.trimEnd()
     : counter;
 }
@@ -638,5 +641,7 @@ function gestureOf<C, Draw extends FillDrawState>(
   } else {
     throw new Error(`turning: a hint never asks for ${JSON.stringify(move)}`);
   }
-  return ui.placingSource ? [key(KEY_SOURCE), ...out, key(KEY_SOURCE)] : out;
+  return turningUi.of(ui).placingSource
+    ? [key(KEY_SOURCE), ...out, key(KEY_SOURCE)]
+    : out;
 }

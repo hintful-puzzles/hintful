@@ -303,7 +303,7 @@ function shownHooks<C extends Clues<C> & object>(
   const numbersCounted =
     !opensCells(module.probed) &&
     (board.countsNumbers?.(numbered) ?? numberedAtCells(module, numbered));
-  const prefs = fillPrefs(module, module.play);
+  const prefs = [...(board.prefs ?? []), ...fillPrefs(module, module.play)];
   return {
     ...(prefs.length === 0 ? {} : { prefs }),
     ...referenceOf(module, along),
