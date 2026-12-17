@@ -20,6 +20,7 @@
 import type { HintStep } from "../contract/game.ts";
 import type { Sentence } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import type { FillMove } from "../fill/notes.ts";
 import type { CellMarks, DupReason } from "../solve/cell-marks.ts";
 import { STRIKE } from "../solve/describe-runtime.ts";
 import {
@@ -31,7 +32,6 @@ import {
 } from "../solve/ladder-runtime.ts";
 import type {
   CandidateHighlights,
-  CandidateMoveAdapter,
   CandidateReading,
   Mark,
   NoteEncoding,
@@ -57,14 +57,17 @@ export type PlanRung<Reason> =
  * A `places` leg places several values as one step, one move making them all
  * (a number written whole along its run), and is worded as one placement:
  * its words are its first mark's. */
-export type Leg<M, H, Reason> =
+export type Leg<Reason> =
   | { place: Mark; reason: Reason; reads?: readonly Point[] }
   | { places: readonly Mark[]; reason: Reason; reads?: readonly Point[] }
   | { strike: readonly Mark[]; reason: Reason }
-  | { step: HintStep<M, H, PlanRung<Reason>>; apply(): void };
+  | {
+      step: HintStep<FillMove, CandidateHighlights, PlanRung<Reason>>;
+      apply(): void;
+    };
 
 /** One firing: its legs in order, read and played as one journey. */
-export type Firing<M, H, Reason> = readonly Leg<M, H, Reason>[];
+export type Firing<Reason> = readonly Leg<Reason>[];
 
 /** What a rung is told each time it is asked. `F` is the plan's firing. */
 export interface RungContext<F = unknown> {
@@ -88,9 +91,9 @@ export interface RungContext<F = unknown> {
 }
 
 /** One rung of a plan's ladder: the firings of one kind it could take now. */
-export type CandidateRung<M, H, Reason> = (
-  ctx: RungContext<Firing<M, H, Reason>>,
-) => readonly Firing<M, H, Reason>[];
+export type CandidateRung<Reason> = (
+  ctx: RungContext<Firing<Reason>>,
+) => readonly Firing<Reason>[];
 
 /** A game's ladder, as a plan that deduces from the notes runs its
  * techniques: on fresh marks over the working grid, each blank cell's
@@ -134,16 +137,16 @@ export interface NotesLadder<S extends CellMarks = CellMarks> {
  * § "Placements lead when the deductions are placements"; Group's
  * associativity and identity).
  */
-export function techniqueRung<M, H, Reason, S extends CellMarks = CellMarks>(
+export function techniqueRung<Reason, S extends CellMarks = CellMarks>(
   on: NotesLadder<S>,
   id: string,
   legs: (
     f: LadderFiring,
     shown: ArrayLike<number>,
     written: ArrayLike<number>,
-  ) => Firing<M, H, Reason> | null,
+  ) => Firing<Reason> | null,
   { leads = false }: { leads?: boolean } = {},
-): CandidateRung<M, H, Reason> {
+): CandidateRung<Reason> {
   const entries = on.ladder.entries;
   const at = entries.findIndex((e) => e.id === id);
   if (at < 0) throw new Error(`no technique ${id} in the ladder`);
@@ -163,7 +166,7 @@ export function techniqueRung<M, H, Reason, S extends CellMarks = CellMarks>(
       else for (let n = 1; n <= on.enc.values; n++) if (notes & bit(n)) cands |= 1 << n;
       m.cands[i] = cands;
     }
-    const out: Firing<M, H, Reason>[] = [];
+    const out: Firing<Reason>[] = [];
     for (const f of techniqueFirings(on.ladder, id, m)) {
       const legged = legs(f, shown, written);
       if (legged && (!waits || continues(legged))) out.push(legged);
@@ -196,7 +199,7 @@ export function strikesOf(f: LadderFiring, w: number): Mark[] {
  * The walk treats them as premise: the frontier continues from them, and under
  * the implicit reading their notes go on the board first. They ride on the
  * step's highlights (`CandidateHighlights.reads`) as data; nothing draws them. */
-export type StepWords<H> = Omit<H, "targets" | "marks" | "area" | "hatch"> & {
+export type StepWords = {
   words: Sentence;
   reads?: readonly Point[];
 };
@@ -204,29 +207,22 @@ export type StepWords<H> = Omit<H, "targets" | "marks" | "area" | "hatch"> & {
 /** What a strike says and shades: its {@link Premise}, which the walk finishes
  * with the move the step makes (the plan's `conclude`), so a strike's ending is
  * never the game's to write. */
-export type StrikeWords<H> = Omit<StepWords<H>, "words"> & Premise;
+export type StrikeWords = Omit<StepWords, "words"> & Premise;
 
 /** A candidate-elimination game's plan, as {@link runCandidatePlan} walks it.
  * The hooks are properties rather than methods so a game's handler is checked
  * against them strictly: a reason union without {@link DupReason} fails to
  * type-check rather than narrating a strike it cannot name. */
-export interface CandidatePlan<
-  M,
-  H extends CandidateHighlights,
-  Reason,
-  Reg extends CellRegion,
-> {
+export interface CandidatePlan<Reason, Reg extends CellRegion> {
   /** The board's row stride; its height is read off `grid`. */
   w: number;
   /** The steps the plan pushes to. */
-  steps: HintStep<M, H, PlanRung<Reason>>[];
+  steps: HintStep<FillMove, CandidateHighlights, PlanRung<Reason>>[];
   /** The working board, advanced as the plan is built: 0 = empty. */
   grid: Uint8Array | Int8Array;
   /** The working notes, in `enc`'s encoding. */
   pencil: Int32Array;
   enc?: NoteEncoding;
-  /** The game's move dialect, when it is not the Latin family's. */
-  moves?: CandidateMoveAdapter<M>;
   /** The auto-pencil preference: a placement's cull is silent rather than taught. */
   autoClean: boolean;
   /** A strike that leaves an empty cell one value places it, unsaid, as the
@@ -279,13 +275,13 @@ export interface CandidatePlan<
     m: Mark,
     reason: Reason,
     continues: boolean,
-  ) => StepWords<H> & { rung?: PlanRung<Reason> };
+  ) => StepWords & { rung?: PlanRung<Reason> };
   /** A strike's words, including a placement's cull (a {@link DupReason}). */
   strikeWords: (
     marks: readonly Mark[],
     reason: Reason | DupReason,
     continues: boolean,
-  ) => StrikeWords<H>;
+  ) => StrikeWords;
   /** How a strike's sentence ends, by the move its step makes. Under the
    * implicit reading a strike from one cell with no notes is not a strike at
    * all: its step writes the values left, or places the one left. */
@@ -300,7 +296,7 @@ export interface CandidatePlan<
     note: (cell: Point, values: number[], every: boolean) => Sentence;
   };
   /** The game's rungs, tried after the singles, in the note-free opening too. */
-  rungs?: readonly CandidateRung<M, H, Reason>[];
+  rungs?: readonly CandidateRung<Reason>[];
   /** Whether a single the notes show, naked or hidden, is one the plan places:
    * the empty square of a board whose lines hold it more than once is the
    * game's own techniques' to place. Default: all of them. */
@@ -314,11 +310,8 @@ export interface CandidatePlan<
  * rungs; which firing is taken is the `HintFrontier`'s choice, so a plan continues from its latest
  * steps where it can and otherwise follows the ladder.
  */
-export function runCandidatePlan<
-  M,
-  H extends CandidateHighlights,
-  Reason,
-  Reg extends CellRegion,
->(plan: CandidatePlan<M, H, Reason, Reg>): void {
+export function runCandidatePlan<Reason, Reg extends CellRegion>(
+  plan: CandidatePlan<Reason, Reg>,
+): void {
   new CandidateWalk(plan).run();
 }

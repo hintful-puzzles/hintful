@@ -11,6 +11,7 @@ import * as squaring from "../../generated/engine/testing/fixtures/squaring/squa
 import { HINT_STRIKE } from "../color/palette.ts";
 import type { HintStep } from "../contract/game.ts";
 import type { CandidateMove, CandidateReading } from "../hint/candidate-hint.ts";
+import { isCandidateMove } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
@@ -18,7 +19,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
-import { type FillMove, isCandidateMove } from "./notes.ts";
+import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 

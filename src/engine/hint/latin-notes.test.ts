@@ -38,7 +38,7 @@ describe("a Latin ladder run on the notes", () => {
   });
   const context = (
     shown: ArrayLike<number>,
-  ): RungContext<Firing<never, never, LatinStrikeReason>> => ({
+  ): RungContext<Firing<LatinStrikeReason>> => ({
     nothingEarlier: true,
     populated: true,
     shown,
@@ -54,7 +54,7 @@ describe("a Latin ladder run on the notes", () => {
     shown[0] = 0b110;
     shown[1] = 0b1100;
     shown[5] = 0b1010;
-    const rungs = latinStrikeRungs<never, never, never>(notesLadder(grid), 4);
+    const rungs = latinStrikeRungs<never>(notesLadder(grid), 4);
     // The single is the walk's, so the wing is the only rung.
     expect(rungs).toHaveLength(1);
     expect(rungs[0](context(shown))).toEqual([

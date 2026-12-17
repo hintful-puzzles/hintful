@@ -16,6 +16,7 @@ import { type HintStep, UI_UPDATE } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point } from "../contract/types.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
+import { isCandidateMove } from "../hint/candidate-hint.ts";
 import {
   CURSOR_LEFT,
   CURSOR_RIGHT,
@@ -32,7 +33,7 @@ import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.t
 import { type FillBoard, spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
-import { type FillMove, isCandidateMove } from "./notes.ts";
+import type { FillMove } from "./notes.ts";
 import { solveBoard } from "./solving.ts";
 import { marginPlaceAt, marginPoint } from "./value-margin.ts";
 

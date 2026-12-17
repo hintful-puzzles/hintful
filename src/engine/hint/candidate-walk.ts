@@ -18,6 +18,7 @@ import {
   so,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import type { FillMove } from "../fill/notes.ts";
 import type { DupReason } from "../solve/cell-marks.ts";
 import { CellMarks } from "../solve/cell-marks.ts";
 import { describedSpace, PLACE, STRIKE } from "../solve/describe-runtime.ts";
@@ -30,7 +31,6 @@ import {
 import type { Firing as LadderFiring } from "../solve/ladder-runtime.ts";
 import { stepBudget } from "../solve/step-budget.ts";
 import {
-  addMove,
   type CandidateHighlights,
   emitObviousCleanStep,
   evidenceOf,
@@ -42,6 +42,7 @@ import {
   obviousCandidateMarks,
   type PlanJudging,
   type PlanSetUp,
+  placeAllMove,
   populateThenClean,
   type Reach,
   regionDuplicateMarks,
@@ -66,8 +67,8 @@ function rungOf<Reason>(reason: Reason | DupReason): PlanRung<Reason> {
 }
 
 /** A step the walk has built, and how to play it on the working board. */
-interface Built<M, H, Rung extends string = string> {
-  step: HintStep<M, H, Rung>;
+interface Built<Rung extends string = string> {
+  step: HintStep<FillMove, CandidateHighlights, Rung>;
   apply(): void;
 }
 
@@ -79,20 +80,7 @@ interface Folded {
 }
 
 /** A strike's words inside the walk, with the rung of the reason they narrate. */
-type RungStrikeWords<H, Reason> = StrikeWords<H> & { rung: PlanRung<Reason> };
-
-/** The default dialect's placement and strike moves (Towers, Unequal, Keen, Solo). */
-const latinMoves = {
-  place: (x: number, y: number, n: number, autoElim: boolean) => ({
-    type: "set",
-    x,
-    y,
-    n,
-    pencil: false,
-    autoElim,
-  }),
-  strike: (marks: Mark[]) => ({ type: "pencilStrike", marks }),
-};
+type RungStrikeWords<Reason> = StrikeWords & { rung: PlanRung<Reason> };
 
 /** The cells a reason says its deduction reads beyond what its words outline
  * (a Rome reach reads its group's border); none when it says nothing. */
@@ -153,15 +141,8 @@ function placesAt(facts: readonly number[], c: number): boolean {
   return false;
 }
 
-export class CandidateWalk<
-  M,
-  H extends CandidateHighlights,
-  Reason,
-  Reg extends CellRegion,
-> {
+export class CandidateWalk<Reason, Reg extends CellRegion> {
   private readonly bit: (n: number) => number;
-  private readonly place: (x: number, y: number, n: number, autoElim: boolean) => M;
-  private readonly strike: (marks: Mark[]) => M;
   private readonly setUp: PlanSetUp;
   private readonly implicit: boolean;
   /** Whether the walk judges a move: its steps are quoted one at a time,
@@ -172,35 +153,26 @@ export class CandidateWalk<
    * every turn of the walk. */
   private shown: Int32Array;
   /** The singles, then the game's rungs. */
-  private readonly ladder: CandidateRung<M, H, Reason>[];
+  private readonly ladder: CandidateRung<Reason>[];
   /** The rung of the ladder each firing offered came from. */
-  private readonly fromRung = new WeakMap<Firing<M, H, Reason>, number>();
+  private readonly fromRung = new WeakMap<Firing<Reason>, number>();
   /** The firing the walk took last, `null` while a setup step is taken. */
-  private lastTaken: Firing<M, H, Reason> | null = null;
+  private lastTaken: Firing<Reason> | null = null;
   /** Whether a rung is asked on a replay's marks, the notes set up. */
   private replaying = false;
   /** Each firing's steps, built once whether the frontier or the take asks. */
-  private readonly built = new WeakMap<
-    Firing<M, H, Reason>,
-    Built<M, H, PlanRung<Reason>>[]
-  >();
+  private readonly built = new WeakMap<Firing<Reason>, Built<PlanRung<Reason>>[]>();
 
-  constructor(private readonly plan: CandidatePlan<M, H, Reason, Reg>) {
+  constructor(private readonly plan: CandidatePlan<Reason, Reg>) {
     const { w, grid, pencil, steps, enc } = plan;
     this.bit = enc?.bit ?? ((n: number): number => 1 << n);
-    const dialect = plan.moves;
-    this.place = (dialect?.place ?? latinMoves.place) as typeof this.place;
-    this.strike = (dialect?.strike ?? latinMoves.strike) as typeof this.strike;
     this.implicit = plan.reading === "implicit";
     this.judging = plan.judging !== undefined;
     const reach = plan.reach ?? regionReach(w, plan.regionsOf);
     this.reach = reach;
     const notes = plan.notes;
     const clean = (): boolean =>
-      emitObviousCleanStep(steps, { grid, pencil, w }, reach, notes.cleanObvious, {
-        enc,
-        adapter: dialect,
-      });
+      emitObviousCleanStep(steps, { grid, pencil, w }, reach, notes.cleanObvious, enc);
     if (this.implicit) {
       // Nothing to pencil in, but a note the player left stale is still on
       // the board, and every strike and hidden single after the opening
@@ -217,17 +189,17 @@ export class CandidateWalk<
         },
       };
     } else {
-      const pop = lazyPopulate<M, H>(
+      const pop = lazyPopulate(
         { grid, pencil },
         { grid, pencil, w },
         steps,
         notes.populate,
-        { enc, adapter: dialect },
+        enc,
       );
       this.setUp = populateThenClean(pop, clean);
     }
     this.shown = this.view();
-    const singles: CandidateRung<M, H, Reason> = () => this.singles();
+    const singles: CandidateRung<Reason> = () => this.singles();
     this.ladder = [singles, ...(plan.rungs ?? [])];
   }
 
@@ -251,8 +223,8 @@ export class CandidateWalk<
   private firings(
     frontier: HintFrontier,
     aiming: boolean,
-  ): (readonly Firing<M, H, Reason>[])[] {
-    const lists: (readonly Firing<M, H, Reason>[])[] = [];
+  ): (readonly Firing<Reason>[])[] {
+    const lists: (readonly Firing<Reason>[])[] = [];
     let nothingEarlier = true;
     this.shown = this.view();
     for (const [r, rung] of this.ladder.entries()) {
@@ -277,7 +249,7 @@ export class CandidateWalk<
   /** Of the firings offered, the one that makes most of the judged move's
    * facts, the earliest rung's on a tie; `null` where none makes any. */
   private aimed(frontier: HintFrontier, aim: Judging): FrontierCandidate | null {
-    let best: Firing<M, H, Reason> | null = null;
+    let best: Firing<Reason> | null = null;
     let most = 0;
     for (const list of this.firings(frontier, true))
       for (const f of list) {
@@ -365,7 +337,7 @@ export class CandidateWalk<
   private traceInto(judging: Judging): {
     graph: FactGraph;
     take(
-      f: Firing<M, H, Reason> | null,
+      f: Firing<Reason> | null,
       was: ArrayLike<number>,
       counted: CellMarks,
       now: CellMarks,
@@ -536,7 +508,7 @@ export class CandidateWalk<
 
   /** A firing's facts, as a judge reads them: each leg's placement or
    * strikes. A game's own step makes no fact a judge reads. */
-  private factsOf(f: Firing<M, H, Reason>): number[] {
+  private factsOf(f: Firing<Reason>): number[] {
     const w = this.plan.w;
     const facts: number[] = [];
     for (const leg of f) {
@@ -554,7 +526,7 @@ export class CandidateWalk<
   /** The singles the board shows. Under the populate reading that is the notes
    * alone, so the note-free opening places none of the cells a populate would
    * go on to pencil in. */
-  private singles(): Firing<M, H, Reason>[] {
+  private singles(): Firing<Reason>[] {
     const { plan } = this;
     if (plan.places === false) return [];
     const notes = this.implicit ? this.shown : plan.pencil;
@@ -617,7 +589,7 @@ export class CandidateWalk<
    * into the single it completes, and `plan-continuity.ts` counts the single
    * available before it was.
    */
-  private single(m: Mark, why: SingleWhy<WholeRegion<Reg>>): Firing<M, H, Reason> {
+  private single(m: Mark, why: SingleWhy<WholeRegion<Reg>>): Firing<Reason> {
     const f = this.placing(m, this.plan.singleReason(m.n, why));
     const { grid, pencil, w } = this.plan;
     const i = m.y * w + m.x;
@@ -650,13 +622,18 @@ export class CandidateWalk<
     }
   }
 
-  private placing(m: Mark, reason: Reason): Firing<M, H, Reason> {
+  private placing(m: Mark, reason: Reason): Firing<Reason> {
     return [{ place: m, reason }];
   }
 
   // --- building and taking a firing ----------------------------------------
 
-  private candidate(f: Firing<M, H, Reason>): FrontierCandidate {
+  /** The move typing `n` at `(x, y)`. */
+  private place(x: number, y: number, n: number): FillMove {
+    return { type: "set", x, y, n, pencil: false, autoElim: this.plan.autoClean };
+  }
+
+  private candidate(f: Firing<Reason>): FrontierCandidate {
     let reads: Point[] | null = null;
     return { reads: () => (reads ??= this.premise(f)), take: () => this.take(f) };
   }
@@ -664,7 +641,7 @@ export class CandidateWalk<
   /** What a firing rests on: every step's outlined evidence, the line it names
    * (hatched, but reasoned over all the same), the cells whose candidates it
    * reads and the cells it acts on. */
-  private premise(f: Firing<M, H, Reason>): Point[] {
+  private premise(f: Firing<Reason>): Point[] {
     return this.stepsOf(f).flatMap(({ step }) => {
       const h = step.highlights;
       return h ? [...h.area, ...(h.hatch ?? []), ...(h.reads ?? []), ...h.targets] : [];
@@ -674,7 +651,7 @@ export class CandidateWalk<
   /** A firing's steps: a step per leg, and under the implicit reading the note
    * legs its premise needs, with a strike from a note-less cell folded into its
    * conclusion ({@link implicitSteps}). */
-  private stepsOf(f: Firing<M, H, Reason>): Built<M, H, PlanRung<Reason>>[] {
+  private stepsOf(f: Firing<Reason>): Built<PlanRung<Reason>>[] {
     let built = this.built.get(f);
     if (!built) {
       built = this.implicit
@@ -690,17 +667,14 @@ export class CandidateWalk<
     marks: readonly Mark[],
     reason: Reason | DupReason,
     continues: boolean,
-  ): RungStrikeWords<H, Reason> {
+  ): RungStrikeWords<Reason> {
     const words = this.plan.strikeWords(marks, reason, continues && !this.judging);
     const more = reasonReads(reason);
     const reads = more.length > 0 ? [...(words.reads ?? []), ...more] : words.reads;
     return { ...words, ...(reads ? { reads } : {}), rung: rungOf<Reason>(reason) };
   }
 
-  private builtLeg(
-    leg: Leg<M, H, Reason>,
-    continues: boolean,
-  ): Built<M, H, PlanRung<Reason>> {
+  private builtLeg(leg: Leg<Reason>, continues: boolean): Built<PlanRung<Reason>> {
     if ("step" in leg)
       return {
         step: leg.step,
@@ -725,7 +699,7 @@ export class CandidateWalk<
     ];
     return {
       step: {
-        move: this.place(x, y, n, this.plan.autoClean),
+        move: this.place(x, y, n),
         rung: rung ?? rungOf<Reason>(leg.reason),
         explanation: words.text,
         words,
@@ -735,7 +709,7 @@ export class CandidateWalk<
           ...(reads.length > 0 ? { reads } : {}),
           targets: [{ x, y }],
           marks: [],
-        } as unknown as H,
+        },
       },
       apply: () => this.placeOnBoard(leg.place),
     };
@@ -749,15 +723,10 @@ export class CandidateWalk<
    * leave the walk's notes ahead of theirs.
    */
   private placedAll(
-    leg: Extract<Leg<M, H, Reason>, { places: readonly Mark[] }>,
+    leg: Extract<Leg<Reason>, { places: readonly Mark[] }>,
     continues: boolean,
-  ): Built<M, H, PlanRung<Reason>> {
+  ): Built<PlanRung<Reason>> {
     const { plan } = this;
-    const placeAll = plan.moves?.placeAll;
-    if (placeAll === undefined)
-      throw new Error(
-        `${plan.label}: a step placing values at once, and no move for it`,
-      );
     const [first] = leg.places;
     if (first === undefined) throw new Error(`${plan.label}: a step placing nothing`);
     if (leg.places.some(({ x, y, n }) => this.reach(y * plan.w + x, n).length > 0))
@@ -774,7 +743,7 @@ export class CandidateWalk<
     ];
     return {
       step: {
-        move: placeAll(leg.places),
+        move: placeAllMove(leg.places, plan.w),
         rung: rung ?? rungOf<Reason>(leg.reason),
         explanation: words.text,
         words,
@@ -784,7 +753,7 @@ export class CandidateWalk<
           ...(reads.length > 0 ? { reads } : {}),
           targets: leg.places.map(({ x, y }) => ({ x, y })),
           marks: [],
-        } as unknown as H,
+        },
       },
       apply: () => {
         for (const m of leg.places) this.placeOnBoard(m);
@@ -815,18 +784,10 @@ export class CandidateWalk<
    * strike over several cells reaches, still gets its note leg, since it is read
    * before the fold could write it.
    */
-  private implicitSteps(f: Firing<M, H, Reason>): Built<M, H, PlanRung<Reason>>[] {
+  private implicitSteps(f: Firing<Reason>): Built<PlanRung<Reason>>[] {
     const { grid, pencil, w } = this.plan;
     const h = grid.length / w;
-    /** Each cell a leg places in, and the first leg to. */
-    const placedAt = new Map<number, number>();
-    f.forEach((leg, k) => {
-      const marks = "place" in leg ? [leg.place] : "places" in leg ? leg.places : [];
-      for (const m of marks) {
-        const i = m.y * w + m.x;
-        if (!placedAt.has(i)) placedAt.set(i, k);
-      }
-    });
+    const placedAt = this.firstPlacements(f);
     /** The index of `p` when it is a blank cell with no notes, whose candidates
      * are what leg `k`'s premise would have to show: not yet placed in by then. */
     const bare = (p: Point, k: number): number | null => {
@@ -843,9 +804,9 @@ export class CandidateWalk<
       const i = bare(p, k);
       if (i !== null && !folded.has(i) && !into.includes(i)) into.push(i);
     };
-    const own: Built<M, H, PlanRung<Reason>>[] = [];
+    const own: Built<PlanRung<Reason>>[] = [];
     f.forEach((leg, k) => {
-      let built: Built<M, H, PlanRung<Reason>>;
+      let built: Built<PlanRung<Reason>>;
       if ("strike" in leg) {
         // A fold earlier in this firing may already have settled a cell this
         // leg strikes from.
@@ -868,6 +829,19 @@ export class CandidateWalk<
     });
     const cells = [...read, ...struck.filter((i) => !read.includes(i))];
     return [...cells.map((i) => this.noteLeg(i)), ...own];
+  }
+
+  /** Each cell a leg of `f` places in, and the first leg to. */
+  private firstPlacements(f: Firing<Reason>): Map<number, number> {
+    const placedAt = new Map<number, number>();
+    f.forEach((leg, k) => {
+      const marks = "place" in leg ? [leg.place] : "places" in leg ? leg.places : [];
+      for (const m of marks) {
+        const i = m.y * this.plan.w + m.x;
+        if (!placedAt.has(i)) placedAt.set(i, k);
+      }
+    });
+    return placedAt;
   }
 
   /** Whether a fold earlier in the firing has already dealt with `m`: its cell
@@ -901,9 +875,9 @@ export class CandidateWalk<
   private fold(
     i: number,
     marks: readonly Mark[],
-    words: RungStrikeWords<H, Reason>,
+    words: RungStrikeWords<Reason>,
     folded: Map<number, Folded>,
-  ): Built<M, H, PlanRung<Reason>> {
+  ): Built<PlanRung<Reason>> {
     const { plan } = this;
     const x = i % plan.w;
     const y = (i / plan.w) | 0;
@@ -925,13 +899,12 @@ export class CandidateWalk<
         move,
         ...(long === undefined ? {} : { long }),
       });
-    const highlightsOf = (said: Sentence): H =>
-      ({
-        ...rest,
-        ...evidenceOf(said),
-        targets: [{ x, y }],
-        marks: [],
-      }) as unknown as H;
+    const highlightsOf = (said: Sentence): CandidateHighlights => ({
+      ...rest,
+      ...evidenceOf(said),
+      targets: [{ x, y }],
+      marks: [],
+    });
     // Unreachable while the techniques are sound: a strike never takes the
     // solution's value, and a cell's implied notes always hold it.
     if (left.length === 0)
@@ -942,7 +915,7 @@ export class CandidateWalk<
       const said = concluded(phrase`${here} ${plan.conclude.place(n)}`);
       return {
         step: {
-          move: this.place(x, y, n, plan.autoClean),
+          move: this.place(x, y, n),
           rung,
           explanation: said.text,
           words: said,
@@ -955,10 +928,7 @@ export class CandidateWalk<
     const said = concluded(phrase`${here} ${plan.conclude.keep(left)}`);
     return {
       step: {
-        move: addMove(
-          left.map((n) => ({ x, y, n })),
-          plan.moves,
-        ),
+        move: { type: "pencilAdd", marks: left.map((n) => ({ x, y, n })) },
         rung,
         explanation: said.text,
         words: said,
@@ -986,7 +956,7 @@ export class CandidateWalk<
     return values;
   }
 
-  private noteLeg(i: number): Built<M, H, PlanRung<Reason>> {
+  private noteLeg(i: number): Built<PlanRung<Reason>> {
     const { plan } = this;
     const x = i % plan.w;
     const y = (i / plan.w) | 0;
@@ -999,11 +969,11 @@ export class CandidateWalk<
     const words = plan.notes.note({ x, y }, values, bits === this.fillAll(i));
     return {
       step: {
-        move: addMove(marks, plan.moves),
+        move: { type: "pencilAdd", marks },
         rung: "note",
         explanation: words.text,
         words,
-        highlights: { area: [], targets: [{ x, y }], marks: [] } as unknown as H,
+        highlights: { area: [], targets: [{ x, y }], marks: [] },
       },
       apply: () => {
         plan.pencil[i] = bits;
@@ -1014,8 +984,8 @@ export class CandidateWalk<
   /** A strike's step, played by clearing its marks. */
   private struck(
     marks: readonly Mark[],
-    words: RungStrikeWords<H, Reason>,
-  ): Built<M, H, PlanRung<Reason>> {
+    words: RungStrikeWords<Reason>,
+  ): Built<PlanRung<Reason>> {
     return {
       step: this.strikeStep(marks, words),
       apply: () => this.clear(marks),
@@ -1026,8 +996,8 @@ export class CandidateWalk<
    * values it crosses out. */
   private strikeStep(
     struck: readonly Mark[],
-    words: RungStrikeWords<H, Reason>,
-  ): HintStep<M, H, PlanRung<Reason>> {
+    words: RungStrikeWords<Reason>,
+  ): HintStep<FillMove, CandidateHighlights, PlanRung<Reason>> {
     const marks = [...struck];
     const { premise, where, struck: noun, pressed, long, rung, ...rest } = words;
     // The ending names the notes it strikes, and re-renders from them when a
@@ -1044,7 +1014,7 @@ export class CandidateWalk<
       ...(long === undefined ? {} : { long }),
     });
     return {
-      move: this.strike(marks),
+      move: { type: "pencilStrike", marks },
       rung,
       explanation: said.text,
       words: said,
@@ -1053,13 +1023,13 @@ export class CandidateWalk<
         ...evidenceOf(said),
         targets: cellsOf(marks),
         marks,
-      } as unknown as H,
+      },
     };
   }
 
   /** Push a firing's steps, the later legs continuing the first, and play each
    * on the working board. */
-  private take(f: Firing<M, H, Reason>): void {
+  private take(f: Firing<Reason>): void {
     this.lastTaken = f;
     this.stepsOf(f).forEach(({ step, apply }, i) => {
       if (i > 0) step.continuesPrevious = true;

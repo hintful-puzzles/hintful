@@ -20,6 +20,7 @@ import {
   type CandidateMove,
   candidateGesture,
   DEFAULT_CANDIDATE_READING,
+  isCandidateMove,
 } from "../hint/candidate-hint.ts";
 import { click, key, type PointerAction } from "../input/hint-gesture.ts";
 import { clearKey } from "../input/key-labels.ts";
@@ -65,7 +66,7 @@ import type { Edit } from "./edit.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "./features.ts";
 import type { FillParams } from "./game-id.ts";
 import { BALL_GLYPH, boardGlyphs, emptyOf, glyphsOf, waysOf } from "./glyphs.ts";
-import { type FillMove, isCandidateMove, markAll, type SetCellsMove } from "./notes.ts";
+import { type FillMove, markAll, type SetCellsMove } from "./notes.ts";
 import {
   dividerPress,
   markingDone,
@@ -678,7 +679,7 @@ function gestureOf<C extends Clues<C>, D extends { readonly tileSize: number }>(
   if (isCandidateMove(move))
     return [
       ...lead,
-      ...candidateGesture(move, ui, pointAt, keyCode, undefined, markAll(module, b)),
+      ...candidateGesture(move, ui, pointAt, keyCode, markAll(module, b)),
     ];
   // A hint marks no clue done.
   if ("type" in move) throw new Error(`no gesture for ${JSON.stringify(move)}`);

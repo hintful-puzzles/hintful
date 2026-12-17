@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { HintStep } from "../contract/game.ts";
 import { CELL, mark, Narration, phrase, unshaped } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import type { FillMove } from "../fill/notes.ts";
 import type { DupReason } from "../solve/cell-marks.ts";
 import { rowColRegions } from "../testing/row-col-regions.ts";
 import type { CandidateHighlights } from "./candidate-hint.ts";
@@ -15,11 +16,10 @@ import { type Conclusions, narrateLatinReason } from "./hint-text.ts";
 import { type RowColRegion, type SingleReason, singleReasonOf } from "./latin-hint.ts";
 
 type Reason = { kind: string; near?: Point } | DupReason;
-type Move = { type: string; [k: string]: unknown };
-type Step = HintStep<Move, CandidateHighlights>;
-type Plan = CandidatePlan<Move, CandidateHighlights, Reason, RowColRegion>;
+type Step = HintStep<FillMove, CandidateHighlights>;
+type Plan = CandidatePlan<Reason, RowColRegion>;
 type Board = Pick<Plan, "w" | "grid" | "pencil" | "steps">;
-type Legs = Firing<Move, CandidateHighlights, Reason>;
+type Legs = Firing<Reason>;
 
 /** Bitmask of candidates `ns` (bit `1 << n`). */
 const bits = (...ns: number[]): number => ns.reduce((m, n) => m | (1 << n), 0);
@@ -111,7 +111,7 @@ const hooks = (
 /** Walk a plan under the reading `over` names, the populate reading unless it
  * names one. `over` supplies the board and whatever else the case needs. */
 function walk(over: Partial<Plan> & Board): void {
-  runCandidatePlan<Move, CandidateHighlights, Reason, RowColRegion>({
+  runCandidatePlan<Reason, RowColRegion>({
     ...hooks(over.w),
     ...over,
   });
@@ -437,7 +437,9 @@ describe("runCandidatePlan", () => {
     it("places a cell its regions have narrowed to one with no notes at all", () => {
       const steps = implicitWalk(Uint8Array.from([0, 2, 3, 0, 0, 0, 0, 0, 0]), []);
       expect(steps[0].explanation).toBe("regionsFull 0,0");
-      expect(steps.some((s) => s.move.type === "pencilAll")).toBe(false);
+      expect(steps.some((s) => "type" in s.move && s.move.type === "pencilAll")).toBe(
+        false,
+      );
     });
 
     it("continues into the single a placement completes, reading its placed premise", () => {
@@ -508,8 +510,8 @@ describe("a row/column square's hidden single", () => {
     // walk reads the stripes off it.
     const pencil = new Int32Array(9).fill(bits(2, 3));
     pencil[0] = bits(1, 2);
-    const steps: HintStep<Move, CandidateHighlights, PlanRung<LatinReason>>[] = [];
-    runCandidatePlan<Move, CandidateHighlights, LatinReason, RowColRegion>({
+    const steps: HintStep<FillMove, CandidateHighlights, PlanRung<LatinReason>>[] = [];
+    runCandidatePlan<LatinReason, RowColRegion>({
       w: 3,
       steps,
       grid: new Uint8Array(9),

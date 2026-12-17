@@ -11,8 +11,6 @@ import {
   adaptiveMarkAll,
   anyEmptyLacksNotes,
   type CandidateMove,
-  type CandidateMoveAdapter,
-  type Mark,
   type NoteEncoding,
   obviousCandidateMarks,
   type Reach,
@@ -54,39 +52,6 @@ export type FillMove =
   | DoneMove
   | DividerMove
   | ReorderMove;
-
-/** Whether `move` is one of the note-taking cell's. */
-export const isCandidateMove = (move: FillMove): move is CandidateMove =>
-  "type" in move &&
-  move.type !== "done" &&
-  move.type !== "setCells" &&
-  move.type !== "divider" &&
-  move.type !== "reorder";
-
-/** A fill board's moves as the walk reads and makes them, on a board `w`
- * cells wide: its note-taking cell's are the canonical shapes, and an edit
- * that only places values is several placed at once, as a number of the
- * list written whole is (`along.ts`). Any other edit (Clear, or Solve
- * writing notes) is none of them. */
-export function fillCandidateMoves(w: number): CandidateMoveAdapter<FillMove> {
-  return {
-    read: (m) => (isCandidateMove(m) ? m : null),
-    strike: (marks) => ({ type: "pencilStrike", marks }),
-    placeAll: (marks): Edit => ({
-      set: marks.flatMap(({ x, y, n }) => [y * w + x, n]),
-    }),
-    readAll: (m) => {
-      if ("type" in m || m.mark !== undefined || m.notes !== undefined) return null;
-      const set = m.set ?? [];
-      const marks: Mark[] = [];
-      for (let i = 0; i < set.length; i += 2) {
-        if (set[i + 1] === 0) return null;
-        marks.push({ x: set[i] % w, y: Math.floor(set[i] / w), n: set[i + 1] });
-      }
-      return marks.length === 0 ? null : marks;
-    },
-  };
-}
 
 /** Whether `move` has a typed selection's shape, as a save holds it. */
 function isSetCells(move: unknown): move is SetCellsMove {
@@ -362,15 +327,13 @@ export function markAll<C>(
 ): CandidateMove | null {
   const notes = board.pencil;
   if (notes === null) return null;
-  return adaptiveMarkAll<CandidateMove, Mark>(
-    anyEmptyLacksNotes(board.values, notes),
-    () =>
-      obviousCandidateMarks(
-        board.values,
-        notes,
-        board.w,
-        reachOf(module, board),
-        encodingOf(module, board),
-      ),
+  return adaptiveMarkAll(anyEmptyLacksNotes(board.values, notes), () =>
+    obviousCandidateMarks(
+      board.values,
+      notes,
+      board.w,
+      reachOf(module, board),
+      encodingOf(module, board),
+    ),
   );
 }

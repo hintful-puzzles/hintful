@@ -7,7 +7,11 @@
 
 import { type HintTrackVerdict, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
-import { candidateGesture, type Mark } from "../hint/candidate-hint.ts";
+import {
+  candidateGesture,
+  isCandidateMove,
+  type Mark,
+} from "../hint/candidate-hint.ts";
 import { click, key, markAllPress, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, PENCIL_MODE_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
@@ -28,7 +32,7 @@ import {
 } from "./click.ts";
 import { applyEdit, type Edit, wholeWrites } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
-import { type FillMove, isCandidateMove, markAll } from "./notes.ts";
+import { type FillMove, markAll } from "./notes.ts";
 
 /** A board of cycles' presses and its hint's gesture. */
 export interface CyclesInput<C> {
@@ -233,7 +237,6 @@ export function cyclesInput<C>(module: LadderedFillModule<C>): CyclesInput<C> | 
           m,
           (x, y) => pointAt(y * b.w + x),
           boardGlyphs(module, spaceOf(module, b), b.dealt).keyCode,
-          undefined,
           markAll(module, b),
         );
       const set: number[] = [];

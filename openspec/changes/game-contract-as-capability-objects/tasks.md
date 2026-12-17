@@ -1,6 +1,6 @@
 ## Next
 
-Section 2. Capabilities are named by their path (`mistakes.find`);
+Task 2.3. Capabilities are named by their path (`mistakes.find`);
 `OPTIONAL_GAME_MEMBERS` derives them from `game.ts`, so a new group is added
 to its `MEMBER_GROUPS`. This change goes before
 `fill-modes-as-records` and `engine-state-has-an-owner` (design.md). Open
@@ -20,10 +20,10 @@ question: none.
 
 ## 2. The hint layer
 
-- [ ] 2.1 Delete `CandidateMoveAdapter`, `typeKeyedCandidateMoves` and the
+- [x] 2.1 Delete `CandidateMoveAdapter`, `typeKeyedCandidateMoves` and the
       dialect comments. Make `fill/notes.ts` and `candidate-walk.ts` direct.
-- [ ] 2.2 Drop the move generic where one type reaches it, and count the
-      casts left.
+- [x] 2.2 Drop the move generic where one type reaches it, and count the
+      casts left (2026-12-17: 5, none in the candidate modules).
 - [ ] 2.3 One `AnyGame` in `engine/testing/`, without `any`.
 
 ## 3. Contract at the bottom

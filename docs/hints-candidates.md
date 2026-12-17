@@ -21,9 +21,8 @@ rung no firing of the game's could reach is never declared.
 
 What a hand-written game with notes does beyond the skeleton, in order.
 No hand-written game walks the plan now: the fill board does every step
-([`fill/candidates.ts`](../src/engine/fill/candidates.ts)), in its own move
-dialect ([`fill/notes.ts`](../src/engine/fill/notes.ts), § "Moves or notes
-outside the Latin dialect").
+([`fill/candidates.ts`](../src/engine/fill/candidates.ts)), whose moves are
+the walk's (`FillMove`, in [`fill/notes.ts`](../src/engine/fill/notes.ts)).
 
 1. Take the cell's highlight, entry and pencil mode from
    `note-taking-cell.ts` (`pressNoteTakingCell`, `toggleNoteTakingMode`):
@@ -61,7 +60,7 @@ outside the Latin dialect").
 | A value's reach depends on the value | what a placed value rules out is not a fixed set of cells |
 | A sentence names which kinds of region | your game has several kinds of region and a sentence must say which |
 | A strike's words are a premise | your game writes `strikeWords`, or a strike's ending reads wrong |
-| Moves or notes outside the Latin dialect | your moves are not `{ type: "set" }` with a `1 << n` note bit, or a cell cannot note every value |
+| The plan's moves and notes | your hint emits a move of its own, or a cell cannot note every value |
 | A rung of the game's own | you write a rung, or a deduction of your game is not a technique of its ladder |
 | Continue from the last step | a plan jumps across the board, or `hint-frontier.test.ts` fails |
 | Deduce from the notes when the mistake check vouches for them | you make your techniques the plan's rungs, or decide what the hint may read |
@@ -292,23 +291,18 @@ strike's conclusion names the struck values, even after its premise".
   ([`hints-marks.md`](./hints-marks.md) § "Outline the evidence"). Never
   name the cell by its notes: `mark.this` over a note throws.
 
-## Moves or notes outside the Latin dialect
+## The plan's moves and notes
 
-Never rename a game's moves to fit the helpers: a save replays the move log,
-so a discriminator rename breaks every existing save. Describe the
-difference to the helpers instead
-([`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)).
-Requirement: "The shared track and refresh read a game's move dialect".
+The plan, its track and its refresh read and build a fill board's moves
+([`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)):
+the note-taking cell's `CandidateMove`s, and an edit that only places values
+for several placed at once. Any other move is off the plan. A family that
+keeps notes under another move shape converts at its boundary. Requirement:
+"The shared track and refresh read a fill board's moves".
 
-- **`CandidateMoveAdapter<M>`** for a move union that is not `{ type: "set" |
-  "pencilStrike" | "pencilAll" }`: it reads a game move as the canonical
-  `CandidateMove`, or `null` for "not one of these, so off-plan", and builds
-  the game's own moves. `keepCandidateHintTrack`,
-  `refreshCandidateHintStep` and the plan (`moves`) take it. Exemplar:
-  `fillCandidateMoves` in [`fill/notes.ts`](../src/engine/fill/notes.ts).
-- **Emit the hint's placement as the game's native move**, so a player
-  following the hint produces the exact move the plan expects. Add only the
-  note moves the hint needs.
+- **Emit the hint's placement as the move the player's own entry makes**, so
+  a player following the hint produces the exact move the plan expects. Add
+  only the note moves the hint needs.
 - **`NoteEncoding`** for notes that are not `1 << n` up to the grid order:
   its fields say how a candidate maps to a bit, the highest candidate a cell
   may note, and `all(i)`, cell `i`'s full note set where it is not
@@ -760,8 +754,8 @@ which place, strike nothing and read no notes, so the compiler marks them
   not one hint per forced cell. **Where the placements are one act**, a
   number written whole along its run (Crossing's), the technique says
   `shown: whole`: one step, one move placing every value (a `places` leg,
-  the dialect's `placeAll`), kept on track as the player types the values
-  one at a time or makes the move whole (`readAll`). A journey would repeat
+  `placeAllMove`), kept on track as the player types the values
+  one at a time or makes the move whole. A journey would repeat
   one sentence a square and let the walk prefer it to a rung that fills the
   same run in one. The move culls nothing, so the compiler takes it only on
   a board with no units, and the walk throws where a placed value reaches

@@ -6063,8 +6063,8 @@ export const MODULES = [
       {
         within: "lazyPopulate.ensure",
         why: "the working fill overwrites notes the player narrowed, so the plan teaches strikes on candidates no longer on their board",
-        find: "        if (!wGrid[i] && wPen[i] === 0) wPen[i] = fillAllNotes(i, w, opts?.enc);",
-        replace: "        if (!wGrid[i]) wPen[i] = fillAllNotes(i, w, opts?.enc);",
+        find: "        if (!wGrid[i] && wPen[i] === 0) wPen[i] = fillAllNotes(i, w, enc);",
+        replace: "        if (!wGrid[i]) wPen[i] = fillAllNotes(i, w, enc);",
       },
       {
         within: "lazyPopulate",
@@ -6087,7 +6087,7 @@ export const MODULES = [
       {
         within: "emitObviousCleanStep",
         why: "“fill, then clear the obvious ones” splits into two hints instead of one journey",
-        find: '      prev !== undefined && dialect.read(prev.move)?.type === "pencilAll",',
+        find: '      prev.move.type === "pencilAll",',
         replace: "      false,",
       },
       {
@@ -6099,9 +6099,8 @@ export const MODULES = [
       {
         within: "populateStep",
         why: "the populate opener paints a board mark, breaking the one step allowed to paint nothing",
-        find: "    highlights: { area: [], targets: [], marks: [] } as unknown as H,",
-        replace:
-          "    highlights: { area: [{ x: 0, y: 0 }], targets: [], marks: [] } as unknown as H,",
+        find: "    highlights: { area: [], targets: [], marks: [] },",
+        replace: "    highlights: { area: [{ x: 0, y: 0 }], targets: [], marks: [] },",
       },
       {
         within: "marksLeft",
@@ -6132,13 +6131,6 @@ export const MODULES = [
         why: "the populate step stays displayed after every empty cell already has notes",
         find: "    return anyEmptyLacksNotes(grid, pencil) ? step : null;",
         replace: "    return step;",
-      },
-      {
-        within: "adapterOf",
-        why: "a game's own move dialect is ignored in favor of the type-keyed default",
-        find: "  return adapter ?? (typeKeyedCandidateMoves as unknown as CandidateMoveAdapter<M>);",
-        replace:
-          "  return typeKeyedCandidateMoves as unknown as CandidateMoveAdapter<M>;",
       },
     ],
   },

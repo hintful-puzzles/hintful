@@ -12,6 +12,7 @@ import {
   so,
   unshaped,
 } from "../contract/hint-words.ts";
+import type { FillMove } from "../fill/notes.ts";
 import { click, markAllPress, key as press } from "../input/hint-gesture.ts";
 import { PENCIL_MODE_BUTTON } from "../input/pointer.ts";
 import { rowColRegions } from "../testing/row-col-regions.ts";
@@ -20,7 +21,6 @@ import {
   anyEmptyLacksNotes,
   type CandidateHighlights,
   type CandidateMove,
-  type CandidateMoveAdapter,
   type CandidatePlanPrefs,
   candidateGesture,
   candidateHint,
@@ -29,7 +29,6 @@ import {
   impliedNotes,
   keepCandidateHintTrack,
   lazyPopulate,
-  type Mark,
   nakedSingles,
   obviousCandidateMarks,
   populateStep,
@@ -312,7 +311,7 @@ describe("adaptiveMarkAll", () => {
   // The square-Latin press: fill where a cell has no notes, else strike each
   // placed value's row and column copies.
   const press = (grid: number[], pencil: number[]) =>
-    adaptiveMarkAll<CandidateMove, Mark>(anyEmptyLacksNotes(grid, pencil), () =>
+    adaptiveMarkAll(anyEmptyLacksNotes(grid, pencil), () =>
       obviousCandidateMarks(grid, pencil, 2, regionReach(2, rc(2))),
     );
 
@@ -343,9 +342,9 @@ describe("adaptiveMarkAll", () => {
 
 /** A minimal hint step over the shared candidate move/highlights shapes. */
 function step(
-  move: CandidateMove,
+  move: FillMove,
   highlights?: CandidateHighlights,
-): HintStep<CandidateMove, CandidateHighlights> {
+): HintStep<FillMove, CandidateHighlights> {
   return { move, rung: "test", explanation: "", highlights };
 }
 
@@ -547,7 +546,7 @@ describe("refreshCandidateHintStep", () => {
         (ms) => `we must cross out ${joinWith(ms.map((m) => `${m.n}`))}`,
       ),
     });
-    const s: HintStep<CandidateMove, CandidateHighlights> = {
+    const s: HintStep<FillMove, CandidateHighlights> = {
       move: { type: "pencilStrike", marks },
       rung: "test",
       explanation: words.text,
@@ -694,10 +693,7 @@ describe("refreshCandidateHintStep", () => {
 
 describe("populateStep", () => {
   it("declares no board marks — the one step allowed to paint nothing", () => {
-    const s = populateStep<CandidateMove, CandidateHighlights>(
-      { type: "pencilAll" },
-      "fill them in",
-    );
+    const s = populateStep("fill them in");
     expect(s.move).toEqual({ type: "pencilAll" });
     expect(s.highlights).toEqual({ area: [], targets: [], marks: [] });
   });
@@ -709,8 +705,8 @@ describe("lazyPopulate", () => {
     const state = { grid, pencil };
     const wGrid = Int8Array.from(grid);
     const wPen = Int32Array.from(pencil);
-    const steps: HintStep<CandidateMove, CandidateHighlights>[] = [];
-    const pop = lazyPopulate<CandidateMove, CandidateHighlights>(
+    const steps: HintStep<FillMove, CandidateHighlights>[] = [];
+    const pop = lazyPopulate(
       state,
       { grid: wGrid, pencil: wPen, w },
       steps,
@@ -769,7 +765,7 @@ describe("emitObviousCleanStep", () => {
   const openBoard = () => ({
     grid: Int8Array.from([1, 0, 0, 0]),
     pencil: Int32Array.from([0, bits(1, 2), bits(1, 2), bits(1, 2)]),
-    steps: [] as HintStep<CandidateMove, CandidateHighlights>[],
+    steps: [] as HintStep<FillMove, CandidateHighlights>[],
   });
 
   it("pushes one strike step and applies its marks to the working notes", () => {
@@ -791,9 +787,7 @@ describe("emitObviousCleanStep", () => {
 
   it("continues the populate step it directly follows, so setup reads as one journey", () => {
     const { grid, pencil, steps } = openBoard();
-    steps.push(
-      populateStep<CandidateMove, CandidateHighlights>({ type: "pencilAll" }, "fill"),
-    );
+    steps.push(populateStep("fill"));
     emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy);
     expect(steps[1].continuesPrevious).toBe(true);
   });
@@ -814,113 +808,11 @@ describe("emitObviousCleanStep", () => {
   it("returns false and pushes nothing when there is nothing obvious to clear", () => {
     const grid = Int8Array.from([1, 0, 0, 2]);
     const pencil = Int32Array.from([0, bits(2), bits(1), 0]);
-    const steps: HintStep<CandidateMove, CandidateHighlights>[] = [];
+    const steps: HintStep<FillMove, CandidateHighlights>[] = [];
     expect(emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy)).toBe(
       false,
     );
     expect(steps).toEqual([]);
-  });
-});
-
-/**
- * A second move dialect, modeled on the games that do not speak the Latin
- * family's: a `kind` discriminator (Crossing, Salad) and candidate `n` at bit
- * `n - 1`. Renaming either is not an option — the save format replays the move
- * log — so the mechanics take the dialect as a parameter, and these cases are
- * what hold that parameter to being *read* rather than defaulted away.
- */
-type DialectMove =
-  | { kind: "note"; x: number; y: number; n: number }
-  | { kind: "fillAll" }
-  | { kind: "strike"; marks: Mark[] }
-  | { kind: "clear" };
-
-const bitFrom1 = (n: number): number => 1 << (n - 1);
-
-const dialect: CandidateMoveAdapter<DialectMove> = {
-  read: (m) => {
-    switch (m.kind) {
-      case "note":
-        return { type: "set", x: m.x, y: m.y, n: m.n, pencil: true };
-      case "fillAll":
-        return { type: "pencilAll" };
-      case "strike":
-        return { type: "pencilStrike", marks: m.marks };
-      default:
-        return null;
-    }
-  },
-  strike: (marks) => ({ kind: "strike", marks }),
-  bit: bitFrom1,
-};
-
-describe("a game's own move dialect", () => {
-  it("is read by keepCandidateHintTrack, encoding and all", () => {
-    // (0,0) notes 1 and 2 at bits 0 and 1. Under the default `1 << n` encoding
-    // candidate 2 would read as absent, so this pins the bit function as well as
-    // the discriminator.
-    const pencil = Int32Array.from([bitFrom1(1) | bitFrom1(2), 0, 0, 0]);
-    const s: HintStep<DialectMove, CandidateHighlights> = {
-      rung: "test",
-      move: {
-        kind: "strike",
-        marks: [
-          { x: 0, y: 0, n: 2 },
-          { x: 0, y: 0, n: 1 },
-        ],
-      },
-      explanation: "",
-      highlights: { area: [], targets: [], marks: [] },
-    };
-    expect(
-      keepCandidateHintTrack({ kind: "note", x: 0, y: 0, n: 2 }, s, pencil, 2, dialect),
-    ).toBe("onTrack");
-    expect(s.move).toEqual({ kind: "strike", marks: [{ x: 0, y: 0, n: 1 }] });
-    expect(
-      keepCandidateHintTrack({ kind: "note", x: 0, y: 0, n: 1 }, s, pencil, 2, dialect),
-    ).toBe("completed");
-  });
-
-  it("is read by refreshCandidateHintStep when it shrinks a stored strike", () => {
-    const grid = Int8Array.from([0, 0, 0, 0]);
-    const pencil = Int32Array.from([bitFrom1(1), bitFrom1(1) | bitFrom1(2), 0, 0]);
-    const s: HintStep<DialectMove, CandidateHighlights> = {
-      rung: "test",
-      move: {
-        kind: "strike",
-        marks: [
-          { x: 0, y: 0, n: 2 }, // dead under this encoding
-          { x: 1, y: 0, n: 2 }, // live
-        ],
-      },
-      explanation: "",
-      highlights: { area: [], targets: [], marks: [] },
-    };
-    expect(refreshCandidateHintStep(s, grid, pencil, 2, dialect)?.move).toEqual({
-      kind: "strike",
-      marks: [{ x: 1, y: 0, n: 2 }],
-    });
-  });
-
-  it("lets emitObviousCleanStep recognize a populate step spelled its way", () => {
-    const grid = Int8Array.from([1, 0, 0, 0]);
-    const both = bitFrom1(1) | bitFrom1(2);
-    const pencil = Int32Array.from([0, both, both, both]);
-    const steps: HintStep<DialectMove, CandidateHighlights>[] = [
-      populateStep<DialectMove, CandidateHighlights>({ kind: "fillAll" }, "fill"),
-    ];
-    emitObviousCleanStep(steps, { grid, pencil, w: 2 }, rr(2), easy, {
-      enc: { bit: bitFrom1 },
-      adapter: dialect,
-    });
-    expect(steps[1].continuesPrevious).toBe(true);
-    expect(steps[1].move).toEqual({
-      kind: "strike",
-      marks: [
-        { x: 1, y: 0, n: 1 },
-        { x: 0, y: 1, n: 1 },
-      ],
-    });
   });
 });
 
@@ -941,14 +833,12 @@ describe("candidateGesture", () => {
 
   it("presses mark-all when that control makes the step whole", () => {
     const same: CandidateMove = { type: "pencilStrike", marks: [...marks].reverse() };
-    expect(candidateGesture(strike, ui, at, code, undefined, same)).toEqual([
-      markAllPress,
-    ]);
+    expect(candidateGesture(strike, ui, at, code, same)).toEqual([markAllPress]);
   });
 
   it("otherwise taps each note in reading order, in notes mode, and leaves the mode", () => {
-    const other = { type: "pencilStrike", marks: [marks[0]] };
-    expect(candidateGesture(strike, ui, at, code, undefined, other)).toEqual([
+    const other: CandidateMove = { type: "pencilStrike", marks: [marks[0]] };
+    expect(candidateGesture(strike, ui, at, code, other)).toEqual([
       click(at(0, 0)),
       press(PENCIL_MODE_BUTTON),
       press(code(1)),

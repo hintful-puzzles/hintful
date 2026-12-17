@@ -92,6 +92,8 @@ Measured 2026-12-15:
 
 - `engine-hints`: a hint's gesture-or-targets rule is held by the type,
   not by a registration throw.
+- `engine-candidate-hints`, `engine-notes`: the move-dialect requirements go
+  with the adapter.
 - `engine-params`: the tiers-or-`finishesByDeduction` rule is held by the
   type.
 

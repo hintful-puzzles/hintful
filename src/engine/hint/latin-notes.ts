@@ -67,25 +67,19 @@ export const LIBRARY_STRIKES: Readonly<Record<string, LatinStrikeReason["kind"]>
  * reason union, which holds these.
  */
 export function latinStrikeRungs<
-  M,
-  H,
   Reason = LatinStrikeReason,
   S extends CellMarks = CellMarks,
 >(
   on: NotesLadder<S>,
   o: number,
   split: (marks: Mark[], written: ArrayLike<number>) => Mark[][] = (marks) => [marks],
-): CandidateRung<M, H, Reason | LatinStrikeReason>[] {
+): CandidateRung<Reason | LatinStrikeReason>[] {
   return on.ladder.entries
     .filter((e) => Object.hasOwn(LIBRARY_STRIKES, e.id))
     .map((e) =>
-      techniqueRung<M, H, Reason | LatinStrikeReason, S>(
-        on,
-        e.id,
-        (f, _shown, written) => {
-          const reason = f.reasons[0] as LatinStrikeReason;
-          return split(strikesOf(f, o), written).map((strike) => ({ strike, reason }));
-        },
-      ),
+      techniqueRung<Reason | LatinStrikeReason, S>(on, e.id, (f, _shown, written) => {
+        const reason = f.reasons[0] as LatinStrikeReason;
+        return split(strikesOf(f, o), written).map((strike) => ({ strike, reason }));
+      }),
     );
 }

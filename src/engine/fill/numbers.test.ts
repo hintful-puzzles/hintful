@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as squaring from "../../generated/engine/testing/fixtures/squaring/squaring.compiled.ts";
 import { UI_UPDATE } from "../contract/game.ts";
+import { isCandidateMove } from "../hint/candidate-hint.ts";
 import { BACKSPACE, LEFT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
@@ -16,7 +17,6 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { isCandidateMove } from "./notes.ts";
 import { numberInput } from "./numbers.ts";
 import { type FillUi, newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";

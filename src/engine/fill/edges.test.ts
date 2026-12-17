@@ -16,6 +16,7 @@ import {
 } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Color } from "../contract/types.ts";
+import { isCandidateMove } from "../hint/candidate-hint.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -34,7 +35,7 @@ import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
 import { asDealt, type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { type FillMove, isCandidateMove } from "./notes.ts";
+import type { FillMove } from "./notes.ts";
 
 const game = fillGame("ordering", ordering);
 type Board = FillBoard<ordering.Dealt>;

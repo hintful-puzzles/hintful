@@ -29,6 +29,7 @@ import {
   type CandidatePlanPrefs,
   type CandidatePrefsUi,
   candidateHint,
+  isCandidateMove,
   keepCandidateHintTrack,
   type Mark,
   NOTES_RUNGS,
@@ -79,12 +80,7 @@ import {
 import { pressTrack } from "./cycles.ts";
 import { wholeWrites } from "./edit.ts";
 import { emptyOf } from "./glyphs.ts";
-import {
-  type FillMove,
-  fillCandidateMoves,
-  isCandidateMove,
-  reachOf,
-} from "./notes.ts";
+import { type FillMove, reachOf } from "./notes.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, ladderOf } from "./solving.ts";
@@ -253,25 +249,10 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         isCandidateMove(m) || !isCandidateMove(target) || target.type !== "set"
           ? null
           : pressTrack(module, board, m, target);
-      return (
-        pressed ??
-        keepCandidateHintTrack(
-          m,
-          step,
-          board.pencil ?? [],
-          board.w,
-          fillCandidateMoves(board.w),
-        )
-      );
+      return pressed ?? keepCandidateHintTrack(m, step, board.pencil ?? [], board.w);
     },
     refreshStep: (step, board) =>
-      refreshCandidateHintStep(
-        step,
-        board.values,
-        board.pencil ?? [],
-        board.w,
-        fillCandidateMoves(board.w),
-      ),
+      refreshCandidateHintStep(step, board.values, board.pencil ?? [], board.w),
     rungs: [
       // Full notes are never unnoted, and their walk sets nothing up.
       ...(cx.dealtFull ? [] : NOTES_RUNGS),
@@ -374,7 +355,7 @@ function ownLegs<C>(
   f: LadderFiring,
   on: { readonly sp: GridSpace; readonly board: FillBoard<C> },
   written: ArrayLike<number>,
-): Firing<FillMove, CandidateFillHint, Reason> {
+): Firing<Reason> {
   const o = ownFiring(module, id, f, on);
   const places = placingLegs(o);
   if (places.length > 0) {
@@ -505,10 +486,7 @@ function ownMarks<C>(
 function placingLegs<C>(o: OwnFiring<C>) {
   const { f, kind, reads } = o;
   const placed = new Set<number>();
-  const legs: Extract<
-    Firing<FillMove, CandidateFillHint, Reason>[number],
-    { place: Mark }
-  >[] = [];
+  const legs: Extract<Firing<Reason>[number], { place: Mark }>[] = [];
   for (let k = 0; k < f.facts.length; k += 3) {
     if (f.facts[k] !== PLACE) continue;
     // A row's fact and a column's may both place one cell.
@@ -533,10 +511,7 @@ function placingLegs<C>(o: OwnFiring<C>) {
 }
 
 /** The legs of a firing that strikes, each worded by its look. */
-function strikeLegs<C>(
-  o: OwnFiring<C>,
-  written: ArrayLike<number>,
-): Firing<FillMove, CandidateFillHint, Reason> {
+function strikeLegs<C>(o: OwnFiring<C>, written: ArrayLike<number>): Firing<Reason> {
   const { kind, reads, split, w } = o;
   const strikes = strikesOf(o.f, w);
   const legs =
@@ -622,13 +597,12 @@ function candidateSteps<C>(
     partSingle: partWords(module, board),
     parts: new Set(module.distinctParts ?? []),
   };
-  runCandidatePlan<FillMove, CandidateFillHint, Reason, FillRegion>({
+  runCandidatePlan<Reason, FillRegion>({
     w,
     steps: out,
     grid,
     pencil,
     enc: { values: on.enc.values, all: (c) => module.domainOf(sp, board.dealt, c) },
-    moves: fillCandidateMoves(w),
     reach: reachOf(module, board, grid),
     alsoPlaces: (c, n) => wholeWrites(module, board, c, n),
     // The empty square is placed by the description's techniques, which say
@@ -665,17 +639,15 @@ function candidateSteps<C>(
       ...cx.own
         .filter((id) => on.ladder.entries.some((e) => e.id === id))
         .map((id) =>
-          techniqueRung<FillMove, CandidateFillHint, Reason>(
+          techniqueRung<Reason>(
             on,
             id,
             (f, _shown, written) => ownLegs(module, id, f, { sp, board }, written),
             { leads: module.techniques[id]?.leads === true },
           ),
         ),
-      ...latinStrikeRungs<FillMove, CandidateFillHint, Reason, CellMarks>(
-        on,
-        w,
-        (marks, written) => byWrittenCell(marks, written, w),
+      ...latinStrikeRungs<Reason, CellMarks>(on, w, (marks, written) =>
+        byWrittenCell(marks, written, w),
       ),
     ],
   });
@@ -687,6 +659,4 @@ export type Repeat<C> = ReturnType<
   NonNullable<CandidateFillModule<C>["repeatOf"]>
 > | null;
 
-export type PlanOf = Parameters<
-  typeof runCandidatePlan<FillMove, CandidateFillHint, Reason, FillRegion>
->[0];
+export type PlanOf = Parameters<typeof runCandidatePlan<Reason, FillRegion>>[0];

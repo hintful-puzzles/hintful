@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import * as emptying from "../../generated/engine/testing/fixtures/emptying/emptying.compiled.ts";
 import type { CandidateMove } from "../hint/candidate-hint.ts";
+import { isCandidateMove } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
@@ -20,7 +21,7 @@ import { dealContext } from "./deal/context.ts";
 import { hideOf } from "./deal/hide.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { applyMove, type FillMove, isCandidateMove } from "./notes.ts";
+import { applyMove, type FillMove } from "./notes.ts";
 import { numberInput } from "./numbers.ts";
 import { newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";

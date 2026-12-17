@@ -22,6 +22,7 @@ import {
   unshaped,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import type { FillMove } from "../fill/notes.ts";
 import { markAllPress, type PointerAction } from "../input/hint-gesture.ts";
 import { type NoteTakingUi, noteEntryGesture } from "../mechanics/note-taking-cell.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
@@ -80,10 +81,9 @@ export function noteBitOf(enc?: NoteEncoding): (n: number) => number {
   return enc?.bit ?? valueBit;
 }
 
-/** The move variants a candidate-elimination hint plan ever emits. Every such
- * game's `Move` union is a superset of these (it also carries `solve` and
- * incidental fields); the generic plan functions act only on this subset and
- * treat anything else as off-plan. `pencilAdd` is `pencilStrike`'s mirror: it
+/** A note-taking cell's moves, which with an edit that only places values are
+ * all a candidate hint plan emits; the plan functions treat any other
+ * {@link FillMove} as off-plan. `pencilAdd` is `pencilStrike`'s mirror: it
  * writes the listed notes, and is how a plan under the implicit reading
  * ({@link CandidateReading}) puts a cell's candidates on the
  * board before a deduction reads or strikes them. */
@@ -99,6 +99,41 @@ export type CandidateMove =
   | { type: "pencilAll" }
   | { type: "pencilStrike"; marks: Mark[] }
   | { type: "pencilAdd"; marks: Mark[] };
+
+/** Whether `move` is one of the note-taking cell's. */
+export function isCandidateMove(move: FillMove): move is CandidateMove {
+  if (!("type" in move)) return false;
+  switch (move.type) {
+    case "set":
+    case "pencilAll":
+    case "pencilStrike":
+    case "pencilAdd":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** One move placing every value of `marks`, on a board `w` cells wide: a plan's
+ * step that places several at once (a `places` leg). */
+export function placeAllMove(marks: readonly Mark[], w: number): FillMove {
+  return { set: marks.flatMap(({ x, y, n }) => [y * w + x, n]) };
+}
+
+/** The values `move` places several at once, as {@link placeAllMove} builds
+ * them and the player's own such move makes them, or `null` where it is no
+ * such move (Clear, or Solve writing notes). */
+function placedAllBy(move: FillMove, w: number): Mark[] | null {
+  if ("type" in move || move.mark !== undefined || move.notes !== undefined)
+    return null;
+  const set = move.set ?? [];
+  const marks: Mark[] = [];
+  for (let i = 0; i < set.length; i += 2) {
+    if (set[i + 1] === 0) return null;
+    marks.push({ x: set[i] % w, y: Math.floor(set[i] / w), n: set[i + 1] });
+  }
+  return marks.length === 0 ? null : marks;
+}
 
 /** The three {@link CandidateMove}s that touch only notes, as a game's own
  * `Move` union may spell them (its marks read-only). */
@@ -158,10 +193,10 @@ export interface CandidateHighlights {
 
 /** A step's words with the struck notes that are gone taken out, and each
  * ringed cell with none left: what a shrunk strike still says (`Narration.narrow`). */
-function narrowedTo<M, H>(
-  step: HintStep<M, H>,
+function narrowedTo(
+  step: HintStep<FillMove, CandidateHighlights>,
   live: readonly Mark[],
-): Pick<HintStep<M, H>, "words" | "explanation"> {
+): Pick<HintStep<FillMove, CandidateHighlights>, "words" | "explanation"> {
   if (!step.words) return { explanation: step.explanation };
   const notes = new Set(live.map((m) => NOTE.key(m)));
   const cells = new Set(live.map((m) => CELL.key(m)));
@@ -471,17 +506,16 @@ export type NotesRung = (typeof NOTES_RUNGS)[number];
  * guards (`hint-overlay.test.ts`, `hint-quality.test.ts`) recognize exactly
  * this shape as the one step allowed to paint nothing. Building it here keeps
  * that contract in one place. */
-export function populateStep<M, H>(
-  move: M,
+export function populateStep(
   explanation: string,
-): HintStep<M, H, "populate"> {
+): HintStep<FillMove, CandidateHighlights, "populate"> {
   const words = unshaped(Narration.plain(explanation), "setup");
   return {
-    move,
+    move: { type: "pencilAll" },
     rung: "populate",
     explanation: words.text,
     words,
-    highlights: { area: [], targets: [], marks: [] } as unknown as H,
+    highlights: { area: [], targets: [], marks: [] },
   };
 }
 
@@ -495,12 +529,12 @@ export function populateStep<M, H>(
  * reasons — the *move* must not throw away the player's deductions, and this
  * *working copy* must agree with it or the plan goes on to teach strikes on
  * candidates that are no longer on their board. */
-export function lazyPopulate<M, H>(
+export function lazyPopulate(
   state: { grid: ArrayLike<number>; pencil: ArrayLike<number> },
   { grid: wGrid, pencil: wPen, w }: NotedGrid<Int32Array>,
-  steps: HintStep<M, H>[],
+  steps: HintStep<FillMove, CandidateHighlights>[],
   explanation: string,
-  opts?: { enc?: NoteEncoding; adapter?: CandidateMoveAdapter<M> },
+  enc?: NoteEncoding,
 ): { ensure(): void; done(): boolean } {
   let populated = !anyEmptyLacksNotes(state.grid, state.pencil);
   return {
@@ -509,8 +543,8 @@ export function lazyPopulate<M, H>(
       // What the game's own fill-all move puts in a blank square, asked per
       // cell — see {@link NoteEncoding.all}.
       for (let i = 0; i < wGrid.length; i++)
-        if (!wGrid[i] && wPen[i] === 0) wPen[i] = fillAllNotes(i, w, opts?.enc);
-      steps.push(populateStep(populateMove(opts?.adapter), explanation));
+        if (!wGrid[i] && wPen[i] === 0) wPen[i] = fillAllNotes(i, w, enc);
+      steps.push(populateStep(explanation));
       populated = true;
     },
     done: (): boolean => populated,
@@ -527,8 +561,7 @@ export function lazyPopulate<M, H>(
  *
  * It knows nothing of how a board stores its notes or what "obvious" means:
  * the caller passes both, so "presses only ever remove, never reset" holds
- * wherever the press is. The `Mark` type is the caller's, the `pencilStrike`
- * payload it applies.
+ * wherever the press is.
  *
  * ## THE ADDITIVE RULE, stated once
  *
@@ -545,17 +578,14 @@ export function lazyPopulate<M, H>(
  *
  * **What enforces it:** `mark-all.test.ts`, over every game with a `markAll`
  * — a new game with the press joins by shipping the press. */
-export function adaptiveMarkAll<M, Mk>(
+export function adaptiveMarkAll(
   needsFill: boolean,
-  computeMarks: () => readonly Mk[],
-  adapter?: CandidateMoveAdapter<M>,
-): M | null {
-  if (needsFill) return populateMove(adapter);
+  computeMarks: () => Mark[],
+): CandidateMove | null {
+  if (needsFill) return { type: "pencilAll" };
   const marks = computeMarks();
   if (marks.length === 0) return null;
-  return adapter
-    ? adapter.strike(marks as unknown as Mark[])
-    : ({ type: "pencilStrike", marks } as unknown as M);
+  return { type: "pencilStrike", marks };
 }
 
 /** Where the help page of a game with `markAll` writes
@@ -575,84 +605,6 @@ export const MARK_ALL_HELP =
   "you have narrowed are left alone, and pressing again never starts over: " +
   "see [Filling in all the pencil marks](features#mark-all).";
 
-/** The fill-all move in a game's own dialect. The default is the canonical
- * `{ type: "pencilAll" }` the Latin family's `Move` unions carry verbatim. */
-function populateMove<M>(adapter?: CandidateMoveAdapter<M>): M {
-  return adapter?.populate?.() ?? ({ type: "pencilAll" } as unknown as M);
-}
-
-// --- the per-game move adapter ---------------------------------------------
-
-/**
- * How a game's own `Move` union maps onto the three canonical
- * {@link CandidateMove} shapes the generic plan mechanics act on.
- *
- * The mechanics below (`keepCandidateHintTrack`, `refreshCandidateHintStep`)
- * are pure bookkeeping over "is this a strike / a placement / a populate, and
- * which candidate does it touch?", and a `type` discriminator with a `1 << n`
- * pencil bit is one game family's dialect, not a property of the pattern:
- * **Crossing discriminates on `kind` and stores candidate `n` in bit `n − 1`**,
- * and **Group**'s moves carry a *cell list* rather than an `x`/`y` pair.
- * Renaming either game's discriminator is not an option — the save format
- * replays the move log, so it would break every existing save — so the
- * mechanics take the dialect as a parameter.
- *
- * A game supplies two one-liners (plus a bit encoding where it differs); the
- * helper keeps all the logic.
- */
-export interface CandidateMoveAdapter<M> {
-  /** Read a game move as one of the canonical shapes, or `null` when it is
-   * none of them (a whole-run placement, a multi-cell fill, a clear). A move
-   * that reads as `null` is simply off-plan. */
-  read(m: M): CandidateMove | null;
-  /** Build a strike over `marks` in the game's own move shape. */
-  strike(marks: Mark[]): M;
-  /** Build the note-writing mirror of `strike`. Defaults to
-   * `{ type: "pencilAdd", marks }`. */
-  add?(marks: Mark[]): M;
-  /** Build the fill-all in the game's own move shape. Defaults to
-   * `{ type: "pencilAll" }`. The writing half of what `read` asks through the
-   * dialect, for a game whose moves have another shape (Rome's are
-   * `kind`-keyed). */
-  populate?(): M;
-  /** Build a placement of `n` at `(x, y)` in the game's own move shape, for a
-   * hint plan to emit; `autoElim` is the auto-pencil preference, for a dialect
-   * that bakes it into the move. Defaults to the Latin family's `set`. */
-  place?(x: number, y: number, n: number, autoElim: boolean): M;
-  /** Build one move placing every value of `marks`, for a plan whose step
-   * places several at once (a `places` leg); a dialect without it takes no
-   * such step. */
-  placeAll?(marks: readonly Mark[]): M;
-  /** Read a game move as the values it places several at once, as
-   * `placeAll` builds them and the player's own such move makes them, or
-   * `null` where it is no such move. */
-  readAll?(m: M): Mark[] | null;
-  /** The pencil-mask bit for candidate `n` — {@link NoteEncoding.bit}, carried
-   * here too so a game wires the dialect in one object. Defaults to `1 << n`,
-   * the `0`-means-empty encoding the Latin games share. */
-  bit?(n: number): number;
-}
-
-/** The default dialect: moves discriminated by a `type` field carrying the
- * canonical shapes verbatim, candidates at bit `n` (Towers, Unequal, Keen,
- * Solo). */
-const typeKeyedCandidateMoves: CandidateMoveAdapter<{ type: string }> = {
-  read: (m) => {
-    const cm = m as unknown as CandidateMove;
-    return cm.type === "set" ||
-      cm.type === "pencilAll" ||
-      cm.type === "pencilStrike" ||
-      cm.type === "pencilAdd"
-      ? cm
-      : null;
-  },
-  strike: (marks) => ({ type: "pencilStrike", marks }),
-};
-
-function adapterOf<M>(adapter?: CandidateMoveAdapter<M>): CandidateMoveAdapter<M> {
-  return adapter ?? (typeKeyedCandidateMoves as unknown as CandidateMoveAdapter<M>);
-}
-
 /**
  * How the pointer makes a candidate step's move (`GesturePlay.gesture`): the
  * mark-all control for a fill-all, and otherwise the note-taking cell's taps
@@ -665,29 +617,31 @@ function adapterOf<M>(adapter?: CandidateMoveAdapter<M>): CandidateMoveAdapter<M
  * (the obvious-clean step) is one press of it, as a player would clear them,
  * rather than a tap per note.
  */
-export function candidateGesture<M>(
-  move: M,
+export function candidateGesture(
+  move: FillMove,
   ui: NoteTakingUi,
   at: (x: number, y: number) => Point,
   code: (n: number) => number,
-  adapter?: CandidateMoveAdapter<M>,
-  markAll?: M | null,
+  markAll?: FillMove | null,
 ): PointerAction[] {
-  const dialect = adapterOf(adapter);
-  const cm = dialect.read(move);
-  if (cm === null) throw new Error(`no candidate gesture for ${JSON.stringify(move)}`);
-  if (cm.type === "pencilAll") return [markAllPress];
-  if (cm.type === "pencilStrike" && markAll !== undefined && markAll !== null) {
-    const made = dialect.read(markAll);
-    if (made?.type === "pencilStrike" && sameMarks(made.marks, cm.marks))
-      return [markAllPress];
-  }
-  if (cm.type === "set") {
+  if (!isCandidateMove(move))
+    throw new Error(`no candidate gesture for ${JSON.stringify(move)}`);
+  if (move.type === "pencilAll") return [markAllPress];
+  if (
+    move.type === "pencilStrike" &&
+    markAll !== undefined &&
+    markAll !== null &&
+    isCandidateMove(markAll) &&
+    markAll.type === "pencilStrike" &&
+    sameMarks(markAll.marks, move.marks)
+  )
+    return [markAllPress];
+  if (move.type === "set") {
     return noteEntryGesture(ui, at, [
-      { x: cm.x, y: cm.y, code: code(cm.n), pencil: cm.pencil },
+      { x: move.x, y: move.y, code: code(move.n), pencil: move.pencil },
     ]);
   }
-  const marks = [...cm.marks].sort((a, b) => a.y - b.y || a.x - b.x || a.n - b.n);
+  const marks = [...move.marks].sort((a, b) => a.y - b.y || a.x - b.x || a.n - b.n);
   return noteEntryGesture(
     ui,
     at,
@@ -703,11 +657,6 @@ function sameMarks(a: readonly Mark[], b: readonly Mark[]): boolean {
   return a.every((k) => inB.has(key(k)));
 }
 
-/** The note-writing move in a game's own dialect. */
-export function addMove<M>(marks: Mark[], adapter?: CandidateMoveAdapter<M>): M {
-  return adapter?.add?.(marks) ?? ({ type: "pencilAdd", marks } as unknown as M);
-}
-
 /** Emit the one-shot "clear the obvious candidates" step into a candidate-
  * elimination hint plan — the bulk equivalent of the adaptive Mark-all second
  * press. Strikes every {@link obviousCandidateMarks} (each penciled value a
@@ -716,42 +665,38 @@ export function addMove<M>(marks: Mark[], adapter?: CandidateMoveAdapter<M>): M 
  *
  * "Fill, then clear the obvious ones" is one setup journey, so the step continues
  * the step before it exactly when that is the populate fill, and otherwise stands
- * alone. Reading that step through the dialect rather than sniffing a `type`
- * field is what lets a game whose populate move is spelled differently (Salad's
- * `markAll`) still get the continuation.
+ * alone.
  *
  * Returns `true` iff a step was emitted (there was something obvious to clear) —
  * the caller gates it to fire once, after notes exist and before teaching the real
- * deductions. Generic over the game's move `M` and highlight `H` (built as the
- * shared {@link CandidateHighlights} every such game's hint type satisfies); the
- * constructions are asserted here, as elsewhere in this module. */
-export function emitObviousCleanStep<M, H>(
-  steps: HintStep<M, H>[],
+ * deductions. */
+export function emitObviousCleanStep(
+  steps: HintStep<FillMove, CandidateHighlights>[],
   { grid, pencil, w }: NotedGrid<Int32Array>,
   reach: Reach,
   words: (marks: readonly Mark[]) => Sentence,
-  opts?: { enc?: NoteEncoding; adapter?: CandidateMoveAdapter<M> },
+  enc?: NoteEncoding,
 ): boolean {
-  const bit = noteBitOf(opts?.enc);
-  const marks = obviousCandidateMarks(grid, pencil, w, reach, opts?.enc);
+  const bit = noteBitOf(enc);
+  const marks = obviousCandidateMarks(grid, pencil, w, reach, enc);
   if (marks.length === 0) return false;
   for (const m of marks) pencil[m.y * w + m.x] &= ~bit(m.n);
-  const dialect = adapterOf(opts?.adapter);
   const prev = steps[steps.length - 1];
-  const highlights: CandidateHighlights = {
-    area: [],
-    targets: marks.map((m) => ({ x: m.x, y: m.y })),
-    marks,
-  };
   const said = words(marks);
   steps.push({
-    move: dialect.strike(marks),
+    move: { type: "pencilStrike", marks },
     rung: "clean",
     explanation: said.text,
     words: said,
-    highlights: highlights as unknown as H,
+    highlights: {
+      area: [],
+      targets: marks.map((m) => ({ x: m.x, y: m.y })),
+      marks,
+    },
     continuesPrevious:
-      prev !== undefined && dialect.read(prev.move)?.type === "pencilAll",
+      prev !== undefined &&
+      isCandidateMove(prev.move) &&
+      prev.move.type === "pencilAll",
   });
   return true;
 }
@@ -826,26 +771,19 @@ function marksLeft(
  * strikes only the rest) or finishes it (`completed`); anything else drops the
  * plan (`off`). `pencil` is the PRE-move notes.
  *
- * Generic over the game's move `M`: `m`/`step.move` are read through the
- * game's {@link CandidateMoveAdapter} (a move it reads as `null` is `off`), and
- * a shrunk step's new move is rebuilt by it. The highlights are the concrete
- * {@link CandidateHighlights} every such game shares; a game's
- * `HintStep<Move, GameHint>` is accepted because `GameHint` is structurally
- * `CandidateHighlights`. */
-export function keepCandidateHintTrack<M, H extends CandidateHighlights>(
-  m: M,
-  step: HintStep<M, H>,
+ * A move that is neither a note-taking cell's nor several values placed at once
+ * is `off`. */
+export function keepCandidateHintTrack(
+  m: FillMove,
+  step: HintStep<FillMove, CandidateHighlights>,
   pencil: ArrayLike<number>,
   w: number,
-  adapter?: CandidateMoveAdapter<M>,
 ): HintTrackVerdict {
-  const dialect = adapterOf(adapter);
-  const bit = noteBitOf(dialect);
-  const pm = dialect.read(m);
-  const all = dialect.readAll?.(step.move) ?? null;
-  if (all !== null)
-    return keepPlacingAll(step, all, dialect.readAll?.(m) ?? pm, dialect);
-  const sm = dialect.read(step.move);
+  const bit = valueBit;
+  const pm = isCandidateMove(m) ? m : null;
+  const all = placedAllBy(step.move, w);
+  if (all !== null) return keepPlacingAll(step, all, placedAllBy(m, w) ?? pm, w);
+  const sm = isCandidateMove(step.move) ? step.move : null;
   if (pm === null || sm === null) return "off";
   if (sm.type === "pencilAll") return pm.type === "pencilAll" ? "completed" : "off";
   if (sm.type === "set") return keepSet(pm, sm, pencil, w, bit);
@@ -853,10 +791,7 @@ export function keepCandidateHintTrack<M, H extends CandidateHighlights>(
     const remaining = marksLeft(pm, sm, pencil, w, bit);
     if (remaining === "off") return "off";
     if (remaining.length === 0) return "completed";
-    step.move =
-      sm.type === "pencilStrike"
-        ? dialect.strike(remaining)
-        : addMove(remaining, dialect);
+    step.move = { type: sm.type, marks: remaining };
     // A note step's highlights name its cell and no marks: `marks` are the
     // candidates drawn struck, which a note being written is not.
     if (step.highlights && sm.type === "pencilStrike") {
@@ -882,11 +817,11 @@ const sameMark = (a: Mark, b: Mark): boolean =>
  * move, leaves the rest to place (`onTrack`, the step narrowed to them) or
  * none (`completed`); anything else is `off`.
  */
-function keepPlacingAll<M, H extends CandidateHighlights>(
-  step: HintStep<M, H>,
+function keepPlacingAll(
+  step: HintStep<FillMove, CandidateHighlights>,
   all: readonly Mark[],
   made: CandidateMove | readonly Mark[] | null,
-  dialect: CandidateMoveAdapter<M>,
+  w: number,
 ): HintTrackVerdict {
   const placed: readonly Mark[] | null = Array.isArray(made)
     ? made
@@ -897,24 +832,22 @@ function keepPlacingAll<M, H extends CandidateHighlights>(
   if (!placed.every((k) => all.some((s) => sameMark(s, k)))) return "off";
   const remaining = all.filter((s) => !placed.some((k) => sameMark(s, k)));
   if (remaining.length === 0) return "completed";
-  Object.assign(step, placingOnly(step, remaining, dialect));
+  Object.assign(step, placingOnly(step, remaining, w));
   return "onTrack";
 }
 
 /** A step placing values at once, narrowed to placing `live`: its move, and
  * the cells it acts on. Its words still ring every square: the sentence is
  * the firing's, of the whole run. */
-function placingOnly<M, H extends CandidateHighlights>(
-  step: HintStep<M, H>,
+function placingOnly(
+  step: HintStep<FillMove, CandidateHighlights>,
   live: readonly Mark[],
-  dialect: CandidateMoveAdapter<M>,
-): Pick<HintStep<M, H>, "move" | "highlights"> {
-  if (dialect.placeAll === undefined)
-    throw new Error("a step placing values at once, in a dialect that builds none");
+  w: number,
+): Pick<HintStep<FillMove, CandidateHighlights>, "move" | "highlights"> {
   return {
-    move: dialect.placeAll(live),
+    move: placeAllMove(live, w),
     highlights: step.highlights
-      ? ({ ...step.highlights, targets: live.map((k) => ({ x: k.x, y: k.y })) } as H)
+      ? { ...step.highlights, targets: live.map((k) => ({ x: k.x, y: k.y })) }
       : step.highlights,
   };
 }
@@ -925,33 +858,25 @@ function placingOnly<M, H extends CandidateHighlights>(
  * value from its row/column/region, so a later stored `pencilStrike` may name
  * notes already gone. Drop dead marks; if none survive the step is resolved
  * (return `null` → the midend skips it). A placement step is resolved once its
- * cell is filled; a populate step once every empty cell already has notes.
- *
- * Generic over the game's move `M` (see {@link keepCandidateHintTrack}). */
-export function refreshCandidateHintStep<
-  M,
-  H extends CandidateHighlights,
-  R extends string = string,
->(
-  step: HintStep<M, H, R>,
+ * cell is filled; a populate step once every empty cell already has notes. */
+export function refreshCandidateHintStep<R extends string = string>(
+  step: HintStep<FillMove, CandidateHighlights, R>,
   grid: ArrayLike<number>,
   pencil: ArrayLike<number>,
   w: number,
-  adapter?: CandidateMoveAdapter<M>,
-): HintStep<M, H, R> | null {
-  const dialect = adapterOf(adapter);
-  const bit = noteBitOf(dialect);
-  const all = dialect.readAll?.(step.move) ?? null;
+): HintStep<FillMove, CandidateHighlights, R> | null {
+  const bit = valueBit;
+  const all = placedAllBy(step.move, w);
   if (all !== null) {
     // A step placing values at once is left the squares still open.
     const live = all.filter(({ x, y }) => grid[y * w + x] === 0);
     if (live.length === 0) return null;
     return live.length === all.length
       ? step
-      : { ...step, ...placingOnly(step, live, dialect) };
+      : { ...step, ...placingOnly(step, live, w) };
   }
-  const m = dialect.read(step.move);
-  if (m === null) return step;
+  const m = step.move;
+  if (!isCandidateMove(m)) return step;
   if (m.type === "pencilStrike" || m.type === "pencilAdd") {
     // A strike's live marks are the notes still there to cross out; a note
     // step's are the ones still to write.
@@ -965,17 +890,14 @@ export function refreshCandidateHintStep<
     return {
       ...step,
       ...(want ? narrowedTo(step, live) : {}),
-      move: want ? dialect.strike(live) : addMove(live, dialect),
-      // A game's own highlight type carries extra fields (Crossing's clue-list
-      // premise); spreading keeps them, and only the two the shrink touches
-      // are replaced.
+      move: { type: m.type, marks: live },
       highlights:
         step.highlights && want
-          ? ({
+          ? {
               ...step.highlights,
               targets: live.map((k) => ({ x: k.x, y: k.y })),
               marks: live,
-            } as H)
+            }
           : step.highlights,
     };
   }

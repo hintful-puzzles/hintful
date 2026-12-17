@@ -2164,7 +2164,7 @@ Exemplars: `position/jumps.ts` (in place, one try) and `position/clears.ts`
 Reach for it when your hint strikes pencil notes. These are the pure
 helpers of a pencil-notes game's hint: `nakedSingles`,
 `emitObviousCleanStep`, `Reach` and `regionReach` (what a placed value
-rules out), the move dialect `CandidateMoveAdapter`, `valuesOf` (the values
+rules out), `isCandidateMove` and the shared moves, `valuesOf` (the values
 a strike names), `evidenceOf` (what a step's words outline and stripe),
 `populateThenClean`, and `keepCandidateHintTrack` and
 `refreshCandidateHintStep`. A board scan reads
@@ -2176,8 +2176,6 @@ notes.
   It is the full note set of a blank cell, per cell, for a game whose notes
   are bounded by something other than the board's order. Where they
   disagree, the plan teaches strikes on notes the player never had.
-- **A game whose moves are not the shared dialect's supplies
-  `CandidateMoveAdapter.populate()`**, the fill-all in its own move shape.
 - **`CandidateReading`** names the two readings of a blank cell with no
   notes; `DEFAULT_CANDIDATE_READING` is the convention. `impliedNotes` is
   the implicit one as a board, and `fillAllNotes` what a fill-all puts in a
@@ -2187,8 +2185,6 @@ notes.
   `applyNoteMove`** and does not restate the bit arithmetic. A board whose
   fill-all is not every value `1..w` passes the `NoteEncoding` that says
   what it is (the fill board's, each cell's domain).
-  `CandidateMoveAdapter.add` builds `pencilAdd`, the mirror of
-  `pencilStrike`.
 
 ### `entry-mistakes.ts` — Check & Save for one value or a set of marks per cell
 
