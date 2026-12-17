@@ -19,6 +19,7 @@ import { DEDUCTION_EXHAUSTED } from "../contract/hint-refusal.ts";
 import { click } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import { randomUpto } from "../random/index.ts";
+import { nothingToDeduce } from "../solve/hint-finishes.ts";
 
 export interface FakeParams {
   target: number;
@@ -47,6 +48,7 @@ let nextInstance = 0;
 export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState> = {
   id: "__fake__",
   preferredTileSize: 10,
+  deal: { finishesByDeduction: nothingToDeduce },
 
   defaultParams: () => ({ target: 3 }),
   menu: {

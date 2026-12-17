@@ -174,6 +174,7 @@ describe("a lost board", () => {
     const driven = driveMidend({
       ...game,
       solve,
+      deal: { finishesByDeduction: () => true },
       newDesc: () => ({ desc: BLOCKED }),
       hint: DRAFT_HINT,
     });

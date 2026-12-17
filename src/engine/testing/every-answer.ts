@@ -75,7 +75,7 @@ export function everyAnswer(
       `${cell}: ${game.id}'s deal has ${beyond.join(", ")}, so its boards are not one per answer`,
     );
   const module = compiled as unknown as DealtFillModule<Clues<object>>;
-  const { difficulty } = game;
+  const { tiers: difficulty } = game.deal;
   if (difficulty === undefined) throw new Error(`${game.id} has no tiers`);
   const tier = tierOf(game, p);
   const tierCount = difficultyTiers(game)?.length ?? 0;

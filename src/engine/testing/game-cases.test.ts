@@ -152,7 +152,7 @@ describe("a case, checked", () => {
   });
 
   it("reads what a board refused as unplayable holds", () => {
-    const stuck = { ...fakeGame, finishesByDeduction: () => false };
+    const stuck = { ...fakeGame, deal: { finishesByDeduction: () => false } };
     const check = (text: string) => read(text).ids.flatMap((c) => checkId(stuck, c));
     const id = "ids:\n  - id: t3:g3-1\n    refused: DESC_NOT_DEDUCIBLE\n";
     expect(check(`${id}    holds: { target: 3 }\n`)).toEqual([]);

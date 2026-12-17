@@ -44,7 +44,7 @@ function checkedGame() {
   const game: typeof fakeGame = {
     ...fakeGame,
     hint: { ...fakeGame.hint, plan: hint },
-    findMistakes: (s) => (s.count === -9 ? ["wrong"] : []),
+    mistakes: { find: (s) => (s.count === -9 ? ["wrong"] : []), clear: () => [] },
     redraw: (_dr, ds, frame) => {
       const { deadEnd } = frame;
       ds.redrawCalls += 1;
@@ -173,7 +173,7 @@ describe("the check behind Check & save", () => {
 });
 
 /*
- * `Game.hasNoSolution` is asked when a board loads, and a game that can be
+ * `NoSolutionProof.noSolution` is asked when a board loads, and a game that can be
  * lost answers it for a position played into as well. The midend takes a
  * proof that names its cause as the hint's refusal, so the game's `hint` is
  * not where a dead position is found.
@@ -190,7 +190,7 @@ describe("a position the game proves nothing finishes from", () => {
     const m = new Midend({
       ...fakeGame,
       hint: { ...fakeGame.hint, plan: hint },
-      hasNoSolution: proof,
+      mistakes: { noSolution: proof },
     });
     expect(m.newGameFromId("t3:g3-0")).toBeNull();
     return { m, hint };
@@ -223,10 +223,11 @@ describe("a position the game proves nothing finishes from", () => {
     // Each step below zero is a mistake, and each "inc" takes one off.
     const m = new Midend({
       ...fakeGame,
-      findMistakes: (s: FakeState) =>
-        Array.from({ length: Math.max(0, -s.count) }, (_, i) => i),
-      clearMistakes: (s: FakeState) =>
-        Array.from({ length: -s.count }, () => "inc" as const),
+      mistakes: {
+        find: (s: FakeState) =>
+          Array.from({ length: Math.max(0, -s.count) }, (_, i) => i),
+        clear: (s: FakeState) => Array.from({ length: -s.count }, () => "inc" as const),
+      },
     });
     expect(m.newGameFromId("t3:g3-0")).toBeNull();
     m.playMoves(["dec", "dec"]);
@@ -254,7 +255,7 @@ describe("a position the game proves nothing finishes from", () => {
 
   it("keeps the dealt board from loading, with words or without", () => {
     for (const proof of [() => true, cutOff]) {
-      const m = new Midend({ ...fakeGame, hasNoSolution: proof });
+      const m = new Midend({ ...fakeGame, mistakes: { noSolution: proof } });
       expect(m.newGameFromId("t3:g3-0")).toBe(DESC_NO_SOLUTION);
     }
   });

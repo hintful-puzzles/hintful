@@ -6,7 +6,7 @@
  * is not judged. A verdict names a technique as a player calls it, never by
  * its id, and every name a description declares reads as words.
  *
- * A game whose rules make no move wrong says so (`notApplicable.findMistakes`)
+ * A game whose rules make no move wrong says so (`notApplicable["mistakes.find"]`)
  * and judges none, and neither does a code-breaking game, read off its working
  * row. Which other hinting games do not judge a move is a ledger, one reason
  * each, so a game whose builder supplies `judgeMove` cannot leave it unwired.
@@ -31,10 +31,10 @@ const ID = /\b[a-z]+[A-Z]\w*\b|\w\.\w/;
 
 const OWN_SOLVER = "its hint is its own solver's, not the engine's walk";
 
-/** A game whose rules make no move wrong (`notApplicable.findMistakes`) makes
+/** A game whose rules make no move wrong (`notApplicable["mistakes.find"]`) makes
  * no move a deduction forces either, so it has nothing to judge. */
 const judgesNothing = (game: AnyGame): boolean =>
-  sectionState(game, "findMistakes").kind === "notApplicable";
+  sectionState(game, "mistakes.find").kind === "notApplicable";
 
 /** The other hinting games with no `judgeMove`, and why (`check-the-last-move`'s
  * proposal, "Which games"). */

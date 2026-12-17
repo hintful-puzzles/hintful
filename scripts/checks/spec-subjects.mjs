@@ -53,7 +53,7 @@ const OWED_BY_ALL = ["Rules", "Params", "Description", "Controls"];
 const OWED_BY_MEMBER = [
   ["hint", "Hint"],
   ["statusbarText", "Status bar"],
-  ["difficulty", "Generation"],
+  ["deal.tiers", "Generation"],
 ];
 
 const GAMES_DIR = "src/games";

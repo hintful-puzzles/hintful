@@ -196,14 +196,16 @@ export const skeletonGame: Game<
   status,
 
   solve,
-  difficulty,
-  findMistakes,
-  clearMistakes: (state, mistakes) => [
-    {
-      kind: "mark",
-      cells: mistakes.map(({ x, y }) => ({ index: y * state.w + x, mark: BLANK })),
-    },
-  ],
+  deal: { tiers: difficulty },
+  mistakes: {
+    find: findMistakes,
+    clear: (state, mistakes) => [
+      {
+        kind: "mark",
+        cells: mistakes.map(({ x, y }) => ({ index: y * state.w + x, mark: BLANK })),
+      },
+    ],
+  },
   textFormat,
   callouts,
   hint: {

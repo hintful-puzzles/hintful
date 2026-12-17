@@ -68,7 +68,7 @@ type AnyGame = any;
 function mistakeGames(): [string, AnyGame][] {
   const offers = new Set(
     capabilitySets()
-      .filter((c) => c.members.includes("findMistakes"))
+      .filter((c) => c.members.includes("mistakes.find"))
       .map((c) => c.id),
   );
   return REGISTERED_GAMES.filter(([id]) => offers.has(id));

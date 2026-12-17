@@ -279,7 +279,7 @@ const TS = 48;
 const colors = game.colors(DEFAULT_BACKGROUND);
 function draw(
   b: Board,
-  mistakes?: ReturnType<NonNullable<typeof game.findMistakes>>,
+  mistakes?: ReturnType<NonNullable<NonNullable<typeof game.mistakes>["find"]>>,
 ): readonly DrawOp[] {
   const dr = new RecordingDrawing(colors);
   game.redraw(dr, game.newDrawState(b, TS), {
@@ -402,13 +402,13 @@ describe("a square's arrow aimed at a dot", () => {
 
   it("is red where Check & Save finds it names another region's dot, and cleared there", () => {
     const b = aimed(aimed(board(4, 4, FOUR), 0, 0), 5, 1);
-    const wrong = game.findMistakes?.(b) ?? [];
+    const wrong = game.mistakes?.find?.(b) ?? [];
     expect(wrong).toEqual([{ cell: 5, kind: "mark" }]);
     const ops = lines(draw(b, wrong));
     expect(ops.filter((l) => l.color === COL_ERROR)).toHaveLength(3);
     expect(ops.filter((l) => l.color !== COL_ERROR)).toHaveLength(3);
     let cleared = b;
-    for (const m of game.clearMistakes?.(b, wrong) ?? [])
+    for (const m of game.mistakes?.clear?.(b, wrong) ?? [])
       cleared = game.executeMove(cleared, m);
     expect(Array.from(cleared.mark)).toEqual(
       Array.from(b.mark).map((q, c) => (c === 5 ? -1 : q)),

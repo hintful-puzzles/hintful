@@ -322,7 +322,7 @@ The exhaustive search is the engine's `searchFinish`
 - **A search that is exhaustive never runs out of reach, so its hint does not
   call `searchRefusal`.** Calling it is what enrolls a game in
   `hint-resume.test.ts`'s ledger of hints with a reach. A lost position is
-  `hasNoSolution`'s to refuse, before the hint is asked
+  `mistakes.noSolution`'s to refuse, before the hint is asked
   ([`folds.ts`](../src/engine/position/folds.ts), Numgame's, whose words are
   its description's `hint.lost`).
 - **Narrate each claim only where its proof finished.** "Only it and the

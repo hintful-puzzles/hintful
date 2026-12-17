@@ -25,7 +25,7 @@
  * neither is a refusal a game can give at all.
  *
  * **Then it asks the game's proof that nothing finishes from here**, where the
- * game has one that names its cause (`Game.hasNoSolution` answering a
+ * game has one that names its cause (`NoSolutionProof.noSolution` answering a
  * {@link markedDeadEnd}), and refuses with that. The proof is what keeps such
  * a board from loading, so it is stated once, and a `hint` opens with no
  * dead-position check of its own.
@@ -171,7 +171,7 @@ export interface MarkedDeadEnd {
  * sentence says how to go back. There is no escape for a game's own refusal
  * that is *not* a dead end, because no game has needed one. A whole `HintResult`, so that the sentence is the words' text and the
  * two cannot disagree. Where the cause is a proof that nothing finishes from
- * the position, it is the answer of `Game.hasNoSolution` and not of `hint`.
+ * the position, it is the answer of `NoSolutionProof.noSolution` and not of `hint`.
  *
  * Write the words as a `phrase` template at the call: `hint-refusal.test.ts`
  * reads them there, and fails a sentence two games pass, since a situation two
@@ -192,11 +192,11 @@ export function markedDeadEnd(words: Narration): MarkedDeadEnd {
  * own, and the next press plays it:
  *
  * - `clear`: after {@link FIX_MISTAKES_FIRST}, the highlighted mistakes are
- *   taken off (`Game.clearMistakes`).
+ *   taken off (`MistakeCheck.clear`).
  * - `rewind`: after a dead end or a lost game, the moves since the last
  *   position the hint does not call one are undone, and Redo puts them back.
  * - `reveal`: where the hint has no reasoned step on a sound board, one
- *   element of the answer is put on the board (`Game.revealOne`).
+ *   element of the answer is put on the board (`Search.revealOne`).
  * - `solve`: the same, in a game with no element to reveal, where the answer
  *   is shown whole.
  *

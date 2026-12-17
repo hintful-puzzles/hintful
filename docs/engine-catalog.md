@@ -1899,7 +1899,7 @@ through `runDeductionFixpoint`. Where it goes:
 
 ### `hint-finishes.ts` — whether deduction finishes a board
 
-`nothingToDeduce` is `Game.finishesByDeduction` for an untiered game that
+`nothingToDeduce` is `UntieredDeal.finishesByDeduction` for an untiered game that
 moves, searches or guesses. `hintFinishes(game, state)` follows the hint a
 whole plan at a time to a solved board; a deductive game asks it at the
 tier beneath Unreasonable

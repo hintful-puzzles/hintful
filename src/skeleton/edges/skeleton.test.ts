@@ -285,13 +285,15 @@ describe("skeleton completion", () => {
 
   it("a line the answer lacks and a cross on one it has are mistakes", () => {
     const right = lines(start, [12]);
-    expect(skeletonGame.findMistakes?.(right)).toEqual([]);
-    expect(skeletonGame.findMistakes?.(lines(right, [3]))).toEqual([{ edge: 3 }]);
-    expect(skeletonGame.findMistakes?.(executeMove(right, set(16, CROSS)))).toEqual([
+    expect(skeletonGame.mistakes?.find?.(right)).toEqual([]);
+    expect(skeletonGame.mistakes?.find?.(lines(right, [3]))).toEqual([{ edge: 3 }]);
+    expect(skeletonGame.mistakes?.find?.(executeMove(right, set(16, CROSS)))).toEqual([
       { edge: 16 },
     ]);
     // A cross the answer agrees with is not one.
-    expect(skeletonGame.findMistakes?.(executeMove(right, set(3, CROSS)))).toEqual([]);
+    expect(skeletonGame.mistakes?.find?.(executeMove(right, set(3, CROSS)))).toEqual(
+      [],
+    );
   });
 });
 

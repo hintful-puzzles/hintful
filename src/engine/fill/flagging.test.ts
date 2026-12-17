@@ -166,9 +166,9 @@ describe("a fill board whose squares are marked", () => {
 
   it("is checked against the answer, and a wrong mark cleared", () => {
     const board = applyEdit(flagging, fresh(), { square: [4, LINE, 0, LINE] });
-    const wrong = game.findMistakes?.(board) ?? [];
+    const wrong = game.mistakes?.find?.(board) ?? [];
     expect(wrong).toEqual([{ cell: 4, kind: "square" }]);
-    const cleared = (game.clearMistakes?.(board, wrong) ?? []).reduce(
+    const cleared = (game.mistakes?.clear?.(board, wrong) ?? []).reduce(
       (b, m) => game.executeMove(b, m),
       board,
     );

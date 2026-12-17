@@ -75,7 +75,11 @@ describe("paths laid", () => {
       const desc = encodePosition(play.id, w, { position, dealt: {}, par: null });
       const params = game.decodeParams(`${w}x${h}`);
       expect(
-        loadVerdict({ ...game, finishesByDeduction: () => true }, params, desc),
+        loadVerdict(
+          { ...game, deal: { finishesByDeduction: () => true } },
+          params,
+          desc,
+        ),
       ).toBeNull();
       const loaded = game.newState(params, desc).position;
       expect(loaded.way).toEqual(position.way);
@@ -110,7 +114,7 @@ describe.each([
 ])("a desc of paths that cannot all leave, in a game %s", (_, on) => {
   const verdict = (desc: string, params: string) =>
     loadVerdict(
-      { ...on, finishesByDeduction: () => true },
+      { ...on, deal: { finishesByDeduction: () => true } },
       on.decodeParams(params),
       desc,
     );
@@ -133,8 +137,8 @@ describe.each([
 
 describe("a board of paths", () => {
   it("says it has no solution in one way: by Solve, where the player marks it", () => {
-    expect(game.hasNoSolution).toBeUndefined();
-    expect(game.findMistakes).toBeDefined();
+    expect(game.mistakes?.noSolution).toBeUndefined();
+    expect(game.mistakes?.find).toBeDefined();
   });
 
   it("is not one with no solution for being lost since it was dealt", () => {
@@ -142,7 +146,7 @@ describe("a board of paths", () => {
     const s = on.newState(on.decodeParams("4x2"), "rRrR4");
     const lost = on.executeMove(s, { move: "collide", a: 1 });
     expect(on.status(lost)).toBe("lost");
-    expect(on.hasNoSolution?.(lost)).toBe(false);
+    expect(on.mistakes?.noSolution?.(lost)).toBe(false);
   });
 
   it("is refused in a whole game, whose own deals load, with a planner's proof too", () => {

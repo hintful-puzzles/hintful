@@ -1354,7 +1354,7 @@
     },
     "deadEnds": {
       "type": "object",
-      "description": "Claims by id, each a formula over the position true only where no line of moves finishes: `Game.hasNoSolution`. Each is checked sound on small boards.",
+      "description": "Claims by id, each a formula over the position true only where no line of moves finishes: `NoSolutionProof.noSolution`. Each is checked sound on small boards.",
       "additionalProperties": {
         "$ref": "#/$defs/formula"
       }

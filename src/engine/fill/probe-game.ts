@@ -5,7 +5,12 @@
  * deaths, and on a dead board the clock held and the blink of the death.
  */
 
-import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
+import {
+  type DealHooks,
+  type Game,
+  UI_UPDATE,
+  type UiUpdate,
+} from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import type { RandomState } from "../random/index.ts";
@@ -66,15 +71,35 @@ export function probePlay<C extends Clues<C> & object>(
       };
   const hooks: Pick<
     Game<FillParams, FillBoard<C>, FillMove, FillUi>,
-    "newDesc" | "supersededDesc" | "uiCodec" | "timerHolds" | "flashLength"
+    "newDesc" | "uiCodec" | "flashLength"
   > = {
     // An answer dealt at the first probe is not drawn yet.
     newDesc: deferred
       ? (p: FillParams, rs: RandomState) => ({ desc: seedDesc(module, deal, p, rs) })
       : (p: FillParams, rs: RandomState) => dealFill(module, deal, p, rs),
+    ...(counting ? { uiCodec: lossCodec } : {}),
+    // The move that kills a board blinks it: a death is no status, so the
+    // engine cannot see it.
+    ...(opening
+      ? {
+          flashLength: (a: FillBoard<C>, b: FillBoard<C>, dir: number) =>
+            dir > 0 && a.dead === null && b.dead !== null ? LOSS_BLINK_S : 0,
+        }
+      : {}),
+  };
+  const dealHooks = dealHooksOf(module, opening);
+  return { interpretMove, hooks, dealHooks, counting, opening };
+}
+
+function dealHooksOf<C extends Clues<C> & object>(
+  module: BornModule<C>,
+  opening: boolean,
+): DealHooks<FillBoard<C>> {
+  const { deal } = module;
+  return {
     // Once probed, a board dealt at its first probe is named by its answer
     // and that cell; before it, by what it is dealt from.
-    ...(deferred
+    ...(dealsAtProbe(deal)
       ? {
           supersededDesc: (b: FillBoard<C>) =>
             b.first === null
@@ -86,16 +111,7 @@ export function probePlay<C extends Clues<C> & object>(
                 }),
         }
       : {}),
-    ...(counting ? { uiCodec: lossCodec } : {}),
-    // Nobody is playing a dead board, and the move that kills one blinks it: a
-    // death is no status, so the engine cannot see it.
-    ...(opening
-      ? {
-          timerHolds: (b: FillBoard<C>) => b.dead !== null,
-          flashLength: (a: FillBoard<C>, b: FillBoard<C>, dir: number) =>
-            dir > 0 && a.dead === null && b.dead !== null ? LOSS_BLINK_S : 0,
-        }
-      : {}),
+    // Nobody is playing a dead board.
+    ...(opening ? { timerHolds: (b: FillBoard<C>) => b.dead !== null } : {}),
   };
-  return { interpretMove, hooks, counting, opening };
 }

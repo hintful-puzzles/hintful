@@ -19,7 +19,7 @@ export interface SaveEnvelope {
    * what the shareable game ID names. */
   desc: string;
   /** Present only where the board in play has moved off the desc it started
-   * from (`Game.supersededDesc`; Mines, once laid out). The description state
+   * from (`DealHooks.supersededDesc`; Mines, once laid out). The description state
    * 0 is rebuilt from on restore: the public desc names the layout *plus* the
    * first click, so replaying the move log from it would re-apply a click
    * already baked into the board. A Mines save written before the layout rode

@@ -192,11 +192,13 @@ describe("a board the game's solver cannot solve", () => {
   const tiered = (tiers: readonly string[]) => ({
     newState: (_p: P, desc: string) => desc,
     paramConfig: [difficultyItem<P>(tiers, "tier")],
-    difficulty: {
-      solveAtCap: (_p: P, desc: string, cap: number) =>
-        desc !== "never" && cap >= Number(desc)
-          ? ("solved" as const)
-          : ("unsolved" as const),
+    deal: {
+      tiers: {
+        solveAtCap: (_p: P, desc: string, cap: number) =>
+          desc !== "never" && cap >= Number(desc)
+            ? ("solved" as const)
+            : ("unsolved" as const),
+      },
     },
   });
   const verdict = (game: ReturnType<typeof tiered>, tier: number, desc: string) =>
@@ -233,7 +235,7 @@ describe("a board the game's solver cannot solve", () => {
     const untiered = (finishesByDeduction?: (s: string) => boolean) => ({
       paramConfig: [],
       newState: (_p: null, desc: string) => desc,
-      ...(finishesByDeduction ? { finishesByDeduction } : {}),
+      ...(finishesByDeduction ? { deal: { finishesByDeduction } } : {}),
     });
     const finishes = (s: string) => s === "fine";
     expect(descVerdict(loadDesc(untiered(finishes), null, "fine"))).toBeNull();

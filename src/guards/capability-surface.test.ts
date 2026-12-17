@@ -98,7 +98,7 @@ describe("capability surface", () => {
     expect(has("hint.judgeMove").length).toBeGreaterThan(20);
     // Mistake checking: a deliberate-divergence feature, widely but not
     // universally offered.
-    expect(has("findMistakes").length).toBeGreaterThan(20);
+    expect(has("mistakes.find").length).toBeGreaterThan(20);
     // And the negative direction: no game should carry a member the interface
     // does not declare.
     for (const c of sets) {

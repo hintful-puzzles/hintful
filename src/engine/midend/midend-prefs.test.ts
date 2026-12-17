@@ -12,6 +12,7 @@ import { game as mapGame } from "../../generated/games/map/map.game.ts";
 import { DRAFT_HINT, type Game } from "../contract/game.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { ConfigValues } from "../contract/types.ts";
+import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { fakeGame } from "../testing/fake-game.ts";
 import { Midend } from "./midend.ts";
@@ -39,6 +40,7 @@ interface PrefState {
  * ON and a two-way choice pref defaulting to index 0. */
 const prefGame: Game<{ n: number }, PrefState, "noop", PrefUi> = {
   id: "__pref__",
+  deal: { finishesByDeduction: nothingToDeduce },
   defaultParams: () => ({ n: 1 }),
   menu: { boards: [{ n: 1 }] },
   encodeParams: (p) => `n${p.n}`,

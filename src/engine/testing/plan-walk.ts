@@ -113,7 +113,7 @@ export interface HintWalkable<State, Move, Ui, Highlights, Rung extends string> 
   };
   executeMove(state: State, move: Move): State;
   status(state: State): GameStatus;
-  findMistakes?(state: State): readonly unknown[];
+  readonly mistakes?: { find?(state: State): readonly unknown[] };
 }
 
 export interface HintWalk<State, Move, Ui, Highlights, Rung extends string>
@@ -132,7 +132,7 @@ export interface HintWalk<State, Move, Ui, Highlights, Rung extends string>
    * player meets pressing Hint after every move. `planned` still sees each
    * whole plan. */
   first?: boolean;
-  /** Fail a step after which `findMistakes` finds a mistake: the answer
+  /** Fail a step after which `mistakes.find` finds a mistake: the answer
    * check a hint test makes of every step it plays. */
   mistakes?: boolean;
 }
@@ -164,7 +164,7 @@ export function walkHint<State, Move, Ui, Highlights, Rung extends string>(
     asked: walk.asked,
     step(step, before, after, index) {
       if (walk.mistakes) {
-        const found = game.findMistakes?.(after) ?? [];
+        const found = game.mistakes?.find?.(after) ?? [];
         if (found.length > 0) {
           const why = `step ${index} made a mistake: ${step.explanation} ${JSON.stringify(found)}`;
           throw new Error(walk.label === undefined ? why : `${walk.label}: ${why}`);

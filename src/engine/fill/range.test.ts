@@ -64,7 +64,7 @@ describe("a range setting", () => {
 
   it("offers no difficulty where there is one", () => {
     expect(game.paramConfig?.map((i) => i.kw)).not.toContain(DIFFICULTY_KW);
-    expect(game.difficulty).toBeUndefined();
+    expect(game.deal.tiers).toBeUndefined();
   });
 
   it("is said by the status line, beside what is on the board", () => {

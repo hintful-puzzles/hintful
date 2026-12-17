@@ -132,13 +132,15 @@ export const skeletonGame: Game<
   status,
 
   solve,
-  difficulty,
-  findMistakes,
-  clearMistakes: (state, mistakes) =>
-    input.clearEdges(
-      state,
-      mistakes.map((m) => m.edge),
-    ),
+  deal: { tiers: difficulty },
+  mistakes: {
+    find: findMistakes,
+    clear: (state, mistakes) =>
+      input.clearEdges(
+        state,
+        mistakes.map((m) => m.edge),
+      ),
+  },
   textFormat,
   callouts,
   hint: {

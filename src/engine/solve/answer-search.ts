@@ -30,18 +30,21 @@ import {
   SEARCH_TIER,
   type TierField,
 } from "../contract/difficulty.ts";
-import type { ParamConfigItem, SolveResult } from "../contract/game.ts";
+import type { ParamConfigItem, Search, SolveResult } from "../contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { MULTIPLE_SOLUTIONS, NO_SOLUTION } from "../contract/solve-failure.ts";
 
 /** A game's side of {@link SearchTiers.contract}. */
-interface SearchTierGame<Params, State> {
+interface SearchTierGame<Params, State, Move> {
   newState(p: Params, desc: string): State;
   /** Whether the deduction a player has at tier `cap` finishes the board,
    * which a game with one deduction need not read. */
   deductionFinishes(state: State, cap: number): boolean;
   answerOf(state: State): Answer<unknown>;
+  /** A board that needs trial and error is finished by being given its
+   * answer's elements, so the tiers are not built without this. */
+  revealOne(state: State, solved: State): Move | null;
 }
 
 /** The tiers of a game that searches: one for each deduction a player is
@@ -55,16 +58,20 @@ export interface SearchTiers {
    * a player in this game. */
   item<P>(field: TierField<P>, doc: string): ParamConfigItem<P>;
   /**
-   * The tiers' contract. Below {@link unreasonable} a board is solved at a
-   * tier where `deductionFinishes` says so of it, which is what the game
-   * answered `finishesByDeduction` with before it had tiers, less its Solve:
-   * the deduction and the hint (`hintFinishes`), since the hint is what a
-   * player is left with where it stops. At {@link unreasonable} it is solved
-   * where the search says one answer.
+   * The tiers' contract, and the way a board of them is given an element of
+   * its answer. Below {@link unreasonable} a board is solved at a tier where
+   * `deductionFinishes` says so of it, which is what the game answered
+   * `finishesByDeduction` with before it had tiers, less its Solve: the
+   * deduction and the hint (`hintFinishes`), since the hint is what a player
+   * is left with where it stops. At {@link unreasonable} it is solved where
+   * the search says one answer.
    */
-  contract<Params, State>(
-    game: SearchTierGame<Params, State>,
-  ): DifficultyContract<Params>;
+  contract<Params, State, Move>(
+    game: SearchTierGame<Params, State, Move>,
+  ): {
+    tiers: DifficultyContract<Params>;
+    search: Search<State, Move>;
+  };
 }
 
 /**
@@ -82,12 +89,15 @@ export function searchTiers(names: readonly string[]): SearchTiers {
     names,
     unreasonable,
     item: (field, doc) => difficultyItem(names, field, { doc }),
-    contract: (game) => searchContract(game, unreasonable),
+    contract: (game) => ({
+      tiers: searchContract(game, unreasonable),
+      search: { revealOne: (state, solved) => game.revealOne(state, solved) },
+    }),
   };
 }
 
-function searchContract<Params, State>(
-  game: SearchTierGame<Params, State>,
+function searchContract<Params, State, Move>(
+  game: SearchTierGame<Params, State, Move>,
   unreasonable: number,
 ): DifficultyContract<Params> {
   const contract: DifficultyContract<Params> = {

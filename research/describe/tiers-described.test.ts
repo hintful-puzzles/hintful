@@ -38,7 +38,7 @@ it("tiers", () => {
   const lines: string[] = [];
   const verdicts = (g: AnyGame, p: unknown, desc: string): string =>
     (difficultyTiers(g) ?? [])
-      .map((_, cap) => g.difficulty.solveAtCap(p, desc, cap))
+      .map((_, cap) => g.deal.tiers.solveAtCap(p, desc, cap))
       .join(" ");
   if (input !== undefined) {
     const byName = new Map(GAMES);

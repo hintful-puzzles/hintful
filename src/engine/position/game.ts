@@ -13,6 +13,9 @@ import {
   type Game,
   type GamePref,
   type HintMarkLegend,
+  type MistakeCheck,
+  type Mistakes,
+  type NoSolutionProof,
   type SolveResult,
   UI_UPDATE,
 } from "../contract/game.ts";
@@ -496,7 +499,7 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
       calloutCellsOf(play.draw, blocks !== null),
     ),
     notApplicable: {
-      ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
+      ...(play.noMistakes === undefined ? {} : { "mistakes.find": play.noMistakes }),
       ...(unturned === null ? {} : { transposeParams: unturned }),
     },
     statusbarText: (s, ui) =>
@@ -706,7 +709,7 @@ function leavingOf<P extends Layers, M extends Named, B, D extends string>({
   on,
   paths,
 }: PartsCx<P, M, B, D>): {
-  hasNoSolution?(s: PositionState<P, B>): boolean;
+  mistakes?: NoSolutionProof<PositionState<P, B>>;
   solve?(
     start: PositionState<P, B>,
     s: PositionState<P, B>,
@@ -720,8 +723,10 @@ function leavingOf<P extends Layers, M extends Named, B, D extends string>({
     ...(play.waits !== undefined
       ? {}
       : {
-          hasNoSolution: (s: PositionState<P, B>): boolean =>
-            leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+          mistakes: {
+            noSolution: (s: PositionState<P, B>): boolean =>
+              leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+          },
         }),
     solve(_start: PositionState<P, B>, s: PositionState<P, B>) {
       const line = leavingLine(gesture.move, paths, rulesOf(s), s.position);
@@ -738,7 +743,7 @@ function leavingOf<P extends Layers, M extends Named, B, D extends string>({
 function drawnOf<P extends Layers, M extends Named, B, D extends string>({
   play,
 }: PartsCx<P, M, B, D>): {
-  hasNoSolution?(s: PositionState<P, B>): boolean;
+  mistakes?: NoSolutionProof<PositionState<P, B>>;
   solve?(
     start: PositionState<P, B>,
     s: PositionState<P, B>,
@@ -756,7 +761,7 @@ function drawnOf<P extends Layers, M extends Named, B, D extends string>({
     return solvedLayout(n, extent, linesOf(joined), aux);
   };
   return {
-    hasNoSolution: (s) => layoutOf(s) === null,
+    mistakes: { noSolution: (s) => layoutOf(s) === null },
     solve: (_start, s, aux) => {
       const layout = layoutOf(s, aux);
       if (layout === null) return { ok: false, error: NO_SOLUTION };
@@ -807,17 +812,18 @@ function checkedOf<P extends Layers, M extends Named, B, D extends string>({
   on,
   paths,
 }: PartsCx<P, M, B, D>): {
-  findMistakes?(s: PositionState<P, B>): readonly Wait[];
-  clearMistakes?(s: PositionState<P, B>, mistakes: readonly Wait[]): readonly Wait[];
+  mistakes?: MistakeCheck<PositionState<P, B>, PositionMove<M>, Wait>;
 } {
   const { wayOut } = module;
   if (play.waits === undefined || paths === null || wayOut === undefined) return {};
   return {
-    findMistakes: (s) =>
-      falseWaits(paths, s.position, s.waits, (head) =>
-        wayOut(s.position, on.spaceOf(s), s.board.dealt, head),
-      ),
-    clearMistakes: (_s, mistakes) => mistakes,
+    mistakes: {
+      find: (s) =>
+        falseWaits(paths, s.position, s.waits, (head) =>
+          wayOut(s.position, on.spaceOf(s), s.board.dealt, head),
+        ),
+      clear: (_s, mistakes) => mistakes,
+    },
   };
 }
 
@@ -1244,7 +1250,8 @@ export function positionGame<
     finished,
     play.id,
   );
-  const solve = parts.solve ?? planned.solve;
+  const { noSolution: planProof, ...hinted } = planned;
+  const solve = parts.solve ?? hinted.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
   const { planner } = module;
   const aim = "cards" in start ? start.aim : null;
@@ -1264,27 +1271,42 @@ export function positionGame<
             return fewest <= most ? "solved" : "unsolved";
           },
         };
-  const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
-    (proof) => proof !== undefined,
-  );
   return {
     ...parts,
     newDesc: positionDeal(module),
-    ...planned,
+    ...hinted,
     solve,
     // A pasted board is held to the tiers where there are any.
-    ...(difficulty === null
-      ? { finishesByDeduction: nothingToDeduce }
-      : { difficulty }),
-    ...(proofs.length === 0
-      ? {}
-      : {
-          // The first proof that holds, with its words where it has them.
-          hasNoSolution: (s) =>
-            proofs.reduce<boolean | MarkedDeadEnd>(
-              (found, proof) => found || proof(s),
-              false,
-            ),
-        }),
+    deal:
+      difficulty === null
+        ? { finishesByDeduction: nothingToDeduce }
+        : { tiers: difficulty },
+    ...mistakesOf(id, parts.mistakes, planProof),
+  };
+}
+
+/** A game's mistake check where it has one, else its proofs that a board has
+ * no solution as one. */
+function mistakesOf<S, M, Mistake>(
+  id: string,
+  own?: Mistakes<S, M, Mistake>,
+  planProof?: (s: S) => boolean | MarkedDeadEnd,
+): { mistakes?: Mistakes<S, M, Mistake> } {
+  if (own?.find !== undefined) {
+    if (planProof !== undefined)
+      throw new Error(`${id}: a mistake check and a proof of no solution`);
+    return { mistakes: own };
+  }
+  const proofs = [own?.noSolution, planProof].filter((proof) => proof !== undefined);
+  if (proofs.length === 0) return {};
+  return {
+    mistakes: {
+      // The first proof that holds, with its words where it has them.
+      noSolution: (s) =>
+        proofs.reduce<boolean | MarkedDeadEnd>(
+          (found, proof) => found || proof(s),
+          false,
+        ),
+    },
   };
 }

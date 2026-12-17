@@ -1,5 +1,5 @@
 /**
- * The cross-game difficulty guards — the reason `Game.difficulty` exists.
+ * The cross-game difficulty guards — the reason `TieredDeal.tiers` exists.
  *
  * The central one is cap-monotonicity (*a board solvable with the ladder capped
  * at `d` is solvable at every cap above `d`*). Where it is **false**, Check &
@@ -88,7 +88,7 @@ const contractWithoutChoice: string[] = [];
 
 for (const { id, game } of registered) {
   const tiers = difficultyTiers(game);
-  const contract = game.difficulty as DifficultyContract<unknown> | undefined;
+  const contract = game.deal.tiers as DifficultyContract<unknown> | undefined;
   if (tiers && !contract) missingContract.push(id);
   if (contract && !tiers) contractWithoutChoice.push(id);
   if (tiers && contract) tiered.push({ id, game, contract, tiers });

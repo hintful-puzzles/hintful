@@ -154,7 +154,7 @@ describe("a game whose pieces are brought home", () => {
       const { desc } = game.newDesc(p, randomNew(`order-${n}`));
       const s = game.newState(p, desc);
       expect(game.status(s)).toBe("ongoing");
-      expect(game.hasNoSolution?.(s)).toBe(false);
+      expect(game.mistakes?.noSolution?.(s)).toBe(false);
       seen.add(desc);
     }
     // Half of the 24 orders can finish, and one of them has.
@@ -218,7 +218,7 @@ describe("a game whose pieces are brought home", () => {
 
   it("says where nothing finishes a board", () => {
     const s = at("2x2", "0,2,1,3");
-    expect(game.hasNoSolution?.(s)).toBe(true);
+    expect(game.mistakes?.noSolution?.(s)).toBe(true);
     expect(game.hint.plan(s)).toEqual({ ok: false, error: PUZZLE_NOT_REASONABLE });
     expect(game.solve(s, s)).toEqual({ ok: false, error: NO_SOLUTION });
   });

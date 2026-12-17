@@ -202,7 +202,7 @@ export interface PositionCase extends At {
    * asked afresh. */
   readonly within: number | null;
   /** The words the hint refuses with where the game proves no line finishes
-   * (`Game.hasNoSolution`), and the cells they outline, in reading order. */
+   * (`NoSolutionProof.noSolution`), and the cells they outline, in reading order. */
   readonly undo: { readonly says: Said; readonly outlines: readonly number[] } | null;
   /** Whether the case runs in the slow tier alone. */
   readonly slow: boolean;
@@ -1220,7 +1220,7 @@ function deadEndDiffers(
   id: string,
   undo: NonNullable<PositionCase["undo"]>,
 ): string[] {
-  const proof = game.hasNoSolution?.(state);
+  const proof = game.mistakes?.noSolution?.(state);
   if (typeof proof !== "object") return [`no dead end says why: ${String(proof)}`];
   const out: string[] = [];
   const text = proof.words.text;

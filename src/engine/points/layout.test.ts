@@ -53,8 +53,8 @@ describe("Solve", () => {
     const k5 = "0-1,0-2,0-3,0-4,1-2,1-3,1-4,2-3,2-4,3-4";
     const { at, result } = solve("5", k5);
     expect(result).toEqual({ ok: false, error: NO_SOLUTION });
-    expect(game.hasNoSolution?.(at)).toBe(true);
-    expect(game.hasNoSolution?.(solve("12", dealt("12").desc).at)).toBe(false);
+    expect(game.mistakes?.noSolution?.(at)).toBe(true);
+    expect(game.mistakes?.noSolution?.(solve("12", dealt("12").desc).at)).toBe(false);
   });
 });
 

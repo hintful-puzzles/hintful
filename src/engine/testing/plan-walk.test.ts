@@ -90,7 +90,7 @@ const game = {
   },
   executeMove: (n: number, m: number) => n + m,
   status: (n: number) => (n >= 5 ? ("solved" as const) : ("ongoing" as const)),
-  findMistakes: (n: number) => (n === 2 ? ["two"] : []),
+  mistakes: { find: (n: number) => (n === 2 ? ["two"] : []) },
 };
 
 describe("walkHint", () => {

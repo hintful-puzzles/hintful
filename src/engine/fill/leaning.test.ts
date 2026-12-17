@@ -449,10 +449,10 @@ describe("a tie across a side", () => {
     const sp = spaceOf(leaning, dealt);
     const edges = [sp.edgeOf(alike, alike + 1), sp.edgeOf(unlike, unlike + 1)];
     const marked = game.executeMove(dealt, { tie: [edges[0], 1, edges[1], 1] });
-    const mistakes = game.findMistakes?.(marked) ?? [];
+    const mistakes = game.mistakes?.find?.(marked) ?? [];
     expect(mistakes).toEqual([{ cell: edges[1], kind: "tie" }]);
     let cleared = marked;
-    for (const move of game.clearMistakes?.(marked, mistakes) ?? [])
+    for (const move of game.mistakes?.clear?.(marked, mistakes) ?? [])
       cleared = game.executeMove(cleared, move);
     expect(cleared.tie?.[edges[0]]).toBe(1);
     expect(cleared.tie?.[edges[1]]).toBe(0);

@@ -191,7 +191,7 @@ describe("a warm frame matches a fresh one", () => {
       ).toBeGreaterThan(0);
     }
 
-    if (typeof game.findMistakes === "function" && run.reached.mistaken === 0) {
+    if (game.mistakes?.find !== undefined && run.reached.mistaken === 0) {
       const r = repaintDifferential(game, id, WRONG_EVENTS, undefined, SEEK_EVENTS);
       expect(r.mismatch, `seeking a mistake: ${JSON.stringify(r.mismatch)}`).toBeNull();
       if (!FIXTURE_IDS.has(id))

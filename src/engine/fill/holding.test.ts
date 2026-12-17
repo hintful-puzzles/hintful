@@ -888,7 +888,7 @@ describe("Check & Save on a board of letters", () => {
     // mistake is the placement.
     const b = played({ set: [0, 4] });
     expect(b.pencil?.[3]).toBe(0b00110);
-    expect(game.findMistakes?.(b)).toEqual([{ cell: 0, kind: "value", slots: 0b10 }]);
+    expect(game.mistakes?.find?.(b)).toEqual([{ cell: 0, kind: "value", slots: 0b10 }]);
     // The cross is the gap's: {A, B} holds {B} beside it, and no horseshoe
     // says so.
     expect(reds({ set: [0, 4] })).toEqual({
@@ -902,13 +902,13 @@ describe("Check & Save on a board of letters", () => {
     // Square 3 is {A, B}: with it struck, {} and {A} are left, B decided
     // absent.
     const decided = strike(3, 4);
-    expect(game.findMistakes?.(played(decided))).toEqual([
+    expect(game.mistakes?.find?.(played(decided))).toEqual([
       { cell: 3, kind: "note", slots: 0b10 },
     ]);
     expect(reds(decided)).toEqual({ letters: [], crosses: 1, outlined: false });
     // Square 0's {A} struck: {} and {A, B} decide no letter, so the square
     // is outlined.
-    expect(game.findMistakes?.(played(strike(0, 2)))).toEqual([
+    expect(game.mistakes?.find?.(played(strike(0, 2)))).toEqual([
       { cell: 0, kind: "note" },
     ]);
     expect(reds(strike(0, 2))).toEqual({ letters: [], crosses: 0, outlined: true });
@@ -917,22 +917,22 @@ describe("Check & Save on a board of letters", () => {
   it("clears a square's wrong notes by giving back every set not placed", () => {
     const b = played(strike(3, 4));
     const cleared = (
-      game.clearMistakes?.(b, game.findMistakes?.(b) ?? []) ?? []
+      game.mistakes?.clear?.(b, game.mistakes?.find?.(b) ?? []) ?? []
     ).reduce((at, m) => game.executeMove(at, m), b);
     expect(cleared.pencil?.[3]).toBe(LEFT);
-    expect(game.findMistakes?.(cleared)).toEqual([]);
+    expect(game.mistakes?.find?.(cleared)).toEqual([]);
   });
 
   it("clears the note a wrong placing struck from the square it belongs in", () => {
     // {} is square 2's: placed in square 0, it is struck from square 2 by
     // the board's hand, which is no mistake until square 0 is emptied.
     const b = played({ set: [0, 1] });
-    expect(game.findMistakes?.(b)).toEqual([{ cell: 0, kind: "value", slots: 1 }]);
+    expect(game.mistakes?.find?.(b)).toEqual([{ cell: 0, kind: "value", slots: 1 }]);
     const cleared = (
-      game.clearMistakes?.(b, game.findMistakes?.(b) ?? []) ?? []
+      game.mistakes?.clear?.(b, game.mistakes?.find?.(b) ?? []) ?? []
     ).reduce((at, m) => game.executeMove(at, m), b);
     expect(cleared.values[0]).toBe(0);
-    expect(game.findMistakes?.(cleared)).toEqual([]);
+    expect(game.mistakes?.find?.(cleared)).toEqual([]);
   });
 });
 

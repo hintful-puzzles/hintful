@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { DRAFT_HINT, type Game } from "../contract/game.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
+import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { decodeSave, encodeSave } from "./save.ts";
 
@@ -66,7 +67,10 @@ const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = 
     }
     return { ...s, opened: [...s.opened, m.click] };
   },
-  supersededDesc: (s) => (s.layout === null ? null : `${s.clickedAt},${s.layout}`),
+  deal: {
+    finishesByDeduction: nothingToDeduce,
+    supersededDesc: (s) => (s.layout === null ? null : `${s.clickedAt},${s.layout}`),
+  },
   status: () => "ongoing",
   textFormat: (s) =>
     `layout=${s.layout} clicked=${s.clickedAt} opened=[${s.opened.join(",")}]`,
@@ -87,7 +91,7 @@ const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = 
 const plain: Game<MinesishParams, MinesishState, MinesishMove, null, null> = {
   ...minesish,
   id: "__plain__",
-  supersededDesc: undefined,
+  deal: { finishesByDeduction: nothingToDeduce },
 };
 
 const BLANK = "layout=null clicked=null opened=[]";

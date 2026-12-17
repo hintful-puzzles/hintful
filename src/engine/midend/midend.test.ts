@@ -1161,7 +1161,10 @@ describe("Midend timer", () => {
   });
 
   it("says a time was helped once a check finds a mistake, and not before", () => {
-    const h = harness({ ...fakeGame, findMistakes: (s) => (s.count < 0 ? ["x"] : []) });
+    const h = harness({
+      ...fakeGame,
+      mistakes: { find: (s) => (s.count < 0 ? ["x"] : []), clear: () => [] },
+    });
     h.m.newGame();
     expect(h.m.check()).toEqual({ kind: "sound", mistakesChecked: true });
     expect(readout(h)).toEqual({ seconds: 0, assisted: false });
@@ -1183,7 +1186,10 @@ describe("Midend timer", () => {
 
   it("waits on a board the game says holds it, and resumes when it no longer does", () => {
     // A Mines death in miniature: below zero the board is "dead" but ongoing.
-    const h = harness({ ...fakeGame, timerHolds: (s) => s.count < 0 });
+    const h = harness({
+      ...fakeGame,
+      deal: { finishesByDeduction: () => true, timerHolds: (s) => s.count < 0 },
+    });
     h.m.newGame();
     dec(h);
     h.m.timer(10);
@@ -1485,7 +1491,7 @@ describe("Midend: deduction runs out only on an Unreasonable tier", () => {
       paramConfig: [difficultyItem<TieredParams>(["Easy", "Unreasonable"], "diff")],
       // A solver that finishes what the hint cannot: the board loads at any
       // tier (`loadDesc`), and the hint still runs out.
-      difficulty: { solveAtCap: () => "solved" },
+      deal: { tiers: { solveAtCap: () => "solved" } },
       hint: { ...tiered.hint, plan: () => ({ ok: false, error: DEDUCTION_EXHAUSTED }) },
     };
     return g as unknown as typeof fakeGame;
@@ -1540,9 +1546,11 @@ describe("Midend: a board carries the tier it needs", () => {
     const g: typeof tiered = {
       ...tiered,
       paramConfig: [difficultyItem<TieredParams>(["Easy", "Normal", "Hard"], "diff")],
-      difficulty: {
-        solveAtCap: (_p, desc, cap) =>
-          cap >= Number(desc.split("-")[1]) ? "solved" : "unsolved",
+      deal: {
+        tiers: {
+          solveAtCap: (_p, desc, cap) =>
+            cap >= Number(desc.split("-")[1]) ? "solved" : "unsolved",
+        },
       },
     };
     return g as unknown as typeof fakeGame;
@@ -2656,7 +2664,10 @@ describe("Midend mistake overlay (findMistakes lifecycle)", () => {
   const MISTAKE_SENTINEL = 999;
   const mistakeGame: typeof fakeGame = {
     ...fakeGame,
-    findMistakes: (s) => (s.count === 1 ? [{ x: 1, y: 1 }] : []),
+    mistakes: {
+      find: (s) => (s.count === 1 ? [{ x: 1, y: 1 }] : []),
+      clear: () => [],
+    },
     redraw: (dr, ds, frame) => {
       const {
         prev,

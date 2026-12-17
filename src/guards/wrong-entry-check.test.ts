@@ -80,7 +80,7 @@ const MOST_GESTURES = 720;
 const PAIRS = 60;
 
 const CHECKED = REGISTERED_GAMES.filter(
-  ([, game]) => game.findMistakes && hasHint(game),
+  ([, game]) => game.mistakes?.find && hasHint(game),
 );
 
 /** The games no gesture made a wrong entry in, each with why; a code-breaking
@@ -170,7 +170,7 @@ function sweep(id: string, game: AnyGame): Swept {
   const finishFrom = (position: unknown, entry: string): void => {
     // A board the clock is held on is one only Undo leaves (a mine trodden
     // on): there is nothing to finish from it.
-    if (game.timerHolds?.(position)) return;
+    if (game.deal.timerHolds?.(position)) return;
     result.rightEntries++;
     let ran: string | null = null;
     try {
@@ -204,7 +204,7 @@ function sweep(id: string, game: AnyGame): Swept {
     // A step the hint would make is right where it means the same played
     // early, and one that does not (a turn of a tile turned twice) is left to
     // the check to name.
-    if (game.findMistakes?.(position).length) continue;
+    if (game.mistakes?.find?.(position).length) continue;
     result.outOfOrder++;
     finishFrom(position, `plan steps ${picked.join(" and ")}`);
   }
@@ -224,12 +224,12 @@ function sweep(id: string, game: AnyGame): Swept {
       onAnswer = null;
     }
     if (onAnswer !== null && game.status(onAnswer) === "solved") {
-      if (deduced && !game.findMistakes?.(position).length)
+      if (deduced && !game.mistakes?.find?.(position).length)
         finishFrom(position, JSON.stringify(made));
       continue;
     }
     result.wrongEntries++;
-    if (game.findMistakes?.(position).length) continue;
+    if (game.mistakes?.find?.(position).length) continue;
     const entry = JSON.stringify(made);
     // A hint that deduces from the player's entries may throw on a wrong one
     // it was never meant to be handed, and that is the finding, not a crash.

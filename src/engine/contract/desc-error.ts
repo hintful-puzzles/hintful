@@ -19,13 +19,12 @@
 
 import {
   cappedSolveFor,
-  type DifficultyContract,
   difficultyTiers,
   lowestSolvingCap,
   offersSearch,
   tierOf,
 } from "./difficulty.ts";
-import type { ParamConfigItem } from "./game.ts";
+import type { Deal, MistakeCheck, NoSolutionProof, ParamConfigItem } from "./game.ts";
 import { MULTIPLE_SOLUTIONS, NO_SOLUTION } from "./solve-failure.ts";
 
 declare const descErrorBrand: unique symbol;
@@ -168,11 +167,13 @@ export const DESC_NO_SOLUTION = descError(
  * no solution and its tiers. */
 interface Loadable<P, S> {
   newState(p: P, desc: string): S;
-  findMistakes?: unknown;
-  hasNoSolution?(state: S): boolean | object;
+  readonly mistakes?:
+    | Pick<MistakeCheck<S, never, unknown>, "find" | "noSolution">
+    | NoSolutionProof<S>;
   solve?(orig: S, curr: S): { ok: true } | { ok: false; error: string };
-  finishesByDeduction?(state: S): boolean;
-  difficulty?: DifficultyContract<P>;
+  /** Absent only for a bare codec handed in by a test, which has nothing to
+   * ask. */
+  readonly deal?: Deal<P, S>;
   paramConfig: readonly ParamConfigItem<P>[];
 }
 
@@ -206,7 +207,7 @@ export function readBoard<P, S>(
  * wrote it.
  *
  * **A board with no answer does not load in a game with no mistake check
- * either**, where the game has a cheap proof of it (`Game.hasNoSolution`),
+ * either**, where the game has a cheap proof of it (`NoSolutionProof`),
  * since nobody can finish it. Its `solve` is not asked: nothing needs its one
  * answer, and a solver that searches would be paid for on every open.
  *
@@ -235,11 +236,11 @@ function solverVerdict<P, S>(
   desc: string,
   state: S,
 ): DescError | null {
-  const contract = game.difficulty;
+  const contract = game.deal?.tiers;
   if (contract === undefined) {
-    // A registered game always answers (`registerGame`); only a bare codec
-    // handed in by a test has nothing to ask.
-    return (game.finishesByDeduction?.(state) ?? true) ? null : DESC_NOT_DEDUCIBLE;
+    return (game.deal?.finishesByDeduction?.(state) ?? true)
+      ? null
+      : DESC_NOT_DEDUCIBLE;
   }
   const solve = cappedSolveFor(contract, p, desc);
   if (solve(tierOf(game, p)) === "solved") return null;
@@ -250,14 +251,14 @@ function solverVerdict<P, S>(
 }
 
 function answerVerdict<P, S>(game: Loadable<P, S>, state: S): DescError | null {
-  if (game.hasNoSolution?.(state)) return DESC_NO_SOLUTION;
-  if (game.findMistakes === undefined || game.solve === undefined) return null;
+  if (game.mistakes?.noSolution?.(state)) return DESC_NO_SOLUTION;
+  if (game.mistakes?.find === undefined || game.solve === undefined) return null;
   const solved = game.solve(state, state);
   if (solved.ok) return null;
   if (solved.error === MULTIPLE_SOLUTIONS) return DESC_NOT_UNIQUE;
   // What a game without tiers is worked by is its moves, not clues.
   if (solved.error === NO_SOLUTION)
-    return game.difficulty === undefined ? DESC_NO_SOLUTION : DESC_CONTRADICTORY;
+    return game.deal?.tiers === undefined ? DESC_NO_SOLUTION : DESC_CONTRADICTORY;
   return null;
 }
 

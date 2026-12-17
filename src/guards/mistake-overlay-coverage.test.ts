@@ -137,20 +137,20 @@ describe("a game that finds mistakes has a test that paints them", () => {
       .filter((id) => !BORN.has(id) && !testSources.has(id));
     expect(unread).toEqual([]);
     expect(
-      capabilitySets().filter((c) => c.members.includes("findMistakes")).length,
+      capabilitySets().filter((c) => c.members.includes("mistakes.find")).length,
     ).toBeGreaterThanOrEqual(35);
     // The coverage key itself. A regex that stops matching after a rename would
     // otherwise push every game onto the ledger, and the ledger assertion would
     // report the shortfall as *growing* rather than the key as broken.
     const covered = capabilitySets()
-      .filter((c) => c.members.includes("findMistakes"))
+      .filter((c) => c.members.includes("mistakes.find"))
       .filter((c) => coveredGame(c.id));
     expect(covered.length).toBeGreaterThanOrEqual(25);
   });
 
   it("has exactly the recorded shortfall — no more", () => {
     const offers = capabilitySets()
-      .filter((c) => c.members.includes("findMistakes"))
+      .filter((c) => c.members.includes("mistakes.find"))
       .map((c) => c.id);
     const uncovered = offers.filter((id) => !coveredGame(id)).sort();
     expectLedger(uncovered, Object.fromEntries(NO_OVERLAY_TEST.map((id) => [id, id])), {
@@ -167,7 +167,7 @@ describe("a game that finds mistakes has a test that paints them", () => {
     // `findMistakes` would be a permanent excuse nothing could ever retire.
     const offers = new Set(
       capabilitySets()
-        .filter((c) => c.members.includes("findMistakes"))
+        .filter((c) => c.members.includes("mistakes.find"))
         .map((c) => c.id),
     );
     expect(NO_OVERLAY_TEST.filter((id) => !offers.has(id))).toEqual([]);

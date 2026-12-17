@@ -1153,7 +1153,7 @@ reach settles nothing, so the check saves and says so.
   and one that does not tell the player to undo. Never refuse by telling the
   player to do what the hint exists to do. Exemplar: Pegs' cut-off pegs.
 - **A cheap proof that nothing finishes from the position belongs to
-  `hasNoSolution`**, not `hint`, in a game with no mistake check. Its
+  `mistakes.noSolution`**, not `hint`, in a game with no mistake check. Its
   `markedDeadEnd` is what `loadDesc` refuses a board for, and the midend asks
   it before `hint` on a Hint press and on a check. A `hint` called directly
   on such a position says `NO_SOLUTION_FROM_HERE`. A bare `true` from the hook

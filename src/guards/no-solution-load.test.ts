@@ -5,7 +5,7 @@
  * loads, and a board with none is refused there. One without has many ways to
  * finish or no notion of a wrong move, so it was never asked, and Flip opened
  * a board no presses light. Such a game says what it can prove through
- * `hasNoSolution`, and joins the first half of this by having it. Every other
+ * `mistakes.noSolution`, and joins the first half of this by having it. Every other
  * one is in the second half, with a board that has no solution and loads all
  * the same: the list of what is still let through, kept by a test.
  */
@@ -24,9 +24,9 @@ import {
 import { expectLedger } from "../engine/testing/ledger.ts";
 
 const UNCHECKED = REGISTERED_GAMES.filter(
-  ([, game]) => game.findMistakes === undefined,
+  ([, game]) => game.mistakes?.find === undefined,
 );
-const PROVING = UNCHECKED.filter(([, game]) => game.hasNoSolution !== undefined);
+const PROVING = UNCHECKED.filter(([, game]) => game.mistakes?.noSolution !== undefined);
 
 /** A game ID with no solution that each game reads, and that loading refuses. */
 const REFUSED: Record<string, string> = {
@@ -65,7 +65,7 @@ const REFUSED: Record<string, string> = {
 /**
  * A game ID with no solution that loads, because its game has no cheap proof
  * that it has none. An entry leaves for {@link REFUSED} when its game gains
- * `hasNoSolution`, and the first test is what says so.
+ * `mistakes.noSolution`, and the first test is what says so.
  */
 const LET_THROUGH: Record<string, string> = {
   // A block moved one square, by an edit to a dealt board. No cheap proof is
@@ -106,21 +106,23 @@ describe("a board with no solution, in a game with no mistake check", () => {
       {
         table: "REFUSED",
         file: "src/guards/no-solution-load.test.ts",
-        found: "games with no mistake check that implement `hasNoSolution`",
-        add: "add a game ID with no solution that its `hasNoSolution` proves",
+        found: "games with no mistake check that implement `mistakes.noSolution`",
+        add: "add a game ID with no solution that its `mistakes.noSolution` proves",
         value: '"<params>:<desc>"',
       },
     );
-    const unproving = UNCHECKED.filter(([, game]) => game.hasNoSolution === undefined);
+    const unproving = UNCHECKED.filter(
+      ([, game]) => game.mistakes?.noSolution === undefined,
+    );
     expectLedger(
       unproving.map(([id]) => id),
       { ...LET_THROUGH, ...ALWAYS_SOLVABLE },
       {
         table: "LET_THROUGH or ALWAYS_SOLVABLE",
         file: "src/guards/no-solution-load.test.ts",
-        found: "games with neither a mistake check nor `hasNoSolution`",
+        found: "games with neither a mistake check nor `mistakes.noSolution`",
         add:
-          "implement `hasNoSolution`, add a game ID with no solution that loads " +
+          "implement `mistakes.noSolution`, add a game ID with no solution that loads " +
           "to LET_THROUGH, or add it to ALWAYS_SOLVABLE with why no board of it " +
           "lacks a solution",
       },
@@ -137,7 +139,7 @@ describe("a board with no solution, in a game with no mistake check", () => {
   it("loads where the game has no proof", () => {
     const unproving = UNCHECKED.filter(
       ([id, game]) =>
-        game.hasNoSolution === undefined &&
+        game.mistakes?.noSolution === undefined &&
         !(id in ALWAYS_SOLVABLE) &&
         !ALWAYS_GUESSABLE.ids.includes(id),
     );

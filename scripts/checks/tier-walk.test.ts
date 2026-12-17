@@ -138,7 +138,7 @@ function sizesToWalk(game: AnyGame): { shape: number; params: Params }[] {
 
 function walk(section: Section, game: AnyGame, report: () => void): void {
   const { id, tiers } = section;
-  const contract = game.difficulty as DifficultyContract<Params>;
+  const contract = game.deal.tiers as DifficultyContract<Params>;
   const slow = new Set<string>();
   for (const { shape, params } of sizesToWalk(game)) {
     for (let tier = 0; tier < tiers.length; tier++) {
@@ -266,7 +266,7 @@ it("walks every tier at sizes below the menu's largest", () => {
   for (const [id, game] of REGISTERED_GAMES) {
     if (ONLY !== null && !ONLY.includes(id)) continue;
     const tiers = difficultyChoiceItem<Params>(game)?.choices ?? null;
-    if (tiers === null || !game.difficulty) continue;
+    if (tiers === null || !game.deal.tiers) continue;
     const section: Section = { id, tiers, cells: [] };
     sections.push(section);
     walk(section, game, report);

@@ -633,14 +633,14 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     expect(framing.violations(ruled, sp, b.dealt)).toEqual([]);
     // Inside its number's rectangle, it is no mistake, and the hint goes on
     // from it.
-    expect(game.findMistakes?.(b)).toEqual([]);
+    expect(game.mistakes?.find?.(b)).toEqual([]);
     expect(game.hint.plan(b, undefined, game.newUi(b)).ok).toBe(true);
     // Drawn whole, it holds: its walls are walls, and right.
     const full = game.executeMove(board, boxEdit(board, whole, 2));
     expect(claimsOf(framing, full, sp)?.settled[q]).toBe(1);
     const walls = ruledValues(framing, full);
     for (const e of sp.edges) if (full.values[e] === 1) expect(walls[e]).toBe(1);
-    expect(game.findMistakes?.(full)).toEqual([]);
+    expect(game.mistakes?.find?.(full)).toEqual([]);
     // Walled the same with its inside undecided, it is no claim, and its
     // walls stand: one between its two squares of a rectangle is wrong.
     const chance = game.executeMove(board, boxEdit(board, box, 0));
@@ -722,15 +722,15 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     const b = game.executeMove(board, boxEdit(board, box, 2));
     const between = sp.edgeOf(q, out[1] * 7 + out[0]);
     expect(answer[between]).toBe(1);
-    const wrong = game.findMistakes?.(b) ?? [];
+    const wrong = game.mistakes?.find?.(b) ?? [];
     expect(wrong).toEqual([{ cell: between, kind: "value" }]);
     // Emptied, the edge ends the claim, and its wall between the number and
     // the rest of its rectangle stands, wrong: cleared too, nothing is left.
     let cleared = b;
-    for (const m of game.clearMistakes?.(b, wrong) ?? [])
+    for (const m of game.mistakes?.clear?.(b, wrong) ?? [])
       cleared = game.executeMove(cleared, m);
     expect(cleared.values[between]).toBe(0);
-    expect(game.findMistakes?.(cleared)).toEqual([]);
+    expect(game.mistakes?.find?.(cleared)).toEqual([]);
   });
 
   it("lets the hint open a claim's wall the answer opens: the board draws it", () => {
@@ -748,7 +748,7 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     }
     const b = game.executeMove(board, { set });
     expect(claimsOf(framing, b, sp)?.owner[q]).toBe(q);
-    expect(game.findMistakes?.(b)).toEqual([]);
+    expect(game.mistakes?.find?.(b)).toEqual([]);
     expect(hintFinishes(game, b)).toBe(true);
   });
 

@@ -58,13 +58,13 @@ describe("a mark between two paths", () => {
       play: { ...play, noMistakes: "None can be." },
     });
     const s = on.newState(on.decodeParams("6x1"), "rRrRrR");
-    expect(on.findMistakes).toBeUndefined();
+    expect(on.mistakes?.find).toBeUndefined();
     expect(() => on.executeMove(s, mark(1, 2))).toThrow();
   });
 });
 
 describe("the marks that are mistakes", () => {
-  const mistakes = (s: ReturnType<typeof start>) => game.findMistakes?.(s);
+  const mistakes = (s: ReturnType<typeof start>) => game.mistakes?.find?.(s);
 
   it("are those whose second path is not on the first one's way out", () => {
     // One is on the way out of another whether or not it is the nearest.
@@ -81,7 +81,7 @@ describe("the marks that are mistakes", () => {
 
   it("are taken off by the moves that clear them, and no other mark is", () => {
     const s = played(mark(1, 3), mark(2, 1), mark(3, 1));
-    const cleared = (game.clearMistakes?.(s, mistakes(s) ?? []) ?? []).reduce(
+    const cleared = (game.mistakes?.clear?.(s, mistakes(s) ?? []) ?? []).reduce(
       game.executeMove,
       s,
     );

@@ -1586,7 +1586,7 @@ several answers (`DESC_NOT_UNIQUE`) or none (`DESC_CONTRADICTORY`, or
   test against an answer count that has no search in it.
 
 **A game with no mistake check says what it can prove through
-`hasNoSolution`, and its `solve` is never asked at load.** Several answers
+`mistakes.noSolution`, and its `solve` is never asked at load.** Several answers
 are no fault there, but a board with none is refused with
 `DESC_NO_SOLUTION`.
 

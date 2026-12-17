@@ -8,6 +8,7 @@ import {
 import { SOLUTION_UNKNOWN } from "../engine/contract/solve-failure.ts";
 import { presetMenu } from "../engine/game-id/param-label.ts";
 import { Midend } from "../engine/midend/midend.ts";
+import { nothingToDeduce } from "../engine/solve/hint-finishes.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
@@ -73,6 +74,7 @@ function makeGame(
     },
     validateParams: (p) => (p.w > 0 ? null : "Width must be at least one"),
     paramConfig,
+    deal: { finishesByDeduction: nothingToDeduce },
     newDesc: () => ({ desc: "d" }),
     newState: () => ({ done: false }),
     newUi: () => null,

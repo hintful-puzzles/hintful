@@ -111,7 +111,9 @@ describe("the hint followed by the pointer", () => {
           .flatMap((wait) => numbers.map((on) => mark(wait, on)))
           .filter(({ wait, on }) => wait !== on)
           .filter((m) => !before.waits.some((o) => WAIT.key(o) === WAIT.key(m)))
-          .filter((m) => game.findMistakes?.(game.executeMove(before, m)).length === 0);
+          .filter(
+            (m) => game.mistakes?.find?.(game.executeMove(before, m)).length === 0,
+          );
         if (true_.length > 0)
           s = game.executeMove(s, true_[randomUpto(rng, true_.length)]);
 
@@ -124,7 +126,7 @@ describe("the hint followed by the pointer", () => {
           const move = made(s, step);
           expect(move).toEqual(step.move);
           s = game.executeMove(s, step.move);
-          expect(game.findMistakes?.(s)).toEqual([]);
+          expect(game.mistakes?.find?.(s)).toEqual([]);
         }
       }
       expect(game.status(s)).toBe("solved");

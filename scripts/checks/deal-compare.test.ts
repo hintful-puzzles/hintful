@@ -110,14 +110,14 @@ function verdicts(
   desc: string,
   caps: number,
 ): string[] {
-  const contract = game.difficulty;
+  const contract = game.deal.tiers;
   if (contract !== undefined) {
     return Array.from({ length: caps }, (_, cap) =>
       contract.solveAtCap(params, desc, cap),
     );
   }
-  if (game.finishesByDeduction !== undefined) {
-    return [String(game.finishesByDeduction(game.newState(params, desc)))];
+  if (game.deal.finishesByDeduction !== undefined) {
+    return [String(game.deal.finishesByDeduction(game.newState(params, desc)))];
   }
   return [];
 }

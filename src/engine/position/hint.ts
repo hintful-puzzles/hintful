@@ -270,7 +270,7 @@ function waitOf<P extends Layers, B>(
   return m;
 }
 
-/** The hint, Solve and `hasNoSolution` of the game `module` compiles, whose
+/** The hint, Solve and proof of no solution of the game `module` compiles, whose
  * marks are on what `draw` draws, and whose finished board is `finished`'s,
  * where it has one. */
 // biome-ignore-start lint/complexity/useMaxParams: openspec change fill-modes-as-records replaces this function with a registry of planners, so it is not re-signed here.
@@ -1225,7 +1225,7 @@ export function positionHint<
     hint,
     ...(proves
       ? {
-          hasNoSolution: (s: State): boolean | MarkedDeadEnd => {
+          noSolution: (s: State): boolean | MarkedDeadEnd => {
             const rules = rulesOf(s);
             const claim = rules.deadEnd(s.position);
             const says = claim === null ? undefined : undo[claim];

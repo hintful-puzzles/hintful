@@ -62,6 +62,8 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
+  carriesCapability,
+  OPTIONAL_GAME_MEMBERS,
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
@@ -89,29 +91,23 @@ const sources = [
 
 // --- what the contract offers ----------------------------------------------
 
-/** The optional members of interface `name` in `game.ts`, read off its
- * declaration. */
-function optionalMembers(name: "Game" | "GameHint"): string[] {
-  const [, text] = sources.find(([p]) => p === "src/engine/contract/game.ts") ?? [];
-  if (text === undefined) throw new Error("contract-surface: game.ts not found");
-  const src = ts.createSourceFile("game.ts", text, ts.ScriptTarget.ESNext, true);
-  for (const st of src.statements) {
-    if (!ts.isInterfaceDeclaration(st) || st.name.text !== name) continue;
-    return st.members
-      .filter((m) => m.questionToken !== undefined && m.name !== undefined)
-      .map((m) => (m.name as ts.Identifier).text);
-  }
-  throw new Error(`contract-surface: no \`${name}\` interface in game.ts`);
+/** Every capability of the contract, as its path on a game. The hint itself is
+ * a required member. */
+const OPTIONAL = OPTIONAL_GAME_MEMBERS.filter((m) => m !== "hint");
+
+/** What a read of `member` looks like in {@link propertyReads}: a hint's member
+ * by its own name, and a grouped one with the group it is read off, since
+ * `find` and `clear` are names everything has. */
+const readAs = (member: string) =>
+  member.startsWith("hint.") ? member.slice("hint.".length) : member;
+
+/** The name an expression is reached by: `game` of `game`, `mistakes` of
+ * `this.game.mistakes`. */
+function lastName(node: ts.Expression): string | null {
+  if (ts.isIdentifier(node)) return node.text;
+  if (ts.isPropertyAccessExpression(node)) return node.name.text;
+  return null;
 }
-
-/** The optional members of the hint, `Game.hint`, a capability of its own. */
-const HINT_OPTIONAL = optionalMembers("GameHint");
-/** Every optional member of the contract: the game's and its hint's. */
-const OPTIONAL = [...optionalMembers("Game"), ...HINT_OPTIONAL];
-
-/** Whether `game` implements `member`, on itself or on its hint. */
-const implementsMember = (game: (typeof REGISTERED_GAMES)[number][1], member: string) =>
-  Object.hasOwn(HINT_OPTIONAL.includes(member) ? game.hint : game, member);
 
 /** The fields of `PuzzleStaticAttributes`, read off its declaration. */
 function staticAttributeFields(): string[] {
@@ -228,6 +224,8 @@ function propertyReads(): {
           node.parent.left === node;
         if (!written && relayTarget(node) !== node.name.text) {
           into.add(node.name.text);
+          const base = lastName(node.expression);
+          if (base !== null) into.add(`${base}.${node.name.text}`);
           if (isApp) app.add(node.name.text);
         }
       }
@@ -277,10 +275,11 @@ describe("the Game contract carries no capability without a consumer", () => {
     expect(OPTIONAL.length).toBeGreaterThan(25);
     // And a spot check that it read real members rather than, say, every
     // member, of both interfaces.
-    expect(OPTIONAL).toContain("findMistakes");
-    expect(OPTIONAL).toContain("refreshStep");
+    expect(OPTIONAL).toContain("mistakes.find");
+    expect(OPTIONAL).toContain("hint.refreshStep");
+    expect(OPTIONAL).not.toContain("mistakes");
     expect(OPTIONAL).not.toContain("executeMove");
-    expect(OPTIONAL).not.toContain("plan");
+    expect(OPTIONAL).not.toContain("hint.plan");
   });
 
   it("every optional member has at least one game implementing it", () => {
@@ -289,7 +288,7 @@ describe("the Game contract carries no capability without a consumer", () => {
     const orphans: string[] = [];
     for (const member of OPTIONAL) {
       const implementers = REGISTERED_GAMES.filter(([, game]) =>
-        implementsMember(game, member),
+        carriesCapability(game, member),
       );
       if (implementers.length === 0) orphans.push(member);
     }
@@ -304,8 +303,8 @@ describe("the Game contract carries no capability without a consumer", () => {
     const testOnly: string[] = [];
 
     for (const member of OPTIONAL) {
-      if (READS.production.has(member)) continue;
-      if (READS.test.has(member)) testOnly.push(member);
+      if (READS.production.has(readAs(member))) continue;
+      if (READS.test.has(readAs(member))) testOnly.push(member);
       else unread.push(member);
     }
 
@@ -315,7 +314,7 @@ describe("the Game contract carries no capability without a consumer", () => {
     const withImplementers = (names: string[]) =>
       names.map((m) => {
         const n = REGISTERED_GAMES.filter(([, game]) =>
-          implementsMember(game, m),
+          carriesCapability(game, m),
         ).length;
         return `${m} (${n} implementers)`;
       });
@@ -338,7 +337,7 @@ describe("the Game contract carries no capability without a consumer", () => {
         member,
       );
       expect(
-        READS.production.has(member) || READS.test.has(member),
+        READS.production.has(readAs(member)) || READS.test.has(readAs(member)),
         `${member} now has a consumer — delete its NO_CONSUMER entry`,
       ).toBe(false);
     }
@@ -347,10 +346,12 @@ describe("the Game contract carries no capability without a consumer", () => {
         member,
       );
       expect(
-        READS.production.has(member),
+        READS.production.has(readAs(member)),
         `${member} now has a production consumer — delete its TEST_ONLY_CONSUMER entry`,
       ).toBe(false);
-      expect(READS.test.has(member), `${member} has no consumer at all`).toBe(true);
+      expect(READS.test.has(readAs(member)), `${member} has no consumer at all`).toBe(
+        true,
+      );
     }
   });
 });

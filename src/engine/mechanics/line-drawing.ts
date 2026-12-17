@@ -440,9 +440,9 @@ export interface LineDrawing<S, U, D, M> {
     ds: D,
     changes: readonly EdgeChange[],
   ): readonly PointerAction[];
-  /** `Game.clearMistakes` for the edges `edges`: each one opened, in one move. */
+  /** `MistakeCheck.clear` for the edges `edges`: each one opened, in one move. */
   clearEdges(state: S, edges: readonly number[]): M[];
-  /** `Game.revealOne`: the first line of `solved` that `state` does not draw,
+  /** `Search.revealOne`: the first line of `solved` that `state` does not draw,
    * or draws the other way round. The crosses are the player's notes, never
    * an element of the answer. */
   revealLine(state: S, solved: S): M | null;

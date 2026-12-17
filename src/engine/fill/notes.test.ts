@@ -232,9 +232,12 @@ describe("the mistake check on a board's notes", () => {
       note(apart, answer[apart]),
       note(apart, wrong),
     );
-    const mistakes = game.findMistakes?.(noted);
+    const mistakes = game.mistakes?.find?.(noted);
     expect(mistakes).toEqual([{ cell: a, kind: "note" }]);
-    const cleared = play(noted, ...(game.clearMistakes?.(noted, mistakes ?? []) ?? []));
+    const cleared = play(
+      noted,
+      ...(game.mistakes?.clear?.(noted, mistakes ?? []) ?? []),
+    );
     expect(cleared.pencil?.[a]).toBe(0);
     expect(cleared.pencil?.[apart]).toBe(bit(answer[apart]) | bit(wrong));
   });

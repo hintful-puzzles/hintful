@@ -79,11 +79,11 @@ describe("the planner folds", () => {
   it("proves a board lost where nothing makes the target, and finishes from the deal", () => {
     // Five products of 1 leave a lone 1, which makes no 7.
     const dealt = fixture.newState(P, "1,1,1,1,1,1=7");
-    expect(fixture.hasNoSolution?.(dealt)).toBe(false);
+    expect(fixture.mistakes?.noSolution?.(dealt)).toBe(false);
     let s = dealt;
     for (const b of [1, 2, 3, 4, 5])
       s = fixture.executeMove(s, { move: "multiply", a: 0, b });
-    expect(fixture.hasNoSolution?.(s)).toBe(true);
+    expect(fixture.mistakes?.noSolution?.(s)).toBe(true);
     expect(fixture.hint.plan(s)).toMatchObject({ ok: false });
     const solved = fixture.solve(dealt, s);
     if (solved === undefined || !solved.ok || !("line" in solved.move))
@@ -168,7 +168,7 @@ describe("the deal cards, aimed by what folds makes", () => {
     const [cards = "", target = ""] = desc.split("=");
     return { cards: cards.split(",").map(Number), target: Number(target) };
   };
-  const { difficulty } = fixture;
+  const { tiers: difficulty } = fixture.deal;
   if (difficulty === undefined) throw new Error("combining has no tiers");
 
   it("deals each deck's count, and a target the hint makes in exactly the tier's count", () => {

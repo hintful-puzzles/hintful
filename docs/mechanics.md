@@ -465,7 +465,7 @@ contract". Exemplar: the skeleton's
   "An untiered game says whether deduction finishes a board";
   [`solver-and-generator.md`](./solver-and-generator.md) § "No option
   switches the generator's checks off").
-- **A game with no mistake check declares `hasNoSolution` where it has a
+- **A game with no mistake check declares `mistakes.noSolution` where it has a
   cheap proof** (`engine-params`, "A game with no mistake check is held to a
   board with no solution";
   [`solver-and-generator.md`](./solver-and-generator.md) § "One answer, even

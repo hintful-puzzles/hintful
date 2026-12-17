@@ -5,7 +5,7 @@
  * A tiered game's pasted board is held to its solver through the tiers. An
  * untiered one is held through `finishesByDeduction`, and without an answer
  * every board that parses loads: Palisade would open `5x5n5:a`, a board with
- * no clues, and its hint throws on the first press. `registerGame` refuses a
+ * no clues, and its hint throws on the first press. `Game.deal`'s type refuses a
  * game that does not answer, so what is left to hold is an answer that says
  * yes too readily: `nothingToDeduce`, which turns the check off, and a test
  * of a game's own.
@@ -19,7 +19,6 @@ import {
 } from "../engine/contract/desc-error.ts";
 import { DRAFT_HINT } from "../engine/contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../engine/contract/hint-refusal.ts";
-import { _unregisterGame, registerGame } from "../engine/midend/registry.ts";
 import { hintFinishes, nothingToDeduce } from "../engine/solve/hint-finishes.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import {
@@ -32,7 +31,7 @@ import { gatePresets } from "../engine/testing/hint-games.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import { parsed, resolveSpecifier, usesOf } from "../engine/testing/syntax.ts";
 
-const UNTIERED = REGISTERED_GAMES.filter(([, game]) => game.difficulty === undefined);
+const UNTIERED = REGISTERED_GAMES.filter(([, game]) => game.deal.tiers === undefined);
 
 /**
  * What a game's code writes to end a hint with "nothing further follows by
@@ -92,14 +91,14 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
     // games with nothing to deduce, and Mines.
     expect(UNTIERED.length).toBeGreaterThanOrEqual(11);
     const silent = UNTIERED.filter(
-      ([, game]) => game.finishesByDeduction === undefined,
+      ([, game]) => game.deal.finishesByDeduction === undefined,
     );
     expect(silent.map(([id]) => id)).toEqual([]);
   });
 
   it("is nothingToDeduce exactly where the hint cannot run out of deduction", () => {
     const declared = UNTIERED.filter(
-      ([, game]) => game.finishesByDeduction !== nothingToDeduce,
+      ([, game]) => game.deal.finishesByDeduction !== nothingToDeduce,
     ).map(([id]) => id);
     // Both halves have members, or the comparison is between two empty lists.
     expect(declared.length).toBeGreaterThanOrEqual(1);
@@ -127,7 +126,7 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
 
   it("refuses a board that parses and deduction does not finish", () => {
     const deducing = UNTIERED.filter(
-      ([, game]) => game.finishesByDeduction !== nothingToDeduce,
+      ([, game]) => game.deal.finishesByDeduction !== nothingToDeduce,
     );
     expectLedger(
       deducing.map(([id]) => id),
@@ -157,7 +156,7 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
   // to do: its game ID would not open again, nor its save.
   it("says yes of a board already won", () => {
     const deducing = UNTIERED.filter(
-      ([, game]) => game.finishesByDeduction !== nothingToDeduce,
+      ([, game]) => game.deal.finishesByDeduction !== nothingToDeduce,
     );
     expect(deducing.length).toBeGreaterThanOrEqual(1);
     for (const [id, game] of deducing) {
@@ -168,7 +167,7 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
         if (!plan?.ok) throw new Error(`${id}: its hint did not finish a dealt board`);
         for (const step of plan.steps) board = game.executeMove(board, step.move);
       }
-      expect(game.finishesByDeduction?.(board), id).toBe(true);
+      expect(game.deal.finishesByDeduction?.(board), id).toBe(true);
     }
   });
 
@@ -201,46 +200,32 @@ describe("an untiered game's answer to whether deduction finishes a board", () =
   });
 });
 
-describe("registering a game", () => {
-  /** What `registerGame` throws for `game`, which is taken back out. */
-  function refusal(game: typeof fakeGame): string | null {
-    try {
-      registerGame(game);
-      return null;
-    } catch (e) {
-      return String(e);
-    } finally {
-      _unregisterGame(game.id);
-    }
-  }
+// The contract's either/or rules are types, so what would break them is a
+// compile error, and each directive below fails the typecheck the day its
+// line compiles.
+describe("the contract's either/or shapes", () => {
+  type Held = (typeof fakeGame)["deal"];
+  type Wrong = NonNullable<(typeof fakeGame)["mistakes"]>;
+  const tiers = { solveAtCap: () => "solved" as const };
+  const proof = { noSolution: () => false };
+  const check = { find: () => [], clear: () => [] };
 
-  it("refuses an untiered game that does not say whether deduction finishes a board", () => {
-    expect(fakeGame.difficulty).toBeUndefined();
-    expect(refusal({ ...fakeGame, finishesByDeduction: undefined })).toMatch(
-      /says whether deduction finishes a board/,
-    );
-    expect(refusal({ ...fakeGame, finishesByDeduction: nothingToDeduce })).toBeNull();
+  it("hold a deal to its tiers or to whether deduction finishes it", () => {
+    const held: Held[] = [{ tiers }, { finishesByDeduction: nothingToDeduce }];
+    // @ts-expect-error a deal says one of the two
+    const neither: Held = {};
+    // @ts-expect-error a deal says only one of the two
+    const both: Held = { tiers, finishesByDeduction: nothingToDeduce };
+    expect([...held, neither, both]).toHaveLength(4);
   });
 
-  it("refuses a game that says a board has no solution in two ways", () => {
-    const proving = {
-      ...fakeGame,
-      finishesByDeduction: nothingToDeduce,
-      hasNoSolution: () => false,
-    };
-    expect(fakeGame.findMistakes).toBeUndefined();
-    expect(refusal(proving)).toBeNull();
-    expect(refusal({ ...proving, findMistakes: () => [] })).toMatch(
-      /leaves hasNoSolution out/,
-    );
-  });
-
-  it("refuses a tiered game that answers a second time", () => {
-    const tiered = { ...fakeGame, difficulty: { solveAtCap: () => "solved" as const } };
-    expect(refusal({ ...tiered, finishesByDeduction: undefined })).toBeNull();
-    expect(refusal({ ...tiered, finishesByDeduction: nothingToDeduce })).toMatch(
-      /leaves finishesByDeduction out/,
-    );
+  it("hold a game to a mistake check or a proof of no solution", () => {
+    const wrong: Wrong[] = [check, proof];
+    // @ts-expect-error a board has no solution in one way
+    const both: Wrong = { ...check, ...proof };
+    // @ts-expect-error a mistake check says how a mistake is taken off
+    const unclearable: Wrong = { find: () => [] };
+    expect([...wrong, both, unclearable]).toHaveLength(4);
   });
 });
 

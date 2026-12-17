@@ -287,10 +287,11 @@ describe("the two tiers", () => {
     /** The contract's verdicts at the two caps for a board whose deduction
      * finishes or not and whose search says `kind`. */
     const verdicts = (finishes: boolean, kind: Answer<null>["kind"]) => {
-      const contract = tiers.contract<P, string>({
+      const { tiers: contract } = tiers.contract<P, string, never>({
         newState: (_p, desc) => desc,
         deductionFinishes: () => finishes,
         answerOf: () => (kind === "one" ? { kind, solution: null } : { kind }),
+        revealOne: () => null,
       });
       return [0, 1].map((cap) => contract.solveAtCap({ diff: 0 }, "", cap));
     };
@@ -321,10 +322,11 @@ describe("a game with a second deduction", () => {
     /** The verdicts at the three caps for a board deduction finishes from
      * tier `from` up, or never, and whose search says `kind`. */
     const verdicts = (from: number | null, kind: Answer<null>["kind"]) => {
-      const contract = tiers.contract<P, string>({
+      const { tiers: contract } = tiers.contract<P, string, never>({
         newState: (_p, desc) => desc,
         deductionFinishes: (_state, cap) => from !== null && cap >= from,
         answerOf: () => (kind === "one" ? { kind, solution: null } : { kind }),
+        revealOne: () => null,
       });
       expect(isSearchTierContract(contract)).toBe(true);
       return [0, 1, 2].map((cap) => contract.solveAtCap({ diff: 0 }, "", cap));

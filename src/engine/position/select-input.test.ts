@@ -132,6 +132,7 @@ describe("a press that selects", () => {
 it("is let go by a move, by Undo and by Redo, played through the midend", () => {
   const { midend, last } = driveMidend({
     ...game,
+    deal: { finishesByDeduction: () => true },
     newDesc: () => ({ desc: DESC }),
     solve: () => ({ ok: false, error: NO_SOLUTION }),
     hint: DRAFT_HINT,

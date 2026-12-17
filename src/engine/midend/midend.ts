@@ -404,7 +404,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * replays onto. */
   private startDesc = "";
   /** The id last announced, so a step that moves the board onto another desc
-   * (see {@link Game.supersededDesc}) is announced once. */
+   * (see `DealHooks.supersededDesc`) is announced once. */
   private announcedId = "";
   /** The solved-layout hint a generator returns alongside `desc` (upstream
    * `aux_info`), handed to a game's `solve` and `hint`. Set only on a freshly
@@ -564,7 +564,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   getStaticProperties(): PuzzleStaticAttributes {
     return {
       canHint: hasHint(this.game),
-      canCheck: this.game.findMistakes !== undefined || hasHint(this.game),
+      canCheck: this.game.mistakes?.find !== undefined || hasHint(this.game),
       referenceTitle: this.game.reference?.title ?? null,
       canMarkAll: this.game.markAll !== undefined,
       ignoresSecondaryButton: this.game.ignoresSecondaryButton ?? false,
@@ -730,7 +730,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * been turned away by `loadDesc` before this is asked.
    */
   private withBoardTier(paramsStr: string, params: Params, desc: string): Params {
-    const contract = this.game.difficulty;
+    const contract = this.game.deal.tiers;
     if (!contract) return params;
     const tiers = difficultyTiers(this.game)?.length ?? 0;
     const solve = cappedSolveFor(contract, params, desc);
@@ -1276,12 +1276,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   /** The desc of the board in play. Upstream `midend_supersede_game_desc`,
-   * pulled rather than pushed (see {@link Game.supersededDesc} for why the
+   * pulled rather than pushed (see `DealHooks.supersededDesc` for why the
    * game cannot push), and asked of the position: undoing past Mines' first
    * click is back on the board not laid out yet, and the id says so. */
   private get desc(): string {
     if (this.history.length === 0) return this.startDesc;
-    return this.game.supersededDesc?.(this.state) ?? this.startDesc;
+    return this.game.deal.supersededDesc?.(this.state) ?? this.startDesc;
   }
 
   undo(): void {
@@ -1596,8 +1596,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   findMistakes(): number {
-    if (!this.game.findMistakes) return 0;
-    const mistakes = this.game.findMistakes(this.state);
+    const mistakes = this.game.mistakes?.find?.(this.state);
+    if (mistakes === undefined) return 0;
     this.activeMistakes = mistakes.length > 0 ? mistakes : null;
     this.requestRedraw();
     if (mistakes.length > 0) this.markHelped();
@@ -1626,7 +1626,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   private checkBoard(): CheckVerdict {
-    const mistakesChecked = this.game.findMistakes !== undefined;
+    const mistakesChecked = this.game.mistakes?.find !== undefined;
     const count = this.findMistakes();
     if (count > 0) return { kind: "mistakes", count };
     const sound: CheckVerdict = { kind: "sound", mistakesChecked };
@@ -1676,12 +1676,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /**
    * The hint's answer for the position on display: the game's proof that
    * nothing finishes from it, where it has one that names its cause
-   * (`Game.hasNoSolution`), else the game's hint's plan. So a game states such
+   * (`NoSolutionProof.noSolution`), else the game's hint's plan. So a game states such
    * a proof once, for loading and for the hint alike, and its plan is asked
    * only about a position not proved dead.
    */
   private askHint(state: State = this.state): HintResult<Move> {
-    const proof = this.game.hasNoSolution?.(state);
+    const proof = this.game.mistakes?.noSolution?.(state);
     if (typeof proof === "object") return proof;
     return this.game.hint.plan(state, this.aux, this.ui);
   }
@@ -1817,7 +1817,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       refusal === SEARCH_OUT_OF_REACH ||
       refusal === NO_MOVE_WORTH_MAKING
     ) {
-      return this.game.revealOne ? "reveal" : "solve";
+      return this.game.search ? "reveal" : "solve";
     }
     return null;
   }
@@ -1839,11 +1839,11 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   /** Take every mistake off the board, as one step of Undo. */
   private clearMistakes(): string | null {
-    const { findMistakes, clearMistakes } = this.game;
-    if (!findMistakes || !clearMistakes) {
-      throw new Error(`${this.game.id}: mistakes found with no clearMistakes`);
+    const { mistakes } = this.game;
+    if (mistakes?.find === undefined) {
+      throw new Error(`${this.game.id}: mistakes found with no mistake check`);
     }
-    const moves = clearMistakes(this.state, findMistakes(this.state));
+    const moves = mistakes.clear(this.state, mistakes.find(this.state));
     let joins = false;
     for (const move of moves) {
       const next = this.game.executeMove(this.state, move);
@@ -1851,10 +1851,10 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       this.commitMove(next, move, joins);
       joins = true;
     }
-    const left = findMistakes(this.state).length;
+    const left = mistakes.find(this.state).length;
     if (left > 0) {
       throw new Error(
-        `${this.game.id}: clearMistakes left ${left} mistakes on the board (${this.game.encodeParams(this.boardParams, true)}:${this.desc})`,
+        `${this.game.id}: mistakes.clear left ${left} mistakes on the board (${this.game.encodeParams(this.boardParams, true)}:${this.desc})`,
       );
     }
     this.markHelped();
@@ -1878,7 +1878,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       const status = this.statusOf(s);
       if (status === "lost") continue;
       if (status === "solved") return at;
-      if ((this.game.findMistakes?.(s).length ?? 0) > 0) continue;
+      if ((this.game.mistakes?.find?.(s).length ?? 0) > 0) continue;
       const result = this.askHint(s);
       if (!result.ok && isDeadEnd(result.error)) continue;
       const solved = this.game.solve(this.history[0], s, this.aux);
@@ -1904,16 +1904,15 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return null;
   }
 
-  /** Put one element of the answer on the board (`Game.revealOne`), or the
+  /** Put one element of the answer on the board (`Search.revealOne`), or the
    * whole answer where every element is already there. */
   private reveal(): string | null {
-    const { solve, revealOne } = this.game;
-    if (!solve || !revealOne)
-      throw new Error(`${this.game.id}: reveal offered without revealOne`);
-    const answer = solve(this.history[0], this.state, this.aux);
+    const { search } = this.game;
+    if (!search) throw new Error(`${this.game.id}: reveal offered without a search`);
+    const answer = this.game.solve(this.history[0], this.state, this.aux);
     if (!answer.ok) return answer.error;
     const solved = this.game.executeMove(this.state, answer.move);
-    const move = revealOne(this.state, solved);
+    const move = search.revealOne(this.state, solved);
     if (move === null) return this.solve();
     const next = this.game.executeMove(this.state, move);
     const fail = (why: string): never => {
@@ -1922,7 +1921,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       );
     };
     if (sameValue(this.state, next)) fail("changes nothing");
-    if ((this.game.findMistakes?.(next).length ?? 0) > 0) fail("makes a mistake");
+    if ((this.game.mistakes?.find?.(next).length ?? 0) > 0) fail("makes a mistake");
     this.markHelped();
     this.commitMove(next, move);
     return null;
@@ -2527,7 +2526,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       // From the first move of the run, as from a new board's.
       this.run.last > this.run.first &&
       this.currentStatus() === "ongoing" &&
-      !(this.game.timerHolds?.(this.state) ?? false)
+      !(this.game.deal.timerHolds?.(this.state) ?? false)
     );
   }
 

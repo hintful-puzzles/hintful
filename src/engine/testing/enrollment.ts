@@ -136,15 +136,24 @@ export function enrolledIn(isMember: (g: BuiltGame) => boolean): Enrollment {
 
 // --- what each game can do, derived ----------------------------------------
 
+/** The members of `Game` that hold capabilities of their own, each with the
+ * interfaces it is made of. */
+const MEMBER_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  deal: ["DealHooks", "TieredDeal", "UntieredDeal"],
+  mistakes: ["MistakeCheck", "NoSolutionProof"],
+  search: ["Search"],
+};
+
 /**
- * The optional members of the `Game` interface and of its hint, `GameHint`,
- * read off their own declarations: a hint's as `hint.<member>`.
+ * Every capability a game may or may not have, as the path it is read at:
+ * an optional member of `Game` by name, a hint's as `hint.<member>`, and what a
+ * grouping member holds as `<group>.<member>`, the either/or ones included.
+ * Read off the declarations in `game.ts`.
  *
- * The same derivation `contract-surface.test.ts` makes, for the complementary
- * question. That file asks, per *member*, "does anyone implement this and does
- * anyone read it"; this asks, per *game*, "what can it do" — so both must start
- * from the interface itself rather than from a list somebody typed, or a
- * capability added to `Game` is invisible to both.
+ * `contract-surface.test.ts` asks, per *member*, "does anyone implement this
+ * and does anyone read it"; {@link capabilitySets} asks, per *game*, "what can
+ * it do". Both start here, from the interfaces themselves rather than from a
+ * list somebody typed, or a capability added to `Game` is invisible to both.
  */
 export const OPTIONAL_GAME_MEMBERS: readonly string[] = (() => {
   const modules = import.meta.glob<string>("../contract/game.ts", {
@@ -156,31 +165,49 @@ export const OPTIONAL_GAME_MEMBERS: readonly string[] = (() => {
   if (text === undefined)
     throw new Error("enrollment: engine/contract/game.ts not found");
   const src = ts.createSourceFile("game.ts", text, ts.ScriptTarget.ESNext, true);
-  const optionalOf = (name: string): string[] => {
+  const membersOf = (name: string, keep: (m: ts.TypeElement) => boolean): string[] => {
     for (const st of src.statements) {
       if (!ts.isInterfaceDeclaration(st) || st.name.text !== name) continue;
       const names = st.members
-        .filter((m) => m.questionToken !== undefined && m.name !== undefined)
+        .filter((m) => m.name !== undefined && keep(m))
         .map((m) => (m.name as ts.Identifier).text);
-      if (names.length === 0)
-        throw new Error(`enrollment: \`${name}\` has no optional members`);
+      if (names.length === 0) throw new Error(`enrollment: \`${name}\` lists nothing`);
       return names;
     }
     throw new Error(`enrollment: no \`${name}\` interface in engine/contract/game.ts`);
   };
+  const optional = (m: ts.TypeElement) => m.questionToken !== undefined;
+  // A member typed `never` is the other side of an either/or, not a capability.
+  const offered = (m: ts.TypeElement) =>
+    !(ts.isPropertySignature(m) && m.type?.kind === ts.SyntaxKind.NeverKeyword);
+  const grouped = Object.entries(MEMBER_GROUPS).flatMap(([group, interfaces]) =>
+    interfaces.flatMap((i) => membersOf(i, offered).map((m) => `${group}.${m}`)),
+  );
   // `hint` itself is required, and absent as a draft's `DRAFT_HINT`: a game
   // may lack a written hint as it may lack any optional member.
   return [
     "hint",
-    ...optionalOf("Game"),
-    ...optionalOf("GameHint").map((m) => `hint.${m}`),
+    ...membersOf("Game", optional).filter((m) => !(m in MEMBER_GROUPS)),
+    ...grouped,
+    ...membersOf("GameHint", optional).map((m) => `hint.${m}`),
   ].sort();
 })();
+
+/** Whether `game` carries the capability at `path`, one of
+ * {@link OPTIONAL_GAME_MEMBERS}. */
+export function carriesCapability(game: object, path: string): boolean {
+  let at: unknown = game;
+  for (const key of path.split(".")) {
+    if (typeof at !== "object" || at === null || !Object.hasOwn(at, key)) return false;
+    at = (at as Record<string, unknown>)[key];
+  }
+  return at !== undefined;
+}
 
 /** Everything one game is observably able to do. */
 export interface CapabilitySet {
   readonly id: string;
-  /** The optional `Game` members this game actually carries, sorted. */
+  /** Which of {@link OPTIONAL_GAME_MEMBERS} this game carries, sorted. */
   readonly members: string[];
   /** The fields its `newUi` actually returned, sorted. */
   readonly ui: string[];
@@ -212,11 +239,7 @@ export function capabilitySets(): CapabilitySet[] {
   return builtGames().map((g) => ({
     id: g.id,
     members: OPTIONAL_GAME_MEMBERS.filter((m) =>
-      m === "hint"
-        ? hasHint(g.game)
-        : m.startsWith("hint.")
-          ? Object.hasOwn(g.game.hint, m.slice("hint.".length))
-          : Object.hasOwn(g.game as object, m),
+      m === "hint" ? hasHint(g.game) : carriesCapability(g.game as object, m),
     ).sort(),
     ui: Object.keys(g.ui).sort(),
     drawState: Object.keys(g.drawState).sort(),

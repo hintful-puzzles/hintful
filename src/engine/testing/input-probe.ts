@@ -124,6 +124,42 @@ function stateDigester(): (state: unknown) => string {
   };
 }
 
+/** `game`'s deal and proof of no solution, each verdict remembered in
+ * `verdicts`. */
+function verdictsOf(
+  game: AnyGame,
+  verdicts: Map<string, unknown>,
+  asDealt: <T>(question: string, state: unknown, ask: () => T) => T,
+): Pick<AnyGame, "deal" | "mistakes"> {
+  const { deal, mistakes } = game;
+  const { tiers, finishesByDeduction } = deal;
+  return {
+    deal:
+      tiers === undefined
+        ? {
+            ...deal,
+            finishesByDeduction: (s) =>
+              asDealt("finishes", s, () => finishesByDeduction?.(s) ?? true),
+          }
+        : {
+            ...deal,
+            tiers: {
+              solveAtCap: (p, desc, cap) => {
+                const key = `cap ${cap}|${game.encodeParams(p, true)}:${desc}`;
+                if (!verdicts.has(key))
+                  verdicts.set(key, tiers.solveAtCap(p, desc, cap));
+                return verdicts.get(key) as ReturnType<typeof tiers.solveAtCap>;
+              },
+            },
+          },
+    ...(mistakes?.noSolution && {
+      mistakes: {
+        noSolution: (s) => asDealt("no solution", s, () => mistakes.noSolution(s)),
+      },
+    }),
+  };
+}
+
 /** `game` as the midend will call it, writing what it does into `heard`. */
 function spiedOn(game: AnyGame, heard: Heard): AnyGame {
   // What the game says of a board as dealt, asked once a board. The midend
@@ -143,7 +179,7 @@ function spiedOn(game: AnyGame, heard: Heard): AnyGame {
     if (!verdicts.has(key)) verdicts.set(key, ask());
     return verdicts.get(key) as T;
   };
-  const { difficulty, solve, finishesByDeduction, hasNoSolution } = game;
+  const { solve } = game;
   return {
     ...game,
     interpretMove: (...args) => {
@@ -166,27 +202,12 @@ function spiedOn(game: AnyGame, heard: Heard): AnyGame {
       heard.current = state;
       return state;
     },
-    ...(difficulty && {
-      difficulty: {
-        solveAtCap: (p, desc, cap) => {
-          const key = `cap ${cap}|${game.encodeParams(p, true)}:${desc}`;
-          if (!verdicts.has(key))
-            verdicts.set(key, difficulty.solveAtCap(p, desc, cap));
-          return verdicts.get(key) as ReturnType<typeof difficulty.solveAtCap>;
-        },
-      },
-    }),
+    ...verdictsOf(game, verdicts, asDealt),
     ...(solve && {
       solve: (orig, curr, aux) =>
         orig === curr && aux === undefined
           ? asDealt("solve", orig, () => solve(orig, curr, aux))
           : solve(orig, curr, aux),
-    }),
-    ...(finishesByDeduction && {
-      finishesByDeduction: (s) => asDealt("finishes", s, () => finishesByDeduction(s)),
-    }),
-    ...(hasNoSolution && {
-      hasNoSolution: (s) => asDealt("no solution", s, () => hasNoSolution(s)),
     }),
     newUi: (...args) => {
       heard.liveUi = game.newUi(...args);

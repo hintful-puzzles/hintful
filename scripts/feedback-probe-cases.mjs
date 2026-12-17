@@ -1155,8 +1155,8 @@ export const MODULES = [
       {
         within: "positionGame",
         why: "a board of paths is solved by its planner, not by its moves",
-        find: "parts.solve ?? planned.solve;",
-        replace: "planned.solve ?? parts.solve;",
+        find: "parts.solve ?? hinted.solve;",
+        replace: "hinted.solve ?? parts.solve;",
       },
       {
         within: "progress",

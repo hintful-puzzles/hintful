@@ -96,7 +96,7 @@ filling in an answer, states a position and its moves in place of an answer
 and techniques, and:
 
 1. **Plays by its compiled rules**: `executeMove` asks `legal` and `play`,
-   `status` asks `finished`, and `hasNoSolution` asks `deadEnd`, of the
+   `status` asks `finished`, and `mistakes.noSolution` asks `deadEnd`, of the
    module's `rules` for the board, and a banner outlines the claim's
    `witnesses` (§ "A planning game's position and moves"). It keeps its own
    move type, counters, animation and Solve move.
@@ -2591,7 +2591,7 @@ moves never listed).
   ([`waits.ts`](../src/engine/position/waits.ts)), kept beside the position
   and toggled by a move of its own. It claims what `deal.lay` names as the
   way out, so no key says it again, and Check compares the marks with it. Such a game has a mistake check, so it
-  proves a board has no solution by Solve and not by `hasNoSolution`.
+  proves a board has no solution by Solve and not by `mistakes.noSolution`.
 - **`follows` plans the marks a path's leaving takes**, and then the leaving
   ([`wait-plan.ts`](../src/engine/position/wait-plan.ts)). It goes on from
   the player's own marks, since a path that can leave is always there, and a
@@ -3373,7 +3373,7 @@ where it states them.
 
 ## Checking a dead-end claim sound
 
-A dead-end claim is consumed as `Game.hasNoSolution`: the dead-end banner
+A dead-end claim is consumed as `NoSolutionProof.noSolution`: the dead-end banner
 and the hint's refusal rest on it, and a generator that deals only boards
 that can finish rests on it being complete as well. So each is checked by
 [`research/technique-check/dead-end-check.ts`](../research/technique-check/dead-end-check.ts),

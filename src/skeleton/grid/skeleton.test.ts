@@ -125,9 +125,11 @@ describe("skeleton completion", () => {
 
   it("a wrong mark is a mistake, and a right one is not", () => {
     const right = executeMove(start, mark(1, FILLED));
-    expect(skeletonGame.findMistakes?.(right)).toEqual([]);
+    expect(skeletonGame.mistakes?.find?.(right)).toEqual([]);
     const wrong = executeMove(right, mark(7, FILLED));
-    expect(skeletonGame.findMistakes?.(wrong)).toEqual([{ x: 1, y: 2, kind: "cell" }]);
+    expect(skeletonGame.mistakes?.find?.(wrong)).toEqual([
+      { x: 1, y: 2, kind: "cell" },
+    ]);
   });
 });
 

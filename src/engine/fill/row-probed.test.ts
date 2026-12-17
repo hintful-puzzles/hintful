@@ -167,7 +167,7 @@ describe("a probed clue kind at the board", () => {
     expect(narrowed.pencil?.[0]).toBe(1 << 1);
     expect(Array.from(narrowed.values)).toEqual([0, 0, 0, 0]);
     expect(() => game.executeMove(board, { set: [0, 1] })).toThrow("places no value");
-    expect(game.revealOne).toBeUndefined();
+    expect(game.search).toBeUndefined();
     expect(game.markAll).toBeUndefined();
   });
 
@@ -177,12 +177,12 @@ describe("a probed clue kind at the board", () => {
     const board = game.executeMove(fresh(), {
       notes: [0, 0b11100, 1, 0, 2, 1 << 2],
     });
-    const mistakes = game.findMistakes?.(board) ?? [];
+    const mistakes = game.mistakes?.find?.(board) ?? [];
     expect(mistakes).toEqual([
       { cell: 0, kind: "note" },
       { cell: 1, kind: "note" },
     ]);
-    const cleared = (game.clearMistakes?.(board, mistakes) ?? []).reduce(
+    const cleared = (game.mistakes?.clear?.(board, mistakes) ?? []).reduce(
       (b, move) => game.executeMove(b, move),
       board,
     );
@@ -191,8 +191,8 @@ describe("a probed clue kind at the board", () => {
 
   it("judges no note once the board is over", () => {
     const wrong = game.executeMove(fresh(), { notes: [0, 1 << 2] });
-    expect(game.findMistakes?.(wrong)).toHaveLength(1);
-    expect(game.findMistakes?.(write([1, 2, 2, 3], wrong))).toEqual([]);
+    expect(game.mistakes?.find?.(wrong)).toHaveLength(1);
+    expect(game.mistakes?.find?.(write([1, 2, 2, 3], wrong))).toEqual([]);
   });
 
   it("finds no live error in what a row scored", () => {

@@ -1,31 +1,38 @@
 /** How a fill board is shown, as it loads, to be one the game can solve
  * (`contract/desc-error.ts`). */
 
-import type { Game } from "../contract/game.ts";
+import type { Search, TieredDeal, UntieredDeal } from "../contract/game.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Clues, FillBoard } from "./board.ts";
 import { digsOut } from "./deal/mend-held.ts";
 import { holdsAnswer } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
+import type { FillMove } from "./notes.ts";
 import { opensCells } from "./probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { solveBoard } from "./solving.ts";
 
 /** How a board is shown to be one the game can solve: each tier's solver
- * where it has tiers, else whether its one solver finishes it. */
+ * where it has tiers, else whether its one solver finishes it. Tiers that
+ * search come with `revealer` as the game's search. */
 export function loadCheck<C extends Clues<C> & object>(
   module: SearchedFillModule<C>,
   newState: (p: FillParams, desc: string) => FillBoard<C>,
-): Pick<Game<FillParams, FillBoard<C>, unknown>, "difficulty" | "finishesByDeduction"> {
-  if (searches(module))
-    return {
-      difficulty: searchTiers(module.tiers).contract({
-        newState,
-        deductionFinishes: (b, cap) => solveBoard(module, b, cap).verdict === "solved",
-        answerOf: (b) => answerSearched(module, b),
-      }),
-    };
+  revealer: Search<FillBoard<C>, FillMove>,
+): {
+  held: TieredDeal<FillParams> | UntieredDeal<FillBoard<C>>;
+  search?: Search<FillBoard<C>, FillMove>;
+} {
+  if (searches(module)) {
+    const { tiers, search } = searchTiers(module.tiers).contract({
+      newState,
+      deductionFinishes: (b, cap) => solveBoard(module, b, cap).verdict === "solved",
+      answerOf: (b) => answerSearched(module, b),
+      revealOne: revealer.revealOne,
+    });
+    return { held: { tiers }, search };
+  }
   // A board holding its answer has one, whatever the ladder can reach before
   // its clues are revealed, and a hint at a slot probes on where the ladder
   // stops, so there is nothing deduction has to finish. A board opened a
@@ -45,12 +52,13 @@ export function loadCheck<C extends Clues<C> & object>(
     holdsAnswer(module.deal) &&
     !opening
   )
-    return { finishesByDeduction: nothingToDeduce };
-  return module.tiers.length === 1
-    ? { finishesByDeduction: (b) => verdict(b, 0) === "solved" }
-    : {
-        difficulty: {
-          solveAtCap: (p, desc, cap) => verdict(newState(p, desc), cap),
-        },
-      };
+    return { held: { finishesByDeduction: nothingToDeduce } };
+  return {
+    held:
+      module.tiers.length === 1
+        ? { finishesByDeduction: (b) => verdict(b, 0) === "solved" }
+        : {
+            tiers: { solveAtCap: (p, desc, cap) => verdict(newState(p, desc), cap) },
+          },
+  };
 }

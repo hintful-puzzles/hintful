@@ -604,6 +604,139 @@ export interface Frame<
   readonly deadEnd?: MarkedDeadEnd;
 }
 
+/** What any deal may say besides how its boards are held to the solver. */
+export interface DealHooks<State> {
+  /** What game description describes the board this state belongs to
+   * (upstream `midend_supersede_game_desc`)? Implemented only by a game whose
+   * board is not fully determined until play begins — Mines generates its mine
+   * layout on the *first click* (so the first click is never a mine), and the
+   * desc the player started from describes no layout at all.
+   *
+   * Upstream's game reaches into the midend and pushes a new desc from inside
+   * `execute_move`; a TS game has no midend back-reference and `executeMove` is
+   * pure, so the engine **pulls** instead: it asks this of the state in play,
+   * and a game answers from that state alone (Mines' post-click state carries
+   * its layout and the square it was laid out around).
+   *
+   * - **`null` means the desc the board started from still describes it.**
+   *   The answer follows the position: undoing past the move that settled the
+   *   board gives back the starting desc, and with it the unsettled board.
+   * - **The answer names the board as a shared game ID opens it**, which is
+   *   also what a restart rebuilds: Mines' names the layout *and* its first
+   *   click, already opened.
+   * - **A save is rebuilt from the starting desc**, and its move log is
+   *   replayed onto that. So the move that settles the board must settle it
+   *   the same way on replay, by carrying what it settled rather than deriving
+   *   it again: a seed names a board only through a generator, which this
+   *   project changes. */
+  supersededDesc?(s: State): string | null;
+  /** A board nobody can play on that `status` still calls "ongoing", because
+   * the player is expected to undo out of it (a Mines death). The solve timer
+   * holds while this is true. When the timer runs is otherwise the engine's
+   * rule; this states a fact about the board, not a clock policy. */
+  timerHolds?(s: State): boolean;
+}
+
+/** A deal held to difficulty tiers. */
+export interface TieredDeal<Params> {
+  /** How to run this game's solver capped at a tier.
+   *
+   * **What the tiers are, and how params hold one, is not here**: both come
+   * off the game's difficulty item (`difficultyItem`), so a tiered game
+   * declares its tier list exactly once, where a player picks from it.
+   *
+   * It exists so that a property *about* tiers can be asserted for every tiered
+   * game at once, above all cap-monotonicity, without which Check & Save
+   * silently breaks on a game's lowest tier. See `difficulty.ts` for the
+   * contract and `difficulty-contract.test.ts` for the guards a game is enrolled
+   * in the moment it declares this. */
+  readonly tiers: DifficultyContract<Params>;
+  readonly finishesByDeduction?: never;
+}
+
+/** A deal of one kind of board, with no tiers to hold it to. */
+export interface UntieredDeal<State> {
+  readonly tiers?: never;
+  /** Whether deduction alone finishes this board from its opening position.
+   * `loadDesc` refuses a board that fails it, so no board is played that needs
+   * trial and error. It is `nothingToDeduce` where the board is worked by
+   * moving, searching or guessing, and a test of its own where its hint
+   * deduces and the game still has no tiers, which is Mines alone. */
+  finishesByDeduction(state: State): boolean;
+}
+
+/**
+ * How a game's boards are held to its solver, so that a pasted one is: at a
+ * tier, or by whether deduction finishes it. One of the two.
+ */
+export type Deal<Params, State> = DealHooks<State> &
+  (TieredDeal<Params> | UntieredDeal<State>);
+
+/** A game's mistake check: what is wrong on a board, and how it is taken off. */
+export interface MistakeCheck<State, Move, Mistake> {
+  /** Compute the cells of the current state that contradict the
+   * puzzle's unique solution — the mistake-checking divergence from
+   * upstream. Pure (no state mutation). Returns game-specific highlight
+   * data; an empty result means "no detectable mistakes". The midend stores
+   * the result as an ephemeral, never-persisted overlay (cleared on the next
+   * transition) and passes it to `redraw`, exactly like a displayed hint
+   * step. */
+  find(state: State): readonly Mistake[];
+  /** The moves that take `mistakes`, what {@link find} just found on
+   * `state`, off the board: an entry emptied, a line or a mark taken up, so
+   * that each element is as the player found it. Applying the hint on a
+   * board with mistakes plays them, as one step of Undo, and the board after
+   * them must have none. Pure. */
+  clear(state: State, mistakes: readonly Mistake[]): readonly Move[];
+  readonly noSolution?: never;
+}
+
+/** What a game with no mistake check can prove of a board that has no answer. */
+export interface NoSolutionProof<State> {
+  readonly find?: never;
+  readonly clear?: never;
+  /** Whether this board is proved to have no solution: no moves from it reach
+   * a solved one. `loadDesc` refuses a board that is, so nobody is handed one
+   * that cannot be finished.
+   *
+   * **Only a proof that is cheap on every board**: a parity, a rank, a
+   * planarity test. It is asked of every pasted ID and every opened save,
+   * where {@link Game.solve} is asked only when the player presses it, so a
+   * search does not belong here: it charges a board it cannot settle its whole
+   * budget each time that board opens. A game with a mistake check answers
+   * through `solve`, which also says whether the answer is the only one.
+   *
+   * **A game that can be lost answers for a position played into, too, and
+   * with what proves it**: a `markedDeadEnd`, whose words name the pegs or the
+   * barrel at fault. The midend refuses a hint with it before it asks
+   * {@link Game.hint}, so the proof is stated once and a hint is never asked
+   * about a position it holds for. A bare `true` is a verdict on the board as
+   * dealt only, and leaves the hint to the game. */
+  noSolution(state: State): boolean | MarkedDeadEnd;
+}
+
+/**
+ * What a game says of a board that is wrong: its mistake check, or for a game
+ * with none, a proof that a board has no answer. One or the other, since a
+ * second way to say a board has no answer could disagree with the first.
+ */
+export type Mistakes<State, Move, Mistake> =
+  | MistakeCheck<State, Move, Mistake>
+  | NoSolutionProof<State>;
+
+/** How one element of the answer is given, where the hint has no reasoned step. */
+export interface Search<State, Move> {
+  /** One move that puts one element of `solved`, the board's answer as
+   * `solve` reaches it from `state`, onto `state`: an entry written in, a
+   * line drawn. Applying the hint plays it where the hint has no reasoned
+   * step on a board with nothing wrong on it, so `state` has no mistake and
+   * the move must make none. `null` only when `state` already holds every
+   * element (the midend then shows the answer whole). A tier that allows trial
+   * and error is built with one (`searchTiers`); a game without it shows the
+   * answer whole there instead. Pure. */
+  revealOne(state: State, solved: State): Move | null;
+}
+
 /**
  * Every hook is declared with method syntax, never as a function-typed
  * property. The registry holds a game with its type parameters erased, and a
@@ -713,30 +846,9 @@ export interface Game<
   newState(p: Params, desc: string): State;
   newUi(state: State): Ui;
 
-  /** What game description describes the board this state belongs to
-   * (upstream `midend_supersede_game_desc`)? Implemented only by a game whose
-   * board is not fully determined until play begins — Mines generates its mine
-   * layout on the *first click* (so the first click is never a mine), and the
-   * desc the player started from describes no layout at all.
-   *
-   * Upstream's game reaches into the midend and pushes a new desc from inside
-   * `execute_move`; a TS game has no midend back-reference and `executeMove` is
-   * pure, so the engine **pulls** instead: it asks this of the state in play,
-   * and a game answers from that state alone (Mines' post-click state carries
-   * its layout and the square it was laid out around).
-   *
-   * - **`null` means the desc the board started from still describes it.**
-   *   The answer follows the position: undoing past the move that settled the
-   *   board gives back the starting desc, and with it the unsettled board.
-   * - **The answer names the board as a shared game ID opens it**, which is
-   *   also what a restart rebuilds: Mines' names the layout *and* its first
-   *   click, already opened.
-   * - **A save is rebuilt from the starting desc**, and its move log is
-   *   replayed onto that. So the move that settles the board must settle it
-   *   the same way on replay, by carrying what it settled rather than deriving
-   *   it again: a seed names a board only through a generator, which this
-   *   project changes. */
-  supersededDesc?(s: State): string | null;
+  /** How this game's boards are held to its solver, and what else its deal
+   * says of them. */
+  readonly deal: Deal<Params, State>;
 
   /** Reconcile persisted Ui against a state transition (upstream
    * `game_changed_state`). The midend calls this — mutating `ui` in
@@ -829,26 +941,6 @@ export interface Game<
    * does not mark them on `CELL`, declares it (`positionCallouts`). */
   callouts?(state: State): readonly (Sentence | null)[];
 
-  /** Whether this board is proved to have no solution: no moves from it reach
-   * a solved one. `loadDesc` refuses a board that is, so nobody is handed one
-   * that cannot be finished.
-   *
-   * **For a game with no mistake check, and only a proof that is cheap on
-   * every board**: a parity, a rank, a planarity test. It is asked of every
-   * pasted ID and every opened save, where {@link solve} is asked only when
-   * the player presses it, so a search does not belong here: it charges a
-   * board it cannot settle its whole budget each time that board opens. A
-   * game with `findMistakes` answers through `solve`, which also says whether
-   * the answer is the only one, and `registerGame` refuses one with both.
-   *
-   * **A game that can be lost answers for a position played into, too, and
-   * with what proves it**: a `markedDeadEnd`, whose words name the pegs or the
-   * barrel at fault. The midend refuses a hint with it before it asks
-   * {@link hint}, so the proof is stated once and a hint is never asked
-   * about a position it holds for. A bare `true` is a verdict on the board as
-   * dealt only, and leaves the hint to the game. */
-  hasNoSolution?(state: State): boolean | MarkedDeadEnd;
-
   /** Track the pointer over the board when no button is down, for a game
    * that can say something useful about what sits under it — Loopy lights
    * the whole run of lines the hovered edge belongs to, so "are these two
@@ -877,34 +969,14 @@ export interface Game<
    * (`sections.ts`). */
   readonly hint: GameHint<State, Move, Ui, DrawState, Highlights, Rung>;
 
-  /** Compute the cells of the current state that contradict the
-   * puzzle's unique solution — the mistake-checking divergence from
-   * upstream. Pure (no state mutation). Returns game-specific highlight
-   * data; an empty result means "no detectable mistakes". Absent ⇒ the
-   * game has no notion of a mistake (every reachable state is legal,
-   * e.g. a permutation puzzle), and the midend reports the capability
-   * as unavailable. The midend stores the result as an ephemeral,
-   * never-persisted overlay (cleared on the next transition) and passes
-   * it to `redraw`, exactly like a displayed hint step. */
-  findMistakes?(state: State): readonly Mistake[];
+  /** What the game says of a board that is wrong. Absent ⇒ no board is known
+   * to be: every reachable state is legal (a permutation puzzle), and no
+   * proof of an unsolvable one is cheap. */
+  readonly mistakes?: Mistakes<State, Move, Mistake>;
 
-  /** The moves that take `mistakes`, what {@link findMistakes} just found on
-   * `state`, off the board: an entry emptied, a line or a mark taken up, so
-   * that each element is as the player found it. Applying the hint on a
-   * board with mistakes plays them, as one step of Undo, and the board after
-   * them must have none. Required of every game with `findMistakes`
-   * (`registerGame`). Pure. */
-  clearMistakes?(state: State, mistakes: readonly Mistake[]): readonly Move[];
-
-  /** One move that puts one element of `solved`, the board's answer as
-   * `solve` reaches it from `state`, onto `state`: an entry written in, a
-   * line drawn. Applying the hint plays it where the hint has no reasoned
-   * step on a board with nothing wrong on it, so `state` has no mistake and
-   * the move must make none. `null` only when `state` already holds every
-   * element (the midend then shows the answer whole). Required of a game
-   * with a tier that allows trial and error (`registerGame`); a game
-   * without it shows the answer whole there instead. Pure. */
-  revealOne?(state: State, solved: State): Move | null;
+  /** How an element of the answer is given. Absent ⇒ the answer is shown
+   * whole where the hint has no step. */
+  readonly search?: Search<State, Move>;
 
   /** The game's **reference aid**: a checklist of its fixed inventory of
    * pieces, or its dictionary, with the player's found status. Presence makes
@@ -950,31 +1022,6 @@ export interface Game<
    * and the help's Parameters section. */
   paramConfig: ParamConfigItem<Params>[];
 
-  /** How to run this game's solver capped at a tier. Declared by a game with
-   * difficulty tiers, absent otherwise.
-   *
-   * **What the tiers are, and how params hold one, is not here**: both come
-   * off the game's difficulty item (`difficultyItem`), so a tiered game
-   * declares its tier list exactly once, where a player picks from it.
-   *
-   * It exists so that a property *about* tiers can be asserted for every tiered
-   * game at once, above all cap-monotonicity, without which Check & Save
-   * silently breaks on a game's lowest tier. See `difficulty.ts` for the
-   * contract and `difficulty-contract.test.ts` for the guards a game is enrolled
-   * in the moment it declares this. */
-  difficulty?: DifficultyContract<Params>;
-
-  /** Whether deduction alone finishes this board from its opening position.
-   * `loadDesc` refuses a board that fails it, so no board is played that needs
-   * trial and error.
-   *
-   * **Every game without difficulty tiers answers**, and `registerGame` refuses
-   * one that does not: `nothingToDeduce` where the board is worked by moving,
-   * searching or guessing, and a test of its own where its hint deduces and
-   * it still has no tiers, which is Mines alone. A deductive game has tiers,
-   * answers through {@link difficulty} and leaves this out. */
-  finishesByDeduction?(state: State): boolean;
-
   /** RGB palette (each component 0..1), index 0 is conventionally the
    * background. Receives the frontend default background so a game can
    * derive its palette from the host (upstream's
@@ -1010,11 +1057,6 @@ export interface Game<
    * every transition, and a nonzero answer replaces the win flash. That one is
    * the engine's and has no hook: a game lights what `flash.win` says. */
   flashLength?(a: State, b: State, dir: number, ui: Ui): number;
-  /** A board nobody can play on that `status` still calls "ongoing", because
-   * the player is expected to undo out of it (a Mines death). The solve timer
-   * holds while this is true. When the timer runs is otherwise the engine's
-   * rule; this states a fact about the board, not a clock policy. */
-  timerHolds?(s: State): boolean;
 
   /** The contract sections this game has no such thing as, each with the
    * reason in the puzzle's rules: Fifteen has no mistakes to check, because

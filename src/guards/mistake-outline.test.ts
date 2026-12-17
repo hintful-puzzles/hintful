@@ -56,11 +56,11 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       const spanned = "spans" in (compiled["play"] as object);
       // Beside rows with no notes a player marks nothing a check could read.
       if (bornProbedByRows(id) && bornWithoutNotes(id)) {
-        expect(game.findMistakes, `${id} has a mistake check`).toBeUndefined();
-        expect(game.notApplicable?.findMistakes, `${id} says why`).toBeDefined();
+        expect(game.mistakes?.find, `${id} has a mistake check`).toBeUndefined();
+        expect(game.notApplicable?.["mistakes.find"], `${id} says why`).toBeDefined();
         return;
       }
-      expect(game.findMistakes, `${id} has no mistake check`).toBeDefined();
+      expect(game.mistakes?.find, `${id} has no mistake check`).toBeDefined();
       const { params } = dealtBoards(game, { scalarEnds: false })[0];
       const board = `${game.encodeParams(params, true)}:${dealt(game, params).desc}`;
       const start = game.newState(params, dealt(game, params).desc);

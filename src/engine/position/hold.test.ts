@@ -211,6 +211,7 @@ describe("a held piece when the board changes", () => {
         ui = game.newUi(s);
         return ui;
       },
+      deal: { finishesByDeduction: () => true },
       newDesc: () => ({ desc: CORNER }),
       hint: DRAFT_HINT,
       solve: () => ({ ok: false, error: NO_SOLUTION }),

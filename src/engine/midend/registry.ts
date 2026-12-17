@@ -4,7 +4,6 @@
  * all and holds the registry to the catalog.
  */
 
-import { offersSearch } from "../contract/difficulty.ts";
 import type { Game } from "../contract/game.ts";
 import { type EngineCore, Midend } from "./midend.ts";
 
@@ -32,29 +31,6 @@ export function registerGame<P, S, M, U, D>(game: Game<P, S, M, U, D>): void {
  * the skeletons, which are games that never register: the copy of one does.
  */
 export function assertRegistrable<P, S, M, U, D>(game: Game<P, S, M, U, D>): void {
-  // A pasted board is held to the game's solver through one of the two, and a
-  // game that names neither would load every board as if it had been asked.
-  const tiered = game.difficulty !== undefined;
-  if (tiered === (game.finishesByDeduction !== undefined)) {
-    throw new Error(
-      tiered
-        ? `${game.id}: a game with difficulty tiers is held to them, so it leaves finishesByDeduction out`
-        : `${game.id}: a game without difficulty tiers says whether deduction finishes a board (finishesByDeduction), with nothingToDeduce where it deduces nothing`,
-    );
-  }
-  // One way to say a board has no answer: a second could disagree with the first.
-  if (game.hasNoSolution !== undefined && game.findMistakes !== undefined) {
-    throw new Error(
-      `${game.id}: a game with a mistake check says a board has no solution through solve, so it leaves hasNoSolution out`,
-    );
-  }
-  // Repeated hints finish any board: a board with mistakes is cleared, and a
-  // board deduction cannot finish is given one element of the answer.
-  if (game.findMistakes !== undefined && game.clearMistakes === undefined) {
-    throw new Error(
-      `${game.id}: a game with a mistake check says how a mistake is taken off (clearMistakes)`,
-    );
-  }
   // The gesture a hint step is played by is the hint's, or made from its
   // targets through the game's verbs: one or the other, so it is never in doubt.
   const { gesture, targets } = game.hint;
@@ -66,11 +42,6 @@ export function assertRegistrable<P, S, M, U, D>(game: Game<P, S, M, U, D>): voi
   if (targets !== undefined && game.targetVerbs === undefined) {
     throw new Error(
       `${game.id}: a hint's targets are played through the game's targetVerbs, which it lacks`,
-    );
-  }
-  if (offersSearch(game) && game.revealOne === undefined) {
-    throw new Error(
-      `${game.id}: a game with a tier that allows trial and error says how one element of the answer is put on the board (revealOne)`,
     );
   }
 }
@@ -96,10 +67,4 @@ export function registeredGameIds(): string[] {
  * registered under that id. */
 export function createTsEngine(puzzleId: string): EngineCore | null {
   return factories.get(puzzleId)?.() ?? null;
-}
-
-/** Test-only: take back a game a test registered. */
-export function _unregisterGame(puzzleId: string): void {
-  factories.delete(puzzleId);
-  games.delete(puzzleId);
 }

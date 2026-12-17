@@ -80,7 +80,7 @@ function solveByHints(
     // has nothing wrong on it, so a mistake here is a hint leading the player
     // astray or a `findMistakes` flagging a sound board, and the midend would
     // refuse the next hint either way.
-    const wrong = game.findMistakes?.(state).length ?? 0;
+    const wrong = game.mistakes?.find?.(state).length ?? 0;
     if (wrong > 0) {
       throw new Error(
         `${at}:findMistakes reports ${wrong} after ${moves} hinted moves`,

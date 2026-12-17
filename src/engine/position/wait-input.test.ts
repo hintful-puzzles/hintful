@@ -225,6 +225,7 @@ function playing() {
   const { midend, last } = driveMidend({
     ...game,
     solve,
+    deal: { finishesByDeduction: () => true },
     newDesc: () => ({ desc: DESC }),
     hint: DRAFT_HINT,
   });

@@ -153,7 +153,7 @@ describe("a whole planning game", () => {
         const { desc } = toggle.newDesc(p, randomNew(`deal-${n}`));
         const start = toggle.newState(p, desc);
         expect(toggle.status(start)).toBe("ongoing");
-        expect(toggle.hasNoSolution?.(start)).toBe(false);
+        expect(toggle.mistakes?.noSolution?.(start)).toBe(false);
         const { fewest, sets } = byTrying(start);
         const plan = toggle.hint.plan(start);
         if (!plan.ok) throw new Error(plan.error.toString());
@@ -208,7 +208,7 @@ describe("a whole planning game", () => {
   it("says where no presses finish a board", () => {
     // No square's set has square 0, which is wrong.
     const s = toggle.newState(toggle.decodeParams("2x2a"), "0631,e");
-    expect(toggle.hasNoSolution?.(s)).toBe(true);
+    expect(toggle.mistakes?.noSolution?.(s)).toBe(true);
     expect(toggle.hint.plan(s)).toEqual({ ok: false, error: PUZZLE_NOT_REASONABLE });
     expect(toggle.solve(s, s)).toEqual({ ok: false, error: NO_SOLUTION });
   });
@@ -218,10 +218,10 @@ describe("a planning game's proof that a board has no solution", () => {
   it("is there only where a claim or the planner can prove it", () => {
     // Neither fixture makes a claim, and only a planner of presses proves.
     expect([...hauling.deadEnds, ...toggling.deadEnds]).toEqual([]);
-    expect(positionGame("toggling", toggling).hasNoSolution).toBeDefined();
-    expect(positionGame("hauling", hauling).hasNoSolution).toBeUndefined();
+    expect(positionGame("toggling", toggling).mistakes?.noSolution).toBeDefined();
+    expect(positionGame("hauling", hauling).mistakes?.noSolution).toBeUndefined();
     const claiming = { ...hauling, deadEnds: ["jammed" as never] };
-    expect(positionGame("hauling", claiming).hasNoSolution).toBeDefined();
+    expect(positionGame("hauling", claiming).mistakes?.noSolution).toBeDefined();
   });
 
   it("refuses words for a lost board where the planner proves none", () => {
@@ -243,7 +243,7 @@ describe("a planning game's proof that a board has no solution", () => {
     let s = game.newState(p, "1,1,1,1,1,1=7");
     for (const b of [1, 2, 3, 4, 5])
       s = game.executeMove(s, { move: "multiply", a: 0, b });
-    expect(game.hasNoSolution?.(s)).toMatchObject({
+    expect(game.mistakes?.noSolution?.(s)).toMatchObject({
       words: { text: "Nothing left makes it. Undo." },
     });
   });

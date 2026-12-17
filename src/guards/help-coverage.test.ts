@@ -618,7 +618,7 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     anchor: "hover-connected",
     why: "hovering lights everything joined to what is under the pointer",
   },
-  findMistakes: {
+  "mistakes.find": {
     kind: "features",
     anchor: "checking",
     why: "the mistake overlay, and the save it gates",
@@ -628,22 +628,22 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     anchor: "checking",
     why: "Check & save's word on the last move",
   },
-  clearMistakes: {
+  "mistakes.clear": {
     kind: "features",
     anchor: "hint-refusals",
     why: "applying the hint on a wrong board takes the mistakes off",
   },
-  revealOne: {
+  "search.revealOne": {
     kind: "features",
     anchor: "hint-refusals",
     why: "applying the hint where deduction runs out fills in one piece of the answer",
   },
-  difficulty: {
+  "deal.tiers": {
     kind: "features",
     anchor: "difficulty",
     why: "what a tier name promises — `Unreasonable` above all",
   },
-  finishesByDeduction: {
+  "deal.finishesByDeduction": {
     kind: "features",
     anchor: "difficulty",
     why: "the same promise for a game with no tiers: every board is finished by reasoning",
@@ -703,11 +703,14 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
   statusbarText: { kind: "upstream", why: "the status line" },
 
   // --- no player-visible surface of their own ---
-  hasNoSolution: {
+  "mistakes.noSolution": {
     kind: "internal",
     why: "refuses a game ID nobody could finish, in a sentence shown where it was opened",
   },
-  supersededDesc: { kind: "internal", why: "how a save rebuilds a board that moved" },
+  "deal.supersededDesc": {
+    kind: "internal",
+    why: "how a save rebuilds a board that moved",
+  },
   rules: {
     kind: "internal",
     why: "where the live error marks are drawn from; what each game marks is its own page's",
@@ -742,7 +745,7 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
   paletteScheme: { kind: "internal", why: "how the palette adapts to a scheme" },
   animLength: { kind: "internal", why: "animation timing" },
   flashLength: { kind: "internal", why: "animation timing" },
-  timerHolds: { kind: "internal", why: "when the solve timer waits" },
+  "deal.timerHolds": { kind: "internal", why: "when the solve timer waits" },
   uiCodec: { kind: "internal", why: "save format" },
 };
 
@@ -763,7 +766,7 @@ describe("every player-facing capability is documented somewhere", () => {
     // Vacuity: an AST read that matched nothing would pass every assertion
     // below over an empty list and report health.
     expect(members.length).toBeGreaterThan(20);
-    expect(members).toContain("findMistakes");
+    expect(members).toContain("mistakes.find");
     expect(members).toContain("hint.judgeMove");
   });
 

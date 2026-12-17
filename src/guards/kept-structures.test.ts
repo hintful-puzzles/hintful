@@ -48,8 +48,8 @@ for (const [id, game] of KEEPERS) {
       for (const { params } of dealtBoards(game).slice(0, BOARDS)) {
         const { desc, aux } = dealt(game, params);
         for (let cap = 0; cap < caps; cap++)
-          game.difficulty?.solveAtCap(params, desc, cap);
-        game.finishesByDeduction?.(game.newState(params, desc));
+          game.deal.tiers?.solveAtCap(params, desc, cap);
+        game.deal.finishesByDeduction?.(game.newState(params, desc));
         let state = game.newState(params, desc);
         const ui = game.newUi(state);
         for (let i = 0; i < STEPS && game.status(state) === "ongoing"; i++) {

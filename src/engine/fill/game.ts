@@ -540,6 +540,15 @@ export function fillGame<C extends Clues<C> & object>(
   const oneRow = deal.settings.some(givesWidth);
   // Beside rows with no notes, the player marks nothing a check could read.
   const unmarked = rows !== null && !notes;
+  const revealer = {
+    revealOne: (b: FillBoard<C>, solved: FillBoard<C>) =>
+      play.spans !== undefined
+        ? revealSpan(module, b, solved)
+        : play.turns !== undefined
+          ? revealTurn(module, b, solved)
+          : revealOne(module, b, solved),
+  };
+  const loaded = loadCheck(module, newState, revealer);
   return {
     id,
     defaultParams,
@@ -551,7 +560,7 @@ export function fillGame<C extends Clues<C> & object>(
       ? {
           notApplicable: {
             transposeParams: ONE_ROW,
-            ...(unmarked ? { findMistakes: NO_MARKS } : {}),
+            ...(unmarked ? { "mistakes.find": NO_MARKS } : {}),
           },
         }
       : deal.square === true
@@ -616,27 +625,18 @@ export function fillGame<C extends Clues<C> & object>(
           ])
         : { cell: byIndex(SQUARE) },
     ),
-    ...loadCheck(module, newState),
+    deal: { ...probing.dealHooks, ...loaded.held },
     ...(unmarked
       ? {}
       : {
-          findMistakes: (b: FillBoard<C>) => findMistakes(module, b),
-          clearMistakes: (b: FillBoard<C>, mistakes: readonly FillMistake[]) =>
-            clearMistakes(module, b, mistakes),
+          mistakes: {
+            find: (b: FillBoard<C>) => findMistakes(module, b),
+            clear: (b: FillBoard<C>, mistakes: readonly FillMistake[]) =>
+              clearMistakes(module, b, mistakes),
+          },
         }),
     // A board of rows places no value, so has none to reveal.
-    ...(writesRows(module)
-      ? {}
-      : {
-          revealOne:
-            play.spans !== undefined
-              ? (b: FillBoard<C>, solved: FillBoard<C>) => revealSpan(module, b, solved)
-              : play.turns !== undefined
-                ? (b: FillBoard<C>, solved: FillBoard<C>) =>
-                    revealTurn(module, b, solved)
-                : (b: FillBoard<C>, solved: FillBoard<C>) =>
-                    revealOne(module, b, solved),
-        }),
+    ...(writesRows(module) ? {} : { search: loaded.search ?? revealer }),
     // A board of turned pieces has no text copy: its wires are no characters.
     ...(turns !== null ? {} : { textFormat: textOf(module, play, reading) }),
     ...(prefs.length === 0 ? {} : { prefs }),

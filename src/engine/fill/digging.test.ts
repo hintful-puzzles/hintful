@@ -78,13 +78,13 @@ describe("a probed clue kind at cells", () => {
     expect(board.dead).toEqual([15]);
     expect(open(board)).toEqual([]);
     expect(game.status(board)).toBe("ongoing");
-    expect(game.timerHolds?.(board)).toBe(true);
+    expect(game.deal.timerHolds?.(board)).toBe(true);
   });
 
   it("asks for no flag to be taken off a dead board, which takes no move", () => {
     const staked = game.executeMove(dig(11), { set: [14, 1] });
-    expect(game.findMistakes?.(staked)).toHaveLength(1);
-    expect(game.findMistakes?.(dig(15, staked))).toEqual([]);
+    expect(game.mistakes?.find?.(staked)).toHaveLength(1);
+    expect(game.mistakes?.find?.(dig(15, staked))).toEqual([]);
     const plan = game.hint?.plan(dig(15, staked));
     expect(plan).toMatchObject({ ok: false });
   });
@@ -323,10 +323,10 @@ describe("an answer dealt at the first probe", () => {
     const board = undug();
     expect(board.held).toBeNull();
     expect(game.status(board)).toBe("ongoing");
-    expect(game.supersededDesc?.(board)).toBeNull();
+    expect(game.deal.supersededDesc?.(board)).toBeNull();
     expect(game.solve(board, board).ok).toBe(false);
     const flagged = game.executeMove(board, { set: [0, 1] });
-    expect(game.findMistakes?.(flagged)).toEqual([]);
+    expect(game.mistakes?.find?.(flagged)).toEqual([]);
     expect(game.statusbarText?.(flagged, game.newUi(flagged))).toBe("Stakes: 1 / 3");
   });
 
@@ -442,13 +442,13 @@ describe("an answer dealt at the first probe", () => {
 
   it("is named after by the layout and the square dug, which opens the same board", () => {
     const board = game.executeMove(undug(), keyed(undug(), 5));
-    const named = game.supersededDesc?.(board);
+    const named = game.deal.supersededDesc?.(board);
     expect(named).toMatch(/^1,1,m[0-9a-f]{4}$/);
     const loaded = game.newState(THREE, named as string);
     expect(loaded.held).toEqual(board.held);
     expect(loaded.values).toEqual(board.values);
     expect(loaded.fixed).toEqual(board.fixed);
-    expect(game.supersededDesc?.(loaded)).toBe(named);
+    expect(game.deal.supersededDesc?.(loaded)).toBe(named);
   });
 
   it("replays the answer the move carries, whatever the deal would draw", () => {
@@ -653,8 +653,8 @@ describe("the hint of a board that is dug", () => {
     // Stakes on squares 2 and 8, square 0 opened first.
     const p = { w: 4, h: 4, diff: 0, sizes: { stakes: 2 } };
     const stuck = game.newState(p, "0,0,m08a9");
-    expect(game.finishesByDeduction?.(stuck)).toBe(false);
+    expect(game.deal.finishesByDeduction?.(stuck)).toBe(false);
     const finished = game.newState({ ...P }, `0,0,${desc(15)}`);
-    expect(game.finishesByDeduction?.(finished)).toBe(true);
+    expect(game.deal.finishesByDeduction?.(finished)).toBe(true);
   });
 });

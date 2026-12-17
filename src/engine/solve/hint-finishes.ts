@@ -1,6 +1,6 @@
 /**
  * Two answers to "does deduction finish this board": the one a game that
- * deduces nothing gives `Game.finishesByDeduction`, and the hint's walk a
+ * deduces nothing gives `UntieredDeal.finishesByDeduction`, and the hint's walk a
  * tiered game asks at the tier beneath Unreasonable.
  *
  * A deductive game has tiers, and is held to a pasted board through them
@@ -22,7 +22,7 @@ interface Deducing<State, Move> {
 }
 
 /**
- * `Game.finishesByDeduction` for a game that deduces nothing: a sliding
+ * `UntieredDeal.finishesByDeduction` for a game that deduces nothing: a sliding
  * puzzle, a search, a guessing game. Its hint walks or searches and its
  * boards are judged by being reachable, so there is no board deduction would
  * leave unfinished, and every board that parses loads.

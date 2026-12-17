@@ -176,8 +176,6 @@ const KEPT_FOR_TESTS = {
     "a test asks whether a census is on, to deal the same way under one",
   "src/engine/contract/retry-limit.ts::underDealTries":
     "a test shortens a deal's retries to reach the refusal at the end of them",
-  "src/engine/midend/registry.ts::_unregisterGame":
-    "a test that registers a game of its own takes it out again",
   "src/engine/solve/describe-runtime/checks.ts::setKeptCheck":
     "kept-structures.test.ts turns on the check of every kept structure",
   "src/engine/solve/describe-runtime/checks.ts::setStaleCheck":

@@ -62,7 +62,9 @@ const ABSENT_TRIES = 50_000;
  * each, in the slow tier.
  */
 export function describeDealtTiers<Params>(
-  game: DealingGame<Params> & { difficulty?: DifficultyContract<Params> },
+  game: DealingGame<Params> & {
+    readonly deal: { readonly tiers?: DifficultyContract<Params> };
+  },
   cells: readonly string[],
   opts: { readonly deals?: number; readonly seldom?: boolean } = {},
 ): void {
@@ -73,7 +75,7 @@ export function describeDealtTiers<Params>(
     (seldom ? itSlow : it).each(cells)(
       `%s deals ${deals === 1 ? "a board" : `${deals} boards`} that need it`,
       (cell) => {
-        const { difficulty } = game;
+        const { tiers: difficulty } = game.deal;
         if (!difficulty) throw new Error("expected a difficulty contract");
         const p = game.decodeParams(cell);
         const tiers = difficultyTiers(game)?.length ?? 0;

@@ -69,7 +69,7 @@ describe("no compiled binding fires on a stale read", () => {
         for (const { params } of presets) {
           const { desc, aux } = dealt(game, params);
           for (let cap = 0; cap < caps; cap++)
-            game.difficulty?.solveAtCap(params, desc, cap);
+            game.deal.tiers?.solveAtCap(params, desc, cap);
           let state = game.newState(params, desc);
           const ui = game.newUi(state);
           for (let i = 0; i < STEPS && game.status(state) === "ongoing"; i++) {

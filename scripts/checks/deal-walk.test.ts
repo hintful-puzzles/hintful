@@ -150,9 +150,9 @@ const slowest = (cell: DealWalkCell): number => Math.max(0, ...cell.ms);
  * before its tier gate is trusted. */
 function lowestTier(game: AnyGame, params: Params, desc: string): string {
   const tier = difficultyChoiceItem<Params>(game);
-  if (tier === null || game.difficulty === undefined) return "untiered";
+  if (tier === null || game.deal.tiers === undefined) return "untiered";
   const cap = tier.choices.findIndex(
-    (_, c) => game.difficulty?.solveAtCap(params, desc, c) === "solved",
+    (_, c) => game.deal.tiers?.solveAtCap(params, desc, c) === "solved",
   );
   return cap < 0 ? "none" : tier.choices[cap];
 }

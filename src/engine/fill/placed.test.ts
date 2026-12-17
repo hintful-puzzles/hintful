@@ -43,7 +43,7 @@ describe("a board of rows scored by place", () => {
     if (solved?.ok !== true) return;
     board = game.executeMove(board, solved.move);
     expect(game.status(board)).toBe("solved");
-    expect(game.findMistakes).toBeUndefined();
+    expect(game.mistakes?.find).toBeUndefined();
     expect(game.textFormat?.(board)).toMatch(/^[A-Z]{4} ####$/);
   });
 

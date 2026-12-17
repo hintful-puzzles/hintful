@@ -23,14 +23,21 @@ import { DRAFT_HINT, type Game } from "./game.ts";
  * knows the feature by. A hint is never not applicable: a game without one is
  * a draft (docs/mechanics.md § "Contract sections, and what makes a draft"). */
 const SECTIONS = [
-  { member: "hint", feature: "Hints", mayBeNotApplicable: false },
   {
-    member: "findMistakes",
+    member: "hint",
+    of: (game: AnyGame) => game.hint,
+    feature: "Hints",
+    mayBeNotApplicable: false,
+  },
+  {
+    member: "mistakes.find",
+    of: (game: AnyGame) => game.mistakes?.find,
     feature: "Checking for mistakes",
     mayBeNotApplicable: true,
   },
   {
     member: "transposeParams",
+    of: (game: AnyGame) => game.transposeParams,
     feature: "Turning the board to fit the screen",
     mayBeNotApplicable: true,
   },
@@ -58,7 +65,7 @@ export const SQUARE_GRID =
 /** The `transposeParams` reason of a game played on one row. */
 export const ONE_ROW = "The board is a single row, which has no other way round.";
 
-/** The `findMistakes` reason of a board probed by rows with no notes. */
+/** The `mistakes.find` reason of a board probed by rows with no notes. */
 export const NO_MARKS =
   "A guess is a question about the hidden answer, so no guess can be wrong, only less telling, and the board takes no other mark.";
 
@@ -82,13 +89,16 @@ export type SectionState =
 /** What the sections are read from: a member's presence and the reasons, so
  * any game is one whatever its type parameters. */
 type AnyGame = Pick<Game<unknown, unknown, unknown>, "id" | "notApplicable"> & {
-  readonly [S in Section]?: unknown;
+  readonly hint?: unknown;
+  readonly mistakes?: { readonly find?: unknown };
+  readonly transposeParams?: unknown;
 };
 
 /** The state of one section of `game`. Throws when the game both implements a
  * section and declares it not applicable, since one of the two is false. */
 export function sectionState(game: AnyGame, section: Section): SectionState {
-  const implemented = game[section] !== undefined && game[section] !== DRAFT_HINT;
+  const value = SECTIONS.find((s) => s.member === section)?.of(game);
+  const implemented = value !== undefined && value !== DRAFT_HINT;
   const reason = section === "hint" ? null : (game.notApplicable?.[section] ?? null);
   if (implemented && reason !== null) {
     throw new Error(
