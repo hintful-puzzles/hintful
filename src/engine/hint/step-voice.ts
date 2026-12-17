@@ -5,7 +5,7 @@
  * drawn on and how its values print, and then names a step and supplies what
  * `StepsById` says it is told by.
  */
-import type { ColorWord } from "../color/color-word.ts";
+import type { ColorWord } from "../contract/color-word.ts";
 import {
   listOf,
   type MarkKind,

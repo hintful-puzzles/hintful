@@ -12,7 +12,7 @@
  * is to have judged them all lost (`hint-words.ts`'s `Relation`).
  */
 
-import type { Relation } from "../contract/hint-words.ts";
+import type { Relation, RivalsLost } from "../contract/hint-words.ts";
 
 /** Positions the searches of one hint request may still visit between them.
  * Counted, never timed, so a position's verdicts do not depend on the
@@ -23,14 +23,6 @@ export interface Allowance {
 
 /** What judging one rival settled. */
 export type Verdict = "finishes" | "lost" | "unknown";
-
-declare const judged: unique symbol;
-
-/** That every rival of a searched move was judged lost: what lets its
- * sentence conclude with "so". Only {@link judgeRivals} makes one. */
-export interface RivalsLost {
-  readonly [judged]: true;
-}
 
 const RIVALS_LOST = Object.freeze({}) as RivalsLost;
 

@@ -3,8 +3,8 @@
  *
  * A module imports at run time only from its own directory or one earlier in
  * this list (`scripts/checks/module-layering.ts`). A type-only import goes
- * anywhere: the contract names every concern's types, and an erased import
- * forms no runtime edge. Every directory directly under `src/engine/` is
+ * anywhere, since an erased import forms no runtime edge, except out of
+ * `contract`, which imports from no other directory at all. Every directory directly under `src/engine/` is
  * listed, and nothing else is, so a new directory states its place here.
  *
  * What a kind means to the readers of this list:
@@ -26,8 +26,8 @@ export const ENGINE_DIRECTORIES: readonly {
   readonly dir: string;
   readonly kind: EngineDirectoryKind;
 }[] = [
-  { dir: "color", kind: "library" },
   { dir: "contract", kind: "concern" },
+  { dir: "color", kind: "library" },
   { dir: "random", kind: "library" },
   { dir: "board", kind: "concern" },
   { dir: "input", kind: "concern" },

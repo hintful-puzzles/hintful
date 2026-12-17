@@ -33,6 +33,103 @@ export type Rect = {
   h: number;
 };
 
+/** The random stream `Game.newDesc` draws from (`engine/random/`). */
+export type RandomState = {
+  seedbuf: Uint8Array; // 40 bytes
+  databuf: Uint8Array; // 20 bytes
+  pos: number; // 0..20
+};
+
+/** The text a ring keeps clear of: the element's value, which it encloses,
+ * and the rest nearby (a clue in the element's corner, a neighbor's text),
+ * which its stroke may go round or leave outside but never cross. */
+export interface RingClear {
+  readonly enclose: readonly Rect[];
+  readonly avoid: readonly Rect[];
+}
+
+/**
+ * What a flash shows on an element, by `render/win-wave.ts`'s constants: none,
+ * the win highlight's body or its lead, or a loss's blink. The win's
+ * highlight has two tones and not one, because no one color reads on every
+ * board: the body's yellow is lost on a yellow field, the lead's white on a
+ * white cell, and each shows where the other cannot. Two bits in a tile's
+ * cache key.
+ */
+export type WinTone = 0 | 1 | 2 | 3;
+
+/** What `Game.redraw` is told about a flash. */
+export interface Flash {
+  /** Seconds into the flash the game's own `flashLength` asked for, and 0
+   * when none is running, a win included. */
+  readonly time: number;
+  /** Whether a win flash is running, for a game that works its route out
+   * (walks its loop, measures from its source) only when one is. */
+  readonly winning: boolean;
+  /** Which part of the win's highlight is on the element at `position`, and
+   * `WIN_NONE` when none is. Ask for every element that can light, on
+   * every frame, and for no other: the range of positions asked about is the
+   * route the highlight travels. */
+  win(position: number): WinTone;
+}
+
+/** A pointer button, by the verb slot it applies. */
+export type GestureButton = "primary" | "secondary";
+
+/** One thing done with the pointer. */
+export type PointerAction =
+  /** Press and release at one point: a tap, or a long press for `secondary`. */
+  | { readonly kind: "click"; readonly button: GestureButton; readonly at: Point }
+  /** Press at `from`, move through `through` in order, release at `to`. */
+  | {
+      readonly kind: "drag";
+      readonly button: GestureButton;
+      readonly from: Point;
+      readonly through?: readonly Point[];
+      readonly to: Point;
+    }
+  /** Press an on-screen key: a keypad key, the Marks key, or mark-all. */
+  | { readonly kind: "key"; readonly code: number };
+
+/** What is left of one field: choice indices, or a checkbox's one value. */
+export type Only = readonly number[] | boolean;
+
+/** What is left of each field that is not taken whole, by the field's `kw`. A
+ * field left out is taken as it stands. */
+export type OnlyOf = Readonly<Record<string, Only>>;
+
+/** One puzzle a game plays. */
+export interface Ruleset {
+  /** What a player picks it by, everywhere it is named. */
+  readonly name: string;
+  /** The rule that sets it apart, as its line of the help page's list says it
+   * (markdown, after "Name: "). */
+  readonly rule: string;
+  /**
+   * The settings this puzzle does not take whole, by the field's `kw`: the
+   * choices it offers of a choices field, by index, or the one value a
+   * checkbox has in it. A field left out is taken as it stands. From this the
+   * engine builds what the Custom dialog offers while the ruleset is chosen,
+   * the refusal of a params set that asks for anything else, and the sentence
+   * in the field's help entry (`game-id/only.ts`).
+   */
+  readonly only?: OnlyOf;
+}
+
+/** What a rule modifier's item carries beside its dialog field
+ * (`game-id/modifier.ts`). */
+export interface Modifier {
+  /** What a title and the help call a board the rule applies to: "wrapping",
+   * "no loops", "Killer". */
+  readonly words: string;
+  /** The rule, as its line of the help's list says it after the words
+   * (markdown, starting lower-case, ending in a full stop). */
+  readonly rule: string;
+  /** For a checkbox, the value at which the rule applies. A choice bounds its
+   * rule at every value and has none. */
+  readonly when?: boolean;
+}
+
 /** A label for an on-screen key the game wants offered, and the button code
  * pressing it should deliver. */
 export type KeyLabel = {

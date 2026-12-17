@@ -4,13 +4,10 @@
  * upstream's, or to its own past; `random.test.ts` holds what a generator asks.
  */
 
+import type { RandomState } from "../contract/types.ts";
 import { shaSimple } from "./sha1.ts";
 
-export type RandomState = {
-  seedbuf: Uint8Array; // 40 bytes
-  databuf: Uint8Array; // 20 bytes
-  pos: number; // 0..20
-};
+export type { RandomState };
 
 const SEEDBUF_LEN = 40;
 const DATABUF_LEN = 20;

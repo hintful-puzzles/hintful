@@ -12,7 +12,7 @@
  * developer's machine while producing an icon.
  */
 
-import type { Scheme } from "../engine/color/color-word.ts";
+import type { Scheme } from "../engine/contract/color-word.ts";
 import { sleep } from "../utils/timing.ts";
 import type { Puzzle } from "./puzzle.ts";
 

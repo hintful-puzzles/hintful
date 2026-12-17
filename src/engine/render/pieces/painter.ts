@@ -5,7 +5,7 @@
  * numbers a slot of its own.
  */
 
-import type { ColorWord } from "../../color/color-word.ts";
+import type { ColorWord } from "../../contract/color-word.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Color, Rect } from "../../contract/types.ts";
 import type { PairIndex } from "../piece.ts";

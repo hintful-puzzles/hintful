@@ -17,7 +17,7 @@
  */
 
 import { transfer } from "comlink";
-import type { Scheme } from "../engine/color/color-word.ts";
+import type { Scheme } from "../engine/contract/color-word.ts";
 import type { GameDrawing } from "../engine/contract/game.ts";
 import type { WayForward } from "../engine/contract/hint-refusal.ts";
 import type {

@@ -12,7 +12,12 @@
 import { describe, expect, it } from "vitest";
 import { difficultyItem, tierNames } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
-import type { ConfigDescription, ConfigItem, ConfigValues } from "../contract/types.ts";
+import type {
+  ConfigDescription,
+  ConfigItem,
+  ConfigValues,
+  Ruleset,
+} from "../contract/types.ts";
 import { Midend } from "../midend/midend.ts";
 import { REGISTERED_GAMES } from "../testing/enrollment.ts";
 import { leafPresets } from "../testing/presets.ts";
@@ -21,7 +26,7 @@ import { modifierItem } from "./modifier.ts";
 import { configNarrowing, onlyError, onlySentences } from "./only.ts";
 import { parametersMarkdown } from "./param-help.ts";
 import { paramsError } from "./params.ts";
-import { type Ruleset, rulesetItem } from "./ruleset.ts";
+import { rulesetItem } from "./ruleset.ts";
 
 interface P {
   mode: number;

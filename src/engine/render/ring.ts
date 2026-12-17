@@ -12,7 +12,7 @@
  * canvas, the recorder and the SVG view cannot disagree about it.
  */
 
-import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
+import type { DrawTextOptions, Point, Rect, RingClear } from "../contract/types.ts";
 
 /** How round a ring must be, as its corner radius over half its short side: a
  * radius of a third of the short side. Below it the mark reads as a box, and
@@ -91,13 +91,7 @@ export function textBox(origin: Point, options: DrawTextOptions, text: string): 
   return { x, y: top, w, h: h + descends };
 }
 
-/** The text a ring keeps clear of: the element's value, which it encloses,
- * and the rest nearby (a clue in the element's corner, a neighbor's text),
- * which its stroke may go round or leave outside but never cross. */
-export interface RingClear {
-  readonly enclose: readonly Rect[];
-  readonly avoid: readonly Rect[];
-}
+export type { RingClear };
 
 /** For a ring round an element with no text near it. */
 export const NOTHING_TO_CLEAR: RingClear = { enclose: [], avoid: [] };

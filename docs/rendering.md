@@ -1036,7 +1036,7 @@ names the one it applies.
 
 ### Pieces told apart by color, and a color's name
 
-- **A color's name is a `ColorWord`** (`engine/color/color-word.ts`), a word
+- **A color's name is a `ColorWord`** (`engine/contract/color-word.ts`), a word
   for each scheme, since a dark value can leave its light word (Map's dark
   yellow is a brown). A sentence takes it as a `phrase` part and is shown in
   the scheme in force. A text shown alike in every scheme, a help page, a

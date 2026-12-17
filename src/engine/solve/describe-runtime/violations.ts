@@ -9,35 +9,6 @@
 
 import type { GridSpace } from "./space.ts";
 
-/** A statement of the description the board, as far as it is filled,
- * already breaks: no completion makes it true. */
-export interface Violation {
-  /** The statement broken: a rule's name, `shape.<i>` for the i-th shape
-   * entry, `<variation>.shape.<i>` and `<variation>.<rule>` for a
-   * variation's, `clue.<kind>` for a clue's meaning, or `domain` for a
-   * value no square of its kind may hold. */
-  readonly rule: string;
-  /** The clue broken, its index in its kind's list; -1 for a rule. */
-  readonly clue: number;
-  /** The answer's elements, cells or edges, the violation is at: those it
-   * binds; where it binds none, those its deciding term names (the tents
-   * of a row with too many); where that names none, those it read. A
-   * clue's may be empty, the clue itself being where it is. */
-  readonly at: readonly number[];
-  /** Where the description labels the statement's breach (`breaches`), its
-   * labels in this binding; absent where it labels none, or where a label
-   * read a square still open. */
-  readonly labels?: readonly BreachLabel[];
-}
-
-/** A label a breach is drawn as: on square `at`, at `place`, its text each
- * string as written and each number as the board draws that value. */
-export interface BreachLabel {
-  readonly at: number;
-  readonly place: "above" | "below";
-  readonly says: readonly (string | number)[];
-}
-
 /** Thrown by a read of an undecided element; caught by the term it stops. */
 const UNDECIDED: unique symbol = Symbol("undecided");
 

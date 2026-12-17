@@ -359,6 +359,42 @@ const RULES: readonly Rule[] = [
     ].map((text) => ({ ...OF_RENDER, [IN_RENDER]: text })),
   },
   {
+    // A type counts: the contract is what every other directory is written
+    // against, so a type it took from one would put that directory beneath
+    // it. A test may read the games and the modules above.
+    name: "contract imports nothing from another engine directory, not even a type",
+    offenders: (tree) =>
+      shown(
+        tree.edges.filter(
+          (e) =>
+            ships(e.from) &&
+            engineDirOf(e.from) === "contract" &&
+            e.to !== null &&
+            engineDirOf(e.to) !== null &&
+            engineDirOf(e.to) !== "contract",
+        ),
+      ),
+    refuses: [
+      'import type { Flash } from "../render/win-wave.ts";',
+      'import { type Flash } from "../render/win-wave.ts";',
+      'export type { Flash } from "../render/win-wave.ts";',
+      'import { NO_FLASH } from "../render/win-wave.ts";',
+    ].map((text) => ({
+      "src/engine/contract/plant.ts": text,
+      "src/engine/render/win-wave.ts": "",
+    })),
+    passes: [
+      {
+        "src/engine/contract/plant.ts": 'import type { Point } from "./types.ts";',
+        "src/engine/contract/types.ts": "",
+      },
+      {
+        "src/engine/contract/plant.test.ts": 'import "../render/win-wave.ts";',
+        "src/engine/render/win-wave.ts": "",
+      },
+    ],
+  },
+  {
     // It runs on older browsers, to keep them out of the rest of the app.
     name: "preflight.ts exists, and stays inside its Baseline 2023 gate",
     offenders: (tree) => {

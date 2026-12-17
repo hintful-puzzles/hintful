@@ -5,10 +5,10 @@
  * on a square are black, as they are read against a square of any color.
  */
 
-import type { ColorWord } from "../color/color-word.ts";
 import { BLACK, FREE, FREE_NAMES } from "../color/colors.ts";
 import { surfaceGrid } from "../color/palette.ts";
 import { COL_HINT_OUTLINE, FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
+import type { ColorWord } from "../contract/color-word.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Rect } from "../contract/types.ts";

@@ -96,6 +96,8 @@ Measured 2026-12-15:
   with the adapter.
 - `engine-params`: the tiers-or-`finishesByDeduction` rule is held by the
   type.
+- `repo-layout`: `contract/` imports from no other engine directory, types
+  included.
 
 ## Impact
 

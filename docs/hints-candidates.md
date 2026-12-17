@@ -1013,4 +1013,4 @@ own. What such a board's hint owes, learned on Map:
   "this region", "the outlined pair", "the middle region". A color that is
   a value is said by its word (`words.be`, so "must be pink" and not "a
   pink"), and that word is the scheme's: the dark pink is a maroon (owner,
-  2026-10-15; `ColorWord`, `engine/color/color-word.ts`).
+  2026-10-15; `ColorWord`, `engine/contract/color-word.ts`).

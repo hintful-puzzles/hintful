@@ -18,22 +18,9 @@
  */
 
 import { COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
-import type { Point } from "../contract/types.ts";
+import type { Flash, Point, WinTone } from "../contract/types.ts";
 
-/** What `Game.redraw` is told about a flash. */
-export interface Flash {
-  /** Seconds into the flash the game's own `flashLength` asked for, and 0
-   * when none is running, a win included. */
-  readonly time: number;
-  /** Whether a win flash is running, for a game that works its route out
-   * (walks its loop, measures from its source) only when one is. */
-  readonly winning: boolean;
-  /** Which part of the win's highlight is on the element at `position`, and
-   * {@link WIN_NONE} when none is. Ask for every element that can light, on
-   * every frame, and for no other: the range of positions asked about is the
-   * route the highlight travels. */
-  win(position: number): WinTone;
-}
+export type { Flash, WinTone };
 
 /** The highlight is not on the element. Falsy, so `if (flash.win(p))` asks
  * whether an element is lit at all. */
@@ -45,19 +32,6 @@ export const WIN_BODY = 1;
 export const WIN_LEAD = 2;
 /** Not a win's: the board blinks lost ({@link lossBlink}), the `ERROR` role. */
 export const WIN_LOST = 3;
-/**
- * What a flash shows on an element. The win's highlight has two tones and
- * not one, because no one color reads on every board: the body's yellow is
- * lost on a yellow field, the lead's white on a white cell, and each shows
- * where the other cannot. A loss's blink is the third. Two bits in a tile's
- * cache key.
- */
-export type WinTone =
-  | typeof WIN_NONE
-  | typeof WIN_BODY
-  | typeof WIN_LEAD
-  | typeof WIN_LOST;
-
 /** The palette index a lit element is painted with: the engine's `FLASH`
  * slot for the body and its `FLASH_LEAD` slot for the lead, unless a game
  * names a pair of its own, and the `ERROR` slot for a loss's blink. */

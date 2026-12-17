@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ColorWord } from "../color/color-word.ts";
+import { ColorWord } from "../contract/color-word.ts";
 import { CELL, type MarkKind, markKeys, stepMarks } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { PAIR_NAMES, SHADED_NAME, UNSHADED_NAME } from "../render/piece.ts";

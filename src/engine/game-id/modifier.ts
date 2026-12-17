@@ -10,20 +10,7 @@
  */
 
 import type { ParamConfigItem, ParamLabel } from "../contract/game.ts";
-import type { OnlyOf } from "./only.ts";
-
-/** What a modifier item carries beside its dialog field. */
-export interface Modifier {
-  /** What a title and the help call a board the rule applies to: "wrapping",
-   * "no loops", "Killer". */
-  readonly words: string;
-  /** The rule, as its line of the help's list says it after the words
-   * (markdown, starting lower-case, ending in a full stop). */
-  readonly rule: string;
-  /** For a checkbox, the value at which the rule applies. A choice bounds its
-   * rule at every value and has none. */
-  readonly when?: boolean;
-}
+import type { Modifier, OnlyOf } from "../contract/types.ts";
 
 type Slot = ParamLabel<unknown>["slot"];
 

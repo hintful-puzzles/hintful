@@ -18,8 +18,7 @@
  * good.
  */
 
-import { ColorWord, type Scheme } from "../color/color-word.ts";
-import type { RivalsLost } from "../hint/rival-judging.ts";
+import { ColorWord, type Scheme } from "./color-word.ts";
 import type { HintSpan, Point } from "./types.ts";
 import {
   adjectiveDefect,
@@ -507,6 +506,15 @@ export function listOf(
   return conjunction === "and"
     ? phrase`${head} and ${parts[parts.length - 1]}`
     : phrase`${head} or ${parts[parts.length - 1]}`;
+}
+
+declare const judged: unique symbol;
+
+/** That every rival of a searched move was judged lost: what lets its
+ * sentence conclude with "so". Only `rival-judging.ts`'s `judgeRivals` makes
+ * one. */
+export interface RivalsLost {
+  readonly [judged]: true;
 }
 
 /**

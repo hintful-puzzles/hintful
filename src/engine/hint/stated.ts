@@ -11,7 +11,7 @@
  * technique does not state.
  */
 
-import type { ColorWord } from "../color/color-word.ts";
+import type { ColorWord } from "../contract/color-word.ts";
 import {
   CELL,
   derived,

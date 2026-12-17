@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mkhighlightBackground } from "../color/color-mkhighlight.ts";
 import { darkValue, token } from "../color/color-token.ts";
-import { ColorWord } from "../color/color-word.ts";
 import { HINT_RING, HINT_STRIPES } from "../color/palette.ts";
+import { ColorWord } from "../contract/color-word.ts";
 import { DESC_MALFORMED } from "../contract/desc-error.ts";
 import { dealGaveUp, difficultyItem } from "../contract/difficulty.ts";
 import type { Game, HintStep } from "../contract/game.ts";

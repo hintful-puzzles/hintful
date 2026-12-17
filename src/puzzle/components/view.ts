@@ -6,7 +6,7 @@ import { query } from "lit/decorators/query.js";
 import { customElement, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { currentColorScheme } from "../../color-scheme.ts";
-import type { Scheme } from "../../engine/color/color-word.ts";
+import type { Scheme } from "../../engine/contract/color-word.ts";
 import type { FontInfo, Point, Size } from "../../engine/contract/types.ts";
 import {
   colorToOKLCH,

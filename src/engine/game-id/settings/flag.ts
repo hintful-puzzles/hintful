@@ -3,9 +3,10 @@
 
 import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
+import type { OnlyOf } from "../../contract/types.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
 import { modifierItem } from "../modifier.ts";
-import { type OnlyOf, onlyWith } from "../only.ts";
+import { onlyWith } from "../only.ts";
 import { flag as flagSegment, num, type ParamsSegment } from "../params-codec.ts";
 import { beyond, type SizeBounds } from "./bounds.ts";
 import {

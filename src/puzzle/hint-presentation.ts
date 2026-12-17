@@ -1,6 +1,6 @@
 import { signal } from "@lit-labs/signals";
 import type { Remote } from "comlink";
-import type { Scheme } from "../engine/color/color-word.ts";
+import type { Scheme } from "../engine/contract/color-word.ts";
 import type { HintSpan, NotifyStatusBarChange } from "../engine/contract/types.ts";
 import { MARK_EDGE_PX } from "../engine/render/ring.ts";
 import { sleep } from "../utils/timing.ts";

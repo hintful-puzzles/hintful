@@ -3,7 +3,7 @@
  * it. Most colors read as one word in both (a dark-scheme red is still red);
  * one whose dark value a player would call something else carries its own
  * dark word, as Map's yellow region does, which is brown on a dark board. The
- * words are given beside the values, in [`colors.ts`](./colors.ts).
+ * words are given beside the values, in [`colors.ts`](../color/colors.ts).
  *
  * A word is not a string, so it cannot be spliced into one: a template literal
  * that tries throws. A sentence takes it as a part (`phrase`, `hint-words.ts`)

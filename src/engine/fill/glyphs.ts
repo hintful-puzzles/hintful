@@ -7,7 +7,7 @@
  * pieces all point is typed by their ways (`waysOf`).
  */
 
-import type { ColorWord } from "../color/color-word.ts";
+import type { ColorWord } from "../contract/color-word.ts";
 import { sizeChoices } from "../game-id/settings/settings.ts";
 import { digitKeyCode } from "../input/key-labels.ts";
 import { digitOf, stripModifiers } from "../input/pointer.ts";

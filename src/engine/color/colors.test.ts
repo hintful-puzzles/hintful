@@ -14,10 +14,10 @@
  * than a discovery.
  */
 import { describe, expect, it } from "vitest";
+import type { ColorWord } from "../contract/color-word.ts";
 import type { Color } from "../contract/types.ts";
 import { colorToOKLCH, isGrayChroma, type OKLCH } from "../testing/oklch.ts";
 import { darkValue } from "./color-token.ts";
-import type { ColorWord } from "./color-word.ts";
 import * as colors from "./colors.ts";
 
 /** The same OKLCH distance `scripts/checks/color-dark-check.test.ts` reports, so the

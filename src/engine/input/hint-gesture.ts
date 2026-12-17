@@ -15,26 +15,10 @@
  * only a key the game's keypad offers, or the app's mark-all control.
  */
 
-import type { Point } from "../contract/types.ts";
+import type { GestureButton, Point, PointerAction } from "../contract/types.ts";
 import { MARK_ALL_BUTTON } from "./pointer.ts";
 
-/** A pointer button, by the verb slot it applies. */
-export type GestureButton = "primary" | "secondary";
-
-/** One thing done with the pointer. */
-export type PointerAction =
-  /** Press and release at one point: a tap, or a long press for `secondary`. */
-  | { readonly kind: "click"; readonly button: GestureButton; readonly at: Point }
-  /** Press at `from`, move through `through` in order, release at `to`. */
-  | {
-      readonly kind: "drag";
-      readonly button: GestureButton;
-      readonly from: Point;
-      readonly through?: readonly Point[];
-      readonly to: Point;
-    }
-  /** Press an on-screen key: a keypad key, the Marks key, or mark-all. */
-  | { readonly kind: "key"; readonly code: number };
+export type { GestureButton, PointerAction };
 
 /** A tap (or, with `secondary`, a long press) at `at`. */
 export function click(at: Point, button: GestureButton = "primary"): PointerAction {

@@ -235,7 +235,8 @@ which repoints whatever names it.
 - **The directories are layered.** `src/engine/testing/engine-directories.ts`
   lists them bottom to top, and a module imports at run time only from its
   own directory or one below it (`scripts/checks/module-layering.ts`); a type-only
-  import goes anywhere. When the helper's purpose fits a directory its
+  import goes anywhere, except out of `contract/`, which imports from no other
+  directory: a type the contract names is defined there. When the helper's purpose fits a directory its
   runtime imports would reach above, the imports decide, as they put
   `retry-limit.ts` in `contract/` because `board/grid/` reads it.
 - **A directory inside a concern is one helper made of parts**, cataloged by
@@ -265,6 +266,9 @@ returns or refuses. What every game imports from here:
   descriptions, change notifications).
 - `catalog.ts`: `PuzzleData`, the shape of the game's own `catalog.ts`
   entry, and the families it names one of.
+- `color-word.ts`: the word a hint says for a color, in each scheme.
+- `target-verbs.ts`: the shape of a game's targets and verbs, which
+  `hint.play` names; `input/target-verb.ts` acts on it.
 
 ### `rules.ts` — the board as its description's rules read it
 
@@ -348,7 +352,7 @@ Write every step's words through it.
 - **`phrase` composes a `Narration`** from literal words and `mark.this`,
   `mark.the`, `mark.paren` and `mark.as` references. A literal that says
   "this", "these" or a role's adjective throws. A color's `ColorWord`
-  (`color/color-word.ts`) is a part too, so `text` is the light scheme's
+  (`contract/color-word.ts`) is a part too, so `text` is the light scheme's
   words and `textIn("dark")` the dark's. `listOf` lists words or narrations,
   as `joinWith` and `joinOr` list strings. A reference's words are `Words`,
   a string or a narration of words alone, so a color word may sit inside a

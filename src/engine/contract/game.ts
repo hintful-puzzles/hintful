@@ -16,30 +16,30 @@
  * {@link DRAFT_HINT}.
  */
 
-import type { Modifier } from "../game-id/modifier.ts";
-import type { OnlyOf } from "../game-id/only.ts";
-import type { Ruleset } from "../game-id/ruleset.ts";
-import type { PointerAction } from "../input/hint-gesture.ts";
-import type { TargetVerbs } from "../input/target-verb.ts";
-import type { RandomState } from "../random/index.ts";
-import type { RingClear } from "../render/ring.ts";
-import type { Flash } from "../render/win-wave.ts";
 import type { DifficultyContract } from "./difficulty.ts";
 import type { HintRefusal, MarkedDeadEnd } from "./hint-refusal.ts";
 import type { MarkRole, Sentence } from "./hint-words.ts";
 import type { RulesOf } from "./rules.ts";
 import type { NotApplicableReasons } from "./sections.ts";
 import type { SolveFailure } from "./solve-failure.ts";
+import type { TargetVerbs } from "./target-verbs.ts";
 import type {
   Color,
   DrawTextOptions,
+  Flash,
   GameStatus,
   KeyLabel,
   KeyStatus,
+  Modifier,
+  OnlyOf,
   PaletteScheme,
   Point,
+  PointerAction,
+  RandomState,
   Rect,
   ReferenceModel,
+  RingClear,
+  Ruleset,
   Size,
 } from "./types.ts";
 

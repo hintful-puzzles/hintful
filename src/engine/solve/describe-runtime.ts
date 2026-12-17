@@ -18,6 +18,14 @@
  * (`describe/sources.ts`).
  */
 
+export type {
+  BreachLabel,
+  CalloutMarks,
+  CalloutRole,
+  FoundCallouts,
+  StatedCallout,
+  Violation,
+} from "../contract/rules.ts";
 export {
   ahead,
   beam,
@@ -31,12 +39,6 @@ export {
   sightTurn,
   traceBeam,
 } from "./describe-runtime/beams.ts";
-export type {
-  CalloutMarks,
-  CalloutRole,
-  FoundCallouts,
-  StatedCallout,
-} from "./describe-runtime/callouts.ts";
 export {
   freshBinding,
   staleChecking,
@@ -184,7 +186,6 @@ export {
 export {
   apart,
   apartThrough,
-  type BreachLabel,
   cycleDiagonals,
   cycleEdges,
   decidedIf,
@@ -197,5 +198,4 @@ export {
   stoppedAt,
   undecided,
   unmatched,
-  type Violation,
 } from "./describe-runtime/violations.ts";

@@ -11,15 +11,8 @@
 
 import { DIFFICULTY_KW } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
-import type { ConfigNarrowing } from "../contract/types.ts";
+import type { ConfigNarrowing, OnlyOf } from "../contract/types.ts";
 import { RULESET_KW } from "./ruleset.ts";
-
-/** What is left of one field: choice indices, or a checkbox's one value. */
-export type Only = readonly number[] | boolean;
-
-/** What is left of each field that is not taken whole, by the field's `kw`. A
- * field left out is taken as it stands. */
-export type OnlyOf = Readonly<Record<string, Only>>;
 
 type ChoicesItem<P> = Extract<ParamConfigItem<P>, { type: "choices" }>;
 type BooleanItem<P> = Extract<ParamConfigItem<P>, { type: "boolean" }>;

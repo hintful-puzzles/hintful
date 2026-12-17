@@ -66,10 +66,10 @@
  * in **both** schemes.
  */
 
+import { ColorWord } from "../contract/color-word.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
 import type { Color } from "../contract/types.ts";
 import { darkValue, mix, token } from "./color-token.ts";
-import { ColorWord } from "./color-word.ts";
 
 // --- OKLCH → sRGB ------------------------------------------------------
 

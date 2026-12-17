@@ -1,8 +1,9 @@
 import type { ParamConfigItem } from "../../contract/game.ts";
+import type { Ruleset } from "../../contract/types.ts";
 import { isDigit, parseLeadingInt } from "../../game-id/decimal.ts";
 import { parseConfigInt } from "../../game-id/params.ts";
 import type { ParamsSegment } from "../../game-id/params-codec.ts";
-import { type Ruleset, rulesetItem } from "../../game-id/ruleset.ts";
+import { rulesetItem } from "../../game-id/ruleset.ts";
 import { variationsOf } from "../../game-id/settings/flag.ts";
 import type { SettingBase, SettingKind } from "../../game-id/settings/setting.ts";
 import type { FillParams } from "../game-id.ts";

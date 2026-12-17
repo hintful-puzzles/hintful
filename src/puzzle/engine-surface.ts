@@ -8,7 +8,7 @@
  * contract.
  */
 
-import type { Scheme } from "../engine/color/color-word.ts";
+import type { Scheme } from "../engine/contract/color-word.ts";
 import type { WayForward } from "../engine/contract/hint-refusal.ts";
 import type { MarkRole } from "../engine/contract/hint-words.ts";
 import type {

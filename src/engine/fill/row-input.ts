@@ -10,6 +10,7 @@
 
 import { fromCoord } from "../board/geometry.ts";
 import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
+import type { Violation } from "../contract/rules.ts";
 import type { KeyLabel, Point } from "../contract/types.ts";
 import { parseLeadingInt } from "../game-id/decimal.ts";
 import { click, key, type PointerAction } from "../input/hint-gesture.ts";
@@ -26,7 +27,6 @@ import {
   stripModifiers,
 } from "../input/pointer.ts";
 import { letterKey } from "../input/target-verb.ts";
-import type { Violation } from "../solve/describe-runtime/violations.ts";
 import { rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { elementsOf } from "./domain.ts";

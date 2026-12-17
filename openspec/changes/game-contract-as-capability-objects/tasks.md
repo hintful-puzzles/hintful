@@ -1,6 +1,6 @@
 ## Next
 
-Task 3.1. Capabilities are named by their path (`mistakes.find`);
+Task 4.1. Capabilities are named by their path (`mistakes.find`);
 `OPTIONAL_GAME_MEMBERS` derives them from `game.ts`, so a new group is added
 to its `MEMBER_GROUPS`. This change goes before
 `fill-modes-as-records` and `engine-state-has-an-owner` (design.md). Open
@@ -28,8 +28,8 @@ question: none.
 
 ## 3. Contract at the bottom
 
-- [ ] 3.1 Move the named types into `contract`. Untangle `hint-words.ts` and `rules.ts`.
-- [ ] 3.2 Add the `module-layering.ts` rule with planted trees, and see it fail.
+- [x] 3.1 Move the named types into `contract`. Untangle `hint-words.ts` and `rules.ts`.
+- [x] 3.2 Add the `module-layering.ts` rule with planted trees, and see it fail.
 
 ## 4. Close
 

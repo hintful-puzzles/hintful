@@ -1,6 +1,6 @@
 import { darkValue } from "../engine/color/color-token.ts";
-import type { Scheme } from "../engine/color/color-word.ts";
 import { HINT_REFERENCE_COLORS } from "../engine/color/colors.ts";
+import type { Scheme } from "../engine/contract/color-word.ts";
 import type { MarkRole } from "../engine/contract/hint-words.ts";
 import type { Color } from "../engine/contract/types.ts";
 

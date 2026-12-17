@@ -1,8 +1,8 @@
 import { computed, type Signal, signal } from "@lit-labs/signals";
 import * as Sentry from "@sentry/browser";
 import { proxy, type Remote, releaseProxy, transfer } from "comlink";
-import type { Scheme } from "../engine/color/color-word.ts";
 import { assertNever } from "../engine/contract/assert-never.ts";
+import type { Scheme } from "../engine/contract/color-word.ts";
 import { ALREADY_SOLVED, WAY_FORWARD } from "../engine/contract/hint-refusal.ts";
 import type {
   ChangeNotification,

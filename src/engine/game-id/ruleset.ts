@@ -9,25 +9,7 @@
  */
 
 import type { ParamConfigItem } from "../contract/game.ts";
-import type { OnlyOf } from "./only.ts";
-
-/** One puzzle a game plays. */
-export interface Ruleset {
-  /** What a player picks it by, everywhere it is named. */
-  readonly name: string;
-  /** The rule that sets it apart, as its line of the help page's list says it
-   * (markdown, after "Name: "). */
-  readonly rule: string;
-  /**
-   * The settings this puzzle does not take whole, by the field's `kw`: the
-   * choices it offers of a choices field, by index, or the one value a
-   * checkbox has in it. A field left out is taken as it stands. From this the
-   * engine builds what the Custom dialog offers while the ruleset is chosen,
-   * the refusal of a params set that asks for anything else, and the sentence
-   * in the field's help entry (`only.ts`).
-   */
-  readonly only?: OnlyOf;
-}
+import type { Ruleset } from "../contract/types.ts";
 
 type ChoicesItem<P> = Extract<ParamConfigItem<P>, { type: "choices" }>;
 
