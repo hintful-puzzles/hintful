@@ -12,9 +12,9 @@ import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import type { JourneysMove } from "./journey-plan.ts";
 import { journeySearch } from "./journey-search.ts";
 import { type CellsOf, type LaidLayers, limitOf, piecesOn } from "./laid.ts";
+import type { JourneysMove } from "./planners/journeys.ts";
 
 /** The start a deal scatters. */
 export interface Scatter {

@@ -66,18 +66,12 @@ import type {
 } from "./board.ts";
 import { shapeOf as cardsShape } from "./cards-draw.ts";
 import { cardsLayout, middleOf } from "./cards-layout.ts";
-import { type ClearsMove, clearer } from "./clears.ts";
 import { colorWordOf } from "./colors-draw.ts";
 import { type PositionSegment, turnedOf } from "./desc.ts";
 import type { Finished } from "./finished.ts";
-import { type FoldsMove, folder } from "./folds.ts";
-import { type GathersMove, gatherer } from "./gathers.ts";
-import { type HomingMove, homingLine } from "./homing.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
-import { type JourneysMove, journeyChain } from "./journey-plan.ts";
 import { journeySearch } from "./journey-search.ts";
-import { type FinishesMove, jumper, jumpMove } from "./jumps.ts";
 import {
   arrowOf,
   asLineSlide,
@@ -85,24 +79,30 @@ import {
   type SlidingMove,
 } from "./line-slide.ts";
 import type { PositionDraw } from "./look.ts";
-import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
 import { BUTTON, pickGesture } from "./pick-input.ts";
+import { type ClearsMove, clearer } from "./planners/clears.ts";
+import { type FinishesMove, jumper, jumpMove } from "./planners/finishes.ts";
+import { type FoldsMove, folder } from "./planners/folds.ts";
+import { type FollowsMove, followWaits } from "./planners/follows.ts";
+import { type GathersMove, gatherer } from "./planners/gathers.ts";
+import { type HomingMove, homingLine } from "./planners/homing.ts";
+import { type JourneysMove, journeyChain } from "./planners/journeys.ts";
+import { type LooksMove, looksLine } from "./planners/looks.ts";
+import { type PushesMove, pusher } from "./planners/pushes.ts";
+import { type ReachesMove, reacher, type Table } from "./planners/reaches.ts";
+import { plannedSlides, type SlidesMove, slideLeft } from "./planners/slides.ts";
+import { plannedStages, type StagesMove } from "./planners/stages.ts";
+import { canToggle, fewestToggles, type Toggling } from "./planners/toggles.ts";
+import { type ToursMove, tourer } from "./planners/tours.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { pixelOf } from "./points-draw.ts";
-import { type PushesMove, pusher } from "./pushes.ts";
-import { type ReachesMove, reacher, type Table } from "./reaches.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
 import type { SolidTiled } from "./rolls.ts";
 import { sideClick } from "./side-aim-input.ts";
-import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
-import { plannedStages, type StagesMove } from "./stage-plan.ts";
 import { pieceKind } from "./tiles.ts";
-import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
-import { type ToursMove, tourer } from "./tours.ts";
 import { tubeCenter } from "./tubes-layout.ts";
-import { type FollowsMove, followWaits } from "./wait-plan.ts";
 import { WAIT, type Wait } from "./waits.ts";
 
 /** What a step is told by, its elements the cells' indices, and its ring by

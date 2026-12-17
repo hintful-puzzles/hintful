@@ -4,17 +4,17 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
-import { SEARCH_OUT_OF_REACH } from "../contract/hint-refusal.ts";
-import { NO_SOLUTION, NO_SOLUTION_FROM_HERE } from "../contract/solve-failure.ts";
-import { randomNew } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import { byRules } from "../testing/journey-rules.ts";
-import type { PositionState } from "./board.ts";
-import { positionGame } from "./game.ts";
-import type { Journey } from "./journey.ts";
-import { journeyChain } from "./journey-plan.ts";
+import * as hauling from "../../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
+import { NO_SOLUTION, NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
+import { randomNew } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import { byRules } from "../../testing/journey-rules.ts";
+import type { PositionState } from "../board.ts";
+import { positionGame } from "../game.ts";
+import type { Journey } from "../journey.ts";
+import { journeyChain } from "./journeys.ts";
 
 const game = positionGame("hauling", hauling);
 type State = PositionState<hauling.Position, hauling.Dealt>;

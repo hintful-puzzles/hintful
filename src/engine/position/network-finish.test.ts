@@ -17,7 +17,7 @@ import { grownFinish } from "./finished.ts";
 import { positionGame } from "./game.ts";
 import { wiredKind } from "./network-draw.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
-import { plannedSlides } from "./slide-plan.ts";
+import { plannedSlides } from "./planners/slides.ts";
 
 const { tree } = wiring.start;
 const { gesture } = wiring.play;

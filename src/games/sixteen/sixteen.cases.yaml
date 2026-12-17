@@ -80,7 +80,7 @@ positions:
   # board again and again: `npm run test:slow --
   # src/guards/born-game-cases.test.ts`, when the planner or the distance
   # changes. On every commit, the cases above walk a 5x5 that needs the exact
-  # search, and slide-planner.test.ts and slide-plan.test.ts test the deep
+  # search, and slide-planner.test.ts and planners/slides.test.ts test the deep
   # search and the tangles on small boards. Only these show that Sixteen's own
   # tangles and budgets are enough.
   #

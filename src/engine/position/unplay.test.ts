@@ -10,7 +10,7 @@ import * as pushing from "../../generated/engine/testing/fixtures/pushing/pushin
 import { randomNew } from "../random/index.ts";
 import type { PositionState } from "./board.ts";
 import { positionGame } from "./game.ts";
-import { finishesWithin } from "./pushes.ts";
+import { finishesWithin } from "./planners/pushes.ts";
 import { type Unplay, unplayed, unplayTries } from "./unplay.ts";
 
 const game = positionGame("pushing", pushing);

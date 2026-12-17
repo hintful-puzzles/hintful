@@ -8,14 +8,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
-import { GAME_OVER } from "../contract/hint-refusal.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
-import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../input/pointer.ts";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionState } from "./board.ts";
-import { positionGame } from "./game.ts";
+import * as gliding from "../../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
+import { GAME_OVER } from "../../contract/hint-refusal.ts";
+import { CELL, stepMarks } from "../../contract/hint-words.ts";
+import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../../input/pointer.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import type { PositionState } from "../board.ts";
+import { positionGame } from "../game.ts";
 import { tourer } from "./tours.ts";
 
 const parts = positionGame("gliding", gliding);

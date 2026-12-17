@@ -20,13 +20,13 @@
  * toward it cannot lose. Solve is the whole tour.
  */
 
-import type { Relation } from "../contract/hint-words.ts";
-import { judgeRivals } from "../hint/rival-judging.ts";
-import type { SearchOutcome, Unfinished } from "../hint/search-outcome.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import { OCTANTS } from "./aim-input.ts";
-import { COMPASS } from "./planners.ts";
+import type { Relation } from "../../contract/hint-words.ts";
+import { judgeRivals } from "../../hint/rival-judging.ts";
+import type { SearchOutcome, Unfinished } from "../../hint/search-outcome.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import { OCTANTS } from "../aim-input.ts";
+import { COMPASS } from "../planners.ts";
 
 /** The move `tours` plans, the game's one; its binders, the token's cell
  * (`from`) and the neighbor it is sent through (`to`); the once layer of the

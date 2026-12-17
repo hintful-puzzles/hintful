@@ -18,12 +18,16 @@
  * measured, and a depth-first search proves that none finishes.
  */
 
-import type { Relation } from "../contract/hint-words.ts";
-import { exhaustive, type FinishSearch, searchFinish } from "../hint/finish-search.ts";
-import { type Allowance, judgeRivals, type Verdict } from "../hint/rival-judging.ts";
-import { type SearchOutcome, searchVerdict } from "../hint/search-outcome.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Relation } from "../../contract/hint-words.ts";
+import {
+  exhaustive,
+  type FinishSearch,
+  searchFinish,
+} from "../../hint/finish-search.ts";
+import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import { type SearchOutcome, searchVerdict } from "../../hint/search-outcome.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 
 /** The move `finishes` plans, the game's one; the binders that are the
  * square a piece jumps from, the one it jumps over and the one it lands on;

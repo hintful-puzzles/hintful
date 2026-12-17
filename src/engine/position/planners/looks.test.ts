@@ -5,15 +5,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as pouring from "../../generated/engine/testing/fixtures/pouring/pouring.compiled.ts";
-import { GAME_OVER } from "../contract/hint-refusal.ts";
-import { NO_SOLUTION_FROM_HERE } from "../contract/solve-failure.ts";
-import { randomNew } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import type { PositionState } from "./board.ts";
-import { colorWord } from "./colors-draw.ts";
-import { positionGame } from "./game.ts";
+import * as pouring from "../../../generated/engine/testing/fixtures/pouring/pouring.compiled.ts";
+import { GAME_OVER } from "../../contract/hint-refusal.ts";
+import { NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
+import { randomNew } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import type { PositionState } from "../board.ts";
+import { colorWord } from "../colors-draw.ts";
+import { positionGame } from "../game.ts";
 import { looksLine, regionScore } from "./looks.ts";
 
 const game = positionGame("pouring", pouring);

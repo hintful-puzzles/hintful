@@ -6,17 +6,17 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as whirling from "../../generated/engine/testing/fixtures/whirling/whirling.compiled.ts";
-import { SEARCH_OUT_OF_REACH } from "../contract/hint-refusal.ts";
-import { stepMarks } from "../contract/hint-words.ts";
-import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
-import { randomNew } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import { moveEffect } from "../solve/position-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import { walkHint } from "../testing/plan-walk.ts";
-import { blockKind } from "./block-draw.ts";
-import { positionGame } from "./game.ts";
+import * as whirling from "../../../generated/engine/testing/fixtures/whirling/whirling.compiled.ts";
+import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
+import { stepMarks } from "../../contract/hint-words.ts";
+import { NARRATION_LIMIT } from "../../contract/wording-rules.ts";
+import { randomNew } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import { moveEffect } from "../../solve/position-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import { walkHint } from "../../testing/plan-walk.ts";
+import { blockKind } from "../block-draw.ts";
+import { positionGame } from "../game.ts";
 
 const game = positionGame("whirling", whirling);
 const kind = blockKind(whirling.play.draw);

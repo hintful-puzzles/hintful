@@ -2593,7 +2593,7 @@ moves never listed).
   way out, so no key says it again, and Check compares the marks with it. Such a game has a mistake check, so it
   proves a board has no solution by Solve and not by `mistakes.noSolution`.
 - **`follows` plans the marks a path's leaving takes**, and then the leaving
-  ([`wait-plan.ts`](../src/engine/position/wait-plan.ts)). It goes on from
+  ([`planners/follows.ts`](../src/engine/position/planners/follows.ts)). It goes on from
   the player's own marks, since a path that can leave is always there, and a
   plan that only sent one would never show what a mark is for. Each mark it
   makes is a link of its one chain, so a plan made again part of the way goes
@@ -2646,7 +2646,7 @@ moves never listed).
   where that planner finds a line that sorts it. Exemplar: the `tubing`
   fixture, and `reaching` for the keep.
 - **Every position a move reaches is searched by `hint.planner.reaches`**
-  ([`reaches.ts`](../src/engine/position/reaches.ts)): for a game drawn as
+  ([`reaches.ts`](../src/engine/position/planners/reaches.ts)): for a game drawn as
   `tubes`, the move taking from the column of `from` and landing in the
   column of `to` is played, as the compiled move, on every position it can
   reach from the board, columns in any order counted as one, to at most
@@ -2663,7 +2663,7 @@ moves never listed).
   for 10 colors, 2 empty tubes and 4 slots, so no packed layer is kept.
   Exemplar: `reaching`.
 - **A token that slides until the rules stop it is planned by
-  `hint.planner.tours`** ([`tours.ts`](../src/engine/position/tours.ts)): the
+  `hint.planner.tours`** ([`tours.ts`](../src/engine/position/planners/tours.ts)): the
   move is a gesture's `aim`, and the one layer of the `cells` draw has cells of
   the value `collects` that the token gathers by crossing them (`finish` is
   that none is left). The planner plays the compiled move from each square
@@ -2696,7 +2696,7 @@ moves never listed).
   search's budget is in states; a board it spends it on is out of reach, and
   one it exhausts is proved lost. Exemplar: `gliding`; the game is Inertia.
 - **A token that walks and pushes pieces onto goals is planned by
-  `hint.planner.pushes`** ([`pushes.ts`](../src/engine/position/pushes.ts)):
+  `hint.planner.pushes`** ([`pushes.ts`](../src/engine/position/planners/pushes.ts)):
   the move is a `drag` of the piece with the token `behind` it, its third
   binder the square beyond, and the description names the layers of the
   pieces, their goals and the ground, with the ground's values a piece
@@ -2732,7 +2732,7 @@ moves never listed).
   deal: the same level from the same seed, 6.6 ms at 10 by 12 both, 181 ms
   against 189 ms at 16 by 20. Exemplar: `pushing`; the game is Sokoban.
 - **Values folded two at a time into one are planned by `hint.planner.folds`**
-  ([`folds.ts`](../src/engine/position/folds.ts)): it names a `pick`, whose
+  ([`folds.ts`](../src/engine/position/planners/folds.ts)): it names a `pick`, whose
   buttons are every move, each folding the values of the `cards` layer on
   the pick's two places into one and emptying the other, and `finish` is
   `exists c in cells: L(c) = t`, whose `t` is the goal. The search is by
@@ -2752,7 +2752,7 @@ moves never listed).
   Solve 6 to 13 ms against 2 to 4, the compiled move being the cost.
   Exemplar: `combining`; the game is Numgame.
 - **A solid that gathers paint off its tiling is planned by
-  `hint.planner.gathers`** ([`gathers.ts`](../src/engine/position/gathers.ts)):
+  `hint.planner.gathers`** ([`gathers.ts`](../src/engine/position/planners/gathers.ts)):
   on a board of `space.tiles` drawn as a `tiling` with its `solid`, the
   game's one move is an `aim` rolling the solid across a side, and the face
   that comes down swaps paint with the tile, unless every face is painted.
@@ -2821,7 +2821,7 @@ moves never listed).
   where the hand-written deal had its own search. Exemplar: `gliding`; the
   game is Inertia.
 - **A board of pieces that jump has its line found by `hint.planner.finishes`**
-  ([`jumps.ts`](../src/engine/position/jumps.ts)): the move that takes the
+  ([`planners/finishes.ts`](../src/engine/position/planners/finishes.ts)): the move that takes the
   piece on `from`, over the one beside it on `over`, into the hole on `to`,
   searched by a beam of the most compact positions, then a proof of loss, the
   layer's values read from the `discs` draw it is drawn as. The planner plays a
@@ -3100,7 +3100,7 @@ moves never listed).
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`slides` follows one piece of each line it slides**, read off the plan
-  ([`slide-plan.ts`](../src/engine/position/slide-plan.ts)). Its fact
+  ([`planners/slides.ts`](../src/engine/position/planners/slides.ts)). Its fact
   `continues` is also what counts the steps of a journey, so no key says it.
   Each slide goes the way that keeps that piece on the grid, so its ringed
   squares are where it is seen to go. Where the gesture has no `squares`, only
@@ -3109,7 +3109,7 @@ moves never listed).
   search and its budgets are `hints-search.md` § "Sliding-permutation games".
 - **`stages` tells a move by the piece its stage puts in place**, and a run
   by each move's part in its technique, read off the run's own moves
-  ([`stage-plan.ts`](../src/engine/position/stage-plan.ts),
+  ([`planners/stages.ts`](../src/engine/position/planners/stages.ts),
   [`permutation-parts.ts`](../src/engine/solve/permutation-parts.ts)), so a
   run the player broke off is read afresh from what is left of it. A
   remainder of a run may put the finished pieces back and leave its stage's
@@ -3128,7 +3128,7 @@ moves never listed).
   with a ringed tile, so it goes when the words that name the tile do.
 - **`looks` tries each move a fixed depth ahead** and makes the best by one
   measure of a region grown from a cell
-  ([`looks.ts`](../src/engine/position/looks.ts)): it is upstream's Flood
+  ([`looks.ts`](../src/engine/position/planners/looks.ts)): it is upstream's Flood
   planner, and makes its choices in its order, so the deal finds upstream's
   limit. It proves nothing of a rival, so it gives no fact. Where its line
   runs out of moves before the finish, as `lose` makes it near a limit, the
@@ -3136,7 +3136,7 @@ moves never listed).
   [`pouring`](../src/engine/testing/fixtures/pouring/pouring.description.yaml)
   fixture.
 - **`clears` searches a board of groups that fall for a line that clears
-  it** ([`clears.ts`](../src/engine/position/clears.ts)), and sets the first
+  it** ([`clears.ts`](../src/engine/position/planners/clears.ts)), and sets the first
   move against the others from the same position, as every searched hint
   does (`hints-search.md` § "Judge the rivals of a searched move"). It tries
   first the move leaving the fewest cells of the definition `fewest`, a
@@ -3331,9 +3331,9 @@ moves never listed).
   slow, with the measurement and a test holding it to the compiled one:
   `slide-planner`'s in-place slide is 1.6× the compiled slide's speed on a
   4×4 board and 4.4× on a 5×5 (2026-11-01), and its pruning is built on a
-  slide's line (`slide-plan.test.ts`, "the planner's own slide"). Pegs'
+  slide's line (`planners/slides.test.ts`, "the planner's own slide"). Pegs'
   searches keep a packed jump table: a proof of loss fed the
-  compiled jumps took 2.6× as long (2026-11-01; kept in `position/jumps.ts`).
+  compiled jumps took 2.6× as long (2026-11-01; kept in `position/planners/finishes.ts`).
   `pushes` and `gathers` keep theirs, Sokoban's and Cube's searches moved,
   at 5× to 58× and 15× to 40× the compiled move's speed (2026-11-01), held
   by their `agrees` at every hint and by `pushes.test.ts` and

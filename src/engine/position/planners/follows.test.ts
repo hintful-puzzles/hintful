@@ -5,15 +5,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as departing from "../../generated/engine/testing/fixtures/departing/departing.compiled.ts";
-import { GAME_OVER } from "../contract/hint-refusal.ts";
-import { stepMarks } from "../contract/hint-words.ts";
-import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../input/pointer.ts";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import type { PositionMove, PositionState } from "./board.ts";
-import { positionGame } from "./game.ts";
-import { WAIT, type Wait } from "./waits.ts";
+import * as departing from "../../../generated/engine/testing/fixtures/departing/departing.compiled.ts";
+import { GAME_OVER } from "../../contract/hint-refusal.ts";
+import { stepMarks } from "../../contract/hint-words.ts";
+import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../../input/pointer.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import type { PositionMove, PositionState } from "../board.ts";
+import { positionGame } from "../game.ts";
+import { WAIT, type Wait } from "../waits.ts";
 
 const game = positionGame("departing", departing);
 type Move = PositionMove<departing.Move>;

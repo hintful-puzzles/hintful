@@ -17,12 +17,12 @@
  * emptied closes up to the left.
  */
 
-import type { Relation } from "../contract/hint-words.ts";
-import { type Plan, searchFinish } from "../hint/finish-search.ts";
-import { judgeRivals, type Verdict } from "../hint/rival-judging.ts";
-import { type SearchOutcome, searchVerdict } from "../hint/search-outcome.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Relation } from "../../contract/hint-words.ts";
+import { type Plan, searchFinish } from "../../hint/finish-search.ts";
+import { judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import { type SearchOutcome, searchVerdict } from "../../hint/search-outcome.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 
 /** The move `clears` plans, the game's one; the layer it removes from; the
  * definition of a cell whose cells it prefers the fewest of after a move; and

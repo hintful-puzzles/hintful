@@ -21,12 +21,12 @@
  * board the sweep began from.
  */
 
-import type { Relation } from "../contract/hint-words.ts";
-import { bestBy } from "../hint/best-by.ts";
-import { type Allowance, judgeRivals, type Verdict } from "../hint/rival-judging.ts";
-import type { SearchOutcome } from "../hint/search-outcome.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Relation } from "../../contract/hint-words.ts";
+import { bestBy } from "../../hint/best-by.ts";
+import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
+import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 
 /** The move `reaches` plans, the game's one; the binders that are the cell a
  * move takes from and the cell it lands on; the layer, whose columns are the

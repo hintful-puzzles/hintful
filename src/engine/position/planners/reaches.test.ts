@@ -7,11 +7,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as reaching from "../../generated/engine/testing/fixtures/reaching/reaching.compiled.ts";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionState } from "./board.ts";
-import { positionDeal, positionGame } from "./game.ts";
+import * as reaching from "../../../generated/engine/testing/fixtures/reaching/reaching.compiled.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import type { PositionState } from "../board.ts";
+import { positionDeal, positionGame } from "../game.ts";
 import { reacher, type Table } from "./reaches.ts";
 
 const game = positionGame("reaching", reaching);

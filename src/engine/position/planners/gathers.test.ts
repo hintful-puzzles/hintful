@@ -8,15 +8,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as tumbling from "../../generated/engine/testing/fixtures/tumbling/tumbling.compiled.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionRules } from "../solve/position-runtime.ts";
-import type { PositionState } from "./board.ts";
-import { positionGame } from "./game.ts";
+import * as tumbling from "../../../generated/engine/testing/fixtures/tumbling/tumbling.compiled.ts";
+import { CELL, stepMarks } from "../../contract/hint-words.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import type { PositionRules } from "../../solve/position-runtime.ts";
+import type { PositionState } from "../board.ts";
+import { positionGame } from "../game.ts";
+import { boardTiling } from "../rolls.ts";
 import { gatherer } from "./gathers.ts";
-import { boardTiling } from "./rolls.ts";
 
 const game = positionGame("tumbling", tumbling);
 const { hint, solve } = game;

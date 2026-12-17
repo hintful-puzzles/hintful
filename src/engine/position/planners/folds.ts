@@ -16,11 +16,11 @@
  * arithmetic; a pair met again is not played again.
  */
 
-import type { Relation } from "../contract/hint-words.ts";
-import { claimRelation, judgeRivals } from "../hint/rival-judging.ts";
-import type { SearchOutcome } from "../hint/search-outcome.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { Relation } from "../../contract/hint-words.ts";
+import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
+import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 
 /** The moves `folds` plans: those of the pick `folds`, which bind the two
  * places `binders` and are its buttons' moves in their order, each shown as

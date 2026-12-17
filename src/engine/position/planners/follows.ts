@@ -4,10 +4,10 @@
  * leaves. Each link of that chain is a mark the player can make.
  */
 
-import type { Layers } from "../solve/position-runtime.ts";
-import type { PathLayers } from "./paths.ts";
-import type { Planned } from "./planners.ts";
-import type { Wait } from "./waits.ts";
+import type { Layers } from "../../solve/position-runtime.ts";
+import type { PathLayers } from "../paths.ts";
+import type { Planned } from "../planners.ts";
+import type { Wait } from "../waits.ts";
 
 /** The move the planner ends with, which takes off the path whose head its
  * binder `head` is. */

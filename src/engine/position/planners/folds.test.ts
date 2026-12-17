@@ -9,15 +9,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as combining from "../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
-import { tierNameOf } from "../contract/difficulty.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
-import { randomNew } from "../random/index.ts";
-import type { PositionRules } from "../solve/position-runtime.ts";
-import { cardsPosition } from "./cards-deal.ts";
+import * as combining from "../../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
+import { tierNameOf } from "../../contract/difficulty.ts";
+import { CELL, stepMarks } from "../../contract/hint-words.ts";
+import { randomNew } from "../../random/index.ts";
+import type { PositionRules } from "../../solve/position-runtime.ts";
+import { cardsPosition } from "../cards-deal.ts";
+import { positionGame } from "../game.ts";
+import { BUTTON } from "../pick-input.ts";
 import { folder } from "./folds.ts";
-import { positionGame } from "./game.ts";
-import { BUTTON } from "./pick-input.ts";
 
 const fixture = positionGame("combining", combining);
 type State = ReturnType<typeof fixture.newState>;

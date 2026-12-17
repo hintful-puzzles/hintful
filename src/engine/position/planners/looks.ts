@@ -6,9 +6,9 @@
  * order, so a deal finds the limit upstream's would.
  */
 
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import { stepBudget } from "../solve/step-budget.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import { stepBudget } from "../../solve/step-budget.ts";
 
 /** The move `looks` plans, the game's one; the layer its measure reads, from
  * the cell `from` gives on a grid; and how many moves it tries ahead. */

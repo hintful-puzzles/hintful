@@ -6,10 +6,10 @@
  * be left out.
  */
 
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
-import type { Planned } from "./planners.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import { type CarryingMove, type Journey, reachOf } from "../journey.ts";
+import type { Planned } from "../planners.ts";
 
 /** The journeys the planner plans: of the pieces `journeys` takes, until the
  * piece numbered `main` finishes the board. A search keeps at most `budget`

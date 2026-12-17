@@ -71,7 +71,7 @@ export const PLANNER_FACTS = {
     continues: "flag",
     belongs: "flag",
   },
-  /** A move of a block in the staged plan (`stage-plan.ts`), told by the piece
+  /** A move of a block in the staged plan (`planners/stages.ts`), told by the piece
    * its stage puts in place: where that piece stands; whether the move leaves
    * every finished piece alone and is no run's; whether it puts the piece in
    * place for good, or moves it only; the finished pieces a run first takes
@@ -121,7 +121,7 @@ export const PLANNER_FACTS = {
     relation: "relation",
   },
   /** A move of a piece that jumps and takes another, on a line the search
-   * found that leaves one piece (`jumps.ts`), told by what it settled beside
+   * found that leaves one piece (`planners/finishes.ts`), told by what it settled beside
    * its rivals, the other jumps from the same position: the jumps after it on
    * the line; whether a rival cuts a piece off, at once or after any reply, by
    * the claim `frozen`, with `samePiece` (the rival is that piece's own),

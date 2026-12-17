@@ -799,7 +799,7 @@ takes a press on a part's other square that writes the leg's square).
 `verbClicks` hands the same judge each button's click and takes the one that
 completes the step, then one that shrinks it, so a press only on the way is
 never the gesture's. Guard: walk a real journey and assert each leg's verdict
-is `"completed"` (`position/slide-plan.test.ts`; a fill game's in `fill/hint.test.ts`,
+is `"completed"` (`position/planners/slides.test.ts`; a fill game's in `fill/hint.test.ts`,
 "finishes the board when each step's move is made").
 
 ### A move must not reach past the squares the step claimed

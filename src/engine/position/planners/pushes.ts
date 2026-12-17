@@ -50,15 +50,15 @@
  * walk from there: it has been measured, not shown.
  */
 
-import type { Relation } from "../contract/hint-words.ts";
-import { type Allowance, judgeRivals, type Verdict } from "../hint/rival-judging.ts";
+import type { Relation } from "../../contract/hint-words.ts";
+import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
 import {
   type SearchOutcome,
   searchVerdict,
   type Unfinished,
-} from "../hint/search-outcome.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+} from "../../hint/search-outcome.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 
 /** The move `pushes` plans: its binders, the square the token pushes from
  * (`from`), the piece's (`piece`) and the one it is pushed onto (`to`); the

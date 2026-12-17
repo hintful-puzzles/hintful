@@ -2,7 +2,7 @@
 # (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
 # refusals, its turns by each control, its count and its text, and its hint's
 # words on boards it gave them on. The planner is tested on the `whirling`
-# fixture (stage-plan.test.ts), the turning tiles' drawing in
+# fixture (planners/stages.test.ts), the turning tiles' drawing in
 # block-draw.test.ts, and the press that turns a block in block-input.test.ts.
 
 ids:

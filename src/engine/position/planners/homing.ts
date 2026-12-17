@@ -10,9 +10,9 @@
  * together by a search of the corner, where upstream has a table.
  */
 
-import type { Size } from "../contract/types.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import type { Planned } from "./planners.ts";
+import type { Size } from "../../contract/types.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { Planned } from "../planners.ts";
 
 /** The move `homing`, which takes the hole of the arranged `layer` from its
  * binder `hole` to its binder `to`. */

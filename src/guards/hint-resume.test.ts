@@ -273,7 +273,7 @@ const SEARCH_REACH: Record<string, string> = {
     "search or the tangles are DEFERRED by owner decision, as the hint is " +
     "settled and not expected to change: they are that file's `slow` cases, " +
     "run by `npm run test:slow -- src/guards/born-game-cases.test.ts`. On " +
-    "every commit, slide-plan.test.ts holds how tangles are counted.",
+    "every commit, planners/slides.test.ts holds how tangles are counted.",
 };
 
 /**

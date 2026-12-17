@@ -5,13 +5,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as falling from "../../generated/engine/testing/fixtures/falling/falling.compiled.ts";
-import { randomNew } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import type { PositionState } from "./board.ts";
+import * as falling from "../../../generated/engine/testing/fixtures/falling/falling.compiled.ts";
+import { randomNew } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import type { PositionState } from "../board.ts";
+import { positionGame } from "../game.ts";
 import { clearer, groupsOf, namesCellFirst, removal } from "./clears.ts";
-import { positionGame } from "./game.ts";
 
 const game = positionGame("falling", falling);
 type State = PositionState<falling.Position, falling.Dealt>;

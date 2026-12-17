@@ -6,18 +6,18 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as shunting from "../../generated/engine/testing/fixtures/shunting/shunting.compiled.ts";
-import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
-import { stepMarks } from "../contract/hint-words.ts";
-import { NO_SOLUTION } from "../contract/solve-failure.ts";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionRules } from "../solve/position-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import { arranged } from "./deal.ts";
-import { positionGame } from "./game.ts";
+import * as shunting from "../../../generated/engine/testing/fixtures/shunting/shunting.compiled.ts";
+import { PUZZLE_NOT_REASONABLE } from "../../contract/hint-refusal.ts";
+import { stepMarks } from "../../contract/hint-words.ts";
+import { NO_SOLUTION } from "../../contract/solve-failure.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import type { PositionRules } from "../../solve/position-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import { arranged } from "../deal.ts";
+import { positionGame } from "../game.ts";
+import { pieceKind } from "../tiles.ts";
 import { homingLine, homingStep } from "./homing.ts";
-import { pieceKind } from "./tiles.ts";
 
 /** The cells beside `c`. */
 const beside = (w: number, h: number, c: number): number[] => [

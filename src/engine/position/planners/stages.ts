@@ -15,21 +15,21 @@ import {
   type Part,
   type PartOf,
   partsOf,
-} from "../solve/permutation-parts.ts";
+} from "../../solve/permutation-parts.ts";
 import {
   compose,
   type Effect,
   type Move,
   planByStage,
   type Segment,
-} from "../solve/permutation-planner.ts";
+} from "../../solve/permutation-planner.ts";
 import {
   type Layers,
   moveEffect,
   type PositionRules,
-} from "../solve/position-runtime.ts";
-import type { BlockGesture } from "./block-input.ts";
-import type { Planned, PlannerFacts } from "./planners.ts";
+} from "../../solve/position-runtime.ts";
+import type { BlockGesture } from "../block-input.ts";
+import type { Planned, PlannerFacts } from "../planners.ts";
 
 /** The move the planner plans as its generator, its gesture's `back` the
  * inverse, and the layer of the pieces it puts in place. */

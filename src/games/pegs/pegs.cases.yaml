@@ -3,7 +3,7 @@
 # refusals, a jump and its status, Solve, and a position for every rung of its
 # hint. The controls are tested on the `lifting` fixture (carry-input.test.ts),
 # which has no cursor geometry for an `input` case to aim by; the planner on
-# the `pegging` fixture (jumps.test.ts), the deal's shapes in pegging.test.ts,
+# the `pegging` fixture (planners/finishes.test.ts), the deal's shapes in pegging.test.ts,
 # and the discs' drawing in discs-draw.test.ts.
 
 hint:

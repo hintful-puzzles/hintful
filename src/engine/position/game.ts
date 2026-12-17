@@ -78,7 +78,6 @@ import {
   turnedOf,
 } from "./desc.ts";
 import { grownFinish, statedFinish } from "./finished.ts";
-import { folder } from "./folds.ts";
 import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
@@ -91,7 +90,6 @@ import {
 } from "./input.ts";
 import { joinedSize } from "./joined-draw.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
-import { looksLine } from "./looks.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
 import {
@@ -104,9 +102,11 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
+import { folder } from "./planners/folds.ts";
+import { looksLine } from "./planners/looks.ts";
+import { reacher } from "./planners/reaches.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
-import { reacher } from "./reaches.ts";
 import {
   borderOf,
   type PositionDrawState,

@@ -13,7 +13,7 @@ spec.
 ## What every game does
 
 The skeleton is a deduction game's, so read
-[`src/engine/position/jumps.ts`](../src/engine/position/jumps.ts), with
+[`src/engine/position/planners/finishes.ts`](../src/engine/position/planners/finishes.ts), with
 [`pegs.description.yaml`](../src/games/pegs/pegs.description.yaml), beside
 these steps.
 
@@ -207,7 +207,7 @@ parts"), a declared step's `aim` clause ([`descriptions.md`](./descriptions.md)
 where the game's other overlays ride a sprite repainted every frame
 ([`rendering.md`](./rendering.md) § "The tile cache and the diff key").
 Exemplars: the engine's `homing` planner
-([`homing.ts`](../src/engine/position/homing.ts)), whose `goal`
+([`homing.ts`](../src/engine/position/planners/homing.ts)), whose `goal`
 [`fifteen.description.yaml`](../src/games/fifteen/fifteen.description.yaml)
 says, and [`inertia.description.yaml`](../src/games/inertia/inertia.description.yaml) for an
 unnamed goal.
@@ -226,7 +226,7 @@ a non-negative integer every hinted move provably lowers.
 - **Otherwise go for the nearest goal**, so each move shortens the distance to
   a still-valid goal by one. Where the greedy choice is unsafe, filter the
   candidates by a safety check (play the leg out and solve again) and keep the
-  monotonicity ([`tours.ts`](../src/engine/position/tours.ts),
+  monotonicity ([`tours.ts`](../src/engine/position/planners/tours.ts),
   which Inertia's hint runs).
 - **Where the game has no natural potential, the potential is the true
   distance to the goal**, and only a search that returns a genuinely shortest
@@ -239,12 +239,12 @@ a non-negative integer every hinted move provably lowers.
   the search finds after it is shorter than the one it finds now, else the
   first rival whose line is. The search must be deterministic and its budget
   only truncate, so a line's length is a function of the position
-  ([`position/pushes.ts`](../src/engine/position/pushes.ts)).
+  ([`position/pushes.ts`](../src/engine/position/planners/pushes.ts)).
 - **Where the natural count can rise on the way, staging on the count
   cycles** (a plan must put down what it will pick up again): after a step
   back, the recomputed plan undoes it. Use a potential over a window of
   targets a few below the count, each weighted per unit left plus the moves to
-  reach it ([`position/gathers.ts`](../src/engine/position/gathers.ts), `potential`,
+  reach it ([`position/gathers.ts`](../src/engine/position/planners/gathers.ts), `potential`,
   says how and why it falls). Make the weight more than any line to the next
   unit takes, or the value has no move that lowers it.
 - **A potential holds only where some move lowers it, so count the positions
@@ -277,7 +277,7 @@ can refuse with `SEARCH_OUT_OF_REACH` names that test in the guard's
 Where a plan is steered by a measure of the board, use exactly one measure, on
 every board. The walk applies a first move and recomputes, so two measures
 that take turns ping-pong as surely as two plans do. Exemplar: the tangle term
-in [`slide-plan.ts`](../src/engine/position/slide-plan.ts).
+in [`planners/slides.ts`](../src/engine/position/planners/slides.ts).
 
 - **A cheap measure that correlates with "nearly finished" is not a
   potential**, and using it as a gate on a better search is the same error. A
@@ -311,19 +311,19 @@ search only proves loss; that proof is what lets the hint refuse with
 The exhaustive search is the engine's `searchFinish`
 ([`engine/hint/finish-search.ts`](../src/engine/hint/finish-search.ts), whose
 `FinishSearch` lists what the game gives it). Exemplar:
-[`position/jumps.ts`](../src/engine/position/jumps.ts).
+[`position/planners/finishes.ts`](../src/engine/position/planners/finishes.ts).
 
 - **Where an ordered depth-first search must find as well as prove, give
   `searchFinish` a plan of restarts** with the ties broken another way and the
   memo shared. Such a search is heavy-tailed, so restarts prove as much as one
   long one and find far more
-  ([`clears.ts`](../src/engine/position/clears.ts), Same Game's, measured in
+  ([`clears.ts`](../src/engine/position/planners/clears.ts), Same Game's, measured in
   `add-samegame-hint` design D2).
 - **A search that is exhaustive never runs out of reach, so its hint does not
   call `searchRefusal`.** Calling it is what enrolls a game in
   `hint-resume.test.ts`'s ledger of hints with a reach. A lost position is
   `mistakes.noSolution`'s to refuse, before the hint is asked
-  ([`folds.ts`](../src/engine/position/folds.ts), Numgame's, whose words are
+  ([`folds.ts`](../src/engine/position/planners/folds.ts), Numgame's, whose words are
   its description's `hint.lost`).
 - **Narrate each claim only where its proof finished.** "Only it and the
   marked moves can still finish" needs every rival settled; where some were
@@ -357,8 +357,8 @@ returns the claim the verdicts allow, with the relation the sentence must use.
 The judge, the
 search behind it, the traps the step leads with and what to say on an
 `unsettled` claim stay the planner's. Exemplars:
-[`position/pushes.ts`](../src/engine/position/pushes.ts) and
-[`position/jumps.ts`](../src/engine/position/jumps.ts), which search;
+[`position/pushes.ts`](../src/engine/position/planners/pushes.ts) and
+[`position/planners/finishes.ts`](../src/engine/position/planners/finishes.ts), which search;
 `git grep -l rival-judging src/games` for those whose rivals a deduction or a
 rule settles.
 
@@ -383,7 +383,7 @@ rule settles.
 In a game of pushing or placing pieces, which move comes next is rarely the
 hard part, and which piece goes first is. Say so with claims the hint can
 check without searching the whole board
-([`position/pushes.ts`](../src/engine/position/pushes.ts)):
+([`position/pushes.ts`](../src/engine/position/planners/pushes.ts)):
 
 - **A goal that filling another first would wall off**: take the other as a
   wall and ask whether anything can still reach this one.
@@ -398,7 +398,7 @@ verdict, so say what the plan shows the move is for. In a shortest line every
 move has a reason the line itself holds: the first later move that could not
 be made with the squares this one leaves still filled. Find it by walling
 those squares off and testing each later move, and name its piece
-([`journey-plan.ts`](../src/engine/position/journey-plan.ts)). Test the claim
+([`planners/journeys.ts`](../src/engine/position/planners/journeys.ts)). Test the claim
 another way, by playing the line on without the move.
 
 ## Deal only what the search can finish
@@ -425,7 +425,7 @@ A game on a toroidal grid whose move slides a whole line plans with
 which owns the searches (its header lists them). The game supplies the board,
 the heuristic and the budgets, and never decides when the exact search
 (`exactSearch`) runs. Exemplar:
-[`position/slide-plan.ts`](../src/engine/position/slide-plan.ts).
+[`position/planners/slides.ts`](../src/engine/position/planners/slides.ts).
 
 The other planner for moves that permute cells is
 [`engine/solve/permutation-planner.ts`](../src/engine/solve/permutation-planner.ts), which
@@ -463,7 +463,7 @@ its reach.
   enforce the budget inside a level; prune commuting same-axis moves to one
   order; compare a stored hash in the signedness it was stored in. The
   comments at each site say why.
-- **Test it both ways**: a followed-plan test (`slide-plan.test.ts`) for how
+- **Test it both ways**: a followed-plan test (`planners/slides.test.ts`) for how
   the midend plays, and the strict walk of `hint-resume.test.ts`, the only one
   that sees a cycle (§ "Recompute-stable plans").
 

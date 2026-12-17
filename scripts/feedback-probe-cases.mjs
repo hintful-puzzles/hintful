@@ -460,7 +460,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/position/slide-plan.ts",
+    module: "src/engine/position/planners/slides.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
@@ -514,7 +514,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/position/stage-plan.ts",
+    module: "src/engine/position/planners/stages.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
@@ -611,7 +611,7 @@ export const MODULES = [
   },
   {
     module: "src/engine/position/slide-follow.ts",
-    testedVia: "src/engine/position/slide-plan.ts",
+    testedVia: "src/engine/position/planners/slides.ts",
     cases: [
       {
         within: "followHomes",
@@ -1252,7 +1252,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/jumps.ts",
+    module: "src/engine/position/planners/finishes.ts",
     cases: [
       {
         within: "JumpBoard.legal",
@@ -1306,7 +1306,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/reaches.ts",
+    module: "src/engine/position/planners/reaches.ts",
     cases: [
       {
         within: "packedKey",
@@ -1450,7 +1450,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/pushes.ts",
+    module: "src/engine/position/planners/pushes.ts",
     cases: [
       {
         within: "agrees",
@@ -1498,7 +1498,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/tours.ts",
+    module: "src/engine/position/planners/tours.ts",
     cases: [
       {
         within: "restsOf",
@@ -1736,7 +1736,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/folds.ts",
+    module: "src/engine/position/planners/folds.ts",
     testedVia: "src/engine/position/hint.ts",
     cases: [
       {
@@ -1767,7 +1767,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/gathers.ts",
+    module: "src/engine/position/planners/gathers.ts",
     cases: [
       {
         within: "Packer.roll",
@@ -2325,7 +2325,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/wait-plan.ts",
+    module: "src/engine/position/planners/follows.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
@@ -2496,7 +2496,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/clears.ts",
+    module: "src/engine/position/planners/clears.ts",
     cases: [
       {
         within: "removal",
@@ -2544,7 +2544,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/looks.ts",
+    module: "src/engine/position/planners/looks.ts",
     cases: [
       {
         within: "regionScore",
@@ -2749,7 +2749,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/journey-plan.ts",
+    module: "src/engine/position/planners/journeys.ts",
     cases: [
       {
         within: "journeyChain",

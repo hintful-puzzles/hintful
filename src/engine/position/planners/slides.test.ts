@@ -5,24 +5,19 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as rolling from "../../generated/engine/testing/fixtures/rolling/rolling.compiled.ts";
-import { UI_UPDATE } from "../contract/game.ts";
-import { SEARCH_OUT_OF_REACH } from "../contract/hint-refusal.ts";
-import { SQUARE, stepMarks } from "../contract/hint-words.ts";
-import { type SlideMove, slidePieces } from "../hint/slide-planner.ts";
-import { LEFT_BUTTON } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import { positionGame } from "./game.ts";
-import { asLineSlide, type LineSlide } from "./line-slide.ts";
-import {
-  plannedSlides,
-  type SlidesMove,
-  slideDistance,
-  slideLeft,
-} from "./slide-plan.ts";
-import { pieceKind } from "./tiles.ts";
+import * as rolling from "../../../generated/engine/testing/fixtures/rolling/rolling.compiled.ts";
+import { UI_UPDATE } from "../../contract/game.ts";
+import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
+import { SQUARE, stepMarks } from "../../contract/hint-words.ts";
+import { type SlideMove, slidePieces } from "../../hint/slide-planner.ts";
+import { LEFT_BUTTON } from "../../input/pointer.ts";
+import { randomNew } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import { positionGame } from "../game.ts";
+import { asLineSlide, type LineSlide } from "../line-slide.ts";
+import { pieceKind } from "../tiles.ts";
+import { plannedSlides, type SlidesMove, slideDistance, slideLeft } from "./slides.ts";
 
 const game = positionGame("rolling", rolling);
 const kind = pieceKind(rolling.play.draw);

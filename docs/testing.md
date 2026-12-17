@@ -511,7 +511,7 @@ Three habits follow:
   an approximate optimizer has many equally good outputs, assert the result
   is legal, complete and no worse than today's, and lower the ceiling when it
   improves. Exemplar: "finds the tours the hand-written Inertia's found, as short" in
-  [`tours.test.ts`](../src/engine/position/tours.test.ts).
+  [`tours.test.ts`](../src/engine/position/planners/tours.test.ts).
 - **Read what the reader accepts before deciding what a writer owes it.** An
   encoder that never flushes its trailing run is a format, and "completing"
   it diverges every desc. Where a writer can emit what its own reader

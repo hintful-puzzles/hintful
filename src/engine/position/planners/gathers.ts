@@ -44,13 +44,13 @@
  * the board the roll is made from.
  */
 
-import { hashWords, PositionStore } from "../hint/position-store.ts";
-import type { SearchOutcome } from "../hint/search-outcome.ts";
-import { perBoard } from "../solve/describe-runtime.ts";
-import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import { rollTables, type SolidTiled } from "./rolls.ts";
-import { SOLIDS } from "./solids.ts";
-import { SIDE_WAYS } from "./tiling.ts";
+import { hashWords, PositionStore } from "../../hint/position-store.ts";
+import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import { perBoard } from "../../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import { rollTables, type SolidTiled } from "../rolls.ts";
+import { SOLIDS } from "../solids.ts";
+import { SIDE_WAYS } from "../tiling.ts";
 
 /** The move `gathers` plans, the game's one: its binders, the tile the solid
  * rolls from (`at`) and the side it crosses (`toward`); the layers of the

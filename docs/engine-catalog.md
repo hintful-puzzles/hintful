@@ -1547,10 +1547,10 @@ game from the compiled module. `planners.ts` states the facts each planner
 gives with a move, `toggles.ts` is the planner for presses that each flip a
 set of cells, `homing.ts` the one for pieces brought home one at a time
 through one hole, `journey-search.ts` the search for the fewest journeys of
-held pieces, `journey-plan.ts` what each of those journeys is for, `wait-plan.ts` the
+held pieces, `planners/journeys.ts` what each of those journeys is for, `planners/follows.ts` the
 planner that follows what a path waits on to one that can leave,
-`slide-plan.ts` the one for lines slid to the finished board,
-`stage-plan.ts` the one for blocks moved to it in stages, a piece at a time,
+`planners/slides.ts` the one for lines slid to the finished board,
+`planners/stages.ts` the one for blocks moved to it in stages, a piece at a time,
 `slide-follow.ts` the piece each of its slides is told by, `like-travel.ts`
 how far a board is from finished where pieces may be alike, and
 `hint.ts` makes the hint and Solve of a planner's line.
@@ -1857,7 +1857,7 @@ game's `rulesOf` where its rules read nothing the board deals but its size
 (Pegs). `moveEffect` reads a move that
 moves pieces the same way on every board as the `Effect`
 `permutation-planner.ts` takes. Exemplar:
-`position/stage-plan.ts`; the guide is [`descriptions.md`](./descriptions.md)
+`position/planners/stages.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "A planning game's position and moves".
 
 ### `spelled.ts` — a clue read off a board's letters
@@ -2002,7 +2002,7 @@ a cycle, a lining up, a twist, a swap). Move `2i` is generator `i` and
 `2i + 1` undoes it. Pieces that share a value are interchangeable. A move that
 depends on the board, such as Fifteen's gap, does not fit. A described game
 plans by it through the planner `stages`
-([`position/stage-plan.ts`](../src/engine/position/stage-plan.ts)), which is
+([`position/planners/stages.ts`](../src/engine/position/planners/stages.ts)), which is
 the exemplar.
 
 ## `hint/` — the planners, judges and sentences of a hint
@@ -2122,7 +2122,7 @@ each with the relation its sentence must use. **The relation that says "so"
 over a searched move's rivals (`RivalsLost`) is made only here.** A game
 whose rivals are ruled out by a deduction or a rule judges them through it
 too. The judge, the search behind it and what to say when nothing is
-settled stay the game's. Exemplar: `position/jumps.ts`. See
+settled stay the game's. Exemplar: `position/planners/finishes.ts`. See
 [`hints-search.md`](./hints-search.md) § "Judge the rivals of a searched move".
 
 ### `best-by.ts` — the best of equal moves, and whether it is best alone
@@ -2130,7 +2130,7 @@ settled stay the game's. Exemplar: `position/jumps.ts`. See
 Reach for `bestBy` where a hint chooses among equally good moves by a
 secondary measure, and where its sentence claims the chosen one is the most
 or the fewest of something: `alone` says no other ties it, so the claim is
-true. Exemplar: Ball Sort's room, in `position/reaches.ts`.
+true. Exemplar: Ball Sort's room, in `position/planners/reaches.ts`.
 
 ### `search-outcome.ts` — what a budgeted search for a line established
 
@@ -2143,7 +2143,7 @@ the player's position if a line is found there and else from the board as
 dealt. The search, its budgets (counted in positions) and the move Solve
 makes stay the game's. A game that hands its outcome to `searchRefusal` is
 in `SEARCH_REACH_GAMES` (`testing/hint-games.ts`). Exemplar:
-`engine/position/pushes.ts`.
+`engine/position/planners/pushes.ts`.
 
 ### `finish-search.ts` — the depth-first search that finds a line or proves none
 
@@ -2167,7 +2167,7 @@ ordered search where ties are many.
   they help is [`hints-search.md`](./hints-search.md) § "Find with one
   search, prove with another".
 
-Exemplars: `position/jumps.ts` (in place, one try) and `position/clears.ts`
+Exemplars: `position/planners/finishes.ts` (in place, one try) and `position/planners/clears.ts`
 (a new board a move, with restarts).
 
 ### `candidate-hint.ts` — candidate-elimination plan plumbing
@@ -2307,7 +2307,7 @@ searches the board as the player sees it, one integer per cell, so two
 boards that show the same picture are one position. A game supplies the
 exact search's budget and `deepSearch`, and never when to spend them.
 Exemplar:
-`position/slide-plan.ts`. See
+`position/planners/slides.ts`. See
 `hints-search.md` § "Sliding-permutation games".
 
 ### `position-store.ts` — the positions a breadth-first search reached
@@ -2317,7 +2317,7 @@ seen. The game packs a position into a fixed number of words in a buffer it
 reuses, and the store keeps them in one pool with an open-addressed index,
 parent links and `lineTo`; a level's frontier is the index range the level
 before appended. Measured, it is several times faster than a string key in
-a `Map`. Exemplars: `position/gathers.ts`,
+a `Map`. Exemplars: `position/planners/gathers.ts`,
 and the exact search in `slide-planner.ts`.
 
 ### `pencil-prefs.ts` — shared pencil `GamePref` declarations

@@ -8,13 +8,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as pushing from "../../generated/engine/testing/fixtures/pushing/pushing.compiled.ts";
-import { JOURNEY, stepMarks } from "../contract/hint-words.ts";
-import { type RandomState, randomNew, randomUpto } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import type { PositionRules } from "../solve/position-runtime.ts";
-import type { PositionState } from "./board.ts";
-import { positionGame } from "./game.ts";
+import * as pushing from "../../../generated/engine/testing/fixtures/pushing/pushing.compiled.ts";
+import { JOURNEY, stepMarks } from "../../contract/hint-words.ts";
+import { type RandomState, randomNew, randomUpto } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import type { PositionRules } from "../../solve/position-runtime.ts";
+import type { PositionState } from "../board.ts";
+import { positionGame } from "../game.ts";
 import { pusher } from "./pushes.ts";
 
 const parts = positionGame("pushing", pushing);

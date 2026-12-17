@@ -21,7 +21,7 @@
 
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { Layers } from "../solve/position-runtime.ts";
-import { finishesWithin, type PushesMove } from "./pushes.ts";
+import { finishesWithin, type PushesMove } from "./planners/pushes.ts";
 
 /** The start a deal unplays: the pushes of the planner's move `unplay` played
  * backward, kept where its search finishes the level within `budget`

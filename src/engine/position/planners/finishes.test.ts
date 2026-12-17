@@ -5,14 +5,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
-import { CURSOR_LEFT, CURSOR_UP } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
-import { describedSpace } from "../solve/describe-runtime.ts";
-import { bindingDefects } from "../testing/hint-binding.ts";
-import type { PositionState } from "./board.ts";
-import { positionDeal, positionGame } from "./game.ts";
-import { JumpBoard, jumper } from "./jumps.ts";
+import * as pegging from "../../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
+import { CURSOR_LEFT, CURSOR_UP } from "../../input/pointer.ts";
+import { randomNew } from "../../random/index.ts";
+import { describedSpace } from "../../solve/describe-runtime.ts";
+import { bindingDefects } from "../../testing/hint-binding.ts";
+import type { PositionState } from "../board.ts";
+import { positionDeal, positionGame } from "../game.ts";
+import { JumpBoard, jumper } from "./finishes.ts";
 
 const game = positionGame("pegging", pegging);
 const deal = positionDeal(pegging);
