@@ -247,7 +247,8 @@ function resumeUnderOther(
   // twin for the reading the player may switch to.
   const { desc, aux } = dealt(game, params);
   let state = game.newState(params, desc);
-  const other = READINGS.find((r) => r !== game.newUi(state).candidateReading);
+  const born = game.newUi(state) as { candidateReading?: unknown };
+  const other = READINGS.find((r) => r !== born.candidateReading);
   if (!other) throw new Error("two readings");
   const first = game.hint.plan(state, aux, uiFor(game, state, other));
   const stride = resumeStride(first?.ok ? first.steps.length : 0);

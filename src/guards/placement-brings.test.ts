@@ -134,7 +134,8 @@ const checkBoard = (
       tally.placements++;
       const placed = game.executeMove(before, { set: [t, placing] });
       if (inOrder) laid = placed;
-      const set: readonly number[] = bring(before, placed)?.set ?? [];
+      const brought = bring(before, placed) as { set?: readonly number[] } | null;
+      const set = brought?.set ?? [];
       const got = set.filter((_, i) => i % 2 === 0).sort((a, b) => a - b);
       if (got.length > 0) tally.brought++;
       const want = ruledOutWith(rules, broken, before, placed, t, placing);

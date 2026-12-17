@@ -50,7 +50,7 @@ import {
   lowestSolvingCap,
   withTier,
 } from "../../src/engine/contract/difficulty.ts";
-import type { Game, ParamConfigItem } from "../../src/engine/contract/game.ts";
+import type { ParamConfigItem } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
 import { REGISTERED_GAMES } from "../../src/engine/testing/enrollment.ts";
@@ -68,7 +68,8 @@ const SLOW_MS = Number(process.env["TIER_WALK_SLOW_MS"] ?? 3000);
 const UNDECLARED_MIN = 1;
 
 // biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
+
 type Params = Record<string, unknown>;
 type NumericItem = Extract<ParamConfigItem<Params>, { type: "string" }>;
 

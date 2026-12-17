@@ -71,7 +71,10 @@ function leaves(menu: PresetMenu<AnyParams>): AnyParams[] {
 
 /** The default and every preset leaf, deduplicated by encoding. */
 function menuParams(game: AnyGame): AnyParams[] {
-  const all = [game.defaultParams(), ...leaves(presetMenu(game))];
+  const all = [
+    game.defaultParams() as AnyParams,
+    ...leaves(presetMenu(game) as PresetMenu<AnyParams>),
+  ];
   const seen = new Set<string>();
   return all.filter((p) => {
     const key = game.encodeParams(p, true);

@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { difficultyItem, tierNames } from "../contract/difficulty.ts";
-import type { Game, ParamConfigItem } from "../contract/game.ts";
+import type { ParamConfigItem } from "../contract/game.ts";
 import type { ConfigDescription, ConfigItem, ConfigValues } from "../contract/types.ts";
 import { Midend } from "../midend/midend.ts";
 import { REGISTERED_GAMES } from "../testing/enrollment.ts";
@@ -339,7 +339,7 @@ describe("a modifier says what it leaves, as a ruleset says what it offers", () 
   });
 });
 
-type AnyGame = Game<unknown, unknown, unknown>;
+import type { AnyGame } from "../testing/enrollment.ts";
 
 /** Every game whose dialog narrows a field. */
 const narrowing = REGISTERED_GAMES.flatMap(([id, game]) => {

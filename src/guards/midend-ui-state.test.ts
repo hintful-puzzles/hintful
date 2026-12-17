@@ -20,17 +20,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { Game } from "../engine/contract/game.ts";
 import { CURSOR_RIGHT } from "../engine/input/pointer.ts";
 import { Midend } from "../engine/midend/midend.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { observeMidend } from "../engine/testing/drive-midend.ts";
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 import { REGISTERED_GAMES, REGISTERED_IDS } from "../engine/testing/enrollment.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 import { inSweep } from "../engine/testing/slow.ts";
-
-type AnyGame = Game<unknown, unknown, unknown, unknown, unknown>;
 
 /**
  * A midend on a real board, plus every notification it has emitted and the

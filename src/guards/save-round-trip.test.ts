@@ -17,7 +17,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { Game } from "../engine/contract/game.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -34,6 +33,7 @@ import { getTsGame } from "../engine/midend/registry.ts";
 import { encodeSave } from "../engine/midend/save.ts";
 import { randomNew } from "../engine/random/index.ts";
 import { observeMidend } from "../engine/testing/drive-midend.ts";
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
@@ -41,8 +41,6 @@ import {
 } from "../engine/testing/enrollment.ts";
 import { GESTURE_KINDS, randomGesture } from "../engine/testing/input-probe.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
-
-type AnyGame = Game<unknown, unknown, unknown, unknown, unknown>;
 
 function midendFor(game: AnyGame): Midend<unknown, unknown, unknown, unknown, unknown> {
   return new Midend(game);

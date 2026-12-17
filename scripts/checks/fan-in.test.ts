@@ -19,7 +19,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Session } from "node:inspector/promises";
 import path from "node:path";
 import { it } from "vitest";
-import type { Game, ParamConfigItem } from "../../src/engine/contract/game.ts";
+import type { ParamConfigItem } from "../../src/engine/contract/game.ts";
 import type {
   ChangeNotification,
   ConfigValues,
@@ -46,7 +46,8 @@ const HINT_STEPS = 20_000;
 const BACKGROUND: [number, number, number] = [0.9, 0.9, 0.9];
 
 // biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
+
 type AnyMidend = Midend<unknown, unknown, unknown, unknown, unknown>;
 type Params = Record<string, unknown>;
 

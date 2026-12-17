@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { difficultyChoiceItem, withTier } from "../engine/contract/difficulty.ts";
-import type { Game, ParamConfigItem } from "../engine/contract/game.ts";
+import type { ParamConfigItem } from "../engine/contract/game.ts";
 import { isFixedField } from "../engine/game-id/fixed-field.ts";
 import { presetMenu, type TitledPresetMenu } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
@@ -27,7 +27,8 @@ const MENU_SECTION_LINES = 12;
 /** The most lines a whole menu holds, however many sections it has. */
 const MENU_LINES = 18;
 
-type AnyGame = Game<unknown, unknown, unknown>;
+import type { AnyGame } from "../engine/testing/enrollment.ts";
+
 type Item = ParamConfigItem<unknown>;
 const GAMES: readonly [string, AnyGame][] = REGISTERED_GAMES;
 

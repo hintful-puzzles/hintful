@@ -38,14 +38,13 @@ import { Session } from "node:inspector/promises";
 import { expect, it } from "vitest";
 import { compiledPath } from "../../src/describe/sources.ts";
 import "../../src/games/index.ts";
-import { type Game, hasHint } from "../../src/engine/contract/game.ts";
+import { hasHint } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
-import { leafPresets } from "../../src/engine/testing/presets.ts";
-
 // biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
+import { leafPresets } from "../../src/engine/testing/presets.ts";
 
 const OUT = "metrics/deal-profile.md";
 const PROGRESS = process.env["DEAL_PROFILE_PROGRESS"] ?? null;

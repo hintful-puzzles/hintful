@@ -23,8 +23,7 @@ import { say } from "../progress.ts";
 
 const SEEDS = Number(process.env["SEEDS"] ?? 4);
 
-// biome-ignore lint/suspicious/noExplicitAny: a run over every Latin game.
-type AnyGame = any;
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 
 const GAMES: [string, AnyGame][] = [
   ["unequal", unequalGame],

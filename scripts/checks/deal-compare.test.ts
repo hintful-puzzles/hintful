@@ -42,14 +42,13 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import "../../src/games/index.ts";
 import { difficultyTiers } from "../../src/engine/contract/difficulty.ts";
-import type { Game } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
+// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 import { leafPresets } from "../../src/engine/testing/presets.ts";
 
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
 type RandomNew = (seed: string) => Parameters<AnyGame["newDesc"]>[1];
 
 const BASE = process.env["DEAL_COMPARE_BASE"] ?? null;

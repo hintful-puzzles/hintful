@@ -110,7 +110,7 @@ function sizesFor({ game, module }: Subject, climbs: boolean): FillParams[][] {
   const allows = (p: FillParams): boolean => {
     if (paramsError(game as never, p, true) !== null) return false;
     // A square game's params carry no height, and read back square.
-    const back = game.decodeParams(game.encodeParams(p, true));
+    const back = game.decodeParams(game.encodeParams(p, true)) as FillParams;
     if (back.w !== p.w || back.h !== p.h) return false;
     try {
       paramSpaceOf(module, p);

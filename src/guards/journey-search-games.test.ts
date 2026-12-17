@@ -69,7 +69,7 @@ describe("the search of a game of held pieces", () => {
     // no room. The rules are slow, so it is no larger.
     if (!("w" in play.size)) throw new Error(`${game.id}: a grid of sums of sizes`);
     const least = { w: play.size.w.min ?? 1, h: play.size.h.min ?? 1 };
-    const p = { ...game.defaultParams(), ...least };
+    const p = { ...(game.defaultParams() as object), ...least };
     set(p);
     for (let grow = 0; paramsError(game, p, true) !== null; grow++) {
       expect(grow).toBeLessThan(10);

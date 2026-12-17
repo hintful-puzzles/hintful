@@ -29,9 +29,9 @@
 
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import type { Game } from "../engine/contract/game.ts";
 import { CURSOR_RIGHT, newCursor } from "../engine/input/pointer.ts";
 import { randomNew } from "../engine/random/index.ts";
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
@@ -44,8 +44,6 @@ import {
   shown,
   where,
 } from "../engine/testing/syntax.ts";
-
-type AnyGame = Game<unknown, unknown, unknown, unknown, unknown>;
 
 /** The cursor's field names, read off the engine's own constructor. */
 const CURSOR_KEYS = Object.keys(newCursor()).sort();

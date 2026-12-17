@@ -40,7 +40,7 @@ import {
   difficultyChoiceItem,
   withTier,
 } from "../../src/engine/contract/difficulty.ts";
-import type { Game, ParamConfigItem } from "../../src/engine/contract/game.ts";
+import type { ParamConfigItem } from "../../src/engine/contract/game.ts";
 import { RetryLimitExceeded } from "../../src/engine/contract/retry-limit.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { generate } from "../../src/engine/midend/deal.ts";
@@ -63,7 +63,8 @@ const STOP_MS = Number(env("DEAL_WALK_STOP_MS") ?? 10_000);
 const FACTORS = [1, 1.5, 2, 3, 4, 6, 8];
 
 // biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
+
 type Params = Record<string, unknown>;
 type Item = ParamConfigItem<Params>;
 type NumericItem = Extract<Item, { type: "string" }>;
@@ -121,7 +122,7 @@ function ladders(game: AnyGame): Rung[][] {
           const max = item.bounds?.max ?? Number.POSITIVE_INFINITY;
           item.set(sized, String(Math.min(value(item), max)));
         }
-        const params = tier === null ? sized : withTier(game, sized, tier);
+        const params = tier === null ? sized : (withTier(game, sized, tier) as Params);
         const label = game.encodeParams(params, true);
         if (seen.has(label)) return;
         seen.add(label);

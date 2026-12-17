@@ -10,7 +10,7 @@
  * (docs/doctrine.md § "One source of truth").
  */
 
-import { type Game, hasHint } from "../contract/game.ts";
+import { hasHint } from "../contract/game.ts";
 import type { Color, ConfigValues, Point, Size } from "../contract/types.ts";
 import {
   CURSOR_DOWN,
@@ -38,11 +38,12 @@ import { Midend } from "../midend/midend.ts";
 import { copyUi, restoreUi } from "../midend/ui-snapshot.ts";
 import { type RandomState, randomNew, randomUpto } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import type { AnyGame } from "./enrollment.ts";
 import { RecordingDrawing } from "./recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "./render-scenario.ts";
 import { sameState } from "./same-state.ts";
 
-export type AnyGame = Game<unknown, unknown, unknown, unknown, unknown>;
+export type { AnyGame };
 export type AnyMidend = Midend<unknown, unknown, unknown, unknown, unknown>;
 
 export interface ProbeBoard {

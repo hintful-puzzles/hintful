@@ -30,7 +30,6 @@ import {
   tierOf,
   withTier,
 } from "../engine/contract/difficulty.ts";
-import type { Game } from "../engine/contract/game.ts";
 import { presetMenu } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { Midend } from "../engine/midend/midend.ts";
@@ -38,6 +37,8 @@ import { getTsGame } from "../engine/midend/registry.ts";
 import { randomNew } from "../engine/random/index.ts";
 import * as answerSearch from "../engine/solve/answer-search.ts";
 import { dealRare, dealt } from "../engine/testing/dealt.ts";
+// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import { firstLeaf, leafPresets, unofferedValues } from "../engine/testing/presets.ts";
@@ -46,9 +47,6 @@ import {
   SLOW_TESTS_ENABLED,
   seedBudget,
 } from "../engine/testing/slow.ts";
-
-// biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
 
 interface TieredGame {
   id: string;

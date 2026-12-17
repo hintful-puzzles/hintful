@@ -51,6 +51,8 @@ import { describe, expect, it } from "vitest";
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import { Midend } from "../engine/midend/midend.ts";
 import { beginDealt } from "../engine/testing/dealt.ts";
+// biome-ignore lint/suspicious/noExplicitAny: the registry is heterogeneous by design.
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 import {
   capabilitySets,
   REGISTERED_GAME_COUNT,
@@ -58,9 +60,6 @@ import {
 } from "../engine/testing/enrollment.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
 import { SLOW_TESTS_ENABLED } from "../engine/testing/slow.ts";
-
-// biome-ignore lint/suspicious/noExplicitAny: the registry is heterogeneous by design.
-type AnyGame = any;
 
 /** Every game carrying the `findMistakes` member — derived from the capability
  * set rather than from a grep, because a game may spell the member's function

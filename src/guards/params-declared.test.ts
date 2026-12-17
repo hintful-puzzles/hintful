@@ -9,7 +9,7 @@ import {
   difficultyTiers,
   withTier,
 } from "../engine/contract/difficulty.ts";
-import type { Game, PresetMenu } from "../engine/contract/game.ts";
+import type { PresetMenu } from "../engine/contract/game.ts";
 import {
   describeParams,
   presetMenu,
@@ -17,13 +17,13 @@ import {
 } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { presetGrid } from "../engine/game-id/preset-grid.ts";
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 
-type AnyGame = Game<unknown, unknown, unknown>;
 const GAMES: readonly [string, AnyGame][] = REGISTERED_GAMES;
 
 /** Each leaf preset, with its declared name if it has one. */

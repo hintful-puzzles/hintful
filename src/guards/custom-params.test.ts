@@ -201,7 +201,7 @@ describe("A game with no custom fields keeps an empty custom dialog", () => {
 
 // --- guard over every registered game ------------------------------
 
-type AnyGame = Game<unknown, unknown, unknown, unknown, unknown>;
+import type { AnyGame } from "../engine/testing/enrollment.ts";
 
 /** Every leaf preset's params, plus the default, for one game. */
 function allPresetParams(game: AnyGame): unknown[] {

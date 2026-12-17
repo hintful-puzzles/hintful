@@ -11,6 +11,7 @@ import { it } from "vitest";
 import type { PresetMenu } from "../../src/engine/contract/game.ts";
 import { presetMenu } from "../../src/engine/game-id/param-label.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
 import { game as adjacentGame } from "../../src/generated/games/adjacent/adjacent.game.ts";
 import { game as clustersGame } from "../../src/generated/games/clusters/clusters.game.ts";
 import { game as groupGame } from "../../src/generated/games/group/group.game.ts";
@@ -25,9 +26,6 @@ import { game as towersGame } from "../../src/generated/games/towers/towers.game
 import { game as unequalGame } from "../../src/generated/games/unequal/unequal.game.ts";
 import { game as unrulyGame } from "../../src/generated/games/unruly/unruly.game.ts";
 import { say } from "../progress.ts";
-
-// biome-ignore lint/suspicious/noExplicitAny: a walk over any Latin game.
-type AnyGame = any;
 
 const GAMES: [string, AnyGame][] = [
   ["unequal", unequalGame],
@@ -87,7 +85,7 @@ it("trace", () => {
           }
           const step = h.steps[0];
           lines.push(
-            `  ${step.rung} ${JSON.stringify(step.move)} ${JSON.stringify(step.text ?? step)}`,
+            `  ${step.rung} ${JSON.stringify(step.move)} ${JSON.stringify(step.explanation)}`,
           );
           if (!step.move) break;
           const next = g.executeMove(state, step.move);

@@ -42,7 +42,7 @@ import {
 } from "./syntax.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-export type AnyGame = Game<any, any, any, any, any, any>;
+export type AnyGame = Game<unknown, unknown, unknown, unknown, unknown, unknown>;
 
 /** One registered game, with a board and a fresh `Ui` built from it. */
 export interface BuiltGame {

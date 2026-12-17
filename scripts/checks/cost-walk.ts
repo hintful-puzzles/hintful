@@ -26,16 +26,13 @@
  * are read, so a baseline from before the counter it reports still runs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import type { Game } from "../../src/engine/contract/game.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
 import * as fixpoint from "../../src/engine/solve/deduction-fixpoint.ts";
-import { leafPresets } from "../../src/engine/testing/presets.ts";
-
-import type { CostRun } from "../compare-cost.ts";
-
 // biome-ignore lint/suspicious/noExplicitAny: a deliberately game-agnostic probe.
-type AnyGame = Game<any, any, any, any, any, any>;
+import type { AnyGame } from "../../src/engine/testing/enrollment.ts";
+import { leafPresets } from "../../src/engine/testing/presets.ts";
+import type { CostRun } from "../compare-cost.ts";
 
 const env = (name: string): string => {
   const value = process.env[name];
