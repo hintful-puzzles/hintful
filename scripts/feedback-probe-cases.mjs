@@ -3572,21 +3572,6 @@ export const MODULES = [
     module: "src/engine/midend/midend.ts",
     cases: [
       {
-        // Moved here from `candidate-hint.ts` by `own-the-hint-refusals`, with
-        // the refusal it plants a defect in: every game's hint reasons from a
-        // board it knows is wrong.
-        within: "Midend.computeHintPlan",
-        why: "a hint deduces from a board with known mistakes instead of refusing",
-        find: "    if (this.findMistakes() > 0) {",
-        replace: "    if (this.findMistakes() < 0) {",
-      },
-      {
-        within: "Midend.computeHintPlan",
-        why: "a finished board is handed to the game's hint instead of refused",
-        find: '    if (this.statusOf(this.state) === "solved") return ALREADY_SOLVED;\n    if (this.findMistakes',
-        replace: "    if (this.findMistakes",
-      },
-      {
         within: "Midend.newGameFromId",
         why: "an undecodable params string in a game ID is accepted silently",
         find: '      params = this.game.decodeParams(paramsStr);\n    } catch (e) {\n      return e instanceof UnreadableParams\n        ? e.message\n        : "This game ID starts with parameters this puzzle can\'t read.";',
@@ -3608,12 +3593,6 @@ export const MODULES = [
         why: "a generation-only param bound also rejects a game ID that carries its desc",
         find: '    const generating = id[sep] === "#";',
         replace: "    const generating = true;",
-      },
-      {
-        within: "Midend.computeHintPlan",
-        why: "Hint on a game without hints reports success instead of refusing",
-        find: '      return "This game does not support hints";',
-        replace: "      return undefined;",
       },
       {
         within: "Midend.record",
@@ -3703,6 +3682,31 @@ export const MODULES = [
         find: "      decoded = this.game.decodeParams(params);\n    } catch (e) {\n      return e instanceof UnreadableParams\n        ? e.message\n        : `These parameters can't be read (${(e as Error).message}).`;",
         replace:
           "      decoded = this.game.decodeParams(params);\n    } catch {\n      return undefined;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/midend/midend-hints.ts",
+    testedVia: "src/engine/midend/midend.ts",
+    cases: [
+      {
+        within: "HintSession.request",
+        why: "a hint deduces from a board with known mistakes instead of refusing",
+        find: "    if (this.findMistakes() > 0) {",
+        replace: "    if (this.findMistakes() < 0) {",
+      },
+      {
+        within: "HintSession.request",
+        why: "a finished board is handed to the game's hint instead of refused",
+        find: '    if (this.host.statusOf(this.host.state()) === "solved") return ALREADY_SOLVED;\n',
+        replace: "",
+      },
+      {
+        within: "HintSession.request",
+        why: "Hint on a game without hints reports success instead of refusing",
+        find: '      return "This game does not support hints";',
+        replace: "      return undefined;",
       },
     ],
   },

@@ -1,15 +1,15 @@
 ## Next
 
-Task 1.1: split `HintSession` out of `Midend`, following
-`midend-prefs.ts`'s shape. Independent of the other changes on the route
-`clean-after-the-restructuring`; it can start at once.
+Task 2.1: measure the two cache patterns, then move the scratch. Section 1
+is committed. The complexity cap stays at 40 while other functions score 40
+(checked 2026-12-17).
 
 ## 1. The midend
 
-- [ ] 1.1 `HintSession`: hint display, check and callout state, and their
+- [x] 1.1 `HintSession`: hint display, check and callout state, and their
       methods; `Midend` delegates.
-- [ ] 1.2 `InputSession`: press, gesture and cursor state, gesture replay.
-- [ ] 1.3 `npm run test:hint-sweeps`; run the app with a hint shown, a move,
+- [x] 1.2 `InputSession`: press, gesture and cursor state, gesture replay.
+- [x] 1.3 `npm run test:hint-sweeps`; run the app with a hint shown, a move,
       an undo and a check.
 
 ## 2. The solver runtime's scratch

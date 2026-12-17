@@ -1163,7 +1163,7 @@ reach settles nothing, so the check saves and says so.
 ## Refusal couples to the mistake overlay
 
 Give a hinted game a `mistakes.find`: it is a precondition of the hint.
-`Midend.computeHintPlan` asks it before the hint, puts what it finds on the
+`HintSession.request` asks it before the hint, puts what it finds on the
 overlay Check & Save uses, and says to fix the highlighted mistakes first, so
 a game with both hooks writes no line for this. `hint-resume.test.ts` asks
 `mistakes.find` at every position its walk reaches and fails if it flags one.

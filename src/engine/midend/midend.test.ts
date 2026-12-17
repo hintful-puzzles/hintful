@@ -2377,7 +2377,7 @@ function strikeGame(opts: {
 function strikeInternals(
   m: Midend<{ n: number }, StrikeState, StrikeMove, null, { started: boolean }>,
 ) {
-  return m as unknown as { activeHint: { steps: StrikeMove[]; index: number } | null };
+  return (m as unknown as { hints: { hasPlan: boolean } }).hints;
 }
 
 describe("Midend re-validates a kept plan (a displayed step is never stale)", () => {
@@ -2454,12 +2454,12 @@ describe("Midend re-validates a kept plan (a displayed step is never stale)", ()
     // answer to the displayed hint), so the stored plan is dropped, as a
     // self-played move drops it; see `Midend.playMoves`.
     m.playMoves([{ type: "strike", i: 0 }]);
-    expect(strikeInternals(m).activeHint, "playMoves drops the stored plan").toBeNull();
+    expect(strikeInternals(m).hasPlan, "playMoves drops the stored plan").toBe(false);
     // Side effects covered 1; strike 2 solves the board. Re-asking
     // recomputes fresh — and refuses on a solved board.
     m.playMoves([{ type: "strike", i: 2 }]);
     expect(m.hint()).toBe(ALREADY_SOLVED);
-    expect(strikeInternals(m).activeHint).toBeNull();
+    expect(strikeInternals(m).hasPlan).toBe(false);
   });
 });
 

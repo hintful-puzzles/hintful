@@ -2364,10 +2364,13 @@ line of its `index.ts`, and `src/games/index.ts` refuses a directory that
 registers no game under its name. A game depends on the `Game` interface,
 never on the midend.
 
-- `midend.ts`: undo, redo, the timer, the hint and mistake lifecycles. Its
-  collaborators, each owning its own fields, are `midend-params.ts` (the
-  params the next New game deals at), `midend-prefs.ts`, `midend-save.ts`
-  (the run record and the save written and read) and `midend-animation.ts`.
+- `midend.ts`: the history (undo, redo), the timer and the notifications. Its
+  collaborators, each owning its own fields, are `midend-hints.ts` (the hint
+  plan, and everything the player is being told about the board),
+  `midend-input.ts` (the open press and gesture, and a hint step played as
+  input), `midend-params.ts` (the params the next New game deals at),
+  `midend-prefs.ts`, `midend-save.ts` (the run record and the save written and
+  read) and `midend-animation.ts`.
 - `save.ts`: the versioned save envelope.
 
 ### `ui-snapshot.ts` — a `Ui` kept to be put back

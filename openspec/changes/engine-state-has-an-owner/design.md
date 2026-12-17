@@ -25,8 +25,11 @@ concern's state, which `Midend` holds and delegates to.
   - `HintSession` takes the hint display state (`activeHint`, `hintHidden`,
     `hintLook`, `wayForward`, `activeMistakes`, `activeDeadEnd`), the check
     and callout on show, and the methods that set and clear them.
-  - `InputSession` takes `press`, `gesture`, `lastGesture` and
-    `cursorHiddenIn`, and the gesture replay.
+  - `InputSession` takes `press`, `gesture` and `cursorHiddenIn`, and the
+    gesture replay. `lastGesture` stays with the history: it is a pair of
+    positions in it, set by every commit and dropped by every step, and input
+    never reads it. A press keeps the history as a value the session does not
+    look into (`InputHost.keepHistory`), so the history stays the midend's.
   - History and draw state stay with `Midend` unless the split shows they
     belong elsewhere.
 - **Scratch belongs to what it is computed from.** A cache that is valid

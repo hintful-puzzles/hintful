@@ -27,28 +27,19 @@ import {
   withTier,
 } from "../contract/difficulty.ts";
 import {
-  type ActiveHint,
   type Game,
   type GameDrawing,
-  type HintResult,
   type HintStep,
   hasHint,
   UI_UPDATE,
-  type UiUpdate,
 } from "../contract/game.ts";
 import {
   ALREADY_SOLVED,
-  DEDUCTION_EXHAUSTED,
-  FIX_MISTAKES_FIRST,
   GAME_OVER,
-  type HintRefusal,
   isDeadEnd,
-  type MarkedDeadEnd,
-  NO_MOVE_WORTH_MAKING,
-  SEARCH_OUT_OF_REACH,
   type WayForward,
 } from "../contract/hint-refusal.ts";
-import { type MarkRole, markKeys, type Sentence } from "../contract/hint-words.ts";
+import type { MarkRole } from "../contract/hint-words.ts";
 import { NO_SOLUTION_FROM_HERE } from "../contract/solve-failure.ts";
 import type {
   ChangeNotification,
@@ -71,42 +62,20 @@ import type {
   TimerReadout,
 } from "../contract/types.ts";
 import { paramsError, UnreadableParams } from "../game-id/params.ts";
-import { rulesCallouts } from "../hint/callouts.ts";
 import { pencilModeKey, takesNotes } from "../input/key-labels.ts";
-import {
-  cancelDrags,
-  isMarkAllLetter,
-  isMouseDown,
-  isMouseDrag,
-  isMouseRelease,
-  LEFT_BUTTON,
-  LEFT_DRAG,
-  LEFT_RELEASE,
-  MARK_ALL_BUTTON,
-  RIGHT_BUTTON,
-  RIGHT_DRAG,
-  RIGHT_RELEASE,
-  stripModifiers,
-  withoutShift,
-} from "../input/pointer.ts";
-import {
-  endSweep,
-  hintGesture,
-  sweepContinues,
-  sweepPending,
-} from "../input/target-verb.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
 import { CallLog } from "../render/call-log.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { completionStatus } from "./completion-status.ts";
 import { freshSeed, generate } from "./deal.ts";
 import { type AnimationFrame, MoveAnimation } from "./midend-animation.ts";
+import { type HintHost, HintSession } from "./midend-hints.ts";
+import { cursorOf, type InputHost, InputSession } from "./midend-input.ts";
 import { ChosenParams, largestTile } from "./midend-params.ts";
 import { Preferences } from "./midend-prefs.ts";
 import { Restart, type RunRecord, readSave, writeSave } from "./midend-save.ts";
 import { RULES_OUT_PREF } from "./rules-out.ts";
-import { sameShown, sameValue } from "./same-value.ts";
-import { copyUi, restoreUi } from "./ui-snapshot.ts";
+import { sameValue } from "./same-value.ts";
 
 /** What the status line says while a step shows only where to look: the same
  * in every game, so it gives nothing of the step away. */
@@ -131,26 +100,6 @@ interface BoardLeft {
   played: boolean;
 }
 
-/**
- * `button` with the right button read as the left, for a game with no
- * secondary action (`Game.ignoresSecondaryButton`): a mouse's right click
- * plays as a left click, and the game never sees a button it has nothing for. A pointer press carries no modifier bits, so
- * the three codes are compared whole.
- */
-function asPrimary(button: number): number {
-  if (button === RIGHT_BUTTON) return LEFT_BUTTON;
-  if (button === RIGHT_DRAG) return LEFT_DRAG;
-  if (button === RIGHT_RELEASE) return LEFT_RELEASE;
-  return button;
-}
-
-/** The keyboard cursor `ui` holds, or `null` in a game with none
- * (`cursor-vocabulary.test.ts` keeps every game's under this name). */
-function cursorOf(ui: unknown): { visible: boolean } | null {
-  const cursor = (ui as { cursor?: { visible?: unknown } } | null)?.cursor;
-  return typeof cursor?.visible === "boolean" ? (cursor as { visible: boolean }) : null;
-}
-
 /** The marks a player's move brings under `Game.rulesOut`, and the board
  * they leave. */
 interface Brought<State, Move> {
@@ -158,11 +107,10 @@ interface Brought<State, Move> {
   state: State;
 }
 
-/** What a pointer press found, kept so a cancel can put it back. The history
- * fields are the arrays themselves: a move replaces them and never writes
+/** The history as a pointer press found it, kept so a cancel can put it back.
+ * The fields are the arrays themselves: a move replaces them and never writes
  * into them, so they still hold what the press saw. */
-interface OpenPress<State, Move, Ui> {
-  ui: Ui;
+interface KeptHistory<State, Move> {
   history: State[];
   moveLog: (Move | Restart)[];
   joined: boolean[];
@@ -426,12 +374,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * left out: what a check judges. `null` once the last thing done was not
    * a move (an undo, a redo, a restart, another board). */
   private lastGesture: { from: number; to: number } | null = null;
-  /** A check's verdict on the last move, painted and narrated as a displayed
-   * hint step is while no hint is displayed, until the next transition. */
-  private activeCheck: { step: HintStep<Move>; followed: boolean } | null = null;
-  /** The callout picked on a solved example, painted and narrated as a step
-   * is, until another is picked or the board changes. */
-  private activeCallout: HintStep<Move> | null = null;
   /** The boards this one replaced, the last of them the one Undo at this
    * board's first position brings back. Never serialized: another board is no
    * part of this one's save. Kept in the engine because every way a board is
@@ -453,25 +395,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** The runs begun so far: the last number handed out. */
   private boards = 0;
   private ui!: Ui;
-  /** The pointer press whose gesture is still open, or null. Dropped at the
-   * release, and whenever anything but the gesture's own pointer events
-   * replaces the state or writes the `Ui`: what it holds would then put back
-   * a board or a preference that is no longer the one in play. */
-  private press: OpenPress<State, Move, Ui> | null = null;
-  /** The Ui whose cursor the last input taken hid, or null. Held by identity,
-   * so that a new board's Ui is never taken for it. */
-  private cursorHiddenIn: Ui | null = null;
-  /** Whether the pointer gesture in flight has put a move in the history: a
-   * drag's later mark joins only a mark of the same drag that is there. */
-  private gestureRecorded = false;
-  /** The pointer gesture in flight: open from its press to its release, and
-   * ended before that when the board is replaced from outside the player's
-   * input. The drags and the release of an ended gesture reach no game. */
-  private gesture: "none" | "open" | "ended" = "none";
-  /** Whether an input is being handed to the game. A board replaced meanwhile
-   * is that input's move; any other replacement (Undo, Redo, a restart, a
-   * hint's move, Solve, a load) came from outside a gesture in flight. */
-  private inInput = false;
   private drawState: DrawState | null = null;
   /** Set by `freshDrawState` alone, so `size()` at an unchanged tile size
    * never arms it: the next `redraw` lays the ground first. */
@@ -491,41 +414,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.timerElapsed = record.elapsed;
     this.helped = record.helped;
   }
-  /** The stored hint plan; `steps[index]` is the step on display.
-   * Invariant: when non-null, `index < steps.length` (advancing past
-   * the last step clears the plan instead). */
-  private activeHint: ActiveHint<Move> | null = null;
-  private advanceHintOnAnimationEnd = false;
-  /** Single-step mode: when an executed step settles, hide the plan
-   * instead of previewing the next step. Set by `executeHint(true)` (the
-   * Hint-button stepper); left false by auto-play so it keeps previewing. */
-  private hideHintAfterStep = false;
-  /** Whether the stored plan's current step is on display. Manual
-   * play shows one hint per request: completing a step manually
-   * advances the plan but hides it until the next `hint()` call.
-   * Auto-play (`executeHint`) keeps the display on through its
-   * settle-advance so back-to-back steps preview naturally. */
-  private hintDisplayed = false;
-  /** The reference of the displayed step's words whose marks are hidden, and
-   * that step drawn without them. Kept with the
-   * step it was set on, so it ends when another step, or none, is displayed. */
-  private hintHidden: {
-    step: HintStep<Move>;
-    index: number;
-    drawn: HintStep<Move>;
-  } | null = null;
-  /** The displayed step shown only where to look, and that step drawn so.
-   * Kept with the step, as {@link hintHidden} is. */
-  private hintLook: { step: HintStep<Move>; drawn: HintStep<Move> } | null = null;
-  /** The mistake overlay currently displayed (game-specific highlight
-   * data), or null. Midend-only, never in game state, never persisted;
-   * shown until the next transition, exactly like a displayed hint. */
-  private activeMistakes: readonly unknown[] | null = null;
-  /** The refusal whose words mark its cause, while it is the answer on
-   * display; cleared with the mistake overlay, on the same transitions. */
-  private activeDeadEnd: MarkedDeadEnd | null = null;
-  /** What applying the hint does after the refusal on display. */
-  private wayForward: WayForward | null = null;
   private timerElapsed = 0;
   /** The frontend has paused the timer (the page is hidden). */
   private timerPaused = false;
@@ -551,12 +439,79 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   private timerWanted = false;
 
   private readonly animation = new MoveAnimation<State>();
+  private readonly hints: HintSession<Params, State, Move, Ui, DrawState>;
+  private readonly input: InputSession<
+    Params,
+    State,
+    Move,
+    Ui,
+    DrawState,
+    KeptHistory<State, Move>
+  >;
 
   constructor(private readonly game: Game<Params, State, Move, Ui, DrawState>) {
     this.chosen = new ChosenParams(game);
     this.prefs = new Preferences(game);
+    this.hints = new HintSession(game, this.hintHost());
+    this.input = new InputSession(game, this.inputHost());
     this.boardParams = this.chosen.params;
     this.currentTileSize = this.preferredTileSize;
+  }
+
+  private hintHost(): HintHost<Params, State, Move, Ui> {
+    return {
+      state: () => this.state,
+      ui: () => this.ui,
+      plan: (state) => this.game.hint.plan(state, this.aux, this.ui),
+      params: () => this.boardParams,
+      desc: () => this.desc,
+      pos: () => this.pos,
+      runStart: () => this.runStart(),
+      statusOf: (s) => this.statusOf(s),
+      planOf: (steps) => this.untilBrought(steps),
+      markHelped: () => this.markHelped(),
+      requestRedraw: () => this.requestRedraw(),
+      emitStatusBar: () => this.emitStatusBar(),
+    };
+  }
+
+  private inputHost(): InputHost<State, Move, Ui, DrawState, KeptHistory<State, Move>> {
+    return {
+      state: () => this.state,
+      ui: () => this.ui,
+      drawState: () => this.drawState,
+      gameKeys: () => this.gameKeys(),
+      onScreenKeys: () => this.requestKeys(),
+      keepHistory: () => this.keepHistory(),
+      stateIn: (kept) => kept.history[kept.pos],
+      restoreHistory: (kept) => this.restoreHistory(kept),
+      playMove: (move, joins) => this.playMove(move, joins),
+      commitHintMove: (next, move, completing) =>
+        this.commitHintMove(next, move, completing),
+      uiUpdated: () => this.uiUpdated(),
+      requestRedraw: () => this.requestRedraw(),
+      emitStateChange: () => this.emitStateChange(),
+      animating: () => this.animating,
+      clearAnimation: () => this.clearAnimation(),
+      boardId: () => this.boardId,
+    };
+  }
+
+  private keepHistory(): KeptHistory<State, Move> {
+    const { history, moveLog, joined, pos, before, after } = this;
+    return { history, moveLog, joined, pos, before, after };
+  }
+
+  private commitHintMove(
+    next: State,
+    move: Move,
+    completing: { hideAfter: boolean } | null,
+  ): void {
+    if (completing !== null) {
+      this.hints.stepExecuted(completing.hideAfter);
+      this.animation.armHint();
+    }
+    this.commitMove(next, move, false, this.broughtBy(this.state, next));
   }
 
   // --- lifecycle ---------------------------------------------------
@@ -820,14 +775,14 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.ui = this.game.newUi(initial);
     // Upstream `game_changed_state` with oldstate == NULL: let a game
     // whose Ui tracks the current state seed it from the fresh board.
-    this.stateReplaced(null, initial);
+    this.input.stateReplaced(null, initial);
     // `newUi` reset any preference fields to their defaults; re-apply the
     // player's choices (upstream keeps one `game_ui` across new games).
     this.applyPrefs();
     this.drawState = this.freshDrawState(initial);
     this.cheated = false;
-    this.clearHint();
-    this.clearOverlays();
+    this.hints.clearPlan();
+    this.hints.clearOverlays();
     this.timerElapsed = 0;
     this.helped = false;
     this.clearAnimation();
@@ -849,7 +804,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.restart(new Restart(this.runRecord, ++this.boards));
     // Starting over is starting again: the clock, too.
     this.runRecord = { cheated: false, elapsed: 0, helped: false };
-    this.clearHint();
+    this.hints.clearPlan();
     this.clearAnimation();
     this.afterTransition();
   }
@@ -867,7 +822,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         ? this.history[0]
         : this.game.newState(this.boardParams, desc);
     this.record(start, entry);
-    this.stateReplaced(prev, start);
+    this.input.stateReplaced(prev, start);
   }
 
   /** Make `next` the step after the cursor, reached by `entry`. A step drops
@@ -908,43 +863,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * makes `Game.interpretMove`'s promise true: `ds` is non-null *and* sized, so
    * a game reads `ds.tileSize` rather than guessing at the preferred size.
    */
-  /**
-   * The state was replaced — reconcile the `Ui` with it.
-   *
-   * Paired here rather than at each caller so the steps cannot drift. First the engine's own. **A replacement from outside the player's
-   * input ends the pointer gesture in flight**, whatever fields a game holds
-   * it in: the `Ui` goes back to the copy taken at the press, so no preview
-   * of the gesture is left, and the rest of its events reach no game
-   * (`processInput`). The moves the gesture made stay, being part of the
-   * board that was replaced, so the copy is first told of them: it is then
-   * the `Ui` of a player who made those moves and no gesture. A board that
-   * starts fresh (`prev === null`) has a new `Ui` and nothing to put back.
-   *
-   * **Every `GridDrag` the `Ui` carries is ended** by any replacement, the
-   * input's own included, because a drag names a position on a board that no
-   * longer exists. Membership is derived — the sweep finds a drag by its
-   * type, so a game is protected by *having* one.
-   *
-   * Then the game's `changedState`, which runs **after**, so a game that
-   * genuinely needs a drag to survive a transition can re-arm it and say why.
-   */
-  private stateReplaced(prev: State | null, next: State): void {
-    const press = this.press;
-    this.press = null;
-    if (!this.inInput) {
-      if (this.gesture === "open") this.gesture = "ended";
-      if (press !== null && prev !== null) {
-        restoreUi(this.ui, press.ui);
-        const pressedOn = press.history[press.pos];
-        if (pressedOn !== prev) this.game.changedState?.(this.ui, pressedOn, prev);
-      }
-      // A sweep is kept beside the `Ui` and not in it, so it is ended by name.
-      endSweep(this.ui);
-    }
-    cancelDrags(this.ui);
-    this.game.changedState?.(this.ui, prev, next);
-  }
-
   private freshDrawState(s: State): DrawState {
     this.groundPending = true;
     return this.game.newDrawState(s, this.currentTileSize);
@@ -975,100 +893,28 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return true;
   }
 
-  /** The button the game is handed for `raw`. */
-  private played(raw: number): number {
-    return this.game.input?.ignoresSecondaryButton ? asPrimary(raw) : raw;
-  }
-
-  processInput(x: number, y: number, rawButton: number): boolean {
-    // No board, no drawstate, nothing to interpret against. The app does not
-    // send input before a game exists; this is what makes `interpretMove`'s
-    // non-null `ds` true rather than merely usually-true.
-    if (this.drawState === null) return false;
-
-    const button = this.played(rawButton);
-    const pointer = stripModifiers(button);
-    if (isMouseDown(pointer)) {
-      this.press = {
-        ui: copyUi(this.ui),
-        history: this.history,
-        moveLog: this.moveLog,
-        joined: this.joined,
-        pos: this.pos,
-        before: this.before,
-        after: this.after,
-      };
-      this.gesture = "open";
-    } else if (this.gesture === "ended") {
-      // The board was replaced under this gesture: what is left of it was
-      // aimed at a board that is gone.
-      if (isMouseRelease(pointer)) this.gesture = "none";
-      if (isMouseRelease(pointer) || isMouseDrag(pointer)) return false;
-    }
-    const press = this.press;
-    const cursorShown = cursorOf(this.ui)?.visible === true;
-    this.inInput = true;
-    let consumed: boolean;
-    try {
-      consumed = this.interpret(x, y, button);
-    } finally {
-      this.inInput = false;
-    }
-    if (consumed) {
-      const hid = cursorShown && cursorOf(this.ui)?.visible === false;
-      this.cursorHiddenIn = hid ? this.ui : null;
-    }
-    // A move replaces the state, which drops the open press. The gesture's
-    // own moves are the one replacement its press outlives: a cancel takes
-    // them back with the rest.
-    if (isMouseDown(pointer) || isMouseDrag(pointer)) this.press = press;
-    else if (isMouseRelease(pointer)) {
-      this.press = null;
-      this.gesture = "none";
-    }
-    return consumed;
+  processInput(x: number, y: number, button: number): boolean {
+    return this.input.process(x, y, button);
   }
 
   cancelPress(): boolean {
-    const press = this.press;
-    if (press === null) return false;
-    this.press = null;
-    this.gesture = "none";
-    if (this.history !== press.history) {
-      this.history = press.history;
-      this.moveLog = press.moveLog;
-      this.joined = press.joined;
-      this.pos = press.pos;
-      this.before = press.before;
-      this.after = press.after;
-      // As Undo does: the plan was made for, or advanced by, a move that is
-      // no longer on the board.
-      this.clearHint();
-    }
-    restoreUi(this.ui, press.ui);
-    // A sweep is kept beside the `Ui` and not in it, so it is ended by name.
-    endSweep(this.ui);
-    this.clearAnimation();
-    this.afterTransition();
-    return true;
+    return this.input.cancel();
   }
 
-  /**
-   * The game's answer to one input, with the Mark-all press answered here
-   * from `Game.markAll`: for its own button always, and for the letter `M`
-   * on a board whose keypad has no such letter. Where the keypad has one the
-   * letter is a value, and it goes to the game like any other.
-   */
-  private ask(ds: DrawState, p: Point, button: number): Move | UiUpdate | null {
-    const markAll = this.game.markAll;
-    if (button === MARK_ALL_BUTTON) return markAll?.(this.state) ?? null;
-    if (markAll && isMarkAllLetter(stripModifiers(button)) && !this.keypadHasM())
-      return markAll(this.state);
-    return this.game.interpretMove(this.state, this.ui, ds, p, button);
-  }
-
-  private keypadHasM(): boolean {
-    return this.gameKeys().some((k) => isMarkAllLetter(k.button));
+  /** Put `kept` back, where a move has replaced it since. */
+  private restoreHistory(kept: KeptHistory<State, Move>): void {
+    if (this.history === kept.history) return;
+    ({
+      history: this.history,
+      moveLog: this.moveLog,
+      joined: this.joined,
+      pos: this.pos,
+      before: this.before,
+      after: this.after,
+    } = kept);
+    // As Undo does: the plan was made for, or advanced by, a move that is
+    // no longer on the board.
+    this.hints.clearPlan();
   }
 
   /** The keys the game asks for on the board in play, or on none yet. */
@@ -1077,113 +923,24 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return this.game.input?.requestKeys?.(this.boardParams, board) ?? [];
   }
 
-  /** Hand one input to the game and act on its answer. */
-  private interpret(x: number, y: number, button: number): boolean {
-    const drawState = this.drawState;
-    if (drawState === null) return false;
-
-    // A press opens its own drag or none: one left open by a release the
-    // game never saw ends here.
-    const pointer = stripModifiers(button);
-    if (isMouseDown(pointer)) {
-      endSweep(this.ui);
-      this.gestureRecorded = false;
-    }
-
-    const uiBefore = copyUi(this.ui);
-    const offer = (b: number) => this.ask(drawState, { x, y }, b);
-    // A game that reads Shift on a key answers the first offer. One that does
-    // not declines it, and is asked about the key alone.
-    const bare = withoutShift(button);
-    const shifted = offer(button);
-    const move = shifted === null && bare !== null ? offer(bare) : shifted;
-    // Only a drag event carries a drag on; anything else but its press ends it.
-    const dragging = isMouseDrag(pointer);
-    const joins = dragging && sweepContinues(this.ui) && this.gestureRecorded;
-    if (!dragging && !isMouseDown(pointer)) endSweep(this.ui);
-    if (move === null && !this.changedWhatShows(uiBefore)) {
-      // Not claimed. A `Ui` changed only in what it keeps unseen is painted
-      // all the same: the frame on screen is never one the `Ui` has moved on
-      // from, whatever a game paints from.
-      if (!sameValue(uiBefore, this.ui)) this.requestRedraw();
-      return false;
-    }
-    if (move === null || move === UI_UPDATE) {
-      this.uiUpdated();
-      return true;
-    }
-    this.playMove(move, joins);
-    // One pointer event can pass over several targets: ask again until it has
-    // no more.
-    if (dragging && sweepPending(this.ui)) this.interpret(x, y, button);
-    return true;
-  }
-
   /** Play `move` as the player's own: checked against the hint's plan,
    * committed, joined to the gesture's earlier marks where `joins`. A move
-   * that leaves the board as it was is a `Ui` change only. */
-  private playMove(move: Move, joins: boolean): void {
-    // Classify the move against the plan with the PRE-move state (the
-    // established `hint.keepTrack` contract — a game may itself apply the
-    // move to reason about its result, e.g. Sixteen's slide), then
-    // re-validate the kept plan against the POST-move state so a later
-    // step the move's side effects already resolved is never shown stale.
-    // `next` is computed once and reused for both the re-validation and
-    // the commit. (Upstream's frontend has no plan; this ordering is ours.)
+   * that leaves the board as it was is a `Ui` change only, and the answer is
+   * false. */
+  private playMove(move: Move, joins: boolean): boolean {
     const prev = this.state;
     const next = this.game.executeMove(prev, move);
     if (this.leftAsItWas(prev, next)) {
       this.uiUpdated();
-      return;
+      return false;
     }
-    this.gestureRecorded = true;
     // The marks the move brings are judged by no step: the step is asked
     // about the player's move alone, and the plan re-validated after both.
+    // Before the commit, so its redraw paints the plan as the move leaves it.
     const brought = this.broughtBy(prev, next);
-    const after = brought?.state ?? next;
-    const step = this.currentHintStep;
-    if (step !== null) {
-      const verdict = this.game.hint.keepTrack(move, step, prev);
-      if (verdict === "completed") {
-        // The game asserts the post-move state matches the plan's
-        // expectation after this step, so the rest stays valid —
-        // advance. A step is shown only by `hint()` or by auto-play: the
-        // player's own move never puts a sentence on screen that they
-        // did not ask for, so the display hides here, a journey's next
-        // leg included. Re-validate all the same, so the plan is not
-        // left standing on a step the move already resolved.
-        this.advanceHint();
-        this.refreshActiveHint(after);
-        this.hintDisplayed = false;
-      } else if (verdict === "off") {
-        this.clearHint();
-      } else {
-        // "onTrack": keep the current step (the game may have adjusted
-        // its move in place to the remaining distance) — but drop any of
-        // its parts this move's side effects also resolved, and if that
-        // empties the step, advance as if completed. The step stays on
-        // screen only where it was on screen and is still the same step:
-        // a hidden plan stays hidden, and a later step waits to be asked for.
-        const idxBefore = this.activeHint?.index ?? -1;
-        this.refreshActiveHint(after);
-        this.hintDisplayed =
-          this.hintDisplayed &&
-          this.activeHint != null &&
-          this.activeHint.index === idxBefore;
-      }
-    }
-    // A drag's later marks join its first in the history.
+    this.hints.playerMoved(move, prev, brought?.state ?? next);
     this.commitMove(next, move, joins, brought);
-  }
-
-  /**
-   * Whether an input the game answered "nothing happened" to changed what its
-   * `Ui` shows, which makes it a UI-only change whatever the answer: the input
-   * is claimed and the transition announced. No game writes anything for
-   * this, and none can change the frame under an input it leaves unclaimed.
-   */
-  private changedWhatShows(uiBefore: Ui): boolean {
-    return !sameShown(uiBefore, this.ui);
+    return true;
   }
 
   /** The `Ui` changed in place: redraw and notify, with no history entry. An
@@ -1201,13 +958,13 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * No game writes anything for this, and none can make such a step.
    *
    * The game asked for a move, so its `Ui` is settled as after one
-   * (`stateReplaced`): a game ends its own drag or selection there. What is
-   * compared is the whole state, so a move that changes only what the state
-   * keeps unseen is a step still.
+   * (`InputSession.stateReplaced`): a game ends its own drag or selection
+   * there. What is compared is the whole state, so a move that changes only
+   * what the state keeps unseen is a step still.
    */
   private leftAsItWas(prev: State, next: State): boolean {
     if (!sameValue(prev, next)) return false;
-    this.stateReplaced(prev, next);
+    this.input.stateReplaced(prev, next);
     return true;
   }
 
@@ -1249,7 +1006,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (brought !== null) this.record(brought.state, brought.move, true);
     this.lastGesture = { from, to };
     const shown = brought?.state ?? next;
-    this.stateReplaced(prev, shown);
+    this.input.stateReplaced(prev, shown);
     this.setupAnimation(prev, shown, 1);
     this.afterTransition();
     return true;
@@ -1319,12 +1076,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   /** Move the cursor one step along the history. */
   private step(dir: 1 | -1): void {
-    this.clearHint();
+    this.hints.clearPlan();
     this.lastGesture = null;
     const prev = this.state;
     const crossed = this.moveLog[dir > 0 ? this.pos : this.pos - 1];
     this.pos += dir;
-    this.stateReplaced(prev, this.state);
+    this.input.stateReplaced(prev, this.state);
     if (crossed instanceof Restart) {
       [this.runRecord, crossed.far] = [crossed.far, this.runRecord];
       // The two boards are not one move apart, so there is no move to animate.
@@ -1362,7 +1119,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * step on the next `hint()` (re-validation is a no-op for a game without
    * `hint.refreshStep`), and a stale step can be illegal to execute (Flood). */
   playMoves(moves: readonly Move[]): void {
-    if (moves.length > 0) this.clearHint();
+    if (moves.length > 0) this.hints.clearPlan();
     for (const move of moves) this.applyMove(move);
   }
 
@@ -1383,7 +1140,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
           `${this.statusOf(next)}, not solved`,
       );
     }
-    this.clearHint();
+    this.hints.clearPlan();
     this.cheated = true;
     this.pendingSolve = true;
     try {
@@ -1395,7 +1152,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   playOut(): string | null {
-    this.clearHint();
+    this.hints.clearPlan();
     let refusal: string | null;
     this.replaying = true;
     try {
@@ -1421,7 +1178,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const ongoing = () => this.statusOf(this.state) === "ongoing";
     let played = 0;
     while (ongoing()) {
-      const plan = this.askHint();
+      const plan = this.hints.ask();
       if (!plan.ok || plan.steps.length === 0) return;
       for (const planned of this.untilBrought(plan.steps)) {
         if (!ongoing() || played === PLAY_OUT_STEPS) return;
@@ -1438,126 +1195,37 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   // --- hints ---------------------------------------------------------
 
-  /** The stored plan's current step (`undefined` when no plan is
-   * active) — what `hint.keepTrack` classifies moves against and what
-   * `executeHint` plays, displayed or not. */
-  private get currentHintStep(): HintStep<Move> | null {
-    return this.activeHint?.steps[this.activeHint.index] ?? null;
-  }
-
-  /** The step on display (`undefined` when no plan is active or the
-   * plan is hidden). This is what `redraw` and the status bar
-   * narrate. */
-  private get displayedHintStep(): HintStep<Move> | null {
-    return this.hintDisplayed ? this.currentHintStep : null;
-  }
-
-  /** The hidden reference of the narrated step, ending one left on a step
-   * no longer narrated. */
-  private get displayedHintHidden(): { index: number; drawn: HintStep<Move> } | null {
-    if (this.hintHidden !== null && this.hintHidden.step !== this.narratedStep)
-      this.hintHidden = null;
-    return this.hintHidden;
-  }
-
-  /** The displayed step as where to look shows it, ending one left on a step
-   * no longer displayed. */
-  private get displayedHintLook(): HintStep<Move> | null {
-    if (this.hintLook !== null && this.hintLook.step !== this.displayedHintStep)
-      this.hintLook = null;
-    return this.hintLook?.drawn ?? null;
-  }
-
-  /** The step as `redraw` paints it: where to look only, or without the hidden
-   * reference's marks. */
-  private get drawnHintStep(): HintStep<Move> | null {
-    return (
-      this.displayedHintLook ?? this.displayedHintHidden?.drawn ?? this.narratedStep
-    );
-  }
-
-  /** What the words under the board narrate: the displayed hint step, or
-   * where none is, a check's verdict on the last move. */
-  private get narratedStep(): HintStep<Move> | null {
-    return (
-      this.displayedHintStep ?? this.activeCheck?.step ?? this.activeCallout ?? null
-    );
-  }
-
-  private spokenCallouts(): readonly (Sentence | null)[] {
-    const { callouts, rules } = this.game;
-    if (callouts) return callouts(this.state);
-    return rules ? rulesCallouts(rules)(this.state) : [];
-  }
-
   callouts(): readonly (string | null)[] {
-    return this.spokenCallouts().map((c) => c?.text ?? null);
+    return this.hints.callouts();
   }
 
   showCallout(index: number | null): void {
-    const words = index === null ? null : (this.spokenCallouts()[index] ?? null);
-    // Narrated and drawn as a check's verdict is, with the last move as its
-    // own. An example has been played out, so it has one.
+    // An example has been played out, so it has a last move.
     const move = this.moveLog[this.pos - 1];
-    this.activeCallout =
-      words === null || move === undefined || move instanceof Restart
-        ? null
-        : { move, rung: "callout", explanation: words.text, words };
-    this.requestRedraw();
-    this.emitStatusBar();
+    this.hints.showCallout(
+      index,
+      move === undefined || move instanceof Restart ? null : move,
+    );
   }
 
   hintLooking(): boolean {
-    return this.displayedHintLook !== null;
+    return this.hints.looking;
   }
 
-  /** A number for each step object shown, so that a step refreshed into
-   * another object, or another step, reads as another. */
-  private readonly shownIds = new WeakMap<HintStep<Move>, number>();
-  private nextShownId = 0;
-
   hintShown(): number | null {
-    const step = this.displayedHintStep;
-    if (step === null) return null;
-    let id = this.shownIds.get(step);
-    if (id === undefined) {
-      id = this.nextShownId++;
-      this.shownIds.set(step, id);
-    }
-    return id * 2 + (this.hintLooking() ? 1 : 0);
+    return this.hints.shown();
   }
 
   explainHint(): void {
-    if (this.hintLook === null) return;
-    this.hintLook = null;
-    this.emitStatusBar();
-    this.requestRedraw();
-  }
-
-  /** Show the displayed step whole, or with `look` at where to look, unless it
-   * continues a journey or names no mark to look at. */
-  private lookFirst(look: boolean): void {
-    const step = this.displayedHintStep;
-    this.hintLook =
-      look &&
-      step?.words &&
-      step.words.refs.length > 0 &&
-      step.continuesPrevious !== true
-        ? { step, drawn: { ...step, words: step.words.whereToLook() } }
-        : null;
+    this.hints.explain();
   }
 
   hintReferenceRoles(): readonly MarkRole[] {
-    // Where to look names no reference in words, so the player has none to
-    // point at.
-    if (this.hintLooking()) return [];
-    return this.narratedStep?.words?.refs.map((r) => r.role) ?? [];
+    return this.hints.referenceRoles();
   }
 
   hintReferenceNames(): readonly string[] {
-    if (this.hintLooking()) return [];
-    const refs = this.narratedStep?.words?.refs ?? [];
-    return refs.map((r) => [...markKeys([r])].sort().join(" "));
+    return this.hints.referenceNames();
   }
 
   hintInkIndices(): readonly number[] {
@@ -1570,43 +1238,11 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   hideHintReference(index: number | null): void {
-    // A check's verdict is narrated as a step is, and its words' references
-    // are measured the same way.
-    const step = this.narratedStep;
-    const words = step?.words;
-    const before = this.displayedHintHidden?.index ?? null;
-    this.hintHidden =
-      step && words && index !== null && index >= 0 && index < words.refs.length
-        ? { step, index, drawn: { ...step, words: words.withoutMarksOf(index) } }
-        : null;
-    if ((this.hintHidden?.index ?? null) !== before) this.requestRedraw();
-  }
-
-  private clearHint(): void {
-    this.activeHint = null;
-    this.advanceHintOnAnimationEnd = false;
-    this.hideHintAfterStep = false;
-    this.hintDisplayed = false;
-  }
-
-  /** Drop the mistake overlay and a dead end's marks. Called on every
-   * transition (a move, undo, redo, new/restart game) so a stale "you were
-   * wrong here" highlight never outlives the move that might have fixed it. */
-  private clearOverlays(): void {
-    this.activeMistakes = null;
-    this.activeDeadEnd = null;
-    this.activeCheck = null;
-    this.activeCallout = null;
-    this.wayForward = null;
+    this.hints.hideReference(index);
   }
 
   findMistakes(): number {
-    const mistakes = this.game.mistakes?.find?.(this.state);
-    if (mistakes === undefined) return 0;
-    this.activeMistakes = mistakes.length > 0 ? mistakes : null;
-    this.requestRedraw();
-    if (mistakes.length > 0) this.markHelped();
-    return mistakes.length;
+    return this.hints.findMistakes();
   }
 
   private markHelped(): void {
@@ -1614,91 +1250,21 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.emitTimer();
   }
 
-  /**
-   * The check behind Check & save: mistakes first, as the hint asks them;
-   * otherwise the hint's verdict on the position, without showing a hint.
-   *
-   * A hint's refusal says whether it is a dead end (`isDeadEnd`), and that is
-   * the whole question: a save is a position to come back to, and a dead end is
-   * one the hint's own advice is to go back from. A search past its reach
-   * settles nothing either way. A finished board, and one a stored plan still
-   * leads on from, are not asked about, since the answer is already known.
-   */
+  /** The check behind Check & save: the board's verdict, and on a board with
+   * nothing wrong on it, the last move's. */
   check(): CheckVerdict {
-    const verdict = this.checkBoard();
+    const verdict = this.hints.checkBoard();
     if (verdict.kind !== "sound" && verdict.kind !== "out-of-reach") return verdict;
     return this.judgeLastMove() ? { ...verdict, judged: true } : verdict;
   }
 
-  private checkBoard(): CheckVerdict {
-    const mistakesChecked = this.game.mistakes?.find !== undefined;
-    const count = this.findMistakes();
-    if (count > 0) return { kind: "mistakes", count };
-    const sound: CheckVerdict = { kind: "sound", mistakesChecked };
-    if (!hasHint(this.game) || this.statusOf(this.state) === "solved") return sound;
-    this.refreshActiveHint();
-    if (this.activeHint) return sound;
-    const result = this.askHint();
-    if (result.ok) return sound;
-    if (result.error === SEARCH_OUT_OF_REACH) return { kind: "out-of-reach" };
-    if (!isDeadEnd(result.error)) return sound;
-    this.showDeadEnd(result);
-    return { kind: "dead-end", reason: result.error };
-  }
-
-  /**
-   * The check's word on the last move, on a board with nothing wrong on it:
-   * whether the game's deductions reach it from the position before it
-   * (`Game.hint.judgeMove`), shown where a hint's step is until the next
-   * transition. Nothing where the last thing done was not a move, or the
-   * move made nothing a deduction makes. Says whether it judged.
-   */
+  /** Says whether the last thing done was a move and the check judged it. */
   private judgeLastMove(): boolean {
     const gesture = this.lastGesture;
-    const judge = this.game.hint.judgeMove;
-    if (gesture === null || !judge) return false;
+    if (gesture === null) return false;
     const move = this.moveLog[gesture.to - 1];
     if (move === undefined || move instanceof Restart) return false;
-    const verdict = judge(
-      this.history[gesture.from],
-      this.history[gesture.to],
-      this.ui,
-    );
-    if (verdict === null) return false;
-    const { words, followed } = verdict;
-    // The verdict answers the press just made, so it takes the displayed
-    // hint's place; the plan is kept, and the next Hint shows its step.
-    this.hintDisplayed = false;
-    this.activeCheck = {
-      followed,
-      step: { move, rung: "check", explanation: words.text, words },
-    };
-    this.requestRedraw();
-    this.emitStatusBar();
-    return true;
-  }
-
-  /**
-   * The hint's answer for the position on display: the game's proof that
-   * nothing finishes from it, where it has one that names its cause
-   * (`NoSolutionProof.noSolution`), else the game's hint's plan. So a game states such
-   * a proof once, for loading and for the hint alike, and its plan is asked
-   * only about a position not proved dead.
-   */
-  private askHint(state: State = this.state): HintResult<Move> {
-    const proof = this.game.mistakes?.noSolution?.(state);
-    if (typeof proof === "object") return proof;
-    return this.game.hint.plan(state, this.aux, this.ui);
-  }
-
-  /** Take a refusal as the hint's word on this position: a dead end counts as
-   * help, and its cause is marked when its words name one. */
-  private showDeadEnd(result: HintResult<Move>): void {
-    if (result.ok) return;
-    if (isDeadEnd(result.error)) this.markHelped();
-    if (!result.words) return;
-    this.activeDeadEnd = result;
-    this.requestRedraw();
+    return this.hints.judge(move, this.history[gesture.from], this.history[gesture.to]);
   }
 
   /** Only an open panel asks for the reference, so a reference fetched is a
@@ -1707,129 +1273,24 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     if (!this.game.reference) return null;
     const model = this.game.reference.model(this.state, this.ui);
     if (!this.helped) this.markHelped();
-    return { ...model, hinted: this.displayedHintStep?.reference ?? [] };
+    return { ...model, hinted: this.hints.displayedStep?.reference ?? [] };
   }
 
   selectReference(key: string | null): void {
     if (!this.game.reference) return;
-    this.press = null;
+    this.input.dropPress();
     const made = this.game.reference.select(this.state, this.ui, key);
     if (made === null) return;
     if (made === UI_UPDATE) this.afterTransition();
-    else this.playMove(made, false);
-  }
-
-  /** Advance the plan past its current step; the plan clears when the
-   * last step completes. */
-  private advanceHint(): void {
-    if (!this.activeHint) return;
-    this.activeHint.index += 1;
-    if (this.activeHint.index >= this.activeHint.steps.length) {
-      this.clearHint();
-    }
-  }
-
-  /** Re-validate the stored plan against `state` (the state about to be
-   * displayed) so a displayed step never references already-resolved
-   * work — the engine-level "a displayed hint step is never stale"
-   * guarantee. Drops no-longer-actionable parts of the current step via
-   * the game's `hint.refreshStep`, advances past any step that is now
-   * fully resolved, and clears the plan if it drains entirely. A game
-   * without the hook is left untouched (its move types can't be
-   * partially resolved by a sibling move's side effects). */
-  private refreshActiveHint(state: State = this.state): void {
-    if (!this.game.hint.refreshStep) return;
-    // Bounded by the plan length: each iteration either settles on a
-    // live step (returns) or advances the index by one.
-    for (let guard = (this.activeHint?.steps.length ?? 0) + 1; guard > 0; guard--) {
-      if (!this.activeHint) return;
-      const step = this.currentHintStep;
-      if (step === null) {
-        this.clearHint();
-        return;
-      }
-      const refreshed = this.game.hint.refreshStep(step, state);
-      if (refreshed === null) {
-        // Fully resolved by an earlier move's side effects — skip it.
-        this.advanceHint();
-        continue;
-      }
-      if (refreshed !== step) this.activeHint.steps[this.activeHint.index] = refreshed;
-      return;
-    }
-  }
-
-  /** Compute and store a fresh plan at index 0. Returns the error
-   * message when no plan is available. */
-  private computeHintPlan(): string | null {
-    this.wayForward = null;
-    if (!hasHint(this.game)) {
-      return "This game does not support hints";
-    }
-    // The two refusals every game would otherwise owe, asked in this order
-    // because a finished board is not a wrong one. The second promises a
-    // highlight, so it is said only once the mistakes are on the overlay.
-    if (this.statusOf(this.state) === "solved") return ALREADY_SOLVED;
-    if (this.findMistakes() > 0) {
-      this.wayForward = "clear";
-      return FIX_MISTAKES_FIRST;
-    }
-    const result = this.askHint();
-    if (!result.ok && result.error === DEDUCTION_EXHAUSTED) {
-      // The refusal tells the player the tier allows positions that need trial
-      // and error, which only an `Unreasonable` tier does. Anywhere else the
-      // board was promised to solve by deduction, so the sentence would be
-      // false and the board is a defect worth a report: thrown rather than
-      // shown, with what it takes to reopen the board.
-      if (!permitsSearch(this.game, this.boardParams)) {
-        const tier = tierNameOf(this.game, this.boardParams);
-        const promise =
-          tier === null
-            ? "the game has no tier that allows trial and error"
-            : `the board's tier, ${tier}, does not allow trial and error`;
-        throw new Error(
-          `${this.game.id}: the hint ran out of deduction at move ${this.pos}, but ${promise} (${this.game.encodeParams(this.boardParams, true)}:${this.desc})`,
-        );
-      }
-    }
-    if (!result.ok) {
-      this.showDeadEnd(result);
-      this.wayForward = this.wayForwardFrom(result.error);
-      return result.error;
-    }
-    if (result.steps.length === 0) return "Game returned an empty hint plan";
-    this.activeHint = { steps: this.untilBrought(result.steps), index: 0 };
-    this.advanceHintOnAnimationEnd = false;
-    this.hintDisplayed = true;
-    // Every displayed step comes from a plan made here, so this is the one
-    // place a board can first be helped by a hint's step.
-    this.markHelped();
-    return null;
+    else this.input.playOwn(made, false);
   }
 
   hintWayForward(): WayForward | null {
-    return this.wayForward;
-  }
-
-  /** What applying the hint does after a game's refusal (`WAY_FORWARD`): a
-   * dead end goes back to where the board can still be finished, and a sound
-   * board the hint has no reasoned step on is given a piece of the answer. A
-   * board with no one answer has nowhere to be led. */
-  private wayForwardFrom(refusal: HintRefusal): WayForward | null {
-    if (isDeadEnd(refusal)) return this.runStart() < this.pos ? "rewind" : null;
-    if (
-      refusal === DEDUCTION_EXHAUSTED ||
-      refusal === SEARCH_OUT_OF_REACH ||
-      refusal === NO_MOVE_WORTH_MAKING
-    ) {
-      return this.game.search ? "reveal" : "solve";
-    }
-    return null;
+    return this.hints.wayForward;
   }
 
   /** Play the way forward the refusal on display named. */
   private goForward(way: WayForward): string | null {
-    this.wayForward = null;
     switch (way) {
       case "clear":
         return this.clearMistakes();
@@ -1884,7 +1345,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       if (status === "lost") continue;
       if (status === "solved") return at;
       if ((this.game.mistakes?.find?.(s).length ?? 0) > 0) continue;
-      const result = this.askHint(s);
+      const result = this.hints.ask(s);
       if (!result.ok && isDeadEnd(result.error)) continue;
       const solved = this.game.solve(this.history[0], s, this.aux);
       if (!solved.ok && solved.error === NO_SOLUTION_FROM_HERE) continue;
@@ -1932,70 +1393,26 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return null;
   }
 
-  /** Settle bookkeeping after a move finishes animating (or applies
-   * instantly in a game with no animation): advance past an
-   * executed-hint step, and drop any plan once the board is solved. */
-  private settleHint(): void {
-    const before = this.displayedHintStep;
-    if (this.advanceHintOnAnimationEnd) {
-      this.advanceHintOnAnimationEnd = false;
-      this.advanceHint();
-      // Re-validate the now-current step before it is previewed during
-      // the rest period — the executed move's side effects may have
-      // resolved part or all of it (same guarantee as the manual path).
-      this.refreshActiveHint();
-      // Single-step mode (the Hint-button stepper): the move has landed,
-      // so hide the (now-advanced) plan instead of previewing the next
-      // step. The next `hint()` re-shows it — show/apply alternation, one
-      // hint per press. Auto-play leaves this false and keeps the preview.
-      if (this.hideHintAfterStep) {
-        this.hideHintAfterStep = false;
-        this.hintDisplayed = false;
-      }
-    }
-    if (this.activeHint && this.statusOf(this.state) === "solved") {
-      this.clearHint();
-    }
-    if (this.displayedHintStep !== before) this.emitStatusBar();
-  }
-
   hint(look = false): string | null {
     // An executed step still animating has already been played, so the answer
     // is the step after it: settle it now, or its settle would hide the step
     // this press shows.
-    if (this.advanceHintOnAnimationEnd) this.settleHint();
-    if (this.activeHint) {
-      // A valid plan is stored: re-validate it against the current state
-      // (a kept plan's later step may have been resolved by a followed
-      // move's side effects), then (re-)display its current step. Don't
-      // recompute or advance otherwise — advancing is driven only by
-      // moves (manual or executed), which is what makes "recompute only
-      // when invalidated" hold for the manual flow. A plan hidden by a
-      // manual step completion re-shows here: one hint per request.
-      this.refreshActiveHint();
-      if (this.activeHint) {
-        this.hintDisplayed = true;
-        this.lookFirst(look);
-        this.emitStatusBar();
-        this.requestRedraw();
-        return null;
-      }
-      // The re-validation drained the whole plan (every remaining step
-      // was already resolved) — fall through and recompute a fresh one.
-    }
-    const err = this.computeHintPlan();
+    if (this.hints.executing) this.hints.settle();
+    // A plan hidden by a manual step completion re-shows here: one hint per
+    // request.
+    if (this.hints.reshow(look)) return null;
+    const err = this.hints.request(look);
     if (err) return err;
-    this.lookFirst(look);
     this.clearAnimation();
     this.afterTransition();
     return null;
   }
 
-  /** The displayed hint step (see {@link displayedHintStep}), exposed so the
-   * render-scenario harness and tests can assert on the structured step rather
-   * than only its draw ops, and walk a plan with `executeHint`. */
+  /** The displayed hint step, exposed so the render-scenario harness and tests
+   * can assert on the structured step rather than only its draw ops, and walk
+   * a plan with `executeHint`. */
   activeHintStep(): HintStep<Move> | null {
-    return this.displayedHintStep;
+    return this.hints.displayedStep;
   }
 
   executeHint(hideAfter = false): string | null {
@@ -2003,125 +1420,24 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // user outpaces the auto-play settle). Its move is already
     // applied to the state, so advance past it now rather than
     // replaying it.
-    if (this.advanceHintOnAnimationEnd) this.settleHint();
-    if (!this.activeHint) {
+    if (this.hints.executing) this.hints.settle();
+    if (!this.hints.hasPlan) {
       // The refusal the last press showed, if this board is the one it was
       // about (any change drops it); else a plan, or a refusal, made now.
-      const err = this.wayForward === null ? this.computeHintPlan() : null;
-      const way = this.wayForward;
+      const err = this.hints.wayForward === null ? this.hints.request() : null;
+      const way = this.hints.takeWayForward();
       if (way !== null) return this.goForward(way);
       if (err) return err;
     }
-    const step = this.currentHintStep;
+    const step = this.hints.currentStep;
     if (step === null) return "Game returned an empty hint plan"; // unreachable
-    // The executed step stays displayed through the slow-motion
-    // animation (the banner describes the move in flight). On settle the
-    // plan advances and, in auto-play (`hideAfter` false), the *next* step
-    // is previewed during the rest period; in single-step mode
-    // (`hideAfter` true, the Hint-button stepper) the plan is hidden so
-    // the player gets one applied hint per press and asks again for more.
-    this.hintDisplayed = true;
-    this.hintLook = null;
-    this.playHintGesture(step, hideAfter);
+    // In auto-play (`hideAfter` false) the *next* step is previewed during
+    // the rest period; in single-step mode (`hideAfter` true, the Hint-button
+    // stepper) the plan is hidden, so the player gets one applied hint per
+    // press and asks again for more.
+    this.hints.showExecuting();
+    this.input.playStep(step, hideAfter);
     return null;
-  }
-
-  /**
-   * Play `step` as the player would: its gesture (`hintGesture`) is sent
-   * through `interpretMove` as the frontend sends a tap, a drag or an
-   * on-screen key, and each move that makes is judged by `GameHint.keepTrack`.
-   * Moves on the way are committed as the player's own; the one that completes
-   * the step is played in slow motion, and the plan advances when it settles (a
-   * game with no move animation settles synchronously inside `afterTransition`).
-   *
-   * A gesture that makes a move off the step, presses a key the player has no
-   * control for, or ends without completing the step is a defect in the game's
-   * hint, and throws: the step asked for something the pointer does not do.
-   */
-  private playHintGesture(step: HintStep<Move>, hideAfter: boolean): void {
-    const ds = this.drawState;
-    if (ds === null) throw new Error(`${this.game.id}: a hint played with no board`);
-    const gesture = hintGesture(this.game, this.state, this.ui, ds, step);
-    const fail = (why: string): never => {
-      throw new Error(
-        `${this.game.id}: the hint's gesture ${why} ` +
-          `(step "${step.explanation}", gesture ${JSON.stringify(gesture)}, ` +
-          `${this.game.encodeParams(this.boardParams, true)}:${this.desc})`,
-      );
-    };
-    if (gesture.length === 0) fail("is empty");
-
-    const onScreen = new Set(this.requestKeys().map((k) => k.button));
-    if (this.game.markAll) onScreen.add(MARK_ALL_BUTTON);
-    let completed = false;
-    let repaint = false;
-
-    /** Send one input; `false` when the game declined it. */
-    const send = (p: Point, button: number): boolean => {
-      const uiBefore = copyUi(this.ui);
-      const made = this.ask(ds, p, button);
-      if (made === null && !this.changedWhatShows(uiBefore)) return false;
-      if (made === null || made === UI_UPDATE) {
-        repaint = true;
-        return true;
-      }
-      const next = this.game.executeMove(this.state, made);
-      // As for the player's own input: no step. A hint whose move changes
-      // nothing therefore never completes, and is thrown below.
-      if (this.leftAsItWas(this.state, next)) {
-        repaint = true;
-        return true;
-      }
-      if (completed) fail(`makes a move after completing its step`);
-      const verdict = this.game.hint.keepTrack(made, step, this.state);
-      if (verdict === "off") fail(`makes a move off its step: ${JSON.stringify(made)}`);
-      if (verdict === "completed") {
-        completed = true;
-        this.advanceHintOnAnimationEnd = true;
-        this.hideHintAfterStep = hideAfter;
-        this.animation.armHint();
-      }
-      this.commitMove(next, made, false, this.broughtBy(this.state, next));
-      repaint = false;
-      return true;
-    };
-
-    for (const action of gesture) {
-      if (action.kind === "key") {
-        if (!onScreen.has(action.code)) {
-          fail(`presses key ${action.code}, which no on-screen control sends`);
-        }
-        send({ x: 0, y: 0 }, action.code);
-        continue;
-      }
-      const [press, dragged, release] =
-        action.button === "primary"
-          ? [LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE]
-          : [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE];
-      const from = action.kind === "click" ? action.at : action.from;
-      // The frontend tracks a press only when the game took it; a declined one
-      // gets its release at once, where it was pressed, and no drag.
-      if (!send(from, press)) {
-        send(from, release);
-        continue;
-      }
-      if (action.kind === "drag") {
-        for (const p of action.through ?? []) send(p, dragged);
-        send(action.to, dragged);
-        send(action.to, release);
-      } else {
-        send(from, release);
-      }
-    }
-    if (!completed) fail("does not complete its step");
-    // A release that only tidied the `Ui` after the move landed still has to
-    // be seen; an animating move repaints every frame anyway. A key pressed
-    // after it (Marks switched back off) is told to the app too, whose
-    // controls show the `Ui`'s modes.
-    if (repaint) {
-      this.emitStateChange();
-      if (!this.animating) this.requestRedraw();
-    }
   }
 
   currentAnimationMs(): number {
@@ -2132,7 +1448,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // Any transition (move/undo/redo/UI update/solve, and a hint
     // request) invalidates a displayed mistake overlay — the board has
     // changed, so the old "wrong here" marks no longer describe it.
-    this.clearOverlays();
+    this.hints.clearOverlays();
     if (this.boardId !== this.announcedId) this.emitIdChange();
     this.emitStateChange();
     this.emitStatusBar();
@@ -2146,7 +1462,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // timer runs when an animated one comes to rest (advance an executed
     // step, drop the plan on a solved board). A flash still to play does not
     // hold it: a step that solved the board is not shown through the win.
-    if (this.moveAtRest) this.settleHint();
+    if (this.moveAtRest) this.hints.settle();
     if (!this.animating) this.requestRedraw();
     this.syncTimer();
   }
@@ -2330,8 +1646,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       // pencils in, whether a placement's cull is taught), so a plan stored
       // under the old values would go on teaching them after the player
       // changed them. The next Hint builds afresh.
-      if (this.activeHint !== null) {
-        this.clearHint();
+      if (this.hints.hasPlan) {
+        this.hints.clearPlan();
         this.emitStatusBar();
       }
       // A preference can change anything the game paints, yet it moves
@@ -2346,7 +1662,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   /** Write the retained preference values onto the current ui. */
   private applyPrefs(): void {
-    this.press = null;
+    this.input.dropPress();
     this.prefs.applyTo(this.ui);
   }
 
@@ -2576,7 +1892,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       this.animation.advance(tplus);
       // The move has landed, whatever flash is still to play.
       if (this.moveAtRest) {
-        this.settleHint();
+        this.hints.settle();
         if (wasMoving) this.emitStatusBar();
       }
       if (this.animating) {
@@ -2614,9 +1930,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       ui: this.ui,
       animTime: anim.time,
       flash: anim.flash,
-      hint: this.drawnHintStep ?? undefined,
-      mistakes: this.activeMistakes ?? undefined,
-      deadEnd: this.activeDeadEnd ?? undefined,
+      hint: this.hints.drawnStep ?? undefined,
+      mistakes: this.hints.mistakes ?? undefined,
+      deadEnd: this.hints.deadEnd ?? undefined,
     });
     anim.wave?.endFrame();
     dr.endDraw();
@@ -2642,12 +1958,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     ds = this.game.newDrawState(this.state, this.currentTileSize),
   ): void {
     if (this.drawState === null) return; // no board yet
-    const step = this.drawnHintStep;
+    const step = this.hints.drawnStep;
     const hint =
       typeof hidden === "number" && step?.words
         ? { ...step, words: step.words.withoutMarksOf(hidden) }
         : step;
-    const ui = this.uiTheKeysActIn();
+    const ui = this.input.uiTheKeysActIn();
     const cursor = hidden === "cursor" ? cursorOf(ui) : null;
     if (cursor) cursor.visible = false;
     const { w, h } = this.drawnSize();
@@ -2661,8 +1977,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       animTime: at.time,
       flash: NO_FLASH,
       hint: hint ?? undefined,
-      mistakes: this.activeMistakes ?? undefined,
-      deadEnd: this.activeDeadEnd ?? undefined,
+      mistakes: this.hints.mistakes ?? undefined,
+      deadEnd: this.hints.deadEnd ?? undefined,
     });
     dr.endDraw();
   }
@@ -2671,7 +1987,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * draws, so no game says which of its marks ride: a reference's marks are
    * still where the same calls draw them at two points of the move. */
   private findMovedMarks(): number[] {
-    const refs = this.hintLooking() ? [] : (this.narratedStep?.words?.refs ?? []);
+    const refs = this.hints.looking ? [] : (this.hints.narratedStep?.words?.refs ?? []);
     if (this.moveAtRest || this.drawState === null || refs.length === 0) return [];
     const all = [...refs.keys()];
     // A board can take 12,000 calls (Mosaic's), so it is drawn whole once, on
@@ -2742,22 +2058,13 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   drawnReferences(): number {
-    return this.drawnHintStep?.words?.refs.length ?? 0;
-  }
-
-  /** A copy of the Ui, with the cursor shown if the last input taken hid it:
-   * a digit placed at the cursor acted there, though it put the cursor away. */
-  private uiTheKeysActIn(): Ui {
-    const ui = copyUi(this.ui);
-    const cursor = this.cursorHiddenIn === this.ui ? cursorOf(ui) : null;
-    if (cursor) cursor.visible = true;
-    return ui;
+    return this.hints.drawnStep?.words?.refs.length ?? 0;
   }
 
   keysActIn(): Rect | "cursor" | null {
     const { game, state, drawState: ds, currentTileSize: ts } = this;
     if (ds === null) return null;
-    const ui = this.uiTheKeysActIn();
+    const ui = this.input.uiTheKeysActIn();
     const about = ({ x, y }: Point): Rect => ({
       x: x - ts / 2,
       y: y - ts / 2,
@@ -2877,52 +2184,24 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
           this.game.statusbarText(this.state, this.ui),
         )
       : "";
-    const looking = this.hintLooking();
-    const words = looking ? undefined : this.narratedStep?.words;
-    const check =
-      this.displayedHintStep === null && this.activeCheck !== null
-        ? this.activeCheck.followed
-          ? ("followed" as const)
-          : ("unforced" as const)
-        : undefined;
+    const looking = this.hints.looking;
+    const narrated = this.hints.narratedStep;
+    const words = looking ? undefined : narrated?.words;
+    const check = this.hints.narratedCheck;
     this.saidMoved = this.findMovedMarks();
     this.emit({
       type: "status-bar-change",
       statusBarText: text,
-      activeHintExplanation: looking ? LOOK_HERE : this.narratedStep?.explanation,
-      ...(check === undefined ? {} : { activeCheck: check }),
+      activeHintExplanation: looking ? LOOK_HERE : narrated?.explanation,
+      ...(check === null ? {} : { activeCheck: check }),
       activeHintSpans: words && {
         light: words.spansIn("light"),
         dark: words.spansIn("dark"),
       },
-      activeHintMarks: words && [...this.hintReferenceNames()],
-      hintShown: this.hintShown(),
+      activeHintMarks: words && [...this.hints.referenceNames()],
+      hintShown: this.hints.shown(),
       movedMarks: this.saidMoved,
-      hintJourney: this.hintJourney(),
+      hintJourney: this.hints.journey(),
     });
-  }
-
-  /**
-   * Where the displayed step sits in its journey, and how long the journey is;
-   * `undefined` when no hint is displayed.
-   *
-   * A journey is one deduction firing (`engine-hints`, "One deduction firing is
-   * one journey"): a first step plus every following step flagged
-   * `continuesPrevious`. It is **derived from a flag the game already sets for
-   * its own reasons**, so a game that never groups its steps reports length 1.
-   */
-  private hintJourney(): { index: number; length: number } | null {
-    const plan = this.activeHint;
-    if (plan === null || this.displayedHintStep === null) return null;
-    let first = plan.index;
-    while (first > 0 && plan.steps[first].continuesPrevious === true) first--;
-    let last = plan.index;
-    while (
-      last + 1 < plan.steps.length &&
-      plan.steps[last + 1].continuesPrevious === true
-    ) {
-      last++;
-    }
-    return { index: plan.index - first + 1, length: last - first + 1 };
   }
 }
