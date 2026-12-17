@@ -31,7 +31,7 @@ outside the Latin dialect").
 2. Give the move union `pencilAll`, `pencilStrike` and `pencilAdd`, applied by
    `applyNoteMove`, and a placement that carries the auto-pencil decision:
    § "Persist, populate, and the moves".
-3. Declare `markAll` as a call to `adaptiveMarkAllMove`: § "A populate step
+3. Declare `markAll` as a call to `adaptiveMarkAll`: § "A populate step
    never resets notes".
 4. Pass the notes to `entryMistakes` in `findMistakes`, so a note that has
    crossed out its cell's answer is a mistake: § "Persist, populate, and the
@@ -171,7 +171,7 @@ cannot disagree. Requirements: "A cell's regions are one definition per
 relation", "Every notes cull reads every declared region", "Only two kinds of
 region are declared".
 
-- **A row/column game's are `rowColRegions`** from
+- **A row/column game's are `RowColRegion`s** from
   [`engine/hint/latin-hint.ts`](../src/engine/hint/latin-hint.ts), and its
   `singleReason` is `singleReasonOf` there.
 - **Return every region a value may not repeat in, as a `CellRegion`, and
@@ -937,7 +937,7 @@ strike no press makes names its sets.
   elsewhere", and highlight the blocker.
 - **The plan keeps a reason for each strike the board cannot show** across
   its steps, and only those: every other strike the board shows once the
-  steps before it are taken, which `markRuleOuts` holds it to by throwing.
+  steps before it are taken.
 
 ## A candidate game off the shared walk
 

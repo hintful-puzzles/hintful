@@ -18,7 +18,7 @@ import {
 } from "../../../contract/desc-error.ts";
 import { randomNew } from "../../../random/index.ts";
 import { GridTrimmedAwayError } from "../grid-trim.ts";
-import { PENROSE_LETTERS, transition, transitionIn } from "./penrose.ts";
+import { type Letter, transition, transitionIn } from "./penrose.ts";
 import {
   gridNewPenrose,
   type PenroseWhich,
@@ -27,6 +27,9 @@ import {
 } from "./penrose-grid.ts";
 
 const WHICHES: PenroseWhich[] = ["p2", "p3"];
+
+/** Every half-tile type, both tilings. */
+const PENROSE_LETTERS: readonly Letter[] = ["A", "B", "U", "V", "C", "D", "X", "Y"];
 
 describe("penrose transition tables", () => {
   // Upstream's two nested switches are hand-transcribed, so assert the *shape*

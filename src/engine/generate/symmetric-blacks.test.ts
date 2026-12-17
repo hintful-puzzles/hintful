@@ -16,13 +16,11 @@ import { describe, expect, it } from "vitest";
 import { randomNew } from "../random/index.ts";
 import {
   placeSymmetricBlacks,
-  SYMM_MAX,
   SYMM_NONE,
   SYMM_REF2,
   SYMM_REF4,
   SYMM_ROT2,
   SYMM_ROT4,
-  SYMMETRY_CHOICES,
 } from "./symmetric-blacks.ts";
 
 /** Run the placer over a plain boolean grid and return it. */
@@ -43,19 +41,6 @@ function place(w: number, h: number, blackpc: number, symm: number, seed = "s") 
 }
 
 const countBlack = (g: Uint8Array) => g.reduce((a, v) => a + v, 0);
-
-describe("SYMMETRY_CHOICES", () => {
-  it("labels every symmetry, in SYMM_* order", () => {
-    // The Custom-type dialog indexes this array by the raw `SYMM_*` value, so a
-    // reordering silently mislabels the option a player picks.
-    expect(SYMMETRY_CHOICES).toHaveLength(SYMM_MAX);
-    expect(SYMMETRY_CHOICES[SYMM_NONE]).toBe("None");
-    expect(SYMMETRY_CHOICES[SYMM_REF2]).toBe("2-way mirror");
-    expect(SYMMETRY_CHOICES[SYMM_ROT2]).toBe("2-way rotational");
-    expect(SYMMETRY_CHOICES[SYMM_REF4]).toBe("4-way mirror");
-    expect(SYMMETRY_CHOICES[SYMM_ROT4]).toBe("4-way rotational");
-  });
-});
 
 describe("the symmetry each mode actually produces", () => {
   // Even dimensions throughout: the region then tiles the board exactly, so the
@@ -117,7 +102,7 @@ describe("guards and bounds", () => {
   });
 
   it("rejects an unknown symmetry rather than silently placing none", () => {
-    expect(() => place(8, 8, 30, SYMM_MAX)).toThrow(/Unknown symmetry/);
+    expect(() => place(8, 8, 30, SYMM_ROT4 + 1)).toThrow(/Unknown symmetry/);
     expect(() => place(8, 8, 30, -1)).toThrow(/Unknown symmetry/);
   });
 

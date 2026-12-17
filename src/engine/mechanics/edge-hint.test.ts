@@ -15,7 +15,6 @@ import {
   type EdgeHint,
   type EdgeRole,
   edgeHintWords,
-  hintedSides,
 } from "./edge-hint.ts";
 
 const g = squareEdges(3, 2);
@@ -70,8 +69,6 @@ describe("an edge a hint names", () => {
       `ring ${LEFT} cross`,
       `cross ${1 << LEFT} ${RING_INK} ring`,
     ]);
-    expect(hintedSides(words[2], "cross")).toBe(1 << LEFT);
-    expect(hintedSides(words[2], "line")).toBe(0);
     for (const i of [0, 3, 4, 5]) expect(words[i]).toBe(0);
   });
 

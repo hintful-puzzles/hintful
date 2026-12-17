@@ -412,7 +412,7 @@ region.
 In a game with an obvious-candidate rule, the cleanup SHALL be emitted as one
 move, with the marks it removes computed at `interpretMove` time, so replay and
 undo are exact. A game that builds the press with `adaptiveMarkAll` or
-`adaptiveMarkAllMove` SHALL emit it as its `pencilStrike`. When there is
+`adaptiveMarkAll` SHALL emit it as its `pencilStrike`. When there is
 nothing to fill and nothing to strike, the action SHALL produce no move at all,
 a true no-op that adds no undo entry, rather than an empty strike.
 

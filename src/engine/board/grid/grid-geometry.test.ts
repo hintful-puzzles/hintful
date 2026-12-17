@@ -35,8 +35,9 @@ import {
   inscribedRadius,
   type Ring,
 } from "../../testing/polygon-yardstick.ts";
+import { makeConsistent } from "./grid-core.ts";
 import { gridFindIncenter, gridNearestEdge } from "./grid-geometry.ts";
-import { GridDot, GridFace, gridNew, gridNewSquare, makeConsistent } from "./index.ts";
+import { GridDot, GridFace, gridNew, gridNewSquare } from "./index.ts";
 
 /**
  * A one-face grid from an explicit clockwise vertex ring (y down), linked up by

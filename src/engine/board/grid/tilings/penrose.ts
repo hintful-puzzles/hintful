@@ -76,19 +76,6 @@ interface Children {
 /** A half-tile type. `A`,`B`,`U`,`V` are P2; `C`,`D`,`X`,`Y` are P3. */
 export type Letter = keyof Children;
 
-/** Every half-tile type, both tilings. Exported so a test can enumerate the
- * transition tables and check the transcription is complete. */
-export const PENROSE_LETTERS: readonly Letter[] = [
-  "A",
-  "B",
-  "U",
-  "V",
-  "C",
-  "D",
-  "X",
-  "Y",
-];
-
 /** Which Penrose tiling: P2 is kites and darts, P3 thick and thin rhombs. */
 export type PenroseWhich = "p2" | "p3";
 

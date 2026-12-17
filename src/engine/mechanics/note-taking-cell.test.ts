@@ -40,7 +40,6 @@ import {
   newCursor,
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
-import { WIN_BODY, WIN_LEAD, WIN_NONE } from "../render/win-wave.ts";
 import {
   builtGames,
   enrolledIn,
@@ -51,7 +50,6 @@ import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import {
   type CellEntry,
   type CellHighlight,
-  cellHighlight,
   drawCellBackground,
   HIGHLIGHT_ENTRY,
   HIGHLIGHT_NONE,
@@ -63,7 +61,6 @@ import {
   noOpEntryResult,
   pressNoteTakingCell,
   releaseHighlightAfterEntry,
-  winHighlight,
 } from "./note-taking-cell.ts";
 
 const OPEN: CellEntry = { canEnter: true, canMark: true };
@@ -287,16 +284,6 @@ describe("the picture", () => {
     return rec.ops;
   };
 
-  it("reads the highlight off the cursor and the mode", () => {
-    const u = ui({ cursor: newCursor(2, 3, true) });
-    expect(cellHighlight(u, 2, 3)).toBe(HIGHLIGHT_ENTRY);
-    expect(cellHighlight(u, 3, 2)).toBe(HIGHLIGHT_NONE);
-    u.pencilMode = true;
-    expect(cellHighlight(u, 2, 3)).toBe(HIGHLIGHT_NOTES);
-    u.cursor.visible = false;
-    expect(cellHighlight(u, 2, 3)).toBe(HIGHLIGHT_NONE);
-  });
-
   it("washes the whole rect for entry, and paints the background otherwise", () => {
     const rect = { x: 10, y: 20, w: 30, h: 30 };
     expect(paint(rect, HIGHLIGHT_ENTRY)).toEqual([
@@ -332,12 +319,6 @@ describe("the picture", () => {
     expect(highlightFill(HIGHLIGHT_NONE, WASH, BG, FLASH, LEAD)).toBe(BG);
     expect(highlightFill(HIGHLIGHT_WIN, WASH, BG, FLASH, LEAD)).toBe(FLASH);
     expect(highlightFill(HIGHLIGHT_WIN_LEAD, WASH, BG, FLASH, LEAD)).toBe(LEAD);
-  });
-
-  it("turns what the flash said of a cell into its highlight", () => {
-    expect(winHighlight(WIN_NONE)).toBeNull();
-    expect(winHighlight(WIN_BODY)).toBe(HIGHLIGHT_WIN);
-    expect(winHighlight(WIN_LEAD)).toBe(HIGHLIGHT_WIN_LEAD);
   });
 
   it("paints a cell under the win flash in the flash color, and no triangle", () => {

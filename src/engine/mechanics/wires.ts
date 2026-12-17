@@ -30,9 +30,8 @@ import {
   R,
   U,
 } from "../board/square-edges.ts";
-import type { DescParse } from "../contract/desc-error.ts";
 import type { Point } from "../contract/types.ts";
-import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
+import type { DescReader } from "../game-id/desc-reader.ts";
 import type { RandomState } from "../random/index.ts";
 import { randomUpto } from "../random/index.ts";
 
@@ -226,26 +225,11 @@ export function placeBarriers(
 const HEX = "0123456789abcdef";
 
 /**
- * Parse a desc into a fresh wire grid and the barriers it names, accepting
- * exactly what {@link encodeWireDesc} writes for the same `wrapping`. Both are
- * the bare wire bits (`0x0F`) — no border fence, no corner-join flags; those
- * are each game's business, added by {@link addBorderBarriers} and the
- * renderers.
+ * Read a fresh wire grid and the barriers it names, accepting exactly what
+ * {@link encodeWireDesc} writes for the same `wrapping`. Both are the bare wire
+ * bits (`0x0F`) — no border fence, no corner-join flags; those are each game's
+ * business, added by {@link addBorderBarriers} and the renderers.
  */
-export function parseWireDesc(
-  w: number,
-  h: number,
-  wrapping: boolean,
-  desc: string,
-): DescParse<{ tiles: Uint8Array; barriers: Uint8Array }> {
-  return readDesc(desc, (r) => {
-    const read = readWires(r, w, h, wrapping);
-    r.end();
-    return read;
-  });
-}
-
-/** {@link parseWireDesc}'s grid, read where a desc has more than it. */
 export function readWires(
   r: DescReader,
   w: number,

@@ -38,23 +38,6 @@ export interface RowColRegion {
   index: number;
 }
 
-/** The two regions of cell `(x, y)` in a plain Latin square: its row and its
- * column, in narration-preference order (row first), each holding every value.
- * A Keen cage is an arithmetic constraint a value may repeat in, so it is not a
- * region at all. */
-export function rowColRegions(x: number, y: number, w: number): RowColRegion[] {
-  const row: number[] = [];
-  const col: number[] = [];
-  for (let k = 0; k < w; k++) {
-    row.push(y * w + k);
-    col.push(k * w + x);
-  }
-  return [
-    { cells: row, holdsEvery: true, line: "row", index: y },
-    { cells: col, holdsEvery: true, line: "col", index: x },
-  ];
-}
-
 /** The reason a forced single placement carries — shared across the Latin family
  * (every game's `HintReason` union includes these two `kind`s: `single` from the
  * generic `LatinReason`, plus the game-local `hiddenSingle`). */

@@ -3,9 +3,9 @@ import { randomNew } from "../../random/index.ts";
 import { ANSWERS, COMMON, GUESSES } from "./data.ts";
 import {
   answerCount,
+  answerWords,
   commonSpan,
   drawAnswer,
-  isAnswer,
   isCommon,
   isGuess,
   narrowCommon,
@@ -51,7 +51,7 @@ describe("word-list", () => {
       }
     }
     expect(isGuess("crane")).toBe(true);
-    expect(isAnswer("crane")).toBe(true);
+    expect(answerWords(5)).toContain("crane");
     expect(isGuess("cranx")).toBe(false);
     expect(isGuess("aaaaa")).toBe(false);
     expect(isGuess("crane".toUpperCase())).toBe(false);
@@ -59,7 +59,7 @@ describe("word-list", () => {
     expect(isGuess("")).toBe(false);
     // A guess that is no answer: an inflection.
     expect(isGuess("cranes")).toBe(true);
-    expect(isAnswer("cranes")).toBe(false);
+    expect(answerWords(6)).not.toContain("cranes");
   });
 
   it("narrows a length's common words a letter at a time to exactly those that begin so", () => {
@@ -99,7 +99,7 @@ describe("word-list", () => {
     const dealt = new Set<string>();
     for (let i = 0; i < 200; i++) {
       const word = drawAnswer(5, rs);
-      expect(isAnswer(word)).toBe(true);
+      expect(answerWords(5)).toContain(word);
       dealt.add(word);
     }
     expect(dealt.size).toBeGreaterThan(150);

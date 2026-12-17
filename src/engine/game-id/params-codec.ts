@@ -221,37 +221,6 @@ function intAccess<P>(config: Config<P>, kw: string | IntAccess<P>): IntAccess<P
 }
 
 /**
- * A choices field written as one bare letter per choice, with no tag: Salad's
- * `L` / `B`, Flip's `c` / `r`. A choice whose letter is `""` writes nothing,
- * and is what an absent letter decodes to (Seismic's Tectonic is `T`, Seismic
- * is nothing). When no choice is `""`, an absent letter leaves the default.
- */
-export function letters<P>(
-  config: Config<P>,
-  kw: string,
-  byChoice: readonly string[],
-  opts: SegmentOptions = {},
-): ParamsSegment<P> {
-  const field = item(config, kw, "choices");
-  const silent = byChoice.indexOf("");
-  return {
-    encode: (p, full) => {
-      if (opts.full && !full) return "";
-      return byChoice[field.get(p)] ?? "";
-    },
-    decode: (s, i, p) => {
-      const found = byChoice.findIndex((l) => l !== "" && s.startsWith(l, i));
-      if (found >= 0) {
-        field.set(p, found);
-        return i + byChoice[found].length;
-      }
-      if (silent >= 0) field.set(p, silent);
-      return i;
-    },
-  };
-}
-
-/**
  * A tagged single letter drawn from a table — in practice always a difficulty,
  * `d` + one of `DIFF_CHARS`.
  *

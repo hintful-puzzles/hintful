@@ -11,7 +11,6 @@ import {
   Narration,
   NOTE,
   phrase,
-  pronoun,
   type Relation,
   type Said,
   sentence,
@@ -49,15 +48,6 @@ describe("the falsifier's six forms, each without an escape", () => {
       "either outlined tile",
     );
     expect(mark.the("outline", CELL, tiles, "tile").text).toBe("the outlined tiles");
-  });
-
-  it("agreement: the pronoun counts the units a noun counts", () => {
-    const notes = [
-      { x: 2, y: 2, n: 1 },
-      { x: 2, y: 2, n: 4 },
-    ];
-    expect(pronoun(NOTE, notes)).toBe("it");
-    expect(pronoun(NOTE, [...notes, { x: 3, y: 2, n: 1 }])).toBe("them");
   });
 
   it("a deictic never names a cell by a mark drawn inside it", () => {

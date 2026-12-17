@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Which exports nothing imports — a gate step (`build-pipeline`, "Nothing
+ * Which exports nothing imports, and which only tests read — a gate step (`build-pipeline`, "Nothing
  * exports a symbol no other file imports"), and `npm run dead-exports` to run
  * it alone.
  *
@@ -66,6 +66,14 @@
  *   for ever, so this is resolved to a fixpoint *after* the dead set is known
  *   and only live owners lend their reach — the same distinction `export * from`
  *   and the `?raw` globs each cost a debugging round to find.
+ *
+ * **The second question is which exports only tests read**: one that test files
+ * import, that no other file imports and that its own file does not read. No
+ * code the app runs reaches it, so it is dead with a unit test holding it up,
+ * and it goes with its test, moves to `src/engine/testing/`, or says in
+ * `KEPT_FOR_TESTS` who it is for. An export its own file reads is live, and
+ * exporting it for a unit test is ordinary: asked of those too, the ledger
+ * would have opened at 207 entries (measured 2026-12-17) and been a skip list.
  *
  * **Vacuity floors on everything counted**, because this check's whole failure
  * mode is the one knip demonstrated: a resolver that stops early reports a clean
@@ -152,6 +160,72 @@ const KEPT_UNUSED = {
     "read by research/technique-check/sightline.guard.test.ts, which holds the checker's sightline equal to it on every small layout",
 };
 
+/**
+ * Exports that no production code reads and that tests do, each with who it is
+ * for. Asserted EXACTLY equal to the findings, as the ledger above is.
+ *
+ * @type {Record<string, string>}
+ */
+const KEPT_FOR_TESTS = {
+  // Switches a test throws to watch or constrain production code.
+  "src/engine/contract/deal-census.ts::newDealCensus":
+    "a test counts what a generator threw away, which only a census taken around the deal can",
+  "src/engine/contract/deal-census.ts::takeCensusInto":
+    "a test turns the deal census on; production only writes to one that is on",
+  "src/engine/contract/deal-census.ts::takingCensus":
+    "a test asks whether a census is on, to deal the same way under one",
+  "src/engine/contract/retry-limit.ts::underDealTries":
+    "a test shortens a deal's retries to reach the refusal at the end of them",
+  "src/engine/midend/registry.ts::_unregisterGame":
+    "a test that registers a game of its own takes it out again",
+  "src/engine/solve/describe-runtime/checks.ts::setKeptCheck":
+    "kept-structures.test.ts turns on the check of every kept structure",
+  "src/engine/solve/describe-runtime/checks.ts::setStaleCheck":
+    "stale-reads.test.ts turns on the check of every guarded read",
+  "src/engine/hint/move-judge.ts::auditChains":
+    "a test listens to every chain the judge is asked about",
+  "vite-plugins/glob-cache.ts::uncacheGlobs":
+    "vitest.config.ts installs it; the app's build has no use for it",
+  // What a guard holds every game, or a generated file, against. The statement
+  // lives with the code it is about and the guard is its reader.
+  "src/engine/contract/desc-error.ts::validateDesc":
+    "a test asks a game's codec for its verdict on a desc without building the state",
+  "src/engine/contract/difficulty.ts::tierNames":
+    "the scale the tier guard holds every game's tier names to",
+  "src/engine/input/target-verb.ts::isRulingOut":
+    "target-verb.test.ts finds by it the games that must declare a right button that rules out",
+  "src/engine/solve/answer-search.ts::isSearchTierContract":
+    "a guard finds by it the games whose Unreasonable tier is the engine's search",
+  "src/engine/solve/hint-finishes.ts::hintFinishes": "the guards ask it of every game",
+  "src/describe/help-pages.ts::helpPage":
+    "the help guards read a game's page as the build assembles it",
+  "src/describe/help-pages.ts::helpProse":
+    "the help guards read a page's words without its markup",
+  "src/engine/points/untangle.ts::solvedPlaces":
+    "tests solve a dealt board by it, to play one to its end",
+  "src/engine/board/grid/grid-tilings.ts::ALL_GRID_TYPES":
+    "tests run over every tiling; the list is kept by the dispatch it must match",
+  "src/puzzle/mark-collisions.ts::markCollisions":
+    "mark-collisions.test.ts, the guard over every game's palette, takes its census by it",
+  "src/puzzle/neighbor-contrast.ts::schemeNeighbors":
+    "the dark-mode contrast guard reads which colors touch by it",
+  "src/puzzle/neighbor-contrast.ts::tooCloseInDark":
+    "the dark-mode contrast guard judges a pair of colors by it",
+  // Read by the soundness checker under research/, which this scan does not
+  // read, or called by compiled code for a form no module compiled today uses.
+  "src/describe/description.ts::variationWord":
+    "read by the soundness checker under research/",
+  "src/describe/plants.ts::parsePlants":
+    "read by the soundness checker under research/",
+  "src/describe/plants.ts::plantsPath": "read by the soundness checker under research/",
+  "src/engine/solve/describe-runtime.ts::latinSpace":
+    "read by research/technique-check/describe-check.ts",
+  "src/engine/solve/describe-runtime.ts::lastOf":
+    "called by compiled code, which the runtime's tests call as it does",
+  "src/engine/solve/describe-runtime.ts::linkedOf":
+    "called by compiled code for a kept structure, and named by kept-structures.test.ts",
+};
+
 /** Files whose exports are reached from outside the TypeScript graph. */
 const ENTRY = [
   "src/main.ts",
@@ -225,12 +299,30 @@ if (files.length < FLOORS.files)
 const isEntry = (f) =>
   ENTRY.includes(f) || f.endsWith(".test.ts") || f.includes("/test-setup/");
 
+/** Files that run only under vitest, whose imports are not production's. */
+const isTest = (f) =>
+  f === "vitest.config.ts" ||
+  f.endsWith(".test.ts") ||
+  f.includes("/test-setup/") ||
+  f.includes("/testing/");
+
 /** file -> Set of exported names ("*default*" for a default export). */
 const exportsOf = new Map();
 /** "file::name" -> true once something outside that file reads it. */
 const used = new Set();
 /** Files every export of which is reached by namespace (glob, `import * as`). */
 const wholeModuleUsed = new Set();
+/** The same two, counting only what files outside the tests read. */
+const prodUsed = new Set();
+const prodWholeModuleUsed = new Set();
+const useName = (from, key) => {
+  used.add(key);
+  if (!isTest(from)) prodUsed.add(key);
+};
+const useModule = (from, target) => {
+  wholeModuleUsed.add(target);
+  if (!isTest(from)) prodWholeModuleUsed.add(target);
+};
 /**
  * barrel -> the files it re-exports wholesale with `export * from`.
  *
@@ -383,7 +475,7 @@ function reexports(file, node, names) {
               `${target}::${(e.propertyName ?? e.name).text}`,
             );
           }
-        else wholeModuleUsed.add(target); // `export * as ns from`
+        else useModule(file, target); // `export * as ns from`
       }
     }
     if (node.exportClause && ts.isNamedExports(node.exportClause) && !from)
@@ -400,14 +492,14 @@ function imports(file, node) {
     if (target) {
       const clause = node.importClause;
       if (!clause)
-        wholeModuleUsed.add(target); // side-effect import
+        useModule(file, target); // side-effect import
       else {
-        if (clause.name) used.add(`${target}::*default*`);
+        if (clause.name) useName(file, `${target}::*default*`);
         const b = clause.namedBindings;
-        if (b && ts.isNamespaceImport(b)) wholeModuleUsed.add(target);
+        if (b && ts.isNamespaceImport(b)) useModule(file, target);
         else if (b && ts.isNamedImports(b))
           for (const e of b.elements)
-            used.add(`${target}::${(e.propertyName ?? e.name).text}`);
+            useName(file, `${target}::${(e.propertyName ?? e.name).text}`);
       }
     }
   }
@@ -419,7 +511,7 @@ function imports(file, node) {
     ts.isStringLiteral(node.argument.literal)
   ) {
     const target = resolveSpec(file, node.argument.literal.text);
-    if (target) wholeModuleUsed.add(target);
+    if (target) useModule(file, target);
   }
 }
 
@@ -431,7 +523,7 @@ function dynamicImports(file, sf, node) {
       const a = node.arguments[0];
       if (a && ts.isStringLiteral(a)) {
         const target = resolveSpec(file, a.text);
-        if (target) wholeModuleUsed.add(target);
+        if (target) useModule(file, target);
       }
     }
     const callee = node.expression.getText(sf);
@@ -499,31 +591,33 @@ const forwardedFrom = (key) => {
   if (named !== undefined) out.push(named);
   return out;
 };
-for (const key of Object.keys(KEPT_UNUSED))
-  for (const forwarded of forwardedFrom(key)) used.add(forwarded);
-for (let pass = 0; pass < 8; pass++) {
-  let grew = false;
-  for (const key of [...used])
-    for (const forwarded of forwardedFrom(key))
-      if (!used.has(forwarded)) {
-        used.add(forwarded);
-        grew = true;
-      }
-  // A barrel that is itself wholly used forwards that too.
-  for (const file of [...wholeModuleUsed]) {
-    for (const target of starReexports.get(file) ?? [])
-      if (!wholeModuleUsed.has(target)) {
-        wholeModuleUsed.add(target);
-        grew = true;
-      }
-    for (const [from, to] of namedForwards)
-      if (from.startsWith(`${file}::`) && !used.has(to)) {
-        used.add(to);
-        grew = true;
-      }
+for (const key of [...Object.keys(KEPT_UNUSED), ...Object.keys(KEPT_FOR_TESTS)])
+  for (const forwarded of forwardedFrom(key)) {
+    if (key in KEPT_UNUSED) used.add(forwarded);
+    prodUsed.add(forwarded);
   }
-  if (!grew) break;
+/** What `file`, itself wholly used, forwards: whole modules and names. */
+function forwardedWholesale(file) {
+  const names = [...namedForwards]
+    .filter(([from]) => from.startsWith(`${file}::`))
+    .map(([, to]) => to);
+  return { modules: [...(starReexports.get(file) ?? [])], names };
 }
+function followForwards(names, modules) {
+  for (let pass = 0; pass < 8; pass++) {
+    const before = names.size + modules.size;
+    for (const key of [...names])
+      for (const forwarded of forwardedFrom(key)) names.add(forwarded);
+    for (const file of [...modules]) {
+      const whole = forwardedWholesale(file);
+      for (const target of whole.modules) modules.add(target);
+      for (const to of whole.names) names.add(to);
+    }
+    if (names.size + modules.size === before) break;
+  }
+}
+followForwards(used, wholeModuleUsed);
+followForwards(prodUsed, prodWholeModuleUsed);
 
 // --- Pass 2: glob patterns reach whole modules. ---
 
@@ -537,7 +631,7 @@ for (const { from, pattern } of globPatterns) {
       .replace(/\*\*\//g, "(?:.*/)?")
       .replace(/\*/g, "[^/]*")}$`,
   );
-  for (const f of files) if (rx.test(f)) wholeModuleUsed.add(f);
+  for (const f of files) if (rx.test(f)) useModule(from, f);
 }
 
 // --- The verdict, in both directions. ---
@@ -598,30 +692,92 @@ for (const [file, names] of exportsOf) {
 }
 dead.sort();
 
-const unledgered = dead.filter((k) => !(k in KEPT_UNUSED));
-const stale = Object.keys(KEPT_UNUSED)
-  .filter((k) => !dead.includes(k))
-  .sort();
+// --- The second verdict: what only tests read. ---
 
-if (unledgered.length) {
-  console.error(`unused-exports: ${unledgered.length} export(s) nothing imports:`);
-  for (const k of unledgered) console.error(`  ${k.replace("::", " — ")}`);
-  console.error(
-    "  Delete it, or — if it must stay — add it to KEPT_UNUSED with the reason.",
-  );
-  process.exit(1);
+/** Whether `node`, an identifier, names something where it stands rather than
+ * reading it: a declaration's own name, an import or export of it, a member. */
+function namesOnly(node) {
+  const p = node.parent;
+  if (ts.isExportSpecifier(p) || ts.isImportSpecifier(p)) return true;
+  if (ts.isQualifiedName(p)) return p.right === node;
+  return p.name === node && NAMING.has(p.kind);
 }
 
-if (stale.length) {
-  console.error(
-    `unused-exports: ${stale.length} ledger entr(ies) no longer earn a place:`,
-  );
-  for (const k of stale) console.error(`  ${k.replace("::", " — ")}`);
-  console.error("  Delete it; the ledger is exact, not a skip list.");
-  process.exit(1);
+/** The nodes whose `name` is the name of what they declare or select. */
+const NAMING = new Set([
+  ts.SyntaxKind.FunctionDeclaration,
+  ts.SyntaxKind.VariableDeclaration,
+  ts.SyntaxKind.ClassDeclaration,
+  ts.SyntaxKind.InterfaceDeclaration,
+  ts.SyntaxKind.TypeAliasDeclaration,
+  ts.SyntaxKind.EnumDeclaration,
+  ts.SyntaxKind.PropertyAccessExpression,
+  ts.SyntaxKind.PropertyAssignment,
+  ts.SyntaxKind.PropertySignature,
+  ts.SyntaxKind.PropertyDeclaration,
+  ts.SyntaxKind.MethodSignature,
+  ts.SyntaxKind.MethodDeclaration,
+]);
+
+function namesReadIn(sf) {
+  const read = new Set();
+  const visit = (node) => {
+    if (ts.isIdentifier(node) && !namesOnly(node)) read.add(node.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return read;
 }
+
+const testOnly = [];
+for (const [file, names] of exportsOf) {
+  // The skeleton is what a new game is copied from, and only its test runs it.
+  if (isEntry(file) || isTest(file) || file.startsWith("src/skeleton/")) continue;
+  if (prodWholeModuleUsed.has(file)) continue;
+  let read = null;
+  for (const name of names) {
+    const key = `${file}::${name}`;
+    if (prodUsed.has(key) || dead.includes(key)) continue;
+    read ??= namesReadIn(sources.get(file));
+    if (!read.has(name)) testOnly.push(key);
+  }
+}
+testOnly.sort();
+
+function hold(found, ledger, ledgerName, what, remedy) {
+  const unledgered = found.filter((k) => !(k in ledger));
+  const stale = Object.keys(ledger)
+    .filter((k) => !found.includes(k))
+    .sort();
+  if (unledgered.length) {
+    console.error(`unused-exports: ${unledgered.length} export(s) ${what}:`);
+    for (const k of unledgered) console.error(`  ${k.replace("::", " — ")}`);
+    console.error(`  ${remedy}, or add it to ${ledgerName} with the reason.`);
+  }
+  if (stale.length) {
+    console.error(
+      `unused-exports: ${stale.length} ${ledgerName} entr(ies) no longer earn a place:`,
+    );
+    for (const k of stale) console.error(`  ${k.replace("::", " — ")}`);
+    console.error("  Delete it; the ledger is exact, not a skip list.");
+  }
+  return unledgered.length + stale.length === 0;
+}
+
+const held = [
+  hold(dead, KEPT_UNUSED, "KEPT_UNUSED", "nothing imports", "Delete it"),
+  hold(
+    testOnly,
+    KEPT_FOR_TESTS,
+    "KEPT_FOR_TESTS",
+    "no production code reads and only tests import",
+    "Delete it and its test, move it to src/engine/testing/",
+  ),
+];
+if (held.includes(false)) process.exit(1);
 
 console.log(
   `✓ unused-exports: ${totalExports} exports across ${files.length} files, ` +
-    `${resolved}/${specifiers} specifiers resolved, ${dead.length} ledgered.`,
+    `${resolved}/${specifiers} specifiers resolved, ${dead.length} unimported and ` +
+    `${testOnly.length} for tests alone ledgered.`,
 );

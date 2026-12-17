@@ -56,7 +56,7 @@ In this order, each step as the skeleton
 | – No option switches the generator's checks off | upstream has a checkbox or a tier that deals unchecked boards, or you write what `loadDesc` accepts |
 | – The lowest tier asks the hint as well as the solver | the hint stops on a board the generator dealt at the lowest tier |
 | – Giving a deductive game an Unreasonable tier | your game is to deal boards with one answer that its deductions do not reach |
-| – What the search needs of the game's deduction | you write `deduce` and `assume` for `searchAnswers`, or size its budget |
+| – What the search needs of the game's deduction | you write `deduce` and `assume` for `solvedPositions`, or size its budget |
 | – What an Unreasonable deal draws and strips | you write `draw`, `strip` and `deduced` for `dealUnreasonable` |
 | – Sizing and bounding an Unreasonable tier | you decide which sizes and options carry an Unreasonable tier, or what its menu offers |
 | – A shallow search is a rule the solver lacks | an Unreasonable board needs only a few positions of search |
@@ -320,17 +320,17 @@ deal takes the first answer met as the verdict.
 counting the answers of small boards without the search, so a new kind of
 branch is covered once a game or a fixture uses it.
 
-- **`searchAnswers` counts answers to two** by trial and error over the
-  game's own deduction: one answer, several, none, or out of reach once its
-  budget of positions is spent. The game gives it
+- **`solvedPositions` counts answers**, to two, by trial and error over the
+  game's own deduction, and `answerUpToTwo` says what it found: one answer,
+  several, none, or out of reach once its budget of positions is spent. The game gives it
   `deduce`, which says `solved`, `stuck` or `contradiction` of a position,
   and `assume`, which divides a stuck position by one undecided thing.
 - **`dealUnreasonable` keeps a board only where the deduction stops short
   and the search says one**, and the game writes no loop for the tier
   (§ "What an Unreasonable deal draws and strips").
-- **`searchTierContract` is the difficulty contract**: the lower cap is the
-  deduction and the hint (`hintFinishes`) finishing the board, the upper "the
-  search says one". The game has no `finishesByDeduction`, which is an
+- **`searchTiers(names).contract` is the difficulty contract**: a lower cap
+  is the deduction and the hint (`hintFinishes`) finishing the board, the last
+  "the search says one". The game has no `finishesByDeduction`, which is an
   untiered game's.
 - **Solve and the mistake check take the answer from the search** at either
   tier, cached with `answerCache`. `solveFromAnswer` says
@@ -341,9 +341,9 @@ branch is covered once a game or a fixture uses it.
 - **The hint does not change.** It already ends in `DEDUCTION_EXHAUSTED`
   where nothing follows, and the midend lets that through on a tier named
   Unreasonable.
-- **The params take `searchTierItem` and the codec `searchTierSegment`**, so
-  the tier is always in the full form and never in the shared one, and a
-  string from before the tiers reads as Easy.
+- **The tier is in the full params and never in the shared ones**, since a
+  board is graded as it loads, and a string from before the tiers reads as
+  Easy.
 - **When the game leaves the untiered ledger in `untiered-load.test.ts`,
   read its board there before deleting it**: it may have no answer at all,
   and then it is a different test's board.
@@ -660,7 +660,8 @@ asks whether its tier is named `Unreasonable`, and for a game with no
   cells' candidates are notes: no mark records the conditional. Exemplar:
   `forcing` in [`engine/solve/latin.ts`](../src/engine/solve/latin.ts), a Search.
 - **Nested speculation is Search twice over**, and so is every true
-  recursion tier. Exemplar of a Search: `forcingPass` in Undead's solver.
+  recursion tier, as an Unreasonable tier's search is
+  ([`engine/solve/answer-search.ts`](../src/engine/solve/answer-search.ts)).
 - **A bounded walk is still a supposition**, whether a propagation from a
   supposed state is bounded by deductions or by firings. Measured at their
   stalls, such walks were mostly one firing long, and that firing was one
@@ -858,9 +859,8 @@ refused, not silently downgraded"):
 
 **Name the line in the units the tier follows, which are often not the
 size's.** Where the tier follows a count of islands or regions, the
-generator and the refusal call one function for that count. Exemplar:
-`islandTarget` in Bridges, whose sentence is "No puzzle of 4 islands is
-Tricky." In a description the count is a number setting, and its bounds by
+generator and the refusal read one count. Exemplar: Bridges, which refuses
+Tricky for a "puzzle of 4 islands". In a description the count is a number setting, and its bounds by
 tier are the setting's `tiers` (the `mapping` fixture's regions).
 
 **Rare is not absent: a rare cell is dealt, with nothing written for it**

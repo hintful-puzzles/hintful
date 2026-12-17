@@ -919,7 +919,7 @@ claim**: a control's predicate may be more lenient than the solver's, and
 the rung is what makes the claim true wherever it is made. Exemplar:
 Galaxies' `soleOwner` in its
 [description](../src/games/galaxies/galaxies.description.yaml), which states
-the cell-to-dot drag's own test (`moves.ts`' `legalDotsFor`): by the dots
+the cell-to-dot drag's own test: by the dots
 and the finished galaxies, never the arrows.
 
 ## Give the facts a notation

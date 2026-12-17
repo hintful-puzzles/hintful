@@ -7,10 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 import * as zoning from "../../generated/engine/testing/fixtures/zoning/zoning.compiled.ts";
-import { Dsf } from "../board/dsf.ts";
 import { DESC_OUT_OF_RANGE, validateDesc } from "../contract/desc-error.ts";
 import type { HintStep } from "../contract/game.ts";
-import { encodeRegionWalls } from "../game-id/wall-runs.ts";
+import { encodeWallRuns, gapLetters } from "../game-id/wall-runs.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -102,9 +101,8 @@ describe("the ID", () => {
     // An 8x4 and a 7x5 with no wall inside: one area of 32 squares, whose
     // 32 no cell holds, and one of 35. A 6x5's 30 reads.
     const open = (w: number, h: number) => {
-      const joined = new Dsf(w * h);
-      for (let c = 1; c < w * h; c++) joined.merge(0, c);
-      return `${encodeRegionWalls(joined, w, h)},${"z".repeat(Math.floor((w * h) / 26))}${String.fromCharCode(96 + ((w * h) % 26))}`;
+      const walls = Array<number>((w - 1) * h + w * (h - 1)).fill(0);
+      return `${encodeWallRuns(walls)},${gapLetters(w * h)}`;
     };
     expect(validateDesc(game, params(8, 4), open(8, 4))).toBe(DESC_OUT_OF_RANGE);
     expect(validateDesc(game, params(7, 5), open(7, 5))).toBe(DESC_OUT_OF_RANGE);

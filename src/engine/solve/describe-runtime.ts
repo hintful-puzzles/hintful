@@ -39,8 +39,6 @@ export type {
 } from "./describe-runtime/callouts.ts";
 export {
   freshBinding,
-  setKeptCheck,
-  setStaleCheck,
   staleChecking,
 } from "./describe-runtime/checks.ts";
 export {
@@ -72,7 +70,6 @@ export {
 export {
   cellsValued,
   type EdgeGroups,
-  type EdgeHolds,
   edgeGroups,
   forkKept,
   type GroupChanges,

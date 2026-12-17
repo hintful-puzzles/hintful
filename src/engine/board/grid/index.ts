@@ -31,22 +31,14 @@
  * rebuilds the same grid however the generator draws.
  */
 
-export {
-  Grid,
-  GridDot,
-  GridEdge,
-  GridFace,
-  makeConsistent,
-} from "./grid-core.ts";
+export { Grid, GridDot, GridEdge, GridFace } from "./grid-core.ts";
 export { gridNewDesc, gridValidateDesc } from "./grid-desc.ts";
 export { gridFindIncenter, gridNearestEdge } from "./grid-geometry.ts";
 export {
-  ALL_GRID_TYPES,
   APERIODIC_GRID_TYPES,
   type GridSize,
   type GridType,
   gridNewSquare,
-  PERIODIC_GRID_TYPES,
 } from "./grid-tilings.ts";
 export { GridTrimmedAwayError } from "./grid-trim.ts";
 

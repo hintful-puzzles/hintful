@@ -9,15 +9,14 @@
  * deduction, and what to assume where it stops, are the game's. What is the
  * same in every such game is here:
  *
- * - the four things a search can establish ({@link Answer}), and the loop that
- *   establishes them ({@link searchAnswers});
+ * - the four things a search can establish ({@link Answer}), the loop that
+ *   looks ({@link solvedPositions}) and what two looks say
+ *   ({@link answerUpToTwo});
  * - the answer kept for each board ({@link answerCache}), since Solve and the
  *   mistake check both go by it at either tier;
  * - what Solve says of each ({@link solveFromAnswer});
- * - the tiers, their params field, its codec segment and the difficulty
- *   contract ({@link searchTiers}, {@link searchTierSegment}), and the same
- *   for the two tiers most such games have ({@link searchTierItem},
- *   {@link searchTierContract});
+ * - the tiers, their params field and the difficulty contract
+ *   ({@link searchTiers});
  * - the deal of an Unreasonable board ({@link dealUnreasonable}): the loop,
  *   its bound, and the test that keeps a board.
  *
@@ -28,7 +27,6 @@
 import {
   type DifficultyContract,
   difficultyItem,
-  difficultyTiers,
   SEARCH_TIER,
   type TierField,
 } from "../contract/difficulty.ts";
@@ -36,7 +34,6 @@ import type { ParamConfigItem, SolveResult } from "../contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { MULTIPLE_SOLUTIONS, NO_SOLUTION } from "../contract/solve-failure.ts";
-import { choice, type ParamsSegment } from "../game-id/params-codec.ts";
 
 /** A game's side of {@link SearchTiers.contract}. */
 interface SearchTierGame<Params, State> {
@@ -107,41 +104,6 @@ function searchContract<Params, State>(
   return contract;
 }
 
-/** A board the game's deductions, and its hint, finish. */
-export const DIFF_EASY = 0;
-/** A board with one answer that the deductions do not reach, in a game with
- * two tiers. A game with more reads {@link SearchTiers.unreasonable}. */
-export const DIFF_UNREASONABLE = 1;
-
-/** The Custom dialog's difficulty field for a game's two tiers, `tiers` its
- * compiled module's. `doc` says what each asks of a player in this game. */
-export function searchTierItem<P>(
-  tiers: readonly string[],
-  field: TierField<P>,
-  doc: string,
-): ParamConfigItem<P> {
-  if (tiers.length !== 2)
-    throw new Error(`searchTierItem: ${tiers} is not two tiers; use searchTiers`);
-  return searchTiers(tiers).item(field, doc);
-}
-
-/**
- * The tier in a params string, `d` and the first letter of its name (`de` or
- * `du`, and `dn` in a game with a Normal), written in the full form only. A
- * board's ID leaves it out, since a board is graded as it loads, and a string
- * from before the game had tiers has no `d` and reads as the default, which
- * is to be {@link DIFF_EASY}. The tiers are the ones `config` declares.
- */
-export function searchTierSegment<P>(
-  config: readonly ParamConfigItem<P>[],
-): ParamsSegment<P> {
-  const tiers = difficultyTiers({ paramConfig: config }) ?? [];
-  const letters = tiers.map((name) => name.charAt(0).toLowerCase()).join("");
-  if (new Set(letters).size !== tiers.length)
-    throw new Error(`searchTierSegment: two tiers of ${tiers} share a letter`);
-  return choice(config, "d", "difficulty", letters, { full: true });
-}
-
 /** What a search for a board's answers established: its one answer, a proof
  * that it has several or none, or neither once the budget ran out. */
 export type Answer<Solution> =
@@ -154,7 +116,7 @@ export type Answer<Solution> =
  * finished, or holding something no answer can. */
 export type Deduced = "solved" | "stuck" | "contradiction";
 
-/** A game's side of {@link searchAnswers}. A `Position` is a board with some
+/** A game's side of {@link solvedPositions}. A `Position` is a board with some
  * of it decided, in whatever form the game's deduction works on. */
 export interface AnswerSearch<Position, Solution> {
   /** The board as dealt. */
@@ -185,28 +147,26 @@ export interface AnswerSearch<Position, Solution> {
   budget: number;
 }
 
-/**
- * Count a board's answers up to two, by trial and error over the game's own
- * deduction: where it stops, assume something each way and deduce on. This is
- * the search an Unreasonable board asks of its player, and it is what proves
- * such a board has exactly one answer, which the deduction cannot: stopping
- * short, it has shown neither a second answer nor none.
- */
-export function searchAnswers<Position, Solution>(
-  search: AnswerSearch<Position, Solution>,
+/** What `found`, a search for the first two of a board's answers, established
+ * of it: `null` is a search whose budget ran out. */
+export function answerUpToTwo<Found, Solution>(
+  found: readonly Found[] | null,
+  solution: (found: Found) => Solution,
 ): Answer<Solution> {
-  const found = solvedPositions(search, 2);
   if (found === null) return { kind: "out-of-reach" };
   if (found.length === 0) return { kind: "none" };
   if (found.length > 1) return { kind: "several" };
-  return { kind: "one", solution: search.solution(found[0] as Position) };
+  return { kind: "one", solution: solution(found[0] as Found) };
 }
 
 /**
- * The solved positions the search of {@link searchAnswers} comes to, the first
- * `limit` of them, or null where the budget ran out before it had them. A
- * generator that knows one answer, the one it dealt, asks for two: the other
- * is where its board has to change to have one.
+ * The first `limit` solved positions a search by trial and error over the
+ * game's own deduction comes to, or null where the budget ran out before it had
+ * them: where the deduction stops, assume something each way and deduce on.
+ * Asked for two, it proves a board has exactly one answer, which the deduction
+ * cannot: stopping short, that has shown neither a second answer nor none. A
+ * generator that knows one answer, the one it dealt, asks for two too: the
+ * other is where its board has to change to have one.
  */
 export function solvedPositions<Position, Solution>(
   search: AnswerSearch<Position, Solution>,
@@ -337,17 +297,6 @@ export function solveFromAnswer<Solution, Move>(
     case "out-of-reach":
       return { ok: false, error: PUZZLE_NOT_REASONABLE };
   }
-}
-
-/** The two tiers' contract ({@link SearchTiers.contract}): solved at
- * {@link DIFF_EASY} where `deductionFinishes` says so, and at
- * {@link DIFF_UNREASONABLE} where the search says one answer. */
-export function searchTierContract<Params, State>(game: {
-  newState(p: Params, desc: string): State;
-  deductionFinishes(state: State): boolean;
-  answerOf(state: State): Answer<unknown>;
-}): DifficultyContract<Params> {
-  return searchContract(game, DIFF_UNREASONABLE);
 }
 
 const searchTierContracts = new WeakSet<object>();

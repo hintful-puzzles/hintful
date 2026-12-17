@@ -6149,10 +6149,10 @@ export const MODULES = [
     module: "src/engine/contract/hint-words.ts",
     cases: [
       {
-        within: "joinNums",
+        within: "joinWith",
         why: "a two-value list narrates as “1, 2” with no “and”",
-        find: "  if (ns.length === 2) return `${ns[0]} and ${ns[1]}`;",
-        replace: "  if (ns.length === 2) return `${ns[0]}, ${ns[1]}`;",
+        find: "  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;",
+        replace: "  if (parts.length === 2) return `${parts[0]}, ${parts[1]}`;",
       },
     ],
   },

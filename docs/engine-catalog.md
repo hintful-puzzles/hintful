@@ -547,8 +547,8 @@ the methods' comments name the upstream calls they replace. Exemplar:
   cannot affect the result, as in a flood fill. Check before reproducing it.
 - **Profile a key encoding before keeping it.** A string key built per
   candidate can dominate generation; a hash bucketed to an exact comparison
-  keeps the semantics (`isKept` in
-  [`journey-search.ts`](../src/engine/position/journey-search.ts)).
+  keeps the semantics
+  ([`journey-search.ts`](../src/engine/position/journey-search.ts)).
 
 ### `shuffle.ts` — Fisher–Yates
 
@@ -641,7 +641,7 @@ test the named button from `pointer.ts`.
 Build `Game.requestKeys` from these and do not spell digit codes in a game;
 `decimal.test.ts` allows one statement of them in the tree, and it is here.
 
-- `digitKeys(n)` and `clearKey`.
+- `digitKeyCode(value)`, the code a value's key sends, and `clearKey`.
 - `letterKeyboard()`: the alphabet in QWERTY rows (`KeyLabel.row`), for a
   game that types words.
 - **`pencilModeKey`** is the Marks key the midend appends
@@ -755,7 +755,7 @@ advance on a non-digit, which is how a caller tells "no number here" from
 segment list, so the two cannot drift. A segment names a `paramConfig`
 field by its `kw` and reuses that item's accessors. A choices field written
 as its stored number goes through `num` with an `IntAccess` pair; one
-written as a letter per choice is `letters`. Segments a player may have
+written as a tag and a letter per choice is `choice`. Segments a player may have
 typed in any order are its third argument, read so and written in theirs.
 Exemplar: `src/skeleton/grid/state.ts`.
 
@@ -1289,7 +1289,7 @@ own `Move`. Exemplar: `fill/numbers.ts`, for every born game.
   is called is [`mechanics.md`](./mechanics.md) § "Pencil marks: the full
   note-taking UX", and `select-or-drag.test.ts` drives every member's press
   and release.
-- **The picture**: `drawCellBackground`, `cellHighlight`, `highlightFill`
+- **The picture**: `drawCellBackground`, `highlightFill`
   and `highlightWash` ([`rendering.md`](./rendering.md) § "The note-taking
   cell's picture").
 - **The notes' layout**: `noteGrid`
@@ -1633,9 +1633,7 @@ its rule and the module walks. `mergeToCount` joins neighboring regions,
 wherever the rule allows, toward a number of regions and returns `null` where the rule cannot be met, `growFromSeeds`
 grows a region round each cell it is given (`scatterSeeds` draws them), and
 `growToSize` grows one region at a time to a size the game draws.
-`regionNumbers` reads any division as a number for each cell, and
-`regionForest` turns those numbers back into the `Dsf` a desc is written
-from. Which walk
+`regionNumbers` reads any division as a number for each cell. Which walk
 suits which rule is
 [`solver-and-generator.md`](./solver-and-generator.md) § "A division into
 regions is the engine's". The order of `growFromSeeds` deals Map's boards,
@@ -1726,9 +1724,9 @@ game's deal on a tiling (`fill/deal/patches.ts`).
 Reach for it when a board is made of words: `drawAnswer` deals a common
 word of a length, `isGuess` says whether a word the player typed is one,
 `isCommon` whether a word a board shows counts (no rare, rude or
-abbreviated word, so a hint never names one), and `isAnswer` whether a game
-may deal it; `answerWords` and `guessWords` list a length's words, for a
-hint that counts them. `commonSpan` and `narrowCommon` walk a length's
+abbreviated word, so a hint never names one); `answerWords` and `guessWords`
+list the words of a length a game may deal and may accept, for a hint that
+counts them. `commonSpan` and `narrowCommon` walk a length's
 common words a letter at a time, so a search over paths of letters drops a
 path once no word begins with it: `trails.ts`'s `trailsOf` finds every trail
 of a grid's letters that spells a word of a listed length, and a born game
@@ -1918,21 +1916,17 @@ it stops, the search's budget and what a deal draws and strips stay the
 game's. Exemplar: `engine/fill/search.ts`, the search tier of every fill
 game born from its description.
 
-- `searchAnswers({ start, deduce, assume, solution, budget })` counts a
-  board's answers to two over the game's own deduction and returns an
-  `Answer`: one, several, none, or out of reach.
-- `solvedPositions(search, limit)` hands the answers to a generator that
-  mends a board with a second one.
-- `answerCache()`, `solveFromAnswer(answer, move)` (Solve) and
-  `searchTierContract({ newState, deductionFinishes, answerOf })` (the
-  `difficulty` contract).
-- `DIFF_EASY`, `DIFF_UNREASONABLE`, `searchTierItem(<game>.tiers, …)` and
-  `searchTierSegment`: the tiers, their Custom field and their params
-  segment. The names are the description's, Unreasonable last.
+- `solvedPositions(search, limit)` searches over the game's own deduction for
+  a board's answers, and `answerUpToTwo` makes an `Answer` of the first two:
+  one, several, none, or out of reach. A generator that mends a board with a
+  second answer takes the positions themselves.
+- `answerCache()` and `solveFromAnswer(answer, move)` (Solve).
+- `searchTiers(<game>.tiers)`: the tiers, Unreasonable last, their Custom
+  field (`item`) and their `difficulty` contract (`contract`).
 - **Write no retry loop for the tier.** `dealUnreasonable({ label, draw,
   strip?, deduced, answer })` owns the loop, its bound and the test that
   keeps a board, within `DEALING_BUDGET`. `difficulty-contract.test.ts`
-  holds every game with a `searchTierContract` to it.
+  holds every game with a `searchTiers` contract to it.
 
 ### `fact-graph.ts` — what a fact rests on
 
@@ -2022,8 +2016,7 @@ already say").
 ### `described-hint.ts` — what a hint reads off a firing
 
 A game's own hint over its ladder's firings reads them here: `spokenOf`
-what a firing says, `techniqueOf` its technique, `filledBy` the cells it
-fills and `premiseOf` what its premise reads; `SuppliedHooks` types the
+what a firing says, `techniqueOf` its technique and `premiseOf` what its premise reads; `SuppliedHooks` types the
 hooks a game writes for what its techniques declare `supplied`, and
 `DEFAULT_PLAN` is the plan length unless a game sets its own. The `says`
 block is in [`descriptions.md`](./descriptions.md).
@@ -2241,7 +2234,7 @@ player's preferences, aimed at the move's facts. See
 ### `latin-hint.ts` — regions and the reasons of a single
 
 Reach for it when a game's hint narrates a single. `CellRegion` is a
-region a value may not repeat in, `rowColRegions` a Latin square's two,
+region a value may not repeat in, `RowColRegion` one of a Latin square's two,
 and `SingleWhy` the kind of single the walk read off the notes (naked,
 hidden in a region, or a note-less cell whose regions hold every other
 value), which `singleReasonOf` names for a row/column game. The sentences
@@ -2298,7 +2291,7 @@ its description's. Nothing here decides which sentence fires. See
 - `populateText`, `cleanObviousText`, the `Premise` a strike's words are,
   the `Conclusions` the walk ends it with (`candidateConclusions`) and the
   `LatinVocab` a value is spoken in.
-- The list joiners `joinNums` and `joinWith`.
+- The list joiner `joinWith`.
 
 ### `slide-planner.ts` — sliding-permutation search
 

@@ -5,13 +5,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-  ALL_GRID_TYPES,
-  type Grid,
-  type GridDot,
-  type GridEdge,
-  type GridFace,
-} from "../board/grid/index.ts";
+import { ALL_GRID_TYPES } from "../board/grid/grid-tilings.ts";
+import type { Grid, GridDot, GridEdge, GridFace } from "../board/grid/index.ts";
 import { drawPatch } from "../generate/patch.ts";
 import {
   type DotCursor,

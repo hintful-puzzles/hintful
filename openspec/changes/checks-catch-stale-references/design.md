@@ -45,9 +45,15 @@ It keys on shape (camelCase in backticks), so it misses `PascalCase` types and
   - A rule names its current home. For example, `forcingPass` was an exemplar
     of a Search: the sentence names the capability that now carries Undead's
     search, found with `git log -S forcingPass` and the commit that removed it.
-- **Test-only exports.** An importer is a test when its path matches `*.test.ts`,
-  `*.guard.test.ts` or `vitest*.config.*`.
-  - An export whose only importers are tests is reported, unless it is in
+- **Test-only exports.** An importer is a test when it is a `*.test.ts` file, a
+  file under `testing/` or `test-setup/`, or `vitest.config.ts`.
+  - An export whose only importers are tests **and which its own file does not
+    read** is reported. Measured 2026-12-17: 273 exports had only test
+    importers, and 207 of them are read by their own file, so they are live
+    code exported for a unit test. A ledger of those would be a skip list, and
+    the 66 others are the question this change asks. The skeleton is not
+    judged: it is a template, and only its test runs it.
+  - It is reported unless it is in
     `KEPT_FOR_TESTS` with a reason.
   - "This lets a test reach an internal" is a valid reason only where no
     public behavior could be asserted instead.

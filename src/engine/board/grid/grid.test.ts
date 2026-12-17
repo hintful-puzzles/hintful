@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { randomNew } from "../../random/index.ts";
+import { PERIODIC_GRID_TYPES } from "./grid-tilings.ts";
 import {
   APERIODIC_GRID_TYPES,
   type Grid,
@@ -16,7 +17,6 @@ import {
   gridNewDesc,
   gridNewSquare,
   gridValidateDesc,
-  PERIODIC_GRID_TYPES,
 } from "./index.ts";
 
 describe("gridNewSquare", () => {

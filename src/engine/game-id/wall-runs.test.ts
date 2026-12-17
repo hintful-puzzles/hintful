@@ -10,7 +10,6 @@ import {
 import { randomNew, randomUpto } from "../random/index.ts";
 import { readDesc } from "./desc-reader.ts";
 import {
-  encodeRegionWalls,
   encodeWallRuns,
   gapLetters,
   readRegionWalls,
@@ -79,7 +78,7 @@ describe("wall runs", () => {
     expect(decode("c1", 3)).toEqual({ ok: false, error: DESC_TOO_LONG });
   });
 
-  it("round-trips a region layout through the border list", () => {
+  it("reads a region layout off the border list", () => {
     // 3×2: the left column one region, the rest another.
     const w = 3;
     const h = 2;
@@ -88,10 +87,8 @@ describe("wall runs", () => {
     regions.merge(1, 2);
     regions.merge(4, 5);
     regions.merge(1, 4);
-    const desc = encodeRegionWalls(regions, w, h);
     // Borders: row 0 (wall, gap), row 1 (wall, gap), then down (gap, gap, gap).
-    expect(desc).toBe("1ad");
-    const back = readDesc(desc, (r) => {
+    const back = readDesc("1ad", (r) => {
       const out = new Dsf(w * h);
       readRegionWalls(r, out, w, h);
       r.end();

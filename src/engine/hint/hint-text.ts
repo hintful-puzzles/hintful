@@ -19,7 +19,6 @@ import type { ColorWord } from "../color/color-word.ts";
 import {
   CELL,
   indefinite,
-  joinNums,
   joinWith,
   joinWords,
   mapWord,
@@ -43,7 +42,7 @@ import { lineUnit } from "./step-voice.ts";
 
 // --- lists and articles ------------------------------------------------------
 
-export { indefinite, joinNums };
+export { indefinite };
 
 /** Each value once, in order. */
 const distinct = (ns: number[]): number[] => [...new Set(ns)].sort((a, b) => a - b);

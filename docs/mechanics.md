@@ -609,8 +609,7 @@ move. Keep it pure: a save replays the move log through it (never through
 from the state it returns.
 
 - **A move that would have to draw at random carries what it drew.**
-  Exemplar: the `begin` arm of `MinesMove` ("A board decided at first
-  click").
+  Exemplar: § "A board decided at first click".
 - **Where an edit can force further placements, run the follow-up to a
   fixpoint**, then the completion check. A single pass misses what its own
   placements force. Exemplar:
@@ -934,7 +933,7 @@ does".
   for the press (`engine-notes`, "The Mark-all press is the engine's, from
   the game's hook").
 - **A candidate-elimination game builds that move with
-  `adaptiveMarkAllMove`**
+  `adaptiveMarkAll`**
   ([`engine/hint/candidate-hint.ts`](../src/engine/hint/candidate-hint.ts)), which
   fills, or on a fully noted board strikes the obvious candidates, and is
   `null` when there is nothing to do (`engine-notes`, "Mark-all is adaptive
@@ -987,7 +986,7 @@ does".
   `TapTarget.onSelection` yourself; where it is, leave it out. Exemplars:
   `git grep -l tapNoteTakingCell src/games`.
 - **Do not draw the highlight by hand.** Paint the cell's background through
-  `drawCellBackground` and pack `cellHighlight` into the tile key
+  `drawCellBackground` and pack its `CellHighlight` into the tile key
   ([`rendering.md`](./rendering.md) § "The note-taking cell's picture"). A
   member that does not fails `note-taking-cell-render.test.ts`.
 - **Do not list the Marks key**; the midend appends it
@@ -1058,8 +1057,7 @@ no code for it.
   its working row and leaves nothing selected, and the panel refetches after
   a selection to show what the game kept. Where the item is one a click on
   the board would play, return the move: Crossing writes a fitting number in
-  through the same `takeNumber` its list click calls, and the midend plays
-  it as the player's own.
+  as a click on its list does, and the midend plays it as the player's own.
 - **Having `reference` is having the control.** The panel is the generic
   [`components/reference-panel.ts`](../src/components/reference-panel.ts),
   beside the board in a landscape window and under it in a tall one

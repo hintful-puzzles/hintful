@@ -19,8 +19,6 @@
  * landscape and want different defaults, so two orientations are not enough. */
 export type WindowShape = "tall" | "wide" | "short";
 
-export const WINDOW_SHAPES: readonly WindowShape[] = ["tall", "wide", "short"];
-
 /** The height, in rem, below which a landscape window is `short`. In rem
  * because the root font size grows on a touch device, and the chrome with it. */
 const SHORT_BELOW_REM = 34;

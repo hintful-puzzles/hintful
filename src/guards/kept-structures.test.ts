@@ -7,7 +7,7 @@
  */
 import { expect, it } from "vitest";
 import { difficultyTiers } from "../engine/contract/difficulty.ts";
-import { setKeptCheck } from "../engine/solve/describe-runtime.ts";
+import { setKeptCheck } from "../engine/solve/describe-runtime/checks.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import {
   type AnyGame,

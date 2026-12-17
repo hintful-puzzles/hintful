@@ -14,12 +14,6 @@
 import { difficultyChoiceItem, withTier } from "../contract/difficulty.ts";
 import type { ParamConfigItem, PresetBoards, PresetMenu } from "../contract/game.ts";
 
-/** The most lines one section of a menu holds. */
-export const MENU_SECTION_LINES = 12;
-
-/** The most lines a whole menu holds, however many sections it has. */
-export const MENU_LINES = 18;
-
 /**
  * The menu of `menu.boards`, each at every tier of the game's difficulty item
  * (or as it stands, in a game without tiers), followed by `menu.variants` and

@@ -62,23 +62,7 @@ export function hasPencilArray(state: unknown): boolean {
   return !!pencil && typeof pencil.length === "number";
 }
 
-/**
- * The common digit keypad: buttons `'1'..'9'` then `'a','b',…` once the
- * count exceeds nine, followed by the clear key. Mirrors upstream's
- * `i < 9 ? '1' + i : 'a' + i - 9` used by Filling, Keen, Solo and Towers
- * (Unequal diverges for order ≥ 10 and builds its own).
- */
-export function digitKeys(n: number): KeyLabel[] {
-  const keys: KeyLabel[] = [];
-  for (let v = 1; v <= n; v++) {
-    const button = digitKeyCode(v);
-    keys.push({ button, label: String.fromCharCode(button) });
-  }
-  keys.push(clearKey);
-  return keys;
-}
-
-/** The {@link digitKeys} key that types value `v` (1-based). */
+/** The key that types value `v` (1-based): `'1'..'9'`, then `'a','b',…`. */
 export function digitKeyCode(v: number): number {
   return v <= 9 ? "1".charCodeAt(0) + (v - 1) : "a".charCodeAt(0) + (v - 10);
 }
@@ -86,7 +70,7 @@ export function digitKeyCode(v: number): number {
 /**
  * A keypad for typing a number of any length: `1`–`9`, then `0`, then the
  * clear key, which rubs out the last digit typed. For a game whose entries are
- * numbers past nine (Ascent), where {@link digitKeys} offers one key per value.
+ * numbers past nine (Ascent), where one key per value would not do.
  */
 export function numberKeys(): KeyLabel[] {
   const keys: KeyLabel[] = [];

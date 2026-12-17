@@ -18,17 +18,6 @@ export const SYMM_REF2 = 1;
 export const SYMM_ROT2 = 2;
 export const SYMM_REF4 = 3;
 export const SYMM_ROT4 = 4;
-export const SYMM_MAX = 5;
-
-/** The Custom-dialog labels, in `SYMM_*` order (upstream `game_configure`'s
- * ":None:2-way mirror:2-way rotational:4-way mirror:4-way rotational"). */
-export const SYMMETRY_CHOICES = [
-  "None",
-  "2-way mirror",
-  "2-way rotational",
-  "4-way mirror",
-  "4-way rotational",
-];
 
 const MAX_BLACK_PICKS = 1_000_000;
 

@@ -4,7 +4,6 @@ import { dimensionParamConfig, UnreadableParams } from "./params.ts";
 import {
   choice,
   dims,
-  letters,
   num,
   type ParamsSegment,
   paramsCodec,
@@ -87,29 +86,6 @@ describe("num with no tag", () => {
   it("is absent where no digit begins the string", () => {
     expect(codec.decodeParams("i20")).toMatchObject({ w: 5, islands: 20 });
     expect(codec.decodeParams("")).toMatchObject({ w: 5, islands: 30 });
-  });
-});
-
-describe("letters", () => {
-  it("writes one bare letter per choice, and nothing for a silent one", () => {
-    const codec = paramsCodec(defaults, [
-      dims(config),
-      letters(config, "mode", ["", "T", "W"]),
-    ]);
-    expect(codec.encodeParams({ ...defaults(), mode: 0 }, true)).toBe("5x5");
-    expect(codec.encodeParams({ ...defaults(), mode: 2 }, true)).toBe("5x5W");
-    expect(codec.decodeParams("5x5T").mode).toBe(1);
-    // Absent reads as the silent choice, not the default (which is Tall).
-    expect(codec.decodeParams("5x5").mode).toBe(0);
-  });
-
-  it("leaves the default when no choice is silent and none is written", () => {
-    const codec = paramsCodec(defaults, [
-      dims(config),
-      letters(config, "mode", ["P", "T", "W"]),
-    ]);
-    expect(codec.decodeParams("5x5").mode).toBe(1);
-    expect(codec.decodeParams("5x5P").mode).toBe(0);
   });
 });
 

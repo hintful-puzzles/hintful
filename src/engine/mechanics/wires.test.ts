@@ -19,6 +19,7 @@ import {
   descValue,
   descVerdict,
 } from "../contract/desc-error.ts";
+import { readDesc } from "../game-id/desc-reader.ts";
 import { randomNew } from "../random/index.ts";
 import {
   addBorderBarriers,
@@ -26,11 +27,19 @@ import {
   encodeWireDesc,
   growSpanningTree,
   offset,
-  parseWireDesc,
+  readWires,
   wireDistance,
   type Xyd,
   xydCmp,
 } from "./wires.ts";
+
+/** A desc that is a wire grid and nothing else. */
+const parseWires = (w: number, h: number, wrapping: boolean, desc: string) =>
+  readDesc(desc, (r) => {
+    const read = readWires(r, w, h, wrapping);
+    r.end();
+    return read;
+  });
 
 describe("offset", () => {
   it("steps one tile in the given direction", () => {
@@ -83,7 +92,7 @@ describe("xydCmp", () => {
 
 describe("the description codec", () => {
   const verdict = (w: number, h: number, wrapping: boolean, desc: string) =>
-    descVerdict(parseWireDesc(w, h, wrapping, desc));
+    descVerdict(parseWires(w, h, wrapping, desc));
 
   it("accepts a well-formed desc and names each way it can be malformed", () => {
     expect(verdict(2, 2, false, "1234")).toBeNull();
@@ -108,13 +117,13 @@ describe("the description codec", () => {
   });
 
   it("reads tiles row-major as hex", () => {
-    const { tiles } = descValue(parseWireDesc(3, 2, false, "12345a"));
+    const { tiles } = descValue(parseWires(3, 2, false, "12345a"));
     expect([...tiles]).toEqual([1, 2, 3, 4, 5, 10]);
   });
 
   it("records a barrier on both sides of the wall it names", () => {
     // `v` is a wall to the right of its tile, `h` a wall below it.
-    const { barriers } = descValue(parseWireDesc(2, 2, false, "1v234"));
+    const { barriers } = descValue(parseWires(2, 2, false, "1v234"));
     expect(barriers[0] & R).toBeTruthy();
     expect(barriers[1] & L).toBeTruthy(); // its neighbor sees the same wall
     expect(barriers[0] & D).toBeFalsy();
@@ -132,7 +141,7 @@ describe("the description codec", () => {
     barriers[1 * w + 1] |= U;
 
     const desc = encodeWireDesc(tiles, barriers, w, h, false);
-    const back = descValue(parseWireDesc(w, h, false, desc));
+    const back = descValue(parseWires(w, h, false, desc));
     expect([...back.tiles]).toEqual([...tiles]);
     expect([...back.barriers]).toEqual([...barriers]);
   });

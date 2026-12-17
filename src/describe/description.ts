@@ -424,8 +424,6 @@ export const OPEN_DOMAIN = "integers";
 
 export type AssignJson = Schema.Assignments[number];
 
-export type MoveJson = NonNullable<Game["moves"]>[string];
-
 /** A planning game's description: a position, the moves that change it, the
  * finish, a lost position, and what proves a position can no longer finish. */
 export type PlanningJson = Stated<

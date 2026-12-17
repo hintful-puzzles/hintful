@@ -155,10 +155,7 @@ describe("the model", () => {
       // @ts-expect-error The left button places; a ruling-out verb is the right's.
       primary: dot,
     };
-    expect([isRulingOut(ruling.secondary), isRulingOut(verbs.secondary)]).toEqual([
-      true,
-      false,
-    ]);
+    expect(ruling.secondary).toBe(dot);
     expect(reversed.primary).toBe(dot);
   });
 

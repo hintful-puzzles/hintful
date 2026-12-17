@@ -818,11 +818,6 @@ export function derived(ref: Narration, facts: Derived = "fact"): Narration {
   return Narration.derived(ref, facts);
 }
 
-/** "it" or "them", agreeing with how many units `elements` are. */
-export function pronoun<E>(kind: MarkKind<E>, elements: readonly E[]): string {
-  return unitCount(kind, elements) > 1 ? "them" : "it";
-}
-
 /**
  * The marks a step's words name, as its renderer reads them. A bound game's
  * `redraw` takes every hint mark from here and from nowhere else, so a mark is
@@ -918,15 +913,8 @@ export function markKeys(refs: readonly MarkRef[]): Set<string> {
   return out;
 }
 
-/** Join a value list for narration: `[3]`→"3", `[1,2]`→"1 and 2",
- * `[1,2,3]`→"1, 2 and 3". */
-export function joinNums(ns: number[]): string {
-  if (ns.length <= 1) return `${ns[0] ?? ""}`;
-  if (ns.length === 2) return `${ns[0]} and ${ns[1]}`;
-  return `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`;
-}
-
-/** {@link joinNums} over already-rendered values: `["A","B"]` → "A and B". */
+/** Join a list for narration: `["A"]`→"A", `["A","B"]`→"A and B",
+ * `["A","B","C"]`→"A, B and C". */
 export function joinWith(parts: string[]): string {
   if (parts.length <= 1) return parts[0] ?? "";
   if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;

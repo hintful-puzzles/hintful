@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { randomNew, randomUpto } from "../random/index.ts";
 import { CellMarks } from "./cell-marks.ts";
+import type { EdgeHolds } from "./describe-runtime/kept.ts";
 import {
   chain,
   chainEnd,
@@ -12,7 +13,6 @@ import {
   cutEdges,
   cuts,
   describedSpace,
-  type EdgeHolds,
   EdgeRelation,
   type GridSpace,
   keptEdgeGroups,

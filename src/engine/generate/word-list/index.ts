@@ -44,11 +44,6 @@ export function isCommon(word: string): boolean {
   return listed(COMMON, word);
 }
 
-/** Whether `word`, in lowercase letters, is one a game may deal. */
-export function isAnswer(word: string): boolean {
-  return listed(ANSWERS, word);
-}
-
 /** How many answers there are of `length` letters. */
 export function answerCount(length: number): number {
   return (ANSWERS[length] ?? "").length / length;

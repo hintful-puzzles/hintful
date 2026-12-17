@@ -363,7 +363,7 @@ description author acts on:
   reached: Rome's arrows followed from a square, Signpost's links. It is a
   set in reading order, not the walk's, since that is the order the checker
   gives it, so a sentence that names the walk computes it in the game's
-  reason (Rome's `arrowPath`). Read on the marks under no supposition,
+  reason. Read on the marks under no supposition,
   `|chain(c)|` and `x in chain(c)` are lookups in the chains the marks keep
   while their values stand (`chainsOf`), every cell's at once; read
   otherwise, the walk is made. A chain counts as a loop for keeping a
@@ -890,7 +890,7 @@ out).
 
 **A game's `tiers` are the names its menu shows**, and the only place it
 writes them: its difficulty field takes the compiled module's `tiers`
-(`searchTiers` or `searchTierItem` where its top tier is the search's),
+(through `searchTiers` where its top tier is the search's),
 so a search tier is listed, Unreasonable last, though no technique runs
 at it. Name them from the collection's scale by position
 ([`mechanics.md`](./mechanics.md) § "Difficulty is a declared contract").
@@ -2019,10 +2019,7 @@ term, which the game reads off its geometry. **What a step shows is said
 too**: the squares it reasons from are its `outline` (the walk reads them),
 the sides a set-of-edges term (Tracks' `sides`, `set(edge(c, y) over y in
 adj4(c) where shut(c, y))`), and the game only places them. A side on the
-board's rim is no edge, so that is the game's geometry. Magnets is the
-exception: a count step's sentence reads each square's reason (`whyNot`)
-again on the board each of its legs leaves, and a term is read once, at the
-firing. **The squares a premise reads
+board's rim is no edge, so that is the game's geometry. **The squares a premise reads
 are `reads`, never a hook**, however far they lie from the binding (Pearl's
 square past the next, `set(other(x, j) over x in edges(j) where ...)`, and the
 piece of line a way would close, `through(...)`). Write a predicate only

@@ -10,7 +10,12 @@
 import { shuffle } from "../board/shuffle.ts";
 import { SEARCH_TIER } from "../contract/difficulty.ts";
 import type { RandomState } from "../random/index.ts";
-import { type Answer, answerCache, solvedPositions } from "../solve/answer-search.ts";
+import {
+  type Answer,
+  answerCache,
+  answerUpToTwo,
+  solvedPositions,
+} from "../solve/answer-search.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { ClueList, GridSpace, Partition } from "../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
@@ -263,11 +268,7 @@ export function searchBoard<C>(
   board: FillBoard<C>,
   budget: number = SEARCH_BUDGET,
 ): Answer<Int16Array> {
-  const found = searchedPositions(module, board, { budget }, 2);
-  if (found === null) return { kind: "out-of-reach" };
-  if (found.length === 0) return { kind: "none" };
-  if (found.length > 1) return { kind: "several" };
-  return { kind: "one", solution: found[0] };
+  return answerUpToTwo(searchedPositions(module, board, { budget }, 2), (g) => g);
 }
 
 /**

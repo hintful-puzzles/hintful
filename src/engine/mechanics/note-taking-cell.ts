@@ -51,7 +51,6 @@ import {
 } from "../input/pointer.ts";
 import { glyphFont } from "../render/draw.ts";
 import { textBox } from "../render/ring.ts";
-import { WIN_LEAD, WIN_NONE, type WinTone } from "../render/win-wave.ts";
 
 /**
  * The three `Ui` fields the mechanic owns. A game's `Ui` structurally satisfies
@@ -440,21 +439,6 @@ export type CellHighlight =
   | typeof HIGHLIGHT_NOTES
   | typeof HIGHLIGHT_WIN
   | typeof HIGHLIGHT_WIN_LEAD;
-
-/** What the highlight shows on cell `(x, y)` right now. A game that hides it
- * for its own reasons passes `HIGHLIGHT_NONE` instead, and one whose win flash
- * is on the cell passes {@link winHighlight} of what `flash.win` said. */
-export function cellHighlight(ui: NoteTakingUi, x: number, y: number): CellHighlight {
-  if (!highlightIsOn(ui, x, y)) return HIGHLIGHT_NONE;
-  return ui.pencilMode ? HIGHLIGHT_NOTES : HIGHLIGHT_ENTRY;
-}
-
-/** The highlight of a cell the win flash is on, and `null` for one it is not:
- * `winHighlight(flash.win(p)) ?? cellHighlight(ui, x, y)`. */
-export function winHighlight(tone: WinTone): CellHighlight | null {
-  if (tone === WIN_NONE) return null;
-  return tone === WIN_LEAD ? HIGHLIGHT_WIN_LEAD : HIGHLIGHT_WIN;
-}
 
 /** The color a cell's background is filled with: the wash under an entry
  * highlight, a flash color under the win flash, the game's own background

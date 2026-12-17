@@ -14,9 +14,11 @@ import webbingYaml from "../engine/testing/fixtures/webbing/webbing.description.
 import { compilePlanning } from "./compile-position.ts";
 import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
-import type { MoveJson, PlanningJson } from "./description.ts";
+import type { PlanningJson } from "./description.ts";
 import { loadDescriptionFile } from "./load.ts";
 import { bornFiles } from "./sources.ts";
+
+type MoveJson = NonNullable<PlanningJson["moves"]>[string];
 
 /** A one-layer game on any grid, its one move `move`. */
 const game = (

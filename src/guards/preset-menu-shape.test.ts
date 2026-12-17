@@ -9,7 +9,6 @@ import type { Game, ParamConfigItem } from "../engine/contract/game.ts";
 import { isFixedField } from "../engine/game-id/fixed-field.ts";
 import { presetMenu, type TitledPresetMenu } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
-import { MENU_LINES, MENU_SECTION_LINES } from "../engine/game-id/preset-grid.ts";
 import { rulesetField } from "../engine/game-id/ruleset.ts";
 import {
   REGISTERED_GAME_COUNT,
@@ -22,6 +21,11 @@ import {
   takesRectangles,
 } from "../engine/testing/presets.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
+
+/** The most lines one section of a menu holds. */
+const MENU_SECTION_LINES = 12;
+/** The most lines a whole menu holds, however many sections it has. */
+const MENU_LINES = 18;
 
 type AnyGame = Game<unknown, unknown, unknown>;
 type Item = ParamConfigItem<unknown>;

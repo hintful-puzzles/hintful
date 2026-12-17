@@ -722,9 +722,7 @@ for a game whose clues are on rows and columns.
 - **`from` is a filter, and `'*'` means whatever is there.** A filtered drag
   paints only matching squares; clearing widens `from` to `'*'`, so one drag
   flattens a mixed line.
-- **One predicate answers "would this fill change anything?"**
-  (`fillChangesAnything`), and every arm of `interpretMove` asks it. Whether a
-  move is a step of Undo is not the game's to decide
+- **Whether a move is a step of Undo is not the game's to decide**
   ([`mechanics.md`](./mechanics.md) § "interpretMove and UI_UPDATE").
 
 ### A sprite drag
@@ -918,9 +916,9 @@ type. Normative: the on-screen-keys requirements of `engine-input`.
 Exemplar: `engine/fill/numbers.ts`, whose keys take a picture's name for a
 label where its values are drawn as pictures (Undead's).
 
-- **Build digits with `digitKeys(n)`** from
-  [`engine/input/key-labels.ts`](../src/engine/input/key-labels.ts), sizing `n` from the
-  params. The label `"Clear"` is what the panel turns into the clear icon, so
+- **Take a digit key's code from `digitKeyCode`** in
+  [`engine/input/key-labels.ts`](../src/engine/input/key-labels.ts), and size
+  the keys from the params. The label `"Clear"` is what the panel turns into the clear icon, so
   do not reword it.
 - **Do not list the Marks key.** `Midend.requestKeys` appends `pencilModeKey`
   for any game `takesNotes` recognizes, by a `pencil` array on the state or
@@ -954,7 +952,7 @@ label where its values are drawn as pictures (Undead's).
   returned button over a real board and fails on one `interpretMove` never
   consumes.
 - **Pin the returned `KeyLabel[]` in the game's test file**, tier 1, for
-  representative params: the `digitKeys` rollover and any quirk.
+  representative params: the rollover past 9 and any quirk.
 - **Write nothing to keep focus on the board.** The panel prevents the
   `mousedown` default (`keepFocusOnTheBoard` in
   [`components/keys.ts`](../src/puzzle/components/keys.ts)). How a change

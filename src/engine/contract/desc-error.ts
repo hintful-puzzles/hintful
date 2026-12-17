@@ -59,12 +59,6 @@ export const DESC_SELF_JOIN = descError(
   "This game ID has a line that joins a point to itself.",
 );
 
-/** A value that must appear exactly twice, the two ends of something, does
- * not: a number of Path given on one square, or on three. */
-export const DESC_UNPAIRED = descError(
-  "This game ID gives a number that is not on exactly two squares.",
-);
-
 /** Clues that are each readable but cannot all hold at once, such as a pair of
  * cells marked both greater and less. */
 export const DESC_CONTRADICTORY = descError(

@@ -86,29 +86,6 @@ export function readWallRuns(r: DescReader, count: number): Uint8Array {
   return walls;
 }
 
-/** The borders of a `w × h` grid in list order, `1` where `regions` puts the
- * two cells in different regions. */
-function regionWalls(regions: Dsf, w: number, h: number): Uint8Array {
-  const walls = new Uint8Array((w - 1) * h + w * (h - 1));
-  let n = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w - 1; x++) {
-      walls[n++] = regions.equivalent(y * w + x, y * w + x + 1) ? 0 : 1;
-    }
-  }
-  for (let y = 0; y < h - 1; y++) {
-    for (let x = 0; x < w; x++) {
-      walls[n++] = regions.equivalent(y * w + x, (y + 1) * w + x) ? 0 : 1;
-    }
-  }
-  return walls;
-}
-
-/** Encode the region layout of a `w × h` grid. */
-export function encodeRegionWalls(regions: Dsf, w: number, h: number): string {
-  return encodeWallRuns(regionWalls(regions, w, h));
-}
-
 /**
  * Read a region layout into `regions`, a fresh forest over the `w × h` cells.
  *

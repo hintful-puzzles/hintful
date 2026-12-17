@@ -3,6 +3,7 @@ import type { HintStep } from "../contract/game.ts";
 import { CELL, mark, Narration, phrase, unshaped } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import type { DupReason } from "../solve/cell-marks.ts";
+import { rowColRegions } from "../testing/row-col-regions.ts";
 import type { CandidateHighlights } from "./candidate-hint.ts";
 import {
   type CandidatePlan,
@@ -11,12 +12,7 @@ import {
   runCandidatePlan,
 } from "./candidate-plan.ts";
 import { type Conclusions, narrateLatinReason } from "./hint-text.ts";
-import {
-  type RowColRegion,
-  rowColRegions,
-  type SingleReason,
-  singleReasonOf,
-} from "./latin-hint.ts";
+import { type RowColRegion, type SingleReason, singleReasonOf } from "./latin-hint.ts";
 
 type Reason = { kind: string; near?: Point } | DupReason;
 type Move = { type: string; [k: string]: unknown };

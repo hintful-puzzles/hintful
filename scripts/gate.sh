@@ -403,6 +403,9 @@ step node scripts/checks/change-citations.mjs
 # stood dead after the fill games' flips. Here for the same reasons. ~0s.
 step node scripts/checks/guide-paths.mjs
 
+# And a name a guide cites in backticks still occurs in the code. ~0.4s.
+step node scripts/checks/guide-names.mjs
+
 # --- 1b-iii-a. The brief every session loads stays short. ~0s. ---
 #
 # `AGENTS.md` is read into every session, and a long one is followed less well

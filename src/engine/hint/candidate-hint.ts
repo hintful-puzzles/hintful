@@ -264,27 +264,16 @@ export function candidateHint<State, Move, Hint, Rung extends string = string>(
   return { ok: true, steps };
 }
 
-/** A naked single in the working notes: the first empty cell whose pencil set has
- * exactly one candidate. On a mistake-free board that lone candidate is the
- * solution, so placing it is sound — and it is the move a human makes next, so the
- * hint surfaces it ahead of any further elimination (docs/hints-candidates.md § "Solve the way a human does").
+/** Every naked single in the working notes, in grid order: the empty cells
+ * whose pencil set has exactly one candidate, which a frontier picks among. On a
+ * mistake-free board that lone candidate is the solution, so placing it is sound
+ * (docs/hints-candidates.md § "Solve the way a human does").
  * `grid`: 0 = empty, one entry per cell; `pencil`: the note bits `enc` describes;
  * `w` = the row stride, and the highest value unless `enc.values` says otherwise.
  *
  * Every helper in this module that scans the whole board reads its **length** off
  * `grid` rather than squaring `w`: a Latin board is square, but a note-taking board
  * need not be, and a square scan of a wide board reads past its last row. */
-export function nakedSingle(
-  grid: ArrayLike<number>,
-  pencil: ArrayLike<number>,
-  w: number,
-  enc?: NoteEncoding,
-): { x: number; y: number; n: number } | null {
-  return nakedSingles(grid, pencil, w, enc)[0] ?? null;
-}
-
-/** Every naked single on the board, in the scan order {@link nakedSingle} takes
- * the first of — the choices a frontier picks among. */
 export function nakedSingles(
   grid: ArrayLike<number>,
   pencil: ArrayLike<number>,
@@ -363,16 +352,6 @@ function ruledOut(
   return ruled;
 }
 
-/** One firing of the basic-region cleanup: a placed (or given) value `n` at
- * `(px, py)` and every stray pencil copy of it still live across that cell's
- * uniqueness regions. */
-export interface RegionDuplicate {
-  px: number;
-  py: number;
-  n: number;
-  marks: Mark[];
-}
-
 /** A board's values and its notes, row by row, `w` cells to a row. */
 export interface NotedGrid<P extends ArrayLike<number> = ArrayLike<number>> {
   readonly grid: ArrayLike<number>;
@@ -384,7 +363,7 @@ export interface NotedGrid<P extends ArrayLike<number> = ArrayLike<number>> {
  * out: every still-empty cell of `reached` that still notes `n`, de-duplicated
  * (a region-built reach lists a cell once per region it shares, e.g. a row and
  * a diagonal in Solo X). The single source of truth for "what a placement
- * strikes," shared by the placement dup-cull and {@link findRegionDuplicate}.
+ * strikes".
  * `reached` is the cell's {@link Reach} for `n`. The home cell `(x, y)` is never
  * marked. */
 export function regionDuplicateMarks(
@@ -407,33 +386,6 @@ export function regionDuplicateMarks(
     }
   }
   return marks;
-}
-
-/** The next basic-region cleanup: the first filled cell (in grid order) whose value
- * still appears as a live pencil mark in one of its uniqueness regions. Generalizes
- * the per-game `basicLatinStrike` (row+col) / `basicRegionStrike`
- * (row+col+block+diag) to a single scan over `regionsOf` — the basic-region opening
- * a given or auto-pencil-off placement leaves behind (docs/hints-candidates.md § "Persist, populate, and the moves"). Returns
- * one firing (one placed value and every stray copy of it), or `null`.
- * `regionsOf(x, y)` returns the uniqueness regions of the cell at `(x, y)`. */
-export function findRegionDuplicate(
-  grid: ArrayLike<number>,
-  pencil: ArrayLike<number>,
-  w: number,
-  regionsOf: (x: number, y: number) => readonly CellRegion[],
-  enc?: NoteEncoding,
-): RegionDuplicate | null {
-  const reach = regionReach(w, regionsOf);
-  for (let i = 0; i < grid.length; i++) {
-    const v = grid[i];
-    if (v === 0) continue;
-    const px = i % w;
-    const py = (i / w) | 0;
-    const placed = { x: px, y: py, n: v };
-    const marks = regionDuplicateMarks({ grid, pencil, w }, placed, reach(i, v), enc);
-    if (marks.length > 0) return { px, py, n: v, marks };
-  }
-  return null;
 }
 
 /** The whole-board "obvious candidate" strikes for the adaptive mark-all cleanup:

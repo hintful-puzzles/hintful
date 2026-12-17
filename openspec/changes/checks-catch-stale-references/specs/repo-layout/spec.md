@@ -3,7 +3,7 @@
 ### Requirement: A name a guide cites resolves in the tree
 
 A backticked identifier-shaped name in `docs/`, `README.md` or `AGENTS.md`
-SHALL occur in a tracked file outside the archive, the guides and `metrics/`,
+SHALL occur in a tracked file outside `openspec/`, the guides and `metrics/`,
 unless a ledger names it with its reason, and the gate SHALL fail in its fast
 prefix on one that does not. The ledger SHALL equal what does not resolve.
 

@@ -511,11 +511,11 @@ cell washed when typing enters a value, a triangle in its top-left corner
 when typing enters a note. The function's doc says how the triangle is sized
 and why it is background, under any clue or note in its corner.
 
-- **Pack `cellHighlight(ui, x, y)`, three bits, into the tile key**, or the
+- **Pack the cell's `CellHighlight`, three bits, into the tile key**, or the
   old cell never repaints when the highlight leaves.
 - **A game that hides the highlight for its own reasons still makes the
   call**, passing `HIGHLIGHT_NONE`. A cell the win flash is on passes
-  `winHighlight(tone) ?? cellHighlight(ui, x, y)` and the two flash slots.
+  `HIGHLIGHT_WIN` or `HIGHLIGHT_WIN_LEAD` and the two flash slots.
 - **The color is `highlightWash(background)`**, at an index the game names.
   It is not a choice a game makes.
 
@@ -658,7 +658,7 @@ grid while a gesture is live, and paints only what they say:
 - **A reading the player opts into is passed to `liveErrors`, never made
   `rules.grid`**, which the guard holds to the answer: Net's loops through
   unlocked tiles read the tiles as turned, for one rule's marks, where the
-  preference asks for them (`turnedGrid`).
+  preference asks for them.
 - **What the rules do not say is not an error.** A game that flagged more
   (a heuristic, a "largest piece wins") flagged a guess; a game that flagged
   less now shows what its rules already make certain. Where the marks are
@@ -747,7 +747,7 @@ position, and the route is which position it gives"):
 
 | The board holds | Position | Exemplar |
 | --- | --- | --- |
-| a path | the element's step from the start | Tracks (`trackOrder`), Ascent, Signpost |
+| a path | the element's step from the start | Tracks, Ascent, Signpost |
 | a loop | `loopSteps` of its elements in route order | Loopy (`loopOrder`), Pearl |
 | a network fed from a source | breadth-first distance from the source | Net, Netslide, Flood |
 | none of these | `sweepStep(x, y)` of its center: a diagonal, bottom left to top right | Solo |
@@ -879,8 +879,7 @@ its own, from `FIRST_GAME_SLOT` on. A test names a slot, never its number.
 
 - **A role's slot holds the role's color.** A slot named for a role that
   holds another color keeps a slot of its own, named for what it is: a
-  cursor that is a wash is `COL_HIGHLIGHT_WASH`, and a purple cursor
-  `COL_PURPLE_CURSOR`. A second slot that held a role's color is the role,
+  purple cursor is `COL_PURPLE_CURSOR`. A second slot that held a role's color is the role,
   or the role under the game's own name (`COL_MISTAKE = COL_ERROR`).
 - **A board whose slot 0 is not its board** (Untangle's dead space round
   the play area) keeps slot 0 for what the midend lays, gives the board a

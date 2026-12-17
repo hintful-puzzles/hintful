@@ -2,13 +2,10 @@
 
 ### Requirement: Nothing exports a symbol no other file imports
 
-The repository SHALL carry a check reporting every export under `src/`,
-`vite-plugins/` and `scripts/` that no other non-test file imports. It SHALL
-run in the gate's fast prefix, with one ledger naming every export kept with
-no importer and another naming every export kept for tests alone, each with
-its reason. Each ledger SHALL be asserted exactly equal to the check's
-findings, so an entry that stops earning its place fails as loudly as a new
-dead export.
+The gate's fast prefix SHALL refuse an export under `src/`, `vite-plugins/` or
+`scripts/` that no other file imports, or that only test files import while its
+own file does not read it. Each of the two SHALL have a ledger of the exports
+kept anyway, with the reason for each, asserted exactly equal to the findings.
 
 #### Scenario: an export loses its last importer
 
@@ -18,6 +15,13 @@ dead export.
 
 #### Scenario: an export is imported only by tests
 
-- **WHEN** an exported engine function's every importer is a `*.test.ts` file
+- **WHEN** an exported engine function's every importer is a test file, and
+  nothing in its own file calls it
 - **THEN** the gate fails, naming the symbol, unless the test ledger keeps it
   with a reason
+
+#### Scenario: a live export is also unit-tested
+
+- **WHEN** an exported function is called by its own file and imported only by
+  its unit test
+- **THEN** the check says nothing of it

@@ -517,7 +517,8 @@ Three habits follow:
   it diverges every desc. Where a writer can emit what its own reader
   mis-parses, the undefined range is free to fix. Validate the fix by
   round-tripping through a decoder written strictly to the reading rules,
-  never encoder against its own decoder. Exemplar: `encodeRegionWalls` in
+  never encoder against its own decoder. Exemplar: `encodeWallRuns` and
+  `readRegionWalls` in
   [`engine/game-id/wall-runs.ts`](../src/engine/game-id/wall-runs.ts).
 
 ### Finding why a deal moved

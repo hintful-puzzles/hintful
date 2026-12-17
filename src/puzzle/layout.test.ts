@@ -22,9 +22,11 @@ import {
   menuFits,
   type Region,
   type ShapeLayout,
-  WINDOW_SHAPES,
+  type WindowShape,
   windowShape,
 } from "./layout.ts";
+
+const WINDOW_SHAPES = Object.keys(DEFAULT_SHAPE_LAYOUT) as WindowShape[];
 
 const SIDES: ControlsSide[] = ["left", "right"];
 const BARS: ShapeLayout["bar"][] = ["bottom", "side"];

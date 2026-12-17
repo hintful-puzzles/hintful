@@ -40,9 +40,10 @@ import {
   insidePolygon,
   type Ring,
 } from "../../testing/polygon-yardstick.ts";
+import { makeConsistent } from "./grid-core.ts";
 import { gridFindIncenter } from "./grid-geometry.ts";
+import { ALL_GRID_TYPES } from "./grid-tilings.ts";
 import {
-  ALL_GRID_TYPES,
   APERIODIC_GRID_TYPES,
   type Grid,
   GridDot,
@@ -50,7 +51,6 @@ import {
   type GridType,
   gridNew,
   gridNewDesc,
-  makeConsistent,
 } from "./index.ts";
 
 /**

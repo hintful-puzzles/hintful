@@ -8,19 +8,14 @@ import { difficultyTiers } from "../contract/difficulty.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import { RetryLimitExceeded, underDealTries } from "../contract/retry-limit.ts";
 import { MULTIPLE_SOLUTIONS, NO_SOLUTION } from "../contract/solve-failure.ts";
-import { paramsCodec } from "../game-id/params-codec.ts";
 import {
   type Answer,
+  type AnswerSearch,
   answerCache,
+  answerUpToTwo,
   DEALING_BUDGET,
-  DIFF_EASY,
-  DIFF_UNREASONABLE,
   dealUnreasonable,
   isSearchTierContract,
-  searchAnswers,
-  searchTierContract,
-  searchTierItem,
-  searchTierSegment,
   searchTiers,
   solvedPositions,
   solveFromAnswer,
@@ -40,7 +35,7 @@ function subsets(
   given: Taken = [],
 ): Answer<number[]> {
   const sum = (taken: Taken) => taken.reduce((s, t, i) => s + (t ? i + 1 : 0), 0);
-  return searchAnswers<Taken, number[]>({
+  const search: AnswerSearch<Taken, number[]> = {
     start: [...given],
     deduce(taken) {
       tried.push([...taken]);
@@ -55,10 +50,11 @@ function subsets(
     ],
     solution: (taken) => taken.flatMap((t, i) => (t ? [i + 1] : [])),
     budget,
-  });
+  };
+  return answerUpToTwo(solvedPositions(search, 2), search.solution);
 }
 
-describe("searchAnswers", () => {
+describe("solvedPositions, and what two of them say", () => {
   it("returns the one answer", () => {
     // Only 1+2+3+4 reaches ten.
     expect(subsets(4, 10)).toEqual({ kind: "one", solution: [1, 2, 3, 4] });
@@ -279,41 +275,24 @@ describe("the two tiers", () => {
   interface P {
     diff: number;
   }
-  const names = ["Easy", "Unreasonable"];
-  const config = [searchTierItem<P>(names, "diff", "What each asks.")];
-  const codec = paramsCodec<P>(
-    () => ({ diff: DIFF_EASY }),
-    [searchTierSegment(config)],
-  );
+  const tiers = searchTiers(["Easy", "Unreasonable"]);
 
   it("are the description's two, Unreasonable last", () => {
-    expect(difficultyTiers({ paramConfig: config })).toEqual(names);
-    expect(names[DIFF_UNREASONABLE]).toBe("Unreasonable");
-    expect(() =>
-      searchTierItem<P>(["Easy", "Normal", "Unreasonable"], "diff", ""),
-    ).toThrow();
-  });
-
-  it("are written in the full params only, and absent reads as Easy", () => {
-    expect(codec.encodeParams({ diff: DIFF_EASY }, true)).toBe("de");
-    expect(codec.encodeParams({ diff: DIFF_UNREASONABLE }, true)).toBe("du");
-    expect(codec.encodeParams({ diff: DIFF_UNREASONABLE }, false)).toBe("");
-    expect(codec.decodeParams("du")).toEqual({ diff: DIFF_UNREASONABLE });
-    expect(codec.decodeParams("")).toEqual({ diff: DIFF_EASY });
+    const config = [tiers.item<P>("diff", "What each asks.")];
+    expect(difficultyTiers({ paramConfig: config })).toEqual(["Easy", "Unreasonable"]);
+    expect(tiers.unreasonable).toBe(1);
   });
 
   it("solve at Easy where deduction finishes, and above it where the search says one", () => {
     /** The contract's verdicts at the two caps for a board whose deduction
      * finishes or not and whose search says `kind`. */
     const verdicts = (finishes: boolean, kind: Answer<null>["kind"]) => {
-      const contract = searchTierContract<P, string>({
+      const contract = tiers.contract<P, string>({
         newState: (_p, desc) => desc,
         deductionFinishes: () => finishes,
         answerOf: () => (kind === "one" ? { kind, solution: null } : { kind }),
       });
-      return [DIFF_EASY, DIFF_UNREASONABLE].map((cap) =>
-        contract.solveAtCap({ diff: DIFF_EASY }, "", cap),
-      );
+      return [0, 1].map((cap) => contract.solveAtCap({ diff: 0 }, "", cap));
     };
     expect(verdicts(true, "one")).toEqual(["solved", "solved"]);
     expect(verdicts(false, "one")).toEqual(["unsolved", "solved"]);
@@ -328,11 +307,6 @@ describe("a game with a second deduction", () => {
     diff: number;
   }
   const tiers = searchTiers(["Easy", "Normal", "Unreasonable"]);
-  const config = [tiers.item<P>("diff", "What each asks.")];
-  const codec = paramsCodec<P>(
-    () => ({ diff: DIFF_EASY }),
-    [searchTierSegment(config)],
-  );
 
   it("has Normal between Easy and Unreasonable", () => {
     expect(tiers.unreasonable).toBe(2);
@@ -341,17 +315,6 @@ describe("a game with a second deduction", () => {
   it("refuses names that do not end in Unreasonable", () => {
     expect(() => searchTiers(["Easy", "Normal"])).toThrow(/Unreasonable/);
     expect(() => searchTiers(["Unreasonable"])).toThrow(/Unreasonable/);
-  });
-
-  it("writes each tier by its first letter, and Unreasonable as it was", () => {
-    expect([0, 1, 2].map((diff) => codec.encodeParams({ diff }, true))).toEqual([
-      "de",
-      "dn",
-      "du",
-    ]);
-    expect(codec.decodeParams("dn")).toEqual({ diff: 1 });
-    expect(codec.decodeParams("du")).toEqual({ diff: tiers.unreasonable });
-    expect(codec.decodeParams("")).toEqual({ diff: DIFF_EASY });
   });
 
   it("solves below Unreasonable at the tier its deduction says, and there by the search", () => {

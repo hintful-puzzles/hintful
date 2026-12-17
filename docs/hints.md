@@ -405,7 +405,7 @@ The deduction knows its targets, so read the digit off the state in `narrate`.
 - **A pronoun may only avoid restating the same value** where the referent is
   obvious ("This 3 … so it must be shaded"). Name the referent mid-sentence
   too where "it" could be read as another square.
-- **Several squares of differing values are listed** (`joinNums`); squares
+- **Several squares of differing values are listed** (`joinWith`); squares
   sharing a value name it once in the plural ("These 3s").
 - **An empty square has no value**: anchor it on a concrete neighbor ("The
   shaded region of N has only this one empty square to grow into").
@@ -605,8 +605,7 @@ at birth. Exemplars: Ascent's and Sokoban's `steps`.
   picks between, never a string it builds.
 - **A step that strikes notes states no move**: given its `strikes`, it
   closes on them in the engine's strike words (`docs/descriptions.md`
-  § "A firing's reason is built from its binding"; Crossing's `noteStrike`,
-  Undead's `sightline`).
+  § "A firing's reason is built from its binding"; Undead's `sightline`).
 - **A refusal is not hint text.** It is a `HintRefusal`, and a game's own dead
   end goes through `markedDeadEnd`, whose test reads the
   call.
@@ -879,7 +878,7 @@ On the candidate walk the game writes no stamp
 
 - **`runCandidatePlan` stamps its own steps**: a placement or a strike takes
   its reason's `kind`, and the setup steps and a placement's cull take the
-  engine's `CANDIDATE_RUNGS`. The game's list is `[...CANDIDATE_RUNGS, …its
+  engine's `NOTES_RUNGS`. The game's list is `[...NOTES_RUNGS, …its
   reasons' kinds]` and its steps carry `PlanRung<Reason>`.
 - **A `placeWords` that narrates another reason than the one it was handed
   returns that `rung` beside the words**, so the id and the sentence agree.
@@ -911,8 +910,7 @@ or a gesture that ends before the step completes throws
   `PENCIL_MODE_BUTTON`, plays the notes, and presses it again if the mode was
   off. A keypad digit follows the tap that selects its cell. The shared
   shapes do this: `verbClicks`, `verbGesture` and `routeGesture` for
-  target-verb games (a border grid names its edge with `borderStepEdge`), and
-  `candidateGesture` for candidate games, given the game's `markAll` move so
+  target-verb games, and `candidateGesture` for candidate games, given the game's `markAll` move so
   that a strike the mark-all control makes whole is one press of it.
 - **A gesture that depends on the `Ui` asks the game.** Rehearse the taps on
   a `structuredClone` of the `Ui` through the game's own `interpretMove`
@@ -1034,7 +1032,7 @@ Rules for any recorder:
 - **A solver that wipes the board cannot be replayed as it is.** Whatever the
   wipe derived from the givens becomes an ordinary narrated firing, and so
   does a placement's side effect, or a later sentence describes a board that
-  is not the player's. Exemplar: Boats' `givenClue` and `neverTouch`. Where
+  is not the player's. Exemplar: `near` and `touch` in Boats' description. Where
   the wipe wraps only a loop, the hint's plan loop replaces it and the hint
   never calls the wrapper.
 - **A Latin candidate cube is a notes representation; record off it**

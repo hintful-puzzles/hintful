@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import * as wording from "../../generated/engine/testing/fixtures/wording/wording.compiled.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
-import { isAnswer } from "../generate/word-list/index.ts";
+import { answerWords } from "../generate/word-list/index.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
@@ -71,7 +71,7 @@ describe("a board whose rows spell words", () => {
       const p = game.decodeParams("5g6");
       const board = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
       const word = Array.from(board.held ?? [], (v) => String.fromCharCode(96 + v));
-      expect(isAnswer(word.join(""))).toBe(true);
+      expect(answerWords(word.length)).toContain(word.join(""));
     }
   });
 

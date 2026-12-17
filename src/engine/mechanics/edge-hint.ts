@@ -184,14 +184,6 @@ function sidesWith(word: number, ...marks: number[]): number {
   return sides;
 }
 
-/** The sides of a square whose word draws the shape there, in either role:
- * where a game leaves out what it would draw on a side the hint takes. */
-export function hintedSides(word: number, shape: EdgeHint["shape"]): number {
-  return shape === "line"
-    ? sidesWith(word, RING_LINE, OUTLINE_LINE)
-    : sidesWith(word, RING_CROSS, OUTLINE_CROSS);
-}
-
 /**
  * Draw one square's share of the edges in its word: its half of each
  * outlined edge in `outlineInk`, and, over them, the whole ring round each

@@ -3,6 +3,7 @@ import type { HintStep } from "../contract/game.ts";
 import { DEDUCTION_EXHAUSTED } from "../contract/hint-refusal.ts";
 import {
   CELL,
+  joinWith,
   mark,
   Narration,
   NOTE,
@@ -13,6 +14,7 @@ import {
 } from "../contract/hint-words.ts";
 import { click, markAllPress, key as press } from "../input/hint-gesture.ts";
 import { PENCIL_MODE_BUTTON } from "../input/pointer.ts";
+import { rowColRegions } from "../testing/row-col-regions.ts";
 import {
   adaptiveMarkAll,
   anyEmptyLacksNotes,
@@ -24,20 +26,18 @@ import {
   candidateHint,
   DEFAULT_CANDIDATE_READING,
   emitObviousCleanStep,
-  findRegionDuplicate,
   impliedNotes,
   keepCandidateHintTrack,
   lazyPopulate,
   type Mark,
-  nakedSingle,
+  nakedSingles,
   obviousCandidateMarks,
   populateStep,
   refreshCandidateHintStep,
   regionDuplicateMarks,
   regionReach,
 } from "./candidate-hint.ts";
-import { cleanObviousText, joinNums, populateText } from "./hint-text.ts";
-import { rowColRegions } from "./latin-hint.ts";
+import { cleanObviousText, populateText } from "./hint-text.ts";
 
 /** Build a working board from a `grid` (0 = empty) and a matching `pencil`
  * candidate-bitmask array. */
@@ -107,26 +107,28 @@ describe("candidateHint (shared hint entry)", () => {
   });
 });
 
-describe("joinNums", () => {
+describe("joinWith", () => {
   it("renders 0, 1, 2 and 3+ value lists", () => {
-    expect(joinNums([])).toBe("");
-    expect(joinNums([3])).toBe("3");
-    expect(joinNums([1, 2])).toBe("1 and 2");
-    expect(joinNums([1, 2, 3])).toBe("1, 2 and 3");
-    expect(joinNums([1, 2, 3, 4])).toBe("1, 2, 3 and 4");
+    expect(joinWith([])).toBe("");
+    expect(joinWith(["3"])).toBe("3");
+    expect(joinWith(["1", "2"])).toBe("1 and 2");
+    expect(joinWith(["1", "2", "3"])).toBe("1, 2 and 3");
+    expect(joinWith(["1", "2", "3", "4"])).toBe("1, 2, 3 and 4");
   });
 });
 
-describe("nakedSingle", () => {
-  it("finds the first empty cell whose notes are a single candidate", () => {
-    // 2×2: cell 0 has {1,2}; cell 1 has only {2}; rest filled.
-    const [grid, pencil] = board([0, 0, 1, 2], [bits(1, 2), bits(2), 0, 0]);
-    expect(nakedSingle(grid, pencil, 2)).toEqual({ x: 1, y: 0, n: 2 });
+describe("nakedSingles", () => {
+  it("finds the empty cells whose notes are a single candidate, in grid order", () => {
+    const [grid, pencil] = board([0, 0, 0, 2], [bits(1, 2), bits(2), bits(1), 0]);
+    expect(nakedSingles(grid, pencil, 2)).toEqual([
+      { x: 1, y: 0, n: 2 },
+      { x: 0, y: 1, n: 1 },
+    ]);
   });
 
-  it("ignores empty cells with no notes and returns null when none is single", () => {
+  it("ignores empty cells with no notes and finds none when none is single", () => {
     const [grid, pencil] = board([0, 0, 0, 0], [bits(1, 2), 0, bits(1, 2), bits(1, 2)]);
-    expect(nakedSingle(grid, pencil, 2)).toBeNull();
+    expect(nakedSingles(grid, pencil, 2)).toEqual([]);
   });
 
   it("ignores a filled cell whose stale notes happen to be a single candidate", () => {
@@ -134,7 +136,7 @@ describe("nakedSingle", () => {
     // lone candidate; announcing it would be a hint telling the player to place
     // a value in a cell that already has one. The genuine single is (1,0).
     const [grid, pencil] = board([1, 0, 2, 2], [bits(1), bits(2), 0, 0]);
-    expect(nakedSingle(grid, pencil, 2)).toEqual({ x: 1, y: 0, n: 2 });
+    expect(nakedSingles(grid, pencil, 2)).toEqual([{ x: 1, y: 0, n: 2 }]);
   });
 
   it("reaches the bottom row of a tall board, in the game's own note encoding", () => {
@@ -142,7 +144,10 @@ describe("nakedSingle", () => {
     // the default `1 << n` nor a value range capped at `w` would find it.
     const pencil = Int32Array.from([0, 0, 0, 0, 0, 0, 1 << 4, 0b11]);
     expect(
-      nakedSingle(TALL.grid, pencil, TALL.w, { bit: (n) => 1 << (n - 1), values: 9 }),
+      nakedSingles(TALL.grid, pencil, TALL.w, {
+        bit: (n) => 1 << (n - 1),
+        values: 9,
+      })[0],
     ).toEqual({ x: 0, y: 3, n: 5 });
   });
 });
@@ -221,29 +226,6 @@ describe("regionDuplicateMarks", () => {
     expect(regionDuplicateMarks({ grid, pencil, w: 2 }, placed, rr(2)(0, 1))).toEqual([
       { x: 1, y: 0, n: 1 },
     ]);
-  });
-});
-
-describe("findRegionDuplicate", () => {
-  it("returns the first filled cell (grid order) with a live region duplicate", () => {
-    // 3×3. Cell (1,0)=v1 has a row/col dup; cell (0,0) is filled but clean.
-    // The scan is grid-order, so it returns the clean cell's *successor* dup —
-    // here only (1,0) fires.
-    const grid = [1, 1, 0, 0, 0, 0, 0, 0, 0];
-    // (0,0)=1: row cell 1 is filled (=1), col cell 3 empty no-note → clean.
-    // (1,0)=1: row cell 0 filled, col cells 4,7; cell 4 notes 1 → dup.
-    const pencil = [0, 0, 0, 0, bits(1), 0, 0, 0, 0];
-    const dup = findRegionDuplicate(grid, pencil, 3, (x, y) => rowColRegions(x, y, 3));
-    expect(dup).toEqual({ px: 1, py: 0, n: 1, marks: [{ x: 1, y: 1, n: 1 }] });
-  });
-
-  it("returns null on a board with no region duplicates", () => {
-    // cell1 and cell2 note nothing that conflicts with the placed 1 / 2.
-    const grid = [1, 0, 0, 2];
-    const pencil = [0, 0, 0, 0];
-    expect(
-      findRegionDuplicate(grid, pencil, 2, (x, y) => rowColRegions(x, y, 2)),
-    ).toBeNull();
   });
 });
 
@@ -562,7 +544,7 @@ describe("refreshCandidateHintStep", () => {
         "ring",
         NOTE,
         marks,
-        (ms) => `we must cross out ${joinNums(ms.map((m) => m.n))}`,
+        (ms) => `we must cross out ${joinWith(ms.map((m) => `${m.n}`))}`,
       ),
     });
     const s: HintStep<CandidateMove, CandidateHighlights> = {
