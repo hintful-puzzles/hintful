@@ -176,7 +176,7 @@ describe("the empty square", () => {
   });
 
   it("offers the symbols, X, O and the clear key", () => {
-    expect(game.requestKeys?.(p).map((k) => k.label)).toEqual([
+    expect(game.input?.requestKeys?.(p).map((k) => k.label)).toEqual([
       "1",
       "2",
       "3",
@@ -568,7 +568,7 @@ describe("values as a ruleset draws them", () => {
     const sight = dealt("5k3S", "keys").b;
     const balls = dealt("5k3B", "keys").b;
     const labels = (id: string) =>
-      game.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
+      game.input?.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
     expect(labels("5k3S")).toEqual(["A", "B", "C", "X", "O", "Clear"]);
     expect(labels("5k3B")).toEqual(["1", "2", "3", "X", "O", "Clear"]);
     const input = numberInput<emptying.Dealt, { tileSize: number }>(emptying, () => 0);

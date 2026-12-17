@@ -109,6 +109,6 @@ describe("an aim across a tile's side", () => {
 
   it("acts on keys at the middle of the solid's tile", () => {
     const { s, ui, ds, center } = board("i3x3", 7);
-    expect(tumble.keysActAt?.(s, ui, ds)).toEqual(center);
+    expect(tumble.input.keysActAt?.(s, ui, ds)).toEqual(center);
   });
 });

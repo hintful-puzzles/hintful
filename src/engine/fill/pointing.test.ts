@@ -193,7 +193,7 @@ describe("a board of numbers drawn as arrows", () => {
   });
 
   it("labels each value's key by its arrow, the number pad digit of its way", () => {
-    const keys = game.requestKeys?.(p, b) ?? [];
+    const keys = game.input?.requestKeys?.(p, b) ?? [];
     expect(keys.map((k) => k.label)).toEqual(["↑", "↓", "←", "→", "Clear"]);
     expect(keys.slice(0, 4).map((k) => String.fromCharCode(k.button))).toEqual([
       "8",

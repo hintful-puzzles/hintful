@@ -188,7 +188,7 @@ describe("a game does not claim a button it did not act on", () => {
     }
     // And not a code any game's own keypad offers.
     for (const [id, game] of REGISTERED_GAMES) {
-      for (const k of game.requestKeys?.(game.defaultParams()) ?? [])
+      for (const k of game.input?.requestKeys?.(game.defaultParams()) ?? [])
         expect(UNACTIONABLE, `${id}'s keypad offers a probe code`).not.toContain(
           k.button,
         );
@@ -263,7 +263,7 @@ describe("a long press cannot silently swallow a gesture", () => {
   for (const [id, game] of REGISTERED_GAMES) {
     it(`${id}: declares ignoresSecondaryButton iff it has no secondary action`, () => {
       const { kind, evidence } = secondaryAction(game, id);
-      const declares = game.ignoresSecondaryButton ?? false;
+      const declares = game.input?.ignoresSecondaryButton ?? false;
       if (kind !== "own") observed.push(id);
       if (declares) declared.push(id);
 
@@ -355,7 +355,7 @@ describe("every on-screen key a game offers reaches that game", () => {
   let panelGames = 0;
   let panelKeys = 0;
   const offersKeypad = (game: AnyGame) =>
-    (game.requestKeys?.(game.defaultParams()) ?? []).length > 0;
+    (game.input?.requestKeys?.(game.defaultParams()) ?? []).length > 0;
   const offered = REGISTERED_GAMES.filter(([, game]) => offersKeypad(game)).map(
     ([id]) => id,
   );
@@ -376,7 +376,7 @@ describe("every on-screen key a game offers reaches that game", () => {
         game.newDesc(params, randomNew(`keypad-${id}`)).desc,
       );
       const needs =
-        (hasPencilArray(state) && game.notesWithoutMode !== true) ||
+        (hasPencilArray(state) && game.input?.notesWithoutMode !== true) ||
         TYPED_ROW.has(id) ||
         id in KEYPAD_WITHOUT_PENCIL;
       expect(
@@ -404,11 +404,11 @@ describe("every on-screen key a game offers reaches that game", () => {
   });
 
   for (const [id, game] of REGISTERED_GAMES) {
-    if (!game.requestKeys) continue;
+    if (!game.input?.requestKeys) continue;
 
     it(`${id}: no on-screen key is inert`, () => {
       const { params, size, m, reset } = board(game, id);
-      const panel = game.requestKeys?.(params) ?? [];
+      const panel = game.input?.requestKeys?.(params) ?? [];
       expect(panel.length).toBeGreaterThan(0);
       panelGames++;
       panelKeys += panel.length;
@@ -551,7 +551,9 @@ describe("the keyboard can commit a move, not merely move a cursor", () => {
 
     it(`${id}: some keyboard-only sequence changes the board`, () => {
       const { params, m, reset } = board(game, id);
-      const panelButtons = (game.requestKeys?.(params) ?? []).map((k) => k.button);
+      const panelButtons = (game.input?.requestKeys?.(params) ?? []).map(
+        (k) => k.button,
+      );
       const chars: number[] = [];
       for (let c = 33; c <= 126; c++) {
         reset();

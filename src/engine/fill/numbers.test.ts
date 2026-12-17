@@ -141,7 +141,7 @@ describe("a board of numbers' input", () => {
   });
 
   it("offers a key a value and the clear key", () => {
-    expect(game.requestKeys?.(P).map((k) => k.label)).toEqual([
+    expect(game.input?.requestKeys?.(P).map((k) => k.label)).toEqual([
       "1",
       "2",
       "3",

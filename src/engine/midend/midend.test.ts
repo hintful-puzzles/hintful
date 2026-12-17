@@ -600,7 +600,7 @@ describe("Midend moves / undo / redo", () => {
     const seen: number[] = [];
     const h = harness({
       ...fakeGame,
-      ignoresSecondaryButton: true,
+      input: { ignoresSecondaryButton: true },
       interpretMove: (_s, _ui, _ds, _p, button) => {
         seen.push(button);
         return null;
@@ -1035,7 +1035,7 @@ describe("Midend.requestKeys forwards Game.requestKeys", () => {
   it("forwards the hook, called with the params of the board on screen", () => {
     const withKeys: typeof fakeGame = {
       ...fakeGame,
-      requestKeys: (p) => [{ button: 49, label: String(p.target) }],
+      input: { requestKeys: (p) => [{ button: 49, label: String(p.target) }] },
     };
     const m = new Midend(withKeys);
     // defaultParams ⇒ target 3
@@ -2168,7 +2168,9 @@ describe("Midend hint plan lifecycle", () => {
       const game: typeof fakeGame = {
         ...fakeGame,
         markAll: () => "inc",
-        requestKeys: () => (keypadHasM ? [{ button: LOWER_M, label: "m" }] : []),
+        input: {
+          requestKeys: () => (keypadHasM ? [{ button: LOWER_M, label: "m" }] : []),
+        },
         interpretMove: (_s, _ui, _ds, _p, button) => {
           seen.push(button);
           return button === LOWER_M || button === UPPER_M ? "inc" : null;
@@ -2645,7 +2647,7 @@ describe("Midend executeHint plays a step's gesture, never its move", () => {
   it("refuses a gesture that ends without completing its step", () => {
     const h = harness({
       ...withHint({ play: { gesture: () => [key(65)] } }),
-      requestKeys: () => [{ button: 65, label: "A" }],
+      input: { requestKeys: () => [{ button: 65, label: "A" }] },
     });
     h.m.newGame();
     expect(() => h.m.executeHint()).toThrow(/does not complete its step/);

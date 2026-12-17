@@ -87,6 +87,20 @@ interface RowCx<C extends Clues<C> & object> {
   readonly keyboard: boolean;
 }
 
+/** The keys of a board of rows, over the typed board's own `keypad`. */
+function keysOf<C extends Clues<C> & object>(
+  { placed, keyboard, render }: RowCx<C>,
+  keypad: (p: FillParams, b?: FillBoard<C>) => KeyLabel[],
+) {
+  return {
+    ...(placed ? { keyStatus: render.keyStatus } : {}),
+    requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] =>
+      keyboard
+        ? wordKeys()
+        : [...keypad(p, b), { button: SUBMIT_BUTTON, label: "Submit" }],
+  };
+}
+
 export function rowPlay<C extends Clues<C> & object>(
   module: FillModule<C>,
   rows: RowProbe,
@@ -118,7 +132,6 @@ export function rowPlay<C extends Clues<C> & object>(
     changed: typeof changedState | null,
   ) => ({
     uiCodec,
-    ...(cx.placed ? { keyStatus: render.keyStatus } : {}),
     ...(listsWords
       ? {
           reference: rowDictionary(module, rows, (b, fillUi) => {
@@ -129,10 +142,7 @@ export function rowPlay<C extends Clues<C> & object>(
           }),
         }
       : {}),
-    requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] =>
-      cx.keyboard
-        ? wordKeys()
-        : [...keypad(p, b), { button: SUBMIT_BUTTON, label: "Submit" }],
+    input: keysOf(cx, keypad),
     changedState: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>): void => {
       changed?.(ui, old, b);
       changedState(ui, old, b);

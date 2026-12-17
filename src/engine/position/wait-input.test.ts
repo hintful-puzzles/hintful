@@ -197,13 +197,13 @@ it("takes no mark and no pull on a lost board", () => {
 });
 
 it("leaves the right button its own meaning, only where there are marks", () => {
-  expect(game.ignoresSecondaryButton).toBeUndefined();
+  expect(game.input.ignoresSecondaryButton).toBeUndefined();
   const { waits: _, ...rest } = departing.play;
   const unmarked = positionParts("unmarked", {
     ...departing,
     play: { ...rest, noMistakes: "None can be." },
   });
-  expect(unmarked.ignoresSecondaryButton).toBe(true);
+  expect(unmarked.input.ignoresSecondaryButton).toBe(true);
   expect(unmarked.targetVerbs?.secondary).toBeUndefined();
 });
 

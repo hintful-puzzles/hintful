@@ -38,10 +38,12 @@ function typedInputs<C extends Clues<C> & object>(
     // A board of features types nothing: its notes are its slots'.
     ...(play.numbers?.features === undefined
       ? {
-          requestKeys: (p: FillParams, board?: FillBoard<C>) =>
-            typed.requestKeys(p, board),
+          input: {
+            requestKeys: (p: FillParams, board?: FillBoard<C>) =>
+              typed.requestKeys(p, board),
+          },
         }
-      : { notesWithoutMode: true as const }),
+      : { input: { notesWithoutMode: true as const } }),
   };
 }
 
@@ -66,14 +68,14 @@ export function inputsOf<C extends Clues<C> & object>(
     return {
       targetVerbs: turns.targetVerbs,
       interpretMove: turns.interpretMove,
-      requestKeys: turns.requestKeys,
+      input: { requestKeys: turns.requestKeys },
       statusbarText: turns.statusbarText,
       uiCodec: turns.uiCodec,
     };
   if (sequence !== null)
     return {
       interpretMove: sequence.input.interpretMove,
-      requestKeys: () => numberKeys(),
+      input: { requestKeys: () => numberKeys() },
     };
   if (tiling !== null)
     return {

@@ -1107,10 +1107,10 @@ of your own; the type lists every kind. The wording is shared because
 as a pair that call for opposite responses.
 
 **The midend refuses before it asks**: a solved board, and a board on which
-`findMistakes` finds anything. So `hint()` is asked only about an unfinished
-board with nothing wrong that `findMistakes` can see, and starts reasoning
+`mistakes.find` finds anything. So `hint()` is asked only about an unfinished
+board with nothing wrong that `mistakes.find` can see, and starts reasoning
 on its first line. **A hint makes no wrong-board check of its own**: a hint
-that compares the board with the answer is a second copy of `findMistakes`
+that compares the board with the answer is a second copy of `mistakes.find`
 that keeps the cell to itself
 ([`wrong-entry-check.test.ts`](../src/guards/wrong-entry-check.test.ts)).
 
@@ -1121,9 +1121,9 @@ What a game answers for itself:
   than its game's solver can run out on a board that loaded
   ([`solver-and-generator.md`](./solver-and-generator.md) § "No option
   switches the generator's checks off").
-- **`CONTRADICTION_UNLOCALIZED` for a board `findMistakes` passes that is
+- **`CONTRADICTION_UNLOCALIZED` for a board `mistakes.find` passes that is
   still doomed**: inconsistent with no single entry wrong. A dealt board that
-  reaches it has a shortfall in its `findMistakes`
+  reaches it has a shortfall in its `mistakes.find`
   ([`solver-and-generator.md`](./solver-and-generator.md) § "Self-validating
   games run their rule checker").
 
@@ -1162,22 +1162,21 @@ reach settles nothing, so the check saves and says so.
 
 ## Refusal couples to the mistake overlay
 
-Give a hinted game a `findMistakes`: it is a precondition of the hint.
+Give a hinted game a `mistakes.find`: it is a precondition of the hint.
 `Midend.computeHintPlan` asks it before the hint, puts what it finds on the
 overlay Check & Save uses, and says to fix the highlighted mistakes first, so
 a game with both hooks writes no line for this. `hint-resume.test.ts` asks
-`findMistakes` at every position its walk reaches and fails if it flags one.
+`mistakes.find` at every position its walk reaches and fails if it flags one.
 
 **Applying a refusal takes the board forward**, so that pressing Hint over and
 over finishes any board (`WAY_FORWARD` in `hint-refusal.ts` says what each
-kind does). The midend owns all of it; a game owes two hooks, and
-`registerGame` refuses a game that lacks one it needs:
+kind does). The midend owns all of it; a game owes up to two hooks:
 
-- **`clearMistakes`**, beside `findMistakes`: the moves that take what it found
+- **`mistakes.clear`**, which the type requires beside `mistakes.find`: the moves that take what it found
   off the board. Played as one step of Undo, and the midend throws if a
   mistake is left. A shared input module builds it once for its games
   (`line-drawing.ts`'s `clearEdges`).
-- **`revealOne`**, in a game with an Unreasonable tier: one move that puts one
+- **`search.revealOne`**, in a game with an Unreasonable tier: one move that puts one
   element of the answer on the board, where deduction has run out. A game
   without it shows the answer whole there instead, which is what a search
   game past its reach does, having no element to give.
@@ -1381,7 +1380,7 @@ end, not how long the first gap is. A rule that leans on another to stay
 monotone is fine; say so in a comment.
 
 [`wrong-entry-check.test.ts`](../src/guards/wrong-entry-check.test.ts) asks
-it of every game with `findMistakes`, `solve` and a hint: from a position
+it of every game with `mistakes.find`, `solve` and a hint: from a position
 with nothing wrong on it, the hint finishes. The sharp probe is one right
 entry on an otherwise untouched board, and a game where a move sets a cell
 can afford the exhaustive form, every cell marked alone as the answer has it

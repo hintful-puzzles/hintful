@@ -94,7 +94,7 @@ function play(
     CURSOR_UP,
   ];
   if (game.markAll) keys.push(MARK_ALL_BUTTON, MARK_ALL_BUTTON); // fill, then strike
-  for (const k of game.requestKeys?.(params) ?? []) keys.push(k.button);
+  for (const k of game.input?.requestKeys?.(params) ?? []) keys.push(k.button);
   for (const button of keys) m.processInput(0, 0, button);
 
   const rs = randomNew(`save-gestures-${id}`);

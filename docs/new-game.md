@@ -285,7 +285,7 @@ reproduces is the one outcome to avoid.
 
 | Risk | Stance |
 | --- | --- |
-| A board not fully determined until play starts (upstream `midend_supersede_game_desc`) | Implement `supersededDesc`: [`mechanics.md`](./mechanics.md) § "A board decided at first click". |
+| A board not fully determined until play starts (upstream `midend_supersede_game_desc`) | Implement `deal.supersededDesc`: [`mechanics.md`](./mechanics.md) § "A board decided at first click". |
 | "Did this move change anything?" by comparing states | The engine's: the midend keeps a move that left the board as it was out of the history. Write no comparison of your own: [`mechanics.md`](./mechanics.md) § "interpretMove and UI_UPDATE". |
 | Editor-only move letters (upstream `#ifdef EDITOR`) | Do not map them, and say so in `design.md`. |
 | "Print this puzzle" | No printing exists. Do not promise it. |
@@ -306,7 +306,7 @@ the population of any row with `ls src/games/*/<file>`.
 | `<game>.plants.yaml` | A defect planted in each stated technique, which the soundness check must find unsound ([`descriptions.md`](./descriptions.md) § "Checking a technique sound"). |
 | `index.ts` | The `Game` object and its glue. |
 | `state.ts` | The types, params and desc, and `executeMove`, here so that `hint.ts` can run a move without importing `index.ts`. |
-| `solver.ts` | The deduction ladder, declared once and run two ways: to a fixpoint (the generator's gate, `solve`, `findMistakes`) and one firing at a time (the hint). |
+| `solver.ts` | The deduction ladder, declared once and run two ways: to a fixpoint (the generator's gate, `solve`, `mistakes.find`) and one firing at a time (the hint). |
 | `generator.ts` | A board, and the retry until it needs exactly the tier asked for. |
 | `render.ts` | The picture, its tile cache and the hint's marks. |
 | `hint.ts` | The hint's plan: the solver's firings turned into steps. Always its own file, however short. |
@@ -498,14 +498,14 @@ A game, or a change to one, is done when all of these hold:
       [`rendering.md`](./rendering.md)'s opening.
 - [ ] The config-summary header renders, preferences go through the `prefs`
       hook, and the Custom dialog is wired ([`mechanics.md`](./mechanics.md)).
-- [ ] A uniquely solvable game ships `findMistakes`, which Check & Save
+- [ ] A uniquely solvable game ships `mistakes.find`, which Check & Save
       depends on ([`solver-and-generator.md`](./solver-and-generator.md)
       § "The solvable-game contract").
 - [ ] A game with pencil marks ships the full note-taking UX
       ([`mechanics.md`](./mechanics.md) § "Pencil marks: the full note-taking UX").
 - [ ] Input was read against the frontend's traps, and the collection-wide
       touch guard is green ([`input.md`](./input.md)).
-- [ ] A game with difficulty tiers declares `Game.difficulty` and passes the
+- [ ] A game with difficulty tiers declares `deal.tiers` and passes the
       cross-game contract guards ([`mechanics.md`](./mechanics.md)
       § "Difficulty is a declared contract").
 - [ ] Behavioral tests sit at the lowest tier that fits, new render code

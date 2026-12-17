@@ -663,22 +663,22 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     anchor: "rules-out",
     why: "a preference that makes the marks a placement rules out",
   },
-  ignoresSecondaryButton: {
+  "input.ignoresSecondaryButton": {
     kind: "features",
     anchor: "right-mouse",
     why: "why the touch right-click gestures are off in some puzzles",
   },
-  requestKeys: {
+  "input.requestKeys": {
     kind: "features",
     anchor: "virtual-keyboard",
     why: "the on-screen keyboard's keys are this",
   },
-  keysActAt: {
+  "input.keysActAt": {
     kind: "features",
     anchor: "zoom",
     why: "a zoomed board keeps in sight what the keyboard moves",
   },
-  keyStatus: {
+  "input.keyStatus": {
     kind: "features",
     anchor: "virtual-keyboard",
     why: "a word puzzle's keys show what the guesses found",
@@ -742,7 +742,7 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     why: "the game page's sentence on marking a clue done, generated from it",
   },
   "hint.refreshStep": { kind: "internal", why: "re-validating a stored step" },
-  notesWithoutMode: {
+  "input.notesWithoutMode": {
     kind: "upstream",
     why: "a board whose notes are pressed letter by letter has no Marks key, as upstream's Subsets had none",
   },
@@ -818,7 +818,7 @@ describe("the populations the help asserts are derived, not trusted", () => {
    */
   it("names exactly the puzzles whose secondary-button gestures are off", () => {
     const flaggedIds = REGISTERED_GAMES.filter(
-      ([, g]) => g.ignoresSecondaryButton === true,
+      ([, g]) => g.input?.ignoresSecondaryButton === true,
     ).map(([id]) => id);
     const flagged = flaggedIds.map((id) => puzzleDataMap[id]?.name ?? id).sort();
     expect(

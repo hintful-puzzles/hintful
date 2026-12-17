@@ -319,7 +319,7 @@ grading: [`solver-and-generator.md`](./solver-and-generator.md).
 ### `sections.ts` — contract sections and the draft label
 
 Read it when your game leaves out a contract section.
-`sectionState(game, section)` reads whether `hint`, `findMistakes` or
+`sectionState(game, section)` reads whether `hint`, `mistakes.find` or
 `transposeParams` is implemented, not applicable (with the reason from
 `Game.notApplicable`) or absent, a hint being absent when it is `DRAFT_HINT`. `SQUARE_GRID` is the shared
 `transposeParams` reason of a game whose grid has one side. `draftSections`
@@ -568,8 +568,8 @@ lands on another value's bit. **Take a game's size limit from
 
 Read this part when you write `interpretMove` or the keypad. How to write
 input is [`input.md`](./input.md). `touch-help.ts` is the sentence opening
-every help page's Controls, said from `ignoresSecondaryButton` and
-`requestKeys`; the renderer places `{{touch}}` and the help build fills it
+every help page's Controls, said from `input.ignoresSecondaryButton` and
+`input.requestKeys`; the renderer places `{{touch}}` and the help build fills it
 ([`help-pages.md`](./help-pages.md) § "A page stands alone for a newcomer").
 
 ### `target-verb.ts` — aim at a target, apply a verb
@@ -638,7 +638,7 @@ test the named button from `pointer.ts`.
 
 ### `key-labels.ts` — on-screen keypad builders
 
-Build `Game.requestKeys` from these and do not spell digit codes in a game;
+Build `input.requestKeys` from these and do not spell digit codes in a game;
 `decimal.test.ts` allows one statement of them in the tree, and it is here.
 
 - `digitKeyCode(value)`, the code a value's key sends, and `clearKey`.
@@ -951,7 +951,7 @@ press or Enter cycles a slot through present, absent and undecided, the
 right button or Space the other way, by striking or giving back the half
 of the notes that lack or hold the feature; the arrows walk the slots of
 every square as one grid. Nothing is typed, so the board has no keypad, no
-pencil mode, no Marks key (the game's `notesWithoutMode`, which
+pencil mode, no Marks key (the game's `input.notesWithoutMode`, which
 `takesNotes` reads) and no note preferences, and a slot's move that both
 strikes and gives back writes the square's notes whole (an edit's `notes`).
 A square's letters sit in the part of their slots a hint's ring round the
@@ -1922,7 +1922,7 @@ game born from its description.
   second answer takes the positions themselves.
 - `answerCache()` and `solveFromAnswer(answer, move)` (Solve).
 - `searchTiers(<game>.tiers)`: the tiers, Unreasonable last, their Custom
-  field (`item`) and their `difficulty` contract (`contract`).
+  field (`item`) and their `deal.tiers` contract (`contract`).
 - **Write no retry loop for the tier.** `dealUnreasonable({ label, draw,
   strip?, deduced, answer })` owns the loop, its bound and the test that
   keeps a board, within `DEALING_BUDGET`. `difficulty-contract.test.ts`
@@ -2192,7 +2192,7 @@ notes.
 
 ### `entry-mistakes.ts` — Check & Save for one value or a set of marks per cell
 
-`entryMistakes(board, at)` is the whole `findMistakes` loop of a game whose
+`entryMistakes(board, at)` is the whole `mistakes.find` loop of a game whose
 player places one value per cell or pencils candidates there. A wrong entry
 is a `cell` mistake; a blank cell whose non-empty marks leave out its
 answer is a `note` mistake. The game supplies the solved answer, its entry

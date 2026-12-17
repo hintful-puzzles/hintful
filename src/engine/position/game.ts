@@ -11,6 +11,7 @@ import { descValue } from "../contract/desc-error.ts";
 import type { DifficultyContract } from "../contract/difficulty.ts";
 import {
   type Game,
+  type GameInput,
   type GamePref,
   type HintMarkLegend,
   type MistakeCheck,
@@ -380,8 +381,18 @@ type PartsInput<P extends Layers, M, B> = Pick<
     PositionUi,
     PositionDrawState
   >,
-  "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
-> & { newUi(s: PositionState<P, B>): PositionUi; prefs?: GamePref<PositionUi>[] };
+  "interpretMove" | "changedState" | "targetVerbs" | "hover" | "uiCodec"
+> & {
+  newUi(s: PositionState<P, B>): PositionUi;
+  prefs?: GamePref<PositionUi>[];
+  /** Folded into the game's `input`. */
+  keysActAt?: GameInput<
+    BoardParams,
+    PositionState<P, B>,
+    PositionUi,
+    PositionDrawState
+  >["keysActAt"];
+};
 
 /** What the parts of `module`'s game read, on `on`. */
 function partsCx<P extends Layers, M extends Named, B, D extends string>(
@@ -408,6 +419,33 @@ function partsCx<P extends Layers, M extends Named, B, D extends string>(
     cards: "cards" in play.draw ? play.draw : null,
     picking: "picks" in gesture ? gesture : null,
     paths: pathsOf(play),
+  };
+}
+
+/** How `cx`'s game reads input, and what the app is told of it. */
+function inputHooks<P extends Layers, M extends Named, B, D extends string>(
+  cx: PartsCx<P, M, B, D>,
+) {
+  const { play, on } = cx;
+  const { gesture } = play;
+  const read: PartsInput<P, M, B> =
+    play.losses === undefined
+      ? positionInput(cx)
+      : countingLosses(on, positionInput(cx));
+  const { keysActAt, ...hooks } = read;
+  return {
+    ...hooks,
+    input: {
+      ...(keysActAt === undefined ? {} : { keysActAt }),
+      // But for marks, arrows, blocks and a selection, a press has one
+      // meaning, so a finger held still must not become the other button's.
+      ...(play.waits === undefined &&
+      !("slides" in gesture) &&
+      !("block" in gesture) &&
+      cx.selection === undefined
+        ? { ignoresSecondaryButton: true }
+        : {}),
+    },
   };
 }
 
@@ -476,17 +514,7 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),
     newState: newStateOf(module),
-    ...(play.losses === undefined
-      ? positionInput(cx)
-      : countingLosses(on, positionInput(cx))),
-    // But for marks, arrows, blocks and a selection, a press has one
-    // meaning, so a finger held still must not become the other button's.
-    ...(play.waits === undefined &&
-    !("slides" in gesture) &&
-    !("block" in gesture) &&
-    cx.selection === undefined
-      ? { ignoresSecondaryButton: true }
-      : {}),
+    ...inputHooks(cx),
     executeMove,
     status,
     ...leavingOf(cx),

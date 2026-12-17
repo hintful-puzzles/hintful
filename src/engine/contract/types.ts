@@ -319,14 +319,14 @@ export type GameStatus = NotifyGameStateChange["status"];
 
 /**
  * What the check behind Check & save and Check without saving found
- * (`EngineCore.check`), asked of `findMistakes` first and then of the hint:
+ * (`EngineCore.check`), asked of `Game.mistakes` first and then of the hint:
  *
  * - mistakes: `count` entries are wrong, and they are highlighted.
  * - a dead end: the hint says to go back from here, in `reason`'s words, and
  *   marks the cause where its words name one.
  * - out of reach: the hint's search could not settle the position, so the
  *   check could not either.
- * - sound: nothing found; `mistakesChecked` when `findMistakes` ran, so the
+ * - sound: nothing found; `mistakesChecked` when `mistakes.find` ran, so the
  *   report may say "no mistakes".
  *
  * `judged` on a sound or unsettled board: the last move was judged

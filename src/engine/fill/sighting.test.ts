@@ -158,9 +158,11 @@ describe("values only the deal places, on a board of numbers", () => {
   });
 
   it("offers a key for each monster and none for a mirror", () => {
-    const keys = game.requestKeys?.(p, mirrored) ?? [];
+    const keys = game.input?.requestKeys?.(p, mirrored) ?? [];
     expect(keys.map((k) => k.label)).toEqual(["Ghost", "Zombie", expect.anything()]);
-    expect(game.requestKeys?.(p).map((k) => k.label)).toEqual(keys.map((k) => k.label));
+    expect(game.input?.requestKeys?.(p).map((k) => k.label)).toEqual(
+      keys.map((k) => k.label),
+    );
   });
 
   it("types nothing into a mirror's square", () => {

@@ -33,7 +33,7 @@ outside the Latin dialect").
    § "Persist, populate, and the moves".
 3. Declare `markAll` as a call to `adaptiveMarkAll`: § "A populate step
    never resets notes".
-4. Pass the notes to `entryMistakes` in `findMistakes`, so a note that has
+4. Pass the notes to `entryMistakes` in `mistakes.find`, so a note that has
    crossed out its cell's answer is a mistake: § "Persist, populate, and the
    moves".
 5. Carry `autoPencil` and `candidateReading` in the `Ui`, list
@@ -66,7 +66,7 @@ outside the Latin dialect").
 | Continue from the last step | a plan jumps across the board, or `hint-frontier.test.ts` fails |
 | Deduce from the notes when the mistake check vouches for them | you make your techniques the plan's rungs, or decide what the hint may read |
 | A premise names everything its deduction reads | you write a technique's terms, a reason or its words |
-| Persist, populate, and the moves | you add the note moves, the opening steps or the notes half of `findMistakes` |
+| Persist, populate, and the moves | you add the note moves, the opening steps or the notes half of `mistakes.find` |
 | A populate step never resets notes | you write a fill-all move or a Mark-all press |
 | Two readings of an unmarked cell | you add the `hint-notes` preference, choose its default, a step rests on a cell with no notes, or your notes start full |
 | – Joining the preference | you add the `hint-notes` preference to a game |
@@ -400,11 +400,11 @@ reading the game offers. A reading over the bound sits in the test's
 ## Deduce from the notes when the mistake check vouches for them
 
 A hint deduces from the player's own notes, and it may only because the
-game's `findMistakes` flags any empty cell whose notes have crossed out its
+game's `mistakes.find` flags any empty cell whose notes have crossed out its
 answer. The hint refuses on a flagged board, so wherever it runs every
 cell's notes still hold its answer, and a deduction read off them is as
 sound as one read off the solver's candidates. A game whose mistake check
-ignores notes adds the notes half of `findMistakes` before its hint reads
+ignores notes adds the notes half of `mistakes.find` before its hint reads
 them. Requirement: "A hint deduces from the notes only where the mistake
 check vouches for them".
 
@@ -550,7 +550,7 @@ does this; a game supplies the moves it is written in.
   placement ("a 5 now sits in this row and column, so strike it from these
   notes"), or silent under auto-pencil ("A placement's cull continues its
   journey").
-- **Notes are markings `findMistakes` checks**, so a note claims its value
+- **Notes are markings `mistakes.find` checks**, so a note claims its value
   is still possible and the plan may reason from it
   ([`solver-and-generator.md`](./solver-and-generator.md) § "Marks are
   checked like entries").

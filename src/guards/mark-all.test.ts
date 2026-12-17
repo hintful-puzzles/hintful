@@ -122,7 +122,7 @@ describe("the press is the engine's, whatever a game types with M", () => {
           saved(hooked),
         );
 
-        const keys = row.game.requestKeys?.(params) ?? [];
+        const keys = row.game.input?.requestKeys?.(params) ?? [];
         const typesM = keys.some((k) => k.button === 77 || k.button === 109);
         for (const letter of [77, 109]) {
           const m = onBoard(row, params);

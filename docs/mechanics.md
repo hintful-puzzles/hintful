@@ -41,7 +41,7 @@ the section that says more.
    recognize is refused, never guessed".
 8. **`status`**, in `index.ts`: the completion check, asked of the board. See
    "Status".
-9. **`difficulty`**, in `index.ts`: `solveAtCap` over the game's solver. See
+9. **`deal.tiers`**, in `index.ts`: `solveAtCap` over the game's solver. See
    "Difficulty is a declared contract".
 10. **The `Game` object**, in `index.ts`: a capability is offered by having
     its method, and a section the puzzle has no use for is excused in
@@ -423,7 +423,7 @@ the `blocks` setting in [`solo.description.yaml`](../src/games/solo/solo.descrip
 A tiered game declares two things
 ([`engine/contract/difficulty.ts`](../src/engine/contract/difficulty.ts)):
 its difficulty item in `paramConfig`, which is this section, and
-`Game.difficulty`, the capped solve its tiers are graded by, which is
+`deal.tiers`, the capped solve its tiers are graded by, which is
 [`solver-and-generator.md`](./solver-and-generator.md) § "The difficulty
 contract". Exemplar: the skeleton's
 [`state.ts`](../src/skeleton/grid/state.ts) and
@@ -461,7 +461,7 @@ contract". Exemplar: the skeleton's
   added where the game is to deal such boards
   ([`solver-and-generator.md`](./solver-and-generator.md) § "Giving a
   deductive game an Unreasonable tier").
-- **A game with no tiers declares `finishesByDeduction`** (`engine-params`,
+- **A game with no tiers declares `deal.finishesByDeduction`** (`engine-params`,
   "An untiered game says whether deduction finishes a board";
   [`solver-and-generator.md`](./solver-and-generator.md) § "No option
   switches the generator's checks off").
@@ -689,7 +689,7 @@ read [`hints.md`](./hints.md), and for `reference` "The reference aid".
 - **Every game has `solve`, so there is no `canSolve`.** A solver that
   cannot answer returns a `SolveFailure`. Test it through a real `Midend`
   when `aux` matters.
-- **`canCheck` comes from `findMistakes` or a written hint.** A hint alone
+- **`canCheck` comes from `mistakes.find` or a written hint.** A hint alone
   checks only for a dead end ("Mistake checking is part of done").
 - **`textFormat` present means a text panel.** A grid's is written with
   `grid-text.ts` ([`engine-catalog.md`](./engine-catalog.md) §
@@ -701,7 +701,7 @@ read [`hints.md`](./hints.md), and for `reference` "The reference aid".
   consumers already tolerate. Exemplar: `textOf` in
   [`fill/game.ts`](../src/engine/fill/game.ts), which has one for squares alone.
 - **A game declares only what the midend needs synchronously and cannot read
-  off a method**: `ignoresSecondaryButton`, where the secondary button has
+  off a method**: `input.ignoresSecondaryButton`, where the secondary button has
   no action of its own. A touch hold then stays a left press, and a right
   click arrives as a left one ([`input.md`](./input.md) § "A touch hold
   arrives as the right button").
@@ -711,8 +711,9 @@ read [`hints.md`](./hints.md), and for `reference` "The reference aid".
 ### Contract sections, and what makes a draft
 
 Three members are sections ([`sections.ts`](../src/engine/contract/sections.ts)):
-`hint`, `findMistakes` and `transposeParams`. Each is implemented, not
-applicable, or absent, and **an absent one makes the game a draft**:
+`hint`, `mistakes.find` and `transposeParams`. Members with a rule between
+them are grouped in an object whose type holds the rule (`deal`, `mistakes`,
+`hint.play`). Each section is implemented, not applicable, or absent, and **an absent one makes the game a draft**:
 still playable, labeled "Draft" on the home screen, never hidden
 (`ts-engine`, "A game's contract sections are implemented, not applicable,
 or absent, and an absent one makes it a draft"). The build
@@ -737,7 +738,7 @@ an object keyed by section. Exemplars:
 - **A guard that excuses a game for lacking a section reads the reason**
   with `sectionState` and keeps no ledger, as `orientation.test.ts` does.
 
-`difficulty`, `textFormat` and the affordances (`hover`, `reference`,
+`deal.tiers`, `textFormat` and the affordances (`hover`, `reference`,
 `prefs`, the keypad) are not sections, and their absence says nothing.
 
 ## Entry state lives on the `Ui`
@@ -831,7 +832,7 @@ runs while the board is undecided").
 
 - **`status` is what stops the clock.** A Solve that leaves the board
   `ongoing` keeps it running, and that is a bookkeeping bug to fix.
-- **Add `timerHolds(state)` only for a board nobody can play on that
+- **Add `deal.timerHolds(state)` only for a board nobody can play on that
   `status` still calls `ongoing`**, because the player is meant to undo out
   of it. It states a fact about the board, never a clock policy; a
   different clock behavior is the engine's rule to change. Exemplar: a board
@@ -842,7 +843,7 @@ runs while the board is undecided").
 
 ## A board decided at first click
 
-Implement `supersededDesc(state)` in a game whose board is not determined
+Implement `deal.supersededDesc(state)` in a game whose board is not determined
 until play begins. The engine pulls the desc of the board in play from the
 state, so `executeMove` stays pure and no game holds a reference to the
 midend. The answer is a function of the state, and `null` means the desc
@@ -892,12 +893,12 @@ before it cites them.
 
 ## Mistake checking is part of done
 
-**A game with one answer ships `findMistakes`**
+**A game with one answer ships `mistakes.find`**
 ([`solver-and-generator.md`](./solver-and-generator.md) § "The
 solvable-game contract"). With the hook, "Check & save" and "Check without
 saving" are the shell's and cost the game nothing. A game with no mistake to
 check (rearranging pieces, many solutions, guesses none of which can be
-wrong) says so in `notApplicable.findMistakes` ("Contract sections, and what
+wrong) says so in `notApplicable["mistakes.find"]` ("Contract sections, and what
 makes a draft"); a hidden answer is no such reason
 ([`solver-and-generator.md`](./solver-and-generator.md) § "One answer, even
 when it is hidden").
@@ -1000,7 +1001,7 @@ does".
   has, a wider border or a grown canvas) and repaints it
   ([`engine-catalog.md`](./engine-catalog.md) § "`pencil-indicator.ts` —
   the pencil-mode indicator").
-- **Notes are first-class in `findMistakes`**
+- **Notes are first-class in `mistakes.find`**
   ([`solver-and-generator.md`](./solver-and-generator.md) § "Marks are
   checked like entries").
 

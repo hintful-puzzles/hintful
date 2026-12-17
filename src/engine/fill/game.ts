@@ -6,7 +6,7 @@
  * registers the game (`describe/sources.ts`, `bornFiles`).
  */
 
-import type { Game } from "../contract/game.ts";
+import type { Game, GameInput } from "../contract/game.ts";
 import { CELL, type MarkRole, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, NO_MARKS, ONE_ROW, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
@@ -511,11 +511,21 @@ export function fillGame<C extends Clues<C> & object>(
         ) ?? 0;
     return rowed?.newUi(b, ui) ?? ui;
   };
-  const keypad = "requestKeys" in inputs ? inputs.requestKeys : undefined;
   const changed =
     sequence === null
       ? fillChanged(module, play, reading)
       : { changedState: sequence.input.changedState };
+  const kindInput: GameInput<
+    FillParams,
+    FillBoard<C>,
+    FillUi,
+    FillDrawState
+  > = ("input" in inputs ? inputs.input : undefined) ?? {};
+  const keypad = kindInput.requestKeys;
+  const rowHooks =
+    rowed === null || keypad === undefined
+      ? null
+      : rowed.hooks(keypad, changed.changedState ?? null);
   const walk = fillHint(module);
   const { rulesOut } = walk;
   // A board probed at its slots goes on by probing where the ladder stops, and
@@ -576,7 +586,6 @@ export function fillGame<C extends Clues<C> & object>(
 
     ...inputs,
     interpretMove: probing.interpretMove,
-    ...(keysActAt === null ? {} : { keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
     // Notes dealt full are never unnoted, and either strike a placed value as
@@ -584,15 +593,18 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!notes || notesDealtFull(module)
       ? {}
       : { markAll: (b: FillBoard<C>) => markAll(module, b) }),
-    // A held press would become the right button and end a gathering drag. A
-    // row scored by place holds nothing over, so there is no second action.
-    ...(!notes && (module.play?.select === "any" || rows?.places !== undefined)
-      ? { ignoresSecondaryButton: true }
-      : {}),
     ...changed,
-    ...(rowed === null || keypad === undefined
-      ? {}
-      : rowed.hooks(keypad, changed.changedState ?? null)),
+    ...rowHooks,
+    input: {
+      ...kindInput,
+      ...rowHooks?.input,
+      ...(keysActAt === null ? {} : { keysActAt }),
+      // A held press would become the right button and end a gathering drag. A
+      // row scored by place holds nothing over, so there is no second action.
+      ...(!notes && (module.play?.select === "any" || rows?.places !== undefined)
+        ? { ignoresSecondaryButton: true }
+        : {}),
+    },
     status: (b) => status(module, reading, b),
 
     solve: (orig, curr, aux) => solve(module, orig, curr, aux),

@@ -118,7 +118,7 @@ describe("a press that selects", () => {
   });
 
   it("leaves the other button its own meaning, and says both", () => {
-    expect(game.ignoresSecondaryButton).toBeUndefined();
+    expect(game.input.ignoresSecondaryButton).toBeUndefined();
     const { targetVerbs } = game;
     if (targetVerbs === undefined) throw new Error("no verbs");
     expect(controlsMarkdown(targetVerbs).split("\n")[0]).toBe(

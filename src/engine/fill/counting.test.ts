@@ -133,7 +133,7 @@ describe("a clue one a value", () => {
 
 describe("values as letters", () => {
   it("are keyed as letters from A", () => {
-    const keys = game.requestKeys?.(game.decodeParams("4x4k3")) ?? [];
+    const keys = game.input?.requestKeys?.(game.decodeParams("4x4k3")) ?? [];
     expect(keys.map((k) => k.label)).toEqual(["A", "B", "C", "Clear"]);
     expect(keys.slice(0, 3).map((k) => k.button)).toEqual(["A", "B", "C"].map(code));
   });

@@ -866,7 +866,7 @@ A game joins a cross-game guard by declaring or having the thing the guard
 reads; no list is edited, and `npm run game` names every guard that refuses
 it, with the sections it cites. What the author knows beforehand:
 
-- **Declaring `hint()` or `Game.difficulty` enrolls the game** in every guard
+- **Declaring `hint()` or `deal.tiers` enrolls the game** in every guard
   of that concern (`git grep -l HINT_GAMES -- src scripts`;
   [`difficulty-contract.test.ts`](../src/guards/difficulty-contract.test.ts)).
 - **No game imports another game, and the engine imports none**
@@ -881,7 +881,7 @@ it, with the sections it cites. What the author knows beforehand:
 - **A ledger entry**, where the game is an exception a guard cannot read off
   it; the failure names the line to add. Before adding one,
   ask whether the game already says it: a game whose rules make no move wrong
-  declares `notApplicable.findMistakes`, and every guard that asks about a
+  declares `notApplicable["mistakes.find"]`, and every guard that asks about a
   wrong or forced move reads that. A pinned board is written as `params:desc`,
   printed by `npm run game-id -- <game> [<params>] --seed <any>`.
 - **A function inserted directly above another, or split out from under its
@@ -926,7 +926,7 @@ For the author of a new cross-game guard. The normative form is the
    draft").
 4. **Hold a declared flag to the behavior.** Where production needs an answer
    synchronously and the game declares a boolean, assert it equal to a
-   derivation (`ignoresSecondaryButton`, in `input-parity.test.ts`). Better
+   derivation (`input.ignoresSecondaryButton`, in `input-parity.test.ts`). Better
    is no flag: the midend reads `canMarkAll` off the presence of the
    `markAll` hook. A flag that only turns a guard off most needs this.
 5. **Scan the syntax tree, not text.** When the population is who uses a

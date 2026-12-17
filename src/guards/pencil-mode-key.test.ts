@@ -187,7 +187,7 @@ describe("every game that takes notes offers the Marks key", () => {
     // so the drift would be silent.
     const selfListed = builtGames()
       .filter((g) =>
-        (g.game.requestKeys?.(g.game.defaultParams()) ?? []).some(
+        (g.game.input?.requestKeys?.(g.game.defaultParams()) ?? []).some(
           (k) => k.button === PENCIL_MODE_BUTTON,
         ),
       )

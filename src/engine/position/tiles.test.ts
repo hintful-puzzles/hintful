@@ -103,7 +103,7 @@ describe("arrows beside a cell the position gives", () => {
   });
 
   it("act at that cell", () => {
-    expect(game.keysActAt?.(s, ui, ds)).toEqual(middle(1, 0));
+    expect(game.input.keysActAt?.(s, ui, ds)).toEqual(middle(1, 0));
   });
 });
 

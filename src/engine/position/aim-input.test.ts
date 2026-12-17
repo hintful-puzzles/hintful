@@ -175,7 +175,9 @@ describe("the keys alone, beside a tap", () => {
 
   it("is acted on at the man", () => {
     const p = play();
-    expect(walker.keysActAt?.(p.s, p.ui, { tileSize: TS } as never)).toEqual(at(0, 1));
+    expect(walker.input.keysActAt?.(p.s, p.ui, { tileSize: TS } as never)).toEqual(
+      at(0, 1),
+    );
   });
 
   it("leave a press to the tap", () => {

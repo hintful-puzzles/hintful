@@ -163,7 +163,7 @@ describe("a board of numbers drawn as pictures", () => {
   });
 
   it("labels each value's key by its name, and types it by its place", () => {
-    expect(game.requestKeys?.(p, b).map((k) => k.label)).toEqual([
+    expect(game.input?.requestKeys?.(p, b).map((k) => k.label)).toEqual([
       "Ghost",
       "Vampire",
       "Zombie",

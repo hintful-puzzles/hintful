@@ -704,7 +704,7 @@ describe("a board of parts drawn over its squares", () => {
 
   it("paints the keypad's keys in the colors, each labeled by the key it sends", () => {
     const colors = game.colors(DEFAULT_BACKGROUND);
-    const keys = game.requestKeys?.(p) ?? [];
+    const keys = game.input?.requestKeys?.(p) ?? [];
     expect(
       keys.slice(0, 4).map((k) => [k.label, rgbLabel(colors[k.swatch ?? -1])]),
     ).toEqual(FOUR_FILLS.map((c, k) => [String(k + 1), rgbLabel(c)]));

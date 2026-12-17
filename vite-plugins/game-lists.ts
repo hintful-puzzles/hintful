@@ -17,7 +17,7 @@ export const withGameLists: Transform = async (data, addWatchFile) => {
     const code = await gameCode(addWatchFile);
     noRightClick = code
       .registeredGameIds()
-      .filter((id) => code.getTsGame(id)?.ignoresSecondaryButton === true);
+      .filter((id) => code.getTsGame(id)?.input?.ignoresSecondaryButton === true);
   }
   return { ...data, source: insertGameLists(puzzleCatalog, source, noRightClick) };
 };

@@ -45,9 +45,9 @@ export const pencilModeKey: KeyLabel = { button: PENCIL_MODE_BUTTON, label: "Mar
 export function takesNotes(
   state: unknown,
   ui: unknown,
-  game: { readonly notesWithoutMode?: true },
+  game: { readonly input?: { readonly notesWithoutMode?: true } },
 ): boolean {
-  if (game.notesWithoutMode === true) return false;
+  if (game.input?.notesWithoutMode === true) return false;
   if (hasPencilArray(state)) return true;
   return typeof (ui as { pencilMode?: unknown } | undefined)?.pencilMode === "boolean";
 }

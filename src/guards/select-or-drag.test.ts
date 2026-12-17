@@ -157,7 +157,7 @@ function stickyRightTaps(game: AnyGame, id: string): RightTaps | null {
   const points = probePoints(m.preferredSize());
   /** The game's own first board element, off its keypad — what the prime
    * below puts into a cell to make it refuse a mark. */
-  const element = game.requestKeys?.(game.defaultParams())?.[0]?.button ?? null;
+  const element = game.input?.requestKeys?.(game.defaultParams())?.[0]?.button ?? null;
 
   // A place the highlight shows, to hold it while the right tap lands
   // somewhere else. Derived by trying, never tabulated: a table of each

@@ -1036,7 +1036,7 @@ each firing.** Then no step can rest on a fact the board does not show.
   tier, in the board's own mode.
 - **Count the notes the reading leans on, and have the plan place them.** A
   note the reading reads is a premise: the hint places each one its
-  deductions rest on, seeds the player's own as facts, and `findMistakes`
+  deductions rest on, seeds the player's own as facts, and `mistakes.find`
   vouches for it.
 
 A ladder stated in a description whose only state is the player's marks is
@@ -1093,7 +1093,7 @@ mark exactly that reach.**
   order is not a direction; choose a corner's angle by the face it belongs
   to. Exemplar: `cornerArc` in
   [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts) and `tiling.test.ts`.
-- **The mistake check vouches for the notation**: `findMistakes` compares
+- **The mistake check vouches for the notation**: `mistakes.find` compares
   every note with the unique solution, so the plan may take notes as facts
   (`hints-candidates.md` § "Deduce from the notes when the mistake check
   vouches for them").
@@ -1145,7 +1145,7 @@ fixpoint, trace the conclusion back to the marks it needs and place those
 first.** A sentence resting on rule-outs held only in the fixpoint is true
 and cannot be checked.
 
-- **Read the notes as the board.** That is sound because `findMistakes` flags
+- **Read the notes as the board.** That is sound because `mistakes.find` flags
   a note that excludes the answer; on a board the check cannot judge, the
   notes are the player's premises and the hint reasons from them as given.
 - **Record provenance for each rule-out**: which narrowing removed it and
@@ -1192,7 +1192,7 @@ with the crosses the player drew, which its mistake check vouches for.
 
 **Where a player can mark something the board alone does not prove, the hint
 deduces from the proved facts only.** The midend refuses a hint while
-`findMistakes` finds anything, so a hint never meets a wrong mark and writes
+`mistakes.find` finds anything, so a hint never meets a wrong mark and writes
 no step to undo one; a game with a hidden answer is no exception, its check
 comparing the board with the answer as every other does. But a mark the
 check passes may be a guess, and reasoning from it would teach the guess: a

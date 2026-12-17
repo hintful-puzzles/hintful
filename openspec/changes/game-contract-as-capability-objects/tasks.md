@@ -1,9 +1,8 @@
 ## Next
 
-Task 1.6. Capabilities are named by their path (`mistakes.find`);
+Section 2. Capabilities are named by their path (`mistakes.find`);
 `OPTIONAL_GAME_MEMBERS` derives them from `game.ts`, so a new group is added
-to its `MEMBER_GROUPS`. The guides still name the old members bare
-(`findMistakes`): task 1.7 sweeps them once. This change goes before
+to its `MEMBER_GROUPS`. This change goes before
 `fill-modes-as-records` and `engine-state-has-an-owner` (design.md). Open
 question: none.
 
@@ -15,9 +14,9 @@ question: none.
 - [x] 1.3 `mistakes`: `{ find, clear }` / `noSolution`. Delete the two throws.
 - [x] 1.4 `hint.play`: `{ gesture }` / `{ targets, verbs }`. Delete the two throws.
 - [x] 1.5 `search`: `revealOne` wherever a search tier exists. Delete the throw.
-- [ ] 1.6 `input`: `requestKeys`, `keyStatus`, `keysActAt`,
+- [x] 1.6 `input`: `requestKeys`, `keyStatus`, `keysActAt`,
       `notesWithoutMode`, `ignoresSecondaryButton`.
-- [ ] 1.7 Update `docs/mechanics.md` and the consumer check's ledger.
+- [x] 1.7 Update `docs/mechanics.md` and the consumer check's ledger.
 
 ## 2. The hint layer
 

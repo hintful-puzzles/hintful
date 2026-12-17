@@ -54,7 +54,7 @@ describe("a board of rows scored by place", () => {
     g.press("boob\rslab\r");
     expect(g.board().dealt.score.n).toBe(2);
     const looks = Object.fromEntries(
-      (game.keyStatus?.(g.board()) ?? []).map((k) => [
+      (game.input?.keyStatus?.(g.board()) ?? []).map((k) => [
         String.fromCharCode(k.button),
         k.look,
       ]),
@@ -148,7 +148,7 @@ describe("typing a row scored by place", () => {
 
   it("has one action a square, so takes no secondary button", () => {
     const g = play();
-    expect(game.ignoresSecondaryButton).toBe(true);
+    expect(game.input?.ignoresSecondaryButton).toBe(true);
     g.press("bolt");
     expect(g.input(RIGHT_BUTTON, { x: 24, y: 24 })).toBeNull();
   });

@@ -139,10 +139,10 @@ function numericComparisons(sf: ts.SourceFile): { node: ts.Node; code: number }[
 function panelCodesByGame(): Map<string, Set<number>> {
   const byGame = new Map<string, Set<number>>();
   for (const [id, game] of REGISTERED_GAMES) {
-    if (!game.requestKeys) continue;
+    if (!game.input?.requestKeys) continue;
     byGame.set(
       id,
-      new Set(game.requestKeys(game.defaultParams()).map((k) => k.button)),
+      new Set(game.input.requestKeys(game.defaultParams()).map((k) => k.button)),
     );
   }
   return byGame;

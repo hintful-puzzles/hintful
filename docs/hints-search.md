@@ -1,7 +1,7 @@
 # Hints for a game solved by search or by a heuristic
 
 Open this guide for a game with no deduction ladder: one that declares no
-`Game.difficulty` contract, or whose `hint` plans by a search or by an
+`deal.tiers` contract, or whose `hint` plans by a search or by an
 objective (`git grep -l 'rival-judging\|search-outcome\|slide-planner'
 src/games`, and the move puzzles beside them). A game whose hint replays its
 solver's rungs skips it. The words, the plan mechanics and the refusals every

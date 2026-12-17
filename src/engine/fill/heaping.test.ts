@@ -210,7 +210,7 @@ describe("a selection the player gathers", () => {
   });
 
   it("keeps a held press from becoming the other button, which has no action", () => {
-    expect(game.ignoresSecondaryButton).toBe(true);
+    expect(game.input?.ignoresSecondaryButton).toBe(true);
     const b = board();
     const ui = drag(b, [0, 4]);
     for (const button of [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE])

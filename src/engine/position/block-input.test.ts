@@ -54,7 +54,7 @@ describe("a press on a block", () => {
     expect(at(2, 2, LEFT_BUTTON)).toEqual(left(5));
     expect(at(2, 2, RIGHT_BUTTON)).toEqual(right(5));
     // A finger held still is the right button.
-    expect(game).not.toHaveProperty("ignoresSecondaryButton");
+    expect(game).not.toHaveProperty("input.ignoresSecondaryButton");
   });
 
   it.each([

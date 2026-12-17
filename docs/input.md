@@ -41,7 +41,7 @@ already; a copy changes the verbs and keeps the shape.
 7. Make every action reachable with the two buttons alone, clicks and drags,
    and from the keyboard alone, to completion (§ "One pointer, two buttons",
    § "The input-parity bar").
-8. Declare `Game.ignoresSecondaryButton` exactly when the right button has
+8. Declare `input.ignoresSecondaryButton` exactly when the right button has
    no action of its own (§ "A touch hold arrives as the right button").
 9. Run the app with a finger-sized pointer and with the keyboard alone.
 
@@ -130,7 +130,7 @@ each by being registered. The section named says what the game owes.
 | Guard | What it holds |
 | --- | --- |
 | [`view-interactive.test.ts`](../src/puzzle/components/view-interactive.test.ts) | a finger and a mouse send the same codes; a held key or the middle button changes nothing (§ "One pointer, two buttons") |
-| [`input-parity.test.ts`](../src/guards/input-parity.test.ts) | the `ignoresSecondaryButton` biconditional (§ "A touch hold arrives as the right button"); that a keyboard-only sequence commits a move, not merely moves a cursor; that every on-screen key reaches the game (§ "The on-screen keypad"); that a game declines a button it did not act on |
+| [`input-parity.test.ts`](../src/guards/input-parity.test.ts) | the `input.ignoresSecondaryButton` biconditional (§ "A touch hold arrives as the right button"); that a keyboard-only sequence commits a move, not merely moves a cursor; that every on-screen key reaches the game (§ "The on-screen keypad"); that a game declines a button it did not act on |
 | [`shortcuts.test.ts`](../src/puzzle/shortcuts.test.ts) | every bare letter the app binds still reaches the app (§ "The app's shortcut keys") |
 | [`emittable-keys.test.ts`](../src/guards/emittable-keys.test.ts) | no game tests a code the frontend cannot send (§ "The numeric keypad never arrives") |
 | [`canceled-press.test.ts`](../src/guards/canceled-press.test.ts) | a canceled press leaves the board and the `Ui` as they were (§ "A canceled press is the engine's") |
@@ -268,7 +268,7 @@ can change the window and the radius in Settings). "Press, pause to aim, then dr
 press-and-drag gesture must survive the promotion**. Choose by what the right
 button means:
 
-- **Nothing of its own: declare `Game.ignoresSecondaryButton`, and test only
+- **Nothing of its own: declare `input.ignoresSecondaryButton`, and test only
   the left button's codes.** The view then skips the detection and delivers
   the press at once, the Bar offers no "Right click" toggle, and the midend
   hands the game a mouse's right button as the left, so a right click plays
@@ -318,7 +318,7 @@ row comes from it, and `shortcuts.test.ts` holds the label to the binding.
 **A game places no control: what it declares puts its controls in the Game
 controls panel**
 ([`components/game-controls.ts`](../src/puzzle/components/game-controls.ts)).
-Its keys come from `requestKeys`, the note toggle from the key whose code is
+Its keys come from `input.requestKeys`, the note toggle from the key whose code is
 `PENCIL_MODE_BUTTON`, mark-all from a `markAll` hook and Reference from a
 `reference` hook. Nothing one game brings goes in the Menu.
 
@@ -417,7 +417,7 @@ skeleton's `index.ts` (`cycle`).
 declare `arrows` and hold no `ui.cursor`.** A cursor the arrows never show
 fails `cursor-vocabulary.test.ts`. The select keys then do nothing, so only
 a game with the left button's verb alone declares it, and it declares
-`keysActAt` too. A planning game's description states it (`arrows` in
+`input.keysActAt` too. A planning game's description states it (`arrows` in
 `play.gestures`), and
 [`engine/position/input.ts`](../src/engine/position/input.ts) makes both.
 
@@ -571,7 +571,7 @@ skipping, lock modes), build on `cursorDelta`, `isCursorMove` and
   A field that says what the
   cursor is armed for never says whether it is shown.
 - **A zoomed board follows the keys, and most games write nothing for it.**
-  `Game.keysActAt` says which do.
+  `input.keysActAt` says which do.
   [`keys-in-view.test.ts`](../src/guards/keys-in-view.test.ts) fails on one
   that needs it, and on a cursor that draws nothing on some square.
 
@@ -859,7 +859,7 @@ button the game is deferring on (§ "A press you do not act on must still be
 consumed"), and decline everything else. A button the game gives no meaning
 is not consumed merely by repainting: answering `UI_UPDATE` to
 `RIGHT_BUTTON` gives it none, and the game still owes
-`ignoresSecondaryButton` (§ "A touch hold arrives as the right button").
+`input.ignoresSecondaryButton` (§ "A touch hold arrives as the right button").
 Normative: `engine-input`, "A game declines a button it did not act on". Two
 parties read the answer:
 
@@ -910,7 +910,7 @@ absolute sets and not toggles. Exemplar: `aidedPress` in
 
 ## The on-screen keypad
 
-**A game that types values implements `requestKeys(params): KeyLabel[]`.** An
+**A game that types values implements `input.requestKeys(params, board): KeyLabel[]`.** An
 absent hook is an empty keypad, and on touch the panel is the only way to
 type. Normative: the on-screen-keys requirements of `engine-input`.
 Exemplar: `engine/fill/numbers.ts`, whose keys take a picture's name for a
@@ -937,9 +937,9 @@ label where its values are drawn as pictures (Undead's).
   with the reason touch play needs it.
 - **Test `isEraseKey`, never the panel's code.** The panel's Clear sends
   `CLEAR_BUTTON` (8) and the keyboard's Backspace sends `DELETE` (127).
-- **The hook takes `params` only.** The panel reloads only on a param change,
-  so thread no state or `Ui` through it. What the board has shown of each
-  key's value goes through `Game.keyStatus(state)` instead, which the midend
+- **The hook takes the params and the board, and no `Ui`.** The panel reloads
+  with each board and not with each move. What the board has shown of each
+  key's value goes through `input.keyStatus(state)` instead, which the midend
   sends with every move: a key filled, given a disc behind its label, or made
   faint, each in the board's own picture of that score and with the board's
   words for it read out. A board of rows scored by place gives it (`row-input.ts`).
@@ -993,7 +993,7 @@ a born board of pictures, Rome's arrows, Map's colors and Guess's pegs
   names the value. Draw the notes as solid blocks in fixed places, with
   nothing where a value is ruled out.
 - **A game with a real secondary meaning cannot declare
-  `ignoresSecondaryButton`**, so for it the keypad is the reliable way in on
+  `input.ignoresSecondaryButton`**, so for it the keypad is the reliable way in on
   touch.
 - **Offer no element keys where a note is relational or positional**: which
   corner, which pair of edges, which two adjacent squares. Those are pointed
@@ -1002,7 +1002,7 @@ a born board of pictures, Rome's arrows, Map's colors and Guess's pegs
 ### A key whose precondition is a board state
 
 **Offer the key always, decline it when the precondition fails, and say why
-somewhere the player sees** (the status bar). `requestKeys` cannot offer a key
+somewhere the player sees** (the status bar). `input.requestKeys` cannot offer a key
 conditionally and `KeyLabel` has no disabled state, and a silent refusal reads
 as a broken key. Exemplar: the Submit key of a board of rows
 ([`row-input.ts`](../src/engine/fill/row-input.ts)).
@@ -1032,7 +1032,7 @@ word.
 the bound: do not write it.** Compute it from the generator's distribution,
 assert in a structural test that every generated board fits it, and pin the
 `KeyLabel[]`, so widening the distribution fails a test. **A board from
-another game ID can hold more than any you deal**: `requestKeys` takes the
+another game ID can hold more than any you deal**: `input.requestKeys` takes the
 board in play and reaches it (an upstream Seismic area of six, where the
 deal draws five at most), and the app reloads the panel with each board.
 Exemplar: `keypadTop` and `requestKeys` in

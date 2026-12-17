@@ -816,8 +816,8 @@ describe("a slot press", () => {
       game.interpretMove(b, game.newUi(b), ds, { x: 0, y: 0 }, "2".charCodeAt(0)),
     ).toBeNull();
     // No keypad, and no Marks key: the notes are the slots', with no mode.
-    expect(game.requestKeys).toBeUndefined();
-    expect(game.notesWithoutMode).toBe(true);
+    expect(game.input?.requestKeys).toBeUndefined();
+    expect(game.input?.notesWithoutMode).toBe(true);
   });
 
   it("draws the cursor as corners round its slot's letter, and no square highlighted", () => {

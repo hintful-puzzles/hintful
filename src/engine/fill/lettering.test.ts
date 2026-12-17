@@ -81,7 +81,7 @@ describe("an alphabet", () => {
 
   it("offers the keys of the ruleset's alphabet, in the values' order", () => {
     const keys = (id: string) =>
-      game.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
+      game.input?.requestKeys?.(game.decodeParams(id)).map((k) => k.label);
     expect(keys("4")).toEqual(["e", "a", "b", "c", "Clear"]);
     expect(keys("4i")).toEqual(["a", "b", "c", "d", "Clear"]);
   });

@@ -428,7 +428,7 @@ describe("the row being written", () => {
   });
 
   it("offers a Submit key beside the values", () => {
-    const keys = game.requestKeys?.(P) ?? [];
+    const keys = game.input?.requestKeys?.(P) ?? [];
     expect(keys.at(-1)).toEqual({ button: SUBMIT, label: "Submit" });
     expect(keys.map((k) => k.label).slice(0, 4)).toEqual(["1", "2", "3", "4"]);
   });
@@ -707,7 +707,9 @@ describe("the rows as drawn", () => {
     const params = { ...P, sizes: { colors: 10, tries: 3 } };
     const { pegs } = drawn(["0"], params);
     expect(pegs(10)).toHaveLength(1);
-    expect((game.requestKeys?.(params) ?? []).map((k) => k.label)).toContain("0");
+    expect((game.input?.requestKeys?.(params) ?? []).map((k) => k.label)).toContain(
+      "0",
+    );
   });
 
   it("writes each row and its score above the grid's text", () => {

@@ -20,7 +20,7 @@
  * **The midend opens every hint with two refusals of its own**, before it asks
  * the game: {@link ALREADY_SOLVED} for a board whose status is solved, then
  * {@link FIX_MISTAKES_FIRST}, with the mistakes highlighted, for a board on
- * which the game's `findMistakes` finds some. So a `hint` is only ever asked
+ * which the game's `mistakes.find` finds some. So a `hint` is only ever asked
  * about an unfinished board with nothing wrong on it that the game can see, and
  * neither is a refusal a game can give at all.
  *
@@ -58,7 +58,7 @@ export const ALREADY_SOLVED = "This board is already solved.";
 /**
  * Something on the board contradicts the solution, and the offending cells
  * **are about to be highlighted**. Only the midend says it, and only after the
- * game's `findMistakes` has found something to highlight, which is the promise
+ * game's `mistakes.find` has found something to highlight, which is the promise
  * the sentence makes. It is therefore not a {@link HintRefusal}.
  */
 export const FIX_MISTAKES_FIRST =
@@ -66,7 +66,7 @@ export const FIX_MISTAKES_FIRST =
 
 /**
  * The board is inconsistent, but no individual entry can be proved wrong — so
- * there is nothing for `findMistakes` to light up, and
+ * there is nothing for `mistakes.find` to light up, and
  * {@link FIX_MISTAKES_FIRST} would point at a highlight that never comes.
  * Distinct because the player's next action differs: they cannot fix the cell
  * they are shown, only undo or clear what they are unsure of.

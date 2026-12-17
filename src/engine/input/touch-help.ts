@@ -10,19 +10,21 @@ export const TOUCH_PLACEHOLDER = "{{touch}}";
 
 /** What of a game the sentence says. */
 interface TouchFacts {
-  readonly ignoresSecondaryButton?: boolean;
-  readonly requestKeys?: unknown;
+  readonly input?: {
+    readonly ignoresSecondaryButton?: boolean;
+    readonly requestKeys?: unknown;
+  };
 }
 
 /** The sentence for `game`: a long press only where a right-click means
  * something, and the keypad only where the game has one. */
 export function touchHelp(game: TouchFacts): string {
-  const press = game.ignoresSecondaryButton
+  const press = game.input?.ignoresSecondaryButton
     ? "On a touch screen, a tap does what a click does."
     : "On a touch screen, a tap does what a click does, and a long press what " +
       "a right-click does ([more ways to right-click](features#right-mouse)).";
   const keys =
-    game.requestKeys === undefined
+    game.input?.requestKeys === undefined
       ? ""
       : " A key the puzzle's controls show as a button can be pressed there " +
         "instead of on a keyboard.";

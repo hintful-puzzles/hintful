@@ -109,7 +109,7 @@ describe("a tube carried by the keyboard", () => {
     expect(ui.cursor?.x).toBe(5);
     expect(key(CURSOR_SELECT)).toEqual(pour(2, 5, H - 1));
     expect(ui.lifted).toBeNull();
-    expect(game.keysActAt?.(s, ui, ds)).toEqual(tubeFoot(s.board, TS, 5));
+    expect(game.input.keysActAt?.(s, ui, ds)).toEqual(tubeFoot(s.board, TS, 5));
   });
 
   it("moves between rows of tubes by the up and down arrows", () => {

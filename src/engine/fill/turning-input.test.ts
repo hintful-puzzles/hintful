@@ -138,10 +138,9 @@ describe("a board of turned pieces, played", () => {
     expect(ui.placingSource).toBe(false);
     press(b, ui, MOD_CTRL | CURSOR_LEFT);
     expect(turnedView(ui).source).toBe(7);
-    expect(game.requestKeys?.({ w: 3, h: 3, diff: 0 }).map((k) => k.label)).toEqual([
-      "Source",
-      "Jumble",
-    ]);
+    expect(
+      game.input?.requestKeys?.({ w: 3, h: 3, diff: 0 }).map((k) => k.label),
+    ).toEqual(["Source", "Jumble"]);
   });
 
   it("jumbles every square not locked", () => {

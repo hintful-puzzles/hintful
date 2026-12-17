@@ -1,7 +1,7 @@
 # Solver & Generator Guide
 
 How a game's deduction engine, difficulty tiers, generator, `solve()` and
-`findMistakes` fit together. The normative statements are in the specs:
+`mistakes.find` fit together. The normative statements are in the specs:
 [`engine-difficulty`](../openspec/specs/engine-difficulty/spec.md)
 ("Narratable-deduction generation policy", "A difficulty-capped solver is
 monotone in its cap at every tier", "A difficulty tier binds the board it
@@ -25,7 +25,7 @@ In this order, each step as the skeleton
    `ladderWalk` runs the same rungs one firing at a time for the hint. See
    § "One engine, two projections" and § "The deduction fixpoint".
 2. **Return a `DifficultyVerdict` from the capped solve**, and declare
-   `Game.difficulty` in `index.ts` with a `solveAtCap` that builds a fresh
+   `deal.tiers` in `index.ts` with a `solveAtCap` that builds a fresh
    state and calls it. See § "The difficulty contract".
 3. **Deal under a `retryLimit` guard given a label and no count.**
    `generator.ts` draws a board, strips it while the ladder still finishes it
@@ -35,7 +35,7 @@ In this order, each step as the skeleton
 4. **Derive the answer from the clues in `solve`**, and return a
    `SolveFailure` where the solver does not reach one. See § "Solve and the
    generator's aux".
-5. **Compare the board with that answer in `findMistakes`**, through
+5. **Compare the board with that answer in `mistakes.find`**, through
    `entryMistakes`, and return `[]` where there is no answer. See § "The
    solvable-game contract".
 6. **Pin the deal and the ladder in `<game>-generation.test.ts`** with
@@ -65,7 +65,7 @@ In this order, each step as the skeleton
 | – No un-narrated fallback | the generator accepts a board on a deduction the hint cannot name |
 | – Strengthening a solver instead of shipping guesswork | a shipped tier turns out to need guessing |
 | Difficulty tiers | your game offers more than one difficulty |
-| – The difficulty contract | you write `Game.difficulty` and its `solveAtCap` |
+| – The difficulty contract | you write `deal.tiers` and its `solveAtCap` |
 | – A tier means exactly its rung | your generator decides whether a board belongs to the tier asked for |
 | – A size that cannot carry a tier | a size or option has no board of a tier, or only rare ones |
 | – Measuring whether a size has a tier | you are about to write, check or remove a refusal of a tier at a size |
@@ -84,7 +84,7 @@ In this order, each step as the skeleton
 | – Reuse the solver's pruning, not just its propagation | a constructive generator built on the solver backtracks heavily |
 | Solve and the generator's aux | you write `solve`, or it wants the generator's `aux` |
 | findMistakes | your game has an answer a player's board can disagree with |
-| – The solvable-game contract | your game has one answer and you decide whether it ships `findMistakes` |
+| – The solvable-game contract | your game has one answer and you decide whether it ships `mistakes.find` |
 | – One answer, even when it is hidden | your game hides its answer, has no mistake check, or loads a pasted board |
 | – Marks are checked like entries | the player pencils candidates into cells |
 | – Edge games flag set edges only | the player draws walls or edges |
@@ -98,7 +98,7 @@ In this order, each step as the skeleton
 and grader run it with the recorder off, and the hint runs the same rungs
 with the recorder on.** The techniques that decide which boards exist are
 then the techniques the hint narrates, so no board is accepted on a technique
-the hint cannot explain. `solve()` and `findMistakes` reuse the same solver
+the hint cannot explain. `solve()` and `mistakes.find` reuse the same solver
 and do not grow a second opinion. Read
 [`skeleton/grid/solver.ts`](../src/skeleton/grid/solver.ts): `solveSkeleton`
 is the first projection and `hintWalk` the second, over one `ladder`.
@@ -257,8 +257,8 @@ game's own solver cannot solve:
   `DESC_NO_SINGLE_ANSWER` where the game has that tier and with
   `DESC_NOT_DEDUCIBLE` where it does not
   ([`engine/contract/desc-error.ts`](../src/engine/contract/desc-error.ts)).
-- **An untiered game answers `Game.finishesByDeduction(state)`**, and
-  `registerGame` throws for one that leaves it out. Where nothing is deduced
+- **An untiered game answers `deal.finishesByDeduction(state)`**, which the
+  type requires of a `deal` with no `tiers`. Where nothing is deduced
   (a sliding puzzle, a search, a guessing game) the answer is
   `nothingToDeduce` ([`engine/solve/hint-finishes.ts`](../src/engine/solve/hint-finishes.ts)),
   and `untiered-load.test.ts` holds that to the game's code: it is given
@@ -330,7 +330,7 @@ branch is covered once a game or a fixture uses it.
   (§ "What an Unreasonable deal draws and strips").
 - **`searchTiers(names).contract` is the difficulty contract**: a lower cap
   is the deduction and the hint (`hintFinishes`) finishing the board, the last
-  "the search says one". The game has no `finishesByDeduction`, which is an
+  "the search says one". The game has no `deal.finishesByDeduction`, which is an
   untiered game's.
 - **Solve and the mistake check take the answer from the search** at either
   tier, cached with `answerCache`. `solveFromAnswer` says
@@ -751,14 +751,14 @@ at a size that has no board of one.
 
 ### The difficulty contract
 
-**A game with tiers declares `Game.difficulty`, a `DifficultyContract`
+**A game with tiers declares `deal.tiers`, a `DifficultyContract`
 ([`engine/contract/difficulty.ts`](../src/engine/contract/difficulty.ts)): a `solveAtCap` that
 runs its solver from a fresh state with the ladder capped, and answers
 `"solved"`, `"unsolved"` or `"impossible"`** (`engine-difficulty`, "A
 tiered game declares a difficulty contract on its Game"). Declaring it, with
 the difficulty item, enrolls the game in `difficulty-contract.test.ts`,
 above all in cap-monotonicity, which Check & Save depends on; an untiered
-game omits it. Exemplar: `difficulty` in
+game omits it. Exemplar: `deal.tiers` in
 [`skeleton/grid/index.ts`](../src/skeleton/grid/index.ts).
 
 - **The contract holds the solver, not the tier list.** The names, and how
@@ -940,11 +940,11 @@ Find that cause; do not work round it by solving at each cap in turn, which
 hides whatever else the wrong read broke ("A non-monotone solver is repaired,
 never declared").
 
-- **The consequence is silent.** `findMistakes` re-solves, gets stuck and
+- **The consequence is silent.** `mistakes.find` re-solves, gets stuck and
   returns `[]`, so Check & Save checks nothing and blesses a wrong board
   (§ "The solvable-game contract").
 - **The test is to generate boards at the lowest tier and solve them at the
-  highest.** Declaring `Game.difficulty` runs it for every tiered game; do
+  highest.** Declaring `deal.tiers` runs it for every tiered game; do
   not write it by hand.
 
 ## Divergence and what it costs
@@ -1545,19 +1545,19 @@ every game from positions played into.
 ## findMistakes
 
 Check & Save is an answer check in every game. The sections below say when a
-game ships `findMistakes`, what the engine refuses at load because of it, and
+game ships `mistakes.find`, what the engine refuses at load because of it, and
 what the hook compares for each kind of entry.
 
 ### The solvable-game contract
 
-**A game with a unique solution ships `findMistakes`.** Check & Save
+**A game with a unique solution ships `mistakes.find`.** Check & Save
 (`src/puzzle/quick-save-actions.ts`) blocks a save on a wrong entry only
-through `game.findMistakes` (`Midend.check`), and the hint behind it catches
+through `game.mistakes.find` (`Midend.check`), and the hint behind it catches
 only a position it calls a dead end, so without the hook it saves a wrong
 board without complaint. Re-solve from the fixed clues and return every
 player cell that contradicts the unique solution, and `[]` when the board
 is not uniquely deducible: never guess. A permutation puzzle with no notion
-of a wrong-but-legal state declares `notApplicable.findMistakes`
+of a wrong-but-legal state declares `notApplicable["mistakes.find"]`
 ([`mechanics.md`](./mechanics.md) § "Contract sections, and what makes a
 draft").
 
@@ -1664,7 +1664,7 @@ which says this rule once: `skeleton/edges/index.ts`.
 ### Live rule errors and the re-solve are both
 
 **Where the game already draws live rule errors, keep them and also base
-`findMistakes` on the re-solve.** Live checks (a broken row count, a
+`mistakes.find` on the re-solve.** Live checks (a broken row count, a
 collision) are a strict subset of what the re-solve knows: a locally legal
 piece on a square the solution assigns otherwise breaks no rule yet, and a
 live-only hook would let Check & Save bless it. Render them so both read.
@@ -1673,7 +1673,7 @@ which draws the rules' breaks live and the answer's mistakes on Check.
 
 ### Self-validating games run their rule checker
 
-**Where a game's violations are intrinsic to the grid, `findMistakes` runs
+**Where a game's violations are intrinsic to the grid, `mistakes.find` runs
 the validity pass that decides won or ongoing and returns the offending
 cells, and a game that holds the answer adds the comparison with it.** The
 rule pass is one layer and never the whole check: a wrong entry that breaks
@@ -1688,7 +1688,7 @@ no rule yet passes it, and Check & Save then has nothing to point at.
   drawn.** A live mark often sits on a clue or a right entry beside the wrong
   one, so the player has to tell which to take back.
 - **The shape to look for** is a hint that opens by re-solving and answers
-  `CONTRADICTION_UNLOCALIZED`: what it found there belongs in `findMistakes`.
+  `CONTRADICTION_UNLOCALIZED`: what it found there belongs in `mistakes.find`.
 
 [`wrong-entry-check.test.ts`](../src/guards/wrong-entry-check.test.ts) looks
 for the gap in every game by entering things blind and asking whether Check

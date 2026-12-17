@@ -809,10 +809,10 @@ function followUpsOf(
  */
 export function secondaryAction(game: AnyGame, id: string): SecondaryAction {
   const { params, tileSize, size, m, reset } = probeBoard(
-    { ...game, ignoresSecondaryButton: false },
+    { ...game, input: { ...game.input, ignoresSecondaryButton: false } },
     id,
   );
-  const followUps = followUpsOf(game.requestKeys?.(params) ?? []);
+  const followUps = followUpsOf(game.input?.requestKeys?.(params) ?? []);
 
   /**
    * The secondary gestures to try. A press alone is not enough: Rome's

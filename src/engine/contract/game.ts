@@ -482,6 +482,64 @@ export type HintPlay<State, Move, Ui, DrawState, Highlights> =
   | GesturePlay<State, Move, Ui, DrawState, Highlights>
   | TargetPlay<State, Move, Ui, DrawState, Highlights>;
 
+/** What the app is told about a game's input, beside how the game reads it
+ * ({@link Game.interpretMove}). */
+export interface GameInput<Params, State, Ui, DrawState> {
+  /**
+   * The game has **no action of its own for the secondary button**, and the
+   * engine does the rest: `view-interactive.ts` skips `detectSecondaryButton`,
+   * so a finger that rests before it drags stays a left press and arrives at
+   * once; the bar offers no "Right click" toggle; and the midend hands the
+   * game a mouse's right button as the left, so a right click plays as a left
+   * click and the game never sees a button it has nothing for.
+   *
+   * Without it, a touch press waits out a 350 ms hold and is then promoted to
+   * `RIGHT_BUTTON`, so "press, pause to aim, then drag" would arrive as a
+   * button the game does not use.
+   *
+   * **Exactly guarded, so it cannot drift**: `input-parity.test.ts` asserts the
+   * biconditional, that a game declares this **iff** no secondary gesture on a
+   * real board does anything the primary one would not, and that a declaring
+   * game does nothing with a `RIGHT_BUTTON` handed to it directly. Do not set
+   * it to suppress an affordance you merely dislike; the sweep will convict
+   * the declaration on the day the game grows a secondary action.
+   *
+   * It is not upstream's `REQUIRE_RBUTTON` inverted: a third category exists
+   * and is the largest. Tracks *uses* the right button without *needing* it,
+   * so an inverted `REQUIRE_RBUTTON` would suppress a promotion Tracks handles.
+   */
+  readonly ignoresSecondaryButton?: boolean;
+  /** The on-screen keypad this game wants (upstream `game_request_keys`): the
+   * `{ button, label }` keys, digits/letters plus a clear key or a game's
+   * bespoke keys like Undead's Ghost/Vampire/Zombie. It depends on `params`,
+   * and on the board in play, `state`, where a board can hold a value its
+   * params do not promise (an area larger than the deal grows, in a game ID
+   * from elsewhere); the app's key panel reloads with each board. It takes
+   * no ui, and a caller with no board yet passes none. Absent ⇒ no keypad. */
+  requestKeys?(p: Params, state?: State): KeyLabel[];
+  /** The game's notes are pressed where they are drawn, with no mode to
+   * write them in: a board of features, whose slots narrow its notes. Its
+   * `pencil` array then asks for no Marks key and no keypad
+   * (`takesNotes`). Left off by mistake, the Marks key it gains is inert,
+   * which `input-parity.test.ts` refuses. */
+  readonly notesWithoutMode?: true;
+  /** What the board has shown of the value each key types, for a game whose
+   * scores say it of a value as a whole (Wordguess: a letter in the word, in
+   * its place, or not in it). Sent with every move, so the keypad keeps up
+   * with the board; a key with no entry is drawn plain. Absent ⇒ every key is
+   * plain. */
+  keyStatus?(state: State): KeyStatus[];
+  /** Where the keys act, in the board's pixels, or `null` while that is
+   * nowhere. A zoomed board is panned to it after a key.
+   *
+   * Only for a game whose keys act on a piece and not at a `ui.cursor`, whose
+   * cursor draws more than itself (a wash along its run), or whose cursor is
+   * drawn apart from its target's middle (a bar under a tube). Any other
+   * cursor is found by its {@link Game.targetVerbs}, or else by what it draws
+   * (`keys-in-view.test.ts`). */
+  keysActAt?(state: State, ui: Ui, ds: DrawState): Point | null;
+}
+
 /**
  * A game's explained hint: its plan and everything the midend and the guards
  * ask of it. A hint builder (`describedEdgeHint`, `describedFiringHint`)
@@ -514,7 +572,7 @@ export interface GameHint<
    * placement). Ignored by most games.
    *
    * Never asked about a board whose status is solved, or on which
-   * `findMistakes` finds anything: the midend refuses those itself. */
+   * `mistakes.find` finds anything: the midend refuses those itself. */
   plan(state: State, aux?: string, ui?: Ui): HintResult<Move, Highlights, Rung>;
   /** Every rung a hint step of this game can be, each once: the ids its steps
    * carry in {@link HintStep.rung}. The pin harness requires a pinned position
@@ -789,52 +847,8 @@ export interface Game<
    * about the press, so a game does not read `M` for it.
    */
   markAll?(state: State): Move | null;
-  /**
-   * The game has **no action of its own for the secondary button**, and the
-   * engine does the rest: `view-interactive.ts` skips `detectSecondaryButton`,
-   * so a finger that rests before it drags stays a left press and arrives at
-   * once; the bar offers no "Right click" toggle; and the midend hands the
-   * game a mouse's right button as the left, so a right click plays as a left
-   * click and the game never sees a button it has nothing for.
-   *
-   * Without it, a touch press waits out a 350 ms hold and is then promoted to
-   * `RIGHT_BUTTON`, so "press, pause to aim, then drag" would arrive as a
-   * button the game does not use.
-   *
-   * **Exactly guarded, so it cannot drift**: `input-parity.test.ts` asserts the
-   * biconditional, that a game declares this **iff** no secondary gesture on a
-   * real board does anything the primary one would not, and that a declaring
-   * game does nothing with a `RIGHT_BUTTON` handed to it directly. Do not set
-   * it to suppress an affordance you merely dislike; the sweep will convict
-   * the declaration on the day the game grows a secondary action.
-   *
-   * It is not upstream's `REQUIRE_RBUTTON` inverted: a third category exists
-   * and is the largest. Tracks *uses* the right button without *needing* it,
-   * so an inverted `REQUIRE_RBUTTON` would suppress a promotion Tracks handles.
-   */
-  readonly ignoresSecondaryButton?: boolean;
-
-  /** The on-screen keypad this game wants (upstream `game_request_keys`): the
-   * `{ button, label }` keys, digits/letters plus a clear key or a game's
-   * bespoke keys like Undead's Ghost/Vampire/Zombie. It depends on `params`,
-   * and on the board in play, `state`, where a board can hold a value its
-   * params do not promise (an area larger than the deal grows, in a game ID
-   * from elsewhere); the app's key panel reloads with each board. It takes
-   * no ui, and a caller with no board yet passes none. Absent ⇒ no keypad. */
-  requestKeys?(p: Params, state?: State): KeyLabel[];
-
-  /** The game's notes are pressed where they are drawn, with no mode to
-   * write them in: a board of features, whose slots narrow its notes. Its
-   * `pencil` array then asks for no Marks key and no keypad
-   * (`takesNotes`). Left off by mistake, the Marks key it gains is inert,
-   * which `input-parity.test.ts` refuses. */
-  readonly notesWithoutMode?: true;
-  /** What the board has shown of the value each key types, for a game whose
-   * scores say it of a value as a whole (Wordguess: a letter in the word, in
-   * its place, or not in it). Sent with every move, so the keypad keeps up
-   * with the board; a key with no entry is drawn plain. Absent ⇒ every key is
-   * plain. */
-  keyStatus?(state: State): KeyStatus[];
+  /** What the app is told about the game's input. */
+  readonly input?: GameInput<Params, State, Ui, DrawState>;
 
   defaultParams(): Params;
   /** The preset menu's boards; `presetMenu` is the menu built from them. */
@@ -908,15 +922,6 @@ export interface Game<
     p: Point,
     button: number,
   ): Move | null | UiUpdate;
-  /** Where the keys act, in the board's pixels, or `null` while that is
-   * nowhere. A zoomed board is panned to it after a key.
-   *
-   * Only for a game whose keys act on a piece and not at a `ui.cursor`, whose
-   * cursor draws more than itself (a wash along its run), or whose cursor is
-   * drawn apart from its target's middle (a bar under a tube). Any other
-   * cursor is found by its {@link targetVerbs}, or else by what it draws
-   * (`keys-in-view.test.ts`). */
-  keysActAt?(state: State, ui: Ui, ds: DrawState): Point | null;
   /** The game's input as targets and verbs, for a game that plays that way
    * (`target-verb.ts`). A game whose verbs are all its input spreads
    * `playedByTargetVerbs`, which declares this and the `interpretMove`

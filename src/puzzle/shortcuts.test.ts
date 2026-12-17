@@ -149,7 +149,7 @@ const BINDS_A_SHORTCUT_LETTER: Record<string, string> = {
  * guess. Undo and redo keep their Ctrl chords.
  */
 function keypadLetters(game: AnyGame, letters: readonly string[]): string[] {
-  const keys = game.requestKeys?.(game.defaultParams()) ?? [];
+  const keys = game.input?.requestKeys?.(game.defaultParams()) ?? [];
   return letters.filter((l) => keys.some((k) => k.label.toLowerCase() === l));
 }
 

@@ -567,7 +567,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       canCheck: this.game.mistakes?.find !== undefined || hasHint(this.game),
       referenceTitle: this.game.reference?.title ?? null,
       canMarkAll: this.game.markAll !== undefined,
-      ignoresSecondaryButton: this.game.ignoresSecondaryButton ?? false,
+      ignoresSecondaryButton: this.game.input?.ignoresSecondaryButton ?? false,
       wantsStatusbar: this.game.statusbarText !== undefined,
       paletteScheme: paletteSchemeOf(this.game),
     };
@@ -975,13 +975,18 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return true;
   }
 
+  /** The button the game is handed for `raw`. */
+  private played(raw: number): number {
+    return this.game.input?.ignoresSecondaryButton ? asPrimary(raw) : raw;
+  }
+
   processInput(x: number, y: number, rawButton: number): boolean {
     // No board, no drawstate, nothing to interpret against. The app does not
     // send input before a game exists; this is what makes `interpretMove`'s
     // non-null `ds` true rather than merely usually-true.
     if (this.drawState === null) return false;
 
-    const button = this.game.ignoresSecondaryButton ? asPrimary(rawButton) : rawButton;
+    const button = this.played(rawButton);
     const pointer = stripModifiers(button);
     if (isMouseDown(pointer)) {
       this.press = {
@@ -1069,7 +1074,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** The keys the game asks for on the board in play, or on none yet. */
   private gameKeys(): KeyLabel[] {
     const board = this.history.length === 0 ? undefined : this.state;
-    return this.game.requestKeys?.(this.boardParams, board) ?? [];
+    return this.game.input?.requestKeys?.(this.boardParams, board) ?? [];
   }
 
   /** Hand one input to the game and act on its answer. */
@@ -2759,8 +2764,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       w: ts,
       h: ts,
     });
-    if (game.keysActAt) {
-      const at = game.keysActAt(state, ui, ds);
+    if (game.input?.keysActAt) {
+      const at = game.input.keysActAt(state, ui, ds);
       return at && about(at);
     }
     if (cursorOf(ui)?.visible !== true) return null;
@@ -2828,7 +2833,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       ...(this.game.reference
         ? { referenceWatch: this.game.reference.watches(this.ui) }
         : {}),
-      ...(this.game.keyStatus ? { keyStatus: this.game.keyStatus(this.state) } : {}),
+      ...(this.game.input?.keyStatus
+        ? { keyStatus: this.game.input.keyStatus(this.state) }
+        : {}),
     });
   }
 
