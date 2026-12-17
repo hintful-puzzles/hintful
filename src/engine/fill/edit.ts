@@ -13,10 +13,10 @@ import { checkBoard } from "./check.ts";
 import { firstProbe } from "./first-deal.ts";
 import { opensCells, probe } from "./probe.ts";
 import { writeRow } from "./row-probe.ts";
-import { setLine } from "./sequence.ts";
-import { spansOf } from "./spans.ts";
-import { ALIKE, CORNER_NOTES, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
-import { LOCKED, type Turned, turn } from "./turning.ts";
+import { setLine } from "./sequence/sequence.ts";
+import { spansOf } from "./spans/spans.ts";
+import { ALIKE, CORNER_NOTES, OPPOSED, pairEnds, UNPAIRED } from "./tiling/notes.ts";
+import { LOCKED, type Turned, turn } from "./turning/turning.ts";
 
 export interface Edit {
   /** Slots whose clue of the probed kind the move reveals (`probe.ts`). */
@@ -34,7 +34,7 @@ export interface Edit {
   /** Cell, value, cell, value, ...: 0 empties the cell. */
   readonly set?: readonly number[];
   /** As `set`, the values the board's own aids set beside the player's
-   * (`tiling-aid.ts`): no part of what the player is judged by. */
+   * (`tiling/aid.ts`): no part of what the player is judged by. */
   readonly aided?: readonly number[];
   /** Cell, element, ...: the element the cell's mark names, `-1` to clear
    * it. */
@@ -46,7 +46,7 @@ export interface Edit {
    * edge's span carry (`play.spans`), 0 to lift it. */
   readonly limit?: readonly number[];
   /** Angle, mask, ...: the counts a corner note leaves open, 0 to clear it
-   * (`play.noted`, `tiling-notes.ts`). */
+   * (`play.noted`, `tiling/notes.ts`). */
   readonly corner?: readonly number[];
   /** Pair, relation, ...: the relation noted of a pair of edges, by
    * `pairKey`, 0 to clear it. */

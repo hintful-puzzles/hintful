@@ -206,7 +206,7 @@ Backspace, Delete and Clear, never upstream's `'\b'` (8).
 - **An arm of the game's own calls `isEraseKey` where it decides what the
   key means**, and passes the decision on, never the button. Exemplar:
   `notesInput` in
-  [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts).
+  [`fill/tiling/notes.ts`](../src/engine/fill/tiling/notes.ts).
 - **Do not `switch` on a button that may be an erase key.** A `case` cannot
   call a predicate, so a gate that calls `isEraseKey` in front of a `switch`
   with `case 8:` alone is dead at the last step. Where a `switch` is kept, it
@@ -352,7 +352,7 @@ and "Only the Menu scrolls".
 **If the game is "aim at a target, and each button does something there",
 declare it and write no press handling.** The declaration's types are in
 [`engine/input/target-verb.ts`](../src/engine/input/target-verb.ts), and the
-skeleton's `index.ts` declares one, and [`engine/fill/buttons.ts`](../src/engine/fill/buttons.ts)
+skeleton's `index.ts` declares one, and [`engine/fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)
 builds a fill game's from its description's `play:`, as
 [`engine/position/input.ts`](../src/engine/position/input.ts) does a planning
 game's, whose press is the one legal move that has the pressed cell. The model owns the cursor's parking and
@@ -408,7 +408,7 @@ paragraph says the route, and `target-verb.test.ts` holds it to what the key
 does at the same target, comparing boards as the player sees them
 (`boardsReached` with `bySight`). The route is pressed at the target's
 `pointAt`, so a `notes` route's `where` is that point. Exemplars:
-[`fill/turning-input.ts`](../src/engine/fill/turning-input.ts) (`repeat` and `notes`); the
+[`fill/turning/input.ts`](../src/engine/fill/turning/input.ts) (`repeat` and `notes`); the
 skeleton's `index.ts` (`cycle`).
 
 ### Arrows that make the move
@@ -438,7 +438,7 @@ do nothing there, and the guard walks through it without pressing.
 
 Exemplars: `borderGridGeometry` in
 [`engine/mechanics/border-grid.ts`](../src/engine/mechanics/border-grid.ts) (an edge between two
-cells); `engine/fill/turning-input.ts` (a scrolled origin);
+cells); `engine/fill/turning/input.ts` (a scrolled origin);
 [`cards-layout.ts`](../src/engine/position/cards-layout.ts) (a board that is
 no grid, its cards and a row of buttons).
 
@@ -474,7 +474,7 @@ through the engine's verbs".
 
 Where a drag preview shows what the release will do, the preview and the verb
 read one function. A key the drag has no button for is a `keyOnly` verb on a
-`cycle` route. Exemplar: [`engine/fill/buttons.ts`](../src/engine/fill/buttons.ts)
+`cycle` route. Exemplar: [`engine/fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)
 (`pendingEdit`).
 
 ### A mark that drags is a sweep
@@ -563,7 +563,7 @@ skipping, lock modes), build on `cursorDelta`, `isCursorMove` and
   [`slide-input.ts`](../src/engine/position/slide-input.ts), the shifted arrow.
 - **What a game does while the cursor moves is its own**: read `ui.cursor`
   either side of a `moveCursor` call. Exemplar: `strokeKey` in
-  `engine/fill/buttons.ts`.
+  `engine/fill/buttons/buttons.ts`.
 - **A fact kept beside the cursor is a field beside it, never a second
   cursor.** `cursorFromKeyboard` is the collection's name and polarity: `true`
   when the keyboard revealed or moved the cursor, `false` when a pointer took
@@ -619,7 +619,7 @@ cursor on a dot and reach an edge as (dot, direction).** Every dot has a ring
 of incident edges in clockwise order (`GridDot.edges`); a face or an edge
 gives an arrow nothing well defined to step along. Exemplar:
 [`dot-cursor.ts`](../src/engine/input/dot-cursor.ts) and
-[`fill/tiling.test.ts`](../src/engine/fill/tiling.test.ts); the
+[`fill/tiling/tiling.test.ts`](../src/engine/fill/tiling/tiling.test.ts); the
 `loopy` spec states the design in full, from "Loopy is playable from the
 keyboard alone" on.
 
@@ -680,9 +680,9 @@ changes into the game's own saved move. Export
 a saved move holding a line with no direction.
 
 **A game born from its description says `play.trace` instead**, its answer
-on the edges, and writes none of this: [`fill/trace-input.ts`](../src/engine/fill/trace-input.ts)
+on the edges, and writes none of this: [`fill/trace/input.ts`](../src/engine/fill/trace/input.ts)
 is the fill board's adoption, its drag sweep checked in
-[`fill/trace.test.ts`](../src/engine/fill/trace.test.ts) on the `threading`
+[`fill/trace/trace.test.ts`](../src/engine/fill/trace/trace.test.ts) on the `threading`
 fixture and not in `drag-marks.test.ts`.
 
 Tracks' rail drag is not this one: it commits each edge as the pointer
@@ -705,7 +705,7 @@ the time to weigh one against the two exemplars.
 
 Preview the drag by recoloring the gathered cells, and put the recoloring in
 the diff key ([`rendering.md`](./rendering.md) § "The tile cache and the diff
-key"). Exemplar: a fill game's drag without `play.straight` ([`fill/buttons.ts`](../src/engine/fill/buttons.ts)),
+key"). Exemplar: a fill game's drag without `play.straight` ([`fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)),
 which is this drag and the line-fill one below with one path apart: every
 square passed that held what the pressed one held becomes what it became.
 
@@ -713,7 +713,7 @@ square passed that held what the pressed one held becomes what it became.
 
 The drag fills one row or column, and the press decides a `from → to` pair:
 every square of the line dragged out that reads `from` becomes `to`.
-Exemplar: a fill game's `play.straight` ([`fill/buttons.ts`](../src/engine/fill/buttons.ts)),
+Exemplar: a fill game's `play.straight` ([`fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)),
 for a game whose clues are on rows and columns.
 
 - **Choose the axis at each drag event, not at the press.** Whichever
@@ -729,7 +729,7 @@ for a game whose clues are on rows and columns.
 
 **A move that carries a piece from one cell to another is a `carry`
 gesture (`play.gestures`, [`position/carry-input.ts`](../src/engine/position/carry-input.ts)):
-Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any other, copy [`fill/follow-input.ts`](../src/engine/fill/follow-input.ts); do not bend
+Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any other, copy [`fill/follow/input.ts`](../src/engine/fill/follow/input.ts); do not bend
 `GridDrag` to it.** `GridDrag` keeps both ends in one coordinate space, and there the
 `Ui` holds the anchor as a square and the pointer in pixels, and the
 release does not read the far end: it derives the target cell from the pixel
@@ -788,11 +788,11 @@ press point, and a release that never traveled is the click. Exemplar:
 - **A second tap that cycles acts on the release too**, where a press on the
   selected thing also begins a drag from it. The press leaves the cycle's
   state alone, or the release could not tell which state it was in. Exemplar:
-  `tapCycle` in [`sequence-input.ts`](../src/engine/fill/sequence-input.ts).
+  `tapCycle` in [`sequence/input.ts`](../src/engine/fill/sequence/input.ts).
 - **Where a drag was only ever "a click at its start", resolve by where it
   ends.** Take the drag only when its two ends make the gesture's pair, and
   let one function answer "is this the gesture?" for the preview, the release
-  and the error feedback. Exemplar: `dragLink` in `engine/fill/buttons.ts`.
+  and the error feedback. Exemplar: `dragLink` in `engine/fill/buttons/buttons.ts`.
 
 ## A press you do not act on must still be consumed
 
@@ -895,7 +895,7 @@ rounds, and the compiled move refuses a fraction.
 move it extends, in the one function that builds the move.** One Undo then
 takes the whole thing back, and replay is unchanged, provided the ops are
 absolute sets and not toggles. Exemplar: `aidedPress` in
-[`fill/tiling-aid.ts`](../src/engine/fill/tiling-aid.ts), with its `autoFollow` and
+[`fill/tiling/aid.ts`](../src/engine/fill/tiling/aid.ts), with its `autoFollow` and
 `autoRuleOut`.
 
 - **Read the counts through the pending ops, not off the board.** One click
@@ -913,7 +913,7 @@ absolute sets and not toggles. Exemplar: `aidedPress` in
 **A game that types values implements `input.requestKeys(params, board): KeyLabel[]`.** An
 absent hook is an empty keypad, and on touch the panel is the only way to
 type. Normative: the on-screen-keys requirements of `engine-input`.
-Exemplar: `engine/fill/numbers.ts`, whose keys take a picture's name for a
+Exemplar: `engine/fill/numbers/numbers.ts`, whose keys take a picture's name for a
 label where its values are drawn as pictures (Undead's).
 
 - **Take a digit key's code from `digitKeyCode`** in
@@ -1036,7 +1036,7 @@ another game ID can hold more than any you deal**: `input.requestKeys` takes the
 board in play and reaches it (an upstream Seismic area of six, where the
 deal draws five at most), and the app reloads the panel with each board.
 Exemplar: `keypadTop` and `requestKeys` in
-[`fill/numbers.ts`](../src/engine/fill/numbers.ts).
+[`fill/numbers/numbers.ts`](../src/engine/fill/numbers/numbers.ts).
 
 ### A notes mode added to a game
 
@@ -1047,11 +1047,11 @@ Exemplar: `keypadTop` and `requestKeys` in
 pencil-mode indicator" gives. Growing the canvas moves every drawing site
 onto an `origin(ts)` and shifts `fromCoord` by the same margin, and a game
 whose tiles never painted outside the board paints the new margin once.
-Exemplar: [`fill/parts-render.ts`](../src/engine/fill/parts-render.ts)'s
+Exemplar: [`fill/parts/draw.ts`](../src/engine/fill/parts/draw.ts)'s
 `origin`.
 
 **A note on the side two squares share has one gesture set.** A tap marks the
 side of the square it lands nearest. From the keyboard a select picks a
 square, a select on a neighbor marks the side between them, and Escape lets
 go. Do not give the board a second, half-cell cursor for it. Exemplars:
-[`fill/tie.ts`](../src/engine/fill/tie.ts), [`fill/turning-input.ts`](../src/engine/fill/turning-input.ts).
+[`fill/tie.ts`](../src/engine/fill/tie.ts), [`fill/turning/input.ts`](../src/engine/fill/turning/input.ts).

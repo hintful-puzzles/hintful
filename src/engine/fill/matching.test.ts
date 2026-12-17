@@ -29,7 +29,7 @@ import { renderScenario } from "../testing/render-scenario.ts";
 import { winFlashRun } from "../testing/win-flash.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf, ruledValues } from "./board.ts";
-import { fillInput } from "./buttons.ts";
+import { fillInput } from "./buttons/buttons.ts";
 import { setExchanges, setsOf } from "./deal/every-set.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { dealSwapped } from "./deal/swapped.ts";

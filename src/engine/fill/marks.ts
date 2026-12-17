@@ -36,7 +36,7 @@ export const SIDE: MarkKind<Point> = { name: "side", key: CELL.key };
 export const FACE: MarkKind<Point> = { name: "face", key: CELL.key };
 
 /** A corner of a tiling, the angle two edges make at a dot, and a pair of its
- * edges by `pairKey`: notes a step places or reasons from (`tiling-hint.ts`).
+ * edges by `pairKey`: notes a step places or reasons from (`tiling/hint.ts`).
  */
 export const CORNER: MarkKind<Point> = { name: "corner", key: CELL.key };
 export const PAIR: MarkKind<Point> = { name: "pair", key: CELL.key };

@@ -6,9 +6,9 @@ the same idea written out several times in different words, which a
 token-level tool cannot see. Re-checked 2026-12-15:
 
 - **Eleven hand-written press/drag/release state machines.**
-  - In `src/engine/fill/`: `claim-drag.ts` (478 lines), `follow-input.ts`
-    (247), `hubs-input.ts` (242), `select-input.ts` (162),
-    `sequence-input.ts` (660) and `spans-input.ts` (339).
+  - In `src/engine/fill/`: `claim-drag.ts` (478 lines), `follow/input.ts`
+    (247), `hubs/input.ts` (242), `select-input.ts` (162),
+    `sequence/input.ts` (660) and `spans/input.ts` (339).
   - In `src/engine/position/`: `aim-input.ts` (254), `carry-input.ts`
     (257), `hold.ts` (159), `points-input.ts` (334) and `run-input.ts` (210).
   - A shared primitive already exists, `GridDrag` with `startDrag`,
@@ -25,7 +25,7 @@ token-level tool cannot see. Re-checked 2026-12-15:
     turned piece (`fill/segments/turned.ts` beside position's `turnedOf`).
 - **Two "tiling" and two "aim" modules, which on re-checking are not the
   same idea.**
-  - `fill/tiling-geometry.ts` lays out a board on a planar grid's tiling.
+  - `fill/tiling/geometry.ts` lays out a board on a planar grid's tiling.
     `position/tiling.ts` lists the tilings a list board may take, in
     upstream cube.c's order.
   - `fill/aim-drag.ts` points a square's arrow at a clue. `position/aim-input.ts`

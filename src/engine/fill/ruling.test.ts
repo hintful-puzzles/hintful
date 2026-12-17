@@ -17,7 +17,7 @@ import { asDealt, type FillBoard } from "./board.ts";
 import { KEY_BAR, KEY_MINUS } from "./dividers.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
-import { numberInput } from "./numbers.ts";
+import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 

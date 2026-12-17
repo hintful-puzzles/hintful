@@ -27,7 +27,7 @@ import { clueList } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard, paramSpaceOf, spaceOf } from "./board.ts";
-import { fillInput } from "./buttons.ts";
+import { fillInput } from "./buttons/buttons.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { applyEdit, type Edit } from "./edit.ts";

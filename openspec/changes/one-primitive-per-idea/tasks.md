@@ -24,7 +24,7 @@ the union two or more of them need.
 
 ## 3. Tiling and aim
 
-- [ ] 3.1 Compare `fill/tiling-geometry.ts` with `position/tiling.ts`, and
+- [ ] 3.1 Compare `fill/tiling/geometry.ts` with `position/tiling.ts`, and
       `fill/aim-drag.ts` with `position/aim-input.ts`; move any shared
       part; record the finding in design.md.
 

@@ -72,7 +72,7 @@ import {
   sizesGrid,
 } from "./params/settings.ts";
 import { piecesOf, type TallyPreset, tallyClue, tallyIn } from "./params/tally.ts";
-import type { PartsSpace } from "./parts.ts";
+import type { PartsSpace } from "./parts/parts.ts";
 import type { Sample } from "./sample.ts";
 import { samplePieces } from "./sample-pieces.ts";
 import { tilingChoice } from "./tessellation.ts";

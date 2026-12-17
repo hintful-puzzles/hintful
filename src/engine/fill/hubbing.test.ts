@@ -23,7 +23,13 @@ import { renderScenario } from "../testing/render-scenario.ts";
 import { paramSpaceOf, ruledValues } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { hubsOf, SPOKE_HIDDEN, SPOKE_LINE, SPOKE_UNUSED, spokeOf } from "./hubs.ts";
+import {
+  hubsOf,
+  SPOKE_HIDDEN,
+  SPOKE_LINE,
+  SPOKE_UNUSED,
+  spokeOf,
+} from "./hubs/hubs.ts";
 
 const TS = 72;
 const LINE = 1;

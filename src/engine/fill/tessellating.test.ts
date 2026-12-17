@@ -41,7 +41,7 @@ import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { marksOf, solveBoard } from "./solving.ts";
 import { tilingType, writeTiling } from "./tessellation.ts";
-import { tilingPoint } from "./tiling-geometry.ts";
+import { tilingPoint } from "./tiling/geometry.ts";
 import {
   ALIKE,
   AT_LEAST_ONE,
@@ -51,7 +51,7 @@ import {
   EXACTLY_ONE,
   OPPOSED,
   pairKey,
-} from "./tiling-notes.ts";
+} from "./tiling/notes.ts";
 
 const game = fillGame<tessellating.Dealt>("tessellating", tessellating);
 const reading = { blank: 2 } as Parameters<typeof status>[1];

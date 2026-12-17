@@ -511,7 +511,7 @@ it does that the helper would not.
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
 cells in rows, joined by edges or with clues on them
-(`engine/fill/hubs-render.ts`); `boxedGridText` for a rim round every cell
+(`engine/fill/hubs/draw.ts`); `boxedGridText` for a rim round every cell
 (`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says
@@ -1239,7 +1239,7 @@ compares whole. On a board of lines through numbers, `restarts` is
 middle of a line draws again, and `line-chains.ts` is what such a board shows:
 each piece's color, the whole numbers, the pieces broken and the win flash's
 way. Draw such a line with `path-arrow.ts`. A born game takes it
-by `play.trace` (`fill/trace-input.ts`), and the numbered lines by its
+by `play.trace` (`fill/trace/input.ts`), and the numbered lines by its
 `numbered`; lines that run one way by `back`, the value of a line read
 against its edge, both values painted `line` and drawn as arrows. Adopting it:
 [`input.md`](./input.md) § "The line drag". A born board of lines on edges,
@@ -1249,13 +1249,13 @@ it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
 leaving the board there; and `one` where the answer is one loop or path, a loop
 finishing nothing where lines leave the board. walls the board gives are
 `play.walls`, drawn as bars and never on the rim. Counted lines straight from
-island to island are a board of spans (`play.spans`: `fill/spans-render.ts` with its pieces in
-`spans-draw.ts`, `spans-input.ts`), aimed by a drag between two islands. Squares linked into one
-numbered sequence are a board of chains (`play.follow`: `fill/follow.ts`, its
-numbers and letters; `follow-input.ts`, `follow-render.ts`), linked by a drag
+island to island are a board of spans (`play.spans`: `fill/spans/draw.ts` with its pieces in
+`spans/pieces.ts`, `spans/input.ts`), aimed by a drag between two islands. Squares linked into one
+numbered sequence are a board of chains (`play.follow`: `fill/follow/follow.ts`, its
+numbers and letters; `follow/input.ts`, `follow/draw.ts`), linked by a drag
 from one square to another. Lines between numbered discs,
-corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs-render.ts`,
-`hubs-input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
+corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs/draw.ts`,
+`hubs/input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
 does"). Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
@@ -1283,7 +1283,7 @@ takes them from there.
 Reach for it in every game that carries `ui.pencilMode` and
 `ui.cursorFromKeyboard`: the player types values and pencils candidates. The
 game keeps its coordinates, its symbols and its
-own `Move`. Exemplar: `fill/numbers.ts`, for every born game.
+own `Move`. Exemplar: `fill/numbers/numbers.ts`, for every born game.
 
 - **Input**: `pressNoteTakingCell`, `tapNoteTakingCell` and
   `dragEnteredNoteTakingCell` resolve a press, a release and a drag;
@@ -1307,7 +1307,7 @@ and the `computeActive` power flood. `wireDistance`, a tile's distance from
 the source along the wires, is the position to hand the win flash. **Only
 the bits `0x0F` are wires; each game owns the high bits**, and the header's
 "0x10 trap" says how they collide. `wire-loops.ts` finds the loops the
-tiles make as turned. Exemplar: `engine/fill/turning.ts`.
+tiles make as turned. Exemplar: `engine/fill/turning/turning.ts`.
 
 ### `fill/` — the board of a fill game, laid out from its description
 
@@ -1796,7 +1796,7 @@ meet at a corner exactly where they bound a face. A wrapping board is a
 torus. `sideEdge` maps a square's side to its edge, -1 where it joins no
 square. **A dimension of 2 wraps to two edges between the same pair of
 squares**, one each way round, so key on the edge, never on the pair.
-Exemplar: `engine/fill/turning.ts`.
+Exemplar: `engine/fill/turning/turning.ts`.
 
 ### `latin.ts` — the Latin library *and* the Latin-square generator
 
@@ -1842,7 +1842,7 @@ Exemplar: `engine/fill/board.ts`; the guide is
 
 `ladderWalk` is a hint's walk over a ladder's firings for a game with no
 notes, one firing a call, the next chosen through `hint-frontier.ts`.
-`Taken` is a firing it took. Exemplar: `fill/tiling-walk.ts`; see
+`Taken` is a firing it took. Exemplar: `fill/tiling/walk.ts`; see
 [`hints.md`](./hints.md) § "Recording the deduction".
 
 ### `position-runtime.ts` — what a planning game's compiled rules give
@@ -1978,7 +1978,7 @@ once, the one that continues from what the plan's latest steps wrote, with
 the ladder order as the tiebreak. `runCandidatePlan` drives it for a grid
 game, keyed by `gridKey(w, h)`. A game whose steps act on something other
 than grid cells keys it on that and drives it from its own plan
-(`fill/sequence-hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
+(`fill/sequence/hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
 "Continue from the last step".
 
 A deduction ladder's hint takes it through `singleFirings`' `continuing`,
@@ -2016,7 +2016,7 @@ a time; a described game's plan loop is the engine's.
 firing, apply it, record it". The rung order, the reason type and the
 sentences stay the game's. It takes a `planCap`, which bounds what the
 player is shown, and a `StepBudget`, which bounds non-termination.
-Exemplar: `engine/fill/sequence-hint.ts`.
+Exemplar: `engine/fill/sequence/hint.ts`.
 
 `showable(board, firing)` hides a firing, and the result's `hidden` counts
 them ([`hints.md`](./hints.md) § "Show only what the board does not

@@ -31,7 +31,7 @@ import {
   turnedClues,
   turnedGeometry,
   valuesOfWires,
-} from "../turning.ts";
+} from "../turning/turning.ts";
 import type { DealContext } from "./context.ts";
 import type { Drawn } from "./samplers.ts";
 

@@ -29,7 +29,7 @@ import { type FillBoard, spaceOf } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
-import { numberInput } from "./numbers.ts";
+import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { solveBoard } from "./solving.ts";
 

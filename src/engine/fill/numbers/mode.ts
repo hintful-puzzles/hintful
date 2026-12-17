@@ -12,11 +12,11 @@ import {
   type ModeInputs,
   withoutDrag,
 } from "../mode.ts";
-import { type NumberInput, numberInput, typedUi } from "../numbers.ts";
 import { interpretOnView, orderOf, toView, viewOf } from "../order.ts";
-import type { PartsAim } from "../parts-aim.ts";
+import type { PartsAim } from "../parts/aim.ts";
 import { newFillUi } from "../play.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
+import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
 
 function typedInputs<C extends Clues<C> & object>(
   cx: ModeContext<C>,

@@ -28,8 +28,8 @@ import {
 import { claimedValues } from "./claims.ts";
 import { domainMask, wideMost, wideOf } from "./domain.ts";
 import { aimedKind } from "./game-id.ts";
-import { holdSpans, spanFinish } from "./spans.ts";
-import { pairEnds } from "./tiling-notes.ts";
+import { holdSpans, spanFinish } from "./spans/spans.ts";
+import { pairEnds } from "./tiling/notes.ts";
 
 /** The ladder's marks on the board's values and marks, copied, whether they
  * hold of the board's clues, and the ladder's rungs. A value on the board

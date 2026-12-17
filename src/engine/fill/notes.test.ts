@@ -21,7 +21,7 @@ import { answerOf } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { type FillMove, fillMoveOf } from "./notes.ts";
-import { numberInput } from "./numbers.ts";
+import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 

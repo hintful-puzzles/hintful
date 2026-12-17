@@ -13,7 +13,7 @@ import type { FillParams } from "./game-id.ts";
 import { kindsAt } from "./game-id.ts";
 import type { FillHint, FillHintHooks } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
-import type { NumberInput } from "./numbers.ts";
+import type { NumberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import type { FillDrawState, FillLook, FillRender } from "./render.ts";
 

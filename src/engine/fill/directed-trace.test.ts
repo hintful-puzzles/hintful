@@ -15,7 +15,7 @@ import { findMistakes } from "./answer.ts";
 import { paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
-import { traceInput } from "./trace-input.ts";
+import { traceInput } from "./trace/input.ts";
 
 const FORTH = 1;
 const NONE = 2;

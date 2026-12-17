@@ -16,7 +16,7 @@ import { walkHints } from "../testing/hint-walk.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf } from "./board.ts";
-import { fillInput } from "./buttons.ts";
+import { fillInput } from "./buttons/buttons.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { pointOfElement } from "./edge-target.ts";

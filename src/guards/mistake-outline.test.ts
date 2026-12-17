@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 import { COL_ERROR } from "../engine/color/roles.ts";
 import type { FillModule } from "../engine/fill/board.ts";
-import { turnedValues } from "../engine/fill/turning.ts";
+import { turnedValues } from "../engine/fill/turning/turning.ts";
 import {
   BORN_GAMES,
   bornProbedByRows,

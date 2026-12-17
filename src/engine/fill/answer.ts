@@ -39,10 +39,15 @@ import { probedAnswer } from "./probe-answer.ts";
 import { rowOutcome, rowsOf, wonGrid } from "./row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
-import { spanReading } from "./spans.ts";
-import { clearSpans, fillSpans, spanMistakes } from "./spans-answer.ts";
-import { ALIKE, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
-import { nextToReveal, turnedValues, turnToward, wrongLocks } from "./turning.ts";
+import { clearSpans, fillSpans, spanMistakes } from "./spans/answer.ts";
+import { spanReading } from "./spans/spans.ts";
+import { ALIKE, OPPOSED, pairEnds, UNPAIRED } from "./tiling/notes.ts";
+import {
+  nextToReveal,
+  turnedValues,
+  turnToward,
+  wrongLocks,
+} from "./turning/turning.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark

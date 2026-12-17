@@ -2,11 +2,11 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import type { Clues } from "../board.ts";
-import { followInput } from "../follow-input.ts";
-import { followRender } from "../follow-render.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
+import { followRender } from "./draw.ts";
+import { followInput } from "./input.ts";
 
 export const follow: FillMode = {
   name: "follow",

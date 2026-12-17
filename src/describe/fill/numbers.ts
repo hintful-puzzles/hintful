@@ -1,6 +1,6 @@
 /**
  * The clue kinds a fill game writes as a number on their cell
- * (`engine/fill/numbers.ts`), with the cells each one's meaning reads.
+ * (`engine/fill/numbers/numbers.ts`), with the cells each one's meaning reads.
  */
 
 import { isSign } from "../../engine/fill/glyphs.ts";

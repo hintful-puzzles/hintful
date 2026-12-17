@@ -2,12 +2,12 @@
 
 import { newCursor } from "../../input/pointer.ts";
 import type { Clues } from "../board.ts";
-import { buttonGesture } from "../button-gesture.ts";
-import { type FillInput, fillInput } from "../buttons.ts";
 import { aimedKind } from "../game-id.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
+import { type FillInput, fillInput } from "./buttons.ts";
+import { buttonGesture } from "./gesture.ts";
 
 export const buttons: FillMode = {
   name: "buttons",

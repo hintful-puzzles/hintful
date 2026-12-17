@@ -1,6 +1,6 @@
 /** What the compiler holds a board of turned pieces (`play.turns`) to. */
 
-import { TURNING_STEP_IDS } from "../../engine/fill/turning-step-ids.ts";
+import { TURNING_STEP_IDS } from "../../engine/fill/turning/step-ids.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 

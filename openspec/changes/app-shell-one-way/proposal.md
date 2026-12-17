@@ -16,7 +16,7 @@ leaf helpers with services. Measured 2026-12-15:
   `store/settings`. `errors.ts` imports `dialogs/crash-dialog`. `sentry.ts`,
   `report-consent.ts` and `precache-plan.ts` are app services too. There are
   three `clamp`s with two argument orders (`utils/math.ts`,
-  `engine/fill/tiling-geometry.ts`, `engine/mechanics/border-grid.ts`); this
+  `engine/fill/tiling/geometry.ts`, `engine/mechanics/border-grid.ts`); this
   change keeps the app's one. The engine's two go in
   `tidy-after-the-restructuring`.
 - **Worker and main thread share one folder and one `lib`.**

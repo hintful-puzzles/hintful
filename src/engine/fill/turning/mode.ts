@@ -6,10 +6,10 @@ import type { Clues } from "../board.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
-import { startView } from "../turning.ts";
-import { turningHint } from "../turning-hint.ts";
-import { type TurningInput, turningInput } from "../turning-input.ts";
-import { turnAnimLength, turningRender } from "../turning-render.ts";
+import { turnAnimLength, turningRender } from "./draw.ts";
+import { turningHint } from "./hint.ts";
+import { type TurningInput, turningInput } from "./input.ts";
+import { startView } from "./turning.ts";
 
 export const turning: FillMode = {
   name: "turning",

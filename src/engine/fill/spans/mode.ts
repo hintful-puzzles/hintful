@@ -6,11 +6,11 @@ import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { applyMove } from "../notes.ts";
 import type { FillDrawState } from "../render.ts";
-import { spansOf } from "../spans.ts";
-import { revealSpan } from "../spans-answer.ts";
-import { spansHint } from "../spans-hint.ts";
-import { spansInput } from "../spans-input.ts";
-import { spansRender } from "../spans-render.ts";
+import { revealSpan } from "./answer.ts";
+import { spansRender } from "./draw.ts";
+import { spansHint } from "./hint.ts";
+import { spansInput } from "./input.ts";
+import { spansOf } from "./spans.ts";
 
 export const spans: FillMode = {
   name: "spans",

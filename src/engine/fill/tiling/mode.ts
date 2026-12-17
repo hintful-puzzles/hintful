@@ -11,9 +11,9 @@ import {
   withoutDrag,
 } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
-import { tilingHint } from "../tiling-hint.ts";
-import { tilingInput } from "../tiling-input.ts";
-import { tilingRender } from "../tiling-render.ts";
+import { tilingRender } from "./draw.ts";
+import { tilingHint } from "./hint.ts";
+import { tilingInput } from "./input.ts";
 
 export const tiling: FillMode = {
   name: "tiling",

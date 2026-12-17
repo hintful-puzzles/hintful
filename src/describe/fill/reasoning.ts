@@ -7,7 +7,7 @@ import {
   rolesOf,
   TILING_ROLES,
   type TilingStepId,
-} from "../../engine/fill/tiling-reasons.ts";
+} from "../../engine/fill/tiling/reasons.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 

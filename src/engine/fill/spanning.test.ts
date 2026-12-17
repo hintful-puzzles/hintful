@@ -41,9 +41,9 @@ import type { FillParams } from "./game-id.ts";
 import type { FillHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
 import { marksOf, solveBoard } from "./solving.ts";
-import { spanReading, spansOf } from "./spans.ts";
-import { revealSpan } from "./spans-answer.ts";
-import type { SpansHighlights } from "./spans-hint.ts";
+import { revealSpan } from "./spans/answer.ts";
+import type { SpansHighlights } from "./spans/hint.ts";
+import { spanReading, spansOf } from "./spans/spans.ts";
 
 /** A 3x3 board with islands at `cells` numbered `numbers`. */
 const boardOf = (cells: readonly number[], numbers: readonly number[]) =>

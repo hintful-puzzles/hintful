@@ -4,7 +4,7 @@ import type { Clues } from "../board.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
-import { type TraceInput, traceInput } from "../trace-input.ts";
+import { type TraceInput, traceInput } from "./input.ts";
 
 export const trace: FillMode = {
   name: "trace",

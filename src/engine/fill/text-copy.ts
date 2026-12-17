@@ -5,14 +5,14 @@
 
 import type { AnswerReading } from "./answer.ts";
 import type { Clues, FillBoard } from "./board.ts";
-import { followText } from "./follow-render.ts";
+import { followText } from "./follow/draw.ts";
 import type { BornModule } from "./game.ts";
-import { hubsText } from "./hubs-render.ts";
+import { hubsText } from "./hubs/draw.ts";
 import type { FillPlay } from "./play.ts";
 import { rowsOf, writtenRows } from "./row-probe.ts";
-import { spansText } from "./spans-render.ts";
+import { spansText } from "./spans/draw.ts";
 import { textFormat } from "./text-format.ts";
-import { tilingText } from "./tiling-render.ts";
+import { tilingText } from "./tiling/draw.ts";
 
 /** The board's text copy, by the kind of board it is. */
 export function textOf<C extends Clues<C> & object>(

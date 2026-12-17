@@ -4,7 +4,7 @@
  * the way each piece is turned is the board's start. */
 
 import { encodeWireDesc, readWires } from "../../mechanics/wires.ts";
-import { START, turnedClues, turnedGeometry } from "../turning.ts";
+import { START, turnedClues, turnedGeometry } from "../turning/turning.ts";
 import type { SegmentKind } from "./segment.ts";
 
 export type TurnedSegment = {

@@ -652,26 +652,26 @@ description author acts on:
   bridge known drawn leaves (`closed(G)`). Read off one edge,
   `exactSpace` came out unsound in every world.
 - **A board of such lines is drawn and aimed by its own modules**
-  (`play.spans`, the `spanning` fixture: `fill/spans-input.ts`,
-  `spans-render.ts`): islands the player drags between, the edge's value the
+  (`play.spans`, the `spanning` fixture: `fill/spans/input.ts`,
+  `spans/draw.ts`): islands the player drags between, the edge's value the
   count drawn and its `limit` the most the player allows. Its deal grows the
   islands and their joins together (`sample: { spans }`), so the answer is
   the board's construction and no search looks for one. Its hint is its own
-  too (`spans-hint.ts`): a firing learns a line's fewest or most lines, so a
+  too (`spans/hint.ts`): a firing learns a line's fewest or most lines, so a
   step draws or limits, and is made a drag at a time.
 - **A board of pieces the player turns says `play.turns`** (the `turning`
-  fixture, `fill/turning.ts`, segment `turned`): the squares are a tiling
+  fixture, `fill/turning/turning.ts`, segment `turned`): the squares are a tiling
   that may wrap, the answer is a wire or none a side, and the turning and
   locks are state beside it. The rules read what is recorded (locks, notes,
   walls), while the board counts as solved by the way its squares are turned.
   A wall is a domain formula fixing its side at none. `loops` names the rule
   also read on the squares as turned, and the preference for it
-  (`fill/turning-render.ts`). Its deal is
+  (`fill/turning/draw.ts`). Its deal is
   `sample.turned` (`fill/deal/turned.ts`), which names the number setting of
   its walls and the `quick` techniques a search tier rewires by. A size the
   board's geometry reads and no rule names, the wrap here, is not among the
   clues a deal derives, so the sample hands it over with its own. Its hint
-  is its own too (`turning-hint.ts`, `turning-reasons.ts`): a firing names a
+  is its own too (`turning/hint.ts`, `turning/reasons.ts`): a firing names a
   way a square turns or a side, and why each other way is out is found by the
   idea `play.turns.reasons` gives the technique, which the reasons module
   mirrors and checks the firing against.
@@ -681,7 +681,7 @@ description author acts on:
   square's number, or its letter in a chain no given number is in, and links
   two consecutive numbers itself after every move, so the hint's walk does
   the same and no step asks for such a link. It is drawn and dragged by its
-  own modules (`fill/follow-input.ts`, `follow-render.ts`). A hint step
+  own modules (`fill/follow/input.ts`, `follow/draw.ts`). A hint step
   rings both ends of its link, which a wording names `{ring arrow: …}` and
   `{ring square: …}`. Its deal grows one path through the board
   (`sample: { trail }`), and the ID's `each` segment writes every square's
@@ -690,22 +690,22 @@ description author acts on:
   fixture), naming the clue kind of the numbers given, each dealt fixed on its
   square. The fill board holds values past a mask's on a `wide: true` domain,
   so a path may number every square of any size. It is drawn by
-  `engine/fill/sequence-render.ts`, which reads the neighbors off the deal's
+  `engine/fill/sequence/draw.ts`, which reads the neighbors off the deal's
   `tour.step`, the arrows off `deal.move.to` and the shape off the outline,
   hexagons where that is sheared or hexagonal. Its input
-  (`fill/sequence-input.ts`) places the number after the one selected, types
+  (`fill/sequence/input.ts`) places the number after the one selected, types
   numbers, drags a rim arrow's onto its line, and draws lines through empty
-  squares, which the board keeps apart from the answer (`fill/sequence.ts`,
+  squares, which the board keeps apart from the answer (`fill/sequence/sequence.ts`,
   an edit's `join` and `part`); the engine gives it its preferences and
   keypad. Its hint places one number a step, or a whole run along its
   only route, from the numbers, walls and arrows on the board
-  (`fill/sequence-hint.ts`). `play.sequence.readings` names the striking
+  (`fill/sequence/hint.ts`). `play.sequence.readings` names the striking
   techniques it reads the board by (`touch`, `reach`, `route`) and `places`
   the placing techniques it asks of a reading; a technique of its own is the
   higher of the two's tiers, so there is no tier to state. The reasoning no
   formula states (runs, routes, what a number must be near) is the engine's
-  (`sequence-runs.ts`, `sequence-premises.ts`, `sequence-arrows.ts`), and the
-  words are the description's `steps`, every id of `sequence-step-ids.ts`,
+  (`sequence/runs.ts`, `sequence/premises.ts`, `sequence/arrows.ts`), and the
+  words are the description's `steps`, every id of `sequence/step-ids.ts`,
   which the compiler requires.
 - **A board may be any tiling** (`space: { tiling: true }`, or
   `{ by: <setting> }` where a setting's choices name the grid, Loopy's): the
@@ -735,17 +735,17 @@ description author acts on:
   the asked tier alone, not the lowest tier first, which finds nothing on some
   small tilings (`engine/fill/deal/hide.ts`); `sample.loop` grows its
   loop round the grid's faces. Such a board is drawn and printed by
-  `engine/fill/tiling-render.ts`, `play.ruledOut` naming the preference that
-  shows its ruled-out edges, and played by `engine/fill/tiling-input.ts`:
+  `engine/fill/tiling/draw.ts`, `play.ruledOut` naming the preference that
+  shows its ruled-out edges, and played by `engine/fill/tiling/input.ts`:
   `play.autoFollow` and `play.autoRuleOut` declare the two aids a press may
-  take, whose edges are the move's `aided` values (`tiling-aid.ts`), so a
+  take, whose edges are the move's `aided` values (`tiling/aid.ts`), so a
   hint step judges the player on the edge they pressed. `play.noted` names
-  the marks the player may write in notes mode (`tiling-notes.ts`): the one
+  the marks the player may write in notes mode (`tiling/notes.ts`): the one
   on the angles and the relation over the edges. A note narrows what the
   ladder reads of its mark, so a walk from the player's board starts from it.
   `play.reasoning` then makes the hint the planner of notes
-  (`tiling-walk.ts`, `tiling-hint.ts`): it names the technique that reasons in
-  each role (`tiling-reasons.ts` lists the roles, the terms each must say and
+  (`tiling/walk.ts`, `tiling/hint.ts`): it names the technique that reasons in
+  each role (`tiling/reasons.ts` lists the roles, the terms each must say and
   the `steps` that word it). The planner reads a role's terms and the facts
   the firing made, never a technique's binding names, and computes what a
   count leans on from the board, so a technique may be written any way.
@@ -753,15 +753,15 @@ description author acts on:
   (`space.parts`, Map's regions): the rules read the parts, which have no
   geometry, and the squares are where the deal divides, the ID writes and
   the player presses. A relation `sides` is the parts sharing a side,
-  read off the partition (`Squares.sides`, `engine/fill/parts.ts`), so no
+  read off the partition (`Squares.sides`, `engine/fill/parts/parts.ts`), so no
   deal or ID writes it. Such a board is drawn by a renderer of its own over
-  the squares (`engine/fill/parts-render.ts`), which splits a jagged
+  the squares (`engine/fill/parts/draw.ts`), which splits a jagged
   border's squares along their diagonals as upstream map.c does, seeded by
   the board's ID: its values are pictures whose piece is their surface
   (`play.numbers.pictures`, the four colors `pink`, `yellow`, `teal` and
   `violet`), and a note is its painter's `note` dotted in a fixed
   formation, which has room for four values. It is aimed at on the squares
-  (`engine/fill/parts-aim.ts`): a press addresses the part of the triangle
+  (`engine/fill/parts/aim.ts`): a press addresses the part of the triangle
   it lands in, the cursor walks the squares and selects the part on the
   side it last moved toward, and the selection is a band inside the part's
   border. A hint's marks name a part as a cell, and are drawn on it: the
@@ -788,7 +788,7 @@ description author acts on:
   alike, `{2}` opposite and `{1, 2}` unrelated, `related(e)` the edges
   related to `e`, and `relate(e, f, d)` concludes one. The marks keep the
   relation closed (`EdgeRelation`), so a chain of pairs reads as one, and a
-  hint that cites one names its links (`Relations.path`, called from `engine/fill/tiling-walk.ts`,
+  hint that cites one names its links (`Relations.path`, called from `engine/fill/tiling/walk.ts`,
   whose chain's keys the firing reports in `Reads.relations`).
 - **A rectangle on the grid is a sort** (Rect's): `rects(c, n)` is the
   rectangles holding cell `c` of `n` cells, or of any size where `n` is 0,
@@ -1376,7 +1376,7 @@ the search above the ladder is the fill engine's, not the marks'.
   cannot mark, and whose steps only place, does not walk the strikes as
   steps: it reads the board afresh through the striking techniques, weakest
   reading first, and takes a placing technique's firing on it, keeping its
-  own plan (`reading` in [`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts)).
+  own plan (`reading` in [`sequence/hint.ts`](../src/engine/fill/sequence/hint.ts)).
 - **Seeding runs the techniques run on placing**, so what they decide
   about the player's own marks is never a step. Where the player should see
   it (Boats' water at a segment's corners), the game seeds before it sets
@@ -1791,7 +1791,7 @@ bare role (or a term, to draw that term's elements alone; a sort of the same
 name wins), and a wording's `when` reads each set by the role and the sort
 (`|outlineFace| = 0`). A game whose steps mark several kinds states
 every role this way, so its hint reads each kind by its sort and never by which
-technique fired (a tiling's `outlineOf`, `engine/fill/tiling-walk.ts`). **A role
+technique fired (a tiling's `outlineOf`, `engine/fill/tiling/walk.ts`). **A role
 of a sort off the squares (an edge, a corner, a center, a slot) is keyed even
 alone** (`outline: { center: "{at(q)}" }`), and the compiler refuses it bare: a
 fill game draws a bare role on squares, and a dot's outline drawn so would land

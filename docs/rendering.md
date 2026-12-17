@@ -231,7 +231,7 @@ nothing warns when they are gone.**
    so the cache still records the words.
 
 Exemplars: [`position/pieces.ts`](../src/engine/position/pieces.ts) (two words),
-[`fill/parts-render.ts`](../src/engine/fill/parts-render.ts) (a board of
+[`fill/parts/draw.ts`](../src/engine/fill/parts/draw.ts) (a board of
 parts: a second word per square, and its ring key as a string lane).
 
 ### A warm frame must match a fresh one
@@ -359,7 +359,7 @@ cache it adds no sidecar and erases nothing: `redraw` reads the displayed
 step and draws its marks every frame. It owes the z-order: a mark goes under
 the content it points at, so the content stays legible, and labels go last,
 so nothing covers them. Exemplar:
-[`fill/tiling-render.ts`](../src/engine/fill/tiling-render.ts).
+[`fill/tiling/draw.ts`](../src/engine/fill/tiling/draw.ts).
 
 ### A mark band with `outer: 0` lies inside the tile's clip
 
@@ -384,7 +384,7 @@ application in a module of its own.** `render.ts` needs `executeMove` and
 the release-move helper, and if those live in `index.ts` the two files
 import each other. Put them in a small `moves.ts` both import. In the engine
 the release's move is `released` in
-[`fill/follow-input.ts`](../src/engine/fill/follow-input.ts), which the
+[`fill/follow/input.ts`](../src/engine/fill/follow/input.ts), which the
 board's renderer asks and then applies.
 
 **Reach for this before a table of cases.** Where a release does one of
@@ -394,7 +394,7 @@ second statement of what a drag does, and cells packed into the tile key
 repaint and restore themselves. Read no more than those cells from the
 executed board: it carries the release's consequences elsewhere, and showing
 them recolors pieces the finger is not on. Exemplar:
-[`fill/spans-input.ts`](../src/engine/fill/spans-input.ts) (`previewed`).
+[`fill/spans/input.ts`](../src/engine/fill/spans/input.ts) (`previewed`).
 
 ### `changedState` cancels a dangling drag
 
@@ -464,7 +464,7 @@ cursor-slot field of the tile's word).
   over where it was. Where the cursor lands outside what the repaint clears,
   the blitter is right, and its draw ops are still recorded, since the
   double no-ops only `blitterSave` and `blitterLoad`. Exemplar:
-  [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts) (module header).
+  [`fill/hubs/draw.ts`](../src/engine/fill/hubs/draw.ts) (module header).
 - **Draw the cursor inside the thing it selects, not merely in the right
   cell.** Ask what the selection is before asking where its mark goes: a
   selection that is a region is outlined as a region (§ "The note-taking
@@ -478,7 +478,7 @@ cursor-slot field of the tile's word).
 **Make a transient press preview distinct from a committed state, or
 suppress it on the gesture that usually will not commit.** A preview drawn
 like the committed state reads as a glitch when the release does not commit.
-Exemplar: the chord's preview (`previewed` in [`fill/buttons.ts`](../src/engine/fill/buttons.ts)),
+Exemplar: the chord's preview (`previewed` in [`fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)),
 which shows only where the release will act.
 
 ## When two games share a mechanic, they share its look too
@@ -1065,7 +1065,7 @@ names the one it applies.
   [`palette-departures.test.ts`](../src/engine/color/palette-departures.test.ts)
   fails a bare departure in a slot named for a cursor, a held or dragged
   item, a hint or a mistake. Exemplar:
-  [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts) (`PURPLE` cursor).
+  [`fill/hubs/draw.ts`](../src/engine/fill/hubs/draw.ts) (`PURPLE` cursor).
 - **Pick the replacement against everything it lands on, in both schemes.**
   A cursor sits on every material the board has, and the lightness ladder
   flips in the dark scheme, so an argument from one scheme's ordering fails
@@ -1161,9 +1161,9 @@ surfaces of § "What a board looks like: pieces on a quiet surface". When a
 game's own color nearly equals its background, fix it.
 
 **Pair the cue with a `GamePref` when it is a solving aid and not game
-state.** Exemplars: [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts)
+state.** Exemplars: [`fill/hubs/draw.ts`](../src/engine/fill/hubs/draw.ts)
 (`COL_SATISFIED`, under the `mark-satisfied` pref Spokes' description names),
-[`fill/spans-render.ts`](../src/engine/fill/spans-render.ts)
+[`fill/spans/draw.ts`](../src/engine/fill/spans/draw.ts)
 (`auto-mark-complete`, likewise Bridges').
 
 ### Completed regions share one color
@@ -1188,7 +1188,7 @@ token's authored dark value first, calculation otherwise, and the game's
 **When a derived dark value is wrong, author the dark value on the role
 with `token(light, dark)`**; do not patch the game. Exemplar: `ruledEdgeColor`
 in [`palette.ts`](../src/engine/color/palette.ts), used by
-[`fill/tiling-render.ts`](../src/engine/fill/tiling-render.ts).
+[`fill/tiling/draw.ts`](../src/engine/fill/tiling/draw.ts).
 
 ### When a palette guard names your game
 

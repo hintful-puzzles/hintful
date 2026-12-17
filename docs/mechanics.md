@@ -613,7 +613,7 @@ from the state it returns.
 - **Where an edit can force further placements, run the follow-up to a
   fixpoint**, then the completion check. A single pass misses what its own
   placements force. Exemplar:
-  `settleLines` in [`sequence.ts`](../src/engine/fill/sequence.ts).
+  `settleLines` in [`sequence.ts`](../src/engine/fill/sequence/sequence.ts).
 
 ## Moves are discriminated unions
 
@@ -752,7 +752,7 @@ replay of the move log rebuild it on load.
 one small `Ui`. A C `switch` fallthrough becomes an extracted arm called
 from the end of the case before it, since a literal fallthrough trips
 `noFallthroughCasesInSwitch`. Exemplar:
-[`sequence-input.ts`](../src/engine/fill/sequence-input.ts).
+[`sequence/input.ts`](../src/engine/fill/sequence/input.ts).
 
 ## changedState
 
@@ -888,7 +888,7 @@ facts the player cannot record teaches nothing the player can reuse
 Exemplar: Loopy's corner and pair notes, which are state and moves beside
 the lines (a board's `corners` and `pairs`), entered through
 `ui.pencilMode` by tap, drag and keyboard
-([`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts)); its hint places them
+([`fill/tiling/notes.ts`](../src/engine/fill/tiling/notes.ts)); its hint places them
 before it cites them.
 
 ## Mistake checking is part of done
@@ -916,7 +916,7 @@ A game with candidate pencil marks carries all of the following, so that
 notes work with mouse and touch as well as the keyboard. The requirements
 are the `engine-notes` spec's. Exemplar: the fill board's
 ([`engine/fill/notes.ts`](../src/engine/fill/notes.ts),
-[`engine/fill/numbers.ts`](../src/engine/fill/numbers.ts)). The hint such a game
+[`engine/fill/numbers/numbers.ts`](../src/engine/fill/numbers/numbers.ts)). The hint such a game
 wants is [`hints-candidates.md`](./hints-candidates.md) § "What every game
 does".
 

@@ -1,8 +1,8 @@
 ## Next
 
-The mode registry is in (`fill/mode.ts`, `fill/modes.ts`, a `mode.ts` per
-directory). Left of section 2: move each mode's other files into its
-directory (`scripts/move-modules.mjs`), give each mode its `Ui` slot, move
+The mode registry is in (`fill/mode.ts`, `fill/modes.ts`), and each mode's
+files are in its directory, its renderer `draw.ts`. Left of section 2: give
+each mode its `Ui` slot, move
 the mode prefs (`prefs.ts`) into the modes, and nest `FillPlay`'s tiling and
 trace options. `cancelDrags` looks one level deep and `SpanDrag` is a
 `GridDrag`, so the spans slot needs it to look into slots. Then 3 and 4.

@@ -3,8 +3,8 @@
 
 import type { FillMode } from "../mode.ts";
 import { typedBoard } from "../numbers/mode.ts";
-import { partsAim } from "../parts-aim.ts";
-import { geometryOfParts, partsRender } from "../parts-render.ts";
+import { partsAim } from "./aim.ts";
+import { geometryOfParts, partsRender } from "./draw.ts";
 
 export const parts: FillMode = {
   name: "parts",

@@ -27,7 +27,7 @@ import type { DrawOp } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { type AnswerReading, encodeAnswer } from "./answer.ts";
 import { type FillBoard, newBoard, paramSpaceOf } from "./board.ts";
-import { fillInput } from "./buttons.ts";
+import { fillInput } from "./buttons/buttons.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { elementsOf } from "./domain.ts";

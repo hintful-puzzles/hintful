@@ -21,7 +21,7 @@ import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
 import type { Clues, FillBoard } from "./board.ts";
 import { type DividerMove, dividerAt } from "./dividers.ts";
 import type { DoneInput, DoneMove } from "./done.ts";
-import type { NumbersCx } from "./numbers.ts";
+import type { NumbersCx } from "./numbers/numbers.ts";
 import { dragTo, labelAt, type ReorderMove, type Viewed } from "./order.ts";
 import type { FillUi } from "./play.ts";
 

@@ -15,8 +15,8 @@ import {
 import { notesDealtFull, writesRows } from "./board.ts";
 import { COUNT_STYLES, countStyleOf } from "./counts.ts";
 import type { FillPlay, FillUi } from "./play.ts";
-import { sequenceUiOf } from "./sequence-selection.ts";
-import { turnedView } from "./turning.ts";
+import { sequenceUiOf } from "./sequence/selection.ts";
+import { turnedView } from "./turning/turning.ts";
 
 /** A boolean preference on the Ui, by its field. */
 const flag = (

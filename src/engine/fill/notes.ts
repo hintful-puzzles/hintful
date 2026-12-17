@@ -27,9 +27,9 @@ import {
 import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
 import { applyDone, type DoneMove, isDoneShaped } from "./done.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
-import { settleFollow } from "./follow.ts";
+import { settleFollow } from "./follow/follow.ts";
 import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";
-import { settleLines } from "./sequence.ts";
+import { settleLines } from "./sequence/sequence.ts";
 import { ladderOf } from "./solving.ts";
 
 /** A value typed into several cells of a selection at once (`select.ts`),

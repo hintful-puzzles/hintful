@@ -16,10 +16,12 @@
  *   file is, so a file that moves deeper keeps reaching what it reached. A glob
  *   is repointed by its static prefix, which keeps `./**` meaning the directory
  *   it meant.
- * - **A path from the root in text**: `src/a/one.ts`, a backticked `a/one.ts`
- *   (a bare `one.ts` is prose, true wherever the file lives), a directory's
- *   `src/a/lib/`, in code strings, comments and the guides. A path reached by `../` is a specifier's and is
- *   left to the first pass.
+ * - **A path from the root in text**: `src/a/one.ts`, a backticked `a/one.ts`,
+ *   a directory's `src/a/lib/`, in code strings, comments and the guides. A
+ *   path reached by `../` is a specifier's and is left to the first pass.
+ * - **A bare `one.ts` in text, where the move renames the file.** A file that
+ *   keeps its name is still named truly. `--made`, with the same file pairs,
+ *   does this alone for a move already made.
  *
  * A description moved carries its compiled module's path with it
  * (`src/generated/…`, ignored by git and rebuilt by `npm run describe`).
@@ -37,6 +39,7 @@ const ts = createRequire(import.meta.url)("typescript");
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry");
+const made = args.includes("--made");
 const pairs = args
   .filter((a) => !a.startsWith("--"))
   .map((a) => {
@@ -61,6 +64,11 @@ const trackedSet = new Set(tracked);
 const fileMap = new Map();
 const dirMap = new Map();
 for (const [from, to] of pairs) {
+  if (made) {
+    if (trackedSet.has(from) || !trackedSet.has(to))
+      throw new Error(`--made: ${from} is not a file already moved to ${to}`);
+    continue;
+  }
   if (trackedSet.has(from)) {
     fileMap.set(from, to);
     const snap = posix.join(
@@ -272,6 +280,45 @@ function textEdits(text) {
   });
 }
 
+/** A move that renames, by the old basename: a bare `one.ts` in prose stops
+ * being true with it. Only a basename no file left in the tree still has. */
+const renames = new Map();
+{
+  const staying = new Set(
+    tracked.filter((f) => !fileMap.has(f)).map((f) => posix.basename(f)),
+  );
+  const source = made ? pairs : [...fileMap];
+  for (const [from, to] of source) {
+    const was = posix.basename(from);
+    if (was === posix.basename(to) || staying.has(was) || !CODE.test(was)) continue;
+    renames.set(was, to);
+  }
+}
+const renamePattern =
+  renames.size === 0
+    ? null
+    : new RegExp(
+        // With or without the last directories of its old path.
+        `(?<![\\w.\\-/])((?:[\\w.-]+/)*)(${[...renames.keys()].map(esc).join("|")})(?![\\w\\-])`,
+        "g",
+      );
+
+/** A renamed file's bare mentions, from where the mentioning file is: its new
+ * name inside its new directory, and with that directory's name elsewhere. */
+function renameEdits(file, text) {
+  if (!renamePattern) return text;
+  return text.replace(renamePattern, (m, prefix, was) => {
+    if (prefix.startsWith(".")) return m;
+    const to = renames.get(was);
+    const dir = posix.dirname(to);
+    if (posix.dirname(movedTo(file)) === dir && prefix === "")
+      return posix.basename(to);
+    const parent = posix.basename(posix.dirname(dir));
+    const short = `${posix.basename(dir)}/${posix.basename(to)}`;
+    return prefix.endsWith(`${parent}/`) ? `${prefix}${short}` : short;
+  });
+}
+
 const changed = [];
 for (const file of tracked) {
   if (SKIP.some((r) => r.test(file))) continue;
@@ -283,11 +330,15 @@ for (const file of tracked) {
   }
   if (text.includes("\0")) continue;
   let next = text;
-  if (CODE.test(file)) {
-    const edits = specifierEdits(file, text).sort((a, b) => b[0] - a[0]);
-    for (const [s, e, r] of edits) next = next.slice(0, s) + r + next.slice(e);
+  if (!made) {
+    if (CODE.test(file)) {
+      const edits = specifierEdits(file, text).sort((a, b) => b[0] - a[0]);
+      for (const [s, e, r] of edits) next = next.slice(0, s) + r + next.slice(e);
+    }
+    next = textEdits(next);
   }
-  next = textEdits(next);
+  // This script's own prose names no file of the tree.
+  if (file !== "scripts/move-modules.mjs") next = renameEdits(file, next);
   if (next !== text) changed.push([file, next]);
 }
 
@@ -298,7 +349,7 @@ if (dry) {
   process.exit(0);
 }
 for (const [file, next] of changed) writeFileSync(file, next);
-for (const [from, to] of fileMap) {
+for (const [from, to] of made ? [] : fileMap) {
   mkdirSync(dirname(to), { recursive: true });
   execFileSync("git", ["mv", from, to]);
 }

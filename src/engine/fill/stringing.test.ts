@@ -24,8 +24,8 @@ import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { expectWinFlashTravels, winFlashRun } from "../testing/win-flash.ts";
 import { paramSpaceOf } from "./board.ts";
-import { chainsOf } from "./follow.ts";
-import { FOLLOW_BORDER } from "./follow-input.ts";
+import { chainsOf } from "./follow/follow.ts";
+import { FOLLOW_BORDER } from "./follow/input.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
 

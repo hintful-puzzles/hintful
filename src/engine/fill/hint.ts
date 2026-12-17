@@ -50,7 +50,7 @@ import {
   pointOfSquare,
   squareAtPoint,
 } from "./edge-target.ts";
-import { chainsOf, settleFollow } from "./follow.ts";
+import { chainsOf, settleFollow } from "./follow/follow.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
 import { lineAt } from "./line-room.ts";
@@ -70,12 +70,12 @@ import {
 import { applyMove, type FillMove } from "./notes.ts";
 import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
-import type { SequenceHighlights } from "./sequence-hint.ts";
+import type { SequenceHighlights } from "./sequence/hint.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
-import type { SpansHighlights } from "./spans-hint.ts";
+import type { SpansHighlights } from "./spans/hint.ts";
 import { tiledPoint } from "./tessellation.ts";
-import type { TurnedHighlights } from "./turning-hint.ts";
+import type { TurnedHighlights } from "./turning/hint.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
  * element it asks the square's mark to name. On an answer on the edges, the
@@ -676,7 +676,7 @@ function notThePlayers<C extends object>(
             besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
         }),
     // What the player's aids set beside a press is not theirs to be judged by
-    // (`tiling-aid.ts`).
+    // (`tiling/aid.ts`).
     ...(module.deal?.tiling === undefined
       ? {}
       : {

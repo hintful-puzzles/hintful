@@ -17,7 +17,7 @@ import {
 import { decodeDesc, glyphsIn } from "./desc.ts";
 import { perValuesOf } from "./domain.ts";
 import { openedRound } from "./first-deal.ts";
-import { settleFollow } from "./follow.ts";
+import { settleFollow } from "./follow/follow.ts";
 import type { BornModule } from "./game.ts";
 import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
 import { settleFullNotes } from "./notes.ts";

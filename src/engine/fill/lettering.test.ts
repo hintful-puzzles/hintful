@@ -19,7 +19,7 @@ import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
-import { numberInput } from "./numbers.ts";
+import { numberInput } from "./numbers/numbers.ts";
 import { newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 

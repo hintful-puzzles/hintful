@@ -984,7 +984,7 @@ of cells, so the walk, the frontier and the readings need nothing of their
 own. What such a board's hint owes, learned on Map:
 
 - **The ring is a band inside the part's border**, in the hint color, and
-  the selection band nests inside it (`engine/fill/parts-render.ts`);
+  the selection band nests inside it (`engine/fill/parts/draw.ts`);
   `hint-mark.ts` bands a square's border box and does not reach a part.
 - **Only one role sits on a shared border.** Mark only what the board does
   not already show: a single's premise is its neighbors' fills, so it

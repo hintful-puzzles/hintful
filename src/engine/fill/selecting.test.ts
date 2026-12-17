@@ -24,7 +24,7 @@ import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
-import { numberInput } from "./numbers.ts";
+import { numberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 

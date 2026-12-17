@@ -7,8 +7,8 @@ import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode } from "../mode.ts";
 import { applyMove } from "../notes.ts";
 import type { FillDrawState } from "../render.ts";
-import { type SequencePlay, sequenceHint } from "../sequence-hint.ts";
-import { sequenceBoard } from "../sequence-input.ts";
+import { type SequencePlay, sequenceHint } from "./hint.ts";
+import { sequenceBoard } from "./input.ts";
 
 export const sequence: FillMode = {
   name: "sequence",

@@ -211,7 +211,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 | --- | --- | --- |
 | A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `skeleton/edges/render.ts` |
 | A side on a board of walls | a pill along the side, with the wall or the cross | `engine/fill/render/hint.ts` |
-| A span between two elements | a pill round the span, with the part the move adds | `engine/fill/spans-render.ts` |
+| A span between two elements | a pill round the span, with the part the move adds | `engine/fill/spans/draw.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `engine/position/points-draw.ts` |
 | A piece over two squares (a domino's spot) | one pill round both squares, empty where the piece must go, else the mark between them | `engine/fill/render/sites/edge-rings.ts` |
 | A rectangle a step on walls decides whole | one ring round its squares | `engine/fill/render/hint.ts` |
@@ -480,7 +480,7 @@ player can check it in, and measure that the unit carries the claim.**
   step places (`hints.md` § "Name elements by what the player can see").
 - **Name a run by its placed ends**; its members follow from them.
 
-Exemplar: [`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts) and the
+Exemplar: [`sequence/hint.ts`](../src/engine/fill/sequence/hint.ts) and the
 steps of
 [`ascent.description.yaml`](../src/games/ascent/ascent.description.yaml), with
 requirement "Ascent's hint names only numbers the player can see" in its spec.
@@ -497,7 +497,7 @@ construction, the techniques being absent from their ladder, and check plan
 for plan against the previous commit: proving the ladder unchanged is cheaper
 than a census of its output. Exemplar:
 the `lines` and `pointers` techniques of
-[`sequence-premises.ts`](../src/engine/fill/sequence-premises.ts).
+[`sequence/premises.ts`](../src/engine/fill/sequence/premises.ts).
 
 ### Off-board evidence
 
@@ -666,7 +666,7 @@ engine colors every hint mark".
   colored as the mark; and making the room in the frame without the mark
   fails `hint-quality`, whose frame without references is the unhinted one.
   So the board's content stays where it is and the mark goes beside or over
-  it ([`fill/spans-render.ts`](../src/engine/fill/spans-render.ts)). No guard
+  it ([`fill/spans/draw.ts`](../src/engine/fill/spans/draw.ts)). No guard
   reads the first half; look at the frame in the app.
 - **Pick no hint color, and add no keyline.** The app finds an ink's marks by
   drawing the inks in black and then white, so a mark is found whole on
@@ -860,7 +860,7 @@ is a count too: the step may fire when exactly one arrangement leaves the
 neighboring sequence at least one.
 
 Exemplar: `runRoutes` and `leavesRoom` in
-[`sequence-runs.ts`](../src/engine/fill/sequence-runs.ts), with requirements "Ascent's
+[`sequence/runs.ts`](../src/engine/fill/sequence/runs.ts), with requirements "Ascent's
 hint follows a run" and "Ascent's hint places a run with one route in one
 step" in its spec.
 
@@ -870,7 +870,7 @@ step" in its spec.
 What the side effect wrote is the player's to vouch for, so the next hint
 reads the result after the mistake check has seen it. Exemplar: a number
 landing at the end of a drawn line in
-[`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts).
+[`sequence/hint.ts`](../src/engine/fill/sequence/hint.ts).
 
 **Marks a declared rule-out brings end the plan without the game's help.**
 With the `auto-cross` preference on, the midend cuts a plan after its first
@@ -939,7 +939,7 @@ Search"). Try the notation first, and say what made it unmanageable.
 
 The order of work is the order of the sections below: check, measure, then
 either make the hint forgetful or design a mark and place it. Exemplar of a
-full notation: [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts),
+full notation: [`fill/tiling/notes.ts`](../src/engine/fill/tiling/notes.ts),
 and the `loopy` spec's requirement "A
 fact a hinted line rests on is first placed as a note".
 
@@ -1045,7 +1045,7 @@ square's ways through are a filling of its edges, read whenever a technique
 asks ([`pearl.description.yaml`](../src/games/pearl/pearl.description.yaml)).
 
 Exemplars: `reading` in
-[`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts);
+[`sequence/hint.ts`](../src/engine/fill/sequence/hint.ts);
 `glanceWalk` in [`engine/hint/glance.ts`](../src/engine/hint/glance.ts),
 which Tents' `play.glance` declares.
 
@@ -1069,7 +1069,7 @@ mark exactly that reach.**
   may all join neighbors while a step rests on their composition, which joins
   distant elements. Place a chain one link at a time so no step cites more
   than two. Exemplar: the `pairChain` steps of
-  [`fill/tiling-planner.ts`](../src/engine/fill/tiling-planner.ts).
+  [`fill/tiling/planner.ts`](../src/engine/fill/tiling/planner.ts).
 - **A fact inside a premise need not be a mark if every link of it is on the
   board.**
 - **Narrate the pattern the facts make, not the facts one by one.** Take a
@@ -1082,7 +1082,7 @@ mark exactly that reach.**
   cited chain is a shortest path through the recorded merges, cited by the
   firing (`ladderWalk`'s `roles.citing`) and placed by `placeNotes`, which
   puts a note (one fact) before the first step resting on it. Exemplars:
-  `citing` in [`fill/tiling-walk.ts`](../src/engine/fill/tiling-walk.ts) (a firing
+  `citing` in [`fill/tiling/walk.ts`](../src/engine/fill/tiling/walk.ts) (a firing
   cites the corner bits it counts, `Reads.edgeValues`, and the chain of pairs
   it narrates).
 - **Let the notation's gesture carry the placement it explains**, where the
@@ -1092,7 +1092,7 @@ mark exactly that reach.**
 - **Geometry the mark depends on is checked on every tiling.** A dot's edge
   order is not a direction; choose a corner's angle by the face it belongs
   to. Exemplar: `cornerArc` in
-  [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts) and `tiling.test.ts`.
+  [`fill/tiling/notes.ts`](../src/engine/fill/tiling/notes.ts) and `tiling.test.ts`.
 - **The mistake check vouches for the notation**: `mistakes.find` compares
   every note with the unique solution, so the plan may take notes as facts
   (`hints-candidates.md` § "Deduce from the notes when the mistake check
@@ -1133,7 +1133,7 @@ derivations".
   returns the shallowest move it can leaves the long tail unchanged.
 
 Exemplars: `planSteps` and `sentenceExpires` in
-[`fill/tiling-hint.ts`](../src/engine/fill/tiling-hint.ts), whose player's notes are the
+[`fill/tiling/hint.ts`](../src/engine/fill/tiling/hint.ts), whose player's notes are the
 walk's roots; and the fill engine's full notes
 ([`fill/notes.ts`](../src/engine/fill/notes.ts)), where one set of notes
 answers the aid, the hint's premises and "is this already on the board".

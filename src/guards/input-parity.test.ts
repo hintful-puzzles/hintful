@@ -118,7 +118,7 @@ const NO_KEYBOARD: Record<string, string> = {
 const INERT_PANEL_KEYS: Record<string, string[]> = {
   // Empty, and meant to stay so. A keypad is bounded by what the *generator*
   // can deal, not by what the *format* allows (Seismic's runs to the largest
-  // area its deal draws, `fill/numbers.ts`), or it offers digits no board can
+  // area its deal draws, `fill/numbers/numbers.ts`), or it offers digits no board can
   // hold.
 };
 

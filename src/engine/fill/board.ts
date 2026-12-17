@@ -32,16 +32,16 @@ import { claimedValues } from "./claims.ts";
 import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
 import type { FillDeal, Given } from "./game-id.ts";
-import { partsStore } from "./parts.ts";
+import { partsStore } from "./parts/parts.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import type { Probed } from "./probe.ts";
-import { spanReading } from "./spans.ts";
+import { spanReading } from "./spans/spans.ts";
 import {
   geometryOfBoard,
   recordedValues,
   startTurned,
   type Turned,
-} from "./turning.ts";
+} from "./turning/turning.ts";
 
 /** What an answer not dealt yet is dealt from. */
 export interface Undealt {
@@ -483,7 +483,7 @@ export interface FillBoard<C> {
   readonly limits: Uint8Array | null;
   /** On a board on a tiling with corner notes (`play.noted`), for each angle
    * the counts the player's note leaves open, a mask of 0, 1 and 2, 0 where
-   * there is none (`tiling-notes.ts`); `null` on a board that keeps none. */
+   * there is none (`tiling/notes.ts`); `null` on a board that keeps none. */
   readonly corners: Uint8Array | null;
   /** On such a board with pair notes, the relation noted of each pair of
    * edges, by `pairKey`; `null` on a board that keeps none. */

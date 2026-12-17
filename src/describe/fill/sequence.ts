@@ -3,7 +3,7 @@
  * to.
  */
 
-import { SEQUENCE_STEP_IDS } from "../../engine/fill/sequence-step-ids.ts";
+import { SEQUENCE_STEP_IDS } from "../../engine/fill/sequence/step-ids.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import { parse } from "../expr.ts";

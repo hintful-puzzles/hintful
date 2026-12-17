@@ -33,8 +33,8 @@ import {
   SEQUENCE_INK,
   SEQUENCE_PATH,
   sequenceRender,
-} from "./sequence-render.ts";
-import { newSequenceUi } from "./sequence-selection.ts";
+} from "./sequence/draw.ts";
+import { newSequenceUi } from "./sequence/selection.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 
 const W = 7;

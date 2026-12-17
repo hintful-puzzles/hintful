@@ -4013,7 +4013,7 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/picks.ts",
-    testedVia: "src/engine/fill/buttons.ts",
+    testedVia: "src/engine/fill/buttons/buttons.ts",
     cases: [
       {
         within: "toggle",
@@ -4306,7 +4306,7 @@ export const MODULES = [
   {
     module: "src/engine/fill/board.ts",
     testedVia: [
-      "src/engine/fill/buttons.ts",
+      "src/engine/fill/buttons/buttons.ts",
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
     ],
     cases: [
@@ -4383,7 +4383,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/sequence-render.ts",
+    module: "src/engine/fill/sequence/draw.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -4489,7 +4489,7 @@ export const MODULES = [
   {
     module: "src/engine/fill/line-room.ts",
     testedVia: [
-      "src/engine/fill/buttons.ts",
+      "src/engine/fill/buttons/buttons.ts",
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
     ],
     cases: [
@@ -4511,7 +4511,7 @@ export const MODULES = [
   {
     module: "src/engine/fill/square-drag.ts",
     testedVia: [
-      "src/engine/fill/buttons.ts",
+      "src/engine/fill/buttons/buttons.ts",
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
     ],
     cases: [
@@ -4543,7 +4543,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/trace-input.ts",
+    module: "src/engine/fill/trace/input.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
@@ -4658,7 +4658,7 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/alone.ts",
-    testedVia: "src/engine/fill/buttons.ts",
+    testedVia: "src/engine/fill/buttons/buttons.ts",
     cases: [
       {
         within: "edgesBeside",
@@ -4874,7 +4874,7 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/select-input.ts",
-    testedVia: "src/engine/fill/numbers.ts",
+    testedVia: "src/engine/fill/numbers/numbers.ts",
     cases: [
       {
         within: "gathered",
@@ -4948,7 +4948,7 @@ export const MODULES = [
   {
     module: "src/engine/fill/deal/hide.ts",
     testedVia: [
-      "src/engine/fill/numbers.ts",
+      "src/engine/fill/numbers/numbers.ts",
       "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     ],
     cases: [
@@ -6964,7 +6964,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/buttons.ts",
+    module: "src/engine/fill/buttons/buttons.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
@@ -7244,7 +7244,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/trace-input.ts",
+    module: "src/engine/fill/trace/input.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/flowing/flowing.compiled.ts",
@@ -7383,7 +7383,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/hubs-input.ts",
+    module: "src/engine/fill/hubs/input.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
@@ -7404,7 +7404,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/hubs.ts",
+    module: "src/engine/fill/hubs/hubs.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
@@ -7419,7 +7419,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/hubs-render.ts",
+    module: "src/engine/fill/hubs/draw.ts",
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
@@ -7506,7 +7506,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans.ts",
+    module: "src/engine/fill/spans/spans.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7518,7 +7518,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans.ts",
+    module: "src/engine/fill/spans/spans.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7542,7 +7542,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-answer.ts",
+    module: "src/engine/fill/spans/answer.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7554,7 +7554,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-answer.ts",
+    module: "src/engine/fill/spans/answer.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7566,7 +7566,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-answer.ts",
+    module: "src/engine/fill/spans/answer.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7624,7 +7624,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/turning-render.ts",
+    module: "src/engine/fill/turning/draw.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
@@ -7642,7 +7642,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/turning-input.ts",
+    module: "src/engine/fill/turning/input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
@@ -7672,7 +7672,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/turning.ts",
+    module: "src/engine/fill/turning/turning.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
@@ -7696,7 +7696,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/turning-hint.ts",
+    module: "src/engine/fill/turning/hint.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
@@ -7714,7 +7714,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-input.ts",
+    module: "src/engine/fill/spans/input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7726,7 +7726,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-input.ts",
+    module: "src/engine/fill/spans/input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7738,7 +7738,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-input.ts",
+    module: "src/engine/fill/spans/input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7750,7 +7750,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-render.ts",
+    module: "src/engine/fill/spans/draw.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7762,7 +7762,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-render.ts",
+    module: "src/engine/fill/spans/draw.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7774,7 +7774,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-hint.ts",
+    module: "src/engine/fill/spans/hint.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7786,7 +7786,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-hint.ts",
+    module: "src/engine/fill/spans/hint.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7810,7 +7810,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/spans-render.ts",
+    module: "src/engine/fill/spans/draw.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
@@ -7822,7 +7822,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/follow.ts",
+    module: "src/engine/fill/follow/follow.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/stringing/stringing.compiled.ts",
     ],
@@ -7836,7 +7836,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/follow-input.ts",
+    module: "src/engine/fill/follow/input.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/stringing/stringing.compiled.ts",
     ],
@@ -7851,7 +7851,7 @@ export const MODULES = [
   },
   // The lines drawn on a board numbered along one path, and its input.
   {
-    module: "src/engine/fill/sequence.ts",
+    module: "src/engine/fill/sequence/sequence.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -7875,7 +7875,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/sequence-selection.ts",
+    module: "src/engine/fill/sequence/selection.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -7887,7 +7887,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/sequence-input.ts",
+    module: "src/engine/fill/sequence/input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -7911,7 +7911,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/sequence-hint.ts",
+    module: "src/engine/fill/sequence/hint.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -7929,8 +7929,8 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/sequence-runs.ts",
-    testedVia: "src/engine/fill/sequence-hint.ts",
+    module: "src/engine/fill/sequence/runs.ts",
+    testedVia: "src/engine/fill/sequence/hint.ts",
     cases: [
       {
         within: "runRoutes",
@@ -7941,7 +7941,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/sequence-hint-marks.ts",
+    module: "src/engine/fill/sequence/hint-marks.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -8028,7 +8028,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/tiling-render.ts",
+    module: "src/engine/fill/tiling/draw.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
@@ -8068,7 +8068,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/tiling-aid.ts",
+    module: "src/engine/fill/tiling/aid.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
@@ -8088,7 +8088,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/tiling-walk.ts",
+    module: "src/engine/fill/tiling/walk.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
@@ -8114,7 +8114,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/tiling-hint.ts",
+    module: "src/engine/fill/tiling/hint.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
@@ -8140,7 +8140,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/tiling-notes.ts",
+    module: "src/engine/fill/tiling/notes.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
@@ -8166,7 +8166,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/tiling-input.ts",
+    module: "src/engine/fill/tiling/input.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
@@ -8447,7 +8447,7 @@ export const MODULES = [
   },
   {
     module: "src/engine/fill/probe-input.ts",
-    testedVia: ["src/engine/fill/buttons.ts", "src/engine/fill/game.ts"],
+    testedVia: ["src/engine/fill/buttons/buttons.ts", "src/engine/fill/game.ts"],
     cases: [
       {
         within: "probeInput",
@@ -8731,7 +8731,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/numbers.ts",
+    module: "src/engine/fill/numbers/numbers.ts",
     testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
     cases: [
       {
@@ -8894,7 +8894,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/button-verbs.ts",
+    module: "src/engine/fill/buttons/verbs.ts",
     cases: [
       {
         within: "squareSet",

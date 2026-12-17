@@ -2658,7 +2658,7 @@
             },
             "numbers": {
               "type": "object",
-              "description": "The values are the answer's domain, a line of numbers: each drawn as its numeral, typed into a selected square by its key (`engine/fill/numbers.ts`). A board played so has no `values` and no buttons.",
+              "description": "The values are the answer's domain, a line of numbers: each drawn as its numeral, typed into a selected square by its key (`engine/fill/numbers/numbers.ts`). A board played so has no `values` and no buttons.",
               "additionalProperties": false,
               "properties": {
                 "raised": {
@@ -3154,7 +3154,7 @@
                   }
                 }
               },
-              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning*.ts`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls. `loops` names a rule also read on the squares as turned, before they are locked, its breaking sides drawn in error, and the preference that switches that off. `reasons` names the ladder's techniques by the idea each rules a turning out with, for the hint's words, and each technique once: `fit`, a known side; `loop`, also a loop; `seal`, also a group sealed off; `strand`, also a square beside it left no way to turn. Each idea rules out what the ones before it do. A firing that leaves a square one way locks it, and one that leaves a side one way notes it (`turning-hint.ts`, whose step ids `steps` words)."
+              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning/`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls. `loops` names a rule also read on the squares as turned, before they are locked, its breaking sides drawn in error, and the preference that switches that off. `reasons` names the ladder's techniques by the idea each rules a turning out with, for the hint's words, and each technique once: `fit`, a known side; `loop`, also a loop; `seal`, also a group sealed off; `strand`, also a square beside it left no way to turn. Each idea rules out what the ones before it do. A firing that leaves a square one way locks it, and one that leaves a side one way notes it (`turning/hint.ts`, whose step ids `steps` words)."
             },
             "hubs": {
               "type": "object",
@@ -3178,7 +3178,7 @@
                   }
                 }
               },
-              "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs-render.ts`, `hubs-input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
+              "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs/draw.ts`, `hubs/input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
             },
             "sequence": {
               "type": "object",
@@ -3208,7 +3208,7 @@
                   }
                 }
               },
-              "description": "On an answer on the cells numbered along one path (`engine/fill/sequence.ts`): `number` is the clue kind at a cell that gives a square's number, a clue meaning `value(at) = v`, whose square is dealt holding it. `readings` and `places` name the ladder's techniques as the hint planner asks them (`sequence-hint.ts`): each reading the striking techniques it runs, `touch` then `reach` then `route`, and each of `places` the placing technique asked of a reading, a number's only square, the square a path ends in, the only number left beside its neighbor and the only number left. The steps the planner speaks are the description's `steps`."
+              "description": "On an answer on the cells numbered along one path (`engine/fill/sequence/sequence.ts`): `number` is the clue kind at a cell that gives a square's number, a clue meaning `value(at) = v`, whose square is dealt holding it. `readings` and `places` name the ladder's techniques as the hint planner asks them (`sequence/hint.ts`): each reading the striking techniques it runs, `touch` then `reach` then `route`, and each of `places` the placing technique asked of a reading, a number's only square, the square a path ends in, the only number left beside its neighbor and the only number left. The steps the planner speaks are the description's `steps`."
             },
             "follow": {
               "type": "object",
@@ -3218,7 +3218,7 @@
                 "number": { "type": "string" },
                 "arrow": { "type": "string" }
               },
-              "description": "On an answer on the cells whose value names the square it links to (`answer.value.to`), a board of linked chains (`engine/fill/follow.ts`, upstream Signpost's): each square draws the direction of the clue kind `arrow` (1 up, on clockwise to 8), a drag from a square to another links them, and the squares a chain of links runs through are numbered from a given of the clue kind `number`, or lettered where it reaches none. A number and the next are linked by the board itself where the first's value can name the second."
+              "description": "On an answer on the cells whose value names the square it links to (`answer.value.to`), a board of linked chains (`engine/fill/follow/follow.ts`, upstream Signpost's): each square draws the direction of the clue kind `arrow` (1 up, on clockwise to 8), a drag from a square to another links them, and the squares a chain of links runs through are numbered from a given of the clue kind `number`, or lettered where it reaches none. A number and the next are linked by the board itself where the first's value can name the second."
             },
             "spans": {
               "type": "object",
@@ -3247,7 +3247,7 @@
                   }
                 }
               },
-              "description": "On an answer on the edges whose values count lines, `1` none and `blank: 1`, a board of spans (`engine/fill/spans.ts`, upstream Bridges'): each square with a number of the clue kind `clue` (at cells) an island, and between two islands in a row or column, a square at least between them, one line, whose edges all hold the one value. The count the player draws is a floor, since more lines may be to come, and they may set a limit under it, which the ladder reads as the line's candidates. A clue kind of `done` over the islands marks one done, which locks its lines at what they hold. A drag from an island toward the next in that direction draws one more line, and past the limit takes the line off; with the right button it lowers the limit a step, down to none, drawn as crosses, and then lifts it. A click on an island marks it done. The keyboard cursor walks the islands, a number typed jumps to the nearest island showing it (`a` to `f` for 10 to 15, `0` for 16), Enter and an arrow draw a line, Space marks done, Ctrl and an arrow draws in one go and Shift and an arrow limits. `satisfied` is the preference, on by default, that lifts an island whose lines are all drawn, and `possible` the one, off by default and flipped by G, that shows where a line could still go."
+              "description": "On an answer on the edges whose values count lines, `1` none and `blank: 1`, a board of spans (`engine/fill/spans/spans.ts`, upstream Bridges'): each square with a number of the clue kind `clue` (at cells) an island, and between two islands in a row or column, a square at least between them, one line, whose edges all hold the one value. The count the player draws is a floor, since more lines may be to come, and they may set a limit under it, which the ladder reads as the line's candidates. A clue kind of `done` over the islands marks one done, which locks its lines at what they hold. A drag from an island toward the next in that direction draws one more line, and past the limit takes the line off; with the right button it lowers the limit a step, down to none, drawn as crosses, and then lifts it. A click on an island marks it done. The keyboard cursor walks the islands, a number typed jumps to the nearest island showing it (`a` to `f` for 10 to 15, `0` for 16), Enter and an arrow draw a line, Space marks done, Ctrl and an arrow draws in one go and Shift and an arrow limits. `satisfied` is the preference, on by default, that lifts an island whose lines are all drawn, and `possible` the one, off by default and flipped by G, that shows where a line could still go."
             },
             "lattice": {
               "type": "object",
@@ -3294,7 +3294,7 @@
                 "linkDot": { "type": "string" },
                 "ahead": { "type": "array", "items": { "type": "string" } }
               },
-              "description": "On a board on a tiling with `noted` and `autoRuleOut`, whose `counts` kind the planner quotes, how the hint's planner reads the ladder (`engine/fill/tiling-hint.ts`): the technique that reasons in each way the planner words or notes, each saying the terms its role asks (`engine/fill/tiling-reasons.ts`) and the description's `steps` wording it; and `ahead`, the techniques a hint tries before the ladder's first. A technique in no role is said by its own `says`."
+              "description": "On a board on a tiling with `noted` and `autoRuleOut`, whose `counts` kind the planner quotes, how the hint's planner reads the ladder (`engine/fill/tiling/hint.ts`): the technique that reasons in each way the planner words or notes, each saying the terms its role asks (`engine/fill/tiling/reasons.ts`) and the description's `steps` wording it; and `ahead`, the techniques a hint tries before the ladder's first. A technique in no role is said by its own `says`."
             },
             "noted": {
               "type": "array",

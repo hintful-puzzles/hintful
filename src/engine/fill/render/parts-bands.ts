@@ -1,6 +1,6 @@
 /**
  * A part of a board of parts marked by a band just inside its border, square
- * by square (`parts-render.ts`): the selection, which washes the part
+ * by square (`parts/draw.ts`): the selection, which washes the part
  * without changing its fill, since a part's fill is its value and a wash
  * over a color would read as another color; a hint's dashed outline of a
  * part it reasons from; and, for notes, the note-taking corner in the

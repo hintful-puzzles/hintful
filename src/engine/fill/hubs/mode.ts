@@ -1,11 +1,11 @@
 /** A board of hubs (`play.hubs`). */
 
 import type { Clues } from "../board.ts";
-import { hubsInput } from "../hubs-input.ts";
-import { hubsRender } from "../hubs-render.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
 import type { FillDrawState } from "../render.ts";
+import { hubsRender } from "./draw.ts";
+import { hubsInput } from "./input.ts";
 
 export const hubs: FillMode = {
   name: "hubs",

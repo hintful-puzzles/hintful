@@ -23,15 +23,15 @@ import type { AimDrag } from "./aim-drag.ts";
 import type { Way } from "./along.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
 import type { ClickCycles } from "./click.ts";
-import type { FollowDrag } from "./follow-input.ts";
+import type { FollowDrag } from "./follow/input.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
-import type { SequencePlay } from "./sequence-hint.ts";
-import type { SequenceUi } from "./sequence-selection.ts";
+import type { SequencePlay } from "./sequence/hint.ts";
+import type { SequenceUi } from "./sequence/selection.ts";
 import type { SquarePress } from "./square-drag.ts";
-import type { NoteDrag } from "./tiling-notes.ts";
-import type { TilingReasoning } from "./tiling-reasons.ts";
-import type { TurnedView } from "./turning.ts";
+import type { NoteDrag } from "./tiling/notes.ts";
+import type { TilingReasoning } from "./tiling/reasons.ts";
+import type { TurnedView } from "./turning/turning.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -191,7 +191,7 @@ export interface FillPlay {
   readonly dealt?: string;
   /** On a board numbered along one path, the clue kind giving a square's
    * number, and the ladder's techniques as its hint planner asks them
-   * (`sequence-hint.ts`). */
+   * (`sequence/hint.ts`). */
   readonly sequence?: SequencePlay;
   /** On an answer on the edges, the clue kind at a cell whose squares are
    * drawn lifted as givens: the domain reads it and fixes their sides. */
@@ -259,7 +259,7 @@ export interface FillPlay {
     readonly one?: true;
   };
   /** Beside `lines`, they are drawn from square to square
-   * (`trace-input.ts`), and whether a drag closes a loop. */
+   * (`trace/input.ts`), and whether a drag closes a loop. */
   readonly trace?: {
     readonly loops?: true;
     /** The clue kind the lines run through: a stroke draws the line ahead
@@ -286,7 +286,7 @@ export interface FillPlay {
       readonly name: string;
     };
     /** The ladder's techniques by the idea each rules a turning out with, for
-     * the hint's words (`turning-reasons.ts`). */
+     * the hint's words (`turning/reasons.ts`). */
     readonly reasons: Readonly<
       Record<"fit" | "loop" | "seal" | "strand", readonly string[]>
     >;
@@ -302,7 +302,7 @@ export interface FillPlay {
     readonly fits?: string;
   };
   /** On an answer on the edges of a king's space whose values are a line
-   * and a cross, a board of hubs (`hubs-render.ts`, `hubs-input.ts`): each
+   * and a cross, a board of hubs (`hubs/draw.ts`, `hubs/input.ts`): each
    * square with a number of the clue kind `clue` a disc with a dot toward
    * every square it may join, a line drawn to a square next to it, corner to
    * corner too. */
@@ -383,17 +383,17 @@ export interface FillPlay {
     readonly name: string;
     readonly choices: readonly [string, string];
   };
-  /** On a board on a tiling, the notes the player may make (`tiling-notes.ts`):
+  /** On a board on a tiling, the notes the player may make (`tiling/notes.ts`):
    * of a corner, the angle two edges make at a dot, and of a pair of edges. */
   readonly noted?: { readonly corners?: true; readonly pairs?: true };
   /** On a board on a tiling that takes notes, how the hint's planner reads
-   * the ladder (`tiling-hint.ts`). */
+   * the ladder (`tiling/hint.ts`). */
   readonly reasoning?: TilingReasoning;
   /** On a board on a tiling, the preference that draws the edges ruled out,
    * on by default. */
   readonly ruledOut?: { readonly kw: string; readonly name: string };
   /** On a board on a tiling, the preference that carries a pressed edge's
-   * new value along every edge it forces the way of (`tiling-aid.ts`), by
+   * new value along every edge it forces the way of (`tiling/aid.ts`), by
    * its key, name and words for off, by the grid and by the board. */
   readonly autoFollow?: {
     readonly kw: string;
@@ -478,7 +478,7 @@ export interface FillUi {
    * are drawn is lifted. */
   satisfied?: boolean;
   /** On a board of linked chains, the drag from a square
-   * (`follow-input.ts`). */
+   * (`follow/input.ts`). */
   followDrag?: FollowDrag | null;
   /** On a board of turned pieces, the player's view of it (`turning.ts`). */
   turns?: TurnedView;
@@ -492,20 +492,20 @@ export interface FillUi {
     readonly origin: TurnedView["origin"];
   } | null;
   /** On a board numbered along one path, what is held, offered and half typed
-   * (`sequence-input.ts`). */
+   * (`sequence/input.ts`). */
   sequence?: SequenceUi;
-  /** On a board of spans, the drag from an island (`spans-input.ts`). */
+  /** On a board of spans, the drag from an island (`spans/input.ts`). */
   spanDrag?: SpanDrag | null;
   /** On such a board, whether where a line could go is shown. */
   possible?: boolean;
   /** On a board with `FillPlay.lattice`, whether the player has its squares
    * drawn as dots. */
   lattice?: boolean;
-  /** On a board on a tiling (`tiling-render.ts`), whether the player has its
+  /** On a board on a tiling (`tiling/draw.ts`), whether the player has its
    * ruled-out edges drawn (`FillPlay.ruledOut`): unset is on. */
   ruledOutShown?: boolean;
   /** On a board on a tiling, the dot and edge the keyboard is at
-   * (`tiling-input.ts`), shown while `cursor.visible`. */
+   * (`tiling/input.ts`), shown while `cursor.visible`. */
   dotCursor?: DotCursor;
   /** Whether a press has parked that cursor on an edge its dot may not be
    * on, which the next arrow key puts right. */
@@ -617,7 +617,7 @@ export interface FillUi {
   /** On a board whose values are features (`numbers.features`), the slot of
    * the cursor's square the cursor is on (`features.ts`). */
   slot?: number;
-  /** On a board whose cells are parts (`parts-aim.ts`), the square the
+  /** On a board whose cells are parts (`parts/aim.ts`), the square the
    * cursor walks and the triangle of it on the side it last moved toward,
    * which name the selected part; unset, or naming another part than the
    * cursor's, until an arrow or a press sets it. */

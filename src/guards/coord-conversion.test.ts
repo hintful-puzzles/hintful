@@ -93,11 +93,11 @@ function flooredDivisions(sf: ts.SourceFile): ts.Node[] {
  */
 const SCALE = "a change of scale to or from a tiling's units";
 const OWN_CONVERSIONS: Record<string, Record<string, typeof SCALE>> = {
-  "src/engine/fill/tiling-geometry.ts": {
+  "src/engine/fill/tiling/geometry.ts": {
     "x: Math.trunc(((p.x - border) * g.tileSize) / ts) + g.lowestX,": SCALE,
     "y: Math.trunc(((p.y - border) * g.tileSize) / ts) + g.lowestY,": SCALE,
   },
-  "src/engine/fill/tiling-render.ts": {
+  "src/engine/fill/tiling/draw.ts": {
     "w: Math.floor((extent.xExtent * ts) / extent.tileSize) + 2 * border + 1,": SCALE,
     "h: Math.floor((extent.yExtent * ts) / extent.tileSize) + 2 * border + 1,": SCALE,
   },

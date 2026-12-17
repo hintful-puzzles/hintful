@@ -22,7 +22,7 @@ import { hideOf } from "./deal/hide.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove } from "./notes.ts";
-import { numberInput } from "./numbers.ts";
+import { numberInput } from "./numbers/numbers.ts";
 import { newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 import { sampleLatin } from "./sample.ts";
