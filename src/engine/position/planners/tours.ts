@@ -20,13 +20,16 @@
  * toward it cannot lose. Solve is the whole tour.
  */
 
+import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import type { Relation } from "../../contract/hint-words.ts";
 import { judgeRivals } from "../../hint/rival-judging.ts";
 import type { SearchOutcome, Unfinished } from "../../hint/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { OCTANTS } from "../aim-input.ts";
 import { COMPASS } from "../planners.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move `tours` plans, the game's one; its binders, the token's cell
  * (`from`) and the neighbor it is sent through (`to`); the once layer of the
@@ -739,3 +742,28 @@ export function tourer<
     },
   };
 }
+
+/** The hint is the leg to the nearest cell the tour can collect; Solve is the
+ * whole tour. */
+export const toursPlanner: Builder<ToursMove> = (cx, how) => {
+  const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
+    tourer(how, cx.spaceOf(s), s.position, cx.rulesOf(s));
+  return {
+    plan(s) {
+      if (cx.rulesOf(s).lost(s.position)) return { ok: false, error: GAME_OVER };
+      const found = on(s).leg();
+      if (found.kind === "leg")
+        return found.line.map((move, i) => ({ move, facts: found.facts[i] }));
+      if (found.kind !== "found") return searchRefusal(found);
+      // A finished board, which the midend answers before asking.
+      return [];
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => (from === s ? { line } : { line, restart: true }),
+      ),
+  };
+};

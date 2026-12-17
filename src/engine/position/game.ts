@@ -1271,12 +1271,14 @@ export function positionGame<
   const planned = positionHint<P, M, B, D, R>(
     module,
     { ...on, verbs: parts.targetVerbs ?? null },
-    play.gesture,
-    play.draw,
-    play.hintMarks,
-    waitingOf(),
-    finished,
-    play.id,
+    {
+      gesture: play.gesture,
+      draw: play.draw,
+      roles: play.hintMarks,
+      waiting: waitingOf(),
+      finished,
+      id: play.id,
+    },
   );
   const { noSolution: planProof, ...hinted } = planned;
   const solve = parts.solve ?? hinted.solve;

@@ -3076,6 +3076,10 @@ moves never listed).
   formulas cannot read: a term of the same words takes it by name, and where
   the fact is `part`, an entry's `part:` says which part it is said of, so
   a technique of many parts needs no flag a part.
+- **A planner is one record in
+  [`planners/`](../src/engine/position/planners/registry.ts)**, under its key,
+  registered there. What the hint does differently for one planner is a hook
+  on the record (`Planner`), never a test of its name in the hint.
 - **What holds a planner to its move depends on whether it plays it.**
   `toggles` solves a system and never plays the move, so the compiler
   refuses a move of any other shape (`toggledBy` in

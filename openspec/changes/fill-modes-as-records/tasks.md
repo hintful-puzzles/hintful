@@ -1,17 +1,14 @@
 ## Next
 
-Each mode is a record in its own directory, with its files, its `Ui` slot
-(`fill/slot.ts`), its preferences and its key in `FillPlay`. The line drag's
-`stroke` stays on `FillUi`, being `mechanics/line-drawing.ts`'s own field.
-Section 2 is done. Next is 3 (with the position half of 1.2 first), then 4. Of 4.2, the mode files are renamed; the
-other bare names (`along`, `alone`, `tie`, `done`, `click`, `picks`,
-`changed`) are not.
+Sections 2 and 3 are done. Left is section 4. Of 4.2, the fill mode files are
+renamed; the other bare names (`along`, `alone`, `tie`, `done`, `click`,
+`picks`, `changed`) and the `-render` / `-draw` suffix are not.
 
 ## 1. Measure and pin
 
 - [x] 1.1 Re-count `FillUi`, `FillPlay`, the `as keyof C` casts and the
       planner chain at HEAD; correct the proposal if they moved.
-- [ ] 1.2 (fill half done: `fill/modes.test.ts`) A test pinning today's mode precedence (which mode claims which
+- [x] 1.2 A test pinning today's mode precedence (which mode claims which
       board) and the planner chosen per position game.
 
 ## 2. Fill modes as records
@@ -25,8 +22,8 @@ other bare names (`along`, `alone`, `tie`, `done`, `click`, `picks`,
 
 ## 3. Position planners as a registry
 
-- [ ] 3.1 Planner registry; `positionHint` keeps the shared walk only.
-- [ ] 3.2 Planners into `position/planners/`.
+- [x] 3.1 Planner registry; `positionHint` keeps the shared walk only.
+- [x] 3.2 Planners into `position/planners/`.
 
 ## 4. Types and names
 

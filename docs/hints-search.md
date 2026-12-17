@@ -233,7 +233,7 @@ a non-negative integer every hinted move provably lowers.
   plan has it (§ "Sliding-permutation games"). The rest of a shortest line is
   a shortest line, so a request from a board on the last line can take its
   remainder: the words stay the same and no search runs
-  ([`position/hint.ts`](../src/engine/position/hint.ts), `lineFrom`).
+  ([`position/planners/journeys.ts`](../src/engine/position/planners/journeys.ts), `journeyLines`).
 - **A best-first search is not shortest**, so the line found after a move need
   not be the rest of the line found before it. Offer a move only if the line
   the search finds after it is shorter than the one it finds now, else the

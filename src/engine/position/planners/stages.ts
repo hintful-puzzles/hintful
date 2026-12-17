@@ -10,6 +10,7 @@
  * lifts out is one it puts back.
  */
 
+import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
 import {
   linedUp,
   type Part,
@@ -29,7 +30,9 @@ import {
   type PositionRules,
 } from "../../solve/position-runtime.ts";
 import type { BlockGesture } from "../block-input.ts";
+import { turnedOf } from "../desc.ts";
 import type { Planned, PlannerFacts } from "../planners.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move the planner plans as its generator, its gesture's `back` the
  * inverse, and the layer of the pieces it puts in place. */
@@ -167,7 +170,7 @@ function toldRun<P extends Layers, M extends { readonly move: string }>(
  * turn. Each move the gesture makes is a generator, and its `back` with the
  * same block the inverse, which throws where it does not undo it.
  */
-export function plannedStages<P extends Layers, M extends { readonly move: string }>(
+function plannedStages<P extends Layers, M extends { readonly move: string }>(
   { stages, layer }: StagesMove,
   { block, back }: BlockGesture,
   rules: PositionRules<P, M>,
@@ -239,3 +242,27 @@ export function plannedStages<P extends Layers, M extends { readonly move: strin
   }
   return out;
 }
+
+export const stagesPlanner: Builder<StagesMove> = (cx, how) => ({
+  plan(s) {
+    const { gesture } = cx;
+    if (!("block" in gesture))
+      throw new Error("position: a hint's staged plan, and no block moves");
+    const turned = turnedOf(cx.id, how.layer, s.board.variations);
+    return (
+      plannedStages(
+        how,
+        gesture,
+        cx.rulesOf(s),
+        cx.finishedOf(s, how.layer),
+        turned === null ? null : { layer: turned.layer, ways: turned.letters.length },
+        s.position,
+      ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
+    );
+  },
+  // The pieces coming back are on the board to see.
+  shorter(facts) {
+    const told = facts as PlannerFacts<"stages">;
+    return told.returns.length > 0 ? { ...told, returns: [] } : null;
+  },
+});

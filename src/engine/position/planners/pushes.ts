@@ -54,11 +54,14 @@ import type { Relation } from "../../contract/hint-words.ts";
 import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
 import {
   type SearchOutcome,
+  searchRefusal,
   searchVerdict,
+  solveBySearch,
   type Unfinished,
 } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move `pushes` plans: its binders, the square the token pushes from
  * (`from`), the piece's (`piece`) and the one it is pushed onto (`to`); the
@@ -1391,3 +1394,27 @@ export function pusher<
     agrees: () => agrees(ctx, base, rules),
   };
 }
+
+/** The hint is the push, or one piece's run of pushes, the search's line opens
+ * with; Solve is the whole line. */
+export const pushesPlanner: Builder<PushesMove> = (cx, how) => {
+  const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
+    pusher(how, cx.spaceOf(s), s.position, cx.rulesOf(s));
+  return {
+    plan(s) {
+      const planner = on(s);
+      planner.agrees();
+      const found = planner.plan();
+      if (found.kind !== "planned") return searchRefusal(found);
+      // A finished board gives none, which the midend answers before asking.
+      return found.line.map((move, i) => ({ move, facts: found.facts[i] }));
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => (from === s ? { line } : { line, restart: true }),
+      ),
+  };
+};

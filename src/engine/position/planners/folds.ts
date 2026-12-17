@@ -19,8 +19,10 @@
 import type { Relation } from "../../contract/hint-words.ts";
 import { claimRelation, judgeRivals } from "../../hint/rival-judging.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { Builder } from "./planner.ts";
 
 /** The moves `folds` plans: those of the pick `folds`, which bind the two
  * places `binders` and are its buttons' moves in their order, each shown as
@@ -413,3 +415,31 @@ export function folder<
     values: (): Map<number, number> => reachOf(base).all(),
   };
 }
+
+/** The hint is the first fold of a shortest line; Solve is the whole line. The
+ * search is exhaustive, so it proves a board lost where it finds none. */
+export const foldsPlanner: Builder<FoldsMove> = (cx, how) => {
+  const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
+    folder(
+      how,
+      s.position,
+      cx.rulesOf(s),
+      how.goal(cx.spaceOf(s), s.board.dealt as never),
+    );
+  return {
+    plan(s) {
+      const planned = on(s).plan();
+      if (planned === null) return searchRefusal({ kind: "lost" });
+      // A finished board, which the midend answers before asking.
+      return planned === "finished" ? [] : [planned];
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => (from === s ? { line } : { line, restart: true }),
+      ),
+    canFinish: (s) => on(s).fewest() !== null,
+  };
+};

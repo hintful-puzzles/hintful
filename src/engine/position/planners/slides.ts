@@ -3,6 +3,8 @@
  * (`hint/slide-planner.ts`), each told by one piece (`slide-follow.ts`).
  */
 
+import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
+import { SOLUTION_UNKNOWN } from "../../contract/solve-failure.ts";
 import type { Size } from "../../contract/types.ts";
 import {
   planSlides,
@@ -16,6 +18,7 @@ import { likeTravel } from "../like-travel.ts";
 import type { LineSlide, SlidingMove } from "../line-slide.ts";
 import type { Planned } from "../planners.ts";
 import { followHomes, followPlan } from "../slide-follow.ts";
+import type { Builder } from "./planner.ts";
 
 /** How far a board is from finished: its pieces' travel round the edges to
  * their places, and `tangles` more for each cycle of misplaced pieces beyond
@@ -188,3 +191,24 @@ export function slideLeft(made: LineSlide, step: LineSlide, n: number): number |
     Math.sign(made.by) === Math.sign(step.by) && Math.abs(made.by) < Math.abs(step.by);
   return short ? left : null;
 }
+
+export const slidesPlanner: Builder<SlidesMove> = (cx, how) => ({
+  plan(s, aux) {
+    const { gesture } = cx;
+    if (!("slides" in gesture))
+      throw new Error("position: a hint's slide, and no line slides");
+    const { stated, of } = cx.finish();
+    const layers = of(s, aux);
+    if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
+    return (
+      plannedSlides(
+        how,
+        gesture,
+        cx.rulesOf(s),
+        cx.spaceOf(s),
+        { goal: layers[how.layer], stated },
+        s,
+      ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
+    );
+  },
+});

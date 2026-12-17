@@ -13,6 +13,7 @@
 import type { Size } from "../../contract/types.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import type { Planned } from "../planners.ts";
+import { type Builder, whollyShown } from "./planner.ts";
 
 /** The move `homing`, which takes the hole of the arranged `layer` from its
  * binder `hole` to its binder `to`. */
@@ -271,3 +272,8 @@ function cornerStep(
   }
   return null;
 }
+
+export const homingPlanner: Builder<HomingMove> = (cx, how) =>
+  whollyShown((s) =>
+    homingLine(how, cx.rulesOf(s), cx.finishedOf(s, how.layer), s.board, s.position),
+  );

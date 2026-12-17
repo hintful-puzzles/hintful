@@ -46,11 +46,13 @@
 
 import { hashWords, PositionStore } from "../../hint/position-store.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import { perBoard } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { rollTables, type SolidTiled } from "../rolls.ts";
 import { SOLIDS } from "../solids.ts";
 import { SIDE_WAYS } from "../tiling.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move `gathers` plans, the game's one: its binders, the tile the solid
  * rolls from (`at`) and the side it crosses (`toward`); the layers of the
@@ -526,3 +528,29 @@ export function gatherer<
 
   return { find, plan, agrees };
 }
+
+/** The hint is the plan told in legs; Solve is the whole plan, where it
+ * reaches the finish. */
+export const gathersPlanner: Builder<GathersMove> = (cx, how) => {
+  const { tiledOf } = cx;
+  if (tiledOf === null) throw new Error("position: gathers, and no tiling");
+  const on = (s: Parameters<typeof cx.rulesOf>[0]) =>
+    gatherer(how, tiledOf(s), s.position, cx.rulesOf(s));
+  return {
+    plan(s) {
+      const planner = on(s);
+      planner.agrees();
+      const found = planner.plan();
+      if (found.kind !== "planned") return searchRefusal(found);
+      // A finished board gives none, which the midend answers before asking.
+      return found.line.map((move, i) => ({ move, facts: found.facts[i] }));
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => (from === s ? { line } : { line, restart: true }),
+      ),
+  };
+};

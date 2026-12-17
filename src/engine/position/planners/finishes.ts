@@ -25,9 +25,16 @@ import {
   searchFinish,
 } from "../../hint/finish-search.ts";
 import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
-import { type SearchOutcome, searchVerdict } from "../../hint/search-outcome.ts";
+import {
+  type SearchOutcome,
+  searchRefusal,
+  searchVerdict,
+  solveBySearch,
+} from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { PositionState } from "../board.ts";
+import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `finishes` plans, the game's one; the binders that are the
  * square a piece jumps from, the one it jumps over and the one it lands on;
@@ -339,7 +346,7 @@ function exhaust(
 }
 
 /** The jump `j` as the compiled move `how` plans names it. */
-export const jumpMove = <M>(how: FinishesMove, j: Jump): M =>
+const jumpMove = <M>(how: FinishesMove, j: Jump): M =>
   ({
     move: how.finishes,
     [how.from]: j.from,
@@ -758,3 +765,44 @@ export function jumper<
     factsOf: (p: P, line: readonly Jump[]) => factsOf(t, p, line),
   };
 }
+
+function build<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(cx: PlannerContext<P, M, B, D>, how: FinishesMove): Planner<PositionState<P, B>, M> {
+  const { views, rulesOf, spaceOf } = cx;
+  if (views === undefined)
+    throw new Error("position: finishes, and the module reads no view");
+  const on = (s: PositionState<P, B>) =>
+    jumper<P, M, D>(how, spaceOf(s), s.position, rulesOf(s), (p) =>
+      views(spaceOf(s), s.board.dealt, s.board.variations)[how.alone](p),
+    );
+  return {
+    plan(s) {
+      const planner = on(s);
+      const found = planner.find();
+      if (found.kind !== "found") return searchRefusal(found);
+      const [j] = found.line;
+      // A finished board, which the midend answers before asking.
+      if (j === undefined) return [];
+      planner.agrees(s.position, j, rulesOf(s) as unknown as PositionRules<P, M>);
+      return planner
+        .factsOf(s.position, found.line)
+        .map((facts, i) => ({ move: jumpMove<M>(how, found.line[i]), facts }));
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => {
+          const moves = line.map((j) => jumpMove<M>(how, j));
+          return from === s ? { line: moves } : { line: moves, restart: true };
+        },
+      ),
+  };
+}
+
+export const finishesPlanner: Builder<FinishesMove> = build;

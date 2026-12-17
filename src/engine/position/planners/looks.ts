@@ -6,9 +6,12 @@
  * order, so a deal finds the limit upstream's would.
  */
 
+import { GAME_OVER } from "../../contract/hint-refusal.ts";
+import { NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
 import { stepBudget } from "../../solve/step-budget.ts";
+import type { Builder } from "./planner.ts";
 
 /** The move `looks` plans, the game's one; the layer its measure reads, from
  * the cell `from` gives on a grid; and how many moves it tries ahead. */
@@ -105,3 +108,23 @@ export function looksLine<P extends Layers, M extends { readonly move: string }>
   }
   return { line, finished: true };
 }
+
+export const looksPlanner: Builder<LooksMove> = (cx, how) => {
+  /** The line from `s`, or `null` where it stops short: the board is then
+   * lost before it is finished. */
+  const lineOf = (s: Parameters<typeof cx.rulesOf>[0]) => {
+    const { line, finished } = looksLine(how, cx.rulesOf(s), cx.spaceOf(s), s.position);
+    return finished ? line : null;
+  };
+  const fallsShort = { ok: false, error: NO_SOLUTION_FROM_HERE } as const;
+  return {
+    plan(s) {
+      if (cx.rulesOf(s).lost(s.position)) return { ok: false, error: GAME_OVER };
+      return lineOf(s)?.map((move) => ({ move, facts: {} })) ?? fallsShort;
+    },
+    solve(_start, s) {
+      const line = lineOf(s);
+      return line === null ? fallsShort : { ok: true, move: { line } };
+    },
+  };
+};

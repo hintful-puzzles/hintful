@@ -1,0 +1,31 @@
+/**
+ * Which planner each compiled planning game gets. The population is every
+ * compiled module that exports a `planner`, games and fixtures alike.
+ */
+
+import { describe, expect, it } from "vitest";
+import { PLANNER_FACTS } from "../planners.ts";
+import { plannerKey } from "./registry.ts";
+
+const modules = import.meta.glob<object>("../../../generated/**/*.compiled.ts", {
+  eager: true,
+  import: "planner",
+});
+const planners = Object.entries(modules).filter(([, how]) => how !== undefined);
+
+describe("the planner a description names", () => {
+  it("is one, in every compiled module, so the registry's order decides nothing", () => {
+    for (const [path, how] of planners)
+      expect(() => plannerKey(how), path).not.toThrow();
+  });
+
+  it("reaches every registered planner from some compiled module", () => {
+    const reached = new Set(planners.map(([, how]) => plannerKey(how)));
+    expect([...reached].sort()).toEqual(Object.keys(PLANNER_FACTS).sort());
+  });
+
+  it("is refused where a move is named by no key, or by two", () => {
+    expect(() => plannerKey({})).toThrow(/named by one key/);
+    expect(() => plannerKey({ tours: "a", folds: "b" })).toThrow(/named by one key/);
+  });
+});

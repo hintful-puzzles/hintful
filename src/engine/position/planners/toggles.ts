@@ -8,16 +8,18 @@
  * GF(2): one equation a cell, saying the presses that change it are odd in
  * number exactly when it is wrong. Upstream's `flip.c` solves Flip so.
  */
+import { membersOf } from "../render.ts";
+import { type Builder, cellOf, whollyShown } from "./planner.ts";
 
 /** A position to put right. */
-export interface Toggling {
+interface Toggling {
   /** The cells each press changes, the presses in the order they are made. */
   readonly presses: readonly (readonly number[])[];
   /** For each cell, whether it is wrong. */
   readonly wrong: readonly boolean[];
 }
 
-export interface TogglingAnswer {
+interface TogglingAnswer {
   /** The presses to make, by index, in order. */
   readonly presses: readonly number[];
   /** Whether no other set of presses puts every cell right. */
@@ -35,7 +37,7 @@ export interface TogglingAnswer {
  * them. Their order is unchanged either way, so the rest of the chosen answer
  * is chosen again.
  */
-export function fewestToggles(t: Toggling): TogglingAnswer | null {
+function fewestToggles(t: Toggling): TogglingAnswer | null {
   const reduced = eliminate(t);
   if (reduced === null) return null;
   const { rows, leads, free } = reduced;
@@ -74,7 +76,7 @@ export function fewestToggles(t: Toggling): TogglingAnswer | null {
 
 /** Whether some set of presses puts every cell right: the elimination alone,
  * where choosing the fewest doubles with every free press. */
-export const canToggle = (t: Toggling): boolean => eliminate(t) !== null;
+const canToggle = (t: Toggling): boolean => eliminate(t) !== null;
 
 /** The system in echelon form. */
 interface Reduced {
@@ -117,3 +119,40 @@ function eliminate({ presses, wrong }: Toggling): Reduced | null {
     ? null
     : { rows, leads, free };
 }
+
+/** The move `toggles`, whose binder `cell` is the pressed cell, flips `layer`
+ * on the cells `relation` gives it. */
+export interface TogglesMove {
+  readonly toggles: string;
+  readonly cell: string;
+  readonly layer: string;
+  readonly relation: string;
+}
+
+export const togglesPlanner: Builder<TogglesMove> = (cx, { cell, layer, relation }) => {
+  type State = Parameters<typeof cx.rulesOf>[0];
+  /** The presses `s` allows, and what they must put right. The compiler holds
+   * the move to be the game's one, legal whatever the position. */
+  const togglingOf = (s: State) => {
+    const moves = cx.rulesOf(s).moves(s.position);
+    const goal = cx.finishedOf(s, layer);
+    const toggling: Toggling = {
+      presses: moves.map((m) => membersOf(s.board, relation, cellOf(m, cell))),
+      wrong: Array.from(s.position[layer], (v, c) => v !== goal[c]),
+    };
+    return { moves, toggling };
+  };
+  return {
+    ...whollyShown((s: State) => {
+      const { moves, toggling } = togglingOf(s);
+      const answer = fewestToggles(toggling);
+      if (answer === null) return null;
+      const { presses, only } = answer;
+      return presses.map((i, made) => ({
+        move: moves[i],
+        facts: { left: presses.length - made, only },
+      }));
+    }),
+    canFinish: (s) => canToggle(togglingOf(s).toggling),
+  };
+};

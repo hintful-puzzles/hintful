@@ -6,10 +6,15 @@
  * be left out.
  */
 
+import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { PositionBoard, PositionState } from "../board.ts";
 import { type CarryingMove, type Journey, reachOf } from "../journey.ts";
+import { journeySearch } from "../journey-search.ts";
 import type { Planned } from "../planners.ts";
+import type { Builder, PlannerContext } from "./planner.ts";
 
 /** The journeys the planner plans: of the pieces `journeys` takes, until the
  * piece numbered `main` finishes the board. A search keeps at most `budget`
@@ -71,3 +76,77 @@ export function journeyChain<P extends Layers, M extends { readonly move: string
   const next = line.findIndex(({ hold }, i) => positions[i][pieces][hold] === main);
   return line.slice(0, next + 1).map((move, i) => ({ move, facts: factsOf(i) }));
 }
+
+/** The journeys from a state to the finish: the rest of the last line where
+ * the state is on it, which is a shortest one too, so a player who follows the
+ * hint is told of one line throughout; otherwise a line newly found. */
+function journeyLines<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  cx: PlannerContext<P, M, B, D>,
+  how: JourneysMove,
+  find: (s: PositionState<P, B>) => SearchOutcome<Journey>,
+) {
+  const { pieces } = how.journeys;
+  /** The last line found, and each position on it. */
+  let last: {
+    readonly board: PositionBoard<B>;
+    readonly positions: readonly P[];
+    readonly line: readonly Journey[];
+  } | null = null;
+  return (s: PositionState<P, B>) => {
+    if (last !== null && last.board === s.board) {
+      const { positions, line } = last;
+      const k = positions.findIndex((p) =>
+        p[pieces].every((v, c) => v === s.position[pieces][c]),
+      );
+      if (k >= 0) return { positions: positions.slice(k), line: line.slice(k) };
+    }
+    const found = find(s);
+    if (found.kind !== "found") return found;
+    const positions = [s.position];
+    let at = s;
+    for (const m of found.line) {
+      at = cx.executeMove(at, m);
+      positions.push(at.position);
+    }
+    if (!cx.rulesOf(at).finished(at.position))
+      throw new Error("position: the journeys planned do not finish the board");
+    last = { board: s.board, positions, line: found.line };
+    return last;
+  };
+}
+
+export const journeysPlanner: Builder<JourneysMove> = (cx, how) => {
+  type State = Parameters<typeof cx.rulesOf>[0];
+  const find = (s: State): SearchOutcome<Journey> =>
+    journeySearch(
+      how.journeys,
+      how.main,
+      cx.rulesOf(s),
+      cx.spaceOf(s),
+      s.position,
+    ).fewest(s.position, { budget: how.budget });
+  const lineFrom = journeyLines(cx, how, find);
+  return {
+    plan(s) {
+      const planned = lineFrom(s);
+      return "kind" in planned
+        ? searchRefusal(planned)
+        : journeyChain(
+            how,
+            cx.rulesOf(s),
+            cx.spaceOf(s),
+            planned.positions,
+            planned.line,
+          );
+    },
+    solve: (start, s) =>
+      solveBySearch(start, s, find, (from, line) =>
+        from === s ? { line } : { line, restart: true },
+      ),
+  };
+};

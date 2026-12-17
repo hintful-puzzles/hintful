@@ -25,8 +25,11 @@ import type { Relation } from "../../contract/hint-words.ts";
 import { bestBy } from "../../hint/best-by.ts";
 import { type Allowance, judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
+import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { PositionState } from "../board.ts";
+import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `reaches` plans, the game's one; the binders that are the cell a
  * move takes from and the cell it lands on; the layer, whose columns are the
@@ -460,3 +463,40 @@ export function reacher<
     factsOf: (line: readonly M[], allowance: number) => factsOf(r, line, allowance),
   };
 }
+
+function build<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(cx: PlannerContext<P, M, B, D>, how: ReachesMove): Planner<PositionState<P, B>, M> {
+  // The sweep of each game's board, kept while the board is: its next hint is
+  // asked of a position the sweep listed.
+  const kept = new WeakMap<object, { table: Table | null }>();
+  const on = (s: PositionState<P, B>) => {
+    const memo = kept.get(s.board) ?? { table: null };
+    kept.set(s.board, memo);
+    return reacher<P, M, D>(how, cx.spaceOf(s), s.position, cx.rulesOf(s), memo);
+  };
+  return {
+    plan(s) {
+      const planner = on(s);
+      const found = planner.find();
+      if (found.kind !== "found") return searchRefusal(found);
+      const [move] = found.line;
+      // A finished board, which the midend answers before asking.
+      if (move === undefined) return [];
+      // One rival is all a judging has to settle.
+      return [{ move, facts: planner.factsOf(found.line, 1) }];
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => (from === s ? { line } : { line, restart: true }),
+      ),
+  };
+}
+
+export const reachesPlanner: Builder<ReachesMove> = build;

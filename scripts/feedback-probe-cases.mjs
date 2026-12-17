@@ -1740,6 +1740,12 @@ export const MODULES = [
     testedVia: "src/engine/position/hint.ts",
     cases: [
       {
+        within: "foldsPlanner",
+        why: "a board whose values can no longer make the goal is not proved lost",
+        find: "canFinish: (s) => on(s).fewest() !== null,",
+        replace: "canFinish: () => true,",
+      },
+      {
         within: "firstFold",
         why: "the hint's first fold is the one on the smallest value, not the biggest",
         find: "if (!found || n.a.value > best.a.value) best = n;",
@@ -2580,29 +2586,30 @@ export const MODULES = [
       {
         within: "positionHint",
         why: "words for a lost board load on a planner that proves none, and are never said",
-        find: "if (lost !== undefined && canFinish === undefined)",
+        find: "if (module.lost !== undefined && planner.canFinish === undefined)",
         replace: "if (false)",
       },
       {
-        within: "positionHint",
+        within: "noSolutionBy",
         why: "a lost board's words go unsaid, the hint refusing as having no solution",
         find: "if (finishes || lost === undefined) return !finishes;",
         replace: "return !finishes;",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/hint-play.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
       {
-        within: "positionHint",
-        why: "a board whose values can no longer make the goal is not proved lost",
-        find: "canFinish: (s) => on(s).fewest() !== null,",
-        replace: "canFinish: () => true,",
-      },
-      {
-        within: "positionHint",
+        within: "showing",
         why: "the hint presses the first cell of a value, far from what its move changes",
         find: "const pressed = cells.find((c) => adj4[c].some(changed)) ?? cells[0];",
         replace: "const pressed = cells[0];",
       },
       {
-        within: "positionHint",
+        within: "otherGesture",
         why: "the hint presses once where its move's cells are not yet selected",
         find: "return ui.selected?.cells.includes(cell) === true",
         replace: "return true",

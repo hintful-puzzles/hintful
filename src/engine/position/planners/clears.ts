@@ -20,9 +20,16 @@
 import type { Relation } from "../../contract/hint-words.ts";
 import { type Plan, searchFinish } from "../../hint/finish-search.ts";
 import { judgeRivals, type Verdict } from "../../hint/rival-judging.ts";
-import { type SearchOutcome, searchVerdict } from "../../hint/search-outcome.ts";
+import {
+  type SearchOutcome,
+  searchRefusal,
+  searchVerdict,
+  solveBySearch,
+} from "../../hint/search-outcome.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
+import type { PositionState } from "../board.ts";
+import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `clears` plans, the game's one; the layer it removes from; the
  * definition of a cell whose cells it prefers the fewest of after a move; and
@@ -330,3 +337,51 @@ export function clearer<
 
   return { find, factsOf, agrees };
 }
+
+function build<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(cx: PlannerContext<P, M, B, D>, how: ClearsMove): Planner<PositionState<P, B>, M> {
+  const { views, rulesOf, spaceOf } = cx;
+  if (views === undefined)
+    throw new Error("position: clears, and the module reads no view");
+  const on = (s: PositionState<P, B>) =>
+    clearer(
+      how,
+      rulesOf(s),
+      spaceOf(s),
+      (p: P) => views(spaceOf(s), s.board.dealt, s.board.variations)[how.fewest](p),
+      cx.deadEnds as readonly D[],
+      s.position,
+    );
+  const moveOf = (g: readonly number[]): M =>
+    ({ move: how.clears, [how.cell]: g[0] }) as unknown as M;
+  return {
+    plan(s) {
+      const planner = on(s);
+      const found = planner.find();
+      if (found.kind !== "found") return searchRefusal(found);
+      const [g] = found.line;
+      // A finished board, which the midend answers before asking.
+      if (g === undefined) return [];
+      const values = Int32Array.from(s.position[how.layer]);
+      const move = moveOf(g);
+      planner.agrees(values, g, (p: P) => rulesOf(s).play(p, move));
+      return [{ move, facts: planner.factsOf(values, found.line) }];
+    },
+    solve: (start, s) =>
+      solveBySearch(
+        start,
+        s,
+        (from) => on(from).find(),
+        (from, line) => {
+          const moves = line.map(moveOf);
+          return from === s ? { line: moves } : { line: moves, restart: true };
+        },
+      ),
+  };
+}
+
+export const clearsPlanner: Builder<ClearsMove> = build;

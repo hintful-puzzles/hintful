@@ -4,10 +4,15 @@
  * leaves. Each link of that chain is a mark the player can make.
  */
 
+import { GAME_OVER, PUZZLE_NOT_REASONABLE } from "../../contract/hint-refusal.ts";
+import type { MarkKind } from "../../contract/hint-words.ts";
+import { click, drag } from "../../input/hint-gesture.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PathLayers } from "../paths.ts";
 import type { Planned } from "../planners.ts";
 import type { Wait } from "../waits.ts";
+import { WAIT } from "../waits.ts";
+import { type Builder, cellOf, type Waiting } from "./planner.ts";
 
 /** The move the planner ends with, which takes off the path whose head its
  * binder `head` is. */
@@ -25,7 +30,7 @@ export interface FollowsMove {
  * Every mark it makes is a link of the chain it is on. So asked again part of
  * the way, whichever mark is then first, it goes on along the same chain.
  */
-export function followWaits<M>(
+function followWaits<M>(
   { paths, head }: PathLayers,
   position: Layers,
   waits: readonly Wait[],
@@ -76,3 +81,61 @@ export function followWaits<M>(
     from = headOf(mark.on);
   }
 }
+
+/** The mark that the path `ring` is on waits on the one on `on`. */
+function waitOf<S extends { readonly position: Layers }>(
+  waiting: Waiting<S>,
+  s: S,
+  [from]: readonly number[],
+  on: number,
+): Wait {
+  const numbers = s.position[waiting.paths.paths];
+  const m = { wait: numbers[from], on: numbers[on] };
+  if (!m.wait || !m.on || m.wait === m.on)
+    throw new Error("position: a step marks a wait that is not between two paths");
+  return m;
+}
+
+export const followsPlanner: Builder<FollowsMove> = (cx, { follows: name, head }) => {
+  const { waiting } = cx;
+  if (waiting === null) throw new Error("position: follows, and no paths' way out");
+  const { paths, outOf } = waiting;
+  return {
+    plan(s) {
+      const rules = cx.rulesOf(s);
+      if (rules.lost(s.position)) return { ok: false, error: GAME_OVER };
+      const leave = (from: number) => {
+        const found = rules
+          .moves(s.position)
+          .find((m) => m.move === name && cellOf(m, head) === from);
+        if (found === undefined)
+          throw new Error(`position: nothing is on the way out, and no ${name}`);
+        return found;
+      };
+      return (
+        followWaits(
+          paths,
+          s.position,
+          s.waits,
+          s.board.w,
+          (from) => outOf(s, from),
+          leave,
+        ) ?? {
+          ok: false,
+          error: PUZZLE_NOT_REASONABLE,
+        }
+      );
+    },
+    marked: {
+      kind: WAIT as MarkKind<unknown>,
+      of: (s, ring, c) => waitOf(waiting, s, ring, c),
+    },
+    // A drag makes a mark whatever path the player has picked.
+    gesture({ middle, tap }, s, m) {
+      if ("move" in m) return [click(middle(cellOf(m, tap())))];
+      if (!("wait" in m)) throw new Error("position: a hint makes one mark or one tap");
+      const on = (path: number) => middle(s.position[paths.paths].indexOf(path));
+      return [drag(on(m.wait), on(m.on))];
+    },
+  };
+};
