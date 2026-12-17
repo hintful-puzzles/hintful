@@ -159,8 +159,8 @@ export function rowPlay<C extends Clues<C> & object>(
       fillUi: FillUi,
       ds: FillDrawState,
       move: FillMove,
-      below: (tapped: FillUi) => PointerAction[],
-    ): PointerAction[] => rowGesture(cx, { b, fillUi, ds }, move, below),
+      below: (tapped: FillUi) => readonly PointerAction[],
+    ): readonly PointerAction[] => rowGesture(cx, { b, fillUi, ds }, move, below),
   };
 }
 
@@ -507,8 +507,8 @@ function rowGesture<C extends Clues<C> & object>(
     ds,
   }: { readonly b: FillBoard<C>; readonly fillUi: FillUi; readonly ds: FillDrawState },
   move: FillMove,
-  below: (tapped: FillUi) => PointerAction[],
-): PointerAction[] {
+  below: (tapped: FillUi) => readonly PointerAction[],
+): readonly PointerAction[] {
   const { module, render } = cx;
   if (!("row" in move) || move.row === undefined) {
     const down = render.rowBand(b, ds);

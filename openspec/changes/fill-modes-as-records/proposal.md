@@ -4,7 +4,8 @@ The architecture review of 2026-12-15 found that three objects of the fill
 engine, and one dispatch of the position engine, grow by a field or a
 branch for each capability added. Every capability can see and overwrite
 every other's state, and adding a mode means editing the hub in several
-places. Figures re-checked 2026-12-15:
+places. Figures re-checked 2026-12-15, the planner kinds and the casts
+2026-12-17:
 
 - **`FillUi`** (`src/engine/fill/play.ts:461`) has about 60 optional fields,
   and each gesture keeps a drag slot of its own: `claim`, `squarePress`,
@@ -20,10 +21,10 @@ places. Figures re-checked 2026-12-15:
   `countsNumbers` (`game.ts:162`) tests `play.sequence` and `play.turns` by
   name.
 - **The position engine's hint** (`src/engine/position/hint.ts`) dispatches
-  its 14 planner kinds with an `"untangles" in planner` … chain at line
+  its 15 planner kinds with an `"untangles" in planner` … chain at line
   780, inside `positionHint` (line 230, about 1,000 lines). Only `slides`
   has two users.
-- **The generic `C`** (the clue record) is undone by casts: 124
+- **The generic `C`** (the clue record) is undone by casts: 119
   `as keyof C` casts across `src/engine`.
 - **Layout and naming:**
   - `src/engine/fill/` has 136 top-level files beside well-organized

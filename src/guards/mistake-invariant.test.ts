@@ -51,7 +51,6 @@ import { describe, expect, it } from "vitest";
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import { Midend } from "../engine/midend/midend.ts";
 import { beginDealt } from "../engine/testing/dealt.ts";
-// biome-ignore lint/suspicious/noExplicitAny: the registry is heterogeneous by design.
 import type { AnyGame } from "../engine/testing/enrollment.ts";
 import {
   capabilitySets,

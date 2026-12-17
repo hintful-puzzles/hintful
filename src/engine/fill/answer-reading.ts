@@ -1,0 +1,173 @@
+/**
+ * How a fill game's board is read for its answer, its status and its text copy
+ * (`answer.ts`'s `AnswerReading`), from what its compiled module declares.
+ */
+
+import type { AnswerReading } from "./answer.ts";
+import { type Clues, type FillBoard, spaceOf } from "./board.ts";
+import { countedOf, countRecords } from "./counts.ts";
+import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
+import type { BornModule } from "./game.ts";
+import { kindsAt, partitionOfKind, partKindsOf } from "./game-id.ts";
+import { gapClueAt, gapKindsOf } from "./gaps.ts";
+import { boardGlyphs, clueDrawn } from "./glyphs.ts";
+import { offKinds } from "./params/settings.ts";
+import { listedOf, listRecords } from "./record-list.ts";
+import { edgeTextOf } from "./text-format.ts";
+import { marginSidesOf } from "./value-margin.ts";
+import { walledParts } from "./walled.ts";
+
+/** How the edges, and the values drawn in the margins, are read. */
+function edgeReading<C extends Clues<C> & object>(
+  module: BornModule<C>,
+): Partial<AnswerReading<C>> {
+  const { play } = module;
+  return {
+    ...(module.valueMargins === undefined
+      ? {}
+      : {
+          valueMargins: {
+            kinds: module.valueMargins,
+            sides: (b: FillBoard<C>) => marginSidesOf(module, b),
+          },
+        }),
+    ...(module.answerSort === "cell"
+      ? {}
+      : {
+          edges: {
+            text: edgeTextOf(play),
+            space: (b) => spaceOf(module, b),
+            walled: (b, e) =>
+              module.walled?.(b.values, spaceOf(module, b), b.dealt, e) === true,
+          },
+        }),
+    walls: (b) => walledParts(module, b),
+  };
+}
+
+/** How the clues that are no cell's are read. */
+function clueReading<C extends Clues<C> & object>(
+  module: BornModule<C>,
+): Partial<AnswerReading<C>> {
+  const { play, deal } = module;
+  const gapKinds = gapKindsOf<C>(play);
+  const partKinds = partKindsOf(deal) as (keyof C & string)[];
+  const discKinds = discKindsOf(deal) as (keyof C & string)[];
+  const centerKinds = kindsAt("centers", deal) as (keyof C & string)[];
+  return {
+    ...(deal.partitions === undefined
+      ? {}
+      : {
+          partition: (partKinds.length === 0
+            ? deal.partitions[0]
+            : partitionOfKind(deal, partKinds[0])) as keyof C,
+        }),
+    ...(partKinds.length === 0
+      ? {}
+      : { partClues: { kinds: partKinds, signs: play.signs ?? {} } }),
+    ...(discKinds.length === 0
+      ? {}
+      : {
+          discClues: {
+            place: discPlaceOf(deal),
+            kinds: discKinds,
+            signs: play.signs ?? {},
+            range: (kind: keyof C & string, b: FillBoard<C>) =>
+              discRange(deal, module.clueMax, kind, spaceOf(module, b), b.dealt),
+          },
+        }),
+    ...(centerKinds.length === 0
+      ? {}
+      : { centerClues: { kinds: centerKinds, least: deal.least ?? {} } }),
+    ...(gapKinds.length === 0
+      ? {}
+      : {
+          gap: (b: FillBoard<C>, a: number, z: number) => {
+            const sp = spaceOf(module, b);
+            const clue = gapClueAt(gapKinds, b, sp, sp.edgeOf(a, z));
+            return clue?.painter.glyph(clue.clue) ?? " ";
+          },
+        }),
+  };
+}
+
+/** The values' glyphs, on a board whose clues and values are printed. */
+function glyphsReading<C extends Clues<C> & object>(
+  module: BornModule<C>,
+): AnswerReading<C>["glyphs"] {
+  const { play } = module;
+  const valueGlyphs = Object.fromEntries(
+    Object.entries({ ...play.given, ...play.values }).flatMap(([v, { glyph }]) =>
+      glyph === undefined ? [] : [[Number(v), glyph]],
+    ),
+  );
+  if (play.numbers === undefined) return () => valueGlyphs;
+  // Every value a cell's domain mask can hold that has a glyph, and each the
+  // deal alone places as its own.
+  return (b) => {
+    const { draw, top } = boardGlyphs(module, spaceOf(module, b), b.dealt);
+    return {
+      ...Object.fromEntries(
+        Array.from({ length: top }, (_, i) => [i + 1, ` ${draw(i + 1)} `]),
+      ),
+      ...valueGlyphs,
+    };
+  };
+}
+
+/** How the clues at cells are printed. */
+function printedReading<C extends Clues<C> & object>(
+  module: BornModule<C>,
+): Partial<AnswerReading<C>> {
+  const { play, deal } = module;
+  const worded =
+    deal.lettered !== undefined ||
+    deal.spelled !== undefined ||
+    deal.said !== undefined;
+  return {
+    ...(worded
+      ? {
+          // A stone's color has no numeral to print: its initial, `B` or `W`.
+          numberText: (kind: keyof C, n: number) =>
+            kind === play.stones
+              ? (deal.said?.[kind as string]?.[n] ?? "")[0].toUpperCase()
+              : clueDrawn(deal, kind as string, n),
+        }
+      : {}),
+    ...(play.frames === undefined
+      ? {}
+      : {
+          frames: {
+            kind: play.frames as keyof C,
+            said: deal.said?.[play.frames] ?? {},
+          },
+        }),
+    ...(play.numbers?.empty?.ball === undefined
+      ? {}
+      : { ball: play.numbers.empty.ball as keyof C }),
+  };
+}
+
+export function readingOf<C extends Clues<C> & object>(
+  module: BornModule<C>,
+): AnswerReading<C> {
+  const { play, deal } = module;
+  const counted = countedOf(play);
+  const listed = listedOf(play);
+  return {
+    blank: play.blank ?? null,
+    numbers: (module.numbers ?? []) as readonly (keyof C)[],
+    ...printedReading(module),
+    glyphs: glyphsReading(module),
+    ...(module.glyphClues === undefined ? {} : { glyphClues: module.glyphClues }),
+    lineClues: module.lineClues,
+    ...(module.lineLists === undefined ? {} : { lineLists: module.lineLists }),
+    ...(module.slotClues === undefined ? {} : { slotClues: module.slotClues }),
+    ...(module.probed === undefined ? {} : { probed: module.probed }),
+    ...(counted === null ? {} : { counts: (b) => countRecords(b, counted) }),
+    ...(listed === null ? {} : { list: (b) => listRecords(b, listed) }),
+    off: (b) => offKinds(deal, b.dealt as Readonly<Record<string, number>>),
+    ...edgeReading(module),
+    ...clueReading(module),
+  };
+}

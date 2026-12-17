@@ -15,6 +15,8 @@ export function fillChanged<C extends Clues<C>>(
   module: FillModule<C>,
   play: FillPlay,
   reading: AnswerReading<C>,
+  /** What the board's mode ends of its own (`mode.ts`). */
+  ended: ((ui: FillUi) => void) | null,
 ): {
   changedState?: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>) => void;
 } {
@@ -23,22 +25,15 @@ export function fillChanged<C extends Clues<C>>(
     play.notes !== true &&
     play.order !== true &&
     !gathers &&
-    play.trace === undefined &&
-    play.hubs === undefined &&
+    ended === null &&
     play.picks === undefined &&
-    play.sets === undefined &&
-    play.noted === undefined
+    play.sets === undefined
   )
     return {};
   return {
     changedState(ui, old, b) {
       const { cursor } = ui;
-      // A line being drawn ran over the board that was replaced.
-      if (play.trace !== undefined) ui.stroke = null;
-      // And a note's press or pin was aimed on it.
-      if (play.noted !== undefined) Object.assign(ui, { pin: null, noteDrag: null });
-      // As did a drag from a hub.
-      if (play.hubs !== undefined) ui.hubDrag = null;
+      ended?.(ui);
       // The picks and a lit item helped find the answer, which the finished
       // board shows without them.
       if (

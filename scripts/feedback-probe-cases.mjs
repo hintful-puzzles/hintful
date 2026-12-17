@@ -5808,10 +5808,10 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/game.ts",
+    module: "src/engine/fill/game-hooks.ts",
     cases: [
       {
-        within: "fillGame",
+        within: "statusbarOf",
         why: "the status line leaves out the size of the box a claim drag spans",
         find: "...(size === null ? [] : [size]),",
         replace: "",

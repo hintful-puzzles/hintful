@@ -1483,7 +1483,12 @@ the walk begun at the lowest tier that finishes the board as dealt; a step
 decides values (`PLACE` facts) and, where the game's mark is a link, marks
 (`MARK` facts), which its words ring as `{ring mark}` and its gesture drags.
 `game.ts` is `fillGame`, every hook of the contract from these, which a
-game born from its description registers.
+game born from its description registers. **What differs between kinds of
+board is a mode**: one record (`mode.ts`'s `FillMode`) in a directory of its
+own, saying which boards it claims and building their input, picture and
+whatever hint, reveal or `Ui` is its own, and listed in `modes.ts`. A new
+kind of board is a new mode; `fillGame` and the modules every mode shares
+name none.
 
 What a fill game does by hand has a second copy beside this one, kept for
 what still routes to it: `src/skeleton/grid/` is the scaffold of a
