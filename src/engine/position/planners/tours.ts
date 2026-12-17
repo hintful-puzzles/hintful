@@ -25,9 +25,9 @@ import type { Relation } from "../../contract/hint-words.ts";
 import { judgeRivals } from "../../hint/rival-judging.ts";
 import type { SearchOutcome, Unfinished } from "../../hint/search-outcome.ts";
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
+import { OCTANTS } from "../../input/octants.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../solve/position-runtime.ts";
-import { OCTANTS } from "../aim-input.ts";
 import { COMPASS } from "../planners.ts";
 import type { Builder } from "./planner.ts";
 

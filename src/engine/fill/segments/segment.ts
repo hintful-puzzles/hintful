@@ -6,6 +6,7 @@
  */
 
 import type { DescReader } from "../../game-id/desc-reader.ts";
+import type { SegmentKind as KindOf } from "../../game-id/segments.ts";
 import {
   type ClueList,
   type GridSpace,
@@ -142,14 +143,9 @@ export function placeCount(deal: FillDeal, sp: GridSpace, kind: string): number 
   return deal.perValue?.includes(kind) === true ? perPlace(n, 0) : n;
 }
 
-/** A kind of desc segment, `S` its entry in the description's `id:`. */
-export interface SegmentKind<S> {
-  /** What `seg` writes of the clues dealt. */
-  encode(seg: S, cx: Encoding): string;
-  /** Reads `seg`'s clues into `cx.out`, failing the reader on a desc that
-   * does not hold. */
-  decode(seg: S, cx: Decoding): void;
-}
+/** A kind of a fill desc's segment, `S` its entry in the description's `id:`,
+ * which reads its clues into `out`. */
+export type SegmentKind<S> = KindOf<S, Encoding, Decoding>;
 
 /** The largest value of kind `kind` at element `at`, beside the clues `cl`
  * read so far; none are needed where the kind is not at a part. */

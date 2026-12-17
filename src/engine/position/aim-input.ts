@@ -9,6 +9,7 @@ import { coord, fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
+import { OCTANTS, octantOf } from "../input/octants.ts";
 import {
   beginDrag,
   cursorDelta,
@@ -42,26 +43,6 @@ export interface AimingMove {
  * one whose binder `aim` is the token's cell and `toward` the neighbor. */
 export interface KeyedMove extends AimingMove {
   readonly otherwise?: AimingMove;
-}
-
-/** The eight directions' steps, clockwise from north: the order of the octant
- * `PositionUi.aim` holds, which is -1 while no way is aimed. */
-export const OCTANTS: readonly Point[] = [
-  { x: 0, y: -1 },
-  { x: 1, y: -1 },
-  { x: 1, y: 0 },
-  { x: 1, y: 1 },
-  { x: 0, y: 1 },
-  { x: -1, y: 1 },
-  { x: -1, y: 0 },
-  { x: -1, y: -1 },
-];
-
-/** The octant (0 north, then clockwise) of an offset from the token:
- * `atan2(dx, -dy)` measures the angle clockwise from north. */
-export function octantOf(dx: number, dy: number): number {
-  const angle = (Math.atan2(dx, -dy) + Math.PI / 8) / (Math.PI / 4);
-  return Math.floor(angle + 16) & 7;
 }
 
 /** The step of one of eight ways a key names, or `null`: an arrow, or a

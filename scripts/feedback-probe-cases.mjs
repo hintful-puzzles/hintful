@@ -1950,7 +1950,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/aim-input.ts",
+    module: "src/engine/input/octants.ts",
     cases: [
       {
         within: "octantOf",
@@ -1958,6 +1958,12 @@ export const MODULES = [
         find: "Math.PI / 8) / (Math.PI / 4)",
         replace: "0) / (Math.PI / 4)",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/aim-input.ts",
+    cases: [
       {
         within: "aimInput",
         why: "letting go on the token sends it where the drag last pointed, not calls it off",
@@ -3091,110 +3097,128 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/desc.ts",
+    module: "src/engine/position/segments/at.ts",
+    testedVia: "src/engine/position/desc.ts",
     cases: [
       {
-        within: "readAt",
+        within: "at",
         why: "a list board's cell is read as a column and a row",
-        find: "if (s.index === true) layer[r.int(0, w * h - 1)] = s.once;",
-        replace: "if (false) layer[r.int(0, w * h - 1)] = s.once;",
+        find: "if (seg.index === true) layer[r.int(0, w * h - 1)] = seg.once;",
+        replace: "if (false) layer[r.int(0, w * h - 1)] = seg.once;",
       },
       {
-        within: "encodePosition",
+        within: "at",
         why: "a list board's cell is written as a column and a row",
-        find: "s.index === true ? c :",
-        replace: "false ? c :",
+        find: "seg.index === true ? `${c}` :",
+        replace: "false ? `${c}` :",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/blank.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
       {
-        within: "blankLayer",
+        within: "layerOf",
         why: "a layer over the faces is left as long as the cells",
-        find: "new Int32Array(sizes?.[s.faces] ?? 0)",
+        find: "new Int32Array(sizes?.[seg.faces] ?? 0)",
         replace: "new Int32Array(size)",
       },
       {
-        within: "readBits",
+        within: "layerOf",
+        why: "a count of the board left blank is a layer of cells",
+        find: "if (seg.board === true)",
+        replace: "if (false)",
+      },
+      {
+        within: "layerOf",
+        why: "a carried layer of any integer left blank is held as 32 bits, and a large product wraps",
+        find: "seg.open === true ? new Float64Array(size) : new Int32Array(size)",
+        replace: "new Int32Array(size)",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/bits.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
+      {
+        within: "bits",
         why: "capital hex is read as lowercase",
-        find: "Int32Array.from(readBitmap(r, size, s.upper === true))",
+        find: "Int32Array.from(readBitmap(r, size, seg.upper === true))",
         replace: "Int32Array.from(readBitmap(r, size))",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/counted.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
       {
-        within: "readTubes",
-        why: "a tube's letter is read as the color before it",
-        find: "const v = letters.indexOf(l) + 1;",
-        replace: "const v = letters.indexOf(l);",
+        within: "readRunEnd",
+        why: "a letter's count is read as one cell",
+        find: "const end = c + (r.peekIs(isDigit) ? r.int(2, size) : 1);",
+        replace: "const end = c + 1;",
       },
       {
-        within: "readTubes",
-        why: "a tube's balls are read from its top down",
-        find: "layer[y * w + x] = v;",
-        replace: "layer[(h - 1 - y) * w + x] = v;",
+        within: "writeCounted",
+        why: "a run is written as one cell and a count of one",
+        find: "while (!alone(cells[c]) && cells[end] === cells[c]) end++;",
+        replace: "",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/list.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
       {
-        within: "readTubes",
-        why: "a color with more balls than a tube holds is taken as a board",
-        find: "if (counts.some((n, v) => v > 0 && n !== h))",
-        replace: "if (counts.some((n, v) => v > 0 && n > h))",
-      },
-      {
-        within: "readValues",
-        why: "a letter of a square is read as the value of its place from the other end",
-        find: "} else layer[c] = letters.indexOf(l);",
-        replace: "} else layer[c] = letters.length - 1 - letters.indexOf(l);",
-      },
-      {
-        within: "readList",
+        within: "list",
         why: "a piece is taken any number of times",
         find: "left.set(layer[c], more - 1);",
         replace: "",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/number.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
       {
-        within: "readValues",
-        why: "a free value past its domain's most is read",
-        find: "if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);",
-        replace: "if (layer[c] < least) r.fail(DESC_OUT_OF_RANGE);",
-      },
-      {
-        within: "readSegment",
+        within: "number",
         why: "a size the desc writes is read and not kept as the board's",
-        find: "else dealt[s.number] = r.int(",
-        replace: "else void r.int(",
+        find: "cx.dealt[seg.number] =",
+        replace: "void",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/table.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
       {
-        within: "readValues",
-        why: "a second marked letter is taken for another ball",
-        find: "if (marked !== null) r.fail(DESC_REPEATED);",
-        replace: "",
-      },
-      {
-        within: "readValues",
-        why: "a desc with no marked letter starts a board with no ball",
-        find: "if (marked === null) r.fail(DESC_MALFORMED);",
-        replace: "",
-      },
-      {
-        within: "writeValues",
-        why: "the marked cell is written as its value's own letter",
-        find: "(c === marked && mark !== undefined ? mark.letter : letters[v])",
-        replace: "(letters[v])",
-      },
-      {
-        within: "readTable",
-        why: "a letter's count is read as one cell",
-        find: "const end = c + (r.peekIs(isDigit) ? r.int(2, size) : 1);\n    if (end > size) r.fail(DESC_TOO_LONG);\n    for (const [k, layer]",
-        replace:
-          "const end = c + 1;\n    if (end > size) r.fail(DESC_TOO_LONG);\n    for (const [k, layer]",
-      },
-      {
-        within: "readTable",
+        within: "table",
         why: "a cell held once is counted by the cells it fills as one run",
         find: "counts[k] += end - c;",
         replace: "counts[k] += 1;",
       },
       {
-        within: "readTable",
+        within: "table",
         why: "a desc with no cell held once, or two, loads",
         find: "if (held[k] !== null && counts[k] !== 1)",
         replace: "if (held[k] !== null && counts[k] > 1000)",
+      },
+      {
+        within: "table",
+        why: "a cell no letter stands for is written as the last letter",
+        find: "if (letter === undefined)",
+        replace: "if (letter === undefined && false)",
       },
       {
         within: "tableRows",
@@ -3202,34 +3226,72 @@ export const MODULES = [
         find: "(v, k) => (k === at ? v + i : v)",
         replace: "(v) => v",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/tubes.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
       {
-        within: "writeTable",
-        why: "a cell no letter stands for is written as the last letter",
-        find: "if (letter === undefined)",
-        replace: "if (letter === undefined && false)",
+        within: "tubes",
+        why: "a tube's letter is read as the color before it",
+        find: "const v = letters.indexOf(l) + 1;",
+        replace: "const v = letters.indexOf(l);",
       },
       {
-        within: "writeTable",
-        why: "a run is written as one cell and a count of one",
-        find: "while (cells[end] === cells[c]) end++;",
+        within: "tubes",
+        why: "a tube's balls are read from its top down",
+        find: "layer[y * w + x] = v;",
+        replace: "layer[(h - 1 - y) * w + x] = v;",
+      },
+      {
+        within: "tubes",
+        why: "a color with more balls than a tube holds is taken as a board",
+        find: "if (counts.some((n, v) => v > 0 && n !== h))",
+        replace: "if (counts.some((n, v) => v > 0 && n > h))",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/segments/values.ts",
+    testedVia: "src/engine/position/desc.ts",
+    cases: [
+      {
+        within: "readLetters",
+        why: "a letter of a square is read as the value of its place from the other end",
+        find: "} else layer[c] = letters.indexOf(l);",
+        replace: "} else layer[c] = letters.length - 1 - letters.indexOf(l);",
+      },
+      {
+        within: "readLetters",
+        why: "a second marked letter is taken for another ball",
+        find: "if (marked !== null) r.fail(DESC_REPEATED);",
         replace: "",
       },
       {
-        within: "blankLayer",
-        why: "a count of the board left blank is a layer of cells",
-        find: "if (s.board === true)",
-        replace: "if (false)",
+        within: "readNumbers",
+        why: "a free value past its domain's most is read",
+        find: "if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);",
+        replace: "if (layer[c] < least) r.fail(DESC_OUT_OF_RANGE);",
       },
       {
-        within: "blankLayer",
-        why: "a carried layer of any integer left blank is held as 32 bits, and a large product wraps",
-        find: "s.open === true ? new Float64Array(size) : new Int32Array(size)",
-        replace: "new Int32Array(size)",
+        within: "values",
+        why: "a desc with no marked letter starts a board with no ball",
+        find: "if (marked === null) r.fail(DESC_MALFORMED);",
+        replace: "",
       },
       {
-        within: "readValues",
+        within: "values",
+        why: "the marked cell is written as its value's own letter",
+        find: "(c === marked && mark !== undefined ? mark.letter : letters[v])",
+        replace: "(letters[v])",
+      },
+      {
+        within: "values",
         why: "values of any integer read from an ID are held as 32 bits, and a large product wraps",
-        find: "s.open === true ? new Float64Array(size) : new Int32Array(size)",
+        find: "seg.open === true ? new Float64Array(size) : new Int32Array(size)",
         replace: "new Int32Array(size)",
       },
     ],

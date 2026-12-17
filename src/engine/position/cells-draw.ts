@@ -30,6 +30,7 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Rect } from "../contract/types.ts";
+import { octantOf } from "../input/octants.ts";
 import { liveDrag } from "../input/pointer.ts";
 import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
@@ -40,7 +41,6 @@ import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import { octantOf } from "./aim-input.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";

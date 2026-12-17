@@ -97,6 +97,35 @@ made a move from the stale anchor. It is now ended with every other
 The work was committed as one commit and not one per machine: the parity run
 takes seconds and was run after each, where a gate per machine is not.
 
+## Findings: the segment codec (2026-12-17)
+
+What the two families share is the mechanism, `game-id/segments.ts`: an entry
+is dispatched to the kind its key names, and kinds run in the order listed. No
+kind is shared. The notions that looked alike write different bytes (a list,
+runs) or already share their codec a layer down (`turned` and `network` both
+read `mechanics/wires.ts`). Within position, `pieces` and `table` had one
+counted-run loop each, now one (`segments/counted.ts`).
+
+**Verification.** A throwaway test dealt two boards on up to six presets of
+every registered game, and read each desc, sixty seeded corruptions of it and
+every `ids:` entry of the cases files. It hashed each desc with the state or
+the refusal it read as: identical for every game, before and after.
+
+## Findings: tiling and aim (2026-12-17)
+
+- **Tiling: nothing shared.** `fill/tiling/geometry.ts` scales a planar grid's
+  integer coordinates and rounds; `position/tiling.ts` places a box round float
+  tiles and truncates, as cube.c does. One helper would take both roundings as
+  parameters and save nothing.
+- **The two aim modules: nothing shared.** Fill's picks a clue by distance and
+  reads no direction.
+- **A direction from a drag vector: shared, with hubs.** `fill/hubs/input.ts`
+  held a second copy of position's `octantOf`, counted from east. Both now read
+  `input/octants.ts`; the two formulas gave the same direction on every integer
+  offset to 1500 pixels each way.
+
+The complexity cap was already at its floor of 40.
+
 ## Open Questions
 
 (none)

@@ -8,6 +8,7 @@
 
 import type { DescParse } from "../contract/desc-error.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
+import { type EntryIn, segmentCodec } from "../game-id/segments.ts";
 import {
   type ClueList,
   clueList,
@@ -33,7 +34,12 @@ import { pairs } from "./segments/pairs.ts";
 import { parts } from "./segments/parts.ts";
 import { records } from "./segments/records.ts";
 import { runs } from "./segments/runs.ts";
-import { placeCount, type SegmentKind } from "./segments/segment.ts";
+import {
+  type Decoding,
+  type Encoding,
+  placeCount,
+  type SegmentKind,
+} from "./segments/segment.ts";
 import { spans } from "./segments/spans.ts";
 import { stream } from "./segments/stream.ts";
 import { turned } from "./segments/turned.ts";
@@ -78,18 +84,9 @@ export type SegmentOf<K extends SegmentKey> =
   Kinds[K] extends SegmentKind<infer S> ? S : never;
 
 /** A segment of the desc: an entry of the description's `id:`. */
-export type IdSegment = { [K in SegmentKey]: SegmentOf<K> }[SegmentKey];
+export type IdSegment = EntryIn<Kinds>;
 
-const KEYS = Object.keys(SEGMENT_KINDS) as SegmentKey[];
-
-/** The kind of segment `seg` is. */
-function kindOf(seg: IdSegment): SegmentKind<IdSegment> {
-  const key = KEYS.find((k) => k in seg);
-  if (key === undefined)
-    throw new Error(`id: no segment kind for ${JSON.stringify(seg)}`);
-  // `key` is in `seg`, so `seg` is the kind's own entry.
-  return SEGMENT_KINDS[key] as SegmentKind<IdSegment>;
-}
+const codec = segmentCodec<Encoding, Decoding>()(SEGMENT_KINDS);
 
 /** The segments of the deal's `id` a board not dealt the kinds `off` writes:
  * each but one whose every kind is off (`FillDeal.idKinds`). */
@@ -135,9 +132,7 @@ export function encodeDesc(
     glyphs: glyphsIn(module, sp, dealt),
   };
   const off = offKinds(deal, dealt as unknown as Readonly<Record<string, number>>);
-  return segmentsOn(deal, off)
-    .map((seg) => kindOf(seg).encode(seg, cx))
-    .join("");
+  return codec.encode(segmentsOn(deal, off), cx);
 }
 
 /** Whether the deal's `id` holds the board's answer, which its clues do not
@@ -240,7 +235,7 @@ export function decodeDesc<D extends Clues = Clues>(
       glyphs,
       squares,
     };
-    for (const seg of segmentsOn(deal, off)) kindOf(seg).decode(seg, cx);
+    codec.decode(segmentsOn(deal, off), cx);
     // A kind the board is not dealt holds no clue.
     for (const k of off) out[k] ??= clueList([], [], placeCount(deal, sp, k));
     r.end();

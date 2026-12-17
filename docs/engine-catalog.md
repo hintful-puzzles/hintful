@@ -61,10 +61,12 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `loss-count.ts` — how many times the player has lost |
 | – `hint-gesture.ts` — how the pointer makes a hint step |
 | – `pointer.ts` — button codes and cursor helpers |
+| – `octants.ts` — the way of eight a drag points |
 | – `dot-cursor.ts` — a cursor on a tiling's dots |
 | – `key-map.ts` — what the keyboard sends |
 | – `key-labels.ts` — on-screen keypad builders |
 | `game-id/` — descs and params |
+| – `segments.ts` — a desc written and read by segments |
 | – `obfuscate.ts` — solution masking in descs |
 | – `fixed-field.ts` — a params field that allows one value |
 | – `wall-runs.ts` — a region layout as a run-length wall list |
@@ -627,6 +629,13 @@ key held with Shift", `input.md` § "The numeric keypad never arrives" and
   `hideCursor`, and for a traversal of the game's own `isCursorMove`,
   `cursorDelta` and `gridCursorMove`.
 
+### `octants.ts` — the way of eight a drag points
+
+Reach for it where a gesture aims one of eight ways on a square grid:
+`octantOf(dx, dy)` is the direction an offset points in and `OCTANTS` its
+step. What counts as too near to aim is the caller's. Exemplars:
+`position/aim-input.ts`, `fill/hubs/input.ts`.
+
 ### `dot-cursor.ts` — a cursor on a tiling's dots
 
 Reach for it where the targets are a grid's edges, which no row or column
@@ -655,6 +664,16 @@ Build `input.requestKeys` from these and do not spell digit codes in a game;
 ## `game-id/` — descs and params
 
 Read this part when you write a desc, a params string or the Custom dialog.
+
+### `segments.ts` — a desc written and read by segments
+
+Reach for it where a family of games takes its desc's grammar from the
+description's `id:`. A `SegmentKind` writes and reads one entry's part of the
+desc, and `segmentCodec` runs a family's registered kinds in the order the
+entries are listed. A new segment is a module of the family's `segments/` and
+a line of the registry in its `desc.ts`. The two families register their own
+kinds, since what a kind reads into differs: clues in `fill/`, layers in
+`position/`. Exemplar: `position/segments/at.ts`.
 
 ### `obfuscate.ts` — solution masking in descs
 
@@ -721,7 +740,7 @@ else. Exemplar: the `cells` id segment (`engine/fill/segments/cells.ts`).
 Reach for it to read a desc token by token. `readDesc(desc, (r) => …)` runs
 a parser and returns its `DescParse`. The `DescReader` reads forward, and
 each read that cannot be made fails with the right `DescError` on its own,
-so a parser writes no length check. Exemplar: `position/desc.ts`.
+so a parser writes no length check. Exemplar: `position/segments/values.ts`.
 
 - **`int` has no unbounded form.** An unbounded number reaches a typed
   array and wraps. Pass the bound the board implies; where there is none,
@@ -1520,7 +1539,7 @@ either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `line-slide.ts` which compiled move a line's slide is, and which slide a
 change of the board was,
 `paths.ts` reads pieces that are paths, holds each move to take one whole
-or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
+or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, by the kinds of `segments/`, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `carry-input.ts` the one that carries a piece from a cell to a cell, or a tube's top to a tube (`target: col`, placed by `tubes-layout.ts`), by drag, two taps or the keys,
 `aim-input.ts` the one that sends a token one way of eight, by key, by the octant of a press or by a drag from the token,

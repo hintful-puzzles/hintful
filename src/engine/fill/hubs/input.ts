@@ -10,6 +10,7 @@ import { fromCoord } from "../../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
 import { click, type PointerAction } from "../../input/hint-gesture.ts";
+import { OCTANTS, octantOf } from "../../input/octants.ts";
 import {
   beginDrag,
   LEFT_BUTTON,
@@ -39,7 +40,6 @@ import { elementAtPoint, pointOfElement } from "../edge-target.ts";
 import type { Edit } from "../edit.ts";
 import { lineFits } from "../line-room.ts";
 import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
-import { HUB_DIRS } from "./hubs.ts";
 import { hubsUi } from "./ui.ts";
 
 /** What the input reads of its draw state. */
@@ -85,12 +85,11 @@ function aimed(
   const dy = p.y - middleOf(hy, ts);
   // A point that has not left the hub yet points nowhere in particular.
   if (dx * dx + dy * dy < (ts * ts) / 22) return null;
-  const d =
-    HUB_DIRS[Math.trunc((Math.atan2(dy, dx) + Math.PI / 8) / (Math.PI / 4) + 16) & 7];
-  const nx = hx + d.dx;
-  const ny = hy + d.dy;
+  const d = OCTANTS[octantOf(dx, dy)];
+  const nx = hx + d.x;
+  const ny = hy + d.y;
   if (nx < 0 || nx >= b.w || ny < 0 || ny >= b.h) return null;
-  return { x: 3 * hx + d.dx, y: 3 * hy + d.dy };
+  return { x: 3 * hx + d.x, y: 3 * hy + d.y };
 }
 
 /** Begin a drag from the hub pressed on; false where the press is off the
