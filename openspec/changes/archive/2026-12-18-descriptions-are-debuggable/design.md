@@ -27,12 +27,21 @@ take a position from.
 **YAML is the source (owner, 2026-12-18).** It reads and writes better than
 the builder calls did, and loading it runs none of its author's code.
 
-**Paths, not line numbers, travel through the compiler.** The loader parses
-with `parseDocument` and keeps a map from each node's path to its range. Each
-error carries the JSON path of the node it is about, such as
-`techniques/3/for`, and the describe script resolves it at the end. A node a
-rewrite moved (`withBreaks` moves a break into `define`) keeps the path of its
-source, in a side map from new path to old.
+**A node is blamed, and its line worked out when asked.** The loader parses
+with `parseDocument` and registers each node it hands on, by identity, with
+its path (`describe/errors.ts`), so no line passes through the compiler. An
+error is blamed on the innermost registered node being compiled, which covers
+the compiler's hundreds of throw sites with a few `blaming` calls. A moved or
+added node needs no side map: `writtenPath` reads the written document to say
+where `define/x` or a placement's field came from.
+
+**A comment is a line comment**, so no text of a description can end it, and
+it is written as a marker while compiling and filled in at the end, because
+the compiler reads its own output for names. An inlined definition has no
+block, so it is named in the comment of each block that reads it.
+
+**`CompileError` is re-exported by `compile-sorts.ts`**, where the compiler's
+parts already import it from.
 
 **A name is said with what it is.** A size, a definition and a clue kind may
 share a name, a step's term may shadow a definition, and a layer of the
@@ -43,20 +52,18 @@ technique inside a `try` that gathers a `CompileError` with its path. An error
 of any other class propagates, being the compiler's bug. A file with errors
 writes no module, and its old one is removed.
 
-**The comment's form.** One line of at most 160 characters,
-`path.description.yaml:212 techniques.forced: <formula as written>`. The
-text is the description's, so it goes through one escaping function: a `*/`
-in it would end the comment.
+**The comment's form.** One line a formula, at most 160 characters,
+`path.description.yaml:212 techniques.forced.for: <formula>`, its spaces and
+line breaks collapsed.
 
 **`--expanded`** is the loader's output through `YAML.stringify`, in the
 original key order. It writes nothing to `src/generated/`.
 
 ## Risks / Trade-offs
 
-- **The path map through the rewrites is the delicate part.** A rewrite that
-  records no move leaves a path that resolves to nothing. The resolver then
-  says so and names no line, never a wrong one. A test plants an error in a
-  technique placed as a kind of rule.
+- **A rewrite that copies a parsed formula loses its registration**, and the
+  error then names the file alone, never a wrong line. A test plants an error
+  in a technique placed as a kind of rule.
 - **Gathering can cascade.** One broken definition fails every technique that
   reads it. The report groups by file, prints a file's first error in full and
   the rest a line each.

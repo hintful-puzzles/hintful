@@ -148,6 +148,7 @@ export function violations(g0: ArrayLike<number>, sp: GridSpace, cl: Dealt): Vio
     const held = g[x];
     if (held > 0 && !((_domain >> held) & 1)) _out.push({ rule: "domain", clue: -1, at: [x] });
   }
+  // src/games/adjacent/adjacent.description.yaml:87 rules.shape.0: latin(value, lines)
   try {
     const _a1 = sp.lines;
     for (let _i2 = 0; _i2 < _a1.length; _i2++) {
@@ -185,6 +186,7 @@ export function violations(g0: ArrayLike<number>, sp: GridSpace, cl: Dealt): Vio
   } catch (e) {
     undecided(e);
   }
+  // src/games/adjacent/adjacent.description.yaml:81 clues.given.means: value(at) = v
   for (let _k11 = 0; _k11 < cl.given.at.length; _k11++) {
     const _at12 = cl.given.at[_k11];
     const _v13 = cl.given.v[_k11];
@@ -205,6 +207,7 @@ export function violations(g0: ArrayLike<number>, sp: GridSpace, cl: Dealt): Vio
       _out.push({ rule: "clue.given", clue: _k11, at: (_wit ?? _rd).slice() });
     }
   }
+  // src/games/adjacent/adjacent.description.yaml:94 clues.bar.means: (v = 1) = (abs(value(end1(at)) - value(end2(at))) = 1)
   for (let _k15 = 0; _k15 < cl.bar.at.length; _k15++) {
     const _at16 = cl.bar.at[_k15];
     const _v17 = cl.bar.v[_k15];
@@ -367,6 +370,9 @@ export interface AdjacentSays {
 const adjacentFacts: number[] = [];
 let adjacentCands = new Int32Array(0);
 
+// src/games/adjacent/adjacent.description.yaml:165 techniques.adjacent.for: L in cols, a in cells(L) where known(a), b in adj4(a), e = edge(a, b)
+// src/games/adjacent/adjacent.description.yaml:165 techniques.adjacent.conclude: forall d in cand(b) where not (exists u in cand(a): fits(e, u, d)): strike(b,…
+// src/games/adjacent/adjacent.description.yaml:85 define.fits: (clue(bar, e) = 1) = (abs(a - b) = 1)
 /** Its dearest read grows with the board as n. */
 export function adjacent(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<AdjacentBinding, AdjacentSays> | null): number {
   const facts = adjacentFacts;
@@ -458,6 +464,9 @@ export interface AdjacentSetSays {
 const adjacentSetFacts: number[] = [];
 let adjacentSetCands = new Int32Array(0);
 
+// src/games/adjacent/adjacent.description.yaml:185 techniques.adjacentSet.for: L in cols, a in cells(L), b in adj4(a), e = edge(a, b)
+// src/games/adjacent/adjacent.description.yaml:185 techniques.adjacentSet.conclude: forall d in cand(b) where not (exists u in cand(a): u != d and fits(e, u, …
+// src/games/adjacent/adjacent.description.yaml:85 define.fits: (clue(bar, e) = 1) = (abs(a - b) = 1)
 /** Its dearest read grows with the board as n. */
 export function adjacentSet(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<AdjacentSetBinding, AdjacentSetSays> | null): number {
   const facts = adjacentSetFacts;

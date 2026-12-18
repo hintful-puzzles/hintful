@@ -41,8 +41,8 @@ export function describeFirst(): Plugin {
       } catch (error) {
         // A restart (on a schema edit: the config imports the loader) that
         // failed would leave the server reading the old schema until the
-        // config next changed. The modules of the last good run are there,
-        // and the failure was printed above.
+        // config next changed. Every module but a broken description's is
+        // there, and the failure was printed above.
         if (marks[SERVING] !== true) throw error;
       }
       generated = true;

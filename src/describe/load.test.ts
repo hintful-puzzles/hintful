@@ -43,13 +43,13 @@ describe("a description's YAML", () => {
   it("refuses a formula YAML reads as a map, naming the file and the field", () => {
     expect(() =>
       loadDescriptionFile(rules("\n      forall c in cells: known(c)"), "t.yaml"),
-    ).toThrow("t.yaml: /techniques/0/conclude must be string");
+    ).toThrow("t.yaml:19:7: /techniques/0/conclude: must be string");
   });
 
   it("refuses one it cannot parse, naming the file", () => {
     expect(() =>
       loadDescriptionFile(rules(" forall c in cells: known(c)"), "t.yaml"),
-    ).toThrow(/^t\.yaml: Nested mappings/);
+    ).toThrow(/^t\.yaml:18:15: Nested mappings/);
   });
 
   it("reads `no` as a string, under YAML 1.2's core schema", () => {
@@ -78,13 +78,15 @@ describe("a description's YAML", () => {
           withSteps('  line: "a {other}"\n  other: "{line}"'),
           "p.yaml",
         ),
-      ).toThrow("p.yaml: phrase line says itself (line > other > line)");
+      ).toThrow("/phrases/line: phrase line says itself (line > other > line)");
     });
 
     it("is refused where a term has its name", () => {
       expect(() =>
         loadDescriptionFile(withSteps('  line: "row"', "{ line: flag }"), "p.yaml"),
-      ).toThrow("p.yaml: a term named line is shadowed by the phrase of that name");
+      ).toThrow(
+        "/phrases/line: a term named line is shadowed by the phrase of that name",
+      );
     });
   });
 
@@ -122,7 +124,7 @@ describe("a description's YAML", () => {
 
     it("is refused for a technique whose formula reads none", () => {
       expect(() => loadDescriptionFile(withBreaks("c in cells"), "b.yaml")).toThrow(
-        "b.yaml: t says {broke}, and its formula reads no break",
+        "/techniques/0: t says {broke}, and its formula reads no break",
       );
     });
 
@@ -132,7 +134,7 @@ describe("a description's YAML", () => {
           withBreaks("c in cells where near(c)", "{ at: c }"),
           "b.yaml",
         ),
-      ).toThrow("b.yaml: t: a break's term at is also its own");
+      ).toThrow("/techniques/0: t: a break's term at is also its own");
     });
   });
 
@@ -153,11 +155,11 @@ play: { gestures: { flip: { tap: c, does: flip it } }${play} }
     it("loads, and takes no key or segment of a fill game's", () => {
       expect(() => loadDescriptionFile(planning(""), "p.yaml")).not.toThrow();
       expect(() => loadDescriptionFile(planning(", band: true"), "p.yaml")).toThrow(
-        /^p\.yaml: \/play/,
+        /^p\.yaml:\d+:\d+: \/play/,
       );
       expect(() =>
         loadDescriptionFile(planning("", "numbers: value"), "p.yaml"),
-      ).toThrow(/^p\.yaml: \/id/);
+      ).toThrow(/^p\.yaml:\d+:\d+: \/id/);
     });
 
     it("gives a fill game none of its own", () => {
@@ -165,7 +167,7 @@ play: { gestures: { flip: { tap: c, does: flip it } }${play} }
       expect(() => loadDescriptionFile(fill, "f.yaml")).not.toThrow();
       expect(() =>
         loadDescriptionFile(`${fill}  noMistakes: none\n`, "f.yaml"),
-      ).toThrow(/^f\.yaml: \/play/);
+      ).toThrow(/^f\.yaml:\d+:\d+: \/play/);
     });
   });
 
@@ -175,6 +177,6 @@ play: { gestures: { flip: { tap: c, does: flip it } }${play} }
         `game: test\nhelp: { rules: a, controls: b, hint: c }\n`,
         "h.yaml",
       ),
-    ).toThrow("h.yaml: /help must NOT have additional properties (hint)");
+    ).toThrow("h.yaml:2:7: /help: must NOT have additional properties (hint)");
   });
 });

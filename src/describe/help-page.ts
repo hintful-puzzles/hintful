@@ -10,7 +10,8 @@
 
 import { type Clause, printClause } from "../language/narration.ts";
 import { type HelpJson, isLibrary } from "./description.ts";
-import { DescriptionError, loadDescriptionFile } from "./load.ts";
+import { DescriptionError } from "./errors.ts";
+import { loadDescriptionFile } from "./load.ts";
 import { descriptionPath } from "./paths.ts";
 
 /** What a page needs of its game. */

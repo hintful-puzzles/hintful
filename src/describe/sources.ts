@@ -12,6 +12,8 @@ import {
   isLibrary,
   isPlanning,
 } from "./description.ts";
+import { CompileError } from "./errors.ts";
+import { withNotes } from "./notes.ts";
 
 const RUNTIME = "src/engine/solve/describe-runtime.ts";
 const POSITION_RUNTIME = "src/engine/solve/position-runtime.ts";
@@ -63,8 +65,8 @@ export function bornFiles(
   if (!("catalog" in file) || file.catalog === undefined) return new Map();
   const { game, play } = file;
   if (play?.boards === undefined || play.hintMarks === undefined)
-    throw new Error(
-      `${source}: a game born from its description states play's boards and hintMarks`,
+    throw new CompileError(
+      `a game born from its description states play's boards and hintMarks`,
     );
   const compiled = compiledPath(source);
   const dir = compiled.slice(0, compiled.lastIndexOf("/") + 1);
@@ -102,6 +104,11 @@ export function compileSource(
   source: string,
   all: ReadonlyMap<string, DescriptionFile>,
 ): string {
+  return withNotes(moduleOf(source, all));
+}
+
+/** `compileSource`'s module, its comments still markers (`notes.ts`). */
+function moduleOf(source: string, all: ReadonlyMap<string, DescriptionFile>): string {
   const file = all.get(source);
   if (file === undefined || !compiles(file))
     throw new Error(`${source} does not compile`);
@@ -117,6 +124,6 @@ export function compileSource(
       stepVoice,
     );
   const libraries = [...all.values()].filter(isLibrary);
-  if (!isFormal(file)) throw new Error(`${source} states no rules`);
+  if (!isFormal(file)) throw new CompileError("states no rules");
   return compileGame(file, libraries, source, runtime, stepVoice);
 }

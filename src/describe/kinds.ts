@@ -1036,12 +1036,10 @@ export function expandKind(
     as: string;
     with?: Readonly<Record<string, unknown>>;
   } & Record<string, unknown>,
-  path: string,
   words: Readonly<Record<string, unknown>> = {},
 ): Record<string, unknown> {
   const kind = KINDS[placed.kind];
-  if (kind === undefined)
-    throw new KindError(`${path}: ${placed.as}: no kind ${placed.kind}`);
+  if (kind === undefined) throw new KindError(`${placed.as}: no kind ${placed.kind}`);
   const { terms: ownTerms, ...own } = placed.with ?? {};
   const terms = {
     ...(words["terms"] as object | undefined),
@@ -1076,7 +1074,7 @@ export function expandKind(
   const extra = Object.keys(args).filter((p) => !takes.includes(p));
   const refuse = (missing: readonly string[]): KindError =>
     new KindError(
-      `${path}: ${placed.as}: ${placed.kind} wants ${kind.params.join(", ")}` +
+      `${placed.as}: ${placed.kind} wants ${kind.params.join(", ")}` +
         `${missing.length > 0 ? `; missing ${missing.join(", ")}` : ""}` +
         `${extra.length > 0 ? `; no ${extra.join(", ")}` : ""}`,
     );

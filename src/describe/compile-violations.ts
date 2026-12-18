@@ -37,7 +37,9 @@ import {
   pointCycleOf,
   substitute,
 } from "./compile-terms.ts";
+import { blaming } from "./errors.ts";
 import type { Binder, Expr } from "./expr.ts";
+import { noted, readDefinitions } from "./notes.ts";
 
 /** A verdict's code: `0` false, `1` true, `2` undecided. */
 const F = 0;
@@ -192,7 +194,11 @@ function emitStatement(
   if (!/\bg\b/.test(text)) {
     out.entries.splice(from);
     scratch.splice(hoisted);
-  }
+  } else
+    out.entries.splice(from, 0, {
+      indent: out.entries[from].indent,
+      text: c.note(`rules.${s.name}`, s.expr),
+    });
 }
 
 /** Write the check of each dealt clue of kind `m` against its meaning. */
@@ -205,6 +211,7 @@ function emitClueMeaning(
 ): void {
   const k = Out.fresh("_k");
   const own: [string, Val][] = [];
+  out.emit(c.note(`clues.${m.kind}.means`, m.means));
   out.open(
     `for (let ${k} = 0; ${k} < cl.${m.kind}.${m.sorts.fields ? "n" : "at.length"}; ${k}++) {`,
   );
@@ -584,8 +591,13 @@ class Check {
     labels: readonly LabelSource[] | null = null,
   ): void {
     this.labels = labels;
-    this.where(rule, clue, this.measured(e), scope, [], SURE);
+    blaming(e, () => this.where(rule, clue, this.measured(e), scope, [], SURE));
     this.labels = null;
+  }
+
+  /** The comment over the check of the formula `e`, called `label`. */
+  note(label: string, e: Expr): string {
+    return noted([[label, e], ...readDefinitions([e], this.env.defs)]);
   }
 
   /** A cycle's or a diagonal's violation names no binding to label. */

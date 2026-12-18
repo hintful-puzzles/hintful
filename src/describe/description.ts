@@ -6,6 +6,7 @@
  */
 
 import type * as Schema from "../generated/describe/description.schema.ts";
+import { blaming, DescriptionError, gather, inherit } from "./errors.ts";
 import { type Binder, type Expr, isTree, parse, states } from "./expr.ts";
 
 /** A game's file as `description.schema.json` states it, before `load.ts`
@@ -209,7 +210,7 @@ function meaningOf(
 ): Expr {
   const scored = c.probed?.places !== undefined;
   if ((c.means === undefined) !== scored)
-    throw new SyntaxError(
+    throw new DescriptionError(
       `${game} clue ${kind}: \`means\`, or rows scored by \`places\`, and not both`,
     );
   return c.means ?? TRUE;
@@ -851,7 +852,8 @@ export function definitionsOf(
   const defs = new Map<string, Definition>();
   for (const [head, body] of Object.entries(define)) {
     const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:\(([^)]*)\))?$/.exec(head);
-    if (m === null) throw new SyntaxError(`${game}: bad definition head "${head}"`);
+    if (m === null)
+      throw new DescriptionError(`${game}: bad definition head "${head}"`);
     const params = (m[2] ?? "")
       .split(",")
       .map((p) => p.trim())
@@ -932,7 +934,7 @@ function wordingsOf(
   const list = part.wordings ?? [];
   const words: Wording[] = list.map((w, i) => {
     if (w.when === undefined && i < list.length - 1)
-      throw new SyntaxError(
+      throw new DescriptionError(
         `${label} wording ${i}: only the last wording may have no when`,
       );
     const here = `${label} wording ${i}`;
@@ -1024,7 +1026,7 @@ function saidFact({ fact }: StatedSays): Says["fact"] {
 
 function saysOf(stated: StatedSays): Says {
   if (stated.arms !== undefined && stated.wordings !== undefined)
-    throw new SyntaxError("says: wordings go on its arms where it has arms");
+    throw new DescriptionError("says: wordings go on its arms where it has arms");
   const witness = stated.witness === true;
   const reads = stated.reads === true;
   const legs = stated.shown === "legs";
@@ -1068,13 +1070,15 @@ function clueKindOf(
     (c.at === BOARD) !== fields.length > 0 ||
     (c.at === BOARD) !== (c.value === undefined)
   )
-    throw new SyntaxError(
+    throw new DescriptionError(
       `${game} clue ${kind}: a clue at the board has fields, and any other a value`,
     );
   if (c.per !== undefined && c.at === BOARD)
-    throw new SyntaxError(`${game} clue ${kind}: a clue at the board is per nothing`);
+    throw new DescriptionError(
+      `${game} clue ${kind}: a clue at the board is per nothing`,
+    );
   if (c.list === true && (c.at === BOARD || c.per !== undefined))
-    throw new SyntaxError(`${game} clue ${kind}: a list sits at an element, once`);
+    throw new DescriptionError(`${game} clue ${kind}: a list sits at an element, once`);
   return {
     at: c.at,
     per: c.per !== undefined,
@@ -1084,12 +1088,12 @@ function clueKindOf(
     fields: new Map(
       fields.map(([name, f]) => {
         if (f.list === true && f.at !== undefined)
-          throw new SyntaxError(
+          throw new DescriptionError(
             `${game} clue ${kind} ${name}: a list is one a clue, at no element`,
           );
         // `Dealt` holds the clues' count beside their fields, as `n`.
         if (name === "n")
-          throw new SyntaxError(
+          throw new DescriptionError(
             `${game} clue ${kind} n: a field may not be named n, the count of the clues`,
           );
         return [
@@ -1107,6 +1111,16 @@ function clueKindOf(
   };
 }
 
+/** The clue kinds of `json`'s description, each shape checked. */
+function clueKindsOf(json: DescriptionJson): Description["clueKinds"] {
+  return new Map(
+    Object.entries(json.clues ?? {}).map(([kind, c]) => [
+      kind,
+      blaming(c, () => inherit(clueKindOf(json.game, kind, c), c)),
+    ]),
+  );
+}
+
 /** One technique of `json`, parsed and placed on its scale of tiers. */
 function placedTechnique(
   json: DescriptionJson,
@@ -1118,7 +1132,7 @@ function placedTechnique(
     const [lib, name] = t.use.split(".");
     const found = libraries.find((l) => l.library === lib)?.techniques[name];
     if (found === undefined)
-      throw new SyntaxError(`${json.game}: no technique ${t.use}`);
+      throw new DescriptionError(`${json.game}: no technique ${t.use}`);
     parsed = techniqueOf(t.use, found);
   } else {
     parsed = techniqueOf(t.id, t);
@@ -1131,14 +1145,14 @@ function placedTechnique(
         null,
       ]);
   if (onScale === null)
-    throw new SyntaxError(`${json.game} ${parsed.id}: no tier "${t.tier}"`);
+    throw new DescriptionError(`${json.game} ${parsed.id}: no tier "${t.tier}"`);
   const tier = onScale.indexOf(t.tier);
   // A tier above the technique's own, on its scale.
   const above = (field: string, name?: string): number | null => {
     if (name === undefined) return null;
     const i = onScale.indexOf(name);
     if (i <= tier)
-      throw new SyntaxError(
+      throw new DescriptionError(
         `${json.game} ${parsed.id}: ${field} "${name}" is no tier above its own`,
       );
     return i;
@@ -1146,7 +1160,7 @@ function placedTechnique(
   const from = above("from", t.from);
   const until = above("until", t.until);
   if (from !== null && until !== null && until <= from)
-    throw new SyntaxError(`${json.game} ${parsed.id}: until is not above from`);
+    throw new DescriptionError(`${json.game} ${parsed.id}: until is not above from`);
   const rungs =
     t.rung === undefined ? [] : typeof t.rung === "string" ? [t.rung] : t.rung;
   const names = json.names ?? {};
@@ -1182,12 +1196,10 @@ export function loadDescription(
   });
   for (const [name, expr] of Object.entries(json.rules ?? {}))
     rules.push({ name, expr });
-  const clueKinds: Description["clueKinds"] = new Map();
-  for (const [kind, c] of Object.entries(json.clues ?? {}))
-    clueKinds.set(kind, clueKindOf(json.game, kind, c));
+  const clueKinds = clueKindsOf(json);
   const tiers = json.tiers ?? [];
-  const techniques = (json.techniques ?? []).map((t) =>
-    placedTechnique(json, libraries, t),
+  const techniques = gather(json.techniques ?? [], (t) =>
+    blaming(t, () => inherit(placedTechnique(json, libraries, t), t)),
   );
   return {
     json,
@@ -1203,7 +1215,7 @@ export function loadDescription(
     techniques,
     steps: stepsOf(json.steps ?? {}),
     tiers,
-    rulesOut: rulesOutOf(json, techniques),
+    rulesOut: blaming(json.rulesOut ?? json, () => rulesOutOf(json, techniques)),
   };
 }
 
@@ -1218,22 +1230,22 @@ function rulesOutOf(
     const [id, arm] = named.split(".");
     const t = techniques.find((x) => x.id === id);
     if (t === undefined)
-      throw new SyntaxError(`${json.game} rulesOut: no technique ${id}`);
+      throw new DescriptionError(`${json.game} rulesOut: no technique ${id}`);
     if (t.says === null)
-      throw new SyntaxError(
+      throw new DescriptionError(
         `${json.game} rulesOut: ${id} says nothing, so a move's evidence is not known`,
       );
     if (arm !== undefined && !t.says.variants.some((v) => v.name === arm))
-      throw new SyntaxError(`${json.game} rulesOut: ${id} has no arm ${arm}`);
+      throw new DescriptionError(`${json.game} rulesOut: ${id} has no arm ${arm}`);
   }
   return r;
 }
 
 /** A game's kinds of planner step, parsed. */
 export function stepsOf(steps: Record<string, StatedStep>): Step[] {
-  return Object.entries(steps).map(([id, s]): Step => {
+  return gather(Object.entries(steps), ([id, s]): Step => {
     const label = `step ${id}`;
-    return {
+    const step = blaming(s, () => ({
       id,
       ring: s.ring,
       terms: Object.entries(s.terms ?? {}).map(([name, kind]) => ({ name, kind })),
@@ -1241,6 +1253,7 @@ export function stepsOf(steps: Record<string, StatedStep>): Step[] {
         ([role, sorts]) => sorts.map((sort) => ({ role, sort })),
       ),
       words: wordingsOf(s, label),
-    };
+    }));
+    return inherit(step, s);
   });
 }

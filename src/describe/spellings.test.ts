@@ -53,6 +53,7 @@ function violationsOf(module: string): string {
   const fresh = new Map<string, string>();
   return module
     .slice(from, to)
+    .replace(/^ *\/\/ src\/.*\n/gm, "") // Each states where it was written.
     .replace(/\b(_[A-Za-z]+)(\d+)\b/g, (_, stem: string, n: string) => {
       const key = stem + n;
       if (!fresh.has(key)) fresh.set(key, `${stem}#${fresh.size}`);

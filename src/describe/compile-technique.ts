@@ -28,8 +28,10 @@ import {
 import { checkStated } from "./compile-stated.ts";
 import { clueReadsAt, freeNames, mentions, readsMarks } from "./compile-terms.ts";
 import type { Technique } from "./description.ts";
+import { blaming } from "./errors.ts";
 import { type Binder, children, type Expr } from "./expr.ts";
 import { footprintOf } from "./footprint.ts";
+import { noted, readDefinitions } from "./notes.ts";
 
 // --- a technique ------------------------------------------------------------
 
@@ -542,7 +544,23 @@ export interface CompiledTechnique {
 
 export function compileTechnique(t: Technique, env: Env): CompiledTechnique {
   const fnName = t.id.includes(".") ? t.id.slice(t.id.indexOf(".") + 1) : t.id;
-  return Out.own(fnName, () => techniqueFunction(t, fnName, env));
+  return blaming(t, () => Out.own(fnName, () => techniqueFunction(t, fnName, env)));
+}
+
+/** The comment over technique `t`'s function: each of its formulas, and each
+ * definition they read. */
+function techniqueNote(t: Technique, env: Env): string {
+  const formulas = [
+    t.premise,
+    t.conclude,
+    ...t.binders.flatMap((b) => [b.of, b.where]),
+  ];
+  return noted([
+    [`techniques.${t.id}.for`, t.binders],
+    [`techniques.${t.id}.premise`, t.premise],
+    [`techniques.${t.id}.conclude`, t.conclude],
+    ...readDefinitions(formulas, env.defs),
+  ]);
 }
 
 /** What compiling one technique's function shares among its parts: the
@@ -903,7 +921,7 @@ function techniqueDeclarations(
           "/** What a binding at one element of its first binder reads. */",
           `const ${fnName}Footprint: Footprint = ${JSON.stringify(foot)};`,
         ]),
-    "",
+    `\n${techniqueNote(t, tenv)}`,
     `/** Its dearest read grows with the board as ${power(fn.growth)}. */`,
     `export function ${fnName}(b: Marks, ${spParam}: GridSpace, ${clueParam}${fn.params}fire: Fire<${bindingType}${t.says === null ? "" : `, ${saysType}`}> | null): number {`,
     ...fn.text,

@@ -155,12 +155,21 @@ function tokenize(src: string): Token[] {
     }
     const op = ops.find((o) => src.startsWith(o, i));
     if (op === undefined)
-      throw new SyntaxError(`unexpected "${ch}" at ${i} in: ${src}`);
+      throw new FormulaError(`unexpected "${ch}" at ${i} in: ${src}`, i);
     out.push({ t: "op", s: op, at: i });
     i += op.length;
   }
   out.push({ t: "end", s: "", at: src.length });
   return out;
+}
+
+/** A formula that does not parse, at the character `at`. */
+export class FormulaError extends SyntaxError {
+  readonly at: number;
+  constructor(message: string, at: number) {
+    super(message);
+    this.at = at;
+  }
 }
 
 /** The terms directly under `e`. */
@@ -240,8 +249,9 @@ class Parser {
     return this.#toks[this.#p + ahead] ?? null;
   }
   fail(what: string): never {
-    throw new SyntaxError(
+    throw new FormulaError(
       `${what} at ${this.peek().at} ("${this.peek().s}") in: ${this.#src}`,
+      this.peek().at,
     );
   }
   #isOp(s: string): boolean {
@@ -580,7 +590,17 @@ export function filled(src: string, parts: Readonly<Record<string, Expr>>): Expr
 
 /** Binders written alone, as after `forall`. */
 export function parseBinders(src: string): Binder[] {
-  const e = parse(`exists ${src}: true`);
+  const before = "exists ";
+  let e: Expr;
+  try {
+    e = parse(`${before}${src}: true`);
+  } catch (error) {
+    if (!(error instanceof FormulaError)) throw error;
+    // Said of `src` as written, not of the quantifier it was parsed as.
+    const at = Math.min(Math.max(error.at - before.length, 0), src.length);
+    const what = error.message.slice(0, error.message.indexOf(" at "));
+    throw new FormulaError(`${what} at ${at} in: ${src}`, at);
+  }
   if (e.k !== "quant") throw new SyntaxError(`not binders: ${src}`);
   return e.binders;
 }

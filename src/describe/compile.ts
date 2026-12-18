@@ -67,6 +67,7 @@ import {
   UNPLACED,
   withEveryVariation,
 } from "./description.ts";
+import { blaming, gather, inherit } from "./errors.ts";
 import { type Binder, type Expr, isName, parse } from "./expr.ts";
 import { refuseCellOnly } from "./fill/cell-only.ts";
 import { readSizesOf } from "./fill/derived-sizes.ts";
@@ -187,17 +188,11 @@ export function compileLibrary(
     supposed: [],
     kept: null,
   };
-  const techniques: Technique[] = [];
-  const parts = Object.entries(lib.techniques).map(([id, stated]) => {
-    const t: Technique = { ...techniqueOf(id, stated), ...UNPLACED };
-    techniques.push(t);
-    const out = compileTechnique(t, env);
-    if (out.clues)
-      throw new CompileError(
-        `${lib.library}.${id}: a library technique reads no clues`,
-      );
-    return out.code;
-  });
+  const compiled = gather(Object.entries(lib.techniques), ([id, stated]) =>
+    libraryTechnique(`${lib.library}.${id}`, id, stated, env),
+  );
+  const techniques = compiled.map((c) => c.technique);
+  const parts = compiled.map((c) => c.code);
   const steps = stepsBlock(stepsOf(lib.steps ?? {}), techniques, null, stepVoice)
     .join("\n")
     .trimEnd();
@@ -206,6 +201,21 @@ export function compileLibrary(
     .join("\n\n");
   const body = (stated === "" ? parts : [...parts, stated]).join("\n\n");
   return `${[HEADER(source), "", runtimeImport(used, [], false, runtime, body), "", body].join("\n")}\n`;
+}
+
+/** A library's technique, called `name` in an error, and its function. */
+function libraryTechnique(
+  name: string,
+  id: string,
+  stated: LibraryJson["techniques"][string],
+  env: Env,
+): { technique: Technique; code: string } {
+  return blaming(stated, () => {
+    const t: Technique = inherit({ ...techniqueOf(id, stated), ...UNPLACED }, stated);
+    const { code, clues } = compileTechnique(t, env);
+    if (clues) throw new CompileError(`${name}: a library technique reads no clues`);
+    return { technique: t, code };
+  });
 }
 
 /** The element sort a clue, or a clue at the board's field, sits at. */
@@ -471,7 +481,10 @@ function sortClues(d: Description, env: Env, clues: Map<string, ClueKind>): void
         `clues: ${[...pending.keys()].join(", ")} each read another's values`,
       );
     for (const [kind, c] of ready) {
-      clues.set(kind, clueSorts(kind, c, env));
+      clues.set(
+        kind,
+        blaming(c, () => clueSorts(kind, c, env)),
+      );
       pending.delete(kind);
     }
   }
@@ -577,17 +590,19 @@ export function compileGame(
 /** The description's own techniques compiled, each with what its entry in
  * the module's `techniques` table says of it. */
 function compiledTechniques(own: readonly Technique[], env: Env) {
-  return own.map((t) => ({
-    id: t.id,
-    kind: t.kind,
-    byValue: t.says?.byValue === true,
-    whole: t.says?.whole === true,
-    check:
-      !concludes(t.conclude, "place", env) && !concludes(t.conclude, "strike", env),
-    byCell: t.says !== null && !t.says.byValue && speaksOfOneCell(t.says),
-    rung: t.rungs.length === 1 && t.rungs[0] !== t.id ? t.rungs[0] : null,
-    ...compileTechnique(t, env),
-  }));
+  return gather(own, (t) =>
+    blaming(t, () => ({
+      id: t.id,
+      kind: t.kind,
+      byValue: t.says?.byValue === true,
+      whole: t.says?.whole === true,
+      check:
+        !concludes(t.conclude, "place", env) && !concludes(t.conclude, "strike", env),
+      byCell: t.says !== null && !t.says.byValue && speaksOfOneCell(t.says),
+      rung: t.rungs.length === 1 && t.rungs[0] !== t.id ? t.rungs[0] : null,
+      ...compileTechnique(t, env),
+    })),
+  );
 }
 
 type CompiledEntry = ReturnType<typeof compiledTechniques>[number];
@@ -607,7 +622,7 @@ function refuseExportClash(game: string, body: string): void {
   const exported = new Set<string>();
   for (const [, name] of body.matchAll(/^export (?:const|function) (\w+)/gm)) {
     if (exported.has(name))
-      throw new Error(
+      throw new CompileError(
         `${game}: "${name}" names a technique and one of the module's own exports: rename the technique`,
       );
     exported.add(name);
@@ -761,9 +776,11 @@ function rungsTable(
       const by = addedBy.get(t.id);
       // Check & save names a move by the technique that made it.
       if (t.name === null)
-        throw new CompileError(
-          `${json.game} ${t.id}: no name (\`names\`, by its id or a rung)`,
-        );
+        blaming(t, () => {
+          throw new CompileError(
+            `${json.game} ${t.id}: no name (\`names\`, by its id or a rung)`,
+          );
+        });
       const fields = [
         `id: ${JSON.stringify(t.id)}`,
         `name: ${JSON.stringify(t.name)}`,

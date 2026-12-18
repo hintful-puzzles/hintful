@@ -112,6 +112,7 @@ and techniques, and:
 | --- | --- |
 | Words this guide uses | a word here reads as jargon |
 | The file | you write a description, or one fails to load |
+| Reading a failure | a description has an error, or a compiled module throws or does something you did not write |
 | The formula syntax | you write or read a technique |
 | What a technique compiles to | you read a compiled module, or a statement is slow |
 | The runtime a ladder runs on | you solve or hint a described game, or its board is not a Latin square |
@@ -260,6 +261,29 @@ description cannot: the rules for writing one, and why.
   itself be restricted by the ruleset alone, which that file refuses at run
   time, not the compiler. Upstream's one letter for several settings is a
   `code` setting, not a setting that keeps the combined value.
+
+## Reading a failure
+
+`npm run describe`, and the dev server, report a description's errors at
+`file:line:col`, with the path of the node
+(`build-pipeline`, "A description's errors name their file, line and column,
+all of them in one run"). The column is inside the formula where it does not
+parse; a compile error names where its formula or technique starts. An error
+in a technique placed as a kind of rule is at the placement. A description
+with an error has no module, so an import of it fails until it is fixed.
+
+In a compiled module, the comment above a block names the line it came from
+and the formula as written, and after a technique's formulas, the definitions
+they read, which are written out where they are used. A stack frame in
+`src/generated/` is that far from the YAML.
+
+`npm run describe -- --expanded <name>` prints a description as the compiler
+receives it: kinds expanded, `given: [value]` stated, break clauses in
+`define`, phrases in place.
+
+In the compiler, an error is blamed on the node it was reading
+(`describe/errors.ts`), which works because the loader registers each node by
+identity: a rewrite that copies a parsed formula loses its line and text.
 
 ## The formula syntax
 

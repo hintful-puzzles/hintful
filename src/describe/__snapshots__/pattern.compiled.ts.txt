@@ -137,6 +137,7 @@ export function violations(g0: ArrayLike<number>, sp: GridSpace, cl: Dealt): Vio
     const held = g[x];
     if (held > 0 && !((_domain >> held) & 1)) _out.push({ rule: "domain", clue: -1, at: [x] });
   }
+  // src/games/pattern/pattern.description.yaml:94 clues.runs.means: run_lengths(at, {c in cells(at) where value(c) = 1}) = v
   for (let _k1 = 0; _k1 < cl.runs.at.length; _k1++) {
     const _at2 = cl.runs.at[_k1];
     const _v3 = cl.runs.lists[_k1];
@@ -166,6 +167,7 @@ export function violations(g0: ArrayLike<number>, sp: GridSpace, cl: Dealt): Vio
       _out.push({ rule: "clue.runs", clue: _k1, at: (_wit ?? _rd).slice() });
     }
   }
+  // src/games/pattern/pattern.description.yaml:101 clues.given.means: value(at) = v
   for (let _k13 = 0; _k13 < cl.given.at.length; _k13++) {
     const _at14 = cl.given.at[_k13];
     const _v15 = cl.given.v[_k13];
@@ -313,6 +315,10 @@ let lineCands = new Int32Array(0);
 let line_p49 = new Int32Array(0);
 let line_l50: readonly number[] = [];
 
+// src/games/pattern/pattern.description.yaml:154 techniques.line.for: L in lines, R = clue(runs, L), d in domain, O = {x in cells(L) where not known(x) and no…
+// src/games/pattern/pattern.description.yaml:159 techniques.line.conclude: (exists fill f of cells(L) from cand where f(c) = d: fits(f, L, R)) and (forall x i…
+// src/games/pattern/pattern.description.yaml:70 define.fits: run_lengths(L, {x in cells(L) where f(x) = 1}) = R
+// src/games/pattern/pattern.description.yaml:68 define.flip: 3 - d
 /** Its dearest read grows with the board as n. */
 export function line(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<LineBinding, LineSays> | null): number {
   const _g34: number[] = [];

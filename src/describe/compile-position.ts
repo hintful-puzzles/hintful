@@ -50,8 +50,9 @@ import {
   planningWith,
   stepsOf,
 } from "./description.ts";
-import { type Binder, conjuncts, type Expr, isName } from "./expr.ts";
+import { type Binder, conjuncts, type Expr, isName, isTree } from "./expr.ts";
 import { sumTerms } from "./fill/menu.ts";
+import { type Noted, noted, readDefinitions } from "./notes.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
@@ -322,6 +323,37 @@ function compileMove(
   };
 }
 
+/** `compileMove`, with a comment over its functions for what each compiles of
+ * the move. */
+function compileNotedMove(
+  m: PlanningApplied["moves"][number],
+  layers: readonly string[],
+  game: string,
+  env: Env,
+): CompiledMove {
+  const move = compileMove(m, layers, game, env);
+  const note = (formulas: readonly Noted[]): string => {
+    const trees = formulas.flatMap(([, node]) =>
+      node !== null && isTree(node) ? [node as Expr] : [],
+    );
+    return `  ${noted([...formulas, ...readDefinitions(trees, env.defs)])}`;
+  };
+  const chosen: Noted[] = [
+    [`moves.${m.name}.for`, m.for],
+    [`moves.${m.name}.when`, m.when],
+  ];
+  const assigned = m.set.flatMap(({ assign }, i): Noted[] =>
+    Object.entries(assign).flatMap(([layer, src]): Noted[] =>
+      typeof src === "object" ? [[`moves.${m.name}.set.${i}.${layer}`, src]] : [],
+    ),
+  );
+  return {
+    ...move,
+    enumerate: [note(chosen), ...move.enumerate],
+    play: [note(assigned), ...move.play],
+  };
+}
+
 /** A function of the position from formulas: `all` (every one holds) or
  * `any` (one does). */
 function formulas(
@@ -333,6 +365,7 @@ function formulas(
   const lines = body(env, 2, (out) => {
     for (const { src, on } of items)
       under(on, out, () => {
+        out.emit(noted([[fn, src], ...readDefinitions([src], env.defs)]));
         const v = compileExpr(src, new Map(), env, out);
         expect(v, "bool", fn);
         if (how === "all") out.emit(`if (!(${v.code})) return false;`);
@@ -357,7 +390,12 @@ function claimPredicates(items: PlanningApplied["deadEnds"], env: Env): string[]
       expect(v, "bool", `deadEnds ${id}`);
       out.emit(`return ${v.code};`);
     });
-    return [`    ${id}: (${param("p", lines.join("\n"))}) => {`, ...lines, "    },"];
+    return [
+      `    ${noted([[`deadEnds.${id}`, src], ...readDefinitions([src], env.defs)])}`,
+      `    ${id}: (${param("p", lines.join("\n"))}) => {`,
+      ...lines,
+      "    },",
+    ];
   });
 }
 
@@ -423,7 +461,12 @@ function viewFunctions(names: readonly string[], game: string, env: Env): string
       out.close();
       out.emit("return at;");
     });
-    return [`    ${name}: (${["p", ...earlier].join(", ")}) => {`, ...lines, "    },"];
+    return [
+      `    ${noted([[`define.${name}`, def.body], ...readDefinitions([def.body], env.defs)])}`,
+      `    ${name}: (${["p", ...earlier].join(", ")}) => {`,
+      ...lines,
+      "    },",
+    ];
   });
 }
 
@@ -546,7 +589,7 @@ export function compilePlanning(
   checkPlanningSpace(json.game, d, layers);
   const used = new Set<string>();
   const env = planningEnv(json, d, used);
-  const moves = applied.moves.map((m) => compileMove(m, layers, json.game, env));
+  const moves = applied.moves.map((m) => compileNotedMove(m, layers, json.game, env));
   const finished = formulas("finished", applied.finish, "all", env);
   const lost = formulas(
     "lost",

@@ -97,7 +97,9 @@ import {
   sharedKey,
 } from "./compile-terms.ts";
 import type { Definition } from "./description.ts";
+import { blame } from "./errors.ts";
 import { type Binder, commonTerms, type Expr } from "./expr.ts";
+import { noted } from "./notes.ts";
 
 /** The loops a list of binders opens, written with this compiler's terms. */
 export const bindingLoops = bindingLoopsOver({
@@ -107,7 +109,18 @@ export const bindingLoops = bindingLoopsOver({
   namedBy,
 });
 
+/** `e` compiled, a fault in it blamed on the innermost formula of the
+ * description it is part of. */
 export function compileExpr(e: Expr, scope: Scope, env: Env, out: Out): Val {
+  try {
+    return compileTerm(e, scope, env, out);
+  } catch (error) {
+    blame(error, e);
+    throw error;
+  }
+}
+
+function compileTerm(e: Expr, scope: Scope, env: Env, out: Out): Val {
   if (env.hoist !== null && e.k !== "num" && e.k !== "name") {
     const v = hoisted(e, scope, env, env.hoist);
     if (v !== null) return v;
@@ -3002,7 +3015,7 @@ function rungKept(
       board: false,
       maps: [map, ...[...nested.values()].flat()],
       code: [
-        `const ${map} = new Map<number, ${type}>();`,
+        `${noted([[`define.${fn}`, def.body]])}\nconst ${map} = new Map<number, ${type}>();`,
         "",
         `/** \`${fn}(${def.params.join(", ")})\` as the description defines it, kept by`,
         " * the rung that reads it until a firing changes the marks. */",
@@ -3159,7 +3172,7 @@ function compileKept(
     sort: val.sort,
     clues: readsClues.yes,
     board,
-    code: keptCode({
+    code: `${noted([[`define.${fn}`, def.body]])}\n${keptCode({
       fn,
       params: def.params,
       ps,
@@ -3168,7 +3181,7 @@ function compileKept(
       body: body.text(),
       board,
       clues: readsClues.yes,
-    }),
+    })}`,
   };
 }
 

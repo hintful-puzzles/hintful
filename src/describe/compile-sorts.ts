@@ -13,6 +13,7 @@ import type {
   SuppliedKind,
   Technique,
 } from "./description.ts";
+import { CompileError } from "./errors.ts";
 import type { Binder, Expr } from "./expr.ts";
 
 /** A region's sort names its partition, as a clue's names its kind. */
@@ -200,7 +201,7 @@ export function tsType(s: Sort): string {
   return "number";
 }
 
-export class CompileError extends Error {}
+export { CompileError };
 
 /** A description's data as a compiled module holds it: each clause written
  * out in its notation, which the engine reads. */

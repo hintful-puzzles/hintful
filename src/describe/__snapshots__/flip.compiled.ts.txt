@@ -291,6 +291,7 @@ export const play = {"size":{"w":{"min":1},"h":{"min":1}},"settings":[{"kind":"c
 /** The rules on one board: its grid, what it deals, and the variations it
  * has on. */
 export function rules(sp: GridSpace, cl: Dealt, variations: readonly string[]): PositionRules<Position, Move, DeadEndId> {
+  // src/games/flip/flip.description.yaml:83 moves.press.for: c in cells where |flips(c)| > 0
   function pressMoves(_p: Position, into: Move[]): void {
     const _a1 = sp.cells;
     for (let _i2 = 0; _i2 < _a1.length; _i2++) {
@@ -307,6 +308,8 @@ export function rules(sp: GridSpace, cl: Dealt, variations: readonly string[]): 
     return true;
   }
 
+  // src/games/flip/flip.description.yaml:85 moves.press.set.0.for: d in flips(c)
+  // src/games/flip/flip.description.yaml:86 moves.press.set.0.grid: 1 - grid(d)
   function pressPlay(p: Position, m: PressMove): Position {
     const v_c = m.c;
     const q: Position = { ...p, grid: p.grid.slice() };
@@ -322,6 +325,7 @@ export function rules(sp: GridSpace, cl: Dealt, variations: readonly string[]): 
 
   function finished(p: Position): boolean {
     {
+      // src/games/flip/flip.description.yaml:88 finished: forall c in cells: grid(c) = 0
       let _q1 = true;
       Q2: {
         const _a3 = sp.cells;
