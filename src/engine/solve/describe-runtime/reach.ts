@@ -2,6 +2,7 @@
  * and the cells a search reaches (`describe-runtime.ts`). */
 
 import type { GridSpace } from "./space.ts";
+import type { ReachSearch } from "./space-kept.ts";
 
 /** `stretch(L, c, S)`: the cells of the line `L` round `c`, in `L`'s order,
  * each in `S` with none outside it between: the maximal run of `S` along `L`
@@ -186,23 +187,21 @@ export function cutEdges(sp: GridSpace, E: readonly number[]): readonly number[]
   return E.filter((e) => bridge[e] === 1);
 }
 
-/** The set, square and answers {@link reaches} last searched: a technique
- * asks of one group's reach once for each square in it. */
-let reachSet: readonly number[] | null = null;
-let reachLength = -1;
-let reachFrom = -1;
-let reachSpace: GridSpace | null = null;
-/** How many members `c` reaches with each square taken out, by square, -1
- * where the square is not one `c` reaches. */
-let reachKept = new Int32Array(0);
-/** The search's own arrays, a square each, kept between searches. */
-let reachIn = new Uint8Array(0);
-let reachDisc = new Int32Array(0);
-let reachLow = new Int32Array(0);
-let reachSize = new Int32Array(0);
-let reachLost = new Int32Array(0);
-let reachParent = new Int32Array(0);
-let reachNext = new Int32Array(0);
+function newSearch(n: number): ReachSearch {
+  return {
+    set: null,
+    length: -1,
+    from: -1,
+    kept: new Int32Array(n),
+    inSet: new Uint8Array(n),
+    disc: new Int32Array(n),
+    low: new Int32Array(n),
+    size: new Int32Array(n),
+    lost: new Int32Array(n),
+    parent: new Int32Array(n),
+    next: new Int32Array(n),
+  };
+}
 
 /**
  * `reaches(c, S, t)`: how many members of `S` the square `c` reaches through
@@ -219,43 +218,27 @@ export function reaches(
   S: readonly number[],
   t: number,
 ): number {
-  if (
-    S !== reachSet ||
-    S.length !== reachLength ||
-    c !== reachFrom ||
-    sp !== reachSpace
-  )
-    searchReach(sp, c, S);
+  sp.kept.reach ??= newSearch(sp.w * sp.h);
+  const last = sp.kept.reach;
+  if (S !== last.set || S.length !== last.length || c !== last.from)
+    searchReach(sp, last, c, S);
   if (c < 0 || t === c) return 0;
-  const kept = t < 0 ? -1 : reachKept[t];
+  const kept = t < 0 ? -1 : last.kept[t];
   // A square outside c's group takes nothing from it.
-  return kept >= 0 ? kept : reachKept[c];
+  return kept >= 0 ? kept : last.kept[c];
 }
 
-function searchReach(sp: GridSpace, c: number, S: readonly number[]): void {
-  reachSet = S;
-  reachLength = S.length;
-  reachFrom = c;
-  reachSpace = sp;
-  const n = sp.w * sp.h;
-  if (reachKept.length < n) {
-    reachKept = new Int32Array(n);
-    reachIn = new Uint8Array(n);
-    reachDisc = new Int32Array(n);
-    reachLow = new Int32Array(n);
-    reachSize = new Int32Array(n);
-    reachLost = new Int32Array(n);
-    reachParent = new Int32Array(n);
-    reachNext = new Int32Array(n);
-  }
-  reachKept.fill(-1, 0, n);
-  const inS = reachIn;
-  const disc = reachDisc;
-  const low = reachLow;
-  const size = reachSize;
-  const lost = reachLost;
-  const parent = reachParent;
-  const next = reachNext;
+function searchReach(
+  sp: GridSpace,
+  search: ReachSearch,
+  c: number,
+  S: readonly number[],
+): void {
+  search.set = S;
+  search.length = S.length;
+  search.from = c;
+  const { kept, inSet: inS, disc, low, size, lost, parent, next } = search;
+  kept.fill(-1);
   // Only the members are read before they are written.
   for (const x of S) {
     inS[x] = 1;
@@ -267,7 +250,7 @@ function searchReach(sp: GridSpace, c: number, S: readonly number[]): void {
   }
   if (c < 0 || !inS[c]) {
     for (const x of S) inS[x] = 0;
-    if (c >= 0) reachKept[c] = 0;
+    if (c >= 0) kept[c] = 0;
     return;
   }
   const order: number[] = [];
@@ -297,7 +280,7 @@ function searchReach(sp: GridSpace, c: number, S: readonly number[]): void {
     if (low[v] >= disc[p]) lost[p] += size[v];
   }
   const total = size[c];
-  reachKept[c] = total;
-  for (const v of order) if (v !== c) reachKept[v] = total - 1 - lost[v];
+  kept[c] = total;
+  for (const v of order) if (v !== c) kept[v] = total - 1 - lost[v];
   for (const x of S) inS[x] = 0;
 }

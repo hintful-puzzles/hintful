@@ -35,7 +35,6 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { it } from "vitest";
-import { newDealCensus, takingCensus } from "../../src/engine/contract/deal-census.ts";
 import {
   difficultyChoiceItem,
   withTier,
@@ -46,6 +45,7 @@ import { paramsError } from "../../src/engine/game-id/params.ts";
 import { generate } from "../../src/engine/midend/deal.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { randomNew } from "../../src/engine/random/index.ts";
+import { newDealCensus, takingCensus } from "../../src/engine/testing/deal-census.ts";
 import { REGISTERED_IDS } from "../../src/engine/testing/enrollment.ts";
 import { leafPresets } from "../../src/engine/testing/presets.ts";
 import type { DealWalkCell, DealWalkState } from "../deal-walk-report.ts";

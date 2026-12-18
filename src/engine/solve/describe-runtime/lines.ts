@@ -3,29 +3,17 @@
 
 import type { Marks } from "./marks.ts";
 import type { GridSpace } from "./space.ts";
+import { nextWalk } from "./space-kept.ts";
 import { decidedIf, undecided } from "./violations.ts";
-
-const rays = new WeakMap<GridSpace, Map<number, readonly number[]>>();
-/** The space asked last and its rays, by `c` and `n`. */
-let raySpace: GridSpace | null = null;
-let lastRays = new Map<number, readonly number[]>();
 
 /** `ray(c, n)`: the cells from `n` on, each a step from `c` to `n` further,
  * up to the grid's edge. Built once a space, `c` and `n`: a technique asks
  * it of every arm of every cell it binds, every pass (Range's `seen`), and
  * building it each time was a quarter of a large board's deal. */
 export function ray(sp: GridSpace, c: number, n: number): readonly number[] {
-  if (sp !== raySpace) {
-    let bySpace = rays.get(sp);
-    if (bySpace === undefined) {
-      bySpace = new Map();
-      rays.set(sp, bySpace);
-    }
-    raySpace = sp;
-    lastRays = bySpace;
-  }
+  const { rays } = sp.kept;
   const key = c * sp.cells.length + n;
-  const known = lastRays.get(key);
+  const known = rays.get(key);
   if (known !== undefined) return known;
   const dx = (n % sp.w) - (c % sp.w);
   const dy = ((n / sp.w) | 0) - ((c / sp.w) | 0);
@@ -36,24 +24,18 @@ export function ray(sp: GridSpace, c: number, n: number): readonly number[] {
     x += dx, y += dy
   )
     out.push(y * sp.w + x);
-  lastRays.set(key, out);
+  rays.set(key, out);
   return out;
 }
-
-const straights = new WeakMap<GridSpace, Map<number, readonly number[]>>();
 
 /** `straight(j, k)`: the points from `j` through `k` and straight on to the
  * rim, in the order walked. `j` and `k` are side by side, a square's side
  * apart. Built once a space and pair, as `ray` is. */
 export function straight(sp: GridSpace, j: number, k: number): readonly number[] {
   if (j < 0 || k < 0) return [];
-  let bySpace = straights.get(sp);
-  if (bySpace === undefined) {
-    bySpace = new Map();
-    straights.set(sp, bySpace);
-  }
+  const { straights } = sp.kept;
   const key = j * sp.points.length + k;
-  const known = bySpace.get(key);
+  const known = straights.get(key);
   if (known !== undefined) return known;
   const pw = sp.w + 1;
   const dx = (k % pw) - (j % pw);
@@ -66,7 +48,7 @@ export function straight(sp: GridSpace, j: number, k: number): readonly number[]
       x += dx, y += dy
     )
       out.push(y * pw + x);
-  bySpace.set(key, out);
+  straights.set(key, out);
   return out;
 }
 
@@ -106,24 +88,11 @@ export function compass(sp: GridSpace, c: number, a: number, k: number): number 
   return x >= 0 && x < sp.w && y >= 0 && y < sp.h ? y * sp.w + x : -1;
 }
 
-/** The cells a chain has reached, by the walk that reached them. */
-let reached = new Int32Array(0);
-let walk = 0;
-
-/** The next walk's mark in {@link reached}, over `n` cells. */
-function nextWalk(n: number): number {
-  if (reached.length < n) reached = new Int32Array(n);
-  if (++walk === 0x7fffffff) {
-    reached.fill(0);
-    walk = 1;
-  }
-  return walk;
-}
-
-/** The distinct cells `out`, of `n`, in reading order: a long list is marked
+/** The distinct cells `out` of `sp`, in reading order: a long list is marked
  * and read off the grid, which a comparing sort takes several times as long
  * over. */
-function inOrder(out: number[], n: number): number[] {
+function inOrder(out: number[], sp: GridSpace): number[] {
+  const n = sp.cells.length;
   if (out.length * 8 <= n) {
     // By insertion, which calls no comparer.
     for (let i = 1; i < out.length; i++) {
@@ -134,7 +103,8 @@ function inOrder(out: number[], n: number): number[] {
     }
     return out;
   }
-  const mine = nextWalk(n);
+  const mine = nextWalk(sp.kept.cellWalk, n);
+  const { reached } = sp.kept.cellWalk;
   for (const c of out) reached[c] = mine;
   const ordered: number[] = [];
   for (let c = 0; ordered.length < out.length; c++)
@@ -155,13 +125,14 @@ export function chain(
   c: number,
 ): readonly number[] {
   if (c < 0) return [];
-  const mine = nextWalk(sp.cells.length);
+  const mine = nextWalk(sp.kept.cellWalk, sp.cells.length);
+  const { reached } = sp.kept.cellWalk;
   const out: number[] = [];
   for (let at = c; at >= 0 && reached[at] !== mine; at = next(at)) {
     reached[at] = mine;
     out.push(at);
   }
-  return inOrder(out, sp.cells.length);
+  return inOrder(out, sp);
 }
 
 /** `next(c)`, where an undecided link stops the walk at no one cell: the
@@ -189,12 +160,8 @@ export function chainHolds(
   x: number,
 ): boolean {
   if (c < 0 || x < 0) return false;
-  if (reached.length < sp.cells.length) reached = new Int32Array(sp.cells.length);
-  if (++walk === 0x7fffffff) {
-    reached.fill(0);
-    walk = 1;
-  }
-  const stamp = walk;
+  const stamp = nextWalk(sp.kept.cellWalk, sp.cells.length);
+  const { reached } = sp.kept.cellWalk;
   for (let at = c; at >= 0 && reached[at] !== stamp; at = linkOn(next, at)) {
     if (at === x) return true;
     reached[at] = stamp;
@@ -401,9 +368,6 @@ export function slash(sp: GridSpace, c: number, k: number): number {
   return d === 0 || d === sp.w + 2 ? 1 : d === 1 || d === sp.w + 1 ? 2 : -1;
 }
 
-/** The edges {@link through} may cross, set for one call. */
-let crossable = new Uint8Array(0);
-
 /**
  * `through(c, E)`: `c` and the cells reached from it across the edges `E`,
  * each between two orthogonal neighbors, in reading order.
@@ -415,13 +379,10 @@ export function through(
 ): readonly number[] {
   if (c < 0) return [];
   const n = sp.cells.length;
-  if (reached.length < n) reached = new Int32Array(n);
-  const edges = sp.edgeEnds.length / 2;
-  if (crossable.length < edges) crossable = new Uint8Array(edges);
-  if (++walk === 0x7fffffff) {
-    reached.fill(0);
-    walk = 1;
-  }
+  const walk = nextWalk(sp.kept.cellWalk, n);
+  const { reached } = sp.kept.cellWalk;
+  sp.kept.crossable ??= new Uint8Array(sp.edgeEnds.length / 2);
+  const { crossable } = sp.kept;
   for (const e of E) crossable[e] = 1;
   const out = [c];
   reached[c] = walk;
@@ -436,7 +397,7 @@ export function through(
     }
   }
   for (const e of E) crossable[e] = 0;
-  return inOrder(out, sp.cells.length);
+  return inOrder(out, sp);
 }
 
 /**
@@ -488,15 +449,11 @@ export function throughWhere(
 ): readonly number[] {
   if (c < 0) return [];
   const n = sp.cells.length;
-  if (reached.length < n) reached = new Int32Array(n);
-  if (++walk === 0x7fffffff) {
-    reached.fill(0);
-    walk = 1;
-  }
   // `crosses` may walk too (a piece's ends read inside a stretch's test),
   // which takes the counter on: this walk's cells are the ones marked with
   // its own.
-  const mine = walk;
+  const mine = nextWalk(sp.kept.cellWalk, n);
+  const { reached } = sp.kept.cellWalk;
   const out = [c];
   reached[c] = mine;
   for (let i = 0; i < out.length; i++) {
@@ -509,5 +466,5 @@ export function throughWhere(
       out.push(q);
     }
   }
-  return inOrder(out, sp.cells.length);
+  return inOrder(out, sp);
 }

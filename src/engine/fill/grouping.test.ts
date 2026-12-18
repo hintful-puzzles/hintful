@@ -11,10 +11,10 @@
 import { describe, expect, it } from "vitest";
 import * as grouping from "../../generated/engine/testing/fixtures/grouping/grouping.compiled.ts";
 import { COL_ERROR } from "../color/roles.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";

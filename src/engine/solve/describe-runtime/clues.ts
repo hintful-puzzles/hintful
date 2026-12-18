@@ -256,7 +256,9 @@ export function runsOf(L: readonly number[], S: readonly number[]): Int32Array {
   return Int32Array.from(out);
 }
 
-/** Scratch for {@link runFits}, grown to the longest line asked. */
+/** Scratch for {@link runFits}, grown to the longest line asked. A variable
+ * of the module, as nothing is kept in it between calls and a line has no
+ * space or marks to hang it on. */
 let fitFrom = new Uint8Array(0);
 let fitTo = new Uint8Array(0);
 let fitBlocked = new Int32Array(0);

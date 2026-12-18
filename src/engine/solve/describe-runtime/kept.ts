@@ -37,7 +37,9 @@ interface JoinedSet {
 }
 
 /** How many sets {@link edgeGroups} keeps: a ladder binds one a value of
- * the domain in each of several rungs (Filling's nine numbers). */
+ * the domain in each of several rungs (Filling's nine numbers). One ring for
+ * every space, each entry naming its own: a ring on the space cost 0.4% of
+ * Rect's deal (2026-12-17). */
 const KEPT_SETS = 32;
 const joinedSets: JoinedSet[] = [];
 let nextKept = 0;

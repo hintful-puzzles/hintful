@@ -2,6 +2,8 @@
  * and partitions, a tiling's, and the cells near a cell
  * (`describe-runtime.ts`). */
 
+import { type SpaceKept, spaceKept } from "./space-kept.ts";
+
 /** A partition of the cells the board deals: its parts by index, each
  * part's cells in reading order, and the part holding each cell (`-1` where
  * none does). */
@@ -56,6 +58,8 @@ export function squares(p: Partition, w: number, h: number): Squares {
 
 /** A rectangular grid's elements and relations, numbered. */
 export interface GridSpace {
+  /** What the runtime keeps on this space. */
+  readonly kept: SpaceKept;
   readonly w: number;
   readonly h: number;
   readonly cells: readonly number[];
@@ -189,6 +193,11 @@ export interface Tiling {
 
 const tilings = new WeakMap<Tiling, GridSpace>();
 
+/** The faces either side of an edge of a tiling, one on its rim. */
+function facesBeside(e: Tiling["edges"][number]): number[] {
+  return [e.face1, e.face2].flatMap((f) => (f === null ? [] : [f.index]));
+}
+
 /** A tiling's angles, from its edges' ends and each dot's edges in turn. */
 function tilingAngles(
   ends: readonly number[],
@@ -241,9 +250,7 @@ export function tilingSpace(t: Tiling): GridSpace {
   const faceAngles = faceCells.map((ds, f) =>
     ds.map((c, i) => angleOf(c, faceEdges[f][i])),
   );
-  const edgeFaces = t.edges.map((e) =>
-    [e.face1, e.face2].flatMap((f) => (f === null ? [] : [f.index])),
-  );
+  const edgeFaces = t.edges.map(facesBeside);
   const none: readonly (readonly number[])[] = [];
   const sp: GridSpace = {
     w: n,
@@ -293,6 +300,7 @@ export function tilingSpace(t: Tiling): GridSpace {
     angleEdges,
     angleCell,
     cellAngles,
+    kept: spaceKept(),
   };
   tilings.set(t, sp);
   return sp;
@@ -312,6 +320,8 @@ const COMPASS = [
 
 const plain = new Map<string, GridSpace>();
 const parted = new WeakMap<readonly (readonly number[])[], Map<string, GridSpace>>();
+/** The last space {@link describedSpace} gave, and what it was asked: there
+ * is nothing to hang it on, being how the space is found. */
 let last: {
   units: readonly string[];
   w: number;
@@ -473,6 +483,7 @@ function gridSpace(
     angleEdges: [],
     angleCell: new Int32Array(0),
     cellAngles: [],
+    kept: spaceKept(),
   };
 }
 
@@ -730,26 +741,11 @@ export function opp(sp: GridSpace, c: number, p: number): number {
   return x < 0 || y < 0 || x >= sp.w || y >= sp.h ? -1 : y * sp.w + x;
 }
 
-const balls = new WeakMap<GridSpace, (readonly (readonly number[])[])[]>();
-/** The space asked last and its balls by distance: a technique asks of one
- * space many times a pass, so this saves the two lookups a call. */
-let lastSpace: GridSpace | null = null;
-let lastBalls: (readonly (readonly number[])[])[] = [];
-
 /** `within(c, r)`: the cells at most `r` king's moves from `c`, `c` among
  * them, in reading order. Built once a space and distance, since a technique
  * asks it of every cell it binds. */
 export function within(sp: GridSpace, c: number, r: number): readonly number[] {
-  if (sp !== lastSpace) {
-    let bySpace = balls.get(sp);
-    if (bySpace === undefined) {
-      bySpace = [];
-      balls.set(sp, bySpace);
-    }
-    lastSpace = sp;
-    lastBalls = bySpace;
-  }
-  const bySpace = lastBalls;
+  const bySpace = sp.kept.balls;
   let ball = bySpace[r];
   if (ball === undefined) {
     const { w, h } = sp;

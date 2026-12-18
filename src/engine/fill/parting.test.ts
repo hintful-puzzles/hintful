@@ -8,10 +8,10 @@
 
 import { describe, expect, it } from "vitest";
 import * as parting from "../../generated/engine/testing/fixtures/parting/parting.compiled.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { DESC_OUT_OF_RANGE, descValue, validateDesc } from "../contract/desc-error.ts";
 import { ringless } from "../generate/redivide.ts";
 import { randomNew } from "../random/index.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf } from "./board.ts";

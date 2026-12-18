@@ -49,6 +49,42 @@ concern's state, which `Midend` holds and delegates to.
   `maxAllowedComplexity` in `biome.json`. Any change that shrinks a
   function lowers it to the new maximum.
 
+## What was measured and decided (2026-12-17)
+
+Instructions retired, `npm run compare-cost -- --base <HEAD before the change>`,
+five rounds, equal steps and technique tries in every line.
+
+- **A field on the owner beats a `WeakMap`.** Dropping the single-slot
+  variables from `ray`, `within` and the rectangle lists, for a `WeakMap`
+  lookup a read, cost +3.7% of Range's deal and +4.3% of Rect's (one round).
+  The owner's field cost less than that everywhere, and the choice is the
+  field: `GridSpace.kept` (`space-kept.ts`) for what is valid for a space,
+  `Marks.kept` (already the home of `lines.ts`'s chains) for what is valid
+  for a set of marks at an epoch.
+- **Measured against HEAD:** Slant walk -30.1%, deal -4.2% (its link groups
+  were rebuilt whenever another set of marks was read, the thrash the review
+  predicted); Rect walk -2.2%, deal none; Range walk +0.5%, deal -0.6%;
+  Filling walk -0.2%, deal +0.2%. Range's walk is above its spread
+  (±0.001 G) and is accepted: the work is the same, and its deal is
+  cheaper by as much.
+- **Two shapes cost, and were kept as they were.** An array of the three
+  rectangle lists, indexed by part, cost 0.9% of Rect's deal over a field
+  each. A ring of joined edge sets on each space, in place of the one ring
+  (`kept.ts`), cost 0.4% of it.
+- **What stays a variable of its module, and why** (each says so where it is
+  declared): the fit tables of `runFits` and the marks of `sets.ts`, dead when
+  the call returns and with no space or marks to hang on; the last space
+  `describedSpace` gave, which is how a space is found; `stop` in
+  `violations.ts`, a return channel read straight after a catch; the check
+  switches in `checks.ts`, set by tests.
+- **The deal deadline stays a scoped global**, with its reason at its
+  declaration: every retry loop reads it and no generator does. The census
+  was split: `contract/deal-census.ts` keeps what the deal says (a listener
+  that is `null` in the app), and `testing/deal-census.ts` holds the census,
+  which only tests and the deal walk read.
+- **The cap in `biome.json` stays 40**: other functions score 40, so nothing
+  the change shrank was the maximum.
+
 ## Risks / Trade-offs
 
 - [The solver caches are on hot paths; moving them changes cost] →

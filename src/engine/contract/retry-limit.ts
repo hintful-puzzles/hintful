@@ -76,8 +76,11 @@ export class RetryLimitExceeded extends Error {
 }
 
 /** When the deal under way gives up, on `performance.now()`'s clock, or
- * `null` where no deal armed one. One a thread, as a generator owns its
- * thread until it returns. */
+ * `null` where no deal armed one. A variable of the module and not a
+ * parameter of the deal: every retry loop reads it and no generator does, so
+ * threading it would add a parameter to every stage of every game's deal to
+ * hand on unread, and a loop whose stage forgot it would be unbounded. One a
+ * thread, as a generator owns its thread until it returns. */
 let deadline: number | null = null;
 
 /**
@@ -95,7 +98,8 @@ export function underDealDeadline<T>(ms: number, deal: () => T): T {
   }
 }
 
-/** The tries a guard given no count allows where no deadline is armed. */
+/** The tries a guard given no count allows where no deadline is armed. A
+ * variable of the module for {@link deadline}'s reason. */
 let unarmedTries = MAX_REGENERATE;
 
 /**

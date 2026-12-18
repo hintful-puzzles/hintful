@@ -289,8 +289,8 @@ is bounded".
 ### `deal-census.ts` — why a draw was thrown away
 
 **Name the stage where a draw is thrown away** with `return
-drawRejected("<game>: <why>")`, which counts it where a census is taken and
-returns `null`. Add no counter or debug export of your own: the guards'
+drawRejected("<game>: <why>")`, which says it to whoever listens (a census,
+`testing/deal-census.ts`) and returns `null`. Add no counter or debug export of your own: the guards'
 tries, `divide.ts`'s and `solvableAtExactlyTier`'s refusals and each mend's
 end are counted already, and `npm run deal-walk` prints them for a named
 cell ([`solver-and-generator.md`](./solver-and-generator.md) § "Bound a
@@ -1846,7 +1846,9 @@ check.
 `describe-runtime/` hold it: the marks' interface, the numbered grid
 (`describedSpace`, `latinSpace`), kept by shape, and a game's `ClueList`s
 (`cluesWhere` deals one off a board's array) and `ListClues`; `perBoard`
-keeps a deal for the life of the object it is read from. `marks-made.ts` numbers the kinds of fact `Marks.made` counts,
+keeps a deal for the life of the object it is read from. What a read keeps
+between calls goes on its owner: `GridSpace.kept` (`space-kept.ts`) or
+`Marks.kept`, never in a variable of the module. `marks-made.ts` numbers the kinds of fact `Marks.made` counts,
 which the compiler reads to check a binding again before it fires.
 
 ### `cell-marks.ts` — the marks a compiled technique reads
@@ -2468,6 +2470,8 @@ test or a cross-game guard reaches for:
   seconds a board.
 - **`dealt.ts`.** `dealt` and `beginDealt` give a cross-game sweep its
   boards ([`testing.md`](./testing.md) § "Deal through `dealt`").
+- **`deal-census.ts`.** `takingCensus` counts what a deal's draws came to,
+  by listening where `contract/deal-census.ts` says them.
 - **`enrollment.ts`, `hint-games.ts`.** How a cross-game guard derives its
   population ([`testing.md`](./testing.md) § "How a cross-game guard finds
   its population").

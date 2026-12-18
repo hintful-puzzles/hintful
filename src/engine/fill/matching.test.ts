@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import * as matching from "../../generated/engine/testing/fixtures/matching/matching.compiled.ts";
 import { COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Color } from "../contract/types.ts";
@@ -22,6 +21,7 @@ import { sweepPending } from "../input/target-verb.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import { expectPieceRing } from "../testing/mark-shape.ts";
 import { preferredDrawState } from "../testing/preferred-draw-state.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";

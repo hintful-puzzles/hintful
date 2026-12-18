@@ -33,11 +33,11 @@ import * as sizing from "../../generated/engine/testing/fixtures/sizing/sizing.c
 import * as stretching from "../../generated/engine/testing/fixtures/stretching/stretching.compiled.ts";
 import * as tallying from "../../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as walling from "../../generated/engine/testing/fixtures/walling/walling.compiled.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { MAX_REGENERATE, RetryLimitExceeded } from "../contract/retry-limit.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import { partners } from "../testing/symmetry-partners.ts";
 import { newBoard, paramSpaceOf } from "./board.ts";
 import { latinNumbers } from "./deal/latin-numbers.ts";

@@ -168,12 +168,8 @@ const KEPT_UNUSED = {
  */
 const KEPT_FOR_TESTS = {
   // Switches a test throws to watch or constrain production code.
-  "src/engine/contract/deal-census.ts::newDealCensus":
-    "a test counts what a generator threw away, which only a census taken around the deal can",
-  "src/engine/contract/deal-census.ts::takeCensusInto":
-    "a test turns the deal census on; production only writes to one that is on",
-  "src/engine/contract/deal-census.ts::takingCensus":
-    "a test asks whether a census is on, to deal the same way under one",
+  "src/engine/contract/deal-census.ts::listenToDeals":
+    "a test or the deal walk hears what a generator drew; production only says it",
   "src/engine/contract/retry-limit.ts::underDealTries":
     "a test shortens a deal's retries to reach the refusal at the end of them",
   "src/engine/solve/describe-runtime/checks.ts::setKeptCheck":

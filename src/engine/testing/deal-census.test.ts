@@ -5,8 +5,9 @@
  * `null` to its caller.
  */
 import { describe, expect, it } from "vitest";
-import { drawRejected, newDealCensus, takingCensus } from "./deal-census.ts";
-import { retryLimit } from "./retry-limit.ts";
+import { drawRejected } from "../contract/deal-census.ts";
+import { retryLimit } from "../contract/retry-limit.ts";
+import { newDealCensus, takingCensus } from "./deal-census.ts";
 
 /** A generator's shape: a guarded loop whose draws are thrown away at a
  * named stage until the third. */

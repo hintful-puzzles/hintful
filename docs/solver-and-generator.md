@@ -1308,7 +1308,7 @@ the sizes each side of a bound before writing it. **The census of a
 generator you are writing is the same tool with the cells named**
 (`DEAL_WALK_CELLS=presets`): it says why each draw was thrown away, by the
 stage named with `drawRejected`
-([`deal-census.ts`](../src/engine/contract/deal-census.ts)). Do not write a
+([`contract/deal-census.ts`](../src/engine/contract/deal-census.ts)). Do not write a
 throwaway test, a debug export or a log file: name the stage and run the
 census.
 

@@ -86,49 +86,33 @@ export function rectWithin(sp: GridSpace, r: number, s: number): boolean {
   return rectHolds(sp, s, topLeft(sp, r)) && rectHolds(sp, s, bottomRight(sp, r));
 }
 
-/** Each space's lists of a rectangle's cells, inner edges and rim, by the
- * rectangle, sparse: a ladder reads the same few rectangles' lists on every
- * pass. */
-type RectParts = (readonly number[])[][];
-const rectParts = new WeakMap<GridSpace, RectParts>();
-let lastPartsSpace: GridSpace | null = null;
-let lastParts: RectParts = [];
-
+/** One of a rectangle's kept lists: a ladder reads the same few rectangles'
+ * lists on every pass. */
 function keptPart(
   sp: GridSpace,
-  part: number,
+  kept: (readonly number[])[],
   r: number,
   make: (sp: GridSpace, r: number) => readonly number[],
 ): readonly number[] {
-  if (sp !== lastPartsSpace) {
-    let parts = rectParts.get(sp);
-    if (parts === undefined) {
-      parts = [[], [], []];
-      rectParts.set(sp, parts);
-    }
-    lastPartsSpace = sp;
-    lastParts = parts;
-  }
-  const kept = lastParts[part];
   if (kept[r] === undefined) kept[r] = make(sp, r);
   return kept[r];
 }
 
 /** `cells(r)`, in reading order. */
 export function rectCells(sp: GridSpace, r: number): readonly number[] {
-  return keptPart(sp, 0, r, cellsOfRect);
+  return keptPart(sp, sp.kept.rectCells, r, cellsOfRect);
 }
 
 /** `inner(r)`: the edges between two of the rectangle's cells, in the
  * space's order. */
 export function rectInner(sp: GridSpace, r: number): readonly number[] {
-  return keptPart(sp, 1, r, innerOfRect);
+  return keptPart(sp, sp.kept.rectInner, r, innerOfRect);
 }
 
 /** `rim(r)`: the edges between one of the rectangle's cells and a cell
  * outside it, in the space's order. */
 export function rectRim(sp: GridSpace, r: number): readonly number[] {
-  return keptPart(sp, 2, r, rimOfRect);
+  return keptPart(sp, sp.kept.rectRim, r, rimOfRect);
 }
 
 function cellsOfRect(sp: GridSpace, r: number): readonly number[] {

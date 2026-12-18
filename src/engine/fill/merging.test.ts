@@ -8,8 +8,8 @@
 
 import { describe, expect, it } from "vitest";
 import * as merging from "../../generated/engine/testing/fixtures/merging/merging.compiled.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { randomNew } from "../random/index.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";

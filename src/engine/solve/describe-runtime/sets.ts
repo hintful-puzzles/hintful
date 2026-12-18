@@ -189,8 +189,9 @@ const SMALL_SET = 16;
 
 /** Marks on elements, by index: an element is marked in a pass where its
  * entry holds the pass's number, so a pass starts without clearing any. One
- * pass is live at a time, and only inside the function that started it. A
- * `Set` cost Net's reach over the whole board a tenth of a deal. */
+ * pass is live at a time, and only inside the function that started it, so
+ * they are a variable of the module: a set of elements comes with no space
+ * or marks to hang them on. A `Set` cost Net's reach over the whole board a tenth of a deal. */
 let setMarks = new Int32Array(1024);
 let setPass = 0;
 

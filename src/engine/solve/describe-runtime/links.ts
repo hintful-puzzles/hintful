@@ -5,6 +5,7 @@ import { keptCheck, keptReadChecked } from "./checks.ts";
 import type { Marks } from "./marks.ts";
 import { mergeSorted } from "./sets.ts";
 import type { GridSpace } from "./space.ts";
+import { nextWalk } from "./space-kept.ts";
 
 /**
  * A sum over a group of points of what `term` gives each, kept at the
@@ -24,129 +25,129 @@ interface LinkSum {
   sum: Float64Array;
 }
 
-/** The marks {@link linkedOf} last read, at which epoch and how far into its
- * log, and the groups of points their diagonals join, as a union-find: each
- * point's parent and group size, the diagonal each square was joined at (0
- * for none), every group's points by its root, once listed, and the sums kept
- * over the groups. */
-let linkMarks: Marks | null = null;
-let linkSpace: GridSpace | null = null;
-let linkEpoch = -1;
-let linkRead = 0;
-let linkParent = new Int32Array(0);
-let linkSize = new Int32Array(0);
-let linkJoined = new Int8Array(0);
-let linkListed = false;
-const linkMembers = new Map<number, number[]>();
-const linkSums: LinkSum[] = [];
+/** The groups of points a set of marks' diagonals join, as a union-find, as
+ * far as the marks' log has been read in one epoch of them. */
+class LinkGroups {
+  private read: number;
+  private readonly parent: Int32Array;
+  readonly size: Int32Array;
+  /** The diagonal each square was joined at, 0 for none. */
+  private readonly joined: Int8Array;
+  /** Every group's points by its root, once listed. */
+  private members: Map<number, number[]> | null = null;
+  /** The sums kept over the groups. */
+  readonly sums: LinkSum[] = [];
 
-function linkRoot(i: number): number {
-  while (linkParent[i] !== i) {
-    linkParent[i] = linkParent[linkParent[i]];
-    i = linkParent[i];
+  /** Joined afresh from `b`'s grid. */
+  constructor(
+    readonly sp: GridSpace,
+    private readonly b: Marks,
+    private readonly epoch: number,
+  ) {
+    this.read = b.log.length;
+    const n = sp.points.length;
+    this.parent = Int32Array.from({ length: n }, (_, i) => i);
+    this.size = new Int32Array(n).fill(1);
+    this.joined = new Int8Array(sp.cells.length);
+    for (const c of sp.cells) this.join(c);
   }
-  return i;
-}
 
-/** Join square `c`'s points as diagonal `v` does, merging the groups' lists
- * and sums into the larger group's. False where the square was joined at the
- * other diagonal, which the marks have taken back. */
-function linkJoin(sp: GridSpace, c: number, v: number): boolean {
-  const was = linkJoined[c];
-  if (v === was) return true;
-  if (was !== 0) return false;
-  linkJoined[c] = v;
-  const ps = sp.cellPoints[c];
-  let p = linkRoot(v === 1 ? ps[0] : ps[1]);
-  let q = linkRoot(v === 1 ? ps[3] : ps[2]);
-  if (p === q) return true;
-  if (linkSize[p] > linkSize[q]) [p, q] = [q, p];
-  linkParent[p] = q;
-  linkSize[q] += linkSize[p];
-  // A list handed out stays as it was, since a technique may place while it
-  // reads one, so the joined group's is a new list, in point order as a
-  // listing from scratch gives it.
-  if (linkListed) {
-    linkMembers.set(q, mergeSorted(linkMembers.get(q) ?? [], linkMembers.get(p) ?? []));
-    linkMembers.delete(p);
-  }
-  for (const s of linkSums) s.sum[q] += s.sum[p];
-  return true;
-}
-
-/** Move each kept sum by the change in the terms of square `c`'s points. */
-function linkTouch(sp: GridSpace, c: number): void {
-  for (const s of linkSums)
-    for (const q of sp.cellPoints[c]) {
-      const now = s.at(q);
-      s.sum[linkRoot(q)] += now - s.value[q];
-      s.value[q] = now;
+  root(i: number): number {
+    const { parent } = this;
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
     }
-}
+    return i;
+  }
 
-/**
- * The groups of points the diagonals `b` holds join, brought up to date from
- * the cells `b` has placed since they were last read, as the hand-written
- * solver kept them: a placement joins at most two groups. Marks set
- * wholesale since, or whose square has lost or changed its diagonal, are
- * joined afresh from their grid.
- */
-function linkGroups(sp: GridSpace, b: Marks): void {
-  linkCatchUp(sp, b);
-  if (keptCheck) checkLinked(sp, b);
-}
-
-function linkCatchUp(sp: GridSpace, b: Marks): void {
-  if (b === linkMarks && sp === linkSpace && b.epoch === linkEpoch) {
-    const { log } = b;
-    if (linkRead === log.length) return;
-    for (; linkRead < log.length; linkRead++) {
-      const c = log[linkRead];
-      const raw = b.grid[c];
-      if (!linkJoin(sp, c, raw === 1 || raw === 2 ? raw : 0)) break;
-      linkTouch(sp, c);
+  /** Join square `c`'s points as its diagonal does, merging the groups' lists
+   * and sums into the larger group's. False where the square was joined at
+   * the other diagonal, which the marks have taken back. */
+  private join(c: number): boolean {
+    const raw = this.b.grid[c];
+    const v = raw === 1 || raw === 2 ? raw : 0;
+    const was = this.joined[c];
+    if (v === was) return true;
+    if (was !== 0) return false;
+    this.joined[c] = v;
+    const ps = this.sp.cellPoints[c];
+    let p = this.root(v === 1 ? ps[0] : ps[1]);
+    let q = this.root(v === 1 ? ps[3] : ps[2]);
+    if (p === q) return true;
+    if (this.size[p] > this.size[q]) [p, q] = [q, p];
+    this.parent[p] = q;
+    this.size[q] += this.size[p];
+    // A list handed out stays as it was, since a technique may place while it
+    // reads one, so the joined group's is a new list, in point order as a
+    // listing from scratch gives it.
+    const { members } = this;
+    if (members !== null) {
+      members.set(q, mergeSorted(members.get(q) ?? [], members.get(p) ?? []));
+      members.delete(p);
     }
-    if (linkRead === log.length) return;
+    for (const s of this.sums) s.sum[q] += s.sum[p];
+    return true;
   }
-  linkMarks = b;
-  linkSpace = sp;
-  linkEpoch = b.epoch;
-  linkRead = b.log.length;
-  const n = sp.points.length;
-  if (linkParent.length < n) {
-    linkParent = new Int32Array(n);
-    linkSize = new Int32Array(n);
+
+  /** Move each kept sum by the change in the terms of square `c`'s points. */
+  private touch(c: number): void {
+    for (const s of this.sums)
+      for (const q of this.sp.cellPoints[c]) {
+        const now = s.at(q);
+        s.sum[this.root(q)] += now - s.value[q];
+        s.value[q] = now;
+      }
   }
-  for (let i = 0; i < n; i++) {
-    linkParent[i] = i;
-    linkSize[i] = 1;
+
+  /** Read the cells placed since the groups were last read, as the
+   * hand-written solver kept them: a placement joins at most two groups.
+   * False where the groups are of another space or epoch, or a square has
+   * lost or changed its diagonal. */
+  catchUp(sp: GridSpace): boolean {
+    const { log } = this.b;
+    if (sp !== this.sp || this.b.epoch !== this.epoch) return false;
+    for (; this.read < log.length; this.read++) {
+      const c = log[this.read];
+      if (!this.join(c)) return false;
+      this.touch(c);
+    }
+    return true;
   }
-  if (linkJoined.length < sp.cells.length) linkJoined = new Int8Array(sp.cells.length);
-  linkJoined.fill(0);
-  linkMembers.clear();
-  linkListed = false;
-  linkSums.length = 0;
-  for (const c of sp.cells) {
-    const raw = b.grid[c];
-    linkJoin(sp, c, raw === 1 || raw === 2 ? raw : 0);
+
+  of(k: number): readonly number[] {
+    if (this.members === null) {
+      this.members = new Map();
+      for (const p of this.sp.points) {
+        const r = this.root(p);
+        const group = this.members.get(r);
+        if (group === undefined) this.members.set(r, [p]);
+        else group.push(p);
+      }
+    }
+    return this.members.get(this.root(k)) ?? [];
   }
+}
+
+/** The key {@link LinkGroups} is kept under in `Marks.kept`. */
+const LINKS = Symbol("links");
+
+/** The groups of points the diagonals `b` holds join, up to date. */
+function linkGroups(sp: GridSpace, b: Marks): LinkGroups {
+  let groups = b.kept.get(LINKS) as LinkGroups | undefined;
+  if (groups === undefined || !groups.catchUp(sp)) {
+    groups = new LinkGroups(sp, b, b.epoch);
+    b.kept.set(LINKS, groups);
+  }
+  if (keptCheck) checkLinked(groups, b);
+  return groups;
 }
 
 /** {@link linked} on the marks' own values, outside any supposition: the
  * groups are kept up to date a placement, not walked each read. */
 export function linkedOf(sp: GridSpace, b: Marks, k: number): readonly number[] {
   if (k < 0) return [];
-  linkGroups(sp, b);
-  if (!linkListed) {
-    for (const p of sp.points) {
-      const r = linkRoot(p);
-      const group = linkMembers.get(r);
-      if (group === undefined) linkMembers.set(r, [p]);
-      else group.push(p);
-    }
-    linkListed = true;
-  }
-  return linkMembers.get(linkRoot(k)) ?? [];
+  return linkGroups(sp, b).of(k);
 }
 
 /** The sum of `term` over {@link linkedOf}`(k)`, kept as the groups are
@@ -159,26 +160,26 @@ export function linkedSum<C>(
   k: number,
 ): number {
   if (k < 0) return 0;
-  linkGroups(sp, b);
-  let s = linkSums.find((x) => x.term === term && x.cl === cl);
+  const groups = linkGroups(sp, b);
+  let s = groups.sums.find((x) => x.term === term && x.cl === cl);
   if (s === undefined) {
     const n = sp.points.length;
     const at = (q: number): number => term(b, sp, cl, q);
     s = { term, cl, at, value: new Float64Array(n), sum: new Float64Array(n) };
     for (const q of sp.points) {
       s.value[q] = at(q);
-      s.sum[linkRoot(q)] += s.value[q];
+      s.sum[groups.root(q)] += s.value[q];
     }
-    linkSums.push(s);
+    groups.sums.push(s);
   }
-  return s.sum[linkRoot(k)];
+  return s.sum[groups.root(k)];
 }
 
 /** Whether `q` is in {@link linkedOf}`(k)`. */
 export function linkedWith(sp: GridSpace, b: Marks, q: number, k: number): boolean {
   if (k < 0 || q < 0) return false;
-  linkGroups(sp, b);
-  return linkRoot(q) === linkRoot(k);
+  const groups = linkGroups(sp, b);
+  return groups.root(q) === groups.root(k);
 }
 
 /**
@@ -222,10 +223,6 @@ export function pointGroups(
   };
 }
 
-/** The points a walk has reached, by the walk that reached them. */
-let met = new Int32Array(0);
-let metWalk = 0;
-
 /**
  * `linked(k)`: `k` and the points joined to it by the diagonals the cells
  * hold, in reading order. `value` reads a cell's value, `-1` where it has
@@ -237,13 +234,10 @@ export function linked(
   k: number,
 ): readonly number[] {
   if (k < 0) return [];
-  if (met.length < sp.points.length) met = new Int32Array(sp.points.length);
-  if (++metWalk === 0x7fffffff) {
-    met.fill(0);
-    metWalk = 1;
-  }
+  const walk = nextWalk(sp.kept.pointWalk, sp.points.length);
+  const met = sp.kept.pointWalk.reached;
   const out = [k];
-  met[k] = metWalk;
+  met[k] = walk;
   for (let i = 0; i < out.length; i++) {
     const p = out[i];
     for (const c of sp.pointCells[p]) {
@@ -251,8 +245,8 @@ export function linked(
       const at = sp.cellPoints[c].indexOf(p);
       if (v !== (at === 0 || at === 3 ? 1 : 2)) continue;
       const q = sp.cellPoints[c][3 - at];
-      if (met[q] === metWalk) continue;
-      met[q] = metWalk;
+      if (met[q] === walk) continue;
+      met[q] = walk;
       out.push(q);
     }
   }
@@ -260,21 +254,22 @@ export function linked(
 }
 
 /** The linked groups and their sums, against the marks' groups made afresh. */
-function checkLinked(sp: GridSpace, b: Marks): void {
+function checkLinked(groups: LinkGroups, b: Marks): void {
+  const { sp } = groups;
   const fresh = pointGroups(sp, (c) => b.value(c));
   for (const p of sp.points) {
     const want = fresh.of(p);
     for (const q of want)
-      if (linkRoot(q) !== linkRoot(p))
+      if (groups.root(q) !== groups.root(p))
         throw new Error(`kept linked groups: point ${q} is not with ${p}`);
-    if (linkSize[linkRoot(p)] !== want.length)
+    if (groups.size[groups.root(p)] !== want.length)
       throw new Error(`kept linked groups: point ${p}'s group is not [${want}]`);
     if (want[0] !== p) continue;
-    for (const s of linkSums) {
+    for (const s of groups.sums) {
       const sum = want.reduce((t, q) => t + s.at(q), 0);
-      if (s.sum[linkRoot(p)] !== sum)
+      if (s.sum[groups.root(p)] !== sum)
         throw new Error(
-          `kept linked sum: point ${p}'s group sums ${s.sum[linkRoot(p)]}, not ${sum}`,
+          `kept linked sum: point ${p}'s group sums ${s.sum[groups.root(p)]}, not ${sum}`,
         );
     }
   }

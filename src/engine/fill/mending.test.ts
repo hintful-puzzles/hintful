@@ -7,9 +7,9 @@
 import { describe, expect, it } from "vitest";
 import * as mending from "../../generated/engine/testing/fixtures/mending/mending.compiled.ts";
 import { Dsf } from "../board/dsf.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf } from "./board.ts";
 import { dealContext } from "./deal/context.ts";

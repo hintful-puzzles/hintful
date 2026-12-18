@@ -8,9 +8,9 @@
 
 import { describe, expect, it } from "vitest";
 import * as opening from "../../generated/engine/testing/fixtures/opening/opening.compiled.ts";
-import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { validateDesc } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
+import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
 import type { FillBoard } from "./board.ts";
 import { opening as opened } from "./deal/opened.ts";
 import { fillGame } from "./game.ts";

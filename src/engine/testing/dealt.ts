@@ -28,11 +28,7 @@
  *
  * Dev/test-only; never imported by production code.
  */
-import {
-  type DealCensus,
-  newDealCensus,
-  takeCensusInto,
-} from "../contract/deal-census.ts";
+
 import {
   MAX_REGENERATE,
   RetryLimitExceeded,
@@ -40,6 +36,7 @@ import {
 } from "../contract/retry-limit.ts";
 import { getTsGame } from "../midend/registry.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
+import { type DealCensus, newDealCensus, takeCensusInto } from "./deal-census.ts";
 
 /** A dealt board, as `newDesc` returns it. */
 type Board = { desc: string; aux?: string };
@@ -148,6 +145,8 @@ export function openCostWindow(): void {
 /** What the generators drew while this file loads; `null` before its load
  * window opens. */
 let loading: DealCensus | null = null;
+/** Stops the counting into {@link loading}, while it runs. */
+let stopLoading: (() => void) | null = null;
 
 /**
  * Starts counting what a test file deals while it loads, until
@@ -157,13 +156,14 @@ let loading: DealCensus | null = null;
  */
 export function openLoadWindow(): void {
   loading = newDealCensus();
-  takeCensusInto(loading);
+  stopLoading = takeCensusInto(loading);
 }
 
 /** Stops the count {@link openLoadWindow} started: the file has loaded, and
  * what its tests deal is theirs. */
 export function closeLoadWindow(): void {
-  takeCensusInto(null);
+  stopLoading?.();
+  stopLoading = null;
 }
 
 /** The tries each generator's guards made while this file loaded, by label:
