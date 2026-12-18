@@ -76,6 +76,25 @@ look: say`${outline(c)`the ${shown(c)`outlined`}`} already touches ${outline(fou
   largest description) and shown to the owner before the bulk conversion,
   since the owner asked for this change by name.
 
+**Several binders are a chain over one object (2026-12-18).**
+
+```ts
+from({ o: cells })
+  .where(({ o }) => adj8(o).size.gt(0))
+  .in(({ o }) => ({ i: within(o, 2) }))
+  .let(({ i }) => ({ r: adj8(i).count((d) => known(d)) }))
+  .some(({ o, i, r }) => r.ge(0).implies(i.in(adj8(o))))
+```
+
+The keys name the binders, so each variable's sort is inferred and a rename
+follows it. Nested lambdas, one a binder, were not taken: a technique has up
+to a dozen binders. One binder stays the short form, `S.count((d) => P)`,
+`.where`, `.every`, `.some`.
+
+**Names a description declares resolve in `game()`** (planned): a call of a
+definition, a size or a clue kind holds its declaration until `game()` reads
+the key it is under, so no name is written twice.
+
 **A built-in is declared once.** The table (`describe/builtins.ts`) holds
 each entry's arity and `compile`, which checks its own sorts; it states no
 sort signature (re-derived 2026-12-18, against what this design first

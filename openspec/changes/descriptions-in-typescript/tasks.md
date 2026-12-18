@@ -1,7 +1,10 @@
 ## Next
 
-Start at task 2.1. The owner's question is at task 2.4: the surface, shown
-on Mines and Loopy. What the later tasks act on:
+Continue task 2.2 (its list is what is left). The owner's question is at task
+2.4: the surface, shown on Mines and Loopy. What the later tasks act on:
+
+- The first description that imports the builders retires their entries in
+  `unused-exports.mjs`'s `KEPT_FOR_TESTS`.
 
 - `load.ts` parses in two walks, formulas first and clauses last, since
   `withBreaks` and `withPhrases` still rewrite a clause as text.
@@ -25,11 +28,17 @@ on Mines and Loopy. What the later tasks act on:
 
 ## 2. The language module
 
-- [ ] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules
-      (both are in for the narration; the formulas' types move in).
+- [x] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules; the
+      formulas' types are in `language/formula.ts`.
 - [ ] 2.2 The tree's types, and the builders from the built-in table
       (`builtins.ts`, design.md § "A built-in is declared once"). Then
       `game()`, `define()`, `say`, and the kinds as library functions.
+      Done: the operators, sets, quantifiers and binder groups
+      (`language/term.ts`). Left, in this order: the other aggregates
+      (`prod`, `min`, `distinct`, `the`, `word`, `common`), `fill` and `with`;
+      the built-ins; the description's types, moved out of
+      `src/generated/describe/` with `schema-types.ts` retired; the declared
+      names; `game()`; `say`; the kinds.
 - [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
       module). Convert Mines and Loopy, and measure `npm run typecheck`
       before and after.

@@ -169,6 +169,17 @@ const KEPT_UNUSED = {
  * @type {Record<string, string>}
  */
 const KEPT_FOR_TESTS = {
+  // The builders a description is written with. The first description that
+  // imports them retires these (openspec descriptions-in-typescript, 2.3).
+  "src/language/term.ts::Cell":
+    "a description annotates a definition's squares with it",
+  "src/language/term.ts::all": "a description's `and`",
+  "src/language/term.ts::any": "a description's `or`",
+  "src/language/term.ts::call":
+    "the built-ins of the description language are made of it",
+  "src/language/term.ts::from": "a description's binders",
+  "src/language/term.ts::not": "a description's `not`",
+  "src/language/term.ts::setOf": "a description's set of members",
   // A description built with its formulas and clauses written as text.
   "src/describe/load.ts::treesOf":
     "a test writes a description so; the loader parses in the two walks it is made of",
