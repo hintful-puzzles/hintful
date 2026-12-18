@@ -10,9 +10,8 @@ found"). Open question: none.
 - [x] 1.2 Move the remaining families. `call()`'s switch is gone.
 - [x] 1.3 Delete the third reading: `evaluate.ts`, `space.ts`, the pilot's loader.
 - [x] 1.4 Make `describe-check.ts`'s switch exhaustive over the table's names.
-- [ ] 1.5 Split `bindingLoops`'s `walk` (`compile-expr.ts`) by binder kind: it
-      is a form, not a built-in, so the table did not take it. Remove its
-      `biome-ignore`s and lower the gate's ceiling.
+- [x] 1.5 Split `bindingLoops` by binder kind (`compile-binders.ts`): a form, not a
+      built-in. Its `biome-ignore`s are gone; no ceiling counted them.
 
 ## 2. The readings agree
 

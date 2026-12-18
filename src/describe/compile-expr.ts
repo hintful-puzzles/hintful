@@ -5,6 +5,7 @@
  */
 
 import { BUILTINS } from "./builtins.ts";
+import { bindingLoopsOver } from "./compile-binders.ts";
 import {
   declaredRead,
   layerRead,
@@ -22,12 +23,10 @@ import {
 } from "./compile-growth.ts";
 import {
   answerCount,
-  type Block,
   BOOL,
   type ClueKind,
   CompileError,
   candOf,
-  clueKindArg,
   type Env,
   elem,
   exact,
@@ -69,12 +68,9 @@ import {
 import { wordingIndex } from "./compile-stated.ts";
 import type { FreshRead, Reread } from "./compile-technique.ts";
 import {
-  chainPin,
-  cluePin,
   countedSlope,
   cycleOf,
   early,
-  emptyAhead,
   FACTS,
   fillConjuncts,
   freeNames,
@@ -99,10 +95,17 @@ import {
   SIGHT_BENT,
   sameTerm,
   sharedKey,
-  sizeTest,
 } from "./compile-terms.ts";
 import type { Definition } from "./description.ts";
 import { type Binder, commonTerms, type Expr } from "./expr.ts";
+
+/** The loops a list of binders opens, written with this compiler's terms. */
+export const bindingLoops = bindingLoopsOver({
+  compile: compileExpr,
+  fill: fillLoop,
+  edgeSet: keptEdgeSet,
+  namedBy,
+});
 
 export function compileExpr(e: Expr, scope: Scope, env: Env, out: Out): Val {
   if (env.hoist !== null && e.k !== "num" && e.k !== "name") {
@@ -508,26 +511,6 @@ function setLiteral(elems: readonly Expr[], scope: Scope, env: Env, out: Out): V
   return { code: `setOf(${vs.map((v) => v.code).join(", ")})`, sort: setOf(sort) };
 }
 
-/** Whether a set literal's members are all elements of one sort, as a probe
- * that writes nothing reads them. */
-function setLiteralElements(elems: readonly Expr[], scope: Scope, env: Env): boolean {
-  const probe: Env = {
-    ...env,
-    used: new Set(),
-    scratch: null,
-    hoist: null,
-    boardRoot: null,
-    shared: undefined,
-  };
-  const sorts = elems.map((x) => compileExpr(x, scope, probe, new Out(0)).sort);
-  // Numbers too where a mask may not hold them: where the domain is wide, or a
-  // member is worked out, as a count over a long board is.
-  const small = elems.every((x) => x.k === "num" && x.v >= 0 && x.v <= 31);
-  const looped = (s: Sort): boolean =>
-    s.k === "elem" || (s.k === "num" && (env.wide === true || !small));
-  return sorts.every((s) => looped(s) && sameSort(s, sorts[0]));
-}
-
 /** A connective whose right side may need statements: they run only where
  * the left side leaves the answer open, so a premise can guard what it reads. */
 function shortCircuit(
@@ -784,439 +767,6 @@ function binary(e: Extract<Expr, { k: "bin" }>, scope: Scope, env: Env, out: Out
       if (op === "/") return { code: `Math.trunc(${a.code} / ${b.code})`, sort: NUM };
       return { code: `(${a.code} % ${b.code})`, sort: NUM };
   }
-}
-
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics dissolves this function's walk into a table per built-in, so it is not split here.
-export function bindingLoops(
-  binders: readonly Binder[],
-  scope: Scope,
-  env: Env,
-  out: Out,
-  body: (scope: Scope) => void,
-  descending = false,
-): void {
-  // biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics dissolves this walk into a table per built-in, so it is not split here.
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics dissolves this walk into a table per built-in, so it is not split here.
-  const walk = (i: number, sc: Scope): void => {
-    if (i === binders.length) {
-      body(sc);
-      return;
-    }
-    const bnd = binders[i];
-    let v = `v_${bnd.name}`;
-    // A definition's binder named as the variable an argument is held in
-    // (`spots(y)`, its body binding `y` again) would capture it.
-    const held = new RegExp(`\\b${v}\\b`);
-    for (const [name, val] of sc)
-      if (name !== bnd.name && held.test(val.code)) {
-        v = Out.fresh(`${v}_`);
-        break;
-      }
-    let closeBlock = false;
-    let skip = "continue";
-    let sort: Sort;
-    let pos: Val["pos"];
-    let members: Val["members"];
-    let names: string | null = null;
-    let edgeSet: Val["edgeSet"] | null = null;
-    let bit = false;
-    let where = bnd.where;
-    if (bnd === env.visitBinder && env.visitAt !== undefined)
-      env.visitAt.slot = out.slot(env.hoist?.loops ?? 0);
-    // A count may be taken ahead of the binder's set, and again once its
-    // name is bound, ahead of its filter.
-    const recheck = env.recheck?.binders === binders ? env.recheck : null;
-    if (recheck !== null)
-      recheck.chain.push({ slot: out.slot(0), loops: recheck.loops.length });
-    if (bnd.kind === "fill") {
-      if (env.wide) throw new CompileError(`${bnd.name}: ${NOT_WIDE}`);
-      const f = fillLoop(bnd, sc, env, out);
-      v = f.code;
-      sort = { k: "fill" };
-      where = f.rest;
-    } else if (bnd.kind === "let") {
-      const empty = emptyAhead(binders, i, env);
-      if (empty !== null) {
-        const has = compileExpr(empty, sc, env, out);
-        out.emit(`if (!(${has.code})) continue;`);
-      }
-      const t = compileExpr(bnd.of, sc, env, out);
-      sort = t.sort;
-      names = setKey(t);
-      const of = bnd.of;
-      const at = sc;
-      edgeSet = () => keptEdgeSet(of, at, env);
-      if (bnd.where !== null) {
-        const label = Out.fresh("L");
-        out.open(`${label}: {`);
-        closeBlock = true;
-        skip = `break ${label}`;
-      }
-      out.emit(`const ${v} = ${t.code};`);
-    } else if (bnd.of.k === "call" && bnd.of.fn === "clues") {
-      const kind = clueKindArg(bnd.of.args, env);
-      env.readsClues.yes = true;
-      sort = elem(`clue ${kind}`);
-      const n = env.clues.get(kind)?.fields ? "n" : "at.length";
-      out.open(`for (let ${v} = 0; ${v} < cl.${kind}.${n}; ${v}++) {`);
-    } else if (bnd.of.k === "call" && bnd.of.fn === "before") {
-      // The members ahead of x, read in place up to x's index.
-      const [xe, le] = bnd.of.args;
-      if (bnd.of.args.length !== 2) throw new CompileError("before takes 2");
-      const L = compileExpr(le, sc, env, out);
-      const x = compileExpr(xe, sc, env, out);
-      if (!isArray(L.sort) || L.sort.k !== "set" || !sameSort(x.sort, L.sort.of))
-        throw new CompileError(`before(${show(x.sort)}, ${show(L.sort)})`);
-      sort = L.sort.of;
-      const a = Out.fresh("_a");
-      const n = Out.fresh("_n");
-      const ix = Out.fresh("_i");
-      out.emit(`const ${a} = ${L.code};`);
-      out.emit(
-        `const ${n} = ${x.pos?.arr === L.code ? x.pos.i : `${a}.indexOf(${x.code})`};`,
-      );
-      out.open(`for (let ${ix} = 0; ${ix} < ${n}; ${ix}++) {`);
-      out.emit(`const ${v} = ${a}[${ix}];`);
-      pos = { arr: L.code, i: ix };
-    } else if (
-      bnd.of.k === "name" &&
-      bnd.of.name === "cells" &&
-      cluePin(bnd, sc, env)
-    ) {
-      // The cells whose clue holds one value, read off the clue list's
-      // index: the where still reads each, so it says what it said.
-      const pin = cluePin(bnd, sc, env) as { kind: string; value: Expr };
-      const t = once(compileExpr(pin.value, sc, env, out), out);
-      // `none`, an element with no clue, is indexed as `clueAt` reads it.
-      if (t.sort.k !== "none") expect(t, "num", `clue(${pin.kind}, ${bnd.name})`);
-      env.readsClues.yes = true;
-      env.used.add("cluesValued");
-      sort = elem("cell");
-      const a = Out.fresh("_a");
-      const ix = Out.fresh("_i");
-      out.emit(`const ${a} = cluesValued(cl.${pin.kind}, ${t.code});`);
-      out.open(`for (let ${ix} = 0; ${ix} < ${a}.length; ${ix}++) {`);
-      out.emit(`const ${v} = ${a}[${ix}];`);
-      pos = { arr: a, i: ix };
-    } else if (
-      bnd.of.k === "name" &&
-      bnd.of.name === "cells" &&
-      keptPin(bnd, sc, env) !== null
-    ) {
-      // The cells where a kept definition has one value, read off an index
-      // of every cell's, made once a placement: the where still reads each.
-      const pin = keptPin(bnd, sc, env) as { fn: string; read: string; value: Expr };
-      const t = once(compileExpr(pin.value, sc, env, out), out);
-      expect(t, "num", `${pin.fn}(${bnd.name})`);
-      sort = elem("cell");
-      const a = Out.fresh("_a");
-      const ix = Out.fresh("_i");
-      out.emit(
-        `const ${a} = ${pin.fn}Kept.valued(b, ${pin.read}, sp.cells, ${t.code});`,
-      );
-      out.open(`for (let ${ix} = 0; ${ix} < ${a}.length; ${ix}++) {`);
-      out.emit(`const ${v} = ${a}[${ix}];`);
-      pos = { arr: a, i: ix };
-    } else if (
-      bnd.of.k === "name" &&
-      bnd.of.name === "cells" &&
-      valuePin(bnd, sc, env) !== null
-    ) {
-      // The cells holding one value, read off an index of every cell's, made
-      // once a placement: the where still reads each.
-      const t = once(compileExpr(valuePin(bnd, sc, env) as Expr, sc, env, out), out);
-      expect(t, "num", `value(${bnd.name})`);
-      env.used.add("cellsValued");
-      sort = elem("cell");
-      const a = Out.fresh("_a");
-      const ix = Out.fresh("_i");
-      out.emit(`const ${a} = cellsValued(b, sp.cells, ${t.code});`);
-      out.open(`for (let ${ix} = 0; ${ix} < ${a}.length; ${ix}++) {`);
-      out.emit(`const ${v} = ${a}[${ix}];`);
-      pos = { arr: a, i: ix };
-    } else if (
-      bnd.of.k === "name" &&
-      bnd.of.name === "cells" &&
-      chainPin(bnd, sc, env) !== null
-    ) {
-      // The cells whose chain holds one cell, read off the kept chains'
-      // tree under it: the where still reads each, so it says what it said.
-      const pin = chainPin(bnd, sc, env) as Expr;
-      const x = once(compileExpr(pin, sc, env, out), out);
-      expectElem(x, "cell", "chain");
-      env.used.add("chainHolders");
-      sort = elem("cell");
-      const a = Out.fresh("_a");
-      const ix = Out.fresh("_i");
-      out.emit(
-        `const ${a} = chainHolders(sp, b, ${namedBy(Out.fresh("_x"), env)}, ${x.code});`,
-      );
-      out.open(`for (let ${ix} = 0; ${ix} < ${a}.length; ${ix}++) {`);
-      out.emit(`const ${v} = ${a}[${ix}];`);
-      pos = { arr: a, i: ix };
-    } else if (bnd.of.k === "call" && bnd.of.fn === "range") {
-      // Counted rather than read off a mask, which holds no number past 31
-      // and none below 0: a position along a line of a large board.
-      if (bnd.of.args.length !== 2) throw new CompileError("range takes 2");
-      const [a, b] = bnd.of.args.map((x) => {
-        const t = once(compileExpr(x, sc, env, out), out);
-        expect(t, "num", "range");
-        return t;
-      });
-      sort = NUM;
-      out.open(
-        descending
-          ? `for (let ${v} = ${b.code}; ${v} >= ${a.code}; ${v}--) {`
-          : `for (let ${v} = ${a.code}; ${v} <= ${b.code}; ${v}++) {`,
-      );
-    } else if (
-      bnd.of.k === "set" &&
-      bnd.of.elems.length <= 4 &&
-      setLiteralElements(bnd.of.elems, sc, env)
-    ) {
-      // A set stated member by member is looped over as its members, with
-      // no array made: Bridges' `{edge(c, y), end(c, y)}` and the `{c}` of
-      // a conditional sum are read for every line at every rung. A member
-      // equal to one before it is passed over, as the set holds it once.
-      const vals = bnd.of.elems.map((x) => once(compileExpr(x, sc, env, out), out));
-      const es = vals.map((x) => x.code);
-      sort = vals[0].sort;
-      const ix = Out.fresh("_i");
-      out.open(`for (let ${ix} = 0; ${ix} < ${es.length}; ${ix}++) {`);
-      out.emit(
-        `const ${v} = ${es
-          .slice(0, -1)
-          .map((e, i) => `${ix} === ${i} ? ${e} : `)
-          .join("")}${es[es.length - 1]};`,
-      );
-      for (let i = 1; i < es.length; i++)
-        out.emit(
-          `if (${ix} === ${i} && (${es
-            .slice(0, i)
-            .map((e) => `${v} === ${e}`)
-            .join(" || ")})) continue;`,
-        );
-    } else {
-      const s = compileExpr(bnd.of, sc, env, out);
-      if (s.sort.k === "subsets") {
-        const of = s.sort.of;
-        sort = of;
-        const els = Out.fresh("_e");
-        const k = Out.fresh("_k");
-        const j = Out.fresh("_j");
-        if (isMask(of)) {
-          env.used.add("valuesOf");
-          out.emit(`const ${els} = valuesOf(${s.code});`);
-        } else out.emit(`const ${els} = ${s.code};`);
-        // Where a union over the subset's members is kept a member each
-        // (`memberUnion`), what is kept is declared here, once a set.
-        if (!isMask(of) && env.hoist !== null)
-          members = { els, k, pre: out.slot(env.hoist.loops) };
-        // Counted in binary with the set's last member as the lowest bit, so
-        // the subsets of {1, 2, 3} come as {3}, {2}, {2, 3}, {1}, ...
-        // A filter that opens on the subset's size is read off the counter,
-        // before the subset is built (Mines' `count`, by its fewest numbers),
-        // and a size it pins counts only the subsets of that size, in the
-        // same order.
-        const size = sizeTest(bnd.name, bnd.where);
-        if (size?.op === "===") {
-          const e = once(compileExpr(size.of, sc, env, out), out);
-          expect(e, "num", `|${bnd.name}|`);
-          env.used.add("nextOfSize");
-          const n = Out.fresh("_n");
-          out.emit(`const ${n} = 1 << ${els}.length;`);
-          out.open(
-            `for (let ${k} = ${e.code} > ${els}.length ? ${n} : (1 << ${e.code}) - 1; ${k} < ${n}; ${k} = ${e.code} === 0 ? ${n} : nextOfSize(${k})) {`,
-          );
-        } else out.open(`for (let ${k} = 0; ${k} < 1 << ${els}.length; ${k}++) {`);
-        if (size !== null && size.op !== "===") {
-          const e = compileExpr(size.of, sc, env, out);
-          expect(e, "num", `|${bnd.name}|`);
-          env.used.add("popcount");
-          out.emit(`if (!(popcount(${k}) ${size.op} ${e.code})) continue;`);
-        }
-        if (isMask(of)) {
-          out.emit(`let ${v} = 0;`);
-          out.emit(
-            `for (let ${j} = 0; ${j} < ${els}.length; ${j}++) if ((${k} >> (${els}.length - 1 - ${j})) & 1) ${v} |= 1 << ${els}[${j}];`,
-          );
-        } else {
-          // The subset is read only until the next is counted, as a set
-          // comprehension's array is (`aggregate`).
-          if (env.scratch !== null) {
-            const kept = Out.fresh("_g");
-            env.scratch.push(`const ${kept}: number[] = [];`);
-            out.emit(`const ${v} = ${kept};`);
-            out.emit(`${v}.length = 0;`);
-          } else out.emit(`const ${v}: number[] = [];`);
-          out.emit(
-            `for (let ${j} = 0; ${j} < ${els}.length; ${j}++) if ((${k} >> (${els}.length - 1 - ${j})) & 1) ${v}.push(${els}[${j}]);`,
-          );
-        }
-      } else if (isMask(s.sort)) {
-        sort = NUM;
-        const m = Out.fresh("_m");
-        out.open(`for (let ${m} = ${s.code}; ${m} !== 0; ${m} &= ${m} - 1) {`);
-        out.emit(`const ${v} = 31 - Math.clz32(${m} & -${m});`);
-        bit = true;
-      } else if (s.sort.k === "cands") {
-        // Listed before the loop, so a strike the loop makes moves nothing
-        // it walks.
-        sort = NUM;
-        const a = Out.fresh("_a");
-        const ix = Out.fresh("_i");
-        out.emit(`const ${a} = b.candList(${s.code});`);
-        out.open(`for (let ${ix} = 0; ${ix} < ${a}.length; ${ix}++) {`);
-        out.emit(`const ${v} = ${a}[${ix}];`);
-        bit = true;
-      } else if (isArray(s.sort) && s.sort.k === "set") {
-        sort = s.sort.of;
-        const a = Out.fresh("_a");
-        const ix = Out.fresh("_i");
-        out.emit(`const ${a} = ${s.code};`);
-        out.open(`for (let ${ix} = 0; ${ix} < ${a}.length; ${ix}++) {`);
-        out.emit(`const ${v} = ${a}[${ix}];`);
-        pos = { arr: s.code, i: ix };
-      } else throw new CompileError(`${bnd.name} in ${show(s.sort)}: not a set`);
-    }
-    // Every binder of a set, and every filling, opened one loop.
-    const loop = bnd.kind !== "let";
-    const h = env.hoist;
-    if (h !== null && loop) h.loops++;
-    const inner = new Map(sc);
-    binderOpened(recheck, out, loop);
-    const bound: Val = {
-      code: v,
-      sort,
-      at: h === null ? undefined : out.slot(h.loops),
-      ...(pos === undefined ? {} : { pos }),
-      ...(members === undefined ? {} : { members }),
-      ...(names === null ? {} : { names }),
-      ...(edgeSet === null ? {} : { edgeSet }),
-      ...(bit ? { bit } : {}),
-    };
-    inner.set(bnd.name, bound);
-    if (bnd === env.visitBinder) {
-      if (skip !== "continue")
-        throw new CompileError(`${bnd.name}: a visited binder loops`);
-      out.emit(
-        `if (_visit !== null) { if (_visit[${v}] === 0) continue; _visit[${v}] = 0; }`,
-      );
-    }
-    if (where !== null) {
-      const w = compileExpr(where, inner, env, out);
-      expect(w, "bool", `where of ${bnd.name}`);
-      out.emit(`if (!(${w.code})) ${skip};`);
-      // What the rest reads of this name is computed past the filter, so a
-      // binding it skips does not pay for it; what the filter computed is
-      // shared.
-      if (bound.at !== undefined && h !== null) {
-        const after = out.slot(h.loops);
-        after.made = bound.at.made;
-        inner.set(bnd.name, { ...bound, at: after });
-      }
-    }
-    walk(i + 1, inner);
-    binderClosed(recheck, loop);
-    if (h !== null && loop) h.loops--;
-    if (loop || closeBlock) out.close();
-  };
-  walk(0, scope);
-}
-
-/**
- * Where `bnd`, a binder over the cells, has a conjunct `value(x) = t`, `t`
- * reading nothing `bnd` binds, and `value` reads the marks' own grid: `t`, so
- * the cells can be read off an index of every cell's value (Crossing's
- * squares holding a number's first digit).
- */
-function valuePin(bnd: Binder, scope: Scope, env: Env): Expr | null {
-  if (bnd.kind !== "in" || bnd.where === null) return null;
-  for (const c of fillConjuncts(bnd.where, scope, env)) {
-    if (c.k !== "bin" || c.op !== "=") continue;
-    for (const [side, other] of [
-      [c.a, c.b],
-      [c.b, c.a],
-    ] as const) {
-      if (
-        side.k !== "call" ||
-        side.fn !== "value" ||
-        scope.has("value") ||
-        side.args.length !== 1 ||
-        side.args[0].k !== "name" ||
-        side.args[0].name !== bnd.name
-      )
-        continue;
-      const reads = new Set<string>();
-      freeNames(other, reads, new Set());
-      if (reads.has(bnd.name)) continue;
-      const mark = Out.mark();
-      const y = Out.fresh("_y");
-      const probe = new Out(0);
-      const f = compileExpr(
-        side,
-        new Map([...scope, [bnd.name, { code: y, sort: elem("cell") }]]),
-        env,
-        probe,
-      );
-      Out.rewind(mark);
-      if (probe.entries.length === 0 && f.code === `(b.grid[${y}] || -1)`) return other;
-    }
-  }
-  return null;
-}
-
-/**
- * Where `bnd`, a binder over the cells, has a conjunct `f(x) = t` of a
- * definition `f` kept for the marks, `t` reading nothing `bnd` binds: `f`,
- * the code reading it of a cell, and `t`, so the cells can be read off an
- * index of every cell's value (Signpost's squares holding a number).
- */
-function keptPin(
-  bnd: Binder,
-  scope: Scope,
-  env: Env,
-): { fn: string; read: string; value: Expr } | null {
-  if (bnd.kind !== "in" || bnd.where === null) return null;
-  for (const c of fillConjuncts(bnd.where, scope, env)) {
-    if (c.k !== "bin" || c.op !== "=") continue;
-    for (const [side, other] of [
-      [c.a, c.b],
-      [c.b, c.a],
-    ] as const) {
-      if (
-        side.k !== "call" ||
-        scope.has(side.fn) ||
-        !env.defs.has(side.fn) ||
-        side.args.length !== 1 ||
-        side.args[0].k !== "name" ||
-        side.args[0].name !== bnd.name
-      )
-        continue;
-      const reads = new Set<string>();
-      freeNames(other, reads, new Set());
-      if (reads.has(bnd.name)) continue;
-      const mark = Out.mark();
-      const y = Out.fresh("_y");
-      const probe = new Out(0);
-      const f = compileExpr(
-        side,
-        new Map([...scope, [bnd.name, { code: y, sort: elem("cell") }]]),
-        env,
-        probe,
-      );
-      if (
-        probe.entries.length > 0 ||
-        f.sort.k !== "num" ||
-        !f.code.startsWith(`${side.fn}(b, `)
-      ) {
-        Out.rewind(mark);
-        continue;
-      }
-      return { fn: side.fn, read: `(${y}: number): number => ${f.code}`, value: other };
-    }
-  }
-  return null;
 }
 
 /** `forall x in S, y in before(x, S) [where P]: B`, over the filling's own
@@ -1516,7 +1066,7 @@ function emitFillStep(
  * conjuncts left for the whole assignment. The values are kept by cell, so
  * `f(x)` is one read, and are `-1` off `S`.
  */
-function fillLoop(
+export function fillLoop(
   bnd: Binder,
   scope: Scope,
   env: Env,
@@ -2198,7 +1748,7 @@ function linkedAggregate(
  * (`keptEdgeGroups`) rather than joined afresh at each binding, which
  * cost Filling's deals a fifth of their time. `null` for any other set.
  */
-function keptEdgeSet(
+export function keptEdgeSet(
   of: Expr,
   scope: Scope,
   env: Env,
@@ -3281,7 +2831,7 @@ function builtinCall(
  * read. The value is read as the technique reads it, under any `with`. `x`
  * is the name of its parameter.
  */
-function namedBy(x: string, env: Env): string {
+export function namedBy(x: string, env: Env): string {
   const to = env.to ?? null;
   if (to === null)
     throw new CompileError(
@@ -3824,18 +3374,4 @@ export interface Recheck {
     reads: readonly Reread[];
     fresh: readonly FreshRead[];
   }[];
-}
-
-/** A binder's loop, if it opens one, is open: a count may be taken inside. */
-function binderOpened(r: Recheck | null, out: Out, loop: boolean): void {
-  if (r === null) return;
-  if (loop) r.loops.push((out.blocks.at(-1) as Block).line);
-  r.chain.push({ slot: out.slot(0), loops: r.loops.length });
-}
-
-/** A binder's scope is closed, with the slots its own and its loop's. */
-function binderClosed(r: Recheck | null, loop: boolean): void {
-  if (r === null) return;
-  r.chain.splice(-2);
-  if (loop) r.loops.pop();
 }
