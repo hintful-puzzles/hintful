@@ -1,8 +1,6 @@
 ## Next
 
-Task 4.1. `app-game-session` is archived (2026-12-18): the screen reaches the
-puzzle through `this.puzzle`, and `GameSession` owns what is written down.
-No open questions.
+Done.
 
 ## 1. One way each
 
@@ -32,6 +30,6 @@ No open questions.
 
 ## 4. Verify
 
-- [ ] 4.1 Lower `maxAllowedComplexity` if the new maximum allows.
-- [ ] 4.2 In Chrome: open each dialog, export and import a save, use a
+- [x] 4.1 `maxAllowedComplexity` stays 40: functions elsewhere reach it.
+- [x] 4.2 In Chrome: open each dialog, export and import a save, use a
       command by key and by menu.

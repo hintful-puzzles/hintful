@@ -79,8 +79,8 @@ pattern:
 - **THEN** the file is placed under `src/screens/`, `src/dialogs/`, or
   `src/components/` respectively, or under `src/puzzle/components/` when it is
   puzzle-specific
-- **AND** the file is NOT added loose at `src/` root, and NOT loose at
-  `src/puzzle/` root alongside the runtime
+- **AND** the file is NOT added loose at `src/` root, and NOT under
+  `src/puzzle/` outside `components/`
 
 ### Requirement: Entry points and cross-cutting modules stay at the `src/` root
 
@@ -105,28 +105,33 @@ they are entry points or cross-cutting:
 
 The subdirectories of `src/` with a non-UI scope SHALL keep their shape:
 `src/assets/` for committed icons and images, `src/css/` for styles,
-`src/store/` for the Dexie schema, and `src/utils/` for general-purpose
-helpers.
+`src/store/` for the Dexie schema, `src/services/` for app modules that hold
+state or use a store or a dialog, and `src/utils/` for general-purpose helpers,
+which import no part of the app.
 
 #### Scenario: A general-purpose helper is added
 
 - **WHEN** a contributor adds a helper that belongs to no screen, dialog or
   puzzle
 - **THEN** it goes under `src/utils/`, and a stylesheet goes under `src/css/`
+- **AND** one that needs a store or a dialog goes under `src/services/`
 
-### Requirement: `src/puzzle/` separates the runtime from its components
+### Requirement: `src/puzzle/` separates the two threads from its components
 
-`src/puzzle/` SHALL separate its two roles into the directory root and one
-subdirectory. The root holds the main-thread puzzle runtime: the `Puzzle`
-object, the Comlink worker host, the canvas `Drawing`, the engine surface, the
-worker adapter and the committed catalog. `src/puzzle/components/` holds the
-puzzle-specific Lit components.
+`src/puzzle/main/` SHALL hold the main thread's puzzle runtime,
+`src/puzzle/worker/` what runs in the web worker, and `src/puzzle/components/`
+the puzzle-specific Lit components. The worker's files SHALL be type-checked
+without the DOM.
 
 #### Scenario: A puzzle-specific component is added
 
 - **WHEN** a contributor adds a Lit component that only the puzzle page uses
 - **THEN** it goes under `src/puzzle/components/`
-- **AND** it is not added loose at `src/puzzle/` root alongside the runtime
+
+#### Scenario: The worker reaches for the DOM
+
+- **WHEN** code under `src/puzzle/worker/` names `document` or `window`
+- **THEN** the type check fails
 
 ### Requirement: A puzzle component's file does not repeat its directory, and its element name does not change
 

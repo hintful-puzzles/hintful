@@ -98,12 +98,15 @@ templates under [templates/](templates/). `src/` is organized by role:
 * `src/screens/` — top-level screen components (one per page).
 * `src/dialogs/` — modal / popover overlays.
 * `src/components/` — reusable leaf Lit components.
-* `src/puzzle/` — the puzzle runtime + the Comlink worker boundary.
+* `src/puzzle/` — the puzzle runtime, split at the Comlink worker boundary,
+  and its components.
 * `src/engine/` — the `Game` interface, the `Midend`, the game registry,
   the drawing/color contracts and the in-process test harness.
   `src/engine/random/` is the seeded RNG, which every seeded test rests on.
 * `src/games/<id>/` — each game.
 * `src/store/` — Dexie (IndexedDB) schema for settings and saved games.
+* `src/services/` — app services (service worker updates, error reporting);
+  `src/utils/` — leaf helpers.
 * Page entries, `main.ts`, the old-browser `preflight.ts` gate, the
   `sw.ts` service worker, and cross-cutting modules at `src/` root.
 * `src/assets/` holds only committed files — nothing under `src/` is

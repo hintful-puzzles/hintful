@@ -1,6 +1,6 @@
 ## Next
 
-Take stage 5 on, from `app-shell-one-way` (design.md § "The order").
+Take stage 6 on, from `lint-rules-out-of-tests` (design.md § "The order").
 This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
@@ -31,7 +31,7 @@ This change is done when every task below is checked; the session that checks 7.
 ## 5. The app shell
 
 - [x] 5.1 `app-game-session` archived
-- [ ] 5.2 `app-shell-one-way` archived
+- [x] 5.2 `app-shell-one-way` archived
 
 ## 6. The tests
 
