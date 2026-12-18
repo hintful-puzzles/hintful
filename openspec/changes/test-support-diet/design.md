@@ -60,6 +60,20 @@ hint's rings and stripes, the win flash, in both schemes.
   fail on the defects its header names (a game that leaves the highlight out of
   its tile key).
 
+**Verdicts (2026-12-18).**
+
+- `capability-surface` is **kept, shrunk**. It failed on a planted loss
+  (Mark-all dropped from the fill engine), and its draw-state half is kept. A
+  `Ui`'s and a draw state's field names are now one line each, which takes a
+  game from about 58 lines to about 23.
+- `note-taking-cell-render` **keeps its assertions and drops its frames**. Two
+  assertions were added for what only the frames held: the wash is one
+  rectangle of 0.9 to 1 tiles each way, and the notes triangle is at its
+  corner, half of it each way. Planted and failed: the highlight out of the
+  tile key, a smaller rectangle washed, a triangle over the whole cell. No
+  longer caught by this guard: a game washing a cell-sized rectangle somewhere
+  other than the selected cell.
+
 ### Helpers
 
 - A local `dealt` or `play` whose shape matches `testing/dealt.ts` is replaced

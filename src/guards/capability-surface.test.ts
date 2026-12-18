@@ -1,34 +1,20 @@
 /*
- * What every game can do, snapshotted — the sweep's net for silent capability
- * loss.
+ * What every game can do, snapshotted: the net for silent capability loss.
  *
- * `re-express-the-collection` converts all 57 games, in batches, and its
- * characteristic failure is not breakage. A converted game that quietly stops
- * offering its keypad, its reference aid, its mistake checking or its hint
- * still compiles, still plays, and still passes most of its own tests — because
- * the tests that would have caught it are the ones that were deleted along with
- * the capability. At a scale of 57 that is the failure that will actually
- * happen, which is why this exists **before** the first game moves rather than
- * alongside it.
+ * A game that quietly stops offering its keypad, its reference aid, its
+ * mistake checking or its hint still compiles, still plays, and passes what
+ * tests it has left. The set is derived on every run, from `Object.hasOwn`
+ * against the `Game` interface's optional members and from the objects `newUi`
+ * and `newDrawState` returned, so no game can forget to declare one. A
+ * manifest would not do: the change that drops a capability would drop its
+ * entry in the same edit.
  *
- * WHY A SNAPSHOT AND NOT A LIST. The set is derived on every run — from
- * `Object.hasOwn` against the `Game` interface's own optional members, and from
- * the objects `newUi` and `newDrawState` actually returned — so nothing here can
- * be forgotten by a game that changes. Both halves of what a game remembers are
- * in it: a `Ui` field and a draw-state field are equally part of a game's
- * vocabulary, and the pencil indicator's nine-way divergence lived entirely in
- * the half that went unread until `widen-the-capability-snapshot`.
- * The snapshot is the *before* half of a diff, and its whole
- * job is to make a capability's disappearance a reviewable line in a text diff
- * rather than a silence. `vitest -u` re-baselines it, which is correct for an
- * intended change and is why the assertions below are not snapshots: a careless
- * `-u` must not be able to erase the guarantee. A new game writes its lines
- * with `-u` (`docs/testing.md` § "A game's verdict in one command").
- *
- * WHY NOT A MANIFEST. Because the change that drops a capability would drop its
- * manifest entry in the same edit, and nothing would notice — the shape this
- * repo has now reversed four times (`audit-declared-versus-derived-capabilities`,
- * and `engine/testing/enrollment.ts`'s opening comment for the argument).
+ * The snapshot makes a disappearance a line in a text diff: a member to a
+ * line, and a game's `Ui` and draw-state field names each on one line, so that
+ * a game is read in a screen. `vitest -u` re-baselines it, which is right for
+ * an intended change and is why the assertions below are not snapshots. A new
+ * game writes its entry with `-u` (`docs/testing.md` § "A game's verdict in
+ * one command").
  */
 
 import { describe, expect, it } from "vitest";
@@ -129,10 +115,15 @@ describe("capability surface", () => {
   });
 
   it("matches the recorded capability surface", () => {
-    // The diff itself. A batch of `re-express-the-collection` is clean when
-    // this does not move; a moved line is either an intended capability change
-    // (re-baseline it, and say so in the change) or the sweep silently
-    // shrinking a game (fix it).
-    expect(capabilitySets()).toMatchSnapshot();
+    // A moved line is either an intended capability change (re-baseline it,
+    // and say so in the change) or a game silently shrunk (fix it).
+    expect(
+      capabilitySets().map(({ id, members, ui, drawState }) => ({
+        id,
+        members,
+        ui: ui.join(" "),
+        drawState: drawState.join(" "),
+      })),
+    ).toMatchSnapshot();
   });
 });

@@ -1,13 +1,13 @@
 ## Next
 
-Take 1.2, then 2.1. The cases schema is withdrawn (design.md § "The cases
+Take 2.1. The cases schema is withdrawn (design.md § "The cases
 file keeps its validator"). No open questions.
 
 ## 1. Draw snapshots
 
 - [x] 1.1 tubes, discs, cards: an assertion per property, each seen to fail
       on a plant (the list is in the commit), one golden per capability and scheme.
-- [ ] 1.2 Judge `capability-surface` and `note-taking-cell-render` as
+- [x] 1.2 Judge `capability-surface` and `note-taking-cell-render` as
       design.md says, and record the verdicts there.
 
 ## 2. Helpers and boundaries

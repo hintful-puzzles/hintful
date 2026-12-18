@@ -4,20 +4,14 @@
  * Each member is dealt its default board, painted once with the highlight
  * hidden, and then repainted **on the same draw state** through the frames a
  * player moves between. Because the draw state is kept, each frame below is
- * only what the game *repainted* — so it records the highlight's picture and,
- * as a side effect, that the game's tile cache noticed the highlight at all: a
- * game that left the highlight out of its tile key would repaint nothing, and
- * the "put away" frame would be empty.
+ * only what the game *repainted*: a game that left the highlight out of its
+ * tile key would repaint nothing, and the "put away" frame would be empty.
  *
  * What is asserted is the picture the player learns once and meets everywhere:
- * the whole cell in the wash for entry, a right triangle in the wash in the
- * top-left corner for notes, and neither once the highlight is put away. The
+ * the whole cell in the wash for entry, a right triangle in the wash over half
+ * of its top-left corner for notes, and neither once the highlight is put away. The
  * wash is `highlightWash` of the host background, derived here rather than read
  * off any game's palette, so a game cannot pass by agreeing with itself.
- *
- * The geometry itself is `drawCellBackground`'s and is unit-tested beside it in
- * `note-taking-cell.test.ts`; the snapshots are what notice a game handing it a
- * different rect.
  */
 
 import { describe, expect, it } from "vitest";
@@ -185,8 +179,17 @@ describe.each(cellMembers)("%s", (id) => {
   const g = builtGames().find((b) => b.id === id) as BuiltGame;
   const found = framesOf(g);
 
+  const ts = g.game.preferredTileSize;
+
   it("washes the whole cell for entry, from the mouse and the keyboard alike", () => {
     const { frames } = found();
+    const [cell, ...others] = washedRects(frames.entry);
+    expect(others).toEqual([]);
+    // The cell less its grid lines, at least, and no more than the cell.
+    for (const side of [cell.w, cell.h]) {
+      expect(side / ts).toBeGreaterThanOrEqual(0.9);
+      expect(side / ts).toBeLessThanOrEqual(1);
+    }
     expect(cornerTriangles(frames.entry)).toEqual([]);
     expect(washedRects(frames.keyboard).length, "keyboard").toBeGreaterThan(0);
   });
@@ -197,6 +200,12 @@ describe.each(cellMembers)("%s", (id) => {
     // neighbors with it, because a raised tower's faces overlap them.
     const places = new Set(cornerTriangles(frames.notes).map((o) => `${o.points}`));
     expect(places.size).toBe(1);
+    // Over the corner of the cell the entry wash fills, half of it each way.
+    const [cell] = washedRects(found().frames.entry);
+    const [[corner, right, down]] = cornerTriangles(frames.notes).map((o) => o.points);
+    expect(corner).toEqual([cell.x, cell.y]);
+    expect(right[0] - corner[0]).toBe(Math.floor(cell.w / 2));
+    expect(down[1] - corner[1]).toBe(Math.floor(cell.h / 2));
     expect(washedRects(frames.notes)).toEqual([]);
   });
 
@@ -205,10 +214,5 @@ describe.each(cellMembers)("%s", (id) => {
     expect(frames.away.length).toBeGreaterThan(0);
     expect(washedRects(frames.away)).toEqual([]);
     expect(cornerTriangles(frames.away)).toEqual([]);
-  });
-
-  it("matches its recorded frames", () => {
-    const { at, frames } = found();
-    expect({ at, ...frames }).toMatchSnapshot();
   });
 });
