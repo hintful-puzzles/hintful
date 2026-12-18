@@ -157,7 +157,7 @@ the player's note, and no identity and no saved game.
 
 The privacy notes SHALL NOT promise
 more than the code keeps. The crash-report description is bound to
-`sendDefaultPii: false` and to the consent gate in `src/utils/sentry.ts`. The
+`sendDefaultPii: false` and to the consent gate in `src/services/sentry.ts`. The
 measurement description is bound to whatever analytics block a deployment
 injects: a deployment that adds identifying measurement MUST change the notes
 in the same change.

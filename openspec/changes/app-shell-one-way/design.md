@@ -29,9 +29,9 @@ changing what the CSP allows.
   extends something else) removes them; `showDialog()` removes the three
   mounting routes. Dialogs that `dynamicContent` mounts keep its lifetime.
 - **`src/services/`** for modules that hold state or import a store or a
-  dialog. `src/utils/` imports nothing outside `utils/`. A source scan for
-  that rule goes to `lint-rules-out-of-tests`'s lint layer if it lands
-  first, or as a `noRestrictedImports` rule in `biome.json` otherwise.
+  dialog. `src/utils/` imports no part of the app: only `utils/`, the
+  engine's leaves and stylesheets, which is a `noRestrictedImports` override
+  in `biome.json`.
 - **Worker split by entry point.** What `worker.ts` reaches goes under
   `src/puzzle/worker/`, with `tsconfig.worker.json` (`lib: ["ES2023",
   "WebWorker"]`) in the gate's `typescript-projects` check. A module both

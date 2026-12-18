@@ -1,4 +1,4 @@
-import { initSentry } from "./utils/sentry.ts";
+import { initSentry } from "./services/sentry.ts";
 
 initSentry();
 
@@ -6,7 +6,7 @@ import { patchLitForExternalDomManipulation } from "./utils/lit.ts";
 
 patchLitForExternalDomManipulation();
 
-import { installErrorHandlers } from "./utils/errors.ts";
+import { installErrorHandlers } from "./services/errors.ts";
 
 installErrorHandlers();
 
@@ -18,7 +18,7 @@ import { installBackCloses } from "./utils/back-closes.ts";
 installBackCloses();
 
 // Install PWA service worker
-import { pwaManager } from "./utils/pwa.ts";
+import { pwaManager } from "./services/pwa.ts";
 
 if (document.readyState === "complete") {
   void pwaManager.initialize();

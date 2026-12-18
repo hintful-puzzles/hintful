@@ -2,9 +2,9 @@ import * as Sentry from "@sentry/browser";
 import { css, html, LitElement, nothing } from "lit";
 import { query } from "lit/decorators/query.js";
 import { customElement, property, state } from "lit/decorators.js";
+import { reportConsent } from "../services/report-consent.ts";
+import { EXTENSION_ERRORS } from "../services/sentry.ts";
 import { cssWATweaks } from "../utils/css.ts";
-import { reportConsent } from "../utils/report-consent.ts";
-import { EXTENSION_ERRORS } from "../utils/sentry.ts";
 import { sleep } from "../utils/timing.ts";
 import { mountDialog } from "./mount-dialog.ts";
 

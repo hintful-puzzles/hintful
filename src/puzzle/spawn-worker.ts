@@ -4,7 +4,7 @@ import {
   installWorkerErrorReceivers,
   StaleBuildError,
   uninstallWorkerErrorReceivers,
-} from "../utils/errors.ts";
+} from "../services/errors.ts";
 import type { RemoteWorkerPuzzleFactory } from "./worker.ts";
 
 const sentryWebWorkerIntegration = import.meta.env.VITE_SENTRY_DSN

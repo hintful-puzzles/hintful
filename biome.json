@@ -45,6 +45,26 @@
       }
     },
     {
+      "includes": ["src/utils/**", "!**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**", "!../engine/**", "!../css/**"],
+                    "message": "src/utils holds leaf helpers. A module that needs the app goes in src/services."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["openspec/**"],
       "linter": {
         "rules": {

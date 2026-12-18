@@ -7,12 +7,12 @@ import {
   getCacheKeyForURL,
   precacheAndRoute,
 } from "workbox-precaching";
-import { APP_VERSION } from "./utils/app-version.ts";
 import {
   type InstallPlan,
   InstallProgress,
   planInstall,
-} from "./utils/precache-plan.ts";
+} from "./services/precache-plan.ts";
+import { APP_VERSION } from "./utils/app-version.ts";
 
 declare let self: ServiceWorkerGlobalScope;
 

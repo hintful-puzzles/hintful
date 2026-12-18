@@ -328,7 +328,7 @@ describe("the privacy notes say what the app does with a player's data", () => {
   it("keeps the crash-report promises bound to the code that keeps them", () => {
     // The notes say personal information is switched off in the reporting.
     // This is the line that makes it so.
-    const sentry = tree("./utils/sentry.ts");
+    const sentry = tree("./services/sentry.ts");
     expect(propertyValues(sentry, "sendDefaultPii").map((v) => v.kind)).toEqual([
       ts.SyntaxKind.FalseKeyword,
     ]);
@@ -337,7 +337,7 @@ describe("the privacy notes say what the app does with a player's data", () => {
     // consent, and what does after it. This holds `initSentry` to the gate
     // that test exercises.
     const gate = usesOf(sentry, {
-      module: "src/utils/report-consent.ts",
+      module: "src/services/report-consent.ts",
       name: "reportConsent",
     }).flatMap(({ node }) => {
       const access = node.parent;

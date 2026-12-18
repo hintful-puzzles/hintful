@@ -9,7 +9,7 @@
  * the `StaleBuildError` this raises; this file covers raising it.
  */
 import { describe, expect, it, vi } from "vitest";
-import { StaleBuildError } from "../utils/errors.ts";
+import { StaleBuildError } from "../services/errors.ts";
 import { unlessWorkerFailsToStart } from "./spawn-worker.ts";
 
 /** Only the event surface is read, so an `EventTarget` stands in for a Worker. */

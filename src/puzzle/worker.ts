@@ -15,7 +15,7 @@ import { createTsEngine, getTsGame } from "../engine/midend/registry.ts";
 import { TsWorkerPuzzle } from "./worker-adapter.ts";
 // Side-effect import: registers every game.
 import "../games/index.ts";
-import { installErrorHandlersInWorker } from "../utils/errors-worker.ts";
+import { installErrorHandlersInWorker } from "../services/errors-worker.ts";
 import type { PuzzleEngineSurface } from "./engine-surface.ts";
 
 installErrorHandlersInWorker();

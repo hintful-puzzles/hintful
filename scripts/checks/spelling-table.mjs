@@ -350,7 +350,7 @@ export const RULES = [
  * `sgt-puzzles-LICENCE` is not covered by an allowance for `LICENCE`.
  */
 export const QUOTATIONS = {
-  behaviour: ["src/utils/sentry.ts"],
+  behaviour: ["src/services/sentry.ts"],
   game_colours: ["openspec/specs/repo-layout/spec.md"],
   frontend_default_colour: [
     "src/engine/color/color-mkhighlight.ts",

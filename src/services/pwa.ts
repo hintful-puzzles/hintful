@@ -3,13 +3,13 @@ import { computed, signal } from "@lit-labs/signals";
 import * as Sentry from "@sentry/browser";
 import { Workbox, type WorkboxLifecycleEvent } from "workbox-window";
 import { settings } from "../store/settings.ts";
+import { sleep } from "../utils/timing.ts";
 import {
   applyPrecacheMessage,
   type DownloadState,
   NO_DOWNLOAD,
   type PrecacheMessage,
 } from "./precache-plan.ts";
-import { sleep } from "./timing.ts";
 
 if (typeof window === "undefined") {
   throw new Error("PWAManager must run on main thread");

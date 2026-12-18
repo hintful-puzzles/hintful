@@ -1,7 +1,7 @@
 import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { isRunningAsApp } from "../services/pwa.ts";
 import { cssWATweaks } from "../utils/css.ts";
-import { isRunningAsApp } from "../utils/pwa.ts";
 import { AppDialog } from "./app-dialog.ts";
 
 // Register components
