@@ -21,6 +21,7 @@
  */
 
 import { getHeapStatistics } from "node:v8";
+import { BUILTINS, type Z3Host } from "../../src/describe/builtins.ts";
 import {
   type ClueKind,
   cellMarkOf,
@@ -39,6 +40,7 @@ import {
   withVariations,
 } from "../../src/describe/description.ts";
 import { type Binder, commonTerms, type Expr, parse } from "../../src/describe/expr.ts";
+import { blocks } from "../../src/describe/space.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
 import {
   compass,
@@ -68,7 +70,6 @@ import {
   traceBeam,
   within,
 } from "../../src/engine/solve/describe-runtime.ts";
-import { blocks } from "../describe/space.ts";
 import { say } from "../progress.ts";
 import { asZ3, type B, fresh, type I, Z3 } from "./pzl.ts";
 
@@ -940,6 +941,28 @@ function join(parts: readonly (readonly [Bx, V])[]): V {
     default:
       throw new Error(`cannot join ${first.k}`);
   }
+}
+
+/** What a built-in's z3 reading of `builtins.ts` asks of this checker. */
+function z3Host(board: Board): Z3Host<{ value: V; num: Nx; bool: Bx }> {
+  return {
+    num,
+    numValue: (v) => ({ k: "num", v }),
+    lit: (n) => n,
+    constant: (n) => (typeof n === "number" ? n : null),
+    ite,
+    sub: (a, b) => arith("-", a, b),
+    cmp,
+    and,
+    or,
+    bitIsOne: (a, d) =>
+      asZ3(a)
+        .div(2 ** d)
+        .mod(2)
+        .eq(1),
+    top: board.top,
+    members: (member) => vsetOf(board, member),
+  };
 }
 
 function vsetOf(board: Board, members: (d: number) => Bx): V {
@@ -2377,6 +2400,8 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
     return lift(x, fn, (c) => ({ k: "num", v: filling.vals.get(c) ?? -1 }));
   }
   const vs = args.map((x) => evaluate(x, env, ctx));
+  const builtin = BUILTINS.get(fn);
+  if (builtin?.z3 !== undefined) return builtin.z3(vs, z3Host(board));
   // None, which an element may be under some guard, reads as nothing: no
   // value, no candidates, no fact about it holding.
   const nothing: Record<string, V> = {
@@ -2816,50 +2841,8 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       return cellFn((c) => ({ k: "num", v: cellValue(ctx, c) }));
     case "cand":
       return cellFn((c) => vsetOf(board, (d) => candAt(ctx, c, d)));
-    case "abs": {
-      const a = num(vs[0], fn);
-      return {
-        k: "num",
-        v:
-          typeof a === "number"
-            ? Math.abs(a)
-            : ite(cmp("<", a, 0), arith("-", 0, a), a),
-      };
-    }
-    case "bits": {
-      // Each of the board's values is a member where that bit of the number
-      // is one, and none is where the number is below 0. An unknown number
-      // is read by cases up to the board's word, every number whose bits
-      // reach no further than `top`'s, since z3 left with `div` and `mod`
-      // on a Subsets board could not find even one answer in 17 minutes
-      // (2026-11-09); past the word, by arithmetic.
-      const a = num(vs[0], fn);
-      if (typeof a === "number")
-        return vsetOf(board, (d) => a >= 0 && ((a >> d) & 1) === 1);
-      const word = 2 ** Math.max(1, Math.ceil(Math.log2(board.top + 1)));
-      return vsetOf(board, (d) =>
-        or(
-          ...Array.from({ length: word }, (_, v) => v)
-            .filter((v) => ((v >> d) & 1) === 1)
-            .map((v) => cmp("=", a, v)),
-          and(
-            cmp(">=", a, word),
-            asZ3(a)
-              .div(2 ** d)
-              .mod(2)
-              .eq(1),
-          ),
-        ),
-      );
-    }
     case "times":
       return { k: "num", v: timesOf(ctx, num(vs[0], fn)) };
-    case "range": {
-      const a = num(vs[0], fn);
-      const b = num(vs[1], fn);
-      // Each member under its being between the ends, which may be unknown.
-      return vsetOf(board, (d) => and(cmp(">=", d, a), cmp("<=", d, b)));
-    }
     case "subsets":
       return { k: "subsets", of: vs[0] };
     case "first": {

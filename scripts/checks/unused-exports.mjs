@@ -107,6 +107,26 @@ import { listedFiles } from "./listed-files.mjs";
  * @type {Record<string, string>}
  */
 const KEPT_UNUSED = {
+  "src/describe/builtins.ts::REFUSED_BY_Z3":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/evaluate.ts::UNDECIDED":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/evaluate.ts::Unknown":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/evaluate.ts::bindings":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/evaluate.ts::evaluate":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/evaluate.ts::isElem":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/evaluate.ts::satisfiable":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/space.ts::SpaceSpec":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/space.ts::blocks":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+  "src/describe/space.ts::buildSpace":
+    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
   // vitest calls a global setup file's `setup` by name.
   "scripts/checks/dealt-store.ts::setup":
     "vitest.config.ts names the file as a globalSetup, and vitest calls its setup",

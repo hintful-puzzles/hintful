@@ -30,7 +30,6 @@ schema are in `src/describe/`.
 
 | File | What it holds |
 | --- | --- |
-| `evaluate.ts`, `space.ts` | a formula's meaning on a board, and the library's spaces |
 | `description.ts` | reading a description, and one instantiated on a dealt board |
 
 ## What the interpreter reads beyond the compiler

@@ -1,16 +1,19 @@
 ## Next
 
-Task 1.1: write the `Builtin` interface and move one family (counting)
-into the table, with the compiled samples' diff empty. Then the other
-families. The `cuts`/`per`/`reaches` question is settled: all three are
+Task 1.2: move the next family into `src/describe/builtins.ts`. Moved so
+far: `abs`, `bits`, `range` (the numbers). `times` is not in the table
+yet: the evaluator reads it from the space's library, and the checker from
+the description's `repeat`, so its entry needs `Ctx` in both readings.
+`evaluate.ts` and `space.ts` already sit in `src/describe/`, and
+`describe-check.ts` reads the table through `z3Host`. The `cuts`/`per`/`reaches` question is settled: all three are
 used (proposal.md). Open question: none.
 
 ## 1. The table
 
-- [ ] 1.1 Write `Builtin`, and move the counting family. Samples' diff empty.
+- [x] 1.1 Write `Builtin`, and move the numbers (`abs`, `bits`, `range`). Samples' diff empty.
 - [ ] 1.2 Move the remaining families, one commit each. `call()` and `walk`
       are gone. Lower the complexity ceiling (`ratchet-cognitive-complexity`).
-- [ ] 1.3 Move `evaluate.ts` to `src/describe/`. Its switch becomes table lookups.
+- [ ] 1.3 `evaluate.ts` is moved to `src/describe/`. Its remaining switch becomes table lookups.
 - [ ] 1.4 Make `describe-check.ts` read the z3 column. Keep the refused list
       in the table.
 

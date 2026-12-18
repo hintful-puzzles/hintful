@@ -20,15 +20,15 @@ import {
   type PlanningJson,
   planningWith,
 } from "../../src/describe/description.ts";
+import { type Ctx, evaluate } from "../../src/describe/evaluate.ts";
 import { type Expr, parse } from "../../src/describe/expr.ts";
 import { CHECKED_POSITIONS } from "../../src/describe/soundness.ts";
+import type { Value } from "../../src/describe/space.ts";
 import {
   describedSpace,
   type GridSpace,
 } from "../../src/engine/solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../../src/engine/solve/position-runtime.ts";
-import { type Ctx, evaluate } from "../describe/evaluate.ts";
-import type { Value } from "../describe/space.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 

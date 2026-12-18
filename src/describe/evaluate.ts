@@ -8,9 +8,10 @@
  * the cell may take.
  */
 
-import type { Definition } from "../../src/describe/description.ts";
-import { type Binder, commonTerms, type Expr } from "../../src/describe/expr.ts";
-import { spellsGuess } from "../../src/engine/solve/describe-runtime/worded.ts";
+import { spellsGuess } from "../engine/solve/describe-runtime/worded.ts";
+import { BUILTINS } from "./builtins.ts";
+import type { Definition } from "./description.ts";
+import { type Binder, commonTerms, type Expr } from "./expr.ts";
 import {
   asElem,
   asNum,
@@ -138,7 +139,7 @@ export function evaluate(e: Expr, env: Env, ctx: Ctx): Value {
     case "agg":
       return aggregate(e, env, ctx);
     case "call":
-      return call(e.fn, e.args, env, ctx);
+      return callOf(e.fn, e.args, env, ctx);
     case "with":
       throw new TypeError(
         "with supposes a value on the marks, which only a technique reads",
@@ -297,12 +298,6 @@ function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): Value {
   }
 }
 
-function range(a: number, b: number): number[] {
-  const out: number[] = [];
-  for (let i = a; i <= b; i++) out.push(i);
-  return out;
-}
-
 /** The subsets of `s` (of size `k`, if given), counted in binary with `s`'s
  * last member as the lowest bit, as the compiler enumerates them. */
 function subsets(s: Value[], k: number | null): Value[][] {
@@ -331,6 +326,16 @@ function latin(f: string, units: readonly Value[], ctx: Ctx): boolean {
   return true;
 }
 
+/** A call: a built-in of the table, or any other. */
+function callOf(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): Value {
+  const builtin = BUILTINS.get(fn);
+  if (builtin === undefined) return call(fn, args, env, ctx);
+  return builtin.evaluate(
+    args.map((a) => evaluate(a, env, ctx)),
+    ctx,
+  );
+}
+
 function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): Value {
   const arg = (i: number): Value => evaluate(args[i], env, ctx);
   switch (fn) {
@@ -344,14 +349,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): Value {
       return ctx.board.value(asElem(arg(0), "known")) !== null;
     case "cand":
       return ctx.board.cand(asElem(arg(0), "cand"));
-    case "range":
-      return range(asNum(arg(0), "range"), asNum(arg(1), "range"));
-    case "abs":
-      return Math.abs(asNum(arg(0), "abs"));
-    case "bits": {
-      const n = asNum(arg(0), "bits");
-      return range(0, 31).filter((b) => n >= 0 && ((n >> b) & 1) === 1);
-    }
     case "index": {
       const x = arg(0);
       return asSet(arg(1), "index").findIndex((y) => same(x, y));

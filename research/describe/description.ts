@@ -12,9 +12,14 @@ import {
   isLibrary,
   type LibraryJson,
 } from "../../src/describe/description.ts";
+import {
+  type Board,
+  type Clue,
+  type Ctx,
+  evaluate,
+} from "../../src/describe/evaluate.ts";
 import { parse } from "../../src/describe/expr.ts";
 import { loadDescriptionFile } from "../../src/describe/load.ts";
-import { type Board, type Clue, type Ctx, evaluate } from "./evaluate.ts";
 import {
   blocks,
   buildSpace,
@@ -22,7 +27,7 @@ import {
   type Space,
   type SpaceSpec,
   type Value,
-} from "./space.ts";
+} from "../../src/describe/space.ts";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 

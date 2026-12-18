@@ -4,6 +4,7 @@
  * module because each compiles its subterms through `compileExpr`.
  */
 
+import { BUILTINS } from "./builtins.ts";
 import {
   centerCall,
   clueField,
@@ -3251,6 +3252,17 @@ function call(
     rectCall(fn, vs, env) ??
     centerCall(fn, vs, env, out);
   if (shaped !== null) return shaped;
+  const builtin = BUILTINS.get(fn);
+  if (builtin !== undefined) {
+    arity(builtin.arity);
+    return {
+      code: builtin.code(vs, env),
+      sort: builtin.sig(
+        vs.map((v) => v.sort),
+        fn,
+      ),
+    };
+  }
   switch (fn) {
     case "cells": {
       arity(1);
@@ -3551,27 +3563,10 @@ function call(
       arity(1);
       expectElem(vs[0], env.answerSort, fn);
       return markRead(fn, vs[0], env, out);
-    case "abs":
-      arity(1);
-      expect(vs[0], "num", fn);
-      return { code: `Math.abs(${vs[0].code})`, sort: NUM };
-    case "bits":
-      // A number's one bits are a set of numbers as the mask holds one; none,
-      // a number below 0, has none.
-      arity(1);
-      expect(vs[0], "num", fn);
-      return { code: `Math.max(0, ${vs[0].code})`, sort: setOf(NUM) };
     case "times":
       arity(1);
       expect(vs[0], "num", fn);
       return { code: timesOf(vs[0].code, env), sort: NUM };
-    case "range":
-      arity(2);
-      expect(vs[0], "num", fn);
-      expect(vs[1], "num", fn);
-      if (env.wide) throw new CompileError(MASK_IN_WIDE);
-      env.used.add("rangeMask");
-      return { code: `rangeMask(${vs[0].code}, ${vs[1].code})`, sort: setOf(NUM) };
     case "subsets":
       arity(1);
       if (vs[0].sort.k !== "set")
