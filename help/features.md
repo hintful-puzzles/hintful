@@ -522,7 +522,8 @@ Back at a checkpoint, ::undo:: undo and ::redo:: redo still walk the history
 around it. Your first new move, though, discards everything after that point,
 later checkpoints included; if you change your mind before making one, *Last
 move* in the panel redoes all the way to the end. A checkpoint you no longer
-want goes with its ::checkpoint-remove:: delete button.
+want goes with its ::checkpoint-remove:: delete button, or with the Delete key
+while the arrow keys are on it.
 
 ::experimental:: Checkpoints are experimental and may change shape.
 

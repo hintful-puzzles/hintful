@@ -1,6 +1,6 @@
 ## Next
 
-Task 3.2. `app-game-session` is archived (2026-12-18): the screen reaches the
+Task 4.1. `app-game-session` is archived (2026-12-18): the screen reaches the
 puzzle through `this.puzzle`, and `GameSession` owns what is written down.
 No open questions.
 
@@ -27,11 +27,8 @@ No open questions.
 ## 3. Accessibility
 
 - [x] 3.1 The board's role and name; see it in the accessibility tree.
-- [ ] 3.2 The history menu's moves by keyboard: arrows skip from the button
-      to "Save checkpoint" (found 2026-12-15), because `wa-dropdown` moves
-      only among its own children and the moves sit in `#list`, the wrapper
-      that draws the timeline (`history.ts`). Draw the line per item, or give
-      the list its own roving focus; check by arrow keys in Chrome.
+- [x] 3.2 The history menu's moves, its checkpoint and its delete by
+      keyboard.
 
 ## 4. Verify
 

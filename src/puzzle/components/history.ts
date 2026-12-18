@@ -34,6 +34,27 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
   @query("wa-dropdown")
   private dropdown?: HTMLElementTagNameMap["wa-dropdown"];
 
+  protected override firstUpdated() {
+    this.walkEveryRow();
+  }
+
+  /**
+   * `wa-dropdown` moves the focus among its own children only, and the moves
+   * sit in `#list`, the wrapper that draws the timeline. It asks `getItems` for
+   * what it walks, so that answers with every row in the order drawn.
+   */
+  private walkEveryRow() {
+    const dropdown = this.dropdown as unknown as {
+      getItems(includeDisabled?: boolean): WaDropdownItem[];
+    };
+    dropdown.getItems = (includeDisabled = false) =>
+      this.rows().filter((row) => includeDisabled || !row.disabled);
+  }
+
+  private rows(): WaDropdownItem[] {
+    return [...(this.shadowRoot?.querySelectorAll("wa-dropdown-item") ?? [])];
+  }
+
   private updateSVGDataUrls() {
     // Build --timeline-arrow-image and --timeline-dot-image
     // using color properties.
@@ -102,7 +123,7 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
         </div>
 
         <wa-divider></wa-divider>
-        <wa-dropdown-item @click=${this.handleSaveCheckpoint}>
+        <wa-dropdown-item value="save-checkpoint">
           <wa-icon slot="icon" name="checkpoint-add"></wa-icon>
           Save checkpoint
         </wa-dropdown-item>
@@ -194,7 +215,11 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
     // To simplify alignment, it's easier to render an empty <wa-icon name=nothing>
     // (vs. suppressing the wa-icon here and patch up layout in css).
     return html`
-      <wa-dropdown-item value=${move} role="listitem">
+      <wa-dropdown-item
+          value=${move}
+          role="listitem"
+          @keydown=${canDelete ? this.handleCheckpointKey : nothing}
+      >
         <wa-icon slot="icon" name=${iconName} label=${iconLabel}></wa-icon>
         ${label}
         ${deleteButton}
@@ -247,6 +272,11 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
 
   private async handleSelectCheckpoint(event: CustomEvent<{ item: WaDropdownItem }>) {
     const value = event.detail.item.value;
+    if (value === "save-checkpoint") {
+      event.preventDefault(); // keep popup open
+      this.puzzle?.addCheckpoint();
+      return;
+    }
     if (value === "before" || value === "after") {
       await this.puzzle?.goToOtherBoard(value);
       return;
@@ -271,9 +301,18 @@ export class PuzzleHistory extends SignalWatcher(LitElement) {
     }
   }
 
-  private handleSaveCheckpoint(event: Event) {
-    event.stopPropagation(); // keep popup open
-    this.puzzle?.addCheckpoint();
+  /** Delete on a checkpoint's row, whose delete button the arrows do not
+   * reach. The focus stays where the row was. */
+  private async handleCheckpointKey(event: KeyboardEvent) {
+    if (event.key !== "Delete" && event.key !== "Backspace") return;
+    event.preventDefault();
+    event.stopPropagation();
+    const row = event.currentTarget as WaDropdownItem;
+    const at = this.rows().indexOf(row);
+    await this.puzzle?.removeCheckpoint(Number.parseInt(row.value, 10));
+    await this.updateComplete;
+    const rows = this.rows();
+    rows[Math.min(at, rows.length - 1)]?.focus();
   }
 
   static override styles = [
