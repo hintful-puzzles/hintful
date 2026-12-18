@@ -381,7 +381,7 @@ type Lch = readonly [l: number, c: number, h: number];
  *   board in them is evenly light and no region is the loud one. That is why
  *   two of them are not the palette's named hues: purple and pink stand 42
  *   degrees apart, and at a chroma this faint 0.036, half the floor two
- *   neighbors are held to (`MIN_DARK_DISTANCE`, `puzzle/neighbor-contrast.ts`).
+ *   neighbors are held to (`MIN_DARK_DISTANCE`, `puzzle/testing/neighbor-contrast.ts`).
  *   The violet and the pink here are moved to where the four are spread.
  * - **The next four sit a step lower in lightness, on the hues between**, so
  *   that six and eight still hold every pair to that floor.

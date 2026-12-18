@@ -321,11 +321,12 @@ pinned hint step, at any leg, is `renderPinnedHint` (§ "Pinning a hint's
 positions").
 
 - **Assert what matters with targeted op checks.** They are the guarantee.
-- **Add `toMatchSnapshot` on the record** to catch drift as a reviewable text
-  diff. Re-baseline an intended change with
+- **Keep a `toMatchSnapshot` small**: one settled frame, per capability and
+  scheme, as the net for what no assertion names. A record of every scene is
+  re-baselined unread. Re-baseline an intended change with
   `npx vitest run --update=all <file>` and commit the regenerated
-  `__snapshots__/*.snap`. Pair every snapshot with a targeted
-  assertion, so a careless `-u` cannot erase the guarantee.
+  `__snapshots__/*.snap`. Pair every snapshot with a targeted assertion, so a
+  careless `-u` cannot erase the guarantee.
 - **A snapshot names a color by what it paints**, never by its palette index
   ([`draw-op-snapshot.ts`](../src/engine/testing/draw-op-snapshot.ts)), so
   removing a color changes only the frames that painted in it.

@@ -24,6 +24,7 @@ import { factShadows } from "./source-rules/fact-shadows.ts";
 import { gateScope } from "./source-rules/gate-scope.ts";
 import { paramsRefusal } from "./source-rules/params-refusal.ts";
 import { retryBound } from "./source-rules/retry-bound.ts";
+import { testSupport } from "./source-rules/test-support.ts";
 import { tierConstants } from "./source-rules/tier-constants.ts";
 import type { Reading } from "./source-rules/tree.ts";
 import { urlReferences } from "./source-rules/url-references.ts";
@@ -59,6 +60,7 @@ const RULES: readonly Rule[] = [
   { id: "gate-scope", floor: { files: 200, matches: 6 }, check: gateScope },
   { id: "params-refusal", floor: { files: 300, matches: 2 }, check: paramsRefusal },
   { id: "retry-bound", floor: { files: 300, matches: 2 }, check: retryBound },
+  { id: "test-support", floor: { files: 700, matches: 500 }, check: testSupport },
   { id: "tier-constants", floor: { files: 1, matches: 0 }, check: tierConstants },
   { id: "url-references", floor: { files: 200, matches: 1 }, check: urlReferences },
 ];

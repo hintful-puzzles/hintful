@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`a planner that tours, on \`gliding\` > finds the tours the hand-written Inertia's found, as short 1`] = `1556`;
+exports[`a planner that tours, on \`gliding\` > finds tours no longer than it did over these boards 1`] = `1556`;
 
 exports[`a planner that tours, on \`gliding\` > says its first slide on each of these boards as it is pinned 1`] = `
 [

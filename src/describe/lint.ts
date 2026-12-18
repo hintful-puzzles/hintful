@@ -7,7 +7,7 @@
  * the first, so a writer hears all of them in one run.
  *
  * The rules are the render's own (`engine/contract/wording-rules.ts`, and the judge of a
- * reference's words in `engine/testing/hint-reference.ts`), asked of every form
+ * reference's words in `engine/hint/hint-reference.ts`), asked of every form
  * a clause can take. What only a board decides stays the render's and the hint
  * walk's: which elements a reference marks, and so whether two references in
  * one role tell their marks apart.
@@ -22,9 +22,9 @@ import {
   unboundDefect,
 } from "../engine/contract/wording-rules.ts";
 import { WORD_LENGTHS } from "../engine/generate/word-list/index.ts";
+import { judge } from "../engine/hint/hint-reference.ts";
 import { DEFAULT_FORMS } from "../engine/hint/stated-clauses.ts";
 import { PAIR_NAMES, SHADED_NAME, UNSHADED_NAME } from "../engine/render/piece.ts";
-import { judge } from "../engine/testing/hint-reference.ts";
 import { DRAWN, parseClause } from "../language/clause-notation.ts";
 import type { Piece } from "../language/narration.ts";
 import {

@@ -1211,7 +1211,7 @@ Each guard reads every game without being told about it.
 - [`mark-collisions.test.ts`](../src/puzzle/mark-collisions.test.ts) fails
   when two slots a player cannot tell apart by color in one scheme are drawn
   as the same kind of mark at less than twice the other's thickness and
-  reach; the `MarkKind` doc in `src/puzzle/mark-collisions.ts` lists the
+  reach; the `MarkKind` doc in `src/puzzle/testing/mark-collisions.ts` lists the
   kinds. A digit and a grid line in one ink pass, and a wall and a line in one ink do not. Give one of the two a color
   of its own, as Path's walls took `wallFill`. A pair that is one meaning (a
   number in ink on a cell and in white on a dark piece), or that the player

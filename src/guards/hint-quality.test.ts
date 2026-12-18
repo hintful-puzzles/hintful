@@ -44,6 +44,7 @@ import type { HintStep } from "../engine/contract/game.ts";
 import { NARRATION_LIMIT, Sentence } from "../engine/contract/hint-words.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { paramsError } from "../engine/game-id/params.ts";
+import { referenceDefects } from "../engine/hint/hint-reference.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { bindingDefects } from "../engine/testing/hint-binding.ts";
 import {
@@ -54,7 +55,6 @@ import {
   SEARCH_PLANNING_GAMES,
   SEARCH_REACH_GAMES,
 } from "../engine/testing/hint-games.ts";
-import { referenceDefects } from "../engine/testing/hint-reference.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 import { itOverWholeSweep, SLOW_TESTS_ENABLED } from "../engine/testing/slow.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";

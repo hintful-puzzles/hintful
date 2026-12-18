@@ -19,12 +19,15 @@
  * Dev/test-only; never imported by production code.
  */
 
-import { hasHint } from "../engine/contract/game.ts";
-import { Midend } from "../engine/midend/midend.ts";
-import { dealt } from "../engine/testing/dealt.ts";
-import type { AnyGame } from "../engine/testing/input-probe.ts";
-import { dealtBoards } from "../engine/testing/presets.ts";
-import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
+import { hasHint } from "../../engine/contract/game.ts";
+import { Midend } from "../../engine/midend/midend.ts";
+import { dealt } from "../../engine/testing/dealt.ts";
+import type { AnyGame } from "../../engine/testing/input-probe.ts";
+import { dealtBoards } from "../../engine/testing/presets.ts";
+import {
+  type DrawOp,
+  RecordingDrawing,
+} from "../../engine/testing/recording-drawing.ts";
 import { colorDistance } from "./neighbor-contrast.ts";
 import { gameOf, schemeOf, schemePalettes } from "./scheme-palettes.ts";
 

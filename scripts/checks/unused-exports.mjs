@@ -169,6 +169,8 @@ const KEPT_UNUSED = {
  * @type {Record<string, string>}
  */
 const KEPT_FOR_TESTS = {
+  "src/engine/hint/hint-reference.ts::referenceDefects":
+    "hint-quality.test.ts holds every walked step to it, over the judge the describe compiler asks",
   // A description built with its formulas and clauses written as text.
   "src/describe/load.ts::treesOf":
     "a test writes a description so; the loader parses in the two walks it is made of",
@@ -204,12 +206,6 @@ const KEPT_FOR_TESTS = {
     "tests solve a dealt board by it, to play one to its end",
   "src/engine/board/grid/grid-tilings.ts::ALL_GRID_TYPES":
     "tests run over every tiling; the list is kept by the dispatch it must match",
-  "src/puzzle/mark-collisions.ts::markCollisions":
-    "mark-collisions.test.ts, the guard over every game's palette, takes its census by it",
-  "src/puzzle/neighbor-contrast.ts::schemeNeighbors":
-    "the dark-mode contrast guard reads which colors touch by it",
-  "src/puzzle/neighbor-contrast.ts::tooCloseInDark":
-    "the dark-mode contrast guard judges a pair of colors by it",
   // Read by the soundness checker under research/, which this scan does not
   // read, or called by compiled code for a form no module compiled today uses.
   "src/describe/description.ts::variationWord":

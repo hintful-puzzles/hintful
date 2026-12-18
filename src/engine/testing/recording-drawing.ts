@@ -341,3 +341,18 @@ export function paintsWith(op: DrawOp, color: number): boolean {
   if ("fill" in op) return op.fill === color || op.outline === color;
   return false;
 }
+
+/** What was drawn between a clip to exactly `rect` and its unclip, for every
+ * such pair in turn: what one element painted, where it clips to itself. */
+export function clippedTo(ops: readonly DrawOp[], rect: Rect): DrawOp[] {
+  const { x, y, w, h } = roundRect(rect);
+  const out: DrawOp[] = [];
+  let inside = false;
+  for (const o of ops) {
+    if (o.op === "unclip") inside = false;
+    if (inside) out.push(o);
+    if (o.op === "clip" && o.x === x && o.y === y && o.w === w && o.h === h)
+      inside = true;
+  }
+  return out;
+}

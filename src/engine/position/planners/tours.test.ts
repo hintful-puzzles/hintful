@@ -1,10 +1,7 @@
 /**
  * The planner `tours`, on the `gliding` fixture: the hint it says, rung by
- * rung, on boards made here, and the tour Solve
- * plays. It was first held to the hand-written Inertia's hint, which it
- * matched at all 36,096 steps of 3,600 boards of 5 by 5 to 10 by 8 (the same
- * slide and rung each time, and a refusal on the same boards); the pins are in
- * `inertia.cases.yaml` once Inertia is flipped.
+ * rung, on boards made here, and the tour Solve plays. The pins are in
+ * `inertia.cases.yaml`.
  */
 
 import { describe, expect, it } from "vitest";
@@ -181,11 +178,8 @@ describe("a planner that tours, on `gliding`", () => {
     expect(said).toMatchSnapshot();
   });
 
-  it("finds the tours the hand-written Inertia's found, as short", () => {
-    // The sum of the lengths of Solve's tours over these boards. Inertia's own
-    // tour, grown and shortened the same way, came to 768 over its first 25
-    // boards of 8 by 10 where this came to 769, and the hint's slides to the
-    // gem the fewest slides away were the same at every step.
+  it("finds tours no longer than it did over these boards", () => {
+    // The sum of the lengths of Solve's tours.
     let total = 0;
     for (const [w, h] of SIZES)
       for (let n = 0; n < 40; n++) {

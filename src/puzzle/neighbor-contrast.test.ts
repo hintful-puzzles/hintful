@@ -34,8 +34,8 @@ import {
   type SchemeNeighbor,
   schemeNeighbors,
   tooCloseInDark,
-} from "./neighbor-contrast.ts";
-import { schemeOf, schemePalettes } from "./scheme-palettes.ts";
+} from "./testing/neighbor-contrast.ts";
+import { schemeOf, schemePalettes } from "./testing/scheme-palettes.ts";
 
 /** `kind:a:b` to what the pair is, per game. */
 const CLOSE_ON_PURPOSE: Record<string, Record<string, string>> = {

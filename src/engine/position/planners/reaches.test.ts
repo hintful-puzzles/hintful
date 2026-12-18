@@ -1,9 +1,7 @@
 /**
  * The planner `reaches`, on the `reaching` fixture: the hint it says, rung by
  * rung, on the boards the fixture deals, wandering into positions that cannot
- * be sorted as well. It was first held to the hand-written Ball Sort's hint
- * (the same pour, rung and words at every step) until that was flipped; the
- * pins are in `ballsort.cases.yaml`.
+ * be sorted as well. The pins are in `ballsort.cases.yaml`.
  */
 
 import { describe, expect, it } from "vitest";
@@ -102,9 +100,7 @@ describe("a planner that reaches, on `reaching`", () => {
     const p = game.decodeParams("5h4e2");
     const s = game.newState(p, deal(p, randomNew("reaches-count")).desc);
     const planner = reacher(reaching.planner, spaceOf(s), s.position, rulesOf(s));
-    // As many as the hand-written search reached on this board, before it was
-    // flipped: the planner takes boards that differ in the order of their
-    // tubes as one.
+    // The planner takes boards that differ in the order of their tubes as one.
     expect([planner.size, planner.live]).toMatchSnapshot();
   });
 

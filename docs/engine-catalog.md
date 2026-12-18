@@ -175,6 +175,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `stated.ts` — a step's words as its description states them |
 | – `callouts.ts` — the parts pointed out on a solved example |
 | – `hint-text.ts` — the sentences several games share |
+| – `hint-reference.ts` — whether a reference names its mark |
 | – `slide-planner.ts` — sliding-permutation search |
 | – `position-store.ts` — the positions a breadth-first search reached |
 | – `pencil-prefs.ts` — shared pencil `GamePref` declarations |
@@ -2329,6 +2330,13 @@ its description's. Nothing here decides which sentence fires. See
   the `Conclusions` the walk ends it with (`candidateConclusions`) and the
   `LatinVocab` a value is spoken in.
 - The list joiner `joinWith`.
+
+### `hint-reference.ts` — whether a reference names its mark
+
+Nothing to call from a game: the describe compiler asks `judge` of every
+reference a description states, and the hint-quality walk asks
+`referenceDefects` of every step it visits. See
+[`hints.md`](./hints.md) § "Keep the narration terse".
 
 ### `slide-planner.ts` — sliding-permutation search
 

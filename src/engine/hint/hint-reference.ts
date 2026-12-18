@@ -30,7 +30,8 @@
  * `name-every-reference-by-its-mark`), so a new verb in a reference is seen
  * only once it is added.
  *
- * Dev/test-only; the hint-quality walk runs it on every step it visits.
+ * The hint-quality walk runs it on every step it visits, and the describe
+ * compiler on every reference a description states.
  */
 
 import type { HintMarkLegend } from "../contract/game.ts";

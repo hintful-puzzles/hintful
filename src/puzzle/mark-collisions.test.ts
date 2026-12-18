@@ -44,7 +44,7 @@ import {
   frameMarks,
   type MarkCensus,
   markCollisions,
-} from "./mark-collisions.ts";
+} from "./testing/mark-collisions.ts";
 
 /**
  * A declaration names slots by what they mean: any slot of `among` drawn as

@@ -30,7 +30,7 @@ import type { Color } from "../../src/engine/contract/types.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import { darkModePalette } from "../../src/puzzle/main/dark-palette.ts";
-import { schemeOf } from "../../src/puzzle/scheme-palettes.ts";
+import { schemeOf } from "../../src/puzzle/testing/scheme-palettes.ts";
 import { colorToOKLCH, type OKLCH, oklchToColor } from "../../src/utils/color.ts";
 import "../../src/games/index.ts";
 

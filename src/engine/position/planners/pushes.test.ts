@@ -1,10 +1,7 @@
 /**
  * The planner `pushes`, on the `pushing` fixture: its own pushes held to the
  * compiled move on boards made here, the hint it says rung by rung, a push
- * marked as one mark of two squares, and the line Solve plays. It was first
- * held to the hand-written Sokoban's hint, step by step along walks of dealt
- * boards (`pieces-and-a-mover-games-from-their-descriptions` design § "Built
- * in 3.4").
+ * marked as one mark of two squares, and the line Solve plays.
  */
 
 import { describe, expect, it } from "vitest";

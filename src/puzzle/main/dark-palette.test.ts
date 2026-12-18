@@ -39,7 +39,7 @@ import {
   type OKLCH,
   oklchToColor,
 } from "../../utils/color.ts";
-import { schemeOf } from "../scheme-palettes.ts";
+import { schemeOf } from "../testing/scheme-palettes.ts";
 import { darkModePalette } from "./dark-palette.ts";
 
 /** The lightness a dark-mode board background sits at, per `utils/color.ts`. */

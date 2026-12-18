@@ -21,7 +21,7 @@ import { gatePresets, HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { opsOfKind, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 import * as magnets from "../generated/games/magnets/magnets.compiled.ts";
-import { schemeOf, schemePalettes } from "./scheme-palettes.ts";
+import { schemeOf, schemePalettes } from "./testing/scheme-palettes.ts";
 
 const relLum = (c: Color): number => {
   const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);

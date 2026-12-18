@@ -16,8 +16,8 @@ import * as draw from "../engine/render/draw.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { colorToOKLCH } from "../utils/color.ts";
 import { puzzleIds } from "./main/catalog.ts";
-import { sampleFrames } from "./neighbor-contrast.ts";
-import { schemePalettes } from "./scheme-palettes.ts";
+import { sampleFrames } from "./testing/neighbor-contrast.ts";
+import { schemePalettes } from "./testing/scheme-palettes.ts";
 
 type Points = ReadonlyArray<readonly [number, number]>;
 

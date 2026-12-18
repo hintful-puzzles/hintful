@@ -522,7 +522,7 @@ own, which ties the two but does not stand in for the words. Cut the rest:
 the next". Keep the premise and the reason, which no mark shows, and the rule
 the step teaches where the help does not already state it.
 
-`testing/hint-reference.ts` holds every step of the bound walk to it, reading
+`hint/hint-reference.ts` holds every step of the bound walk to it, reading
 each reference's own words; its header lists what a reference passes and
 fails as, and what it cannot see. So:
 

@@ -13,16 +13,19 @@
  * Dev/test-only; never imported by production code.
  */
 
-import { hasHint } from "../engine/contract/game.ts";
-import type { Color, Size } from "../engine/contract/types.ts";
-import { Midend } from "../engine/midend/midend.ts";
-import { getTsGame } from "../engine/midend/registry.ts";
+import { hasHint } from "../../engine/contract/game.ts";
+import type { Color, Size } from "../../engine/contract/types.ts";
+import { Midend } from "../../engine/midend/midend.ts";
+import { getTsGame } from "../../engine/midend/registry.ts";
 import {
   type NeighborKind,
   paintedNeighbors,
-} from "../engine/testing/painted-neighbors.ts";
-import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
-import { colorToOKLCH, isGrayChroma } from "../utils/color.ts";
+} from "../../engine/testing/painted-neighbors.ts";
+import {
+  type DrawOp,
+  RecordingDrawing,
+} from "../../engine/testing/recording-drawing.ts";
+import { colorToOKLCH, isGrayChroma } from "../../utils/color.ts";
 import { schemeOf, schemePalettes } from "./scheme-palettes.ts";
 
 /** The seed the frames are dealt from. Any fixed one; it names which roles

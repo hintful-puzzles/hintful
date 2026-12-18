@@ -1,10 +1,7 @@
 /**
  * The planner `gathers`, on the `tumbling` fixture: its own rolls held to the
  * compiled roll on positions of every menu board, the hint's walk told in
- * legs to the finish, and the plan Solve plays. It was first held to the
- * hand-written Cube's hint and Solve, step by step along walks of dealt boards
- * (`free-form-games-from-their-descriptions` design § "The planner `gathers`
- * (task 3.6)").
+ * legs to the finish, and the plan Solve plays.
  */
 
 import { describe, expect, it } from "vitest";
@@ -161,8 +158,7 @@ describe("the planner gathers", () => {
   });
 
   it("comes round to a goal that every roll onto would land a painted face on", () => {
-    // Pinned from the hand-written Cube's hint scan, which met it on 30 of
-    // 3,561 positions walked: rolled up, down, down, right, left and down.
+    // A rare position (30 of 3,561 walked): rolled up, down, down, right, left and down.
     let s = game.newState(game.decodeParams("c4x4"), "C264,4");
     for (const r of [2, 3, 3, 1, 0, 3]) s = game.executeMove(s, rollOf(s, r));
     const planned = hint.plan(s);

@@ -44,8 +44,8 @@ found four places where it is heavier than its job. All figures below are from
 
 **Production code importing test support.**
 - `src/describe/lint.ts`, which the description compiler runs, imports
-  `src/engine/testing/hint-reference.ts`.
-- `src/puzzle/mark-collisions.ts`, `neighbor-contrast.ts` and
+  `src/engine/hint/hint-reference.ts`.
+- `src/puzzle/testing/mark-collisions.ts`, `neighbor-contrast.ts` and
   `scheme-palettes.ts` import `src/engine/testing/` too.
 
 **Test docstrings that tell history** ("Twice that failed…", "first recorded
