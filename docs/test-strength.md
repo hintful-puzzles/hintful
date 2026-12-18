@@ -245,7 +245,7 @@ guard about tests that cannot fail has no business being one.
 passed tsc, biome, the test and the build; **git treats a file containing NUL
 as binary and stops diffing it**, so the change became unreviewable, and
 `git diff --stat` printing `Bin` was the only signal.
-`src/asset-integrity.test.ts` now forbids raw control characters in `src/`
+The `control-characters` source rule now forbids raw control characters in `src/`
 `.ts` files.
 
 **A check cannot contain a literal instance of what it forbids.** That one is

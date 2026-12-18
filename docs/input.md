@@ -230,8 +230,8 @@ digit is the same call (`digit === 1`).
 all eight directions at once**, and ask `digitOf` only when it answers `null`.
 A diagonal is then never read as a digit.
 
-[`decimal.test.ts`](../src/engine/game-id/decimal.test.ts) scans every operand of
-every game source and fails on a `48`, a `0x39`, a `- 48`, a numeric `case` or
+[`digit-restatements`](../scripts/checks/source-rules/digit-restatements.ts)
+scans every operand of every game source and fails on a `48`, a `0x39`, a `- 48`, a numeric `case` or
 a `c >= "0"`, whatever the value is called.
 
 ## One pointer, two buttons
@@ -1028,7 +1028,7 @@ key follows the values, so "rewrite the tenth entry" and "rewrite the tenth
 value" differ, and the first replaces Clear at nine.
 
 A quirk of the game's own gets a builder of the game's own. A quirk that is
-a fact about the digits lives in the engine, because `decimal.test.ts` forbids
+a fact about the digits lives in the engine, because the `digit-restatements` rule forbids
 a game source to restate the digit codes. Explicit labels are carried word for
 word.
 

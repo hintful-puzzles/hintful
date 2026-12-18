@@ -446,7 +446,7 @@ contract". Exemplar: the skeleton's
 - **Code names a tier by its description's name**: `<game>.TIER.normal`
   from the compiled module, or a `DIFF_NORMAL` constant defined from it,
   never an index written as a number (`engine-difficulty`, "Code names a
-  tier by its description's name"; `tier-constants.test.ts`). A tier the
+  tier by its description's name"; the `tier-constants` source rule). A tier the
   description lacks is then a type error. A value past the tiers, a solver's
   verdict, is written from `<game>.tiers.length`. At runtime the names come
   from `difficultyTiers(game)`, never from the constants or the technique
@@ -539,8 +539,8 @@ Read and write digits through the engine, whatever the grammar:
 
 Never write `c >= "0" && c <= "9"`, `c.charCodeAt(0) - 48`,
 `String.fromCharCode(48 + n)` or a private `isDigit`:
-[`decimal.test.ts`](../src/engine/game-id/decimal.test.ts) scans every game source
-for those shapes, and `emittable-keys.test.ts` fails a declaration of any
+[`digit-restatements`](../scripts/checks/source-rules/digit-restatements.ts)
+scans every game source for those shapes, and `fact-shadows` fails a declaration of any
 name the fact modules export.
 
 - **Convert at the codec, and keep numbers as numbers past it.** A desc, a

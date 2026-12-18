@@ -17,11 +17,9 @@
 #      GATE_BIOME_STAGED=1) or whole-tree (CI / manual `npm run gate`) — see the
 #      branch below. Guards that read `docs/` or `AGENTS.md` MUST live in this
 #      prefix rather than in vitest; see the documentation-only shortcut below
-#      for why, and `src/gate-scope.test.ts` for what enforces it. The prefix
-#      ends with the vitest files that only read source (step 1f), run as a
-#      pass of their own so that a failure there arrives in seconds. Every
-#      step of it goes through `step` (section 0b), which is what lets
-#      `npm run fast-checks` run the same list without stopping.
+#      for why, and `scripts/checks/source-rules/gate-scope.ts` for what
+#      enforces it. Every step of it goes through `step` (section 0b), which
+#      is what lets `npm run fast-checks` run the same list without stopping.
 #   2. Heavy checks — `vitest run` and `vite build`. They share no inputs or
 #      outputs, so on a machine with spare cores they run concurrently and the
 #      gate wall-clock is ~max(vitest, build) instead of their sum (~40s off the
@@ -369,7 +367,7 @@ step node scripts/feedback-probe.mjs --verify
 # spelling requirement); this scans every tracked file outside the record and
 # other people's words for any stem in it. It sits HERE, in the fast prefix and
 # ahead of the documentation-only shortcut below, because the shortcut skips
-# vitest — and `src/gate-scope.test.ts` forbids a test from reading `docs/` or
+# vitest — and `scripts/checks/source-rules/gate-scope.ts` forbids a test from reading `docs/` or
 # `openspec/` at all, which is exactly where a British spelling would otherwise
 # creep back in unchecked.
 step node scripts/checks/spelling.mjs
@@ -396,7 +394,7 @@ step node scripts/checks/engine-catalog.mjs
 # days. The decline named its own revisit condition and it fired.
 #
 # Here, with the two guards above, for the same three reasons: it reads `docs/`,
-# a rename is a documentation-only commit, and `src/gate-scope.test.ts` forbids
+# a rename is a documentation-only commit, and `scripts/checks/source-rules/gate-scope.ts` forbids
 # a vitest file from reading that root at all.
 step node scripts/checks/change-citations.mjs
 
@@ -455,7 +453,7 @@ step node scripts/checks/vacuous-assertions.mjs
 # its backlog stood at 376; `retire-the-dead-exports` cleared it, and the ledger
 # it could have used is empty, so the check is a gate rather than a diagnostic.
 #
-# Here rather than in vitest for the reason `src/gate-scope.test.ts` gives: it
+# Here rather than in vitest for the reason `scripts/checks/source-rules/gate-scope.ts` gives: it
 # shells out to `git ls-files` and parses the tree with the TypeScript compiler
 # API, which is build-side work, and it is two seconds against ten minutes of
 # vitest.
@@ -492,6 +490,14 @@ step node scripts/checks/absence-spelling.mjs
 # A regex over every tracked script, so here, where every commit and push runs
 # it, rather than in a vitest file the hooks' cost fit can leave to CI.
 step node scripts/checks/orphan-doc-comments.mjs
+
+# --- 1b-viii. The rules about our own source that no lint plugin states. ~3s. ---
+#
+# A rule a pattern over one file can state is a Biome plugin under `lint/`,
+# which `biome` above runs. The rest need a set across files, a resolved
+# import or a ledger, and are entries of one runner. Ahead of the
+# documentation-only shortcut, since some read the gate's own scripts.
+step node scripts/checks/source-rules.ts
 
 # --- 1c. The specs and every open change parse and validate. ~1s. ---
 #
@@ -558,7 +564,7 @@ fi
 # inherits it: beside GATE_GAME_SCOPE it narrows a sweep's cases to the games
 # the run is about (`src/engine/testing/game-scope.ts`). A sweep walks the same
 # boards here as in CI; more of the same is the slow tier's, in no default
-# suite. The backstop is asserted by `src/gate-scope.test.ts`, which fails if
+# suite. The backstop is asserted by `scripts/checks/source-rules/gate-scope.ts`, which fails if
 # CI ever sets this or a hook stops.
 #
 # `nice` (weak on macOS but free insurance) is applied to BOTH heavy branches,
@@ -594,9 +600,9 @@ fi
 # documentation-only commit still runs, and their quick guards run in CI's
 # workflow beside the gate, since they import `src/`, which a change can break
 # them through. No test or build of the gate's loads them.
-# `src/gate-scope.test.ts` asserts that, by scanning for any glob, file read or
-# import naming them, so the day a test starts reading
-# `docs/` this path stops being safe *and says so*. It takes the list from the
+# `scripts/checks/source-rules/gate-scope.ts` asserts that, by scanning for
+# any glob, file read or import naming them, so the day a test starts
+# reading `docs/` this path stops being safe *and says so*. It takes the list from the
 # pattern in `doc_only` above, so there is no second copy to fall behind. `help/` is
 # deliberately absent: it is both a `vite build` input and
 # `help-coverage.test.ts`'s subject. So are `README.md`, which
@@ -706,44 +712,35 @@ if [ "${GATE_PRECOMMIT:-}" = "1" ] && [ -z "${GATE_SINCE:-}" ]; then
   echo "  else; \`npm run gate\` runs everything here."
 fi
 
-# --- 1f. The source scans, ahead of everything that builds a board. ~6s. ---
+# --- 1f. The checks only a run that changes code needs. ---
 #
-# The cross-game guards that read source as text cost milliseconds, but as
-# ordinary vitest files they reported only after the whole run: on 2026-09-22 a
-# commit failed twice, each time about eight minutes in, on two such scans. So
-# `vitest.config.ts` splits the suite into two passes by `GATE_TEST_PASS`, and
-# the scans run here, before `vite build` is even started.
-#
-# Membership is derived, never listed: `scripts/checks/source-scans.ts` takes a
-# file that reads source through a `?raw` glob and whose imports reach no game,
-# so it cannot build a board. One list is the scan pass's include and the main
-# pass's exclude, and `--verify` asks vitest itself to confirm that every test
-# file is in exactly one pass. A file that fell out of both would otherwise pass
-# by never running, which is the failure this gate exists to refuse.
-#
-# The hook's plan applies to both passes unchanged, since a filter that names a
-# file outside a pass's include matches nothing there.
-#
-# `select-tests.ts --verify` sits here for the neighboring reason: the plan is
-# only as good as the walk under it, and a walk that went blind to a coupling
-# would report a narrow plan that looks like health. ~1s.
+# `select-tests.ts --verify` holds the walk under the hooks' plan to known
+# positives: a walk that went blind to a coupling would report a narrow plan
+# that looks like health. ~1s.
 #
 # `module-layering.ts` refuses an import that breaks the layers and a cycle of
 # runtime imports. It is a step because as a test it was too dear for a
 # commit's ceiling, and here because a documentation-only run, which has
 # stopped by now, changes no import. ~3s.
-step node scripts/checks/source-scans.ts --verify
 step node scripts/checks/select-tests.ts --verify
 step node scripts/checks/module-layering.ts
 # The prefix ends here, and a refusal anywhere in it stops the run. The
-# keep-going run goes on to the scan pass, which is its last step.
-[ "${GATE_KEEP_GOING:-}" = "1" ] || prefix_verdict
+# keep-going run, which sets none of the hooks' toggles, has now run every step
+# a documentation-only run would and these two.
+prefix_verdict
+# The keep-going run ends here: the tests and the build are what the commit is
+# for.
+if [ "${GATE_KEEP_GOING:-}" = "1" ]; then
+  echo ""
+  echo "✓ every fast check of the gate passes. The commit runs the tests and the build."
+  exit 0
+fi
 # CI's checks part ends with the build, which the shards do not run.
 if [ "$ci_part" = checks ]; then
   npx vite build
   exit 0
 fi
-# Every vitest pass below appends what each test file cost in CPU time to one
+# Every vitest run below appends what each test file cost in CPU time to one
 # log (`scripts/checks/test-cost.ts`), read once the suite has run.
 TEST_COST_RUN=$(mktemp)
 export TEST_COST_RUN
@@ -754,41 +751,22 @@ trap 'rm -f "$TEST_COST_RUN"' EXIT
 # only lists an orphaned entry in a summary nobody reads after a green run.
 run_tests() {
   if [ "$plan" = "ALL" ]; then
-    GATE_TEST_PASS=$1 $NICE_TESTS npx vitest run --passWithNoTests --update=none
+    $NICE_TESTS npx vitest run --passWithNoTests --update=none
     return
   fi
   tests_rc=0
   # shellcheck disable=SC2046,SC2086 # the lists are newline-separated paths, no globs.
   if [ -n "$whole" ]; then
-    GATE_TEST_PASS=$1 $NICE_TESTS npx vitest run --passWithNoTests \
+    $NICE_TESTS npx vitest run --passWithNoTests \
       --update=none $(printf '%s ' $whole) || tests_rc=$?
   fi
   # shellcheck disable=SC2046,SC2086
   if [ -n "$narrow" ]; then
-    GATE_TEST_PASS=$1 GATE_GAME_SCOPE=$scope $NICE_TESTS npx vitest run \
+    GATE_GAME_SCOPE=$scope $NICE_TESTS npx vitest run \
       --passWithNoTests --update=none $(printf '%s ' $narrow) || tests_rc=$?
   fi
   return $tests_rc
 }
-# The keep-going run's plan is `ALL`, since it sets none of the hooks' toggles,
-# and it ends here: the tests and the build are what the commit is for.
-if [ "${GATE_KEEP_GOING:-}" = "1" ]; then
-  step_as "GATE_TEST_PASS=scan npx vitest run --update=none" run_tests scan
-  prefix_verdict
-  echo ""
-  echo "✓ every fast check of the gate passes. The commit runs the tests and the build."
-  exit 0
-fi
-# A failed scan stops every run but a shard of CI's suite. A person waits for
-# the others; a shard that stopped would leave its main pass's failures to the
-# next push's run, so it goes on, and fails below.
-scan_rc=0
-run_tests scan || scan_rc=$?
-if [ "$scan_rc" -ne 0 ] && [ -z "$shard" ]; then
-  echo ""
-  echo "pre-commit gate failed in the source scans (the main vitest pass and vite build did not start)"
-  exit 1
-fi
 
 # --- 2. Heavy checks, concurrently. ---
 vitest_rc=0
@@ -806,7 +784,7 @@ if [ -n "$build" ]; then
   build_pid=$!
 fi
 
-run_tests main || vitest_rc=$?
+run_tests || vitest_rc=$?
 [ -z "$build" ] || wait "$build_pid" || build_rc=$?
 if [ "$build_rc" -ne 0 ]; then
   echo ""
@@ -814,9 +792,9 @@ if [ "$build_rc" -ne 0 ]; then
   cat "$build_log"
 fi
 
-if [ "$scan_rc" -ne 0 ] || [ "$vitest_rc" -ne 0 ] || [ "$build_rc" -ne 0 ]; then
+if [ "$vitest_rc" -ne 0 ] || [ "$build_rc" -ne 0 ]; then
   echo ""
-  echo "gate failed (source scans=$scan_rc vitest=$vitest_rc build=$build_rc)"
+  echo "gate failed (vitest=$vitest_rc build=$build_rc)"
   exit 1
 fi
 # Every file's CPU time against its budget, and the suite's where it all ran.

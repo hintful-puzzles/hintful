@@ -14,7 +14,7 @@
  *
  * Runs in the pre-commit gate's fast prefix, ahead of the documentation-only
  * shortcut, for the same reason the spelling guard does: the shortcut skips
- * vitest, and `src/gate-scope.test.ts` forbids a *test* from reading `docs/` or
+ * vitest, and `scripts/checks/source-rules/gate-scope.ts` forbids a *test* from reading `docs/` or
  * `AGENTS.md` at all — a test that did would make the shortcut unsafe. So this
  * is a node script, not a vitest file.
  *

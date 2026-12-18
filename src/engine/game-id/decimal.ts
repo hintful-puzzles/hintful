@@ -13,8 +13,8 @@
  * out-of-range value *means* (an error message, a sentinel, a clear). The
  * helpers say what a character is worth and never what is legal.
  *
- * `decimal.test.ts` guards the collection the way `emittable-keys.test.ts`
- * guards the button codes: no game source may spell a digit's character code
+ * The `digit-restatements` and `fact-shadows` source rules guard the
+ * collection: no game source may spell a digit's character code
  * as an operand, compare a character against a one-digit string, or declare a
  * private copy of anything exported here. Twelve files each declared their own
  * `isDigit` before this existed, and some forty loops read a digit run by hand

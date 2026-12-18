@@ -86,7 +86,7 @@ runs, and what a commit may leave to the push and to CI).
 | – One board of each kind, and the rest in the slow tier | you are writing a cross-game guard, not a game, and it could walk more of the same |
 | – A cross-game guard the hooks can narrow | you are writing a cross-game guard, not a game: its case titles and whole-sweep assertions |
 | – A sweep too long for one worker | a cross-game sweep alone would take more than half a CI shard's run |
-| – A guard that only reads source | you are writing a guard, not a game, and it scans source text |
+| – A rule about source shape | you want to refuse a way of writing our own code, or a guard would read source text |
 | – A script under `scripts/` | you add a script, or convert or delete one |
 | – One concept under several names | you suspect games name the same `Ui` or draw-state field differently |
 | Metrics and instruments | you start or end a refactoring change, read a jscpd, madge or biome figure, or choose a game by what it would share |
@@ -665,12 +665,9 @@ and their reasons.
   and the build do not start. `npm run fix` writes the fixes with one right
   answer (formatting, import order, a game spec's subject order) into the
   files the working tree changed, and names them.
-- **A failed source scan stops a run before its other tests, but not a shard
-  of CI's suite.** The shard runs them too and then fails, so read its whole
-  log: one run can name failures in both passes.
 - **Before a commit, `npm run fast-checks`** runs the same checks over
   everything the working tree changed, staged or not, after `npm run fix`,
-  and adds the source scans, in under a minute.
+  in under a minute, with no test.
 - **Each hook's run has a ceiling of CPU time** (`test-cost.ts`'s `BUDGET`).
   Before any test runs, the hook prices its plan from what the last runs
   recorded here and keeps the cheapest files that fit. A test file the commit
@@ -935,7 +932,7 @@ For the author of a new cross-game guard. The normative form is the
    so a renamed import counts, a same-named local does not, and a comment is
    never a node. It throws when no game uses the export at all, so a rename
    cannot empty the population without a sound. Regex reads only text whose
-   wording is the thing under test (§ "A guard that only reads source").
+   wording is the thing under test (§ "A rule about source shape").
 6. **Ask a question the system is actually asked.** Read the guard's inputs
    off what the game presents (its presets, its registered object, its `Ui`)
    and do not construct them: `validateParams` accepting a record is not
@@ -1126,7 +1123,7 @@ bound.
   the share that walks it (`hint-quality.test.ts`'s `MET_ON`).
 - **Run it wide as before**: `npx vitest run <file>` runs every share.
 
-### A guard that only reads source
+### A rule about source shape
 
 **A rule about the shape of our own source is a lint rule where a pattern over
 one file can state it**: a GritQL plugin in `lint/`, listed in `biome.json`
@@ -1140,17 +1137,19 @@ snippet misses. An excused site says why in
 its path or what an import resolves to, and Biome skips the gitignored
 `src/generated/`.
 
-What follows is for a test that scans source text. Keep its imports off the
-registry and the game modules, and the gate runs it in the pass ahead of the
-rest of the suite, so its failure arrives in seconds. Nobody enrolls a file:
-[`scripts/checks/source-scans.ts`](../scripts/checks/source-scans.ts) takes
-any test that reads source through a `?raw` `import.meta.glob` and whose
-import closure reaches nothing under `src/games/`. One import of
-`games/index.ts`, or of a helper that imports it such as
-`testing/hint-games.ts`, moves the file to the main pass without a word.
-`node scripts/checks/source-scans.ts` prints the current set. The spec is
-`build-pipeline`, "The gate runs the source-scan tests as a pass ahead of the
-rest of the suite".
+**A rule that needs more than one file is an entry in
+[`scripts/checks/source-rules.ts`](../scripts/checks/source-rules.ts)**: a
+set across files, a resolved import, a ledger of exceptions, a compiled
+module, a type. Its module under `source-rules/` returns what it read, what
+it found and what is wrong; the table states a floor under the first two.
+Where its shape could stop matching, the module puts planted cases through
+the same code on every run. It runs in the gate's fast prefix, so it
+imports no module of the engine that node cannot load by stripping types.
+
+**A test reads source only beside something it runs**: one whose population
+comes from the registry or a compiled module, or that judges by what it
+builds (`emittable-keys.test.ts` reads what each game's key panel can
+send). The rest of this section is for those.
 
 A game's own source, to such a guard, is its directory and each engine game
 family it imports (`testing/enrollment.ts`'s `gameSourceFiles`, which says

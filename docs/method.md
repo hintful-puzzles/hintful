@@ -108,7 +108,7 @@ stays right where the wording is the thing under test.
 
 A guard that reads our own TypeScript reads its syntax tree, bound through
 the imports, or imports the fact outright; it does not match its text
-([`testing.md`](./testing.md) § "A guard that only reads source").
+([`testing.md`](./testing.md) § "A rule about source shape").
 
 ## A count written in prose is a census nobody re-runs
 

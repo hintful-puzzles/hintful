@@ -78,7 +78,7 @@ goes to the runner.
 | `color-scheme-default` | cross-file | runner |
 | `guards/emittable-keys`, "no game privately restates" | cross-file | runner; the key tests need the registry and stay |
 | `asset-integrity`, URL references and control characters | cross-file | runner; icons and canonical URLs stay |
-| `gate-scope`, the skipped roots' readers | cross-file | runner if it can take the whole file, else stays |
+| `gate-scope` | cross-file | runner, the whole file |
 | `engine/color/palette-source`, the rest; `palette-departures` | type checker or color values | stays a test |
 | `engine/contract/hint-refusal` | reads compiled words through the engine | behavioral |
 | `guards/contract-surface`, `mistake-overlay-coverage`, `untiered-load`, `ladder-skip`, `ladder-continuity`, `stale-reads`, `play-out`, `variations`, `capability-fixtures`, `help-coverage` | the population comes from the registry or compiled modules | behavioral |
@@ -86,9 +86,8 @@ goes to the runner.
 | `help-command-links`, `project-identity`, `skeleton/registrable`, `engine/testing/syntax`, `vite-plugins/glob-cache` | runs the code, or reads data | behavioral |
 
 `guards/contract-surface`, `project-identity` (the Sentry assertions) and
-`mistake-overlay-coverage` still assert some syntax beside what they run. The
-spec delta's "A test SHALL NOT read source as text to assert its syntax" has to
-allow for that, or those parts move: settle it in 3.3.
+`mistake-overlay-coverage` still assert some syntax beside what they run. They
+stay tests: the delta bars a test that asserts syntax alone.
 
 ### The runner
 

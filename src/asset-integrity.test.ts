@@ -1,203 +1,36 @@
 /*
- * Static asset-integrity tests.
+ * Static asset-integrity tests: assets that a puzzle or a page needs, whose
+ * absence nothing else reports.
  *
- * Three failure modes these guard against, sharing one shape: each is invisible
- * to every other instrument in the gate, so it has to be asserted statically.
+ * 1. A puzzle present in the catalog without its corresponding generated icon
+ *    PNGs in src/assets/icons/. A component's fallback icon masks it.
+ * 2. A page template that renders no canonical URL.
  *
- * 1. `new URL(<path>, import.meta.url)` references whose path no longer
- *    resolves to a real file/directory after the source file moves. Vite
- *    and the browser fail this silently (the only signal is a runtime 404
- *    on the eventual fetch), and a component's fallback icon can mask even
- *    that. Caught here at test time instead.
- *
- * 2. A puzzle present in the catalog without its corresponding generated
- *    icon PNGs in src/assets/icons/. Same masking risk, same fix: assert
- *    statically.
- *
- * 3. A raw control character in a `.ts` file. A NUL makes git call the file
- *    binary and stop diffing it, so the change becomes unreviewable — and tsc,
- *    biome and vitest all pass it happily.
- *
- * Implementation note: uses Vite's `import.meta.glob` (typed via
- * src/vite-env.d.ts) so the test stays inside the browser-shaped type
- * world and the project's `tsconfig.json` `"types": []` posture is
- * preserved (no Node typings imported into source).
+ * NOT HERE: a check that every lazily-imported module resolves. It was written,
+ * and it worked, but the typechecker reports the same rename as `TS2307` from
+ * the first step of the gate: a literal `import("…")` specifier is statically
+ * analyzable, so the typechecker already owns it.
  */
-
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { nodesOf, parsed, shown } from "./engine/testing/syntax.ts";
 import { puzzleIds } from "./puzzle/main/catalog.ts";
 
-// Raw text of every .ts file under src/, eagerly loaded for scanning.
-const sourceModules = import.meta.glob<string>("./**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-// Every file under src/, used as a static existence oracle. The value
-// (URL string) is unused; only the keys matter.
-const allFiles = import.meta.glob("./**/*", {
-  query: "?url",
-  import: "default",
-  eager: true,
-});
-
-const knownPaths = new Set(Object.keys(allFiles));
-const knownDirs = new Set<string>(["./"]);
-for (const path of knownPaths) {
-  const segments = path.replace(/^\.\//, "").split("/");
-  for (let i = 1; i < segments.length; i++) {
-    knownDirs.add(`./${segments.slice(0, i).join("/")}/`);
-  }
-}
-
-function resolveAgainst(sourceFile: string, relPath: string): string {
-  const fakeBase = `https://x/${sourceFile.replace(/^\.\//, "")}`;
-  const resolved = new URL(relPath, fakeBase).pathname;
-  return `.${resolved}`;
-}
-
-interface UrlRef {
-  source: string;
-  line: number;
-  rawPath: string;
-  resolvedPath: string;
-  isDynamic: boolean;
-}
-
-/** Whether `e` is `import.meta.url`. */
-const isImportMetaUrl = (e: ts.Expression): boolean =>
-  ts.isPropertyAccessExpression(e) &&
-  e.name.text === "url" &&
-  ts.isMetaProperty(e.expression) &&
-  e.expression.keywordToken === ts.SyntaxKind.ImportKeyword;
-
-/** Each `new URL(path, import.meta.url)` in the file, read off its syntax
- * tree: a path written as a string or a template, whose static part is what
- * precedes its first substitution. */
-function findUrlRefs(file: string, contents: string): UrlRef[] {
-  const sf = parsed(`src/${file.slice(2)}`, contents);
-  const refs: UrlRef[] = [];
-  for (const n of nodesOf(sf)) {
-    if (
-      !ts.isNewExpression(n) ||
-      !ts.isIdentifier(n.expression) ||
-      n.expression.text !== "URL"
-    )
-      continue;
-    const [path, base] = n.arguments ?? [];
-    if (path === undefined || base === undefined || !isImportMetaUrl(base)) continue;
-    let rawPath: string;
-    let head: string;
-    if (ts.isStringLiteralLike(path)) head = rawPath = path.text;
-    else if (ts.isTemplateExpression(path)) {
-      head = path.head.text;
-      rawPath = path.getText().slice(1, -1);
-    } else {
-      // A path computed some other way cannot be checked here: say so.
-      head = rawPath = `<${shown(path)}>`;
-    }
-    const isDynamic = !ts.isStringLiteralLike(path);
-    const staticPrefix = head.replace(/\?[\s\S]*$/, "");
-    refs.push({
-      source: file,
-      line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1,
-      rawPath,
-      resolvedPath: resolveAgainst(file, staticPrefix),
-      isDynamic,
-    });
-  }
-  return refs;
-}
-
-describe("new URL(..., import.meta.url) references resolve", () => {
-  const refs = Object.entries(sourceModules)
-    .filter(
-      ([path]) =>
-        !path.endsWith(".test.ts") &&
-        !path.includes("/__fixtures__/") &&
-        !path.startsWith("./assets/"),
-    )
-    .flatMap(([path, contents]) => findUrlRefs(path, contents));
-
-  it("finds references to scan (sanity)", () => {
-    // Keeps the sweep below from passing vacuously if the regex or the
-    // module glob breaks. catalog-card.ts's per-puzzle icons are the only
-    // such reference in the app today, hence the bound of 1.
-    expect(refs.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it.each(refs)(
-    "$source:$line — $rawPath",
-    ({ isDynamic, resolvedPath, source, line, rawPath }) => {
-      if (isDynamic) {
-        expect(
-          knownDirs.has(resolvedPath),
-          `${source}:${line}: directory does not exist for ${rawPath} → ${resolvedPath}`,
-        ).toBe(true);
-      } else {
-        expect(
-          knownPaths.has(resolvedPath),
-          `${source}:${line}: file does not exist for ${rawPath} → ${resolvedPath}`,
-        ).toBe(true);
-      }
-    },
-  );
-});
-
-describe("no source file contains a control character git would call binary", () => {
-  // Found the hard way while writing a test that fed `decodeSave` some
-  // deliberate garbage: a literal NUL landed inside a string in the source.
-  // **Every existing instrument passed it** — tsc compiled it, biome formatted
-  // it, the test itself went green — and the only signal was `git diff --stat`
-  // reporting `Bin 6264 -> 9595 bytes`, because git treats a file containing NUL
-  // as binary and stops showing its diff. A file whose changes cannot be
-  // reviewed is a much bigger problem than the byte that caused it.
-  //
-  // NUL is the one git actually keys on; the other C0 controls are here because
-  // they are equally invisible in an editor and equally never intended. TAB (09),
-  // LF (0a) and CR (0d) are excluded — biome owns whitespace.
-  //
-  // Written as a codepoint scan rather than a character class, because **a check
-  // cannot contain a literal instance of what it forbids**: the regex form fails
-  // its own file unless escaped, and biome's `noControlCharactersInRegex` then
-  // objects to the escapes. Comparing numbers sidesteps both, with no
-  // suppression to explain away later.
-  const isForbidden = (c: number) =>
-    c <= 0x08 || c === 0x0b || c === 0x0c || (c >= 0x0e && c <= 0x1f);
-
-  it("finds source to scan (sanity)", () => {
-    expect(Object.keys(sourceModules).length).toBeGreaterThan(100);
-  });
-
-  // One sweep rather than an `it.each` per file: there are ~680 of them, and a
-  // per-file case would treble the suite's test count to say "no" 680 times.
-  it("scans every .ts file under src/", () => {
-    const offenders: string[] = [];
-    for (const [path, text] of Object.entries(sourceModules)) {
-      for (let i = 0; i < text.length; i++) {
-        const c = text.charCodeAt(i);
-        if (!isForbidden(c)) continue;
-        offenders.push(
-          `src/${path.slice(2)}: U+${c.toString(16).padStart(4, "0")} at offset ${i}`,
-        );
-        break;
-      }
-    }
-    expect(
-      offenders,
-      `${offenders.join("\n")}\nWrite it as an escape (\\x00) or a byte array instead.`,
-    ).toEqual([]);
-  });
-});
+// A static existence oracle. The value (URL string) is unused; only the keys
+// matter.
+const icons = new Set(
+  Object.keys(
+    import.meta.glob("./assets/icons/*.png", {
+      query: "?url",
+      import: "default",
+      eager: true,
+    }),
+  ),
+);
 
 describe("every cataloged puzzle has its committed icons", () => {
   it.each(puzzleIds)("%s", (puzzleId) => {
     for (const suffix of ["64d8", "128d8"] as const) {
       const path = `./assets/icons/${puzzleId}-${suffix}.png`;
-      expect(knownPaths.has(path), `missing icon: src/${path.slice(2)}`).toBe(true);
+      expect(icons.has(path), `missing icon: src/${path.slice(2)}`).toBe(true);
     }
   });
 });
@@ -221,21 +54,6 @@ describe("every cataloged puzzle has its committed icons", () => {
  * template is a `.hbs` containing `<head`, which is what makes it a page. A
  * roster would be the thing a new template gets forgotten from.
  */
-/*
- * NOT HERE: a check that every lazily-imported module resolves.
- *
- * It was written, and it worked — renaming the About dialog made it fail with a
- * clear message. Then the instrument was checked against something outside
- * itself, and the typechecker reports the same rename as `TS2307` from the *first* step
- * of the gate, well before vitest runs. A literal `import("…")` specifier is
- * statically analyzable, so the typechecker already owns it.
- *
- * Removed rather than kept as belt-and-braces: a second guard over ground the
- * first already covers is a maintenance cost that reads as coverage, and the
- * next person to touch it has to re-derive that it was never load-bearing.
- * Recorded here so it does not get rebuilt.
- */
-
 const pageTemplates = import.meta.glob<string>(
   ["../templates/*.hbs", "../help/*.hbs"],
   { query: "?raw", import: "default", eager: true },

@@ -5,7 +5,7 @@
  * spelling"). Runs in the pre-commit gate's fast prefix (`scripts/gate.sh`),
  * before the documentation-only shortcut, so a `docs/` or `openspec/` commit
  * is checked too — which is why this is a node script and not a vitest file:
- * `src/gate-scope.test.ts` forbids any *test* from reading those roots,
+ * `scripts/checks/source-rules/gate-scope.ts` forbids any *test* from reading those roots,
  * because a test that did would make the shortcut unsafe.
  *
  * What it does, in order:

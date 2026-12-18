@@ -13,7 +13,7 @@
  * a parse cannot fail with a sentence a game typed; a game with a reason
  * that is genuinely about its own rules (Mines' first click, a Keen block whose
  * operation needs two cells) says so through {@link puzzleDescError}, and
- * `desc-error.test.ts` fails when two games pass it the same sentence, since
+ * the `desc-sentences` source rule fails when two games pass it the same sentence, since
  * then it is not about either puzzle.
  */
 

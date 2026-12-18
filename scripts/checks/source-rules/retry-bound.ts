@@ -29,31 +29,19 @@
  * The synthetic cases below are the known positives.
  */
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { isTest, type Reading, read, srcFiles } from "./tree.ts";
 
 const RETRY_LIMIT = "engine/contract/retry-limit.ts";
 const RANDOM = "engine/random/index.ts";
 
 function sources(): Record<string, string> {
-  const raw = {
-    ...import.meta.glob<string>("../games/**/*.ts", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
-    ...import.meta.glob<string>("../engine/**/*.ts", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
-  };
-  const out: Record<string, string> = {};
-  for (const [key, text] of Object.entries(raw)) {
-    const path = key.startsWith("../") ? key.slice(3) : `engine/${key.slice(2)}`;
-    if (path.endsWith(".test.ts") || path.startsWith("engine/testing/")) continue;
-    out[path] = text;
-  }
-  return out;
+  const files = srcFiles().filter(
+    (f) =>
+      /^src\/(games|engine)\//.test(f) &&
+      !f.startsWith("src/engine/testing/") &&
+      !isTest(f),
+  );
+  return Object.fromEntries(files.map((f) => [f.slice("src/".length), read(f)]));
 }
 
 /**
@@ -235,7 +223,10 @@ function nameOf(fn: ts.Node): string | null {
   return null;
 }
 
-function scan(files: Record<string, string>): Scan {
+type Facts = ReadonlyMap<string, FileFacts>;
+
+/** Each file's imports and named functions. */
+function readFacts(files: Record<string, string>): Facts {
   const facts = new Map<string, FileFacts>();
   for (const [path, text] of Object.entries(files)) {
     const sf = ts.createSourceFile(path, text, ts.ScriptTarget.ESNext, true);
@@ -258,30 +249,47 @@ function scan(files: Record<string, string>): Scan {
     visit(sf);
     facts.set(path, { sf, imports, functions, rngNames: new Set(), guards: [] });
   }
+  return facts;
+}
 
-  /** Whether `name`, read in `path`, is the export `wanted` of `file`. */
-  const refersTo = (path: string, name: string, file: string, wanted: string) =>
-    path === file
-      ? name === wanted
-      : facts.get(path)?.imports.get(name) === `${file}#${wanted}`;
+/** Whether `name`, read in `path`, is the export `wanted` of `file`. */
+const refersTo = (
+  facts: Facts,
+  path: string,
+  name: string,
+  file: string,
+  wanted: string,
+): boolean =>
+  path === file
+    ? name === wanted
+    : facts.get(path)?.imports.get(name) === `${file}#${wanted}`;
 
-  // The functions declared to return a `RandomState`, as `file#name`.
-  const mentionsRngType = (path: string, type?: ts.TypeNode): boolean => {
-    let hit = false;
-    const visit = (n: ts.Node): void => {
-      if (ts.isIdentifier(n) && refersTo(path, n.text, RANDOM, "RandomState"))
-        hit = true;
-      else ts.forEachChild(n, visit);
-    };
-    if (type) visit(type);
-    return hit;
+/** Whether `type`, written in `path`, names `RandomState`. */
+function mentionsRngType(facts: Facts, path: string, type?: ts.TypeNode): boolean {
+  let hit = false;
+  const visit = (n: ts.Node): void => {
+    if (ts.isIdentifier(n) && refersTo(facts, path, n.text, RANDOM, "RandomState"))
+      hit = true;
+    else ts.forEachChild(n, visit);
   };
+  if (type) visit(type);
+  return hit;
+}
+
+/** The functions declared to return a `RandomState`, as `file#name`. */
+function makersIn(facts: Facts): ReadonlySet<string> {
   const makers = new Set<string>();
   for (const [path, f] of facts) {
     for (const [name, fn] of f.functions) {
-      if (mentionsRngType(path, fn.type)) makers.add(`${path}#${name}`);
+      if (mentionsRngType(facts, path, fn.type)) makers.add(`${path}#${name}`);
     }
   }
+  return makers;
+}
+
+/** Fill in each file's RNG names and its `retryLimit` guards. */
+function markNames(facts: Facts): void {
+  const makers = makersIn(facts);
   const calls = (
     path: string,
     init: ts.Expression | null,
@@ -304,7 +312,7 @@ function scan(files: Record<string, string>): Scan {
       ) {
         const init = ts.isPropertySignature(n) ? null : (n.initializer ?? null);
         if (
-          mentionsRngType(path, n.type) ||
+          mentionsRngType(facts, path, n.type) ||
           calls(path, init, (id) => makers.has(id))
         ) {
           f.rngNames.add(n.name.text);
@@ -320,18 +328,22 @@ function scan(files: Record<string, string>): Scan {
     };
     visit(f.sf);
   }
+}
 
-  /** Whether `n` is read off something other than `this` and not called: a
-   * field, and no function of this file however it is spelled
-   * (`this.game.deal?.held` is not the class's `deal`). */
-  const memberOfOther = (n: ts.Identifier): boolean =>
-    ts.isPropertyAccessExpression(n.parent) &&
-    n.parent.name === n &&
-    n.parent.expression.kind !== ts.SyntaxKind.ThisKeyword &&
-    !(ts.isCallExpression(n.parent.parent) && n.parent.parent.expression === n.parent);
+/** Whether `n` is read off something other than `this` and not called: a
+ * field, and no function of this file however it is spelled
+ * (`this.game.deal?.held` is not the class's `deal`). */
+const memberOfOther = (n: ts.Identifier): boolean =>
+  ts.isPropertyAccessExpression(n.parent) &&
+  n.parent.name === n &&
+  n.parent.expression.kind !== ts.SyntaxKind.ThisKeyword &&
+  !(ts.isCallExpression(n.parent.parent) && n.parent.parent.expression === n.parent);
 
-  // The functions that draw, to a fixpoint: one that names an RNG, or names a
-  // function that draws.
+type Draws = (path: string, root: ts.Node) => boolean;
+
+/** Whether a node draws. The functions that do are found to a fixpoint: one
+ * that names an RNG, or names a function that draws. */
+function drawsIn(facts: Facts): Draws {
   const drawing = new Set<string>();
   const draws = (path: string, root: ts.Node): boolean => {
     const f = facts.get(path);
@@ -363,42 +375,54 @@ function scan(files: Record<string, string>): Scan {
     }
   }
 
+  return draws;
+}
+
+const enclosingFunction = (n: ts.Node): ts.Node => {
+  let p: ts.Node = n.parent;
+  while (!ts.isFunctionLike(p) && !ts.isSourceFile(p)) p = p.parent;
+  return p;
+};
+
+const encloses = (outer: ts.Node, inner: ts.Node): boolean => {
+  for (let p: ts.Node = inner; p; p = p.parent) if (p === outer) return true;
+  return false;
+};
+
+/** Whether `loop`'s own body calls a guard that is in scope for it. */
+function isGuarded(f: FileFacts, loop: OpenLoop): boolean {
+  const inScope = new Set(
+    f.guards
+      .filter((g) => encloses(enclosingFunction(g), loop))
+      .map((g) => g.name.getText(f.sf)),
+  );
+  let hit = false;
+  const visit = (n: ts.Node): void => {
+    if (hit || isAnyLoop(n) || ts.isFunctionLike(n)) return;
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
+      if (inScope.has(n.expression.text)) hit = true;
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(loop.statement);
+  return hit;
+}
+
+const ownerName = (n: ts.Node): string => {
+  for (let p: ts.Node = n.parent; p; p = p.parent) {
+    const name = nameOf(p);
+    if (name !== null) return name;
+  }
+  return "(top level)";
+};
+
+function scan(files: Record<string, string>): Scan {
+  const facts = readFacts(files);
+  markNames(facts);
+  const draws = drawsIn(facts);
   const loops: Loop[] = [];
   const giveUps: GiveUp[] = [];
   for (const [path, f] of facts) {
-    const enclosingFunction = (n: ts.Node): ts.Node => {
-      let p: ts.Node = n.parent;
-      while (!ts.isFunctionLike(p) && !ts.isSourceFile(p)) p = p.parent;
-      return p;
-    };
-    const encloses = (outer: ts.Node, inner: ts.Node): boolean => {
-      for (let p: ts.Node = inner; p; p = p.parent) if (p === outer) return true;
-      return false;
-    };
-    const guarded = (loop: OpenLoop): boolean => {
-      const inScope = new Set(
-        f.guards
-          .filter((g) => encloses(enclosingFunction(g), loop))
-          .map((g) => g.name.getText(f.sf)),
-      );
-      let hit = false;
-      const visit = (n: ts.Node): void => {
-        if (hit || isAnyLoop(n) || ts.isFunctionLike(n)) return;
-        if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
-          if (inScope.has(n.expression.text)) hit = true;
-        }
-        ts.forEachChild(n, visit);
-      };
-      visit(loop.statement);
-      return hit;
-    };
-    const ownerName = (n: ts.Node): string => {
-      for (let p: ts.Node = n.parent; p; p = p.parent) {
-        const name = nameOf(p);
-        if (name !== null) return name;
-      }
-      return "(top level)";
-    };
     const visit = (n: ts.Node): void => {
       if (isAnyLoop(n) && draws(path, n)) {
         const line = f.sf.getLineAndCharacterOfPosition(n.getStart(f.sf)).line + 1;
@@ -407,14 +431,14 @@ function scan(files: Record<string, string>): Scan {
           loops.push({
             owner: `${path} › ${ownerName(n)}`,
             where,
-            guarded: guarded(n),
+            guarded: isGuarded(f, n),
           });
         }
         const thrown = thrownAfter(n);
         if (thrown !== null) {
           giveUps.push({
             where,
-            answered: refersTo(path, thrown, RETRY_LIMIT, "RetryLimitExceeded"),
+            answered: refersTo(facts, path, thrown, RETRY_LIMIT, "RetryLimitExceeded"),
           });
         }
       }
@@ -447,48 +471,16 @@ function disagreements(
   return out.sort();
 }
 
-describe("an open loop that draws randomness", () => {
-  const { loops, giveUps } = scan(sources());
-
-  // The midend answers a `RetryLimitExceeded` with a sentence and the board
-  // in play; any other error from a generator is a fault and propagates, which
-  // for a bound that merely ran out leaves the player with a deal that never
-  // ends.
-  it("throws RetryLimitExceeded where a throw follows a loop that draws", () => {
-    expect(
-      giveUps.filter((g) => !g.answered).map((g) => g.where),
-      "a bound that runs out throws RetryLimitExceeded, for the midend to answer",
-    ).toEqual([]);
-    // Few are left: a loop that counts for itself does not read the deal's
-    // deadline, so a deal-again loop takes the guard. The synthetic cases
-    // below are what show the scan still sees the shape.
-    expect(giveUps.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("calls a retryLimit guard, or the ledger says what bounds it", () => {
-    expect(
-      disagreements(loops, BOUNDED_OTHERWISE),
-      "guard the loop with retryLimit, or state its bound in BOUNDED_OTHERWISE",
-    ).toEqual([]);
-  });
-
-  it("is a population the scan can see", () => {
-    // An instrument gone blind sees none of either kind. Not counts of the
-    // tree: a game moved onto its description takes its loops with it.
-    expect(loops.filter((l) => l.guarded).length).toBeGreaterThan(0);
-    expect(loops.filter((l) => !l.guarded).length).toBeGreaterThan(0);
-  });
-
-  it("gives every ledger entry a reason", () => {
-    const empty = Object.entries(BOUNDED_OTHERWISE).flatMap(([owner, reasons]) =>
-      reasons.some((r) => r.trim() === "") ? [owner] : [],
-    );
-    expect(empty).toEqual([]);
-  });
-});
-
-describe("the scan, on loops written to be found", () => {
-  const engine = {
+/** A tree the scan is proved on: the two engine modules it binds to, and a
+ * game whose `deal.ts` is `body`. */
+function plantedGame(body: string): Record<string, string> {
+  // Assembled, so that no import statement stands in this file's own text for
+  // a scan of real imports to read.
+  const importing = (names: string, from: string) =>
+    `import { ${names} } ${"from"} "${from}";`;
+  const random = "../../engine/random/index.ts";
+  const retry = "../../engine/contract/retry-limit.ts";
+  return {
     [RETRY_LIMIT]:
       "export function retryLimit(label: string): () => void { return () => {}; }",
     [RANDOM]: [
@@ -496,158 +488,155 @@ describe("the scan, on loops written to be found", () => {
       "export function randomNew(seed: string): RandomState { return { pos: 0 }; }",
       "export function randomUpto(state: RandomState, limit: number): number { return 0; }",
     ].join("\n"),
-  };
-  // Assembled, so that no import statement stands in this file's own text for
-  // a scan of real imports to read.
-  const importing = (names: string, from: string) =>
-    `import { ${names} } ${"from"} "${from}";`;
-  const game = (body: string) => ({
-    ...engine,
     "games/x/deal.ts": [
-      importing("retryLimit as limit", "../../engine/contract/retry-limit.ts"),
-      importing(
-        "type RandomState, randomNew, randomUpto",
-        "../../engine/random/index.ts",
-      ),
+      importing("retryLimit as limit", retry),
+      importing("RetryLimitExceeded as Spent", retry),
+      importing("type RandomState, randomNew, randomUpto", random),
       importing("fill", "./fill.ts"),
       "declare function solved(): boolean;",
       body,
     ].join("\n"),
     "games/x/fill.ts": [
-      importing("randomUpto, type RandomState", "../../engine/random/index.ts"),
+      importing("randomUpto, type RandomState", random),
       "const held: { rs: RandomState } = { rs: { pos: 0 } };",
       "export function fill(): boolean { return randomUpto(held.rs, 2) === 0; }",
     ].join("\n"),
-  });
-  const found = (body: string) =>
-    scan(game(body)).loops.map(
-      (l) => `${l.owner.split(" › ")[1]}:${l.guarded ? "guarded" : "bare"}`,
+  };
+}
+
+/** Each planted `deal.ts`, with the open drawing loops it holds. */
+const PLANTED_LOOPS: readonly (readonly [string, string])[] = [
+  // A bare retry in each open shape.
+  [
+    "function a(rng: RandomState) { for (;;) { if (randomUpto(rng, 2)) break; } }",
+    "a:bare",
+  ],
+  [
+    "function a(rng: RandomState) { while (true) { if (randomUpto(rng, 2)) break; } }",
+    "a:bare",
+  ],
+  ["function a(rng: RandomState) { do {} while (randomUpto(rng, 2)); }", "a:bare"],
+  ["function a(rng: RandomState) { while (!solved()) randomUpto(rng, 2); }", "a:bare"],
+  [
+    "function a(rng: RandomState) { for (let i = 0; ; i++) { if (randomUpto(rng, 2)) break; } }",
+    "a:bare",
+  ],
+  [
+    "function a(rng: RandomState) { for (let i = 0; i < 9; ) { i += randomUpto(rng, 2); } }",
+    "a:bare",
+  ],
+  // A draw behind a local variable, a local function and an import.
+  [
+    'function a() { const r = randomNew("s"); for (;;) { if (randomUpto(r, 2)) break; } }',
+    "a:bare",
+  ],
+  [
+    "function pick(rng: RandomState) { return randomUpto(rng, 2); }\nconst b = (rng: RandomState) => { while (!pick(rng)) {} };",
+    "b:bare",
+  ],
+  ["function a() { while (!fill()) {} }", "a:bare"],
+  // A guard called once per pass, under an import alias.
+  [
+    'function a(rng: RandomState) { const attempt = limit("a"); for (;;) { attempt(); if (randomUpto(rng, 2)) break; } }',
+    "a:guarded",
+  ],
+  [
+    'function a(rng: RandomState) { const attempt = limit("a"); while (!randomUpto(rng, 2)) attempt(); }',
+    "a:guarded",
+  ],
+  // A guard that is not this loop's: never called; called by the loop inside,
+  // which is the one it bounds; another function's; a call that only looks
+  // like one.
+  [
+    'function a(rng: RandomState) { const attempt = limit("a"); for (;;) { if (randomUpto(rng, 2)) break; } }',
+    "a:bare",
+  ],
+  [
+    'function a(rng: RandomState) { const attempt = limit("a"); for (;;) { for (;;) { attempt(); if (randomUpto(rng, 2)) break; } if (solved()) break; } }',
+    "a:bare,a:guarded",
+  ],
+  [
+    'function g() { const attempt = limit("g"); attempt(); }\nfunction a(rng: RandomState) { const attempt = () => {}; for (;;) { attempt(); if (randomUpto(rng, 2)) break; } }',
+    "a:bare",
+  ],
+  [
+    "declare function retryLimit(l: string): () => void;\nfunction a(rng: RandomState) { const attempt = retryLimit('a'); for (;;) { attempt(); if (randomUpto(rng, 2)) break; } }",
+    "a:bare",
+  ],
+  // A loop that counts, and one that draws nothing.
+  [
+    "function a(rng: RandomState) { for (let i = 0; i < 9; i++) randomUpto(rng, 2); for (const x of [1]) randomUpto(rng, x); }",
+    "",
+  ],
+  ["function a() { for (;;) { if (solved()) break; } }", ""],
+];
+
+/** Each planted `deal.ts`, with whether each throw after a loop is answered. A
+ * throw after a loop that draws nothing is not a retry running out. */
+const PLANTED_GIVE_UPS: readonly (readonly [string, string])[] = [
+  [
+    'function a(rng: RandomState) { for (let i = 0; i < 9; i++) { if (randomUpto(rng, 2)) return; } throw new Error("a"); }',
+    "false",
+  ],
+  [
+    'function a(rng: RandomState) { for (let i = 0; i < 9; i++) { if (randomUpto(rng, 2)) return; } throw new Spent("a"); }',
+    "true",
+  ],
+  ['function a() { for (let i = 0; i < 9; i++) {} throw new Error("a"); }', ""],
+];
+
+/** The scan and the ledger's comparison, on trees written to be found. */
+function proveScan(): string[] {
+  const problems: string[] = [];
+  const same = (body: string, got: string, want: string): void => {
+    if (got !== want)
+      problems.push(`planted loop read as "${got}", not "${want}": ${body}`);
+  };
+  const shape = (l: Loop) =>
+    `${l.owner.split(" › ")[1]}:${l.guarded ? "guarded" : "bare"}`;
+  for (const [body, want] of PLANTED_LOOPS)
+    same(body, scan(plantedGame(body)).loops.map(shape).join(), want);
+  for (const [body, want] of PLANTED_GIVE_UPS)
+    same(
+      body,
+      scan(plantedGame(body))
+        .giveUps.map((g) => g.answered)
+        .join(),
+      want,
     );
+  const [bare] = PLANTED_LOOPS[0] as readonly [string, string];
+  const { loops } = scan(plantedGame(bare));
+  const owner = "games/x/deal.ts › a";
+  const ledgers: readonly Record<string, readonly string[]>[] = [
+    { [owner]: ["counts down"] },
+    {},
+    { [owner]: ["counts down", "twice"] },
+    { [owner]: ["counts down"], "games/x/gone.ts › b": ["was here"] },
+  ];
+  const counts = ledgers.map((l) => disagreements(loops, l).length).join();
+  same("the ledger's comparison", counts, "0,1,1,1");
+  return problems;
+}
 
-  it("finds a bare retry in each open shape", () => {
-    expect(
-      found(
-        "function a(rng: RandomState) { for (;;) { if (randomUpto(rng, 2)) break; } }",
-      ),
-    ).toEqual(["a:bare"]);
-    expect(
-      found(
-        "function a(rng: RandomState) { while (true) { if (randomUpto(rng, 2)) break; } }",
-      ),
-    ).toEqual(["a:bare"]);
-    expect(
-      found("function a(rng: RandomState) { do {} while (randomUpto(rng, 2)); }"),
-    ).toEqual(["a:bare"]);
-    expect(
-      found("function a(rng: RandomState) { while (!solved()) randomUpto(rng, 2); }"),
-    ).toEqual(["a:bare"]);
-    expect(
-      found(
-        "function a(rng: RandomState) { for (let i = 0; ; i++) { if (randomUpto(rng, 2)) break; } }",
-      ),
-    ).toEqual(["a:bare"]);
-    expect(
-      found(
-        "function a(rng: RandomState) { for (let i = 0; i < 9; ) { i += randomUpto(rng, 2); } }",
-      ),
-    ).toEqual(["a:bare"]);
-  });
-
-  it("finds a draw behind a local variable, a local function and an import", () => {
-    expect(
-      found(
-        'function a() { const r = randomNew("s"); for (;;) { if (randomUpto(r, 2)) break; } }',
-      ),
-    ).toEqual(["a:bare"]);
-    expect(
-      found(
-        "function pick(rng: RandomState) { return randomUpto(rng, 2); }\nconst b = (rng: RandomState) => { while (!pick(rng)) {} };",
-      ),
-    ).toEqual(["b:bare"]);
-    expect(found("function a() { while (!fill()) {} }")).toEqual(["a:bare"]);
-  });
-
-  it("accepts a guard called once per pass, under an import alias", () => {
-    expect(
-      found(
-        'function a(rng: RandomState) { const attempt = limit("a"); for (;;) { attempt(); if (randomUpto(rng, 2)) break; } }',
-      ),
-    ).toEqual(["a:guarded"]);
-    expect(
-      found(
-        'function a(rng: RandomState) { const attempt = limit("a"); while (!randomUpto(rng, 2)) attempt(); }',
-      ),
-    ).toEqual(["a:guarded"]);
-  });
-
-  it("refuses a guard that is not this loop's", () => {
-    // Created and never called.
-    expect(
-      found(
-        'function a(rng: RandomState) { const attempt = limit("a"); for (;;) { if (randomUpto(rng, 2)) break; } }',
-      ),
-    ).toEqual(["a:bare"]);
-    // Called by the loop inside, which is the one it bounds.
-    expect(
-      found(
-        'function a(rng: RandomState) { const attempt = limit("a"); for (;;) { for (;;) { attempt(); if (randomUpto(rng, 2)) break; } if (solved()) break; } }',
-      ),
-    ).toEqual(["a:bare", "a:guarded"]);
-    // Another function's guard of the same name.
-    expect(
-      found(
-        'function g() { const attempt = limit("g"); attempt(); }\nfunction a(rng: RandomState) { const attempt = () => {}; for (;;) { attempt(); if (randomUpto(rng, 2)) break; } }',
-      ),
-    ).toEqual(["a:bare"]);
-    // A call that only looks like one.
-    expect(
-      found(
-        "declare function retryLimit(l: string): () => void;\nfunction a(rng: RandomState) { const attempt = retryLimit('a'); for (;;) { attempt(); if (randomUpto(rng, 2)) break; } }",
-      ),
-    ).toEqual(["a:bare"]);
-  });
-
-  it("leaves alone a loop that counts, and one that draws nothing", () => {
-    expect(
-      found(
-        "function a(rng: RandomState) { for (let i = 0; i < 9; i++) randomUpto(rng, 2); for (const x of [1]) randomUpto(rng, x); }",
-      ),
-    ).toEqual([]);
-    expect(found("function a() { for (;;) { if (solved()) break; } }")).toEqual([]);
-  });
-
-  it("finds a throw after a counted loop that draws, and reads its class", () => {
-    const answered = (thrown: string) =>
-      scan(
-        game(
-          `${importing("RetryLimitExceeded as Spent", "../../engine/contract/retry-limit.ts")}\nfunction a(rng: RandomState) { for (let i = 0; i < 9; i++) { if (randomUpto(rng, 2)) return; } throw new ${thrown}("a"); }`,
-        ),
-      ).giveUps.map((g) => g.answered);
-    expect(answered("Error")).toEqual([false]);
-    expect(answered("Spent")).toEqual([true]);
-    // A throw after a loop that draws nothing is not a retry running out.
-    expect(
-      scan(
-        game('function a() { for (let i = 0; i < 9; i++) {} throw new Error("a"); }'),
-      ).giveUps,
-    ).toEqual([]);
-  });
-
-  it("reports a ledger that says too much, and one that says too little", () => {
-    const { loops } = scan(
-      game(
-        "function a(rng: RandomState) { for (;;) { if (randomUpto(rng, 2)) break; } }",
-      ),
-    );
-    const owner = "games/x/deal.ts › a";
-    expect(disagreements(loops, { [owner]: ["counts down"] })).toEqual([]);
-    expect(disagreements(loops, {})).toHaveLength(1);
-    expect(disagreements(loops, { [owner]: ["counts down", "twice"] })).toHaveLength(1);
-    expect(
-      disagreements(loops, {
-        [owner]: ["counts down"],
-        "games/x/gone.ts › b": ["was here"],
-      }),
-    ).toHaveLength(1);
-  });
-});
+export function retryBound(): Reading {
+  const files = sources();
+  const { loops, giveUps } = scan(files);
+  const problems = proveScan();
+  // The midend answers a `RetryLimitExceeded` with a sentence and the board in
+  // play; any other error from a generator is a fault and propagates, which for
+  // a bound that merely ran out leaves the player with a deal that never ends.
+  for (const g of giveUps.filter((g) => !g.answered))
+    problems.push(`${g.where}: a bound that runs out throws RetryLimitExceeded`);
+  // Few are left: a loop that counts for itself does not read the deal's
+  // deadline, so a deal-again loop takes the guard.
+  if (giveUps.length === 0) problems.push("saw no throw after a loop that draws");
+  for (const line of disagreements(loops, BOUNDED_OTHERWISE))
+    problems.push(`${line}: guard it with retryLimit, or state its bound`);
+  // An instrument gone blind sees none of either kind. Not counts of the tree:
+  // a game moved onto its description takes its loops with it.
+  if (!loops.some((l) => l.guarded)) problems.push("saw no guarded loop");
+  for (const [owner, reasons] of Object.entries(BOUNDED_OTHERWISE))
+    if (reasons.some((r) => r.trim() === ""))
+      problems.push(`${owner}: a ledger entry with no reason`);
+  return { files: Object.keys(files).length, matches: loops.length, problems };
+}

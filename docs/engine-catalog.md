@@ -282,7 +282,7 @@ description reads them, and where they break its rules
 
 `retryLimit(label)` is the guard a "generate until it works" loop calls
 once a pass, and `RetryLimitExceeded` what it throws when spent. Where it
-goes, what it is passed and what `retry-bound.test.ts` holds are
+goes, what it is passed and what the `retry-bound` rule holds are
 [`solver-and-generator.md`](./solver-and-generator.md) § "Every retry loop
 is bounded".
 
@@ -418,7 +418,7 @@ solver established.**
   the kind.
 - **`puzzleDescError(sentence)` is for the puzzle's own rules**, not the
   description's shape: one sentence about "this game ID".
-  `desc-error.test.ts` fails a sentence two games pass: that is a kind the
+  The `desc-sentences` rule fails a sentence two games pass: that is a kind the
   module lacks, so add it here.
 - **`loadDesc` also asks the game about the board it built**: how many
   answers it has, and whether the game's own solver solves it. What a game
@@ -505,7 +505,7 @@ in. `fromCoord` floors, which is right for a pixel in the border.
 
 **Read a press and its release with one function.** A floor or truncation
 of a division by the tile size outside this module is a call to `fromCoord`
-or an entry in `coord-conversion.test.ts`'s ledger, and the site says what
+or an entry in the ledger of the `coord-conversion` rule, and the site says what
 it does that the helper would not.
 
 ### `grid-text.ts` — a grid's plain-text board
@@ -652,7 +652,7 @@ test the named button from `pointer.ts`.
 ### `key-labels.ts` — on-screen keypad builders
 
 Build `input.requestKeys` from these and do not spell digit codes in a game;
-`decimal.test.ts` allows one statement of them in the tree, and it is here.
+The `digit-restatements` rule allows one statement of them in the tree, and it is here.
 
 - `digitKeyCode(value)`, the code a value's key sends, and `clearKey`.
 - `letterKeyboard()`: the alphabet in QWERTY rows (`KeyLabel.row`), for a
@@ -732,7 +732,7 @@ else. Exemplar: the `cells` id segment (`engine/fill/segments/cells.ts`).
 - **A desc with run letters uses `n2cUpper` and `c2nUpper`**, digits then
   capitals, because the lowercase letters are spent on blank runs. The
   bound stays with the game.
-- **The four names are reserved.** `emittable-keys.test.ts` fails a game
+- **The four names are reserved.** The `fact-shadows` rule fails a game
   that declares one, so name a game's own codec for what it does.
 
 ### `desc-reader.ts` — the cursor a desc parser drives
@@ -768,9 +768,9 @@ advance on a non-digit, which is how a caller tells "no number here" from
 - How a game reads and writes digits:
   [`mechanics.md`](./mechanics.md) § "Digits and numbers in a desc are one
   fact, and it is not yours".
-- `decimal.test.ts` keys on the shape: a digit code as an operand, a
-  comparison against a one-digit string, a private copy of an export here.
-  Its header names the one shape it cannot see.
+- The `digit-restatements` rule keys on the shape: a digit code as an operand, a
+  comparison against a one-digit string, and `fact-shadows`
+  refuses a private copy of an export here. Its header names the one shape it cannot see.
 
 ### `params-codec.ts` — the declared params codec
 

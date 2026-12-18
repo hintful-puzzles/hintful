@@ -10,19 +10,8 @@
  * import, however deep in the asserted type (`as Rung[]`).
  */
 import ts from "typescript";
-import { expect, it } from "vitest";
-import {
-  type ExportRef,
-  parsed,
-  resolveSpecifier,
-  usesOf,
-} from "../engine/testing/syntax.ts";
-
-const sources = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
+import { type ExportRef, usesOf } from "../../../src/engine/testing/syntax.ts";
+import { isTest, type Reading, srcFiles, tree } from "./tree.ts";
 
 const RUNTIME = "src/engine/solve/ladder-runtime.ts";
 /** The brands, by the module that declares each. */
@@ -48,18 +37,18 @@ function casts(sf: ts.SourceFile): boolean {
   );
 }
 
-it("casts to a compiled ladder's brand only where the brand is given", () => {
-  const trees = Object.entries(sources).map(([key, text]) =>
-    parsed(resolveSpecifier("src/guards/x.ts", key), text),
+export function compiledLadder(): Reading {
+  const files = srcFiles().filter((f) => !isTest(f));
+  const casting = files.filter((f) => casts(tree(f)));
+  const blind = BRANDING.filter((b) => !casting.includes(b)).map(
+    (b) => `${b} is where a brand is given, and no cast was found in it`,
   );
-  expect(trees.length).toBeGreaterThan(100);
-  for (const b of BRANDING)
-    expect(
-      trees.some((t) => t.fileName === b && casts(t)),
-      b,
-    ).toBe(true);
-  const casting = trees
-    .filter((t) => !BRANDING.includes(t.fileName) && casts(t))
-    .map((t) => t.fileName);
-  expect(casting).toEqual([]);
-});
+  const off = casting
+    .filter((f) => !BRANDING.includes(f))
+    .map((f) => `${f} casts to a compiled ladder's brand`);
+  return {
+    files: files.length,
+    matches: casting.length,
+    problems: [...blind, ...off],
+  };
+}

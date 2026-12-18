@@ -2841,7 +2841,7 @@ moves never listed).
   the token, is too small to place (the params refuse it as "The grid is
   too small to place all the painted squares."), and the sentence the
   Custom form says of it. The engine writes the refusal's sentence, so the
-  params-refusal scan (`src/guards/params-refusal.test.ts`) still reads
+  `params-refusal` rule (`scripts/checks/source-rules/params-refusal.ts`) still reads
   one. A layer over the faces starts at 0. Named `sprinkle` and not
   `sample`, which a fill game's deal already says of an answer. Measured
   2026-12-10 on the `gliding` fixture against the hand-written deal: 1.1 ms against 0.6 ms at 10 by 8, 21 ms

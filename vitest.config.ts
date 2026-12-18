@@ -5,7 +5,6 @@ import {
   defineConfig,
   type TestProjectInlineConfiguration,
 } from "vitest/config";
-import { sourceScanTests } from "./scripts/checks/source-scans.ts";
 import { otherGamesFilter, scopeFromEnv } from "./src/engine/testing/game-scope.ts";
 import { ofShard, shardFromEnv, sharesOf } from "./src/engine/testing/gate-shard.ts";
 import { describeFirst } from "./vite-plugins/describe.ts";
@@ -14,29 +13,6 @@ import { gameCodeLoader } from "./vite-plugins/game-code.ts";
 import { uncacheGlobs } from "./vite-plugins/glob-cache.ts";
 
 const INCLUDE = ["src/**/*.test.ts", "vite-plugins/**/*.test.ts"];
-
-/**
- * The gate runs the suite as two passes: the source scans first, because they
- * cost milliseconds and used to fail only after ten minutes of everything else,
- * then the rest. One list feeds the scan pass's `include` and the main pass's
- * `exclude`, so the two partition the suite by construction; `node
- * scripts/checks/source-scans.ts --verify` asks vitest to confirm it. Unset,
- * as everywhere but `scripts/gate.sh`, this is one run of everything.
- */
-function passFiles(): { include: string[]; exclude: string[] } {
-  const pass = process.env["GATE_TEST_PASS"];
-  if (pass === undefined || pass === "") {
-    return { include: INCLUDE, exclude: configDefaults.exclude };
-  }
-  const scans = sourceScanTests();
-  if (pass === "scan") return { include: scans, exclude: configDefaults.exclude };
-  if (pass === "main") {
-    return { include: INCLUDE, exclude: [...configDefaults.exclude, ...scans] };
-  }
-  throw new Error(
-    `GATE_TEST_PASS must be "scan" or "main", not ${JSON.stringify(pass)}`,
-  );
-}
 
 /**
  * The files run once per share, each run walking its share of the cases
@@ -72,30 +48,27 @@ const SHARD = shardFromEnv(process.env);
 
 /**
  * The suite as vitest projects: the spread files once per share, every other
- * file once. The scan pass runs no spread file, so it has no share projects.
- * A project's own `include` and `exclude` are kept apart from the root's,
- * which `extends` would concatenate onto them.
+ * file once. A project's own `include` and `exclude` are kept apart from the
+ * root's, which `extends` would concatenate onto them.
  *
  * A shard of CI's suite names its files one by one, since a glob cannot say
  * which shard a file is in. An empty `include` reads as vitest's default, so
- * a shard holding no file of a pass names one that does not exist.
+ * a shard holding no file names one that does not exist.
  */
 function projects(): TestProjectInlineConfiguration[] {
-  const { include, exclude } = passFiles();
-  const spread = process.env["GATE_TEST_PASS"] === "scan" ? [] : SPREAD;
-  let own = { include, exclude: [...exclude, ...spread] };
+  let own = { include: INCLUDE, exclude: [...configDefaults.exclude, ...SPREAD] };
   if (SHARD !== null) {
     const files = ofShard(globSync(own.include, { exclude: own.exclude }), SHARD);
     own = { include: files.length > 0 ? files : [NO_FILE], exclude: [] };
   }
   return [
     { extends: true, test: { name: "main", ...own } },
-    ...(spread.length === 0 ? [] : sharesOf(SHARD, SHARES)).map(
+    ...sharesOf(SHARD, SHARES).map(
       (share): TestProjectInlineConfiguration => ({
         extends: true,
         test: {
           name: `share ${share.index + 1} of ${share.of}`,
-          include: spread,
+          include: SPREAD,
           provide: { sweepShare: share },
         },
       }),
@@ -103,7 +76,7 @@ function projects(): TestProjectInlineConfiguration[] {
   ];
 }
 
-const NO_FILE = "a shard with no file of this pass";
+const NO_FILE = "a shard with no file";
 
 /**
  * The name filter that skips every other game's cross-game cases, when the

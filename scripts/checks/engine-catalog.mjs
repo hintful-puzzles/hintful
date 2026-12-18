@@ -15,7 +15,7 @@
  * capability manifest would not have helped — you cannot look up a key you do
  * not know to write — but a menu that cannot silently shrink does.
  *
- * **Why a node script and not a vitest file.** `src/gate-scope.test.ts` forbids
+ * **Why a node script and not a vitest file.** `scripts/checks/source-rules/gate-scope.ts` forbids
  * any test from reading `docs/`, because a test that did would make the gate's
  * documentation-only shortcut unsafe. So this runs in the fast prefix of
  * `scripts/gate.sh` ahead of that shortcut, exactly like the spelling guard, and

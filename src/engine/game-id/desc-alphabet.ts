@@ -27,7 +27,7 @@
  * copies of it. Which of the two alphabets a desc uses is decided by whether
  * its grammar has run letters.
  *
- * The four names are reserved: `emittable-keys.test.ts` fails a game that
+ * The four names are reserved: the `fact-shadows` rule fails a game that
  * declares any of them, so a game's own codec (Unequal's
  * `displayChar`/`charValue`, Magnets' sentinel-aware `clueChar`) is named for
  * what it does instead.

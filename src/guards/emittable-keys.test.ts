@@ -1,8 +1,8 @@
 /**
- * **A game and the frontend must agree about input** — two source scans that no
- * behavioral test can replace, because each asserts the *absence* of something.
- *
- * ## 1. No game may test a button code this frontend cannot send
+ * **A game and the frontend must agree about input**: no game may test a button
+ * code this frontend cannot send. A source scan because it asserts the
+ * *absence* of something, and a test because what can be sent is read off the
+ * key map and each game's key panel.
  *
  * Invisible from every other angle. A game's own tests feed `interpretMove` the
  * button directly, so an arm testing `8` handles `8` perfectly and passes. A
@@ -19,25 +19,10 @@
  * - `button == ' '` — Space arrives as `CURSOR_SELECT2`;
  * - `button === 8` for Backspace — the key map sends **127**.
  *
- * ## 2. No game may privately restate what `engine/input/pointer.ts` already owns
- *
- * §1's defect starts as a local copy of a frontend fact — `const BACKSPACE = 8`
- * beside the code that uses it. The copies are how the collection drifts.
- *
- * So this asserts the general rule rather than re-listing victims: a game may
- * not declare a name one of the engine's **fact modules** exports —
- * `pointer.ts`, `decimal.ts` and `desc-alphabet.ts`, the
- * modules holding facts no game may restate. The names are
- * derived from each module's actual export list, so a helper added there is
- * guarded the day it lands — nobody has to remember this test exists. The list
- * of modules is an input this scan consumes, not a statement about any game.
- *
- * ## 3. The digit keys are guarded in `decimal.test.ts`
- *
- * The one fact §2 cannot see, because it has no name to shadow: *which codes
- * are the digit keys*. That scan keys on a digit code as any operand in any
- * game source, so a helper receiving the button under another name cannot hide
- * one, and it lives beside the fact it guards.
+ * The defect starts as a local copy of a frontend fact, and two rules refuse
+ * the copy: `fact-shadows` (a game declaring a fact module's name) and
+ * `digit-restatements` (a digit code written out), under
+ * `scripts/checks/source-rules/`.
  *
  * See docs/input.md § "The numeric keypad never arrives".
  */
@@ -45,8 +30,6 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { PuzzleButton } from "../engine/contract/types.ts";
-import * as decimal from "../engine/game-id/decimal.ts";
-import * as descAlphabet from "../engine/game-id/desc-alphabet.ts";
 import { puzzleKeyMap } from "../engine/input/key-map.ts";
 import * as pointer from "../engine/input/pointer.ts";
 import { BACKSPACE, DELETE, ESCAPE } from "../engine/input/pointer.ts";
@@ -74,20 +57,9 @@ const gameModules = import.meta.glob<string>("../games/**/*.ts", {
   eager: true,
 });
 
-/**
- * The engine modules holding facts no game may restate. A module is here
- * because a game restating what it owns is the defect §2 guards; what each
- * exports is read off the module itself.
- */
-const FACT_MODULES: readonly Record<string, unknown>[] = [
-  pointer,
-  decimal,
-  descAlphabet,
-];
-
 /** The names a game's button goes by where it is compared against a code:
  * `interpretMove`'s parameter and the locals it is read into. The bound of
- * what §1 sees, as `coord-conversion.test.ts`'s tile size is. */
+ * what §1 sees, as the `coord-conversion` rule's tile size is. */
 const BUTTON = new Set(["button", "btn", "raw", "rawButton", "key"]);
 
 const isButton = (e: ts.Expression): boolean =>
@@ -455,49 +427,5 @@ describe("no game tests a button this frontend cannot send", () => {
     // Losing the last binder, or the bit moving out of `pointer.ts`, would
     // leave this green over nothing.
     expect(binders, "nothing binds MOD_NUM_KEYPAD at all").toBeGreaterThan(0);
-  });
-});
-
-describe("no game privately restates what an engine fact module owns", () => {
-  /** Every value the fact modules export, read off the modules. Deriving
-   * the list rather than writing one is the point: a helper added there is
-   * guarded on the day it lands, with nobody remembering to extend this. */
-  const exported = new Set(FACT_MODULES.flatMap((m) => Object.keys(m)));
-
-  it("reads a plausible export list", () => {
-    // Vacuity: an empty set would make the sweep below pass over nothing.
-    expect(exported.size).toBeGreaterThanOrEqual(20);
-    for (const name of [
-      "isMouseDown",
-      "isEraseKey",
-      "gridCursorMove",
-      "LEFT_BUTTON",
-      "isDigit",
-      "parseLeadingInt",
-      "n2c",
-    ])
-      expect(exported).toContain(name);
-  });
-
-  it("finds no game-local declaration shadowing one", () => {
-    // A function or a variable declared under the name, at any depth: a
-    // local copy inside a function is as private as one at the top.
-    const shadows: string[] = [];
-    for (const sf of sources)
-      for (const n of nodesOf(sf))
-        if (
-          (ts.isFunctionDeclaration(n) || ts.isVariableDeclaration(n)) &&
-          n.name !== undefined &&
-          ts.isIdentifier(n.name) &&
-          exported.has(n.name.text)
-        )
-          shadows.push(`${where(n)}  ${n.name.text}`);
-    // Group, Tents and Untangle each carried their own `isMouseDown` family —
-    // survivors of the promotion that removed 27 other copies — and when the
-    // scan widened to `decimal.ts` it found nine `isDigit`s and Unequal's
-    // `n2c`/`c2n` on the first run. A private copy is not wrong today; it is
-    // wrong the day the shared one changes, silently, in whichever games kept
-    // theirs.
-    expect(shadows).toEqual([]);
   });
 });

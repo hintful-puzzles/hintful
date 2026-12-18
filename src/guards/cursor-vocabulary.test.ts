@@ -15,8 +15,8 @@
  * `lint/one-cursor-spelling.grit`.
  *
  * The shadowing half of the contract — a game re-declaring a `pointer.ts`
- * helper such as `moveCursor` — is guarded in `emittable-keys.test.ts`, derived
- * from that module's export list.
+ * helper such as `moveCursor` — is the `fact-shadows` source rule's,
+ * derived from that module's exports.
  */
 
 import { describe, expect, it } from "vitest";

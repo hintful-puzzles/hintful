@@ -29,7 +29,7 @@
  * name filter that skips the other games' cases, and `slow.ts` turns it into
  * {@link inSweep} and `itOverWholeSweep` for the assertions that read across a
  * sweep. Both honor it only beside `GATE_PRECOMMIT=1`, so it inherits that
- * toggle's backstop in `src/gate-scope.test.ts`.
+ * toggle's backstop in `scripts/checks/source-rules/gate-scope.ts`.
  *
  * Pure and free of Node APIs, so the build side and the suite can both import
  * it.

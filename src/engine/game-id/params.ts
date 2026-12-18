@@ -299,8 +299,8 @@ export function areaPartner<P>(
  *
  * Every refusal is a sentence with its full stop, the generated ones here and
  * every one a `validateParams` returns, because the Custom dialog and the
- * Enter Game ID dialog both show it as it comes. `params-refusal.test.ts`
- * reads the game's half.
+ * Enter Game ID dialog both show it as it comes. The `params-refusal`
+ * source rule reads the game's half.
  */
 export function paramsError<P>(
   game: {

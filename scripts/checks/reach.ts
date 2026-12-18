@@ -1,6 +1,6 @@
 /**
  * What a file can read: the one walk behind the pre-commit hook's test
- * selection, its game scope and the source-scan split.
+ * selection and its game scope.
  *
  * A file reaches another in three ways, and the walk follows all three:
  *
@@ -32,8 +32,7 @@ import ts from "typescript";
 
 export const ROOT = path.resolve(import.meta.dirname, "../..");
 
-/** Where the suite's test files live; mirrors `vitest.config.ts`'s `include`,
- * which `source-scans.ts --verify` checks. */
+/** Where the suite's test files live; mirrors `vitest.config.ts`'s `include`. */
 const TEST_ROOTS = ["src", "vite-plugins"];
 
 const SCRIPT = /\.[mc]?[jt]s$/;
@@ -50,12 +49,6 @@ const COMPILER = "scripts/describe.ts";
  * compiled module, generated outside its directory, is the game's too. */
 export function gameOf(file: string): string | null {
   return GAME_PATH.exec(file)?.[1] ?? null;
-}
-
-/** Whether `file` (repo-relative) is a game's catalog entry, which the app's
- * catalog loads for every game and which imports nothing of the game. */
-export function isCatalogEntry(file: string): boolean {
-  return /^src\/games\/[^/]+\/catalog\.ts$/.test(file);
 }
 
 function walk(dir: string, keep: (file: string) => boolean, out: string[] = []) {
@@ -206,7 +199,7 @@ function literalPatterns(patterns: ts.Expression | null): string[] | null {
 /**
  * Every `import.meta.glob` call in `text`, read from the syntax tree: the doc
  * comments in this tree mention the call constantly, and a regular expression
- * takes that prose for calls (`source-scans.ts` hit it first).
+ * takes that prose for calls.
  */
 function globCalls(file: string, text: string): GlobCall[] {
   if (!text.includes("import.meta.glob")) return [];
@@ -271,7 +264,7 @@ function typeOnlySpecs(file: string, text: string): Map<string, number> {
 const edgeCache = new Map<string, Edges>();
 
 /** What `file` (repo-relative) reads directly. */
-export function edges(file: string): Edges {
+function edges(file: string): Edges {
   const hit = edgeCache.get(file);
   if (hit !== undefined) return hit;
   const source = readFileSync(path.join(ROOT, file), "utf8");

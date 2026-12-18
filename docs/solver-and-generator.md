@@ -115,7 +115,7 @@ The loop is an ordered ladder, easiest first, that restarts from the top the
 moment a technique fires, so one firing is one hint group. It takes only a
 ladder the runtime built (`CompiledTechniques`), and the runtime pairs only a
 rung made from a compiled technique (`Rung`), so a technique written by hand
-does not typecheck; `compiled-ladder.test.ts` refuses a cast past either.
+does not typecheck; the `compiled-ladder` source rule refuses a cast past either.
 What a game must get right:
 
 - **The grade is the highest tier that fired on each scale, and a cap
@@ -1015,8 +1015,8 @@ Exemplar: `newSkeletonDesc` in
   play; any other error propagates and leaves the player with a deal that
   never ends. Do not end a counting `for` with its own `throw new Error(…)`.
 
-**The gate holds the rule in its fast pass**, in
-[`retry-bound.test.ts`](../src/guards/retry-bound.test.ts), whose header
+**The gate holds the rule in its fast prefix**, in
+[`retry-bound.ts`](../scripts/checks/source-rules/retry-bound.ts), whose header
 says which loops it reads. What a new generator owes it:
 
 - **A loop that deals a whole board again until one is good takes a guard**,
