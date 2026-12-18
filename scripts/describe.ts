@@ -25,6 +25,7 @@ import { globSync } from "tinyglobby";
 import { WARN_GROWTH } from "../src/describe/compile-growth.ts";
 import { lintDescription } from "../src/describe/lint.ts";
 import { loadDescriptionFile } from "../src/describe/load.ts";
+import { SCHEMA_TYPES, schemaTypes } from "../src/describe/schema-types.ts";
 import { unchecked } from "../src/describe/soundness.ts";
 import {
   bornFiles,
@@ -60,6 +61,12 @@ function write(from: string, to: string, text: string): void {
   renameSync(partial, path);
   written.push(`${from} -> ${to}`);
 }
+const schemaPath = "src/describe/description.schema.json";
+write(
+  schemaPath,
+  SCHEMA_TYPES,
+  await schemaTypes(JSON.parse(readFileSync(`${root}${schemaPath}`, "utf8"))),
+);
 for (const [f, file] of sources) {
   if (!compiles(file)) {
     // Steps with nothing to compile them into are almost certainly a

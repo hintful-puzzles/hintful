@@ -36,8 +36,7 @@ const FORMULAS: Parsing = new Set(["formula", "binders"]);
 const CLAUSES: Parsing = new Set(["clause"]);
 
 const ajv = new Ajv2020({ allErrors: true });
-// `parsed` is what `treesOf` reads and `tsType` a note of the type; neither is
-// a rule.
+// What `schema-types.ts` and `treesOf` read, and no rule of their own.
 ajv.addKeyword("tsType");
 ajv.addKeyword("parsed");
 const validate = ajv.compile(schema);

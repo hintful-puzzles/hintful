@@ -309,12 +309,12 @@ const fromHere = (key: string): string =>
  * mechanics the guards ask after. */
 export const gameSourceFiles: ReadonlyMap<string, readonly SourceFile[]> = (() => {
   // A game's compiled module is its own code, generated outside its directory.
-  // Its description is not: compiling checks what that says.
   const modules = {
-    ...import.meta.glob<string>(
-      ["../../games/*/**/*.ts", "!../../games/*/*.description.ts"],
-      { query: "?raw", import: "default", eager: true },
-    ),
+    ...import.meta.glob<string>("../../games/*/**/*.ts", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }),
     ...import.meta.glob<string>("../../generated/games/*/*.ts", {
       query: "?raw",
       import: "default",

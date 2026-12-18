@@ -3,8 +3,7 @@
  * arguments it takes, and the TypeScript the compiler generates for it, which
  * the game runs. A reader looks a built-in up by name. The soundness checker
  * keeps its z3 reading of each in a record keyed by {@link BuiltinName}, so an
- * entry added here without one does not typecheck. A description writes a call
- * by the builder of the same name (`language/builtins.ts`).
+ * entry added here without one does not typecheck.
  *
  * An entry reads arguments already compiled, never a formula's text. A name a
  * description declares (a table, a mark, a relation, a definition) is not a
@@ -12,7 +11,6 @@
  * (`clue`, `latin`, a bent sightline): the compiler reads those itself.
  */
 
-import * as BUILDERS from "../language/builtins.ts";
 import { BOARD_BUILTINS } from "./builtins-board.ts";
 import { GEOMETRY_BUILTINS } from "./builtins-geometry.ts";
 import { VALUE_BUILTINS } from "./builtins-values.ts";
@@ -47,13 +45,9 @@ const TABLE = {
   ...VALUE_BUILTINS,
   ...GEOMETRY_BUILTINS,
   ...BOARD_BUILTINS,
-} satisfies Record<keyof typeof BUILDERS, Builtin>;
+} satisfies Record<string, Builtin>;
 
 export type BuiltinName = keyof typeof TABLE;
-
-// The other direction of the `satisfies` above, which a spread escapes: every
-// entry has its builder.
-BUILDERS satisfies Record<BuiltinName, unknown>;
 
 /** Every built-in, by the name a formula calls it. */
 export const BUILTINS: ReadonlyMap<string, Builtin> = new Map<string, Builtin>(

@@ -1,14 +1,16 @@
 ## Next
 
-**Paused on the owner's question (2026-12-18): which is the source, YAML or
-TypeScript?** Convert and delete nothing until they answer; design.md
-§ "Open: which is the source" has what they were told.
+Start at task 2.1. The owner's question is at task 2.4: the surface, shown
+on Mines and Loopy. What the later tasks act on:
 
-If TypeScript: continue 3.1 and 3.2 from design.md § "What the rest of the
-conversion waits on", and carry the YAML's comments over before 3.3.
-
-`src/describe/zz-diff.test.ts` and `zz-diff2.test.ts`, untracked, are a
-session's scratch; the owner was asked whether to delete them.
+- `load.ts` parses in two walks, formulas first and clauses last, since
+  `withBreaks` and `withPhrases` still rewrite a clause as text.
+- It walks the schema to its `parsed` strings, entering only the branches
+  that admit the data. It goes with the schema in 3.3.
+- A compiled module's data that may hold a clause is written by
+  `moduleJson`, never `JSON.stringify`.
+- `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not.
+- A compiler error quotes no formula: 4.2 gives it a position, 4.3 the text.
 
 ## 1. Trees into the compiler
 
@@ -20,22 +22,23 @@ session's scratch; the owner was asked whether to delete them.
 
 ## 2. The language module
 
-- [x] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules; the
-      formulas' types are in `language/formula.ts`.
-- [x] 2.2 The types, the builders, `game()`, `define()`, `say`, and the kinds
-      Mines and Loopy place. The other kinds convert with their first game.
-- [x] 2.3 The converter and the equality guard; Mines and Loopy converted.
-      Typecheck, 2026-12-18: the two add 33k instantiations to 985k; 26 more
-      copies of them take check time from 2.4 s to 2.8 s.
-- [x] 2.4 Show the owner Mines and Loopy, and wait for their word.
+- [ ] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules
+      (both are in for `narration.ts`; the formulas' types move in).
+- [ ] 2.2 The tree's types, and the builders from the built-in table
+      (`builtins.ts`, design.md § "A built-in is declared once"). Then
+      `game()`, `define()`, `say`, and the kinds as library functions.
+- [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
+      module). Convert Mines and Loopy, and measure `npm run typecheck`
+      before and after.
+- [ ] 2.4 Show the owner Mines and Loopy in the new surface, and wait for
+      their word before task 3.
 
 ## 3. The conversion
 
 - [ ] 3.1 The Latin library, the fixtures and the skeletons.
 - [ ] 3.2 The games, a family at a time, each green under the guard.
 - [ ] 3.3 Delete the YAML, the schema, the generated types, the loader and
-      the converter and its tests. Point `scripts/describe.ts`, the dev server
-      plugin and
+      the converter. Point `scripts/describe.ts`, the dev server plugin and
       `research/` at the modules. Lower the complexity ceiling.
 
 ## 4. Declarative, debuggable, plain data

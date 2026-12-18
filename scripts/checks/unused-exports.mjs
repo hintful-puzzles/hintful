@@ -169,15 +169,9 @@ const KEPT_UNUSED = {
  * @type {Record<string, string>}
  */
 const KEPT_FOR_TESTS = {
-  // The builders a description is written with. The first description that
-  // imports each retires it (openspec descriptions-in-typescript, 3).
-  "src/language/kinds.ts::sum": "a description's placements",
-  "src/language/say.ts::article": "a description's sentences",
-  "src/language/say.ts::either": "a description's sentences",
-  "src/language/say.ts::piece": "a description's sentences",
-  "src/language/say.ts::strand": "a description's sentences",
-  "src/language/say.ts::strike": "a description's sentences",
   // A description built with its formulas and clauses written as text.
+  "src/describe/load.ts::treesOf":
+    "a test writes a description so; the loader parses in the two walks it is made of",
   // Switches a test throws to watch or constrain production code.
   "src/engine/contract/deal-census.ts::listenToDeals":
     "a test or the deal walk hears what a generator drew; production only says it",
@@ -301,12 +295,8 @@ if (files.length < FLOORS.files)
     `listed only ${files.length} files (floor ${FLOORS.files}) — the listing is broken`,
   );
 
-// A description is loaded by its path, and its default export is what it states.
 const isEntry = (f) =>
-  ENTRY.includes(f) ||
-  f.endsWith(".test.ts") ||
-  f.endsWith(".description.ts") ||
-  f.includes("/test-setup/");
+  ENTRY.includes(f) || f.endsWith(".test.ts") || f.includes("/test-setup/");
 
 /** Files that run only under vitest, whose imports are not production's. */
 const isTest = (f) =>

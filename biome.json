@@ -45,16 +45,6 @@
       }
     },
     {
-      "includes": ["**/*.description.ts"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": ["openspec/**"],
       "linter": {
         "rules": {

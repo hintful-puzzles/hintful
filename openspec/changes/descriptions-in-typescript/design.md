@@ -60,7 +60,7 @@ inside: (o) => within(o, 2).where((i) => all(
   unopened(i).size.gt(0), unopened(i).subsetOf(unopened(o)),
   unopened(i).size.lt(unopened(o).size),
 )),
-look: say`${outline(c, say`the ${shown(c, "outlined")}`)} already touches ${outline(found, "its mine (outlined)")}`,
+look: say`${outline(c)`the ${shown(c)`outlined`}`} already touches ${outline(found)`its mine (outlined)`}`,
 ```
 
 - Operators are methods (`.eq`, `.lt`, `.minus`), and `and` and `or` are
@@ -76,45 +76,11 @@ look: say`${outline(c, say`the ${shown(c, "outlined")}`)} already touches ${outl
   largest description) and shown to the owner before the bulk conversion,
   since the owner asked for this change by name.
 
-**Several binders are a chain over one object (2026-12-18).**
-
-```ts
-from({ o: cells })
-  .where(({ o }) => adj8(o).size.gt(0))
-  .in(({ o }) => ({ i: within(o, 2) }))
-  .let(({ i }) => ({ r: adj8(i).count((d) => known(d)) }))
-  .some(({ o, i, r }) => r.ge(0).implies(i.in(adj8(o))))
-```
-
-The keys name the binders, so each variable's sort is inferred and a rename
-follows it. Nested lambdas, one a binder, were not taken: a technique has up
-to a dozen binders. One binder stays the short form, `S.count((d) => P)`,
-`.where`, `.every`, `.some`.
-
-**Names a description declares resolve in `game()`** (`language/game.ts`): a
-use of a definition, a size or a clue kind is a node with no name until
-`game()` reads the key the declaration is under, so no name is written twice.
-`game()` returns a copy of every formula, so the tree shares no node, and
-refuses one left unnamed. Every other free name is a plain `name(...)`: of
-the names the descriptions refer to (2026-12-18), most that are not one of
-those three are the engine's to supply, such as a hint planner's facts. A clue
-kind's own statement reads `its.at` and `its.v`.
-
-**A slot is a function of its term and words**, `outline(c, "its mine")`, not
-a second tag, so that a mark's bare slot (`ring()`) and one with two forms
-(`ring("this square", "each one")`) are the same call. A reference holds its
-term, and `game()` says it by the key of the `terms` entry that is that term,
-or by its own name. The builders for `{a x}` and `{fit: …}` are `article` and
-`firstFit`, the plain words being a variable's name and a test's.
-
-**A built-in is declared once.** The table (`describe/builtins.ts`) holds
-each entry's arity and `compile`, which checks its own sorts; it states no
-sort signature (re-derived 2026-12-18, against what this design first
-said). So the builders are typed by hand in `src/language/`, which imports
-nothing, and the compiler's table is keyed to satisfy their names: a builder
-with no entry, or an entry with no builder, does not typecheck. The sort
-checks in `compile` stay the runtime check, since a tree read as data, or
-made with a cast, passes no builder.
+**A built-in is declared once.** Each entry of `one-formula-semantics`'
+table gains its builder, typed from the entry's sort signature. The table
+keeps `sig` as a check on the tree itself. The builders' types guard what
+an author writes, but a tree read as data, or made with a cast, reaches
+only `sig`.
 
 **Definitions keep their names.** `define({ open: …, need: … })` takes each
 name from its key, and a use of it is a call node, as today. A plain helper
@@ -126,87 +92,11 @@ difference matters to the narration and to the language's vocabulary.
 `withKinds` goes. The other loader rewrites become builders or go, each
 recorded here as it is done.
 
-**A kind's placement (2026-12-18).** `count.both({ as, tier, group, with,
-says })`: `group` is binders, and `with` and `says` are functions of what they
-bind, so a parameter may read them. A game's `kindWords` is a function
-returning an object that each placement spreads into its `with`, so the
-language has no key for it. A built technique holds its `plant` as a tree,
-since the language has no printer to write the notation with.
-
-**What the converter settled (2026-12-18, on Mines and Loopy).**
-
-- A hand-written technique is `rule({ id, tier, for: group }, (vars) => …)`,
-  so its conclusion and words read the group's variables as terms.
-- Words that read a term by name are `told(terms, (names) => …)`: each name
-  is a term of its term's sort (`"number"` and `"flag"` in a step's `terms`),
-  so a formula and a sentence both use it and no name is written twice.
-- A phrase (`phrases`) is a constant sentence, or a function of the terms it
-  names. A kind's `kindWords.group` is a constant function.
-- A constant whose name a binder, a parameter or a built-in takes is named
-  apart (`sizeOf`, `countClue`, `allCells`).
-- The builder of a size is `parameter`, so that no binder named `size` takes
-  its name. A reference to a mark is `marked("cell")`. A clue kind's constant
-  is its key and `Clue`. A phrase's parameters have the sort its slots read
-  them as (`Bool`, `Num`, otherwise `Ref`).
-- A ring name that is a number is written as one (`ring(1, …)`, `has(2, …)`).
-- A sentence's lines are indented under the line it opens on, which `say`
-  reads as single spaces; a help template's lines are its own.
-- A string the schema does not mark `parsed` stays a string though it holds
-  slots (`probed.dug.dead`), and converts so.
-
-### Open: which is the source
-
-The owner asked (2026-12-18) whether YAML should stay, as the source or as a
-derived view. The answer given, recommending YAML as the source:
-
-- YAML reads and writes better, and is shorter.
-- TypeScript alone gives go-to-definition and rename. Its types check less
-  than § "Why" hoped, many names being `name<never>`.
-- Positions, all errors in one run and provenance can be had in YAML.
-- Loading a YAML description runs none of its author's code.
-- One source, with no converter kept in both directions; a printed view comes
-  from the tree (4.3).
-- The converter drops every comment, so no converted file has any.
-
-### What the rest of the conversion waits on
-
-`python3 scripts/record-description-sorts.py` records the compiler's sorts and
-converts every description, listing those it could not (2026-12-18: 68 of
-170). Run `npm run typecheck` and `describe/converted.test.ts` after it, and
-commit only files that pass both. What the others wait on, from that list:
-
-- **Kinds.** `count`, `loop`, `one.cell`, `peer.placed`, `sum.last`,
-  `sum.sets` and `area` are built in `language/kinds.ts`. The rest of
-  `describe/kinds.ts` needs builders, and the converter their `TAKES` and
-  `BINDS` entries.
-- **Loader rewrites** still to build: `library()` (the Latin library).
-  `given: [value]` and `breaks` are `language/rewrites.ts`.
-- **The converter:** a YAML anchor on a map; a parameter that states binders
-  (`… where …`); `@` in `ways.*`'s `fits`; a definition parameter no call gave
-  a sort; a `restMove`; `lines`/`more` naming no definition.
-- **Reading badly:** files run about 1.5 times their YAML's lines, much of it a
-  formula repeated between a kind's `marks`, `terms` and `when`; and `when`
-  inside `say` inside `when` reads worse than `{if …: … | …}`. A name the
-  compiler gives no one sort is written `name<never>("x")`, in a sentence too.
-  The compiled modules must stay byte-identical.
-
-**What the builders decided while converting (2026-12-18).**
-
-- A definition's body is read by `game()`, so it may read itself, or a clue
-  kind that reads it. A clue kind that reads itself is stated as a function of
-  itself.
-- A term of no known sort (`never`) stands wherever a term is wanted; the
-  compiler checks it.
-- A lambda's unread parameter is written with a leading underscore, which
-  names no part of the binder.
-- The tree a builder gives may differ from the loader's in one way, which the
-  guard sets aside: a sum of its own member with and without its term.
-
 **The lint.** A description file holds:
 
 - imports from `src/language/` only;
 - `const` bindings whose value is a language expression or an
-  expression-bodied lambda, or an object of these that a placement spreads;
+  expression-bodied lambda;
 - one `export default game(...)`.
 
 On a value of a language type, it fails any JavaScript operator (`===`, `<`,

@@ -1,15 +1,78 @@
 /**
- * The formula notation of a description, parsed to the tree `language/formula.ts`
- * states.
+ * The formula notation of a description, parsed to the tree the compiler and
+ * the soundness checker read (`openspec/specs/description-formulas`).
  *
  * An aggregate is written as a call, `count(c in L where P)`, so that how far
  * its body reaches needs no precedence rule.
  */
 
-import type { AggFn, Binder, BinOp, Expr } from "../language/formula.ts";
+export type Expr =
+  | { k: "num"; v: number }
+  | { k: "name"; name: string }
+  | { k: "call"; fn: string; args: Expr[] }
+  | { k: "set"; elems: Expr[] }
+  | { k: "size"; of: Expr }
+  | { k: "not"; of: Expr }
+  | { k: "neg"; of: Expr }
+  | { k: "bin"; op: BinOp; a: Expr; b: Expr }
+  | { k: "quant"; q: "forall" | "exists"; binders: Binder[]; body: Expr }
+  /** `with place(c, d): P`: `P` read on the marks with `c` holding `d`,
+   * nothing else changed and nothing propagated. */
+  | { k: "with"; cell: Expr; value: Expr; body: Expr }
+  | {
+      k: "agg";
+      fn: AggFn;
+      binders: Binder[];
+      /** `where`: which bindings count. */
+      where: Expr | null;
+      /** `of` (sum, prod, min, max) or `over` (distinct, set): the term. */
+      term: Expr | null;
+    };
 
-// What reads a formula takes its types from here beside the parser and walks.
-export type { Binder, Expr };
+export type BinOp =
+  | "and"
+  | "or"
+  | "implies"
+  | "iff"
+  | "="
+  | "!="
+  | "<"
+  | "<="
+  | ">"
+  | ">="
+  | "in"
+  | "notin"
+  | "subset"
+  | "+"
+  | "-"
+  | "*"
+  | "/"
+  | "mod";
+
+export type AggFn =
+  | "count"
+  | "sum"
+  | "prod"
+  | "min"
+  | "max"
+  | "distinct"
+  | "set"
+  | "the"
+  | "word"
+  | "common";
+
+/** `x in S`, `S` evaluated with the binders before it in scope; `x = t`, a
+ * name for a term; or `fill f of S [from m]`, each assignment of a value to
+ * every element of `S`, from the mark `m` where it is said, read `f(x)`.
+ * Any may be followed by `where P`, which filters. */
+export interface Binder {
+  name: string;
+  kind: "in" | "let" | "fill";
+  of: Expr;
+  /** A filling's mark function, which its values are drawn from. */
+  from?: string;
+  where: Expr | null;
+}
 
 const AGGS: ReadonlySet<string> = new Set([
   "count",
