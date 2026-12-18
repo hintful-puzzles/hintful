@@ -1,17 +1,14 @@
 ## Next
 
-Continue at 3.1. The owner saw Mines and Loopy (2026-12-18): convert the
-rest, improving what reads badly and keeping every file consistent, so a
-surface change goes in the builders or the converter, never one file by hand.
+**Paused on the owner's question (2026-12-18): which is the source, YAML or
+TypeScript?** Convert and delete nothing until they answer; design.md
+§ "Open: which is the source" has what they were told.
 
-Read design.md § "What the rest of the conversion waits on" first. It says
-how to reconvert and what each unconverted file needs.
+If TypeScript: continue 3.1 and 3.2 from design.md § "What the rest of the
+conversion waits on", and carry the YAML's comments over before 3.3.
 
-- After converting, run the whole suite: CI runs tests the hooks skip.
-- 3.3 removes `load.ts`'s walks and the schema beside
-  `language/description.ts`; what only the schema refuses (`if`,
-  `dependentRequired`, `pattern`, bounds) moves to the compiler.
-- Module data that may hold a clause is written by `moduleJson`.
+`src/describe/zz-diff.test.ts` and `zz-diff2.test.ts`, untracked, are a
+session's scratch; the owner was asked whether to delete them.
 
 ## 1. Trees into the compiler
 

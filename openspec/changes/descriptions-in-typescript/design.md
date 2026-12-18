@@ -154,36 +154,53 @@ since the language has no printer to write the notation with.
 - A string the schema does not mark `parsed` stays a string though it holds
   slots (`probed.dug.dead`), and converts so.
 
+### Open: which is the source
+
+The owner asked (2026-12-18) whether YAML should stay, as the source or as a
+derived view. The answer given, recommending YAML as the source:
+
+- YAML reads and writes better, and is shorter.
+- TypeScript alone gives go-to-definition and rename. Its types check less
+  than § "Why" hoped, many names being `name<never>`.
+- Positions, all errors in one run and provenance can be had in YAML.
+- Loading a YAML description runs none of its author's code.
+- One source, with no converter kept in both directions; a printed view comes
+  from the tree (4.3).
+- The converter drops every comment, so no converted file has any.
+
 ### What the rest of the conversion waits on
 
 `python3 scripts/record-description-sorts.py` records the compiler's sorts and
-converts every description (2026-12-18: 80 of 170 do not convert, and most
-others that are not committed fail the typecheck). It overwrites the committed
-modules with the same text. Keep only the files that pass `npm run typecheck`
-and `describe/converted.test.ts`, and delete the rest before committing.
+converts every description, listing those it could not (2026-12-18: 68 of
+170). Run `npm run typecheck` and `describe/converted.test.ts` after it, and
+commit only files that pass both. What the others wait on, from that list:
 
-What the others wait on, as found 2026-12-18:
-
-- **Kinds.** Only `count` and `loop` are built in `language/kinds.ts`; the
-  other families of `describe/kinds.ts` need builders, and the converter their
-  `TAKES` and `BINDS` entries and a `MODULES.kinds` entry (`one` is emitted
-  without its import).
-- **Loader rewrites.** `given: [value]` with `play` (`withGivens`),
-  `withBreaks` and `library()` (the Latin library) need builders.
-- **A definition that reads itself** typechecks and then fails to load
-  (`Cannot access 'reach' before initialization`): `define` calls the body
-  once, when the constant does not exist yet. It needs a way to name itself.
+- **Kinds.** `count`, `loop`, `one.cell`, `peer.placed`, `sum.last`,
+  `sum.sets` and `area` are built in `language/kinds.ts`. The rest of
+  `describe/kinds.ts` needs builders, and the converter their `TAKES` and
+  `BINDS` entries.
+- **Loader rewrites** still to build: `library()` (the Latin library).
+  `given: [value]` and `breaks` are `language/rewrites.ts`.
 - **The converter:** a YAML anchor on a map; a parameter that states binders
-  (`… where …` read by `parse`); `@` in `ways.*`'s `fits`; a definition
-  parameter no call gave a sort; a `restMove`; `lines`/`more` naming no
-  definition.
-- **Typecheck errors in what converts:** free calls the compiler never sorted
-  come out `never` or `unknown`; a constant that shadows a call's name; a
-  clue kind typed `Term<"num">` under `.at`.
+  (`… where …`); `@` in `ways.*`'s `fits`; a definition parameter no call gave
+  a sort; a `restMove`; `lines`/`more` naming no definition.
 - **Reading badly:** files run about 1.5 times their YAML's lines, much of it a
   formula repeated between a kind's `marks`, `terms` and `when`; and `when`
-  inside `say` inside `when` reads worse than `{if …: … | …}`. The compiled
-  modules must stay byte-identical.
+  inside `say` inside `when` reads worse than `{if …: … | …}`. A name the
+  compiler gives no one sort is written `name<never>("x")`, in a sentence too.
+  The compiled modules must stay byte-identical.
+
+**What the builders decided while converting (2026-12-18).**
+
+- A definition's body is read by `game()`, so it may read itself, or a clue
+  kind that reads it. A clue kind that reads itself is stated as a function of
+  itself.
+- A term of no known sort (`never`) stands wherever a term is wanted; the
+  compiler checks it.
+- A lambda's unread parameter is written with a leading underscore, which
+  names no part of the binder.
+- The tree a builder gives may differ from the loader's in one way, which the
+  guard sets aside: a sum of its own member with and without its term.
 
 **The lint.** A description file holds:
 

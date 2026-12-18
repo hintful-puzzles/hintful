@@ -1,9 +1,10 @@
-import { adj4, known, place, range, value } from "../../../../language/builtins.ts";
+import { adj4, known, place, range } from "../../../../language/builtins.ts";
 import { clue, define, game, its, parameter } from "../../../../language/game.ts";
 import { outline, ring, say } from "../../../../language/say.ts";
 import {
   all,
   type Cell,
+  call,
   from,
   name,
   not,
@@ -18,18 +19,18 @@ const numberClue = clue({
   at: "cell",
   value: range(0, 4),
   means: all(
-    value(its.at).eq(2),
+    call<"num">("value", its.at).eq(2),
     adj4(its.at)
-      .count((p) => value(p).eq(1))
+      .count((p) => call<"num">("value", p).eq(1))
       .eq(its.v),
   ),
 });
 const givenClue = clue({
   at: "cell",
   value: range(1, 2),
-  means: value(its.at).eq(its.v),
+  means: call<"num">("value", its.at).eq(its.v),
 });
-const shaded = define((k: Cell) => adj4(k).count((p) => value(p).eq(1)));
+const shaded = define((k: Cell) => adj4(k).count((p) => call<"num">("value", p).eq(1)));
 const open = define((k: Cell) => adj4(k).where((p) => not(known(p))));
 const allCells = name<SetOf<"cell">>("cells");
 
@@ -43,7 +44,9 @@ export default game({
   shape: [
     from({ c: allCells })
       .in(({ c }) => ({ x: adj4(c) }))
-      .every(({ c, x }) => not(all(value(c).eq(1), value(x).eq(1)))),
+      .every(({ c, x }) =>
+        not(all(call<"num">("value", c).eq(1), call<"num">("value", x).eq(1))),
+      ),
   ],
   clues: { number: numberClue, given: givenClue },
   freedom: { kind: "fill" },
@@ -117,7 +120,7 @@ export default game({
         id: "beside",
         tier: "Easy",
         for: from({ c: allCells })
-          .where(({ c }) => value(c).eq(1))
+          .where(({ c }) => call<"num">("value", c).eq(1))
           .in(({ c }) => ({ x: open(c) })),
       },
       ({ c, x }) => ({

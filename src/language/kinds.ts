@@ -11,7 +11,20 @@
  * (`says`), and `says: false` places the technique without words.
  */
 
-import { type Element, place } from "./builtins.ts";
+import {
+  adj4,
+  cand,
+  type Element,
+  first,
+  known as isKnown,
+  nth,
+  place,
+  reaches,
+  strike,
+  subsets,
+  through as throughOf,
+  value as valueAt,
+} from "./builtins.ts";
 import {
   noun,
   outline,
@@ -27,12 +40,14 @@ import {
   all,
   any,
   type Bool,
+  type Cell,
   call,
   from,
-  type Group,
+  Group,
   type Num,
   name,
   not,
+  num,
   type SetOf,
   type Term,
 } from "./term.ts";
@@ -66,6 +81,7 @@ interface KindTechnique extends Statement {
   says?: object;
   plant: Partial<Statement>;
   fromKind: string;
+  on?: "place" | "strike";
 }
 
 interface Kinded<V extends Vars, W, S extends Vars> extends Placing {
@@ -672,3 +688,340 @@ function closed(p: Placing & { with: Closed }): KindTechnique {
 }
 
 export const loop = { early, closed };
+
+// A square with one thing left holds it; one with none left makes the marks
+// inconsistent.
+
+interface LeftWords {
+  /** Which squares are asked: the undecided, unless the game says. */
+  square?: Bool;
+  /** What a square may still hold: its candidates, unless the game says. */
+  options?: Term<SetOf<unknown>>;
+  move?: Bool;
+}
+
+interface PlacedOnCells<V extends Vars> extends Placing {
+  /** Every square, unless the game binds its own. */
+  group?: Group<V>;
+  with: (vars: V & { c: Cell; U: Term<SetOf<never>> }) => LeftWords;
+  says?: ((vars: V & { c: Cell; U: Term<SetOf<never>> }) => object) | false;
+}
+
+function cellOne<V extends Vars>(p: PlacedOnCells<V>): KindTechnique {
+  const group = p.group ?? from({ c: name<SetOf<"cell">>("cells") });
+  const c = name<"cell">("c");
+  const vars = { ...group.vars, c, U: name<SetOf<never>>("U") } as unknown as V & {
+    c: Cell;
+    U: Term<SetOf<never>>;
+  };
+  const w = p.with(vars);
+  const square = w.square ?? not(isKnown(c));
+  const options = (w.options ?? cand(c)) as Term<SetOf<never>>;
+  const move = w.move ?? place(c, first(vars.U));
+  const at = (most: number) =>
+    group
+      .where(() => square)
+      .let(() => ({ U: options }))
+      .where(({ U }) => U.size.lt(most));
+  return technique(
+    "one.cell",
+    p,
+    { for: at(2) as Group<Vars>, conclude: all(vars.U.size.eq(1), move) },
+    p.says === false ? null : (p.says?.(vars) ?? null),
+    { for: at(3) as Group<Vars>, conclude: all(vars.U.size.ge(1), move) },
+  );
+}
+
+export const one = { cell: cellOne };
+
+// Regions of one number each: what a square must hold, or can't, for every
+// region to reach its number and pass none.
+
+interface PlacedOnRegions extends Placing {
+  with: () => Record<string, never>;
+  says?: (() => object) | false;
+}
+
+type Cells = Term<SetOf<"cell">>;
+
+const boardCells: Cells = name<SetOf<"cell">>("cells");
+const domain = name<SetOf<"num">>("domain");
+const alike = name<SetOf<"edge">>("alike");
+const nouns = name("nouns");
+
+const room = (d: Num): Term<SetOf<"edge">> => call("room", d);
+const fresh = (d: Num): Term<SetOf<"edge">> => call("fresh", d);
+const grown = (A: Cells): Bool => call("grown", A);
+const joins = (c: Cell, d: Num, O: Term<unknown>): Cells => call("joins", c, d, O);
+const holding = (a: Cell, c: Cell, O: Term<unknown>): Num => call("holding", a, c, O);
+const openAt = (c: Cell): Bool => not(isKnown(c));
+
+const regions = () => from({}).let(() => ({ O: alike }));
+
+/** A region's kind, its sentence under the placement's. */
+function region(
+  fromKind: string,
+  p: PlacedOnRegions,
+  statement: { for: Group<Vars>; conclude: Bool },
+  plant: Group<Vars>,
+  own: object | null,
+): KindTechnique {
+  const said = p.says === false ? null : (p.says?.() ?? null);
+  const says =
+    p.says === false
+      ? null
+      : own === null
+        ? said
+        : (laidOver(own, said ?? {}) as object);
+  return technique(fromKind, p, statement, says, { for: plant });
+}
+
+/** A region short of its number holds its number where it can only grow. */
+function must(p: PlacedOnRegions): KindTechnique {
+  const at = (short: (reach: Num, d: Num) => Bool) =>
+    regions()
+      .in(() => ({ d: domain }))
+      .let(({ d }) => ({ F: room(d) }))
+      .in(() => ({ c: boardCells }))
+      .where(({ c, d }) => valueAt(c).eq(d))
+      .let(({ c, O }) => ({ A: throughOf(c, O) }))
+      .where(({ c, d, A }) => all(c.eq(nth(A, 0)), A.size.ne(d), not(grown(A))))
+      .let(({ c, F }) => ({ R: throughOf(c, F) }))
+      .let(({ c, d, R }) => ({
+        Y: R.where((t) => all(openAt(t), short(reaches(c, R, t), d))),
+      }));
+  const found = at((reach, d) => reach.lt(d));
+  const { d, A, R, Y } = found.vars;
+  const striped = stripes(say`the striped region of ${d}`);
+  return region(
+    "area.must",
+    p,
+    {
+      for: found,
+      conclude: all(
+        A.size.lt(d),
+        R.size.ge(d),
+        Y.every((t) => place(t, d)),
+      ),
+    },
+    at((reach, d) => reach.le(d)),
+    {
+      terms: { d },
+      marks: { stripes: A },
+      wordings: [
+        {
+          when: Y.size.eq(d.minus(A.size)),
+          look: say`${striped} fits exactly into ${ring(say`this last ${noun}`, say`these ${nouns}`)}`,
+        },
+        { look: say`${striped} can't fully grow without ${ring()}` },
+      ],
+    },
+  );
+}
+
+/** A region with one empty square to grow into takes it. */
+function grow(p: PlacedOnRegions): KindTechnique {
+  const at = (fits: (size: Num, d: Num) => Bool) =>
+    regions()
+      .in(() => ({ c: boardCells }))
+      .where(({ c }) => isKnown(c))
+      .let(({ c, O }) => ({ A: throughOf(c, O) }))
+      .where(({ c, A }) => all(c.eq(nth(A, 0)), A.size.lt(valueAt(c)), not(grown(A))))
+      .let(({ c }) => ({ d: valueAt(c) }))
+      .let(({ d, O, A }) => ({
+        T: from({ a: A })
+          .in(({ a }) => ({ t: adj4(a) }))
+          .where(({ t }) => all(openAt(t), fits(num(1).plus(joins(t, d, O).size), d)))
+          .set(({ t }) => t),
+      }))
+      .where(({ T }) => T.size.le(1));
+  const found = at((size, d) => size.le(d));
+  const { d, A, T } = found.vars;
+  return region(
+    "area.grow",
+    p,
+    { for: found, conclude: all(T.size.eq(1), place(nth(T, 0), d)) },
+    at((size, d) => size.lt(d)),
+    {
+      terms: { d },
+      marks: { stripes: A },
+      look: say`${stripes(say`the striped region of ${d}`)} has only ${ring(say`this one empty ${noun}`)} to grow into`,
+    },
+  );
+}
+
+/** A number that would join a region past itself can't go there. */
+function over(p: PlacedOnRegions): KindTechnique {
+  const at = (past: (size: Num, d: Num) => Bool) =>
+    regions()
+      .in(() => ({ c: boardCells }))
+      .where(({ c }) => openAt(c))
+      .in(({ c }) => ({ d: cand(c) }))
+      .where(({ c, d, O }) => past(num(1).plus(joins(c, d, O).size), d));
+  const found = at((size, d) => size.gt(d));
+  const { c, d } = found.vars;
+  return region(
+    "area.over",
+    p,
+    { for: found, conclude: strike(c, d) },
+    at((size, d) => size.ge(d)),
+    null,
+  );
+}
+
+/** Nor can one whose region has too little room. */
+function short(p: PlacedOnRegions): KindTechnique {
+  const at = (little: (size: Num, d: Num) => Bool) =>
+    from({ d: domain })
+      .let(({ d }) => ({ F: room(d) }))
+      .in(() => ({ c: boardCells }))
+      .where(({ c, d, F }) =>
+        all(openAt(c), d.in(cand(c)), little(throughOf(c, F).size, d)),
+      );
+  const found = at((size, d) => size.lt(d));
+  const { c, d } = found.vars;
+  return region(
+    "area.short",
+    p,
+    { for: found, conclude: strike(c, d) },
+    at((size, d) => size.le(d)),
+    null,
+  );
+}
+
+/** Nor one too far from every square of its number to share a region. */
+function far(p: PlacedOnRegions): KindTechnique {
+  const at = (near: (steps: Num, d: Num) => Bool) =>
+    regions()
+      .in(() => ({ d: domain }))
+      .let(({ d }) => ({ F: fresh(d) }))
+      .in(() => ({ c: boardCells }))
+      .where(({ c, d, F, O }) =>
+        all(
+          openAt(c),
+          d.in(cand(c)),
+          throughOf(c, F).size.lt(d),
+          not(
+            from({ a: boardCells })
+              .where(({ a }) => valueAt(a).eq(d))
+              .some(({ a }) => near(holding(a, c, O), d)),
+          ),
+        ),
+      );
+  const found = at((steps, d) => steps.le(d));
+  const { c, d } = found.vars;
+  return region(
+    "area.far",
+    p,
+    { for: found, conclude: strike(c, d) },
+    at((steps, d) => steps.lt(d)),
+    null,
+  );
+}
+
+export const area = { must, grow, over, short, far };
+
+// A placed value leaves every square `peer` names, a binder reading the placed
+// square `c` and its value `n`. A game whose placed thing is not a square's
+// value binds its own `group` and says how it leaves a peer (`move`).
+
+interface Peers<V extends Vars, P extends Vars> extends Placing {
+  group?: Group<V>;
+  with: (vars: V) => { peer: Group<P>; move?: Bool };
+  says?: ((vars: V & P) => object) | false;
+}
+
+function placed<P extends Vars, V extends Vars = { c: Cell; n: Num }>(
+  p: Peers<V, P>,
+): KindTechnique {
+  const group =
+    p.group ??
+    (from({ c: boardCells })
+      .where(({ c }) => isKnown(c))
+      .let(({ c }) => ({ n: valueAt(c) })) as unknown as Group<V>);
+  const w = p.with(group.vars);
+  const found = new Group([...group.binders, ...w.peer.binders], {
+    ...group.vars,
+    ...w.peer.vars,
+  });
+  const vars = found.vars as unknown as V & P;
+  const to = name<"cell">("p");
+  const n = name<"num">("n");
+  const move = w.move ?? strike(to, n);
+  return {
+    ...technique(
+      "peer.placed",
+      p,
+      { for: found as unknown as Group<Vars>, conclude: move },
+      p.says === false ? null : (p.says?.(vars) ?? null),
+      { conclude: strike(to, n.plus(1)) },
+    ),
+    on: "place" as const,
+  };
+}
+
+export const peer = { placed };
+
+// Sums: a group of squares that reaches a total.
+
+interface Summed<V extends Vars, S extends Vars> extends Placing {
+  group: Group<V>;
+  with: (vars: V) => { set: Cells; total: Num };
+  says?: ((vars: V & S) => object) | false;
+}
+
+/** One open square holds what the total leaves. */
+function last<V extends Vars>(p: Summed<V, { n: Num; c: Cell }>): KindTechnique {
+  const w = p.with(p.group.vars);
+  const found = p.group
+    .let(() => ({ n: w.set.size }))
+    .where(({ n }) => n.eq(1))
+    .let(() => ({ c: first(w.set) }));
+  const { c } = found.vars;
+  const holds = (t: Num) => all(t.in(domain), t.in(cand(c)), place(c, t));
+  return technique(
+    "sum.last",
+    p,
+    { for: found as unknown as Group<Vars>, conclude: holds(w.total) },
+    p.says === false ? null : (p.says?.(found.vars as never) ?? null),
+    { conclude: holds(w.total.minus(1)) },
+  );
+}
+
+/** A value no set of numbers making the total has is struck. */
+function sets<V extends Vars>(p: Summed<V, Record<never, never>>): KindTechnique {
+  const w = p.with(p.group.vars);
+  const cells = w.set;
+  const holds = (total: Num) =>
+    from({})
+      .let(() => ({
+        P: from({ T: subsets(domain) })
+          .where(({ T }) =>
+            all(
+              T.size.eq(cells.size),
+              T.sum((e) => e).eq(total),
+              cells.every((x) => T.some((e) => e.in(cand(x)))),
+            ),
+          )
+          .in(({ T }) => ({ a: T }))
+          .set(({ a }) => a),
+      }))
+      .every(({ P }) =>
+        all(
+          P.size.gt(0),
+          from({ c: cells })
+            .in(({ c }) => ({ d: cand(c) }))
+            .where(({ d }) => d.notIn(P))
+            .every(({ c, d }) => strike(c, d)),
+        ),
+      );
+  return technique(
+    "sum.sets",
+    p,
+    { for: p.group as unknown as Group<Vars>, conclude: holds(w.total) },
+    p.says === false ? null : (p.says?.(p.group.vars as never) ?? null),
+    { conclude: holds(w.total.minus(1)) },
+  );
+}
+
+export const sum = { last, sets };

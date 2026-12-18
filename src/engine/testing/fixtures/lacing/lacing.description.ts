@@ -1,15 +1,7 @@
-import {
-  adj4,
-  at,
-  edge,
-  known,
-  range,
-  v,
-  value,
-} from "../../../../language/builtins.ts";
+import { adj4, at, edge, known, range, v } from "../../../../language/builtins.ts";
 import {
   type ClueKind,
-  clue,
+  clue as clueOf,
   clues,
   define,
   game,
@@ -20,6 +12,7 @@ import { count } from "../../../../language/kinds.ts";
 import { outline, plural, say, type Words } from "../../../../language/say.ts";
 import {
   type Cell,
+  call,
   from,
   name,
   not,
@@ -31,14 +24,14 @@ import {
 const w = parameter({ min: 2, max: 9 });
 const h = parameter({ min: 2, max: 9 });
 const round = define((c: Cell) => adj4(c).map((y) => edge(c, y)));
-const numberClue: ClueKind<"cell"> = clue({
+const numberClue: ClueKind<"cell"> = clueOf({
   at: "cell",
   value: range(0, 4),
   means: round(its.at)
-    .count((e) => value(e).eq(1))
+    .count((e) => call<"num">("value", e).eq(1))
     .eq(its.v),
 });
-const lines = define((c: Cell) => round(c).count((e) => value(e).eq(1)));
+const lines = define((c: Cell) => round(c).count((e) => call<"num">("value", e).eq(1)));
 const open = define((S: Term<SetOf<"edge">>) => S.where((e) => not(known(e))));
 const clueGroup = () => from({ q: clues(numberClue) }).let(({ q }) => ({ a: at(q) }));
 
@@ -88,10 +81,14 @@ export default game({
         zero: v(q).eq(0),
         mark: (words: Words) => outline(words),
         marks: { outline: setOf(a) },
-        unit: say`this ${name("clue")}`,
-        has: plural(name("clue"), "its line", say`all ${name("clue")} of its lines`),
-        items: plural(name("n"), "line", "lines"),
-        slots: say`open ${plural(name("n"), "edge", "edges")}`,
+        unit: say`this ${name<never>("clue")}`,
+        has: plural(
+          name<never>("clue"),
+          "its line",
+          say`all ${name<never>("clue")} of its lines`,
+        ),
+        items: plural(name<never>("n"), "line", "lines"),
+        slots: say`open ${plural(name<never>("n"), "edge", "edges")}`,
         restWord: "can't be a line",
         fillWord: "must be a line",
       }),

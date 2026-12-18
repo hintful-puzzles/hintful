@@ -1,16 +1,10 @@
-import {
-  adj4,
-  cells,
-  known,
-  place,
-  range,
-  value,
-} from "../../../../language/builtins.ts";
+import { adj4, cells, known, place, range } from "../../../../language/builtins.ts";
 import { define, game, parameter } from "../../../../language/game.ts";
 import { outline, ring, say, stripes } from "../../../../language/say.ts";
 import {
   all,
   type Cell,
+  call,
   from,
   name,
   not,
@@ -24,14 +18,14 @@ import {
 const w = parameter({ min: 2, max: 12 });
 const h = parameter({ min: 2, max: 12 });
 const need = define((S: Term<SetOf<"cell">>) =>
-  num(2).minus(S.count((c) => value(c).eq(1))),
+  num(2).minus(S.count((c) => call<"num">("value", c).eq(1))),
 );
 const open = define((S: Term<SetOf<"cell">>) => S.where((c) => not(known(c))));
-const lit = define((c: Cell) => adj4(c).count((d) => value(d).eq(1)));
+const lit = define((c: Cell) => adj4(c).count((d) => call<"num">("value", d).eq(1)));
 const free = define((c: Cell) => adj4(c).where((d) => not(known(d))));
 const region = name<SetOf<"region region">>("region");
 const allCells = name<SetOf<"cell">>("cells");
-const dealt = name("dealt");
+const dealt = name<never>("dealt");
 
 export default game({
   game: "growing",
@@ -43,11 +37,11 @@ export default game({
   shape: [
     region.every((r) =>
       cells(r)
-        .count((c) => value(c).eq(1))
+        .count((c) => call<"num">("value", c).eq(1))
         .eq(2),
     ),
     from({ c: allCells })
-      .where(({ c }) => value(c).eq(1))
+      .where(({ c }) => call<"num">("value", c).eq(1))
       .every(({ c }) => lit(c).eq(1)),
   ],
   freedom: { kind: "fill" },
@@ -128,9 +122,9 @@ export default game({
         id: "domino",
         tier: "Easy",
         for: from({ c: allCells })
-          .where(({ c }) => value(c).eq(1))
+          .where(({ c }) => call<"num">("value", c).eq(1))
           .in(({ c }) => ({ d: adj4(c) }))
-          .where(({ d }) => value(d).eq(1))
+          .where(({ d }) => call<"num">("value", d).eq(1))
           .let(({ c, d }) => ({
             O: adj4(c)
               .plus(adj4(d))
@@ -156,7 +150,7 @@ export default game({
       ({ x }) => ({
         conclude: place(x, 2),
         says: {
-          marks: { outline: adj4(x).where((d) => value(d).eq(1)) },
+          marks: { outline: adj4(x).where((d) => call<"num">("value", d).eq(1)) },
           look: say`${ring()} would touch two shaded squares`,
           move: say`it must be crossed out`,
         },
@@ -167,7 +161,7 @@ export default game({
         id: "partner",
         tier: "Normal",
         for: from({ c: allCells })
-          .where(({ c }) => all(value(c).eq(1), lit(c).eq(0)))
+          .where(({ c }) => all(call<"num">("value", c).eq(1), lit(c).eq(0)))
           .let(({ c }) => ({ F: free(c) }))
           .where(({ F }) => F.size.eq(1)),
       },

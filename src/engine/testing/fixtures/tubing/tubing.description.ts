@@ -34,8 +34,8 @@ const pour = say`
   pour ${ring(marked("run"), "this ball")} into ${ring(marked("tube"), "the ringed slot")}
 `;
 const allCells = name<SetOf<"cell">>("cells");
-const fName = name("f");
-const tName = name("t");
+const fName = name<never>("f");
+const tName = name<never>("t");
 
 export default game({
   game: "tubing",

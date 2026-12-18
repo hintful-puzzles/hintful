@@ -4,12 +4,12 @@
  * named by the key `game()` finds them under, so no name is written twice.
  */
 
-import type { Element } from "./builtins.ts";
 import type { Game } from "./description.ts";
 import type { Binder, Expr } from "./formula.ts";
 import type { Piece } from "./narration.ts";
+import { rewritten } from "./rewrites.ts";
 import { clauseOf, Said } from "./say.ts";
-import { call, Group, name, parameters, type SetOf, Term } from "./term.ts";
+import { call, Group, type Num, name, parameters, type SetOf, Term } from "./term.ts";
 
 /** What `game()` reads of a declared name. */
 interface Declaration {
@@ -53,21 +53,33 @@ export const parameter = (stated: object): Term<"num"> =>
   declared(name<"num">(""), stated);
 
 /** A kind of clue, at places of sort `P`. */
-export class ClueKind<P extends Element> extends Term<"clueKind"> {
+export class ClueKind<P extends string> extends Term<"clueKind"> {
   protected declare readonly place?: P;
 
-  /** The number, or numbers, the clue of this kind at `x` holds. */
-  at<S = "num">(x: Term<P>): Term<NoInfer<S>> {
-    return call("clue", this, x);
+  /** The number, or numbers, the clue of this kind at `x` holds: the `k`th,
+   * where a place holds several. */
+  at<S = "num">(
+    x: Term<P | `region ${P}`>,
+    ...k: (Term<"num"> | number)[]
+  ): Term<NoInfer<S>> {
+    return call("clue", this, x, ...k);
   }
 }
 
-export const clue = <P extends Element>(
-  stated: { at: P } & Record<string, unknown>,
-): ClueKind<P> => declared(new ClueKind<P>({ k: "name", name: "" }), stated);
+/** A place is an element of the board, or a region the description names. */
+type ClueStated<P> = { at: P } & Record<string, unknown>;
+
+/** A kind of clue. One whose statement reads its own kind states it as a
+ * function of it. */
+export function clue<P extends string>(
+  stated: ClueStated<P> | ((self: ClueKind<P>) => ClueStated<P>),
+): ClueKind<P> {
+  const kind = new ClueKind<P>({ k: "name", name: "" });
+  return declared(kind, typeof stated === "function" ? stated(kind) : stated);
+}
 
 /** The clues of a kind. */
-export const clues = <P extends Element>(kind: ClueKind<P>): Term<SetOf<`clue ${P}`>> =>
+export const clues = <P extends string>(kind: ClueKind<P>): Term<SetOf<`clue ${P}`>> =>
   call("clues", kind);
 
 /** What a clue kind's statement reads: the clue's place and what it holds. Of
@@ -76,6 +88,9 @@ export const its = { at: name<never>("at"), v: name<never>("v") };
 
 type Lambda = (...args: never[]) => Term<unknown>;
 
+/** A use's arguments, where a number may stand for a number. */
+type Given<A> = { [K in keyof A]: A[K] extends Num ? A[K] | number : A[K] };
+
 /**
  * A definition: a term, or a function of terms whose parameters are its own.
  * A use of it is a call, as the notation reads it, and not the body in place.
@@ -83,7 +98,7 @@ type Lambda = (...args: never[]) => Term<unknown>;
 export function define<S>(body: Term<S>): Term<S>;
 export function define<A extends Term<unknown>[], R>(
   body: (...args: A) => Term<R>,
-): (...args: A) => Term<R>;
+): (...args: Given<A>) => Term<R>;
 export function define(body: Term<unknown> | Lambda): unknown {
   if (body instanceof Term) return declared(name(""), body);
   const params = parameters(body);
@@ -98,15 +113,20 @@ export function define(body: Term<unknown> | Lambda): unknown {
     uses.push(t.node as Extract<Expr, { k: "call" }>);
     return t;
   };
-  const stated = (body as (...args: Term<unknown>[]) => Term<unknown>)(
-    ...params.map((p) => name(p)),
-  );
+  // The body is read by `game()`, when every constant it reads exists: a
+  // definition may read itself, or a clue kind that reads it.
+  let read: Term<unknown> | null = null;
   declarations.set(use, {
     declare: (key) => {
       give(key);
       return `${key}(${params.join(", ")})`;
     },
-    stated,
+    get stated() {
+      read ??= (body as (...args: Term<unknown>[]) => Term<unknown>)(
+        ...params.map((p) => name(p)),
+      );
+      return read;
+    },
   });
   return use;
 }
@@ -134,7 +154,7 @@ export type Stated<T> = T extends object
   ? {
       [K in keyof T]: K extends Declaring
         ? Record<string, unknown>
-        : K extends "variations"
+        : K extends "variations" | "breaks"
           ? Record<string, unknown>
           : Authored<T[K]>;
     }
@@ -156,6 +176,17 @@ function declaring(part: Record<string, unknown>): Record<string, unknown> {
       }),
     );
   }
+  // A break is a definition under `when`, and is named as one.
+  const breaks = out["breaks"] as Record<string, { when: object }> | undefined;
+  if (breaks !== undefined)
+    out["breaks"] = Object.fromEntries(
+      Object.entries(breaks).map(([key, value]) => {
+        const d = declarations.get(value.when);
+        return d === undefined
+          ? [key, value]
+          : [d.declare(key), { ...value, when: d.stated }];
+      }),
+    );
   const variations = out["variations"] as
     | Record<string, Record<string, Record<string, unknown> | undefined>>
     | undefined;
@@ -220,5 +251,5 @@ function tree(v: unknown, scope: Scope): unknown {
 
 /** The tree of a description. */
 export function game(stated: Stated<Game>): Game {
-  return tree(declaring(stated as Record<string, unknown>), []) as Game;
+  return rewritten(tree(declaring(stated as Record<string, unknown>), []));
 }

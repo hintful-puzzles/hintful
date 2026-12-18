@@ -6,7 +6,6 @@ import {
   place,
   range,
   subsets,
-  value,
   within,
   x as xOf,
   y as yOf,
@@ -32,6 +31,7 @@ import {
   any,
   type Bool,
   type Cell,
+  call,
   from,
   type Num,
   name,
@@ -50,9 +50,9 @@ const countClue = clue({
   at: "cell",
   value: range(0, 8),
   means: all(
-    value(its.at).eq(2),
+    call<"num">("value", its.at).eq(2),
     adj8(its.at)
-      .count((d) => value(d).eq(1))
+      .count((d) => call<"num">("value", d).eq(1))
       .eq(its.v),
   ),
   probed: {
@@ -73,8 +73,8 @@ const countClue = clue({
 });
 const open = define((S: Term<SetOf<"cell">>) => S.where((d) => not(known(d))));
 const unopened = define((c: Cell) => open(adj8(c)));
-const need = define((c: Cell) =>
-  countClue.at(c).minus(adj8(c).count((d) => value(d).eq(1))),
+const needDef = define((c: Cell) =>
+  countClue.at(c).minus(adj8(c).count((d) => call<"num">("value", d).eq(1))),
 );
 const meet = define((a: Cell, b: Cell) =>
   all(
@@ -101,7 +101,7 @@ const numbered = define((o: Cell) =>
   ),
 );
 const allCells = name<SetOf<"cell">>("cells");
-const left = define(mines.minus(allCells.count((c) => value(c).eq(1))));
+const left = define(mines.minus(allCells.count((c) => call<"num">("value", c).eq(1))));
 const outside = define((X: Term<SetOf<"cell">>) =>
   allCells.where((c) => all(not(known(c)), c.notIn(X))),
 );
@@ -233,7 +233,9 @@ The first step of a new board opens a square in the middle: no mine is ever laid
         {
           for: from({ k: clues(countClue) })
             .let(({ k }) => ({ c: at(k) }))
-            .let(({ c }) => ({ M: adj8(c).where((d) => value(d).eq(1)) }))
+            .let(({ c }) => ({
+              M: adj8(c).where((d) => call<"num">("value", d).eq(1)),
+            }))
             .where(({ M }) => M.size.gt(1)),
         },
         ({ c, M }) => ({
@@ -250,8 +252,8 @@ The first step of a new board opens a square in the middle: no mine is ever laid
   sizes: { w, h, mines },
   space: { grid: { w, h }, units: [] },
   answer: { value: { sort: "cell", domain: range(1, 2) } },
-  define: { open, unopened, need, meet, inside, numbered, left, outside },
-  rules: { total: allCells.count((c) => value(c).eq(1)).eq(mines) },
+  define: { open, unopened, need: needDef, meet, inside, numbered, left, outside },
+  rules: { total: allCells.count((c) => call<"num">("value", c).eq(1)).eq(mines) },
   clues: { count: countClue },
   freedom: { kind: "query" },
   play: {
@@ -315,11 +317,11 @@ The first step of a new board opens a square in the middle: no mine is ever laid
       group: from({ k: clues(countClue) }).let(({ k }) => ({ c: at(k) })),
       with: ({ c }) => ({
         set: adj8(c),
-        need: need(c),
+        need: needDef(c),
         rest: 2,
         fill: 1,
         marks: {
-          outline: setOf(c).plus(adj8(c).where((d) => value(d).eq(1))),
+          outline: setOf(c).plus(adj8(c).where((d) => call<"num">("value", d).eq(1))),
           reads: setOf(c).plus(adj8(c)),
         },
       }),
@@ -329,9 +331,9 @@ The first step of a new board opens a square in the middle: no mine is ever laid
             c,
             v: countClue.at(c),
             more: adj8(c)
-              .count((d) => value(d).eq(1))
+              .count((d) => call<"num">("value", d).eq(1))
               .gt(0),
-            found: adj8(c).where((d) => value(d).eq(1)),
+            found: adj8(c).where((d) => call<"num">("value", d).eq(1)),
           },
           ({ v, more, found }) => ({
             arms: {
@@ -400,8 +402,8 @@ The first step of a new board opens a square in the middle: no mine is ever laid
       with: ({ a, b }) => ({
         openA: unopened(a),
         openB: unopened(b),
-        least: need(a),
-        most: need(b),
+        least: needDef(a),
+        most: needDef(b),
         fill: 1,
         rest: 2,
       }),
@@ -410,16 +412,16 @@ The first step of a new board opens a square in the middle: no mine is ever laid
           {
             a,
             b,
-            ra: need(a),
-            nb: need(b),
+            ra: needDef(a),
+            nb: needDef(b),
             moreA: adj8(a)
-              .count((d) => value(d).eq(1))
+              .count((d) => call<"num">("value", d).eq(1))
               .gt(0),
             moreB: adj8(b)
-              .count((d) => value(d).eq(1))
+              .count((d) => call<"num">("value", d).eq(1))
               .gt(0),
-            oneB: need(b).eq(1),
-            noneB: need(b).eq(0),
+            oneB: needDef(b).eq(1),
+            noneB: needDef(b).eq(0),
             one: unopened(a).minus(RA).size.eq(1),
           },
           ({ ra, nb, moreA, oneB, noneB, one }) => ({
@@ -480,8 +482,8 @@ The first step of a new board opens a square in the middle: no mine is ever laid
           .let(({ o, i }) => ({ R: unopened(o).minus(unopened(i)) }))
           .let(({ b }) => ({ B: unopened(b) }))
           .where(({ R, B }) => R.some((d) => d.in(B)))
-          .let(({ o, i }) => ({ r: need(o).minus(need(i)) }))
-          .let(({ b }) => ({ nb: need(b) }))
+          .let(({ o, i }) => ({ r: needDef(o).minus(needDef(i)) }))
+          .let(({ b }) => ({ nb: needDef(b) }))
           .let(({ R, B, r, nb }) => ({ heavy: r.minus(nb).ge(R.minus(B).size) }))
           .where(({ R, B, r, nb, heavy }) =>
             all(
@@ -517,7 +519,7 @@ The first step of a new board opens a square in the middle: no mine is ever laid
             nb,
             heavy,
             moreB: adj8(b)
-              .count((d) => value(d).eq(1))
+              .count((d) => call<"num">("value", d).eq(1))
               .gt(0),
             oneB: nb.eq(1),
             oneR: r.eq(1),
@@ -627,7 +629,7 @@ The first step of a new board opens a square in the middle: no mine is ever laid
         .where(({ o }) => unopened(o).size.gt(0))
         .in(({ o }) => ({ i: inside(o) }))
         .let(({ o, i }) => ({ R: unopened(o).minus(unopened(i)) }))
-        .let(({ o, i }) => ({ r: need(o).minus(need(i)) }))
+        .let(({ o, i }) => ({ r: needDef(o).minus(needDef(i)) }))
         .in(({ o }) => ({ p: within(o, 2) }))
         .where(({ o, p }) =>
           all(p.ne(o), countClue.at(p).ne(none), unopened(p).size.gt(0)),
@@ -639,7 +641,7 @@ The first step of a new board opens a square in the middle: no mine is ever laid
         openA: R,
         openB: S,
         least: r,
-        most: need(p).minus(need(q)),
+        most: needDef(p).minus(needDef(q)),
         fill: 1,
         rest: 2,
       }),
@@ -651,9 +653,9 @@ The first step of a new board opens a square in the middle: no mine is ever laid
             p,
             q,
             r,
-            s: need(p).minus(need(q)),
+            s: needDef(p).minus(needDef(q)),
             noneR: r.eq(0),
-            noneS: need(p).minus(need(q)).eq(0),
+            noneS: needDef(p).minus(needDef(q)).eq(0),
             one: R.size.eq(1),
           },
           ({ s, noneR, noneS, one }) => ({
@@ -726,7 +728,7 @@ The first step of a new board opens a square in the middle: no mine is ever laid
                 .every(({ x, y }) => not(meet(at(x), at(y)))),
             ),
           )
-          .let(({ T }) => ({ n: T.sum((x) => need(at(x))) }))
+          .let(({ T }) => ({ n: T.sum((x) => needDef(at(x))) }))
           .let(({ T }) => ({
             X: from({ x: T })
               .in(({ x }) => ({ d: unopened(at(x)) }))

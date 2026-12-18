@@ -1,4 +1,4 @@
-import { cells, known, place, range, value } from "../../../../language/builtins.ts";
+import { cells, known, place, range } from "../../../../language/builtins.ts";
 import {
   type ClueKind,
   clue,
@@ -10,6 +10,7 @@ import {
 import { ring, say, stripes } from "../../../../language/say.ts";
 import {
   all,
+  call,
   from,
   name,
   not,
@@ -20,7 +21,9 @@ import {
 
 const w = parameter({ min: 2, max: 9 });
 const h = parameter({ min: 2, max: 9 });
-const stones = define((L: Term<"line">) => cells(L).count((c) => value(c).eq(1)));
+const stones = define((L: Term<"line">) =>
+  cells(L).count((c) => call<"num">("value", c).eq(1)),
+);
 const countClue: ClueKind<"line"> = clue({
   at: "line",
   value: range(0, cells(its.at).size),
@@ -80,8 +83,8 @@ export default game({
         says: {
           marks: { stripes: cells(L), reads: cells(L) },
           look: say`
-            ${stripes(say`this ${name("unit")}`)}'s stones already make its
-            number
+            ${stripes(say`this ${name<never>("unit")}`)}'s stones already make
+            its number
           `,
           move: say`${ring("its open square", "its open squares")} must be empty`,
         },
@@ -99,7 +102,10 @@ export default game({
         conclude: O.every((c) => place(c, 1)),
         says: {
           marks: { stripes: cells(L), reads: cells(L) },
-          look: say`${stripes(say`this ${name("unit")}`)} still needs every open square`,
+          look: say`
+            ${stripes(say`this ${name<never>("unit")}`)} still needs every open
+            square
+          `,
           move: say`${ring("its open square", "its open squares")} must hold one`,
         },
       }),

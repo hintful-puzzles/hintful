@@ -4,7 +4,6 @@ import {
   known,
   place,
   range,
-  value,
   within,
 } from "../../../../language/builtins.ts";
 import {
@@ -18,6 +17,7 @@ import {
 import { has, outline, ring, say, shown } from "../../../../language/say.ts";
 import {
   all,
+  call,
   from,
   name,
   not,
@@ -33,9 +33,9 @@ const nearClue = clue({
   at: "cell",
   value: range(0, 8),
   means: all(
-    value(its.at).eq(2),
+    call<"num">("value", its.at).eq(2),
     adj8(its.at)
-      .count((d) => value(d).eq(1))
+      .count((d) => call<"num">("value", d).eq(1))
       .eq(its.v),
   ),
   probed: {
@@ -54,7 +54,7 @@ const nearClue = clue({
   },
 });
 const allCells = name<SetOf<"cell">>("cells");
-const staked = define(allCells.count((c) => value(c).eq(1)));
+const staked = define(allCells.count((c) => call<"num">("value", c).eq(1)));
 const none = name<never>("none");
 
 export default game({
@@ -121,7 +121,7 @@ export default game({
           .let(({ k }) => ({ c: at(k) }))
           .where(({ c }) =>
             adj8(c)
-              .count((d) => value(d).eq(1))
+              .count((d) => call<"num">("value", d).eq(1))
               .eq(nearClue.at(c)),
           ),
       },
@@ -145,7 +145,7 @@ export default game({
           .let(({ k }) => ({ c: at(k) }))
           .where(({ c }) =>
             adj8(c)
-              .count((d) => value(d).ne(2))
+              .count((d) => call<"num">("value", d).ne(2))
               .eq(nearClue.at(c)),
           ),
       },
@@ -175,10 +175,14 @@ export default game({
           .let(({ a }) => ({ A: adj8(a).where((d) => not(known(d))) }))
           .let(({ b }) => ({ B: adj8(b).where((d) => not(known(d))) }))
           .let(({ a }) => ({
-            need: nearClue.at(a).minus(adj8(a).count((d) => value(d).eq(1))),
+            need: nearClue
+              .at(a)
+              .minus(adj8(a).count((d) => call<"num">("value", d).eq(1))),
           }))
           .let(({ b }) => ({
-            other: nearClue.at(b).minus(adj8(b).count((d) => value(d).eq(1))),
+            other: nearClue
+              .at(b)
+              .minus(adj8(b).count((d) => call<"num">("value", d).eq(1))),
           }))
           .let(({ A, B }) => ({ X: A.minus(B) }))
           .let(({ A, B }) => ({ Y: B.minus(A) }))

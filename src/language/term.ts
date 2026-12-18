@@ -24,7 +24,10 @@ export type Cell = Term<"cell">;
 export type List = Term<"list">;
 
 /** What may stand where a term of sort `S` is wanted. */
-export type Arg<S> = Term<S> | (S extends "num" ? number : never);
+export type Arg<S> = [S] extends [never]
+  ? // A name whose sort only the compiler knows.
+    Term<unknown> | number
+  : Term<S> | (S extends "num" ? number : never);
 
 /** The tree of a term or a number. */
 function node(x: Term<unknown> | number): Expr {
@@ -32,6 +35,17 @@ function node(x: Term<unknown> | number): Expr {
   // The notation has no negative numeral: `-1` is a negation of 1.
   return x < 0 ? { k: "neg", of: { k: "num", v: -x } } : { k: "num", v: x };
 }
+
+/** The element a term of sort `T` is compared with: any, where only the
+ * compiler knows `T`. */
+export type Loose<T> = [T] extends [never] ? unknown : T;
+
+/** `T`, a set of anything where its members are of no sort. */
+type Like<T> = T extends SetOf<infer E> ? SetOf<Loose<E>> : T;
+
+/** The member a lambda is given of a set of `T`: of any sort, where only the
+ * compiler knows the set's. */
+type Member<T> = unknown extends T ? never : T;
 
 /** A term over `tree`, of the sort its caller states. */
 const term = <S>(tree: Expr): Term<S> => new Term<S>(tree);
@@ -59,7 +73,8 @@ export function parameters(f: (...args: never[]) => unknown): string[] {
     .filter((p) => p !== "");
   for (const p of names)
     if (!/^[A-Za-z_]\w*$/.test(p)) throw new Error(`no plain parameter: ${f}`);
-  return names;
+  // An underscore only says the body reads no such name.
+  return names.map((p) => p.replace(/^_/, ""));
 }
 
 export class Term<S> {
@@ -90,10 +105,10 @@ export class Term<S> {
   }
 
   /** A sum, or the union of two sets. */
-  plus<T>(this: Term<T>, x: Arg<NoInfer<T>>): Term<T> {
+  plus<T>(this: Term<T>, x: Arg<Like<NoInfer<T>>>): Term<T> {
     return term({ k: "bin", op: "+", a: this.node, b: node(x) });
   }
-  minus<T>(this: Term<T>, x: Arg<NoInfer<T>>): Term<T> {
+  minus<T>(this: Term<T>, x: Arg<Like<NoInfer<T>>>): Term<T> {
     return term({ k: "bin", op: "-", a: this.node, b: node(x) });
   }
   times(this: Num, x: Arg<"num">): Num {
@@ -116,75 +131,75 @@ export class Term<S> {
     return bin("iff", this.node, x.node);
   }
 
-  in<T>(this: Term<T>, set: Term<SetOf<NoInfer<T>>>): Bool {
+  in<T>(this: Term<T>, set: Term<SetOf<Loose<NoInfer<T>>>>): Bool {
     return bin("in", this.node, set.node);
   }
-  notIn<T>(this: Term<T>, set: Term<SetOf<NoInfer<T>>>): Bool {
+  notIn<T>(this: Term<T>, set: Term<SetOf<Loose<NoInfer<T>>>>): Bool {
     return bin("notin", this.node, set.node);
   }
-  subsetOf<T>(this: Term<SetOf<T>>, set: Term<SetOf<NoInfer<T>>>): Bool {
+  subsetOf<T>(this: Term<SetOf<T>>, set: Term<SetOf<Loose<NoInfer<T>>>>): Bool {
     return bin("subset", this.node, set.node);
   }
-  get size(): S extends SetOf<unknown> ? Num : never {
+  get size(): [S] extends [SetOf<unknown> | "list"] ? Num : never {
     return term({ k: "size", of: this.node }) as never;
   }
 
   /** `{x in S where P}`. */
-  where<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Term<SetOf<T>> {
+  where<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Bool): Term<SetOf<T>> {
     const [x] = parameters(f);
     const where = f(name(x)).node;
     return aggregate("set", [inSet(x, this.node, where)], { k: "name", name: x });
   }
   /** `count(x in S where P)`. */
-  count<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Num {
+  count<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Bool): Num {
     const [x] = parameters(f);
     return aggregate("count", [inSet(x, this.node, f(name(x)).node)], null);
   }
   /** `the(x in S where P)`, the one member there is. */
-  the<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Term<T> {
+  the<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Bool): Term<T> {
     const [x] = parameters(f);
     return aggregate("the", [inSet(x, this.node, f(name(x)).node)], null);
   }
   /** `set(t over x in S)`. */
-  map<T, U>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<U>): Term<SetOf<U>> {
+  map<T, U>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Term<U>): Term<SetOf<U>> {
     const [x] = parameters(f);
     return aggregate("set", [inSet(x, this.node, null)], f(name(x)).node);
   }
   /** `sum(x in S of t)`. A lambda that gives its member back states the sum
    * of the members, `sum(x in S)`; `prod`, `min` and `max` likewise. */
-  sum<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+  sum<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Term<T> | Num): Num {
     const [x] = parameters(f);
     return fold("sum", [inSet(x, this.node, null)], f(name(x)));
   }
-  prod<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+  prod<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Term<T> | Num): Num {
     const [x] = parameters(f);
     return fold("prod", [inSet(x, this.node, null)], f(name(x)));
   }
-  min<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+  min<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Term<T> | Num): Num {
     const [x] = parameters(f);
     return fold("min", [inSet(x, this.node, null)], f(name(x)));
   }
-  max<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+  max<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Term<T> | Num): Num {
     const [x] = parameters(f);
     return fold("max", [inSet(x, this.node, null)], f(name(x)));
   }
   /** `distinct(t over x in S)`: no two members give one `t`. */
-  distinct<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Num): Bool {
+  distinct<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Num): Bool {
     const [x] = parameters(f);
     return aggregate("distinct", [inSet(x, this.node, null)], f(name(x)).node);
   }
   /** `word(t over x in S)`: the letters spell a word. */
-  word<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Num): Bool {
+  word<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Num): Bool {
     const [x] = parameters(f);
     return aggregate("word", [inSet(x, this.node, null)], f(name(x)).node);
   }
   /** `forall x in S: P`. */
-  every<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Bool {
+  every<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Bool): Bool {
     const [x] = parameters(f);
     return quantified("forall", [inSet(x, this.node, null)], f(name(x)).node);
   }
   /** `exists x in S: P`. */
-  some<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Bool {
+  some<T>(this: Term<SetOf<T>>, f: (x: Term<Member<T>>) => Bool): Bool {
     const [x] = parameters(f);
     return quantified("exists", [inSet(x, this.node, null)], f(name(x)).node);
   }
@@ -375,12 +390,21 @@ export function filling<M extends Sets>(sets: M, mark?: string): Group<Fillings<
   >;
 }
 
+/** Named in a body's constraint, so that the word a step is shown by keeps
+ * its literal type. */
+interface Shown {
+  shown?: "each" | "legs" | "value" | "whole";
+}
+
 /** A statement over a group: what `body` states of the variables `head.for`
  * binds, under the same keys as `head`. */
 export const rule = <
   V extends Vars,
-  H extends Record<string, unknown>,
-  B extends Record<string, unknown>,
+  // Named so that `on` keeps its literal type.
+  H extends Record<string, unknown> & { on?: "place" | "strike" },
+  B extends Record<string, unknown> & {
+    says?: (Shown & Record<string, unknown>) | object | false;
+  },
 >(
   head: H & { for: Group<V> },
   body: (vars: V) => B,
@@ -400,7 +424,7 @@ type Named<T> = {
 /** A step's words: its `terms`, and what `body` says of them by name. */
 export const told = <
   const T extends Record<string, unknown>,
-  B extends Record<string, unknown>,
+  B extends Record<string, unknown> & Shown,
 >(
   terms: T,
   body: (names: Named<T>) => B,

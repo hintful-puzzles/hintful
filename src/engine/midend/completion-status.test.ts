@@ -32,11 +32,11 @@ describe("completionStatus", () => {
   });
 });
 
-const gameSources = import.meta.glob<string>("../../games/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+// A description's help quotes the words to a player; it is not game code.
+const gameSources = import.meta.glob<string>(
+  ["../../games/**/*.ts", "!../../games/*/*.description.ts"],
+  { query: "?raw", import: "default", eager: true },
+);
 
 /** The retired spellings and the live ones, as a player reads them. */
 const WORDS = /COMPLETED?!|Auto[- ]solve(d|r used)/i;

@@ -15,9 +15,14 @@ import {
   related,
   strike,
   through,
-  value,
 } from "../../../../language/builtins.ts";
-import { clue, define, game, its, parameter } from "../../../../language/game.ts";
+import {
+  clue as clueOf,
+  define,
+  game,
+  its,
+  parameter,
+} from "../../../../language/game.ts";
 import { count, loop } from "../../../../language/kinds.ts";
 import {
   marked,
@@ -34,7 +39,7 @@ import {
   type Cell,
   call,
   filling,
-  from,
+  from as fromOf,
   type Num,
   name,
   not,
@@ -49,16 +54,20 @@ import {
 const w = parameter({ min: 3, max: 9 });
 const hSize = parameter({ min: 3, max: 9 });
 const type = parameter({ min: 0, max: 2 });
-const numberClue = clue({
+const numberClue = clueOf({
   at: "face",
   value: range(0, 30),
   means: edges(its.at)
-    .count((e) => value(e).eq(1))
+    .count((e) => call<"num">("value", e).eq(1))
     .eq(its.v),
 });
-const dotLines = define((c: Cell) => edges(c).count((e) => value(e).eq(1)));
+const dotLines = define((c: Cell) =>
+  edges(c).count((e) => call<"num">("value", e).eq(1)),
+);
 const dotOpen = define((c: Cell) => edges(c).count((e) => not(known(e))));
-const faceLines = define((f: Term<"face">) => edges(f).count((e) => value(e).eq(1)));
+const faceLines = define((f: Term<"face">) =>
+  edges(f).count((e) => call<"num">("value", e).eq(1)),
+);
 const faceOpen = define((f: Term<"face">) => edges(f).count((e) => not(known(e))));
 const need = define((f: Term<"face">) => numberClue.at(f).minus(faceLines(f)));
 const open = define((S: Term<SetOf<"edge">>) => S.where((e) => not(known(e))));
@@ -69,10 +78,10 @@ const holds = define((f: Term<"face">, S: Term<SetOf<"edge">>, k: Num) =>
     .where(({ g }) =>
       all(
         S.sum((x) => g.of(x)).eq(num(2).times(S.size).minus(k)),
-        from({ x: S })
+        fromOf({ x: S })
           .in(({ x }) => ({ y: before(x, S) }))
           .every(({ x, y }) =>
-            from({ a: angles(f) })
+            fromOf({ a: angles(f) })
               .where(({ a }) => all(x.in(edges(a)), y.in(edges(a))))
               .every(({ a }) =>
                 num(4)
@@ -88,7 +97,7 @@ const holds = define((f: Term<"face">, S: Term<SetOf<"edge">>, k: Num) =>
 const allFaces = name<SetOf<"face">>("faces");
 const none = name<never>("none");
 const clueGroup = () =>
-  from({ f: allFaces }).where(({ f }) => numberClue.at(f).ne(none));
+  fromOf({ f: allFaces }).where(({ f }) => numberClue.at(f).ne(none));
 const allCells = name<SetOf<"cell">>("cells");
 const outlineFace = name<SetOf<never>>("outlineFace");
 const allEdges = name<SetOf<"edge">>("edges");
@@ -105,9 +114,9 @@ export default game({
   shape: [allCells.every((c) => any(dotLines(c).eq(0), dotLines(c).eq(2)))],
   rules: {
     loop: all(
-      allEdges.some((e) => value(e).eq(1)),
-      from({})
-        .let(() => ({ L: allEdges.where((e) => value(e).eq(1)) }))
+      allEdges.some((e) => call<"num">("value", e).eq(1)),
+      fromOf({})
+        .let(() => ({ L: allEdges.where((e) => call<"num">("value", e).eq(1)) }))
         .in(() => ({ a: allCells }))
         .where(({ a }) => dotLines(a).gt(0))
         .in(() => ({ b: allCells }))
@@ -116,16 +125,16 @@ export default game({
     ),
   },
   implied: {
-    meets: from({ c: allCells })
+    meets: fromOf({ c: allCells })
       .in(({ c }) => ({ e: edges(c) }))
-      .where(({ e }) => value(e).eq(1))
+      .where(({ e }) => call<"num">("value", e).eq(1))
       .every(({ c }) => dotLines(c).eq(2)),
   },
   marks: {
     corner: {
       sort: "angle",
       notation: "set of range(0, 2)",
-      of: edges(its.at).count((e) => value(e).eq(1)),
+      of: edges(its.at).count((e) => call<"num">("value", e).eq(1)),
     },
     pair: { sort: "edge", notation: "alike or opposite" },
   },
@@ -253,12 +262,12 @@ export default game({
       {
         id: "deadEnd",
         tier: "Easy",
-        for: from({ c: allCells }).where(({ c }) =>
+        for: fromOf({ c: allCells }).where(({ c }) =>
           all(dotLines(c).eq(0), dotOpen(c).eq(1)),
         ),
       },
       ({ c }) => ({
-        conclude: from({ e: edges(c) })
+        conclude: fromOf({ e: edges(c) })
           .where(({ e }) => not(known(e)))
           .every(({ e }) => place(e, 2)),
         says: {
@@ -277,14 +286,14 @@ export default game({
       {
         id: "lineContinues",
         tier: "Easy",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ o: dotOpen(c) }))
           .where(({ c, o }) => all(dotLines(c).eq(1), o.le(1))),
       },
       ({ c, o }) => ({
         conclude: all(
           o.eq(1),
-          from({ e: edges(c) })
+          fromOf({ e: edges(c) })
             .where(({ e }) => not(known(e)))
             .every(({ e }) => place(e, 1)),
         ),
@@ -302,10 +311,10 @@ export default game({
     count.met({
       as: "dotFull",
       tier: "Easy",
-      group: from({ c: allCells }),
+      group: fromOf({ c: allCells }),
       with: ({ c }) => ({
         rest: 2,
-        items: plural(name("n"), "line", "lines"),
+        items: plural(name<never>("n"), "line", "lines"),
         restWord: "can't be a line",
         set: edges(c),
         need: num(2).minus(dotLines(c)),
@@ -325,11 +334,15 @@ export default game({
         need: need(f),
         rest: 2,
         zero: numberClue.at(f).eq(0),
-        unit: say`this ${name("clue")}`,
+        unit: say`this ${name<never>("clue")}`,
         mark: (words: Words) => outline(marked("face"), words),
         marks: { outline: { face: setOf(f) } },
-        has: plural(name("clue"), "its line", say`all ${name("clue")} of its lines`),
-        items: plural(name("n"), "line", "lines"),
+        has: plural(
+          name<never>("clue"),
+          "its line",
+          say`all ${name<never>("clue")} of its lines`,
+        ),
+        items: plural(name<never>("n"), "line", "lines"),
         restWord: "can't be a line",
       }),
       says: ({ f }) => ({ terms: { f, clue: numberClue.at(f) } }),
@@ -342,11 +355,11 @@ export default game({
         set: edges(f),
         need: need(f),
         fill: 1,
-        unit: say`this ${name("clue")}`,
+        unit: say`this ${name<never>("clue")}`,
         mark: (words: Words) => outline(marked("face"), words),
         marks: { outline: { face: setOf(f) } },
-        items: plural(name("n"), "line", "lines"),
-        slots: say`open ${plural(name("n"), "edge", "edges")}`,
+        items: plural(name<never>("n"), "line", "lines"),
+        slots: say`open ${plural(name<never>("n"), "edge", "edges")}`,
         fillWord: "must be a line",
       }),
       says: ({ f, n }) => ({
@@ -357,7 +370,7 @@ export default game({
       {
         id: "clueBlockedPair",
         tier: "Easy",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) =>
             all(
               numberClue.at(f).ne(none),
@@ -372,7 +385,7 @@ export default game({
               ends(e).every((c) =>
                 all(
                   dotLines(c).gt(0),
-                  from({ g: edges(f) })
+                  fromOf({ g: edges(f) })
                     .where(({ g }) => all(g.ne(e), c.in(ends(g))))
                     .every(({ g }) => not(known(g))),
                 ),
@@ -383,7 +396,7 @@ export default game({
       ({ f, e }) => ({
         conclude: all(
           place(e, 2),
-          from({ g: edges(f) })
+          fromOf({ g: edges(f) })
             .where(({ g }) => all(g.ne(e), not(known(g))))
             .every(({ g }) => place(g, 1)),
         ),
@@ -411,7 +424,7 @@ export default game({
       {
         id: "clueOneShort",
         tier: "Easy",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) =>
             all(
               numberClue.at(f).ne(none),
@@ -423,7 +436,7 @@ export default game({
           .where(({ a }) => all(bare(a), dotLines(apex(a)).gt(0))),
       },
       ({ f, a }) => ({
-        conclude: from({ g: edges(f) })
+        conclude: fromOf({ g: edges(f) })
           .where(({ g }) => all(not(known(g)), g.notIn(edges(a))))
           .every(({ g }) => place(g, 1)),
         says: told({ f, n: numberClue.at(f) }, ({ n }) => ({
@@ -443,7 +456,7 @@ export default game({
       with: ({ L, e, G }) => ({
         elsewhere: any(
           L.some((g) => end1(g).notIn(G)),
-          from({ f: allFaces })
+          fromOf({ f: allFaces })
             .where(({ f }) => numberClue.at(f).ne(none))
             .some(({ f }) => need(f).ne(edges(f).count((x) => x.eq(e)))),
         ),
@@ -471,7 +484,7 @@ export default game({
       {
         id: "related",
         tier: "Easy",
-        for: from({ e: allEdges })
+        for: fromOf({ e: allEdges })
           .where(({ e }) => not(known(e)))
           .in(({ e }) => ({ g: related(e) }))
           .where(({ g }) => known(g)),
@@ -480,10 +493,10 @@ export default game({
         conclude: all(
           call<SetOf<"num">>("pair", e, g)
             .eq(setOf<"num">(1))
-            .implies(place(e, value(g))),
+            .implies(place(e, call<"num">("value", g))),
           call<SetOf<"num">>("pair", e, g)
             .eq(setOf<"num">(2))
-            .implies(place(e, num(3).minus(value(g)))),
+            .implies(place(e, num(3).minus(call<"num">("value", g)))),
         ),
         says: { terms: { e, from: g }, marks: { outline: { edge: setOf(g) } } },
       }),
@@ -492,7 +505,7 @@ export default game({
       {
         id: "cornerAtDot",
         tier: "Normal",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .where(({ c }) => dotLines(c).eq(1))
           .in(({ c }) => ({ a: angles(c) }))
           .where(({ a }) => bare(a)),
@@ -506,7 +519,7 @@ export default game({
       {
         id: "cornerOther",
         tier: "Normal",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) => call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2)))
           .in(({ a }) => ({ e: edges(a) }))
           .in(({ a }) => ({ g: edges(a) }))
@@ -516,14 +529,20 @@ export default game({
               known(e),
               not(known(g)),
               any(
-                all(value(e).eq(1), num(2).notIn(call<SetOf<"num">>("corner", a))),
-                all(value(e).eq(2), num(0).notIn(call<SetOf<"num">>("corner", a))),
+                all(
+                  call<"num">("value", e).eq(1),
+                  num(2).notIn(call<SetOf<"num">>("corner", a)),
+                ),
+                all(
+                  call<"num">("value", e).eq(2),
+                  num(0).notIn(call<SetOf<"num">>("corner", a)),
+                ),
               ),
             ),
           ),
       },
       ({ a, e, g }) => ({
-        conclude: place(g, num(3).minus(value(e))),
+        conclude: place(g, num(3).minus(call<"num">("value", e))),
         says: { terms: { a, c: apex(a) }, marks: { outline: { angle: setOf(a) } } },
       }),
     ),
@@ -531,7 +550,7 @@ export default game({
       {
         id: "cornerBoth",
         tier: "Normal",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2)), bare(a)),
           )
@@ -561,7 +580,7 @@ export default game({
       {
         id: "clueBound",
         tier: "Normal",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) =>
             all(
               numberClue.at(f).ne(none),
@@ -591,7 +610,7 @@ export default game({
       {
         id: "cornerFromClue",
         tier: "Tricky",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => numberClue.at(f).ne(none))
           .let(({ f }) => ({ n: numberClue.at(f) }))
           .let(({ f }) => ({ k: need(f) }))
@@ -626,7 +645,7 @@ export default game({
       {
         id: "cornerAcross",
         tier: "Tricky",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) => all(num(0).notIn(call<SetOf<"num">>("corner", a)), bare(a)))
           .in(({ a }) => ({ b: angles(apex(a)) }))
           .where(({ a, b }) =>
@@ -648,7 +667,7 @@ export default game({
       {
         id: "cornerExit",
         tier: "Tricky",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
           )
@@ -656,7 +675,7 @@ export default game({
           .where(({ c }) => all(dotLines(c).eq(0), dotOpen(c).eq(3))),
       },
       ({ a, c }) => ({
-        conclude: from({ e: edges(c) })
+        conclude: fromOf({ e: edges(c) })
           .where(({ e }) => all(not(known(e)), e.notIn(edges(a))))
           .every(({ e }) => place(e, 1)),
         says: {
@@ -669,7 +688,7 @@ export default game({
       {
         id: "cornerOppositeExit",
         tier: "Tricky",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
           )
@@ -696,7 +715,7 @@ export default game({
       {
         id: "matchingPair",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => numberClue.at(f).ne(none))
           .let(({ f }) => ({ n: need(f) }))
           .let(({ f }) => ({ o: faceOpen(f) }))
@@ -727,7 +746,7 @@ export default game({
       {
         id: "pairAtClue",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(2))
@@ -747,7 +766,7 @@ export default game({
       {
         id: "parityClue",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(3))
@@ -781,7 +800,7 @@ export default game({
       {
         id: "linkClue",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(4))
@@ -819,7 +838,7 @@ export default game({
       {
         id: "pairFromCorner",
         tier: "Hard",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
           )
@@ -836,7 +855,7 @@ export default game({
       {
         id: "cornerFromPair",
         tier: "Hard",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).ne(setOf<"num">(1)), bare(a)),
           )
@@ -853,7 +872,7 @@ export default game({
       {
         id: "pairAtDot",
         tier: "Hard",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ O: edges(c).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(2))
           .let(({ O }) => ({ e: nth(O, 0) }))
@@ -869,7 +888,7 @@ export default game({
       {
         id: "parityDot",
         tier: "Hard",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ O: edges(c).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(3))
           .in(({ O }) => ({ e: O }))
@@ -899,7 +918,7 @@ export default game({
       {
         id: "linkDot",
         tier: "Hard",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ O: edges(c).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(4))
           .in(({ O }) => ({ e: O }))

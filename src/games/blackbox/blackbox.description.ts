@@ -1,13 +1,4 @@
-import {
-  ahead,
-  at,
-  beam,
-  index,
-  place,
-  range,
-  v,
-  value,
-} from "../../language/builtins.ts";
+import { ahead, at, beam, index, place, range, v } from "../../language/builtins.ts";
 import {
   type ClueKind,
   clue,
@@ -23,6 +14,7 @@ import {
   all,
   any,
   type Bool,
+  call,
   from,
   name,
   num,
@@ -37,10 +29,10 @@ const h = parameter({ min: 2, max: 255 });
 const minballs = parameter({ min: 1, max: 65024 });
 const maxballs = parameter({ min: 1, max: 65024 });
 const slots = name<SetOf<"slot">>("slots");
-const hit = define(slots.size);
+const hitDef = define(slots.size);
 const laserClue: ClueKind<"slot"> = clue({
   at: "slot",
-  value: range(0, hit),
+  value: range(0, hitDef),
   means: beam(its.at).eq(its.v),
   probed: {
     does: "fire a laser into the box from it",
@@ -48,7 +40,7 @@ const laserClue: ClueKind<"slot"> = clue({
     says: {
       probe: {
         look: when(
-          name("any"),
+          name<never>("any"),
           "the lasers fired so far settle no other square",
           "no laser is fired yet",
         ),
@@ -58,9 +50,9 @@ const laserClue: ClueKind<"slot"> = clue({
       rules: {
         look: say`
           every laser's way is settled, and ${plural(
-            name("more"),
+            name<never>("more"),
             "1 more ball hides",
-            say`${name("more")} more balls hide`,
+            say`${name<never>("more")} more balls hide`,
           )} on squares no laser reaches
         `,
         move: say`put a ball on ${ring("this square")}`,
@@ -68,7 +60,7 @@ const laserClue: ClueKind<"slot"> = clue({
       search: {
         look: say`
           no laser settles a square alone, but ${when(
-            name("others"),
+            name<never>("others"),
             say`
               with balls on ${ring("this square")} and ${outline("the outlined ones")}
             `,
@@ -86,7 +78,7 @@ const laserClue: ClueKind<"slot"> = clue({
   },
 });
 const allCells = name<SetOf<"cell">>("cells");
-const balls = define(allCells.count((c) => value(c).eq(1)));
+const balls = define(allCells.count((c) => call<"num">("value", c).eq(1)));
 const supposing = (ball: Bool) =>
   when(
     ball,
@@ -156,7 +148,7 @@ every such square holds one, and the hint asks you to put them on.`,
       rule(
         {
           for: from({})
-            .let(() => ({ B: allCells.where((c) => value(c).eq(1)) }))
+            .let(() => ({ B: allCells.where((c) => call<"num">("value", c).eq(1)) }))
             .where(({ B }) => B.size.gt(0)),
         },
         ({ B }) => ({
@@ -168,7 +160,7 @@ every such square holds one, and the hint asks you to put them on.`,
         }),
       ),
       rule(
-        { for: from({ k: clues(laserClue) }).where(({ k }) => v(k).eq(hit)) },
+        { for: from({ k: clues(laserClue) }).where(({ k }) => v(k).eq(hitDef)) },
         ({ k }) => ({
           marks: { outline: { beam: setOf(at(k)) } },
           says: say`${outline(marked("beam"), "a beam marked H")} met a ball head-on`,
@@ -209,7 +201,7 @@ every such square holds one, and the hint asks you to put them on.`,
   sizes: { w, h, minballs, maxballs },
   space: { grid: { w, h }, units: [] },
   answer: { value: { sort: "cell", domain: range(1, 2) } },
-  define: { hit, balls },
+  define: { hit: hitDef, balls },
   rules: { count: all(balls.ge(minballs), balls.le(maxballs)) },
   clues: { laser: laserClue },
   freedom: { kind: "query" },
@@ -272,10 +264,10 @@ every such square holds one, and the hint asks you to put them on.`,
         says: told(
           {
             ball: d.ne(1),
-            pair: all(v(k).ne(hit), v(k).ne(index(at(k), slots))),
-            hit: v(k).eq(hit),
+            pair: all(v(k).ne(hitDef), v(k).ne(index(at(k), slots))),
+            hit: v(k).eq(hitDef),
             back: r.eq(index(s, slots)),
-            stops: r.eq(hit),
+            stops: r.eq(hitDef),
           },
           ({ ball, pair, hit, back, stops }) => ({
             marks: {

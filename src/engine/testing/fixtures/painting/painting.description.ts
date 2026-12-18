@@ -1,8 +1,9 @@
-import { cells, known, place, range, value } from "../../../../language/builtins.ts";
+import { cells, known, place, range } from "../../../../language/builtins.ts";
 import { clue, define, game, its, parameter } from "../../../../language/game.ts";
 import { ring, say, stripes } from "../../../../language/say.ts";
 import {
   all,
+  call,
   from,
   name,
   not,
@@ -18,12 +19,12 @@ const countClue = clue({
   value: range(0, cells(its.at).size),
   complete: true,
   means: cells(its.at)
-    .count((c) => value(c).eq(1))
+    .count((c) => call<"num">("value", c).eq(1))
     .eq(its.v),
 });
 const open = define((L: Term<"line">) => cells(L).where((c) => not(known(c))));
 const need = define((L: Term<"line">) =>
-  countClue.at(L).minus(cells(L).count((c) => value(c).eq(1))),
+  countClue.at(L).minus(cells(L).count((c) => call<"num">("value", c).eq(1))),
 );
 const lines = name<SetOf<"line">>("lines");
 
@@ -100,9 +101,12 @@ export default game({
         conclude: O.every((c) => place(c, 1)),
         says: {
           marks: { stripes: cells(L), reads: cells(L) },
-          look: say`${stripes(say`this ${name("unit")}`)} still needs every open square`,
+          look: say`
+            ${stripes(say`this ${name<never>("unit")}`)} still needs every open
+            square
+          `,
           move: say`
-            ${ring("its open square", "its open squares")} must be ${name("shaded")}
+            ${ring("its open square", "its open squares")} must be ${name<never>("shaded")}
           `,
         },
       }),

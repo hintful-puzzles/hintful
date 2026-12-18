@@ -1,4 +1,4 @@
-import { range, value } from "../../../../language/builtins.ts";
+import { range } from "../../../../language/builtins.ts";
 import { game, parameter } from "../../../../language/game.ts";
 import {
   all,
@@ -37,22 +37,22 @@ export default game({
         for: from({ b: allCells })
           .where(({ b }) => call<"num">("pot", b).eq(1))
           .in(() => ({ a: allCells }))
-          .where(({ b, a }) => all(a.ne(b), value(a).gt(0))),
+          .where(({ b, a }) => all(a.ne(b), call<"num">("value", a).gt(0))),
       },
       ({ b, a }) => ({
         set: [
           rule({ for: from({}).let(() => ({ c: b })) }, () => ({
-            value: value(b).plus(value(a)),
-            hi: value(b),
+            value: call<"num">("value", b).plus(call<"num">("value", a)),
+            hi: call<"num">("value", b),
             sign: num(1),
-            lo: value(a),
+            lo: call<"num">("value", a),
           })),
           rule({ for: from({}).let(() => ({ c: a })) }, () => ({ value: num(0) })),
         ],
       }),
     ),
   },
-  finish: [allCells.some((c) => value(c).eq(target))],
+  finish: [allCells.some((c) => call<"num">("value", c).eq(target))],
   settings: {
     places: {
       kind: "number",

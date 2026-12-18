@@ -14,7 +14,7 @@ const w = parameter({ min: 1 });
 const h = parameter({ min: 1 });
 const shades = parameter({ min: 2, max: 11 });
 const limit = parameter({ min: 0 });
-const integers = name("integers");
+const integers = name<never>("integers");
 const allCells = name<SetOf<"cell">>("cells");
 const presses = name<"num">("presses");
 

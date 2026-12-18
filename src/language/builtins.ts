@@ -8,7 +8,7 @@
  * sort of the answer's elements, what a clue holds) is the compiler's to check.
  */
 
-import type { SetOf, Term } from "./term.ts";
+import type { Loose, SetOf, Term } from "./term.ts";
 import { type Arg, type Bool, type Cell, call, type List, type Num } from "./term.ts";
 
 /** What a space numbers. */
@@ -56,10 +56,12 @@ export function nth<T>(L: Term<SetOf<T>>, i: Arg<"num">): Term<T>;
 export function nth<T>(L: List | Term<SetOf<T>>, i: Arg<"num">): Term<T> {
   return call("nth", L, i);
 }
-export const index = <T>(x: Term<T>, L: Term<SetOf<NoInfer<T>>>): Num =>
+export const index = <T>(x: Term<T>, L: Term<SetOf<Loose<NoInfer<T>>>>): Num =>
   call("index", x, L);
-export const before = <T>(x: Term<T>, L: Term<SetOf<NoInfer<T>>>): Term<SetOf<T>> =>
-  call("before", x, L);
+export const before = <T>(
+  x: Term<T>,
+  L: Term<SetOf<Loose<NoInfer<T>>>>,
+): Term<SetOf<T>> => call("before", x, L);
 
 // The space's lookups.
 export const row = (c: Cell): Line => call("row", c);
@@ -137,7 +139,8 @@ export const at = <K extends `clue ${string}`>(
 ): Term<K extends `clue ${infer P}` ? P : never> => call("at", k);
 export const per = (k: Clue): Num => call("per", k);
 /** A clue's value, which is a number or a list of them. */
-export const v = <S extends "num" | "list" = "num">(k: Clue): Term<S> => call("v", k);
+export const v = <S extends "num" | "list" = "num">(k: Clue): Term<NoInfer<S>> =>
+  call("v", k);
 export const strike = (at: El, d: Arg<"num">): Bool => call("strike", at, d);
 export const place = (at: El, d: Arg<"num">): Bool => call("place", at, d);
 export const related = (e: Edge): Edges => call("related", e);

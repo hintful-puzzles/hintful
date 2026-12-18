@@ -1,7 +1,6 @@
 import {
   adj4,
-  at,
-  cand,
+  at as atOf,
   edge,
   end1,
   end2,
@@ -13,11 +12,17 @@ import {
   strike,
   through,
   v,
-  value,
   x as xOf,
   y as yOf,
 } from "../../language/builtins.ts";
-import { clue, clues, define, game, its, parameter } from "../../language/game.ts";
+import {
+  clue as clueOf,
+  clues,
+  define,
+  game,
+  its,
+  parameter,
+} from "../../language/game.ts";
 import { hintMarks } from "../../language/help.ts";
 import {
   marked,
@@ -32,6 +37,7 @@ import {
   all,
   any,
   type Cell,
+  call,
   from,
   type Num,
   name,
@@ -47,19 +53,21 @@ import {
 const w = parameter({ min: 3 });
 const h = parameter({ min: 3 });
 const maxb = parameter({ min: 1, max: 4 });
-const numberClue = clue({
+const numberClue = clueOf({
   at: "cell",
   value: range(1, num(4).times(maxb)),
   means: adj4(its.at)
     .map((y) => edge(its.at, y))
-    .sum((e) => value(e).minus(1))
+    .sum((e) => call<"num">("value", e).minus(1))
     .eq(its.v),
 });
 const none = name<never>("none");
 const island = define((c: Cell) => numberClue.at(c).ne(none));
-const drawn = define((e: Term<"edge">) => first(cand(e)).minus(1));
+const drawn = define((e: Term<"edge">) =>
+  first(call<SetOf<"num">>("cand", e)).minus(1),
+);
 const limit = define((e: Term<"edge">) =>
-  cand(e)
+  call<SetOf<"num">>("cand", e)
     .max((d) => d)
     .minus(1),
 );
@@ -126,7 +134,7 @@ const more = define((c: Cell, y: Cell) =>
     .where(() => open(c, y))
     .sum(() => cap(c, y)),
 );
-const most = define((c: Cell, y: Cell) => hasDef(c, y).plus(more(c, y)));
+const mostDef = define((c: Cell, y: Cell) => hasDef(c, y).plus(more(c, y)));
 const room = define((c: Cell, y: Cell) =>
   from({ k: range(0, more(c, y)) })
     .where(({ k }) => k.le(need(c)))
@@ -149,7 +157,7 @@ const closed = define((G: Term<SetOf<"cell">>) =>
 const allCells = name<SetOf<"cell">>("cells");
 const islands = define(allCells.count((x) => island(x)));
 const isles = define((G: Term<SetOf<"cell">>) => G.where((x) => island(x)));
-const links = define((G: Term<SetOf<"cell">>) =>
+const linksDef = define((G: Term<SetOf<"cell">>) =>
   from({ c: G })
     .where(({ c }) => island(c))
     .in(({ c }) => ({ y: adj4(c) }))
@@ -305,7 +313,7 @@ lights up, and taking the mark off clears it.`,
       rule(
         {
           for: from({ k: clues(numberClue) })
-            .let(({ k }) => ({ c: at(k) }))
+            .let(({ k }) => ({ c: atOf(k) }))
             .where(({ k }) => v(k).eq(clues(numberClue).max((j) => v(j)))),
         },
         ({ c }) => ({
@@ -323,7 +331,11 @@ lights up, and taking the mark off clears it.`,
   space: { grid: { w, h }, edges: true, units: [] },
   answer: { value: { sort: "edge", domain: range(1, maxb.plus(1)) } },
   marks: {
-    cand: { sort: "edge", notation: "set of range(1, maxb + 1)", of: value(its.at) },
+    cand: {
+      sort: "edge",
+      notation: "set of range(1, maxb + 1)",
+      of: call<"num">("value", its.at),
+    },
   },
   define: {
     island,
@@ -341,13 +353,13 @@ lights up, and taking the mark off clears it.`,
     open,
     cap,
     more,
-    most,
+    most: mostDef,
     room,
     group,
     closed,
     islands,
     isles,
-    links,
+    links: linksDef,
     hasAt,
     needAt,
     crossedAt,
@@ -363,9 +375,14 @@ lights up, and taking the mark off clears it.`,
       .in(({ c }) => ({ a: adj4(c) }))
       .in(({ c }) => ({ b: adj4(c) }))
       .where(({ c, a, b }) => all(xOf(a).eq(xOf(c)), yOf(b).eq(yOf(c))))
-      .every(({ c, a, b }) => any(value(edge(c, a)).eq(1), value(edge(c, b)).eq(1))),
+      .every(({ c, a, b }) =>
+        any(
+          call<"num">("value", edge(c, a)).eq(1),
+          call<"num">("value", edge(c, b)).eq(1),
+        ),
+      ),
     joined: from({})
-      .let(() => ({ L: allEdges.where((e) => value(e).gt(1)) }))
+      .let(() => ({ L: allEdges.where((e) => call<"num">("value", e).gt(1)) }))
       .in(() => ({ a: allCells }))
       .where(({ a }) => island(a))
       .in(() => ({ b: allCells }))
@@ -375,13 +392,13 @@ lights up, and taking the mark off clears it.`,
   shape: [
     from({ e: allEdges })
       .where(({ e }) => all(island(end1(e)), island(end2(e))))
-      .every(({ e }) => value(e).eq(1)),
+      .every(({ e }) => call<"num">("value", e).eq(1)),
     from({ c: allCells })
       .where(({ c }) => not(island(c)))
       .in(({ c }) => ({ a: adj4(c) }))
       .every(({ c, a }) =>
         any(
-          value(edge(c, a)).eq(1),
+          call<"num">("value", edge(c, a)).eq(1),
           from({ b: adj4(c) })
             .where(({ b }) =>
               all(
@@ -393,7 +410,9 @@ lights up, and taking the mark off clears it.`,
                   .eq(num(2).times(yOf(c))),
               ),
             )
-            .some(({ b }) => value(edge(c, b)).eq(value(edge(c, a)))),
+            .some(({ b }) =>
+              call<"num">("value", edge(c, b)).eq(call<"num">("value", edge(c, a))),
+            ),
         ),
       ),
   ],
@@ -586,7 +605,7 @@ lights up, and taking the mark off clears it.`,
             .where(({ y }) => far(c, y).ne(none))
             .let(({ y }) => ({ t: hasDef(c, y).plus(room(c, y)) }))
             .in(({ y }) => ({ e: run(c, y) }))
-            .in(({ e }) => ({ d: cand(e) }))
+            .in(({ e }) => ({ d: call<SetOf<"num">>("cand", e) }))
             .where(({ t, d }) => d.le(t))
             .every(({ e, d }) => strike(e, d)),
         ),
@@ -622,7 +641,7 @@ lights up, and taking the mark off clears it.`,
         for: from({ c: allCells })
           .where(({ c }) => all(island(c), need(c).gt(0)))
           .let(({ c }) => ({
-            A: adj4(c).where((y) => all(far(c, y).ne(none), most(c, y).gt(0))),
+            A: adj4(c).where((y) => all(far(c, y).ne(none), mostDef(c, y).gt(0))),
           }))
           .where(({ c, A }) => numberClue.at(c).gt(A.size.minus(1).times(maxb))),
       },
@@ -673,7 +692,7 @@ lights up, and taking the mark off clears it.`,
           .let(({ c }) => ({
             V: from({ y: adj4(c) })
               .where(({ y }) => far(c, y).ne(none))
-              .sum(({ y }) => most(c, y)),
+              .sum(({ y }) => mostDef(c, y)),
           }))
           .in(({ c }) => ({ y: adj4(c) }))
           .where(({ c, V, y }) =>
@@ -697,7 +716,7 @@ lights up, and taking the mark off clears it.`,
                   all(
                     far(c, z).ne(none),
                     z.ne(y),
-                    any(most(c, z).gt(0), V.eq(more(c, y))),
+                    any(mostDef(c, z).gt(0), V.eq(more(c, y))),
                   ),
                 )
                 .set(({ z }) => far(c, z)),
@@ -749,10 +768,10 @@ lights up, and taking the mark off clears it.`,
       },
       ({ c, y, G }) => ({
         conclude: from({ e: run(c, y) })
-          .in(({ e }) => ({ d: cand(e) }))
+          .in(({ e }) => ({ d: call<SetOf<"num">>("cand", e) }))
           .where(({ d }) => d.gt(1))
           .every(({ e, d }) => strike(e, d)),
-        says: told({ at: c, size: isles(G).size, joins: links(G) }, ({ size }) => ({
+        says: told({ at: c, size: isles(G).size, joins: linksDef(G) }, ({ size }) => ({
           marks: { reads: setOf(c), outline: isles(G) },
           look: say`
             a bridge on ${ring("the ringed line")} would shut ${outline(say`these ${size} islands`)}
@@ -786,7 +805,7 @@ lights up, and taking the mark off clears it.`,
       },
       ({ N, c, y, H, G, k }) => ({
         conclude: from({ e: H })
-          .in(({ e }) => ({ d: cand(e) }))
+          .in(({ e }) => ({ d: call<SetOf<"num">>("cand", e) }))
           .where(({ d }) => d.gt(k))
           .every(({ e, d }) => strike(e, d)),
         says: told(
@@ -808,12 +827,12 @@ lights up, and taking the mark off clears it.`,
                     .every(({ x }) => needAt(x, H, k).eq(0)),
                   G.count((x) => island(x)).lt(N),
                 ),
-                terms: { size: isles(G).size, joins: links(G) },
+                terms: { size: isles(G).size, joins: linksDef(G) },
                 marks: { outline: isles(G) },
                 look: say`
                   ${plural(over, "a bridge", say`${spelled(over)} bridges`)} on ${ring("the ringed line")}
-                  would shut ${outline(say`these ${name("size")} islands`)} off as a
-                  finished group
+                  would shut ${outline(say`these ${name<never>("size")} islands`)} off
+                  as a finished group
                 `,
                 move: when(
                   blocked,
@@ -828,7 +847,7 @@ lights up, and taking the mark off clears it.`,
                 look: say`
                   ${plural(over, "a bridge", say`${spelled(over)} bridges`)} on ${ring("the ringed line")}
                   would leave ${when(
-                    name("self"),
+                    name<never>("self"),
                     outline(at, say`this ${clue} itself`),
                     outline("the outlined island"),
                   )} short of its count
@@ -890,7 +909,7 @@ lights up, and taking the mark off clears it.`,
       ({ c, y, G }) => ({
         conclude: run(c, y).every((e) => strike(e, 1)),
         says: told(
-          { at: c, clue: numberClue.at(c), joins: links(G) },
+          { at: c, clue: numberClue.at(c), joins: linksDef(G) },
           ({ at, clue }) => ({
             marks: { reads: setOf(c), outline: isles(G).where((x) => x.ne(c)) },
             look: say`
@@ -908,12 +927,12 @@ lights up, and taking the mark off clears it.`,
       add: {
         rules: {
           acyclic: from({ e: allEdges })
-            .where(({ e }) => value(e).gt(1))
+            .where(({ e }) => call<"num">("value", e).gt(1))
             .every(({ e }) =>
               end2(e).notIn(
                 through(
                   end1(e),
-                  allEdges.where((x) => all(value(x).gt(1), x.ne(e))),
+                  allEdges.where((x) => all(call<"num">("value", x).gt(1), x.ne(e))),
                 ),
               ),
             ),
@@ -940,10 +959,10 @@ lights up, and taking the mark off clears it.`,
             },
             ({ L, c, y }) => ({
               conclude: from({ e: run(c, y) })
-                .in(({ e }) => ({ d: cand(e) }))
+                .in(({ e }) => ({ d: call<SetOf<"num">>("cand", e) }))
                 .where(({ d }) => d.gt(1))
                 .every(({ e, d }) => strike(e, d)),
-              says: told({ at: c, links: links(through(c, L)) }, ({ links }) => ({
+              says: told({ at: c, links: linksDef(through(c, L)) }, ({ links }) => ({
                 marks: { reads: setOf(c), outline: isles(through(c, L)) },
                 look: say`
                   ${outline("these islands")} are linked by ${outline(

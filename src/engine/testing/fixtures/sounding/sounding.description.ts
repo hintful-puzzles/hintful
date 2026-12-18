@@ -1,4 +1,4 @@
-import { ahead, at, beam, place, range, value } from "../../../../language/builtins.ts";
+import { ahead, at, beam, place, range } from "../../../../language/builtins.ts";
 import {
   type ClueKind,
   clue,
@@ -11,6 +11,7 @@ import {
 import { marked, outline, plural, ring, say, when } from "../../../../language/say.ts";
 import {
   all,
+  call,
   from,
   name,
   num,
@@ -35,7 +36,7 @@ const beamedClue: ClueKind<"slot"> = clue({
     says: {
       probe: {
         look: when(
-          name("any"),
+          name<never>("any"),
           "the beams sent so far settle no other square",
           "no beam is sent yet",
         ),
@@ -45,9 +46,9 @@ const beamedClue: ClueKind<"slot"> = clue({
       rules: {
         look: say`
           every beam's way is settled, and ${plural(
-            name("more"),
+            name<never>("more"),
             "1 more stone hides",
-            say`${name("more")} more stones hide`,
+            say`${name<never>("more")} more stones hide`,
           )} on squares no beam reaches
         `,
         move: say`put a stone on ${ring("this square")}`,
@@ -55,7 +56,7 @@ const beamedClue: ClueKind<"slot"> = clue({
       search: {
         look: say`
           no beam settles a square alone, but ${when(
-            name("others"),
+            name<never>("others"),
             say`
               with stones on ${ring("this square")} and ${outline("the outlined ones")}
             `,
@@ -73,7 +74,7 @@ const beamedClue: ClueKind<"slot"> = clue({
   },
 });
 const allCells = name<SetOf<"cell">>("cells");
-const stones = define(allCells.count((c) => value(c).eq(1)));
+const stones = define(allCells.count((c) => call<"num">("value", c).eq(1)));
 const none = name<never>("none");
 
 export default game({

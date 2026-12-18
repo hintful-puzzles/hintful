@@ -88,6 +88,9 @@ const marking =
     return slot(over, role, words.length === 0 ? null : words);
   };
 
+/** Where a technique says the break that held (`breaks`). */
+export const broke: Ref = name("broke");
+
 /** The word for one of what the step rings. */
 export const noun: Ref = name("noun");
 

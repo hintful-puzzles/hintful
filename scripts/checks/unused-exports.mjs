@@ -171,12 +171,9 @@ const KEPT_UNUSED = {
 const KEPT_FOR_TESTS = {
   // The builders a description is written with. The first description that
   // imports each retires it (openspec descriptions-in-typescript, 3).
-  "src/language/term.ts::withPlace": "a description's `with place`",
+  "src/language/kinds.ts::sum": "a description's placements",
   "src/language/say.ts::article": "a description's sentences",
-  "src/language/say.ts::derivedEach": "a description's sentences",
   "src/language/say.ts::either": "a description's sentences",
-  "src/language/say.ts::firstFit": "a description's sentences",
-  "src/language/say.ts::oneOf": "a description's sentences",
   "src/language/say.ts::piece": "a description's sentences",
   "src/language/say.ts::strand": "a description's sentences",
   "src/language/say.ts::strike": "a description's sentences",

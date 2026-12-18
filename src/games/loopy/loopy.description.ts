@@ -17,9 +17,15 @@ import {
   strike,
   through,
   v,
-  value,
 } from "../../language/builtins.ts";
-import { clue, clues, define, game, its, parameter } from "../../language/game.ts";
+import {
+  clue as clueOf,
+  clues,
+  define,
+  game,
+  its,
+  parameter,
+} from "../../language/game.ts";
 import { controls, hintMarks } from "../../language/help.ts";
 import { count, loop } from "../../language/kinds.ts";
 import {
@@ -37,7 +43,7 @@ import {
   type Cell,
   call,
   filling,
-  from,
+  from as fromOf,
   type Num,
   name,
   not,
@@ -52,16 +58,20 @@ import {
 const w = parameter({ min: 1 });
 const hSize = parameter({ min: 1 });
 const type = parameter({ min: 0, max: 17 });
-const numberClue = clue({
+const numberClue = clueOf({
   at: "face",
   value: range(0, 30),
   means: edges(its.at)
-    .count((e) => value(e).eq(1))
+    .count((e) => call<"num">("value", e).eq(1))
     .eq(its.v),
 });
-const dotLines = define((c: Cell) => edges(c).count((e) => value(e).eq(1)));
+const dotLines = define((c: Cell) =>
+  edges(c).count((e) => call<"num">("value", e).eq(1)),
+);
 const dotOpen = define((c: Cell) => edges(c).count((e) => not(known(e))));
-const faceLines = define((f: Term<"face">) => edges(f).count((e) => value(e).eq(1)));
+const faceLines = define((f: Term<"face">) =>
+  edges(f).count((e) => call<"num">("value", e).eq(1)),
+);
 const faceOpen = define((f: Term<"face">) => edges(f).count((e) => not(known(e))));
 const need = define((f: Term<"face">) => numberClue.at(f).minus(faceLines(f)));
 const open = define((S: Term<SetOf<"edge">>) => S.where((e) => not(known(e))));
@@ -72,10 +82,10 @@ const holds = define((f: Term<"face">, S: Term<SetOf<"edge">>, k: Num) =>
     .where(({ g }) =>
       all(
         S.sum((x) => g.of(x)).eq(num(2).times(S.size).minus(k)),
-        from({ x: S })
+        fromOf({ x: S })
           .in(({ x }) => ({ y: before(x, S) }))
           .every(({ x, y }) =>
-            from({ a: angles(f) })
+            fromOf({ a: angles(f) })
               .where(({ a }) => all(x.in(edges(a)), y.in(edges(a))))
               .every(({ a }) =>
                 num(4)
@@ -91,7 +101,7 @@ const holds = define((f: Term<"face">, S: Term<SetOf<"edge">>, k: Num) =>
 const allFaces = name<SetOf<"face">>("faces");
 const none = name<never>("none");
 const clueGroup = () =>
-  from({ f: allFaces }).where(({ f }) => numberClue.at(f).ne(none));
+  fromOf({ f: allFaces }).where(({ f }) => numberClue.at(f).ne(none));
 const allCells = name<SetOf<"cell">>("cells");
 const outlineFace = name<SetOf<never>>("outlineFace");
 const allEdges = name<SetOf<"edge">>("edges");
@@ -225,13 +235,16 @@ link at a time.`,
     callouts: [
       rule(
         {
-          for: from({ k: clues(numberClue) })
+          for: fromOf({ k: clues(numberClue) })
             .let(({ k }) => ({ f: at(k) }))
             .where(({ k }) => v(k).eq(clues(numberClue).max((j) => v(j)))),
         },
         ({ f }) => ({
           marks: {
-            outline: { number: setOf(f), lines: edges(f).where((e) => value(e).eq(1)) },
+            outline: {
+              number: setOf(f),
+              lines: edges(f).where((e) => call<"num">("value", e).eq(1)),
+            },
           },
           says: say`
             ${outline(marked("number"), "a number")} counts ${outline(marked("lines"), "the lines of the loop")}
@@ -249,7 +262,7 @@ link at a time.`,
     corner: {
       sort: "angle",
       notation: "set of range(0, 2)",
-      of: edges(its.at).count((e) => value(e).eq(1)),
+      of: edges(its.at).count((e) => call<"num">("value", e).eq(1)),
     },
     pair: { sort: "edge", notation: "alike or opposite" },
   },
@@ -257,9 +270,9 @@ link at a time.`,
   shape: [allCells.every((c) => any(dotLines(c).eq(0), dotLines(c).eq(2)))],
   rules: {
     loop: all(
-      allEdges.some((e) => value(e).eq(1)),
-      from({})
-        .let(() => ({ L: allEdges.where((e) => value(e).eq(1)) }))
+      allEdges.some((e) => call<"num">("value", e).eq(1)),
+      fromOf({})
+        .let(() => ({ L: allEdges.where((e) => call<"num">("value", e).eq(1)) }))
         .in(() => ({ a: allCells }))
         .where(({ a }) => dotLines(a).gt(0))
         .in(() => ({ b: allCells }))
@@ -268,9 +281,9 @@ link at a time.`,
     ),
   },
   implied: {
-    meets: from({ c: allCells })
+    meets: fromOf({ c: allCells })
       .in(({ c }) => ({ e: edges(c) }))
-      .where(({ e }) => value(e).eq(1))
+      .where(({ e }) => call<"num">("value", e).eq(1))
       .every(({ c }) => dotLines(c).eq(2)),
   },
   clues: { number: numberClue },
@@ -482,12 +495,12 @@ link at a time.`,
       {
         id: "deadEnd",
         tier: "Easy",
-        for: from({ c: allCells }).where(({ c }) =>
+        for: fromOf({ c: allCells }).where(({ c }) =>
           all(dotLines(c).eq(0), dotOpen(c).eq(1)),
         ),
       },
       ({ c }) => ({
-        conclude: from({ e: edges(c) })
+        conclude: fromOf({ e: edges(c) })
           .where(({ e }) => not(known(e)))
           .every(({ e }) => place(e, 2)),
         says: {
@@ -506,14 +519,14 @@ link at a time.`,
       {
         id: "lineContinues",
         tier: "Easy",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ o: dotOpen(c) }))
           .where(({ c, o }) => all(dotLines(c).eq(1), o.le(1))),
       },
       ({ c, o }) => ({
         conclude: all(
           o.eq(1),
-          from({ e: edges(c) })
+          fromOf({ e: edges(c) })
             .where(({ e }) => not(known(e)))
             .every(({ e }) => place(e, 1)),
         ),
@@ -531,10 +544,10 @@ link at a time.`,
     count.met({
       as: "dotFull",
       tier: "Easy",
-      group: from({ c: allCells }),
+      group: fromOf({ c: allCells }),
       with: ({ c }) => ({
         rest: 2,
-        items: plural(name("n"), "line", "lines"),
+        items: plural(name<never>("n"), "line", "lines"),
         restWord: "can't be a line",
         set: edges(c),
         need: num(2).minus(dotLines(c)),
@@ -554,11 +567,15 @@ link at a time.`,
         need: need(f),
         rest: 2,
         zero: numberClue.at(f).eq(0),
-        unit: say`this ${name("clue")}`,
+        unit: say`this ${name<never>("clue")}`,
         mark: (words: Words) => outline(marked("face"), words),
         marks: { outline: { face: setOf(f) } },
-        has: plural(name("clue"), "its line", say`all ${name("clue")} of its lines`),
-        items: plural(name("n"), "line", "lines"),
+        has: plural(
+          name<never>("clue"),
+          "its line",
+          say`all ${name<never>("clue")} of its lines`,
+        ),
+        items: plural(name<never>("n"), "line", "lines"),
         restWord: "can't be a line",
       }),
       says: ({ f }) => ({ terms: { f, clue: numberClue.at(f) } }),
@@ -571,11 +588,11 @@ link at a time.`,
         set: edges(f),
         need: need(f),
         fill: 1,
-        unit: say`this ${name("clue")}`,
+        unit: say`this ${name<never>("clue")}`,
         mark: (words: Words) => outline(marked("face"), words),
         marks: { outline: { face: setOf(f) } },
-        items: plural(name("n"), "line", "lines"),
-        slots: say`open ${plural(name("n"), "edge", "edges")}`,
+        items: plural(name<never>("n"), "line", "lines"),
+        slots: say`open ${plural(name<never>("n"), "edge", "edges")}`,
         fillWord: "must be a line",
       }),
       says: ({ f, n }) => ({
@@ -586,7 +603,7 @@ link at a time.`,
       {
         id: "clueBlockedPair",
         tier: "Easy",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) =>
             all(
               numberClue.at(f).ne(none),
@@ -601,7 +618,7 @@ link at a time.`,
               ends(e).every((c) =>
                 all(
                   dotLines(c).gt(0),
-                  from({ g: edges(f) })
+                  fromOf({ g: edges(f) })
                     .where(({ g }) => all(g.ne(e), c.in(ends(g))))
                     .every(({ g }) => not(known(g))),
                 ),
@@ -612,7 +629,7 @@ link at a time.`,
       ({ f, e }) => ({
         conclude: all(
           place(e, 2),
-          from({ g: edges(f) })
+          fromOf({ g: edges(f) })
             .where(({ g }) => all(g.ne(e), not(known(g))))
             .every(({ g }) => place(g, 1)),
         ),
@@ -640,7 +657,7 @@ link at a time.`,
       {
         id: "clueOneShort",
         tier: "Easy",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) =>
             all(
               numberClue.at(f).ne(none),
@@ -652,7 +669,7 @@ link at a time.`,
           .where(({ a }) => all(bare(a), dotLines(apex(a)).gt(0))),
       },
       ({ f, a }) => ({
-        conclude: from({ g: edges(f) })
+        conclude: fromOf({ g: edges(f) })
           .where(({ g }) => all(not(known(g)), g.notIn(edges(a))))
           .every(({ g }) => place(g, 1)),
         says: told({ f, n: numberClue.at(f) }, ({ n }) => ({
@@ -672,7 +689,7 @@ link at a time.`,
       with: ({ L, e, G }) => ({
         elsewhere: any(
           L.some((g) => end1(g).notIn(G)),
-          from({ f: allFaces })
+          fromOf({ f: allFaces })
             .where(({ f }) => numberClue.at(f).ne(none))
             .some(({ f }) => need(f).ne(edges(f).count((x) => x.eq(e)))),
         ),
@@ -700,7 +717,7 @@ link at a time.`,
       {
         id: "related",
         tier: "Easy",
-        for: from({ e: allEdges })
+        for: fromOf({ e: allEdges })
           .where(({ e }) => not(known(e)))
           .in(({ e }) => ({ g: related(e) }))
           .where(({ g }) => known(g)),
@@ -709,10 +726,10 @@ link at a time.`,
         conclude: all(
           call<SetOf<"num">>("pair", e, g)
             .eq(setOf<"num">(1))
-            .implies(place(e, value(g))),
+            .implies(place(e, call<"num">("value", g))),
           call<SetOf<"num">>("pair", e, g)
             .eq(setOf<"num">(2))
-            .implies(place(e, num(3).minus(value(g)))),
+            .implies(place(e, num(3).minus(call<"num">("value", g)))),
         ),
         says: { terms: { e, from: g }, marks: { outline: { edge: setOf(g) } } },
       }),
@@ -721,7 +738,7 @@ link at a time.`,
       {
         id: "cornerAtDot",
         tier: "Normal",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .where(({ c }) => dotLines(c).eq(1))
           .in(({ c }) => ({ a: angles(c) }))
           .where(({ a }) => bare(a)),
@@ -735,7 +752,7 @@ link at a time.`,
       {
         id: "cornerOther",
         tier: "Normal",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) => call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2)))
           .in(({ a }) => ({ e: edges(a) }))
           .in(({ a }) => ({ g: edges(a) }))
@@ -745,14 +762,20 @@ link at a time.`,
               known(e),
               not(known(g)),
               any(
-                all(value(e).eq(1), num(2).notIn(call<SetOf<"num">>("corner", a))),
-                all(value(e).eq(2), num(0).notIn(call<SetOf<"num">>("corner", a))),
+                all(
+                  call<"num">("value", e).eq(1),
+                  num(2).notIn(call<SetOf<"num">>("corner", a)),
+                ),
+                all(
+                  call<"num">("value", e).eq(2),
+                  num(0).notIn(call<SetOf<"num">>("corner", a)),
+                ),
               ),
             ),
           ),
       },
       ({ a, e, g }) => ({
-        conclude: place(g, num(3).minus(value(e))),
+        conclude: place(g, num(3).minus(call<"num">("value", e))),
         says: { terms: { a, c: apex(a) }, marks: { outline: { angle: setOf(a) } } },
       }),
     ),
@@ -760,7 +783,7 @@ link at a time.`,
       {
         id: "cornerBoth",
         tier: "Normal",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2)), bare(a)),
           )
@@ -790,7 +813,7 @@ link at a time.`,
       {
         id: "clueBound",
         tier: "Normal",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) =>
             all(
               numberClue.at(f).ne(none),
@@ -820,7 +843,7 @@ link at a time.`,
       {
         id: "cornerFromClue",
         tier: "Tricky",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => numberClue.at(f).ne(none))
           .let(({ f }) => ({ n: numberClue.at(f) }))
           .let(({ f }) => ({ k: need(f) }))
@@ -855,7 +878,7 @@ link at a time.`,
       {
         id: "cornerAcross",
         tier: "Tricky",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) => all(num(0).notIn(call<SetOf<"num">>("corner", a)), bare(a)))
           .in(({ a }) => ({ b: angles(apex(a)) }))
           .where(({ a, b }) =>
@@ -877,7 +900,7 @@ link at a time.`,
       {
         id: "cornerExit",
         tier: "Tricky",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
           )
@@ -885,7 +908,7 @@ link at a time.`,
           .where(({ c }) => all(dotLines(c).eq(0), dotOpen(c).eq(3))),
       },
       ({ a, c }) => ({
-        conclude: from({ e: edges(c) })
+        conclude: fromOf({ e: edges(c) })
           .where(({ e }) => all(not(known(e)), e.notIn(edges(a))))
           .every(({ e }) => place(e, 1)),
         says: {
@@ -898,7 +921,7 @@ link at a time.`,
       {
         id: "cornerOppositeExit",
         tier: "Tricky",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
           )
@@ -925,7 +948,7 @@ link at a time.`,
       {
         id: "matchingPair",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => numberClue.at(f).ne(none))
           .let(({ f }) => ({ n: need(f) }))
           .let(({ f }) => ({ o: faceOpen(f) }))
@@ -956,7 +979,7 @@ link at a time.`,
       {
         id: "pairAtClue",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(2))
@@ -976,7 +999,7 @@ link at a time.`,
       {
         id: "parityClue",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(3))
@@ -1010,7 +1033,7 @@ link at a time.`,
       {
         id: "linkClue",
         tier: "Hard",
-        for: from({ f: allFaces })
+        for: fromOf({ f: allFaces })
           .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(4))
@@ -1048,7 +1071,7 @@ link at a time.`,
       {
         id: "pairFromCorner",
         tier: "Hard",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
           )
@@ -1065,7 +1088,7 @@ link at a time.`,
       {
         id: "cornerFromPair",
         tier: "Hard",
-        for: from({ a: allAngles })
+        for: fromOf({ a: allAngles })
           .where(({ a }) =>
             all(call<SetOf<"num">>("corner", a).ne(setOf<"num">(1)), bare(a)),
           )
@@ -1082,7 +1105,7 @@ link at a time.`,
       {
         id: "pairAtDot",
         tier: "Hard",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ O: edges(c).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(2))
           .let(({ O }) => ({ e: nth(O, 0) }))
@@ -1098,7 +1121,7 @@ link at a time.`,
       {
         id: "parityDot",
         tier: "Hard",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ O: edges(c).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(3))
           .in(({ O }) => ({ e: O }))
@@ -1128,7 +1151,7 @@ link at a time.`,
       {
         id: "linkDot",
         tier: "Hard",
-        for: from({ c: allCells })
+        for: fromOf({ c: allCells })
           .let(({ c }) => ({ O: edges(c).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(4))
           .in(({ O }) => ({ e: O }))

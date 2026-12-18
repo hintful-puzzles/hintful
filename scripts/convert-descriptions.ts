@@ -17,6 +17,7 @@ import {
   parse,
   parseBinders,
 } from "../src/describe/expr.ts";
+import { KINDS } from "../src/describe/kinds.ts";
 import { treesOf } from "../src/describe/load.ts";
 import { parseClause } from "../src/language/clause-notation.ts";
 import { type Clause, isClause, type Piece } from "../src/language/narration.ts";
@@ -84,10 +85,11 @@ const MODULES: Record<string, readonly string[]> = {
     "derivedEach",
     "Words",
     "marked",
+    "broke",
     "Ref",
   ],
   game: ["game", "parameter", "clue", "clues", "its", "define", "ClueKind"],
-  kinds: ["count", "loop"],
+  kinds: ["count", "loop", "one", "area", "peer", "sum"],
   help: ["controls", "hintMarks"],
 };
 const TYPES: ReadonlySet<string> = new Set([
@@ -262,8 +264,15 @@ class Writer {
   readonly consts: string[] = [];
   readonly hoisted = new Map<string, string>();
   readonly shared = new Map<string, string>();
-  /** A size, a clue kind or a definition, by the name formulas call it. */
+  readonly sharedRead = new Set<string>();
+  /** The constant of each size. */
   readonly declared = new Map<string, string>();
+  /** The constant of each definition, which may share a size's name. */
+  readonly defined = new Map<string, string>();
+  /** What the description reads by a call, so no built-in of the name is. */
+  readonly layers = new Set<string>();
+  /** The words a placement takes, for one a variation adds. */
+  placing: Words | null = null;
   readonly defines = new Map<string, readonly string[]>();
   /** The constant each clue kind is declared as. */
   readonly clueKinds = new Map<string, string>();
@@ -330,8 +339,9 @@ class Writer {
   }
 
   nameOf(name: string, known: string | null): string {
-    const sort = this.seen("name", name) ?? known;
-    const typed = sort === null ? "" : `<${sort}>`;
+    // A name the compiler gave no one sort stands wherever one is wanted.
+    const sort = this.seen("name", name) ?? known ?? "never";
+    const typed = `<${sort}>`;
     if (sort?.startsWith("SetOf")) this.use("SetOf");
     return `${this.use("name")}${typed}(${quoted(name)})`;
   }
@@ -351,7 +361,12 @@ class Writer {
         return `${this.use("num")}(${e.v})`;
       case "name": {
         const found =
-          env.get(e.name) ?? this.declared.get(e.name) ?? this.clueKinds.get(e.name);
+          env.get(e.name) ??
+          this.declared.get(e.name) ??
+          (this.defines.get(e.name)?.length === 0
+            ? this.defined.get(e.name)
+            : undefined) ??
+          this.clueKinds.get(e.name);
         if (found !== undefined) return found;
         // A mark's own place, as a clue's statement reads it.
         if (e.name === "at") return `${this.use("its")}.at`;
@@ -410,7 +425,8 @@ class Writer {
 
   one(name: string, body: Expr, env: Env): string {
     const inner = extend(env, name, name);
-    return `(${name}) => ${this.formula(body, inner)}`;
+    const written = this.formula(body, inner);
+    return `(${mentions(written, name) ? name : `_${name}`}) => ${written}`;
   }
 
   aggregate(e: Extract<Expr, { k: "agg" }>, env: Env): string {
@@ -459,16 +475,19 @@ class Writer {
   call(e: Extract<Expr, { k: "call" }>, env: Env): string {
     const [first] = e.args;
     const args = (): string => e.args.map((a) => this.arg(a, env)).join(", ");
-    const declared = this.declared.get(e.fn);
-    if (declared !== undefined && this.defines.has(e.fn))
-      return `${declared}(${args()})`;
+    const defined = this.defined.get(e.fn);
+    if (defined !== undefined && this.defines.get(e.fn)?.length !== 0)
+      return `${defined}(${args()})`;
     const kind = first?.k === "name" ? this.clueKinds.get(first.name) : undefined;
     if (e.fn === "clue" && kind !== undefined)
-      return `${kind}.at(${this.arg(e.args[1], env)})`;
+      return `${kind}.at(${e.args
+        .slice(1)
+        .map((a) => this.arg(a, env))
+        .join(", ")})`;
     if (e.fn === "clues" && kind !== undefined) return `${this.use("clues")}(${kind})`;
     const filled = env.get(e.fn);
     if (filled !== undefined) return `${filled}.of(${args()})`;
-    if (MODULES["builtins"].includes(e.fn))
+    if (MODULES["builtins"].includes(e.fn) && !this.layers.has(e.fn))
       return `${this.use(e.fn, "builtins")}(${args()})`;
     const sort = this.seen("call", e.fn) ?? CALLS[e.fn] ?? "never";
     if (sort.startsWith("SetOf")) this.use("SetOf");
@@ -508,6 +527,7 @@ class Writer {
     const found = env.get(name);
     if (found !== undefined) return found;
     if (name === "noun") return this.use("noun");
+    if (name === "broke") return this.use("broke");
     return mark ? `${this.use("marked")}(${quoted(name)})` : this.nameOf(name, null);
   }
 
@@ -515,6 +535,9 @@ class Writer {
     if (clause.length === 0) return '""';
     const [first] = clause;
     if (clause.length === 1 && "text" in first) return quoted(first.text);
+    if (clause.length === 1 && "name" in first && first.role === null)
+      if (!this.said.has(first.name))
+        return `${this.use("say")}\`\${${this.slot(first, env)}}\``;
     return this.sentence(clause, env);
   }
 
@@ -609,10 +632,15 @@ class Writer {
     if (isBinders(v)) return this.group(v, env)[0];
     if (isClause(v)) return this.sentence(v, env);
     if (Array.isArray(v)) return `[${v.map((x) => this.data(x, env)).join(", ")}]`;
+    if (isObj(v) && typeof v["kind"] === "string" && v["kind"].includes("."))
+      return placement(this, v, this.placing as Words);
     if (isObj(v)) return this.object(v, env);
     if (typeof v !== "string") return JSON.stringify(v);
     const shared = this.shared.get(v);
-    if (shared !== undefined) return shared;
+    if (shared !== undefined) {
+      this.sharedRead.add(shared);
+      return shared;
+    }
     if (v === "{{controls}}" || v === "{{hint-marks}}") return quoted(v);
     if (!v.includes("\n")) return quoted(v);
     const prose = escaped(v)
@@ -783,6 +811,15 @@ const TAKES: Record<string, readonly string[]> = {
     "blockWord",
   ],
   "loop.closed": ["lines", "more"],
+  "one.cell": ["square", "options", "move"],
+  "area.must": [],
+  "area.grow": [],
+  "area.over": [],
+  "area.short": [],
+  "area.far": [],
+  "peer.placed": ["peer", "move"],
+  "sum.last": ["set", "total"],
+  "sum.sets": ["set", "total"],
 };
 /** What each kind binds after the group, which its `says` may read. */
 const BINDS: Record<string, readonly string[]> = {
@@ -792,6 +829,15 @@ const BINDS: Record<string, readonly string[]> = {
   "count.compare": ["by", "RA"],
   "loop.early": ["L", "e", "G"],
   "loop.closed": [],
+  "one.cell": ["U"],
+  "area.must": [],
+  "area.grow": [],
+  "area.over": [],
+  "area.short": [],
+  "area.far": [],
+  "peer.placed": [],
+  "sum.last": ["n", "c"],
+  "sum.sets": [],
 };
 const CLAUSE_PARAMS: ReadonlySet<string> = new Set([
   "has",
@@ -863,10 +909,11 @@ function param(w: Writer, p: string, v: unknown, env: Env): string {
     return `(words: ${words}) => ${w.use(role, "say")}(${args.join(", ")})`;
   }
   if (p === "rest" || p === "fill") return JSON.stringify(v);
+  if (p === "peer") return w.group(parseBinders(v as string), env)[0];
   if (CLAUSE_PARAMS.has(p)) return w.words(parseClause(v as string), env);
   if (p === "marks") return w.data(marks(v), env);
   if (p === "lines" || p === "more") {
-    const def = w.declared.get(v as string);
+    const def = w.defined.get(v as string);
     if (def === undefined) throw new Error(`${p}: ${v} is no definition`);
     return def;
   }
@@ -909,7 +956,44 @@ function saysOfPlacement(
   return lambda(all, (bound) => w.says(parsed, overlay(new Map(), all, bound)));
 }
 
+/** What a placement of `kind` binds: the group it states, the variables of
+ * the group, and those its parameters and words read. */
+function bindingsOf(
+  w: Writer,
+  kind: string,
+  binders: Binder[] | null,
+  words: Words,
+  ownGroup: unknown,
+): { group: string; vars: Env; loopVars: Env } {
+  let group = "";
+  let vars: Env = new Map();
+  if (binders !== null && !/^(loop|area)\./.test(kind)) {
+    const [written] = w.group(binders, new Map());
+    group =
+      ownGroup === undefined && words.groupName !== null
+        ? `${words.groupName}()`
+        : written;
+    vars = new Map(binders.map((b) => [b.name, b.name]));
+  }
+  // Every square is `one.cell`'s group where the game binds none.
+  if (kind === "one.cell" && binders === null) vars = new Map([["c", "c"]]);
+  if (kind === "peer.placed" && binders === null)
+    vars = new Map([
+      ["c", "c"],
+      ["n", "n"],
+    ]);
+  const loopVars: Env =
+    kind === "loop.early"
+      ? new Map(BINDS[kind].map((n) => [n, n]))
+      : kind === "one.cell"
+        ? new Map([...vars, ["U", "U"]])
+        : vars;
+  return { group, vars, loopVars };
+}
+
 function placement(w: Writer, t: Obj, words: Words): string {
+  if (TAKES[t["kind"] as string] === undefined)
+    throw new Error(`no builder for the kind ${t["kind"]}`);
   const {
     kind,
     with: given = {},
@@ -923,18 +1007,7 @@ function placement(w: Writer, t: Obj, words: Words): string {
   const { terms: ownTerms, group: ownGroup, ...own } = given;
   const binders =
     ownGroup === undefined ? words.group : parseBinders(ownGroup as string);
-  let group = "";
-  let vars: Env = new Map();
-  if (binders !== null && !kind.startsWith("loop.")) {
-    const [written] = w.group(binders, new Map());
-    group =
-      ownGroup === undefined && words.groupName !== null
-        ? `${words.groupName}()`
-        : written;
-    vars = new Map(binders.map((b) => [b.name, b.name]));
-  }
-  const loopVars: Env =
-    kind === "loop.early" ? new Map(BINDS[kind].map((n) => [n, n])) : vars;
+  const { group, loopVars } = bindingsOf(w, kind, binders, words, ownGroup);
   const stated = withArgs(w, kind, words, own, loopVars);
   const out = Object.entries(placing).map(([k, v]) =>
     pair(key(k), w.data(v, new Map())),
@@ -945,9 +1018,11 @@ function placement(w: Writer, t: Obj, words: Words): string {
   out.push(`with: ${kind === "loop.closed" ? bare : stated}`);
   if (says === false) out.push("says: false");
   else {
+    // A kind with no sentence of its own takes only the placement's terms.
+    const worded = KINDS[kind].technique.says !== undefined;
     const terms = {
-      ...(words.words["terms"] as Obj | undefined),
-      ...(ownTerms as Obj | undefined),
+      ...(worded ? (words.words["terms"] as Obj | undefined) : undefined),
+      ...(worded ? (ownTerms as Obj | undefined) : undefined),
       ...(says?.["terms"] as Obj | undefined),
     };
     const written = saysOfPlacement(w, kind, says ?? null, terms, loopVars);
@@ -963,20 +1038,32 @@ interface Declaring {
   /** The name it is declared under, which the order of constants reads. */
   name: string;
   reads: unknown;
+  /** A definition is read by a call, a size or a clue kind by its name. */
+  define?: boolean;
+  /** A function's body is read late, so what it reads may follow it. */
+  late?: boolean;
   write: () => string;
 }
 
 /** `entries` with each after those it reads. */
 function ordered(entries: readonly Declaring[]): Declaring[] {
-  const byName = new Map(entries.map((d) => [d.name, d]));
-  const out: Declaring[] = [];
-  const seen = new Set<string>();
-  const visitOne = (d: Declaring): void => {
-    if (seen.has(d.name)) return;
-    seen.add(d.name);
+  const readBy = (d: Declaring): Declaring[] => {
     const read = JSON.stringify(d.reads);
-    for (const [n, other] of byName)
-      if (n !== d.name && new RegExp(`"(name|fn)":"${n}"`).test(read)) visitOne(other);
+    return entries.filter((o) =>
+      new RegExp(`"${o.define ? "(name|fn)" : "name"}":"${o.name}"`).test(read),
+    );
+  };
+  const reaches = (from: Declaring, to: Declaring, past: Set<Declaring>): boolean =>
+    from === to ||
+    (!past.has(from) && readBy(from).some((o) => reaches(o, to, past.add(from))));
+  const out: Declaring[] = [];
+  const seen = new Set<Declaring>();
+  const visitOne = (d: Declaring): void => {
+    if (seen.has(d)) return;
+    seen.add(d);
+    // Where two read each other, the one read late is written second.
+    for (const other of readBy(d))
+      if (other !== d && !(d.late && reaches(other, d, new Set()))) visitOne(other);
     out.push(d);
   };
   for (const d of entries) visitOne(d);
@@ -1206,6 +1293,10 @@ function readsDefinition(w: Writer, stated: unknown): boolean {
 }
 
 function clueKind(w: Writer, name: string, stated: Obj): string {
+  // One that reads itself is stated as a function of itself.
+  const own = JSON.stringify(stated).includes(`"name":"${name}"`);
+  const constant = w.clueKinds.get(name) as string;
+  if (own) w.clueKinds.set(name, "self");
   const its = new Map([
     ["at", `${w.use("its")}.at`],
     ["v", `${w.use("its")}.v`],
@@ -1219,21 +1310,24 @@ function clueKind(w: Writer, name: string, stated: Obj): string {
   const typed = w.cyclic.has(name)
     ? `: ${w.use("ClueKind", "game")}<${JSON.stringify(stated["at"])}>`
     : "";
-  return `const ${w.clueKinds.get(name)}${typed} = ${w.use("clue")}({ ${entries.join(", ")} });`;
+  const body = `{ ${entries.join(", ")} }`;
+  w.clueKinds.set(name, constant);
+  const self = `(self: ${w.use("ClueKind", "game")}<${JSON.stringify(stated["at"])}>) => (${body})`;
+  return `const ${constant}${typed} = ${w.use("clue")}(${own ? self : body});`;
 }
 
 function definition(w: Writer, h: string, body: Expr): string {
   const [name, params] = head(h);
   const env = new Map(params.map((p) => [p, p]));
+  const [stated, read_] = reading(env, (e) => w.formula(body, e));
   const typed = params.map((p) => {
     const id = `${w.game}.${name}.${p}`;
     const seen = SEEN[id]?.map((x) => typeOf(JSON.parse(x), w.places));
     const sort = OVERRIDES[id] ?? seen?.join(" | ") ?? PARAMS[p];
     if (sort === undefined) throw new Error(`${name}: no sort for ${p}`);
     for (const t of sort.match(/\b(Term|SetOf|Cell|Num|Bool|List)\b/g) ?? []) w.use(t);
-    return `${p}: ${sort}`;
+    return `${read_.includes(p) ? p : `_${p}`}: ${sort}`;
   });
-  const stated = w.formula(body, env);
   // A definition that reads itself, or a clue kind, states what it returns.
   const read = JSON.stringify(body);
   const circular =
@@ -1248,7 +1342,7 @@ function definition(w: Writer, h: string, body: Expr): string {
       : `: ${w.use(returns === '"bool"' ? "Bool" : "Term")}${returns === '"bool"' ? "" : `<${returns}>`}`;
   const fn =
     params.length === 0 ? stated : `(${typed.join(", ")})${result} => ${stated}`;
-  return `const ${w.declared.get(name)} = ${w.use("define")}(${fn});`;
+  return `const ${w.defined.get(name)} = ${w.use("define")}(${fn});`;
 }
 
 /** Writes the constants of the sections that declare names, and returns the
@@ -1257,15 +1351,21 @@ function declare(w: Writer, trees: Obj): Record<string, readonly string[]> {
   const sizes = (trees["sizes"] ?? {}) as Record<string, unknown>;
   const clueKinds = (trees["clues"] ?? {}) as Record<string, Obj>;
   const define = (trees["define"] ?? {}) as Record<string, unknown>;
+  const breaks = (trees["breaks"] ?? {}) as Record<string, Obj>;
+  // A break is a definition too, with the words that say it.
+  const defines: Record<string, unknown> = {
+    ...define,
+    ...Object.fromEntries(Object.entries(breaks).map(([h, b]) => [h, b["when"]])),
+  };
   // The names are all known before any formula is written.
   for (const name of Object.keys(sizes)) w.declared.set(name, w.fresh(name, "Size"));
   for (const name of Object.keys(clueKinds)) {
     w.clueKinds.set(name, w.fresh(`${name}Clue`, "Of"));
     w.places.set(name, clueKinds[name]["at"] as string);
   }
-  for (const h of Object.keys(define)) {
+  for (const h of Object.keys(defines)) {
     const [name, params] = head(h);
-    w.declared.set(name, w.fresh(name, "Def"));
+    w.defined.set(name, w.fresh(name, "Def"));
     w.defines.set(name, params);
   }
   for (const [name, stated] of Object.entries(clueKinds))
@@ -1280,10 +1380,12 @@ function declare(w: Writer, trees: Obj): Record<string, readonly string[]> {
     });
   for (const [name, stated] of Object.entries(clueKinds))
     declarations.push({ name, reads: stated, write: () => clueKind(w, name, stated) });
-  for (const [h, stated] of Object.entries(define))
+  for (const [h, stated] of Object.entries(defines))
     declarations.push({
       name: head(h)[0],
       reads: stated,
+      define: true,
+      late: head(h)[1].length > 0,
       write: () => definition(w, h, stated as Expr),
     });
   for (const d of ordered(declarations)) w.consts.push(d.write());
@@ -1305,12 +1407,30 @@ function sectionsOf(
   return Object.keys(raw).flatMap((k): string[] => {
     if (k === "phrases" || k === "kindWords") return [];
     if (Object.hasOwn(declared, k)) {
-      const names = k === "clues" ? w.clueKinds : w.declared;
+      const names =
+        k === "clues" ? w.clueKinds : k === "define" ? w.defined : w.declared;
       const of = declared[k].map((name) => {
         const as = names.get(name) as string;
         return pair(key(name), as);
       });
       return [`${k}: { ${of.join(", ")} }`];
+    }
+    if (k === "breaks") {
+      const each = Object.entries(trees[k] as Record<string, Obj>).map(([h, b]) => {
+        const [name, params] = head(h);
+        const env = new Map(
+          params.map((p) => [p, `${w.use("name")}<never>(${quoted(p)})`]),
+        );
+        const words = Object.entries(b).map(([n, x]) =>
+          n === "when"
+            ? `when: ${w.defined.get(name)}`
+            : n === "look"
+              ? `look: ${w.words(parseClause(x as string), env)}`
+              : `${key(n)}: ${w.data(x, env)}`,
+        );
+        return `${key(name)}: { ${words.join(", ")} }`;
+      });
+      return [`breaks: { ${each.join(", ")} }`];
     }
     if (k === "techniques") return [`techniques: [${techniques.join(", ")}]`];
     return [`${key(k)}: ${w.data(trees[k], new Map())}`];
@@ -1363,6 +1483,8 @@ function read(file: string, text: string) {
     typeof kindWords["group"] === "string" ? parseBinders(kindWords["group"]) : null;
   bound(group, binders);
   for (const names of Object.values(BINDS)) for (const n of names) binders.add(n);
+  // A step's words take its terms by name, so no constant may take one.
+  termKeys(raw, binders);
   return { raw, said, kindWords, techniques, trees, binders, group };
 }
 
@@ -1379,12 +1501,44 @@ function shared(w: Writer, text: string): void {
   });
 }
 
+/** Records what `raw` reads by a call, so that no built-in takes its name. */
+function layersOf(w: Writer, raw: Obj): void {
+  for (const section of ["position", "answer", "marks", "tables"])
+    for (const n of Object.keys((raw[section] ?? {}) as Obj)) w.layers.add(n);
+  for (const kind of Object.values((raw["clues"] ?? {}) as Record<string, Obj>))
+    for (const n of Object.keys((kind["fields"] ?? {}) as Obj)) w.layers.add(n);
+}
+
+/** Writes the module beside `file`, stating `entries`. */
+function write(w: Writer, file: string, entries: readonly string[]): void {
+  const body = `export default ${w.use("game")}({ ${entries.join(", ")} });`;
+  // An anchor whose words are read parsed is written where it stands.
+  const unread = new Set([...w.shared.values()].filter((n) => !w.sharedRead.has(n)));
+  const consts = used(
+    w.consts.filter((c) => !unread.has((/^const (\w+)/.exec(c) as RegExpExecArray)[1])),
+    body,
+  );
+  const imports = imported(w, file, `${consts.join("\n")}\n${body}`);
+  const to = file.replace(/\.yaml$/, ".ts");
+  writeFileSync(
+    `${root}${to}`,
+    `${imports.join("\n")}\n\n${consts.join("\n")}\n\n${body}\n`,
+  );
+  execFileSync("npx", ["biome", "check", "--write", to], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  writeFileSync(`${root}${to}`, indented(readFileSync(`${root}${to}`, "utf8")));
+}
+
 function convert(file: string): void {
   const text = readFileSync(`${root}${file}`, "utf8");
   const { raw, said, kindWords, techniques, trees, binders, group } = read(file, text);
 
   const w = new Writer(raw["game"] as string, binders);
   w.use("game");
+
+  layersOf(w, raw);
 
   const sections = declare(w, trees);
 
@@ -1401,6 +1555,7 @@ function convert(file: string): void {
     w.consts.push(`const ${words.groupName} = () => ${written};`);
   }
 
+  w.placing = words;
   const plain = [...((trees["techniques"] as Obj[] | undefined) ?? [])];
   const written = (techniques ?? []).map((t) => {
     if ("kind" in t) return placement(w, t, words);
@@ -1408,20 +1563,7 @@ function convert(file: string): void {
     return isBinders(tree["for"]) ? w.data(tree, new Map()) : w.saying(tree, new Map());
   });
 
-  const entries = sectionsOf(w, raw, trees, sections, written);
-  const body = `export default ${w.use("game")}({ ${entries.join(", ")} });`;
-  const consts = used(w.consts, body);
-  const imports = imported(w, file, `${consts.join("\n")}\n${body}`);
-  const to = file.replace(/\.yaml$/, ".ts");
-  writeFileSync(
-    `${root}${to}`,
-    `${imports.join("\n")}\n\n${consts.join("\n")}\n\n${body}\n`,
-  );
-  execFileSync("npx", ["biome", "check", "--write", to], {
-    cwd: root,
-    stdio: "inherit",
-  });
-  writeFileSync(`${root}${to}`, indented(readFileSync(`${root}${to}`, "utf8")));
+  write(w, file, sectionsOf(w, raw, trees, sections, written));
 }
 
 for (const file of process.argv.slice(2)) convert(file);
