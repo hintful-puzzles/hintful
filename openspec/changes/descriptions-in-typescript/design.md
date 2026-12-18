@@ -126,11 +126,18 @@ difference matters to the narration and to the language's vocabulary.
 `withKinds` goes. The other loader rewrites become builders or go, each
 recorded here as it is done.
 
+**A kind's placement (2026-12-18).** `count.both({ as, tier, group, with,
+says })`: `group` is binders, and `with` and `says` are functions of what they
+bind, so a parameter may read them. A game's `kindWords` is a function
+returning an object that each placement spreads into its `with`, so the
+language has no key for it. A built technique holds its `plant` as a tree,
+since the language has no printer to write the notation with.
+
 **The lint.** A description file holds:
 
 - imports from `src/language/` only;
 - `const` bindings whose value is a language expression or an
-  expression-bodied lambda;
+  expression-bodied lambda, or an object of these that a placement spreads;
 - one `export default game(...)`.
 
 On a value of a language type, it fails any JavaScript operator (`===`, `<`,

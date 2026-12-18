@@ -39,6 +39,9 @@ const term = <S>(tree: Expr): Term<S> => new Term<S>(tree);
 export const call = <S>(fn: string, ...args: (Term<unknown> | number)[]): Term<S> =>
   term({ k: "call", fn, args: args.map(node) });
 
+/** A number where a term is wanted, as before a minus. */
+export const num = (v: number): Num => term(node(v));
+
 export const name = <S>(n: string): Term<S> => term({ k: "name", name: n });
 
 const bin = (op: BinOp, a: Expr, b: Expr): Bool => term({ k: "bin", op, a, b });
@@ -86,7 +89,8 @@ export class Term<S> {
     return bin(">=", this.node, node(x));
   }
 
-  plus(this: Num, x: Arg<"num">): Num {
+  /** A sum, or the union of two sets. */
+  plus<T>(this: Term<T>, x: Arg<NoInfer<T>>): Term<T> {
     return term({ k: "bin", op: "+", a: this.node, b: node(x) });
   }
   minus<T>(this: Term<T>, x: Arg<NoInfer<T>>): Term<T> {

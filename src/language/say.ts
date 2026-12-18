@@ -6,7 +6,7 @@
  */
 
 import type { Clause, Piece } from "./narration.ts";
-import { Term } from "./term.ts";
+import { name, Term } from "./term.ts";
 
 /** A term a sentence refers to. */
 type Ref = Term<unknown>;
@@ -29,7 +29,7 @@ export class Said {
 }
 
 /** Literal words, or a sentence. */
-type Words = string | Said;
+export type Words = string | Said;
 
 const said = (w: Words): Said =>
   typeof w === "string" ? new Said(w === "" ? [] : [{ text: w }]) : w;
@@ -59,7 +59,7 @@ function joined(slots: readonly Slot[]): Slot[] {
  */
 export function say(
   strings: TemplateStringsArray,
-  ...values: readonly (Ref | Said)[]
+  ...values: readonly (Ref | Words)[]
 ): Said {
   const slots: Slot[] = [];
   strings.forEach((chunk, i) => {
@@ -70,10 +70,11 @@ export function say(
     if (text !== "") slots.push({ text });
     if (i === values.length) return;
     const v = values[i];
-    if (v instanceof Said) slots.push(...v.slots);
+    if (typeof v === "string") slots.push({ text: v });
+    else if (v instanceof Said) slots.push(...v.slots);
     else slots.push({ over: v, role: null, words: null });
   });
-  return new Said(joined(slots));
+  return new Said(joined(slots.filter((s) => !("text" in s) || s.text !== "")));
 }
 
 /** A mark's role: over a term, or the mark's own, with its words. */
@@ -85,6 +86,9 @@ const marking =
     const words = (first instanceof Term ? rest : args) as Words[];
     return slot(over, role, words.length === 0 ? null : words);
   };
+
+/** The word for one of what the step rings. */
+export const noun: Ref = name("noun");
 
 export const ring = marking("ring");
 export const outline = marking("outline");
@@ -100,8 +104,9 @@ export const article = (t: Ref): Said => slot(t, "a", null);
 export const either = (t: Ref): Said => slot(t, "either", null);
 export const shown = (t: Ref, word?: Words): Said =>
   slot(t, "shown", word === undefined ? null : [word]);
-/** A form for the squares named. */
-export const has = (squares: Ref, form: Words): Said => slot(squares, "has", [form]);
+/** A form for the squares named, and another where there are none. */
+export const has = (squares: Ref, form: Words, otherwise?: Words): Said =>
+  slot(squares, "has", otherwise === undefined ? [form] : [form, otherwise]);
 /** One form where the flag holds and another where it does not. */
 export const when = (flag: Ref, yes: Words, no: Words): Said =>
   slot(flag, "if", [yes, no]);

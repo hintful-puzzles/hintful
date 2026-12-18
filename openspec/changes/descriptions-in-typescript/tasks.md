@@ -1,21 +1,19 @@
 ## Next
 
-Continue task 2.2 (its list is what is left). The owner's question is at task
-2.4: the surface, shown on Mines and Loopy. What the later tasks act on:
+Continue at 2.3; the owner's question is at 2.4. Later tasks act on:
 
-- The first description to import a builder retires its `KEPT_FOR_TESTS` entry.
-- `library()` for a `Library` comes with the Latin library (3.1).
-- `phrases` become consts or functions of terms, spliced into a `say`; the
-  equality guard drops the YAML tree's `phrases` key. `withBreaks` and
-  `withGivens` still need their builders.
-- `load.ts`'s two walks and its walk of the schema go with them in 3.3.
-- Module data that may hold a clause is written by `moduleJson`; `isTree`
-  tells a tree from a map of them. 4.2 gives a compiler error a position.
-- The converter: `min`, `max`, `sum` and `prod` with no `of` take a lambda
-  that gives its member back; a filling is `g.of(x)`, `v` takes its sort.
-- `language/description.ts` is kept beside the schema by hand until 3.3,
-  which moves what only the schema refuses (`if`, `dependentRequired`,
-  `pattern`, bounds) to the compiler.
+- `describe/language-kinds.test.ts`: Mines' and Loopy's placements by hand, a
+  model for the converter's output, deleted with it.
+- A built kind's `plant` is a tree, the loaded one notation; the guard parses
+  it, and drops `kindWords` and `phrases`.
+- `withBreaks`, `withGivens` and `library()` (3.1) still need builders.
+- 3.3 removes `load.ts`'s walks and the schema beside
+  `language/description.ts`; what only the schema refuses (`if`,
+  `dependentRequired`, `pattern`, bounds) moves to the compiler.
+- Module data that may hold a clause is written by `moduleJson`. 4.2 gives a
+  compiler error a position.
+- Converter: `min`, `max`, `sum`, `prod` with no `of` take a lambda giving its
+  member back; a filling is `g.of(x)`, `v` takes its sort.
 
 ## 1. Trees into the compiler
 
@@ -29,18 +27,8 @@ Continue task 2.2 (its list is what is left). The owner's question is at task
 
 - [x] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules; the
       formulas' types are in `language/formula.ts`.
-- [ ] 2.2 The tree's types, and the builders from the built-in table
-      (`builtins.ts`, design.md § "A built-in is declared once"). Then
-      `game()`, `define()`, `say`, and the kinds as library functions.
-      Done: the operators, sets, quantifiers and binder groups
-      (`language/term.ts`), the other aggregates, `fill`, `with` and the
-      built-ins (`language/builtins.ts`), and the description's types
-      (`language/description.ts`), the declared names and `game()`
-      (`language/game.ts`) and `say` (`language/say.ts`). Left: the kinds,
-      first those Mines and Loopy place (`count.both`, `count.compare`,
-      `count.met`, `count.exact`, `loop.early`, `loop.closed`), with a
-      description's `kindWords`, each expanded tree equal to `expandKind`'s,
-      its `plant` and `fromKind` included.
+- [x] 2.2 The types, the builders, `game()`, `define()`, `say`, and the kinds
+      Mines and Loopy place. The other kinds convert with their first game.
 - [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
       module). Convert Mines and Loopy, and measure `npm run typecheck`
       before and after.

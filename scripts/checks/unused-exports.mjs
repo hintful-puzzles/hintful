@@ -171,11 +171,10 @@ const KEPT_UNUSED = {
 const KEPT_FOR_TESTS = {
   // The builders a description is written with. The first description that
   // imports them retires these (openspec descriptions-in-typescript, 2.3).
-  "src/language/term.ts::all": "a description's `and`",
-  "src/language/term.ts::any": "a description's `or`",
   "src/language/term.ts::filling": "a description's binders, a filling first",
-  "src/language/term.ts::from": "a description's binders",
-  "src/language/term.ts::not": "a description's `not`",
+  "src/language/term.ts::num": "a description's number before a minus",
+  "src/language/kinds.ts::count": "a description's counting kinds",
+  "src/language/kinds.ts::loop": "a description's loop kinds",
   "src/language/term.ts::setOf": "a description's set of members",
   "src/language/term.ts::withPlace": "a description's `with place`",
   "src/language/game.ts::clue": "a description's declarations",
@@ -191,17 +190,11 @@ const KEPT_FOR_TESTS = {
   "src/language/say.ts::has": "a description's sentences",
   "src/language/say.ts::numeral": "a description's sentences",
   "src/language/say.ts::oneOf": "a description's sentences",
-  "src/language/say.ts::outline": "a description's sentences",
   "src/language/say.ts::piece": "a description's sentences",
-  "src/language/say.ts::plural": "a description's sentences",
-  "src/language/say.ts::ring": "a description's sentences",
-  "src/language/say.ts::say": "a description's sentences",
   "src/language/say.ts::shown": "a description's sentences",
   "src/language/say.ts::spelled": "a description's sentences",
   "src/language/say.ts::strand": "a description's sentences",
   "src/language/say.ts::strike": "a description's sentences",
-  "src/language/say.ts::stripes": "a description's sentences",
-  "src/language/say.ts::when": "a description's sentences",
   // A description built with its formulas and clauses written as text.
   "src/describe/load.ts::treesOf":
     "a test writes a description so; the loader parses in the two walks it is made of",
