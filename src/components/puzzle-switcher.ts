@@ -32,8 +32,8 @@ import {
   puzzleDataMap,
   puzzleIds,
   puzzlesInFamily,
-} from "../puzzle/catalog.ts";
-import { searchResults } from "../puzzle/catalog-search.ts";
+} from "../puzzle/main/catalog.ts";
+import { searchResults } from "../puzzle/main/catalog-search.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";

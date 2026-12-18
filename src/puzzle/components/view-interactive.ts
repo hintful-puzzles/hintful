@@ -13,8 +13,8 @@ import {
   swapButtons,
 } from "../../utils/events.ts";
 import { detectSecondaryButton } from "../../utils/touch.ts";
-import { pressPoint } from "../board-view.ts";
-import { TwoFingers } from "../two-fingers.ts";
+import { pressPoint } from "../main/board-view.ts";
+import { TwoFingers } from "../main/two-fingers.ts";
 import { PuzzleView } from "./view.ts";
 
 /**
@@ -268,7 +268,7 @@ export class PuzzleViewInteractive extends PuzzleView {
       // The key was not claimed: the game had no use for it. This is the
       // signal the app's bare-letter shortcuts act on, rather than a per-game
       // declaration that a new or changed game could get wrong.
-      // `puzzle-screen.ts` listens; see `src/puzzle/shortcuts.ts`.
+      // `puzzle-screen.ts` listens; see `src/puzzle/main/shortcuts.ts`.
       this.dispatchEvent(
         new CustomEvent<KeyboardEvent>("puzzle-key-unhandled", {
           bubbles: true,

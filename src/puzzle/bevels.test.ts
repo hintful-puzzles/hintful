@@ -15,7 +15,7 @@ import "../games/index.ts";
 import * as draw from "../engine/render/draw.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { colorToOKLCH } from "../utils/color.ts";
-import { puzzleIds } from "./catalog.ts";
+import { puzzleIds } from "./main/catalog.ts";
 import { sampleFrames } from "./neighbor-contrast.ts";
 import { schemePalettes } from "./scheme-palettes.ts";
 

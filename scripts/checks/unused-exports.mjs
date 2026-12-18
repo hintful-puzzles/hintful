@@ -233,7 +233,7 @@ const ENTRY = [
   "src/preflight.ts",
   "src/color-scheme-init.ts",
   "src/sw.ts",
-  "src/puzzle/worker.ts",
+  "src/puzzle/worker/worker.ts",
   "vite.config.ts",
   "vitest.config.ts",
 ];

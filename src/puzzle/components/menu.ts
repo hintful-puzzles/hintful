@@ -16,7 +16,7 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { cssWATweaks } from "../../utils/css.ts";
-import { awaitsFirstBoard } from "../board-commands.ts";
+import { awaitsFirstBoard } from "../main/board-commands.ts";
 import {
   type CommandEntry,
   type CommandGroup,
@@ -24,10 +24,10 @@ import {
   cutCommandList,
   GROUP_LABEL,
   MIN_BAR_LENGTH,
-} from "../command-list.ts";
-import { puzzleContext } from "../contexts.ts";
-import type { Puzzle } from "../puzzle.ts";
-import { shortcutLabel } from "../shortcuts.ts";
+} from "../main/command-list.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import type { Puzzle } from "../main/puzzle.ts";
+import { shortcutLabel } from "../main/shortcuts.ts";
 
 // Component registration
 import "@awesome.me/webawesome/dist/components/icon/icon.js";

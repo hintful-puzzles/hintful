@@ -9,9 +9,9 @@ import { mountDialog } from "../../dialogs/mount-dialog.ts";
 import type { PresetMenuEntry } from "../../engine/contract/types.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { closest } from "../../utils/dom.ts";
-import { puzzleContext } from "../contexts.ts";
-import { dealNewGame } from "../deal-actions.ts";
-import type { Puzzle } from "../puzzle.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import { dealNewGame } from "../main/deal-actions.ts";
+import type { Puzzle } from "../main/puzzle.ts";
 import type { PuzzleCustomParamsDialog } from "./config.ts";
 
 // Register components

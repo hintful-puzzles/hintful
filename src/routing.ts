@@ -1,4 +1,4 @@
-import { puzzleIds } from "./puzzle/catalog.ts";
+import { puzzleIds } from "./puzzle/main/catalog.ts";
 
 const validPuzzleIds = new Set(puzzleIds);
 

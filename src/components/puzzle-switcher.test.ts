@@ -14,7 +14,7 @@
  * health.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { puzzleDataMap, puzzleIds, puzzlesInFamily } from "../puzzle/catalog.ts";
+import { puzzleDataMap, puzzleIds, puzzlesInFamily } from "../puzzle/main/catalog.ts";
 import { db } from "../store/db.ts";
 import { settings } from "../store/settings.ts";
 import { PuzzleSwitcher } from "./puzzle-switcher.ts";

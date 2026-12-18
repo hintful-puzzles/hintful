@@ -49,8 +49,8 @@ afterEach(() => {
 });
 
 import type { CheckVerdict } from "../engine/contract/types.ts";
-import { type CommandPuzzle, commandList } from "../puzzle/command-list.ts";
-import { CHECK_OUT_OF_REACH, justSaved } from "../puzzle/quick-save-actions.ts";
+import { type CommandPuzzle, commandList } from "../puzzle/main/command-list.ts";
+import { CHECK_OUT_OF_REACH, justSaved } from "../puzzle/main/quick-save-actions.ts";
 import { noteDialogShown } from "../utils/open-dialogs.ts";
 import { PuzzleScreen } from "./puzzle-screen.ts";
 

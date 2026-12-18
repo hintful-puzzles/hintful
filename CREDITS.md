@@ -79,11 +79,11 @@ code that uses it and listed here.
   comes right. In `src/engine/fill/sample.ts`.
 - **Two fingers zoom and pan the board, and drop a stroke they interrupt**:
   as in [Chris Boyle's Android port](https://github.com/chrisboyle/sgtpuzzles).
-  The idea only. In `src/puzzle/two-fingers.ts`.
+  The idea only. In `src/puzzle/main/two-fingers.ts`.
 - **A zoomed board pans only as far as shows the cursor or the hint, with a
   margin**: as `panInside` does in [Leaflet](https://leafletjs.com/), and
   Chris Boyle's Android port for its cursor. The idea only. In
-  `src/puzzle/board-view.ts`.
+  `src/puzzle/main/board-view.ts`.
 - **A Lengthwise board starts as far from its finish as its blocks can get**:
   as [Michael Fogleman](https://www.michaelfogleman.com/rush/) picks the
   boards of his sliding-block database. The idea only. In

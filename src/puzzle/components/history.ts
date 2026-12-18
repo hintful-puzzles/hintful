@@ -8,8 +8,8 @@ import timelineArrowSvg from "../../assets/timeline-arrow.svg?inline";
 import timelineDotSvg from "../../assets/timeline-dot.svg?inline";
 import { currentColorScheme } from "../../color-scheme.ts";
 import { cssWATweaks } from "../../utils/css.ts";
-import { puzzleContext } from "../contexts.ts";
-import type { Puzzle } from "../puzzle.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import type { Puzzle } from "../main/puzzle.ts";
 
 // Component registration
 import "@awesome.me/webawesome/dist/components/button/button.js";

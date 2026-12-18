@@ -13,7 +13,7 @@
     "check": "biome check --write .",
     "tsc": "node node_modules/typescript-7/bin/tsc",
     "pretypecheck": "node scripts/describe.ts --quiet",
-    "typecheck": "npm run -s tsc -- -b --noEmit && npm run -s tsc -- --noEmit -p tsconfig.node.json",
+    "typecheck": "npm run -s tsc -- -b --noEmit && npm run -s tsc -- --noEmit -p tsconfig.node.json && npm run -s tsc -- --noEmit -p tsconfig.worker.json",
     "pretest": "sh scripts/reap-orphaned-workers.sh",
     "test": "vitest",
     "pretest:run": "sh scripts/reap-orphaned-workers.sh",

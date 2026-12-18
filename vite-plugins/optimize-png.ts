@@ -2,7 +2,7 @@
  * Recompresses every PNG the build emits, losslessly.
  *
  * Gzip cannot shrink a PNG, and the icons (captured from the live game by
- * `src/puzzle/icon-capture.ts`) come out of the browser's encoder unoptimized:
+ * `src/puzzle/main/icon-capture.ts`) come out of the browser's encoder unoptimized:
  * measured 2026-11-10, sharp's best lossless encode took the 124 committed icons
  * from 458 KB to 295 KB, pixel for pixel. It applies to whatever PNG the bundle
  * holds, so a new game's icons are covered with no list to keep.

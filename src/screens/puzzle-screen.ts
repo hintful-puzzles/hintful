@@ -7,31 +7,31 @@ import { showAlert } from "../dialogs/alert-dialog.ts";
 import { showToast } from "../dialogs/toast.ts";
 import { assertNever } from "../engine/contract/assert-never.ts";
 import { MARK_ALL_BUTTON, PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts";
-import { type PuzzleData, puzzleDataMap } from "../puzzle/catalog.ts";
-import type { PuzzleCommandId } from "../puzzle/command-list.ts";
-import { MIN_BAR_LENGTH } from "../puzzle/command-list.ts";
 import type { PuzzleBarFitEvent, SwapButtonsEvent } from "../puzzle/components/bar.ts";
 import type { PuzzleKeyUnhandledEvent } from "../puzzle/components/view-interactive.ts";
-import { dealNewGame } from "../puzzle/deal-actions.ts";
-import type { HintReferenceMarks } from "../puzzle/engine-surface.ts";
-import { GameSession, type SessionReport } from "../puzzle/game-session.ts";
-import { HINT_FLASH_MS } from "../puzzle/hint-presentation.ts";
+import { type PuzzleData, puzzleDataMap } from "../puzzle/main/catalog.ts";
+import type { PuzzleCommandId } from "../puzzle/main/command-list.ts";
+import { MIN_BAR_LENGTH } from "../puzzle/main/command-list.ts";
+import { dealNewGame } from "../puzzle/main/deal-actions.ts";
+import { GameSession, type SessionReport } from "../puzzle/main/game-session.ts";
+import { HINT_FLASH_MS } from "../puzzle/main/hint-presentation.ts";
 import {
   gridLayout,
   gridTemplateAreas,
   menuFits,
   type WindowShape,
   windowShape,
-} from "../puzzle/layout.ts";
-import { nearestMarked } from "../puzzle/mark-flash.ts";
-import type { Puzzle } from "../puzzle/puzzle.ts";
+} from "../puzzle/main/layout.ts";
+import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import {
   CHECK_OUT_OF_REACH,
   checkAndSave,
   mistakesFound,
   quickLoadPuzzle,
-} from "../puzzle/quick-save-actions.ts";
-import { bareCommand, chordCommand } from "../puzzle/shortcuts.ts";
+} from "../puzzle/main/quick-save-actions.ts";
+import { bareCommand, chordCommand } from "../puzzle/main/shortcuts.ts";
+import { nearestMarked } from "../puzzle/mark-flash.ts";
+import type { HintReferenceMarks } from "../puzzle/worker/engine-surface.ts";
 import { helpUrl, homePageUrl } from "../routing.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";
@@ -82,7 +82,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   params?: string;
 
   /** Dev-only icon-capture mode (set by `?screenshot`; see
-   * `src/puzzle/icon-capture.ts`). Honored only in dev builds. */
+   * `src/puzzle/main/icon-capture.ts`). Honored only in dev builds. */
   @property({ type: Boolean })
   screenshot = false;
 
@@ -323,7 +323,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
 
   /**
    * The three panels and the board, as one grid whose areas the layout
-   * chooses (`puzzle/layout.ts`). Each panel names its area and nothing else,
+   * chooses (`puzzle/main/layout.ts`). Each panel names its area and nothing else,
    * so where a panel docks is a property of the template and never of the
    * panel.
    */
@@ -574,7 +574,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
    * Minimal dev-only layout for `?screenshot` icon capture: just the
    * canvas plus a capture bar (re-roll the board, then capture both
    * committed icon PNGs). Keeps `puzzle-context` so the puzzle still
-   * loads and renders. See `src/puzzle/icon-capture.ts`.
+   * loads and renders. See `src/puzzle/main/icon-capture.ts`.
    */
   private renderCaptureMode(): TemplateResult {
     return html`
@@ -879,7 +879,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     // constructor calls registerCommandHandlers.
     const puzzle = this.puzzle;
     if (!puzzle) return;
-    const { captureIcons } = await import("../puzzle/icon-capture.ts");
+    const { captureIcons } = await import("../puzzle/main/icon-capture.ts");
     await captureIcons(puzzle, this.puzzleId, currentColorScheme.get());
   }
 

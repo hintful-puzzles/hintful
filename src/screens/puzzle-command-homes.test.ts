@@ -32,15 +32,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import { createTsEngine } from "../engine/midend/registry.ts";
 import "../games/index.ts";
+import { PuzzleBar } from "../puzzle/components/bar.ts";
+import { PuzzleGameControls } from "../puzzle/components/game-controls.ts";
+import { PuzzleMenu } from "../puzzle/components/menu.ts";
 import {
   barCapacity,
   commandList,
   cutCommandList,
   MIN_BAR_LENGTH,
-} from "../puzzle/command-list.ts";
-import { PuzzleBar } from "../puzzle/components/bar.ts";
-import { PuzzleGameControls } from "../puzzle/components/game-controls.ts";
-import { PuzzleMenu } from "../puzzle/components/menu.ts";
+} from "../puzzle/main/command-list.ts";
 import { settings } from "../store/settings.ts";
 import { PuzzleScreen } from "./puzzle-screen.ts";
 

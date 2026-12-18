@@ -30,14 +30,14 @@ import {
   resizedAbout,
   togetherOrFirst,
   viewAt,
-} from "../board-view.ts";
-import { computeAvailableCanvasSize } from "../canvas-sizing.ts";
-import { puzzleContext } from "../contexts.ts";
-import { darkModePalette } from "../dark-palette.ts";
-import type { HintReferenceMarks } from "../engine-surface.ts";
-import { HINT_FLASH_MS } from "../hint-presentation.ts";
+} from "../main/board-view.ts";
+import { computeAvailableCanvasSize } from "../main/canvas-sizing.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import { darkModePalette } from "../main/dark-palette.ts";
+import { HINT_FLASH_MS } from "../main/hint-presentation.ts";
+import type { Puzzle } from "../main/puzzle.ts";
 import { tinted } from "../mark-flash.ts";
-import type { Puzzle } from "../puzzle.ts";
+import type { HintReferenceMarks } from "../worker/engine-surface.ts";
 
 /** How much of the board to show past what it is panned to, in CSS pixels. */
 const SHOWN_MARGIN_PX = 24;

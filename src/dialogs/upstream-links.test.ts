@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { puzzleDataMap } from "../puzzle/catalog.ts";
+import { puzzleDataMap } from "../puzzle/main/catalog.ts";
 import { readGameLink } from "./game-link.ts";
 import { upstreamLinks } from "./upstream-links.ts";
 

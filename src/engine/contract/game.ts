@@ -398,7 +398,7 @@ export interface RingOptions {
 /**
  * The full puzzle drawing API a game's `redraw` may use. This is the
  * long-stable upstream `drawing_api`, rendered in TS; the concrete
- * canvas `Drawing` (src/puzzle/drawing.ts) satisfies it structurally
+ * canvas `Drawing` (src/puzzle/worker/drawing.ts) satisfies it structurally
  * with no change to `Drawing`. The engine does NOT impose a
  * full-vs-incremental redraw policy — per-element diffing and
  * first-draw-only setup are the game's own concern, exactly as

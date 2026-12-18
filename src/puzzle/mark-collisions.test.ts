@@ -38,7 +38,7 @@ import * as rect from "../generated/games/rect/rect.compiled.ts";
 import * as rome from "../generated/games/rome/rome.compiled.ts";
 import * as sticks from "../generated/games/sticks/sticks.compiled.ts";
 import * as wordtrail from "../generated/games/wordtrail/wordtrail.compiled.ts";
-import { puzzleIds } from "./catalog.ts";
+import { puzzleIds } from "./main/catalog.ts";
 import {
   alike,
   frameMarks,

@@ -7,7 +7,7 @@ import {
   DEFAULT_SHAPE_LAYOUT,
   type ShapeLayout,
   type WindowShape,
-} from "../puzzle/layout.ts";
+} from "../puzzle/main/layout.ts";
 import { liveQuerySignal } from "../utils/signals.ts";
 import {
   type CommonSettings,
@@ -309,7 +309,7 @@ class Settings {
    *
    * Unlike upstream's, this one never takes a letter away from a game: the key
    * reaches the game first and only becomes a command if the game declined it
-   * (`src/puzzle/shortcuts.ts`). The preference is for a player who would
+   * (`src/puzzle/main/shortcuts.ts`). The preference is for a player who would
    * rather no bare letter ever meant anything at the app level.
    */
   @commonSetting({ default: true })

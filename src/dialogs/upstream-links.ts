@@ -1,4 +1,4 @@
-import { puzzleDataMap } from "../puzzle/catalog.ts";
+import { puzzleDataMap } from "../puzzle/main/catalog.ts";
 
 export interface UpstreamLink {
   url: URL;

@@ -61,7 +61,12 @@ const COMBINATORS = "src/engine/color/color-token.ts";
 /** The table's modules, and the app, which paints a hint's reference colors
  * itself over any game's board. */
 const tableModules = import.meta.glob<string>(
-  ["./palette.ts", "./colors.ts", "./roles.ts", "../../puzzle/hint-presentation.ts"],
+  [
+    "./palette.ts",
+    "./colors.ts",
+    "./roles.ts",
+    "../../puzzle/main/hint-presentation.ts",
+  ],
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -134,7 +139,7 @@ const paletteTree = tree(PALETTE);
  * used by the aggregate the games import. */
 const colorsTree = tree(COLORS);
 const rolesTree = tree(ROLES);
-const appTree = tree("src/puzzle/hint-presentation.ts");
+const appTree = tree("src/puzzle/main/hint-presentation.ts");
 
 /** Raw text of every non-test source file under `src/games/`.
  *

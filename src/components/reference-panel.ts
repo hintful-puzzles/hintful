@@ -10,7 +10,7 @@
  * `puzzle.referenceTitle` is not null.
  *
  * Presentation is deliberately NOT a modal: it is a region of the puzzle
- * screen's grid (`puzzle/layout.ts`), so the board stays visible and
+ * screen's grid (`puzzle/main/layout.ts`), so the board stays visible and
  * interactive while the panel is open.
  */
 
@@ -19,8 +19,8 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import type { ReferenceItem, ReferenceModel } from "../engine/contract/types.ts";
-import { puzzleContext } from "../puzzle/contexts.ts";
-import type { Puzzle } from "../puzzle/puzzle.ts";
+import { puzzleContext } from "../puzzle/main/contexts.ts";
+import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import {
   type FilterButton,
   narrowReference,

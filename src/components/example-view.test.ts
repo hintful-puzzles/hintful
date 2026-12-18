@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Puzzle } from "../puzzle/puzzle.ts";
+import { Puzzle } from "../puzzle/main/puzzle.ts";
 import { settings } from "../store/settings.ts";
 import { dealSolved } from "./example-view.ts";
 

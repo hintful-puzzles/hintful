@@ -1,7 +1,7 @@
 // Unit-test the shared recording GameDrawing: every primitive is
 // captured in draw order, coordinates are integer-rounded, and palette
 // indices are resolved to stable rgb() labels. Its agreement with the
-// canvas drawing is `src/puzzle/drawing.test.ts`.
+// canvas drawing is `src/puzzle/worker/drawing.test.ts`.
 import { describe, expect, it } from "vitest";
 import type { Color } from "../contract/types.ts";
 import { NO_FILL, paintsWith, RecordingDrawing } from "./recording-drawing.ts";

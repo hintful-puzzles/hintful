@@ -4,7 +4,7 @@ import { LitElement, type PropertyValues } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import { commandRegistryContext } from "../components/command-context.ts";
 import { mountDialog } from "../dialogs/mount-dialog.ts";
-import type { AppCommandId, CommandId } from "../puzzle/command-list.ts";
+import type { AppCommandId, CommandId } from "../puzzle/main/command-list.ts";
 import { helpUrl, homePageUrl, isHelpUrl, navigateToHomePage } from "../routing.ts";
 import { hasAnyModifier } from "../utils/events.ts";
 

@@ -27,7 +27,7 @@ import { getTsGame } from "../engine/midend/registry.ts";
 import * as cells from "../engine/position/cells-draw.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import { inSweep } from "../engine/testing/slow.ts";
-import { puzzleIds } from "./catalog.ts";
+import { puzzleIds } from "./main/catalog.ts";
 import {
   colorDistance,
   MIN_DARK_DISTANCE,

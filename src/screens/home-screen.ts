@@ -25,8 +25,8 @@ import {
   type PuzzleFamily,
   puzzleDataMap,
   puzzleIds,
-} from "../puzzle/catalog.ts";
-import { familiesOffered, searchResults } from "../puzzle/catalog-search.ts";
+} from "../puzzle/main/catalog.ts";
+import { familiesOffered, searchResults } from "../puzzle/main/catalog-search.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";

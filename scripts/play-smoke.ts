@@ -32,7 +32,7 @@
  *
  * - The Hint control cycles "Hint", "Explain the hint", "Apply the hint",
  *   and says "Thinking…" while a press is answered; it is disabled, not
- *   gone, once the board is solved (`puzzle/command-list.ts`).
+ *   gone, once the board is solved (`puzzle/main/command-list.ts`).
  * - The hint's sentence and the board's canvas are inside shadow roots, which
  *   `innerText` of the body does not see: they are found by walking them.
  * - A press is held 80 ms: the board takes a press asynchronously, and two

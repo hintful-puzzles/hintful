@@ -1,7 +1,7 @@
 /**
  * What a game declares about itself for the catalog, in its
  * `src/games/<id>/catalog.ts`: the shape of the entry, and the families it
- * names one of. The app assembles the entries (`src/puzzle/catalog.ts`);
+ * names one of. The app assembles the entries (`src/puzzle/main/catalog.ts`);
  * the engine and the game import nothing of the app, so this is where a game
  * reads the shape from.
  *

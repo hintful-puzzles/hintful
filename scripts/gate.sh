@@ -301,7 +301,9 @@ step npm run -s tsc -- -b --noEmit
 # option rolldown neither declares nor reads) and a `defineConfig` overload
 # failure. Same strictness, different runtime.
 step npm run -s tsc -- --noEmit -p tsconfig.node.json
-# A file in neither project above is checked by nothing, and neither compiler
+# The worker again, without the DOM, so a `document` reached from it fails.
+step npm run -s tsc -- --noEmit -p tsconfig.worker.json
+# A file in no project above is checked by nothing, and neither compiler
 # run can say so, since each reports on the files it was given. ~3s.
 step node scripts/checks/typescript-projects.ts
 

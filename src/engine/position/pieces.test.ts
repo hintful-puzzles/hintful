@@ -1,7 +1,7 @@
 /**
  * A planning game's pieces, drawn: on the `hauling` fixture where its own
  * input holds one, and on a board made here for what the fixture has none of,
- * a gate and a goal. The palette is `puzzle/dark-palette.test.ts`'s, in both
+ * a gate and a goal. The palette is `puzzle/main/dark-palette.test.ts`'s, in both
  * schemes.
  */
 

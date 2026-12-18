@@ -6,7 +6,7 @@ import type {
   GameStatus,
   PuzzleId,
 } from "../engine/contract/types.ts";
-import type { ControlsSide, ShapeLayout } from "../puzzle/layout.ts";
+import type { ControlsSide, ShapeLayout } from "../puzzle/main/layout.ts";
 
 // Settings shared by all puzzles
 export interface CommonSettings {
@@ -35,7 +35,7 @@ export interface CommonSettings {
   oneKeyShortcuts?: boolean;
   maxScale?: number | null; // null in DB/json === Infinity in exposed value
 
-  // Where the puzzle screen's panels dock (`src/puzzle/layout.ts`). The side
+  // Where the puzzle screen's panels dock (`src/puzzle/main/layout.ts`). The side
   // is kept once for the device; the rest once per window shape, holding only
   // what the player chose, so a default can change under a player who never
   // chose.

@@ -2,9 +2,9 @@ import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { puzzleContext } from "../contexts.ts";
-import type { Puzzle } from "../puzzle.ts";
-import { formatElapsed } from "../timer.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import type { Puzzle } from "../main/puzzle.ts";
+import { formatElapsed } from "../main/timer.ts";
 
 // Component registration
 import "@awesome.me/webawesome/dist/components/icon/icon.js";

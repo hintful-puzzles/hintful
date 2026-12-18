@@ -1,5 +1,5 @@
 import type { PuzzleId } from "../engine/contract/types.ts";
-import type { Puzzle } from "../puzzle/puzzle.ts";
+import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { equalSet } from "../utils/equal.ts";
 import { liveQuerySignal } from "../utils/signals.ts";
 import {

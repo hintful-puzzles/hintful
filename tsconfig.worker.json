@@ -1,0 +1,17 @@
+{
+  /* What runs in the worker, typed without the DOM: a `document` or a `window`
+     reached from here is a type error. `tsconfig.json` compiles the same files
+     among the app's. */
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"]
+  },
+  "include": [
+    "src/vite-env.d.ts",
+    "src/puzzle/worker",
+    /* The games are loaded by glob, so no import reaches them from above. */
+    "src/games",
+    "src/generated/games"
+  ],
+  "exclude": ["**/*.test.ts"]
+}

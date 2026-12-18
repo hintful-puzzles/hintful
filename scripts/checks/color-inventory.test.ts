@@ -26,7 +26,7 @@ import * as colors from "../../src/engine/color/colors.ts";
 import * as roles from "../../src/engine/color/palette.ts";
 import type { Color } from "../../src/engine/contract/types.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
-import { puzzleIds } from "../../src/puzzle/catalog.ts";
+import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import "../../src/games/index.ts";
 
 /** The same light host background `palette.test.ts` uses. */

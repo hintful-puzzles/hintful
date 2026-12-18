@@ -35,7 +35,7 @@ function initialize({
   if (puzzleGameId) {
     puzzleScreen.setAttribute("gameid", puzzleGameId);
   }
-  // Dev-only icon-capture mode (see src/puzzle/icon-capture.ts). Left in
+  // Dev-only icon-capture mode (see src/puzzle/main/icon-capture.ts). Left in
   // the URL so reload / New-game keep capture mode; inert in production.
   if (screenshot && import.meta.env.DEV) {
     puzzleScreen.setAttribute("screenshot", "");

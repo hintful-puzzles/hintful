@@ -119,7 +119,7 @@ these numbers:
 3. **Equivalent moves share a color.** Moves that share a fate render
    identically; a second color reads as a second role.
 4. **Pace auto-hint uniformly.** `AUTO_HINT_STEP_MS` a step
-   ([`src/puzzle/puzzle.ts`](../src/puzzle/puzzle.ts)), floored by the move's
+   ([`src/puzzle/main/puzzle.ts`](../src/puzzle/main/puzzle.ts)), floored by the move's
    own animation.
 5. **Claim only what the code has checked, and make the plan
    recompute-stable.** Every sentence is a claim a player will trust. A plan
@@ -1185,7 +1185,7 @@ A dead end and a lost game are taken back by the midend alone: it undoes to
 the latest position the hint, Solve and the mistake check all let stand.
 
 A refusal reaches the player in the transient banner on both the manual and
-the Auto-Hint path ([`src/puzzle/puzzle.ts`](../src/puzzle/puzzle.ts)), with
+the Auto-Hint path ([`src/puzzle/main/puzzle.ts`](../src/puzzle/main/puzzle.ts)), with
 or without a `statusbarText`; both are requirements of
 [`engine-hints`](../openspec/specs/engine-hints/spec.md). A refused Solve uses
 the same banner, so word a `solve` refusal as player-facing text.

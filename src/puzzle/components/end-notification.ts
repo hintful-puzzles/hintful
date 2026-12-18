@@ -5,10 +5,10 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { animateWithClass } from "../../utils/animation.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { sleep } from "../../utils/timing.ts";
-import { puzzleContext } from "../contexts.ts";
-import { dealNewGame } from "../deal-actions.ts";
-import type { Puzzle } from "../puzzle.ts";
-import { formatElapsed } from "../timer.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import { dealNewGame } from "../main/deal-actions.ts";
+import type { Puzzle } from "../main/puzzle.ts";
+import { formatElapsed } from "../main/timer.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";

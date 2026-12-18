@@ -22,7 +22,7 @@
  * bounding boxes convicts innocent games. An op that claims less leaves an
  * older claim standing under a pixel it really repaints, so a polygon claiming
  * only its centroid convicts Mines. Production draws at `+ 0.5`
- * (`puzzle/drawing.ts`), so a pixel is inside a filled shape exactly when its
+ * (`puzzle/worker/drawing.ts`), so a pixel is inside a filled shape exactly when its
  * integer corner is, and a one-pixel stroke covers the pixels its path passes
  * through; rects, polygons, circles and one-pixel lines are rasterized that
  * way. A thick line claims only its path and text a small box at its middle,
@@ -132,7 +132,7 @@ export class BoxRaster {
 
   private one(o: DrawOp): void {
     switch (o.op) {
-      // As the canvas does (`puzzle/drawing.ts`): a clip saves the one in force
+      // As the canvas does (`puzzle/worker/drawing.ts`): a clip saves the one in force
       // and narrows it, and an unclip restores the one saved, so a ring's
       // inside, clipped within a tile's clip, stays within both.
       case "clip":

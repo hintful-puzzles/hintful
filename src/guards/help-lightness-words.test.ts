@@ -26,7 +26,7 @@ import { FLASH, FLASH_LEAD, SHADED } from "../engine/color/palette.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { colorToOKLCH } from "../engine/testing/oklch.ts";
-import { puzzleIds } from "../puzzle/catalog.ts";
+import { puzzleIds } from "../puzzle/main/catalog.ts";
 
 type Kind = "dark" | "light";
 

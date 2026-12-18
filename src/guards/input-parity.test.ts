@@ -49,7 +49,7 @@
  *
  * The probes themselves live in
  * [`testing/input-probe.ts`](./testing/input-probe.ts) so this file and
- * `puzzle/shortcuts.test.ts` ask them identically; two copies drift.
+ * `puzzle/main/shortcuts.test.ts` ask them identically; two copies drift.
  *
  * The sweeps are also frontend-faithful, which is load-bearing rather than
  * decorative: `view-interactive.ts` installs `pointerTracking` only `if
@@ -167,7 +167,7 @@ describe("a game does not claim a button it did not act on", () => {
    * It is not only the tests that read that value. `view-interactive.ts` raises
    * `puzzle-key-unhandled` exactly when the game declines a key, and that is
    * what lets a bare letter be an app shortcut without a per-game roster
-   * (`src/puzzle/shortcuts.ts`). A game claiming every code takes `u`, `r`, `n`
+   * (`src/puzzle/main/shortcuts.ts`). A game claiming every code takes `u`, `r`, `n`
    * and `h` away from its own players.
    */
   it("the probe codes really are unactionable", () => {
@@ -212,7 +212,7 @@ describe("a game does not claim a button it did not act on", () => {
           ? `${id} answered a button code nothing could act on (${claimed[0]}, ` +
               `${claimed.length} in all). It blinds every guard below, which asks ` +
               "its question by this same return value, and it takes the bare-letter " +
-              "app shortcuts away from this game's players (`puzzle/shortcuts.ts`). " +
+              "app shortcuts away from this game's players (`puzzle/main/shortcuts.ts`). " +
               "Decline the button instead of falling through to a repaint."
           : `${id} is on CLAIMS_UNACTIONABLE but no longer claims anything — ` +
               "delete its entry.",

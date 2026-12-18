@@ -16,7 +16,7 @@
  * whenever either ran first, `puzzle-screen.test.ts`'s mocks of the dialogs
  * never reached the screen. Eight tests failed and one waited on a real modal
  * until the hour-long timeout. `utils/errors.test.ts` failed the same way
- * behind any file that imports `puzzle/puzzle.ts`.
+ * behind any file that imports `puzzle/main/puzzle.ts`.
  *
  * `vi.spyOn` on the real export has neither problem. Vitest compiles an import
  * into a property read on the exporting module's namespace at call time, so a

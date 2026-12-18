@@ -131,7 +131,7 @@ each by being registered. The section named says what the game owes.
 | --- | --- |
 | [`view-interactive.test.ts`](../src/puzzle/components/view-interactive.test.ts) | a finger and a mouse send the same codes; a held key or the middle button changes nothing (§ "One pointer, two buttons") |
 | [`input-parity.test.ts`](../src/guards/input-parity.test.ts) | the `input.ignoresSecondaryButton` biconditional (§ "A touch hold arrives as the right button"); that a keyboard-only sequence commits a move, not merely moves a cursor; that every on-screen key reaches the game (§ "The on-screen keypad"); that a game declines a button it did not act on |
-| [`shortcuts.test.ts`](../src/puzzle/shortcuts.test.ts) | every bare letter the app binds still reaches the app (§ "The app's shortcut keys") |
+| [`shortcuts.test.ts`](../src/puzzle/main/shortcuts.test.ts) | every bare letter the app binds still reaches the app (§ "The app's shortcut keys") |
 | [`emittable-keys.test.ts`](../src/guards/emittable-keys.test.ts) | no game tests a code the frontend cannot send (§ "The numeric keypad never arrives") |
 | [`canceled-press.test.ts`](../src/guards/canceled-press.test.ts) | a canceled press leaves the board and the `Ui` as they were (§ "A canceled press is the engine's") |
 | [`drag-cancel.test.ts`](../src/guards/drag-cancel.test.ts) | a gesture ends when the board changes under it (§ "A board change under a gesture is the engine's") |
@@ -304,7 +304,7 @@ keyboard back to the board".
 ## The app's shortcut keys
 
 **A game that takes a bare letter keeps it and declares nothing.**
-[`puzzle/shortcuts.ts`](../src/puzzle/shortcuts.ts) is the one table: its
+[`puzzle/main/shortcuts.ts`](../src/puzzle/main/shortcuts.ts) is the one table: its
 chords are always the app's, and bare `u`, `r`, `n` and `h` sit behind the
 `oneKeyShortcuts` preference. A bare letter is offered to the game first and
 becomes an app command only when the game declines it: `interpretMove`
@@ -330,11 +330,11 @@ it, and the board stands on it", "A hint's references show what they name"
 and "Only the Menu scrolls".
 
 - **Add a command as an entry of
-  [`command-list.ts`](../src/puzzle/command-list.ts)**, placed by how often
+  [`command-list.ts`](../src/puzzle/main/command-list.ts)**, placed by how often
   it is used, and never as a control added to a panel.
 - **A function every game shares is on the Bar**, a command or not.
 - **No panel carries a media query.** Where a panel docks is the player's
-  layout, kept for each window shape ([`layout.ts`](../src/puzzle/layout.ts));
+  layout, kept for each window shape ([`layout.ts`](../src/puzzle/main/layout.ts));
   a panel only names its grid area.
 - **A panel over the board is a modal `<dialog>`.** To leave part of the
   screen in view, make the backdrop clear there and never shrink it: a press

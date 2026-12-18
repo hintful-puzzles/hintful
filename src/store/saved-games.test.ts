@@ -5,7 +5,7 @@
 import { Signal } from "@lit-labs/signals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PuzzleId } from "../engine/contract/types.ts";
-import type { Puzzle } from "../puzzle/puzzle.ts";
+import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { resetDb } from "../test-setup/indexeddb.ts";
 import { savedGames } from "./saved-games.ts";
 

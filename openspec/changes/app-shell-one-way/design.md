@@ -35,7 +35,9 @@ changing what the CSP allows.
 - **Worker split by entry point.** What `worker.ts` reaches goes under
   `src/puzzle/worker/`, with `tsconfig.worker.json` (`lib: ["ES2023",
   "WebWorker"]`) in the gate's `typescript-projects` check. A module both
-  sides need stays outside both and imports neither.
+  sides need stays outside both and imports neither. `components/` stays
+  where it is, being main-thread already; the color analysis modules and
+  `game-lists.ts`, which only checks and the build read, stay outside both.
 - **The board's name.** `role="application"` is wrong for a canvas played
   by pointer and keys that the app already handles; use `role="img"` on the
   canvas with `aria-label` naming the game, and point `aria-describedby` at

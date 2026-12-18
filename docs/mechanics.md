@@ -1061,7 +1061,7 @@ no code for it.
 - **Having `reference` is having the control.** The panel is the generic
   [`components/reference-panel.ts`](../src/components/reference-panel.ts),
   beside the board in a landscape window and under it in a tall one
-  (`gridLayout` in [`puzzle/layout.ts`](../src/puzzle/layout.ts)).
+  (`gridLayout` in [`puzzle/main/layout.ts`](../src/puzzle/main/layout.ts)).
 - **The board highlight is a `Ui` field of the game's and a render bit**
   folded into the packed cache key ([`rendering.md`](./rendering.md) § "The
   tile cache and the diff key"). Test the frame with

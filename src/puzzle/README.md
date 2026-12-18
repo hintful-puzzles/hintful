@@ -1,22 +1,25 @@
 # The puzzle layer
 
-This directory holds two roles, in two places.
+The main thread's runtime is `main/`, what runs in the web worker is
+`worker/`, and the Lit components are `components/`. A module both sides need
+sits beside them and imports neither. `tsconfig.worker.json` types the worker
+without the DOM, so reaching for `document` there is a type error.
 
-## `src/puzzle/` — the main-thread runtime
+## The runtime
 
-- **`puzzle.ts`** — the `Puzzle` class, the primary interface to the puzzle
+- **`main/puzzle.ts`** — the `Puzzle` class, the primary interface to the puzzle
   engine from the UI. Runs in the main thread; proxies puzzle methods to the
   engine running in the worker (using Comlink); exposes puzzle state as reactive
   properties (using `@lit-labs/signals`); provides methods for calling useful
   midend functions.
-- **`worker.ts`** — runs in a web worker. Constructs the TypeScript engine
+- **`worker/worker.ts`** — runs in a web worker. Constructs the TypeScript engine
   (`src/engine/`) for the requested puzzle and exposes it over Comlink as a
   `PuzzleEngineSurface`.
-- **`worker-adapter.ts`** — the Comlink-side adapter between that surface and
+- **`worker/worker-adapter.ts`** — the Comlink-side adapter between that surface and
   the engine.
-- **`spawn-worker.ts`** — starts an instance of that worker, with its error
+- **`main/spawn-worker.ts`** — starts an instance of that worker, with its error
   reporting wired to the page's.
-- **`deal-ahead.ts`** — deals the board after this one in a second,
+- **`main/deal-ahead.ts`** — deals the board after this one in a second,
   short-lived instance of the worker and keeps it in `src/store/kept-boards.ts`,
   so New game plays a board that is already found. A type whose deal was slow
   keeps several. A New game with none kept waits on a deal there too, which
@@ -24,22 +27,22 @@ This directory holds two roles, in two places.
   search (`Puzzle.stopDeal`). **A board you see after New
   game may have been dealt minutes or visits earlier**, by this build; on the
   dev server, since the page loaded.
-- **`drawing.ts`** — the `Drawing` class implementing the puzzle drawing API,
+- **`worker/drawing.ts`** — the `Drawing` class implementing the puzzle drawing API,
   running in the worker.
-- **`catalog.ts` / `catalog-data.ts`** — the game catalog, assembled from each
+- **`main/catalog.ts` / `main/catalog-data.ts`** — the game catalog, assembled from each
   game's `src/games/<id>/catalog.ts` (whose shape is `src/engine/contract/catalog.ts`),
   and the lookups over it. `catalog-data.ts` imports only a type, so the Vite
   config can load it too.
-- **`contexts.ts`** — the `@lit/context` token for the `Puzzle` object. It lives
-  at the root rather than under `components/` because dialogs and panels outside
+- **`main/contexts.ts`** — the `@lit/context` token for the `Puzzle` object. It lives
+  outside `components/` because dialogs and panels outside
   this directory consume it too.
-- **`command-list.ts`** — every command the Bar and the Menu offer, as one
+- **`main/command-list.ts`** — every command the Bar and the Menu offer, as one
   ordered list that is cut once: the Bar shows its leading entries and the Menu
   the rest. Add a command here, never to a panel.
-- **`layout.ts`** — where the puzzle screen's panels dock: the window shapes,
+- **`main/layout.ts`** — where the puzzle screen's panels dock: the window shapes,
   each shape's default, and the grid a set of choices produces.
-- **`canvas-sizing.ts`, `icon-capture.ts`, `quick-save-actions.ts`,
-  `engine-surface.ts`** — supporting runtime pieces.
+- **`main/canvas-sizing.ts`, `main/icon-capture.ts`,
+  `main/quick-save-actions.ts`, `worker/engine-surface.ts`** — supporting runtime pieces.
 
 ## `src/puzzle/components/` — the puzzle-specific Lit components
 

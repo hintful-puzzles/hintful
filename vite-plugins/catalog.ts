@@ -4,7 +4,7 @@
  *
  * Read from `src/games/<id>/catalog.ts`, or for a game born from its
  * description the `<id>.catalog.ts` the compiler writes beside its module:
- * the population the app's own reader (`src/puzzle/catalog.ts`) globs. The
+ * the population the app's own reader (`src/puzzle/main/catalog.ts`) globs. The
  * config's bundler does not expand a
  * glob, so this lists the directories and has Node import each module, whose
  * only import is a type. A directory without one fails the config load, as
@@ -22,7 +22,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
 import type { PuzzleData } from "../src/engine/contract/catalog.ts";
-import { type CatalogModule, catalogFrom } from "../src/puzzle/catalog-data.ts";
+import { type CatalogModule, catalogFrom } from "../src/puzzle/main/catalog-data.ts";
 import { describeNow } from "./describe.ts";
 
 const GAMES = path.resolve(import.meta.dirname, "../src/games");

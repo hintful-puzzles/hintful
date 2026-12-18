@@ -868,7 +868,7 @@ tier are the setting's `tiers` (the `mapping` fixture's regions).
 deadline counts no tries. What decides is seconds a board: a cell found once
 in `m` seconds runs a deadline of `D` seconds out with chance `e^(-D/m)`, and
 the app deals the next board ahead in a second worker
-([`deal-ahead.ts`](../src/puzzle/deal-ahead.ts)), so the wait is the first
+([`deal-ahead.ts`](../src/puzzle/main/deal-ahead.ts)), so the wait is the first
 board's only. Keep a type that takes more than a second or two off the
 preset menu, and write nothing else for it.
 
@@ -1317,7 +1317,7 @@ census.
 **Refuse a size in `validateParams` only for what no speedup changes.** The
 app runs every deal beside the board in play, shows how long the wait has
 run, and lets the player stop it
-([`deal-ahead.ts`](../src/puzzle/deal-ahead.ts), `Puzzle.stopDeal`); the
+([`deal-ahead.ts`](../src/puzzle/main/deal-ahead.ts), `Puzzle.stopDeal`); the
 page ends a deal at the deadline (`DEAL_DEADLINE_MS`,
 [`retry-limit.ts`](../src/engine/contract/retry-limit.ts)), even one whose single
 search runs past it, and says no board was found. So a large or rare size is
@@ -1551,7 +1551,7 @@ what the hook compares for each kind of entry.
 ### The solvable-game contract
 
 **A game with a unique solution ships `mistakes.find`.** Check & Save
-(`src/puzzle/quick-save-actions.ts`) blocks a save on a wrong entry only
+(`src/puzzle/main/quick-save-actions.ts`) blocks a save on a wrong entry only
 through `game.mistakes.find` (`Midend.check`), and the hint behind it catches
 only a position it calls a dead end, so without the hook it saves a wrong
 board without complaint. Re-solve from the fixed clues and return every

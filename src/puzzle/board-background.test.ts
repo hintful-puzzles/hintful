@@ -25,7 +25,7 @@ import {
   REGISTERED_IDS,
 } from "../engine/testing/enrollment.ts";
 import { oklchToColor } from "../utils/color.ts";
-import { puzzleIds } from "./catalog.ts";
+import { puzzleIds } from "./main/catalog.ts";
 
 /** What `components/view.ts` hands the engine in dark mode. */
 const WHITE = oklchToColor([1, 0, 0]);

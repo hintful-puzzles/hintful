@@ -7,8 +7,8 @@ import type { KeyLabel, KeyStatus } from "../../engine/contract/types.ts";
 import { PENCIL_MODE_BUTTON } from "../../engine/input/pointer.ts";
 import { cssColorToOKLCH } from "../../utils/color.ts";
 import { cssStackedButton, cssWATweaks } from "../../utils/css.ts";
-import { puzzleContext } from "../contexts.ts";
-import type { Puzzle } from "../puzzle.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import type { Puzzle } from "../main/puzzle.ts";
 
 // Components
 import "@awesome.me/webawesome/dist/components/button/button.js";

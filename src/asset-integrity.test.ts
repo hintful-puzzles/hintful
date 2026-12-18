@@ -27,7 +27,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { nodesOf, parsed, shown } from "./engine/testing/syntax.ts";
-import { puzzleIds } from "./puzzle/catalog.ts";
+import { puzzleIds } from "./puzzle/main/catalog.ts";
 
 // Raw text of every .ts file under src/, eagerly loaded for scanning.
 const sourceModules = import.meta.glob<string>("./**/*.ts", {

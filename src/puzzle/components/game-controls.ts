@@ -19,10 +19,10 @@ import type { KeyLabel } from "../../engine/contract/types.ts";
 import { PENCIL_MODE_BUTTON } from "../../engine/input/pointer.ts";
 import { settings } from "../../store/settings.ts";
 import { cssStackedButton, cssWATweaks } from "../../utils/css.ts";
-import { awaitsFirstBoard } from "../board-commands.ts";
-import type { PuzzleCommandId } from "../command-list.ts";
-import { puzzleContext } from "../contexts.ts";
-import type { Puzzle } from "../puzzle.ts";
+import { awaitsFirstBoard } from "../main/board-commands.ts";
+import type { PuzzleCommandId } from "../main/command-list.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import type { Puzzle } from "../main/puzzle.ts";
 
 // Component registration
 import "@awesome.me/webawesome/dist/components/button/button.js";

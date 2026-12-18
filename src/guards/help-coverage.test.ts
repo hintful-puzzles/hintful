@@ -67,9 +67,9 @@ import {
 import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 import { nodesOf, parsed } from "../engine/testing/syntax.ts";
-import { puzzleDataMap, puzzleIds } from "../puzzle/catalog.ts";
-import { type CommandPuzzle, commandList } from "../puzzle/command-list.ts";
 import { insertGameLists, NO_RIGHT_CLICK } from "../puzzle/game-lists.ts";
+import { puzzleDataMap, puzzleIds } from "../puzzle/main/catalog.ts";
+import { type CommandPuzzle, commandList } from "../puzzle/main/command-list.ts";
 
 const skeletons = import.meta.glob<string>("../skeleton/*/skeleton.description.yaml", {
   query: "?raw",

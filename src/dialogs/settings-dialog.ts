@@ -5,9 +5,13 @@ import { css, html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { clamp } from "../engine/board/clamp.ts";
 import type { PuzzleConfigChangeEvent } from "../puzzle/components/config.ts";
-import { puzzleContext } from "../puzzle/contexts.ts";
-import { type ShapeLayout, type WindowShape, windowShape } from "../puzzle/layout.ts";
-import type { Puzzle } from "../puzzle/puzzle.ts";
+import { puzzleContext } from "../puzzle/main/contexts.ts";
+import {
+  type ShapeLayout,
+  type WindowShape,
+  windowShape,
+} from "../puzzle/main/layout.ts";
+import type { Puzzle } from "../puzzle/main/puzzle.ts";
 import { formatBytes, isRunningAsApp, pwaManager } from "../services/pwa.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";

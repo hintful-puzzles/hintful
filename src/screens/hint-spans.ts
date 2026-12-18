@@ -1,6 +1,6 @@
 import { html, nothing } from "lit";
 import type { HintSpan } from "../engine/contract/types.ts";
-import type { Puzzle } from "../puzzle/puzzle.ts";
+import type { Puzzle } from "../puzzle/main/puzzle.ts";
 
 /**
  * A hint's words, each reference to a mark a control that flashes that mark

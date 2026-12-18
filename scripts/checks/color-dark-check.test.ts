@@ -28,8 +28,8 @@ import { it } from "vitest";
 import { darkValue } from "../../src/engine/color/color-token.ts";
 import type { Color } from "../../src/engine/contract/types.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
-import { puzzleIds } from "../../src/puzzle/catalog.ts";
-import { darkModePalette } from "../../src/puzzle/dark-palette.ts";
+import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
+import { darkModePalette } from "../../src/puzzle/main/dark-palette.ts";
 import { schemeOf } from "../../src/puzzle/scheme-palettes.ts";
 import { colorToOKLCH, type OKLCH, oklchToColor } from "../../src/utils/color.ts";
 import "../../src/games/index.ts";
@@ -82,7 +82,7 @@ it("measures dark mode", () => {
     "to a bevel's highlight and its lowlight. What such a pair owes the player is",
     "that the highlight stays lighter than the surface it sits on and the lowlight",
     "darker — which is a relationship to that surface, not to the board, and is",
-    "asserted directly in `src/puzzle/dark-palette.test.ts`.\n",
+    "asserted directly in `src/puzzle/main/dark-palette.test.ts`.\n",
   );
   lines.push("| game | # | ΔL light | ΔL dark | authored? | swap? |");
   lines.push("| --- | --- | --- | --- | --- | --- |");

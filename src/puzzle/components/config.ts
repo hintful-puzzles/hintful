@@ -13,8 +13,8 @@ import type {
 import { offeredOf, offeredValues } from "../../engine/game-id/config-narrowing.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { equalSet } from "../../utils/equal.ts";
-import { puzzleContext } from "../contexts.ts";
-import type { Puzzle } from "../puzzle.ts";
+import { puzzleContext } from "../main/contexts.ts";
+import type { Puzzle } from "../main/puzzle.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";

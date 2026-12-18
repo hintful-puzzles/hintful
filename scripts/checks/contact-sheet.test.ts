@@ -30,7 +30,7 @@ import {
   rgbLabel,
 } from "../../src/engine/testing/recording-drawing.ts";
 import { toSvg } from "../../src/engine/testing/svg-drawing.ts";
-import { puzzleIds } from "../../src/puzzle/catalog.ts";
+import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import {
   sampleFrames,
   schemeNeighbors,
