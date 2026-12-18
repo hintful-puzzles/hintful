@@ -1,3 +1,6 @@
+> **Not taken** (owner, 2026-12-18): design.md § "Outcome". Its successor is
+> `descriptions-are-debuggable`.
+
 ## Why
 
 The architecture review of 2026-12-15 (route: `clean-after-the-restructuring`)

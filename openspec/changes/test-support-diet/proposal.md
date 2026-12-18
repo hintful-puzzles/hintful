@@ -55,8 +55,7 @@ code cannot.
 ## What Changes
 
 - **Withdrawn (owner, 2026-12-15): a JSON Schema for `*.cases.yaml`.**
-  `descriptions-in-typescript` removes the description's schema layer, and
-  a cases schema would bring it back (design.md § "The cases file keeps its
+  `parseGameCases` keeps its hand checks (design.md § "The cases file keeps its
   validator"). The finding above stands, and `parseGameCases`' length is
   the ratchet's to cut.
 - The three position draw snapshots are replaced by targeted assertions on

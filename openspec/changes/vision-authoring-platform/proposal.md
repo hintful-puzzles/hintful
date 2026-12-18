@@ -4,8 +4,9 @@ The owner's direction (2026-12-15): Hintful could become an authoring tool
 for puzzle games, with the collection this repository maintains as one
 instance of it. People would publish games and rulesets they define, and each
 player would fetch the ones they like. An author would work on a game in any
-of three ways: a UI builder, the mathematical notation, or TypeScript written
-by their AI agent. All three would edit the same game.
+of three ways: a UI builder, the mathematical notation, or a file written by
+their AI agent (YAML, as the collection's are: the TypeScript first meant here
+was tried and not taken, 2026-12-18). All three would edit the same game.
 
 **This change is a vision, parked on purpose.** The owner does not want it
 taken up yet. It has no `tasks.md`, so no session starts it. It records the
@@ -24,14 +25,14 @@ improves. Measured 2026-12-15, over the last 30 days: 491 commits touched
 - All 67 games under `src/games/` are their description alone: no game
   directory holds hand-written TypeScript.
 - In `src/describe/`, only `load.ts` and `schema-types.ts` import anything
-  that runs only under Node, and `descriptions-in-typescript` deletes both.
+  that runs only under Node.
 
 ## What Changes
 
 Nothing is scheduled. The shape, as discussed with the owner on 2026-12-15:
 
 - **The tree is the game.** A description evaluates to one tree of the
-  language's nodes. The TypeScript builders, the printed notation and a UI
+  language's nodes. The YAML, the printed notation and a UI
   builder are views of that tree, and none of them is canonical.
 - **A game is published as data, never as code.** The player's device
   compiles the tree with the app's own compiler. Text from the tree is
@@ -57,9 +58,8 @@ Nothing is scheduled. The shape, as discussed with the owner on 2026-12-15:
 Only work that is also useful to the collection today (design.md
 § "Decisions"):
 
-- `descriptions-in-typescript`: the tree is plain data with a language
-  version; the compiler and the printer run in a browser; the generated code
-  escapes text from the tree.
+- `descriptions-are-debuggable`: a provenance comment escapes the text it
+  takes from a description.
 - `one-formula-semantics` (done): each built-in's sort checks stay on the
   tree itself, not only on the builders' types. It deleted the interpreter,
   so a formula runs by being compiled.

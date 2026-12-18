@@ -24,16 +24,11 @@ one of the long functions, so this change is likely to lower the cap.
 ### The cases file keeps its validator
 
 A JSON Schema for `*.cases.yaml` was this change's first item. It is
-withdrawn (owner, 2026-12-15). `descriptions-in-typescript` removes the
-description's JSON Schema, its generated types and `ajv`, so that a
-description's shape is stated once, in TypeScript. A cases schema would
-bring that layer back for one format.
-
-The cases files stay YAML, because tools write them
-(`descriptions-in-typescript` design.md § "Cases and plants stay YAML").
-`parseGameCases` keeps its hand checks. Its length is the ratchet's to cut,
-as one of the long functions, and that does not need a second statement of
-the shape.
+withdrawn (owner, 2026-12-15). The reason given then, that the description's
+schema layer was going, no longer holds: descriptions stay YAML with their
+schema (2026-12-18). It stays withdrawn: `parseGameCases` keeps its hand
+checks, its length is the ratchet's to cut, and that does not need a second
+statement of the shape.
 
 ### Draw snapshots → assertions plus one golden
 

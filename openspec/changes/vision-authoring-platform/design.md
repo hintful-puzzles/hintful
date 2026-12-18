@@ -13,23 +13,17 @@ and their agents is data for both.
 ## Decisions
 
 - **The tree is canonical, and the surfaces are views (owner,
-  2026-12-15).** Ludii is the precedent: its game description language is a
-  grammar generated from the constructors of the classes that implement it,
-  one to one with them (Browne, "A Class Grammar for General Games",
-  Advances in Computer Games 2016). Here the builders play the part of the
-  constructors, and the printed notation plays the part of the generated
-  grammar.
+  2026-12-15).** A surface is a way to write the tree or read it. The one
+  the collection has is YAML (`descriptions-in-typescript` design.md
+  § "Outcome" says why it is not TypeScript).
 - **Anything an author wants kept lives in the tree.** Names, notes and
   definitions are nodes, so they survive a round trip through the UI
-  builder. A TypeScript comment or a local helper does not survive one.
+  builder. A YAML comment does not survive one.
 - **The route takes only what is also useful now (owner, 2026-12-15).**
   A step toward this vision goes into a change on the route only where it
-  also pays for itself in the collection as it is. The properties
-  `descriptions-in-typescript` adds are of that kind:
-  - plain data lets a check compile each tree again after a JSON round trip;
-  - a portable compiler cuts the describe step's Node dependencies;
-  - escaping fixes a real class of bug, since generated code already
-    carries text from descriptions.
+  also pays for itself in the collection as it is. A description is YAML,
+  which is already data a device can load without running its author's code
+  (`descriptions-in-typescript` design.md § "Outcome").
 
   Nothing on the route builds a registry, a sandbox or a UI builder.
 
@@ -37,9 +31,7 @@ and their agents is data for both.
 
 When the language has settled. The owner decides when that is, from the
 measure in proposal.md § "Why": how often the language's own types change,
-counted with `git log` over the language module after
-`descriptions-in-typescript` lands, and over `description.schema.json`
-before.
+counted with `git log` over `description.schema.json`.
 
 ## Questions for the owner, when it opens
 
