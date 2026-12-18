@@ -12,7 +12,7 @@ surface change goes in the builders or the converter, never one file by hand.
   formula repeated between a kind's `marks`, `terms` and `when`; and `when`
   inside `say` inside `when` reads worse than `{if …: … | …}`. The compiled
   modules must stay byte-identical.
-- Delete `describe/language-kinds.test.ts` with the converter.
+- After converting, run the whole suite: CI runs tests the hooks skip.
 - `withBreaks`, `withGivens` and `library()` (3.1) still need builders.
 - 3.3 removes `load.ts`'s walks and the schema beside
   `language/description.ts`; what only the schema refuses (`if`,
@@ -43,7 +43,8 @@ surface change goes in the builders or the converter, never one file by hand.
 - [ ] 3.1 The Latin library, the fixtures and the skeletons.
 - [ ] 3.2 The games, a family at a time, each green under the guard.
 - [ ] 3.3 Delete the YAML, the schema, the generated types, the loader and
-      the converter. Point `scripts/describe.ts`, the dev server plugin and
+      the converter and its tests. Point `scripts/describe.ts`, the dev server
+      plugin and
       `research/` at the modules. Lower the complexity ceiling.
 
 ## 4. Declarative, debuggable, plain data
