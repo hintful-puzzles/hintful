@@ -18,21 +18,17 @@ The z3 checker runs by hand and takes minutes to hours. CI runs only its
 
 **Goals:**
 
-- A built-in is defined once, with all its readings in one place.
+- A built-in is named once, and no reading of it can be left out.
 - A disagreement between readings fails a check that the gate runs.
 - The language's meaning is normative in `openspec/specs/`.
 
 **Non-Goals:**
 
 - Moving the z3 checker out of `research/`. It needs `z3-solver` and runs
-  for hours. Its translation of each built-in moves into the table, as a
-  function from argument terms to a z3 term, and the table's z3 column is
-  typed against an interface that `research/` implements. So `src/` gains
-  no dependency on `z3-solver`.
+  for hours.
 - Changing the syntax. `descriptions-in-typescript`, which follows this
   change on the route (owner, 2026-12-15), writes descriptions with
-  builders, and adds each built-in's builder to this table as a fourth
-  column.
+  builders, one for each `BuiltinName`.
 
 ## Decisions
 
@@ -62,20 +58,30 @@ the one a technique is proved under and the one the game runs, directly.
 
 ```ts
 interface Builtin {
-  readonly sig: (args: readonly Sort[]) => Sort;  // throws CompileError
-  readonly code: (args: readonly Compiled[], env: Env) => string;
-  readonly z3?: (args: readonly Z3Term[], ctx: Z3Context) => Z3Term;
+  readonly arity: number | readonly number[];
+  readonly when?: (env: Env) => boolean;          // else the name is free
+  readonly compile: (args: readonly Val[], call: Call) => Val;
 }
 ```
 
-`z3` is optional only where the checker refuses the built-in today
-(planning reads, for instance). The table lists those built-ins, and
-`describe-check.ts` refuses them by reading that list, not by a missing
-`case`.
+The entry checks its sorts and writes its code in one function, since the
+code already depends on the sorts.
+
+**The checker's readings stay in the checker** (2026-12-18). The plan was a
+`z3` column in the table, typed against a host interface that `research/`
+implements. With 15 built-ins moved, that interface already re-declared about
+twenty of the checker's own primitives, and the rest need its walks, beams
+and pairing. Instead `describe-check.ts` switches over `BuiltinName`,
+exhaustively: a built-in with no case does not typecheck, which was the
+point of the column, and `src/` knows nothing of z3. A built-in the checker
+refuses is a case that throws. The readings are held to each other by the
+differential check, not by sitting side by side. The first such switch found
+`on_grid` unread.
 
 Forms that are not calls stay in the compiler's tree walk: binders,
 quantifiers, comprehensions and `with place`. They are few and structural.
-The 57 names in `call()` and the operators move into the table.
+So do the calls that read their arguments unevaluated (`clue`, `latin`,
+a bent sightline) and the names a description declares.
 
 **The differential check.**
 

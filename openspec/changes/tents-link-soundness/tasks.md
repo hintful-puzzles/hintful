@@ -14,4 +14,6 @@ Task 1.1. Open question, for the owner: how a wrong pairing is handled.
       one, ask for a hint.
 - [ ] 1.2 Make the fingerprint cover the `means` of the marks read, and see
       the four Tents verdicts come due.
-- [ ] 1.3 Take the owner's answer and fix Tents; `describe-check` passes.
+- [ ] 1.3 Take the owner's answer and fix Tents; `describe-check` passes. It
+      also reports `treeLink`'s planted defect uncaught at both sizes
+      (measured 2026-12-18): give the plant something it breaks.

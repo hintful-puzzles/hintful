@@ -2,7 +2,7 @@
 
 ### Requirement: A formula's meaning is stated once and read two ways
 
-Each built-in function and operator of the formula language SHALL be defined once, with its signature in sorts and its two readings side by side: the code the compiler generates and the soundness checker's term. A built-in with a reading missing SHALL fail to type-check, except where the checker is listed as refusing it.
+Each built-in function of the formula language SHALL be named in one table, which gives its arity, its sort checks and the code the compiler generates. The soundness checker's reading SHALL be exhaustive over the table's names: a built-in with a reading missing SHALL fail to type-check, and one the checker refuses SHALL be refused by name.
 
 #### Scenario: A new built-in written for the compiler alone
 

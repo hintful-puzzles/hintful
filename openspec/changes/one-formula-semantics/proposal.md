@@ -37,12 +37,11 @@ Measured 2026-12-15:
 
 ## What Changes
 
-- **One table of built-ins.** Each library function and operator is one
-  entry. The entry gives the function's signature in sorts, and its two
-  readings: the generated code and the checker's z3 term, written beside each
-  other. `call()`'s switch and `describe-check.ts`'s switch become lookups. A
-  built-in missing a reading is a type error, so a new one cannot be added to
-  only one of them.
+- **One table of built-ins.** Each library function is one entry: its
+  arity, its sort checks and its generated code. `call()`'s switch becomes a
+  lookup, and `describe-check.ts`'s switch is exhaustive over the table's
+  names. A built-in missing a reading is a type error, so a new one cannot
+  be added to only one of them.
 - **A differential check.** For every technique and rule of every
   description, on dealt boards with partial marks, the compiled function and
   the checker, run on the same board as constants, must give the same result.

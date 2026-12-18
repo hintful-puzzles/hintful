@@ -21,7 +21,7 @@
  */
 
 import { getHeapStatistics } from "node:v8";
-import { BUILTINS, type Z3Host } from "../../src/describe/builtins.ts";
+import { BUILTINS, type BuiltinName } from "../../src/describe/builtins.ts";
 import {
   type ClueKind,
   cellMarkOf,
@@ -957,31 +957,8 @@ function join(parts: readonly (readonly [Bx, V])[]): V {
   }
 }
 
-/** What a built-in's z3 reading of `builtins.ts` asks of this checker. */
-function z3Host(board: Board): Z3Host<{ value: V; num: Nx; bool: Bx }> {
-  return {
-    num,
-    numValue: (v) => ({ k: "num", v }),
-    lit: (n) => n,
-    constant: (n) => (typeof n === "number" ? n : null),
-    ite,
-    sub: (a, b) => arith("-", a, b),
-    cmp,
-    and,
-    or,
-    bitIsOne: (a, d) =>
-      asZ3(a)
-        .div(2 ** d)
-        .mod(2)
-        .eq(1),
-    top: board.top,
-    members: (member) => vsetOf(board, member),
-    space: board.sp,
-    each: lift,
-    element: elem,
-    elements: allOf,
-  };
-}
+/** The element none, of any sort. */
+const NONE: V = { k: "elem", sort: "none", alts: [[-1, true]] };
 
 function vsetOf(board: Board, members: (d: number) => Bx): V {
   return {
@@ -1656,23 +1633,6 @@ function pairingOf(board: Board): (a: number, b: number) => B {
   return p;
 }
 
-/** Whether a description's rules assert a `matched`, which `paired`
- * reads. */
-function assertsMatched(d: Description): boolean {
-  const calls = (e: Expr): boolean =>
-    e.k === "call" && e.fn === "matched"
-      ? true
-      : Object.values(e).some(
-          (v) =>
-            (Array.isArray(v) && v.some((x) => isExpr(x) && calls(x))) ||
-            (isExpr(v) && calls(v)),
-        );
-  return d.rules.some((r) => calls(r.expr));
-}
-
-const isExpr = (v: unknown): v is Expr =>
-  typeof v === "object" && v !== null && "k" in v && typeof v.k === "string";
-
 /** Whether the cells, each a member under its guard in `mem`, are one group
  * side by side: each reached from the first member through members, in as
  * many steps as a path can take. */
@@ -2340,16 +2300,37 @@ function runLengths(line: V, set: V, sp: GridSpace): V {
   });
 }
 
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics turns this switch into a lookup in the table of built-ins, so it is not split here.
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics turns this switch into a lookup in the table of built-ins, so it is not split here.
+/** A call: a name the description declares, else a built-in of
+ * `builtins.ts`, else one of its definitions. */
 function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
-  const { board } = ctx;
-  const { sp } = board;
   if (fn === "clues") {
     const a = args[0];
     if (a.k !== "name") throw new TypeError("clues(kind)");
     return { k: "clues", kind: a.name };
   }
+  const unevaluated =
+    clueTerm(fn, args, env, ctx) ??
+    bentSight(fn, args, env, ctx) ??
+    (fn === "latin" ? latinTerm(args, env, ctx) : null);
+  if (unevaluated !== null) return unevaluated;
+  const filling = env.get(fn);
+  if (filling?.k === "fill") {
+    const x = evaluate(args[0], env, ctx);
+    return lift(x, fn, (c) => ({ k: "num", v: filling.vals.get(c) ?? -1 }));
+  }
+  const vs = args.map((x) => evaluate(x, env, ctx));
+  const declared = declaredTerm(fn, vs, ctx);
+  if (declared !== null) return declared;
+  if (BUILTINS.has(fn)) {
+    const term = builtinTerm(fn as BuiltinName, vs, ctx);
+    if (term !== null) return term;
+  }
+  return definitionTerm(fn, vs, ctx);
+}
+
+/** `clue(kind, x)` and a clue at the board's field; `null` for any other
+ * call. */
+function clueTerm(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V | null {
   const field = [...ctx.d.clueKinds.values()].find((c) => c.fields.has(fn));
   if (field !== undefined) {
     // A clue at the board's field, of the clue, and of a cell where it is
@@ -2363,84 +2344,73 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       }),
     );
   }
-  if (fn === "clue") {
-    const a = args[0];
-    if (a.k !== "name") throw new TypeError("clue(kind, x)");
-    const x = evaluate(args[1], env, ctx);
-    const list = board.clues.get(a.name) ?? [];
-    // A clue per value sits at its element for the value read third.
-    const per = args.length === 3 ? num(evaluate(args[2], env, ctx), "clue") : null;
-    if (per !== null && typeof per !== "number")
-      throw new TypeError("clue(kind, x, d): d is a value the binding gives");
-    return lift(x, "clue", (e) => {
-      const id = per === null ? e : perPlace(e, per);
-      const here = list.filter((k) => k.at === id);
-      if (here.length === 0) return { k: "num", v: -1 };
-      return join([
-        ...here.map((k) => [k.present, k.v] as const),
-        [not(or(...here.map((k) => k.present))), { k: "num", v: -1 }],
-      ]);
-    });
-  }
-  const sighted = bentSight(fn, args, env, ctx);
-  if (sighted !== null) return sighted;
-  if (fn === "latin") {
-    // `latin(value, lines)`: the answer distinct in every line, or where a
-    // value repeats, each value of the domain `times(d)` times in each.
-    const lines = evaluate(args[1], env, ctx);
-    if (lines.k !== "eset") throw new TypeError("latin(f, lines)");
-    const dom = evaluate(ctx.d.domain, new Map(), ctx);
-    if (dom.k !== "vset")
-      throw new TypeError("latin: the domain is not a set of values");
-    const each = (cells: readonly number[]): Bx =>
-      ctx.d.repeat === null
-        ? Z3.Distinct(...cells.map((c) => board.ans[c]))
-        : and(
-            ...dom.mem.map((g, n) =>
-              implies(
-                g,
-                cmp(
-                  "=",
-                  sumOf(cells.map((c) => ite(board.ans[c].eq(n), 1, 0))),
-                  timesOf(ctx, n),
-                ),
+  if (fn !== "clue") return null;
+  const a = args[0];
+  if (a.k !== "name") throw new TypeError("clue(kind, x)");
+  const x = evaluate(args[1], env, ctx);
+  const list = ctx.board.clues.get(a.name) ?? [];
+  // A clue per value sits at its element for the value read third.
+  const per = args.length === 3 ? num(evaluate(args[2], env, ctx), "clue") : null;
+  if (per !== null && typeof per !== "number")
+    throw new TypeError("clue(kind, x, d): d is a value the binding gives");
+  return lift(x, "clue", (e) => {
+    const id = per === null ? e : perPlace(e, per);
+    const here = list.filter((k) => k.at === id);
+    if (here.length === 0) return { k: "num", v: -1 };
+    return join([
+      ...here.map((k) => [k.present, k.v] as const),
+      [not(or(...here.map((k) => k.present))), { k: "num", v: -1 }],
+    ]);
+  });
+}
+
+/** `latin(value, lines)`: the answer distinct in every line, or where a value
+ * repeats, each value of the domain `times(d)` times in each. */
+function latinTerm(args: readonly Expr[], env: Env, ctx: Ctx): V {
+  const { board } = ctx;
+  const lines = evaluate(args[1], env, ctx);
+  if (lines.k !== "eset") throw new TypeError("latin(f, lines)");
+  const dom = evaluate(ctx.d.domain, new Map(), ctx);
+  if (dom.k !== "vset") throw new TypeError("latin: the domain is not a set of values");
+  const each = (cells: readonly number[]): Bx =>
+    ctx.d.repeat === null
+      ? Z3.Distinct(...cells.map((c) => board.ans[c]))
+      : and(
+          ...dom.mem.map((g, n) =>
+            implies(
+              g,
+              cmp(
+                "=",
+                sumOf(cells.map((c) => ite(board.ans[c].eq(n), 1, 0))),
+                timesOf(ctx, n),
               ),
             ),
-          );
-    return {
-      k: "bool",
-      v: and(...lines.mem.map(([L, g]) => implies(g, each(sp.lineCells[L])))),
-    };
-  }
-  const filling = env.get(fn);
-  if (filling?.k === "fill") {
-    const x = evaluate(args[0], env, ctx);
-    return lift(x, fn, (c) => ({ k: "num", v: filling.vals.get(c) ?? -1 }));
-  }
-  const vs = args.map((x) => evaluate(x, env, ctx));
-  // None, which an element may be under some guard, reads as nothing: no
-  // value, no candidates, no fact about it holding.
-  const nothing: Record<string, V> = {
-    known: { k: "bool", v: false },
-    value: { k: "num", v: -1 },
-    cand: vsetOf(board, () => false),
-    strike: { k: "bool", v: false },
-    place: { k: "bool", v: false },
+          ),
+        );
+  return {
+    k: "bool",
+    v: and(...lines.mem.map(([L, g]) => implies(g, each(board.sp.lineCells[L])))),
   };
-  const cellFn = (f: (c: number) => V): V =>
-    lift(vs[0], fn, (c) => {
-      if (c >= 0) return f(c);
-      const v = nothing[fn];
-      if (v === undefined) throw new Error(`${fn} of none`);
-      return v;
-    });
-  const diagonal = diagonalCall(fn, vs, ctx) ?? tilingCall(fn, vs, ctx);
-  if (diagonal !== null) return diagonal;
+}
+
+/** A read by a name the description declares: a mark, a relation or a
+ * partition. `null` for any other name. */
+function declaredTerm(fn: string, vs: readonly V[], ctx: Ctx): V | null {
+  const { board } = ctx;
+  const { sp } = board;
+  // A mark or a relation the description declares, read by its name.
+  if (
+    fn === board.edgeMark?.name ||
+    fn === board.cellMark?.name ||
+    fn === board.relation?.name
+  ) {
+    const read = diagonalCall(fn, vs, ctx) ?? tilingCall(fn, vs, ctx);
+    if (read !== null) return read;
+  }
   // A partition named as a function: the part holding a cell, and of none,
   // none.
-  const none: V = { k: "elem", sort: "none", alts: [[-1, true]] };
   if (ctx.d.json.space.units.includes(fn) && board.regions.get(fn) === undefined)
-    return lift(vs[0], fn, (c) => (c < 0 ? none : elem("line", sp.boxOf[c])));
+    return lift(vs[0], fn, (c) => (c < 0 ? NONE : elem("line", sp.boxOf[c])));
   // A relation the board deals: each cell in it where that pair is, and of
   // none, nothing.
   const related = board.relations.get(fn);
@@ -2457,15 +2427,141 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
   const holding = board.regions.get(fn);
   if (holding !== undefined)
     return lift(vs[0], fn, (c) => {
-      if (c < 0) return none;
+      if (c < 0) return NONE;
       const at = holding.parts.flatMap((p, i) =>
         p.includes(c) ? [[i, holding.present[i]] as const] : [],
       );
       return { k: "elem", sort: `region ${fn}`, alts: at };
     });
-  const builtin = BUILTINS.get(fn);
-  if (builtin?.z3 !== undefined) return builtin.z3(vs, z3Host(board));
+  return null;
+}
+
+/** A lookup of one element in the space's table: an element or a set of
+ * sort `to`. Of none it reads `ofNone`, or nothing where that is `null`. */
+function looked(
+  fn: string,
+  v: V,
+  table: (c: number) => number | readonly number[],
+  to: string,
+  ofNone: V | null,
+): V {
+  return lift(v, fn, (c) => {
+    if (c < 0) {
+      if (ofNone === null) throw new Error(`${fn} of none`);
+      return ofNone;
+    }
+    const at = table(c);
+    return typeof at === "number" ? elem(to, at) : allOf(to, at);
+  });
+}
+
+/**
+ * Each built-in of `builtins.ts` as z3 reads it, or `null` where this board
+ * has none of that name. A built-in with no case does not typecheck. On a
+ * board of constants a term is a constant too, which is what these readings
+ * and the compiled ones are held to each other by.
+ */
+// biome-ignore lint/complexity/noExcessiveLinesPerFunction: one case a built-in, checked exhaustive.
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the same.
+function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
+  const { board } = ctx;
+  const { sp } = board;
+  // None, which an element may be under some guard, reads as nothing: no
+  // value, no candidates, no fact about it holding.
+  const cellFn = (f: (c: number) => V, ofNone: V | null = null): V =>
+    lift(vs[0], fn, (c) => {
+      if (c >= 0) return f(c);
+      if (ofNone === null) throw new Error(`${fn} of none`);
+      return ofNone;
+    });
   switch (fn) {
+    case "abs": {
+      const a = num(vs[0], fn);
+      if (typeof a === "number") return { k: "num", v: Math.abs(a) };
+      return { k: "num", v: ite(cmp("<", a, 0), arith("-", 0, a), a) };
+    }
+    case "bits": {
+      // Each of the board's values is a member where that bit of the number
+      // is one, and none is where the number is below 0. An unknown number is
+      // read by cases up to the board's word, every number whose bits reach
+      // no further than `top`'s, since z3 left with `div` and `mod` on a
+      // Subsets board could not find even one answer in 17 minutes
+      // (2026-11-09); past the word, by arithmetic.
+      const a = num(vs[0], fn);
+      if (typeof a === "number")
+        return vsetOf(board, (d) => a >= 0 && ((a >> d) & 1) === 1);
+      const word = 2 ** Math.max(1, Math.ceil(Math.log2(board.top + 1)));
+      const under = Array.from({ length: word }, (_, v) => v);
+      return vsetOf(board, (d) =>
+        or(
+          ...under.filter((v) => ((v >> d) & 1) === 1).map((v) => cmp("=", a, v)),
+          and(
+            cmp(">=", a, word),
+            asZ3(a)
+              .div(2 ** d)
+              .mod(2)
+              .eq(1),
+          ),
+        ),
+      );
+    }
+    case "range": {
+      // Each member under its being between the ends, which may be unknown.
+      const lo = num(vs[0], fn);
+      const hi = num(vs[1], fn);
+      return vsetOf(board, (d) => and(cmp(">=", d, lo), cmp("<=", d, hi)));
+    }
+    case "row":
+      return looked(fn, vs[0], (c) => sp.rowOf[c], "line", NONE);
+    case "col":
+      return looked(fn, vs[0], (c) => sp.colOf[c], "line", NONE);
+    case "peers":
+      return looked(fn, vs[0], (c) => sp.peers[c], "cell", null);
+    case "adj4":
+      return looked(fn, vs[0], (c) => sp.adj4[c], "cell", allOf("cell", []));
+    case "adj8":
+      return looked(fn, vs[0], (c) => sp.adj8[c], "cell", allOf("cell", []));
+    case "units_of":
+      return looked(fn, vs[0], (c) => sp.unitsOf[c], "line", null);
+    case "corners":
+      return looked(fn, vs[0], (c) => sp.cellCorners[c], "corner", allOf("corner", []));
+    case "sight":
+      return looked(fn, vs[0], (s) => sp.sight[s], "cell", null);
+    case "opposite":
+      return looked(fn, vs[0], (s) => sp.opposite[s], "slot", null);
+    case "x":
+      return lift(vs[0], fn, (c) => ({ k: "num", v: c < 0 ? -1 : c % sp.w }));
+    case "y":
+      return lift(vs[0], fn, (c) => ({ k: "num", v: c < 0 ? -1 : (c / sp.w) | 0 }));
+    case "mark":
+    case "points":
+    case "slash":
+    case "straight":
+    case "linked":
+    case "through":
+    case "cut_edges":
+    case "opp":
+      return diagonalCall(fn, vs, ctx);
+    case "edges":
+    case "angles":
+    case "faces":
+    case "apex":
+    case "related":
+    case "relate":
+      return tilingCall(fn, vs, ctx);
+    case "on_grid": {
+      const x = num(vs[0], fn);
+      const y = num(vs[1], fn);
+      return {
+        k: "bool",
+        v: and(cmp(">=", x, 0), cmp("<", x, sp.w), cmp(">=", y, 0), cmp("<", y, sp.h)),
+      };
+    }
+    // What only a technique's words or a plan read.
+    case "path":
+    case "least_start":
+    case "greatest_start":
+      throw new Error(`${fn} is not checked`);
     case "cells": {
       const s = vs[0];
       const part =
@@ -2532,7 +2628,7 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       // other value.
       const d = num(vs[1], fn);
       return lift(vs[0], fn, (c) => {
-        if (c < 0) return none;
+        if (c < 0) return NONE;
         const named = DIRECTIONS.map((k) => cmp("=", d, k));
         return {
           k: "elem",
@@ -2551,7 +2647,7 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       const k = num(vs[2], fn);
       const far = Math.max(sp.w, sp.h);
       return lift(vs[0], fn, (c) => {
-        if (c < 0) return none;
+        if (c < 0) return NONE;
         const parts: (readonly [number, Bx])[] = [];
         for (let i = 1; i <= 8; i++)
           for (let n = 1; n < far; n++)
@@ -2566,7 +2662,7 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
     }
     case "to":
       return lift(vs[0], fn, (c) =>
-        c < 0 ? none : { k: "elem", sort: "cell", alts: namedBy(ctx, c) },
+        c < 0 ? NONE : { k: "elem", sort: "cell", alts: namedBy(ctx, c) },
       );
     case "onward": {
       // The cell each count of links on reaches, under the values naming
@@ -2574,7 +2670,7 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       const i = num(vs[1], fn);
       const most = bounds(i)?.[1] ?? 2 * sp.cells.length;
       return lift(vs[0], fn, (c) => {
-        if (c < 0) return none;
+        if (c < 0) return NONE;
         const walk = onwardWalk(ctx, c, most);
         const parts: Alt[] = [];
         for (let t = 0; t <= most; t++) {
@@ -2720,8 +2816,8 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
     }
     case "matched": {
       // A rule: the pairing that witnesses it is unknowns of the board's own
-      // (`pairingOf`), which `paired` reads, so it holds only where it is
-      // asserted, never under a negation.
+      // (`pairingOf`), so it holds only where it is asserted, never under a
+      // negation.
       if (ctx.mode !== "rule") throw new TypeError("matched outside a rule");
       const [A, B] = vs.map((s) =>
         s.k === "vset" && s.mem.every((g) => g === false) ? allOf("cell", []) : s,
@@ -2743,18 +2839,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       for (const b of sp.cells)
         out.push(implies(inEset(b, B), exactlyOne(sp.adj4[b].map((a) => p(a, b)))));
       return { k: "bool", v: and(...out) };
-    }
-    case "paired": {
-      // Whether two cells are a pair of the pairing `matched` asserts.
-      if (!assertsMatched(ctx.d))
-        throw new TypeError("paired: the rules assert no matched");
-      const p = pairingOf(ctx.board);
-      return lift(vs[0], fn, (a) =>
-        lift(vs[1], fn, (b) => ({
-          k: "bool",
-          v: a < 0 || b < 0 || !sp.adj4[a].includes(b) ? false : p(a, b),
-        })),
-      );
     }
     case "reaches": {
       // Read as reach from c over the members of S other than t, as many
@@ -2825,11 +2909,17 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
         ),
       );
     case "known":
-      return cellFn((c) => ({ k: "bool", v: knownAt(ctx, c) }));
+      return cellFn((c) => ({ k: "bool", v: knownAt(ctx, c) }), {
+        k: "bool",
+        v: false,
+      });
     case "value":
-      return cellFn((c) => ({ k: "num", v: cellValue(ctx, c) }));
+      return cellFn((c) => ({ k: "num", v: cellValue(ctx, c) }), { k: "num", v: -1 });
     case "cand":
-      return cellFn((c) => vsetOf(board, (d) => candAt(ctx, c, d)));
+      return cellFn(
+        (c) => vsetOf(board, (d) => candAt(ctx, c, d)),
+        vsetOf(board, () => false),
+      );
     case "times":
       return { k: "num", v: timesOf(ctx, num(vs[0], fn)) };
     case "subsets":
@@ -2896,12 +2986,22 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
           v: e < 0 ? false : cmp("!=", edgeMeaning(ctx, e), d),
         }));
       }
-      return cellFn((c) => ({
-        k: "bool",
-        v: cmp(fn === "strike" ? "!=" : "=", board.ans[c], d),
-      }));
+      return cellFn(
+        (c) => ({
+          k: "bool",
+          v: cmp(fn === "strike" ? "!=" : "=", board.ans[c], d),
+        }),
+        { k: "bool", v: false },
+      );
     }
+    default:
+      return fn satisfies never;
   }
+}
+
+/** A call of a definition the description makes, kept by board. */
+function definitionTerm(fn: string, vs: readonly V[], ctx: Ctx): V {
+  const { board } = ctx;
   const def = ctx.d.defs.get(fn);
   if (def !== undefined) {
     const key = definitionKey(fn, vs, ctx);

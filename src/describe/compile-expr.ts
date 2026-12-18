@@ -6,19 +6,11 @@
 
 import { BUILTINS } from "./builtins.ts";
 import {
-  centerCall,
-  clueField,
-  diagonalCall,
-  edgeBetween,
-  edgeStrike,
+  declaredRead,
   layerRead,
-  matchedCall,
   NAMES,
   noGeometry,
-  rectCall,
-  relationCall,
   TILING_ONLY,
-  tilingCall,
 } from "./compile-geometry.ts";
 import {
   BOARD_WALKS,
@@ -78,7 +70,6 @@ import { wordingIndex } from "./compile-stated.ts";
 import type { FreshRead, Reread } from "./compile-technique.ts";
 import {
   chainPin,
-  chainsKept,
   cluePin,
   countedSlope,
   cycleOf,
@@ -3115,24 +3106,6 @@ function factWithSays(
   env.used.add(fn === "strike" ? "STRIKE" : "PLACE");
 }
 
-/** `least_start(L, R, k, v)` or `greatest_start`: where run k of the runs R
- * of value v starts at the earliest or the latest on L, over the marks. A
- * hint's words read it. */
-function runStartOf(fn: string, vs: readonly Val[], env: Env, out: Out): Val {
-  expectElem(vs[0], "line", fn);
-  if (vs[1].sort.k !== "list") throw new CompileError(`${fn}(L, R, k, v): R is a list`);
-  expect(vs[2], "num", fn);
-  expect(vs[3], "num", fn);
-  if (env.supposed.length > 0)
-    throw new CompileError(`${fn} reads the marks, and no supposition`);
-  const held = markRead("value", { code: "_x", sort: elem("cell") }, env, out);
-  env.used.add("runStart");
-  return {
-    code: `runStart(${vs[1].code}, ${vs[2].code}, sp.lineCells[${vs[0].code}].map((_x) => ${held.code}), ${vs[3].code}, ${fn === "greatest_start"})`,
-    sort: NUM,
-  };
-}
-
 /** `fn(c)` of a relation, a set of cells for each cell: one the board
  * deals, or on a board of parts its partition's sides. */
 function cellRelationCall(
@@ -3150,8 +3123,8 @@ function cellRelationCall(
   return { code: `${read}[${c.code}]`, sort: setOf(elem("cell")) };
 }
 
-// biome-ignore lint/complexity/noExcessiveLinesPerFunction: openspec change one-formula-semantics dissolves this function into a table per built-in, so it is not split here.
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: openspec change one-formula-semantics dissolves this function into a table per built-in, so it is not split here.
+/** A call: a form or a name the description declares, else a built-in of
+ * `builtins.ts`, else one of its definitions. */
 function call(
   fn: string,
   args: readonly Expr[],
@@ -3161,8 +3134,32 @@ function call(
 ): Val {
   if (fn === "clues")
     throw new CompileError("clues(kind) is read only as a binder's set");
-  const own = ownForm(fn, args, scope, env, out);
-  if (own !== null) return own;
+  const declared =
+    ownForm(fn, args, scope, env, out) ?? declaredCall(fn, args, scope, env, out);
+  if (declared !== null) return declared;
+  const refused = noGeometry(fn, env);
+  if (refused !== null) throw new CompileError(refused);
+  if (!env.tiling && TILING_ONLY.has(fn))
+    throw new CompileError(`${fn}: only a tiling has angles`);
+  const unevaluated = boardCall(fn, args, scope, env, out);
+  if (unevaluated !== null) return unevaluated;
+  const vs = args.map((x) => compileExpr(x, scope, env, out));
+  const read = declaredRead(fn, vs, env) ?? builtinCall(fn, vs, scope, env, out);
+  if (read !== null) return read;
+  const def = env.defs.get(fn);
+  if (def !== undefined) return definitionCall(fn, def, args, vs, env, out);
+  throw new CompileError(`unknown function "${fn}"`);
+}
+
+/** A call of a layer of the position, or of a table the description states;
+ * `null` for any other name. */
+function declaredCall(
+  fn: string,
+  args: readonly Expr[],
+  scope: Scope,
+  env: Env,
+  out: Out,
+): Val | null {
   const layer = env.position?.get(fn);
   if (layer !== undefined) {
     // A layer of the position, read at a cell, or at a face.
@@ -3175,45 +3172,59 @@ function call(
     return layerRead(fn, layer, c.code, env);
   }
   const table = env.tables.get(fn);
-  if (table !== undefined) {
-    if (args.length !== table.of.length)
-      throw new CompileError(`${fn} takes ${table.of.length}, given ${args.length}`);
-    env.readsClues.yes = true;
-    let code = `cl.${fn}`;
-    args.forEach((a, i) => {
-      const v = compileExpr(a, scope, env, out);
-      const want = table.of[i];
-      if (want.k === "num") expect(v, "num", fn);
-      else if (want.k === "elem") expectElem(v, want.e, fn);
-      code += `[${v.code}]`;
-    });
-    return { code, sort: table.to };
-  }
-  const refused = noGeometry(fn, env);
-  if (refused !== null) throw new CompileError(refused);
-  if (!env.tiling && TILING_ONLY.has(fn))
-    throw new CompileError(`${fn}: only a tiling has angles`);
-  if (env.position !== null && (fn === "value" || fn === "known" || fn === "cand"))
-    throw new CompileError(`${fn}: a position is read by its layers`);
-  if (fn === "clue") return clueCall(args, scope, env, out);
+  if (table === undefined) return null;
+  if (args.length !== table.of.length)
+    throw new CompileError(`${fn} takes ${table.of.length}, given ${args.length}`);
+  env.readsClues.yes = true;
+  let code = `cl.${fn}`;
+  args.forEach((a, i) => {
+    const v = compileExpr(a, scope, env, out);
+    const want = table.of[i];
+    if (want.k === "num") expect(v, "num", fn);
+    else if (want.k === "elem") expectElem(v, want.e, fn);
+    code += `[${v.code}]`;
+  });
+  return { code, sort: table.to };
+}
+
+/** A clue at the board's field, read of the clue, and of an element where it
+ * is one an element; `null` where no clue has a field of that name. */
+function fieldCall(
+  fn: string,
+  args: readonly Expr[],
+  scope: Scope,
+  env: Env,
+  out: Out,
+): Val | null {
   const field = fieldOf(fn, env);
-  if (field !== null) {
-    // A clue at the board's field, read of the clue, and of an element
-    // where it is one an element.
-    const want = field.at === null ? 1 : 2;
-    if (args.length !== want)
-      throw new CompileError(`${fn} takes ${want}, given ${args.length}`);
-    const k = compileExpr(args[0], scope, env, out);
-    expectElem(k, `clue ${field.kind}`, fn);
-    env.readsClues.yes = true;
-    let code = `cl.${field.kind}.${fn}[${k.code}]`;
-    if (field.at !== null) {
-      const x = compileExpr(args[1], scope, env, out);
-      expectElem(x, field.at, fn);
-      code += `[${x.code}]`;
-    }
-    return { code, sort: field.v };
+  if (field === null) return null;
+  const want = field.at === null ? 1 : 2;
+  if (args.length !== want)
+    throw new CompileError(`${fn} takes ${want}, given ${args.length}`);
+  const k = compileExpr(args[0], scope, env, out);
+  expectElem(k, `clue ${field.kind}`, fn);
+  env.readsClues.yes = true;
+  let code = `cl.${field.kind}.${fn}[${k.code}]`;
+  if (field.at !== null) {
+    const x = compileExpr(args[1], scope, env, out);
+    expectElem(x, field.at, fn);
+    code += `[${x.code}]`;
   }
+  return { code, sort: field.v };
+}
+
+/** A call that reads the board by a name the description declares, or whose
+ * arguments are not all evaluated first; `null` for any other. */
+function boardCall(
+  fn: string,
+  args: readonly Expr[],
+  scope: Scope,
+  env: Env,
+  out: Out,
+): Val | null {
+  if (fn === "clue") return clueCall(args, scope, env, out);
+  const field = fieldCall(fn, args, scope, env, out);
+  if (field !== null) return field;
   if (partOf(fn, env)) {
     // A partition named as a function: the part holding a cell.
     if (args.length !== 1)
@@ -3233,368 +3244,35 @@ function call(
     expectElem(x, env.answerSort, fn);
     return { code: `${filling.code}[${x.code}]`, sort: NUM };
   }
-  if (fn === "through" && args.length === 2) {
-    const walked = throughStated(args, scope, env, out);
-    if (walked !== null) return walked;
-  }
-  const vs = args.map((x) => compileExpr(x, scope, env, out));
-  const arity = (n: number): void => {
-    if (vs.length !== n) throw new CompileError(`${fn} takes ${n}, given ${vs.length}`);
-  };
-  const cell = (i: number): string => {
-    expectElem(vs[i], "cell", fn);
-    return vs[i].code;
-  };
-  const shaped =
-    tilingCall(fn, vs, env) ??
-    relationCall(fn, vs, env, out) ??
-    diagonalCall(fn, vs, env) ??
-    rectCall(fn, vs, env) ??
-    centerCall(fn, vs, env, out);
-  if (shaped !== null) return shaped;
+  return fn === "through" && args.length === 2
+    ? throughStated(args, scope, env, out)
+    : null;
+}
+
+/** A built-in's call, or `null` where this board has none of that name. */
+function builtinCall(
+  fn: string,
+  vs: readonly Val[],
+  scope: Scope,
+  env: Env,
+  out: Out,
+): Val | null {
   const builtin = BUILTINS.get(fn);
-  if (builtin !== undefined) {
-    arity(builtin.arity);
-    return {
-      code: builtin.code(vs, env),
-      sort: builtin.sig(
-        vs.map((v) => v.sort),
-        fn,
-      ),
-    };
-  }
-  switch (fn) {
-    case "cells": {
-      arity(1);
-      const s = vs[0].sort;
-      if (s.k === "elem" && s.e.startsWith("region ")) {
-        env.readsClues.yes = true;
-        return {
-          code: `cl.${s.e.slice("region ".length)}.cells[${vs[0].code}]`,
-          sort: setOf(elem("cell")),
-        };
-      }
-      if (s.k === "elem" && s.e === "corner")
-        return { code: `sp.cornerCells[${vs[0].code}]`, sort: setOf(elem("cell")) };
-      expectElem(vs[0], "line", fn);
-      return { code: `sp.lineCells[${vs[0].code}]`, sort: setOf(elem("cell")) };
-    }
-    case "ray":
-      arity(2);
-      env.used.add("ray");
-      return { code: `ray(sp, ${cell(0)}, ${cell(1)})`, sort: setOf(elem("cell")) };
-    case "step":
-      arity(2);
-      expect(vs[1], "num", fn);
-      env.used.add("step");
-      return { code: `step(sp, ${cell(0)}, ${vs[1].code})`, sort: elem("cell") };
-    case "compass":
-      arity(3);
-      expect(vs[1], "num", fn);
-      expect(vs[2], "num", fn);
-      env.used.add("compass");
-      return {
-        code: `compass(sp, ${cell(0)}, ${vs[1].code}, ${vs[2].code})`,
-        sort: elem("cell"),
-      };
-    case "to":
-      arity(1);
-      return {
-        code: `(${namedBy(Out.fresh("_x"), env)})(${cell(0)})`,
-        sort: elem("cell"),
-      };
-    case "chain": {
-      arity(1);
-      env.used.add("chain");
-      return {
-        code: `chain(sp, ${namedBy(Out.fresh("_x"), env)}, ${cell(0)})`,
-        sort: setOf(elem("cell")),
-      };
-    }
-    case "onward": {
-      arity(2);
-      expect(vs[1], "num", fn);
-      env.used.add("onward");
-      return {
-        code: `onward(${namedBy(Out.fresh("_x"), env)}, ${cell(0)}, ${vs[1].code})`,
-        sort: elem("cell"),
-      };
-    }
-    case "last": {
-      arity(1);
-      const kept = chainsKept(env);
-      env.used.add(kept ? "chainEnd" : "lastOf");
-      const next = namedBy(Out.fresh("_x"), env);
-      return {
-        code: kept
-          ? `chainEnd(sp, b, ${next}, ${cell(0)})`
-          : `lastOf(${next}, ${cell(0)})`,
-        sort: elem("cell"),
-      };
-    }
-    case "beam": {
-      if (vs.length !== 1 && vs.length !== 3)
-        throw new CompileError(`beam takes 1 or 3, given ${vs.length}`);
-      expectElem(vs[0], "slot", fn);
-      if (env.supposed.length > 0)
-        throw new CompileError("a beam is not read under with");
-      if (env.answer) {
-        if (vs.length === 3) throw new CompileError("a rule reads beam(s) alone");
-        if (env.answer.partial) {
-          env.used.add("beamIn");
-          return { code: `beamIn(sp, g, ${vs[0].code})`, sort: NUM };
-        }
-        env.used.add("beamOf");
-        return { code: `beamOf(sp, g, ${vs[0].code})`, sort: NUM };
-      }
-      env.used.add("beam");
-      if (vs.length === 1) return { code: `beam(sp, b, ${vs[0].code})`, sort: NUM };
-      expect(vs[2], "num", fn);
-      return {
-        code: `beam(sp, b, ${vs[0].code}, ${cell(1)}, ${vs[2].code})`,
-        sort: NUM,
-      };
-    }
-    case "ahead":
-      arity(1);
-      expectElem(vs[0], "slot", fn);
-      if (env.answer)
-        throw new CompileError("a rule reads the answer, never the marks");
-      if (env.supposed.length > 0)
-        throw new CompileError("a beam is not read under with");
-      env.used.add("ahead");
-      return { code: `ahead(sp, b, ${vs[0].code})`, sort: elem("cell") };
-    case "within":
-      arity(2);
-      expect(vs[1], "num", fn);
-      env.used.add("within");
-      return {
-        code: `within(sp, ${cell(0)}, ${vs[1].code})`,
-        sort: setOf(elem("cell")),
-      };
-    case "on_grid": {
-      arity(2);
-      expect(vs[0], "num", fn);
-      expect(vs[1], "num", fn);
-      const x = once(vs[0], out);
-      const y = once(vs[1], out);
-      return {
-        code: `(${x.code} >= 0 && ${x.code} < sp.w && ${y.code} >= 0 && ${y.code} < sp.h)`,
-        sort: BOOL,
-      };
-    }
-    case "across": {
-      // A corner's diagonal pairs each sum to its first and last cells' sum.
-      arity(2);
-      expectElem(vs[0], "corner", fn);
-      const k = once(vs[0], out);
-      const cs = `sp.cornerCells[${k.code}]`;
-      return { code: `(${cs}[0] + ${cs}[3] - ${cell(1)})`, sort: elem("cell") };
-    }
-    case "nth": {
-      arity(2);
-      const L = vs[0];
-      expect(vs[1], "num", fn);
-      if (L.sort.k === "list") {
-        // A list's member, none past either end.
-        env.used.add("nth");
-        return { code: `nth(${L.code}, ${vs[1].code})`, sort: NUM };
-      }
-      if (!isArray(L.sort) || L.sort.k !== "set")
-        throw new CompileError(`nth of ${show(L.sort)}: not an ordered set or a list`);
-      return { code: `(${L.code}[${vs[1].code}] ?? -1)`, sort: L.sort.of };
-    }
-    case "stretch": {
-      // The maximal run of S along L that holds c.
-      arity(3);
-      expectElem(vs[0], "line", fn);
-      const S = vs[2];
-      if (!isSetOf(S.sort, "cell"))
-        throw new CompileError(`stretch(L, c, ${show(S.sort)}): S is a set of cells`);
-      env.used.add("stretch");
-      return {
-        code: `stretch(sp.lineCells[${vs[0].code}], ${cell(1)}, ${S.code})`,
-        sort: setOf(elem("cell")),
-      };
-    }
-    case "run_lengths": {
-      // The lengths of the maximal runs of S along L, in L's order.
-      arity(2);
-      expectElem(vs[0], "line", fn);
-      const S = vs[1];
-      if (!isSetOf(S.sort, "cell"))
-        throw new CompileError(`run_lengths(L, ${show(S.sort)}): S is a set of cells`);
-      env.used.add("runsOf");
-      return {
-        code: `runsOf(sp.lineCells[${vs[0].code}], ${S.code})`,
-        sort: { k: "list" },
-      };
-    }
-    case "least_start":
-    case "greatest_start":
-      arity(4);
-      return runStartOf(fn, vs, env, out);
-    case "connected":
-    case "cuts": {
-      // Whether the cells S are one group side by side, and the members
-      // without which the rest are not.
-      arity(1);
-      const S = vs[0];
-      if (!isSetOf(S.sort, "cell"))
-        throw new CompileError(`${fn}(${show(S.sort)}): S is a set of cells`);
-      env.used.add(fn);
-      return {
-        code: `${fn}(sp, ${S.code})`,
-        sort: fn === "connected" ? BOOL : setOf(elem("cell")),
-      };
-    }
-    case "cut_edges": {
-      // The members of E whose two cells E joins only through them.
-      arity(1);
-      const E = vs[0];
-      if (!isSetOf(E.sort, "edge"))
-        throw new CompileError(`cut_edges(${show(E.sort)}): E is a set of edges`);
-      env.used.add("cutEdges");
-      return { code: `cutEdges(sp, ${E.code})`, sort: setOf(elem("edge")) };
-    }
-    case "matched":
-      arity(2);
-      return matchedCall(vs, env);
-    case "reaches": {
-      // How many members of S square c reaches through members side by
-      // side once t is taken out.
-      arity(3);
-      const S = vs[1];
-      if (!isSetOf(S.sort, "cell"))
-        throw new CompileError(`reaches(c, ${show(S.sort)}, t): S is a set of cells`);
-      env.used.add("reaches");
-      return { code: `reaches(sp, ${cell(0)}, ${S.code}, ${cell(2)})`, sort: NUM };
-    }
-    case "index":
-    case "before": {
-      arity(2);
-      const [x, L] = vs;
-      if (!isArray(L.sort) || L.sort.k !== "set" || !sameSort(x.sort, L.sort.of))
-        throw new CompileError(`${fn}(${show(x.sort)}, ${show(L.sort)})`);
-      if (fn === "before") {
-        env.used.add("before");
-        return { code: `before(${x.code}, ${L.code})`, sort: L.sort };
-      }
-      // A name bound by a loop over the same array is at the loop's counter,
-      // and the space numbers its own elements in the order it lists them.
-      if (x.pos?.arr === L.code) return { code: x.pos.i, sort: NUM };
-      if (
-        L.code === "sp.cells" ||
-        L.code === "sp.slots" ||
-        L.code === "sp.lines" ||
-        L.code === "sp.corners" ||
-        L.code === "sp.points" ||
-        L.code === "sp.edges" ||
-        L.code.startsWith("facesOf(")
-      )
-        return { code: x.code, sort: NUM };
-      return { code: `${L.code}.indexOf(${x.code})`, sort: NUM };
-    }
-    case "cell":
-      arity(2);
-      expect(vs[0], "num", fn);
-      expect(vs[1], "num", fn);
-      return { code: `(${vs[1].code} * sp.w + ${vs[0].code})`, sort: elem("cell") };
-    case "edge":
-      arity(2);
-      return { code: edgeBetween(cell(0), cell(1), vs[0], vs[1]), sort: elem("edge") };
-    case "crossedBy": {
-      arity(1);
-      expectElem(vs[0], "edge", fn);
-      return { code: `sp.crossing[${vs[0].code}]`, sort: elem("edge") };
-    }
-    case "ends":
-    case "end1":
-    case "end2":
-    case "other": {
-      expectElem(vs[0], "edge", fn);
-      const e = once(vs[0], out);
-      const p = `sp.edgeEnds[2 * ${e.code}]`;
-      const q = `sp.edgeEnds[2 * ${e.code} + 1]`;
-      if (fn === "ends") {
-        arity(1);
-        return { code: `[${p}, ${q}]`, sort: setOf(elem("cell")) };
-      }
-      if (fn !== "other") {
-        arity(1);
-        return { code: fn === "end1" ? p : q, sort: elem("cell") };
-      }
-      arity(2);
-      const c = once({ code: cell(1), sort: vs[1].sort }, out);
-      return { code: `(${p} === ${c.code} ? ${q} : ${p})`, sort: elem("cell") };
-    }
-    case "known":
-    case "value":
-    case "cand":
-      arity(1);
-      expectElem(vs[0], env.answerSort, fn);
-      return markRead(fn, vs[0], env, out);
-    case "times":
-      arity(1);
-      expect(vs[0], "num", fn);
-      return { code: timesOf(vs[0].code, env), sort: NUM };
-    case "subsets":
-      arity(1);
-      if (vs[0].sort.k !== "set")
-        throw new CompileError(`subsets of ${show(vs[0].sort)}`);
-      return { code: vs[0].code, sort: { k: "subsets", of: vs[0].sort } };
-    case "first": {
-      arity(1);
-      const s = vs[0];
-      if (s.sort.k === "cands") return { code: `b.candFirst(${s.code})`, sort: NUM };
-      if (isMask(s.sort)) {
-        env.used.add("least");
-        return { code: `least(${s.code})`, sort: NUM };
-      }
-      if (s.sort.k !== "set") throw new CompileError(`first of ${show(s.sort)}`);
-      const a = once(s, out);
-      return { code: `(${a.code}.length > 0 ? ${a.code}[0] : -1)`, sort: s.sort.of };
-    }
-    case "at":
-    case "per":
-    case "v":
-      arity(1);
-      return clueField(fn, vs[0], env);
-    case "strike":
-    case "place": {
-      if (!env.concluding) throw new CompileError(`${fn} outside a conclusion`);
-      arity(2);
-      if (
-        vs[0].sort.k === "elem" &&
-        ((vs[0].sort.e === "edge" && env.answerSort !== "edge") ||
-          vs[0].sort.e === "angle" ||
-          (vs[0].sort.e === "cell" &&
-            env.answerSort !== "cell" &&
-            env.edgeMarkSort === "cell"))
-      )
-        return edgeStrike(fn, vs, env, out);
-      expectElem(vs[0], env.answerSort, fn);
-      const c = once(vs[0], out);
-      expect(vs[1], "num", fn);
-      const d = once(vs[1], out);
-      // A fact that changes nothing is left out, so a binding fires only
-      // where its conclusion changes the marks.
-      if (env.factSays !== undefined) {
-        factWithSays({ fn, c: c.code, dv: d }, env.factSays, scope, env, out);
-        return { code: "true", sort: BOOL };
-      }
-      out.emit(
-        fn === "strike"
-          ? `if (${hasRead(c.code, d.code, env, d.bit === true)}) { if (fire === null) { b.strikeAt(${c.code}, ${d.code}); changed = true; } else facts.push(STRIKE, ${c.code}, ${d.code}); }`
-          : `if (!${marksRead("known", c.code)}) { if (fire === null) { b.placeAt(${c.code}, ${d.code}); changed = true; } else facts.push(PLACE, ${c.code}, ${d.code}); }`,
-      );
-      env.used.add(fn === "strike" ? "STRIKE" : "PLACE");
-      return { code: "true", sort: BOOL };
-    }
-  }
-  const def = env.defs.get(fn);
-  if (def !== undefined) return definitionCall(fn, def, args, vs, env, out);
-  throw new CompileError(`unknown function "${fn}"`);
+  if (builtin === undefined || !(builtin.when?.(env) ?? true)) return null;
+  const takes = [builtin.arity].flat();
+  if (!takes.includes(vs.length))
+    throw new CompileError(`${fn} takes ${takes.join(" or ")}, given ${vs.length}`);
+  const says = env.factSays;
+  return builtin.compile(vs, {
+    fn,
+    env,
+    out,
+    namedBy: () => namedBy(Out.fresh("_x"), env),
+    says:
+      says === undefined
+        ? null
+        : (made, c, dv) => factWithSays({ fn: made, c, dv }, says, scope, env, out),
+  });
 }
 
 /**

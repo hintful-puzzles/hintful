@@ -107,8 +107,8 @@ import { listedFiles } from "./listed-files.mjs";
  * @type {Record<string, string>}
  */
 const KEPT_UNUSED = {
-  "src/describe/builtins.ts::REFUSED_BY_Z3":
-    "the refusal list beside the z3 column, which describe-check.ts reads from one-formula-semantics task 1.4",
+  "src/describe/builtins.ts::BuiltinName":
+    "research/technique-check/describe-check.ts's switch is exhaustive over it, and this check does not read research/",
   // vitest calls a global setup file's `setup` by name.
   "scripts/checks/dealt-store.ts::setup":
     "vitest.config.ts names the file as a globalSetup, and vitest calls its setup",

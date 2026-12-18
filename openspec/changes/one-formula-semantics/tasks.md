@@ -1,23 +1,20 @@
 ## Next
 
-Task 1.2: move the next family into `src/describe/builtins.ts`. Moved so
-far: `abs`, `bits`, `range` (the numbers), and the space's lookups
-(`row`, `col`, `peers`, `adj4`, `adj8`, `units_of`, `corners`, `sight`,
-`opposite`, `x`, `y`). `times` is not in the table yet: the checker reads it
-from the description's `repeat`, so its entry needs the description in the
-`z3` reading. `describe-check.ts` reads the table through `z3Host`. The
-`cuts`/`per`/`reaches` question is settled: all three are used
-(proposal.md). The table has two readings and no evaluator (design.md
-§ "Decisions", 2026-12-18). Open question: none.
+Task 2.1, the differential check. The built-ins are all in the table
+(`src/describe/builtins*.ts`), the generated modules unchanged by the move,
+and `describe-check.ts`'s `builtinTerm` is exhaustive over `BuiltinName`
+(design.md § "Decisions", 2026-12-18). Then 1.5, then the spec. Open
+question: none.
 
 ## 1. The table
 
 - [x] 1.1 Write `Builtin`, and move the numbers (`abs`, `bits`, `range`). Samples' diff empty.
-- [ ] 1.2 Move the remaining families, one commit each. `call()` and `walk`
-      are gone. Lower the complexity ceiling (`ratchet-cognitive-complexity`).
+- [x] 1.2 Move the remaining families. `call()`'s switch is gone.
 - [x] 1.3 Delete the third reading: `evaluate.ts`, `space.ts`, the pilot's loader.
-- [ ] 1.4 Make `describe-check.ts` read the z3 column. Keep the refused list
-      in the table.
+- [x] 1.4 Make `describe-check.ts`'s switch exhaustive over the table's names.
+- [ ] 1.5 Split `bindingLoops`'s `walk` (`compile-expr.ts`) by binder kind: it
+      is a form, not a built-in, so the table did not take it. Remove its
+      `biome-ignore`s and lower the gate's ceiling.
 
 ## 2. The readings agree
 
