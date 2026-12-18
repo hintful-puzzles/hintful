@@ -7,7 +7,8 @@
  * way round (`docs/descriptions.md` § "Where a rule breaks").
  */
 import { describe, expect, it } from "vitest";
-import { type DescriptionJson, isFormal } from "./description.ts";
+import { parse, stringify } from "yaml";
+import { isFormal } from "./description.ts";
 import { loadDescriptionFile } from "./load.ts";
 import { compileSource, compiles } from "./sources.ts";
 
@@ -22,6 +23,26 @@ const sources = new Map(
     return [path, loadDescriptionFile(t, path)] as const;
   }),
 );
+
+/** The fields of a description's file these cases rewrite, as it writes them:
+ * each formula a string. */
+interface WrittenFile {
+  define?: Record<string, string>;
+  shape?: string[];
+  rules?: Record<string, string>;
+  implied?: Record<string, string>;
+}
+
+const written = new Map(
+  Object.entries(texts).map(([p, t]) => [
+    `src/${p.slice("../".length)}`,
+    parse(t) as WrittenFile,
+  ]),
+);
+
+/** `sources` with the file at `source` rewritten as `variant`. */
+const withVariant = (source: string, variant: WrittenFile) =>
+  new Map([...sources, [source, loadDescriptionFile(stringify(variant), source)]]);
 
 /** The module's `violations`, its fresh names numbered by first use, so two
  * modules whose earlier code took a different count of them compare. */
@@ -59,9 +80,10 @@ function writtenInPlace(
 }
 
 const cases = [...sources].flatMap(([source, file]) => {
-  if (!compiles(file) || !isFormal(file)) return [];
+  const stated = written.get(source);
+  if (stated === undefined || !compiles(file) || !isFormal(file)) return [];
   const named = new Map(
-    Object.entries(file.define ?? {}).filter(([head]) => /^\w+$/.test(head)),
+    Object.entries(stated.define ?? {}).filter(([head]) => /^\w+$/.test(head)),
   );
   if (named.size === 0) return [];
   let n = 0;
@@ -73,16 +95,16 @@ const cases = [...sources].flatMap(([source, file]) => {
         return [k, w.text];
       }),
     );
-  const shape = file.shape?.map((s) => {
+  const shape = stated.shape?.map((s) => {
     const w = writtenInPlace(s, named);
     n += w.n;
     return w.text;
   });
-  const variant: DescriptionJson = {
-    ...file,
-    shape,
-    ...(file.rules === undefined ? {} : { rules: inPlace(file.rules) }),
-    ...(file.implied === undefined ? {} : { implied: inPlace(file.implied) }),
+  const variant: WrittenFile = {
+    ...stated,
+    ...(shape === undefined ? {} : { shape }),
+    ...(stated.rules === undefined ? {} : { rules: inPlace(stated.rules) }),
+    ...(stated.implied === undefined ? {} : { implied: inPlace(stated.implied) }),
   };
   return n === 0 ? [] : [{ source, variant, n }];
 });
@@ -98,7 +120,7 @@ describe("two spellings of one rule compile to one analysis", () => {
     variant,
   }) => {
     const named = compileSource(source, sources);
-    const inPlace = compileSource(source, new Map([...sources, [source, variant]]));
+    const inPlace = compileSource(source, withVariant(source, variant));
     expect(violationsOf(inPlace)).toBe(violationsOf(named));
   });
 });
@@ -110,17 +132,16 @@ function respelled(
   text: string | null,
   define: Record<string, string> = {},
 ): string {
-  const file = sources.get(source);
-  const stated =
-    file !== undefined && isFormal(file) ? file.implied?.["noLoop"] : undefined;
-  if (file === undefined || !isFormal(file) || stated === undefined)
+  const file = written.get(source);
+  const stated = file?.implied?.["noLoop"];
+  if (file === undefined || stated === undefined)
     throw new Error(`${source} states no noLoop`);
-  const variant: DescriptionJson = {
+  const variant: WrittenFile = {
     ...file,
     define: { ...file.define, ...define },
     implied: { ...file.implied, noLoop: text ?? stated },
   };
-  return violationsOf(compileSource(source, new Map([...sources, [source, variant]])));
+  return violationsOf(compileSource(source, withVariant(source, variant)));
 }
 
 describe("a loop rule is read by its structure", () => {

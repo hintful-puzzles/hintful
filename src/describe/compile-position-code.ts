@@ -1,19 +1,10 @@
 /**
- * How the planning compiler (`compile-position.ts` and its parts) parses a
- * formula and writes a function's lines.
+ * How the planning compiler (`compile-position.ts` and its parts) writes a function's lines.
  */
 
 import { compileExpr } from "./compile-expr.ts";
 import { CompileError, type Env, expect, Out, show } from "./compile-sorts.ts";
-import { type Expr, parse } from "./expr.ts";
-
-export function parsed(game: string, where: string, src: string): Expr {
-  try {
-    return parse(src);
-  } catch (e) {
-    throw new SyntaxError(`${game} ${where}: ${(e as Error).message}`);
-  }
-}
+import type { Expr } from "./expr.ts";
 
 /** A function's lines, `indent` deep, with the statements at its top that
  * bind the fields of `from` to the names its body reads (`v_x = m.x`). */
@@ -68,15 +59,8 @@ export const bareOf = (env: Env): Env => ({
 
 /** `src`, of the grid, and of the sizes where `bare` has them, as a function
  * of what it reads. */
-export function ofGrid(
-  game: string,
-  bare: Env,
-  at: string,
-  src: string | Expr,
-  sort: "cell" | "num",
-): string {
+export function ofGrid(bare: Env, at: string, e: Expr, sort: "cell" | "num"): string {
   const lines = body(bare, 3, (out) => {
-    const e = typeof src === "string" ? parsed(game, at, src) : src;
     const v = compileExpr(e, new Map(), bare, out);
     if (sort === "num") expect(v, "num", at);
     else if (v.sort.k !== "elem" || v.sort.e !== "cell")

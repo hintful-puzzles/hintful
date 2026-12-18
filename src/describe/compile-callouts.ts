@@ -19,8 +19,8 @@ import {
   show,
   type Val,
 } from "./compile-sorts.ts";
-import { type CalloutJson, type DescriptionJson, parseBinders } from "./description.ts";
-import { type Expr, parse } from "./expr.ts";
+import type { CalloutJson, DescriptionJson } from "./description.ts";
+import type { Expr } from "./expr.ts";
 
 const ROLES = ["outline", "stripes"] as const;
 
@@ -63,13 +63,13 @@ function markFields(
   where: string,
   callout: { readonly marks: Partial<Record<(typeof ROLES)[number], object>> },
   sorts: Record<string, Record<string, string>>,
-  read: (role: string, name: string, src: string) => Val,
+  read: (role: string, name: string, src: Expr) => Val,
 ): string[] {
   const roles = ROLES.filter((role) => callout.marks[role] !== undefined);
   return roles.map((role) => {
     sorts[role] = {};
     const sets = Object.entries(callout.marks[role] ?? {}).map(([name, src]) => {
-      const v = read(role, name, src as string);
+      const v = read(role, name, src as Expr);
       const of = v.sort.k === "set" ? v.sort.of : null;
       if (of?.k !== "elem")
         throw new CompileError(
@@ -121,14 +121,14 @@ export function calloutsBlock(
     };
     const cenv: Env = { ...env, scratch, ...(env.position ? { prelude } : {}) };
     Out.own(`callout${i}`, () => {
-      const at = (part: string, src: string): Expr => {
+      const at = (part: string, src: Expr): Expr => {
         try {
-          return measured(parse(src));
+          return measured(src);
         } catch (e) {
           throw new CompileError(`${where} ${part}: ${(e as Error).message}`);
         }
       };
-      const binders = parseBinders(callout.for).map((b) => ({
+      const binders = callout.for.map((b) => ({
         ...b,
         of: measured(b.of),
         where: b.where === null ? null : measured(b.where),

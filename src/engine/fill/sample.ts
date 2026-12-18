@@ -172,7 +172,7 @@ export interface TrailSample {
  * square its number along it from 1. `tour.step` is which squares the path
  * may go to from a square, the module's `tourSteps`. */
 export interface TourSample {
-  readonly tour: { readonly step: string };
+  readonly tour: { readonly step: true };
 }
 
 /** The answer of a board of turned pieces (`play.turns`): a tree of wire,

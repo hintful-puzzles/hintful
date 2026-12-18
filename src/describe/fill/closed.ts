@@ -16,7 +16,6 @@ import {
 } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 /**
@@ -64,7 +63,7 @@ export function checkClosed(json: DescriptionJson, d: Description, p: PlayJson):
  * one region, from `play.closed`. Nothing where the play states none.
  */
 export function closedOf(
-  when: string | null,
+  when: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -72,7 +71,7 @@ export function closedOf(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(when)),
+    measured(when),
     new Map<string, Val>([["G", { code: "G", sort: setOf(elem("cell")) }]]),
     answerEnv(env, { yes: false }, scratch),
     out,

@@ -8,14 +8,14 @@ import { NONE } from "../../engine/game-id/settings/number.ts";
 import { SOLID_TILINGS, tilingArea } from "../../engine/position/tiling.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson, SettingJson } from "../description.ts";
-import { type Expr, parse } from "../expr.ts";
+import type { Expr } from "../expr.ts";
 import { present } from "./emit.ts";
 import { blocksOf } from "./partitions.ts";
 import type { SettingsJson } from "./settings.ts";
 
 /** The sizes a side of the grid is the sum of, or `null` where it is anything
  * else. */
-export function sumTerms(src: string): string[] | null {
+export function sumTerms(src: Expr): string[] | null {
   const out: string[] = [];
   const walk = (e: Expr): boolean => {
     if (e.k === "name") {
@@ -24,7 +24,7 @@ export function sumTerms(src: string): string[] | null {
     }
     return e.k === "bin" && e.op === "+" && walk(e.a) && walk(e.b);
   };
-  return walk(parse(src)) ? out : null;
+  return walk(src) ? out : null;
 }
 
 /** A board of a grid that is a sum of sizes, as its params write it: the size
@@ -57,14 +57,14 @@ function sumBoard(json: SettingsJson, b: string, w: string[], h: string[]) {
 function spanBoard(
   id: string,
   s: { readonly letter?: string },
-  grid: { readonly w: string; readonly h: string },
+  grid: { readonly w: Expr; readonly h: Expr },
   b: string,
 ): MenuBoard {
   const m = /^(\d+)([a-z]?)$/.exec(b);
   if (m === null || (m[2] !== "" && m[2] !== s.letter))
     throw new CompileError(`play boards: ${b} is not ${id} and its letter`);
   const n = Number(m[1]);
-  const side = (src: string) => n + Number(src.split("+")[1] ?? 0);
+  const side = (e: Expr) => n + (e.k === "bin" && e.b.k === "num" ? e.b.v : 0);
   const [w, h] = [side(grid.w), side(grid.h)];
   return { ...(m[2] === "" ? { w, h } : { w: h, h: w }), sizes: { [id]: n } };
 }

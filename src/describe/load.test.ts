@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DescriptionJson } from "./description.ts";
+import { parse, parseBinders } from "./expr.ts";
 import { loadDescriptionFile } from "./load.ts";
 
 const rules = (conclude: string, given = "value") => `
@@ -29,7 +30,12 @@ describe("a description's YAML", () => {
       "t.yaml",
     ) as DescriptionJson;
     expect(d.techniques).toEqual([
-      { id: "t", tier: "Easy", for: "c in cells", conclude: "strike(c, 1)" },
+      {
+        id: "t",
+        tier: "Easy",
+        for: parseBinders("c in cells"),
+        conclude: parse("strike(c, 1)"),
+      },
     ]);
   });
 
@@ -95,7 +101,7 @@ describe("a description's YAML", () => {
         withBreaks("c in cells where near(c)"),
         "b.yaml",
       ) as DescriptionJson;
-      expect(d.define?.["full(d)"]).toBe("known(d)");
+      expect(d.define?.["full(d)"]).toEqual(parse("known(d)"));
       const [t] = d.techniques ?? [];
       if (t === undefined || !("says" in t) || t.says === undefined)
         throw new Error("no says");
@@ -104,7 +110,7 @@ describe("a description's YAML", () => {
         "a 1 here would {if brokeFull: fill it | crowd {outline at: the outlined square}}",
       );
       expect(t.says.terms).toEqual({
-        c: "c",
+        c: parse("c"),
         brokeFull: { broke: "full", term: null },
         at: { broke: "crowd", term: "at" },
       });

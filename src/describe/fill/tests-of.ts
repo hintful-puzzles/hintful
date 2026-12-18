@@ -8,7 +8,6 @@ import { compileExpr } from "../compile-expr.ts";
 import { type Env, elem, expect, Out, type Val } from "../compile-sorts.ts";
 import type { PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 /**
@@ -16,7 +15,7 @@ import { answerEnv, param } from "./emit.ts";
  * from `play.wash.when`. Nothing where there is no wash.
  */
 export function washedOf(
-  when: string | null,
+  when: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -36,7 +35,7 @@ export function washedOf(
  * values `g`, from `play.walls`. Nothing where there are none.
  */
 export function wallsOf(
-  when: string | null,
+  when: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -58,14 +57,14 @@ export function wallsOf(
 export function lineCountOf(
   name: "takesOf" | "exitsOf",
   where: string,
-  stated: number | string | null,
+  stated: number | Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
-  if (typeof stated !== "string") return [];
+  if (stated === null || typeof stated === "number") return [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(stated)),
+    measured(stated),
     new Map<string, Val>([["c", { code: "c", sort: elem("cell") }]]),
     { ...env, answer: { repeats: false } },
     out,
@@ -86,14 +85,14 @@ export function lineCountOf(
  * in order, from `play.trace.numbered.ordered`. Nothing where it is not stated.
  */
 export function ordersLinesOf(
-  ordered: string | null,
+  ordered: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
   if (ordered === null) return [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(ordered)),
+    measured(ordered),
     new Map<string, Val>(),
     { ...env, answer: { repeats: false } },
     out,
@@ -114,7 +113,7 @@ export function ordersLinesOf(
  * values `g`, from `play.finished`. Nothing where there is no shade.
  */
 export function finishedCellsOf(
-  when: string | null,
+  when: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -163,7 +162,7 @@ export function highlightedOf(
 function cellTestOf(
   name: string,
   doc: string,
-  when: string,
+  when: Expr,
   what: string,
   env: Env,
   measured: (e: Expr) => Expr,
@@ -174,7 +173,7 @@ function cellTestOf(
 /** `name(g, sp, cl, x)`, exported: whether the formula `when` holds of the
  * element `x`, a cell `c` or an edge `e`, on the values `g`. */
 function testOf(
-  test: { name: string; doc: string; when: string; what: string },
+  test: { name: string; doc: string; when: Expr; what: string },
   of: "cell" | "edge",
   env: Env,
   measured: (e: Expr) => Expr,
@@ -184,7 +183,7 @@ function testOf(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(when)),
+    measured(when),
     new Map<string, Val>([[x, { code: x, sort: elem(of) }]]),
     answerEnv(env, { yes: false }, scratch),
     out,

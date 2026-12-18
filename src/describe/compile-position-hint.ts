@@ -15,7 +15,7 @@ import {
 } from "../engine/position/planners.ts";
 import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
-import { bareOf, body, bound, ofGrid, param, parsed } from "./compile-position-code.ts";
+import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import {
   carryingOf,
   isArranged,
@@ -42,10 +42,9 @@ import {
   assignedLayers,
   type HintJson,
   type PlanningApplied,
-  parseBinders,
   type Step,
 } from "./description.ts";
-import { children, conjuncts, type Expr } from "./expr.ts";
+import { children, conjuncts, type Expr, isName, isTree, nameOf } from "./expr.ts";
 
 /** Whether `e` reads a layer of the position, itself or through a
  * definition. */
@@ -70,7 +69,7 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * and its slides go to.
  */
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
-  const { game, hint, deal } = applied.json;
+  const { hint, deal } = applied.json;
   const grown = deal?.network !== undefined;
   const planned =
     hint !== undefined &&
@@ -94,9 +93,9 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     { e: Extract<Expr, { k: "quant" }>; t: Expr; on: string | null }
   >();
   for (const { src, on } of applied.finish) {
-    const e = parsed(game, `finish ${src}`, src);
+    const e = src;
     if (e.k !== "quant" || e.q !== "forall" || e.binders.length !== 1)
-      return refuse(`"${src}" is of another shape`);
+      return refuse("a formula is of another shape");
     const [c] = e.binders;
     const { body: eq } = e;
     if (
@@ -111,14 +110,14 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
       eq.a.args[0].k !== "name" ||
       eq.a.args[0].name !== c.name
     )
-      return refuse(`"${src}" is of another shape`);
+      return refuse("a formula is of another shape");
     const layer = eq.a.fn;
     const adds = on === null ? {} : applied.json.variations?.[on]?.add?.position;
     if (on !== null && !Object.hasOwn(adds ?? {}, layer))
-      refuse(`${on} adds "${src}", of a layer it does not add`);
-    if (!assigned.has(layer)) refuse(`"${src}" sets no layer a move assigns`);
+      refuse(`${on} adds a formula of a layer it does not add`);
+    if (!assigned.has(layer)) refuse(`a formula sets no layer a move assigns`);
     if (terms.has(layer)) refuse(`two formulas set ${layer}`);
-    if (readsLayer(eq.b, env)) refuse(`"${src}" reads a layer in its term`);
+    if (readsLayer(eq.b, env)) refuse(`a formula reads a layer in its term`);
     terms.set(layer, { e, t: eq.b, on });
   }
   for (const layer of assigned)
@@ -259,19 +258,15 @@ function toggledBy(
     c.of.name !== "cells"
   )
     return refuse(`${name} binds otherwise`);
-  const { game } = applied.json;
-  const guards = [
-    c.where,
-    move.when === null ? null : parsed(game, `move ${name} when`, move.when),
-  ];
+  const guards = [c.where, move.when === null ? null : move.when];
   if (guards.some((e) => e !== null && readsLayer(e, env)))
     refuse(`${name}'s legality reads a layer`);
   const [set, also] = move.set;
   const { for: over, ...terms } = set.assign;
   if (also !== undefined || set.on !== null || Object.keys(terms).join() !== layer)
     refuse(`${name} sets something else`);
-  const [d, beyond] = over === undefined ? [] : parseBinders(over);
-  const to = parsed(game, `move ${name} ${layer}`, terms[layer] ?? "");
+  const [d, beyond] = over === undefined ? [] : over;
+  const to = terms[layer] as Expr | undefined;
   const reads = (e: Expr, fn: string, arg: string): boolean =>
     e.k === "call" &&
     e.fn === fn &&
@@ -284,6 +279,7 @@ function toggledBy(
     d.kind !== "in" ||
     d.where !== null ||
     !reads(d.of, relation, c.name) ||
+    to === undefined ||
     to.k !== "bin" ||
     to.op !== "-" ||
     to.a.k !== "num" ||
@@ -477,7 +473,7 @@ function folded(
       `hint planner: ${why}, and folds plans the moves of a pick on a list board drawn as cards, each folding two places' values into one, to a value finish asks for on some place`,
     );
   };
-  const { game, play } = applied.json;
+  const { play } = applied.json;
   const gesture = play?.gestures[folds];
   if (gesture === undefined || !("pick" in gesture))
     return refuse(`${folds} is no pick`);
@@ -496,7 +492,7 @@ function folded(
   const layer = cards.cards;
   if (applied.finish.length !== 1) return refuse("finish is not one formula");
   const [{ src, on }] = applied.finish;
-  const e = parsed(game, `finish ${src}`, src);
+  const e = src;
   const [c] = e.k === "quant" ? e.binders : [];
   const eq = e.k === "quant" ? e.body : null;
   if (
@@ -517,8 +513,8 @@ function folded(
     eq.a.args[0].k !== "name" ||
     eq.a.args[0].name !== c.name
   )
-    return refuse(`"${src}" is of another shape`);
-  if (readsLayer(eq.b, env)) refuse(`"${src}" reads a layer in its term`);
+    return refuse("a formula is of another shape");
+  if (readsLayer(eq.b, env)) refuse(`a formula reads a layer in its term`);
   const unplaced = {
     ...env,
     position: new Map(),
@@ -532,7 +528,7 @@ function folded(
       moves: buttons.map(([move]) => move),
       signs: buttons.map(([, { sign }]) => sign),
     },
-    goal: ofGrid(game, unplaced, "hint planner goal", eq.b, "num"),
+    goal: ofGrid(unplaced, "hint planner goal", eq.b, "num"),
   };
 }
 
@@ -827,19 +823,14 @@ interface Voice {
 }
 
 /** The formula `src`, part `part` of the step, compiled. */
-function termOf({ speaking, where, out }: Voice, part: string, src: string): Val {
-  const { game, wordFacts, scope, env } = speaking;
-  return compileExpr(
-    wordsRead(parsed(game, `${where} ${part}`, src), where, wordFacts, scope),
-    scope,
-    env,
-    out,
-  );
+function termOf({ speaking, where, out }: Voice, src: Expr): Val {
+  const { wordFacts, scope, env } = speaking;
+  return compileExpr(wordsRead(src, where, wordFacts, scope), scope, env, out);
 }
 
 /** The formula `src`, part `part` of the step, a set of cells. */
-function cellSet(v: Voice, part: string, src: string): string {
-  const t = termOf(v, part, src);
+function cellSet(v: Voice, part: string, src: Expr): string {
+  const t = termOf(v, src);
   if (t.sort.k !== "set" || t.sort.of.k !== "elem" || t.sort.of.e !== "cell")
     throw new CompileError(
       `${v.where} ${part}: its step marks a set of cells, and this is ${show(t.sort)}`,
@@ -872,19 +863,20 @@ function drawable(
 
 /** The set `src` marks as `sort`: on a board of points, a place is the
  * planner's fact of that sort, and any other is a set of cells. */
-function marking(v: Voice, at: string, sort: string, src: string): string {
+function marking(v: Voice, at: string, sort: string, src: Expr): string {
   const { places } = v.speaking;
   const kind = Object.hasOwn(COORDINATE_SORTS, sort)
     ? COORDINATE_SORTS[sort as keyof typeof COORDINATE_SORTS]
     : null;
   if (kind === null || places.size === 0) return cellSet(v, at, src);
-  if (places.get(src) !== kind)
+  const fact = nameOf(src);
+  if (fact === null || places.get(fact) !== kind)
     throw new CompileError(
-      `${v.where} ${at}: a ${sort} is given by the planner's fact of ${kind}, and ${src} is none`,
+      `${v.where} ${at}: a ${sort} is given by the planner's fact of ${kind}, and this is none`,
     );
   // A place where the step's type has a cell's index: the engine's speaker
   // draws this sort as it is.
-  return `(f_${src} as unknown as readonly number[])`;
+  return `(f_${fact} as unknown as readonly number[])`;
 }
 
 /** The step's ring as `entry` gives it: one set, or a set of each sort. */
@@ -894,11 +886,11 @@ function ringOf(v: Voice, entry: SayJson, step: Step): string {
   const { ring } = entry;
   const ringSorts = typeof step.ring === "string" ? null : step.ring;
   if (ringSorts === null) {
-    if (typeof ring !== "string")
+    if (!isTree(ring))
       throw new CompileError(`${where} ring: its step decides one sort`);
     return marking(v, "ring", step.ring as string, ring);
   }
-  if (typeof ring === "string")
+  if (isTree(ring))
     throw new CompileError(`${where} ring: its step decides several sorts`);
   sameNames(where, "ring", Object.keys(ring), ringSorts);
   const sets = ringSorts.map((s) => {
@@ -906,7 +898,7 @@ function ringOf(v: Voice, entry: SayJson, step: Step): string {
     // A button is the move's own, by its index in the row.
     if (buttons === null)
       throw new CompileError(`${where} ring ${s}: the planner plans no pick's buttons`);
-    if (ring[s] !== "move")
+    if (!isName(ring[s], "move"))
       throw new CompileError(
         `${where} ring ${s}: a button is the move's own, given as move`,
       );
@@ -919,7 +911,9 @@ function ringOf(v: Voice, entry: SayJson, step: Step): string {
 function toldBy(v: Voice, entry: GivenJson, of: Step, where: string): string[] {
   const told: string[] = [];
   const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
-    Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
+    Object.entries((sets ?? {}) as Readonly<Record<string, Expr>>).map(
+      ([sort, src]) => ({ role, sort, src }),
+    ),
   );
   const named = (m: { role: string; sort: string }) => `${m.role} ${m.sort}`;
   sameNames(where, "mark", given.map(named), of.marks.map(named));
@@ -941,13 +935,13 @@ function toldBy(v: Voice, entry: GivenJson, of: Step, where: string): string[] {
   const asked: Told = { v, terms, where };
   const values = of.terms.map(({ name, kind }) => {
     if (Array.isArray(kind))
-      return `${name}: ${typeof terms[name] === "string" ? factTerm(asked, name, kind) : wordTerm(asked, name, kind)}`;
+      return `${name}: ${isTree(terms[name]) ? factTerm(asked, name, kind) : wordTerm(asked, name, kind)}`;
     if (typeof kind === "object" && "clause" in kind)
       return `${name}: ${clauseTerm(asked, name, kind.clause)}`;
     const given = terms[name];
-    if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
+    if ((kind !== "number" && kind !== "flag") || !isTree(given))
       throw new CompileError(`${where}: no formula gives its step's term ${name}`);
-    const t = termOf(v, `terms ${name}`, given);
+    const t = termOf(v, given);
     // A number held exactly is said as a number while a layer holds it.
     if (kind === "number" && t.sort.k === "int") {
       v.speaking.env.used.add("held");
@@ -975,14 +969,14 @@ function wordTerm(
   words: readonly string[],
 ): string {
   const { out } = v;
-  const { game, wordFacts, scope, env } = v.speaking;
+  const { wordFacts, scope, env } = v.speaking;
   const at = `${where} terms ${name}`;
   const given = terms[name];
-  if (typeof given !== "object")
+  if (given === undefined || isTree(given))
     throw new CompileError(`${at}: its step says one of several words`);
-  const each = Object.entries(given as Readonly<Record<string, string>>);
+  const each = Object.entries(given as Readonly<Record<string, Expr>>);
   sameNames(at, "word", Object.keys(given), words);
-  if (each.findIndex(([, src]) => src === "true") !== each.length - 1)
+  if (each.findIndex(([, src]) => isName(src, "true")) !== each.length - 1)
     throw new CompileError(`${at}: its last word's formula is true, and only its`);
   const said = Out.fresh("_w");
   out.emit(`let ${said}: ${words.map((w) => JSON.stringify(w)).join(" | ")};`);
@@ -992,17 +986,7 @@ function wordTerm(
       out.emit(says);
       return;
     }
-    const holds = compileExpr(
-      wordsRead(
-        parsed(game, `${where} terms ${name} ${w}`, src),
-        where,
-        wordFacts,
-        scope,
-      ),
-      scope,
-      env,
-      out,
-    );
+    const holds = compileExpr(wordsRead(src, where, wordFacts, scope), scope, env, out);
     expect(holds, "bool", `${at} ${w}`);
     out.open(`if (${holds.code}) {`);
     out.emit(says);
@@ -1020,8 +1004,8 @@ function factTerm(
   name: string,
   words: readonly string[],
 ): string {
-  const given = terms[name] as string;
-  const said = v.speaking.wordFacts.get(given);
+  const given = nameOf(terms[name] as Expr);
+  const said = given === null ? undefined : v.speaking.wordFacts.get(given);
   if (said === undefined)
     throw new CompileError(
       `${where} terms ${name}: its step says one of several words, and ${given} is no fact of them`,
@@ -1126,7 +1110,7 @@ function undoBlock(applied: PlanningApplied): string[] {
       throw new CompileError(
         `${where}: names ${[...names].join(" and ")}, not one mark`,
       );
-    const parts = conjuncts(parsed(game, `deadEnds ${id}`, claim.src));
+    const parts = conjuncts(claim.src);
     const last = parts[parts.length - 1];
     const witnessed =
       last.k === "quant" && last.q === "exists" && last.binders.length === 1;
@@ -1322,9 +1306,7 @@ function plannerFields(c: {
     checkLooks(applied, moves, planner);
     return {
       told: rest,
-      ofTheGrid: [
-        `from: ${ofGrid(applied.json.game, bareOf(env), "hint planner from", from, "cell")}`,
-      ],
+      ofTheGrid: [`from: ${ofGrid(bareOf(env), "hint planner from", from, "cell")}`],
     };
   } else if ("stages" in planner) {
     const back = plannedMove(moves, stagedBack(applied, planner)).name;
@@ -1448,12 +1430,7 @@ function sayEntry(
   // never computed.
   if (part !== undefined) out.open(`if (f_part === ${JSON.stringify(part)}) {`);
   if (entry.when !== undefined) {
-    const when = wordsRead(
-      parsed(s.game, `${where} when`, entry.when),
-      where,
-      s.wordFacts,
-      s.scope,
-    );
+    const when = wordsRead(entry.when, where, s.wordFacts, s.scope);
     const holds = compileExpr(when, s.scope, s.env, out);
     expect(holds, "bool", `${where} when`);
     out.open(`if (${holds.code}) {`);

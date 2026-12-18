@@ -18,7 +18,7 @@ import {
   spelledKindsOf,
   tallyKindOf,
 } from "../description.ts";
-import { type Expr, parse } from "../expr.ts";
+import type { Expr } from "../expr.ts";
 import { isElement, valuesOf } from "./values.ts";
 
 /** The elements a clue may sit at, as the description names them. */
@@ -160,7 +160,7 @@ export function checkSigns(p: PlayJson, d: Description, env: Env): void {
  * valued otherwise than it draws. */
 export function checkGaps(p: PlayJson, d: Description, env: Env): void {
   const walled =
-    p.walls === undefined ? new Set<string>() : kindsRead(parse(p.walls), env.defs);
+    p.walls === undefined ? new Set<string>() : kindsRead(p.walls, env.defs);
   for (const [k, c] of d.clueKinds)
     if (
       c.at === "edge" &&

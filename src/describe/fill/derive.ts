@@ -233,7 +233,7 @@ interface Deriving {
   readonly deriveScratch: string[];
   /** Each kind's entry of the clues dealt, in order. */
   readonly dealt: string[];
-  readonly oneIn: Readonly<Record<string, string>>;
+  readonly oneIn: Readonly<Record<string, Expr>>;
   readonly beside: Readonly<Record<string, string>>;
   /** The kinds dealt one in each group, after the rest, and those beside
    * them after those. */
@@ -269,7 +269,7 @@ interface Holds {
   readonly readsSizes: { yes: boolean };
   /** Whether it is handed the clues dealt before it. */
   readonly before: boolean;
-  readonly group: string | null;
+  readonly group: Expr | null;
   readonly by: string | null;
   readonly withheld: readonly number[];
 }

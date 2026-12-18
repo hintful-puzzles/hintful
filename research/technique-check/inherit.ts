@@ -42,7 +42,7 @@ import {
 /** A game's or a library's own stated techniques, and the terms it defines. */
 export interface Source {
   name: string;
-  define: Readonly<Record<string, string>>;
+  define: Readonly<Record<string, Expr>>;
   /** What a player calls each technique; a library's are its placer's. */
   names: Readonly<Record<string, string>>;
   techniques: readonly (readonly [string, StatedTechnique])[];

@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 import { compilePlanning } from "./compile-position.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { CalloutJson, PlanningJson } from "./description.ts";
+import { treesOf, type Written } from "./load.ts";
 
-const FINE: CalloutJson = {
+const FINE: Written<CalloutJson> = {
   for: "c in cells where value(c) = 1",
   marks: { outline: { lamp: "{c}" }, stripes: { near: "adj4(c)" } },
   says: "{outline lamp: a lamp} lights {stripes near: the squares} beside it",
 };
 
-const compile = (callout: Partial<CalloutJson>): string => {
-  const d: PlanningJson = {
+const compile = (callout: Partial<Written<CalloutJson>>): string => {
+  const d: Written<PlanningJson> = {
     game: "toy",
     help: { rules: "r", controls: "c", callouts: [{ ...FINE, ...callout }] },
     produces: "test",
@@ -21,7 +22,13 @@ const compile = (callout: Partial<CalloutJson>): string => {
     moves: { flip: { for: "c in cells", set: [{ for: "d = c", value: "1" }] } },
     finish: ["forall c in cells: value(c) = 0"],
   };
-  return compilePlanning(d, "toy", "./runtime.ts", "./position.ts", "./step-voice.ts");
+  return compilePlanning(
+    treesOf<PlanningJson>(d),
+    "toy",
+    "./runtime.ts",
+    "./position.ts",
+    "./step-voice.ts",
+  );
 };
 
 describe("the callout compiler", () => {
@@ -37,7 +44,7 @@ describe("the callout compiler", () => {
     expect(module).toContain("found: callouts(p, sp, cl, variations)");
   });
 
-  it.each<[string, Partial<CalloutJson>, RegExp]>([
+  it.each<[string, Partial<Written<CalloutJson>>, RegExp]>([
     ["a variation it does not have", { on: "Dim" }, /on Dim, which is no variation/],
     ["a layer it does not have", { for: "c in cells where shade(c) = 1" }, /shade/],
     [

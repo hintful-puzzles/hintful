@@ -9,7 +9,7 @@ import { MAX_BOARD_AREA } from "../engine/game-id/params.ts";
 import type { ListSize } from "../engine/position/params.ts";
 import { SIDE_WAYS, SOLID_TILINGS } from "../engine/position/tiling.ts";
 import { compileExpr } from "./compile-expr.ts";
-import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { body, bound, param } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
 import {
   type AimJson,
@@ -28,7 +28,18 @@ import {
   type RunJson,
   type SlideJson,
 } from "./description.ts";
-import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
+import {
+  type Binder,
+  conjuncts,
+  type Expr,
+  equalTrees,
+  filled,
+  isName,
+  nameOf,
+  names,
+  parse,
+  states,
+} from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
 import { sizeOf, sumTerms } from "./fill/menu.ts";
 import { numberOut } from "./fill/number-setting.ts";
@@ -60,8 +71,8 @@ export function positionGives(b: Binder, layers: Layers): boolean {
     const layer = Object.hasOwn(layers, read.fn) ? layers[read.fn] : null;
     if (at.k !== "name" || at.name !== b.name) return false;
     if (layer === null || layer.over !== undefined) return false;
-    if (layer.arranged?.trim() === "1") return true;
-    const once = layer.once === undefined ? null : parse(layer.once);
+    if (states(layer.arranged ?? null, "1")) return true;
+    const once = layer.once === undefined ? null : layer.once;
     return once?.k === "num" && v.k === "num" && once.v === v.v;
   };
   return conjuncts(b.where).some(
@@ -509,9 +520,14 @@ function checkBlock(
 ): void {
   if (freedom.kind !== "permute")
     throw new CompileError(`${where}: a block moves, and freedom is not permute`);
-  if (!Object.hasOwn(sizes, side) || side === grid?.w || side === grid?.h)
+  if (
+    !Object.hasOwn(sizes, side) ||
+    isName(grid?.w ?? null, side) ||
+    isName(grid?.h ?? null, side)
+  )
     throw new CompileError(`${where}: the block's side is ${side}, no size of its own`);
-  const fits = `x(${block}) <= ${grid?.w} - ${side} and y(${block}) <= ${grid?.h} - ${side}`;
+  const stated = `x(${block}) <= W - ${side} and y(${block}) <= H - ${side}`;
+  const fits = grid ? filled(stated, { W: grid.w, H: grid.h }) : null;
   const [b, second] = binders;
   const terms = (e: Expr): string =>
     conjuncts(e)
@@ -524,10 +540,11 @@ function checkBlock(
     b.of.k === "name" &&
     b.of.name === "cells" &&
     b.where !== null &&
-    terms(b.where) === terms(parse(fits));
+    fits !== null &&
+    terms(b.where) === terms(fits);
   if (!isFirst)
     throw new CompileError(
-      `${where}: its one binder is not ${block} in cells where ${fits}`,
+      `${where}: its one binder is not ${block} in cells where ${stated}, W and H the grid's sides`,
     );
 }
 
@@ -716,7 +733,7 @@ export function gestureOf(
 /** `weighs`, what each move adds to the count, or nothing where the
  * description weighs none. */
 export function positionWeighsBlock(
-  { game, play }: PlanningJson,
+  { play }: PlanningJson,
   moves: readonly MoveBinders[],
   env: Env,
 ): string[] {
@@ -733,7 +750,7 @@ export function positionWeighsBlock(
       [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
     );
     const weighed = body(env, 2, (out) => {
-      const v = compileExpr(parsed(game, where, src), scope, env, out);
+      const v = compileExpr(src, scope, env, out);
       expect(v, "num", where);
       out.emit(`return ${v.code};`);
     });
@@ -756,7 +773,9 @@ export function positionWeighsBlock(
 
 /** Whether a layer is an arrangement of each of its values on one cell. */
 export const isArranged = (layer?: LayerJson): boolean =>
-  layer !== undefined && layer.over === undefined && layer.arranged?.trim() === "1";
+  layer !== undefined &&
+  layer.over === undefined &&
+  states(layer.arranged ?? null, "1");
 
 /** Whether a layer is an arrangement of values, some maybe on several cells. */
 export const mayRepeat = (layer?: LayerJson): boolean =>
@@ -789,8 +808,8 @@ export function turningOf({ json, moves }: PlanningApplied): Turning | null {
   if (freedom.kind !== "permute") refuse("freedom is not permute");
   const pieces = Object.hasOwn(position, turns) ? position[turns] : undefined;
   if (!isArranged(pieces) && !mayRepeat(pieces)) refuse("that is no arrangement");
-  const last = /^range\(0,(\d+)\)$/.exec(domain.replaceAll(" ", ""))?.[1];
-  if (over !== undefined || last === undefined || last === "0")
+  const last = rangeTop(domain);
+  if (over !== undefined || last === null || last === 0)
     return refuse("it is no range of ways to face, from 0");
   for (const { name, set } of moves) {
     const assigns = (l: string): boolean =>
@@ -801,7 +820,7 @@ export function turningOf({ json, moves }: PlanningApplied): Turning | null {
   const by = Object.entries(variations ?? {}).find(([, v]) =>
     Object.hasOwn(v.add?.position ?? {}, layer),
   );
-  return { layer, pieces: turns, ways: Number(last) + 1, on: by?.[0] ?? null };
+  return { layer, pieces: turns, ways: last + 1, on: by?.[0] ?? null };
 }
 
 /** The least value of layer `name`, refused unless it is an arrangement of as
@@ -811,13 +830,15 @@ export function everyCellFrom(
   name: string,
   { position, space: { grid } }: PlanningJson,
 ): number {
-  const area = `${grid?.w}*${grid?.h}`;
-  const everyCell = [`range(0,${area}-1)`, `range(1,${area})`];
+  const everyCell = ["range(0, W * H - 1)", "range(1, W * H)"];
   const layer = Object.hasOwn(position, name) ? position[name] : undefined;
-  const from = everyCell.indexOf(layer?.domain.replaceAll(" ", "") ?? "");
+  const from = everyCell.findIndex(
+    (src) =>
+      layer && grid && equalTrees(layer.domain, filled(src, { W: grid.w, H: grid.h })),
+  );
   if (!isArranged(layer) || from < 0)
     throw new CompileError(
-      `${where} ${name}, no arrangement of ${everyCell.join(" or ")}`,
+      `${where} ${name}, no arrangement of ${everyCell.join(" or ")}, W and H the grid's sides`,
     );
   return from;
 }
@@ -878,7 +899,7 @@ function drawnPieces(drawn: Extract<DrawJson, { pieces: string }>, json: Plannin
   checkPieces("play draw", drawn, json);
   if (goal !== undefined && main === undefined)
     throw new CompileError(`play draw: ${goal} is a goal, and no piece is main`);
-  if (goal !== undefined && json.position[goal].once?.trim() !== "1")
+  if (goal !== undefined && !states(json.position[goal].once ?? null, "1"))
     throw new CompileError(`play draw: ${goal} is a goal, and not 1 once`);
   const beside = { main, wall, gate, goal };
   const stated = Object.entries(beside).filter(([, v]) => v !== undefined);
@@ -938,7 +959,7 @@ function drawnCards(drawn: Extract<DrawJson, { cards: string }>, json: PlanningJ
         `play draw: ${term.layer} is beneath a card, and no carried layer a cell`,
       );
     if (term.glyphs === null) return term;
-    const domain = parse(held.domain);
+    const domain = held.domain;
     const [least, most] =
       domain.k === "call" && domain.fn === "range" ? domain.args : [];
     if (
@@ -974,7 +995,7 @@ function drawnTiling(
   const { solid: at, faces } = solid;
   if (!(Object.hasOwn(position, at) && isBit(position[at])))
     throw new CompileError(`play draw: ${at} is no layer of 0 or 1 a cell`);
-  if (position[at].once?.trim() !== "1")
+  if (!states(position[at].once ?? null, "1"))
     throw new CompileError(`play draw: the solid ${at} is not 1 once`);
   const held = Object.hasOwn(position, faces) ? position[faces] : null;
   if (held === null || !isBit({ ...held, over: undefined }) || held.over !== "faces")
@@ -1193,7 +1214,7 @@ function checkMover(
 ): void {
   if (!(Object.hasOwn(position, held) && isBit(position[held])))
     throw new CompileError(`play draw: ${held} is no layer of 0 or 1 a cell`);
-  if (position[held].once?.trim() !== "1")
+  if (!states(position[held].once ?? null, "1"))
     throw new CompileError(`play draw: the mover ${held} is not 1 once`);
   if (
     travel !== undefined &&
@@ -1331,10 +1352,30 @@ function lettersLayer(
   const held = Object.hasOwn(position, letters) ? position[letters] : null;
   if (held === null || held.over !== undefined)
     throw new CompileError(`${where}, no layer of a value a cell`);
-  const domain = parse(held.domain);
+  const domain = held.domain;
   const [least, most] = domain.k === "call" && domain.fn === "range" ? domain.args : [];
   if (least?.k !== "num" || least.v !== 0 || most?.k !== "num" || most.v > 26)
     throw new CompileError(`${where}, whose domain is no range(0, n) of n up to 26`);
+}
+
+/** Refuses letters that do not stand for the values `least` to `most`. */
+function checkLetters(
+  s: { digits?: unknown; least?: unknown },
+  letters: string,
+  least: Expr,
+  most: Expr,
+  where: string,
+): void {
+  const lower = letters.toLowerCase();
+  if (new Set(lower).size !== lower.length)
+    throw new CompileError(`${where}, whose letters repeat a letter`);
+  if (s.digits !== undefined || s.least !== undefined)
+    throw new CompileError(`${where}, whose letters stand for digits or a least`);
+  const is = (e: Expr, v: number): boolean => e.k === "num" && e.v === v;
+  if (!is(least, 0) || !is(most, letters.length - 1))
+    throw new CompileError(
+      `${where}, whose domain is not range(0, ${letters.length - 1}) for its letters`,
+    );
 }
 
 export function freeValues({ id = [], position, deal }: PlanningJson): {
@@ -1351,27 +1392,12 @@ export function freeValues({ id = [], position, deal }: PlanningJson): {
     const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
     if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
       throw new CompileError(`${where}, no layer of a value a cell`);
-    if (layer.domain.trim() === OPEN_DOMAIN) return [dealtBounds(s, deal, where)];
-    const domain = parse(layer.domain);
+    if (isName(layer.domain, OPEN_DOMAIN)) return [dealtBounds(s, deal, where)];
+    const domain = layer.domain;
     if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
       throw new CompileError(`${where}, whose domain is no range(a, b)`);
     const [least, most] = domain.args;
-    if (s.letters !== undefined) {
-      const lower = s.letters.toLowerCase();
-      if (new Set(lower).size !== lower.length)
-        throw new CompileError(`${where}, whose letters repeat a letter`);
-      if (s.digits !== undefined || s.least !== undefined)
-        throw new CompileError(`${where}, whose letters stand for digits or a least`);
-      if (
-        least.k !== "num" ||
-        least.v !== 0 ||
-        most.k !== "num" ||
-        most.v !== s.letters.length - 1
-      )
-        throw new CompileError(
-          `${where}, whose domain is not range(0, ${s.letters.length - 1}) for its letters`,
-        );
-    }
+    if (s.letters !== undefined) checkLetters(s, s.letters, least, most, where);
     for (const size of written)
       if (names(domain, size))
         throw new CompileError(
@@ -1382,7 +1408,12 @@ export function freeValues({ id = [], position, deal }: PlanningJson): {
     if (least.k !== "num" || s.least <= least.v)
       throw new CompileError(`${where}, whose least is not above its domain's number`);
     return [
-      { layer: s.values, least: parse(String(s.least)), most, domainLeast: least },
+      {
+        layer: s.values,
+        least: { k: "num", v: s.least } as Expr,
+        most,
+        domainLeast: least,
+      },
     ];
   });
 }
@@ -1400,8 +1431,8 @@ function dealtBounds(
   if (s.letters !== undefined || s.digits !== undefined || s.least !== undefined)
     throw new CompileError(`${where}, of every integer, written as more than numbers`);
   const held = deal.cards.decks.flatMap((d) => d.values);
-  const [least, most] = [Math.min(...held), Math.max(...held)].map((v) =>
-    parse(String(v)),
+  const [least, most] = [Math.min(...held), Math.max(...held)].map(
+    (v) => ({ k: "num", v }) as Expr,
   );
   return { layer: s.values, least, most, domainLeast: least };
 }
@@ -1411,8 +1442,8 @@ function dealtBounds(
  * was. */
 function isCarriedFromNothing(layer: LayerJson): boolean {
   if (layer.carried !== true || layer.over !== undefined) return false;
-  if (layer.domain.trim() === OPEN_DOMAIN) return true;
-  const domain = parse(layer.domain);
+  if (isName(layer.domain, OPEN_DOMAIN)) return true;
+  const domain = layer.domain;
   if (domain.k !== "call" || domain.fn !== "range") return false;
   const [least] = domain.args;
   return least?.k === "num" && least.v === 0;
@@ -1429,7 +1460,7 @@ function tubesBounds(
   const layer = Object.hasOwn(position, s.tubes) ? position[s.tubes] : null;
   if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
     throw new CompileError(`${where}, no layer of a value a cell`);
-  const domain = parse(layer.domain);
+  const domain = layer.domain;
   if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
     throw new CompileError(`${where}, whose domain is no range(a, b)`);
   const [least, most] = domain.args;
@@ -1444,7 +1475,12 @@ function tubesBounds(
       throw new CompileError(
         `${where}, whose domain reads ${size}, which the id writes`,
       );
-  return { layer: s.tubes, least: parse("1"), most, domainLeast: least };
+  return {
+    layer: s.tubes,
+    least: { k: "num", v: 1 } as Expr,
+    most,
+    domainLeast: least,
+  };
 }
 
 /** What a setting or a menu's board reads of `json`. */
@@ -1462,12 +1498,32 @@ const boardJson = ({
 
 /** Whether a layer is one number of the board, of any integer. */
 const isCount = (layer: LayerJson): boolean =>
-  layer.over === "board" && layer.domain.trim() === OPEN_DOMAIN;
+  layer.over === "board" && isName(layer.domain, OPEN_DOMAIN);
 
 /** Whether a layer holds a value of 0 or 1 a cell. */
 export const isBit = (layer: LayerJson): boolean =>
   layer.over === undefined &&
-  ["{0,1}", "range(0,1)"].includes(layer.domain.replaceAll(" ", ""));
+  (states(layer.domain, "{0, 1}") || states(layer.domain, "range(0, 1)"));
+
+/** `a`, where `domain` is `range(0, a)` of a number `a`, or `null`. */
+function rangeTop(domain: Expr): number | null {
+  if (domain.k !== "call" || domain.fn !== "range") return null;
+  const [least, most] = domain.args;
+  return domain.args.length === 2 &&
+    least.k === "num" &&
+    least.v === 0 &&
+    most.k === "num"
+    ? most.v
+    : null;
+}
+
+const UP_TO_AREA = "range(0, W * H), W and H the grid's sides";
+
+/** Whether `domain` is the numbers from 0 to one for each cell of the grid. */
+const upToArea = (domain: Expr | null, grid: PlanningJson["space"]["grid"]): boolean =>
+  domain !== null &&
+  grid !== undefined &&
+  equalTrees(domain, filled("range(0, W * H)", { W: grid.w, H: grid.h }));
 
 /** Refuses `pieces` at `where` unless its layer holds up to a number a cell
  * of the grid, which the ID's reader gives the pieces, and each layer beside
@@ -1487,10 +1543,9 @@ function checkPieces(
   },
   { position, space: { grid } }: PlanningJson,
 ): void {
-  const numbers = `range(0,${grid?.w}*${grid?.h})`;
   const layer = Object.hasOwn(position, pieces) ? position[pieces] : undefined;
-  if (layer?.over !== undefined || layer?.domain.replaceAll(" ", "") !== numbers)
-    throw new CompileError(`${where}: pieces of ${pieces}, no layer of ${numbers}`);
+  if (layer?.over !== undefined || !upToArea(layer?.domain ?? null, grid))
+    throw new CompileError(`${where}: pieces of ${pieces}, no layer of ${UP_TO_AREA}`);
   for (const bits of [wall, gate, goal])
     if (bits !== undefined && !(Object.hasOwn(position, bits) && isBit(position[bits])))
       throw new CompileError(`${where}: ${bits} beside pieces, not a 0 or 1 a cell`);
@@ -1506,11 +1561,14 @@ function checkPaths(
     Object.hasOwn(position, name) && position[name].over === undefined
       ? position[name]
       : null;
-  const domainOf = (name: string) => layerOf(name)?.domain.replaceAll(" ", "");
-  const numbers = `range(0,${grid?.w}*${grid?.h})`;
-  if (domainOf(paths) !== numbers)
-    throw new CompileError(`id: paths of ${paths}, no layer of ${numbers}`);
-  if (!["{0,1,2,3,4}", "range(0,4)"].includes(domainOf(way) ?? ""))
+  const domainOf = (name: string) => layerOf(name)?.domain;
+  if (!upToArea(domainOf(paths) ?? null, grid))
+    throw new CompileError(`id: paths of ${paths}, no layer of ${UP_TO_AREA}`);
+  if (
+    !["{0, 1, 2, 3, 4}", "range(0, 4)"].some((src) =>
+      states(domainOf(way) ?? null, src),
+    )
+  )
     throw new CompileError(`id: the paths' way ${way}, no layer of 0 to 4`);
   const heads = layerOf(head);
   if (heads === null || !isBit(heads))
@@ -1524,7 +1582,7 @@ export function networkOf({ network, position, space, sizes, settings }: Plannin
   if (network === undefined) throw new CompileError("network: the game states none");
   const { wires, across, wraps } = network;
   const layer = Object.hasOwn(position, wires) ? position[wires] : undefined;
-  if (layer?.over !== undefined || layer?.domain.replaceAll(" ", "") !== "range(0,15)")
+  if (layer?.over !== undefined || !states(layer?.domain ?? null, "range(0, 15)"))
     throw new CompileError(`network: wires of ${wires}, no layer of range(0, 15)`);
   const tables = Object.entries(space.tables ?? {});
   const [[name, { of, to }] = ["", { of: [], to: "" }]] = tables;
@@ -1583,7 +1641,7 @@ function checkMark(
   const marker = Object.hasOwn(applied.position, layer)
     ? applied.position[layer]
     : null;
-  if (marker === null || !isBit(marker) || marker.once?.trim() !== "1")
+  if (marker === null || !isBit(marker) || !states(marker.once ?? null, "1"))
     throw new CompileError(`${where}, no layer of 0 and 1 that is 1 once`);
   const place = s.letters?.[of];
   if (place === undefined)
@@ -1603,7 +1661,7 @@ function checkTable(
     const layer = Object.hasOwn(applied.position, name) ? applied.position[name] : null;
     if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
       throw new CompileError(`${where}, ${name} no layer of a value a cell`);
-    const domain = parse(layer.domain);
+    const domain = layer.domain;
     if (domain.k === "call" && domain.fn === "range" && domain.args.length === 2) {
       const [least, most] = domain.args;
       if (least.k === "num" && most.k === "num")
@@ -1641,7 +1699,7 @@ function checkTable(
   }
   for (const name of s.table) {
     const once = applied.position[name].once;
-    if (once !== undefined && parse(once).k !== "num")
+    if (once !== undefined && once.k !== "num")
       throw new CompileError(`${where}, whose ${name} is held once by a formula`);
   }
 }
@@ -1725,6 +1783,12 @@ type Segment = NonNullable<PlanningJson["id"]>[number];
 const relationIn = (applied: PlanningJson, name: string): boolean =>
   Object.hasOwn(applied.space.relations ?? {}, name);
 
+function checkOnce(at: string, applied: PlanningJson): void {
+  const layer = Object.hasOwn(applied.position, at) ? applied.position[at] : null;
+  if (layer === null || !isBit(layer) || !states(layer.once ?? null, "1"))
+    throw new CompileError(`id: at ${at}, no layer of 0 and 1 that is 1 once`);
+}
+
 /** Refuses a segment of the ID that does not fit the board, `last` where it
  * ends the ID. */
 function checkSegment(
@@ -1770,9 +1834,7 @@ function checkSegment(
     return;
   }
   if ("at" in s) {
-    const layer = Object.hasOwn(applied.position, s.at) ? applied.position[s.at] : null;
-    if (layer === null || !isBit(layer) || layer.once?.trim() !== "1")
-      throw new CompileError(`id: at ${s.at}, no layer of 0 and 1 that is 1 once`);
+    checkOnce(s.at, applied);
     return;
   }
   if ("pieces" in s) {
@@ -1827,7 +1889,9 @@ function checkNumber(
   const { grid } = applied.space;
   if (
     number !== "par" &&
-    (!Object.hasOwn(applied.sizes, number) || number === grid?.w || number === grid?.h)
+    (!Object.hasOwn(applied.sizes, number) ||
+      isName(grid?.w ?? null, number) ||
+      isName(grid?.h ?? null, number))
   )
     throw new CompileError(`id: ${number}, no par and no size of its own`);
   if (optional === true && (!last || (before ?? "") === ""))
@@ -1864,7 +1928,7 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
     const once = Object.fromEntries(
       s.table.flatMap((name) => {
         const held = applied.position[name].once;
-        const v = held === undefined ? null : parse(held);
+        const v = held === undefined ? null : held;
         return v?.k === "num" ? [[name, v.v]] : [];
       }),
     );
@@ -1873,19 +1937,18 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
   // `valueBounds` carries the least.
   if ("values" in s) {
     const { least: _, mark, ...plain } = s;
-    const values =
-      applied.position[s.values].domain.trim() === OPEN_DOMAIN
-        ? { ...plain, open: true as const }
-        : plain;
+    const values = isName(applied.position[s.values].domain, OPEN_DOMAIN)
+      ? { ...plain, open: true as const }
+      : plain;
     if (mark === undefined) return values;
-    const once = parse(applied.position[mark.layer].once ?? "");
-    return { ...values, mark: { ...mark, once: once.k === "num" ? once.v : 1 } };
+    const once = applied.position[mark.layer].once;
+    return { ...values, mark: { ...mark, once: once?.k === "num" ? once.v : 1 } };
   }
   if ("blank" in s) {
     const layer = applied.position[s.blank];
     if (layer.over === "board") return { ...s, board: true };
     if (layer.over === "faces") return { ...s, faces: applied.space.faces };
-    return layer.domain.trim() === OPEN_DOMAIN ? { ...s, open: true } : s;
+    return isName(layer.domain, OPEN_DOMAIN) ? { ...s, open: true } : s;
   }
   if ("circle" in s)
     // The circle is laid on the square the points are drawn on.
@@ -1913,10 +1976,10 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
   if (!("bits" in s)) return s;
   if (relationIn(applied, s.bits)) return { ...s, relation: true };
   const { once } = applied.position[s.bits];
-  const value = once === undefined ? null : parse(once);
+  const value = once === undefined ? null : once;
   if (value === null) return s;
   if (value.k !== "num")
-    throw new CompileError(`id: ${s.bits} holds ${once} once, which is no number`);
+    throw new CompileError(`id: ${s.bits} holds once what is no number`);
   return { ...s, once: value.v };
 }
 
@@ -1937,7 +2000,7 @@ function checkCircle(layers: readonly string[], { position }: PlanningJson): voi
     if (
       layer === null ||
       layer.over !== undefined ||
-      layer.domain.trim() !== OPEN_DOMAIN
+      !isName(layer.domain, OPEN_DOMAIN)
     )
       throw new CompileError(`id: circle of ${name}, no layer of every integer a cell`);
   }
@@ -1970,7 +2033,7 @@ function offeredBoards(
  * `""` is written first (`Letters` holds it to one).
  */
 function gridSums(
-  grid: { readonly w: string; readonly h: string },
+  grid: { readonly w: Expr; readonly h: Expr },
   json: PlanningJson,
   settings: readonly SettingOut[],
 ): { readonly sum: { readonly w: string[]; readonly h: string[] } } | null {
@@ -2339,11 +2402,11 @@ export function positionPlayBlock(
 function playSize(json: PlanningJson, settings: readonly SettingOut[]) {
   const { grid, cells } = json.space;
   const list = cells === undefined ? null : listSize(cells, json);
-  if (list === null && (grid === undefined || grid.w === grid.h))
+  if (list === null && (grid === undefined || equalTrees(grid.w, grid.h)))
     throw new CompileError("play: a grid with a width and a height of its own");
   const sums = grid === undefined ? null : gridSums(grid, json, settings);
-  const w = grid === undefined ? undefined : json.sizes[grid.w];
-  const h = grid === undefined ? undefined : json.sizes[grid.h];
+  const w = grid === undefined ? undefined : json.sizes[nameOf(grid.w) ?? ""];
+  const h = grid === undefined ? undefined : json.sizes[nameOf(grid.h) ?? ""];
   if (
     list === null &&
     sums === null &&

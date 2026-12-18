@@ -20,7 +20,7 @@ import {
   type PlanningJson,
   planningWith,
 } from "../../src/describe/description.ts";
-import { type Expr, parse } from "../../src/describe/expr.ts";
+import { type Expr, isName, parse, states } from "../../src/describe/expr.ts";
 import { CHECKED_POSITIONS } from "../../src/describe/soundness.ts";
 import {
   describedSpace,
@@ -97,7 +97,7 @@ export const worldName = (w: World): string =>
 
 /** A size expression of a description, at these sizes: a number, or the
  * numbers of a set or a range. */
-function term(src: string, sizes: Record<string, number>): number | number[] {
+function term(src: string | Expr, sizes: Record<string, number>): number | number[] {
   const read = (e: Expr): number | number[] => {
     if (e.k === "num") return e.v;
     if (e.k === "name" && e.name in sizes) return sizes[e.name];
@@ -110,19 +110,20 @@ function term(src: string, sizes: Record<string, number>): number | number[] {
       const [lo, hi] = e.args.map(one);
       return Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i);
     }
-    throw new Error(`${src}: not a size expression`);
+    throw new Error(`a size expression: not a size expression`);
   };
   const one = (e: Expr): number => {
     const v = read(e);
-    if (typeof v !== "number") throw new TypeError(`${src}: expected a number`);
+    if (typeof v !== "number")
+      throw new TypeError(`a size expression: expected a number`);
     return v;
   };
-  return read(parse(src));
+  return read(typeof src === "string" ? parse(src) : src);
 }
 
-function num(src: string, sizes: Record<string, number>): number {
+function num(src: string | Expr, sizes: Record<string, number>): number {
   const v = term(src, sizes);
-  if (typeof v !== "number") throw new TypeError(`${src} is not a number`);
+  if (typeof v !== "number") throw new TypeError("a size expression is not a number");
   return v;
 }
 
@@ -322,12 +323,12 @@ export async function worlds(
       const layers = Object.entries(position)
         .filter(([, l]) => l.carried !== true)
         .map(([name, l]) => {
-          const open = l.domain.trim() === OPEN_DOMAIN;
+          const open = states(l.domain, OPEN_DOMAIN);
           if (open && l.checked === undefined)
             throw new Error(
               `${d.game}: ${name}'s domain is not finite and names no window, so its claims are beyond the checker`,
             );
-          const values = term(open ? (l.checked as string) : l.domain, sizes);
+          const values = term(open ? (l.checked as Expr) : l.domain, sizes);
           if (!Array.isArray(values)) throw new TypeError(`${name}: no domain`);
           const byCell = l.over === undefined;
           return {
@@ -335,7 +336,7 @@ export async function worlds(
             values: (values as number[]).slice().sort((a, b) => a - b),
             arranged: l.arranged === undefined ? null : num(l.arranged, sizes),
             once: l.once === undefined ? null : num(l.once, sizes),
-            on: l.on === undefined ? null : parse(l.on),
+            on: l.on ?? null,
             length: l.over === "board" ? 1 : byCell ? cells : faces,
             byCell,
             open,
@@ -609,9 +610,9 @@ function dealtOf(d: PlanningJson, world: World): Record<string, unknown> {
   const { board } = world;
   const dealt: Record<string, unknown> = { ...board?.dealt };
   if (board === null) {
-    const grid = d.space.grid as { w: string; h: string };
+    const grid = d.space.grid as { w: Expr; h: Expr };
     for (const [k, v] of Object.entries(world.sizes))
-      if (k !== grid.w && k !== grid.h) dealt[k] = v;
+      if (!isName(grid.w, k) && !isName(grid.h, k)) dealt[k] = v;
   }
   return dealt;
 }
@@ -682,7 +683,7 @@ export function checkWorld(
   // A tally that no rule reads (Same Game's score) grows with every move, and
   // is held at 0 as the checker holds every carried layer.
   const tallies = mod.layers.filter(
-    (n) => !active.has(n) && position[n]?.domain.trim() === OPEN_DOMAIN,
+    (n) => !active.has(n) && states(position[n]?.domain, OPEN_DOMAIN),
   );
   const inactiveClear = (p: Layers): boolean =>
     mod.layers.every((n) => active.has(n) || p[n].every((v) => v === 0));

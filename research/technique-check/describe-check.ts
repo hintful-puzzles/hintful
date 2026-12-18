@@ -31,15 +31,24 @@ import {
   type LibraryJson,
   loadDescription,
   type MarkSort,
-  parseTechnique,
   relationMarkOf,
   type Technique,
+  techniqueOf,
   UNPLACED,
   type VariationJson,
   variationWord,
   withVariations,
 } from "../../src/describe/description.ts";
-import { type Binder, commonTerms, type Expr, parse } from "../../src/describe/expr.ts";
+import {
+  type Binder,
+  commonTerms,
+  type Expr,
+  isName,
+  nameOf,
+  parse,
+  parseBinders,
+} from "../../src/describe/expr.ts";
+import { treesOf } from "../../src/describe/load.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
 import {
   compass,
@@ -436,10 +445,15 @@ function connectedRegions(sp: GridSpace, most: number): number[][] {
 
 let boardCount = 0;
 
-const BLOCKS = /^blocks\((\w+), *(\w+)\)$/;
+/** Whether `how` cuts blocks of two sizes, `blocks(a, b)`. */
+const isBlocks = (how: Expr): boolean =>
+  how.k === "call" &&
+  how.fn === "blocks" &&
+  how.args.length === 2 &&
+  how.args.every((a) => a.k === "name" || a.k === "num");
 
 /** The partition among `d`'s units, by name and how it is made. */
-function unitRegion(d?: Description): [string, string] | null {
+function unitRegion(d?: Description): [string, Expr] | null {
   const space = d?.json.space;
   return (
     Object.entries(space?.regions ?? {}).find(([n]) => space?.units.includes(n)) ?? null
@@ -456,9 +470,10 @@ function unitRegion(d?: Description): [string, string] | null {
  */
 export function unbuilt(d: Description, file: DescriptionJson): string | null {
   const unit = unitRegion(d);
-  if (unit === null || BLOCKS.test(unit[1])) return null;
-  if (unit[1] === "dealt" && file.space.regions?.[unit[0]] === "dealt") return null;
-  return `its ${unit[0]} partition is ${unit[1]}, and every other board's blocks stand in for it`;
+  if (unit === null || isBlocks(unit[1])) return null;
+  const dealt = isName(unit[1], "dealt");
+  if (dealt && isName(file.space.regions?.[unit[0]] ?? null, "dealt")) return null;
+  return `its ${unit[0]} partition is ${dealt ? "dealt" : "a formula"}, and every other board's blocks stand in for it`;
 }
 
 /**
@@ -490,8 +505,8 @@ function spaceOf(
     return { sp: describedSpace(space.units, order * order, 1), sizes: new Map() };
   // A side the description fixes (Guess's one row) is its own; any other is
   // the order.
-  const side = (s: string): number =>
-    /^\d+$/.test(s) ? Number(s) : oneRow(d, s) ? 1 : order;
+  const side = (s: Expr): number =>
+    s.k === "num" ? s.v : oneRow(d, nameOf(s) ?? "") ? 1 : order;
   if (unit === null)
     return {
       sp: describedSpace(
@@ -527,11 +542,11 @@ function spaceOf(
  */
 function blockFits(
   d: Description,
-  how: string,
+  how: Expr,
   order: number,
 ): { names: readonly [string, string]; fits: (readonly [number, number])[] } {
   // The names are numbers, so no size is read off a dealt board's blocks.
-  if (how === "dealt")
+  if (isName(how, "dealt"))
     return {
       names: ["0", "0"],
       fits: Array.from({ length: order }, (_, i) => i + 1)
@@ -539,8 +554,9 @@ function blockFits(
         .map((a) => [a, order / a] as const)
         .sort((x, y) => Math.min(...y) - Math.min(...x)),
     };
-  const m = BLOCKS.exec(how);
-  if (m === null) throw new Error(`${how}: only blocks(a, b) is checked`);
+  if (how.k !== "call" || !isBlocks(how))
+    throw new Error("partition: only blocks(a, b) is checked");
+  const m = how.args.map((a) => (a.k === "num" ? String(a.v) : (nameOf(a) ?? "")));
   const range = (name: string): number[] => {
     if (/^\d+$/.test(name)) return [Number(name)];
     const s = d.json.sizes[name];
@@ -551,9 +567,9 @@ function blockFits(
     return Array.from({ length: max - min + 1 }, (_, i) => min + i);
   };
   return {
-    names: [m[1], m[2]],
-    fits: range(m[1])
-      .flatMap((a) => range(m[2]).map((b) => [a, b] as const))
+    names: [m[0] as string, m[1] as string],
+    fits: range(m[0])
+      .flatMap((a) => range(m[1]).map((b) => [a, b] as const))
       .filter(([a, b]) => a * b === order)
       .sort((x, y) => Math.min(...y) - Math.min(...x)),
   };
@@ -569,8 +585,8 @@ function domainBound(d: Description): string | null {
   const { grid } = d.json.space;
   return hi.k === "name" &&
     hi.name in d.json.sizes &&
-    hi.name !== grid?.w &&
-    hi.name !== grid?.h
+    !isName(grid?.w ?? null, hi.name) &&
+    !isName(grid?.h ?? null, hi.name)
     ? hi.name
     : null;
 }
@@ -638,7 +654,7 @@ function boardEdgeMark(
   return {
     name: mark.name,
     sort: mark.sort,
-    of: parse(mark.of),
+    of: mark.of,
     notation: parse(mark.values),
     // 0 among them: a corner's count of lines is 0 to 2. The notation
     // holds each to the values it names.
@@ -801,8 +817,8 @@ function openSizes(d: Description, order: number): string[] {
         name !== "order" &&
         name !== "w" &&
         name !== "h" &&
-        name !== grid?.w &&
-        name !== grid?.h &&
+        !isName(grid?.w ?? null, name) &&
+        !isName(grid?.h ?? null, name) &&
         name !== bound &&
         !sizes.has(name) &&
         (max === undefined || max > sp.cells.length),
@@ -816,7 +832,7 @@ function dealPartitions(d: Description, board: Board): void {
   for (const [name, how] of Object.entries(d.json.space.regions ?? {})) {
     // A partition among the units is the space's boxes.
     if (d.json.space.units.includes(name)) continue;
-    if (how !== "dealt")
+    if (!isName(how, "dealt"))
       throw new Error(`partition ${name}: only a dealt one is checked`);
     const parts = connectedRegions(board.sp, board.regionCells);
     const present = parts.map((_, i) => Z3.Bool.const(`${name}_${i}_${boardCount}`));
@@ -3165,7 +3181,7 @@ function dealSymbolically(d: Description, board: Board): void {
     board.cellMark = {
       name: mark.name,
       kind: mark.kind,
-      means: parse(mark.means),
+      means: mark.means,
       names: board.sp.cells.map((c) =>
         Array.from(
           { length: n },
@@ -3496,6 +3512,10 @@ export async function impossibleKinds(
   return out;
 }
 
+/** The sizes that are a grid's sides by name, each other side `""`. */
+const sideNames = (grid: DescriptionJson["space"]["grid"]): string[] =>
+  grid === undefined ? [] : [grid.w, grid.h].map((e) => nameOf(e) ?? "");
+
 /**
  * Each assignment of the sizes an `order` board does not fix (Salad's
  * `nums`, Seismic's `mode`), over their ranges, where a repeated value
@@ -3515,7 +3535,7 @@ export function sizings(d: Description, order: number): Map<string, number>[] {
   const unit = unitRegion(d);
   if (
     unit !== null &&
-    (BLOCKS.test(unit[1]) || unit[1] === "dealt") &&
+    (isBlocks(unit[1]) || isName(unit[1], "dealt")) &&
     blockFits(d, unit[1], order).fits.length === 0
   )
     return [];
@@ -3524,7 +3544,7 @@ export function sizings(d: Description, order: number): Map<string, number>[] {
   // board the game never deals (Subsets' 3x3 places only nine of its sixteen
   // sets). A side that only starts past the order is still checked there,
   // which costs a small board nothing.
-  for (const side of grid === undefined ? [] : [grid.w, grid.h]) {
+  for (const side of sideNames(grid)) {
     const s = side in d.json.sizes ? d.json.sizes[side] : undefined;
     if (s !== undefined && !oneRow(d, side) && s.min === s.max && order !== s.min)
       return [];
@@ -3774,7 +3794,7 @@ export function worldsOf(
     .filter(([, v]) => variationWord(v) === "ruleset")
     .map(([n]) => [n]);
   const dealing = (v: VariationJson): boolean =>
-    Object.values(v.add?.space?.regions ?? {}).includes("dealt") ||
+    Object.values(v.add?.space?.regions ?? {}).some((r) => isName(r, "dealt")) ||
     Object.keys(v.add?.clues ?? {}).length > 0;
   const always = modifiers.filter(([, v]) => dealing(v)).map(([n]) => n);
   const toggled = modifiers.filter(([, v]) => !dealing(v)).map(([n]) => n);
@@ -4101,7 +4121,7 @@ export function libraryDescription(
   d: Description;
   techniques: Technique[];
 } {
-  const json: DescriptionJson = {
+  const json = treesOf<DescriptionJson>({
     game: lib.library,
     produces: lib.library,
     sizes: { order: { min: 3, max: 16 } },
@@ -4118,11 +4138,11 @@ export function libraryDescription(
     shape: ["latin(value, lines)"],
     freedom: { kind: "fill" },
     tiers: ["any"],
-  };
+  });
   const d = loadDescription(json);
   const techniques = Object.entries(lib.techniques).map(
     ([id, stated]): Technique => ({
-      ...parseTechnique(lib.library, id, stated),
+      ...techniqueOf(id, stated),
       ...UNPLACED,
     }),
   );
@@ -4137,10 +4157,7 @@ export function planted(
   return {
     ...t,
     id: `${t.id} (planted)`,
-    binders:
-      patch.for === undefined
-        ? t.binders
-        : parseTechnique("planted", t.id, { for: patch.for, conclude: "true" }).binders,
+    binders: patch.for === undefined ? t.binders : parseBinders(patch.for),
     conclude: patch.conclude === undefined ? t.conclude : parse(patch.conclude),
   };
 }

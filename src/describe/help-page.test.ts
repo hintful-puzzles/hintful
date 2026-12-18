@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PARAMETERS_PLACEHOLDER } from "../engine/game-id/param-help.ts";
 import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import type { HelpJson } from "./description.ts";
+import { parse, parseBinders } from "./expr.ts";
 import { renderHelpPage } from "./help-page.ts";
 
 const facts = {
@@ -16,8 +17,8 @@ const help: HelpJson = {
   controls: "Click.\n\n### Keyboard\n\nType.",
   callouts: [
     {
-      for: "c in cells",
-      marks: { outline: { number: "{c}" } },
+      for: parseBinders("c in cells"),
+      marks: { outline: { number: parse("{c}") } },
       says: "{outline number: a number} counts its mines",
     },
   ],

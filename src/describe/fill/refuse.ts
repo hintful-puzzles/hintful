@@ -9,7 +9,7 @@ import { compileExpr } from "../compile-expr.ts";
 import { CompileError, type Env, Out } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
 import { type Description, type DescriptionJson, sampleOf } from "../description.ts";
-import { type Expr, parse } from "../expr.ts";
+import { type Expr, isTree } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 /** `deal.refuse`'s techniques, each one the ladder holds; `null` where the
@@ -31,7 +31,7 @@ export function refuseOf(
 }
 
 /** A keep: one formula, or one a tier by its name. */
-type Keep = string | Readonly<Record<string, string>>;
+type Keep = Expr | Readonly<Record<string, Expr>>;
 
 /**
  * `dealKeeps(sp, cl, tier)`, whether `deal.keep` holds of a board's clues
@@ -59,12 +59,12 @@ export function keepsOf(
     );
   if (first !== undefined) {
     const dealt = kindsRead(d.domain, d.defs);
-    const sources = typeof first === "string" ? [first] : Object.values(first);
+    const sources: Expr[] = isTree(first) ? [first] : Object.values(first);
     for (const src of sources)
-      for (const k of kindsRead(parse(src), d.defs))
+      for (const k of kindsRead(src, d.defs))
         if (!dealt.has(k))
           throw new CompileError(
-            `deal sample first keep: ${src} reads ${k}, which the first cells do not deal`,
+            `deal sample first keep: reads ${k}, which the first cells do not deal`,
           );
   }
   return [
@@ -104,15 +104,14 @@ function keepOf(
 ): string[] {
   if (keep === null) return [];
   const tiers = json.tiers ?? [];
-  const byTier: readonly (readonly [number, string])[] =
-    typeof keep === "string"
-      ? [[-1, keep]]
-      : Object.entries(keep).map(([tier, src]) => {
-          const i = tiers.indexOf(tier);
-          if (i < 0) throw new CompileError(`${what}: no tier ${tier}`);
-          return [i, src] as const;
-        });
-  if (typeof keep !== "string" && byTier.length !== tiers.length)
+  const byTier: readonly (readonly [number, Expr])[] = isTree(keep)
+    ? [[-1, keep as Expr]]
+    : Object.entries(keep).map(([tier, src]) => {
+        const i = tiers.indexOf(tier);
+        if (i < 0) throw new CompileError(`${what}: no tier ${tier}`);
+        return [i, src] as const;
+      });
+  if (!isTree(keep) && byTier.length !== tiers.length)
     throw new CompileError(`${what}: a formula a tier, and not every tier has one`);
   const scratch: string[] = [];
   const read = new Set<string>();
@@ -123,15 +122,15 @@ function keepOf(
   const lines: string[] = [];
   for (const [tier, src] of byTier) {
     const out = new Out(tier < 0 ? 1 : 2);
-    const e = compileExpr(measured(parse(src)), new Map(), kenv, out);
-    if (e.sort.k !== "bool") throw new CompileError(`${what}: ${src} is not a truth`);
+    const e = compileExpr(measured(src), new Map(), kenv, out);
+    if (e.sort.k !== "bool") throw new CompileError(`${what}: not a truth`);
     const ret = [...out.text(), `${tier < 0 ? "  " : "    "}return ${e.code};`];
     lines.push(...(tier < 0 ? ret : [`  if (tier === ${tier}) {`, ...ret, "  }"]));
   }
   const body = [
     ...scratch.map((s) => `  ${s}`),
     ...lines,
-    ...(typeof keep === "string" ? [] : ["  return true;"]),
+    ...(isTree(keep) ? [] : ["  return true;"]),
   ];
   return [
     "",
@@ -167,9 +166,9 @@ export function refusePlacesOf(json: DescriptionJson, env: Env): string[] {
     ...answerEnv(env, { yes: false }, scratch),
     sizes: { names: env.sizes.names, read },
   };
-  const got = compileExpr(parse(refuse.places), new Map(), genv, out);
+  const got = compileExpr(refuse.places, new Map(), genv, out);
   if (got.sort.k !== "int" && got.sort.k !== "num")
-    throw new CompileError(`deal refuse: ${refuse.places} is not a number`);
+    throw new CompileError("deal refuse: places is not a number");
   const body = [
     ...scratch.map((s) => `  ${s}`),
     ...out.text(),

@@ -15,7 +15,7 @@ import type {
   SampleJson,
   SettingJson,
 } from "../description.ts";
-import { parse } from "../expr.ts";
+import { equalTrees, isName, states } from "../expr.ts";
 import { divisionDeal, type SizeSettings } from "./division.ts";
 import { sizesFunction } from "./emit.ts";
 import { sampledValue } from "./sample.ts";
@@ -36,7 +36,7 @@ export function partsSpaceOf(
 ): { of: string; count: string } | null {
   const { parts } = json.space;
   if (parts === undefined) return null;
-  if (parts.w !== "w" || parts.h !== "h")
+  if (!isName(parts.w, "w") || !isName(parts.h, "h"))
     throw new CompileError("space parts: a grid of squares w wide and h high");
   if (json.sizes[parts.count] === undefined)
     throw new CompileError(`space parts: ${parts.count} is no size`);
@@ -110,11 +110,11 @@ export function divideOn(
  * blocks) or adds it (Solo's Killer cages). `null` where every board deals
  * it, or none. */
 export function dealtBy(json: DescriptionJson, r: string): string | null {
-  if (json.space.regions?.[r] === "dealt") return null;
+  if (isName(json.space.regions?.[r] ?? null, "dealt")) return null;
   const by = Object.entries(json.variations ?? {}).filter(
     ([, v]) =>
-      v.replace?.space?.regions?.[r] === "dealt" ||
-      v.add?.space?.regions?.[r] === "dealt",
+      isName(v.replace?.space?.regions?.[r] ?? null, "dealt") ||
+      isName(v.add?.space?.regions?.[r] ?? null, "dealt"),
   );
   if (by.length > 1)
     throw new CompileError(`${r}: dealt by ${by.map(([n]) => n).join(" and ")}`);
@@ -153,10 +153,10 @@ export function blocksOf(
 ): [number | string, number | string] | null {
   let out: [number | string, number | string] | null = null;
   for (const [name, how] of Object.entries(json.space.regions ?? {})) {
-    if (how === "dealt") continue;
+    if (isName(how, "dealt")) continue;
     if (name !== boxes)
       throw new CompileError(`${name}: a partition by formula is one among the units`);
-    const e = parse(how);
+    const e = how;
     const args =
       e.k === "call" && e.fn === "blocks" && e.args.length === 2
         ? e.args.map((a) =>
@@ -199,11 +199,11 @@ export function fillBlocksOf(
     throw new CompileError(
       `settings ${id}: the blocks are blocks(a, b) of two sizes, and a variation deals them`,
     );
-  const side = (f?: string) => (f ?? "").replace(/\s+/g, "");
   const grid = json.space.grid;
   if (
-    side(grid?.w) !== side(grid?.h) ||
-    ![`${across}*${down}`, `${down}*${across}`].includes(side(grid?.w))
+    grid === undefined ||
+    !equalTrees(grid.w, grid.h) ||
+    ![`${across} * ${down}`, `${down} * ${across}`].some((src) => states(grid.w, src))
   )
     throw new CompileError(`settings ${id}: the grid is ${across} * ${down} on a side`);
   const [a, d] = [json.sizes[across], json.sizes[down]];

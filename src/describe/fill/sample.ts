@@ -17,10 +17,10 @@ import { kindsRead } from "../compile-terms.ts";
 import {
   type Description,
   type DescriptionJson,
-  parseBinders,
   type SampleJson,
   sampleOf,
 } from "../description.ts";
+import { equalTrees, nameOf, parseBinders } from "../expr.ts";
 import { divisionDeal } from "./division.ts";
 import { answerEnv, param, sizesFunction } from "./emit.ts";
 import { probedKinds } from "./probed-kinds.ts";
@@ -175,6 +175,13 @@ function pathsSampleOf(
   };
 }
 
+/** The size a square board's side is, where it is one by name. */
+function groupSide({ space: { grid }, sizes }: DescriptionJson) {
+  if (grid === undefined || !equalTrees(grid.w, grid.h))
+    throw new CompileError("deal sample group: the board is not square");
+  return sizes[nameOf(grid.w) ?? ""];
+}
+
 /**
  * A group's table as the deal reads it, its `hidden` resolved. Refused where
  * the board is not square, where a side the sizes allow has no group of its
@@ -188,10 +195,7 @@ function groupSampleOf(
   settings: readonly SettingOut[],
 ): GroupSample {
   const { tables, hidden } = sample.group;
-  const grid = json.space.grid;
-  if (grid === undefined || grid.w !== grid.h)
-    throw new CompileError("deal sample group: the board is not square");
-  const side = json.sizes[grid.w];
+  const side = groupSide(json);
   if (side !== undefined)
     for (let n = side.min; n <= (side.max ?? side.min); n++)
       if (tables[String(n)] === undefined)
@@ -477,6 +481,8 @@ export function withBuildReads<S extends object>(
       ? { build: { ...sample.build, count: true } }
       : {}),
     ...("first" in sample ? { first: without(sample.first, "keep") } : {}),
+    // The engine reads that a tour has a step; its binder is compiled.
+    ...("tour" in sample ? { tour: { step: true } } : {}),
     ...("first" in sample && ("build" in sample || "uniform" in sample)
       ? { reads: [...kindsRead(d.domain, d.defs)].sort() }
       : {}),
@@ -514,7 +520,7 @@ export function tourStepsOf(json: DescriptionJson, env: Env): string[] {
     ...answerEnv(env, { yes: false }, scratch),
     sizes: { names: env.sizes.names, read },
   };
-  const binders = parseBinders(`c in cells, ${sample.tour.step}`);
+  const binders = [...parseBinders("c in cells"), ...sample.tour.step];
   if (binders.length !== 2)
     throw new CompileError("deal sample tour: step is one binder of squares");
   out.emit("const steps: number[][] = Array.from(sp.cells, () => []);");

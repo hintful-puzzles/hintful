@@ -35,16 +35,15 @@ import {
   isFormal,
   isLibrary,
   isPlanning,
-  parseBinders,
-  parseTechnique,
   type StatedClauses,
   type StatedTechnique,
   type Step,
   stepsOf,
+  techniqueOf,
   type Wording,
   withEveryVariation,
 } from "./description.ts";
-import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
+import { type Binder, conjuncts, type Expr, isTree, names } from "./expr.ts";
 
 /** One thing a description should change. An error fails `npm run describe`;
  * a warning names a cost. */
@@ -459,7 +458,7 @@ function wordingsIn(
 ): { where: string; w: Wording; moveRing?: boolean; spoken?: Spoken }[] {
   const out: { where: string; w: Wording; moveRing?: boolean; spoken?: Spoken }[] = [];
   const technique = (id: string, t: StatedTechnique): void => {
-    const says = parseTechnique("", id, t).says;
+    const says = techniqueOf(id, t).says;
     if (says === null) return;
     for (const v of says.variants) {
       const lists = v.terms.filter((x) => x.spells === true).map((x) => x.name);
@@ -474,7 +473,7 @@ function wordingsIn(
     for (const t of withEveryVariation(file).techniques ?? [])
       if (!("use" in t)) technique(t.id, t);
   const steps = "steps" in file ? (file.steps ?? {}) : {};
-  const parsed = stepsOf(steps, (_, src) => parse(src));
+  const parsed = stepsOf(steps);
   const spoken = spokenOf(parsed);
   for (const s of parsed) {
     const said = spoken.get(s.id) ?? NO_CLAUSES;
@@ -609,35 +608,25 @@ function wholeBoardReads(e: Expr, where: string): Finding[] {
 /** Every formula of `file`, by where, for a check of its shape. */
 function formulasIn(file: DescriptionFile): { where: string; e: Expr }[] {
   const out: { where: string; e: Expr }[] = [];
-  const add = (where: string, src?: string, binders = false): void => {
-    if (src === undefined) return;
-    try {
-      out.push({
-        where,
-        e: binders
-          ? {
-              k: "quant",
-              q: "exists",
-              binders: parseBinders(src),
-              body: { k: "num", v: 1 },
-            }
-          : parse(src),
-      });
-    } catch {
-      // What does not parse, the compiler refuses with its own message.
-    }
+  const add = (where: string, e?: Expr): void => {
+    if (e !== undefined) out.push({ where, e });
   };
   if ("define" in file)
     for (const [head, body] of Object.entries(file.define ?? {}))
       add(`define ${head}`, body);
   const technique = (id: string, t: StatedTechnique): void => {
-    add(`${id} for`, t.for, true);
+    add(`${id} for`, {
+      k: "quant",
+      q: "exists",
+      binders: t.for,
+      body: { k: "num", v: 1 },
+    });
     add(`${id} premise`, t.premise);
     add(`${id} conclude`, t.conclude);
     for (const [n, src] of Object.entries(t.says?.terms ?? {}))
-      if (typeof src === "string") add(`${id} says ${n}`, src);
+      if (isTree(src)) add(`${id} says ${n}`, src);
     for (const [role, src] of Object.entries(t.says?.marks ?? {}))
-      if (typeof src === "string") add(`${id} says ${role}`, src);
+      if (isTree(src)) add(`${id} says ${role}`, src);
   };
   if (isLibrary(file))
     for (const [id, t] of Object.entries(file.techniques)) technique(id, t);

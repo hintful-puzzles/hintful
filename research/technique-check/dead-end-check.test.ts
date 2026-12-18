@@ -5,6 +5,7 @@
  * fired on some board, in `src/describe/soundness.json`; writes
  * `results-dead-end.txt`. `GAMES="sixteen twiddle"` narrows it.
  */
+
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
@@ -14,6 +15,7 @@ import {
   type PlanningJson,
   planningWith,
 } from "../../src/describe/description.ts";
+import { parse } from "../../src/describe/expr.ts";
 import { loadDescriptionFile } from "../../src/describe/load.ts";
 import { parsePlants, plantsPath } from "../../src/describe/plants.ts";
 import {
@@ -26,7 +28,8 @@ import { checkWorld, compiled, worldName, worlds } from "./dead-end-check.ts";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /** The description with claim `id` replaced by `src`, wherever it is stated. */
-function planting(d: PlanningJson, id: string, src: string): PlanningJson {
+function planting(d: PlanningJson, id: string, stated: string): PlanningJson {
+  const src = parse(stated);
   if (d.deadEnds?.[id] !== undefined)
     return { ...d, deadEnds: { ...d.deadEnds, [id]: src } };
   const variations = Object.fromEntries(

@@ -5,7 +5,7 @@
 
 import { compileExpr } from "../compile-expr.ts";
 import { CompileError, type Env, Out } from "../compile-sorts.ts";
-import { parse } from "../expr.ts";
+import type { Expr } from "../expr.ts";
 
 /** A compiling environment that reads a whole board `g`, as the answer
  * check does. */
@@ -42,7 +42,7 @@ export function sizesFunction(
     readonly name: string;
     readonly type: string;
   },
-  returned: (term: (v?: number | string) => string) => string,
+  returned: (term: (v?: number | Expr) => string) => string,
   more: readonly string[] = [],
 ): string[] {
   const { where, doc, name, type } = fn;
@@ -55,17 +55,17 @@ export function sizesFunction(
     tiling: false,
     sizes: { names: env.sizes.names, read },
   };
-  const term = (v?: number | string): string => {
+  const term = (v?: number | Expr): string => {
     if (v === undefined) return "null";
     if (typeof v === "number") return String(v);
-    const got = compileExpr(parse(v), new Map(), genv, out);
+    const got = compileExpr(v, new Map(), genv, out);
     if (
       type === "boolean"
         ? got.sort.k !== "bool"
         : got.sort.k !== "int" && got.sort.k !== "num"
     )
       throw new CompileError(
-        `${where}: ${v} is not ${type === "boolean" ? "a truth" : "a number"}`,
+        `${where}: not ${type === "boolean" ? "a truth" : "a number"}`,
       );
     return got.code;
   };

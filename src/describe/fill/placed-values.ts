@@ -5,6 +5,7 @@
 import { EDGE_VALUE_PAINTERS } from "../../engine/render/pieces/edge-value.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
+import { states } from "../expr.ts";
 import { checkAlphabet, checkPictures } from "./looks.ts";
 import { checkPegs, probesRows } from "./row-score.ts";
 import { partBound } from "./values.ts";
@@ -131,7 +132,7 @@ export function checkNumbers(json: DescriptionJson, d: Description, p: PlayJson)
     if (p.numbers?.raised === true)
       throw new CompileError("play numbers: raised, with an empty square");
     const ball = json.clues?.[empty.ball];
-    if (ball?.at !== "cell" || ball.value !== "range(0, 0)")
+    if (ball?.at !== "cell" || !states(ball.value ?? null, "range(0, 0)"))
       throw new CompileError(
         `play numbers empty: ${empty.ball} is not a clue at a square holding no value`,
       );

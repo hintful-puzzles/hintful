@@ -15,8 +15,7 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import { type DescriptionJson, edgeMarkOf, relationMarkOf } from "../description.ts";
-import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
+import { type Expr, filled, parse } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 /**
@@ -89,12 +88,12 @@ export function cornerCountOf(
   measured: (e: Expr) => Expr,
 ): string[] {
   if (notedMarks(json)?.corners !== true) return [];
-  const { name, of } = edgeMarkOf(json) as { name: string; of: string };
+  const { name, of } = edgeMarkOf(json) as { name: string; of: Expr };
   const readsClues = { yes: false };
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(of)),
+    measured(of),
     new Map<string, Val>([["at", { code: "a", sort: elem("angle") }]]),
     answerEnv(env, readsClues, scratch),
     out,
@@ -144,7 +143,7 @@ export function tieHoldsOf(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(`(${m.of}) = ${value}`)),
+    measured(filled(`OF = ${value}`, { OF: m.of })),
     new Map<string, Val>([["at", { code: "e", sort: elem("edge") }]]),
     answerEnv(env, readsClues, scratch),
     out,

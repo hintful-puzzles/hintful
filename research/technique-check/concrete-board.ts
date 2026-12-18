@@ -108,7 +108,7 @@ function edgeMarkOn({ d, sp }: DealtBoard, marks: Position | null): Board["edgeM
   return {
     name: mark.name,
     sort: mark.sort,
-    of: parse(mark.of),
+    of: mark.of,
     notation: parse(mark.values),
     cand: Array.from({ length: marked }, (_, e) =>
       Array.from(
@@ -231,7 +231,7 @@ function nameClues(d: Description, board: Board, marks: Position): void {
   board.cellMark = {
     name: names.name,
     kind: names.kind,
-    means: parse(names.means),
+    means: names.means,
     names: board.sp.cells.map((c) =>
       Array.from({ length: count }, (_, i): Bx => marks.marked[c] === i),
     ),

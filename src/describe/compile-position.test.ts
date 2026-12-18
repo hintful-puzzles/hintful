@@ -15,16 +15,19 @@ import { compilePlanning } from "./compile-position.ts";
 import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { PlanningJson } from "./description.ts";
-import { loadDescriptionFile } from "./load.ts";
+import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
 import { bornFiles } from "./sources.ts";
 
-type MoveJson = NonNullable<PlanningJson["moves"]>[string];
+/** A planning game as a test writes it, a formula a string or a tree. */
+type Planning = Written<PlanningJson>;
+
+type MoveJson = NonNullable<Planning["moves"]>[string];
 
 /** A one-layer game on any grid, its one move `move`. */
 const game = (
   move: MoveJson,
   finish = "forall c in cells: value(c) = 0",
-): PlanningJson => ({
+): Planning => ({
   game: "toy",
   produces: "test",
   sizes: { w: { min: 2, max: 4 }, h: { min: 2, max: 4 } },
@@ -35,8 +38,14 @@ const game = (
   finish: [finish],
 });
 
-const compile = (d: PlanningJson): string =>
-  compilePlanning(d, "toy", "./runtime.ts", "./position.ts", "./step-voice.ts");
+const compile = (d: Planning): string =>
+  compilePlanning(
+    treesOf<PlanningJson>(d),
+    "toy",
+    "./runtime.ts",
+    "./position.ts",
+    "./step-voice.ts",
+  );
 
 describe("the position compiler refuses an ill-formed move", () => {
   it.each([
@@ -115,14 +124,14 @@ describe("the position compiler refuses an ill-formed move", () => {
 
   it("and a face layer assigned at a cell, or read at one", () => {
     const d = game({ for: "c in cells", set: [{ for: "d = c", paint: "1" }] });
-    const faced: PlanningJson = {
+    const faced: Planning = {
       ...d,
       sizes: { ...d.sizes, n: { min: 4, max: 4 } },
       space: { ...d.space, faces: "n" },
       position: { ...d.position, paint: { domain: "{0, 1}", over: "faces" } },
     };
     expect(() => compile(faced)).toThrow(/not a face/);
-    const fine: PlanningJson = {
+    const fine: Planning = {
       ...faced,
       moves: { flip: { for: "f in faces", set: [{ for: "g = f", paint: "1" }] } },
     };
@@ -139,11 +148,11 @@ describe("the position compiler refuses an ill-formed move", () => {
     /** A game whose moves of a block are over `binders`, and `over` those of
      * the one back. */
     const blocks = (
-      over: Partial<PlanningJson> = {},
+      over: Partial<Planning> = {},
       gesture: object = { ...block, back },
       binders = fits,
       backward = fits,
-    ): PlanningJson => {
+    ): Planning => {
       const set = [{ for: "c in cells", value: "value(c)" }];
       const d = game({ for: binders, set });
       return {
@@ -164,16 +173,16 @@ describe("the position compiler refuses an ill-formed move", () => {
             min: 2,
             default: 2,
           },
-        } as PlanningJson["settings"],
+        } as Planning["settings"],
         id: [{ list: "value" }],
         play: {
           gestures: { flip: gesture },
           draw: [{ tiles: "value", sort: "tile" }],
           boards: ["3x3n2"],
           noMistakes: "None can be.",
-        } as PlanningJson["play"],
+        } as Planning["play"],
         ...over,
-      } as PlanningJson;
+      } as Planning;
     };
 
     it("its gesture has a move for each button, whichever bound is first", () => {
@@ -185,7 +194,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     const { play } = blocks();
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "a move back that is none",
         blocks({}, { ...block, back: { ...back, move: "undo" } }),
@@ -233,7 +242,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       ],
       [
         "a move that may do more than permute",
-        blocks({ freedom: { kind: "transition" } } as Partial<PlanningJson>),
+        blocks({ freedom: { kind: "transition" } } as Partial<Planning>),
         "play gestures flip: a block moves, and freedom is not permute",
       ],
       [
@@ -245,7 +254,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           play: {
             ...play,
             draw: [{ pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } }],
-          } as PlanningJson["play"],
+          } as Planning["play"],
         }),
         "play draw: a block moves, and only tiles show it",
       ],
@@ -257,10 +266,10 @@ describe("the position compiler refuses an ill-formed move", () => {
   describe("and, of a game the engine plays,", () => {
     /** A game whose move takes the piece at `a` to `b`, by `gestures`. */
     const played = (
-      layer: Partial<PlanningJson["position"][string]>,
+      layer: Partial<Planning["position"][string]>,
       gestures: Record<string, { tap: string; does: string }>,
       where = "value(a) = 1",
-    ): PlanningJson => ({
+    ): Planning => ({
       ...game({
         for: `a in cells where ${where}, b in adj4(a)`,
         set: [{ for: "c = b", value: "1" }],
@@ -272,8 +281,8 @@ describe("the position compiler refuses an ill-formed move", () => {
     const pair = { pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } } as const;
     /** A well-formed game that draws `draw`. */
     const drawing = (
-      ...draw: NonNullable<NonNullable<PlanningJson["play"]>["draw"]>
-    ): PlanningJson => {
+      ...draw: NonNullable<NonNullable<Planning["play"]>["draw"]>
+    ): Planning => {
       const d = played({ once: "1" }, tap("b"));
       return {
         ...d,
@@ -297,7 +306,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
-    it.each<[string, PlanningJson]>([
+    it.each<[string, Planning]>([
       ["a token", played({ once: "1" }, tap("b"))],
       [
         "a token beside another condition",
@@ -308,7 +317,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(compile(d)).toContain("export const play = ");
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       ["a token's other value", played({ once: "0" }, tap("b")), "gives a"],
       ["a layer on two cells each", played({ arranged: "2" }, tap("b")), "gives a"],
       [
@@ -383,7 +392,7 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     /** A game of paths whose press makes `go`, or else `stop`, with `over` in
      * place of its own. */
-    const onPaths = (over: Partial<PlanningJson> = {}): PlanningJson => ({
+    const onPaths = (over: Partial<Planning> = {}): Planning => ({
       ...played({}, {}),
       position: {
         value: { domain: "range(0, w * h)" },
@@ -426,8 +435,8 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     /** The game of paths, drawing `draw`. */
     const pathsDrawn = (
-      draw: NonNullable<PlanningJson["play"]>["draw"],
-    ): Partial<PlanningJson> => {
+      draw: NonNullable<Planning["play"]>["draw"],
+    ): Partial<Planning> => {
       const { play } = onPaths();
       if (play === undefined || draw === undefined) throw new Error("no play");
       return { play: { ...play, draw } };
@@ -475,7 +484,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(() => compile(d)).toThrow("play losses: ");
     });
 
-    it.each<[string, Partial<PlanningJson>, string]>([
+    it.each<[string, Partial<Planning>, string]>([
       [
         "a move made otherwise that binds another cell",
         {
@@ -503,7 +512,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         {
           position: { ...onPaths().position, value: { domain: "{0, 1}" } },
         },
-        "id: paths of value, no layer of range(0,w*h)",
+        "id: paths of value, no layer of range(0, W * H), W and H the grid's sides",
       ],
       [
         "paths whose heads are not a bit",
@@ -562,7 +571,7 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     /** The game of paths, which its deal lays, with `over` in place of its
      * own. */
-    const laid = (over: Partial<PlanningJson> = {}): PlanningJson =>
+    const laid = (over: Partial<Planning> = {}): Planning =>
       onPaths({
         define: { "out(a, c)": "way(a) = 1 and y(c) < y(a)" },
         deal: { lay: { out: "out", longest: 4 } },
@@ -587,7 +596,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       const { noMistakes, ...rest } = play;
       const marked = { ...rest, waits: "thread" };
       expect(compile(laid({ play: marked }))).toContain('"waits":"thread"');
-      const refused: [PlanningJson, string][] = [
+      const refused: [Planning, string][] = [
         [laid({ play: { ...marked, noMistakes } }), "and not both"],
         [laid({ play: rest }), "and not both"],
         [onPaths({ play: marked }), "the deal lays no paths"],
@@ -603,7 +612,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     it("nor follows, with the press's binder, and a step's mark between paths", () => {
-      const following = (over: Partial<PlanningJson> = {}, role = "outline") => {
+      const following = (over: Partial<Planning> = {}, role = "outline") => {
         const { play } = laid();
         if (play === undefined) throw new Error("no play");
         const { noMistakes: _, ...rest } = play;
@@ -633,7 +642,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       if (play === undefined) throw new Error("no play");
       const { waits: _, ...unmarked } = play;
       const { say } = following().hint ?? { say: [] };
-      const refused: [PlanningJson, string][] = [
+      const refused: [Planning, string][] = [
         [
           following({ play: { ...unmarked, noMistakes: "None can be." } }),
           "the player marks no paths",
@@ -647,7 +656,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       for (const [d, message] of refused) expect(() => compile(d)).toThrow(message);
     });
 
-    it.each<[string, Partial<PlanningJson>, string]>([
+    it.each<[string, Partial<Planning>, string]>([
       [
         "paths laid that the ID does not write",
         {
@@ -701,8 +710,8 @@ describe("the position compiler refuses an ill-formed move", () => {
     /** A game whose lines slide, its move bound by `binders`. */
     const slid = (
       binders = "L in lines, t in cells(L), k = index(t, cells(L))",
-      over: Partial<PlanningJson> = {},
-    ): PlanningJson => ({
+      over: Partial<Planning> = {},
+    ): Planning => ({
       ...played({ arranged: "1", domain: "range(0, w * h - 1)" }, {}),
       freedom: { kind: "permute" },
       id: [{ list: "value" }],
@@ -724,7 +733,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "a slide of a move that is not always legal",
         slid(undefined, { freedom: { kind: "transition" } }),
@@ -771,9 +780,9 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     /** A game whose pieces are held, with `over` in place of its own. */
     const held = (
-      over: Partial<PlanningJson> = {},
+      over: Partial<Planning> = {},
       hold = { hold: "a", toward: "b" },
-    ): PlanningJson => ({
+    ): Planning => ({
       ...played({}, {}),
       position: {
         value: { domain: "range(0, w * h)" },
@@ -791,7 +800,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       },
       ...over,
     });
-    const flips = (binders: string, ...set: PlanningJson["moves"][string]["set"]) => ({
+    const flips = (binders: string, ...set: Planning["moves"][string]["set"]) => ({
       moves: {
         flip: { for: binders, set: [{ for: "c = b", value: "1" }, ...set] },
       },
@@ -801,7 +810,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     const aimed = (
       binders = "a in cells where ball(a) = 1, b in adj8(a)",
       aim = { aim: "a", toward: "b" },
-    ): PlanningJson => ({
+    ): Planning => ({
       ...played({}, {}),
       position: {
         value: { domain: "range(0, 1)" },
@@ -835,10 +844,10 @@ describe("the position compiler refuses an ill-formed move", () => {
       const walking = loadDescriptionFile(
         walkingYaml,
         "walking.description.yaml",
-      ) as PlanningJson;
-      type Draw = NonNullable<PlanningJson["play"]>["draw"];
-      const drawing = (draw: Draw): PlanningJson =>
-        ({ ...walking, play: { ...walking.play, draw } }) as PlanningJson;
+      ) as Planning;
+      type Draw = NonNullable<Planning["play"]>["draw"];
+      const drawing = (draw: Draw): Planning =>
+        ({ ...walking, play: { ...walking.play, draw } }) as Planning;
       const [kind, goal, crate, mover] = walking.play?.draw ?? [];
 
       it("are told each layer bottom first, its painters and its letters", () => {
@@ -881,10 +890,10 @@ describe("the position compiler refuses an ill-formed move", () => {
       const walking = loadDescriptionFile(
         walkingYaml,
         "walking.description.yaml",
-      ) as PlanningJson;
-      type Gestures = NonNullable<PlanningJson["play"]>["gestures"];
-      const gesturing = (gestures: Gestures): PlanningJson =>
-        ({ ...walking, play: { ...walking.play, gestures } }) as PlanningJson;
+      ) as Planning;
+      type Gestures = NonNullable<Planning["play"]>["gestures"];
+      const gesturing = (gestures: Gestures): Planning =>
+        ({ ...walking, play: { ...walking.play, gestures } }) as Planning;
       const walk = { tap: "t", does: "walk there" };
       const step = {
         keys: "b",
@@ -957,8 +966,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       const gliding = loadDescriptionFile(
         glidingYaml,
         "gliding.description.yaml",
-      ) as PlanningJson;
-      const touring = (over: Record<string, unknown>): PlanningJson =>
+      ) as Planning;
+      const touring = (over: Record<string, unknown>): Planning =>
         ({
           ...gliding,
           ...over,
@@ -969,7 +978,7 @@ describe("the position compiler refuses an ill-formed move", () => {
               ...(over["planner"] as object),
             },
           },
-        }) as PlanningJson;
+        }) as Planning;
 
       it("is told the aim's binders and the layers of the token and the cells", () => {
         const code = compile(gliding);
@@ -1004,16 +1013,16 @@ describe("the position compiler refuses an ill-formed move", () => {
       const gliding = loadDescriptionFile(
         glidingYaml,
         "gliding.description.yaml",
-      ) as PlanningJson;
+      ) as Planning;
       const undoing = (
         undo: Record<string, string>,
         deadEnds: Record<string, string> = {},
-      ): PlanningJson =>
+      ): Planning =>
         ({
           ...gliding,
           deadEnds: { ...gliding.deadEnds, ...deadEnds },
           hint: { ...gliding.hint, undo },
-        }) as PlanningJson;
+        }) as Planning;
       const gem =
         "the ball can no longer reach {outline gem: the outlined gem | the outlined gems}";
 
@@ -1061,17 +1070,14 @@ describe("the position compiler refuses an ill-formed move", () => {
       const pushing = loadDescriptionFile(
         pushingYaml,
         "pushing.description.yaml",
-      ) as PlanningJson;
+      ) as Planning;
       const planner = pushing.hint?.planner as object;
-      const pushed = (
-        over: Record<string, unknown>,
-        play = pushing.play,
-      ): PlanningJson =>
+      const pushed = (over: Record<string, unknown>, play = pushing.play): Planning =>
         ({
           ...pushing,
           play,
           hint: { ...pushing.hint, planner: { ...planner, ...over } },
-        }) as PlanningJson;
+        }) as Planning;
 
       it("is told the drag's binders, the square beyond and the token", () => {
         expect(compile(pushing)).toContain(
@@ -1079,7 +1085,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a layer the position has not",
           pushed({ goals: "goalz" }),
@@ -1091,7 +1097,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           pushed({}, {
             ...pushing.play,
             draw: (pushing.play?.draw ?? []).filter((d) => !("mover" in d)),
-          } as PlanningJson["play"]),
+          } as Planning["play"]),
           "the board draws no token",
         ],
       ])("refuses %s", (_, json, message) => {
@@ -1104,13 +1110,13 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a move the planner does not push by",
           {
             ...pushing,
             deal: { unplay: { move: "walk", budget: 10 } },
-          } as PlanningJson,
+          } as Planning,
           "walk, which the hint's planner pushes by none",
         ],
         [
@@ -1123,7 +1129,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           {
             ...pushing,
             position: { ...pushing.position, glow: { domain: "{0, 1}" } },
-          } as PlanningJson,
+          } as Planning,
           "glow, which nothing makes",
         ],
       ])("refuses to unplay %s", (_, json, message) => {
@@ -1135,11 +1141,11 @@ describe("the position compiler refuses an ill-formed move", () => {
       const gliding = loadDescriptionFile(
         glidingYaml,
         "gliding.description.yaml",
-      ) as PlanningJson;
+      ) as Planning;
       const sprinkle = gliding.deal?.sprinkle as NonNullable<
-        NonNullable<PlanningJson["deal"]>["sprinkle"]
+        NonNullable<Planning["deal"]>["sprinkle"]
       >;
-      const sprinkling = (over: object): PlanningJson => ({
+      const sprinkling = (over: object): Planning => ({
         ...gliding,
         deal: { sprinkle: { ...sprinkle, ...over } },
       });
@@ -1179,7 +1185,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     describe("a layer held once, marked in a stream of letters", () => {
-      const marked = (mark: object, letters = "ab"): PlanningJson => ({
+      const marked = (mark: object, letters = "ab"): Planning => ({
         ...aimed(),
         id: [{ values: "value", letters, mark } as never],
       });
@@ -1191,7 +1197,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a layer that is no bit held once",
           {
@@ -1230,7 +1236,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     describe("layers written together as a letter a cell", () => {
-      const tabled = (table: object): PlanningJson => ({
+      const tabled = (table: object): Planning => ({
         ...aimed(),
         position: {
           value: { domain: "range(0, 1)" },
@@ -1246,7 +1252,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(text).toContain('"once":{"ball":1}');
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a letter whose tuple lacks a layer",
           tabled({ rows: { ...rows, x: [0] } }),
@@ -1294,7 +1300,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "an aim of a binder the move lacks",
         aimed(undefined, { aim: "z", toward: "b" }),
@@ -1325,7 +1331,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "a hold of a binder the move lacks",
         held({}, { hold: "z", toward: "b" }),
@@ -1365,7 +1371,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "pieces of a layer with no number for each cell",
         held({ id: [{ pieces: "shade" }, { bits: "value" }] }),
-        "id: pieces of shade, no layer of range(0,w*h)",
+        "id: pieces of shade, no layer of range(0, W * H), W and H the grid's sides",
       ],
       [
         "a wall that is no bit",
@@ -1387,10 +1393,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     /** A game whose held pieces `journeys` plans and a deal carves. */
-    const carving = (
-      over: Partial<PlanningJson> = {},
-      carve: object = {},
-    ): PlanningJson => {
+    const carving = (over: Partial<Planning> = {}, carve: object = {}): Planning => {
       const d = held();
       return {
         ...d,
@@ -1456,7 +1459,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       },
     });
     /** A game with a start a ruleset, `starts` over the two it has. */
-    const scattering = (starts: object = {}): PlanningJson => {
+    const scattering = (starts: object = {}): Planning => {
       const d = carving({
         ...limit(),
         deal: {
@@ -1481,7 +1484,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             ],
           },
         },
-      } as PlanningJson;
+      } as Planning;
     };
 
     it("not a start a ruleset, in their order, with the one it is harder than", () => {
@@ -1493,14 +1496,14 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     /** `carving` with its limit as `over` has it, on `boards`. */
-    const limited = (over: object, play: object = {}): PlanningJson => {
+    const limited = (over: object, play: object = {}): Planning => {
       const d = carving({}, { ...walled, limit: "most" });
       const { most } = limit().settings;
       return {
         ...d,
         settings: { most: { ...most, ...over } },
         play: { ...d.play, ...play },
-      } as PlanningJson;
+      } as Planning;
     };
     const none = { letter: "u", words: "no limit" };
 
@@ -1517,7 +1520,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(code).not.toContain('"max":null');
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       ["a number with no least", limited({ min: undefined }), "settings most: no min"],
       [
         "a number omitted at its default, and read as another",
@@ -1684,8 +1687,8 @@ describe("the position compiler refuses an ill-formed move", () => {
     /** A game whose pieces are held and drawn, `goal` a third layer. */
     const pieced = (
       over: object = {},
-      goal: PlanningJson["position"][string] = { domain: "{0, 1}", once: "1" },
-    ): PlanningJson => {
+      goal: Planning["position"][string] = { domain: "{0, 1}", once: "1" },
+    ): Planning => {
       const d = held();
       return {
         ...d,
@@ -1705,11 +1708,11 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "drawn pieces of a layer with no number for each cell",
         pieced({ pieces: "shade" }),
-        "play draw: pieces of shade, no layer of range(0,w*h)",
+        "play draw: pieces of shade, no layer of range(0, W * H), W and H the grid's sides",
       ],
       [
         "a drawn gate that is no bit",
@@ -1743,9 +1746,9 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     /** A game of tiles, its `value` an arrangement, with `play` over its own. */
     const tiled = (
-      play: Partial<NonNullable<PlanningJson["play"]>> = {},
-      over: Partial<PlanningJson> = {},
-    ): PlanningJson => {
+      play: Partial<NonNullable<Planning["play"]>> = {},
+      over: Partial<Planning> = {},
+    ): Planning => {
       const d = played({ arranged: "1", domain: "range(0, w * h - 1)" }, tap("b"));
       return {
         ...d,
@@ -1770,7 +1773,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(compile(tiled())).not.toContain("export function weighs(");
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "arrows beside a binder the tap gives",
         tiled(arrows("b")),
@@ -1835,7 +1838,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a list of a layer not arranged over the cells",
         tiled({}, { position: { value: { domain: "range(0, 3)", arranged: "1" } } }),
-        "id: list of value, no arrangement of range(0,w*h-1)",
+        "id: list of value, no arrangement of range(0, W * H - 1) or range(1, W * H)",
       ],
       [
         "a list written twice",
@@ -1848,7 +1851,7 @@ describe("the position compiler refuses an ill-formed move", () => {
   });
 
   describe("and, of a game an engine planner hints,", () => {
-    type Say = NonNullable<PlanningJson["hint"]>["say"];
+    type Say = NonNullable<Planning["hint"]>["say"];
     const due = {
       step: "due",
       ring: "{c}",
@@ -1858,12 +1861,12 @@ describe("the position compiler refuses an ill-formed move", () => {
     /** A toggling game, its hint said by `say`. */
     const hinted = (
       say: Say,
-      over: Partial<PlanningJson> = {},
+      over: Partial<Planning> = {},
       move: MoveJson = {
         for: "c in cells",
         set: [{ for: "d in r(c)", value: "1 - value(d)" }],
       },
-    ): PlanningJson => ({
+    ): Planning => ({
       ...game(move),
       space: { grid: { w: "w", h: "h" }, units: [], relations: { r: "dealt" } },
       steps: {
@@ -1889,14 +1892,14 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     describe("a term of several words", () => {
       /** The hint's one step, `several` told by `terms`. */
-      const worded = (terms: Say[number]["terms"]): PlanningJson => {
+      const worded = (terms: Say[number]["terms"]): Planning => {
         const d = hinted([{ step: "several", ring: "{c}", terms }]);
         const several = {
           ring: "cell",
           terms: { much: ["none", "some", "all"] },
           move: "press {ring: this square}, with {much}",
         };
-        return { ...d, steps: { several } } as PlanningJson;
+        return { ...d, steps: { several } } as Planning;
       };
       const full = { none: "left = 0", some: "left < 3", all: "true" };
 
@@ -1989,7 +1992,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     it("a finish a variation adds, of a layer it does not add", () => {
       const variations = {
         edged: { add: { finish: ["forall c in cells: value(c) = 0"] } },
-      } as PlanningJson["variations"];
+      } as Planning["variations"];
       expect(() => compile(hinted([plain], { variations }))).toThrow(
         /^finish: edged adds/,
       );
@@ -2144,7 +2147,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     it("a step that marks cells on a board of pieces, and not one that marks a piece", () => {
       /** A toggling game that draws the pieces of `block`, its step's marks
        * on `sort`. */
-      const marking = (sort: string): PlanningJson =>
+      const marking = (sort: string): Planning =>
         hinted([{ step: "to", ring: "{c}", marks: { stripes: { [sort]: "r(c)" } } }], {
           position: {
             value: { domain: "range(0, 1)" },
@@ -2163,7 +2166,7 @@ describe("the position compiler refuses an ill-formed move", () => {
               marks: { stripes: [sort] },
               move: `press {ring: this one} for {stripes ${sort}: the striped space}`,
             },
-          } as PlanningJson["steps"],
+          } as Planning["steps"],
         });
       expect(compile(marking("block"))).toContain("stripes: { block: ");
       expect(() => compile(marking("cell"))).toThrow(
@@ -2188,10 +2191,10 @@ describe("the position compiler refuses an ill-formed move", () => {
         move: "slide {ring: tile {goal}}",
       };
       const homing = (
-        over: Partial<PlanningJson> = {},
+        over: Partial<Planning> = {},
         by: MoveJson = move,
         how: Partial<typeof planner> = {},
-      ): PlanningJson =>
+      ): Planning =>
         ({
           ...game(by, "forall c in cells: value(c) = index(c, cells)"),
           position: { value },
@@ -2205,7 +2208,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           },
           hint: { planner: { ...planner, ...how }, say: [said] },
           ...over,
-        }) as PlanningJson;
+        }) as Planning;
       /** A step whose tiles carry `marks`. */
       const marked = (role: "outline" | "stripes") =>
         homing({
@@ -2215,7 +2218,7 @@ describe("the position compiler refuses an ill-formed move", () => {
               marks: { [role]: ["tile"] },
               look: `{${role} tile: the other tile} is beside it`,
             },
-          } as PlanningJson["steps"],
+          } as Planning["steps"],
           hint: {
             planner,
             say: [{ ...said, marks: { [role]: { tile: "{g}" } } }],
@@ -2232,11 +2235,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(compile(marked("outline"))).toContain("outline: { tile: ");
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         ["a tile's stripes", marked("stripes"), "stripes, which no tile carries"],
         [
           "a step that marks cells on a board of tiles",
-          homing({ steps: { to: { ...step, ring: "cell" } } as PlanningJson["steps"] }),
+          homing({ steps: { to: { ...step, ring: "cell" } } as Planning["steps"] }),
           "the board marks tiles, and no cell",
         ],
         ["no such move", homing({}, move, { homing: "jump" }), "no move jump"],
@@ -2293,7 +2296,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       budget: { states: 10, exact: { depth: 2, states: 10 } },
     };
     const ring = { tile: "{moved}", target: "{lands}" };
-    const sliding = (over: Partial<PlanningJson> = {}): PlanningJson =>
+    const sliding = (over: Partial<Planning> = {}): Planning =>
       ({
         ...game({ for: "c in cells", set: [{ for: "d = c", value: "1" }] }),
         finish: ["forall c in cells: value(c) = index(c, cells) + 1"],
@@ -2326,12 +2329,12 @@ describe("the position compiler refuses an ill-formed move", () => {
         },
         hint: { planner, say: [{ step: "to", ring }] },
         ...over,
-      }) as PlanningJson;
+      }) as Planning;
     const said = (entry: object, steps?: object) =>
       sliding({
         hint: { planner, say: [{ step: "to", ring, ...entry }] },
         ...(steps === undefined ? {} : { steps }),
-      } as Partial<PlanningJson>);
+      } as Partial<Planning>);
 
     it("compiles its planner, its squares, its finish and what Solve places", () => {
       const code = compile(sliding());
@@ -2351,7 +2354,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "a lost position",
         sliding({ lose: ["exists c in cells: value(c) = 1"] }),
@@ -2375,7 +2378,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             planner: { ...planner, layer: "other" },
             say: [{ step: "to", ring }],
           },
-        } as Partial<PlanningJson>),
+        } as Partial<Planning>),
         "slides, and other is not the one layer",
       ],
       ["no set for a sort", said({ ring: { tile: "{moved}" } }), "ring target is not"],
@@ -2401,7 +2404,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         "a tile called a square",
         sliding({
           play: {
-            ...(sliding().play as NonNullable<PlanningJson["play"]>),
+            ...(sliding().play as NonNullable<Planning["play"]>),
             draw: [{ tiles: "value", sort: "square" }],
           },
         }),
@@ -2417,7 +2420,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         { step: "to", ring },
       ];
       expect(() =>
-        compile(sliding({ hint: { planner, say } } as Partial<PlanningJson>)),
+        compile(sliding({ hint: { planner, say } } as Partial<Planning>)),
       ).toThrow("tuckLift is no part slides gives (none)");
     });
   });
@@ -2436,10 +2439,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       move: "{ring:turn it}, for the {inner}{stripes lifted: }",
     });
     const entry = { step: "go", ring: "{b}", marks, terms: { inner: "inner" } };
-    const staging = (
-      over: Partial<PlanningJson> = {},
-      say: object[] = [entry],
-    ): PlanningJson =>
+    const staging = (over: Partial<Planning> = {}, say: object[] = [entry]): Planning =>
       ({
         ...game({ for: fits, set }),
         sizes: { w: { min: 2 }, h: { min: 2 }, n: { min: 2 } },
@@ -2476,7 +2476,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         },
         hint: { planner, say },
         ...over,
-      }) as PlanningJson;
+      }) as Planning;
 
     it("compiles its planner, its parts, its words and what Solve places", () => {
       const parted = { ...entry, part: "tuckLift" };
@@ -2492,7 +2492,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(code).toContain("stripes: { lifted: f_lifts }");
     });
 
-    it.each<[string, PlanningJson, string]>([
+    it.each<[string, Planning, string]>([
       [
         "a part it does not give",
         staging({}, [{ ...entry, part: "tuck" }, entry]),
@@ -2556,7 +2556,7 @@ describe("the position compiler refuses an ill-formed move", () => {
   });
 
   describe("and, of a game the engine deals,", () => {
-    const way = (over: object = {}): PlanningJson["settings"] =>
+    const way = (over: object = {}): Planning["settings"] =>
       ({
         way: {
           kind: "choice",
@@ -2567,12 +2567,12 @@ describe("the position compiler refuses an ill-formed move", () => {
           ],
           ...over,
         },
-      }) as PlanningJson["settings"];
+      }) as Planning["settings"];
     /** A toggling game dealt by `deal`. */
     const dealing = (
-      deal: PlanningJson["deal"],
-      over: Partial<PlanningJson> = {},
-    ): PlanningJson => ({
+      deal: Planning["deal"],
+      over: Partial<Planning> = {},
+    ): Planning => ({
       ...game({
         for: "c in cells",
         set: [{ for: "d in r(c)", value: "1 - value(d)" }],
@@ -2585,7 +2585,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     const scramble = { flip: 0.5 };
     const grow = { grow: "{c}", beside: "adj4(d)", within: "adj8(c)", add: "|cells|" };
 
-    it.each<[string, PlanningJson["deal"]]>([
+    it.each<[string, Planning["deal"]]>([
       ["a formula", { scramble, relations: { r: "{c} + adj4(c)" } }],
       [
         "a source by ruleset",
@@ -2606,7 +2606,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(code.indexOf("{ each: ")).toBeLessThan(code.indexOf("grow: "));
     });
 
-    it.each<[string, PlanningJson["deal"], string]>([
+    it.each<[string, Planning["deal"], string]>([
       [
         "a relation and no start",
         { relations: { r: "{c}" } },
@@ -2678,8 +2678,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       const arrange = { layer: "value", mend: "odd", swap: "value(c) != 0" };
       const arranging = (
         over: Partial<typeof arrange> = {},
-        more: Partial<PlanningJson> = {},
-      ): PlanningJson => ({
+        more: Partial<Planning> = {},
+      ): Planning => ({
         ...game({ for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] }),
         position: { value },
         deadEnds: { odd: "exists c in cells: value(c) = 1" },
@@ -2693,11 +2693,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).not.toContain("finishedLayers");
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a layer of other values",
           arranging({}, { position: { value: { ...value, domain: "range(0, 3)" } } }),
-          "deal arrange: value, no arrangement of range(0,w*h-1) or range(1,w*h)",
+          "deal arrange: value, no arrangement of range(0, W * H - 1) or range(1, W * H), W and H the grid's sides",
         ],
         [
           "a layer left unmade",
@@ -2714,7 +2714,7 @@ describe("the position compiler refuses an ill-formed move", () => {
                 edged: {
                   add: { deadEnds: { late: "exists c in cells: value(c) = 1" } },
                 },
-              } as PlanningJson["variations"],
+              } as Planning["variations"],
             },
           ),
           "no claim late of every board",
@@ -2745,8 +2745,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       const shuffling = (
         deal: object = {},
         setting: object = {},
-        more: Partial<PlanningJson> = {},
-      ): PlanningJson =>
+        more: Partial<Planning> = {},
+      ): Planning =>
         ({
           ...game(
             { for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] },
@@ -2758,7 +2758,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           settings: { mixes: { ...times, ...setting } },
           deal: { shuffle: { times: "mixes" }, arrange, ...deal },
           ...more,
-        }) as PlanningJson;
+        }) as Planning;
 
       it("compiles one that may be arranged, and reads the finished board", () => {
         const code = compile(
@@ -2778,7 +2778,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).not.toContain("const arranged");
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "moves that do not permute",
           shuffling({}, {}, { freedom: { kind: "transition" } }),
@@ -2875,7 +2875,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         more: object = {},
         add: object = upright,
         id: object = list,
-      ): PlanningJson => {
+      ): Planning => {
         const sizes = { w: { min: 2 }, h: { min: 2 }, alike: { min: 0, max: 1 } };
         return {
           ...game(
@@ -2896,10 +2896,10 @@ describe("the position compiler refuses an ill-formed move", () => {
           id: [id],
           deal: { start: "some moves", shuffle: { times: "mixes" } },
           ...more,
-        } as unknown as PlanningJson;
+        } as unknown as Planning;
       };
       /** Both layers always there, and each move assigning `set`. */
-      const always = (set: object, layers: object = { lean }): PlanningJson =>
+      const always = (set: object, layers: object = { lean }): Planning =>
         whirl({
           variations: undefined,
           settings: { alike: settings.alike, mixes: settings.mixes },
@@ -2920,7 +2920,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a move that moves a piece and not its turn",
           always({ tile: "tile(d)" }),
@@ -3020,7 +3020,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         { blank: "value" },
         { blank: "presses" },
       ];
-      const tinted = (over: object = {}): PlanningJson =>
+      const tinted = (over: object = {}): Planning =>
         ({
           ...game({
             for: "c in cells",
@@ -3042,7 +3042,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           },
           id,
           ...over,
-        }) as PlanningJson;
+        }) as Planning;
 
       it("says the size the ID writes as the limit, and no other size", () => {
         const limited = (limit: string) =>
@@ -3233,7 +3233,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         ).toThrow("tint");
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "colors beside a pair",
           colored([colors, { pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } }]),
@@ -3349,9 +3349,9 @@ describe("the position compiler refuses an ill-formed move", () => {
       const tubing = loadDescriptionFile(
         tubingYaml,
         "tubing.description.yaml",
-      ) as PlanningJson;
-      const tubed = (over: Partial<PlanningJson>): PlanningJson =>
-        ({ ...tubing, ...over }) as PlanningJson;
+      ) as Planning;
+      const tubed = (over: Partial<Planning>): Planning =>
+        ({ ...tubing, ...over }) as Planning;
 
       it("compiles the fixture's sides as the sums their settings give", () => {
         const code = compile(tubing);
@@ -3364,7 +3364,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain("return { ball: [1, cl.colors] };");
       });
 
-      it.each<[string, Partial<PlanningJson>, string]>([
+      it.each<[string, Partial<Planning>, string]>([
         [
           "a side that is no sum",
           { space: { ...tubing.space, grid: { w: "colors * spare", h: "capacity" } } },
@@ -3386,7 +3386,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             settings: {
               ...tubing.settings,
               capacity: { ...tubing.settings?.["capacity"], letter: "" },
-            } as PlanningJson["settings"],
+            } as Planning["settings"],
           },
           "settings capacity: the letter  is taken",
         ],
@@ -3422,10 +3422,10 @@ describe("the position compiler refuses an ill-formed move", () => {
       const seating = loadDescriptionFile(
         seatingYaml,
         "seating.description.yaml",
-      ) as PlanningJson;
-      const seated = (over: Partial<PlanningJson>): PlanningJson =>
-        ({ ...seating, ...over }) as PlanningJson;
-      const play = seating.play as NonNullable<PlanningJson["play"]>;
+      ) as Planning;
+      const seated = (over: Partial<Planning>): Planning =>
+        ({ ...seating, ...over }) as Planning;
+      const play = seating.play as NonNullable<Planning["play"]>;
       /** Six seats always, and a setting that is no size, as Numgame's. */
       const fixed = seated({
         sizes: { seats: { min: 6, max: 6 }, large: { min: 0, max: 4 } },
@@ -3441,7 +3441,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             max: 4,
             default: 1,
           },
-        } as PlanningJson["settings"],
+        } as Planning["settings"],
         play: { ...play, boards: ["l1", "l3"], default: "l3" },
       });
 
@@ -3459,7 +3459,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain('"default":{"w":6,"h":1,"sizes":{"large":3,"seats":6}}');
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "cells that are no size",
           seated({ space: { ...seating.space, cells: "seats + 1" } }),
@@ -3494,16 +3494,16 @@ describe("the position compiler refuses an ill-formed move", () => {
       const summing = loadDescriptionFile(
         summingYaml,
         "summing.description.yaml",
-      ) as PlanningJson;
-      const play = summing.play as NonNullable<PlanningJson["play"]>;
+      ) as Planning;
+      const play = summing.play as NonNullable<Planning["play"]>;
       type Cards = Extract<NonNullable<typeof play.draw>[number], { cards: string }>;
       const [cards] = (play.draw ?? []) as readonly Cards[];
-      const drawn = (over: Partial<Cards>, json: Partial<PlanningJson> = {}) =>
+      const drawn = (over: Partial<Cards>, json: Partial<Planning> = {}) =>
         ({
           ...summing,
           ...json,
           play: { ...play, draw: [{ ...cards, ...over }] },
-        }) as PlanningJson;
+        }) as Planning;
       const position = summing.position;
 
       it("compiles its terms beneath, a glyph term's and a number's, and its carried blanks", () => {
@@ -3523,22 +3523,22 @@ describe("the position compiler refuses an ill-formed move", () => {
         ).toContain('{"blank":"hi","open":true}');
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "cards on a grid",
           (() => {
             const pouring = loadDescriptionFile(
               pouringYaml,
               "pouring.description.yaml",
-            ) as PlanningJson;
-            const poured = pouring.play as NonNullable<PlanningJson["play"]>;
+            ) as Planning;
+            const poured = pouring.play as NonNullable<Planning["play"]>;
             return {
               ...pouring,
               play: {
                 ...poured,
                 draw: [{ ...cards, cards: "tint", target: undefined }],
               },
-            } as PlanningJson;
+            } as Planning;
           })(),
           "play draw: cards are a list board's, and cells are a grid",
         ],
@@ -3575,10 +3575,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         deal: _dealt,
         tiers: _tiers,
         ...loaded
-      } = loadDescriptionFile(
-        combiningYaml,
-        "combining.description.yaml",
-      ) as PlanningJson;
+      } = loadDescriptionFile(combiningYaml, "combining.description.yaml") as Planning;
       const { large: _large, ...settings } = loaded.settings ?? {};
       // With no deck, the ID's values are bounded by their domain.
       const combining = {
@@ -3586,8 +3583,8 @@ describe("the position compiler refuses an ill-formed move", () => {
         settings,
         position: { value: { domain: "range(0, 999999)" } },
         play: { ...loaded.play, boards: ["6"], default: "6" },
-      } as PlanningJson;
-      const play = combining.play as NonNullable<PlanningJson["play"]>;
+      } as Planning;
+      const play = combining.play as NonNullable<Planning["play"]>;
       type Pick = Extract<(typeof play.gestures)[string], { pick: readonly string[] }>;
       const pick = play.gestures["combine"] as Pick;
       const picked = (
@@ -3598,7 +3595,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         ({
           ...combining,
           play: { ...play, gestures: { [name]: { ...pick, ...over }, ...rest } },
-        }) as PlanningJson;
+        }) as Planning;
 
       it("compiles its buttons in the order written, each a move", () => {
         expect(compile(combining)).toContain(
@@ -3606,7 +3603,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a pick named for a move",
           picked({}, "add"),
@@ -3658,12 +3655,12 @@ describe("the position compiler refuses an ill-formed move", () => {
               ...play,
               draw: [{ cells: "value", painters: ["floor"] }],
             },
-          } as PlanningJson,
+          } as Planning,
           "play draw: a pick's buttons are laid under cards, and none are drawn",
         ],
         [
           "values of every integer that no deck deals",
-          { ...combining, position: loaded.position } as PlanningJson,
+          { ...combining, position: loaded.position } as Planning,
           "id: values of value, of every integer, and no deck deals it",
         ],
       ])("refuses %s", (_, json, message) => {
@@ -3675,8 +3672,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       const combining = loadDescriptionFile(
         combiningYaml,
         "combining.description.yaml",
-      ) as PlanningJson;
-      const hint = combining.hint as NonNullable<PlanningJson["hint"]>;
+      ) as Planning;
+      const hint = combining.hint as NonNullable<Planning["hint"]>;
       const [last, ...said] = hint.say;
 
       it("plans the pick's buttons, to the value finish asks for", () => {
@@ -3693,13 +3690,13 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a planner of no pick",
           {
             ...combining,
             hint: { ...hint, planner: { folds: "add" } },
-          } as PlanningJson,
+          } as Planning,
           "hint planner: add is no pick",
         ],
         [
@@ -3707,8 +3704,8 @@ describe("the position compiler refuses an ill-formed move", () => {
           {
             ...combining,
             finish: ["forall c in cells: value(c) = target"],
-          } as PlanningJson,
-          'hint planner: "forall c in cells: value(c) = target" is of another shape',
+          } as Planning,
+          "hint planner: a formula is of another shape",
         ],
         [
           "a value asked for that reads the board",
@@ -3717,7 +3714,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             finish: [
               "exists c in cells: value(c) = count(d in cells where value(d) > 0)",
             ],
-          } as PlanningJson,
+          } as Planning,
           "reads a layer in its term",
         ],
         [
@@ -3731,7 +3728,7 @@ describe("the position compiler refuses an ill-formed move", () => {
                 ...said,
               ],
             },
-          } as PlanningJson,
+          } as Planning,
           "hint say 0 (last) ring button: a button is the move's own, given as move",
         ],
       ])("refuses %s", (_, json, message) => {
@@ -3743,13 +3740,13 @@ describe("the position compiler refuses an ill-formed move", () => {
       const combining = loadDescriptionFile(
         combiningYaml,
         "combining.description.yaml",
-      ) as PlanningJson;
-      const deal = combining.deal as NonNullable<PlanningJson["deal"]>;
+      ) as Planning;
+      const deal = combining.deal as NonNullable<Planning["deal"]>;
       const cards = deal.cards as NonNullable<typeof deal.cards>;
       const aim = deal.aim as NonNullable<typeof deal.aim>;
       const [large, small] = cards.decks;
       const dealt = (over: Partial<typeof deal>) =>
-        ({ ...combining, deal: { ...deal, ...over } }) as PlanningJson;
+        ({ ...combining, deal: { ...deal, ...over } }) as Planning;
 
       it("deals the decks in order, the rest last, and names the tiers in boards", () => {
         const out = compile(combining);
@@ -3764,7 +3761,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "two decks with no count",
           dealt({ cards: { ...cards, decks: [large, { values: [1] }, small] } }),
@@ -3790,7 +3787,7 @@ describe("the position compiler refuses an ill-formed move", () => {
               },
             }),
             position: { value: { domain: "range(0, 999999)" } },
-          } as PlanningJson,
+          } as Planning,
           "deal cards: 1000000, which value does not hold",
         ],
         [
@@ -3798,7 +3795,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           {
             ...combining,
             id: [{ values: "value", digits: true }, ...(combining.id ?? []).slice(1)],
-          } as PlanningJson,
+          } as Planning,
           "id: values of value, of every integer, written as more than numbers",
         ],
         [
@@ -3806,7 +3803,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           {
             ...dealt({ cards: undefined, random: "value" }),
             settings: { places: combining.settings?.["places"] },
-          } as PlanningJson,
+          } as Planning,
           "deal aim: and no cards dealt",
         ],
         [
@@ -3829,7 +3826,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           {
             ...combining,
             play: { ...combining.play, boards: ["6l1dh"] },
-          } as PlanningJson,
+          } as Planning,
           "play boards: 6l1dh: h is no tier's letter",
         ],
       ])("refuses %s", (_, json, message) => {
@@ -3841,11 +3838,11 @@ describe("the position compiler refuses an ill-formed move", () => {
       const paving = loadDescriptionFile(
         pavingYaml,
         "paving.description.yaml",
-      ) as PlanningJson;
-      const paved = (over: Partial<PlanningJson>): PlanningJson =>
-        ({ ...paving, ...over }) as PlanningJson;
-      const play = paving.play as NonNullable<PlanningJson["play"]>;
-      const settings = paving.settings as NonNullable<PlanningJson["settings"]>;
+      ) as Planning;
+      const paved = (over: Partial<Planning>): Planning =>
+        ({ ...paving, ...over }) as Planning;
+      const play = paving.play as NonNullable<Planning["play"]>;
+      const settings = paving.settings as NonNullable<Planning["settings"]>;
       const { d1: _d1, ...withoutD1 } = paving.sizes;
       const { d2: _d2, ...withoutD2 } = paving.sizes;
       const tiles = (over: object) => ({
@@ -3862,7 +3859,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "tiles by no choice",
           paved(tiles({ by: "d1" })),
@@ -3882,7 +3879,7 @@ describe("the position compiler refuses an ill-formed move", () => {
                   { name: "Dodecahedron", code: "x" },
                 ],
               },
-            } as PlanningJson["settings"],
+            } as Planning["settings"],
           }),
           "space tiles: Dodecahedron is no solid whose faces tile",
         ],
@@ -3920,14 +3917,14 @@ describe("the position compiler refuses an ill-formed move", () => {
       const planned = loadDescriptionFile(
         tumblingYaml,
         "tumbling.description.yaml",
-      ) as PlanningJson;
+      ) as Planning;
       // The hint plans the roll, and is refused before its play is.
       const { hint: _planned, ...tumbling } = planned;
-      const tumbled = (over: (d: PlanningJson) => object): PlanningJson =>
-        ({ ...tumbling, ...over(tumbling) }) as PlanningJson;
-      const plannedWith = (over: (d: PlanningJson) => object): PlanningJson =>
-        ({ ...planned, ...over(planned) }) as PlanningJson;
-      const deal = tumbling.deal as NonNullable<PlanningJson["deal"]>;
+      const tumbled = (over: (d: Planning) => object): Planning =>
+        ({ ...tumbling, ...over(tumbling) }) as Planning;
+      const plannedWith = (over: (d: Planning) => object): Planning =>
+        ({ ...planned, ...over(planned) }) as Planning;
+      const deal = tumbling.deal as NonNullable<Planning["deal"]>;
       const sprinkle = deal.sprinkle as NonNullable<typeof deal.sprinkle>;
 
       it("compiles its rolls, its faces' count and its ID's index and capitals", () => {
@@ -3950,11 +3947,11 @@ describe("the position compiler refuses an ill-formed move", () => {
       /** The description with `draw` in place of its own. */
       const drawing =
         (...draw: object[]) =>
-        (d: PlanningJson) => ({ play: { ...d.play, draw } });
+        (d: Planning) => ({ play: { ...d.play, draw } });
       const tiling = { tiling: "blue", sort: "square" };
       const solid = { solid: "at", faces: "paint" };
 
-      it.each<[string, (d: PlanningJson) => object, string]>([
+      it.each<[string, (d: Planning) => object, string]>([
         [
           "tables no deal makes",
           () => ({ deal: { sprinkle } }),
@@ -4048,11 +4045,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         const seating = loadDescriptionFile(
           seatingYaml,
           "seating.description.yaml",
-        ) as PlanningJson;
+        ) as Planning;
         const json = {
           ...seating,
           play: { ...seating.play, draw: [{ ...tiling, tiling: "taken" }] },
-        } as PlanningJson;
+        } as Planning;
         expect(() => compile(json)).toThrow(
           "play draw: a tiling is a tiled board's, and cells are not tiles",
         );
@@ -4064,7 +4061,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "a planner of a roll no aim makes",
           plannedWith(({ play }) => ({
@@ -4098,9 +4095,9 @@ describe("the position compiler refuses an ill-formed move", () => {
       const pouring = loadDescriptionFile(
         pouringYaml,
         "pouring.description.yaml",
-      ) as PlanningJson;
-      const poured = (over: (d: PlanningJson) => object): PlanningJson =>
-        ({ ...pouring, ...over(pouring) }) as PlanningJson;
+      ) as Planning;
+      const poured = (over: (d: Planning) => object): Planning =>
+        ({ ...pouring, ...over(pouring) }) as Planning;
       const planner = pouring.hint?.planner as object;
       const gesture = pouring.play?.gestures["pour"] as object;
 
@@ -4115,7 +4112,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
-      it.each<[string, (d: PlanningJson) => object, string]>([
+      it.each<[string, (d: Planning) => object, string]>([
         [
           "a look from a cell that reads a layer",
           (d) => ({
@@ -4182,7 +4179,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       const fall = loadDescriptionFile(
         fallingYaml,
         "falling.description.yaml",
-      ) as PlanningJson;
+      ) as Planning;
 
       it("compiles the layer and the others it zeroes", () => {
         expect(compile(fall)).toContain(
@@ -4207,7 +4204,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           "shaped, dealt as cards or as a graph, one of them",
         ],
       ])("refuses %s", (_, json, message) => {
-        expect(() => compile(json as PlanningJson)).toThrow(message);
+        expect(() => compile(json as Planning)).toThrow(message);
       });
     });
 
@@ -4215,8 +4212,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       const fall = loadDescriptionFile(
         fallingYaml,
         "falling.description.yaml",
-      ) as PlanningJson;
-      const hint = fall.hint as NonNullable<PlanningJson["hint"]>;
+      ) as Planning;
+      const hint = fall.hint as NonNullable<Planning["hint"]>;
       const planner = hint.planner as object;
       const say = hint.say;
 
@@ -4228,7 +4225,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain('readonly springs: "none" | "stuck" | "last";');
       });
 
-      it.each<[string, (d: PlanningJson) => object, string]>([
+      it.each<[string, (d: Planning) => object, string]>([
         [
           "a measure that is no definition of one cell",
           (d) => ({ hint: { ...d.hint, planner: { ...planner, fewest: "joined" } } }),
@@ -4252,9 +4249,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           "nothing is no word of springs",
         ],
       ])("refuses %s", (_, over, message) => {
-        expect(() => compile({ ...fall, ...over(fall) } as PlanningJson)).toThrow(
-          message,
-        );
+        expect(() => compile({ ...fall, ...over(fall) } as Planning)).toThrow(message);
       });
     });
 
@@ -4285,7 +4280,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         over: object = {},
         settings: object = {},
         toDeal: object = {},
-      ): PlanningJson =>
+      ): Planning =>
         ({
           ...game(
             { for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] },
@@ -4305,7 +4300,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           settings: { round, walls, turns, ...settings },
           deal: { ...deal, ...toDeal },
           ...over,
-        }) as PlanningJson;
+        }) as Planning;
 
       it("is grown by the deal, with no finished board read off the finish", () => {
         const code = compile(wired());
@@ -4320,7 +4315,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
 
       describe("whose planner slides its lines,", () => {
-        const sliding = (distance: unknown, over: object = {}): PlanningJson =>
+        const sliding = (distance: unknown, over: object = {}): Planning =>
           wired({
             moves: {
               flip: {
@@ -4401,7 +4396,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             flip: { for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] },
           },
         };
-        it.each<[string, PlanningJson, string]>([
+        it.each<[string, Planning, string]>([
           [
             "another layer",
             drawn([{ ...drawing, network: "other" }]),
@@ -4449,7 +4444,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         });
       });
 
-      it.each<[string, PlanningJson, string]>([
+      it.each<[string, Planning, string]>([
         [
           "light by what is no view",
           wired({ views: [] }),
@@ -4557,7 +4552,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           draw: [{ pair: "shade", first: 1, glyphs: { 0: ".", 1: "#" } }],
           noMistakes: "None can be.",
         };
-        const played = (over: object = {}, id: object[] = []): PlanningJson =>
+        const played = (over: object = {}, id: object[] = []): Planning =>
           wired({
             position: { value: wire, shade: { domain: "range(0, 1)" } },
             deal: undefined,
@@ -4615,7 +4610,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
-    it.each<[string, PlanningJson["settings"], string]>([
+    it.each<[string, Planning["settings"], string]>([
       [
         "nothing reads",
         way({ gives: undefined }),
@@ -4633,7 +4628,7 @@ describe("the position compiler refuses an ill-formed move", () => {
               { name: "Down", code: "v" },
             ],
           },
-        } as PlanningJson["settings"],
+        } as Planning["settings"],
         "one field of rulesets",
       ],
     ])("a setting %s", (_, settings, message) => {
@@ -4642,7 +4637,7 @@ describe("the position compiler refuses an ill-formed move", () => {
   });
 
   it("registers a born one as the engine's planning game", () => {
-    const born: PlanningJson = {
+    const born: Planning = {
       ...game({ for: "c in cells", set: [{ for: "d = c", value: "1" }] }),
       catalog: {
         name: "Toy",
@@ -4658,7 +4653,10 @@ describe("the position compiler refuses an ill-formed move", () => {
         hintMarks: { ring: "the square to press." },
       },
     };
-    const files = bornFiles("src/games/toy/toy.description.yaml", born);
+    const files = bornFiles(
+      "src/games/toy/toy.description.yaml",
+      treesOf<PlanningJson>(born),
+    );
     const module = files.get("src/generated/games/toy/toy.game.ts");
     expect(module).toContain(
       'import { positionGame } from "../../../engine/position/game.ts";',
@@ -4712,16 +4710,16 @@ describe("a planner of points put anywhere,", () => {
   const webbing = loadDescriptionFile(
     webbingYaml,
     "webbing.description.yaml",
-  ) as PlanningJson;
-  const hint = webbing.hint as NonNullable<PlanningJson["hint"]>;
+  ) as Planning;
+  const hint = webbing.hint as NonNullable<Planning["hint"]>;
   const [first, ...rest] = hint.say;
-  const said = (over: object): PlanningJson => ({
+  const said = (over: object): Planning => ({
     ...webbing,
     hint: { ...hint, say: [{ ...first, ...over }, ...rest] },
   });
   const change = first.terms?.["change"] as object;
 
-  it.each<[string, PlanningJson, string]>([
+  it.each<[string, Planning, string]>([
     [
       "a spot that is no fact of the planner",
       said({ ring: { point: "{point}", spot: "{point}" } }),

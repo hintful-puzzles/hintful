@@ -7,7 +7,6 @@
 import { compileExpr } from "../compile-expr.ts";
 import { CompileError, type Env, Out } from "../compile-sorts.ts";
 import type { DescriptionJson } from "../description.ts";
-import { parse } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 export function readSizesOf(json: DescriptionJson, env: Env): string[] {
@@ -19,9 +18,9 @@ export function readSizesOf(json: DescriptionJson, env: Env): string[] {
   const out = new Out(1);
   const genv = answerEnv(env, { yes: false }, scratch);
   const fields = stated.map(([name, of]) => {
-    const got = compileExpr(parse(of), new Map(), genv, out);
+    const got = compileExpr(of, new Map(), genv, out);
     if (got.sort.k !== "int" && got.sort.k !== "num")
-      throw new CompileError(`sizes ${name}: ${of} is not a number`);
+      throw new CompileError(`sizes ${name}: its formula is not a number`);
     return `${name}: ${got.code}`;
   });
   const body = [

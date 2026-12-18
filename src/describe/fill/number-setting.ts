@@ -3,6 +3,7 @@
 
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type { SettingJson } from "../description.ts";
+import { isName, nameOf, states } from "../expr.ts";
 import { tierIndex } from "./emit.ts";
 import type { Letters } from "./letters.ts";
 import { fieldOf, letterOf } from "./setting-fields.ts";
@@ -120,7 +121,14 @@ function checkSize(
   const size = s.gives === "size";
   const width = size && id === "w";
   const { grid } = json.space;
-  if (width && !(grid?.w === "w" && (grid.h === "1" || json.sizes[grid.h]?.max === 1)))
+  if (
+    width &&
+    !(
+      isName(grid?.w ?? null, "w") &&
+      (states(grid?.h ?? null, "1") ||
+        json.sizes[nameOf(grid?.h ?? null) ?? ""]?.max === 1)
+    )
+  )
     throw new CompileError("settings w: the width, of a board of one row");
   const { times } = s;
   if (times !== undefined) {

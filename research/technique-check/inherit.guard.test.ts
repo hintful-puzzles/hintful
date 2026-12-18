@@ -9,15 +9,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
 import { expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import {
   type DescriptionFile,
   type DescriptionJson,
   isFormal,
   isLibrary,
   loadDescription,
-  parseTechnique,
+  techniqueOf,
   withEveryVariation,
 } from "../../src/describe/description.ts";
+import { parseBinders } from "../../src/describe/expr.ts";
 import { loadDescriptionFile } from "../../src/describe/load.ts";
 import { say as print } from "../progress.ts";
 import {
@@ -58,14 +60,19 @@ it("a technique sound in its own game and not in the candidate's comes out unsou
   const lib = latin();
   const once = lib.techniques.find(([id]) => id === "hiddenSingle")?.[1];
   if (once === undefined) throw new Error("no hidden single");
-  const stated = {
-    ...once,
-    for: once.for.replace(
-      "where d in cand(c))",
-      "where d in cand(c) and not known(c))",
-    ),
-  };
-  expect(stated.for).not.toBe(once.for);
+  const written = (
+    parseYaml(
+      readFileSync(`${ROOT}src/engine/solve/latin.description.yaml`, "utf8"),
+    ) as {
+      techniques: { hiddenSingle: { for: string } };
+    }
+  ).techniques.hiddenSingle.for;
+  const planted = written.replace(
+    "where d in cand(c))",
+    "where d in cand(c) and not known(c))",
+  );
+  expect(planted).not.toBe(written);
+  const stated = { ...once, for: parseBinders(planted) };
   const own = inCandidateWords(game("towers"), lib, "once", stated, libraries);
   if (typeof own === "string") throw new Error(own);
   expect((await checkInherited(own, libraries, quiet)).kind).toBe("sound");
@@ -166,7 +173,7 @@ it.skipIf(process.env["CANDIDATE"] === undefined)(
           for (const m of v.model) say(`    ${m}`);
         if (v.kind === "sound" && typeof json !== "string") {
           const d = loadDescription(json, libraries);
-          const t = parseTechnique(source.name, id, stated);
+          const t = techniqueOf(id, stated);
           for (const n of readsOf(t, d.defs)) read.add(n);
         }
         table.push(`| ${source.name} | ${id} | ${word(v)} |`);

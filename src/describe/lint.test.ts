@@ -6,14 +6,16 @@
 import { describe, expect, it } from "vitest";
 import type { LibraryJson, StatedSays } from "./description.ts";
 import { lintDescription } from "./lint.ts";
+import { treesOf, type Written } from "./load.ts";
 
 /** A library of one technique that says `says`, read from `forClause`. */
-const library = (says: StatedSays, forClause = "c in cells"): LibraryJson => ({
-  library: "t",
-  techniques: { x: { for: forClause, conclude: "strike(c, 1)", says } },
-});
+const library = (says: Written<StatedSays>, forClause = "c in cells"): LibraryJson =>
+  treesOf<LibraryJson>({
+    library: "t",
+    techniques: { x: { for: forClause, conclude: "strike(c, 1)", says } },
+  });
 
-const messages = (says: StatedSays, forClause?: string): string[] =>
+const messages = (says: Written<StatedSays>, forClause?: string): string[] =>
   lintDescription(library(says, forClause)).map(
     (f) => `${f.error ? "E" : "W"} ${f.message}`,
   );

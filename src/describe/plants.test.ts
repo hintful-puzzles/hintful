@@ -11,10 +11,9 @@ import {
   isFormal,
   isLibrary,
   isPlanning,
-  parseBinders,
   withEveryVariation,
 } from "./description.ts";
-import { parse } from "./expr.ts";
+import { parse, parseBinders } from "./expr.ts";
 import { loadDescriptionFile } from "./load.ts";
 import { type Plants, parsePlants, plantsPath } from "./plants.ts";
 

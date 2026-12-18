@@ -15,7 +15,7 @@ import { CompileError, type Env } from "../compile-sorts.ts";
 import { clauseOf } from "../compile-stated.ts";
 import { concludes } from "../compile-technique.ts";
 import { type Description, type DescriptionJson, noteMarkOf } from "../description.ts";
-import { parse } from "../expr.ts";
+import type { parse } from "../expr.ts";
 
 /** The kinds whose moves the walk of notes makes itself: a placement's strikes
  * from its peers, and the singles. Their techniques need no words. */
@@ -161,7 +161,7 @@ function distinctPartsOf(json: DescriptionJson, env: Env): string[] {
     t.args[0].k === "name" &&
     t.args[0].name === c;
   for (const src of [...(json.shape ?? []), ...Object.values(json.rules ?? {})]) {
-    const e = parse(src);
+    const e = src;
     if (
       e.k === "agg" &&
       e.fn === "distinct" &&

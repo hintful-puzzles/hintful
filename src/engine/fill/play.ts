@@ -306,7 +306,7 @@ export interface FillPlay {
    * formula, of the rows of words that kind scores (`row-words.ts`). */
   readonly dictionary?: {
     readonly of: string;
-    readonly fits?: string;
+    readonly fits?: true;
   };
   /** On an answer on the edges of a king's space whose values are a line
    * and a cross, a board of hubs (`hubs/draw.ts`, `hubs/input.ts`): each

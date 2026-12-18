@@ -528,6 +528,63 @@ class Parser {
   }
 }
 
+/** Whether `e` is the tree `src` states. */
+export const states = (e: Expr | null, src: string): boolean =>
+  e != null && JSON.stringify(e) === JSON.stringify(parse(src));
+
+/** Whether `e` is the bare name `name`. */
+export const isName = (e: Expr | null, name: string): boolean =>
+  e?.k === "name" && e.name === name;
+
+/** The name `e` is, or `null` where it is no bare name. */
+export const nameOf = (e: Expr | null): string | null =>
+  e?.k === "name" ? e.name : null;
+
+/** The kinds of a tree's nodes. */
+const KINDS: Readonly<Record<Expr["k"], true>> = {
+  num: true,
+  name: true,
+  call: true,
+  set: true,
+  size: true,
+  not: true,
+  neg: true,
+  bin: true,
+  with: true,
+  quant: true,
+  agg: true,
+};
+
+/** Whether `x` is a parsed formula, where it may also be a map of them by
+ * tier, sort or term: told by its shape, since a map may name an entry `k`. */
+export function isTree(x: unknown): x is Expr {
+  if (typeof x !== "object" || x === null) return false;
+  const node = x as Record<string, unknown>;
+  const { k } = node;
+  if (typeof k !== "string" || !Object.hasOwn(KINDS, k)) return false;
+  if (k === "num") return typeof node["v"] === "number";
+  if (k === "name") return typeof node["name"] === "string";
+  return Object.values(node).some((v) => typeof v === "object" && v !== null);
+}
+
+/** Whether two trees state the same. */
+export const equalTrees = (a: Expr, b: Expr): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** The tree `src` states, each name of `parts` replaced by its tree. */
+export function filled(src: string, parts: Readonly<Record<string, Expr>>): Expr {
+  return JSON.parse(JSON.stringify(parse(src)), (_, v) =>
+    v?.k === "name" && Object.hasOwn(parts, v.name) ? parts[v.name] : v,
+  ) as Expr;
+}
+
+/** Binders written alone, as after `forall`. */
+export function parseBinders(src: string): Binder[] {
+  const e = parse(`exists ${src}: true`);
+  if (e.k !== "quant") throw new SyntaxError(`not binders: ${src}`);
+  return e.binders;
+}
+
 /** The two terms of a `common(…)`. */
 export function commonTerms(e: Extract<Expr, { k: "agg" }>): readonly [Expr, Expr] {
   if (e.term?.k !== "set" || e.term.elems.length !== 2)

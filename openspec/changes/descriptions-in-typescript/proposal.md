@@ -20,8 +20,8 @@ the editor.
 The review's other figures, measured 2026-12-15 (they came from
 `descriptions-are-debuggable`, which this change absorbs):
 
-- 23,424 lines of `*.description.yaml` compile to 243,036 lines under
-  `src/generated/`, with no comment naming the YAML line a block came from.
+- 38,374 lines in 170 `*.description.yaml` files compile to 243,045 lines
+  under `src/generated/` (re-measured 2026-12-18), with no comment naming the YAML line a block came from.
 - A schema error keeps only the deepest error, as a JSON pointer. A formula
   error gives an offset within its string. The compiler's errors give no
   position.

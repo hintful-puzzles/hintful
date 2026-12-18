@@ -21,6 +21,7 @@ import {
   type StatedTechnique,
   withEveryVariation,
 } from "./description.ts";
+import type { Expr } from "./expr.ts";
 
 /** The board orders a technique is checked at, from the least up to the
  * first where each of its planted defects comes out unsound. */
@@ -114,7 +115,7 @@ export function libraryFingerprint(lib: LibraryJson, id: string): string {
 
 /** A dead-end claim's fingerprint: the claim, and every part of the rules a
  * search of the positions reads, under the cap it searched to. */
-export function deadEndFingerprint(d: PlanningJson, src: string): string {
+export function deadEndFingerprint(d: PlanningJson, src: Expr): string {
   return fingerprint(
     canonical({
       claim: src,

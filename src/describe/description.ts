@@ -6,7 +6,7 @@
  */
 
 import type * as Schema from "../generated/describe/description.schema.ts";
-import { type Binder, type Expr, parse } from "./expr.ts";
+import { type Binder, type Expr, isTree, parse, states } from "./expr.ts";
 
 /** A game's file as `description.schema.json` states it, before `load.ts`
  * reads it: every description type below is named from it. */
@@ -198,19 +198,21 @@ export type DivideJson = Schema.Divide;
 
 export type DivisionJson = Schema.Division;
 
+const TRUE: Expr = { k: "name", name: "true" };
+
 /** What clue kind `kind` means: its `means`, or nothing to check where its
  * rows are scored by place, which the engine does (`probed.places`). */
 function meaningOf(
   game: string,
   kind: string,
   c: NonNullable<DescriptionJson["clues"]>[string],
-): string {
+): Expr {
   const scored = c.probed?.places !== undefined;
   if ((c.means === undefined) !== scored)
     throw new SyntaxError(
       `${game} clue ${kind}: \`means\`, or rows scored by \`places\`, and not both`,
     );
-  return c.means ?? "true";
+  return c.means ?? TRUE;
 }
 
 /** The kinds dealt one a part (`deal.oneKind`), or `null`. */
@@ -472,12 +474,12 @@ export function piecesStarts(deal?: PlanningDealJson): readonly PiecesStartJson[
  * added finish, claim or assignment marked with the variation it needs. */
 export interface PlanningApplied {
   json: PlanningJson;
-  finish: { src: string; on: string | null }[];
-  deadEnds: { id: string; src: string; on: string | null }[];
+  finish: { src: Expr; on: string | null }[];
+  deadEnds: { id: string; src: Expr; on: string | null }[];
   moves: {
     name: string;
-    for: string;
-    when: string | null;
+    for: Binder[];
+    when: Expr | null;
     set: { assign: AssignJson; on: string | null }[];
   }[];
 }
@@ -570,7 +572,7 @@ export type MarkSort = "edge" | "angle" | "cell";
  * technique reads, or the candidates. */
 export function edgeMarkOf(
   json: DescriptionJson,
-): { name: string; of: string; sort: MarkSort } | null {
+): { name: string; of: Expr; sort: MarkSort } | null {
   const read = Object.entries(json.marks ?? {}).filter(
     ([, m]) =>
       (m.sort === "edge" || m.sort === "angle" || m.sort === "cell") &&
@@ -587,13 +589,13 @@ export function edgeMarkOf(
     throw new Error(`${name}: a mark on the angles is a tiling's`);
   if (m.sort === json.answer.value.sort)
     throw new Error(`${name}: a mark that narrows the answer sits off its elements`);
-  return { name, of: m.of as string, sort: m.sort as MarkSort };
+  return { name, of: m.of as Expr, sort: m.sort as MarkSort };
 }
 
 /** Whether a mark is the answer's own candidates: on its elements, its term
  * the value. */
-function candidates(json: DescriptionJson, m: { sort: string; of?: string }): boolean {
-  return m.sort === json.answer.value.sort && m.of?.replaceAll(" ", "") === "value(at)";
+function candidates(json: DescriptionJson, m: { sort: string; of?: Expr }): boolean {
+  return m.sort === json.answer.value.sort && states(m.of ?? null, "value(at)");
 }
 
 /**
@@ -633,7 +635,7 @@ export function relationMarkOf(json: DescriptionJson): string | null {
  */
 export function cellMarkOf(
   json: DescriptionJson,
-): { name: string; kind: string; means: string } | null {
+): { name: string; kind: string; means: Expr } | null {
   const read = Object.entries(json.marks ?? {}).filter(
     ([, m]) => m.sort === "cell" && m.means !== undefined,
   );
@@ -644,7 +646,7 @@ export function cellMarkOf(
   const kind = /^one of clues\((\w+)\)$/.exec(m.notation)?.[1];
   if (kind === undefined)
     throw new Error(`${name}: a mark on the cells names one of clues(kind)`);
-  return { name, kind, means: m.means as string };
+  return { name, kind, means: m.means as Expr };
 }
 
 /**
@@ -668,10 +670,12 @@ export function noteMarkOf(json: DescriptionJson): string | null {
   const { domain } = json.answer.value;
   // A domain that a cell narrows (Undead's, at its mirrors) is a set of the
   // values it draws from.
-  const drawn = /^\{\w+ in (.+?) where /.exec(domain)?.[1];
-  if (m.notation !== `set of ${domain}` && m.notation !== `set of ${drawn}`)
+  const [first] = domain.k === "agg" && domain.fn === "set" ? domain.binders : [];
+  const drawn = first?.where ? first.of : null;
+  const set = parse(m.notation.slice("set of ".length));
+  if (![domain, drawn].some((e) => JSON.stringify(e) === JSON.stringify(set)))
     throw new Error(
-      `${name}: candidate notes are a set of the answer's domain, ${domain}, or of the values it draws from`,
+      `${name}: candidate notes are a set of the answer's domain, or of the values it draws from`,
     );
   return name;
 }
@@ -839,16 +843,10 @@ export interface Step {
   words: Wording[];
 }
 
-export function parseBinders(src: string): Binder[] {
-  const e = parse(`exists ${src}: true`);
-  if (e.k !== "quant") throw new SyntaxError(`not binders: ${src}`);
-  return e.binders;
-}
-
 /** A description's `define` block, each definition by its name. */
-export function parseDefinitions(
+export function definitionsOf(
   game: string,
-  define: Readonly<Record<string, string>>,
+  define: Readonly<Record<string, Expr>>,
 ): Map<string, Definition> {
   const defs = new Map<string, Definition>();
   for (const [head, body] of Object.entries(define)) {
@@ -858,13 +856,7 @@ export function parseDefinitions(
       .split(",")
       .map((p) => p.trim())
       .filter(Boolean);
-    let parsed: Expr;
-    try {
-      parsed = parse(body);
-    } catch (e) {
-      throw new SyntaxError(`${game} define ${head}: ${(e as Error).message}`);
-    }
-    defs.set(m[1], { params, body: parsed });
+    defs.set(m[1], { params, body });
   }
   return defs;
 }
@@ -884,33 +876,19 @@ export const UNPLACED: Pick<Technique, Placed> = {
   name: null,
 };
 
-/** A library's or a description's technique, parsed. */
-export function parseTechnique(
-  where: string,
+/** A library's or a description's technique, as the compiler reads it. */
+export function techniqueOf(
   id: string,
   stated: StatedTechnique,
 ): Omit<Technique, Placed> {
-  const at = (part: string, src: string): Expr => {
-    try {
-      return parse(src);
-    } catch (e) {
-      throw new SyntaxError(`${where} ${id} ${part}: ${(e as Error).message}`);
-    }
-  };
-  let binders: Binder[];
-  try {
-    binders = parseBinders(stated.for);
-  } catch (e) {
-    throw new SyntaxError(`${where} ${id} for: ${(e as Error).message}`);
-  }
   return {
     id,
     on: stated.on ?? null,
     kind: stated.fromKind ?? null,
-    binders,
-    premise: stated.premise === undefined ? null : at("premise", stated.premise),
-    conclude: at("conclude", stated.conclude),
-    says: stated.says === undefined ? null : parseSays(stated.says, at),
+    binders: stated.for,
+    premise: stated.premise ?? null,
+    conclude: stated.conclude,
+    says: stated.says === undefined ? null : saysOf(stated.says),
   };
 }
 
@@ -946,7 +924,6 @@ function clausesOf(part: StatedClauses): StatedClauses | null {
 function wordingsOf(
   part: Worded,
   label: string,
-  at: (part: string, src: string) => Expr,
   base: StatedClauses | null = null,
   baseLong: Wording["long"] = null,
 ): Wording[] {
@@ -960,7 +937,7 @@ function wordingsOf(
       );
     const here = `${label} wording ${i}`;
     return {
-      when: w.when === undefined ? null : at(`${here} when`, w.when),
+      when: w.when ?? null,
       clauses: { ...own, ...clausesOf(w) },
       long: w.long === undefined ? partLong : { at: here, why: w.long },
       label: here,
@@ -972,16 +949,14 @@ function wordingsOf(
   return words;
 }
 
-/** A stated term, its formula read by `read`. */
+/** A stated term. */
 function saidTerm(
   name: string,
   src: NonNullable<StatedSays["terms"]>[string],
-  read: (src: string) => Expr,
 ): SaidTerm {
-  if (typeof src === "string")
-    return { name, expr: read(src), supplied: null, broke: null };
+  if (isTree(src)) return { name, expr: src, supplied: null, broke: null };
   if ("spells" in src)
-    return { name, expr: read(src.spells), supplied: null, broke: null, spells: true };
+    return { name, expr: src.spells, supplied: null, broke: null, spells: true };
   if ("broke" in src)
     return {
       name,
@@ -992,79 +967,69 @@ function saidTerm(
   return { name, expr: null, supplied: src.supplied, broke: null };
 }
 
-/** The stated marks, each role's formulas read at `label`. */
-function saidMarks(
-  marks: StatedSays["marks"],
-  label: string,
-  at: (part: string, src: string) => Expr,
-): SaidMark[] {
+/** The stated marks of each role. */
+function saidMarks(marks: StatedSays["marks"]): SaidMark[] {
   const roles = Object.entries({ ...marks }) as [
     SaidRole,
-    string | Record<string, string>,
+    Expr | { supplied: string } | Record<string, Expr>,
   ][];
   return roles.flatMap(([role, src]): SaidMark[] =>
-    typeof src === "string"
-      ? [{ role, sort: null, expr: at(`${label} ${role}`, src) }]
+    isTree(src)
+      ? [{ role, sort: null, expr: src as Expr }]
       : "supplied" in src
         ? [{ role, sort: null, expr: null }]
-        : Object.entries(src).map(([sort, s]) => ({
-            role,
-            sort,
-            expr: at(`${label} ${role} ${sort}`, s),
-          })),
+        : Object.entries(src).map(([sort, expr]) => ({ role, sort, expr })),
   );
 }
 
-function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr): Says {
+/** One arm of what `stated` says, `own` what the arm adds to it. */
+function variantOf(
+  stated: StatedSays,
+  name: string | null,
+  when: Expr | null,
+  own: Pick<StatedSays, "terms" | "marks"> & Worded,
+): Says["variants"][number] {
+  const { terms, marks } = own;
+  const label = `says${name === null ? "" : ` ${name}`}`;
+  return {
+    name,
+    when,
+    terms: Object.entries({ ...stated.terms, ...terms }).map(([n, src]) =>
+      saidTerm(n, src),
+    ),
+    marks: saidMarks({ ...stated.marks, ...marks }),
+    words:
+      name === null
+        ? wordingsOf(stated, label)
+        : wordingsOf(
+            own,
+            label,
+            clausesOf(stated),
+            stated.long === undefined ? null : { at: "says", why: stated.long },
+          ),
+  };
+}
+
+/** What `stated` says of the fact a firing establishes. */
+function saidFact({ fact }: StatedSays): Says["fact"] {
+  if (fact === undefined) return null;
+  return {
+    terms: Object.entries(fact.terms ?? {}).map(([name, expr]) => ({ name, expr })),
+    marks: (Object.entries(fact.marks ?? {}) as [SaidRole, Expr][]).map(
+      ([role, expr]): SaidMark => ({ role, sort: null, expr }),
+    ),
+    words: wordingsOf(fact, "says fact"),
+  };
+}
+
+function saysOf(stated: StatedSays): Says {
   if (stated.arms !== undefined && stated.wordings !== undefined)
     throw new SyntaxError("says: wordings go on its arms where it has arms");
-  const variant = (
-    name: string | null,
-    when: Expr | null,
-    own: Pick<StatedSays, "terms" | "marks"> & Worded,
-  ): Says["variants"][number] => {
-    const { terms, marks } = own;
-    const label = `says${name === null ? "" : ` ${name}`}`;
-    return {
-      name,
-      when,
-      terms: Object.entries({ ...stated.terms, ...terms }).map(([n, src]) =>
-        saidTerm(n, src, (s) => at(`${label} ${n}`, s)),
-      ),
-      marks: saidMarks({ ...stated.marks, ...marks }, label, at),
-      words:
-        name === null
-          ? wordingsOf(stated, label, at)
-          : wordingsOf(
-              own,
-              label,
-              at,
-              clausesOf(stated),
-              stated.long === undefined ? null : { at: "says", why: stated.long },
-            ),
-    };
-  };
   const witness = stated.witness === true;
   const reads = stated.reads === true;
   const legs = stated.shown === "legs";
   const each = legs || stated.shown === "each";
-  const fact =
-    stated.fact === undefined
-      ? null
-      : {
-          terms: Object.entries(stated.fact.terms ?? {}).map(([n, src]) => ({
-            name: n,
-            expr: at(`says fact ${n}`, src),
-          })),
-          marks: (Object.entries(stated.fact.marks ?? {}) as [SaidRole, string][]).map(
-            ([role, src]): SaidMark => ({
-              role,
-              sort: null,
-              expr: at(`says fact ${role}`, src),
-            }),
-          ),
-          words: wordingsOf(stated.fact, "says fact", at),
-        };
+  const fact = saidFact(stated);
   const byValue = stated.shown === "value";
   const whole = stated.shown === "whole";
   if (stated.arms === undefined)
@@ -1076,7 +1041,7 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
       witness,
       reads,
       fact,
-      variants: [variant(null, null, {})],
+      variants: [variantOf(stated, null, null, {})],
     };
   return {
     each,
@@ -1087,7 +1052,7 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
     reads,
     fact,
     variants: Object.entries(stated.arms).map(([name, arm]) =>
-      variant(name, at(`says ${name} when`, arm.when), arm),
+      variantOf(stated, name, arm.when, arm),
     ),
   };
 }
@@ -1097,7 +1062,6 @@ function clueKindOf(
   game: string,
   kind: string,
   c: NonNullable<DescriptionJson["clues"]>[string],
-  at: (where: string, src: string) => Expr,
 ) {
   const fields = Object.entries(c.fields ?? {});
   if (
@@ -1116,7 +1080,7 @@ function clueKindOf(
     per: c.per !== undefined,
     perOf: Array.isArray(c.per) ? [...c.per].sort((a, b) => a - b) : null,
     list: c.list === true,
-    value: c.value === undefined ? null : at(`clue ${kind} value`, c.value),
+    value: c.value ?? null,
     fields: new Map(
       fields.map(([name, f]) => {
         if (f.list === true && f.at !== undefined)
@@ -1133,12 +1097,12 @@ function clueKindOf(
           {
             at: f.at ?? null,
             list: f.list === true,
-            value: at(`clue ${kind} ${name}`, f.value),
+            value: f.value,
           },
         ];
       }),
     ),
-    means: at(`clue ${kind}`, meaningOf(game, kind, c)),
+    means: meaningOf(game, kind, c),
     complete: c.complete === true,
   };
 }
@@ -1155,9 +1119,9 @@ function placedTechnique(
     const found = libraries.find((l) => l.library === lib)?.techniques[name];
     if (found === undefined)
       throw new SyntaxError(`${json.game}: no technique ${t.use}`);
-    parsed = parseTechnique(json.game, t.use, found);
+    parsed = techniqueOf(t.use, found);
   } else {
-    parsed = parseTechnique(json.game, t.id, t);
+    parsed = techniqueOf(t.id, t);
   }
   const tiers = json.tiers ?? [];
   const [scale, onScale] = tiers.includes(t.tier)
@@ -1197,37 +1161,30 @@ export function loadDescription(
   json: DescriptionJson,
   libraries: readonly LibraryJson[] = [],
 ): Description {
-  const at = (where: string, src: string): Expr => {
-    try {
-      return parse(src);
-    } catch (e) {
-      throw new SyntaxError(`${json.game} ${where}: ${(e as Error).message}`);
-    }
-  };
-  const defs = parseDefinitions(json.game, json.define ?? {});
+  const defs = definitionsOf(json.game, json.define ?? {});
   const breaks: Description["breaks"] = new Map();
   for (const [head, b] of Object.entries(json.breaks ?? {})) {
     // The loader puts its definition in `define`, where every reader of the
     // file finds it (`load.ts`).
-    const [[name, def]] = parseDefinitions(json.game, { [head]: b.when });
+    const [[name, def]] = definitionsOf(json.game, { [head]: b.when });
     if (!defs.has(name)) defs.set(name, def);
     breaks.set(name, {
       params: def.params,
       terms: Object.entries(b.terms ?? {}).map(([n, src]) => ({
         name: n,
-        expr: at(`break ${name} ${n}`, src),
+        expr: src,
       })),
     });
   }
   const rules: Description["rules"] = [];
-  (json.shape ?? []).forEach((s, i) => {
-    rules.push({ name: `shape ${i}`, expr: at(`shape ${i}`, s) });
+  (json.shape ?? []).forEach((expr, i) => {
+    rules.push({ name: `shape ${i}`, expr });
   });
-  for (const [name, s] of Object.entries(json.rules ?? {}))
-    rules.push({ name, expr: at(`rule ${name}`, s) });
+  for (const [name, expr] of Object.entries(json.rules ?? {}))
+    rules.push({ name, expr });
   const clueKinds: Description["clueKinds"] = new Map();
   for (const [kind, c] of Object.entries(json.clues ?? {}))
-    clueKinds.set(kind, clueKindOf(json.game, kind, c, at));
+    clueKinds.set(kind, clueKindOf(json.game, kind, c));
   const tiers = json.tiers ?? [];
   const techniques = (json.techniques ?? []).map((t) =>
     placedTechnique(json, libraries, t),
@@ -1239,19 +1196,12 @@ export function loadDescription(
     rules,
     clueKinds,
     answerSort: json.answer.value.sort,
-    domain: at("answer domain", json.answer.value.domain),
+    domain: json.answer.value.domain,
     wide: json.answer.value.wide === true,
-    to:
-      json.answer.value.to === undefined ? null : at("answer to", json.answer.value.to),
-    repeat:
-      json.answer.value.repeat === undefined
-        ? null
-        : {
-            value: at("answer repeat value", json.answer.value.repeat.value),
-            times: at("answer repeat times", json.answer.value.repeat.times),
-          },
+    to: json.answer.value.to ?? null,
+    repeat: json.answer.value.repeat ?? null,
     techniques,
-    steps: stepsOf(json.steps ?? {}, at),
+    steps: stepsOf(json.steps ?? {}),
     tiers,
     rulesOut: rulesOutOf(json, techniques),
   };
@@ -1280,10 +1230,7 @@ function rulesOutOf(
 }
 
 /** A game's kinds of planner step, parsed. */
-export function stepsOf(
-  steps: Record<string, StatedStep>,
-  at: (part: string, src: string) => Expr,
-): Step[] {
+export function stepsOf(steps: Record<string, StatedStep>): Step[] {
   return Object.entries(steps).map(([id, s]): Step => {
     const label = `step ${id}`;
     return {
@@ -1293,7 +1240,7 @@ export function stepsOf(
       marks: (Object.entries(s.marks ?? {}) as [StepMarkRole, string[]][]).flatMap(
         ([role, sorts]) => sorts.map((sort) => ({ role, sort })),
       ),
-      words: wordingsOf(s, label, at),
+      words: wordingsOf(s, label),
     };
   });
 }

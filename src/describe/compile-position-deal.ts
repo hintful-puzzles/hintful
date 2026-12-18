@@ -9,7 +9,7 @@
  */
 
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
-import { bareOf, body, bound, ofGrid, param, parsed } from "./compile-position-code.ts";
+import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
   densityOf,
@@ -39,10 +39,10 @@ import {
   OPEN_DOMAIN,
   type PiecesStartJson,
   type PlanningApplied,
-  parseBinders,
   piecesStarts,
   type RelationSourceJson,
 } from "./description.ts";
+import { type Expr, isName, isTree, parse, parseBinders, states } from "./expr.ts";
 import type { SettingOut } from "./fill/settings.ts";
 
 const CELL: Sort = { k: "elem", e: "cell" };
@@ -55,7 +55,7 @@ function sourcesOf(
   settings: readonly SettingOut[],
 ): { by: string | null; sources: RelationSourceJson[] } {
   if (how === undefined) throw new CompileError(`deal relations ${name}: no source`);
-  if (typeof how === "string" || !("by" in how)) return { by: null, sources: [how] };
+  if (!("by" in how)) return { by: null, sources: [how] };
   const { by, from } = how;
   const s = settings.find((x) => x.id === by);
   if (s?.kind !== "choice" || s.gives !== "ruleset")
@@ -135,7 +135,7 @@ export function networkBlock({ json }: PlanningApplied, env: Env): string[] {
     "/** The board's wires, as the engine deals, finds and draws them. */",
     "export const network = {",
     `  ...${JSON.stringify(networkOf(json))},`,
-    `  source: ${ofGrid(json.game, bareOf(env), "network source", source, "cell")},`,
+    `  source: ${ofGrid(bareOf(env), "network source", source, "cell")},`,
     `  lit: (p: Position, sp: GridSpace, cl: Dealt): readonly number[] => views(sp, cl, []).${lit}(p),`,
     "};",
     "",
@@ -151,7 +151,7 @@ export function waveSourceBlock({ json }: PlanningApplied, env: Env): string[] {
   if (from === undefined) return [];
   return [
     "/** The cell a board of colors' win flash spreads from. */",
-    `export const waveSource = ${ofGrid(json.game, bareOf(env), "play draw from", from, "cell")};`,
+    `export const waveSource = ${ofGrid(bareOf(env), "play draw from", from, "cell")};`,
     "",
   ];
 }
@@ -159,8 +159,7 @@ export function waveSourceBlock({ json }: PlanningApplied, env: Env): string[] {
 /** The shuffle's `only`: for each move it names, whether a shuffle may make
  * it. */
 function onlyLines(
-  game: string,
-  only: Readonly<Record<string, string>>,
+  only: Readonly<Record<string, Expr>>,
   moves: readonly MoveBinders[],
   env: Env,
 ): string[] {
@@ -175,7 +174,7 @@ function onlyLines(
       [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
     );
     const held = body(unplayed, 3, (out) => {
-      const v = compileExpr(parsed(game, at, src), scope, unplayed, out);
+      const v = compileExpr(src, scope, unplayed, out);
       expect(v, "bool", at);
       out.emit(`return ${v.code};`);
     });
@@ -242,7 +241,7 @@ function shuffleBlock(
       throw new CompileError(`deal network: ${barriers} is no decimal from 0 to 1`);
     return `{ ...network, barriers: ${JSON.stringify(barriers)} }`;
   };
-  const lines = onlyLines(json.game, only, moves, env);
+  const lines = onlyLines(only, moves, env);
   const text = lines.join("\n");
   return [
     ...(arrange === undefined ? [] : arrangeBlock(applied, arrange, env, "arranged")),
@@ -257,7 +256,7 @@ function shuffleBlock(
     "    return true;",
     "  },",
     `  unshuffled: ${arrange === undefined ? "null" : "arranged"},`,
-    `  unset: ${unset === undefined ? "null" : ofGrid(json.game, { ...bare, sizes: env.sizes }, `${where} unset`, unset, "num")},`,
+    `  unset: ${unset === undefined ? "null" : ofGrid({ ...bare, sizes: env.sizes }, `${where} unset`, unset, "num")},`,
     `  tree: ${grown()},`,
     "};",
     "",
@@ -283,7 +282,7 @@ function arrangeBlock(
   const lines = body(env, 2, (out) => {
     out.emit("const out: number[] = [];");
     bindingLoops(parseBinders("c in cells"), new Map(), env, out, (scope) => {
-      const holds = compileExpr(parsed(json.game, where, swap), scope, env, out);
+      const holds = compileExpr(swap, scope, env, out);
       expect(holds, "bool", where);
       out.emit(`if (${holds.code}) out.push(${(scope.get("c") as Val).code});`);
     });
@@ -321,7 +320,7 @@ function checkSprinkleLayers(
   for (const other of Object.keys(json.position))
     if (other !== layer && other !== once.layer && !faces.includes(other))
       throw new CompileError(`${where}: ${other}, which nothing makes`);
-  if (json.position[once.layer].once?.trim() !== "1")
+  if (!states(json.position[once.layer].once ?? null, "1"))
     throw new CompileError(`${where}: ${once.layer} is not 1 once`);
 }
 
@@ -352,8 +351,8 @@ function sprinkleBlock(
       `${where}: spread over ${spread}, and no words for its room`,
     );
   const sized: Env = { ...bareOf(env), sizes: env.sizes };
-  const num = (at: string, src: string, out: Out): string => {
-    const v = compileExpr(parsed(json.game, at, src), new Map(), sized, out);
+  const num = (at: string, src: Expr, out: Out): string => {
+    const v = compileExpr(src, new Map(), sized, out);
     expect(v, "num", at);
     return v.code;
   };
@@ -369,9 +368,9 @@ function sprinkleBlock(
       : body(sized, 3, (out) => {
           out.emit(`return ${num(`${where} fill count`, fill.count, out)};`);
         });
-  const { faces: faceCount } = json.space;
+  const faceCount = json.space.faces === undefined ? null : parse(json.space.faces);
   const faceLines = body(sized, 2, (out) => {
-    const n = faceCount === undefined ? "0" : num(`${where} faces`, faceCount, out);
+    const n = faceCount === null ? "0" : num(`${where} faces`, faceCount, out);
     out.emit(
       `return { ${faces.map((name) => `${name}: new Int32Array(${n})`).join(", ")} };`,
     );
@@ -425,7 +424,7 @@ function piecesStart(
   applied: PlanningApplied,
   json: PiecesStartJson,
   settings: readonly SettingOut[],
-  cells: (where: string, src: string) => string,
+  cells: (where: string, src: Expr) => string,
   rulesetValue: (name: string) => number,
 ): string {
   const how = journeysMove(applied);
@@ -452,7 +451,7 @@ function piecesStart(
   const made = Object.entries(layers).map(
     ([name, src]) => `${name}: ${cells(`${where} ${name}`, src)}`,
   );
-  const set = (name: string, src: string) =>
+  const set = (name: string, src: Expr) =>
     `  ${name}: ${cells(`${where} ${name}`, src)},`;
   const own = (): string[] => {
     if ("carve" in json) return [set("singles", json.carve.singles)];
@@ -488,7 +487,7 @@ function piecesBlock(
   applied: PlanningApplied,
   deal: DealJson,
   settings: readonly SettingOut[],
-  cells: (where: string, src: string) => string,
+  cells: (where: string, src: Expr) => string,
 ): string[] {
   const { starts } = deal;
   if (starts === undefined)
@@ -626,7 +625,7 @@ function cardsBlock(
     .map(([name, l]) => {
       if (!blank.includes(name))
         throw new CompileError(`${where}: ${name}, which the id does not leave blank`);
-      return { layer: name, open: l.domain.trim() === OPEN_DOMAIN };
+      return { layer: name, open: isName(l.domain, OPEN_DOMAIN) };
     });
   const [least, most] = [free.least, free.most].map((e) =>
     e.k === "num" ? e.v : null,
@@ -662,7 +661,7 @@ function cardsBlock(
     );
   return [
     "/** The start the engine deals: cards from decks onto the list. */",
-    `export const start = ${JSON.stringify({ cards: layer, open: json.position[layer].domain.trim() === OPEN_DOMAIN, decks: out, zero, aim: aimOf(applied) })} as const;`,
+    `export const start = ${JSON.stringify({ cards: layer, open: isName(json.position[layer].domain, OPEN_DOMAIN), decks: out, zero, aim: aimOf(applied) })} as const;`,
     "",
   ];
 }
@@ -771,7 +770,7 @@ function shapesBlock(
   json: NonNullable<DealJson["shapes"]>,
   moves: readonly MoveBinders[],
   settings: readonly SettingOut[],
-  cells: (where: string, src: string) => string,
+  cells: (where: string, src: Expr) => string,
 ): string[] {
   const where = "deal shapes";
   const { by, layer, piece, hole, off, from } = json;
@@ -919,22 +918,22 @@ export function positionDealBlock(
   turning: Turning | null,
   env: Env,
 ): string[] {
-  const { game, deal } = applied.json;
+  const { deal } = applied.json;
   const made = deal?.relations ?? {};
   if (!statesStart(deal) || deal === undefined) return [];
   checkAllMade(applied.json, deal);
 
   const bare = bareOf(env);
   /** `src`, a set of cells, as a function's lines. */
-  const setLines = (where: string, src: string, scope: Scope): string[] =>
+  const setLines = (where: string, src: Expr, scope: Scope): string[] =>
     body(bare, 3, (out) => {
-      const v = compileExpr(parsed(game, where, src), scope, bare, out);
+      const v = compileExpr(src, scope, bare, out);
       if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== "cell")
         throw new CompileError(`${where}: a set of cells, and this is ${show(v.sort)}`);
       out.emit(`return ${v.code};`);
     });
   /** `src` as a function of cell `over` to a set of cells. */
-  const cells = (where: string, src: string, over: string): string => {
+  const cells = (where: string, src: Expr, over: string): string => {
     const lines = setLines(
       where,
       src,
@@ -943,7 +942,7 @@ export function positionDealBlock(
     return `(${param(`v_${over}`, lines.join("\n"))}: number) => {\n${lines.join("\n")}\n    }`;
   };
   /** `src` as a function of the grid to a set of cells. */
-  const cellsOfGrid = (where: string, src: string): string => {
+  const cellsOfGrid = (where: string, src: Expr): string => {
     const text = setLines(where, src, new Map()).join("\n");
     return `(${param("sp", text)}: GridSpace): readonly number[] => {\n${text}\n    }`;
   };
@@ -970,13 +969,8 @@ export function positionDealBlock(
       const { by, sources } = sourcesOf(name, how, settings);
       const where = `deal relations ${name}`;
       const each = sources.map((s) => {
-        if (typeof s === "string") return `{ each: ${cells(where, s, "c")} }`;
-        const add = compileExpr(
-          parsed(game, `${where} add`, s.add),
-          new Map(),
-          bare,
-          out,
-        );
+        if (isTree(s)) return `{ each: ${cells(where, s, "c")} }`;
+        const add = compileExpr(s.add, new Map(), bare, out);
         expect(add, "num", `${where} add`);
         return `{
       grow: ${cells(`${where} grow`, s.grow, "c")},

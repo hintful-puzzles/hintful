@@ -3,6 +3,7 @@
 
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type { DescriptionJson, SettingJson } from "../description.ts";
+import { type Expr, isName } from "../expr.ts";
 import type { Letters } from "./letters.ts";
 import type { SettingOut } from "./settings.ts";
 
@@ -41,11 +42,11 @@ export function spanOut(
   s: Extract<SettingJson, { kind: "span" }>,
   letters: Letters,
 ): SettingOut {
-  const offset = (side: string): number => {
-    const m = new RegExp(`^${id}(?: \\+ (\\d+))?$`).exec(side);
-    if (m === null)
-      throw new CompileError(`settings ${id}: the grid's sides are ${id} and a number`);
-    return Number(m[1] ?? 0);
+  const offset = (side: Expr): number => {
+    if (isName(side, id)) return 0;
+    if (side.k === "bin" && side.op === "+" && isName(side.a, id) && side.b.k === "num")
+      return side.b.v;
+    throw new CompileError(`settings ${id}: the grid's sides are ${id} and a number`);
   };
   const { grid } = json.space;
   if (grid === undefined) throw new CompileError(`settings ${id}: no grid`);

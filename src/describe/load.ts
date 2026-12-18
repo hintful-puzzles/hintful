@@ -7,13 +7,166 @@
 import Ajv2020, { type ErrorObject } from "ajv/dist/2020.js";
 import { parse } from "yaml";
 import schema from "./description.schema.json" with { type: "json" };
-import { type DescriptionFile, isFormal, type VariationJson } from "./description.ts";
-import { children, type Expr, parse as parseFormula } from "./expr.ts";
+import {
+  type DescriptionFile,
+  type DescriptionJson,
+  isFormal,
+  type VariationJson,
+} from "./description.ts";
+import {
+  type Binder,
+  children,
+  type Expr,
+  isTree,
+  parseBinders,
+  parse as parseFormula,
+} from "./expr.ts";
 import { expandKind, KindError } from "./kinds.ts";
 
 export class DescriptionError extends Error {}
 
-const validate = new Ajv2020({ allErrors: true }).compile(schema);
+const PARSERS = { formula: parseFormula, binders: parseBinders };
+
+const ajv = new Ajv2020({ allErrors: true });
+// What `schema-types.ts` and `treesOf` read, and no rule of their own.
+ajv.addKeyword("tsType");
+ajv.addKeyword("parsed");
+const validate = ajv.compile(schema);
+
+// A branch compiled alone lacks the `type` its parent states, which strict
+// mode would warn of at each.
+const branchAjv = new Ajv2020({ strict: false });
+branchAjv.addKeyword("tsType");
+branchAjv.addKeyword("parsed");
+branchAjv.addSchema(schema);
+
+/** A node of the schema, as far as the walk to its `parsed` strings reads it. */
+interface Node {
+  $ref?: string;
+  parsed?: keyof typeof PARSERS;
+  oneOf?: Node[];
+  anyOf?: Node[];
+  allOf?: Node[];
+  if?: Node;
+  then?: Node;
+  else?: Node;
+  properties?: Record<string, Node>;
+  patternProperties?: Record<string, Node>;
+  additionalProperties?: Node | boolean;
+  items?: Node | boolean;
+  prefixItems?: Node[];
+}
+
+/** The schema's node at the JSON pointer `ref`. */
+function nodeAt(ref: string): Node {
+  let node: unknown = schema;
+  for (const step of ref.slice(2).split("/"))
+    node = (node as Record<string, unknown>)[step];
+  return node as Node;
+}
+
+/** `data` as its file states it, for a branch to be tried against: each tree
+ * a string again, and nothing a kind planted. */
+const asStated = (data: unknown): unknown =>
+  data === undefined
+    ? data
+    : JSON.parse(
+        JSON.stringify(data, (key, v: unknown) =>
+          isTree(v) || isBinders(v) ? "x" : unplanted(key, v),
+        ),
+      );
+
+const isBinders = (v: unknown): boolean =>
+  Array.isArray(v) && v.length > 0 && v.every((b) => isTree((b as Binder | null)?.of));
+
+/** Whether the node at `ref` admits `data`. */
+function admits(ref: string, data: unknown): boolean {
+  const branch = branchAjv.getSchema(`${schema.$id}${ref}`);
+  if (branch === undefined) throw new Error(`no schema at ${ref}`);
+  return branch(data) === true;
+}
+
+/** A node of the schema, and where in it. */
+type At = readonly [node: Node, ref: string];
+
+/** The nodes `node` hands the same data on to. Of a choice's branches only
+ * those that admit it, since one field may be a formula in one branch and a
+ * name in another; where none admits it, all are. */
+function branchesOf(node: Node, ref: string, data: unknown): At[] {
+  const to = (at: string): At => [nodeAt(at), at];
+  const out: At[] = node.$ref === undefined ? [] : [to(node.$ref)];
+  for (const choice of ["oneOf", "anyOf"] as const) {
+    const refs = node[choice]?.map((_, i) => `${ref}/${choice}/${i}`);
+    if (refs === undefined) continue;
+    const stated = asStated(data);
+    const admitted = refs.filter((r) => admits(r, stated));
+    out.push(...(admitted.length > 0 ? admitted : refs).map(to));
+  }
+  out.push(...(node.allOf ?? []).map((_, i) => to(`${ref}/allOf/${i}`)));
+  if (node.if !== undefined) {
+    const side = admits(`${ref}/if`, asStated(data)) ? "then" : "else";
+    if (node[side] !== undefined) out.push(to(`${ref}/${side}`));
+  }
+  return out;
+}
+
+/** The nodes of an array's elements, by index. */
+function elementsOf(node: Node, ref: string, data: unknown[]): [number, At][] {
+  return data.flatMap((_, i): [number, At][] => {
+    const first = node.prefixItems?.[i];
+    if (first !== undefined) return [[i, [first, `${ref}/prefixItems/${i}`]]];
+    return typeof node.items === "object" ? [[i, [node.items, `${ref}/items`]]] : [];
+  });
+}
+
+/** The nodes of the property `k` of an object `node` states. */
+function propertyOf(node: Node, ref: string, k: string): At[] {
+  const out: At[] = [];
+  const own = node.properties;
+  if (own !== undefined && Object.hasOwn(own, k))
+    out.push([own[k], `${ref}/properties/${k}`]);
+  for (const [pattern, next] of Object.entries(node.patternProperties ?? {}))
+    if (new RegExp(pattern, "u").test(k)) {
+      const step = pattern.replaceAll("~", "~0").replaceAll("/", "~1");
+      out.push([next, `${ref}/patternProperties/${encodeURIComponent(step)}`]);
+    }
+  if (out.length === 0 && typeof node.additionalProperties === "object")
+    out.push([node.additionalProperties, `${ref}/additionalProperties`]);
+  return out;
+}
+
+function parsed(as: keyof typeof PARSERS, src: string, at: string): unknown {
+  try {
+    return PARSERS[as](src);
+  } catch (e) {
+    throw new DescriptionError(`${at}: ${(e as Error).message}`);
+  }
+}
+
+/** Parses, in place, each string under `holder[key]` that the node at `ref`
+ * marks `parsed`, `at` naming it. */
+function parseUnder(
+  [node, ref]: At,
+  holder: Record<string | number, unknown>,
+  key: string | number,
+  at: string,
+): void {
+  const data = holder[key];
+  if (isTree(data)) return;
+  if (node.parsed !== undefined && typeof data === "string") {
+    holder[key] = parsed(node.parsed, data, at);
+    return;
+  }
+  for (const next of branchesOf(node, ref, data)) parseUnder(next, holder, key, at);
+  if (typeof data !== "object" || data === null) return;
+  const inside = data as Record<string | number, unknown>;
+  const children = Array.isArray(data)
+    ? elementsOf(node, ref, data)
+    : Object.keys(data).flatMap((k) =>
+        propertyOf(node, ref, k).map((next): [string, At] => [k, next]),
+      );
+  for (const [k, next] of children) parseUnder(next, inside, k, `${at}/${k}`);
+}
 
 /** The fault a writer can act on: an error inside a branch of a `oneOf` or
  * an `if` says which field is wrong, where the branch's own error says only
@@ -25,6 +178,24 @@ function deepest(errors: readonly ErrorObject[]): ErrorObject {
       .filter((e) => !branch.has(e.keyword))
       .sort((a, b) => b.instancePath.length - a.instancePath.length)[0] ?? errors[0]
   );
+}
+
+/** `T` with each tree also writable as the string that states it, as a
+ * description's file has it and a test builds one. */
+export type Written<T> = T extends Expr
+  ? T | string
+  : T extends Binder[]
+    ? T | string
+    : T extends object
+      ? { [K in keyof T]: Written<T[K]> }
+      : T;
+
+/** A copy of `data` with each string the schema marks `parsed` as the tree it
+ * states, `path` naming it in an error. */
+export function treesOf<T>(data: Written<T>, path = "description"): T {
+  const root = { data: structuredClone(data) as unknown };
+  parseUnder([schema as unknown as Node, "#"], root, "data", `${path}: `);
+  return root.data as T;
 }
 
 /**
@@ -43,17 +214,17 @@ export function loadDescriptionFile(text: string, path: string): DescriptionFile
   valid(data, path);
   // A placement's words are whole only once laid over its kind's, so the
   // expanded file is checked again.
-  const placed = withKinds(withGivens(data as DescriptionFile, path), path);
+  const placed = withKinds(withGivens(data as Written<DescriptionFile>, path), path);
   if (placed !== data) valid(JSON.parse(JSON.stringify(placed), unplanted), path);
-  return withPhrases(withBreaks(placed, path), path);
+  return withPhrases(withBreaks(treesOf<DescriptionFile>(placed, path), path), path);
 }
 
 /** A technique as `withBreaks` reads and rewrites it. */
 interface Saying {
   id?: string;
   as?: string;
-  for?: string;
-  premise?: string;
+  for?: Binder[];
+  premise?: Expr;
   says?: Record<string, unknown> & { terms?: Record<string, unknown> };
 }
 
@@ -98,20 +269,14 @@ function withBreaks(data: DescriptionFile, path: string): DescriptionFile {
   const { breaks } = data;
   if (breaks === undefined || Object.keys(breaks).length === 0) return data;
   const nameOf = (head: string): string => head.replace(/\(.*$/, "");
-  const define: Record<string, string> = { ...data.define };
+  const define: Record<string, Expr> = { ...data.define };
   const defined = new Set(Object.keys(define).map(nameOf));
   for (const [head, b] of Object.entries(breaks)) {
     if (defined.has(nameOf(head)))
       throw new DescriptionError(`${path}: break ${nameOf(head)} is also a definition`);
     define[head] = b.when;
   }
-  const bodies = new Map<string, Expr>();
-  for (const [head, body] of Object.entries(define))
-    try {
-      bodies.set(nameOf(head), parseFormula(body));
-    } catch {
-      // The compiler reports a formula that does not parse, by its place.
-    }
+  const bodies = new Map(Object.entries(define).map(([h, b]) => [nameOf(h), b]));
   const names = Object.keys(breaks).map(nameOf);
   const look = new Map(Object.entries(breaks).map(([h, b]) => [nameOf(h), b.look]));
   const termsOf = new Map(
@@ -130,8 +295,11 @@ function withBreaks(data: DescriptionFile, path: string): DescriptionFile {
     if (t.says === undefined || !JSON.stringify(t.says).includes("{broke}")) return t;
     const id = t.id ?? t.as ?? "?";
     const read = new Set<string>();
-    for (const src of [t.for === undefined ? null : `exists ${t.for}: true`, t.premise])
-      if (src !== null && src !== undefined) reached(parseFormula(src), read);
+    for (const b of t.for ?? []) {
+      reached(b.of, read);
+      if (b.where !== null) reached(b.where, read);
+    }
+    if (t.premise !== undefined) reached(t.premise, read);
     const said = names.filter((n) => read.has(n));
     if (said.length === 0)
       throw new DescriptionError(
@@ -192,12 +360,15 @@ function valid(data: unknown, path: string): void {
 
 /** `data` with each technique placed as a kind of rule (`kinds.ts`) replaced
  * by the technique it stands for, a variation's added ones included. */
-function withKinds(data: DescriptionFile, path: string): DescriptionFile {
+function withKinds(
+  data: Written<DescriptionFile>,
+  path: string,
+): Written<DescriptionFile> {
   if (!("techniques" in data) || !Array.isArray(data.techniques)) return data;
   const words = "kindWords" in data ? data.kindWords : undefined;
   const expanded = (ts: readonly object[]): object[] =>
     ts.map((t) => ("kind" in t ? expandKind(t as never, path, words) : t));
-  const variations: Record<string, VariationJson> | null =
+  const variations: Record<string, Written<VariationJson>> | null =
     "variations" in data ? (data.variations ?? null) : null;
   try {
     return {
@@ -215,7 +386,7 @@ function withKinds(data: DescriptionFile, path: string): DescriptionFile {
               ]),
             ),
           }),
-    } as unknown as DescriptionFile;
+    } as unknown as Written<DescriptionFile>;
   } catch (e) {
     if (e instanceof KindError) throw new DescriptionError(e.message);
     throw e;
@@ -233,30 +404,35 @@ const GIVEN = "given";
  * hide takes givens first, and the kind `play.dealt` deals holding it. A
  * description that states either itself keeps its own.
  */
-function withGivens(data: DescriptionFile, path: string): DescriptionFile {
-  if (!isFormal(data) || data.play === undefined) return data;
-  if (!("given" in data) || !data.given?.includes("value")) return data;
-  if (data.answer.value.sort !== "cell")
+function withGivens(
+  data: Written<DescriptionFile>,
+  path: string,
+): Written<DescriptionFile> {
+  if (!isFormal(data as DescriptionFile)) return data;
+  const game = data as Written<DescriptionJson>;
+  if (game.play === undefined) return data;
+  if (!game.given?.includes("value")) return data;
+  if (game.answer.value.sort !== "cell")
     throw new DescriptionError(`${path}: given: the answer's value is not at a cell`);
-  const clues = data.clues ?? {};
+  const clues = game.clues ?? {};
   // The domain names its cell `c`, and a clue its place `at`: Seismic's
   // number is at most its area's size.
-  const { domain } = data.answer.value;
+  const domain = game.answer.value.domain as string;
   if (/\bat\b/.test(domain))
     throw new DescriptionError(`${path}: given: the answer's domain reads an at`);
-  if ("c" in (data.sizes ?? {}))
+  if ("c" in (game.sizes ?? {}))
     throw new DescriptionError(
       `${path}: given: a size is named c, which the answer's domain reads as its cell`,
     );
   // A value the deal alone places (Undead's mirrors) is a cell's by its own
   // clue, and never a given: the values are those below it.
-  const dealOnly = Object.keys(data.play.given ?? {}).map(Number);
+  const dealOnly = Object.keys(game.play.given ?? {}).map(Number);
   const value =
     dealOnly.length === 0
       ? domain.replace(/\bc\b/g, "at")
       : `range(1, ${Math.min(...dealOnly) - 1})`;
   return {
-    ...data,
+    ...game,
     clues:
       GIVEN in clues
         ? clues
@@ -268,8 +444,8 @@ function withGivens(data: DescriptionFile, path: string): DescriptionFile {
             },
             ...clues,
           },
-    play: { ...data.play, dealt: data.play.dealt ?? GIVEN },
-  } as DescriptionFile;
+    play: { ...game.play, dealt: game.play.dealt ?? GIVEN },
+  } as Written<DescriptionFile>;
 }
 
 /** The keys whose strings are clauses. */

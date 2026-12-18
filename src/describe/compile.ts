@@ -59,15 +59,15 @@ import {
   loadDescription,
   narrowsAnswer,
   noteMarkOf,
-  parseTechnique,
   relationMarkOf,
   spelledKindsOf,
   stepsOf,
   type Technique,
+  techniqueOf,
   UNPLACED,
   withEveryVariation,
 } from "./description.ts";
-import { type Binder, type Expr, parse } from "./expr.ts";
+import { type Binder, type Expr, isName, parse } from "./expr.ts";
 import { refuseCellOnly } from "./fill/cell-only.ts";
 import { readSizesOf } from "./fill/derived-sizes.ts";
 import { blocksOf, boxesDealtBy } from "./fill/partitions.ts";
@@ -189,7 +189,7 @@ export function compileLibrary(
   };
   const techniques: Technique[] = [];
   const parts = Object.entries(lib.techniques).map(([id, stated]) => {
-    const t: Technique = { ...parseTechnique(lib.library, id, stated), ...UNPLACED };
+    const t: Technique = { ...techniqueOf(id, stated), ...UNPLACED };
     techniques.push(t);
     const out = compileTechnique(t, env);
     if (out.clues)
@@ -198,18 +198,7 @@ export function compileLibrary(
       );
     return out.code;
   });
-  const steps = stepsBlock(
-    stepsOf(lib.steps ?? {}, (part, src) => {
-      try {
-        return parse(src);
-      } catch (e) {
-        throw new SyntaxError(`${lib.library} ${part}: ${(e as Error).message}`);
-      }
-    }),
-    techniques,
-    null,
-    stepVoice,
-  )
+  const steps = stepsBlock(stepsOf(lib.steps ?? {}), techniques, null, stepVoice)
     .join("\n")
     .trimEnd();
   const stated = [statedTable(techniques).join("\n").trimEnd(), steps]
@@ -357,7 +346,9 @@ function boxesOf(
     throw new CompileError(`${unitParts.join(", ")}: one partition among the units`);
   const boxes = unitParts[0] ?? null;
   const regions = new Set(
-    parts.filter((name) => name !== boxes && space.regions?.[name] === "dealt"),
+    parts.filter(
+      (name) => name !== boxes && isName(space.regions?.[name] ?? null, "dealt"),
+    ),
   );
   for (const kind of clueKinds.keys())
     if (regions.has(kind))
@@ -372,14 +363,18 @@ function boxesOf(
  * count its repeating units. */
 function unmeasured(
   names: readonly string[],
-  measured: { readonly w: string; readonly h: string } | null,
+  measured: { readonly w: Expr; readonly h: Expr } | null,
   tiling: boolean,
 ): Set<string> {
   return new Set(
     names.filter((n) => {
       if (measured === null) return !(tiling && (n === "w" || n === "h"));
       return (
-        n !== "order" && n !== "w" && n !== "h" && n !== measured.w && n !== measured.h
+        n !== "order" &&
+        n !== "w" &&
+        n !== "h" &&
+        !isName(measured.w, n) &&
+        !isName(measured.h, n)
       );
     }),
   );
@@ -407,7 +402,7 @@ function gameEnv(
     spelled: spelledKindsOf(json),
     regions,
     boxes,
-    boxesDealt: boxes !== null && space.regions?.[boxes] === "dealt",
+    boxesDealt: boxes !== null && isName(space.regions?.[boxes] ?? null, "dealt"),
     diagonals: space.diagonals === true,
     sizes: {
       names: unmeasured(Object.keys(d.json.sizes), grid ?? space.parts ?? null, tiling),
@@ -1003,10 +998,10 @@ function answerCheck(json: DescriptionJson, d: Description, env: Env): string[] 
     out.emit(`const _times = ${times.code};`);
   }
   const rules = ruleList(json);
-  for (const { src, on } of rules) {
+  for (const { src, name, on } of rules) {
     if (on !== null) out.open(`if (variations.includes(${JSON.stringify(on)})) {`);
-    const v = compileExpr(measured(parse(src)), scope, cenv, out);
-    expect(v, "bool", `rule ${src}`);
+    const v = compileExpr(measured(src), scope, cenv, out);
+    expect(v, "bool", `rule ${name}`);
     out.emit(`if (!(${v.code})) return false;`);
     if (on !== null) out.close();
   }
@@ -1034,7 +1029,7 @@ function answerCheck(json: DescriptionJson, d: Description, env: Env): string[] 
  * variation's own rules, each after the description's. */
 function ruleList(
   json: DescriptionJson,
-): { src: string; name: string; on: string | null }[] {
+): { src: Expr; name: string; on: string | null }[] {
   return [
     ...(json.shape ?? []).map((src, i) => ({ src, name: `shape.${i}`, on: null })),
     ...Object.entries(json.rules ?? {}).map(([name, src]) => ({ src, name, on: null })),
@@ -1052,7 +1047,7 @@ function ruleList(
 /** The statements the rules imply, said so a breach shows on a board still
  * being filled: the violation check's alone. The answer check and the
  * soundness checker would gain nothing from them but their cost. */
-function impliedList(json: DescriptionJson): { src: string; name: string; on: null }[] {
+function impliedList(json: DescriptionJson): { src: Expr; name: string; on: null }[] {
   return Object.entries(json.implied ?? {}).map(([name, src]) => ({
     src,
     name,
@@ -1121,11 +1116,11 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
     .flatMap((m) => waitsCheck(m.kind, m.means, m.sorts, { ...env, answer: null }));
   const parsed = statements.map((r) => ({
     name: r.name,
-    expr: parse(r.src),
+    expr: r.src,
     on: r.on,
     labels:
       json.breaches?.[r.name]?.map((l) => ({
-        at: parse(l.at),
+        at: l.at,
         place: l.place,
         says: labelText(l.says),
       })) ?? null,
@@ -1148,7 +1143,7 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
 function markRead(json: DescriptionJson, env: Env): MarkRead | null {
   const m = edgeMarkOf(json);
   if (m === null || (m.sort !== "cell" && m.sort !== "edge")) return null;
-  const of = parse(m.of);
+  const of = m.of;
   const calls: Expr[] = [];
   const visit = (x: unknown): void => {
     if (Array.isArray(x)) for (const y of x) visit(y);
@@ -1178,9 +1173,9 @@ function markRead(json: DescriptionJson, env: Env): MarkRead | null {
  * description measures its grid in a term of other sizes (Solo's `c * r`),
  * that term is the grid's width or height.
  */
-function measuredBy(grid: { w: string; h: string }): (e: Expr) => Expr {
-  const w = JSON.stringify(parse(grid.w));
-  const h = JSON.stringify(parse(grid.h));
+function measuredBy(grid: { w: Expr; h: Expr }): (e: Expr) => Expr {
+  const w = JSON.stringify(grid.w);
+  const h = JSON.stringify(grid.h);
   const go = (e: Expr): Expr => {
     // A grid one cell high is measured in no term: a 1 is a 1.
     if (e.k === "num") return e;
@@ -1498,7 +1493,7 @@ function dealtBlock(
     // A partition a ruleset deals in place of a formula's (Solo's
     // jigsaw blocks) is dealt only on a board of that ruleset.
     ...dealtParts.map((r) =>
-      r === boxes && json.space.regions?.[r] !== "dealt"
+      r === boxes && !isName(json.space.regions?.[r] ?? null, "dealt")
         ? `  ${r}?: Partition;`
         : r === squares
           ? `  ${r}: Squares;`

@@ -1,12 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { compileGame, compileLibrary } from "./compile.ts";
+import {
+  compileGame as compileParsedGame,
+  compileLibrary as compileParsedLibrary,
+} from "./compile.ts";
 import { CompileError, maskHas } from "./compile-sorts.ts";
-import { isFormal, isLibrary, parseTechnique } from "./description.ts";
+import {
+  type DescriptionJson,
+  isFormal,
+  isLibrary,
+  type LibraryJson,
+  techniqueOf,
+} from "./description.ts";
+import { filled, parse, parseBinders } from "./expr.ts";
 import { lintDescription } from "./lint.ts";
-import { loadDescriptionFile } from "./load.ts";
+import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
 import soundnessJson from "./soundness.json" with { type: "json" };
 import { unchecked } from "./soundness.ts";
 import { compiledPath, compileSource, compiles } from "./sources.ts";
+
+/** The compilers, taking a formula as a string or a tree, as a case writes it. */
+const compileLibrary = (
+  json: Written<LibraryJson>,
+  ...rest: Parameters<typeof compileParsedLibrary> extends [unknown, ...infer R]
+    ? R
+    : never
+) => compileParsedLibrary(treesOf<LibraryJson>(json), ...rest);
+const compileGame = (
+  json: Written<DescriptionJson>,
+  ...rest: Parameters<typeof compileParsedGame> extends [unknown, ...infer R]
+    ? R
+    : never
+) => compileParsedGame(treesOf<DescriptionJson>(json), ...rest);
 
 const soundness: Record<string, string> = soundnessJson;
 
@@ -167,7 +191,9 @@ describe("a function's fresh names are its own", () => {
         t === first
           ? {
               ...first,
-              conclude: `count(c in cells where not known(c)) >= 0 and ${first.conclude}`,
+              conclude: filled("count(c in cells where not known(c)) >= 0 and REST", {
+                REST: first.conclude,
+              }),
             }
           : t,
       ),
@@ -187,7 +213,9 @@ describe("a wide domain's numbers are never a mask", () => {
   const withNextTo = (forClause: string, conclude: string): string => {
     if (ascent === undefined || !isFormal(ascent)) throw new Error(`${source} moved`);
     const techniques = (ascent.techniques ?? []).map((t) =>
-      "id" in t && t.id === "nextTo" ? { ...t, for: forClause, conclude } : t,
+      "id" in t && t.id === "nextTo"
+        ? { ...t, for: parseBinders(forClause), conclude: parse(conclude) }
+        : t,
     );
     const all = new Map(sources);
     all.set(source, { ...ascent, techniques });
@@ -774,11 +802,11 @@ describe("a stated clause names only what its technique states", () => {
   });
 
   it("a wording takes the parts it leaves out from the clauses beside it", () => {
-    const { says } = parseTechnique("t", "x", {
-      for: "c in cells",
-      conclude: "strike(c, 1)",
+    const { says } = techniqueOf("x", {
+      for: parseBinders("c in cells"),
+      conclude: parse("strike(c, 1)"),
       says: {
-        wordings: [{ when: "true", look: "one" }, { move: "two" }],
+        wordings: [{ when: parse("true"), look: "one" }, { move: "two" }],
         look: "base look",
         move: "base move",
       },
@@ -988,13 +1016,10 @@ describe("what the fill board reads of a description", () => {
   });
 
   it("refuses candidate notes on a board of buttons, and notes of another domain", () => {
-    type Json = {
-      answer: { value: { domain: string } };
-      marks: Record<string, unknown>;
-    };
+    type Json = { marks: Record<string, unknown> };
     expect(() =>
       compileTents((j: Json) => {
-        j.marks["cand"] = { sort: "cell", notation: `set of ${j.answer.value.domain}` };
+        j.marks["cand"] = { sort: "cell", notation: "set of range(1, 3)" };
         return j;
       }),
     ).toThrow(/candidate notes are a board of numbers'/);
@@ -1696,7 +1721,7 @@ describe("what the fill board reads of a description", () => {
           j.settings.symmetric["noBoard"] = "w + h";
           return j;
         }),
-      ).toThrow(/settings noBoard: w \+ h is not a truth/);
+      ).toThrow(/settings noBoard: not a truth/);
     });
 
     it("refuses spans of a kind that is no one-valued marker", () => {
@@ -1908,9 +1933,7 @@ describe("what the fill board reads of a description", () => {
               j.deal.sample.first["keep"] = "holds(1) > 0";
             }),
           ),
-        ).toThrow(
-          /first keep: holds\(1\) > 0 reads total, which the first cells do not deal/,
-        );
+        ).toThrow(/first keep: reads total, which the first cells do not deal/);
       });
 
       it("refuses a keep by tier that leaves a tier out, or is no truth", () => {
@@ -1929,7 +1952,7 @@ describe("what the fill board reads of a description", () => {
               j.deal.keep = "holds(1)";
             }),
           ),
-        ).toThrow(/deal keep: holds\(1\) is not a truth/);
+        ).toThrow(/deal keep: not a truth/);
       });
 
       it("refuses sightlines whose ends are no clue at a slot", () => {

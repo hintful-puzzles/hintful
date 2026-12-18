@@ -15,7 +15,7 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import type { Description, DescriptionJson } from "../description.ts";
-import { type Expr, parse } from "../expr.ts";
+import { type Expr, isTree } from "../expr.ts";
 import { solvedFor } from "./derive.ts";
 import { answerEnv, param } from "./emit.ts";
 
@@ -23,7 +23,7 @@ import { answerEnv, param } from "./emit.ts";
 interface SightlinesJson {
   readonly through: string;
   readonly ends: string;
-  readonly open: string | Readonly<Record<string, string>>;
+  readonly open: Expr | Readonly<Record<string, Expr>>;
 }
 
 /** The sample's sightlines, or `null` where it gives none. */
@@ -105,16 +105,15 @@ function openOf(
   measured: (e: Expr) => Expr,
 ): string[] {
   const tiers = json.tiers ?? [];
-  const byTier: readonly (readonly [number, string])[] =
-    typeof open === "string"
-      ? [[-1, open]]
-      : Object.entries(open).map(([tier, src]) => {
-          const i = tiers.indexOf(tier);
-          if (i < 0)
-            throw new CompileError(`deal sample sightlines open: no tier ${tier}`);
-          return [i, src] as const;
-        });
-  if (typeof open !== "string" && byTier.length !== tiers.length)
+  const byTier: readonly (readonly [number, Expr])[] = isTree(open)
+    ? [[-1, open]]
+    : Object.entries(open).map(([tier, src]) => {
+        const i = tiers.indexOf(tier);
+        if (i < 0)
+          throw new CompileError(`deal sample sightlines open: no tier ${tier}`);
+        return [i, src] as const;
+      });
+  if (!isTree(open) && byTier.length !== tiers.length)
     throw new CompileError(
       "deal sample sightlines open: a formula a tier, and not every tier has one",
     );
@@ -128,13 +127,13 @@ function openOf(
   for (const [tier, src] of byTier) {
     const out = new Out(tier < 0 ? 1 : 2);
     const e = compileExpr(
-      measured(parse(src)),
+      measured(src),
       new Map<string, Val>([["n", { code: "n", sort: { k: "num" } }]]),
       oenv,
       out,
     );
     if (e.sort.k !== "int" && e.sort.k !== "num")
-      throw new CompileError(`deal sample sightlines open: ${src} is not a number`);
+      throw new CompileError("deal sample sightlines open: not a number");
     const ret = [
       ...out.text(),
       `${tier < 0 ? "  " : "    "}return Math.floor(${e.code});`,
@@ -144,7 +143,7 @@ function openOf(
   const body = [
     ...scratch.map((l) => `  ${l}`),
     ...lines,
-    ...(typeof open === "string" ? [] : ["  return 0;"]),
+    ...(isTree(open) ? [] : ["  return 0;"]),
   ];
   return [
     "",

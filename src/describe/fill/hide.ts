@@ -24,8 +24,7 @@ import type {
   DescriptionJson,
   SizeBoundsJson,
 } from "../description.ts";
-import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
+import { type Expr, isTree, parse } from "../expr.ts";
 import { answerEnv, param, tierIndex } from "./emit.ts";
 import { dealFlag, type SettingOut } from "./settings.ts";
 import { underOf } from "./under.ts";
@@ -346,10 +345,10 @@ function hideFormulaOf(
   for (const { kind, src } of stated) {
     const sorts = env.clues.get(kind) as ClueKind;
     /** A formula's code, ending in its return, `depth` deep. */
-    const returning = (formula: string, depth: number): string[] => {
+    const returning = (formula: Expr, depth: number): string[] => {
       const out = new Out(depth);
       const e = compileExpr(
-        measured(parse(formula)),
+        measured(formula),
         new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
         henv,
         out,
@@ -365,7 +364,7 @@ function hideFormulaOf(
       return [...out.text(), `${"  ".repeat(depth)}return ${returned};`];
     };
     let code: string[];
-    if (typeof src === "string") code = returning(src, 2);
+    if (isTree(src)) code = returning(src, 2);
     else {
       const byTier = Object.entries(src).map(([tier, formula]) => ({
         i: tierIndex(tiers, tier, `deal hide: ${kind}'s ${f.prop}`),
@@ -442,7 +441,7 @@ export function moveOntoOf(
   };
   const out = new Out(1);
   const e = compileExpr(
-    measured(parse(move.onto)),
+    measured(move.onto),
     new Map<string, Val>([
       ["at", { code: "at", sort: (env.clues.get(move.from) as ClueKind).at }],
     ]),

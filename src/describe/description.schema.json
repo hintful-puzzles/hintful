@@ -39,7 +39,16 @@
     "formula": {
       "type": "string",
       "minLength": 1,
+      "tsType": "Expr",
+      "parsed": "formula",
       "description": "A formula."
+    },
+    "binders": {
+      "type": "string",
+      "minLength": 1,
+      "tsType": "Binder[]",
+      "parsed": "binders",
+      "description": "Binders, as after `forall`: `x in S where P, y = t, ...`."
     },
     "byTier": {
       "description": "One formula, or one a tier by its name, each tier named.",
@@ -545,7 +554,7 @@
           "description": "The engine runs it as each value is placed (`place`), or as a fact strikes a value from a cell (`strike`), with its first binder bound to that cell, and not as a rung of the ladder. One run on striking only strikes."
         },
         "for": {
-          "$ref": "#/$defs/formula",
+          "$ref": "#/$defs/binders",
           "description": "The binders, as after `forall`: `x in S where P, y = t, ...`."
         },
         "premise": {
@@ -914,7 +923,7 @@
           "type": "object",
           "description": "Named partitions of the cells: `dealt`, from the board, or a library partition such as `blocks(rw, rh)`.",
           "additionalProperties": {
-            "type": "string"
+            "$ref": "#/$defs/formula"
           }
         },
         "relations": {
@@ -965,7 +974,8 @@
           "description": "A board that is a tiling the deal decides (Loopy's), in place of `grid`: its cells are the dots, `edges` join them (`edges(c)` a dot's, in its turn), and two sorts of element more, `faces` (`cells(f)` and `edges(f)` round a face, `faces(e)` either side of an edge) and `angles`, two edges side by side round a dot (`angles(c)` a dot's in its turn, `angles(f)` a face's, `edges(a)`, `apex(a)` its dot). Rows, columns, neighbors by direction and coordinates are refused on it. `square` where the tiling is always the grid of squares, the dots its squares (Pearl's): the techniques are checked on square tilings alone."
         },
         "cells": {
-          "$ref": "#/$defs/formula",
+          "type": "string",
+          "minLength": 1,
           "description": "A planning game's board that is not a rectangle: this many cells and no geometry, so `x`, `y`, `cell`, the neighbors, rays and lines are refused on it. In place of `grid`. With `play`, a list board: a size, fixed where its least and most are one (Numgame's six places), else given by a number setting; the params write no width or height, a menu's board names its settings alone or leads with the length bare, and its painter lays it out. It is never turned on its side."
         },
         "tiles": {
@@ -992,7 +1002,8 @@
           "description": "With `cells` and `play`, a list board laid out as a tiling (`engine/position/tiling.ts`, Cube's arena): a grid of squares, or a patch of triangles, six-sided, or one large triangle where a side is 0. The tiles are listed in upstream's order, and the tiling gives `cells` its length, held to that size's range. The params write the choice's code, then `wxh` (`c4x4`, a bare `4x4` the default's), and a menu's board is written so. A grid of squares is at least 2 each way and turns on its side; a patch of triangles has a side not 0 and never turns. `w` and `h` are sizes no rule reads."
         },
         "faces": {
-          "$ref": "#/$defs/formula",
+          "type": "string",
+          "minLength": 1,
           "description": "A planning game's second sort of element: a size the board deals, how many faces. `faces` names them, and a layer `over: faces` holds a value a face. With `tiles`, the faces are the solid's and it gives the size their count, which no setting gives and the ID does not write."
         },
         "tables": {
@@ -1344,7 +1355,7 @@
         "minProperties": 1,
         "properties": {
           "for": {
-            "$ref": "#/$defs/formula"
+            "$ref": "#/$defs/binders"
           }
         },
         "additionalProperties": {
@@ -1366,7 +1377,7 @@
       "additionalProperties": false,
       "properties": {
         "for": {
-          "$ref": "#/$defs/formula",
+          "$ref": "#/$defs/binders",
           "description": "Binders, as a technique's: the first binding that holds on the solved board is the one shown."
         },
         "on": {
@@ -1873,7 +1884,7 @@
             "additionalProperties": false,
             "properties": {
               "for": {
-                "$ref": "#/$defs/formula",
+                "$ref": "#/$defs/binders",
                 "description": "Its arguments, as a technique's binders: plain numbers and elements."
               },
               "when": {
@@ -2353,9 +2364,7 @@
                       "empty": {
                         "const": 0
                       },
-                      "from": {
-                        "type": "string"
-                      }
+                      "from": { "$ref": "#/$defs/formula" }
                     }
                   },
                   {
@@ -2676,7 +2685,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "of": {
-                      "type": "string"
+                      "$ref": "#/$defs/formula"
                     },
                     "names": {
                       "type": "string",
@@ -3487,7 +3496,7 @@
               "required": ["part", "others"],
               "properties": {
                 "part": { "type": "string" },
-                "others": { "type": "string" }
+                "others": { "$ref": "#/$defs/formula" }
               }
             },
             "shape": {
@@ -5060,7 +5069,7 @@
                   "description": "The clue kind at a cell it becomes, keeping its value."
                 },
                 "onto": {
-                  "type": "string",
+                  "$ref": "#/$defs/formula",
                   "description": "The set of squares the clue at `at` may be moved onto."
                 },
                 "when": {
@@ -5170,7 +5179,7 @@
             "oneIn": {
               "type": "object",
               "additionalProperties": {
-                "type": "string"
+                "$ref": "#/$defs/formula"
               },
               "description": "By clue kind at cells, a formula of `at` giving the cells it is the one clue of: the deal shows one in each such group, at a random member, valued as its meaning holds with it the only clue of its kind (Sticks' number, one on each line). Its meaning may then read its own kind's clues."
             },
@@ -5210,11 +5219,11 @@
                 "required": ["for"],
                 "properties": {
                   "for": {
-                    "type": "string"
+                    "$ref": "#/$defs/binders"
                   }
                 },
                 "additionalProperties": {
-                  "type": "string"
+                  "$ref": "#/$defs/formula"
                 }
               }
             },
@@ -5797,7 +5806,7 @@
                       "type": "object",
                       "required": ["step"],
                       "additionalProperties": false,
-                      "properties": { "step": { "type": "string" } }
+                      "properties": { "step": { "$ref": "#/$defs/binders" } }
                     }
                   }
                 },
@@ -6283,9 +6292,7 @@
                     "layer": {
                       "type": "string"
                     },
-                    "from": {
-                      "type": "string"
-                    },
+                    "from": { "$ref": "#/$defs/formula" },
                     "depth": {
                       "type": "integer",
                       "minimum": 1
@@ -6549,8 +6556,12 @@
                           "additionalProperties": false,
                           "properties": {
                             "step": { "type": "string" },
-                            "marks": { "type": "object" },
-                            "terms": { "type": "object" }
+                            "marks": {
+                              "$ref": "#/$defs/game/properties/hint/properties/say/items/properties/marks"
+                            },
+                            "terms": {
+                              "$ref": "#/$defs/game/properties/hint/properties/say/items/properties/terms"
+                            }
                           }
                         }
                       ]
@@ -6725,7 +6736,7 @@
                       "regions": {
                         "type": "object",
                         "additionalProperties": {
-                          "type": "string"
+                          "$ref": "#/$defs/formula"
                         }
                       },
                       "units": {

@@ -15,8 +15,7 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
-import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
+import { type Expr, isName } from "../expr.ts";
 import { answerEnv } from "./emit.ts";
 
 /** Cycles by button are a board of numbers', whose press otherwise
@@ -56,7 +55,7 @@ export function checkClick(p: PlayJson): void {
 
 /** A part played whole is a dealt partition's, whose parts the board holds. */
 export function checkWhole(json: DescriptionJson, whole: PlayJson["whole"]): void {
-  if (whole !== undefined && json.space.regions?.[whole.part] !== "dealt")
+  if (whole !== undefined && !isName(json.space.regions?.[whole.part] ?? null, "dealt"))
     throw new CompileError(`play whole: ${whole.part} is no dealt partition`);
 }
 
@@ -66,7 +65,7 @@ export function checkWhole(json: DescriptionJson, whole: PlayJson["whole"]): voi
  * where no part is.
  */
 export function wholeOthersOf(
-  others: string | null,
+  others: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -74,7 +73,7 @@ export function wholeOthersOf(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(others)),
+    measured(others),
     new Map<string, Val>([["d", { code: "d", sort: NUM }]]),
     answerEnv(env, { yes: false }, scratch),
     out,

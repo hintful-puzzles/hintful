@@ -17,6 +17,7 @@ import type {
   PlayJson,
   SettingJson,
 } from "../description.ts";
+import { equalTrees } from "../expr.ts";
 import { sizesFunction, tierIndex } from "./emit.ts";
 import type { Letters } from "./letters.ts";
 import { checkAlphabet } from "./looks.ts";
@@ -350,7 +351,10 @@ function checkChoiceSymmetry(json: SettingsJson, id: string, choices: Choices): 
       c.symmetry !== undefined &&
       SQUARE_ONLY.has(c.symmetry) &&
       c.bounds?.square !== true &&
-      json.space.grid?.w !== json.space.grid?.h
+      !(
+        json.space.grid !== undefined &&
+        equalTrees(json.space.grid.w, json.space.grid.h)
+      )
     )
       throw new CompileError(
         `settings ${id}: ${c.name} keeps ${c.symmetry}, which needs a square board`,

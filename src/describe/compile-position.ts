@@ -15,7 +15,7 @@
 import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
-import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { body, bound, param } from "./compile-position-code.ts";
 import {
   networkBlock,
   positionDealBlock,
@@ -42,34 +42,25 @@ import {
 } from "./compile-sorts.ts";
 import { stepsBlock } from "./compile-stated.ts";
 import {
+  definitionsOf,
   type LayerJson,
   OPEN_DOMAIN,
   type PlanningApplied,
   type PlanningJson,
-  parseBinders,
-  parseDefinitions,
   planningWith,
   stepsOf,
 } from "./description.ts";
-import { type Binder, conjuncts, type Expr } from "./expr.ts";
+import { type Binder, conjuncts, type Expr, isName } from "./expr.ts";
 import { sumTerms } from "./fill/menu.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
 /** Whether a layer's domain is not finite: a `Float64Array`, read exactly. */
-const isOpen = (layer: LayerJson): boolean => layer.domain.trim() === OPEN_DOMAIN;
+const isOpen = (layer: LayerJson): boolean => isName(layer.domain, OPEN_DOMAIN);
 
 /** Whether a binder ranges over every integer, which no loop lists. */
 const unlisted = (b: Binder): boolean =>
   b.kind === "in" && b.of.k === "name" && b.of.name === OPEN_DOMAIN;
-
-function binders(game: string, where: string, src: string): Binder[] {
-  try {
-    return parseBinders(src);
-  } catch (e) {
-    throw new SyntaxError(`${game} ${where}: ${(e as Error).message}`);
-  }
-}
 
 /** The code a variation's addition runs under, or none. */
 function under(on: string | null, out: Out, body: () => void): void {
@@ -136,7 +127,7 @@ interface MoveCompiling {
  * and then the guard `when`. */
 function legalLines(
   { m, env, scope }: MoveCompiling,
-  bs: ReturnType<typeof binders>,
+  bs: readonly Binder[],
   sorts: ReadonlyMap<string, Sort>,
   when: Expr | null,
   lg: Out,
@@ -191,7 +182,7 @@ function legalLines(
  * reading `p` and writing `q`, which shares every layer the move does not
  * assign. */
 function playBody(
-  { m, game, env, scope }: MoveCompiling,
+  { m, env, scope }: MoveCompiling,
   layers: readonly string[],
 ): string[] {
   const assigned = layers.filter((l) =>
@@ -209,7 +200,7 @@ function playBody(
           if (layer === "for" || src === undefined) continue;
           const sort = env.position?.get(layer) as LayerSort;
           env.carrying = sort.carried ? layer : null;
-          const t = compileExpr(parsed(game, `${where} ${layer}`, src), sc, env, pl);
+          const t = compileExpr(src as Expr, sc, env, pl);
           env.carrying = null;
           let code = t.code;
           if (sort.open && t.sort.k === "int") {
@@ -234,7 +225,7 @@ function playBody(
         throw new CompileError(
           `${where}: ${board[0]} is the board's, assigned with no for`,
         );
-      const ebs = binders(game, `${where} for`, assign.for);
+      const ebs = assign.for;
       const last = ebs[ebs.length - 1];
       if (last === undefined) throw new CompileError(`${where}: no cell assigned`);
       under(on, pl, () => {
@@ -261,7 +252,7 @@ function compileMove(
   game: string,
   env: Env,
 ): CompiledMove {
-  const bs = binders(game, `move ${m.name} for`, m.for);
+  const bs = m.for;
   if (bs.some((b) => b.kind === "fill"))
     throw new CompileError(`${m.name}: a filling binds in a quantifier, not a move`);
   // Binders over every integer come last: the move's binding is then given,
@@ -270,7 +261,7 @@ function compileMove(
   const listed = opens < 0 ? bs : bs.slice(0, opens);
   if (!bs.slice(listed.length).every(unlisted))
     throw new CompileError(`${m.name}: a binder over integers comes after every other`);
-  const when = m.when === null ? null : parsed(game, `move ${m.name} when`, m.when);
+  const when = m.when === null ? null : m.when;
   const sorts = bindingSorts(listed, env);
   for (const b of bs.slice(listed.length)) sorts.set(b.name, { k: "int" });
   const fields = [...sorts.keys()];
@@ -335,16 +326,15 @@ function compileMove(
  * `any` (one does). */
 function formulas(
   fn: string,
-  items: readonly { src: string; on: string | null }[],
+  items: readonly { src: Expr; on: string | null }[],
   how: "all" | "any",
-  game: string,
   env: Env,
 ): string[] {
   const lines = body(env, 2, (out) => {
     for (const { src, on } of items)
       under(on, out, () => {
-        const v = compileExpr(parsed(game, `${fn} ${src}`, src), new Map(), env, out);
-        expect(v, "bool", `${fn} ${src}`);
+        const v = compileExpr(src, new Map(), env, out);
+        expect(v, "bool", fn);
         if (how === "all") out.emit(`if (!(${v.code})) return false;`);
         else out.emit(`if (${v.code}) return true;`);
       });
@@ -358,16 +348,12 @@ function formulas(
 }
 
 /** Each dead-end claim as a predicate, false where its variation is off. */
-function claimPredicates(
-  items: PlanningApplied["deadEnds"],
-  game: string,
-  env: Env,
-): string[] {
+function claimPredicates(items: PlanningApplied["deadEnds"], env: Env): string[] {
   return items.flatMap(({ id, src, on }) => {
     const lines = body(env, 3, (out) => {
       if (on !== null)
         out.emit(`if (!variations.includes(${JSON.stringify(on)})) return false;`);
-      const v = compileExpr(parsed(game, `deadEnds ${id}`, src), new Map(), env, out);
+      const v = compileExpr(src, new Map(), env, out);
       expect(v, "bool", `deadEnds ${id}`);
       out.emit(`return ${v.code};`);
     });
@@ -380,13 +366,9 @@ function claimPredicates(
  * P` with one binder, every `x` for which the conjuncts before it, the
  * binder's `where` and `P` hold. A claim of any other shape names none.
  */
-function claimWitnesses(
-  items: PlanningApplied["deadEnds"],
-  game: string,
-  env: Env,
-): string[] {
+function claimWitnesses(items: PlanningApplied["deadEnds"], env: Env): string[] {
   return items.flatMap(({ id, src, on }) => {
-    const parts = conjuncts(parsed(game, `deadEnds ${id}`, src));
+    const parts = conjuncts(src);
     const last = parts[parts.length - 1];
     const lines = body(env, 3, (out) => {
       out.emit("const at: number[] = [];");
@@ -565,19 +547,18 @@ export function compilePlanning(
   const used = new Set<string>();
   const env = planningEnv(json, d, used);
   const moves = applied.moves.map((m) => compileMove(m, layers, json.game, env));
-  const finished = formulas("finished", applied.finish, "all", json.game, env);
+  const finished = formulas("finished", applied.finish, "all", env);
   const lost = formulas(
     "lost",
     (d.lose ?? []).map((src) => ({ src, on: null })),
     "any",
-    json.game,
     env,
   );
   for (const { id } of applied.deadEnds)
     if (!/^[A-Za-z][A-Za-z0-9]*$/.test(id))
       throw new CompileError(`${json.game}: claim id ${id} is not a plain name`);
-  const claims = claimPredicates(applied.deadEnds, json.game, env);
-  const witnesses = claimWitnesses(applied.deadEnds, json.game, env);
+  const claims = claimPredicates(applied.deadEnds, env);
+  const witnesses = claimWitnesses(applied.deadEnds, env);
   // A press that selects reads what it selects as a view.
   const selects = pressSelections(json, env);
   const viewNames = viewNamesOf(json, d, selects);
@@ -588,7 +569,7 @@ export function compilePlanning(
     ["p: Position", "sp: GridSpace", "cl: Dealt"],
     (e) => e,
   );
-  const steps = stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src));
+  const steps = stepsOf(d.steps ?? {});
   const settings = positionSettings(json, env);
   const turning = turningOf(applied);
   const planned = [
@@ -639,6 +620,20 @@ export function compilePlanning(
   ].join("\n")}\n`;
 }
 
+/** The sizes a formula reads by name: not the grid's sides, which it reads as
+ * `w` and `h`. */
+function boardSizes(
+  d: PlanningApplied["json"],
+  grid: NonNullable<PlanningApplied["json"]["space"]["grid"]> | null,
+  summed: boolean,
+): Set<string> {
+  const side = (n: string): boolean =>
+    n === "w" ||
+    n === "h" ||
+    (!summed && (isName(grid?.w ?? null, n) || isName(grid?.h ?? null, n)));
+  return new Set(Object.keys(d.sizes).filter((n) => grid === null || !side(n)));
+}
+
 /** The environment a planning game's formulas compile in, as its description
  * starts it. */
 function planningEnv(
@@ -655,7 +650,7 @@ function planningEnv(
   const summed =
     grid !== null && [grid.w, grid.h].some((side) => !(sumTerms(side)?.length === 1));
   return {
-    defs: parseDefinitions(json.game, d.define ?? {}),
+    defs: definitionsOf(json.game, d.define ?? {}),
     breaks: { of: new Map(), sorts: new Map() },
     clues: new Map(),
     regions: new Set(),
@@ -669,16 +664,7 @@ function planningEnv(
     relation: null,
     tiling: false,
     cellMark: null,
-    sizes: {
-      names: new Set(
-        Object.keys(d.sizes).filter(
-          (n) =>
-            grid === null ||
-            (n !== "w" && n !== "h" && (summed || (n !== grid.w && n !== grid.h))),
-        ),
-      ),
-      read: new Set(),
-    },
+    sizes: { names: boardSizes(d, grid, summed), read: new Set() },
     used,
     concluding: false,
     answer: null,

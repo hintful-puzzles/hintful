@@ -16,23 +16,16 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import { freeNames } from "../compile-terms.ts";
-import {
-  type Description,
-  type DescriptionJson,
-  parseBinders,
-} from "../description.ts";
+import type { Description, DescriptionJson } from "../description.ts";
 import type { Binder, Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 /** `deal.records`: by clue kind at the board, the binding a record is read
  * at and a formula of it a field. */
 export function recordsOf(
   json: DescriptionJson,
-): Readonly<Record<string, Readonly<Record<string, string>>>> {
-  return (json.deal?.records ?? {}) as Readonly<
-    Record<string, Readonly<Record<string, string>>>
-  >;
+): NonNullable<NonNullable<DescriptionJson["deal"]>["records"]> {
+  return json.deal?.records ?? {};
 }
 
 /**
@@ -46,7 +39,7 @@ export function recordsOf(
 export function recordsBound(
   kind: string,
   c: Description["clueKinds"] extends ReadonlyMap<string, infer K> ? K : never,
-  bound: Readonly<Record<string, string>>,
+  bound: NonNullable<ReturnType<typeof recordsOf>>[string],
   {
     dealt,
     env,
@@ -77,7 +70,7 @@ export function recordsBound(
   const loops = new Out(0);
   const at = (f: string): string => `${kind}_${f}`;
   bindingLoops(
-    parseBinders(binding).map((b) => ({
+    binding.map((b) => ({
       ...b,
       of: measured(b.of),
       where: b.where === null ? null : measured(b.where),
@@ -87,7 +80,7 @@ export function recordsBound(
     loops,
     (sc) => {
       for (const [f, x] of fields) {
-        const v = compileExpr(measured(parse(given[f] as string)), sc, henv, loops);
+        const v = compileExpr(measured(given[f] as Expr), sc, henv, loops);
         if (!x.list) {
           expect(v, "num", `deal records ${kind}.${f}`);
           loops.emit(`${at(f)}.push(${v.code});`);
@@ -160,7 +153,7 @@ export function recordSitesOf(
   const henv = answerEnv(env, { yes: false }, scratch);
   const loops = new Out(1);
   bindingLoops(
-    parseBinders(binding).map((b) => ({
+    binding.map((b) => ({
       ...b,
       of: measured(b.of),
       where: b.where === null ? null : measured(b.where),
@@ -169,7 +162,7 @@ export function recordSitesOf(
     henv,
     loops,
     (sc) => {
-      const v = compileExpr(measured(parse(given[field] as string)), sc, henv, loops);
+      const v = compileExpr(measured(given[field] as Expr), sc, henv, loops);
       if (!isArray(v.sort) || !isSetOf(v.sort, "cell"))
         refuse(`${kind}'s ${field} is read off no ordered set of cells`);
       loops.emit(`_sites.push(Int32Array.from(${v.code}));`);

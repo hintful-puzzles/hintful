@@ -9,12 +9,11 @@ import { bindingLoops } from "../compile-expr.ts";
 import { type ClueKind, type Env, Out, type Val } from "../compile-sorts.ts";
 import type { DescriptionJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
 import { param } from "./emit.ts";
 
 /** `deal.oneIn`: by clue kind, the cells a clue at `at` is the one of, so
  * the deal shows one in each such group, at a random member. */
-export function oneInOf(json: DescriptionJson): Readonly<Record<string, string>> {
+export function oneInOf(json: DescriptionJson): Readonly<Record<string, Expr>> {
   return json.deal?.oneIn ?? {};
 }
 
@@ -90,7 +89,7 @@ export function valueLines(
  */
 export function onceOf(
   dealt: ValuedKind,
-  group: string,
+  group: Expr,
   env: Env,
   measured: (e: Expr) => Expr,
   holds: string[],
@@ -101,7 +100,7 @@ export function onceOf(
     const out = new Out(1);
     out.emit("const out: number[] = [];");
     bindingLoops(
-      [{ name: "_p", kind: "in", of: measured(parse(group)), where: null }],
+      [{ name: "_p", kind: "in", of: measured(group), where: null }],
       new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
       { ...env, readsClues: { yes: false } },
       out,

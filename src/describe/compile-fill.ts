@@ -28,7 +28,7 @@ import {
   spelledKindsOf,
   tallyKindOf,
 } from "./description.ts";
-import { type Expr, parse } from "./expr.ts";
+import { type Expr, equalTrees, filled } from "./expr.ts";
 import {
   exchangedOf,
   firstKindOf,
@@ -293,6 +293,16 @@ function dealPartitions(
   return { partsOf, records, sample, grow, merge, divided, oneKind };
 }
 
+/** `sizes` as the deal's data states them, `of` a measured one saying only
+ * that it is. */
+const asStated = (sizes: NonNullable<DescriptionJson["sizes"]>) =>
+  Object.fromEntries(
+    Object.entries(sizes).map(([name, s]) => [
+      name,
+      "of" in s ? { ...s, of: true } : s,
+    ]),
+  );
+
 /** The deal's module lines: the deal, each clue kind's largest value, and
  * the formulas and lists the deal reads. */
 function dealLines(
@@ -466,7 +476,7 @@ function dealOf(
   const lettered = letteredOf(json, d);
   checkLettered(id, lettered);
   const deal = {
-    ...(grid !== undefined && grid.w === grid.h ? { square: true } : {}),
+    ...(grid !== undefined && equalTrees(grid.w, grid.h) ? { square: true } : {}),
     ...present("parts", partsSpaceOf(json)),
     ...present("outline", outline),
     ...present("tiling", tiledBy(json) === null ? null : { by: tiledBy(json) }),
@@ -509,7 +519,7 @@ function dealOf(
     ...records,
     ...(partitions.length === 0 ? {} : { partitions }),
     tierLetters,
-    sizes: json.sizes,
+    sizes: json.sizes && asStated(json.sizes),
   };
   return dealLines({ json, d, env, measured, settings }, deal, {
     grow,
@@ -562,7 +572,7 @@ function dictionaryOf(
   const readsClues = { yes: false };
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(`{k in clues(${stated.of}) where (${stated.fits})}`)),
+    measured(filled(`{k in clues(${stated.of}) where FITS}`, { FITS: stated.fits })),
     new Map<string, Val>(),
     {
       ...env,

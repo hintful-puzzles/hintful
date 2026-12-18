@@ -16,7 +16,6 @@ import {
 } from "../compile-sorts.ts";
 import type { PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
 import { answerEnv } from "./emit.ts";
 
 /** Refuses features a board cannot draw: a square's slots hold its letters
@@ -47,7 +46,7 @@ export function checkFeatures(numbers: PlayJson["numbers"], fullNotes: boolean):
  * `play.numbers.features.of`, a formula of `d` alone. Nothing where the
  * values are no features. */
 export function featuresOfFn(
-  of: string | null,
+  of: Expr | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
@@ -55,7 +54,7 @@ export function featuresOfFn(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(of)),
+    measured(of),
     new Map<string, Val>([["d", { code: "d", sort: NUM }]]),
     answerEnv(env, { yes: false }, scratch),
     out,

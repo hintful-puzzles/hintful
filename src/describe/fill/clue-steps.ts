@@ -20,8 +20,7 @@ import {
   type OneKindJson,
   oneKindOf,
 } from "../description.ts";
-import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
+import { type Expr, isTree } from "../expr.ts";
 import { answerEnv, param, tierIndex } from "./emit.ts";
 import { dealFlag, type SettingOut } from "./settings.ts";
 
@@ -169,8 +168,8 @@ export function suitsOf(
       ["v", { code: "v", sort: sorts.v }],
     ]);
   };
-  const test = (kind: string, src: string, what: string): string => {
-    const e = compileExpr(measured(parse(src)), scope(kind), henv, out);
+  const test = (kind: string, src: Expr, what: string): string => {
+    const e = compileExpr(measured(src), scope(kind), henv, out);
     expect(e, "bool", `deal oneKind: ${what} of ${kind}`);
     return e.code;
   };
@@ -179,7 +178,7 @@ export function suitsOf(
       `if (kind === ${JSON.stringify(kind)} && (${test(kind, src, "never")})) return 0;`,
     );
   for (const [kind, p] of Object.entries(one.poor ?? {})) {
-    const { when, from } = typeof p === "string" ? { when: p, from: null } : p;
+    const { when, from } = isTree(p) ? { when: p, from: null } : p;
     const tier = from === null ? null : tierIndex(tiers, from, "deal oneKind poor");
     out.emit(
       `if (kind === ${JSON.stringify(kind)}${tier === null ? "" : ` && tier >= ${tier}`} && (${test(kind, when, "poor")})) return 1;`,

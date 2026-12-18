@@ -20,8 +20,7 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
-import type { Expr } from "../expr.ts";
-import { parse } from "../expr.ts";
+import { type Expr, equalTrees, nameOf } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { notedMarks } from "./edge-marks.ts";
@@ -78,7 +77,7 @@ export function markWhileOf(
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(m.while as string)),
+    measured(m.while as Expr),
     new Map<string, Val>([["at", { code: "c", sort: elem("cell") }]]),
     answerEnv(env, readsClues, scratch),
     out,
@@ -113,12 +112,12 @@ export function markHoldsOf(
 ): string[] {
   const mark = env.cellMark;
   if (mark === null || json.play === undefined) return [];
-  const means = json.marks?.[mark.name]?.means as string;
+  const means = json.marks?.[mark.name]?.means as Expr;
   const readsClues = { yes: false };
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(means)),
+    measured(means),
     new Map<string, Val>([
       ["at", { code: "c", sort: elem("cell") }],
       ["v", { code: "v", sort: elem(`clue ${mark.kind}`) }],
@@ -241,8 +240,8 @@ function checkLifted(json: DescriptionJson, d: Description, p: PlayJson): void {
  * offers off such a board: dividers, the leading diagonal, and an order. */
 function checkSquareLines(p: PlayJson, json: DescriptionJson, d: Description): void {
   const grid = json.space.grid;
-  const square = grid !== undefined && grid.w === grid.h;
-  const size = `${grid?.w} by ${grid?.h}`;
+  const square = grid !== undefined && equalTrees(grid.w, grid.h);
+  const size = `${nameOf(grid?.w ?? null) ?? "a sum"} by ${nameOf(grid?.h ?? null) ?? "a sum"}`;
   // A divider is toggled by a press between two labels, and keyed by a line
   // both of rows and of columns, the same two of each.
   if (p.dividers === true) {
@@ -299,7 +298,7 @@ function dealtDotted(json: DescriptionJson, dealt: string): boolean {
   // with a dot on the piece (Clusters' dot, which also counts its like
   // neighbors).
   const kind = json.clues?.[dealt];
-  const means = kind?.means === undefined ? null : parse(kind.means);
+  const means = kind?.means === undefined ? null : kind.means;
   if (kind?.at !== "cell" || means === null || !fixesItsValue(means))
     throw new CompileError(
       `play dealt: ${dealt} is not a clue at a cell meaning \`value(at) = v\`, alone or before an \`and\``,
@@ -481,8 +480,7 @@ function plainPlayOf(
 function partRulesOf(json: DescriptionJson, env: Env): string[] {
   // A rule over a dealt partition's parts breaks at the cells it counts, which
   // may happen to lie in a row and still are no run.
-  const overParts = (src: string): boolean => {
-    const e = parse(src);
+  const overParts = (e: Expr): boolean => {
     const of = e.k === "quant" ? e.binders[0]?.of : undefined;
     return of?.k === "name" && env.regions.has(of.name);
   };
@@ -490,6 +488,22 @@ function partRulesOf(json: DescriptionJson, env: Env): string[] {
     ...(json.shape ?? []).flatMap((s, i) => (overParts(s) ? [`shape.${i}`] : [])),
     ...Object.entries(json.rules ?? {}).flatMap(([n, s]) => (overParts(s) ? [n] : [])),
   ];
+}
+
+/** The play as the module's data states it. */
+function playData(
+  p: PlayJson,
+  plainPlay: ReturnType<typeof plainPlayOf>,
+  linked: ReturnType<typeof linksOf>,
+) {
+  return {
+    ...plainPlay,
+    ...(linked === null ? {} : { links: linked }),
+    // The engine reads that the dictionary has a formula; it is compiled.
+    ...(p.dictionary?.fits === undefined
+      ? {}
+      : { dictionary: { ...p.dictionary, fits: true } }),
+  };
 }
 
 /**
@@ -555,7 +569,7 @@ export function playOf(
     throw new CompileError(`play cornerCrosses: no variation ${p.cornerCrosses}`);
   const features = p.numbers?.features;
   const plainPlay = plainPlayOf(p, notedMarks(json), { notes, fullNotes, dotted });
-  const play = linked === null ? plainPlay : { ...plainPlay, links: linked };
+  const play = playData(p, plainPlay, linked);
   const margins = marginsOf(d, env, p.labels?.start !== undefined);
   const partRules = partRulesOf(json, env);
   return [
@@ -722,13 +736,13 @@ function labelsOf(labels: PlayJson["labels"], env: Env): string[] {
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
-    parse(start),
+    start,
     new Map<string, Val>([["i", { code: "i", sort: NUM }]]),
     answerEnv(env, { yes: false }, scratch),
     out,
   );
   if (v.sort.k !== "int" && v.sort.k !== "num")
-    throw new CompileError(`play labels start: ${start} is not a number`);
+    throw new CompileError("play labels start: not a number");
   // A glyph is a value's, drawn as the board draws its values.
   const glyph = labels?.glyph === true;
   const body = [
@@ -737,7 +751,7 @@ function labelsOf(labels: PlayJson["labels"], env: Env): string[] {
     glyph ? `  return ${v.code};` : `  return String(${v.code});`,
   ];
   if (body.some((l) => /\b(g|sp|cl)\b/.test(l)))
-    throw new CompileError(`play labels start: ${start} reads more than \`i\``);
+    throw new CompileError("play labels start: reads more than `i`");
   return [
     "",
     glyph

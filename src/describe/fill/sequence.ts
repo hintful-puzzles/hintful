@@ -6,7 +6,6 @@
 import { SEQUENCE_STEP_IDS } from "../../engine/fill/sequence/step-ids.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
-import { parse } from "../expr.ts";
 import { isValueAt } from "./values.ts";
 
 /** Refuses a numbered path whose numbers are no clue at a cell, whose planner
@@ -18,7 +17,7 @@ export function checkSequence(
   sequence: NonNullable<PlayJson["sequence"]>,
 ): void {
   const kind = json.clues?.[sequence.number];
-  if (kind?.at !== "cell" || !isValueAt(parse(kind.means ?? "true")))
+  if (kind?.at !== "cell" || kind.means === undefined || !isValueAt(kind.means))
     throw new CompileError(
       `play sequence: ${sequence.number} is not a clue at a cell meaning \`value(at) = v\``,
     );
