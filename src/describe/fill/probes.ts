@@ -3,7 +3,7 @@
  * it, and what a board must be to hold one (`engine/fill/probe.ts`).
  */
 
-import { CompileError } from "../compile-sorts.ts";
+import { CompileError, moduleJson } from "../compile-sorts.ts";
 import type { Description, DescriptionJson } from "../description.ts";
 import { segmentNames } from "./id-checks.ts";
 import { probedKinds } from "./probed-kinds.ts";
@@ -204,5 +204,5 @@ function checkSlotProbe(json: DescriptionJson, stated: Stated, refuse: Refuse): 
 const probedLines = (probed: object): string[] => [
   "",
   "/** The clue kind the player uncovers a clue at a time (`fill/probe.ts`). */",
-  `export const probed = ${JSON.stringify(probed)} as const;`,
+  `export const probed = ${moduleJson(probed)} as const;`,
 ];

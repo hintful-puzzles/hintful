@@ -5,6 +5,7 @@
  * (`Midend.showCallout`).
  */
 
+import { parseClause } from "../../language/clause-notation.ts";
 import {
   CELL,
   type MarkKind,
@@ -73,15 +74,17 @@ function said<State>(
   state: State,
   drawn: Drawn<State>,
 ): Narration {
-  const words = calloutPieces(says, counted).map(({ text, several, ref }) => {
-    if (ref === null) return Narration.plain(text);
-    const { role, name } = ref;
-    const sort = sorts[role]?.[name] ?? "";
-    const on = drawn[sort];
-    if (on === undefined) throw new Error(`"${says}": the game draws no ${sort}`);
-    const marked = marks[role]?.[name] ?? [];
-    return on(role, marked, marked.length > 1 ? (several ?? text) : text, state);
-  });
+  const words = calloutPieces(parseClause(says), counted).map(
+    ({ text, several, ref }) => {
+      if (ref === null) return Narration.plain(text);
+      const { role, name } = ref;
+      const sort = sorts[role]?.[name] ?? "";
+      const on = drawn[sort];
+      if (on === undefined) throw new Error(`"${says}": the game draws no ${sort}`);
+      const marked = marks[role]?.[name] ?? [];
+      return on(role, marked, marked.length > 1 ? (several ?? text) : text, state);
+    },
+  );
   return Narration.join(words);
 }
 
@@ -109,7 +112,7 @@ export const undoWords =
     state: State,
     at: { readonly w: number },
   ) => {
-    const names = calloutPieces(says, true).flatMap(({ ref }) =>
+    const names = calloutPieces(parseClause(says), true).flatMap(({ ref }) =>
       ref === null ? [] : [ref.name],
     );
     const outline = Object.fromEntries(names.map((name) => [name, cells]));

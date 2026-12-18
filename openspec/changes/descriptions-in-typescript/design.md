@@ -158,7 +158,8 @@ since that is the layer this change removes for descriptions.
 **The migration.**
 
 1. The compiler takes `Expr` trees where it took formula strings, and the
-   loader parses. Compiled modules are byte-identical.
+   loader parses. Compiled modules are byte-identical. The same for the
+   clauses, which the compiled modules hold as the printer writes them.
 2. `src/language/`: the types, the builders, `game()`, `define()`, `say`,
    the kinds.
 3. The converter (YAML through the loader to TypeScript, kept until step 5),

@@ -10,7 +10,14 @@ import type { ListSize } from "../engine/position/params.ts";
 import { SIDE_WAYS, SOLID_TILINGS } from "../engine/position/tiling.ts";
 import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param } from "./compile-position-code.ts";
-import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
+import {
+  CompileError,
+  type Env,
+  expect,
+  moduleJson,
+  type Sort,
+  show,
+} from "./compile-sorts.ts";
 import {
   type AimJson,
   type BlockJson,
@@ -2392,7 +2399,7 @@ export function positionPlayBlock(
   };
   return [
     "/** What the engine builds the game from, beside its rules. */",
-    `export const play = ${JSON.stringify(out)} as const;`,
+    `export const play = ${moduleJson(out)} as const;`,
     "",
   ];
 }

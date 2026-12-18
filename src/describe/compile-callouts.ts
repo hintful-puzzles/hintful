@@ -12,6 +12,7 @@ import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import {
   CompileError,
   type Env,
+  moduleJson,
   NUM,
   Out,
   type Scope,
@@ -143,7 +144,7 @@ export function calloutsBlock(
         out.emit(`return { ${fields.join(", ")} };`);
       });
     });
-    table.push(`  ${JSON.stringify({ says: callout.says, sorts })},`);
+    table.push(`  ${moduleJson({ says: callout.says, sorts })},`);
     finders.push(
       "    () => {",
       ...(on === undefined

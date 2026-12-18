@@ -11,6 +11,8 @@
  * technique does not state.
  */
 
+import { DRAWN, parseClause, ringNames } from "../../language/clause-notation.ts";
+import type { Piece } from "../../language/narration.ts";
 import type { ColorWord } from "../contract/color-word.ts";
 import {
   CELL,
@@ -45,14 +47,7 @@ import {
   UNSHADED_NAME,
 } from "../render/piece.ts";
 import { apartByPosition } from "./apart-by-position.ts";
-import {
-  DEFAULT_FORMS,
-  DRAWN,
-  type Piece,
-  parseClause,
-  ringNames,
-  STATED_WORDS,
-} from "./stated-clauses.ts";
+import { DEFAULT_FORMS, STATED_WORDS } from "./stated-clauses.ts";
 
 /** A step's parts as a description states them. */
 export interface Clauses {

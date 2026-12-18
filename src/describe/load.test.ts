@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseClause } from "../language/clause-notation.ts";
 import type { DescriptionJson } from "./description.ts";
 import { parse, parseBinders } from "./expr.ts";
 import { loadDescriptionFile } from "./load.ts";
@@ -65,10 +66,10 @@ describe("a description's YAML", () => {
         withSteps('  line: "{if col: {colWord} | row}"\n  colWord: "column"'),
         "p.yaml",
       ) as DescriptionJson;
-      expect(d.steps?.["s"]?.look).toBe(
-        "this {if col: column | row} is {if col: column | row}",
+      expect(d.steps?.["s"]?.look).toEqual(
+        parseClause("this {if col: column | row} is {if col: column | row}"),
       );
-      expect(d.steps?.["s"]?.move).toBe("{ring} must be 1");
+      expect(d.steps?.["s"]?.move).toEqual(parseClause("{ring} must be 1"));
     });
 
     it("is refused where it says itself", () => {
@@ -106,8 +107,10 @@ describe("a description's YAML", () => {
       if (t === undefined || !("says" in t) || t.says === undefined)
         throw new Error("no says");
       // In the order the breaks are declared, the last said where no other held.
-      expect(t.says.look).toBe(
-        "a 1 here would {if brokeFull: fill it | crowd {outline at: the outlined square}}",
+      expect(t.says.look).toEqual(
+        parseClause(
+          "a 1 here would {if brokeFull: fill it | crowd {outline at: the outlined square}}",
+        ),
       );
       expect(t.says.terms).toEqual({
         c: parse("c"),

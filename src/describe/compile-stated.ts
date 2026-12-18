@@ -6,15 +6,17 @@
 
 import {
   type Slot as ClauseSlot,
-  ringNames,
   STATED_INNER_WORDS,
   STATED_WORDS,
   slotsOf,
 } from "../engine/hint/stated-clauses.ts";
+import { ringNames } from "../language/clause-notation.ts";
+import type { Clause } from "../language/narration.ts";
 import {
   BOOL,
   CompileError,
   expect,
+  moduleJson,
   NUM,
   type Sort,
   type Val,
@@ -127,7 +129,7 @@ export function checkStated(
     roles: ReadonlyMap<string, ReadonlySet<string> | null>,
     words: ReadonlySet<string>,
   ): void => {
-    for (const [part, src] of Object.entries(clauses) as [string, string][]) {
+    for (const [part, src] of Object.entries(clauses) as [string, Clause][]) {
       let slots: ClauseSlot[];
       try {
         slots = slotsOf(src);
@@ -299,7 +301,7 @@ export function checkOwnWords(own: readonly Technique[]): void {
       ...(t.says.fact?.words ?? []),
     ];
     for (const w of wordings)
-      for (const [part, src] of Object.entries(w.clauses) as [string, string][])
+      for (const [part, src] of Object.entries(w.clauses) as [string, Clause][])
         for (const s of slotsOf(src))
           for (const name of [s.name, ...s.inner])
             if (name !== null && LIBRARY_ONLY_WORDS.has(name))
@@ -323,7 +325,7 @@ export function speaksOfOneCell(says: Says): boolean {
   if (says.each || says.legs || says.fact !== null) return true;
   return says.variants.some((v) =>
     v.words.some((w) =>
-      (Object.values(w.clauses) as (string | undefined)[]).some(
+      (Object.values(w.clauses) as (Clause | undefined)[]).some(
         (src) =>
           src !== undefined &&
           slotsOf(src).some(
@@ -359,7 +361,7 @@ export function statedTable(own: readonly Technique[]): string[] {
         ...(fact === null ? {} : { fact }),
         ...(several.length === 0 ? {} : { several }),
       };
-      rows.push(`  ${JSON.stringify(kind)}: ${JSON.stringify(entry)},`);
+      rows.push(`  ${JSON.stringify(kind)}: ${moduleJson(entry)},`);
     }
   }
   if (rows.length === 0) return [];
@@ -616,7 +618,7 @@ export function stepsBlock(
       ...(clauseTerms(s).length === 0
         ? []
         : [`    spoken: ${JSON.stringify(clauseTerms(s))},`]),
-      `    clauses: ${JSON.stringify(s.words.map(spokenClauses))},`,
+      `    clauses: ${moduleJson(s.words.map(spokenClauses))},`,
       `    when: [${s.words.map((w) => (w.when === null ? "null" : stepWhen(s, w.when, "when"))).join(", ")}],`,
       "  },",
     ]),

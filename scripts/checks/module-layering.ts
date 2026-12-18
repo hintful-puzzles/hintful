@@ -113,7 +113,7 @@ const IMPORTS_GAMES = new Set([
 
 /** The directories of the engine and the games. The compiled descriptions are
  * their code, generated outside them. */
-const OWN = ["src/engine/", "src/games/", "src/generated/"];
+const OWN = ["src/engine/", "src/games/", "src/generated/", "src/language/"];
 // The types `npm run describe` writes of its own schema are the compiler's.
 const isOwn = (p: string) =>
   OWN.some((dir) => p.startsWith(dir)) && !p.startsWith("src/generated/describe/");
@@ -314,6 +314,27 @@ const RULES: readonly Rule[] = [
         "src/generated/games/a/compiled.ts": "",
       },
     ],
+  },
+  {
+    // A description imports only this module, and everything that reads a
+    // description's tree imports it, so it stands beneath them all.
+    name: "the language module imports nothing from the rest of src/",
+    offenders: (tree) =>
+      shown(
+        tree.edges.filter(
+          (e) =>
+            e.from.startsWith("src/language/") &&
+            e.spec.startsWith(".") &&
+            !e.to?.startsWith("src/language/"),
+        ),
+      ),
+    refuses: [
+      {
+        "src/language/a.ts": 'import type { D } from "../engine/board/dsf.ts";',
+        "src/engine/board/dsf.ts": "",
+      },
+    ],
+    passes: [{ "src/language/a.ts": 'import "./b.ts";', "src/language/b.ts": "" }],
   },
   {
     // An undeclared directory has no layer, so the next rule would skip it

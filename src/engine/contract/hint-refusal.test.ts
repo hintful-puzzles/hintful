@@ -26,6 +26,7 @@
  */
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { parseClause } from "../../language/clause-notation.ts";
 import { calloutPieces } from "../hint/stated-clauses.ts";
 import { parsed, resolveSpecifier, usesOf, where } from "../testing/syntax.ts";
 import {
@@ -178,7 +179,7 @@ for (const [key, undo] of Object.entries(undos)) {
     ...(dead === undefined ? {} : { dead }),
   };
   for (const [id, says] of Object.entries(said)) {
-    const words = calloutPieces(says, true)
+    const words = calloutPieces(parseClause(says), true)
       .map((p) => p.text)
       .join("");
     calls.push({

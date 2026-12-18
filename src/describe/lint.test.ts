@@ -143,19 +143,21 @@ describe("npm run describe reads a spelled word at the word list's lengths", () 
 describe("npm run describe reads a clause term at the length of the steps it speaks", () => {
   /** A step whose look says another step's move, `reason`, in place. */
   const findings = (reason: string) =>
-    lintDescription({
-      library: "t",
-      techniques: {},
-      steps: {
-        reason: { ring: "cell", move: reason },
-        main: {
-          ring: "cell",
-          terms: { why: { clause: ["reason"] } },
-          look: "{ring} must hold a line, as {why}",
-          move: "it must go",
+    lintDescription(
+      treesOf({
+        library: "t",
+        techniques: {},
+        steps: {
+          reason: { ring: "cell", move: reason },
+          main: {
+            ring: "cell",
+            terms: { why: { clause: ["reason"] } },
+            look: "{ring} must hold a line, as {why}",
+            move: "it must go",
+          },
         },
-      },
-    } as never).map((f) => `${f.where}: ${f.message}`);
+      } as never),
+    ).map((f) => `${f.where}: ${f.message}`);
 
   it("finds the sentence long where the clause makes it so", () => {
     const found = findings(`no other line ${"reaches far ".repeat(6)}away`);

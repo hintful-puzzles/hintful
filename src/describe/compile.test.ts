@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { parseClause } from "../language/clause-notation.ts";
 import {
   compileGame as compileParsedGame,
   compileLibrary as compileParsedLibrary,
 } from "./compile.ts";
-import { CompileError, maskHas } from "./compile-sorts.ts";
+import { CompileError, maskHas, moduleJson } from "./compile-sorts.ts";
 import {
   type DescriptionJson,
   isFormal,
@@ -806,14 +807,17 @@ describe("a stated clause names only what its technique states", () => {
       for: parseBinders("c in cells"),
       conclude: parse("strike(c, 1)"),
       says: {
-        wordings: [{ when: parse("true"), look: "one" }, { move: "two" }],
-        look: "base look",
-        move: "base move",
+        wordings: [
+          { when: parse("true"), look: parseClause("one") },
+          { move: parseClause("two") },
+        ],
+        look: parseClause("base look"),
+        move: parseClause("base move"),
       },
     });
     expect(says?.variants[0].words.map((w) => w.clauses)).toEqual([
-      { look: "one", move: "base move" },
-      { look: "base look", move: "two" },
+      { look: parseClause("one"), move: parseClause("base move") },
+      { look: parseClause("base look"), move: parseClause("two") },
     ]);
   });
 
@@ -1449,10 +1453,10 @@ describe("what the fill board reads of a description", () => {
     const solo = sources.get(source);
     if (solo === undefined || !isFormal(solo)) throw new Error("no solo");
     const compileSolo = (from: string, to: string) => {
-      const text = JSON.stringify(solo);
+      const text = moduleJson(solo);
       expect(text).toContain(from);
       return compileGame(
-        JSON.parse(text.replace(from, to)) as never,
+        treesOf<DescriptionJson>(JSON.parse(text.replace(from, to))),
         [...sources.values()].filter(isLibrary),
         source,
         "../../engine/describe-runtime.ts",
@@ -1473,7 +1477,9 @@ describe("what the fill board reads of a description", () => {
     if (keen === undefined || !isFormal(keen)) throw new Error("no keen");
     const compileKeen = (to: string) => () =>
       compileGame(
-        JSON.parse(JSON.stringify(keen).replace("sum to {numeral sum}", to)) as never,
+        treesOf<DescriptionJson>(
+          JSON.parse(moduleJson(keen).replace("sum to {numeral sum}", to)),
+        ),
         [...sources.values()].filter(isLibrary),
         source,
         "../../engine/describe-runtime.ts",

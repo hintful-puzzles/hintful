@@ -6,6 +6,8 @@
 
 import Ajv2020, { type ErrorObject } from "ajv/dist/2020.js";
 import { parse } from "yaml";
+import { parseClause } from "../language/clause-notation.ts";
+import { type Clause, isClause } from "../language/narration.ts";
 import schema from "./description.schema.json" with { type: "json" };
 import {
   type DescriptionFile,
@@ -25,7 +27,13 @@ import { expandKind, KindError } from "./kinds.ts";
 
 export class DescriptionError extends Error {}
 
-const PARSERS = { formula: parseFormula, binders: parseBinders };
+const PARSERS = { formula: parseFormula, binders: parseBinders, clause: parseClause };
+
+/** What one walk of a description parses: its formulas as the file is read,
+ * and its clauses last, once the loader has rewritten them as text. */
+type Parsing = ReadonlySet<keyof typeof PARSERS>;
+const FORMULAS: Parsing = new Set(["formula", "binders"]);
+const CLAUSES: Parsing = new Set(["clause"]);
 
 const ajv = new Ajv2020({ allErrors: true });
 // What `schema-types.ts` and `treesOf` read, and no rule of their own.
@@ -72,7 +80,7 @@ const asStated = (data: unknown): unknown =>
     ? data
     : JSON.parse(
         JSON.stringify(data, (key, v: unknown) =>
-          isTree(v) || isBinders(v) ? "x" : unplanted(key, v),
+          isTree(v) || isBinders(v) || isClause(v) ? "x" : unplanted(key, v),
         ),
       );
 
@@ -150,14 +158,20 @@ function parseUnder(
   holder: Record<string | number, unknown>,
   key: string | number,
   at: string,
+  parsing: Parsing,
 ): void {
   const data = holder[key];
   if (isTree(data)) return;
-  if (node.parsed !== undefined && typeof data === "string") {
+  if (
+    node.parsed !== undefined &&
+    parsing.has(node.parsed) &&
+    typeof data === "string"
+  ) {
     holder[key] = parsed(node.parsed, data, at);
     return;
   }
-  for (const next of branchesOf(node, ref, data)) parseUnder(next, holder, key, at);
+  for (const next of branchesOf(node, ref, data))
+    parseUnder(next, holder, key, at, parsing);
   if (typeof data !== "object" || data === null) return;
   const inside = data as Record<string | number, unknown>;
   const children = Array.isArray(data)
@@ -165,7 +179,7 @@ function parseUnder(
     : Object.keys(data).flatMap((k) =>
         propertyOf(node, ref, k).map((next): [string, At] => [k, next]),
       );
-  for (const [k, next] of children) parseUnder(next, inside, k, `${at}/${k}`);
+  for (const [k, next] of children) parseUnder(next, inside, k, `${at}/${k}`, parsing);
 }
 
 /** The fault a writer can act on: an error inside a branch of a `oneOf` or
@@ -186,16 +200,23 @@ export type Written<T> = T extends Expr
   ? T | string
   : T extends Binder[]
     ? T | string
-    : T extends object
-      ? { [K in keyof T]: Written<T[K]> }
-      : T;
+    : T extends Clause
+      ? T | string
+      : T extends object
+        ? { [K in keyof T]: Written<T[K]> }
+        : T;
 
-/** A copy of `data` with each string the schema marks `parsed` as the tree it
- * states, `path` naming it in an error. */
+/** A copy of `data` with each string the schema marks `parsed`, of a kind in
+ * `parsing`, as the tree it states, `path` naming it in an error. */
+function parsedAs(data: unknown, path: string, parsing: Parsing): unknown {
+  const root = { data: structuredClone(data) };
+  parseUnder([schema as unknown as Node, "#"], root, "data", `${path}: `, parsing);
+  return root.data;
+}
+
+/** A copy of `data` with every formula and clause as the tree it states. */
 export function treesOf<T>(data: Written<T>, path = "description"): T {
-  const root = { data: structuredClone(data) as unknown };
-  parseUnder([schema as unknown as Node, "#"], root, "data", `${path}: `);
-  return root.data as T;
+  return parsedAs(parsedAs(data, path, FORMULAS), path, CLAUSES) as T;
 }
 
 /**
@@ -216,7 +237,9 @@ export function loadDescriptionFile(text: string, path: string): DescriptionFile
   // expanded file is checked again.
   const placed = withKinds(withGivens(data as Written<DescriptionFile>, path), path);
   if (placed !== data) valid(JSON.parse(JSON.stringify(placed), unplanted), path);
-  return withPhrases(withBreaks(treesOf<DescriptionFile>(placed, path), path), path);
+  const formulas = parsedAs(placed, path, FORMULAS) as DescriptionFile;
+  const said = withPhrases(withBreaks(formulas, path), path);
+  return parsedAs(said, path, CLAUSES) as DescriptionFile;
 }
 
 /** A technique as `withBreaks` reads and rewrites it. */

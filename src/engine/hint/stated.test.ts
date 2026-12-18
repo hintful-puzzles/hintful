@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { parseClause } from "../../language/clause-notation.ts";
 import { ColorWord } from "../contract/color-word.ts";
 import { CELL, type MarkKind, markKeys, stepMarks } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { PAIR_NAMES, SHADED_NAME, UNSHADED_NAME } from "../render/piece.ts";
 import { type StatedContext, statedParts, statedSentence } from "./stated.ts";
-import { parseClause } from "./stated-clauses.ts";
 import { type StepClause, stepVoice } from "./step-voice.ts";
 
 const W = 4;

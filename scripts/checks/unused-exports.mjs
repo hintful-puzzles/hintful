@@ -169,6 +169,9 @@ const KEPT_UNUSED = {
  * @type {Record<string, string>}
  */
 const KEPT_FOR_TESTS = {
+  // A description built with its formulas and clauses written as text.
+  "src/describe/load.ts::treesOf":
+    "a test writes a description so; the loader parses in the two walks it is made of",
   // Switches a test throws to watch or constrain production code.
   "src/engine/contract/deal-census.ts::listenToDeals":
     "a test or the deal walk hears what a generator drew; production only says it",

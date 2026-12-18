@@ -22,14 +22,11 @@ import {
   unboundDefect,
 } from "../engine/contract/wording-rules.ts";
 import { WORD_LENGTHS } from "../engine/generate/word-list/index.ts";
-import {
-  DEFAULT_FORMS,
-  DRAWN,
-  type Piece,
-  parseClause,
-} from "../engine/hint/stated-clauses.ts";
+import { DEFAULT_FORMS } from "../engine/hint/stated-clauses.ts";
 import { PAIR_NAMES, SHADED_NAME, UNSHADED_NAME } from "../engine/render/piece.ts";
 import { judge } from "../engine/testing/hint-reference.ts";
+import { DRAWN, parseClause } from "../language/clause-notation.ts";
+import type { Piece } from "../language/narration.ts";
 import {
   type DescriptionFile,
   isFormal,
@@ -236,8 +233,7 @@ function readings(
   const out: Partial<Record<Part, string>> = {};
   for (const part of PARTS) {
     const src = c[part];
-    if (src !== undefined)
-      out[part] = forms(parseClause(src), turn, prints).map(said).reduce(pick);
+    if (src !== undefined) out[part] = forms(src, turn, prints).map(said).reduce(pick);
   }
   return out;
 }
@@ -271,11 +267,7 @@ function joined(n: Partial<Record<Part, string>>, closing: string): string[] {
 
 /** The most `fit` turns of any part of `c`. */
 const turnsOf = (c: StatedClauses): number =>
-  Math.max(
-    ...PARTS.map((p) =>
-      c[p] === undefined ? 1 : fitTurns(parseClause(c[p] as string)),
-    ),
-  );
+  Math.max(...PARTS.map((p) => fitTurns(c[p] ?? [])));
 
 /**
  * A wording's two bounds. `shortest` is the shortest sentence of its first
@@ -359,7 +351,7 @@ function spokenOf(steps: readonly Step[]): Map<string, Spoken> {
           if (src === undefined) return [];
           const last = turnsOf(w.clauses) - 1;
           const read = (p: Prints, words: Readonly<Record<string, string>>) =>
-            forms(parseClause(src), last, withWords(p, words)).map(said);
+            forms(src, last, withWords(p, words)).map(said);
           return [
             {
               short: read(SHORTEST, inner.shortest).reduce(shorter),
@@ -391,7 +383,7 @@ function wordDefects(c: StatedClauses, moveRing = false, keepsIsOut = false): st
     for (const part of PARTS) {
       const src = c[part];
       if (src === undefined) continue;
-      for (const items of forms(parseClause(src), turn, LONGEST)) {
+      for (const items of forms(src, turn, LONGEST)) {
         const whole = said(items);
         for (const rule of retired) {
           const m = rule.exec(whole);

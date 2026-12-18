@@ -8,6 +8,7 @@
  * import it: what it needs of the game arrives as `PageFacts`.
  */
 
+import { type Clause, printClause } from "../language/narration.ts";
 import { type HelpJson, isLibrary } from "./description.ts";
 import { DescriptionError, loadDescriptionFile } from "./load.ts";
 import { descriptionPath } from "./paths.ts";
@@ -26,8 +27,8 @@ export interface PageFacts {
 
 /** A callout's words as the page says them, each reference its words alone:
  * the sentence the example view says (`play-out.test.ts` compares them). */
-export function calloutText(says: string): string {
-  const words = says.replace(/\{\w+ \w+:\s*([^{}]*?)\s*\}/g, "$1");
+export function calloutText(says: Clause): string {
+  const words = printClause(says).replace(/\{\w+ \w+:\s*([^{}]*?)\s*\}/g, "$1");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 }
 

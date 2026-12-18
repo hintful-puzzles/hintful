@@ -32,6 +32,7 @@ import {
   type Env,
   elem,
   expect,
+  moduleJson,
   NUM,
   Out,
   type Sort,
@@ -1129,7 +1130,7 @@ function undoBlock(applied: PlanningApplied): string[] {
       ? []
       : [
           "/** The words the hint refuses with where a dead-end claim holds. */",
-          `export const undo: Readonly<Partial<Record<DeadEndId, string>>> = ${JSON.stringify(undo)};`,
+          `export const undo: Readonly<Partial<Record<DeadEndId, string>>> = ${moduleJson(undo)};`,
           "",
         ]),
     ...(lost === undefined

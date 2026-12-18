@@ -4,6 +4,7 @@
  * compiled in, and the reads of the marks that every part of it writes.
  */
 
+import { isClause, printClause } from "../language/narration.ts";
 import type { Recheck, Supposed } from "./compile-expr.ts";
 import type {
   Definition,
@@ -200,6 +201,11 @@ export function tsType(s: Sort): string {
 }
 
 export class CompileError extends Error {}
+
+/** A description's data as a compiled module holds it: each clause written
+ * out in its notation, which the engine reads. */
+export const moduleJson = (data: unknown): string =>
+  JSON.stringify(data, (_, v: unknown) => (isClause(v) ? printClause(v) : v));
 
 /** The code being written: statements at an indent, the slots among them,
  * and fresh names. */

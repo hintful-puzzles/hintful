@@ -1,30 +1,29 @@
 ## Next
 
-Start at task 2.1. Open question for the owner, at task 2.4: the surface,
-shown on Mines and Loopy.
+Start at task 2.1. The owner's question is at task 2.4: the surface, shown
+on Mines and Loopy. What the later tasks act on:
 
-What task 1.2 left that later tasks act on:
-
-- `load.ts` parses by walking the schema to its `parsed` strings, entering
-  only the branches that admit the data (`from`, `step` and a formula's map
-  are a formula under one branch and a name under another). It goes with the
-  schema in 3.3.
-- A compiler error no longer quotes the formula it refuses, there being no
-  printer: 4.2 gives it a position and 4.3 the text.
-- The modules' data says `true` where it copied a formula's text nothing
-  read (`sizes.*.of`, `play.dictionary.fits`, `sample.tour.step`).
-- `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not,
-  since a term may be named `k`.
+- `load.ts` parses in two walks, formulas first and clauses last, since
+  `withBreaks` and `withPhrases` still rewrite a clause as text.
+- It walks the schema to its `parsed` strings, entering only the branches
+  that admit the data. It goes with the schema in 3.3.
+- A compiled module's data that may hold a clause is written by
+  `moduleJson`, never `JSON.stringify`.
+- `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not.
+- A compiler error quotes no formula: 4.2 gives it a position, 4.3 the text.
 
 ## 1. Trees into the compiler
 
 - [x] 1.1 Re-measure the proposal's figures.
 - [x] 1.2 The compiler takes `Expr` trees where it took formula strings,
       and the loader parses. Compiled samples' diff empty.
+- [x] 1.3 The compiler takes narration trees (`language/narration.ts`) and
+      prints them into the modules: six differ, in a slot's spacing.
 
 ## 2. The language module
 
-- [ ] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules.
+- [ ] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules
+      (both are in for `narration.ts`; the formulas' types move in).
 - [ ] 2.2 The tree's types, and the builders from the built-in table
       (`builtins.ts`, design.md § "A built-in is declared once"). Then
       `game()`, `define()`, `say`, and the kinds as library functions.

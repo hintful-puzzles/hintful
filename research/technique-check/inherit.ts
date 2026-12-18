@@ -39,6 +39,9 @@ import {
   worldsOf,
 } from "./describe-check.ts";
 
+/** Words for a technique that states none, which the compiler asks of one. */
+const UNSAID = { says: { look: [{ text: "a step" }] } };
+
 /** A game's or a library's own stated techniques, and the terms it defines. */
 export interface Source {
   name: string;
@@ -129,7 +132,7 @@ export function inCandidateWords(
   // run on placing is never a step, so it goes in under its library's dotted
   // id, as a game places it; one with no words has placeholders.
   const as = stated.on === undefined ? id : `${source.name}.${id}`;
-  const words = stated.says === undefined ? { says: { look: "a step" } } : {};
+  const words = stated.says === undefined ? UNSAID : {};
   // The hide keeps a kind only where a technique reads it, and a refusal
   // names techniques of the ladder, neither of which a ladder of one can be
   // held to; the words, not the deal, are the question here.

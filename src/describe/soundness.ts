@@ -8,6 +8,7 @@
  * last checked.
  */
 
+import { isClause, printClause } from "../language/narration.ts";
 import {
   type DescriptionFile,
   type DescriptionJson,
@@ -69,6 +70,8 @@ function fingerprint(text: string): string {
 
 /** Every key sorted, so the rendering does not depend on the JSON's order. */
 function canonical(x: unknown): string {
+  // A clause by its notation, which its tree is another writing of.
+  if (isClause(x)) return JSON.stringify(printClause(x));
   if (Array.isArray(x)) return `[${x.map(canonical).join(",")}]`;
   if (x !== null && typeof x === "object")
     return `{${Object.keys(x)

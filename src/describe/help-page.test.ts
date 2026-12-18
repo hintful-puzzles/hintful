@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PARAMETERS_PLACEHOLDER } from "../engine/game-id/param-help.ts";
 import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
+import { parseClause } from "../language/clause-notation.ts";
 import type { HelpJson } from "./description.ts";
 import { parse, parseBinders } from "./expr.ts";
 import { renderHelpPage } from "./help-page.ts";
@@ -19,7 +20,7 @@ const help: HelpJson = {
     {
       for: parseBinders("c in cells"),
       marks: { outline: { number: parse("{c}") } },
-      says: "{outline number: a number} counts its mines",
+      says: parseClause("{outline number: a number} counts its mines"),
     },
   ],
   sections: [{ heading: "Notes", body: "A note." }],

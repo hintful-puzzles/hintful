@@ -464,6 +464,8 @@
     "clause": {
       "type": "string",
       "minLength": 1,
+      "tsType": "Piece[]",
+      "parsed": "clause",
       "description": "A part of a hint step's sentence, whole, with slots: `{term}`, `{word}`, `{role}`, `{role: one | several}`, `{role term: words}` (`engine/hint/stated.ts`)."
     },
     "wordings": {
@@ -1399,8 +1401,7 @@
           }
         },
         "says": {
-          "type": "string",
-          "minLength": 1,
+          "$ref": "#/$defs/clause",
           "description": "Literal words and `{role name: words}` references, with no full stop. The help page shows the same words with no board beside them, so a reference's words read without its mark."
         }
       }
@@ -6467,9 +6468,7 @@
             "undo": {
               "type": "object",
               "description": "What the hint says, by a dead-end claim's id, where that claim holds: why to undo, the engine adding \"Undo.\". Its words are literal and at most one `{outline name: words}` reference, which outlines every cell the claim's `exists` names; `{outline name: one | several}` says the first of one cell and the second of more. A claim it says nothing of refuses the hint as having no solution from here, with nothing marked.",
-              "additionalProperties": {
-                "type": "string"
-              }
+              "additionalProperties": { "$ref": "#/$defs/clause" }
             },
             "lost": {
               "type": "string",
