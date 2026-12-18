@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adj8, at, known, place, range, value } from "../language/builtins.ts";
 import { parseClause } from "../language/clause-notation.ts";
-import { clue, clues, define, game, its, size } from "../language/game.ts";
+import { clue, clues, define, game, its, parameter } from "../language/game.ts";
 import {
   article,
   clauseOf,
@@ -68,8 +68,8 @@ techniques:
 
 describe("a description built", () => {
   it("is the tree its file loads as", () => {
-    const w = size({ min: 3 });
-    const mines = size({ min: 0, max: 9 });
+    const w = parameter({ min: 3 });
+    const mines = parameter({ min: 0, max: 9 });
     const cells = name<SetOf<"cell">>("cells");
     const unknown = define((S: typeof cells) => S.where((d) => not(known(d))));
     const unopened = define((c: Cell) => unknown(adj8(c)));
@@ -153,7 +153,7 @@ describe("a description built", () => {
   });
 
   it("refuses a declaration no key names", () => {
-    const lost = size({ min: 1 });
+    const lost = parameter({ min: 1 });
     expect(() =>
       game({ game: "toy", tiers: [], space: { grid: { w: lost } } } as never),
     ).toThrow("no key");

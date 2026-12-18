@@ -19,10 +19,18 @@ import {
   v,
   value,
 } from "../../language/builtins.ts";
-import { clue, clues, define, game, its, size } from "../../language/game.ts";
+import { clue, clues, define, game, its, parameter } from "../../language/game.ts";
 import { controls, hintMarks } from "../../language/help.ts";
 import { count, loop } from "../../language/kinds.ts";
-import { outline, plural, ring, say, type Words, when } from "../../language/say.ts";
+import {
+  marked,
+  outline,
+  plural,
+  ring,
+  say,
+  type Words,
+  when,
+} from "../../language/say.ts";
 import {
   all,
   any,
@@ -41,10 +49,10 @@ import {
   told,
 } from "../../language/term.ts";
 
-const w = size({ min: 1 });
-const hSize = size({ min: 1 });
-const type = size({ min: 0, max: 17 });
-const number = clue({
+const w = parameter({ min: 1 });
+const hSize = parameter({ min: 1 });
+const type = parameter({ min: 0, max: 17 });
+const numberClue = clue({
   at: "face",
   value: range(0, 30),
   means: edges(its.at)
@@ -55,7 +63,7 @@ const dotLines = define((c: Cell) => edges(c).count((e) => value(e).eq(1)));
 const dotOpen = define((c: Cell) => edges(c).count((e) => not(known(e))));
 const faceLines = define((f: Term<"face">) => edges(f).count((e) => value(e).eq(1)));
 const faceOpen = define((f: Term<"face">) => edges(f).count((e) => not(known(e))));
-const need = define((f: Term<"face">) => number.at(f).minus(faceLines(f)));
+const need = define((f: Term<"face">) => numberClue.at(f).minus(faceLines(f)));
 const open = define((S: Term<SetOf<"edge">>) => S.where((e) => not(known(e))));
 const bare = define((a: Term<"angle">) => edges(a).every((e) => not(known(e))));
 const trueName = name<"bool">("true");
@@ -82,7 +90,8 @@ const holds = define((f: Term<"face">, S: Term<SetOf<"edge">>, k: Num) =>
 );
 const allFaces = name<SetOf<"face">>("faces");
 const none = name<never>("none");
-const clueGroup = () => from({ f: allFaces }).where(({ f }) => number.at(f).ne(none));
+const clueGroup = () =>
+  from({ f: allFaces }).where(({ f }) => numberClue.at(f).ne(none));
 const allCells = name<SetOf<"cell">>("cells");
 const outlineFace = name<SetOf<never>>("outlineFace");
 const allEdges = name<SetOf<"edge">>("edges");
@@ -216,16 +225,16 @@ link at a time.`,
     callouts: [
       rule(
         {
-          for: from({ k: clues(number) })
+          for: from({ k: clues(numberClue) })
             .let(({ k }) => ({ f: at(k) }))
-            .where(({ k }) => v(k).eq(clues(number).max((j) => v(j)))),
+            .where(({ k }) => v(k).eq(clues(numberClue).max((j) => v(j)))),
         },
         ({ f }) => ({
           marks: {
             outline: { number: setOf(f), lines: edges(f).where((e) => value(e).eq(1)) },
           },
           says: say`
-            ${outline(name("number"), "a number")} counts ${outline(name("lines"), "the lines of the loop")}
+            ${outline(marked("number"), "a number")} counts ${outline(marked("lines"), "the lines of the loop")}
             around it
           `,
         }),
@@ -264,7 +273,7 @@ link at a time.`,
       .where(({ e }) => value(e).eq(1))
       .every(({ c }) => dotLines(c).eq(2)),
   },
-  clues: { number },
+  clues: { number: numberClue },
   freedom: { kind: "fill" },
   play: {
     values: {
@@ -485,8 +494,8 @@ link at a time.`,
           terms: { c },
           marks: { outline: { cell: setOf(c) } },
           look: say`
-            ${outline(name("cell"), "The outlined dot")} has no line and no other
-            open edge
+            ${outline(marked("cell"), "The outlined dot")} has no line and no
+            other open edge
           `,
           follows: say`a line on ${ring()} would dead-end`,
           move: say`it can't be a line`,
@@ -512,8 +521,8 @@ link at a time.`,
           terms: { c },
           marks: { outline: { cell: setOf(c) } },
           look: say`
-            The line at ${outline(name("cell"), "the outlined dot")} has no other
-            way to go on
+            The line at ${outline(marked("cell"), "the outlined dot")} has no
+            other way to go on
           `,
           move: say`${ring()} must be a line`,
         },
@@ -530,7 +539,7 @@ link at a time.`,
         set: edges(c),
         need: num(2).minus(dotLines(c)),
         unit: "the outlined dot",
-        mark: (words: Words) => outline(name("cell"), words),
+        mark: (words: Words) => outline(marked("cell"), words),
         marks: { outline: { cell: setOf(c) } },
         has: "its two lines",
       }),
@@ -544,15 +553,15 @@ link at a time.`,
         set: edges(f),
         need: need(f),
         rest: 2,
-        zero: number.at(f).eq(0),
+        zero: numberClue.at(f).eq(0),
         unit: say`this ${name("clue")}`,
-        mark: (words: Words) => outline(name("face"), words),
+        mark: (words: Words) => outline(marked("face"), words),
         marks: { outline: { face: setOf(f) } },
         has: plural(name("clue"), "its line", say`all ${name("clue")} of its lines`),
         items: plural(name("n"), "line", "lines"),
         restWord: "can't be a line",
       }),
-      says: ({ f }) => ({ terms: { f, clue: number.at(f) } }),
+      says: ({ f }) => ({ terms: { f, clue: numberClue.at(f) } }),
     }),
     count.exact({
       as: "clueStarved",
@@ -563,14 +572,14 @@ link at a time.`,
         need: need(f),
         fill: 1,
         unit: say`this ${name("clue")}`,
-        mark: (words: Words) => outline(name("face"), words),
+        mark: (words: Words) => outline(marked("face"), words),
         marks: { outline: { face: setOf(f) } },
         items: plural(name("n"), "line", "lines"),
         slots: say`open ${plural(name("n"), "edge", "edges")}`,
         fillWord: "must be a line",
       }),
       says: ({ f, n }) => ({
-        terms: { f, clue: number.at(f), placed: n.lt(number.at(f)) },
+        terms: { f, clue: numberClue.at(f), placed: n.lt(numberClue.at(f)) },
       }),
     }),
     rule(
@@ -580,7 +589,7 @@ link at a time.`,
         for: from({ f: allFaces })
           .where(({ f }) =>
             all(
-              number.at(f).ne(none),
+              numberClue.at(f).ne(none),
               need(f).eq(faceOpen(f).minus(1)),
               faceOpen(f).gt(2),
             ),
@@ -610,15 +619,15 @@ link at a time.`,
         says: told(
           {
             f,
-            n: number.at(f),
+            n: numberClue.at(f),
             between: e,
             rest: edges(f).where((g) => all(g.ne(e), not(known(g)))),
           },
           ({ n, between, rest }) => ({
             long: 'It says both halves of the conclusion, because settling the whole face is the point (the owner, 2026-09-19), and the rest of the face is named "the other edges", as a bare "the rest" names nothing.',
             marks: { outline: { face: setOf(f), cell: ends(e) } },
-            look: say`${outline(name("cell"), "Both outlined dots")} have a line`,
-            follows: say`joining them leaves ${outline(name("face"), say`this ${n}`)} short`,
+            look: say`${outline(marked("cell"), "Both outlined dots")} have a line`,
+            follows: say`joining them leaves ${outline(marked("face"), say`this ${n}`)} short`,
             move: say`
               ${ring(between, "that edge")} can't be one and ${ring(rest, "the other edges")}
               must be lines
@@ -634,7 +643,7 @@ link at a time.`,
         for: from({ f: allFaces })
           .where(({ f }) =>
             all(
-              number.at(f).ne(none),
+              numberClue.at(f).ne(none),
               need(f).eq(faceOpen(f).minus(1)),
               faceOpen(f).gt(2),
             ),
@@ -646,12 +655,12 @@ link at a time.`,
         conclude: from({ g: edges(f) })
           .where(({ g }) => all(not(known(g)), g.notIn(edges(a))))
           .every(({ g }) => place(g, 1)),
-        says: told({ f, n: number.at(f) }, ({ n }) => ({
+        says: told({ f, n: numberClue.at(f) }, ({ n }) => ({
           marks: { outline: { face: setOf(f), cell: setOf(apex(a)) } },
           look: say`
-            ${outline(name("face"), say`this ${n}`)} can spare one edge and must
-            spare it at ${outline(name("cell"), "the outlined dot")}, which has a
-            line
+            ${outline(marked("face"), say`this ${n}`)} can spare one edge and
+            must spare it at ${outline(marked("cell"), "the outlined dot")},
+            which has a line
           `,
           move: say`${ring("the ringed edge", "each ringed edge")} must be a line`,
         })),
@@ -664,7 +673,7 @@ link at a time.`,
         elsewhere: any(
           L.some((g) => end1(g).notIn(G)),
           from({ f: allFaces })
-            .where(({ f }) => number.at(f).ne(none))
+            .where(({ f }) => numberClue.at(f).ne(none))
             .some(({ f }) => need(f).ne(edges(f).count((x) => x.eq(e)))),
         ),
         marks: {
@@ -673,16 +682,16 @@ link at a time.`,
             face: allFaces.where((f) =>
               all(
                 not(L.some((g) => end1(g).notIn(G))),
-                number.at(f).ne(none),
+                numberClue.at(f).ne(none),
                 need(f).ne(edges(f).count((x) => x.eq(e))),
               ),
             ),
           },
         },
-        line: (words: Words) => outline(name("edge"), words),
+        line: (words: Words) => outline(marked("edge"), words),
         off: outlineFace.size.gt(0),
         offWords: say`
-          leaves ${outline(name("face"), "the outlined clue", "the outlined clues")} unmet
+          leaves ${outline(marked("face"), "the outlined clue", "the outlined clues")} unmet
         `,
       }),
     }),
@@ -784,13 +793,13 @@ link at a time.`,
         for: from({ f: allFaces })
           .where(({ f }) =>
             all(
-              number.at(f).ne(none),
+              numberClue.at(f).ne(none),
               angles(f).some((a) =>
                 all(bare(a), call<SetOf<"num">>("corner", a).ne(setOf(0, 1, 2))),
               ),
             ),
           )
-          .let(({ f }) => ({ n: number.at(f) }))
+          .let(({ f }) => ({ n: numberClue.at(f) }))
           .in(({ f }) => ({ e: edges(f) }))
           .where(({ e }) => not(known(e)))
           .let(({ f, e }) => ({ S: edges(f).minus(setOf(e)) }))
@@ -812,8 +821,8 @@ link at a time.`,
         id: "cornerFromClue",
         tier: "Tricky",
         for: from({ f: allFaces })
-          .where(({ f }) => number.at(f).ne(none))
-          .let(({ f }) => ({ n: number.at(f) }))
+          .where(({ f }) => numberClue.at(f).ne(none))
+          .let(({ f }) => ({ n: numberClue.at(f) }))
           .let(({ f }) => ({ k: need(f) }))
           .let(({ f }) => ({ o: faceOpen(f) }))
           .where(({ f, k, o }) =>
@@ -911,7 +920,7 @@ link at a time.`,
         id: "matchingPair",
         tier: "Hard",
         for: from({ f: allFaces })
-          .where(({ f }) => number.at(f).ne(none))
+          .where(({ f }) => numberClue.at(f).ne(none))
           .let(({ f }) => ({ n: need(f) }))
           .let(({ f }) => ({ o: faceOpen(f) }))
           .where(({ n, o }) => any(n.eq(1), o.minus(n).eq(1)))
@@ -932,7 +941,7 @@ link at a time.`,
           n.ne(1).implies(all(place(e, 1), place(g, 1))),
         ),
         says: {
-          terms: { f, n: number.at(f), e, g },
+          terms: { f, n: numberClue.at(f), e, g },
           marks: { outline: { face: setOf(f) } },
         },
       }),
@@ -942,7 +951,7 @@ link at a time.`,
         id: "pairAtClue",
         tier: "Hard",
         for: from({ f: allFaces })
-          .where(({ f }) => all(number.at(f).ne(none), need(f).ge(0)))
+          .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(2))
           .let(({ O }) => ({ e: nth(O, 0) }))
@@ -952,7 +961,7 @@ link at a time.`,
       ({ f, e, g }) => ({
         conclude: relate(e, g, num(1).plus(need(f).mod(2))),
         says: {
-          terms: { f, n: number.at(f), e, g },
+          terms: { f, n: numberClue.at(f), e, g },
           marks: { outline: { face: setOf(f) } },
         },
       }),
@@ -962,7 +971,7 @@ link at a time.`,
         id: "parityClue",
         tier: "Hard",
         for: from({ f: allFaces })
-          .where(({ f }) => all(number.at(f).ne(none), need(f).ge(0)))
+          .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(3))
           .in(({ O }) => ({ e: O }))
@@ -986,7 +995,7 @@ link at a time.`,
           ),
         ),
         says: {
-          terms: { f, n: number.at(f), e, g },
+          terms: { f, n: numberClue.at(f), e, g },
           marks: { outline: { face: setOf(f) } },
         },
       }),
@@ -996,7 +1005,7 @@ link at a time.`,
         id: "linkClue",
         tier: "Hard",
         for: from({ f: allFaces })
-          .where(({ f }) => all(number.at(f).ne(none), need(f).ge(0)))
+          .where(({ f }) => all(numberClue.at(f).ne(none), need(f).ge(0)))
           .let(({ f }) => ({ O: edges(f).where((e) => not(known(e))) }))
           .where(({ O }) => O.size.eq(4))
           .in(({ O }) => ({ e: O }))
@@ -1024,7 +1033,7 @@ link at a time.`,
           ),
         ),
         says: {
-          terms: { f, n: number.at(f), e, g },
+          terms: { f, n: numberClue.at(f), e, g },
           marks: { outline: { face: setOf(f) } },
         },
       }),
@@ -1149,15 +1158,15 @@ link at a time.`,
         {
           when: outlineAngle.size.eq(0),
           look: say`
-            ${outline(name("face"), say`this ${n}'s`)} other edges can give it
+            ${outline(marked("face"), say`this ${n}'s`)} other edges can give it
             only ${fewer}
           `,
         },
         {
           look: say`
-            ${outline(name("face"), say`this ${n}'s`)} other edges can give it
+            ${outline(marked("face"), say`this ${n}'s`)} other edges can give it
             only ${fewer}, counting ${outline(
-              name("angle"),
+              marked("angle"),
               "the marked corner",
               "each marked corner",
             )} as one
@@ -1173,13 +1182,13 @@ link at a time.`,
         {
           when: outlineAngle.size.eq(0),
           look: say`
-            ${outline(name("face"), say`this ${n}`)} already has ${when(single, "its line", say`all ${n}`)}
+            ${outline(marked("face"), say`this ${n}`)} already has ${when(single, "its line", say`all ${n}`)}
           `,
         },
         {
           look: say`
-            ${outline(name("face"), say`this ${n}`)} already has ${when(single, "its line", say`all ${n}`)},
-            counting ${outline(name("angle"), "the marked corner", "each marked corner")} as one
+            ${outline(marked("face"), say`this ${n}`)} already has ${when(single, "its line", say`all ${n}`)},
+            counting ${outline(marked("angle"), "the marked corner", "each marked corner")} as one
           `,
         },
       ],
@@ -1188,8 +1197,8 @@ link at a time.`,
       ring: "edge",
       marks: { outline: ["angle"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} needs a line; one edge
-        there is ruled out
+        ${outline(marked("angle"), "The marked corner")} needs a line; one
+        edge there is ruled out
       `,
       move: say`${ring("the ringed edge")} must be a line`,
     },
@@ -1197,7 +1206,7 @@ link at a time.`,
       ring: "edge",
       marks: { outline: ["angle", "cell"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} needs a line; ${outline(name("cell"), "the outlined dot")}
+        ${outline(marked("angle"), "The marked corner")} needs a line; ${outline(marked("cell"), "the outlined dot")}
         takes both or neither
       `,
       move: say`${ring("both ringed edges")} must be lines`,
@@ -1206,7 +1215,7 @@ link at a time.`,
       ring: "edge",
       marks: { outline: ["angle"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} can take one line at
+        ${outline(marked("angle"), "The marked corner")} can take one line at
         most; one edge there is already a line
       `,
       move: say`${ring()} can't be one`,
@@ -1215,8 +1224,8 @@ link at a time.`,
       ring: "edge",
       marks: { outline: ["angle", "cell"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} can take one line at
-        most; ${outline(name("cell"), "the outlined dot")} takes both or
+        ${outline(marked("angle"), "The marked corner")} can take one line at
+        most; ${outline(marked("cell"), "the outlined dot")} takes both or
         neither
       `,
       move: say`${ring("neither ringed edge")} can be one`,
@@ -1225,8 +1234,8 @@ link at a time.`,
       ring: "edge",
       marks: { outline: ["angle", "cell"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} takes exactly one
-        line; ${outline(name("cell"), "the outlined dot")} has no line yet
+        ${outline(marked("angle"), "The marked corner")} takes exactly one
+        line; ${outline(marked("cell"), "the outlined dot")} has no line yet
       `,
       move: say`${ring()} must be its second`,
     },
@@ -1234,8 +1243,8 @@ link at a time.`,
       ring: "edge",
       marks: { outline: ["face", "pair"] },
       look: say`
-        ${outline(name("pair"), "The marked pair")} makes ${ring("these two edges")}
-        match, and ${outline(name("face"), say`this ${n}`)} ${when(
+        ${outline(marked("pair"), "The marked pair")} makes ${ring("these two edges")}
+        match, and ${outline(marked("face"), say`this ${n}`)} ${when(
           line,
           "can spare one more edge",
           "has room for one more line",
@@ -1249,7 +1258,7 @@ link at a time.`,
         ring: "edge",
         marks: { outline: ["face", "pair"] },
         look: say`
-          ${outline(name("face"), say`this ${n}`)} needs ${needed} more; ${outline(name("pair"), "the marked pair")}
+          ${outline(marked("face"), say`this ${n}`)} needs ${needed} more; ${outline(marked("pair"), "the marked pair")}
           makes two of its open edges give ${when(opposite, "exactly 1", "0 or 2")}
         `,
         move: say`${ring()} ${when(line, "must be a line", "can't be a line")}`,
@@ -1261,8 +1270,8 @@ link at a time.`,
         ring: "edge",
         marks: { outline: ["cell", "pair"] },
         look: say`
-          ${outline(name("cell"), "The outlined dot")} has ${when(hasLine, "one line", "no line")};
-          ${outline(name("pair"), "the marked pair")} makes two of its open
+          ${outline(marked("cell"), "The outlined dot")} has ${when(hasLine, "one line", "no line")};
+          ${outline(marked("pair"), "the marked pair")} makes two of its open
           edges give ${when(opposite, "exactly 1", "0 or 2")}
         `,
         move: say`${ring()} ${when(line, "must be a line", "can't be a line")}`,
@@ -1274,8 +1283,8 @@ link at a time.`,
         ring: "edge",
         marks: { outline: ["pair", "edge"] },
         look: say`
-          ${outline(name("pair"), "The marked pair")} makes ${ring()} ${when(opposite, "the opposite of", "match")}
-          ${outline(name("edge"), say`the marked ${when(fromLine, "line", "ruled-out edge")}`)}
+          ${outline(marked("pair"), "The marked pair")} makes ${ring()} ${when(opposite, "the opposite of", "match")}
+          ${outline(marked("edge"), say`the marked ${when(fromLine, "line", "ruled-out edge")}`)}
         `,
         move: say`it ${when(line, "must be a line", "can't be a line")}`,
       }),
@@ -1286,13 +1295,13 @@ link at a time.`,
       wordings: [
         {
           when: atMost,
-          look: say`${outline(name("cell"), "The outlined dot")} already has a line`,
+          look: say`${outline(marked("cell"), "The outlined dot")} already has a line`,
           move: say`${ring()} can take one line at most`,
         },
         {
           look: say`
-            The line at ${outline(name("cell"), "the outlined dot")} can only go
-            on through ${ring()}
+            The line at ${outline(marked("cell"), "the outlined dot")} can only
+            go on through ${ring()}
           `,
           move: say`it ${when(exactly, "must take exactly one line", "needs a line")}`,
         },
@@ -1306,13 +1315,16 @@ link at a time.`,
         wordings: [
           {
             when: all(atLeast, total.eq(0), outlineAngle.size.eq(0)),
-            look: say`${outline(name("face"), say`this ${n}'s`)} other edges are ruled out`,
+            look: say`
+              ${outline(marked("face"), say`this ${n}'s`)} other edges are ruled
+              out
+            `,
             move: say`${ring()} needs a line`,
           },
           {
             when: all(atLeast, outlineAngle.size.eq(0)),
             look: say`
-              ${outline(name("face"), say`this ${n}'s`)} other edges can give it ${total}
+              ${outline(marked("face"), say`this ${n}'s`)} other edges can give it ${total}
               at most
             `,
             move: say`${ring()} needs a line`,
@@ -1320,9 +1332,9 @@ link at a time.`,
           {
             when: atLeast,
             look: say`
-              ${outline(name("face"), say`this ${n}'s`)} other edges can give it ${total}
+              ${outline(marked("face"), say`this ${n}'s`)} other edges can give it ${total}
               at most, counting ${outline(
-                name("angle"),
+                marked("angle"),
                 "the marked corner",
                 "each marked corner",
               )} as one
@@ -1331,22 +1343,22 @@ link at a time.`,
           },
           {
             when: all(n.eq(1), outlineAngle.size.eq(0)),
-            look: say`${outline(name("face"), say`this ${n}`)} takes one line`,
+            look: say`${outline(marked("face"), say`this ${n}`)} takes one line`,
             move: say`${ring()} can take one at most`,
           },
           {
             when: outlineAngle.size.eq(0),
             look: say`
-              ${outline(name("face"), say`this ${n}'s`)} other edges already give
+              ${outline(marked("face"), say`this ${n}'s`)} other edges already give
               it ${total}
             `,
             move: say`${ring()} can take one line at most`,
           },
           {
             look: say`
-              ${outline(name("face"), say`this ${n}'s`)} other edges already give
+              ${outline(marked("face"), say`this ${n}'s`)} other edges already give
               it ${total}, counting ${outline(
-                name("angle"),
+                marked("angle"),
                 "the marked corner",
                 "each marked corner",
               )} as one
@@ -1360,7 +1372,7 @@ link at a time.`,
       ring: "angle",
       marks: { outline: ["angle", "cell"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} across ${outline(name("cell"), "the outlined dot")}
+        ${outline(marked("angle"), "The marked corner")} across ${outline(marked("cell"), "the outlined dot")}
         needs a line
       `,
       move: say`${ring()} can take one line at most`,
@@ -1369,8 +1381,8 @@ link at a time.`,
       ring: "angle",
       marks: { outline: ["angle", "cell"] },
       look: say`
-        ${outline(name("angle"), "The marked corner")} takes exactly one of ${outline(name("cell"), "the outlined dot's")}
-        two lines
+        ${outline(marked("angle"), "The marked corner")} takes exactly one of
+        ${outline(marked("cell"), "the outlined dot's")} two lines
       `,
       move: say`${ring()} needs the other`,
     },
@@ -1380,7 +1392,7 @@ link at a time.`,
         ring: "angle",
         marks: { outline: ["pair"] },
         look: say`
-          ${outline(name("pair"), "The marked pair")} makes ${ring("this corner's")}
+          ${outline(marked("pair"), "The marked pair")} makes ${ring("this corner's")}
           edges opposites
         `,
         move: say`
@@ -1398,7 +1410,7 @@ link at a time.`,
         ring: "pair",
         marks: { outline: ["face"] },
         look: say`
-          Only ${ring("these two edges")} of ${outline(name("face"), say`this ${n}`)}
+          Only ${ring("these two edges")} of ${outline(marked("face"), say`this ${n}`)}
           are still open, and it needs ${needed} more
         `,
         move: say`they ${when(opposite, "must be opposites", "must match")}`,
@@ -1408,7 +1420,7 @@ link at a time.`,
       ring: "pair",
       marks: { outline: ["cell"] },
       look: say`
-        Only ${ring("these two edges")} at ${outline(name("cell"), "the outlined dot")}
+        Only ${ring("these two edges")} at ${outline(marked("cell"), "the outlined dot")}
         are still open, and it has ${when(hasLine, "one line", "no line")}
       `,
       move: say`they ${when(opposite, "must be opposites", "must match")}`,
@@ -1416,7 +1428,10 @@ link at a time.`,
     pairAtCorner: {
       ring: "pair",
       marks: { outline: ["angle"] },
-      look: say`${outline(name("angle"), "The marked corner")} takes exactly one line`,
+      look: say`
+        ${outline(marked("angle"), "The marked corner")} takes exactly one
+        line
+      `,
       move: say`${ring("these two edges")} must be opposites`,
     },
     pairAcrossClue: told(
@@ -1425,8 +1440,8 @@ link at a time.`,
         ring: "pair",
         marks: { outline: ["face", "pair"] },
         look: say`
-          ${outline(name("face"), say`this ${n}`)} needs ${needed} more from
-          four open edges, and ${outline(name("pair"), "the marked pair")}
+          ${outline(marked("face"), say`this ${n}`)} needs ${needed} more from
+          four open edges, and ${outline(marked("pair"), "the marked pair")}
           gives ${when(pairOpposite, "exactly 1", "0 or 2")}
         `,
         move: say`
@@ -1440,8 +1455,8 @@ link at a time.`,
         ring: "pair",
         marks: { outline: ["cell", "pair"] },
         look: say`
-          ${outline(name("cell"), "The outlined dot")} has ${when(hasLine, "one line", "no line")}
-          and four open edges; ${outline(name("pair"), "the marked pair")}
+          ${outline(marked("cell"), "The outlined dot")} has ${when(hasLine, "one line", "no line")}
+          and four open edges; ${outline(marked("pair"), "the marked pair")}
           gives ${when(pairOpposite, "exactly 1", "0 or 2")}
         `,
         move: say`
@@ -1456,24 +1471,24 @@ link at a time.`,
         {
           when: mixed,
           look: say`
-            One of ${ring("these edges")} matches ${outline(name("edge"), "the marked edge")}
-            ${outline(name("pair"), "the marked pairs")} share and the other its
-            opposite
+            One of ${ring("these edges")} matches ${outline(marked("edge"), "the marked edge")}
+            ${outline(marked("pair"), "the marked pairs")} share and the other
+            its opposite
           `,
           move: say`they must be opposites`,
         },
         {
           when: opposite,
           look: say`
-            ${ring("These two edges")} are each the opposite of ${outline(name("edge"), "the marked edge")}
-            ${outline(name("pair"), "the marked pairs")} share
+            ${ring("These two edges")} are each the opposite of ${outline(marked("edge"), "the marked edge")}
+            ${outline(marked("pair"), "the marked pairs")} share
           `,
           move: say`they must match`,
         },
         {
           look: say`
-            ${ring("These two edges")} each match ${outline(name("edge"), "the marked edge")}
-            ${outline(name("pair"), "the marked pairs")} share
+            ${ring("These two edges")} each match ${outline(marked("edge"), "the marked edge")}
+            ${outline(marked("pair"), "the marked pairs")} share
           `,
           move: say`they must match`,
         },

@@ -144,6 +144,10 @@ since the language has no printer to write the notation with.
   names. A kind's `kindWords.group` is a constant function.
 - A constant whose name a binder, a parameter or a built-in takes is named
   apart (`sizeOf`, `countClue`, `allCells`).
+- The builder of a size is `parameter`, so that no binder named `size` takes
+  its name. A reference to a mark is `marked("cell")`. A clue kind's constant
+  is its key and `Clue`. A phrase's parameters have the sort its slots read
+  them as (`Bool`, `Num`, otherwise `Ref`).
 - A ring name that is a number is written as one (`ring(1, …)`, `has(2, …)`).
 - A sentence's lines are indented under the line it opens on, which `say`
   reads as single spaces; a help template's lines are its own.

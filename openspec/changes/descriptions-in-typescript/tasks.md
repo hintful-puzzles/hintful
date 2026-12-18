@@ -1,21 +1,23 @@
 ## Next
 
-2.4 waits for the owner's word. Later tasks act on:
+Continue at 3.1. The owner saw Mines and Loopy (2026-12-18): convert the
+rest, improving what reads badly and keeping every file consistent, so a
+surface change goes in the builders or the converter, never one file by hand.
 
 - `scripts/convert-descriptions.ts` converts what Mines and Loopy use and
   throws on the rest (a `restMove`, an aggregate with its own `where`); it
   names a definition parameter's sort in `PARAMS` and `OVERRIDES`, which the
   typecheck checks.
-- `describe/language-kinds.test.ts`: the hand-written placements the converter
-  replaces, deleted with it.
-- A built kind's `plant` is a tree, the loaded one notation; the guard parses
-  it, and drops `kindWords` and `phrases`.
+- Open to improve: files run about 1.5 times their YAML's lines, much of it a
+  formula repeated between a kind's `marks`, `terms` and `when`; and `when`
+  inside `say` inside `when` reads worse than `{if …: … | …}`. The compiled
+  modules must stay byte-identical.
+- Delete `describe/language-kinds.test.ts` with the converter.
 - `withBreaks`, `withGivens` and `library()` (3.1) still need builders.
 - 3.3 removes `load.ts`'s walks and the schema beside
   `language/description.ts`; what only the schema refuses (`if`,
   `dependentRequired`, `pattern`, bounds) moves to the compiler.
-- Module data that may hold a clause is written by `moduleJson`. 4.2 gives a
-  compiler error a position.
+- Module data that may hold a clause is written by `moduleJson`.
 
 ## 1. Trees into the compiler
 
@@ -34,8 +36,7 @@
 - [x] 2.3 The converter and the equality guard; Mines and Loopy converted.
       Typecheck, 2026-12-18: the two add 33k instantiations to 985k; 26 more
       copies of them take check time from 2.4 s to 2.8 s.
-- [ ] 2.4 Show the owner Mines and Loopy in the new surface, and wait for
-      their word before task 3.
+- [x] 2.4 Show the owner Mines and Loopy, and wait for their word.
 
 ## 3. The conversion
 

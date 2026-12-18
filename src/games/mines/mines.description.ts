@@ -11,14 +11,16 @@ import {
   x as xOf,
   y as yOf,
 } from "../../language/builtins.ts";
-import { clue, clues, define, game, its, size as sizeOf } from "../../language/game.ts";
+import { clue, clues, define, game, its, parameter } from "../../language/game.ts";
 import { controls, hintMarks } from "../../language/help.ts";
 import { count } from "../../language/kinds.ts";
 import {
   has,
+  marked,
   numeral,
   outline,
   plural,
+  type Ref,
   ring,
   say,
   shown,
@@ -28,8 +30,10 @@ import {
 import {
   all,
   any,
+  type Bool,
   type Cell,
   from,
+  type Num,
   name,
   not,
   rule,
@@ -39,9 +43,9 @@ import {
   told,
 } from "../../language/term.ts";
 
-const w = sizeOf({ min: 3, max: 9999 });
-const h = sizeOf({ min: 3, max: 9999 });
-const mines = sizeOf({ min: 0, max: 99980001 });
+const w = parameter({ min: 3, max: 9999 });
+const h = parameter({ min: 3, max: 9999 });
+const mines = parameter({ min: 0, max: 99980001 });
 const countClue = clue({
   at: "cell",
   value: range(0, 8),
@@ -107,29 +111,28 @@ const needsAll =
   "the numbers' needs add up to the mines left only because none of their squares are shared, which the premise has to say";
 const safe = say`${ring("this square", "the ringed squares")} must be safe`;
 const minesWords = say`${ring("this square", "each ringed one")} must be a mine`;
-const countedAll = (one: Term<unknown>) =>
+const countedAll = (one: Bool) =>
   stripes(when(one, "the striped square", "the striped squares"));
-const pairShared = (one: Term<unknown>) =>
+const pairShared = (one: Bool) =>
   stripes(when(one, "the striped square", "the striped squares"));
 const mineMove = say`${ring(1, "this square", "each ringed one")} must be a mine`;
 const safeMove = say`${ring(2, "this square", "the ringed squares")} must be safe`;
-const aNeeds = (a: Term<unknown>, moreA: Term<unknown>, ra: Term<unknown>) => say`
+const aNeeds = (a: Ref, moreA: Bool, ra: Num) => say`
   ${outline(a, say`the ${shown(a, "outlined")}`)} needs ${when(
     moreA,
     say`${numeral(ra)} more`,
     say`${numeral(ra)} ${plural(ra, "mine", "mines")}`,
   )}
 `;
-const bNeeds = (b: Term<unknown>, moreB: Term<unknown>, nb: Term<unknown>) => say`
+const bNeeds = (b: Ref, moreB: Bool, nb: Num) => say`
   ${outline(b, say`the ${shown(b, "outlined")}`)} needs ${when(
     moreB,
     say`${numeral(nb)} more`,
     say`${numeral(nb)} ${plural(nb, "mine", "mines")}`,
   )}
 `;
-const bAllows = (b: Term<unknown>) =>
-  say`${outline(b, say`the ${shown(b, "outlined")}`)} allows`;
-const bMines = (oneB: Term<unknown>, b: Term<unknown>, nb: Term<unknown>) =>
+const bAllows = (b: Ref) => say`${outline(b, say`the ${shown(b, "outlined")}`)} allows`;
+const bMines = (oneB: Bool, b: Ref, nb: Num) =>
   when(
     oneB,
     say`${outline(b, say`the ${shown(b, "outlined")}'s`)} mine`,
@@ -138,12 +141,7 @@ const bMines = (oneB: Term<unknown>, b: Term<unknown>, nb: Term<unknown>) =>
       mines
     `,
   );
-const beforeWords = (
-  i: Term<unknown>,
-  o: Term<unknown>,
-  noneR: Term<unknown>,
-  r: Term<unknown>,
-) => say`
+const beforeWords = (i: Ref, o: Ref, noneR: Bool, r: Num) => say`
   ${outline(i, say`the ${shown(i, "outlined")}'s`)} unopened squares
   all touch ${outline(o, say`the ${shown(o, "outlined")}`)}, whose ${stripes("others (striped)")}
   ${when(
@@ -152,12 +150,7 @@ const beforeWords = (
     say`hold exactly ${numeral(r)} ${plural(r, "mine", "mines")}`,
   )}
 `;
-const beforeOther = (
-  q: Term<unknown>,
-  p: Term<unknown>,
-  noneS: Term<unknown>,
-  s: Term<unknown>,
-) => say`
+const beforeOther = (q: Ref, p: Ref, noneS: Bool, s: Num) => say`
   ${outline(q, say`the ${shown(q, "outlined")}'s`)} unopened squares
   all touch ${outline(p, say`the ${shown(p, "outlined")}`)}, whose
   others ${when(
@@ -166,11 +159,10 @@ const beforeOther = (
     say`hold exactly ${numeral(s)} ${plural(s, "mine", "mines")}`,
   )}
 `;
-const rName = (one: Term<unknown>) =>
+const rName = (one: Bool) =>
   stripes(when(one, "the striped square", "the striped squares"));
-const rAllows = (one: Term<unknown>) =>
-  say`${rName(one)} ${when(one, "allows", "allow")}`;
-const rMines = (oneR: Term<unknown>, one: Term<unknown>, r: Term<unknown>) =>
+const rAllows = (one: Bool) => say`${rName(one)} ${when(one, "allows", "allow")}`;
+const rMines = (oneR: Bool, one: Bool, r: Num) =>
   when(
     oneR,
     say`
@@ -247,7 +239,7 @@ The first step of a new board opens a square in the middle: no mine is ever laid
         ({ c, M }) => ({
           marks: { outline: { number: setOf(c) }, stripes: { mines: M } },
           says: say`
-            ${outline(name("number"), "a number")} counts ${stripes(name("mines"), "the mines")}
+            ${outline(marked("number"), "a number")} counts ${stripes(marked("mines"), "the mines")}
             around it
           `,
         }),

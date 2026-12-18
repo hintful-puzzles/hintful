@@ -82,8 +82,10 @@ const MODULES: Record<string, readonly string[]> = {
     "derived",
     "derivedEach",
     "Words",
+    "marked",
+    "Ref",
   ],
-  game: ["game", "size", "clue", "clues", "its", "define"],
+  game: ["game", "parameter", "clue", "clues", "its", "define"],
   kinds: ["count", "loop"],
   help: ["controls", "hintMarks"],
 };
@@ -94,6 +96,7 @@ const TYPES: ReadonlySet<string> = new Set([
   "Num",
   "SetOf",
   "Words",
+  "Ref",
 ]);
 const RESERVED = [
   "if",
@@ -443,11 +446,11 @@ class Writer {
   // Sentences.
 
   /** A sentence's reference to `name`. */
-  reference(name: string, env: Env): string {
+  reference(name: string, env: Env, mark = false): string {
     const found = env.get(name);
     if (found !== undefined) return found;
     if (name === "noun") return this.use("noun");
-    return this.nameOf(name, null);
+    return mark ? `${this.use("marked")}(${quoted(name)})` : this.nameOf(name, null);
   }
 
   words(clause: Clause, env: Env): string {
@@ -503,7 +506,8 @@ class Writer {
       return `${this.use(p.derived === "each" ? "derivedEach" : "derived")}(${this.slot(ref, env)})`;
     }
     const numbered = /^\d+$/.test(p.name) ? p.name : null;
-    const ref = (): string => this.reference(p.name, env);
+    const marks = ["ring", "outline", "stripes", "strand", "strike"];
+    const ref = (): string => this.reference(p.name, env, marks.includes(p.role ?? ""));
     const forms = (p.words ?? []).map((w) => this.words(w, env));
     const of = (fn: string, ...args: string[]): string =>
       `${this.use(fn)}(${args.join(", ")})`;
@@ -794,7 +798,10 @@ function param(w: Writer, p: string, v: unknown, env: Env): string {
   if (p === "mark" || p === "line") {
     const [role, over] = (v as string).split(" ");
     const words = w.use("Words");
-    const args = [...(over === undefined ? [] : [w.nameOf(over, null)]), "words"];
+    const args = [
+      ...(over === undefined ? [] : [`${w.use("marked")}(${quoted(over)})`]),
+      "words",
+    ];
     return `(words: ${words}) => ${w.use(role, "say")}(${args.join(", ")})`;
   }
   if (p === "rest" || p === "fill") return JSON.stringify(v);
@@ -938,42 +945,68 @@ function termKeys(v: unknown, into: Set<string>): void {
   }
 }
 
+/** The sort a slot of `role` reads its term as. */
+const READS: Record<string, string> = { if: "Bool", numeral: "Num", count: "Num" };
+
+/** The sorts the slots of `clause` read their terms as. */
+function slotSorts(clause: Clause, into: Map<string, string>): void {
+  for (const p of clause) {
+    if ("text" in p) continue;
+    const sort = READS[p.role ?? ""];
+    if (sort !== undefined) into.set(p.name, sort);
+    for (const form of p.words ?? []) slotSorts(form, into);
+  }
+}
+
 /** Writes each phrase as a constant, or as a function of the terms it names. */
 function phrases(
   w: Writer,
   stated: Record<string, string>,
   terms: ReadonlySet<string>,
 ): void {
-  const taken = new Map<string, readonly string[]>();
-  const state = (name: string): readonly string[] => {
+  const taken = new Map<string, ReadonlyMap<string, string>>();
+  const state = (name: string): ReadonlyMap<string, string> => {
     const known = taken.get(name);
     if (known !== undefined) return known;
     const clause = parseClause(stated[name]);
     const names = new Set<string>();
     const said = new Set<string>();
     slotNames(clause, names, said);
-    const params = new Set([...names].filter((n) => terms.has(n) && !(n in stated)));
-    // What the phrases inside take, this one takes and passes on.
-    for (const n of said) if (n in stated) for (const p of state(n)) params.add(p);
-    const list = [...params];
-    taken.set(name, list);
-    const as = w.fresh(name, "Words");
-    const body = w.sentence(clause, new Map(list.map((p) => [p, p])));
-    if (list.length === 0) w.consts.push(`const ${as} = ${body};`);
-    else {
-      const term = w.use("Term");
-      w.consts.push(
-        `const ${as} = (${list.map((p) => `${p}: ${term}<unknown>`).join(", ")}) => ${body};`,
-      );
-    }
-    w.said.set(name, (at) =>
-      list.length === 0
-        ? as
-        : `${as}(${list.map((p) => w.reference(p, at)).join(", ")})`,
+    const sorts = new Map<string, string>();
+    slotSorts(clause, sorts);
+    const params = new Map(
+      [...names]
+        .filter((n) => terms.has(n) && !(n in stated))
+        .map((n) => [n, sorts.get(n) ?? "Ref"]),
     );
-    return list;
+    // What the phrases inside take, this one takes and passes on.
+    for (const n of said)
+      if (n in stated)
+        for (const [p, sort] of state(n))
+          if (params.get(p) === undefined || sort !== "Ref") params.set(p, sort);
+    taken.set(name, params);
+    phrase(w, name, clause, params);
+    return params;
   };
   for (const name of Object.keys(stated)) state(name);
+}
+
+function phrase(
+  w: Writer,
+  name: string,
+  clause: Clause,
+  params: ReadonlyMap<string, string>,
+): void {
+  const list = [...params.keys()];
+  const as = w.fresh(name, "Words");
+  const body = w.sentence(clause, new Map(list.map((p) => [p, p])));
+  const typed = [...params].map(([p, sort]) => `${p}: ${w.use(sort)}`);
+  w.consts.push(
+    `const ${as} = ${typed.length === 0 ? body : `(${typed.join(", ")}) => ${body}`};`,
+  );
+  w.said.set(name, (at) =>
+    list.length === 0 ? as : `${as}(${list.map((p) => w.reference(p, at)).join(", ")})`,
+  );
 }
 
 /** `code` without the text of its strings and templates. */
@@ -1145,7 +1178,7 @@ function declare(w: Writer, trees: Obj): Record<string, readonly string[]> {
   // The names are all known before any formula is written.
   for (const name of Object.keys(sizes)) w.declared.set(name, w.fresh(name, "Size"));
   for (const name of Object.keys(clueKinds)) {
-    w.declared.set(name, w.fresh(name, "Clue"));
+    w.declared.set(name, w.fresh(`${name}Clue`, "Of"));
     w.clueKinds.add(name);
   }
   for (const h of Object.keys(define)) {
@@ -1159,7 +1192,7 @@ function declare(w: Writer, trees: Obj): Record<string, readonly string[]> {
       name,
       reads: stated,
       write: () =>
-        `const ${w.declared.get(name)} = ${w.use("size")}(${w.data(stated, new Map())});`,
+        `const ${w.declared.get(name)} = ${w.use("parameter")}(${w.data(stated, new Map())});`,
     });
   for (const [name, stated] of Object.entries(clueKinds))
     declarations.push({ name, reads: stated, write: () => clueKind(w, name, stated) });

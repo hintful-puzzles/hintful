@@ -9,7 +9,7 @@ import type { Clause, Piece } from "./narration.ts";
 import { name, Term } from "./term.ts";
 
 /** A term a sentence refers to. */
-type Ref = Term<unknown>;
+export type Ref = Term<unknown>;
 
 type Slot =
   | { text: string }
@@ -90,6 +90,9 @@ const marking =
 
 /** The word for one of what the step rings. */
 export const noun: Ref = name("noun");
+
+/** A mark a sentence refers to by the name `says.marks` states it under. */
+export const marked = (mark: string): Ref => name(mark);
 
 export const ring = marking("ring");
 export const outline = marking("outline");

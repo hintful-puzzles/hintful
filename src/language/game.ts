@@ -49,7 +49,8 @@ function declared<T extends Term<unknown>>(t: T, stated: unknown): T {
 }
 
 /** A number the board's parameters give. */
-export const size = (stated: object): Term<"num"> => declared(name<"num">(""), stated);
+export const parameter = (stated: object): Term<"num"> =>
+  declared(name<"num">(""), stated);
 
 /** A kind of clue, at places of sort `P`. */
 export class ClueKind<P extends Element> extends Term<"clueKind"> {
