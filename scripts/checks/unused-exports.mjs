@@ -170,34 +170,18 @@ const KEPT_UNUSED = {
  */
 const KEPT_FOR_TESTS = {
   // The builders a description is written with. The first description that
-  // imports them retires these (openspec descriptions-in-typescript, 2.3).
-  "src/language/term.ts::filling": "a description's binders, a filling first",
-  "src/language/term.ts::num": "a description's number before a minus",
-  "src/language/kinds.ts::count": "a description's counting kinds",
-  "src/language/kinds.ts::loop": "a description's loop kinds",
-  "src/language/term.ts::setOf": "a description's set of members",
+  // imports each retires it (openspec descriptions-in-typescript, 3).
   "src/language/term.ts::withPlace": "a description's `with place`",
-  "src/language/game.ts::clue": "a description's declarations",
-  "src/language/game.ts::clues": "a description's declarations",
-  "src/language/game.ts::define": "a description's declarations",
-  "src/language/game.ts::game": "a description's declarations",
-  "src/language/game.ts::its": "a description's declarations",
-  "src/language/game.ts::size": "a description's declarations",
   "src/language/say.ts::article": "a description's sentences",
   "src/language/say.ts::derivedEach": "a description's sentences",
   "src/language/say.ts::either": "a description's sentences",
   "src/language/say.ts::firstFit": "a description's sentences",
-  "src/language/say.ts::has": "a description's sentences",
-  "src/language/say.ts::numeral": "a description's sentences",
   "src/language/say.ts::oneOf": "a description's sentences",
   "src/language/say.ts::piece": "a description's sentences",
-  "src/language/say.ts::shown": "a description's sentences",
   "src/language/say.ts::spelled": "a description's sentences",
   "src/language/say.ts::strand": "a description's sentences",
   "src/language/say.ts::strike": "a description's sentences",
   // A description built with its formulas and clauses written as text.
-  "src/describe/load.ts::treesOf":
-    "a test writes a description so; the loader parses in the two walks it is made of",
   // Switches a test throws to watch or constrain production code.
   "src/engine/contract/deal-census.ts::listenToDeals":
     "a test or the deal walk hears what a generator drew; production only says it",
@@ -321,8 +305,12 @@ if (files.length < FLOORS.files)
     `listed only ${files.length} files (floor ${FLOORS.files}) — the listing is broken`,
   );
 
+// A description is loaded by its path, and its default export is what it states.
 const isEntry = (f) =>
-  ENTRY.includes(f) || f.endsWith(".test.ts") || f.includes("/test-setup/");
+  ENTRY.includes(f) ||
+  f.endsWith(".test.ts") ||
+  f.endsWith(".description.ts") ||
+  f.includes("/test-setup/");
 
 /** Files that run only under vitest, whose imports are not production's. */
 const isTest = (f) =>

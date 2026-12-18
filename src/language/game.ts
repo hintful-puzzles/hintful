@@ -56,7 +56,7 @@ export class ClueKind<P extends Element> extends Term<"clueKind"> {
   protected declare readonly place?: P;
 
   /** The number, or numbers, the clue of this kind at `x` holds. */
-  at<S = "num">(x: Term<P>): Term<S> {
+  at<S = "num">(x: Term<P>): Term<NoInfer<S>> {
     return call("clue", this, x);
   }
 }
@@ -115,7 +115,8 @@ export function define(body: Term<unknown> | Lambda): unknown {
 export type Authored<T> = T extends Expr
   ? Term<unknown> | number
   : T extends Binder[]
-    ? Group<Record<never, Term<unknown>>>
+    ? // Any group, whatever it binds.
+      { readonly binders: readonly Binder[] }
     : T extends Piece[]
       ? Said
       : T extends readonly (infer U)[]

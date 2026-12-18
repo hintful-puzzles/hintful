@@ -6,7 +6,8 @@
  * longer needs; this holds the count to a committed ceiling, and the change
  * that lowers the count lowers the ceiling with it.
  *
- * Tests are not counted: a born game keeps its tests. Files are read from
+ * Tests are not counted, a born game keeping its tests, and nor is a
+ * `*.description.ts`, which is what a game is heading to. Files are read from
  * disk, not from git, so a new untracked file counts before it is added.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,7 +20,8 @@ const games = fileURLToPath(new URL("../../src/games", import.meta.url));
 let lines = 0;
 for (const entry of readdirSync(games, { recursive: true })) {
   const file = String(entry);
-  if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
+  // A description is the description, not code beside it.
+  if (!file.endsWith(".ts") || /\.(test|description)\.ts$/.test(file)) continue;
   const text = readFileSync(join(games, file), "utf8");
   lines += text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 }

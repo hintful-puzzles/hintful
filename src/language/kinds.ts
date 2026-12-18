@@ -60,7 +60,7 @@ interface Statement {
 
 /** A technique a kind expanded to, with the defect the soundness check must
  * find in it, which is the same under any game's nouns. */
-interface KindTechnique extends Partial<Statement> {
+interface KindTechnique extends Statement {
   id: string;
   tier: string;
   says?: object;
@@ -111,7 +111,7 @@ function needed<T>(what: string, placing: Placing, x?: T | null): T {
 function technique(
   fromKind: string,
   placing: Placing,
-  statement: Partial<Statement>,
+  statement: Statement,
   says: object | null,
   plant: Partial<Statement>,
 ): KindTechnique {

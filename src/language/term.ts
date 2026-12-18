@@ -374,3 +374,37 @@ export function filling<M extends Sets>(sets: M, mark?: string): Group<Fillings<
     Fillings<M>
   >;
 }
+
+/** A statement over a group: what `body` states of the variables `head.for`
+ * binds, under the same keys as `head`. */
+export const rule = <
+  V extends Vars,
+  H extends Record<string, unknown>,
+  B extends Record<string, unknown>,
+>(
+  head: H & { for: Group<V> },
+  body: (vars: V) => B,
+): H & { for: Group<V> } & B => ({ ...head, ...body(head.for.vars) });
+
+/** The name a sentence or a formula calls each term by, of the term's sort. */
+type Named<T> = {
+  [K in keyof T]: T[K] extends Term<infer S>
+    ? Term<S>
+    : T[K] extends "number"
+      ? Num
+      : T[K] extends "flag"
+        ? Bool
+        : Term<never>;
+};
+
+/** A step's words: its `terms`, and what `body` says of them by name. */
+export const told = <
+  const T extends Record<string, unknown>,
+  B extends Record<string, unknown>,
+>(
+  terms: T,
+  body: (names: Named<T>) => B,
+): { terms: T } & B => {
+  const names = Object.fromEntries(Object.keys(terms).map((k) => [k, name(k)]));
+  return { terms, ...body(names as Named<T>) };
+};

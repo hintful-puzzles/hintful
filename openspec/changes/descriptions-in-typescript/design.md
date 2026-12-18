@@ -133,6 +133,23 @@ returning an object that each placement spreads into its `with`, so the
 language has no key for it. A built technique holds its `plant` as a tree,
 since the language has no printer to write the notation with.
 
+**What the converter settled (2026-12-18, on Mines and Loopy).**
+
+- A hand-written technique is `rule({ id, tier, for: group }, (vars) => …)`,
+  so its conclusion and words read the group's variables as terms.
+- Words that read a term by name are `told(terms, (names) => …)`: each name
+  is a term of its term's sort (`"number"` and `"flag"` in a step's `terms`),
+  so a formula and a sentence both use it and no name is written twice.
+- A phrase (`phrases`) is a constant sentence, or a function of the terms it
+  names. A kind's `kindWords.group` is a constant function.
+- A constant whose name a binder, a parameter or a built-in takes is named
+  apart (`sizeOf`, `countClue`, `allCells`).
+- A ring name that is a number is written as one (`ring(1, …)`, `has(2, …)`).
+- A sentence's lines are indented under the line it opens on, which `say`
+  reads as single spaces; a help template's lines are its own.
+- A string the schema does not mark `parsed` stays a string though it holds
+  slots (`probed.dug.dead`), and converts so.
+
 **The lint.** A description file holds:
 
 - imports from `src/language/` only;

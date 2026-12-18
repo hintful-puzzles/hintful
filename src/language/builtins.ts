@@ -125,7 +125,9 @@ export const known = (at: El): Bool => call("known", at);
 export const value = (at: El): Num => call("value", at);
 export const cand = (at: El): Values => call("cand", at);
 /** A clue's place. */
-export const at = <P extends Element>(k: Term<`clue ${P}`>): Term<P> => call("at", k);
+export const at = <K extends `clue ${string}`>(
+  k: Term<K>,
+): Term<K extends `clue ${infer P}` ? P : never> => call("at", k);
 export const per = (k: Clue): Num => call("per", k);
 /** A clue's value, which is a number or a list of them. */
 export const v = <S extends "num" | "list" = "num">(k: Clue): Term<S> => call("v", k);

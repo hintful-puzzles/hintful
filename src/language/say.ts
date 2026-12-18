@@ -80,10 +80,11 @@ export function say(
 /** A mark's role: over a term, or the mark's own, with its words. */
 const marking =
   (role: string) =>
-  (...args: [Ref, ...Words[]] | Words[]): Said => {
+  (...args: [Ref | number, ...Words[]] | Words[]): Said => {
     const [first, ...rest] = args;
-    const over = first instanceof Term ? first : "";
-    const words = (first instanceof Term ? rest : args) as Words[];
+    const names = first instanceof Term || typeof first === "number";
+    const over = !names ? "" : typeof first === "number" ? `${first}` : first;
+    const words = (names ? rest : args) as Words[];
     return slot(over, role, words.length === 0 ? null : words);
   };
 
@@ -105,8 +106,12 @@ export const either = (t: Ref): Said => slot(t, "either", null);
 export const shown = (t: Ref, word?: Words): Said =>
   slot(t, "shown", word === undefined ? null : [word]);
 /** A form for the squares named, and another where there are none. */
-export const has = (squares: Ref, form: Words, otherwise?: Words): Said =>
-  slot(squares, "has", otherwise === undefined ? [form] : [form, otherwise]);
+export const has = (squares: Ref | number, form: Words, otherwise?: Words): Said =>
+  slot(
+    typeof squares === "number" ? `${squares}` : squares,
+    "has",
+    otherwise === undefined ? [form] : [form, otherwise],
+  );
 /** One form where the flag holds and another where it does not. */
 export const when = (flag: Ref, yes: Words, no: Words): Said =>
   slot(flag, "if", [yes, no]);

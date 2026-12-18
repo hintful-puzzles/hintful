@@ -1,9 +1,13 @@
 ## Next
 
-Continue at 2.3; the owner's question is at 2.4. Later tasks act on:
+2.4 waits for the owner's word. Later tasks act on:
 
-- `describe/language-kinds.test.ts`: Mines' and Loopy's placements by hand, a
-  model for the converter's output, deleted with it.
+- `scripts/convert-descriptions.ts` converts what Mines and Loopy use and
+  throws on the rest (a `restMove`, an aggregate with its own `where`); it
+  names a definition parameter's sort in `PARAMS` and `OVERRIDES`, which the
+  typecheck checks.
+- `describe/language-kinds.test.ts`: the hand-written placements the converter
+  replaces, deleted with it.
 - A built kind's `plant` is a tree, the loaded one notation; the guard parses
   it, and drops `kindWords` and `phrases`.
 - `withBreaks`, `withGivens` and `library()` (3.1) still need builders.
@@ -12,8 +16,6 @@ Continue at 2.3; the owner's question is at 2.4. Later tasks act on:
   `dependentRequired`, `pattern`, bounds) moves to the compiler.
 - Module data that may hold a clause is written by `moduleJson`. 4.2 gives a
   compiler error a position.
-- Converter: `min`, `max`, `sum`, `prod` with no `of` take a lambda giving its
-  member back; a filling is `g.of(x)`, `v` takes its sort.
 
 ## 1. Trees into the compiler
 
@@ -29,9 +31,9 @@ Continue at 2.3; the owner's question is at 2.4. Later tasks act on:
       formulas' types are in `language/formula.ts`.
 - [x] 2.2 The types, the builders, `game()`, `define()`, `say`, and the kinds
       Mines and Loopy place. The other kinds convert with their first game.
-- [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
-      module). Convert Mines and Loopy, and measure `npm run typecheck`
-      before and after.
+- [x] 2.3 The converter and the equality guard; Mines and Loopy converted.
+      Typecheck, 2026-12-18: the two add 33k instantiations to 985k; 26 more
+      copies of them take check time from 2.4 s to 2.8 s.
 - [ ] 2.4 Show the owner Mines and Loopy in the new surface, and wait for
       their word before task 3.
 
