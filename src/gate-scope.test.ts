@@ -33,7 +33,7 @@
  * instrument failure; see docs/method.md, "A scan that keys on a name".)
  *
  * The scan covers everything the skipped steps load. `vite build` reads through
- * `vite.config.ts` and `vite-plugins/` — `extra-pages.ts` globs `help/**`,
+ * `vite.config.ts` and `vite-plugins/` — `extra-pages-build.ts` globs `help/**`,
  * which is exactly why `help/` is NOT on the skip list. `vitest run` loads
  * `vitest.config.ts` before any test, and the TypeScript under `scripts/` is
  * the selector and the scan pass the shortcut also skips, and the test files

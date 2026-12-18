@@ -870,7 +870,7 @@ describe("the help's glyphs are a closed set", () => {
    * there. A name with no rule renders as **empty space** — no build error, no
    * console warning, nothing.
    *
-   * **The forward direction is asserted in `vite-plugins/extra-pages.ts`, not
+   * **The forward direction is asserted in `vite-plugins/extra-pages-render.ts`, not
    * here**, and deliberately: Vitest stubs every CSS import to the empty string
    * (`?raw` included, since the stub is applied by the CSS pipeline the query
    * still goes through), so this file cannot read the stylesheet at all — the

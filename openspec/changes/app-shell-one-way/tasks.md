@@ -1,6 +1,6 @@
 ## Next
 
-Task 2.2. `app-game-session` is archived (2026-12-18): the screen reaches the
+Task 3.1. `app-game-session` is archived (2026-12-18): the screen reaches the
 puzzle through `this.puzzle`, and `GameSession` owns what is written down.
 No open questions.
 
@@ -21,7 +21,7 @@ No open questions.
 
 - [x] 2.1 `src/puzzle/main/` and `src/puzzle/worker/`, the worker's tsconfig
       without DOM, checked by the gate.
-- [ ] 2.2 `extra-pages.ts` in three modules; headers in their own module;
+- [x] 2.2 `extra-pages.ts` in three modules; headers in their own module;
       `dist/_headers` unchanged.
 
 ## 3. Accessibility

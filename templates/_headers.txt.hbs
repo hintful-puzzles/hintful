@@ -27,8 +27,8 @@
 # under this one `/` is the default and detaches nothing.
 #
 # The rule count is not left to this comment: the `_headers` transform in
-# `vite.config.ts` counts the rendered rules and fails `vite build` — which is
-# in the commit gate — before the file can reach the cap.
+# `vite-plugins/security-headers.ts` counts the rendered rules and fails
+# `vite build`, which is in the commit gate, before the file can reach the cap.
 
 {{! Everything, unless a rule below detaches and replaces it. The short cache is
     what the HTML entry points want: `/`, the 57 puzzle pages, `/help/*`, the
