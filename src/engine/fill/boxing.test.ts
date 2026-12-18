@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as boxing from "../../generated/engine/testing/fixtures/boxing/boxing.compiled.ts";
 import type { HintStep } from "../contract/game.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
-import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { fillGame } from "./game.ts";
@@ -28,7 +28,7 @@ const params = (x: boolean, diff = 0) => ({
 });
 const dealt = (x: boolean, diff: number, seed: string): Board => {
   const p = params(x, diff);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  return seeded(game, p, seed).state;
 };
 const plan = (b: Board, reading: CandidateReading): Step[] => {
   const got = game.hint.plan(b, undefined, {
@@ -83,7 +83,7 @@ describe("a board in blocks", () => {
 
   it("strikes a placed number from its row, column, block and area, and diagonal with X on", () => {
     for (const x of [false, true]) {
-      const b0 = game.newState(params(x), game.newDesc(params(x), randomNew("m")).desc);
+      const b0 = seeded(game, params(x), "m").state;
       // Every square open, so the placement is the one thing ruling out.
       const open = { ...b0, values: new Int16Array(16), fixed: new Uint8Array(16) };
       const all = game.markAll?.(open);

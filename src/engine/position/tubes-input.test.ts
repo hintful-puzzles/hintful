@@ -18,6 +18,7 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../input/pointer.ts";
+import { opened } from "../testing/dealt.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
 import { tubeCenter, tubeFoot } from "./tubes-layout.ts";
@@ -32,16 +33,11 @@ const H = 4;
 const DESC = "caae,dada,ecbc,bdbe,debc,";
 
 function play() {
-  const s = game.newState(game.decodeParams("5h4e1"), DESC);
-  const ui = game.newUi(s);
-  const ds = game.newDrawState(s, TS);
-  const middle = (t: number) => tubeCenter(s.board, TS, t);
+  const board = opened(game, "5h4e1", DESC, TS);
+  const middle = (t: number) => tubeCenter(board.s.board, TS, t);
   return {
-    s,
-    ui,
-    at: (t: number, button: number) => game.interpretMove(s, ui, ds, middle(t), button),
-    key: (button: number) => game.interpretMove(s, ui, ds, { x: 0, y: 0 }, button),
-    ds,
+    ...board,
+    at: (t: number, button: number) => board.press(middle(t), button),
   };
 }
 

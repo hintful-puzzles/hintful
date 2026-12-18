@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as flanking from "../../generated/engine/testing/fixtures/flanking/flanking.compiled.ts";
 import type { HintStep } from "../contract/game.ts";
-import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 
@@ -82,7 +82,7 @@ describe("an own technique whose steps strike a number each", () => {
     const seen = new Set<string>();
     for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
       const p = params(5, NORMAL);
-      let b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      let b = seeded(game, p, seed).state;
       for (let made = 0; game.status(b) !== "solved"; made++) {
         expect(made).toBeLessThan(80);
         const [step] = firstSteps(b);

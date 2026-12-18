@@ -9,6 +9,7 @@ import * as gliding from "../../generated/engine/testing/fixtures/gliding/glidin
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { PositionState } from "./board.ts";
 import { positionGame } from "./game.ts";
 import { farthest, type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
@@ -39,7 +40,7 @@ const DIRS = [
 
 const dealt = (w: number, h: number, seed: string): State => {
   const p = game.decodeParams(`${w}x${h}`);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc) as State;
+  return seeded(game, p, seed).state as State;
 };
 
 /** The squares a gem could lie on and the ball still come back to where it

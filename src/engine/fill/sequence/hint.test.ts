@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
-import { randomNew } from "../../random/index.ts";
 import { NO_FLASH } from "../../render/win-wave.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { RecordingDrawing } from "../../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../testing/render-scenario.ts";
 import type { FillBoard } from "../board.ts";
@@ -40,7 +40,7 @@ const BOARDS = [
 
 function dealt(params: string, seed: string): FillBoard {
   const p = game.decodeParams(params);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  return seeded(game, p, seed).state;
 }
 
 const solutionOf = (board: FillBoard) =>

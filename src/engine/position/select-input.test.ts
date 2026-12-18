@@ -20,7 +20,7 @@ import {
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
 import { controlsMarkdown } from "../input/target-verb.ts";
-import { randomNew } from "../random/index.ts";
+import { opened, seeded } from "../testing/dealt.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { positionGame, positionParts } from "./game.ts";
 import { border } from "./render.ts";
@@ -41,15 +41,12 @@ const middle = (x: number, y: number) => ({
 
 /** The board, and what a player does on it. */
 function play() {
-  const s = game.newState(game.decodeParams(PARAMS), DESC);
-  const ui = game.newUi(s);
-  const ds = game.newDrawState(s, TS);
+  const { s, ui, press, key } = opened(game, PARAMS, DESC, TS);
   return {
     s,
     ui,
-    at: (x: number, y: number, button: number) =>
-      game.interpretMove(s, ui, ds, middle(x, y), button),
-    key: (button: number) => game.interpretMove(s, ui, ds, { x: 0, y: 0 }, button),
+    at: (x: number, y: number, button: number) => press(middle(x, y), button),
+    key,
     bar: () => game.statusbarText(s, ui),
   };
 }
@@ -170,7 +167,7 @@ describe("the hint's presses, where a press selects", () => {
     ) => [s],
   });
   const p = selecting.decodeParams("3x3a");
-  const s = selecting.newState(p, selecting.newDesc(p, randomNew("selecting")).desc);
+  const s = seeded(selecting, p, "selecting").state;
   const ds = selecting.newDrawState(s, TS);
   const move = { move: "press", c: 4 } as const;
 

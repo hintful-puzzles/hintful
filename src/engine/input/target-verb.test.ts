@@ -20,6 +20,7 @@ import { type HintStep, type HintTrackVerdict, UI_UPDATE } from "../contract/gam
 import type { Point } from "../contract/types.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import { hexShift, inHexagon } from "../solve/describe-runtime/hexagon.ts";
+import { seeded } from "../testing/dealt.ts";
 import { REGISTERED_GAMES } from "../testing/enrollment.ts";
 import {
   type AnyGame,
@@ -390,7 +391,7 @@ describe("a geometry's pointAt is a point that addresses its target", () => {
       const geometry = game.targetVerbs?.geometry;
       if (!geometry) throw new Error(`${id} declares no verbs`);
       const params = game.defaultParams();
-      const state = game.newState(params, game.newDesc(params, randomNew(id)).desc);
+      const state = seeded(game, params, id).state;
       const ui = game.newUi(state);
       // The midend's own fallback for a game that names no tile size.
       const tileSize = game.preferredTileSize;

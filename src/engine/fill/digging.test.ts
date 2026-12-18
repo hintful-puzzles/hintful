@@ -15,6 +15,7 @@ import {
   LEFT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { dig as digOf } from "./dig.ts";
@@ -399,10 +400,7 @@ describe("an answer dealt at the first probe", () => {
   it("deals only boards its techniques dig out from the first square", () => {
     const params = { w: 6, h: 6, diff: 0, sizes: { stakes: 9 } };
     for (let seed = 0; seed < 4; seed++) {
-      const fresh = game.newState(
-        params,
-        game.newDesc(params, randomNew(`mend ${seed}`)).desc,
-      );
+      const fresh = seeded(game, params, `mend ${seed}`).state;
       for (let c = 0; c < 36; c++) {
         const ui = game.newUi(fresh);
         Object.assign(ui.cursor, { x: c % 6, y: Math.floor(c / 6), visible: true });
@@ -534,7 +532,7 @@ describe("the hint of a board that is dug", () => {
   };
 
   it("opens the middle square of a board with no answer yet", () => {
-    const board = game.newState(BIG, game.newDesc(BIG, randomNew("first")).desc);
+    const board = seeded(game, BIG, "first").state;
     const [step] = planned(board);
     expect(step.explanation).toContain("dig this square to begin");
     expect(ringed(step)).toEqual([{ x: 3, y: 3, value: 2 }]);
@@ -547,7 +545,7 @@ describe("the hint of a board that is dug", () => {
   it("digs out every board it deals, following itself", () => {
     let both = 0;
     for (let seed = 0; seed < 6; seed++) {
-      let board = game.newState(BIG, game.newDesc(BIG, randomNew(`dig ${seed}`)).desc);
+      let board = seeded(game, BIG, `dig ${seed}`).state;
       for (let plans = 0; game.status(board) !== "solved"; plans++) {
         expect(plans).toBeLessThan(40);
         const steps = planned(board);
@@ -569,7 +567,7 @@ describe("the hint of a board that is dug", () => {
 
   /** A dealt board with its first square open. */
   const begun = (seed: string) => {
-    const board = game.newState(BIG, game.newDesc(BIG, randomNew(seed)).desc);
+    const board = seeded(game, BIG, seed).state;
     return game.executeMove(board, planned(board)[0].move);
   };
   const asked = (board: ReturnType<typeof fresh>, key: "set" | "probe") =>

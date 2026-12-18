@@ -6,8 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import * as falling from "../../../generated/engine/testing/fixtures/falling/falling.compiled.ts";
-import { randomNew } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import type { PositionState } from "../board.ts";
 import { positionGame } from "../game.ts";
@@ -25,7 +25,7 @@ describe("the removal the planner plays", () => {
     let seen = 0;
     for (const p of boards)
       for (let n = 0; n < SEEDS; n++) {
-        const s = game.newState(p, game.newDesc(p, randomNew(`removal-${n}`)).desc);
+        const s = seeded(game, p, `removal-${n}`).state;
         const sp = spaceOf(s);
         for (const g of groupsOf(s.position.tile, sp.adj4)) {
           const compiled = rulesOf(s).play(s.position, { move: "remove", s: g[0] });
@@ -67,7 +67,7 @@ describe("a planner that clears, on `falling`", () => {
     let said = 0;
     for (const p of boards)
       for (let n = 0; n < SEEDS; n++) {
-        const start = game.newState(p, game.newDesc(p, randomNew(`clears-${n}`)).desc);
+        const start = seeded(game, p, `clears-${n}`).state;
         let s = start;
         while (game.status(s) === "ongoing") {
           const plan = game.hint.plan(s);
@@ -86,10 +86,7 @@ describe("a planner that clears, on `falling`", () => {
   });
 
   it("throws where the compiled move leaves another board than the removal planned", () => {
-    const s = game.newState(
-      game.decodeParams("5x5c3"),
-      game.newDesc(game.decodeParams("5x5c3"), randomNew("agrees")).desc,
-    );
+    const s = seeded(game, game.decodeParams("5x5c3"), "agrees").state;
     const sp = spaceOf(s);
     const [g] = groupsOf(s.position.tile, sp.adj4);
     const there = clearer(

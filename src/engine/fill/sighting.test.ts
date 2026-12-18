@@ -15,6 +15,7 @@ import { CELL, mark, phrase } from "../contract/hint-words.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { sights } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -193,8 +194,8 @@ describe("values only the deal places, on a board of numbers", () => {
 
 describe("a deal of mirrors first, sightlines filled, and boards kept", () => {
   const p4 = game.decodeParams("4x4");
-  const boards = ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8"].map((seed) =>
-    game.newState(p4, game.newDesc(p4, randomNew(seed)).desc),
+  const boards = ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8"].map(
+    (seed) => seeded(game, p4, seed).state,
   );
   /** The most squares a sightline of board `b` passes. */
   const longest = (b: Board): number =>

@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 import * as ruling from "../../generated/engine/testing/fixtures/ruling/ruling.compiled.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import { LEFT_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { asDealt, type FillBoard } from "./board.ts";
@@ -33,12 +33,9 @@ const P = { w: 4, h: 4, diff: 0 };
 const TS = 32;
 const ds = { tileSize: TS };
 /** The labels' margin is a tile deep, so the first cell lies a tile in. */
-const O = render.origin(
-  TS,
-  game.newState(P, game.newDesc(P, randomNew("ruling")).desc),
-);
+const O = render.origin(TS, seeded(game, P, "ruling").state);
 const input = numberInput<typeof ds>(ruling, render.origin);
-const board = (): Board => game.newState(P, game.newDesc(P, randomNew("ruling")).desc);
+const board = (): Board => seeded(game, P, "ruling").state;
 const divider = (a: number) => ({ type: "divider", a, b: a + 1 });
 
 describe("a player's divider", () => {

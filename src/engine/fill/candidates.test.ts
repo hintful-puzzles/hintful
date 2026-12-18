@@ -12,8 +12,8 @@ import { HINT_STRIKE } from "../color/palette.ts";
 import type { HintStep } from "../contract/game.ts";
 import type { CandidateMove, CandidateReading } from "../hint/candidate-hint.ts";
 import { isCandidateMove } from "../hint/candidate-hint.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
@@ -28,8 +28,7 @@ type Board = FillBoard;
 type Step = HintStep<FillMove, FillHint>;
 
 const params = (w: number) => ({ w, h: w, diff: 0 });
-const dealt = (w: number, seed: string): Board =>
-  game.newState(params(w), game.newDesc(params(w), randomNew(seed)).desc);
+const dealt = (w: number, seed: string): Board => seeded(game, params(w), seed).state;
 /** A 7x7 board whose walk needs the library's set twice. */
 const NEEDS_A_SET = game.newState(params(7), "3_7j3_4_5a6h1_6_2c2b7_6a1e2_5_3a7a");
 

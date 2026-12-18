@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as pushing from "../../generated/engine/testing/fixtures/pushing/pushing.compiled.ts";
 import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { PositionState } from "./board.ts";
 import { positionGame } from "./game.ts";
 import { finishesWithin } from "./planners/pushes.ts";
@@ -26,7 +27,7 @@ const SIZES: readonly (readonly [number, number])[] = [
 
 const dealt = (w: number, h: number, seed: string): State => {
   const p = game.decodeParams(`${w}x${h}`);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc) as State;
+  return seeded(game, p, seed).state as State;
 };
 
 /** The squares of `kind` that are no wall, reached from `from` by steps to

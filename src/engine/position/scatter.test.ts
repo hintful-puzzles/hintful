@@ -7,6 +7,7 @@ import * as railing from "../../generated/engine/testing/fixtures/railing/railin
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionRules } from "../solve/position-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { byRules } from "../testing/journey-rules.ts";
 import { positionGame } from "./game.ts";
 import { type Scatter, scattered, scatteredStart } from "./scatter.ts";
@@ -149,7 +150,7 @@ describe("a start each ruleset has of its own", () => {
   const game = positionGame("railing", railing);
   const dealt = (params: string, seed: string) => {
     const p = game.decodeParams(params);
-    const s = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+    const s = seeded(game, p, seed).state;
     /** The fewest journeys from the start where wagons go as `rails` says. */
     const fewest = (rails: number) =>
       byRules(railing.play.gesture, 1, railing.rules(sp, { rails }, []), sp, s.position)

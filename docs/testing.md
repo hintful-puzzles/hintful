@@ -548,6 +548,9 @@ load".
 
 - **Drive generation from a fixed seed** (`randomNew("…")`), so the work and
   the verdict do not depend on load.
+  `seeded(game, params, seed)` deals and loads it, and `opened` puts a board
+  written out in front of a press
+  ([`dealt.ts`](../src/engine/testing/dealt.ts)).
 - **A test that needs a specific board finds it once and writes it down**; it
   does not scan further each run. Loop fixed-seed ids, keep the first whose
   state matches, and put the board it found in the test. A hint sentence's

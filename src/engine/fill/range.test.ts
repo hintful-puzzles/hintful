@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import * as sounding from "../../generated/engine/testing/fixtures/sounding/sounding.compiled.ts";
 import { DIFFICULTY_KW } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
-import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 
@@ -69,7 +69,7 @@ describe("a range setting", () => {
 
   it("is said by the status line, beside what is on the board", () => {
     const p = read("w4h4m1M3");
-    const board = game.newState(p, game.newDesc(p, randomNew("status")).desc);
+    const board = seeded(game, p, "status").state;
     const marked = game.executeMove(board, { set: [0, 1, 5, 2] });
     expect(game.statusbarText?.(marked, game.newUi(marked))).toContain(
       "Stones: 1 / 1-3",

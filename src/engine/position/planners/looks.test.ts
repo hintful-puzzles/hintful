@@ -10,6 +10,7 @@ import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import { NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
 import { randomNew } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import type { PositionState } from "../board.ts";
 import { colorWord } from "../colors-draw.ts";
@@ -69,7 +70,7 @@ describe("a planner that looks ahead, on `pouring`", () => {
     let said = 0;
     for (const p of boards)
       for (let n = 0; n < 6; n++) {
-        const start = game.newState(p, game.newDesc(p, randomNew(`hint-${n}`)).desc);
+        const start = seeded(game, p, `hint-${n}`).state;
         let s = start;
         for (let made = 0; game.status(s) === "ongoing"; made++) {
           expect(made).toBeLessThan(s.board.dealt.limit);
@@ -120,7 +121,7 @@ describe("a planner that looks ahead, on `pouring`", () => {
   it("deals no finished board, where one is as likely as not", () => {
     const p = game.decodeParams("2x1c2m0");
     for (let n = 0; n < 16; n++) {
-      const s = game.newState(p, game.newDesc(p, randomNew(`even-${n}`)).desc);
+      const s = seeded(game, p, `even-${n}`).state;
       expect(s.position.tint[0]).not.toBe(s.position.tint[1]);
       expect(s.board.dealt.limit).toBe(1);
     }

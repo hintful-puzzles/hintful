@@ -12,6 +12,7 @@ import type { HintStep } from "../contract/game.ts";
 import { encodeWallRuns, gapLetters } from "../game-id/wall-runs.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { type CandidateFillHint, candidateFill } from "./candidates.ts";
 import { encodeDesc } from "./desc.ts";
@@ -158,7 +159,7 @@ describe("the walk of a board's notes in areas", () => {
   const blank = (mode: number): Board => game.newState(at(mode), "f5,i");
   const dealt = (w: number, mode: number, diff: number, seed: string): Board => {
     const p = { w, h: w, diff, sizes: { mode } };
-    return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+    return seeded(game, p, seed).state;
   };
   const plan = (b: Board, reading: CandidateReading): Step[] => {
     const got = game.hint.plan(b, undefined, {

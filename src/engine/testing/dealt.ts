@@ -34,6 +34,7 @@ import {
   RetryLimitExceeded,
   underDealTries,
 } from "../contract/retry-limit.ts";
+import type { Point } from "../contract/types.ts";
 import { getTsGame } from "../midend/registry.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
 import { type DealCensus, newDealCensus, takeCensusInto } from "./deal-census.ts";
@@ -381,4 +382,45 @@ export function beginDealt<Params>(
     desc: board.desc,
     aux: board.aux ?? null,
   });
+}
+
+/**
+ * The board `seed` deals at `params`, and the state it loads as: for a test
+ * whose board is its own, where {@link dealt}'s is the one a sweep shares.
+ */
+export function seeded<Params, State>(
+  game: {
+    newDesc(p: Params, rng: RandomState): Board;
+    newState(p: Params, desc: string): State;
+  },
+  params: Params,
+  seed: string,
+): Board & { state: State } {
+  const board = game.newDesc(params, randomNew(seed));
+  return { ...board, state: game.newState(params, board.desc) };
+}
+
+/**
+ * A board written out as `desc`, opened for input: its state, a `Ui` and a
+ * draw state at `tileSize`, a press at a point, and a key, which comes with
+ * no place.
+ */
+export function opened<State, Ui, DrawState, Pressed, Params>(
+  game: {
+    decodeParams(s: string): Params;
+    newState(p: Params, desc: string): State;
+    newUi(s: State): Ui;
+    newDrawState(s: State, tileSize: number): DrawState;
+    interpretMove(s: State, ui: Ui, ds: DrawState, at: Point, button: number): Pressed;
+  },
+  params: string,
+  desc: string,
+  tileSize: number,
+) {
+  const s = game.newState(game.decodeParams(params), desc);
+  const ui = game.newUi(s);
+  const ds = game.newDrawState(s, tileSize);
+  const press = (at: Point, button: number) =>
+    game.interpretMove(s, ui, ds, at, button);
+  return { s, ui, ds, press, key: (button: number) => press({ x: 0, y: 0 }, button) };
 }

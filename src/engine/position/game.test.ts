@@ -31,6 +31,7 @@ import { rulesetField } from "../game-id/ruleset.ts";
 import { randomNew } from "../random/index.ts";
 import { type Flash, LOSS_BLINK_S, NO_FLASH, ownFlash } from "../render/win-wave.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { bindingDefects } from "../testing/hint-binding.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
@@ -109,10 +110,7 @@ describe("a whole planning game", () => {
     const p = toggle.decodeParams("4x4g");
     const seen = new Set<string>();
     for (let n = 0; n < 20; n++) {
-      const { changes } = toggle.newState(
-        p,
-        toggle.newDesc(p, randomNew(`grown-${n}`)).desc,
-      ).board.dealt;
+      const { changes } = seeded(toggle, p, `grown-${n}`).state.board.dealt;
       seen.add(JSON.stringify(changes));
       expect(new Set(changes.map(String)).size).toBe(16);
       // A member each to start, then `add` more.

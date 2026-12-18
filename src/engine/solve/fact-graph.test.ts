@@ -5,6 +5,7 @@ import * as seismic from "../../generated/games/seismic/seismic.compiled.ts";
 import { fillGame } from "../fill/game.ts";
 import { marksOf } from "../fill/solving.ts";
 import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import {
   MARK,
   PLACE,
@@ -28,7 +29,7 @@ describe("a placing hook's facts", () => {
     let hooks = 0;
     for (const seed of ["a", "b", "c"]) {
       const p = { w: 6, h: 6, mode: 0, diff: seismic.TIER.easy };
-      const state = game.newState(p, game.newDesc(p, randomNew(`h${seed}`)).desc);
+      const state = seeded(game, p, `h${seed}`).state;
       const { marks, entries } = marksOf(seismic, state);
       // Every number noted, so a placement has notes to strike.
       marks.cands.fill(marks.domain);

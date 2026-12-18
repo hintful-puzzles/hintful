@@ -9,9 +9,9 @@ import * as listing from "../../generated/engine/testing/fixtures/listing/listin
 import { COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
 import { validateDesc } from "../contract/desc-error.ts";
 import { CELL, mark, phrase, stepMarks } from "../contract/hint-words.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { compareLists } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -26,8 +26,8 @@ const [W, H] = [4, 3];
 const p = game.decodeParams(`${W}x${H}`);
 
 const dealt = (seed: string): { board: Board; desc: string } => {
-  const { desc } = game.newDesc(p, randomNew(seed));
-  return { board: game.newState(p, desc), desc };
+  const { state, desc } = seeded(game, p, seed);
+  return { board: state, desc };
 };
 
 const upto = (n: number): number[] => Array.from({ length: n }, (_, i) => i);

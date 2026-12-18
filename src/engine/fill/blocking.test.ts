@@ -10,6 +10,7 @@ import * as blocking from "../../generated/engine/testing/fixtures/blocking/bloc
 import { validateDesc } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
@@ -24,8 +25,7 @@ const blocks = (across: number, down: number, x = false): FillParams => ({
   ...(x ? { variations: down === 1 ? ["Jigsaw", "X"] : ["X"] } : {}),
 });
 
-const dealt = (p: FillParams, seed: string): FillBoard =>
-  game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+const dealt = (p: FillParams, seed: string): FillBoard => seeded(game, p, seed).state;
 
 /** The Custom dialog's field `kw`. */
 const field = (kw: string) => {

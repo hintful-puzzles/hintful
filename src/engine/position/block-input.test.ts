@@ -17,6 +17,7 @@ import {
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
 import { controlsMarkdown } from "../input/target-verb.ts";
+import { opened } from "../testing/dealt.ts";
 import { positionParts } from "./game.ts";
 
 const game = positionParts("whirling", whirling);
@@ -27,19 +28,15 @@ const BORDER = TS / 2;
 function play(params = "4x4n2") {
   const p = game.decodeParams(params);
   const numbers = Array.from({ length: p.w * p.h }, (_, c) => c + 1);
-  const s = game.newState(p, numbers.join());
-  const ui = game.newUi(s);
-  const ds = game.newDrawState(s, TS);
-  const press = (x: number, y: number, button: number) =>
-    game.interpretMove(s, ui, ds, { x, y }, button);
+  const { s, ui, ds, press, key } = opened(game, params, numbers.join(), TS);
   return {
     s,
     ui,
     /** A press this many tiles from the grid's corner. */
     at: (x: number, y: number, button: number) =>
-      press(BORDER + x * TS, BORDER + y * TS, button),
-    key: (button: number) => press(0, 0, button),
-    char: (c: string, mods = 0) => press(0, 0, c.charCodeAt(0) | mods),
+      press({ x: BORDER + x * TS, y: BORDER + y * TS }, button),
+    key,
+    char: (c: string, mods = 0) => key(c.charCodeAt(0) | mods),
     hover: (p: { x: number; y: number } | null) =>
       game.hover?.(s, ui, ds, p && { x: BORDER + p.x * TS, y: BORDER + p.y * TS }),
   };

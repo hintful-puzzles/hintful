@@ -20,8 +20,8 @@ import {
   LEFT_RELEASE,
   MOD_SHFT,
 } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { asDealt, type FillBoard } from "./board.ts";
@@ -35,15 +35,11 @@ type Board = FillBoard;
 const game = fillGame("reordering", reordering);
 const P = { w: 4, h: 4, diff: 0 };
 const TS = 32;
-const ds = game.newDrawState(
-  game.newState(P, game.newDesc(P, randomNew("r")).desc),
-  TS,
-);
+const ds = game.newDrawState(seeded(game, P, "r").state, TS);
 /** The labels' margin is a tile deep, so the first cell lies a tile in. */
 const O = TS;
 const KEY = (n: number) => 48 + n;
-const board = (): Board =>
-  game.newState(P, game.newDesc(P, randomNew("reordering")).desc);
+const board = (): Board => seeded(game, P, "reordering").state;
 /** The board in the order `order`, as a run of reorder moves leaves it. */
 const ordered = (b: Board, order: number[]): Board =>
   order.reduce(
@@ -175,7 +171,7 @@ describe("a display order of the lines", () => {
     let b: Board | null = null;
     let pair: number[] = [];
     for (let seed = 0; b === null; seed++) {
-      const dealt = game.newState(P, game.newDesc(P, randomNew(`pair${seed}`)).desc);
+      const dealt = seeded(game, P, `pair${seed}`).state;
       for (let y = 0; y < 4 && b === null; y++) {
         const open = [0, 1, 2, 3].filter((x) => dealt.fixed[y * 4 + x] === 0);
         const [x0, x1] = [open[0], open[open.length - 1]];

@@ -12,6 +12,7 @@ import { isCandidateMove } from "../../hint/candidate-hint.ts";
 import { BACKSPACE, LEFT_BUTTON } from "../../input/pointer.ts";
 import { randomNew } from "../../random/index.ts";
 import { NO_FLASH } from "../../render/win-wave.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../testing/render-scenario.ts";
 import { type FillBoard, paramSpaceOf, spaceOf } from "../board.ts";
@@ -30,8 +31,7 @@ const ds = { tileSize: TS };
 const KEY = (n: number) => 48 + n;
 
 /** A dealt 4x4 board. */
-const dealt = (seed = "squaring"): FillBoard =>
-  game.newState(P, game.newDesc(P, randomNew(seed)).desc);
+const dealt = (seed = "squaring"): FillBoard => seeded(game, P, seed).state;
 
 /** Whether `g` holds each of 1 to `w` once in every row and column. */
 const isLatin = (g: ArrayLike<number>, w: number): boolean => {

@@ -21,8 +21,8 @@ import {
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { type Flash, NO_FLASH, WIN_NONE } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -337,7 +337,7 @@ describe("a part played whole", () => {
     // 16 squares: one seeded 2, its domino's other end a 2 by the ladder,
     // and every later domino a magnet, which a 1 always fits.
     for (const seed of ["a", "b", "c", "d", "e"]) {
-      const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const b = seeded(game, p, seed).state;
       const g = solveBoard(poling, b, 0).values;
       expect(Array.from(g).filter((v) => v === 2).length).toBe(2);
     }
@@ -348,7 +348,7 @@ describe("a part played whole", () => {
 
   it("deals boards the ladder finishes, each domino a 1 and 3 or two 2s", () => {
     for (const seed of ["a", "b", "c"]) {
-      const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const b = seeded(game, p, seed).state;
       const g = solveBoard(poling, b, 0).values;
       for (const cells of (b.dealt as poling.Dealt).tile.cells)
         if (cells.length === 2) expect(g[cells[0]] + g[cells[1]]).toBe(4);

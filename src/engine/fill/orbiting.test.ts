@@ -43,6 +43,7 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { type GridSpace, opp } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { aimBranch } from "./aim-search.ts";
@@ -244,7 +245,7 @@ describe("no wall between two squares under one dot", () => {
   it("finishes a dealt board with no technique for them", () => {
     for (const seed of ["e", "f"]) {
       const p = params(5);
-      const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const b = seeded(game, p, seed).state;
       expect(fixedEdges(b).length).toBeGreaterThan(0);
       expect(solveBoard(orbiting, b, orbiting.TIER.easy).verdict).toBe("solved");
     }

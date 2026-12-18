@@ -19,6 +19,7 @@ import {
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { type Flash, NO_FLASH, WIN_BODY, WIN_NONE } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { preferredDrawState } from "../testing/preferred-draw-state.ts";
 import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
@@ -160,7 +161,7 @@ describe("a board of chains hinted", () => {
     const said = new Set<string>();
     for (let seed = 0; seed < 4; seed++) {
       const p = game.decodeParams("4x4cde");
-      let board = game.newState(p, game.newDesc(p, randomNew(`hinted-${seed}`)).desc);
+      let board = seeded(game, p, `hinted-${seed}`).state;
       while (game.status(board) !== "solved") {
         const got = game.hint.plan(board);
         if (!got.ok) throw new Error(got.error);

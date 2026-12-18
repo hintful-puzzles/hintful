@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as turning from "../../../generated/engine/testing/fixtures/turning/turning.compiled.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
-import { randomNew } from "../../random/index.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { fillGame } from "../game.ts";
 import { ASKED_WIRE } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
@@ -29,7 +29,7 @@ function planOf(b: Board) {
 
 const dealt = (wrap: number, seed: string): Board => {
   const p = { w: 5, h: 5, diff: 0, sizes: { wrap } };
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  return seeded(game, p, seed).state;
 };
 
 const judged = (before: Board, m: FillMove) =>

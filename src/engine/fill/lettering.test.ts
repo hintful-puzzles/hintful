@@ -13,8 +13,8 @@ import { describe, expect, it } from "vitest";
 import * as lettering from "../../generated/engine/testing/fixtures/lettering/lettering.compiled.ts";
 import { presetMenu } from "../game-id/param-label.ts";
 import { paramsError } from "../game-id/params.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
@@ -31,7 +31,7 @@ const input = numberInput<{ tileSize: number }>(lettering, () => 0);
 
 function dealt(id: string): Board {
   const p = game.decodeParams(id);
-  return game.newState(p, game.newDesc(p, randomNew(`lettering-${id}`)).desc);
+  return seeded(game, p, `lettering-${id}`).state;
 }
 
 /** The value key `key` types into an open square of `b`, or `null`. */

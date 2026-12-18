@@ -18,6 +18,7 @@ import {
 } from "../input/pointer.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
+import { opened } from "../testing/dealt.ts";
 import {
   type DrawOp,
   opsOfKind,
@@ -33,7 +34,6 @@ import { runLine } from "./run-input.ts";
 const game = positionParts("walking", walking);
 const TS = 32;
 const B = border(TS);
-const params = game.decodeParams("6x4");
 type State = ReturnType<typeof game.newState>;
 const middle = (x: number, y: number): Point => ({
   x: B + x * TS + TS / 2,
@@ -44,14 +44,12 @@ const middle = (x: number, y: number): Point => ({
 const ROWS = ["ssssss", "usBssw", "ssssss", "ssssss"];
 
 function play(rows: readonly string[] = ROWS) {
-  const s = game.newState(params, rows.join(""));
-  const ui = game.newUi(s);
-  const ds = game.newDrawState(s, TS);
+  const { s, ui, press, key } = opened(game, "6x4", rows.join(""), TS);
   return {
     s,
     ui,
-    at: (p: Point, button: number) => game.interpretMove(s, ui, ds, p, button),
-    key: (button: number) => game.interpretMove(s, ui, ds, { x: 0, y: 0 }, button),
+    at: press,
+    key,
   };
 }
 

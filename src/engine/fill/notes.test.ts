@@ -13,8 +13,8 @@ import { UI_UPDATE } from "../contract/game.ts";
 import type { CandidateMove } from "../hint/candidate-hint.ts";
 import { markAllPress } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, PENCIL_MODE_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { answerOf } from "./answer.ts";
@@ -40,8 +40,7 @@ const bit = (n: number) => 1 << n;
 type Board = FillBoard;
 
 /** A dealt 4x4 board. */
-const dealt = (seed = "squaring"): Board =>
-  game.newState(P, game.newDesc(P, randomNew(seed)).desc);
+const dealt = (seed = "squaring"): Board => seeded(game, P, seed).state;
 
 /** The board after each of `moves` in turn. */
 const play = (b: Board, ...moves: FillMove[]): Board =>
@@ -82,7 +81,7 @@ describe("a board's notes", () => {
     expect(game.markAll).toBeDefined();
     const buttons = fillGame("playing", playing);
     const p = buttons.defaultParams();
-    const board = buttons.newState(p, buttons.newDesc(p, randomNew("playing")).desc);
+    const board = seeded(buttons, p, "playing").state;
     expect(board.pencil).toBeNull();
     expect("pencilMode" in buttons.newUi(board)).toBe(false);
     expect(buttons.markAll).toBeUndefined();

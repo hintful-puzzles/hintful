@@ -24,6 +24,7 @@ import {
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
+import { opened } from "../testing/dealt.ts";
 import { type PositionMove, positionPlay } from "./board.ts";
 import { positionParts } from "./game.ts";
 import { compiledSlide } from "./line-slide.ts";
@@ -51,18 +52,13 @@ const START = "4,1,3,2,8,6,5,7,9";
 
 /** A board the player has touched nothing of, and what a player does. */
 function play({ of = game, params = "3x3", desc = START } = {}) {
-  const s = of.newState(of.decodeParams(params), desc);
-  const ui = of.newUi(s);
-  const ds = of.newDrawState(s, TS);
-  const press = (p: { x: number; y: number }, button: number) =>
-    of.interpretMove(s, ui, ds, p, button);
+  const { s, ui, press, key } = opened(of, params, desc, TS);
   return {
     s,
     ui,
     press,
     at: (x: number, y: number, button: number) => press(middle(x, y), button),
-    // A key comes with no place, so anything read off this one shows.
-    key: (button: number) => press({ x: 0, y: 0 }, button),
+    key,
     cursor: () => [ui.cursor?.x, ui.cursor?.y, ui.cursor?.visible],
     put: (x: number, y: number) =>
       Object.assign(ui.cursor ?? {}, { x, y, visible: true }),

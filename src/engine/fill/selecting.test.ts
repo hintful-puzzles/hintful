@@ -17,8 +17,8 @@ import {
   LEFT_RELEASE,
   PENCIL_MODE_BUTTON,
 } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
@@ -44,7 +44,7 @@ const at = (c: number) => ({
 /** A dealt 4x4 board emptied, but for `given`: cell, value, ... dealt
  * fixed. */
 function boardWith(...given: number[]): Board {
-  const b = game.newState(P, game.newDesc(P, randomNew("selecting")).desc);
+  const b = seeded(game, P, "selecting").state;
   const values = new Int16Array(16);
   const fixed = new Uint8Array(16);
   for (let i = 0; i < given.length; i += 2) {

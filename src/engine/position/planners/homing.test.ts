@@ -13,6 +13,7 @@ import { NO_SOLUTION } from "../../contract/solve-failure.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
 import type { PositionRules } from "../../solve/position-runtime.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import { arranged } from "../deal.ts";
 import { positionGame } from "../game.ts";
@@ -182,10 +183,7 @@ describe("a game whose pieces are brought home", () => {
     for (const params of ["2x2", "3x2", "3x3", "4x3", "3x5"])
       for (let n = 0; n < 5; n++) {
         const p = game.decodeParams(params);
-        const start = game.newState(
-          p,
-          game.newDesc(p, randomNew(`${params}-${n}`)).desc,
-        );
+        const start = seeded(game, p, `${params}-${n}`).state;
         const plan = game.hint.plan(start);
         if (!plan.ok) throw new Error(plan.error.toString());
         let s = start;

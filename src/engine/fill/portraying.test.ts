@@ -11,9 +11,9 @@ import * as portraying from "../../generated/engine/testing/fixtures/portraying/
 import * as sighting from "../../generated/engine/testing/fixtures/sighting/sighting.compiled.ts";
 import { COL_ERROR } from "../color/roles.ts";
 import { UI_UPDATE } from "../contract/game.ts";
-import { randomNew } from "../random/index.ts";
 import { ghostColor, vampireColor, zombieColor } from "../render/pieces/monster.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
@@ -27,7 +27,7 @@ const game = fillGame("portraying", portraying);
 const TS = 48;
 const colors = game.colors(DEFAULT_BACKGROUND);
 const p = game.decodeParams("3");
-const b: Board = game.newState(p, game.newDesc(p, randomNew("portraying")).desc);
+const b: Board = seeded(game, p, "portraying").state;
 const open = [...b.fixed].indexOf(0);
 const fixedAt = [...b.fixed].indexOf(1);
 

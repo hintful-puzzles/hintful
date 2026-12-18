@@ -1,7 +1,6 @@
 ## Next
 
-Take 2.1. The cases schema is withdrawn (design.md § "The cases
-file keeps its validator"). No open questions.
+Every task is done: archive, then `clean-after-the-restructuring` 7.1.
 
 ## 1. Draw snapshots
 
@@ -12,8 +11,8 @@ file keeps its validator"). No open questions.
 
 ## 2. Helpers and boundaries
 
-- [ ] 2.1 Fold the local `dealt` and `play` helpers into
-      `src/engine/testing/`, reading the diff.
+- [x] 2.1 Fold the local `dealt` and `play` helpers into
+      `src/engine/testing/`, reading the diff (`seeded` and `opened`).
 - [x] 2.2 Remove production imports of `testing/`, and add the boundary
       check, seen failing (the `test-support` source rule).
 - [x] 2.3 Trim history from test docstrings, and update `docs/testing.md`.

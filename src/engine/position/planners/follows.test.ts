@@ -10,6 +10,7 @@ import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
 import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../../input/pointer.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import type { PositionMove, PositionState } from "../board.ts";
 import { positionGame } from "../game.ts";
@@ -101,7 +102,7 @@ describe("the hint followed by the pointer", () => {
     for (let n = 0; n < 8; n++) {
       const p = game.decodeParams("6x6");
       const rng = randomNew(`followed ${n}`);
-      let s = game.newState(p, game.newDesc(p, randomNew(`dealt ${n}`)).desc);
+      let s = seeded(game, p, `dealt ${n}`).state;
       for (let plans = 0; game.status(s) === "ongoing"; plans++) {
         expect(plans).toBeLessThan(36);
         // The player makes a mark that is so, wherever one can be made.

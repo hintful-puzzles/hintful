@@ -8,9 +8,9 @@
 import { describe, expect, it } from "vitest";
 import * as shearing from "../../generated/engine/testing/fixtures/shearing/shearing.compiled.ts";
 import { CURSOR_LEFT, CURSOR_RIGHT, MOD_NUM_KEYPAD } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { clueList, inHexagon } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -79,7 +79,7 @@ describe("a hexagon's deal", () => {
   it("deals on a hexagon of each parity, in a store half its height wider", () => {
     for (const h of [4, 5]) {
       const p = { w: 5, h, diff: 0 };
-      const b = game.newState(p, game.newDesc(p, randomNew(`hex-${h}`)).desc);
+      const b = seeded(game, p, `hex-${h}`).state;
       expect([b.w, b.h]).toEqual([5 + Math.ceil(h / 2) - 1, h]);
     }
   });

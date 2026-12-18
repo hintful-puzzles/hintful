@@ -13,6 +13,7 @@ import type { CandidateMove } from "../hint/candidate-hint.ts";
 import { isCandidateMove } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard, paramSpaceOf, spaceOf } from "./board.ts";
@@ -93,7 +94,7 @@ describe("an answer with a value a unit holds more than once", () => {
     for (const id of ["4k3", "5k3", "5k4"]) {
       const p = game.decodeParams(id);
       const k = p.sizes?.["k"] ?? 0;
-      const b = game.newState(p, game.newDesc(p, randomNew(id)).desc);
+      const b = seeded(game, p, id).state;
       const { sees } = b.dealt as emptying.Dealt;
       expect(sees.at.length).toBeGreaterThan(0);
       // The first number a clue sees is never the empty square.
@@ -115,7 +116,7 @@ describe("the empty square", () => {
   // A board dealt a ball, which a deal may hide every one of.
   const board = ((): FillBoard => {
     for (let i = 0; ; i++) {
-      const b = game.newState(p, game.newDesc(p, randomNew(`empty-${i}`)).desc);
+      const b = seeded(game, p, `empty-${i}`).state;
       if ((b.dealt as emptying.Dealt).ball.at.length > 0) return b;
     }
   })();
@@ -222,7 +223,7 @@ describe("the empty square", () => {
     // squares, the second's cull counts the first, which only the plan's
     // working board holds.
     const plans = Array.from({ length: 6 }, (_, i) => {
-      const b = game.newState(p, game.newDesc(p, randomNew(`walk-${i}`)).desc);
+      const b = seeded(game, p, `walk-${i}`).state;
       const plan = game.hint.plan(b);
       if (!plan.ok) throw new Error(`no plan: ${JSON.stringify(plan)}`);
       return { b, steps: plan.steps };
@@ -421,10 +422,8 @@ describe("the deal", () => {
     const givens = (id: string) =>
       Array.from({ length: 10 }, (_, i) => {
         const p = game.decodeParams(id);
-        return (
-          game.newState(p, game.newDesc(p, randomNew(`whole-${id}-${i}`)).desc)
-            .dealt as emptying.Dealt
-        ).given.at.length;
+        return (seeded(game, p, `whole-${id}-${i}`).state.dealt as emptying.Dealt).given
+          .at.length;
       });
     expect(givens("4k3S")).toEqual(Array(10).fill(0));
     expect(Math.max(...givens("5k3S"))).toBeGreaterThan(0);
@@ -512,8 +511,8 @@ describe("the deal", () => {
 describe("values as a ruleset draws them", () => {
   const dealt = (id: string, seed: string) => {
     const p = game.decodeParams(id);
-    const { desc } = game.newDesc(p, randomNew(seed));
-    return { p, desc, b: game.newState(p, desc) };
+    const { desc, state } = seeded(game, p, seed);
+    return { p, desc, b: state };
   };
   const read = (id: string, desc: string) =>
     game.newState(game.decodeParams(id), desc).dealt as emptying.Dealt;

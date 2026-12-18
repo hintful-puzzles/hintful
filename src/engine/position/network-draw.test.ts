@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import * as wiring from "../../generated/engine/testing/fixtures/wiring/wiring.compiled.ts";
 import { COL_FLASH } from "../color/roles.ts";
 import { mark, unshaped } from "../contract/hint-words.ts";
-import { randomNew } from "../random/index.ts";
 import { type Flash, NO_FLASH, WIN_BODY } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import {
   type DrawOp,
   opsOfKind,
@@ -170,7 +170,7 @@ describe("a line of wires that slides", () => {
     const p = game.decodeParams("4x4b0.5");
     let compared = 0;
     for (const seed of ["a", "b", "c"]) {
-      const from = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const from = seeded(game, p, seed).state;
       const { w, h } = game.computeSize(p, TS);
       const draw = board(from);
       const warm = new BoxRaster(w, h);
@@ -235,7 +235,7 @@ describe("the win flash on a board of wires", () => {
 describe("a hint on a board of wires", () => {
   it("rings the piece its slide moves, and fills the arrow that slides it", () => {
     const p = game.decodeParams("4x3");
-    const s = game.newState(p, game.newDesc(p, randomNew("hint")).desc);
+    const s = seeded(game, p, "hint").state;
     const plan = game.hint.plan(s);
     if (!plan.ok) throw new Error(plan.error);
     const [step] = plan.steps;

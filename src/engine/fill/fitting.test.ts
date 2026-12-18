@@ -14,6 +14,7 @@ import { insetOf } from "../render/region-walls.ts";
 import { textBox } from "../render/ring.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -32,7 +33,7 @@ const params = (w: number, x = false) => ({
 });
 const dealt = (w: number, seed: string, x = false): Board => {
   const p = params(w, x);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  return seeded(game, p, seed).state;
 };
 
 /** Whether every part of `p` is one piece, square to square. */

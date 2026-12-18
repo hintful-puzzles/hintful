@@ -28,6 +28,7 @@ import {
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { perElement, perPlace, perValue } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -50,7 +51,7 @@ type Board = FillBoard;
 
 const dealt = (id: string, seed: string): Board => {
   const p = game.decodeParams(id);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  return seeded(game, p, seed).state;
 };
 
 const code = (key: string): number => key.charCodeAt(0);
@@ -419,8 +420,7 @@ describe("a size and a tier bounded by a setting", () => {
   it("hides numbers where the flag is on, and none where it is off", () => {
     const p = game.decodeParams("4x4k3");
     const shown = (q: typeof p) =>
-      (game.newState(q, game.newDesc(q, randomNew("w")).desc).dealt as counting.Dealt)
-        .count.at.length;
+      (seeded(game, q, "w").state.dealt as counting.Dealt).count.at.length;
     expect(shown(p)).toBe(8 * 3);
     expect(shown({ ...p, settings: { removeClues: 1 } })).toBeLessThan(8 * 3);
   });

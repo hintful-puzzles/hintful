@@ -20,6 +20,7 @@ import {
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { perPlace, perValue } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -29,8 +30,7 @@ import { solveBoard } from "./solving.ts";
 const game = fillGame("ending", ending);
 type Board = FillBoard;
 const p = game.decodeParams("4x4");
-const dealt = (seed: string): Board =>
-  game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+const dealt = (seed: string): Board => seeded(game, p, seed).state;
 
 describe("a clue one a value of some values alone", () => {
   it("is dealt for those values, as many as the answer holds, and the rest follow", () => {

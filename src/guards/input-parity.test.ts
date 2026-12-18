@@ -79,7 +79,7 @@ import {
   LEFT_RELEASE,
   MOD_MASK,
 } from "../engine/input/pointer.ts";
-import { randomNew } from "../engine/random/index.ts";
+import { seeded } from "../engine/testing/dealt.ts";
 import {
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
@@ -371,10 +371,7 @@ describe("every on-screen key a game offers reaches that game", () => {
   for (const [id, game] of REGISTERED_GAMES) {
     it(`${id}: offers a keypad exactly when its entry needs one`, () => {
       const params = game.defaultParams();
-      const state = game.newState(
-        params,
-        game.newDesc(params, randomNew(`keypad-${id}`)).desc,
-      );
+      const state = seeded(game, params, `keypad-${id}`).state;
       const needs =
         (hasPencilArray(state) && game.input?.notesWithoutMode !== true) ||
         TYPED_ROW.has(id) ||

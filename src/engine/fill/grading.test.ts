@@ -10,8 +10,8 @@
 import { describe, expect, it } from "vitest";
 import * as grading from "../../generated/engine/testing/fixtures/grading/grading.compiled.ts";
 import type { HintStep } from "../contract/game.ts";
-import { randomNew } from "../random/index.ts";
 import { TIERS } from "../solve/ladder-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
@@ -27,7 +27,7 @@ const LAST = grading.SCALE.cages.last;
 const params = (w: number, diff: number) => ({ w, h: w, diff });
 const dealt = (w: number, diff: number, seed: string): Board => {
   const p = params(w, diff);
-  return game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  return seeded(game, p, seed).state;
 };
 const SEEDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
 // Dealt with no hold on the other scale, 22 of 200 boards of 4x4 at Easy

@@ -34,7 +34,7 @@ import {
 } from "../solve/describe-runtime.ts";
 import { compiledRung, type LadderEntry, TIERS } from "../solve/ladder-runtime.ts";
 import { ladderWalk } from "../solve/ladder-walk.ts";
-import { dealt } from "../testing/dealt.ts";
+import { dealt, seeded } from "../testing/dealt.ts";
 import {
   auditChains,
   type ChainAudit,
@@ -413,7 +413,7 @@ describe("judgeMove, where a chain began", () => {
     // each chain rests on every firing before it, most of which it does not
     // need.
     const p = { w: 7, h: 7, diff: path.TIER.normal, sizes: { ruleset: 0 } };
-    const state = pathGame.newState(p, pathGame.newDesc(p, randomNew("g1")).desc);
+    const state = seeded(pathGame, p, "g1").state;
     const pathWalk = () => marksOf(path, state);
     const walked = (judging: Judging, wide: boolean): void => {
       const { marks, entries } = pathWalk();

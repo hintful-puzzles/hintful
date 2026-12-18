@@ -28,9 +28,9 @@ import {
   RIGHT_DRAG,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { clueList } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, newBoard } from "./board.ts";
@@ -44,7 +44,7 @@ const game = fillGame("pointing", pointing);
 const TS = 48;
 const colors = game.colors(DEFAULT_BACKGROUND);
 const p = game.decodeParams("4");
-const b: Board = game.newState(p, game.newDesc(p, randomNew("pointing")).desc);
+const b: Board = seeded(game, p, "pointing").state;
 const open = [...b.fixed].indexOf(0);
 const fixedAt = [...b.fixed].indexOf(1);
 

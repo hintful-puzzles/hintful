@@ -40,6 +40,7 @@ import { glyphFont } from "../render/draw.ts";
 import { textBox } from "../render/ring.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { Squares } from "../solve/describe-runtime.ts";
+import { seeded } from "../testing/dealt.ts";
 import {
   type DrawOp,
   RecordingDrawing,
@@ -87,7 +88,7 @@ describe("a board whose cells are a partition's parts", () => {
     for (const size of ["4x4n6", "5x5n8", "6x4n9"]) {
       const p = game.decodeParams(size);
       for (const seed of ["a", "b", "c", "d"]) {
-        const b = game.newState(p, game.newDesc(p, randomNew(`${size}${seed}`)).desc);
+        const b = seeded(game, p, `${size}${seed}`).state;
         const n = p.sizes?.["n"] ?? 0;
         expect([b.w, b.h]).toEqual([n, 1]);
         expect((b.dealt as mapping.Dealt).map.cells).toHaveLength(n);
@@ -644,7 +645,7 @@ describe("a board of parts drawn over its squares", () => {
     if (gesture === undefined) throw new Error("mapping: no hint gesture");
     // A board of more regions, with notes to dot and strike.
     const q = game.decodeParams("6x6n9");
-    let b = game.newState(q, game.newDesc(q, randomNew("hint gesture")).desc);
+    let b = seeded(game, q, "hint gesture").state;
     const ui = game.newUi(b);
     const ds = game.newDrawState(b, TS);
     const press = (at: Point, button: "primary" | "secondary") => {
@@ -693,9 +694,7 @@ describe("a board of parts drawn over its squares", () => {
     for (const params of ["6x6n9", "8x8n14"])
       for (const seed of ["dark 1", "dark 2", "dark 3"]) {
         const q = game.decodeParams(params);
-        const plan = game.hint.plan(
-          game.newState(q, game.newDesc(q, randomNew(seed)).desc),
-        );
+        const plan = game.hint.plan(seeded(game, q, seed).state);
         if (!plan.ok) throw new Error(`no hint: ${plan.error}`);
         for (const { words } of plan.steps) {
           if (words === undefined) continue;
@@ -930,7 +929,7 @@ describe("a map's deal, as upstream map.c's", () => {
     for (const size of ["4x4n6", "6x6n9", "8x8n9dn", "6x5n9dn"]) {
       const p = game.decodeParams(size);
       for (const seed of ["a", "b", "c", "d"]) {
-        const b = game.newState(p, game.newDesc(p, randomNew(`${size}${seed}`)).desc);
+        const b = seeded(game, p, `${size}${seed}`).state;
         const solved = solveBoard(mapping, b, p.diff);
         expect(solved.verdict).toBe("solved");
         const given = new Set<number>();

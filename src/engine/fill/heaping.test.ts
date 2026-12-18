@@ -25,6 +25,7 @@ import {
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
@@ -41,9 +42,9 @@ const game = fillGame("heaping", heaping);
 
 function dealt(id: string, seed: string): { b: Board; answer: number[] } {
   const p = game.decodeParams(id);
-  const { desc, aux } = game.newDesc(p, randomNew(`heaping-${id}-${seed}`));
+  const { aux, state } = seeded(game, p, `heaping-${id}-${seed}`);
   return {
-    b: game.newState(p, desc),
+    b: state,
     answer: Array.from(aux ?? "", (ch) => Number.parseInt(ch, 36)),
   };
 }

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import * as tiling from "../../../generated/engine/testing/fixtures/tiling/tiling.compiled.ts";
 import { validateDesc } from "../../contract/desc-error.ts";
 import { randomNew } from "../../random/index.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { fillGame } from "../game.ts";
 import { solveBoard } from "../solving.ts";
 
@@ -17,7 +18,7 @@ describe("a partition dealt as dominoes", () => {
     for (const size of ["4x4", "5x3"]) {
       const p = game.decodeParams(size);
       for (const seed of ["a", "b", "c", "d"]) {
-        const b = game.newState(p, game.newDesc(p, randomNew(`${size}${seed}`)).desc);
+        const b = seeded(game, p, `${size}${seed}`).state;
         const { cells } = (b.dealt as tiling.Dealt).tile;
         const alone = cells.filter((cs) => cs.length === 1).length;
         expect(alone).toBe((p.w * p.h) % 2);

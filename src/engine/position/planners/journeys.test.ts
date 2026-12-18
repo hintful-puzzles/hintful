@@ -9,6 +9,7 @@ import { SEARCH_OUT_OF_REACH } from "../../contract/hint-refusal.ts";
 import { NO_SOLUTION, NO_SOLUTION_FROM_HERE } from "../../contract/solve-failure.ts";
 import { randomNew } from "../../random/index.ts";
 import { describedSpace } from "../../solve/describe-runtime.ts";
+import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
 import { byRules } from "../../testing/journey-rules.ts";
 import type { PositionState } from "../board.ts";
@@ -78,7 +79,7 @@ describe("the plan of a held piece's journeys", () => {
     const rungs = new Set<string>();
     for (let n = 0; n < 8; n++) {
       const p = game.decodeParams("4x3");
-      const start = game.newState(p, game.newDesc(p, randomNew(`plan ${n}`)).desc);
+      const start = seeded(game, p, `plan ${n}`).state;
       let s = start;
       let made = 0;
       while (game.status(s) === "ongoing") {

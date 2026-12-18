@@ -17,6 +17,7 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../input/pointer.ts";
+import { opened } from "../testing/dealt.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
@@ -41,17 +42,10 @@ const hop = (f: number, o: number, t: number): Move => ({ move: "hop", f, o, t }
 
 /** A board the player has touched nothing of, and what a player does. */
 function play(desc = CORNER) {
-  const s = game.newState(game.decodeParams("3x3"), desc);
-  const ui = game.newUi(s);
-  const ds = game.newDrawState(s, TS);
+  const board = opened(game, "3x3", desc, TS);
   return {
-    s,
-    ui,
-    ds,
-    at: (x: number, y: number, button: number) =>
-      game.interpretMove(s, ui, ds, middle(x, y), button),
-    // A key comes with no place, so anything read off this one shows.
-    key: (button: number) => game.interpretMove(s, ui, ds, { x: 0, y: 0 }, button),
+    ...board,
+    at: (x: number, y: number, button: number) => board.press(middle(x, y), button),
   };
 }
 

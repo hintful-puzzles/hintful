@@ -32,6 +32,7 @@ import {
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { AnyGame } from "../testing/input-probe.ts";
 import {
   type DrawOp,
@@ -123,7 +124,7 @@ describe("a clue at a slot in the desc", () => {
   it("shows every sum at Easy, where the deal hides sums from Normal on", () => {
     for (const seed of ["a", "b", "c"]) {
       const p = params(5);
-      const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const b = seeded(game, p, seed).state;
       expect((b.dealt as flanking.Dealt).flank.at.length).toBe(20);
       expect((b.dealt as flanking.Dealt).given.at.length).toBeLessThan(25);
     }
@@ -391,7 +392,7 @@ describe("the hint of a board of slots", () => {
     let outlined = 0;
     for (const seed of ["a", "b", "c", "d"]) {
       const p = params(W, NORMAL);
-      let b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      let b = seeded(game, p, seed).state;
       for (let made = 0; game.status(b) !== "solved"; made++) {
         expect(made).toBeLessThan(80);
         const got = game.hint.plan(b);

@@ -10,8 +10,8 @@ import { COL_ERROR } from "../color/roles.ts";
 import { validateDesc } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
@@ -23,8 +23,8 @@ type Board = FillBoard;
 
 const dealt = (seed: string): { board: Board; desc: string } => {
   const p = game.decodeParams("4x4");
-  const { desc } = game.newDesc(p, randomNew(seed));
-  return { board: game.newState(p, desc), desc };
+  const { state, desc } = seeded(game, p, seed);
+  return { board: state, desc };
 };
 
 describe("a clue at the board derived from the answer", () => {

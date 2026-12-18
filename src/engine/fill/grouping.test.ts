@@ -11,10 +11,10 @@
 import { describe, expect, it } from "vitest";
 import * as grouping from "../../generated/engine/testing/fixtures/grouping/grouping.compiled.ts";
 import { COL_ERROR } from "../color/roles.ts";
-import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillBoard } from "./board.ts";
@@ -29,9 +29,9 @@ const TS = 48;
 
 function dealt(id: string, seed: string): { b: Board; answer: Int16Array } {
   const p = game.decodeParams(id);
-  const { desc, aux } = game.newDesc(p, randomNew(`grouping-${id}-${seed}`));
+  const { aux, state } = seeded(game, p, `grouping-${id}-${seed}`);
   return {
-    b: game.newState(p, desc),
+    b: state,
     answer: Int16Array.from(aux ?? "", (ch) => Number.parseInt(ch, 36)),
   };
 }

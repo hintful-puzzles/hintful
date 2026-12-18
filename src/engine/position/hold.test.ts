@@ -18,6 +18,7 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../input/pointer.ts";
+import { opened } from "../testing/dealt.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
@@ -38,16 +39,12 @@ const CORNER = "md1e2w2e2w2ea";
 
 /** A board the player has touched nothing of, and what a player does. */
 function play(desc = CORNER, params = "4x3") {
-  const s = game.newState(game.decodeParams(params), desc);
-  const ui = game.newUi(s);
-  const ds = game.newDrawState(s, TS);
+  const { s, ui, press, key } = opened(game, params, desc, TS);
   return {
     s,
     ui,
-    at: (x: number, y: number, button: number) =>
-      game.interpretMove(s, ui, ds, middle(x, y), button),
-    // A key comes with no place, so anything read off this one shows.
-    key: (button: number) => game.interpretMove(s, ui, ds, { x: 0, y: 0 }, button),
+    at: (x: number, y: number, button: number) => press(middle(x, y), button),
+    key,
     cursor: () => [ui.cursor?.x, ui.cursor?.y, ui.cursor?.visible],
   };
 }

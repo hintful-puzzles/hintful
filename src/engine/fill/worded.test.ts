@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import * as wording from "../../generated/engine/testing/fixtures/wording/wording.compiled.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
 import { answerWords } from "../generate/word-list/index.ts";
-import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { fillGame } from "./game.ts";
@@ -69,7 +69,7 @@ describe("a board whose rows spell words", () => {
   it("deals an answer from the answers list", () => {
     for (const seed of ["a", "b", "c", "d", "e"]) {
       const p = game.decodeParams("5g6");
-      const board = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const board = seeded(game, p, seed).state;
       const word = Array.from(board.held ?? [], (v) => String.fromCharCode(96 + v));
       expect(answerWords(word.length)).toContain(word.join(""));
     }

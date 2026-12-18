@@ -20,6 +20,7 @@ import { CELL, stepMarks } from "../contract/hint-words.ts";
 import { describeParams } from "../game-id/param-label.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { seeded } from "../testing/dealt.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -317,7 +318,7 @@ describe("the clues a ladder reads at corners", () => {
     let boards = 0;
     for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
       const p = params(5, NORMAL);
-      const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      const b = seeded(game, p, seed).state;
       if ((b.dealt as cornering.Dealt).parity.at.length === 0) continue;
       boards++;
       expect(cluesRead(cornering, b, 0, ["parity"]).size, seed).toBeGreaterThan(0);
@@ -333,7 +334,7 @@ describe("the hint of a board of corners", () => {
     let said = 0;
     for (const seed of ["a", "b", "c", "d"]) {
       const p = params(5, NORMAL);
-      let b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      let b = seeded(game, p, seed).state;
       for (let made = 0; game.status(b) !== "solved"; made++) {
         expect(made).toBeLessThan(120);
         const got = game.hint.plan(b);

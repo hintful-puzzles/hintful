@@ -11,6 +11,7 @@ import * as opening from "../../generated/engine/testing/fixtures/opening/openin
 import { validateDesc } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
 import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { FillBoard } from "./board.ts";
 import { opening as opened } from "./deal/opened.ts";
 import { fillGame } from "./game.ts";
@@ -117,13 +118,11 @@ describe("first cells an opening leaves", () => {
     const p = game.decodeParams("7x6S");
     let asymmetric = 0;
     for (const seed of SEEDS) {
-      const walls = wallsOf(game.newState(p, game.newDesc(p, randomNew(seed)).desc));
+      const walls = wallsOf(seeded(game, p, seed).state);
       expectOpened(walls, 7, 6);
       expect([...walls].reverse()).toEqual([...walls]);
       const plain = game.decodeParams("7x6");
-      const other = wallsOf(
-        game.newState(plain, game.newDesc(plain, randomNew(seed)).desc),
-      );
+      const other = wallsOf(seeded(game, plain, seed).state);
       if ([...other].reverse().join() !== [...other].join()) asymmetric++;
     }
     // Without the flag the walls are not turned, so the check above can fail.
@@ -152,7 +151,7 @@ describe("first cells an opening leaves", () => {
     const p = game.decodeParams("7x7");
     takingCensus(census, () => {
       for (const seed of SEEDS) {
-        const walls = wallsOf(game.newState(p, game.newDesc(p, randomNew(seed)).desc));
+        const walls = wallsOf(seeded(game, p, seed).state);
         expect(longest(walls, 7)).toBeLessThanOrEqual(4);
       }
     });

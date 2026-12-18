@@ -8,8 +8,8 @@
 
 import { describe, expect, it } from "vitest";
 import * as merging from "../../generated/engine/testing/fixtures/merging/merging.compiled.ts";
-import { randomNew } from "../random/index.ts";
 import { newDealCensus, takingCensus } from "../testing/deal-census.ts";
+import { seeded } from "../testing/dealt.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
@@ -28,7 +28,7 @@ const SIZES = [
 /** The board dealt `w` by `h` from `seed`, and its answer. */
 function dealt(w: number, h: number, seed: string): { b: Board; g: Uint8Array } {
   const p = game.decodeParams(`${w}x${h}`);
-  const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+  const b = seeded(game, p, seed).state;
   const solved = solveBoard(merging, b, 0);
   expect(solved.verdict).toBe("solved");
   return { b, g: Uint8Array.from(solved.values) };
