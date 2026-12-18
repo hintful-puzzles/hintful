@@ -72,12 +72,12 @@ import {
 import { say } from "../progress.ts";
 import { asZ3, type B, fresh, type I, Z3 } from "./pzl.ts";
 
-type Bx = B | boolean;
-type Nx = I | number;
+export type Bx = B | boolean;
+export type Nx = I | number;
 /** An element's possible identities, each under its guard; `-1` is none. */
 type Alt = readonly [number, Bx];
 
-type V =
+export type V =
   | { k: "bool"; v: Bx }
   | { k: "num"; v: Nx }
   | { k: "elem"; sort: string; alts: readonly Alt[] }
@@ -141,7 +141,7 @@ function listMember(l: Extract<V, { k: "list" }>, i: Nx): V {
 
 // --- truths and numbers that simplify their constants -----------------------
 
-function and(...xs: Bx[]): Bx {
+export function and(...xs: Bx[]): Bx {
   const r: B[] = [];
   for (const x of xs) {
     if (x === false) return false;
@@ -149,7 +149,7 @@ function and(...xs: Bx[]): Bx {
   }
   return r.length === 0 ? true : r.length === 1 ? r[0] : Z3.And(...r);
 }
-function or(...xs: Bx[]): Bx {
+export function or(...xs: Bx[]): Bx {
   const r: B[] = [];
   for (const x of xs) {
     if (x === true) return true;
@@ -157,8 +157,8 @@ function or(...xs: Bx[]): Bx {
   }
   return r.length === 0 ? false : r.length === 1 ? r[0] : Z3.Or(...r);
 }
-const not = (x: Bx): Bx => (typeof x === "boolean" ? !x : Z3.Not(x));
-const implies = (a: Bx, b: Bx): Bx => or(not(a), b);
+export const not = (x: Bx): Bx => (typeof x === "boolean" ? !x : Z3.Not(x));
+export const implies = (a: Bx, b: Bx): Bx => or(not(a), b);
 function iff(a: Bx, b: Bx): Bx {
   if (typeof a === "boolean") return a ? b : not(b);
   if (typeof b === "boolean") return b ? a : not(a);
@@ -170,7 +170,7 @@ function ite(c: Bx, a: Nx, b: Nx): Nx {
   if (typeof a === "number" && typeof b === "number" && a === b) return a;
   return Z3.If(c, asZ3(a), asZ3(b));
 }
-function cmp(op: string, a: Nx, b: Nx): Bx {
+export function cmp(op: string, a: Nx, b: Nx): Bx {
   if (typeof a === "number" && typeof b === "number")
     switch (op) {
       case "=":
@@ -255,7 +255,7 @@ function blocks(rw: number, rh: number): number[][] {
 
 /** A clue the board may be dealt: where it sits, whether it is there, and
  * its value. */
-interface ClueSym {
+export interface ClueSym {
   at: number;
   present: Bx;
   v: V;
@@ -281,11 +281,14 @@ interface PartitionSym {
   present: B[];
 }
 
-interface Board {
+export interface Board {
   sp: GridSpace;
   order: number;
   /** The largest number a value set holds: values and row indices alike. */
   top: number;
+  /** The most assignments of a filling listed one by one, past which it is
+   * quantified over, where not {@link LISTED_FILLS}. */
+  listedFills?: number;
   ans: I[];
   known: B[];
   cand: Bx[][];
@@ -607,7 +610,7 @@ function domainEnd(
 
 /** The description's mark on an edge, an angle or a cell's own values, with
  * the set of values its notation is. */
-function checkedEdgeMark(d: Description | null) {
+export function checkedEdgeMark(d: Description | null) {
   if (d === null) return null;
   const mark = edgeMarkOf(d.json);
   if (mark === null) return null;
@@ -740,7 +743,7 @@ function makeBoard(
 
 /** What cell `c` naming clue `i` means of the answer: the mark's `means`,
  * read in a rule. */
-function cellMeaning(ctx: Ctx, c: number, i: number): Bx {
+export function cellMeaning(ctx: Ctx, c: number, i: number): Bx {
   const mark = ctx.board.cellMark;
   if (mark === null) throw new Error("no mark naming a clue");
   const key = i * ctx.board.sp.cells.length + c;
@@ -767,7 +770,7 @@ const MARK_TOP = 3;
 
 /** What edge or angle `e`'s mark means of the answer: its `of`, read in a
  * rule. */
-function edgeMeaning(ctx: Ctx, e: number): Nx {
+export function edgeMeaning(ctx: Ctx, e: number): Nx {
   const mark = ctx.board.edgeMark;
   if (mark === null) throw new Error("no mark on the edges");
   const known = mark.meaning[e];
@@ -835,7 +838,7 @@ const placeSort = (board: Board, at: string): string =>
 
 // --- evaluation ---------------------------------------------------------------
 
-interface Ctx {
+export interface Ctx {
   board: Board;
   d: Description;
   /** A technique reads the marks; a rule reads the answer. */
@@ -854,7 +857,7 @@ interface Supposition {
 
 type Env = ReadonlyMap<string, V>;
 
-const bool = (v: V, what: string): Bx => {
+export const bool = (v: V, what: string): Bx => {
   if (v.k !== "bool") throw new TypeError(`${what}: not a truth`);
   return v.v;
 };
@@ -863,6 +866,8 @@ const num = (v: V, what: string): Nx => {
   return v.v;
 };
 const alts = (v: V, what: string): readonly Alt[] => {
+  // The first of an empty set of elements, which reads as the number -1.
+  if (v.k === "num" && v.v === -1) return [[-1, true]];
   if (v.k !== "elem") throw new TypeError(`${what}: not an element`);
   return v.alts;
 };
@@ -960,10 +965,10 @@ function join(parts: readonly (readonly [Bx, V])[]): V {
 /** The element none, of any sort. */
 const NONE: V = { k: "elem", sort: "none", alts: [[-1, true]] };
 
-function vsetOf(board: Board, members: (d: number) => Bx): V {
+function vsetOf(board: Board, members: (d: number) => Bx, top = board.top): V {
   return {
     k: "vset",
-    mem: Array.from({ length: board.top + 1 }, (_, d) => members(d)),
+    mem: Array.from({ length: top + 1 }, (_, d) => members(d)),
   };
 }
 
@@ -1036,14 +1041,35 @@ function boundsOf(
  * 11 on a board whose `top` is 3). A member that reads an unknown, an answer
  * or a clue, is not bounded here.
  */
-function heldByTop(board: Board, xs: readonly Nx[]): void {
+function heldByTop(board: Board, xs: readonly Nx[]): number {
+  let top = board.top;
   for (const x of xs) {
+    // A number the board fixes widens the set to hold it.
+    if (typeof x === "number") {
+      top = Math.max(top, x);
+      continue;
+    }
     const b = bounds(x);
     if (b !== null && b[1] > board.top)
       throw new RangeError(
         `a set of numbers holds one up to ${b[1]}, past the ${board.top} the checker's sets hold: state it without the number`,
       );
   }
+  return top;
+}
+
+/** The set of the numbers `xs`, each a member under its `guard`. */
+function numberSet(
+  board: Board,
+  xs: readonly Nx[],
+  guard: (i: number) => Bx = () => true,
+): V {
+  const top = heldByTop(board, xs);
+  return vsetOf(
+    board,
+    (d) => or(...xs.map((x, i) => and(guard(i), cmp("=", x, d)))),
+    top,
+  );
 }
 
 /** The value of cell `c`: the answer in a rule, the placed value or none in a
@@ -1444,7 +1470,7 @@ function nameValue(name: string, env: Env, ctx: Ctx): V {
   throw new ReferenceError(`unknown name ${name}`);
 }
 
-function evaluate(e: Expr, env: Env, ctx: Ctx): V {
+export function evaluate(e: Expr, env: Env, ctx: Ctx): V {
   const { board } = ctx;
   switch (e.k) {
     case "num":
@@ -1455,8 +1481,7 @@ function evaluate(e: Expr, env: Env, ctx: Ctx): V {
       const vs = e.elems.map((x) => evaluate(x, env, ctx));
       if (vs.every((v) => v.k === "num")) {
         const xs = vs.map((v) => num(v, "{}"));
-        heldByTop(board, xs);
-        return vsetOf(board, (d) => or(...xs.map((x) => cmp("=", x, d))));
+        return numberSet(board, xs);
       }
       const out = new Map<number, Bx>();
       for (const v of vs)
@@ -1493,19 +1518,25 @@ function evaluate(e: Expr, env: Env, ctx: Ctx): V {
       return aggregate(e, env, ctx);
     case "call":
       return call(e.fn, e.args, env, ctx);
-    case "with": {
-      if (ctx.mode !== "technique") throw new TypeError("with in a rule");
-      // A set supposes each member, so its members' guards are the cells'.
-      const supposed = evaluate(e.cell, env, ctx);
-      const at = supposed.k === "eset" ? supposed.mem : alts(supposed, "with");
-      const v = num(evaluate(e.value, env, ctx), "with");
-      return evaluate(e.body, env, {
-        ...ctx,
-        concluding: false,
-        supposed: [{ at, v }, ...ctx.supposed],
-      });
-    }
+    case "with":
+      return supposing(e, env, ctx);
   }
+}
+
+/** `with place(c, v): p`: `p` read with the supposition in force. */
+function supposing(e: Extract<Expr, { k: "with" }>, env: Env, ctx: Ctx): V {
+  if (ctx.mode !== "technique") throw new TypeError("with in a rule");
+  // A set supposes each member, so its members' guards are the cells'.
+  const supposed = evaluate(e.cell, env, ctx);
+  // A set of none, built from nothing, is one of values.
+  const none = supposed.k === "vset" && supposed.mem.every((g) => g === false);
+  const at = supposed.k === "eset" ? supposed.mem : none ? [] : alts(supposed, "with");
+  const v = num(evaluate(e.value, env, ctx), "with");
+  return evaluate(e.body, env, {
+    ...ctx,
+    concluding: false,
+    supposed: [{ at, v }, ...ctx.supposed],
+  });
 }
 
 function binary(e: Extract<Expr, { k: "bin" }>, env: Env, ctx: Ctx): V {
@@ -1794,7 +1825,7 @@ function quantifiedFill(
   if (of.k !== "eset") return null;
   const members = of.mem.filter(([, g]) => g !== false);
   const { top } = ctx.board;
-  if (top ** members.length <= LISTED_FILLS) return null;
+  if (top ** members.length <= (ctx.board.listedFills ?? LISTED_FILLS)) return null;
   const [first, ...rest] = members.map(([c]) => Z3.Int.const(fresh(`${b.name}${c}`)));
   const vars: [I, ...I[]] = [first, ...rest];
   const vals = new Map<number, Nx>(members.map(([c], j) => [c, vars[j]]));
@@ -1857,7 +1888,7 @@ function bindFill(b: Binder, of: V, ctx: Ctx, next: (v: V, g: Bx) => void): void
 }
 
 /** Every binding of `bs` from `i`, each with the guard under which it is one. */
-function bindings(
+export function bindings(
   bs: readonly Binder[],
   i: number,
   env: Env,
@@ -2045,10 +2076,7 @@ function aggregate(e: Extract<Expr, { k: "agg" }>, env: Env, ctx: Ctx): V {
       if (parts.length === 0) return vsetOf(ctx.board, () => false);
       if (parts[0].t.k === "num") {
         const xs = parts.map((p) => num(p.t, "set"));
-        heldByTop(ctx.board, xs);
-        return vsetOf(ctx.board, (d) =>
-          or(...parts.map((p, i) => and(p.g, cmp("=", xs[i], d)))),
-        );
+        return numberSet(ctx.board, xs, (i) => parts[i].g);
       }
       const out = new Map<number, Bx>();
       for (const p of parts)
@@ -2085,6 +2113,9 @@ function reachedFrom(ctx: Ctx, from: number, open: (edge: number) => Bx): Bx[] {
     reach = sp.cells.map((x) =>
       or(was[x], ...across[x].map(([p, g]) => and(was[p], g))),
     );
+    // A step that changes nothing is the last: on a board of constants, the
+    // diameter of what is joined, not the whole board.
+    if (reach.every((g, x) => g === was[x])) break;
   }
   return reach;
 }
@@ -2093,17 +2124,30 @@ function reachedFrom(ctx: Ctx, from: number, open: (edge: number) => Bx): Bx[] {
  * across an edge of the set. */
 function through(fn: string, vs: readonly V[], ctx: Ctx): V {
   const E = edgeSetArg(vs[1], fn);
-  return lift(vs[0], fn, (c) => {
-    if (c < 0) return allOf("cell", []);
-    const reach = reachedFrom(ctx, c, (e) => inEset(e, E));
-    return {
-      k: "eset",
-      sort: "cell",
-      mem: ctx.board.sp.cells
-        .map((x) => [x, reach[x]] as const)
-        .filter(([, g]) => g !== false),
-    };
-  });
+  return lift(vs[0], fn, (c) => (c < 0 ? allOf("cell", []) : joinedTo(ctx, c, E)));
+}
+
+const joinedCache = new WeakMap<Board, Map<string, V>>();
+
+/** The cells joined to `c` across the edges of `E`; kept by board where the
+ * set is certain, as a rule asks of every pair of cells. */
+function joinedTo(ctx: Ctx, c: number, E: Extract<V, { k: "eset" }>): V {
+  const certain = E.mem.every(([, g]) => g === true);
+  const key = certain ? `${c}:${E.mem.map(([id]) => id).join()}` : null;
+  const kept = joinedCache.get(ctx.board) ?? new Map<string, V>();
+  joinedCache.set(ctx.board, kept);
+  const known = key === null ? undefined : kept.get(key);
+  if (known !== undefined) return known;
+  const reach = reachedFrom(ctx, c, (e) => inEset(e, E));
+  const out: V = {
+    k: "eset",
+    sort: "cell",
+    mem: ctx.board.sp.cells
+      .map((x) => [x, reach[x]] as const)
+      .filter(([, g]) => g !== false),
+  };
+  if (key !== null) kept.set(key, out);
+  return out;
 }
 
 /** `cut_edges(E)`, read as what it answers for each member: its second cell
@@ -2364,6 +2408,12 @@ function clueTerm(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V | nu
   });
 }
 
+/** Whether no two of `xs` are equal: a truth where each is a number. */
+const distinct = (xs: readonly Nx[]): Bx =>
+  xs.every((x) => typeof x === "number")
+    ? new Set(xs).size === xs.length
+    : Z3.Distinct(...xs.map(asZ3));
+
 /** `latin(value, lines)`: the answer distinct in every line, or where a value
  * repeats, each value of the domain `times(d)` times in each. */
 function latinTerm(args: readonly Expr[], env: Env, ctx: Ctx): V {
@@ -2374,14 +2424,14 @@ function latinTerm(args: readonly Expr[], env: Env, ctx: Ctx): V {
   if (dom.k !== "vset") throw new TypeError("latin: the domain is not a set of values");
   const each = (cells: readonly number[]): Bx =>
     ctx.d.repeat === null
-      ? Z3.Distinct(...cells.map((c) => board.ans[c]))
+      ? distinct(cells.map((c) => board.ans[c]))
       : and(
           ...dom.mem.map((g, n) =>
             implies(
               g,
               cmp(
                 "=",
-                sumOf(cells.map((c) => ite(board.ans[c].eq(n), 1, 0))),
+                sumOf(cells.map((c) => ite(cmp("=", board.ans[c], n), 1, 0))),
                 timesOf(ctx, n),
               ),
             ),
@@ -3273,7 +3323,7 @@ function setClues({ kind, complete, ctx }: KindSite, e: number, values: V): Clue
 /** The answer's domain at cell `c`. A domain may be the cell's own
  * (Seismic's, its area's numbers), unless the board is measured in a `c`
  * (Solo's). */
-function domainAt(d: Description, ctx: Ctx, c: number): Bx[] {
+export function domainAt(d: Description, ctx: Ctx, c: number): Bx[] {
   const at = "c" in d.json.sizes ? new Map() : new Map([["c", elem("cell", c)]]);
   const dom = evaluate(d.domain, at, ctx);
   if (dom.k !== "vset")
@@ -3364,7 +3414,18 @@ function worldOf(d: Description, board: Board): Bx[] {
       });
     });
   }
-  for (const r of d.rules) out.push(bool(evaluate(r.expr, new Map(), ctx), r.name));
+  for (const [, holds] of truths(d, board)) out.push(holds);
+  return out;
+}
+
+/** Each rule's truth on the board's answer, by its name, and each clue's
+ * meaning, by its kind. */
+export function truths(d: Description, board: Board): [name: string, holds: Bx][] {
+  const ctx: Ctx = { board, d, mode: "rule", concluding: false, supposed: [] };
+  const out: [string, Bx][] = d.rules.map((r) => [
+    r.name,
+    bool(evaluate(r.expr, new Map(), ctx), r.name),
+  ]);
   for (const [kind, c] of d.clueKinds)
     (board.clues.get(kind) ?? []).forEach((k, i) => {
       // A clue at the board is `k` in its meaning.
@@ -3382,7 +3443,8 @@ function worldOf(d: Description, board: Board): Bx[] {
                 ["v", k.v],
               ],
       );
-      out.push(implies(k.present, bool(evaluate(c.means, own, ctx), `clue ${kind}`)));
+      const means = bool(evaluate(c.means, own, ctx), `clue ${kind}`);
+      out.push([`clue ${kind}`, implies(k.present, means)]);
     });
   return out;
 }

@@ -1,10 +1,8 @@
 ## Next
 
-Task 2.1, the differential check. The built-ins are all in the table
-(`src/describe/builtins*.ts`), the generated modules unchanged by the move,
-and `describe-check.ts`'s `builtinTerm` is exhaustive over `BuiltinName`
-(design.md § "Decisions", 2026-12-18). Then 1.5, then the spec. Open
-question: none.
+Task 1.5, then the spec. The differential check is
+`research/technique-check/readings.guard.test.ts` (design.md, "What the check
+found"). Open question: none.
 
 ## 1. The table
 
@@ -18,11 +16,12 @@ question: none.
 
 ## 2. The readings agree
 
-- [ ] 2.1 Write the differential check (compiled vs the checker on a concrete board,
+- [x] 2.1 Write the differential check (compiled vs the checker on a concrete board,
       design.md § "Decisions") over every
       description. Report the positions looked at.
-- [ ] 2.2 Plant a departure in one built-in's code reading, and see it fail.
-- [ ] 2.3 Fix any disagreement found, and run its soundness verdict again.
+- [x] 2.2 Plant a departure in one built-in's code reading, and see it fail.
+- [x] 2.3 Fix any disagreement found, and run its soundness verdict again: no
+      technique disagreed, so none is due.
 
 ## 3. The spec
 

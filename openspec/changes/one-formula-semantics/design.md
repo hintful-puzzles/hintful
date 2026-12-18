@@ -97,6 +97,23 @@ a bent sightline) and the names a description declares.
   it needs the checker, which the gate's vitest does not include. Whether it
   fits the commit hook too is decided on its measured time.
 
+**What the check found (2026-12-18).** No technique's or rule's two readings
+differ. What it did find, the checker refusing forms only a concrete board
+reaches, is fixed in `describe-check.ts`: an empty set of elements read as a
+set of numbers, a set literal of fixed numbers past the board's largest
+value, `latin` on fixed answers; `through` now stops at its fixed point.
+
+- Positions are of two kinds: along the board's own ladder, and made from its
+  answer (cells placed, other values struck, edge marks and pairs likewise),
+  with footprint skipping and the placing and striking runs off.
+- A binding is named by its `in` and `fill` binders: the code may hold a
+  `let` in another form (a wide domain's candidates are the cell).
+- Fill boards only. A planning game states no technique and the checker reads
+  none of its rules; `wordguess`'s word-list rule is refused by the checker,
+  which the run holds it to.
+- The run takes about three minutes (2026-12-18, 66,358 bindings, 322 of 361
+  techniques firing), so it is CI's and not the commit hook's.
+
 **Cost.** The compiled code is fast, and the checker is slow, so the
 check caps positions per description, sized to its test budget. The cap is reported with the count
 of positions looked at (AGENTS.md "Count what a check looked at").

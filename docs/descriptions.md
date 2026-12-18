@@ -2414,6 +2414,15 @@ correctly with no such check, so a session does not widen what a held
 verdict samples, or spend past the budget, for rigor's sake (the owner,
 2026-11-07). A defect a player meets is the reason to look further.
 
+**What is proved is the checker's reading of a formula, and what runs is the
+compiler's.**
+[`readings.guard.test.ts`](../research/technique-check/readings.guard.test.ts)
+holds them to each other on dealt boards, the checker given each board as
+constants. So a built-in or a form given to one is given to both. A change to
+what a board is dealt or a mark holds changes its translation too
+(`concrete-board.ts`): check that before believing either reading wrong. Its
+run names the techniques it never saw fire, which nothing there compares.
+
 ## A planning game's position and moves
 
 A planning game's description has `position` in place of `answer`: its
