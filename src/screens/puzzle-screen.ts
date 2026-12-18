@@ -768,72 +768,46 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
 
   private async showShareDialog(panel?: string) {
     await import("../dialogs/share-dialog.ts");
-    const dialog = await this.dynamicContent?.addItem({
-      tagName: "share-dialog",
-      render: () => html`<share-dialog></share-dialog>`,
-    });
-    if (dialog && !dialog.open) {
-      await dialog.reset();
-      dialog.open = true;
-    }
-    if (dialog && panel) {
-      await dialog.updateComplete;
-      await dialog.showPanel(panel);
-    }
+    const dialog = this.screenDialog("share-dialog");
+    await dialog?.show();
+    if (panel) await dialog?.showPanel(panel);
   }
 
   private async showLoadGameDialog() {
     await import("../dialogs/saved-game-dialogs.ts");
-    const dialog = await this.dynamicContent?.addItem({
-      tagName: "load-game-dialog",
-      render: () => html`
-        <load-game-dialog
-            puzzleid=${this.puzzleId}
-            @load-game-import=${this.handleImportGame}
-            @load-game-load=${this.handleLoadGame}
-        ></load-game-dialog>
-      `,
+    const dialog = this.screenDialog("load-game-dialog", (made) => {
+      made.addEventListener("load-game-import", this.handleImportGame);
+      made.addEventListener("load-game-load", this.handleLoadGame);
     });
     if (dialog && !dialog.open) {
+      dialog.puzzleId = this.puzzleId;
       dialog.gameInProgress = this.puzzle?.played ?? false;
-      dialog.open = true;
+      await dialog.show();
     }
   }
 
   private async showSaveGameDialog() {
     await import("../dialogs/saved-game-dialogs.ts");
-    const dialog = await this.dynamicContent?.addItem({
-      tagName: "save-game-dialog",
-      render: () => html`
-        <save-game-dialog
-            puzzleid=${this.puzzleId}
-            @save-game-export=${this.handleExportGame}
-            @save-game-save=${this.handleSaveGame}
-        ></save-game-dialog>
-      `,
+    const dialog = this.screenDialog("save-game-dialog", (made) => {
+      made.addEventListener("save-game-export", this.handleExportGame);
+      made.addEventListener("save-game-save", this.handleSaveGame);
     });
     if (dialog && !dialog.open) {
+      dialog.puzzleId = this.puzzleId;
       dialog.filename =
         this.session?.savedFilename ??
         (await savedGames.makeUntitledFilename(this.puzzleId));
-      dialog.open = true;
+      await dialog.show();
     }
   }
 
   private async showEnterGameIDDialog() {
     await import("../dialogs/enter-gameid-dialog.ts");
-    const dialog = await this.dynamicContent?.addItem({
-      tagName: "enter-gameid-dialog",
-      render: () => html`<enter-gameid-dialog></enter-gameid-dialog>`,
-    });
-    if (dialog && !dialog.open) {
-      dialog.reset();
-      dialog.open = true;
-    }
+    await this.screenDialog("enter-gameid-dialog")?.show();
   }
 
   private handleLoadGame = async (event: HTMLElementEventMap["load-game-load"]) => {
-    // (dynamic-content event listener: must be self-bound function)
+    // (a dialog's event listener: must be a self-bound function)
     const dialog = event.target as HTMLElementTagNameMap["load-game-dialog"];
     const { filename } = event.detail;
     const session = this.session;
@@ -854,7 +828,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   };
 
   private handleSaveGame = async (event: HTMLElementEventMap["save-game-save"]) => {
-    // (dynamic-content event listener: must be self-bound function)
+    // (a dialog's event listener: must be a self-bound function)
     const dialog = event.target as HTMLElementTagNameMap["save-game-dialog"];
     const { filename } = event.detail;
     const session = this.session;
@@ -868,7 +842,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   private handleImportGame = async (
     _event: HTMLElementEventMap["load-game-import"],
   ) => {
-    // (dynamic-content event listener: must be self-bound function)
+    // (a dialog's event listener: must be a self-bound function)
     const puzzle = this.puzzle;
     if (puzzle) {
       const input = Object.assign(document.createElement("input"), {
@@ -902,7 +876,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   };
 
   private handleExportGame = async (event: HTMLElementEventMap["save-game-export"]) => {
-    // (dynamic-content event listener: must be self-bound function)
+    // (a dialog's event listener: must be a self-bound function)
     const puzzle = this.puzzle;
     if (puzzle) {
       const type = "application/octet-stream"; // or text/plain, or a type registered to us (upstream uses octet-stream)

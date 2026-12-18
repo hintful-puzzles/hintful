@@ -1,4 +1,3 @@
-import type WaDialog from "@awesome.me/webawesome/dist/components/dialog/dialog.js";
 import { consume } from "@lit/context";
 import { ResizeController } from "@lit-labs/observers/resize-controller.js";
 import { SignalWatcher } from "@lit-labs/signals";
@@ -6,6 +5,7 @@ import { css, html, LitElement, nothing } from "lit";
 import { query } from "lit/decorators/query.js";
 import { customElement, property, queryAll, state } from "lit/decorators.js";
 import { when } from "lit/directives/when.js";
+import { AppDialog } from "../../dialogs/app-dialog.ts";
 import type {
   ConfigDescription,
   ConfigItem,
@@ -487,7 +487,7 @@ export class PuzzlePreferencesForm extends PuzzleConfigForm {
  * Dialog for editing custom game params (custom puzzle type)
  */
 @customElement("puzzle-custom-params-dialog")
-export class PuzzleCustomParamsDialog extends SignalWatcher(LitElement) {
+export class PuzzleCustomParamsDialog extends SignalWatcher(AppDialog) {
   @consume({ context: puzzleContext, subscribe: true })
   @state()
   private puzzle?: Puzzle;
@@ -503,9 +503,6 @@ export class PuzzleCustomParamsDialog extends SignalWatcher(LitElement) {
    */
   @property({ type: String, attribute: "cancel-label" })
   cancelLabel = "Cancel";
-
-  @query("wa-dialog", true)
-  protected dialog?: WaDialog;
 
   @query("puzzle-custom-params-form")
   protected form?: PuzzleCustomParamsForm;
@@ -542,26 +539,9 @@ export class PuzzleCustomParamsDialog extends SignalWatcher(LitElement) {
     await this.hide();
   }
 
-  // Expose dialog's open property
-  get open() {
-    return this.dialog?.open ?? false;
-  }
-  set open(isOpen: boolean) {
-    if (this.dialog) {
-      this.dialog.open = isOpen;
-    }
-  }
-
-  show() {
-    this.open = true;
-  }
-
-  hide() {
-    this.open = false;
-  }
-
-  async reloadValues(): Promise<void> {
-    return this.form?.reloadValues();
+  protected override async prepare() {
+    // The current params may have changed since the form last read them.
+    await this.form?.reloadValues();
   }
 
   static override styles = [

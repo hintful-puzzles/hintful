@@ -5,6 +5,7 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
+import { mountDialog } from "../../dialogs/mount-dialog.ts";
 import type { PresetMenuEntry } from "../../engine/contract/types.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { closest } from "../../utils/dom.ts";
@@ -281,30 +282,20 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
       throw new Error("launchCustomDialog() called without a puzzle");
     }
 
-    if (!this.customDialog) {
-      // The rail draws this menu inside its own shadow root, which
-      // `Element.closest` does not leave.
-      const container = closest(this, "puzzle-context");
-      if (!container) {
-        throw new Error("launchCustomDialog() can't find puzzle-context container");
-      }
-      this.customDialog = document.createElement("puzzle-custom-params-dialog");
-      this.customDialog.addEventListener(
-        "puzzle-custom-params-change",
-        async (event) => {
-          if (Object.keys(event.detail.changes).length > 0 && this.puzzle) {
-            await dealNewGame(this.puzzle);
-          }
-        },
-      );
-      container.appendChild(this.customDialog);
-      await this.customDialog.updateComplete;
-    } else if (!this.customDialog.open) {
-      // Refresh the items for the current params
-      await this.customDialog.reloadValues();
+    // The rail draws this menu inside its own shadow root, which
+    // `Element.closest` does not leave.
+    const container = closest(this, "puzzle-context");
+    if (!container) {
+      throw new Error("launchCustomDialog() can't find puzzle-context container");
     }
-
-    return this.customDialog.show();
+    const dialog = mountDialog("puzzle-custom-params-dialog", container, (made) => {
+      made.addEventListener("puzzle-custom-params-change", async (event) => {
+        if (Object.keys(event.detail.changes).length > 0 && this.puzzle) {
+          await dealNewGame(this.puzzle);
+        }
+      });
+    });
+    await dialog.show();
   }
 
   show() {

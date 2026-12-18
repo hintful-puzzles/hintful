@@ -6,6 +6,7 @@ import { cssWATweaks } from "../utils/css.ts";
 import { reportConsent } from "../utils/report-consent.ts";
 import { EXTENSION_ERRORS } from "../utils/sentry.ts";
 import { sleep } from "../utils/timing.ts";
+import { mountDialog } from "./mount-dialog.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -81,11 +82,7 @@ export async function reportError(message: string, error?: unknown) {
   }
 
   try {
-    let dialog = document.querySelector("crash-dialog");
-    if (!dialog) {
-      dialog = document.createElement("crash-dialog");
-      document.body.appendChild(dialog);
-    }
+    const dialog = mountDialog("crash-dialog");
     if ((await dialog.reportError(message)) && import.meta.env.VITE_SENTRY_DSN) {
       dialog.listed(eventIdFor(message, error));
     }

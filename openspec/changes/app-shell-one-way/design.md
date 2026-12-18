@@ -17,6 +17,13 @@ changing what the CSP allows.
 
 ## Decisions
 
+- **As built (2026-12-18):** the helper is `mountDialog()`
+  (`src/dialogs/mount-dialog.ts`), and a caller then calls `show()`; what
+  each opening starts from is the dialog's `prepare()`. The end notification
+  keeps its own `open`: it is a native `<dialog>` with its own animation.
+  Alerts and toasts make a new element each time and keep their own
+  functions.
+
 - **Dialogs: a base class over a helper alone.** The seven pass-throughs
   are state on the element, so a base (or a mixin, if a dialog already
   extends something else) removes them; `showDialog()` removes the three

@@ -1,8 +1,8 @@
-import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
+import { css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { cssWATweaks } from "../utils/css.ts";
 import { isRunningAsApp } from "../utils/pwa.ts";
+import { AppDialog } from "./app-dialog.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -22,24 +22,12 @@ export type GameDialogEvent = CustomEvent<GameDialogEventDetail>;
 /**
  * Common functionality and styling for LoadGameDialog and SaveGameDialog
  */
-abstract class GameFileDialog extends LitElement {
+abstract class GameFileDialog extends AppDialog {
   @property({ type: String, attribute: "puzzleid" })
   puzzleId?: string;
 
   @property({ type: String })
   filename: string = "";
-
-  @query("wa-dialog", true)
-  protected dialog?: HTMLElementTagNameMap["wa-dialog"];
-
-  get open(): boolean {
-    return this.dialog?.open ?? false;
-  }
-  set open(value: boolean) {
-    if (this.dialog) {
-      this.dialog.open = value;
-    }
-  }
 
   protected handleSavedGameSelect(
     event: HTMLElementEventMap["saved-game-list-select"],

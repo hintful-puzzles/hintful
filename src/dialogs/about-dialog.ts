@@ -1,17 +1,10 @@
-import {
-  css,
-  type HTMLTemplateResult,
-  html,
-  LitElement,
-  nothing,
-  type TemplateResult,
-} from "lit";
-import { query } from "lit/decorators/query.js";
+import { css, type HTMLTemplateResult, html, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { APP_NAME, ISSUES_URL, REPO_URL } from "../project-identity.ts";
 import { APP_VERSION } from "../utils/app-version.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
+import { AppDialog } from "./app-dialog.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -331,30 +324,7 @@ export function credits() {
 }
 
 @customElement("about-dialog")
-export class AboutDialog extends LitElement {
-  @query("wa-dialog", true)
-  protected dialog?: HTMLElementTagNameMap["wa-dialog"];
-
-  get open(): boolean {
-    return this.dialog?.open ?? false;
-  }
-  set open(value: boolean) {
-    if (this.dialog) {
-      this.dialog.open = value;
-    }
-  }
-
-  async showPanel(panelId: string) {
-    const panel = this.shadowRoot?.querySelector<HTMLElementTagNameMap["wa-details"]>(
-      `wa-details#${panelId}`,
-    );
-    if (panel) {
-      panel.open = true;
-      await panel.updateComplete;
-      panel.scrollIntoView({});
-    }
-  }
-
+export class AboutDialog extends AppDialog {
   @state()
   private dependencies?: DependencyInfo["dependencies"];
 

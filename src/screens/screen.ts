@@ -1,7 +1,8 @@
 import type { WaSelectEvent } from "@awesome.me/webawesome";
-import { html, LitElement, nothing, type PropertyValues } from "lit";
+import { LitElement, type PropertyValues } from "lit";
 import { query } from "lit/decorators/query.js";
 import { property, state } from "lit/decorators.js";
+import { mountDialog } from "../dialogs/mount-dialog.ts";
 import { helpUrl, homePageUrl, isHelpUrl, navigateToHomePage } from "../routing.ts";
 import { hasAnyModifier } from "../utils/events.ts";
 
@@ -171,19 +172,21 @@ export class Screen extends LitElement {
   @query("dynamic-content")
   protected dynamicContent?: HTMLElementTagNameMap["dynamic-content"];
 
+  /** A dialog of this screen's, which lives as long as its dynamic content. */
+  protected screenDialog<T extends keyof HTMLElementTagNameMap>(
+    tagName: T,
+    created?: (element: HTMLElementTagNameMap[T]) => void,
+  ): HTMLElementTagNameMap[T] | null {
+    return this.dynamicContent
+      ? mountDialog(tagName, this.dynamicContent, created)
+      : null;
+  }
+
   protected async showAboutDialog(panel?: string) {
     await import("../dialogs/about-dialog.ts");
-    const dialog = await this.dynamicContent?.addItem({
-      tagName: "about-dialog",
-      render: () => html`<about-dialog></about-dialog>`,
-    });
-    if (dialog && !dialog.open) {
-      dialog.open = true;
-    }
-    if (dialog && panel) {
-      await dialog.updateComplete;
-      await dialog.showPanel(panel);
-    }
+    const dialog = this.screenDialog("about-dialog");
+    await dialog?.show();
+    if (panel) await dialog?.showPanel(panel);
   }
 
   protected defaultHelpHref: string = helpUrl().href;
@@ -191,16 +194,12 @@ export class Screen extends LitElement {
 
   protected async showHelpViewer(href?: string) {
     await import("../components/help-viewer.ts");
-    const helpViewer = await this.dynamicContent?.addItem({
-      tagName: "help-viewer",
-      render: () => html`
-        <help-viewer 
-            src=${href ?? this.defaultHelpHref} 
-            label=${this.defaultHelpLabel ?? nothing}
-        ></help-viewer>
-      `,
+    const helpViewer = this.screenDialog("help-viewer", (viewer) => {
+      viewer.src = this.defaultHelpHref;
+      if (this.defaultHelpLabel !== null) viewer.label = this.defaultHelpLabel;
     });
     if (helpViewer) {
+      await helpViewer.updateComplete;
       if (href) {
         helpViewer.src = href;
       }
@@ -210,17 +209,9 @@ export class Screen extends LitElement {
 
   protected async showSettingsDialog(panel?: string) {
     await import("../dialogs/settings-dialog.ts");
-    const dialog = await this.dynamicContent?.addItem({
-      tagName: "settings-dialog",
-      render: () => html`<settings-dialog></settings-dialog>`,
-    });
-    if (dialog && !dialog.open) {
-      await dialog.show();
-    }
-    if (dialog && panel) {
-      await dialog.updateComplete;
-      await dialog.showPanel(panel);
-    }
+    const dialog = this.screenDialog("settings-dialog");
+    await dialog?.show();
+    if (panel) await dialog?.showPanel(panel);
   }
 
   //

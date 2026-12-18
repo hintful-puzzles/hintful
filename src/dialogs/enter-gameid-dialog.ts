@@ -1,12 +1,12 @@
 import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
-import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
+import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { puzzleContext } from "../puzzle/contexts.ts";
 import type { Puzzle } from "../puzzle/puzzle.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { cssWATweaks } from "../utils/css.ts";
+import { AppDialog } from "./app-dialog.ts";
 import { readGameLink } from "./game-link.ts";
 
 // Register components
@@ -17,7 +17,7 @@ import "@awesome.me/webawesome/dist/components/icon/icon.js";
 import "@awesome.me/webawesome/dist/components/input/input.js";
 
 @customElement("enter-gameid-dialog")
-export class EnterGameIDDialog extends SignalWatcher(LitElement) {
+export class EnterGameIDDialog extends SignalWatcher(AppDialog) {
   @consume({ context: puzzleContext, subscribe: true })
   @state()
   private puzzle?: Puzzle;
@@ -35,19 +35,7 @@ export class EnterGameIDDialog extends SignalWatcher(LitElement) {
   @state()
   private otherPuzzle?: string;
 
-  @query("wa-dialog", true)
-  protected dialog?: HTMLElementTagNameMap["wa-dialog"];
-
-  get open(): boolean {
-    return this.dialog?.open ?? false;
-  }
-  set open(value: boolean) {
-    if (this.dialog) {
-      this.dialog.open = value;
-    }
-  }
-
-  reset() {
+  protected override prepare() {
     this.gameid = undefined;
     this.linkError = undefined;
     this.otherPuzzle = undefined;

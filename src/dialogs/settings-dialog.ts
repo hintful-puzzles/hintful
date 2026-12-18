@@ -1,8 +1,7 @@
 import type { WaSelectEvent } from "@awesome.me/webawesome";
-import type WaDialog from "@awesome.me/webawesome/dist/components/dialog/dialog.js";
 import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, nothing } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { clamp } from "../engine/board/clamp.ts";
 import type { PuzzleConfigChangeEvent } from "../puzzle/components/config.ts";
@@ -19,6 +18,7 @@ import { formatBytes, isRunningAsApp, pwaManager } from "../utils/pwa.ts";
 import { sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { showAlert } from "./alert-dialog.ts";
+import { AppDialog } from "./app-dialog.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -52,13 +52,10 @@ const MAX_SCALE_MAX = 2.75; // stand-in for "infinity" in maxScale slider
 const MAX_SCALE_STEP = 0.25;
 
 @customElement("settings-dialog")
-export class SettingsDialog extends SignalWatcher(LitElement) {
+export class SettingsDialog extends SignalWatcher(AppDialog) {
   @consume({ context: puzzleContext, subscribe: true })
   @state()
   private puzzle?: Puzzle;
-
-  @query("wa-dialog", true)
-  private dialog?: WaDialog;
 
   @query("wa-details#advanced", true)
   private advancedPanel?: HTMLElementTagNameMap["wa-details"];
@@ -576,15 +573,6 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
     }
   }
 
-  get open() {
-    return this.dialog?.open ?? false;
-  }
-  set open(isOpen: boolean) {
-    if (this.dialog) {
-      this.dialog.open = isOpen;
-    }
-  }
-
   async reload() {
     // (Everything except puzzle-preferences-form is reactive)
     // The stored preferences have changed under the open puzzle. Its session
@@ -597,37 +585,15 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
     await this.shadowRoot?.querySelector("puzzle-preferences-form")?.reloadValues();
   }
 
-  async show() {
-    if (!this.dialog?.open) {
-      this.openedAt = Date.now();
-      // An Advanced panel left expanded fires no wa-show, so check here too
-      if (this.advancedPanel?.open) {
-        void pwaManager.checkForUpdate();
-        void pwaManager.loadFullDownloadSize();
-      }
-      // Make sure puzzle-preferences-form is displaying current values
-      await this.reload();
+  protected override async prepare() {
+    this.openedAt = Date.now();
+    // An Advanced panel left expanded fires no wa-show, so check here too
+    if (this.advancedPanel?.open) {
+      void pwaManager.checkForUpdate();
+      void pwaManager.loadFullDownloadSize();
     }
-    if (this.dialog) {
-      this.dialog.open = true;
-    }
-  }
-
-  async showPanel(panelId: string) {
-    const panel = this.shadowRoot?.querySelector<HTMLElementTagNameMap["wa-details"]>(
-      `wa-details#${panelId}`,
-    );
-    if (panel) {
-      panel.open = true;
-      await panel.updateComplete;
-      panel.scrollIntoView({});
-    }
-  }
-
-  hide() {
-    if (this.dialog) {
-      this.dialog.open = false;
-    }
+    // Make sure puzzle-preferences-form is displaying current values
+    await this.reload();
   }
 
   static override styles = [

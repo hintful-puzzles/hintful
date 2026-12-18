@@ -1,12 +1,12 @@
 import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
-import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
-import { customElement, property, state } from "lit/decorators.js";
+import { css, html, nothing } from "lit";
+import { customElement, state } from "lit/decorators.js";
 import { puzzleContext } from "../puzzle/contexts.ts";
 import type { Puzzle } from "../puzzle/puzzle.ts";
 import { puzzlePageUrl } from "../routing.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
+import { AppDialog } from "./app-dialog.ts";
 import { type UpstreamLink, upstreamLinks } from "./upstream-links.ts";
 
 // Register components
@@ -20,23 +20,10 @@ import "@awesome.me/webawesome/dist/components/input/input.js";
 import "@awesome.me/webawesome/dist/components/textarea/textarea.js";
 
 @customElement("share-dialog")
-export class ShareDialog extends SignalWatcher(LitElement) {
+export class ShareDialog extends SignalWatcher(AppDialog) {
   @consume({ context: puzzleContext, subscribe: true })
   @state()
   private puzzle?: Puzzle;
-
-  @query("wa-dialog")
-  protected dialog?: HTMLElementTagNameMap["wa-dialog"];
-
-  @property({ type: Boolean, reflect: true })
-  get open(): boolean {
-    return this.dialog?.open ?? false;
-  }
-  set open(value: boolean) {
-    if (this.dialog) {
-      this.dialog.open = value;
-    }
-  }
 
   @state()
   private gameTypeDescription?: string;
@@ -44,22 +31,11 @@ export class ShareDialog extends SignalWatcher(LitElement) {
   @state()
   private formattedText: string | null = null;
 
-  async reset() {
+  protected override async prepare() {
     this.gameTypeDescription = this.puzzle?.currentParams
       ? await this.puzzle.getParamsDescription(this.puzzle.currentParams)
       : undefined;
     this.formattedText = (await this.puzzle?.formatAsText()) ?? null;
-  }
-
-  async showPanel(panelId: string) {
-    const panel = this.shadowRoot?.querySelector<HTMLElementTagNameMap["wa-details"]>(
-      `wa-details#${panelId}`,
-    );
-    if (panel) {
-      panel.open = true;
-      await panel.updateComplete;
-      panel.scrollIntoView({});
-    }
   }
 
   protected override render() {
@@ -77,11 +53,7 @@ export class ShareDialog extends SignalWatcher(LitElement) {
       puzzleId && gameId ? puzzlePageUrl({ puzzleId, puzzleGameId: gameId }) : null;
 
     return html`
-      <wa-dialog 
-          light-dismiss
-          @wa-after-show=${this.handleDialogOpenChange} 
-          @wa-after-hide=${this.handleDialogOpenChange}
-      >
+      <wa-dialog light-dismiss>
         <div slot="label">Share</div>
         
         <wa-details open id="link" name="share">
@@ -181,13 +153,6 @@ export class ShareDialog extends SignalWatcher(LitElement) {
         ${hint ? html`<div class="hint">${hint}</div>` : nothing}
       </div>
     `;
-  }
-
-  private handleDialogOpenChange(event: Event) {
-    if (event.target === this.dialog) {
-      // Trigger the reflected attribute to update
-      this.requestUpdate("open");
-    }
   }
 
   private selectAllOnFocus(event: FocusEvent) {
