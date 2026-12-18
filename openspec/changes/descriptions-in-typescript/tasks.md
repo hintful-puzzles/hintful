@@ -4,19 +4,18 @@ Continue task 2.2 (its list is what is left). The owner's question is at task
 2.4: the surface, shown on Mines and Loopy. What the later tasks act on:
 
 - The first description to import a builder retires its `KEPT_FOR_TESTS` entry.
-- `load.ts` parses in two walks, formulas first and clauses last, since
-  `withBreaks` and `withPhrases` still rewrite a clause as text.
-- It walks the schema to its `parsed` strings, entering only the branches
-  that admit the data. It goes with the schema in 3.3.
-- Module data that may hold a clause is written by `moduleJson`.
-- `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not.
-- A compiler error quotes no formula: 4.2 gives it a position, 4.3 the text.
-- The converter: `min`, `max`, `sum` and `prod` with no `of` are written
-  with a lambda that gives its member back (`.min((a) => a)`). A filling is
-  `g.of(x)`, and `v` and `at` take their sort as a type argument.
-- The tree's types are `language/description.ts`, kept beside the schema by
-  hand until 3.3. The schema also refuses what no type says (`if`,
-  `dependentRequired`, `pattern`, bounds): 3.3 moves those to the compiler.
+- `library()` for a `Library` comes with the Latin library (3.1).
+- `phrases` become consts or functions of terms, spliced into a `say`; the
+  equality guard drops the YAML tree's `phrases` key. `withBreaks` and
+  `withGivens` still need their builders.
+- `load.ts`'s two walks and its walk of the schema go with them in 3.3.
+- Module data that may hold a clause is written by `moduleJson`; `isTree`
+  tells a tree from a map of them. 4.2 gives a compiler error a position.
+- The converter: `min`, `max`, `sum` and `prod` with no `of` take a lambda
+  that gives its member back; a filling is `g.of(x)`, `v` takes its sort.
+- `language/description.ts` is kept beside the schema by hand until 3.3,
+  which moves what only the schema refuses (`if`, `dependentRequired`,
+  `pattern`, bounds) to the compiler.
 
 ## 1. Trees into the compiler
 
@@ -36,8 +35,12 @@ Continue task 2.2 (its list is what is left). The owner's question is at task
       Done: the operators, sets, quantifiers and binder groups
       (`language/term.ts`), the other aggregates, `fill`, `with` and the
       built-ins (`language/builtins.ts`), and the description's types
-      (`language/description.ts`). Left, in this order: the declared
-      names; `game()`; `say`; the kinds.
+      (`language/description.ts`), the declared names and `game()`
+      (`language/game.ts`) and `say` (`language/say.ts`). Left: the kinds,
+      first those Mines and Loopy place (`count.both`, `count.compare`,
+      `count.met`, `count.exact`, `loop.early`, `loop.closed`), with a
+      description's `kindWords`, each expanded tree equal to `expandKind`'s,
+      its `plant` and `fromKind` included.
 - [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
       module). Convert Mines and Loopy, and measure `npm run typecheck`
       before and after.

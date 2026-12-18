@@ -60,7 +60,7 @@ inside: (o) => within(o, 2).where((i) => all(
   unopened(i).size.gt(0), unopened(i).subsetOf(unopened(o)),
   unopened(i).size.lt(unopened(o).size),
 )),
-look: say`${outline(c)`the ${shown(c)`outlined`}`} already touches ${outline(found)`its mine (outlined)`}`,
+look: say`${outline(c, say`the ${shown(c, "outlined")}`)} already touches ${outline(found, "its mine (outlined)")}`,
 ```
 
 - Operators are methods (`.eq`, `.lt`, `.minus`), and `and` and `or` are
@@ -91,9 +91,21 @@ follows it. Nested lambdas, one a binder, were not taken: a technique has up
 to a dozen binders. One binder stays the short form, `S.count((d) => P)`,
 `.where`, `.every`, `.some`.
 
-**Names a description declares resolve in `game()`** (planned): a call of a
-definition, a size or a clue kind holds its declaration until `game()` reads
-the key it is under, so no name is written twice.
+**Names a description declares resolve in `game()`** (`language/game.ts`): a
+use of a definition, a size or a clue kind is a node with no name until
+`game()` reads the key the declaration is under, so no name is written twice.
+`game()` returns a copy of every formula, so the tree shares no node, and
+refuses one left unnamed. Every other free name is a plain `name(...)`: of
+the names the descriptions refer to (2026-12-18), most that are not one of
+those three are the engine's to supply, such as a hint planner's facts. A clue
+kind's own statement reads `its.at` and `its.v`.
+
+**A slot is a function of its term and words**, `outline(c, "its mine")`, not
+a second tag, so that a mark's bare slot (`ring()`) and one with two forms
+(`ring("this square", "each one")`) are the same call. A reference holds its
+term, and `game()` says it by the key of the `terms` entry that is that term,
+or by its own name. The builders for `{a x}` and `{fit: …}` are `article` and
+`firstFit`, the plain words being a variable's name and a test's.
 
 **A built-in is declared once.** The table (`describe/builtins.ts`) holds
 each entry's arity and `compile`, which checks its own sorts; it states no
