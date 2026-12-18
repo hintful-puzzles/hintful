@@ -49,6 +49,47 @@ sources.
 | cross-file lint | It needs a set across files or a resolved import, but no execution | one cursor vocabulary; a capability with no consumer | `scripts/checks/source-rules.ts` |
 | behavioral | It imports engine code and runs it | `spellings` | stays a test |
 
+### Where each file goes
+
+Classified 2026-12-18, by part where a file holds two kinds. "Behavioral" also
+covers a test that reads data (help pages, descriptions, schema) or reads
+source only to derive the population it then deals: it asserts no syntax.
+
+`src/games/` holds almost no hand-written source, and Biome skips the
+gitignored `src/generated/`, so a per-file rule that reads compiled modules
+goes to the runner.
+
+| File (under `src/`), or the part of it | Kind | Goes to |
+| --- | --- | --- |
+| `no-module-mocks` | lint | done |
+| `guards/note-vocabulary` | lint | done, `one-notes-spelling.grit` |
+| `test-selection` | lint | done, `no-fs-in-tests.grit`, `literal-glob.grit` |
+| `engine/midend/completion-status`, the scan | lint | done, `no-game-completion-words.grit` |
+| `guards/cursor-vocabulary`, the retired spellings | lint | done, `one-cursor-spelling.grit` |
+| `engine/color/palette-source`, combinators and `HINT_RING` | lint | done, `no-game-color-mixing.grit`, `no-game-hint-ring.grit` |
+| `engine/game-id/decimal`, the restatements | per file, reads compiled modules | runner |
+| `guards/coord-conversion` | per file, reads compiled modules, ledger | runner |
+| `guards/tier-constants` | per file, compares two captures | runner (GritQL cannot) |
+| `dialog-dismissal` | per tag within a template, ledger | runner |
+| `guards/compiled-ladder` | cross-file (import-bound cast) | runner |
+| `guards/retry-bound` | cross-file; its planted cases become the check's own | runner |
+| `guards/params-refusal` | cross-file (follows constants and calls) | runner |
+| `engine/contract/desc-error`, the sentences | cross-file | runner; the verdict tests stay |
+| `color-scheme-default` | cross-file | runner |
+| `guards/emittable-keys`, "no game privately restates" | cross-file | runner; the key tests need the registry and stay |
+| `asset-integrity`, URL references and control characters | cross-file | runner; icons and canonical URLs stay |
+| `gate-scope`, the skipped roots' readers | cross-file | runner if it can take the whole file, else stays |
+| `engine/color/palette-source`, the rest; `palette-departures` | type checker or color values | stays a test |
+| `engine/contract/hint-refusal` | reads compiled words through the engine | behavioral |
+| `guards/contract-surface`, `mistake-overlay-coverage`, `untiered-load`, `ladder-skip`, `ladder-continuity`, `stale-reads`, `play-out`, `variations`, `capability-fixtures`, `help-coverage` | the population comes from the registry or compiled modules | behavioral |
+| `describe/compile`, `compile-position`, `errors`, `plants`, `spellings`, `hint-retired-phrases` | compiles, or reads wording | behavioral |
+| `help-command-links`, `project-identity`, `skeleton/registrable`, `engine/testing/syntax`, `vite-plugins/glob-cache` | runs the code, or reads data | behavioral |
+
+`guards/contract-surface`, `project-identity` (the Sentry assertions) and
+`mistake-overlay-coverage` still assert some syntax beside what they run. The
+spec delta's "A test SHALL NOT read source as text to assert its syntax" has to
+allow for that, or those parts move: settle it in 3.3.
+
 ### The runner
 
 `source-rules.ts` keeps a table, `{ id, reads, check }`.

@@ -1,0 +1,15 @@
+// A game's candidate notes are `pencil`, the word the engine speaks
+// (`pencilMode`, `pencilAll`), so a cross-game test finds them by name. Keyed
+// on a typed-array field: `marks` alone is a live word elsewhere. A solver's
+// own candidate scratch is another object, and `biome.json` leaves it out.
+// A typed array under one of these names that holds no candidates takes a
+// `biome-ignore` saying what it holds.
+language js(typescript)
+
+or {
+  TsPropertySignatureTypeMember() as $member,
+  JsPropertyClassMember() as $member
+} where {
+  $member <: r"(?s)(?:(?:readonly|public|private|protected|declare|static|override)\s+)*(?:marks|pencils)[?!]?\s*:\s*(?:Uint|Int)(?:8|16|32)Array\b.*",
+  register_diagnostic(span=$member, message="Candidate notes are named `pencil`.")
+}

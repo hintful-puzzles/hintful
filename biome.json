@@ -116,6 +116,34 @@
     {
       "path": "./lint/no-module-mocks.grit",
       "includes": ["**/*.test.ts"]
+    },
+    {
+      "path": "./lint/no-fs-in-tests.grit",
+      "includes": ["src/**/*.test.ts"]
+    },
+    {
+      "path": "./lint/literal-glob.grit",
+      "includes": ["src/**/*.test.ts"]
+    },
+    {
+      "path": "./lint/no-game-completion-words.grit",
+      "includes": ["src/games/**/*.ts", "!**/*.test.ts"]
+    },
+    {
+      "path": "./lint/one-cursor-spelling.grit",
+      "includes": ["src/games/**/*.ts"]
+    },
+    {
+      "path": "./lint/one-notes-spelling.grit",
+      "includes": ["src/games/**/*.ts", "!**/*.test.ts", "!**/*solver.ts"]
+    },
+    {
+      "path": "./lint/no-game-color-mixing.grit",
+      "includes": ["src/games/**/*.ts", "!**/*.test.ts"]
+    },
+    {
+      "path": "./lint/no-game-hint-ring.grit",
+      "includes": ["src/games/**/*.ts", "!**/*.test.ts"]
     }
   ]
 }

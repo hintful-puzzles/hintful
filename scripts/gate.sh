@@ -652,9 +652,10 @@ fi
 # slower feedback loop, never a broken `main`.
 #
 # The selector fails closed: any error at all yields `ALL`, and so does a push
-# with a path it does not model or an empty result. `src/test-selection.test.ts`
-# fails the build if a test acquires a read channel the selector cannot see, and
-# step 1f holds the walk and both plans to known positives.
+# with a path it does not model or an empty result. Biome's plugins
+# (`lint/no-fs-in-tests.grit`, `lint/literal-glob.grit`) refuse a test a read
+# channel the selector cannot see, and step 1f holds the walk and both plans to
+# known positives.
 #
 # **Within those files, a `narrow` file skips the cases of games outside the
 # scope.** A cross-game guard titles each case `<id>: …`, and per-game work is

@@ -1,0 +1,14 @@
+// A test reads a file through `import.meta.glob(..., { query: "?raw" })`:
+// `node:fs` reaches it through neither the import graph nor a glob, so the
+// hooks' test selector cannot see the coupling and would skip the test.
+language js(typescript)
+
+or {
+  JsModuleSource() as $source,
+  JsCallExpression(callee=`import`, arguments=$source),
+  JsImportCallExpression() as $source,
+  JsCallExpression(callee=`require`, arguments=$source)
+} where {
+  $source <: r"(?s).*[\x22'](?:node:)?fs(?:/promises)?[\x22'].*",
+  register_diagnostic(span=$source, message="No fs in a test: read the file through import.meta.glob with ?raw.")
+}

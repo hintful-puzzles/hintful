@@ -2397,8 +2397,8 @@ Read it when you write `statusbarText`. **A game never writes
 `COMPLETED!`, `Auto-solved.` or `Auto-solver used.`**
 The midend calls `completionStatus` and prefixes the words to whatever
 `statusbarText` returns. An outcome that is not completion ("DEAD!",
-"FAILED!") is the game's own phrase. `completion-status.test.ts` fails a
-game string that says the words.
+"FAILED!") is the game's own phrase. `lint/no-game-completion-words.grit`
+refuses a game string that says the words.
 
 ### `rules-out.ts` — the key and help words of `Game.rulesOut`'s preference
 

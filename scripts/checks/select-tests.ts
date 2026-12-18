@@ -82,9 +82,9 @@
  * **The hooks use this; CI never does.** `.github/workflows/gate.yml` runs the
  * whole suite on every push to `main`, which is the backstop under both plans.
  *
- * `src/test-selection.test.ts` keeps the channels honest: it fails if a test
- * acquires a read channel neither can see. `--verify` holds the walk and both
- * plans to known positives on the real tree.
+ * `lint/no-fs-in-tests.grit` and `lint/literal-glob.grit` keep the channels
+ * honest: they refuse a test a read channel neither can see. `--verify` holds
+ * the walk and both plans to known positives on the real tree.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

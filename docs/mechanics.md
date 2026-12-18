@@ -925,7 +925,7 @@ does".
   the unit are the game's: one candidate bitmask a cell, or a region where
   regions are what the player fills. The shared guards read the field by
   that name
-  ([`note-vocabulary.test.ts`](../src/guards/note-vocabulary.test.ts)). Two
+  ([`one-notes-spelling.grit`](../lint/one-notes-spelling.grit)). Two
   things keep their own words: a field that is not a candidate set (no-line
   marks on a cell's edges), and a solver's working candidates.
 - **Mark-all is the `markAll(state)` hook.** It returns the press's move,

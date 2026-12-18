@@ -1128,7 +1128,19 @@ bound.
 
 ### A guard that only reads source
 
-For the author of a guard that scans source text. Keep its imports off the
+**A rule about the shape of our own source is a lint rule where a pattern over
+one file can state it**: a GritQL plugin in `lint/`, listed in `biome.json`
+with the paths it binds, so the editor reports it. Plant every spelling it is
+meant to refuse, and a near miss it must pass, before trusting it. In a `.grit`
+regex write `(?:…)`: a capture group is read as a variable, and the plugin
+errors on each file instead of matching. A node pattern
+(`JsCallExpression(callee=…)`) matches a call with type arguments, which a code
+snippet misses. An excused site says why in
+`// biome-ignore lint/plugin/<file name>: reason`. A plugin sees one file, not
+its path or what an import resolves to, and Biome skips the gitignored
+`src/generated/`.
+
+What follows is for a test that scans source text. Keep its imports off the
 registry and the game modules, and the gate runs it in the pass ahead of the
 rest of the suite, so its failure arrives in seconds. Nobody enrolls a file:
 [`scripts/checks/source-scans.ts`](../scripts/checks/source-scans.ts) takes

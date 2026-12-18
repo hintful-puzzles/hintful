@@ -7,27 +7,18 @@
  * ask where the cursor is. This file stops the spellings drifting apart again
  * one game at a time.
  *
- * ON THE INSTRUMENT. Two of the three checks are **derived**, and say so:
- *
- *  - The canonical shape is read out of `newCursor()` itself, not written down
- *    here. Add a field to `GridCursor` and this file tracks it the same day.
- *  - Every game's *actual* `newUi()` object is walked, so the population is the
- *    registry rather than a list somebody has to remember to extend — and a
- *    cursor hidden under a differently-named field is caught **structurally**,
- *    by its shape, with no name matching at all.
- *
- * The third check reads the syntax tree for a member declared under a retired
- * spelling, and that one is a list; it is here because it names the failure in
- * the terms a session
- * would reintroduce it in (`hshow`, `cshow`, `curVisible`, …). The structural
- * check above is the one that holds when somebody invents a new spelling.
+ * ON THE INSTRUMENT. Both halves are **derived**: the canonical shape is read
+ * out of `newCursor()` itself, not written down here, and every game's actual
+ * `newUi()` object is walked, so a cursor hidden under a differently-named
+ * field is caught by its shape, with no name matching at all. The retired
+ * spellings, which name the failure as a session would reintroduce it, are
+ * `lint/one-cursor-spelling.grit`.
  *
  * The shadowing half of the contract — a game re-declaring a `pointer.ts`
  * helper such as `moveCursor` — is guarded in `emittable-keys.test.ts`, derived
  * from that module's export list.
  */
 
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { partsUi } from "../engine/fill/parts/ui.ts";
 import type { FillUi } from "../engine/fill/play.ts";
@@ -40,13 +31,6 @@ import {
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
 import { preferredDrawState } from "../engine/testing/preferred-draw-state.ts";
-import {
-  nodesOf,
-  parsed,
-  resolveSpecifier,
-  shown,
-  where,
-} from "../engine/testing/syntax.ts";
 
 /** The cursor's field names, read off the engine's own constructor. */
 const CURSOR_KEYS = Object.keys(newCursor()).sort();
@@ -155,45 +139,5 @@ describe("one keyboard-cursor vocabulary", () => {
     expect(stalled).toEqual([]);
     // Vacuity: a loop that skipped every game would report health.
     expect(checked).toBeGreaterThanOrEqual(45);
-  });
-
-  it("finds no game re-declaring a retired cursor spelling", () => {
-    const RETIRED = [
-      "hshow",
-      "cshow",
-      "curVisible",
-      "cursorVisible",
-      "cursorShow",
-      "cursorActive",
-      "displayCur",
-      "displaySel",
-    ];
-    const sources = import.meta.glob<string>("../games/**/*.ts", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    });
-    // Vacuity: an unmatched glob yields `{}` and every assertion below passes.
-    // Not a count of the tree, which shrinks as games are born.
-    expect(Object.keys(sources).length).toBeGreaterThan(0);
-
-    // A member declared under a retired name: a field of a type, a class or
-    // an object literal, whatever its type and however it is modified.
-    const retired = new Set(RETIRED);
-    const offenders: string[] = [];
-    for (const [key, src] of Object.entries(sources)) {
-      const sf = parsed(resolveSpecifier("src/guards/x.ts", key), src);
-      for (const n of nodesOf(sf))
-        if (
-          (ts.isPropertySignature(n) ||
-            ts.isPropertyDeclaration(n) ||
-            ts.isPropertyAssignment(n) ||
-            ts.isShorthandPropertyAssignment(n)) &&
-          (ts.isIdentifier(n.name) || ts.isStringLiteral(n.name)) &&
-          retired.has(n.name.text)
-        )
-          offenders.push(`${where(n)}  ${shown(n)}`);
-    }
-    expect(offenders).toEqual([]);
   });
 });

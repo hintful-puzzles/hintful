@@ -1,0 +1,13 @@
+// The status bar's completion words come from `completionStatus`
+// (`engine/midend/completion-status.ts`), so no game types them out. Keyed on
+// what a string says, since a copy is as likely misspelled as named; a comment
+// may still quote the words.
+language js(typescript)
+
+or {
+  JsStringLiteralExpression() as $text,
+  JsTemplateChunkElement() as $text
+} where {
+  $text <: r"(?is).*(?:completed?!|auto[- ]solve(?:d|r used)).*",
+  register_diagnostic(span=$text, message="Take the completion words from completionStatus.")
+}

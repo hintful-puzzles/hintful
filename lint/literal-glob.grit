@@ -1,0 +1,9 @@
+// A glob's pattern in a test is a string literal or an array of them, which
+// `scripts/checks/reach.ts` can resolve. A computed one makes the hooks take
+// the test to read everything, so it runs whole on every commit.
+language js(typescript)
+
+JsCallExpression(callee=`import.meta.glob`, arguments=JsCallArguments(args=$args)) as $call where {
+  $args <: not r"(?s)\s*(?:[\x22'][^\x22']*[\x22']|\[(?:\s*(?://[^\n]*\n|/\*.*?\*/|[\x22'][^\x22']*[\x22']|,))*\s*\])\s*(?:,.*)?",
+  register_diagnostic(span=$call, message="A glob pattern in a test is a literal, or an array of literals.")
+}

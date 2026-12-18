@@ -1,20 +1,20 @@
 ## Next
 
-Task 1.1: list the files and classify each one.
-- The list is `git grep -lE '\?raw|from "typescript|testing/syntax' -- '*.test.ts'`.
-- design.md records what a plugin can and cannot do.
+Tasks 2.2 and 2.3: write `scripts/checks/source-rules.ts` and move the
+"runner" rows of design.md § "Where each file goes" into it.
+- `src/engine/testing/syntax.ts` imports only `typescript`, so node can load it.
 - No open questions.
 
 ## 1. Classify and probe
 
-- [ ] 1.1 Classify every listed file as lint, cross-file or behavioral. Put the table in design.md.
+- [x] 1.1 Classify every listed file as lint, cross-file or behavioral. Put the table in design.md.
 - [x] 1.2 Write `no-module-mocks` as a GritQL plugin, then:
   - plant `vi.mock` in a test and see it reported in `biome ci .`;
   - record in design.md what the plugin API could and could not do.
 
 ## 2. Move the rules
 
-- [ ] 2.1 Move each per-file rule to a `.grit` plugin. For each one: plant the defect, see it fail, then delete the test.
+- [x] 2.1 Move each per-file rule to a `.grit` plugin. For each one: plant the defect, see it fail, then delete the test.
 - [ ] 2.2 Add `scripts/checks/source-rules.ts` with its rule table and floors.
 - [ ] 2.3 Move each cross-file rule into the runner the same way.
 

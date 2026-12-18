@@ -1,0 +1,8 @@
+// A color built out of others is a color decision, and those are the token
+// table's (`engine/color/palette.ts`): a game names a token there.
+language js(typescript)
+
+JsModuleSource() as $source where {
+  $source <: r".*engine/color/color-token\.ts.*",
+  register_diagnostic(span=$source, message="A game does not combine colors: name the combination in palette.ts.")
+}

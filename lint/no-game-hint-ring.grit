@@ -1,0 +1,13 @@
+// The hint ring's ink is the engine's to paint: a game marks a target and the
+// engine draws the ring.
+language js(typescript)
+
+or {
+  JsReferenceIdentifier() as $use,
+  JsLiteralExportName() as $use,
+  JsShorthandNamedImportSpecifier() as $use,
+  JsName() as $use
+} where {
+  $use <: r"HINT_RING",
+  register_diagnostic(span=$use, message="No game holds HINT_RING: the engine draws the hint ring.")
+}

@@ -11,7 +11,7 @@
  * roles hold one value; every derived role stays visible against both host
  * backgrounds) and this one reads the source.
  *
- * Three rules, each aimed at one way a color decision leaks back into a game:
+ * Two rules, each aimed at one way a color decision leaks back into a game:
  *
  * 1. **no color literal** — `[0.2, 1, 0.2]` in a game is a value nobody can
  *    restyle, and `[(2 * a[0] + b[0]) / 3, …]` is the same decision computed;
@@ -19,14 +19,12 @@
  * 2. **no reading a color's channel** — `bg[0] * 0.9` is the same decision
  *    written as arithmetic, and the commonest way a ported game spells a
  *    derived color; a channel read is an index into a value TypeScript reads
- *    as a `Color`;
- * 3. **no importing the color combinators** — `mix`/`scale`/`divide`
- *    are how the *table* builds one color out of others; a game reaching for
- *    them is a game deciding a color.
+ *    as a `Color`.
  *
- * Every rule reads the syntax tree, and the first two the type checker: a
- * color is found by its type and an import by its module, never by a
- * spelling (`docs/method.md` § "A scan that keys on a name").
+ * Both rules read the syntax tree with the type checker: a color is found by
+ * its type, never by a spelling (`docs/method.md` § "A scan that keys on a
+ * name"). Importing the color combinators is the third way back in, and
+ * `lint/no-game-color-mixing.grit` refuses it.
  *
  * What it deliberately does not attempt: a game could still compute a color
  * from values it destructures out of one. That is a review matter. A game is
@@ -39,7 +37,6 @@ import { describe, expect, it } from "vitest";
 import { gameSourceFiles } from "../testing/enrollment.ts";
 import {
   type ExportRef,
-  importedModules,
   importedNames,
   parsed,
   resolveSpecifier,
@@ -56,7 +53,6 @@ const fromHere = (key: string): string =>
 const PALETTE = "src/engine/color/palette.ts";
 const COLORS = "src/engine/color/colors.ts";
 const ROLES = "src/engine/color/roles.ts";
-const COMBINATORS = "src/engine/color/color-token.ts";
 
 /** The table's modules, and the app, which paints a hint's reference colors
  * itself over any game's board. */
@@ -260,7 +256,7 @@ describe("a game contains no color value", () => {
     expect([...findings.keys()].sort()).toEqual(sources.map((s) => s.rel).sort());
   });
 
-  for (const { rel, tree } of sources) {
+  for (const { rel } of sources) {
     const found = findings.get(rel);
 
     it(`${rel} writes no color literal`, () => {
@@ -278,14 +274,6 @@ describe("a game contains no color value", () => {
           "give it a name in palette.ts as a function of the background, " +
           "and call that",
       ).toEqual([]);
-    });
-
-    it(`${rel} does not combine colors itself`, () => {
-      expect(
-        importedModules(tree).includes(COMBINATORS) ? rel : null,
-        "mix/scale/divide build one color out of others, which is the " +
-          "token table's job — put the combination there under a name",
-      ).toBeNull();
     });
   }
 });
@@ -346,22 +334,6 @@ it("declares no named color nothing can show", () => {
       !used.has(name) && !referencedInOwnModule(colorsTree, { module: COLORS, name }),
   );
   expect(dead).toEqual([]);
-});
-
-/**
- * **Only the engine draws a ring**, round (`GameDrawing.drawRing`), in the ink
- * `resolvePalette` appends; a game that held `HINT_RING` in a slot could draw
- * a "ringed" mark in any shape. The color itself is no secret (the drag's
- * blue is the same), so what is refused is the name: a game reaches the ring
- * only through the engine.
- */
-it("no game holds the ring's ink", () => {
-  const holding = sources
-    .filter(
-      ({ tree }) => usesOf(tree, { module: PALETTE, name: "HINT_RING" }).length > 0,
-    )
-    .map(({ rel }) => rel);
-  expect(holding).toEqual([]);
 });
 
 /**

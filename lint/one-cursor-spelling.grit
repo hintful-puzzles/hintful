@@ -1,0 +1,12 @@
+// The keyboard cursor is `Ui.cursor`, a `GridCursor` (`engine-input`, "One
+// keyboard-cursor vocabulary across games"). These are the spellings it has
+// retired; `src/guards/cursor-vocabulary.test.ts` holds the shape itself.
+language js(typescript)
+
+or {
+  JsLiteralMemberName() as $name,
+  JsShorthandPropertyObjectMember() as $name
+} where {
+  $name <: r"[\x22']?(?:hshow|cshow|curVisible|cursorVisible|cursorShow|cursorActive|displayCur|displaySel)[\x22']?",
+  register_diagnostic(span=$name, message="A retired cursor spelling: the cursor is Ui.cursor, and its `visible` says whether it shows.")
+}
