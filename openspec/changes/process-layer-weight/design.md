@@ -16,6 +16,18 @@ ends `clean-after-the-restructuring` (its design.md § "The order", 7).
   (`git log` of their fixes) before the discussion, so it starts from
   evidence.
 
+## Evidence (2026-12-19)
+
+- Sizes: the archive is 857 changes, 36 MB and about 402k lines of Markdown;
+  the specs 99 files and about 59k lines; `docs/*.md` about 18.7k lines;
+  `scripts/gate.sh` 818 lines.
+- CI's Gate, the failed runs since 2026-11-29: 64, of which 61 had a failing
+  test file and 3 did not. So a prose check almost never turns CI red. What
+  the local hooks refused leaves no record, so **how often a prose check
+  catches something locally is not known**. The session that archived
+  `test-support-diet` was refused by `tasks-next`, `engine-catalog`,
+  `unused-exports` and Biome.
+
 ## Decisions
 
 None yet. `tasks.md` is written from this design once the owner has
