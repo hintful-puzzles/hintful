@@ -1,6 +1,6 @@
 ## Next
 
-Take stage 4 on, from `descriptions-are-debuggable` (design.md § "The order").
+Take stage 5 on, from `app-game-session` (design.md § "The order").
 This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
@@ -26,7 +26,7 @@ This change is done when every task below is checked; the session that checks 7.
 
 - [x] 4.1 `one-formula-semantics` archived
 - [x] 4.2 `descriptions-in-typescript` archived, not taken
-- [ ] 4.3 `descriptions-are-debuggable` archived
+- [x] 4.3 `descriptions-are-debuggable` archived
 
 ## 5. The app shell
 
