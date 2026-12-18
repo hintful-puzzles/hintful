@@ -89,7 +89,11 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   ): void {
     this.notifyTimerStateRemote = notifyTimerState;
     this.engine.setCallbacks(
-      notifyChange,
+      (message) => {
+        notifyChange(message);
+        if (message.type === "game-id-change") this.boardDealt = true;
+        this.sendSaveSoon(notifyChange);
+      },
       (active) => {
         if (active) this.activateTimer();
         else this.deactivateTimer();
@@ -97,6 +101,21 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
       // Repaint into the canvas this adapter owns; the engine has no Drawing.
       () => this.redraw(),
     );
+  }
+
+  /** Whether there is a board to save. */
+  private boardDealt = false;
+  private saveDue = false;
+
+  /** Send the board's save once the call that changed it has finished, since
+   * what a save holds may change after the notification does. */
+  private sendSaveSoon(notifyChange: (message: ChangeNotification) => void): void {
+    if (this.saveDue || !this.boardDealt) return;
+    this.saveDue = true;
+    queueMicrotask(() => {
+      this.saveDue = false;
+      notifyChange({ type: "save-change", save: this.engine.saveGame() });
+    });
   }
 
   getStaticProperties(): PuzzleStaticAttributes {
@@ -333,6 +352,9 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   }
   setPreferences(values: ConfigValues): void {
     this.engine.setPreferences(values);
+  }
+  replacePreferences(values: ConfigValues): void {
+    this.engine.replacePreferences(values);
   }
 
   // --- rendering --------------------------------------------------

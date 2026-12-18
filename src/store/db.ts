@@ -48,11 +48,6 @@ export interface CommonSettings {
 // PuzzleId-specific settings
 export interface PuzzleSettings {
   puzzlePreferences?: ConfigValues;
-  customPresets?: Array<{
-    name: string;
-    params: EncodedParams;
-  }>;
-
   // Default params for new puzzles
   params?: EncodedParams;
 

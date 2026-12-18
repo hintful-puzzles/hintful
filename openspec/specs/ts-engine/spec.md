@@ -327,28 +327,6 @@ judged against the board is judged on load as it was in play.
 - **THEN** the row is judged ready against the replayed board, and Enter
   submits it
 
-### Requirement: The midend reports a game's saveable Ui with every state change
-
-The midend SHALL report the game's current `uiCodec.encode` encoding to the app on
-the `game-state-change` notification, as `uiState`, for a game that has the
-hook and not otherwise. It SHALL report the encoding and not a flag that the
-Ui changed, so the value the app compares is the part of the save that would
-differ: the app saves when something it watches changes, and a `Ui` edit is
-not a move.
-
-#### Scenario: A game's saveable Ui is reported with every state change
-
-- **WHEN** a game declaring `uiCodec.encode` reaches any state change
-- **THEN** the `game-state-change` notification carries that game's current
-  encoding, and a game declaring no `uiCodec.encode` carries none
-
-#### Scenario: A Ui edit that is not a move is reported
-
-- **WHEN** a player composes part of a Guess row, which is a `UI_UPDATE` and
-  not a move
-- **THEN** the reported encoding changes, while moving the keyboard cursor,
-  which the save does not record, leaves it unchanged
-
 ### Requirement: A game rejects a move it cannot play, rather than guessing
 
 `Game.executeMove` SHALL reject a move that its dispatch does not recognize, by

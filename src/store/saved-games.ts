@@ -180,8 +180,11 @@ class SavedGames {
    * Create or update the autosave record for puzzle.
    */
   async autoSaveGame(puzzle: Puzzle, autoSaveFilename: string) {
+    const data = puzzle.latestSave;
+    if (data === null) return;
     await this.saveToDB({
       puzzle,
+      data,
       filename: autoSaveFilename,
       saveType: SaveType.Auto,
     });
@@ -373,19 +376,23 @@ class SavedGames {
     puzzle,
     filename,
     saveType,
+    data: held,
   }: {
     puzzle: Puzzle;
     filename: string;
     saveType: SaveType;
+    /** The save's bytes, where the page already has them: the write then
+     * starts before this returns, which a page being unloaded needs. */
+    data?: Uint8Array<ArrayBuffer>;
   }) {
     const puzzleId = puzzle.puzzleId;
     const timestamp = Date.now();
     const status = puzzle.status;
     const gameId = puzzle.currentGameId ?? "";
     // Bytes, not a Blob: Safari private browsing mode cannot store one.
-    const data: Uint8Array<ArrayBuffer> = await puzzle.saveGame();
+    const data = held ?? (await puzzle.saveGame());
     const checkpoints = [...puzzle.checkpoints];
-    await db.savedGames.put({
+    const record = {
       puzzleId,
       filename,
       saveType,
@@ -394,6 +401,13 @@ class SavedGames {
       gameId,
       data,
       checkpoints,
+    };
+    await db.transaction("rw", db.savedGames, (transaction) => {
+      const written = db.savedGames.put(record);
+      // IndexedDB commits by itself only once the page has had the request's
+      // answer, which a page being unloaded never gets.
+      transaction.idbtrans.commit();
+      return written;
     });
   }
 }

@@ -1,0 +1,4 @@
+# A restructuring of the app shell, with the fixes it found on the way: each
+# one a player can see has its delta.
+schema: spec-driven
+created: 2026-12-15

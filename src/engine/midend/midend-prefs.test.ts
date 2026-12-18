@@ -169,6 +169,22 @@ describe("engine preferences hook", () => {
     expect(gamePrefs(m)).toEqual({ highlight: false, style: 1 });
   });
 
+  it("replaces the set, putting what it leaves out back to the default", () => {
+    const m = start();
+    m.setPreferences({ highlight: false, style: 1, [SHOW_TIMER_PREF]: false });
+    m.replacePreferences({ style: 1 });
+    expect(m.getPreferences()).toEqual({
+      highlight: true,
+      style: 1,
+      [SHOW_TIMER_PREF]: true,
+    });
+    // And the forgotten value does not come back with the next board.
+    m.newGame();
+    expect(gamePrefs(m)).toEqual({ highlight: true, style: 1 });
+    m.replacePreferences({});
+    expect(gamePrefs(m)).toEqual({ highlight: true, style: 0 });
+  });
+
   it("drops a stored hint plan when a preference changes, since the plan read them", () => {
     // Map's plan opens with its Mark-all press under "Every candidate first"
     // and never under the default, so the first step says which reading

@@ -1,6 +1,5 @@
 import { SignalWatcher } from "@lit-labs/signals";
 import { html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { query } from "lit/decorators/query.js";
 import { customElement, property, state } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { currentColorScheme } from "../color-scheme.ts";
@@ -11,14 +10,10 @@ import { MARK_ALL_BUTTON, PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts"
 import { type PuzzleData, puzzleDataMap } from "../puzzle/catalog.ts";
 import { MIN_BAR_LENGTH } from "../puzzle/command-list.ts";
 import type { PuzzleBarFitEvent, SwapButtonsEvent } from "../puzzle/components/bar.ts";
-import type { PuzzleEvent } from "../puzzle/components/context.ts";
 import type { PuzzleKeyUnhandledEvent } from "../puzzle/components/view-interactive.ts";
-import {
-  chooseFirstPreset,
-  dealFirstPreset,
-  dealNewGame,
-} from "../puzzle/deal-actions.ts";
+import { dealNewGame } from "../puzzle/deal-actions.ts";
 import type { HintReferenceMarks } from "../puzzle/engine-surface.ts";
+import { GameSession, type SessionReport } from "../puzzle/game-session.ts";
 import { HINT_FLASH_MS } from "../puzzle/hint-presentation.ts";
 import {
   gridLayout,
@@ -42,7 +37,7 @@ import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
 import { preventDoubleTapZoomOnButtons } from "../utils/events.ts";
 import { dialogIsOpen, noteDialogShown } from "../utils/open-dialogs.ts";
-import { debounce, sleep } from "../utils/timing.ts";
+import { sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { renderHintSpans } from "./hint-spans.ts";
 import { LONGEST_HINT, LONGEST_JOURNEY } from "./longest-hint.ts";
@@ -94,9 +89,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   private puzzleData?: PuzzleData;
 
   @state()
-  private puzzleLoaded = false;
-
-  @state()
   swapMouseButtons = false; // MouseButtonToggle current value
 
   /** Whether the (non-blocking) reference panel is docked open. Only meaningful
@@ -126,54 +118,20 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   /** The shape and docking the Menu's state was last chosen in. */
   private menuChoiceFor = "";
 
-  @query("puzzle-context")
-  private puzzleContext?: HTMLElementTagNameMap["puzzle-context"];
+  /** This visit to the puzzle, made at the first update. */
+  private session: GameSession | null = null;
 
   get puzzle(): Puzzle | null {
-    return this.puzzleContext?.puzzle ?? null;
-  }
-
-  /** If the current game has been saved or loaded, its filename. */
-  savedFilename?: string;
-  savedGameId: string | null = null;
-
-  /** Whether this visit to the puzzle has recorded it as played: once a
-   * visit, so a move does not cost a database write. */
-  private playRecorded = false;
-
-  private _autoSaveFilename: string | null = null;
-  private get autoSaveFilename(): string | null {
-    return this._autoSaveFilename;
-  }
-  private set autoSaveFilename(value: string | null) {
-    // Persist autoSaveFilename in history state; restored in connectedCallback
-    this._autoSaveFilename = value;
-    const newState = {
-      ...window.history.state,
-      puzzleAutoSavePuzzleId: this.puzzleId,
-      puzzleAutoSaveFilename: value,
-    };
-    window.history.replaceState(newState, "");
+    return this.session?.puzzle ?? null;
   }
 
   override connectedCallback() {
     super.connectedCallback();
-    this.playRecorded = false;
     document.addEventListener("click", preventDoubleTapZoomOnButtons);
     document.addEventListener("wa-show", noteDialogShown);
     window.addEventListener("keydown", this.handleBubbledKeyDown);
-    // `visibilitychange` is the last event a mobile OS reliably sends before
-    // it discards a backgrounded app; `pagehide` covers a reload or navigation.
-    document.addEventListener("visibilitychange", this.flushGameState);
-    window.addEventListener("pagehide", this.flushGameState);
-    const { puzzleAutoSaveFilename, puzzleAutoSavePuzzleId } =
-      window.history.state ?? {};
-    if (
-      typeof puzzleAutoSaveFilename === "string" &&
-      puzzleAutoSavePuzzleId === this.puzzleId
-    ) {
-      this._autoSaveFilename = puzzleAutoSaveFilename;
-    }
+    // Back in the document after leaving it, the session is made again.
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   override disconnectedCallback() {
@@ -181,8 +139,8 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     document.removeEventListener("click", preventDoubleTapZoomOnButtons);
     document.removeEventListener("wa-show", noteDialogShown);
     window.removeEventListener("keydown", this.handleBubbledKeyDown);
-    document.removeEventListener("visibilitychange", this.flushGameState);
-    window.removeEventListener("pagehide", this.flushGameState);
+    void this.session?.dispose();
+    this.session = null;
   }
 
   protected override willUpdate(changedProperties: Map<string, unknown>) {
@@ -192,14 +150,14 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
         throw new Error(`Unknown puzzleId ${this.puzzleId}`);
       }
       this.puzzleData = data;
-      this.playRecorded = false;
-      this.autoSaveFilename = null;
-      this.puzzleLoaded = false;
       this.referenceOpen = false; // a new puzzle type may have no reference
       // A swap is for the game it was made in: a tap must not open the next
       // one doing its second action.
       this.swapMouseButtons = false;
       this.defaultHelpLabel = `${this.puzzleData.name} Help`;
+    }
+    if (this.puzzleId && (!this.session || changedProperties.has("puzzleId"))) {
+      void this.openSession();
     }
     // Crossing into another window shape, or losing the room to dock, switches
     // at once to that layout's own Menu state. What was chosen is in the
@@ -283,6 +241,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
 
   protected override updated(changedProperties: PropertyValues) {
     super.updated(changedProperties);
+    void this.session?.holdTimer(this.exampleOpen);
     this.drawLeader();
     // A modal dialog is opened by a call, not by an attribute.
     const over = this.menuOver;
@@ -325,13 +284,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     }
 
     return html`
-      <puzzle-context 
-          puzzleid=${this.puzzleId}
-          ?timer-held=${this.exampleOpen}
-          @puzzle-loaded=${this.handlePuzzleLoaded}
-          @puzzle-params-change=${this.handlePuzzleParamsChange}
-          @puzzle-game-state-change=${this.handlePuzzleGameStateChange}
-      >
+      <puzzle-context .puzzle=${this.puzzle}>
         ${this.renderPanels()}
 
         <puzzle-switcher current=${this.puzzleId}></puzzle-switcher>
@@ -624,12 +577,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
    */
   private renderCaptureMode(): TemplateResult {
     return html`
-      <puzzle-context
-          puzzleid=${this.puzzleId}
-          @puzzle-loaded=${this.handlePuzzleLoaded}
-          @puzzle-params-change=${this.handlePuzzleParamsChange}
-          @puzzle-game-state-change=${this.handlePuzzleGameStateChange}
-      >
+      <puzzle-context .puzzle=${this.puzzle}>
         <main class="capture-mode">
           <header class="capture-bar">
             <span class="capture-title">Icon capture · ${
@@ -645,7 +593,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
             <wa-button
                 size="small" appearance="filled" variant="brand"
                 data-command="capture-icons"
-                ?disabled=${!this.puzzleLoaded}
+                ?disabled=${!this.session?.loaded}
             >
               <wa-icon slot="start" name="copy-image"></wa-icon>
               Capture icons
@@ -847,8 +795,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       `,
     });
     if (dialog && !dialog.open) {
-      const puzzle = this.shadowRoot?.querySelector("puzzle-context")?.puzzle;
-      dialog.gameInProgress = puzzle?.played ?? false;
+      dialog.gameInProgress = this.puzzle?.played ?? false;
       dialog.open = true;
     }
   }
@@ -867,7 +814,8 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     });
     if (dialog && !dialog.open) {
       dialog.filename =
-        this.savedFilename ?? (await savedGames.makeUntitledFilename(this.puzzleId));
+        this.session?.savedFilename ??
+        (await savedGames.makeUntitledFilename(this.puzzleId));
       dialog.open = true;
     }
   }
@@ -888,20 +836,18 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     // (dynamic-content event listener: must be self-bound function)
     const dialog = event.target as HTMLElementTagNameMap["load-game-dialog"];
     const { filename } = event.detail;
-    const puzzle = this.shadowRoot?.querySelector("puzzle-context")?.puzzle;
-    if (puzzle && filename) {
+    const session = this.session;
+    if (session?.puzzle && filename) {
       event.preventDefault(); // we'll close the dialog if successful
-      const { error, gameId } = await savedGames.loadGame(puzzle, filename);
-      if (error !== undefined) {
+      const error = await session.loadSavedGame(filename);
+      if (error !== null) {
         // TODO: display error in dialog (like enter-gameid-dialog does)
         await showAlert({
           label: "Unable to load game",
           message: error,
           type: "error",
         });
-      } else if (gameId) {
-        this.savedGameId = gameId;
-        this.savedFilename = filename;
+      } else {
         dialog.open = false;
       }
     }
@@ -911,12 +857,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     // (dynamic-content event listener: must be self-bound function)
     const dialog = event.target as HTMLElementTagNameMap["save-game-dialog"];
     const { filename } = event.detail;
-    const puzzle = this.shadowRoot?.querySelector("puzzle-context")?.puzzle;
-    if (puzzle && filename) {
+    const session = this.session;
+    if (session?.puzzle && filename) {
       event.preventDefault(); // we'll close the dialog if successful
-      await savedGames.saveGame(puzzle, filename);
-      this.savedGameId = puzzle.currentGameId;
-      this.savedFilename = filename;
+      await session.saveGameAs(filename);
       dialog.open = false;
     }
   };
@@ -925,7 +869,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     _event: HTMLElementEventMap["load-game-import"],
   ) => {
     // (dynamic-content event listener: must be self-bound function)
-    const puzzle = this.shadowRoot?.querySelector("puzzle-context")?.puzzle;
+    const puzzle = this.puzzle;
     if (puzzle) {
       const input = Object.assign(document.createElement("input"), {
         type: "file",
@@ -959,7 +903,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
 
   private handleExportGame = async (event: HTMLElementEventMap["save-game-export"]) => {
     // (dynamic-content event listener: must be self-bound function)
-    const puzzle = this.shadowRoot?.querySelector("puzzle-context")?.puzzle;
+    const puzzle = this.puzzle;
     if (puzzle) {
       const type = "application/octet-stream"; // or text/plain, or a type registered to us (upstream uses octet-stream)
       const data = await puzzle.saveGame();
@@ -1139,158 +1083,63 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     this.shadowRoot?.querySelector("puzzle-type-menu")?.show();
   }
 
-  private async handlePuzzleLoaded(event: PuzzleEvent) {
-    const { puzzle } = event.detail;
-    event.preventDefault(); // We'll set up our own new game (or restore one from autoSave)
-
-    // `this.puzzle` reads through a `@query`, which is not reactive, and the
-    // first render ran before the puzzle existed. Without this, what the
-    // screen draws from it (the status line, the hint's words) keeps that
-    // puzzle-less render until `puzzleLoaded` is set, which waits for the
-    // first board to be dealt: seconds, on a slow phone.
-    this.requestUpdate();
-
-    await settings.loaded;
+  /** Open this visit's session, and the rules over its first board where the
+   * puzzle has not been met. */
+  private async openSession(): Promise<void> {
+    void this.session?.dispose();
+    const session = new GameSession(
+      { puzzleId: this.puzzleId, gameId: this.gameId, params: this.params },
+      this.showSessionReport,
+    );
+    this.session = session;
+    const { puzzleId } = this;
     // Fetched alongside the deal, which can be the slower of the two.
-    const firstOpenRules = (await settings.isIntroduced(puzzle.puzzleId))
-      ? null
-      : import("../components/first-open-card.ts").then((m) =>
-          m.fetchRules(puzzle.puzzleId),
-        );
-    const prefs = await settings.getPuzzlePreferences(puzzle.puzzleId);
-    await puzzle.setPreferences(prefs);
-
-    await this.chooseSessionParams(puzzle);
-
-    // TODO: restore custom presets from settings
-
-    if (!(await this.openRememberedGame(puzzle)) && !(await dealNewGame(puzzle))) {
-      // The remembered type found no board, or the player stopped the search
-      // for one, and there is none on screen to keep.
-      await dealFirstPreset(puzzle);
-    }
-
-    this.puzzleLoaded = true;
-    await this.shadowRoot?.querySelector("puzzle-context")?.updateComplete;
-
+    const firstOpenRules = settings.loaded.then(async () =>
+      (await settings.isIntroduced(puzzleId))
+        ? null
+        : (await import("../components/first-open-card.ts")).fetchRules(puzzleId),
+    );
+    await session.start();
     const rules = await firstOpenRules;
-    if (rules && this.puzzleId === puzzle.puzzleId) {
-      await this.showFirstOpenCard(puzzle.puzzleId, puzzle.displayName, rules);
+    const { puzzle } = session;
+    if (rules && puzzle && this.session === session) {
+      await this.updateComplete;
+      await this.showFirstOpenCard(puzzleId, puzzle.displayName, rules);
     }
   }
 
-  /** Set the default params for all new games in this session: the url's
-   * `?type=<params>` if provided and valid, else the last used params in our
-   * settings, else the first preset. This applies even when a game id is
-   * provided, to set the default params for subsequent new games. */
-  private async chooseSessionParams(puzzle: Puzzle) {
-    const settingsParams = await settings.getParams(puzzle.puzzleId);
-    let paramsChosen = false;
-    for (const params of [this.params, settingsParams]) {
-      if (params) {
-        const error = await puzzle.setParams(params);
-        if (!error) {
-          paramsChosen = true;
-          break; // successfully set default params
-        }
-        console.warn(
-          `Error setting puzzle ${puzzle.puzzleId} params to "${params}": ` +
-            `${error}. Ignoring.`,
-        );
-        if (params === settingsParams) {
-          // Don't try those again. Say so, because the board the player gets
-          // is not the one they last chose. The toast names no board of its
-          // own: a saved game restored below may bring its own type.
-          await settings.setParams(puzzle.puzzleId, null);
-          showToast({
-            label: "Your last board type could not be restored",
-            message: "It may be from an older version of the app.",
-            type: "warning",
-            duration: 6000,
-          });
-        } else {
-          void showAlert({
-            label: `Ignoring invalid type in URL`,
-            message: error,
-            detail: `type=${params}`,
-            type: "warning",
-          });
-        }
-      }
-    }
-    if (!paramsChosen) {
-      // A player who has never chosen a type starts on the first preset, not
-      // on the game's `defaultParams()`, which is often a mid-sized, mid-tier
-      // board and slower to deal (owner, 2026-09-26: "on every fresh use, we
-      // have it use the easiest game type"). Every presets menu ran smallest
-      // and easiest first when all of them were read on that date.
-      await chooseFirstPreset(puzzle);
-    }
-  }
-
-  /** Put a game on the board from, in order of preference, the URL's game id,
-   * the most recent autosave or the board this puzzle last dealt. False where
-   * none of them gave one. */
-  private async openRememberedGame(puzzle: Puzzle): Promise<boolean> {
-    let hasGame = false;
-
-    if (this.gameId) {
-      const error = await puzzle.newGameFromId(this.gameId);
-      if (!error) {
-        hasGame = true;
-        // A link to the board already in progress here resumes it: a player
-        // reopening their own shared link, or tapping it twice, expects their
-        // moves. Matched on the dealt board's id, since the link may carry a
-        // seed where the autosave records the desc.
-        const resumable =
-          puzzle.currentGameId &&
-          (await savedGames.findAutoSaveOfGame(puzzle.puzzleId, puzzle.currentGameId));
-        this.autoSaveFilename =
-          resumable && (await savedGames.restoreAutoSavedGame(puzzle, resumable))
-            ? resumable
-            : savedGames.makeAutoSaveFilename();
-      } else {
+  private showSessionReport = (report: SessionReport) => {
+    switch (report.kind) {
+      case "type-not-restored":
+        // It names no board of its own: a saved game restored after it may
+        // bring its own type.
+        showToast({
+          label: "Your last board type could not be restored",
+          message: "It may be from an older version of the app.",
+          type: "warning",
+          duration: 6000,
+        });
+        return;
+      case "bad-url-type":
         void showAlert({
-          label: `Ignoring invalid id in URL`,
-          message: error,
-          detail: `id=${this.gameId}`,
+          label: "Ignoring invalid type in URL",
+          message: report.error,
+          detail: `type=${report.params}`,
           type: "warning",
         });
-      }
+        return;
+      case "bad-url-id":
+        void showAlert({
+          label: "Ignoring invalid id in URL",
+          message: report.error,
+          detail: `id=${report.gameId}`,
+          type: "warning",
+        });
+        return;
+      default:
+        assertNever(report, "session report");
     }
-
-    if (!this.autoSaveFilename) {
-      this.autoSaveFilename = await savedGames.findMostRecentAutoSave(puzzle.puzzleId);
-    }
-    if (!hasGame && !this.params && this.autoSaveFilename) {
-      // Restore a recent autosave, unless params in url (which might not match)
-      hasGame = await savedGames.restoreAutoSavedGame(puzzle, this.autoSaveFilename);
-    }
-
-    if (!hasGame && !this.params) {
-      // No autosave, which means no move was ever made on the board this puzzle
-      // was last showing — so re-deal *that* board rather than a new one. Same
-      // `!this.params` condition as the autosave above: a type asked for in the
-      // URL wins over a remembered board that may not match it.
-      const lastGameId = await settings.getLastGameId(puzzle.puzzleId);
-      if (lastGameId) {
-        const error = await puzzle.newGameFromId(lastGameId);
-        if (error) {
-          // The player never asked for this board, so its loss is not a decision
-          // to put in front of them — unlike the URL case above, which alerts.
-          // Forget it so the next load does not retry, and deal a fresh game.
-          console.warn(
-            `Dropping unusable remembered board for ${puzzle.puzzleId}: ` +
-              `${lastGameId}: ${error}`,
-          );
-          await settings.setLastGameId(puzzle.puzzleId, null);
-        } else {
-          hasGame = true;
-        }
-      }
-    }
-    return hasGame;
-  }
+  };
 
   /** The game's rules over its board, on its first open. Recorded as it is
    * shown, so a card closed by quitting the app does not come back. */
@@ -1339,65 +1188,6 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     this.exampleOpen = false;
     this.focusBoard();
   };
-
-  private async handlePuzzleParamsChange(event: PuzzleEvent) {
-    // (Ignore params change as puzzle is loading -- that's its default value.)
-    const { puzzle } = event.detail;
-    if (
-      this.puzzleLoaded &&
-      puzzle.params &&
-      puzzle.params !== (await settings.getParams(puzzle.puzzleId))
-    ) {
-      await settings.setParams(puzzle.puzzleId, puzzle.params);
-    }
-  }
-
-  private handlePuzzleGameStateChange = debounce(
-    (event: PuzzleEvent) => this.recordGameState(event),
-    250,
-  );
-
-  /** A page about to be hidden may be frozen or discarded without another
-   * event, so the pending autosave is written now rather than when the
-   * debounce would have fired. */
-  private flushGameState = (event: Event) => {
-    if (event.type === "pagehide" || document.visibilityState === "hidden") {
-      this.handlePuzzleGameStateChange.flush();
-    }
-  };
-
-  private async recordGameState(event: PuzzleEvent) {
-    const { puzzle } = event.detail;
-    if (puzzle.currentGameId) {
-      // The autosave first: a flush on hiding the page starts its write before
-      // the settings writes below, and a page frozen part-way keeps the moves.
-      if (puzzle.played && !puzzle.isSolved) {
-        // Wait to autosave until the user has made at least one actual move,
-        // to avoid autosaving from just browsing through puzzles.
-        this.autoSaveFilename ??= savedGames.makeAutoSaveFilename();
-        await savedGames.autoSaveGame(puzzle, this.autoSaveFilename);
-      } else if (this.autoSaveFilename) {
-        // Don't retain autosave for solved or unstarted puzzle.
-        const autoSaveFilename = this.autoSaveFilename;
-        this.autoSaveFilename = null;
-        await savedGames.removeAutoSavedGame(puzzle, autoSaveFilename);
-      }
-      if (puzzle.currentGameId !== this.savedGameId) {
-        this.savedFilename = undefined;
-        this.savedGameId = puzzle.currentGameId;
-        // Remember the board itself, so reopening this puzzle shows it again
-        // rather than dealing a new one. Inside this guard rather than beside
-        // it: the handler fires on every state change, so an unguarded write
-        // would put a DB round-trip behind every move to store a value that did
-        // not change. Not an autosave — see `PuzzleSettings.lastGameId`.
-        await settings.setLastGameId(puzzle.puzzleId, puzzle.currentGameId);
-      }
-      if (puzzle.played && !this.playRecorded) {
-        this.playRecorded = true;
-        await settings.setLastPlayed(puzzle.puzzleId, Date.now());
-      }
-    }
-  }
 
   /**
    * The always-on chords, from `shortcuts.ts` — the same table the Bar and the

@@ -87,9 +87,9 @@ abstract class PuzzleConfigForm extends SignalWatcher(LitElement) {
     this.error = undefined;
   }
 
-  protected override async willUpdate(changedProperties: Map<string, unknown>) {
+  protected override willUpdate(changedProperties: Map<string, unknown>) {
     if (changedProperties.has("puzzle") && this.puzzle) {
-      await this.loadConfig();
+      void this.loadConfig();
     }
   }
 

@@ -85,6 +85,9 @@ export const BROUGHT_BACK: Record<OtherRun, string> = {
  */
 export type DealOutcome = "dealt" | "stopped" | { refusal: string };
 
+const sameBytes = (a: Uint8Array | null, b: Uint8Array): boolean =>
+  a !== null && a.length === b.length && a.every((byte, i) => byte === b[i]);
+
 /**
  * Public API to the puzzle engine running in a worker.
  *
@@ -245,15 +248,8 @@ export class Puzzle {
         update(this._boardAfter, message.boardAfter);
         update(this._hasPencilMarks, message.hasPencilMarks);
         update(this._pencilMode, message.pencilMode);
-        update(this._uiState, message.uiState ?? "");
         update(this._referenceWatch, message.referenceWatch ?? "");
-        {
-          const said = JSON.stringify(message.keyStatus ?? []);
-          if (said !== this.keyStatusSaid) {
-            this.keyStatusSaid = said;
-            this._keyStatus.set(message.keyStatus ?? []);
-          }
-        }
+        this.heardKeyStatus(message.keyStatus ?? []);
         break;
       case "params-change":
         update(this._params, message.params);
@@ -279,12 +275,26 @@ export class Puzzle {
         if (!sameTimer(this._timer.get(), message.timer))
           this._timer.set(message.timer);
         break;
+      case "save-change":
+        this.heardSave(message.save);
+        break;
       default:
         assertNever(message, "Puzzle: notifyChange");
     }
 
     this.captureSentryContext();
   };
+
+  private heardKeyStatus(status: readonly KeyStatus[]): void {
+    const said = JSON.stringify(status);
+    if (said === this.keyStatusSaid) return;
+    this.keyStatusSaid = said;
+    this._keyStatus.set(status);
+  }
+
+  private heardSave(save: Uint8Array<ArrayBuffer>): void {
+    if (!sameBytes(this._latestSave.get(), save)) this._latestSave.set(save);
+  }
 
   private inputQueue: Promise<void> = Promise.resolve();
 
@@ -322,10 +332,7 @@ export class Puzzle {
   private _hasPencilMarks = signal(false);
   /** Whether the game's pencil mode is on, which the Marks key shows. */
   private _pencilMode = signal(false);
-  /** This game's saveable `Ui`, as the midend encodes it; empty for a game with
-   * no `encodeUi`. Watched so that composing a Guess row — a `Ui` edit and not
-   * a move — refreshes the autosave. See {@link NotifyGameStateChange.uiState}. */
-  private _uiState = signal<string>("");
+  private _latestSave = signal<Uint8Array<ArrayBuffer> | null>(null);
   /** The part of the `Ui` the reference aid's model reads
    * (`ReferenceAid.watches`); empty for a game without one. */
   private _referenceWatch = signal<string>("");
@@ -599,8 +606,11 @@ export class Puzzle {
     return this._pencilMode.get();
   }
 
-  public get uiState(): string {
-    return this._uiState.get();
+  /** The bytes {@link saveGame} would answer with, as of the last change the
+   * worker told of, or `null` with no board. They change with the moves, the
+   * `Ui` a save keeps and the solve timer's seconds. */
+  public get latestSave(): Uint8Array<ArrayBuffer> | null {
+    return this._latestSave.get();
   }
 
   public get referenceWatch(): string {
@@ -1178,6 +1188,12 @@ export class Puzzle {
       return;
     }
     await this.workerPuzzle.redraw();
+  }
+
+  /** As {@link setPreferences}, with every preference not in `values` put back
+   * to its default. */
+  public async replacePreferences(values: ConfigValues): Promise<void> {
+    return this.workerPuzzle.replacePreferences(values);
   }
 
   public async getColorPalette(defaultBackground: Color): Promise<Color[]> {

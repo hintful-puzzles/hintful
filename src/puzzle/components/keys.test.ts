@@ -61,7 +61,7 @@ async function mountKeys(
   puzzle: object = { keyStatus: [] },
 ): Promise<PuzzleKeys> {
   const context = new PuzzleContext();
-  (context as unknown as { _puzzle: unknown })._puzzle = Object.defineProperties(
+  (context as unknown as { puzzle: unknown }).puzzle = Object.defineProperties(
     { palette: PALETTE, delete: async () => {} },
     Object.getOwnPropertyDescriptors(puzzle),
   );
@@ -112,7 +112,7 @@ describe("a key that names a color", () => {
   it("renders plain until a palette arrives", async () => {
     // The panel can be asked for keys before the board has been painted once.
     const context = new PuzzleContext();
-    (context as unknown as { _puzzle: unknown })._puzzle = {
+    (context as unknown as { puzzle: unknown }).puzzle = {
       palette: [],
       keyStatus: [],
       delete: async () => {},

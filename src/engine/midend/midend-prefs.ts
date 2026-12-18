@@ -72,6 +72,18 @@ export class Preferences<Ui> {
     return showTimer !== undefined;
   }
 
+  /** Forget every value set and {@link merge} `values`. `fresh` is a new board's
+   * `ui`, which holds the game's defaults, or `null` with no board to reset. */
+  public replace(values: ConfigValues, fresh: Ui | null): void {
+    this.values = {};
+    if (fresh !== null) {
+      for (const p of this.game.prefs ?? []) this.values[p.kw] = p.get(fresh);
+    }
+    this.showTimer = true;
+    this.bringRuledOut = false;
+    this.merge(values);
+  }
+
   /** Write the retained preference values onto `ui`, coercing each to its
    * item's type (the app form supplies a boolean for a checkbox and a
    * numeric index for a choice, but DB-loaded JSON or a legacy value may

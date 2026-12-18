@@ -156,7 +156,11 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
     return actions;
   }
 
-  protected override async updated() {
+  protected override updated() {
+    void this.showWhenQuiet();
+  }
+
+  private async showWhenQuiet() {
     // Show the dialog once it's in the DOM (rendering it open would skip the
     // show animation), after any game animation or flash has finished.
     await sleep(10); // ensure timer start notification arrives from worker

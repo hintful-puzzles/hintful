@@ -478,17 +478,9 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
     const command = item.value;
     // TODO: show status inline in dialog
     switch (command) {
-      case "clear-settings": {
-        // Ugh: need to preserve service worker status
-        // (since user probably doesn't want to disable
-        // offline as part of clearing settings)
-        const wasAvailableOffline = settings.allowOfflineUse;
-        await settings.clearAllSettings();
-        if (wasAvailableOffline !== null) {
-          pwaManager.allowOfflineUse = wasAvailableOffline;
-        }
+      case "clear-settings":
+        await this.resetSettings();
         break;
-      }
       case "clear-games-autosave":
         await savedGames.removeAllAutoSavedGames();
         break;
@@ -519,6 +511,18 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
         }
         console.error(`Unknown settings-dialog data command: ${command}`);
         break;
+    }
+  }
+
+  private async resetSettings() {
+    // Ugh: need to preserve service worker status
+    // (since user probably doesn't want to disable
+    // offline as part of clearing settings)
+    const wasAvailableOffline = settings.allowOfflineUse;
+    await settings.clearAllSettings();
+    await this.reload();
+    if (wasAvailableOffline !== null) {
+      pwaManager.allowOfflineUse = wasAvailableOffline;
     }
   }
 
@@ -583,6 +587,13 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
 
   async reload() {
     // (Everything except puzzle-preferences-form is reactive)
+    // The stored preferences have changed under the open puzzle. Its session
+    // applies them too, but the form reads them from the puzzle now.
+    if (this.puzzle) {
+      await this.puzzle.replacePreferences(
+        await settings.getPuzzlePreferences(this.puzzle.puzzleId),
+      );
+    }
     await this.shadowRoot?.querySelector("puzzle-preferences-form")?.reloadValues();
   }
 

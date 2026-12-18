@@ -269,6 +269,9 @@ export interface EngineCore {
   /** Apply the supplied preference values (only the keys present),
    * retaining them across future new games, and repaint. */
   setPreferences(values: ConfigValues): void;
+  /** As {@link setPreferences}, with every preference not in `values` put back
+   * to its default. */
+  replacePreferences(values: ConfigValues): void;
   getColorPalette(defaultBackground: Color): Color[];
   /** The authored dark-mode value of each palette index that has one; see
    * the implementation on {@link Midend}. */
@@ -1640,6 +1643,20 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // a preference like "highlight crossed edges" or "vertex style" changes
     // what `redraw` paints.
     if (this.prefs.merge(values)) this.syncTimer();
+    this.showPreferences();
+  }
+
+  /** Take `values` as every preference the player has set: one not in it goes
+   * back to its default, as after the app's stored preferences are cleared. */
+  replacePreferences(values: ConfigValues): void {
+    const fresh = this.history.length > 0 ? this.game.newUi(this.history[0]) : null;
+    this.prefs.replace(values, fresh);
+    this.syncTimer();
+    this.showPreferences();
+  }
+
+  /** Put the retained preferences on the board in play, if there is one. */
+  private showPreferences(): void {
     if (this.history.length > 0) {
       this.applyPrefs();
       // A hint plan is built from the board *and* the preferences (how a hint
@@ -2136,7 +2153,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       // Read off the flag {@link takesNotes} keys the Marks key on, so the key
       // and its state cannot disagree about which games have the mode.
       pencilMode: (this.ui as { pencilMode?: unknown } | null)?.pencilMode === true,
-      ...(this.game.uiCodec ? { uiState: this.game.uiCodec.encode(this.ui) } : {}),
       ...(this.game.reference
         ? { referenceWatch: this.game.reference.watches(this.ui) }
         : {}),

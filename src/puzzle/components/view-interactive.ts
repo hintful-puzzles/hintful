@@ -103,8 +103,8 @@ export class PuzzleViewInteractive extends PuzzleView {
     this.addEventListener("keydown", this.handleKeyEvent);
   }
 
-  override async disconnectedCallback() {
-    await super.disconnectedCallback();
+  override disconnectedCallback() {
+    super.disconnectedCallback();
     this.removeEventListener("keydown", this.handleKeyEvent);
   }
 
@@ -319,16 +319,21 @@ export class PuzzleViewInteractive extends PuzzleView {
    * until answered, so hovers before the answer are simply not sent. */
   private hoverTracked = false;
 
-  protected override async updated(changed: Map<string, unknown>) {
-    await super.updated(changed);
+  protected override updated(changed: Map<string, unknown>) {
+    super.updated(changed);
     // Re-asked whenever the running game can have changed, because the answer
     // is a fact about *this* game. `renderedPuzzleParams` is the base class's
     // own signal that a different board is up.
     if (changed.has("puzzle") || changed.has("renderedPuzzleParams")) {
-      this.hoverTracked = (await this.puzzle?.tracksHover()) ?? false;
-      if (!this.hoverTracked) this.hoverAt = null;
+      void this.askWhetherHoverIsTracked();
     }
   }
+
+  private async askWhetherHoverIsTracked(): Promise<void> {
+    this.hoverTracked = (await this.puzzle?.tracksHover()) ?? false;
+    if (!this.hoverTracked) this.hoverAt = null;
+  }
+
   /** The latest hovered position this frame, or `null` for none. */
   private hoverAt: Point | null = null;
   /** The pending `requestAnimationFrame` handle, or `null`. */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import "../games/index.ts";
 import type { GameDrawing } from "../engine/contract/game.ts";
+import type { ChangeNotification } from "../engine/contract/types.ts";
+import { CURSOR_RIGHT } from "../engine/input/pointer.ts";
 import type { EngineCore } from "../engine/midend/midend.ts";
 import { createTsEngine } from "../engine/midend/registry.ts";
 import { CallLog } from "../engine/render/call-log.ts";
@@ -286,5 +288,56 @@ describe("TsWorkerPuzzle — marks a move carries off", () => {
     expect(colors).toEqual(["#fff", "#000", null]);
     worker.redraw();
     expect(colors.length).toBeGreaterThan(3);
+  });
+});
+
+describe("TsWorkerPuzzle: the save it sends the page", () => {
+  /** A worker over `id`, and every save it has sent. */
+  function watched(id: string) {
+    const worker = new TsWorkerPuzzle(id, createTsEngine(id) as EngineCore);
+    const sent: ChangeNotification[] = [];
+    worker.setCallbacks(
+      (message) => sent.push(message),
+      () => {},
+    );
+    const saves = () => sent.flatMap((m) => (m.type === "save-change" ? [m.save] : []));
+    return { worker, sent, saves };
+  }
+  const text = (save?: Uint8Array) => new TextDecoder().decode(save);
+
+  it("sends the board's save once, after the call that changed it", async () => {
+    const { worker, saves } = watched("guess");
+    worker.newGame();
+    expect(saves()).toHaveLength(0);
+    await Promise.resolve();
+    expect(saves().map(text)).toEqual([text(worker.saveGame())]);
+  });
+
+  it("sends none before there is a board to save", async () => {
+    const { worker, sent, saves } = watched("guess");
+    worker.setPreferences({ "show-timer": false });
+    await Promise.resolve();
+    expect(sent.length).toBeGreaterThan(0);
+    expect(saves()).toHaveLength(0);
+  });
+
+  it("carries a Ui edit that is not a move, and no change for a cursor", async () => {
+    // A composed Guess row is a `UI_UPDATE`: no move index, game id or
+    // checkpoint changes, so only the save's own bytes can say it is new.
+    const { worker, saves } = watched("guess");
+    worker.newGame();
+    await Promise.resolve();
+    const latest = () => text(saves().at(-1));
+    const dealt = latest();
+
+    expect(worker.processKey(CURSOR_RIGHT)).toBe(true);
+    await Promise.resolve();
+    expect(latest()).toBe(dealt);
+
+    const color = worker.requestKeys().find((k) => k.swatch !== undefined);
+    expect(color).toBeDefined();
+    expect(worker.processKey(color?.button ?? 0)).toBe(true);
+    await Promise.resolve();
+    expect(latest()).not.toBe(dealt);
   });
 });

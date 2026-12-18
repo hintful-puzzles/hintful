@@ -1,6 +1,6 @@
-import { computed } from "@lit-labs/signals";
+import { computed, type Signal } from "@lit-labs/signals";
+import { liveQuery, type Subscription } from "dexie";
 import { SignalMap } from "signal-utils/map";
-import { effect } from "signal-utils/subtle/microtask-effect";
 import type { ConfigValues, PuzzleId } from "../engine/contract/types.ts";
 import {
   type ControlsSide,
@@ -8,6 +8,7 @@ import {
   type ShapeLayout,
   type WindowShape,
 } from "../puzzle/layout.ts";
+import { liveQuerySignal } from "../utils/signals.ts";
 import {
   type CommonSettings,
   db,
@@ -53,9 +54,6 @@ interface CommonSettingOptions<K extends keyof CommonSettings, D, V> {
   default: D;
   fromDB?: (value: RequiredCommonSettings[K]) => V;
   toDB?: (value: V) => RequiredCommonSettings[K];
-
-  // (Prefer reactive effects to setCallback when possible)
-  setCallback?: (value: V) => void;
 }
 
 /**
@@ -99,7 +97,6 @@ function commonSetting<
           ? options.toDB(value)
           : (value as RequiredCommonSettings[K]);
         this[setCommonSetting](propertyKey, dbValue);
-        options.setCallback?.(value);
       },
       enumerable: true,
       configurable: true,
@@ -107,29 +104,52 @@ function commonSetting<
   };
 }
 
+/** `color-scheme-init.ts` runs before the database can be read, so the scheme
+ * is mirrored where it can read it without waiting, or the page flashes. */
+function mirrorColorScheme(scheme: CommonSettings["colorScheme"]): void {
+  try {
+    if (scheme === undefined) localStorage.removeItem("colorScheme");
+    else localStorage.setItem("colorScheme", scheme);
+  } catch {
+    // A privacy manager is blocking localStorage. The player may see a flash
+    // of the default scheme until the settings load.
+  }
+}
+
 /**
  * Settings store singleton
  */
 class Settings {
-  // Reactive CommonSettings record with values in DB format
+  // Reactive CommonSettings record with values in DB format, kept in step with
+  // the database, another tab's writes included.
   private _commonSettings = new SignalMap<keyof CommonSettings, unknown>();
-  private _isLoadingCommonSettings = false;
-  private _commonSettingsEffectDisposer?: () => void;
+  private _subscription: Subscription;
+  /** Common writes not yet committed. What the database says meanwhile is
+   * older than what the map holds. */
+  private _pendingWrites = 0;
 
   private readonly _loaded: Promise<void>;
 
   constructor() {
-    this._commonSettingsEffectDisposer = effect(this.autoSaveCommonSettings);
-    window.addEventListener("pageshow", this.handlePageShow);
-    this._loaded = this.loadSettings();
+    let loaded: () => void = () => {};
+    let failed: (error: unknown) => void = () => {};
+    this._loaded = new Promise((resolve, reject) => {
+      loaded = resolve;
+      failed = reject;
+    });
+    this._subscription = liveQuery(() => this.getCommonSettings()).subscribe({
+      next: (record) => {
+        if (this._pendingWrites === 0) this.applyCommonSettings(record);
+        loaded();
+      },
+      error: failed,
+    });
   }
 
   // In regular app use, the settings singleton lives forever,
   // so this destructor never runs. But it may be useful in tests.
   destroy() {
-    window.removeEventListener("pageshow", this.handlePageShow);
-    this._commonSettingsEffectDisposer?.();
-    this._commonSettingsEffectDisposer = undefined;
+    this._subscription.unsubscribe();
   }
 
   /**
@@ -140,38 +160,23 @@ class Settings {
     return this._loaded;
   }
 
-  private handlePageShow = async (event: PageTransitionEvent) => {
-    if (event.persisted) {
-      await this.loadSettings();
+  private applyCommonSettings(record: CommonSettings): void {
+    const stored = new Map(Object.entries(record));
+    for (const key of [...this._commonSettings.keys()]) {
+      if (!stored.has(key)) this._commonSettings.delete(key);
     }
-  };
-
-  private async loadSettings(): Promise<void> {
-    this._isLoadingCommonSettings = true;
-    try {
-      // TODO: Use a Dexie.liveQuery so multiple tabs stay in sync
-      //   (would also make pageshow.persisted logic redundant)
-      const record = await this.getCommonSettings();
-      this._commonSettings.clear();
-      for (const [key, value] of Object.entries(record)) {
-        this._commonSettings.set(key as keyof CommonSettings, value);
-      }
-    } finally {
-      await Promise.resolve(); // flush microtask queue
-      this._isLoadingCommonSettings = false;
+    for (const [key, value] of stored) {
+      const name = key as keyof CommonSettings;
+      // Set only what differs: a set tells every reader of the key.
+      if (JSON.stringify(this._commonSettings.get(name)) !== JSON.stringify(value))
+        this._commonSettings.set(name, value);
     }
+    mirrorColorScheme(record.colorScheme);
   }
 
-  private autoSaveCommonSettings = () => {
-    // Runs as an effect on _commonSettings changes.
-    // Persist settings to DB, except while loading or during initial setup.
-    // (_commonSettings is empty until after first load.)
-    const entries = this._commonSettings.entries();
-    if (!this._isLoadingCommonSettings && this._commonSettings.size > 0) {
-      const record = Object.fromEntries(entries) as CommonSettings;
-      void this.setCommonSettings(record);
-    }
-  };
+  private async reload(): Promise<void> {
+    this.applyCommonSettings(await this.getCommonSettings());
+  }
 
   /**
    * Type safe getter for individual _commonSettings values. An unset key is
@@ -202,7 +207,23 @@ class Settings {
     value: V,
   ) => {
     this._commonSettings.set(key, value);
+    if (key === "colorScheme") mirrorColorScheme(value as "light" | "dark" | "system");
+    void this.writeCommonSetting(key, value);
   };
+
+  private async writeCommonSetting(key: keyof CommonSettings, value: unknown) {
+    this._pendingWrites += 1;
+    try {
+      // Merged into the record as it stands, which another tab may have written.
+      await db.transaction("rw", db.settings, async () => {
+        const data = { ...(await this.getCommonSettings()), [key]: value };
+        await db.settings.put({ id: COMMON_SETTINGS_ID, type: "puzzle-common", data });
+      });
+    } finally {
+      this._pendingWrites -= 1;
+      if (this._pendingWrites === 0) await this.reload();
+    }
+  }
 
   //
   // PWAManager-only reactive settings
@@ -225,18 +246,7 @@ class Settings {
     // at every player whose OS is dark. `color-scheme-init.ts` carries the
     // same default, because it runs before this store exists and would
     // otherwise paint the wrong one first.
-    // TODO: replace the `setCallback` mirror below with an effect in
-    //   color-scheme.ts.
     default: "system",
-    setCallback: (value) => {
-      try {
-        // Make the value available early for color-scheme-init.ts.
-        localStorage.setItem("colorScheme", value);
-      } catch {
-        // A privacy manager is blocking localStorage. User may see
-        // a flash of default colorScheme until script and settings load.
-      }
-    },
   })
   declare colorScheme: "light" | "dark" | "system";
 
@@ -347,25 +357,43 @@ class Settings {
     return record?.type === "puzzle-common" ? record.data : { puzzlePreferences: {} };
   }
 
-  private async setCommonSettings(record: CommonSettings) {
-    // Theoretically, we could just write the entire record, but merge
-    // with any existing record in case another tab has edited it.
-    // Remove any keys that end up with undefined values after merging.
-    const current = await this.getCommonSettings();
-    const merged = Object.entries<unknown>({ ...current, ...record }).filter(
-      ([, value]) => value !== undefined,
-    );
-    const updated = Object.fromEntries(merged) as CommonSettings;
-    await db.settings.put({
-      id: COMMON_SETTINGS_ID,
-      type: "puzzle-common",
-      data: updated,
-    });
-  }
-
   private async getPuzzleSettings(puzzleId: PuzzleId): Promise<PuzzleSettings | null> {
     const record = await db.settings.get(puzzleId);
     return record?.type === "puzzle" ? record.data : null;
+  }
+
+  /** The preferences in force for a puzzle, as a signal: those of
+   * {@link getPuzzlePreferences}, following a change or a clear made anywhere.
+   * `null` until they are read. */
+  preferencesOf(puzzleId: PuzzleId): Signal.Computed<ConfigValues | null> {
+    // Made for each watcher: a signal shared between them would hold what it
+    // last read, stale after a while unwatched.
+    // Wrapped, to tell a record not yet read from a puzzle that has none.
+    const stored = liveQuerySignal<{ record: PuzzleSettings | null } | null>(
+      null,
+      async () => ({ record: await this.getPuzzleSettings(puzzleId) }),
+    );
+    return computed(() => {
+      const common = this[getCommonSetting]("puzzlePreferences");
+      const read = stored.get();
+      if (read === null) return null;
+      return {
+        ...(common === UNSET ? {} : common),
+        ...read.record?.puzzlePreferences,
+      };
+    });
+  }
+
+  /** Rewrite a puzzle's record from the one stored, in one transaction, so
+   * that two writes made at once cannot drop each other's. */
+  private async updatePuzzleSettings(
+    puzzleId: PuzzleId,
+    update: (current: PuzzleSettings) => PuzzleSettings,
+  ): Promise<void> {
+    await db.transaction("rw", db.settings, async () => {
+      const data = update((await this.getPuzzleSettings(puzzleId)) ?? {});
+      await db.settings.put({ id: puzzleId, type: "puzzle", data });
+    });
   }
 
   /**
@@ -392,20 +420,10 @@ class Settings {
     }
 
     if (puzzlePreferences !== undefined) {
-      const current = await this.getPuzzleSettings(puzzleId);
-      const updated: PuzzleSettings = {
+      await this.updatePuzzleSettings(puzzleId, (current) => ({
         ...current,
-        puzzlePreferences: {
-          ...current?.puzzlePreferences,
-          ...puzzlePreferences,
-        },
-      };
-
-      await db.settings.put({
-        id: puzzleId,
-        type: "puzzle",
-        data: updated,
-      });
+        puzzlePreferences: { ...current.puzzlePreferences, ...puzzlePreferences },
+      }));
     }
   }
 
@@ -431,19 +449,9 @@ class Settings {
 
   /** Passing `null` clears the key rather than storing it. */
   async setParams(puzzleId: PuzzleId, params: string | null): Promise<void> {
-    const { params: _, ...current } = (await this.getPuzzleSettings(puzzleId)) ?? {};
-    const updated: PuzzleSettings =
-      params === null
-        ? current
-        : {
-            ...current,
-            params,
-          };
-    await db.settings.put({
-      id: puzzleId,
-      type: "puzzle",
-      data: updated,
-    });
+    await this.updatePuzzleSettings(puzzleId, ({ params: _, ...current }) =>
+      params === null ? current : { ...current, params },
+    );
   }
 
   /** The board this puzzle last dealt — see `PuzzleSettings.lastGameId` for why
@@ -457,15 +465,9 @@ class Settings {
    * `setParams` — a remembered board this build can no longer deal is forgotten,
    * not recorded as absent. */
   async setLastGameId(puzzleId: PuzzleId, lastGameId: string | null): Promise<void> {
-    const { lastGameId: _, ...current } =
-      (await this.getPuzzleSettings(puzzleId)) ?? {};
-    const updated: PuzzleSettings =
-      lastGameId === null ? current : { ...current, lastGameId };
-    await db.settings.put({
-      id: puzzleId,
-      type: "puzzle",
-      data: updated,
-    });
+    await this.updatePuzzleSettings(puzzleId, ({ lastGameId: _, ...current }) =>
+      lastGameId === null ? current : { ...current, lastGameId },
+    );
   }
 
   /** Whether this puzzle's first-open card has been shown here. */
@@ -475,22 +477,18 @@ class Settings {
   }
 
   async setIntroduced(puzzleId: PuzzleId): Promise<void> {
-    const current = (await this.getPuzzleSettings(puzzleId)) ?? {};
-    await db.settings.put({
-      id: puzzleId,
-      type: "puzzle",
-      data: { ...current, introduced: true },
-    });
+    await this.updatePuzzleSettings(puzzleId, (current) => ({
+      ...current,
+      introduced: true,
+    }));
   }
 
   /** Record that this puzzle is being played now. */
   async setLastPlayed(puzzleId: PuzzleId, at: number): Promise<void> {
-    const current = (await this.getPuzzleSettings(puzzleId)) ?? {};
-    await db.settings.put({
-      id: puzzleId,
-      type: "puzzle",
-      data: { ...current, lastPlayed: at },
-    });
+    await this.updatePuzzleSettings(puzzleId, (current) => ({
+      ...current,
+      lastPlayed: at,
+    }));
   }
 
   /** The puzzles played here, the most recently played first. */
@@ -506,21 +504,9 @@ class Settings {
       .map((r) => r.id);
   }
 
-  async clearCommonSettings() {
-    await db.settings.delete(COMMON_SETTINGS_ID);
-    await this.loadSettings();
-  }
-
-  async clearPuzzleSettings(puzzleId: PuzzleId) {
-    await db.settings.delete(puzzleId);
-    // TODO: this needs to somehow trigger Puzzle(puzzleId) reload default settings
-    await this.loadSettings();
-  }
-
   async clearAllSettings() {
     await db.settings.clear();
-    // TODO: this may need to trigger current Puzzle reload default settings
-    await this.loadSettings();
+    await this.reload();
   }
 
   /*
@@ -540,7 +526,7 @@ class Settings {
       throw new Error("Incompatible settings backup schema");
     }
     await db.settings.bulkPut(backup.data);
-    await this.loadSettings();
+    await this.reload();
   }
 }
 

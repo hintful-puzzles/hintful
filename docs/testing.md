@@ -417,7 +417,7 @@ the clock, how often it asked for a repaint) through `driveMidend(game)`, or
 argument, or `null` when none was sent; never restate a notification's shape
 in a cast. Clear `notes` to look only at what follows. A test that only needs
 the midend to run passes no callbacks: they are optional. Exemplar:
-`src/guards/midend-ui-state.test.ts`.
+`src/engine/midend/midend-prefs.test.ts`.
 
 ## Render-op vocabulary
 

@@ -89,18 +89,22 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
     }
   }
 
-  override async willUpdate(changedProperties: Map<string, unknown>) {
+  override willUpdate(changedProperties: Map<string, unknown>) {
     if (changedProperties.has("puzzle")) {
-      await this.loadPresets();
+      void this.loadPresets();
     }
     const currentParams = this.puzzle?.currentParams ?? null;
     if (currentParams !== this.currentParams) {
-      this.currentGameTypeLabel =
-        this.puzzle && currentParams
-          ? await this.puzzle.getParamsDescription(currentParams)
-          : "";
       this.currentParams = currentParams;
+      void this.describeType(currentParams);
     }
+  }
+
+  private async describeType(params: string | null): Promise<void> {
+    const label =
+      this.puzzle && params ? await this.puzzle.getParamsDescription(params) : "";
+    // Another board may have arrived while the worker answered.
+    if (params === this.currentParams) this.currentGameTypeLabel = label;
   }
 
   private async loadPresets(): Promise<void> {

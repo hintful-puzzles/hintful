@@ -1,5 +1,0 @@
-# A restructuring of the app shell: no behavior a player sees changes, so
-# the change states none; a fix it finds on the way adds its own delta.
-schema: spec-driven
-created: 2026-12-15
-skip_specs: true

@@ -121,8 +121,6 @@ const SCANNED = /^(docs\/.*\.md|AGENTS\.md|src\/.*\.ts)$/;
 const NOT_A_LIVE_CHANGE = {
   "auto-mark-complete": "a `Ui` preference key (Bridges); named in rendering.md",
   "puzzle-key-unhandled": "a DOM event `view-interactive.ts` raises",
-  "game-state-change":
-    "a midend notification type (`NotifyGameStateChange`); named in mechanics.md",
   // The ones `src/` brought with it, all named-as-things rather than used as
   // examples, so the backtick is right and the ledger is the answer.
   "check-and-save": "a UI command id, one of the app's `data-command` values",

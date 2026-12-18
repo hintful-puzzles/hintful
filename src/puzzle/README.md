@@ -49,7 +49,7 @@ component's templates, the Playwright checks).
 
 | file | element | role |
 | --- | --- | --- |
-| `context.ts` | `<puzzle-context>` | required wrapper for any other puzzle component — provides the reactive `Puzzle` object to descendants |
+| `context.ts` | `<puzzle-context>` | required wrapper for any other puzzle component — provides the `.puzzle` it is given to descendants |
 | `view.ts` | `<puzzle-view>` | displays the puzzle and status bar; provides the on-screen canvas for the drawing API. Handles no input |
 | `view-interactive.ts` | `<puzzle-view-interactive>` | subclass of `<puzzle-view>` adding mouse, touch and keyboard handling |
 | `type-menu.ts` | `<puzzle-type-menu>` | the "Type" menu described in section 2.3 of the puzzles documentation |

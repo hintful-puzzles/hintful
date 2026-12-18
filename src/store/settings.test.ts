@@ -2,8 +2,7 @@
 //
 // Tier-3 persistence test (see the `testing` spec): the settings store
 // against `fake-indexeddb`, via the shared setup that also shims Dexie's IDB2
-// array `maxKey`. happy-dom because the `Settings` singleton registers a
-// `pageshow` listener in its constructor, so importing it needs a `window`.
+// array `maxKey`.
 import { describe, expect, it } from "vitest";
 import { settings } from "./settings.ts";
 
@@ -60,10 +59,10 @@ describe("whether a puzzle's first-open card has been shown", () => {
     expect(await settings.isIntroduced("net")).toBe(false);
   });
 
-  it("is not again once the puzzle's settings are cleared", async () => {
+  it("is not again once the settings are cleared", async () => {
     await settings.loaded;
     await settings.setIntroduced("cube");
-    await settings.clearPuzzleSettings("cube");
+    await settings.clearAllSettings();
     expect(await settings.isIntroduced("cube")).toBe(false);
   });
 });

@@ -41,10 +41,9 @@ export async function dealSolved(puzzle: Puzzle, params: string | null) {
  * A solved example of a game, over the whole window. Only read, so it
  * light-dismisses, though it leaves nothing beside it to click.
  *
- * The example is a `Puzzle` of its own, handed straight to the board's view
- * with no `<puzzle-context>` between them: that element's events are what the
- * puzzle screen saves and remembers a board by, and none is dispatched here.
- * So nothing about the example can count as the player's.
+ * The example is a `Puzzle` of its own with no `GameSession`, which is what
+ * saves and remembers a player's board. So nothing about the example can count
+ * as the player's.
  */
 @customElement("example-view")
 export class ExampleView extends SignalWatcher(LitElement) {

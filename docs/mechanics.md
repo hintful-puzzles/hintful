@@ -789,11 +789,10 @@ the log only when submitted. The midend restores them after the replay. A
 game whose `Ui` is fully derivable has no `uiCodec`. Exemplars:
 `git grep -l uiCodec src/games`.
 
-A `Ui` edit is not a move and still takes a save: the encoding rides the
-`game-state-change` notification (`NotifyGameStateChange.uiState`), which is
-what the app watches for autosave; a game with no `uiCodec` sends nothing.
-`midend-ui-state.test.ts` holds the
-derivation. Check the reload in a browser.
+A `Ui` edit is not a move and still takes a save: the app is sent the save's
+bytes after every change the midend reports, and autosaves when they differ
+(`NotifySaveChange`), so there is nothing for a game to declare. Check the
+reload in a browser.
 
 ## Preferences
 

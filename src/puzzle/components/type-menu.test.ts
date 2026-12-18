@@ -61,9 +61,7 @@ afterEach(() => {
  * directly, or behind a shadow root. */
 async function mountMenu(placement: "light DOM" | "shadow root") {
   const context = new PuzzleContext();
-  // Assigned before connecting, so `connectedCallback` finds a puzzle and does
-  // not create a real one.
-  (context as unknown as { _puzzle: unknown })._puzzle = fakePuzzle();
+  context.puzzle = fakePuzzle() as never;
   const menu = document.createElement("puzzle-type-menu");
   if (placement === "shadow root") {
     const host = document.createElement("div");

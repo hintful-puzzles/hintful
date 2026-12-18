@@ -3,7 +3,7 @@
 // Tier-3 component tests for `PuzzleScreen` (see the `testing` spec): the
 // Check-&-Save command path — the seam whose symptom path
 // (save-when-it-should-not) the wall-mistake bug traveled — the reference-panel
-// toggle, focus return, and which board a page opens with. Driven in-process
+// toggle and focus return. Driven in-process
 // under happy-dom with a fake `Puzzle` and mocked dialog/persistence; no worker,
 // no canvas, no full render (we invoke the command handlers directly rather than
 // mount Web Awesome). Visual/label rendering stays a Playwright smoke-check.
@@ -35,9 +35,6 @@ let showAlert: MockInstance<typeof alertDialog.showAlert>;
 let showToast: MockInstance<typeof toast.showToast>;
 let announce: MockInstance<typeof toast.announce>;
 let quickSave: MockInstance<typeof savedGames.quickSave>;
-let findMostRecentAutoSave: MockInstance<typeof savedGames.findMostRecentAutoSave>;
-let restoreAutoSavedGame: MockInstance<typeof savedGames.restoreAutoSavedGame>;
-let autoSaveGame: MockInstance<typeof savedGames.autoSaveGame>;
 
 beforeEach(() => {
   showAlert = vi.spyOn(alertDialog, "showAlert").mockResolvedValue(undefined);
@@ -46,30 +43,15 @@ beforeEach(() => {
   quickSave = vi.spyOn(savedGames, "quickSave").mockResolvedValue(undefined);
   vi.spyOn(savedGames, "quickLoad").mockResolvedValue({ found: true });
   vi.spyOn(savedGames, "hasQuickSave").mockReturnValue(true);
-  vi.spyOn(savedGames, "makeAutoSaveFilename").mockReturnValue("autosave-1");
-  findMostRecentAutoSave = vi
-    .spyOn(savedGames, "findMostRecentAutoSave")
-    .mockResolvedValue(null);
-  restoreAutoSavedGame = vi
-    .spyOn(savedGames, "restoreAutoSavedGame")
-    .mockResolvedValue(false);
-  autoSaveGame = vi.spyOn(savedGames, "autoSaveGame").mockResolvedValue(undefined);
 });
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// The settings store is deliberately NOT mocked: the board-choice tests assert
-// that a remembered board survives a reload, and a mocked store would assert
-// only that this file's own fake was called — the shape of guard this repo keeps
-// catching (a check aimed at a neighbor of the thing it claims to check).
 import type { CheckVerdict } from "../engine/contract/types.ts";
 import { type CommandPuzzle, commandList } from "../puzzle/command-list.ts";
-import type { DealOutcome } from "../puzzle/puzzle.ts";
 import { CHECK_OUT_OF_REACH, justSaved } from "../puzzle/quick-save-actions.ts";
-import { settings } from "../store/settings.ts";
 import { noteDialogShown } from "../utils/open-dialogs.ts";
-import type { Debounced } from "../utils/timing.ts";
 import { PuzzleScreen } from "./puzzle-screen.ts";
 
 const SOUND: CheckVerdict = { kind: "sound", mistakesChecked: true };
@@ -461,254 +443,5 @@ describe("puzzle-screen: focus returns to the board after a command", () => {
     host.handleChromeClick(new MouseEvent("click", { detail: 0 }));
     await Promise.resolve();
     expect(focus).not.toHaveBeenCalled();
-  });
-});
-
-// --- which board a puzzle page opens with -----------------------------------
-
-/** Every board this fake deals gets a distinct id — across instances, not just
- * within one. Two puzzles that each deal "fresh-1" would make "the same board
- * came back" and "a new board was dealt" indistinguishable, which is how the
- * dropped-stale-board test first passed for the wrong reason. */
-let dealt = 0;
-
-function makeLoadPuzzle(opts: { rejectId?: (id: string) => string | null } = {}) {
-  const puzzle = {
-    puzzleId: "abcd",
-    params: "5x5n4d1",
-    // Full params, difficulty included, as `Midend.emitIdChange` builds it.
-    currentGameId: "",
-    // A board freshly dealt: the screen autosaves only once a move is made.
-    totalMoves: 0,
-    isSolved: false,
-    setPreferences: vi.fn(async () => undefined),
-    setParams: vi.fn(async (_params: string) => null),
-    // The flattened form, a submenu's heading before its members, as
-    // `Puzzle.getPresets(true)` returns it: the heading carries no params of
-    // its own to deal, so the first *leaf* is the first preset.
-    getPresets: vi.fn(async (_flat?: boolean) => [
-      { title: "4x4", params: "", submenu: [{ title: "4x4 Easy", params: "4x4n4d0" }] },
-      { title: "4x4 Easy", params: "4x4n4d0" },
-      { title: "5x5 Normal", params: "5x5n4d1" },
-    ]),
-    newGame: vi.fn(async (): Promise<DealOutcome> => {
-      dealt += 1;
-      puzzle.currentGameId = `5x5n4d1:fresh-${dealt}`;
-      return "dealt";
-    }),
-    newGameFromId: vi.fn(async (id: string) => {
-      const error = opts.rejectId?.(id);
-      if (error) return error;
-      puzzle.currentGameId = id;
-      return null;
-    }),
-  };
-  return puzzle;
-}
-
-type FakeLoadPuzzle = ReturnType<typeof makeLoadPuzzle>;
-
-/** Drive one page load: construct the screen, fire `handlePuzzleLoaded`, then
- * fire the state-change handler the way a dealt game does, so the board is
- * recorded exactly as it is in the app. */
-async function load(
-  puzzle: FakeLoadPuzzle,
-  opts: { gameId?: string; params?: string } = {},
-): Promise<void> {
-  const screen = new PuzzleScreen() as unknown as {
-    gameId?: string;
-    params?: string;
-    handlePuzzleLoaded: (e: unknown) => Promise<void>;
-    handlePuzzleGameStateChange: Debounced<[unknown], Promise<void>>;
-  };
-  screen.gameId = opts.gameId;
-  screen.params = opts.params;
-  const event = { detail: { puzzle }, preventDefault: vi.fn() };
-  await screen.handlePuzzleLoaded(event);
-  // The handler is debounced; flushing runs it now rather than after the
-  // debounce window, as hiding the page does.
-  screen.handlePuzzleGameStateChange(event);
-  await screen.handlePuzzleGameStateChange.flush();
-}
-
-describe("which board a puzzle page opens with", () => {
-  // Scoped to this describe, not the file: the command tests above never read
-  // the settings store, and a top-level hook would make each of them pay for a
-  // fake-indexeddb round trip.
-  beforeEach(async () => {
-    await settings.loaded;
-    await settings.setLastGameId("abcd", null);
-    await settings.setParams("abcd", null);
-    // Not a first open: that fetches the rules page, which nothing serves
-    // here, and the card it opens outlives the test.
-    await settings.setIntroduced("abcd");
-  });
-
-  it("re-deals the board it last showed, when no move was ever made", async () => {
-    const first = makeLoadPuzzle();
-    await load(first);
-    const board = first.currentGameId;
-    // The difficulty the board was dealt at travels with it.
-    expect(board).toMatch(/^5x5n4d1:fresh-\d+$/);
-
-    const second = makeLoadPuzzle();
-    await load(second);
-
-    expect(second.currentGameId).toBe(board);
-    expect(second.newGameFromId).toHaveBeenCalledWith(board);
-    expect(second.newGame).not.toHaveBeenCalled();
-  });
-
-  it("records the board it will re-deal from, difficulty included", async () => {
-    // The stored value, difficulty included: reopening a board whose id has
-    // lost the tier deals it at the puzzle's default difficulty.
-    const puzzle = makeLoadPuzzle();
-    await load(puzzle);
-
-    expect(await settings.getLastGameId("abcd")).toBe(puzzle.currentGameId);
-    expect(await settings.getLastGameId("abcd")).toMatch(/^5x5n4d1:/);
-    // And no autosave for a board nobody has moved on, which is why the board
-    // is a settings key and not a `SaveType.Auto` row: the home screen badges
-    // "game in progress" off the autosaves.
-    expect(autoSaveGame).not.toHaveBeenCalled();
-  });
-
-  it("prefers an autosave, so a started game is restored rather than re-dealt", async () => {
-    const first = makeLoadPuzzle();
-    await load(first);
-
-    findMostRecentAutoSave.mockResolvedValue("autosave-1");
-    restoreAutoSavedGame.mockResolvedValue(true);
-    const second = makeLoadPuzzle();
-    await load(second);
-
-    expect(restoreAutoSavedGame).toHaveBeenCalled();
-    expect(second.newGameFromId).not.toHaveBeenCalled();
-    expect(second.newGame).not.toHaveBeenCalled();
-  });
-
-  it("prefers a game id from the URL over the remembered board", async () => {
-    const first = makeLoadPuzzle();
-    await load(first);
-
-    const second = makeLoadPuzzle();
-    await load(second, { gameId: "5x5n4:from-url" });
-    expect(second.currentGameId).toBe("5x5n4:from-url");
-  });
-
-  it("ignores the remembered board when the URL asks for a type", async () => {
-    // A remembered board may not match the requested params, same reasoning as
-    // the autosave branch above.
-    const first = makeLoadPuzzle();
-    await load(first);
-
-    const second = makeLoadPuzzle();
-    await load(second, { params: "6x6n4" });
-    expect(second.newGameFromId).not.toHaveBeenCalled();
-    expect(second.newGame).toHaveBeenCalled();
-  });
-
-  it("says so and starts on the first preset when the remembered type deals nothing", async () => {
-    const puzzle = makeLoadPuzzle();
-    await settings.setParams(puzzle.puzzleId, "9x9n4d3");
-    puzzle.newGame.mockImplementationOnce(async () => ({
-      refusal: "No Hard puzzle was found.",
-    }));
-    await load(puzzle);
-
-    expect(showAlert).toHaveBeenCalledOnce();
-    expect(showAlert.mock.calls[0]?.[0]).toMatchObject({
-      message: "No Hard puzzle was found.",
-    });
-    expect(puzzle.setParams).toHaveBeenLastCalledWith("4x4n4d0");
-    expect(puzzle.newGame).toHaveBeenCalledTimes(2);
-  });
-
-  it("starts on the first preset, with no word, when the search for the remembered type is stopped", async () => {
-    const puzzle = makeLoadPuzzle();
-    await settings.setParams(puzzle.puzzleId, "9x9n4d3");
-    puzzle.newGame.mockImplementationOnce(async () => "stopped");
-    await load(puzzle);
-
-    expect(showAlert).not.toHaveBeenCalled();
-    expect(puzzle.setParams).toHaveBeenLastCalledWith("4x4n4d0");
-    // There is nothing to go back to from the first preset's own deal.
-    expect(puzzle.newGame).toHaveBeenLastCalledWith({ canStop: false });
-    expect(puzzle.newGame).toHaveBeenCalledTimes(2);
-  });
-
-  it("drops a remembered board this build cannot deal, quietly", async () => {
-    const first = makeLoadPuzzle();
-    await load(first);
-    const stale = first.currentGameId;
-
-    const second = makeLoadPuzzle({
-      rejectId: (id) => (id === stale ? "Board size no longer supported" : null),
-    });
-    await load(second);
-
-    // It was tried — without this the rest of the assertions below all hold
-    // just as well when the lookup is not performed at all.
-    expect(second.newGameFromId).toHaveBeenCalledWith(stale);
-    // Dealt a new game rather than refusing to open the puzzle...
-    expect(second.newGame).toHaveBeenCalled();
-    // ...said nothing about it, because the player never asked for that board...
-    expect(showAlert).not.toHaveBeenCalled();
-    // ...and forgot it, so the next load does not retry the same failure.
-    expect(await settings.getLastGameId("abcd")).not.toBe(stale);
-  });
-
-  it("deals a player who never chose a type the first preset", async () => {
-    const puzzle = makeLoadPuzzle();
-    await load(puzzle);
-    expect(puzzle.setParams).toHaveBeenCalledWith("4x4n4d0");
-    // Before the deal, or the first board is dealt at the game's defaults.
-    expect(puzzle.setParams.mock.invocationCallOrder[0]).toBeLessThan(
-      puzzle.newGame.mock.invocationCallOrder[0],
-    );
-  });
-
-  it("keeps a type the player chose, from settings or from the URL", async () => {
-    await settings.setParams("abcd", "6x6n4");
-    const remembered = makeLoadPuzzle();
-    await load(remembered);
-    expect(remembered.setParams.mock.calls).toEqual([["6x6n4"]]);
-
-    await settings.setParams("abcd", null);
-    const asked = makeLoadPuzzle();
-    await load(asked, { params: "7x7n3" });
-    expect(asked.setParams.mock.calls).toEqual([["7x7n3"]]);
-  });
-
-  it("redraws its chrome once the puzzle exists, without waiting for the deal", async () => {
-    // The screen reads the puzzle through a non-reactive `@query`, so a render
-    // requested only by `puzzleLoaded` left the hint's words off the screen
-    // for as long as the first board took to deal.
-    const puzzle = makeLoadPuzzle();
-    const screen = new PuzzleScreen();
-    const requestUpdate = vi.spyOn(screen, "requestUpdate");
-    let rendersBeforeDeal = -1;
-    puzzle.newGame.mockImplementationOnce(async () => {
-      rendersBeforeDeal = requestUpdate.mock.calls.length;
-      return "dealt";
-    });
-    const loaded = (
-      screen as unknown as { handlePuzzleLoaded: (e: unknown) => Promise<void> }
-    ).handlePuzzleLoaded;
-    await loaded.call(screen, { detail: { puzzle }, preventDefault: vi.fn() });
-    expect(puzzle.newGame).toHaveBeenCalled();
-    expect(rendersBeforeDeal).toBeGreaterThan(0);
-  });
-
-  it("still alerts for a bad game id in the URL, which the player did ask for", async () => {
-    const puzzle = makeLoadPuzzle({ rejectId: () => "no such board" });
-    await load(puzzle, { gameId: "5x5n4:typo" });
-    // The reason is the message and the ID is the detail after it: an ID can
-    // be longer than the dialog is tall, and the reason is what the player
-    // can act on.
-    expect(showAlert.mock.calls[0]?.[0]).toMatchObject({
-      message: "no such board",
-      detail: "id=5x5n4:typo",
-    });
   });
 });

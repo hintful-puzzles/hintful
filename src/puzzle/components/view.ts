@@ -120,7 +120,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     this.renderedHintMoved = this.puzzle?.hintMovedMarks ?? [];
   }
 
-  protected override async updated(changedProperties: Map<string, unknown>) {
+  protected override updated(changedProperties: Map<string, unknown>) {
     if (
       changedProperties.has("renderedHintMarks") ||
       changedProperties.has("renderedHintMoved") ||
@@ -146,6 +146,12 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       this.puzzle?.setBoardArea(this.getAvailableCanvasSize());
     }
 
+    void this.updateBoard(changedProperties);
+  }
+
+  /** Make, size or repaint the canvas for what changed: each a round trip to
+   * the worker. */
+  private async updateBoard(changedProperties: Map<string, unknown>) {
     if (!this.canvas && this.puzzle && this.puzzle.currentGameId) {
       await this.createCanvas();
     } else if (this.puzzle && this.canvasReady) {
@@ -194,7 +200,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     window.addEventListener("focus", this.redrawWhenVisible);
   }
 
-  override async disconnectedCallback() {
+  override disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener("visibilitychange", this.redrawWhenVisible);
     window.removeEventListener("focus", this.redrawWhenVisible);

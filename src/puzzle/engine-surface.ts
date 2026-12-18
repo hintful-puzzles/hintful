@@ -167,6 +167,9 @@ export interface PuzzleEngineSurface extends BoardSurface {
   getPreferencesConfig(): ConfigDescription;
   getPreferences(): ConfigValues;
   setPreferences(values: ConfigValues): void;
+  /** As `setPreferences`, with every preference not in `values` put back to its
+   * default. */
+  replacePreferences(values: ConfigValues): void;
   // No binary preferences form (upstream's `midend_serialize_prefs`): the app
   // persists `ConfigValues` per puzzle through get/setPreferences. A preferences
   // import/export feature should choose its own wire format, not inherit the C's.

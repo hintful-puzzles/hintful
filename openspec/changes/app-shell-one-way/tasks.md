@@ -1,6 +1,8 @@
 ## Next
 
-Task 1.1, once `app-game-session` is archived. No open questions.
+Task 1.1. `app-game-session` is archived (2026-12-18): the screen reaches the
+puzzle through `this.puzzle`, and `GameSession` owns what is written down.
+No open questions.
 
 ## 1. One way each
 

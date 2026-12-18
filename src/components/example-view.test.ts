@@ -59,19 +59,11 @@ describe("the example view", () => {
   function openView() {
     vi.spyOn(settings, "getPuzzlePreferences").mockResolvedValue({});
     const view = document.createElement("example-view");
-    // What the puzzle screen saves and remembers a board by.
-    const heard = vi.fn();
-    for (const type of [
-      "puzzle-loaded",
-      "puzzle-game-state-change",
-      "puzzle-params-change",
-    ])
-      document.body.addEventListener(type, heard);
     document.body.append(view);
-    return { view, heard };
+    return { view };
   }
 
-  it("takes none of the player's kept boards, and tells the screen of nothing", async () => {
+  it("takes none of the player's kept boards", async () => {
     const { puzzle, calls } = fakePuzzle();
     // Never finished, so the board's view is not mounted on the fake.
     vi.spyOn(puzzle, "playOut").mockImplementation(() => {
@@ -79,11 +71,10 @@ describe("the example view", () => {
       return new Promise(() => {});
     });
     const create = vi.spyOn(Puzzle, "create").mockResolvedValue(puzzle);
-    const { view, heard } = openView();
+    const { view } = openView();
     void view.show("mines", "Mines", "9x9n10");
     await vi.waitFor(() => expect(calls).toContain("play out"));
     expect(create).toHaveBeenCalledWith("mines", { dealsAhead: false });
-    expect(heard).not.toHaveBeenCalled();
     const play = view.shadowRoot?.querySelector("wa-button");
     expect(play?.textContent?.trim()).toBe("Play");
     expect(play?.hasAttribute("autofocus")).toBe(true);

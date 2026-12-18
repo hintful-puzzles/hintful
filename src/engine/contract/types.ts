@@ -246,20 +246,6 @@ export type NotifyGameStateChange = {
    * did.
    */
   pencilMode: boolean;
-  /**
-   * This game's saveable `Ui`, as `Game.uiCodec` encodes it — left out
-   * entirely for a game that has no such hook, which is most of them.
-   *
-   * The app autosaves when something it observes changes, and before this it
-   * observed only the move index, the game id and the checkpoints. A `Ui` edit
-   * moves none of those, so for Guess a half-composed row was encoded perfectly
-   * and never written: the bytes were right and nothing asked for them. Sending
-   * the encoding rather than a "the Ui changed" flag means the value the app
-   * compares **is** the part of the save that would differ, so it cannot
-   * re-save for a change the file would not record, and a game with no
-   * persisted `Ui` costs nothing at all.
-   */
-  uiState?: string;
   /** `ReferenceAid.watches` for the `Ui`, left out for a game without a
    * reference aid. */
   referenceWatch?: string;
@@ -405,7 +391,19 @@ export interface TimerReadout {
   assisted: boolean;
 }
 
+/**
+ * The board in play as the bytes a save holds, sent whenever they may have
+ * changed, so that the page has them when it is hidden or unloaded: an
+ * unloading page gets no reply to a request. The worker sends it, not the
+ * midend.
+ */
+export interface NotifySaveChange {
+  type: "save-change";
+  save: Uint8Array<ArrayBuffer>;
+}
+
 export type ChangeNotification =
+  | NotifySaveChange
   | NotifyGameIdChange
   | NotifyGameStateChange
   | NotifyParamsChange

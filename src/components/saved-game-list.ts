@@ -102,7 +102,7 @@ export class SavedGameList extends SignalWatcher(LitElement) {
     this._itemsSignal = undefined;
   }
 
-  private async updateItemsSignal() {
+  private updateItemsSignal() {
     this._savedGamesSignal = savedGames.savedGamesLiveQuery(this.puzzleId);
     this._itemsSignal = computed(
       () =>
@@ -127,9 +127,9 @@ export class SavedGameList extends SignalWatcher(LitElement) {
     );
   }
 
-  protected override async willUpdate(changedProps: Map<string, unknown>) {
+  protected override willUpdate(changedProps: Map<string, unknown>) {
     if (changedProps.has("puzzleId") || !this._itemsSignal) {
-      await this.updateItemsSignal();
+      this.updateItemsSignal();
     }
   }
 

@@ -3,7 +3,7 @@
 // `add-quick-save-check-save` deferred for lack of an IndexedDB harness.
 
 import { Signal } from "@lit-labs/signals";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PuzzleId } from "../engine/contract/types.ts";
 import type { Puzzle } from "../puzzle/puzzle.ts";
 import { resetDb } from "../test-setup/indexeddb.ts";
@@ -213,5 +213,24 @@ describe("saved-games: quick-save slot (fake-indexeddb)", () => {
     } finally {
       watcher.unwatch(sig);
     }
+  });
+});
+
+describe("saved-games: an autosave made as the page goes", () => {
+  it("commits its transaction itself, from the bytes the page holds", async () => {
+    await resetDb();
+    // IndexedDB would commit only after the page had the request's answer, and
+    // an unloading page gets none; no test here can unload one, so this holds
+    // the call that stands in for it (seen in Chrome: without it, a move then
+    // an immediate reload came back one move short).
+    const commit = vi.spyOn(IDBTransaction.prototype, "commit");
+    const puzzle = Object.assign(fakePuzzle("abcd", "board"), {
+      latestSave: new TextEncoder().encode("held"),
+      saveGame: () => Promise.reject(new Error("asked the worker")),
+    });
+    await savedGames.autoSaveGame(puzzle, "autosave-1");
+    expect(commit).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+    await resetDb();
   });
 });
