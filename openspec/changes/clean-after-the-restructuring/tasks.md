@@ -1,6 +1,7 @@
 ## Next
 
-Take stage 6 on, from `lint-rules-out-of-tests` (design.md § "The order").
+Take `test-support-diet`, the last of stage 6 (design.md § "The order"). Check
+CI on `main` first: it is the first run of the gate without a scan pass.
 This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
@@ -35,7 +36,7 @@ This change is done when every task below is checked; the session that checks 7.
 
 ## 6. The tests
 
-- [ ] 6.1 `lint-rules-out-of-tests` archived
+- [x] 6.1 `lint-rules-out-of-tests` archived
 - [ ] 6.2 `test-support-diet` archived
 
 ## 7. The debrief
