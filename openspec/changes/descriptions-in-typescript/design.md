@@ -76,11 +76,14 @@ look: say`${outline(c)`the ${shown(c)`outlined`}`} already touches ${outline(fou
   largest description) and shown to the owner before the bulk conversion,
   since the owner asked for this change by name.
 
-**A built-in is declared once.** Each entry of `one-formula-semantics`'
-table gains its builder, typed from the entry's sort signature. The table
-keeps `sig` as a check on the tree itself. The builders' types guard what
-an author writes, but a tree read as data, or made with a cast, reaches
-only `sig`.
+**A built-in is declared once.** The table (`describe/builtins.ts`) holds
+each entry's arity and `compile`, which checks its own sorts; it states no
+sort signature (re-derived 2026-12-18, against what this design first
+said). So the builders are typed by hand in `src/language/`, which imports
+nothing, and the compiler's table is keyed to satisfy their names: a builder
+with no entry, or an entry with no builder, does not typecheck. The sort
+checks in `compile` stay the runtime check, since a tree read as data, or
+made with a cast, passes no builder.
 
 **Definitions keep their names.** `define({ open: …, need: … })` takes each
 name from its key, and a use of it is a call node, as today. A plain helper

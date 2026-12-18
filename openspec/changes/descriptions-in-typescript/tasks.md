@@ -11,6 +11,9 @@ on Mines and Loopy. What the later tasks act on:
   `moduleJson`, never `JSON.stringify`.
 - `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not.
 - A compiler error quotes no formula: 4.2 gives it a position, 4.3 the text.
+- The tree's types start from `src/generated/describe/description.schema.ts`,
+  owned by hand from 2.2. The schema also refuses what no type says (`if`,
+  `dependentRequired`, `pattern`, bounds): 3.3 moves those to the compiler.
 
 ## 1. Trees into the compiler
 
@@ -23,7 +26,7 @@ on Mines and Loopy. What the later tasks act on:
 ## 2. The language module
 
 - [ ] 2.1 `src/language/` as a leaf, and its `module-layering.ts` rules
-      (both are in for `narration.ts`; the formulas' types move in).
+      (both are in for the narration; the formulas' types move in).
 - [ ] 2.2 The tree's types, and the builders from the built-in table
       (`builtins.ts`, design.md § "A built-in is declared once"). Then
       `game()`, `define()`, `say`, and the kinds as library functions.
