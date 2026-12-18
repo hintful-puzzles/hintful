@@ -3,17 +3,17 @@
 Continue task 2.2 (its list is what is left). The owner's question is at task
 2.4: the surface, shown on Mines and Loopy. What the later tasks act on:
 
-- The first description that imports the builders retires their entries in
-  `unused-exports.mjs`'s `KEPT_FOR_TESTS`.
-
+- The first description to import a builder retires its `KEPT_FOR_TESTS` entry.
 - `load.ts` parses in two walks, formulas first and clauses last, since
   `withBreaks` and `withPhrases` still rewrite a clause as text.
 - It walks the schema to its `parsed` strings, entering only the branches
   that admit the data. It goes with the schema in 3.3.
-- A compiled module's data that may hold a clause is written by
-  `moduleJson`, never `JSON.stringify`.
+- Module data that may hold a clause is written by `moduleJson`.
 - `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not.
 - A compiler error quotes no formula: 4.2 gives it a position, 4.3 the text.
+- The converter: `min`, `max`, `sum` and `prod` with no `of` are written
+  with a lambda that gives its member back (`.min((a) => a)`). A filling is
+  `g.of(x)`, and `v` and `at` take their sort as a type argument.
 - The tree's types are `language/description.ts`, kept beside the schema by
   hand until 3.3. The schema also refuses what no type says (`if`,
   `dependentRequired`, `pattern`, bounds): 3.3 moves those to the compiler.
