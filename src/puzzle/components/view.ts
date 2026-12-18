@@ -215,11 +215,34 @@ export class PuzzleView extends SignalWatcher(LitElement) {
    * phone (and see `computeAvailableCanvasSize` for the sizing loop).
    */
 
+  /** What the board is called, to a player who cannot see it. */
+  private get boardName(): string | null {
+    return this.puzzle ? `${this.puzzle.displayName} board` : null;
+  }
+
+  private newBoardCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", this.boardName ?? "Puzzle board");
+    canvas.setAttribute("aria-describedby", "boardStatus");
+    return canvas;
+  }
+
   protected override render() {
+    // The wrapper is named only where it takes focus.
+    const focusable = this.contentTabIndex !== nothing;
     return html`
-      <div part="content" tabindex=${this.contentTabIndex}>
+      <div
+        part="content"
+        tabindex=${this.contentTabIndex}
+        role=${focusable ? "group" : nothing}
+        aria-label=${(focusable && this.boardName) || nothing}
+      >
         ${this.renderPuzzle()}
         ${this.renderLoadingIndicator()}
+        <!-- The status line is drawn outside this shadow root, where the
+             canvas cannot point at it, so the canvas is described by a copy. -->
+        <span id="boardStatus" hidden>${this.puzzle?.statusbarText}</span>
       </div>
     `;
   }
@@ -529,7 +552,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
     this.inCreateCanvas = true;
     this.canvasReady = false;
-    this.canvas = document.createElement("canvas");
+    this.canvas = this.newBoardCanvas();
     // Safari wants the canvas in the dom before transferring it offscreen.
     // (Else offscreen drawing doesn't always get mirrored onscreen.)
     this.canvasPlaceholder.parentElement.insertBefore(
@@ -596,6 +619,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       return null;
     }
     const overlay = existing ?? document.createElement("canvas");
+    overlay.setAttribute("aria-hidden", "true");
     overlay.className = className;
     const image = new ImageData(pixels, width);
     overlay.width = image.width;

@@ -542,3 +542,26 @@ describe("pointer coordinates", () => {
     ]);
   });
 });
+
+describe("the board, to a screen reader", () => {
+  it("names the focused wrapper for the game and carries the status line", async () => {
+    const view = makeView();
+    (view as unknown as { puzzle: object }).puzzle = {
+      displayName: "Net",
+      statusbarText: "Active: 8/25",
+      hintRepaintIn: () => null,
+      setBoardArea: () => {},
+      tracksHover: async () => false,
+    };
+    document.body.append(view);
+    await view.updateComplete;
+    const wrapper = view.shadowRoot?.querySelector('[part="content"]');
+    expect(wrapper?.getAttribute("role")).toBe("group");
+    expect(wrapper?.getAttribute("aria-label")).toBe("Net board");
+    // What the canvas is described by (`createCanvas`).
+    expect(view.shadowRoot?.getElementById("boardStatus")?.textContent).toBe(
+      "Active: 8/25",
+    );
+    view.remove();
+  });
+});
