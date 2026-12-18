@@ -43,13 +43,27 @@ a tree read as data, or made with a cast, reaches only `sig`, so it stays a
 runtime check after `descriptions-in-typescript`. That also keeps open
 `vision-authoring-platform`, where a game arrives as data.
 
+**Two readings, not three** (2026-12-18). The plan was a third: the
+evaluator `evaluate.ts`, an interpreter. Measured: of the descriptions with
+techniques, more than half use a form it does not read (`through`, fills,
+`with place`, the tilings), and nothing but the dead-end checker's size
+terms still ran it, so completing it would have been writing a second
+compiler to hold the first to. The checker already reads nearly every form,
+and on a board whose unknowns are constants its terms fold to constants: a
+throwaway probe on 2026-12-18, every unknown of a symbolically dealt board
+replaced by a random constant, evaluated 679 of 681 techniques to 14,817
+plain booleans and no z3 term in three seconds (the two others failed on
+the nonsense the random board held). So the second reading is the checker,
+run on a concrete board. That also compares the two readings that matter,
+the one a technique is proved under and the one the game runs, directly.
+`evaluate.ts`, `space.ts` and the pilot interpreter's loader are deleted.
+
 **The table's shape.**
 
 ```ts
 interface Builtin {
   readonly sig: (args: readonly Sort[]) => Sort;  // throws CompileError
   readonly code: (args: readonly Compiled[], env: Env) => string;
-  readonly evaluate: (args: readonly Value[], board: Board) => Value;
   readonly z3?: (args: readonly Z3Term[], ctx: Z3Context) => Z3Term;
 }
 ```
@@ -65,22 +79,20 @@ The 57 names in `call()` and the operators move into the table.
 
 **The differential check.**
 
-- It runs over the dealt-board cache (`engine/testing/dealt.ts`) for every
-  description. It takes partial positions from the hint walk's
-  intermediate marks.
-- On each position, every technique's compiled firing is compared with
-  the evaluator's result on the same marks: the same firings, the same
-  conclusions.
-- Every rule's `violations` is compared with the evaluator's truth value.
+- For every description, on dealt boards (`engine/testing/dealt.ts`) with
+  the partial marks of the hint walk, each compiled technique's facts are
+  compared with the facts of the checker's bindings on a board holding the
+  same clues, answer and marks as constants; and each rule's `violations`
+  with the checker's truth.
+- The work new to it is turning a compiled board's clues, partitions and
+  marks into the checker's `Board`. A value the checker's term does not fold
+  to a constant fails the check by name, and is not skipped.
+- It is a research guard, run by CI and by `npm run test:research-guards`:
+  it needs the checker, which the gate's vitest does not include. Whether it
+  fits the commit hook too is decided on its measured time.
 
-The z3 leg runs only in the research guard config. It holds one small
-board per built-in: the z3 term's value under the board's model must equal
-the evaluator's. That keeps the gate free of z3 and still ties the three
-readings together, through the evaluator.
-
-**Cost.** The compiled code is fast, and the interpreter is slow, so the
-check caps positions per description, sized so the whole check stays
-inside the commit hook's test budget. The cap is reported with the count
+**Cost.** The compiled code is fast, and the checker is slow, so the
+check caps positions per description, sized to its test budget. The cap is reported with the count
 of positions looked at (AGENTS.md "Count what a check looked at").
 
 **The spec.** `description-formulas` states the forms and their meanings:

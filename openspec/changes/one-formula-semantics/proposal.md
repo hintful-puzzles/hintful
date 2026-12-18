@@ -38,16 +38,14 @@ Measured 2026-12-15:
 ## What Changes
 
 - **One table of built-ins.** Each library function and operator is one
-  entry. The entry gives the function's signature in sorts, and its three
-  readings: the generated code, the evaluator, and the z3 term. All three
-  are written beside each other, and a reader looks it up by name.
-  `call()`'s switch, `evaluate.ts`'s switch and `describe-check.ts`'s
-  switch become lookups. A built-in missing a reading is a type error, so
-  a new one cannot be added to only one of them.
+  entry. The entry gives the function's signature in sorts, and its two
+  readings: the generated code and the checker's z3 term, written beside each
+  other. `call()`'s switch and `describe-check.ts`'s switch become lookups. A
+  built-in missing a reading is a type error, so a new one cannot be added to
+  only one of them.
 - **A differential check.** For every technique and rule of every
-  description, on small boards with partial marks, the compiled function
-  and the evaluator must give the same result. A z3 reading of the same
-  board's statement must agree with both.
+  description, on dealt boards with partial marks, the compiled function and
+  the checker, run on the same board as constants, must give the same result.
 - **The language spec is promoted.** A new capability,
   `description-formulas`, states the formula language's forms (the tree,
   `Expr`) and their meaning, and the notation's syntax: the expression
@@ -56,9 +54,8 @@ Measured 2026-12-15:
   this change, writes formulas with builders and keeps the notation only as
   what its printer writes. `docs/descriptions.md` § "The formula syntax" and
   the code then cite the spec, not the archive.
-- **`evaluate.ts` moves from `research/` to `src/describe/`.** It is no
-  longer research: it is one of the language's three readings, and the
-  differential check needs it.
+- **The interpreter is deleted.** `evaluate.ts`, `space.ts` and
+  `research/describe/description.ts`: design.md § "Decisions" says why.
 
 ## Capabilities
 
@@ -74,7 +71,8 @@ Measured 2026-12-15:
 ## Impact
 
 - `src/describe/compile-expr.ts`, `compile-sorts.ts` and `expr.ts`.
-- `research/describe/evaluate.ts`, which moves to `src/describe/`.
+- `src/describe/evaluate.ts`, `space.ts` and
+  `research/describe/description.ts`, which are deleted.
 - `research/technique-check/describe-check.ts`.
 - `docs/descriptions.md` § "The formula syntax".
 

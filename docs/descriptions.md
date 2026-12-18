@@ -18,8 +18,8 @@ diff"). The parser and the compilers are
 planning game's rules are the engine's
 [`engine/solve/position-runtime.ts`](../src/engine/solve/position-runtime.ts), the
 engine's because the engine and games import nothing above them. The
-development tools that also read a description's rules, the interpreter and
-the soundness checkers, are under [`research/`](../research/): the gate
+development tools that also read a description's rules, the soundness
+checkers, are under [`research/`](../research/): the gate
 compiles them, and CI runs their quick guards, each file named
 `*.guard.test.ts` (`npm run test:research-guards`), so a change to
 `src/describe/` that breaks a tool fails there. A long run prints a line of
@@ -301,9 +301,7 @@ numbers under 32, and one outside that is shared with nothing.
 [`compile-geometry.ts`](../src/describe/compile-geometry.ts) knows, over the space in
 [`describe-runtime/space.ts`](../src/engine/solve/describe-runtime/space.ts), whose `GridSpace`
 says what each set holds and in which order. The compiler refuses a name or
-function it does not have, naming it; the interpreter reads more
-([`research/describe/README.md`](../research/describe/README.md)). What a
-description author acts on:
+function it does not have, naming it. What a description author acts on:
 
 - **A partition is named in `regions`**, and named as a function gives the
   part holding a cell (`cage(c)`). The one partition listed among the

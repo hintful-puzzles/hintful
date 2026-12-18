@@ -20,10 +20,8 @@ import {
   type PlanningJson,
   planningWith,
 } from "../../src/describe/description.ts";
-import { type Ctx, evaluate } from "../../src/describe/evaluate.ts";
 import { type Expr, parse } from "../../src/describe/expr.ts";
 import { CHECKED_POSITIONS } from "../../src/describe/soundness.ts";
-import type { Value } from "../../src/describe/space.ts";
 import {
   describedSpace,
   type GridSpace,
@@ -97,17 +95,29 @@ export const worldName = (w: World): string =>
     ...w.variations,
   ].join(", ");
 
-function term(src: string, sizes: Record<string, number>): Value {
-  const env = new Map<string, Value>(Object.entries(sizes));
-  const bare: Ctx = {
-    space: { names: new Map(env), fns: new Map(), cells: [] },
-    defs: new Map(),
-    clues: new Map(),
-    clueOf: new Map(),
-    board: { value: () => null, cand: () => [] },
-    strict: false,
+/** A size expression of a description, at these sizes: a number, or the
+ * numbers of a set or a range. */
+function term(src: string, sizes: Record<string, number>): number | number[] {
+  const read = (e: Expr): number | number[] => {
+    if (e.k === "num") return e.v;
+    if (e.k === "name" && e.name in sizes) return sizes[e.name];
+    if (e.k === "neg") return -one(e.of);
+    if (e.k === "set") return e.elems.map(one);
+    if (e.k === "bin" && e.op === "+") return one(e.a) + one(e.b);
+    if (e.k === "bin" && e.op === "-") return one(e.a) - one(e.b);
+    if (e.k === "bin" && e.op === "*") return one(e.a) * one(e.b);
+    if (e.k === "call" && e.fn === "range") {
+      const [lo, hi] = e.args.map(one);
+      return Array.from({ length: Math.max(0, hi - lo + 1) }, (_, i) => lo + i);
+    }
+    throw new Error(`${src}: not a size expression`);
   };
-  return evaluate(parse(src), env, bare);
+  const one = (e: Expr): number => {
+    const v = read(e);
+    if (typeof v !== "number") throw new TypeError(`${src}: expected a number`);
+    return v;
+  };
+  return read(parse(src));
 }
 
 function num(src: string, sizes: Record<string, number>): number {

@@ -40,7 +40,6 @@ import {
   withVariations,
 } from "../../src/describe/description.ts";
 import { type Binder, commonTerms, type Expr, parse } from "../../src/describe/expr.ts";
-import { blocks } from "../../src/describe/space.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
 import {
   compass,
@@ -238,6 +237,21 @@ function remainder(a: Nx, b: Nx): Nx {
 const sumOf = (xs: Nx[]): Nx => xs.reduce<Nx>((s, x) => arith("+", s, x), 0);
 
 // --- a small board ------------------------------------------------------------
+
+/** `blocks(rw, rh)`: an `n × n` board, `n = rw·rh`, cut into `rw × rh`
+ * rectangles, as cell indices in reading order. */
+function blocks(rw: number, rh: number): number[][] {
+  const n = rw * rh;
+  const out: number[][] = [];
+  for (let by = 0; by < rw; by++)
+    for (let bx = 0; bx < rh; bx++) {
+      const part: number[] = [];
+      for (let y = by * rh; y < (by + 1) * rh; y++)
+        for (let x = bx * rw; x < (bx + 1) * rw; x++) part.push(y * n + x);
+      out.push(part);
+    }
+  return out;
+}
 
 /** A clue the board may be dealt: where it sits, whether it is there, and
  * its value. */

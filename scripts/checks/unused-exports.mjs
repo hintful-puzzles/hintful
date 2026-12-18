@@ -108,25 +108,7 @@ import { listedFiles } from "./listed-files.mjs";
  */
 const KEPT_UNUSED = {
   "src/describe/builtins.ts::REFUSED_BY_Z3":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/evaluate.ts::UNDECIDED":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/evaluate.ts::Unknown":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/evaluate.ts::bindings":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/evaluate.ts::evaluate":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/evaluate.ts::isElem":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/evaluate.ts::satisfiable":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/space.ts::SpaceSpec":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/space.ts::blocks":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
-  "src/describe/space.ts::buildSpace":
-    "the research checkers import it, and the differential check of one-formula-semantics task 2.1 will",
+    "the refusal list beside the z3 column, which describe-check.ts reads from one-formula-semantics task 1.4",
   // vitest calls a global setup file's `setup` by name.
   "scripts/checks/dealt-store.ts::setup":
     "vitest.config.ts names the file as a globalSetup, and vitest calls its setup",
@@ -167,7 +149,7 @@ const KEPT_UNUSED = {
   "src/describe/soundness.ts::deadEndFingerprint":
     "read by research/technique-check/dead-end-check.test.ts, which records a dead-end claim's verdict against it",
   "src/describe/description.ts::withVariations":
-    "read by the interpreter and the soundness checker under research/",
+    "read by the soundness checkers under research/",
   "src/engine/solve/describe-runtime.ts::SightAt":
     "read by research/technique-check/describe-check.ts, whose step-wise sightline keeps one a way",
   "src/engine/solve/describe-runtime.ts::sightEntry":

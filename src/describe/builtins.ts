@@ -1,12 +1,13 @@
 /**
- * The formula language's built-in functions, each defined once with its
- * three readings beside each other: the TypeScript the compiler generates,
- * the evaluator's value on a board, and the z3 term the soundness checker
- * builds. A reader looks a built-in up by name; a reading missing from an
- * entry is a type error, so a new built-in cannot be added to only one.
+ * The formula language's built-in functions, each defined once with its two
+ * readings beside each other: the TypeScript the compiler generates, which
+ * the game runs, and the z3 term the soundness checker builds, which a
+ * technique is proved sound under. A reader looks a built-in up by name.
+ * On a board of constants the checker's term is a constant too, which is
+ * what the two readings are held to each other by.
  *
- * An entry reads `Expr` arguments already compiled (`code`), evaluated
- * (`evaluate`) or translated (`z3`), never a formula's text.
+ * An entry reads `Expr` arguments already compiled (`code`) or translated
+ * (`z3`), never a formula's text.
  *
  * `z3` is absent only where the checker refuses the built-in; `REFUSED_BY_Z3`
  * lists those, and `describe-check.ts` reads it. `research/` implements
@@ -26,8 +27,6 @@ import {
   show,
   type Val,
 } from "./compile-sorts.ts";
-import type { Ctx } from "./evaluate.ts";
-import { asNum, type Value } from "./space.ts";
 
 /** The types a z3 reading works in, which the checker fills in. */
 export interface Z3Types {
@@ -78,8 +77,6 @@ export interface Builtin {
   readonly sig: (args: readonly Sort[], fn: string) => Sort;
   /** The TypeScript for the call, its arguments compiled. */
   readonly code: (args: readonly Val[], env: Env) => string;
-  /** The call's value on a board. */
-  readonly evaluate: (args: readonly Value[], ctx: Ctx) => Value;
   /** The call as z3 reads it. */
   readonly z3?: <Z extends Z3Types>(
     args: readonly Z["value"][],
@@ -104,15 +101,6 @@ function ints(a: number, b: number): number[] {
 function wantElem(s: Sort, e: ElemSort, fn: string): void {
   if (!(s.k === "elem" && s.e === e) && s.k !== "none")
     throw new CompileError(`${fn}: expected a ${e}, got ${show(s)}`);
-}
-
-/** The evaluator's reading of a lookup the space defines, by its name. */
-function ofSpace(fn: string): Builtin["evaluate"] {
-  return (args, ctx) => {
-    const read = ctx.space.fns.get(fn);
-    if (read === undefined) throw new ReferenceError(`unknown function "${fn}"`);
-    return read([...args]);
-  };
 }
 
 /** What a lookup reads of none: the number -1, the element none, no members of
@@ -145,7 +133,6 @@ function lookup(
       return shape === "one" ? elem(to) : setOf(elem(to));
     },
     code: ([x]) => `sp.${table}[${x.code}]`,
-    evaluate: ofSpace(fn),
     z3: (args, h) =>
       h.each(args[0], fn, (c) => {
         if (c < 0) {
@@ -173,7 +160,6 @@ function coordinate(
       return NUM;
     },
     code: ([c]) => code(c.code),
-    evaluate: ofSpace(fn),
     z3: (args, h) =>
       h.each(args[0], fn, (c) => h.numValue(h.lit(c < 0 ? -1 : at(c, h.space.w)))),
   };
@@ -188,7 +174,6 @@ const abs: Builtin = {
     return NUM;
   },
   code: ([x]) => `Math.abs(${x.code})`,
-  evaluate: ([x]) => Math.abs(asNum(x, "abs")),
   z3: (args, h) => {
     const a = h.num(args[0], "abs");
     const known = h.constant(a);
@@ -209,10 +194,6 @@ const bits: Builtin = {
     return setOf(NUM);
   },
   code: ([x]) => `Math.max(0, ${x.code})`,
-  evaluate: ([x]) => {
-    const n = asNum(x, "bits");
-    return ints(0, 31).filter((b) => n >= 0 && ((n >> b) & 1) === 1);
-  },
   // Each of the board's values is a member where that bit of the number is
   // one, and none is where the number is below 0. An unknown number is read
   // by cases up to the board's word, every number whose bits reach no further
@@ -247,7 +228,6 @@ const range: Builtin = {
     env.used.add("rangeMask");
     return `rangeMask(${lo.code}, ${hi.code})`;
   },
-  evaluate: ([lo, hi]) => ints(asNum(lo, "range"), asNum(hi, "range")),
   // Each member under its being between the ends, which may be unknown.
   z3: (args, h) => {
     const a = h.num(args[0], "range");
