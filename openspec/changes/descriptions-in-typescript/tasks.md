@@ -1,8 +1,8 @@
 ## Next
 
-Waits for `one-formula-semantics`: its table of built-ins gains the builders
-(design.md § "A built-in is declared once"). Then task 1.1. Re-measure the
-proposal's figures first; they are dated 2026-12-15. Open question for the
+Start at task 1.1: the table of built-ins (`src/describe/builtins.ts`) is in,
+and gains the builders (design.md § "A built-in is declared once"). Re-measure
+the proposal's figures first; they are dated 2026-12-15. Open question for the
 owner, at task 2.4: the surface, shown on Mines and Loopy.
 
 ## 1. Trees into the compiler

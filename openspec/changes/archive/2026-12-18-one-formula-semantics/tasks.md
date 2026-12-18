@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.5, then the spec. The differential check is
+Done and archived. The differential check is
 `research/technique-check/readings.guard.test.ts` (design.md, "What the check
 found"). Open question: none.
 
@@ -24,6 +24,6 @@ found"). Open question: none.
 
 ## 3. The spec
 
-- [ ] 3.1 Write `description-formulas` in full from `language.md` § "Expressions"
+- [x] 3.1 Write `description-formulas` in full from `language.md` § "Expressions"
       and `expr.ts`. Re-point `docs/descriptions.md` and the code comments.
-- [ ] 3.2 Archive.
+- [x] 3.2 Archive.

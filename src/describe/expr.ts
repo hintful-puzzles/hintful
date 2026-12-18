@@ -1,10 +1,9 @@
 /**
- * The formula syntax of a description (README.md § "The formula syntax"),
- * parsed to a tree the evaluator walks.
+ * The formula notation of a description, parsed to the tree the compiler and
+ * the soundness checker read (`openspec/specs/description-formulas`).
  *
- * It is `language.md`'s expression layer with one change: an aggregate is a
- * call, `count(c in L where P)`, so that how far its body reaches needs no
- * precedence rule.
+ * An aggregate is written as a call, `count(c in L where P)`, so that how far
+ * its body reaches needs no precedence rule.
  */
 
 export type Expr =

@@ -263,10 +263,10 @@ description cannot: the rules for writing one, and why.
 
 ## The formula syntax
 
-The expression layer of the investigation's `language.md` § "Expressions",
-with an aggregate written as a call so that its reach needs no precedence
-rule. The parser is [`describe/expr.ts`](../src/describe/expr.ts). Lowest
-precedence first:
+What each form and library function means is
+[`openspec/specs/description-formulas`](../openspec/specs/description-formulas/spec.md);
+this section is what a writer keeps at hand. The parser is
+[`describe/expr.ts`](../src/describe/expr.ts). Lowest precedence first:
 
 | Form | Meaning |
 | --- | --- |
@@ -528,10 +528,7 @@ function it does not have, naming it. What a description author acts on:
   (Filling's `mustGrow`). Bind `S` once by `=`: one search of `c`'s group
   answers every `t`.
 - **`matched(A, B)` says the cells of `A` and of `B` pair off one to one,
-  each pair side by side** (Tents' tents and trees), a rule only. A mark
-  naming the partner is read in its `means` by `paired(a, b)`, true where
-  the rules' pairing joins `a` and `b`, so the checker holds a named square
-  to the pairing the answer has, not to any it could have.
+  each pair side by side** (Tents' tents and trees), a rule only.
 - **An answer on the edges** (`value.sort: edge`, Separate's walls) places
   its values on the edges between squares: `value(e)`, `known(e)` and
   `place(e, d)` read an edge, and `CellMarks` holds a mark an edge

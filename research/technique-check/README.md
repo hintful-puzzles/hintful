@@ -1,9 +1,8 @@
 # The technique checker
 
 A development tool, never part of the app: it checks that a deduction
-technique, stated in the language of
-`openspec/changes/archive/2026-10-29-investigate-a-language-for-puzzle-games/language.md`,
-is sound against a game's rules on small boards, and computes the cut between
+technique, stated in the formula language of
+`openspec/specs/description-formulas`, is sound against a game's rules on small boards, and computes the cut between
 two games by checking each game's techniques against the other's rules.
 `openspec/changes/archive/2026-10-31-compute-the-cut-by-technique-transfer/`
 says what it was built to test and what it found.

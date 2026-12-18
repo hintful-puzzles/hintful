@@ -1,6 +1,6 @@
 ## Next
 
-Take stage 4 on, from `one-formula-semantics` (design.md § "The order").
+Take stage 4 on, from `descriptions-in-typescript` (design.md § "The order").
 This change is done when every task below is checked; the session that checks 7.1 halts and debriefs the owner.
 
 ## 1. Bugs
@@ -24,7 +24,7 @@ This change is done when every task below is checked; the session that checks 7.
 
 ## 4. The descriptions
 
-- [ ] 4.1 `one-formula-semantics` archived
+- [x] 4.1 `one-formula-semantics` archived
 - [ ] 4.2 `descriptions-in-typescript` archived
 
 ## 5. The app shell

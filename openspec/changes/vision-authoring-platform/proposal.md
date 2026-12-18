@@ -60,9 +60,9 @@ Only work that is also useful to the collection today (design.md
 - `descriptions-in-typescript`: the tree is plain data with a language
   version; the compiler and the printer run in a browser; the generated code
   escapes text from the tree.
-- `one-formula-semantics`: the evaluator moves into `src/`, and each
-  built-in's sort signature stays a check on the tree itself, not only on
-  the builders' types.
+- `one-formula-semantics` (done): each built-in's sort checks stay on the
+  tree itself, not only on the builders' types. It deleted the interpreter,
+  so a formula runs by being compiled.
 
 ## Capabilities
 
