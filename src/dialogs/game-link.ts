@@ -8,9 +8,7 @@ const knownPuzzles = new Set<string>(puzzleIds);
  * text is not a link at all and should be read as an ID itself.
  */
 export type GameLinkReading =
-  | { gameId: string; puzzleId: string | null }
-  | { error: string }
-  | null;
+  { gameId: string; puzzleId: string | null } | { error: string } | null;
 
 /**
  * Read the game out of a link a player pasted. The host and port are ignored,

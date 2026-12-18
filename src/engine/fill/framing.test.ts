@@ -527,8 +527,9 @@ describe("a step that decides a rectangle whole rings it, not its edges", () => 
       id: `${game.encodeParams(p, true)}:${desc}`,
       showHint: true,
     });
-    const asked = (r.hint?.highlights as { targets: { x: number; y: number }[] })
-      .targets;
+    const asked =
+      (r.hint?.highlights as { targets: { x: number; y: number }[] } | undefined)
+        ?.targets ?? [];
     expect(asked.length).toBeGreaterThan(1);
     const rings = r.recording.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
     expect(rings).toHaveLength(1);

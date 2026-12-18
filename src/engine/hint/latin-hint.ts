@@ -53,9 +53,7 @@ export type SingleReason =
  *   reading (`candidate-plan.ts`'s `reading`);
  * - `hidden`: the value has one home left in `region`. */
 export type SingleWhy<R> =
-  | { kind: "naked" }
-  | { kind: "regionsFull" }
-  | { kind: "hidden"; region: R };
+  { kind: "naked" } | { kind: "regionsFull" } | { kind: "hidden"; region: R };
 
 /** The {@link SingleReason} a row/column single of `n` narrates as. */
 export function singleReasonOf(n: number, why: SingleWhy<RowColRegion>): SingleReason {

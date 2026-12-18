@@ -27,13 +27,7 @@ export type SizeRange = NonNullable<Game["sizes"]>[string];
 
 /** The fields only a planning game's description states. */
 type PlanningOnly =
-  | "position"
-  | "moves"
-  | "finish"
-  | "lose"
-  | "deadEnds"
-  | "views"
-  | "hint";
+  "position" | "moves" | "finish" | "lose" | "deadEnds" | "views" | "hint";
 
 /** A description with its formal rules, and the help page of a cataloged
  * game: its techniques as `load.ts` leaves them, each kind of rule expanded
@@ -337,8 +331,7 @@ type Placing = Pick<
  * tier of the game's, as `load.ts` leaves them: a kind of rule's placement is
  * expanded to the technique it states. */
 export type TechniqueJson =
-  | ({ id: string } & Placing & StatedTechnique)
-  | ({ use: string } & Placing);
+  ({ id: string } & Placing & StatedTechnique) | ({ use: string } & Placing);
 
 type SchemaSays = NonNullable<Schema.Statement["says"]>;
 
@@ -365,14 +358,7 @@ export type StatedSays = Omit<SchemaSays, "terms" | "arms"> & {
 
 /** The clauses a step's words are said in, each a relation of its own. */
 type ClauseName =
-  | "look"
-  | "follows"
-  | "move"
-  | "effect"
-  | "aim"
-  | "answers"
-  | "again"
-  | "later";
+  "look" | "follows" | "move" | "effect" | "aim" | "answers" | "again" | "later";
 
 /** A step's words as a description states them: clauses with slots, which
  * `engine/hint/stated.ts` renders (docs/hints.md § "Writing the narration"). */
@@ -548,10 +534,7 @@ export function planningWith(
 
 /** Whatever a `*.description.yaml` holds, once it has loaded. */
 export type DescriptionFile =
-  | LibraryJson
-  | DescriptionJson
-  | PlanningJson
-  | HelpOnlyJson;
+  LibraryJson | DescriptionJson | PlanningJson | HelpOnlyJson;
 
 export function isLibrary(file: DescriptionFile): file is LibraryJson {
   return "library" in file;

@@ -48,8 +48,7 @@ const stderr = (globalThis as { process?: { stderr?: { write(s: string): void } 
  * is how the scan writes more than a few: a formatter leaves a string on one
  * line, where the same moves as a literal run to hundreds. */
 export type HintPin<Move> =
-  | string
-  | { readonly id: string; readonly moves: readonly Move[] | string };
+  string | { readonly id: string; readonly moves: readonly Move[] | string };
 
 /** A pin as the source text the scan reports. */
 function pinSource<M>(pin: HintPin<M>): string {

@@ -112,20 +112,21 @@ describe("help page coverage", () => {
     expect(Object.keys(skeletons).length).toBeGreaterThan(1);
   });
 
-  it.each(
-    Object.entries(skeletons),
-  )("the %s skeleton's page renders, as the copy's will", (path, text) => {
-    const file = loadDescriptionFile(text, path);
-    if (!("help" in file) || file.help === undefined)
-      throw new Error(`${path}: no help`);
-    const facts = {
-      name: "Skeleton",
-      rulesets: false,
-      parameters: PARAMETERS_PLACEHOLDER,
-      touch: TOUCH_PLACEHOLDER,
-    };
-    expect(renderHelpPage(file.help, facts, path)).toContain("## Hints");
-  });
+  it.each(Object.entries(skeletons))(
+    "the %s skeleton's page renders, as the copy's will",
+    (path, text) => {
+      const file = loadDescriptionFile(text, path);
+      if (!("help" in file) || file.help === undefined)
+        throw new Error(`${path}: no help`);
+      const facts = {
+        name: "Skeleton",
+        rulesets: false,
+        parameters: PARAMETERS_PLACEHOLDER,
+        touch: TOUCH_PLACEHOLDER,
+      };
+      expect(renderHelpPage(file.help, facts, path)).toContain("## Hints");
+    },
+  );
 });
 
 describe("every game's page has the one skeleton", () => {
@@ -193,16 +194,17 @@ describe("every game's page has the one skeleton", () => {
   // the engine's one sentence (`vite-plugins/hint-marks.ts`), and no other
   // page does.
   let wingPages = 0;
-  it.each(
-    puzzleIds,
-  )("%s: carries the wing placeholder iff its hint can be one", (id) => {
-    const page = helpPage(id);
-    const owed = getTsGame(id)?.hint.rungs.includes("wing") ?? false;
-    const count = (text: string) => text.match(WING_PLACEHOLDER)?.length ?? 0;
-    expect(count(gameHelp(id).hints ?? ""), descriptionPath(id)).toBe(owed ? 1 : 0);
-    expect(count(page)).toBe(owed ? 1 : 0);
-    if (owed) wingPages++;
-  });
+  it.each(puzzleIds)(
+    "%s: carries the wing placeholder iff its hint can be one",
+    (id) => {
+      const page = helpPage(id);
+      const owed = getTsGame(id)?.hint.rungs.includes("wing") ?? false;
+      const count = (text: string) => text.match(WING_PLACEHOLDER)?.length ?? 0;
+      expect(count(gameHelp(id).hints ?? ""), descriptionPath(id)).toBe(owed ? 1 : 0);
+      expect(count(page)).toBe(owed ? 1 : 0);
+      if (owed) wingPages++;
+    },
+  );
 
   itOverWholeSweep("is not vacuous — some page owes the wing", () => {
     expect(wingPages).toBeGreaterThanOrEqual(2);
@@ -213,20 +215,23 @@ describe("every game's page has the one skeleton", () => {
   // second copy of `PAIR_NAMES`, and one that says a member's color names a
   // piece by what a theme changes (`name-states-by-rule-not-color`).
   let pairPages = 0;
-  it.each(
-    puzzleIds,
-  )("%s: a page naming the pair types neither name nor color", (id) => {
-    const page = helpPage(id);
-    expect(() => expandPair(page), `${descriptionPath(id)}`).not.toThrow();
-    if (expandPair(page) === page) return;
-    pairPages++;
-    const words = [
-      ...PAIR_NAMES,
-      ...TWO.flatMap((c) => [wordOf(c).light, wordOf(c).dark]),
-    ];
-    for (const word of words)
-      expect(page, `${descriptionPath(id)}`).not.toMatch(new RegExp(`\\b${word}`, "i"));
-  });
+  it.each(puzzleIds)(
+    "%s: a page naming the pair types neither name nor color",
+    (id) => {
+      const page = helpPage(id);
+      expect(() => expandPair(page), `${descriptionPath(id)}`).not.toThrow();
+      if (expandPair(page) === page) return;
+      pairPages++;
+      const words = [
+        ...PAIR_NAMES,
+        ...TWO.flatMap((c) => [wordOf(c).light, wordOf(c).dark]),
+      ];
+      for (const word of words)
+        expect(page, `${descriptionPath(id)}`).not.toMatch(
+          new RegExp(`\\b${word}`, "i"),
+        );
+    },
+  );
 
   itOverWholeSweep("is not vacuous — some page names the pair", () => {
     expect(pairPages).toBeGreaterThanOrEqual(1);

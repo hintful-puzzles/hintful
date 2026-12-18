@@ -59,38 +59,37 @@ describe("the search of a game of held pieces", () => {
     expect(PLAYED.length).toBeGreaterThan(GAMES.length);
   });
 
-  it.each(PLAYED)("finds what $id's rules find: $ruleset", ({
-    game,
-    compiled,
-    set,
-  }) => {
-    const { planner, play, units } = compiled;
-    // A row more than the least the ruleset takes, which may leave the pieces
-    // no room. The rules are slow, so it is no larger.
-    if (!("w" in play.size)) throw new Error(`${game.id}: a grid of sums of sizes`);
-    const least = { w: play.size.w.min ?? 1, h: play.size.h.min ?? 1 };
-    const p = { ...(game.defaultParams() as object), ...least };
-    set(p);
-    for (let grow = 0; paramsError(game, p, true) !== null; grow++) {
-      expect(grow).toBeLessThan(10);
-      if (p.w <= p.h) p.w++;
-      else p.h++;
-    }
-    p.h++;
-    expect(paramsError(game, p, true)).toBeNull();
-    const fewest = SEEDS.map((seed) => {
-      const { desc } = game.newDesc(p, randomNew(`journeys ${seed}`));
-      const s = game.newState(p, desc) as PositionState<Layers, unknown>;
-      const sp = describedSpace(units, s.board.w, s.board.h);
-      const rules = compiled.rules(sp, s.board.dealt, s.board.variations);
-      const found = bySearch(planner.journeys, planner.main, rules, sp, s.position);
-      expect(found).toEqual(
-        byRules(planner.journeys, planner.main, rules, sp, s.position),
-      );
-      expect(found.fewest).toBe(s.board.par);
-      return found.fewest ?? 0;
-    });
-    // A board one journey finishes would compare little.
-    expect(Math.max(...fewest)).toBeGreaterThan(1);
-  });
+  it.each(PLAYED)(
+    "finds what $id's rules find: $ruleset",
+    ({ game, compiled, set }) => {
+      const { planner, play, units } = compiled;
+      // A row more than the least the ruleset takes, which may leave the pieces
+      // no room. The rules are slow, so it is no larger.
+      if (!("w" in play.size)) throw new Error(`${game.id}: a grid of sums of sizes`);
+      const least = { w: play.size.w.min ?? 1, h: play.size.h.min ?? 1 };
+      const p = { ...(game.defaultParams() as object), ...least };
+      set(p);
+      for (let grow = 0; paramsError(game, p, true) !== null; grow++) {
+        expect(grow).toBeLessThan(10);
+        if (p.w <= p.h) p.w++;
+        else p.h++;
+      }
+      p.h++;
+      expect(paramsError(game, p, true)).toBeNull();
+      const fewest = SEEDS.map((seed) => {
+        const { desc } = game.newDesc(p, randomNew(`journeys ${seed}`));
+        const s = game.newState(p, desc) as PositionState<Layers, unknown>;
+        const sp = describedSpace(units, s.board.w, s.board.h);
+        const rules = compiled.rules(sp, s.board.dealt, s.board.variations);
+        const found = bySearch(planner.journeys, planner.main, rules, sp, s.position);
+        expect(found).toEqual(
+          byRules(planner.journeys, planner.main, rules, sp, s.position),
+        );
+        expect(found.fewest).toBe(s.board.par);
+        return found.fewest ?? 0;
+      });
+      // A board one journey finishes would compare little.
+      expect(Math.max(...fewest)).toBeGreaterThan(1);
+    },
+  );
 });

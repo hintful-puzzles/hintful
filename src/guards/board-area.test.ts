@@ -45,9 +45,10 @@ describe("no field sizes a board past the engine's area", () => {
     expect(new Set(sizeFields.map((f) => f.id)).size).toBeGreaterThan(40);
   });
 
-  it.each(
-    sizeFields.map((f) => [`${f.id} ${f.item.kw}`, f] as const),
-  )("%s at a million is refused", (_, { game, after }) => {
-    expect(paramsError(game, after, false)).not.toBeNull();
-  });
+  it.each(sizeFields.map((f) => [`${f.id} ${f.item.kw}`, f] as const))(
+    "%s at a million is refused",
+    (_, { game, after }) => {
+      expect(paramsError(game, after, false)).not.toBeNull();
+    },
+  );
 });

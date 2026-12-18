@@ -1,8 +1,8 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.12/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "linter": {
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "nursery": {
         "noFloatingPromises": "error",
         "noMisusedPromises": "error"
@@ -110,6 +110,12 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!!notes", "!**/metrics"]
-  }
+    "includes": ["**", "!!!notes", "!**/metrics", "!**/*.{md,yaml,yml,svg}"]
+  },
+  "plugins": [
+    {
+      "path": "./lint/no-module-mocks.grit",
+      "includes": ["**/*.test.ts"]
+    }
+  ]
 }

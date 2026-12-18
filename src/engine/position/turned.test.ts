@@ -187,23 +187,19 @@ describe("a hint's move of a block", () => {
 });
 
 describe("a deal of pieces that turn and may be alike", () => {
-  it.each([
-    "3x3n2",
-    "3x3n2r",
-    "3x3n2o",
-    "4x3n3ro",
-    "2x2n2",
-    "2x2n2rom3",
-  ])("is unfinished, and is read back as it was written: %s", (id) => {
-    const p = game.decodeParams(id);
-    for (let i = 0; i < 20; i++) {
-      const { desc } = game.newDesc(p, randomNew(`whirl-${i}`));
-      const s = game.newState(p, desc);
-      expect(game.status(s)).toBe("ongoing");
-      expect(written(s)).toBe(desc);
-      expect([...s.position.lean].some((t) => t !== 0)).toBe(id.includes("o"));
-    }
-  });
+  it.each(["3x3n2", "3x3n2r", "3x3n2o", "4x3n3ro", "2x2n2", "2x2n2rom3"])(
+    "is unfinished, and is read back as it was written: %s",
+    (id) => {
+      const p = game.decodeParams(id);
+      for (let i = 0; i < 20; i++) {
+        const { desc } = game.newDesc(p, randomNew(`whirl-${i}`));
+        const s = game.newState(p, desc);
+        expect(game.status(s)).toBe("ongoing");
+        expect(written(s)).toBe(desc);
+        expect([...s.position.lean].some((t) => t !== 0)).toBe(id.includes("o"));
+      }
+    },
+  );
 
   /** The starts of `n` deals on a 3x3 board of `times` whirls with these
    * variations on, whose shuffle `over` changes. */

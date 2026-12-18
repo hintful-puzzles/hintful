@@ -355,8 +355,9 @@ describe("an answer on the edges", () => {
       const step = shown().hint;
       const set =
         step?.move !== undefined && "set" in step.move ? (step.move.set ?? []) : [];
-      const asked = (step?.highlights as { targets: { x: number; y: number }[] })
-        .targets;
+      const asked =
+        (step?.highlights as { targets: { x: number; y: number }[] } | undefined)
+          ?.targets ?? [];
       expect(set.length).toBeGreaterThan(0);
       expect(asked.map((t) => elementAtPoint(sp, t))).toEqual(
         set.filter((_, i) => i % 2 === 0),
@@ -371,8 +372,9 @@ describe("an answer on the edges", () => {
     // ring a decided rectangle whole (`render/hint.ts`).
     it("with a ring across each edge's side, between its squares' numbers", () => {
       const { recording, hint } = shown();
-      const asked = (hint?.highlights as { targets: { x: number; y: number }[] })
-        .targets;
+      const asked =
+        (hint?.highlights as { targets: { x: number; y: number }[] } | undefined)
+          ?.targets ?? [];
       const rings = recording.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
       const discs = recording.ops.flatMap((o) =>
         o.op === "circle" && o.fill === COL_CELL ? [o] : [],

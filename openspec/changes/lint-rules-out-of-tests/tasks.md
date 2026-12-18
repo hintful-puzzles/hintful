@@ -1,14 +1,14 @@
 ## Next
 
-Start with task 1.1: list the files and classify each one.
+Task 1.1: list the files and classify each one.
 - The list is `git grep -lE '\?raw|from "typescript|testing/syntax' -- '*.test.ts'`.
-- Then do task 1.2. It decides whether Biome plugins carry the per-file rules.
+- design.md records what a plugin can and cannot do.
 - No open questions.
 
 ## 1. Classify and probe
 
 - [ ] 1.1 Classify every listed file as lint, cross-file or behavioral. Put the table in design.md.
-- [ ] 1.2 Write `no-module-mocks` as a GritQL plugin, then:
+- [x] 1.2 Write `no-module-mocks` as a GritQL plugin, then:
   - plant `vi.mock` in a test and see it reported in `biome ci .`;
   - record in design.md what the plugin API could and could not do.
 

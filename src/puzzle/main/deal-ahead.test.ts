@@ -350,25 +350,28 @@ describe("a New game that finds no board kept", () => {
   it.each([
     ["nothing", "deals for the player all the same"],
     ["a board", "plays the board it found"],
-  ] as const)("where the deal ahead found %s as the wait began, %s", async (found, _then) => {
-    const { puzzle, asked, gameId } = puzzleOf("magnets");
-    await puzzle.setParams("5x6dt");
-    puzzle.setBoardArea(UPRIGHT_PHONE);
-    await waitFor(() => asked.length === 1);
-    let ahead: DealtBoard | null = null;
-    vi.spyOn(store, "take").mockImplementationOnce(async () => {
-      ahead = asked[0].finish(found);
-      await idle();
-      return null;
-    });
-    const dealing = puzzle.newGame();
-    if (found === "nothing") {
-      await waitFor(() => asked.length === 2);
-      ahead = asked[1].finish();
-    }
-    expect(await dealing).toBe("dealt");
-    expect(gameId()).toBe(`5x6dt:${(ahead as DealtBoard | null)?.desc}`);
-  });
+  ] as const)(
+    "where the deal ahead found %s as the wait began, %s",
+    async (found, _then) => {
+      const { puzzle, asked, gameId } = puzzleOf("magnets");
+      await puzzle.setParams("5x6dt");
+      puzzle.setBoardArea(UPRIGHT_PHONE);
+      await waitFor(() => asked.length === 1);
+      let ahead: DealtBoard | null = null;
+      vi.spyOn(store, "take").mockImplementationOnce(async () => {
+        ahead = asked[0].finish(found);
+        await idle();
+        return null;
+      });
+      const dealing = puzzle.newGame();
+      if (found === "nothing") {
+        await waitFor(() => asked.length === 2);
+        ahead = asked[1].finish();
+      }
+      expect(await dealing).toBe("dealt");
+      expect(gameId()).toBe(`5x6dt:${(ahead as DealtBoard | null)?.desc}`);
+    },
+  );
 
   it("says it is looking after a second, and offers the way out", async () => {
     const { puzzle, asked } = await inPlay();

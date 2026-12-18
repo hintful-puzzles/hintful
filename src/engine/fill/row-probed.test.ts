@@ -480,7 +480,7 @@ describe("a row board's hint", () => {
     };
     const step = planned(write([4, 4, 4, 4])).at(-1);
     const least = Math.min(...fitting.map(worst));
-    expect(worst((step?.move as { row: number[] }).row)).toBe(least);
+    expect(worst((step?.move as { row: number[] } | undefined)?.row ?? [])).toBe(least);
     expect(step?.explanation).toContain(`at most ${least} will be left`);
   });
 

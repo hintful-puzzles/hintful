@@ -256,29 +256,30 @@ describe("every puzzle command is in exactly one of the three panels", () => {
     }
   });
 
-  it.each(
-    BAR_LENGTHS,
-  )("cuts one list between the Bar and the Menu, at a Bar of %i", async (barLength) => {
-    const puzzle = fullyCapablePuzzle();
-    const list = commandList(puzzle as never, "Light Up");
-    // The help link and the timeline hold a place in the order and are not
-    // commands.
-    const commands = list.flatMap((entry) =>
-      entry.kind === "command" ? [entry.id] : [],
-    );
-    expect(barCapacity(list)).toBe(4);
+  it.each(BAR_LENGTHS)(
+    "cuts one list between the Bar and the Menu, at a Bar of %i",
+    async (barLength) => {
+      const puzzle = fullyCapablePuzzle();
+      const list = commandList(puzzle as never, "Light Up");
+      // The help link and the timeline hold a place in the order and are not
+      // commands.
+      const commands = list.flatMap((entry) =>
+        entry.kind === "command" ? [entry.id] : [],
+      );
+      expect(barCapacity(list)).toBe(4);
 
-    const found = await homes(puzzle, barLength);
-    expect(found.Bar, "the Bar is the list's leading entries").toEqual(
-      commands.slice(0, barLength),
-    );
-    expect(
-      found.Menu,
-      "the Menu is every entry the Bar does not show, in the list's order",
-    ).toEqual(commands.slice(barLength));
-    // The first four are on the Bar at every size.
-    expect(found.Bar.slice(0, 4)).toEqual(["undo", "redo", "hint", "check-and-save"]);
-  });
+      const found = await homes(puzzle, barLength);
+      expect(found.Bar, "the Bar is the list's leading entries").toEqual(
+        commands.slice(0, barLength),
+      );
+      expect(
+        found.Menu,
+        "the Menu is every entry the Bar does not show, in the list's order",
+      ).toEqual(commands.slice(barLength));
+      // The first four are on the Bar at every size.
+      expect(found.Bar.slice(0, 4)).toEqual(["undo", "redo", "hint", "check-and-save"]);
+    },
+  );
 
   it.each(BAR_LENGTHS)("offers no command twice, at a Bar of %i", async (barLength) => {
     const found = await homes(fullyCapablePuzzle(), barLength);
@@ -297,38 +298,39 @@ describe("every puzzle command is in exactly one of the three panels", () => {
     ).toEqual([]);
   });
 
-  it.each(
-    BAR_LENGTHS,
-  )("gives every command in the map a home, or a reason, at a Bar of %i", async (barLength) => {
-    const found = new Set(
-      Object.values(await homes(fullyCapablePuzzle(), barLength)).flat(),
-    );
+  it.each(BAR_LENGTHS)(
+    "gives every command in the map a home, or a reason, at a Bar of %i",
+    async (barLength) => {
+      const found = new Set(
+        Object.values(await homes(fullyCapablePuzzle(), barLength)).flat(),
+      );
 
-    const homeless = commandKeys.filter(
-      (c) => !found.has(c) && !Object.hasOwn(IN_NO_PANEL, c),
-    );
-    expect(
-      homeless,
-      "these commands are registered but reachable from no panel: give each a " +
-        "control, or an entry in IN_NO_PANEL saying why not",
-    ).toEqual([]);
+      const homeless = commandKeys.filter(
+        (c) => !found.has(c) && !Object.hasOwn(IN_NO_PANEL, c),
+      );
+      expect(
+        homeless,
+        "these commands are registered but reachable from no panel: give each a " +
+          "control, or an entry in IN_NO_PANEL saying why not",
+      ).toEqual([]);
 
-    // The ledger is held to being exactly right in the other direction too:
-    // an excuse for a command that now *has* a control is a stale note that
-    // would quietly permit a duplicate later.
-    const staleExcuses = Object.keys(IN_NO_PANEL).filter((c) => found.has(c));
-    expect(
-      staleExcuses,
-      "IN_NO_PANEL excuses a command that now has a control; remove the entry",
-    ).toEqual([]);
-    const excusesForNothing = Object.keys(IN_NO_PANEL).filter(
-      (c) => !commandKeys.includes(c),
-    );
-    expect(
-      excusesForNothing,
-      "IN_NO_PANEL names a command that is not in the command map at all",
-    ).toEqual([]);
-  });
+      // The ledger is held to being exactly right in the other direction too:
+      // an excuse for a command that now *has* a control is a stale note that
+      // would quietly permit a duplicate later.
+      const staleExcuses = Object.keys(IN_NO_PANEL).filter((c) => found.has(c));
+      expect(
+        staleExcuses,
+        "IN_NO_PANEL excuses a command that now has a control; remove the entry",
+      ).toEqual([]);
+      const excusesForNothing = Object.keys(IN_NO_PANEL).filter(
+        (c) => !commandKeys.includes(c),
+      );
+      expect(
+        excusesForNothing,
+        "IN_NO_PANEL names a command that is not in the command map at all",
+      ).toEqual([]);
+    },
+  );
 
   it("renders no command a game cannot run", async () => {
     const found = new Set(

@@ -94,32 +94,35 @@ describe("a tiled board", () => {
     ["t1x2", 3],
     ["o2x2", 4],
     ["i3x3", 9],
-  ] as const)("draws %s's tiles, then its solid seated, inside the board's size", (params, at) => {
-    const { p, tiled, s } = board(params, at);
-    const drawn = ops(null, s, 1, 0);
-    const size = tumble.computeSize(p, TS);
-    expect(size).toEqual(tilingLayout(tiled, TS).size);
-    expect(drawn[0]).toMatchObject({ op: "rect", x: 0, y: 0, ...size });
-    const polys = opsOfKind(drawn, "polygon");
-    const tiles = polys.slice(0, tiled.tiles.length);
-    expect(tiles.map((o) => [o.fill, o.outline])).toEqual(
-      tiled.tiles.map((_, i) => [i === 0 ? COL_PAINT : COL_CELL, COL_GRID]),
-    );
-    // Some of the solid's faces, the rest culled, all plain, on its tile.
-    const faces = polys.slice(tiled.tiles.length);
-    expect(faces.length).toBeGreaterThan(0);
-    expect(faces.length).toBeLessThan(tiled.solid.nfaces);
-    expect(faces.every((o) => o.fill === COL_SOLID && o.outline === COL_BORDER)).toBe(
-      true,
-    );
-    for (const { points } of polys)
-      for (const [x, y] of points) {
-        expect(x).toBeGreaterThanOrEqual(0);
-        expect(x).toBeLessThanOrEqual(size.w);
-        expect(y).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(size.h);
-      }
-  });
+  ] as const)(
+    "draws %s's tiles, then its solid seated, inside the board's size",
+    (params, at) => {
+      const { p, tiled, s } = board(params, at);
+      const drawn = ops(null, s, 1, 0);
+      const size = tumble.computeSize(p, TS);
+      expect(size).toEqual(tilingLayout(tiled, TS).size);
+      expect(drawn[0]).toMatchObject({ op: "rect", x: 0, y: 0, ...size });
+      const polys = opsOfKind(drawn, "polygon");
+      const tiles = polys.slice(0, tiled.tiles.length);
+      expect(tiles.map((o) => [o.fill, o.outline])).toEqual(
+        tiled.tiles.map((_, i) => [i === 0 ? COL_PAINT : COL_CELL, COL_GRID]),
+      );
+      // Some of the solid's faces, the rest culled, all plain, on its tile.
+      const faces = polys.slice(tiled.tiles.length);
+      expect(faces.length).toBeGreaterThan(0);
+      expect(faces.length).toBeLessThan(tiled.solid.nfaces);
+      expect(faces.every((o) => o.fill === COL_SOLID && o.outline === COL_BORDER)).toBe(
+        true,
+      );
+      for (const { points } of polys)
+        for (const [x, y] of points) {
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(size.w);
+          expect(y).toBeGreaterThanOrEqual(0);
+          expect(y).toBeLessThanOrEqual(size.h);
+        }
+    },
+  );
 
   it("paints the faces that carry paint", () => {
     const { s } = board("c4x4", 1);

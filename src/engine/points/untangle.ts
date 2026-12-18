@@ -72,13 +72,7 @@ export interface Untangling {
 
 /** What a move does to its point's crossings. */
 export type Change =
-  | "stay"
-  | "all"
-  | "some"
-  | "cuts"
-  | "keeps"
-  | "keepsClear"
-  | "rises";
+  "stay" | "all" | "some" | "cuts" | "keeps" | "keepsClear" | "rises";
 
 /** What is measured of a move. */
 export interface UntangleFacts {

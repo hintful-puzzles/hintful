@@ -288,7 +288,7 @@ export default defineConfig({
     //    files mocking one module got each other's spies, and a file mocking
     //    the dialogs under `puzzle-screen.ts` lost them to any earlier file
     //    importing the screen, on trees that had gated clean minutes earlier.
-    //    `src/no-module-mocks.test.ts` keeps `vi.mock` out of the suite; tests
+    //    `lint/no-module-mocks.grit` keeps `vi.mock` out of the suite; tests
     //    spy on the real export, which every importer reads at call time.
     //
     // Verified: full suite green 3× under file-order shuffle

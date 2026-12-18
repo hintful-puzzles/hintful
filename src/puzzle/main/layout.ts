@@ -79,13 +79,7 @@ export function menuFits(
  * `words` the status line and the hint's explanation, under the board and
  * under the Game controls where those are under it. */
 export type Region =
-  | "top"
-  | "board"
-  | "words"
-  | "controls"
-  | "bar"
-  | "menu"
-  | "reference";
+  "top" | "board" | "words" | "controls" | "bar" | "menu" | "reference";
 
 export interface LayoutState {
   readonly shape: WindowShape;

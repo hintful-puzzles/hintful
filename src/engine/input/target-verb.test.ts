@@ -384,45 +384,46 @@ describe("a geometry's pointAt is a point that addresses its target", () => {
   // A hint's gesture aims at `pointAt` (`verbGesture`), so a point that pressed
   // a neighbor would play a step on the wrong square. Every target a press can
   // reach, found by sweeping the board, must come back from its own point.
-  it.each(
-    REGISTERED_GAMES.filter(([, g]) => g.targetVerbs),
-  )("%s: every target's point presses that target", (id, game) => {
-    const geometry = game.targetVerbs?.geometry;
-    if (!geometry) throw new Error(`${id} declares no verbs`);
-    const params = game.defaultParams();
-    const state = game.newState(params, game.newDesc(params, randomNew(id)).desc);
-    const ui = game.newUi(state);
-    // The midend's own fallback for a game that names no tile size.
-    const tileSize = game.preferredTileSize;
-    const ds = game.newDrawState(state, tileSize);
-    const size = game.computeSize(params, tileSize);
-    // A target is a plain record, or an object of the game's own that the
-    // geometry hands out by identity (Loopy's edges).
-    const keyOf = (t: unknown): unknown => {
-      try {
-        return JSON.stringify(t);
-      } catch {
-        return t;
+  it.each(REGISTERED_GAMES.filter(([, g]) => g.targetVerbs))(
+    "%s: every target's point presses that target",
+    (id, game) => {
+      const geometry = game.targetVerbs?.geometry;
+      if (!geometry) throw new Error(`${id} declares no verbs`);
+      const params = game.defaultParams();
+      const state = game.newState(params, game.newDesc(params, randomNew(id)).desc);
+      const ui = game.newUi(state);
+      // The midend's own fallback for a game that names no tile size.
+      const tileSize = game.preferredTileSize;
+      const ds = game.newDrawState(state, tileSize);
+      const size = game.computeSize(params, tileSize);
+      // A target is a plain record, or an object of the game's own that the
+      // geometry hands out by identity (Loopy's edges).
+      const keyOf = (t: unknown): unknown => {
+        try {
+          return JSON.stringify(t);
+        } catch {
+          return t;
+        }
+      };
+      const targets = new Map<unknown, { t: unknown; from: Point }>();
+      const step = Math.max(1, Math.floor(tileSize / 8));
+      for (let x = 0; x < size.w; x += step)
+        for (let y = 0; y < size.h; y += step) {
+          const t = geometry.pointerTarget(state, ds, { x, y }, ui);
+          if (t !== null && !targets.has(keyOf(t)))
+            targets.set(keyOf(t), { t, from: { x, y } });
+        }
+      expect(targets.size, "a press reaches no target").toBeGreaterThan(1);
+      for (const [k, { t, from }] of targets) {
+        const at = geometry.pointAt(state, ds, t, ui);
+        const back = geometry.pointerTarget(state, ds, at, ui);
+        expect(
+          back !== null && keyOf(back) === k,
+          `the target pressed at (${from.x}, ${from.y}) has pointAt (${at.x}, ${at.y}), which presses another`,
+        ).toBe(true);
       }
-    };
-    const targets = new Map<unknown, { t: unknown; from: Point }>();
-    const step = Math.max(1, Math.floor(tileSize / 8));
-    for (let x = 0; x < size.w; x += step)
-      for (let y = 0; y < size.h; y += step) {
-        const t = geometry.pointerTarget(state, ds, { x, y }, ui);
-        if (t !== null && !targets.has(keyOf(t)))
-          targets.set(keyOf(t), { t, from: { x, y } });
-      }
-    expect(targets.size, "a press reaches no target").toBeGreaterThan(1);
-    for (const [k, { t, from }] of targets) {
-      const at = geometry.pointAt(state, ds, t, ui);
-      const back = geometry.pointerTarget(state, ds, at, ui);
-      expect(
-        back !== null && keyOf(back) === k,
-        `the target pressed at (${from.x}, ${from.y}) has pointAt (${at.x}, ${at.y}), which presses another`,
-      ).toBe(true);
-    }
-  });
+    },
+  );
 });
 
 describe("a game's declared verbs are what its buttons and keys do", () => {
@@ -499,176 +500,183 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
   const ARROW_WALK = 24;
   const ARROWS = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
 
-  it.each(
-    REGISTERED_GAMES.filter(([, g]) => g.targetVerbs?.arrows),
-  )("%s: each arrow does what a press at its target does", (id, game) => {
-    const verbs = game.targetVerbs;
-    if (!verbs?.arrows) throw new Error(`${id}'s arrows do not act`);
-    const { arrows, geometry } = verbs;
-    const b = probeBoard(game, id);
-    const rng = randomNew(`arrows-${id}`);
-    const path: number[] = [];
-    /** The board `path` leads to, and then what `act` leaves of it. */
-    const boardAfter = (act: () => void): string => {
-      b.reset();
-      for (const button of path) b.m.processInput(0, 0, button);
-      act();
-      return b.board();
-    };
-    const acted = new Set<number>();
-    for (let n = 0; n < ARROW_WALK; n++) {
-      const here = boardAfter(() => {});
-      const { state } = b.live();
-      const ui = game.newUi(state);
-      expect((ui as TargetVerbUi).cursor, "a cursor no arrow moves").toBeUndefined();
-      const ds = game.newDrawState(state, b.tileSize);
-      for (const button of ARROWS) {
-        const target = arrows.target(state, button);
-        const byKey = boardAfter(() => b.m.processInput(0, 0, button));
-        const byPress =
-          target === null
-            ? here
-            : boardAfter(() => click(b, geometry.pointAt(state, ds, target, ui)));
-        expect(byKey, `arrow ${button} after ${path.length} presses`).toBe(byPress);
-        if (byKey !== here) acted.add(button);
+  it.each(REGISTERED_GAMES.filter(([, g]) => g.targetVerbs?.arrows))(
+    "%s: each arrow does what a press at its target does",
+    (id, game) => {
+      const verbs = game.targetVerbs;
+      if (!verbs?.arrows) throw new Error(`${id}'s arrows do not act`);
+      const { arrows, geometry } = verbs;
+      const b = probeBoard(game, id);
+      const rng = randomNew(`arrows-${id}`);
+      const path: number[] = [];
+      /** The board `path` leads to, and then what `act` leaves of it. */
+      const boardAfter = (act: () => void): string => {
+        b.reset();
+        for (const button of path) b.m.processInput(0, 0, button);
+        act();
+        return b.board();
+      };
+      const acted = new Set<number>();
+      for (let n = 0; n < ARROW_WALK; n++) {
+        const here = boardAfter(() => {});
+        const { state } = b.live();
+        const ui = game.newUi(state);
+        expect((ui as TargetVerbUi).cursor, "a cursor no arrow moves").toBeUndefined();
+        const ds = game.newDrawState(state, b.tileSize);
+        for (const button of ARROWS) {
+          const target = arrows.target(state, button);
+          const byKey = boardAfter(() => b.m.processInput(0, 0, button));
+          const byPress =
+            target === null
+              ? here
+              : boardAfter(() => click(b, geometry.pointAt(state, ds, target, ui)));
+          expect(byKey, `arrow ${button} after ${path.length} presses`).toBe(byPress);
+          if (byKey !== here) acted.add(button);
+        }
+        for (const button of [CURSOR_SELECT, CURSOR_SELECT2])
+          expect(
+            boardAfter(() => b.m.processInput(0, 0, button)),
+            "a select key changes the board",
+          ).toBe(here);
+        path.push(ARROWS[randomUpto(rng, ARROWS.length)]);
       }
-      for (const button of [CURSOR_SELECT, CURSOR_SELECT2])
-        expect(
-          boardAfter(() => b.m.processInput(0, 0, button)),
-          "a select key changes the board",
-        ).toBe(here);
-      path.push(ARROWS[randomUpto(rng, ARROWS.length)]);
-    }
-    expect([...acted].sort(), "an arrow that never acts").toEqual([...ARROWS].sort());
-  });
+      expect([...acted].sort(), "an arrow that never acts").toEqual([...ARROWS].sort());
+    },
+  );
 
   it("is not vacuous — some game's arrows act", () => {
     expect(declaring().some(([, g]) => g.targetVerbs?.arrows)).toBe(true);
   });
 
-  it.each(
-    REGISTERED_GAMES.filter(([, g]) => g.targetVerbs && !g.targetVerbs.arrows),
-  )("%s: each key does at the cursor what its button does there", (id, game) => {
-    const verbs = game.targetVerbs;
-    if (!verbs) throw new Error(`${id} declares no verbs`);
-    const { geometry } = verbs;
-    // Keys are pressed where a shown cursor rests on a target, which is all the
-    // paragraph speaks for: a hidden cursor's first key only shows it, and a
-    // rest on none is an arm's (Subsets' tally band).
-    const pairAt = (s: unknown, ui: unknown, ds: unknown) => {
-      if ((ui as TargetVerbUi).cursor?.visible !== true) return null;
-      const t = geometry.cursorTarget(s, ui);
-      return t === null ? null : geometry.pointAt(s, ds, t, ui);
-    };
-    const fresh = boardsReached(game, id, () => {}, pairAt);
-    const primed = boardsReached(game, id, primeWithAClick(game), pairAt);
-    const arming = armingClicks(game, id);
-    const armed =
-      arming.length > 0
-        ? boardsReached(
-            game,
-            id,
-            (b) => {
-              for (const p of arming) click(b, p);
-            },
-            pairAt,
-          )
-        : null;
+  it.each(REGISTERED_GAMES.filter(([, g]) => g.targetVerbs && !g.targetVerbs.arrows))(
+    "%s: each key does at the cursor what its button does there",
+    (id, game) => {
+      const verbs = game.targetVerbs;
+      if (!verbs) throw new Error(`${id} declares no verbs`);
+      const { geometry } = verbs;
+      // Keys are pressed where a shown cursor rests on a target, which is all the
+      // paragraph speaks for: a hidden cursor's first key only shows it, and a
+      // rest on none is an arm's (Subsets' tally band).
+      const pairAt = (s: unknown, ui: unknown, ds: unknown) => {
+        if ((ui as TargetVerbUi).cursor?.visible !== true) return null;
+        const t = geometry.cursorTarget(s, ui);
+        return t === null ? null : geometry.pointAt(s, ds, t, ui);
+      };
+      const fresh = boardsReached(game, id, () => {}, pairAt);
+      const primed = boardsReached(game, id, primeWithAClick(game), pairAt);
+      const arming = armingClicks(game, id);
+      const armed =
+        arming.length > 0
+          ? boardsReached(
+              game,
+              id,
+              (b) => {
+                for (const p of arming) click(b, p);
+              },
+              pairAt,
+            )
+          : null;
 
-    /** Each position where the key's board is not among the press's, named by
-     * the point the press was made at. A key that changed nothing anywhere,
-     * neither a board nor a selection the `Ui` holds, agrees with a dead
-     * button, so it is refused first, on the boards it was pressed on
-     * together. */
-    const disagree = (
-      runs: readonly {
-        r: BoardsReached;
-        byKey: readonly unknown[];
-        byPress: readonly (readonly unknown[])[];
-      }[],
-    ) => {
+      /** Each position where the key's board is not among the press's, named by
+       * the point the press was made at. A key that changed nothing anywhere,
+       * neither a board nor a selection the `Ui` holds, agrees with a dead
+       * button, so it is refused first, on the boards it was pressed on
+       * together. */
+      const disagree = (
+        runs: readonly {
+          r: BoardsReached;
+          byKey: readonly unknown[];
+          byPress: readonly (readonly unknown[])[];
+        }[],
+      ) => {
+        expect(
+          runs.some(({ r, byKey }) =>
+            r.positions.some(({ board }, i) => r.changed(board, byKey[i])),
+          ),
+          "the key changes no board anywhere",
+        ).toBe(true);
+        return runs.flatMap(({ r, byKey, byPress }) =>
+          r.positions
+            .filter((_, i) => !byPress[i].some((board) => r.same(byKey[i], board)))
+            .map(({ at }) => `(${at.x}, ${at.y})`),
+        );
+      };
+      /** A key against a button, on a fresh board and, where one click commits
+       * no move, on the board the arming clicks leave. */
+      const against = (code: number, button: number) =>
+        [fresh, ...(armed ? [armed] : [])].map((r) => ({
+          r,
+          byKey: r.key(code),
+          byPress: r.pressed([button]),
+        }));
+      for (const r of [fresh, primed, ...(armed ? [armed] : [])]) {
+        expect(r.cursorPositions, "the cursor walk ran out of budget").toBeLessThan(
+          CURSOR_CAP,
+        );
+        expect(r.positions.length, "the cursor rests on no target").toBeGreaterThan(1);
+      }
+
       expect(
-        runs.some(({ r, byKey }) =>
-          r.positions.some(({ board }, i) => r.changed(board, byKey[i])),
-        ),
-        "the key changes no board anywhere",
-      ).toBe(true);
-      return runs.flatMap(({ r, byKey, byPress }) =>
-        r.positions
-          .filter((_, i) => !byPress[i].some((board) => r.same(byKey[i], board)))
-          .map(({ at }) => `(${at.x}, ${at.y})`),
-      );
-    };
-    /** A key against a button, on a fresh board and, where one click commits
-     * no move, on the board the arming clicks leave. */
-    const against = (code: number, button: number) =>
-      [fresh, ...(armed ? [armed] : [])].map((r) => ({
-        r,
-        byKey: r.key(code),
-        byPress: r.pressed([button]),
-      }));
-    for (const r of [fresh, primed, ...(armed ? [armed] : [])]) {
-      expect(r.cursorPositions, "the cursor walk ran out of budget").toBeLessThan(
-        CURSOR_CAP,
-      );
-      expect(r.positions.length, "the cursor rests on no target").toBeGreaterThan(1);
-    }
+        disagree(against(CURSOR_SELECT, LEFT_BUTTON)),
+        "Enter against a left-click at its target",
+      ).toEqual([]);
+      expect(
+        disagree(against(CURSOR_SELECT2, verbs.secondary ? RIGHT_BUTTON : LEFT_BUTTON)),
+        "Space against its button at its target",
+      ).toEqual([]);
 
-    expect(
-      disagree(against(CURSOR_SELECT, LEFT_BUTTON)),
-      "Enter against a left-click at its target",
-    ).toEqual([]);
-    expect(
-      disagree(against(CURSOR_SELECT2, verbs.secondary ? RIGHT_BUTTON : LEFT_BUTTON)),
-      "Space against its button at its target",
-    ).toEqual([]);
-
-    const slots = [
-      [verbs.primary, LEFT_BUTTON],
-      [verbs.secondary, RIGHT_BUTTON],
-    ] as const;
-    for (const [verb, button] of slots) {
-      if (!verb?.keys?.length) continue;
-      const presses = primed.pressed([button]);
-      for (const k of verb.keys)
-        for (const code of k.codes)
-          expect(
-            disagree([{ r: primed, byKey: primed.key(code), byPress: presses }]),
-            `${k.name} (code ${code}) against its button at its target`,
-          ).toEqual([]);
-    }
-    // A key-only verb has no button of its own, so its declared pointer route
-    // is what it must agree with, and the paragraph says both. Boards are
-    // compared as the player sees them: a half turn and two quarter turns leave
-    // one picture, whatever the state records about the last turn.
-    if (!verbs.keyOnly?.length) return;
-    // And one primed with the right button, where the left one places nothing
-    // to empty: on a board opened a square at a time it opens a square.
-    const sighted = [LEFT_BUTTON, ...(verbs.secondary ? [RIGHT_BUTTON] : [])].map((b) =>
-      boardsReached(game, id, primeWithAClick(game, b), pairAt, { bySight: true }),
-    );
-    for (const verb of verbs.keyOnly) {
-      const route = verb.pointer;
-      const button = route.button === "primary" ? LEFT_BUTTON : RIGHT_BUTTON;
-      const byPointer = sighted.map((r) =>
-        route.kind === "repeat"
-          ? r.pressed(Array(route.times).fill(button))
-          : route.kind === "cycle"
-            ? r.pressed(Array(CYCLE_PRESSES).fill(button), { every: true })
-            : r.pressed([button], { before: [PENCIL_MODE_BUTTON] }),
+      const slots = [
+        [verbs.primary, LEFT_BUTTON],
+        [verbs.secondary, RIGHT_BUTTON],
+      ] as const;
+      for (const [verb, button] of slots) {
+        if (!verb?.keys?.length) continue;
+        const presses = primed.pressed([button]);
+        for (const k of verb.keys)
+          for (const code of k.codes)
+            expect(
+              disagree([{ r: primed, byKey: primed.key(code), byPress: presses }]),
+              `${k.name} (code ${code}) against its button at its target`,
+            ).toEqual([]);
+      }
+      // A key-only verb has no button of its own, so its declared pointer route
+      // is what it must agree with, and the paragraph says both. Boards are
+      // compared as the player sees them: a half turn and two quarter turns leave
+      // one picture, whatever the state records about the last turn.
+      if (!verbs.keyOnly?.length) return;
+      // And one primed with the right button, where the left one places nothing
+      // to empty: on a board opened a square at a time it opens a square.
+      const sighted = [LEFT_BUTTON, ...(verbs.secondary ? [RIGHT_BUTTON] : [])].map(
+        (b) =>
+          boardsReached(game, id, primeWithAClick(game, b), pairAt, { bySight: true }),
       );
-      // Each code on its own: a dead key, or a dead case of a letter, would
-      // hide beside a live one.
-      for (const k of verb.keys)
-        for (const code of k.codes)
-          expect(
-            disagree(
-              sighted.map((r, i) => ({ r, byKey: r.key(code), byPress: byPointer[i] })),
-            ),
-            `${verb.does}: ${k.name} (code ${code}) against its ${route.kind} route at its target`,
-          ).toEqual([]);
-    }
-  });
+      for (const verb of verbs.keyOnly) {
+        const route = verb.pointer;
+        const button = route.button === "primary" ? LEFT_BUTTON : RIGHT_BUTTON;
+        const byPointer = sighted.map((r) =>
+          route.kind === "repeat"
+            ? r.pressed(Array(route.times).fill(button))
+            : route.kind === "cycle"
+              ? r.pressed(Array(CYCLE_PRESSES).fill(button), { every: true })
+              : r.pressed([button], { before: [PENCIL_MODE_BUTTON] }),
+        );
+        // Each code on its own: a dead key, or a dead case of a letter, would
+        // hide beside a live one.
+        for (const k of verb.keys)
+          for (const code of k.codes)
+            expect(
+              disagree(
+                sighted.map((r, i) => ({
+                  r,
+                  byKey: r.key(code),
+                  byPress: byPointer[i],
+                })),
+              ),
+              `${verb.does}: ${k.name} (code ${code}) against its ${route.kind} route at its target`,
+            ).toEqual([]);
+      }
+    },
+  );
 });
 
 describe("the marks a placement rules out are the right button's", () => {

@@ -92,49 +92,54 @@ describe("a whole menu is short enough to choose from", () => {
 describe("a tiered game's menu is a grid", () => {
   const tiered = GAMES.filter(([, g]) => difficultyChoiceItem(g) !== null);
 
-  it.each(
-    tiered,
-  )("%s: a board's tiers are one run of lines, easiest first", (id, g) => {
-    const tier = difficultyChoiceItem(g);
-    if (tier === null) throw new Error("unreachable");
-    const ruleset = rulesetField(g);
-    const leaves = leafPresets(g);
-    const rulesetOf = (params: unknown): number => (ruleset ? ruleset.get(params) : 0);
-    // A ruleset's tiers are its own: the run is of the tiers its lines offer,
-    // so one that has no use for a tier leaves it out of every board's run.
-    const offered = new Map<number, number[]>();
-    for (const leaf of leaves) {
-      const r = rulesetOf(leaf.params);
-      const held = offered.get(r) ?? [];
-      const t = tier.get(leaf.params);
-      if (!held.includes(t)) held.push(t);
-      offered.set(r, held);
-    }
-    // Each board with the line it starts on, the tiers it is offered at, and
-    // the tiers its ruleset offers, easiest first.
-    const rows = new Map<string, { from: number; tiers: number[]; ladder: number[] }>();
-    leaves.forEach((leaf, line) => {
-      const key = g.encodeParams(withTier(g, leaf.params, 0), true);
-      const ladder = (offered.get(rulesetOf(leaf.params)) ?? []).toSorted(
-        (a, b) => a - b,
-      );
-      const row = rows.get(key) ?? { from: line, tiers: [], ladder };
-      rows.set(key, row);
-      // A board met again after another board's lines is out of its run.
-      expect(line, `${id}: "${leaf.title}" is apart from its board`).toBe(
-        row.from + row.tiers.length,
-      );
-      row.tiers.push(tier.get(leaf.params));
-    });
-    for (const [key, { tiers, ladder }] of rows) {
-      const from = ladder.indexOf(tiers[0] ?? 0);
-      const run = ladder.slice(from, from + tiers.length);
-      expect(
-        tiers,
-        `${id}: ${key} is offered at ${tiers.map((t) => tier.choices[t]).join(", ")}`,
-      ).toEqual(run);
-    }
-  });
+  it.each(tiered)(
+    "%s: a board's tiers are one run of lines, easiest first",
+    (id, g) => {
+      const tier = difficultyChoiceItem(g);
+      if (tier === null) throw new Error("unreachable");
+      const ruleset = rulesetField(g);
+      const leaves = leafPresets(g);
+      const rulesetOf = (params: unknown): number =>
+        ruleset ? ruleset.get(params) : 0;
+      // A ruleset's tiers are its own: the run is of the tiers its lines offer,
+      // so one that has no use for a tier leaves it out of every board's run.
+      const offered = new Map<number, number[]>();
+      for (const leaf of leaves) {
+        const r = rulesetOf(leaf.params);
+        const held = offered.get(r) ?? [];
+        const t = tier.get(leaf.params);
+        if (!held.includes(t)) held.push(t);
+        offered.set(r, held);
+      }
+      // Each board with the line it starts on, the tiers it is offered at, and
+      // the tiers its ruleset offers, easiest first.
+      const rows = new Map<
+        string,
+        { from: number; tiers: number[]; ladder: number[] }
+      >();
+      leaves.forEach((leaf, line) => {
+        const key = g.encodeParams(withTier(g, leaf.params, 0), true);
+        const ladder = (offered.get(rulesetOf(leaf.params)) ?? []).toSorted(
+          (a, b) => a - b,
+        );
+        const row = rows.get(key) ?? { from: line, tiers: [], ladder };
+        rows.set(key, row);
+        // A board met again after another board's lines is out of its run.
+        expect(line, `${id}: "${leaf.title}" is apart from its board`).toBe(
+          row.from + row.tiers.length,
+        );
+        row.tiers.push(tier.get(leaf.params));
+      });
+      for (const [key, { tiers, ladder }] of rows) {
+        const from = ladder.indexOf(tiers[0] ?? 0);
+        const run = ladder.slice(from, from + tiers.length);
+        expect(
+          tiers,
+          `${id}: ${key} is offered at ${tiers.map((t) => tier.choices[t]).join(", ")}`,
+        ).toEqual(run);
+      }
+    },
+  );
 
   it.each(tiered)("%s: every tier is on the menu", (id, g) => {
     const tier = difficultyChoiceItem(g);

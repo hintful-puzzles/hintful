@@ -16,7 +16,7 @@
 // player to dismiss a real modal. A spy on the real module's export is read at
 // call time by every importer however early it loaded, and `restoreAllMocks`
 // hands the real function back to the next file in the worker.
-// `no-module-mocks.test.ts` keeps `vi.mock` out of the suite.
+// `lint/no-module-mocks.grit` keeps `vi.mock` out of the suite.
 import { render, type TemplateResult } from "lit";
 import {
   afterEach,

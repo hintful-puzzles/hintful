@@ -23,12 +23,15 @@ describe("params that write a size bare", () => {
     ["5h4e1", [6, 4]],
     ["2h3e3", [5, 3]],
     ["1h1e1", [2, 1]],
-  ] as const)("reads %s and writes it back, its sides the sum of its sizes", (id, sides) => {
-    const p = game.decodeParams(id);
-    expect(game.encodeParams(p, true)).toBe(id);
-    expect(game.encodeParams(p, false)).toBe(id);
-    expect([p.w, p.h]).toEqual(sides);
-  });
+  ] as const)(
+    "reads %s and writes it back, its sides the sum of its sizes",
+    (id, sides) => {
+      const p = game.decodeParams(id);
+      expect(game.encodeParams(p, true)).toBe(id);
+      expect(game.encodeParams(p, false)).toBe(id);
+      expect([p.w, p.h]).toEqual(sides);
+    },
+  );
 
   it("reads a size left out as its default", () => {
     for (const [id, full, sides] of [

@@ -123,28 +123,33 @@ describe("a game whose blocks are moved to its finish", () => {
     ["3x3n2", 3, true],
     ["3x3n2r", 3, true],
     ["3x3n2o", 3, true],
-  ])("%s is finished by its hint, asked again after each move", (params, boards, whole) => {
-    for (let n = 0; n < boards; n++) {
-      const start = dealt(params, `stages-${params}-${n}`);
-      const { solved } = walkHint(game, start, {
-        asks: 3000,
-        limit: "throw",
-        first: true,
-        label: `${params} ${n}`,
-        planned(steps, s, ask) {
-          if (whole && ask === 0)
-            expect(
-              game.status(steps.reduce((t, step) => game.executeMove(t, step.move), s)),
-              "the first plan, followed whole",
-            ).toBe("solved");
-          // Every step of the first plan, and the one played of the rest.
-          for (const r of checkPlan(ask === 0 ? steps : steps.slice(0, 1), s))
-            rungs.add(r);
-        },
-      });
-      expect(solved).toBe(true);
-    }
-  });
+  ])(
+    "%s is finished by its hint, asked again after each move",
+    (params, boards, whole) => {
+      for (let n = 0; n < boards; n++) {
+        const start = dealt(params, `stages-${params}-${n}`);
+        const { solved } = walkHint(game, start, {
+          asks: 3000,
+          limit: "throw",
+          first: true,
+          label: `${params} ${n}`,
+          planned(steps, s, ask) {
+            if (whole && ask === 0)
+              expect(
+                game.status(
+                  steps.reduce((t, step) => game.executeMove(t, step.move), s),
+                ),
+                "the first plan, followed whole",
+              ).toBe("solved");
+            // Every step of the first plan, and the one played of the rest.
+            for (const r of checkPlan(ask === 0 ? steps : steps.slice(0, 1), s))
+              rungs.add(r);
+          },
+        });
+        expect(solved).toBe(true);
+      }
+    },
+  );
 
   it("plans small cycles and a twist where the blocks are larger and turn", () => {
     const p = game.decodeParams("4x4n3o");

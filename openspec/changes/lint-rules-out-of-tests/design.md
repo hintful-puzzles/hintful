@@ -26,16 +26,20 @@ This is one of the changes on the route `clean-after-the-restructuring`.
 Biome 2.x accepts linter plugins written in GritQL. `biome.json` lists `.grit`
 files under `plugins`, and a plugin reports with `register_diagnostic`.
 
-Before committing to it, check Biome's own documentation for the pinned 2.4.12:
-- languages supported (TypeScript),
-- whether a plugin can be scoped to paths (`overrides`),
-- whether it sees one file at a time.
+Probed 2026-12-18 with `no-module-mocks`. The pin is now 2.6.11: 2.4.12 takes a
+plugin only as a path, so it could not scope a rule to test files or to game
+sources.
 
-Then write one rule (`no-module-mocks`) as the probe.
-
-If a capability is missing, the rule goes to the cross-file runner, and this
-file says so. Raising Biome's version to get one is in scope; check its
-changelog first.
+- A plugin entry takes `includes` globs, `!` negation included.
+- `// biome-ignore lint/plugin/<file name>: reason` suppresses one plugin.
+- A plugin sees one file, and GritQL reads neither the path nor an import's
+  resolution. A rule that needs either goes to the runner.
+- A code snippet misses a call with type arguments (`vi.hoisted<T>()`); a node
+  pattern, `JsCallExpression(callee = `vi.$method`)`, matches it. Plant every
+  spelling the old test listed.
+- 2.6 also formats and lints YAML, Markdown and SVG by default. `biome.json`
+  excludes them: those files have their own checks, and taking them on is a
+  separate decision.
 
 ### What counts as each kind
 

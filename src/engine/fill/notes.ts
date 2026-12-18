@@ -46,12 +46,7 @@ export interface SetCellsMove {
  * divider ruled, or a line moved in the display order. Solve, Clear and
  * Reveal stay edits. */
 export type FillMove =
-  | Edit
-  | CandidateMove
-  | SetCellsMove
-  | DoneMove
-  | DividerMove
-  | ReorderMove;
+  Edit | CandidateMove | SetCellsMove | DoneMove | DividerMove | ReorderMove;
 
 /** Whether `move` has a typed selection's shape, as a save holds it. */
 function isSetCells(move: unknown): move is SetCellsMove {

@@ -2385,7 +2385,9 @@ describe("Midend re-validates a kept plan (a displayed step is never stale)", ()
     const m = new Midend(strikeGame({ sideEffect: true }));
     m.newGame();
     expect(m.hint()).toBeNull(); // plan: strike 0,1,2; displays step 0
-    expect((m.activeHintStep()?.move as StrikeMove & { i: number }).i).toBe(0);
+    expect(
+      (m.activeHintStep()?.move as (StrikeMove & { i: number }) | undefined)?.i,
+    ).toBe(0);
 
     // Strike candidate 0 — its side effect also strikes candidate 1, so the
     // stored step 1 is now resolved. The midend must advance past it to step 2.
@@ -2394,7 +2396,7 @@ describe("Midend re-validates a kept plan (a displayed step is never stale)", ()
     expect(m.hint()).toBeNull();
     const shown = m.activeHintStep();
     expect(
-      (shown?.move as StrikeMove & { i: number }).i,
+      (shown?.move as (StrikeMove & { i: number }) | undefined)?.i,
       "the stale step (candidate 1, already struck) must be skipped",
     ).toBe(2);
   });
@@ -2405,7 +2407,9 @@ describe("Midend re-validates a kept plan (a displayed step is never stale)", ()
     m.hint();
     m.processInput(0, 0, 100); // strike 0 only
     m.hint();
-    expect((m.activeHintStep()?.move as StrikeMove & { i: number }).i).toBe(1);
+    expect(
+      (m.activeHintStep()?.move as (StrikeMove & { i: number }) | undefined)?.i,
+    ).toBe(1);
   });
 
   it("reports where a displayed step sits in its journey", () => {

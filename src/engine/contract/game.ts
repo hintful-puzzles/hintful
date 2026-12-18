@@ -54,8 +54,7 @@ export type UiUpdate = typeof UI_UPDATE;
  * cannot be mistaken for an error message. The error is one of the
  * collection's own ({@link SolveFailure}), never a game's sentence. */
 export type SolveResult<Move> =
-  | { ok: true; move: Move }
-  | { ok: false; error: SolveFailure };
+  { ok: true; move: Move } | { ok: false; error: SolveFailure };
 
 /** One step of a hint plan: a move plus a human-readable explanation
  * and optional visual highlights, narrated for the state the step
@@ -797,8 +796,7 @@ export interface NoSolutionProof<State> {
  * second way to say a board has no answer could disagree with the first.
  */
 export type Mistakes<State, Move, Mistake> =
-  | MistakeCheck<State, Move, Mistake>
-  | NoSolutionProof<State>;
+  MistakeCheck<State, Move, Mistake> | NoSolutionProof<State>;
 
 /** How one element of the answer is given, where the hint has no reasoned step. */
 export interface Search<State, Move> {

@@ -94,14 +94,14 @@ th {
   text-align: start;
   vertical-align: top;
 }
+th {
+  font-weight: var(--wa-font-weight-semibold);
+}
 td + td,
 th + th {
   padding-inline-start: 1em;
 }
 
-th {
-  font-weight: var(--wa-font-weight-semibold);
-}
 tr:first-child th {
   position: sticky;
   inset-block-start: 0;

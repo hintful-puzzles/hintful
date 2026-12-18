@@ -62,29 +62,32 @@ describe("a press on a block", () => {
     ["5x4n3", 5, 4, 3],
     ["6x5n4", 6, 5, 4],
     ["3x3n3", 3, 3, 3],
-  ])("takes the one whose center is nearest, of those that hold its square: %s", (id, w, h, n) => {
-    const { at } = play(id);
-    let pressed = 0;
-    for (let y = 1 / 16; y < h; y += 1 / 8)
-      for (let x = 1 / 16; x < w; x += 1 / 8) {
-        const from = (bx: number, by: number) =>
-          Math.hypot(x - bx - n / 2, y - by - n / 2);
-        const holding: { b: number; away: number }[] = [];
-        for (let by = 0; by <= h - n; by++)
-          for (let bx = 0; bx <= w - n; bx++) {
-            const holds =
-              Math.floor(x) >= bx &&
-              Math.floor(x) < bx + n &&
-              Math.floor(y) >= by &&
-              Math.floor(y) < by + n;
-            if (holds) holding.push({ b: by * w + bx, away: from(bx, by) });
-          }
-        const nearest = holding.reduce((a, b) => (b.away < a.away ? b : a));
-        expect(at(x, y, LEFT_BUTTON)).toEqual(left(nearest.b));
-        pressed++;
-      }
-    expect(pressed).toBe(64 * w * h);
-  });
+  ])(
+    "takes the one whose center is nearest, of those that hold its square: %s",
+    (id, w, h, n) => {
+      const { at } = play(id);
+      let pressed = 0;
+      for (let y = 1 / 16; y < h; y += 1 / 8)
+        for (let x = 1 / 16; x < w; x += 1 / 8) {
+          const from = (bx: number, by: number) =>
+            Math.hypot(x - bx - n / 2, y - by - n / 2);
+          const holding: { b: number; away: number }[] = [];
+          for (let by = 0; by <= h - n; by++)
+            for (let bx = 0; bx <= w - n; bx++) {
+              const holds =
+                Math.floor(x) >= bx &&
+                Math.floor(x) < bx + n &&
+                Math.floor(y) >= by &&
+                Math.floor(y) < by + n;
+              if (holds) holding.push({ b: by * w + bx, away: from(bx, by) });
+            }
+          const nearest = holding.reduce((a, b) => (b.away < a.away ? b : a));
+          expect(at(x, y, LEFT_BUTTON)).toEqual(left(nearest.b));
+          pressed++;
+        }
+      expect(pressed).toBe(64 * w * h);
+    },
+  );
 
   it("does nothing off the squares", () => {
     const { at } = play();

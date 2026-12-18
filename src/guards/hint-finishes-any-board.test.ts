@@ -72,15 +72,16 @@ describe("pressing Hint over and over finishes any board", () => {
     return preset ? [[id, game, preset] as const] : [];
   });
 
-  it.each(
-    searchTiers,
-  )("%s: from a board of the tier that allows trial and error", (id, game, preset) => {
-    const m = new Midend(game as AnyGame);
-    const err = m.newGameFromId(
-      `${game.encodeParams(preset.params, true)}#hint-finishes-${id}`,
-    );
-    if (err !== null) throw new Error(`${id}: ${err}`);
-    finishByHint(id, m);
-    expect(m.hint()).toBe(ALREADY_SOLVED);
-  });
+  it.each(searchTiers)(
+    "%s: from a board of the tier that allows trial and error",
+    (id, game, preset) => {
+      const m = new Midend(game as AnyGame);
+      const err = m.newGameFromId(
+        `${game.encodeParams(preset.params, true)}#hint-finishes-${id}`,
+      );
+      if (err !== null) throw new Error(`${id}: ${err}`);
+      finishByHint(id, m);
+      expect(m.hint()).toBe(ALREADY_SOLVED);
+    },
+  );
 });

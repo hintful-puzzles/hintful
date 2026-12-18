@@ -178,94 +178,100 @@ describe("a warm frame matches a fresh one", () => {
     });
   }
 
-  it.each(
-    ofThisShare([...REGISTERED_GAMES, ...FIXTURE_GAMES]),
-  )("%s: repaints every tile it must", (id, game) => {
-    const run = repaintDifferential(game, id, EVENTS);
-    expect(run.mismatch, JSON.stringify(run.mismatch)).toBeNull();
-    expect(run.frames).toBeGreaterThan(EVENTS);
-    if (run.reached.armed > 0) {
-      expect(
-        run.reached.animated,
-        "armed an animation, painted none of it",
-      ).toBeGreaterThan(0);
-    }
-
-    if (game.mistakes?.find !== undefined && run.reached.mistaken === 0) {
-      const r = repaintDifferential(game, id, WRONG_EVENTS, undefined, SEEK_EVENTS);
-      expect(r.mismatch, `seeking a mistake: ${JSON.stringify(r.mismatch)}`).toBeNull();
-      if (!FIXTURE_IDS.has(id))
+  it.each(ofThisShare([...REGISTERED_GAMES, ...FIXTURE_GAMES]))(
+    "%s: repaints every tile it must",
+    (id, game) => {
+      const run = repaintDifferential(game, id, EVENTS);
+      expect(run.mismatch, JSON.stringify(run.mismatch)).toBeNull();
+      expect(run.frames).toBeGreaterThan(EVENTS);
+      if (run.reached.armed > 0) {
         expect(
-          r.reached.mistaken,
-          `finds mistakes, and ${SEEK_EVENTS} input events on its deal made none: ` +
-            "raise SEEK_EVENTS (src/guards/warm-repaint.test.ts) if the game's " +
-            "input reaches a mistake, or say why it cannot",
+          run.reached.animated,
+          "armed an animation, painted none of it",
         ).toBeGreaterThan(0);
-    }
+      }
 
-    const legend = game.hint.marks.roles;
-    if (!hasHint(game)) {
-      expect(Object.keys(legend)).toEqual([]);
-      return;
-    }
-    if (FIXTURE_IDS.has(id)) {
+      if (game.mistakes?.find !== undefined && run.reached.mistaken === 0) {
+        const r = repaintDifferential(game, id, WRONG_EVENTS, undefined, SEEK_EVENTS);
+        expect(
+          r.mismatch,
+          `seeking a mistake: ${JSON.stringify(r.mismatch)}`,
+        ).toBeNull();
+        if (!FIXTURE_IDS.has(id))
+          expect(
+            r.reached.mistaken,
+            `finds mistakes, and ${SEEK_EVENTS} input events on its deal made none: ` +
+              "raise SEEK_EVENTS (src/guards/warm-repaint.test.ts) if the game's " +
+              "input reaches a mistake, or say why it cannot",
+          ).toBeGreaterThan(0);
+      }
+
+      const legend = game.hint.marks.roles;
+      if (!hasHint(game)) {
+        expect(Object.keys(legend)).toEqual([]);
+        return;
+      }
+      if (FIXTURE_IDS.has(id)) {
+        expect(run.reached.hinted, "has a hint, painted no hint frame").toBeGreaterThan(
+          0,
+        );
+        return;
+      }
+      const runs: RepaintRun[] = [run];
+      const roleOf = (pair: string) => pair.slice(0, pair.indexOf("|")) as MarkRole;
+      const excused = UNREACHED[id] ?? {};
+      /** The marks the renderer asked for that no run has painted yet. */
+      const unpainted = (): string[] => {
+        const painted = new Set(runs.flatMap((r) => [...r.reached.marks]));
+        const asked = new Set(runs.flatMap((r) => [...r.reached.asked]));
+        return [...asked]
+          .filter((p) => roleOf(p) in legend && !painted.has(p) && !(p in excused))
+          .sort();
+      };
+      const covered: string[] = [];
+      let tried = 0;
+      for (const board of searchBoards(game)) {
+        const before = unpainted();
+        if (before.length === 0) break;
+        tried++;
+        // No input events: the hint's opening steps and the walk of its plan
+        // are what paint its marks, and the seeded run's events already reached
+        // the input paths.
+        const r = repaintDifferential(game, id, 0, board);
+        expect(r.mismatch, `${board}: ${JSON.stringify(r.mismatch)}`).toBeNull();
+        runs.push(r);
+        const now = before.filter((p) => r.reached.marks.has(p));
+        if (now.length > 0) covered.push(`${now.join(", ")} on ${board} (#${tried})`);
+      }
+      // Which board painted what, so a game whose search runs long is seen.
+      if (covered.length > 0)
+        console.log(`${id}: the search painted ${covered.join("; ")}`);
+
+      const painted = new Set(runs.flatMap((r) => [...r.reached.marks]));
+      const asked = new Set(runs.flatMap((r) => [...r.reached.asked]));
+      // Vacuity: a hinted game painted a hint frame and its renderer read marks.
       expect(run.reached.hinted, "has a hint, painted no hint frame").toBeGreaterThan(
         0,
       );
-      return;
-    }
-    const runs: RepaintRun[] = [run];
-    const roleOf = (pair: string) => pair.slice(0, pair.indexOf("|")) as MarkRole;
-    const excused = UNREACHED[id] ?? {};
-    /** The marks the renderer asked for that no run has painted yet. */
-    const unpainted = (): string[] => {
-      const painted = new Set(runs.flatMap((r) => [...r.reached.marks]));
-      const asked = new Set(runs.flatMap((r) => [...r.reached.asked]));
-      return [...asked]
-        .filter((p) => roleOf(p) in legend && !painted.has(p) && !(p in excused))
+      expect(asked.size, "the renderer never read the hint's marks").toBeGreaterThan(0);
+
+      // Every role the help's list of marks describes is one the renderer paints.
+      const unread = (Object.keys(legend) as MarkRole[]).filter(
+        (role) => ![...asked].some((p) => roleOf(p) === role),
+      );
+      expect(unread, "the legend lists roles the renderer never reads").toEqual([]);
+
+      const missing = [...asked]
+        .filter((p) => roleOf(p) in legend && !painted.has(p))
         .sort();
-    };
-    const covered: string[] = [];
-    let tried = 0;
-    for (const board of searchBoards(game)) {
-      const before = unpainted();
-      if (before.length === 0) break;
-      tried++;
-      // No input events: the hint's opening steps and the walk of its plan
-      // are what paint its marks, and the seeded run's events already reached
-      // the input paths.
-      const r = repaintDifferential(game, id, 0, board);
-      expect(r.mismatch, `${board}: ${JSON.stringify(r.mismatch)}`).toBeNull();
-      runs.push(r);
-      const now = before.filter((p) => r.reached.marks.has(p));
-      if (now.length > 0) covered.push(`${now.join(", ")} on ${board} (#${tried})`);
-    }
-    // Which board painted what, so a game whose search runs long is seen.
-    if (covered.length > 0)
-      console.log(`${id}: the search painted ${covered.join("; ")}`);
-
-    const painted = new Set(runs.flatMap((r) => [...r.reached.marks]));
-    const asked = new Set(runs.flatMap((r) => [...r.reached.asked]));
-    // Vacuity: a hinted game painted a hint frame and its renderer read marks.
-    expect(run.reached.hinted, "has a hint, painted no hint frame").toBeGreaterThan(0);
-    expect(asked.size, "the renderer never read the hint's marks").toBeGreaterThan(0);
-
-    // Every role the help's list of marks describes is one the renderer paints.
-    const unread = (Object.keys(legend) as MarkRole[]).filter(
-      (role) => ![...asked].some((p) => roleOf(p) === role),
-    );
-    expect(unread, "the legend lists roles the renderer never reads").toEqual([]);
-
-    const missing = [...asked]
-      .filter((p) => roleOf(p) in legend && !painted.has(p))
-      .sort();
-    expectLedger(missing, excused, {
-      table: `UNREACHED.${id}`,
-      file: "src/guards/warm-repaint.test.ts",
-      found: `marks the renderer can paint that no run painted, the seeded one and ${tried} searched boards`,
-      add:
-        "make a hint on a dealt board paint it, raise SEARCH_BOUND if the " +
-        "search stopped there, or add the mark with why the hint never draws it",
-    });
-  });
+      expectLedger(missing, excused, {
+        table: `UNREACHED.${id}`,
+        file: "src/guards/warm-repaint.test.ts",
+        found: `marks the renderer can paint that no run painted, the seeded one and ${tried} searched boards`,
+        add:
+          "make a hint on a dealt board paint it, raise SEARCH_BOUND if the " +
+          "search stopped there, or add the mark with why the hint never draws it",
+      });
+    },
+  );
 });

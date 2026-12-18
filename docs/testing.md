@@ -120,7 +120,7 @@ it in `afterEach`; never `vi.mock`, `vi.doMock` or `vi.hoisted`. The suite
 runs with `isolate: false`, so a worker's module graph outlives each file and
 a mock misses any importer an earlier file already loaded. Spy on the real
 export (`vi.spyOn(toast, "showToast")` after `import * as toast from …`), or
-on a shared object's method. `src/no-module-mocks.test.ts` refuses the three
+on a shared object's method. `lint/no-module-mocks.grit` refuses the three
 calls; `src/screens/puzzle-screen.test.ts` is the exemplar.
 
 ### Focus after a pointer press

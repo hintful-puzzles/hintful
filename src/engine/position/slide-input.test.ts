@@ -148,10 +148,13 @@ describe("an arrow at a line's end", () => {
     ["right", 3, 2, { slide: 2, by: 1 }],
     ["top", 1, -1, { slide: 4, by: -1 }],
     ["bottom", 2, 3, { slide: 5, by: 1 }],
-  ])("at the %s slides it that way, and by the right button the other", (_, x, y, m) => {
-    expect(play().at(x, y, LEFT_BUTTON)).toEqual(m);
-    expect(play().at(x, y, RIGHT_BUTTON)).toEqual({ ...m, by: -m.by });
-  });
+  ])(
+    "at the %s slides it that way, and by the right button the other",
+    (_, x, y, m) => {
+      expect(play().at(x, y, LEFT_BUTTON)).toEqual(m);
+      expect(play().at(x, y, RIGHT_BUTTON)).toEqual({ ...m, by: -m.by });
+    },
+  );
 
   it("is not there for a line no move slides, nor off a corner", () => {
     for (const button of [LEFT_BUTTON, RIGHT_BUTTON]) {

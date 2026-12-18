@@ -63,21 +63,23 @@ const EXTREME_BACKGROUNDS: [string, Color][] = [
 const ALL_BACKGROUNDS = [...MID_RANGE_BACKGROUNDS, ...EXTREME_BACKGROUNDS];
 
 describe("mkhighlight", () => {
-  it.each(
-    MID_RANGE_BACKGROUNDS,
-  )("matches the previous per-game inline derivation on %s", (_name, bg) => {
-    const got = mkhighlight(bg);
-    const want = previousInlineDerivation(bg);
-    expect(got.background).toEqual(want.background);
-    expect(got.highlight).toEqual(want.highlight);
-    expect(got.lowlight).toEqual(want.lowlight);
-  });
+  it.each(MID_RANGE_BACKGROUNDS)(
+    "matches the previous per-game inline derivation on %s",
+    (_name, bg) => {
+      const got = mkhighlight(bg);
+      const want = previousInlineDerivation(bg);
+      expect(got.background).toEqual(want.background);
+      expect(got.highlight).toEqual(want.highlight);
+      expect(got.lowlight).toEqual(want.lowlight);
+    },
+  );
 
-  it.each(
-    ALL_BACKGROUNDS,
-  )("keeps the background equal to mkhighlightBackground on %s", (_name, bg) => {
-    expect(mkhighlight(bg).background).toEqual(mkhighlightBackground(bg));
-  });
+  it.each(ALL_BACKGROUNDS)(
+    "keeps the background equal to mkhighlightBackground on %s",
+    (_name, bg) => {
+      expect(mkhighlight(bg).background).toEqual(mkhighlightBackground(bg));
+    },
+  );
 
   it("saturates the highlight to pure white on light backgrounds (upstream misc.c)", () => {
     for (const [, bg] of [
@@ -95,14 +97,15 @@ describe("mkhighlight", () => {
     expect(lowlight[2]).toBeCloseTo(0, 12);
   });
 
-  it.each(
-    ALL_BACKGROUNDS,
-  )("keeps highlight brighter and lowlight darker than the background on %s", (_name, bg) => {
-    const { background, highlight, lowlight } = mkhighlight(bg);
-    const luma = (c: Color) => c[0] + c[1] + c[2];
-    expect(luma(highlight)).toBeGreaterThan(luma(background));
-    expect(luma(lowlight)).toBeLessThan(luma(background));
-  });
+  it.each(ALL_BACKGROUNDS)(
+    "keeps highlight brighter and lowlight darker than the background on %s",
+    (_name, bg) => {
+      const { background, highlight, lowlight } = mkhighlight(bg);
+      const luma = (c: Color) => c[0] + c[1] + c[2];
+      expect(luma(highlight)).toBeGreaterThan(luma(background));
+      expect(luma(lowlight)).toBeLessThan(luma(background));
+    },
+  );
 
   it.each(ALL_BACKGROUNDS)("stays in gamut on %s", (_name, bg) => {
     const { background, highlight, lowlight } = mkhighlight(bg);

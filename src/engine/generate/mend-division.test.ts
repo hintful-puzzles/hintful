@@ -58,52 +58,54 @@ function shrinkRegionZero(regions: Int32Array, most: number): MendJudge<null> {
 }
 
 describe("mendDivision", () => {
-  it.each(
-    Array.from({ length: SEEDS }, (_, s) => s),
-  )("seed %i: a judge that can be met is met, and the division stays whole", (s) => {
-    const grid = { w: 6, h: 6 };
-    const regions = quarters();
-    const fixed = new Set([0, 3, 18, 21]);
-    const mended = mendDivision({
-      grid,
-      regions,
-      fixed,
-      smallest: 4,
-      judge: shrinkRegionZero(regions, 6),
-      rng: randomNew(`mend ${s}`),
-      spent: { moves: 0 },
-    });
-    expect(mended).toBe(true);
-    const byRegion = regionsOf(regions);
-    expect(byRegion.get(0)?.length).toBeLessThanOrEqual(6);
-    for (const cells of byRegion.values()) {
-      expect(cells.length).toBeGreaterThanOrEqual(4);
-      expect(connected(grid, cells)).toBe(true);
-    }
-    expect([0, 3, 18, 21].map((i) => regions[i])).toEqual([0, 1, 2, 3]);
-  });
+  it.each(Array.from({ length: SEEDS }, (_, s) => s))(
+    "seed %i: a judge that can be met is met, and the division stays whole",
+    (s) => {
+      const grid = { w: 6, h: 6 };
+      const regions = quarters();
+      const fixed = new Set([0, 3, 18, 21]);
+      const mended = mendDivision({
+        grid,
+        regions,
+        fixed,
+        smallest: 4,
+        judge: shrinkRegionZero(regions, 6),
+        rng: randomNew(`mend ${s}`),
+        spent: { moves: 0 },
+      });
+      expect(mended).toBe(true);
+      const byRegion = regionsOf(regions);
+      expect(byRegion.get(0)?.length).toBeLessThanOrEqual(6);
+      for (const cells of byRegion.values()) {
+        expect(cells.length).toBeGreaterThanOrEqual(4);
+        expect(connected(grid, cells)).toBe(true);
+      }
+      expect([0, 3, 18, 21].map((i) => regions[i])).toEqual([0, 1, 2, 3]);
+    },
+  );
 
-  it.each(
-    Array.from({ length: SEEDS }, (_, s) => s),
-  )("seed %i: a judge that cannot be met is given up", (s) => {
-    const grid = { w: 6, h: 6 };
-    const regions = quarters();
-    const mended = mendDivision({
-      grid,
-      regions,
-      fixed: new Set(),
-      smallest: 4,
-      // Region 0 cannot go below the least size of 4.
-      judge: shrinkRegionZero(regions, 2),
-      rng: randomNew(`never ${s}`),
-      spent: { moves: 0 },
-    });
-    expect(mended).toBe(false);
-    for (const cells of regionsOf(regions).values()) {
-      expect(cells.length).toBeGreaterThanOrEqual(4);
-      expect(connected(grid, cells)).toBe(true);
-    }
-  });
+  it.each(Array.from({ length: SEEDS }, (_, s) => s))(
+    "seed %i: a judge that cannot be met is given up",
+    (s) => {
+      const grid = { w: 6, h: 6 };
+      const regions = quarters();
+      const mended = mendDivision({
+        grid,
+        regions,
+        fixed: new Set(),
+        smallest: 4,
+        // Region 0 cannot go below the least size of 4.
+        judge: shrinkRegionZero(regions, 2),
+        rng: randomNew(`never ${s}`),
+        spent: { moves: 0 },
+      });
+      expect(mended).toBe(false);
+      for (const cells of regionsOf(regions).values()) {
+        expect(cells.length).toBeGreaterThanOrEqual(4);
+        expect(connected(grid, cells)).toBe(true);
+      }
+    },
+  );
 
   it("tells a deal's census how each mend ended and the fewest cells it left open", () => {
     const census = newDealCensus();

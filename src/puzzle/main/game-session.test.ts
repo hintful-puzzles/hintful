@@ -292,21 +292,21 @@ describe("what is written down as a puzzle is played", () => {
     );
   });
 
-  it.each([
-    "pagehide",
-    "visibilitychange",
-  ])("writes a pending move at once on %s", async (type) => {
-    const puzzle = fakePuzzle();
-    await load(puzzle);
-    await recorded(puzzle);
-    puzzle.move();
-    await Promise.resolve();
-    expect(autoSave).not.toHaveBeenCalled();
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    (type === "pagehide" ? window : document).dispatchEvent(new Event(type));
-    // No wait: the write has started by the time the event returns.
-    expect(autoSave).toHaveBeenCalledOnce();
-  });
+  it.each(["pagehide", "visibilitychange"])(
+    "writes a pending move at once on %s",
+    async (type) => {
+      const puzzle = fakePuzzle();
+      await load(puzzle);
+      await recorded(puzzle);
+      puzzle.move();
+      await Promise.resolve();
+      expect(autoSave).not.toHaveBeenCalled();
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      (type === "pagehide" ? window : document).dispatchEvent(new Event(type));
+      // No wait: the write has started by the time the event returns.
+      expect(autoSave).toHaveBeenCalledOnce();
+    },
+  );
 
   it("remembers a type once a board of it is on screen", async () => {
     const puzzle = fakePuzzle();

@@ -50,18 +50,18 @@ const firstSteps = (b: Board, reading?: "populate" | "implicit"): readonly Step[
 describe("an own technique that places reading no notes", () => {
   // Under the populate reading the notes are set up by a step of their own,
   // which a technique reading them waits for.
-  it.each([
-    "populate",
-    "implicit",
-  ] as const)("is offered on a board with no notes, before they are set up (%s)", (reading) => {
-    const b = game.newState(params(4), desc("", ONE_GIVEN));
-    const [step] = firstSteps(b, reading);
-    expect(step.rung).toBe("rest");
-    expect(step.move).toMatchObject({ type: "set", x: 1, y: 1, n: 4 });
-    expect(step.explanation).toBe(
-      "Clue 6 already has 2 in the square nearest it, so the next square holds the rest of the sum: this square must be 4.",
-    );
-  });
+  it.each(["populate", "implicit"] as const)(
+    "is offered on a board with no notes, before they are set up (%s)",
+    (reading) => {
+      const b = game.newState(params(4), desc("", ONE_GIVEN));
+      const [step] = firstSteps(b, reading);
+      expect(step.rung).toBe("rest");
+      expect(step.move).toMatchObject({ type: "set", x: 1, y: 1, n: 4 });
+      expect(step.explanation).toBe(
+        "Clue 6 already has 2 in the square nearest it, so the next square holds the rest of the sum: this square must be 4.",
+      );
+    },
+  );
 
   it("goes on to its next square saying how it adds to the first", () => {
     const b = game.newState(params(4), desc("4", ROW_GIVEN));

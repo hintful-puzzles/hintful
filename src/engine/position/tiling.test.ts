@@ -113,21 +113,24 @@ describe("a tile's sides", () => {
     ["squares", 3, 3],
     ["triangles", 2, 2],
     ["triangles", 3, 0],
-  ] as const)("on %s %ix%i reflect a tile's center onto its neighbor's", (tiling, d1, d2) => {
-    const tiles = tilesOf(tiling, d1, d2);
-    let met = 0;
-    for (const t of tiles)
-      for (const way of SIDE_WAYS) {
-        if (t.directions[way] === 0) continue;
-        const { x, y } = beyondSide(t, way);
-        const near = tiles.filter((n) => Math.hypot(n.x - x, n.y - y) < 1e-9);
-        // Off the edge of the tiling there is none; else the one tile.
-        expect(near.length).toBeLessThanOrEqual(1);
-        met += near.length;
-        if (near.length === 1) expect(near[0]).not.toBe(t);
-      }
-    expect(met).toBeGreaterThan(tiles.length);
-  });
+  ] as const)(
+    "on %s %ix%i reflect a tile's center onto its neighbor's",
+    (tiling, d1, d2) => {
+      const tiles = tilesOf(tiling, d1, d2);
+      let met = 0;
+      for (const t of tiles)
+        for (const way of SIDE_WAYS) {
+          if (t.directions[way] === 0) continue;
+          const { x, y } = beyondSide(t, way);
+          const near = tiles.filter((n) => Math.hypot(n.x - x, n.y - y) < 1e-9);
+          // Off the edge of the tiling there is none; else the one tile.
+          expect(near.length).toBeLessThanOrEqual(1);
+          met += near.length;
+          if (near.length === 1) expect(near[0]).not.toBe(t);
+        }
+      expect(met).toBeGreaterThan(tiles.length);
+    },
+  );
 });
 
 describe("a tiling's layout", () => {

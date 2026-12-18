@@ -234,7 +234,7 @@ export function chooseRow(
     spread === null
       ? -1
       : fitting.rows.findIndex((r) => r.every((v, i) => v === spread[i]));
-  let best = spreadAt < 0 ? 0 : spreadAt;
+  let best = Math.max(0, spreadAt);
   let worst = Number.POSITIVE_INFINITY;
   if (spreadAt >= 0 || fitting.rows.length > CHOOSE_AMONG)
     worst = worstLeft(scores, asAnswer, fitting.rows[best], best, base);

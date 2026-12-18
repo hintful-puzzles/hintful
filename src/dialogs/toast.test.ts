@@ -27,7 +27,9 @@ describe("showToast", () => {
     showToast({ message: "second" });
     const toasts = region()?.querySelectorAll("app-toast");
     expect(toasts?.length).toBe(1);
-    expect((toasts?.[0] as HTMLElement & { message: string }).message).toBe("second");
+    expect(
+      (toasts?.[0] as (HTMLElement & { message: string }) | undefined)?.message,
+    ).toBe("second");
   });
 
   it("auto-dismisses after its duration", async () => {

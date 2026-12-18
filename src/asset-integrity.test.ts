@@ -129,25 +129,22 @@ describe("new URL(..., import.meta.url) references resolve", () => {
     expect(refs.length).toBeGreaterThanOrEqual(1);
   });
 
-  it.each(refs)("$source:$line — $rawPath", ({
-    isDynamic,
-    resolvedPath,
-    source,
-    line,
-    rawPath,
-  }) => {
-    if (isDynamic) {
-      expect(
-        knownDirs.has(resolvedPath),
-        `${source}:${line}: directory does not exist for ${rawPath} → ${resolvedPath}`,
-      ).toBe(true);
-    } else {
-      expect(
-        knownPaths.has(resolvedPath),
-        `${source}:${line}: file does not exist for ${rawPath} → ${resolvedPath}`,
-      ).toBe(true);
-    }
-  });
+  it.each(refs)(
+    "$source:$line — $rawPath",
+    ({ isDynamic, resolvedPath, source, line, rawPath }) => {
+      if (isDynamic) {
+        expect(
+          knownDirs.has(resolvedPath),
+          `${source}:${line}: directory does not exist for ${rawPath} → ${resolvedPath}`,
+        ).toBe(true);
+      } else {
+        expect(
+          knownPaths.has(resolvedPath),
+          `${source}:${line}: file does not exist for ${rawPath} → ${resolvedPath}`,
+        ).toBe(true);
+      }
+    },
+  );
 });
 
 describe("no source file contains a control character git would call binary", () => {

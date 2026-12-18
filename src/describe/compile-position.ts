@@ -233,7 +233,7 @@ function playBody(
         bindingLoops(ebs, scope, env, pl, (sc) => {
           const c = sc.get(last.name) as Val;
           for (const layer of named) {
-            const over = (env.position?.get(layer) as LayerSort).over;
+            const over = (env.position?.get(layer) as LayerSort | undefined)?.over;
             if (!(c.sort.k === "elem" && c.sort.e === over))
               throw new CompileError(
                 `${where}: ${last.name} is a ${show(c.sort)}, not a ${over}`,

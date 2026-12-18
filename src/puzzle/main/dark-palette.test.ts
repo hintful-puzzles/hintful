@@ -205,19 +205,24 @@ describe("slide's board", () => {
     ["ordinary block", pieces.COL_BLOCK],
   ] as const;
 
-  it.each(
-    TRIOS,
-  )("lights the %s's bevel from one side in both schemes", (_what, base) => {
-    const { light, dark } = schemes("slide");
-    for (const [scheme, palette] of [
-      ["light", light],
-      ["dark", dark],
-    ] as const) {
-      const [b, h, l] = [palette[base][0], palette[base + 1][0], palette[base + 2][0]];
-      expect(h, `${scheme}: highlight above base`).toBeGreaterThan(b);
-      expect(l, `${scheme}: lowlight below base`).toBeLessThan(b);
-    }
-  });
+  it.each(TRIOS)(
+    "lights the %s's bevel from one side in both schemes",
+    (_what, base) => {
+      const { light, dark } = schemes("slide");
+      for (const [scheme, palette] of [
+        ["light", light],
+        ["dark", dark],
+      ] as const) {
+        const [b, h, l] = [
+          palette[base][0],
+          palette[base + 1][0],
+          palette[base + 2][0],
+        ];
+        expect(h, `${scheme}: highlight above base`).toBeGreaterThan(b);
+        expect(l, `${scheme}: lowlight below base`).toBeLessThan(b);
+      }
+    },
+  );
 
   it("keeps the four materials' ladder in both schemes", () => {
     // The floor, an ordinary block and the wall are three steps apart, and the

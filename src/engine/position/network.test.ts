@@ -97,20 +97,23 @@ describe("a tree the deal grows", () => {
     [1, 0],
     [1, 0.5],
     [1, 1],
-  ])("is finished, with barriers on a share of its bare sides: round %d, walls %d", (round, walls) => {
-    const sp = describedSpace(wiring.units, 4, 3);
-    const p = { w: 4, h: 3, diff: 0, sizes: { round }, settings: { walls } };
-    const { wires, across } = grownTree(wiring.start.tree, p, sp, randomNew("tree"));
-    const rules = wiring.rules(sp, { beside: across }, []);
-    expect(rules.finished({ wire: wires })).toBe(true);
-    // A tree of twelve squares has eleven joins, an arm on each end.
-    expect(sides((c, k) => (wires[c] & k) !== 0)).toBe(22);
-    // Of 24 joins round the edge, or of 17 and the 14 sides of the wall,
-    // those the tree leaves bare.
-    const [wall, bare] = round === 1 ? [0, 13] : [14, 6];
-    const barred = wall + 2 * Math.floor(walls * bare);
-    expect(sides((c, k) => across[c][k] < 0)).toBe(barred);
-  });
+  ])(
+    "is finished, with barriers on a share of its bare sides: round %d, walls %d",
+    (round, walls) => {
+      const sp = describedSpace(wiring.units, 4, 3);
+      const p = { w: 4, h: 3, diff: 0, sizes: { round }, settings: { walls } };
+      const { wires, across } = grownTree(wiring.start.tree, p, sp, randomNew("tree"));
+      const rules = wiring.rules(sp, { beside: across }, []);
+      expect(rules.finished({ wire: wires })).toBe(true);
+      // A tree of twelve squares has eleven joins, an arm on each end.
+      expect(sides((c, k) => (wires[c] & k) !== 0)).toBe(22);
+      // Of 24 joins round the edge, or of 17 and the 14 sides of the wall,
+      // those the tree leaves bare.
+      const [wall, bare] = round === 1 ? [0, 13] : [14, 6];
+      const barred = wall + 2 * Math.floor(walls * bare);
+      expect(sides((c, k) => across[c][k] < 0)).toBe(barred);
+    },
+  );
 });
 
 describe("a start shuffled from a tree the deal grows", () => {

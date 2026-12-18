@@ -253,23 +253,23 @@ const DESCS = [
 describe("a hint's drag", () => {
   // `TS_MIN` is the smallest tile the spots are planned for, and 23 shares no
   // factor with the laid circle's 64ths.
-  it.each([
-    TS_MIN,
-    23,
-  ])("lands where its step asks at tile %i, snapped or not", (ts) => {
-    for (const snap of [false, true]) {
-      for (const desc of DESCS) {
-        const midend = new Midend(game);
-        expect(midend.newGameFromId(`10:${desc}`)).toBeNull();
-        midend.setPreferences({ "snap-to-grid": snap });
-        const side = Math.floor(Math.sqrt(30)) * ts;
-        expect(midend.size({ w: side, h: side })).toEqual({ w: side, h: side });
-        let played = 0;
-        // `executeHint` throws at a drop that does not complete its step.
-        while (played < 300 && midend.executeHint() === null) played++;
-        expect(played).toBeGreaterThan(0);
-        expect(midend.executeHint()).not.toBeNull();
+  it.each([TS_MIN, 23])(
+    "lands where its step asks at tile %i, snapped or not",
+    (ts) => {
+      for (const snap of [false, true]) {
+        for (const desc of DESCS) {
+          const midend = new Midend(game);
+          expect(midend.newGameFromId(`10:${desc}`)).toBeNull();
+          midend.setPreferences({ "snap-to-grid": snap });
+          const side = Math.floor(Math.sqrt(30)) * ts;
+          expect(midend.size({ w: side, h: side })).toEqual({ w: side, h: side });
+          let played = 0;
+          // `executeHint` throws at a drop that does not complete its step.
+          while (played < 300 && midend.executeHint() === null) played++;
+          expect(played).toBeGreaterThan(0);
+          expect(midend.executeHint()).not.toBeNull();
+        }
       }
-    }
-  });
+    },
+  );
 });

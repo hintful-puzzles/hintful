@@ -44,18 +44,21 @@ function sections(menu: TitledPresetMenu<unknown>): string[][] {
 }
 
 describe("every paramConfig item says what it means", () => {
-  it.each(
-    GAMES,
-  )("%s: a doc on every item, and a shared doc follows its partner", (id, g) => {
-    const config = g.paramConfig;
-    config.forEach((item, i) => {
-      if (typeof item.doc === "string") {
-        expect(item.doc.trim(), `${id}: ${item.kw} has an empty doc`).not.toBe("");
-      } else {
-        expect(config[i - 1]?.kw, `${id}: ${item.kw} shares a doc`).toBe(item.doc.with);
-      }
-    });
-  });
+  it.each(GAMES)(
+    "%s: a doc on every item, and a shared doc follows its partner",
+    (id, g) => {
+      const config = g.paramConfig;
+      config.forEach((item, i) => {
+        if (typeof item.doc === "string") {
+          expect(item.doc.trim(), `${id}: ${item.kw} has an empty doc`).not.toBe("");
+        } else {
+          expect(config[i - 1]?.kw, `${id}: ${item.kw} shares a doc`).toBe(
+            item.doc.with,
+          );
+        }
+      });
+    },
+  );
 
   // The help's "names every mode" guard, kept on the field: a choice that is a
   // word is a mode the player picks, and the doc beside it is where the page
@@ -73,16 +76,21 @@ describe("every paramConfig item says what it means", () => {
     }
   });
 
-  it.each(
-    GAMES,
-  )("%s: bounds are a range, and the defaults are inside them", (id, g) => {
-    for (const item of g.paramConfig) {
-      if (item.type !== "string" || !item.bounds) continue;
-      const { min, max } = item.bounds;
-      if (min !== undefined && max !== undefined) expect(min).toBeLessThanOrEqual(max);
-    }
-    expect(paramsError(g, g.defaultParams(), true), `${id}: default params`).toBeNull();
-  });
+  it.each(GAMES)(
+    "%s: bounds are a range, and the defaults are inside them",
+    (id, g) => {
+      for (const item of g.paramConfig) {
+        if (item.type !== "string" || !item.bounds) continue;
+        const { min, max } = item.bounds;
+        if (min !== undefined && max !== undefined)
+          expect(min).toBeLessThanOrEqual(max);
+      }
+      expect(
+        paramsError(g, g.defaultParams(), true),
+        `${id}: default params`,
+      ).toBeNull();
+    },
+  );
 
   it.each(GAMES)("%s: the difficulty item is the engine's", (_id, g) => {
     const item = difficultyChoiceItem(g);

@@ -22,12 +22,15 @@ describe("a board type written as a word", () => {
     ["7x7cross", "7x7cross", "7x7"],
     ["7x7octagon", "7x7octagon", "7x7"],
     ["5x5random", "5x5random", "5x5"],
-  ])("reads %s, and writes %s in a full ID and %s in a brief one", (id, full, brief) => {
-    const p = game.decodeParams(id);
-    expect(game.encodeParams(p, true)).toBe(full);
-    expect(game.encodeParams(p, false)).toBe(brief);
-    expect(game.decodeParams(full)).toEqual(p);
-  });
+  ])(
+    "reads %s, and writes %s in a full ID and %s in a brief one",
+    (id, full, brief) => {
+      const p = game.decodeParams(id);
+      expect(game.encodeParams(p, true)).toBe(full);
+      expect(game.encodeParams(p, false)).toBe(brief);
+      expect(game.decodeParams(full)).toEqual(p);
+    },
+  );
 
   it("is offered on the menu boards that name it", () => {
     expect(game.menu.boards.map((p) => game.encodeParams(p, true))).toEqual([

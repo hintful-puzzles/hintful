@@ -131,8 +131,7 @@ const LONGEST: Prints = {
 
 /** A clause one way: literal words, and references with their words. */
 type Item =
-  | { readonly text: string }
-  | { readonly role: string; readonly words: string };
+  { readonly text: string } | { readonly role: string; readonly words: string };
 
 /** The most forms of a clause a check reads: an `if` doubles them. */
 const MOST_FORMS = 4096;

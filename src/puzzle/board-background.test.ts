@@ -51,21 +51,23 @@ describe("the board every game paints", () => {
     expect(REGISTERED_GAME_COUNT).toBeGreaterThan(0);
   });
 
-  it.each(
-    REGISTERED_GAMES,
-  )("%s paints the collection's board tone on a white host", (id, game) => {
-    const expected = board(WHITE);
-    const actual = boardOf(id, game, WHITE);
-    for (let c = 0; c < 3; c++) expect(actual[c]).toBeCloseTo(expected[c], 9);
-  });
+  it.each(REGISTERED_GAMES)(
+    "%s paints the collection's board tone on a white host",
+    (id, game) => {
+      const expected = board(WHITE);
+      const actual = boardOf(id, game, WHITE);
+      for (let c = 0; c < 3; c++) expect(actual[c]).toBeCloseTo(expected[c], 9);
+    },
+  );
 
-  it.each(
-    REGISTERED_GAMES,
-  )("%s paints the collection's board tone on the light host", (id, game) => {
-    const expected = board(LIGHT);
-    const actual = boardOf(id, game, LIGHT);
-    for (let c = 0; c < 3; c++) expect(actual[c]).toBeCloseTo(expected[c], 9);
-  });
+  it.each(REGISTERED_GAMES)(
+    "%s paints the collection's board tone on the light host",
+    (id, game) => {
+      const expected = board(LIGHT);
+      const actual = boardOf(id, game, LIGHT);
+      for (let c = 0; c < 3; c++) expect(actual[c]).toBeCloseTo(expected[c], 9);
+    },
+  );
 
   it("is a real shift on a white host, so the check above is not vacuous", () => {
     // If the shift ever stopped firing on white, both sides of the comparison

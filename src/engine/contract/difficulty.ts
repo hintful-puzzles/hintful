@@ -141,8 +141,7 @@ type TierKey<P> = {
 /** How a game's params hold a tier: the key of an index field, or accessors for
  * a game that stores a word or an enum there (Keen's `diff` is a letter). */
 export type TierField<P> =
-  | TierKey<P>
-  | { get(p: P): number; set(p: P, tier: number): void };
+  TierKey<P> | { get(p: P): number; set(p: P, tier: number): void };
 
 /** The keyword of every difficulty field, which is how the engine finds one. */
 export const DIFFICULTY_KW = "difficulty";

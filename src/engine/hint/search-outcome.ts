@@ -31,8 +31,7 @@ export type Unfinished = { readonly kind: "lost" } | { readonly kind: "out-of-re
 /** What a search established about a position; `line` is the moves that
  * finish from it, none on a finished board. */
 export type SearchOutcome<Step> =
-  | { readonly kind: "found"; readonly line: readonly Step[] }
-  | Unfinished;
+  { readonly kind: "found"; readonly line: readonly Step[] } | Unfinished;
 
 /** The hint's refusal where the search found no line. */
 export function searchRefusal(outcome: Unfinished): {

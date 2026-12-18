@@ -598,7 +598,7 @@ function gridEdges(
   // `right` holds -1 at a row's end, and a grid one square wide has its
   // squares below one another 1 apart, so `w` is tried first.
   const square = (a: number, b: number): number => {
-    const lo = a < b ? a : b;
+    const lo = Math.min(a, b);
     const gap = a < b ? b - a : a - b;
     if (gap === w) return down[lo];
     if (gap === 1) return right[lo];
@@ -608,8 +608,8 @@ function gridEdges(
   // right one is, so a diagonal is told by the rows.
   const edgeOf = king
     ? (a: number, b: number): number => {
-        const lo = a < b ? a : b;
-        const hi = a < b ? b : a;
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
         if (((hi / w) | 0) !== ((lo / w) | 0) + 1)
           return hi === lo + 1 ? right[lo] : -1;
         const dx = (hi % w) - (lo % w);

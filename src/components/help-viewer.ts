@@ -235,7 +235,7 @@ export class HelpViewer extends LitElement {
     // Use the title tag if available
     const titleEl = doc.querySelector("title");
     if (titleEl) {
-      this.currentTitle = titleEl.innerText;
+      this.currentTitle = titleEl.textContent ?? "";
       doc.appendChild(titleEl); // move to end to avoid breaking layout
     }
 

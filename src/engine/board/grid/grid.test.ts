@@ -275,19 +275,20 @@ describe("aperiodic tilings", () => {
   // Index-exact numbering lives in
   // `grid-aperiodic-numbering.test.ts`; what is asserted here is only that
   // they are wired into the barrel at all.
-  it.each([
-    ...APERIODIC_GRID_TYPES,
-  ])("%s builds from a generated description", (type) => {
-    const desc = gridNewDesc(type, 6, 6, randomNew("wiring"));
-    expect(desc).not.toBeNull();
-    expect(gridValidateDesc(type, 6, 6, desc)).toBeNull();
+  it.each([...APERIODIC_GRID_TYPES])(
+    "%s builds from a generated description",
+    (type) => {
+      const desc = gridNewDesc(type, 6, 6, randomNew("wiring"));
+      expect(desc).not.toBeNull();
+      expect(gridValidateDesc(type, 6, 6, desc)).toBeNull();
 
-    const g = gridNew(type, 6, 6, desc);
-    expect(g.faces.length).toBeGreaterThan(0);
-    expect(g.dots.length).toBeGreaterThan(0);
-    // Simply-connected planar patch, post-trim.
-    expect(g.dots.length - g.edges.length + g.faces.length).toBe(1);
-  });
+      const g = gridNew(type, 6, 6, desc);
+      expect(g.faces.length).toBeGreaterThan(0);
+      expect(g.dots.length).toBeGreaterThan(0);
+      // Simply-connected planar patch, post-trim.
+      expect(g.dots.length - g.edges.length + g.faces.length).toBe(1);
+    },
+  );
 
   it.each([...APERIODIC_GRID_TYPES])("%s requires a description", (type) => {
     // Unlike the periodic tilings, a description is not optional here: it is

@@ -43,15 +43,16 @@ describe("a start shuffled by a number of moves", () => {
     );
   });
 
-  it.each([
-    2, 3,
-  ])("is no nearer the finish for a move taken back: %i moves", (times) => {
-    const { rules, moves, deals } = board(3, 3);
-    for (const p of deals(300, times)) {
-      expect(rules.finished(p)).toBe(false);
-      expect(moves.some((m) => rules.finished(rules.play(p, m)))).toBe(false);
-    }
-  });
+  it.each([2, 3])(
+    "is no nearer the finish for a move taken back: %i moves",
+    (times) => {
+      const { rules, moves, deals } = board(3, 3);
+      for (const p of deals(300, times)) {
+        expect(rules.finished(p)).toBe(false);
+        expect(moves.some((m) => rules.finished(rules.play(p, m)))).toBe(false);
+      }
+    },
+  );
 
   it("goes half of the way round a line, and takes a move back once another crosses it", () => {
     const four = board(4, 4);

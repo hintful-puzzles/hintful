@@ -86,26 +86,24 @@ describe("an aim across a tile's side", () => {
     expect(way(center, LEFT_BUTTON)).toBeNull();
   });
 
-  it.each([
-    "c4x4",
-    "t1x2",
-    "o2x2",
-    "i3x3",
-  ])("on %s makes each roll by a hint's click beyond its side, from every tile", (params) => {
-    const { tiled } = board(params, 0);
-    let rolls = 0;
-    for (let at = 0; at < tiled.tiles.length; at++) {
-      const { s, way } = board(params, at);
-      // The tile each roll lands on, -1 off the tiling.
-      const { dest } = s.board.dealt as { dest: readonly (readonly number[])[] };
-      dest[at].forEach((to, r) => {
-        if (to < 0) return;
-        expect(way(sideClick(tiled, TS, at, r), LEFT_BUTTON)).toBe(r);
-        rolls++;
-      });
-    }
-    expect(rolls).toBeGreaterThan(tiled.tiles.length * 2);
-  });
+  it.each(["c4x4", "t1x2", "o2x2", "i3x3"])(
+    "on %s makes each roll by a hint's click beyond its side, from every tile",
+    (params) => {
+      const { tiled } = board(params, 0);
+      let rolls = 0;
+      for (let at = 0; at < tiled.tiles.length; at++) {
+        const { s, way } = board(params, at);
+        // The tile each roll lands on, -1 off the tiling.
+        const { dest } = s.board.dealt as { dest: readonly (readonly number[])[] };
+        dest[at].forEach((to, r) => {
+          if (to < 0) return;
+          expect(way(sideClick(tiled, TS, at, r), LEFT_BUTTON)).toBe(r);
+          rolls++;
+        });
+      }
+      expect(rolls).toBeGreaterThan(tiled.tiles.length * 2);
+    },
+  );
 
   it("acts on keys at the middle of the solid's tile", () => {
     const { s, ui, ds, center } = board("i3x3", 7);

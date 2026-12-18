@@ -98,19 +98,20 @@ describe("first-frame coverage", () => {
     expect(REGISTERED_GAME_COUNT).toBeGreaterThan(0);
   });
 
-  it.each(
-    REGISTERED_GAMES,
-  )("%s paints its whole canvas on the first frame", (_id, game) => {
-    const params = game.encodeParams(game.defaultParams(), true);
-    const { recording, size } = renderScenario({ game, id: `${params}#coverage` });
-    expect(unpaintedPixels(recording.ops, size.w, size.h)).toBe(0);
-    // Under everything the game drew, not over it.
-    expect(recording.ops[0]).toMatchObject({
-      op: "rect",
-      x: 0,
-      y: 0,
-      ...size,
-      color: 0,
-    });
-  });
+  it.each(REGISTERED_GAMES)(
+    "%s paints its whole canvas on the first frame",
+    (_id, game) => {
+      const params = game.encodeParams(game.defaultParams(), true);
+      const { recording, size } = renderScenario({ game, id: `${params}#coverage` });
+      expect(unpaintedPixels(recording.ops, size.w, size.h)).toBe(0);
+      // Under everything the game drew, not over it.
+      expect(recording.ops[0]).toMatchObject({
+        op: "rect",
+        x: 0,
+        y: 0,
+        ...size,
+        color: 0,
+      });
+    },
+  );
 });

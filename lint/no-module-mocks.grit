@@ -1,0 +1,13 @@
+// No test file mocks a module: under `isolate: false` a mock misses any importer
+// an earlier file in the worker already loaded. Spy on the real export instead
+// (`docs/testing.md` § "Stand in for a module with a spy").
+language js(typescript)
+
+JsCallExpression(callee=`vi.$method`) as $call where {
+  $method <: or {
+    `mock`,
+    `doMock`,
+    `hoisted`
+  },
+  register_diagnostic(span=$call, message="No module mocks: spy on the real export instead.")
+}

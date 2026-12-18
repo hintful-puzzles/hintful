@@ -116,14 +116,14 @@ describe("two spellings of one rule compile to one analysis", () => {
     expect(cases.length).toBeGreaterThanOrEqual(4);
   });
 
-  it.each(cases)("$source, its $n named reads written in place", ({
-    source,
-    variant,
-  }) => {
-    const named = compileSource(source, sources);
-    const inPlace = compileSource(source, withVariant(source, variant));
-    expect(violationsOf(inPlace)).toBe(violationsOf(named));
-  });
+  it.each(cases)(
+    "$source, its $n named reads written in place",
+    ({ source, variant }) => {
+      const named = compileSource(source, sources);
+      const inPlace = compileSource(source, withVariant(source, variant));
+      expect(violationsOf(inPlace)).toBe(violationsOf(named));
+    },
+  );
 });
 
 /** The violation check of `source` with its `implied.noLoop` written `text`

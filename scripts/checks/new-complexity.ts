@@ -29,11 +29,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 interface Measure {
   /** The rule's name under `complexity` in `biome.json`. */
@@ -82,6 +83,7 @@ const CODE = /\.(?:ts|mts|cts|tsx|js|mjs|cjs|jsx)$/;
 /** Where the shape rules do not apply, or code is written by a tool. */
 const OUTSIDE = /^(?:openspec|src\/generated)\//;
 
+const BIOME = join(process.cwd(), "node_modules", ".bin", "biome");
 const base = process.env["GATE_SINCE"] || "HEAD";
 const files = process.argv.slice(2).filter((f) => CODE.test(f) && !OUTSIDE.test(f));
 
@@ -102,11 +104,24 @@ function atBase(path: string): string | null {
   return shown.status === 0 ? shown.stdout : null;
 }
 
+/**
+ * Lay the base out as the working tree is: a formatter upgrade moves a
+ * function's header line and its length, and neither is a change to it. A file
+ * the formatter refuses stays as it was.
+ */
+function formatBase(root: string, texts: Map<string, string>): void {
+  if (![...texts.keys()].some((k) => k.startsWith("base/"))) return;
+  spawnSync(BIOME, ["format", "--write", `--config-path=${root}`, "base"], {
+    cwd: root,
+  });
+  for (const key of texts.keys())
+    if (key.startsWith("base/")) texts.set(key, readFileSync(join(root, key), "utf8"));
+}
+
 /** Every function above a new-code cap in the files under `root`. */
 function readings(root: string): Reading[] {
-  const biome = join(process.cwd(), "node_modules", ".bin", "biome");
   const run = spawnSync(
-    biome,
+    BIOME,
     [
       "lint",
       `--config-path=${root}`,
@@ -119,17 +134,20 @@ function readings(root: string): Reading[] {
     { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
   const out: Reading[] = [];
+  const real = realpathSync(root);
   for (const m of `${run.stdout}${run.stderr}`.matchAll(
-    /^::error title=lint\/complexity\/(\w+),file=(work|base)\/([^,]+),line=(\d+),.*?::(.*)$/gm,
+    /^::error title=lint\/complexity\/(\w+),file=([^,]+),line=(\d+),.*?::(.*)$/gm,
   )) {
     const measure = MEASURES.find((x) => x.rule === m[1]);
-    const value = measure?.message.exec(m[5])?.[1];
+    const value = measure?.message.exec(m[4])?.[1];
     if (measure === undefined || value === undefined) continue;
+    // Absolute or relative to the root, as the reporter pleases.
+    const [side, ...path] = relative(real, resolve(real, m[2])).split("/");
     out.push({
       measure,
-      side: m[2] === "work" ? "work" : "base",
-      path: m[3],
-      line: Number(m[4]),
+      side: side === "work" ? "work" : "base",
+      path: path.join("/"),
+      line: Number(m[3]),
       value: Number(value),
     });
   }
@@ -152,6 +170,8 @@ try {
   for (const m of MEASURES)
     config.linter.rules.complexity[m.rule].options[m.option] = m.cap;
   config.vcs = { enabled: false };
+  // Plugins are no part of a measure, and their paths do not resolve here.
+  delete config.plugins;
   writeFileSync(join(root, "biome.json"), JSON.stringify(config));
 
   const texts = new Map<string, string>();
@@ -167,6 +187,7 @@ try {
     if (was !== null) put("base", path, was);
   }
   for (const m of MEASURES) put("work", fixturePath(m), m.fixture);
+  formatBase(root, texts);
 
   const found = readings(root);
   for (const m of MEASURES) {

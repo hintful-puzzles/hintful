@@ -79,14 +79,7 @@ import { tilingChoice } from "./tessellation.ts";
 
 /** The elements of the space a clue kind sits at. */
 export type Universe =
-  | "cells"
-  | "lines"
-  | "edges"
-  | "slots"
-  | "corners"
-  | "points"
-  | "centers"
-  | "faces";
+  "cells" | "lines" | "edges" | "slots" | "corners" | "points" | "centers" | "faces";
 
 /** The elements a clue kind sits at: the space's, the parts of the deal's
  * one partition, or a clue at the board's records. */

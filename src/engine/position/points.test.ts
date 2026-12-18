@@ -336,7 +336,7 @@ describe("a hint's frame", () => {
       showHint: true,
     });
     const refs = hint?.words?.refs ?? [];
-    const moved = (hint?.move as unknown as { p: number }).p;
+    const moved = (hint?.move as unknown as { p: number } | undefined)?.p;
     const point = refs.findIndex(
       (r) => r.kind === POINT && r.elements.length === 1 && r.elements[0] === moved,
     );

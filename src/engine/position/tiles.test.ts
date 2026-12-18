@@ -52,14 +52,12 @@ describe("a list in a planning game's ID", () => {
     expect(encodePosition(id, 3, { position, ...start.board })).toBe("1,2,0,3,4,5");
   });
 
-  it.each([
-    "1,2,0,3,4,4",
-    "1,2,0,3,4",
-    "1,2,0,3,4,6",
-    "1,2,0,3,4,5,",
-  ])("refuses %s", (desc) => {
-    expect(decodePosition(id, { w: 3, h: 2 }, desc).ok).toBe(false);
-  });
+  it.each(["1,2,0,3,4,4", "1,2,0,3,4", "1,2,0,3,4,6", "1,2,0,3,4,5,"])(
+    "refuses %s",
+    (desc) => {
+      expect(decodePosition(id, { w: 3, h: 2 }, desc).ok).toBe(false);
+    },
+  );
 
   it("says a value given twice is repeated", () => {
     expect(decodePosition(id, { w: 3, h: 2 }, "1,2,0,3,4,4")).toMatchObject({

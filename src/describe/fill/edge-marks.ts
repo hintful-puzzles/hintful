@@ -29,7 +29,8 @@ export function edgeMarkValuesOf(json: DescriptionJson): string[] {
   // A mark on the squares is a board's only where the player places it.
   const squares = read?.sort === "cell" && json.play?.squares !== undefined;
   if (read === null || (read.sort === "cell" && !squares)) return [];
-  const notation = (json.marks?.[read.name] as { notation: string }).notation;
+  const mark = json.marks?.[read.name] as { notation: string };
+  const notation = mark.notation;
   const set = parse(notation.replace(/^set of /, ""));
   if (set.k !== "call" || set.fn !== "range")
     throw new CompileError(`mark ${read.name}: its notation is a set of a range`);

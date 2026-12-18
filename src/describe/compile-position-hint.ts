@@ -125,9 +125,9 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     if (!terms.has(layer)) refuse(`no formula sets ${layer}`);
   const lines = body(env, 1, (out) => {
     for (const [layer, { e, t, on }] of terms) {
-      const { open } = env.position?.get(layer) as { open: boolean };
+      const sort = env.position?.get(layer) as { open: boolean };
       out.emit(
-        `const ${layer} = new ${open ? "Float64Array" : "Int32Array"}(sp.cells.length);`,
+        `const ${layer} = new ${sort.open ? "Float64Array" : "Int32Array"}(sp.cells.length);`,
       );
       if (on !== null) out.open(`if (variations.includes(${JSON.stringify(on)})) {`);
       bindingLoops(e.binders, new Map(), env, out, (sc) => {

@@ -55,18 +55,21 @@ describe("the path arrow", () => {
   it.each([
     ["straight", { x: 0, y: 0 }, { x: 40, y: 0 }],
     ["diagonal", { x: 0, y: 0 }, { x: 40, y: 40 }],
-  ])("a %s link's arrow fills the gap between the discs, shaft into head", (_way, a, b) => {
-    const inset = 12;
-    const { shaft, tip, base } = arrowOf(a, b, inset);
-    const from = (x: number, y: number) => Math.hypot(x - a.x, y - a.y);
-    const len = from(b.x, b.y);
-    // The shaft leaves `a`'s disc, and the head's tip touches `b`'s.
-    near(from(shaft.x1, shaft.y1), inset);
-    near(from(...tip), len - inset);
-    // The shaft runs on to the head's base: no gap between them.
-    const [s1, s2] = base;
-    near(from(shaft.x2, shaft.y2), from((s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2));
-  });
+  ])(
+    "a %s link's arrow fills the gap between the discs, shaft into head",
+    (_way, a, b) => {
+      const inset = 12;
+      const { shaft, tip, base } = arrowOf(a, b, inset);
+      const from = (x: number, y: number) => Math.hypot(x - a.x, y - a.y);
+      const len = from(b.x, b.y);
+      // The shaft leaves `a`'s disc, and the head's tip touches `b`'s.
+      near(from(shaft.x1, shaft.y1), inset);
+      near(from(...tip), len - inset);
+      // The shaft runs on to the head's base: no gap between them.
+      const [s1, s2] = base;
+      near(from(shaft.x2, shaft.y2), from((s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2));
+    },
+  );
 
   it("is a head wider than a line a phone's tile draws, and longer than a stroke", () => {
     // A phone draws a seven-by-seven board at about 44 pixels a square.

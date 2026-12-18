@@ -147,34 +147,37 @@ describe("latin deductions", () => {
   it.each([
     ["col", (a: number, b: number) => ({ x: a, y: b })],
     ["row", (a: number, b: number) => ({ x: b, y: a })],
-  ] as const)("a value confined across lines is recorded with the fewer lines: %s", (axis, at) => {
-    // 1 fits lines 0 and 1 only where they cross lines 0 and 1 the other way.
-    const s = blank(5);
-    for (const a of [0, 1])
-      for (const b of [2, 3, 4]) {
-        const c = at(a, b);
-        s.strikeAt(c.y * 5 + c.x, 1);
-      }
-    const recorded: DeductionRecord[] = [];
-    s.recorder = (r) => recorded.push(r);
-    expect(LATIN_RUNGS["latin.fish"](s)).toBe(1);
-    const reason = recorded[0].reason as {
-      cells: { x: number; y: number }[];
-      lines: { axis: string; count: number; cells: { x: number; y: number }[] };
-    };
-    expect(reason.lines.axis).toBe(axis);
-    expect(reason.lines.count).toBe(2);
-    expect(reason.lines.cells).toHaveLength(10);
-    const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
-    expect(reason.cells.map(key).sort()).toEqual(
-      [at(0, 0), at(0, 1), at(1, 0), at(1, 1)].map(key).sort(),
-    );
-    // Struck from the rest of the two lines the cells use up.
-    const struck = recorded.map((r) => key(r as unknown as { x: number; y: number }));
-    expect(struck.sort()).toEqual(
-      [2, 3, 4].flatMap((a) => [key(at(a, 0)), key(at(a, 1))]).sort(),
-    );
-  });
+  ] as const)(
+    "a value confined across lines is recorded with the fewer lines: %s",
+    (axis, at) => {
+      // 1 fits lines 0 and 1 only where they cross lines 0 and 1 the other way.
+      const s = blank(5);
+      for (const a of [0, 1])
+        for (const b of [2, 3, 4]) {
+          const c = at(a, b);
+          s.strikeAt(c.y * 5 + c.x, 1);
+        }
+      const recorded: DeductionRecord[] = [];
+      s.recorder = (r) => recorded.push(r);
+      expect(LATIN_RUNGS["latin.fish"](s)).toBe(1);
+      const reason = recorded[0].reason as {
+        cells: { x: number; y: number }[];
+        lines: { axis: string; count: number; cells: { x: number; y: number }[] };
+      };
+      expect(reason.lines.axis).toBe(axis);
+      expect(reason.lines.count).toBe(2);
+      expect(reason.lines.cells).toHaveLength(10);
+      const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
+      expect(reason.cells.map(key).sort()).toEqual(
+        [at(0, 0), at(0, 1), at(1, 0), at(1, 1)].map(key).sort(),
+      );
+      // Struck from the rest of the two lines the cells use up.
+      const struck = recorded.map((r) => key(r as unknown as { x: number; y: number }));
+      expect(struck.sort()).toEqual(
+        [2, 3, 4].flatMap((a) => [key(at(a, 0)), key(at(a, 1))]).sort(),
+      );
+    },
+  );
 
   it("the wing strikes what no set elimination can", () => {
     // (1,0) is 2 or 3; if 2, (0,0) in its row is 1, and if 3, (1,1) in its

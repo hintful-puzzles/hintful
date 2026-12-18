@@ -335,8 +335,7 @@ export interface DealtBoard {
  * are refused. A result rather than a string, because the answer on success is
  * itself a string and the refusal would otherwise have to hide inside it. */
 export type CustomParamsEncoding =
-  | { ok: true; params: EncodedParams }
-  | { ok: false; error: string };
+  { ok: true; params: EncodedParams } | { ok: false; error: string };
 
 /** One field in a config dialog (custom game params, or preferences). */
 export type ConfigItem =
