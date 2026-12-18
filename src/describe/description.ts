@@ -5,7 +5,7 @@
  * `research/` read its rules too. Reading the file is `load.ts`'s.
  */
 
-import type * as Schema from "../generated/describe/description.schema.ts";
+import type * as Schema from "../language/description.ts";
 import { type Binder, type Expr, isTree, parse, states } from "./expr.ts";
 
 /** A game's file as `description.schema.json` states it, before `load.ts`

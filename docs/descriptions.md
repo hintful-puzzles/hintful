@@ -172,16 +172,13 @@ and validated against
 `npm run describe`, the help build, the tests and the research tools all
 read through it; the app never does.
 
-**The schema is the one statement of what each field means**, in its
-`description` strings: read a field there, and change what a field means
-there. `npm run describe` generates the TypeScript the compiler reads the
-file as from it (into `src/generated/`, by
-[`schema-types.ts`](../src/describe/schema-types.ts)), each description its
-JSDoc, so an editor shows the same words over a YAML key and over the code
-that reads it, and the typecheck refuses code that reads a field the
-schema lacks. `description.ts` names what it needs of the generated types,
-adding only what `load.ts` adds to a file. This section holds what a field's
-description cannot: the rules for writing one, and why.
+**What each field means is stated on its type**, in
+[`language/description.ts`](../src/language/description.ts): read a field
+there, and change what a field means there and in the schema's `description`
+string, which validates the file until the descriptions are TypeScript.
+`description.ts` names what it needs of those types, adding only what
+`load.ts` adds to a file. This section holds what a field's doc cannot: the
+rules for writing one, and why.
 
 - **Quote every formula, or write it as a block scalar** (`>-` folds a long
   one onto several lines, joined by spaces). Unquoted, `forall c in cells:

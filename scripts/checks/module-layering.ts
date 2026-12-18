@@ -114,9 +114,7 @@ const IMPORTS_GAMES = new Set([
 /** The directories of the engine and the games. The compiled descriptions are
  * their code, generated outside them. */
 const OWN = ["src/engine/", "src/games/", "src/generated/", "src/language/"];
-// The types `npm run describe` writes of its own schema are the compiler's.
-const isOwn = (p: string) =>
-  OWN.some((dir) => p.startsWith(dir)) && !p.startsWith("src/generated/describe/");
+const isOwn = (p: string) => OWN.some((dir) => p.startsWith(dir));
 
 const PREFLIGHT = "src/preflight.ts";
 

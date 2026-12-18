@@ -14,8 +14,8 @@ Continue task 2.2 (its list is what is left). The owner's question is at task
   `moduleJson`, never `JSON.stringify`.
 - `isTree` (`expr.ts`) tells a tree from a map of them; `"k" in x` does not.
 - A compiler error quotes no formula: 4.2 gives it a position, 4.3 the text.
-- The tree's types start from `src/generated/describe/description.schema.ts`,
-  owned by hand from 2.2. The schema also refuses what no type says (`if`,
+- The tree's types are `language/description.ts`, kept beside the schema by
+  hand until 3.3. The schema also refuses what no type says (`if`,
   `dependentRequired`, `pattern`, bounds): 3.3 moves those to the compiler.
 
 ## 1. Trees into the compiler
@@ -35,9 +35,8 @@ Continue task 2.2 (its list is what is left). The owner's question is at task
       `game()`, `define()`, `say`, and the kinds as library functions.
       Done: the operators, sets, quantifiers and binder groups
       (`language/term.ts`), the other aggregates, `fill`, `with` and the
-      built-ins (`language/builtins.ts`). Left, in this order: the
-      description's types, moved out of
-      `src/generated/describe/` with `schema-types.ts` retired; the declared
+      built-ins (`language/builtins.ts`), and the description's types
+      (`language/description.ts`). Left, in this order: the declared
       names; `game()`; `say`; the kinds.
 - [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
       module). Convert Mines and Loopy, and measure `npm run typecheck`
