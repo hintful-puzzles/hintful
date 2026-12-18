@@ -3279,15 +3279,6 @@ function call(
       expectElem(vs[0], "line", fn);
       return { code: `sp.lineCells[${vs[0].code}]`, sort: setOf(elem("cell")) };
     }
-    case "row":
-    case "col":
-      arity(1);
-      return { code: `sp.${fn}Of[${cell(0)}]`, sort: elem("line") };
-    case "peers":
-    case "adj4":
-    case "adj8":
-      arity(1);
-      return { code: `sp.${fn}[${cell(0)}]`, sort: setOf(elem("cell")) };
     case "ray":
       arity(2);
       env.used.add("ray");
@@ -3392,20 +3383,6 @@ function call(
         sort: BOOL,
       };
     }
-    case "units_of":
-      arity(1);
-      return { code: `sp.unitsOf[${cell(0)}]`, sort: setOf(elem("line")) };
-    case "sight":
-      arity(1);
-      expectElem(vs[0], "slot", fn);
-      return { code: `sp.sight[${vs[0].code}]`, sort: setOf(elem("cell")) };
-    case "opposite":
-      arity(1);
-      expectElem(vs[0], "slot", fn);
-      return { code: `sp.opposite[${vs[0].code}]`, sort: elem("slot") };
-    case "corners":
-      arity(1);
-      return { code: `sp.cellCorners[${cell(0)}]`, sort: setOf(elem("corner")) };
     case "across": {
       // A corner's diagonal pairs each sum to its first and last cells' sum.
       arity(2);
@@ -3518,12 +3495,6 @@ function call(
         return { code: x.code, sort: NUM };
       return { code: `${L.code}.indexOf(${x.code})`, sort: NUM };
     }
-    case "x":
-      arity(1);
-      return { code: `(${cell(0)} % sp.w)`, sort: NUM };
-    case "y":
-      arity(1);
-      return { code: `((${cell(0)} / sp.w) | 0)`, sort: NUM };
     case "cell":
       arity(2);
       expect(vs[0], "num", fn);

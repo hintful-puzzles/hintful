@@ -962,6 +962,10 @@ function z3Host(board: Board): Z3Host<{ value: V; num: Nx; bool: Bx }> {
         .eq(1),
     top: board.top,
     members: (member) => vsetOf(board, member),
+    space: board.sp,
+    each: lift,
+    element: elem,
+    elements: allOf,
   };
 }
 
@@ -2400,8 +2404,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
     return lift(x, fn, (c) => ({ k: "num", v: filling.vals.get(c) ?? -1 }));
   }
   const vs = args.map((x) => evaluate(x, env, ctx));
-  const builtin = BUILTINS.get(fn);
-  if (builtin?.z3 !== undefined) return builtin.z3(vs, z3Host(board));
   // None, which an element may be under some guard, reads as nothing: no
   // value, no candidates, no fact about it holding.
   const nothing: Record<string, V> = {
@@ -2410,13 +2412,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
     cand: vsetOf(board, () => false),
     strike: { k: "bool", v: false },
     place: { k: "bool", v: false },
-    x: { k: "num", v: -1 },
-    y: { k: "num", v: -1 },
-    corners: allOf("corner", []),
-    row: { k: "elem", sort: "none", alts: [[-1, true]] },
-    col: { k: "elem", sort: "none", alts: [[-1, true]] },
-    adj4: allOf("cell", []),
-    adj8: allOf("cell", []),
   };
   const cellFn = (f: (c: number) => V): V =>
     lift(vs[0], fn, (c) => {
@@ -2454,6 +2449,8 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       );
       return { k: "elem", sort: `region ${fn}`, alts: at };
     });
+  const builtin = BUILTINS.get(fn);
+  if (builtin?.z3 !== undefined) return builtin.z3(vs, z3Host(board));
   switch (fn) {
     case "cells": {
       const s = vs[0];
@@ -2504,18 +2501,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
       return lift(vs[0], fn, (r) => allOf("edge", r < 0 ? [] : rectInner(sp, r)));
     case "rim":
       return lift(vs[0], fn, (r) => allOf("edge", r < 0 ? [] : rectRim(sp, r)));
-    case "row":
-      return cellFn((c) => elem("line", sp.rowOf[c]));
-    case "col":
-      return cellFn((c) => elem("line", sp.colOf[c]));
-    case "peers":
-      return cellFn((c) => allOf("cell", sp.peers[c]));
-    case "units_of":
-      return cellFn((c) => allOf("line", sp.unitsOf[c]));
-    case "adj4":
-      return cellFn((c) => allOf("cell", sp.adj4[c]));
-    case "adj8":
-      return cellFn((c) => allOf("cell", sp.adj8[c]));
     case "within": {
       const r = num(vs[1], fn);
       if (typeof r !== "number") throw new Error("within: a distance the board fixes");
@@ -2621,12 +2606,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
         };
       });
     }
-    case "sight":
-      return lift(vs[0], fn, (s) => allOf("cell", sp.sight[s]));
-    case "opposite":
-      return lift(vs[0], fn, (s) => elem("slot", sp.opposite[s]));
-    case "corners":
-      return cellFn((c) => allOf("corner", sp.cellCorners[c]));
     case "beam": {
       // With a cell and a value, as if the cell held it; a cell that is none
       // supposes nothing.
@@ -2796,10 +2775,6 @@ function call(fn: string, args: readonly Expr[], env: Env, ctx: Ctx): V {
         return { k: "eset", sort: L.sort, mem: i < 0 ? [] : L.mem.slice(0, i) };
       });
     }
-    case "x":
-      return cellFn((c) => ({ k: "num", v: c % sp.w }));
-    case "y":
-      return cellFn((c) => ({ k: "num", v: (c / sp.w) | 0 }));
     case "cell": {
       // Off the grid is none, which a guard on the grid never reaches.
       const x = num(vs[0], fn);

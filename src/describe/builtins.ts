@@ -13,9 +13,12 @@
  * {@link Z3Host}, so `src/` takes no dependency on `z3-solver`.
  */
 
+import type { GridSpace } from "../engine/solve/describe-runtime.ts";
 import {
   CompileError,
+  type ElemSort,
   type Env,
+  elem,
   MASK_IN_WIDE,
   NUM,
   type Sort,
@@ -58,6 +61,14 @@ export interface Z3Host<Z extends Z3Types> {
   readonly top: number;
   /** The set of the board's values `d` for which `member(d)` holds. */
   members(member: (d: number) => Z["bool"]): Z["value"];
+  /** The board's space. */
+  readonly space: GridSpace;
+  /** `f` of whichever element the term is, `-1` none, under its guard. */
+  each(v: Z["value"], fn: string, f: (id: number) => Z["value"]): Z["value"];
+  /** The element `id` of a sort, `-1` of sort "none" being none. */
+  element(sort: string, id: number): Z["value"];
+  /** The set of these elements of a sort. */
+  elements(sort: string, ids: readonly number[]): Z["value"];
 }
 
 export interface Builtin {
@@ -88,6 +99,84 @@ function ints(a: number, b: number): number[] {
   const out: number[] = [];
   for (let i = a; i <= b; i++) out.push(i);
   return out;
+}
+
+function wantElem(s: Sort, e: ElemSort, fn: string): void {
+  if (!(s.k === "elem" && s.e === e) && s.k !== "none")
+    throw new CompileError(`${fn}: expected a ${e}, got ${show(s)}`);
+}
+
+/** The evaluator's reading of a lookup the space defines, by its name. */
+function ofSpace(fn: string): Builtin["evaluate"] {
+  return (args, ctx) => {
+    const read = ctx.space.fns.get(fn);
+    if (read === undefined) throw new ReferenceError(`unknown function "${fn}"`);
+    return read([...args]);
+  };
+}
+
+/** What a lookup reads of none: the number -1, the element none, no members of
+ * a sort, or (`null`) nothing, which the checker refuses. */
+type OfNone = "number" | "element" | ElemSort | null;
+
+/** A lookup of one element: `table` is the space's array for it, the answer
+ * an element (`one`) or a set (`many`) of `to`. */
+function lookup(
+  fn: string,
+  from: ElemSort,
+  table:
+    | "rowOf"
+    | "colOf"
+    | "peers"
+    | "adj4"
+    | "adj8"
+    | "unitsOf"
+    | "sight"
+    | "opposite"
+    | "cellCorners",
+  to: ElemSort,
+  shape: "one" | "many",
+  ofNone: OfNone,
+): Builtin {
+  return {
+    arity: 1,
+    sig: ([x]) => {
+      wantElem(x, from, fn);
+      return shape === "one" ? elem(to) : setOf(elem(to));
+    },
+    code: ([x]) => `sp.${table}[${x.code}]`,
+    evaluate: ofSpace(fn),
+    z3: (args, h) =>
+      h.each(args[0], fn, (c) => {
+        if (c < 0) {
+          if (ofNone === null) throw new Error(`${fn} of none`);
+          return ofNone === "element"
+            ? h.element("none", -1)
+            : h.elements(ofNone as ElemSort, []);
+        }
+        const at = h.space[table][c];
+        return typeof at === "number" ? h.element(to, at) : h.elements(to, at);
+      }),
+  };
+}
+
+/** `x(c)` and `y(c)`, a cell's column and row. */
+function coordinate(
+  fn: "x" | "y",
+  code: (c: string) => string,
+  at: (c: number, w: number) => number,
+): Builtin {
+  return {
+    arity: 1,
+    sig: ([c]) => {
+      wantElem(c, "cell", fn);
+      return NUM;
+    },
+    code: ([c]) => code(c.code),
+    evaluate: ofSpace(fn),
+    z3: (args, h) =>
+      h.each(args[0], fn, (c) => h.numValue(h.lit(c < 0 ? -1 : at(c, h.space.w)))),
+  };
 }
 
 // --- numbers ------------------------------------------------------------------
@@ -172,4 +261,29 @@ export const BUILTINS: ReadonlyMap<string, Builtin> = new Map<string, Builtin>([
   ["abs", abs],
   ["bits", bits],
   ["range", range],
+  ["row", lookup("row", "cell", "rowOf", "line", "one", "element")],
+  ["col", lookup("col", "cell", "colOf", "line", "one", "element")],
+  ["peers", lookup("peers", "cell", "peers", "cell", "many", null)],
+  ["adj4", lookup("adj4", "cell", "adj4", "cell", "many", "cell")],
+  ["adj8", lookup("adj8", "cell", "adj8", "cell", "many", "cell")],
+  ["units_of", lookup("units_of", "cell", "unitsOf", "line", "many", null)],
+  ["corners", lookup("corners", "cell", "cellCorners", "corner", "many", "corner")],
+  ["sight", lookup("sight", "slot", "sight", "cell", "many", null)],
+  ["opposite", lookup("opposite", "slot", "opposite", "slot", "one", null)],
+  [
+    "x",
+    coordinate(
+      "x",
+      (c) => `(${c} % sp.w)`,
+      (c, w) => c % w,
+    ),
+  ],
+  [
+    "y",
+    coordinate(
+      "y",
+      (c) => `((${c} / sp.w) | 0)`,
+      (c, w) => (c / w) | 0,
+    ),
+  ],
 ]);

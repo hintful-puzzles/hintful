@@ -1,7 +1,10 @@
 ## Next
 
 Task 1.2: move the next family into `src/describe/builtins.ts`. Moved so
-far: `abs`, `bits`, `range` (the numbers). `times` is not in the table
+far: `abs`, `bits`, `range` (the numbers), and the space's lookups
+(`row`, `col`, `peers`, `adj4`, `adj8`, `units_of`, `corners`, `sight`,
+`opposite`, `x`, `y`), whose evaluator reading is the space's own
+(`ofSpace`). `times` is not in the table
 yet: the evaluator reads it from the space's library, and the checker from
 the description's `repeat`, so its entry needs `Ctx` in both readings.
 `evaluate.ts` and `space.ts` already sit in `src/describe/`, and
