@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.2. `app-game-session` is archived (2026-12-18): the screen reaches the
+Task 1.3. `app-game-session` is archived (2026-12-18): the screen reaches the
 puzzle through `this.puzzle`, and `GameSession` owns what is written down.
 No open questions.
 
@@ -8,7 +8,7 @@ No open questions.
 
 - [x] 1.1 `AppDialog` base and `mountDialog()`; the six `wa-dialog`
       pass-throughs and the hand mounting go (design § Decisions).
-- [ ] 1.2 `utils/file-io.ts` (`downloadBlob`, `pickFile`); the five copies
+- [x] 1.2 `utils/file-io.ts` (`downloadBlob`, `pickFile`); the five copies
       use it.
 - [ ] 1.3 Services move to `src/services/`; `utils` imports only `utils`,
       enforced by a lint rule.

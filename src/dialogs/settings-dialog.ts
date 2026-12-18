@@ -14,8 +14,8 @@ import { APP_VERSION } from "../utils/app-version.ts";
 import { audioClick } from "../utils/audio.ts";
 import { autoBind } from "../utils/autobind.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
+import { downloadBlob, pickFile } from "../utils/file-io.ts";
 import { formatBytes, isRunningAsApp, pwaManager } from "../utils/pwa.ts";
-import { sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { showAlert } from "./alert-dialog.ts";
 import { AppDialog } from "./app-dialog.ts";
@@ -526,44 +526,29 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
   private async settingsBackup() {
     const backup = await settings.serialize();
     const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const filename = `puzzle-settings-${new Date().toISOString().slice(0, 10)}.json`;
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    await sleep(10);
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `puzzle-settings-${new Date().toISOString().slice(0, 10)}.json`);
   }
 
   private async settingsRestore() {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".json";
-    input.onchange = async (event) => {
-      const file = (event.target as HTMLInputElement).files?.[0];
-      if (file) {
-        // TODO: show status inline in dialog
-        try {
-          const text = await file.text();
-          const backup = JSON.parse(text);
-          await settings.deserialize(backup);
-          await this.reload();
-          void showAlert({
-            label: "Success",
-            message: "Preferences were imported",
-            type: "success",
-          });
-        } catch (error) {
-          void showAlert({
-            label: "Unable to import preferences",
-            message: String(error),
-            type: "error",
-          });
-        }
-      }
-    };
-    input.click();
+    const file = await pickFile(".json");
+    if (!file) return;
+    // TODO: show status inline in dialog
+    try {
+      const backup = JSON.parse(await file.text());
+      await settings.deserialize(backup);
+      await this.reload();
+      void showAlert({
+        label: "Success",
+        message: "Preferences were imported",
+        type: "success",
+      });
+    } catch (error) {
+      void showAlert({
+        label: "Unable to import preferences",
+        message: String(error),
+        type: "error",
+      });
+    }
   }
 
   private async handlePuzzlePreferencesChange(event: PuzzleConfigChangeEvent) {

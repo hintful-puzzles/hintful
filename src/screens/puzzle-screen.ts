@@ -36,8 +36,8 @@ import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
 import { preventDoubleTapZoomOnButtons } from "../utils/events.ts";
+import { downloadBlob, pickFile } from "../utils/file-io.ts";
 import { dialogIsOpen, noteDialogShown } from "../utils/open-dialogs.ts";
-import { sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { renderHintSpans } from "./hint-spans.ts";
 import { LONGEST_HINT, LONGEST_JOURNEY } from "./longest-hint.ts";
@@ -844,34 +844,18 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   ) => {
     // (a dialog's event listener: must be a self-bound function)
     const puzzle = this.puzzle;
-    if (puzzle) {
-      const input = Object.assign(document.createElement("input"), {
-        type: "file",
-        multiple: false,
-        accept: ".sav,.sgt,.sgtpuzzle,.txt",
-        onchange: async () => {
-          const file = input.files?.[0];
-          if (file) {
-            const data = new Uint8Array(await file.arrayBuffer());
-            const errorMessage = await puzzle.loadGame(data);
-            if (errorMessage) {
-              await showAlert({
-                label: "Unable to import game",
-                message: `${file.name}: ${errorMessage}`,
-                type: "error",
-              });
-            }
-          }
-        },
-        onerror: async (error: unknown) => {
-          await showAlert({
-            label: "Unable to import game",
-            message: String(error),
-            type: "error",
-          });
-        },
+    if (!puzzle) return;
+    const file = await pickFile(".sav,.sgt,.sgtpuzzle,.txt");
+    if (!file) return;
+    const errorMessage = await puzzle.loadGame(
+      new Uint8Array(await file.arrayBuffer()),
+    );
+    if (errorMessage) {
+      await showAlert({
+        label: "Unable to import game",
+        message: `${file.name}: ${errorMessage}`,
+        type: "error",
       });
-      input.click();
     }
   };
 
@@ -879,20 +863,12 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     // (a dialog's event listener: must be a self-bound function)
     const puzzle = this.puzzle;
     if (puzzle) {
-      const type = "application/octet-stream"; // or text/plain, or a type registered to us (upstream uses octet-stream)
       const data = await puzzle.saveGame();
-      const blob = new Blob([data], { type });
-      const url = URL.createObjectURL(blob);
+      // Upstream writes its saves as octet-stream.
+      const blob = new Blob([data], { type: "application/octet-stream" });
       const dateStr = new Date().toLocaleString();
       const filename = event.detail.filename || `${puzzle.displayName} ${dateStr}`;
-      const anchor = Object.assign(document.createElement("a"), {
-        href: url,
-        download: `${filename}.sav`,
-        type,
-      });
-      anchor.click();
-      await sleep(10);
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `${filename}.sav`);
     }
   };
 

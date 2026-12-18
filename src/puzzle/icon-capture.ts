@@ -13,6 +13,7 @@
  */
 
 import type { Scheme } from "../engine/contract/color-word.ts";
+import { downloadBlob } from "../utils/file-io.ts";
 import { sleep } from "../utils/timing.ts";
 import type { Puzzle } from "./puzzle.ts";
 
@@ -36,17 +37,6 @@ async function squareDownscale(source: ImageBitmap, size: number): Promise<Blob>
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, sx, sy, side, side, 0, 0, size, size);
   return canvas.convertToBlob({ type: "image/png" });
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = Object.assign(document.createElement("a"), {
-    href: url,
-    download: filename,
-  });
-  anchor.click();
-  // Revoke well after the browser has started the download.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /**

@@ -9,7 +9,9 @@ export function mountDialog<T extends keyof HTMLElementTagNameMap>(
   host: Element = document.body,
   created?: (element: HTMLElementTagNameMap[T]) => void,
 ): HTMLElementTagNameMap[T] {
-  const found = host.querySelector<HTMLElementTagNameMap[T]>(`:scope > ${tagName}`);
+  const found = host.querySelector(`:scope > ${tagName}`) as
+    | HTMLElementTagNameMap[T]
+    | null;
   if (found) return found;
   const element = document.createElement(tagName);
   created?.(element);
