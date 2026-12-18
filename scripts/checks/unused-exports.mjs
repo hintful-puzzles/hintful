@@ -178,7 +178,6 @@ const KEPT_FOR_TESTS = {
   "src/language/say.ts::firstFit": "a description's sentences",
   "src/language/say.ts::oneOf": "a description's sentences",
   "src/language/say.ts::piece": "a description's sentences",
-  "src/language/say.ts::spelled": "a description's sentences",
   "src/language/say.ts::strand": "a description's sentences",
   "src/language/say.ts::strike": "a description's sentences",
   // A description built with its formulas and clauses written as text.

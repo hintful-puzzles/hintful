@@ -59,6 +59,7 @@ const MODULES: Record<string, readonly string[]> = {
     "Bool",
     "Num",
     "SetOf",
+    "List",
   ],
   say: [
     "say",
@@ -85,7 +86,7 @@ const MODULES: Record<string, readonly string[]> = {
     "marked",
     "Ref",
   ],
-  game: ["game", "parameter", "clue", "clues", "its", "define"],
+  game: ["game", "parameter", "clue", "clues", "its", "define", "ClueKind"],
   kinds: ["count", "loop"],
   help: ["controls", "hintMarks"],
 };
@@ -95,6 +96,8 @@ const TYPES: ReadonlySet<string> = new Set([
   "Bool",
   "Num",
   "SetOf",
+  "List",
+  "ClueKind",
   "Words",
   "Ref",
 ]);
@@ -138,6 +141,44 @@ const OVERRIDES: Record<string, string> = {
   "loopy.bare.a": 'Term<"angle">',
   "loopy.holds.S": 'Term<SetOf<"edge">>',
 };
+
+/** The sorts the compiler gave each definition parameter where it is called,
+ * under `game.definition.parameter`. */
+const SEEN: Record<string, string[]> = process.env["SORTS"]
+  ? JSON.parse(readFileSync(process.env["SORTS"], "utf8"))
+  : {};
+
+interface Sorted {
+  k: string;
+  e?: string;
+  of?: Sorted;
+}
+
+/** The type a compiled sort is written as. */
+function typeOf(sort: Sorted, places: ReadonlyMap<string, string>): string {
+  if (sort.k === "num" || sort.k === "int") return "Num";
+  if (sort.k === "bool") return "Bool";
+  if (sort.k === "list") return "List";
+  if (sort.k === "fill") return 'Term<"fill">';
+  if (sort.k === "set")
+    return `Term<SetOf<${JSON.stringify(elementOf(sort.of as Sorted, places))}>>`;
+  return sort.e === "cell"
+    ? "Cell"
+    : `Term<${JSON.stringify(elementOf(sort, places))}>`;
+}
+
+/** A compiled sort as a term's sort argument, as `name<S>` takes it. */
+function sortOf(sort: Sorted, places: ReadonlyMap<string, string>): string {
+  if (sort.k === "set") return `SetOf<${sortOf(sort.of as Sorted, places)}>`;
+  if (sort.k === "none") return "never";
+  return JSON.stringify(elementOf(sort, places));
+}
+
+function elementOf(sort: Sorted, places: ReadonlyMap<string, string>): string {
+  if (sort.k !== "elem") return sort.k === "int" ? "num" : sort.k;
+  const [head, kind] = (sort.e as string).split(" ");
+  return head === "clue" ? `clue ${places.get(kind)}` : (sort.e as string);
+}
 
 /** The sort of a name no description declares. */
 const GLOBALS: Record<string, string> = {
@@ -224,7 +265,12 @@ class Writer {
   /** A size, a clue kind or a definition, by the name formulas call it. */
   readonly declared = new Map<string, string>();
   readonly defines = new Map<string, readonly string[]>();
-  readonly clueKinds = new Set<string>();
+  /** The constant each clue kind is declared as. */
+  readonly clueKinds = new Map<string, string>();
+  /** The clue kinds that read a definition, whose types are stated. */
+  readonly cyclic = new Set<string>();
+  /** The sort of each clue kind's places. */
+  readonly places = new Map<string, string>();
   /** Each phrase's expression, given what the names stand for. */
   readonly said = new Map<string, (env: Env) => string>();
 
@@ -274,7 +320,17 @@ class Writer {
     return as;
   }
 
-  nameOf(name: string, sort: string | null): string {
+  /** The sort the compiler gave the name or call `name`, where it gave one. */
+  seen(kind: "name" | "call", name: string): string | null {
+    const found = SEEN[`${kind}:${this.game}.${name}`];
+    if (found === undefined || found.length !== 1) return null;
+    const sort = sortOf(JSON.parse(found[0]), this.places);
+    if (sort.includes("SetOf")) this.use("SetOf");
+    return sort;
+  }
+
+  nameOf(name: string, known: string | null): string {
+    const sort = this.seen("name", name) ?? known;
     const typed = sort === null ? "" : `<${sort}>`;
     if (sort?.startsWith("SetOf")) this.use("SetOf");
     return `${this.use("name")}${typed}(${quoted(name)})`;
@@ -294,7 +350,8 @@ class Writer {
       case "num":
         return `${this.use("num")}(${e.v})`;
       case "name": {
-        const found = env.get(e.name) ?? this.declared.get(e.name);
+        const found =
+          env.get(e.name) ?? this.declared.get(e.name) ?? this.clueKinds.get(e.name);
         if (found !== undefined) return found;
         // A mark's own place, as a clue's statement reads it.
         if (e.name === "at") return `${this.use("its")}.at`;
@@ -305,7 +362,7 @@ class Writer {
       case "call":
         return this.call(e, env);
       case "set":
-        return `${this.use("setOf")}(${e.elems.map((x) => this.arg(x, env)).join(", ")})`;
+        return `${this.use("setOf")}${e.elems.every((x) => x.k === "num") ? '<"num">' : ""}(${e.elems.map((x) => this.arg(x, env)).join(", ")})`;
       case "size":
         return `${this.formula(e.of, env)}.size`;
       case "not":
@@ -405,14 +462,15 @@ class Writer {
     const declared = this.declared.get(e.fn);
     if (declared !== undefined && this.defines.has(e.fn))
       return `${declared}(${args()})`;
-    if (e.fn === "clue" && first.k === "name" && this.clueKinds.has(first.name))
-      return `${this.formula(first, env)}.at(${this.arg(e.args[1], env)})`;
-    if (e.fn === "clues") return `${this.use("clues")}(${args()})`;
+    const kind = first?.k === "name" ? this.clueKinds.get(first.name) : undefined;
+    if (e.fn === "clue" && kind !== undefined)
+      return `${kind}.at(${this.arg(e.args[1], env)})`;
+    if (e.fn === "clues" && kind !== undefined) return `${this.use("clues")}(${kind})`;
     const filled = env.get(e.fn);
     if (filled !== undefined) return `${filled}.of(${args()})`;
     if (MODULES["builtins"].includes(e.fn))
       return `${this.use(e.fn, "builtins")}(${args()})`;
-    const sort = CALLS[e.fn] ?? "never";
+    const sort = this.seen("call", e.fn) ?? CALLS[e.fn] ?? "never";
     if (sort.startsWith("SetOf")) this.use("SetOf");
     return `${this.use("call")}<${sort}>(${quoted(e.fn)}, ${args()})`;
   }
@@ -1142,6 +1200,11 @@ function head(h: string): [string, string[]] {
   return [name, params === undefined ? [] : params.split(",").map((p) => p.trim())];
 }
 
+function readsDefinition(w: Writer, stated: unknown): boolean {
+  const read = JSON.stringify(stated);
+  return [...w.defines.keys()].some((n) => new RegExp(`"(name|fn)":"${n}"`).test(read));
+}
+
 function clueKind(w: Writer, name: string, stated: Obj): string {
   const its = new Map([
     ["at", `${w.use("its")}.at`],
@@ -1152,20 +1215,39 @@ function clueKind(w: Writer, name: string, stated: Obj): string {
   const entries = Object.entries(stated).map(([k, x]) =>
     k === "at" ? `at: ${JSON.stringify(x)}` : `${key(k)}: ${w.data(x, env)}`,
   );
-  return `const ${w.declared.get(name)} = ${w.use("clue")}({ ${entries.join(", ")} });`;
+  // A kind a definition reads, which reads it, states its own type.
+  const typed = w.cyclic.has(name)
+    ? `: ${w.use("ClueKind", "game")}<${JSON.stringify(stated["at"])}>`
+    : "";
+  return `const ${w.clueKinds.get(name)}${typed} = ${w.use("clue")}({ ${entries.join(", ")} });`;
 }
 
 function definition(w: Writer, h: string, body: Expr): string {
   const [name, params] = head(h);
   const env = new Map(params.map((p) => [p, p]));
   const typed = params.map((p) => {
-    const sort = OVERRIDES[`${w.game}.${name}.${p}`] ?? PARAMS[p];
+    const id = `${w.game}.${name}.${p}`;
+    const seen = SEEN[id]?.map((x) => typeOf(JSON.parse(x), w.places));
+    const sort = OVERRIDES[id] ?? seen?.join(" | ") ?? PARAMS[p];
     if (sort === undefined) throw new Error(`${name}: no sort for ${p}`);
-    for (const t of sort.match(/\b(Term|SetOf|Cell|Num|Bool)\b/g) ?? []) w.use(t);
+    for (const t of sort.match(/\b(Term|SetOf|Cell|Num|Bool|List)\b/g) ?? []) w.use(t);
     return `${p}: ${sort}`;
   });
   const stated = w.formula(body, env);
-  const fn = params.length === 0 ? stated : `(${typed.join(", ")}) => ${stated}`;
+  // A definition that reads itself, or a clue kind, states what it returns.
+  const read = JSON.stringify(body);
+  const circular =
+    read.includes(`"fn":"${name}"`) ||
+    [...w.clueKinds.keys()].some(
+      (k) => w.cyclic.has(k) && read.includes(`"name":"${k}"`),
+    );
+  const returns = circular ? w.seen("call", name) : null;
+  const result =
+    returns === null
+      ? ""
+      : `: ${w.use(returns === '"bool"' ? "Bool" : "Term")}${returns === '"bool"' ? "" : `<${returns}>`}`;
+  const fn =
+    params.length === 0 ? stated : `(${typed.join(", ")})${result} => ${stated}`;
   return `const ${w.declared.get(name)} = ${w.use("define")}(${fn});`;
 }
 
@@ -1178,14 +1260,16 @@ function declare(w: Writer, trees: Obj): Record<string, readonly string[]> {
   // The names are all known before any formula is written.
   for (const name of Object.keys(sizes)) w.declared.set(name, w.fresh(name, "Size"));
   for (const name of Object.keys(clueKinds)) {
-    w.declared.set(name, w.fresh(`${name}Clue`, "Of"));
-    w.clueKinds.add(name);
+    w.clueKinds.set(name, w.fresh(`${name}Clue`, "Of"));
+    w.places.set(name, clueKinds[name]["at"] as string);
   }
   for (const h of Object.keys(define)) {
     const [name, params] = head(h);
     w.declared.set(name, w.fresh(name, "Def"));
     w.defines.set(name, params);
   }
+  for (const [name, stated] of Object.entries(clueKinds))
+    if (readsDefinition(w, stated)) w.cyclic.add(name);
   const declarations: Declaring[] = [];
   for (const [name, stated] of Object.entries(sizes))
     declarations.push({
@@ -1221,8 +1305,9 @@ function sectionsOf(
   return Object.keys(raw).flatMap((k): string[] => {
     if (k === "phrases" || k === "kindWords") return [];
     if (Object.hasOwn(declared, k)) {
+      const names = k === "clues" ? w.clueKinds : w.declared;
       const of = declared[k].map((name) => {
-        const as = w.declared.get(name) as string;
+        const as = names.get(name) as string;
         return pair(key(name), as);
       });
       return [`${k}: { ${of.join(", ")} }`];

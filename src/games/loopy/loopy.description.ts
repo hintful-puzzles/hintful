@@ -708,10 +708,10 @@ link at a time.`,
       ({ e, g }) => ({
         conclude: all(
           call<SetOf<"num">>("pair", e, g)
-            .eq(setOf(1))
+            .eq(setOf<"num">(1))
             .implies(place(e, value(g))),
           call<SetOf<"num">>("pair", e, g)
-            .eq(setOf(2))
+            .eq(setOf<"num">(2))
             .implies(place(e, num(3).minus(value(g)))),
         ),
         says: { terms: { e, from: g }, marks: { outline: { edge: setOf(g) } } },
@@ -736,7 +736,7 @@ link at a time.`,
         id: "cornerOther",
         tier: "Normal",
         for: from({ a: allAngles })
-          .where(({ a }) => call<SetOf<"num">>("corner", a).ne(setOf(0, 1, 2)))
+          .where(({ a }) => call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2)))
           .in(({ a }) => ({ e: edges(a) }))
           .in(({ a }) => ({ g: edges(a) }))
           .where(({ a, e, g }) =>
@@ -762,7 +762,7 @@ link at a time.`,
         tier: "Normal",
         for: from({ a: allAngles })
           .where(({ a }) =>
-            all(call<SetOf<"num">>("corner", a).ne(setOf(0, 1, 2)), bare(a)),
+            all(call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2)), bare(a)),
           )
           .let(({ a }) => ({ c: apex(a) }))
           .where(({ c }) => all(dotLines(c).eq(0), dotOpen(c).eq(2))),
@@ -795,7 +795,7 @@ link at a time.`,
             all(
               numberClue.at(f).ne(none),
               angles(f).some((a) =>
-                all(bare(a), call<SetOf<"num">>("corner", a).ne(setOf(0, 1, 2))),
+                all(bare(a), call<SetOf<"num">>("corner", a).ne(setOf<"num">(0, 1, 2))),
               ),
             ),
           )
@@ -829,7 +829,9 @@ link at a time.`,
             any(
               k.le(1),
               k.ge(o.minus(1)),
-              angles(f).some((b) => call<SetOf<"num">>("corner", b).ne(setOf(0, 1, 2))),
+              angles(f).some((b) =>
+                call<SetOf<"num">>("corner", b).ne(setOf<"num">(0, 1, 2)),
+              ),
             ),
           )
           .in(({ f }) => ({ a: angles(f) }))
@@ -876,7 +878,9 @@ link at a time.`,
         id: "cornerExit",
         tier: "Tricky",
         for: from({ a: allAngles })
-          .where(({ a }) => all(call<SetOf<"num">>("corner", a).eq(setOf(1)), bare(a)))
+          .where(({ a }) =>
+            all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
+          )
           .let(({ a }) => ({ c: apex(a) }))
           .where(({ c }) => all(dotLines(c).eq(0), dotOpen(c).eq(3))),
       },
@@ -895,14 +899,16 @@ link at a time.`,
         id: "cornerOppositeExit",
         tier: "Tricky",
         for: from({ a: allAngles })
-          .where(({ a }) => all(call<SetOf<"num">>("corner", a).eq(setOf(1)), bare(a)))
+          .where(({ a }) =>
+            all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
+          )
           .let(({ a }) => ({ c: apex(a) }))
           .where(({ c }) => all(dotLines(c).eq(0), dotOpen(c).eq(4)))
           .in(({ c }) => ({ b: angles(c) }))
           .where(({ a, b }) =>
             all(
               bare(b),
-              call<SetOf<"num">>("corner", b).ne(setOf(1)),
+              call<SetOf<"num">>("corner", b).ne(setOf<"num">(1)),
               edges(b).every((e) => e.notIn(edges(a))),
             ),
           ),
@@ -931,7 +937,7 @@ link at a time.`,
             all(
               not(known(g)),
               index(g, edges(f)).gt(index(e, edges(f))),
-              call<SetOf<"num">>("pair", e, g).eq(setOf(1)),
+              call<SetOf<"num">>("pair", e, g).eq(setOf<"num">(1)),
             ),
           ),
       },
@@ -956,7 +962,7 @@ link at a time.`,
           .where(({ O }) => O.size.eq(2))
           .let(({ O }) => ({ e: nth(O, 0) }))
           .let(({ O }) => ({ g: nth(O, 1) }))
-          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf(1, 2))),
+          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf<"num">(1, 2))),
       },
       ({ f, e, g }) => ({
         conclude: relate(e, g, num(1).plus(need(f).mod(2))),
@@ -1019,7 +1025,7 @@ link at a time.`,
           .let(({ O, e, g }) => ({ R: O.minus(setOf(e, g)) }))
           .let(({ R }) => ({ h: nth(R, 0) }))
           .let(({ R }) => ({ k: nth(R, 1) }))
-          .where(({ h, k }) => call<SetOf<"num">>("pair", h, k).eq(setOf(1, 2))),
+          .where(({ h, k }) => call<SetOf<"num">>("pair", h, k).eq(setOf<"num">(1, 2))),
       },
       ({ f, e, g, h, k }) => ({
         conclude: relate(
@@ -1043,10 +1049,12 @@ link at a time.`,
         id: "pairFromCorner",
         tier: "Hard",
         for: from({ a: allAngles })
-          .where(({ a }) => all(call<SetOf<"num">>("corner", a).eq(setOf(1)), bare(a)))
+          .where(({ a }) =>
+            all(call<SetOf<"num">>("corner", a).eq(setOf<"num">(1)), bare(a)),
+          )
           .let(({ a }) => ({ e: nth(edges(a), 0) }))
           .let(({ a }) => ({ g: nth(edges(a), 1) }))
-          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf(1, 2))),
+          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf<"num">(1, 2))),
       },
       ({ a, e, g }) => ({
         conclude: relate(e, g, 2),
@@ -1058,10 +1066,12 @@ link at a time.`,
         id: "cornerFromPair",
         tier: "Hard",
         for: from({ a: allAngles })
-          .where(({ a }) => all(call<SetOf<"num">>("corner", a).ne(setOf(1)), bare(a)))
+          .where(({ a }) =>
+            all(call<SetOf<"num">>("corner", a).ne(setOf<"num">(1)), bare(a)),
+          )
           .let(({ a }) => ({ e: nth(edges(a), 0) }))
           .let(({ a }) => ({ g: nth(edges(a), 1) }))
-          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf(2))),
+          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf<"num">(2))),
       },
       ({ a, e, g }) => ({
         conclude: all(strike(a, 0), strike(a, 2)),
@@ -1077,7 +1087,7 @@ link at a time.`,
           .where(({ O }) => O.size.eq(2))
           .let(({ O }) => ({ e: nth(O, 0) }))
           .let(({ O }) => ({ g: nth(O, 1) }))
-          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf(1, 2))),
+          .where(({ e, g }) => call<SetOf<"num">>("pair", e, g).eq(setOf<"num">(1, 2))),
       },
       ({ c, e, g }) => ({
         conclude: relate(e, g, num(1).plus(dotLines(c).mod(2))),
@@ -1132,7 +1142,7 @@ link at a time.`,
           .let(({ O, e, g }) => ({ R: O.minus(setOf(e, g)) }))
           .let(({ R }) => ({ h: nth(R, 0) }))
           .let(({ R }) => ({ k: nth(R, 1) }))
-          .where(({ h, k }) => call<SetOf<"num">>("pair", h, k).eq(setOf(1, 2))),
+          .where(({ h, k }) => call<SetOf<"num">>("pair", h, k).eq(setOf<"num">(1, 2))),
       },
       ({ c, e, g, h, k }) => ({
         conclude: relate(

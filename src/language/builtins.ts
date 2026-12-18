@@ -23,6 +23,8 @@ export type Element =
   | "center"
   | "rect"
   | "angle"
+  /* A clue the whole board holds. */
+  | "board"
   | `clue ${string}`
   | `region ${string}`;
 
@@ -67,7 +69,12 @@ export const adj4 = (c: Cell): Cells => call("adj4", c);
 export const adj8 = (c: Cell): Cells => call("adj8", c);
 export const units_of = (c: Cell): Term<SetOf<"line">> => call("units_of", c);
 export const corners = (c: Cell): Term<SetOf<"corner">> => call("corners", c);
-export const sight = (s: Slot): Cells => call("sight", s);
+export function sight(s: Slot): Cells;
+/** The sightline bent by the clues of a kind. */
+export function sight(s: Slot, bent: Term<"clueKind">): Cells;
+export function sight(s: Slot, ...bent: Term<"clueKind">[]): Cells {
+  return call("sight", s, ...bent);
+}
 export const opposite = (s: Slot): Slot => call("opposite", s);
 export const x = (c: Cell): Num => call("x", c);
 export const y = (c: Cell): Num => call("y", c);

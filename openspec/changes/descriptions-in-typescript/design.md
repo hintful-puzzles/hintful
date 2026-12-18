@@ -154,6 +154,37 @@ since the language has no printer to write the notation with.
 - A string the schema does not mark `parsed` stays a string though it holds
   slots (`probed.dug.dead`), and converts so.
 
+### What the rest of the conversion waits on
+
+`python3 scripts/record-description-sorts.py` records the compiler's sorts and
+converts every description (2026-12-18: 80 of 170 do not convert, and most
+others that are not committed fail the typecheck). It overwrites the committed
+modules with the same text. Keep only the files that pass `npm run typecheck`
+and `describe/converted.test.ts`, and delete the rest before committing.
+
+What the others wait on, as found 2026-12-18:
+
+- **Kinds.** Only `count` and `loop` are built in `language/kinds.ts`; the
+  other families of `describe/kinds.ts` need builders, and the converter their
+  `TAKES` and `BINDS` entries and a `MODULES.kinds` entry (`one` is emitted
+  without its import).
+- **Loader rewrites.** `given: [value]` with `play` (`withGivens`),
+  `withBreaks` and `library()` (the Latin library) need builders.
+- **A definition that reads itself** typechecks and then fails to load
+  (`Cannot access 'reach' before initialization`): `define` calls the body
+  once, when the constant does not exist yet. It needs a way to name itself.
+- **The converter:** a YAML anchor on a map; a parameter that states binders
+  (`… where …` read by `parse`); `@` in `ways.*`'s `fits`; a definition
+  parameter no call gave a sort; a `restMove`; `lines`/`more` naming no
+  definition.
+- **Typecheck errors in what converts:** free calls the compiler never sorted
+  come out `never` or `unknown`; a constant that shadows a call's name; a
+  clue kind typed `Term<"num">` under `.at`.
+- **Reading badly:** files run about 1.5 times their YAML's lines, much of it a
+  formula repeated between a kind's `marks`, `terms` and `when`; and `when`
+  inside `say` inside `when` reads worse than `{if …: … | …}`. The compiled
+  modules must stay byte-identical.
+
 **The lint.** A description file holds:
 
 - imports from `src/language/` only;

@@ -4,16 +4,10 @@ Continue at 3.1. The owner saw Mines and Loopy (2026-12-18): convert the
 rest, improving what reads badly and keeping every file consistent, so a
 surface change goes in the builders or the converter, never one file by hand.
 
-- `scripts/convert-descriptions.ts` converts what Mines and Loopy use and
-  throws on the rest (a `restMove`, an aggregate with its own `where`); it
-  names a definition parameter's sort in `PARAMS` and `OVERRIDES`, which the
-  typecheck checks.
-- Open to improve: files run about 1.5 times their YAML's lines, much of it a
-  formula repeated between a kind's `marks`, `terms` and `when`; and `when`
-  inside `say` inside `when` reads worse than `{if …: … | …}`. The compiled
-  modules must stay byte-identical.
+Read design.md § "What the rest of the conversion waits on" first. It says
+how to reconvert and what each unconverted file needs.
+
 - After converting, run the whole suite: CI runs tests the hooks skip.
-- `withBreaks`, `withGivens` and `library()` (3.1) still need builders.
 - 3.3 removes `load.ts`'s walks and the schema beside
   `language/description.ts`; what only the schema refuses (`if`,
   `dependentRequired`, `pattern`, bounds) moves to the compiler.
