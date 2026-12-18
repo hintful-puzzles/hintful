@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import * as BUILDERS from "../language/builtins.ts";
 import {
   all,
   any,
   type Cell,
   call,
+  filling,
   from,
   type Num,
   name,
@@ -12,7 +14,9 @@ import {
   type SetOf,
   setOf,
   type Term,
+  withPlace,
 } from "../language/term.ts";
+import { BUILTINS } from "./builtins.ts";
 import { parse } from "./expr.ts";
 
 const cells = name<SetOf<"cell">>("cells");
@@ -60,12 +64,67 @@ const SAME: readonly [string, Term<unknown>][] = [
       .sum(({ x }) => value(x))
       .eq(name<"num">("two").times(cells.size).mod(3)),
   ],
+  [
+    "the(q in cells where q != c) in set(at(x) over x in cells)",
+    cells.the((q) => q.ne(name("c"))).in(cells.map((x) => call<"cell">("at", x))),
+  ],
+  [
+    "prod(c in cells of value(c)) + min(c in cells of value(c)) = max(a in cells) - sum(a in cells)",
+    cells
+      .prod((c) => value(c))
+      .plus(cells.min((c) => value(c)))
+      .eq(
+        name<SetOf<"num">>("cells")
+          .max((a) => a)
+          .minus(name<SetOf<"num">>("cells").sum((a) => a)),
+      ),
+  ],
+  [
+    "distinct(value(c) over c in cells) and word(value(s) over s in cells)",
+    all(
+      cells.distinct((c) => value(c)),
+      cells.word((s) => value(s)),
+    ),
+  ],
+  [
+    "common(value(s), at(s) over k in cells, s in cells where s != k) = 0",
+    from({ k: cells })
+      .in(() => ({ s: cells }))
+      .where(({ k, s }) => s.ne(k))
+      .common(({ s }) => [value(s), call("at", s)])
+      .eq(0),
+  ],
+  [
+    "exists fill g of cells from cand where g(c) = 1: true",
+    filling({ g: cells }, "cand")
+      .where(({ g }) => g.of(name("c")).eq(1))
+      .some(() => name("true")),
+  ],
+  ["with place(c, 1): |adj8(c)|", withPlace(name("c"), 1, adj8(name("c")).size)],
 ];
 
 describe("a formula built", () => {
   it("is the tree its notation parses to", () => {
     for (const [notation, built] of SAME)
       expect(built.node, notation).toStrictEqual(parse(notation));
+  });
+
+  it("calls each built-in by its builder, with as many terms as it takes", () => {
+    const names = Object.keys(BUILDERS);
+    expect(names.sort()).toEqual([...BUILTINS.keys()].sort());
+    const builders = BUILDERS as unknown as Record<
+      string,
+      (...args: Term<unknown>[]) => Term<unknown>
+    >;
+    for (const [fn, { arity }] of BUILTINS)
+      for (const n of [arity].flat()) {
+        const args = Array.from({ length: n }, (_, i) => name(`a${i}`));
+        expect(builders[fn](...args).node, fn).toStrictEqual({
+          k: "call",
+          fn,
+          args: args.map((a) => a.node),
+        });
+      }
   });
 
   it("reads a lambda's plain parameters and refuses any other", () => {

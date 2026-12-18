@@ -20,6 +20,8 @@ export interface SetOf<S> {
 export type Num = Term<"num">;
 export type Bool = Term<"bool">;
 export type Cell = Term<"cell">;
+/** A clue's list of numbers, or the lengths of a line's runs. */
+export type List = Term<"list">;
 
 /** What may stand where a term of sort `S` is wanted. */
 export type Arg<S> = Term<S> | (S extends "num" ? number : never);
@@ -134,6 +136,44 @@ export class Term<S> {
     const [x] = parameters(f);
     return aggregate("count", [inSet(x, this.node, f(name(x)).node)], null);
   }
+  /** `the(x in S where P)`, the one member there is. */
+  the<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Term<T> {
+    const [x] = parameters(f);
+    return aggregate("the", [inSet(x, this.node, f(name(x)).node)], null);
+  }
+  /** `set(t over x in S)`. */
+  map<T, U>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<U>): Term<SetOf<U>> {
+    const [x] = parameters(f);
+    return aggregate("set", [inSet(x, this.node, null)], f(name(x)).node);
+  }
+  /** `sum(x in S of t)`. A lambda that gives its member back states the sum
+   * of the members, `sum(x in S)`; `prod`, `min` and `max` likewise. */
+  sum<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+    const [x] = parameters(f);
+    return fold("sum", [inSet(x, this.node, null)], f(name(x)));
+  }
+  prod<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+    const [x] = parameters(f);
+    return fold("prod", [inSet(x, this.node, null)], f(name(x)));
+  }
+  min<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+    const [x] = parameters(f);
+    return fold("min", [inSet(x, this.node, null)], f(name(x)));
+  }
+  max<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Term<T> | Num): Num {
+    const [x] = parameters(f);
+    return fold("max", [inSet(x, this.node, null)], f(name(x)));
+  }
+  /** `distinct(t over x in S)`: no two members give one `t`. */
+  distinct<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Num): Bool {
+    const [x] = parameters(f);
+    return aggregate("distinct", [inSet(x, this.node, null)], f(name(x)).node);
+  }
+  /** `word(t over x in S)`: the letters spell a word. */
+  word<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Num): Bool {
+    const [x] = parameters(f);
+    return aggregate("word", [inSet(x, this.node, null)], f(name(x)).node);
+  }
   /** `forall x in S: P`. */
   every<T>(this: Term<SetOf<T>>, f: (x: Term<T>) => Bool): Bool {
     const [x] = parameters(f);
@@ -156,6 +196,17 @@ const inSet = (n: string, of: Expr, where: Expr | null): Binder => ({
 const aggregate = <S>(fn: AggFn, binders: Binder[], t: Expr | null): Term<S> =>
   term({ k: "agg", fn, binders, where: null, term: t });
 
+/** An aggregate of numbers, whose term is left out where it is the last
+ * binder's own member. */
+function fold(
+  fn: "sum" | "prod" | "min" | "max",
+  binders: Binder[],
+  t: Term<unknown>,
+): Num {
+  const own = t.node.k === "name" && t.node.name === binders[binders.length - 1].name;
+  return aggregate(fn, binders, own ? null : t.node);
+}
+
 const quantified = (q: "forall" | "exists", binders: Binder[], body: Expr): Bool =>
   term({ k: "quant", q, binders, body });
 
@@ -173,7 +224,32 @@ export const not = (x: Bool): Bool => term({ k: "not", of: x.node });
 export const setOf = <S>(...elems: Arg<S>[]): Term<SetOf<S>> =>
   term({ k: "set", elems: elems.map((e) => node(e as Term<S> | number)) });
 
+/** A filling's values: an assignment to each member of its set. */
+class Filling extends Term<"fill"> {
+  readonly #name: string;
+
+  constructor(of: string) {
+    super({ k: "name", name: of });
+    this.#name = of;
+  }
+
+  /** `f(x)`, the value the filling gives `x`. */
+  of(x: Term<unknown>): Num {
+    return call(this.#name, x);
+  }
+}
+
+/** `with place(c, d): P`: `body` read on the marks with `cell` holding
+ * `value`, nothing else changed and nothing propagated. */
+export const withPlace = <S>(
+  cell: Term<unknown>,
+  value: Arg<"num">,
+  body: Term<S>,
+): Term<S> => term({ k: "with", cell: cell.node, value: node(value), body: body.node });
+
 type Vars = Record<string, Term<unknown>>;
+type Sets = Record<string, Term<SetOf<unknown>>>;
+type Fillings<M> = { [K in keyof M]: Filling };
 /** Each set's members, under the set's key. */
 type Members<M> = {
   [K in keyof M]: M[K] extends Term<SetOf<infer T>> ? Term<T> : never;
@@ -193,31 +269,43 @@ export class Group<V extends Vars> {
   }
 
   #bound<W extends Vars>(
-    kind: "in" | "let",
+    kind: Binder["kind"],
     sets: Record<string, Term<unknown>>,
+    mark?: string,
   ): Group<V & W> {
     const added = Object.entries(sets);
     return new Group<V & W>(
       [
         ...this.binders,
-        ...added.map(([n, t]) => ({ name: n, kind, of: t.node, where: null })),
+        ...added.map(([n, t]) => ({
+          name: n,
+          kind,
+          of: t.node,
+          ...(mark === undefined ? {} : { from: mark }),
+          where: null,
+        })),
       ],
       {
         ...this.vars,
-        ...Object.fromEntries(added.map(([n]) => [n, name(n)])),
+        ...Object.fromEntries(
+          added.map(([n]) => [n, kind === "fill" ? new Filling(n) : name(n)]),
+        ),
       } as V & W,
     );
   }
 
   /** `x in S`. */
-  in<M extends Record<string, Term<SetOf<unknown>>>>(
-    f: (vars: V) => M,
-  ): Group<V & Members<M>> {
+  in<M extends Sets>(f: (vars: V) => M): Group<V & Members<M>> {
     return this.#bound("in", f(this.vars));
   }
   /** `x = t`. */
   let<M extends Vars>(f: (vars: V) => M): Group<V & M> {
     return this.#bound("let", f(this.vars));
+  }
+  /** `fill f of S [from m]`, each assignment of a value to every member of
+   * `S`, drawn from the mark `m` where one is said. */
+  fill<M extends Sets>(f: (vars: V) => M, mark?: string): Group<V & Fillings<M>> {
+    return this.#bound("fill", f(this.vars), mark);
   }
   /** `where P`, filtering the last binder. */
   where(f: (vars: V) => Bool): Group<V> {
@@ -232,15 +320,36 @@ export class Group<V extends Vars> {
   count(): Num {
     return aggregate("count", [...this.binders], null);
   }
-  sum(f: (vars: V) => Num): Num {
-    return aggregate("sum", [...this.binders], f(this.vars).node);
+  sum(f: (vars: V) => Term<unknown>): Num {
+    return fold("sum", [...this.binders], f(this.vars));
   }
-  max(f: (vars: V) => Num): Num {
-    return aggregate("max", [...this.binders], f(this.vars).node);
+  max(f: (vars: V) => Term<unknown>): Num {
+    return fold("max", [...this.binders], f(this.vars));
   }
   /** `set(t over …)`. */
   set<T>(f: (vars: V) => Term<T>): Term<SetOf<T>> {
     return aggregate("set", [...this.binders], f(this.vars).node);
+  }
+  prod(f: (vars: V) => Term<unknown>): Num {
+    return fold("prod", [...this.binders], f(this.vars));
+  }
+  min(f: (vars: V) => Term<unknown>): Num {
+    return fold("min", [...this.binders], f(this.vars));
+  }
+  distinct(f: (vars: V) => Num): Bool {
+    return aggregate("distinct", [...this.binders], f(this.vars).node);
+  }
+  word(f: (vars: V) => Num): Bool {
+    return aggregate("word", [...this.binders], f(this.vars).node);
+  }
+  /** `common(t, u over …)`: how many of the values of `t` pair off with one
+   * of `u`. */
+  common(f: (vars: V) => readonly [Num, Num]): Num {
+    const [a, b] = f(this.vars);
+    return aggregate("common", [...this.binders], {
+      k: "set",
+      elems: [a.node, b.node],
+    });
   }
   every(f: (vars: V) => Bool): Bool {
     return quantified("forall", [...this.binders], f(this.vars).node);
@@ -251,8 +360,13 @@ export class Group<V extends Vars> {
 }
 
 /** The first binders of a group. */
-export function from<M extends Record<string, Term<SetOf<unknown>>>>(
-  sets: M,
-): Group<Members<M>> {
+export function from<M extends Sets>(sets: M): Group<Members<M>> {
   return new Group<Record<never, never>>([], {}).in(() => sets) as Group<Members<M>>;
+}
+
+/** A group whose first binder is a filling. */
+export function filling<M extends Sets>(sets: M, mark?: string): Group<Fillings<M>> {
+  return new Group<Record<never, never>>([], {}).fill(() => sets, mark) as Group<
+    Fillings<M>
+  >;
 }

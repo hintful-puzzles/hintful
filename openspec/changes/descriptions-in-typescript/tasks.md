@@ -34,9 +34,9 @@ Continue task 2.2 (its list is what is left). The owner's question is at task
       (`builtins.ts`, design.md § "A built-in is declared once"). Then
       `game()`, `define()`, `say`, and the kinds as library functions.
       Done: the operators, sets, quantifiers and binder groups
-      (`language/term.ts`). Left, in this order: the other aggregates
-      (`prod`, `min`, `distinct`, `the`, `word`, `common`), `fill` and `with`;
-      the built-ins; the description's types, moved out of
+      (`language/term.ts`), the other aggregates, `fill`, `with` and the
+      built-ins (`language/builtins.ts`). Left, in this order: the
+      description's types, moved out of
       `src/generated/describe/` with `schema-types.ts` retired; the declared
       names; `game()`; `say`; the kinds.
 - [ ] 2.3 The converter and the equality guard (equal tree, byte-identical
