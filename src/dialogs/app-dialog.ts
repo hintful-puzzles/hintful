@@ -1,6 +1,5 @@
 import { LitElement } from "lit";
-import { query } from "lit/decorators/query.js";
-import { property } from "lit/decorators.js";
+import { property, query } from "lit/decorators.js";
 
 /**
  * An element whose dialog is one `wa-dialog` in its shadow root: it opens with

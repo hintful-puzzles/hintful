@@ -1,6 +1,5 @@
 import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, query } from "lit/decorators.js";
 import { cssWATweaks } from "../utils/css.ts";
 
 // Register components

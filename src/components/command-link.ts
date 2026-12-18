@@ -1,8 +1,8 @@
+import { consume } from "@lit/context";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { Screen } from "../screens/screen.ts";
 import { cssWATweaks } from "../utils/css.ts";
-import { closest } from "../utils/dom.ts";
+import { type CommandRegistry, commandRegistryContext } from "./command-context.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
@@ -30,18 +30,13 @@ export class CommandLink extends LitElement {
   @property({ type: Boolean, attribute: "hide-icon" })
   hideIcon = false;
 
+  @consume({ context: commandRegistryContext })
   @state()
-  private commandIsRegistered = false;
-
-  override connectedCallback() {
-    super.connectedCallback();
-    const commandRegistry = closest<Screen>(this, "home-screen,puzzle-screen");
-    this.commandIsRegistered = commandRegistry?.hasCommand(this.command) ?? false;
-  }
+  private registry?: CommandRegistry;
 
   protected override render() {
     // Be careful to avoid spaces around or between tags (they'll be visible)
-    if (!this.commandIsRegistered) {
+    if (!this.registry?.hasCommand(this.command)) {
       return html`<slot></slot>`;
     }
     // (No label is needed for the icon: it's there to visually distinguish

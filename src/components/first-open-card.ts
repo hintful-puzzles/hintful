@@ -1,7 +1,6 @@
 import type WaDialog from "@awesome.me/webawesome/dist/components/dialog/dialog.js";
 import { css, html, LitElement, unsafeCSS } from "lit";
-import { query } from "lit/decorators/query.js";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, query, state } from "lit/decorators.js";
 import cssHelpRaw from "../css/help.css?inline";
 import { helpUrl } from "../routing.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";

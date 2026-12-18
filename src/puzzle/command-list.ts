@@ -27,14 +27,54 @@ export const GROUP_LABEL: Readonly<Record<CommandGroup, string | null>> = {
   app: "App",
 };
 
-export interface CommandEntry {
-  /**
-   * `command` runs the `commandMap` key in `id`. The other two are in the list
-   * because they have a place in its order, and are not commands: the help
-   * page is a link, and the timeline is a menu of its own.
-   */
-  readonly kind: "command" | "help-link" | "timeline";
-  readonly id: string;
+/** The commands every screen answers to. */
+export type AppCommandId = "about" | "home" | "settings";
+
+/** The commands of the puzzle screen, offered by this list or by a control of
+ * their own. */
+export type PuzzleCommandId =
+  | "capture-icons"
+  | "change-type"
+  | "check-and-save"
+  | "check-only"
+  | "copy-image"
+  | "enter-gameid"
+  | "fit-board"
+  | "hint"
+  | "load-game"
+  | "mark-all"
+  | "new-game"
+  | "quick-load"
+  | "redo"
+  | "redraw"
+  | "restart-game"
+  | "save-game"
+  | "share"
+  | "solve"
+  | "stop-deal"
+  | "switch-puzzle"
+  | "toggle-auto-hint"
+  | "toggle-pencil-mode"
+  | "toggle-reference"
+  | "undo"
+  | "zoom-in"
+  | "zoom-out";
+
+export type CommandId = AppCommandId | PuzzleCommandId;
+
+/**
+ * `command` runs the command named by `id`. The other two are in the list
+ * because they have a place in its order, and are not commands: the help page
+ * is a link, and the timeline is a menu of its own.
+ */
+export type CommandEntry = (
+  | { readonly kind: "command"; readonly id: CommandId }
+  | { readonly kind: "help-link"; readonly id: "help" }
+  | { readonly kind: "timeline"; readonly id: "timeline" }
+) &
+  CommandFace;
+
+interface CommandFace {
   readonly group: CommandGroup;
   readonly icon: string;
   readonly label: string;
@@ -79,10 +119,10 @@ export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEnt
   const solved = puzzle.isSolved;
   const command = (
     group: CommandGroup,
-    id: string,
+    id: CommandId,
     icon: string,
     label: string,
-    more: Partial<CommandEntry> = {},
+    more: Partial<CommandFace> = {},
   ): CommandEntry => ({ kind: "command", id, group, icon, label, ...more });
   const when = (present: boolean, entry: CommandEntry) => (present ? [entry] : []);
 

@@ -10,6 +10,7 @@
  * The panel never scrolls. Beside the board it lays the keys out in as many
  * columns as its height needs.
  */
+
 import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
@@ -19,6 +20,7 @@ import { PENCIL_MODE_BUTTON } from "../../engine/input/pointer.ts";
 import { settings } from "../../store/settings.ts";
 import { cssStackedButton, cssWATweaks } from "../../utils/css.ts";
 import { awaitsFirstBoard } from "../board-commands.ts";
+import type { PuzzleCommandId } from "../command-list.ts";
 import { puzzleContext } from "../contexts.ts";
 import type { Puzzle } from "../puzzle.ts";
 
@@ -154,7 +156,7 @@ export class PuzzleGameControls extends SignalWatcher(LitElement) {
                     ? html`
                       <wa-button
                           class="stacked"
-                          data-command="mark-all"
+                          data-command=${"mark-all" satisfies PuzzleCommandId}
                           ?disabled=${puzzle.isSolved || awaitsFirstBoard("mark-all", puzzle)}
                       >
                         <span class="stack">
@@ -172,7 +174,7 @@ export class PuzzleGameControls extends SignalWatcher(LitElement) {
                 ${
                   puzzle.referenceTitle !== null
                     ? html`
-                      <wa-button class="stacked" data-command="toggle-reference">
+                      <wa-button class="stacked" data-command=${"toggle-reference" satisfies PuzzleCommandId}>
                         <span class="stack">
                           <wa-icon name="reference"></wa-icon>
                           <span>${

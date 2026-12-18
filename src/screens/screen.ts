@@ -1,15 +1,25 @@
 import type { WaSelectEvent } from "@awesome.me/webawesome";
+import { ContextProvider } from "@lit/context";
 import { LitElement, type PropertyValues } from "lit";
-import { query } from "lit/decorators/query.js";
-import { property, state } from "lit/decorators.js";
+import { property, query, state } from "lit/decorators.js";
+import { commandRegistryContext } from "../components/command-context.ts";
 import { mountDialog } from "../dialogs/mount-dialog.ts";
+import type { AppCommandId, CommandId } from "../puzzle/command-list.ts";
 import { helpUrl, homePageUrl, isHelpUrl, navigateToHomePage } from "../routing.ts";
 import { hasAnyModifier } from "../utils/events.ts";
+
+/** An unbound method of the screen (run with it as `this`) or any function.
+ * What it returns or throws is ignored. */
+export type CommandHandler = (...args: string[]) => unknown;
 
 export class Screen extends LitElement {
   constructor() {
     super();
     this.registerCommandHandlers();
+    new ContextProvider(this, {
+      context: commandRegistryContext,
+      initialValue: this,
+    });
   }
 
   //
@@ -56,21 +66,23 @@ export class Screen extends LitElement {
   // Arguments, if any, are always strings, which allows links like
   // "#settings:data" to open the settings dialog to the data panel.)
   //
-  // Subclasses can add to the commandMap in registerCommandHandlers: the handler
-  // can be an unbound method of this (called with `this`) or any other function.
-  // Return values and exceptions are ignored.
+  // Subclasses add to the commandMap in registerCommandHandlers.
   //
   // Links into help or the home page are also intercepted for internal handling.
 
-  protected commandMap: {
-    [name: string]: (...args: string[]) => void | Promise<void>;
-  } = {};
+  protected commandMap: Partial<Record<CommandId, CommandHandler>> = {};
 
   private alreadyHandledCommandTarget?: Element;
 
   hasCommand(command: string) {
     const [name] = command.split(":", 1);
-    return Object.hasOwn(this.commandMap, name);
+    return this.handlerFor(name) !== null;
+  }
+
+  private handlerFor(name: string): CommandHandler | null {
+    return Object.hasOwn(this.commandMap, name)
+      ? (this.commandMap[name as CommandId] ?? null)
+      : null;
   }
 
   protected interceptCommandAndHrefClicks = async (event: MouseEvent) => {
@@ -131,11 +143,9 @@ export class Screen extends LitElement {
    * one; false says nobody handled it. */
   protected handleCommand(command: string) {
     const [name, ...args] = command.split(":");
-    if (Object.hasOwn(this.commandMap, name)) {
-      this.commandMap[name].apply(this, args);
-      return true;
-    }
-    return false;
+    const handler = this.handlerFor(name);
+    handler?.apply(this, args);
+    return handler !== null;
   }
 
   protected handleDropdownSelect = (event: WaSelectEvent) => {
@@ -162,7 +172,7 @@ export class Screen extends LitElement {
       about: this.showAboutDialog,
       home: navigateToHomePage,
       settings: this.showSettingsDialog,
-    });
+    } satisfies Record<AppCommandId, CommandHandler>);
   }
 
   //

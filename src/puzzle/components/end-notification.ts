@@ -1,8 +1,7 @@
 import { consume } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, property, query, state } from "lit/decorators.js";
 import { animateWithClass } from "../../utils/animation.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { sleep } from "../../utils/timing.ts";

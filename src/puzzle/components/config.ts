@@ -2,8 +2,7 @@ import { consume } from "@lit/context";
 import { ResizeController } from "@lit-labs/observers/resize-controller.js";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
-import { customElement, property, queryAll, state } from "lit/decorators.js";
+import { customElement, property, query, queryAll, state } from "lit/decorators.js";
 import { when } from "lit/directives/when.js";
 import { AppDialog } from "../../dialogs/app-dialog.ts";
 import type {

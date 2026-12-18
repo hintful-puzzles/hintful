@@ -8,7 +8,18 @@
         "noMisusedPromises": "error"
       },
       "style": {
-        "noParameterAssign": "off"
+        "noParameterAssign": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["lit/decorators/**"],
+                "message": "Import Lit's decorators from lit/decorators.js."
+              }
+            ]
+          }
+        }
       },
       "complexity": {
         "noExcessiveCognitiveComplexity": {

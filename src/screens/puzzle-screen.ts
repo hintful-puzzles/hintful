@@ -8,6 +8,7 @@ import { showToast } from "../dialogs/toast.ts";
 import { assertNever } from "../engine/contract/assert-never.ts";
 import { MARK_ALL_BUTTON, PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts";
 import { type PuzzleData, puzzleDataMap } from "../puzzle/catalog.ts";
+import type { PuzzleCommandId } from "../puzzle/command-list.ts";
 import { MIN_BAR_LENGTH } from "../puzzle/command-list.ts";
 import type { PuzzleBarFitEvent, SwapButtonsEvent } from "../puzzle/components/bar.ts";
 import type { PuzzleKeyUnhandledEvent } from "../puzzle/components/view-interactive.ts";
@@ -42,7 +43,7 @@ import { windowSize } from "../utils/window-size.ts";
 import { renderHintSpans } from "./hint-spans.ts";
 import { LONGEST_HINT, LONGEST_JOURNEY } from "./longest-hint.ts";
 import { puzzleScreenStyles } from "./puzzle-screen-styles.ts";
-import { Screen } from "./screen.ts";
+import { type CommandHandler, Screen } from "./screen.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -534,7 +535,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
                 </span>
                 ${
                   puzzle.canStopDeal
-                    ? html`<button type="button" data-command="stop-deal">Stop</button>`
+                    ? html`<button type="button" data-command=${"stop-deal" satisfies PuzzleCommandId}>Stop</button>`
                     : nothing
                 }
               </div>`
@@ -585,14 +586,14 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
             }</span>
             <wa-button
                 size="small" appearance="filled" variant="neutral"
-                data-command="new-game"
+                data-command=${"new-game" satisfies PuzzleCommandId}
             >
               <wa-icon slot="start" name="new-game"></wa-icon>
               New game
             </wa-button>
             <wa-button
                 size="small" appearance="filled" variant="brand"
-                data-command="capture-icons"
+                data-command=${"capture-icons" satisfies PuzzleCommandId}
                 ?disabled=${!this.session?.loaded}
             >
               <wa-icon slot="start" name="copy-image"></wa-icon>
@@ -620,14 +621,14 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       <puzzle-end-notification>
         <wa-button
             slot="extra-actions-solved"
-            data-command="share"
+            data-command=${"share" satisfies PuzzleCommandId}
         >
           <wa-icon slot="start" name="share"></wa-icon>
           Share
         </wa-button>
         <wa-button
             slot="extra-actions-solved"
-            data-command="change-type"
+            data-command=${"change-type" satisfies PuzzleCommandId}
         >
           <wa-icon slot="start" name="puzzle-type"></wa-icon>
           Change type
@@ -688,7 +689,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       share: this.showShareDialog,
       solve: () => this.puzzle?.solve(),
       hint: () => this.puzzle?.hint(),
-    });
+    } satisfies Record<PuzzleCommandId, CommandHandler>);
   }
 
   /**

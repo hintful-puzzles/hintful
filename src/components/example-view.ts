@@ -2,8 +2,7 @@ import type WaDialog from "@awesome.me/webawesome/dist/components/dialog/dialog.
 import { provide } from "@lit/context";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
-import { query } from "lit/decorators/query.js";
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, property, query, state } from "lit/decorators.js";
 import { currentColorScheme } from "../color-scheme.ts";
 import { puzzleContext } from "../puzzle/contexts.ts";
 import { dealFirstPreset } from "../puzzle/deal-actions.ts";

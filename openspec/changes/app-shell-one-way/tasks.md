@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.4. `app-game-session` is archived (2026-12-18): the screen reaches the
+Task 2.1. `app-game-session` is archived (2026-12-18): the screen reaches the
 puzzle through `this.puzzle`, and `GameSession` owns what is written down.
 No open questions.
 
@@ -12,9 +12,9 @@ No open questions.
       use it.
 - [x] 1.3 Services move to `src/services/`; `utils` imports only `utils`,
       enforced by a lint rule.
-- [ ] 1.4 `CommandId` union keys `commandMap`.
-- [ ] 1.5 One Lit decorator import path.
-- [ ] 1.6 `command-link.ts` finds the command registry by walking to the
+- [x] 1.4 `CommandId` union keys `commandMap`.
+- [x] 1.5 One Lit decorator import path.
+- [x] 1.6 `command-link.ts` finds the command registry by walking to the
       screen; give it the registry as a context, with 1.4.
 
 ## 2. Worker and build

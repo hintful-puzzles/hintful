@@ -31,6 +31,8 @@
  * `puzzle-command-homes.test.ts`).
  */
 
+import type { PuzzleCommandId } from "./command-list.ts";
+
 /** One always-on chord. `ctrl` means Control on Windows/Linux, Command on a
  * Mac — the platform's own "app command" modifier, resolved by `hasCtrlKey`. */
 export interface Chord {
@@ -40,8 +42,7 @@ export interface Chord {
 }
 
 export interface Shortcut {
-  /** A `commandMap` key on the puzzle screen. */
-  readonly command: string;
+  readonly command: PuzzleCommandId;
   /** Every chord that runs it. More than one where a platform convention is
    * genuinely split — redo is `Shift+Cmd+Z` on a Mac and `Ctrl+Y` on Windows,
    * and a player who knows one should not have to learn the other. */
