@@ -31,9 +31,12 @@ export interface BoardSlot<T extends object> {
   put(board: FillBoard, state: T): FillBoard;
 }
 
+/** The field of a board a mode's own field is held in, apart from every
+ * board's own, a tiling's grid among them. */
+export const modeField = (name: string): string => `mode:${name}`;
+
 export function boardSlot<T extends object>(name: string): BoardSlot<T> {
-  // Apart from every board's own fields, a tiling's grid among them.
-  const key = `mode:${name}`;
+  const key = modeField(name);
   return {
     of(board) {
       const state = (board as unknown as Record<string, T | undefined>)[key];

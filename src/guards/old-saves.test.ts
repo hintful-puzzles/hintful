@@ -19,6 +19,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { modeField } from "../engine/fill/state.ts";
 import { takesNotes } from "../engine/input/key-labels.ts";
 import {
   CURSOR_DOWN,
@@ -73,6 +74,14 @@ const PLAYER_FIELDS = [
   "count",
 ] as const;
 
+/** A field a fill mode holds in its own slot of the board, under the name the
+ * committed positions call it by. */
+const MODE_FIELDS: Readonly<Record<string, string>> = {
+  chain: modeField("follow"),
+  joins: modeField("sequence"),
+  turned: modeField("turning"),
+};
+
 function plain(value: unknown): string {
   return JSON.stringify(value, (_key, v) =>
     ArrayBuffer.isView(v) || v instanceof Set || v instanceof Map
@@ -83,11 +92,10 @@ function plain(value: unknown): string {
 
 function positionOf(m: AnyMidend, status: string): string[] {
   const state = m["state"] as Readonly<Record<string, unknown>>;
-  const held = PLAYER_FIELDS.flatMap((name) =>
-    state[name] === undefined || state[name] === null
-      ? []
-      : [`${name} ${plain(state[name])}`],
-  );
+  const held = PLAYER_FIELDS.flatMap((name) => {
+    const value = state[MODE_FIELDS[name] ?? name];
+    return value === undefined || value === null ? [] : [`${name} ${plain(value)}`];
+  });
   return [status, ...(m.formatAsText()?.split("\n") ?? []), ...held];
 }
 
@@ -204,7 +212,10 @@ describe("a save written by an earlier build opens at the position it was saved 
   for (const [id, game] of REGISTERED_GAMES) {
     // A save being written by this run is read by the next.
     const fixture = committed[`./__fixtures__/saves/${id}.json`];
-    it.skipIf(WRITING && !fixture)(`${id}: its committed save`, () => {
+    // Not titled `<id>: …`, which a commit narrows to the games it stages
+    // (`engine/testing/game-scope.ts`): an engine change stages none, and is
+    // what this is for. Every game's case together takes under two seconds.
+    it.skipIf(WRITING && !fixture)(`the committed save of ${id}`, () => {
       expect(
         fixture,
         `${id} has no committed save: run \`npm run save-fixtures\``,
