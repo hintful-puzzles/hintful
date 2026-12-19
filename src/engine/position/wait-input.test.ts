@@ -127,6 +127,22 @@ describe("a mark between two paths is made", () => {
     expect(ui.picked ?? null).toBeNull();
   });
 
+  it.each([
+    ["left", LEFT_BUTTON, LEFT_DRAG],
+    ["right", RIGHT_BUTTON, RIGHT_DRAG],
+  ])("by a drag of the %s button that shows it before the release", (_, down, move) => {
+    const { at, ui } = play();
+    at(0, 0, down);
+    expect(at(1, 1, move)).toBe(UI_UPDATE);
+    expect(ui.pressed?.of.aim).toBeNull();
+    expect(at(2, 0, move)).toBe(UI_UPDATE);
+    expect(ui.pressed?.of.aim).toBe(2);
+    // Over the same path again, nothing new to draw.
+    expect(at(3, 0, move)).toBeNull();
+    expect(at(1, 0, move)).toBe(UI_UPDATE);
+    expect(ui.pressed?.of.aim).toBeNull();
+  });
+
   it("by a right click on each", () => {
     const { rightClick, ui } = play();
     expect(rightClick(1, 0)).toBe(UI_UPDATE);
@@ -273,8 +289,8 @@ it("says how to mark, in the description's word for a path", () => {
   expect(controlsMarkdown(targetVerbs).split("\n")[0]).toBe(
     "Click a square to send its train. Right-click it to pick its train, and " +
       "then another to mark that the first train waits on the second, or to " +
-      "take that mark off; the first again calls it off. Or drag from the " +
-      "first train to the second.",
+      "take that mark off; the first again calls it off. Or drag, with either " +
+      "button, from the first train to the second.",
   );
 });
 

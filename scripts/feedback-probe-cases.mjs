@@ -1008,9 +1008,9 @@ export const MODULES = [
         replace: "return true;",
       },
       {
-        within: "pathScene",
+        within: "marksShown",
         why: "a mark is drawn as its knot alone, with no arrow to the thread it waits for",
-        find: "[COL_WAIT, state.waits],",
+        find: "[COL_WAIT, waits],",
         replace: "[COL_WAIT, []],",
       },
       {

@@ -26,8 +26,10 @@ help:
     when you let go, unless you drag off it first.
 
     A mark says that one thread waits for another to come out first. To make
-    one, drag from the thread that waits onto the one in its way, or
-    right-click each in turn (on a touch screen, long-press each). It can
+    one, drag from the thread that waits onto the one in its way, with
+    either mouse button; on a touch screen, drag with a finger, or
+    long-press and then drag. An arrow shows the mark before you let go.
+    You can also right-click each in turn (long-press each, by touch). It can
     be made between any two threads, whether or not it is right. Pulling a
     thread pulls every thread joined to it by marks, as one move, each after
     the threads it waits for. If one of them still has a thread on its way

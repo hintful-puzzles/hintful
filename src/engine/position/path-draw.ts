@@ -280,6 +280,29 @@ function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): b
   return first <= last;
 }
 
+/** The marks drawn as lines, each list in its color: the player's, the
+ * mistakes, the hint's, and the one a drag is aiming. */
+function marksShown(
+  waits: readonly Wait[],
+  mistakes: readonly Wait[],
+  marked: Parameters<typeof stepMarks>[0],
+  ui: PositionUi,
+): readonly (readonly [color: number, marks: readonly Wait[]])[] {
+  return [
+    [COL_WAIT, waits],
+    [COL_ERROR, mistakes],
+    [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
+    [COL_HELD, aimedMark(ui)],
+  ];
+}
+
+/** The mark a drag let go where it is would make, or take off. */
+function aimedMark({ pressed: press = null }: PositionUi): readonly Wait[] {
+  const pressed = liveDrag(press);
+  if (pressed === null || pressed.of.aim === null) return [];
+  return [{ wait: pressed.of.path, on: pressed.of.aim }];
+}
+
 /** The path held for a mark: the one dragged from, or picked. */
 function heldPath({ picked = null, pressed: press = null }: PositionUi): number | null {
   const pressed = liveDrag(press);
@@ -378,15 +401,7 @@ function pathScene<P extends Layers, B, M>(
   const held = heldPath(ui);
   const lines = [
     ...rayOf(ui, resting, position[layers.way], { w, h }),
-    ...waitLines(
-      resting,
-      [
-        [COL_WAIT, state.waits],
-        [COL_ERROR, mistakes],
-        [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
-      ],
-      w,
-    ),
+    ...waitLines(resting, marksShown(state.waits, mistakes, marked, ui), w),
   ];
   const lostAt = lost === undefined ? -1 : position[lost].indexOf(1);
   const boxAt = (x: number, y: number): Rect => ({

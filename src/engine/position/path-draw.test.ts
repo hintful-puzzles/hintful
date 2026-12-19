@@ -55,7 +55,7 @@ const bent = started("rd3L1U3u", "4x3");
 
 /** A press held on path `path`, which the pointer has been off or not. */
 function pressedOn(path: number, dragged: boolean) {
-  const drag = beginDrag({ path }, { x: 0, y: 0 }, PRESS);
+  const drag = beginDrag({ path, aim: null as number | null }, { x: 0, y: 0 }, PRESS);
   drag.dragged = dragged;
   return drag;
 }
@@ -511,6 +511,20 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
         expect(Math.max(...tip.points.map(([x]) => x))).toBeGreaterThan(middle(4));
       // It goes with the press.
       expect(frame(ds, three).some((o) => paintsWith(o, COL_HELD))).toBe(false);
+    });
+
+    it("draws the mark a drag would make, in the held color, while it is over the other path", () => {
+      const drag = pressedOn(1, true);
+      const ds = fresh(three);
+      frame(ds, three, { ui: { pressed: drag } });
+      drag.of.aim = 2;
+      const aimed = frame(ds, three, { ui: { pressed: drag } });
+      // Past the held path's head, toward 2: only the mark's arrow is there.
+      const reaches = (ops: readonly DrawOp[]) =>
+        arrows(ops, COL_HELD).some((o) => Math.max(o.x1, o.x2) > at(2, 0)[0]);
+      expect(reaches(aimed)).toBe(true);
+      drag.of.aim = null;
+      expect(reaches(frame(ds, three, { ui: { pressed: drag } }))).toBe(false);
     });
 
     it("draws no knot and no line of a path that is coming back", () => {

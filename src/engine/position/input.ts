@@ -99,9 +99,10 @@ export interface PositionUi {
   /** The path picked as the one that waits, until the other is, in a game
    * whose player marks paths. */
   picked?: number | null;
-  /** The path the pointer's press is on, and whether the pointer has been off
-   * it since, in a game whose player marks paths. */
-  pressed?: GridDrag<{ readonly path: number }> | null;
+  /** The path the pointer's press is on, whether the pointer has been off it
+   * since, and the other path a drag is over, in a game whose player marks
+   * paths. */
+  pressed?: GridDrag<{ readonly path: number; aim: number | null }> | null;
   /** What the plain arrow keys do on a square, in a game whose squares slide
    * their lines: slide and take the cursor with its piece, slide and leave it,
    * or, where `null`, move it. */

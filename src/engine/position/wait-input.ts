@@ -31,9 +31,25 @@ import { chainOf, type Wait } from "./waits.ts";
 
 /** Holds a press on `path`, or drops the one held where there is none. */
 function pressOn(ui: PositionUi, path: number | null, p: Point, button: number): void {
-  if (path !== null) ui.pressed = beginDrag({ path }, p, button);
+  if (path !== null) ui.pressed = beginDrag({ path, aim: null }, p, button);
   // Only where there is one: a `Ui` change claims the press.
   else if (ui.pressed) ui.pressed = null;
+}
+
+/** A press's drag over the path `over`, if any: the mark a release there
+ * makes is drawn before it is made. */
+function dragOver(
+  pressed: NonNullable<PositionUi["pressed"]>,
+  over: number | null,
+): UiUpdate | null {
+  const own = over === pressed.of.path;
+  // Still on its own path, the press is no drag yet.
+  if (!pressed.dragged && own) return null;
+  const aim = own ? null : over;
+  if (pressed.dragged && aim === pressed.of.aim) return null;
+  pressed.of.aim = aim;
+  pressed.dragged = true;
+  return UI_UPDATE;
 }
 
 /** How a board of marked paths is played, beside its taps. */
@@ -134,7 +150,7 @@ export function waitInput<
         return UI_UPDATE;
       },
     },
-    drags: `Or drag from the first ${noun} to the second.`,
+    drags: `Or drag, with either button, from the first ${noun} to the second.`,
   };
 
   return {
@@ -166,11 +182,8 @@ export function waitInput<
         }
       }
       const pressed = liveDrag(ui.pressed);
-      if (pressed !== null && isMouseDrag(button)) {
-        if (pressed.dragged || pathAt(s, pointed()) === pressed.of.path) return null;
-        pressed.dragged = true;
-        return UI_UPDATE;
-      }
+      if (pressed !== null && isMouseDrag(button))
+        return dragOver(pressed, pathAt(s, pointed()));
       if (pressed !== null && isMouseRelease(button)) {
         ui.pressed = null;
         const at = pointed();
