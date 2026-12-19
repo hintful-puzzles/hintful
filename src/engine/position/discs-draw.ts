@@ -18,9 +18,10 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Rect } from "../contract/types.ts";
-import { drawMoveArrow, drawRectCorners, drawRectOutline } from "../render/draw.ts";
+import { drawRectCorners, drawRectOutline } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
-import { drawPiece, TWO_SHAPES } from "../render/piece.ts";
+import { connect, type Outline } from "../render/path-arrow.ts";
+import { drawPiece, pieceOutline, TWO_SHAPES } from "../render/piece.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, winSlot } from "../render/win-wave.ts";
@@ -98,6 +99,19 @@ const LIFTED = 1 << 5;
 const RINGED = 1 << 6;
 const OUTLINED = 1 << 7;
 
+/** The surface of the cell at `at`, inside the grid line along its top and
+ * left. Its width is even at an odd tile size, so the disc on it has a
+ * whole-pixel center. */
+const faceOf = ({ x, y }: Point, ts: number): Rect => ({
+  x: x + 1,
+  y: y + 1,
+  w: ts - 1,
+  h: ts - 1,
+});
+
+/** The radius of a hole's ring. */
+const holeRadius = (ts: number): number => Math.floor(ts / 6);
+
 /** One cell: its surface, what stands on it, and the cursor and marks. `v` is
  * the cell's value with the flags above; `ground` is the surface's slot, or
  * `-1` to draw only what stands on it, as the dragged sprite does. */
@@ -116,12 +130,10 @@ function drawCell(
     readonly ground: number;
     readonly striped: boolean;
   },
-  arrows: readonly (readonly [Point, Point])[] = [],
+  arrows: readonly (readonly [Outline, Outline])[] = [],
 ): void {
   const { x, y } = at;
-  // Inside the grid line along its top and left. Its width is even at an odd
-  // tile size, so the disc on it has a whole-pixel center.
-  const face: Rect = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
+  const face = faceOf(at, ts);
   const half = Math.floor(ts / 2);
   const middle = { x: x + half, y: y + half };
   dr.clip({ x, y, w: ts, h: ts });
@@ -132,8 +144,7 @@ function drawCell(
   if (striped) dr.drawHatch(face, hatchPeriod(ts));
   if (isHole) {
     // A hole is a ring, and the cell inside it is the cell.
-    const r = Math.floor(ts / 6);
-    for (const d of [0, 1]) dr.drawCircle(middle, r - d, -1, COL_HOLE);
+    for (const d of [0, 1]) dr.drawCircle(middle, holeRadius(ts) - d, -1, COL_HOLE);
   } else if (flags & LIFTED) {
     // Lifted, the disc keeps its own color inside a held ring.
     drawPiece(dr, face, TWO_SHAPES[PAIR_DISC], COL_HELD);
@@ -156,7 +167,7 @@ function drawCell(
     for (const d of [0, 1]) dr.drawCircle(middle, r - d, -1, COL_HINT_OUTLINE);
   }
   // Laid over the disc each arrow jumps.
-  for (const [a, b] of arrows) drawMoveArrow(dr, ts, a, b, COL_HINT_OUTLINE);
+  for (const [a, b] of arrows) connect(dr, ts, a, b, COL_HINT_OUTLINE);
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
 }
@@ -184,6 +195,21 @@ function discMarks(named: ReturnType<typeof stepMarks>, w: number) {
   };
 }
 
+/** What a jump's arrow joins: the peg on its first cell and the hole it lands
+ * in, the cell at `p` having its corner at `corner(p)`. */
+function jumpOutlines(
+  { from, to }: Journey,
+  corner: (p: Point) => Point,
+  ts: number,
+): readonly [Outline, Outline] {
+  const landing = corner(to);
+  const half = Math.floor(ts / 2);
+  return [
+    pieceOutline(faceOf(corner(from), ts), TWO_SHAPES[PAIR_DISC]),
+    { disc: { at: { x: landing.x + half, y: landing.y + half }, r: holeRadius(ts) } },
+  ];
+}
+
 /** Paint the board `draw` describes. */
 export function redrawDiscs<P extends Layers, B, M>(
   draw: DiscsDraw,
@@ -206,12 +232,6 @@ export function redrawDiscs<P extends Layers, B, M>(
     stepMarks(hint ?? frame.deadEnd),
     w,
   );
-  const index = (p: Point) => p.y * w + p.x;
-  const center = (p: Point): Point => {
-    const at = cellAt(index(p));
-    const half = Math.floor(ds.tileSize / 2);
-    return { x: at.x + half, y: at.y + half };
-  };
   const { lifted = null } = ui;
 
   eraseDragged(dr, drag, ts);
@@ -260,7 +280,7 @@ export function redrawDiscs<P extends Layers, B, M>(
       cellAt(c),
       ts,
       { flags, isHole, ground, striped: striped.has(c) },
-      arrows.map((j) => [center(j.from), center(j.to)] as const),
+      arrows.map((j) => jumpOutlines(j, (p) => cellAt(p.y * w + p.x), ts)),
     );
   }
 

@@ -10,6 +10,7 @@
 
 import type { GameDrawing } from "../contract/game.ts";
 import type { Point, Rect } from "../contract/types.ts";
+import type { Outline } from "./path-arrow.ts";
 
 export type PieceShape = "square" | "disc";
 
@@ -214,6 +215,19 @@ export function drawPiecePart(
     );
 }
 
+/** How far a whole piece on `cell` reaches from its middle. */
+const pieceRadius = (cell: Rect): number => cell.w / 2 - inset(cell);
+
+/** The outline of a whole piece of `shape` on `cell`, which an arrow to or
+ * from it meets. */
+export function pieceOutline(cell: Rect, shape: PieceShape): Outline {
+  const r = pieceRadius(cell);
+  const at = { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
+  return shape === "disc"
+    ? { disc: { at, r } }
+    : { rect: { x: at.x - r, y: at.y - r, w: 2 * r, h: 2 * r } };
+}
+
 /**
  * Draw a piece of `shape` in `color` on `cell`, the box of the cell's surface.
  * `grown` is how much of its size it has, for a piece that is being placed (it
@@ -226,7 +240,7 @@ export function drawPiece(
   color: number,
   grown = 1,
 ): void {
-  const r = (cell.w / 2 - inset(cell)) * grown;
+  const r = pieceRadius(cell) * grown;
   if (r < 0.5) return;
   const c = { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
   if (shape === "disc") dr.drawCircle(c, r, color, color);

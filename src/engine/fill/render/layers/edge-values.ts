@@ -222,9 +222,11 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay):
     painter.under?.(f.dr, f.tile, d, pal.COL_CHAIN_EDGE);
   for (const { placed, d, beside } of marks)
     placed.painter.bed?.(f.dr, f.tile, d, beside, placed.slot);
+  // Under the arrow out of it, which a tile cannot tell leaves a ring: the
+  // arrow joins the letter's disc and runs out over the ring.
+  paintRunStart(f, play, marks);
   for (const { placed, d, color, beside } of marks)
     placed.painter.paint(f.dr, f.tile, d, color, beside, placed.slot);
-  paintRunStart(f, play, marks);
 }
 
 /** The ink of value `v` on side `d` of the tile, drawn by `placed`, and

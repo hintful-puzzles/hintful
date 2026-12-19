@@ -29,13 +29,14 @@ import {
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Rect } from "../contract/types.ts";
+import type { Color, Point, Rect, Size } from "../contract/types.ts";
 import { octantOf } from "../input/octants.ts";
 import { liveDrag } from "../input/pointer.ts";
-import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
+import { drawRectOutline, glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
-import { drawPiece } from "../render/piece.ts";
+import { connect, type Outline, spot } from "../render/path-arrow.ts";
+import { drawPiece, pieceOutline } from "../render/piece.ts";
 import { drawMine } from "../render/pieces/mine.ts";
 import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
@@ -174,19 +175,24 @@ interface Sprite {
   readonly at: Point;
 }
 
-/** The outlined pushes `flags` has leaving and arriving at the square whose
- * middle is `middle`: each an arrow from the piece's middle to the middle of
- * the square it goes onto, drawn by both squares. */
-function drawPushes(dr: GameDrawing, ts: number, middle: Point, flags: number): void {
+/** The square `dx`, `dy` from the one being drawn: its middle, and the
+ * outline of what stands on it, in pixels. */
+type Beside = (
+  dx: number,
+  dy: number,
+) => { readonly middle: Point; readonly standing: Outline };
+
+/** The outlined pushes `flags` has leaving and arriving at the square being
+ * drawn: each an arrow from the piece to the middle of the square it goes
+ * onto, drawn by both squares. */
+function drawPushes(dr: GameDrawing, ts: number, flags: number, beside: Beside): void {
+  const here = beside(0, 0);
   for (let d = 0; d < DIRECTIONS.length; d++) {
     const { x: dx, y: dy } = DIRECTIONS[d];
-    const step = { x: dx * ts, y: dy * ts };
-    const onto = { x: middle.x + step.x, y: middle.y + step.y };
-    const off = { x: middle.x - step.x, y: middle.y - step.y };
     if (flags & (1 << (LEAVES_SHIFT + d)))
-      drawMoveArrow(dr, ts, middle, onto, COL_HINT_OUTLINE);
+      connect(dr, ts, here.standing, spot(beside(dx, dy).middle), COL_HINT_OUTLINE);
     if (flags & (1 << (ARRIVES_SHIFT + d)))
-      drawMoveArrow(dr, ts, off, middle, COL_HINT_OUTLINE);
+      connect(dr, ts, beside(-dx, -dy).standing, spot(here.middle), COL_HINT_OUTLINE);
   }
 }
 
@@ -195,6 +201,7 @@ interface Resting {
   readonly paints: readonly Paint[];
   readonly flags: number;
   readonly ground: number;
+  readonly beside: Beside;
 }
 
 /** What is on its way across a square. */
@@ -204,10 +211,10 @@ interface Passing {
   /** Where the traveling token's middle is from this square's, in pixels. */
   readonly travel: Point | null;
   /** The run a drag aims across this square, if it does: the arrow from
-   * the middle of the square it drags to the one it ends on, and whether
+   * the piece it drags to the middle of the square it ends on, and whether
    * this is that square, which shows an outline where the piece will be. */
   readonly run: {
-    readonly from: Point;
+    readonly from: Outline;
     readonly to: Point;
     readonly ends: boolean;
   } | null;
@@ -217,7 +224,7 @@ function drawCell(
   dr: GameDrawing,
   at: Point,
   ts: number,
-  { paints, flags, ground }: Resting,
+  { paints, flags, ground, beside }: Resting,
   { piece, travel, run }: Passing,
 ): void {
   const { x, y } = at;
@@ -263,7 +270,7 @@ function drawCell(
   }
   if (flags & OUTLINED)
     drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
-  drawPushes(dr, ts, middle, flags);
+  drawPushes(dr, ts, flags, beside);
   if (flags & TOKEN)
     drawToken(
       dr,
@@ -276,13 +283,12 @@ function drawCell(
   else if (travel !== null)
     drawToken(dr, ts, { x: x + travel.x, y: y + travel.y }, false, -1);
   if (run !== null) {
-    drawMoveArrow(dr, ts, run.from, run.to, COL_AIM);
     // Three nested squares, a line that reads, where the piece will stand:
     // a run of one square has an arrow too short to see under a finger.
-    const r = Math.floor((ts * 2) / 7);
-    if (run.ends)
-      for (let k = 0; k < 3; k++)
-        drawRectOutline(dr, squareRound(x + half, y + half, r + k), COL_AIM);
+    const landing = (k: number) =>
+      squareRound(run.to.x, run.to.y, Math.floor((ts * 2) / 7) + k);
+    connect(dr, ts, run.from, { rect: landing(2) }, COL_AIM);
+    if (run.ends) for (let k = 0; k < 3; k++) drawRectOutline(dr, landing(k), COL_AIM);
   }
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
@@ -292,6 +298,25 @@ function drawCell(
 function squareRound(cx: number, cy: number, r: number): Rect {
   return { x: cx - r, y: cy - r, w: 2 * r + 1, h: 2 * r + 1 };
 }
+
+/** The box a barrel is drawn in round `middle`: a square where the token is
+ * a disc, so the two are told apart by shape, its corners inside a target's
+ * ring. */
+function barrelBox(middle: Point, ts: number): Rect {
+  const side = Math.floor((ts * 3) / 4);
+  return { x: middle.x - side / 2, y: middle.y - side / 2, w: side, h: side };
+}
+
+/** The outline of what `paints` stand on the square whose middle is
+ * `middle`: a barrel's, or the middle where nothing does. */
+const standingOutline = (
+  paints: readonly Paint[],
+  middle: Point,
+  ts: number,
+): Outline =>
+  paints.some((p) => p.painter === "barrel")
+    ? pieceOutline(barrelBox(middle, ts), "square")
+    : spot(middle);
 
 /** One layer's painter on the square at `at`, whose floor is `ground`. */
 function drawPaint(
@@ -322,15 +347,7 @@ function drawPaint(
     disc(sunk, COL_GEM);
     disc(Math.floor(ts / 3), ground);
   } else if (painter === "barrel") {
-    // A square where the token is a disc, so the two are told apart by shape,
-    // its corners inside a target's ring.
-    const side = Math.floor((ts * 3) / 4);
-    drawPiece(
-      dr,
-      { x: cx - side / 2, y: cy - side / 2, w: side, h: side },
-      "square",
-      COL_BARREL,
-    );
+    drawPiece(dr, barrelBox({ x: cx, y: cy }, ts), "square", COL_BARREL);
     if (letter > 0)
       dr.drawText(
         { x: cx, y: cy },
@@ -850,6 +867,27 @@ function aimedRun(ui: PositionUi, settled: boolean) {
   return settled && run !== null && run.from >= 0 ? run : null;
 }
 
+/** The squares round the one at `x`, `y` on a board of `size` whose squares
+ * show `paints`, inside border `b`: each one's middle, and what stands on
+ * it, which is nothing off the board. */
+function squaresOf(
+  paints: readonly (readonly Paint[])[],
+  { w, h }: Size,
+  b: number,
+  ts: number,
+): (x: number, y: number) => Beside {
+  return (x, y) => (dx, dy) => {
+    const [sx, sy] = [x + dx, y + dy];
+    const half = Math.floor(ts / 2);
+    const middle = { x: b + sx * ts + half, y: b + sy * ts + half };
+    const on = sx >= 0 && sx < w && sy >= 0 && sy < h;
+    return {
+      middle,
+      standing: on ? standingOutline(paints[sy * w + sx], middle, ts) : spot(middle),
+    };
+  };
+}
+
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
   draw: CellsDraw,
@@ -877,10 +915,8 @@ export function redrawCells<P extends Layers, B, M>(
   const settled = frame.prev === null;
   const { aim, hinted } = aimOf(frame, token);
   const run = aimedRun(ui, settled);
-  const middle = (c: number): Point => ({
-    x: b + (c % w) * ts + Math.floor(ts / 2),
-    y: b + Math.floor(c / w) * ts + Math.floor(ts / 2),
-  });
+  const besideOf = squaresOf(paints, { w, h }, b, ts);
+  const square = (c: number) => besideOf(c % w, Math.floor(c / w))(0, 0);
   const runs = new Set(run === null ? [] : lineOf(w, run.from, run.onto));
   if (ds.tiles.firstFrame()) ruleGrid(dr, b, ts, w, h);
 
@@ -915,13 +951,14 @@ export function redrawCells<P extends Layers, B, M>(
       paints: paints[c],
       flags,
       ground: tone ? winSlot(tone) : COL_FLOOR,
+      beside: besideOf(x, y),
     };
     drawCell(dr, { x: b + x * ts, y: b + y * ts }, ts, resting, {
       piece: pushed && piece && { paints: piece.paints, at: pushed },
       travel: ball,
       run: aimed && {
-        from: middle(aimed.from),
-        to: middle(aimed.onto),
+        from: square(aimed.from).standing,
+        to: square(aimed.onto).middle,
         ends: c === aimed.onto,
       },
     });

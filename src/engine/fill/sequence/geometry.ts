@@ -177,8 +177,8 @@ export function rimArrow(
   return out;
 }
 
-/** The radius of the disc a number on the path sits on: what it leaves to the
- * next number's disc is the engine's whole arrow (`drawPathArrow`). */
+/** The radius of the disc a number on the path sits on, which the path's
+ * arrows join. */
 export const numberDisc = (ts: number): number => Math.round(ts * 0.3);
 
 /** How far out from a square's middle its hint marks sit, and the room a ring

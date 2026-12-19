@@ -26,7 +26,14 @@ import { liveDrag } from "../input/pointer.ts";
 import { drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, type MarkBand } from "../render/hint-mark.ts";
-import { drawPathArrow, pathHeadWidth } from "../render/path-arrow.ts";
+import {
+  connection,
+  drawConnection,
+  type Outline,
+  pathHeadWidth,
+  type Segment,
+  spot,
+} from "../render/path-arrow.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import {
   type Flash,
@@ -184,47 +191,75 @@ function stretch({ cells, way, gone }: Route): Point[] {
   return [at(gone), ...cells.slice(Math.floor(gone) + 1), at(gone + last)];
 }
 
-/** A mark's line, from the middle of one cell to that of another. */
+/** A mark's arrow, where it runs in pixels. */
 interface WaitLine {
   readonly key: string;
-  readonly from: Point;
-  readonly to: Point;
+  readonly segment: Segment;
   readonly color: number;
 }
 
+/** The knot on the head of a path that waits, round the middle `at` of the
+ * head's cell, in pixels. */
+const knotOutline = (ts: number, at: Point) => ({
+  disc: { at, r: Math.max(2, Math.round(ts / 6)) },
+});
+
+/** The line of `key` in `color` between `from` and `to`, where there is room
+ * for one. Its key holds where it runs, so a tile it moves on is painted
+ * again. */
+function waitLine(
+  key: string,
+  ts: number,
+  from: Outline,
+  to: Outline,
+  color: number,
+): WaitLine | null {
+  const segment = connection(ts, from, to);
+  if (segment === null) return null;
+  const { tail, tip } = segment;
+  const where = [tail.x, tail.y, tip.x, tip.y].map(Math.round).join(",");
+  return { key: `${key}:${color}:${where}`, segment, color };
+}
+
 /** The line of each mark in `shown`, a list for each color, between paths that
- * `cells` holds. A mark in two lists is in the later one's color. A line goes
- * to the nearest cell of the path waited on, and never by the way out, which
- * would show whether the mark is so. */
+ * `cells` holds, cell `c`'s middle at `pixel(c)`, and a path through points
+ * outlined by `outline`. A mark in two lists is in the later one's color. A
+ * line goes from the waiting head's knot to the nearest point of the path
+ * waited on, and never by the way out, which would show whether the mark is
+ * so. */
 function waitLines(
   cells: ReadonlyMap<number, readonly number[]>,
   shown: readonly (readonly [color: number, marks: readonly Wait[]])[],
-  w: number,
+  ts: number,
+  pixel: (c: number) => Point,
+  outline: (points: readonly Point[]) => Outline,
 ): readonly WaitLine[] {
-  const at = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
   const lines = new Map<string, WaitLine>();
   for (const [color, marks] of shown)
     for (const m of marks) {
       const waiting = cells.get(m.wait);
       const on = cells.get(m.on);
       if (waiting === undefined || on === undefined) continue;
-      const from = at(waiting[waiting.length - 1]);
-      const far = (p: Point): number => Math.hypot(p.x - from.x, p.y - from.y);
-      const to = on.map(at).reduce((best, p) => (far(p) < far(best) ? p : best));
+      const knot = knotOutline(ts, pixel(waiting[waiting.length - 1]));
+      const thread = outline(on.map(pixel));
       const name = WAIT.key(m);
-      lines.set(name, { key: `${name}:${color}`, from, to, color });
+      const line = waitLine(name, ts, knot, thread, color);
+      if (line === null) lines.delete(name);
+      else lines.set(name, line);
     }
   return [...lines.values()];
 }
 
 /** The way out of the path the player holds a press on, and has not dragged
- * from: a line from the middle of its head straight on to the edge of the
- * board. */
+ * from: a line from where its knot is or would be straight on to the edge of
+ * the board, `pixel` placing a point given in cells. */
 function rayOf(
   { pressed: press = null }: PositionUi,
   resting: ReadonlyMap<number, readonly number[]>,
   way: ArrayLike<number>,
   { w, h }: Size,
+  ts: number,
+  pixel: (p: Point) => Point,
 ): readonly WaitLine[] {
   const pressed = liveDrag(press);
   if (pressed === null || pressed.dragged) return [];
@@ -242,40 +277,34 @@ function rayOf(
     to.y + step.y < h
   )
     to = { x: to.x + step.x, y: to.y + step.y };
-  const edge = { x: to.x + step.x / 2, y: to.y + step.y / 2 };
-  return [{ key: `ray:${path}`, from, to: edge, color: COL_HELD }];
+  const edge = spot(pixel({ x: to.x + step.x / 2, y: to.y + step.y / 2 }));
+  const line = waitLine(
+    `ray:${path}`,
+    ts,
+    knotOutline(ts, pixel(from)),
+    edge,
+    COL_HELD,
+  );
+  return line === null ? [] : [line];
 }
 
-/** A mark's arrow, from the edge of the knot in the middle `a` of the
- * waiting head's cell to its tip on the middle `b` of the cell it waits for,
- * so it joins the two threads. */
-function drawMarkArrow(dr: GameDrawing, ts: number, a: Point, b: Point, color: number) {
-  const inset = Math.round(ts / 6);
-  const len = Math.hypot(b.x - a.x, b.y - a.y);
-  const past = {
-    x: b.x + ((b.x - a.x) / len) * inset,
-    y: b.y + ((b.y - a.y) / len) * inset,
-  };
-  drawPathArrow(dr, ts, a, past, color, inset);
-}
-
-/** Whether the line comes within `reach` of the cell `(x, y)`, in cells. */
-function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): boolean {
+/** Whether the segment comes within `reach` pixels of `box`. */
+function crosses({ tail, tip }: Segment, box: Rect, reach: number): boolean {
   let first = 0;
   let last = 1;
-  for (const [start, end, middle] of [
-    [from.x, to.x, x],
-    [from.y, to.y, y],
+  for (const [start, end, low, size] of [
+    [tail.x, tip.x, box.x, box.w],
+    [tail.y, tip.y, box.y, box.h],
   ]) {
-    const low = middle - 0.5 - reach - start;
-    const high = middle + 0.5 + reach - start;
+    const near = low - reach - start;
+    const far = low + size + reach - start;
     const run = end - start;
     if (run === 0) {
-      if (low > 0 || high < 0) return false;
+      if (near > 0 || far < 0) return false;
       continue;
     }
-    first = Math.max(first, Math.min(low / run, high / run));
-    last = Math.min(last, Math.max(low / run, high / run));
+    first = Math.max(first, Math.min(near / run, far / run));
+    last = Math.min(last, Math.max(near / run, far / run));
   }
   return first <= last;
 }
@@ -335,7 +364,7 @@ interface PathScene {
   readonly wayIn: Int32Array;
   readonly held: number | null;
   readonly lines: readonly WaitLine[];
-  /** How near a line comes to a cell to cross it, in cells. */
+  /** How near a line comes to a cell to cross it, in pixels. */
   readonly reach: number;
   readonly art: ReturnType<typeof artOf>;
   readonly lostAt: number;
@@ -365,6 +394,32 @@ interface CellLook {
 
 const tileOf = (w: number, x: number, y: number): number => (y + 1) * (w + 2) + x + 1;
 
+/** The tiles the paths in `moving` are over, on a board `w` cells across:
+ * their cells, and those ahead of their heads to past the edge. */
+function crossedTiles(moving: ReadonlyMap<number, Route>, w: number): Set<number> {
+  const crossed = new Set<number>();
+  for (const { cells, way, ahead } of moving.values()) {
+    for (const { x, y } of cells) crossed.add(tileOf(w, x, y));
+    const head = cells[cells.length - 1];
+    for (let k = 1; k <= ahead + 1; k++)
+      crossed.add(tileOf(w, head.x + k * way.x, head.y + k * way.y));
+  }
+  return crossed;
+}
+
+/** The way into each of `size` cells of a path in `resting`, from the way
+ * out of the cell before it, 0 into its tail. */
+function waysIn(
+  resting: ReadonlyMap<number, readonly number[]>,
+  ways: ArrayLike<number>,
+  size: number,
+): Int32Array {
+  const wayIn = new Int32Array(size);
+  for (const cells of resting.values())
+    for (let i = 1; i < cells.length; i++) wayIn[cells[i]] = ways[cells[i - 1]];
+  return wayIn;
+}
+
 function pathScene<P extends Layers, B, M>(
   { paths: layers, stitched = false, lost }: PathsDraw,
   ds: PositionDrawState,
@@ -382,26 +437,26 @@ function pathScene<P extends Layers, B, M>(
   const numbers = position[layers.paths];
 
   const moving = movingPaths(layers, was, position, { w, h }, progress);
-  const crossed = new Set<number>();
-  for (const { cells, way, ahead } of moving.values()) {
-    for (const { x, y } of cells) crossed.add(tileOf(w, x, y));
-    const head = cells[cells.length - 1];
-    for (let k = 1; k <= ahead + 1; k++)
-      crossed.add(tileOf(w, head.x + k * way.x, head.y + k * way.y));
-  }
-
-  const wayIn = new Int32Array(w * h);
   const resting = new Map(
     [...pathCells(layers, position, w)].filter(([path]) => !moving.has(path)),
   );
-  for (const cells of resting.values())
-    for (let i = 1; i < cells.length; i++)
-      wayIn[cells[i]] = position[layers.way][cells[i - 1]];
 
   const held = heldPath(ui);
+  const half = Math.floor(ts / 2);
+  const pixel = ({ x, y }: Point): Point => ({
+    x: Math.round(b + x * ts) + half,
+    y: Math.round(b + y * ts) + half,
+  });
+  const art = artOf(stitched);
   const lines = [
-    ...rayOf(ui, resting, position[layers.way], { w, h }),
-    ...waitLines(resting, marksShown(state.waits, mistakes, marked, ui), w),
+    ...rayOf(ui, resting, position[layers.way], { w, h }, ts, pixel),
+    ...waitLines(
+      resting,
+      marksShown(state.waits, mistakes, marked, ui),
+      ts,
+      (c) => pixel({ x: c % w, y: Math.floor(c / w) }),
+      (points) => art.outline(ts, points),
+    ),
   ];
   const lostAt = lost === undefined ? -1 : position[lost].indexOf(1);
   const boxAt = (x: number, y: number): Rect => ({
@@ -410,7 +465,6 @@ function pathScene<P extends Layers, B, M>(
     w: x < 0 || x >= w ? b : ts,
     h: y < 0 || y >= h ? b : ts,
   });
-  const half = Math.floor(ts / 2);
   return {
     w,
     h,
@@ -421,13 +475,13 @@ function pathScene<P extends Layers, B, M>(
     ways: position[layers.way],
     heads: position[layers.head],
     moving,
-    crossed,
-    wayIn,
+    crossed: crossedTiles(moving, w),
+    wayIn: waysIn(resting, position[layers.way], w * h),
     held,
     lines,
     // Half the arrow's head, and a pixel for its soft edge.
-    reach: (pathHeadWidth(ts) / 2 + 1) / ts,
-    art: artOf(stitched),
+    reach: pathHeadWidth(ts) / 2 + 1,
+    art,
     lostAt,
     caught: lostAt < 0 ? null : numbers[lostAt],
     waiting: new Set(state.waits.map((m) => m.wait)),
@@ -436,10 +490,7 @@ function pathScene<P extends Layers, B, M>(
     half,
     boxAt,
     bandAt: (x, y) => ({ box: boxAt(x, y), outer: 0, inner: Math.max(2, ts >> 4) }),
-    pixel: ({ x, y }) => ({
-      x: Math.round(b + x * ts) + half,
-      y: Math.round(b + y * ts) + half,
-    }),
+    pixel,
   };
 }
 
@@ -491,13 +542,10 @@ function paintPathAt(
   const said = path === s.caught ? COL_ERROR : path === s.held ? COL_HELD : null;
   s.art.rest(dr, s.ts, line.map(s.pixel), head, lit ?? said ?? s.art.color(path), lit);
   if (c === s.lostAt) paintCross(dr, s.ts, s.pixel(at));
-  if (isHead && s.waiting.has(path))
-    dr.drawCircle(
-      s.pixel(at),
-      Math.max(2, Math.round(s.ts / 6)),
-      COL_WAIT,
-      COL_SURFACE,
-    );
+  if (isHead && s.waiting.has(path)) {
+    const { disc } = knotOutline(s.ts, s.pixel(at));
+    dr.drawCircle(disc.at, disc.r, COL_WAIT, COL_SURFACE);
+  }
 }
 
 /** Paint the cell at `at` in `box`, and the lines that cross it. */
@@ -521,8 +569,7 @@ function paintCell(
   if (look.stripes) dr.drawHatch(box, hatchPeriod(ts));
   if (look.path !== 0) paintPathAt(dr, s, look, at, lit);
   // Over every path it crosses, which would cut it up.
-  for (const { from, to, color } of across)
-    drawMarkArrow(dr, ts, s.pixel(from), s.pixel(to), color);
+  for (const { segment, color } of across) drawConnection(dr, ts, segment, color);
   const band = s.bandAt(at.x, at.y);
   drawMarkSides(dr, band, s.marks.marks.evidenceSides(at.x, at.y), COL_HINT_OUTLINE);
   if (look.cursor)
@@ -561,7 +608,7 @@ export function redrawPaths<P extends Layers, B, M>(
         continue;
       }
       const look = cellLook(s, x, y);
-      const across = s.lines.filter((line) => crosses(line, x, y, s.reach));
+      const across = s.lines.filter((line) => crosses(line.segment, box, s.reach));
       const lineKey = across.map((line) => line.key).join();
       const linesMoved = shownLines[tile] !== lineKey;
       shownLines[tile] = lineKey;

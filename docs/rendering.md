@@ -541,9 +541,12 @@ corner triangle in the region's first cell. Exemplar: `drawBands` in
 
 **A single shape any other game also draws belongs in
 [`engine/render/draw.ts`](../src/engine/render/draw.ts)**: a recessed frame, a raised tile
-and its bevel width, a rect outline, corner brackets, a move arrow. A
-primitive takes a rect and colors and draws; it needs no callback and no
-shared cache key.
+and its bevel width, a rect outline, corner brackets. A primitive takes a
+rect and colors and draws; it needs no callback and no shared cache key. An
+arrow from one sprite to another is
+[`render/path-arrow.ts`](../src/engine/render/path-arrow.ts)'s `connect`,
+given each sprite's outline ([`engine-catalog.md`](./engine-catalog.md)
+§ "`draw.ts` — shared drawing primitives").
 
 - **Pass `drawRaisedTile` the pixels the tile covers.** For a tile inside a
   grid line that is `{ x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }`. It

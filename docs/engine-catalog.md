@@ -1147,18 +1147,21 @@ in a game's frames that no call to these helpers drew.
   own options.
 - `strokeScaledPolygon`: a cell's own outline drawn inward, the hint mark
   for a cell that is not a square, where `hint-mark.ts`'s bands cannot go.
-- `drawMoveArrow`: a hint's arrow from one tile to another, drawn by each
-  tile it crosses under its own clip.
 - **`line-arrow.ts` for the arrow beside a line that slides it**: plain, the
   cursor's, or in the hint's ink.
-- **`path-arrow.ts` for which way a path runs between squares**: the
-  one arrowhead (`drawArrowHead`, which `drawMoveArrow` wears too), a
-  link's whole arrow, a thin shaft and the head filling the gap between the
-  discs its squares' numbers or letters sit on (`drawPathArrow`), and the
-  ring on a path's first square (`drawPathStart`). Draw the arrow after the
-  grid line it crosses. A game showing a path's direction
-  draws it with these and no shape of its own, so it reads alike in every
-  game (owner, 2026-11-19).
+- **`path-arrow.ts` for any arrow from one sprite to another**: a path's
+  links, a hint's move, a mark between two things. Name the two sprites by
+  their `Outline`s (a disc, a box, or a stroked line) and `connect` draws
+  the arrow from the edge of one to the edge of the other, the engine's gap
+  from each, or nothing where they overlap. The game never picks where an
+  arrow starts or ends (owner, 2026-12-19). The art that draws a sprite
+  declares its outline beside it (`pieceOutline`, `pathStartOutline`, a path
+  art's `outline`), so a change of the art moves its arrows with it. A game
+  painting tile by tile asks `connection` for the segment, to know which
+  tiles to paint it in, and draws it with `drawConnection`; draw it after
+  the grid line it crosses. The file also holds the ring on a path's first
+  square (`drawPathStart`). An arrow is drawn with these and no shape of its
+  own, so it reads alike in every game (owner, 2026-11-19).
 
 Extracting a shape: [`rendering.md`](./rendering.md) § "A shape another
 game also draws".

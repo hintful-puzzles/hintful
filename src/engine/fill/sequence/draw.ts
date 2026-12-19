@@ -45,7 +45,12 @@ import type { Color, DrawTextOptions, Point } from "../../contract/types.ts";
 import { drawRectCorners, glyphFont, strokeScaledPolygon } from "../../render/draw.ts";
 import { hatchPeriod } from "../../render/hatch.ts";
 import { liveErrors } from "../../render/live-errors.ts";
-import { drawPathArrow, drawPathStart } from "../../render/path-arrow.ts";
+import {
+  connect,
+  drawPathStart,
+  type Outline,
+  pathStartOutline,
+} from "../../render/path-arrow.ts";
 import { textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { WIN_NONE, winSlot } from "../../render/win-wave.ts";
@@ -275,6 +280,14 @@ const middleOf = ({ layout }: SequenceScene, c: number): Point => {
   return { x: Math.round(m.x), y: Math.round(m.y) };
 };
 
+/** The outline of square `c`'s number on the path: its disc, or the ring
+ * round the first. */
+const numberOutline = (scene: SequenceScene, c: number): Outline => {
+  const at = middleOf(scene, c);
+  const r = numberDisc(scene.ts);
+  return scene.at[1] === c ? pathStartOutline(scene.ts, at, r) : { disc: { at, r } };
+};
+
 /** The number on square `v`'s square, `null` where it is not placed once. */
 const singleAt = ({ at }: SequenceScene, v: number): number | null =>
   at[v] >= 0 ? at[v] : null;
@@ -446,7 +459,14 @@ function paintLinks(scene: SequenceScene, sq: SquareAt): void {
     });
   for (const { from, to, drawn: byPlayer } of through[c]) {
     const [a, b] = [middleOf(scene, from), middleOf(scene, to)];
-    if (!byPlayer) drawPathArrow(dr, ts, a, b, SEQUENCE_PATH, numberDisc(ts));
+    if (!byPlayer)
+      connect(
+        dr,
+        ts,
+        numberOutline(scene, from),
+        numberOutline(scene, to),
+        SEQUENCE_PATH,
+      );
     else if (!hex) dr.drawLine(a, b, SEQUENCE_ENTRY, thickness);
     // Each hexagon draws its own half, to stay inside itself.
     else

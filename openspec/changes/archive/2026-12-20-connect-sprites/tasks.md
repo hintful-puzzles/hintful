@@ -1,0 +1,19 @@
+## 1. The connector
+
+- [x] 1.1 Outlines (disc, rect, stroke) and the point a line leaves each
+- [x] 1.2 `connect(dr, ts, from, to, color)` in `path-arrow.ts`, returning the
+      segment it drew, and nothing where the outlines overlap
+- [x] 1.3 Tests: each pair of outline kinds, and the overlap
+
+## 2. Callers
+
+- [x] 2.1 Sequence and edge-value: their discs as outlines
+- [x] 2.2 Thrums: the knot to the thread's stroke; `crosses` reads the segment
+- [x] 2.3 The hint's move arrows in `cells-draw.ts` and `discs-draw.ts`
+- [x] 2.4 Retire `drawPathArrow`'s `inset` and `drawMoveArrow`'s offsets
+
+## 3. Check
+
+- [x] 3.1 Chrome: Ascent, Wordtrail, Thrums, an edge-value game, a hint
+      arrow in a cells game and a discs game
+- [x] 3.2 `docs/` guide for drawing names the connector

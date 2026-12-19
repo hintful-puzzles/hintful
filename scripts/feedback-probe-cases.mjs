@@ -972,7 +972,7 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "pathScene",
+        within: "crossedTiles",
         why: "a path that leaves stays drawn on the border it went over",
         find: "k <= ahead + 1",
         replace: "k <= ahead",
@@ -994,12 +994,6 @@ export const MODULES = [
         why: "a hint's ring and outline stay on the board when the hint goes",
         find: "(s.marks.marks.packed(x, y) << 11)",
         replace: "0",
-      },
-      {
-        within: "waitLines",
-        why: "a mark's line goes to the first cell of a path, not the nearest",
-        find: "(far(p) < far(best) ? p : best)",
-        replace: "best",
       },
       {
         within: "crosses",
@@ -7189,6 +7183,35 @@ export const MODULES = [
         why: "a cited side the board blocks is drawn as a line it tries",
         find: "paintBar(f, d);",
         replace: "tried?.painter.thin?.(f.dr, f.tile, d, COL_HINT_OUTLINE);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/render/path-arrow.ts",
+    cases: [
+      {
+        within: "nearestOnLine",
+        why: "an arrow onto a thread goes to its first point, not the nearest",
+        find: "if (distance(q, p) < distance(best, p)) best = q;",
+        replace: "",
+      },
+      {
+        within: "reach",
+        why: "an arrow onto a thread stops at its middle, not its edge",
+        find: 'if ("stroke" in o) return o.stroke.width / 2;',
+        replace: 'if ("stroke" in o) return 0;',
+      },
+      {
+        within: "connection",
+        why: "an arrow is drawn between two sprites that overlap",
+        find: "if (end - start < 1) return null;",
+        replace: "",
+      },
+      {
+        within: "anchors",
+        why: "an arrow is drawn between two threads that cross",
+        find: "if (segmentsMeet(p[i - 1], p[i], q[j - 1], q[j])) return null;",
+        replace: "",
       },
     ],
   },

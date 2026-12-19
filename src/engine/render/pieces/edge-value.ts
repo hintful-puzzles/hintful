@@ -17,7 +17,7 @@ import { INK, RULED_OUT, SHADED } from "../../color/palette.ts";
 import { COL_BACKGROUND } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Color, Point, Rect } from "../../contract/types.ts";
-import { drawPathArrow } from "../path-arrow.ts";
+import { connect, type Outline } from "../path-arrow.ts";
 import { drawPiecePart, JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../piece.ts";
 import { wallHalf } from "../region-walls.ts";
 
@@ -178,7 +178,8 @@ function bend(tile: Rect, d: number, p: number) {
 export const runsOut = (forth: boolean, d: number): boolean =>
   forth === (d === 1 || d === 2);
 
-/** The radius of the disc an arrow's ends stop at, round a square's middle. */
+/** The radius of the disc a square's letter sits on, round its middle, which
+ * the arrows on its sides join. */
 export const discRadius = (ts: number): number => Math.floor(ts * 0.3);
 
 /** A line that runs one way, drawn as the arrow across the side from one
@@ -197,15 +198,9 @@ function arrowOf(forth: boolean): EdgeValuePainter {
         x: here.x + [0, tile.w, 0, -tile.w][d],
         y: here.y + [-tile.w, 0, tile.w, 0][d],
       };
+      const disc = (at: Point): Outline => ({ disc: { at, r: discRadius(tile.w) } });
       const out = runsOut(forth, d);
-      drawPathArrow(
-        dr,
-        tile.w,
-        out ? here : there,
-        out ? there : here,
-        color,
-        discRadius(tile.w),
-      );
+      connect(dr, tile.w, disc(out ? here : there), disc(out ? there : here), color);
     },
   };
 }

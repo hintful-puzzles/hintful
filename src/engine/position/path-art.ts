@@ -10,6 +10,7 @@ import { cellSurface, HELD, INK, pencilColor, surfaceGrid } from "../color/palet
 import { COL_ERROR, FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import type { Color, Point } from "../contract/types.ts";
+import type { Outline } from "../render/path-arrow.ts";
 
 export const COL_SURFACE = FIRST_GAME_SLOT;
 export const COL_GRID = FIRST_GAME_SLOT + 1;
@@ -33,9 +34,19 @@ export function pathsColors(background: Color): Color[] {
   return out;
 }
 
+/** How wide a path at rest is on tile `ts`: a line's stroke, and a thread's
+ * stitches over the cloth. */
+const restWidth = (ts: number): number => Math.max(2, Math.round(ts / 5));
+
+/** How wide a thread is where it is under the cloth, on tile `ts`. */
+const underWidth = (ts: number): number => Math.max(1, Math.round(ts / 16));
+
 /** How a path, and the cells under it, are drawn. A line is in pixels, from
  * the path's tail. */
 interface PathArt {
+  /** The outline of a path at rest through the middles `points` of its
+   * cells, which a mark's arrow meets. */
+  outline(ts: number, points: readonly Point[]): Outline;
   /** The color of a path with nothing to say. It goes by the path's number,
    * which the path keeps as others leave. */
   color(path: number): number;
@@ -61,12 +72,16 @@ interface PathArt {
 }
 
 const LINES: PathArt = {
+  outline: (ts, points) => ({ stroke: { points, width: restWidth(ts) } }),
   color: () => COL_PATH,
   rest: paintPath,
   moving: paintPath,
 };
 
 const STITCHES: PathArt = {
+  // The thread under the cloth, which is what shows at a cell's middle,
+  // where a mark's arrow most often meets it.
+  outline: (ts, points) => ({ stroke: { points, width: underWidth(ts) } }),
   color: (path) => COL_THREAD + (path % REGION_LINES.length),
   rest: (dr, ts, line, head, color, lit) =>
     paintStitches(dr, ts, line, head, color, lit ?? COL_PATH),
@@ -103,7 +118,7 @@ function paintPath(
   head: Point | null,
   color: number,
 ): void {
-  const thick = Math.max(2, Math.round(ts / 5));
+  const thick = restWidth(ts);
   const end = line[line.length - 1];
   const past = (d: number, way: Point): Point => ({
     x: end.x + d * way.x,
@@ -185,8 +200,8 @@ function paintStitches(
   needle: number,
 ): void {
   const middle = line[1];
-  const under = Math.max(1, Math.round(ts / 16));
-  const over = Math.max(2, Math.round(ts / 5));
+  const under = underWidth(ts);
+  const over = restWidth(ts);
   for (const beside of [line[0], line[2]]) {
     if (beside.x === middle.x && beside.y === middle.y) continue;
     dr.drawLine(middle, beside, color, under);
