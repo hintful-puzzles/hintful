@@ -47,6 +47,63 @@ export function viewAt(board: Size, space: Size, origin: Point): BoardView {
   };
 }
 
+/** How far past the view the canvas holds the board on each side, as a share
+ * of the view: a frame that a gesture has moved before the board is redrawn
+ * shows the board, not bare space. As Chris Boyle's Android port
+ * (`ZOOM_OVERDRAW_PROPORTION`). */
+const DRAWN_MARGIN = 0.25;
+
+/** A gesture that scales the drawing by more than this, either way, has it
+ * redrawn: past it a bitmap shows blurred or thin. */
+const REDRAWN_PAST_SCALE = 1.25;
+
+/** The part of the board the canvas holds: what shows of it, and a margin
+ * past that held to the board's edges. */
+export function drawnPart(view: BoardView): Rect {
+  const along = (origin: number, canvas: number, board: number) => {
+    const margin = Math.round(canvas * DRAWN_MARGIN);
+    const start = Math.max(0, origin - margin);
+    return [start, Math.min(board, origin + canvas + margin) - start];
+  };
+  const [x, w] = along(view.origin.x, view.canvas.w, view.board.w);
+  const [y, h] = along(view.origin.y, view.canvas.h, view.board.h);
+  return { x, y, w, h };
+}
+
+/**
+ * Whether `preview` of `view` needs the board redrawn while the gesture goes
+ * on: it shows a part within half a margin of the edge of what is drawn, so
+ * that the redraw lands before the edge does (PDF.js redraws its detail view
+ * at half a margin), or scales the drawing past {@link REDRAWN_PAST_SCALE}.
+ */
+export function outrunsDrawn(view: BoardView, preview: Preview): boolean {
+  const { scale } = preview;
+  if (scale > REDRAWN_PAST_SCALE || scale < 1 / REDRAWN_PAST_SCALE) return true;
+  const drawn = drawnPart(view);
+  const along = (
+    p: number,
+    origin: number,
+    canvas: number,
+    start: number,
+    length: number,
+    board: number,
+  ) => {
+    // What shows of the board, in the drawing's own pixels.
+    const low = origin - p / scale;
+    const high = origin + (canvas - p) / scale;
+    const slack = Math.round(canvas * DRAWN_MARGIN) / 2;
+    return (
+      (start > 0 && low < start + slack) ||
+      (start + length < board && high > start + length - slack)
+    );
+  };
+  const { origin, canvas, board } = view;
+  return (
+    along(preview.x, origin.x, canvas.w, drawn.x, drawn.w, board.w) ||
+    along(preview.y, origin.y, canvas.h, drawn.y, drawn.h, board.h)
+  );
+}
+
 /** The board's point under `at`, a point of the canvas. */
 export function toBoard(view: BoardView, at: Point): Point {
   return { x: view.origin.x + at.x, y: view.origin.y + at.y };

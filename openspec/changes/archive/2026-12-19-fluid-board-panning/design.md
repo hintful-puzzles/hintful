@@ -49,7 +49,7 @@ frame, keep the zoom of a pan, and never wait for a pause to redraw.
 
 **Non-goals:** which gesture pans. One finger stays the game's and two the
 view's, as in the Android port; changing that is the owner's call and is not
-proposed. Inertia after a fling is weighed below.
+proposed, and neither is inertia (§ "No inertia").
 
 ## Decisions
 
@@ -88,11 +88,13 @@ This keeps the repaint, now 2.25 times the area, off most frames.
 The spec's promise that the canvas costs no more at a higher zoom holds: the
 margin is a fixed fraction of the space.
 
-### Inertia
+### No inertia
 
-To be decided once the margin is in and the pan can be judged in the
-browser: a two-finger fling that keeps moving (as Leaflet and iOS do) is how
-every map and the Android port's fling behave, and adds no new gesture.
+A two-finger fling stops where the fingers lift. Momentum is what maps and
+the Android port do, but here the next touch after a pan is usually a move,
+made on what the player sees; a board still sliding under it moves the
+target. The bare space and the jumps the owner saw are fixed without it, and
+adding it changes how a control behaves, which is the owner's to ask for.
 
 ## Risks / Trade-offs
 

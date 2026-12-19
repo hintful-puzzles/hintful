@@ -37,6 +37,10 @@ function hasTextSelection(): boolean {
  * a long press allows (`secondaryButtonDragThreshold`), but not a preference. */
 const TWO_FINGER_THRESHOLD = 8;
 
+/** How long a gesture with no end of its own, a wheel's, pauses before it is
+ * over and the board is redrawn as it left it. */
+const GESTURE_PAUSE_MS = 150;
+
 /** What a wheel that counts in lines moves by for each. */
 const WHEEL_LINE_PX = 16;
 
@@ -150,11 +154,12 @@ export class PuzzleViewInteractive extends PuzzleView {
       throw new Error("getPuzzleLocation called before render (?!)");
     }
     // The canvas's box as it is shown, so moved and scaled by a gesture that
-    // is not redrawn yet: the player presses what they see.
+    // is not redrawn yet: the player presses what they see. The box holds the
+    // margin drawn past what shows.
     const canvasRect = this.canvas.getBoundingClientRect();
     const at = {
-      x: (event.clientX - canvasRect.left) / this.preview.scale,
-      y: (event.clientY - canvasRect.top) / this.preview.scale,
+      x: (event.clientX - canvasRect.left) / this.preview.scale - this.overdrawn.left,
+      y: (event.clientY - canvasRect.top) / this.preview.scale - this.overdrawn.top,
     };
     // Floor to whole pixels: games do whole-pixel arithmetic with no slack for
     // a sub-pixel shift, and both terms are fractional in general (pointers
@@ -371,6 +376,8 @@ export class PuzzleViewInteractive extends PuzzleView {
   /** The scale the last of Safari's gesture events gave, while one runs. */
   private gestureScale: number | null = null;
 
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
+
   /** The pending frame that steps the touches' gesture, or `null`. */
   private touchFrame: number | null = null;
 
@@ -379,22 +386,33 @@ export class PuzzleViewInteractive extends PuzzleView {
   private settling = false;
   private settleAgain = false;
 
-  /** Zoom by `factor` about `at`, a point of the page, and move by `by`. */
+  /** Zoom by `factor` about `at`, a point of the page, and move by `by`.
+   * The board is redrawn once the gesture nears the edge of what the canvas
+   * holds, and once it ends or pauses. */
   private moveView(factor: number, at: Point, by?: Point) {
     if (!this.canvas) return;
-    // Where the canvas lies at rest, which is what a gesture is measured in.
+    // Where what shows of the canvas lies at rest, which is what a gesture is
+    // measured in: the box is scaled about that corner and then moved.
     const { left, top } = this.canvas.getBoundingClientRect();
-    const x = at.x - (left - this.preview.x);
-    const y = at.y - (top - this.preview.y);
+    const { scale } = this.preview;
+    const x = at.x - (left - this.preview.x + scale * this.overdrawn.left);
+    const y = at.y - (top - this.preview.y + scale * this.overdrawn.top);
     this.gestureView(factor, { x, y }, by);
+    if (this.outrunsDrawn) void this.settle();
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => this.endGesture(), GESTURE_PAUSE_MS);
+  }
+
+  private endGesture() {
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.settleTimer = null;
     void this.settle();
   }
 
   /**
-   * Redraw the board as the gesture has left it, as it goes: moving the canvas
-   * shows nothing past its edges, which are those of the view. One redraw at
-   * a time, and one more for whatever the gesture did meanwhile, so a game
-   * slow to draw is redrawn as often as it can be.
+   * Redraw the board as the gesture has left it. One redraw at a time, and
+   * one more for whatever the gesture did meanwhile, so a game slow to draw is
+   * redrawn as often as it can be.
    */
   private async settle(): Promise<void> {
     if (this.settling) {
@@ -450,6 +468,7 @@ export class PuzzleViewInteractive extends PuzzleView {
   private viewTakesEnd(event: PointerEvent): boolean {
     if (this.panning?.pointerId === event.pointerId) {
       this.panning = null;
+      this.endGesture();
       return true;
     }
     if (event.pointerType !== "touch") return false;
@@ -457,6 +476,7 @@ export class PuzzleViewInteractive extends PuzzleView {
     // What the fingers did since the last frame, before one of them is gone.
     if (taken) this.stepTouches();
     this.touches.up(event.pointerId);
+    if (taken && !this.touches.isViews) this.endGesture();
     return taken;
   }
 
@@ -508,7 +528,9 @@ export class PuzzleViewInteractive extends PuzzleView {
 
   private handleGestureEnd(event: SafariGestureEvent) {
     event.preventDefault();
+    if (this.gestureScale === null) return;
     this.gestureScale = null;
+    this.endGesture();
   }
 
   /**

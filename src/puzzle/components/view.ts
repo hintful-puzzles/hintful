@@ -20,9 +20,11 @@ import {
   AT_REST,
   type BoardView,
   clampZoom,
+  drawnPart,
   gestured,
   MIN_ZOOM,
   middleOf,
+  outrunsDrawn,
   type Preview,
   panToShow,
   previewed,
@@ -297,8 +299,9 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     const { width: hostW, height: hostH } = this.getBoundingClientRect();
     return computeAvailableCanvasSize({
       host: { w: hostW, h: hostH },
-      canvasW: canvas?.offsetWidth ?? 0,
-      canvasH: canvas?.offsetHeight ?? 0,
+      // The canvas's place in the layout, without the margin it draws past it.
+      canvasW: (canvas?.offsetWidth ?? 0) - this.overdrawn.left - this.overdrawn.right,
+      canvasH: (canvas?.offsetHeight ?? 0) - this.overdrawn.top - this.overdrawn.bottom,
       // Horizontal overhead from the puzzle wrapper, not `content`: see
       // computeAvailableCanvasSize.
       puzzleW: this.puzzlePart?.offsetWidth,
@@ -317,6 +320,16 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
   /** How a gesture under way shows the canvas (`showPreview`). */
   protected preview: Preview = AT_REST;
+
+  /** How far the canvas holds the board past what shows, on each side
+   * (`drawnPart`), in CSS pixels. */
+  protected overdrawn = { left: 0, top: 0, right: 0, bottom: 0 };
+
+  /** Whether the gesture under way shows what the canvas does not hold well
+   * enough, so the board should be redrawn before it ends. */
+  protected get outrunsDrawn(): boolean {
+    return this.boardView !== null && outrunsDrawn(this.boardView, this.preview);
+  }
 
   private resizing: Promise<unknown> = Promise.resolve();
 
@@ -411,11 +424,25 @@ export class PuzzleView extends SignalWatcher(LitElement) {
   }
 
   private showPreview(): void {
-    const { scale, x, y } = this.preview;
-    const transform =
-      this.preview === AT_REST ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
     for (const canvas of [this.canvas, this.flashCanvas, this.colorCanvas])
-      if (canvas) canvas.style.transform = transform;
+      if (canvas) this.placeAsBoard(canvas);
+  }
+
+  /**
+   * Show `canvas`, the board's or one laid over it, as the gesture has moved
+   * the board. It holds a margin past what shows (`overdrawn`), which a
+   * gesture brings into sight and which is clipped at rest. Scaled about the
+   * top left of what shows, which is what the gesture is measured from.
+   */
+  private placeAsBoard(canvas: HTMLCanvasElement): void {
+    const { scale, x, y } = this.preview;
+    const { left, top, right, bottom } = this.overdrawn;
+    const atRest = this.preview === AT_REST;
+    Object.assign(canvas.style, {
+      transformOrigin: `${left}px ${top}px`,
+      transform: atRest ? "" : `translate(${x}px, ${y}px) scale(${scale})`,
+      clipPath: atRest ? `inset(${top}px ${right}px ${bottom}px ${left}px)` : "",
+    });
   }
 
   private async resizeNow(): Promise<boolean> {
@@ -573,8 +600,8 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       throw new Error("PuzzleView.createCanvas has no boardView");
     }
     await this.updateCanvasSize(this.boardView, false);
-    const { canvas, origin } = this.boardView;
-    await this.puzzle.resizeDrawing(canvas, this.canvasDpr, origin);
+    const { x, y, w, h } = drawnPart(this.boardView);
+    await this.puzzle.resizeDrawing({ w, h }, this.canvasDpr, { x, y });
 
     // Enable size transitions, after which the board is snapped again: it is
     // centered, so its place moves with its size.
@@ -631,6 +658,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       height: canvas.style.height,
     });
     overlay.getContext("2d")?.putImageData(image, 0, 0);
+    this.placeAsBoard(overlay);
     canvas.before(overlay);
     return overlay;
   }
@@ -679,21 +707,44 @@ export class PuzzleView extends SignalWatcher(LitElement) {
    * skips the size's transition, which would stretch what a gesture shows. */
   private async updateCanvasSize(view: BoardView, atOnce: boolean) {
     const { w, h } = view.canvas;
+    const drawn = drawnPart(view);
     if (this.puzzle && this.canvasReady) {
-      await this.puzzle.resizeDrawing(view.canvas, this.canvasDpr, view.origin);
+      const size = { w: drawn.w, h: drawn.h };
+      await this.puzzle.resizeDrawing(size, this.canvasDpr, { x: drawn.x, y: drawn.y });
     }
+    const was = this.overdrawn;
+    this.overdrawn = {
+      left: view.origin.x - drawn.x,
+      top: view.origin.y - drawn.y,
+      right: drawn.x + drawn.w - view.origin.x - w,
+      bottom: drawn.y + drawn.h - view.origin.y - h,
+    };
+    // A margin is not transitioned, so a size with one is not either.
+    const margined = [was, this.overdrawn].some(
+      (m) => m.left + m.top + m.right + m.bottom > 0,
+    );
     this.boardView = view;
     // Drawn for the old view, so no longer over their marks.
     this.flashCanvas?.remove();
     this.flashCanvas = null;
     this.colorCanvas?.remove();
     this.colorCanvas = null;
-    for (const element of [this.canvas, this.canvasPlaceholder]) {
-      if (element) {
-        element.style.transition = atOnce ? "none" : "";
-        element.style.width = `${w}px`;
-        element.style.height = `${h}px`;
-      }
+    if (this.canvasPlaceholder) {
+      Object.assign(this.canvasPlaceholder.style, {
+        width: `${w}px`,
+        height: `${h}px`,
+      });
+    }
+    if (this.canvas) {
+      // Its margin laid past its place, which stays the size of what shows.
+      const { left, top, right, bottom } = this.overdrawn;
+      Object.assign(this.canvas.style, {
+        transition: atOnce || margined ? "none" : "",
+        width: `${drawn.w}px`,
+        height: `${drawn.h}px`,
+        margin: `${-top}px ${-right}px ${-bottom}px ${-left}px`,
+      });
+      this.placeAsBoard(this.canvas);
     }
   }
 

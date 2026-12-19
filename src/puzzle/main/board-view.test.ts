@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   AT_REST,
   clampZoom,
+  drawnPart,
   gestured,
   MAX_ZOOM,
   MIN_ZOOM,
   middleOf,
+  outrunsDrawn,
   panToShow,
   pressPoint,
   previewed,
@@ -104,6 +106,67 @@ describe("resizedAbout", () => {
     expect(resizedAbout(start, FITTED, SPACE, { x: 10, y: 10 })).toEqual(
       viewAt(FITTED, SPACE, { x: 0, y: 0 }),
     );
+  });
+});
+
+describe("drawnPart", () => {
+  it("holds a quarter of the view past it on each side", () => {
+    expect(drawnPart(viewAt(BOARD, SPACE, { x: 300, y: 250 }))).toEqual({
+      x: 225,
+      y: 150,
+      w: 450,
+      h: 600,
+    });
+  });
+
+  it("stops at the board's edges, and is the whole of a fitted board", () => {
+    expect(drawnPart(viewAt(BOARD, SPACE, { x: 0, y: 500 }))).toEqual({
+      x: 0,
+      y: 400,
+      w: 375,
+      h: 500,
+    });
+    expect(drawnPart(viewAt(FITTED, SPACE, { x: 0, y: 0 }))).toEqual({
+      x: 0,
+      y: 0,
+      ...FITTED,
+    });
+  });
+});
+
+describe("outrunsDrawn", () => {
+  const view = viewAt(BOARD, SPACE, { x: 300, y: 250 });
+  const moved = (x: number, y: number) => ({ scale: 1, x, y });
+
+  it("leaves the first half of the margin to the gesture, on every side", () => {
+    expect(outrunsDrawn(view, AT_REST)).toBe(false);
+    for (const [x, y] of [
+      [37, 0],
+      [-37, 0],
+      [0, 50],
+      [0, -50],
+    ])
+      expect(outrunsDrawn(view, moved(x, y))).toBe(false);
+    for (const [x, y] of [
+      [38, 0],
+      [-38, 0],
+      [0, 51],
+      [0, -51],
+    ])
+      expect(outrunsDrawn(view, moved(x, y))).toBe(true);
+  });
+
+  it("never asks for more past the board's edge", () => {
+    const corner = viewAt(BOARD, SPACE, { x: 0, y: 0 });
+    expect(outrunsDrawn(corner, moved(300, 300))).toBe(false);
+  });
+
+  it("asks for a redraw once the zoom is a quarter off", () => {
+    const scaled = (scale: number) =>
+      gestured(view, AT_REST, scale, { x: SPACE.w / 2, y: SPACE.h / 2 });
+    expect(outrunsDrawn(view, scaled(1.2))).toBe(false);
+    expect(outrunsDrawn(view, scaled(1.3))).toBe(true);
+    expect(outrunsDrawn(view, scaled(1 / 1.3))).toBe(true);
   });
 });
 
