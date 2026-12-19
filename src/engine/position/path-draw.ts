@@ -445,7 +445,6 @@ function paintCell(
     { x: box.x + 1, y: box.y + 1, w: ts - 1, h: ts - 1 },
     look.path === 0 && lit !== null ? lit : COL_SURFACE,
   );
-  if (look.path !== 0 || lit === null) s.art.ground(dr, box);
   // Under the path, which stays whole.
   if (look.stripes) dr.drawHatch(box, hatchPeriod(ts));
   if (look.path !== 0) paintPathAt(dr, s, look, at, lit);

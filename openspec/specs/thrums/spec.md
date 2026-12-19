@@ -192,7 +192,7 @@ snags, and a save SHALL keep it.
 
 ### Requirement: Look: Threads are stitched on cloth, and only one thread's marks are drawn as lines
 
-A thread SHALL be drawn as a run of stitches on woven cloth, with a needle at
+A thread SHALL be drawn as a run of stitches on plain cloth, with a needle at
 its head, and the game SHALL take no other game's art, boards or name. Each
 thread marked as waiting SHALL have a knot by its needle. A mark's line, from
 the waiting thread to the one it waits on, SHALL be drawn only where one of

@@ -1,22 +1,15 @@
 /**
  * How a planning game's paths look, in the two arts a description may pick:
- * a plain line with an arrow's head, or a thread stitched into woven cloth
- * with a needle. Where each is drawn, and what is marked on it, is
+ * a plain line with an arrow's head, or a thread stitched into cloth with a
+ * needle. Where each is drawn, and what is marked on it, is
  * `path-draw.ts`'s.
  */
 
 import { REGION_LINES } from "../color/colors.ts";
-import {
-  cellSurface,
-  givenSurface,
-  HELD,
-  INK,
-  pencilColor,
-  surfaceGrid,
-} from "../color/palette.ts";
+import { cellSurface, HELD, INK, pencilColor, surfaceGrid } from "../color/palette.ts";
 import { COL_ERROR, FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
-import type { Color, Point, Rect } from "../contract/types.ts";
+import type { Color, Point } from "../contract/types.ts";
 
 export const COL_SURFACE = FIRST_GAME_SLOT;
 export const COL_GRID = FIRST_GAME_SLOT + 1;
@@ -25,10 +18,9 @@ export const COL_PATH = FIRST_GAME_SLOT + 2;
 export const COL_WAIT = FIRST_GAME_SLOT + 3;
 /** A path picked, or dragged from, to be marked as waiting. */
 export const COL_HELD = FIRST_GAME_SLOT + 4;
-const COL_WEAVE = FIRST_GAME_SLOT + 5;
 /** The first of the threads' colors, which tell apart threads side by side
  * and mean nothing else. */
-export const COL_THREAD = FIRST_GAME_SLOT + 6;
+export const COL_THREAD = FIRST_GAME_SLOT + 5;
 
 export function pathsColors(background: Color): Color[] {
   const out = rolePalette(background);
@@ -37,7 +29,6 @@ export function pathsColors(background: Color): Color[] {
   out[COL_PATH] = INK;
   out[COL_WAIT] = pencilColor(background);
   out[COL_HELD] = HELD;
-  out[COL_WEAVE] = givenSurface(background);
   for (const [k, color] of REGION_LINES.entries()) out[COL_THREAD + k] = color;
   return out;
 }
@@ -48,8 +39,6 @@ interface PathArt {
   /** The color of a path with nothing to say. It goes by the path's number,
    * which the path keeps as others leave. */
   color(path: number): number;
-  /** What is on the surface of the cell at `box`, under any path. */
-  ground(dr: GameDrawing, box: Rect): void;
   /** A path at rest in the cell whose middle is the second point of `line`,
    * the others its neighbors' middles, or its own at an end. `head` is the
    * way its head points, if it is here. `lit` is the win flash's color. */
@@ -73,14 +62,12 @@ interface PathArt {
 
 const LINES: PathArt = {
   color: () => COL_PATH,
-  ground: () => {},
   rest: paintPath,
   moving: paintPath,
 };
 
 const STITCHES: PathArt = {
   color: (path) => COL_THREAD + (path % REGION_LINES.length),
-  ground: paintWeave,
   rest: (dr, ts, line, head, color, lit) =>
     paintStitches(dr, ts, line, head, color, lit ?? COL_PATH),
   moving: paintThread,
@@ -140,24 +127,6 @@ function paintPath(
     color,
     color,
   );
-}
-
-/** The cloth of the cell at `box`: threads over and under each other, or
- * plain where the cell is too small to show them. */
-function paintWeave(dr: GameDrawing, box: Rect): void {
-  const step = Math.floor(box.w / 6);
-  if (step < 6) return;
-  for (let row = 0; row < 6; row++)
-    for (let col = row % 2; col < 6; col += 2)
-      dr.drawRect(
-        {
-          x: box.x + 1 + col * step,
-          y: box.y + 1 + row * step + (step >> 1),
-          w: step,
-          h: 1,
-        },
-        COL_WEAVE,
-      );
 }
 
 /** The cross on the head of the path that lost the board. */
