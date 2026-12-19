@@ -3,10 +3,11 @@
 import { newCursor } from "../../input/pointer.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
+import { hasModeKey } from "../mode-keys.ts";
 import { applyMove } from "../notes.ts";
 import type { FillDrawState } from "../render.ts";
 import { revealSpan } from "./answer.ts";
-import { spansRender } from "./draw.ts";
+import { spansRender, spansText } from "./draw.ts";
 import { spansHint } from "./hint.ts";
 import { spansInput } from "./input.ts";
 import { spansOf } from "./spans.ts";
@@ -14,7 +15,7 @@ import { spansPrefs, spansUi } from "./ui.ts";
 
 export const spans: FillMode = {
   name: "spans",
-  claims: (module) => module.play.spans !== undefined,
+  claims: (module) => hasModeKey("spans", module),
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play } = module;
@@ -25,6 +26,7 @@ export const spans: FillMode = {
       render: cx.decorate(spansRender(module, play, input.previewed)),
       inputs: { interpretMove: input.interpretMove },
       prefs: spansPrefs(play),
+      textCopy: (b) => spansText(module, b),
       start(ui, b) {
         spansUi.put(ui, { drag: null, satisfied: true, possible: false });
         // The cursor walks the islands, from the first.

@@ -10,6 +10,7 @@ import type { FillRenderModule } from "../render/setup.ts";
 import { modeSlot } from "../slot.ts";
 import {
   joined,
+  joinSlot,
   lineOffers,
   linesAt,
   NOWHERE,
@@ -110,7 +111,7 @@ export function readOf(module: FillRenderModule, board: FillBoard): Read {
   let read = readsKept.get(board);
   if (read === undefined) {
     const f = sequenceFacts(module, board);
-    const joins = board.joins ?? new Set<number>();
+    const joins = joinSlot.of(board);
     read = {
       f,
       joins,

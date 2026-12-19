@@ -131,7 +131,7 @@ describe("a display order of the lines", () => {
     const parted = applyMove(reordering, kept, { type: "reorder", line: 0, to: 3 });
     expect(Array.from(parted.order ?? [])).toEqual([3, 1, 2, 0]);
     expect(parted.dividers?.[0]).toBe(-1);
-    expect(Array.from(asDealt(parted).order ?? [])).toEqual([0, 1, 2, 3]);
+    expect(Array.from(asDealt(reordering, parted).order ?? [])).toEqual([0, 1, 2, 3]);
     const m = { type: "reorder", line: 3, to: 0 };
     expect(fillMoveOf(JSON.parse(JSON.stringify(m)), "test")).toEqual(m);
     expect(() => fillMoveOf({ type: "reorder", line: "3", to: 0 }, "test")).toThrow();
@@ -225,7 +225,7 @@ describe("a display order of the lines", () => {
   });
 
   it("marks a hint's cells where the view shows them, its words as they were", () => {
-    const b = ordered(asDealt(board()), [1, 3, 0, 2]);
+    const b = ordered(asDealt(reordering, board()), [1, 3, 0, 2]);
     const got = game.hint.plan(b, undefined, game.newUi(b));
     if (!got.ok) throw new Error("no hint on a dealt board");
     // The first step that rings a square: one before it may set notes up.

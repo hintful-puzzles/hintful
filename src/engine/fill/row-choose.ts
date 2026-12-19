@@ -77,7 +77,7 @@ function scoresOf(
 
 /** What each square can still hold by the scores alone, as a bit a value. */
 function provenOf(module: LadderedFillModule, board: FillBoard): (c: number) => number {
-  const { marks, ok, entries } = marksOf(module, asDealt(board));
+  const { marks, ok, entries } = marksOf(module, asDealt(module, board));
   const top = module.tiers.length - 1;
   if (ok) runLadder(marks, ladderTechniques(marks, entries, capsOf(module, top), {}));
   return (c) => marks.cand(c);

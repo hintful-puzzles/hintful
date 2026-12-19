@@ -14,9 +14,13 @@
  */
 
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
-import type { ClueKind } from "../board.ts";
-import { type FillBoard, listOf, spaceOf } from "../board.ts";
+import type { ClueKind, FillBoard } from "../board.ts";
 import type { FillRenderModule } from "../render/setup.ts";
+import { listOf, spaceOf } from "../space.ts";
+import { boardSlot } from "../state.ts";
+
+/** The lines the player drew between squares. */
+export const joinSlot = boardSlot<ReadonlySet<number>>("sequence");
 
 /** A square no number is on, and a number on no square. */
 export const NOWHERE = -1;
@@ -274,11 +278,12 @@ function numberAlongLines(
 /** `board`, after a move, with its lines tidied and the numbers they force
  * filled in. */
 export function settleLines(module: FillRenderModule, board: FillBoard): FillBoard {
-  if (board.joins === null || board.joins.size === 0) return board;
+  const was = joinSlot.of(board);
+  if (was.size === 0) return board;
   const f = sequenceFacts(module, board);
   const values = board.values.slice();
-  const joins = new Set(board.joins);
+  const joins = new Set(was);
   do cleanLines(values, joins, f);
   while (numberAlongLines(values, joins, f));
-  return { ...board, values, joins };
+  return joinSlot.put({ ...board, values }, joins);
 }

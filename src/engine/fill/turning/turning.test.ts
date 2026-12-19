@@ -11,14 +11,7 @@ import { setDealValue } from "../../game-id/settings/setting.ts";
 import { computeLoops } from "../../mechanics/wire-loops.ts";
 import { randomNew } from "../../random/index.ts";
 import { liveErrors } from "../../render/live-errors.ts";
-import {
-  clearMistakes,
-  findMistakes,
-  revealTurn,
-  rulesOf,
-  solve,
-  status,
-} from "../answer.ts";
+import { clearMistakes, findMistakes, rulesOf, solve, status } from "../answer.ts";
 import { type FillBoard, spaceOf } from "../board.ts";
 import { dealFill } from "../deal.ts";
 import { encodeDesc } from "../desc.ts";
@@ -27,7 +20,7 @@ import type { FillParams } from "../game-id.ts";
 import { newStateOf } from "../new-state.ts";
 import { searchBoard } from "../search.ts";
 import { solveBoard } from "../solving.ts";
-import { LOCKED, NO_WIRE, turnedOf, WIRE } from "./turning.ts";
+import { LOCKED, NO_WIRE, revealTurn, turnedOf, WIRE } from "./turning.ts";
 
 const load = newStateOf(turning);
 const params = (wrap: number): FillParams => ({

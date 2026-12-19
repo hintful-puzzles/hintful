@@ -25,7 +25,7 @@ import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { expectWinFlashTravels, winFlashRun } from "../testing/win-flash.ts";
 import { paramSpaceOf } from "./board.ts";
-import { chainsOf } from "./follow/follow.ts";
+import { chainSlot, chainsOf } from "./follow/follow.ts";
 import { FOLLOW_BORDER } from "./follow/input.ts";
 import { fillGame } from "./game.ts";
 import { solveBoard } from "./solving.ts";
@@ -69,7 +69,7 @@ describe("a board of chains", () => {
       [at(0, 0), at(1, 0)],
       [at(0, 1), at(1, 1)],
     ]);
-    const num = [...(board.chain ?? [])];
+    const num = [...chainSlot.of(board)];
     expect(num.slice(0, 2)).toEqual([1, 2]);
     // Set 1, its head and the square after.
     expect([num[at(0, 1)], num[at(1, 1)]]).toEqual([10, 11]);
@@ -218,7 +218,7 @@ describe("a board of chains drawn", () => {
   const won = game.executeMove(board, {
     set: [...answer].flatMap((d, c) => (board.fixed[c] ? [] : [c, d])),
   });
-  const nums = [...(won.chain ?? [])];
+  const nums = [...chainSlot.of(won)];
   const drawState = () => preferredDrawState(game, won);
   const frameOf = (ds: ReturnType<typeof drawState>, flash: Flash) => {
     const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));

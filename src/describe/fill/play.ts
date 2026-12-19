@@ -6,7 +6,6 @@
  */
 
 import { waysOf } from "../../engine/fill/glyphs.ts";
-import { slotsOf } from "../../engine/hint/stated-clauses.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   type ClueKind,
@@ -43,6 +42,7 @@ import { probedKinds } from "./probed-kinds.ts";
 import { checkReasoning } from "./reasoning.ts";
 import { recordSitesOf } from "./records.ts";
 import { checkSequence } from "./sequence.ts";
+import { checkSharedBoard } from "./shared-board.ts";
 import {
   finishedCellsOf,
   highlightedOf,
@@ -138,19 +138,6 @@ function checkAlone(json: DescriptionJson, p: PlayJson): void {
     throw new CompileError(
       "play alone: a value the player places on an answer on the edges, with another the edges beside it read as (`blank`)",
     );
-}
-
-/** Refuses a carried technique the ladder lacks, and a clause naming more
- * than the lines it carries. */
-function checkCarries(d: Description, p: PlayJson): void {
-  for (const [id, clause] of Object.entries(p.carries ?? {})) {
-    if (!d.techniques.some((t) => t.on === null && t.id === id))
-      throw new CompileError(`play carries: ${id} is no technique of the ladder`);
-    if (slotsOf(clause).some((s) => s.role !== "ring" || s.name !== null))
-      throw new CompileError(
-        `play carries ${id}: a clause names its lines as {ring: words}, and nothing else`,
-      );
-  }
 }
 
 /** Refuses a carry (`carry`) off a board of numbers, or where a press and
@@ -482,6 +469,7 @@ export function playOf(
   const values = p.values ?? {};
   checkValues(json, p, values);
   checkKeypad(json, d, env, p);
+  checkSharedBoard(json, p);
   checkNumbers(json, d, p);
   const dotted = p.dealt === undefined ? false : dealtDotted(json, p.dealt);
   if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
@@ -494,7 +482,6 @@ export function playOf(
   checkPicks(json, d, p);
   checkSets(json, p);
   checkLines(json, d, p);
-  checkCarries(d, p);
   checkFollow(d, p);
   checkWhole(json, whole);
   checkTurns(json, d, p);

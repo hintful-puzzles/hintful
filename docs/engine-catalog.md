@@ -1521,6 +1521,19 @@ name none. What a mode alone keeps in the `Ui`, a drag or a preference, is
 under its key, typed by the mode (`slot.ts`): it goes in the mode's slot and
 never on `FillUi`, and its preferences are the mode's `prefs`.
 
+**A mode's board side is a second record**, `<mode>/state.ts`, listed in
+`states.ts`: the field a board of it keeps (a `boardSlot`, never one on
+`FillBoard`), its own fields of an edit, its kinds of mark, and whatever else
+reads the board (`state.ts` says each hook). It is apart from the mode's
+record because that one imports the renderer, which imports the answer, which
+asks the state: a state imports nothing that imports `states.ts`, and reads
+the board's space from `space.ts`.
+
+**A mark a hint reads is judged by Check & Save**, so a kind of mark is one
+`MarkRecord`, its judge and its clear, both required. A mode that reads a key
+of its own takes it from `mode-keys.ts`, which is how the compiler refuses a
+board with two.
+
 What a fill game does by hand has a second copy beside this one, kept for
 what still routes to it: `src/skeleton/grid/` is the scaffold of a
 hand-written grid game and the exemplar the guides' step lists cite, and

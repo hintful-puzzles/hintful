@@ -88,7 +88,7 @@ describe("a player's divider", () => {
     expect(b.dividers?.[1]).toBe(-1);
     const off = applyMove(ruling, on, divider(1) as FillMove);
     expect(off.dividers?.[1]).toBe(-1);
-    expect(asDealt(on).dividers?.[1]).toBe(-1);
+    expect(asDealt(ruling, on).dividers?.[1]).toBe(-1);
     expect(fillMoveOf(JSON.parse(JSON.stringify(divider(1))), "test")).toEqual(
       divider(1),
     );

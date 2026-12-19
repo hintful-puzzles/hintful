@@ -3,6 +3,7 @@
  * square to square, and marks on the squares beside them.
  */
 
+import { slotsOf } from "../../engine/hint/stated-clauses.ts";
 import {
   EDGE_VALUE_PAINTERS,
   type EdgeValuePainter,
@@ -19,13 +20,14 @@ import {
 export function checkLines(json: DescriptionJson, d: Description, p: PlayJson): void {
   checkTakes(json, p);
   checkTrace(d, p);
+  checkCarries(d, p);
   checkSquares(json, p);
   checkHubs(json, d, p);
   checkSpans(json, d, p);
 }
 
 /** Refuses a board of spans off an answer on a square grid's edges whose
- * open edges read as `1`, none, or one that also takes another input. */
+ * open edges read as `1`, none. */
 function checkSpans(json: DescriptionJson, d: Description, p: PlayJson): void {
   if (p.spans === undefined) return;
   if (json.answer.value.sort !== "edge" || json.space.edges !== true || p.blank !== 1)
@@ -34,15 +36,9 @@ function checkSpans(json: DescriptionJson, d: Description, p: PlayJson): void {
     );
   if (d.clueKinds.get(p.spans.clue)?.at !== "cell")
     throw new CompileError(`play spans: ${p.spans.clue} is no clue kind at a cell`);
-  const beside = (
-    ["lines", "trace", "squares", "claims", "links", "alone", "hubs"] as const
-  ).filter((k) => p[k] !== undefined);
-  if (beside.length > 0)
-    throw new CompileError(`play spans: the board is drawn whole, beside ${beside}`);
 }
 
-/** Refuses a board of hubs off a king's space with lines a square takes, or
- * one that also draws lines another way. */
+/** Refuses a board of hubs off a king's space with lines a square takes. */
 function checkHubs(json: DescriptionJson, d: Description, p: PlayJson): void {
   if (p.hubs === undefined) return;
   if (json.space.edges !== "king" || p.lines?.takes === undefined)
@@ -51,11 +47,6 @@ function checkHubs(json: DescriptionJson, d: Description, p: PlayJson): void {
     );
   if (d.clueKinds.get(p.hubs.clue)?.at !== "cell")
     throw new CompileError(`play hubs: ${p.hubs.clue} is no clue kind at a cell`);
-  const beside = (["trace", "squares", "claims", "links", "alone"] as const).filter(
-    (k) => p[k] !== undefined,
-  );
-  if (beside.length > 0)
-    throw new CompileError(`play hubs: the board is drawn whole, beside ${beside}`);
 }
 
 /** Refuses what a square's lines are (`lines`) off an answer on the edges
@@ -147,4 +138,17 @@ function checkSquares(json: DescriptionJson, p: PlayJson): void {
     );
   if (json.marks?.[mark]?.notation !== "set of range(1, 2)")
     throw new CompileError(`play squares: ${mark} is a set of range(1, 2)`);
+}
+
+/** Refuses a carried technique the ladder lacks, and a clause naming more
+ * than the lines it carries. */
+function checkCarries(d: Description, p: PlayJson): void {
+  for (const [id, clause] of Object.entries(p.carries ?? {})) {
+    if (!d.techniques.some((t) => t.on === null && t.id === id))
+      throw new CompileError(`play carries: ${id} is no technique of the ladder`);
+    if (slotsOf(clause).some((s) => s.role !== "ring" || s.name !== null))
+      throw new CompileError(
+        `play carries ${id}: a clause names its lines as {ring: words}, and nothing else`,
+      );
+  }
 }

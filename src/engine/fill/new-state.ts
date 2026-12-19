@@ -17,18 +17,18 @@ import {
 import { decodeDesc, glyphsIn } from "./desc.ts";
 import { perValuesOf } from "./domain.ts";
 import { openedRound } from "./first-deal.ts";
-import { settleFollow } from "./follow/follow.ts";
 import type { BornModule } from "./game.ts";
 import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
 import { settleFullNotes } from "./notes.ts";
 import { unprobed } from "./probe.ts";
 import { noRows, rowsOf } from "./row-probe.ts";
 import { isAnswerOf } from "./solving.ts";
+import { stateOf } from "./states.ts";
 import { readTiling, tilingType } from "./tessellation.ts";
 
 /** The desc's clues read, and the board they lay out. */
 function loaded(module: BornModule, p: FillParams, desc: string) {
-  const { play, deal } = module;
+  const { deal } = module;
   // A tiling's desc says its grid first, which the clues are read on.
   const tiled =
     deal.tiling === undefined
@@ -37,7 +37,8 @@ function loaded(module: BornModule, p: FillParams, desc: string) {
   const sp = tiled === null ? paramSpaceOf(module, p) : tilingSpace(tiled.grid);
   const sizes = sizesOf(p);
   const given = givenOf(deal, p) as Clues;
-  const plain = deal.parts === undefined && play.turns === undefined;
+  const state = stateOf(module);
+  const plain = deal.parts === undefined && state?.noSquares !== true;
   const read = descValue(
     decodeDesc(deal, sp, module.clueMax, tiled?.clues ?? desc, {
       grown: module.growBy?.(sp, sizes) ?? null,
@@ -91,11 +92,11 @@ export function newStateOf(
   module: BornModule,
 ): (p: FillParams, desc: string) => FillBoard {
   return (p: FillParams, desc: string): FillBoard => {
-    const { play } = module;
     const { board, read } = loaded(module, p, desc);
     if (read.undealt !== null) return { ...board, undealt: read.undealt };
     if (read.held !== null) return holding(module, board, read.held, read.first);
-    if (play.follow !== undefined) return settleFollow(module, board, board);
+    const state = stateOf(module);
+    if (state?.settle !== undefined) return state.settle(module, board, board);
     // Full notes leave out what the givens rule out from the start.
     return module.play?.fullNotes === true
       ? settleFullNotes(module, board, board)

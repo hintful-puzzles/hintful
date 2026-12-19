@@ -91,6 +91,7 @@ import {
   targetSquares,
 } from "./selection.ts";
 import {
+  joinSlot,
   lineEnds,
   lineOffers,
   numberAt,
@@ -619,7 +620,7 @@ function sceneOf(
   const { layout, diagonal, facts: f } = ds.sequence;
   const { w, h, values } = board;
   const ts = ds.tileSize;
-  const joins = board.joins ?? new Set<number>();
+  const joins = joinSlot.of(board);
   const at = positionsOf(values, f);
   const { through, apart } = pathThrough(f, layout.hex, at, joins, sequenceUiOf(ui));
   const { hinted, routed } = sequenceHintMarks(values, w * h, hint);

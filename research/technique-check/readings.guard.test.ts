@@ -385,7 +385,8 @@ const DENSITIES: readonly (readonly [number, number])[] = [
 function answerOf(game: BornGame, board: FillBoard): ArrayLike<number> {
   const module = game.compiled as never as Parameters<typeof solveBoard>[0];
   return (
-    board.held ?? solveBoard(module, asDealt(board), module.tiers.length - 1).values
+    board.held ??
+    solveBoard(module, asDealt(module, board), module.tiers.length - 1).values
   );
 }
 
@@ -526,7 +527,7 @@ class Reading {
     const answer = answerOf(game, board);
     const next = randoms();
     for (let p = 0; p < SCATTERED && this.wanted; p++) {
-      const fresh = marksOf(module, asDealt(board)).marks;
+      const fresh = marksOf(module, asDealt(module, board)).marks;
       scatter(fresh, dealtBoard, answer, next, DENSITIES[p]);
       await this.position(dealtBoard, fresh, `${title} ~${p}`);
     }

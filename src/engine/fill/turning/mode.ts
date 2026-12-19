@@ -1,19 +1,19 @@
 /** A board of pieces the player turns and locks (`play.turns`). */
 
 import { newCursor } from "../../input/pointer.ts";
-import { revealTurn } from "../answer.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
+import { hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
 import { turnAnimLength, turningRender } from "./draw.ts";
 import { turningHint } from "./hint.ts";
 import { type TurningInput, turningInput } from "./input.ts";
-import { startView } from "./turning.ts";
+import { revealTurn, startView } from "./turning.ts";
 import { turningPrefs, turningUi } from "./ui.ts";
 
 export const turning: FillMode = {
   name: "turning",
-  claims: (module) => module.play.turns !== undefined,
+  claims: (module) => hasModeKey("turning", module),
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const input: TurningInput<FillDrawState> = turningInput(module);

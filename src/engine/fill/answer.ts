@@ -40,36 +40,17 @@ import { probedAnswer } from "./probe-answer.ts";
 import { rowOutcome, rowsOf, wonGrid } from "./row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
-import { clearSpans, fillSpans, spanMistakes } from "./spans/answer.ts";
-import { spanReading } from "./spans/spans.ts";
-import { ALIKE, OPPOSED, pairEnds, UNPAIRED } from "./tiling/notes.ts";
-import {
-  nextToReveal,
-  turnedValues,
-  turnToward,
-  wrongLocks,
-} from "./turning/turning.ts";
+import type { MarkRecord } from "./state.ts";
+import { type ModeMarkKind, stateOf } from "./states.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
  * on it, or its notes, which leave the answer out; or a tie the answer does
- * not bear out, `cell` then its edge; an island marked done short of its
- * number, `cell` then its clue; or a corner or pair note (`play.noted`) the
- * answer does not bear out, `cell` then its angle, or its pair's `pairKey`. */
+ * not bear out, `cell` then its edge; or a mode's own mark (`state.ts`),
+ * `cell` then what that says. */
 export interface FillMistake {
   readonly cell: number;
-  /** On a board of turned pieces (`play.turns`), a locked square turned
-   * against the answer is `lock`. */
-  readonly kind:
-    | "lock"
-    | "value"
-    | "mark"
-    | "note"
-    | "tie"
-    | "square"
-    | "done"
-    | "corner"
-    | "pair";
+  readonly kind: CoreMarkKind | ModeMarkKind;
   /** On a board of features, the slots of the cell its value or notes decide
    * against the answer, a bit a feature; absent where none does. */
   readonly slots?: number;
@@ -189,7 +170,7 @@ export function answerOf(
     return found.kind === "one" ? found.solution : null;
   }
   const found = reached(board.dealt as object, (): Answer<Int16Array> => {
-    const got = solveBoard(module, asDealt(board), module.tiers.length - 1);
+    const got = solveBoard(module, asDealt(module, board), module.tiers.length - 1);
     return got.verdict === "solved"
       ? { kind: "one", solution: got.values }
       : { kind: "none" };
@@ -235,11 +216,7 @@ export function status(
   reading: AnswerReading,
   board: FillBoard,
 ): GameStatus {
-  // Turned pieces are judged as they stand, whatever the player recorded.
-  const g =
-    module.play?.turns === undefined
-      ? checked(reading, board)
-      : turnedValues(module, board);
+  const g = stateOf(module)?.judged?.(module, board) ?? checked(reading, board);
   const rows = rowsOf(module);
   if (rows !== null) return rowOutcome(rows, board);
   // A checked board is won by the check alone.
@@ -275,33 +252,12 @@ function squareMasks(module: FillModule, placed: ArrayLike<number>): Uint8Array 
   return Uint8Array.from(placed, (v) => (v === 0 ? both : 1 << v));
 }
 
-/** Each square's mark the answer does not bear out, judged alone: no two
- * squares' marks exclude each other. */
-function squareMistakes(
-  module: FillModule,
-  board: FillBoard,
-  answer: Int16Array,
-): FillMistake[] {
-  const { squares } = board;
-  if (squares === null) return [];
-  const out: FillMistake[] = [];
-  squares.forEach((v, c) => {
-    if (v === 0) return;
-    const alone = new Uint8Array(squares.length);
-    alone[c] = v;
-    if (!squaresHold(module, board, answer, alone))
-      out.push({ cell: c, kind: "square" });
-  });
-  return out;
-}
-
 /** The edit that fills every cell with the answer and clears every mark. A
  * cell the answer washes and leaves blank is left open, or as the player
  * marked it: the wash already says it. */
 function fillWith(module: FillModule, board: FillBoard, answer: Int16Array): Edit {
-  if (module.play?.spans !== undefined) return fillSpans(board, answer);
-  // The pieces turned and locked as the answer has them, the notes left.
-  if (module.play?.turns !== undefined) return turnToward(module, board, answer);
+  const state = stateOf(module);
+  if (state?.fill !== undefined) return state.fill(module, board, answer);
   const set: number[] = [];
   const mark: number[] = [];
   // Where squares are opened, the answer's open ones are probed.
@@ -323,16 +279,12 @@ function fillWith(module: FillModule, board: FillBoard, answer: Int16Array): Edi
     }
     if (board.mark[c] >= 0) mark.push(c, -1);
   }
-  // The finished loop says what a note would.
-  const corner = [...(board.corners ?? [])].flatMap((m, a) => (m === 0 ? [] : [a, 0]));
-  const pair = [...(board.pairs?.keys() ?? [])].flatMap((k) => [k, UNPAIRED]);
   return {
     ...(probes.length > 0 ? { probe: probes } : {}),
     set,
     mark,
     ...(square.length > 0 ? { square } : {}),
-    ...(corner.length > 0 ? { corner } : {}),
-    ...(pair.length > 0 ? { pair } : {}),
+    ...state?.unfill?.(board),
   };
 }
 
@@ -384,7 +336,7 @@ export function solve(
     return solveFromAnswer(answerSearched(module, orig), (a) =>
       fillWith(module, curr, a),
     );
-  const got = solveBoard(module, asDealt(orig), module.tiers.length - 1);
+  const got = solveBoard(module, asDealt(module, orig), module.tiers.length - 1);
   if (got.verdict !== "solved")
     return {
       ok: false,
@@ -393,14 +345,149 @@ export function solve(
   return { ok: true, move: fillWith(module, curr, got.values) };
 }
 
+/** Each value that is not the answer's, an open one never among them. */
+const value: MarkRecord<"value"> = {
+  kind: "value",
+  slotted: true,
+  judge(module, board, answer) {
+    // A wall of a claim that may still grow is no mistake: it says whose its
+    // squares are, which an open edge inside it the answer walls says wrong.
+    const values = claimedValues(module, board, () => spaceOf(module, board));
+    return [...answer.keys()].filter((c) => values[c] !== 0 && values[c] !== answer[c]);
+  },
+  clear: (_module, _board, at) => ({ set: [at, 0] }),
+};
+
+/** Each mark naming an element that does not hold with those before it that
+ * did, by its `means` and by the checks that read it: judged one at a time,
+ * two marks that exclude each other would both pass. A mark on the squares is
+ * judged apart. */
+const mark: MarkRecord<"mark"> = {
+  kind: "mark",
+  judge(module, board, answer) {
+    const { marksHold, markHolds } = module;
+    const sp = spaceOf(module, board);
+    const meant =
+      markHolds === undefined
+        ? []
+        : refusedMarks(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));
+    const read =
+      marksHold === undefined || board.squares !== null
+        ? []
+        : refusedMarks(board.mark, (kept) =>
+            marksHold(answer, sp, board.dealt, board.variations, kept),
+          );
+    return [...meant, ...read];
+  },
+  clear: (_module, _board, at) => ({ mark: [at, -1] }),
+};
+
+/** The cells of `marks` that `holds` refuses beside those before them. */
+function refusedMarks(
+  marks: Int32Array,
+  holds: (kept: Int32Array) => boolean,
+): number[] {
+  const out: number[] = [];
+  const kept = new Int32Array(marks.length).fill(-1);
+  for (let c = 0; c < kept.length; c++) {
+    if (marks[c] < 0) continue;
+    kept[c] = marks[c];
+    if (!holds(kept)) {
+      kept[c] = -1;
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+/** Each open cell whose notes leave out its answer: a note set the hint would
+ * reason from falsely (`entryMistake`). */
+const note: MarkRecord<"note"> = {
+  kind: "note",
+  slotted: true,
+  judge(module, board, answer) {
+    const notes = board.pencil;
+    if (notes === null) return [];
+    const read = { answer, entry: board.values, notes };
+    // Kept full, the notes lose a value wherever it is placed, by the board's
+    // hand and not the player's: the wrong placement is the one mistake, and
+    // the answer it took from its own cell is no second.
+    const placedElsewhere = (c: number): boolean =>
+      module.play?.fullNotes === true &&
+      board.values.some((v, d) => d !== c && v === answer[c]);
+    // Beside rows, only the player takes a note off, so a square left none has
+    // lost its answer with the rest.
+    const emptied = (c: number): boolean => writesRows(module) && notes[c] === 0;
+    return [...answer.keys()].filter(
+      (c) =>
+        !board.fixed[c] &&
+        (emptied(c) || (entryMistake(read, c) === "note" && !placedElsewhere(c))),
+    );
+  },
+  // Cleared of them, or, where the notes are kept full, given every value its
+  // domain has.
+  clear: (module, board, at) =>
+    notesDealtFull(module)
+      ? { notes: [at, module.domainOf(spaceOf(module, board), board.dealt, at)] }
+      : {
+          type: "set",
+          x: at % board.w,
+          y: Math.floor(at / board.w),
+          n: 0,
+          pencil: true,
+        },
+};
+
+/** Each tie the answer does not bear out (`tieHolds`). */
+const tie: MarkRecord<"tie"> = {
+  kind: "tie",
+  judge(module, board, answer) {
+    const ties = board.tie;
+    if (ties === null) return [];
+    const sp = spaceOf(module, board);
+    return [...ties.keys()].filter(
+      (e) => ties[e] === 1 && module.tieHolds?.(answer, sp, board.dealt, e) === false,
+    );
+  },
+  clear: (_module, _board, at) => ({ tie: [at, 0] }),
+};
+
+/** Each square's mark the answer does not bear out, judged alone: no two
+ * squares' marks exclude each other. */
+const square: MarkRecord<"square"> = {
+  kind: "square",
+  judge(module, board, answer) {
+    const { squares } = board;
+    if (squares === null) return [];
+    return [...squares.keys()].filter((c) => {
+      if (squares[c] === 0) return false;
+      const alone = new Uint8Array(squares.length);
+      alone[c] = squares[c];
+      return !squaresHold(module, board, answer, alone);
+    });
+  },
+  clear: (_module, _board, at) => ({ square: [at, 0] }),
+};
+
+/** Every board's kinds of mark, in the order their mistakes are listed. */
+const EVERY_BOARD = [value, mark, note, tie, square] as const;
+
+type CoreMarkKind = (typeof EVERY_BOARD)[number]["kind"];
+
+/** The kinds of mark of a board of `module`'s: the mode's own, then every
+ * board's, each replaced by the mode's of that kind where it has one. */
+function marksOfBoard(module: FillModule): readonly MarkRecord[] {
+  const own = stateOf(module)?.marks ?? [];
+  return [
+    ...own.filter((o) => !EVERY_BOARD.some((r) => r.kind === o.kind)),
+    ...EVERY_BOARD.map((r) => own.find((o) => o.kind === r.kind) ?? r),
+  ];
+}
+
 /**
- * The cells whose value is not the answer's, an open one never among them,
- * each mark naming a clue that its `means` says wrong of the answer, and,
- * where the module checks marks, each mark that no answer keeps with
- * the marks before it that passed: judged one at a time, two marks that
- * exclude each other would both pass. None on a board the ladder cannot
- * finish, which has no answer to compare with, nor on a dead one, which
- * takes no move to fix a mark by until Undo revives it.
+ * Each mark the board's one answer refuses, by its kind (`state.ts`). None on
+ * a board the ladder cannot finish, which has no answer to compare with, nor
+ * on a dead one, which takes no move to fix a mark by until Undo revives it.
  */
 export function findMistakes(
   module: SearchedFillModule,
@@ -411,115 +498,12 @@ export function findMistakes(
   // A board of rows that is won or lost shows its answer.
   const rows = rowsOf(module);
   if (rows !== null && rowOutcome(rows, board) !== "ongoing") return [];
-  if (module.play?.spans !== undefined) return spanMistakes(module, board, answer);
-  // A wall of a claim that may still grow is no mistake: it says whose its
-  // squares are, which an open edge inside it the answer walls says wrong.
-  const values = claimedValues(module, board, () => spaceOf(module, board));
-  const out: FillMistake[] = [];
-  for (let c = 0; c < answer.length; c++)
-    if (values[c] !== 0 && values[c] !== answer[c])
-      out.push({ cell: c, kind: "value" });
-  const cells = (): FillMistake[] => [
-    ...[...out, ...noteMistakes(module, board, answer)].map((m) =>
-      slotted(module, board, answer, m),
-    ),
-    ...tieMistakes(module, board, answer),
-    ...tilingNoteMistakes(module, board, answer),
-    ...squareMistakes(module, board, answer),
-  ];
-  if (module.play?.turns !== undefined)
-    return [
-      ...wrongLocks(module, board, answer).map((cell) => ({
-        cell,
-        kind: "lock" as const,
-      })),
-      ...cells(),
-    ];
-  out.push(...namedMistakes(module, board, answer));
-  return cells();
-}
-
-/** Each mark naming an element that does not hold with those before it that
- * did, by its `means` and by the checks that read it. A mark on the squares
- * is judged apart. */
-function namedMistakes(
-  module: FillModule,
-  board: FillBoard,
-  answer: Int16Array,
-): FillMistake[] {
-  const { marksHold, markHolds } = module;
-  const sp = spaceOf(module, board);
-  const meant =
-    markHolds === undefined
-      ? []
-      : markMistakes(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));
-  const read =
-    marksHold === undefined || board.squares !== null
-      ? []
-      : markMistakes(board.mark, (kept) =>
-          marksHold(answer, sp, board.dealt, board.variations, kept),
-        );
-  return [...meant, ...read];
-}
-
-function markMistakes(
-  marks: Int32Array,
-  holds: (kept: Int32Array) => boolean,
-): FillMistake[] {
-  const out: FillMistake[] = [];
-  const kept = new Int32Array(marks.length).fill(-1);
-  for (let c = 0; c < kept.length; c++) {
-    if (marks[c] < 0) continue;
-    kept[c] = marks[c];
-    if (!holds(kept)) {
-      kept[c] = -1;
-      out.push({ cell: c, kind: "mark" });
-    }
-  }
-  return out;
-}
-
-/** Each tie the answer does not bear out (`tieHolds`). */
-function tieMistakes(
-  module: FillModule,
-  board: FillBoard,
-  answer: Int16Array,
-): FillMistake[] {
-  const { tie } = board;
-  if (tie === null) return [];
-  const sp = spaceOf(module, board);
-  const out: FillMistake[] = [];
-  tie.forEach((tied, e) => {
-    if (tied === 1 && module.tieHolds?.(answer, sp, board.dealt, e) === false)
-      out.push({ cell: e, kind: "tie" });
-  });
-  return out;
-}
-
-/** Each corner note whose angle holds another count of the answer's lines
- * (`notedOf`), and each pair note the answer's two edges break. */
-function tilingNoteMistakes(
-  module: FillModule,
-  board: FillBoard,
-  answer: Int16Array,
-): FillMistake[] {
-  const out: FillMistake[] = [];
-  const { corners, pairs } = board;
-  if (corners !== null) {
-    const sp = spaceOf(module, board);
-    const { notedOf } = module;
-    if (notedOf === undefined) throw new Error("play noted: no notedOf");
-    corners.forEach((mask, a) => {
-      if (mask !== 0 && ((mask >> notedOf(answer, sp, board.dealt, a)) & 1) === 0)
-        out.push({ cell: a, kind: "corner" });
-    });
-  }
-  pairs?.forEach((relation, key) => {
-    const [a, b] = pairEnds(board.values.length, key);
-    if ((answer[a] === answer[b] ? ALIKE : OPPOSED) !== relation)
-      out.push({ cell: key, kind: "pair" });
-  });
-  return out;
+  return marksOfBoard(module).flatMap((record) =>
+    record.judge(module, board, answer).map((cell) => {
+      const m = { cell, kind: record.kind as FillMistake["kind"] };
+      return record.slotted ? slotted(module, board, answer, m) : m;
+    }),
+  );
 }
 
 /** Mistake `m` with, on a board of features, the cell's slots it decides
@@ -532,123 +516,61 @@ function slotted(
 ): FillMistake {
   const names = module.play?.numbers?.features?.names;
   const of = module.featuresOf;
-  if (m.kind === "mark" || names === undefined || of === undefined) return m;
+  if (names === undefined || of === undefined) return m;
   const slots = wrongFeatures(board, m.cell, answer[m.cell], of, names.length);
   return slots === 0 ? m : { ...m, slots };
 }
 
-/** Each open cell whose notes leave out its answer: a note set the hint would
- * reason from falsely (`entryMistake`). */
-function noteMistakes(
+/** What takes back the mistake `m`: fields of the clearing edit, or a move. */
+function clearing(
   module: FillModule,
   board: FillBoard,
-  answer: Int16Array,
-): FillMistake[] {
-  const notes = board.pencil;
-  if (notes === null) return [];
-  const read = { answer, entry: board.values, notes };
-  // Kept full, the notes lose a value wherever it is placed, by the board's
-  // hand and not the player's: the wrong placement is the one mistake, and
-  // the answer it took from its own cell is no second.
-  const placedElsewhere = (c: number): boolean =>
-    module.play?.fullNotes === true &&
-    board.values.some((v, d) => d !== c && v === answer[c]);
-  // Beside rows, only the player takes a note off, so a square left none has
-  // lost its answer with the rest.
-  const emptied = (c: number): boolean => writesRows(module) && notes[c] === 0;
-  const out: FillMistake[] = [];
-  for (let c = 0; c < answer.length; c++)
-    if (
-      !board.fixed[c] &&
-      (emptied(c) || (entryMistake(read, c) === "note" && !placedElsewhere(c)))
-    )
-      out.push({ cell: c, kind: "note" });
-  return out;
+  m: FillMistake,
+): Edit | FillMove {
+  const record = marksOfBoard(module).find((r) => r.kind === m.kind);
+  if (record === undefined) throw new Error(`fill: no mark of kind ${m.kind}`);
+  return record.clear(module, board, m.cell);
 }
 
-/** One edit, each mistaken mark cleared, each mistaken tie let go and each
- * mistaken cell emptied, then each cell whose notes leave out its answer
- * cleared of them; or, where the
- * notes are kept full, given every value its domain has, in the same edit.
- * Emptying an edge inside a claim ends the claim, and its walls are then
- * read as walls (`claimedValues`), which may be wrong too: the cells are
- * emptied again until none of the board's values is a mistake. */
+/** One edit, each mistaken mark cleared and each mistaken cell emptied, then
+ * the moves of the marks no edit writes. Emptying an edge inside a claim ends
+ * the claim, and its walls are then read as walls (`claimedValues`), which may
+ * be wrong too: the cells are emptied again until none of the board's values
+ * is a mistake. */
 export function clearMistakes(
   module: SearchedFillModule,
   board: FillBoard,
   mistakes: readonly FillMistake[],
 ): readonly FillMove[] {
-  if (module.play?.spans !== undefined) return clearSpans(module, board, mistakes);
-  const set: number[] = [];
-  const mark: number[] = [];
-  const whole: number[] = [];
-  const tie: number[] = [];
-  const square: number[] = [];
-  const corner: number[] = [];
-  const pair: number[] = [];
-  const lock: number[] = [];
-  const notes: FillMove[] = [];
-  const full = notesDealtFull(module);
-  const emptied = new Set<number>();
+  const emptied = new Map<number, Edit | FillMove>();
   // The mistakes of the board with its wrong cells emptied: a note a wrong
   // placing struck elsewhere is a mistake only once the placing is gone.
   let wrong = mistakes;
   for (;;) {
     const fresh = wrong.filter((m) => m.kind === "value" && !emptied.has(m.cell));
     if (fresh.length === 0) break;
-    for (const m of fresh) emptied.add(m.cell);
+    for (const m of fresh) emptied.set(m.cell, clearing(module, board, m));
     const values = board.values.slice();
-    for (const c of emptied) values[c] = 0;
+    for (const taken of emptied.values()) {
+      const set = (taken as Edit).set ?? [];
+      for (let i = 0; i < set.length; i += 2) values[set[i]] = set[i + 1];
+    }
     wrong = findMistakes(module, { ...board, values });
   }
-  for (const c of emptied) set.push(c, 0);
-  for (const m of wrong)
-    if (m.kind === "value") continue;
-    else if (m.kind === "mark") mark.push(m.cell, -1);
-    else if (m.kind === "tie") tie.push(m.cell, 0);
-    else if (m.kind === "square") square.push(m.cell, 0);
-    else if (m.kind === "corner") corner.push(m.cell, 0);
-    else if (m.kind === "pair") pair.push(m.cell, UNPAIRED);
-    else if (m.kind === "lock") lock.push(m.cell, 0);
-    else if (full)
-      whole.push(m.cell, module.domainOf(spaceOf(module, board), board.dealt, m.cell));
+  const edit: Record<string, number[]> = {};
+  const moves: FillMove[] = [];
+  for (const taken of [
+    ...emptied.values(),
+    ...wrong.filter((m) => m.kind !== "value").map((m) => clearing(module, board, m)),
+  ]) {
+    if ("type" in taken) moves.push(taken);
     else
-      notes.push({
-        type: "set",
-        x: m.cell % board.w,
-        y: Math.floor(m.cell / board.w),
-        n: 0,
-        pencil: true,
-      });
-  return [
-    ...([set, mark, whole, tie, square, corner, pair, lock].some((l) => l.length > 0)
-      ? [
-          {
-            set,
-            mark,
-            ...(square.length > 0 ? { square } : {}),
-            ...(whole.length > 0 ? { notes: whole } : {}),
-            ...(tie.length > 0 ? { tie } : {}),
-            ...(corner.length > 0 ? { corner } : {}),
-            ...(pair.length > 0 ? { pair } : {}),
-            ...(lock.length > 0 ? { lock } : {}),
-          },
-        ]
-      : []),
-    ...notes,
-  ];
-}
-
-/** One square of a board of turned pieces turned and locked as the solved
- * board has it. */
-export function revealTurn(
-  module: FillModule,
-  board: FillBoard,
-  solved: FillBoard,
-): Edit | null {
-  const answer = turnedValues(module, solved);
-  const at = nextToReveal(module, board, answer);
-  return at === null ? null : turnToward(module, board, answer, at);
+      for (const [field, list] of Object.entries(taken as Record<string, number[]>)) {
+        edit[field] ??= [];
+        edit[field].push(...list);
+      }
+  }
+  return [...(Object.keys(edit).length > 0 ? [edit as Edit] : []), ...moves];
 }
 
 /** The first cell in reading order whose value is not the solved board's,
@@ -694,10 +616,11 @@ export function rulesOf(module: FillModule): RulesOf<FillBoard> {
       // A square the player marked narrows what its lines may be (the
       // compiled checks read it); a module without such marks takes neither
       // argument past `variations`.
-      // A board of spans narrows what each line may be beyond its values.
+      // A mode may narrow what each element may be beyond its value.
       deals: (b): [Clues, readonly string[], ArrayLike<number>?] => {
-        if (module.play?.spans !== undefined)
-          return [b.dealt, b.variations, spanReading(module, b).cands];
+        const state = stateOf(module);
+        if (state?.cands !== undefined)
+          return [b.dealt, b.variations, state.cands(module, b)];
         return b.squares === null
           ? [b.dealt, b.variations]
           : [b.dealt, b.variations, squareMasks(module, b.squares)];

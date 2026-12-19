@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { BORN_GAMES } from "../testing/born-games.ts";
 import type { BornModule } from "./game.ts";
+import { MODE_KEYS } from "./mode-keys.ts";
 import { FILL_MODES } from "./modes.ts";
 
 const claims = BORN_GAMES.filter((b) => !b.planning).map((b) => ({
@@ -26,7 +27,7 @@ describe("the fill modes", () => {
   });
 
   it("gives no board two modes that read a key of their own", () => {
-    const own = new Set(FILL_MODES.slice(0, -3).map((m) => m.name));
+    const own = new Set<string>(Object.keys(MODE_KEYS));
     const contested = claims.filter(
       ({ by }) =>
         by.some((n) => own.has(n)) &&

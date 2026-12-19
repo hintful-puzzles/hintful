@@ -10,7 +10,13 @@
  */
 
 import type { ClueList } from "../../solve/describe-runtime.ts";
-import { type FillBoard, type FillModule, spaceOf } from "../board.ts";
+import type { FillBoard, FillModule } from "../board.ts";
+import { spaceOf } from "../space.ts";
+import { boardSlot } from "../state.ts";
+
+/** Each square's number, derived from its links and the numbers it showed
+ * before. */
+export const chainSlot = boardSlot<Int32Array>("follow");
 
 /** The board's links and the clues they are read with. */
 export interface Chains {
@@ -202,7 +208,7 @@ export function settleFollow(
 ): FillBoard {
   const n = after.values.length;
   const chains = chainsOf(module, after);
-  const num = numbersOfChains(chains, before.chain ?? new Int32Array(n));
+  const num = numbersOfChains(chains, chainSlot.of(before));
   const at = new Int32Array(n + 1).fill(-1);
   num.forEach((v, c) => {
     if (v > 0 && v <= n) at[v] = c;
@@ -218,5 +224,5 @@ export function settleFollow(
     if (into >= 0 && into !== from && !after.fixed[into]) values[into] = 0;
     values[from] = d;
   }
-  return { ...after, values, chain: num };
+  return chainSlot.put({ ...after, values }, num);
 }

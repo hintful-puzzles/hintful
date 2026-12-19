@@ -90,7 +90,7 @@ describe("a domain past what a mask holds", () => {
     const got = solveBoard(stepping, board, 1);
     expect(got.verdict).toBe("unsolved");
     expect(got.values.filter((v) => v !== 0).length).toBeLessThan(CELLS);
-    expect(asDealt(board).values).toEqual(board.values);
+    expect(asDealt(stepping, board).values).toEqual(board.values);
   });
 });
 

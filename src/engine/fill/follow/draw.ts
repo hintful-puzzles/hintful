@@ -49,6 +49,7 @@ import type { FillDrawState, FillFrame, FillRender } from "../render.ts";
 import {
   type Chains,
   chainLabel,
+  chainSlot,
   chainsBroken,
   chainsOf,
   setOfNumber,
@@ -509,7 +510,7 @@ export function followRender(
     const edit = input.released(board, ui, ts);
     const shown = edit === null ? board : applyMove(module, board, edit);
     const chains = chainsOf(module, shown);
-    const nums = shown.chain ?? new Int32Array(n);
+    const nums = chainSlot.of(shown);
     const held = liveDrag(followUi.of(ui).drag);
 
     if (ds.tiles.firstFrame()) drawRectOutline(dr, frameOf(ts, w, h), COL_GRID);
@@ -613,7 +614,7 @@ const DIR_NAMES = ["N ", "NE", "E ", "SE", "S ", "SW", "W ", "NW"] as const;
  * given, over its number or letter. */
 export function followText(module: FillRenderModule, b: FillBoard): string {
   const chains = chainsOf(module, b);
-  const nums = b.chain ?? new Int32Array(b.values.length);
+  const nums = chainSlot.of(b);
   // Each row is three lines: the arrows, the numbers under them, and a blank.
   return gridText(b.w, 3 * b.h, (x, line) => {
     const i = Math.floor(line / 3) * b.w + x;

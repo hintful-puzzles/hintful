@@ -15,7 +15,7 @@ import type { Edit } from "../edit.ts";
 import { ASKED_EDGE, CORNER, FACE, PAIR } from "../marks.ts";
 import type { FillMove } from "../notes.ts";
 import { tiledPoint } from "../tessellation.ts";
-import { pairKey } from "./notes.ts";
+import { pairKey, tilingNoteSlot } from "./notes.ts";
 import type { TilingStepId } from "./reasons.ts";
 import {
   AT_MOST_A_LINE,
@@ -108,7 +108,7 @@ export class Planner {
     board: FillBoard,
     private readonly clueAt: (face: number) => number,
   ) {
-    this.notes = new Notes(board, board.values.length);
+    this.notes = new Notes(tilingNoteSlot.of(board), board.values.length);
   }
 
   private push(rung: string, move: Edit, words: Sentence): void {

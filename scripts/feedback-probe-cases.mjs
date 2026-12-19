@@ -5044,19 +5044,19 @@ export const MODULES = [
         replace: "wrong = [];",
       },
       {
-        within: "namedMistakes",
+        within: "mark",
         why: "a mark naming a clue its meaning says wrong of the answer is no mistake",
-        find: "markMistakes(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));",
+        find: "refusedMarks(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));",
         replace: "[];",
       },
       {
-        within: "findMistakes",
+        within: "value",
         why: "a wall of a claim that may still grow is found a mistake",
         find: "const values = claimedValues(module, board, () => spaceOf(module, board));",
         replace: "const values = board.values;",
       },
       {
-        within: "tieMistakes",
+        within: "tie",
         why: "a tie the answer bears out is the one found wrong",
         find: "module.tieHolds?.(answer, sp, board.dealt, e) === false",
         replace: "module.tieHolds?.(answer, sp, board.dealt, e) === true",
@@ -7601,22 +7601,22 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "spanMistakes",
+        within: "wrongSpans",
         why: "a limit under the answer is no mistake",
-        find: "&& limitOn(board, span, most) >= needed",
+        find: "|| limitOn(board, span, most) < needed",
         replace: "",
       },
     ],
   },
   {
-    module: "src/engine/fill/spans/answer.ts",
+    module: "src/engine/fill/answer.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "clearSpans",
+        within: "clearMistakes",
         why: "an island a cleared line leaves short stays marked done",
-        find: "[...mistakes, ...shortDone(module, after)]",
-        replace: "[...mistakes]",
+        find: '...wrong.filter((m) => m.kind !== "value")',
+        replace: '...mistakes.filter((m) => m.kind !== "value")',
       },
     ],
   },
@@ -7627,7 +7627,7 @@ export const MODULES = [
       {
         within: "fillSpans",
         why: "Solve keeps a limit of the player's",
-        find: "if (board.limits?.[e]) limit.push(e, 0);",
+        find: "if (limits[e]) limit.push(e, 0);",
         replace: "",
       },
     ],
@@ -8109,13 +8109,14 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/solving.ts",
+    module: "src/engine/fill/tiling/state.ts",
     testedVia: [
+      "src/engine/fill/tessellating.test.ts",
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
     cases: [
       {
-        within: "marksOf",
+        within: "tilingState",
         why: "the ladder never reads a corner note",
         find: "if (mask !== 0) marks.edgeCands[a] &= mask;",
         replace: "if (mask === 0) marks.edgeCands[a] &= 7;",
@@ -8766,7 +8767,7 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
     cases: [
       {
-        within: "noteMistakes",
+        within: "note",
         why: "a slot with every value ruled out passes the check",
         find: "const emptied = (c: number): boolean => writesRows(module) && notes[c] === 0;",
         replace: "const emptied = (_c: number): boolean => false;",

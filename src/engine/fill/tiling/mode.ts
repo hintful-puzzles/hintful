@@ -9,15 +9,22 @@ import {
   numberedAtFaces,
   withoutDrag,
 } from "../mode.ts";
+import { hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
-import { tilingRender } from "./draw.ts";
+import { tilingRender, tilingText } from "./draw.ts";
 import { tilingHint } from "./hint.ts";
 import { tilingInput } from "./input.ts";
 import { tilingPrefs, tilingUi } from "./ui.ts";
 
 export const tiling: FillMode = {
   name: "tiling",
-  claims: (module) => module.deal.tiling !== undefined,
+  claims: (module) => hasModeKey("tiling", module),
+  // What the player's aids set beside a press (`aid.ts`) is not theirs to be
+  // judged by.
+  ladderHint: {
+    byBoard: (m, e) =>
+      "aided" in m && (m.aided ?? []).some((v, i) => i % 2 === 0 && v === e),
+  },
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const { play, deal } = module;
@@ -28,6 +35,7 @@ export const tiling: FillMode = {
     return {
       render: cx.decorate(tilingRender(module, play)),
       prefs: tilingPrefs(play),
+      textCopy: (b) => tilingText(module, play, b),
       inputs: {
         targetVerbs: input.targetVerbs,
         interpretMove: input.interpretMove,

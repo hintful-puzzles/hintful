@@ -3309,3 +3309,19 @@ describe("a board of turned pieces", () => {
     ).toThrow(/no step words trapLeave/);
   });
 });
+
+describe("a board has one mode", () => {
+  it("so a description with the keys of two is refused", () => {
+    const source = "src/engine/testing/fixtures/turning/turning.description.yaml";
+    const text = texts[`../${source.slice("src/".length)}`];
+    const [from, to] = [
+      "play:\n",
+      "play:\n  follow: { number: piece, arrow: piece }\n",
+    ];
+    expect(text.split(from).length).toBe(2);
+    const changed = loadDescriptionFile(text.replace(from, to), source);
+    expect(() =>
+      compileSource(source, new Map([...sources, [source, changed]])),
+    ).toThrow(/one board has one mode, not turning and follow/);
+  });
+});

@@ -1,0 +1,132 @@
+/**
+ * What a mode decides of a board: what a board of it keeps beside every
+ * board's fields, what an edit writes there, how the player's marks on it are
+ * judged, and what else reads it. A mode's record is in its own directory
+ * (`<mode>/state.ts`) and `states.ts` lists them; the shared modules ask the
+ * one that claims a board, and name none.
+ *
+ * A record imports nothing that imports `states.ts`, which is why it is not
+ * part of the mode's record in `modes.ts`: that one draws the board and takes
+ * its input, which read the answer, which asks here.
+ */
+
+import type { CellMarks } from "../solve/cell-marks.ts";
+import type { GridSpace } from "../solve/describe-runtime.ts";
+import type {
+  ClueKind,
+  Clues,
+  FillBoard,
+  FillModule,
+  LadderedFillModule,
+} from "./board.ts";
+import type { Edit } from "./edit.ts";
+import type { FillMove } from "./notes.ts";
+
+/** A mode's own field of a board, under the mode's name: `FillBoard` declares
+ * none, so the only way to one is through the slot its mode exports. */
+export interface BoardSlot<T extends object> {
+  /** What `board` keeps for the mode. Throws on a board of another. */
+  of(board: FillBoard): T;
+  /** `board` keeping `state`. */
+  put(board: FillBoard, state: T): FillBoard;
+}
+
+export function boardSlot<T extends object>(name: string): BoardSlot<T> {
+  // Apart from every board's own fields, a tiling's grid among them.
+  const key = `mode:${name}`;
+  return {
+    of(board) {
+      const state = (board as unknown as Record<string, T | undefined>)[key];
+      if (state === undefined) throw new Error(`fill ${name}: not its board`);
+      return state;
+    },
+    put: (board, state) => ({ ...board, [key]: state }),
+  };
+}
+
+/** A kind of mark the player makes, which Check & Save judges and clears. A
+ * hint may read no mark that has no such record, and the two halves are
+ * required so that none lacks its judge. */
+export interface MarkRecord<K extends string = string> {
+  readonly kind: K;
+  /** The elements whose mark of this kind the answer refuses. */
+  judge(module: FillModule, board: FillBoard, answer: Int16Array): readonly number[];
+  /** What takes back the mark at `at`: fields of the one clearing edit, or a
+   * move of its own. */
+  clear(module: FillModule, board: FillBoard, at: number): Edit | FillMove;
+  /** Whether a mistake of this kind says which of a cell's slots are wrong,
+   * on a board of features. */
+  readonly slotted?: true;
+}
+
+/** How a ladder's run reads what a mode keeps. */
+export interface LadderState {
+  /** Writes what the player's marks bound, before the values are seeded. */
+  bound?(marks: CellMarks): void;
+  /** Narrows the candidates once the values are seeded. */
+  narrow?(cands: CellMarks["cands"]): void;
+}
+
+export interface BoardState<S extends object = object> {
+  /** The mode's name (`modes.ts`). */
+  readonly name: string;
+  claims(module: FillModule): boolean;
+
+  /** A fresh board's own field, where the mode keeps one. */
+  fresh?(module: FillModule, sp: GridSpace, board: FillBoard): S;
+  /** The field as dealt, where the player's marks are in it. */
+  asDealt?(state: S): S;
+  /** Whether an element its domain leaves `only` value is held from the
+   * start; every such is, without this. */
+  holds?(
+    module: FillModule,
+    sp: GridSpace,
+    dealt: Clues,
+    c: number,
+    only: number,
+  ): boolean;
+  /** The clue kind a cell is dealt holding, beside `play.dealt`. */
+  given?(module: FillModule): ClueKind | null;
+
+  /** The mode's own fields of an edit, each a list of pairs. */
+  readonly fields?: readonly string[];
+  /** The mode's field after `edit`, whose values `board` already holds. */
+  apply?(module: FillModule, state: S, edit: Edit, board: FillBoard): S;
+  /** The elements a value set at `c` is written to, where not `c` alone. */
+  writes?(module: FillModule, board: FillBoard, c: number): readonly number[];
+  /** What the board makes of itself after a move from `before`, or as it
+   * loads, `before` then `after`. */
+  settle?(module: LadderedFillModule, before: FillBoard, after: FillBoard): FillBoard;
+
+  /** The values the answer check reads, where not the board's. */
+  judged?(module: FillModule, board: FillBoard): Int16Array;
+  /** The values the rules and the live errors read. */
+  ruled?(module: FillModule, board: FillBoard): Int16Array;
+  /** What each element may still hold, where the rules read it. */
+  cands?(module: FillModule, board: FillBoard): ArrayLike<number>;
+  /** The whole edit that fills the board with `answer`. */
+  fill?(module: FillModule, board: FillBoard, answer: Int16Array): Edit;
+  /** What filling a board with its answer takes off the mode's marks. */
+  unfill?(board: FillBoard): Edit;
+  /** The mode's kinds of mark; one of a kind every board has replaces it. */
+  readonly marks?: readonly MarkRecord[];
+
+  /** Readies a ladder's run, writing into `values` what is certain. */
+  ladder?(module: FillModule, board: FillBoard, values: Int16Array): LadderState;
+  /** The values a finished run decides, or `null` while it has not. */
+  decided?(
+    module: FillModule,
+    board: FillBoard,
+    cands: CellMarks["cands"],
+  ): Int16Array | null;
+
+  /** The squares each clue bears on that no clue kind at a cell says, which
+   * the search fills nearest first. */
+  clueCells?(sp: GridSpace): readonly (readonly number[])[];
+  /** Whether the board's space has no units, so a deal reads none. */
+  readonly noUnits?: true;
+  /** Whether the desc's clues are read without a grid of squares. */
+  readonly noSquares?: true;
+  /** Whether the rules cannot be asked of an open position. */
+  readonly openThrows?: true;
+}

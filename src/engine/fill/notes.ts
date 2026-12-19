@@ -27,10 +27,9 @@ import {
 import { applyDone, type DoneMove, isDoneShaped } from "./clues-done.ts";
 import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
-import { settleFollow } from "./follow/follow.ts";
 import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";
-import { settleLines } from "./sequence/sequence.ts";
 import { ladderOf } from "./solving.ts";
+import { stateOf } from "./states.ts";
 
 /** A value typed into several cells of a selection at once (`select.ts`),
  * each of them open: `autoElim` as a typed cell's. */
@@ -120,8 +119,8 @@ export function applyMove(
   move: FillMove,
 ): FillBoard {
   const after = applyAnyMove(module, board, move);
-  if (module.play?.follow !== undefined) return settleFollow(module, board, after);
-  if (module.play?.sequence !== undefined) return settleLines(module, after);
+  const state = stateOf(module);
+  if (state?.settle !== undefined) return state.settle(module, board, after);
   return module.play?.fullNotes === true
     ? settleFullNotes(module, board, after)
     : after;

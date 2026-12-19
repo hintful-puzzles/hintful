@@ -9,10 +9,8 @@
 import type { Grid } from "../board/grid/index.ts";
 import type { RandomState } from "../random/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { outlineOn, outlineStore } from "../solve/describe-runtime/outline.ts";
 import type { wordList } from "../solve/describe-runtime/worded.ts";
 import {
-  blocks,
   type CalloutMarks,
   type ClueList,
   describedSpace,
@@ -32,16 +30,14 @@ import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
 import { readBeside } from "./edge-alone.ts";
 import type { FillDeal, Given } from "./game-id.ts";
-import { partsStore } from "./parts/parts.ts";
+import { modeSpace } from "./mode-spaces.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import type { Probed } from "./probe.ts";
-import { spanReading } from "./spans/spans.ts";
-import {
-  geometryOfBoard,
-  recordedValues,
-  startTurned,
-  type Turned,
-} from "./turning/turning.ts";
+import { listOf, spaceOf } from "./space.ts";
+import { boardSlot } from "./state.ts";
+import { stateOf } from "./states.ts";
+
+export { boardSizeOf, listOf, paramSpaceOf, type SpaceOf, spaceOf } from "./space.ts";
 
 /** What an answer not dealt yet is dealt from. */
 export interface Undealt {
@@ -74,11 +70,6 @@ export interface FieldClue {
 /** Whether a kind's clues are a clue at the board's records, not a list. */
 export const isFieldClue = (x: ClueList | FieldClue): x is FieldClue =>
   !(x.at instanceof Int32Array);
-
-/** The clues of kind `kind`, which the caller knows is a clue kind and not a
- * partition. */
-export const listOf = (dealt: Clues, kind: ClueKind): ClueList =>
-  dealt[kind] as ClueList;
 
 /** What a fill game's compiled module offers the engine. Its functions are
  * methods, or a method's type: each takes the module's own `Dealt`, which a
@@ -264,25 +255,6 @@ export interface FillModule {
   tourSteps?(sp: GridSpace, cl: Clues): number[][];
 }
 
-/** The stored grid of a board of `module`'s that the params `p` ask for:
- * the params' own size, its outline's store, or a board of parts' row of
- * parts. */
-export function boardSizeOf(
-  module: FillModule,
-  p: {
-    w: number;
-    h: number;
-    sizes?: Readonly<Record<string, number>>;
-    variations?: readonly string[];
-  },
-): { w: number; h: number } {
-  const parts = module.deal?.parts;
-  if (parts !== undefined) return partsStore(parts, p.sizes ?? {});
-  const outline = module.deal?.outline;
-  if (outline === undefined) return { w: p.w, h: p.h };
-  return outlineStore(outlineOn(outline, p.sizes ?? {}, p.variations ?? []), p.w, p.h);
-}
-
 /** The board's values with each wall of a claim not yet settled read as
  * none (`claims.ts`) and each open washed cell as the secondary value, as
  * the rules and the live errors read them; the values themselves where
@@ -303,9 +275,10 @@ export function washedValues(module: FillModule, board: FillBoard): Int16Array {
  * the secondary value, and each open edge inside a closed group as none
  * ({@link heldValues}). */
 export function ruledValues(module: FillModule, board: FillBoard): Int16Array {
-  if (module.play?.spans !== undefined) return spanReading(module, board).values;
-  if (module.play?.turns !== undefined) return recordedValues(module, board);
-  return heldValues(module, board, washedValues(module, board));
+  return (
+    stateOf(module)?.ruled?.(module, board) ??
+    heldValues(module, board, washedValues(module, board))
+  );
 }
 
 /** The lines each square of a board of lines (`play.lines`) can have on the
@@ -479,17 +452,6 @@ export interface FillBoard {
    * keeps them (`play.notes`, `notes.ts`); `null` where it keeps none. The
    * ladder never reads them. */
   readonly pencil: Int32Array | null;
-  /** On a board of spans (`play.spans`), for each edge one more than the
-   * most lines the player lets its span carry, 0 where they set no limit;
-   * `null` on a board that keeps none. */
-  readonly limits: Uint8Array | null;
-  /** On a board on a tiling with corner notes (`play.noted`), for each angle
-   * the counts the player's note leaves open, a mask of 0, 1 and 2, 0 where
-   * there is none (`tiling/notes.ts`); `null` on a board that keeps none. */
-  readonly corners: Uint8Array | null;
-  /** On such a board with pair notes, the relation noted of each pair of
-   * edges, by `pairKey`; `null` on a board that keeps none. */
-  readonly pairs: ReadonlyMap<number, number> | null;
   /** 1 an edge the player tied (`play.tie`, `tie-notes.ts`), by the space's own
    * numbering; `null` on a board that keeps none. The ladder never reads
    * them. */
@@ -510,96 +472,10 @@ export interface FillBoard {
    * `null` on a board that keeps none, and on the view of one drawn in its
    * order. */
   readonly order: Int32Array | null;
-  /** On a board of linked chains (`play.follow`, `follow.ts`), each square's
-   * number, derived from its links and the numbers it showed before; `null`
-   * on any other board. */
-  readonly chain: Int32Array | null;
-  /** On a board numbered along one path (`play.sequence`), the lines the
-   * player drew between squares (`sequence.ts`); `null` on any other. */
-  readonly joins: ReadonlySet<number> | null;
-  /** On a board of turned pieces (`play.turns`, `turning.ts`), each square's
-   * wires and lock; `null` on any other. */
-  readonly turned: Turned | null;
   /** On a board on a tiling (`tessellation.ts`), its grid, which every state
    * of one game shares; absent on a board of squares. */
   readonly tiling?: Grid;
 }
-
-/** What a board's space is built from: its stored size, its clues, among
- * them the sizes its params give beyond the grid's, and its variations. */
-export interface SpaceOf {
-  readonly w: number;
-  readonly h: number;
-  readonly dealt: unknown;
-  readonly variations: readonly string[];
-  readonly tiling?: Grid;
-}
-
-/** Each module's units by the variations on, kept, since a space is found
- * again by its units' identity first. */
-const unitsKept = new WeakMap<object, Map<string, readonly string[]>>();
-
-/** The space a board of `module`'s is read on: the units its variations
- * have, its boxes cut as its sizes say. */
-export function spaceOf(module: FillModule, b: SpaceOf): GridSpace {
-  // A tiling's space is its grid's alone: it has no lines or partitions.
-  if (b.tiling !== undefined) return tilingSpace(b.tiling);
-  // So are turned pieces' squares, wrapping or not.
-  if (module.play?.turns !== undefined) return geometryOfBoard(module, b).sp;
-  const by = module.unitVariations;
-  let units = module.units;
-  if (by !== undefined) {
-    let kept = unitsKept.get(module);
-    if (kept === undefined) {
-      kept = new Map();
-      unitsKept.set(module, kept);
-    }
-    const key = b.variations.join();
-    const known = kept.get(key);
-    if (known === undefined) {
-      units = module.units.filter(
-        (u) => by[u] === undefined || b.variations.includes(by[u]),
-      );
-      kept.set(key, units);
-    } else units = known;
-  }
-  const { boxes } = module;
-  if (boxes === undefined)
-    return describedSpace(units, b.w, b.h, [], module.edgeGeometry);
-  const sizes = b.dealt as Readonly<Record<string, unknown>>;
-  const dealt = sizes[boxes.name] as Partition | undefined;
-  if (dealt !== undefined) return describedSpace(units, b.w, b.h, dealt.cells);
-  // Before the deal divides it, a board has no boxes yet.
-  if (
-    boxes.blocks === undefined ||
-    (boxes.dealtBy !== undefined && b.variations.includes(boxes.dealtBy))
-  )
-    return describedSpace(units, b.w, b.h);
-  const [bw, bh] = boxes.blocks.map((a) => {
-    const v = typeof a === "number" ? a : sizes[a];
-    if (typeof v !== "number") throw new Error(`boxes: no size ${a} on the board`);
-    return v;
-  });
-  if (bw * bh !== b.w || b.w !== b.h)
-    throw new Error(`boxes: blocks ${bw} by ${bh} do not tile a ${b.w}x${b.h} board`);
-  return describedSpace(units, b.w, b.h, blocks(bw, bh));
-}
-
-/** The space a board of the params `p` is read on, before it is dealt. */
-export const paramSpaceOf = (
-  module: FillModule,
-  p: {
-    w: number;
-    h: number;
-    sizes?: Readonly<Record<string, number>>;
-    variations?: readonly string[];
-  },
-): GridSpace =>
-  spaceOf(module, {
-    ...boardSizeOf(module, p),
-    dealt: p.sizes ?? {},
-    variations: p.variations ?? [],
-  });
 
 /** A fresh `w` by `h` board on the clues `dealt` with `variations` on, each
  * element its domain leaves one value, and each cell the `play.dealt` kind
@@ -615,11 +491,11 @@ export function newBoard(
   const sp =
     tiling !== undefined
       ? tilingSpace(tiling)
-      : module.play?.turns !== undefined
-        ? geometryOfBoard(module, { w, h, dealt }).sp
-        : describedSpace(module.units, w, h, [], module.edgeGeometry);
+      : (modeSpace(module, { w, h, dealt }) ??
+        describedSpace(module.units, w, h, [], module.edgeGeometry));
   if (module.readSizes !== undefined)
     dealt = { ...dealt, ...module.readSizes(sp, dealt) };
+  const state = stateOf(module);
   const elements = elementsOf(module, sp);
   const values = new Int16Array(elements.length);
   const oneValue = onlyValues(module, sp, dealt);
@@ -627,23 +503,19 @@ export function newBoard(
   for (const c of elements) {
     const only = oneValue(c);
     if (only === 0) continue;
-    // A square with one square to link to is the player's to link; only one
-    // that links nowhere is held from the start.
-    if (module.play?.follow !== undefined && module.toOf?.(sp, dealt, c, only) !== -1)
-      continue;
+    if (state?.holds?.(module, sp, dealt, c, only) === false) continue;
     values[c] = only;
     fixed[c] = 1;
   }
-  const kind = module.play?.dealt ?? module.play?.sequence?.number;
-  if (kind !== undefined) {
+  const kind = module.play?.dealt ?? state?.given?.(module) ?? null;
+  if (kind !== null) {
     const given = dealt[kind] as ClueList;
     given.at.forEach((c, k) => {
       values[c] = given.v[k];
       fixed[c] = 1;
     });
   }
-  const noted = module.play?.tiling?.noted;
-  return {
+  const board: FillBoard = {
     w,
     h,
     dealt,
@@ -666,9 +538,6 @@ export function newBoard(
               values[c] === 0 ? module.domainOf(sp, dealt, c) : 0,
             )
           : new Int32Array(w * h),
-    limits: module.play?.spans === undefined ? null : new Uint8Array(sp.edges.length),
-    corners: noted?.corners === true ? new Uint8Array(sp.angles.length) : null,
-    pairs: noted?.pairs === true ? new Map() : null,
     tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
     squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(
@@ -678,12 +547,11 @@ export function newBoard(
       ]),
     ),
     dividers: module.play?.dividers === true ? new Int32Array(w).fill(-1) : null,
-    chain: module.play?.follow === undefined ? null : new Int32Array(w * h),
-    joins: module.play?.sequence === undefined ? null : new Set(),
-    turned: module.play?.turns === undefined ? null : startTurned(dealt),
     order:
       module.play?.order === true ? Int32Array.from({ length: w }, (_, i) => i) : null,
   };
+  if (state?.fresh === undefined) return board;
+  return boardSlot(state.name).put(board, state.fresh(module, sp, board));
 }
 
 /** Whether the player writes rows and never places a value: the board's
@@ -703,15 +571,12 @@ export const notesDealtFull = (module: {
 
 /** The board as dealt: its fixed cells alone, and no marks, notes, clues
  * marked done, dividers or order of the player's. */
-export function asDealt(board: FillBoard): FillBoard {
-  return {
+export function asDealt(module: FillModule, board: FillBoard): FillBoard {
+  const dealt: FillBoard = {
     ...board,
     values: Int16Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
-    limits: board.limits === null ? null : new Uint8Array(board.limits.length),
-    corners: board.corners === null ? null : new Uint8Array(board.corners.length),
-    pairs: board.pairs === null ? null : new Map(),
     tie: board.tie === null ? null : new Uint8Array(board.tie.length),
     squares: board.squares === null ? null : new Uint8Array(board.squares.length),
     done: Object.fromEntries(
@@ -722,6 +587,9 @@ export function asDealt(board: FillBoard): FillBoard {
     ),
     dividers: board.dividers === null ? null : board.dividers.slice().fill(-1),
     order: board.order === null ? null : board.order.map((_, i) => i),
-    joins: board.joins === null ? null : new Set(),
   };
+  const state = stateOf(module);
+  if (state?.asDealt === undefined) return dealt;
+  const slot = boardSlot(state.name);
+  return slot.put(dealt, state.asDealt(slot.of(board)));
 }

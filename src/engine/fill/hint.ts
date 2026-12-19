@@ -51,13 +51,11 @@ import {
   pointOfSquare,
   squareAtPoint,
 } from "./edge-target.ts";
-import { chainsOf, settleFollow } from "./follow/follow.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
 import { lineAt } from "./line-room.ts";
 import {
   AIM,
-  ASKED_ARROW,
   ASKED_EDGE,
   ASKED_TIE,
   CENTER,
@@ -242,7 +240,7 @@ export function tierOfBoard(module: LadderedFillModule): (board: FillBoard) => n
     const known = lowest.get(board.dealt);
     if (known !== undefined) return known;
     const top = module.tiers.length - 1;
-    const dealt = asDealt(board);
+    const dealt = asDealt(module, board);
     let tier = 0;
     while (tier < top && solveBoard(module, dealt, tier).verdict !== "solved") tier++;
     lowest.set(board.dealt, tier);
@@ -259,9 +257,25 @@ type FillSpec = FiringHintSpec<
   FiringFillHint
 >;
 
-type Walked = ReturnType<FillSpec["walk"]>;
+export type Walked = ReturnType<FillSpec["walk"]>;
 
-export function fillHint(module: FillHintModule): {
+/** What a mode's board changes in the walk of the ladder (`mode.ts`). */
+export interface ModeHint {
+  /** The walk of its board, from the ladder's marks on it. */
+  walk?(module: FillHintModule, board: FillBoard, from: NonNullable<Walked>): Walked;
+  /** Where a step's link is rung beside its square. */
+  ringSorts?(module: FillHintModule): FillSpec["ringSorts"];
+  /** Whether a change at element `e` after move `m` is the board's own, and
+   * so not the player's to be judged by. */
+  byBoard?(m: FillMove, e: number): boolean;
+  /** What a step rings, where that is not an edge or a square. */
+  readonly ringNoun?: string;
+}
+
+export function fillHint(
+  module: FillHintModule,
+  mode: ModeHint = {},
+): {
   hint: FillHintHooks;
   rulesOut?: RulesOut<FillBoard, FillMove>;
 } {
@@ -281,7 +295,7 @@ export function fillHint(module: FillHintModule): {
       ? {}
       : { searching: true as const }),
     caps: (cap) => capsOf(module, cap),
-    walk: (board, cap) => fillWalk(module, board, cap),
+    walk: (board, cap) => fillWalk(module, mode, board, cap),
     ...doneOf(module),
     tiers: { lowest: tierOf, count: module.tiers.length },
     // What a placement decides on is washed, which the board already shows: a
@@ -296,14 +310,14 @@ export function fillHint(module: FillHintModule): {
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),
     width: (b) => b.w,
     sorts: markedSorts(module),
-    ...ringSortsOf(module),
-    ...answerElements(module),
+    ...(mode.ringSorts === undefined ? {} : { ringSorts: mode.ringSorts(module) }),
+    ...answerElements(module, mode),
     ...boardReads(module),
     size: (b) => b.values.length + (b.squares?.length ?? 0),
     valueAt: (b, c) =>
       c < b.values.length ? b.values[c] : (b.squares?.[c - b.values.length] ?? 0),
     execute: (b, m) => applyMove(module, b, m),
-    ...notThePlayers(module),
+    ...notThePlayers(module, mode),
     // A board opened a square at a time marks first, then opens.
     ...(opens === undefined
       ? {}
@@ -362,7 +376,12 @@ function edgeOf(module: FillHintModule, b: FillBoard, p: Point): number {
 /** The walk of `board` at tier `cap`: from the board as the player has it, or
  * as a probed board has opened it, or along its chains, its numbered lines or
  * its links read at a glance. */
-function fillWalk(module: FillHintModule, board: FillBoard, cap: number): Walked {
+function fillWalk(
+  module: FillHintModule,
+  mode: ModeHint,
+  board: FillBoard,
+  cap: number,
+): Walked {
   const opens = module.probed?.opens;
   // The player's marks are no premise, and each square the walk proves safe
   // is opened for the firings after it to read.
@@ -387,8 +406,7 @@ function fillWalk(module: FillHintModule, board: FillBoard, cap: number): Walked
         return !dug.done();
       },
     };
-  if (module.play?.follow !== undefined)
-    return followWalk(module, board, { marks, entries });
+  if (mode.walk !== undefined) return mode.walk(module, board, { marks, entries });
   const numbered = module.play?.trace?.numbered;
   if (numbered !== undefined) {
     const along = lineContinuity(
@@ -405,43 +423,6 @@ function fillWalk(module: FillHintModule, board: FillBoard, cap: number): Walked
     };
   }
   return glancedWalk(module, board, cap, { marks, entries });
-}
-
-/** The walk of a board whose chains the player follows. */
-function followWalk(
-  module: FillHintModule,
-  board: FillBoard,
-  { marks, entries }: NonNullable<Walked>,
-): Walked {
-  const chains = chainsOf(module, board);
-  /** Both ends of each link a firing makes. */
-  const ends = ({ facts }: { readonly facts: readonly number[] }): number[] => {
-    const out: number[] = [];
-    for (let i = 0; i < facts.length; i += 3) {
-      const at = facts[i + 1];
-      const to = chains.target(at, facts[i + 2]);
-      out.push(at, ...(to < 0 ? [] : [to]));
-    }
-    return out;
-  };
-  return {
-    marks,
-    entries,
-    // The walk carries on along a chain from either end of its latest links. A
-    // firing's formula reads far more, whole chains for their numbers, which
-    // would call almost any link a continuation.
-    reads: ends,
-    writes: ends,
-    // The board links consecutive numbers itself after every move, so the
-    // walk's marks do, and no step asks for such a link.
-    settle: (m) => {
-      const held = { ...board, values: Int16Array.from(m.grid) };
-      const settled = settleFollow(module, board, held).values;
-      for (let c = 0; c < settled.length; c++)
-        if (m.grid[c] === 0 && settled[c] !== 0) m.place(c, settled[c]);
-      return true;
-    },
-  };
 }
 
 /** The walk of a board whose links are read at a glance, where they are, and
@@ -505,30 +486,12 @@ function doneOf(module: FillHintModule): Pick<FillSpec, "done"> {
   };
 }
 
-/** A link is rung at both its ends: the arrow it leaves by and the square it
- * reaches. */
-function ringSortsOf(module: FillHintModule): Pick<FillSpec, "ringSorts"> {
-  if (module.play?.follow === undefined) return {};
-  return {
-    ringSorts: {
-      kinds: { arrow: ASKED_ARROW, square: CELL as MarkKind<Point> },
-      of: (targets, b) => {
-        const chains = chainsOf(module, b);
-        return {
-          arrow: targets.map((t) => ({ x: t.x, y: t.y })),
-          square: targets.map((t) => {
-            const to = chains.target(t.y * b.w + t.x, t.value);
-            return { x: to % b.w, y: Math.floor(to / b.w) };
-          }),
-        };
-      },
-    },
-  };
-}
-
 /** On the edges a step names an edge by its half-grid point, where the
  * gesture clicks, and rings it there. */
-function answerElements(module: FillHintModule): Pick<FillSpec, "elements"> {
+function answerElements(
+  module: FillHintModule,
+  mode: ModeHint,
+): Pick<FillSpec, "elements"> {
   if (module.answerSort !== "edge") return {};
   return {
     elements: {
@@ -544,11 +507,11 @@ function answerElements(module: FillHintModule): Pick<FillSpec, "elements"> {
         return c < 0 ? edgeOf(module, b, p) : b.values.length + c;
       },
       ringKind: ASKED_EDGE,
-      // A step rings edges, or the squares marked beside them; on a board of
-      // hubs, the spokes.
+      // A step rings edges, or the squares marked beside them, or what the
+      // mode names them.
       ringNoun: (b, rung) =>
-        module.play?.hubs !== undefined
-          ? "spoke"
+        mode.ringNoun !== undefined
+          ? mode.ringNoun
           : b.squares !== null && rung.every((p) => squareAtPoint(b.w, p) >= 0)
             ? "square"
             : "edge",
@@ -635,7 +598,10 @@ function unseenOf(module: FillHintModule): Pick<FillSpec, "unseen"> {
 
 /** What changes with a move that the player did not set, and so is not theirs
  * to be judged by. */
-function notThePlayers(module: FillHintModule): Pick<FillSpec, "cleared" | "byBoard"> {
+function notThePlayers(
+  module: FillHintModule,
+  { byBoard }: ModeHint,
+): Pick<FillSpec, "cleared" | "byBoard"> {
   return {
     // Placing a value held alone empties what was ruled out beside it, which
     // is no edit of the player's to follow a step by.
@@ -646,25 +612,7 @@ function notThePlayers(module: FillHintModule): Pick<FillSpec, "cleared" | "byBo
             b.values[e] === 0 &&
             besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
         }),
-    // What the player's aids set beside a press is not theirs to be judged by
-    // (`tiling/aid.ts`).
-    ...(module.deal?.tiling === undefined
-      ? {}
-      : {
-          byBoard: (m: FillMove, e: number) =>
-            "aided" in m && (m.aided ?? []).some((v, i) => i % 2 === 0 && v === e),
-        }),
-    // A link the player makes is the values its move gives; the board makes
-    // the rest of what changes.
-    ...(module.play?.follow === undefined
-      ? {}
-      : {
-          byBoard: (m: FillMove, e: number) =>
-            !("set" in m) ||
-            !(m.set ?? []).some(
-              (v, i, set) => i % 2 === 0 && v === e && set[i + 1] !== 0,
-            ),
-        }),
+    ...(byBoard === undefined ? {} : { byBoard }),
   };
 }
 

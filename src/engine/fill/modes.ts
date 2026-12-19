@@ -15,8 +15,8 @@ import { turning } from "./turning/mode.ts";
 
 /**
  * In the order a board is offered to them: the first that claims it takes it.
- * The modes down to `trace` each read a key of their own, and no board has
- * two, so their order among themselves decides nothing (`modes.test.ts`).
+ * The modes down to `trace` each read a key of their own (`mode-keys.ts`),
+ * and the compiler refuses a board with two, so their order among themselves decides nothing (`modes.test.ts`).
  */
 export const FILL_MODES: readonly FillMode[] = [
   turning,

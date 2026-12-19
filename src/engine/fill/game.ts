@@ -55,7 +55,7 @@ import type { FillDrawState, FillLabels, FillLook } from "./render.ts";
 import { rowHint } from "./row-hint.ts";
 import { rowPlay } from "./row-input.ts";
 import { rowsOf } from "./row-probe.ts";
-import { textOf } from "./text-copy.ts";
+import { gridText } from "./text-copy.ts";
 import { fillChanged } from "./ui-changed.ts";
 
 /** What a game born from its description's compiled module holds. */
@@ -120,7 +120,8 @@ function builtBoard(id: string, module: BornModule, reading: AnswerReading) {
     ...(module.glyphClues === undefined ? {} : { glyphClues: module.glyphClues }),
     ...(module.labels === undefined ? {} : { labels: module.labels }),
   };
-  const walk = fillHint(module);
+  const mode = modeOf(module);
+  const walk = fillHint(module, mode.ladderHint);
   // A board probed by rows draws the row being written above its grid.
   const rows = rowsOf(module);
   // A board probed at its slots goes on by probing where the ladder stops, and
@@ -134,7 +135,7 @@ function builtBoard(id: string, module: BornModule, reading: AnswerReading) {
         ? digHint(module, module.deal, walk.hint)
         : probedHint(module, walk.hint);
   let rowDrawn: RowRender | null = null;
-  const board = modeOf(module).build({
+  const board = mode.build({
     id,
     module,
     look,
@@ -282,7 +283,9 @@ function answerHooks(
       ...(writesRows(module) ? {} : { search: loaded.search ?? revealer }),
       ...(board.noTextCopy === true
         ? {}
-        : { textFormat: textOf(module, module.play, reading) }),
+        : {
+            textFormat: board.textCopy ?? gridText(module, module.play, reading),
+          }),
     },
   };
 }

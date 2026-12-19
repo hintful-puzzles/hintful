@@ -32,7 +32,7 @@ import {
   spaceOf,
 } from "../board.ts";
 import { capsOf, isAnswerOf, marksOf } from "../solving.ts";
-import { pairEnds } from "./notes.ts";
+import { pairEnds, tilingNoteSlot } from "./notes.ts";
 import { rolesOf, type TilingReasoning, type TilingRole } from "./reasons.ts";
 
 /** The count a corner note's fact strikes: 0 where the corner needs a line, 2
@@ -364,7 +364,7 @@ export function tilingWalk(
 function notedRelations(board: FillBoard): Relations {
   const n = board.values.length;
   const relations = new Relations();
-  board.pairs?.forEach((relation, key) => {
+  tilingNoteSlot.of(board).pairs?.forEach((relation, key) => {
     relations.add({ edges: pairEnds(n, key), opposite: relation === 2 });
   });
   return relations;

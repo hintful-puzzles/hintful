@@ -43,7 +43,7 @@ import type { FillMove } from "./notes.ts";
 import { marksOf, solveBoard } from "./solving.ts";
 import { revealSpan } from "./spans/answer.ts";
 import type { SpansHighlights } from "./spans/hint.ts";
-import { spanReading, spansOf } from "./spans/spans.ts";
+import { limitSlot, spanReading, spansOf } from "./spans/spans.ts";
 
 /** A 3x3 board with islands at `cells` numbered `numbers`. */
 const boardOf = (cells: readonly number[], numbers: readonly number[]) =>
@@ -167,7 +167,7 @@ describe("a fill board of spans", () => {
     if (!got.ok) throw new Error(got.error);
     const after = applyEdit(spanning, board, got.move as Edit);
     expect(status(spanning, reading, after)).toBe("solved");
-    expect([...(after.limits ?? [])].every((v) => v === 0)).toBe(true);
+    expect([...limitSlot.of(after)].every((v) => v === 0)).toBe(true);
   });
 
   it("reveals a whole line", () => {

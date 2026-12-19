@@ -51,6 +51,7 @@ import {
   EXACTLY_ONE,
   OPPOSED,
   pairKey,
+  tilingNoteSlot,
 } from "./tiling/notes.ts";
 import { tilingUi } from "./tiling/ui.ts";
 
@@ -558,7 +559,7 @@ describe("a board on a tiling, hinted", () => {
     expect(keeps(mask)).toBe("completed");
     const other = [AT_LEAST_ONE, AT_MOST_ONE, EXACTLY_ONE].find((m) => m !== mask);
     expect(keeps(other as number)).toBe("onTrack");
-    const next = (angle + 1) % (state.corners?.length ?? 1);
+    const next = (angle + 1) % (tilingNoteSlot.of(state).corners?.length ?? 1);
     expect(game.hint?.keepTrack({ corner: [next, mask] }, step, state)).toBe("off");
   });
 
@@ -674,10 +675,10 @@ describe("the notes of a board on a tiling", () => {
     let b = h.board;
     for (const want of [AT_LEAST_ONE, AT_MOST_ONE, EXACTLY_ONE, 0]) {
       b = tap(h, b, LEFT_BUTTON, LEFT_RELEASE, at);
-      expect(b.corners?.[h.angle]).toBe(want);
+      expect(tilingNoteSlot.of(b).corners?.[h.angle]).toBe(want);
     }
     b = tap(h, b, RIGHT_BUTTON, RIGHT_RELEASE, at);
-    expect(b.corners?.[h.angle]).toBe(EXACTLY_ONE);
+    expect(tilingNoteSlot.of(b).corners?.[h.angle]).toBe(EXACTLY_ONE);
     // No line was drawn by any of it.
     expect([...b.values].every((v) => v === 0)).toBe(true);
   });
@@ -694,11 +695,11 @@ describe("the notes of a board on a tiling", () => {
       return h.press(started, up, h.middle(c));
     };
     const alike = dragged(h.board, LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE);
-    expect(alike.pairs?.get(key)).toBe(ALIKE);
+    expect(tilingNoteSlot.of(alike).pairs?.get(key)).toBe(ALIKE);
     const opposed = dragged(alike, LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE);
-    expect(opposed.pairs?.get(key)).toBe(OPPOSED);
+    expect(tilingNoteSlot.of(opposed).pairs?.get(key)).toBe(OPPOSED);
     const off = dragged(opposed, RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE);
-    expect(off.pairs?.get(key)).toBe(ALIKE);
+    expect(tilingNoteSlot.of(off).pairs?.get(key)).toBe(ALIKE);
   });
 
   it("notes from the keyboard: the corner by Enter, a pinned pair by Space", () => {
@@ -706,17 +707,19 @@ describe("the notes of a board on a tiling", () => {
     let b = h.press(h.board, CURSOR_RIGHT);
     const first = tilingUi.of(h.ui).dotCursor.edge;
     b = h.press(b, CURSOR_SELECT);
-    const corner = [...(b.corners ?? [])].findIndex((m) => m !== 0);
+    const corner = [...(tilingNoteSlot.of(b).corners ?? [])].findIndex((m) => m !== 0);
     expect(corner).toBeGreaterThanOrEqual(0);
     expect(h.sp.angleEdges[corner]).toContain(first);
     b = h.press(b, 8 /* Backspace */);
-    expect(b.corners?.[corner]).toBe(0);
+    expect(tilingNoteSlot.of(b).corners?.[corner]).toBe(0);
     b = h.press(b, CURSOR_SELECT2);
     expect(h.ui.pin).toBe(first);
     h.press(b, CURSOR_DOWN);
     const second = tilingUi.of(h.ui).dotCursor.edge;
     b = h.press(b, CURSOR_SELECT2);
-    expect(b.pairs?.get(pairKey(b.values.length, first, second))).toBe(ALIKE);
+    expect(
+      tilingNoteSlot.of(b).pairs?.get(pairKey(b.values.length, first, second)),
+    ).toBe(ALIKE);
     expect(h.ui.pin).toBeNull();
   });
 
@@ -755,14 +758,16 @@ describe("the notes of a board on a tiling", () => {
     let cleared = noted;
     for (const m of clearMistakes(tessellating, noted, mistakes))
       cleared = game.executeMove(cleared, m);
-    expect(cleared.corners?.[wrong]).toBe(0);
-    expect(cleared.corners?.[right]).toBe(EXACTLY_ONE);
-    expect(cleared.pairs?.size).toBe(1);
+    expect(tilingNoteSlot.of(cleared).corners?.[wrong]).toBe(0);
+    expect(tilingNoteSlot.of(cleared).corners?.[right]).toBe(EXACTLY_ONE);
+    expect(tilingNoteSlot.of(cleared).pairs?.size).toBe(1);
     const solved = solve(tessellating, board, noted, undefined);
     if (!solved.ok) throw new Error(solved.error);
     const done = game.executeMove(noted, solved.move);
-    expect([...(done.corners ?? [])].every((m) => m === 0)).toBe(true);
-    expect(done.pairs?.size).toBe(0);
+    expect([...(tilingNoteSlot.of(done).corners ?? [])].every((m) => m === 0)).toBe(
+      true,
+    );
+    expect(tilingNoteSlot.of(done).pairs?.size).toBe(0);
   });
 
   it("refuses a note no press makes", () => {

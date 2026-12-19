@@ -36,6 +36,7 @@ import {
   crossedByDrawn,
   drawnOn,
   limitOn,
+  limitSlot,
   lockedAt,
   type Span,
   type Spans,
@@ -380,7 +381,7 @@ function gesture<D extends Tiled>(
   let cur = b;
   const drags = (list: readonly number[], right: boolean): void => {
     const read = (of: FillBoard, e: number): number =>
-      (right ? of.limits?.[e] : of.values[e]) ?? 0;
+      (right ? limitSlot.of(of)[e] : of.values[e]) ?? 0;
     for (let i = 0; i < list.length; i += 2) {
       const [e, want] = [list[i], list[i + 1]];
       const span = spans.list[spans.of[e]];

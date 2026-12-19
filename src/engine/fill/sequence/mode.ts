@@ -4,6 +4,7 @@ import { numberKeys } from "../../input/key-labels.ts";
 import { status } from "../answer.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode } from "../mode.ts";
+import { hasModeKey } from "../mode-keys.ts";
 import { applyMove } from "../notes.ts";
 import type { FillDrawState } from "../render.ts";
 import { type SequencePlay, sequenceHint } from "./hint.ts";
@@ -12,7 +13,7 @@ import { sequencePrefs } from "./prefs.ts";
 
 export const sequence: FillMode = {
   name: "sequence",
-  claims: (module) => module.play.sequence !== undefined,
+  claims: (module) => hasModeKey("sequence", module),
   build(cx: ModeContext): ModeBoard {
     const { id, module, reading } = cx;
     const board = sequenceBoard<FillDrawState>(

@@ -71,7 +71,7 @@ import {
   tilingPoint,
 } from "./geometry.ts";
 import { lineRun } from "./input.ts";
-import { cursorCorner } from "./notes.ts";
+import { cursorCorner, tilingNoteSlot } from "./notes.ts";
 import {
   cornerBox,
   type Drawn,
@@ -402,7 +402,7 @@ function layPairs(
   readonly ringed: number;
   readonly clearOfPair: Rect[];
 } {
-  const shownPairs = new Map(b.pairs ?? []);
+  const shownPairs = new Map(tilingNoteSlot.of(b).pairs ?? []);
   if (ringedPair !== null && placedSign !== null)
     shownPairs.set(ringedPair, placedSign);
   const keys = [...shownPairs.keys()].sort((x, y) => x - y);
@@ -414,7 +414,7 @@ function layPairs(
       k === ringed ? [] : [textBox(p.at, signOptions(on.ts), p.sign)],
     ),
   ];
-  const bands = [...(b.corners ?? [])].flatMap((mask, angle) =>
+  const bands = [...(tilingNoteSlot.of(b).corners ?? [])].flatMap((mask, angle) =>
     mask === 0 ? [] : [cornerBox(on, angle)],
   );
   let laid = placePairs(on, shownPairs, texts, bands);
@@ -453,7 +453,7 @@ function drawFrameNotes(
   const citedPairs = new Set(marks.of("outline", PAIR).map((p) => p.x));
   const noteColor = (wrongNote: boolean, cited: boolean): number =>
     wrongNote ? COL_ERROR : cited ? COL_HINT_OUTLINE : COL_PENCIL;
-  b.corners?.forEach((mask, angle) => {
+  tilingNoteSlot.of(b).corners?.forEach((mask, angle) => {
     if (mask !== 0)
       drawCorner(
         dr,

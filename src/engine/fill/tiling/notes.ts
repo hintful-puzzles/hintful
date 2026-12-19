@@ -43,8 +43,20 @@ import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { FillBoard } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
+import { boardSlot } from "../state.ts";
 import { tilingGridPoint } from "./geometry.ts";
 import { tilingUi } from "./ui.ts";
+
+export interface TilingNotes {
+  /** For each angle the counts the player's note leaves open, a mask of 0, 1
+   * and 2, 0 where there is none; `null` on a board that keeps none. */
+  readonly corners: Uint8Array | null;
+  /** The relation noted of each pair of edges, by `pairKey`; `null` on a
+   * board that keeps none. */
+  readonly pairs: ReadonlyMap<number, number> | null;
+}
+
+export const tilingNoteSlot = boardSlot<TilingNotes>("tiling");
 
 /** The counts a corner note leaves open, a mask of 0, 1 and 2: at least one
  * line, at most one, exactly one. 0 is no note. */
@@ -212,17 +224,19 @@ export interface NotesInput<D> {
 
 /** The note `button` leaves of corner `a`, `null` where it changes nothing. */
 function corner(b: FillBoard, a: number, button: number): Edit | null {
-  const was = b.corners?.[a] ?? 0;
-  const next = b.corners === null ? null : nextCorner(was, button);
+  const { corners } = tilingNoteSlot.of(b);
+  const was = corners?.[a] ?? 0;
+  const next = corners === null ? null : nextCorner(was, button);
   return next === null || next === was ? null : { corner: [a, next] };
 }
 
 /** The note `button` leaves of the pair of edges `from` and `to`, `null` where
  * it changes nothing. */
 function pair(b: FillBoard, from: number, to: number, button: number): Edit | null {
-  if (b.pairs === null || from === to) return null;
+  const { pairs } = tilingNoteSlot.of(b);
+  if (pairs === null || from === to) return null;
   const key = pairKey(b.values.length, from, to);
-  const was = b.pairs.get(key) ?? UNPAIRED;
+  const was = pairs.get(key) ?? UNPAIRED;
   const next = nextPair(was, button);
   return next === null || next === was ? null : { pair: [key, next] };
 }

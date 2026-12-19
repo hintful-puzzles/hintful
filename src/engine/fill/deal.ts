@@ -43,6 +43,7 @@ import { dealThinned } from "./deal/thinned.ts";
 import { encodeDesc, holdsAnswer } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
+import { stateOf } from "./states.ts";
 import { tilingType } from "./tessellation.ts";
 
 /**
@@ -90,7 +91,7 @@ export function fillDraws(
     // The board's units, where it deals the partition among them.
     // Nor has a tiling's or a turned board's any units to deal.
     const on =
-      cx.tiling === undefined && module.play?.turns === undefined
+      cx.tiling === undefined && stateOf(module)?.noUnits !== true
         ? spaceOf(module, {
             w: sp.w,
             h: sp.h,

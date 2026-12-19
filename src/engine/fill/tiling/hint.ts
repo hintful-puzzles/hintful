@@ -36,6 +36,7 @@ import { ASKED_EDGE } from "../marks.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import { marksOf } from "../solving.ts";
 import { tiledPoint } from "../tessellation.ts";
+import { tilingNoteSlot } from "./notes.ts";
 import {
   KINDS,
   Planner,
@@ -428,12 +429,12 @@ function refreshStep<H, R extends string>(
   if ("type" in want) return step;
   if (want.corner !== undefined) {
     const [angle, mask] = want.corner;
-    const has = board.corners?.[angle] ?? 0;
+    const has = tilingNoteSlot.of(board).corners?.[angle] ?? 0;
     return has !== 0 && (has & ~mask) === 0 ? null : step;
   }
   if (want.pair !== undefined) {
     const [key, relation] = want.pair;
-    return board.pairs?.get(key) === relation ? null : step;
+    return tilingNoteSlot.of(board).pairs?.get(key) === relation ? null : step;
   }
   return refreshLines(step, want, board);
 }

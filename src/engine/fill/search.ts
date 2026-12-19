@@ -31,6 +31,7 @@ import {
 } from "./board.ts";
 import type { FillDeal } from "./game-id.ts";
 import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
+import { stateOf } from "./states.ts";
 
 /** A fill module as the search reads it: its ladder, where clues are
  * numbers on their cells the cells each reads, and its deal's partitions. */
@@ -80,9 +81,7 @@ function groupsOf(
     if (cellsOf === undefined) continue;
     for (const c of (board.dealt[kind] as ClueList).at) out.push(cellsOf(sp, c));
   }
-  // A turned piece's sides, so the search fills the squares nearest settled.
-  if (module.play?.turns !== undefined)
-    for (const c of sp.cells) out.push(sp.cellEdges[c]);
+  out.push(...(stateOf(module)?.clueCells?.(sp) ?? []));
   // A partition a variation deals is absent from a board it is off on.
   for (const kind of module.deal?.partitions ?? [])
     out.push(...((board.dealt[kind] as Partition | undefined)?.cells ?? []));
@@ -186,7 +185,7 @@ export function searchedPositions(
   limit: number,
 ): Int16Array[] | null {
   const cap = from.cap ?? module.tiers.length - 2;
-  const dealt = asDealt(board);
+  const dealt = asDealt(module, board);
   const sp = spaceOf(module, board);
   const groups = groupsOf(module, board, sp);
   const root = marksOf(
@@ -205,7 +204,7 @@ export function searchedPositions(
     next.striking = striking;
     return next;
   };
-  const chains = module.play?.follow !== undefined;
+  const openThrows = stateOf(module)?.openThrows === true;
   const aims = aimBranch(module, board, sp, fork, {
     ...(from.last === undefined ? {} : { last: from.last }),
     ...(from.random === undefined ? {} : { random: from.random }),
@@ -225,12 +224,9 @@ export function searchedPositions(
         const decided = decidedValues(module, board, m.grid);
         // A rule the open position already breaks is broken on every
         // completion of it (`violations`), where the ladder may have no
-        // technique that sees it: a group past its size. A board of linked
-        // chains is not asked: each read of a chain still open throws, and
-        // the check took 7 of 10 parts of Signpost's 6x8 Unreasonable deal
-        // to close 151 of 8,341 stuck positions (2026-12-13).
+        // technique that sees it: a group past its size.
         if (decided === null)
-          return !chains &&
+          return !openThrows &&
             module.violations(
               heldValues(module, board, m.grid),
               sp,

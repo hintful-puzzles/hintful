@@ -1,29 +1,22 @@
 /**
- * A fill board's text copy, by the kind of board it is: a board of a shape of
- * its own prints itself, and any other is the grid's (`text-format.ts`).
+ * The text copy of a board drawn on the grid: its squares (`text-format.ts`),
+ * and on a board of rows the rows written above them. A mode with a shape of
+ * its own prints itself (`mode.ts`).
  */
 
 import type { AnswerReading } from "./answer.ts";
 import type { FillBoard } from "./board.ts";
-import { followText } from "./follow/draw.ts";
 import type { BornModule } from "./game.ts";
-import { hubsText } from "./hubs/draw.ts";
 import type { FillPlay } from "./play.ts";
 import { rowsOf, writtenRows } from "./row-probe.ts";
-import { spansText } from "./spans/draw.ts";
 import { textFormat } from "./text-format.ts";
-import { tilingText } from "./tiling/draw.ts";
 
-/** The board's text copy, by the kind of board it is. */
-export function textOf(
+/** The text copy of a board on the grid. */
+export function gridText(
   module: BornModule,
   play: FillPlay,
   reading: AnswerReading,
 ): (b: FillBoard) => string | null {
-  if (play.hubs !== undefined) return (b) => hubsText(module, b);
-  if (play.follow !== undefined) return (b) => followText(module, b);
-  if (play.spans !== undefined) return (b) => spansText(module, b);
-  if (module.deal.tiling !== undefined) return (b) => tilingText(module, play, b);
   const rows = rowsOf(module);
   const { pegs } = play;
   if (rows === null) return (b) => textFormat(reading, b);

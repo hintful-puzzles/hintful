@@ -11,7 +11,7 @@ import type { FillBoard } from "./board.ts";
 import type { BornModule, FillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { kindsAt } from "./game-id.ts";
-import type { FillHint, FillHintHooks } from "./hint.ts";
+import type { FillHint, FillHintHooks, ModeHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
 import type { NumberInput } from "./numbers/numbers.ts";
 import type { FillUi } from "./play.ts";
@@ -75,6 +75,8 @@ export interface ModeBoard {
   readonly hint?: Omit<NonNullable<FillGame["hint"]>, "marks" | "play">;
   revealOne?(b: FillBoard, solved: FillBoard): FillMove | null;
   animLength?(a: FillBoard, b: FillBoard): number;
+  /** The board's text copy, where it is not the grid's (`text-copy.ts`). */
+  textCopy?(b: FillBoard): string | null;
   /** Whether the board has no text copy, its pieces being no characters. */
   readonly noTextCopy?: true;
   /** Whether a rule's callout marks a square by its index, as the mode's hint
@@ -96,6 +98,9 @@ export interface FillMode {
   /** Whether a board of this compiled module is the mode's. Read in the
    * order of `FILL_MODES`, the first that says so taking the board. */
   claims(module: BornModule): boolean;
+  /** What the mode's board changes in the walk of the ladder, which is made
+   * before the mode is built. */
+  readonly ladderHint?: ModeHint;
   build(cx: ModeContext): ModeBoard;
 }
 

@@ -2,13 +2,14 @@
 
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
+import { hasModeKey } from "../mode-keys.ts";
 import { type FillDrawState, type FillRender, fillRender } from "../render.ts";
 import { type TraceInput, traceInput } from "./input.ts";
 import { tracePrefs, traceUi } from "./ui.ts";
 
 export const trace: FillMode = {
   name: "trace",
-  claims: (module) => module.play.trace !== undefined,
+  claims: (module) => hasModeKey("trace", module),
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     // The renderer previews the input's stroke, and the input reads the board

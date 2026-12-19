@@ -281,7 +281,7 @@ describe("a board with gaps", () => {
       const marked = pressed(b, right(0));
       expect(marked.values).toEqual(b.values);
       expect(marked.pencil).toEqual(b.pencil);
-      expect(asDealt(marked).done["greater"]).toEqual(b.done["greater"]);
+      expect(asDealt(ordering, marked).done["greater"]).toEqual(b.done["greater"]);
     });
 
     it("is read back from a save as the move it was", () => {

@@ -13,6 +13,7 @@ import {
 } from "../../solve/describe-runtime.ts";
 import type { ClueKind, FillBoard, FillModule } from "../board.ts";
 import type { FillPlay } from "../play.ts";
+import { boardSlot } from "../state.ts";
 
 /** A line two islands may be joined along. */
 export interface Span {
@@ -100,9 +101,13 @@ export function spanMost(module: FillModule, board: FillBoard): number {
 export const drawnOn = (board: FillBoard, span: Span): number =>
   Math.max(board.values[span.edges[0]], 1) - 1;
 
+/** For each edge one more than the most lines the player lets its span carry,
+ * 0 where they set no limit. */
+export const limitSlot = boardSlot<Uint8Array>("spans");
+
 /** The player's limit on `span`, `most` where they set none. */
 export const limitOn = (board: FillBoard, span: Span, most: number): number => {
-  const v = board.limits?.[span.edges[0]] ?? 0;
+  const v = limitSlot.of(board)[span.edges[0]];
   return v === 0 ? most : v - 1;
 };
 

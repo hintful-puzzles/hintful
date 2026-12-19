@@ -28,8 +28,7 @@ import {
 import { claimedValues } from "./claims.ts";
 import { domainMask, wideMost, wideOf } from "./domain.ts";
 import { aimedKind } from "./game-id.ts";
-import { holdSpans, spanFinish } from "./spans/spans.ts";
-import { pairEnds } from "./tiling/notes.ts";
+import { stateOf } from "./states.ts";
 
 /** The ladder's marks on the board's values and marks, copied, whether they
  * hold of the board's clues, and the ladder's rungs. A value on the board
@@ -43,8 +42,7 @@ export function marksOf(
   // A claim's walls are its squares' clue's, not the region's end, until it
   // is settled: the ladder reads them as the player means them.
   const values = claimedValues(module, board, () => sp).slice();
-  const narrow =
-    module.play?.spans === undefined ? null : holdSpans(module, board, values);
+  const kept = stateOf(module)?.ladder?.(module, board, values);
   const marks =
     module.wideDomain === true
       ? new WideCellMarks(sp, wideMost(module, sp, board.dealt), values, (c, d) =>
@@ -66,14 +64,7 @@ export function marksOf(
   board.squares?.forEach((v, c) => {
     if (v !== 0) marks.edgeCands[c] &= 1 << v;
   });
-  // A corner note leaves its angle's mark the counts it names, and a pair
-  // note relates its edges.
-  board.corners?.forEach((mask, a) => {
-    if (mask !== 0) marks.edgeCands[a] &= mask;
-  });
-  board.pairs?.forEach((relation, key) => {
-    marks.relateAt(...pairEnds(board.values.length, key), relation);
-  });
+  kept?.bound?.(marks);
   // A side the player tied has the one meaning a tie states.
   const tie = module.play?.tie;
   if (tie !== undefined)
@@ -86,7 +77,7 @@ export function marksOf(
     module.wideDomain === true ? undefined : (c) => module.domainOf(sp, board.dealt, c),
   );
   marks.marked.set(board.mark);
-  narrow?.(marks.cands);
+  kept?.narrow?.(marks.cands);
   // A square an arrow's clue sits in the middle of has nothing to aim at, so
   // the player draws none there, and it is the clue's.
   const aimed = aimedKind(module);
@@ -128,10 +119,11 @@ export function solveBoard(
   const firings: FiringTally = new Map();
   if (runLadder(marks, ladderTechniques(marks, entries, caps, {}), { firings }))
     return out("impossible");
+  const state = stateOf(module);
   const decided =
-    module.play?.spans === undefined
+    state?.decided === undefined
       ? decidedValues(module, board, marks.grid)
-      : spanFinish(module, board, marks.cands);
+      : state.decided(module, board, marks.cands);
   if (decided === null || overFired(entries, caps, firings)) return out("unsolved");
   return out(isAnswerOf(module, board, decided) ? "solved" : "impossible", decided);
 }

@@ -49,7 +49,14 @@ import { type FillUi, isLineValue } from "../play.ts";
 import { type Button, clickOf } from "../square-click.ts";
 import { aidedPress } from "./aid.ts";
 import { tilingGridPoint, tilingPoint } from "./geometry.ts";
-import { CORNER_NOTES, cornerArc, notesInput, PAIR_NOTES, pairEnds } from "./notes.ts";
+import {
+  CORNER_NOTES,
+  cornerArc,
+  notesInput,
+  PAIR_NOTES,
+  pairEnds,
+  tilingNoteSlot,
+} from "./notes.ts";
 import { tilingUi } from "./ui.ts";
 
 interface Tiled {
@@ -176,14 +183,22 @@ function noteGesture<D extends Tiled>(
   if (move.corner !== undefined) {
     const [angle, mask] = move.corner;
     const at = cornerPoint(gridOf(b), spaceOf(module, b), ds.tileSize, angle);
-    const { button, times } = turns(CORNER_NOTES, b.corners?.[angle] ?? 0, mask);
+    const { button, times } = turns(
+      CORNER_NOTES,
+      tilingNoteSlot.of(b).corners?.[angle] ?? 0,
+      mask,
+    );
     return Array.from({ length: times }, () => tap(at, button));
   }
   const [key, relation] = move.pair as readonly number[];
   const [from, to] = pairEnds(b.values.length, key).map((e) =>
     geometry.pointAt(b as FillBoard, ds, e, {} as FillUi),
   );
-  const { button, times } = turns(PAIR_NOTES, b.pairs?.get(key) ?? 0, relation);
+  const { button, times } = turns(
+    PAIR_NOTES,
+    tilingNoteSlot.of(b).pairs?.get(key) ?? 0,
+    relation,
+  );
   // Out past a square and back, so that two edges close together still
   // read as a drag and not as a tap.
   const out = { x: from.x + ds.tileSize, y: from.y };

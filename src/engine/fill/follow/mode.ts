@@ -3,19 +3,23 @@
 import { newCursor } from "../../input/pointer.ts";
 import type { ModeBoard, ModeContext } from "../mode.ts";
 import { editOf, type FillMode, withoutDrag } from "../mode.ts";
+import { hasModeKey } from "../mode-keys.ts";
 import type { FillDrawState } from "../render.ts";
-import { followRender } from "./draw.ts";
+import { followRender, followText } from "./draw.ts";
+import { followHint } from "./hint.ts";
 import { followInput, followUi } from "./input.ts";
 
 export const follow: FillMode = {
   name: "follow",
-  claims: (module) => module.play.follow !== undefined,
+  claims: (module) => hasModeKey("follow", module),
+  ladderHint: followHint,
   build(cx: ModeContext): ModeBoard {
     const { id, module } = cx;
     const input = followInput<FillDrawState>(module);
     return {
       render: cx.decorate(followRender(module, input)),
       inputs: { interpretMove: input.interpretMove },
+      textCopy: (b) => followText(module, b),
       start(ui) {
         if (module.answerSort === "edge") ui.cursor = newCursor(1, 1);
         followUi.put(ui, { drag: null });

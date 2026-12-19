@@ -1,0 +1,128 @@
+/** What a board on a tiling (`deal.tiling`) keeps: the player's corner and
+ * pair notes, where it has them (`play.noted`, `notes.ts`). */
+
+import { edited, indexOf } from "../edit-writes.ts";
+import { hasModeKey } from "../mode-keys.ts";
+import { spaceOf } from "../space.ts";
+import type { BoardState, MarkRecord } from "../state.ts";
+import {
+  ALIKE,
+  CORNER_NOTES,
+  OPPOSED,
+  pairEnds,
+  type TilingNotes,
+  tilingNoteSlot,
+  UNPAIRED,
+} from "./notes.ts";
+
+export interface TilingEdit {
+  /** Angle, mask, ...: the counts a corner note leaves open, 0 to clear it
+   * (`play.noted`, `notes.ts`). */
+  readonly corner?: readonly number[];
+  /** Pair, relation, ...: the relation noted of a pair of edges, by
+   * `pairKey`, 0 to clear it. */
+  readonly pair?: readonly number[];
+}
+
+/** The pair notes with the edit's written in, unpaired ones dropped. */
+function editedPairs(
+  was: ReadonlyMap<number, number> | null,
+  related: readonly number[],
+  n: number,
+): ReadonlyMap<number, number> | null {
+  const pairs = was === null ? null : new Map(was);
+  for (let i = 0; i < related.length; i += 2) {
+    if (pairs === null) throw new Error("edit: the board keeps no pair notes");
+    const key = indexOf(related[i], n * n);
+    const [a, b] = pairEnds(n, key);
+    const relation = related[i + 1];
+    if (a >= b || ![UNPAIRED, ALIKE, OPPOSED].includes(relation))
+      throw new Error(`edit: no pair note ${key} ${relation}`);
+    if (relation === UNPAIRED) pairs.delete(key);
+    else pairs.set(key, relation);
+  }
+  return pairs;
+}
+
+/** Each corner note whose angle holds another count of the answer's lines
+ * (`notedOf`). */
+const corner: MarkRecord<"corner"> = {
+  kind: "corner",
+  judge(module, board, answer) {
+    const { corners } = tilingNoteSlot.of(board);
+    if (corners === null) return [];
+    const sp = spaceOf(module, board);
+    const { notedOf } = module;
+    if (notedOf === undefined) throw new Error("play noted: no notedOf");
+    return [...corners.keys()].filter((a) => {
+      const mask = corners[a];
+      return mask !== 0 && ((mask >> notedOf(answer, sp, board.dealt, a)) & 1) === 0;
+    });
+  },
+  clear: (_module, _board, at) => ({ corner: [at, 0] }),
+};
+
+/** Each pair note the answer's two edges break. */
+const pair: MarkRecord<"pair"> = {
+  kind: "pair",
+  judge(_module, board, answer) {
+    const out: number[] = [];
+    tilingNoteSlot.of(board).pairs?.forEach((relation, key) => {
+      const [a, b] = pairEnds(board.values.length, key);
+      if ((answer[a] === answer[b] ? ALIKE : OPPOSED) !== relation) out.push(key);
+    });
+    return out;
+  },
+  clear: (_module, _board, at) => ({ pair: [at, UNPAIRED] }),
+};
+
+export const tilingState = {
+  name: "tiling",
+  claims: (module) => hasModeKey("tiling", module),
+  fresh(module, sp) {
+    const noted = module.play?.tiling?.noted;
+    return {
+      corners: noted?.corners === true ? new Uint8Array(sp.angles.length) : null,
+      pairs: noted?.pairs === true ? new Map<number, number>() : null,
+    };
+  },
+  asDealt: ({ corners, pairs }) => ({
+    corners: corners === null ? null : new Uint8Array(corners.length),
+    pairs: pairs === null ? null : new Map<number, number>(),
+  }),
+  fields: ["corner", "pair"],
+  apply: (_module, was, edit: TilingEdit, board) => ({
+    corners: edited(was.corners, edit.corner ?? [], "keeps no corner notes", (v) => {
+      if (!CORNER_NOTES.includes(v)) throw new Error(`edit: no corner note ${v}`);
+    }),
+    pairs: editedPairs(was.pairs, edit.pair ?? [], board.values.length),
+  }),
+  // The finished loop says what a note would.
+  unfill(board) {
+    const notes = tilingNoteSlot.of(board);
+    const corners = [...(notes.corners ?? [])].flatMap((m, a) =>
+      m === 0 ? [] : [a, 0],
+    );
+    const pairs = [...(notes.pairs?.keys() ?? [])].flatMap((k) => [k, UNPAIRED]);
+    return {
+      ...(corners.length > 0 ? { corner: corners } : {}),
+      ...(pairs.length > 0 ? { pair: pairs } : {}),
+    };
+  },
+  marks: [corner, pair],
+  // A corner note leaves its angle's mark the counts it names, and a pair
+  // note relates its edges.
+  ladder(_module, board) {
+    const { corners, pairs } = tilingNoteSlot.of(board);
+    return {
+      bound(marks) {
+        corners?.forEach((mask, a) => {
+          if (mask !== 0) marks.edgeCands[a] &= mask;
+        });
+        pairs?.forEach((relation, key) => {
+          marks.relateAt(...pairEnds(board.values.length, key), relation);
+        });
+      },
+    };
+  },
+} satisfies BoardState<TilingNotes>;

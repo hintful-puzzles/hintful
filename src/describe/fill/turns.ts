@@ -25,11 +25,6 @@ export function checkTurns(json: DescriptionJson, d: Description, p: PlayJson): 
   const { loops } = turns;
   if (loops !== undefined && json.rules?.[loops.rule] === undefined)
     throw new CompileError(`play turns: ${loops.rule} is no rule`);
-  const beside = (["lines", "trace", "squares", "spans", "hubs"] as const).filter(
-    (k) => p[k] !== undefined,
-  );
-  if (beside.length > 0)
-    throw new CompileError(`play turns: the board is turned, beside ${beside}`);
   const named = Object.values(turns.reasons).flat();
   const ladder = d.techniques.map((t) => t.id);
   const unknown = named.filter((id) => !ladder.includes(id));

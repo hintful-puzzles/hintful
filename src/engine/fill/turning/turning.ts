@@ -31,6 +31,7 @@ import {
 import { type SquareTiling, squareTiling } from "../../solve/square-tiling.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
+import { boardSlot } from "../state.ts";
 
 /** A side a wire crosses, and one none does, as the answer's values. */
 export const WIRE = 1;
@@ -105,6 +106,14 @@ export const geometryOfBoard = (
   b: { readonly w: number; readonly h: number; readonly dealt: unknown },
 ): TurnedGeometry => turnedGeometry(b.w, b.h, wrapsOf(module, b.dealt));
 
+/** A board of turned pieces' own space, its squares as a tiling whether or not
+ * they wrap; `null` on another board. */
+export const turnedSpace = (
+  module: FillModule,
+  b: { readonly w: number; readonly h: number; readonly dealt: unknown },
+): GridSpace | null =>
+  module.play?.turns === undefined ? null : geometryOfBoard(module, b).sp;
+
 /** The piece a set of wires is, as the description numbers it: 1 a dead end,
  * 2 a straight, 3 a corner, 4 a T, 5 a cross, and 0 for no wires. */
 function pieceOf(wires: number): number {
@@ -177,10 +186,12 @@ export function startTurned(dealt: unknown): Turned {
   return { tiles: Uint8Array.from(start.valueAt, (v) => Math.max(v, 0)), spun: null };
 }
 
+/** Each square's wires as turned, and its lock. */
+const turnedSlot = boardSlot<Turned>("turning");
+
 /** The turning of a board, which every board of turned pieces holds. */
 export function turnedOf(b: FillBoard): Turned {
-  if (b.turned === null) throw new Error("turning: the board turns no pieces");
-  return b.turned;
+  return turnedSlot.of(b);
 }
 
 /** Each square's walled sides: the dealt walls, and the edge of a grid whose
@@ -294,7 +305,7 @@ export function wrongLocks(
 
 /** The square Reveal turns and locks: the first turned wrong and unlocked,
  * or once none is, the first left unlocked; `null` where all are locked. */
-export function nextToReveal(
+function nextToReveal(
   module: FillModule,
   b: FillBoard,
   values: ArrayLike<number>,
@@ -303,4 +314,15 @@ export function nextToReveal(
   const { tiles } = turnedOf(b);
   const open = [...tiles.keys()].filter((i) => !(tiles[i] & LOCKED));
   return open.find((i) => (tiles[i] & 0xf) !== solution[i]) ?? open[0] ?? null;
+}
+
+/** One square of a board turned and locked as the solved board has it. */
+export function revealTurn(
+  module: FillModule,
+  board: FillBoard,
+  solved: FillBoard,
+): Edit | null {
+  const answer = turnedValues(module, solved);
+  const at = nextToReveal(module, board, answer);
+  return at === null ? null : turnToward(module, board, answer, at);
 }

@@ -31,7 +31,7 @@ import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import { modeSlot } from "../slot.ts";
-import { type Chains, chainFrom, chainsOf, setOfNumber } from "./follow.ts";
+import { type Chains, chainFrom, chainSlot, chainsOf, setOfNumber } from "./follow.ts";
 
 /** How far in from the canvas's top and left the first square lies. */
 export const FOLLOW_BORDER = 1;
@@ -92,7 +92,7 @@ function mayLink(board: FillBoard, chains: Chains, from: number, to: number): bo
   let head = from;
   for (let k = 0; k < n && chains.prev[head] >= 0; k++) head = chains.prev[head];
   if (chainFrom(chains, head).includes(to)) return false;
-  const [a, z] = [board.chain?.[from] ?? 0, board.chain?.[to] ?? 0];
+  const [a, z] = [chainSlot.of(board)[from], chainSlot.of(board)[to]];
   return a <= 0 || a > n || z <= 0 || z > n || a === z - 1;
 }
 
@@ -132,7 +132,7 @@ function unlinkEdit(
  * `c` alone where its chain is numbered from a given. */
 function setMates(board: FillBoard, c: number): number[] {
   const n = board.values.length;
-  const num = board.chain ?? new Int32Array(n);
+  const num = chainSlot.of(board);
   const set = setOfNumber(n, num[c]);
   if (set === 0) return [c];
   return Array.from({ length: n }, (_, i) => i).filter(

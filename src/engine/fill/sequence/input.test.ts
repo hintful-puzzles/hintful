@@ -31,6 +31,7 @@ import {
   sequenceRender,
 } from "./draw.ts";
 import { sequenceUiOf } from "./selection.ts";
+import { joinSlot } from "./sequence.ts";
 
 const game = fillGame("winding", stepping);
 const TS = 40;
@@ -269,7 +270,7 @@ describe("a line through empty squares", () => {
     g.drag(6, 7);
     const next = game.executeMove(g.board(), { join: [0, 5] });
     expect([next.values[5], next.values[6], next.values[7]]).toEqual([2, 3, 4]);
-    expect(next.joins?.size).toBe(0);
+    expect(joinSlot.of(next).size).toBe(0);
   });
 
   it("shows what its far end can take, which the right button goes round", () => {
@@ -291,7 +292,7 @@ describe("a line through empty squares", () => {
     g.drag(5, 6);
     g.right(5);
     expect(g.moves.at(-1)).toEqual({ set: [5, 0], part: [5, 6] });
-    expect(g.board().joins?.size).toBe(0);
+    expect(joinSlot.of(g.board()).size).toBe(0);
   });
 });
 
