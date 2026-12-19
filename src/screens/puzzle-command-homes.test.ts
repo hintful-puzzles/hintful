@@ -86,6 +86,7 @@ function fullyCapablePuzzle(overrides: FakePuzzle = {}): FakePuzzle {
     hasPencilMarks: false,
     pencilMode: false,
     ignoresSecondaryButton: false,
+    longPressHolds: false,
     wantsStatusbar: true,
     statusbarText: "3 lights placed",
     hintPending: false,

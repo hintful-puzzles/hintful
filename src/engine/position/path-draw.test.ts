@@ -228,11 +228,30 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     expect(frame(ds, two)).toEqual([]);
   });
 
-  it("takes every path of a solution out at once", () => {
+  it("takes the paths of a line out one after another", () => {
     const ds = fresh(two);
     frame(ds, two);
     const end = game.executeMove(two, { line: [send(5), send(1)] });
-    expect(tips(frame(ds, end, { prev: two, part: 0.4 }))).toHaveLength(2);
+    // Each takes one path's time: train 2 goes down first, then train 1 right.
+    const tipsAt = (part: number) => {
+      const fromStart = fresh(two);
+      frame(fromStart, two);
+      return tips(frame(fromStart, end, { prev: two, part })).map((p) => p.join());
+    };
+    const moved = (from: number, to: number) => {
+      const before = tipsAt(from);
+      const after = tipsAt(to).filter((t) => !before.includes(t));
+      expect(after).toHaveLength(1);
+      const [was] = before.filter((t) => !tipsAt(to).includes(t));
+      return [was, after[0]].map((t) => t.split(",").map(Number));
+    };
+    const [down, downTo] = moved(0.3, 0.5);
+    expect(downTo[0]).toBe(down[0]);
+    expect(downTo[1]).toBeGreaterThan(down[1]);
+    const [right, rightTo] = moved(1.3, 1.5);
+    expect(rightTo[1]).toBe(right[1]);
+    expect(rightTo[0]).toBeGreaterThan(right[0]);
+    frame(ds, end, { prev: two, part: 1.5 });
     expect(frame(ds, end).some((o) => paintsWith(o, COL_PATH))).toBe(false);
     expect(frame(ds, end)).toEqual([]);
   });
@@ -469,9 +488,33 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
       const ds = fresh(three);
       frame(ds, three);
       const lit = frame(ds, three, { ui });
-      expect(opsOfKind(lit, "polygon").map((o) => o.fill)).toEqual(
-        held ? [COL_HELD] : [],
+      // The needle's, on the second cell: a press only draws the way out
+      // beyond it.
+      const needle = opsOfKind(lit, "polygon").filter(
+        (o) => Math.max(...o.points.map(([x]) => x)) < border(ts) + 2 * ts,
       );
+      expect(needle.some((o) => o.fill === COL_HELD)).toBe(held);
+      expect(frame(ds, three).some((o) => paintsWith(o, COL_HELD))).toBe(false);
+    });
+
+    it("draws the way out of a path only pressed, from its needle to the edge", () => {
+      const ds = fresh(three);
+      frame(ds, three);
+      const lit = frame(ds, three, { ui: { pressed: pressedOn(1, false) } });
+      const b = border(ts);
+      const middle = (x: number) => b + x * ts + ts / 2;
+      // Path 1's needle is on the second cell of the top row, and points right.
+      const ray = arrows(lit, COL_HELD);
+      expect(ray.length).toBeGreaterThan(0);
+      for (const o of ray) {
+        expect([o.y1, o.y2]).toEqual([middle(0), middle(0)]);
+        expect(o.x1).toBeGreaterThan(middle(1));
+        expect(o.x2).toBeGreaterThan(middle(3));
+      }
+      const tips = opsOfKind(lit, "polygon").filter((o) => o.fill === COL_HELD);
+      for (const tip of tips)
+        expect(Math.max(...tip.points.map(([x]) => x))).toBeGreaterThan(middle(4));
+      // It goes with the press.
       expect(frame(ds, three).some((o) => paintsWith(o, COL_HELD))).toBe(false);
     });
 

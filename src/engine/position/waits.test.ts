@@ -1,11 +1,12 @@
 /** Marks between two paths, on the `departing` fixture: made, taken off, kept
- * while both paths are there, and compared with the way out. */
+ * while both paths are there, compared with the way out, and the order a pull
+ * of a chain takes. */
 
 import { describe, expect, it } from "vitest";
 import * as departing from "../../generated/engine/testing/fixtures/departing/departing.compiled.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
-import type { Wait } from "./waits.ts";
+import { chainOf, type Wait } from "./waits.ts";
 
 const game = positionParts("departing", departing);
 type Move = PositionMove<departing.Move>;
@@ -86,5 +87,29 @@ describe("the marks that are mistakes", () => {
       s,
     );
     expect(cleared.waits).toEqual([mark(1, 3)]);
+  });
+});
+
+describe("the chain a pull takes", () => {
+  it("is the path alone where it has no marks", () => {
+    expect(chainOf([mark(1, 2)], 3)).toEqual({ order: [3], circle: null });
+  });
+
+  it("is every path joined by marks, in either direction, each after those it waits on", () => {
+    const waits = [mark(1, 2), mark(4, 2), mark(2, 3), mark(5, 6)];
+    for (const from of [1, 2, 3])
+      expect(chainOf(waits, from)).toEqual({ order: [3, 2, 1, 4], circle: null });
+    // The path pulled goes first where it can.
+    expect(chainOf(waits, 4)).toEqual({ order: [3, 2, 4, 1], circle: null });
+  });
+
+  it("stops at a circle, and names a path on it", () => {
+    // 1 waits on the circle 2, 3, 4, which waits on nothing that goes first.
+    const waits = [mark(1, 2), mark(2, 3), mark(3, 4), mark(4, 2), mark(5, 1)];
+    expect(chainOf(waits, 5)).toEqual({ order: [], circle: 2 });
+    expect(chainOf([mark(2, 1), mark(3, 4), mark(4, 3), mark(4, 1)], 2)).toEqual({
+      order: [1, 2],
+      circle: 3,
+    });
   });
 });

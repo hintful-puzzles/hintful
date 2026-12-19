@@ -459,10 +459,9 @@ budget SHALL go under a heading of its own.
 The renderer SHALL write a placeholder as the first paragraph of every game
 page's Controls section, and the help build SHALL replace it with one
 sentence generated from the game: that a tap is a click; for a game that does
-not ignore the secondary button, that a long press is a right-click, linking
-the site-level page on right-clicking by touch; and for a game with an
-on-screen keypad, that its buttons do what typing does. A page SHALL NOT
-write the placeholder itself.
+not ignore the secondary button, how to right-click by touch, linking the
+site-level page on it; and for a game with an on-screen keypad, that its
+buttons do what typing does. A page SHALL NOT write the placeholder itself.
 
 #### Scenario: A keypad game's page on a phone
 
@@ -475,6 +474,13 @@ write the placeholder itself.
 - **WHEN** a player reads Fifteen's page
 - **THEN** its Controls open by saying that a tap is a click, and nothing of a
   right-click
+
+#### Scenario: A game that holds a long press
+
+- **WHEN** a player reads Thrums' page
+- **THEN** its Controls open by saying that a long press shows what holding
+  the mouse button down shows, and that a tap with the Right click toggle on
+  is a right-click
 
 ### Requirement: A clue's done mark is described by a generated sentence
 

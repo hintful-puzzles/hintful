@@ -54,9 +54,10 @@ export const PLANNER_FACTS = {
    * needs it, the moved piece's own where none does. */
   journeys: { left: "number", lands: "cells", onward: "flag", waits: "cell" },
   /** A mark that one path waits on another, or the move of a path that can
-   * leave: the head of the path that waits or leaves, and the nearest cell on
-   * its way out that a path is on, its head's own where there is none. */
-  follows: { head: "cell", on: "cell" },
+   * leave: the head of the path that waits or leaves, the nearest cell on its
+   * way out that a path is on, its head's own where there is none, and
+   * whether the move takes out other paths joined to it by marks. */
+  follows: { head: "cell", on: "cell", joined: "flag" },
   /** A slide of a line, told by one piece on it: where that piece is, where
    * the slide takes it, and where its journey ends; whether the slide before
    * took the same piece here, its journey then one the engine counts the

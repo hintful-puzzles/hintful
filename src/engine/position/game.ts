@@ -445,6 +445,8 @@ function inputHooks<P extends Layers, M extends Named, B, D extends string>(
       cx.selection === undefined
         ? { ignoresSecondaryButton: true }
         : {}),
+      // A path held shows its way out, which a long press is for.
+      ...(play.waits === undefined ? {} : { longPressHolds: true as const }),
     },
   };
 }
@@ -634,10 +636,27 @@ function tapped<P extends Layers, M extends Named, B, D extends string>(
   });
   const { waits } = play;
   const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
+  const snag = (s: State, { x, y }: Point): M | null => {
+    if (paths === null) return null;
+    const numbers = s.position[paths.paths];
+    const path = numbers[y * s.board.w + x];
+    return (
+      rulesOf(s)
+        .moves(s.position)
+        .find(
+          (m) =>
+            m.move === tap.otherwise &&
+            numbers[(m as unknown as Record<string, number>)[tap.tap]] === path,
+        ) ?? null
+    );
+  };
   const played: PartsInput<P, M, B> =
     waits === undefined || paths === null
       ? { ...keys, ...playedByTargetVerbs(verbs) }
-      : { ...keys, ...waitInput(verbs, paths, waits, isLost) };
+      : {
+          ...keys,
+          ...waitInput(verbs, paths, waits, { isLost, play: on.executeMove, snag }),
+        };
   const mover = "cells" in play.draw ? play.draw.cells.mover : null;
   const keyed =
     tap.keys === undefined

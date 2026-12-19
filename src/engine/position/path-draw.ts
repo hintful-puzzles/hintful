@@ -61,6 +61,33 @@ export interface PathsDraw {
 /** How long a path takes to leave. */
 export const LEAVE_TIME = 0.4;
 
+/** How long a move takes to show: the paths of a line, which passed through
+ * `via`, leave one after another, all in at most three paths' time. */
+export const leaveTime = (via: readonly Layers[]): number =>
+  LEAVE_TIME * Math.min(via.length + 1, 3);
+
+/** The positions a frame `animTime` into a move from `prev` to `state` is
+ * between, and how far it is from the first: one step of a line at a time,
+ * run backwards for an undo, whose line is the later state's. */
+function stepOf<P extends Layers>(
+  prev: { readonly position: P; readonly via: readonly P[] } | null,
+  state: { readonly position: P; readonly via: readonly P[] },
+  dir: number,
+  animTime: number,
+): { readonly was: P; readonly now: P; readonly progress: number } {
+  // A frame at rest is no move, whatever line made the state.
+  if (prev === null) return { was: state.position, now: state.position, progress: 1 };
+  const line = dir < 0 ? [...prev.via].reverse() : state.via;
+  const positions = [prev.position, ...line, state.position];
+  const each = leaveTime(line) / (positions.length - 1);
+  const k = Math.max(0, Math.min(Math.floor(animTime / each), positions.length - 2));
+  return {
+    was: positions[k],
+    now: positions[k + 1],
+    progress: Math.max(0, Math.min(1, (animTime - k * each) / each)),
+  };
+}
+
 /** The cache has a tile for each cell, and one for each part of the border
  * beside a cell or a corner, which a path that leaves goes over. */
 export const newPathsDrawState = (
@@ -188,6 +215,35 @@ function waitLines(
   return [...lines.values()];
 }
 
+/** The way out of the path the player holds a press on, and has not dragged
+ * from: a line from the middle of its head straight on to the edge of the
+ * board. */
+function rayOf(
+  { pressed: press = null }: PositionUi,
+  resting: ReadonlyMap<number, readonly number[]>,
+  way: ArrayLike<number>,
+  { w, h }: Size,
+): readonly WaitLine[] {
+  const pressed = liveDrag(press);
+  if (pressed === null || pressed.dragged) return [];
+  const { path } = pressed.of;
+  const cells = resting.get(path);
+  if (cells === undefined) return [];
+  const head = cells[cells.length - 1];
+  const step = WAY_STEPS[way[head]];
+  const from = { x: head % w, y: Math.floor(head / w) };
+  let to = from;
+  while (
+    to.x + step.x >= 0 &&
+    to.x + step.x < w &&
+    to.y + step.y >= 0 &&
+    to.y + step.y < h
+  )
+    to = { x: to.x + step.x, y: to.y + step.y };
+  const edge = { x: to.x + step.x / 2, y: to.y + step.y / 2 };
+  return [{ key: `ray:${path}`, from, to: edge, color: COL_HELD }];
+}
+
 /** Whether the line comes within `reach` of the cell `(x, y)`, in cells. */
 function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): boolean {
   let first = 0;
@@ -288,23 +344,18 @@ function pathScene<P extends Layers, B, M>(
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
 ): PathScene {
-  const { prev, state, ui, animTime, flash, hint, mistakes = [] } = frame;
+  const { prev, state, ui, flash, hint, mistakes = [] } = frame;
   // A dead end's outline shows where no hint does.
   const marked = hint ?? frame.deadEnd;
   const { w, h } = state.board;
   const ts = ds.tileSize;
   const b = border(ts);
-  const { position } = state;
+  // Mid-line, the board drawn is the one this step of it ends at.
+  const step = stepOf(prev, state, frame.dir, frame.animTime);
+  const { was, now: position, progress } = step;
   const numbers = position[layers.paths];
 
-  const progress = Math.max(0, Math.min(1, animTime / LEAVE_TIME));
-  const moving = movingPaths(
-    layers,
-    prev?.position ?? position,
-    position,
-    { w, h },
-    progress,
-  );
+  const moving = movingPaths(layers, was, position, { w, h }, progress);
   const crossed = new Set<number>();
   for (const { cells, way, ahead } of moving.values()) {
     for (const { x, y } of cells) crossed.add(tileOf(w, x, y));
@@ -322,15 +373,18 @@ function pathScene<P extends Layers, B, M>(
       wayIn[cells[i]] = position[layers.way][cells[i - 1]];
 
   const { held, near } = askedAbout(ui, numbers, w);
-  const lines = waitLines(
-    resting,
-    [
-      [COL_WAIT, state.waits.filter((m) => near.has(m.wait) || near.has(m.on))],
-      [COL_ERROR, mistakes],
-      [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
-    ],
-    w,
-  );
+  const lines = [
+    ...rayOf(ui, resting, position[layers.way], { w, h }),
+    ...waitLines(
+      resting,
+      [
+        [COL_WAIT, state.waits.filter((m) => near.has(m.wait) || near.has(m.on))],
+        [COL_ERROR, mistakes],
+        [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
+      ],
+      w,
+    ),
+  ];
   const lostAt = lost === undefined ? -1 : position[lost].indexOf(1);
   const boxAt = (x: number, y: number): Rect => ({
     x: x < 0 ? 0 : b + x * ts,

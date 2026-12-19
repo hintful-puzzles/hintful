@@ -333,6 +333,8 @@ export class PuzzleViewInteractive extends PuzzleView {
     readonly pointerId: PointerEvent["pointerId"];
     readonly drag: PuzzleButton;
     readonly release: PuzzleButton;
+    /** The press is a long press the game holds: its lift is no release. */
+    readonly cancels?: true;
   };
 
   /** Whether the running game has a `Game.hover`, asked once per game. False
@@ -744,6 +746,49 @@ export class PuzzleViewInteractive extends PuzzleView {
     }
   }
 
+  /** The button a press is, once the detector has watched it: a long press
+   * or two fingers promote it to the other one, but where the game holds a
+   * long press (`GameInput.longPressHolds`), which is its left press,
+   * whatever the toggle, and its lift a canceled press. */
+  private async pressedButton(
+    event: PointerEvent,
+    puzzle: {
+      readonly ignoresSecondaryButton: boolean;
+      readonly longPressHolds: boolean;
+    },
+  ): Promise<{
+    button: DOMMouseButton.Main | DOMMouseButton.Secondary;
+    isSecondary: boolean;
+    holds: boolean;
+    unhandledEvent?: PointerEvent;
+  }> {
+    const button = this.buttonOf(event);
+    // A game with no secondary action has nothing for the detector to find.
+    // It promotes a finger that stays within 8 px for 350 ms to
+    // `RIGHT_BUTTON`, and holds every press for that window to see; skipping
+    // it delivers the press at once.
+    const secondary = !puzzle.ignoresSecondaryButton;
+    const { isSecondary, longPress, unhandledEvent } = await detectSecondaryButton(
+      event,
+      {
+        longPress: this.longPress && secondary,
+        twoFingerTap: this.twoFingerTap && secondary,
+        holdTime: this.secondaryButtonHoldTime,
+        dragThreshold: this.secondaryButtonDragThreshold,
+      },
+    );
+    const holds = longPress === true && puzzle.longPressHolds;
+    if (holds)
+      return { button: DOMMouseButton.Main, isSecondary, holds, unhandledEvent };
+    if (isSecondary) this.secondaryButtonFeedback();
+    return {
+      button: isSecondary ? swapButtons(button) : button,
+      isSecondary,
+      holds,
+      unhandledEvent,
+    };
+  }
+
   private async handlePointerDown(event: PointerEvent) {
     if (!this.puzzle || !this.canvas || !this.beginsPress(event, this.canvas)) {
       return;
@@ -754,27 +799,13 @@ export class PuzzleViewInteractive extends PuzzleView {
     const start = { x: event.clientX, y: event.clientY };
     const zoomed = this.isZoomed;
 
-    let button = this.buttonOf(event);
-
-    // A game with no secondary action has nothing for the detector to find.
-    // It promotes a finger that stays within 8 px for 350 ms to
-    // `RIGHT_BUTTON`, and holds every press for that window to see; skipping
-    // it delivers the press at once.
-    const secondary = !this.puzzle.ignoresSecondaryButton;
     const { timesTaken } = this;
-
     // event may be mutated after this await
-    const { isSecondary, unhandledEvent } = await detectSecondaryButton(event, {
-      longPress: this.longPress && secondary,
-      twoFingerTap: this.twoFingerTap && secondary,
-      holdTime: this.secondaryButtonHoldTime,
-      dragThreshold: this.secondaryButtonDragThreshold,
-    });
+    const { button, isSecondary, holds, unhandledEvent } = await this.pressedButton(
+      event,
+      this.puzzle,
+    );
     if (timesTaken !== this.timesTaken) return;
-    if (isSecondary) {
-      button = swapButtons(button);
-      this.secondaryButtonFeedback();
-    }
 
     const { press, drag, release } = PuzzleViewInteractive.domToPuzzleButtons[button];
 
@@ -793,7 +824,12 @@ export class PuzzleViewInteractive extends PuzzleView {
     const mayPan = zoomed && !isSecondary && press === PuzzleButton.LEFT_BUTTON;
 
     if (consumed) {
-      this.pointerTracking = { drag, release, pointerId };
+      this.pointerTracking = {
+        drag,
+        release,
+        pointerId,
+        ...(holds ? { cancels: true } : {}),
+      };
       this.mayPan = mayPan
         ? { pointerId, start, from: location, press, held: null }
         : null;
@@ -883,6 +919,10 @@ export class PuzzleViewInteractive extends PuzzleView {
     if (this.viewTakesEnd(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
       if (this.holdsForPan(event, "up")) return;
+      if (this.pointerTracking.cancels) {
+        await this.cancelPointerTracking();
+        return;
+      }
       await this.puzzle?.processMouse(
         this.getPuzzleLocation(event),
         this.pointerTracking.release,

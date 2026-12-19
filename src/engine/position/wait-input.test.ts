@@ -25,6 +25,7 @@ import { driveMidend } from "../testing/drive-midend.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
+import type { Wait } from "./waits.ts";
 
 const game = positionParts("departing", departing);
 const TS = game.preferredTileSize;
@@ -61,6 +62,7 @@ function play(...moves: PositionMove<departing.Move>[]) {
 }
 
 const FIRST_ON_SECOND = { wait: 1, on: 2 };
+const mark = (wait: number, on: number): Wait => ({ wait, on });
 
 describe("a left press on a path", () => {
   it("pulls it on the release, and not before", () => {
@@ -192,6 +194,61 @@ describe("the path picked for a mark", () => {
   });
 });
 
+describe("a pull of a path with marks", () => {
+  /** Train 1 waits on 2, which waits on 3, over an empty row: `1 1 2 2 3 3`. */
+  const ROW = "6x2:rRrRrR6";
+
+  /** A midend on the row with `marks` made, by right clicks, and a click on
+   * the cell at `x`. */
+  function pulled(x: number, ...marks: Wait[]) {
+    const { send, last, midend } = playing(ROW);
+    const rightClick = (path: number) => {
+      send(2 * path - 1, 0, RIGHT_BUTTON);
+      send(2 * path - 1, 0, RIGHT_RELEASE);
+    };
+    for (const m of marks) {
+      rightClick(m.wait);
+      rightClick(m.on);
+    }
+    send(x, 0, LEFT_BUTTON);
+    send(x, 0, LEFT_RELEASE);
+    const now = () => last("game-state-change");
+    return { midend, now };
+  }
+
+  it("takes out its chain in order, as one move", () => {
+    const s = [mark(1, 2), mark(2, 3)].reduce(
+      game.executeMove,
+      game.newState(game.decodeParams("6x2"), "rRrRrR6"),
+    );
+    const ui = game.newUi(s);
+    const ds = game.newDrawState(s, TS);
+    game.interpretMove(s, ui, ds, middle(2, 0), LEFT_BUTTON);
+    expect(game.interpretMove(s, ui, ds, middle(2, 0), LEFT_RELEASE)).toEqual({
+      line: [
+        { move: "send", a: 5 },
+        { move: "send", a: 3 },
+        { move: "send", a: 1 },
+      ],
+    });
+  });
+
+  it("is one step of Undo", () => {
+    const { midend, now } = pulled(2, mark(1, 2), mark(2, 3));
+    expect(now()).toMatchObject({ status: "solved", currentMove: 3 });
+    midend.undo();
+    expect(now()).toMatchObject({ status: "ongoing", currentMove: 2 });
+  });
+
+  it("stops where a path snags, and the whole pull is undone", () => {
+    // 1 does not wait on 3 alone: 2 is on its way out.
+    const { midend, now } = pulled(0, mark(1, 3));
+    expect(now()).toMatchObject({ status: "lost", currentMove: 2 });
+    midend.undo();
+    expect(now()).toMatchObject({ status: "ongoing", currentMove: 1 });
+  });
+});
+
 it("takes no mark and no pull on a lost board", () => {
   const { at, key } = play({ move: "collide", a: 1 });
   for (const button of [LEFT_BUTTON, RIGHT_BUTTON]) expect(at(0, 0, button)).toBeNull();
@@ -222,7 +279,7 @@ it("says how to mark, in the description's word for a path", () => {
 });
 
 /** A midend on the board, and a pointer at a cell of it. */
-function playing() {
+function playing(id = `${PARAMS}:${DESC}`) {
   const { solve } = game;
   if (solve === undefined) throw new Error("no Solve");
   const { midend, last } = driveMidend({
@@ -232,10 +289,11 @@ function playing() {
     newDesc: () => ({ desc: DESC }),
     hint: DRAFT_HINT,
   });
-  expect(midend.newGameFromId(`${PARAMS}:${DESC}`)).toBeNull();
+  expect(midend.newGameFromId(id)).toBeNull();
   midend.size(midend.preferredSize());
   return {
     midend,
+    last,
     canUndo: () => last("game-state-change")?.canUndo,
     send(x: number, y: number, button: number) {
       const p = middle(x, y);

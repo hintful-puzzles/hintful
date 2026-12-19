@@ -41,9 +41,10 @@ moves:
         train: "0"
         way: "0"
         engine: "0"
+  # A press makes it only where the train is not clear; a circle of marks
+  # makes it whether or not it is.
   collide:
     for: "a in cells where engine(a) = 1"
-    when: "not clear(a)"
     set:
       - for: "c = a"
         crash: "1"

@@ -2,7 +2,8 @@
  * The input of a planning game whose player marks that one path waits on
  * another (`waits.ts`): a drag from the one to the other, by either button, or
  * a press of the right button or Space on each. A left press may begin a drag,
- * so a click acts on its release.
+ * so a click acts on its release. A pull of a path with marks is the line of
+ * pulls its chain takes, one move, which ends where one of them snags.
  */
 
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
@@ -23,16 +24,80 @@ import {
   type TargetVerbs,
 } from "../input/target-verb.ts";
 import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionMove, PositionState } from "./board.ts";
+import type { PlayedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import type { PathLayers } from "./paths.ts";
-import type { Wait } from "./waits.ts";
+import { chainOf, type Wait } from "./waits.ts";
 
 /** Holds a press on `path`, or drops the one held where there is none. */
 function pressOn(ui: PositionUi, path: number | null, p: Point, button: number): void {
   if (path !== null) ui.pressed = beginDrag({ path }, p, button);
   // Only where there is one: a `Ui` change claims the press.
   else if (ui.pressed) ui.pressed = null;
+}
+
+/** How a board of marked paths is played, beside its taps. */
+export interface WaitPlay<P extends Layers, M, B> {
+  isLost(s: PositionState<P, B>): boolean;
+  play(s: PositionState<P, B>, m: PositionMove<M>): PositionState<P, B>;
+  /** The move a press makes where its path cannot leave, on the path at
+   * `at`, whether or not it could: a circle of marks snags. */
+  snag(s: PositionState<P, B>, at: Point): M | null;
+}
+
+/** The path on the target `at` of a board of `paths`, or `null` where there
+ * is none to press: none of a lost board is. */
+const pathUnder =
+  <P extends Layers, B>(paths: string, isLost: (s: PositionState<P, B>) => boolean) =>
+  (s: PositionState<P, B>, at: Point | null): number | null =>
+    at === null || isLost(s)
+      ? null
+      : s.position[paths][at.y * s.board.w + at.x] || null;
+
+/** A press of `taps`' first button on a board of marked `paths`: the pull of
+ * the path pressed with the chain it takes (`chainOf`), as a line that ends
+ * where one of them snags. A path with no marks is pulled alone. */
+function chainPull<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  Ds extends { readonly tileSize: number },
+>(
+  taps: TargetVerbs<PositionState<P, B>, PositionUi, Ds, Point, PositionMove<M>>,
+  paths: string,
+  { isLost, play, snag }: WaitPlay<P, M, B>,
+) {
+  type State = PositionState<P, B>;
+  type Made = PositionMove<M> | UiUpdate | null;
+  /** A square of `path`, which a press anywhere on it is. */
+  const squareOf = (s: State, path: number): Point => {
+    const c = s.position[paths].indexOf(path);
+    return { x: c % s.board.w, y: Math.floor(c / s.board.w) };
+  };
+  const played = (m: Made): PlayedMove<M> => {
+    if (m === null || m === UI_UPDATE || "line" in m || "place" in m)
+      throw new Error(
+        `position: a press on a path makes no move it can play in a line`,
+      );
+    return m;
+  };
+  return (s: State, at: Point, ui: PositionUi): Made => {
+    const one = taps.primary.apply(s, at, ui);
+    const path = pathUnder(paths, isLost)(s, at);
+    if (path === null || one === null || one === UI_UPDATE) return one;
+    const { order, circle } = chainOf(s.waits, path);
+    if (order.length === 1 && circle === null) return one;
+    const line: PlayedMove<M>[] = [];
+    let now = s;
+    for (const p of order) {
+      const m = played(taps.primary.apply(now, squareOf(now, p), ui));
+      line.push(m);
+      now = play(now, m);
+      if (isLost(now)) return { line };
+    }
+    if (circle !== null) line.push(played(snag(now, squareOf(now, circle))));
+    return { line };
+  };
 }
 
 /** The input of a game played by `taps`, with marks between its `paths`, each
@@ -46,18 +111,15 @@ export function waitInput<
   taps: TargetVerbs<PositionState<P, B>, PositionUi, Ds, Point, PositionMove<M>>,
   { paths }: PathLayers,
   noun: string,
-  isLost: (s: PositionState<P, B>) => boolean,
+  playing: WaitPlay<P, M, B>,
 ) {
   type State = PositionState<P, B>;
-  /** The path on the target `at`, or `null` where there is none to mark. */
-  const pathAt = (s: State, at: Point | null): number | null =>
-    at === null || isLost(s)
-      ? null
-      : s.position[paths][at.y * s.board.w + at.x] || null;
+  const pathAt = pathUnder<P, B>(paths, playing.isLost);
   const mark = (wait: number, on: number): Wait => ({ wait, on });
 
   const targetVerbs: typeof taps = {
     ...taps,
+    primary: { ...taps.primary, apply: chainPull(taps, paths, playing) },
     secondary: {
       does:
         `pick its ${noun}, and then another to mark that the first ${noun} ` +

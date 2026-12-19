@@ -13,6 +13,7 @@ const ATTRS: PuzzleStaticAttributes = {
   referenceTitle: "Dominoes",
   canMarkAll: true,
   ignoresSecondaryButton: false,
+  longPressHolds: false,
   wantsStatusbar: true,
   paletteScheme: { board: 0, darkSwaps: [] },
 };

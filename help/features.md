@@ -41,7 +41,9 @@ and you are playing by touch, you have four ways to do it:
   states, so tapping again reaches what a right-click would, and then clears it.
 
 * **Long press.** Holding a finger down counts as a right-click. To right-drag,
-  keep holding and move.
+  keep holding and move. In a puzzle whose controls say a long press shows
+  something instead, it does only that, and nothing when you lift the finger;
+  use one of the other ways there.
 
 * **Two-finger tap.** A second finger, anywhere on the screen, turns a touch
   into a right-click. The fingers need not land together: put the first where

@@ -21,6 +21,15 @@ describe("the touch sentence opening a page's Controls", () => {
     );
   });
 
+  it("gives a right-click to the toggle where the game holds a long press", () => {
+    expect(sentence("thrums")).toMatch(
+      /a long press what holding the mouse button down shows/,
+    );
+    expect(sentence("thrums")).toMatch(
+      /Right click toggle on does what a right-click does/,
+    );
+  });
+
   it("says nothing of a keypad where the game has none", () => {
     expect(sentence("mines")).not.toMatch(/button/);
     expect(sentence("mines")).toMatch(/long press/);

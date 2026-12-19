@@ -16,11 +16,12 @@ hint:
     - {w: 6, h: 8}
     - {w: 8, h: 10}
   seeds: 4
-  # By hand: a walk by hints alone makes no mark, so it never meets `waits`.
-  # 1, 2 and 3 are in a row, each pointing right, and 1 is marked as waiting
-  # for 2.
+  # By hand: a walk by hints alone makes no mark, so it never meets `waits`
+  # or `chainOut`. 1, 2 and 3 are in a row, each pointing right, and 1 is
+  # marked as waiting for 2; and then 2 for 3.
   pins:
     waits: {id: "7x5:rRrRrR29", moves: [{wait: 1, on: 2}]}
+    chainOut: {id: "7x5:rRrRrR29", moves: [{wait: 1, on: 2}, {wait: 2, on: 3}]}
     comesOut: "6x5:rR1rR10d5D4rR2"
 
 ids:
@@ -61,8 +62,47 @@ positions:
     moves: [{wait: 1, on: 2}]
     steps:
       - {rung: waits, says: /must wait for/}
-      - {rung: comesOut, step: 2, says: /cannot snag/}
+      - {rung: chainOut, step: 2, says: "/the marks put each thread joined to it/"}
   - id: "6x5:rR1rR10d5D4rR2"
     moves: [{wait: 1, on: 2}]
     steps:
-      - {rung: comesOut, says: /cannot snag/}
+      - {rung: chainOut, says: /clear way out/}
+  # 1 waits for 3, which is so, but 2 is on its way out too: the pull of the
+  # chain would snag 1, and then 2, so the hint marks what each waits for
+  # first.
+  - id: "7x5:rRrRrR29"
+    moves: [{wait: 1, on: 3}]
+    steps:
+      - {rung: waits, says: /must wait for/}
+      - {rung: waits, step: 2}
+      - {rung: chainOut, step: 3}
+
+# A pull of a thread with marks takes out every thread joined to it by marks,
+# each after those it waits for, and stops where one snags. Undo takes back
+# the whole pull: wait-input.test.ts.
+input:
+  # Right marks: 1 waits for 2, which a pull of 1 or of 2 takes out first.
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 1, on: 2}]
+    events:
+      - {click: [0, 0], returns: move, holds: {position.thread.0: 0, position.thread.3: 0, position.thread.21: 3}}
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 1, on: 2}]
+    events:
+      - {click: [3, 0], holds: {position.thread.0: 0, position.thread.3: 0, waits: []}}
+  # A wrong mark: 1 waits for 4, but 2 is on its way out. 4 comes out, and 1
+  # snags.
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 1, on: 4}]
+    events:
+      - {click: [0, 0], holds: {position.thread.26: 0, position.thread.0: 1, position.snag.1: 1}}
+  # A circle of marks snags, though 2 and 4 are both clear.
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 2, on: 4}, {wait: 4, on: 2}]
+    events:
+      - {click: [3, 0], holds: {position.thread.3: 2, position.thread.26: 4, position.snag.4: 1}}
+  # A thread with no marks comes out alone, beside a chain it is not joined to.
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 1, on: 2}]
+    events:
+      - {click: [2, 4], holds: {position.thread.26: 0, position.thread.0: 1, position.thread.3: 2}}

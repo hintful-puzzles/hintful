@@ -602,6 +602,13 @@ describe("the position compiler refuses an ill-formed move", () => {
         [onPaths({ play: marked }), "the deal lays no paths"],
         [
           laid({
+            moves: { go: goes["go"] },
+            play: { ...marked, gestures: { go: { tap: "a", does: "send it" } } },
+          }),
+          "a press with no move otherwise",
+        ],
+        [
+          laid({
             play: marked,
             deadEnds: { stuck: "forall c in cells: value(c) = 0" },
           }),

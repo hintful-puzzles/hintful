@@ -1,4 +1,5 @@
 {
   "waits": "The ringed thread must wait for the outlined thread on its way out, so add the outlined mark.",
+  "chainOut": "The ringed thread has a clear way out, and the marks put each thread joined to it after all in its way, so pull them.",
   "comesOut": "With nothing on its way out, the ringed thread cannot snag, so pull it."
 }

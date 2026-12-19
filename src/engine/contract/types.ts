@@ -509,6 +509,9 @@ export interface PuzzleStaticAttributes {
    * does not detect one from a long press or a two-finger tap, and the bar
    * offers no toggle — see `Game.ignoresSecondaryButton`. */
   ignoresSecondaryButton: boolean;
+  /** A touch held still is the game's left press, held, which lifting
+   * cancels — see `GameInput.longPressHolds`. */
+  longPressHolds: boolean;
   wantsStatusbar: boolean;
   /** `Game.paletteScheme`, with what the game left out filled in. */
   paletteScheme: PaletteScheme;

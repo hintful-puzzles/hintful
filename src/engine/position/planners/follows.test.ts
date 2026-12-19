@@ -23,7 +23,9 @@ type State = PositionState<departing.Position, departing.Dealt>;
 const load = (params: string, desc: string, ...moves: Move[]): State =>
   moves.reduce(game.executeMove, game.newState(game.decodeParams(params), desc));
 const mark = (wait: number, on: number): Wait => ({ wait, on });
-const send = (a: number): Move => ({ move: "send", a });
+const send = (a: number): departing.Move => ({ move: "send", a });
+/** The pull of all four trains of `ROW`, the first first. */
+const ALL = { line: [send(0), send(2), send(4), send(6)] };
 
 const planOf = (s: State) => {
   const plan = game.hint.plan(s);
@@ -41,21 +43,20 @@ describe("the plan", () => {
   });
 
   it("goes on from a train that is waited on, by the nearest each time", () => {
-    // Train 1 is the first in reading order, and the last one reached.
-    expect(movesOf(load(...ROW, mark(4, 3)))).toEqual([
-      mark(3, 2),
-      mark(2, 1),
-      send(0),
-    ]);
+    // Train 1 is the first in reading order, and the last one reached. Its
+    // pull takes the chain.
+    expect(movesOf(load(...ROW, mark(4, 3)))).toEqual([mark(3, 2), mark(2, 1), ALL]);
+  });
+
+  it("marks what a train of the chain waits on before the pull, where it would snag", () => {
+    // 3 waits on 1, and the nearest on its way out is 2, which is joined to
+    // nothing.
+    expect(movesOf(load(...ROW, mark(4, 3), mark(3, 1)))).toEqual([mark(3, 2), ALL]);
   });
 
   it("makes no mark again, whether or not it is the first", () => {
-    expect(movesOf(load(...ROW, mark(4, 3), mark(3, 2)))).toEqual([
-      mark(2, 1),
-      send(0),
-    ]);
-    // A true mark that is not of the nearest is no link of the chain.
-    expect(movesOf(load(...ROW, mark(4, 3), mark(3, 1)))).toEqual([send(0)]);
+    expect(movesOf(load(...ROW, mark(4, 3), mark(3, 2)))).toEqual([mark(2, 1), ALL]);
+    expect(movesOf(load(...ROW, mark(4, 3), mark(3, 2), mark(2, 1)))).toEqual([ALL]);
   });
 
   it("is refused on a lost board, which Undo brings back", () => {
@@ -99,6 +100,7 @@ describe("the hint followed by the pointer", () => {
 
   it("empties dealt boards, along one chain when asked again part way", () => {
     const rungs = { waits: 0, leaves: 0 };
+    let chains = 0;
     for (let n = 0; n < 8; n++) {
       const p = game.decodeParams("6x6");
       const rng = randomNew(`followed ${n}`);
@@ -122,6 +124,7 @@ describe("the hint followed by the pointer", () => {
         expect(steps.map(({ rung }) => rung).indexOf("leaves")).toBe(steps.length - 1);
         for (const [i, step] of steps.entries()) {
           rungs[step.rung]++;
+          if ("line" in step.move) chains++;
           expect(bindingDefects(game, s, game.newUi(s), step)).toEqual([]);
           expect(movesOf(s)).toEqual(steps.slice(i).map(({ move }) => move));
           const move = made(s, step);
@@ -133,6 +136,8 @@ describe("the hint followed by the pointer", () => {
       expect(game.status(s)).toBe("solved");
     }
     expect(rungs.waits).toBeGreaterThan(10);
-    expect(rungs.leaves).toBeGreaterThan(40);
+    // A pull of a chain takes several trains in one step.
+    expect(rungs.leaves).toBeGreaterThan(20);
+    expect(chains).toBeGreaterThan(10);
   });
 });

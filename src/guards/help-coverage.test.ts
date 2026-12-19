@@ -647,6 +647,11 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     anchor: "right-mouse",
     why: "why the touch right-click gestures are off in some puzzles",
   },
+  "input.longPressHolds": {
+    kind: "features",
+    anchor: "right-mouse",
+    why: "where a long press shows what a held button shows, and is no right-click",
+  },
   "input.requestKeys": {
     kind: "features",
     anchor: "virtual-keyboard",

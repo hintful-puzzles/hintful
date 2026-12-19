@@ -21,10 +21,18 @@ help:
   controls: |-
     {{controls}}
 
-    A mark is a note that one thread waits for another to come out first.
-    It can be made between any two threads, whether or not it is right, and
-    it does not change what can be pulled. A thread that waits has a knot by
-    its needle. Its marks are drawn as arrows while it, or the thread it
+    While you hold the mouse button down on a thread, or a finger on it, its
+    way out is drawn as a line from its needle to the edge of the cloth. A
+    finger lifted pulls nothing; the mouse button pulls the thread when it is
+    let go, unless you drag off the thread first.
+
+    A mark says that one thread waits for another to come out first. It can
+    be made between any two threads, whether or not it is right. Pulling a
+    thread pulls every thread joined to it by marks, as one move, each after
+    the threads it waits for. If one of them still has a thread on its way
+    out when its turn comes, it snags there, and so does a circle of marks;
+    Undo takes back the whole pull. A thread that waits has a knot by its
+    needle. Its marks are drawn as arrows while it, or the thread it
     waits for, is at the cursor, pressed or picked. A mark goes when either
     of its threads comes out. **Check & save** points out any mark whose
     second thread is not on the first one's way out.
@@ -41,7 +49,9 @@ help:
     **Hint** explains the next step rather than simply making it. It goes on
     from your marks: it takes a thread you have marked as waited for, and
     follows what that one waits for, a mark at a time, to a thread that can
-    come out. With no marks, it shows you a thread that can come out now.
+    come out. Before a pull that takes other threads with it, it marks what
+    each of them still waits for, so none snags. With no marks, it shows you
+    a thread that can come out now.
 
     {{hint-marks}}
 
@@ -90,9 +100,11 @@ moves:
         thread: "0"
         way: "0"
         needle: "0"
+  # A press makes it only where the thread is not clear. A pull of a chain
+  # makes it on a thread of a circle of marks, which snags whether or not it
+  # is clear, as a wrong mark does.
   catch:
     for: "a in cells where needle(a) = 1"
-    when: "not clear(a)"
     set:
       - for: "c = a"
         snag: "1"
@@ -110,6 +122,12 @@ steps:
     ring: thread
     look: "with nothing on its way out, {ring: the ringed thread} cannot snag"
     move: "pull it"
+  chainOut:
+    ring: thread
+    look: >-
+      {ring: the ringed thread} has a clear way out, and the marks put each
+      thread joined to it after all in its way
+    move: "pull them"
 hint:
   planner: { follows: pull }
   say:
@@ -117,6 +135,7 @@ hint:
       when: "on != head"
       ring: "stitches(head)"
       marks: { outline: { thread: "stitches(on)", wait: "{on}" } }
+    - { step: chainOut, when: joined, ring: "stitches(head)" }
     - { step: comesOut, ring: "stitches(head)" }
 deal:
   start: >-

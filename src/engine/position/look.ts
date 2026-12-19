@@ -55,7 +55,7 @@ import type { PoweredNetwork } from "./network.ts";
 import { type NetworkDraw, networkColors, redrawNetwork } from "./network-draw.ts";
 import { pathsColors } from "./path-art.ts";
 import {
-  LEAVE_TIME,
+  leaveTime,
   newPathsDrawState,
   type PathsDraw,
   redrawPaths,
@@ -294,7 +294,7 @@ function drawnLook(
     };
   if ("paths" in draw)
     return {
-      moveTime: () => LEAVE_TIME,
+      moveTime: (_board, _was, _now, _dir, via) => leaveTime(via),
       colors: pathsColors,
       newDrawState: newPathsDrawState,
       redraw: (dr, ds, frame) => redrawPaths(draw, dr, ds, frame),

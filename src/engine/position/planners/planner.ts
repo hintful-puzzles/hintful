@@ -57,14 +57,15 @@ export interface PlannerContext<P extends Layers, M, B, D extends string> {
 
 /** What plans a game's moves, built for one game. */
 export interface Planner<S, M> {
-  /** The line the hint shows, or why there is none. */
+  /** The line the hint shows, or why there is none. A step may be a line of
+   * moves where one press makes them (`follows`' pull of a chain). */
   plan(
     s: S,
     aux?: string,
     /** Whether the player's drops land on the snap grid. */
     snap?: boolean,
   ):
-    | readonly Planned<PlayedMove<M>, PlannerName>[]
+    | readonly Planned<PlayedMove<M> | { readonly line: readonly M[] }, PlannerName>[]
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
   /** Solve's whole line, from a planner that gives Solve one. */
   solve?(start: S, s: S): SolveResult<PositionMove<M>>;

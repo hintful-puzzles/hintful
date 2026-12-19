@@ -1,7 +1,8 @@
 /**
  * A player's marks on a board of paths, each saying that one path waits on
  * another: that the other is on its way out. A mark can be made whether or not
- * it is so, so making one tells the player nothing about the board.
+ * it is so, so making one tells the player nothing about the board. A pull of
+ * a marked path takes out every path joined to it by marks, in their order.
  */
 
 import type { MarkKind } from "../contract/hint-words.ts";
@@ -50,6 +51,57 @@ export function waitsLeft(
 ): readonly Wait[] {
   const on = new Set<number>(position[paths]);
   return waits.filter((m) => on.has(m.wait) && on.has(m.on));
+}
+
+/** A pull of a path with marks: the paths joined to it by `waits`, in either
+ * direction, in an order every mark agrees with, each after the paths it
+ * waits on. Where marks close a circle, `order` holds the paths that can go
+ * before it, and `circle` is a path of it, which snags. */
+export interface Chain {
+  readonly order: readonly number[];
+  readonly circle: number | null;
+}
+
+/** The chain a pull of `path` takes out. Of the paths that can go next,
+ * `path` goes where it is one, so a pull of a path with none on its way out
+ * takes it first, and the lowest numbered goes where it is not. The circle's path is the first a walk from the
+ * lowest numbered path left meets twice, so one board's chain is always the
+ * same. */
+export function chainOf(waits: readonly Wait[], path: number): Chain {
+  const joined = new Set([path]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const { wait, on } of waits)
+      if (joined.has(wait) !== joined.has(on)) {
+        joined.add(wait).add(on);
+        grew = true;
+      }
+  }
+  const marks = waits.filter((m) => joined.has(m.wait));
+  const left = new Set(joined);
+  const order: number[] = [];
+  const blocked = (p: number): boolean =>
+    marks.some((m) => m.wait === p && left.has(m.on));
+  for (;;) {
+    const ready = [...left].filter((p) => !blocked(p));
+    if (ready.length === 0) break;
+    const next = ready.includes(path) ? path : Math.min(...ready);
+    order.push(next);
+    left.delete(next);
+  }
+  if (left.size === 0) return { order, circle: null };
+  // Every path left waits on another left, so a walk along what each waits on
+  // comes back to a path it has met, which is on a circle.
+  const met = new Set<number>();
+  let at = Math.min(...left);
+  while (!met.has(at)) {
+    met.add(at);
+    const from = at;
+    at = Math.min(
+      ...marks.filter((m) => m.wait === from && left.has(m.on)).map((m) => m.on),
+    );
+  }
+  return { order, circle: at };
 }
 
 /** Those of `waits` whose second path is not on the first one's way out, which

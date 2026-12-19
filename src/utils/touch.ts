@@ -31,6 +31,8 @@ export interface DetectSecondaryButtonOptions {
 
 export interface DetectSecondaryButtonResult {
   isSecondary: boolean;
+  /** Whether it was a long press, and not a two-finger tap. */
+  longPress?: true;
   unhandledEvent?: PointerEvent;
 }
 
@@ -213,6 +215,10 @@ function watch(press: Press, answer: (result: DetectSecondaryButtonResult) => vo
   window.addEventListener("pointerup", all.up, windowOptions);
 
   press.timeoutId = window.setTimeout(() => {
-    press.resolve({ isSecondary: press.options.longPress });
+    press.resolve(
+      press.options.longPress
+        ? { isSecondary: true, longPress: true }
+        : { isSecondary: false },
+    );
   }, press.options.holdTime);
 }

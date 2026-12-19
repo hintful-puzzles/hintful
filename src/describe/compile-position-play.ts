@@ -2191,6 +2191,11 @@ function checkMistakes(
     );
   if (waits && json.deal?.lay === undefined)
     throw new CompileError("play waits: the deal lays no paths, so none has a way out");
+  const pressed = Object.values(json.play?.gestures ?? {});
+  if (waits && !pressed.some((g) => "tap" in g && g.otherwise !== undefined))
+    throw new CompileError(
+      "play waits: and a press with no move otherwise, which a circle of marks snags",
+    );
   if (waits && Object.keys(applied.deadEnds ?? {}).length > 0)
     throw new CompileError(
       "play waits: and a dead-end claim, where a game with a mistake check proves no solution by Solve",

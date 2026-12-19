@@ -408,6 +408,64 @@ describe("one pointer, two buttons", () => {
   });
 });
 
+describe("a finger held still", () => {
+  /** What a finger held past the hold time, then lifted, sends to a game
+   * that holds a long press or does not. */
+  async function held(longPressHolds: boolean, swapMouseButtons = false) {
+    vi.useFakeTimers();
+    try {
+      const received: (number | "cancel")[] = [];
+      const puzzle = {
+        longPressHolds,
+        ignoresSecondaryButton: false,
+        cancelPress: vi.fn(async () => {
+          received.push("cancel");
+        }),
+        processMouse: vi.fn(async (_l: { x: number; y: number }, button: number) => {
+          received.push(button);
+          return true;
+        }),
+      };
+      const view = makeView();
+      view.twoFingerTap = false;
+      view.secondaryButtonAudioVolume = 0;
+      view.swapMouseButtons = swapMouseButtons;
+      Object.defineProperty(view, "puzzle", { value: puzzle, writable: true });
+      Object.defineProperty(view, "canvas", {
+        value: {
+          getBoundingClientRect: () => ({ left: 0, top: 0 }),
+          setPointerCapture: vi.fn(),
+          hasPointerCapture: () => false,
+          releasePointerCapture: vi.fn(),
+        },
+        writable: true,
+      });
+      const host = view as unknown as PointerHost;
+      const touch = { pointerType: "touch", target: document.createElement("div") };
+      const down = host.handlePointerDown(pointerEvent("pointerdown", touch));
+      await vi.advanceTimersByTimeAsync(view.secondaryButtonHoldTime + 1);
+      await down;
+      await host.handlePointerUp(pointerEvent("pointerup", touch));
+      return received;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it("is the left press held, which its lift cancels, where the game holds it", async () => {
+    expect(await held(true)).toEqual([PuzzleButton.LEFT_BUTTON, "cancel"]);
+    // The Right click toggle changes a tap, and not the hold.
+    expect(await held(true, true)).toEqual([PuzzleButton.LEFT_BUTTON, "cancel"]);
+  });
+
+  it("is the right button where the game does not", async () => {
+    expect(await held(false)).toEqual([
+      PuzzleButton.RIGHT_BUTTON,
+      PuzzleButton.RIGHT_RELEASE,
+    ]);
+  });
+});
+
 describe("two moving fingers are the view's", () => {
   const finger = (type: string, pointerId: number, clientX: number) =>
     pointerEvent(type, {

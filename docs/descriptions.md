@@ -2585,7 +2585,13 @@ moves never listed).
   call a path, and the engine gives the marks their input
   ([`wait-input.ts`](../src/engine/position/wait-input.ts)). Since a press
   may begin a drag, a click acts on its release, and a drag that comes back
-  to its own path does nothing, as a pull can lose the board.
+  to its own path does nothing, as a pull can lose the board. **A press on a
+  path takes out every path joined to it by marks**, as one line, so a mark
+  is a plan the player acts on and not only a note; where one cannot leave at
+  its turn, or the marks close a circle, the line ends with the gesture's
+  `otherwise` move there, which such a game must have. A held press draws the
+  path's way out, and a touch long press is that held press
+  (`input.longPressHolds`).
 - **A mark between paths is a pair of path numbers**
   ([`waits.ts`](../src/engine/position/waits.ts)), kept beside the position
   and toggled by a move of its own. It claims what `deal.lay` names as the
@@ -2596,7 +2602,11 @@ moves never listed).
   the player's own marks, since a path that can leave is always there, and a
   plan that only sent one would never show what a mark is for. Each mark it
   makes is a link of its one chain, so a plan made again part of the way goes
-  on along it. A step outlines the mark itself as the sort `wait`.
+  on along it. A step outlines the mark itself as the sort `wait`. Since a
+  press takes out the pressed path's whole chain, the plan first marks what
+  each path of that chain still waits for, and its last step is the press's
+  line (fact `joined`); each step is planned afresh from the marks before it,
+  so asked again part way the plan is the rest of the same one.
 - **How paths look is a key of their `draw`** (`stitched`), and each look is
   an art in [`path-art.ts`](../src/engine/position/path-art.ts): a game that
   needs another adds an art there. `lost` names the layer that marks the path

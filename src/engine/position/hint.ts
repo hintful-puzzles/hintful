@@ -40,7 +40,7 @@ import type { Wait } from "./waits.ts";
 type MoveOf<M, K extends PlannerName> = K extends "journeys"
   ? Journey
   : K extends "follows"
-    ? M | Wait
+    ? M | Wait | { readonly line: readonly M[] }
     : K extends "slides"
       ? LineSlide
       : M;
@@ -144,10 +144,15 @@ function contextOf<P extends Layers, M, B, D extends string, R extends string>(
   };
 }
 
-/** Whether `a` and `b` have the same name and the same binding. */
+/** Whether `a` and `b` have the same name and the same binding, or are lines
+ * of such moves. */
 function sameMove(a: object, b: object): boolean {
   const [x, y] = [a, b].map((m) => new Map<string, unknown>(Object.entries(m)));
-  return x.size === y.size && [...x].every(([k, v]) => y.get(k) === v);
+  const same = (v: unknown, u: unknown): boolean =>
+    Array.isArray(v) && Array.isArray(u)
+      ? v.length === u.length && v.every((one, i) => sameMove(one, u[i]))
+      : v === u;
+  return x.size === y.size && [...x].every(([k, v]) => same(v, y.get(k)));
 }
 
 /** How `m` follows a step asking for `asked`, neither being a line's slide. */
