@@ -5044,10 +5044,10 @@ export const MODULES = [
         replace: "wrong = [];",
       },
       {
-        within: "findMistakes",
+        within: "namedMistakes",
         why: "a mark naming a clue its meaning says wrong of the answer is no mistake",
-        find: "if (v >= 0 && !markHolds(answer, sp, board.dealt, c, v))",
-        replace: "if (v < 0 && !markHolds(answer, sp, board.dealt, c, v))",
+        find: "markMistakes(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));",
+        replace: "[];",
       },
       {
         within: "findMistakes",

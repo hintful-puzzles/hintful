@@ -130,6 +130,7 @@ export {
   cutEdges,
   cuts,
   matched,
+  pairedOff,
   reaches,
   stretch,
   stretchWhere,

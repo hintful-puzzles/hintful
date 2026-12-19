@@ -20,6 +20,7 @@ import {
   linkedOf,
   linkedSum,
   type Marks,
+  pairedOff,
   rangeMask,
   runFits,
   runsOf,
@@ -460,4 +461,22 @@ it("reads one set inside another, short or long", () => {
   expect(subsetOf([5], [2, 3, 4])).toBe(false);
   expect(subsetOf([...evens].reverse(), evens)).toBe(true);
   expect(subsetOf([...evens, 3], evens)).toBe(false);
+});
+
+it("pairs off with pairs already made only where the rest still can", () => {
+  // Cells 0 1 2 over 3 4 5: 0 and 4 each sit beside both 1 and 3.
+  const sp = describedSpace([], 3, 2);
+  const A = [0, 4];
+  const B = [1, 3];
+  expect(pairedOff(sp, A, B, [[0, 1]])).toBe(true);
+  expect(pairedOff(sp, A, B, [[4, 3]])).toBe(true);
+  // Each is possible alone and the two are not together: one cell, twice.
+  expect(
+    pairedOff(sp, A, B, [
+      [0, 1],
+      [4, 1],
+    ]),
+  ).toBe(false);
+  // A pair made leaves the other member none to take.
+  expect(pairedOff(sp, [0, 4], [1, 5], [[4, 1]])).toBe(false);
 });

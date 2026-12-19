@@ -502,13 +502,18 @@ function it does not have, naming it. What a description author acts on:
   number across from its axis's exits, so no key says any of that. Lines that
   are one piece (`lines.one`) win along themselves, from the first exit. A
   side a step cites that the board fixes at no line is drawn as a bar.
+- **A hint reads only marks Check & Save judges**, and the checker assumes of
+  a mark just what that check passes. So a `means` weaker than what a
+  technique takes of the mark makes the technique unsound, not the mark
+  lenient: where no one mark's truth says enough (which tent a tree has, on a
+  board that pairs them more ways than one), the `means` is `paired(a, b)`,
+  judged over the marks together against the rules' `matched`.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`
   says what the square `at` naming clue `v` says of one answer; the checker
   holds every named square to it, and Check & Save marks a mark it says
-  wrong of the answer, so it reads only what an answer holds (Tents' link
-  says its square is a tent beside the tree, not which pairing). A mark is
+  wrong of the answer, so it reads only what an answer holds. A mark is
   a fact that counts as placing, so a definition that reads it is kept
   only while nothing is placed. `play.links` lets the player draw it: a
   link to the clue's square beside it, or, where the clue sits at a center

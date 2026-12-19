@@ -10,6 +10,7 @@
 
 import { isClause, printClause } from "../language/narration.ts";
 import {
+  cellMarkOf,
   type DescriptionFile,
   type DescriptionJson,
   edgeMarkOf,
@@ -198,6 +199,7 @@ export function gameFingerprint(d: DescriptionJson, t: StatedTechnique): string 
           : { variations: withoutSays(d.variations) }),
         // A mark that means something of the answer is checked against it.
         ...(edgeMarkOf(d) === null ? {} : { marks: d.marks }),
+        ...(cellMarkOf(d) === null ? {} : { cellMark: cellMarkOf(d) }),
       },
       orders: CHECKED_ORDERS,
     }),

@@ -24,6 +24,7 @@ import {
   dividesOf,
   growOf,
   mergeOf,
+  refuseUnjudgedMarks,
   sampleOf,
   spelledKindsOf,
   tallyKindOf,
@@ -54,6 +55,7 @@ import {
 } from "./fill/id-checks.ts";
 import { Letters } from "./fill/letters.ts";
 import { partsOfKinds, recordsOfKinds, universesOf } from "./fill/locations.ts";
+import { markHoldsOf } from "./fill/mark-holds.ts";
 import { letteredOf, numbersOf, saidOf } from "./fill/numbers.ts";
 import { tierAliasesOf } from "./fill/params.ts";
 import {
@@ -63,7 +65,7 @@ import {
   growByOf,
   partsSpaceOf,
 } from "./fill/partitions.ts";
-import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
+import { markWhileOf, playOf } from "./fill/play.ts";
 import { probedKinds } from "./fill/probed-kinds.ts";
 import { probedOf } from "./fill/probes.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
@@ -102,7 +104,7 @@ export function fillOf(
   const letters = new Letters();
   const settings =
     json.play === undefined ? [] : settingsOf(json, d, env, json.tiers ?? [], letters);
-  return [
+  const lines = [
     ...(json.play === undefined
       ? []
       : [
@@ -111,7 +113,7 @@ export function fillOf(
           `export const answerSort = ${JSON.stringify(d.answerSort)};`,
         ]),
     ...markWhileOf(json, env, measured),
-    ...markHoldsOf(json, env, measured),
+    ...markHoldsOf(json, d, env, measured),
     ...tieHoldsOf(json, env, measured),
     ...edgeMarkValuesOf(json),
     ...cornerCountOf(json, env, measured),
@@ -122,6 +124,9 @@ export function fillOf(
     ...dealOf(json, d, env, measured, letters, settings),
     ...numbersOf(json, d, env, measured),
   ];
+  // After the refusals above, each of which says more of its own case.
+  refuseUnjudgedMarks(d.json);
+  return lines;
 }
 
 /** `scoreRow`, where the description probes a kind by rows. */

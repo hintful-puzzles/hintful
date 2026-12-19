@@ -86,6 +86,21 @@ export function matched(
   return true;
 }
 
+/** Whether `A` and `B` pair off as `matched` asks with every pair of `pairs`
+ * among the pairs: what judges marks that say `paired`. */
+export function pairedOff(
+  sp: GridSpace,
+  A: readonly number[],
+  B: readonly number[],
+  pairs: readonly (readonly [number, number])[],
+): boolean {
+  const left = new Set(A);
+  const right = new Set(B);
+  for (const [a, b] of pairs)
+    if (!sp.adj4[a].includes(b) || !left.delete(a) || !right.delete(b)) return false;
+  return matched(sp, [...left], [...right]);
+}
+
 /**
  * `cuts(S)`: the members of `S` without which the rest are not one group, in
  * `S`'s order. A depth-first search counts, for each member, the pieces its

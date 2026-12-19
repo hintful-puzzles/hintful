@@ -35,7 +35,9 @@ did not move when `means` changed.
 ### Modified Capabilities
 
 - `described-fill-game`: a technique is sound on every position Check & Save
-  passes.
+  passes; an unjudged mark is refused.
+- `description-formulas`: `paired(a, b)`, a mark judged over the marks
+  together.
 
 ## Impact
 

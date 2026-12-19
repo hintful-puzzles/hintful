@@ -31,6 +31,7 @@ import {
   type LibraryJson,
   loadDescription,
   type MarkSort,
+  matchedSidesOf,
   relationMarkOf,
   type Technique,
   techniqueOf,
@@ -2905,6 +2906,20 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
       for (const b of sp.cells)
         out.push(implies(inEset(b, B), exactlyOne(sp.adj4[b].map((a) => p(a, b)))));
       return { k: "bool", v: and(...out) };
+    }
+    case "paired": {
+      // Whether two cells are a pair of the pairing `matched` asserts: what a
+      // mark's `means` says of the answer's one pairing, as Check & Save
+      // judges the marks together.
+      if (matchedSidesOf(ctx.d.rules.map((r) => r.expr)) === null)
+        throw new TypeError("paired: the rules assert no one `matched`");
+      const p = pairingOf(ctx.board);
+      return lift(vs[0], fn, (a) =>
+        lift(vs[1], fn, (b) => ({
+          k: "bool",
+          v: a < 0 || b < 0 || !sp.adj4[a].includes(b) ? false : p(a, b),
+        })),
+      );
     }
     case "reaches": {
       // Read as reach from c over the members of S other than t, as many

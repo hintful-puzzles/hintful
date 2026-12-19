@@ -114,6 +114,11 @@ positions:
   - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"
     moves: [{set: [9, tent]}, {mark: [9, 1]}]
     mistakes: 2
+  # A tent of the answer beside two trees, linked to the one at (6,3), which
+  # no pairing of the answer gives it: Check & Save finds the link wrong.
+  - id: "8x8de:bagbiabfiaccf,1,3,0,1,2,1,2,2,3,1,2,1,1,1,2,1"
+    moves: [{set: [38, tent]}, {mark: [38, 6]}]
+    mistakes: 1
   # Upstream's 4x4: trees at (3,0), (0,2) and (0,3); columns 1, 1, 1, 0 and
   # rows 1, 1, 0, 1. A tent at (1,3) brings grass round it, (1,2), (2,2) and
   # (2,3), and on the rest of the lines it completes: (3,3) in row 3, (1,0)

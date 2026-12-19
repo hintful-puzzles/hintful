@@ -18,11 +18,12 @@ answer:
   # 1 is a piece, 2 an empty square, and 3 an anchor, which holds neither.
   value: { sort: cell, domain: "{d in range(1, 3) where (d = 3) = (clue(anchor, c) >= 0)}" }
 marks:
-  # A piece's link to its anchor: of one answer, a piece beside it.
+  # A piece's link to its anchor: a pair of the answer's pairing, the links
+  # judged together.
   link:
     sort: cell
     notation: "one of clues(anchor)"
-    means: "value(at) = 1 and at(v) in adj4(at)"
+    means: "paired(at, at(v))"
     while: "value(at) = 1"
 define:
   anchors(c): "{q in clues(anchor) where at(q) in adj4(c)}"

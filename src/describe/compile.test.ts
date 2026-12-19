@@ -1010,6 +1010,22 @@ describe("what the fill board reads of a description", () => {
     );
   });
 
+  it("refuses a mark Check & Save judges no way of, and `paired` but as a whole `means`", () => {
+    type Json = { marks: Record<string, { means?: unknown }> };
+    expect(() =>
+      compileTents((j: Json) => {
+        j.marks["scrap"] = { sort: "cell", notation: "one of clues(tree)" } as never;
+        return j;
+      }),
+    ).toThrow(/Check & Save judges no such mark/);
+    expect(() =>
+      compileTents((j: Json) => {
+        j.marks["link"].means = "paired(at, at(v)) and value(at) = 1";
+        return j;
+      }),
+    ).toThrow(/only as the whole `means`/);
+  });
+
   it("refuses a `while` on any mark but the cell mark naming a clue", () => {
     expect(() =>
       compileTents((j: { marks: Record<string, unknown> }) => {

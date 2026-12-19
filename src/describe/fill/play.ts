@@ -100,50 +100,6 @@ export function markWhileOf(
   ];
 }
 
-/**
- * `markHolds(g, sp, cl, c, v)`: whether cell `c`'s mark naming clue `v` holds
- * of the whole answer `g`, from the one cell mark's `means`, which Check &
- * Save judges each mark by. Nothing where no mark names a clue, or where no
- * board is played.
- */
-export function markHoldsOf(
-  json: DescriptionJson,
-  env: Env,
-  measured: (e: Expr) => Expr,
-): string[] {
-  const mark = env.cellMark;
-  if (mark === null || json.play === undefined) return [];
-  const means = json.marks?.[mark.name]?.means as Expr;
-  const readsClues = { yes: false };
-  const scratch: string[] = [];
-  const out = new Out(1);
-  const v = compileExpr(
-    measured(means),
-    new Map<string, Val>([
-      ["at", { code: "c", sort: elem("cell") }],
-      ["v", { code: "v", sort: elem(`clue ${mark.kind}`) }],
-    ]),
-    answerEnv(env, readsClues, scratch),
-    out,
-  );
-  expect(v, "bool", `mark ${mark.name} means`);
-  const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
-  return [
-    "",
-    `/** Whether the ${mark.name} on cell \`c\` naming clue \`v\` holds of the whole`,
-    " * answer `g`: its `means`. Check & Save marks one that does not. */",
-    `export function markHolds(${[
-      "g: ArrayLike<number>",
-      param("sp", "GridSpace", body),
-      param("cl", "Dealt", body),
-      param("c", "number", body),
-      param("v", "number", body),
-    ].join(", ")}): boolean {`,
-    ...body,
-    "}",
-  ];
-}
-
 /** Refuses `play.picks` off an answer on the edges, where a right press on a
  * square is that square's verb, or naming no clue kind at a cell. */
 function checkPicks(json: DescriptionJson, d: Description, p: PlayJson): void {

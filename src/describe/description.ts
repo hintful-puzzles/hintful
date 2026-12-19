@@ -633,6 +633,36 @@ export function cellMarkOf(
   return { name, kind, means: m.means as Expr };
 }
 
+/** The two sets of the rule that is a `matched`, which `paired` asks of:
+ * one of `rules` and no more, or `null`. */
+export function matchedSidesOf(rules: readonly Expr[]): readonly [Expr, Expr] | null {
+  const found = rules.flatMap((e) =>
+    e.k === "call" && e.fn === "matched" ? [[e.args[0], e.args[1]] as const] : [],
+  );
+  return found.length === 1 ? found[0] : null;
+}
+
+/**
+ * Refuses a mark Check & Save judges no way of: a hint reasons from the
+ * player's marks, so a wrong one must be found before it is read. Judged are
+ * candidate notes, a mark with an `of` (on the answer's own elements,
+ * `value(at)`), the relation over the edges, and the mark naming a clue, by
+ * its `means`.
+ */
+export function refuseUnjudgedMarks(json: DescriptionJson): void {
+  const judged = new Set([
+    noteMarkOf(json),
+    edgeMarkOf(json)?.name,
+    relationMarkOf(json),
+    cellMarkOf(json)?.name,
+  ]);
+  for (const [name, m] of Object.entries(json.marks ?? {}))
+    if (!judged.has(name) && !candidates(json, m))
+      throw new Error(
+        `marks ${name}: Check & Save judges no such mark, so a hint may not read it`,
+      );
+}
+
 /**
  * The player's candidate notes, where the description keeps them: a mark on
  * the answer's elements that is a set of its domain and says nothing of the

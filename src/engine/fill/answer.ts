@@ -435,26 +435,48 @@ export function findMistakes(
       })),
       ...cells(),
     ];
+  out.push(...namedMistakes(module, board, answer));
+  return cells();
+}
+
+/** Each mark naming an element that does not hold with those before it that
+ * did, by its `means` and by the checks that read it. A mark on the squares
+ * is judged apart. */
+function namedMistakes(
+  module: FillModule,
+  board: FillBoard,
+  answer: Int16Array,
+): FillMistake[] {
   const { marksHold, markHolds } = module;
   const sp = spaceOf(module, board);
-  if (markHolds !== undefined)
-    board.mark.forEach((v, c) => {
-      if (v >= 0 && !markHolds(answer, sp, board.dealt, c, v))
-        out.push({ cell: c, kind: "mark" });
-    });
-  // A mark naming an element is checked against the marks before it; a mark
-  // on the squares is judged above.
-  if (marksHold === undefined || board.squares !== null) return cells();
-  const kept = new Int32Array(board.mark.length).fill(-1);
+  const meant =
+    markHolds === undefined
+      ? []
+      : markMistakes(board.mark, (kept) => markHolds(answer, sp, board.dealt, kept));
+  const read =
+    marksHold === undefined || board.squares !== null
+      ? []
+      : markMistakes(board.mark, (kept) =>
+          marksHold(answer, sp, board.dealt, board.variations, kept),
+        );
+  return [...meant, ...read];
+}
+
+function markMistakes(
+  marks: Int32Array,
+  holds: (kept: Int32Array) => boolean,
+): FillMistake[] {
+  const out: FillMistake[] = [];
+  const kept = new Int32Array(marks.length).fill(-1);
   for (let c = 0; c < kept.length; c++) {
-    if (board.mark[c] < 0) continue;
-    kept[c] = board.mark[c];
-    if (!marksHold(answer, sp, board.dealt, board.variations, kept)) {
+    if (marks[c] < 0) continue;
+    kept[c] = marks[c];
+    if (!holds(kept)) {
       kept[c] = -1;
       out.push({ cell: c, kind: "mark" });
     }
   }
-  return cells();
+  return out;
 }
 
 /** Each tie the answer does not bear out (`tieHolds`). */

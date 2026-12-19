@@ -241,6 +241,17 @@ export const GEOMETRY_BUILTINS = {
       return { code: `matched(sp, ${A.code}, ${B.code})`, sort: BOOL };
     },
   },
+  // Whether two cells are a pair of the pairing a `matched` rule asserts.
+  // Which pairing holds is judged over every mark at once, so it compiles
+  // only where `markHoldsOf` reads it whole.
+  paired: {
+    arity: 2,
+    compile: () => {
+      throw new CompileError(
+        "paired(a, b): only as the whole `means` of a mark naming a clue",
+      );
+    },
+  },
   edge: {
     arity: 2,
     compile: ([a, b], { fn }) => ({
