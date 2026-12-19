@@ -2611,6 +2611,20 @@ describe("what the fill board reads of a description", () => {
     refused((j) => (j.sizes.top.of = "cells"), /is not a number/);
   });
 
+  it("asks a numbered path's arrow steps only where its deal moves numbers", () => {
+    const pacing = "src/engine/testing/fixtures/pacing/pacing.description.yaml";
+    const winding = "src/engine/testing/fixtures/winding/winding.description.yaml";
+    type Steps = { steps: Record<string, unknown> };
+    const without = (source: string, id: string) => () =>
+      compileEdited(source, (j: Steps) => {
+        delete j.steps[id];
+        return j;
+      });
+    expect(without(winding, "pointers")).toThrow(/no step words pointers/);
+    // The fixture with no arrows words none of them, and still its own.
+    expect(without(pacing, "route")).toThrow(/no step words route/);
+  });
+
   it("refuses on an answer on the edges each part that assumes a cell, by name", () => {
     const lacing = "src/engine/testing/fixtures/lacing/lacing.description.yaml";
     type Lacing = {
@@ -3237,7 +3251,7 @@ describe("a board of turned pieces", () => {
   const source = "src/engine/testing/fixtures/turning/turning.description.yaml";
   type Json = {
     steps: Record<string, unknown>;
-    play: { turns: { reasons: { fit: string[]; strand: string[] } } };
+    play: { turns: { reasons: { fit: string[]; seal?: string[]; strand: string[] } } };
   };
   const compiling = (edit: (j: Json) => void) => () => {
     const file = sources.get(source);
@@ -3275,5 +3289,23 @@ describe("a board of turned pieces", () => {
         delete j.steps["trapJoin"];
       }),
     ).toThrow(/no step words trapJoin/);
+  });
+
+  it("asks the steps of the ideas `reasons` names, and no others", () => {
+    // Without sealing, no sentence joins dead ends off from the rest.
+    expect(
+      compiling((j) => {
+        const { reasons } = j.play.turns;
+        reasons.fit.push(...(reasons.seal ?? []));
+        delete reasons.seal;
+        delete j.steps["trapJoin"];
+        delete j.steps["trapFace"];
+      }),
+    ).not.toThrow(/no step words/);
+    expect(
+      compiling((j) => {
+        delete j.steps["trapLeave"];
+      }),
+    ).toThrow(/no step words trapLeave/);
   });
 });

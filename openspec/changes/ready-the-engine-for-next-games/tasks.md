@@ -1,11 +1,11 @@
 ## Next
 
-Task 1.1. The session that archives the last of tasks 1 to 6 makes what is
+Task 2.1. The session that archives the last of tasks 1 to 6 makes what is
 left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 1. Contracts
 
-- [ ] 1.1 `mode-contracts-ask-only-what-is-used` archived
+- [x] 1.1 `mode-contracts-ask-only-what-is-used` archived
 
 ## 2. Saves
 

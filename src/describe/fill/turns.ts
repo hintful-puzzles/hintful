@@ -1,6 +1,6 @@
 /** What the compiler holds a board of turned pieces (`play.turns`) to. */
 
-import { TURNING_STEP_IDS } from "../../engine/fill/turning/step-ids.ts";
+import { turningStepIds } from "../../engine/fill/turning/step-ids.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 
@@ -22,8 +22,9 @@ export function checkTurns(json: DescriptionJson, d: Description, p: PlayJson): 
     throw new CompileError(`play turns: ${turns.wall} is no clue kind at an edge`);
   if (json.sizes[turns.wraps] === undefined)
     throw new CompileError(`play turns: ${turns.wraps} is no size`);
-  if (json.rules?.[turns.loops.rule] === undefined)
-    throw new CompileError(`play turns: ${turns.loops.rule} is no rule`);
+  const { loops } = turns;
+  if (loops !== undefined && json.rules?.[loops.rule] === undefined)
+    throw new CompileError(`play turns: ${loops.rule} is no rule`);
   const beside = (["lines", "trace", "squares", "spans", "hubs"] as const).filter(
     (k) => p[k] !== undefined,
   );
@@ -40,7 +41,12 @@ export function checkTurns(json: DescriptionJson, d: Description, p: PlayJson): 
       `play turns: \`reasons\` names ${unreasoned} other than once`,
     );
   const worded = new Set(Object.keys(json.steps ?? {}));
-  const unworded = TURNING_STEP_IDS.filter((id) => !worded.has(id));
+  const { loop, seal, strand } = turns.reasons;
+  const unworded = turningStepIds({
+    loop: loop !== undefined,
+    seal: seal !== undefined,
+    strand: strand !== undefined,
+  }).filter((id) => !worded.has(id));
   if (unworded.length > 0)
     throw new CompileError(`play turns: no step words ${unworded.join(", ")}`);
 }

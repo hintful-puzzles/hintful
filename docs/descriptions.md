@@ -688,9 +688,9 @@ function it does not have, naming it. What a description author acts on:
   that may wrap, the answer is a wire or none a side, and the turning and
   locks are state beside it. The rules read what is recorded (locks, notes,
   walls), while the board counts as solved by the way its squares are turned.
-  A wall is a domain formula fixing its side at none. `loops` names the rule
-  also read on the squares as turned, and the preference for it
-  (`fill/turning/draw.ts`). Its deal is
+  A wall is a domain formula fixing its side at none. `loops`, where the
+  board has a loop rule, names it as read on the squares as turned too, and the
+  preference for it (`fill/turning/draw.ts`). Its deal is
   `sample.turned` (`fill/deal/turned.ts`), which names the number setting of
   its walls and the `quick` techniques a search tier rewires by. A size the
   board's geometry reads and no rule names, the wrap here, is not among the
@@ -698,7 +698,9 @@ function it does not have, naming it. What a description author acts on:
   is its own too (`turning/hint.ts`, `turning/reasons.ts`): a firing names a
   way a square turns or a side, and why each other way is out is found by the
   idea `play.turns.reasons` gives the technique, which the reasons module
-  mirrors and checks the firing against.
+  mirrors and checks the firing against. Only `fit` must be named: a board
+  words the steps of the ideas it names (`turning/step-ids.ts`; the `piping`
+  fixture names no loop and no seal).
 - **A board whose links make one sequence says `play.follow`** (Signpost,
   the `stringing` fixture): each square's value is how far along its arrow
   the next square lies, 1 for none, exported as `to`. The board derives each
@@ -729,8 +731,9 @@ function it does not have, naming it. What a description author acts on:
   higher of the two's tiers, so there is no tier to state. The reasoning no
   formula states (runs, routes, what a number must be near) is the engine's
   (`sequence/runs.ts`, `sequence/premises.ts`, `sequence/arrows.ts`), and the
-  words are the description's `steps`, every id of `sequence/step-ids.ts`,
-  which the compiler requires.
+  words are the description's `steps`, the ids `sequence/step-ids.ts` gives,
+  which the compiler requires: the arrows' only where `deal.move` moves numbers
+  out to them (the `pacing` fixture has none).
 - **A board may be any tiling** (`space: { tiling: true }`, or
   `{ by: <setting> }` where a setting's choices name the grid, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and

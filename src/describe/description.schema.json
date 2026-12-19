@@ -3136,7 +3136,7 @@
             },
             "turns": {
               "type": "object",
-              "required": ["piece", "wall", "wraps", "loops", "reasons"],
+              "required": ["piece", "wall", "wraps", "reasons"],
               "additionalProperties": false,
               "properties": {
                 "piece": { "type": "string" },
@@ -3155,7 +3155,7 @@
                 "reasons": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["fit", "loop", "seal", "strand"],
+                  "required": ["fit"],
                   "properties": {
                     "fit": { "type": "array", "items": { "type": "string" } },
                     "loop": { "type": "array", "items": { "type": "string" } },
@@ -3164,7 +3164,7 @@
                   }
                 }
               },
-              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning/`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls. `loops` names a rule also read on the squares as turned, before they are locked, its breaking sides drawn in error, and the preference that switches that off. `reasons` names the ladder's techniques by the idea each rules a turning out with, for the hint's words, and each technique once: `fit`, a known side; `loop`, also a loop; `seal`, also a group sealed off; `strand`, also a square beside it left no way to turn. Each idea rules out what the ones before it do. A firing that leaves a square one way locks it, and one that leaves a side one way notes it (`turning/hint.ts`, whose step ids `steps` words)."
+              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning/`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls. `loops`, where given, names a rule also read on the squares as turned, before they are locked, its breaking sides drawn in error, and the preference that switches that off. `reasons` names the ladder's techniques by the idea each rules a turning out with, for the hint's words, and each technique once: `fit`, a known side; `loop`, also a loop; `seal`, also a group sealed off; `strand`, also a square beside it left no way to turn. Each idea rules out what the ones before it do, of those named: only `fit` must be, and `steps` words the hint's steps for the ideas named. A firing that leaves a square one way locks it, and one that leaves a side one way notes it (`turning/hint.ts`, whose step ids `steps` words)."
             },
             "hubs": {
               "type": "object",

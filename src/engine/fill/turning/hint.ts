@@ -619,8 +619,8 @@ export function turningHint(module: LadderedFillModule) {
   const reasons = module.play?.turns?.reasons;
   if (reasons === undefined) throw new Error("turning hint: no board of turned pieces");
   const rungOf = new Map<string, Rung>(
-    (Object.keys(reasons) as Rung[]).flatMap((rung) =>
-      reasons[rung].map((id) => [id, rung] as const),
+    (Object.entries(reasons) as [Rung, readonly string[]][]).flatMap(([rung, ids]) =>
+      ids.map((id) => [id, rung] as const),
     ),
   );
   const rungFor = (id: string): Rung => {

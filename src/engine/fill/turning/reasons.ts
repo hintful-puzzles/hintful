@@ -10,7 +10,7 @@
  *
  * A way of turning a square is ruled out at a rung by the first of these that
  * holds, each rung adding one (`play.turns.reasons` names the techniques of
- * each):
+ * each, and an idea it does not name rules nothing out):
  *
  * - **side** (`fit`): it contradicts a wall, a note, or a locked neighbor;
  * - **loop**: its new wires join two squares the known wires already join;
@@ -87,6 +87,8 @@ export class Facts {
   readonly locked: Uint8Array;
   /** Per square, its walled sides. */
   private readonly walls: Uint8Array;
+  /** The ideas the board rules turnings out with. */
+  readonly ideas: ReadonlySet<Rung>;
   /** How many squares there are, each with a wire: the size of the network. */
   readonly area: number;
   /** Per edge, what the player's own record says: the marks' seed. */
@@ -114,6 +116,7 @@ export class Facts {
     this.locked = Uint8Array.from(tiles, (t) => (t & LOCKED ? 1 : 0));
     this.walls = wallsOf(module, board);
     this.area = board.w * board.h;
+    this.ideas = new Set(Object.keys(module.play?.turns?.reasons ?? {}) as Rung[]);
     this.rooted = recordedValues(module, board);
   }
 
@@ -396,7 +399,8 @@ function strandedBy(f: Facts, i: number, wires: number): Why | null {
       if (j === i || DIRECTIONS.every((e) => f.get(j, e) !== 0)) continue;
       const ways: { wires: number; why: Clash | Loop }[] = [];
       for (const w of turnings(f.wires[j])) {
-        const why = clashOf(f, j, w) ?? loopOf(f, j, w, comps);
+        const why =
+          clashOf(f, j, w) ?? (f.ideas.has("loop") ? loopOf(f, j, w, comps) : null);
         if (why === null) break;
         ways.push({ wires: w, why });
       }
@@ -416,8 +420,8 @@ export type Rung = (typeof RUNGS)[number];
  * is: by the first reason that holds, in the rungs' order. */
 export function survey(f: Facts, i: number, rung: Rung): Survey {
   const k = RUNGS.indexOf(rung);
-  const comps = k >= 1 ? wiredComponents(f) : null;
-  const runs = k >= 2 ? new Runs(f) : null;
+  const comps = k >= 1 && f.ideas.has("loop") ? wiredComponents(f) : null;
+  const runs = k >= 2 && f.ideas.has("seal") ? new Runs(f) : null;
   const alive: number[] = [];
   const ruledOut: { wires: number; why: Why }[] = [];
   for (const w of turnings(f.wires[i])) {

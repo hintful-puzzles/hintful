@@ -287,15 +287,18 @@ export interface FillPlay {
     readonly wraps: string;
     /** A rule read on the squares as turned too, and the preference
      * switching that off. */
-    readonly loops: {
+    readonly loops?: {
       readonly rule: string;
       readonly kw: string;
       readonly name: string;
     };
     /** The ladder's techniques by the idea each rules a turning out with, for
-     * the hint's words (`turning/reasons.ts`). */
+     * the hint's words (`turning/reasons.ts`). Every one fits the known
+     * sides; a board names the other ideas it rules out with. */
     readonly reasons: Readonly<
-      Record<"fit" | "loop" | "seal" | "strand", readonly string[]>
+      { fit: readonly string[] } & Partial<
+        Record<"loop" | "seal" | "strand", readonly string[]>
+      >
     >;
   };
   /** The clue the letters spell (`deal.spelled`) whose lengths are boxes

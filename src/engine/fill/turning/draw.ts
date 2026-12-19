@@ -133,6 +133,14 @@ export function turnAnimLength(a: FillBoard, b: FillBoard, dir = 1): number {
   return turnedOf(dir === -1 ? a : b).spun === null ? 0 : TURN_TIME;
 }
 
+/** The sides breaking `rule` as the squares are turned, none where the board
+ * names no such rule. */
+function turnedBreaks(module: FillModule, b: FillBoard, rule?: string) {
+  if (rule === undefined) return [];
+  const read = liveErrors(rulesOf(module), b, turnedValues(module, b));
+  return read.byRule.get(rule) ?? [];
+}
+
 /**
  * Each square's wires that show as breaking a rule: the sides a broken rule
  * or clue is at, every side of a square whose own piece is broken, and, with
@@ -151,9 +159,7 @@ function wiresInError(module: FillModule, b: FillBoard, loops: boolean): Uint8Ar
   for (const byClue of live.clueAt.values())
     for (const at of byClue.values()) for (const e of at) bad[e] = 1;
   if (loops)
-    for (const at of liveErrors(rules, b, turnedValues(module, b)).byRule.get(
-      turns.loops.rule,
-    ) ?? [])
+    for (const at of turnedBreaks(module, b, turns.loops?.rule))
       for (const e of at) bad[e] = 1;
 
   const out = new Uint8Array(b.w * b.h);
