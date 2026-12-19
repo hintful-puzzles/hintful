@@ -1,6 +1,6 @@
 ## Next
 
-Task 5.2, then archive. Nothing waits on the owner.
+Done. Nothing waits on the owner.
 
 ## 1. Measure and shape
 
@@ -33,7 +33,9 @@ Task 5.2, then archive. Nothing waits on the owner.
 
 - [x] 5.1 The query in proposal.md finds none outside capability tests;
       `docs/engine-catalog.md` says how a mode owns its board.
-- [ ] 5.2 The save guard passes; run the app on one game of each mode.
+- [x] 5.2 The save guard passes; run the app on one game of each mode.
+      Done 2026-12-19: net, ascent, loopy, signpost, spokes, bridges, path,
+      map, abcd and lightup.
 - [x] 5.3 Lower the function-shape caps to the new maxima.
       Measured 2026-12-19: other code still reaches both (complexity 40,
       lines 80), so they stay.

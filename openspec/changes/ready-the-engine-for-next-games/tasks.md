@@ -1,6 +1,6 @@
 ## Next
 
-Task 3.1. The session that archives the last of tasks 1 to 6 makes what is
+Task 4.1. The session that archives the last of tasks 1 to 6 makes what is
 left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 1. Contracts
@@ -13,7 +13,7 @@ left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 3. Fill modes
 
-- [ ] 3.1 `fill-modes-own-their-board` archived
+- [x] 3.1 `fill-modes-own-their-board` archived
 
 ## 4. Built-ins
 
