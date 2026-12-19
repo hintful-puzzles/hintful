@@ -39,9 +39,14 @@ function lookup(
   table: string,
   to: ElemSort,
   shape: "one" | "many",
+  traits: Pick<Builtin, "board" | "early" | "answerFree" | "cost">,
 ): Builtin {
   return {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    footprint: "whole",
+    ...traits,
     compile: ([x], { fn }) => {
       wantElem(x.sort, from, fn);
       return {
@@ -56,6 +61,13 @@ function lookup(
 function coordinate(code: (c: string) => string): Builtin {
   return {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint: "whole",
     compile: ([c], { fn }) => {
       wantElem(c.sort, "cell", fn);
       return { code: code(c.code), sort: NUM };
@@ -65,8 +77,14 @@ function coordinate(code: (c: string) => string): Builtin {
 
 /** `index(x, L)` and `before(x, L)`: where `x` stands in the ordered set
  * `L`, and the members before it. */
-const inOrder: Builtin = {
+const inOrder = (traits: Pick<Builtin, "early" | "footprint">): Builtin => ({
   arity: 2,
+  reads: "nothing",
+  makesFact: false,
+  board: "any",
+  answerFree: false,
+  cost: null,
+  ...traits,
   compile: ([x, L], { fn, env }) => {
     if (!isArray(L.sort) || L.sort.k !== "set" || !sameSort(x.sort, L.sort.of))
       throw new CompileError(`${fn}(${show(x.sort)}, ${show(L.sort)})`);
@@ -89,11 +107,18 @@ const inOrder: Builtin = {
       return { code: x.code, sort: NUM };
     return { code: `${L.code}.indexOf(${x.code})`, sort: NUM };
   },
-};
+});
 
 export const VALUE_BUILTINS = {
   abs: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint: "value",
     compile: ([x], { fn }) => {
       wantNum(x.sort, fn);
       return { code: `Math.abs(${x.code})`, sort: NUM };
@@ -103,6 +128,13 @@ export const VALUE_BUILTINS = {
   // number below 0, has none.
   bits: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "value",
     compile: ([x], { fn }) => {
       wantNum(x.sort, fn);
       return { code: `Math.max(0, ${x.code})`, sort: setOf(NUM) };
@@ -110,6 +142,13 @@ export const VALUE_BUILTINS = {
   },
   range: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "value",
     compile: ([lo, hi], { fn, env }) => {
       wantNum(lo.sort, fn);
       wantNum(hi.sort, fn);
@@ -120,6 +159,13 @@ export const VALUE_BUILTINS = {
   },
   times: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([d], { fn, env }) => {
       expect(d, "num", fn);
       return { code: timesOf(d.code, env), sort: NUM };
@@ -127,6 +173,13 @@ export const VALUE_BUILTINS = {
   },
   on_grid: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([a, b], { fn, out }) => {
       expect(a, "num", fn);
       expect(b, "num", fn);
@@ -140,6 +193,13 @@ export const VALUE_BUILTINS = {
   },
   subsets: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([s]) => {
       if (s.sort.k !== "set") throw new CompileError(`subsets of ${show(s.sort)}`);
       return { code: s.code, sort: { k: "subsets", of: s.sort } };
@@ -147,6 +207,13 @@ export const VALUE_BUILTINS = {
   },
   first: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "member",
     compile: ([s], { env, out }) => {
       if (s.sort.k === "cands") return { code: `b.candFirst(${s.code})`, sort: NUM };
       if (isMask(s.sort)) {
@@ -160,6 +227,13 @@ export const VALUE_BUILTINS = {
   },
   nth: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "member",
     compile: ([L, i], { fn, env }) => {
       expect(i, "num", fn);
       if (L.sort.k === "list") {
@@ -172,21 +246,73 @@ export const VALUE_BUILTINS = {
       return { code: `(${L.code}[${i.code}] ?? -1)`, sort: L.sort.of };
     },
   },
-  index: inOrder,
-  before: inOrder,
-  row: lookup("cell", "rowOf", "line", "one"),
-  col: lookup("cell", "colOf", "line", "one"),
-  peers: lookup("cell", "peers", "cell", "many"),
-  adj4: lookup("cell", "adj4", "cell", "many"),
-  adj8: lookup("cell", "adj8", "cell", "many"),
-  units_of: lookup("cell", "unitsOf", "line", "many"),
-  corners: lookup("cell", "cellCorners", "corner", "many"),
-  sight: lookup("slot", "sight", "cell", "many"),
-  opposite: lookup("slot", "opposite", "slot", "one"),
+  index: inOrder({ early: true, footprint: "value" }),
+  before: inOrder({ early: false, footprint: "before" }),
+  row: lookup("cell", "rowOf", "line", "one", {
+    board: "rect",
+    early: true,
+    answerFree: true,
+    cost: null,
+  }),
+  col: lookup("cell", "colOf", "line", "one", {
+    board: "rect",
+    early: true,
+    answerFree: true,
+    cost: null,
+  }),
+  peers: lookup("cell", "peers", "cell", "many", {
+    board: "rect",
+    early: false,
+    answerFree: true,
+    cost: null,
+  }),
+  adj4: lookup("cell", "adj4", "cell", "many", {
+    board: "rect",
+    early: false,
+    answerFree: true,
+    cost: null,
+  }),
+  adj8: lookup("cell", "adj8", "cell", "many", {
+    board: "rect",
+    early: false,
+    answerFree: true,
+    cost: null,
+  }),
+  units_of: lookup("cell", "unitsOf", "line", "many", {
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+  }),
+  corners: lookup("cell", "cellCorners", "corner", "many", {
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+  }),
+  sight: lookup("slot", "sight", "cell", "many", {
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: null },
+  }),
+  opposite: lookup("slot", "opposite", "slot", "one", {
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+  }),
   x: coordinate((c) => `(${c} % sp.w)`),
   y: coordinate((c) => `((${c} / sp.w) | 0)`),
   cell: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint: "whole",
     compile: ([x, y], { fn }) => {
       expect(x, "num", fn);
       expect(y, "num", fn);
@@ -196,6 +322,13 @@ export const VALUE_BUILTINS = {
   // A corner's diagonal pairs each sum to its first and last cells' sum.
   across: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([corner, c], { fn, out }) => {
       expectElem(corner, "corner", fn);
       const k = once(corner, out);

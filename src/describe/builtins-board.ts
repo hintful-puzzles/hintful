@@ -9,6 +9,7 @@ import { clueField, edgeStrike } from "./compile-geometry.ts";
 import {
   BOOL,
   CompileError,
+  chainsKept,
   elem,
   expect,
   expectElem,
@@ -22,27 +23,47 @@ import {
   show,
   type Val,
 } from "./compile-sorts.ts";
-import { chainsKept } from "./compile-terms.ts";
 
-const markOf: Builtin = {
+/** `value(c)`, `known(c)` and `cand(c)`, the marks of an element. */
+const markOf = (traits: Pick<Builtin, "reads" | "early">): Builtin => ({
   arity: 1,
+  makesFact: false,
+  board: "any",
+  answerFree: false,
+  cost: null,
+  footprint: "mark-read",
+  ...traits,
   compile: ([c], { fn, env, out }) => {
     if (env.position !== null)
       throw new CompileError(`${fn}: a position is read by its layers`);
     expectElem(c, env.answerSort, fn);
     return markRead(fn as "value" | "known" | "cand", c, env, out);
   },
-};
+});
 
 /** A clue's place, value or per-value: `at(k)`, `v(k)`, `per(k)`. */
 const ofClue: Builtin = {
   arity: 1,
+  reads: "nothing",
+  makesFact: false,
+  board: "any",
+  early: true,
+  answerFree: false,
+  cost: null,
+  footprint: "whole",
   compile: ([k], { fn, env }) => clueField(fn, k, env),
 };
 
 /** A `strike` or a `place`: a fact, true as a term. */
 const fact: Builtin = {
   arity: 2,
+  reads: "struck",
+  makesFact: true,
+  board: "any",
+  early: false,
+  answerFree: false,
+  cost: null,
+  footprint: "fact",
   compile: (vs, { fn: name, env, out, says }) => {
     const fn = name as "strike" | "place";
     if (!env.concluding) throw new CompileError(`${fn} outside a conclusion`);
@@ -78,9 +99,20 @@ const fact: Builtin = {
 
 /** The relation over the edges, where the description keeps one (Loopy's
  * pairs), which only a technique reads. */
-function relation(arity: number, compile: Builtin["compile"]): Builtin {
+function relation(
+  arity: number,
+  footprint: "relate" | "related",
+  compile: Builtin["compile"],
+): Builtin {
   return {
     arity,
+    reads: "relation",
+    makesFact: footprint === "relate",
+    board: "any",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint,
     when: (env) => env.relation !== null,
     compile: (vs, call) => {
       if (call.env.answer)
@@ -102,6 +134,13 @@ function cellCode(v: Val, fn: string): string {
  * hint's words read it. */
 const runStart: Builtin = {
   arity: 4,
+  reads: "bound",
+  makesFact: false,
+  board: "rect",
+  early: true,
+  answerFree: false,
+  cost: { walks: true, nests: false, code: { over: "line", as: ["runStart"] } },
+  footprint: "whole",
   compile: ([L, R, k, v], { fn, env, out }) => {
     expectElem(L, "line", fn);
     if (R.sort.k !== "list") throw new CompileError(`${fn}(L, R, k, v): R is a list`);
@@ -139,22 +178,24 @@ function beam(vs: readonly Val[], { fn, env }: Call): Val {
 }
 
 export const BOARD_BUILTINS = {
-  known: markOf,
-  value: markOf,
-  cand: markOf,
-  at: ofClue,
+  known: markOf({ reads: "placed", early: true }),
+  value: markOf({ reads: "placed", early: true }),
+  cand: markOf({ reads: "struck", early: false }),
+  at: { ...ofClue, answerFree: true },
   per: ofClue,
   v: ofClue,
   strike: fact,
-  place: fact,
+  // A placement asks only whether the cell is known, a strike what it may
+  // still hold.
+  place: { ...fact, reads: "placed" },
   // `name(e, f)` is the description's own name; `related(e)` the edges
   // related to `e`, itself among them.
-  related: relation(1, ([e]) => ({
+  related: relation(1, "related", ([e]) => ({
     code: `b.relatedOf(${e.code})`,
     sort: setOf(elem("edge")),
   })),
   // In a conclusion, true where the two may still relate so.
-  relate: relation(3, ([a, b, way], { fn, env, out }) => {
+  relate: relation(3, "relate", ([a, b, way], { fn, env, out }) => {
     expectElem(b, "edge", fn);
     if (!env.concluding) throw new CompileError("relate outside a conclusion");
     expect(way, "num", fn);
@@ -172,6 +213,13 @@ export const BOARD_BUILTINS = {
   }),
   to: {
     arity: 1,
+    reads: "placed",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c], { fn, namedBy }) => ({
       code: `(${namedBy()})(${cellCode(c, fn)})`,
       sort: elem("cell"),
@@ -179,6 +227,13 @@ export const BOARD_BUILTINS = {
   },
   chain: {
     arity: 1,
+    reads: "placed",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: { walks: false, nests: true, code: { over: "line", as: ["chain"] } },
+    footprint: "whole",
     compile: ([c], { fn, env, namedBy }) => {
       env.used.add("chain");
       return {
@@ -189,6 +244,13 @@ export const BOARD_BUILTINS = {
   },
   onward: {
     arity: 2,
+    reads: "placed",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, links], { fn, env, namedBy }) => {
       expect(links, "num", fn);
       env.used.add("onward");
@@ -200,6 +262,13 @@ export const BOARD_BUILTINS = {
   },
   last: {
     arity: 1,
+    reads: "placed",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c], { fn, env, namedBy }) => {
       const kept = chainsKept(env);
       env.used.add(kept ? "chainEnd" : "lastOf");
@@ -212,9 +281,26 @@ export const BOARD_BUILTINS = {
       };
     },
   },
-  beam: { arity: [1, 3], compile: beam },
+  beam: {
+    arity: [1, 3],
+    reads: "placed",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["beam"] } },
+    footprint: "whole",
+    compile: beam,
+  },
   ahead: {
     arity: 1,
+    reads: "placed",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([s], { fn, env }) => {
       expectElem(s, "slot", fn);
       if (env.answer)
@@ -228,6 +314,13 @@ export const BOARD_BUILTINS = {
   // The maximal run of S along L that holds c.
   stretch: {
     arity: 3,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "line", as: ["stretch"] } },
+    footprint: "whole",
     compile: ([L, c, S], { fn, env }) => {
       expectElem(L, "line", fn);
       if (!isSetOf(S.sort, "cell"))
@@ -242,6 +335,13 @@ export const BOARD_BUILTINS = {
   // The lengths of the maximal runs of S along L, in L's order.
   run_lengths: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "line", as: ["runsOf"] } },
+    footprint: "whole",
     compile: ([L, S], { fn, env }) => {
       expectElem(L, "line", fn);
       if (!isSetOf(S.sort, "cell"))

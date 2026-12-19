@@ -1,18 +1,24 @@
 ## Next
 
-Task 1.1. Nothing waits on the owner.
+Done. Nothing waits on the owner.
 
 ## 1. Properties
 
-- [ ] 1.1 Re-list the hand-kept sets and the `fn === "…"` branches; say what
-      property each encodes, and whether the two `PURE` lists mean one thing.
-- [ ] 1.2 Add each property as a required field of `Builtin`, filled for every
-      entry; derive each set from the table. Plant an entry without one and
-      see the compile fail.
-- [ ] 1.3 Replace each name branch that encodes a property with a read of the
-      field.
+- [x] 1.1 Re-listed. The two `PURE` lists meant two things; `loopDepth`'s
+      `chain`, the walk patterns and `FACTS` encoded properties too.
+- [x] 1.2 `Traits`, required of every entry and every unevaluated form; a
+      planted entry without `makesFact` failed the typecheck.
+- [x] 1.3 The passes read the traits.
 
 ## 2. Close
 
-- [ ] 2.1 Every compiled module diffs empty against HEAD's.
-- [ ] 2.2 `docs/descriptions.md`: a built-in is added by one table entry.
+- [x] 2.1 Every compiled module diffs empty against HEAD's (2026-12-19),
+      growth warnings included.
+- [x] 2.2 `docs/descriptions.md` § "The formula syntax".
+
+## Misclassifications the table showed, fixed here
+
+`least_start` and `greatest_start` read the values and counted as reading no
+mark (`reads: "bound"`); `relate` made a fact and was not listed as making
+one; `path`, `cut_edges`, `matched`, `run_lengths` and a run's start walked
+and cost nothing toward a technique's growth. None changes a module today.

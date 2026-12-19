@@ -862,3 +862,8 @@ export const timesOf = (d: string, env: Env): string =>
     : env.answer.repeats
       ? `(${d} === _repeat ? _times : 1)`
       : "1";
+
+/** Whether chains are read off what the marks keep (`chainsOf`): on the
+ * marks themselves, under no supposition, and not by the answer check. */
+export const chainsKept = (env: Env): boolean =>
+  !env.answer && env.position === null && env.supposed.length === 0;

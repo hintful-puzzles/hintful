@@ -4,14 +4,36 @@
  * another that the compiler (`compile.ts`) reads a binding through.
  */
 
+import { traitsOf } from "./builtins.ts";
 import { NAMES } from "./compile-geometry.ts";
 import { loopDepth, walks } from "./compile-growth.ts";
-import { CompileError, type Env, type Scope, scalar } from "./compile-sorts.ts";
+import {
+  CompileError,
+  chainsKept,
+  type Env,
+  type Scope,
+  scalar,
+} from "./compile-sorts.ts";
 import type { Definition } from "./description.ts";
 import { type Binder, children, type Expr } from "./expr.ts";
 
-/** The calls that make a fact. */
-export const FACTS = ["place", "strike", "mark"] as const;
+/** Whether `e` makes a fact, itself or through the definitions it calls. */
+export function makesFact(
+  e: Expr,
+  defs: ReadonlyMap<string, Definition>,
+  seen = new Set<string>(),
+): boolean {
+  if (e.k === "call") {
+    const d = defs.get(e.fn);
+    if (d === undefined) {
+      if (traitsOf(e.fn)?.makesFact) return true;
+    } else if (!seen.has(e.fn)) {
+      seen.add(e.fn);
+      if (makesFact(d.body, defs, seen)) return true;
+    }
+  }
+  return children(e).some((c) => makesFact(c, defs, seen));
+}
 
 /** A term's statement, the code of each name it reads from its scope, and
  * the suppositions it is read under. */
@@ -34,64 +56,6 @@ function valueArgs(e: Extract<Expr, { k: "call" }>): readonly Expr[] {
   if (e.fn === "clue") return e.args.slice(1);
   return isBentSight(e.fn, e.args) ? e.args.slice(0, 1) : e.args;
 }
-
-/** The functions a term may call and still be computed early: none reads
- * the candidates, binds a name, or makes a fact. Nor may one throw: a moved
- * term is computed whether or not the guard around it holds. */
-const EARLY = new Set([
-  "value",
-  "known",
-  "clue",
-  "at",
-  "per",
-  "v",
-  "stretch",
-  "run_lengths",
-  "least_start",
-  "greatest_start",
-  "connected",
-  "cuts",
-  "cut_edges",
-  "matched",
-  "reaches",
-  "step",
-  "compass",
-  "to",
-  "chain",
-  "last",
-  "onward",
-  "slash",
-  "linked",
-  "through",
-  "x",
-  "y",
-  "cell",
-  "row",
-  "col",
-  "edge",
-  "end1",
-  "end2",
-  "other",
-  // A tiling's geometry (`tilingCall`).
-  "edges",
-  "faces",
-  "angles",
-  "apex",
-  "ends",
-  "abs",
-  "bits",
-  "times",
-  "range",
-  "sight",
-  "sight_direct",
-  "sight_bent",
-  "sight_twice",
-  "sight_exit",
-  "opposite",
-  "across",
-  "nth",
-  "index",
-]);
 
 /**
  * Whether `e` can be computed anywhere its names are bound: it binds no name
@@ -137,18 +101,12 @@ export function early(
     case "with":
       return false;
     case "call": {
-      if (
-        e.fn === "value" ||
-        e.fn === "known" ||
-        e.fn === "to" ||
-        e.fn === "chain" ||
-        e.fn === "last" ||
-        e.fn === "onward" ||
-        e.fn === "linked"
-      )
+      // A definition may take the name of a built-in this board has not.
+      const traits = env.defs.has(e.fn) ? null : traitsOf(e.fn);
+      if (traits?.early && traits.reads !== "nothing" && traits.reads !== "bound")
         marks.read = true;
       if (e.fn === "clue" || isBentSight(e.fn, e.args)) return all(valueArgs(e));
-      if (EARLY.has(e.fn) || partOf(e.fn, env)) return all(e.args);
+      if (traits?.early || partOf(e.fn, env)) return all(e.args);
       const def = env.defs.get(e.fn);
       if (def === undefined || !all(e.args)) return false;
       return early(def.body, (n) => def.params.includes(n), env, marks);
@@ -572,7 +530,7 @@ export function readsRound(
         const [c] = args;
         return args.length === 1 && c.k === "name" && names.get(c.name) === "round";
       }
-      if (MARK_READS.has(fn) || isMarkRead(fn, env) || names.has(fn)) return false;
+      if (readsAnyMark(fn, env) || names.has(fn)) return false;
       if (!all(args)) return false;
       const def = env.defs.get(fn);
       if (def === undefined) return true;
@@ -656,7 +614,7 @@ export function readsAtEdge(
           ? isX(c)
           : c.k === "call" && (c.fn === "end1" || c.fn === "end2") && isX(c.args[0]);
       }
-      if (MARK_READS.has(fn) || isMarkRead(fn, env) || scope.has(fn)) return false;
+      if (readsAnyMark(fn, env) || scope.has(fn)) return false;
       const def = env.defs.get(fn);
       if (def !== undefined) {
         const body = inlined(e, scope, env);
@@ -747,14 +705,14 @@ export function keptWhilePlaced(
     case "with":
       return false;
     case "call": {
+      const traits = traitsOf(e.fn);
+      const reads = traits?.reads;
       if (
-        e.fn === "cand" ||
-        e.fn === "place" ||
-        e.fn === "strike" ||
-        e.fn === "linked" ||
+        reads === "struck" ||
+        (traits?.makesFact && reads !== "naming") ||
         // A strike from an edge's mark and a relation count as no
         // placement, as a cell's mark does.
-        (e.fn !== "mark" && e.fn !== env.cellMark?.name && isMarkRead(e.fn, env))
+        (reads !== "naming" && e.fn !== env.cellMark?.name && isMarkRead(e.fn, env))
       )
         return false;
       if (!all(valueArgs(e))) return false;
@@ -777,32 +735,11 @@ export const SIGHT_BENT: ReadonlyMap<string, string> = new Map([
   ["sight_exit", "exit"],
 ]);
 
-/** Whether chains are read off what the marks keep (`chainsOf`): on the
- * marks themselves, under no supposition, and not by the answer check. */
-export const chainsKept = (env: Env): boolean =>
-  !env.answer && env.position === null && env.supposed.length === 0;
-
 /** Whether `e` is a chain the marks keep. */
 export const keptChain = (e: Expr, env: Env): boolean =>
   e.k === "call" && e.fn === "chain" && e.args.length === 1 && chainsKept(env);
 
 // --- a definition that reads itself -----------------------------------------
-
-/** The functions that read the marks, rather than the board. */
-const MARK_READS = new Set([
-  "value",
-  "known",
-  "cand",
-  "to",
-  "chain",
-  "last",
-  "onward",
-  "linked",
-  "place",
-  "strike",
-  "beam",
-  "ahead",
-]);
 
 /** Whether `e` reads the marks, itself or through a definition, a supposition
  * included: what a definition kept for the whole board must not do. */
@@ -810,7 +747,7 @@ export function readsMarks(e: Expr, env: Env, seen: Set<string> = new Set()): bo
   if (e.k === "with") return true;
   const name = e.k === "call" ? e.fn : e.k === "name" ? e.name : null;
   if (name !== null) {
-    if (e.k === "call" && (MARK_READS.has(name) || isMarkRead(name, env))) return true;
+    if (e.k === "call" && readsAnyMark(name, env)) return true;
     const d = env.defs.get(name);
     if (d !== undefined && !seen.has(name)) {
       seen.add(name);
@@ -824,12 +761,21 @@ export function readsMarks(e: Expr, env: Env, seen: Set<string> = new Set()): bo
  * naming an element a cell, the mark on the edges or angles, or the
  * relation over the edges. */
 function isMarkRead(fn: string, env: Env): boolean {
+  const reads = traitsOf(fn)?.reads;
   return (
-    fn === "mark" ||
+    reads === "naming" ||
+    (reads === "relation" && env.relation !== null) ||
     fn === env.cellMark?.name ||
     fn === env.edgeMark ||
-    (env.relation !== null &&
-      (fn === env.relation || fn === "related" || fn === "relate"))
+    (env.relation !== null && fn === env.relation)
+  );
+}
+
+/** Whether `fn` reads or makes a mark, the answer's or the description's. */
+function readsAnyMark(fn: string, env: Env): boolean {
+  const reads = traitsOf(fn)?.reads;
+  return (
+    reads === "placed" || reads === "bound" || reads === "struck" || isMarkRead(fn, env)
   );
 }
 

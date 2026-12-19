@@ -4,23 +4,10 @@
  * module because each compiles its subterms through `compileExpr`.
  */
 
-import { BUILTINS } from "./builtins.ts";
+import { BUILTINS, traitsOf, walkingCode } from "./builtins.ts";
 import { bindingLoopsOver } from "./compile-binders.ts";
-import {
-  declaredRead,
-  layerRead,
-  NAMES,
-  noGeometry,
-  TILING_ONLY,
-} from "./compile-geometry.ts";
-import {
-  BOARD_WALKS,
-  LINE_WALKS,
-  loopDepth,
-  memberTable,
-  SCANNED_SET,
-  walks,
-} from "./compile-growth.ts";
+import { declaredRead, layerRead, NAMES } from "./compile-geometry.ts";
+import { loopDepth, memberTable, SCANNED_SET, walks } from "./compile-growth.ts";
 import {
   answerCount,
   BOOL,
@@ -71,7 +58,6 @@ import {
   countedSlope,
   cycleOf,
   early,
-  FACTS,
   fillConjuncts,
   freeNames,
   inlined,
@@ -80,6 +66,7 @@ import {
   joinOf,
   keptChain,
   keptWhilePlaced,
+  makesFact,
   mentions,
   monotone,
   namesIn,
@@ -127,11 +114,9 @@ function compileTerm(e: Expr, scope: Scope, env: Env, out: Out): Val {
   }
   const shared = env.shared;
   if (shared === undefined) return compileNode(e, scope, env, out);
-  if (e.k === "call" && FACTS.some((f) => mentions(e, f, env.defs, new Set())))
-    shared.made.clear();
+  if (e.k === "call" && makesFact(e, env.defs)) shared.made.clear();
   if (e.k !== "agg" && e.k !== "quant") return compileNode(e, scope, env, out);
-  if (FACTS.some((f) => mentions(e, f, env.defs, new Set())))
-    return compileNode(e, scope, env, out);
+  if (makesFact(e, env.defs)) return compileNode(e, scope, env, out);
   const key = sharedKey(e, scope, env);
   const kept = shared.made.get(key);
   if (kept !== undefined && sharedReach(kept.out, kept.path, out)) return kept.val;
@@ -147,6 +132,29 @@ function compileTerm(e: Expr, scope: Scope, env: Env, out: Out): Val {
       val: { code: v.code, sort: v.sort },
     });
   return v;
+}
+
+/** The names that read a rectangle and are no built-in's, which carries its
+ * own {@link Traits.board}. */
+const RECT_NAMES = new Set([
+  "rows",
+  "cols",
+  "lines",
+  "units",
+  "slots",
+  "centers",
+  "w",
+  "h",
+  "order",
+]);
+
+/** Why a name of the rectangle's geometry is refused here, or `null`. */
+function noGeometry(n: string, env: Env): string | null {
+  const board = RECT_NAMES.has(n) ? "rect" : traitsOf(n)?.board;
+  if (board !== "rect" && board !== "edges") return null;
+  if (env.tiling)
+    return board === "edges" ? null : `${n}: a tiling has no rows, columns or squares`;
+  return env.geometry ? null : `${n}: the board is cells alone, with no geometry`;
 }
 
 /**
@@ -2702,7 +2710,7 @@ function call(
   if (declared !== null) return declared;
   const refused = noGeometry(fn, env);
   if (refused !== null) throw new CompileError(refused);
-  if (!env.tiling && TILING_ONLY.has(fn))
+  if (!env.tiling && traitsOf(fn)?.board === "tiling")
     throw new CompileError(`${fn}: only a tiling has angles`);
   const unevaluated = boardCall(fn, args, scope, env, out);
   if (unevaluated !== null) return unevaluated;
@@ -2968,7 +2976,7 @@ function rungKept(
     vs.some((v) => v.sort.k !== "elem" || v.group !== undefined) ||
     loopDepth(def.body, env.defs) < 2 ||
     !readsMarks(def.body, env) ||
-    FACTS.some((f) => mentions(def.body, f, env.defs, new Set()))
+    makesFact(def.body, env.defs)
   )
     return null;
   const name = `${fn}Marked`;
@@ -3162,8 +3170,8 @@ function compileKept(
   // of the time (2026-11-08).
   if (
     body.entries.length === 0 &&
-    !BOARD_WALKS.test(val.code) &&
-    !LINE_WALKS.test(val.code)
+    !walkingCode("board").test(val.code) &&
+    !walkingCode("line").test(val.code)
   )
     return null;
   used.add("keptStore");

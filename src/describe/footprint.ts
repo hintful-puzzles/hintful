@@ -19,10 +19,12 @@
  * footprint never leaves out a read: a missed read would skip a binding that
  * now fires.
  */
+
 import type {
   Footprint,
   FootprintStep as Step,
 } from "../engine/solve/describe-runtime.ts";
+import { traitsOf } from "./builtins.ts";
 import type { Definition, MarkSort, Technique } from "./description.ts";
 import type { Binder, Expr } from "./expr.ts";
 
@@ -74,30 +76,6 @@ const SORT_NAMES: Readonly<Record<string, Sort>> = {
   edges: "edge",
   angles: "angle",
 };
-
-/** The geometry a tiling's functions read: by function and the argument's
- * sort, the step and the sort it reaches (`tilingCall` in `compile-geometry.ts`). */
-const GEOMETRY: Readonly<Record<string, Partial<Record<Sort, [Step, Sort]>>>> = {
-  edges: {
-    face: ["faceEdges", "edge"],
-    angle: ["angleEdges", "edge"],
-    cell: ["cellEdges", "edge"],
-  },
-  angles: { face: ["faceAngles", "angle"], cell: ["cellAngles", "angle"] },
-  cells: { face: ["faceCells", "cell"] },
-  faces: { edge: ["edgeFaces", "face"] },
-  apex: { angle: ["angleCell", "cell"] },
-  ends: { edge: ["edgeEnds", "cell"] },
-  end1: { edge: ["edgeEnds", "cell"] },
-  end2: { edge: ["edgeEnds", "cell"] },
-};
-
-/** Functions that read no marks and whose value is a number, a truth or a
- * set of numbers. */
-const PURE = new Set(["clue", "index", "abs", "bits", "range"]);
-
-/** Functions whose value is one of their first argument's members. */
-const MEMBER = new Set(["first", "nth"]);
 
 interface Ctx {
   readonly env: FootprintEnv;
@@ -336,13 +314,14 @@ function call(fn: string, args: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
   if (spatial !== null) return spatial;
   const marked = markCall(fn, ks, ctx);
   if (marked !== null) return marked;
-  if (MEMBER.has(fn)) {
+  const following = traitsOf(fn)?.footprint;
+  if (following === "member") {
     const [of, ...more] = ks();
     for (const m of more) value(m);
     if (of.k === "elems" || of.k === "free" || of.k === "fixed") return of;
     return value(of);
   }
-  if (PURE.has(fn)) {
+  if (following === "value") {
     return ks().map(value).reduce(join, FIXED);
   }
   throw new Whole();
@@ -351,12 +330,12 @@ function call(fn: string, args: readonly Expr[], scope: Scope, ctx: Ctx): Kind {
 /** A call that moves from a place to the places beside it, which a footprint
  * follows: `null` where `fn` is not one. */
 function spatialCall(fn: string, arity: number, ks: () => Kind[]): Kind | null {
-  const geometry = GEOMETRY[fn];
-  if (geometry !== undefined && arity === 1) {
+  const following = traitsOf(fn)?.footprint;
+  if (typeof following === "object" && arity === 1) {
     const [arg] = ks();
     if (arg.k === "fixed") return FIXED;
     if (arg.k !== "elems" && arg.k !== "free") throw new Whole();
-    const step = geometry[arg.sort];
+    const step = following.steps[arg.sort as keyof typeof following.steps];
     if (step === undefined) throw new Whole();
     if (arg.k === "free") return { k: "free", sort: step[1] };
     return {
@@ -366,7 +345,7 @@ function spatialCall(fn: string, arity: number, ks: () => Kind[]): Kind | null {
     };
   }
   // The square across an edge from one of its ends: among the edge's ends.
-  if (fn === "other" && arity === 2) {
+  if (following === "across-edge" && arity === 2) {
     const [x, from] = ks();
     value(from);
     if (x.k === "fixed") return FIXED;
@@ -374,7 +353,7 @@ function spatialCall(fn: string, arity: number, ks: () => Kind[]): Kind | null {
     if (x.k !== "elems" || x.sort !== "edge") throw new Whole();
     return { k: "elems", sort: "cell", paths: x.paths.map((p) => [...p, "edgeEnds"]) };
   }
-  if (fn === "through" && arity === 2) {
+  if (following === "group" && arity === 2) {
     const [at, set] = ks();
     if (set.k !== "edgeSet" || at.k !== "elems" || at.sort !== "cell")
       throw new Whole();
@@ -387,17 +366,14 @@ function spatialCall(fn: string, arity: number, ks: () => Kind[]): Kind | null {
  * `fn` is not one. */
 function markCall(fn: string, ks: () => Kind[], ctx: Ctx): Kind | null {
   const { env } = ctx;
-  switch (fn) {
-    case "known":
-    case "value":
-    case "cand": {
+  switch (traitsOf(fn)?.footprint) {
+    case "mark-read": {
       const [at, ...more] = ks();
       read(at, "answer", ctx);
       for (const m of more) value(m);
       return LOCAL;
     }
-    case "place":
-    case "strike": {
+    case "fact": {
       const [at, d] = ks();
       value(d);
       const isMark =
@@ -418,12 +394,13 @@ function markCall(fn: string, ks: () => Kind[], ctx: Ctx): Kind | null {
     read(at, "edgeMark", ctx);
     return LOCAL;
   }
-  if (env.relation !== null && (fn === env.relation || fn === "relate")) {
+  const following = traitsOf(fn)?.footprint;
+  if (env.relation !== null && (fn === env.relation || following === "relate")) {
     ctx.relation = true;
     for (const k of ks()) value(k);
     return LOCAL;
   }
-  if (env.relation !== null && fn === "related") {
+  if (env.relation !== null && following === "related") {
     ctx.relation = true;
     const [e] = ks();
     value(e);

@@ -5,6 +5,7 @@
 
 import { slotsOf } from "../engine/hint/stated-clauses.ts";
 import type { Clause } from "../language/narration.ts";
+import { traitsOf, walkingCode } from "./builtins.ts";
 import { CompileError, type Env, isArray, Out, type Val } from "./compile-sorts.ts";
 import type { Definition, Says } from "./description.ts";
 import { children, type Expr } from "./expr.ts";
@@ -13,11 +14,6 @@ import { children, type Expr } from "./expr.ts";
  * in halves of a power of the board's size. */
 const BOARD_ARRAY = /^sp\.(cells|edges|points|corners|slots|centers|faces|angles)\b/;
 const LINE_ARRAY = /^sp\.(lines|rows|cols|lineCells\[)/;
-/** The runtime's walks, by what each walks. */
-export const BOARD_WALKS =
-  /\b(through|throughWhere|linked|reaches|connected|cuts|edgeGroups|pointGroups|beam|look)\(/;
-export const LINE_WALKS = /\b(stretch|ray|chain)\(/;
-
 /** What the loop `t` opens costs, in halves of a power of the board's size,
  * by what it runs over: `arrays` holds each named array's code. */
 function loopCost(t: string, arrays: ReadonlyMap<string, string>): number {
@@ -59,7 +55,7 @@ export function techniqueGrowth(lines: readonly string[]): number {
     const a = /^const (_a\d+) = (.*);$/.exec(t);
     if (a !== null) arrays.set(a[1], a[2]);
     const cost = t.startsWith("for (") ? loopCost(t, arrays) : 0;
-    const walk = BOARD_WALKS.test(t) ? 2 : LINE_WALKS.test(t) ? 1 : 0;
+    const walk = walkingCode("board").test(t) ? 2 : walkingCode("line").test(t) ? 1 : 0;
     const round = open.reduce((s, x) => s + x.cost, 0);
     worst = Math.max(worst, round + cost + walk);
     if (t.startsWith("for (")) open.push({ indent, cost });
@@ -139,28 +135,6 @@ export const WARN_GROWTH = 5;
 export const power = (halves: number): string =>
   halves === 0 ? "1" : halves === 2 ? "n" : `n^${halves / 2}`;
 
-/** The functions whose runtime walks a line or the board. */
-const WALKS = new Set([
-  "stretch",
-  "run_lengths",
-  "least_start",
-  "greatest_start",
-  "ray",
-  "sight",
-  "through",
-  "path",
-  "reaches",
-  "connected",
-  "cuts",
-  "cut_edges",
-  "matched",
-  "beam",
-  "look",
-  "sight_direct",
-  "sight_bent",
-  "sight_twice",
-]);
-
 /**
  * Where a set of elements a binder named outside every loop is asked about
  * inside one, the code of a table of its members, made once where it is
@@ -195,7 +169,7 @@ export function walks(
   seen: Set<string>,
 ): boolean {
   if (e.k === "call") {
-    if (WALKS.has(e.fn)) return true;
+    if (traitsOf(e.fn)?.cost?.walks) return true;
     const d = defs.get(e.fn);
     if (d !== undefined && !seen.has(e.fn)) {
       seen.add(e.fn);
@@ -213,8 +187,12 @@ export function loopDepth(
   seen: ReadonlySet<string> = new Set(),
 ): number {
   const inner = Math.max(0, ...children(e).map((c) => loopDepth(c, defs, seen)));
-  // A chain walks as far as the board, as a loop over it does.
-  if (e.k === "quant" || e.k === "agg" || (e.k === "call" && e.fn === "chain"))
+  // A built-in that nests walks as far as the board, as a loop over it does.
+  if (
+    e.k === "quant" ||
+    e.k === "agg" ||
+    (e.k === "call" && traitsOf(e.fn)?.cost?.nests)
+  )
     return inner + 1;
   const def = e.k === "call" && !seen.has(e.fn) ? defs.get(e.fn) : undefined;
   if (def === undefined) return inner;

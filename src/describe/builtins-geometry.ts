@@ -30,6 +30,13 @@ function cellCode(v: Val, fn: string): string {
 /** `cells(x)`, by what `x` is. */
 const cells: Builtin = {
   arity: 1,
+  reads: "nothing",
+  makesFact: false,
+  board: "any",
+  early: false,
+  answerFree: true,
+  cost: null,
+  footprint: { steps: { face: ["faceCells", "cell"] } },
   compile: ([x], { fn, env }) => {
     const s = x.sort;
     const of = (code: string) => ({ code, sort: setOf(elem("cell")) });
@@ -55,6 +62,13 @@ const cells: Builtin = {
 /** `width(r)`, `height(r)`, and the edges inside and round a rectangle. */
 const ofRect: Builtin = {
   arity: 1,
+  reads: "nothing",
+  makesFact: false,
+  board: "rect",
+  early: false,
+  answerFree: false,
+  cost: null,
+  footprint: "whole",
   compile: ([r], { fn, env }) => {
     expectElem(r, "rect", fn);
     const f = `rect${fn[0].toUpperCase()}${fn.slice(1)}`;
@@ -70,6 +84,14 @@ const ofRect: Builtin = {
 function edgeEnd(which: "ends" | "end1" | "end2" | "other"): Builtin {
   return {
     arity: which === "other" ? 2 : 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint:
+      which === "other" ? "across-edge" : { steps: { edge: ["edgeEnds", "cell"] } },
     compile: ([edge, from], { fn, out }) => {
       expectElem(edge, "edge", fn);
       const e = once(edge, out);
@@ -86,8 +108,15 @@ function edgeEnd(which: "ends" | "end1" | "end2" | "other"): Builtin {
 
 /** Whether the cells S are one group side by side (`connected`), and the
  * members without which the rest are not (`cuts`). */
-const grouped: Builtin = {
+const grouped = (name: "connected" | "cuts"): Builtin => ({
   arity: 1,
+  reads: "nothing",
+  makesFact: false,
+  board: "edges",
+  early: true,
+  answerFree: false,
+  cost: { walks: true, nests: false, code: { over: "board", as: [name] } },
+  footprint: "whole",
   compile: ([S], { fn, env }) => {
     if (!isSetOf(S.sort, "cell"))
       throw new CompileError(`${fn}(${show(S.sort)}): S is a set of cells`);
@@ -97,7 +126,7 @@ const grouped: Builtin = {
       sort: fn === "connected" ? BOOL : setOf(elem("cell")),
     };
   },
-};
+});
 
 const tiling = (env: { readonly tiling: boolean }): boolean => env.tiling;
 
@@ -105,6 +134,13 @@ export const GEOMETRY_BUILTINS = {
   cells,
   ray: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "line", as: ["ray"] } },
+    footprint: "whole",
     compile: ([a, b], { fn, env }) => {
       env.used.add("ray");
       return {
@@ -115,6 +151,13 @@ export const GEOMETRY_BUILTINS = {
   },
   step: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, d], { fn, env }) => {
       expect(d, "num", fn);
       env.used.add("step");
@@ -123,6 +166,13 @@ export const GEOMETRY_BUILTINS = {
   },
   compass: {
     arity: 3,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, a, k], { fn, env }) => {
       expect(a, "num", fn);
       expect(k, "num", fn);
@@ -135,6 +185,13 @@ export const GEOMETRY_BUILTINS = {
   },
   within: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, r], { fn, env }) => {
       expect(r, "num", fn);
       env.used.add("within");
@@ -148,6 +205,13 @@ export const GEOMETRY_BUILTINS = {
   // it is 0, of any.
   rects: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, n], { fn, env }) => {
       expectElem(c, "cell", fn);
       expect(n, "num", fn);
@@ -161,6 +225,13 @@ export const GEOMETRY_BUILTINS = {
   rim: ofRect,
   points: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c], { fn }) => ({
       code: `sp.cellPoints[${cellCode(c, fn)}]`,
       sort: setOf(elem("point")),
@@ -168,6 +239,13 @@ export const GEOMETRY_BUILTINS = {
   },
   slash: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, k], { fn, env }) => {
       expectElem(k, "point", fn);
       env.used.add("slash");
@@ -176,6 +254,13 @@ export const GEOMETRY_BUILTINS = {
   },
   straight: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([j, k], { fn, env }) => {
       expectElem(j, "point", fn);
       expectElem(k, "point", fn);
@@ -187,9 +272,30 @@ export const GEOMETRY_BUILTINS = {
     },
   },
   // `linked(k)`, the points joined to point `k` by diagonals.
-  linked: { arity: [1, 2], compile: (vs, { env }) => linkedCall(vs, env) },
+  linked: {
+    arity: [1, 2],
+    reads: "struck",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: {
+      walks: false,
+      nests: false,
+      code: { over: "board", as: ["linked", "pointGroups"] },
+    },
+    footprint: "whole",
+    compile: (vs, { env }) => linkedCall(vs, env),
+  },
   path: {
     arity: 3,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: false,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["path"] } },
+    footprint: "whole",
     compile: ([a, b, E], { fn, env }) => {
       if (!isSetOf(E.sort, "edge"))
         throw new CompileError(
@@ -203,10 +309,31 @@ export const GEOMETRY_BUILTINS = {
     },
   },
   // `through(c, E)`, the squares joined to square c across edges E.
-  through: { arity: 2, compile: (vs, { env }) => throughCall(vs, env) },
+  through: {
+    arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: true,
+    answerFree: false,
+    cost: {
+      walks: true,
+      nests: false,
+      code: { over: "board", as: ["through", "throughWhere", "edgeGroups"] },
+    },
+    footprint: "group",
+    compile: (vs, { env }) => throughCall(vs, env),
+  },
   // The members of E whose two cells E joins only through them.
   cut_edges: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["cutEdges"] } },
+    footprint: "whole",
     compile: ([E], { env }) => {
       if (!isSetOf(E.sort, "edge"))
         throw new CompileError(`cut_edges(${show(E.sort)}): E is a set of edges`);
@@ -214,12 +341,19 @@ export const GEOMETRY_BUILTINS = {
       return { code: `cutEdges(sp, ${E.code})`, sort: setOf(elem("edge")) };
     },
   },
-  connected: grouped,
-  cuts: grouped,
+  connected: grouped("connected"),
+  cuts: grouped("cuts"),
   // How many members of S square c reaches through members side by side once
   // t is taken out.
   reaches: {
     arity: 3,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["reaches"] } },
+    footprint: "whole",
     compile: ([c, S, t], { fn, env }) => {
       if (!isSetOf(S.sort, "cell"))
         throw new CompileError(`reaches(c, ${show(S.sort)}, t): S is a set of cells`);
@@ -233,6 +367,13 @@ export const GEOMETRY_BUILTINS = {
   // Whether the cells of A and B pair off one to one, each pair side by side.
   matched: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["matched"] } },
+    footprint: "whole",
     compile: ([A, B], { env }) => {
       for (const S of [A, B])
         if (!isSetOf(S.sort, "cell"))
@@ -246,6 +387,13 @@ export const GEOMETRY_BUILTINS = {
   // only where `markHoldsOf` reads it whole.
   paired: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: () => {
       throw new CompileError(
         "paired(a, b): only as the whole `means` of a mark naming a clue",
@@ -254,6 +402,13 @@ export const GEOMETRY_BUILTINS = {
   },
   edge: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: true,
+    answerFree: true,
+    cost: null,
+    footprint: "whole",
     compile: ([a, b], { fn }) => ({
       code: edgeBetween(cellCode(a, fn), cellCode(b, fn), a, b),
       sort: elem("edge"),
@@ -261,6 +416,13 @@ export const GEOMETRY_BUILTINS = {
   },
   crossedBy: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([e], { fn }) => {
       expectElem(e, "edge", fn);
       return { code: `sp.crossing[${e.code}]`, sort: elem("edge") };
@@ -272,6 +434,13 @@ export const GEOMETRY_BUILTINS = {
   other: edgeEnd("other"),
   opp: {
     arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "rect",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([c, p], { fn, env }) => {
       expectElem(c, "cell", fn);
       expectElem(p, "center", fn);
@@ -282,6 +451,13 @@ export const GEOMETRY_BUILTINS = {
   // In a conclusion, that cell `c` names clue `q`.
   mark: {
     arity: 2,
+    reads: "naming",
+    makesFact: true,
+    board: "any",
+    early: false,
+    answerFree: false,
+    cost: null,
+    footprint: "whole",
     compile: ([cell, clue], { fn, env, out }) => {
       const mark = env.cellMark;
       if (mark === null) throw new CompileError("mark(c, q): no mark names a clue");
@@ -305,6 +481,19 @@ export const GEOMETRY_BUILTINS = {
   // dot's in its turn, an angle's edges and dot, and the faces of an edge.
   edges: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "edges",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: {
+      steps: {
+        face: ["faceEdges", "edge"],
+        angle: ["angleEdges", "edge"],
+        cell: ["cellEdges", "edge"],
+      },
+    },
     when: tiling,
     compile: ([x], { fn }) => {
       const of = x.sort.k === "elem" ? x.sort.e : null;
@@ -316,6 +505,15 @@ export const GEOMETRY_BUILTINS = {
   },
   angles: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "tiling",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: {
+      steps: { face: ["faceAngles", "angle"], cell: ["cellAngles", "angle"] },
+    },
     when: tiling,
     compile: ([x], { fn }) => {
       const sort = setOf(elem("angle"));
@@ -326,6 +524,13 @@ export const GEOMETRY_BUILTINS = {
   },
   faces: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "any",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: { steps: { edge: ["edgeFaces", "face"] } },
     when: tiling,
     compile: ([e], { fn }) => {
       expectElem(e, "edge", fn);
@@ -334,6 +539,13 @@ export const GEOMETRY_BUILTINS = {
   },
   apex: {
     arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "tiling",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: { steps: { angle: ["angleCell", "cell"] } },
     when: tiling,
     compile: ([a], { fn }) => {
       expectElem(a, "angle", fn);

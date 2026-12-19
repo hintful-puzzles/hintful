@@ -15,6 +15,7 @@
  * is false is one violation, at the elements it binds.
  */
 
+import { traitsOf } from "./builtins.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import {
   type ClueKind,
@@ -1960,15 +1961,15 @@ function heldIs(e: Extract<Expr, { k: "bin" }>): { x: Expr; k: Expr } | null {
   return of(e.a, e.b) ?? of(e.b, e.a);
 }
 
-/** Whether `e` may read a value of the answer: a call of anything but the
- * space's own functions of elements is taken to. */
+/** Whether `e` may read a value of the answer: a call of anything not known
+ * to be {@link Traits.answerFree} is taken to. */
 function readsHeld(e: Expr): boolean {
   switch (e.k) {
     case "num":
     case "name":
       return false;
     case "call":
-      return !PURE.has(e.fn) || e.args.some(readsHeld);
+      return !traitsOf(e.fn)?.answerFree || e.args.some(readsHeld);
     case "bin":
       return readsHeld(e.a) || readsHeld(e.b);
     case "not":
@@ -1979,29 +1980,6 @@ function readsHeld(e: Expr): boolean {
       return true;
   }
 }
-
-/** Functions that read the board's shape and clues, never the answer. */
-const PURE: ReadonlySet<string> = new Set([
-  "clue",
-  "abs",
-  "x",
-  "y",
-  "cell",
-  "edge",
-  "at",
-  "w",
-  "h",
-  "row",
-  "col",
-  "cells",
-  "adj4",
-  "adj8",
-  "peers",
-  "end1",
-  "end2",
-  "ends",
-  "other",
-]);
 
 /** Whether `e` is a count or sum, or arithmetic over one: a term the check
  * bounds rather than evaluates. */

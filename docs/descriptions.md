@@ -321,7 +321,14 @@ how many values the two terms share over the bindings, each as often as both
 hold it (a row's colors in another, wherever they stand); its values are
 numbers under 32, and one outside that is shared with nothing.
 
-**Names and functions** are the ones
+**A built-in function is one entry** of the table
+[`describe/builtins.ts`](../src/describe/builtins.ts) assembles: its arity,
+its generated code and its `Traits`, what the compiler's passes may take it to
+do, every one required. A pass reads a trait, and keeps no list of names for
+it. The entry's z3 reading goes in the checker's `describe-check.ts`, or the
+typecheck fails.
+
+**Names and functions** are those, and the ones
 [`compile-geometry.ts`](../src/describe/compile-geometry.ts) knows, over the space in
 [`describe-runtime/space.ts`](../src/engine/solve/describe-runtime/space.ts), whose `GridSpace`
 says what each set holds and in which order. The compiler refuses a name or
@@ -1007,11 +1014,11 @@ is added there, or it is read as every kind, which is safe and costs only
 reads made again.
 
 Whether a binder's term reads the marks at all is `readsMarks`, from the
-functions in `MARK_READS` and the description's own definitions. A function
-of the language that hands the marks to the runtime is listed there, or its
-read is taken for one of the board and never made again: Blackbox's `ray`
-fired on a stale `ahead(s)` until `beam` and `ahead` were listed
-(2026-11-10).
+built-ins whose `Traits.reads` says so and the description's own
+definitions. A function of the language that hands the marks to the runtime
+and says `nothing` has its read taken for one of the board and never made
+again: Blackbox's `ray` fired on a stale `ahead(s)` until `beam` and `ahead`
+were counted (2026-11-10).
 
 **Every binding is checked afresh in the suite.** The compiler emits, after
 each binding's reads made again, every read of its binders made afresh with
