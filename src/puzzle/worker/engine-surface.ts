@@ -72,6 +72,7 @@ export interface BoardSurface
     | "getReference"
     | "selectReference"
     | "cancelPress"
+    | "dragAddsNothing"
     | "processHover"
     | "formatAsText"
     | "saveGame"

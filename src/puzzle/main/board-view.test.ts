@@ -4,6 +4,7 @@ import {
   clampZoom,
   drawnPart,
   gestured,
+  lineToViewEdge,
   MAX_ZOOM,
   MIN_ZOOM,
   middleOf,
@@ -70,6 +71,45 @@ describe("pressPoint", () => {
     expect(pressPoint(fitted, { x: -6, y: 305 })).toEqual({ x: -6, y: 305 });
     const corner = viewAt(BOARD, SPACE, { x: 600, y: 500 });
     expect(pressPoint(corner, { x: 306, y: -6 })).toEqual({ x: 906, y: 500 });
+  });
+});
+
+describe("lineToViewEdge", () => {
+  // Shows x 100..399 and y 200..599 of the board.
+  const view = viewAt(BOARD, SPACE, { x: 100, y: 200 });
+
+  it("runs to the side the pointer goes toward", () => {
+    expect(lineToViewEdge(view, { x: 150, y: 300 }, { x: 10, y: 0 })).toEqual({
+      x: 399,
+      y: 300,
+    });
+    expect(lineToViewEdge(view, { x: 150, y: 300 }, { x: -1, y: 0 })).toEqual({
+      x: 100,
+      y: 300,
+    });
+    expect(lineToViewEdge(view, { x: 150, y: 300 }, { x: 0, y: 2 })).toEqual({
+      x: 150,
+      y: 599,
+    });
+  });
+
+  it("stops at the nearer edge of a slanting line", () => {
+    // 50 px to the left edge, 100 px to the top: the left comes first.
+    expect(lineToViewEdge(view, { x: 150, y: 300 }, { x: -1, y: -1 })).toEqual({
+      x: 100,
+      y: 250,
+    });
+  });
+
+  it("is the press itself with no way, or at the edge it heads past", () => {
+    expect(lineToViewEdge(view, { x: 150, y: 300 }, { x: 0, y: 0 })).toEqual({
+      x: 150,
+      y: 300,
+    });
+    expect(lineToViewEdge(view, { x: 100, y: 300 }, { x: -3, y: 1 })).toEqual({
+      x: 100,
+      y: 300,
+    });
   });
 });
 

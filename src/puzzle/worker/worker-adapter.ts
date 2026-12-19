@@ -304,6 +304,9 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   cancelPress(): boolean {
     return this.engine.cancelPress();
   }
+  dragAddsNothing(from: Point, to: Point, button: number): boolean {
+    return this.engine.dragAddsNothing(from, to, button);
+  }
   tracksHover(): boolean {
     return this.engine.tracksHover;
   }

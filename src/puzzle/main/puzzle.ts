@@ -1077,6 +1077,19 @@ export class Puzzle {
     await this.enqueueInput(async () => (await this.board()).cancelPress());
   }
 
+  /** Whether a drag of the open press from `from` toward `to` means nothing
+   * a tap does not, so the view may pan with it. Queued with the press and its
+   * drags, so it is asked of the press as the game has it. */
+  public async dragAddsNothing(
+    from: Point,
+    to: Point,
+    button: number,
+  ): Promise<boolean> {
+    return this.enqueueInput(async () =>
+      (await this.board()).dragAddsNothing(from, to, button),
+    );
+  }
+
   /** Whether the running game tracks the pointer between presses. The view
    * asks once per game and sends no hover at all when it is false, so a game
    * without one costs nothing on a pointer sweep. */

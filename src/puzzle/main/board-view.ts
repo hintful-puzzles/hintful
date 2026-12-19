@@ -110,6 +110,27 @@ export function toBoard(view: BoardView, at: Point): Point {
 }
 
 /**
+ * Where the line from `from`, a board point in view, going the way `way`
+ * points, leaves what shows of the board: as far as a drag along it could be
+ * one the player sees the end of. `from` itself where `way` is no way at all.
+ */
+export function lineToViewEdge(view: BoardView, from: Point, way: Point): Point {
+  const { origin, canvas } = view;
+  /** How many `way`s fit from `p` to the view's edge on one axis. */
+  const steps = (p: number, d: number, low: number, size: number): number =>
+    d > 0 ? (low + size - 1 - p) / d : d < 0 ? (low - p) / d : Number.POSITIVE_INFINITY;
+  const k = Math.max(
+    0,
+    Math.min(
+      steps(from.x, way.x, origin.x, canvas.w),
+      steps(from.y, way.y, origin.y, canvas.h),
+    ),
+  );
+  if (!Number.isFinite(k)) return from;
+  return { x: from.x + k * way.x, y: from.y + k * way.y };
+}
+
+/**
  * The board's point a press at `at` addresses, in whole pixels.
  *
  * A press may land in the padding around the canvas, and reaches the game as

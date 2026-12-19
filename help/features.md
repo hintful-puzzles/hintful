@@ -354,13 +354,19 @@ Any board can be made larger than the screen, so that the squares of a big one
 are easy to hit. It's drawn again at its new size, so it stays sharp, and
 everything around it stays where it is.
 
-* **By touch**, pinch with two fingers to zoom, and move both to pan. One finger
-  always plays. If you start a pinch in the middle of a stroke, the stroke is
-  dropped and the board stays as it was.
+* **By touch**, pinch with two fingers to zoom, and move both to pan. If you
+  start a pinch in the middle of a stroke, the stroke is dropped and the board
+  stays as it was.
+
+* **One finger pans too**, once you're zoomed in, wherever a drag would do
+  nothing a tap doesn't: from a clue or a blank, or where the puzzle has no use
+  for a drag at all. Where a drag plays, such as painting a row of squares or
+  drawing a bridge from an island, it plays as it always has, and a tap is
+  still a tap everywhere.
 
 * **With a mouse**, hold Ctrl (or ⌘ on a Mac) and turn the wheel to zoom where
   you point. Once zoomed in, turn the wheel on its own or drag with the middle
-  button to pan.
+  button to pan. A drag with the main button pans as one finger does.
 
 * **With a trackpad**, pinch to zoom, and scroll with two fingers to pan.
 

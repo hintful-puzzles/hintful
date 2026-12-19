@@ -86,6 +86,7 @@ values, keys of its own, pixel coordinates in its state.
 | A button with two meanings resolves on the release | one button is both a click and a drag, or a second tap cycles |
 | A press you do not act on must still be consumed | a press defers its decision to the drag or the release |
 | A canceled press is the engine's | you are about to handle a canceled pointer or Escape during a press |
+| – One finger pans where a drag means nothing | your game has a drag, or keeps pointer bookkeeping in its `Ui` |
 | A board change under a gesture is the engine's | you are about to write a `changedState` that clears a drag |
 | A button you did not act on must not be claimed | your `interpretMove` has an arm gated on coordinates, or a tail that answers `UI_UPDATE` |
 | Round fractional pointer coordinates | your state stores pixel-space coordinates |
@@ -830,6 +831,25 @@ leaves the game as it was before the press". What it asks of a game:
   somewhere a player dragged to.
 
 Guard: [`canceled-press.test.ts`](../src/guards/canceled-press.test.ts).
+
+### One finger pans where a drag means nothing
+
+**Write nothing for it.** On a zoomed board, a drag past the threshold is
+asked of the game on a copy (`InputSession.dragAddsNothing`): released at
+each half tile along its line to the edge of the view, does it leave the
+board drawn as a tap would (at the press or the release) or as no press would?
+Where it does, the view cancels the press and pans. Normative: `engine-input`,
+"One finger is the game's and two moving fingers are the view's". What it
+asks of a game:
+
+- **A drag that plays changes the state, or what a frame draws.** A `Ui`
+  field no frame reads, such as where the pointer was last, counts for
+  nothing: two `Ui`s that differ are compared by what they draw.
+- **Answer a press the same from a copy.** The question replays the press on
+  a scratch session, so a press that reads anything outside the `Ui`, the
+  state and the draw state answers wrongly there.
+
+Guard: [`drag-adds-nothing.test.ts`](../src/guards/drag-adds-nothing.test.ts).
 
 ## A board change under a gesture is the engine's
 

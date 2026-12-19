@@ -13,7 +13,7 @@ import {
   swapButtons,
 } from "../../utils/events.ts";
 import { detectSecondaryButton } from "../../utils/touch.ts";
-import { pressPoint } from "../main/board-view.ts";
+import { lineToViewEdge, pressPoint } from "../main/board-view.ts";
 import { TwoFingers } from "../main/two-fingers.ts";
 import { PuzzleView } from "./view.ts";
 
@@ -40,6 +40,24 @@ const TWO_FINGER_THRESHOLD = 8;
 /** How long a gesture with no end of its own, a wheel's, pauses before it is
  * over and the board is redrawn as it left it. */
 const GESTURE_PAUSE_MS = 150;
+
+/** Whether the pointer that pressed is already up: its release was parked
+ * while the press was answered, or came while the long press was watched. */
+function pressEnded(deferred?: PointerEvent, seen?: PointerEvent) {
+  return (
+    deferred !== undefined ||
+    seen?.type === "pointerup" ||
+    seen?.type === "pointercancel"
+  );
+}
+
+/** A pointer event held while the game is asked whether a drag pans: where
+ * it was on the page, and on the board. */
+interface HeldPointer {
+  readonly kind: "move" | "up" | "cancel";
+  readonly at: Point;
+  readonly location: Point;
+}
 
 /** What a wheel that counts in lines moves by for each. */
 const WHEEL_LINE_PX = 16;
@@ -370,8 +388,26 @@ export class PuzzleViewInteractive extends PuzzleView {
    * that began before the latest is canceled, however far it had got. */
   private timesTaken = 0;
 
-  /** A drag of the middle button, which pans. */
+  /** A drag that pans: of the middle button, or of one pointer on a zoomed
+   * board where the game reads nothing from the drag. */
   private panning: { readonly pointerId: number; at: Point } | null = null;
+
+  /**
+   * A press on a zoomed board whose drag may yet pan: the page point it began
+   * at, the board point and button the game was given, and, once the pointer
+   * has gone past the drag threshold and the game is asked whether the drag
+   * means anything, the pointer's events while the answer is on its way.
+   */
+  private mayPan: {
+    readonly pointerId: number;
+    readonly start: Point;
+    readonly from: Point;
+    readonly press: PuzzleButton;
+    held: HeldPointer[] | null;
+  } | null = null;
+
+  /** Where the latest pointer to move was, on the page. */
+  private lastMove: { readonly pointerId: number; readonly at: Point } | null = null;
 
   /** The scale the last of Safari's gesture events gave, while one runs. */
   private gestureScale: number | null = null;
@@ -446,38 +482,149 @@ export class PuzzleViewInteractive extends PuzzleView {
   /** Whether `event` is the view's, which then acts on it. */
   private viewTakesMove(event: PointerEvent): boolean {
     const at = { x: event.clientX, y: event.clientY };
-    if (this.panning?.pointerId === event.pointerId) {
-      const from = this.panning.at;
-      this.panning.at = at;
-      this.moveView(1, at, { x: at.x - from.x, y: at.y - from.y });
-      return true;
+    if (event.pointerType === "touch") {
+      const before = this.touches.isViews;
+      this.touches.move(event.pointerId, at);
+      if (this.touches.isViews) {
+        this.queueTouchFrame();
+        if (!before) {
+          this.timesTaken++;
+          // Two fingers take the board from one that was panning it.
+          this.panning = null;
+          this.mayPan = null;
+          void this.cancelPointerTracking();
+        }
+        return true;
+      }
     }
-    if (event.pointerType !== "touch") return false;
-    const before = this.touches.isViews;
-    this.touches.move(event.pointerId, at);
-    if (!this.touches.isViews) return false;
-    this.queueTouchFrame();
-    if (!before) {
-      this.timesTaken++;
-      void this.cancelPointerTracking();
-    }
+    if (this.panning?.pointerId !== event.pointerId) return false;
+    this.panTo(at);
     return true;
+  }
+
+  private panTo(at: Point) {
+    if (!this.panning) return;
+    const from = this.panning.at;
+    this.panning.at = at;
+    this.moveView(1, at, { x: at.x - from.x, y: at.y - from.y });
   }
 
   /** Whether the pointer that went up or was canceled was the view's. */
   private viewTakesEnd(event: PointerEvent): boolean {
-    if (this.panning?.pointerId === event.pointerId) {
-      this.panning = null;
-      this.endGesture();
+    const panned = this.panning?.pointerId === event.pointerId;
+    if (event.pointerType === "touch") {
+      const taken = this.touches.isViews;
+      // What the fingers did since the last frame, before one of them is gone.
+      if (taken) this.stepTouches();
+      this.touches.up(event.pointerId);
+      if (taken && !this.touches.isViews) this.endGesture();
+      if (taken) return true;
+    }
+    if (!panned) return false;
+    this.endPan();
+    return true;
+  }
+
+  private endPan() {
+    this.panning = null;
+    this.endGesture();
+  }
+
+  /**
+   * Whether the move of a press the game holds is the one-finger pan's to
+   * decide: past the drag threshold on a zoomed board, the game is asked once
+   * whether the drag means anything (`Puzzle.dragAddsNothing`), along the
+   * line the pointer is going until it leaves the view, and the pointer's
+   * events wait for the answer.
+   */
+  private holdsForPan(event: PointerEvent, kind: HeldPointer["kind"]): boolean {
+    const asking = this.mayPan;
+    if (asking?.pointerId !== event.pointerId) return false;
+    const held: HeldPointer = {
+      kind,
+      at: { x: event.clientX, y: event.clientY },
+      location: this.getPuzzleLocation(event),
+    };
+    if (asking.held) {
+      asking.held.push(held);
       return true;
     }
-    if (event.pointerType !== "touch") return false;
-    const taken = this.touches.isViews;
-    // What the fingers did since the last frame, before one of them is gone.
-    if (taken) this.stepTouches();
-    this.touches.up(event.pointerId);
-    if (taken && !this.touches.isViews) this.endGesture();
-    return taken;
+    if (kind !== "move") {
+      this.mayPan = null;
+      return false;
+    }
+    const dx = held.at.x - asking.start.x;
+    const dy = held.at.y - asking.start.y;
+    const threshold = this.secondaryButtonDragThreshold;
+    if (dx * dx + dy * dy <= threshold * threshold) return false;
+    asking.held = [held];
+    void this.askWhetherDragPans(asking);
+    return true;
+  }
+
+  private async askWhetherDragPans(asking: NonNullable<typeof this.mayPan>) {
+    const { timesTaken, boardView, puzzle } = this;
+    const [first] = asking.held ?? [];
+    let pans = false;
+    if (boardView && puzzle && first) {
+      const way = {
+        x: first.location.x - asking.from.x,
+        y: first.location.y - asking.from.y,
+      };
+      const to = lineToViewEdge(boardView, asking.from, way);
+      pans = await puzzle.dragAddsNothing(asking.from, to, asking.press);
+    }
+    // A second finger, or the press's end being dealt with, has taken over.
+    if (this.mayPan !== asking || timesTaken !== this.timesTaken) return;
+    this.mayPan = null;
+    const held = asking.held ?? [];
+    const tracking = this.pointerTracking;
+    // A press begun since has the game's attention.
+    if (tracking?.pointerId !== asking.pointerId) return;
+    if (!pans) {
+      // Sent without waiting between, so that they reach the game in the
+      // order they came and before any event that comes after them.
+      const sent = held.map((h) => {
+        if (h.kind === "move")
+          return this.puzzle?.processMouse(h.location, tracking.drag);
+        this.pointerTracking = undefined;
+        return h.kind === "up"
+          ? this.puzzle?.processMouse(h.location, tracking.release)
+          : this.puzzle?.cancelPress();
+      });
+      await Promise.all(sent);
+      return;
+    }
+    // The pointer keeps its capture, and the board follows it from where it
+    // is: what was under it at the threshold stays there.
+    this.pointerTracking = undefined;
+    this.panning = { pointerId: asking.pointerId, at: first?.at ?? asking.start };
+    for (const h of held.slice(1)) {
+      if (h.kind === "move") this.panTo(h.at);
+      else this.endPan();
+    }
+    await this.puzzle?.cancelPress();
+  }
+
+  /** Pan with a pointer still down whose press the game declined, on a
+   * zoomed board: a press on nothing is no gesture of the game's. */
+  private panDeclined(pointerId: number, start: Point) {
+    if (!this.canvas) return;
+    const at = this.lastMove?.pointerId === pointerId ? this.lastMove.at : start;
+    this.panning = { pointerId, at };
+    // A pointer already up has no release to end the pan.
+    if (!this.capture(pointerId)) this.panning = null;
+  }
+
+  /** Capture the pointer, or answer false where it is already up: a tap
+   * that has completed needs no capture. */
+  private capture(pointerId: number): boolean {
+    try {
+      this.canvas?.setPointerCapture(pointerId);
+      return true;
+    } catch (_error) {
+      return false;
+    }
   }
 
   // Not passive, so that it can keep the page from zooming or scrolling.
@@ -569,6 +716,34 @@ export class PuzzleViewInteractive extends PuzzleView {
     return true;
   }
 
+  /** Two buttons, whatever the pointer, and no key held with a press changes
+   * either: a puzzle reads the same gestures from a mouse and a finger. An
+   * extra button is the main one. */
+  private buttonOf(
+    event: PointerEvent,
+  ): DOMMouseButton.Main | DOMMouseButton.Secondary {
+    const button =
+      event.button === DOMMouseButton.Secondary
+        ? DOMMouseButton.Secondary
+        : DOMMouseButton.Main;
+    return this.swapMouseButtons ? swapButtons(button) : button;
+  }
+
+  /** Send a press, parking the releases that arrive while it is answered on
+   * the returned `inFlight` rather than dropping them: they are replayed once
+   * `pointerTracking` exists. */
+  private async sendPress(location: Point, press: PuzzleButton, pointerId: number) {
+    const inFlight: NonNullable<typeof this.pressInFlight> = { pointerId };
+    this.pressInFlight = inFlight;
+    try {
+      const consumed = (await this.puzzle?.processMouse(location, press)) ?? false;
+      return { consumed, inFlight };
+    } finally {
+      // Only retract our own registration: a newer press may have replaced it.
+      if (this.pressInFlight === inFlight) this.pressInFlight = undefined;
+    }
+  }
+
   private async handlePointerDown(event: PointerEvent) {
     if (!this.puzzle || !this.canvas || !this.beginsPress(event, this.canvas)) {
       return;
@@ -576,16 +751,10 @@ export class PuzzleViewInteractive extends PuzzleView {
 
     const location = this.getPuzzleLocation(event);
     const pointerId = event.pointerId;
+    const start = { x: event.clientX, y: event.clientY };
+    const zoomed = this.isZoomed;
 
-    // Two buttons, whatever the pointer, and no key held with a press changes
-    // either: a puzzle reads the same gestures from a mouse and a finger.
-    let button: DOMMouseButton.Main | DOMMouseButton.Secondary =
-      event.button === DOMMouseButton.Secondary
-        ? DOMMouseButton.Secondary
-        : DOMMouseButton.Main; // Treat extra buttons as main
-    if (this.swapMouseButtons) {
-      button = swapButtons(button);
-    }
+    let button = this.buttonOf(event);
 
     // A game with no secondary action has nothing for the detector to find.
     // It promotes a finger that stays within 8 px for 350 ms to
@@ -609,19 +778,7 @@ export class PuzzleViewInteractive extends PuzzleView {
 
     const { press, drag, release } = PuzzleViewInteractive.domToPuzzleButtons[button];
 
-    // Releases arriving during this await are parked on `inFlight` rather than
-    // dropped, and replayed below once `pointerTracking` exists.
-    const inFlight: NonNullable<typeof this.pressInFlight> = { pointerId };
-    this.pressInFlight = inFlight;
-    let consumed: boolean;
-    try {
-      consumed = await this.puzzle.processMouse(location, press);
-    } finally {
-      // Only retract our own registration: a newer press may have replaced it.
-      if (this.pressInFlight === inFlight) {
-        this.pressInFlight = undefined;
-      }
-    }
+    const { consumed, inFlight } = await this.sendPress(location, press, pointerId);
 
     if (timesTaken !== this.timesTaken) {
       // Two fingers became the view's while the press was being answered. A
@@ -630,14 +787,17 @@ export class PuzzleViewInteractive extends PuzzleView {
       return;
     }
 
+    const ended = pressEnded(inFlight.deferred, unhandledEvent);
+    // Only the main button's drag may pan: a long press is held still on
+    // purpose, and a mouse's right drag is never seen.
+    const mayPan = zoomed && !isSecondary && press === PuzzleButton.LEFT_BUTTON;
+
     if (consumed) {
       this.pointerTracking = { drag, release, pointerId };
-      try {
-        this.canvas.setPointerCapture(pointerId);
-      } catch (_error) {
-        // The pointer is already up (pointerId is no longer active).
-        // Probably a tap that's completed -- pointer capture isn't needed.
-      }
+      this.mayPan = mayPan
+        ? { pointerId, start, from: location, press, held: null }
+        : null;
+      this.capture(pointerId);
 
       if (unhandledEvent?.pointerId === pointerId) {
         await {
@@ -661,12 +821,19 @@ export class PuzzleViewInteractive extends PuzzleView {
       // Puzzle doesn't want this mouse button, so don't bother tracking.
       // But the midend requires a release event for every press.
       await this.puzzle.processMouse(location, release);
+      if (mayPan && !ended && timesTaken === this.timesTaken)
+        this.panDeclined(pointerId, start);
     }
   }
 
   private async handlePointerMove(event: PointerEvent) {
+    this.lastMove = {
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    };
     if (this.viewTakesMove(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
+      if (this.holdsForPan(event, "move")) return;
       await this.puzzle?.processMouse(
         this.getPuzzleLocation(event),
         this.pointerTracking.drag,
@@ -715,6 +882,7 @@ export class PuzzleViewInteractive extends PuzzleView {
   private async handlePointerUp(event: PointerEvent) {
     if (this.viewTakesEnd(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
+      if (this.holdsForPan(event, "up")) return;
       await this.puzzle?.processMouse(
         this.getPuzzleLocation(event),
         this.pointerTracking.release,
@@ -729,6 +897,7 @@ export class PuzzleViewInteractive extends PuzzleView {
   private async handlePointerCancel(event: PointerEvent) {
     if (this.viewTakesEnd(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
+      if (this.holdsForPan(event, "cancel")) return;
       await this.cancelPointerTracking();
     } else if (this.pressInFlight?.pointerId === event.pointerId) {
       this.pressInFlight.deferred = event;
@@ -739,6 +908,7 @@ export class PuzzleViewInteractive extends PuzzleView {
     // The puzzle is told the press is canceled, and sent no drag or release:
     // a position to end the gesture at would be somewhere the player never
     // dragged to.
+    this.mayPan = null;
     if (this.pointerTracking) {
       if (this.canvas?.hasPointerCapture(this.pointerTracking.pointerId)) {
         this.canvas.releasePointerCapture(this.pointerTracking.pointerId);
@@ -808,7 +978,8 @@ export class PuzzleViewInteractive extends PuzzleView {
 
       [part="puzzle"] {
         /* No touch here is the browser's: puzzles want rapid taps and
-         * one-finger drags, and two fingers zoom and pan the board. The page's
+         * one-finger drags, and two fingers zoom and pan the board, as one
+         * does on a zoomed board where its drag means nothing. The page's
          * own pinch-zoom, for low vision, starts anywhere around it.
          * (Insufficient on iOS Safari; see @click and @touchstart handlers.)
          */

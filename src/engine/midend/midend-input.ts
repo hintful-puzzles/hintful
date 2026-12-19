@@ -44,6 +44,24 @@ function asPrimary(button: number): number {
   return button;
 }
 
+/** A pointer button's press, drag and release. */
+interface PointerButtons {
+  readonly press: number;
+  readonly drag: number;
+  readonly release: number;
+}
+
+const BUTTONS_OF = new Map<number, PointerButtons>([
+  [LEFT_BUTTON, { press: LEFT_BUTTON, drag: LEFT_DRAG, release: LEFT_RELEASE }],
+  [RIGHT_BUTTON, { press: RIGHT_BUTTON, drag: RIGHT_DRAG, release: RIGHT_RELEASE }],
+]);
+
+/** Where a scratch gesture left the board and the `Ui`. */
+interface Outcome<State, Ui> {
+  readonly state: State;
+  readonly ui: Ui;
+}
+
 /** The keyboard cursor `ui` holds, or `null` in a game with none
  * (`cursor-vocabulary.test.ts` keeps every game's under this name). */
 export function cursorOf(ui: unknown): { visible: boolean } | null {
@@ -58,6 +76,14 @@ export interface InputHost<State, Move, Ui, DrawState, Kept> {
   ui(): Ui;
   /** Null before the first board. */
   drawState(): DrawState | null;
+  /** A draw state of its own for `state`, at the tile size in play, that no
+   * frame is painted from. */
+  scratchDrawState(state: State): DrawState;
+  /** The tile size in play, in the board's pixels. */
+  tileSize(): number;
+  /** What a frame of `state` and `ui` at rest draws, as its calls to compare
+   * (`CallLog`), drawn whole on a draw state of its own. */
+  printed(state: State, ui: Ui): string;
   /** The keys the game asks for on the board in play. */
   gameKeys(): KeyLabel[];
   /** The keys the player has a control for. */
@@ -227,6 +253,116 @@ export class InputSession<Params, State, Move, Ui, DrawState, Kept> {
       this.gesture = "none";
     }
     return consumed;
+  }
+
+  /**
+   * Whether a drag of the open press, from `from` along the line to `to` and
+   * released anywhere on it, would leave the board and what the `Ui` shows as
+   * a tap does: at `from`, or where it is released (a game whose tap follows
+   * the finger until it lifts), or none (one whose tap is canceled by sliding
+   * off). A drag there means nothing a tap does not, and the frontend may take
+   * it to move the view. False with no press open.
+   *
+   * Asked of a scratch session over the board and a copy of the `Ui` as the
+   * press found them, so the board in play, its history and its frame are
+   * never touched. Each release point, every half tile, is a gesture of its
+   * own from the press: a game may answer a release by where it lands.
+   */
+  dragAddsNothing(from: Point, to: Point, button: number): boolean {
+    const press = this.press;
+    if (press === null) return false;
+    const buttons = BUTTONS_OF.get(button);
+    if (buttons === undefined) return false;
+    const start = this.host.stateIn(press.kept);
+    const ds = this.host.scratchDrawState(start);
+    const outcome = (at: Point, path: readonly Point[]) =>
+      this.played(start, press.ui, ds, buttons, at, path);
+    const tap = outcome(from, []);
+    const before = { state: start, ui: press.ui };
+    // A `Ui` may keep what no frame shows, such as where the pointer was
+    // last, so two that differ are asked what they draw.
+    const prints = new Map<Outcome<State, Ui>, string>();
+    const printOf = (o: Outcome<State, Ui>) => {
+      const known = prints.get(o);
+      if (known !== undefined) return known;
+      const print = this.host.printed(o.state, o.ui);
+      prints.set(o, print);
+      return print;
+    };
+    const same = (a: Outcome<State, Ui>, b: Outcome<State, Ui>) =>
+      sameValue(a.state, b.state) &&
+      (sameShown(a.ui, b.ui) || printOf(a) === printOf(b));
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = Math.max(1, this.host.tileSize() / 4);
+    const at = (d: number) => ({
+      x: Math.round(from.x + ((to.x - from.x) * d) / length),
+      y: Math.round(from.y + ((to.y - from.y) * d) / length),
+    });
+    const path: Point[] = [];
+    for (let d = step; d < length + step; d += step) {
+      path.push(at(Math.min(d, length)));
+      // A release every half tile, and at the end of the line.
+      if (path.length % 2 === 1 && d < length) continue;
+      const dragged = outcome(from, path);
+      if (same(dragged, tap) || same(dragged, before)) continue;
+      const end = path[path.length - 1];
+      if (!same(dragged, outcome(end, []))) return false;
+    }
+    return true;
+  }
+
+  /** What a press at `from`, drags along `path` and a release at its end (or
+   * at `from`) leave, played on a scratch session from `state` and a copy of
+   * `ui`. */
+  private played(
+    state: State,
+    ui: Ui,
+    ds: DrawState,
+    buttons: PointerButtons,
+    from: Point,
+    path: readonly Point[],
+  ): Outcome<State, Ui> {
+    const host = this.host;
+    const game = this.game;
+    const out = { state, ui: copyUi(ui) };
+    const scratch: InputSession<unknown, State, Move, Ui, DrawState, State> =
+      new InputSession(game as Game<unknown, State, Move, Ui, DrawState>, {
+        state: () => out.state,
+        ui: () => out.ui,
+        drawState: () => ds,
+        scratchDrawState: (s) => host.scratchDrawState(s),
+        tileSize: () => host.tileSize(),
+        printed: (s, u) => host.printed(s, u),
+        gameKeys: () => host.gameKeys(),
+        onScreenKeys: () => host.onScreenKeys(),
+        keepHistory: () => out.state,
+        stateIn: (kept) => kept,
+        restoreHistory: (kept) => {
+          out.state = kept;
+        },
+        playMove: (move) => {
+          const prev = out.state;
+          const next = game.executeMove(prev, move);
+          const changed = !sameValue(prev, next);
+          if (changed) out.state = next;
+          scratch.stateReplaced(prev, next);
+          return changed;
+        },
+        commitHintMove: () => {
+          throw new Error("dragAddsNothing: no hint is played on a scratch board");
+        },
+        uiUpdated: () => {},
+        requestRedraw: () => {},
+        emitStateChange: () => {},
+        animating: () => false,
+        clearAnimation: () => {},
+        boardId: () => host.boardId(),
+      });
+    scratch.process(from.x, from.y, buttons.press);
+    for (const p of path) scratch.process(p.x, p.y, buttons.drag);
+    const end = path.at(-1) ?? from;
+    scratch.process(end.x, end.y, buttons.release);
+    return out;
   }
 
   /** See `EngineCore.cancelPress`. */

@@ -236,6 +236,9 @@ export interface EngineCore {
    * and the `Ui` back as they were just before it. False, and nothing
    * changed, when no press is open. */
   cancelPress(): boolean;
+  /** Whether a drag of the open press from `from` toward `to` means nothing a
+   * tap does not, asked without touching the board (`InputSession`). */
+  dragAddsNothing(from: Point, to: Point, button: number): boolean;
   /** Whether the running game tracks the pointer between presses. */
   readonly tracksHover: boolean;
   /** Pointer moved over the board with no button down, or left it (`null`). */
@@ -486,6 +489,20 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       state: () => this.state,
       ui: () => this.ui,
       drawState: () => this.drawState,
+      scratchDrawState: (s) => this.game.newDrawState(s, this.currentTileSize),
+      tileSize: () => this.currentTileSize,
+      printed: (state, ui) => {
+        const dr = new CallLog();
+        this.game.redraw(dr, this.game.newDrawState(state, this.currentTileSize), {
+          state,
+          prev: null,
+          dir: 0,
+          ui,
+          animTime: 0,
+          flash: NO_FLASH,
+        });
+        return dr.calls.join("\n");
+      },
       gameKeys: () => this.gameKeys(),
       onScreenKeys: () => this.requestKeys(),
       keepHistory: () => this.keepHistory(),
@@ -905,6 +922,11 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   cancelPress(): boolean {
     return this.input.cancel();
+  }
+
+  /** See `InputSession.dragAddsNothing`. */
+  dragAddsNothing(from: Point, to: Point, button: number): boolean {
+    return this.input.dragAddsNothing(from, to, button);
   }
 
   /** Put `kept` back, where a move has replaced it since. */

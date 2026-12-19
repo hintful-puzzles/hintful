@@ -477,6 +477,126 @@ describe("two moving fingers are the view's", () => {
   });
 });
 
+describe("one finger on a zoomed board", () => {
+  const at = (type: string, clientX: number, overrides: Record<string, unknown> = {}) =>
+    pointerEvent(type, { clientX, clientY: 40, ...overrides });
+
+  /** A zoomed view whose game answers `dragAddsNothing` when the test says,
+   * recording what it asked and how the view moved. */
+  function zoomedView({ consumed = true, zoom = 2 } = {}) {
+    const made = makePointerView(consumed);
+    const { host } = made;
+    made.answerPress();
+    Reflect.set(host, "zoom", zoom);
+    Reflect.set(host, "boardView", {
+      board: { w: 900, h: 900 },
+      canvas: { w: 300, h: 300 },
+      origin: { x: 0, y: 0 },
+    });
+    Reflect.set(host, "settleView", async () => {});
+    const pans: { x: number; y: number }[] = [];
+    Reflect.set(
+      host,
+      "gestureView",
+      (_f: number, _at: unknown, by?: { x: number; y: number }) => {
+        if (by) pans.push(by);
+      },
+    );
+    const asked: unknown[][] = [];
+    let answer: (pans: boolean) => void = () => {};
+    const puzzle = Reflect.get(host, "puzzle") as Record<string, unknown>;
+    puzzle["dragAddsNothing"] = vi.fn(
+      (...args: unknown[]) =>
+        new Promise<boolean>((resolve) => {
+          asked.push(args);
+          answer = resolve;
+        }),
+    );
+    const settled = async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+    return { ...made, pans, asked, answer: (p: boolean) => answer(p), settled };
+  }
+
+  it("pans where the drag means nothing, from where the threshold was passed", async () => {
+    const { host, received, pans, asked, answer, settled } = zoomedView();
+    await host.handlePointerDown(at("pointerdown", 40));
+    await host.handlePointerMove(at("pointermove", 45));
+    await host.handlePointerMove(at("pointermove", 60));
+    await host.handlePointerMove(at("pointermove", 65));
+    expect(asked).toEqual([
+      [{ x: 40, y: 40 }, { x: 299, y: 40 }, PuzzleButton.LEFT_BUTTON],
+    ]);
+    answer(true);
+    await settled();
+    await host.handlePointerMove(at("pointermove", 75));
+    await host.handlePointerUp(at("pointerup", 75));
+    expect(received).toEqual([
+      PuzzleButton.LEFT_BUTTON,
+      PuzzleButton.LEFT_DRAG,
+      "cancel",
+    ]);
+    expect(pans).toEqual([
+      { x: 5, y: 0 },
+      { x: 10, y: 0 },
+    ]);
+  });
+
+  it("gives the game every held event where the drag means something", async () => {
+    const { host, received, pans, answer, settled } = zoomedView();
+    await host.handlePointerDown(at("pointerdown", 40));
+    await host.handlePointerMove(at("pointermove", 60));
+    await host.handlePointerMove(at("pointermove", 70));
+    await host.handlePointerUp(at("pointerup", 70));
+    expect(received).toEqual([PuzzleButton.LEFT_BUTTON]);
+    answer(false);
+    await settled();
+    expect(received).toEqual([
+      PuzzleButton.LEFT_BUTTON,
+      PuzzleButton.LEFT_DRAG,
+      PuzzleButton.LEFT_DRAG,
+      PuzzleButton.LEFT_RELEASE,
+    ]);
+    expect(pans).toEqual([]);
+  });
+
+  it("a release while the game is asked ends the pan, and makes no move", async () => {
+    const { host, received, answer, settled } = zoomedView();
+    await host.handlePointerDown(at("pointerdown", 40));
+    await host.handlePointerMove(at("pointermove", 60));
+    await host.handlePointerUp(at("pointerup", 60));
+    answer(true);
+    await settled();
+    await host.handlePointerMove(at("pointermove", 90));
+    expect(received).toEqual([PuzzleButton.LEFT_BUTTON, "cancel"]);
+    expect(Reflect.get(host, "panning")).toBeNull();
+  });
+
+  it("asks nothing on a fitted board, or of the right button", async () => {
+    for (const [zoom, press] of [
+      [1, {}],
+      [2, { button: 2, buttons: 2 }],
+    ] as const) {
+      const { host, received, asked } = zoomedView({ zoom });
+      await host.handlePointerDown(at("pointerdown", 40, press));
+      await host.handlePointerMove(at("pointermove", 80, press));
+      await host.handlePointerUp(at("pointerup", 80, press));
+      expect(asked).toEqual([]);
+      expect(received).toHaveLength(3);
+    }
+  });
+
+  it("pans at once from a press the game declines", async () => {
+    const { host, received, pans, asked } = zoomedView({ consumed: false });
+    await host.handlePointerDown(at("pointerdown", 40));
+    await host.handlePointerMove(at("pointermove", 50));
+    await host.handlePointerUp(at("pointerup", 50));
+    expect(asked).toEqual([]);
+    expect(received).toEqual([PuzzleButton.LEFT_BUTTON, PuzzleButton.LEFT_RELEASE]);
+    expect(pans).toEqual([{ x: 10, y: 0 }]);
+  });
+});
+
 describe("a wheel over the board", () => {
   function wheeled(zoomed: boolean, init: WheelEventInit) {
     const { host } = makePointerView();
