@@ -62,12 +62,17 @@ export interface Chain {
   readonly circle: number | null;
 }
 
-/** The chain a pull of `path` takes out. Of the paths that can go next,
- * `path` goes where it is one, so a pull of a path with none on its way out
- * takes it first, and the lowest numbered goes where it is not. The circle's path is the first a walk from the
- * lowest numbered path left meets twice, so one board's chain is always the
- * same. */
-export function chainOf(waits: readonly Wait[], path: number): Chain {
+/** The chain a pull of `path` takes out. Of the paths its marks let go next,
+ * one that `leaves` once the paths before it are `gone` goes before one that
+ * would snag, since marks need not name every path in a way out; among
+ * those, `path` goes where it is one, and else the lowest numbered. The
+ * circle's path is the first a walk from the lowest numbered path left meets
+ * twice, so one board's chain is always the same. */
+export function chainOf(
+  waits: readonly Wait[],
+  path: number,
+  leaves: (p: number, gone: readonly number[]) => boolean = () => true,
+): Chain {
   const joined = new Set([path]);
   for (let grew = true; grew; ) {
     grew = false;
@@ -85,7 +90,9 @@ export function chainOf(waits: readonly Wait[], path: number): Chain {
   for (;;) {
     const ready = [...left].filter((p) => !blocked(p));
     if (ready.length === 0) break;
-    const next = ready.includes(path) ? path : Math.min(...ready);
+    const free = ready.filter((p) => leaves(p, order));
+    const among = free.length > 0 ? free : ready;
+    const next = among.includes(path) ? path : Math.min(...among);
     order.push(next);
     left.delete(next);
   }

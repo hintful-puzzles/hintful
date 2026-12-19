@@ -32,8 +32,8 @@ help:
     You can also right-click each in turn (long-press each, by touch). It can
     be made between any two threads, whether or not it is right. Pulling a
     thread pulls every thread joined to it by marks, as one move, each after
-    the threads it waits for. If one of them still has a thread on its way
-    out when its turn comes, it snags there, and so does a circle of marks;
+    the threads it waits for, and whichever can come out first. If one of
+    them still has a thread on its way out when its turn comes, it snags there, and so does a circle of marks;
     Undo takes back the whole pull. A thread that waits has a knot by its
     needle, and an arrow from the knot to each thread it waits for. A mark
     goes when either of its threads comes out. **Check & save** points out any mark whose

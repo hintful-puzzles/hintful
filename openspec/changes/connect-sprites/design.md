@@ -19,8 +19,9 @@ the centers it passes to fit the shapes it knows are there.
   asks which tiles an arrow crosses; the connector returns the segment, so
   `path-draw.ts`'s `crosses` reads the same ends it draws.
 
-## Open questions
+## Decided
 
-- Whether the hint's move arrows, which point into an empty cell, keep their
-  look: an empty cell's outline is its middle, so the tip lands where it does
-  today. To be checked against each game's hint screenshots.
+- **The hint's move arrows use the connector too** (owner, 2026-12-20: "if it
+  would allow us to simplify things and reduce unnecessary code, then yes").
+  An empty cell's outline is its middle, so their tips land where they do now;
+  check each game's hint screenshots.

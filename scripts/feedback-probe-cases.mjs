@@ -2292,6 +2292,12 @@ export const MODULES = [
     module: "src/engine/position/waits.ts",
     cases: [
       {
+        within: "chainOf",
+        why: "a pull takes a path its marks free that would snag before one that can leave",
+        find: "const among = free.length > 0 ? free : ready;",
+        replace: "const among = ready;",
+      },
+      {
         within: "toggleWait",
         why: "a path is marked as waiting on itself",
         find: "wait === on || ",
@@ -2349,7 +2355,7 @@ export const MODULES = [
       {
         within: "pullStep",
         why: "the pull takes the pressed path alone, and not the chain a press takes",
-        find: "for (const one of chainOf(waits, pressed).order) {",
+        find: "for (const one of chainOf(waits, pressed, leaves).order) {",
         replace: "for (const one of [pressed]) {",
       },
     ],

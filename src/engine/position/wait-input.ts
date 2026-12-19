@@ -97,16 +97,33 @@ function chainPull<
       );
     return m;
   };
+  /** The press on `path` in `s`. */
+  const pressOf = (s: State, path: number, ui: PositionUi): PlayedMove<M> =>
+    played(taps.primary.apply(s, squareOf(s, path), ui));
+  /** Whether a path leaves once the paths `gone` have, each pressed in turn
+   * from `s`, the boards between kept as the chain grows. */
+  const leavesFrom = (s: State, ui: PositionUi) => {
+    const boards = [s];
+    return (p: number, gone: readonly number[]): boolean => {
+      while (boards.length <= gone.length) {
+        const last = boards[boards.length - 1];
+        const next = gone[boards.length - 1];
+        boards.push(isLost(last) ? last : play(last, pressOf(last, next, ui)));
+      }
+      const now = boards[gone.length];
+      return !isLost(now) && !isLost(play(now, pressOf(now, p, ui)));
+    };
+  };
   return (s: State, at: Point, ui: PositionUi): Made => {
     const one = taps.primary.apply(s, at, ui);
     const path = pathUnder(paths, isLost)(s, at);
     if (path === null || one === null || one === UI_UPDATE) return one;
-    const { order, circle } = chainOf(s.waits, path);
+    const { order, circle } = chainOf(s.waits, path, leavesFrom(s, ui));
     if (order.length === 1 && circle === null) return one;
     const line: PlayedMove<M>[] = [];
     let now = s;
     for (const p of order) {
-      const m = played(taps.primary.apply(now, squareOf(now, p), ui));
+      const m = pressOf(now, p, ui);
       line.push(m);
       now = play(now, m);
       if (isLost(now)) return { line };

@@ -103,6 +103,17 @@ describe("the chain a pull takes", () => {
     expect(chainOf(waits, 4)).toEqual({ order: [3, 2, 4, 1], circle: null });
   });
 
+  it("takes a path that can leave before one its marks free that would snag", () => {
+    // 1 and 4 both wait on 2 alone, but 4 is also in 1's way: 1 leaves only
+    // once 4 has, which no mark says.
+    const waits = [mark(1, 2), mark(4, 2)];
+    const leaves = (p: number, gone: readonly number[]) => p !== 1 || gone.includes(4);
+    expect(chainOf(waits, 1)).toEqual({ order: [2, 1, 4], circle: null });
+    expect(chainOf(waits, 1, leaves)).toEqual({ order: [2, 4, 1], circle: null });
+    // Where none can leave, the order is the marks' alone, and the first snags.
+    expect(chainOf(waits, 1, () => false)).toEqual({ order: [2, 1, 4], circle: null });
+  });
+
   it("stops at a circle, and names a path on it", () => {
     // 1 waits on the circle 2, 3, 4, which waits on nothing that goes first.
     const waits = [mark(1, 2), mark(2, 3), mark(3, 4), mark(4, 2), mark(5, 1)];

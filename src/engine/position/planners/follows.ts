@@ -147,9 +147,19 @@ function pullStep<P extends Layers, M extends object>(
   const pressed = Math.min(
     ...joined.filter((p) => !waits.some((m) => m.wait === p && joined.includes(m.on))),
   );
+  // The press's own order, which takes a path that can leave first.
+  const boards = [position];
+  const leaves = (one: number, gone: readonly number[]): boolean => {
+    while (boards.length <= gone.length) {
+      const last = boards[boards.length - 1];
+      const m = leave(last, headOf(gone[boards.length - 1]));
+      boards.push(m === null ? last : play(last, m));
+    }
+    return leave(boards[gone.length], headOf(one)) !== null;
+  };
   const line: M[] = [];
   let p = position;
-  for (const one of chainOf(waits, pressed).order) {
+  for (const one of chainOf(waits, pressed, leaves).order) {
     const m = leave(p, headOf(one));
     if (m === null) {
       const on = nearest(headOf(one), p);

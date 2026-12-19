@@ -101,6 +101,13 @@ input:
     moves: [{wait: 2, on: 4}, {wait: 4, on: 2}]
     events:
       - {click: [3, 0], holds: {position.thread.3: 2, position.thread.26: 4, position.snag.4: 1}}
+  # Right marks that do not name every thread in a way out: 4 waits for 6
+  # alone, though 9 is on its way out too. Once 7 is out, 6 and 9 may both go,
+  # and 9 goes before 4 can, so none snags.
+  - id: "8x6:rdUdlUl1ududrU2uruDul2rRdllu2ulR1RUl1rrrRull1"
+    moves: [{wait: 4, on: 6}, {wait: 6, on: 7}, {wait: 9, on: 7}, {wait: 7, on: 8}, {wait: 8, on: 3}, {wait: 3, on: 2}]
+    events:
+      - {click: [3, 2], holds: {position.thread.19: 0, position.thread.43: 0, position.thread.5: 0, position.snag.19: 0, position.thread.0: 1}}
   # A thread with no marks comes out alone, beside a chain it is not joined to.
   - id: "6x5:rR1rR10d5D4rR2"
     moves: [{wait: 1, on: 2}]

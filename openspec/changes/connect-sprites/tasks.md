@@ -1,6 +1,6 @@
 ## Next
 
-Task 1.1. Waits for the owner's word on the design (asked 2026-12-19).
+Task 1.1.
 
 ## 1. The connector
 
