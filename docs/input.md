@@ -13,8 +13,10 @@ on-screen keys, the keyboard cursor, targets and verbs),
 
 ## What every game does
 
-The skeleton's [`index.ts`](../src/skeleton/grid/index.ts) does each of these
-already; a copy changes the verbs and keeps the shape.
+A game states its verbs under `play:` in its description and the engine's
+board does the steps below, which bind that engine code
+([`fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts),
+[`position/input.ts`](../src/engine/position/input.ts)).
 
 1. Import every button code, predicate and cursor helper from
    [`engine/input/pointer.ts`](../src/engine/input/pointer.ts), and declare none
@@ -32,8 +34,7 @@ already; a copy changes the verbs and keeps the shape.
    above that line, which tests that the button is a pointer button before it
    reads a position, and answers `null` for a button it did not act on
    (§ "A button you did not act on must not be claimed").
-5. Write `{{controls}}` in the description's `controls`
-   ([the skeleton's](../src/skeleton/grid/skeleton.description.yaml)) where the
+5. In the game's description, write `{{controls}}` in `controls` where the
    Controls paragraph goes, and after it only what the game does beyond its
    verbs.
 6. Name a hint step's targets in `hint.play.targets`, which the engine clicks
@@ -201,8 +202,8 @@ Backspace, Delete and Clear, never upstream's `'\b'` (8).
 
 - **A clear that is a verb takes `keys: ERASE_KEYS`**
   ([`engine/input/target-verb.ts`](../src/engine/input/target-verb.ts)) and tests no
-  button: a `keyOnly` verb whose route is `cycle`. Exemplar: the skeleton's
-  `index.ts`.
+  button: a `keyOnly` verb whose route is `cycle`. Exemplar:
+  [`fill/features.ts`](../src/engine/fill/features.ts).
 - **An arm of the game's own calls `isEraseKey` where it decides what the
   key means**, and passes the decision on, never the button. Exemplar:
   `notesInput` in
@@ -351,8 +352,8 @@ and "Only the Menu scrolls".
 
 **If the game is "aim at a target, and each button does something there",
 declare it and write no press handling.** The declaration's types are in
-[`engine/input/target-verb.ts`](../src/engine/input/target-verb.ts), and the
-skeleton's `index.ts` declares one, and [`engine/fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)
+[`engine/input/target-verb.ts`](../src/engine/input/target-verb.ts), and
+[`engine/fill/buttons/buttons.ts`](../src/engine/fill/buttons/buttons.ts)
 builds a fill game's from its description's `play:`, as
 [`engine/position/input.ts`](../src/engine/position/input.ts) does a planning
 game's, whose press is the one legal move that has the pressed cell. The model owns the cursor's parking and
@@ -408,8 +409,8 @@ paragraph says the route, and `target-verb.test.ts` holds it to what the key
 does at the same target, comparing boards as the player sees them
 (`boardsReached` with `bySight`). The route is pressed at the target's
 `pointAt`, so a `notes` route's `where` is that point. Exemplars:
-[`fill/turning/input.ts`](../src/engine/fill/turning/input.ts) (`repeat` and `notes`); the
-skeleton's `index.ts` (`cycle`).
+[`fill/turning/input.ts`](../src/engine/fill/turning/input.ts) (`repeat` and `notes`);
+[`fill/features.ts`](../src/engine/fill/features.ts) (`cycle`).
 
 ### Arrows that make the move
 
@@ -678,18 +679,15 @@ sweep and the keys. Its header says what each does, and `LineRules`' doc
 comments say what a game declares: three facts, and two more where it needs
 them.
 
-The rules go in `moves.ts`, since `render.ts` previews the drag with
-`dragPreview` from them. `lineDrawing(rules, { layout, move })` in `index.ts`
-builds `interpretMove` and `crossDrag`. `move` turns the edges a release
-changes into the game's own saved move. Export
-`crossDrag` and play it in the game's test
-(§ "A mark outside the verbs that drags"). Exemplar:
-[`skeleton/edges/`](../src/skeleton/edges/). A game whose lines run one way also refuses
-a saved move holding a line with no direction.
+The drag's preview is `dragPreview` from the same rules.
+`lineDrawing(rules, { layout, move })` builds `interpretMove` and `crossDrag`,
+and `move` turns the edges a release changes into the saved move
+(§ "A mark outside the verbs that drags"). A board whose lines run one way also
+refuses a saved move holding a line with no direction.
 
-**A game born from its description says `play.trace` instead**, its answer
-on the edges, and writes none of this: [`fill/trace/input.ts`](../src/engine/fill/trace/input.ts)
-is the fill board's adoption, its drag sweep checked in
+**A game says `play.trace`**, its answer on the edges, and writes none of
+this: [`fill/trace/input.ts`](../src/engine/fill/trace/input.ts) is the fill
+board's adoption, its drag sweep checked in
 [`fill/trace/trace.test.ts`](../src/engine/fill/trace/trace.test.ts) on the `threading`
 fixture and not in `drag-marks.test.ts`.
 

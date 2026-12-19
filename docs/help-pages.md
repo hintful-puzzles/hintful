@@ -84,7 +84,7 @@ game has a `hint()`.
   written to the source tree's shape renders and leads nowhere.
 - **A callout (`help.callouts`) is said twice from one statement**: on the
   solved example, with its parts marked, and on the page, with no board.
-  Every game states one, and a new game replaces its skeleton's. So a
+  Every game states one. So a
   reference's words read without its mark ("a number", never "this number").
   Say only what the solved board shows (a shaded Singles square hides its
   number). Bind one so that it holds on every board the game deals, and so

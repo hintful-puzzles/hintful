@@ -32,15 +32,17 @@ Every game has a description, `src/games/<id>/<id>.description.yaml`, which
 holds at least its help page ([`help-pages.md`](./help-pages.md)); the file
 itself is § "The file".
 
-**A fill game is born**: its description is the whole game, and
-`npm run describe` compiles and registers it
-([`new-game.md`](./new-game.md) § "A game born from its description"). It
-states its techniques and checks them sound (steps 1 and 3 below); the
-engine does the rest. The steps after are what a hand-written game whose
-techniques are stated does in TypeScript:
+**The description is the whole game**: `npm run describe` compiles it into
+`src/generated/`, which is ignored by git and never edited, and registers the
+game ([`new-game.md`](./new-game.md) § "A game born from its description").
+Every command that reads a compiled module writes them first; a new Vitest
+config or npm script that imports a game takes the same step
+(`vite-plugins/describe.ts`). The engine builds the ladder on the board's
+clues, deals by the description, and checks an answer by its rules.
 
-1. **States its techniques in `<name>.description.yaml`** beside the code
-   that runs them. It places the library's with `use` and states its own
+A fill game, whose player fills in an answer:
+
+1. **States its techniques.** It places the library's with `use` and states its own
    (§ "The formula syntax", § "A statement's order is behavior"); the Latin
    library is [`engine/solve/latin.description.yaml`](../src/engine/solve/latin.description.yaml).
    Its `names` block says what a player calls each, by the technique's id or a
@@ -52,59 +54,21 @@ techniques are stated does in TypeScript:
    `hiddenSingle` where a unit holds every value): the walk's game refuses
    to build without them, as a judged move would otherwise read "from the
    board, a few steps on".
-2. **Imports its compiled module from `src/generated/`**, where
-   `npm run describe` writes `src/d/x.description.yaml` as
-   `src/generated/d/x.compiled.ts`: generated, ignored by git, and never
-   edited. Every command that reads one writes them first; a new Vitest
-   config or npm script that imports a game takes the same step
-   (`vite-plugins/describe.ts`).
-3. **Checks every technique it states sound** with
+2. **Checks every technique it states sound** with
    `npx vitest run -c research/technique-check/vitest.config.ts describe-check`,
    which records each verdict in `src/describe/soundness.json`. The gate
    fails on a compiled technique with no verdict for its statement as it
    reads now (§ "Checking a technique sound").
-4. **Builds its ladder on the board's clues** with
-   `describedLadder(module, dealt)`. The engine runs every technique on `dealt` where the module's
-   `techniques` says it reads it, on placing and on striking too; a module
-   none of whose techniques reads the clues takes `null`. The game names a
-   rung only where it supplies something: a reason the description cannot
-   state, through `compiledRung` (or `uncluedRung` for a technique that
-   reads no clue), or a `keptRung`; § "A firing's reason is built from its
-   binding". A game that supplies nothing calls `describedLadder` where it
-   needs the ladder, with no wrapper of its own.
-5. **Deals its board as the description reads it**, the compiled module's
-   `Dealt`: one `ClueList` a kind, in the order the techniques should meet
-   them; one `Partition` a dealt partition; and each size a technique reads
-   that the grid is not measured in (Salad's `nums`, Seismic's `mode`).
-   A kind given on the squares where the board's array says so is
-   `cluesWhere(array, given, value?)`;
-   Loopy's numbers are dealt so. The
-   board goes on
-   the space the module's `units` declare, `describedSpace(units, w, h,
-   parts)` (`latinSpace(o)` is a Latin square's), asked for where it is
-   needed: the runtime keeps every space it builds, so a game keeps none
-   of its own (§ "The runtime a ladder runs on"). A deal that costs enough
-   to keep is kept with `perBoard`, whose doc says how a generator that
-   changes the board in place keeps it fresh.
-6. **Checks its answers by its rules**: its `status`, and every solver
-   that asks whether a filled grid is right, call the module's `isAnswer`
-   over the board as one `dealtOf` deals it, which the ladder reads too
-   (§ "The answer check"). It writes no completion check of its own.
+3. **Answers by its rules.** It states no completion check: the engine asks
+   the compiled rules of a filled board (§ "The answer check").
 
 A planning game, one whose player moves pieces toward a finish rather than
 filling in an answer, states a position and its moves in place of an answer
-and techniques, and:
+and techniques (§ "A planning game's position and moves"), and:
 
-1. **Plays by its compiled rules**: `executeMove` asks `legal` and `play`,
-   `status` asks `finished`, and `mistakes.noSolution` asks `deadEnd`, of the
-   module's `rules` for the board, and a banner outlines the claim's
-   `witnesses` (§ "A planning game's position and moves"). It keeps its own
-   move type, counters, animation and Solve move.
-2. **Checks every dead-end claim sound** with
+1. **Checks every dead-end claim sound** with
    `npx vitest run -c research/technique-check/vitest.config.ts dead-end-check`
    (§ "Checking a dead-end claim sound").
-3. **Feeds its planner the compiled moves**: the move list, or each move's
-   effect by `moveEffect`.
 
 ## Sections
 

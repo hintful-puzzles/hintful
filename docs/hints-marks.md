@@ -13,19 +13,24 @@ marks are in its spec.
 
 ## What every game does
 
-Each step names the file of [`src/skeleton/grid/`](../src/skeleton/grid) that
-already does it.
+A game states its sentences and their marks in its description, and the
+engine's board draws them:
 
 1. State every sentence in the description, with a slot naming its mark
    (`{ring: …}`, `{outline at: …}`) wherever it points at the board: a ring on what the step
    decides, an outline on what it reasons from, stripes on the line or region
    whose contents it reasons from, a strike on a note it rules out (`hints.md` § "Bind the words to
    the marks").
-2. Declare the roles the steps name as `hint.marks.roles` in `index.ts`, and
-   put `{{hint-marks}}` in the `hints` of the game's description.
-3. In `render.ts`, give the outline a slot holding `HINT_OUTLINE`, and draw
-   each mark in its role's ink and nothing else (§ "The engine colors the
-   marks"). Hold no ring ink: the engine draws every ring.
+2. Put `{{hint-marks}}` in the `hints` of the description, run the app, and
+   read each kind of step against its sentence.
+
+The rest bind the engine code that draws a board's marks
+([`fill/render.ts`](../src/engine/fill/render.ts),
+[`fill/render/hint.ts`](../src/engine/fill/render/hint.ts)):
+
+3. Give the outline a slot holding `HINT_OUTLINE`, and draw each mark in its
+   role's ink and nothing else (§ "The engine colors the marks"). Hold no ring
+   ink: the engine draws every ring.
 4. In `redraw`, read the marks with `stepMarks(hint)` and from nowhere else,
    and fold them into the draw state's `OverlaySidecar`, so that `stale` and
    `commit` put them in the tile's diff key.
@@ -39,11 +44,8 @@ already does it.
    result (§ "Highlight, never perform").
 8. Where a sentence names a line or region, stripe it under the content
    (§ "Hatch the line the sentence names").
-9. When keep-track shrinks a step, narrow its words with it, as
-   `skeletonKeepTrack` does in `src/skeleton/edges/hint.ts` (§ "Group one
+9. When keep-track shrinks a step, narrow its words with it (§ "Group one
    firing into one step").
-10. Assert the frame in `<game>-hint.test.ts` as `skeleton-hint.test.ts`
-    does, then run the app and read each kind of step against its sentence.
 
 ## Sections
 
@@ -181,11 +183,9 @@ text a ring keeps clear of: the ring passes under it.
 The parts are in [`engine/render/hint-mark.ts`](../src/engine/render/hint-mark.ts), whose
 exports' comments say what each owns, and `expectRing` in
 [`engine/testing/mark-shape.ts`](../src/engine/testing/mark-shape.ts)
-asserts a ring on a recorded frame. Exemplars:
-[`fill/render/hint.ts`](../src/engine/fill/render/hint.ts) for a gutter between cells
-and a clue in a corner,
-[`skeleton/grid/render.ts`](../src/skeleton/grid/render.ts) for a number in
-the middle.
+asserts a ring on a recorded frame. Exemplar:
+[`fill/render/hint.ts`](../src/engine/fill/render/hint.ts), for a number in the
+middle, a gutter between cells and a clue in a corner.
 
 **A note a step rules out is struck, not ringed** (requirement "A note a step
 rules out is struck"). A grid of notes leaves no room for a ring round one
@@ -209,18 +209,11 @@ hint color"). A box longer than it is wide is ringed by a pill.
 
 | The element | The ring, and what goes inside it | Exemplar |
 | --- | --- | --- |
-| A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `skeleton/edges/render.ts` |
 | A side on a board of walls | a pill along the side, with the wall or the cross | `engine/fill/render/hint.ts` |
 | A span between two elements | a pill round the span, with the part the move adds | `engine/fill/spans/draw.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `engine/position/points-draw.ts` |
 | A piece over two squares (a domino's spot) | one pill round both squares, empty where the piece must go, else the mark between them | `engine/fill/render/sites/edge-rings.ts` |
 | A rectangle a step on walls decides whole | one ring round its squares | `engine/fill/render/hint.ts` |
-
-**A side of a square is the engine's `EDGE` mark**, and
-[`engine/mechanics/edge-hint.ts`](../src/engine/mechanics/edge-hint.ts) packs it into both
-squares' tile keys. A game declares how its line and cross look and where a
-side's ring goes (`EdgeShapes.ring`); both squares draw that one ring, each
-in its own clip, with the asked shape inside.
 
 On a board of walls (the fill engine's answer on the edges,
 [`engine/fill/render/hint.ts`](../src/engine/fill/render/hint.ts)) a wall
@@ -780,8 +773,7 @@ the parts after them, are for a game that builds its own plan.
 
 Exemplars: `mustGrow` in
 [`filling.description.yaml`](../src/games/filling/filling.description.yaml),
-one firing that places every square a region cannot do without, and
-`skeletonKeepTrack` in [`skeleton/edges/hint.ts`](../src/skeleton/edges/hint.ts).
+one firing that places every square a region cannot do without.
 
 ### A journey completes leg by leg
 

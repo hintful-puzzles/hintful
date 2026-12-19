@@ -16,41 +16,22 @@ ladder, whose hint is a search or a heuristic, opens
 
 ## What every game does
 
-Each step names the file of `src/skeleton/grid/` that already does it.
+A game writes its hint's words and names its marks in its description; the
+engine builds the plan, paints the marks and judges the player's moves. The
+sections about hooks and the plan are about that engine code.
 
-1. **Say each technique's terms and marks in the description.** A technique's
-   `says` in `skeleton.description.yaml` names what its sentence reads and
-   what its step outlines, stripes and reads; `solver.ts` holds the rung list
-   `SKELETON_RUNGS` (the compiled module's `SAYS_KINDS`) and `hintWalk`, the
-   player's marks and the ladder for the engine to walk (§ "Recording the
-   deduction", § "Name the rung a step speaks").
-2. **Let the engine build the plan from the player's own marks.** `hint.ts`'s
-   `describedFiringHint` (`describedEdgeHint` for edges) walks one firing at a
-   time, takes the move that makes a firing's squares, and returns a
-   `HintRefusal` where there is no step (§ "Where the plan loop comes from",
-   § "The step budget", § "Refusal wording comes from one module").
-3. **State every sentence in the description**, a technique's `says` over
-   its typed terms and the squares its step marks, its pointing words
-   references to marks (§ "Writing the narration", § "The sentences live in
-   the description"). The step's `rung`, `words` and `explanation` are
-   the engine's.
-4. **Judge the player's move against the step** with the `keepTrack` and
-   `refreshStep` that `describedFiringHint` builds beside the plan, which
-   narrow the words when a step shrinks (§ "The hooks a hinted game
-   implements"). It hands them over as one part, `skeletonHint`.
-5. **Declare the hint in `index.ts`** as one object: `hint: { ...skeletonHint,
-   rungs, marks, targets }`, the builder's part spread, the rungs and the
-   marks, and the targets the engine clicks through the game's verbs (§
-   "Every step is a gesture").
-6. **Paint the marks from the words** in `render.ts`, from `stepMarks(hint)`.
-   How is [`hints-marks.md`](./hints-marks.md).
-7. **Write the help page's `## Hints` section**, with `{{hint-marks}}`
-   (the `hints` of `<id>.description.yaml`; § "The help teaches the
-   marks").
-8. **Pin a position for every rung and test the plan** in
-   `skeleton-hint.test.ts`: `describeHintPins`, `npm run hint-scan`, and
-   `renderPinnedHint` for a frame (§ "Verifying a hint in-process").
-9. **Run the app and read each sentence against its frame.**
+1. **State every sentence in the description**, a technique's `says` over its
+   typed terms and the squares its step marks, its pointing words references
+   to marks (§ "Writing the narration", § "The sentences live in the
+   description", § "Bind the words to the marks").
+2. **Name what a player calls each rung** in `names` (§ "Name the rung a step
+   speaks", § "Judging the last move").
+3. **Write the help page's `## Hints` section**, with `{{hint-marks}}`
+   (the `hints` of `<id>.description.yaml`; § "The help teaches the marks").
+4. **Pin a position for every rung** in `<id>.cases.yaml`, written by
+   `npm run hint-scan -- <the cases file>` (§ "Verifying a hint in-process").
+5. **Run the app and read each sentence against its frame.**
+   How a step is drawn is [`hints-marks.md`](./hints-marks.md).
 
 ## Sections
 
@@ -206,8 +187,8 @@ length of its sentence ([`solver-and-generator.md`](./solver-and-generator.md)
 Write every nontrivial step as indication, then reasoning, then conclusion:
 the spotted pattern in board terms, why it forces the move, and the action.
 The sections below are the rules for each part; the `says` of
-`src/skeleton/grid/skeleton.description.yaml` is the smallest example of all
-of them.
+`src/games/filling/filling.description.yaml` is a small example of all of
+them.
 
 ### A sentence has parts
 
@@ -291,8 +272,8 @@ What binding a hint turns up:
   finds some gone rewrites "cross out 2 and 4" as "cross out the 4".
 - **A step that shrinks on keep-track narrows its words** with
   `Narration.narrow`, which re-renders them from the references' remaining
-  elements, and resets `explanation` (`skeletonKeepTrack` in
-  `src/skeleton/edges/hint.ts`).
+  elements, and resets `explanation`
+  (`src/engine/hint/described-firing-hint.ts`).
 - **Two marks of one role are told apart by their kind, not their color.**
   Where a step decides two different things, give one a kind of its own and
   let the game draw its ring, so the sentence can say "this arrow" and "the
@@ -587,9 +568,8 @@ compiled module's `voice` (`docs/descriptions.md` § "A firing's reason is
 built from its binding"). The deduction decides which sentence and with what values; the
 description decides only how it reads. Sentences several games speak word
 for word are the engine's [`hint-text.ts`](../src/engine/hint/hint-text.ts). No
-game or skeleton has a `hint-text.ts`, and the hint-text convention guard
-refuses one in a game, so a copy of a skeleton that kept one would be refused
-at birth. Exemplars: Ascent's and Sokoban's `steps`.
+game has a `hint-text.ts`, and the hint-text convention guard refuses one in a
+game. Exemplars: Ascent's and Sokoban's `steps`.
 
 - **Values arrive as the board means them, never as words.** An axis, a
   count, a direction: the plural, "both" at two, "a" or "an" and a
@@ -752,7 +732,7 @@ for them. A sentence can then use a mark without defining it.
 Write it from the game's description's words and one rendered hint, never from
 memory. A change to what a hint draws or calls its marks updates the section
 in the same change. `src/guards/help-coverage.test.ts` checks only that the section
-is there. Exemplar: `src/skeleton/grid/skeleton.description.yaml`.
+is there. Exemplar: `src/games/filling/filling.description.yaml`.
 
 ### Hint the move that advances the goal
 
@@ -819,7 +799,7 @@ A game's hint is one object, `Game.hint` (`GameHint` in
 each hook says what it is handed and returns); a builder returns the part it
 can make under the same names, and the game spreads it and adds the rest.
 The lifecycle is the [`engine-hints`](../openspec/specs/engine-hints/spec.md)
-spec. Exemplar: `src/skeleton/grid/index.ts` and `hint.ts`.
+spec. Exemplars: `src/engine/fill/hint.ts` and `src/engine/position/hint.ts`.
 
 - **`hint.plan`** computes the whole remaining plan once; the midend
   advances it as the player follows or auto-play runs. When a hint may lean
@@ -858,8 +838,8 @@ what asserts wording. A game writes three things, each once:
 3. **The declaration**: `Game<…, FooHint, FooRung>` and `hint.rungs:
    FOO_RUNGS`.
 
-Exemplar: `SKELETON_RUNGS` in `src/skeleton/grid/solver.ts`, the
-description's `says` kinds, which `describedFiringHint` stamps.
+Exemplars: `SEQUENCE_RUNGS` in `src/engine/fill/sequence/hint.ts`, and
+`describedFiringHint`, which stamps the description's `says` kinds.
 
 - **A rung is the deduction at the grain the solver or the plan already
   names it.** A reason union gives its `kind`s; a hint that picks a branch
@@ -929,7 +909,7 @@ or a gesture that ends before the step completes throws
 and a plan length, and hand back `plan` with the hooks beside it
 ([`engine-catalog.md`](./engine-catalog.md) §
 "`described-firing-hint.ts` — a described game's hint, a step a firing").
-Exemplar: `skeletonHint` in `src/skeleton/grid/hint.ts`.
+Exemplar: `fillHint` in `src/engine/fill/hint.ts`.
 
 A hint outside the description that still takes one forced firing at a time
 builds its plan with [`deduceHintPlan`](../src/engine/hint/hint-plan.ts),
@@ -964,8 +944,7 @@ themselves. Decide first where the record comes from:
   only on the hint path, with every reason allocation gated on it so the
   generator's path is unchanged. Exemplars: `compiledRung`
   ([`engine/solve/ladder-runtime.ts`](../src/engine/solve/ladder-runtime.ts)), which
-  builds a reason only where the marks carry a recorder, and the skeleton's
-  `ladder`.
+  builds a reason only where the marks carry a recorder.
 - **Parallel**: separate code over the solver's primitives that the generator
   never calls. Choose it where the hint needs the deduction in another order
   or at another grain than the generator, which needs only that it fires
@@ -984,8 +963,8 @@ record. What the ladder gives is the walk and a certified rung list:
   breaking ties, at no harder a tier than the ladder's own order would fire,
   so it finishes the work in front of the player before it starts elsewhere.
   `ladder-continuity.test.ts` holds every game that walks so.
-  Exemplars: `hintWalk` in
-  [`skeleton/grid/solver.ts`](../src/skeleton/grid/solver.ts).
+  Exemplar:
+  [`engine/fill/turning/hint.ts`](../src/engine/fill/turning/hint.ts).
 - **Say what each firing reads, and what it writes where that is more than
   its facts' cells.**
   - **Key `reads` and `writes` on what the player follows**: a cell, a

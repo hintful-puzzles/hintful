@@ -19,37 +19,10 @@ walk's own, the Latin library's strikes its ladder places (each by the
 rung its reason names, a fish a `set`), and its own techniques', so a
 rung no firing of the game's could reach is never declared.
 
-What a hand-written game with notes does beyond the skeleton, in order.
-No hand-written game walks the plan now: the fill board does every step
-([`fill/candidates.ts`](../src/engine/fill/candidates.ts)), whose moves are
-the walk's (`FillMove`, in [`fill/notes.ts`](../src/engine/fill/notes.ts)).
-
-1. Take the cell's highlight, entry and pencil mode from
-   `note-taking-cell.ts` (`pressNoteTakingCell`, `toggleNoteTakingMode`):
-   [`mechanics.md`](./mechanics.md) § "Pencil marks: the full note-taking UX".
-2. Give the move union `pencilAll`, `pencilStrike` and `pencilAdd`, applied by
-   `applyNoteMove`, and a placement that carries the auto-pencil decision:
-   § "Persist, populate, and the moves".
-3. Declare `markAll` as a call to `adaptiveMarkAll`: § "A populate step
-   never resets notes".
-4. Pass the notes to `entryMistakes` in `mistakes.find`, so a note that has
-   crossed out its cell's answer is a mistake: § "Persist, populate, and the
-   moves".
-5. Carry `autoPencil` and `candidateReading` in the `Ui`, list
-   `autoPencilPref` and `candidateReadingPref` in `prefs`, and choose the
-   reading `newUi` starts on: § "Two readings of an unmarked cell".
-6. State the solver's techniques in the game's description, each saying
-   the terms its step's words need, and make each a rung run on the notes:
-   § "Deduce from the notes when the mistake check vouches for them".
-7. Write `buildSteps` as one call to `runCandidatePlan`, handing it the
-   regions, the rungs, the words of a placement and of a strike, and any
-   hooks the game needs: § "The shared candidate-hint machinery".
-8. Write `hint` as `candidateHint(state, ui ?? newUi(state), buildSteps)`,
-   `hint.keepTrack` as `keepCandidateHintTrack` and `hint.refreshStep` as
-   `refreshCandidateHintStep`.
-9. Run the guards the game has joined by doing the above:
-   `hint-frontier.test.ts`, `candidate-reading.test.ts`, `mark-all.test.ts`
-   and `hint-resume.test.ts`, all in `src/engine/`.
+The sections below bind that engine code, whose moves are the walk's
+(`FillMove`, in [`fill/notes.ts`](../src/engine/fill/notes.ts)). The guards
+it joins are `hint-frontier.test.ts`, `candidate-reading.test.ts`,
+`mark-all.test.ts` and `hint-resume.test.ts`, all in `src/engine/`.
 
 ## Sections
 

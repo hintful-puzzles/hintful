@@ -348,28 +348,6 @@ place.
 - **AND** it does NOT report a lower rate, which would be indistinguishable from
   the tests having genuinely got worse
 
-### Requirement: A firing census certifies a solver's ladder
-
-`describeLadderCensus` SHALL walk a game's ladder over the game's boards at
-each of its caps, with one tally of firings across them all, and SHALL fail
-unless the rungs that never fired are exactly those the game records as
-unreached, each with its reason. It SHALL also fail on a recorded rung the
-ladder lacks, on a fired id the ladder does not declare, and on a ladder with
-no rungs. The boards and the caps are the game's, whose solver forwards the
-tally to the runner.
-
-#### Scenario: A rung the boards never reach
-
-- **WHEN** one rung of a ladder fires on none of the census's boards at any
-  cap, and the game has recorded nothing for it
-- **THEN** the census fails and lists the rung, though every board solved
-
-#### Scenario: A recorded rung that fires after all
-
-- **WHEN** a rung the game records as unreached fires on a board added to the
-  census
-- **THEN** the census fails until the record is taken out
-
 ### Requirement: An assertion's two sides do not derive from the same value
 
 A test SHALL NOT compare a quantity against the thing that produced it:
@@ -1027,26 +1005,6 @@ seen by every glob that matches it, with no manual step.
 - **WHEN** a guard that globs `src/games/` has run once, and a file it rejects
   is then added under `src/games/`
 - **THEN** the guard's next local run fails on that file
-
-### Requirement: A census file deals no board while it loads
-
-`describeLadderCensus` SHALL deal each case's board by calling the case's
-`board` once, in the census's own test, and SHALL hand that board to every
-cap. In every run it SHALL fail when a generator ran while the file loaded,
-as the tries of the generators' retry guards between the file's setup and its
-first test show.
-
-#### Scenario: A board dealt where its case is listed
-
-- **WHEN** a census file calls its generator at the top level of the file,
-  outside any case's `board`
-- **THEN** the census fails in CI, where its walk is skipped, and names the
-  generator's guard
-
-#### Scenario: A census over many caps
-
-- **WHEN** the census walks a case at several caps
-- **THEN** the case's board is dealt once
 
 ### Requirement: A rung with no pin fails its hint test, not the typecheck
 

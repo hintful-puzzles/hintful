@@ -119,7 +119,7 @@ export interface DeductionFixpointOptions {
   budget?: StepBudget;
   /**
    * A caller-supplied tally the runner writes each firing into: **how a
-   * caller observes which techniques a board reached** (`ladder-census.ts`).
+   * caller observes which techniques a board reached** (`fill/solving.ts`).
    * Omit it and the runner allocates nothing, which is the generator path's
    * standing rule. Where a `budget` is present the runner needs a tally anyway
    * for non-termination attribution, and supplying one here means both read

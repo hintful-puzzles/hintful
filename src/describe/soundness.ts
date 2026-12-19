@@ -176,8 +176,7 @@ export function unchecked(
           techniques.push(soundnessKey(source, t.id));
       }
   }
-  // A verdict outlives its technique where a technique is renamed or dropped,
-  // or a game copied from a skeleton replaces the skeleton's.
+  // A verdict outlives its technique where a technique is renamed or dropped.
   const orphans = Object.keys(verdicts).filter((k) => !live.has(k));
   return { techniques, deadEnds, orphans };
 }

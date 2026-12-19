@@ -35,7 +35,6 @@
  */
 // Type-only, so the `game.ts` ⇄ `difficulty.ts` pair is erased at compile time
 // and no runtime cycle exists.
-import { drawRejected } from "./deal-census.ts";
 import type { ParamConfigItem } from "./game.ts";
 
 /**
@@ -53,10 +52,7 @@ import type { ParamConfigItem } from "./game.ts";
  */
 export type DifficultyVerdict = "solved" | "unsolved" | "impossible";
 
-/** A solver bound to one board, callable at any cap. See
- * {@link solvableAtExactlyTier} for why the helpers take this rather than the
- * game: a generator applying its own acceptance rule cannot import its own
- * `index.ts` without closing a cycle, but it can always close over its solver. */
+/** A solver bound to one board, callable at any cap. */
 export type CappedSolve = (cap: number) => DifficultyVerdict;
 
 /**
@@ -306,42 +302,6 @@ export function noSuchTier(what: string, tier: string): string {
 export function dealGaveUp(tier: string | null): string {
   const what = tier === null ? "puzzle" : `${tier} puzzle`;
   return `No ${what} of this type was found. It may be too rare to deal, or there may be none: try again, or choose another type.`;
-}
-
-/**
- * Does this board genuinely need tier `tier` — solvable there, and *not* at the
- * tier below it?
- *
- * This is the generator-acceptance rule that makes a tier mean what it says.
- *
- * **It takes a closure, not a `Game`.** A generator is where this rule belongs,
- * and a generator cannot reach the contract on its own `Game` — `index.ts`
- * imports `generator.ts`, so the call would close an import cycle. Closing over
- * the game's own solver has no such problem and needs no new module.
- *
- * **It asks the cheap question first.** For `tier > 0` it solves at `tier - 1`
- * before `tier`, so a board the easier ladder already cracks is rejected
- * without ever paying for the deeper solve — and a generator that retries in a
- * loop pays the cheap half far more often than the expensive one. That ordering
- * is not a micro-optimization: it is what keeps a tiered generator such as
- * Clusters' no slower than the same generator without tiers. It also leaves a
- * game free to
- * answer both questions from a single fixpoint if its tiers are nested rungs of
- * one — this helper never dictates how many passes a verdict costs, only which
- * question is asked first.
- *
- * The easiest tier has nothing below it, so there it means "solvable at all".
- * A board it refuses is counted in a deal's census by which of the two it
- * failed (`deal-census.ts`).
- */
-export function solvableAtExactlyTier(solve: CappedSolve, tier: number): boolean {
-  if (tier > 0 && solve(tier - 1) === "solved") {
-    drawRejected("tier: a lower tier finishes it");
-    return false;
-  }
-  if (solve(tier) === "solved") return true;
-  drawRejected("tier: the tier does not finish it");
-  return false;
 }
 
 /**

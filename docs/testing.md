@@ -14,38 +14,25 @@ runs, and what a commit may leave to the push and to CI).
 
 ## What every game does
 
-1. Start from the three test files `scripts/new-game.sh` stamps beside the
-   game, which pass as stamped, and keep their shape
-   ([`src/skeleton/grid/`](../src/skeleton/grid/)). See "What a new game
-   ships".
-2. In `<game>.test.ts` (`skeleton.test.ts`), on a board written into the
-   file: the desc codec round-trips, both codecs refuse, the params codec's
-   brief form and any string it reads leniently, each input gives
-   its move, `executeMove` leaves its argument alone, the solve move played
-   through `executeMove` reaches a solved board, the mistake check, a save
-   that loads, and one frame through `renderScenario` with a targeted op
-   assertion beside its snapshot. See "The test tiers" and "Render
-   scenarios".
-3. In `<game>-generation.test.ts` (`skeleton-generation.test.ts`):
-   `describeDealtTiers` over every preset and the smallest board, and
-   `describeLadderCensus` over dealt boards with `unreached` empty. See "What
-   a new game ships".
-4. In `<game>-hint.test.ts` (`skeleton-hint.test.ts`): one
-   `describeHintPins` call with a pin for every rung, written by
-   `npm run hint-scan -- <the test file>`; plans followed to the answer
-   through `walkHint`; and a frame from a pin through `renderPinnedHint`. See
-   "Pinning a hint's positions" and "Follow a plan through `walkHint`".
+1. A game ships test data, not tests: its `<game>.cases.yaml`, with a `hint`
+   pin for every rung and its `tiers`. See "What a new game ships" and
+   "Pinning a hint's positions".
+2. Write the game's first save with `npm run save-fixtures`, and commit it.
+   See "A save an earlier build wrote".
+3. Run `npm run game -- <id>` after each concern you change: every
+   cross-game guard's cases for the game. See "A game's verdict in one
+   command".
+
+A change to the engine is tested in the engine:
+
+4. Test a capability on a fixture game, at the lowest tier that fits. See "A
+   capability is tested on a fixture" and "The test tiers".
 5. Deal every board from a fixed seed or write its desc down. Give no test a
    timeout or an elapsed-time assertion. See "Seed-deterministic, never
    clock-gated".
 6. Break the line each new test is for, see it fail, and put it back. See
    "Break the code under a new test".
-7. Write the game's first save with `npm run save-fixtures`, and commit it.
-   See "A save an earlier build wrote".
-8. Run `npm run game -- <id>` after each concern you change: the game's own
-   tests and every cross-game guard's cases for it. See "A game's verdict in
-   one command".
-9. Run the app, commit, and push once when the session's work is done. See
+7. Run the app, commit, and push once when the session's work is done. See
    "What runs when".
 
 ## Sections
@@ -180,9 +167,8 @@ pinned mid-game) with `galaxies-hint-render.test.ts` (a frame from a pin).
 When the command names a rung with no pin and no position and exits 1, widen
 the scan (`params`, `seeds`, `stray`), or build the board by hand and pin
 that. List the rung in `unreached` with its reason only when no board is
-known to fire it. That is a shortfall on show, and empty is the goal, as it
-is for `describeLadderCensus`. The scan walks the excused rungs too and says
-when one fires.
+known to fire it. That is a shortfall on show, and empty is the goal. The
+scan walks the excused rungs too and says when one fires.
 
 The scan's zero cannot say why a rung did not fire: it follows the hint's own
 play, cheapest rung first, on boards the generator deals at the sizes it was
@@ -227,8 +213,7 @@ it is (`step.rung === "trap" && ownRival(step)`), the board's, or the plan's.
   an id"), and `HintKind` does not take one.
 - **A kind may read the board and ignore the step**, for the board on which a
   solver rung fires where no step says so:
-  `(_step, state) => firstFiring(state)?.kind === "…"`. Whether a rung fires
-  at all on a corpus is `describeLadderCensus`'s question.
+  `(_step, state) => firstFiring(state)?.kind === "…"`.
 
 What a scan can be told:
 
@@ -456,32 +441,20 @@ header says what each section holds) and
 Every assertion is the engine's. A case the file cannot state, one that
 would need a loop or a branch, is an engine check missing: write it in the
 engine, for any game to name. An expectation written from the engine's own
-output, rather than known apart from it, says `recorded: true`. The rest of
-this section is for a game with code of its own.
+output, rather than known apart from it, says `recorded: true`.
 
-Ship the skeleton's three test files, filled in (§ "What every game does"
-says what each holds). A game has no oracle to compare with, so
-its floor is a generation-invariant property test: every generated board is
-uniquely solvable at exactly its stated difficulty, across a fixed-seed
-sweep. That is `<game>-generation.test.ts`, through `describeDealtTiers`
-([`absent-tiers.ts`](../src/engine/testing/absent-tiers.ts)) and
-`describeLadderCensus`
-([`ladder-census.ts`](../src/engine/testing/ladder-census.ts)). Beyond them:
+A game has no oracle to compare with, so its floor is a generation invariant:
+every generated board is uniquely solvable at exactly its stated difficulty,
+across a fixed-seed sweep. The engine holds every game to it.
 
-- A tier-2.5 scenario for anything the game renders beyond plain tiles.
-- A property test wherever a closed-form invariant exists.
+**Hold a game's own cases to seconds in CI.** The cost report fails CI on a
+game over `BUDGET.game`.
 
-**Hold the game's own files to seconds in CI.** More boards, larger ones and
-longer walks go to the game's deep tier, which the game's own commits run
-(§ "Narrowing a game's own sweep"); the cost report fails CI on a game over
-`BUDGET.game`.
-
-**Play a move through `executeMove` to a completed board in a tier-1 test.**
-A generation check runs the solver's verdict-only completion. The
-interactive completion path (error marking, loop and path marking, flash
-labeling) is other code, and no generation check runs it.
-Play the solve move, or the moves, to a solved board. Exemplar:
-[`skeleton.test.ts`](../src/skeleton/grid/skeleton.test.ts).
+**Play a move through `executeMove` to a completed board in a tier-1 test**
+of a completion path the engine gains. A generation check runs the solver's
+verdict-only completion. The interactive completion path (error marking, loop
+and path marking, flash labeling) is other code, and no generation check runs
+it.
 
 ## A save an earlier build wrote
 
@@ -512,8 +485,8 @@ them. Nothing here holds a generator to upstream's C. What a change must keep
 is held by tests that re-record:
 
 - **Every board is dealt at exactly its tier**: `describeDealtTiers` and the
-  tier gate (`guards/difficulty-contract.test.ts`), with the ladder census
-  showing every rung still fires.
+  tier gate (`guards/difficulty-contract.test.ts`), with `npm run hint-scan`
+  still finding a pin for every rung.
 - **Every game ID keeps loading**: the game's own codec round-trips, and
   upstream's game IDs through `guards/upstream-descs.test.ts`, a corpus of
   descs upstream's generator wrote that nothing can add to. A grid's

@@ -3,8 +3,7 @@
 ## Purpose
 
 How this repository is organized and kept honest: where code, help, docs and
-tooling live, the script that scaffolds a game, the developer guides under
-`docs/` and the agent brief, design-fiction documents, the form a spec's
+tooling live, the developer guides under `docs/` and the agent brief, design-fiction documents, the form a spec's
 requirement takes, and the checks and audits that hold module layering, an
 open change's paths, bulk edits, comments, spelling and citations to what
 they claim. It
@@ -272,105 +271,6 @@ already have open, and not a line in `AGENTS.md`.
   modules first
 - **AND** anything the linked source does not cover is moved into the code as a
   comment where a reader of that code would look
-
-### Requirement: A scaffolding script stamps out a new game from the skeleton
-
-The repository SHALL hold a skeleton game under `src/skeleton/` as source the
-gate's typecheck and test run read, and `scripts/new-game.sh <gameId>` SHALL
-create `src/games/<gameId>/` as a renamed copy of it, its description and the
-help page that description carries included, and its stored snapshots left
-out. The skeleton SHALL NOT be registered as a game or shipped. The script
-SHALL refuse to overwrite an existing game.
-
-#### Scenario: Scaffolding a new game
-
-- **WHEN** a contributor runs `scripts/new-game.sh singles`
-- **THEN** `src/games/singles/` holds the skeleton's modules and tests, named
-  for the new game, and `singles.description.yaml` its help page
-- **AND** the copy registers itself as `singles`
-- **AND** its snapshots are written by its own tests, not copied
-
-#### Scenario: The contract moves under the skeleton
-
-- **WHEN** a member of `Game` that the skeleton does not have becomes required
-- **THEN** the gate's typecheck fails on the skeleton, before any game is
-  stamped
-
-#### Scenario: The skeleton is not a game of the collection
-
-- **WHEN** the suite runs and the app is built
-- **THEN** no registry-derived guard has the skeleton in its population
-- **AND** the bundle does not contain it
-
-#### Scenario: The game directory already exists
-
-- **WHEN** the script is run with the id of a game that has a directory
-- **THEN** it refuses and writes nothing
-
-### Requirement: The scaffold checks its copy and prints what it leaves undone
-
-The scaffolding script SHALL type-check, lint and test the copy and fail if
-any does. It SHALL print, and SHALL NOT perform, what the copy leaves undone:
-running the game's verdict first, replacing the puzzle and the catalog
-entry's words, pinning its hint again, its help page's words, its two icons
-and its spec. `docs/new-game.md` SHALL name the skeleton as what a new game
-starts from, and SHALL run the game's verdict straight after the scaffold.
-
-#### Scenario: The copy is checked where it is made
-
-- **WHEN** the script has written a game's files
-- **THEN** it runs the typecheck, the linter and the copy's own tests
-- **AND** it exits non-zero if any of them fails
-
-#### Scenario: The checklist is printed, not performed
-
-- **WHEN** the script finishes
-- **THEN** it prints each remaining edit, the verdict first
-- **AND** the icons and the help page's words are unchanged
-
-### Requirement: The scaffold registers its copy and owes its spec
-
-The scaffolding script SHALL register the copy by writing its
-`src/games/<gameId>/catalog.ts` and the `registerGame` call at the end of its
-`index.ts`, and SHALL edit no shared file to do it. The entry describes the
-skeleton's puzzle in the catalog family the skeleton's kind names, so that
-every cross-game guard reads the game from its first verdict. Where the
-game's change `openspec/changes/add-<gameId>/` declares `skip_specs`, the
-script SHALL remove it.
-
-#### Scenario: The game is registered by the scaffold
-
-- **WHEN** the script finishes
-- **THEN** the game is in the registry and the catalog
-- **AND** no file outside the game's directory was edited to put it there
-- **AND** `npm run game -- <gameId>` runs every cross-game guard's case for
-  it, naming every record it owes in one run
-
-#### Scenario: The change owes the spec
-
-- **WHEN** the script is run for a game whose change declares `skip_specs`
-- **THEN** the change no longer declares it, and the verdict names the spec
-  as owed from its first run
-
-#### Scenario: The family is the catalog's
-
-- **WHEN** a skeleton's description names a family the catalog does not have,
-  as the code skeleton's `code` is not one
-- **THEN** the copy's catalog entry carries its kind's catalog family, and the
-  copy typechecks
-
-### Requirement: The scaffold promises no C oracle
-
-The scaffold SHALL NOT emit a C-differential stub or instruct a contributor to
-write a trace harness: a new game has no upstream oracle to record a fixture
-against, and no game's generator is held to upstream's output.
-
-#### Scenario: The scaffold does not promise an oracle that no longer exists
-
-- **WHEN** the scaffold is generated
-- **THEN** it contains no C-differential stub and no trace-harness instruction
-- **AND** the generation-test stub states that the game's assurance is
-  behavioral
 
 ### Requirement: The module layering is enforced, not merely observed
 
@@ -1299,11 +1199,10 @@ the table SHALL be named in the check with its reason.
 ### Requirement: A guide section is one rule, readable alone
 
 A guide's `What every game does` SHALL say what a game does for the concern,
-in the order it is done, pointing at the skeleton. Every section after it
-SHALL state one rule, contract or helper and SHALL be readable without the
-sections around it, with at most one sentence of reason beside a rule. A
-guide SHALL NOT tell how a named game came to teach a rule; a game is named
-as the exemplar to read.
+in the order it is done. Every section after it SHALL state one rule, contract
+or helper and SHALL be readable without the sections around it, with at most
+one sentence of reason beside a rule. A guide SHALL NOT tell how a named game
+came to teach a rule; a game is named as the exemplar to read.
 
 #### Scenario: A rule was learned from one game
 
@@ -1441,31 +1340,6 @@ whose only content is that a shared rule applies.
 - **THEN** it does not also say that a dealt board's promise is the
   collection's
 
-### Requirement: An edges game is stamped from a skeleton of its own
-
-The repository SHALL hold a second skeleton, `src/skeleton/edges/`, a small game whose player draws lines along the edges between squares, written on the engine's square-edge geometry, line drag and edge hint marks, and `scripts/new-game.sh <gameId> edges` SHALL stamp a game from it as it does from the grid skeleton.
-
-#### Scenario: Scaffolding an edges game
-
-- **WHEN** a contributor runs `scripts/new-game.sh loops edges`
-- **THEN** `src/games/loops/` holds the edges skeleton's modules and tests, named for the new game, and the copy plays
-
-### Requirement: A hidden-answer game is stamped from a skeleton of its own
-
-The repository SHALL hold a third skeleton, `src/skeleton/code/`, a small game whose answer is hidden and found by guessing rows scored against it, written on the engine's working row and answer row of rule-outs (`code-rows.ts`), with a hint that rules out what the scores prove and then counts a guess. It SHALL have no generator and no solver, its answer being the desc, and `scripts/new-game.sh <gameId> code` SHALL stamp a game from it as it does from the grid skeleton.
-
-#### Scenario: Scaffolding a hidden-answer game
-
-- **WHEN** a contributor runs `scripts/new-game.sh mind code`
-- **THEN** `src/games/mind/` holds the code skeleton's modules and tests, named for the new game, and the copy plays
-- **AND** its catalog entry is in the Hidden information family
-
-#### Scenario: The hint is held to the kind's walk
-
-- **WHEN** the skeleton's tests run
-- **THEN** a plan followed from the first guess finds every code of every preset within its rows
-- **AND** every code that fits the scores at a position is given the same plan there
-
 ### Requirement: A game is registered by its directory
 
 A game SHALL be registered and cataloged by its own directory alone: its
@@ -1579,3 +1453,16 @@ prefix on one that does not. The ledger SHALL equal what does not resolve.
 - **WHEN** a guide writes a name only as an illustration, with no code behind it
 - **THEN** that name is in the ledger with its reason, and a ledger entry that
   starts resolving fails the gate as an entry that no longer earns its place
+
+### Requirement: A new game is written as its description
+
+A new game SHALL be written as its description, its plants and its cases, with
+no TypeScript of its own, and `docs/new-game.md` SHALL give that one route. A
+kind of game the engine cannot carry SHALL gain an engine capability, tested
+on a fixture under `src/engine/testing/fixtures/`, never code in the game's
+directory.
+
+#### Scenario: A game directory gains TypeScript
+
+- **WHEN** a TypeScript file that is not a test is added under `src/games/`
+- **THEN** the `game-lines` gate step refuses the commit

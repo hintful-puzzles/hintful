@@ -14,8 +14,10 @@ board's, [`engine/fill/render.ts`](../src/engine/fill/render.ts).
 
 ## What every game does
 
-The skeleton's [`render.ts`](../src/skeleton/grid/render.ts) does steps 1 to
-8; a copy changes what a square holds and keeps the shape.
+A game states its look in its description and the engine's board paints it.
+These steps bind that engine code
+([`fill/render.ts`](../src/engine/fill/render.ts),
+[`position/render.ts`](../src/engine/position/render.ts)).
 
 1. Start `colors(background)` from `rolePalette`: the roles every board
    shares (the board, the win flash, the hint's outline, an error, the
@@ -48,7 +50,7 @@ The skeleton's [`render.ts`](../src/skeleton/grid/render.ts) does steps 1 to
    § "A warm frame must match a fresh one" and § "What a board looks like:
    pieces on a quiet surface".
 8. Paint the hint marks after the tile loop, outside any clip.
-9. In the game's own test, paint the mistake overlay and assert what it
+9. In the painter's test, paint the mistake overlay and assert what it
    drew. Its repaint is `warm-repaint.test.ts`'s. See § "Prove the overlay
    repaints".
 
@@ -133,7 +135,8 @@ full coverage.
 
 The draw state holds one packed word per tile of what the canvas shows. Each
 frame works out what the tile should show, repaints only on a mismatch, and
-records what it painted. The skeleton's `redraw` is the shape, and
+records what it painted. The fill board's `redraw`
+([`engine/fill/render.ts`](../src/engine/fill/render.ts)) is the shape, and
 [`engine/render/tile-cache.ts`](../src/engine/render/tile-cache.ts) is the cache: a game
 never holds a bare cache array or a `started` flag.
 
@@ -181,10 +184,10 @@ cell, so an overlay compared nowhere never shows.
 ([`engine/render/overlay-sidecar.ts`](../src/engine/render/overlay-sidecar.ts)) owns
 repack, stale and commit, one instance per overlay, registered on the
 `TileCache` when the draw state is built; its doc says which packer an
-overlay takes. Exemplars: the skeleton's `render.ts`,
-[`engine/fill/render.ts`](../src/engine/fill/render.ts). A game that
-folds the overlay bit into the packed tile value, as the skeleton does with
-its mistake flag, cannot leave it out of the diff test.
+overlay takes. Exemplar:
+[`engine/fill/render.ts`](../src/engine/fill/render.ts). A board that
+folds the overlay bit into the packed tile value cannot leave it out of the
+diff test.
 
 ### A cue with no tile to live in
 
@@ -319,8 +322,7 @@ either.
 have round ends, so two halves meeting in a square's middle overlap, and
 their soft edges, drawn twice, darken into a knob at every square a line
 passes. Draw a square's two opposite halves as one stroke, and let only a
-turn meet in the middle. Exemplar:
-[`skeleton/edges/render.ts`](../src/skeleton/edges/render.ts).
+turn meet in the middle.
 
 **A cross on a side is drawn by both squares, so the hint's outline goes
 under it.** An outline band painted after the tiles covers half of every
@@ -741,7 +743,7 @@ game has no hook for any of them.
 
 In the loop where `redraw` builds an element's flags, ask
 `flash.win(position)` and paint the element lit when the answer is not
-`WIN_NONE`, as the skeleton's `redraw` does. The position is the element's
+`WIN_NONE`. The position is the element's
 place along the route, in steps (`ts-engine` § "A game gives each element a
 position, and the route is which position it gives"):
 
@@ -855,8 +857,10 @@ is the baseline (its default is on `Game.preferredTileSize`).
 
 **A game contains no color value. Not one** (`engine-colors` § "A game
 contains no color value"). Every color a game shows is a reference into the
-collection's color system, or a call to a shared function from it. The
-skeleton's `colors` is the shape: it starts from `rolePalette`, which fills
+collection's color system, or a call to a shared function from it. The fill
+board's palette
+([`fill/render/palette.ts`](../src/engine/fill/render/palette.ts)) is the
+shape: it starts from `rolePalette`, which fills
 the slots every board shares, and assigns its own from the meanings,
 `out[COL_SHADED] = SHADED`. Which of three layers you reach for is the
 decision:

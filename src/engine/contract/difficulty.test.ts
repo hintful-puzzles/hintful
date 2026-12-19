@@ -16,7 +16,6 @@ import {
   difficultyItem,
   difficultyTiers,
   lowestSolvingCap,
-  solvableAtExactlyTier,
   tierNameOf,
   tierNames,
   tierOf,
@@ -32,52 +31,6 @@ function solverOver(solvingCaps: readonly number[]): CappedSolve & { calls: numb
   };
   return Object.assign(solve, { calls });
 }
-
-describe("solvableAtExactlyTier", () => {
-  it("accepts a board that needs its tier and no less", () => {
-    // Solves at Tricky (2) and Hard (3), not below: Tricky is exactly its tier.
-    expect(solvableAtExactlyTier(solverOver([2, 3]), 2)).toBe(true);
-  });
-
-  it("rejects a board the tier below already solves", () => {
-    // A board offered as Extreme that a Normal solver cracks is a Normal board wearing
-    // a label.
-    expect(solvableAtExactlyTier(solverOver([1, 2, 3]), 2)).toBe(false);
-  });
-
-  it("rejects a board its own tier cannot solve", () => {
-    expect(solvableAtExactlyTier(solverOver([3]), 2)).toBe(false);
-  });
-
-  it("means 'solvable at all' on the easiest tier, which has nothing below it", () => {
-    expect(solvableAtExactlyTier(solverOver([0, 1]), 0)).toBe(true);
-    expect(solvableAtExactlyTier(solverOver([1]), 0)).toBe(false);
-  });
-
-  it("asks the cheap question first and short-circuits a too-easy board", () => {
-    // THE LOAD-BEARING ORDERING, not an incidental one. A generator retries in a
-    // loop and rejects far more candidates than it accepts, so the common path
-    // is the rejection — and paying for the deep solve before discovering the
-    // easy ladder already cracked the board is pure waste.
-    //
-    // Asserted on call ORDER, not on a timing: a test that asserted only the
-    // boolean would pass with the expensive solve run first and this property
-    // silently gone.
-    const easyEnough = solverOver([1, 2, 3]);
-    expect(solvableAtExactlyTier(easyEnough, 2)).toBe(false);
-    expect(easyEnough.calls).toEqual([1]); // never asked cap 2 at all
-
-    const needsIt = solverOver([2, 3]);
-    expect(solvableAtExactlyTier(needsIt, 2)).toBe(true);
-    expect(needsIt.calls).toEqual([1, 2]); // cheap first, then the real question
-  });
-
-  it("treats an impossible board as not solvable at that tier", () => {
-    const impossible: CappedSolve = () => "impossible";
-    expect(solvableAtExactlyTier(impossible, 0)).toBe(false);
-    expect(solvableAtExactlyTier(impossible, 2)).toBe(false);
-  });
-});
 
 describe("lowestSolvingCap", () => {
   it("finds the lowest cap that solves", () => {

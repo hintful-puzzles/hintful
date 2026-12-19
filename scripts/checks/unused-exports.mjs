@@ -726,8 +726,7 @@ function namesReadIn(sf) {
 
 const testOnly = [];
 for (const [file, names] of exportsOf) {
-  // The skeleton is what a new game is copied from, and only its test runs it.
-  if (isEntry(file) || isTest(file) || file.startsWith("src/skeleton/")) continue;
+  if (isEntry(file) || isTest(file)) continue;
   if (prodWholeModuleUsed.has(file)) continue;
   let read = null;
   for (const name of names) {

@@ -97,24 +97,10 @@ function checkCallouts(
   }
 }
 
-/** What `scripts/new-game.sh` copies, so that a new game is born with one. */
-const skeletons = import.meta.glob<string>("../skeleton/*/*.description.yaml", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
-
-it("every game's description states a callout, a skeleton's too", () => {
+it("every game's description states a callout", () => {
   expect(HINT_GAMES.length).toBeGreaterThan(0);
   const none = HINT_GAMES.filter(([id]) => (stated.get(id) ?? []).length === 0);
   expect(none.map(([id]) => id)).toEqual([]);
-
-  expect(Object.keys(skeletons).length).toBeGreaterThan(0);
-  const bare = Object.entries(skeletons).filter(([path, text]) => {
-    const file = loadDescriptionFile(text, path);
-    return !isLibrary(file) && (file.help?.callouts ?? []).length === 0;
-  });
-  expect(bare.map(([path]) => path)).toEqual([]);
 });
 
 for (const [id, game] of [...HINT_GAMES, ...FIXTURE_GAMES]) {

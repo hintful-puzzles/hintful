@@ -28,13 +28,7 @@ import { dirname, join, normalize } from "node:path";
 import { listedFiles } from "./listed-files.mjs";
 
 /** Cited paths that name no file of the tree, each with why. */
-const NOT_FILES = new Map([
-  [
-    "src/d/x.description.yaml",
-    "the pattern a description's path takes, `d` its directory",
-  ],
-  ["src/generated/d/x.compiled.ts", "the pattern the compiled module's path takes"],
-]);
+const NOT_FILES = new Map([]);
 
 /** Below these, the reading is broken rather than the guides clean. */
 const FLOORS = { guides: 15, cited: 300 };

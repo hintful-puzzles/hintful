@@ -1,8 +1,7 @@
 /**
  * Tier-1 tests for a deal's census: what `npm run deal-walk` reads of a
- * generator, and what the tests' load window counts. A count lands in the
- * census taken around it and nowhere else, and a draw thrown away is still
- * `null` to its caller.
+ * generator. A count lands in the census taken around it and nowhere else, and
+ * a draw thrown away is still `null` to its caller.
  */
 import { describe, expect, it } from "vitest";
 import { drawRejected } from "../contract/deal-census.ts";

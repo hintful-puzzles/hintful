@@ -25,7 +25,6 @@ import {
   CROSS,
   type EdgeChange,
   type EdgeMark,
-  edgeMistakes,
   LINE,
   type LineDrawingUi,
   type LineRules,
@@ -476,15 +475,5 @@ describe("directed lines", () => {
 
   it("is revealed where it runs the other way round", () => {
     expect(input.revealLine(runs([1, 0]), runs([0, 1]))).toEqual(laid(0, 1));
-  });
-});
-
-describe("edgeMistakes", () => {
-  it("counts a directed game's line the wrong way round as a mistake", () => {
-    // A game storing a line from its edge's second square as 3.
-    expect(edgeMistakes([LINE, 3, CROSS, OPEN], [3, 3, LINE, LINE])).toEqual([
-      { edge: 0 },
-      { edge: 2 },
-    ]);
   });
 });

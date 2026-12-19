@@ -1,7 +1,6 @@
 /**
  * A count of what a deal's draws came to, for the census of a generator being
- * written (`npm run deal-walk` with its cells named) and for the tests' count
- * of what a file deals while it loads (`dealt.ts`).
+ * written (`npm run deal-walk` with its cells named).
  */
 
 import {
@@ -35,22 +34,12 @@ function countingInto(census: DealCensus): DealListener {
   };
 }
 
-/**
- * Counts into `into` from now on. For a span no callback encloses: the test
- * setup counts what a test file deals while it loads. Returns what puts the
- * counting back where it went before.
- */
-export function takeCensusInto(into: DealCensus): () => void {
-  const before = listenToDeals(countingInto(into));
-  return () => void listenToDeals(before);
-}
-
 /** Run `deal`, counting into `into` what it drew. */
 export function takingCensus<T>(into: DealCensus, deal: () => T): T {
-  const stop = takeCensusInto(into);
+  const before = listenToDeals(countingInto(into));
   try {
     return deal();
   } finally {
-    stop();
+    listenToDeals(before);
   }
 }

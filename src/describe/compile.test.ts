@@ -88,8 +88,7 @@ describe("compiled descriptions", () => {
   });
 
   it("keeps no verdict whose technique or claim is gone", () => {
-    // Delete each key named: its technique was renamed or dropped, or it was
-    // copied with a skeleton whose techniques the game has replaced.
+    // Delete each key named: its technique was renamed or dropped.
     expect(unchecked(sources, soundness).orphans).toEqual([]);
   });
 

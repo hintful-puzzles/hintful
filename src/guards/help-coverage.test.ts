@@ -19,7 +19,6 @@
 
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { renderHelpPage } from "../describe/help-page.ts";
 import {
   gameDescriptions,
   gameHelp,
@@ -40,7 +39,7 @@ import {
   modifiersMarkdown,
   modifiersOf,
 } from "../engine/game-id/modifier.ts";
-import { expandChoices, PARAMETERS_PLACEHOLDER } from "../engine/game-id/param-help.ts";
+import { expandChoices } from "../engine/game-id/param-help.ts";
 import {
   RULESETS_PLACEHOLDER,
   rulesetField,
@@ -55,7 +54,6 @@ import {
   CONTROLS_PLACEHOLDER,
   DONE_CLUES_PLACEHOLDER,
 } from "../engine/input/target-verb.ts";
-import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { RULES_OUT_PLACEHOLDER } from "../engine/midend/rules-out.ts";
 import { expandPair, PAIR_NAMES } from "../engine/render/piece.ts";
@@ -71,12 +69,6 @@ import { insertGameLists, NO_RIGHT_CLICK } from "../puzzle/game-lists.ts";
 import { puzzleDataMap, puzzleIds } from "../puzzle/main/catalog.ts";
 import { type CommandPuzzle, commandList } from "../puzzle/main/command-list.ts";
 
-const skeletons = import.meta.glob<string>("../skeleton/*/skeleton.description.yaml", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
 // The "All the puzzles" page, whose table rows link `../<puzzleId>`, as the
 // build renders its source.
 const puzzlesPage = insertGameLists(
@@ -90,8 +82,7 @@ const puzzlesPage = insertGameLists(
 );
 
 describe("help page coverage", () => {
-  // A description that carries help is a cataloged game's, at its path; the
-  // skeletons' are the copies `scripts/new-game.sh` stamps.
+  // A description that carries help is a cataloged game's, at its path.
   const helped = [...gameDescriptions]
     .filter(([path, text]) => "help" in loadDescriptionFile(text, path))
     .map(([path]) => path);
@@ -109,24 +100,7 @@ describe("help page coverage", () => {
 
   it("is not vacuous — the globs found the pages", () => {
     expect(helped.length).toBeGreaterThan(50);
-    expect(Object.keys(skeletons).length).toBeGreaterThan(1);
   });
-
-  it.each(Object.entries(skeletons))(
-    "the %s skeleton's page renders, as the copy's will",
-    (path, text) => {
-      const file = loadDescriptionFile(text, path);
-      if (!("help" in file) || file.help === undefined)
-        throw new Error(`${path}: no help`);
-      const facts = {
-        name: "Skeleton",
-        rulesets: false,
-        parameters: PARAMETERS_PLACEHOLDER,
-        touch: TOUCH_PLACEHOLDER,
-      };
-      expect(renderHelpPage(file.help, facts, path)).toContain("## Hints");
-    },
-  );
 });
 
 describe("every game's page has the one skeleton", () => {

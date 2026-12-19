@@ -8,19 +8,20 @@ the `engine-helpers` spec and the engine specs an entry names.
 
 ## What every game does
 
-1. **Start from the skeleton's imports.** `src/skeleton/grid/` already calls
-   the helper for each common concern; what its files import is the list.
-2. **Before writing a helper, scan the table below**: each heading names
+A game is its description and calls none of these: they are what the engine's
+boards and compiler are built from.
+
+1. **Before writing a helper, scan the table below**: each heading names
    what its module does. An entry's first line says when to reach for it.
    Read the entry, then the module's header.
-3. **Import a shared thing from the module it lives in.** Do not re-export
-   it through the game's `state.ts` or restate it beside the call.
-4. **Keep a helper only one game uses in that game's directory.**
-5. **When a second game needs it, promote it** to the engine directory it
+2. **Import a shared thing from the module it lives in.** Do not re-export
+   it or restate it beside the call.
+3. **Keep a helper only one module uses beside that module.**
+4. **When a second caller needs it, promote it** to the engine directory it
    belongs in, in the same change, with its entry and table row here
    (§ "Where a promoted helper lands").
-6. **To see who uses a module, ask**: `git grep -l "engine/<dir>/<module>"
-   -- src/games`, or `npm run refs -- src/engine/<dir>/<module>.ts <Name>`.
+5. **To see who uses a module, ask**:
+   `npm run refs -- src/engine/<dir>/<module>.ts <Name>`.
 
 ## Sections
 
@@ -112,7 +113,6 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `wires.ts` — the Net/Netslide wire model |
 | – `fill/` — the board of a fill game, laid out from its description |
 | – `position/` — the board of a planning game, from its description |
-| – `edge-hint.ts` — a hint on an edge between squares |
 | `generate/` — random partitions, tilings and placements |
 | – `divvy.ts` — random equal-omino partition |
 | – `redivide.ts` — divide a few regions of a partition again |
@@ -292,7 +292,7 @@ is bounded".
 **Name the stage where a draw is thrown away** with `return
 drawRejected("<game>: <why>")`, which says it to whoever listens (a census,
 `testing/deal-census.ts`) and returns `null`. Add no counter or debug export of your own: the guards'
-tries, `divide.ts`'s and `solvableAtExactlyTier`'s refusals and each mend's
+tries, `divide.ts`'s refusals and each mend's
 end are counted already, and `npm run deal-walk` prints them for a named
 cell ([`solver-and-generator.md`](./solver-and-generator.md) § "Bound a
 generator by its tail, not its median"). Where no census is taken, as in
@@ -410,7 +410,7 @@ solver established.**
 
 `DescParse`, `descValue` and `loadDesc` are the one reading of a desc
 ([`mechanics.md`](./mechanics.md) § "Read a desc once"); `validateDesc` and
-`loadVerdict` are verdicts of it. Exemplar: `src/skeleton/grid/state.ts`.
+`loadVerdict` are verdicts of it. Exemplar: `src/engine/position/board.ts`.
 
 - **A parse fails with a `DescError`**, a branded string only this module
   makes; its `DESC_*` constants and `desc…` builders are the kinds. A helper on the desc path returns
@@ -462,8 +462,8 @@ Pearl's lines, Tracks' rails) uses the module's mask algebra as it is.
 by that number, never on both squares**, which is how two copies come to
 disagree. `edgeAt` and `pointAtEdge` are the press side of it, given the
 tile and border, with a still middle a game can turn off. `pieceThrough`
-walks the piece of line a square is on. Exemplars: `skeleton/edges/`,
-`path/`.
+walks the piece of line a square is on. Exemplars:
+`src/engine/fill/trace/input.ts`, `src/engine/fill/numbered.ts`.
 
 **A game whose stored bits are in another order keeps its own index**,
 named by the bit each direction is saved in, and maps to the module's at
@@ -618,7 +618,7 @@ game's keypad offers, the Marks key, or mark-all (`markAllPress`). See
 Every button, key and cursor fact. How a game uses them, and the guards
 that hold it to them, are [`input.md`](./input.md) § "Button codes and a
 key held with Shift", `input.md` § "The numeric keypad never arrives" and
-`input.md` § "Keyboard cursors". Exemplar: `src/skeleton/grid/index.ts`.
+`input.md` § "Keyboard cursors". Exemplar: `src/engine/position/input.ts`.
 
 - **Buttons and keys**: the button constants, `stripModifiers(button)`,
   `isEraseKey`, `isCancelKey` and the `BACKSPACE`, `DELETE` and `ESCAPE`
@@ -781,7 +781,7 @@ field by its `kw` and reuses that item's accessors. A choices field written
 as its stored number goes through `num` with an `IntAccess` pair; one
 written as a tag and a letter per choice is `choice`. Segments a player may have
 typed in any order are its third argument, read so and written in theirs.
-Exemplar: `src/skeleton/grid/state.ts`.
+Exemplar: `src/engine/fill/game-id.ts`.
 
 - **Prove a move to the codec by a differential**, old decoder against
   new, over the corpus truncated, with junk appended and with every legacy
@@ -842,7 +842,7 @@ every tier of its difficulty item, then one board for each modifier or
 kind, then the `more` section. `presetMenu` (`param-label.ts`) calls it;
 a game never does. `MENU_SECTION_LINES` is the most lines a section holds. `preset-menu-shape.test.ts` holds the shape for every game.
 Choosing the boards: [`mechanics.md`](./mechanics.md) § "The preset menu is
-a grid". Exemplar: `src/skeleton/grid/state.ts`.
+a grid". Exemplar: `src/engine/fill/game-id.ts`.
 
 ### `ruleset.ts` — the puzzles a game plays on one board
 
@@ -922,7 +922,7 @@ part of a piece over several cells, a domino or a boat, joined on the
 the same for a game whose cells are shaded or not. `drawRuledOutCross` is
 the cross for a cell ruled out, and who takes it is in the same rendering
 section.
-Exemplar: `src/skeleton/grid/render.ts`.
+Exemplar: `src/engine/fill/render/tile.ts`.
 
 ### `pieces/` — the painters a description names
 
@@ -1073,7 +1073,7 @@ reasons from, a band on the cell's border (why neither is a fill:
 says what text each cell shows (`HintMarkStyle.text`, a `RingClear`;
 `NOTHING_TO_CLEAR` for none), and lays its notes and corner clue out in the
 cell's `ringTextBox`, so the centered ring on the cell goes round them.
-Exemplar: `src/skeleton/grid/render.ts`.
+Exemplar: `src/engine/fill/render.ts`.
 
 - **`MarkBand` says where the game's border lives**: outside the content
   box for a `COL_GRID`-backed game, inside it for one that draws its own
@@ -1108,8 +1108,8 @@ Reach for it whenever a board is painted as tiles. `TileCache` holds what
 each tile shows (a key of one to five words), the first frame, and the
 overlay sidecars registered on it; `changed(i, key)` is the miss test and
 the record in one call, so no frame tests the key and forgets an overlay.
-The walk over the tiles stays the game's. Exemplars:
-`src/skeleton/grid/render.ts`, and `src/engine/fill/render/three-d.ts` for a clip
+The walk over the tiles stays the caller's. Exemplars:
+`src/engine/fill/render.ts`, and `src/engine/fill/render/three-d.ts` for a clip
 that paints its neighbors (a raised value's). The palette's shared roles, which a tiled board
 paints with, are `color/roles.ts`.
 
@@ -1119,7 +1119,7 @@ Reach for it when a tile shows a hint or a mistake
 ([`rendering.md`](./rendering.md) § "Overlay sidecars"). A step's struck marks go in the `struck` lane, in the game's
 encoding (`valueBit(n)` for a candidate), never in the word beside the
 roles: a candidate mask needs every bit a cell's values reach. Exemplar:
-`src/skeleton/grid/render.ts`.
+`src/engine/fill/render.ts`.
 
 ### `draw.ts` — shared drawing primitives
 
@@ -1189,7 +1189,7 @@ that `redraw` is handed, and the position a game gives each element.
 a board with no grid, `loopSteps` for a closed route, and `walkLoop` puts
 unordered links in route order first. The rules and the table of routes:
 `rendering.md` § "Animation and flash". Exemplar:
-`src/skeleton/grid/render.ts`.
+`src/engine/fill/render/tile-words.ts`.
 
 ### `easing.ts` — the curve a move animates along
 
@@ -1250,11 +1250,9 @@ sweep and the keys. `OPEN`, `LINE` and `CROSS` are what an edge holds. The
 game declares `LineRules` (`mark`, `takes`, `loops`, and `fixed` for an edge
 the board owns, as Path's walls) and its saved move;
 `dragPreview` gives its render the drag as it would be released, and
-`hintGesture` the clicks that make a step's edges. `edgeMistakes` is the
-mistake check of a game that stores a mark per edge. A game whose lines run
+`hintGesture` the clicks that make a step's edges. A board whose lines run
 one way declares `directed`, and its `EdgeChange`s carry the square a line
-runs from; it stores that in its own edge code, which `edgeMistakes`
-compares whole. On a board of lines through numbers, `restarts` is
+runs from, which it stores in its own edge code. On a board of lines through numbers, `restarts` is
 `lineAhead` (`line-ahead.ts`): the lines a stroke from a number or the
 middle of a line draws again, and `line-chains.ts` is what such a board shows:
 each piece's color, the whole numbers, the pieces broken and the win flash's
@@ -1283,7 +1281,7 @@ it. It counts a number done once the drawn lines satisfy it. Where a rule carrie
 (`play.carries`, `carried.ts`). A hint step that outlines an edge holding no
 line draws it thin (`EdgeValuePainter.thin`), and on a board of numbered
 lines the plan follows a number's line (`lineContinuity`, `numbered.ts`). A
-text copy writes a wall `#`. Exemplars: `skeleton/edges/`, `path/`,
+text copy writes a wall `#`. Exemplars: `slant/`, `path/`,
 `pearl/`, and `wordtrail/` for directed lines. A board whose letters spell a
 clue (`deal.spelled`, `solve/spelled.ts`) draws its squares with no letter
 dark.
@@ -1534,16 +1532,9 @@ the board's space from `space.ts`.
 of its own takes it from `mode-keys.ts`, which is how the compiler refuses a
 board with two.
 
-What a fill game does by hand has a second copy beside this one, kept for
-what still routes to it: `src/skeleton/grid/` is the scaffold of a
-hand-written grid game and the exemplar the guides' step lists cite, and
-the candidate modules (`hint/candidate-hint.ts`, `latin-hint.ts`,
-`latin-notes.ts`) are the hint of a hand-written game of notes, and what the
-fill engine's own `candidates.ts` builds on, so they stay; a game's own
-adapter onto them goes when the game is born. Which games still route there
-is a query (`git grep -l -e engine/hint/latin -e engine/hint/candidate-hint
--- src/games`). The skeleton goes when no hand-written grid game is begun,
-and with it the guides' exemplars.
+The candidate modules (`hint/candidate-hint.ts`, `latin-hint.ts`,
+`latin-notes.ts`) are what the fill engine's own `candidates.ts` builds a
+board of notes' hint on.
 
 ### `position/` — the board of a planning game, from its description
 
@@ -1601,20 +1592,6 @@ how far a board is from finished where pieces may be alike, and
   Solve's line included, so nothing reaches a position the rules do not.
   The one exception is a Solve that places the finished board (`place.ts`),
   which is checked another way.
-
-### `edge-hint.ts` — a hint on an edge between squares
-
-Name an edge a step decides or reasons from by its `EDGE` kind, keyed by
-the `square-edges.ts` edge number, so one edge is one mark from either
-square; a side on the board's rim is named by its square and direction.
-`stepEdgeHints` reads a step's edges from its words, its move and the
-edges its sentence gives a shape (`ShapedEdge`), and `trackEdgeStep` is the
-`hint.keepTrack` of a step that sets edges, shrinking its move and its rings together.
-`edgeHintWords` gives each square its tile-key word for those edges, set on
-both squares. In the tile, `drawEdgeHints` asks the game's declared
-`EdgeShapes` for its own line and cross in the outline's ink, and for where
-an asked side's ring goes (`ring`), drawing the ring with the asked shape
-inside, under the square's content. Exemplar: `skeleton/edges/render.ts`.
 
 ## `generate/` — random partitions, tilings and placements
 
@@ -1859,7 +1836,7 @@ check.
 `describe-runtime.ts` is what compiled code reads, and the modules under
 `describe-runtime/` hold it: the marks' interface, the numbered grid
 (`describedSpace`, `latinSpace`), kept by shape, and a game's `ClueList`s
-(`cluesWhere` deals one off a board's array) and `ListClues`; `perBoard`
+and `ListClues`; `perBoard`
 keeps a deal for the life of the object it is read from. What a read keeps
 between calls goes on its owner: `GridSpace.kept` (`space-kept.ts`) or
 `Marks.kept`, never in a variable of the module. `marks-made.ts` numbers the kinds of fact `Marks.made` counts,
@@ -1924,7 +1901,7 @@ The loop every compiled ladder runs on, ordered and restarted from the top on
 each firing. A game reaches it through `ladder-runtime.ts`'s `runLadder`
 and `ladder-walk.ts`'s `ladderWalk`; it takes only a ladder that file built from a compiled
 description (`CompiledTechniques`), so a hand-written one does not
-typecheck. Exemplar: `src/skeleton/grid/solver.ts`.
+typecheck. Exemplar: `src/engine/fill/solving.ts`.
 
 - **`firings` is a tally the caller supplies**, counted by `id`, and it is
   how a rung's reachability is observed. Leave it out on the generator's
@@ -1939,11 +1916,6 @@ typecheck. Exemplar: `src/skeleton/grid/solver.ts`.
   builds it), and the driver takes the firing that continues
   from the plan's latest steps (`hint-frontier.ts`, below). Without it a
   plan takes whichever firing the scan meets first, and wanders.
-- **Certify a ladder with a census** (`testing/ladder-census.ts`): the
-  soundness check says a technique is right, and only the census says a
-  board reaches it
-  ([`solver-and-generator.md`](./solver-and-generator.md) § "Proving an
-  adoption: a census and a plant").
 
 ### `step-budget.ts` — the fixpoint non-termination guard
 
@@ -2243,18 +2215,14 @@ notes.
 
 ### `entry-mistakes.ts` — Check & Save for one value or a set of marks per cell
 
-`entryMistakes(board, at)` is the whole `mistakes.find` loop of a game whose
-player places one value per cell or pencils candidates there. A wrong entry
-is a `cell` mistake; a blank cell whose non-empty marks leave out its
-answer is a `note` mistake. The game supplies the solved answer, its entry
-array, its note array where it has one, the note bits as its `NoteEncoding`
-declares them, a blank cell's spelling (`empty`), the cells it cannot
-change (`fixed`) and `at`, which places a cell in its own mistake shape
-(`gridCell(w)` for a row-major grid). A game with further marks of its own
-checks those in its own loop and asks `entryMistake(board, i)` for the rest
-(the fill board's, in `engine/fill/answer.ts`). **The note half is what makes a candidate hint
-sound**: the hint reasons from the marks, so it must refuse on a mark set
-without its cell's answer. Exemplar: `src/skeleton/grid/index.ts`.
+`entryMistake(board, i)` judges one cell of a board whose player places one
+value per cell or pencils candidates there. A wrong entry is a `cell`
+mistake; a blank cell whose non-empty marks leave out its answer is a `note`
+mistake. The caller supplies the solved answer, the entry array, the note
+array where there is one, the note bits as its `NoteEncoding` declares them
+and a blank cell's spelling (`empty`). **The note half is what makes a
+candidate hint sound**: the hint reasons from the marks, so it must refuse on
+a mark set without its cell's answer. Exemplar: `src/engine/fill/answer.ts`.
 
 ### `candidate-plan.ts` — the candidate-elimination plan and its walk
 
@@ -2504,8 +2472,8 @@ test or a cross-game guard reaches for:
 - **`hint-positions.ts`.** `describeHintPins` pins the position each hint
   rung is tested on, and a test file's further positions ([`testing.md`](./testing.md) § "Pinning a hint's positions").
   `hint-scan-report.ts` is the report a scan fails with.
-- **`ladder-census.ts`, `hint-binding.ts`.** The census that certifies a
-  ladder, and the check that a rendered frame matches a step's words.
+- **`hint-binding.ts`.** The check that a rendered frame matches a step's
+  words.
 - **`slow.ts`.** `itSlow` defers a case to the slow tier
   ([`testing.md`](./testing.md) § "Running the slow tier").
 - **`oklch.ts`, `polygon-yardstick.ts`.** Independent yardsticks, so a test

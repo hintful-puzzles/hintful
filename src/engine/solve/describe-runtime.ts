@@ -48,7 +48,6 @@ export {
   clueAt,
   clueList,
   cluesValued,
-  cluesWhere,
   compareLists,
   type ListClues,
   listAt,

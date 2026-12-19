@@ -12,10 +12,11 @@ spec.
 
 ## What every game does
 
-The skeleton is a deduction game's, so read
+A move puzzle states its board in its description, and these steps bind the
+engine's planner code. Read
 [`src/engine/position/planners/finishes.ts`](../src/engine/position/planners/finishes.ts), with
 [`pegs.description.yaml`](../src/games/pegs/pegs.description.yaml), beside
-these steps.
+them.
 
 1. Decide what the hint can measure or prove about a move that the player can
    check. Every sentence is one of those claims (§ "Narrate a measurement or a

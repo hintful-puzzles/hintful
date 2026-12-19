@@ -121,7 +121,7 @@ function collectingGame(): string | null {
  * Call it while the file is collected or its tests run, as {@link deepBudget}
  * does: it reads the game from the file vitest is on.
  */
-export function inDeepTier(): boolean {
+function inDeepTier(): boolean {
   if (SLOW_TESTS_ENABLED) return true;
   if (SWEEP_SCOPE === null) return !IN_CI;
   const game = collectingGame();

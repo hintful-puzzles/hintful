@@ -1,7 +1,7 @@
 ## Next
 
-Task 6.1. The session that archives the last of tasks 1 to 6 makes what is
-left of task 7, archives this route, and writes `next-games`' tasks.
+Task 7: tasks 1 to 6 are archived. Then archive this route and write
+`next-games`' tasks.
 
 ## 1. Contracts
 
@@ -25,7 +25,7 @@ left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 6. The route for a new game
 
-- [ ] 6.1 `one-route-for-a-new-game` archived
+- [x] 6.1 `one-route-for-a-new-game` archived
 
 ## 7. In passing (each read from code 2026-12-19; re-check first)
 
@@ -47,3 +47,8 @@ left of task 7, archives this route, and writes `next-games`' tasks.
 - [ ] 7.6 `old-saves.test.ts` compares no mark a mode keeps for spans (limits)
       or a tiling (corner and pair notes): record them for a save that holds
       one, without rewriting a committed position.
+- [ ] 7.7 No game has a test file, so `slow.ts`'s `collectingGame` finds no
+      game and a hook narrowed to a game deals its `tiers` cases at CI's one
+      board: hand `deepBudget` the game's id (`absent-tiers.ts`), and retire
+      what still reads a game's own files (`test-cost.ts`'s `reportGames` and
+      per-game budget, `docs/testing.md` § "Narrowing a game's own sweep").

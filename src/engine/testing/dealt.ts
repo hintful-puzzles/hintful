@@ -37,7 +37,6 @@ import {
 import type { Point } from "../contract/types.ts";
 import { getTsGame } from "../midend/registry.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
-import { type DealCensus, newDealCensus, takeCensusInto } from "./deal-census.ts";
 
 /** A dealt board, as `newDesc` returns it. */
 type Board = { desc: string; aux?: string };
@@ -141,36 +140,6 @@ export function openCostWindow(): void {
   costWindow++;
   inherited = new Set();
   dealtHere = 0;
-}
-
-/** What the generators drew while this file loads; `null` before its load
- * window opens. */
-let loading: DealCensus | null = null;
-/** Stops the counting into {@link loading}, while it runs. */
-let stopLoading: (() => void) | null = null;
-
-/**
- * Starts counting what a test file deals while it loads, until
- * {@link closeLoadWindow}. Every generator's retry loop takes a guard
- * (`retry-limit.ts`), so a deal is seen as the tries it made, whichever
- * function it went through.
- */
-export function openLoadWindow(): void {
-  loading = newDealCensus();
-  stopLoading = takeCensusInto(loading);
-}
-
-/** Stops the count {@link openLoadWindow} started: the file has loaded, and
- * what its tests deal is theirs. */
-export function closeLoadWindow(): void {
-  stopLoading?.();
-  stopLoading = null;
-}
-
-/** The tries each generator's guards made while this file loaded, by label:
- * empty where it dealt nothing until a test asked. */
-export function triesWhileLoading(): ReadonlyMap<string, number> | null {
-  return loading?.tries ?? null;
 }
 
 /** The CPU microseconds of the boards this file used and did not deal. */

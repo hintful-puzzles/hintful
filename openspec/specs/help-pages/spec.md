@@ -34,7 +34,7 @@ name a cataloged game. Both directions SHALL be asserted automatically.
 - **THEN** every `puzzleId` in the catalog has a description at
   `src/games/<puzzleId>/<puzzleId>.description.yaml` that carries `help`
 - **AND** every description that carries `help` names a cataloged game and
-  sits at that game's path, the skeletons' aside
+  sits at that game's path
 - **AND** both directions are asserted, so a page orphaned by a rename is caught
   as well as a game with no page
 

@@ -158,34 +158,6 @@ export interface LineDrawingUi {
   stroke: LineDrag | null;
 }
 
-/** An edge marked against the answer. */
-export interface EdgeMistake {
-  edge: number;
-}
-
-/**
- * The edges marked against `answer`, the lines of a board's one answer: a line
- * it does not have, and a cross on one it does. An open edge is never one
- * (docs/solver-and-generator.md § "Edge games flag set edges only").
- *
- * Each edge holds a game's own code: `OPEN`, `CROSS`, and anything else a
- * line, which is `LINE` but for a directed game that stores which way its
- * line runs in the code. A line is against the answer where the answer holds
- * another code there, so a line the wrong way round is a mistake.
- */
-export function edgeMistakes(
-  marks: ArrayLike<number>,
-  answer: ArrayLike<number>,
-): EdgeMistake[] {
-  const isLine = (code: number) => code !== OPEN && code !== CROSS;
-  const out: EdgeMistake[] = [];
-  for (let edge = 0; edge < marks.length; edge++) {
-    if (isLine(marks[edge]) && answer[edge] !== marks[edge]) out.push({ edge });
-    if (marks[edge] === CROSS && isLine(answer[edge])) out.push({ edge });
-  }
-  return out;
-}
-
 /** The marks of every edge of `state`. */
 function marksOf<S extends Board>(rules: LineRules<S>, state: S): EdgeMark[] {
   const g = squareEdges(state.w, state.h);

@@ -490,8 +490,7 @@ sidecar.
 
 #### Scenario: A mistake flag folded into the tile value
 
-- **WHEN** a game sets a bit of the tile value for a flagged cell, as the
-  skeleton does
+- **WHEN** a game sets a bit of the tile value for a flagged cell
 - **THEN** the cell's key changes with the flag and the cell repaints, and the
   game keeps no sidecar for that overlay
 

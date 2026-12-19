@@ -603,9 +603,5 @@
   "src/games/unruly/unruly.description.yaml#threes": "fe07eb8554ab9efb",
   "src/games/unruly/unruly.description.yaml#unique": "3cae1437c8dba9b9",
   "src/games/wordtrail/wordtrail.description.yaml#onlyLength": "bb377c15810f8eb1",
-  "src/games/wordtrail/wordtrail.description.yaml#onlyWord": "ada82662f11fc35e",
-  "src/skeleton/edges/skeleton.description.yaml#forced": "284e4355f5c7b89b",
-  "src/skeleton/edges/skeleton.description.yaml#pairBreaks": "56530a9b8e5bd1f7",
-  "src/skeleton/grid/skeleton.description.yaml#count": "9ec6c76a0bf813c8",
-  "src/skeleton/grid/skeleton.description.yaml#shared": "9c5873c7a793e985"
+  "src/games/wordtrail/wordtrail.description.yaml#onlyWord": "ada82662f11fc35e"
 }

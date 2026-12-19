@@ -15,33 +15,24 @@ each shared helper named here has an entry in
 
 ## What every game does
 
-In this order, each step as the skeleton
-([`src/skeleton/grid/`](../src/skeleton/grid/)) already does it:
+A game states its deductions and how its boards are dealt, in its
+description; the engine runs them for the generator, Solve, the mistake check
+and the hint. Most sections here are about that engine code.
 
-1. **Write the deductions once, as techniques in the game's description**
-   ([`descriptions.md`](./descriptions.md)). `solver.ts` builds the ladder
-   on the board's clues (`describedLadder`); `runLadder` runs the ladder
-   to a fixpoint for the generator, Solve and the mistake check, and
-   `ladderWalk` runs the same rungs one firing at a time for the hint. See
-   § "One engine, two projections" and § "The deduction fixpoint".
-2. **Return a `DifficultyVerdict` from the capped solve**, and declare
-   `deal.tiers` in `index.ts` with a `solveAtCap` that builds a fresh
-   state and calls it. See § "The difficulty contract".
-3. **Deal under a `retryLimit` guard given a label and no count.**
-   `generator.ts` draws a board, strips it while the ladder still finishes it
-   at the tier asked, and keeps it only where `solvableAtExactlyTier` passes.
-   See § "Every retry loop is bounded", § "A tier means exactly its rung" and
-   § "Solver-gated generation".
-4. **Derive the answer from the clues in `solve`**, and return a
-   `SolveFailure` where the solver does not reach one. See § "Solve and the
-   generator's aux".
-5. **Compare the board with that answer in `mistakes.find`**, through
-   `entryMistakes`, and return `[]` where there is no answer. See § "The
-   solvable-game contract".
-6. **Pin the deal and the ladder in `<game>-generation.test.ts`** with
-   `describeDealtTiers` and `describeLadderCensus`. See § "Proving an
-   adoption: a census and a plant" and § "A size that cannot carry a
-   tier".
+1. **Write the deductions once, as techniques**
+   ([`descriptions.md`](./descriptions.md)): one ladder, which the engine
+   runs to a fixpoint and one firing at a time. See § "One engine, two
+   projections".
+2. **State the tiers and the deal** in `tiers:` and `deal:`. A board is kept
+   only where it needs exactly the tier asked. See § "A tier means exactly its
+   rung" and § "Guess-free generation".
+3. **Check each technique sound**
+   ([`descriptions.md`](./descriptions.md) § "Checking a technique sound").
+4. **Hold the tiers in `<game>.cases.yaml`**, its `tiers` cases, and pin a
+   position for every rung. See § "A size that cannot carry a tier".
+5. **Measure the deal** with `npm run deal-walk`, and its slow tail before a
+   size goes on the menu. See § "Bound a generator by its tail, not its
+   median".
 
 ## Sections
 
@@ -50,7 +41,7 @@ In this order, each step as the skeleton
 | One engine, two projections | you are about to write a solver, a generator or a hint for a logic game |
 | The deduction fixpoint | your solver or hint runs the game's ladder |
 | – A fixpoint is order-independent only if every rule is monotone | a board's grade changes with the order its parts are listed or visited in |
-| – Proving an adoption: a census and a plant | you add, split, move or re-tier a rung |
+| – Proving an adoption: a pin and a plant | you add, split, move or re-tier a rung |
 | – What the runner does not carry: the record | you want a technique to carry its own narration, or propose splitting one into find, apply and narrate |
 | Guess-free generation | your game has difficulty tiers, or you are deciding whether a board may need trial and error |
 | – No option switches the generator's checks off | upstream has a checkbox or a tier that deals unchecked boards, or you write what `loadDesc` accepts |
@@ -99,9 +90,10 @@ and grader run it with the recorder off, and the hint runs the same rungs
 with the recorder on.** The techniques that decide which boards exist are
 then the techniques the hint narrates, so no board is accepted on a technique
 the hint cannot explain. `solve()` and `mistakes.find` reuse the same solver
-and do not grow a second opinion. Read
-[`skeleton/grid/solver.ts`](../src/skeleton/grid/solver.ts): `solveSkeleton`
-is the first projection and `hintWalk` the second, over one `ladder`.
+and do not grow a second opinion. Read `solveBoard` in
+[`fill/solving.ts`](../src/engine/fill/solving.ts), the first projection, and
+[`fill/turning/hint.ts`](../src/engine/fill/turning/hint.ts) for the
+second.
 
 ## The deduction fixpoint
 
@@ -156,43 +148,35 @@ board is dealt at one tier and solves at another once loaded.
   the defect may show on a few boards in a hundred. Exemplar:
   `bridges.test.ts`, "the grade does not depend on island order".
 
-### Proving an adoption: a census and a plant
+### Proving an adoption: a pin and a plant
 
-**Prove a ladder by a census of which rungs fire, and plant a defect in each
-upper-tier rung before trusting the corpus.** A tier test certifies only the
+**Prove a ladder by a hint pin for every rung, and plant a defect in each
+upper-tier rung before trusting the boards.** A tier test certifies only the
 rungs it fires and cannot say which those are: a rung that fires on no board
-it deals can be deleted with every test green. The census
-is `describeLadderCensus`
-([`engine/testing/ladder-census.ts`](../src/engine/testing/ladder-census.ts)),
-which reads the runner's `firings` tally through one optional parameter of
-the game's solve. Exemplar:
-[`skeleton-generation.test.ts`](../src/skeleton/grid/skeleton-generation.test.ts).
+it deals can be deleted with every test green. `npm run hint-scan` looks for
+a position where each rung fires, and the game's `cases.yaml` keeps them
+([`testing.md`](./testing.md) § "Pinning a hint's positions"). A technique's
+soundness is a separate check (`src/describe/soundness.ts`).
 
-- **Deal inside each case's `board`, never where the case is listed.** The
-  census is the deep tier's, and a deal at the top of the file runs in every
-  run, CI's included. The census calls `board` once and hands the board to
-  every cap, so a solver that changes its input builds it in `solve`, from
-  the desc `board` returned. A census fails in every run when a generator
-  ran while its file loaded.
-- **Record a rung the corpus cannot reach in the census's `unreached`, with
-  its reason, and check it against the C first**: an unreachable deduction is
-  the shape a porting bug takes. An entry may be structural, a rung foreclosed
-  by the one beneath it; then say so.
-- **A census cannot see a mis-tiered or reordered rung**, because the rung
-  still fires. The tier gate can, on a board where that rung decides the
-  tier, so plant a mis-tier before relying on either.
-- **Size the corpus by planting, once per upper-tier rung.** A mis-tiered
-  rung shows only at a cap that excludes it, on a board where it is the first
-  rung of its tier to fire after the lower tier stalls. Only a plant says the
-  corpus holds such a board.
-- **On a ladder whose every rung only removes candidates, the census is the
-  half that bites.** The corpus is dealt by a generator gated on the solver
-  under test, so a plant that weakens a rung changes the corpus along with
-  the verdicts, and the board comparison stays green.
+- **Record a rung no board reaches in `unreached`, with its reason**, and
+  check it against the C first: an unreachable deduction is the shape a
+  porting bug takes. An entry may be structural, a rung foreclosed by the one
+  beneath it; then say so.
+- **A pin cannot see a mis-tiered or reordered rung**, because the rung still
+  fires. The tier gate can, on a board where that rung decides the tier, so
+  plant a mis-tier before relying on either.
+- **Size the dealt boards by planting, once per upper-tier rung.** A
+  mis-tiered rung shows only at a cap that excludes it, on a board where it is
+  the first rung of its tier to fire after the lower tier stalls. Only a
+  plant says the boards hold such a one.
+- **On a ladder whose every rung only removes candidates, the pins are the
+  half that bites.** The boards are dealt by a generator gated on the solver
+  under test, so a plant that weakens a rung changes the boards along with
+  the verdicts, and a comparison of boards stays green.
 - **A rung's firing count says it runs, not that anything depends on it.**
   Solve with the rung silenced and see whether the board still finishes.
 - **Give a Tricky deduction its own rung where upstream folds it into an
-  Easy sweep**, with a Tricky `tier`, so a census can say whether it is
+  Easy sweep**, with a Tricky `tier`, so a pin can say whether it is
   reached, and have it write only what the Tricky half deduces. On a ladder
   of sound, monotone rungs this changes when the deduction runs and not what
   the ladder concludes; the board comparison at every cap proves it.
@@ -758,8 +742,8 @@ runs its solver from a fresh state with the ladder capped, and answers
 tiered game declares a difficulty contract on its Game"). Declaring it, with
 the difficulty item, enrolls the game in `difficulty-contract.test.ts`,
 above all in cap-monotonicity, which Check & Save depends on; an untiered
-game omits it. Exemplar: `deal.tiers` in
-[`skeleton/grid/index.ts`](../src/skeleton/grid/index.ts).
+game omits it. Exemplar: `tiers: { solveAtCap }` in
+[`fill/load-check.ts`](../src/engine/fill/load-check.ts).
 
 - **The contract holds the solver, not the tier list.** The names, and how
   params hold a tier, are the game's `difficultyItem`
@@ -768,8 +752,8 @@ game omits it. Exemplar: `deal.tiers` in
   refuses it. A technique's `tier` is a number and a tier list is names, a
   ladder is built inside a solve from board state, and a tier is often no
   rung at all.
-- **`solveAtCap` is written per game.** Only `newState(p, desc)` is shared;
-  the verdict mapping is the game's.
+- **`solveAtCap` is written per kind of board.** Only `newState(p, desc)` is
+  shared; the verdict mapping is the board's.
 - **Build a fresh state in `solveAtCap`.** A reused scratch carries an
   earlier candidate's side effects and under-rejects (`engine-difficulty`, "A
   tier probe runs on state uncontaminated by earlier candidates").
@@ -783,11 +767,8 @@ game omits it. Exemplar: `deal.tiers` in
 ### A tier means exactly its rung
 
 **Accept a board for tier `t` only if it solves at `t` and does not solve at
-`t − 1`, through `solvableAtExactlyTier`
-([`engine/contract/difficulty.ts`](../src/engine/contract/difficulty.ts)).** It asks the cheap
-question (`t − 1`) first, and its doc says why it takes a closure and not a
-`Game`; `cappedSolveFor` makes the closure from a contract. Exemplar:
-[`skeleton/grid/generator.ts`](../src/skeleton/grid/generator.ts).
+`t − 1`.** Exemplar: `refusalOf` in
+[`fill/deal/accept.ts`](../src/engine/fill/deal/accept.ts).
 
 - **A tier that cannot bind is refused, not downgraded** (§ "A size that
   cannot carry a tier").
@@ -796,8 +777,8 @@ question (`t − 1`) first, and its doc says why it takes a closure and not a
   solving cap to be that tier.
 - **Check `solveAtCap` against the generator's acceptance rule line by line,
   and export any bound they share from one place.** The rule is stated twice,
-  once in the generator and once in `solveAtCap`, and a game's own tests
-  exercise only the first: a `solveAtCap` wider than the tier it names still
+  once in the generator and once in `solveAtCap`, and a test of the deal
+  exercises only the first: a `solveAtCap` wider than the tier it names still
   deals correct boards. A born game states such a bound once, as a
   technique's `most`, which the deal and the grade both read.
 - **Strip each tier from the one below, and a board needs its tier by
@@ -810,7 +791,7 @@ question (`t − 1`) first, and its doc says why it takes a closure and not a
 - **A grade belongs to a solve that finished.** The runner's grade is the
   highest tier that fired, so on a solve that stalled it says only that the
   solver ran out of facts. Reading it as "too easy" rejects a board for
-  lacking clues. Ask "does it solve at `t − 1`?" as `solvableAtExactlyTier`
+  lacking clues. Ask "does it solve at `t − 1`?" as `refusalOf`
   does, or check that the solve finished before reading the grade.
 
 ### A size that cannot carry a tier
@@ -992,8 +973,8 @@ why there are two: a deadline when the app deals (`generate` in
 [`engine/midend/deal.ts`](../src/engine/midend/deal.ts)), so a size with no board is
 answered after the same wait in every game, and a count of tries
 (`MAX_REGENERATE`) when a test or a census calls the generator directly.
-Exemplar: `newSkeletonDesc` in
-[`skeleton/grid/generator.ts`](../src/skeleton/grid/generator.ts).
+Exemplar:
+[`fill/deal/held.ts`](../src/engine/fill/deal/held.ts).
 
 - **A generator states no budget for its deal**, and nothing about a game is
   measured to size one.
@@ -1524,7 +1505,7 @@ and Solve then reports "not known", as a hint that reads the same answer
 does. Hint and Solve share the one answer. If a game takes `aux`, test Solve
 through a real `Midend`: the threading lives there, so a direct test of
 `solve` can pass while the shipped Solve does nothing. Exemplar: `solve` in
-[`skeleton/grid/index.ts`](../src/skeleton/grid/index.ts).
+[`fill/answer.ts`](../src/engine/fill/answer.ts).
 
 **Solve shows the finished board, or says why not** (`ts-engine`, "Solve
 leaves a solved board"). `Midend.solve` refuses a solved or a lost board
@@ -1562,7 +1543,7 @@ of a wrong-but-legal state declares `notApplicable["mistakes.find"]`
 draft").
 
 Exemplar: `findMistakes` in
-[`skeleton/grid/index.ts`](../src/skeleton/grid/index.ts), and
+[`fill/answer.ts`](../src/engine/fill/answer.ts), and
 [`engine/fill/render/layers/mistakes.ts`](../src/engine/fill/render/layers/mistakes.ts) for drawing what it
 returns. The overlay is part of the render diff key
 ([rendering.md](./rendering.md) § "Overlay sidecars"), and the coupling
@@ -1640,9 +1621,10 @@ never from notes.
   `design.md`. A game whose notes have no stated meaning decides this before
   its hint, since a candidate hint cannot read a note it cannot trust.
 
-Do not write the loop. `entryMistakes` in
-[`engine/hint/entry-mistakes.ts`](../src/engine/hint/entry-mistakes.ts) owns it; the
-game hands it the answer, its arrays, its `NoteEncoding` and its fixed cells
+Do not restate the rule. `entryMistake` in
+[`engine/hint/entry-mistakes.ts`](../src/engine/hint/entry-mistakes.ts) judges a
+cell from the answer, the arrays and the `NoteEncoding`, and the fill board's
+loop over it is in [`fill/answer.ts`](../src/engine/fill/answer.ts)
 ([engine-catalog.md](./engine-catalog.md) § "`entry-mistakes.ts` — Check &
 Save for one value or a set of marks per cell").
 
@@ -1656,10 +1638,7 @@ but if each wall is a real solution boundary it is partial progress.
 
 Exemplars: [`engine/fill/answer.ts`](../src/engine/fill/answer.ts),
 whose claims (`play.claims`) read a rectangle drawn short of its clue as no
-mistake. A game that stores a mark per
-`square-edges.ts` edge passes its marks and its answer's lines to
-`edgeMistakes` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts),
-which says this rule once: `skeleton/edges/index.ts`.
+mistake.
 
 ### Live rule errors and the re-solve are both
 
@@ -1680,7 +1659,7 @@ rule pass is one layer and never the whole check: a wrong entry that breaks
 no rule yet passes it, and Check & Save then has nothing to point at.
 
 - **Where the player enters one value a cell, the comparison is
-  `entryMistakes`** (§ "Marks are checked like entries"), with no `notes`
+  `entryMistake`'s** (§ "Marks are checked like entries"), with no `notes`
   for a game that has none.
 - **A mark is an entry too.** A clue the player marks complete short of its
   count is the mistake, and the clue is what lights up.

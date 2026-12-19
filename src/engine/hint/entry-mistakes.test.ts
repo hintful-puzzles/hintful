@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type EntryBoard,
-  entryMistake,
-  entryMistakes,
-  gridCell,
-} from "./entry-mistakes.ts";
+import { type EntryBoard, entryMistake } from "./entry-mistakes.ts";
 
 // One row, answer 1 2 3 4 5, each cell a different case.
 const board: EntryBoard = {
@@ -42,18 +37,5 @@ describe("entryMistake", () => {
     };
     expect(entryMistake(colors, 0)).toBeNull();
     expect(entryMistake(colors, 1)).toBe("note");
-  });
-});
-
-describe("entryMistakes", () => {
-  it("lists every mistake the player can change, placed by the game", () => {
-    const fixed = { ...board, fixed: (i: number) => i === 1 };
-    expect(entryMistakes(board, gridCell(5))).toEqual([
-      { x: 1, y: 0, kind: "cell" },
-      { x: 2, y: 0, kind: "note" },
-    ]);
-    expect(entryMistakes(fixed, (index) => ({ index }))).toEqual([
-      { index: 2, kind: "note" },
-    ]);
   });
 });

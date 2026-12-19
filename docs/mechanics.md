@@ -13,40 +13,38 @@ specs beside it, above all
 
 ## What every game does
 
-Each step names the file of the skeleton
-([`src/skeleton/grid/`](../src/skeleton/grid/)) that already does it, and
-the section that says more.
+A game states its boards, params, moves and capabilities in its description,
+and the engine's board builds the `Game` object from them
+([`fill/game.ts`](../src/engine/fill/game.ts),
+[`position/game.ts`](../src/engine/position/game.ts)). These steps bind that
+engine code.
 
-1. **Types**, in `state.ts`: `Params`, a `State` of typed arrays, a `Move`
-   that is a discriminated union, and a `Ui`. See "Idiomatic state, not a C
+1. **Types**: `Params`, a `State` of typed arrays, a `Move` that is a
+   discriminated union, and a `Ui`. See "Idiomatic state, not a C
    transliteration", "Moves are discriminated unions" and "Entry state lives
    on the `Ui`".
-2. **`paramConfig`**, in `state.ts`: `dimensionParamConfig` for the size and
-   `difficultyItem(<game>.tiers, field)` for the tier, the names its
-   compiled description holds, each with its `doc`.
-   See "Params are declared once, on `paramConfig`" and "Difficulty is a
-   declared contract".
+2. **`paramConfig`**: `dimensionParamConfig` for the size and
+   `difficultyItem(tiers, field)` for the tier, the names the compiled
+   description holds, each with its `doc`. See "Params are declared once, on
+   `paramConfig`" and "Difficulty is a declared contract".
 3. **The boards**: at least three, smallest first. `defaultParams` returns
-   the first and `menu` is `{ boards: BOARDS }`. See "The preset menu is a
-   grid".
+   the first. See "The preset menu is a grid".
 4. **The params codec**: `paramsCodec(defaultParams, [...segments])` gives
    `encodeParams` and `decodeParams`, and `validateParams` returns a sentence
    or `null`. See "The params codec and validation".
-5. **`transposeParams: transposeDimensions()`**, in `index.ts`. See "Portrait
-   boards, and turning them to fit".
-6. **The desc**: one `parseDesc` built on `readDesc`, and a `newState` that
-   builds from `descValue(parseDesc(p, desc))`. See "Read a desc once".
-7. **`executeMove`**: clone the state, apply the move, and end the dispatch
-   with `assertNever`. See "executeMove is pure" and "A move you do not
-   recognize is refused, never guessed".
-8. **`status`**, in `index.ts`: the completion check, asked of the board. See
-   "Status".
-9. **`deal.tiers`**, in `index.ts`: `solveAtCap` over the game's solver. See
-   "Difficulty is a declared contract".
-10. **The `Game` object**, in `index.ts`: a capability is offered by having
-    its method, and a section the puzzle has no use for is excused in
-    `notApplicable`. See "Capability flags" and "Contract sections, and what
-    makes a draft".
+5. **`transposeParams: transposeDimensions()`**. See "Portrait boards, and
+   turning them to fit".
+6. **The desc**: one parse built on `readDesc`, and a `newState` that builds
+   from `descValue` of it. See "Read a desc once".
+7. **`executeMove`**: clone the state, apply the move, and refuse what it does
+   not recognize. See "executeMove is pure" and "A move you do not recognize
+   is refused, never guessed".
+8. **`status`**: the completion check, asked of the board. See "Status".
+9. **`deal.tiers`**: `solveAtCap` over the solver. See "Difficulty is a
+   declared contract".
+10. **The `Game` object**: a capability is offered by having its method, and a
+    section the puzzle has no use for is excused in `notApplicable`. See
+    "Capability flags" and "Contract sections, and what makes a draft".
 
 ## Sections
 
@@ -95,8 +93,7 @@ the section that says more.
 
 A game is one object implementing `Game<Params, State, Move, Ui, DrawState,
 Mistake, …>` ([`game.ts`](../src/engine/contract/game.ts)), and it depends on that
-interface only, never on the `Midend`. The file layout is
-[`new-game.md`](./new-game.md) § "File anatomy".
+interface only, never on the `Midend`.
 
 - **Leave out an optional member the game has no use for.** Absence means
   "this game does not have that capability" and is no stub: a game with no
@@ -173,8 +170,8 @@ compatibility decision for the owner.
   halves from one ordered list of segments (`engine-params`, "The codec
   grammar is a prefix, tagged segments, flags and letters"). The module's
   doc comments say what each segment and option writes; `full` marks a field
-  only the generator needs, which the brief encoding omits. Exemplar: the
-  skeleton's [`state.ts`](../src/skeleton/grid/state.ts).
+  only the generator needs, which the brief encoding omits. Exemplar:
+  [`position/params.ts`](../src/engine/position/params.ts).
 - **A segment names a `paramConfig` field by its `kw`** and uses that item's
   accessors, whatever representation the game gave the field.
 - **Grow the grammar for an encoding the segments do not fit**, with a
@@ -364,8 +361,8 @@ name and the tier names are outside that check.
 A game names its boards as `Game.menu`, at least three and smallest first,
 and the engine writes each at every tier (`PresetBoards` in
 [`engine/contract/game.ts`](../src/engine/contract/game.ts) says `variants`,
-`title`, `more`, `tiers` and `skips`). Exemplar: the skeleton's [`state.ts`](../src/skeleton/grid/state.ts).
-A born game states them as `play.boards`, `play.boardTiers` and
+`title`, `more`, `tiers` and `skips`).
+A game states them as `play.boards`, `play.boardTiers` and
 `play.boardSkips`.
 A test reads the menu through `leafPresets(game)` or `presetMenu(game)`,
 never a copy of its own, which stays green when the menu moves.
@@ -397,8 +394,8 @@ grid" on, and names the limit a menu breaks. What a game decides to fit it:
 ## The Custom dialog
 
 `Game.paramConfig` is the "Custom type…" form, and the dialog rejects
-exactly what a game ID would. Exemplars: the skeleton's `state.ts`,
-the `blocks` setting in [`solo.description.yaml`](../src/games/solo/solo.description.yaml)
+exactly what a game ID would. Exemplars:
+[`fill/game-id.ts`](../src/engine/fill/game-id.ts), and the `blocks` setting in [`solo.description.yaml`](../src/games/solo/solo.description.yaml)
 (a fold to the squarest blocks).
 
 - **A key matches the C config slug.** `get` returns an index for a choice
@@ -426,9 +423,9 @@ A tiered game declares two things
 its difficulty item in `paramConfig`, which is this section, and
 `deal.tiers`, the capped solve its tiers are graded by, which is
 [`solver-and-generator.md`](./solver-and-generator.md) § "The difficulty
-contract". Exemplar: the skeleton's
-[`state.ts`](../src/skeleton/grid/state.ts) and
-[`index.ts`](../src/skeleton/grid/index.ts).
+contract". Exemplar:
+[`position/params.ts`](../src/engine/position/params.ts) and
+[`position/game.ts`](../src/engine/position/game.ts).
 
 - **The item is `difficultyItem(TIERS, "diff")`**, or
   `difficultyItem(TIERS, { get, set })` for a game that stores a word or an
@@ -445,8 +442,7 @@ contract". Exemplar: the skeleton's
   scale" and "Unreasonable is declared and never issued by position"). A
   menu passed any other list fails `difficulty-contract.test.ts`.
 - **Code names a tier by its description's name**: `<game>.TIER.normal`
-  from the compiled module, or a `DIFF_NORMAL` constant defined from it,
-  never an index written as a number (`engine-difficulty`, "Code names a
+  from the compiled module, or a constant defined from it, never an index written as a number (`engine-difficulty`, "Code names a
   tier by its description's name"; the `tier-constants` source rule). A tier the
   description lacks is then a type error. A value past the tiers, a solver's
   verdict, is written from `<game>.tiers.length`. At runtime the names come
@@ -499,9 +495,9 @@ from `descValue(parseDesc(p, desc))`
 ([`engine/contract/desc-error.ts`](../src/engine/contract/desc-error.ts)). A failed parse makes
 `descValue` throw a `DescRejection`, which the engine's `loadDesc` turns
 into the verdict the Enter Game ID dialog shows; the same call builds
-state 0. Exemplars: the skeleton's
-[`state.ts`](../src/skeleton/grid/state.ts) and
-[`position/board.ts`](../src/engine/position/board.ts).
+state 0. Exemplars:
+[`fill/new-state.ts`](../src/engine/fill/new-state.ts) and
+[`position/game.ts`](../src/engine/position/game.ts).
 
 - **Put every check that needs the parsed board inside the parse**: a count,
   a region, a rule of the puzzle. Anything `newState` throws after
@@ -548,7 +544,7 @@ name the fact modules export.
   params string and a Solve aux are text by contract, and so is a rendered
   glyph. Nothing between those edges holds a digit as a character.
 - **The bound is yours**, and so is what an out-of-range value means. Write
-  both beside the call, as the skeleton's `parseDesc` does with `MAX_CLUE`.
+  both beside the call.
 - **Test `null` explicitly beside the bound.** `digitValue`, `c2n` and
   `c2nUpper` return `number | null`; do not trust the bound to catch a stray
   character.
@@ -621,7 +617,7 @@ from the state it returns.
 Type a move as a discriminated union the compiler covers exhaustively, not a
 string to scan. A move must be structured-clone-safe as it is, for the save
 file: it is stored as the game made it. Exemplar:
-`SkeletonMove` in the skeleton's [`state.ts`](../src/skeleton/grid/state.ts).
+`FillMove` in [`fill/notes.ts`](../src/engine/fill/notes.ts).
 
 ## A move you do not recognize is refused, never guessed
 
@@ -630,8 +626,8 @@ End `executeMove`'s dispatch with
 `assertNever(move, "abcd: executeMove")` in the last `default` or `else`. A
 save is untrusted, and a move another build wrote arrives looking well
 typed ([`ts-engine`](../openspec/specs/ts-engine/spec.md), "A game rejects
-a move it cannot play, rather than guessing"). Exemplar: the skeleton's
-`executeMove`.
+a move it cannot play, rather than guessing"). Exemplar: `rejectMove`'s
+calls in [`fill/edit.ts`](../src/engine/fill/edit.ts).
 
 - **Bind the value to `never`; do not write `default: throw`**, which
   compiles a new move type with a forgotten arm.
@@ -651,8 +647,7 @@ a move it cannot play, rather than guessing"). Exemplar: the skeleton's
 `status(state)` reports solved, ongoing or lost **of the board alone, never
 of how it was reached** (`ts-engine`, "A game's status is judged from the
 board alone"). It is the game's completion check, called on the state.
-Exemplar: `status` in the skeleton's
-[`index.ts`](../src/skeleton/grid/index.ts).
+Exemplar: `status` in [`fill/answer.ts`](../src/engine/fill/answer.ts).
 
 - **`status` writes nothing into the state.** Split a check that marks
   errors as it goes into the marking, which the move does, and a pure
