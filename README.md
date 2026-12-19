@@ -198,7 +198,8 @@ specced, implemented, then archived. The rules every
 session works under are [`AGENTS.md`](AGENTS.md), and the guides under
 [`docs/`](docs) say how work is done.
 The rules of record are the capability specs under `openspec/specs/`; the record
-of what was built is `openspec/changes/archive/` and the git log.
+of what was built is the git log and `openspec/changes/archive/`, which is
+pruned from time to time.
 
 ## License
 

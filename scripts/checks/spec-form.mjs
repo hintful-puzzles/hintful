@@ -12,20 +12,19 @@
  * the main specs and in every open change's deltas, as the validator counts
  * (`ruleChars` in `spec-parse.mjs`).
  *
- * A change id is taken by reference: a backticked token that names a
- * directory under `openspec/changes/` or its archive. A capability's own name
+ * A change id is taken by reference: a backticked token that names an open
+ * change or an archived one (`change-ids.mjs`). A capability's own name
  * is not one, though a change may share it.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { archivedChanges, undated } from "./change-ids.mjs";
 import { capabilityNames, LONGEST, parseSpec, specPath } from "./spec-parse.mjs";
 
-const ARCHIVE = "openspec/changes/archive";
-const DATED = /^\d{4}-\d{2}-\d{2}-(.+)$/;
 const DATE = /\b20\d\d-\d\d-\d\d\b/;
 
 const capabilities = capabilityNames();
 const changeIds = new Set([
-  ...readdirSync(ARCHIVE).flatMap((name) => DATED.exec(name)?.[1] ?? []),
+  ...archivedChanges().map(undated),
   ...readdirSync("openspec/changes").filter((name) => name !== "archive"),
 ]);
 for (const capability of capabilities) changeIds.delete(capability);

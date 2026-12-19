@@ -46,8 +46,8 @@
  *   parallelism off, and by how broad the target's covering set is — `midend.ts`
  *   dominated this run because nearly every test constructs a `Midend`.
  *
- * Findings and the survivor triage:
- * `openspec/changes/archive/*-audit-test-suite-strength/findings.md`.
+ * Findings and the survivor triage are the `findings.md` of the archived
+ * change `audit-test-suite-strength`.
  */
 export default {
   packageManager: "npm",

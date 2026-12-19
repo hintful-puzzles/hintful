@@ -2,7 +2,7 @@
 
 Development tools, never part of the app: measurements of the described
 games, run on two builds and compared. The interpreter that was the pilot
-(`openspec/changes/archive/2026-10-29-build-a-game-from-its-description/`)
+(the archived change `build-a-game-from-its-description`)
 is gone; the app runs a description compiled
 ([`docs/descriptions.md`](../../docs/descriptions.md)).
 

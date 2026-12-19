@@ -55,7 +55,12 @@ jobs:
       VITE_GIT_SHA: ${{ github.sha }}
 
     steps:
+      # The fast checks resolve change ids against the archive's history
+      # (`scripts/checks/change-ids.mjs`): every commit, and no old file.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/setup-node@v6
         with:

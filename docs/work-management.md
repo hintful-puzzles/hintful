@@ -75,6 +75,14 @@ clear winner, two readings that produce materially different work, or
 something irreversible. A design decision the evidence already determines is
 written down and implemented, not asked.
 
+## Reading a pruned change
+
+The archive is pruned from time to time, and git history keeps it: a change id
+whose directory is gone is found with
+`git log --oneline -- 'openspec/changes/archive/*<id>*'`, and a file of it read
+with `git show <commit>^:<path>` from the commit that deleted it. A file that
+something still reads is moved out before a pruning, not linked into history.
+
 ## A decision is persisted by a commit
 
 Saying something in a reply, or filing it in an agent's own memory, persists

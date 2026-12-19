@@ -33,8 +33,7 @@ game**. A game is its description, which invokes kinds of rule, input,
 painting, dealing and encoding that the engine provides, with their
 parameters. Code that only one game uses today still exists, but it is a
 capability in the engine, written so that the next game uses it by writing
-a description. The review that set this course is
-`openspec/changes/archive/2026-11-21-architectural-review-blue-sky/design.md`.
+a description.
 
 **A hard decision (owner, 2026-11-23): all of every game's imperative code
 becomes engine capabilities that other games can adopt.** That includes a

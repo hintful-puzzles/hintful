@@ -2,8 +2,7 @@
  * The generator's time per deal on every described game's presets, the same
  * seeds, each run twice and the second pass kept, so neither pays for
  * warming the JIT. Run on two builds and compare the lines:
- * `openspec/changes/archive/*-describe-salad/report.md` § "Speed" quotes it
- * for the library read with a multiplicity.
+ * The archived change `describe-salad` quotes it in its report, for the library read with a multiplicity.
  */
 import { it } from "vitest";
 import type { PresetMenu } from "../../src/engine/contract/game.ts";

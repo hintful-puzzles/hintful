@@ -274,9 +274,8 @@ check refuses TypeScript there.
 
 **Triage what the game's author already knew was wrong with it**, where the
 game came from upstream or from an unfinished port. The authors' status notes
-and their triage are in `audit-author-known-issues`'s `audit.md` under
-`openspec/changes/archive/`, and every deleted `.c`'s `TODO` block is in git
-history (`git log --diff-filter=D`). The two disagree in both directions, so
+and their triage are in `audit-author-known-issues`'s `audit.md`, and every deleted `.c`'s `TODO` block is in git
+history (`git log --diff-filter=D`, which finds the audit too). The two disagree in both directions, so
 read both. Put each point in the change's `design.md` as fix now, ask the
 owner, or record and decline. A documented problem the game silently
 reproduces is the one outcome to avoid.

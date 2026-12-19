@@ -27,8 +27,8 @@
  *    § "A scan that keys on a name"). Narrowing is the error, every time.
  *
  * 2. **A citation has three legitimate homes, not one.** An open change, an
- *    archive entry — cited with or without its date prefix, both forms are in
- *    the tree — and a postmortem, which is where a *withdrawn* change's record
+ *    archive entry, in the tree or in git history (`change-ids.mjs`) and cited
+ *    with or without its date prefix, and a postmortem, which is where a *withdrawn* change's record
  *    lives after its directory is deleted. A resolver that knew only dated
  *    archive entries reported eleven false positives out of twelve on its first
  *    run, and a guard whose first run is 92% noise gets switched off.
@@ -82,6 +82,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { archivedChanges, undated } from "./change-ids.mjs";
 
 /** The scan's key. Deliberately wider than "change id"; see decision 1. */
 const CITATION = /`([a-z0-9]+(?:-[a-z0-9]+){2,})`/g;
@@ -149,9 +150,7 @@ const openIds = readdirSync("openspec/changes", { withFileTypes: true })
   .filter((e) => e.isDirectory() && e.name !== "archive")
   .map((e) => e.name);
 
-const archiveDirs = readdirSync("openspec/changes/archive", { withFileTypes: true })
-  .filter((e) => e.isDirectory())
-  .map((e) => e.name);
+const archiveDirs = archivedChanges();
 
 const postmortemFiles = readdirSync("openspec/postmortems").filter((f) =>
   f.endsWith(".md"),
@@ -177,7 +176,7 @@ const resolvable = new Set([
   ...openIds,
   ...specNames,
   ...archiveDirs, // cited with its date prefix
-  ...archiveDirs.map((d) => d.replace(/^\d{4}-\d{2}-\d{2}-/, "")), // and without
+  ...archiveDirs.map(undated), // and without
   ...postmortemIds,
 ]);
 

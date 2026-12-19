@@ -29,7 +29,8 @@
  * Usage: `node scripts/checks/spelling.mjs`. Exit 1 on any report.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { archivedChanges, undated } from "./change-ids.mjs";
 import { QUOTATIONS, SCAN } from "./spelling-table.mjs";
 
 /** Fewer scanned files than this is a broken listing, not a clean tree. */
@@ -66,9 +67,7 @@ const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .filter((f) => f && !EXCLUDED.some((re) => re.test(f)))
   .filter((f) => existsSync(f) && !lstatSync(f).isSymbolicLink());
 
-const ARCHIVE_IDS = readdirSync("openspec/changes/archive").map((d) =>
-  d.replace(/^\d{4}-\d{2}-\d{2}-/, ""),
-);
+const ARCHIVE_IDS = archivedChanges().map(undated);
 
 /** The hyphen-or-underscore-joined token around `offset` in `text`. */
 function tokenAt(text, offset) {

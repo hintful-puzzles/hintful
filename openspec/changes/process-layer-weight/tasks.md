@@ -1,7 +1,7 @@
 ## Next
 
-Tasks 1.1 and 2.1 now. 3.1 waits for three weeks of log: not before
-2027-01-09.
+Task 3.1, which waits for three weeks of log: not before
+2027-01-09. Its cuts add the `build-pipeline` deltas.
 
 ## 1. The log
 
@@ -11,7 +11,7 @@ Tasks 1.1 and 2.1 now. 3.1 waits for three weeks of log: not before
 
 ## 2. The archive
 
-- [ ] 2.1 Find what reads `openspec/changes/archive/` (checks, guides,
+- [x] 2.1 Find what reads `openspec/changes/archive/` (checks, guides,
       comments, open changes), move what is still needed, and delete the rest.
 
 ## 3. The checks

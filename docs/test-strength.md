@@ -201,8 +201,7 @@ short?"** A site beside an assertion that pins the rendering down, or a smoke
 check in a test about something else, is fine, and rewriting it is churn. The
 sites that asserted a whole board a character at a time and nothing else were
 rewritten, each seen to fail on a planted corruption the old form let
-through; the rest are enumerated in
-`openspec/changes/archive/2026-08-02-close-bulk-edit-blind-spots/tasks.md` §4.
+through.
 
 **For a text format, assert the whole rendering.** `toMatchInlineSnapshot()`
 fills itself in on first run and its failure diff shows the board. Keep at

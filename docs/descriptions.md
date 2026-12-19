@@ -1336,10 +1336,6 @@ author writing for speed uses these:
   (2026-11-06, `describe-fleets`). A count of closed boats only grows, so
   `top` bound early is never smaller than a fresh read.
 
-The measurements behind these are in the `report.md` of
-`openspec/changes/archive/*-compile-the-latin-ladder` (its section on
-speed) and of each `*-describe-<game>` change.
-
 ## The runtime a ladder runs on
 
 [`engine/solve/cell-marks.ts`](../src/engine/solve/cell-marks.ts) owns the marks
@@ -1421,8 +1417,7 @@ can show a player a different step.
 
 The library and Unequal are stated in the order the hand-written engine
 scanned, and were compared with it record for record on every Latin game
-before it was removed
-(`openspec/changes/archive/*-compile-the-latin-ladder/report.md`). Restate a
+before it was removed. Restate a
 technique only with that comparison, or as a change the owner accepts.
 
 A rung runs its techniques in turn, each over all of its bindings, so two
@@ -1493,9 +1488,6 @@ compiles; what a game acts on:
 - **The live error marks come from the same statements**, read on a board
   still being filled (§ "Where a rule breaks"). They never decide that a
   board is solved.
-
-Its comparison with the checks it replaced is in the `report.md` of
-`openspec/changes/archive/*-check-the-answer-from-the-rules`.
 
 ## Where a rule breaks
 
@@ -3386,11 +3378,6 @@ moves never listed).
   where the compiled finish says there is one"). `folds` needs none: it plays the compiled moves on each pair of
   values once, at twice the hand-written hint's cost.
 
-Its comparison with the code it replaced is in the `report.md` of
-`openspec/changes/archive/*-describe-moves-and-finishes`,
-`*-describe-guarded-moves`, `*-describe-pushes-blocks-and-solids` and
-`*-describe-components-and-open-domains`.
-
 ## What a dead end says
 
 A claim that holds refuses the hint as having no solution from here, with
@@ -3557,7 +3544,7 @@ The works the language and its engine take from, kept here so that a design
 builds on them and anything written about the approach cites them. The
 reading, with each work's limits and the corrections to what was first said
 of it, is
-[`prior-art.md`](../openspec/changes/archive/2026-10-29-investigate-a-language-for-puzzle-games/prior-art.md).
+[`prior-art.md`](../research/puzzle-language/prior-art.md).
 A design that takes from a work adds it here, with what was taken.
 
 | Work | What is taken from it |

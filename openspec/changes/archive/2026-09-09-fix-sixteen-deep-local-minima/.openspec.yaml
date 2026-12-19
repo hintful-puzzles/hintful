@@ -1,4 +1,0 @@
-# `schema` is required for this file to be valid change metadata at all — without
-# it the workflow marker parses but is *not honored*, and `validate` says so
-# rather than passing. It names the same workflow as `openspec/config.yaml`.
-schema: spec-driven

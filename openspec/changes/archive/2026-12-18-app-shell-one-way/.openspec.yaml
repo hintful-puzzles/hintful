@@ -1,4 +1,0 @@
-# One way to do each thing in the app shell; the canvas's accessible name is
-# the one behavior it adds, stated in its app-shell delta.
-schema: spec-driven
-created: 2026-12-15

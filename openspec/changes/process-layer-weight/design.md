@@ -49,6 +49,13 @@ read those checks as silent. It undercounts two kinds: what `npm run fix`
 writes before a check sees it (formatting, import order, a spec's subject
 order), and a check a session runs by itself.
 
+### The pruning, 2026-12-19
+
+The whole archive was deleted. Git history keeps it, and
+`scripts/checks/change-ids.mjs` reads the ids from there, so CI's jobs that run
+the fast checks fetch the whole history, without file contents. What was still
+read moved to `research/puzzle-language/`.
+
 How the sessions decide, unless the owner says otherwise: the log is local and
 never committed (under the git directory), one line per refusal with its date
 and the check's name. Pruning first moves anything an open change, a guide, a

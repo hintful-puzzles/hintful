@@ -1,5 +1,0 @@
-# A route, not a feature: each change it orders carries its own spec deltas,
-# and this change states no behavior of its own.
-schema: spec-driven
-created: 2026-12-15
-skip_specs: true

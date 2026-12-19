@@ -265,7 +265,7 @@ The deal SHALL tile the base grid at random, leave no rectangle of one
 square, and stretch it to full size by the expansion factor (`sample.walls:
 rectangles`). It SHALL put each number on a square of its rectangle at
 random (`deal.oneIn`), and at Easy and Normal keep only a board the ladder of
-that tier finishes from an empty board (design.md § "Decisions" 10).
+that tier finishes from an empty board.
 
 #### Scenario: A board the ladder does not finish is dealt again
 

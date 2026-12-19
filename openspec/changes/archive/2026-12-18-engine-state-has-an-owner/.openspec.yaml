@@ -1,5 +1,0 @@
-# An internal refactor or tool: no behavior a player or a game relies on
-# changes, so it states no requirement.
-schema: spec-driven
-created: 2026-12-15
-skip_specs: true

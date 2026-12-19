@@ -1,4 +1,0 @@
-# The deltas were written *after* the module, on purpose: the eleventh game is
-# what decides what the shared arm actually promises, and a requirement drafted
-# before the conversions would have described the module we imagined.
-schema: spec-driven

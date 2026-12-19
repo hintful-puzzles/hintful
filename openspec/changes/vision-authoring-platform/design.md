@@ -5,7 +5,7 @@ session on its own initiative. It is not on the route of
 `clean-after-the-restructuring`.
 
 The research line it serves is the one the language was first written for:
-`archive/2026-10-29-investigate-a-language-for-puzzle-games/language.md`
+`research/puzzle-language/language.md`
 § "What it is for", aims 2 and 3. Aim 2 is reasoning about the space of
 puzzle games, and aim 3 is invention. A corpus of games written by people
 and their agents is data for both.

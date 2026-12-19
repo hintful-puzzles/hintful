@@ -22,7 +22,7 @@ rule, a decision, a reason, or a trap the code does not warn about. How a
 third-party tool behaves is in that tool's own documentation.
 
 `openspec/specs/` is what is normatively true. The record of what was built is
-`openspec/changes/archive/` and the git log; do not write a summary of it
+the git log and `openspec/changes/archive/`; do not write a summary of it
 anywhere, and do not write history into this file or a guide. Keep from an
 incident only what a later session acts on: the rule, and the shape to look for.
 
