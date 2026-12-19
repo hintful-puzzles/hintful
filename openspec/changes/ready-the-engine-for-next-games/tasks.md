@@ -44,3 +44,6 @@ left of task 7, archives this route, and writes `next-games`' tasks.
 - [ ] 7.5 A provenance comment at each inlined definition's expansion in
       generated code (Path's techniques are 4,000 to 7,000-line functions with
       none inside).
+- [ ] 7.6 `old-saves.test.ts` compares no mark a mode keeps for spans (limits)
+      or a tiling (corner and pair notes): record them for a save that holds
+      one, without rewriting a committed position.
