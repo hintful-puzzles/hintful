@@ -1,0 +1,5 @@
+# An internal refactor of the compiler: no description compiles differently,
+# so it states no requirement.
+schema: spec-driven
+created: 2026-12-19
+skip_specs: true

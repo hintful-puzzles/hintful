@@ -21,6 +21,9 @@ state and one set of marks, so the writing is not divided among agents.
    sections of each guide the game needs, and the rest are skipped. A game
    the engine carries whole is born from its description and is not
    scaffolded: § "A game born from its description".
+   **Every new game is born so (owner, 2026-12-19)**: a kind the engine
+   cannot carry gains an engine capability, never game code, and the
+   skeletons below are being retired (`one-route-for-a-new-game`).
 3. **Scaffold.** `scripts/new-game.sh <gameId> [kind]` copies the skeleton
    of the game's kind ([`src/skeleton/`](../src/skeleton/README.md)) to
    `src/games/<gameId>/`, renamed for the game, registers it (§

@@ -1,0 +1,5 @@
+# Where a guard reads its exemptions from is internal: what the guards check is
+# unchanged, so it states no requirement.
+schema: spec-driven
+created: 2026-12-19
+skip_specs: true

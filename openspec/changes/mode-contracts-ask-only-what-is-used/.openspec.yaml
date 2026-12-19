@@ -1,0 +1,6 @@
+# What a description must state is the compiler's refusal, and no requirement
+# says every step id is worded. If a requirement's wording changes (a loop rule
+# becoming optional, say), write its delta and drop skip_specs.
+schema: spec-driven
+created: 2026-12-19
+skip_specs: true
