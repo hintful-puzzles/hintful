@@ -430,9 +430,12 @@ describe("two moving fingers are the view's", () => {
     return { ...made, zooms };
   }
 
+  /** A second finger lands and pinches: taken in one frame, then moved in the
+   * next, which its lift ends. */
   async function pinch(host: PointerHost) {
     await host.handlePointerDown(finger("pointerdown", 2, 100));
     await host.handlePointerMove(finger("pointermove", 2, 120));
+    Reflect.get(host, "stepTouches").call(host);
     await host.handlePointerMove(finger("pointermove", 2, 200));
   }
 
