@@ -33,7 +33,9 @@ player traces it by eye across the cloth; a ray drawn on a hold shows it.
   first one's way out, so a wrong mark can be found before it is pulled.
 - **A long hold on a thread draws its way out**: a ray from the needle,
   straight on to the edge of the cloth, while the finger (or the button) is
-  held.
+  held. On touch the long press shows the ray and no longer picks a thread:
+  a mark is made by dragging from one thread onto the other, at once, and
+  two far apart are picked with the Right click toggle.
 - The help's controls and the hint's words follow: the hint already walks
   the player's marks.
 

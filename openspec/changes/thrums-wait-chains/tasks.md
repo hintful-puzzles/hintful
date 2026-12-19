@@ -1,7 +1,6 @@
 ## Next
 
-Waiting on the owner's answers to `design.md` § "Open questions for the
-owner"; nothing below starts before them.
+Task 1.1. The owner's answers are in `design.md` § "The owner's answers".
 
 ## 1. A pull takes out its chain
 
@@ -15,7 +14,9 @@ owner"; nothing below starts before them.
 
 ## 2. The ray on a hold
 
-- [ ] 2.1 A held thread draws its way out, from its needle to the edge
+- [ ] 2.1 A held thread draws its way out, from its needle to the edge: the
+  touch long press shows it and no longer picks; a held left button with a
+  mouse shows it
 - [ ] 2.2 In the browser, on a phone and with a mouse
 
 ## 3. Help

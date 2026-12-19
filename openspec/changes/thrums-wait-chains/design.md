@@ -1,27 +1,24 @@
-## Open questions for the owner
+## The owner's answers (2026-12-19)
 
-Asked 2026-12-19, with a recommended answer each; the work starts once they
-are settled.
-
-1. **Which threads a pull takes out.** The owner's words: "when I pull one in
-   a dependency chain, in which any thread is valid, it pulls all of them".
-   Recommended: every thread joined to the pulled one by marks, in either
-   direction, so any thread of the chain starts it. Where marks branch (one
-   thread waits for two, or two wait for one), the whole joined group, in an
-   order every mark agrees with. The alternative is the pulled thread and
-   what it waits for, recursively, leaving the threads that wait for it.
-2. **A circle of marks** (A waits for B, B for A) has no order. Recommended:
-   pulling into one snags the first thread of the circle, as a wrong mark
-   does, since no real order exists.
-3. **The hold's ray and the long press.** On touch, a hold past 350 ms is
-   already the right button, which picks a thread for a mark. Recommended:
-   the ray shows from the moment the hold is recognized until the finger
-   lifts, and the pick still happens on the hold, so both come from one
-   gesture. With a mouse, the ray shows while the left button is held on a
-   thread (the left click pulls on its release, so a held press has nothing
-   else to show).
+1. **A pull takes out the whole joined group**: every thread joined to the
+   pulled one by marks, in either direction, so any thread of the chain
+   starts it. Where marks branch, the whole group, in an order every mark
+   agrees with.
+2. **A circle of marks snags**, as a wrong mark does: the first thread of the
+   circle the order reaches snags.
+3. **A hold shows the ray, and picks nothing.** The owner asked whether a
+   mark could be made by an immediate drag, with no hold, as a pan is; it
+   already is (a drag from one thread onto another marks at once, checked in
+   Chrome on a zoomed board). So a long press on touch draws the held
+   thread's way out instead of picking it. Picking two threads apart stays
+   on the right button: a mouse's right-click, the Right click toggle on
+   touch, and Space from the keyboard. The help's "pick the first one, move
+   the board, and then pick the second" names those.
 
 ## Decisions
 
 - One pull is one move and one step of Undo, however many threads it takes
   out: the player made one gesture.
+- The ray is the long press's on touch, and the held left button's with a
+  mouse (a left click pulls on its release, so a held press shows nothing
+  else).
