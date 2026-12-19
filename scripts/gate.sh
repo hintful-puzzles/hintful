@@ -46,6 +46,28 @@
 # competing with it.
 set -e
 
+# --- 0--. Every local refusal is logged. ---
+#
+# Which checks ever catch anything decides which stay
+# (`openspec/changes/process-layer-weight`), and CI's history cannot say: what
+# is refused here never reaches it. So every run outside CI appends one line a
+# refusal, the date, the role and the check's command, to a log in the git
+# directory, which is never committed and which worktrees share. It can only
+# add to a run that is already refused, and cannot fail one.
+log_refusal() {
+  [ -z "${CI:-}" ] || return 0
+  role=gate
+  if [ -n "${GATE_SINCE:-}" ]; then
+    role=push
+  elif [ "${GATE_PRECOMMIT:-}" = "1" ]; then
+    role=commit
+  elif [ "${GATE_KEEP_GOING:-}" = "1" ]; then
+    role=fast-checks
+  fi
+  printf '%s\t%s\t%s\n' "$(date +%Y-%m-%d)" "$role" "$1" \
+    >>"$(git rev-parse --git-common-dir)/gate-refusals.log" || true
+}
+
 # --- 0-. Which part of CI's run this is. ---
 #
 # CI runs the gate in parts, each a job of `.github/workflows/gate.yml`, so
@@ -116,6 +138,7 @@ if [ "${GATE_PRECOMMIT:-}" = "1" ] && [ -z "${GATE_SINCE:-}" ] && [ -n "$changed
     echo "  working tree, so it would test what the commit does not carry:"
     printf '%s\n' "$differs" | sed 's/^/    /'
     echo "  Stage them as they stand (\`git add\`), or restore them to what is staged."
+    log_refusal "staged files differ from the working tree"
     exit 1
   fi
   # A snapshot the commit does not carry is the baseline its tests are judged
@@ -130,6 +153,7 @@ if [ "${GATE_PRECOMMIT:-}" = "1" ] && [ -z "${GATE_SINCE:-}" ] && [ -n "$changed
     echo "✗ the tests read these snapshots, which the commit does not carry:"
     printf '%s\n' "$snapshots" | sed 's/^/    /'
     echo "  Stage them, or restore them (\`git restore\`, or delete one that is untracked)."
+    log_refusal "snapshots the commit does not carry"
     exit 1
   fi
   # A tracked file the commit does not stage is read as it stands too. It may
@@ -195,6 +219,7 @@ if [ -n "${GATE_SINCE:-}" ]; then
   if [ "${GATE_PUSH_TESTS:-}" = "1" ] && ! git diff --quiet HEAD; then
     echo "✗ the push runs the tests its commits left out, and it runs them on the"
     echo "  working tree, which has uncommitted changes. Commit or stash them."
+    log_refusal "a push's tests over uncommitted changes"
     exit 1
   fi
   if [ "${GATE_PUSH_TESTS:-}" = "1" ]; then
@@ -243,8 +268,11 @@ step_as() {
   shift
   [ -z "$shard" ] || return 0
   if [ "${GATE_KEEP_GOING:-}" != "1" ]; then
-    "$@" || refused="$refused  $reproducer
+    "$@" || {
+      refused="$refused  $reproducer
 "
+      log_refusal "$reproducer"
+    }
     return 0
   fi
   step_log=$(mktemp)
@@ -258,6 +286,7 @@ step_as() {
     grep -vE '^[[:space:]]*(✓|ℹ)' "$step_log" | sed 's/^/    /' || true
     refused="$refused  $reproducer
 "
+    log_refusal "$reproducer"
   fi
   rm -f "$step_log"
 }
@@ -790,7 +819,9 @@ if [ "$build_rc" -ne 0 ]; then
   echo ""
   echo "✗ vite build failed (exit $build_rc):"
   cat "$build_log"
+  log_refusal "vite build"
 fi
+[ "$vitest_rc" -eq 0 ] || log_refusal "vitest"
 
 if [ "$vitest_rc" -ne 0 ] || [ "$build_rc" -ne 0 ]; then
   echo ""
@@ -810,6 +841,7 @@ fi
 if ! node scripts/checks/test-cost.ts $cost_report; then
   echo ""
   echo "gate failed on the cost budget"
+  log_refusal "node scripts/checks/test-cost.ts"
   exit 1
 fi
 if [ -n "${GATE_SINCE:-}" ] && [ -z "$push_snapshots" ]; then

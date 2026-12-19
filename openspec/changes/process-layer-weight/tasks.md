@@ -5,8 +5,9 @@ Tasks 1.1 and 2.1 now. 3.1 waits for three weeks of log: not before
 
 ## 1. The log
 
-- [ ] 1.1 Every refusal of a local hook's gate, a fast check or a test or
-      build step, appends a line to a log under the git directory.
+- [x] 1.1 Every refusal of a local hook's gate, a fast check or a test or
+      build step, appends a line to a log under the git directory
+      (`gate-refusals.log`, design.md § "Reading the log").
 
 ## 2. The archive
 

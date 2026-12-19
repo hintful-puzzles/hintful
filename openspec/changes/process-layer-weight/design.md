@@ -39,6 +39,16 @@ Owner, 2026-12-19:
 Still undecided, and raised with the log's figures in hand: a size bound for
 specs, and whether `gate.sh` is worth rewriting as a declared table of steps.
 
+### Reading the log
+
+`.git/gate-refusals.log`, one line a refusal: date, role (`commit`, `push`,
+`fast-checks`, `gate`), the check's command. It exists from 2026-12-19, on
+this machine only. It takes `fast-checks` as well as the hooks, since a
+session that pre-gates meets its refusals there and a hooks-only log would
+read those checks as silent. It undercounts two kinds: what `npm run fix`
+writes before a check sees it (formatting, import order, a spec's subject
+order), and a check a session runs by itself.
+
 How the sessions decide, unless the owner says otherwise: the log is local and
 never committed (under the git directory), one line per refusal with its date
 and the check's name. Pruning first moves anything an open change, a guide, a
