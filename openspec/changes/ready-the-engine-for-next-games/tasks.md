@@ -1,6 +1,6 @@
 ## Next
 
-Task 5.1. The session that archives the last of tasks 1 to 6 makes what is
+Task 6.1. The session that archives the last of tasks 1 to 6 makes what is
 left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 1. Contracts
@@ -21,7 +21,7 @@ left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 5. Guards
 
-- [ ] 5.1 `guard-exemptions-live-with-the-game` archived
+- [x] 5.1 `guard-exemptions-live-with-the-game` archived
 
 ## 6. The route for a new game
 

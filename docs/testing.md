@@ -932,8 +932,15 @@ For the author of a new cross-game guard. The normative form is the
    (`Enrollment.population`), not only under the set you filtered out of it.
    The gate passes `--passWithNoTests`, so a loop of `it()` over an empty
    array is green.
-3. **State exceptions as a ledger in the guard, never as the enrollment
-   key**: one entry per member with its reason, asserted equal to what the
+3. **An exception lives with the game where it can.** A board, or anything
+   else that is data about one game, is a case in its `<game>.cases.yaml`
+   (`no-solution-load.test.ts` and `orientation.test.ts` read theirs there),
+   and what every game of a mechanic has by construction is derived from the
+   mechanic, so a new game edits no guard. A ledger in the guard holds what is
+   left: a shortfall the guard tolerates, or a fact about a game that no game
+   says and only this guard reads; where a second guard wants it, it becomes a
+   description key.
+   **State that as a ledger, never as the enrollment key**: one entry per member with its reason, asserted equal to what the
    derivation found, with `expectLedger`
    ([`testing/ledger.ts`](../src/engine/testing/ledger.ts)), so a porter who
    has never seen the guard is told which table to open and what to write.

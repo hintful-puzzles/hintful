@@ -9,9 +9,10 @@
  *
  * {@link DECLARED} is a ledger, one entry per meaning with its reason: slots
  * that are one meaning, or that the player tells apart by something the stroke
- * alone does not show. Every collision on the boards read must be declared,
- * and an entry none of whose pairs collides on any of them fails, so it cannot
- * outlive its reason.
+ * alone does not show. It is the guard's tolerance of a look-alike judged and
+ * accepted. Every collision on the boards read must be declared, or be one
+ * every fill board has ({@link onEveryFillBoard}), and an entry none of whose
+ * pairs collides on any of them fails, so it cannot outlive its reason.
  */
 import { describe, expect, it } from "vitest";
 import "../games/index.ts";
@@ -30,13 +31,10 @@ import * as matching from "../generated/engine/testing/fixtures/matching/matchin
 import * as numbering from "../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
 import * as tallying from "../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
-import * as dominosa from "../generated/games/dominosa/dominosa.compiled.ts";
 import * as galaxies from "../generated/games/galaxies/galaxies.compiled.ts";
-import * as mosaic from "../generated/games/mosaic/mosaic.compiled.ts";
 import * as path from "../generated/games/path/path.compiled.ts";
 import * as rect from "../generated/games/rect/rect.compiled.ts";
 import * as rome from "../generated/games/rome/rome.compiled.ts";
-import * as sticks from "../generated/games/sticks/sticks.compiled.ts";
 import * as wordtrail from "../generated/games/wordtrail/wordtrail.compiled.ts";
 import { puzzleIds } from "./main/catalog.ts";
 import {
@@ -109,6 +107,27 @@ const numberOnALineDisc = (play: FillPlay): Declared => ({
   why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
 });
 
+/** The compiled module of every game and fixture, for those on the fill
+ * board. */
+const MODULES = import.meta.glob<{ play?: FillPlay; answerSort?: string }>(
+  [
+    "../generated/games/*/*.compiled.ts",
+    "../generated/engine/testing/fixtures/*/*.compiled.ts",
+  ],
+  { eager: true },
+);
+
+/** What one meaning on every fill board, by its palette's own making, so no
+ * game declares it. The fixtures that do are what fails if it stops
+ * colliding. */
+function onEveryFillBoard(id: string): Declared[] {
+  const module = Object.entries(MODULES).find(([path]) =>
+    path.endsWith(`/${id}.compiled.ts`),
+  )?.[1];
+  if (module?.play === undefined || module.answerSort === undefined) return [];
+  return [numberOnAPiece(module.play, module.answerSort === "edge")];
+}
+
 /** A board of points draws its lines and its frame in ink. */
 const lineBesideFrame = {
   among: [POINTS_COL_LINE],
@@ -119,7 +138,6 @@ const lineBesideFrame = {
 const DECLARED: Record<string, Declared[]> = {
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
-  dominosa: [numberOnAPiece(dominosa.play, true)],
   galaxies: [
     {
       among: [COL_INK],
@@ -127,7 +145,6 @@ const DECLARED: Record<string, Declared[]> = {
       why: "an arrow's shaft beside the half of a line a square draws: the arrow has a head and sits inside a square, the line on its edge",
     },
   ],
-  mosaic: [numberOnAPiece(mosaic.play)],
   path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
   // A picture board with no numerals, its areas walled.
@@ -141,7 +158,6 @@ const DECLARED: Record<string, Declared[]> = {
       why: "a given arrow's shaft beside an area's wall: the arrow has a head and sits inside a square, the wall on its edge",
     },
   ],
-  sticks: [numberOnAPiece(sticks.play)],
   untangle: [lineBesideFrame],
   // A word's color pale enough in the light scheme that its letters take ink,
   // as an open letter's does.
@@ -288,7 +304,9 @@ describe("no two unrelated marks are one color and one shape", () => {
       // Frames that painted next to nothing would pass everything below.
       expect(census.marks.size).toBeGreaterThanOrEqual(3);
       const declarations = DECLARED[id] ?? [];
-      const covered = new Set(declarations.flatMap(pairsOf));
+      const covered = new Set(
+        [...declarations, ...onEveryFillBoard(id)].flatMap(pairsOf),
+      );
       const undeclared = census.collisions
         .filter((c) => !covered.has(key([c.a, c.b])))
         .map(
