@@ -24,7 +24,7 @@ did not move when `means` changed.
 - A technique's fingerprint covers what the marks it reads mean, so such an
   edit makes the verdict due. See it fail on this case.
 - Tents' hint no longer draws a false conclusion from a link Check & Save
-  passes. How is the open question in `tasks.md`.
+  passes. Check & Save judges the link (owner, 2026-12-19).
 
 ## Capabilities
 

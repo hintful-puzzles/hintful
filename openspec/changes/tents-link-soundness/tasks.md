@@ -1,12 +1,7 @@
 ## Next
 
-Task 1.1. Open question, for the owner: how a wrong pairing is handled.
-
-- Judge it: Check & Save refuses a link that no full pairing of the answer
-  holds. Recommended: the player keeps the link gesture, and the four
-  techniques become sound again under a checker reading of "judged".
-- Distrust it: the techniques read a link only as far as the marks force it.
-  The hint says less, and player links stop helping it.
+Task 1.1. No open question: the owner chose "judge it" (2026-12-19). Check &
+Save refuses a link that no full pairing of the answer holds.
 
 ## 1. Fix
 
@@ -14,6 +9,6 @@ Task 1.1. Open question, for the owner: how a wrong pairing is handled.
       one, ask for a hint.
 - [ ] 1.2 Make the fingerprint cover the `means` of the marks read, and see
       the four Tents verdicts come due.
-- [ ] 1.3 Take the owner's answer and fix Tents; `describe-check` passes. It
+- [ ] 1.3 Judge the link as above, so `describe-check` passes. It
       also reports `treeLink`'s planted defect uncaught at both sizes
       (measured 2026-12-18): give the plant something it breaks.
