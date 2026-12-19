@@ -288,12 +288,6 @@ button means:
   (§ "A button with two meanings resolves on the release"). Exemplar: the
   fill engine's arrow drag from a dot, which either button starts
   ([`engine/fill/aim-drag.ts`](../src/engine/fill/aim-drag.ts)).
-- **A held press worth holding still for: declare `input.longPressHolds`.**
-  The long press is then the left press, held, and its lift a canceled press,
-  so it shows what a held mouse button shows and makes no move; the right
-  button is the Right click toggle's and a two-finger tap's. Exemplar: a
-  board of marked paths, whose held path draws its way out
-  ([`position/path-draw.ts`](../src/engine/position/path-draw.ts)).
 
 The tell of a stranded touch player is a drag lifecycle that matches
 `LEFT_DRAG` where `isMouseDrag` is meant. The detector's timings are pinned

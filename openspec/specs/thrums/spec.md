@@ -150,10 +150,10 @@ SHALL need no search, since a pull only empties squares.
 A left press and release on one thread, or Enter at the cursor, SHALL pull it,
 on the release. A left drag from one thread to another SHALL make the mark
 that the first waits on the second, or take it off where it is there. So
-SHALL a right-click or Space on the first and then on the second, between
-which the player can pan a zoomed board. The same on the first thread again,
-or Escape, SHALL call the mark off. A drag let go on no other thread SHALL do
-nothing, and never pull.
+SHALL a right-click, a touch long press or Space on the first and then on the
+second, between which the player can pan a zoomed board. The same on the
+first thread again, or Escape, SHALL call the mark off. A drag let go on no
+other thread SHALL do nothing, and never pull.
 
 #### Scenario: The two threads are not on the screen together
 
@@ -171,17 +171,6 @@ nothing, and never pull.
 
 - **WHEN** a left drag begins on a thread and ends on an empty square
 - **THEN** no thread is pulled and no mark is made
-
-### Requirement: Controls: A long press picks nothing
-
-A touch long press on a thread SHALL pull, pick and mark nothing: it is the
-left press held, and its lift makes no move. A tap with the Right click
-toggle on SHALL do what a right-click does.
-
-#### Scenario: A long press lifted
-
-- **WHEN** a finger is held still on a thread past the hold time, and lifted
-- **THEN** no thread is pulled, picked or marked
 
 ### Requirement: Hint: The hint follows what a thread waits on to one that is clear
 
@@ -234,33 +223,6 @@ snags, and a save SHALL keep it.
 - **WHEN** a blocked thread is pulled, and that is undone and then redone
 - **THEN** the status bar counts one snag
 
-### Requirement: Look: Threads are stitched on cloth, and only one thread's marks are drawn as lines
-
-A thread SHALL be drawn as a run of stitches on plain cloth, with a needle at
-its head, and the game SHALL take no other game's art, boards or name. Each
-thread marked as waiting SHALL have a knot by its needle. A mark's line, from
-the waiting thread to the one it waits on, SHALL be drawn only where one of
-the two is at the cursor, under the pointer's press or picked for a mark, or
-where the mark is a hint's or a mistake. A thread picked for a mark, or
-dragged from, SHALL be drawn as held.
-
-#### Scenario: Many marks on a large board
-
-- **WHEN** a board holds many marks, none of them a hint's or a mistake, and
-  no thread is at the cursor, pressed or picked
-- **THEN** each thread that waits has its knot, and no line is drawn
-
-### Requirement: Look: A held thread shows its way out
-
-While the player holds a press on a thread, with a mouse button or a finger,
-and has not dragged from it, its way out SHALL be drawn as a line from its
-needle, straight on to the edge of the cloth.
-
-#### Scenario: A long press on a thread
-
-- **WHEN** the player holds a finger on a thread
-- **THEN** a line runs from its needle to the edge, until the finger lifts
-
 ### Requirement: Look: A chain leaves one thread at a time
 
 A pull that takes several threads SHALL show them leaving one after another,
@@ -271,3 +233,28 @@ order.
 
 - **WHEN** a chain of three threads is pulled
 - **THEN** each is seen leaving after the one before it has gone
+
+### Requirement: Look: Threads are stitched on cloth, and every mark joins its two threads
+
+A thread SHALL be drawn as a run of stitches on plain cloth, with a needle at
+its head, and the game SHALL take no other game's art, boards or name. Each
+thread marked as waiting SHALL have a knot by its needle, and each mark SHALL
+be drawn at all times as the collection's path arrow, from the knot onto the
+thread it waits for. A thread picked for a mark, or dragged from, SHALL be
+drawn as held.
+
+#### Scenario: Many marks on a large board
+
+- **WHEN** a board holds many marks and no thread is at the cursor
+- **THEN** each mark is an arrow from its knot onto the thread it waits for
+
+### Requirement: Look: A held mouse button shows a thread's way out
+
+While the player holds the left mouse button on a thread, and has not dragged
+from it, its way out SHALL be drawn as a line from its needle, straight on to
+the edge of the cloth.
+
+#### Scenario: A press held on a thread
+
+- **WHEN** the player holds the left mouse button down on a thread
+- **THEN** a line runs from its needle to the edge, until the button lifts

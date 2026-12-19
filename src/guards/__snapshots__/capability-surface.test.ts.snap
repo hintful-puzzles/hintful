@@ -1168,7 +1168,6 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "flashLength",
       "hint",
       "hint.play.gesture",
-      "input.longPressHolds",
       "mistakes.clear",
       "mistakes.find",
       "notApplicable",

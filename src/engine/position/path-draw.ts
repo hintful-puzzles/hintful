@@ -4,9 +4,10 @@
  * path that leaves is followed along its own line and straight on from its
  * head, until all of it is past the canvas. Undo brings it back the same way.
  *
- * Each path the player has marked as waiting has a knot on its head's cell. A
- * mark's line is drawn only for the paths the player is at, a hint and a
- * mistake, since every mark's would cover a large board.
+ * Each path the player has marked as waiting has a knot on its head's cell,
+ * and every mark is the collection's path arrow (`path-arrow.ts`) from that
+ * knot onto the path it waits for, since a mark the player cannot see at a
+ * glance is no help in planning.
  *
  * How a path itself looks, at rest or on its way, is its art's
  * (`path-art.ts`).
@@ -22,9 +23,10 @@ import type { Frame, GameDrawing } from "../contract/game.ts";
 import { stepMarks } from "../contract/hint-words.ts";
 import type { Point, Rect, Size } from "../contract/types.ts";
 import { liveDrag } from "../input/pointer.ts";
-import { drawMoveArrow, drawRectCorners } from "../render/draw.ts";
+import { drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, type MarkBand } from "../render/hint-mark.ts";
+import { drawPathArrow, pathHeadWidth } from "../render/path-arrow.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import {
   type Flash,
@@ -244,6 +246,19 @@ function rayOf(
   return [{ key: `ray:${path}`, from, to: edge, color: COL_HELD }];
 }
 
+/** A mark's arrow, from the edge of the knot in the middle `a` of the
+ * waiting head's cell to its tip on the middle `b` of the cell it waits for,
+ * so it joins the two threads. */
+function drawMarkArrow(dr: GameDrawing, ts: number, a: Point, b: Point, color: number) {
+  const inset = Math.round(ts / 6);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const past = {
+    x: b.x + ((b.x - a.x) / len) * inset,
+    y: b.y + ((b.y - a.y) / len) * inset,
+  };
+  drawPathArrow(dr, ts, a, past, color, inset);
+}
+
 /** Whether the line comes within `reach` of the cell `(x, y)`, in cells. */
 function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): boolean {
   let first = 0;
@@ -265,22 +280,10 @@ function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): b
   return first <= last;
 }
 
-/** The path held for a mark, and the paths whose marks' lines are drawn: those
- * the player has picked, is pressing or is at with the cursor. */
-function askedAbout(
-  { cursor, picked = null, pressed: press = null }: PositionUi,
-  numbers: ArrayLike<number>,
-  w: number,
-) {
+/** The path held for a mark: the one dragged from, or picked. */
+function heldPath({ picked = null, pressed: press = null }: PositionUi): number | null {
   const pressed = liveDrag(press);
-  return {
-    held: pressed?.dragged ? pressed.of.path : picked,
-    near: new Set([
-      picked,
-      pressed?.of.path,
-      cursor?.visible ? numbers[cursor.y * w + cursor.x] : null,
-    ]),
-  };
+  return pressed?.dragged ? pressed.of.path : picked;
 }
 
 /** Paint the part of the border at `box`, beside the cell or corner at `at`. */
@@ -372,13 +375,13 @@ function pathScene<P extends Layers, B, M>(
     for (let i = 1; i < cells.length; i++)
       wayIn[cells[i]] = position[layers.way][cells[i - 1]];
 
-  const { held, near } = askedAbout(ui, numbers, w);
+  const held = heldPath(ui);
   const lines = [
     ...rayOf(ui, resting, position[layers.way], { w, h }),
     ...waitLines(
       resting,
       [
-        [COL_WAIT, state.waits.filter((m) => near.has(m.wait) || near.has(m.on))],
+        [COL_WAIT, state.waits],
         [COL_ERROR, mistakes],
         [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
       ],
@@ -408,7 +411,7 @@ function pathScene<P extends Layers, B, M>(
     held,
     lines,
     // Half the arrow's head, and a pixel for its soft edge.
-    reach: (Math.max(2, ts / 8) + 1) / ts,
+    reach: (pathHeadWidth(ts) / 2 + 1) / ts,
     art: artOf(stitched),
     lostAt,
     caught: lostAt < 0 ? null : numbers[lostAt],
@@ -504,7 +507,7 @@ function paintCell(
   if (look.path !== 0) paintPathAt(dr, s, look, at, lit);
   // Over every path it crosses, which would cut it up.
   for (const { from, to, color } of across)
-    drawMoveArrow(dr, ts, s.pixel(from), s.pixel(to), color);
+    drawMarkArrow(dr, ts, s.pixel(from), s.pixel(to), color);
   const band = s.bandAt(at.x, at.y);
   drawMarkSides(dr, band, s.marks.marks.evidenceSides(at.x, at.y), COL_HINT_OUTLINE);
   if (look.cursor)

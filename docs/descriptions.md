@@ -2589,9 +2589,8 @@ moves never listed).
   path takes out every path joined to it by marks**, as one line, so a mark
   is a plan the player acts on and not only a note; where one cannot leave at
   its turn, or the marks close a circle, the line ends with the gesture's
-  `otherwise` move there, which such a game must have. A held press draws the
-  path's way out, and a touch long press is that held press
-  (`input.longPressHolds`).
+  `otherwise` move there, which such a game must have. A held left press
+  draws the path's way out.
 - **A mark between paths is a pair of path numbers**
   ([`waits.ts`](../src/engine/position/waits.ts)), kept beside the position
   and toggled by a move of its own. It claims what `deal.lay` names as the

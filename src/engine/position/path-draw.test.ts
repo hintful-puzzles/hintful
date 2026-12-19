@@ -390,37 +390,32 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
       ...new Set(arrows(ops, color).map((o) => [o.x1, o.y1, o.x2, o.y2].join())),
     ];
 
-    it("draws one knot on each path that waits, and no line", () => {
+    it("draws one knot on each path that waits, and an arrow for each mark", () => {
       const ds = fresh(three);
       frame(ds, three);
       const shown = frame(ds, marked);
       expect(knots(shown)).toEqual([at(1, 0)]);
       expect(shown.some((o) => paintsWith(o, COL_ERROR))).toBe(false);
-      expect(arrows(shown, COL_WAIT)).toEqual([]);
+      expect(ends(shown, COL_WAIT)).toHaveLength(marked.waits.length);
       expect(frame(ds, marked)).toEqual([]);
 
       // With its last mark taken off, the head is drawn again without it.
       const after = frame(ds, three);
       expect(knots(after)).toEqual([]);
-      expect(tips(after)).toHaveLength(1);
+      expect(tips(after)).not.toHaveLength(0);
+      expect(after.some((o) => paintsWith(o, COL_WAIT))).toBe(false);
     });
 
-    it.each<[string, Shown, number]>([
-      ["the waiting path at the cursor", { cursor: { x: 0, y: 0 } }, 2],
-      ["a path waited on at the cursor", { cursor: { x: 4, y: 0 } }, 1],
-      ["an empty cell at the cursor", { cursor: { x: 2, y: 0 } }, 0],
-      ["the waiting path picked", { ui: { picked: 1 } }, 2],
-      ["a path waited on pressed", { ui: { pressed: pressedOn(3, false) } }, 1],
-    ])("draws the lines of %s, and takes them off", (_, shown, count) => {
+    it.each<[string, Shown]>([
+      ["the waiting path at the cursor", { cursor: { x: 0, y: 0 } }],
+      ["an empty cell at the cursor", { cursor: { x: 2, y: 0 } }],
+      ["the waiting path picked", { ui: { picked: 1 } }],
+      ["a path waited on pressed", { ui: { pressed: pressedOn(3, false) } }],
+    ])("draws every mark's arrow with %s", (_, shown) => {
       const ds = fresh(marked);
-      frame(ds, marked);
-      expect(ends(frame(ds, marked, shown), COL_WAIT)).toHaveLength(count);
-      expect(frame(ds, marked, shown)).toEqual([]);
-      const after = frame(ds, marked);
-      expect(after.some((o) => paintsWith(o, COL_WAIT) && o.op !== "circle")).toBe(
-        false,
+      expect(ends(frame(ds, marked, shown), COL_WAIT)).toHaveLength(
+        marked.waits.length,
       );
-      expect(frame(ds, marked)).toEqual([]);
     });
 
     it("draws a line whole over each cell it crosses, and over no other", () => {

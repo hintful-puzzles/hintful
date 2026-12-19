@@ -12,24 +12,17 @@ export const TOUCH_PLACEHOLDER = "{{touch}}";
 interface TouchFacts {
   readonly input?: {
     readonly ignoresSecondaryButton?: boolean;
-    readonly longPressHolds?: true;
     readonly requestKeys?: unknown;
   };
 }
 
-/** The sentence for `game`: a long press as a right-click only where a
- * right-click means something and the game does not hold a long press, and
- * the keypad only where the game has one. */
+/** The sentence for `game`: a long press only where a right-click means
+ * something, and the keypad only where the game has one. */
 export function touchHelp(game: TouchFacts): string {
   const press = game.input?.ignoresSecondaryButton
     ? "On a touch screen, a tap does what a click does."
-    : game.input?.longPressHolds
-      ? "On a touch screen, a tap does what a click does, and a long press " +
-        "what holding the mouse button down shows, with nothing done when it " +
-        "lifts. A tap with the Right click toggle on does what a right-click " +
-        "does ([more ways to right-click](features#right-mouse))."
-      : "On a touch screen, a tap does what a click does, and a long press what " +
-        "a right-click does ([more ways to right-click](features#right-mouse)).";
+    : "On a touch screen, a tap does what a click does, and a long press what " +
+      "a right-click does ([more ways to right-click](features#right-mouse)).";
   const keys =
     game.input?.requestKeys === undefined
       ? ""

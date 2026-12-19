@@ -546,7 +546,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       referenceTitle: this.game.reference?.title ?? null,
       canMarkAll: this.game.markAll !== undefined,
       ignoresSecondaryButton: this.game.input.ignoresSecondaryButton ?? false,
-      longPressHolds: this.game.input.longPressHolds ?? false,
       wantsStatusbar: this.game.statusbarText !== undefined,
       paletteScheme: paletteSchemeOf(this.game),
     };

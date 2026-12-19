@@ -21,20 +21,20 @@ help:
   controls: |-
     {{controls}}
 
-    While you hold the mouse button down on a thread, or a finger on it, its
-    way out is drawn as a line from its needle to the edge of the cloth. A
-    finger lifted pulls nothing; the mouse button pulls the thread when it is
-    let go, unless you drag off the thread first.
+    While you hold the mouse button down on a thread, its way out is drawn as
+    a line from its needle to the edge of the cloth. The thread is pulled
+    when you let go, unless you drag off it first.
 
-    A mark says that one thread waits for another to come out first. It can
+    A mark says that one thread waits for another to come out first. To make
+    one, drag from the thread that waits onto the one in its way, or
+    right-click each in turn (on a touch screen, long-press each). It can
     be made between any two threads, whether or not it is right. Pulling a
     thread pulls every thread joined to it by marks, as one move, each after
     the threads it waits for. If one of them still has a thread on its way
     out when its turn comes, it snags there, and so does a circle of marks;
     Undo takes back the whole pull. A thread that waits has a knot by its
-    needle. Its marks are drawn as arrows while it, or the thread it
-    waits for, is at the cursor, pressed or picked. A mark goes when either
-    of its threads comes out. **Check & save** points out any mark whose
+    needle, and an arrow from the knot to each thread it waits for. A mark
+    goes when either of its threads comes out. **Check & save** points out any mark whose
     second thread is not on the first one's way out.
 
     On a large board, zoom in. To mark two threads that are far apart, pick

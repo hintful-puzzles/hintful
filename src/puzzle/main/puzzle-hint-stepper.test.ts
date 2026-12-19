@@ -27,7 +27,6 @@ const ATTRS: PuzzleStaticAttributes = {
   referenceTitle: null,
   canMarkAll: false,
   ignoresSecondaryButton: false,
-  longPressHolds: false,
   wantsStatusbar: true,
   paletteScheme: { board: 0, darkSwaps: [] },
 };

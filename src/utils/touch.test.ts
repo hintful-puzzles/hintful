@@ -78,7 +78,7 @@ describe("a hold becomes the secondary button", () => {
     const promise = detect(down());
     await vi.advanceTimersByTimeAsync(HOLD + 1);
     // No `unhandledEvent`: nothing arrived to replay, the timer simply fired.
-    expect(await promise).toEqual({ isSecondary: true, longPress: true });
+    expect(await promise).toEqual({ isSecondary: true });
   });
 
   it("resolves primary when the finger lifts first, and hands back the lift", async () => {

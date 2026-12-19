@@ -133,7 +133,6 @@ export class Puzzle {
       referenceTitle,
       canMarkAll,
       ignoresSecondaryButton,
-      longPressHolds,
       wantsStatusbar,
       paletteScheme,
     }: PuzzleStaticAttributes,
@@ -150,7 +149,6 @@ export class Puzzle {
     this.referenceTitle = referenceTitle;
     this.canMarkAll = canMarkAll;
     this.ignoresSecondaryButton = ignoresSecondaryButton;
-    this.longPressHolds = longPressHolds;
     this.wantsStatusbar = wantsStatusbar;
     this.paletteScheme = paletteScheme;
     this.workerPuzzle = remote;
@@ -317,7 +315,6 @@ export class Puzzle {
   public readonly referenceTitle: string | null;
   public readonly canMarkAll: boolean;
   public readonly ignoresSecondaryButton: boolean;
-  public readonly longPressHolds: boolean;
   public readonly wantsStatusbar: boolean;
   public readonly paletteScheme: PaletteScheme;
 

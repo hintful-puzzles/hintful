@@ -445,8 +445,6 @@ function inputHooks<P extends Layers, M extends Named, B, D extends string>(
       cx.selection === undefined
         ? { ignoresSecondaryButton: true }
         : {}),
-      // A path held shows its way out, which a long press is for.
-      ...(play.waits === undefined ? {} : { longPressHolds: true as const }),
     },
   };
 }

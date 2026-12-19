@@ -508,17 +508,6 @@ export interface GameInput<Params, State, Ui, DrawState> {
    * so an inverted `REQUIRE_RBUTTON` would suppress a promotion Tracks handles.
    */
   readonly ignoresSecondaryButton?: boolean;
-  /**
-   * A touch held still is **this game's left press, held**, and not the
-   * secondary button: after the 350 ms hold the view sends the game a left
-   * press, which it draws as it draws a mouse's held button, and ends it
-   * with `Midend.cancelPress` when the finger lifts, so the hold makes no
-   * move. The secondary button stays the bar's Right click toggle's and a
-   * two-finger tap's. For a game whose held press shows something worth
-   * holding still for (Thrums' way out), where a long press could not also
-   * be its right-click.
-   */
-  readonly longPressHolds?: true;
   /** The on-screen keypad this game wants (upstream `game_request_keys`): the
    * `{ button, label }` keys, digits/letters plus a clear key or a game's
    * bespoke keys like Undead's Ghost/Vampire/Zombie. It depends on `params`,

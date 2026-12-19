@@ -1009,21 +1009,15 @@ export const MODULES = [
       },
       {
         within: "pathScene",
-        why: "every mark's line is drawn, whatever path the player is at",
-        find: "near.has(m.wait) || near.has(m.on)",
-        replace: "true",
+        why: "a mark is drawn as its knot alone, with no arrow to the thread it waits for",
+        find: "[COL_WAIT, state.waits],",
+        replace: "[COL_WAIT, []],",
       },
       {
         within: "redrawPaths",
         why: "a mark's line stays on the board when it is no longer shown",
         find: "const linesMoved = shownLines[tile] !== lineKey;",
         replace: "const linesMoved = false;",
-      },
-      {
-        within: "cellLook",
-        why: "a knot stays when the path's last mark is taken off",
-        find: "(isHead && s.waiting.has(path) ? 1 << 19 : 0)",
-        replace: "0",
       },
       {
         within: "cellLook",
