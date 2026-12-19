@@ -129,6 +129,9 @@ params:
   - {read: "6x7mRdn", full: "6x7mRdn", brief: "6x7mR", label: "Classic: 6x7 Normal"}
   - {read: "6x7mCdn", full: "6x7mCdn", label: "Hex: 6x7 Normal, Honeycomb"}
   - {read: "7x7mHdn", full: "7x7mHdn", label: "Hex: 7x7 Normal, Hexagon"}
+  # Hexagon mode's board is a regular hexagon, wider across its corners than
+  # across its flats at every size.
+  - {read: "7x7mH", wide: true}
   - {read: "6x7mEEdn", full: "6x7mEEdn", label: "Classic: 6x7 Normal, Edges, hidden ends"}
   # An Edges string that names no tier is Normal, Edges having no Easy.
   - {read: "5x5mE", full: "5x5mEdn"}

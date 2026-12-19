@@ -27,7 +27,8 @@
  * - `params`: a params string read, with what it is written back as
  *   (`full`, `brief`), its menu `label`, and whether it is `refused` when a
  *   board is to be dealt (or read at all) or `loads` when one arrives with
- *   its desc.
+ *   its desc. `wide: true` says the board draws wider than tall because of
+ *   what it is, with why no taller board is the same puzzle in a comment.
  * - `positions`: a game ID, `moves` played on it and `solve` after them, and
  *   what the engine reports there: `status`, `text`, `statusbar`, `breaks`
  *   (the rules the live errors name), `mistakes` (what Check & Save
@@ -178,6 +179,9 @@ export interface ParamsCase extends At {
   readonly refused: Said | false | null;
   /** Whether a board that arrives with its desc loads at these params. */
   readonly loads: boolean | null;
+  /** Whether these params draw wider than tall because of what the board is;
+   * `guards/orientation.test.ts` holds it to what is drawn. */
+  readonly wide: boolean;
 }
 
 /** A count of ops: a number, or `> n`. */
@@ -627,6 +631,7 @@ function paramsCase(r: CaseReader, node: Node, where: string): ParamsCase {
     "label",
     "refused",
     "loads",
+    "wide",
   ]);
   const refused = e.get("refused");
   return {
@@ -642,6 +647,7 @@ function paramsCase(r: CaseReader, node: Node, where: string): ParamsCase {
           ? false
           : said(r, refused, `${where}.refused`),
     loads: opt(e.get("loads"), (n) => bool(r, n, `${where}.loads`)),
+    wide: opt(e.get("wide"), (n) => bool(r, n, `${where}.wide`)) ?? false,
   };
 }
 

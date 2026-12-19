@@ -75,6 +75,11 @@ ids:
   - {id: "c3x3:E38", refused: DESC_TOO_SHORT}
 
 params:
+  # Each solid rolls on a triangle grid sized to that solid, which draws about
+  # 1.12 wide at every size: there is no taller grid of the same solid.
+  - {read: t1x2, wide: true}
+  - {read: o2x2, wide: true}
+  - {read: i3x3, wide: true}
   # The solid's letter first; none is the cube, and one side is a square.
   - {read: c4x4, full: c4x4, brief: c4x4, label: Cube}
   - {read: 4x4, full: c4x4}

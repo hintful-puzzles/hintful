@@ -231,9 +231,10 @@ Exemplar: [`settings/number.ts`](../src/engine/game-id/settings/number.ts).
 the game's `computeSize` returns, never by its params: a clue margin, a side
 panel or a tiling's cell shape decides the aspect. A tiling that cannot turn
 takes sizes of its own that draw tall, not a landscape size transposed. A
-board whose shape is the puzzle's own (a solid's net, a hexagon) goes in the
-`WIDE_BY_NATURE` ledger of
-[`orientation.test.ts`](../src/guards/orientation.test.ts) with its reason.
+board whose shape is the puzzle's own (a solid's net, a hexagon) says
+`wide: true` on a `params` case of the game's cases, with its reason, which
+[`orientation.test.ts`](../src/guards/orientation.test.ts) holds to what is
+drawn.
 
 **Declare `transposeParams` so the midend can deal a new board turned** when
 that gives a larger tile (`engine-params`, "A deal turns the chosen params
