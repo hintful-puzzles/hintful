@@ -64,6 +64,9 @@ function makeGame(
 ): Game<TParams, TState, TMove, null, null> {
   return {
     id: "__cfg__",
+    input: {},
+    callouts: () => [],
+    animLength: () => 0,
     defaultParams: () => ({ w: 5, flag: false, mode: 1 }),
     menu: { boards: [{ w: 5, flag: false, mode: 1 }] },
     encodeParams: (p) => `${p.w}${p.flag ? "f" : ""}m${p.mode}`,

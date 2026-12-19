@@ -51,7 +51,7 @@
  * deferring the only fixture for a grid type silently removes that grid type
  * from every commit. State the remaining coverage when you mark something.
  */
-import { expect, it } from "vitest";
+import { it } from "vitest";
 import { scopeFromEnv } from "./game-scope.ts";
 
 /** True when the run was asked for the expensive tier (`npm run test:slow`).
@@ -100,39 +100,22 @@ export const itOverWholeSweep = it.skipIf(SWEEP_SCOPE !== null);
  * setting `CI`. */
 const IN_CI = Boolean(env?.["CI"]);
 
-/** The game whose directory holds the test file being collected, or `null`
- * for a file outside the games. Vitest names the file while it collects it. */
-function collectingGame(): string | null {
-  const file = expect.getState().testPath ?? "";
-  return /\/src\/games\/([^/]+)\//.exec(file)?.[1] ?? null;
-}
-
 /**
- * Whether the game whose test file is being collected gets its **deep tier**
- * in this run: the property sweeps, larger boards and walks that only a change
- * to that game can turn red, beyond the shallow form every run keeps.
+ * The amount of work for this run of game `id`'s own cases: `deep` in the
+ * game's **deep tier**, `ci` otherwise. `ci` is what holds the game's rules on
+ * every run; `deep` is what only a change to that game can turn red: more
+ * boards, larger ones, longer walks.
  *
  * CI's time is the engine's (owner, 2026-11-09: with dozens of games to come,
  * a game's depth is the work of the session that works on it). So a game's deep
  * tier runs in a hook whose scope names the game, which is a commit that stages
- * it or a push whose shared code reaches it, in a hook that runs the file
- * whole, in any run by hand, and in the slow tier; never in CI.
- *
- * Call it while the file is collected or its tests run, as {@link deepBudget}
- * does: it reads the game from the file vitest is on.
+ * it or a push whose shared code reaches it, in any run by hand, and in the
+ * slow tier; never in CI.
  */
-function inDeepTier(): boolean {
-  if (SLOW_TESTS_ENABLED) return true;
-  if (SWEEP_SCOPE === null) return !IN_CI;
-  const game = collectingGame();
-  return game !== null && SWEEP_SCOPE.has(game);
-}
-
-/** The amount of work for this run: `deep` in the game's deep tier, `ci`
- * otherwise. `ci` is what holds the game's rules on every run; `deep` is the
- * confidence the session working on the game wants. */
-export function deepBudget(ci: number, deep: number): number {
-  return inDeepTier() ? deep : ci;
+export function deepBudget(ci: number, deep: number, id: string): number {
+  if (SLOW_TESTS_ENABLED) return deep;
+  if (SWEEP_SCOPE === null) return IN_CI ? ci : deep;
+  return SWEEP_SCOPE.has(id) ? deep : ci;
 }
 
 /** `it`, skipped unless the slow tier was asked for. */

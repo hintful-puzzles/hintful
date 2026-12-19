@@ -71,6 +71,27 @@ describe("the midend brings what a placement rules out", () => {
     expect(count(m)).toBe("count=2");
   });
 
+  it("crosses the two as one transition, animating from end to end", () => {
+    const crossed: [number, number][] = [];
+    const d = driveMidend({
+      ...bringing,
+      animLength: (a, b) => {
+        crossed.push([a.count, b.count]);
+        return 0;
+      },
+    });
+    d.midend.setPreferences({ [RULES_OUT_PREF]: true });
+    d.midend.newGame();
+    d.midend.processInput(0, 0, LEFT_BUTTON);
+    crossed.length = 0;
+    d.midend.undo();
+    d.midend.redo();
+    expect(crossed).toEqual([
+      [2, 0],
+      [0, 2],
+    ]);
+  });
+
   it("keeps the two as one step of Undo across a save", () => {
     const m = begun(true);
     m.processInput(0, 0, LEFT_BUTTON);

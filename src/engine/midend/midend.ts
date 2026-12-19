@@ -188,6 +188,9 @@ export interface EngineCore {
   hintShown(): number | null;
   /** Show the whole of a step shown at where to look: its words and marks. */
   explainHint(): void;
+  /** Apply one step of the stored plan in slow motion. `hideAfter` (the
+   * Hint-button stepper) hides the plan once the step settles instead of
+   * previewing the next step; auto-play leaves it false. */
   executeHint(hideAfter?: boolean): string | null;
   /** What applying the hint does after the refusal `hint` just gave, or
    * `null` where it does nothing (`WAY_FORWARD`). Dropped by any change to the
@@ -525,7 +528,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       canCheck: this.game.mistakes?.find !== undefined || hasHint(this.game),
       referenceTitle: this.game.reference?.title ?? null,
       canMarkAll: this.game.markAll !== undefined,
-      ignoresSecondaryButton: this.game.input?.ignoresSecondaryButton ?? false,
+      ignoresSecondaryButton: this.game.input.ignoresSecondaryButton ?? false,
       wantsStatusbar: this.game.statusbarText !== undefined,
       paletteScheme: paletteSchemeOf(this.game),
     };
@@ -923,7 +926,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** The keys the game asks for on the board in play, or on none yet. */
   private gameKeys(): KeyLabel[] {
     const board = this.history.length === 0 ? undefined : this.state;
-    return this.game.input?.requestKeys?.(this.boardParams, board) ?? [];
+    return this.game.input.requestKeys?.(this.boardParams, board) ?? [];
   }
 
   /** Play `move` as the player's own: checked against the hint's plan,
@@ -1051,10 +1054,11 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   undo(): void {
     if (this.pos > 0) {
-      // A drag's marks come off together: on past each entry that joined
+      // A drag's marks come off together: back past each entry that joined
       // the one before it.
-      do this.step(-1);
-      while (this.pos > 0 && this.joined[this.pos]);
+      let to = this.pos - 1;
+      while (to > 0 && this.joined[to]) to--;
+      this.stepTo(to);
     }
     // The board undone from is one Redo away, at the position it was left in.
     else {
@@ -1067,8 +1071,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   redo(): void {
     if (this.pos < this.history.length - 1) {
-      do this.step(1);
-      while (this.pos < this.history.length - 1 && this.joined[this.pos]);
+      let to = this.pos + 1;
+      while (to < this.history.length - 1 && this.joined[to]) to++;
+      this.stepTo(to);
     } else {
       const ahead = this.after.at(-1);
       const left = this.boardLeft();
@@ -1077,13 +1082,16 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     }
   }
 
-  /** Move the cursor one step along the history. */
-  private step(dir: 1 | -1): void {
+  /** Move the cursor to the position `to`, as one transition however many
+   * joined entries it crosses. A restart is never joined, so it is always
+   * crossed alone. */
+  private stepTo(to: number): void {
     this.hints.clearPlan();
     this.lastGesture = null;
     const prev = this.state;
+    const dir = to > this.pos ? 1 : -1;
     const crossed = this.moveLog[dir > 0 ? this.pos : this.pos - 1];
-    this.pos += dir;
+    this.pos = to;
     this.input.stateReplaced(prev, this.state);
     if (crossed instanceof Restart) {
       [this.runRecord, crossed.far] = [crossed.far, this.runRecord];
@@ -1161,8 +1169,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     try {
       this.playHints();
       // A run that ends in a loss is played back to before it.
-      if (this.statusOf(this.state) === "lost")
-        while (this.pos > this.runStart()) this.step(-1);
+      if (this.statusOf(this.state) === "lost" && this.pos > this.runStart())
+        this.stepTo(this.runStart());
       refusal = this.statusOf(this.state) === "solved" ? null : this.solve();
     } finally {
       this.replaying = false;
@@ -1474,13 +1482,13 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
 
   /** Arm animation/flash for a state transition. The game decides the
    * durations of its move and of a flash of its own, via `animLength` and
-   * `flashLength`; absent ⇒ 0 ⇒ no animation (the transition just paints its
-   * final state). A win's flash is the engine's, the same in every game. */
+   * `flashLength`; 0 ⇒ no animation (the transition just paints its final
+   * state). A win's flash is the engine's, the same in every game. */
   private setupAnimation(prev: State, next: State, dir: number): void {
     this.animation.begin(
       prev,
       dir,
-      this.game.animLength?.(prev, next, dir, this.ui) ?? 0,
+      this.game.animLength(prev, next, dir, this.ui),
       this.game.flashLength?.(prev, next, dir, this.ui) ?? 0,
       () => this.becameSolved(prev, next, dir),
     );

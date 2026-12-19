@@ -17,9 +17,8 @@ import {
   SEARCH_OUT_OF_REACH,
   type WayForward,
 } from "../contract/hint-refusal.ts";
-import { type MarkRole, markKeys, type Sentence } from "../contract/hint-words.ts";
+import { type MarkRole, markKeys } from "../contract/hint-words.ts";
 import type { CheckVerdict, GameStatus } from "../contract/types.ts";
-import { rulesCallouts } from "../hint/callouts.ts";
 
 /** What a {@link HintSession} reads of the board in play, and tells the midend. */
 export interface HintHost<Params, State, Move, Ui> {
@@ -247,21 +246,15 @@ export class HintSession<Params, State, Move, Ui, DrawState> {
     if ((this.hidden?.index ?? null) !== before) this.host.requestRedraw();
   }
 
-  private spokenCallouts(): readonly (Sentence | null)[] {
-    const { callouts, rules } = this.game;
-    const state = this.host.state();
-    if (callouts) return callouts(state);
-    return rules ? rulesCallouts(rules)(state) : [];
-  }
-
   callouts(): readonly (string | null)[] {
-    return this.spokenCallouts().map((c) => c?.text ?? null);
+    return this.game.callouts(this.host.state()).map((c) => c?.text ?? null);
   }
 
   /** Narrate and draw the callout at `index` as a check's verdict is, with
    * `move` as its own; none without a move. */
   showCallout(index: number | null, move: Move | null): void {
-    const words = index === null ? null : (this.spokenCallouts()[index] ?? null);
+    const words =
+      index === null ? null : (this.game.callouts(this.host.state())[index] ?? null);
     this.callout =
       words === null || move === null
         ? null

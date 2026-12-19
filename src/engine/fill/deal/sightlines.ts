@@ -11,6 +11,11 @@ import type { Clues } from "../board.ts";
 import { type FillParams, sizesOf } from "../game-id.ts";
 import type { DealtFillModule } from "./context.ts";
 
+/** The most fillings of one sightline the deal tries, three values on twelve
+ * cells; a longer line is left to the build. It bounds a deal at sizes where
+ * the description lets a sightline pass far more cells than that. */
+const MOST_FILLINGS = 3 ** 12;
+
 /** One sightline: its two slots and the cells it passes. */
 interface Sightline {
   readonly from: number;
@@ -22,8 +27,8 @@ interface Sightline {
  * `start` with sightlines filled, the fewest cells first, until no more than
  * the tier's `open` cells are undecided (0): on each, its undecided cells
  * take, at random, one of the fillings of their domains whose two end
- * clues no other filling derives, and keep their values where none is
- * alone. `clues` holds the kind the sightlines pass through.
+ * clues no other filling derives, and keep their values where none is alone
+ * or the fillings pass {@link MOST_FILLINGS}. `clues` holds the kind the sightlines pass through.
  */
 export function sightlinesLaid(
   on: {
@@ -58,6 +63,7 @@ export function sightlinesLaid(
     const cells = line.cells.filter((c) => g[c] === 0);
     if (cells.length === 0) continue;
     const domains = cells.map((c) => valuesOf(module.domainOf(sp, clues, c)));
+    if (domains.reduce((n, d) => n * d.length, 1) > MOST_FILLINGS) continue;
     const pick = uniqueFilling(
       cells,
       domains,

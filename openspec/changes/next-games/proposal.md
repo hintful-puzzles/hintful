@@ -6,8 +6,8 @@ those that would give a second user to the most one-game code.
 
 **Blocked (owner, 2026-12-19): not before all of the tech debt work is
 finished.** That is every other cleanup change being archived,
-`process-layer-weight` and its wait for the log included, and the route
-`ready-the-engine-for-next-games` (filed 2026-12-19). It has no
+`process-layer-weight` and its wait for the log included (the route
+`ready-the-engine-for-next-games` is archived). It has no
 `tasks.md`, so no session starts it; the session that archives the last of
 that work writes the tasks.
 

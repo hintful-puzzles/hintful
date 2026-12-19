@@ -2,7 +2,8 @@
  * A save written by an earlier build opens in this one.
  *
  * `__fixtures__/saves/<id>.json` holds, for each game, a save as the build of
- * the day wrote it and every position its history stood on then. This opens the
+ * the day wrote it and every position its history stood on then, and
+ * `<id>.<what>.json` another, for what the first holds none of. This opens each
  * save, walks the history again and compares. `save-round-trip.test.ts` saves
  * and loads within one build, so it follows a change to a move's shape; this
  * does not.
@@ -15,11 +16,13 @@
  * A position is what a player sees and marks: the text copy of the board and
  * the fields of the board that hold what the player did ({@link PLAYER_FIELDS}).
  * A change to how one of those
- * is held is read through {@link positionOf}, not recorded again.
+ * is held is read through {@link positionOf}, not recorded again. The marks
+ * only a mode keeps are listed apart ({@link marksOf}), where a save holds any.
  */
 
 import { describe, expect, it } from "vitest";
 import { modeField } from "../engine/fill/state.ts";
+import { BOARD_STATES } from "../engine/fill/states.ts";
 import { takesNotes } from "../engine/input/key-labels.ts";
 import {
   CURSOR_DOWN,
@@ -41,6 +44,8 @@ interface Fixture {
   /** The position saved at, then each from the end of the history back to
    * its start. */
   positions: string[][];
+  /** The mode's own marks at each of those positions, where they differ. */
+  marks?: string[];
 }
 
 /** Set by `npm run save-fixtures`. Read off `globalThis`, the app's tsconfig
@@ -82,6 +87,20 @@ const MODE_FIELDS: Readonly<Record<string, string>> = {
   turned: modeField("turning"),
 };
 
+/** The modes whose own field no position names: their marks are compared
+ * beside the positions, so that one is added without writing those again. */
+const APART = BOARD_STATES.map((s) => s.name).filter(
+  (name) => !Object.values(MODE_FIELDS).includes(modeField(name)),
+);
+
+function marksOf(m: AnyMidend): string {
+  const state = m["state"] as Readonly<Record<string, unknown>>;
+  return APART.flatMap((name) => {
+    const value = state[modeField(name)];
+    return value === undefined ? [] : [`${name} ${plain(value)}`];
+  }).join("; ");
+}
+
 function plain(value: unknown): string {
   return JSON.stringify(value, (_key, v) =>
     ArrayBuffer.isView(v) || v instanceof Set || v instanceof Map
@@ -100,7 +119,7 @@ function positionOf(m: AnyMidend, status: string): string[] {
 }
 
 /** Open `save` and stand on every position of its history. */
-function walk(game: AnyGame, save: SaveEnvelope): string[][] {
+function walk(game: AnyGame, save: SaveEnvelope): Omit<Fixture, "save"> {
   const obs = observeMidend(new Midend(game));
   const m = obs.midend;
   expect(m.loadGame(encodeSave(save)), `${game.id}: the save was refused`).toBeNull();
@@ -109,15 +128,20 @@ function walk(game: AnyGame, save: SaveEnvelope): string[][] {
     if (change === null) throw new Error(`${game.id}: no state was reported`);
     return change;
   };
-  const here = () => positionOf(m, now().status);
-  const positions = [here()];
+  const positions: string[][] = [];
+  const marks: string[] = [];
+  const here = () => {
+    positions.push(positionOf(m, now().status));
+    marks.push(marksOf(m));
+  };
+  here();
   while (now().canRedo) m.redo();
-  positions.push(here());
+  here();
   while (now().canUndo) {
     m.undo();
-    positions.push(here());
+    here();
   }
-  return positions;
+  return new Set(marks).size > 1 ? { positions, marks } : { positions };
 }
 
 // --- writing a missing save -------------------------------------------------
@@ -192,7 +216,7 @@ function writeFixture(game: AnyGame): Fixture {
   expect(m.loadGame(encodeSave(cut)), `${id}: the cut save was refused`).toBeNull();
   m.undo();
   const save = JSON.parse(new TextDecoder().decode(m.saveGame())) as SaveEnvelope;
-  return { save, positions: walk(game, save) };
+  return { save, ...walk(game, save) };
 }
 
 /** Write a game's first save. `toMatchFileSnapshot` writes a file that is not
@@ -209,26 +233,45 @@ if (WRITING) {
 }
 
 describe("a save written by an earlier build opens at the position it was saved at", () => {
-  for (const [id, game] of REGISTERED_GAMES) {
+  const names = new Set([
+    ...REGISTERED_GAMES.map(([id]) => id),
+    ...Object.keys(committed).map((path) => path.replace(/^.*\/|\.json$/g, "")),
+  ]);
+  for (const name of names) {
+    const id = name.split(".")[0];
+    const game = REGISTERED_GAMES.find(([other]) => other === id)?.[1];
     // A save being written by this run is read by the next.
-    const fixture = committed[`./__fixtures__/saves/${id}.json`];
+    const fixture = committed[`./__fixtures__/saves/${name}.json`];
     // Not titled `<id>: …`, which a commit narrows to the games it stages
     // (`engine/testing/game-scope.ts`): an engine change stages none, and is
     // what this is for. Every game's case together takes under two seconds.
-    it.skipIf(WRITING && !fixture)(`the committed save of ${id}`, () => {
+    it.skipIf(WRITING && !fixture)(`the committed save of ${name}`, () => {
+      expect(game, `${name}.json is the save of no game`).toBeDefined();
       expect(
         fixture,
         `${id} has no committed save: run \`npm run save-fixtures\``,
       ).toBeDefined();
-      const { save, positions } = fixture;
+      const { save, ...recorded } = fixture;
       // Vacuity: a history whose ends look alike would hide a move that did
       // nothing.
-      expect(save.moves.length, `${id}: the save holds no moves`).toBeGreaterThan(1);
+      expect(save.moves.length, `${name}: the save holds no moves`).toBeGreaterThan(1);
       expect(
-        new Set(positions.map((p) => p.join("\n"))).size,
-        `${id}: the recorded history shows no change`,
+        new Set(recorded.positions.map((p) => p.join("\n"))).size,
+        `${name}: the recorded history shows no change`,
       ).toBeGreaterThan(1);
-      expect(walk(game, save), `${id}: the save opens elsewhere`).toEqual(positions);
+      expect(walk(game as AnyGame, save), `${name}: the save opens elsewhere`).toEqual(
+        recorded,
+      );
     });
   }
+
+  it("holds every mark a mode's edit writes", () => {
+    const written = new Set(
+      Object.values(committed).flatMap(({ save }) =>
+        save.moves.flatMap((move) => Object.keys(move ?? {})),
+      ),
+    );
+    const owed = BOARD_STATES.flatMap((s) => s.fields ?? []);
+    expect(owed.filter((field) => !written.has(field))).toEqual([]);
+  });
 });

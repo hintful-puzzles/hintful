@@ -516,6 +516,7 @@ export function line(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<LineBinding,
                 const _a145 = stretch(sp.lineCells[v_L], v_c, v_O);
                 for (let _i146 = 0; _i146 < _a145.length; _i146++) {
                   const v_x = _a145[_i146];
+                  // define.reached
                   let _q147 = false;
                   Q148: {
                     for (let v_k = 0; v_k <= _h130; v_k++) {
@@ -543,6 +544,7 @@ export function line(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<LineBinding,
               let _g150 = 0;
               G151: {
                 const _t152 = stretch(sp.lineCells[v_L], v_c, v_O);
+                // define.covering
                 let _g153 = 0;
                 G154: {
                   for (let v_k = 0; v_k <= _h130; v_k++) {
@@ -576,6 +578,7 @@ export function line(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<LineBinding,
               let _g171 = 0;
               G172: {
                 const _t173 = stretch(sp.lineCells[v_L], v_c, v_O);
+                // define.covering
                 let _g174 = 0;
                 G175: {
                   for (let v_k = 0; v_k <= _h130; v_k++) {
@@ -618,6 +621,7 @@ export function line(b: Marks, sp: GridSpace, cl: Dealt, fire: Fire<LineBinding,
                     let _q215 = false;
                     Q216: {
                       const _t217 = stretch(sp.lineCells[v_L], v_c, v_O);
+                      // define.covering
                       let _g218 = 0;
                       G219: {
                         for (let v_k = 0; v_k <= _h130; v_k++) {

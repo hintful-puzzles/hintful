@@ -22,7 +22,7 @@ import {
 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
-import { deepBudget } from "../testing/slow.ts";
+import { seedBudget } from "../testing/slow.ts";
 import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
@@ -139,8 +139,8 @@ describe("a displayed hint step is never stale as auto-pencil flips", () => {
     ["Normal", 1],
   ] as const)
     it(`on ${name} boards, flipping every move`, () => {
-      // Two boards a tier in CI, eight in the deep tier.
-      for (let s = 0; s < deepBudget(2, 8); s++)
+      // Two boards a tier, eight in the slow tier.
+      for (let s = 0; s < seedBudget(2, 8); s++)
         expect(
           walkFollowingHints(midendFromSeed(diff, `stale-${s}`), (n) => n % 2 === 0),
         ).toBe("solved");

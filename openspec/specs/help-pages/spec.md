@@ -524,7 +524,7 @@ A callout SHALL be stated once, in its game's description, as where its part is,
 
 #### Scenario: A game that does not hand its callouts to the engine
 
-- **WHEN** a description states a callout and its game declares no `callouts`
+- **WHEN** a description states a callout that its game's `callouts` does not speak
 - **THEN** the play-out guard fails, since it reads what is owed from the description
 
 ### Requirement: A solved example shows its game's callouts

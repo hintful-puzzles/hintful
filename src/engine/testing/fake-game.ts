@@ -49,6 +49,9 @@ export const fakeGame: Game<FakeParams, FakeState, FakeMove, null, FakeDrawState
   id: "__fake__",
   preferredTileSize: 10,
   deal: { finishesByDeduction: nothingToDeduce },
+  input: {},
+  callouts: () => [],
+  animLength: () => 0,
 
   defaultParams: () => ({ target: 3 }),
   menu: {

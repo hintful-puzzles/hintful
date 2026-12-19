@@ -846,7 +846,7 @@ export interface Game<
    */
   markAll?(state: State): Move | null;
   /** What the app is told about the game's input. */
-  readonly input?: GameInput<Params, State, Ui, DrawState>;
+  readonly input: GameInput<Params, State, Ui, DrawState>;
 
   defaultParams(): Params;
   /** The preset menu's boards; `presetMenu` is the menu built from them. */
@@ -857,8 +857,8 @@ export interface Game<
    * `paramConfig` items cannot state — a limit that depends on another field,
    * or one that holds only when generating — because the engine checks every
    * item's `bounds` and choice list first (`paramsError`), and that check is
-   * what the app and the tests call. Absent when the items say it all. */
-  validateParams?(p: Params, full: boolean): string | null;
+   * what the app and the tests call. */
+  validateParams(p: Params, full: boolean): string | null;
   /** The same board turned on its side: `p` with width and height exchanged,
    * or `null` when these params cannot be turned. Having it is what lets a
    * new game be dealt whichever way round fits the screen better (the midend's
@@ -957,10 +957,8 @@ export interface Game<
 
   /** The parts of a solved board its description points out
    * (`help.callouts`), each a sentence whose references mark them, in the
-   * description's order; `null` for one this board has none of. The midend
-   * speaks those `rules` finds, so only a game without `rules`, or one that
-   * does not mark them on `CELL`, declares it (`positionCallouts`). */
-  callouts?(state: State): readonly (Sentence | null)[];
+   * description's order; `null` for one this board has none of. */
+  callouts(state: State): readonly (Sentence | null)[];
 
   /** Track the pointer over the board when no button is down, for a game
    * that can say something useful about what sits under it — Loopy lights
@@ -1072,7 +1070,7 @@ export interface Game<
     ds: DrawState,
     frame: Frame<State, Ui, Move, Highlights, Mistake>,
   ): void;
-  animLength?(a: State, b: State, dir: number, ui: Ui): number;
+  animLength(a: State, b: State, dir: number, ui: Ui): number;
   /** A flash for an outcome the status does not show (a Mines death, a Same
    * Game board with no move left), read in `redraw` as `flash.time`. Asked on
    * every transition, and a nonzero answer replaces the win flash. That one is

@@ -39,6 +39,9 @@ const first = (at: number): MinesishMove => ({ click: at, lays: `L${at}` });
  * `"blank"`, no layout at all. */
 const minesish: Game<MinesishParams, MinesishState, MinesishMove, null, null> = {
   id: "__minesish__",
+  input: {},
+  callouts: () => [],
+  animLength: () => 0,
   defaultParams: () => ({ size: 9 }),
   menu: { boards: [{ size: 9 }] },
   encodeParams: (p) => `s${p.size}`,

@@ -126,9 +126,7 @@ export const undoWords =
   };
 
 /** The callouts `rules` finds, each cell drawn as the board's `CELL` but where
- * `drawn` says otherwise. The midend speaks `Game.rules`' so for a game that
- * declares no `callouts`. One that draws a sort its own way declares them
- * with `drawn`, and one with no `Game.rules` with a reading of its own. */
+ * `drawn` says otherwise. */
 export const rulesCallouts =
   <State>(rules: Pick<RulesOf<State>, "callouts">, drawn: Drawn<State> = {}) =>
   (state: State): readonly (Sentence | null)[] => {

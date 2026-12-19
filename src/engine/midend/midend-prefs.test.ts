@@ -40,6 +40,9 @@ interface PrefState {
  * ON and a two-way choice pref defaulting to index 0. */
 const prefGame: Game<{ n: number }, PrefState, "noop", PrefUi> = {
   id: "__pref__",
+  input: {},
+  callouts: () => [],
+  animLength: () => 0,
   deal: { finishesByDeduction: nothingToDeduce },
   defaultParams: () => ({ n: 1 }),
   menu: { boards: [{ n: 1 }] },

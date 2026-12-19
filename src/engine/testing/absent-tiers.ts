@@ -56,7 +56,7 @@ const ABSENT_TRIES = 50_000;
  * the lowest cap that solves it is that tier. For the cells beside a refusal,
  * and for a tier rare at its size. `deals` boards a cell, from fixed seeds, in
  * the game's deep tier, and one in CI, whose first board holds the rule
- * (`inDeepTier`).
+ * (`deepBudget`).
  *
  * `seldom` is for the cells whose board takes seconds to find: one board
  * each, in the slow tier.
@@ -69,7 +69,7 @@ export function describeDealtTiers<Params>(
   opts: { readonly deals?: number; readonly seldom?: boolean } = {},
 ): void {
   const seldom = opts.seldom ?? false;
-  const deals = deepBudget(1, opts.deals ?? (seldom ? 1 : 3));
+  const deals = deepBudget(1, opts.deals ?? (seldom ? 1 : 3), game.id);
   const title = `${game.id}: ${seldom ? "a tier found seldom" : "a size that carries its tier"}`;
   describe(title, () => {
     (seldom ? itSlow : it).each(cells)(

@@ -191,7 +191,7 @@ export class InputSession<Params, State, Move, Ui, DrawState, Kept> {
     // non-null `ds` true rather than merely usually-true.
     if (this.host.drawState() === null) return false;
 
-    const button = this.game.input?.ignoresSecondaryButton
+    const button = this.game.input.ignoresSecondaryButton
       ? asPrimary(rawButton)
       : rawButton;
     const pointer = stripModifiers(button);

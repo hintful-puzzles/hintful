@@ -245,6 +245,13 @@ export class Out {
     this.blocks.pop();
     this.emit(line);
   }
+  /** Puts `comment` above what has been emitted since there were `from`
+   * entries, where that is long enough to lose its origin in. */
+  head(from: number, comment: string): void {
+    if (this.entries.length - from < 3) return;
+    const { indent } = this.entries[from];
+    this.entries.splice(from, 0, { indent, text: comment });
+  }
   /** A slot here, `loops` deep. */
   slot(loops: number): Slot {
     const s: Slot = {

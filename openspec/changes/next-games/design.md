@@ -5,7 +5,8 @@ Blocked (proposal.md).
 ## Each game's own engine work
 
 Found by the review of 2026-12-19 (read from code; re-check first). Work
-more than one game pays for is on `ready-the-engine-for-next-games`; this is
+more than one game pays for is done (the route
+`ready-the-engine-for-next-games`, archived 2026-12-19); this is
 what goes in the game's own change, as engine capabilities another game could
 adopt.
 

@@ -2283,17 +2283,14 @@ firing's reason is built from its binding".
 ### `callouts.ts` — the parts pointed out on a solved example
 
 Speaks a description's `help.callouts` as sentences whose references mark the
-board. The midend speaks those a game's `rules` find, each cell on `CELL`, so
-a game whose callouts mark cells its renderer paints on `CELL` wires nothing.
-One that draws a sort its own way declares
-`callouts: rulesCallouts(rules, drawn)`, `drawn` giving each such sort a
+board. Both factories wire `Game.callouts` with it, each cell drawn on `CELL`.
+A sort the renderer draws its own way gets a `drawn` entry, a
 `drawnAs(kind, at)`, `at` being `squareAt` where the kind's element is the
 square's place (Net's tiling is not as wide as its board), or a
-`byIndex(kind)` where it is the index itself. One with no `Game.rules` passes
-a `describedRules` made for it alone (Guess). A planning game declares
-`callouts: positionCallouts(rulesOf, positionOf, drawn)`, from its board's
-rules and its state as a position, and leaves out `drawn` where its renderer
-paints on `CELL` (Flip). See
+`byIndex(kind)` where it is the index itself. A fill game with no `Game.rules`
+passes a `describedRules` made for it alone (Guess). A planning game's go
+through `positionCallouts`, from its board's rules and its state as a
+position. See
 [`help-pages.md`](./help-pages.md) § "A game's page".
 
 ### `hint-text.ts` — the sentences several games share

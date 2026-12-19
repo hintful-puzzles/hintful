@@ -4,13 +4,11 @@
  * holds each test file to a cost budget" and "A hook's run is held to a
  * ceiling").
  *
- *     node scripts/checks/test-cost.ts report <log> [--suite]
+ *     node scripts/checks/test-cost.ts report <log>
  *
  * reads the costs `test-cost-setup.ts` appended to the log the gate names in
  * `TEST_COST_RUN`, prints the dearest files, records the costs for the hooks'
- * next plans, and fails when a file is over its budget. With `--suite` (the
- * whole suite ran on this machine) it prints the total and the games' own
- * files, and judges neither: CI judges them, over its shards.
+ * next plans, and fails when a file is over its budget.
  *
  *     node scripts/checks/test-cost.ts shard <log> <shard>/<shards>
  *
@@ -20,8 +18,7 @@
  *
  *     node scripts/checks/test-cost.ts suite
  *
- * sums the shards, and fails when a game's own files are over their budget,
- * or when the shards' mean is over a shard's.
+ * sums the shards, and fails when the shards' mean is over a shard's budget.
  *
  *     node scripts/checks/test-cost.ts fit <commit|push>
  *
@@ -59,14 +56,8 @@ import { cpuUnit } from "./cpu-unit.ts";
  * (Gate run 44877134962), so at a mean of 900 s a shard a third over it runs
  * about ten, the run's length before the shards. That run's mean was 603 s
  * over four shards.
- *
- * A game's own files are held in CI to seconds (owner, 2026-11-09: CI's time
- * is the engine's, and dozens of games are to come): 25 s is the dearest
- * game's on the first CI run with the deep tier (Sixteen's 27 s, within the
- * margin; Gate run 42709305769), so that a game grows no further, and the
- * rest averaged 8 s.
  */
-const BUDGET = { file: 120, shard: 900, commit: 90, push: 300, game: 25 };
+const BUDGET = { file: 120, shard: 900, commit: 90, push: 300 };
 
 /** The workload's main-thread CPU seconds on the reference runner: its
  * process CPU there (Gate run 40553996591, the least of three, 1.458 s) times
@@ -159,7 +150,7 @@ const minutes = (s: number): string => (s / 60).toFixed(1);
 
 /** Prints the run's costs, records them, and says whether each file is within
  * its budget, beside the costs in reference seconds, dearest first. */
-function report(log: string, wholeSuite: boolean): { lines: Line[]; ok: boolean } {
+function report(log: string): { lines: Line[]; ok: boolean } {
   const unit = cpuUnit();
   const lines = readRun(log)
     .map((l) => toReference(l, REFERENCE_UNIT / unit))
@@ -185,7 +176,6 @@ function report(log: string, wholeSuite: boolean): { lines: Line[]; ok: boolean 
     else if (l.cpu >= 10) console.log(at);
   }
   record(lines);
-  if (wholeSuite) reportGames(lines, false);
   if (failed.length > 0) {
     console.log(
       `\n✗ over the budget of ${BUDGET.file} s a file by more than the runners differ:`,
@@ -201,7 +191,7 @@ function report(log: string, wholeSuite: boolean): { lines: Line[]; ok: boolean 
 function reportShard(log: string, part: string): boolean {
   const shard = shardFromEnv({ GATE_CI_PART: part });
   if (shard === null) throw new Error(`not a shard: ${part}`);
-  const { lines, ok } = report(log, false);
+  const { lines, ok } = report(log);
   mkdirSync(SHARDS, { recursive: true });
   writeFileSync(
     path.join(SHARDS, `${shard.index + 1}-of-${shard.of}.jsonl`),
@@ -212,8 +202,8 @@ function reportShard(log: string, part: string): boolean {
 
 /**
  * Sums the shards of CI's suite, and says whether their mean is within a
- * shard's budget and each game's own files within theirs. Refuses a set of
- * shards with one missing, which would read as a cheaper suite.
+ * shard's budget. Refuses a set of shards with one missing, which would read
+ * as a cheaper suite.
  */
 function reportSuite(): boolean {
   const found = existsSync(SHARDS) ? readdirSync(SHARDS) : [];
@@ -251,7 +241,7 @@ function reportSuite(): boolean {
         .join(", ") +
       ".",
   );
-  let ok = reportGames(lines, true);
+  let ok = true;
   if (mean > MARGIN * BUDGET.shard) {
     console.log(
       `\n✗ the shards cost ${minutes(mean)} minutes on average, over a shard's budget of ` +
@@ -267,41 +257,6 @@ function reportSuite(): boolean {
   }
   if (!ok) console.log(TREATMENTS);
   return ok;
-}
-
-/**
- * Prints what the games' own files cost, and, when `judge`, says whether each
- * game's are within {@link BUDGET}'s `game`. Judged only in CI, where a game's
- * deep tier does not run (`inDeepTier` in `src/engine/testing/slow.ts`):
- * everywhere else a game's own files are as deep as the session working on it
- * wants.
- */
-function reportGames(lines: readonly Line[], judge: boolean): boolean {
-  const byGame = new Map<string, number>();
-  for (const l of lines) {
-    const game = /^src\/games\/([^/]+)\//.exec(l.file)?.[1];
-    if (game !== undefined)
-      byGame.set(game, (byGame.get(game) ?? 0) + l.cpu - l.inherited);
-  }
-  const ranked = [...byGame].sort((a, b) => b[1] - a[1]);
-  const all = ranked.reduce((sum, [, s]) => sum + s, 0);
-  console.log(
-    `The games' own files: ${(all / 60).toFixed(1)} minutes over ${ranked.length} games; ` +
-      ranked
-        .slice(0, 8)
-        .map(([game, s]) => `${game} ${s.toFixed(0)} s`)
-        .join(", "),
-  );
-  if (!judge) return true;
-  const over = ranked.filter(([, s]) => s > MARGIN * BUDGET.game);
-  if (over.length === 0) return true;
-  console.log(
-    `\n✗ over the budget of ${BUDGET.game} s a game's own files cost CI, by more than the runners differ: ` +
-      `${over.map(([game, s]) => `${game} ${s.toFixed(0)} s`).join(", ")}. ` +
-      `Move what only adds confidence about that game to its deep tier ` +
-      `(docs/testing.md § "Narrowing a game's own sweep").`,
-  );
-  return false;
 }
 
 /** Where a cost that passes stands against its budget, in words. */
@@ -492,7 +447,7 @@ if (process.argv[1] === import.meta.filename) {
   const [command, arg] = process.argv.slice(2);
   const part = process.argv[4];
   if (command === "report" && arg !== undefined) {
-    if (!report(arg, process.argv.includes("--suite")).ok) process.exitCode = 1;
+    if (!report(arg).ok) process.exitCode = 1;
   } else if (command === "shard" && arg !== undefined && part !== undefined) {
     if (!reportShard(arg, part)) process.exitCode = 1;
   } else if (command === "suite") {
@@ -501,7 +456,7 @@ if (process.argv[1] === import.meta.filename) {
     process.stdout.write(`${fitPlan(arg, readFileSync(0, "utf8"))}\n`);
   } else {
     throw new Error(
-      "usage: test-cost.ts report <log> [--suite] | shard <log> <shard>/<shards> | suite | fit <commit|push>",
+      "usage: test-cost.ts report <log> | shard <log> <shard>/<shards> | suite | fit <commit|push>",
     );
   }
 }

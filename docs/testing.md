@@ -447,8 +447,8 @@ A game has no oracle to compare with, so its floor is a generation invariant:
 every generated board is uniquely solvable at exactly its stated difficulty,
 across a fixed-seed sweep. The engine holds every game to it.
 
-**Hold a game's own cases to seconds in CI.** The cost report fails CI on a
-game over `BUDGET.game`.
+**Hold a game's own cases to seconds in CI**: they are the engine's cases run
+once a game.
 
 **Play a move through `executeMove` to a completed board in a tier-1 test**
 of a completion path the engine gains. A generation check runs the solver's
@@ -642,10 +642,10 @@ Three treatments for an expensive test, in order of how little they lose:
    where the cost is board size and not configuration. Never defer the only
    board covering a configuration, and state what still covers it.
 
-**In a game's own files, the first lever is the game's deep tier**
-(`deepBudget(ci, deep)` in `slow.ts`): CI's time
-is the engine's, and a game's depth is the session's that works on the game
-(§ "Narrowing a game's own sweep").
+**For a game's own cases, the first lever is the game's deep tier**
+(`deepBudget(ci, deep, id)` in `slow.ts`): CI's time is the engine's, and a
+game's depth is the session's that works on the game (§ "Narrowing a game's
+own sweep").
 
 ### What runs when
 
@@ -770,16 +770,12 @@ trusting a match. Delete the temporary files before committing.
 
 ### Narrowing a game's own sweep
 
-**CI runs a game's own files shallow.** What only adds confidence about one
+**CI runs a game's own cases shallow.** What only adds confidence about one
 game (more boards, larger ones, longer walks) is the game's deep tier:
-`deepBudget(ci, deep)` in
-[`slow.ts`](../src/engine/testing/slow.ts), whose `inDeepTier` says which
-runs include it. CI keeps one board on which each of the game's rules
-decides something; the commit that stages the game runs the rest. Its
-deep tier also runs in a push whose shared code reaches the game, up to the
-push's ceiling. Run the game's directory by hand
-(`npx vitest run src/games/<id>`), which includes its deep tier, before
-calling game work done. A game's own files should cost CI a few seconds.
+`deepBudget(ci, deep, id)` in
+[`slow.ts`](../src/engine/testing/slow.ts), whose comment says which runs
+include it. CI keeps one board on which each of the game's rules decides
+something; the commit that stages the game runs the rest.
 
 Before choosing a treatment for a game's expensive property test, time the
 items inside one run and plant the defect the test is named for. Never settle

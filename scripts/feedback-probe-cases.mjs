@@ -3610,8 +3610,8 @@ export const MODULES = [
       {
         within: "Midend.undo",
         why: "undo takes back one mark of a drag and leaves the rest",
-        find: "      while (this.pos > 0 && this.joined[this.pos]);",
-        replace: "      while (false);",
+        find: "      while (to > 0 && this.joined[to]) to--;",
+        replace: "",
       },
       {
         within: "Midend.redo",
@@ -3622,8 +3622,8 @@ export const MODULES = [
       {
         within: "Midend.redo",
         why: "redo replays one mark of a drag and leaves the rest",
-        find: "      while (this.pos < this.history.length - 1 && this.joined[this.pos]);",
-        replace: "      while (false);",
+        find: "      while (to < this.history.length - 1 && this.joined[to]) to++;",
+        replace: "",
       },
       {
         within: "Midend.afterTransition",

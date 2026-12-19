@@ -148,6 +148,7 @@ export function say(p: Position, m: Extract<Move, { move: "press" }>, f: Planner
     }
   }
   if ((_g7 > 0)) {
+    // define.owed
     const _g16: number[] = [];
     G17: {
       const _a25 = cl.flips[v_c];
@@ -173,6 +174,7 @@ export function say(p: Position, m: Extract<Move, { move: "press" }>, f: Planner
         _g16.push(v_d);
       }
     }
+    // define.owed
     const _g32: number[] = [];
     G33: {
       const _a41 = cl.flips[v_c];

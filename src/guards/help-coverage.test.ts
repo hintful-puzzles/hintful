@@ -675,10 +675,6 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
 
   // --- the original collection's, covered by the manual features.md links to ---
   prefs: { kind: "upstream", why: "per-game preferences" },
-  validateParams: {
-    kind: "upstream",
-    why: "the Custom dialog's refusal, beside the ranges the Parameters section states",
-  },
   statusbarText: { kind: "upstream", why: "the status line" },
 
   // --- no player-visible surface of their own ---
@@ -693,11 +689,6 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
   rules: {
     kind: "internal",
     why: "where the live error marks are drawn from; what each game marks is its own page's",
-  },
-  callouts: {
-    kind: "features",
-    anchor: "first-open",
-    why: "the parts pointed out on the solved example",
   },
   changedState: { kind: "internal", why: "a game's own bookkeeping across a move" },
   "hint.play.verbs": {
@@ -726,7 +717,6 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     why: "a board whose notes are pressed letter by letter has no Marks key, as upstream's Subsets had none",
   },
   paletteScheme: { kind: "internal", why: "how the palette adapts to a scheme" },
-  animLength: { kind: "internal", why: "animation timing" },
   flashLength: { kind: "internal", why: "animation timing" },
   "deal.timerHolds": { kind: "internal", why: "when the solve timer waits" },
   uiCodec: { kind: "internal", why: "save format" },

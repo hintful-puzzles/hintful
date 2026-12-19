@@ -41,11 +41,12 @@ What the three games in `next-games` would pay for, measured 2026-12-19:
 
 ### New Capabilities
 
-(none: each change on the route carries its own deltas)
+(none)
 
 ### Modified Capabilities
 
-(none)
+- `help-pages`: every game hands its callouts to the engine.
+- `build-pipeline`: a game's deep tier is asked for by its id.
 
 ## Impact
 

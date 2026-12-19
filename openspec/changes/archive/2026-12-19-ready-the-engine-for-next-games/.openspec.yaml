@@ -1,5 +1,4 @@
 # A route, not a feature: each change it orders carries its own spec deltas,
-# and this change states no behavior of its own.
+# and this change states only what its own small items (task 7) move.
 schema: spec-driven
 created: 2026-12-19
-skip_specs: true

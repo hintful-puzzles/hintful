@@ -2940,7 +2940,15 @@ function definitionCall(
           : (v.at ?? out.slot(h.loops));
     inner.set(p, { ...v, at });
   });
-  return rungKept(fn, def, vs, inner, env) ?? compileExpr(def.body, inner, env, out);
+  return rungKept(fn, def, vs, inner, env) ?? expanded(fn, def, inner, env, out);
+}
+
+/** `def`'s body compiled where it is called, under a comment naming it. */
+function expanded(fn: string, def: Definition, inner: Scope, env: Env, out: Out): Val {
+  const from = out.entries.length;
+  const value = compileExpr(def.body, inner, env, out);
+  out.head(from, `// define.${fn}`);
+  return value;
 }
 
 /**

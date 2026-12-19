@@ -713,15 +713,11 @@ fi
 # push a few, whatever they select. `test-cost.ts fit` prices the plan from
 # what the last runs recorded and keeps the cheapest files that fit, beside
 # the staged test files, which run whatever they cost; both hooks leave the
-# rest to CI, which runs everything. The
-# suite's own budget applies where the whole suite runs: CI and `npm run gate`.
-whole_suite=""
+# rest to CI, which runs everything.
 if [ "${GATE_PRECOMMIT:-}" = "1" ]; then
   role=commit
   [ -n "${GATE_SINCE:-}" ] && role=push
   fitted=$(printf '%s\n' "$plan" | node scripts/checks/test-cost.ts fit "$role") && plan=$fitted
-elif [ "$plan" = "ALL" ]; then
-  whole_suite="--suite"
 fi
 plan_lines() { printf '%s\n' "$plan" | sed -n "s/^$1 //p"; }
 scope=$(plan_lines scope)
@@ -828,14 +824,14 @@ if [ "$vitest_rc" -ne 0 ] || [ "$build_rc" -ne 0 ]; then
   echo "gate failed (vitest=$vitest_rc build=$build_rc)"
   exit 1
 fi
-# Every file's CPU time against its budget, and the suite's where it all ran.
+# Every file's CPU time against its budget.
 # Recorded too, for the next hook's plan; a push that ran its whole plan
 # clears what the commits left it. A shard of CI's suite writes its costs for
 # the suite part.
 if [ -n "$shard" ]; then
   cost_report="shard $TEST_COST_RUN $shard"
 else
-  cost_report="report $TEST_COST_RUN $whole_suite"
+  cost_report="report $TEST_COST_RUN"
 fi
 # shellcheck disable=SC2086 # the words of one command line, no globs.
 if ! node scripts/checks/test-cost.ts $cost_report; then
