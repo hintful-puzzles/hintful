@@ -61,11 +61,10 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
       return;
     }
 
-    // Use game id to select a "random" but fixed message/icon
+    // Use game id to select a "random" but fixed message
     // (so the same game generates the same message on repeated solves).
     const hashCode = hash(this.puzzle.currentGameId ?? "unknown");
     let message: string;
-    let icon: string | null = null;
     const actions = [
       html`
         <wa-button autofocus variant="brand" @click=${this.newGame}>
@@ -78,7 +77,6 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
     switch (this.puzzle.status) {
       case "solved":
         message = pick(PuzzleEndNotification.solvedMessages, hashCode);
-        icon = pick(PuzzleEndNotification.solvedIcons, hashCode);
         actions.push(html`<slot name="extra-actions-solved"></slot>`);
         break;
 
@@ -89,7 +87,6 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
 
       case "lost":
         message = pick(PuzzleEndNotification.lostMessages, hashCode);
-        icon = pick(PuzzleEndNotification.lostIcons, hashCode);
         actions.push(...this.renderLostActions());
         actions.push(html`<slot name="extra-actions-lost"></slot>`);
         break;
@@ -106,7 +103,6 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
           @click=${this.handleDialogClick}
       >
         <div part="header">
-          ${icon ? html`<wa-icon part="icon" name=${icon}></wa-icon>` : nothing}
           <div part="message" id="message">${message}${this.renderTime()}</div>
           <wa-button part="dismiss" appearance="plain" @click=${this.handleDismissClick}>
             <wa-icon library="system" name="xmark" variant="solid" label="Close"></wa-icon>
@@ -231,18 +227,6 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
     await this.puzzle?.restartGame();
   }
 
-  static solvedIcons = [
-    "solved-a",
-    "solved-b",
-    "solved-c",
-    "solved-d",
-    "solved-e",
-    "solved-f",
-    "solved-g",
-  ] as const;
-
-  static lostIcons = ["lost-a"] as const;
-
   static solvedMessages = [
     "Awesome!",
     "Brilliant!",
@@ -330,13 +314,6 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
         display: flex;
         align-items: center;
         gap: var(--wa-space-m);
-      }
-      [part~="icon"] {
-        font-size: var(--wa-font-size-l);
-        
-        dialog.solved & {
-          color: var(--wa-color-brand-fill-loud);
-        }
       }
       [part~="message"] {
         flex: 1 1 auto;

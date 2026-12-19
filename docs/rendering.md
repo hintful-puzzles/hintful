@@ -993,14 +993,18 @@ names the one it applies.
   a line in that hue from `REGION_LINES`, never from the fill itself, which
   is too pale to read as a line. Exemplar: `engine/fill/render/palette.ts`
   (`play.colored`).
-- **A wall is one flat strong fill** (`wallFill`), not a bevel and not a
-  game's own black. A digit on it is the pinned `WHITE`.
+- **A wall is one strong fill** (`wallFill`), not a game's own black. A digit on it is the pinned `WHITE`.
 - **A glyph that sits on a piece is a badge**: its own disc, with the glyph
   in the fill's text color (`ERROR` under `ERROR_TEXT`). Where a piece is
   itself the error's red (Magnets' + pole), the disc takes an `INK` rim
   (the owner, 2026-11-21).
-- **A bevel is kept only where the tile is an object the player moves**
-  (Fifteen, Sixteen, Twiddle, Slide).
+- **Nothing is drawn for decoration alone.** Every mark belongs to an element
+  that carries state, a rule or a way to act: a piece, a cell, the board's
+  edge. An embellishment of such an element is welcome, drawn as part of it
+  and sized with it: a bevel, a needle's eye, a mine's glint, a monster's
+  face. A mark that stands on its own and says nothing is not, however
+  faint: a texture on the empty surface, an ornament in a dialog (the owner,
+  2026-12-19).
 
 ### A region the puzzle gives takes a fill
 

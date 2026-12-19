@@ -6,7 +6,6 @@ import arrowLeftIcon from "lucide-static/icons/arrow-left.svg";
 import arrowLeftRightIcon from "lucide-static/icons/arrow-left-right.svg";
 import arrowLeftToLineIcon from "lucide-static/icons/arrow-left-to-line.svg";
 import arrowRightIcon from "lucide-static/icons/arrow-right.svg";
-import awardIcon from "lucide-static/icons/award.svg";
 import badgeQuestionMarkIcon from "lucide-static/icons/badge-question-mark.svg";
 import bookmarkIcon from "lucide-static/icons/bookmark.svg";
 import bookmarkCheckIcon from "lucide-static/icons/bookmark-check.svg";
@@ -19,30 +18,24 @@ import chevronRightIcon from "lucide-static/icons/chevron-right.svg";
 import circleCheckIcon from "lucide-static/icons/circle-check.svg";
 import circleQuestionMarkIcon from "lucide-static/icons/circle-question-mark.svg";
 import circleXIcon from "lucide-static/icons/circle-x.svg";
-import crownIcon from "lucide-static/icons/crown.svg";
 import deleteIcon from "lucide-static/icons/delete.svg";
 import downloadIcon from "lucide-static/icons/download.svg";
 import externalLinkIcon from "lucide-static/icons/external-link.svg";
-import frownIcon from "lucide-static/icons/frown.svg";
-import gemIcon from "lucide-static/icons/gem.svg";
 import gridIcon from "lucide-static/icons/grid-3x3.svg";
 import hashIcon from "lucide-static/icons/hash.svg";
 import heartIcon from "lucide-static/icons/heart.svg";
 import historyIcon from "lucide-static/icons/history.svg";
 import imagesIcon from "lucide-static/icons/images.svg";
 import infoIcon from "lucide-static/icons/info.svg";
-import laughIcon from "lucide-static/icons/laugh.svg";
 import lightbulbIcon from "lucide-static/icons/lightbulb.svg";
 import listChecksIcon from "lucide-static/icons/list-checks.svg";
 import maximizeIcon from "lucide-static/icons/maximize.svg";
 import menuIcon from "lucide-static/icons/menu.svg";
 import octagonAlertIcon from "lucide-static/icons/octagon-alert.svg";
-import partyPopperIcon from "lucide-static/icons/party-popper.svg";
 import pauseIcon from "lucide-static/icons/pause.svg";
 import playIcon from "lucide-static/icons/play.svg";
 import plusIcon from "lucide-static/icons/plus.svg";
 import redo2Icon from "lucide-static/icons/redo-2.svg";
-import rocketIcon from "lucide-static/icons/rocket.svg";
 import searchIcon from "lucide-static/icons/search.svg";
 import searchCheckIcon from "lucide-static/icons/search-check.svg";
 import settingsIcon from "lucide-static/icons/settings.svg";
@@ -54,7 +47,6 @@ import squareDashedMousePointer from "lucide-static/icons/square-dashed-mouse-po
 import squareMenuIcon from "lucide-static/icons/square-menu.svg";
 import squarePenIcon from "lucide-static/icons/square-pen.svg";
 import swatchBookIcon from "lucide-static/icons/swatch-book.svg";
-import thumbsUpIcon from "lucide-static/icons/thumbs-up.svg";
 import timerIcon from "lucide-static/icons/timer.svg";
 import trash2Icon from "lucide-static/icons/trash-2.svg";
 import triangleAlertIcon from "lucide-static/icons/triangle-alert.svg";
@@ -143,15 +135,6 @@ const defaultIcons: IconMap = {
   "key-hints": wandIcon,
   "mouse-left-button": mouseLeftButtonIcon,
   "mouse-right-button": mouseRightButtonIcon,
-  // puzzle-end-notifications
-  "solved-a": awardIcon,
-  "solved-b": crownIcon,
-  "solved-c": gemIcon,
-  "solved-d": laughIcon,
-  "solved-e": partyPopperIcon,
-  "solved-f": rocketIcon,
-  "solved-g": thumbsUpIcon,
-  "lost-a": frownIcon,
 } as const;
 
 const missingIcon = badgeQuestionMarkIcon;
