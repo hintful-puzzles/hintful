@@ -1,6 +1,6 @@
 ## Next
 
-Task 4.1. The session that archives the last of tasks 1 to 6 makes what is
+Task 5.1. The session that archives the last of tasks 1 to 6 makes what is
 left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 1. Contracts
@@ -17,7 +17,7 @@ left of task 7, archives this route, and writes `next-games`' tasks.
 
 ## 4. Built-ins
 
-- [ ] 4.1 `builtins-declare-their-classes` archived
+- [x] 4.1 `builtins-declare-their-classes` archived
 
 ## 5. Guards
 
