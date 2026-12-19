@@ -1,0 +1,4 @@
+# Blocked (proposal.md): it has no tasks.md and states no behavior yet.
+schema: spec-driven
+created: 2026-12-19
+skip_specs: true

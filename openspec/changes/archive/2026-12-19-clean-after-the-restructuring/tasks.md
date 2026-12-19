@@ -1,7 +1,6 @@
 ## Next
 
-Stages 1 to 6 are archived (2026-12-19). 7.1 is the owner's: the debrief was
-given, and this change is archived once `process-layer-weight` is discussed.
+Every task is done.
 
 ## 1. Bugs
 
@@ -40,8 +39,5 @@ given, and this change is archived once `process-layer-weight` is discussed.
 
 ## 7. The debrief
 
-- [ ] 7.1 Debrief the owner (design.md § "The order", 7) and open the
-      discussion of `process-layer-weight`; this change is archived after it.
-      With the fan-in report go the next-games list and the question of one
-      engine-plugin slot in place of one-game description keys (both in
-      `capability-fan-in`'s archived design.md)
+- [x] 7.1 Debrief the owner and open the discussion of
+      `process-layer-weight`; the next-games list is in `next-games`.

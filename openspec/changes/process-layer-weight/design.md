@@ -30,5 +30,16 @@ ends `clean-after-the-restructuring` (its design.md § "The order", 7).
 
 ## Decisions
 
-None yet. `tasks.md` is written from this design once the owner has
-decided.
+Owner, 2026-12-19:
+
+- **Measure the prose checks before cutting any.** Log what the local hooks
+  refuse for a few weeks, then cut the checks that never fire.
+- **Prune the archive now.** Git history keeps it.
+
+Still undecided, and raised with the log's figures in hand: a size bound for
+specs, and whether `gate.sh` is worth rewriting as a declared table of steps.
+
+How the sessions decide, unless the owner says otherwise: the log is local and
+never committed (under the git directory), one line per refusal with its date
+and the check's name. Pruning first moves anything an open change, a guide, a
+check or a comment still reads out of the archive.

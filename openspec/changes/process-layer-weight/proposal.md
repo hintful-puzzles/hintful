@@ -12,33 +12,26 @@ maintain. Its figures, as of that date:
 - `scripts/gate.sh`: 815 lines, 26 steps, 12 of which check prose, and 9
   environment variables that scope it.
 
-**This draft is underspecified on purpose.** The owner chose to discuss it
-once the rest of the route is clean (owner, 2026-12-15): it changes how the
-project's own rules work, which is the owner's call. It has no `tasks.md`,
-so no session takes it up before that discussion.
+The owner took it up on 2026-12-19 (design.md § "Decisions").
 
 ## What Changes
 
-To be decided with the owner. The review's ideas, none of them chosen:
-
-- Prune or squash the change archive, since git history already keeps it.
-- Cut the largest specs down to requirements, leaving rationale to the
-  code and the guides.
-- Fold the prose checks into one docs-lint step.
-- Turn `gate.sh` into a declared table of steps (name, cost, scope) that a
-  `--dry-run` can print, so what a commit runs can be predicted.
+- The local hooks log each refusal.
+- The change archive is pruned.
+- After a few weeks of log, the checks that never refused are cut.
 
 ## Capabilities
 
 ### New Capabilities
 
-(none until decided)
+(none)
 
 ### Modified Capabilities
 
-(none until decided)
+`build-pipeline`, where a requirement names a check that is cut: each cut
+carries its delta.
 
 ## Impact
 
-Undecided. Possibly `openspec/`, `docs/`, `scripts/gate.sh`, the hooks and
-the CI workflows.
+`openspec/changes/archive/`, `scripts/gate.sh`, `scripts/checks/`, the hooks
+and the CI workflows. No player-visible change.
