@@ -36,6 +36,8 @@ ids:
   - {id: "3x2:ssgbbb", refused: '/This game ID/'}
   - {id: "3x2:sSSbbb", refused: '/This game ID/'}
   - {id: "3x2:sSbbbb", writesBack: true}
+  # The gem is behind walls the ball never gets round.
+  - {id: "3x3:Swgbwwbbb", refused: DESC_NO_SOLUTION}
 
 params:
   - {read: 15x12, full: 15x12, brief: 15x12}

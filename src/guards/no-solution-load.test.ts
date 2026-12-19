@@ -10,17 +10,15 @@
  * the same: the list of what is still let through, kept by a test.
  */
 import { describe, expect, it } from "vitest";
-import {
-  DESC_NO_SOLUTION,
-  loadVerdict,
-  validateDesc,
-} from "../engine/contract/desc-error.ts";
+import { loadVerdict, validateDesc } from "../engine/contract/desc-error.ts";
+import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import {
   type AnyGame,
   REGISTERED_GAME_COUNT,
   REGISTERED_GAMES,
   workingRowExemption,
 } from "../engine/testing/enrollment.ts";
+import { parseGameCases } from "../engine/testing/game-cases.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 
 const UNCHECKED = REGISTERED_GAMES.filter(
@@ -28,44 +26,23 @@ const UNCHECKED = REGISTERED_GAMES.filter(
 );
 const PROVING = UNCHECKED.filter(([, game]) => game.mistakes?.noSolution !== undefined);
 
-/** A game ID with no solution that each game reads, and that loading refuses. */
-const REFUSED: Record<string, string> = {
-  // Two tubes with room, b and c on top, and no other b or c on top to go in.
-  ballsort: "3h2e1:ca,b,ba,c",
-  // One painted square, for a cube with six faces to paint.
-  cube: "c4x4:8000,2",
-  // Two tiles of the finished board swapped.
-  fifteen: "3x3:2,1,3,4,5,6,7,8,0",
-  // No press flips anything, and one light is unlit.
-  flip: "3x3c:000000000000000000000,800",
-  // Three stripes need two fills, and the limit is one.
-  flood: "3x3c3m0:012012012,1",
-  // The gem is behind walls the ball never gets round.
-  inertia: "3x3:Swgbwwbbb",
-  // Four loose ends, which no arrangement joins into one network.
-  netslide: "2x2:1111",
-  // Six small numbers, which make nothing as large as 100, and a target of 952.
-  numgame: "l0dn:1,1,2,2,3,3=952",
-  // Two pegs in opposite corners, which never meet.
-  pegs: "5x5random:PHHHHHHHHHHHHHHHHHHHHHHHP",
-  // One tile of color 3, which no removal can take.
-  samegame: "5x5c3s2:3,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2",
-  // Two tiles swapped on a board with both sides odd.
-  sixteen: "3x3:2,1,3,4,5,6,7,8,9",
-  // A barrel in a corner that is no target.
-  sokoban:
-    "10x12:w11f2bt3wtw2tbs2b2sbw2s3ts4w2bsbtwsw4ts2bs4w2ts4wsbw3bswts2tw3s2wbsbtw3bs3fsfw3tws2tbuw11",
-  // Two tiles swapped, where the one block is the whole board and has an odd
-  // side: each has left its color of the checkerboard.
-  twiddle: "3x3n3:2,1,3,4,5,6,7,8,9",
-  // Every pair of five points joined, which cannot be drawn without a crossing.
-  untangle: "5:0-1,0-2,0-3,0-4,1-2,1-3,1-4,2-3,2-4,3-4",
-};
+/** Whether the game's cases hold a game ID refused for having no solution;
+ * `born-game-cases.test.ts` is what loads it. */
+function casesRefuseOne(id: string): boolean {
+  const born = BORN_GAMES.find((b) => b.id === id);
+  if (!born?.cases) return false;
+  return parseGameCases(born.cases.text, born.cases.path).ids.some(
+    ({ refused }) =>
+      refused !== null &&
+      "constant" in refused &&
+      refused.constant === "DESC_NO_SOLUTION",
+  );
+}
 
 /**
  * A game ID with no solution that loads, because its game has no cheap proof
- * that it has none. An entry leaves for {@link REFUSED} when its game gains
- * `mistakes.noSolution`, and the first test is what says so.
+ * that it has none: the guard's tolerance of a known shortfall. An entry leaves
+ * when its game gains `mistakes.noSolution`, and the first test is what says so.
  */
 const LET_THROUGH: Record<string, string> = {
   // A block moved one square, by an edit to a dealt board. No cheap proof is
@@ -100,17 +77,11 @@ describe("a board with no solution, in a game with no mistake check", () => {
   it("has one pinned for every such game, refused exactly where the game proves it", () => {
     expect(REGISTERED_GAME_COUNT).toBeGreaterThanOrEqual(57);
     expect(UNCHECKED.length).toBeGreaterThanOrEqual(11);
-    expectLedger(
-      PROVING.map(([id]) => id),
-      REFUSED,
-      {
-        table: "REFUSED",
-        file: "src/guards/no-solution-load.test.ts",
-        found: "games with no mistake check that implement `mistakes.noSolution`",
-        add: "add a game ID with no solution that its `mistakes.noSolution` proves",
-        value: '"<params>:<desc>"',
-      },
-    );
+    expect(
+      PROVING.map(([id]) => id).filter((id) => !casesRefuseOne(id)),
+      "these prove a board has no solution, and no `ids` case of theirs shows it: " +
+        'add `{id: "<params>:<desc>", refused: DESC_NO_SOLUTION}` to <game>.cases.yaml',
+    ).toEqual([]);
     const unproving = UNCHECKED.filter(
       ([, game]) => game.mistakes?.noSolution === undefined,
     );
@@ -128,12 +99,6 @@ describe("a board with no solution, in a game with no mistake check", () => {
       },
       [ALWAYS_GUESSABLE],
     );
-  });
-
-  it("is refused where the game proves it has none", () => {
-    for (const [id, game] of PROVING) {
-      expect(loading(game, REFUSED[id] as string), id).toBe(DESC_NO_SOLUTION);
-    }
   });
 
   it("loads where the game has no proof", () => {

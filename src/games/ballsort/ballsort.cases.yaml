@@ -93,6 +93,8 @@ ids:
   - {id: "3h3e1:abc,bca,ca,", refused: '/./'}
   - {id: "3h3e1:abd,bca,cab,c", refused: '/./'}
   - {id: "3h3e1:abc,bca,cab,,", refused: '/./'}
+  # Two tubes with room, b and c on top, and no other b or c on top to go in.
+  - {id: "3h2e1:ca,b,ba,c", refused: DESC_NO_SOLUTION}
 
 params:
   - {read: 7h5e1, full: 7h5e1}
