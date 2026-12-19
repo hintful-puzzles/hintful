@@ -1,0 +1,253 @@
+{
+  "save": {
+    "v": 3,
+    "puzzleId": "ballsort",
+    "params": "7h4e2",
+    "desc": "geca,fccb,dffe,aead,aggf,bddg,cbbe,,",
+    "moves": [
+      {
+        "line": [
+          {
+            "move": "pour",
+            "f": 2,
+            "t": 34
+          },
+          {
+            "move": "pour",
+            "f": 4,
+            "t": 2
+          },
+          {
+            "move": "pour",
+            "f": 5,
+            "t": 4
+          },
+          {
+            "move": "pour",
+            "f": 3,
+            "t": 5
+          },
+          {
+            "move": "pour",
+            "f": 6,
+            "t": 25
+          },
+          {
+            "move": "pour",
+            "f": 0,
+            "t": 3
+          },
+          {
+            "move": "pour",
+            "f": 1,
+            "t": 6
+          },
+          {
+            "move": "pour",
+            "f": 9,
+            "t": 1
+          },
+          {
+            "move": "pour",
+            "f": 18,
+            "t": 16
+          },
+          {
+            "move": "pour",
+            "f": 4,
+            "t": 18
+          },
+          {
+            "move": "pour",
+            "f": 3,
+            "t": 22
+          },
+          {
+            "move": "pour",
+            "f": 21,
+            "t": 7
+          },
+          {
+            "move": "pour",
+            "f": 30,
+            "t": 4
+          },
+          {
+            "move": "pour",
+            "f": 1,
+            "t": 30
+          },
+          {
+            "move": "pour",
+            "f": 2,
+            "t": 19
+          },
+          {
+            "move": "pour",
+            "f": 5,
+            "t": 20
+          },
+          {
+            "move": "pour",
+            "f": 6,
+            "t": 23
+          },
+          {
+            "move": "pour",
+            "f": 12,
+            "t": 24
+          }
+        ]
+      },
+      null,
+      {
+        "move": "pour",
+        "f": 2,
+        "t": 34
+      },
+      {
+        "move": "pour",
+        "f": 4,
+        "t": 2
+      },
+      {
+        "move": "pour",
+        "f": 5,
+        "t": 4
+      },
+      {
+        "move": "pour",
+        "f": 2,
+        "t": 35
+      },
+      {
+        "move": "pour",
+        "f": 3,
+        "t": 20
+      },
+      {
+        "move": "pour",
+        "f": 14,
+        "t": 11
+      },
+      {
+        "move": "pour",
+        "f": 1,
+        "t": 23
+      }
+    ],
+    "restarts": [
+      {
+        "at": 1,
+        "cheated": true,
+        "elapsed": 0,
+        "hinted": false
+      }
+    ],
+    "pos": 8,
+    "timerElapsed": 180,
+    "hinted": true,
+    "cheated": false
+  },
+  "positions": [
+    [
+      "ongoing",
+      "abd.g.e..",
+      "ccdag.b.f",
+      "ecdeg.b.f",
+      "gfdaabcef",
+      "position {\"ball\":[1,2,4,0,7,0,5,0,0,3,3,4,1,7,0,2,0,6,5,3,4,5,7,0,2,0,6,7,6,4,1,1,2,3,5,6]}",
+      "count 6"
+    ],
+    [
+      "ongoing",
+      "a.d.g.e..",
+      "ccdag.b.f",
+      "ecdegbb.f",
+      "gfdaabcef",
+      "position {\"ball\":[1,0,4,0,7,0,5,0,0,3,3,4,1,7,0,2,0,6,5,3,4,5,7,2,2,0,6,7,6,4,1,1,2,3,5,6]}",
+      "count 7"
+    ],
+    [
+      "ongoing",
+      "abd.g.e..",
+      "ccdag.b.f",
+      "ecdeg.b.f",
+      "gfdaabcef",
+      "position {\"ball\":[1,2,4,0,7,0,5,0,0,3,3,4,1,7,0,2,0,6,5,3,4,5,7,0,2,0,6,7,6,4,1,1,2,3,5,6]}",
+      "count 6"
+    ],
+    [
+      "ongoing",
+      "ab..g.e..",
+      "cc.agdb.f",
+      "ecdegdb.f",
+      "gfdaabcef",
+      "position {\"ball\":[1,2,0,0,7,0,5,0,0,3,3,0,1,7,4,2,0,6,5,3,4,5,7,4,2,0,6,7,6,4,1,1,2,3,5,6]}",
+      "count 5"
+    ],
+    [
+      "ongoing",
+      "ab.dg.e..",
+      "cc.agdb.f",
+      "ec.egdb.f",
+      "gfdaabcef",
+      "position {\"ball\":[1,2,0,4,7,0,5,0,0,3,3,0,1,7,4,2,0,6,5,3,0,5,7,4,2,0,6,7,6,4,1,1,2,3,5,6]}",
+      "count 4"
+    ],
+    [
+      "ongoing",
+      "abfdg.e..",
+      "ccfagdb..",
+      "ecfegdb..",
+      "gfdaabce.",
+      "position {\"ball\":[1,2,6,4,7,0,5,0,0,3,3,6,1,7,4,2,0,0,5,3,6,5,7,4,2,0,0,7,6,4,1,1,2,3,5,0]}",
+      "count 3"
+    ],
+    [
+      "ongoing",
+      "abfd.ge..",
+      "ccfagdb..",
+      "ecfegdb..",
+      "gfdaabce.",
+      "position {\"ball\":[1,2,6,4,0,7,5,0,0,3,3,6,1,7,4,2,0,0,5,3,6,5,7,4,2,0,0,7,6,4,1,1,2,3,5,0]}",
+      "count 2"
+    ],
+    [
+      "ongoing",
+      "ab.dfge..",
+      "ccfagdb..",
+      "ecfegdb..",
+      "gfdaabce.",
+      "position {\"ball\":[1,2,0,4,6,7,5,0,0,3,3,6,1,7,4,2,0,0,5,3,6,5,7,4,2,0,0,7,6,4,1,1,2,3,5,0]}",
+      "count 1"
+    ],
+    [
+      "ongoing",
+      "abedfge..",
+      "ccfagdb..",
+      "ecfegdb..",
+      "gfdaabc..",
+      "position {\"ball\":[1,2,5,4,6,7,5,0,0,3,3,6,1,7,4,2,0,0,5,3,6,5,7,4,2,0,0,7,6,4,1,1,2,3,0,0]}",
+      "count 0"
+    ],
+    [
+      "solved-with-help",
+      "gfd.abce.",
+      "gfd.abce.",
+      "gfd.abce.",
+      "gfd.abce.",
+      "position {\"ball\":[7,6,4,0,1,2,3,5,0,7,6,4,0,1,2,3,5,0,7,6,4,0,1,2,3,5,0,7,6,4,0,1,2,3,5,0]}",
+      "count 18"
+    ],
+    [
+      "ongoing",
+      "abedfge..",
+      "ccfagdb..",
+      "ecfegdb..",
+      "gfdaabc..",
+      "position {\"ball\":[1,2,5,4,6,7,5,0,0,3,3,6,1,7,4,2,0,0,5,3,6,5,7,4,2,0,0,7,6,4,1,1,2,3,0,0]}",
+      "count 0"
+    ]
+  ]
+}

@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as piping from "../../../generated/engine/testing/fixtures/piping/piping.compiled.ts";
 import * as turning from "../../../generated/engine/testing/fixtures/turning/turning.compiled.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
 import { seeded } from "../../testing/dealt.ts";
@@ -109,5 +110,18 @@ describe("the hint of a board of turned pieces", () => {
       b = game.executeMove(b, step.move);
     }
     expect(notes).toBeGreaterThan(0);
+  });
+});
+
+describe("turned pieces with a misfit for their only reason, on `piping`", () => {
+  it("is solved by following the hint, with no loop or cut-off to word", () => {
+    const piped = fillGame("piping", piping);
+    let b = seeded(piped, piped.defaultParams(), "piping-hint").state;
+    for (let round = 0; round < 80 && piped.status(b) !== "solved"; round++) {
+      const plan = piped.hint.plan(b, undefined, piped.newUi(b));
+      if (!plan?.ok) throw new Error(`no hint: ${plan?.error}`);
+      for (const step of plan.steps) b = piped.executeMove(b, step.move);
+    }
+    expect(piped.status(b)).toBe("solved");
   });
 });

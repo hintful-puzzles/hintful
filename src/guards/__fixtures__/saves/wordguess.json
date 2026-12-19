@@ -1,0 +1,125 @@
+{
+  "save": {
+    "v": 3,
+    "puzzleId": "wordguess",
+    "params": "5g6",
+    "desc": "7f8bc2a2f0",
+    "moves": [
+      {
+        "row": [2, 18, 9, 14, 25]
+      },
+      null,
+      {
+        "row": [18, 1, 9, 19, 5],
+        "kept": []
+      },
+      {
+        "row": [16, 12, 1, 14, 20],
+        "kept": []
+      },
+      {
+        "row": [7, 1, 2, 2, 25],
+        "kept": []
+      },
+      null
+    ],
+    "restarts": [
+      {
+        "at": 1,
+        "cheated": true,
+        "elapsed": 0,
+        "hinted": false
+      },
+      {
+        "at": 5,
+        "cheated": false,
+        "elapsed": 0,
+        "hinted": false
+      }
+    ],
+    "pos": 5,
+    "timerElapsed": 180,
+    "hinted": true,
+    "cheated": false,
+    "ui": "0,0,0,0,0"
+  },
+  "positions": [
+    [
+      "ongoing",
+      "RAISE +-#--",
+      "PLANT ---#-",
+      "GABBY --+-#",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "RAISE +-#--",
+      "PLANT ---#-",
+      "GABBY --+-#",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "RAISE +-#--",
+      "PLANT ---#-",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "RAISE +-#--",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "solved-with-help",
+      "BRINY #####",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ],
+    [
+      "ongoing",
+      "",
+      "values [0,0,0,0,0]",
+      "fixed [0,0,0,0,0]",
+      "mark [-1,-1,-1,-1,-1]",
+      "done {}",
+      "kept []"
+    ]
+  ]
+}

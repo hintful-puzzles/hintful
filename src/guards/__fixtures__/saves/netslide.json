@@ -1,0 +1,72 @@
+{
+  "save": {
+    "v": 3,
+    "puzzleId": "netslide",
+    "params": "3x3b1",
+    "desc": "cav32vav8av96",
+    "moves": [
+      {
+        "place": [9, 12, 8, 10, 10, 10, 2, 3, 6]
+      },
+      null,
+      {
+        "slide": 0,
+        "by": 1
+      },
+      {
+        "slide": 2,
+        "by": -1
+      },
+      {
+        "slide": 5,
+        "by": -1
+      },
+      {
+        "slide": 0,
+        "by": -1
+      },
+      {
+        "slide": 2,
+        "by": -1
+      },
+      {
+        "slide": 0,
+        "by": -1
+      },
+      {
+        "slide": 2,
+        "by": -1
+      },
+      {
+        "slide": 3,
+        "by": -1
+      }
+    ],
+    "restarts": [
+      {
+        "at": 1,
+        "cheated": true,
+        "elapsed": 0,
+        "hinted": false
+      }
+    ],
+    "pos": 9,
+    "timerElapsed": 180,
+    "hinted": true,
+    "cheated": false
+  },
+  "positions": [
+    ["ongoing", "position {\"tile\":[8,3,12,2,10,10,10,9,6]}", "count 7"],
+    ["ongoing", "position {\"tile\":[2,3,12,10,10,10,8,9,6]}", "count 8"],
+    ["ongoing", "position {\"tile\":[8,3,12,2,10,10,10,9,6]}", "count 7"],
+    ["ongoing", "position {\"tile\":[8,3,12,2,10,10,6,10,9]}", "count 6"],
+    ["ongoing", "position {\"tile\":[12,8,3,2,10,10,6,10,9]}", "count 5"],
+    ["ongoing", "position {\"tile\":[12,8,3,2,10,10,9,6,10]}", "count 4"],
+    ["ongoing", "position {\"tile\":[3,12,8,2,10,10,9,6,10]}", "count 3"],
+    ["ongoing", "position {\"tile\":[3,12,10,2,10,8,9,6,10]}", "count 2"],
+    ["ongoing", "position {\"tile\":[3,12,10,2,10,8,10,9,6]}", "count 1"],
+    ["ongoing", "position {\"tile\":[12,10,3,2,10,8,10,9,6]}", "count 0"],
+    ["solved-with-help", "position {\"tile\":[9,12,8,10,10,10,2,3,6]}", "count 1"],
+    ["ongoing", "position {\"tile\":[12,10,3,2,10,8,10,9,6]}", "count 0"]
+  ]
+}

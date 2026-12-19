@@ -28,6 +28,32 @@ describe("save codec", () => {
     expect(round).toEqual(env);
   });
 
+  it("reads each move through the upgrade registered for its type", () => {
+    const env: SaveEnvelope = {
+      v: 3,
+      puzzleId: "__fake__",
+      params: "t3",
+      desc: "g3-7",
+      moves: [{ type: "set", at: 1 }, { type: "set", cell: 2 }, { turn: 3 }, null],
+      restarts: [{ at: 3, cheated: false }],
+      pos: 4,
+      timerElapsed: 0,
+      cheated: false,
+    };
+    const round = decodeSave(encodeSave(env), {
+      set: ({ at, ...rest }) =>
+        at === undefined ? { at, ...rest } : { ...rest, cell: at },
+      "": ({ turn }) => ({ spin: turn }),
+    });
+    expect(round.moves).toEqual([
+      { type: "set", cell: 1 },
+      { type: "set", cell: 2 },
+      { spin: 3 },
+      null,
+    ]);
+    expect(decodeSave(encodeSave(env))).toEqual(env);
+  });
+
   it("upgrades a v1 save in flight rather than rejecting it", () => {
     // `v: 1` spelled `cheated` as `usedSolve`. A player's existing save is not
     // ours to throw away for a rename, and the whole migration is one key.

@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as pacing from "../../../generated/engine/testing/fixtures/pacing/pacing.compiled.ts";
 import * as stepping from "../../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
 import { NO_FLASH } from "../../render/win-wave.ts";
@@ -176,5 +177,18 @@ describe("a run's routes", () => {
       }
     }
     expect(checked).toBeGreaterThan(20);
+  });
+});
+
+describe("a numbered path with no arrows, on the `pacing` fixture", () => {
+  it("is solved by following the hint, with no arrow's step to word", () => {
+    const paced = fillGame("pacing", pacing);
+    let board = seeded(paced, paced.defaultParams(), "pacing-hint").state;
+    for (let round = 0; round < 80 && paced.status(board) !== "solved"; round++) {
+      const plan = paced.hint.plan(board, undefined, paced.newUi(board));
+      if (!plan?.ok) throw new Error(`no hint: ${plan?.error}`);
+      for (const step of plan.steps) board = paced.executeMove(board, step.move);
+    }
+    expect(paced.status(board)).toBe("solved");
   });
 });

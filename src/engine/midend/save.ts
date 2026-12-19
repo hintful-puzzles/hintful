@@ -7,6 +7,8 @@
  * stores the move log rather than every state.
  */
 
+import { MOVE_UPGRADES, type MoveUpgrades, upgradeMove } from "./move-upgrades.ts";
+
 export interface SaveEnvelope {
   /** Format version. Bump when the envelope shape changes, and teach
    * {@link decodeSave} to upgrade the old shape — a save a player already has
@@ -27,7 +29,8 @@ export interface SaveEnvelope {
    * reconstructs state 0 faithfully, as it does for every other game. */
   privDesc?: string;
   /** Serialized move log; `moves[i]` turns history[i] into history[i+1]. A
-   * restart's entry is `null`, and `restarts` says which entries those are. */
+   * restart's entry is `null`, and `restarts` says which entries those are.
+   * A move carries no version: see `move-upgrades.ts`. */
   moves: unknown[];
   /** The restarts in the log, absent when there are none. `at` indexes
    * `moves`. `cheated` is the solver record of the play on the far side of the
@@ -147,7 +150,10 @@ function isSaveEnvelope(value: unknown): value is SaveEnvelope {
   );
 }
 
-export function decodeSave(data: Uint8Array): SaveEnvelope {
+export function decodeSave(
+  data: Uint8Array,
+  upgrades: MoveUpgrades = MOVE_UPGRADES,
+): SaveEnvelope {
   const text = decoder.decode(data);
   let parsed: unknown;
   try {
@@ -159,5 +165,6 @@ export function decodeSave(data: Uint8Array): SaveEnvelope {
   if (!isSaveEnvelope(upgraded)) {
     throw new Error("not a recognized TS save envelope");
   }
-  return upgraded;
+  // A restart's `null` is no move and passes through.
+  return { ...upgraded, moves: upgraded.moves.map((m) => upgradeMove(m, upgrades)) };
 }

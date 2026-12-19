@@ -40,10 +40,12 @@ runs, and what a commit may leave to the push and to CI).
    clock-gated".
 6. Break the line each new test is for, see it fail, and put it back. See
    "Break the code under a new test".
-7. Run `npm run game -- <id>` after each concern you change: the game's own
+7. Write the game's first save with `npm run save-fixtures`, and commit it.
+   See "A save an earlier build wrote".
+8. Run `npm run game -- <id>` after each concern you change: the game's own
    tests and every cross-game guard's cases for it. See "A game's verdict in
    one command".
-8. Run the app, commit, and push once when the session's work is done. See
+9. Run the app, commit, and push once when the session's work is done. See
    "What runs when".
 
 ## Sections
@@ -66,6 +68,7 @@ runs, and what a commit may leave to the push and to CI).
 | Observing a midend | a test asks what the midend told the app: status bar, timer, repaint requests |
 | Render-op vocabulary | an op assertion never matches, or you are matching a ring, a circle or a color |
 | What a new game ships | you are writing a new game's tests |
+| A save an earlier build wrote | you add a game, or change the shape of a move, of the save envelope or of what a board holds of the player's |
 | When the boards a seed deals move | you change a generator, a solver it gates on, a codec or an RNG-drawing library, or a hint-walk snapshot moves |
 | – Finding why a deal moved | a change meant to move no board moved one |
 | Seed-deterministic, never clock-gated | a test needs a particular board, is slow, flaky under load or hangs, or you want to give it a timeout |
@@ -479,6 +482,26 @@ interactive completion path (error marking, loop and path marking, flash
 labeling) is other code, and no generation check runs it.
 Play the solve move, or the moves, to a solved board. Exemplar:
 [`skeleton.test.ts`](../src/skeleton/grid/skeleton.test.ts).
+
+## A save an earlier build wrote
+
+`src/guards/__fixtures__/saves/<id>.json` is one save of each game, as the
+build of the day wrote it, with the positions its history stood on.
+[`old-saves.test.ts`](../src/guards/old-saves.test.ts) opens each and compares.
+A game with none fails it: `npm run save-fixtures` writes the missing ones and
+touches no other.
+
+**A committed save is never rewritten to make the guard pass**, neither by
+hand, by deleting it nor with `vitest -u`. It stands for what players hold.
+
+- **A move changed shape**: register an upgrade in
+  [`move-upgrades.ts`](../src/engine/midend/move-upgrades.ts), which says how
+  one recognizes the move it reads.
+- **A board holds the player's marks elsewhere**: the change is in how the
+  guard reads a position (`PLAYER_FIELDS`), which must give the same words for
+  the same marks.
+- **A game gained a move the save does not hold**: nothing is owed. The
+  committed save covers what was shipped when it was written.
 
 ## When the boards a seed deals move
 

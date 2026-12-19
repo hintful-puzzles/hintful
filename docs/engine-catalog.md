@@ -2381,7 +2381,8 @@ never on the midend.
   input), `midend-params.ts` (the params the next New game deals at),
   `midend-prefs.ts`, `midend-save.ts` (the run record and the save written and
   read) and `midend-animation.ts`.
-- `save.ts`: the versioned save envelope.
+- `save.ts`: the versioned save envelope; `move-upgrades.ts`: how a move an
+  earlier build saved is read.
 
 ### `ui-snapshot.ts` — a `Ui` kept to be put back
 
