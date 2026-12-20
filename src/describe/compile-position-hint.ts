@@ -742,9 +742,7 @@ function followsHead({ json }: PlanningApplied, name: string): string {
   const refuse = (why: string): never => {
     throw new CompileError(`hint planner: follows, and ${why}`);
   };
-  // `play.waits` is refused where no deal names a way out, and that deal where
-  // no press gives its move a path's head.
-  if (json.play?.waits === undefined) refuse("the player marks no paths (play.waits)");
+  if (json.play?.waits === undefined) refuse("the player marks no pieces (play.waits)");
   if (markedOn(json).sort === WAIT.name)
     refuse(`the paths are called ${WAIT.name}, as the marks between them are`);
   const gestures = json.play?.gestures ?? {};

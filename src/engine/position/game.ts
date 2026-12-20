@@ -133,7 +133,7 @@ import { type Tubes, tubesStart } from "./tubes-deal.ts";
 import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
 import { type Unplay, unplayed } from "./unplay.ts";
 import { waitInput } from "./wait-input.ts";
-import { falseWaits, type Wait } from "./waits.ts";
+import { falseWaits, pathPieces, placePieces, type Wait } from "./waits.ts";
 
 /** What a planning game's compiled module holds of how it is played. */
 export interface PlayedPosition<P extends Layers, M, B, D extends string>
@@ -147,10 +147,11 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** Why the board turned on its side would be another puzzle, in a game
      * whose moves read a direction. */
     readonly noTranspose?: string;
-    /** What the controls call a path, in a game whose player marks that one
-     * waits on another: that it is on `wayOut`, which Check compares the marks
-     * with. */
-    readonly waits?: string;
+    /** In a game whose player marks that one piece waits on another, that is
+     * blocked by it as `blockers` says, which Check compares the marks with:
+     * what the controls call a piece, and on a board of places, the layer that
+     * is not 0 on a place while its piece is there. */
+    readonly waits?: { readonly noun: string; readonly present?: string };
     /** What the status bar calls the boards the player lost, in a game that
      * has a lost position. */
     readonly losses?: string;
@@ -199,9 +200,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     sp: GridSpace,
     sizes: B,
   ): Readonly<Record<string, readonly [number, number]>>;
-  /** The way out of the path whose head is on `head`, where a deal lays
-   * paths. */
-  wayOut?(p: P, sp: GridSpace, dealt: B, head: number): readonly number[];
+  /** The cells of the pieces that block the piece keyed at `key`, where the
+   * player marks that one piece waits on another. */
+  blockers?(p: P, sp: GridSpace, dealt: B, key: number): readonly number[];
 }
 
 /** What a planning game born from its description's compiled module holds. */
@@ -325,7 +326,7 @@ const playOf = <
       sliding: "slides" in gesture ? gesture : null,
       blocks: "block" in gesture ? gesture : null,
       paths: pathsOf(play),
-      marks: play.waits !== undefined,
+      marks: piecesOf(play),
       places: play.places,
     }),
     tiledOf: isList(play.size) && play.size.tiles !== undefined ? tiledOn(play) : null,
@@ -357,6 +358,19 @@ function tilingOf(
 const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
   id.flatMap((s) => ("paths" in s ? [s] : []))[0] ?? null;
 
+/** The pieces the player marks between, where they mark any: the board's
+ * paths, or its places. */
+function piecesOf(play: PlayedPosition<Layers, unknown, unknown, string>["play"]) {
+  const { waits } = play;
+  if (waits === undefined) return null;
+  const paths = pathsOf(play);
+  if (paths !== null) return pathPieces(paths);
+  // The compiler names the layer where the board has no paths.
+  if (waits.present === undefined)
+    throw new Error("position: marks between places, and no layer of them");
+  return placePieces(waits.present);
+}
+
 /** A move of a planning game's module, which names what it does. */
 type Named = { readonly move: string };
 
@@ -370,6 +384,7 @@ interface PartsCx<P extends Layers, M extends Named, B, D extends string> {
   readonly cards: Extract<PositionDraw, CardsDraw> | null;
   readonly picking: Extract<PositionGesture, { readonly picks: unknown }> | null;
   readonly paths: ReturnType<typeof pathsOf>;
+  readonly pieces: ReturnType<typeof piecesOf>;
 }
 
 /** A planning game's handling of input, as its gesture makes it. */
@@ -419,6 +434,7 @@ function partsCx<P extends Layers, M extends Named, B, D extends string>(
     cards: "cards" in play.draw ? play.draw : null,
     picking: "picks" in gesture ? gesture : null,
     paths: pathsOf(play),
+    pieces: piecesOf(play),
   };
 }
 
@@ -624,7 +640,7 @@ function tapped<P extends Layers, M extends Named, B, D extends string>(
   cx: PartsCx<P, M, B, D>,
   tap: TapGesture,
 ): PartsInput<P, M, B> {
-  const { play, on, selection, cards, paths } = cx;
+  const { play, on, selection, cards, pieces } = cx;
   const { rulesOf } = on;
   type State = PositionState<P, B>;
   const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(tap, rulesOf, {
@@ -635,25 +651,29 @@ function tapped<P extends Layers, M extends Named, B, D extends string>(
   const { waits } = play;
   const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
   const snag = (s: State, { x, y }: Point): M | null => {
-    if (paths === null) return null;
-    const numbers = s.position[paths.paths];
-    const path = numbers[y * s.board.w + x];
+    if (pieces === null) return null;
+    const pieceOf = (c: number): number => pieces.at(s.position, c);
+    const piece = pieceOf(y * s.board.w + x);
     return (
       rulesOf(s)
         .moves(s.position)
         .find(
           (m) =>
             m.move === tap.otherwise &&
-            numbers[(m as unknown as Record<string, number>)[tap.tap]] === path,
+            pieceOf((m as unknown as Record<string, number>)[tap.tap]) === piece,
         ) ?? null
     );
   };
   const played: PartsInput<P, M, B> =
-    waits === undefined || paths === null
+    waits === undefined || pieces === null
       ? { ...keys, ...playedByTargetVerbs(verbs) }
       : {
           ...keys,
-          ...waitInput(verbs, paths, waits, { isLost, play: on.executeMove, snag }),
+          ...waitInput(verbs, pieces, waits.noun, {
+            isLost,
+            play: on.executeMove,
+            snag,
+          }),
         };
   const mover = "cells" in play.draw ? play.draw.cells.mover : null;
   const keyed =
@@ -853,19 +873,18 @@ function placingOf<P extends Layers, M extends Named, B, D extends string>(
  * takes it off. */
 function checkedOf<P extends Layers, M extends Named, B, D extends string>({
   module,
-  play,
   on,
-  paths,
+  pieces,
 }: PartsCx<P, M, B, D>): {
   mistakes?: MistakeCheck<PositionState<P, B>, PositionMove<M>, Wait>;
 } {
-  const { wayOut } = module;
-  if (play.waits === undefined || paths === null || wayOut === undefined) return {};
+  const { blockers } = module;
+  if (pieces === null || blockers === undefined) return {};
   return {
     mistakes: {
       find: (s) =>
-        falseWaits(paths, s.position, s.waits, (head) =>
-          wayOut(s.position, on.spaceOf(s), s.board.dealt, head),
+        falseWaits(pieces, s.position, s.waits, (key) =>
+          blockers(s.position, on.spaceOf(s), s.board.dealt, key),
         ),
       clear: (_s, mistakes) => mistakes,
     },
@@ -1278,12 +1297,12 @@ export function positionGame<
       : statedFinish(module, on.spaceOf);
   const parts = positionParts(id, module, on, finished);
   const waitingOf = () => {
-    const paths = pathsOf(play);
-    const { wayOut } = module;
-    if (paths === null || wayOut === undefined) return null;
-    const outOf = (s: PositionState<P, B>, head: number) =>
-      wayOut(s.position, on.spaceOf(s), s.board.dealt, head);
-    return { paths, outOf };
+    const pieces = piecesOf(play);
+    const { blockers } = module;
+    if (pieces === null || blockers === undefined) return null;
+    const blockersOf = (s: PositionState<P, B>, key: number) =>
+      blockers(s.position, on.spaceOf(s), s.board.dealt, key);
+    return { pieces, blockersOf };
   };
   const planned = positionHint<P, M, B, D, R>(
     module,

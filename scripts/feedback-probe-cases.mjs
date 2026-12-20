@@ -2306,14 +2306,14 @@ export const MODULES = [
       {
         within: "waitsLeft",
         why: "a mark stays when the path it waits on has left",
-        find: "on.has(m.wait) && on.has(m.on)",
-        replace: "on.has(m.wait)",
+        find: "keys.has(m.wait) && keys.has(m.on)",
+        replace: "keys.has(m.wait)",
       },
       {
         within: "falseWaits",
         why: "the way out is read the wrong way round",
-        find: "outOf(headOf(wait)).some((c) => numbers[c] === on)",
-        replace: "outOf(headOf(on)).some((c) => numbers[c] === wait)",
+        find: "blockers(keyOf(wait)).some((c) => pieces.at(position, c) === on)",
+        replace: "blockers(keyOf(on)).some((c) => pieces.at(position, c) === wait)",
       },
     ],
   },
@@ -2323,7 +2323,7 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
-        within: "pathsOf",
+        within: "piecesOn",
         why: "the first path on the way out in reading order is followed, not the nearest",
         find: "best === null || far(c) < far(best) ? c : best",
         replace: "best ?? c",
@@ -2360,7 +2360,7 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
-        within: "pathUnder",
+        within: "pieceUnder",
         why: "a path can be picked for a mark on a lost board, which refuses it",
         find: "at === null || isLost(s)",
         replace: "at === null",

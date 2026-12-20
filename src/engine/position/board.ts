@@ -17,7 +17,7 @@ import {
 } from "./line-slide.ts";
 import { leavesWhole, type PathLayers } from "./paths.ts";
 import { type Placing, placedBoard } from "./place.ts";
-import { toggleWait, type Wait, waitsLeft } from "./waits.ts";
+import { toggleWait, type Wait, type WaitPieces, waitsLeft } from "./waits.ts";
 
 /** What the board reads of a compiled planning module: positions `P`, moves
  * `M`, what a board deals `B`, and dead-end claims `D`. */
@@ -63,7 +63,7 @@ export interface PositionState<P extends Layers, B> {
   /** The position the board was dealt in, which every state of a game
    * shares. */
   readonly start: P;
-  /** The player's marks between two paths, in a game that has them. */
+  /** The player's marks between two pieces, in a game that has them. */
   readonly waits: readonly Wait[];
   /** The positions a line of moves passed through on its way here, in
    * order, so a draw may play it move by move; none after one move. */
@@ -99,9 +99,9 @@ interface Played {
   /** Its paths: a move takes one of them off it whole, or none, and any other
    * throws. */
   readonly paths?: PathLayers | null;
-  /** Whether the player marks the paths. A mark goes when either of its two
-   * does. */
-  readonly marks?: boolean;
+  /** The pieces the player marks between, where they mark any. A mark goes
+   * when either of its two does. */
+  readonly marks?: WaitPieces | null;
   /** The layer of the pieces that Solve places finished. */
   readonly places?: string | null;
 }
@@ -161,14 +161,14 @@ function playWait<
   B,
   D extends string,
 >(
-  { game, builtOf, played: { marks, paths } }: Playing<P, M, B, D>,
+  { game, builtOf, played: { marks } }: Playing<P, M, B, D>,
   s: PositionState<P, B>,
   m: Wait,
 ): PositionState<P, B> {
   const waits =
-    !marks || paths === null || builtOf(s).rules.lost(s.position)
+    marks === null || builtOf(s).rules.lost(s.position)
       ? null
-      : toggleWait(paths, s.position, s.waits, m);
+      : toggleWait(marks, s.position, s.waits, m);
   return waits === null ? rejectMove(m, `${game}: executeMove`) : { ...s, waits };
 }
 
@@ -258,7 +258,7 @@ export function positionPlay<
     sliding = null,
     blocks = null,
     paths = null,
-    marks = false,
+    marks = null,
     places = null,
   }: Played = {},
 ) {
@@ -308,7 +308,7 @@ export function positionPlay<
       carried: null,
       slid: null,
       block,
-      waits: paths === null ? s.waits : waitsLeft(paths, position, s.waits),
+      waits: marks === null ? s.waits : waitsLeft(marks, position, s.waits),
     };
   };
 

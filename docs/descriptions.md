@@ -2576,15 +2576,18 @@ moves never listed).
 - **A board whose paths cannot all leave does not load**, and the moves
   alone say so (`leavingLine`), so no rule is written twice. Solve plays the
   same line from where the player is, whatever the planner. **`deal.lay`
-  names the definition of the way out that the moves' guards use**, since it
-  asks of every place a path could go
+  reads the way out from `play.waits.blocks`**, the definition the moves'
+  guards use, since it asks of every place a path could go
   ([`path-deal.ts`](../src/engine/position/path-deal.ts)). It throws where
   the moves cannot empty what it laid. Both are right only where a path that
   has left never blocks another, and the second only where the way out reads
   nothing of the position but the way its head points. The compiler can tell
   neither.
-- **A game whose player marks paths states `waits`**, what its controls
-  call a path, and the engine gives the marks their input
+- **A game whose player marks pieces states `waits`**: what its controls
+  call a piece (`noun`), and `blocks`, the definition of what blocks one, of
+  the cell it is keyed at and a cell. A piece is a path, keyed by its head,
+  or on a board with no paths, a place while the layer `present` is not 0 on
+  it. The engine gives the marks their input
   ([`wait-input.ts`](../src/engine/position/wait-input.ts)). Since a press
   may begin a drag, a click acts on its release, and a drag that comes back
   to its own path does nothing, as a pull can lose the board. **A press on a
@@ -2593,10 +2596,13 @@ moves never listed).
   its turn, or the marks close a circle, the line ends with the gesture's
   `otherwise` move there, which such a game must have. A held left press
   draws the path's way out.
-- **A mark between paths is a pair of path numbers**
+- **A mark between pieces is a pair of piece numbers**
   ([`waits.ts`](../src/engine/position/waits.ts)), kept beside the position
-  and toggled by a move of its own. It claims what `deal.lay` names as the
-  way out, so no key says it again, and Check compares the marks with it. Such a game has a mistake check, so it
+  and toggled by a move of its own. It claims what `blocks` says, so no key
+  says it again, and Check compares the marks with it. **`blocks` is a
+  definition and never a dealt relation**: what blocks a piece follows from
+  the position, and a second copy in the desc could disagree with the
+  board. Such a game has a mistake check, so it
   proves a board has no solution by Solve and not by `mistakes.noSolution`.
 - **`follows` plans the marks a path's leaving takes**, and then the leaving
   ([`planners/follows.ts`](../src/engine/position/planners/follows.ts)). It goes on from

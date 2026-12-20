@@ -47,13 +47,22 @@ after this change); difficulty tiers, see below.
 
 ### Blockers come from a definition, not from the deal
 
-`play.waits` names a definition `blocks(a, b)`, read as "piece b is one
-that piece a waits for". The mistake check, the planner's next blocker and
-the snag all read it. Thrums states its own as "b is on a's way out", which
-it now gets from `deal.lay.out`. Its compiled `wayOut` either becomes that
-definition or is derived from it, so there is one source. A piece is either
-a path (the `{paths}` segment, as today) or a single place of a list board.
-Piece numbers start at 1, because `toggleWait` treats 0 as none.
+`play.waits` is `{noun, blocks, present?}`. `blocks(a, c)` is a definition
+of the cell `a` a piece is keyed at and a cell `c`, true where a piece on
+`c` blocks it; the compiler emits it as the module's `blockers`, which the
+mistake check, the planner's next blocker and the hint read. The snag reads
+the rules, as before. It is per cell and not per piece so that `follows`
+can still take the nearest cell of a blocker, which keeps Thrums' plans as
+they were. Thrums' `blocks` is its way out, `out`, and `deal.lay` now reads
+the way out from there and states none of its own, so there is one source
+(decided 2026-12-20).
+
+A piece is a path (the `{paths}` segment, keyed by its head) or, on a board
+with no paths, a place while the layer `present` is not 0 on it, numbered
+one more than its index, because `toggleWait` treats 0 as none
+(`WaitPieces` in `waits.ts`). On a list board `follows`' nearest blocker is
+the nearest by index, which for Mikado is the lowest stick above; whether a
+hint should name another is settled when the hint is read in 3.4.
 
 *Alternative:* a dealt relation `over`. Refused, because the cover relation
 follows from the coordinates and the stacking order. A second copy in the

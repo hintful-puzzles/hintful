@@ -6,7 +6,14 @@ import { describe, expect, it } from "vitest";
 import * as departing from "../../generated/engine/testing/fixtures/departing/departing.compiled.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
-import { chainOf, type Wait } from "./waits.ts";
+import {
+  chainOf,
+  falseWaits,
+  placePieces,
+  toggleWait,
+  type Wait,
+  waitsLeft,
+} from "./waits.ts";
 
 const game = positionParts("departing", departing);
 type Move = PositionMove<departing.Move>;
@@ -122,5 +129,35 @@ describe("the chain a pull takes", () => {
       order: [1, 2],
       circle: 3,
     });
+  });
+});
+
+describe("marks between the places of a list", () => {
+  // Four places; the third has left. Place c is piece c + 1.
+  const position = { present: Int32Array.of(1, 1, 0, 1) };
+  const places = placePieces("present");
+
+  it("number each place one more than its index, while it is there", () => {
+    expect([...places.keys(position)]).toEqual([
+      [1, 0],
+      [2, 1],
+      [4, 3],
+    ]);
+    expect([0, 1, 2, 3].map((c) => places.at(position, c))).toEqual([1, 2, 0, 4]);
+    expect(places.first(position, 3)).toBe(-1);
+  });
+
+  it("are made between two places there, and go with either", () => {
+    expect(toggleWait(places, position, [], mark(1, 4))).toEqual([mark(1, 4)]);
+    expect(toggleWait(places, position, [], mark(1, 3))).toBeNull();
+    expect(toggleWait(places, position, [], mark(0, 1))).toBeNull();
+    expect(waitsLeft(places, position, [mark(1, 3), mark(2, 4)])).toEqual([mark(2, 4)]);
+  });
+
+  it("are false where the second is not among what blocks the first", () => {
+    // Every place is blocked by the places after it.
+    const after = (key: number) => [0, 1, 2, 3].filter((c) => c > key);
+    const waits = [mark(1, 4), mark(4, 1)];
+    expect(falseWaits(places, position, waits, after)).toEqual([mark(4, 1)]);
   });
 });

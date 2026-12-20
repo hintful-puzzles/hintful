@@ -145,7 +145,7 @@ deal:
     threads laid one at a time in random places, none on its own way out and
     none that closes a circle of threads waiting for each other, each then
     grown at its tail into the empty squares beside it
-  lay: { out: out, longest: 9 }
+  lay: { longest: 9 }
 id:
   - { paths: thread, way: way, head: needle }
   - { blank: snag }
@@ -161,7 +161,7 @@ play:
   default: 8x10
   losses: Snags
   left: Threads
-  waits: thread
+  waits: { noun: thread, blocks: out }
   hintMarks:
     ring: the thread to mark or pull (*the ringed thread*).
     outline: >-

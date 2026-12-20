@@ -569,16 +569,19 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(onPaths(over))).toThrow(message);
     });
 
-    /** The game of paths, which its deal lays, with `over` in place of its
-     * own. */
-    const laid = (over: Partial<Planning> = {}): Planning =>
-      onPaths({
+    /** The game of paths, which its deal lays, whose player marks what blocks
+     * each, with `over` in place of its own. */
+    const laid = (over: Partial<Planning> = {}): Planning => {
+      const { noMistakes: _, ...play } = onPaths().play ?? { gestures: {} };
+      return onPaths({
         define: { "out(a, c)": "way(a) = 1 and y(c) < y(a)" },
-        deal: { lay: { out: "out", longest: 4 } },
+        deal: { lay: { longest: 4 } },
+        play: { ...play, waits: { noun: "thread", blocks: "out" } },
         ...over,
       });
+    };
 
-    it("nor paths laid, with their way out compiled and the rest blank", () => {
+    it("nor paths laid, with what blocks them compiled and the rest blank", () => {
       const text = compile(
         laid({
           position: { ...onPaths().position, mark: { domain: "{0, 1}" } },
@@ -586,20 +589,39 @@ describe("the position compiler refuses an ill-formed move", () => {
         }),
       );
       expect(text).toContain('"longest":4,"leaves":"go","blank":["mark"]');
-      expect(text).toContain("views(sp, cl, []).out(p, head)");
+      expect(text).toContain("out: blockers };");
+      expect(text).toContain("views(sp, cl, []).out(p, key)");
       expect(text).toContain("readonly out: (p: Position, a0: number) => number[];");
     });
 
     it("nor the player's marks between paths, in place of noMistakes", () => {
-      const { play } = laid();
-      if (play === undefined) throw new Error("no play");
-      const { noMistakes, ...rest } = play;
-      const marked = { ...rest, waits: "thread" };
-      expect(compile(laid({ play: marked }))).toContain('"waits":"thread"');
+      const { play: marked } = laid();
+      if (marked === undefined) throw new Error("no play");
+      const { noMistakes } = onPaths().play ?? {};
+      const { waits: _, ...rest } = marked;
+      const unlaid = { ...laid(), deal: undefined };
+      expect(compile(laid())).toContain('"waits":{"noun":"thread"}');
+      expect(compile(unlaid)).toContain("export function blockers(");
       const refused: [Planning, string][] = [
         [laid({ play: { ...marked, noMistakes } }), "and not both"],
-        [laid({ play: rest }), "and not both"],
-        [onPaths({ play: marked }), "the deal lays no paths"],
+        [{ ...unlaid, play: rest }, "and not both"],
+        [laid({ play: { ...rest, noMistakes } }), "the player marks no paths"],
+        [
+          laid({
+            play: { ...marked, waits: { noun: "thread", blocks: "far" } },
+            define: { "far(c)": "x(c) = 0" },
+          }),
+          "blocks far, no definition of a piece's cell and a cell",
+        ],
+        [
+          laid({
+            play: {
+              ...marked,
+              waits: { noun: "thread", blocks: "out", present: "head" },
+            },
+          }),
+          "present head, and paths",
+        ],
         [
           laid({
             moves: { go: goes["go"] },
@@ -620,9 +642,8 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     it("nor follows, with the press's binder, and a step's mark between paths", () => {
       const following = (over: Partial<Planning> = {}, role = "outline") => {
-        const { play } = laid();
-        if (play === undefined) throw new Error("no play");
-        const { noMistakes: _, ...rest } = play;
+        const { play: rest } = laid();
+        if (rest === undefined) throw new Error("no play");
         return laid({
           steps: {
             go: {
@@ -635,7 +656,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             planner: { follows: "go" },
             say: [{ step: "go", ring: "{head}", marks: { [role]: { wait: "{on}" } } }],
           },
-          play: { ...rest, waits: "thread", draw: [{ paths: "value" }] },
+          play: { ...rest, draw: [{ paths: "value" }] },
           ...over,
         });
       };
@@ -651,8 +672,11 @@ describe("the position compiler refuses an ill-formed move", () => {
       const { say } = following().hint ?? { say: [] };
       const refused: [Planning, string][] = [
         [
-          following({ play: { ...unmarked, noMistakes: "None can be." } }),
-          "the player marks no paths",
+          following({
+            play: { ...unmarked, noMistakes: "None can be." },
+            deal: undefined,
+          }),
+          "the player marks no pieces",
         ],
         [
           following({ hint: { planner: { follows: "stop" }, say } }),
@@ -701,11 +725,6 @@ describe("the position compiler refuses an ill-formed move", () => {
           id: [...(onPaths().id ?? []), { bits: "mark", before: "," }],
         },
         "deal lay: mark, which nothing makes",
-      ],
-      [
-        "a way out that is no definition of a head and a cell",
-        { deal: { lay: { out: "far", longest: 4 } }, define: { "far(c)": "x(c) = 0" } },
-        "deal lay: out far, no definition of a head and a cell",
       ],
     ])("%s", (_, over, message) => {
       expect(() => compile(laid(over))).toThrow(message);

@@ -1,9 +1,10 @@
 /**
- * The input of a planning game whose player marks that one path waits on
+ * The input of a planning game whose player marks that one piece waits on
  * another (`waits.ts`): a drag from the one to the other, by either button, or
  * a press of the right button or Space on each. A left press may begin a drag,
- * so a click acts on its release. A pull of a path with marks is the line of
- * pulls its chain takes, one move, which ends where one of them snags.
+ * so a click acts on its release. A pull of a piece with marks is the line of
+ * pulls its chain takes, one move, which ends where one of them snags. A
+ * target is a cell, `y * w + x` of the board.
  */
 
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
@@ -26,24 +27,23 @@ import {
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PlayedMove, PositionMove, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
-import type { PathLayers } from "./paths.ts";
-import { chainOf, type Wait } from "./waits.ts";
+import { chainOf, type Wait, type WaitPieces } from "./waits.ts";
 
-/** Holds a press on `path`, or drops the one held where there is none. */
-function pressOn(ui: PositionUi, path: number | null, p: Point, button: number): void {
-  if (path !== null) ui.pressed = beginDrag({ path, aim: null }, p, button);
+/** Holds a press on `piece`, or drops the one held where there is none. */
+function pressOn(ui: PositionUi, piece: number | null, p: Point, button: number): void {
+  if (piece !== null) ui.pressed = beginDrag({ path: piece, aim: null }, p, button);
   // Only where there is one: a `Ui` change claims the press.
   else if (ui.pressed) ui.pressed = null;
 }
 
-/** A press's drag over the path `over`, if any: the mark a release there
+/** A press's drag over the piece `over`, if any: the mark a release there
  * makes is drawn before it is made. */
 function dragOver(
   pressed: NonNullable<PositionUi["pressed"]>,
   over: number | null,
 ): UiUpdate | null {
   const own = over === pressed.of.path;
-  // Still on its own path, the press is no drag yet.
+  // Still on its own piece, the press is no drag yet.
   if (!pressed.dragged && own) return null;
   const aim = own ? null : over;
   if (pressed.dragged && aim === pressed.of.aim) return null;
@@ -52,27 +52,30 @@ function dragOver(
   return UI_UPDATE;
 }
 
-/** How a board of marked paths is played, beside its taps. */
+/** How a board of marked pieces is played, beside its taps. */
 export interface WaitPlay<P extends Layers, M, B> {
   isLost(s: PositionState<P, B>): boolean;
   play(s: PositionState<P, B>, m: PositionMove<M>): PositionState<P, B>;
-  /** The move a press makes where its path cannot leave, on the path at
+  /** The move a press makes where its piece cannot leave, on the piece at
    * `at`, whether or not it could: a circle of marks snags. */
   snag(s: PositionState<P, B>, at: Point): M | null;
 }
 
-/** The path on the target `at` of a board of `paths`, or `null` where there
- * is none to press: none of a lost board is. */
-const pathUnder =
-  <P extends Layers, B>(paths: string, isLost: (s: PositionState<P, B>) => boolean) =>
+/** The piece on the target `at`, or `null` where there is none to press:
+ * none of a lost board is. */
+const pieceUnder =
+  <P extends Layers, B>(
+    pieces: WaitPieces,
+    isLost: (s: PositionState<P, B>) => boolean,
+  ) =>
   (s: PositionState<P, B>, at: Point | null): number | null =>
     at === null || isLost(s)
       ? null
-      : s.position[paths][at.y * s.board.w + at.x] || null;
+      : pieces.at(s.position, at.y * s.board.w + at.x) || null;
 
-/** A press of `taps`' first button on a board of marked `paths`: the pull of
- * the path pressed with the chain it takes (`chainOf`), as a line that ends
- * where one of them snags. A path with no marks is pulled alone. */
+/** A press of `taps`' first button on a board of marked `pieces`: the pull of
+ * the piece pressed with the chain it takes (`chainOf`), as a line that ends
+ * where one of them snags. A piece with no marks is pulled alone. */
 function chainPull<
   P extends Layers,
   M extends { readonly move: string },
@@ -80,27 +83,27 @@ function chainPull<
   Ds extends { readonly tileSize: number },
 >(
   taps: TargetVerbs<PositionState<P, B>, PositionUi, Ds, Point, PositionMove<M>>,
-  paths: string,
+  pieces: WaitPieces,
   { isLost, play, snag }: WaitPlay<P, M, B>,
 ) {
   type State = PositionState<P, B>;
   type Made = PositionMove<M> | UiUpdate | null;
-  /** A square of `path`, which a press anywhere on it is. */
-  const squareOf = (s: State, path: number): Point => {
-    const c = s.position[paths].indexOf(path);
+  /** A cell of `piece`, which a press anywhere on it is. */
+  const squareOf = (s: State, piece: number): Point => {
+    const c = pieces.first(s.position, piece);
     return { x: c % s.board.w, y: Math.floor(c / s.board.w) };
   };
   const played = (m: Made): PlayedMove<M> => {
     if (m === null || m === UI_UPDATE || "line" in m || "place" in m)
       throw new Error(
-        `position: a press on a path makes no move it can play in a line`,
+        `position: a press on a piece makes no move it can play in a line`,
       );
     return m;
   };
-  /** The press on `path` in `s`. */
+  /** The press on `piece` in `s`. */
   const pressOf = (s: State, path: number, ui: PositionUi): PlayedMove<M> =>
     played(taps.primary.apply(s, squareOf(s, path), ui));
-  /** Whether a path leaves once the paths `gone` have, each pressed in turn
+  /** Whether a piece leaves once the pieces `gone` have, each pressed in turn
    * from `s`, the boards between kept as the chain grows. */
   const leavesFrom = (s: State, ui: PositionUi) => {
     const boards = [s];
@@ -116,7 +119,7 @@ function chainPull<
   };
   return (s: State, at: Point, ui: PositionUi): Made => {
     const one = taps.primary.apply(s, at, ui);
-    const path = pathUnder(paths, isLost)(s, at);
+    const path = pieceUnder(pieces, isLost)(s, at);
     if (path === null || one === null || one === UI_UPDATE) return one;
     const { order, circle } = chainOf(s.waits, path, leavesFrom(s, ui));
     if (order.length === 1 && circle === null) return one;
@@ -133,8 +136,8 @@ function chainPull<
   };
 }
 
-/** The input of a game played by `taps`, with marks between its `paths`, each
- * of which is called a `noun`. */
+/** The input of a game played by `taps`, with marks between its `pieces`,
+ * each of which is called a `noun`. */
 export function waitInput<
   P extends Layers,
   M extends { readonly move: string },
@@ -142,24 +145,24 @@ export function waitInput<
   Ds extends { readonly tileSize: number },
 >(
   taps: TargetVerbs<PositionState<P, B>, PositionUi, Ds, Point, PositionMove<M>>,
-  { paths }: PathLayers,
+  pieces: WaitPieces,
   noun: string,
   playing: WaitPlay<P, M, B>,
 ) {
   type State = PositionState<P, B>;
-  const pathAt = pathUnder<P, B>(paths, playing.isLost);
+  const pieceAt = pieceUnder<P, B>(pieces, playing.isLost);
   const mark = (wait: number, on: number): Wait => ({ wait, on });
 
   const targetVerbs: typeof taps = {
     ...taps,
-    primary: { ...taps.primary, apply: chainPull(taps, paths, playing) },
+    primary: { ...taps.primary, apply: chainPull(taps, pieces, playing) },
     secondary: {
       does:
         `pick its ${noun}, and then another to mark that the first ${noun} ` +
         `waits on the second, or to take that mark off; the first again ` +
         `calls it off`,
       apply(s, at, ui) {
-        const path = pathAt(s, at);
+        const path = pieceAt(s, at);
         if (path === null) return null;
         const { picked = null } = ui;
         if (picked !== null && picked !== path) return mark(picked, path);
@@ -173,7 +176,7 @@ export function waitInput<
   return {
     targetVerbs,
 
-    /** Either path may have left the board that replaces this one. */
+    /** Either piece may have left the board that replaces this one. */
     changedState(ui: PositionUi): void {
       ui.picked = null;
     },
@@ -191,7 +194,7 @@ export function waitInput<
 
       if (isMouseDown(button)) {
         const at = pointed();
-        const path = pathAt(s, at);
+        const path = pieceAt(s, at);
         pressOn(ui, path, p, button);
         if (at !== null && path !== null) {
           pressTarget(targetVerbs, ui, at);
@@ -200,14 +203,14 @@ export function waitInput<
       }
       const pressed = liveDrag(ui.pressed);
       if (pressed !== null && isMouseDrag(button))
-        return dragOver(pressed, pathAt(s, pointed()));
+        return dragOver(pressed, pieceAt(s, pointed()));
       if (pressed !== null && isMouseRelease(button)) {
         ui.pressed = null;
         const at = pointed();
-        const on = pathAt(s, at);
+        const on = pieceAt(s, at);
         if (at === null || on === null) return UI_UPDATE;
         if (on !== pressed.of.path) return mark(pressed.of.path, on);
-        // A drag that comes back to its own path is let go of, and is no
+        // A drag that comes back to its own piece is let go of, and is no
         // click: a pull can lose the board.
         if (pressed.dragged) return UI_UPDATE;
         return buttonVerb(targetVerbs, button)?.apply(s, at, ui) ?? UI_UPDATE;

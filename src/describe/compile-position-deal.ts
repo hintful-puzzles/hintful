@@ -532,14 +532,14 @@ function piecesBlock(
   ];
 }
 
-/** `start` of paths laid. Refused where a press does not take a path off by
- * its head, a layer beside the paths is not blank, or `out` is no definition
- * of a head and a cell. */
+/** `start` of paths laid, each out of the way of those that block it
+ * (`play.waits.blocks`). Refused where the player marks no paths, a press
+ * does not take a path off by its head, or a layer beside the paths is not
+ * blank. */
 function layBlock(
   applied: PlanningApplied,
-  { out, longest }: NonNullable<DealJson["lay"]>,
+  { longest }: NonNullable<DealJson["lay"]>,
   moves: readonly MoveBinders[],
-  env: Env,
 ): string[] {
   const { id, play, position } = applied.json;
   const [segment] = (id ?? []).flatMap((s) => ("paths" in s ? [s] : []));
@@ -548,19 +548,18 @@ function layBlock(
   if (!("along" in gesture))
     throw new CompileError("deal lay: no press gives a move its path's head");
   const { paths, way, head } = segment;
+  if (play?.waits === undefined)
+    throw new CompileError(
+      "deal lay: the player marks no paths (play.waits), whose blocks is the way out",
+    );
   const blank = (id ?? []).flatMap((s) => ("blank" in s ? [s.blank] : []));
   for (const layer of Object.keys(position))
     if (![paths, way, head, ...blank].includes(layer))
       throw new CompileError(`deal lay: ${layer}, which nothing makes`);
-  if (env.defs.get(out)?.params.length !== 2)
-    throw new CompileError(`deal lay: out ${out}, no definition of a head and a cell`);
   const start = { lay: { paths, way, head }, longest, leaves: gesture.move, blank };
   return [
-    "/** The way out of the path whose head is on `head`. */",
-    `export const wayOut = (p: Position, sp: GridSpace, cl: Dealt, head: number): number[] => views(sp, cl, []).${out}(p, head);`,
-    "",
     "/** The start the engine deals: paths laid so that each can leave. */",
-    `export const start = { ...${JSON.stringify(start)}, out: wayOut };`,
+    `export const start = { ...${JSON.stringify(start)}, out: blockers };`,
     "",
   ];
 }
@@ -954,7 +953,7 @@ export function positionDealBlock(
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
     if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);
-    if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
+    if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
     if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);

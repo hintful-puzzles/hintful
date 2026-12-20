@@ -2177,8 +2177,20 @@ function listSize(cells: string, json: PlanningJson): ListSize {
 type PlayJson = NonNullable<PlanningJson["play"]>;
 type Draws = NonNullable<PlayJson["draw"]>;
 
-/** The marks a mistake is found among (`waits`), which need paths laid and
- * no dead-end claim, or why there are none (`noMistakes`): one of them. */
+/** What the engine reads of `waits`: what blocks a piece it reads from the
+ * module's `blockers`. */
+const waitsPlayed = (waits: PlayJson["waits"]) =>
+  waits === undefined
+    ? undefined
+    : {
+        noun: waits.noun,
+        ...(waits.present === undefined ? {} : { present: waits.present }),
+      };
+
+/** The marks a mistake is found among (`waits`), which need pieces, a press
+ * that snags and no dead-end claim, or why there are none (`noMistakes`):
+ * one of them. The pieces are the id's paths, or else the places on which
+ * the layer `present` is not 0. */
 function checkMistakes(
   json: PlanningJson,
   applied: PlanningJson,
@@ -2189,8 +2201,18 @@ function checkMistakes(
     throw new CompileError(
       "play: the marks a mistake is found among (waits), or why there are none (noMistakes), and not both",
     );
-  if (waits && json.deal?.lay === undefined)
-    throw new CompileError("play waits: the deal lays no paths, so none has a way out");
+  const present = json.play?.waits?.present;
+  const paths = (json.id ?? []).some((s) => "paths" in s);
+  if (waits && paths && present !== undefined)
+    throw new CompileError(
+      `play waits: present ${present}, and paths, which are the pieces`,
+    );
+  if (waits && !paths && present === undefined)
+    throw new CompileError(
+      "play waits: no paths, and no layer present of the places that are the pieces",
+    );
+  if (present !== undefined && !Object.hasOwn(json.position ?? {}, present))
+    throw new CompileError(`play waits: present ${present}, no layer of the position`);
   const pressed = Object.values(json.play?.gestures ?? {});
   if (waits && !pressed.some((g) => "tap" in g && g.otherwise !== undefined))
     throw new CompileError(
@@ -2389,7 +2411,7 @@ export function positionPlayBlock(
     draw: drawOf(draw, applied),
     noMistakes,
     noTranspose,
-    waits,
+    waits: waitsPlayed(waits),
     losses,
     limit,
     score,

@@ -17,15 +17,16 @@ import type { PositionSegment } from "../desc.ts";
 import type { Finished } from "../finished.ts";
 import type { PositionGesture } from "../input.ts";
 import type { PositionDraw } from "../look.ts";
-import type { PathLayers } from "../paths.ts";
 import type { Planned, PlannerName } from "../planners.ts";
 import type { SolidTiled } from "../rolls.ts";
+import type { WaitPieces } from "../waits.ts";
 
-/** What a planner of paths reads of a board beside its module. */
+/** What a planner of pieces that wait on others reads of a board beside its
+ * module. */
 export interface Waiting<S> {
-  readonly paths: PathLayers;
-  /** The way out of the path whose head is on `head`. */
-  outOf(s: S, head: number): readonly number[];
+  readonly pieces: WaitPieces;
+  /** The cells of the pieces that block the piece keyed at `key`. */
+  blockersOf(s: S, key: number): readonly number[];
 }
 
 /** What the hint hands the planner it builds. */

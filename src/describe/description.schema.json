@@ -2662,9 +2662,25 @@
               "description": "Why a planning game's board turned on its side would be another puzzle (`Game.notApplicable`), in a game whose moves read a direction: squares that fall, a falling piece. The engine then offers no turned board. Without it a planning game's board may be turned."
             },
             "waits": {
-              "type": "string",
-              "minLength": 1,
-              "description": "What the controls call a path (`thread`) in a planning game whose player marks that one path waits on another (`engine/position/waits.ts`), whether or not it is so. The engine gives the marks their input and its words (`engine/position/wait-input.ts`), and a click then acts on its release. A press takes off every path joined to the pressed one by marks, each after those it waits on, as one move, and ends where one cannot leave with the move the press makes `otherwise`, which it also makes on a path of a circle of marks, so the press states one. A mark says that the second is on the first one's way out, the definition `deal.lay` names as `out`, so it is stated only there. Check compares the marks with it, so the game has no `noMistakes` and no `deadEnds`. A mark is not counted as a move, and goes when either path does."
+              "type": "object",
+              "description": "In a planning game whose player marks that one piece waits on another (`engine/position/waits.ts`), whether or not it is so. A piece is a path of the ID's `paths`, keyed by its head, or else a place of the board, while `present` is not 0 on it. The engine gives the marks their input and its words (`engine/position/wait-input.ts`), and a click then acts on its release. A press takes off every piece joined to the pressed one by marks, each after those it waits on, as one move, and ends where one cannot leave with the move the press makes `otherwise`, which it also makes on a piece of a circle of marks, so the press states one. A mark says that the second blocks the first, as the definition `blocks` says: of the cell a piece is keyed at and a cell, true where a piece on that cell blocks it. Check compares the marks with it, so the game has no `noMistakes` and no `deadEnds`. A mark is not counted as a move, and goes when either piece does.",
+              "required": ["noun", "blocks"],
+              "additionalProperties": false,
+              "properties": {
+                "noun": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the controls call a piece (`thread`)."
+                },
+                "blocks": {
+                  "type": "string",
+                  "description": "The definition of what blocks a piece, of the cell it is keyed at and a cell."
+                },
+                "present": {
+                  "type": "string",
+                  "description": "On a board with no paths, the layer that is not 0 on a place while its piece is on the board. A piece is numbered one more than its place."
+                }
+              }
             },
             "numbers": {
               "type": "object",
@@ -4605,13 +4621,10 @@
             },
             "lay": {
               "type": "object",
-              "description": "A planning game's start, of the ID's paths (`engine/position/path-deal.ts`), which a press takes off by their heads. Paths of 2 to `longest` cells are laid at random until no other fits, none on its own way out, and none that would have paths wait on each other in a circle: a path waits on each one on its way out. `out` is the definition of the way out, of a head and a cell of it. Of the position it reads the way that head points, and nothing else. The deal throws where the rules cannot empty the board it laid. Every other layer is `blank` in the `id`.",
-              "required": ["out", "longest"],
+              "description": "A planning game's start, of the ID's paths (`engine/position/path-deal.ts`), which a press takes off by their heads. Paths of 2 to `longest` cells are laid at random until no other fits, none on its own way out, and none that would have paths wait on each other in a circle: a path waits on each one on its way out. The way out is what blocks a path, the definition `play.waits` names as `blocks`, of a head and a cell of it, so the game's player marks its paths. Of the position it reads the way that head points, and nothing else. The deal throws where the rules cannot empty the board it laid. Every other layer is `blank` in the `id`.",
+              "required": ["longest"],
               "additionalProperties": false,
               "properties": {
-                "out": {
-                  "type": "string"
-                },
                 "longest": {
                   "type": "integer",
                   "minimum": 2

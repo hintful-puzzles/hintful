@@ -72,7 +72,7 @@ hint:
     - { step: leaves, ring: "cars(head)" }
 deal:
   start: trains laid one at a time, each able to leave
-  lay: { out: line, longest: 6 }
+  lay: { longest: 6 }
 id:
   - { paths: train, way: way, head: engine }
   - { blank: crash }
@@ -84,7 +84,7 @@ play:
   boards: [3x2, 4x3]
   losses: Crashes
   left: Trains
-  waits: train
+  waits: { noun: train, blocks: line }
   hintMarks:
     ring: the train to mark or send.
     outline: the train it waits on, and the mark between them.

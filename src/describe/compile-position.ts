@@ -491,8 +491,8 @@ function viewNamesOf(
   d: PlanningJson,
   selects: readonly string[],
 ): string[] {
-  // A deal that lays paths reads their way out as a view.
-  const wayOut = json.deal?.lay === undefined ? [] : [json.deal.lay.out];
+  // What blocks a piece that waits is read as a view.
+  const blocks = json.play?.waits === undefined ? [] : [json.play.waits.blocks];
   // The planner `clears` counts the cells of a view, and `finishes` reads the
   // pieces a view holds of.
   const counted =
@@ -503,7 +503,7 @@ function viewNamesOf(
         : "finishes" in d.hint.planner
           ? [d.hint.planner.alone]
           : [];
-  return [...new Set([...(d.views ?? []), ...wayOut, ...selects, ...counted])];
+  return [...new Set([...(d.views ?? []), ...blocks, ...selects, ...counted])];
 }
 
 /** The type of a dealt table of `n` arguments: arrays `n` deep. */
@@ -552,6 +552,25 @@ function viewsBlock(
     "  return {",
     ...views,
     "  };",
+    "}",
+    "",
+  ];
+}
+
+/** `blockers`, where the player marks that one piece waits on another.
+ * Refused where `blocks` is no definition of a key cell and a cell. */
+function blockersBlock(json: PlanningJson, env: Env): string[] {
+  const blocks = json.play?.waits?.blocks;
+  if (blocks === undefined) return [];
+  if (env.defs.get(blocks)?.params.length !== 2)
+    throw new CompileError(
+      `play waits: blocks ${blocks}, no definition of a piece's cell and a cell`,
+    );
+  return [
+    "/** The cells of the pieces that block the piece keyed at `key`. A",
+    " * declaration, so the deal's start can read it above. */",
+    `export function blockers(p: Position, sp: GridSpace, cl: Dealt, key: number): number[] {`,
+    `  return views(sp, cl, []).${blocks}(p, key);`,
     "}",
     "",
   ];
@@ -623,7 +642,7 @@ export function compilePlanning(
     ...networkBlock(applied, env),
     ...positionDealBlock(applied, moves, settings, turning, env),
   ];
-  const weighed = positionWeighsBlock(d, moves, env);
+  const weighed = [...positionWeighsBlock(d, moves, env), ...blockersBlock(json, env)];
   const bounded = [...valueBoundsBlock(applied, env), ...waveSourceBlock(applied, env)];
   // A lost position has no moves: it can only be undone.
   const loses = (d.lose ?? []).length > 0;

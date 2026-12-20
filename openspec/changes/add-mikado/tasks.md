@@ -1,18 +1,16 @@
 ## Next
 
-Task 1.1: generalize the wait marks' blockers, with Thrums kept green. No
-question for the owner is open. When Mikado plays, the owner accepts it, as
+Task 2.1: the segments drawing. No question for the owner is open. When Mikado plays, the owner accepts it, as
 they asked for it by name.
 
 ## 1. Waits off the grid
 
-- [ ] 1.1 `play.waits` names a `blocks(a, b)` definition; the mistake check,
-      the snag, `follows`' next blocker and the compiler's checks read it.
-      Thrums states its own, and `module.wayOut` derives from it or goes.
-- [ ] 1.2 A piece may be a single place of a list board: `pathsOf`,
+- [x] 1.1 `play.waits` names a `blocks` definition, which the check,
+      `follows` and `deal.lay` read; `module.wayOut` goes.
+- [x] 1.2 A piece may be a single place of a list board: `pathsOf`,
       `toggleWait`, `waitsLeft`, `wait-input.ts`'s place lookup, and
       `leavesWhole`, which still accepts Thrums' paths.
-- [ ] 1.3 Thrums' cases, hint pins and save fixtures pass unchanged.
+- [x] 1.3 Thrums' cases, hint pins and save fixtures pass unchanged.
 
 ## 2. The segments board and the scatter deal
 
