@@ -405,6 +405,16 @@ bump:h  full=5de  brief=5
 bump:settings.clueTypes  full=5de  brief=5"
 `;
 
+exports[`encoded params are byte-stable > mikado 1`] = `
+"default  full=20
+preset:10 sticks  full=10
+preset:30 sticks  full=30
+bump:w  full=20
+bump:h  full=20
+bump:diff  full=20
+bump:sizes.n  full=21"
+`;
+
 exports[`encoded params are byte-stable > mines 1`] = `
 "default  full=9x9n10  brief=9x9
 preset:9x9, 35 mines  full=9x9n35  brief=9x9

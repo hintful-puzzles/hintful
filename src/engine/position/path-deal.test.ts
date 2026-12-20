@@ -10,7 +10,7 @@ import { describedSpace } from "../solve/describe-runtime.ts";
 import { encodePosition } from "./desc.ts";
 import { positionGame, positionParts } from "./game.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
-import { leavingLine, pathCells } from "./paths.ts";
+import { leavingLine, pathCells, pathsLeft } from "./paths.ts";
 
 const { start, play } = departing;
 const game = positionParts("departing", departing);
@@ -183,7 +183,8 @@ describe("a board of paths", () => {
   it("has no line, where one that can has each of its paths once", () => {
     const { rules } = boardOf(4, 2);
     const s = game.newState(game.decodeParams("4x2"), "rRrR4");
-    expect(leavingLine("send", start.lay, rules, s.position)).toEqual([
+    const left = (p: typeof s.position) => pathsLeft(start.lay, p);
+    expect(leavingLine("send", left, rules, s.position)).toEqual([
       { move: "send", a: 3 },
       { move: "send", a: 1 },
     ]);

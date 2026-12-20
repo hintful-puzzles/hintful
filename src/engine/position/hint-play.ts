@@ -19,6 +19,7 @@ import { cellOf, type Planner, type PlannerContext } from "./planners/planner.ts
 import { pixelOf } from "./points-draw.ts";
 import { borderOf, type PositionDrawState } from "./render.ts";
 import { sideClick } from "./side-aim-input.ts";
+import { stickPoint } from "./sticks-input.ts";
 import { tubeCenter } from "./tubes-layout.ts";
 
 type Verbs<P extends Layers, M, B> = TargetPlay<
@@ -102,6 +103,7 @@ function middle<
 ): Point {
   if ("tubes" in cx.draw) return tubeCenter(s.board, tileSize, cell % s.board.w);
   if ("cards" in cx.draw) return onCards(cx, s, tileSize, { x: cell, y: 0 });
+  if ("sticks" in cx.draw) return stickPoint(cx.draw.sticks, s, tileSize, cell);
   return middleAt(cx.gesture, tileSize, squareAt(cell, s.board));
 }
 

@@ -17,10 +17,19 @@ const PITCH = 4;
 /** Which way a tile's top faces, a quarter turn to the left at a time. */
 const ARROWS = "^<v>";
 
+/** The boards that lie on no rows, which have no text format. */
+const UNLINED = ["network", "tiling", "points", "sticks"] as const;
+
+const unlined = (
+  draw: PositionDraw,
+): draw is {
+  [K in (typeof UNLINED)[number]]: Extract<PositionDraw, Record<K, unknown>>;
+}[(typeof UNLINED)[number]] => UNLINED.some((kind) => kind in draw);
+
 /** Each tile's number, in columns, the hole blank, and where tiles are
  * `turned`, an arrow after each the way its top faces (upstream twiddle.c's,
- * where there are four ways), else its letter; nothing for a network or a
- * tiling.
+ * where there are four ways), else its letter; nothing for a network, a
+ * tiling, points or sticks, which lie on no rows.
  * Pieces are {@link piecesText}, a path's cells are the letters its desc
  * has, a colored square is its value, and cards are {@link cardsText}. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
@@ -31,7 +40,7 @@ export function positionText<P extends Layers, B>(
   lost = false,
 ): string | null {
   const { w, h } = board;
-  if ("network" in draw || "tiling" in draw || "points" in draw) return null;
+  if (unlined(draw)) return null;
   if ("cards" in draw) return cardsText(draw, { board, position });
   if ("tiles" in draw) {
     const { layer, hole } = draw.tiles;

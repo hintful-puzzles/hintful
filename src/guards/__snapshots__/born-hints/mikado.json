@@ -1,0 +1,5 @@
+{
+  "waits": "The ringed stick must wait for the outlined stick, which lies across it on top, so add the outlined mark.",
+  "chainOut": "Nothing lies on the ringed stick, and the marks put each stick joined to it after all that lie on it, so pick them up.",
+  "comesOut": "With no stick across it on top, the ringed stick cannot snag, so pick it up."
+}

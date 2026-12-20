@@ -40,6 +40,8 @@ const judgesNothing = (game: AnyGame): boolean =>
  * proposal, "Which games"). */
 const UNJUDGED: Readonly<Record<string, string>> = {
   ascent: OWN_SOLVER,
+  mikado:
+    "a stick that can come off still can later, and a mark is a note, so none is forced",
   mines:
     "a square is opened by its answer and not by a walk's deduction, and a flag is " +
     "the player's own, so no move is judged",

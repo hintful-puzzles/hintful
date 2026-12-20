@@ -35,11 +35,22 @@ function gap(a: PieceBox, b: PieceBox): number {
  * in order, so a board with no more pieces than colors gives each its own.
  * Deterministic: a board wears the same colors each time it is opened.
  */
-export function spreadColors(boxes: readonly PieceBox[], colors: number): Int32Array {
-  const n = boxes.length;
+export const spreadColors = (boxes: readonly PieceBox[], colors: number): Int32Array =>
+  spreadByNearness(
+    boxes.map((a) => boxes.map((b) => (a === b ? 0 : 2 ** -gap(a, b)))),
+    colors,
+  );
+
+/** {@link spreadColors} by how near each piece is to each other, `near[i][j]`
+ * the cost of `i` and `j` sharing a color, for pieces that lie in no boxes of
+ * squares. */
+export function spreadByNearness(
+  near: readonly (readonly number[])[],
+  colors: number,
+): Int32Array {
+  const n = near.length;
   const color = Int32Array.from({ length: n }, (_, i) => i % colors);
   if (n <= colors) return color;
-  const near = boxes.map((a) => boxes.map((b) => (a === b ? 0 : 2 ** -gap(a, b))));
   const cost = new Float64Array(colors);
   // Each move lowers the total cost, so the walk ends; the bound is a guard.
   for (let round = 0; round < 4 * n; round++) {

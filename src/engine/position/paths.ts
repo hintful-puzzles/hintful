@@ -162,28 +162,29 @@ export function leavesWhole(
 }
 
 /**
- * Moves named `leaves` that take every path off from `start`, each legal when
+ * Moves named `leaves` that take every piece off from `start`, each legal when
  * it is made, or `null` where they come to a position that has none and is not
- * finished. Each takes off any path that can leave, which is right only where
- * a path that has left never keeps another from leaving. That any order then
- * works is what goarrows notes of its solver (`CREDITS.md`).
+ * finished; `left` counts the pieces of a position. Each takes off any piece
+ * that can leave, which is right only where a piece that has left never keeps
+ * another from leaving. That any order then works is what goarrows notes of
+ * its solver (`CREDITS.md`).
  */
 export function leavingLine<P extends Layers, M extends { readonly move: string }>(
   leaves: string,
-  layers: PathLayers,
+  left: (p: P) => number,
   rules: PositionRules<P, M>,
   start: P,
 ): readonly M[] | null {
   const line: M[] = [];
   let p = start;
   while (!rules.finished(p)) {
-    const before = pathsLeft(layers, p);
+    const before = left(p);
     for (const m of rules.moves(p)) {
       if (m.move !== leaves || !rules.legal(p, m)) continue;
       p = rules.play(p, m);
       line.push(m);
     }
-    if (pathsLeft(layers, p) === before) return null;
+    if (left(p) === before) return null;
   }
   return line;
 }

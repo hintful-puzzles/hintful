@@ -58,6 +58,12 @@ export const DESC_SELF_JOIN = descError(
   "This game ID has a line that joins a point to itself.",
 );
 
+/** Pieces laid on one another so that which lies on top cannot be seen: an
+ * end on another piece, or two along each other. */
+export const DESC_HIDDEN_ORDER = descError(
+  "This game ID lays a piece where it hides which one lies on top.",
+);
+
 /** Clues that are each readable but cannot all hold at once, such as a pair of
  * cells marked both greater and less. */
 export const DESC_CONTRADICTORY = descError(

@@ -102,6 +102,7 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
+import { type Pile, piledStart } from "./pile-deal.ts";
 import { folder } from "./planners/folds.ts";
 import { looksLine } from "./planners/looks.ts";
 import { reacher } from "./planners/reaches.ts";
@@ -126,6 +127,8 @@ import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { sideAimInput } from "./side-aim-input.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
+import { sticksSize } from "./sticks-draw.ts";
+import { sticksGeometry, tabThroughSticks } from "./sticks-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { tilingLayout } from "./tiling.ts";
@@ -239,6 +242,7 @@ type DealtStart<P extends Layers, M, B> =
   | Unplay
   | Cards
   | Graph
+  | Pile
   | RulesetStarts;
 
 /** How the deal makes the start under each value of the size `by`, the
@@ -634,19 +638,46 @@ function positionInput<P extends Layers, M extends Named, B, D extends string>(
   return tapped(cx, gesture);
 }
 
+/** Where `cx`'s board lays out the targets of a tap, where it is no grid:
+ * a board of cards, or a pile of sticks. */
+function laidOutOf<P extends Layers, M extends Named, B, D extends string>(
+  cx: PartsCx<P, M, B, D>,
+) {
+  const { play, cards } = cx;
+  if (cards !== null) return { laidOut: cardsOn(cx, cards) };
+  if ("sticks" in play.draw)
+    return { laidOut: sticksGeometry<P, B, PositionDrawState>(play.draw) };
+  return {};
+}
+
+/** `played`, where `draw` is a pile of sticks, with Tab stepping through them:
+ * they lie in no rows for the arrows to walk. */
+function tabbed<P extends Layers, M, B>(
+  draw: PositionDraw,
+  played: PartsInput<P, M, B>,
+): PartsInput<P, M, B> {
+  if (!("sticks" in draw)) return played;
+  return {
+    ...played,
+    interpretMove: (s, ui, ds, p, button) =>
+      tabThroughSticks(draw, s, ui, button) ??
+      played.interpretMove(s, ui, ds, p, button),
+  };
+}
+
 /** A tap's target verbs, waiting where the board waits, with the keys of its
  * own beside them and its run over both. */
 function tapped<P extends Layers, M extends Named, B, D extends string>(
   cx: PartsCx<P, M, B, D>,
   tap: TapGesture,
 ): PartsInput<P, M, B> {
-  const { play, on, selection, cards, pieces } = cx;
+  const { play, on, selection, pieces } = cx;
   const { rulesOf } = on;
   type State = PositionState<P, B>;
   const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(tap, rulesOf, {
     ...(play.wrap === true ? { wrap: true } : {}),
     ...(selection === undefined ? {} : { selection }),
-    ...(cards === null ? {} : { laidOut: cardsOn(cx, cards) }),
+    ...laidOutOf(cx),
   });
   const { waits } = play;
   const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
@@ -678,7 +709,7 @@ function tapped<P extends Layers, M extends Named, B, D extends string>(
   const mover = "cells" in play.draw ? play.draw.cells.mover : null;
   const keyed =
     tap.keys === undefined
-      ? played
+      ? tabbed(play.draw, played)
       : keysBeside(played, aimInput(tap.keys, rulesOf, mover));
   if (tap.run === undefined) return keyed;
   return runInput(keyed, tap.run, rulesOf, (s: State, at: Point, ui: PositionUi) => {
@@ -765,14 +796,16 @@ function lookFor<P extends Layers, M extends Named, B, D extends string>(
   });
 }
 
-/** On a board of paths, whether they cannot all leave, as it was dealt: so a
- * lost board, which Undo brings back, is not one with no solution. Solve takes
- * off those that are left. A path that leaves blocks nothing, so only a board
- * that began with no solution has none in play. */
+/** On a board of paths, or of places marked as waiting, whether its pieces
+ * cannot all leave, as it was dealt: so a lost board, which Undo brings back,
+ * is not one with no solution. Solve takes off those that are left. A piece
+ * that leaves blocks nothing, so only a board that began with no solution has
+ * none in play. */
 function leavingOf<P extends Layers, M extends Named, B, D extends string>({
   play,
   on,
   paths,
+  pieces,
 }: PartsCx<P, M, B, D>): {
   mistakes?: NoSolutionProof<PositionState<P, B>>;
   solve?(
@@ -782,7 +815,13 @@ function leavingOf<P extends Layers, M extends Named, B, D extends string>({
 } {
   const { gesture } = play;
   const { rulesOf } = on;
-  if (paths === null || !("along" in gesture)) return {};
+  const left =
+    paths !== null && "along" in gesture
+      ? (p: P) => pathsLeft(paths, p)
+      : paths === null && pieces !== null
+        ? (p: P) => pieces.keys(p).size
+        : null;
+  if (left === null || !("tap" in gesture)) return {};
   return {
     // With a mistake check, the load asks Solve instead.
     ...(play.waits !== undefined
@@ -790,11 +829,11 @@ function leavingOf<P extends Layers, M extends Named, B, D extends string>({
       : {
           mistakes: {
             noSolution: (s: PositionState<P, B>): boolean =>
-              leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+              leavingLine(gesture.move, left, rulesOf(s), s.start) === null,
           },
         }),
     solve(_start: PositionState<P, B>, s: PositionState<P, B>) {
-      const line = leavingLine(gesture.move, paths, rulesOf(s), s.position);
+      const line = leavingLine(gesture.move, left, rulesOf(s), s.position);
       return line === null
         ? { ok: false, error: NO_SOLUTION }
         : { ok: true, move: { line } };
@@ -893,11 +932,13 @@ function checkedOf<P extends Layers, M extends Named, B, D extends string>({
 
 /** How far the player is, as the status bar says it. */
 function progress<P extends Layers, M extends Named, B, D extends string>(
-  { play, paths }: PartsCx<P, M, B, D>,
+  { play, paths, pieces }: PartsCx<P, M, B, D>,
   { board, count, position }: PositionState<P, B>,
 ): string {
   if (play.left !== undefined && paths !== null)
     return `${play.left} left: ${pathsLeft(paths, position)}`;
+  if (play.left !== undefined && pieces !== null)
+    return `${play.left} left: ${pieces.keys(position).size}`;
   if (play.left !== undefined && "cells" in play.draw) {
     const gems = play.draw.cells.layers
       .map(
@@ -987,16 +1028,18 @@ function sizeOf<P extends Layers, M extends Named, B, D extends string>(
 ): Size {
   return "points" in play.draw
     ? pointsSize(play.draw, p.w, tileSize)
-    : "tubes" in play.draw
-      ? tubesSize(p, tileSize)
-      : "cards" in play.draw
-        ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
-        : "tiling" in play.draw
-          ? // A tiled board's size is its params', which name the tiling.
-            tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
-          : "colors" in play.draw && play.draw.colors.bounds === "joined"
-            ? joinedSize(p, tileSize)
-            : positionSize(p, tileSize, inset);
+    : "sticks" in play.draw
+      ? sticksSize(play.draw, p.w * p.h, tileSize)
+      : "tubes" in play.draw
+        ? tubesSize(p, tileSize)
+        : "cards" in play.draw
+          ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
+          : "tiling" in play.draw
+            ? // A tiled board's size is its params', which name the tiling.
+              tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
+            : "colors" in play.draw && play.draw.colors.bounds === "joined"
+              ? joinedSize(p, tileSize)
+              : positionSize(p, tileSize, inset);
 }
 
 /** What a deal reads of a planning game's module: the rules, what is dealt
@@ -1170,7 +1213,7 @@ function laidOut<
   rules: PositionRules<P, M, D>,
   start: Exclude<
     DealtStart<P, M, B>,
-    Graph | RandomStart | Cards | { backward: unknown } | { tubes: unknown }
+    Graph | Pile | RandomStart | Cards | { backward: unknown } | { tubes: unknown }
   >,
 ): Started<P> {
   const { module, p, sp, dealt, rng } = d;
@@ -1208,7 +1251,7 @@ function startedBy<
 >(
   d: Dealing<P, M, B, D>,
   rules: PositionRules<P, M, D>,
-  start: Exclude<DealtStart<P, M, B>, Graph>,
+  start: Exclude<DealtStart<P, M, B>, Graph | Pile>,
 ): Started<P> {
   if ("random" in start) return randomlyDealt(d, start, rules);
   if ("cards" in start) return cardsDealt(d, start);
@@ -1260,6 +1303,11 @@ export function positionDeal<
       const board = { position: {}, dealt: own, par: null, variations };
       const aux = writeLayout(solved);
       return { desc: encodePosition(play.id, w, board), aux };
+    }
+    if ("pile" in start) {
+      const position = piledStart(start, w * h, rng);
+      const board = { position, dealt: dealt as object, par: null, variations };
+      return { desc: encodePosition(play.id, w, board) };
     }
     const rules = module.rules(sp, dealt, variations);
     const started = startedBy({ module, p, sp, dealt, rng }, rules, start);

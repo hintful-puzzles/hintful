@@ -20,14 +20,11 @@ import {
   COL_HINT_OUTLINE,
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
-import { stepMarks } from "../contract/hint-words.ts";
 import type { Point, Rect, Size } from "../contract/types.ts";
-import { liveDrag } from "../input/pointer.ts";
 import { drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, type MarkBand } from "../render/hint-mark.ts";
 import {
-  connection,
   drawConnection,
   type Outline,
   pathHeadWidth,
@@ -56,6 +53,14 @@ import {
 import { type PathLayers, pathCells, WAY_STEPS } from "./paths.ts";
 import { pieceMarks, pieceTones } from "./pieces.ts";
 import { border, type PositionDrawState } from "./render.ts";
+import {
+  heldPiece,
+  knotOutline,
+  marksShown,
+  pressedPiece,
+  type WaitLine,
+  waitLine,
+} from "./wait-draw.ts";
 import { WAIT, type Wait } from "./waits.ts";
 
 /** What a board of paths draws. */
@@ -78,7 +83,7 @@ export const leaveTime = (via: readonly Layers[]): number =>
 /** The positions a frame `animTime` into a move from `prev` to `state` is
  * between, and how far it is from the first: one step of a line at a time,
  * run backwards for an undo, whose line is the later state's. */
-function stepOf<P extends Layers>(
+export function leavingStep<P extends Layers>(
   prev: { readonly position: P; readonly via: readonly P[] } | null,
   state: { readonly position: P; readonly via: readonly P[] },
   dir: number,
@@ -191,36 +196,6 @@ function stretch({ cells, way, gone }: Route): Point[] {
   return [at(gone), ...cells.slice(Math.floor(gone) + 1), at(gone + last)];
 }
 
-/** A mark's arrow, where it runs in pixels. */
-interface WaitLine {
-  readonly key: string;
-  readonly segment: Segment;
-  readonly color: number;
-}
-
-/** The knot on the head of a path that waits, round the middle `at` of the
- * head's cell, in pixels. */
-const knotOutline = (ts: number, at: Point) => ({
-  disc: { at, r: Math.max(2, Math.round(ts / 6)) },
-});
-
-/** The line of `key` in `color` between `from` and `to`, where there is room
- * for one. Its key holds where it runs, so a tile it moves on is painted
- * again. */
-function waitLine(
-  key: string,
-  ts: number,
-  from: Outline,
-  to: Outline,
-  color: number,
-): WaitLine | null {
-  const segment = connection(ts, from, to);
-  if (segment === null) return null;
-  const { tail, tip } = segment;
-  const where = [tail.x, tail.y, tip.x, tip.y].map(Math.round).join(",");
-  return { key: `${key}:${color}:${where}`, segment, color };
-}
-
 /** The line of each mark in `shown`, a list for each color, between paths that
  * `cells` holds, cell `c`'s middle at `pixel(c)`, and a path through points
  * outlined by `outline`. A mark in two lists is in the later one's color. A
@@ -254,16 +229,15 @@ function waitLines(
  * from: a line from where its knot is or would be straight on to the edge of
  * the board, `pixel` placing a point given in cells. */
 function rayOf(
-  { pressed: press = null }: PositionUi,
+  ui: PositionUi,
   resting: ReadonlyMap<number, readonly number[]>,
   way: ArrayLike<number>,
   { w, h }: Size,
   ts: number,
   pixel: (p: Point) => Point,
 ): readonly WaitLine[] {
-  const pressed = liveDrag(press);
-  if (pressed === null || pressed.dragged) return [];
-  const { path } = pressed.of;
+  const path = pressedPiece(ui);
+  if (path === null) return [];
   const cells = resting.get(path);
   if (cells === undefined) return [];
   const head = cells[cells.length - 1];
@@ -307,35 +281,6 @@ function crosses({ tail, tip }: Segment, box: Rect, reach: number): boolean {
     last = Math.min(last, Math.max(near / run, far / run));
   }
   return first <= last;
-}
-
-/** The marks drawn as lines, each list in its color: the player's, the
- * mistakes, the hint's, and the one a drag is aiming. */
-function marksShown(
-  waits: readonly Wait[],
-  mistakes: readonly Wait[],
-  marked: Parameters<typeof stepMarks>[0],
-  ui: PositionUi,
-): readonly (readonly [color: number, marks: readonly Wait[]])[] {
-  return [
-    [COL_WAIT, waits],
-    [COL_ERROR, mistakes],
-    [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
-    [COL_HELD, aimedMark(ui)],
-  ];
-}
-
-/** The mark a drag let go where it is would make, or take off. */
-function aimedMark({ pressed: press = null }: PositionUi): readonly Wait[] {
-  const pressed = liveDrag(press);
-  if (pressed === null || pressed.of.aim === null) return [];
-  return [{ wait: pressed.of.path, on: pressed.of.aim }];
-}
-
-/** The path held for a mark: the one dragged from, or picked. */
-function heldPath({ picked = null, pressed: press = null }: PositionUi): number | null {
-  const pressed = liveDrag(press);
-  return pressed?.dragged ? pressed.of.path : picked;
 }
 
 /** Paint the part of the border at `box`, beside the cell or corner at `at`. */
@@ -432,7 +377,7 @@ function pathScene<P extends Layers, B, M>(
   const ts = ds.tileSize;
   const b = border(ts);
   // Mid-line, the board drawn is the one this step of it ends at.
-  const step = stepOf(prev, state, frame.dir, frame.animTime);
+  const step = leavingStep(prev, state, frame.dir, frame.animTime);
   const { was, now: position, progress } = step;
   const numbers = position[layers.paths];
 
@@ -441,7 +386,7 @@ function pathScene<P extends Layers, B, M>(
     [...pathCells(layers, position, w)].filter(([path]) => !moving.has(path)),
   );
 
-  const held = heldPath(ui);
+  const held = heldPiece(ui);
   const half = Math.floor(ts / 2);
   const pixel = ({ x, y }: Point): Point => ({
     x: Math.round(b + x * ts) + half,
@@ -452,7 +397,7 @@ function pathScene<P extends Layers, B, M>(
     ...rayOf(ui, resting, position[layers.way], { w, h }, ts, pixel),
     ...waitLines(
       resting,
-      marksShown(state.waits, mistakes, marked, ui),
+      marksShown(state.waits, mistakes, marked, ui, { wait: COL_WAIT, held: COL_HELD }),
       ts,
       (c) => pixel({ x: c % w, y: Math.floor(c / w) }),
       (points) => art.outline(ts, points),

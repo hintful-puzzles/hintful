@@ -86,9 +86,9 @@ describe("a left press on a path", () => {
   ])("makes no move where the drag is let go on %s", (_, x, y) => {
     const { at, ui } = play();
     at(0, 0, LEFT_BUTTON);
-    at(x, y, LEFT_DRAG);
-    expect(at(x, y, LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(at(x, y, LEFT_DRAG)).toBe(UI_UPDATE);
     expect(ui.pressed).toBeNull();
+    expect(at(x, y, LEFT_RELEASE)).toBeNull();
     // Nor does a release that came with no drag.
     at(0, 0, LEFT_BUTTON);
     expect(at(x, y, LEFT_RELEASE)).toBe(UI_UPDATE);
@@ -99,7 +99,17 @@ describe("a left press on a path", () => {
     at(2, 0, LEFT_BUTTON);
     expect(at(2, 1, LEFT_DRAG)).toBe(UI_UPDATE);
     expect(at(2, 0, LEFT_DRAG)).toBeNull();
-    expect(at(2, 0, LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(at(2, 0, LEFT_RELEASE)).toBeNull();
+  });
+
+  // A drag that means nothing is the view's, which pans a zoomed board by it.
+  it("makes no mark where it is dragged onto another path", () => {
+    const { at, ui } = play();
+    at(0, 0, LEFT_BUTTON);
+    expect(at(2, 0, LEFT_DRAG)).toBe(UI_UPDATE);
+    expect(ui.pressed).toBeNull();
+    expect(at(3, 0, LEFT_RELEASE)).toBeNull();
+    expect(ui.picked ?? null).toBeNull();
   });
 });
 
@@ -116,23 +126,18 @@ describe("a press on an empty cell", () => {
 
 describe("a mark between two paths is made", () => {
   // A touch held before it moves is the right button's drag.
-  it.each([
-    ["left", LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE],
-    ["right", RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE],
-  ])("by a drag of the %s button", (_, down, move, up) => {
+  it("by a drag of the right button", () => {
     const { at, ui } = play();
-    at(0, 0, down);
-    expect(at(2, 0, move)).toBe(UI_UPDATE);
-    expect(at(3, 0, up)).toEqual(FIRST_ON_SECOND);
+    at(0, 0, RIGHT_BUTTON);
+    expect(at(2, 0, RIGHT_DRAG)).toBe(UI_UPDATE);
+    expect(at(3, 0, RIGHT_RELEASE)).toEqual(FIRST_ON_SECOND);
     expect(ui.picked ?? null).toBeNull();
   });
 
-  it.each([
-    ["left", LEFT_BUTTON, LEFT_DRAG],
-    ["right", RIGHT_BUTTON, RIGHT_DRAG],
-  ])("by a drag of the %s button that shows it before the release", (_, down, move) => {
+  it("by a drag of the right button that shows it before the release", () => {
+    const move = RIGHT_DRAG;
     const { at, ui } = play();
-    at(0, 0, down);
+    at(0, 0, RIGHT_BUTTON);
     expect(at(1, 1, move)).toBe(UI_UPDATE);
     expect(ui.pressed?.of.aim).toBeNull();
     expect(at(2, 0, move)).toBe(UI_UPDATE);
@@ -289,8 +294,8 @@ it("says how to mark, in the description's word for a path", () => {
   expect(controlsMarkdown(targetVerbs).split("\n")[0]).toBe(
     "Click a square to send its train. Right-click it to pick its train, and " +
       "then another to mark that the first train waits on the second, or to " +
-      "take that mark off; the first again calls it off. Or drag, with either " +
-      "button, from the first train to the second.",
+      "take that mark off; the first again calls it off. Or drag with the " +
+      "right button from the first train to the second.",
   );
 });
 

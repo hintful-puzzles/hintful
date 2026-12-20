@@ -1,0 +1,83 @@
+# Mikado's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts). Each expectation is worked out from the
+# rules by hand. The pile, its drawing, its input and its deal are tested on
+# the `piling` fixture (engine/position/sticks.test.ts).
+#
+# The board most cases are played on, on the square of 1000 a side, listed
+# from the bottom up. Stick 1 lies across the middle; 2 and 3 cross it, on
+# top of it; 4 lies apart in a corner.
+#
+#   1: 100,500 to 900,500
+#   2: 500,100 to 500,900
+#   3: 300,100 to 300,900
+#   4: 700,700 to 900,900
+
+hint:
+  params:
+    - {n: 10}
+    - {n: 20}
+  seeds: 4
+  # By hand: a walk by hints alone makes no mark, so it never meets `waits`
+  # or `chainOut`. 1 is marked as waiting for 2, but 3 lies on it too; and
+  # then for 3 as well.
+  pins:
+    waits: {id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900", moves: [{wait: 1, on: 2}]}
+    chainOut: {id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900", moves: [{wait: 1, on: 2}, {wait: 1, on: 3}]}
+    # Held on 160 of 160 positions walked.
+    comesOut: "20:410,365,949,492;584,881,83,914;873,421,524,466;101,209,410,646;315,105,62,364;474,507,895,892;238,346,297,785;60,478,421,807;843,180,680,537;798,84,771,595;533,201,902,338;146,414,479,629;582,373,911,592;46,799,387,928;323,332,174,761;135,671,700,814;369,183,42,310;685,160,432,435;880,245,377,276;879,729,484,812"
+
+ids:
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    holds:
+      position.x1: [100, 500, 300, 700]
+      position.present: [1, 1, 1, 1]
+    writesBack: true
+  # An end on another stick, and two sticks along each other: which lies on
+  # top cannot be seen.
+  - {id: "2:100,500,900,500;500,500,500,900", refused: DESC_HIDDEN_ORDER}
+  - {id: "2:100,500,600,500;400,500,900,500", refused: DESC_HIDDEN_ORDER}
+  - {id: "2:100,500,900,500;300,300,300,300", refused: DESC_HIDDEN_ORDER}
+  - {id: "2:100,500,1001,500;1,1,2,2", refused: DESC_OUT_OF_RANGE}
+  - {id: "2:100,500,900,500", refused: DESC_TOO_SHORT}
+
+params:
+  - {read: "20", full: "20", refused: false}
+  - {read: "3", refused: /at least 4/}
+
+positions:
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    solve: true
+    status: solved
+  # 1 lies under 2 and 3.
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    moves: [{move: catch, a: 0}]
+    status: lost
+  # A mark that is so, and one that is not.
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    moves: [{wait: 1, on: 2}, {wait: 1, on: 4}]
+    mistakes: 1
+  # 1 waits for 2, but 3 lies on it too: the hint marks that before the pull.
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    moves: [{wait: 1, on: 2}]
+    steps:
+      - {rung: waits, says: /must wait for/}
+      - {rung: chainOut, step: 2, says: "/the marks put each stick joined to it/"}
+
+# A pull of a stick with marks takes out every stick joined to it by marks,
+# each after those it waits for, and stops where one snags.
+input:
+  # Right marks: 1 waits for 2 and 3, which a pull of 1 takes out first.
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    moves: [{wait: 1, on: 2}, {wait: 1, on: 3}]
+    events:
+      - {click: [0, 0], returns: move, holds: {position.present: [0, 0, 0, 1], waits: []}}
+  # 1 waits for 2 alone, though 3 lies on it too: 2 comes out, and 1 snags.
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    moves: [{wait: 1, on: 2}]
+    events:
+      - {click: [0, 0], holds: {position.present: [1, 0, 1, 1], position.snag: [1, 0, 0, 0]}}
+  # A stick with no marks comes out alone.
+  - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
+    moves: [{wait: 1, on: 2}]
+    events:
+      - {click: [3, 0], holds: {position.present: [1, 1, 1, 0]}}

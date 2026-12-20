@@ -2,11 +2,13 @@
 
 import type { SegmentKind } from "./segment.ts";
 
-/** Layer `blank`: it starts at 0 on every cell, or where it is `board`, of the
- * board's one value, or where it is of `faces`, on each of as many faces as
- * that size; held exactly where its domain is `open`. */
+/** Layer `blank`: it starts at 0 on every cell, or at `start` where it says,
+ * or where it is `board`, of the board's one value, or where it is of `faces`,
+ * on each of as many faces as that size; held exactly where its domain is
+ * `open`. */
 export interface BlankSegment {
   readonly blank: string;
+  readonly start?: number;
   readonly board?: true;
   readonly faces?: string;
   readonly open?: true;
@@ -25,6 +27,6 @@ function layerOf(
 export const blank: SegmentKind<BlankSegment> = {
   encode: () => "",
   decode(seg, { size, board, position }) {
-    position[seg.blank] = layerOf(seg, size, board.sizes);
+    position[seg.blank] = layerOf(seg, size, board.sizes).fill(seg.start ?? 0);
   },
 };

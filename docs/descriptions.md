@@ -2893,6 +2893,22 @@ moves never listed).
   `relation: planned`. Exemplar:
   [`untangle`](../src/games/untangle/untangle.description.yaml), and the
   `webbing` fixture its engine tests run on.
+- **Straight pieces in a pile are drawn as `sticks`, tapped by the topmost**
+  ([`sticks-draw.ts`](../src/engine/position/sticks-draw.ts),
+  [`sticks-input.ts`](../src/engine/position/sticks-input.ts)): a list board
+  whose places' two ends are four layers on a square of 1000 a side, which
+  an id `sticks` segment writes, and whose place is its height in the pile.
+  The segment refuses a pile whose order cannot be seen: an end on another
+  stick, or one of no length. A tap takes the topmost stick within reach,
+  the arrows step to the nearest stick that way, and a mark sits where no
+  other stick crosses. `deal.pile` lays them at random, each crossing clear
+  of both sticks' ends and no narrower than a set angle
+  ([`pile-deal.ts`](../src/engine/position/pile-deal.ts)); a `blank` layer
+  with `start: 1` says every stick is there. With `play.waits`, the pieces
+  are the places, `play.left` counts those present, and Solve takes off any
+  stick that can come off. Exemplar:
+  [`mikado`](../src/games/mikado/mikado.description.yaml), and the `piling`
+  fixture its engine tests run on.
 - **A list board's numbers are drawn as `cards`**
   ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in
   [`cards-layout.ts`](../src/engine/position/cards-layout.ts)): each place a

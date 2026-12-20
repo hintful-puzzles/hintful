@@ -1,0 +1,1 @@
+10 sticks #0: 10 steps, solved, 1ad00031df231acd [comesOut:10]

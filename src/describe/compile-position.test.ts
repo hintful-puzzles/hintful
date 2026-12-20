@@ -466,7 +466,7 @@ describe("the position compiler refuses an ill-formed move", () => {
           play: { ...none, left: "Trains" },
         }),
       ).toThrow(
-        "play left: a count of paths or of gems, and the id writes no paths and the board draws no cells",
+        "play left: a count of paths, of gems or of places marked as waiting, and the id writes no paths, the board draws no cells and marks no places",
       );
     });
 
@@ -2641,7 +2641,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards or as a graph, one of them",
+        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph or as a pile, one of them",
       ],
       [
         "a scramble by no move",
@@ -4227,7 +4227,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a start beside another",
           { ...fall, deal: { ...fall.deal, random: "tile" } },
-          "shaped, dealt as cards or as a graph, one of them",
+          "shaped, dealt as cards, as a graph or as a pile, one of them",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json as Planning)).toThrow(message);

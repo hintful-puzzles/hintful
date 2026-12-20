@@ -1,0 +1,183 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: mikado
+catalog:
+  name: Mikado
+  aliases: [Pick-up sticks, Spillikins]
+  description: Stick picking puzzle
+  objective: Pick up every stick from the pile without a snag.
+  collection: own
+  family: moves
+help:
+  rules: |-
+    Sticks lie in a pile, each one above or below every other. Pick them all
+    up.
+
+    Where two sticks cross, the one on top runs whole and the one below it is
+    broken. A stick comes off when no stick that crosses it lies on top of
+    it. Pick up a stick that another lies across, and it snags: the puzzle is
+    lost until you undo.
+
+    Every puzzle can be finished.
+  controls: |-
+    {{controls}}
+
+    A tap anywhere along a stick picks it up, and a tap where sticks cross
+    picks up the one on top. While you hold the mouse button down on a stick,
+    the whole of it is traced over the pile, so you can follow it under the
+    sticks that cover it. The stick is picked up when you let go, unless you
+    drag off it first: dragging moves a zoomed board instead.
+
+    A mark says that one stick waits for another to come off first. To make
+    one, drag with the right mouse button from the stick that waits onto the
+    one lying across it; on a touch screen, long-press and then drag. An
+    arrow shows the mark before you let go. You can also
+    right-click each in turn (long-press each, by touch), or press Space on
+    each. It can be made between any two sticks, whether or not it is right.
+    Picking up a stick picks up every stick joined to it by marks, as one
+    move, each after the sticks it waits for, and whichever can come off
+    first. If one of them still has a stick on top of it when its turn comes,
+    it snags there, and so does a circle of marks; Undo takes back the whole
+    move. A stick that waits has a knot on it, clear of the sticks crossing
+    it, and an arrow from the knot to each stick it waits for. A mark goes when either of its sticks
+    comes off. **Check & save** points out any mark whose second stick does
+    not lie across the first.
+
+    On the keyboard, the arrow keys move to the nearest stick that way, and
+    Tab and Shift+Tab step through the sticks in turn. Enter picks up the
+    stick at the cursor.
+  sections:
+    - heading: The order to pick in
+      body: |-
+        Picking up a stick moves no other stick, so it can only free others.
+        A stick that can come off now still can later, and it does not
+        matter which of those you pick first.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. It goes on
+    from your marks: it takes a stick you have marked as waited for, and
+    follows what that one waits for, a mark at a time, to a stick that can
+    come off. Before a pick that takes other sticks with it, it marks what
+    each of them still waits for, so none snags. With no marks, it shows you
+    a stick that can come off now.
+
+    {{hint-marks}}
+
+    If one of your marks is wrong, the hint asks you to fix the highlighted
+    mistakes first. After a snag, it asks you to undo.
+  callouts:
+    - for: "c in cells where index(c, cells) = 0"
+      marks: { outline: { pile: "{d in cells where present(d) = 0}" } }
+      says: "{outline pile: the pile} is gone: every stick has been picked up"
+produces: position
+sizes:
+  # The sticks in the pile. Past 30 the pile deal seldom finds room for every
+  # stick to cross well clear of the others' ends, and gives up.
+  n: { min: 4, max: 30 }
+space:
+  # The sticks, from the bottom of the pile up, which no rule reads as a
+  # rectangle.
+  cells: "n"
+  units: []
+position:
+  # Each stick's ends, (x1, y1) and (x2, y2), on the square of 1000 units a
+  # side.
+  x1: { domain: "integers" }
+  y1: { domain: "integers" }
+  x2: { domain: "integers" }
+  y2: { domain: "integers" }
+  # 1 while the stick is in the pile.
+  present: { domain: "{0, 1}" }
+  # 1 on the stick that snagged.
+  snag: { domain: "{0, 1}" }
+freedom: { kind: transition }
+define:
+  # Which side of stick c's line the first end of stick a lies on, by sign,
+  # and the same of its second end; 0 on the line.
+  sideFirst(c, a): "(x2(c) - x1(c)) * (y1(a) - y1(c)) - (y2(c) - y1(c)) * (x1(a) - x1(c))"
+  sideSecond(c, a): "(x2(c) - x1(c)) * (y2(a) - y1(c)) - (y2(c) - y1(c)) * (x2(a) - x1(c))"
+  # Two signs, both other than 0 and not the same.
+  apart(s, t): "(s > 0 and t < 0) or (s < 0 and t > 0)"
+  # Sticks a and c cross: each one's ends lie either side of the other's
+  # line. The desc refuses an end on another stick, so no two sticks meet
+  # in any other way.
+  crosses(a, c): "apart(sideFirst(c, a), sideSecond(c, a)) and apart(sideFirst(a, c), sideSecond(a, c))"
+  # Stick c lies across stick a, and on top of it.
+  covers(a, c): "present(c) = 1 and index(c, cells) > index(a, cells) and crosses(a, c)"
+  free(a): "forall c in cells: not covers(a, c)"
+moves:
+  pick:
+    for: "a in cells where present(a) = 1"
+    when: "free(a)"
+    set:
+      - for: "c = a"
+        present: "0"
+  # A press makes it only where the stick is covered. A pick of a chain
+  # makes it on a stick of a circle of marks, which snags whether or not it
+  # is covered, as a wrong mark does.
+  catch:
+    for: "a in cells where present(a) = 1"
+    set:
+      - for: "c = a"
+        snag: "1"
+finish:
+  - "forall c in cells: present(c) = 0"
+lose:
+  - "exists c in cells: snag(c) = 1"
+steps:
+  waits:
+    ring: stick
+    marks: { outline: [stick, wait] }
+    look: "{ring: the ringed stick} must wait for {outline stick: the outlined stick}, which lies across it on top"
+    move: "add {outline wait: the outlined mark}"
+  comesOut:
+    ring: stick
+    look: "with no stick across it on top, {ring: the ringed stick} cannot snag"
+    move: "pick it up"
+  chainOut:
+    ring: stick
+    look: >-
+      nothing lies on {ring: the ringed stick}, and the marks put each stick
+      joined to it after all that lie on it
+    move: "pick them up"
+hint:
+  planner: { follows: pick }
+  say:
+    - step: waits
+      when: "on != head"
+      ring: "{head}"
+      marks: { outline: { stick: "{on}", wait: "{on}" } }
+    - { step: chainOut, when: joined, ring: "{head}" }
+    - { step: comesOut, ring: "{head}" }
+settings:
+  n:
+    kind: number
+    letter: ""
+    kw: number-of-sticks
+    name: Number of sticks
+    doc: How many sticks the pile has. More sticks lie across each other more.
+    gives: size
+    min: 4
+    max: 30
+    default: 20
+    words: "{n} sticks"
+deal:
+  pile: { length: [35, 65] }
+id:
+  - { sticks: [x1, y1, x2, y2] }
+  - { blank: present, start: 1 }
+  - { blank: snag }
+play:
+  gestures:
+    pick: { tap: a, does: pick up its stick, otherwise: catch }
+  draw:
+    - { sticks: [x1, y1, x2, y2], present: present, density: 4, lost: snag }
+  boards: ["10", "20", "30"]
+  default: "20"
+  losses: Snags
+  left: Sticks
+  waits: { noun: stick, blocks: covers, present: present }
+  hintMarks:
+    ring: the stick to mark or pick up (*the ringed stick*).
+    outline: >-
+      the stick it waits for (*the outlined stick*), and the mark to add
+      between them (*the outlined mark*).

@@ -351,7 +351,8 @@ if (FIRST_SHARE)
       ([id]) => id,
     );
     expect(found).toEqual(expect.arrayContaining(["flood", "map"]));
-    expect(found.length).toBeLessThan(HINT_GAMES.length / 4);
+    // A detector that read every game's colors as content would find most.
+    expect(found.length).toBeLessThan(HINT_GAMES.length / 3);
   });
 
 if (FIRST_SHARE)

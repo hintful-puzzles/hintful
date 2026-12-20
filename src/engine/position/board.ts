@@ -154,7 +154,8 @@ interface Playing<
   readonly played: Required<Pick<Played, "sliding" | "paths" | "marks" | "places">>;
 }
 
-/** Makes or takes off a mark, which changes nothing else. */
+/** Makes or takes off a mark, which changes nothing else. A lost board takes
+ * no new mark, but one may still come off, as clearing a mistake does. */
 function playWait<
   P extends Layers,
   M extends { readonly move: string },
@@ -165,10 +166,10 @@ function playWait<
   s: PositionState<P, B>,
   m: Wait,
 ): PositionState<P, B> {
+  const lost = builtOf(s).rules.lost(s.position);
+  const made = !s.waits.some((w) => w.wait === m.wait && w.on === m.on);
   const waits =
-    marks === null || builtOf(s).rules.lost(s.position)
-      ? null
-      : toggleWait(marks, s.position, s.waits, m);
+    marks === null || (lost && made) ? null : toggleWait(marks, s.position, s.waits, m);
   return waits === null ? rejectMove(m, `${game}: executeMove`) : { ...s, waits };
 }
 

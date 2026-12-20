@@ -103,6 +103,11 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "square, since it never places a value; the renderer reads ringed squares " +
       "for every board.",
   },
+  mikado: {
+    "outline|wait":
+      "Its hint outlines a mark to add only once the player has marked a stick " +
+      "as waiting, and a walk by hints from a dealt board makes no mark.",
+  },
   fifteen: {
     "ring|square":
       "Its hint rings the tile to slide and no square; the engine's board of " +

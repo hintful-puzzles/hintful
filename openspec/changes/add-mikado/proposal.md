@@ -29,8 +29,8 @@ that change's three games stay blocked.
   read pieces and blockers through that definition. Thrums keeps its
   behavior.
 - **A points board draws segments and can be tapped.** It gains a drawing of
-  straight pieces, painted bottom to top, each with a halo in the background
-  color so that the stick on top can be read at every crossing, and each in
+  straight pieces, painted bottom to top, each edged in a dark line so that
+  the stick on top can be read at every crossing, and each in
   a color of its own. It also gains a tap that picks the topmost piece under
   the pointer, and the drag and long-press of wait marks.
 - **A deal that scatters straight pieces** at random, with a random stacking

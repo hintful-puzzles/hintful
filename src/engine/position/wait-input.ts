@@ -1,8 +1,9 @@
 /**
  * The input of a planning game whose player marks that one piece waits on
- * another (`waits.ts`): a drag from the one to the other, by either button, or
- * a press of the right button or Space on each. A left press may begin a drag,
- * so a click acts on its release. A pull of a piece with marks is the line of
+ * another (`waits.ts`): a drag of the right button from the one to the other,
+ * or a press of the right button or Space on each. A left drag is left to the
+ * view, which pans a zoomed board by it, so a left press acts on its release
+ * and only where it stays on its piece. A pull of a piece with marks is the line of
  * pulls its chain takes, one move, which ends where one of them snags. A
  * target is a cell, `y * w + x` of the board.
  */
@@ -15,6 +16,7 @@ import {
   isMouseDown,
   isMouseDrag,
   isMouseRelease,
+  LEFT_BUTTON,
   liveDrag,
   stripModifiers,
 } from "../input/pointer.ts";
@@ -49,6 +51,20 @@ function dragOver(
   if (pressed.dragged && aim === pressed.of.aim) return null;
   pressed.of.aim = aim;
   pressed.dragged = true;
+  return UI_UPDATE;
+}
+
+/** A drag of the press held over the piece `over`, if any. A right drag
+ * aims a mark. Off its piece, a left press is no click, and its drag means
+ * nothing, so the view may pan by it. */
+function draggedOver(
+  ui: PositionUi,
+  pressed: NonNullable<PositionUi["pressed"]>,
+  over: number | null,
+): UiUpdate | null {
+  if (pressed.button !== LEFT_BUTTON) return dragOver(pressed, over);
+  if (over === pressed.of.path && !pressed.dragged) return null;
+  ui.pressed = null;
   return UI_UPDATE;
 }
 
@@ -170,7 +186,7 @@ export function waitInput<
         return UI_UPDATE;
       },
     },
-    drags: `Or drag, with either button, from the first ${noun} to the second.`,
+    drags: `Or drag with the right button from the first ${noun} to the second.`,
   };
 
   return {
@@ -203,7 +219,7 @@ export function waitInput<
       }
       const pressed = liveDrag(ui.pressed);
       if (pressed !== null && isMouseDrag(button))
-        return dragOver(pressed, pieceAt(s, pointed()));
+        return draggedOver(ui, pressed, pieceAt(s, pointed()));
       if (pressed !== null && isMouseRelease(button)) {
         ui.pressed = null;
         const at = pointed();

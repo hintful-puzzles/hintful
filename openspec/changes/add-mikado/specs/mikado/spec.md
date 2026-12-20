@@ -119,18 +119,18 @@ a reach of it that a finger can hit.
 - **WHEN** the player taps at the crossing of two sticks
 - **THEN** the stick on top is the one picked up
 
-### Requirement: Controls: A drag or two long presses mark that one stick waits for another
+### Requirement: Controls: A right drag or two right-clicks mark that one stick waits for another
 
-A drag from one stick to another, with either button, a finger, or a touch
-long press and then the drag, SHALL make the mark that the first waits for
-the second, or take it off where it is there; while the drag is over the
-second, that mark SHALL be drawn. So SHALL a right-click or touch long press
-on the first and then on the second. A drag let go on no other stick SHALL
-do nothing, and never pick a stick up.
+A drag of the right button from one stick to another, or a touch long press
+and then the drag, SHALL make the mark that the first waits for the second,
+or take it off where it is there; while the drag is over the second, that
+mark SHALL be drawn. So SHALL a right-click or touch long press on the first
+and then on the second. A left drag SHALL make no mark and pick up no
+stick, so that it moves a zoomed board.
 
-#### Scenario: A drag let go on the empty board
+#### Scenario: A left drag from one stick onto another
 
-- **WHEN** a drag begins on a stick and ends where no stick is in reach
+- **WHEN** a left drag begins on a stick and is let go on another
 - **THEN** no stick comes off and no mark is made
 
 ### Requirement: Controls: The keyboard steps through the sticks
@@ -184,22 +184,23 @@ snags, and a save SHALL keep it.
 - **WHEN** a covered stick is picked up, and that is undone and then redone
 - **THEN** the status bar counts one snag
 
-### Requirement: Look: Sticks are drawn from the bottom up, each with a halo
+### Requirement: Look: Sticks are drawn from the bottom up, as they lie
 
-Sticks SHALL be painted from the bottom of the pile to the top. Each SHALL
-have a halo in the background color, so that at every crossing the stick
-below is broken and the stick on top runs whole. Sticks that cross SHALL be
-told apart by color. The game SHALL take no other game's art, boards or name.
+Sticks SHALL be painted from the bottom of the pile to the top, each edged
+in a dark line, so that at every crossing the stick on top runs whole over
+the one below, with no gap between them. Sticks that cross SHALL be told
+apart by color. The game SHALL take no other game's art, boards or name.
 
 #### Scenario: Two sticks cross
 
 - **WHEN** two sticks cross
-- **THEN** the lower one shows a gap either side of the upper one
+- **THEN** the upper one's edge runs unbroken across the lower one, and the
+  lower one shows on either side of it
 
 ### Requirement: Look: Every mark joins its two sticks, and a held stick is traced
 
-Each stick marked as waiting SHALL have a knot at its middle, and each mark
-SHALL be drawn at all times as the collection's path arrow, from the knot
+Each stick marked as waiting SHALL have a knot on it, clear of every stick
+crossing it, and each mark SHALL be drawn at all times as the collection's path arrow, from the knot
 onto the stick it waits for. While the player holds a press on a stick, and
 has not dragged from it, that stick's whole length SHALL be traced above the
 pile, so that it can be followed under the sticks that cover it.

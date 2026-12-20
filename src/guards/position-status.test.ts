@@ -70,6 +70,7 @@ const UNBREAKABLE: Record<string, string> = {
     "a sorted board pours only a whole tube into an empty one, which leaves it sorted",
   cube: "a solid with every face painted rolls freely, and moves no paint",
   flood: "a flooded board accepts no fill",
+  mikado: "a solved board is empty, and an empty pile has no stick to pick up",
   inertia: "a collected gem stays collected, and the gems are all that solved counts",
   net: "Solve locks every tile, a locked tile does not turn, and unlocking is a notes-mode tap",
   pegs: "a solved board has one peg left, and one peg has nothing to jump over",

@@ -866,9 +866,9 @@ export function markedOn({ play }: PlanningJson): {
   const blocks = Object.values(play?.gestures ?? {}).some((g) => "block" in g);
   const marked = { squares: null, onCells: false };
   for (const d of play?.draw ?? []) {
-    // A step's sorts name sets of points, and two places of their own.
-    if ("points" in d)
-      return { sort: "point", striped: false, squares: null, onCells: true };
+    const listed = listedSort(d);
+    if (listed !== null)
+      return { sort: listed, striped: false, squares: null, onCells: true };
     if ("tiles" in d && blocks)
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tiles" in d) return { ...marked, sort: d.sort, striped: false, squares: true };
@@ -877,10 +877,6 @@ export function markedOn({ play }: PlanningJson): {
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tubes" in d)
       return { sort: d.tubes, striped: true, squares: null, onCells: true };
-    if ("cards" in d)
-      return { sort: d.sort, striped: false, squares: null, onCells: true };
-    if ("tiling" in d)
-      return { sort: d.sort, striped: false, squares: null, onCells: true };
     // Only an outline stands on a square of cells, which has no stripes.
     // A push stands on two squares, which are striped across.
     if ("cells" in d)
@@ -897,6 +893,17 @@ export function markedOn({ play }: PlanningJson): {
 }
 
 type DrawJson = NonNullable<PositionPlayJson["draw"]>[number];
+
+/** The sort a step's marks name a piece of a board by, where `d` draws pieces
+ * that are no squares of a grid and carry no stripes, or `null`. A step's
+ * sorts on a board of points name sets of points, and two places of their
+ * own. */
+function listedSort(d: DrawJson): string | null {
+  if ("points" in d) return "point";
+  if ("sticks" in d) return "stick";
+  if ("cards" in d || "tiling" in d) return d.sort;
+  return null;
+}
 
 /** The pieces the engine draws, refused unless their layer numbers them,
  * each layer beside them is a bit a cell, and a goal is one cell that a main
@@ -942,6 +949,40 @@ function drawnPoints(
               choices: [numbers.choices[0], numbers.choices[1]] as const,
             },
           }),
+    },
+  };
+}
+
+/** A list board's sticks: refused but on a list board, their ends the layers
+ * the ID's `sticks` segment writes, and the layers `present` and `lost` of 0
+ * and 1 a stick. */
+function drawnSticks(
+  drawn: Extract<DrawJson, { sticks: readonly string[] }>,
+  json: PlanningJson,
+) {
+  const { position, space, id = [] } = json;
+  if (space.cells === undefined)
+    throw new CompileError(
+      "play draw: sticks are a list board's, and cells are a grid",
+    );
+  const ends = drawn.sticks;
+  const written = id.some(
+    (s) => "sticks" in s && s.sticks.every((name, k) => name === ends[k]),
+  );
+  if (!written)
+    throw new CompileError(
+      `play draw: sticks ${ends.join(", ")}, no sticks the id writes`,
+    );
+  for (const name of [drawn.present, ...(drawn.lost === undefined ? [] : [drawn.lost])])
+    if (!Object.hasOwn(position, name) || !isBit(position[name]))
+      throw new CompileError(`play draw: ${name}, no layer of 0 and 1 a stick`);
+  const { present, density, lost } = drawn;
+  return {
+    sticks: {
+      ends: [ends[0], ends[1], ends[2], ends[3]] as const,
+      present,
+      density,
+      ...(lost === undefined ? {} : { lost }),
     },
   };
 }
@@ -1062,16 +1103,8 @@ function drawOf(draw: Drawn, applied: PlanningJson) {
   if (mover !== undefined && cells.length === 0)
     throw new CompileError("play draw: a mover stands on cells, and none are drawn");
   if (cells.length > 0) return drawnCells(cells, mover ?? null, draw, applied);
-  const [points] = draw.flatMap((d) => ("points" in d ? [d] : []));
-  if (points !== undefined) {
-    drawnAlone(draw, "points are");
-    return drawnPoints(points, applied);
-  }
-  const [cards] = draw.flatMap((d) => ("cards" in d ? [d] : []));
-  if (cards !== undefined) {
-    drawnAlone(draw, "cards are");
-    return drawnCards(cards, applied);
-  }
+  const listed = drawnOnList(draw, applied);
+  if (listed !== null) return listed;
   const [tiling] = draw.flatMap((d) => ("tiling" in d ? [d] : []));
   const [solid] = draw.flatMap((d) => ("solid" in d ? [d] : []));
   if (solid !== undefined && tiling === undefined)
@@ -1088,6 +1121,27 @@ function drawOf(draw: Drawn, applied: PlanningJson) {
     return { tubes: { layer: tubes.tubes } };
   }
   return drawnPair(draw, applied);
+}
+
+/** What a list board draws alone, points, sticks or cards, or `null` where
+ * `draw` is none of them. */
+function drawnOnList(draw: Drawn, applied: PlanningJson) {
+  const [points] = draw.flatMap((d) => ("points" in d ? [d] : []));
+  if (points !== undefined) {
+    drawnAlone(draw, "points are");
+    return drawnPoints(points, applied);
+  }
+  const [sticks] = draw.flatMap((d) => ("sticks" in d ? [d] : []));
+  if (sticks !== undefined) {
+    drawnAlone(draw, "sticks are");
+    return drawnSticks(sticks, applied);
+  }
+  const [cards] = draw.flatMap((d) => ("cards" in d ? [d] : []));
+  if (cards !== undefined) {
+    drawnAlone(draw, "cards are");
+    return drawnCards(cards, applied);
+  }
+  return null;
 }
 
 function drawnTiles(
@@ -1623,6 +1677,7 @@ function writtenBy(
   if ("blank" in s) return [s.blank];
   if ("joins" in s) return [s.joins];
   if ("circle" in s) return s.circle;
+  if ("sticks" in s) return s.sticks;
   if ("list" in s)
     return s.turned === undefined || turning === null
       ? [s.list]
@@ -1809,19 +1864,12 @@ function checkSegment(
     checkPaths(s, applied);
     return;
   }
-  if ("joins" in s) {
-    if (!relationIn(applied, s.joins))
-      throw new CompileError(`id: joins of ${s.joins}, no dealt relation`);
-    if (applied.space.cells === undefined)
-      throw new CompileError("id: joins join places, and a list board has them");
-    return;
-  }
-  if ("circle" in s) {
-    checkCircle(s.circle, applied);
+  if ("joins" in s || "circle" in s || "sticks" in s) {
+    checkPlaces(s, applied);
     return;
   }
   if ("blank" in s) {
-    checkBlank(s.blank, applied);
+    checkBlank(s, applied);
     return;
   }
   if ("values" in s) {
@@ -1868,8 +1916,28 @@ function checkSegment(
   checkBits(s.bits, applied);
 }
 
-/** Refuses a blank segment of a layer that cannot be all 0. */
-function checkBlank(blank: string, applied: PlanningJson): void {
+/** Refuses a segment of a list board's places, its relation's joins, a
+ * circle they are laid on or their sticks, on a board that does not fit it. */
+function checkPlaces(
+  s: Extract<Segment, { joins: string } | { circle: string[] } | { sticks: string[] }>,
+  applied: PlanningJson,
+): void {
+  if ("circle" in s) {
+    checkCircle(s.circle, applied);
+    return;
+  }
+  if (applied.space.cells === undefined)
+    throw new CompileError("id: joins and sticks are a list board's places");
+  if ("sticks" in s) checkOpen("sticks", s.sticks, applied);
+  else if (!relationIn(applied, s.joins))
+    throw new CompileError(`id: joins of ${s.joins}, no dealt relation`);
+}
+
+/** Refuses a blank layer that cannot be all 0, or all 1 where it starts so. */
+function checkBlank(
+  { blank, start }: Extract<Segment, { blank: string }>,
+  applied: PlanningJson,
+): void {
   const layer = Object.hasOwn(applied.position, blank) ? applied.position[blank] : null;
   // A layer over faces of a size: 0 on each.
   const onFaces =
@@ -1882,6 +1950,10 @@ function checkBlank(blank: string, applied: PlanningJson): void {
     layer.once !== undefined
   )
     throw new CompileError(`id: blank ${blank}, no layer that can be all 0`);
+  if (start !== undefined && !isBit(layer))
+    throw new CompileError(
+      `id: blank ${blank} starts at 1, and is no layer of 0 and 1`,
+    );
 }
 
 /** Refuses a number segment that is neither the par nor a size of its own,
@@ -2001,7 +2073,17 @@ export function densityOf({ play }: PlanningJson): number {
 
 /** Refuses a circle unless its layers are each a whole number a cell, of
  * every integer, which the coordinates of a point are. */
-function checkCircle(layers: readonly string[], { position }: PlanningJson): void {
+function checkCircle(layers: readonly string[], applied: PlanningJson): void {
+  checkOpen("circle", layers, applied);
+}
+
+/** Refuses a segment `kind` of `layers` unless each is of every integer a
+ * cell. */
+function checkOpen(
+  kind: string,
+  layers: readonly string[],
+  { position }: PlanningJson,
+): void {
   for (const name of layers) {
     const layer = Object.hasOwn(position, name) ? position[name] : null;
     if (
@@ -2009,7 +2091,9 @@ function checkCircle(layers: readonly string[], { position }: PlanningJson): voi
       layer.over !== undefined ||
       !isName(layer.domain, OPEN_DOMAIN)
     )
-      throw new CompileError(`id: circle of ${name}, no layer of every integer a cell`);
+      throw new CompileError(
+        `id: ${kind} of ${name}, no layer of every integer a cell`,
+      );
   }
 }
 
@@ -2225,7 +2309,8 @@ function checkMistakes(
 }
 
 /** What the status bar counts: paths or gems left where the id writes paths
- * or the board draws cells, a limit the id writes in place of the moves, and
+ * or the board draws cells, places left where they are the pieces marked as
+ * waiting, a limit the id writes in place of the moves, and
  * a score that is a count over the board. */
 function checkStatusBar(
   json: PlanningJson,
@@ -2237,10 +2322,11 @@ function checkStatusBar(
   if (
     left !== undefined &&
     !id.some((s) => "paths" in s) &&
-    !draw.some((d) => "cells" in d)
+    !draw.some((d) => "cells" in d) &&
+    json.play?.waits?.present === undefined
   )
     throw new CompileError(
-      "play left: a count of paths or of gems, and the id writes no paths and the board draws no cells",
+      "play left: a count of paths, of gems or of places marked as waiting, and the id writes no paths, the board draws no cells and marks no places",
     );
   if (
     limit !== undefined &&

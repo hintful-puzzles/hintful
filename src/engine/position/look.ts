@@ -3,8 +3,8 @@
  * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
  * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`),
- * cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`) or points
- * (`points-draw.ts`). */
+ * cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`), points
+ * (`points-draw.ts`) or a pile of sticks (`sticks-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -87,6 +87,14 @@ import {
 } from "./render.ts";
 import type { SolidTiled } from "./rolls.ts";
 import {
+  newSticksDrawState,
+  redrawSticks,
+  type SticksDraw,
+  sticksColors,
+  sticksMoveTime,
+  sticksScheme,
+} from "./sticks-draw.ts";
+import {
   newTilesDrawState,
   redrawTiles,
   type TilesDraw,
@@ -121,7 +129,8 @@ export type PositionDraw =
   | CellsDraw
   | CardsDraw
   | TilingDraw
-  | PointsDraw;
+  | PointsDraw
+  | SticksDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -219,6 +228,31 @@ function pointsLook(draw: PointsDraw, puts: PointsStepOf | null): PositionLook {
   };
 }
 
+/** A board that lies on no rows: a tiling, points or sticks. */
+type UnlinedDraw = TilingDraw | PointsDraw | SticksDraw;
+
+const isUnlined = (draw: PositionDraw): draw is UnlinedDraw =>
+  "tiling" in draw || "points" in draw || "sticks" in draw;
+
+function unlinedLook(
+  draw: UnlinedDraw,
+  tiledOf: LookParts["tiledOf"],
+  puts: PointsStepOf | null,
+): PositionLook {
+  if ("tiling" in draw) return tilingLook(draw, tiledOf);
+  if ("points" in draw) return pointsLook(draw, puts);
+  return sticksLook(draw);
+}
+
+const sticksLook = (draw: SticksDraw): PositionLook => ({
+  // The sticks of a line leave one after another.
+  moveTime: (_board, _was, _now, _dir, via) => sticksMoveTime(via),
+  paletteScheme: sticksScheme,
+  colors: sticksColors,
+  newDrawState: newSticksDrawState,
+  redraw: (dr, ds, frame) => redrawSticks(draw, dr, ds, frame),
+});
+
 function networkLook(
   draw: Extract<PositionDraw, { readonly network: unknown }>,
   sliding: SlidingLines | null,
@@ -264,8 +298,7 @@ function drawnLook(
     puts,
   }: LookParts,
 ): PositionLook {
-  if ("tiling" in draw) return tilingLook(draw, tiledOf);
-  if ("points" in draw) return pointsLook(draw, puts);
+  if (isUnlined(draw)) return unlinedLook(draw, tiledOf, puts);
   if ("network" in draw) return networkLook(draw, sliding, network);
   if ("tiles" in draw && blocks !== null)
     return {

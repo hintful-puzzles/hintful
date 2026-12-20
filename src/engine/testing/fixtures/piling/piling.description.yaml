@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: straight sticks in a pile, for the tests of a board
+# of sticks, its pile deal and the marks between its places. A stick comes
+# off when no stick above it crosses it; one taken while covered snags, which
+# loses the board.
+game: piling
+help:
+  rules: Take every stick off the pile.
+  controls: A press on a stick takes it.
+produces: position
+sizes:
+  n: { min: 2 }
+space:
+  cells: "n"
+  units: []
+position:
+  x1: { domain: "integers" }
+  y1: { domain: "integers" }
+  x2: { domain: "integers" }
+  y2: { domain: "integers" }
+  present: { domain: "{0, 1}" }
+  snag: { domain: "{0, 1}" }
+freedom: { kind: transition }
+define:
+  straddle(c, a): >-
+    ((x2(c) - x1(c)) * (y1(a) - y1(c)) - (y2(c) - y1(c)) * (x1(a) - x1(c))) *
+    ((x2(c) - x1(c)) * (y2(a) - y1(c)) - (y2(c) - y1(c)) * (x2(a) - x1(c)))
+  # Stick c lies across stick a, on top of it.
+  onTop(a, c): >-
+    present(c) = 1 and index(c, cells) > index(a, cells) and
+    straddle(c, a) < 0 and straddle(a, c) < 0
+moves:
+  take:
+    for: "a in cells where present(a) = 1"
+    when: "forall c in cells: not onTop(a, c)"
+    set:
+      - for: "c = a"
+        present: "0"
+  stuck:
+    for: "a in cells where present(a) = 1"
+    set:
+      - for: "c = a"
+        snag: "1"
+finish:
+  - "forall c in cells: present(c) = 0"
+lose:
+  - "exists c in cells: snag(c) = 1"
+steps:
+  waits:
+    ring: stick
+    marks: { outline: [stick, wait] }
+    look: "{outline stick: the outlined stick} is on {ring: the ringed stick}"
+    move: "mark that {outline wait: one waits on the other}"
+  leaves:
+    ring: stick
+    look: "nothing is on {ring: the ringed stick}"
+    move: "take it"
+hint:
+  planner: { follows: take }
+  say:
+    - step: waits
+      when: "on != head"
+      ring: "{head}"
+      marks: { outline: { stick: "{on}", wait: "{on}" } }
+    - { step: leaves, ring: "{head}" }
+settings:
+  n:
+    kind: number
+    letter: ""
+    kw: sticks
+    name: Sticks
+    doc: How many sticks there are.
+    gives: size
+    min: 2
+    default: 6
+    words: "{n} sticks"
+deal:
+  pile: { length: [40, 70] }
+id:
+  - { sticks: [x1, y1, x2, y2] }
+  - { blank: present, start: 1 }
+  - { blank: snag }
+play:
+  gestures:
+    take: { tap: a, does: take its stick, otherwise: stuck }
+  draw:
+    - { sticks: [x1, y1, x2, y2], present: present, density: 4, lost: snag }
+  boards: ["4", "6"]
+  losses: Snags
+  left: Sticks
+  waits: { noun: stick, blocks: onTop, present: present }
+  hintMarks:
+    ring: the stick to mark or take.
+    outline: the stick on it, and the mark between them.

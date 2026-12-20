@@ -237,7 +237,8 @@ export const followsPlanner: Builder<FollowsMove> = (cx, { follows: name, head }
       if ("move" in m) return [click(middle(cellOf(m, tap())))];
       if (!("wait" in m)) throw new Error("position: a hint makes one mark or one tap");
       const on = (piece: number) => middle(pieces.first(s.position, piece));
-      return [drag(on(m.wait), on(m.on))];
+      // A left drag is the view's, so a mark is the right button's drag.
+      return [drag(on(m.wait), on(m.on), { button: "secondary" })];
     },
   };
 };

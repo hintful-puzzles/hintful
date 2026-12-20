@@ -59,6 +59,11 @@ describe("a mark between two paths", () => {
     expect(() => game.executeMove(s, refused)).toThrow();
   });
 
+  it("comes off a lost board, which takes no new one", () => {
+    const s = played(mark(1, 2), { move: "collide", a: 1 });
+    expect(game.executeMove(s, mark(1, 2)).waits).toEqual([]);
+  });
+
   it("is refused where the player marks nothing", () => {
     const { waits: _, ...play } = departing.play;
     const on = positionParts("unmarked", {

@@ -104,6 +104,7 @@ export type PositionSegmentJson = Extract<
   | { paths: string }
   | { joins: string }
   | { circle: string[] }
+  | { sticks: string[] }
   | { blank: string }
   | { at: string }
   | { number: string }

@@ -9,7 +9,13 @@ import { shuffle } from "../board/shuffle.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import { leavingLine, nextCell, type PathLayers, WAY_STEPS } from "./paths.ts";
+import {
+  leavingLine,
+  nextCell,
+  type PathLayers,
+  pathsLeft,
+  WAY_STEPS,
+} from "./paths.ts";
 
 /** The start a deal lays. */
 export interface Lay<P extends Layers, B> {
@@ -156,7 +162,8 @@ export function laidStart<P extends Layers, M extends { readonly move: string },
   );
   const outOf = (head: number, way: number) => outs[way][head];
   const position = withPaths(layPaths(sp.w, size, outOf, start.longest, rng));
-  if (leavingLine(start.leaves, start.lay, rules, position) === null)
+  const left = (p: Layers) => pathsLeft(start.lay, p);
+  if (leavingLine(start.leaves, left, rules, position) === null)
     throw new Error("position: the paths laid cannot all leave");
   return position;
 }

@@ -8,7 +8,14 @@ import { describe, expect, it } from "vitest";
 import * as departing from "../../../generated/engine/testing/fixtures/departing/departing.compiled.ts";
 import { GAME_OVER } from "../../contract/hint-refusal.ts";
 import { stepMarks } from "../../contract/hint-words.ts";
-import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../../input/pointer.ts";
+import {
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  RIGHT_BUTTON,
+  RIGHT_DRAG,
+  RIGHT_RELEASE,
+} from "../../input/pointer.ts";
 import { randomNew, randomUpto } from "../../random/index.ts";
 import { seeded } from "../../testing/dealt.ts";
 import { bindingDefects } from "../../testing/hint-binding.ts";
@@ -91,11 +98,16 @@ describe("the hint followed by the pointer", () => {
     const [act, more] = game.hint.play.gesture?.(s, ui, ds, step.move, step) ?? [];
     expect(more).toBeUndefined();
     if (act === undefined || act.kind === "key") throw new Error("no pointer gesture");
-    expect(act.button).toBe("primary");
     const [from, to] = act.kind === "click" ? [act.at, act.at] : [act.from, act.to];
-    game.interpretMove(s, ui, ds, from, LEFT_BUTTON);
-    if (act.kind === "drag") game.interpretMove(s, ui, ds, to, LEFT_DRAG);
-    return game.interpretMove(s, ui, ds, to, LEFT_RELEASE);
+    // A mark is a drag of the right button, and a pull a click of the left.
+    const [down, move, up] =
+      act.kind === "drag"
+        ? [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE]
+        : [LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE];
+    expect(act.button).toBe(act.kind === "drag" ? "secondary" : "primary");
+    game.interpretMove(s, ui, ds, from, down);
+    if (act.kind === "drag") game.interpretMove(s, ui, ds, to, move);
+    return game.interpretMove(s, ui, ds, to, up);
   };
 
   it("empties dealt boards, along one chain when asked again part way", () => {

@@ -843,6 +843,43 @@ function graphBlock(
   ];
 }
 
+/** `start` of a pile of sticks. Refused unless the board draws sticks, whose
+ * square the pile is laid on, the ID writes their ends, and every other layer
+ * is blank. */
+function pileBlock(
+  { json }: PlanningApplied,
+  { length }: NonNullable<DealJson["pile"]>,
+): string[] {
+  const where = "deal pile";
+  const [drawn] = (json.play?.draw ?? []).flatMap((d) => ("sticks" in d ? [d] : []));
+  if (drawn === undefined) throw new CompileError(`${where}: and no sticks drawn`);
+  const id = json.id ?? [];
+  const blank = id.flatMap((s) => ("blank" in s ? [s.blank] : []));
+  for (const layer of Object.keys(json.position))
+    if (!drawn.sticks.includes(layer) && !blank.includes(layer))
+      throw new CompileError(
+        `${where}: ${layer}, which is no stick's end, and not blank`,
+      );
+  if (length[0] < 1 || length[0] > length[1] || length[1] > 100)
+    throw new CompileError(
+      `${where}: length ${length.join(" to ")}, no hundredths of the side`,
+    );
+  const start = { pile: drawn.sticks, density: drawn.density, length };
+  return [
+    "/** The start the engine deals: sticks in a pile, in a random order. */",
+    `export const start = ${JSON.stringify(start)} as const;`,
+    "",
+  ];
+}
+
+/** `start` of a list board's places laid out at random, a graph's points or
+ * a pile's sticks, or `null` where `deal` lays out neither. */
+function listStartBlock(applied: PlanningApplied, deal: DealJson): string[] | null {
+  if (deal.graph !== undefined) return graphBlock(applied, deal.graph);
+  if (deal.pile !== undefined) return pileBlock(applied, deal.pile);
+  return null;
+}
+
 /** Whether `deal` states a start, refused where it states two, or a part of
  * a start it does not state. */
 function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
@@ -861,11 +898,12 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
     deal?.shapes,
     deal?.cards,
     deal?.graph,
+    deal?.pile,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards or as a graph, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph or as a pile, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -958,10 +996,10 @@ export function positionDealBlock(
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
     if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
     if (deal.cards !== undefined) return cardsBlock(applied, deal.cards, settings);
-    if (deal.graph !== undefined) return graphBlock(applied, deal.graph);
     if (deal.shapes !== undefined)
       return shapesBlock(applied, deal.shapes, moves, settings, cellsOfGrid);
-    return piecesBlock(applied, deal, settings, cellsOfGrid);
+    const listed = listStartBlock(applied, deal);
+    return listed ?? piecesBlock(applied, deal, settings, cellsOfGrid);
   };
   const lines = body(bare, 1, (out) => {
     const entries = Object.entries(made).map(([name, how]) => {

@@ -951,6 +951,24 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/wait-draw.ts",
+    cases: [
+      {
+        within: "marksShown",
+        why: "a mark is drawn as its knot alone, with no arrow to the piece it waits for",
+        find: "[colors.wait, waits],",
+        replace: "[colors.wait, []],",
+      },
+      {
+        within: "heldPiece",
+        why: "a piece picked for a mark is not held until a drag begins",
+        find: "pressed?.dragged ? pressed.of.path : picked",
+        replace: "pressed?.dragged ? pressed.of.path : null",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/path-draw.ts",
     cases: [
       {
@@ -1000,12 +1018,6 @@ export const MODULES = [
         why: "a mark's line is drawn in every cell of the box round it",
         find: "return first <= last;",
         replace: "return true;",
-      },
-      {
-        within: "marksShown",
-        why: "a mark is drawn as its knot alone, with no arrow to the thread it waits for",
-        find: "[COL_WAIT, waits],",
-        replace: "[COL_WAIT, []],",
       },
       {
         within: "redrawPaths",
@@ -1136,9 +1148,9 @@ export const MODULES = [
       },
       {
         within: "leavingOf",
-        why: "Solve takes off the paths of the board as dealt, not those left",
-        find: "leavingLine(gesture.move, paths, rulesOf(s), s.position)",
-        replace: "leavingLine(gesture.move, paths, rulesOf(s), s.start)",
+        why: "Solve takes off the pieces of the board as dealt, not those left",
+        find: "leavingLine(gesture.move, left, rulesOf(s), s.position)",
+        replace: "leavingLine(gesture.move, left, rulesOf(s), s.start)",
       },
       {
         within: "positionGame",
@@ -2422,7 +2434,7 @@ export const MODULES = [
       {
         within: "laidStart",
         why: "a board its rules cannot empty is dealt",
-        find: "if (leavingLine(start.leaves, start.lay, rules, position) === null)",
+        find: "if (leavingLine(start.leaves, left, rules, position) === null)",
         replace: "if (position === null)",
       },
     ],

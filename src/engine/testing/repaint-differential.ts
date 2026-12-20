@@ -45,6 +45,7 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
   RIGHT_BUTTON,
+  RIGHT_DRAG,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
@@ -448,6 +449,7 @@ export function repaintDifferential(
     },
     moving: false,
     pointing: false,
+    lost: false,
   };
   run.spy = spyOn(run);
   const session = begin(run);
@@ -457,17 +459,7 @@ export function repaintDifferential(
     point: () => ({ x: randomUpto(rs, run.size.w), y: randomUpto(rs, run.size.h) }),
   };
 
-  // The overlay goes on a board already painted, and the next event takes it
-  // off: the two frames a cache that leaves the overlay out of its key gets
-  // wrong. Only the mistake half of the check is asked after each input: a
-  // board with none would otherwise ask the hint for a dead end every time.
-  for (let e = 0; e < seek && run.mismatch === null; e++) {
-    play(run, session, dice, dice.pick(INPUT_KINDS));
-    if (session.m.findMistakes() === 0) continue;
-    run.lastEvent = "check after the sought mistake";
-    session.settle();
-    break;
-  }
+  seekMistake(run, session, dice, seek);
   if (hasHint(game)) openWithHint(run, session);
   for (let e = 0; e < events && run.mismatch === null; e++)
     play(run, session, dice, dice.pick(EVENT_KINDS));
@@ -475,8 +467,33 @@ export function repaintDifferential(
   return { frames: run.frames, mismatch: run.mismatch, reached: run.reached };
 }
 
+/**
+ * Input on the board, at most `seek` events, until its check finds a mistake.
+ * The overlay goes on a board already painted, and the next event takes it
+ * off: the two frames a cache that leaves the overlay out of its key gets
+ * wrong. Only the mistake half of the check is asked after each input: a
+ * board with none would otherwise ask the hint for a dead end every time.
+ */
+function seekMistake(run: Run, session: Session, dice: Dice, seek: number): void {
+  for (let e = 0; e < seek && run.mismatch === null; e++) {
+    play(run, session, dice, dice.pick(INPUT_KINDS));
+    // A lost board takes no mark, so the seek undoes it, as a player would.
+    if (run.lost) {
+      run.lastEvent = "undo of a lost board while seeking";
+      session.m.undo();
+      session.settle();
+    }
+    if (session.m.findMistakes() === 0) continue;
+    run.lastEvent = "check after the sought mistake";
+    session.settle();
+    return;
+  }
+}
+
 /** One run: the board, what it paints with, and what it has seen so far. */
 interface Run {
+  /** Whether the board in play is lost, as the midend last said. */
+  lost: boolean;
   game: AnyGame;
   tileSize: number;
   size: { w: number; h: number };
@@ -607,7 +624,9 @@ function begin(run: Run): Session {
   run.warm = null;
   const m = new Midend(run.spy);
   m.setCallbacks(
-    () => {},
+    (change) => {
+      if (change.type === "game-state-change") run.lost = change.status === "lost";
+    },
     () => {},
     () => {},
   );
@@ -658,6 +677,28 @@ function play(run: Run, session: Session, dice: Dice, kind: number): void {
   session.settle();
 }
 
+/** A drag from `p` to a point at random, of either button: in some games only
+ * the right one marks. */
+function playDrag(
+  run: Run,
+  { m, paint }: Pick<Session, "m" | "paint">,
+  dice: Dice,
+  p: { x: number; y: number },
+): void {
+  const q = dice.point();
+  const right = dice.pick(2) === 1;
+  const [down, drag, up] = right
+    ? [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE]
+    : [LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE];
+  run.lastEvent = `${right ? "right" : "left"} drag ${p.x},${p.y} → ${q.x},${q.y}`;
+  m.processInput(p.x, p.y, down);
+  m.processInput(q.x, q.y, drag);
+  // The drag's own preview is a frame too, and what it leaves behind after
+  // the release is repainted by whatever the release changed.
+  paint();
+  m.processInput(q.x, q.y, up);
+}
+
 /** A player's input to the board, `kind` below {@link INPUT_KINDS}, at `p`. */
 function playInput(
   run: Run,
@@ -678,17 +719,9 @@ function playInput(
       m.processInput(p.x, p.y, RIGHT_BUTTON);
       m.processInput(p.x, p.y, RIGHT_RELEASE);
       break;
-    case 3: {
-      const q = dice.point();
-      run.lastEvent = `left drag ${p.x},${p.y} → ${q.x},${q.y}`;
-      m.processInput(p.x, p.y, LEFT_BUTTON);
-      m.processInput(q.x, q.y, LEFT_DRAG);
-      // The drag's own preview is a frame too, and what it leaves behind
-      // after the release is repainted by whatever the release changed.
-      paint();
-      m.processInput(q.x, q.y, LEFT_RELEASE);
+    case 3:
+      playDrag(run, { m, paint }, dice, p);
       break;
-    }
     case 4:
     case 5: {
       const k = CURSORS[dice.pick(4)];
