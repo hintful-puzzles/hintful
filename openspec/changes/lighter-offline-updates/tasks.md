@@ -1,7 +1,9 @@
 ## Next
 
-1.1. The approach is design.md § "Decisions"; the owner has been shown it
-(2026-12-20).
+1.1. The approach is design.md § "Decisions", which the owner approved for
+building on 2026-12-20. The measurement builds and `compare.py` were
+session scratch and are gone: rebuild a pair as design.md § "Measurement"
+says to check the result.
 
 ## 1. Build
 
