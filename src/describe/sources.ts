@@ -100,11 +100,14 @@ export function gameModule(
 export const CATALOG = `${GENERATED}/catalog.ts`;
 /** The module that registers every game as it loads. */
 export const GAMES = `${GENERATED}/games.ts`;
+/** Each game's module by id, loaded on demand: the game worker parses only
+ * the game it runs. */
+export const GAME_LOADERS = `${GENERATED}/game-loaders.ts`;
 
-/** The two indexes of the collection, by path, from every description under
- * `src/games/` that is a game's (`gameModule`): its catalog, and the module
- * that loads every game's. Both are written from one list, so a game is in
- * both or neither. */
+/** The indexes of the collection, by path, from every description under
+ * `src/games/` that is a game's (`gameModule`): its catalog, the module that
+ * loads every game's, and the loader of each. All are written from one list,
+ * so a game is in all or none. */
 export function indexFiles(
   games: ReadonlyMap<string, DescriptionFile>,
 ): ReadonlyMap<string, string> {
@@ -118,6 +121,13 @@ export function indexFiles(
   const header =
     "// Written by `npm run describe` from every game's description: edit those, not this.\n\n";
   const entries = Object.fromEntries(born.map(({ id, entry }) => [id, entry]));
+  const gamePath = (to: string, source: string, id: string): string => {
+    const compiled = compiledPath(source);
+    return importPath(
+      to,
+      `${compiled.slice(0, compiled.lastIndexOf("/") + 1)}${id}.game.ts`,
+    );
+  };
   return new Map([
     [
       CATALOG,
@@ -126,11 +136,17 @@ export function indexFiles(
     [
       GAMES,
       `${header}${born
-        .map(({ source, id }) => {
-          const compiled = compiledPath(source);
-          return `import "${importPath(GAMES, `${compiled.slice(0, compiled.lastIndexOf("/") + 1)}${id}.game.ts`)}";\n`;
-        })
+        .map(({ source, id }) => `import "${gamePath(GAMES, source, id)}";\n`)
         .join("")}`,
+    ],
+    [
+      GAME_LOADERS,
+      `${header}import type { Game } from "${importPath(GAME_LOADERS, "src/engine/contract/game.ts")}";\n\nexport const gameLoaders: Readonly<\n  Record<string, () => Promise<{ readonly game: Game<unknown, unknown, unknown, unknown, unknown> }>>\n> = {\n${born
+        .map(
+          ({ source, id }) =>
+            `  ${JSON.stringify(id)}: () => import("${gamePath(GAME_LOADERS, source, id)}"),\n`,
+        )
+        .join("")}};\n`,
     ],
   ]);
 }

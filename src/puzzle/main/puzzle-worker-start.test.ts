@@ -9,7 +9,7 @@
  * the `StaleBuildError` this raises; this file covers raising it.
  */
 import { describe, expect, it, vi } from "vitest";
-import { StaleBuildError } from "../../services/errors.ts";
+import { StaleBuildError } from "../../services/errors-shared.ts";
 import { unlessWorkerFailsToStart } from "./spawn-worker.ts";
 
 /** Only the event surface is read, so an `EventTarget` stands in for a Worker. */
@@ -37,6 +37,21 @@ describe("unlessWorkerFailsToStart", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(StaleBuildError);
     expect(String(error)).toContain("boom");
+  });
+
+  it("restores a StaleBuildError the worker answered with", async () => {
+    // How Comlink delivers a worker's throw: a plain Error that keeps the name.
+    const crossed = Object.assign(new Error("chunk gone"), { name: "StaleBuildError" });
+    const error = await unlessWorkerFailsToStart(
+      fakeWorker(),
+      Promise.reject(crossed),
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(StaleBuildError);
+    expect(String(error)).toContain("chunk gone");
+    const bug = new TypeError("boom");
+    await expect(
+      unlessWorkerFailsToStart(fakeWorker(), Promise.reject(bug)),
+    ).rejects.toBe(bug);
   });
 
   it("answers with the request, and stops listening once it has", async () => {

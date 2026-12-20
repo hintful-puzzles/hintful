@@ -2,6 +2,7 @@
 
 import { reportError } from "../dialogs/crash-dialog.ts";
 import {
+  StaleBuildError,
   type WorkerUnhandledErrorMessage,
   workerUnhandledErrorMessageType,
 } from "./errors-shared.ts";
@@ -37,16 +38,6 @@ function recentlyReloadedForStaleChunks(): boolean {
     // See above.
   }
   return false;
-}
-
-/**
- * A file this page needs could not be loaded, which after a deploy means the
- * page is stale rather than broken. Thrown where the failure is noticed and
- * recovered from by the unhandled-rejection handler below, so every stale-page
- * signal ends in the one recovery.
- */
-export class StaleBuildError extends Error {
-  override name = "StaleBuildError";
 }
 
 /** Reload once; if a reload has just been tried, report instead. */

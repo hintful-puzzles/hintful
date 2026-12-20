@@ -376,10 +376,14 @@ build installs over the first.
   path switch the build after the page has loaded, then click "check for
   updates".
 - Two builds of one tree differ only in the version label, so the game
-  worker keeps its hashed name and the update never fetches it: the update
-  under test is then a pile of small files. To watch a real update's weight,
-  rename the worker in the second build's copy (the file, and its name in
-  every file that cites it, `sw.js` and `precache-size.json` included).
+  worker's chunks keep their hashed names and the update never fetches them:
+  the update under test is then a pile of small files. To watch a real
+  update, build the second from a source change, a string in
+  `src/puzzle/worker/worker.ts` say, reverted after: every chunk that imports
+  the worker's entry takes a new name with it. Do not rename files in a
+  build's copy. A chunk whose text changes under its old name is kept from the
+  first build, since the precache takes a hashed name as fixed content, and
+  the old text cites a file the update deleted.
 - Throttle each response's bandwidth as well as delaying it. Progress inside
   a file only shows while its body streams, and a local server sends the
   worker in one gulp. Workbox fetches the files one at a time, in manifest

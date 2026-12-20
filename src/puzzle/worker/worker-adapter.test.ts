@@ -4,8 +4,8 @@ import type { GameDrawing } from "../../engine/contract/game.ts";
 import type { ChangeNotification } from "../../engine/contract/types.ts";
 import { CURSOR_RIGHT } from "../../engine/input/pointer.ts";
 import type { EngineCore } from "../../engine/midend/midend.ts";
-import { createTsEngine } from "../../engine/midend/registry.ts";
 import { CallLog } from "../../engine/render/call-log.ts";
+import { engineOf } from "../../engine/testing/engine-of.ts";
 import { referenceColors } from "../reference-colors.ts";
 import { Drawing } from "./drawing.ts";
 import { TsWorkerPuzzle } from "./worker-adapter.ts";
@@ -236,7 +236,7 @@ describe("TsWorkerPuzzle — marks a move carries off", () => {
       },
     });
     const canvas = { getContext: () => context } as unknown as OffscreenCanvas;
-    const engine = createTsEngine("untangle") as EngineCore;
+    const engine = engineOf("untangle");
     const worker = new TsWorkerPuzzle("untangle", engine);
     worker.setCallbacks(
       () => {},
@@ -294,7 +294,7 @@ describe("TsWorkerPuzzle — marks a move carries off", () => {
 describe("TsWorkerPuzzle: the save it sends the page", () => {
   /** A worker over `id`, and every save it has sent. */
   function watched(id: string) {
-    const worker = new TsWorkerPuzzle(id, createTsEngine(id) as EngineCore);
+    const worker = new TsWorkerPuzzle(id, engineOf(id));
     const sent: ChangeNotification[] = [];
     worker.setCallbacks(
       (message) => sent.push(message),

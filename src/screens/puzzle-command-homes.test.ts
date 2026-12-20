@@ -30,7 +30,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // none, and a disabled control still has the `data-command` this file reads.
 
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
-import { createTsEngine } from "../engine/midend/registry.ts";
+import { engineOf } from "../engine/testing/engine-of.ts";
 import "../generated/games.ts";
 import { PuzzleBar } from "../puzzle/components/bar.ts";
 import { PuzzleGameControls } from "../puzzle/components/game-controls.ts";
@@ -430,8 +430,7 @@ describe("what a game brings is in the Game controls, and only there", () => {
   });
 
   function puzzleFor(puzzleId: string): FakePuzzle {
-    const engine = createTsEngine(puzzleId);
-    if (!engine) throw new Error(`no engine for ${puzzleId}`);
+    const engine = engineOf(puzzleId);
     expect(engine.newGame()).toBeNull();
     return fullyCapablePuzzle({
       ...engine.getStaticProperties(),

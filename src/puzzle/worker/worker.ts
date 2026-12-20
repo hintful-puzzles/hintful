@@ -9,14 +9,15 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 }
 
 import { expose, proxy, type Remote } from "comlink";
+import type { Game } from "../../engine/contract/game.ts";
 import type { DealtBoard, EncodedParams } from "../../engine/contract/types.ts";
 import { dealBoard } from "../../engine/midend/deal.ts";
-import { createTsEngine, getTsGame } from "../../engine/midend/registry.ts";
-import { TsWorkerPuzzle } from "./worker-adapter.ts";
-// Side-effect import: registers every game.
-import "../../generated/games.ts";
+import { Midend } from "../../engine/midend/midend.ts";
+import { gameLoaders } from "../../generated/game-loaders.ts";
+import { StaleBuildError } from "../../services/errors-shared.ts";
 import type { PuzzleEngineSurface } from "./engine-surface.ts";
 import { installErrorHandlersInWorker } from "./errors-worker.ts";
+import { TsWorkerPuzzle } from "./worker-adapter.ts";
 
 installErrorHandlersInWorker();
 
@@ -36,19 +37,35 @@ export interface TimedDeal {
    * slow device that would make every type's deal look slow. */
   ms: number;
 }
+/** The game `puzzleId` names, its code loaded now: a worker runs one game, so
+ * it parses that game's code and the engine's, never the other games'. */
+async function gameOf(
+  puzzleId: string,
+): Promise<Game<unknown, unknown, unknown, unknown, unknown>> {
+  const load = gameLoaders[puzzleId];
+  if (load === undefined) {
+    throw new Error(`No game is registered for puzzleId "${puzzleId}"`);
+  }
+  try {
+    return (await load()).game;
+  } catch (error) {
+    // After a deploy the host serves only the new build's chunks, so a page
+    // from before it names a game chunk that is gone. A game module that throws
+    // as it loads is a bug the tests' eager import of every game would meet
+    // first; if one reached a player, the page's one reload would not help, and
+    // the second failure is reported (`errors.ts`).
+    throw new StaleBuildError(
+      `The code of "${puzzleId}" could not be loaded: ${String(error)}`,
+    );
+  }
+}
+
 const workerPuzzleFactory: WorkerPuzzleFactory = {
   async create(puzzleId: string): Promise<PuzzleEngineSurface> {
-    const engine = createTsEngine(puzzleId);
-    if (!engine) {
-      throw new Error(`No game is registered for puzzleId "${puzzleId}"`);
-    }
-    return proxy(new TsWorkerPuzzle(puzzleId, engine));
+    return proxy(new TsWorkerPuzzle(puzzleId, new Midend(await gameOf(puzzleId))));
   },
   async deal(puzzleId: string, params: EncodedParams): Promise<TimedDeal> {
-    const game = getTsGame(puzzleId);
-    if (!game) {
-      throw new Error(`No game is registered for puzzleId "${puzzleId}"`);
-    }
+    const game = await gameOf(puzzleId);
     const started = performance.now();
     const board = dealBoard(game, params);
     return { board, ms: performance.now() - started };

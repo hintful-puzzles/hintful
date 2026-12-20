@@ -16,7 +16,7 @@ import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { PlanningJson } from "./description.ts";
 import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
-import { CATALOG, GAMES, gameModule, indexFiles } from "./sources.ts";
+import { CATALOG, GAME_LOADERS, GAMES, gameModule, indexFiles } from "./sources.ts";
 
 /** A planning game as a test writes it, a formula a string or a tree. */
 type Planning = Written<PlanningJson>;
@@ -4673,6 +4673,9 @@ describe("the position compiler refuses an ill-formed move", () => {
     );
     const indexes = indexFiles(new Map([[source, file]]));
     expect(indexes.get(GAMES)).toContain('import "./games/toy/toy.game.ts";');
+    expect(indexes.get(GAME_LOADERS)).toContain(
+      '"toy": () => import("./games/toy/toy.game.ts"),',
+    );
     expect(indexes.get(CATALOG)).toContain('"toy": {');
   });
 

@@ -8,8 +8,7 @@ import type {
   ChangeNotification,
   PuzzleStaticAttributes,
 } from "../../engine/contract/types.ts";
-import type { EngineCore } from "../../engine/midend/midend.ts";
-import { createTsEngine } from "../../engine/midend/registry.ts";
+import { engineOf } from "../../engine/testing/engine-of.ts";
 import type { RemoteWorkerPuzzle } from "../worker/worker.ts";
 import { TsWorkerPuzzle } from "../worker/worker-adapter.ts";
 import { Puzzle } from "./puzzle.ts";
@@ -17,7 +16,7 @@ import { Puzzle } from "./puzzle.ts";
 const magnetsPuzzle = () => puzzleOf("magnets");
 
 function puzzleOf(id: string) {
-  const adapter = new TsWorkerPuzzle(id, createTsEngine(id) as EngineCore);
+  const adapter = new TsWorkerPuzzle(id, engineOf(id));
   let board = "";
   adapter.setCallbacks(
     (n: ChangeNotification) => {

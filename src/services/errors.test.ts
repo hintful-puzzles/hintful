@@ -26,7 +26,8 @@ import {
   vi,
 } from "vitest";
 import * as crashDialog from "../dialogs/crash-dialog.ts";
-import { installErrorHandlers, StaleBuildError } from "./errors.ts";
+import { installErrorHandlers } from "./errors.ts";
+import { StaleBuildError } from "./errors-shared.ts";
 
 let reportError: MockInstance<typeof crashDialog.reportError>;
 /** The event Vite dispatches when a preloaded chunk fails to load. */

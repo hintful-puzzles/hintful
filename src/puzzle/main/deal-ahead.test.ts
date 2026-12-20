@@ -11,8 +11,8 @@ import type {
   PuzzleStaticAttributes,
 } from "../../engine/contract/types.ts";
 import { dealBoard } from "../../engine/midend/deal.ts";
-import type { EngineCore } from "../../engine/midend/midend.ts";
-import { createTsEngine, getTsGame } from "../../engine/midend/registry.ts";
+import { getTsGame } from "../../engine/midend/registry.ts";
+import { engineOf } from "../../engine/testing/engine-of.ts";
 import { KeptBoards } from "../../store/kept-boards.ts";
 import type { RemoteWorkerPuzzle, TimedDeal } from "../worker/worker.ts";
 import { TsWorkerPuzzle } from "../worker/worker-adapter.ts";
@@ -76,10 +76,9 @@ function puzzleOf(id: string) {
   const game = getTsGame(id);
   if (game === null) throw new Error(`no game registered as "${id}"`);
   // `releaseProxy` is Comlink's, and all of it that `Puzzle.delete` calls.
-  const adapter = Object.assign(
-    new TsWorkerPuzzle(id, createTsEngine(id) as EngineCore),
-    { [releaseProxy]: () => {} },
-  );
+  const adapter = Object.assign(new TsWorkerPuzzle(id, engineOf(id)), {
+    [releaseProxy]: () => {},
+  });
   const asked: AskedDeal[] = [];
   const startDeal = (_puzzleId: string, params: string): RunningDeal => {
     let settle = (_dealt: TimedDeal) => {};

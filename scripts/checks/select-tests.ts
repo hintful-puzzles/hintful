@@ -596,25 +596,25 @@ function verifyCommits({ expect, changed, commit, owed }: Probe): void {
       commit(["src/engine/midend/midend.ts"]).keep.length === 0,
     "a comment in game.ts, or a commit to the midend, keeps nothing",
   );
-  const ownMidend = commit(["src/engine/midend/midend.ts"]);
+  const ownRegistry = commit(["src/engine/midend/registry.ts"]);
   expect(
-    ownMidend.narrow.includes("src/guards/hint-resume.test.ts"),
-    "a commit to the midend runs hint-resume",
+    ownRegistry.narrow.includes("src/guards/hint-resume.test.ts"),
+    "a commit to the registry, which every game imports, runs hint-resume",
   );
   expect(
-    owed(["src/engine/midend/midend.ts"]).includes(
+    owed(["src/engine/midend/registry.ts"]).includes(
       "whole src/guards/hint-resume.test.ts",
     ),
-    "the push that carries a midend commit runs hint-resume whole",
+    "the push that carries a registry commit runs hint-resume whole",
   );
-  const snapshots = facts(snapshotGuards(owed(["src/engine/midend/midend.ts"])));
+  const snapshots = facts(snapshotGuards(owed(["src/engine/midend/registry.ts"])));
   const snapshotFiles = [...snapshots.whole, ...snapshots.narrow];
   expect(
     snapshotFiles.includes("src/guards/params-stability.test.ts") &&
       snapshotFiles.includes("src/guards/capability-surface.test.ts") &&
       !snapshotFiles.includes("src/guards/hint-resume.test.ts") &&
       (snapshots.narrow.length === 0 || snapshots.scope.includes("keen")),
-    "a push of a midend commit runs the snapshot guards over every game it reaches, and no sweep",
+    "a push of a registry commit runs the snapshot guards over every game it reaches, and no sweep",
   );
 }
 

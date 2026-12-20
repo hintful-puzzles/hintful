@@ -414,9 +414,9 @@ function pwaPlugin(env: Env) {
     injectManifest: {
       // enableWorkboxModulesLogs: true, // see workbox logging in production
       globIgnores: PRECACHE_IGNORES,
-      // Include all help files, icons, fonts, etc. (There is no wasm to
-      // precache any more — every game is native TypeScript, so it ships
-      // inside the worker bundle.)
+      // Include all help files, icons, fonts, etc., and every chunk of the
+      // game worker: it loads a game's chunk only when the game is opened,
+      // and offline that chunk must already be cached.
       //
       // `woff2` is here because the app self-hosts IBM Plex (see
       // `src/css/fonts.css`) precisely so that offline is the same as
@@ -429,9 +429,8 @@ function pwaPlugin(env: Env) {
       // cache — a second, older gap of the same kind.
       globPatterns: ["**/*.{css,html,ico,js,json,png,svg,woff2}"],
       // Workbox leaves a file past this out of the offline cache, and the
-      // build fails rather than ship that. It is no size budget: the game
-      // worker holds every game, and when it outgrows the limit the limit
-      // is raised.
+      // build fails rather than ship that. It is no size budget: when a file
+      // outgrows the limit the limit is raised.
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       manifestTransforms: [precacheSizes("dist")],
     },
@@ -510,6 +509,14 @@ function plugins(site: Site) {
   ];
 }
 
+/** How the game worker is built. A module worker can split into chunks, so
+ * each loads only its own game's (`src/puzzle/worker/worker.ts`); `iife`
+ * would inline them all. */
+const WORKER: UserConfig["worker"] = {
+  format: "es",
+  plugins: () => [createSentryVitePlugin()],
+};
+
 export default defineConfig(async ({ command, mode }) => {
   const site = await siteOf(command, mode);
   const { env, extraScriptSrc } = site;
@@ -564,8 +571,6 @@ export default defineConfig(async ({ command, mode }) => {
       headers: securityHeaders({ env, extraScriptSrc }),
     },
     plugins: plugins(site),
-    worker: {
-      plugins: () => [createSentryVitePlugin()],
-    },
+    worker: WORKER,
   } satisfies UserConfig;
 });
