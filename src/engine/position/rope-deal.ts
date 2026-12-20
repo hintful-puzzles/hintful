@@ -26,6 +26,7 @@ import { extentOf } from "../points/points.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import {
+  apart,
   crossingsBetween,
   dotsReadable,
   STICKS_SIDE,
@@ -41,7 +42,7 @@ export interface Ropes {
   /** The square's units of area a rope, as the board is drawn. */
   readonly density: number;
   /** The shortest and the longest distance between a rope's dots, in
-   * hundredths of the square's side. */
+   * tiles. */
   readonly length: readonly [number, number];
 }
 
@@ -199,7 +200,8 @@ function fits(
   }
   const crossings: Point[] = [];
   for (const [j, { rope: t }] of laid.entries()) {
-    const met = metClear(room, s, t, ties, j);
+    // A rope farther off than any clearance meets it nowhere.
+    const met = apart(s, t, DOT_CLEAR * tile) ? [] : metClear(room, s, t, ties, j);
     if (met === null || (met.length > 0 && !above.has(j))) return null;
     crossings.push(...met);
   }
@@ -276,8 +278,8 @@ export function ropedStart(start: Ropes, n: number, rng: RandomState): Layers {
     tile: STICKS_SIDE / extentOf(n, start.density),
     points: start.pile.length / 2,
     length: [
-      (start.length[0] * STICKS_SIDE) / 100,
-      (start.length[1] * STICKS_SIDE) / 100,
+      start.length[0] * (STICKS_SIDE / extentOf(n, start.density)),
+      start.length[1] * (STICKS_SIDE / extentOf(n, start.density)),
     ],
   };
   const again = retryLimit("position: a pile of ropes a player can read");

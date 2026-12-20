@@ -30,8 +30,7 @@ export interface Pile {
   readonly pile: StickEnds;
   /** The square's units of area a stick, as the board is drawn. */
   readonly density: number;
-  /** The shortest and the longest stick, in hundredths of the square's
-   * side. */
+  /** The shortest and the longest stick, in tiles. */
   readonly length: readonly [number, number];
   /** Whether the pile's order shows at its dots, so it is laid as ropes
    * (`rope-deal.ts`). */
@@ -103,10 +102,7 @@ function pileOf(start: Pile, n: number, rng: RandomState): Stick[] {
   const tile = STICKS_SIDE / extentOf(n, start.density);
   const clear = END_CLEARANCE * tile;
   const edge = EDGE_CLEARANCE * tile;
-  const length = [
-    (start.length[0] * STICKS_SIDE) / 100,
-    (start.length[1] * STICKS_SIDE) / 100,
-  ] as const;
+  const length = [start.length[0] * tile, start.length[1] * tile] as const;
   const again = retryLimit("position: a pile of sticks a player can read");
   for (;;) {
     again();

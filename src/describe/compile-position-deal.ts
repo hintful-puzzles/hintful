@@ -860,10 +860,8 @@ function pileBlock(
       throw new CompileError(
         `${where}: ${layer}, which is no stick's end, and not blank`,
       );
-  if (length[0] < 1 || length[0] > length[1] || length[1] > 100)
-    throw new CompileError(
-      `${where}: length ${length.join(" to ")}, no hundredths of the side`,
-    );
+  if (length[0] < 1 || length[0] > length[1])
+    throw new CompileError(`${where}: length ${length.join(" to ")}, no span of tiles`);
   // A pile whose order shows at its dots is laid as ropes tied by them.
   const dots = id.some(
     (s) =>

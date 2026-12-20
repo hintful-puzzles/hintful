@@ -408,8 +408,8 @@ bump:settings.clueTypes  full=5de  brief=5"
 exports[`encoded params are byte-stable > mikado 1`] = `
 "default  full=30
 preset:15 sticks  full=15
-preset:45 sticks  full=45
 preset:60 sticks  full=60
+preset:100 sticks  full=100
 bump:w  full=30
 bump:h  full=30
 bump:diff  full=30
@@ -892,13 +892,14 @@ bump:sizes.n  full=4x4n5de  brief=4x4n5"
 `;
 
 exports[`encoded params are byte-stable > tangle 1`] = `
-"default  full=12
+"default  full=20
 preset:8 ropes  full=8
-preset:16 ropes  full=16
-bump:w  full=12
-bump:h  full=12
-bump:diff  full=12
-bump:sizes.n  full=13"
+preset:50 ropes  full=50
+preset:100 ropes  full=100
+bump:w  full=20
+bump:h  full=20
+bump:diff  full=20
+bump:sizes.n  full=21"
 `;
 
 exports[`encoded params are byte-stable > tents 1`] = `

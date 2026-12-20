@@ -2901,7 +2901,8 @@ moves never listed).
   The segment refuses a pile whose order cannot be seen: an end on another
   stick, or one of no length. A tap takes the topmost stick within reach,
   the arrows step to the nearest stick that way, and a mark sits where no
-  other stick crosses. `deal.pile` lays them at random, each crossing clear
+  other stick crosses. `deal.pile` lays them at random, `length` tiles long
+  so that a bigger pile spreads wider rather than deeper, each crossing clear
   of both sticks' ends and no narrower than a set angle
   ([`pile-deal.ts`](../src/engine/position/pile-deal.ts)); a `blank` layer
   with `start: 1` says every stick is there. With `play.waits`, the pieces

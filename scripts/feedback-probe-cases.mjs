@@ -983,6 +983,12 @@ export const MODULES = [
         find: "Math.hypot(at.x - e.x, at.y - e.y) < 1",
         replace: "Math.hypot(at.x - e.x, at.y - e.y) < 0",
       },
+      {
+        within: "paintJoints",
+        why: "a crossing is painted all in one rope's color, which shows that rope on top",
+        find: "const color = bodyOf(of);",
+        replace: "const color = bodyOf(i);",
+      },
     ],
   },
 

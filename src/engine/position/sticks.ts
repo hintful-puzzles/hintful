@@ -35,6 +35,43 @@ export interface Stick {
   readonly line: readonly Point[];
 }
 
+/** The box round a polyline: its least and greatest x and y. */
+interface Box {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/** Each polyline's box, worked out once: a pile's every pair of pieces is
+ * tested on every frame, and most pairs lie far apart. */
+const boxes = new WeakMap<readonly Point[], Box>();
+
+function boxOf(line: readonly Point[]): Box {
+  const known = boxes.get(line);
+  if (known !== undefined) return known;
+  const xs = line.map((p) => p.x);
+  const ys = line.map((p) => p.y);
+  const box = {
+    x0: Math.min(...xs),
+    y0: Math.min(...ys),
+    x1: Math.max(...xs),
+    y1: Math.max(...ys),
+  };
+  boxes.set(line, box);
+  return box;
+}
+
+/** Whether pieces `s` and `t` lie more than `gap` apart, judged by their
+ * boxes alone: `false` says nothing. */
+export function apart(s: Stick, t: Stick, gap: number): boolean {
+  const a = boxOf(s.line);
+  const b = boxOf(t.line);
+  return (
+    a.x1 + gap < b.x0 || b.x1 + gap < a.x0 || a.y1 + gap < b.y0 || b.y1 + gap < a.y0
+  );
+}
+
 /** How many segments a curve's polyline has between two of its points: a
  * piece crosses at most a few others in that stretch, and the segments are
  * shorter than a stick is wide at every board size. */
@@ -282,6 +319,7 @@ const isEnd = (p: Point, s: Stick): boolean =>
 
 /** Whether two pieces have segments on one line that overlap by a length. */
 function alongEachOther(s: Stick, t: Stick): boolean {
+  if (apart(s, t, 0)) return false;
   for (let k = 1; k < s.line.length; k++)
     for (let m = 1; m < t.line.length; m++) {
       const [a, b, c, d] = [s.line[k - 1], s.line[k], t.line[m - 1], t.line[m]];
@@ -387,6 +425,7 @@ function lengths(line: readonly Point[]): {
 /** Where two pieces cross, as {@link Crossing}s, where their segments meet at
  * an angle; segments along one line cross nowhere. */
 export function crossingsBetween(s: Stick, t: Stick): Crossing[] {
+  if (apart(s, t, 0)) return [];
   const ls = lengths(s.line);
   const lt = lengths(t.line);
   const out: Crossing[] = [];

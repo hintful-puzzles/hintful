@@ -171,26 +171,25 @@ describe("a pile of ropes, drawn", () => {
   const near = (p: { x: number; y: number }, q: Point) =>
     Math.abs(p.x - q.x) <= 1 && Math.abs(p.y - q.y) <= 1;
 
-  it("paints every rope's edge before any body, so a crossing shows no order", () => {
-    const lines = opsOfKind(frame(), "line");
-    const widest = Math.max(...lines.map((l) => l.thickness));
-    const lastEdge = lines.findLastIndex((l) => l.thickness === widest);
-    const firstBody = lines.findIndex((l) => l.thickness < widest);
-    expect(lastEdge).toBeLessThan(firstBody);
+  it("paints each rope as a string of one width, with no rim", () => {
+    const widths = new Set(opsOfKind(frame(), "line").map((l) => l.thickness));
+    expect([...widths]).toEqual([layout.width]);
   });
 
-  it("patches where two ropes cross, and not where they meet at a dot", () => {
+  it("runs each rope's color into a crossing from its own sides, and not at a dot", () => {
     const ropes = sticksOf(start().position, draw.ends);
     const [crossing] = crossingsBetween(ropes[2], ropes[0]);
-    const patches = opsOfKind(frame(), "polygon");
     const at = pixel(crossing.at);
-    const center = (pts: readonly (readonly [number, number])[]) => ({
-      x: pts.reduce((a, p) => a + p[0], 0) / pts.length,
-      y: pts.reduce((a, p) => a + p[1], 0) / pts.length,
-    });
-    expect(patches.some((p) => near(center(p.points), at))).toBe(true);
-    const tie = pixel({ x: 500, y: 450 });
-    expect(patches.some((p) => near(center(p.points), tie))).toBe(false);
+    const from = (q: Point) =>
+      opsOfKind(frame(), "polygon").filter((p) =>
+        near({ x: p.points[0][0], y: p.points[0][1] }, q),
+      );
+    // Two pieces of each rope's color, so neither is drawn over the other.
+    const colors = from(at).map((p) => p.fill);
+    expect(colors.length).toBe(4);
+    expect(new Set(colors).size).toBe(2);
+    expect(colors.filter((c) => c === colors[0]).length).toBe(2);
+    expect(from(pixel({ x: 500, y: 450 }))).toEqual([]);
   });
 
   it("paints a dot under a higher rope, and that rope again over it", () => {

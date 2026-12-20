@@ -117,9 +117,29 @@ function pressPoint(
   return [shown, ...along].find((p) => topmostAt(sticks, on, p, reach) === i) ?? shown;
 }
 
+/** The stick present whose shown point lies nearest stick `from`'s, or -1
+ * where it is alone. */
+function nearestOf(
+  sticks: readonly Stick[],
+  on: ArrayLike<number>,
+  from: number,
+): number {
+  const at = shownAt(sticks, on, from);
+  let best = -1;
+  let bestD = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < sticks.length; i++) {
+    if (i === from || on[i] === 0) continue;
+    const p = shownAt(sticks, on, i);
+    const d = (p.x - at.x) ** 2 + (p.y - at.y) ** 2;
+    if (d < bestD) [best, bestD] = [i, d];
+  }
+  return best;
+}
+
 /** An arrow moves the cursor to the nearest stick that way, a shown cursor
  * staying where none is. A hidden one is shown, where it was if that stick is
- * still there. `true` where anything changed. */
+ * still there, and moves on the same press, as a grid's does: to the nearest
+ * stick of all where none lies that way. `true` where anything changed. */
 function stepCursor(
   { sticks, on }: ReturnType<typeof pileOf>,
   cursor: GridCursor,
@@ -129,7 +149,9 @@ function stepCursor(
   cursor.visible = true;
   const from = on[cursor.x] !== 0 ? cursor.x : nextOn(on, cursor.x, 1);
   if (from < 0) return !shown;
-  const to = DELTA[button] === undefined ? -1 : nearestToward(sticks, on, from, button);
+  const toward =
+    DELTA[button] === undefined ? -1 : nearestToward(sticks, on, from, button);
+  const to = toward < 0 && !shown ? nearestOf(sticks, on, from) : toward;
   const next = to < 0 ? from : to;
   const moved = next !== cursor.x;
   cursor.x = next;

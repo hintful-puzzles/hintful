@@ -13,8 +13,8 @@ asked for it by name.
       the id segment for ropes, and the refusal of a pile whose dots do not
       settle every crossing's order.
 - [x] 1.3 The drawing: crossings that show no order, dots in their rope's
-      place in the stack. Settled: rims under all bodies, and a neutral
-      patch where two bodies overlap (design.md § "The rope deal").
+      place in the stack. Settled: thin rimless strings, each color running
+      into a crossing from its own sides (design.md § "Crossings show no order; dots do").
 - [x] 1.4 A capability fixture under `src/engine/testing/fixtures/` for
       1.1-1.3, with waits on.
 
@@ -24,7 +24,7 @@ asked for it by name.
       order, refuse ropes along each other and a dot on a crossing.
 - [x] 2.2 Measure the deal rate, the cover graph's depth and how long a
       chain of dots settles an order, by size; choose the size menu
-      (design.md § "The rope deal" has the measures: menu 8, 12, 16).
+      (design.md § "The rope deal" has the measures: menu 8 to 100).
 
 ## 3. Tangle
 
@@ -34,3 +34,5 @@ asked for it by name.
 - [x] 3.4 Play it in Chrome with mouse, touch and keyboard, and ask for a
       hint at each stage; each hint read against the board (2026-12-20).
 - [ ] 3.5 The owner's word on the look and the play, then archive.
+- [x] 3.6 The owner's first word (2026-12-21): up to 100 ropes, and strings
+      with no rim or gray joint; Mikado's limit raised, to 500.

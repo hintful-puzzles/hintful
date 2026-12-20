@@ -52,12 +52,12 @@ one is covered by it. The desc is refused unless every pair of crossing
 ropes has its order settled by the dots, directly or through a chain of
 ropes, so that the player can always deduce which rope to take.
 
-Settled by playing: each rope keeps its dark rim, every rim is painted
-before any body, and the overlap of two bodies at a crossing is patched in a
-neutral gray of its own. A flat crossing let one rope's color run into the
-other's, which read as the upper rope; the gray patch reads as "no order
-here". No patch is painted where two ropes meet at a dot, and a higher rope
-is painted again, clipped, over a lower rope's dot.
+Settled by the owner's playing: ropes are thin strings with no rim, as real
+ones look. At a crossing each rope's color runs in from its own two sides to
+the middle, so neither is drawn over the other even on a zoomed board. A
+gray patch read as a drawing fault. No joint is painted where two ropes meet
+at a dot, and a higher rope is painted again, clipped, over a lower rope's
+dot.
 
 ### The rope deal
 
@@ -71,9 +71,11 @@ which keeps the pile a tangle and not a chain of ties. A dot lies on a rope
 only at a point the rope bends through, which keeps "on" exact on the
 integer grid, and the desc refuses anything else near a dot.
 
-Measured 2026-12-20 at density 8 and ropes 30 to 55 hundredths of the side:
-8 ropes deal in 19 ms, 12 in 39 ms, 16 in 111 ms and 20 in 328 ms (613 ms at
-worst). The menu is 8, 12 and 16, and Custom goes to 20.
+A rope is 3 to 5 tiles long at every size, so a bigger pile spreads wider,
+and a box check skips the geometry of ropes far apart. Measured 2026-12-21
+at density 8: 12 ropes deal in 56 ms, 30 in 119 ms, 50 in 252 ms and 100 in
+839 ms (1.3 s at worst). Longer ropes (4 to 7 tiles) dealt six times slower
+and crossed a fifth more. The menu is 8, 20, 50 and 100; Custom goes to 100.
 
 ### The hint names a dot
 

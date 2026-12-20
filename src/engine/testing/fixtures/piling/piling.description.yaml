@@ -76,7 +76,7 @@ settings:
     default: 6
     words: "{n} sticks"
 deal:
-  pile: { length: [40, 70] }
+  pile: { length: [3, 5] }
 id:
   - { sticks: [x1, y1, x2, y2] }
   - { blank: present, start: 1 }

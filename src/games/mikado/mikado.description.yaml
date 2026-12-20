@@ -69,9 +69,9 @@ help:
       says: "{outline pile: the pile} is gone: every stick has been picked up"
 produces: position
 sizes:
-  # The sticks in the pile. Past 70 the pile deal seldom finds room for every
-  # stick to cross well clear of the others' ends, and gives up.
-  n: { min: 4, max: 70 }
+  # The sticks in the pile. Sticks are as long at every size, so more of them
+  # spread wider; past 500 a deal grows slow and a tile too small to tap.
+  n: { min: 4, max: 500 }
 space:
   # The sticks, from the bottom of the pile up, which no rule reads as a
   # rectangle.
@@ -156,11 +156,11 @@ settings:
     doc: How many sticks the pile has. More sticks lie across each other more.
     gives: size
     min: 4
-    max: 70
+    max: 500
     default: 30
     words: "{n} sticks"
 deal:
-  pile: { length: [30, 55] }
+  pile: { length: [4, 7] }
 id:
   - { sticks: [x1, y1, x2, y2] }
   - { blank: present, start: 1 }
@@ -170,7 +170,7 @@ play:
     pick: { tap: a, does: pick up its stick, otherwise: catch }
   draw:
     - { sticks: [x1, y1, x2, y2], present: present, density: 6, lost: snag }
-  boards: ["15", "30", "45", "60"]
+  boards: ["15", "30", "60", "100"]
   default: "30"
   losses: Snags
   left: Sticks

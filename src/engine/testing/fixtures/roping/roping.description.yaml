@@ -84,7 +84,7 @@ settings:
     default: 6
     words: "{n} ropes"
 deal:
-  pile: { length: [40, 60] }
+  pile: { length: [3, 5] }
 id:
   - { sticks: [x1, y1, x2, y2, x3, y3], meets: meets, dots: dots }
   - { blank: present, start: 1 }

@@ -79,7 +79,7 @@ help:
 produces: position
 sizes:
   # The ropes in the pile.
-  n: { min: 4, max: 20 }
+  n: { min: 4, max: 100 }
 space:
   # The ropes, from the bottom of the pile up, which no rule reads as a
   # rectangle.
@@ -179,11 +179,11 @@ settings:
     doc: How many ropes the pile has. More ropes cross each other more.
     gives: size
     min: 4
-    max: 20
-    default: 12
+    max: 100
+    default: 20
     words: "{n} ropes"
 deal:
-  pile: { length: [30, 55] }
+  pile: { length: [3, 5] }
 id:
   - { sticks: [x1, y1, x2, y2, x3, y3, x4, y4], meets: meets, dots: dots }
   - { blank: present, start: 1 }
@@ -193,8 +193,8 @@ play:
     pick: { tap: a, does: pick up its rope, otherwise: catch }
   draw:
     - { sticks: [x1, y1, x2, y2, x3, y3, x4, y4], present: present, density: 8, lost: snag }
-  boards: ["8", "12", "16"]
-  default: "12"
+  boards: ["8", "20", "50", "100"]
+  default: "20"
   losses: Snags
   left: Ropes
   waits: { noun: rope, blocks: covers, present: present }

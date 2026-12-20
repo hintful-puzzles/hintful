@@ -115,9 +115,6 @@ const COL_HELD = FIRST_GAME_SLOT + 3;
 /** The first of the sticks' colors, which tell apart sticks that cross and
  * mean nothing else. */
 const COL_STICK = FIRST_GAME_SLOT + 4;
-/** Where two pieces' bodies overlap, on a board whose order is read at its
- * dots. */
-const COL_JOINT = COL_STICK + FREE.length;
 
 /** The dead space round the square is the board's background. */
 export const sticksScheme = { board: COL_AREA };
@@ -130,7 +127,6 @@ export function sticksColors(defaultBackground: Color): Color[] {
   out[COL_WAIT] = pencilColor(background);
   out[COL_HELD] = HELD;
   for (const [k, color] of FREE.entries()) out[COL_STICK + k] = color;
-  out[COL_JOINT] = lowlight;
   return out;
 }
 
@@ -157,7 +153,7 @@ export interface SticksLayout {
 }
 
 export function sticksLayout(
-  { density }: SticksDraw["sticks"],
+  { density, dots }: SticksDraw["sticks"],
   n: number,
   ts: number,
 ): SticksLayout {
@@ -169,7 +165,11 @@ export function sticksLayout(
     extent,
     border,
     area: { x: border, y: border, w: side, h: side },
-    width: Math.max(3, Math.round(ts * 0.16)),
+    // A rope is a string: thin, with no rim, as a pile of real ones looks.
+    width:
+      dots === true
+        ? Math.max(2, Math.round(ts * 0.1))
+        : Math.max(3, Math.round(ts * 0.16)),
     dot: Math.max(4, Math.round(ts * 0.2)),
     pixel: ({ x, y }) => ({ x: border + x * scale, y: border + y * scale }),
   };
@@ -420,11 +420,13 @@ function paintPile(
       paintStick(dr, scene, i, bodyOf(i), edgeOf(i), outlined.has(i));
     return;
   }
-  for (const i of resting) paintEdge(dr, scene, i, edgeOf(i), outlined.has(i));
+  // An outline is the only rim a rope has.
+  for (const i of resting)
+    if (outlined.has(i)) paintEdge(dr, scene, i, COL_HINT_OUTLINE, true);
   for (const i of resting) paintBody(dr, scene, i, bodyOf(i));
-  paintJoints(dr, scene, resting);
+  paintJoints(dr, scene, resting, bodyOf);
   coverDots(dr, scene, resting, (j) =>
-    paintStick(dr, { ...scene, dots: false }, j, bodyOf(j), edgeOf(j), outlined.has(j)),
+    stroke(dr, layout, sticks[j], bodyOf(j), layout.width),
   );
 }
 
@@ -470,12 +472,14 @@ function paintDotted(
   }
 }
 
-/** Where two resting pieces' bodies overlap, painted in a color of their
- * own, so that neither shows as lying over the other. */
+/** Where two resting pieces' bodies overlap, each piece's color runs in from
+ * its own two sides to the middle, so that neither shows as lying over the
+ * other. */
 function paintJoints(
   dr: GameDrawing,
   scene: SticksScene,
   resting: readonly number[],
+  bodyOf: (i: number) => number,
 ): void {
   const { layout, sticks } = scene;
   const half = layout.width / 2;
@@ -496,11 +500,20 @@ function paintJoints(
           x: p.x + su * u.x + sv * v.x,
           y: p.y + su * u.y + sv * v.y,
         });
-        dr.drawPolygon(
-          [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
-          COL_JOINT,
-          COL_JOINT,
-        );
+        // Piece i runs along u, so it enters by the sides at u's two ends.
+        for (const [su, sv, of] of [
+          [1, 0, i],
+          [-1, 0, i],
+          [0, 1, j],
+          [0, -1, j],
+        ] as const) {
+          const color = bodyOf(of);
+          const side =
+            su === 0
+              ? [corner(-1, sv), corner(1, sv)]
+              : [corner(su, -1), corner(su, 1)];
+          dr.drawPolygon([p, ...side], color, color);
+        }
       }
 }
 

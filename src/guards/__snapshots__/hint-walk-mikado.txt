@@ -1,1 +1,1 @@
-15 sticks #0: 15 steps, solved, f3685203f8b0da8f [comesOut:15]
+15 sticks #0: 15 steps, solved, fb9ac7939719144f [comesOut:15]
