@@ -62,9 +62,9 @@ help:
     - heading: The four conditions in full
       body: |-
         A grid that meets them is the
-        [Cayley table](http://en.wikipedia.org/wiki/Cayley_table)
+        [Cayley table](https://en.wikipedia.org/wiki/Cayley_table)
         of a
-        [group](http://en.wikipedia.org/wiki/Group_(mathematics)), but the
+        [group](https://en.wikipedia.org/wiki/Group_(mathematics)), but the
         game needs no more of the mathematics than this:
 
         - **Latin square**. Every row and column must contain

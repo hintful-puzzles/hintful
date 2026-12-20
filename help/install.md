@@ -68,4 +68,15 @@ You get no app icon this way. To play offline, open your browser, ignore its
 complaint about having no connection, and go to the puzzles’ address. A
 bookmark made while you are online makes that easy.
 
+## If an offline download won’t finish {#download-log}
+
+A download that receives nothing for 30 seconds gives up, and the
+<command-link command="settings:advanced">preferences</command-link> say it
+couldn’t download, with a button to try again. The version you have keeps
+working meanwhile.
+
+To see what happened, choose *show download log* under *Advanced*. It lists
+each file the latest downloads fetched, and any still waiting. *Copy* puts the
+log on your clipboard, to paste into a bug report.
+
 [pwa-guide]: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/What_is_a_progressive_web_app

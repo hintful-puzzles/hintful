@@ -400,6 +400,16 @@ build installs over the first.
   completes. To watch an update fail, refuse one path on every request, and
   pick a file under a name the browser has never fetched: an `/assets/` file
   is cached as immutable, so a name seen before never reaches the server.
+- To watch a stall, have the server send a file's headers and first bytes and
+  never end it: the update fails after the limit twice over, and Preferences
+  > Advanced > "show download log" names the file. The log is also how to
+  read a failure on a player's device.
+- A local server serves the build's bytes; the live host does not.
+  Cloudflare rewrites an `http://` link in a page to `https://` on
+  `hintful.click` but not on `hintful-puzzles.pages.dev`, so check served
+  bytes against the address players use, and have the server alter each page
+  to watch a download under a host like that. A device's own network record
+  (`chrome://net-export` on Android) shows what the host sent.
 
 ### A snapshot cannot see a hole
 

@@ -8,6 +8,7 @@ import {
   precacheAndRoute,
 } from "workbox-precaching";
 import { runBounded } from "./services/bounded-pool.ts";
+import { cacheLogStore, count, DownloadRecorder } from "./services/install-log.ts";
 import {
   type InstallPlan,
   InstallProgress,
@@ -78,6 +79,8 @@ function sendMessageToClients(message: unknown, event: ExtendableEvent) {
 interface Sizes {
   sizes: Map<string, number>;
   raw: Map<string, number> | null;
+  /** Each file's digest, which a rebuilt file must match. */
+  digests: Map<string, string>;
 }
 
 async function loadSizes(): Promise<Sizes | null> {
@@ -89,13 +92,18 @@ async function loadSizes(): Promise<Sizes | null> {
       },
     );
     if (!response.ok) return null;
-    const { sizes, raw } = (await response.json()) as {
+    const { sizes, raw, digests } = (await response.json()) as {
       sizes: Record<string, number>;
       raw?: Record<string, number>;
+      digests?: Record<string, string>;
     };
-    const byUrl = (record: Record<string, number>) =>
-      new Map(Object.entries(record).map(([url, size]) => [absoluteUrl(url), size]));
-    return { sizes: byUrl(sizes), raw: raw ? byUrl(raw) : null };
+    const byUrl = <T>(record: Record<string, T>) =>
+      new Map(Object.entries(record).map(([url, value]) => [absoluteUrl(url), value]));
+    return {
+      sizes: byUrl(sizes),
+      raw: raw ? byUrl(raw) : null,
+      digests: byUrl(digests ?? {}),
+    };
   } catch {
     return null; // progress falls back to a file count
   }
@@ -108,27 +116,73 @@ function absoluteUrl(url: string) {
 let progress: InstallProgress | null = null;
 let planned: Promise<void> = Promise.resolve();
 
+//
+// The download's record
+//
+// What each install did, for Preferences to show and a player to copy into a
+// report (`src/services/install-log.ts`). A path is recorded under the scope.
+//
+
+let recorder: DownloadRecorder | null = null;
+/** Uncompressed bytes by absolute URL, from `precache-size.json`. */
+let rawSizes: ReadonlyMap<string, number> = new Map();
+
+function logPath(url: string): string {
+  const scope = self.registration.scope;
+  return url.startsWith(scope) ? url.slice(scope.length) : url;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+}
+
+// The rebuild only saves bytes: should it fail, the files are downloaded.
+// A file it stored before failing is verified, and Workbox finds it.
+async function rebuildRecorded(
+  cache: Cache,
+  cachedKeys: string[],
+  pending: string[],
+  digests: ReadonlyMap<string, string>,
+): Promise<Set<string>> {
+  const start = Date.now();
+  const found = await rebuildIntoCache(cache, cachedKeys, pending, digests).catch(
+    (error: unknown) => {
+      recorder?.note(
+        `rebuild from the cache failed, so its files are fetched: ${errorText(error)}`,
+      );
+      return new Set<string>();
+    },
+  );
+  recorder?.note(
+    `${count(cachedKeys.length, "file")} held; ${found.size} rebuilt from them in ${((Date.now() - start) / 1000).toFixed(1)} s`,
+  );
+  return found;
+}
+
 // Registered before precacheAndRoute's own install listener, so it reads the
 // cache before that listener has stored anything into it. Were a file stored
 // first, it would be treated as already cached: left out of the figure, which
 // is then a little short, never wrong about what the player must wait for.
 self.addEventListener("install", (event) => {
   planned = (async () => {
+    recorder = new DownloadRecorder(cacheLogStore(self.registration.scope), {
+      version: APP_VERSION,
+      update: self.registration.active !== null,
+      agent: navigator.userAgent,
+    });
     const cache = await caches.open(cacheNames.precache);
     const cachedKeys = (await cache.keys()).map((request) => request.url);
     const cached = new Set(cachedKeys);
-    const urls = manifest.map((entry) =>
-      absoluteUrl(typeof entry === "string" ? entry : entry.url),
-    );
+    const urls = manifestUrls;
     const isCached = (url: string) => cached.has(precacheKey(url));
-    // The rebuild only saves bytes: should it fail, the files are downloaded.
-    // A file it stored before failing is verified, and Workbox finds it.
-    rebuilt = await rebuildIntoCache(
+    const sizes = await loadSizes();
+    rawSizes = sizes?.raw ?? new Map();
+    rebuilt = await rebuildRecorded(
       cache,
       cachedKeys,
       urls.filter((url) => !isCached(url)),
-    ).catch(() => new Set<string>());
-    const sizes = await loadSizes();
+      sizes?.digests ?? new Map(),
+    );
     const plan: InstallPlan = planInstall({
       urls,
       sizes: sizes?.sizes ?? null,
@@ -136,6 +190,13 @@ self.addEventListener("install", (event) => {
       isCached: (url) => isCached(url) || rebuilt.has(url),
     });
     progress = new InstallProgress(plan);
+    recorder.note(
+      `to fetch: ${count(plan.pending.size, "file")}` +
+        (sizes
+          ? `, ${(plan.totalBytes / 1000).toFixed(1)} kB gzipped`
+          : ", sizes unknown"),
+    );
+    if (plan.pending.size === 0) void recorder.end("complete");
     sendMessageToClients(
       { type: "PRECACHE_START", version: APP_VERSION, ...progress.snapshot() },
       event,
@@ -150,7 +211,7 @@ self.addEventListener("install", (event) => {
 //
 // Most of an update's files differ from the copy already cached only in the
 // hashed names they cite (`src/services/precache-rebuild.ts`). Each one that
-// rebuilds to its manifest digest is stored under its precache key before
+// rebuilds to its digest (from precache-size.json) is stored under its precache key before
 // Workbox asks for it, and the plugin below hands Workbox that copy, so it
 // neither fetches the file nor stores it again. Workbox still owns the cache:
 // its activation removes the predecessors as it removes any outdated file.
@@ -159,23 +220,21 @@ self.addEventListener("install", (event) => {
 /** The files this install rebuilt from the cache, by plain URL. */
 let rebuilt = new Set<string>();
 
-const integrities = new Map(
-  manifest.map((entry) =>
-    typeof entry === "string"
-      ? [absoluteUrl(entry), null]
-      : [absoluteUrl(entry.url), entry.integrity ?? null],
-  ),
+/** Every file of this build, by absolute URL. */
+const manifestUrls = manifest.map((entry) =>
+  absoluteUrl(typeof entry === "string" ? entry : entry.url),
 );
 
 async function rebuildIntoCache(
   cache: Cache,
   cachedKeys: string[],
   pending: string[],
+  digests: ReadonlyMap<string, string>,
 ): Promise<Set<string>> {
   const found = await rebuildFromCache({
-    pending: pending.map((url) => ({ url, integrity: integrities.get(url) ?? null })),
+    pending: pending.map((url) => ({ url, integrity: digests.get(url) ?? null })),
     cached: cachedKeys,
-    current: [...integrities.keys()],
+    current: manifestUrls,
     read: async (key) => {
       const response = await cache.match(key);
       return response ? new Uint8Array(await response.arrayBuffer()) : null;
@@ -233,9 +292,15 @@ function reportReceived(url: string, received: number, event: ExtendableEvent) {
 // Both fetch the file's precache key, not its plain URL: the key is
 // content-addressed (a hashed name, or Workbox's revision parameter, which the
 // host ignores), so whatever the HTTP cache holds under it is this revision
-// and never an older copy of the page. Workbox alone writes the precache, and
-// a failed or evicted prefetch leaves Workbox to fetch the network as it would
-// have anyway.
+// and never an older copy of the page. Workbox alone stores what is fetched,
+// and a failed or evicted prefetch leaves Workbox to fetch the network as it
+// would have anyway.
+//
+// Neither fetch may wait without end: one that receives nothing for
+// STALL_LIMIT is abandoned. A stalled prefetch leaves the file to Workbox's
+// fetch, and a stalled Workbox fetch fails the install, which the page reports
+// with a way to try again. Without the limit a transfer the network stopped
+// sending held the install, which takes its files one at a time, for good.
 //
 // One at a time is Workbox's choice after unbounded parallel precaching ran
 // Chrome out of resources (GoogleChrome/workbox#2528); a bound of six is the
@@ -243,6 +308,38 @@ function reportReceived(url: string, received: number, event: ExtendableEvent) {
 //
 
 const PREFETCH_LIMIT = 6;
+
+const STALL_LIMIT = 30_000;
+
+interface StallGuard {
+  readonly signal: AbortSignal;
+  /** Something arrived: the wait starts again. */
+  poke(): void;
+  stop(): void;
+}
+
+/** Aborts its signal, after calling `onStall`, once STALL_LIMIT passes with no poke. */
+function stallGuard(onStall: () => void): StallGuard {
+  const controller = new AbortController();
+  const fire = () => {
+    onStall();
+    controller.abort(new Error(`nothing received for ${STALL_LIMIT / 1000} s`));
+  };
+  let timer = setTimeout(fire, STALL_LIMIT);
+  return {
+    signal: controller.signal,
+    poke() {
+      clearTimeout(timer);
+      timer = setTimeout(fire, STALL_LIMIT);
+    },
+    stop() {
+      clearTimeout(timer);
+    },
+  };
+}
+
+/** The guard on each file Workbox fetches from the network, by plain URL. */
+const workboxGuards = new Map<string, StallGuard>();
 
 const revisions = new Map(
   manifest.map((entry) =>
@@ -262,23 +359,42 @@ function precacheKey(url: string): string {
 
 function prefetch(urls: string[], event: ExtendableEvent) {
   return runBounded(urls, PREFETCH_LIMIT, async (url) => {
-    // The cache mode Workbox's install uses for the entry.
-    const cache: RequestCache = revisions.get(url) ? "reload" : "default";
-    const response = await fetch(precacheKey(url), {
-      cache,
-      credentials: "same-origin",
-    });
-    if (!response.ok || !response.body) {
-      await response.body?.cancel();
+    const path = logPath(url);
+    recorder?.fileStart(path, "early", rawSizes.get(url) ?? null);
+    const guard = stallGuard(() => recorder?.fileEnd(path, "stalled"));
+    try {
+      // The cache mode Workbox's install uses for the entry.
+      const cache: RequestCache = revisions.get(url) ? "reload" : "default";
+      const response = await fetch(precacheKey(url), {
+        cache,
+        credentials: "same-origin",
+        signal: guard.signal,
+      });
+      if (!response.ok || !response.body) {
+        recorder?.note(`${path}: HTTP ${response.status}`);
+        await response.body?.cancel();
+        recorder?.fileEnd(path, "failed");
+        return false;
+      }
+      let received = 0;
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          recorder?.fileEnd(path, "fetched");
+          return true;
+        }
+        guard.poke();
+        received += value.byteLength;
+        recorder?.fileReceived(path, received);
+        reportReceived(url, received, event);
+      }
+    } catch (error) {
+      if (!guard.signal.aborted) recorder?.note(`${path}: ${errorText(error)}`);
+      recorder?.fileEnd(path, "failed"); // a stall has already ended it
       return false;
-    }
-    let received = 0;
-    const reader = response.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return true;
-      received += value.byteLength;
-      reportReceived(url, received, event);
+    } finally {
+      guard.stop();
     }
   });
 }
@@ -292,13 +408,27 @@ function countingResponse(
   url: string,
   event: ExtendableEvent,
 ): Response {
-  if (!response.body) return response;
+  const guard = workboxGuards.get(url);
+  if (!response.body) {
+    guard?.stop();
+    if (guard) recorder?.fileEnd(logPath(url), "fetched");
+    return response;
+  }
   let received = 0;
   const counter = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
       controller.enqueue(chunk);
       received += chunk.byteLength;
+      if (guard) {
+        guard.poke();
+        recorder?.fileReceived(logPath(url), received);
+      }
       reportReceived(url, received, event);
+    },
+    flush() {
+      if (!guard) return;
+      guard.stop();
+      recorder?.fileEnd(logPath(url), "fetched");
     },
   });
   return new Response(response.body.pipeThrough(counter), {
@@ -315,10 +445,18 @@ const progressPlugin: WorkboxPlugin = {
   // Answers a prefetched file from the HTTP cache, under its precache key.
   // `force-cache` still goes to the network on a miss. Workbox stores the
   // response under the key it chose, whatever URL fetched it.
+  // Any other request goes to the network, under a stall guard.
   requestWillFetch: async ({ event, request }) => {
     if (event.type !== "install") return request;
     await planned;
-    if (!(await prefetched.get(request.url))) return request;
+    if (!(await prefetched.get(request.url))) {
+      const url = planUrl(request);
+      const path = logPath(url);
+      const guard = stallGuard(() => recorder?.fileEnd(path, "stalled"));
+      workboxGuards.set(url, guard);
+      recorder?.fileStart(path, "workbox", rawSizes.get(url) ?? null);
+      return new Request(request, { signal: guard.signal });
+    }
     return new Request(precacheKey(request.url), {
       cache: "force-cache",
       credentials: request.credentials,
@@ -326,8 +464,12 @@ const progressPlugin: WorkboxPlugin = {
     });
   },
   fetchDidSucceed: async ({ event, request, response }) => {
-    if (event.type !== "install" || !response.ok) return response;
+    if (event.type !== "install") return response;
     await planned;
+    if (!response.ok) {
+      recorder?.note(`${logPath(planUrl(request))}: HTTP ${response.status}`);
+      return response;
+    }
     return countingResponse(response, planUrl(request), event);
   },
   // Workbox looks in the cache before fetching, which during the install is a
@@ -339,10 +481,27 @@ const progressPlugin: WorkboxPlugin = {
     if (!rebuilt.has(planUrl(request))) return cachedResponse;
     return (await caches.open(cacheNames.precache)).match(request);
   },
-  handlerDidComplete: async ({ event, request, error }) => {
+  // Workbox hands a failed fetch's error to this hook only: handlerDidComplete
+  // gets no response for it, and an error only from a `waitUntil` promise.
+  handlerDidError: async ({ event, request, error }) => {
+    if (event.type !== "install") return undefined;
+    await planned;
+    recorder?.note(`${logPath(planUrl(request))}: ${errorText(error)}`);
+    return undefined;
+  },
+  handlerDidComplete: async ({ event, request, response, error }) => {
     if (event.type !== "install") return;
     await planned;
-    const message = progress?.finish(planUrl(request));
+    const url = planUrl(request);
+    workboxGuards.get(url)?.stop();
+    const failed = error !== undefined || response === undefined;
+    if (failed) {
+      recorder?.fileEnd(logPath(url), "failed"); // unless a stall ended it
+      if (error) recorder?.note(`${logPath(url)}: ${errorText(error)}`);
+      // Workbox's install still waits on this handler, so the event is live.
+      event.waitUntil(recorder?.end("failed") ?? Promise.resolve());
+    }
+    const message = progress?.finish(url);
     if (!message) return;
 
     sendMessageToClients(
@@ -351,11 +510,12 @@ const progressPlugin: WorkboxPlugin = {
         version: APP_VERSION,
         url: request.url,
         ...message,
-        success: !error,
+        success: !failed,
       },
       event,
     );
-    if (progress?.complete) {
+    if (progress?.complete && !failed) {
+      event.waitUntil(recorder?.end("complete") ?? Promise.resolve());
       sendMessageToClients({ type: "PRECACHE_COMPLETE" }, event);
     }
   },

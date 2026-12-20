@@ -69,6 +69,17 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
   @state()
   private openedAt = 0;
 
+  /** The download log's text while it is shown, else null. */
+  @state()
+  private downloadLog: string | null = null;
+
+  /** The copy button's word: what the last press did. */
+  @state()
+  private downloadLogCopy: "Copy" | "Copied" | "Couldn’t copy: select the text" =
+    "Copy";
+
+  private downloadLogTimer: ReturnType<typeof setInterval> | null = null;
+
   protected override render() {
     return html`
       <wa-dialog label="Preferences" light-dismiss>
@@ -356,8 +367,68 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
         <div class="app-version">
           Version <span translate="no">${APP_VERSION}</span>
         </div>
+        ${this.renderDownloadLog()}
       </wa-details>
     `;
+  }
+
+  /**
+   * What the latest offline downloads did, for a player to copy into a
+   * report when one will not finish. Read again each second while shown, so
+   * a download that has stopped moving shows how long it has waited.
+   */
+  private renderDownloadLog() {
+    const shown = this.downloadLog !== null;
+    return html`
+      <div class="download-log">
+        <button aria-expanded=${shown} @click=${this.handleToggleDownloadLog}>
+          ${shown ? "hide download log" : "show download log"}
+        </button>
+        ${
+          shown
+            ? html`
+              <pre class="download-log-text" tabindex="0">${this.downloadLog}</pre>
+              <wa-button size="small" @click=${this.handleCopyDownloadLog}>
+                ${this.downloadLogCopy}
+              </wa-button>`
+            : nothing
+        }
+      </div>
+    `;
+  }
+
+  private async refreshDownloadLog() {
+    if (!this.open || this.downloadLog === null) {
+      this.stopDownloadLog();
+      return;
+    }
+    this.downloadLog = await pwaManager.readDownloadLog();
+  }
+
+  private stopDownloadLog() {
+    if (this.downloadLogTimer !== null) clearInterval(this.downloadLogTimer);
+    this.downloadLogTimer = null;
+  }
+
+  private async handleToggleDownloadLog() {
+    if (this.downloadLog !== null) {
+      this.downloadLog = null;
+      this.stopDownloadLog();
+      return;
+    }
+    this.downloadLogCopy = "Copy";
+    this.downloadLog = await pwaManager.readDownloadLog();
+    this.stopDownloadLog();
+    this.downloadLogTimer = setInterval(() => void this.refreshDownloadLog(), 1000);
+  }
+
+  private async handleCopyDownloadLog() {
+    if (this.downloadLog === null) return;
+    // A browser may refuse the clipboard; the text stays there to select.
+    this.downloadLogCopy = await navigator.clipboard.writeText(this.downloadLog).then(
+      () => "Copied",
+      () => "Couldn’t copy: select the text",
+    );
   }
 
   /** ", 1.9 MB" after a status, or nothing when the size is not known. */
@@ -584,6 +655,8 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
 
   protected override async prepare() {
     this.openedAt = Date.now();
+    this.downloadLog = null;
+    this.stopDownloadLog();
     // An Advanced panel left expanded fires no wa-show, so check here too
     if (this.advancedPanel?.open) {
       void pwaManager.checkForUpdate();
@@ -662,7 +735,25 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
         --track-width: 2px;
       }
       
-      .offline-status button {
+      .download-log {
+        margin-block-start: var(--wa-space-s);
+      }
+
+      .download-log-text {
+        max-block-size: 16em;
+        overflow: auto;
+        margin-block: var(--wa-space-xs);
+        padding: var(--wa-space-xs);
+        border: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+        border-radius: var(--wa-border-radius-s);
+        font-family: var(--wa-font-family-code);
+        font-size: var(--wa-font-size-smaller);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .offline-status button,
+      .download-log > button {
         /* Format offline-status buttons as links */
         display: inline-block;
         vertical-align: baseline;

@@ -37,7 +37,7 @@ import { optimizePngs } from "./vite-plugins/optimize-png.ts";
 import { withPair } from "./vite-plugins/pair.ts";
 import { withParameters } from "./vite-plugins/parameters.ts";
 import { precacheCoverage } from "./vite-plugins/precache-coverage.ts";
-import { precacheIntegrity } from "./vite-plugins/precache-integrity.ts";
+import { uniquePrecacheNames } from "./vite-plugins/precache-names.ts";
 import { precacheSizes } from "./vite-plugins/precache-size.ts";
 import { releaseClosedServer } from "./vite-plugins/release-closed-server.ts";
 import {
@@ -434,7 +434,7 @@ function pwaPlugin(env: Env) {
       // build fails rather than ship that. It is no size budget: when a file
       // outgrows the limit the limit is raised.
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-      manifestTransforms: [precacheSizes("dist"), precacheIntegrity("dist")],
+      manifestTransforms: [uniquePrecacheNames(), precacheSizes("dist")],
     },
   });
 }

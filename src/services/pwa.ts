@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/browser";
 import { Workbox, type WorkboxLifecycleEvent } from "workbox-window";
 import { settings } from "../store/settings.ts";
 import { sleep } from "../utils/timing.ts";
+import { cacheLogStore, formatDownloadLog } from "./install-log.ts";
 import {
   applyPrecacheMessage,
   type DownloadState,
@@ -227,6 +228,17 @@ class PWAManager {
    */
   get fullDownloadBytes(): number | null {
     return this._fullDownloadBytes.get();
+  }
+
+  /**
+   * What the latest offline downloads did, as text to show and copy. Read
+   * from the record the service worker keeps, so a download the worker never
+   * finished is there too.
+   */
+  async readDownloadLog(): Promise<string> {
+    if (!("caches" in window)) return "This browser keeps no offline downloads.";
+    const scope = new URL(import.meta.env.BASE_URL, location.href).href;
+    return formatDownloadLog(await cacheLogStore(scope).read(), Date.now());
   }
 
   async loadFullDownloadSize() {

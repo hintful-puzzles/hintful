@@ -6,7 +6,7 @@
  * all though most differ from the copy already cached only in the names they
  * cite. Here such a file is made from its cached predecessor by rewriting the
  * names, and kept only when it hashes to the digest the build wrote for it
- * (the manifest's `integrity`). A file that fails is fetched as before, so a
+ * (`precache-size.json` carries it). A file that fails is fetched as before, so a
  * wrong guess costs a download, never a wrong file.
  *
  * Pure apart from Web Crypto, so the service worker and the build share one

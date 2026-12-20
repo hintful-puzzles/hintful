@@ -16,7 +16,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
  * Rolldown names one after a module of its choosing, and named two of them
  * `game`. A rebuild finds a file's predecessor by its name less the hash, so
  * the name must be the same in the next build and unique in this one
- * (`vite-plugins/precache-integrity.ts` fails the build otherwise).
+ * (`vite-plugins/precache-names.ts` fails the build otherwise).
  */
 function workerChunkName(chunk: Rolldown.PreRenderedChunk): string {
   if (chunk.facadeModuleId !== null) return chunk.name;

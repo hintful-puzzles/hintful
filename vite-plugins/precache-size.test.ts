@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { integrityOf } from "../src/services/precache-rebuild.ts";
 import {
   PRECACHE_SIZE_FILE,
   type PrecacheSizes,
@@ -31,6 +32,12 @@ describe("precacheSizes", () => {
       expect(written.sizes).toEqual({ "a.js": gz(text), "b.png": gz("x") });
       expect(written.bytes).toBe(gz(text) + gz("x"));
       expect(written.raw).toEqual({ "a.js": text.length, "b.png": 1 });
+      // The digest the service worker computes of the same bytes.
+      const bytes = (t: string) => new Uint8Array(new TextEncoder().encode(t));
+      expect(written.digests).toEqual({
+        "a.js": await integrityOf(bytes(text)),
+        "b.png": await integrityOf(bytes("x")),
+      });
       expect(gz(text)).toBeLessThan(text.length / 10); // gzipped, not raw
     } finally {
       fs.rmSync(dir, { recursive: true });
