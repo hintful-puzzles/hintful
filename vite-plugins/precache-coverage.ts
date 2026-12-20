@@ -153,6 +153,29 @@ function checkSizes(outDir: string, sw: string): void {
   }
 }
 
+/**
+ * The installed app's icons: the web manifest names some, and each was built.
+ * `vite-plugin-pwa` makes them from `pwaAssets` only with
+ * `@vite-pwa/assets-generator` installed, and without it prints a warning and
+ * builds a manifest with no icons, which a browser will not install. That
+ * shipped for five days after the package was dropped as unused.
+ */
+function checkIcons(outDir: string): void {
+  const manifestPath = path.join(outDir, "manifest.webmanifest");
+  const { icons = [] } = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+    icons?: { src: string }[];
+  };
+  const unbuilt = icons.filter((icon) => !fs.existsSync(path.join(outDir, icon.src)));
+  if (icons.length === 0 || unbuilt.length > 0) {
+    throw new Error(
+      icons.length === 0
+        ? "precache-coverage: manifest.webmanifest names no icons, so the app " +
+            "cannot be installed; is @vite-pwa/assets-generator installed?"
+        : `precache-coverage: manifest.webmanifest names icons the build did not write: ${unbuilt.map((icon) => icon.src).join(", ")}`,
+    );
+  }
+}
+
 export function precacheCoverage(options: PrecacheCoverageOptions = {}): Plugin {
   const outDir = options.outDir ?? "dist";
   const globIgnores = options.globIgnores ?? [];
@@ -184,6 +207,7 @@ export function precacheCoverage(options: PrecacheCoverageOptions = {}): Plugin 
         checkPrecached(outDir, globIgnores, sw);
         checkExcuses(outDir);
         checkSizes(outDir, sw);
+        checkIcons(outDir);
       },
     },
   };
