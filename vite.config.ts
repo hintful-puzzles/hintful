@@ -37,6 +37,7 @@ import { optimizePngs } from "./vite-plugins/optimize-png.ts";
 import { withPair } from "./vite-plugins/pair.ts";
 import { withParameters } from "./vite-plugins/parameters.ts";
 import { precacheCoverage } from "./vite-plugins/precache-coverage.ts";
+import { precacheIntegrity } from "./vite-plugins/precache-integrity.ts";
 import { precacheSizes } from "./vite-plugins/precache-size.ts";
 import { releaseClosedServer } from "./vite-plugins/release-closed-server.ts";
 import {
@@ -44,6 +45,7 @@ import {
   headersPage,
   securityHeaders,
 } from "./vite-plugins/security-headers.ts";
+import { WORKER_OUTPUT } from "./vite-plugins/worker-output.ts";
 
 /**
  * `esbuild.supported` is forwarded by Vite but absent from its type.
@@ -432,7 +434,7 @@ function pwaPlugin(env: Env) {
       // build fails rather than ship that. It is no size budget: when a file
       // outgrows the limit the limit is raised.
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-      manifestTransforms: [precacheSizes("dist")],
+      manifestTransforms: [precacheSizes("dist"), precacheIntegrity("dist")],
     },
   });
 }
@@ -515,6 +517,7 @@ function plugins(site: Site) {
 const WORKER: UserConfig["worker"] = {
   format: "es",
   plugins: () => [createSentryVitePlugin()],
+  rolldownOptions: { output: WORKER_OUTPUT },
 };
 
 export default defineConfig(async ({ command, mode }) => {

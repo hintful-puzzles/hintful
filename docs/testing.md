@@ -380,8 +380,12 @@ build installs over the first.
   the update under test is then a pile of small files. To watch a real
   update, build the second from a source change, a string in
   `src/puzzle/worker/worker.ts` say, reverted after: every chunk that imports
-  the worker's entry takes a new name with it. Do not rename files in a
-  build's copy. A chunk whose text changes under its old name is kept from the
+  the worker's entry takes a new name with it. The update rebuilds such
+  chunks from the cache (`src/services/precache-rebuild.ts`) and fetches only
+  the files whose own content changed, so the server's log lists those. To
+  watch a rebuild refused, alter a cached file through the Cache API from the
+  page before switching the build: the update fetches that file too, and
+  completes. Do not rename files in a build's copy. A chunk whose text changes under its old name is kept from the
   first build, since the precache takes a hashed name as fixed content, and
   the old text cites a file the update deleted.
 - Throttle each response's bandwidth as well as delaying it. Progress inside

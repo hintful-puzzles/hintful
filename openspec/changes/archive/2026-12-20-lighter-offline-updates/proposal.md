@@ -29,11 +29,20 @@ update may leave an installation broken.
 
 ### Modified Capabilities
 
+- `app-shell`: an update rebuilds from the cache what differs only in the
+  names it cites, and only Workbox writes the precache apart from a file so
+  rebuilt.
+- `build-pipeline`: each precached file carries its digest, and a name less its
+  hash that no other precached file has.
+
 ## Impact
 
-- `src/sw.ts`, `src/services/precache-plan.ts` (what an install must fetch),
+- `src/sw.ts`, `src/services/precache-rebuild.ts` (the rebuild),
   the precache manifest transform in `vite.config.ts`, the worker's output
   options, and the download meter's figures in Preferences.
-- Hosting, cache headers and file names are unchanged: online play without the
+- `src/store/kept-boards.ts` reads the build label from `app-version.ts`, so a
+  new label no longer changes the page's own 92 KB chunk on every deploy.
+- Hosting and cache headers are unchanged, and so are file names but the
+  worker's shared chunks': online play without the
   service worker caches exactly as it does now.
 - No save, preference or link format changes.

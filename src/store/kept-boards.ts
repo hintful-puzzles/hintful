@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { DealtBoard, EncodedParams, PuzzleId } from "../engine/contract/types.ts";
+import { APP_VERSION } from "../utils/app-version.ts";
 
 interface KeptBoardRecord extends DealtBoard {
   /** Counts up, so the lowest of a type's rows is the board kept longest. */
@@ -100,8 +101,11 @@ export class KeptBoards {
  * A page of the dev server stands for a build of its own: the version string
  * there names the last commit, and a board dealt before an edit to a generator
  * would be played after it.
+ *
+ * The label is read from `app-version.ts`, not the environment: that module's
+ * chunk is the only one a new label changes, so an offline update does not
+ * download this page's chunk again for it.
  */
-const BUILD =
-  (import.meta.env.PROD && import.meta.env.VITE_APP_VERSION) || crypto.randomUUID();
+const BUILD = import.meta.env.PROD ? APP_VERSION : crypto.randomUUID();
 
 export const keptBoards = new KeptBoards(BUILD);

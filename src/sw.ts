@@ -13,6 +13,7 @@ import {
   InstallProgress,
   planInstall,
 } from "./services/precache-plan.ts";
+import { rebuildFromCache } from "./services/precache-rebuild.ts";
 import { APP_VERSION } from "./utils/app-version.ts";
 
 declare let self: ServiceWorkerGlobalScope;
@@ -68,9 +69,10 @@ function sendMessageToClients(message: unknown, event: ExtendableEvent) {
 //
 // Progress is in bytes (`vite-plugins/precache-size.ts` writes each file's
 // size) over the files this install has to fetch. On an update that is only
-// the files whose URL or revision changed. Workbox runs every manifest entry
-// through the plugin below, a cache hit included, so `InstallProgress` skips
-// what the plan did not ask for rather than counting it as downloaded.
+// the files whose URL or revision changed, less those rebuilt from the cache.
+// Workbox runs every manifest entry through the plugin below, a cache hit
+// included, so `InstallProgress` skips what the plan did not ask for rather
+// than counting it as downloaded.
 //
 
 interface Sizes {
@@ -113,18 +115,25 @@ let planned: Promise<void> = Promise.resolve();
 self.addEventListener("install", (event) => {
   planned = (async () => {
     const cache = await caches.open(cacheNames.precache);
-    const cached = new Set((await cache.keys()).map((request) => request.url));
+    const cachedKeys = (await cache.keys()).map((request) => request.url);
+    const cached = new Set(cachedKeys);
+    const urls = manifest.map((entry) =>
+      absoluteUrl(typeof entry === "string" ? entry : entry.url),
+    );
+    const isCached = (url: string) => cached.has(precacheKey(url));
+    // The rebuild only saves bytes: should it fail, the files are downloaded.
+    // A file it stored before failing is verified, and Workbox finds it.
+    rebuilt = await rebuildIntoCache(
+      cache,
+      cachedKeys,
+      urls.filter((url) => !isCached(url)),
+    ).catch(() => new Set<string>());
     const sizes = await loadSizes();
     const plan: InstallPlan = planInstall({
-      urls: manifest.map((entry) =>
-        absoluteUrl(typeof entry === "string" ? entry : entry.url),
-      ),
+      urls,
       sizes: sizes?.sizes ?? null,
       rawSizes: sizes?.raw ?? null,
-      isCached: (url) => {
-        const key = getCacheKeyForURL(url);
-        return key !== undefined && cached.has(new URL(key, self.location.href).href);
-      },
+      isCached: (url) => isCached(url) || rebuilt.has(url),
     });
     progress = new InstallProgress(plan);
     sendMessageToClients(
@@ -135,6 +144,60 @@ self.addEventListener("install", (event) => {
   })();
   event.waitUntil(planned);
 });
+
+//
+// Rebuilding from the cache
+//
+// Most of an update's files differ from the copy already cached only in the
+// hashed names they cite (`src/services/precache-rebuild.ts`). Each one that
+// rebuilds to its manifest digest is stored under its precache key before
+// Workbox asks for it, and the plugin below hands Workbox that copy, so it
+// neither fetches the file nor stores it again. Workbox still owns the cache:
+// its activation removes the predecessors as it removes any outdated file.
+//
+
+/** The files this install rebuilt from the cache, by plain URL. */
+let rebuilt = new Set<string>();
+
+const integrities = new Map(
+  manifest.map((entry) =>
+    typeof entry === "string"
+      ? [absoluteUrl(entry), null]
+      : [absoluteUrl(entry.url), entry.integrity ?? null],
+  ),
+);
+
+async function rebuildIntoCache(
+  cache: Cache,
+  cachedKeys: string[],
+  pending: string[],
+): Promise<Set<string>> {
+  const found = await rebuildFromCache({
+    pending: pending.map((url) => ({ url, integrity: integrities.get(url) ?? null })),
+    cached: cachedKeys,
+    current: [...integrities.keys()],
+    read: async (key) => {
+      const response = await cache.match(key);
+      return response ? new Uint8Array(await response.arrayBuffer()) : null;
+    },
+  });
+  for (const [url, { bytes, from }] of found) {
+    const predecessor = await cache.match(from);
+    if (!predecessor) {
+      found.delete(url);
+      continue;
+    }
+    // The predecessor's headers serve the file as before: its type, and the
+    // page's security headers. Those naming its old body go.
+    const headers = new Headers(predecessor.headers);
+    for (const stale of ["content-length", "etag", "last-modified"]) {
+      headers.delete(stale);
+    }
+    await predecessor.body?.cancel();
+    await cache.put(precacheKey(url), new Response(bytes, { headers }));
+  }
+  return new Set(found.keys());
+}
 
 function planUrl(request: Request) {
   const url = new URL(request.url);
@@ -266,6 +329,15 @@ const progressPlugin: WorkboxPlugin = {
     if (event.type !== "install" || !response.ok) return response;
     await planned;
     return countingResponse(response, planUrl(request), event);
+  },
+  // Workbox looks in the cache before fetching, which during the install is a
+  // miss for every pending file; a rebuilt one is there by the time planning
+  // ends.
+  cachedResponseWillBeUsed: async ({ event, request, cachedResponse }) => {
+    if (cachedResponse || event?.type !== "install") return cachedResponse;
+    await planned;
+    if (!rebuilt.has(planUrl(request))) return cachedResponse;
+    return (await caches.open(cacheNames.precache)).match(request);
   },
   handlerDidComplete: async ({ event, request, error }) => {
     if (event.type !== "install") return;
