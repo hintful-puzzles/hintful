@@ -50,7 +50,7 @@ A change to the engine is tested in the engine:
 | A game played in the browser | a game's play changes in a way a player sees |
 | Render scenarios | your game draws a highlight, an overlay, a cursor or an animation frame |
 | – A frame that needs the browser | a check has to be made in the running app and the frame is deep in a game |
-| – Watching an offline update | a change touches the service worker, `pwa.ts` or the offline status in Preferences |
+| – Watching an offline update | a change touches the service worker, `pwa.ts`, the precache's build plugins or the offline status in Preferences: `npm run offline-smoke` before it is done |
 | – A snapshot cannot see a hole | a change moves the canvas geometry: a margin, an origin, `computeSize` |
 | Observing a midend | a test asks what the midend told the app: status bar, timer, repaint requests |
 | Render-op vocabulary | an op assertion never matches, or you are matching a ring, a circle or a color |
@@ -356,6 +356,14 @@ or print one seed's board with `npm run game-id -- <game> [<params>] --seed
 off the query string).
 
 ### Watching an offline update
+
+`npm run offline-smoke` ([`scripts/offline-smoke.ts`](../scripts/offline-smoke.ts))
+installs, updates and stalls an update in Chrome, from a server that
+redirects and alters pages as the live host does, and fails on a download
+that does not end as it should. Run it before calling a change to the
+offline download done: no test under vitest has a service worker, and a
+host that served the build's bytes exactly hid a failure every install on
+the live site met. What follows is for watching what the smoke does not.
 
 The offline download only shows in a service worker's lifetime, so it is
 checked in the running app: build twice, serve both from one static server
