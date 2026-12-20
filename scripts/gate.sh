@@ -198,6 +198,26 @@ if [ -n "${GATE_SINCE:-}" ]; then
     ci_notice
     exit 0
   fi
+  # **A push that changes the offline updater runs its smoke**, which no test
+  # under vitest can stand in for: a service worker installing in Chrome from
+  # a server that serves the build as the live host does. Five minutes, so
+  # once a push and only when it reaches the updater
+  # (`scripts/checks/updater-changed.ts`). Here, ahead of every exit that
+  # follows, and on the tree the push carries.
+  if [ "$(printf '%s\n' "$changed" | node scripts/checks/updater-changed.ts)" = "yes" ]; then
+    if ! git diff --quiet HEAD; then
+      echo "✗ the push changes the offline updater, whose smoke builds the working"
+      echo "  tree, which has uncommitted changes. Commit or stash them."
+      log_refusal "the offline smoke over uncommitted changes"
+      exit 1
+    fi
+    echo "The push changes the offline updater: npm run offline-smoke (about 5 minutes)."
+    if ! nice -n 19 npm run -s offline-smoke; then
+      echo "✗ the offline smoke failed; each step's line is above."
+      log_refusal "npm run offline-smoke"
+      exit 1
+    fi
+  fi
   # A commit that left files to the push past its cost ceiling (section 1e)
   # wrote them down, and the push then owes its whole plan.
   owed=""

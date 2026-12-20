@@ -1,0 +1,66 @@
+/**
+ * The offline app's build: the service worker, what it precaches, and the
+ * checks on both. `scripts/offline-smoke.ts` starts its reach here, so a
+ * change to how the offline download is built is a change it guards.
+ */
+import type { PluginOption } from "vite";
+import { type ManifestOptions, VitePWA } from "vite-plugin-pwa";
+import { precacheCoverage } from "./precache-coverage.ts";
+import { uniquePrecacheNames } from "./precache-names.ts";
+import { precacheSizes } from "./precache-size.ts";
+
+/**
+ * Files the service worker deliberately does not precache: the 404 page, and
+ * the unsupported-browser page, which exists precisely for a browser that
+ * cannot run the app (and therefore cannot install the worker).
+ *
+ * Shared between Workbox's `globIgnores` and the `precache-coverage` plugin, so
+ * "deliberately excluded" has one definition. The plugin fails the build for
+ * anything else that is emitted and not precached — which is how the
+ * self-hosted fonts were caught shipping outside the offline cache.
+ */
+const PRECACHE_IGNORES = ["404.html", "**/unsupported*.{html,css,js}"];
+
+/** The service worker's plugins, given the web app manifest's fields. */
+export function offlinePlugins(manifest: Partial<ManifestOptions>): PluginOption[] {
+  return [
+    VitePWA({
+      injectRegister: null, // registered in main.ts
+      manifest,
+      registerType: "prompt",
+      pwaAssets: {
+        image: "public/favicon.svg",
+      },
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
+      injectManifest: {
+        // enableWorkboxModulesLogs: true, // see workbox logging in production
+        globIgnores: PRECACHE_IGNORES,
+        // Include all help files, icons, fonts, etc., and every chunk of the
+        // game worker: it loads a game's chunk only when the game is opened,
+        // and offline that chunk must already be cached.
+        //
+        // `woff2` is here because the app self-hosts IBM Plex (see
+        // `src/css/fonts.css`) precisely so that offline is the same as
+        // online. Without the extension the faces build and ship but are not
+        // precached, so the first offline visit renders in the fallback stack
+        // — a silent, cosmetic-looking failure of the whole reason they are
+        // not loaded from Google Fonts. `vite-plugins/precache-coverage.ts`
+        // holds the pattern to the asset types the build actually emits.
+        // `ico` is the tab icon, which the guard found was also outside the
+        // cache — a second, older gap of the same kind.
+        globPatterns: ["**/*.{css,html,ico,js,json,png,svg,woff2}"],
+        // Workbox leaves a file past this out of the offline cache, and the
+        // build fails rather than ship that. It is no size budget: when a file
+        // outgrows the limit the limit is raised.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        manifestTransforms: [uniquePrecacheNames(), precacheSizes("dist")],
+      },
+    }),
+    // After VitePWA, because it reads the sw.js that plugin writes. It is
+    // handed the *same* globIgnores array, so the files Workbox deliberately
+    // skips and the files this check skips cannot drift apart.
+    precacheCoverage({ globIgnores: PRECACHE_IGNORES }),
+  ];
+}

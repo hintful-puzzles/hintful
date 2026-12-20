@@ -50,7 +50,7 @@ A change to the engine is tested in the engine:
 | A game played in the browser | a game's play changes in a way a player sees |
 | Render scenarios | your game draws a highlight, an overlay, a cursor or an animation frame |
 | – A frame that needs the browser | a check has to be made in the running app and the frame is deep in a game |
-| – Watching an offline update | a change touches the service worker, `pwa.ts`, the precache's build plugins or the offline status in Preferences: `npm run offline-smoke` before it is done |
+| – Watching an offline update | a change touches the service worker, `pwa.ts`, the precache's build plugins or the offline status in Preferences: the push runs `npm run offline-smoke` |
 | – A snapshot cannot see a hole | a change moves the canvas geometry: a margin, an origin, `computeSize` |
 | Observing a midend | a test asks what the midend told the app: status bar, timer, repaint requests |
 | Render-op vocabulary | an op assertion never matches, or you are matching a ring, a circle or a color |
@@ -360,10 +360,13 @@ off the query string).
 `npm run offline-smoke` ([`scripts/offline-smoke.ts`](../scripts/offline-smoke.ts))
 installs, updates and stalls an update in Chrome, from a server that
 redirects and alters pages as the live host does, and fails on a download
-that does not end as it should. Run it before calling a change to the
-offline download done: no test under vitest has a service worker, and a
-host that served the build's bytes exactly hid a failure every install on
-the live site met. What follows is for watching what the smoke does not.
+that does not end as it should. No test under vitest has a service worker,
+and a host that served the build's bytes exactly hid a failure every install
+on the live site met. The push hook runs it, about five minutes, when the
+push changes a file `UPDATER_ROOTS` in the smoke reach by import
+(`scripts/checks/updater-changed.ts`); a module the updater needs that those
+roots do not import is added to them. Run it yourself sooner while working
+on the updater. What follows is for watching what the smoke does not.
 
 The offline download only shows in a service worker's lifetime, so it is
 checked in the running app: build twice, serve both from one static server
@@ -700,7 +703,7 @@ and their reasons.
 | Run | When | What it tests |
 | --- | --- | --- |
 | The commit hook | every commit | The tests that reach what the commit stages, with per-game work for the games it stages and for the born games its paths reach, and no other, up to a ceiling of CPU time. |
-| The push hook | every push | The gate's fast checks, and the guards outside the games that hold a snapshot, over every game that reaches a path the push carries: under a minute. Asked with `GATE_PUSH_TESTS=1`, it runs all of what the commits left out instead, with the build: the own tests and the cross-game cases of every such game (nothing, when every commit was a game's own or documentation), up to its own ceiling. |
+| The push hook | every push | The gate's fast checks, and the guards outside the games that hold a snapshot, over every game that reaches a path the push carries: under a minute. Asked with `GATE_PUSH_TESTS=1`, it runs all of what the commits left out instead, with the build: the own tests and the cross-game cases of every such game (nothing, when every commit was a game's own or documentation), up to its own ceiling. A push that changes the offline updater also runs `npm run offline-smoke`, about five minutes. |
 | CI | every push | Everything but the games' deep tiers, in parts: the fast checks and the build in one job, the tests in shards beside it, and their costs summed once every shard passed. Never canceled by a newer push. |
 
 - **The gate's fast checks all run before it stops.** A refusal is named

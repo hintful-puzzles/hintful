@@ -5,7 +5,6 @@ import { sentryVitePlugin } from "@sentry/vite-plugin";
 import license from "rollup-plugin-license";
 import { visualizer } from "rollup-plugin-visualizer";
 import { build, defineConfig, loadEnv, type UserConfig } from "vite";
-import { VitePWA } from "vite-plugin-pwa";
 import Sitemap from "vite-plugin-sitemap";
 import {
   APP_NAME,
@@ -33,12 +32,10 @@ import { withGameLists } from "./vite-plugins/game-lists.ts";
 import { withHintMarks } from "./vite-plugins/hint-marks.ts";
 import { withNotApplicable } from "./vite-plugins/not-applicable.ts";
 import { withNoteControls } from "./vite-plugins/note-controls.ts";
+import { offlinePlugins } from "./vite-plugins/offline.ts";
 import { optimizePngs } from "./vite-plugins/optimize-png.ts";
 import { withPair } from "./vite-plugins/pair.ts";
 import { withParameters } from "./vite-plugins/parameters.ts";
-import { precacheCoverage } from "./vite-plugins/precache-coverage.ts";
-import { uniquePrecacheNames } from "./vite-plugins/precache-names.ts";
-import { precacheSizes } from "./vite-plugins/precache-size.ts";
 import { releaseClosedServer } from "./vite-plugins/release-closed-server.ts";
 import {
   getGitSha,
@@ -87,18 +84,6 @@ function defaultAppVersion(env: Record<string, string>): string {
 
 // Arbitrary metadata to identify own stack frames.
 // Used as Sentry.thirdPartyErrorFilterIntegration filterKeys
-/**
- * Files the service worker deliberately does not precache: the 404 page, and
- * the unsupported-browser page, which exists precisely for a browser that
- * cannot run the app (and therefore cannot install the worker).
- *
- * Shared between Workbox's `globIgnores` and the `precache-coverage` plugin, so
- * "deliberately excluded" has one definition. The plugin fails the build for
- * anything else that is emitted and not precached — which is how the
- * self-hosted fonts were caught shipping outside the offline cache.
- */
-const PRECACHE_IGNORES = ["404.html", "**/unsupported*.{html,css,js}"];
-
 const sentryFilterApplicationId = "code-from-puzzles-web";
 
 /**
@@ -396,47 +381,16 @@ function helpPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
   ];
 }
 
-function pwaPlugin(env: Env) {
-  return VitePWA({
-    injectRegister: null, // registered in main.ts
-    manifest: {
-      name: env["VITE_APP_NAME"] || APP_NAME,
-      short_name: APP_SHORT_NAME,
-      // Read out of the stylesheet rather than typed here; see themeColor.
-      background_color: themeColor("--app-color-ground"),
-      theme_color: themeColor("--app-color-rail"),
-    },
-    registerType: "prompt",
-    pwaAssets: {
-      image: "public/favicon.svg",
-    },
-    strategies: "injectManifest",
-    srcDir: "src",
-    filename: "sw.ts",
-    injectManifest: {
-      // enableWorkboxModulesLogs: true, // see workbox logging in production
-      globIgnores: PRECACHE_IGNORES,
-      // Include all help files, icons, fonts, etc., and every chunk of the
-      // game worker: it loads a game's chunk only when the game is opened,
-      // and offline that chunk must already be cached.
-      //
-      // `woff2` is here because the app self-hosts IBM Plex (see
-      // `src/css/fonts.css`) precisely so that offline is the same as
-      // online. Without the extension the faces build and ship but are not
-      // precached, so the first offline visit renders in the fallback stack
-      // — a silent, cosmetic-looking failure of the whole reason they are
-      // not loaded from Google Fonts. `vite-plugins/precache-coverage.ts`
-      // holds the pattern to the asset types the build actually emits.
-      // `ico` is the tab icon, which the guard found was also outside the
-      // cache — a second, older gap of the same kind.
-      globPatterns: ["**/*.{css,html,ico,js,json,png,svg,woff2}"],
-      // Workbox leaves a file past this out of the offline cache, and the
-      // build fails rather than ship that. It is no size budget: when a file
-      // outgrows the limit the limit is raised.
-      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-      manifestTransforms: [uniquePrecacheNames(), precacheSizes("dist")],
-    },
-  });
+/** The web app manifest's fields; the rest of the offline build is
+ * `vite-plugins/offline.ts`. */
+function webAppManifest(env: Env) {
+  return {
+    name: env["VITE_APP_NAME"] || APP_NAME,
+    short_name: APP_SHORT_NAME,
+    // Read out of the stylesheet rather than typed here; see themeColor.
+    background_color: themeColor("--app-color-ground"),
+    theme_color: themeColor("--app-color-rail"),
+  };
 }
 
 /** sitemap.xml and robots.txt are SEO deploy artifacts that require the
@@ -497,11 +451,7 @@ function plugins(site: Site) {
       ],
     }),
     optimizePngs(),
-    pwaPlugin(site.env),
-    // After VitePWA, because it reads the sw.js that plugin writes. It is
-    // handed the *same* globIgnores array, so the files Workbox deliberately
-    // skips and the files this check skips cannot drift apart.
-    precacheCoverage({ globIgnores: PRECACHE_IGNORES }),
+    ...offlinePlugins(webAppManifest(site.env)),
     // Holds `sitemap.xml` and every page's `<link rel="canonical">` to each
     // other. Inert without VITE_CANONICAL_BASE_URL, since neither exists
     // then; live in CI, which is the build that reaches players.

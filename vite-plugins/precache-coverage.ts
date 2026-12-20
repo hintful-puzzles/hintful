@@ -2,7 +2,7 @@
  * **Every asset the build emits is precached, or the build fails.**
  *
  * The PWA promises to work offline, and that promise is kept by one line in
- * `vite.config.ts` — Workbox's `globPatterns`, an extension allowlist. An asset
+ * `vite-plugins/offline.ts` — Workbox's `globPatterns`, an extension allowlist. An asset
  * whose extension is missing from it **still builds and still ships**; it is
  * simply absent from the service worker's manifest, so it loads fine online and
  * is silently missing offline. Nothing in the build, the type checker or the
@@ -101,7 +101,7 @@ function checkPrecached(outDir: string, globIgnores: string[], sw: string): void
     throw new Error(
       "precache-coverage: these asset types are built but NOT precached, " +
         "so they are missing offline. Add the extensions to " +
-        "`injectManifest.globPatterns` in vite.config.ts, or — if a page " +
+        "`injectManifest.globPatterns` in vite-plugins/offline.ts, or — if a page " +
         "genuinely never loads them — to `globIgnores` beside it:\n" +
         detail,
     );

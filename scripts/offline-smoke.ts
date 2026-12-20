@@ -22,6 +22,9 @@
  * `hintful.click`. A download that needs the build's bytes exactly fails
  * step 1 or 2. It exits 1 on any failed step, and kills only the browser it
  * opened. The builds overwrite `dist`.
+ *
+ * The push hook runs it when the push changes a file {@link UPDATER_ROOTS}
+ * reach (`scripts/checks/updater-changed.ts`).
  */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -30,6 +33,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
+
+/**
+ * Where the updater starts: the service worker, the page's side of it, how
+ * both are built, and this smoke. A file any of these imports, however far
+ * down, is the updater's too.
+ */
+export const UPDATER_ROOTS = [
+  "src/sw.ts",
+  "src/services/pwa.ts",
+  "vite-plugins/offline.ts",
+  // The chunk names a rebuild finds a file's predecessor by.
+  "vite-plugins/worker-output.ts",
+  "scripts/offline-smoke.ts",
+];
 const BUILDS = ["aaaaaaa", "bbbbbbb", "ccccccc"].map(
   (hash) => `${new Date().toISOString().slice(0, 10).replaceAll("-", "")}.${hash}`,
 );
@@ -39,7 +56,9 @@ const STALLED = "app-dialog";
 /** The worker's limit on a file receiving nothing, in `src/sw.ts`. */
 const STALL_LIMIT = 30_000;
 
-const work = fs.mkdtempSync(path.join(tmpdir(), "offline-smoke-"));
+const work = import.meta.main
+  ? fs.mkdtempSync(path.join(tmpdir(), "offline-smoke-"))
+  : "";
 
 function build(version: string): void {
   console.error(`offline-smoke: building ${version}`);
@@ -366,4 +385,4 @@ async function main(): Promise<void> {
   process.exit(failures.length === 0 ? 0 : 1);
 }
 
-await main();
+if (import.meta.main) await main();
