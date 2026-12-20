@@ -157,15 +157,15 @@ SHALL need no search, since a pull only empties squares.
 - **WHEN** Solve is asked for after some threads have been pulled
 - **THEN** the threads that are left are pulled, each while it is clear
 
-### Requirement: Controls: A click pulls a thread, and a drag or two right-clicks mark one
+### Requirement: Controls: A click pulls a thread, and a right drag or two right-clicks mark one
 
 A left press and release on one thread, or Enter at the cursor, SHALL pull it,
-on the release. A left drag from one thread to another SHALL make the mark
-that the first waits on the second, or take it off where it is there. So
-SHALL a right-click, a touch long press or Space on the first and then on the
-second, between which the player can pan a zoomed board. The same on the
-first thread again, or Escape, SHALL call the mark off. A drag let go on no
-other thread SHALL do nothing, and never pull.
+on the release. A right drag from one thread to another SHALL
+make the mark that the first waits on the second, or take it off where it is
+there. So SHALL a right-click, a touch long press or Space on the first and
+then on the second, between which the player can pan a zoomed board. The
+same on the first thread again, or Escape, SHALL call the mark off. A left
+drag SHALL do neither, and moves a zoomed board.
 
 #### Scenario: The two threads are not on the screen together
 
@@ -184,13 +184,18 @@ other thread SHALL do nothing, and never pull.
 - **WHEN** a left drag begins on a thread and ends on an empty square
 - **THEN** no thread is pulled and no mark is made
 
-### Requirement: Controls: A drag of either button shows its mark before the release
+#### Scenario: A left drag from one thread onto another
 
-A drag from one thread onto another SHALL make the mark that the first waits
-on the second with either mouse button, a finger, or a touch long press and
-then the drag. While the drag is over the other thread, the mark its release
-would make SHALL be drawn as an arrow in the held color, and none where it
-is over no other thread.
+- **WHEN** a left drag begins on a thread and is let go on another
+- **THEN** no thread is pulled and no mark is made
+
+### Requirement: Controls: A right drag shows its mark before the release
+
+A drag of the right mouse button, or a touch long press and then the drag,
+from one thread onto another SHALL make the mark that the first waits on the
+second. While the drag is over the other thread, the mark its release would
+make SHALL be drawn as an arrow in the held color, and none where it is over
+no other thread.
 
 #### Scenario: A long press dragged onto a thread
 

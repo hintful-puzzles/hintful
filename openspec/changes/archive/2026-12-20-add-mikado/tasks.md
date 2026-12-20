@@ -34,5 +34,5 @@ When Mikado plays, the owner accepts it, as they asked for it by name.
       by a right drag or two right-clicks only, Thrums too; a left drag pans.
 - [x] 3.4 Play it in Chrome with mouse, touch and keyboard, and ask for a
       hint at each stage; a subagent reads the hints against the board.
-- [ ] 3.5 File `add-tangle`: dots on ropes as the order's clue (design.md
+- [x] 3.5 File `add-tangle`: dots on ropes as the order's clue (design.md
       § "Tangle reads its order at dots"), then archive this change.
