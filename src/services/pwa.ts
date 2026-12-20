@@ -42,6 +42,7 @@ type PWAManagerStatus =
   | "checking-for-updates"
   | "check-failed" // service worker active, but the last update check failed
   | "update-downloading" // updated service worker "installing"
+  | "update-failed" // updated service worker failed to install; the active one serves
   | "update-ready" // updated service worker "installed", waiting for activation
   | "installing" // skipWaiting called on updated service worker
   | "reloading" // page is reloading to finalize changes
@@ -81,6 +82,9 @@ type PWAManagerStatus =
 //   status=update-downloading
 //     downloadProgress will advance from 0 to 100
 //     pendingVersion will be set
+//     (if the download fails, goes to status=update-ready when an earlier
+//     update is still waiting, else to status=update-failed, from which a
+//     check may be made again)
 //   status=update-ready
 //     pendingVersion will be set
 // pwaManager.installUpdate() (called automatically if autoUpdate enabled)
@@ -275,7 +279,12 @@ class PWAManager {
    * installed content working, so it is "check-failed", never "error".
    */
   async checkForUpdate(timeout = 7_500) {
-    if (!this.wb || (this.status !== "registered" && this.status !== "check-failed")) {
+    const settled: readonly PWAManagerStatus[] = [
+      "registered",
+      "check-failed",
+      "update-failed",
+    ];
+    if (!this.wb || !settled.includes(this.status)) {
       // Some other operation (perhaps another checkForUpdate)
       // is already in progress
       return;
@@ -349,7 +358,7 @@ class PWAManager {
         const isUpdate = Boolean(registration.active);
         this._status.set(isUpdate ? "update-downloading" : "downloading");
         if (!isUpdate) void this.loadFullDownloadSize();
-        this.observeWorker(newWorker, isUpdate);
+        this.observeWorker(newWorker, isUpdate, registration);
       }
     });
 
@@ -360,60 +369,92 @@ class PWAManager {
       // (unless superseded by a waiting or installing worker)
     }
     if (registration.waiting) {
-      this.observeWorker(registration.waiting, isUpdate);
+      this.observeWorker(registration.waiting, isUpdate, registration);
     }
     if (registration.installing) {
-      this.observeWorker(registration.installing, isUpdate);
+      this.observeWorker(registration.installing, isUpdate, registration);
     }
   }
 
   private observedWorkers: WeakSet<ServiceWorker> = new WeakSet();
 
-  private observeWorker(worker: ServiceWorker, isUpdate: boolean) {
+  private observeWorker(
+    worker: ServiceWorker,
+    isUpdate: boolean,
+    registration: ServiceWorkerRegistration,
+  ) {
     if (this.observedWorkers.has(worker)) {
       return;
     }
     this.observedWorkers.add(worker);
 
+    let previous: ServiceWorkerState | null = null;
     const handleStateChange = () => {
-      switch (worker.state) {
-        case "installing":
-          this._status.set(isUpdate ? "update-downloading" : "downloading");
-          // The worker announces its plan once, perhaps before this page
-          // opened: ask for where it stands.
-          worker.postMessage({ type: "PRECACHE_QUERY" });
-          break;
-        case "installed":
-          if (isUpdate) {
-            // Updated worker has finished installing and is now waiting
-            this._status.set("update-ready");
-            if (this.autoUpdate) {
-              this.installUpdate();
-            }
-          }
-          // otherwise it's the initial install; hold out for "activated"
-          break;
-        case "activated":
-          if (!isUpdate) {
-            // initial install has finished activating and is now waiting
-            this._status.set("download-ready");
-          }
-          // otherwise it's an update during skipWaiting;
-          // no status change to communicate
-          break;
-        case "redundant":
-          // no action needed: this is either expected when a worker is replaced
-          // during normal operation, or a failure while installing/activating
-          // a worker (which should throw from wb.register() above).
-          console.log("Worker becoming redundant", worker);
-          break;
-      }
+      const from = previous;
+      previous = worker.state;
+      this.workerStateChanged(worker, from, isUpdate, registration);
     };
 
     worker.addEventListener("statechange", handleStateChange);
 
     // Handle initial state
     handleStateChange();
+  }
+
+  private workerStateChanged(
+    worker: ServiceWorker,
+    from: ServiceWorkerState | null,
+    isUpdate: boolean,
+    registration: ServiceWorkerRegistration,
+  ) {
+    switch (worker.state) {
+      case "installing":
+        this._status.set(isUpdate ? "update-downloading" : "downloading");
+        // The worker announces its plan once, perhaps before this page
+        // opened: ask for where it stands.
+        worker.postMessage({ type: "PRECACHE_QUERY" });
+        break;
+      case "installed":
+        if (isUpdate) {
+          // Updated worker has finished installing and is now waiting
+          this._status.set("update-ready");
+          if (this.autoUpdate) {
+            this.installUpdate();
+          }
+        }
+        // otherwise it's the initial install; hold out for "activated"
+        break;
+      case "activated":
+        if (!isUpdate) {
+          // initial install has finished activating and is now waiting
+          this._status.set("download-ready");
+        }
+        // otherwise it's an update during skipWaiting;
+        // no status change to communicate
+        break;
+      case "redundant":
+        // Straight from "installing", the install failed and the browser
+        // dropped the worker; the installed version, if any, is untouched.
+        // From any other state it was replaced, as expected.
+        if (from === "installing") this.installFailed(isUpdate, registration);
+        break;
+    }
+  }
+
+  private installFailed(isUpdate: boolean, registration: ServiceWorkerRegistration) {
+    Sentry.captureMessage(
+      isUpdate ? "Offline update failed to download" : "Offline install failed",
+      "warning",
+    );
+    this._download.set(NO_DOWNLOAD);
+    if (!isUpdate) {
+      this._status.set("error");
+    } else if (registration.waiting) {
+      // An earlier update is still downloaded and waiting.
+      this._status.set("update-ready");
+    } else {
+      this._status.set("update-failed");
+    }
   }
 
   private handleSWControlling = (event: WorkboxLifecycleEvent) => {

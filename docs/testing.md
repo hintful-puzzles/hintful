@@ -386,6 +386,12 @@ build installs over the first.
   order.
 - With auto-update on, the page reloads as soon as the update lands, and
   anything logged in it goes with the reload.
+- To watch the download's fallback, have the server refuse each path's first
+  request: the worker's prefetch takes the refusal and Workbox's own fetch
+  gets the file, so the server's log shows each path twice and the update
+  completes. To watch an update fail, refuse one path on every request, and
+  pick a file under a name the browser has never fetched: an `/assets/` file
+  is cached as immutable, so a name seen before never reaches the server.
 
 ### A snapshot cannot see a hole
 

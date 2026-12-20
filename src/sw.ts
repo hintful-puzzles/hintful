@@ -7,6 +7,7 @@ import {
   getCacheKeyForURL,
   precacheAndRoute,
 } from "workbox-precaching";
+import { runBounded } from "./services/bounded-pool.ts";
 import {
   type InstallPlan,
   InstallProgress,
@@ -130,6 +131,7 @@ self.addEventListener("install", (event) => {
       { type: "PRECACHE_START", version: APP_VERSION, ...progress.snapshot() },
       event,
     );
+    prefetched = prefetch([...plan.pending], event);
   })();
   event.waitUntil(planned);
 });
@@ -143,6 +145,80 @@ function planUrl(request: Request) {
 /** At most one progress message per this many milliseconds while bytes stream. */
 const STREAM_REPORT_INTERVAL = 100;
 let lastStreamReport = 0;
+
+/** Credits `received` bytes of `url`, telling pages now and then. */
+function reportReceived(url: string, received: number, event: ExtendableEvent) {
+  const message = progress?.receive(url, received);
+  const now = Date.now();
+  if (!message || now - lastStreamReport < STREAM_REPORT_INTERVAL) return;
+  lastStreamReport = now;
+  sendMessageToClients(
+    { type: "PRECACHE_PROGRESS", version: APP_VERSION, ...message },
+    event,
+  );
+}
+
+//
+// Concurrent download
+//
+// Workbox's install fetches one file at a time, so an update of many small
+// files is a queue of round trips. This prefetches each file, at most
+// PREFETCH_LIMIT at once and in manifest order, which leaves its response in
+// the browser's HTTP cache; the plugin below then points Workbox's request for
+// a prefetched file at that response.
+//
+// Both fetch the file's precache key, not its plain URL: the key is
+// content-addressed (a hashed name, or Workbox's revision parameter, which the
+// host ignores), so whatever the HTTP cache holds under it is this revision
+// and never an older copy of the page. Workbox alone writes the precache, and
+// a failed or evicted prefetch leaves Workbox to fetch the network as it would
+// have anyway.
+//
+// One at a time is Workbox's choice after unbounded parallel precaching ran
+// Chrome out of resources (GoogleChrome/workbox#2528); a bound of six is the
+// browser's own per-host connection count.
+//
+
+const PREFETCH_LIMIT = 6;
+
+const revisions = new Map(
+  manifest.map((entry) =>
+    typeof entry === "string"
+      ? [absoluteUrl(entry), null]
+      : [absoluteUrl(entry.url), entry.revision ?? null],
+  ),
+);
+
+/** Whether each pending file's prefetch succeeded, by its plain URL. */
+let prefetched = new Map<string, Promise<boolean>>();
+
+/** A manifest file's precache key: its URL, with Workbox's revision if any. */
+function precacheKey(url: string): string {
+  return new URL(getCacheKeyForURL(url) ?? url, self.location.href).href;
+}
+
+function prefetch(urls: string[], event: ExtendableEvent) {
+  return runBounded(urls, PREFETCH_LIMIT, async (url) => {
+    // The cache mode Workbox's install uses for the entry.
+    const cache: RequestCache = revisions.get(url) ? "reload" : "default";
+    const response = await fetch(precacheKey(url), {
+      cache,
+      credentials: "same-origin",
+    });
+    if (!response.ok || !response.body) {
+      await response.body?.cancel();
+      return false;
+    }
+    let received = 0;
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return true;
+      received += value.byteLength;
+      reportReceived(url, received, event);
+    }
+  });
+}
 
 /**
  * The response with its body counted as it streams into the cache. The copy
@@ -159,14 +235,7 @@ function countingResponse(
     transform(chunk, controller) {
       controller.enqueue(chunk);
       received += chunk.byteLength;
-      const message = progress?.receive(url, received);
-      const now = Date.now();
-      if (!message || now - lastStreamReport < STREAM_REPORT_INTERVAL) return;
-      lastStreamReport = now;
-      sendMessageToClients(
-        { type: "PRECACHE_PROGRESS", version: APP_VERSION, ...message },
-        event,
-      );
+      reportReceived(url, received, event);
     },
   });
   return new Response(response.body.pipeThrough(counter), {
@@ -180,6 +249,19 @@ function countingResponse(
 // fetchDidSucceed sees each response before it is cached, and
 // handlerDidComplete runs when the caching handler for a request is completed.
 const progressPlugin: WorkboxPlugin = {
+  // Answers a prefetched file from the HTTP cache, under its precache key.
+  // `force-cache` still goes to the network on a miss. Workbox stores the
+  // response under the key it chose, whatever URL fetched it.
+  requestWillFetch: async ({ event, request }) => {
+    if (event.type !== "install") return request;
+    await planned;
+    if (!(await prefetched.get(request.url))) return request;
+    return new Request(precacheKey(request.url), {
+      cache: "force-cache",
+      credentials: request.credentials,
+      integrity: request.integrity,
+    });
+  },
   fetchDidSucceed: async ({ event, request, response }) => {
     if (event.type !== "install" || !response.ok) return response;
     await planned;

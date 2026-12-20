@@ -365,6 +365,30 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
     return bytes === null ? "" : `, ${formatBytes(bytes)}`;
   }
 
+  private renderDownloadProgress() {
+    const pending = pwaManager.pendingVersion;
+    const statusLabel =
+      pwaManager.status === "downloading"
+        ? "downloading"
+        : pending === null
+          ? "downloading update"
+          : html`downloading update to <span translate="no">${pending}</span>`;
+    const progress = pwaManager.downloadProgress;
+    const bytes = pwaManager.downloadBytes;
+    // Before the worker reports what it will fetch, a first install is the
+    // whole download.
+    const total =
+      bytes?.total ??
+      (pwaManager.status === "downloading" ? pwaManager.fullDownloadBytes : null);
+    const spinner =
+      progress === null
+        ? html`<wa-spinner></wa-spinner>`
+        : html`<wa-progress-ring value=${progress}></wa-progress-ring>`;
+    const progressLabel = progress === null ? nothing : ` ${progress}%`;
+    const sizeLabel = total === null ? nothing : ` of ${formatBytes(total)}`;
+    return html`${spinner} ${statusLabel}${progressLabel}${sizeLabel}&hellip;`;
+  }
+
   private renderOfflineStatus() {
     switch (pwaManager.status) {
       case "uninitialized":
@@ -389,30 +413,14 @@ export class SettingsDialog extends SignalWatcher(AppDialog) {
           couldn’t check for updates
           (<button @click=${this.handleCheckForUpdate}>try again</button>)
         `;
+      case "update-failed":
+        return html`
+          couldn’t download the update
+          (<button @click=${this.handleCheckForUpdate}>try again</button>)
+        `;
       case "downloading":
-      case "update-downloading": {
-        const pending = pwaManager.pendingVersion;
-        const statusLabel =
-          pwaManager.status === "downloading"
-            ? "downloading"
-            : pending === null
-              ? "downloading update"
-              : html`downloading update to <span translate="no">${pending}</span>`;
-        const progress = pwaManager.downloadProgress;
-        const bytes = pwaManager.downloadBytes;
-        // Before the worker reports what it will fetch, a first install is the
-        // whole download.
-        const total =
-          bytes?.total ??
-          (pwaManager.status === "downloading" ? pwaManager.fullDownloadBytes : null);
-        const spinner =
-          progress === null
-            ? html`<wa-spinner></wa-spinner>`
-            : html`<wa-progress-ring value=${progress}></wa-progress-ring>`;
-        const progressLabel = progress === null ? nothing : ` ${progress}%`;
-        const sizeLabel = total === null ? nothing : ` of ${formatBytes(total)}`;
-        return html`${spinner} ${statusLabel}${progressLabel}${sizeLabel}&hellip;`;
-      }
+      case "update-downloading":
+        return this.renderDownloadProgress();
       case "download-ready":
         return html`
           downloaded${this.sizeSuffix(pwaManager.downloadedBytes ?? pwaManager.fullDownloadBytes)}
