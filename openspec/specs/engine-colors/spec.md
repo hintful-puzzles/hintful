@@ -139,10 +139,11 @@ table alone, with no change to any game.
 
 #### Scenario: An undeclared color fails the suite
 
-- **WHEN** a game's source gains a color written as a value
+- **WHEN** an engine module that draws a game gains a color written as a value
+  (a description names its colors and has no field that holds one)
 - **THEN** the suite fails, naming the file and the line
 - **AND** it passes once the color is a reference to a role, a named color or a
-  declared game-local color
+  material
 
 #### Scenario: A relative color is derived from tokens
 

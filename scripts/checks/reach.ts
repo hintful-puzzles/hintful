@@ -73,19 +73,11 @@ export function allTestFiles(): string[] {
 }
 
 /** The game ids, one per directory under `src/games/`. */
-function gameIds(): string[] {
+export function gameIds(): string[] {
   return readdirSync(path.join(ROOT, "src", "games"), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .sort();
-}
-
-/** The games born from their descriptions: each has the module `npm run
- * describe` writes to register it, and no other game does. */
-export function bornGames(): string[] {
-  return gameIds().filter((id) =>
-    existsSync(path.join(ROOT, GENERATED_GAMES, id, `${id}.game.ts`)),
-  );
 }
 
 /**

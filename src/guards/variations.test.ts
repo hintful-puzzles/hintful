@@ -63,9 +63,8 @@ const gameOf = (id: string): AnyGame | null => {
     : fillGame(id, fixtures[path]);
 };
 
-// A born game's variation is switched by the setting of its name, which
-// states the words its title and the dialog say it by; a hand-written game's
-// variation is named by those words.
+// A game's variation is switched by the setting of its name, which states the
+// words its title and the dialog say it by.
 const varied = Object.entries(texts).flatMap(([path, text]) => {
   const d = loadDescriptionFile(text, path);
   if (isLibrary(d) || !(isFormal(d) || isPlanning(d)) || d.variations === undefined)

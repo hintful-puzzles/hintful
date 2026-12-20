@@ -28,14 +28,12 @@
  *
  * **A commit's plan is the part of that which is its own.** With no flag the
  * paths are the staged ones, and per-game work runs for the games the commit
- * stages and for no other: a game's own test files, and the `<id>: …` cases of
- * the cross-game guards. The hand-written games an engine path merely reaches
- * wait for the push, which is what keeps a commit to the midend from costing
- * every game's boards (`build-pipeline`, "A commit runs the per-game work of
- * the games it stages"). A game born from its description is staged by any
- * commit to the code it is made of, since it has no other. One kind of file
- * still runs `whole` in a commit: a test file that
- * is itself staged, since it is what the author just wrote. Every test in a
+ * stages and for no other: the `<id>: …` cases of the cross-game guards
+ * (`build-pipeline`, "A commit runs the per-game work of the games it
+ * stages"). A game is staged by its description and by any commit to the code
+ * it is made of, since it has no other. One kind of file still runs `whole` in
+ * a commit: a test file that is itself staged, since it is what the author
+ * just wrote. Every test in a
  * selected file that is not titled for a game runs too, which is where a scan
  * of the engine's own text reports.
  *
@@ -93,8 +91,8 @@ import ts from "typescript";
 import { compiledPath, GENERATED } from "../../src/describe/sources.ts";
 import {
   allTestFiles,
-  bornGames,
   commitPlan,
+  gameIds,
   gameOf,
   ROOT,
   reach,
@@ -256,7 +254,6 @@ function ownTextReaders(paths: readonly string[]): Set<string> {
   const outside = paths.filter((p) => gameOf(p) === null);
   return new Set(
     allTestFiles().filter((test) => {
-      if (gameOf(test) !== null) return false;
       if (outside.includes(test)) return true;
       const own = reach(test, { cutAtGames: true });
       return outside.some((p) => readsAsText(own, p));
@@ -324,30 +321,13 @@ function commitLines(change: Change, graph: Graph): string[] {
   // No game reaches the change (a help page, a stylesheet), so no game's
   // boards are at stake and there is nothing to leave to the push.
   if (modeled && cases === null) return wholePlan(change, graph);
-  // A born game has no file of its own that an engine or compiler change
-  // stages: the change is the game's code, so its cases are this commit's.
-  const born = new Set(bornGames());
-  const mine = new Set([
-    ...staged,
-    ...(cases?.scope.filter((id) => born.has(id) && !staged.has(id)) ?? []),
-  ]);
-  const own = (f: string) => {
-    const id = gameOf(f);
-    return id === null || mine.has(id);
-  };
-  // Another game's test file runs where it reaches a staged game's own path,
-  // through the registry: that is the commit's work and not the push's.
-  const games: Change = {
-    paths: change.paths.filter((p) => gameOf(p) !== null),
-    prose: new Set(),
-  };
-  const throughMine = new Set(games.paths.length > 0 ? selected(games, NO_GRAPH) : []);
-  let files = modeled
-    ? selected(change, graph).filter((f) => own(f) || throughMine.has(f))
-    : [];
-  // Nothing selected, or a path with an unknown blast radius: every file that
-  // is not another game's, with the per-game cases left to the push.
-  if (files.length === 0) files = allTestFiles().filter(own);
+  // A game has no file of its own that an engine or compiler change stages:
+  // the change is the game's code, so its cases are this commit's.
+  const mine = new Set([...staged, ...(cases?.scope ?? [])]);
+  let files = modeled ? selected(change, graph) : [];
+  // Nothing selected, or a path with an unknown blast radius: every file, with
+  // the per-game cases left to the push.
+  if (files.length === 0) files = allTestFiles();
   // A staged test file is what the author just wrote, and runs whole. A guard
   // that reads a staged path as text does not: the narration sweep reads
   // `game.ts` through a helper, and its walk of every game is the push's.
@@ -408,7 +388,7 @@ function snapshotGuards(lines: readonly string[]): string[] {
     : lines.filter((l) => !l.startsWith("scope "));
   const kept = all.filter((l) => {
     const file = l.slice(l.indexOf(" ") + 1);
-    return gameOf(file) === null && existsSync(path.join(ROOT, snapshotOf(file)));
+    return existsSync(path.join(ROOT, snapshotOf(file)));
   });
   if (kept.length === 0) return ["NOTHING"];
   return [...lines.filter((l) => l.startsWith("scope ")), ...kept];
@@ -434,9 +414,7 @@ function gamePaths(id: string): string[] {
 
 /**
  * The test files that hold one game's verdict, for `scripts/game.ts`: every
- * file that reaches a path of the game, less the other games' own. Another
- * game's tests reach this one only through the registry they both sit in, and
- * a failure there is that game's.
+ * file that reaches a path of the game.
  *
  * Every file here is run with the scope set to the game, a file that reads the
  * game's help page itself included: a push runs such a file whole because the
@@ -445,7 +423,7 @@ function gamePaths(id: string): string[] {
  */
 export function gameTestFiles(id: string): string[] {
   const change: Change = { paths: gamePaths(id), prose: new Set() };
-  return selected(change, NO_GRAPH).filter((f) => (gameOf(f) ?? id) === id);
+  return selected(change, NO_GRAPH);
 }
 
 /**
@@ -467,7 +445,7 @@ function verify(): void {
     push: (paths, prose = []) => facts(wholePlan(changed(paths, prose), NO_GRAPH)),
     commit: (paths) => facts(commitLines(changed(paths), NO_GRAPH)),
     owed: (paths) => pushLines(changed(paths), NO_GRAPH),
-    born: bornGames(),
+    games: gameIds(),
     keen: withCompiled(["src/games/keen/keen.description.yaml"]),
   };
   verifyPushes(probe);
@@ -493,7 +471,7 @@ interface Probe {
   commit: (paths: string[]) => Facts;
   /** What a push owes after a commit of the paths. */
   owed: (paths: string[]) => string[];
-  born: string[];
+  games: string[];
   /** Keen's description and its compiled modules. */
   keen: string[];
 }
@@ -582,7 +560,7 @@ function verifyPushes({ expect, push, keen }: Probe): void {
 
 /** A commit's plan: the same files, and no game's boards but its own; and what
  * the push that carries it owes. */
-function verifyCommits({ expect, changed, commit, owed, born }: Probe): void {
+function verifyCommits({ expect, changed, commit, owed }: Probe): void {
   // The commit's plan: the same files, and no game's boards but its own.
   // `enrollment.ts` reads `game.ts` as text, and the narration sweep imports
   // it: a reader of the text that also walks boards keeps them for the push.
@@ -620,10 +598,8 @@ function verifyCommits({ expect, changed, commit, owed, born }: Probe): void {
   );
   const ownMidend = commit(["src/engine/midend/midend.ts"]);
   expect(
-    ownMidend.scope.every((id) => born.includes(id)) &&
-      ownMidend.narrow.includes("src/guards/hint-resume.test.ts") &&
-      !ownMidend.lines.some((l) => l.includes(" src/games/")),
-    "a commit to the midend runs hint-resume with born games' cases alone, and no game's own tests",
+    ownMidend.narrow.includes("src/guards/hint-resume.test.ts"),
+    "a commit to the midend runs hint-resume",
   );
   expect(
     owed(["src/engine/midend/midend.ts"]).includes(
@@ -642,9 +618,9 @@ function verifyCommits({ expect, changed, commit, owed, born }: Probe): void {
   );
 }
 
-/** A commit to an engine board or to the compiler runs the cases of the born
- * games it builds. */
-function verifyBornBoards({ expect, commit, push, born }: Probe): void {
+/** A commit to an engine board or to the compiler runs the cases of the games
+ * it builds. */
+function verifyBornBoards({ expect, commit, push, games }: Probe): void {
   // A guard reads the games through the index the compiler writes, which is
   // reading them through the games, not reading the compiler itself.
   expect(
@@ -653,12 +629,12 @@ function verifyBornBoards({ expect, commit, push, born }: Probe): void {
     ),
     "a push to the compiler narrows capability-surface to the games it builds",
   );
-  // A born game is the engine's code and the compiler's output, so a commit to
+  // A game is the engine's code and the compiler's output, so a commit to
   // either is a commit to it: the capability surface moved on CI after such
-  // commits, which ran no born game's cases. Each is built on one engine
-  // board, the one its generated module names; the compiler writes them all.
+  // commits, which ran no game's cases. Each is built on one engine board, the
+  // one its generated module names; the compiler writes them all.
   const builtOn = (board: string) =>
-    born.filter((id) =>
+    games.filter((id) =>
       readFileSync(
         path.join(ROOT, GENERATED, "games", id, `${id}.game.ts`),
         "utf8",
@@ -668,20 +644,20 @@ function verifyBornBoards({ expect, commit, push, born }: Probe): void {
     (board) => [board, builtOn(board)] as const,
   );
   expect(
-    born.every((id) => boards.filter(([, ids]) => ids.includes(id)).length === 1),
-    "every born game is built on one of the engine's boards",
+    games.every((id) => boards.filter(([, ids]) => ids.includes(id)).length === 1),
+    "every game is built on one of the engine's boards",
   );
   for (const [file, ids] of [
     ...boards,
-    ["src/describe/compile-fill.ts", born] as const,
-    ["src/describe/fill/derive.ts", born] as const,
+    ["src/describe/compile-fill.ts", games] as const,
+    ["src/describe/fill/derive.ts", games] as const,
   ]) {
     const plan = commit([file]);
     expect(
       ids.length > 0 &&
-        born.every((id) => plan.scope.includes(id) === ids.includes(id)) &&
+        games.every((id) => plan.scope.includes(id) === ids.includes(id)) &&
         plan.narrow.includes("src/guards/capability-surface.test.ts"),
-      `a commit to ${file} runs the cases of every born game it builds, and no other game's`,
+      `a commit to ${file} runs the cases of every game it builds, and no other game's`,
     );
   }
 }
@@ -698,9 +674,8 @@ function verifyUnknownReach({ expect, commit, owed, keen }: Probe): void {
   const config = commit(["vitest.config.ts"]);
   expect(
     config.scope.length === 0 &&
-      config.narrow.includes("src/engine/midend/midend.test.ts") &&
-      !config.lines.some((l) => l.includes(" src/games/")),
-    "a commit to a path with an unknown blast radius runs every file outside the games",
+      config.narrow.includes("src/engine/midend/midend.test.ts"),
+    "a commit to a path with an unknown blast radius runs every file, and no game's cases",
   );
   expect(
     owed(["vitest.config.ts"]).join() === "ALL",
@@ -716,8 +691,8 @@ function verifyUnknownReach({ expect, commit, owed, keen }: Probe): void {
 
 /** One game's verdict, and a change to comments alone. */
 function verifyVerdictAndProse({ expect, push }: Probe): void {
-  // One game's verdict: its own tests, the guards that reach it through the
-  // registry or read its help page and icons, and no other game's tests.
+  // One game's verdict: its cases, and the guards that reach it through the
+  // registry or read its help page and icons.
   const verdict = gameTestFiles("keen");
   expect(
     [
@@ -725,9 +700,8 @@ function verifyVerdictAndProse({ expect, push }: Probe): void {
       "src/guards/hint-resume.test.ts",
       "src/guards/help-coverage.test.ts",
       "src/asset-integrity.test.ts",
-    ].every((f) => verdict.includes(f)) &&
-      !verdict.some((f) => (gameOf(f) ?? "keen") !== "keen"),
-    "Keen's verdict runs its cases, the registry's guards and its help page's, and no other game's",
+    ].every((f) => verdict.includes(f)),
+    "Keen's verdict runs its cases, the registry's guards and its help page's",
   );
 
   // Comments alone: the parser's tokens, and the readers of the text.

@@ -1,8 +1,8 @@
 /**
  * The hint of a board of numbers that keeps notes (`play.notes`): the shared
  * candidate walk (`engine/hint/candidate-plan.ts`), built from the compiled
- * module, so a born game writes none of what a hand-written one's
- * `buildSteps` does (`docs/hints-candidates.md` § "What every game does").
+ * module, so a game writes none of its steps (`docs/hints-candidates.md`
+ * § "What every game does").
  * The walk reads the player's notes where the mistake check vouches for them,
  * its rungs are the ladder's techniques run on those notes, and its steps
  * set and strike notes as the player does.

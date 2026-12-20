@@ -3,7 +3,7 @@
  * game contract from the engine's fill board, so a game born from its
  * description writes no TypeScript (`openspec/changes/a-game-from-its-description-alone`,
  * design.md § 2). The compiler writes the module that calls this and
- * registers the game (`describe/sources.ts`, `bornFiles`).
+ * registers the game (`describe/sources.ts`, `gameModule`).
  */
 
 import type { Game, GameInput } from "../contract/game.ts";

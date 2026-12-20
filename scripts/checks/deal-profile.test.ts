@@ -33,10 +33,9 @@
  * many times (2), and `DEAL_PROFILE_BUDGET_MS` stops a game's deals, and then
  * its walks, once they have taken that long (20,000).
  */
-import { appendFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
 import { Session } from "node:inspector/promises";
 import { expect, it } from "vitest";
-import { compiledPath } from "../../src/describe/sources.ts";
 import "../../src/generated/games.ts";
 import { hasHint } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
@@ -56,11 +55,8 @@ const TOP = Number(process.env["DEAL_PROFILE_TOP"] ?? 6);
 const STEPS = 400;
 const ROUNDS = 80;
 
-/** The described games: those with a compiled module, which the config wrote
- * before this file loaded. */
-const DESCRIBED = readdirSync("src/games")
-  .filter((id) => existsSync(compiledPath(`src/games/${id}/${id}.description.yaml`)))
-  .sort();
+/** The games, each described in its directory. */
+const DESCRIBED = readdirSync("src/games").sort();
 
 /** Code that runs only because a game is described. */
 const DESCRIBED_CODE =

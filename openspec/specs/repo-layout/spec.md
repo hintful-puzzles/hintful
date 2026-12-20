@@ -1340,33 +1340,6 @@ whose only content is that a shared rule applies.
 - **THEN** it does not also say that a dealt board's promise is the
   collection's
 
-### Requirement: A game is registered by its directory
-
-A game SHALL be registered and cataloged by its own directory alone: its
-`index.ts` registers it and its `catalog.ts` exports its entry, or, for a
-game born from its description, the `<id>.game.ts` and `<id>.catalog.ts`
-the compiler writes from it. No shared file SHALL list the games. Loading
-the games SHALL fail when a game registers under another name or has no
-catalog entry, or when a catalog entry has no game.
-
-#### Scenario: A game directory has no catalog entry
-
-- **WHEN** a directory under `src/games/` has an `index.ts` and no
-  `catalog.ts`
-- **THEN** importing `src/games/index.ts` throws, naming the directory
-- **AND** the Vite config fails to load
-
-#### Scenario: A game registers under another name
-
-- **WHEN** a directory's `index.ts` registers no game whose id is the
-  directory's name
-- **THEN** importing `src/games/index.ts` throws, naming the directory
-
-#### Scenario: A born game needs no TypeScript of its own
-
-- **WHEN** a game's directory holds its description and no `index.ts`
-- **THEN** the game is registered and cataloged from what the compiler wrote
-
 ### Requirement: Engine modules are grouped by concern into layered directories
 
 Every module under `src/engine/` SHALL sit in a directory declared, bottom
@@ -1404,20 +1377,6 @@ import from no other engine directory, not even a type.
 - **WHEN** a contributor adds a directory under `src/engine/` without
   declaring it
 - **THEN** the layering guard fails
-
-### Requirement: The TypeScript under src/games/ only shrinks
-
-The gate SHALL count the lines of TypeScript under `src/games/`, tests
-excluded, and refuse a count other than the committed ceiling, so a change
-that adds a game's hand-written code fails and the change that removes some
-lowers the ceiling.
-
-#### Scenario: A planted line
-
-- **WHEN** a line is added to a TypeScript file under `src/games/` that is not
-  a test
-- **THEN** the gate's `game-lines` check fails, naming the count and the
-  ceiling
 
 ### Requirement: A change's tasks open with what is next
 
@@ -1464,5 +1423,58 @@ directory.
 
 #### Scenario: A game directory gains TypeScript
 
-- **WHEN** a TypeScript file that is not a test is added under `src/games/`
-- **THEN** the `game-lines` gate step refuses the commit
+- **WHEN** a TypeScript file is added under `src/games/`
+- **THEN** the `games-hold-yaml` source rule refuses the commit
+
+### Requirement: A game is its description
+
+A game SHALL be registered and cataloged from its description alone: the
+compiler writes its game module, its entry in the collection's catalog, and
+its line in the module that loads every game, both indexes from one list. No
+hand-kept file SHALL list the games. A directory under `src/games/` SHALL
+hold YAML alone. The compiler SHALL refuse a game described anywhere but
+`src/games/<id>/<id>.description.yaml`.
+
+#### Scenario: A game directory with code
+
+- **WHEN** a directory under `src/games/` holds a file that is not YAML
+- **THEN** the gate refuses it, naming the file
+
+#### Scenario: A game described under another name
+
+- **WHEN** a description under `src/games/` states a `game` other than its
+  directory's name
+- **THEN** `npm run describe` fails, naming where that game's description
+  belongs
+
+#### Scenario: A new game joins the catalog
+
+- **WHEN** a description is added under `src/games/<id>/`
+- **THEN** the game is registered and its entry is in the catalog, with no
+  other file edited
+
+### Requirement: Every literal glob matches a file
+
+Every literal pattern of an `import.meta.glob`, and of a `globSync` whose
+`cwd` is the repository's root, SHALL match at least one file, and the gate
+SHALL refuse one that does not in its fast prefix, naming the file and the
+line. The check SHALL refuse planted patterns through the code that reads
+the tree.
+
+#### Scenario: A glob's files are gone
+
+- **WHEN** the last file a guard's glob matches is deleted
+- **THEN** the gate fails, naming the glob, rather than the guard passing
+  over nothing
+
+### Requirement: A path a comment cites is there
+
+Every path from the repository's root that a script's comment, a stylesheet,
+a shell script, a description or an ignore file cites SHALL name a file that
+is there, and the gate SHALL refuse one that does not in its fast prefix. A
+path written as an example carries a placeholder segment (`src/<dir>/x.ts`).
+
+#### Scenario: A comment cites a moved file
+
+- **WHEN** a module moves and a comment elsewhere still cites its old path
+- **THEN** the gate fails, naming the comment's file and line

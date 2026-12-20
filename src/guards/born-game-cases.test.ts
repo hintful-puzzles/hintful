@@ -17,20 +17,9 @@ const only = (globalThis as { process?: { env?: Record<string, string | undefine
 /** Whether the checks over every game are left to another run. */
 const once = only !== undefined || !FIRST_SHARE;
 
-/** Every test file of the tree: listed, never loaded. */
-const TEST_FILES = Object.keys(import.meta.glob("../**/*.test.ts"));
-
-/** Those under a game's directory, from the root. */
-const GAME_TEST_FILES = TEST_FILES.filter((key) => key.startsWith("../games/")).map(
-  (key) => key.replace(/^\.\.\//, "src/"),
-);
-
 describe("a born game's cases", () => {
   it.skipIf(once)("reads a real population", () => {
     expect(BORN_GAMES.length).toBeGreaterThanOrEqual(14);
-    // Over the whole tree, since no game need have a test file for the glob
-    // to be working.
-    expect(TEST_FILES.length).toBeGreaterThan(100);
   });
 
   // Write `<game>.cases.yaml` beside the description (docs/testing.md
@@ -38,13 +27,6 @@ describe("a born game's cases", () => {
   // missing, written in the engine for any game to name.
   it.skipIf(once)("has a cases file for every born game", () => {
     expect(BORN_GAMES.filter((b) => b.cases === null).map((b) => b.id)).toEqual([]);
-  });
-
-  it.skipIf(once)("holds a born game to no test file of its own", () => {
-    const dirs = BORN_GAMES.map((b) => b.source.replace(/[^/]+$/, ""));
-    expect(GAME_TEST_FILES.filter((p) => dirs.some((d) => p.startsWith(d)))).toEqual(
-      [],
-    );
   });
 
   it.skipIf(once)("holds no cases file a born game does not own", () => {

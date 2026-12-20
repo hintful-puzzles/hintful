@@ -199,7 +199,7 @@ const OVER_BOUND: Record<string, string> = {};
  * through the candidate walk, and so are outside the measurement below: derived
  * from their source, and each held by a guard of its own that the entry names.
  *
- * `planContinuity` reads a plan through a grid (`grid`, its width the params',
+ * `planContinuity` reads a plan through a grid (`values`, its width the params',
  * cells as `{x, y}`), which is what every candidate game is and what a graph
  * game is not. Asserted as an exact set, so the next game to take the frontier directly
  * is not left out of every continuity check in silence.
@@ -221,7 +221,7 @@ if (FIRST_SHARE)
      * the strike cleared a "1"; either way it counts a jump.
      */
     it("reads a board that is not square, and a note by the value it stands for", () => {
-      type S = { grid: Uint8Array; pencil: Int32Array };
+      type S = { values: Uint8Array; pencil: Int32Array };
       type M = { strike: [number, number] } | { place: [number, number] };
       const bit = (n: number): number => 1 << (n - 1);
       const game = {
@@ -253,14 +253,14 @@ if (FIRST_SHARE)
           }),
         },
         executeMove: (s: S, m: M): S => {
-          const next = { ...s, grid: s.grid.slice(), pencil: s.pencil.slice() };
+          const next = { ...s, values: s.values.slice(), pencil: s.pencil.slice() };
           if ("strike" in m) next.pencil[m.strike[0]] &= ~bit(m.strike[1]);
-          else next.grid[m.place[0]] = m.place[1];
+          else next.values[m.place[0]] = m.place[1];
           return next;
         },
       };
       const state: S = {
-        grid: Uint8Array.from([1, 3, 0, 0, 0, 0]),
+        values: Uint8Array.from([1, 3, 0, 0, 0, 0]),
         pencil: Int32Array.from([
           0,
           0,

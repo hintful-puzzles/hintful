@@ -1,9 +1,6 @@
 ## Next
 
-Task 2.4: the branches that still split born from hand-written games, listed
-under it. Every game is born (all 67 descriptions state `catalog:`) and no
-`.ts` sits under `src/games/`, so each is dead or vacuous; re-check each line
-before deleting. Then 3.4, and archive.
+Archive: every task is done.
 
 ## 1. The catalog
 
@@ -22,21 +19,8 @@ before deleting. Then 3.4, and archive.
       or points at what exists; each guard whose population was empty
       retires or gains a real one
 - [x] 2.3 The comments citing missing files cite what exists, or go
-- [ ] 2.4 Dead and vacuous born/hand-written branches (census 2026-12-20):
-      `select-tests.ts` (`ownTextReaders`' `gameOf(test)`, `own`/`mine`/
-      `throughMine`, `snapshotGuards`, `gameTestFiles`' filter, the
-      `" src/games/"` and `born.includes` assertions, the header's split);
-      `reach.ts`'s `bornGames()` (now `gameIds()`);
-      `catalog-families.test.ts:100` (`!born.has`); `born-games.ts`'s
-      `born === undefined` returns and "is born and" wording;
-      `born-game-cases.test.ts`'s `GAME_TEST_FILES`; `contract-surface.test.ts`'s
-      `src/games/` skip; `color-collide`/`color-inventory`'s `indexNames`;
-      `deal-profile.test.ts`'s `DESCRIBED`; `plan-continuity.ts:127`'s
-      `grid`; `variations.test.ts:66` comment; and the history comments in
-      `fill/candidates.ts:4`, `fill/notes.ts:6`, `cost-walk.ts:51`,
-      `position/game.ts:5`, `fill/game.ts:6` (cite `bornFiles`, now
-      `gameModule`), `engine-source.ts:10`, `hint-em-dash.test.ts:63`,
-      `untiered-load.test.ts:58`
+- [x] 2.4 The born/hand-written branches that every game being born made
+      dead or vacuous go; the color reports name the engine's shared slots
 
 ## 3. Specs and guides
 
@@ -45,7 +29,7 @@ before deleting. Then 3.4, and archive.
       and `engine-hints` (the hint-text scenario) get deltas too
 - [x] 3.3 The guides that describe the catalog or a game's own files
       (`src/puzzle/README.md`, `docs/new-game.md`, `docs/engine-catalog.md`)
-- [ ] 3.4 Re-read every delta against the code before archiving
+- [x] 3.4 Re-read every delta against the code before archiving
 
 ## 4. Keeping it so
 

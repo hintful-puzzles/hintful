@@ -48,6 +48,42 @@ them, and not the compiler that writes them.
 
 ## MODIFIED Requirements
 
+### Requirement: A commit runs the per-game work of the games it stages
+
+The per-commit hook SHALL run per-game work for the games whose directories
+hold a staged path, and for each game whose code reaches one, and for no
+other: the cases titled `<id>: …` in the cross-game guards. A staged test
+file SHALL run with every game's cases, and every selected test not titled
+for a game SHALL run. When no game reaches a staged path the hook SHALL NOT
+narrow.
+
+#### Scenario: A commit touches a module every guard reads itself
+
+- **WHEN** the only staged path is the midend
+- **THEN** the hook runs the tests that reach it with the cases of the games
+  whose code reaches it
+- **BECAUSE** a game has no file of its own for such a commit to stage
+
+#### Scenario: A commit touches the engine and one game
+
+- **WHEN** the staged paths are an engine module and Pearl's description
+- **THEN** the hook runs Pearl's cases, the cases of the games that reach the
+  module, and no other game's
+
+#### Scenario: A fill-engine or compiler change that moves a snapshot
+
+- **WHEN** a commit stages only a change to the fill engine or to the
+  description compiler that alters what the capability surface records
+- **THEN** the commit is refused by the capability-surface guard
+- **BECAUSE** a compiled module reads what the compiler wrote, so the walk
+  takes the compiler's inputs as read by every reader of a compiled module
+
+#### Scenario: A commit stages a cross-game guard
+
+- **WHEN** a staged path is a test file outside the game directories
+- **THEN** that file runs with every game's cases
+- **BECAUSE** it is what the author just wrote
+
 ### Requirement: A glob is matched by its literal base directory
 
 The glob channel SHALL match by the pattern's literal base directory, the

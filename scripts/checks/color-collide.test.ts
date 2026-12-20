@@ -24,8 +24,7 @@
  * constants where those can be recovered, because "subsets 8 vs 11" is not a
  * finding and "subsets COL_CURSOR vs COL_HINT_SPOT" is.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
 import { it } from "vitest";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
@@ -43,25 +42,16 @@ function distance(a: OKLCH, b: OKLCH): number {
   return Math.hypot(a[0] - b[0], ax - bx, ay - by);
 }
 
-/** Recover a game's `COL_*` index names from its source, as
- * `color-inventory.test.ts` does. Only plain integer declarations resolve; a
- * computed one is left unnamed rather than guessed. */
-function indexNames(id: string): Map<number, string> {
-  const names = new Map<number, string>();
-  let files: string[];
-  try {
-    files = readdirSync(join("src/games", id));
-  } catch {
-    return names;
-  }
-  for (const f of files) {
-    if (!f.endsWith(".ts") || f.endsWith(".test.ts")) continue;
-    const src = readFileSync(join("src/games", id, f), "utf8");
-    for (const m of src.matchAll(/^(?:export )?const (COL_[A-Z0-9_]+) = (\d+);/gm))
-      if (!names.has(Number(m[2]))) names.set(Number(m[2]), m[1]);
-  }
-  return names;
-}
+/** The names of the slots every game's palette shares, from the engine's
+ * roles, as `color-inventory.test.ts` reads them; a game's own slots go
+ * unnamed. */
+const names = new Map(
+  [
+    ...readFileSync("src/engine/color/roles.ts", "utf8").matchAll(
+      /^export const (COL_[A-Z0-9_]+) = (\d+);/gm,
+    ),
+  ].map((m) => [Number(m[2]), m[1]] as const),
+);
 
 /** Below this, two entries are the same color as far as a player is concerned. */
 const SAME = 0.02;
@@ -79,7 +69,6 @@ it("reports palette entries a game cannot tell apart", () => {
     const game = getTsGame(id);
     if (!game) continue;
     const palette = game.colors([0.827, 0.827, 0.827]);
-    const names = indexNames(id);
     const label = (i: number): string => names.get(i) ?? `#${i}`;
     const oklch = palette.map((c) => (c ? colorToOKLCH(c) : null));
     const pairs: string[] = [];

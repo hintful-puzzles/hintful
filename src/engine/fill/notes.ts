@@ -3,7 +3,7 @@
  * an open cell, bit `v` for value `v`, written by the shared canonical
  * {@link CandidateMove}s (`engine/hint/candidate-hint.ts`), so Mark-all,
  * auto-pencil, the mistake check's note half and the candidate hint's
- * bookkeeping read a born board as they read a hand-written one
+ * bookkeeping read the board's notes in one shape
  * (`docs/hints-candidates.md` § "Persist, populate, and the moves").
  */
 

@@ -2,7 +2,7 @@
  * A planning game built from its compiled description: `fillGame`'s
  * counterpart, on the position board (`board.ts`). The compiler writes the
  * module that calls this and registers the game (`describe/sources.ts`,
- * `bornFiles`), which typechecks only where the description states all a game
+ * `gameModule`), which typechecks only where the description states all a game
  * needs.
  */
 

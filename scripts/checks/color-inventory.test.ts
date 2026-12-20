@@ -18,8 +18,7 @@
  *
  * and diff the result against the committed copy.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
 import { it } from "vitest";
 import { mkhighlight } from "../../src/engine/color/color-mkhighlight.ts";
 import * as colors from "../../src/engine/color/colors.ts";
@@ -122,32 +121,15 @@ function sharedByValue(): Map<string, string> {
   return out;
 }
 
-/**
- * Recover each game's `COL_*` index names from its source.
- *
- * Only plain integer declarations are resolved; a computed one (Signpost's
- * `COL_M0 = COL_B0 + NBACKGROUNDS`) is left unnamed rather than guessed, since a
- * wrong name in the inventory is worse than none.
- */
-function indexNames(id: string): Map<number, string> {
-  const dir = join("src/games", id);
-  const names = new Map<number, string>();
-  let files: string[];
-  try {
-    files = readdirSync(dir);
-  } catch {
-    return names;
-  }
-  for (const f of files) {
-    if (!f.endsWith(".ts") || f.endsWith(".test.ts")) continue;
-    const src = readFileSync(join(dir, f), "utf8");
-    for (const m of src.matchAll(/^(?:export )?const (COL_[A-Z0-9_]+) = (\d+);/gm)) {
-      const i = Number(m[2]);
-      if (!names.has(i)) names.set(i, m[1]);
-    }
-  }
-  return names;
-}
+/** The names of the slots every game's palette shares, from the engine's
+ * roles; a game's own slots go unnamed. */
+const slotNames = new Map(
+  [
+    ...readFileSync("src/engine/color/roles.ts", "utf8").matchAll(
+      /^export const (COL_[A-Z0-9_]+) = (\d+);/gm,
+    ),
+  ].map((m) => [Number(m[2]), m[1]] as const),
+);
 
 it("regenerates the color inventory", () => {
   const shared = sharedByValue();
@@ -165,7 +147,6 @@ it("regenerates the color inventory", () => {
     if (!game) throw new Error(`${id} is in the catalog but not registered`);
     const palette = game.colors(BG);
     const alt = game.colors(BG2);
-    const names = indexNames(id);
     perGame.push(`### ${id}\n`);
     perGame.push("| # | Local name | Value | Source |");
     perGame.push("| --- | --- | --- | --- |");
@@ -182,7 +163,7 @@ it("regenerates the color inventory", () => {
       else if (tracksBoard) derivedCount += 1;
       else localCount += 1;
       const local = tracksBoard ? "*computed (tracks the board)*" : "*computed*";
-      const name = names.get(i);
+      const name = slotNames.get(i);
       perGame.push(
         `| ${i} | ${name ? `\`${name}\`` : "—"} | \`[${c.join(", ")}]\` |` +
           ` ${source ? `\`${source}\`` : local} |`,

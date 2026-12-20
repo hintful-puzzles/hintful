@@ -180,7 +180,7 @@ function relayTarget(access: ts.PropertyAccessExpression): string | null {
  *
  * A game reading its own field is not a consumer of the contract — the contract
  * is a promise from the engine, so only the engine and the app shell can keep
- * it — hence `src/games/` is excluded. So is `game.ts`, where every name occurs
+ * it — hence the compiled games are excluded. So is `game.ts`, where every name occurs
  * by definition.
  */
 function propertyReads(): {
@@ -203,7 +203,10 @@ function propertyReads(): {
   let appScanned = 0;
 
   for (const [path, text] of sources) {
-    if (path.startsWith("src/games/") || path === "src/engine/contract/game.ts")
+    if (
+      path.startsWith("src/generated/games/") ||
+      path === "src/engine/contract/game.ts"
+    )
       continue;
     scanned++;
     const isTest = /\.test\.ts$/.test(path);

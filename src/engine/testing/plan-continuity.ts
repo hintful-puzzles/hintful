@@ -124,9 +124,7 @@ function firingsOf(
   }[],
   width: number | null,
 ): Firing[] {
-  // A hand-written note game names its entries `grid`; a fill board, `values`.
-  const entries = "grid" in state0 ? "grid" : "values";
-  const n = (state0[entries] as ArrayLike<number>).length;
+  const n = (state0["values"] as ArrayLike<number>).length;
   // A board with no dimension pair says its own width (a row to guess), or is
   // square: a Latin square, a Sudoku.
   const w = width ?? (state0["w"] as number | undefined) ?? Math.sqrt(n);
@@ -157,7 +155,7 @@ function firingsOf(
           struck(f, i, a[i] ^ b[i], named, valueOfBit);
         } else {
           f.wPairs.add(`${i}:*`);
-          if (key === entries && b[i] > 0) {
+          if (key === "values" && b[i] > 0) {
             f.digits.add(b[i]);
             if (first && f.placed === null) f.placed = b[i];
           }

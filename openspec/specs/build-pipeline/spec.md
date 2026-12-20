@@ -755,31 +755,6 @@ channels, because neither is sufficient alone: the static import graph, via
 - **THEN** the guards that glob `help/` are selected and run
 - **BECAUSE** the import graph alone selects nothing for such a change
 
-### Requirement: The selector's walk reads the globs of every module it visits
-
-The walk SHALL follow imports and SHALL read the `import.meta.glob` calls of
-every module it visits, not only of the test file. A guard that reads source
-through a helper reads what the helper's glob matches, and a scan of the test
-file alone cannot see it. A glob that imports modules SHALL be followed into
-every file its base can match, as an import of each, where each is a script
-or JSON; otherwise it SHALL reach everything.
-
-#### Scenario: A guard reads source through a helper
-
-- **WHEN** an engine module is staged, and a guard reads engine source only
-  through a helper module's glob
-- **THEN** the guard is selected
-- **BECAUSE** the helper's glob is read by every file that imports the helper,
-  and a selector that read only the test file's own globs would skip it
-
-#### Scenario: A test loads the games through the registry's glob
-
-- **WHEN** a game's module is staged, and a test imports `src/games/index.ts`,
-  which loads the games through a glob
-- **THEN** the test is selected
-- **AND** a test that imports only the app's catalog, whose glob matches the
-  games' `catalog.ts` alone, is not selected for it
-
 ### Requirement: A glob is matched by its literal base directory
 
 The glob channel SHALL match by the pattern's literal base directory, the
@@ -799,10 +774,11 @@ has outside `**`, or more where it has a `**`.
 
 #### Scenario: A file lies above every match of a glob
 
-- **WHEN** a test globs `games/*/**/*.ts` and the changed path is
-  `games/index.ts`
+- **WHEN** a test globs `generated/games/*/*.ts` and the changed path is
+  `generated/games.ts`
 - **THEN** the glob does not select the test
-- **BECAUSE** every file the pattern matches lies in a directory below `games/`
+- **BECAUSE** every file the pattern matches lies in a directory below
+  `generated/games/`
 
 ### Requirement: The selector fails closed
 
@@ -1099,26 +1075,24 @@ it still runs.
 ### Requirement: A commit runs the per-game work of the games it stages
 
 The per-commit hook SHALL run per-game work for the games whose directories
-hold a staged path, and for each game born from its description whose code
-reaches one, and for no other: a game's own test files, and the cases titled
-`<id>: …` in the cross-game guards. Other games a staged path reaches SHALL
-wait for CI. A staged test file SHALL run with every game's cases, and every
-selected test not titled for a game SHALL run. When no game reaches a staged
-path the hook SHALL NOT narrow.
+hold a staged path, and for each game whose code reaches one, and for no
+other: the cases titled `<id>: …` in the cross-game guards. A staged test
+file SHALL run with every game's cases, and every selected test not titled
+for a game SHALL run. When no game reaches a staged path the hook SHALL NOT
+narrow.
 
 #### Scenario: A commit touches a module every guard reads itself
 
 - **WHEN** the only staged path is the midend
-- **THEN** the hook runs the tests that reach it with the born games' cases
-  and no hand-written game's, and no hand-written game's own test files
-- **BECAUSE** every game's boards on every such commit was most of the suite,
-  and a born game has no file of its own for such a commit to stage
+- **THEN** the hook runs the tests that reach it with the cases of the games
+  whose code reaches it
+- **BECAUSE** a game has no file of its own for such a commit to stage
 
 #### Scenario: A commit touches the engine and one game
 
-- **WHEN** the staged paths are an engine module and a file of Pearl's
-- **THEN** the hook runs Pearl's cases and Pearl's own tests, the cases of
-  the born games that reach the module, and no other game's
+- **WHEN** the staged paths are an engine module and Pearl's description
+- **THEN** the hook runs Pearl's cases, the cases of the games that reach the
+  module, and no other game's
 
 #### Scenario: A fill-engine or compiler change that moves a snapshot
 
@@ -1218,8 +1192,8 @@ comments.
 
 #### Scenario: A comment is corrected in the registry
 
-- **WHEN** a change to `src/games/index.ts` alters a comment and no token of
-  code
+- **WHEN** a change to `src/engine/midend/registry.ts` alters a comment and no
+  token of code
 - **THEN** the guards that scan it as text are selected, and no guard that
   only imports it
 
@@ -1759,3 +1733,40 @@ on a verdict no technique or claim reads.
 - **WHEN** a description renames or drops a technique that has a verdict
 - **THEN** `npm run describe` names the verdict left behind
 - **AND** `compile.test.ts` fails until it is deleted
+
+### Requirement: The selector's walk reads every module's globs, and the games through their index
+
+The walk SHALL follow imports and SHALL read the `import.meta.glob` calls of
+every module it visits, not only of the test file. A guard that reads source
+through a helper reads what the helper's glob matches, and a scan of the test
+file alone cannot see it. A glob that imports modules SHALL be followed into
+every file its base can match, as an import of each, where each is a script
+or JSON; otherwise it SHALL reach everything.
+
+#### Scenario: A guard reads source through a helper
+
+- **WHEN** an engine module is staged, and a guard reads engine source only
+  through a helper module's glob
+- **THEN** the guard is selected
+- **BECAUSE** the helper's glob is read by every file that imports the helper,
+  and a selector that read only the test file's own globs would skip it
+
+#### Scenario: A test loads the games through their index
+
+- **WHEN** a game's module is staged, and a test imports
+  `src/generated/games.ts`, which loads every game
+- **THEN** the test is selected
+- **AND** a test that imports only the app's catalog, whose entries import
+  no game's module, is not selected for it
+
+### Requirement: A walk cut at the games reads their index as the games
+
+The collection's generated indexes (the module that loads every game, and the
+catalog) SHALL be read as reading the games: a walk cut at the games reaches
+them, and not the compiler that writes them.
+
+#### Scenario: The compiler changes
+
+- **WHEN** a push changes a module of the compiler
+- **THEN** a guard that reaches the games only through their index runs
+  narrowed to the games the compiler builds, not whole

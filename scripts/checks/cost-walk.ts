@@ -48,7 +48,7 @@ function load(id: string): AnyGame {
 /** The squares a board has, read off its encoded params, which a grid game
  * begins with its size as upstream's IDs do: `WxH`, or one side `N` of a
  * square (Star Battle's). A params record names its fields as each game
- * chose, and a hand-written game's differ from its born one's. A board of
+ * chose, and a game's last hand-written commit may name them differently. A board of
  * places that are no grid (Numgame's) writes no size, and has none. */
 function area(encoded: string): number | null {
   const size = /^(\d+)(?:x(\d+))?/.exec(encoded);

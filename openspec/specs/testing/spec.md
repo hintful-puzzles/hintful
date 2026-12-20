@@ -1144,15 +1144,6 @@ Each capability a born game names SHALL be tested in the engine on a small descr
 - **WHEN** only one born game names a capability
 - **THEN** its engine test still runs it on a fixture description that names no game
 
-### Requirement: A flip's leftovers are reported by one command
-
-The repository SHALL provide a command that, given a game being moved to its description, reports what the move has left undone, before its commit or after it: what is left in the game's directory, every file outside it citing one of the game's modules (deleted ones included), the ceiling on hand-written game code, the snapshots naming the game with the test writing each, and the guards' lines naming its id. It SHALL change nothing.
-
-#### Scenario: A guide still points at a deleted file
-
-- **WHEN** a game's hand-written module is deleted and a guide still cites its path
-- **THEN** the command names the guide and the path, whether the deletion is committed or not
-
 ### Requirement: A cost comparison builds its own baseline
 
 The cost comparison SHALL accept a baseline commit, check that commit out itself, and remove the checkout when it ends, however it ends, so that no session builds a baseline by hand. It SHALL offer a quick run, of one board a menu entry and one round, which says that it measured no spread.
