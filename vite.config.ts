@@ -423,8 +423,8 @@ function pwaPlugin(env: Env) {
       // online. Without the extension the faces build and ship but are not
       // precached, so the first offline visit renders in the fallback stack
       // — a silent, cosmetic-looking failure of the whole reason they are
-      // not loaded from Google Fonts. `src/pwa-precache.test.ts` holds the
-      // pattern to the asset types the build actually emits.
+      // not loaded from Google Fonts. `vite-plugins/precache-coverage.ts`
+      // holds the pattern to the asset types the build actually emits.
       // `ico` is the tab icon, which the guard found was also outside the
       // cache — a second, older gap of the same kind.
       globPatterns: ["**/*.{css,html,ico,js,json,png,svg,woff2}"],

@@ -18,7 +18,7 @@
  * tier deals more boards of each preset under the switch.
  */
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { difficultyTiers } from "../engine/contract/difficulty.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { setStaleCheck } from "../engine/solve/describe-runtime/checks.ts";

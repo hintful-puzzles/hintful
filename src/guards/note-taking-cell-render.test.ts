@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import {
   mkhighlightBackground,
   resolvePalette,

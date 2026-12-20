@@ -499,7 +499,7 @@ function interpretMove<D extends Tiled>(
   const squareStep = padStep ?? cursorDelta(key);
   if (squareStep) {
     const step = layout.hex ? shearedHexStep(squareStep, ui.cursor.y, h) : squareStep;
-    moveCursor(ui, f, step.dx, step.dy);
+    moveCursorOnDrawn(ui, f, step.dx, step.dy);
     finishTyping = true;
   }
   const cursorSquare = (): number => ui.cursor.y * w + ui.cursor.x;
@@ -665,7 +665,7 @@ function placeTyped(
 }
 
 /** Move the keyboard cursor, keeping to the squares drawn. */
-function moveCursor(ui: FillUi, f: SequenceFacts, dx: number, dy: number): void {
+function moveCursorOnDrawn(ui: FillUi, f: SequenceFacts, dx: number, dy: number): void {
   ui.cursor.visible = true;
   ui.cursorFromKeyboard = true;
   const y = Math.max(0, Math.min(ui.cursor.y + dy, f.h - 1));

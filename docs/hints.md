@@ -567,9 +567,10 @@ search's, a planner's), a declared step in `steps`, spoken through the
 compiled module's `voice` (`docs/descriptions.md` § "A firing's reason is
 built from its binding"). The deduction decides which sentence and with what values; the
 description decides only how it reads. Sentences several games speak word
-for word are the engine's [`hint-text.ts`](../src/engine/hint/hint-text.ts). No
-game has a `hint-text.ts`, and the hint-text convention guard refuses one in a
-game. Exemplars: Ascent's and Sokoban's `steps`.
+for word are the engine's [`hint-text.ts`](../src/engine/hint/hint-text.ts). A
+game's directory holds no code to keep sentences in, and the hint-text
+convention guard holds a hint that speaks to a description that states its
+words. Exemplars: Ascent's and Sokoban's `steps`.
 
 - **Values arrive as the board means them, never as words.** An axis, a
   count, a direction: the plural, "both" at two, "a" or "an" and a

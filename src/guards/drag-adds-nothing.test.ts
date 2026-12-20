@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import type { Point } from "../engine/contract/types.ts";
 import { LEFT_BUTTON, LEFT_RELEASE } from "../engine/input/pointer.ts";
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";

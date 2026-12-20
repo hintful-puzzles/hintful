@@ -31,7 +31,7 @@ import type { AnyGame } from "../engine/testing/enrollment.ts";
 import { NO_HINT } from "../engine/testing/fixture-games.ts";
 import { leafPresets } from "../engine/testing/presets.ts";
 import { renderScenario } from "../engine/testing/render-scenario.ts";
-import "../games/index.ts";
+import "../generated/games.ts";
 
 const texts = import.meta.glob<string>("../**/*.description.yaml", {
   eager: true,

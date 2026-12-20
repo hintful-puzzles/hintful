@@ -6,7 +6,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import {
   MAX_REGENERATE,
   RetryLimitExceeded,

@@ -9,9 +9,9 @@
 import { describe, expect, it } from "vitest";
 import * as portraying from "../../generated/engine/testing/fixtures/portraying/portraying.compiled.ts";
 import * as sighting from "../../generated/engine/testing/fixtures/sighting/sighting.compiled.ts";
+import { ghostMaterial, vampireMaterial, zombieMaterial } from "../color/materials.ts";
 import { COL_ERROR } from "../color/roles.ts";
 import { UI_UPDATE } from "../contract/game.ts";
-import { ghostColor, vampireColor, zombieColor } from "../render/pieces/monster.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { seeded } from "../testing/dealt.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
@@ -34,7 +34,7 @@ const fixedAt = [...b.fixed].indexOf(1);
 /** The palette slot of `color`, the one a painter takes for it. */
 const slotOf = (color: readonly number[]): number =>
   colors.findIndex((c) => c.every((x, i) => Math.abs(x - color[i]) < 1e-9));
-const bodies = [ghostColor, vampireColor, zombieColor].map((c) =>
+const bodies = [ghostMaterial, vampireMaterial, zombieMaterial].map((c) =>
   slotOf(c(DEFAULT_BACKGROUND)),
 );
 

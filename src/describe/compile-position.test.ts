@@ -16,7 +16,7 @@ import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { PlanningJson } from "./description.ts";
 import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
-import { bornFiles } from "./sources.ts";
+import { CATALOG, GAMES, gameModule, indexFiles } from "./sources.ts";
 
 /** A planning game as a test writes it, a formula a string or a tree. */
 type Planning = Written<PlanningJson>;
@@ -4660,16 +4660,20 @@ describe("the position compiler refuses an ill-formed move", () => {
         hintMarks: { ring: "the square to press." },
       },
     };
-    const files = bornFiles(
-      "src/games/toy/toy.description.yaml",
-      treesOf<PlanningJson>(born),
-    );
-    const module = files.get("src/generated/games/toy/toy.game.ts");
+    const source = "src/games/toy/toy.description.yaml";
+    const file = treesOf<PlanningJson>(born);
+    const [path, module] = gameModule(source, file) ?? [];
+    expect(path).toBe("src/generated/games/toy/toy.game.ts");
     expect(module).toContain(
       'import { positionGame } from "../../../engine/position/game.ts";',
     );
     expect(module).toContain('export const game = positionGame("toy", compiled);');
-    expect(files.has("src/generated/games/toy/toy.catalog.ts")).toBe(true);
+    expect(() => gameModule("src/games/other/toy.description.yaml", file)).toThrow(
+      "src/games/toy/toy.description.yaml",
+    );
+    const indexes = indexFiles(new Map([[source, file]]));
+    expect(indexes.get(GAMES)).toContain('import "./games/toy/toy.game.ts";');
+    expect(indexes.get(CATALOG)).toContain('"toy": {');
   });
 
   it("compiles a well-formed one", () => {

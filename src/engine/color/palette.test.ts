@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import type { Color } from "../contract/types.ts";
 import { getTsGame } from "../midend/registry.ts";
 import { colorToOKLCH, isGrayChroma, type OKLCH } from "../testing/oklch.ts";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
 import { HATCH_OPACITY } from "../render/hatch.ts";
 import { mkhighlight } from "./color-mkhighlight.ts";

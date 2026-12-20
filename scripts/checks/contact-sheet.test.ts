@@ -37,7 +37,7 @@ import {
   tooCloseInDark,
 } from "../../src/puzzle/testing/neighbor-contrast.ts";
 import { schemePalettes } from "../../src/puzzle/testing/scheme-palettes.ts";
-import "../../src/games/index.ts";
+import "../../src/generated/games.ts";
 
 const OUT = "/tmp/contact-sheet";
 

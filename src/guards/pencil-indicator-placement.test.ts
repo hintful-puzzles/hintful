@@ -19,7 +19,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import type { Size } from "../engine/contract/types.ts";
 import { takesNotes } from "../engine/input/key-labels.ts";
 import {

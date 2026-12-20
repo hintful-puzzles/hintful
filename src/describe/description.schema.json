@@ -1644,7 +1644,7 @@
         },
         "produces": {
           "type": "string",
-          "description": "What the player produces: latin, shading, lines, ... The technique check's `inherit` reads it for the games whose techniques a candidate may share. Not the catalog's family, which is what a player browses by and is the game's `catalog.ts`'s, as is its name."
+          "description": "What the player produces: latin, shading, lines, ... The technique check's `inherit` reads it for the games whose techniques a candidate may share. Not the catalog's family, which is what a player browses by and is the description's `catalog:`'s, as is its name."
         },
         "sizes": {
           "type": "object",
@@ -3749,7 +3749,7 @@
         },
         "catalog": {
           "type": "object",
-          "description": "A game born from its description: its catalog entry (`engine/contract/catalog.ts`'s `PuzzleData`). The compiler then writes `<id>.catalog.ts` and `<id>.game.ts`, which registers `fillGame` of the compiled module, or `positionGame` of a planning game's.",
+          "description": "A game born from its description: its catalog entry (`engine/contract/catalog.ts`'s `PuzzleData`). The compiler then writes the entry into the collection's catalog (`src/generated/catalog.ts`), and `<id>.game.ts`, which registers `fillGame` of the compiled module, or `positionGame` of a planning game's.",
           "required": ["name", "description", "objective", "collection", "family"],
           "additionalProperties": false,
           "properties": {

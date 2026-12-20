@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import type { GameDrawing } from "../../engine/contract/game.ts";
 import type { ChangeNotification } from "../../engine/contract/types.ts";
 import { CURSOR_RIGHT } from "../../engine/input/pointer.ts";

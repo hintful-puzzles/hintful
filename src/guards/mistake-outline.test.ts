@@ -8,8 +8,7 @@
  * seed, the first open cell whose other value draws no error is given that
  * value; Check & Save then counts a mistake for each square that move
  * wrote wrong (one, or a tile's two ends), and the frame draws in the error
- * color. `mistake-overlay-coverage.test.ts` counts a born game covered
- * by this.
+ * color.
  *
  * The population is the born games (`testing/born-games.ts`) on the fill
  * board, which is its values and the cells the deal fixed. A planning game

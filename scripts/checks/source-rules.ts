@@ -13,6 +13,7 @@
  *
  * Usage: `node scripts/checks/source-rules.ts`. Exit 1 on any report.
  */
+import { citedPathsRule } from "./source-rules/cited-paths.ts";
 import { colorSchemeDefault } from "./source-rules/color-scheme-default.ts";
 import { compiledLadder } from "./source-rules/compiled-ladder.ts";
 import { controlCharacters } from "./source-rules/control-characters.ts";
@@ -21,7 +22,9 @@ import { descSentences } from "./source-rules/desc-sentences.ts";
 import { dialogDismissal } from "./source-rules/dialog-dismissal.ts";
 import { digitRestatements } from "./source-rules/digit-restatements.ts";
 import { factShadows } from "./source-rules/fact-shadows.ts";
+import { gamesHoldYaml } from "./source-rules/games-hold-yaml.ts";
 import { gateScope } from "./source-rules/gate-scope.ts";
+import { globMatches } from "./source-rules/glob-matches.ts";
 import { paramsRefusal } from "./source-rules/params-refusal.ts";
 import { retryBound } from "./source-rules/retry-bound.ts";
 import { testSupport } from "./source-rules/test-support.ts";
@@ -37,6 +40,7 @@ interface Rule {
 }
 
 const RULES: readonly Rule[] = [
+  { id: "cited-paths", floor: { files: 1500, matches: 300 }, check: citedPathsRule },
   {
     id: "color-scheme-default",
     floor: { files: 2, matches: 2 },
@@ -57,7 +61,9 @@ const RULES: readonly Rule[] = [
     check: digitRestatements,
   },
   { id: "fact-shadows", floor: { files: 1, matches: 20 }, check: factShadows },
+  { id: "games-hold-yaml", floor: { files: 150, matches: 150 }, check: gamesHoldYaml },
   { id: "gate-scope", floor: { files: 200, matches: 6 }, check: gateScope },
+  { id: "glob-matches", floor: { files: 700, matches: 50 }, check: globMatches },
   { id: "params-refusal", floor: { files: 300, matches: 2 }, check: paramsRefusal },
   { id: "retry-bound", floor: { files: 300, matches: 2 }, check: retryBound },
   { id: "test-support", floor: { files: 700, matches: 500 }, check: testSupport },

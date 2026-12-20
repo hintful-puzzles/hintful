@@ -18,7 +18,7 @@
  * with what the word is about.
  */
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { gameDescriptions, helpProse } from "../describe/help-pages.ts";
 import { mkhighlightBackground } from "../engine/color/color-mkhighlight.ts";
 import { darkValue } from "../engine/color/color-token.ts";

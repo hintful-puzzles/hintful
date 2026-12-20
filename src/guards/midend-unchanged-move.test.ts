@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { UI_UPDATE } from "../engine/contract/game.ts";
 import type { Point } from "../engine/contract/types.ts";
 import { click, drag } from "../engine/input/hint-gesture.ts";

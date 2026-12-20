@@ -11,7 +11,7 @@
  * diagonal.
  */
 import { describe, expect, it, vi } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import * as draw from "../engine/render/draw.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { colorToOKLCH } from "../utils/color.ts";

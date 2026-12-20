@@ -1,7 +1,6 @@
 /**
- * Every hint that speaks states its sentences in its description, and no game
- * keeps a `hint-text.ts` (docs/hints.md § "The sentences live in the
- * description").
+ * Every hint that speaks states its sentences in its description
+ * (docs/hints.md § "The sentences live in the description").
  *
  * **Both populations are derived.** The games are the registry's hinting games
  * (`HINT_GAMES`), split by whether a hint on a real board says anything — which
@@ -14,11 +13,6 @@
 import { describe, expect, it } from "vitest";
 import { dealt } from "../engine/testing/dealt.ts";
 import { gatePresets, HINT_GAMES } from "../engine/testing/hint-games.ts";
-
-/** Game ids with a text module, read off the paths alone (nothing is loaded). */
-const WITH_TEXT = new Set(
-  Object.keys(import.meta.glob("../games/*/hint-text.ts")).map((p) => p.split("/")[2]),
-);
 
 /** Game ids whose description states its sentences: a compiled module with a
  * non-empty `STATED` (a technique's words), `STEPS` (a planner's kinds of
@@ -50,8 +44,8 @@ const SEEDS = [0, 1, 2];
  * one board — and only a *silent* game walks the whole slice, which is the case
  * the answer has to be right about. Reading the easiest preset alone could
  * call a game silent on the
- * strength of a board with no deduction to narrate, and then demand that its
- * `hint-text.ts` be deleted.
+ * strength of a board with no deduction to narrate, and then refuse the words
+ * its description states.
  */
 function speaks(id: string): boolean {
   const game = HINT_GAMES.find(([g]) => g === id)?.[1];
@@ -89,13 +83,6 @@ describe("hint sentences live in the description", () => {
     expect(
       [...STATED_GAMES].filter((id) => !speaking.includes(id)),
       "these games state words, but their hint says nothing",
-    ).toEqual([]);
-  });
-
-  it("no game keeps a hint-text.ts", () => {
-    expect(
-      [...WITH_TEXT],
-      "these games keep sentences outside their description",
     ).toEqual([]);
   });
 });

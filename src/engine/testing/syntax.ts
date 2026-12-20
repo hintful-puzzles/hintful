@@ -71,7 +71,7 @@ export function callsTo(root: ts.Node, name: string): ts.CallExpression[] {
 
 /** Where a relative specifier written in the file at `from` points, as a
  * repo-relative path; a package specifier is returned as written. Both paths
- * are repo-relative (`src/engine/x.ts`), which is what every tree parsed for a
+ * are repo-relative (`src/engine/<dir>/x.ts`), which is what every tree parsed for a
  * guard is named by. */
 export function resolveSpecifier(from: string, spec: string): string {
   if (!spec.startsWith(".")) return spec;

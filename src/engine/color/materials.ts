@@ -72,3 +72,29 @@ export const raisedMaterial = (src: Color, limit: Color): Color => [
   (2 * src[1] + limit[1]) / 3,
   (2 * src[2] + limit[2]) / 3,
 ];
+
+/**
+ * **The monsters' bodies** (`render/pieces/monster.ts`), the other material
+ * of the board: a family drawn on it rather than one of its blocks. Upstream
+ * undead.c derives all three from the background's **red channel alone**,
+ * which is why they are a matched family rather than three independent
+ * colors: ghost cyan, zombie green, vampire pink, all at the same brightness
+ * so no monster looks more important than another.
+ */
+export const ghostMaterial = (background: Color): Color => [
+  background[0] * 0.5,
+  background[0],
+  background[0],
+];
+/** @see ghostMaterial */
+export const zombieMaterial = (background: Color): Color => [
+  background[0] * 0.5,
+  background[0],
+  background[0] * 0.5,
+];
+/** @see ghostMaterial */
+export const vampireMaterial = (background: Color): Color => [
+  background[0],
+  background[0] * 0.9,
+  background[0] * 0.9,
+];

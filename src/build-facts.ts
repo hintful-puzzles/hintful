@@ -6,7 +6,7 @@
  * evaluation, and an edit to any of them is a hot reload in dev.
  */
 
-import "./games/index.ts";
+import "./generated/games.ts";
 
 export { hasHint } from "./engine/contract/game.ts";
 export {

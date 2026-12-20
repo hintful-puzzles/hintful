@@ -6,7 +6,7 @@
  * tier under another's name, as Tents' `DIFF_TRICKY` once held its Normal, or
  * an index written as a number. This rule refuses both.
  */
-import { isTest, type Reading, read, srcFiles } from "./tree.ts";
+import { gameCode, type Reading, read } from "./tree.ts";
 
 /** `const DIFF_X = rhs;`, typed or not, exported or not. */
 const DECLARED = /\bconst (DIFF_[A-Z_]+)\s*(?::[^=]+)?=\s*([^;]+);/g;
@@ -53,7 +53,8 @@ function proveShapes(): string[] {
 }
 
 export function tierConstants(): Reading {
-  const files = srcFiles().filter((f) => f.startsWith("src/games/") && !isTest(f));
+  // A game's own code: its compiled module and the families it plays on.
+  const { files } = gameCode();
   const texts = files.map((f) => [f, read(f)] as const);
   return {
     files: files.length,

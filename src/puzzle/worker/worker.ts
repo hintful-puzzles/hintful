@@ -14,7 +14,7 @@ import { dealBoard } from "../../engine/midend/deal.ts";
 import { createTsEngine, getTsGame } from "../../engine/midend/registry.ts";
 import { TsWorkerPuzzle } from "./worker-adapter.ts";
 // Side-effect import: registers every game.
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import type { PuzzleEngineSurface } from "./engine-surface.ts";
 import { installErrorHandlersInWorker } from "./errors-worker.ts";
 

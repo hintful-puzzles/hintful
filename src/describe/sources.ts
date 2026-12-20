@@ -22,7 +22,7 @@ const STEP_VOICE = "src/engine/hint/step-voice.ts";
 /** Where every compiled module is written: generated, and ignored by git. */
 export const GENERATED = "src/generated";
 
-/** `src/d/x.description.yaml` compiles to `src/generated/d/x.compiled.ts`: the
+/** `src/<dir>/x.description.yaml` compiles to `src/generated/<dir>/x.compiled.ts`: the
  * same place under the generated directory, so a module's imports of the
  * runtime are as deep as its description's directory. */
 export function compiledPath(source: string): string {
@@ -54,47 +54,83 @@ function importPath(from: string, to: string): string {
   return up.length === 0 ? `./${path}` : path;
 }
 
-/** The files a game born from its description (`catalog:`) is beside its
- * compiled module, by path: its catalog entry, which imports nothing but a
- * type so the Vite config may load it, and the module that registers the
- * engine's game built from the compiled one. None for any other description. */
-export function bornFiles(
+/** The module beside its compiled one that registers the engine's game built
+ * from a game's description (`catalog:`), by path; `null` for any other
+ * description. */
+export function gameModule(
   source: string,
   file: DescriptionFile,
-): ReadonlyMap<string, string> {
-  if (!("catalog" in file) || file.catalog === undefined) return new Map();
+): readonly [string, string] | null {
+  if (!("catalog" in file) || file.catalog === undefined) return null;
   const { game, play } = file;
+  // A game's id is its directory's name, which the help page, the icons and
+  // the cases are found by.
+  const at = `src/games/${game}/${game}.description.yaml`;
+  if (source.startsWith("src/games/") && source !== at)
+    throw new CompileError(`the game "${game}" is described in ${at}`);
   if (play?.boards === undefined || play.hintMarks === undefined)
     throw new CompileError(
       `a game born from its description states play's boards and hintMarks`,
     );
   const compiled = compiledPath(source);
-  const dir = compiled.slice(0, compiled.lastIndexOf("/") + 1);
-  const header = `// Written by \`npm run describe\` from ${source}: edit that, not this.\n\n`;
-  const catalog = `${dir}${game}.catalog.ts`;
-  const module = `${dir}${game}.game.ts`;
+  const module = `${compiled.slice(0, compiled.lastIndexOf("/") + 1)}${game}.game.ts`;
   const [build, from] = isPlanning(file)
     ? ["positionGame", "src/engine/position/game.ts"]
     : ["fillGame", "src/engine/fill/game.ts"];
+  return [
+    module,
+    [
+      `// Written by \`npm run describe\` from ${source}: edit that, not this.`,
+      "",
+      `import { ${build} } from "${importPath(module, from)}";`,
+      `import { registerGame } from "${importPath(module, "src/engine/midend/registry.ts")}";`,
+      `import * as compiled from "./${game}.compiled.ts";`,
+      "",
+      `export const game = ${build}(${JSON.stringify(game)}, compiled);`,
+      "",
+      "registerGame(game);",
+      "",
+    ].join("\n"),
+  ];
+}
+
+/** The collection's catalog, which the home screen and the Vite config read:
+ * every game's entry by id, in id order. It imports nothing but a type, so
+ * the config may load it, and none of a game's engine. */
+export const CATALOG = `${GENERATED}/catalog.ts`;
+/** The module that registers every game as it loads. */
+export const GAMES = `${GENERATED}/games.ts`;
+
+/** The two indexes of the collection, by path, from every description under
+ * `src/games/` that is a game's (`gameModule`): its catalog, and the module
+ * that loads every game's. Both are written from one list, so a game is in
+ * both or neither. */
+export function indexFiles(
+  games: ReadonlyMap<string, DescriptionFile>,
+): ReadonlyMap<string, string> {
+  const born = [...games]
+    .flatMap(([source, file]) =>
+      source.startsWith("src/games/") && "catalog" in file && file.catalog !== undefined
+        ? [{ source, id: file.game, entry: file.catalog }]
+        : [],
+    )
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const header =
+    "// Written by `npm run describe` from every game's description: edit those, not this.\n\n";
+  const entries = Object.fromEntries(born.map(({ id, entry }) => [id, entry]));
   return new Map([
     [
-      catalog,
-      `${header}import type { PuzzleData } from "${importPath(catalog, "src/engine/contract/catalog.ts")}";\n\nexport const entry: PuzzleData = ${JSON.stringify(file.catalog, null, 2)};\n`,
+      CATALOG,
+      `${header}import type { PuzzleData } from "${importPath(CATALOG, "src/engine/contract/catalog.ts")}";\n\nexport const catalog: Readonly<Record<string, PuzzleData>> = ${JSON.stringify(entries, null, 2)};\n`,
     ],
     [
-      module,
-      [
-        header.trimEnd(),
-        "",
-        `import { ${build} } from "${importPath(module, from)}";`,
-        `import { registerGame } from "${importPath(module, "src/engine/midend/registry.ts")}";`,
-        `import * as compiled from "./${game}.compiled.ts";`,
-        "",
-        `export const game = ${build}(${JSON.stringify(game)}, compiled);`,
-        "",
-        "registerGame(game);",
-        "",
-      ].join("\n"),
+      GAMES,
+      `${header}${born
+        .map(({ source, id }) => {
+          const compiled = compiledPath(source);
+          return `import "${importPath(GAMES, `${compiled.slice(0, compiled.lastIndexOf("/") + 1)}${id}.game.ts`)}";\n`;
+        })
+        .join("")}`,
     ],
   ]);
 }

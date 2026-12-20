@@ -267,7 +267,7 @@ returns or refuses. What every game imports from here:
 - `game.ts`: the `Game` contract ([`mechanics.md`](./mechanics.md)).
 - `types.ts`: the shared vocabulary (`Color`, `Point`, `Rect`, config
   descriptions, change notifications).
-- `catalog.ts`: `PuzzleData`, the shape of the game's own `catalog.ts`
+- `catalog.ts`: `PuzzleData`, the shape of a description's `catalog:`
   entry, and the families it names one of.
 - `color-word.ts`: the word a hint says for a color, in each scheme.
 - `target-verbs.ts`: the shape of a game's targets and verbs, which
@@ -2351,9 +2351,9 @@ its sentence from the game, because its label names the game's regions.
 
 Read this part when a change reaches undo, a deal, a save or the registry.
 A game imports `registry.ts` alone from here: `registerGame` is the last
-line of its `index.ts`, and `src/games/index.ts` refuses a directory that
-registers no game under its name. A game depends on the `Game` interface,
-never on the midend.
+line of the `<id>.game.ts` the compiler writes, and `src/generated/games.ts`
+loads every game's, written from the same list as the catalog. A game depends
+on the `Game` interface, never on the midend.
 
 - `midend.ts`: the history (undo, redo), the timer and the notifications. Its
   collaborators, each owning its own fields, are `midend-hints.ts` (the hint

@@ -113,6 +113,8 @@ const NO_GAME = "-";
 /** Where the `Game` interface is declared, and the list of its optional
  * members that is read off it. */
 const CONTRACT = "src/engine/contract/game.ts";
+/** Where every game registers, and every guard that sweeps them looks. */
+const REGISTRY = "src/engine/midend/registry.ts";
 const MEMBER_LIST = {
   file: "src/engine/testing/enrollment.ts",
   name: "OPTIONAL_GAME_MEMBERS",
@@ -506,8 +508,8 @@ function verifyPushes({ expect, push, keen }: Probe): void {
     game.scope.join() === "keen" && game.whole.length === 0,
     "a Keen-only push narrows every file to Keen",
   );
-  // The registry and the app's catalog both load the games' directories by
-  // glob, and a walk that took a glob of modules as "everything" ran each.
+  // The registry and the app's catalog are both indexes of the games, and a
+  // walk that took one as everything ran each.
   expect(
     game.narrow.includes("src/engine/contract/sections.test.ts") &&
       !game.narrow.includes("src/components/puzzle-switcher.test.ts"),
@@ -530,8 +532,7 @@ function verifyPushes({ expect, push, keen }: Probe): void {
     "the midend is read by every guard itself, so hint-resume runs whole",
   );
 
-  // `src/games/index.ts` sits in the games directory but belongs to no game.
-  const registry = push(["src/games/index.ts"]);
+  const registry = push([REGISTRY]);
   expect(
     registry.whole.includes("src/guards/hint-resume.test.ts"),
     "the registry is read by every guard itself, so hint-resume runs whole",
@@ -643,7 +644,15 @@ function verifyCommits({ expect, changed, commit, owed, born }: Probe): void {
 
 /** A commit to an engine board or to the compiler runs the cases of the born
  * games it builds. */
-function verifyBornBoards({ expect, commit, born }: Probe): void {
+function verifyBornBoards({ expect, commit, push, born }: Probe): void {
+  // A guard reads the games through the index the compiler writes, which is
+  // reading them through the games, not reading the compiler itself.
+  expect(
+    push(["src/describe/compile-fill.ts"]).narrow.includes(
+      "src/guards/capability-surface.test.ts",
+    ),
+    "a push to the compiler narrows capability-surface to the games it builds",
+  );
   // A born game is the engine's code and the compiler's output, so a commit to
   // either is a commit to it: the capability surface moved on CI after such
   // commits, which ran no born game's cases. Each is built on one engine
@@ -728,7 +737,7 @@ function verifyVerdictAndProse({ expect, push }: Probe): void {
       !sameCode("const a = `/* b */`;\n", "const a = `/* c */`;\n"),
     "sameCode passes a changed comment and refuses a changed regex or template",
   );
-  const prose = push(["src/games/index.ts"], ["src/games/index.ts"]);
+  const prose = push([REGISTRY], [REGISTRY]);
   expect(
     prose.lines.join() !== "ALL" &&
       !prose.lines.some((l) => l.endsWith(" src/guards/hint-resume.test.ts")),

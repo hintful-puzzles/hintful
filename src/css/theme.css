@@ -154,8 +154,8 @@
 
     /* The page ground and the bar. `common.css` paints `:root` with the first
      * and `--app-theme-color` carries the second; `vite.config.ts`'s manifest
-     * `background_color`/`theme_color` are these two resolved, and
-     * `src/manifest-theme.test.ts` holds them equal. */
+     * `background_color`/`theme_color` are these two, read from this file as
+     * it builds. */
     --wa-color-brand-fill-quiet: var(--app-color-ground);
     --wa-color-brand-fill-normal: var(--app-color-rail);
     --wa-color-brand-fill-loud: var(--app-color-link);

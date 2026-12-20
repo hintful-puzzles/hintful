@@ -359,10 +359,7 @@ class Drive {
 }
 
 function gameModule(id: string): string {
-  const own = path.join(ROOT, `src/games/${id}/index.ts`);
-  return existsSync(own)
-    ? own
-    : path.join(ROOT, `src/generated/games/${id}/${id}.game.ts`);
+  return path.join(ROOT, `src/generated/games/${id}/${id}.game.ts`);
 }
 
 async function measure(id: string, statePath: string): Promise<void> {

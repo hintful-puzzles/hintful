@@ -32,7 +32,7 @@ import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import { darkModePalette } from "../../src/puzzle/main/dark-palette.ts";
 import { schemeOf } from "../../src/puzzle/testing/scheme-palettes.ts";
 import { colorToOKLCH, type OKLCH, oklchToColor } from "../../src/utils/color.ts";
-import "../../src/games/index.ts";
+import "../../src/generated/games.ts";
 
 const OUT = "/tmp/color-dark-check.md";
 

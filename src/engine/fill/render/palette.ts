@@ -130,7 +130,7 @@ export function fillSlots(
     const shared = slotsOf.get(painter.colors);
     const slot =
       shared ??
-      painter.colors([0, 0, 0]).map((c) => {
+      painter.colors(BLACK).map((c) => {
         const known = slotOf.get(c);
         if (known !== undefined) return known;
         slotOf.set(c, next);

@@ -30,7 +30,7 @@ import { it } from "vitest";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
 import { colorToOKLCH, isGrayChroma, type OKLCH } from "../../src/utils/color.ts";
-import "../../src/games/index.ts";
+import "../../src/generated/games.ts";
 
 const OUT = "/tmp/color-collide.md";
 

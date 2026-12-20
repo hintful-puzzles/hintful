@@ -57,9 +57,13 @@ const TICKED = new RegExp(`\`(${PATH})\`(?!\\])`, "g");
 // A markdown link's target, its anchor dropped.
 const LINKED = new RegExp(`\\]\\((${PATH})(?:#[^)]*)?\\)`, "g");
 
-/** Whether a backticked path is a tracked file's, or the end of one's. */
+/** Whether a backticked path is a tracked file's, or the end of one's. A
+ * module `npm run describe` writes is never tracked, and the gate writes them
+ * before this runs. */
 const resolvesTicked = (p) =>
-  files.has(p) || [...files].some((f) => f.endsWith(`/${p}`));
+  files.has(p) ||
+  [...files].some((f) => f.endsWith(`/${p}`)) ||
+  (p.startsWith("src/generated/") && existsSync(p));
 
 let cited = 0;
 const dead = new Map();

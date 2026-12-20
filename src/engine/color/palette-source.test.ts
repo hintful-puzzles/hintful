@@ -1,6 +1,8 @@
 /**
  * The guard for **"a game contains no color value"** — read as a rule about
- * source, because that is what the rule actually says.
+ * source, because that is what the rule actually says. A game is its
+ * description, whose every color is a name, so the source is the engine's,
+ * which draws every game outside the token table.
  *
  * `palette.test.ts` checks *values*, and value is the wrong instrument for this
  * requirement in both directions. It cannot see provenance (a game writing a
@@ -137,18 +139,6 @@ const colorsTree = tree(COLORS);
 const rolesTree = tree(ROLES);
 const appTree = tree("src/puzzle/main/hint-presentation.ts");
 
-/** Raw text of every non-test source file under `src/games/`.
- *
- * A glob is **not** an import specifier, so a bulk rewriter that repoints
- * imports after a file move leaves it behind — and an unmatched glob yields
- * `{}` rather than an error, so every assertion below would pass over
- * nothing. That is why `finds the game sources at all` exists. */
-const sourceModules = import.meta.glob<string>("../../games/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
 /** The engine's painters, which a game born from its description names in
  * its `play:`, the position engine's, which says a tube's color by name, and
  * the shared mechanics, which pick a line's color: their colors are that
@@ -165,12 +155,20 @@ const painterTrees = Object.entries(painterModules)
   .filter(([key]) => !key.endsWith(".test.ts"))
   .map(([key, text]) => parsed(fromHere(key), text));
 
-/** Every non-test game source, keyed `<game>/<file>`, with its tree. */
+/** The engine's modules outside the token table, which draw every game. A
+ * game is its description, which names its colors and cannot state one, so
+ * these are where a game's color decisions are made. The test support draws
+ * no board a player sees. */
+const sourceModules = import.meta.glob<string>(
+  ["../**/*.ts", "!../**/*.test.ts", "!./**", "!../testing/**"],
+  { query: "?raw", import: "default", eager: true },
+);
+
+/** Every engine source, keyed by its path under `src/engine/`, with its tree. */
 const sources: { rel: string; tree: ts.SourceFile }[] = Object.entries(sourceModules)
-  .filter(([key]) => !key.endsWith(".test.ts"))
   .map(([key, text]) => {
     const path = fromHere(key);
-    return { rel: path.slice("src/games/".length), tree: parsed(path, text) };
+    return { rel: path.slice("src/engine/".length), tree: parsed(path, text) };
   })
   .sort((a, b) => a.rel.localeCompare(b.rel));
 
@@ -196,9 +194,7 @@ function colorFindings(): Map<string, { literals: Finding[]; channels: Finding[]
   // `src` is typed without Node, so a path is the URL's own.
   const path = (p: string): string =>
     decodeURIComponent(new URL(p, import.meta.url).pathname);
-  const files = Object.keys(sourceModules)
-    .filter((p) => !p.endsWith(".test.ts"))
-    .map(path);
+  const files = Object.keys(sourceModules).map(path);
   const typesFile = path("../contract/types.ts");
   const root = path("../../../");
   const config = ts.readConfigFile(`${root}tsconfig.json`, (p) => ts.sys.readFile(p));
@@ -216,14 +212,17 @@ function colorFindings(): Map<string, { literals: Finding[]; channels: Finding[]
   for (const file of files) {
     const source = program.getSourceFile(file);
     if (!source) throw new Error(`${file} is not in the program`);
-    const rel = /(?:^|\/)src\/games\/(.+)$/.exec(file)?.[1] ?? file;
+    const rel = /(?:^|\/)src\/engine\/(.+)$/.exec(file)?.[1] ?? file;
     const found = { literals: [] as Finding[], channels: [] as Finding[] };
     const at = (n: ts.Node): Finding => {
       const line = source.getLineAndCharacterOfPosition(n.getStart()).line + 1;
       return { line, text: (source.text.split("\n")[line - 1] ?? "").trim() };
     };
     const visit = (n: ts.Node): void => {
-      if (ts.isArrayLiteralExpression(n)) {
+      // `[...c]` copies a color and decides nothing.
+      const copy = (e: ts.ArrayLiteralExpression): boolean =>
+        e.elements.length === 1 && e.elements.every(ts.isSpreadElement);
+      if (ts.isArrayLiteralExpression(n) && !copy(n)) {
         const t = checker.getContextualType(n);
         if (t && isColor(t)) found.literals.push(at(n));
       }
@@ -243,16 +242,11 @@ function colorFindings(): Map<string, { literals: Finding[]; channels: Finding[]
 describe("a game contains no color value", () => {
   const findings = colorFindings();
 
-  it("finds the game sources at all", () => {
-    // A broken glob would make every rule below vacuously pass. The games
-    // with hand-written code are counted off the registry, so the floor falls
-    // with them as games are born from descriptions.
-    const handWritten = [...gameSourceFiles]
-      .filter(([, files]) => files.some((f) => f.path.startsWith("src/games/")))
-      .map(([id]) => id);
+  it("finds the engine's sources at all", () => {
+    // A broken glob would make every rule below vacuously pass. Every game
+    // draws through the fill or the position board.
     const scanned = new Set(sources.map((s) => s.rel.split("/")[0]));
-    expect(handWritten.filter((id) => !scanned.has(id))).toEqual([]);
-    expect(sources.length).toBeGreaterThan(handWritten.length);
+    expect(["fill", "position", "render"].filter((d) => !scanned.has(d))).toEqual([]);
     expect([...findings.keys()].sort()).toEqual(sources.map((s) => s.rel).sort());
   });
 

@@ -29,10 +29,10 @@ without the DOM, so reaching for `document` there is a type error.
   dev server, since the page loaded.
 - **`worker/drawing.ts`** — the `Drawing` class implementing the puzzle drawing API,
   running in the worker.
-- **`main/catalog.ts` / `main/catalog-data.ts`** — the game catalog, assembled from each
-  game's `src/games/<id>/catalog.ts` (whose shape is `src/engine/contract/catalog.ts`),
-  and the lookups over it. `catalog-data.ts` imports only a type, so the Vite
-  config can load it too.
+- **`main/catalog.ts`** — the game catalog, which `npm run describe` writes
+  from each description's `catalog:` (`src/generated/catalog.ts`, whose shape
+  is `src/engine/contract/catalog.ts`), and the lookups over it. The Vite
+  config reads the same module.
 - **`main/contexts.ts`** — the `@lit/context` token for the `Puzzle` object. It lives
   outside `components/` because dialogs and panels outside
   this directory consume it too.

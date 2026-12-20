@@ -37,7 +37,7 @@ import { appendFileSync, existsSync, readdirSync, writeFileSync } from "node:fs"
 import { Session } from "node:inspector/promises";
 import { expect, it } from "vitest";
 import { compiledPath } from "../../src/describe/sources.ts";
-import "../../src/games/index.ts";
+import "../../src/generated/games.ts";
 import { hasHint } from "../../src/engine/contract/game.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";

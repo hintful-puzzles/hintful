@@ -18,8 +18,8 @@ if (bundle === undefined || games.length === 0)
     "cost.vite.config: COST_BUNDLE and COST_GAMES are set by compare-cost",
   );
 
-/** Each game's registering module, its own directory's or the one its
- * description is compiled to, imported before the worker runs. */
+/** Each game's registering module, the one its description is compiled to,
+ * imported before the worker runs. */
 function costEntry(): Plugin {
   return {
     name: "cost-entry",
@@ -27,9 +27,7 @@ function costEntry(): Plugin {
     load(id) {
       if (id !== `\0${ENTRY}`) return null;
       const modules = games.map((game) => {
-        const own = `${ROOT}/src/games/${game}/index.ts`;
         const born = `${ROOT}/src/generated/games/${game}/${game}.game.ts`;
-        if (existsSync(own)) return own;
         if (existsSync(born)) return born;
         throw new Error(`cost.vite.config: no game "${game}" in ${ROOT}`);
       });

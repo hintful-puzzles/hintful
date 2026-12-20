@@ -1,9 +1,9 @@
 /**
- * What a game declares about itself for the catalog, in its
- * `src/games/<id>/catalog.ts`: the shape of the entry, and the families it
- * names one of. The app assembles the entries (`src/puzzle/main/catalog.ts`);
- * the engine and the game import nothing of the app, so this is where a game
- * reads the shape from.
+ * What a game declares about itself for the catalog, in its description's
+ * `catalog:`: the shape of the entry, and the families it names one of. The
+ * compiler writes the entries into one module (`src/generated/catalog.ts`),
+ * which the app reads (`src/puzzle/main/catalog.ts`); the engine imports
+ * nothing of the app, so this is where the shape is declared.
  *
  * The upstream games' entries came from upstream's `puzzle()` calls in its
  * CMake files, verified field for field against the last catalog generated

@@ -8,7 +8,7 @@
  */
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { CellMarks } from "../engine/solve/cell-marks.ts";
 import { dealt, dealtAgain } from "../engine/testing/dealt.ts";

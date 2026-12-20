@@ -343,12 +343,9 @@ misses the cache, so an overlay missing from the diff test still paints.
   that takes the overlay off, with a fresh paint (§ "A warm frame must match
   a fresh one"). A game owes it nothing, whether the flag rides a sidecar or
   the tile key.
-- **What the game's own test owes is the look.**
-  `src/guards/mistake-overlay-coverage.test.ts` requires a test that paints the
-  overlay and asserts what it drew; a `renderScenario` `showMistakes` frame
-  does. A test that also paints twice, as `abcd.test.ts` ("highlights a
-  mistake even when the cell was already drawn") does, proves the repaint
-  again in the game's own words, and nothing requires it.
+- **The look is the engine's to test.** `src/guards/mistake-outline.test.ts`
+  paints a wrong entry on every fill game with Check & Save and asserts the
+  frame draws it in the error color; a game owes no test of its own.
 - **The bug needs an overlay handed to the painter beside the key.** A
   sidecar or a hand-packed side channel is where the stale clause has to be
   (`openspec/postmortems/2026-09-09-tile-loop-inversion-withdrawal.md`). A
@@ -877,7 +874,9 @@ decision:
   `_WASH`, `_BOLD`), and the sets made to be told apart (`FREE`,
   `REGION_FILLS`, `FOUR_FILLS`).
 - [`engine/color/materials.ts`](../src/engine/color/materials.ts) holds
-  those of a board of beveled blocks, which no one game owns. Also functions.
+  those of a board of beveled blocks and of the pieces drawn on one in a
+  family of their own (the monsters), which no shared role names. Also
+  functions.
 
 A token has no `COL_` prefix, which here means a palette index, so a game's
 index constants and the tokens never collide. Nothing outside a game

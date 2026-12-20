@@ -27,7 +27,7 @@ import * as roles from "../../src/engine/color/palette.ts";
 import type { Color } from "../../src/engine/contract/types.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
 import { puzzleIds } from "../../src/puzzle/main/catalog.ts";
-import "../../src/games/index.ts";
+import "../../src/generated/games.ts";
 
 /** The same light host background `palette.test.ts` uses. */
 const BG: Color = [0.827, 0.827, 0.827];

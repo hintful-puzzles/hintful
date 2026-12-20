@@ -33,11 +33,12 @@ import { expandedDescription, loadDescriptionFile } from "../src/describe/load.t
 import { SCHEMA_TYPES, schemaTypes } from "../src/describe/schema-types.ts";
 import { unchecked } from "../src/describe/soundness.ts";
 import {
-  bornFiles,
   compiledPath,
   compileSource,
   compiles,
   GENERATED,
+  gameModule,
+  indexFiles,
 } from "../src/describe/sources.ts";
 
 const quiet = process.argv.includes("--quiet");
@@ -89,6 +90,8 @@ const written: string[] = [];
 const steep: string[] = [];
 const wanted = new Set<string>();
 const skipped: string[] = [];
+/** The descriptions of the games whose modules were written. */
+const games = new Map<string, DescriptionFile>();
 function write(from: string, to: string, text: string): void {
   wanted.add(to);
   const path = `${root}${to}`;
@@ -122,21 +125,28 @@ for (const [f, file] of sources) {
   const out = compiledPath(f);
   const made = tried(f, () => ({
     code: compileSource(f, sources),
-    born: bornFiles(f, file),
+    game: gameModule(f, file),
   }));
   // Its modules are not wanted, so the last run's are removed below.
   if (made === null) continue;
-  const { code, born } = made;
-  for (const [to, text] of [[out, code], ...born]) write(f, to, text);
+  const { code, game } = made;
+  write(f, out, code);
+  if (game !== null) {
+    write(f, ...game);
+    games.set(f, file);
+  }
   // Each technique states its growth above it (`techniqueGrowth`).
   for (const m of code.matchAll(
     /grows with the board as n\^([\d.]+)\. \*\/\nexport function (\w+)/g,
   ))
     if (2 * Number(m[1]) >= WARN_GROWTH) steep.push(`  ${out} ${m[2]}: n^${m[1]}`);
 }
-const removed = globSync(`${GENERATED}/**/*.{compiled,catalog,game}.ts`, {
-  cwd: root,
-}).filter((f) => !wanted.has(f));
+// A game whose description has an error is left out of both, as its modules
+// are, so the others still load.
+for (const [to, text] of indexFiles(games)) write("every game", to, text);
+const removed = globSync(`${GENERATED}/**/*.ts`, { cwd: root }).filter(
+  (f) => !wanted.has(f),
+);
 for (const f of removed) rmSync(`${root}${f}`);
 
 if (!quiet) for (const line of written) console.log(line);

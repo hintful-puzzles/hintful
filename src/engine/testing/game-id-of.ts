@@ -12,7 +12,7 @@
  *
  * Dev/test-only; never imported by production code.
  */
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import { Midend } from "../midend/midend.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
 

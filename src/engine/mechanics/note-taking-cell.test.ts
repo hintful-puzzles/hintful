@@ -31,7 +31,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Rect } from "../contract/types.ts";
 import {

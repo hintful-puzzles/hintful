@@ -15,7 +15,7 @@
  * pairs collides on any of them fails, so it cannot outlive its reason.
  */
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
 import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";

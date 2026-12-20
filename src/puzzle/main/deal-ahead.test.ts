@@ -4,7 +4,7 @@
 // until the test lets it finish. A New game with no board kept waits on one.
 import { releaseProxy } from "comlink";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import type {
   ChangeNotification,
   DealtBoard,

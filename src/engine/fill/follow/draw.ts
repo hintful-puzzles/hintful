@@ -10,7 +10,7 @@
 
 import { gridText } from "../../board/grid-text.ts";
 import { darkValue, mix, token } from "../../color/color-token.ts";
-import { BLUE_BOLD, PURPLE } from "../../color/colors.ts";
+import { BLUE_BOLD, PURPLE, WHITE } from "../../color/colors.ts";
 import {
   CHAIN_FILLS,
   cellSurface,
@@ -128,7 +128,7 @@ const F_FLASH_LEAD = 0x2000;
 const towardInk = (c: Color, share: number): Color => {
   const dark = darkValue(c);
   if (dark === null) throw new Error("a chain fill authors its dark value");
-  return token(mix(c, INK, share), mix(dark, [1, 1, 1], share));
+  return token(mix(c, INK, share), mix(dark, WHITE, share));
 };
 
 /**

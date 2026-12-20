@@ -19,7 +19,7 @@
  * game's `darkSwaps`.
  */
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { resolvePalette } from "../engine/color/color-mkhighlight.ts";
 import { REGION_FILLS } from "../engine/color/colors.ts";
 import type { Color } from "../engine/contract/types.ts";

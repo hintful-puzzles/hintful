@@ -9,11 +9,13 @@
  * private copy is not wrong today; it is wrong the day the shared one changes,
  * silently, in whichever games kept theirs.
  *
- * The digit keys have no name to shadow, and are `digit-restatements.ts`'s.
+ * A game's code is its compiled module and the engine families it plays on
+ * (`tree.ts`'s `gameCode`). The digit keys have no name to shadow, and are
+ * `digit-restatements.ts`'s.
  */
 import ts from "typescript";
 import { nodesOf, where } from "../../../src/engine/testing/syntax.ts";
-import { isTest, type Reading, srcFiles, tree } from "./tree.ts";
+import { gameCode, type Reading, tree } from "./tree.ts";
 
 /** A module is here because a game restating what it owns is the defect. */
 const FACT_MODULES = [
@@ -63,7 +65,8 @@ export function factShadows(): Reading {
   const unread = ["isMouseDown", "isEraseKey", "LEFT_BUTTON", "isDigit", "n2c"]
     .filter((name) => !exported.has(name))
     .map((name) => `did not read ${name} off the fact modules`);
-  const files = srcFiles().filter((f) => f.startsWith("src/games/") && !isTest(f));
+  // A game's own code: its compiled module and the families it plays on.
+  const { files } = gameCode();
   return {
     files: files.length,
     matches: exported.size,

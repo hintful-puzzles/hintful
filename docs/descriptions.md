@@ -98,9 +98,11 @@ and techniques (§ "A planning game's position and moves"), and:
 
 ## Words this guide uses
 
-- **Born**: a game whose description has `catalog:`. The compiler writes
-  its `<id>.game.ts` and `<id>.catalog.ts`, and its directory holds no
-  TypeScript. *Born new* never had a hand-written game; *moved* had one.
+- **Born**: a game whose description has `catalog:`, which every game's
+  has. The compiler writes its `<id>.game.ts`, and its entry in the
+  collection's catalog (`src/generated/catalog.ts`) and in the module that
+  loads every game (`src/generated/games.ts`). Its directory holds YAML
+  alone. *Born new* never had a hand-written game; *moved* had one.
 - **Technique**: one deduction, `for` binders, a `premise` and what it
   `conclude`s, compiled to a function the ladder runs.
 - **Ladder** and **tier**: the techniques by difficulty, easiest first;

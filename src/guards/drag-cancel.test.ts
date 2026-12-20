@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import type { Point } from "../engine/contract/types.ts";
 import {

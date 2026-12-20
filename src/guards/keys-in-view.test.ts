@@ -18,7 +18,7 @@
  * - where something else is the answer, it lies on what the cursor draws.
  */
 import { expect, it } from "vitest";
-import "../games/index.ts";
+import "../generated/games.ts";
 import { assertNever } from "../engine/contract/assert-never.ts";
 import type { Rect } from "../engine/contract/types.ts";
 import {

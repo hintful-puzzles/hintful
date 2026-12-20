@@ -14,6 +14,7 @@
 
 import { paletteSchemeOf, resolvePalette } from "../color/color-mkhighlight.ts";
 import { darkValue } from "../color/color-token.ts";
+import { WHITE } from "../color/colors.ts";
 import { HINT_INK } from "../color/palette.ts";
 import { DESC_MALFORMED, loadDesc } from "../contract/desc-error.ts";
 import {
@@ -1265,9 +1266,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const inks = new Set<Color>(Object.values(HINT_INK));
     // Which slot holds an ink does not depend on the background: white is
     // one the app hands.
-    return resolvePalette(this.game, [1, 1, 1]).flatMap((c, i) =>
-      inks.has(c) ? [i] : [],
-    );
+    return resolvePalette(this.game, WHITE).flatMap((c, i) => (inks.has(c) ? [i] : []));
   }
 
   hideHintReference(index: number | null): void {
@@ -2072,7 +2071,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     at: Pick<AnimationFrame<State>, "prev" | "dir" | "time">,
   ): { calls: readonly string[]; marks: number[][] } {
     // The ring ink is the palette's second-last (`resolvePalette`).
-    const ringInk = resolvePalette(this.game, [1, 1, 1]).length - 2;
+    const ringInk = resolvePalette(this.game, WHITE).length - 2;
     const drawn = (hidden: number | null) => {
       const log = new CallLog(ringInk);
       this.drawFrameApart(log, hidden, at);

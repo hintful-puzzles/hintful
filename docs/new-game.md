@@ -181,7 +181,8 @@ off the menu, not tuned for.
 
 **A gap the description cannot say** is closed in `engine/` or the compiler,
 with a fixture that uses it, never by a file in the game's directory: the
-`game-lines` gate step refuses TypeScript there.
+source rule [`games-hold-yaml.ts`](../scripts/checks/source-rules/games-hold-yaml.ts)
+refuses anything there but YAML.
 
 ## Before you start
 

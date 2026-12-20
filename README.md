@@ -109,11 +109,12 @@ templates under [templates/](templates/). `src/` is organized by role:
   `src/utils/` — leaf helpers.
 * Page entries, `main.ts`, the old-browser `preflight.ts` gate, the
   `sw.ts` service worker, and cross-cutting modules at `src/` root.
-* `src/assets/` holds only committed files — nothing under `src/` is
-  generated. `src/assets/icons/` is a committed thumbnail snapshot (see
+* `src/assets/` holds only committed files. `src/assets/icons/` is a
+  committed thumbnail snapshot (see
   [openspec/specs/puzzle-icons/spec.md](openspec/specs/puzzle-icons/spec.md)).
-* The game catalog is committed source: each game's entry is its
-  `src/games/<id>/catalog.ts`.
+* `src/generated/` is never committed: `npm run describe` writes it from the
+  descriptions, the game catalog (`src/generated/catalog.ts`) included, and
+  every command that reads it runs that first.
 
 The UI uses Lit web components and [Web Awesome][Web Awesome] design
 tokens; reactive state via `@lit-labs/signals`; offline via a Workbox
@@ -151,9 +152,9 @@ npm run test:run     # Vitest
 ```
 
 A fresh clone runs `npm run dev` and `npm run build` with nothing built first
-and nothing installed but Node: the game catalog is committed source
-(`src/games/<id>/catalog.ts`), the icons are a committed snapshot, and the help
-pages are committed markdown.
+and nothing installed but Node: the games and their catalog are compiled from
+their descriptions as either starts, the icons are a committed snapshot, and
+the help pages are committed markdown.
 
 ## Documentation
 

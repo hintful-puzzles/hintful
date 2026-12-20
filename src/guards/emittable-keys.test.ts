@@ -43,20 +43,6 @@ import {
   where,
 } from "../engine/testing/syntax.ts";
 
-/**
- * Game sources, read as syntax trees.
- *
- * A glob is not an import specifier, so a bulk rewriter that repoints imports
- * after a file move leaves it behind — and an unmatched glob yields `{}`, so
- * every assertion below would pass over nothing. That is what the vacuity
- * assertions are for.
- */
-const gameModules = import.meta.glob<string>("../games/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
 /** The names a game's button goes by where it is compared against a code:
  * `interpretMove`'s parameter and the locals it is read into. The bound of
  * what §1 sees, as the `coord-conversion` rule's tile size is. */
@@ -120,11 +106,6 @@ function panelCodesByGame(): Map<string, Set<number>> {
   return byGame;
 }
 
-/** `src/games/unruly/unruly.description.yaml` → `unruly`. */
-function gameIdOf(path: string): string {
-  return /^src\/games\/([^/]+)\//.exec(path)?.[1] ?? "";
-}
-
 /**
  * Every code the key map can deliver, read off the map itself
  * (`engine/input/key-map.ts`, which the view reads).
@@ -134,11 +115,6 @@ function gameIdOf(path: string): string {
  * of them is emittable and a game testing `'m'` is fine.
  */
 const emittableFromKeyMap = new Set<number>(Object.values(puzzleKeyMap));
-
-/** Every non-test `.ts` file under `src/games/`, parsed. */
-const sources: ts.SourceFile[] = Object.entries(gameModules)
-  .filter(([key]) => !key.includes(".test."))
-  .map(([key, text]) => parsed(resolveSpecifier("src/guards/x.ts", key), text));
 
 /**
  * The engine's modules, parsed, test support apart. A born game's keys are
@@ -155,65 +131,41 @@ const engineSources: ts.SourceFile[] = Object.entries(
   .filter(([key]) => !key.includes(".test.") && !key.includes("/testing/"))
   .map(([key, text]) => parsed(resolveSpecifier("src/guards/x.ts", key), text));
 
-/**
- * Where a button can be read: the games still written by hand, and the engine
- * modules that import the button vocabulary, which read a born game's. The
- * second is what keeps the scans below over something once no game has
- * TypeScript of its own.
- */
-const readers: ts.SourceFile[] = [
-  ...sources,
-  ...engineSources.filter((sf) =>
-    sf.statements.some(
-      (s) =>
-        ts.isImportDeclaration(s) &&
-        ts.isStringLiteral(s.moduleSpecifier) &&
-        resolveSpecifier(sf.fileName, s.moduleSpecifier.text) ===
-          "src/engine/input/pointer.ts",
-    ),
+/** Where a button can be read: the engine modules that import the button
+ * vocabulary, which read every game's. */
+const readers: ts.SourceFile[] = engineSources.filter((sf) =>
+  sf.statements.some(
+    (s) =>
+      ts.isImportDeclaration(s) &&
+      ts.isStringLiteral(s.moduleSpecifier) &&
+      resolveSpecifier(sf.fileName, s.moduleSpecifier.text) ===
+        "src/engine/input/pointer.ts",
   ),
-];
+);
 
 const at = (n: ts.Node): string => `${where(n)}  ${shown(n)}`;
 
 describe("no game tests a button this frontend cannot send", () => {
   const panels = panelCodesByGame();
   /**
-   * What can reach *this* game. The keyboard half is the same for everyone; the
-   * panel half is not — `clearKey`'s button 8 reaches Abcd, which puts it on
-   * its keypad, and reaches Unruly not at all, because Unruly has no keypad.
-   * Taking the union across the collection instead would have excused exactly
-   * the defect this scan exists to find.
+   * What can reach the engine: the keyboard's codes, and every game's panel.
+   * An engine module serves every game, so any panel's code can reach it:
+   * `clearKey`'s button 8 is on Abcd's keypad, and the keyboard never sends it.
    */
-  const everyPanel = [...panels.values()].flatMap((codes) => [...codes]);
-  // An engine module serves every game, so any panel's code can reach it.
-  const emittable = (path: string) =>
-    new Set([
-      ...emittableFromKeyMap,
-      ...(path.startsWith("src/engine/")
-        ? everyPanel
-        : (panels.get(gameIdOf(path)) ?? [])),
-    ]);
+  const reachable = new Set([
+    ...emittableFromKeyMap,
+    ...[...panels.values()].flatMap((codes) => [...codes]),
+  ]);
 
-  it("reads a plausible key map and a plausible set of game sources", () => {
+  it("reads a plausible key map and a plausible set of sources", () => {
     expect(emittableFromKeyMap.size).toBeGreaterThanOrEqual(8);
     expect(emittableFromKeyMap).toContain(DELETE);
     expect(emittableFromKeyMap).toContain(ESCAPE);
     expect(emittableFromKeyMap).toContain(PuzzleButton.CURSOR_UP);
-    // The games' sources shrink to nothing as games are born from their
-    // descriptions, so no count of them holds; the engine's do not.
-    expect(readers.length - sources.length).toBeGreaterThan(5);
+    expect(readers.length).toBeGreaterThan(5);
     // …and the panel half, which would otherwise contribute nothing silently
-    // if the registry were empty at collection time. The path→id mapping is
-    // asserted too: a glob whose shape changed would key every lookup on `""`
-    // and quietly hand every game an empty panel.
+    // if the registry were empty at collection time.
     expect(panels.size).toBeGreaterThanOrEqual(12);
-    expect(gameIdOf("src/games/unruly/unruly.description.yaml")).toBe("unruly");
-    // A file in a game's folder, the registry beside them aside.
-    const inFolders = sources.filter((f) => f.fileName.split("/").length > 3);
-    expect(
-      inFolders.filter((f) => gameIdOf(f.fileName) === "").map((f) => f.fileName),
-    ).toEqual([]);
   });
 
   it("finds the comparisons it claims to check", () => {
@@ -240,7 +192,6 @@ describe("no game tests a button this frontend cannot send", () => {
     // (`case BACKSPACE: case DELETE:`).
     const dead: string[] = [];
     for (const sf of readers) {
-      const reachable = emittable(sf.fileName);
       for (const { node, code } of numericComparisons(sf)) {
         // Printable ASCII always reaches games via the char-code fallback.
         if (code >= 32 && code <= 126) continue;
@@ -252,17 +203,11 @@ describe("no game tests a button this frontend cannot send", () => {
     // **The keyboard cannot send 8; a keypad game's own panel can.**
     // `puzzleKeyMap` maps Backspace to 127, so a keyboard player never produces
     // upstream's `'\b'` — but `key-labels.ts`'s `clearKey` carries `button: 8`,
-    // and on touch that panel is the only clear route there is. So the code is
-    // reachable in Abcd, which offers it, and unreachable in Unruly, which has
-    // no panel at all — which is why the set above is per-game and not a union
-    // over the collection. A game with both meanings still wants `isEraseKey` /
-    // `isCancelKey`, since a bare comparison is half-wired whichever half it
-    // picks.
+    // and on touch that panel is the only clear route there is. A module with
+    // both meanings still wants `isEraseKey` / `isCancelKey`, since a bare
+    // comparison is half-wired whichever half it picks.
     expect(emittableFromKeyMap.has(BACKSPACE)).toBe(false);
-    expect(emittable("src/games/abcd/abcd.description.yaml").has(BACKSPACE)).toBe(true);
-    expect(emittable("src/games/unruly/unruly.description.yaml").has(BACKSPACE)).toBe(
-      false,
-    );
+    expect(reachable.has(BACKSPACE)).toBe(true);
     expect(dead).toEqual([]);
   });
 
@@ -364,7 +309,7 @@ describe("no game tests a button this frontend cannot send", () => {
     const POINTER = "src/engine/input/pointer.ts";
     const cursorKeys = Object.keys(pointer).filter((n) => n.startsWith("CURSOR_"));
     let binders = 0;
-    for (const sf of [...sources, ...engineSources]) {
+    for (const sf of engineSources) {
       // A binding is the bit or'ed with a key's code, either way round, or
       // the bit tested on the button (`rawButton & MOD_NUM_KEYPAD`); a mask
       // (`~MOD_MASK | MOD_NUM_KEYPAD`) and the bit forced onto a bare button

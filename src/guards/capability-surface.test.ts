@@ -25,7 +25,7 @@ import {
   REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
-import "../games/index.ts";
+import "../generated/games.ts";
 
 describe("capability surface", () => {
   it("reads a non-trivial contract and a full collection", () => {

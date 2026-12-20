@@ -1,7 +1,7 @@
 /**
  * The game registry: `puzzleId` → the game's implementation. Each game
- * registers itself as its module loads, and `src/games/index.ts` loads them
- * all and holds the registry to the catalog.
+ * registers itself as its module loads, and `src/generated/games.ts`, which
+ * `npm run describe` writes from the same list as the catalog, loads them all.
  */
 
 import type { Game } from "../contract/game.ts";
@@ -23,11 +23,6 @@ export function registerGame<P, S, M, U, D>(game: Game<P, S, M, U, D>): void {
   }
   factories.set(game.id, () => new Midend(game));
   games.set(game.id, game);
-}
-
-/** True iff a game is registered for `puzzleId`. */
-export function hasTsGame(puzzleId: string): boolean {
-  return factories.has(puzzleId);
 }
 
 /** Get the registered Game instance for the given puzzle ID. */

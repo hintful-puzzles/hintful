@@ -22,7 +22,7 @@
  */
 
 import ts from "typescript";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import { type Game, hasHint } from "../contract/game.ts";
 import type { WorkingRow } from "../fill/working-row.ts";
 import { getTsGame, registeredGameIds } from "../midend/registry.ts";
@@ -308,19 +308,12 @@ const fromHere = (key: string): string =>
  * it. The engine's other directories are not a game's own code: they are the
  * mechanics the guards ask after. */
 export const gameSourceFiles: ReadonlyMap<string, readonly SourceFile[]> = (() => {
-  // A game's compiled module is its own code, generated outside its directory.
-  const modules = {
-    ...import.meta.glob<string>("../../games/*/**/*.ts", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
-    ...import.meta.glob<string>("../../generated/games/*/*.ts", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
-  };
+  // A game's code is generated from its description, outside its directory.
+  const modules = import.meta.glob<string>("../../generated/games/*/*.ts", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
   // A glob is a literal, so each family is named; the count below fails when
   // a declared family is missing from it. A wider glob would make every guard
   // that enrolls games read, and so be selected by, every engine module. A

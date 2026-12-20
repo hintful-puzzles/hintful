@@ -29,6 +29,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { CATALOG, GAMES } from "../../src/describe/sources.ts";
 
 export const ROOT = path.resolve(import.meta.dirname, "../..");
 
@@ -44,6 +45,7 @@ const GENERATED = "src/generated";
 const GENERATED_GAMES = `${GENERATED}/games`;
 /** What `npm run describe` runs: what it reads decides every compiled module. */
 const COMPILER = "scripts/describe.ts";
+const INDEXES = new Set([CATALOG, GAMES]);
 
 /** The game whose directory holds `file` (repo-relative), or `null`. A game's
  * compiled module, generated outside its directory, is the game's too. */
@@ -373,8 +375,11 @@ export function reach(start: string, { cutAtGames = false } = {}): Reach {
       }
     }
     // A compiled module says what the compiler wrote, and imports none of it:
-    // a change to the compiler reaches whatever reads the module.
-    if (file.startsWith(`${GENERATED}/`) && !out.files.has(COMPILER)) {
+    // a change to the compiler reaches whatever reads the module. The
+    // collection's indexes list the games, so a cut walk reads them as it
+    // reads a glob into the games: through the games, which it does not follow.
+    const index = cutAtGames && INDEXES.has(file);
+    if (file.startsWith(`${GENERATED}/`) && !index && !out.files.has(COMPILER)) {
       out.files.add(COMPILER);
       queue.push(COMPILER);
     }

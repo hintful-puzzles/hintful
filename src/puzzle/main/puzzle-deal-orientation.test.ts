@@ -3,7 +3,7 @@
 // Driven over a real Magnets midend behind the real worker adapter; only the
 // Worker itself is absent, and nothing here draws.
 import { describe, expect, it } from "vitest";
-import "../../games/index.ts";
+import "../../generated/games.ts";
 import type {
   ChangeNotification,
   PuzzleStaticAttributes,

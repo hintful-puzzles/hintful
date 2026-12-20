@@ -57,7 +57,7 @@ body,
 /*
  * Responsive size and spacing tokens. Where the puzzle screen's panels dock is
  * not decided here: that is the player's layout, by window shape
- * (src/puzzle/layout.ts).
+ * (src/puzzle/main/layout.ts).
  */
 :root {
   --app-size: large;

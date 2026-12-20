@@ -40,7 +40,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import "../../src/games/index.ts";
+import "../../src/generated/games.ts";
 import { difficultyTiers } from "../../src/engine/contract/difficulty.ts";
 import { paramsError } from "../../src/engine/game-id/params.ts";
 import { getTsGame } from "../../src/engine/midend/registry.ts";
@@ -91,7 +91,10 @@ async function baseTree(
         stdio: "inherit",
       });
   }
-  await import(`${root}/src/games/index.ts`);
+  // A commit before the collection's index was generated loaded its games
+  // from the games' directory.
+  const games = `${root}/src/generated/games.ts`;
+  await import(existsSync(games) ? games : `${root}/src/games/index.ts`);
   const registry = (await import(`${root}/src/engine/midend/registry.ts`)) as {
     getTsGame: typeof getTsGame;
   };

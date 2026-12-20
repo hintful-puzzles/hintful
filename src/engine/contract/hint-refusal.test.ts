@@ -43,18 +43,11 @@ import {
 } from "./hint-refusal.ts";
 import { NO_SOLUTION_FROM_HERE, SOLUTION_UNKNOWN } from "./solve-failure.ts";
 
-const sources = {
-  ...import.meta.glob<string>("../../games/**/*.ts", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }),
-  ...import.meta.glob<string>("../**/*.ts", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }),
-};
+const sources = import.meta.glob<string>("../**/*.ts", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 /** Each description's `hint.undo`, as its compiled module holds it. */
 const undos = import.meta.glob<Readonly<Record<string, string>>>(
