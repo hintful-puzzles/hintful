@@ -2593,12 +2593,11 @@
                     "type": "object",
                     "required": ["sticks", "present", "density"],
                     "additionalProperties": false,
-                    "description": "A list board's pile of straight sticks (`engine/position/sticks-draw.ts`), drawn alone: `sticks` names the four layers of each stick's ends, as the ID's `sticks` segment writes them, on a square of side `floor(sqrt(n * density))` tiles for its `n` sticks, and `present` the layer of 0 and 1 that is not 0 on a stick still in the pile. The sticks are painted from the bottom of the pile, each with a halo, so where two cross the lower breaks; sticks that cross differ in color. A tap takes the topmost stick within reach of the press, the arrow keys step the cursor to the nearest stick that way, and Tab and Shift+Tab step through the sticks. A stick that leaves slides out along its length, a line's one after another. `lost` is the layer that is 1 on the stick that lost the board, drawn in red with a cross. A step's marks name a stick as a cell: a ring round where most of it shows, or an outline round its edge. The board has no text format.",
+                    "description": "A list board's pile of sticks or ropes (`engine/position/sticks-draw.ts`), drawn alone: `sticks` names the layers of each piece's points, as the ID's `sticks` segment writes them, on a square of side `floor(sqrt(n * density))` tiles for its `n` sticks, and `present` the layer of 0 and 1 that is not 0 on a stick still in the pile. The sticks are painted from the bottom of the pile, each with a halo, so where two cross the lower breaks; sticks that cross differ in color. Where the ID's segment reads the order at dots, a crossing shows none, its overlap painted in a color of its own, and each rope's dots are painted in its place in the pile; a step may outline the sort `dot`, given as cells the rope it rings meets: for each, the dots of a shortest chain that shows the higher of the two ropes above the lower. A tap takes the topmost stick within reach of the press, and the arrow keys step the cursor to the nearest stick that way. A stick that leaves slides out along its length, a line's one after another. `lost` is the layer that is 1 on the stick that lost the board, drawn in red with a cross. A step's marks name a stick as a cell: a ring round where most of it shows, or an outline round its edge. The board has no text format.",
                     "properties": {
                       "sticks": {
                         "type": "array",
                         "minItems": 4,
-                        "maxItems": 4,
                         "items": {
                           "type": "string"
                         }
@@ -4087,15 +4086,20 @@
                 "type": "object",
                 "required": ["sticks"],
                 "additionalProperties": false,
-                "description": "The four layers of a list board's straight sticks, each of every integer a place: the first end's x and y, then the second's, on the square of 1000 units a side (`engine/position/sticks.ts`). The desc lists the sticks from the bottom of the pile up, each its four numbers with commas between them and `;` between sticks. A desc is refused where a stick has no length, or an end on another stick, which two sticks that lie along each other also have: the player could not see which lies on top.",
+                "description": "The layers of a list board's pieces in a pile, each of every integer a place: each point's x and y in turn, from the piece's first end to its second, on the square of 1000 units a side (`engine/position/sticks.ts`). Two points make a straight stick; more make a rope, a smooth curve through each in turn, whose ends are its dots. The desc lists the pieces from the bottom of the pile up, each its numbers with commas between them and `;` between pieces. Without `dots`, the order shows at the crossings, and a desc is refused where a piece has no length, crosses itself, or has an end on another piece, which two pieces that lie along each other also have: the player could not see which lies on top. With `dots`, the order shows only at the dots: a dot lies on another piece where it is one of that piece's points between its ends, and keeps clear of every piece it is not on; and a desc is refused where two pieces meet whose order does not follow from the dots, directly or through a chain of pieces, where a dot is on two pieces, or where pieces run along each other. `dots` names the dealt relation the segment reads off the pile, the pieces with a dot on each, and `meets` the pieces each one crosses or touches; neither is written in the desc.",
                 "properties": {
                   "sticks": {
                     "type": "array",
                     "minItems": 4,
-                    "maxItems": 4,
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "meets": {
+                    "type": "string"
+                  },
+                  "dots": {
+                    "type": "string"
                   }
                 }
               },

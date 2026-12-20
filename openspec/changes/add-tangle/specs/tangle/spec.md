@@ -26,16 +26,16 @@ back the board from before the pick.
 - **THEN** the board is lost with every rope where it was
 - **AND** after Undo the board is in play again
 
-### Requirement: Look: A crossing shows no order, and a dot on a rope shows it
+### Requirement: Params: Tangle's param is the number of ropes
 
-Where two ropes cross, neither SHALL be drawn as lying over the other. Each
-rope's dots SHALL be painted in the rope's place in the stack: a dot SHALL
-cover a lower rope it lies on, and SHALL be covered by a higher one.
+Tangle's params SHALL be the number of ropes, encoded as its declared codec
+gives them. The number of ropes SHALL be what makes a board harder, and
+there SHALL be no difficulty setting.
 
-#### Scenario: A dot on a rope above
+#### Scenario: A params string of one number
 
-- **WHEN** a rope's dot lies on another rope that is higher in the pile
-- **THEN** the higher rope is drawn over the dot
+- **WHEN** the params string `12` is decoded
+- **THEN** the board holds twelve ropes
 
 ### Requirement: Description: A Tangle description whose dots do not settle the order is refused
 
@@ -50,14 +50,38 @@ cross.
   the other and no chain of dots between them
 - **THEN** it is refused
 
-### Requirement: Hint: The hint names the dot that shows why a rope is covered
+### Requirement: Controls: A tap anywhere along a rope picks it up
+
+A left press and release on a rope SHALL pick up the topmost rope under the
+pointer, on the release, anywhere along its curve within a reach a finger
+can hit. Marks, the arrow keys and Enter SHALL work as in Mikado.
+
+#### Scenario: A tap on a rope's bend
+
+- **WHEN** the player taps a rope where it bends well away from the straight
+  line between its dots
+- **THEN** that rope is picked up
+
+### Requirement: Hint: The hint names the dots that show why a rope comes off
 
 With no mark to follow, the hint's step for a rope that comes off SHALL
-ring that rope. Where the player could take a crossing rope for the free
-one, the step SHALL also name the dot that shows the crossing rope lies
-below it.
+ring that rope. Where ropes cross it, the step SHALL outline the dots that
+show each of them lies below it: for each, the dots of a shortest chain of
+ropes from the ringed one down to it.
 
 #### Scenario: A free rope crossed by a lower one
 
-- **WHEN** the hint's free rope crosses a rope whose dot lies on it
-- **THEN** the step names that dot as showing the other rope is below
+- **WHEN** the hint's free rope crosses a rope whose order below it is shown
+  by the free rope's dot on a second rope and that rope's dot on the first
+- **THEN** the step outlines both dots, and says that going by them each
+  rope across the ringed rope lies below it
+
+### Requirement: Status bar: Tangle counts the ropes left and the snags
+
+The status bar SHALL give the number of ropes left and, after the first
+snag, how many there have been, kept through Undo, Redo and a save.
+
+#### Scenario: A snag is undone
+
+- **WHEN** a covered rope is picked up, and that is undone
+- **THEN** the status bar counts one snag

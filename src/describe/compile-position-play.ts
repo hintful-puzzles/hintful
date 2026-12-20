@@ -966,10 +966,13 @@ function drawnSticks(
       "play draw: sticks are a list board's, and cells are a grid",
     );
   const ends = drawn.sticks;
-  const written = id.some(
-    (s) => "sticks" in s && s.sticks.every((name, k) => name === ends[k]),
+  const segment = id.find(
+    (s) =>
+      "sticks" in s &&
+      s.sticks.length === ends.length &&
+      s.sticks.every((name, k) => name === ends[k]),
   );
-  if (!written)
+  if (segment === undefined)
     throw new CompileError(
       `play draw: sticks ${ends.join(", ")}, no sticks the id writes`,
     );
@@ -979,10 +982,11 @@ function drawnSticks(
   const { present, density, lost } = drawn;
   return {
     sticks: {
-      ends: [ends[0], ends[1], ends[2], ends[3]] as const,
+      ends,
       present,
       density,
       ...(lost === undefined ? {} : { lost }),
+      ...("dots" in segment && segment.dots !== undefined ? { dots: true } : {}),
     },
   };
 }
@@ -1677,7 +1681,7 @@ function writtenBy(
   if ("blank" in s) return [s.blank];
   if ("joins" in s) return [s.joins];
   if ("circle" in s) return s.circle;
-  if ("sticks" in s) return s.sticks;
+  if ("sticks" in s) return [s.sticks, s.meets ?? [], s.dots ?? []].flat();
   if ("list" in s)
     return s.turned === undefined || turning === null
       ? [s.list]
@@ -1928,9 +1932,26 @@ function checkPlaces(
   }
   if (applied.space.cells === undefined)
     throw new CompileError("id: joins and sticks are a list board's places");
-  if ("sticks" in s) checkOpen("sticks", s.sticks, applied);
+  if ("sticks" in s) checkSticks(s, applied);
   else if (!relationIn(applied, s.joins))
     throw new CompileError(`id: joins of ${s.joins}, no dealt relation`);
+}
+
+/** Refuses a pile's layers unless they are pairs, each of every integer a
+ * cell, and the relations it reads off the pile unless the board deals
+ * them. */
+function checkSticks(
+  s: Extract<Segment, { sticks: string[] }>,
+  applied: PlanningJson,
+): void {
+  if (s.sticks.length % 2 !== 0)
+    throw new CompileError(
+      `id: sticks ${s.sticks.join(", ")}, not an x and a y for each point`,
+    );
+  checkOpen("sticks", s.sticks, applied);
+  for (const name of [s.meets, s.dots])
+    if (name !== undefined && !relationIn(applied, name))
+      throw new CompileError(`id: sticks reads ${name}, no dealt relation`);
 }
 
 /** Refuses a blank layer that cannot be all 0, or all 1 where it starts so. */

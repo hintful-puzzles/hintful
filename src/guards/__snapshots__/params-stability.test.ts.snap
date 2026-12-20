@@ -891,6 +891,16 @@ bump:h  full=4x5n4de  brief=4x5n4
 bump:sizes.n  full=4x4n5de  brief=4x4n5"
 `;
 
+exports[`encoded params are byte-stable > tangle 1`] = `
+"default  full=12
+preset:8 ropes  full=8
+preset:16 ropes  full=16
+bump:w  full=12
+bump:h  full=12
+bump:diff  full=12
+bump:sizes.n  full=13"
+`;
+
 exports[`encoded params are byte-stable > tents 1`] = `
 "default  full=8x8de  brief=8x8
 preset:8x8 Normal  full=8x8dt  brief=8x8

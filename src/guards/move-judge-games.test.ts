@@ -40,6 +40,8 @@ const judgesNothing = (game: AnyGame): boolean =>
  * proposal, "Which games"). */
 const UNJUDGED: Readonly<Record<string, string>> = {
   ascent: OWN_SOLVER,
+  tangle:
+    "a rope that can come off still can later, and a mark is a note, so none is forced",
   mikado:
     "a stick that can come off still can later, and a mark is a note, so none is forced",
   mines:

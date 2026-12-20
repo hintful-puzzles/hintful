@@ -1,0 +1,206 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: tangle
+catalog:
+  name: Tangle
+  description: Rope untangling puzzle
+  objective: Pick up every rope from the pile without a snag.
+  collection: own
+  family: moves
+help:
+  rules: |-
+    Ropes lie in a pile, with a dot at each end. Pick them all up.
+
+    Where ropes cross, you cannot see which is on top; the dots show it. A dot painted over the rope it lies on lies above it, and a dot that
+    rope runs over lies below it.
+
+    A rope comes off when no rope that crosses it lies on top of it. Pick
+    up a rope that another lies across, and it snags: the puzzle is lost
+    until you undo.
+
+    Every puzzle can be finished.
+  controls: |-
+    {{controls}}
+
+    A tap anywhere along a rope picks it up, and a tap where ropes cross
+    picks up the one on top. While you hold the mouse button down on a rope,
+    the whole of it is traced over the pile, so you can follow it through
+    the ropes that cross it. The rope is picked up when you let go, unless
+    you drag off it first: dragging moves a zoomed board instead.
+
+    A mark says that one rope waits for another to come off first. To make
+    one, drag with the right mouse button from the rope that waits onto the
+    one lying across it; on a touch screen, long-press and then drag. An
+    arrow shows the mark before you let go. You can also
+    right-click each in turn (long-press each, by touch), or press Space on
+    each. It can be made between any two ropes, whether or not it is right.
+    Picking up a rope picks up every rope joined to it by marks, as one
+    move, each after the ropes it waits for, and whichever can come off
+    first. If one of them still has a rope on top of it when its turn comes,
+    it snags there, and so does a circle of marks; Undo takes back the whole
+    move. A rope that waits has a knot on it, clear of the ropes crossing
+    it, and an arrow from the knot to each rope it waits for. A mark goes
+    when either of its ropes comes off. **Check & save** points out any mark
+    whose second rope does not lie across the first.
+
+    On the keyboard, the arrow keys move to the nearest rope that way, and
+    Enter picks up the rope at the cursor.
+  sections:
+    - heading: Reading the dots
+      body: |-
+        A rope's dot lies on another rope only where that rope bends, so a
+        dot is either on a rope or plainly clear of it. Read the order a
+        rope at a time, and through a chain of ropes: a rope above one that
+        is itself above a third is above that one too. The dots always show,
+        directly or through such a chain, which of two crossing ropes is on
+        top.
+    - heading: The order to pick in
+      body: |-
+        Picking up a rope moves no other rope, so it can only free others.
+        A rope that can come off now still can later, and it does not
+        matter which of those you pick first.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. It goes on
+    from your marks: it takes a rope you have marked as waited for, and
+    follows what that one waits for, a mark at a time, to a rope that can
+    come off. Before a pick that takes other ropes with it, it marks what
+    each of them still waits for, so none snags. With no marks, it shows you
+    a rope that can come off now, and outlines the dots that show each rope
+    across it lies below it, through a chain of ropes where it takes one.
+
+    {{hint-marks}}
+
+    If one of your marks is wrong, the hint asks you to fix the highlighted
+    mistakes first. After a snag, it asks you to undo.
+  callouts:
+    - for: "c in cells where index(c, cells) = 0"
+      marks: { outline: { pile: "{d in cells where present(d) = 0}" } }
+      says: "{outline pile: the pile} is gone: every rope has been picked up"
+produces: position
+sizes:
+  # The ropes in the pile.
+  n: { min: 4, max: 20 }
+space:
+  # The ropes, from the bottom of the pile up, which no rule reads as a
+  # rectangle.
+  cells: "n"
+  units: []
+  relations:
+    # The ropes each rope crosses or touches, which the id reads off the
+    # ropes and never writes.
+    meets: dealt
+    # The ropes with a dot on each rope, read off the ropes as well.
+    dots: dealt
+position:
+  # Each rope's points from its first dot to its second, on the square of
+  # 1000 units a side: (x1, y1) and (x4, y4) are its dots, and it bends
+  # through (x2, y2) and (x3, y3).
+  x1: { domain: "integers" }
+  y1: { domain: "integers" }
+  x2: { domain: "integers" }
+  y2: { domain: "integers" }
+  x3: { domain: "integers" }
+  y3: { domain: "integers" }
+  x4: { domain: "integers" }
+  y4: { domain: "integers" }
+  # 1 while the rope is in the pile.
+  present: { domain: "{0, 1}" }
+  # 1 on the rope that snagged.
+  snag: { domain: "{0, 1}" }
+freedom: { kind: transition }
+define:
+  # Rope c lies across rope a, and on top of it.
+  covers(a, c): "present(c) = 1 and index(c, cells) > index(a, cells) and c in meets(a)"
+  free(a): "forall c in cells: not covers(a, c)"
+moves:
+  pick:
+    for: "a in cells where present(a) = 1"
+    when: "free(a)"
+    set:
+      - for: "c = a"
+        present: "0"
+  # A press makes it only where the rope is covered. A pick of a chain
+  # makes it on a rope of a circle of marks, which snags whether or not it
+  # is covered, as a wrong mark does.
+  catch:
+    for: "a in cells where present(a) = 1"
+    set:
+      - for: "c = a"
+        snag: "1"
+finish:
+  - "forall c in cells: present(c) = 0"
+lose:
+  - "exists c in cells: snag(c) = 1"
+steps:
+  waits:
+    ring: rope
+    marks: { outline: [rope, wait, dot] }
+    look: >-
+      going by {outline dot: the outlined dot | the outlined dots}, {outline
+      rope: the outlined rope} lies on {ring: the ringed rope}, which must
+      wait for it
+    move: "add {outline wait: the outlined mark}"
+  overDot:
+    ring: rope
+    marks: { outline: [dot] }
+    look: >-
+      {ring: the ringed rope} cannot snag: going by {outline dot: the
+      outlined dot | the outlined dots}, it lies above every rope across it
+    move: "pick it up"
+  comesOut:
+    ring: rope
+    look: "with no rope across it, {ring: the ringed rope} cannot snag"
+    move: "pick it up"
+  chainOut:
+    ring: rope
+    look: >-
+      nothing lies on {ring: the ringed rope}, and the marks put each rope
+      joined to it after all that lie on it
+    move: "pick them up"
+hint:
+  planner: { follows: pick }
+  say:
+    - step: waits
+      when: "on != head"
+      ring: "{head}"
+      marks: { outline: { rope: "{on}", wait: "{on}", dot: "{on}" } }
+    - { step: chainOut, when: joined, ring: "{head}" }
+    - step: overDot
+      when: "exists d in meets(head): present(d) = 1"
+      ring: "{head}"
+      marks: { outline: { dot: "{d in meets(head) where present(d) = 1}" } }
+    - { step: comesOut, ring: "{head}" }
+settings:
+  n:
+    kind: number
+    letter: ""
+    kw: number-of-ropes
+    name: Number of ropes
+    doc: How many ropes the pile has. More ropes cross each other more.
+    gives: size
+    min: 4
+    max: 20
+    default: 12
+    words: "{n} ropes"
+deal:
+  pile: { length: [30, 55] }
+id:
+  - { sticks: [x1, y1, x2, y2, x3, y3, x4, y4], meets: meets, dots: dots }
+  - { blank: present, start: 1 }
+  - { blank: snag }
+play:
+  gestures:
+    pick: { tap: a, does: pick up its rope, otherwise: catch }
+  draw:
+    - { sticks: [x1, y1, x2, y2, x3, y3, x4, y4], present: present, density: 8, lost: snag }
+  boards: ["8", "12", "16"]
+  default: "12"
+  losses: Snags
+  left: Ropes
+  waits: { noun: rope, blocks: covers, present: present }
+  hintMarks:
+    ring: the rope to mark or pick up (*the ringed rope*).
+    outline: >-
+      the rope it waits for (*the outlined rope*), and the mark to add
+      between them (*the outlined mark*), or the dots that show each rope
+      across it lies below it (*the outlined dots*).

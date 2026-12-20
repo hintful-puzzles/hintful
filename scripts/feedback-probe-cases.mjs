@@ -951,6 +951,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/sticks.ts",
+    cases: [
+      {
+        within: "orderSettled",
+        why: "a pile where two ropes meet with no chain of dots between them is read",
+        find: "if (met.some((j) => j < i && !shown.has(j))) return false;",
+        replace: "if (met.some((j) => j < i && shown.size < 0)) return false;",
+      },
+      {
+        within: "dotIsOn",
+        why: "a dot near a rope it is not on is read as clear of it",
+        find: "else if (nearer(dot, t, DOT_CLEAR)) return null;",
+        replace: "else if (nearer(dot, t, 0)) return null;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/sticks-draw.ts",
+    cases: [
+      {
+        within: "coverDots",
+        why: "a rope over a lower rope's dot leaves the dot painted over it",
+        find: "if (of > j || !rests[of]) continue;",
+        replace: "if (of >= 0 || !rests[of]) continue;",
+      },
+      {
+        within: "paintJoints",
+        why: "two ropes tied at a dot are patched there as if they crossed",
+        find: "Math.hypot(at.x - e.x, at.y - e.y) < 1",
+        replace: "Math.hypot(at.x - e.x, at.y - e.y) < 0",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/wait-draw.ts",
     cases: [
       {

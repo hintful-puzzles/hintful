@@ -24,6 +24,8 @@ import type { PositionDraw } from "./look.ts";
 import { wiredKind } from "./network-draw.ts";
 import { BUTTON } from "./pick-input.ts";
 import type { Planner } from "./planners/planner.ts";
+import { dotChain, sticksOf } from "./sticks.ts";
+import { DOT, type DotMark } from "./sticks-draw.ts";
 import { pieceKind } from "./tiles.ts";
 
 /** What a step is told by, its elements the cells' indices, and its ring by
@@ -73,14 +75,23 @@ function sortKinds<E>(
     "points" in draw
       ? [["spot", as(SPOT)] as const, ["cleared", as(CROSSING)] as const]
       : [];
+  // A dot is named by its piece's cell, and drawn where it lies on the piece
+  // the step rings.
+  const dotSort = "sticks" in draw && draw.sticks.dots === true ? DOT.name : undefined;
   const kinds: (readonly [string, MarkKind<E>])[] = [
     ...squareSorts.map((sort) => [sort, as(SQUARE)] as const),
     ...(jumpSort === undefined ? [] : [[jumpSort, as(JOURNEY)] as const]),
     // A pick's button is marked by its move.
     ...("picks" in gesture ? [[BUTTON.name, as(BUTTON)] as const] : []),
     ...placeKinds,
+    ...(dotSort === undefined ? [] : [[dotSort, as(DOT)] as const]),
   ];
-  return { jumpSort, kinds, placed: new Set<string>(placeKinds.map(([s]) => s)) };
+  return {
+    jumpSort,
+    dotSort,
+    kinds,
+    placed: new Set<string>(placeKinds.map(([s]) => s)),
+  };
 }
 
 /** Whether a step's ring is one set of cells, and not one for each sort. */
@@ -94,15 +105,18 @@ interface Spoken<S, R extends string> {
   readonly draw: PositionDraw;
   readonly gesture: PositionGesture;
   readonly marked: Planner<S, never>["marked"];
+  /** The dots of a chain that shows one piece above another, on a board
+   * whose order is read at its dots. */
+  readonly dotted?: (s: S, from: number, to: number) => readonly DotMark[];
 }
 
 /** How cells are placed in a step's ring and marks, by their sort. */
 function sorting<S, E, R extends string>(
-  { module, draw, gesture, marked }: Spoken<S, R>,
+  { module, draw, gesture, marked, dotted }: Spoken<S, R>,
   placeOf: (s: S, c: number) => E,
 ) {
   const { squareSorts = [] } = module;
-  const { jumpSort, placed } = sortKinds<E>(squareSorts, draw, gesture);
+  const { jumpSort, dotSort, placed } = sortKinds<E>(squareSorts, draw, gesture);
   const at = (s: S, cells: readonly number[]): E[] => cells.map((c) => placeOf(s, c));
   /** Cells in pairs, each a mark of two: a jump's, or a push's. */
   const pairs = (s: S, cells: readonly number[]): E[] =>
@@ -133,6 +147,17 @@ function sorting<S, E, R extends string>(
         marked.of(s, ring !== undefined && isCells(ring) ? ring : [], c),
       );
     if (sort === jumpSort) return pairs(s, cells);
+    if (sort === dotSort && dotted !== undefined) {
+      // Each cell is a piece the ringed one meets: the dots of the chain that
+      // shows the higher of the two above the lower.
+      const [ringed] = ring !== undefined && isCells(ring) ? ring : [];
+      const links = new Map<string, DotMark>();
+      for (const c of cells) {
+        const chain = ringed > c ? dotted(s, ringed, c) : dotted(s, c, ringed);
+        for (const link of chain) links.set(DOT.key(link), link);
+      }
+      return [...links.values()];
+    }
     return placed.has(sort) ? cells : at(s, cells);
   };
   return { jumpSort, at, pairs, ringOfSort, markOfSort };
@@ -188,11 +213,16 @@ function speaker<S, E, R extends string>(
     ...(noun === undefined ? {} : { noun }),
     // The compiler has a step mark a planner's own sort only where that
     // planner plans.
-    ...(marked !== undefined
-      ? { kinds: { [marked.kind.name]: marked.kind as MarkKind<E> } }
-      : kinds.length > 0
-        ? { kinds: Object.fromEntries(kinds) }
-        : {}),
+    ...(marked !== undefined || kinds.length > 0
+      ? {
+          kinds: {
+            ...Object.fromEntries(kinds),
+            ...(marked === undefined
+              ? {}
+              : { [marked.kind.name]: marked.kind as MarkKind<E> }),
+          },
+        }
+      : {}),
   });
   const place = placing(on, placeOf);
   // The module's `say` gives what its own `voice` takes, which it is
@@ -216,6 +246,14 @@ export function speakerOf<P extends Layers, B, R extends string>(
 ): Speak<PositionState<P, B>, R> {
   type State = PositionState<P, B>;
   const { draw, gesture } = on;
+  if ("sticks" in draw && draw.sticks.dots === true) {
+    const { ends, present } = draw.sticks;
+    const dotted = (s: State, from: number, to: number) =>
+      dotChain(sticksOf(s.position, ends), s.position[present], from, to);
+    return speaker({ ...on, dotted }, CELL, (s: State, c: number) =>
+      squareAt(c, s.board),
+    );
+  }
   const squareOf = (s: State, c: number) => squareAt(c, s.board);
   const cell = (_s: State, c: number) => c;
   if ("points" in draw) return speaker(on, POINT, cell);

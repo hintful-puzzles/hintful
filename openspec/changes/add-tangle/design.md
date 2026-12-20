@@ -52,25 +52,37 @@ one is covered by it. The desc is refused unless every pair of crossing
 ropes has its order settled by the dots, directly or through a chain of
 ropes, so that the player can always deduce which rope to take.
 
-Open, for the implementing session to settle by playing: whether a crossing
-is drawn flat (both ropes in one layer, no edge) or each rope is drawn with
-a light rim that does not say which is above.
+Settled by playing: each rope keeps its dark rim, every rim is painted
+before any body, and the overlap of two bodies at a crossing is patched in a
+neutral gray of its own. A flat crossing let one rope's color run into the
+other's, which read as the upper rope; the gray patch reads as "no order
+here". No patch is painted where two ropes meet at a dot, and a higher rope
+is painted again, clipped, over a lower rope's dot.
 
 ### The rope deal
 
-Places pairs of dots, routes each rope as a curve between its pair, and
-picks a random stacking order. It puts some dots on other ropes on purpose,
-enough to settle the order, and refuses ropes running along each other and a
-dot where two ropes cross. Voronoi corners may guide routes, but not to keep
-ropes off dots. Its success rate by size decides the size menu, as Mikado's
-did.
+Lays the ropes from the bottom up. Each rope is laid at random through four
+points and then tied: a bend moved onto a lower rope's loose dot, or a dot
+moved onto a lower rope's bare bend, at most one tie to each lower rope, so
+two ropes never run alongside between two ties. A rope may cross only ropes
+its ties show it lies above, directly or through a chain, so every pile it
+deals reads. Of six candidates that fit, the one that crosses most is laid,
+which keeps the pile a tangle and not a chain of ties. A dot lies on a rope
+only at a point the rope bends through, which keeps "on" exact on the
+integer grid, and the desc refuses anything else near a dot.
+
+Measured 2026-12-20 at density 8 and ropes 30 to 55 hundredths of the side:
+8 ropes deal in 19 ms, 12 in 39 ms, 16 in 111 ms and 20 in 328 ms (613 ms at
+worst). The menu is 8, 12 and 16, and Custom goes to 20.
 
 ### The hint names a dot
 
 Tangle's hint follows marks as Mikado's does. Where the player has no marks,
-its sentence for a free rope says why a rope that crosses it lies below it:
-the dot that shows it. Words name the dot as a mark the player can see
-(ringed), never the deduction's method.
+its sentence for a free rope says why each rope that meets it lies below
+it: the dots that show it, outlined, through a chain of ropes where the
+order takes one. A step that asks a rope to wait for one lying on it
+outlines the dot that shows that too. Words name the dots as marks the
+player can see, never the deduction's method.
 
 ### Difficulty
 

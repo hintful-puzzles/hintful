@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: ropes in a pile whose order is read at their dots,
+# for the tests of a board of curves, its rope deal, the relations the id
+# reads off it and the hint's dots. A rope comes off when no rope above it
+# meets it; one taken while covered snags, which loses the board.
+game: roping
+help:
+  rules: Take every rope off the pile.
+  controls: A press on a rope takes it.
+produces: position
+sizes:
+  n: { min: 2 }
+space:
+  cells: "n"
+  units: []
+  relations:
+    meets: dealt
+    dots: dealt
+position:
+  x1: { domain: "integers" }
+  y1: { domain: "integers" }
+  x2: { domain: "integers" }
+  y2: { domain: "integers" }
+  x3: { domain: "integers" }
+  y3: { domain: "integers" }
+  present: { domain: "{0, 1}" }
+  snag: { domain: "{0, 1}" }
+freedom: { kind: transition }
+define:
+  onTop(a, c): "present(c) = 1 and index(c, cells) > index(a, cells) and c in meets(a)"
+moves:
+  take:
+    for: "a in cells where present(a) = 1"
+    when: "forall c in cells: not onTop(a, c)"
+    set:
+      - for: "c = a"
+        present: "0"
+  stuck:
+    for: "a in cells where present(a) = 1"
+    set:
+      - for: "c = a"
+        snag: "1"
+finish:
+  - "forall c in cells: present(c) = 0"
+lose:
+  - "exists c in cells: snag(c) = 1"
+steps:
+  waits:
+    ring: rope
+    marks: { outline: [rope, wait] }
+    look: "{outline rope: the outlined rope} is on {ring: the ringed rope}"
+    move: "mark that {outline wait: one waits on the other}"
+  shown:
+    ring: rope
+    marks: { outline: [dot] }
+    look: "{outline dot: the outlined dot | the outlined dots} put {ring: the ringed rope} on top"
+    move: "take it"
+  leaves:
+    ring: rope
+    look: "nothing meets {ring: the ringed rope}"
+    move: "take it"
+hint:
+  planner: { follows: take }
+  say:
+    - step: waits
+      when: "on != head"
+      ring: "{head}"
+      marks: { outline: { rope: "{on}", wait: "{on}" } }
+    - step: shown
+      when: "exists d in meets(head): present(d) = 1"
+      ring: "{head}"
+      marks: { outline: { dot: "{d in meets(head) where present(d) = 1}" } }
+    - { step: leaves, ring: "{head}" }
+settings:
+  n:
+    kind: number
+    letter: ""
+    kw: ropes
+    name: Ropes
+    doc: How many ropes there are.
+    gives: size
+    min: 2
+    default: 6
+    words: "{n} ropes"
+deal:
+  pile: { length: [40, 60] }
+id:
+  - { sticks: [x1, y1, x2, y2, x3, y3], meets: meets, dots: dots }
+  - { blank: present, start: 1 }
+  - { blank: snag }
+play:
+  gestures:
+    take: { tap: a, does: take its rope, otherwise: stuck }
+  draw:
+    - { sticks: [x1, y1, x2, y2, x3, y3], present: present, density: 8, lost: snag }
+  boards: ["4", "6"]
+  losses: Snags
+  left: Ropes
+  waits: { noun: rope, blocks: onTop, present: present }
+  hintMarks:
+    ring: the rope to mark or take.
+    outline: the rope on it, the mark between them, or the dots that show the order.

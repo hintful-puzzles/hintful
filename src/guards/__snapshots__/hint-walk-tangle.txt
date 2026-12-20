@@ -1,0 +1,1 @@
+8 ropes #0: 8 steps, solved, e43a33f74145601f [comesOut:1 overDot:7]

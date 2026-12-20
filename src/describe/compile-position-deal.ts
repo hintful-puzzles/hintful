@@ -864,7 +864,21 @@ function pileBlock(
     throw new CompileError(
       `${where}: length ${length.join(" to ")}, no hundredths of the side`,
     );
-  const start = { pile: drawn.sticks, density: drawn.density, length };
+  // A pile whose order shows at its dots is laid as ropes tied by them.
+  const dots = id.some(
+    (s) =>
+      "sticks" in s && s.dots !== undefined && s.sticks.join() === drawn.sticks.join(),
+  );
+  if (dots && drawn.sticks.length < 6)
+    throw new CompileError(
+      `${where}: dots, and no point for a dot to lie on between a stick's ends`,
+    );
+  const start = {
+    pile: drawn.sticks,
+    density: drawn.density,
+    length,
+    ...(dots ? { dots } : {}),
+  };
   return [
     "/** The start the engine deals: sticks in a pile, in a random order. */",
     `export const start = ${JSON.stringify(start)} as const;`,
@@ -935,8 +949,17 @@ function checkAllMade(
     throw new CompileError(
       `deal graph: ${graph}, no dealt relation that nothing else makes`,
     );
+  // A pile's relations are read off its pieces by the id.
+  const read = (json.id ?? []).flatMap((s) =>
+    "sticks" in s ? [s.meets, s.dots].filter((r) => r !== undefined) : [],
+  );
+  for (const name of read)
+    if (Object.hasOwn(made, name))
+      throw new CompileError(
+        `deal relations: ${name}, which the id reads off the pile`,
+      );
   for (const name of dealt)
-    if (name !== graph && !Object.hasOwn(made, name))
+    if (name !== graph && !read.includes(name) && !Object.hasOwn(made, name))
       throw new CompileError(`deal relations: nothing makes ${name}`);
   for (const name of Object.keys(made))
     if (!dealt.includes(name))

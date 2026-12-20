@@ -22,6 +22,7 @@ import {
   type Stick,
   type StickEnds,
   stickDistance2,
+  stickThrough,
 } from "./sticks.ts";
 
 /** The start a deal piles. */
@@ -32,6 +33,9 @@ export interface Pile {
   /** The shortest and the longest stick, in hundredths of the square's
    * side. */
   readonly length: readonly [number, number];
+  /** Whether the pile's order shows at its dots, so it is laid as ropes
+   * (`rope-deal.ts`). */
+  readonly dots?: boolean;
 }
 
 /** How far a stick's end keeps from another stick, and a crossing from either
@@ -91,7 +95,7 @@ function randomStick(
     p.y >= edge &&
     p.x <= STICKS_SIDE - edge &&
     p.y <= STICKS_SIDE - edge;
-  return inside(a) && inside(b) ? { a, b } : null;
+  return inside(a) && inside(b) ? stickThrough([a, b]) : null;
 }
 
 /** `n` sticks laid as `start` says, from the bottom of the pile up. */

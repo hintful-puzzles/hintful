@@ -17,7 +17,13 @@ import {
 } from "../input/pointer.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
-import { STICKS_SIDE, type Stick, stickDistance2, sticksOf } from "./sticks.ts";
+import {
+  pointAlong,
+  STICKS_SIDE,
+  type Stick,
+  stickDistance2,
+  sticksOf,
+} from "./sticks.ts";
 import { type SticksDraw, shownAt, sticksLayout } from "./sticks-draw.ts";
 
 /** Each arrow's step along the two axes, `y` growing downward. */
@@ -104,11 +110,10 @@ function pressPoint(
   reach: number,
 ): Point {
   const shown = shownAt(sticks, on, i);
-  const { a, b } = sticks[i];
   const far = (p: Point) => (p.x - shown.x) ** 2 + (p.y - shown.y) ** 2;
-  const along = Array.from({ length: 19 }, (_, k) => (k + 1) / 20)
-    .map((t) => ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }))
-    .sort((p, q) => far(p) - far(q));
+  const along = Array.from({ length: 19 }, (_, k) =>
+    pointAlong(sticks[i], (k + 1) / 20),
+  ).sort((p, q) => far(p) - far(q));
   return [shown, ...along].find((p) => topmostAt(sticks, on, p, reach) === i) ?? shown;
 }
 

@@ -2909,6 +2909,23 @@ moves never listed).
   stick that can come off. Exemplar:
   [`mikado`](../src/games/mikado/mikado.description.yaml), and the `piling`
   fixture its engine tests run on.
+- **Ropes are sticks through more than two points, and their order is read at
+  dots** ([`sticks.ts`](../src/engine/position/sticks.ts)): the segment's
+  layers are each point's x and y in turn, and a piece through three or more
+  is a smooth curve through them, its ends its dots. With `dots`, no crossing
+  shows an order; a dot lies on a rope only at a point the rope bends at, which
+  keeps the test exact, and the segment refuses a pile where two ropes meet
+  whose order no chain of dots shows. **What covers a rope is read off the
+  geometry by the id, never written**: the segment fills the dealt relations
+  `meets` and `dots` names, and the rules read `c in meets(a)`, since a curve's
+  crossing cannot be stated in a formula. That is no second copy of `blocks`,
+  which stays a definition. `deal.pile` on such a board lays ropes tied by
+  their dots ([`rope-deal.ts`](../src/engine/position/rope-deal.ts)). A step
+  outlines the sort `dot` given as ropes the ringed one meets, and the board
+  draws, for each, the chain of dots that shows the higher of the two above
+  the lower. Exemplar:
+  [`tangle`](../src/games/tangle/tangle.description.yaml), and the `roping`
+  fixture.
 - **A list board's numbers are drawn as `cards`**
   ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in
   [`cards-layout.ts`](../src/engine/position/cards-layout.ts)): each place a

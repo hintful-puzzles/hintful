@@ -121,6 +121,7 @@ import {
   type SolidTiled,
   tileClasses,
 } from "./rolls.ts";
+import { ropedStart } from "./rope-deal.ts";
 import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
@@ -1290,7 +1291,8 @@ export function positionDeal<
       return { desc: encodePosition(play.id, w, board), aux };
     }
     if ("pile" in start) {
-      const position = piledStart(start, w * h, rng);
+      const position =
+        "dots" in start ? ropedStart(start, w * h, rng) : piledStart(start, w * h, rng);
       const board = { position, dealt: dealt as object, par: null, variations };
       return { desc: encodePosition(play.id, w, board) };
     }
