@@ -31,5 +31,5 @@ they asked for it by name.
 - [ ] 3.3 Help page, the game's spec, icons, first save.
 - [ ] 3.4 Play it in Chrome with mouse, touch and keyboard, and ask for a
       hint at each stage; a subagent reads the hints against the board.
-- [ ] 3.5 File `add-tangle` with the curves design (Voronoi corners as
-      waypoints, splines through them), then archive this change.
+- [ ] 3.5 File `add-tangle`: dots on ropes as the order's clue (design.md
+      § "Tangle reads its order at dots"), then archive this change.

@@ -112,6 +112,20 @@ permutation and needs no check. The deal writes the coordinates and `z`
 into the description. Coordinates are on a 1000-unit square, so exact
 crossing tests stay within doubles: products stay under 2^53.
 
+### Tangle reads its order at dots on ropes, and Mikado does not
+
+In the board the owner showed (2026-12-20), a rope runs through another
+rope's dot, and whether the dot lies over the rope or under it says which
+rope is higher; a plain crossing says nothing. The owner holds that this is
+what makes Tangle a game of its own, apart from Mikado. So `add-tangle`'s
+generator puts dots on ropes on purpose, its drawing paints a dot in its
+rope's place in the stack, and its hint may give such a dot as why one rope
+covers another. Voronoi corners may still guide the routes, but not to keep
+ropes off dots. It refuses ropes running along each other and a dot where
+two ropes cross. Mikado keeps refusing an end on another stick; its order is
+read at crossings, by the halo's gap. Only the mechanic is taken: no other
+game's name, board outlines, art or lives.
+
 ### Difficulty is the number of sticks, for now
 
 Like Thrums, size is the only setting. The depth of the cover graph (its
