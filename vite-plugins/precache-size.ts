@@ -9,7 +9,9 @@
  * fetches it to show the download's size before there is a worker to ask.
  *
  * A size is the file gzipped on its own, the best build-time estimate of what
- * the host sends; a figure shown to a player is "about" that.
+ * the host sends; a figure shown to a player is "about" that. The raw size is
+ * there too because a response body streams decoded: the worker credits a file
+ * partway through by the share of its raw bytes that have arrived.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,20 +26,25 @@ export interface PrecacheSizes {
   bytes: number;
   /** Manifest URL (relative to the scope) to gzipped bytes. */
   sizes: Record<string, number>;
+  /** Manifest URL to uncompressed bytes. */
+  raw: Record<string, number>;
 }
 
 /** A manifest transform that leaves the manifest alone and writes the sizes. */
 export function precacheSizes(outDir: string): ManifestTransform {
   return (entries) => {
     const sizes: Record<string, number> = {};
+    const raw: Record<string, number> = {};
     let bytes = 0;
     for (const entry of entries) {
       const file = path.join(outDir, entry.url.split(/[?#]/)[0] ?? entry.url);
-      const size = zlib.gzipSync(fs.readFileSync(file), { level: 9 }).length;
+      const content = fs.readFileSync(file);
+      const size = zlib.gzipSync(content, { level: 9 }).length;
       sizes[entry.url] = size;
+      raw[entry.url] = content.length;
       bytes += size;
     }
-    const sizeFile: PrecacheSizes = { bytes, sizes };
+    const sizeFile: PrecacheSizes = { bytes, sizes, raw };
     fs.writeFileSync(path.join(outDir, PRECACHE_SIZE_FILE), JSON.stringify(sizeFile));
     return { manifest: entries };
   };

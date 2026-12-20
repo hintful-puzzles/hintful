@@ -10,7 +10,7 @@ import {
 } from "./precache-size.ts";
 
 describe("precacheSizes", () => {
-  it("writes each file's gzipped size and their sum, and leaves the manifest alone", async () => {
+  it("writes each file's gzipped and raw size and their sum, and leaves the manifest alone", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "precache-size-"));
     try {
       const text = "puzzle ".repeat(500);
@@ -30,6 +30,7 @@ describe("precacheSizes", () => {
       const gz = (s: string) => zlib.gzipSync(s, { level: 9 }).length;
       expect(written.sizes).toEqual({ "a.js": gz(text), "b.png": gz("x") });
       expect(written.bytes).toBe(gz(text) + gz("x"));
+      expect(written.raw).toEqual({ "a.js": text.length, "b.png": 1 });
       expect(gz(text)).toBeLessThan(text.length / 10); // gzipped, not raw
     } finally {
       fs.rmSync(dir, { recursive: true });

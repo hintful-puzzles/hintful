@@ -44,18 +44,22 @@ self.addEventListener("message", (event) => {
   }
 });
 
-async function sendMessageToClients(message: unknown, event: ExtendableEvent) {
-  event.waitUntil(
-    (async () => {
-      const clients = await self.clients.matchAll({
-        includeUncontrolled: true,
-        type: "window",
-      });
-      for (const client of clients) {
-        client.postMessage(message);
-      }
-    })(),
-  );
+// Messages go out one after another: each send awaits a client lookup, and a
+// progress message overtaking PRECACHE_COMPLETE would show the download as
+// running again.
+let outbox: Promise<void> = Promise.resolve();
+
+function sendMessageToClients(message: unknown, event: ExtendableEvent) {
+  outbox = outbox.then(async () => {
+    const clients = await self.clients.matchAll({
+      includeUncontrolled: true,
+      type: "window",
+    });
+    for (const client of clients) {
+      client.postMessage(message);
+    }
+  });
+  event.waitUntil(outbox);
 }
 
 //
@@ -68,7 +72,12 @@ async function sendMessageToClients(message: unknown, event: ExtendableEvent) {
 // what the plan did not ask for rather than counting it as downloaded.
 //
 
-async function loadSizes(): Promise<Map<string, number> | null> {
+interface Sizes {
+  sizes: Map<string, number>;
+  raw: Map<string, number> | null;
+}
+
+async function loadSizes(): Promise<Sizes | null> {
   try {
     const response = await fetch(
       new URL("precache-size.json", self.registration.scope),
@@ -77,13 +86,13 @@ async function loadSizes(): Promise<Map<string, number> | null> {
       },
     );
     if (!response.ok) return null;
-    const { sizes } = (await response.json()) as { sizes: Record<string, number> };
-    return new Map(
-      Object.entries(sizes).map(([url, size]) => [
-        new URL(url, self.registration.scope).href,
-        size,
-      ]),
-    );
+    const { sizes, raw } = (await response.json()) as {
+      sizes: Record<string, number>;
+      raw?: Record<string, number>;
+    };
+    const byUrl = (record: Record<string, number>) =>
+      new Map(Object.entries(record).map(([url, size]) => [absoluteUrl(url), size]));
+    return { sizes: byUrl(sizes), raw: raw ? byUrl(raw) : null };
   } catch {
     return null; // progress falls back to a file count
   }
@@ -109,14 +118,15 @@ self.addEventListener("install", (event) => {
       urls: manifest.map((entry) =>
         absoluteUrl(typeof entry === "string" ? entry : entry.url),
       ),
-      sizes,
+      sizes: sizes?.sizes ?? null,
+      rawSizes: sizes?.raw ?? null,
       isCached: (url) => {
         const key = getCacheKeyForURL(url);
         return key !== undefined && cached.has(new URL(key, self.location.href).href);
       },
     });
     progress = new InstallProgress(plan);
-    await sendMessageToClients(
+    sendMessageToClients(
       { type: "PRECACHE_START", version: APP_VERSION, ...progress.snapshot() },
       event,
     );
@@ -124,18 +134,64 @@ self.addEventListener("install", (event) => {
   event.waitUntil(planned);
 });
 
+function planUrl(request: Request) {
+  const url = new URL(request.url);
+  url.search = "";
+  return url.href;
+}
+
+/** At most one progress message per this many milliseconds while bytes stream. */
+const STREAM_REPORT_INTERVAL = 100;
+let lastStreamReport = 0;
+
+/**
+ * The response with its body counted as it streams into the cache. The copy
+ * also drops `redirected`, as Workbox's own copy of a redirected response does.
+ */
+function countingResponse(
+  response: Response,
+  url: string,
+  event: ExtendableEvent,
+): Response {
+  if (!response.body) return response;
+  let received = 0;
+  const counter = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      controller.enqueue(chunk);
+      received += chunk.byteLength;
+      const message = progress?.receive(url, received);
+      const now = Date.now();
+      if (!message || now - lastStreamReport < STREAM_REPORT_INTERVAL) return;
+      lastStreamReport = now;
+      sendMessageToClients(
+        { type: "PRECACHE_PROGRESS", version: APP_VERSION, ...message },
+        event,
+      );
+    },
+  });
+  return new Response(response.body.pipeThrough(counter), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 // Custom plugin to track file precaching progress.
+// fetchDidSucceed sees each response before it is cached, and
 // handlerDidComplete runs when the caching handler for a request is completed.
 const progressPlugin: WorkboxPlugin = {
+  fetchDidSucceed: async ({ event, request, response }) => {
+    if (event.type !== "install" || !response.ok) return response;
+    await planned;
+    return countingResponse(response, planUrl(request), event);
+  },
   handlerDidComplete: async ({ event, request, error }) => {
     if (event.type !== "install") return;
     await planned;
-    const url = new URL(request.url);
-    url.search = "";
-    const message = progress?.finish(url.href);
+    const message = progress?.finish(planUrl(request));
     if (!message) return;
 
-    await sendMessageToClients(
+    sendMessageToClients(
       {
         type: "PRECACHE_PROGRESS",
         version: APP_VERSION,
@@ -146,7 +202,7 @@ const progressPlugin: WorkboxPlugin = {
       event,
     );
     if (progress?.complete) {
-      await sendMessageToClients({ type: "PRECACHE_COMPLETE" }, event);
+      sendMessageToClients({ type: "PRECACHE_COMPLETE" }, event);
     }
   },
 };

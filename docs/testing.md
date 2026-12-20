@@ -375,6 +375,17 @@ build installs over the first.
 - A navigation starts the browser's own update check, so to watch the click
   path switch the build after the page has loaded, then click "check for
   updates".
+- Two builds of one tree differ only in the version label, so the game
+  worker keeps its hashed name and the update never fetches it: the update
+  under test is then a pile of small files. To watch a real update's weight,
+  rename the worker in the second build's copy (the file, and its name in
+  every file that cites it, `sw.js` and `precache-size.json` included).
+- Throttle each response's bandwidth as well as delaying it. Progress inside
+  a file only shows while its body streams, and a local server sends the
+  worker in one gulp. Workbox fetches the files one at a time, in manifest
+  order.
+- With auto-update on, the page reloads as soon as the update lands, and
+  anything logged in it goes with the reload.
 
 ### A snapshot cannot see a hole
 
