@@ -33,7 +33,11 @@ export function describeFirst(): Plugin {
   return {
     name: "describe-first",
     config() {
-      if (generated) return;
+      // Another commit's tree, extracted whole by the deal comparison: the
+      // server serves none of it, and each extraction is a hundred
+      // descriptions changing at once.
+      const watching = { server: { watch: { ignored: ["**/.deal-compare/**"] } } };
+      if (generated) return watching;
       try {
         // A description that does not compile fails the command here, with
         // the compiler's message, before anything imports a missing module.
@@ -46,21 +50,78 @@ export function describeFirst(): Plugin {
         if (marks[SERVING] !== true) throw error;
       }
       generated = true;
+      return watching;
     },
     configureServer(server) {
       marks[SERVING] = true;
+      const rerun = runsOf(process);
       const regenerate = (file: string): void => {
         if (!file.endsWith(".description.yaml")) return;
-        // A module it writes is an edit the server already reloads on. A
-        // description mid-edit may not compile: say so, and keep serving.
-        execFile(process.execPath, [SCRIPT, "--quiet"], (error, stdout, stderr) => {
-          if (stdout) server.config.logger.info(stdout.trimEnd());
-          if (error) server.config.logger.error(stderr.trimEnd() || error.message);
-        });
+        rerun.request((done) =>
+          // A module it writes is an edit the server already reloads on. A
+          // description mid-edit may not compile: say so, and keep serving.
+          execFile(
+            process.execPath,
+            [SCRIPT, "--quiet"],
+            { timeout: RUN_TIMEOUT, killSignal: "SIGKILL" },
+            (error, stdout, stderr) => {
+              if (stdout) server.config.logger.info(stdout.trimEnd());
+              if (error) server.config.logger.error(stderr.trimEnd() || error.message);
+              done();
+            },
+          ),
+        );
       };
       server.watcher.on("change", regenerate);
       server.watcher.on("add", regenerate);
       server.watcher.on("unlink", regenerate);
     },
   };
+}
+
+/** How long a burst of edits is gathered before one run compiles them all. */
+const DEBOUNCE = 200;
+/** How long a run may take before it is killed and reported. A full compile
+ * takes seconds. */
+const RUN_TIMEOUT = 5 * 60_000;
+
+/** One compile at a time: every description is compiled by each run, so an
+ * edit while one runs only asks for one more after it. Without this a branch
+ * switch or a stash, a change event per description, started a compile each
+ * at once, which swapped the machine to a halt. */
+interface Runs {
+  request(run: (done: () => void) => void): void;
+}
+
+/** The process's runs, kept on the process: a restart imports this module
+ * afresh, and must not start a second compile beside one still running. */
+const RUNS = Symbol.for("hintful.describe-first.runs");
+
+function runsOf(proc: NodeJS.Process): Runs {
+  const held = proc as unknown as Record<symbol, Runs | undefined>;
+  const known = held[RUNS];
+  if (known !== undefined) return known;
+  let running = false;
+  let again: ((done: () => void) => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const start = (): void => {
+    timer = null;
+    if (running || again === null) return;
+    const run = again;
+    again = null;
+    running = true;
+    run(() => {
+      running = false;
+      if (again !== null) start();
+    });
+  };
+  const runs: Runs = {
+    request(run) {
+      again = run;
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(start, DEBOUNCE);
+    },
+  };
+  held[RUNS] = runs;
+  return runs;
 }
