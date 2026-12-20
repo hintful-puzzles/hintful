@@ -59,9 +59,6 @@ export interface PointsUi {
   dropped: boolean;
 }
 
-/** Tab, which cycles the cursor beside `CURSOR_SELECT2`. */
-const TAB = 9;
-
 /** Where a drop at pixel `(x, y)` puts a point on a square of side `extent`
  * drawn at `ts` a unit: held inside the frame, then rounded, since a pointer's
  * pixels may be fractions and the coordinates are whole. */
@@ -216,7 +213,7 @@ export function pointsInput<
         return to === null ? UI_UPDATE : putDown(ui, ds, to, true);
       }
       const base = stripModifiers(button);
-      if (base === CURSOR_SELECT2 || base === TAB) {
+      if (base === CURSOR_SELECT2) {
         if (held.held >= 0) return null;
         cycleCursor(held, s.board.w, button & MOD_SHFT ? -1 : 1);
         return UI_UPDATE;

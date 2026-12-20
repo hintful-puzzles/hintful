@@ -136,8 +136,8 @@ stick, so that it moves a zoomed board.
 ### Requirement: Controls: The keyboard steps through the sticks
 
 The arrow keys SHALL move the cursor to the nearest stick in that direction,
-and Tab and Shift+Tab SHALL step through the sticks in turn. Enter SHALL pick
-up the stick at the cursor. Space on one stick and then on another SHALL mark
+and SHALL reach every stick of a pile from any other. Tab SHALL leave the
+board, as in every game. Enter SHALL pick up the stick at the cursor. Space on one stick and then on another SHALL mark
 the first as waiting for the second, and Escape SHALL call off a mark begun.
 
 #### Scenario: A mark made from the keyboard

@@ -38,12 +38,12 @@ function answers(id: string): boolean[] {
 }
 
 describe("whether a drag means anything is the game's own answer", () => {
-  it("a Thrums drag from one thread onto another marks a wait", () => {
+  it("a Thrums drag with the left button pulls no thread and marks no wait", () => {
+    // A wait is marked with the right button; a left drag off a thread lets
+    // it go, so a zoomed board pans.
     const found = answers("thrums");
     expect(found.length).toBeGreaterThan(50);
-    // Most squares hold a thread, so a drag two squares long mostly reaches
-    // another; one that runs along its own thread lets it go.
-    expect(found.filter(Boolean).length / found.length).toBeLessThan(0.5);
+    expect(found.every(Boolean)).toBe(true);
   });
 
   it("a Solo drag does nothing", () => {

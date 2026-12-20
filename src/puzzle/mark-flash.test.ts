@@ -103,24 +103,49 @@ describe("a reference's marks", () => {
   });
 
   it("are not a mark that is drawn only without them", () => {
-    // Three pixels: the reference's own side, in the ink; the side a joined
-    // neighbor draws once this reference no longer joins it, in the ink too;
-    // and a clue that shows once the reference's mark, in a game's own
-    // color, no longer covers it.
+    // Three pixels: the reference's own side, in the ink; a clue beside it
+    // that shows once the reference's mark, in a game's own color, no longer
+    // covers it; and the side a joined neighbor draws once this reference no
+    // longer joins it, in the ink too.
     const pixels = (...p: number[][]) => new Uint8ClampedArray(p.flat());
     const clue = [200, 30, 30, 255];
     const struck = [90, 60, 160, 255];
     const frames = (ink: number[]) => ({
-      shown: pixels(ink, board, struck),
-      hidden: pixels(board, ink, clue),
+      shown: pixels(ink, struck, board),
+      hidden: pixels(board, clue, ink),
     });
     const a = referenceAlpha(
       frames([40, 132, 32, 255]),
       frames([255, 255, 255, 255]),
       frames([0, 0, 0, 255]),
+      3,
     );
-    expect([...a]).toEqual([255, 0, markAlpha(pixels(struck), pixels(clue))[0]]);
-    expect(a[2]).toBeGreaterThan(0);
+    expect([...a]).toEqual([255, markAlpha(pixels(struck), pixels(clue))[0], 0]);
+    expect(a[1]).toBeGreaterThan(0);
+  });
+
+  it("drop a patch of difference clear of the inks, where the rest are in one", () => {
+    // A row of six: the reference's ring pixel, in the ink, and well clear
+    // of it two pixels of a line's edge that the canvas antialiased a little
+    // differently without the ring (Chrome's GPU canvas, 2026-12-20, two
+    // rows of them on a stick's edge passed for a core).
+    const pixels = (...p: number[][]) => new Uint8ClampedArray(p.flat());
+    const edge = [30, 30, 30, 255];
+    const shaded = [120, 120, 120, 255];
+    const frames = (ink: number[] | null) => ({
+      shown: pixels(ink ?? board, board, board, board, edge, edge),
+      hidden: pixels(board, board, board, board, shaded, shaded),
+    });
+    const inked = referenceAlpha(
+      frames([40, 132, 32, 255]),
+      frames([255, 255, 255, 255]),
+      frames([0, 0, 0, 255]),
+      6,
+    );
+    expect([...inked]).toEqual([255, 0, 0, 0, 0, 0]);
+    // With no mark in an ink, the difference is all there is to go by.
+    const bare = referenceAlpha(frames(null), frames(null), frames(null), 6);
+    expect([...bare]).toEqual([0, 0, 0, 0, 255, 255]);
   });
 });
 

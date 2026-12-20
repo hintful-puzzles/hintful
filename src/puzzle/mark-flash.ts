@@ -74,11 +74,15 @@ export interface FramePair {
  * pixel the inks cover is the marks' by its coverage, and any other by its
  * difference ({@link markAlpha}). A pixel the inks cover more without the
  * reference is no mark of its: another mark is drawn there in its absence, as
- * the side two outlined cells share is once one of them is not outlined. */
+ * the side two outlined cells share is once one of them is not outlined.
+ * A patch of difference clear of the inks is dropped ({@link withoutStrays}),
+ * and so are specks ({@link withoutSpecks}). The frames are `width` pixels
+ * wide. */
 export function referenceAlpha(
   drawn: FramePair,
   white: FramePair,
   black: FramePair,
+  width: number,
 ): Uint8ClampedArray<ArrayBuffer> {
   const alpha = markAlpha(drawn.shown, drawn.hidden);
   const ink = inkCoverage(white, black);
@@ -88,7 +92,7 @@ export function referenceAlpha(
     if (ink[p] > 0) alpha[p] = ink[p];
     else if (gained[p] > 0) alpha[p] = 0;
   }
-  return alpha;
+  return withoutSpecks(withoutStrays(alpha, ink, width), width);
 }
 
 /** How much of each pixel the game's content covers of the marks (0–255):
@@ -152,6 +156,57 @@ export function withoutSpecks(
       }
   }
   return out;
+}
+
+/** The marks without the patches of difference that touch none of the hint
+ * inks, where some of the marks are in them (`ink`, as {@link inkCoverage}
+ * measures it).
+ * Every mark role has an ink, and the difference a mark makes beside it, its
+ * rim or the content it clears, adjoins the ink. A patch clear of every ink
+ * is the canvas antialiasing a line no reference touches a little
+ * differently, in runs two pixels wide along a line's staircase that pass
+ * for a core ({@link withoutSpecks}); coverage cancels it out, as it is drawn
+ * alike in white and in black. A reference with no ink at all keeps every
+ * patch. */
+function withoutStrays(
+  alpha: Uint8ClampedArray<ArrayBuffer>,
+  ink: Uint8ClampedArray,
+  width: number,
+): Uint8ClampedArray<ArrayBuffer> {
+  if (!ink.some((v) => v > 0)) return alpha;
+  const out = new Uint8ClampedArray(alpha.length);
+  const seen = new Uint8Array(alpha.length);
+  for (let start = 0; start < alpha.length; start++) {
+    if (alpha[start] === 0 || seen[start]) continue;
+    const patch = patchFrom(alpha, width, start, seen);
+    if (patch.some((p) => ink[p] > 0)) for (const p of patch) out[p] = alpha[p];
+  }
+  return out;
+}
+
+/** The pixels of the marks joined to pixel `start`, a neighbor of eight at a
+ * time, each one marked in `seen`. */
+function patchFrom(
+  alpha: Uint8ClampedArray,
+  width: number,
+  start: number,
+  seen: Uint8Array,
+): number[] {
+  const height = alpha.length / width;
+  const patch = [start];
+  seen[start] = 1;
+  for (let k = 0; k < patch.length; k++) {
+    const x = patch[k] % width;
+    const y = (patch[k] - x) / width;
+    for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++)
+      for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+        const q = ny * width + nx;
+        if (alpha[q] === 0 || seen[q]) continue;
+        seen[q] = 1;
+        patch.push(q);
+      }
+  }
+  return patch;
 }
 
 /** How many of a pixel's eight neighbors a mark's core pixel has as much of

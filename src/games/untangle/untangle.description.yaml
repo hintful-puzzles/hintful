@@ -16,7 +16,7 @@ help:
     Click on a point and drag it to move it.
 
     On the keyboard, the arrow keys pick out the nearest point in that
-    direction, and Space or Tab steps through the points in turn (Shift+Tab
+    direction, and Space steps through the points in turn (Shift+Space
     backwards). Enter picks up the chosen point; the arrow keys then move
     it, and Enter again puts it down.
   hints: |-

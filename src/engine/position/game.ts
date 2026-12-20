@@ -128,7 +128,7 @@ import { sideAimInput } from "./side-aim-input.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 import { sticksSize } from "./sticks-draw.ts";
-import { sticksGeometry, tabThroughSticks } from "./sticks-input.ts";
+import { sticksGeometry } from "./sticks-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { tilingLayout } from "./tiling.ts";
@@ -650,21 +650,6 @@ function laidOutOf<P extends Layers, M extends Named, B, D extends string>(
   return {};
 }
 
-/** `played`, where `draw` is a pile of sticks, with Tab stepping through them:
- * they lie in no rows for the arrows to walk. */
-function tabbed<P extends Layers, M, B>(
-  draw: PositionDraw,
-  played: PartsInput<P, M, B>,
-): PartsInput<P, M, B> {
-  if (!("sticks" in draw)) return played;
-  return {
-    ...played,
-    interpretMove: (s, ui, ds, p, button) =>
-      tabThroughSticks(draw, s, ui, button) ??
-      played.interpretMove(s, ui, ds, p, button),
-  };
-}
-
 /** A tap's target verbs, waiting where the board waits, with the keys of its
  * own beside them and its run over both. */
 function tapped<P extends Layers, M extends Named, B, D extends string>(
@@ -709,7 +694,7 @@ function tapped<P extends Layers, M extends Named, B, D extends string>(
   const mover = "cells" in play.draw ? play.draw.cells.mover : null;
   const keyed =
     tap.keys === undefined
-      ? tabbed(play.draw, played)
+      ? played
       : keysBeside(played, aimInput(tap.keys, rulesOf, mover));
   if (tap.run === undefined) return keyed;
   return runInput(keyed, tap.run, rulesOf, (s: State, at: Point, ui: PositionUi) => {

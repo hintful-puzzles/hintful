@@ -45,7 +45,6 @@ import {
   markBox,
   type ReferenceMarks,
   referenceAlpha,
-  withoutSpecks,
 } from "../mark-flash.ts";
 import { referenceColors } from "../reference-colors.ts";
 import { Drawing } from "./drawing.ts";
@@ -231,12 +230,12 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
     const covered = coveredMarks(bare, white.shown.data, black.shown.data);
     const { width, height } = drawn.shown;
     const refs: ReferenceMarks[] = drawn.hidden.map((hidden, i) => {
-      const alpha = referenceAlpha(
+      const marks = referenceAlpha(
         { shown: drawn.shown.data, hidden },
         { shown: white.shown.data, hidden: white.hidden[i] },
         { shown: black.shown.data, hidden: black.hidden[i] },
+        width,
       );
-      const marks = withoutSpecks(alpha, width);
       return { alpha: marks, box: markBox(marks, width) };
     });
     return transfer(

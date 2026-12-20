@@ -3,11 +3,9 @@
  * within reach of the pointer, a reach wide enough for a finger on a thin
  * stick. A target is a stick's place, as `{ x: place, y: 0 }`, so a tap's
  * verbs and the marks between pieces read it as the cell of a list board.
- * The cursor steps by an arrow to the nearest stick that way, and by Tab and
- * Shift+Tab through the sticks in turn.
+ * The cursor steps by an arrow to the nearest stick that way.
  */
 
-import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { TargetGeometry } from "../contract/target-verbs.ts";
 import type { Point } from "../contract/types.ts";
 import {
@@ -16,17 +14,11 @@ import {
   CURSOR_RIGHT,
   CURSOR_UP,
   type GridCursor,
-  MOD_SHFT,
-  stripModifiers,
 } from "../input/pointer.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
-import type { PositionUi } from "./input.ts";
 import { STICKS_SIDE, type Stick, stickDistance2, sticksOf } from "./sticks.ts";
 import { type SticksDraw, shownAt, sticksLayout } from "./sticks-draw.ts";
-
-/** Tab, which steps the cursor through the sticks. */
-const TAB = 9;
 
 /** Each arrow's step along the two axes, `y` growing downward. */
 const DELTA: Readonly<Record<number, readonly [number, number]>> = {
@@ -198,29 +190,4 @@ export function sticksGeometry<
     },
     moveCursor: (s, { cursor }, button) => stepCursor(pileOf(draw, s), cursor, button),
   };
-}
-
-/** Tab or Shift+Tab on a board of sticks: the cursor shown, on the next stick
- * in the pile's order or the one before. `null` for any other key. */
-export function tabThroughSticks(
-  { sticks: draw }: SticksDraw,
-  s: PositionState<Layers, unknown>,
-  ui: PositionUi,
-  button: number,
-): UiUpdate | null {
-  if (stripModifiers(button) !== TAB || ui.cursor === undefined) return null;
-  const on = s.position[draw.present];
-  const { cursor } = ui;
-  const step = button & MOD_SHFT ? -1 : 1;
-  const next = cursor.visible
-    ? nextOn(on, cursor.x, step)
-    : on[cursor.x] !== 0
-      ? cursor.x
-      : nextOn(on, cursor.x, step);
-  cursor.visible = true;
-  if (next >= 0) {
-    cursor.x = next;
-    cursor.y = 0;
-  }
-  return UI_UPDATE;
 }

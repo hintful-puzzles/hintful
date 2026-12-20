@@ -17,11 +17,12 @@ import { CELL, mark, phrase, unshaped, whole } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import {
   CURSOR_DOWN,
+  CURSOR_LEFT,
   CURSOR_RIGHT,
   CURSOR_SELECT,
+  CURSOR_UP,
   LEFT_BUTTON,
   LEFT_RELEASE,
-  MOD_SHFT,
   RIGHT_BUTTON,
   RIGHT_DRAG,
   RIGHT_RELEASE,
@@ -171,13 +172,36 @@ describe("the keys on a pile", () => {
     expect(ui.cursor.x).toBe(0);
   });
 
-  it("step through the sticks left with Tab, and back with Shift+Tab", () => {
-    const { ui, press } = keys(played(take(1)));
-    ui.cursor = { x: 0, y: 0, visible: true };
-    expect(press(9)).toBe(UI_UPDATE);
-    expect(ui.cursor.x).toBe(2);
-    expect(press(9 | MOD_SHFT)).toBe(UI_UPDATE);
-    expect(ui.cursor.x).toBe(0);
+  it("reach every stick of a dealt pile from any stick, by the arrows alone", () => {
+    // Tab never reaches a game (it leaves the board), so the arrows are the
+    // only way to every stick. Measured 2026-12-20 on 1,800 of Mikado's
+    // piles, of 10 to 30 sticks, whole and with sticks gone: none had a
+    // stick out of reach. Here, piles of 20 with every third stick gone too.
+    const arrows = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
+    let walks = 0;
+    for (let k = 0; k < 6; k++) {
+      const position = piledStart(piling.start, 20, randomNew(`arrows-${k}`));
+      const desc = encodePosition(piling.play.id, 20, { ...start().board, position });
+      const whole = game.newState(game.decodeParams("20"), desc);
+      const gone = whole.position.present.map((v, i) => (i % 3 === 0 ? 0 : v));
+      const thinned = { ...whole, position: { ...whole.position, present: gone } };
+      for (const s of [whole, thinned]) {
+        const on = [...s.position.present.keys()].filter((i) => s.position.present[i]);
+        for (const from of on) {
+          const seen = new Set([from]);
+          for (const at of seen)
+            for (const arrow of arrows) {
+              const { ui, press } = keys(s);
+              ui.cursor = { x: at, y: 0, visible: true };
+              press(arrow);
+              seen.add(ui.cursor.x);
+            }
+          expect([...seen].sort((a, b) => a - b)).toEqual(on);
+          walks++;
+        }
+      }
+    }
+    expect(walks).toBe(6 * (20 + 13));
   });
 
   it("take the stick at the cursor with Enter", () => {

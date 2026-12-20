@@ -1,8 +1,7 @@
 ## Next
 
-Task 3.4: the stray specks while a hint's explanation shows, then keyboard
-and touch in Chrome. No question for the owner is open. When Mikado plays, the owner accepts it, as
-they asked for it by name.
+Task 3.5: file `add-tangle`, then archive. No question for the owner is open.
+When Mikado plays, the owner accepts it, as they asked for it by name.
 
 ## 1. Waits off the grid
 
@@ -19,7 +18,7 @@ they asked for it by name.
       from `spreadColors`, knots and arrows, the held-stick trace, and a
       chain's one-at-a-time exit.
 - [x] 2.2 The topmost-stick `TargetGeometry` for taps, and `look.ts` no
-      longer requiring `puts` there; keyboard stepping by direction and Tab.
+      longer requiring `puts` there; keyboard stepping by direction.
 - [x] 2.3 `deal: pile`, with its margins and angle bound, and the id
       `sticks` segment that refuses a pile that hides its order.
 - [x] 2.4 A capability fixture under `src/engine/testing/fixtures/` for
@@ -33,12 +32,7 @@ they asked for it by name.
 - [x] 3.3 Help page, the game's spec, icons, first save.
 - [x] 3.3a The owner's word: sticks lie over each other with no gap; marks
       by a right drag or two right-clicks only, Thrums too; a left drag pans.
-- [ ] 3.4 Play it in Chrome with mouse, touch and keyboard, and ask for a
+- [x] 3.4 Play it in Chrome with mouse, touch and keyboard, and ask for a
       hint at each stage; a subagent reads the hints against the board.
-      Mouse played and hints read: all nine sentences right. Open: tiny
-      white or blue specks on the outlines of sticks a hint's explanation
-      does not concern (compare a frame before and with the explanation);
-      keyboard and touch not yet played; Thrums' right-drag marks and a left
-      pan on a zoomed board to check in Chrome.
 - [ ] 3.5 File `add-tangle`: dots on ropes as the order's clue (design.md
       § "Tangle reads its order at dots"), then archive this change.

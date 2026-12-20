@@ -44,8 +44,7 @@ help:
     not lie across the first.
 
     On the keyboard, the arrow keys move to the nearest stick that way, and
-    Tab and Shift+Tab step through the sticks in turn. Enter picks up the
-    stick at the cursor.
+    Enter picks up the stick at the cursor.
   sections:
     - heading: The order to pick in
       body: |-

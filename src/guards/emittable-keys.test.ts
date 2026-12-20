@@ -51,6 +51,31 @@ const BUTTON = new Set(["button", "btn", "raw", "rawButton", "key"]);
 const isButton = (e: ts.Expression): boolean =>
   ts.isIdentifier(e) && BUTTON.has(e.text);
 
+/** `stripModifiers(b)` of a button `b`: the button without its modifier
+ * bits, which a game compares as it does the button. */
+const isStripped = (e: ts.Expression): boolean =>
+  ts.isCallExpression(e) &&
+  ts.isIdentifier(e.expression) &&
+  e.expression.text === "stripModifiers" &&
+  e.arguments.length === 1 &&
+  isButton(e.arguments[0]);
+
+/** Whether `e` is a button in `sf`: by its name, stripped of its modifiers,
+ * or a local that holds it stripped (`const base = stripModifiers(button)`). */
+function buttonIn(sf: ts.SourceFile): (e: ts.Expression) => boolean {
+  const held = new Set<string>();
+  for (const n of nodesOf(sf))
+    if (
+      ts.isVariableDeclaration(n) &&
+      ts.isIdentifier(n.name) &&
+      n.initializer !== undefined &&
+      isStripped(n.initializer)
+    )
+      held.add(n.name.text);
+  return (e) =>
+    isButton(e) || isStripped(e) || (ts.isIdentifier(e) && held.has(e.text));
+}
+
 const EQUALITY = new Set([
   ts.SyntaxKind.EqualsEqualsToken,
   ts.SyntaxKind.EqualsEqualsEqualsToken,
@@ -64,11 +89,12 @@ function buttonComparisons(
   sf: ts.SourceFile,
 ): { node: ts.Node; other: ts.Expression }[] {
   const out: { node: ts.Node; other: ts.Expression }[] = [];
+  const isButtonHere = buttonIn(sf);
   for (const n of nodesOf(sf)) {
     if (ts.isBinaryExpression(n) && EQUALITY.has(n.operatorToken.kind)) {
-      if (isButton(n.left)) out.push({ node: n, other: n.right });
-      else if (isButton(n.right)) out.push({ node: n, other: n.left });
-    } else if (ts.isSwitchStatement(n) && isButton(n.expression)) {
+      if (isButtonHere(n.left)) out.push({ node: n, other: n.right });
+      else if (isButtonHere(n.right)) out.push({ node: n, other: n.left });
+    } else if (ts.isSwitchStatement(n) && isButtonHere(n.expression)) {
       for (const clause of n.caseBlock.clauses)
         if (ts.isCaseClause(clause))
           out.push({ node: clause, other: clause.expression });
@@ -262,7 +288,9 @@ describe("no game tests a button this frontend cannot send", () => {
 
   it("has no named constant standing in for an unsendable code", () => {
     // The literal scan above cannot see `const KEY_BACKSPACE = 8; … button ===
-    // KEY_BACKSPACE`.
+    // KEY_BACKSPACE`, nor `const TAB = 9; … stripModifiers(button) !== TAB`:
+    // the key map keeps Tab for leaving the board, so a game's Tab arm, and
+    // the help that told of it, were dead for two games.
     //
     // **The constant's NAME does not identify it**: matching on BACKSPACE,
     // DELETE, ESCAPE misses `const CLEAR = 8`, and would measure a neighbor of
@@ -270,6 +298,13 @@ describe("no game tests a button this frontend cannot send", () => {
     // separates it from the many
     // legitimate `= 8`s (`COL_CURSOR`, `DIR_MAX`, `F_DOT_BLACK`) is that the
     // constant is then **compared against a button**. So match on both.
+    // 8 and 27 are copies of the vocabulary's `BACKSPACE` and `ESCAPE`
+    // wherever they reach; any other control code is dead where nothing sends
+    // it.
+    const unsendableOrCopied = (code: number): boolean =>
+      code === BACKSPACE ||
+      code === ESCAPE ||
+      ((code < 32 || code > 126) && !reachable.has(code));
     const copies: string[] = [];
     for (const sf of readers) {
       const compared = new Set(
@@ -283,7 +318,7 @@ describe("no game tests a button this frontend cannot send", () => {
           ts.isIdentifier(n.name) &&
           n.initializer !== undefined &&
           ts.isNumericLiteral(n.initializer) &&
-          [8, 27].includes(Number(n.initializer.text)) &&
+          unsendableOrCopied(Number(n.initializer.text)) &&
           compared.has(n.name.text)
         )
           copies.push(at(n));
