@@ -1,7 +1,8 @@
 ## Next
 
-4.6's drawing questions go to the owner with 4.5: the owner's word on the
-look and the play. Nothing else is open.
+Section 5, the owner's playtest of 2026-12-21: 5.1 first, since the room
+rule (5.2) and the deal (5.3) need turns that take up length. 5.4 is
+independent. Re-run 4.2's reading after 5.1 and 5.4.
 
 ## 1. The rope model
 
@@ -52,4 +53,34 @@ look and the play. Nothing else is open.
 - [x] 4.4 Play it in the app with pointer, keyboard and touch. Two drawing
       faults found and fixed: a knot on a peg was hidden under it, and a
       straight rope over a peg showed under it whatever the order.
-- [ ] 4.5 The owner's word on the look and the play (asked for by name).
+- [ ] 4.5 The owner's word on the look and the play (asked for by name),
+      after section 5.
+
+## 5. The owner's playtest (2026-12-21)
+
+The owner played it: "mostly cool", with four changes, all decided. Their
+reference screenshot (another game): two ropes twisted round each other
+along the stretch between their pegs, each turn a visible crossing, over
+and under in turn; no numbers. Take the mechanic, never that game's look.
+
+- [ ] 5.1 Draw turns as a twist, never a number: a pair wound n times shows
+      n crossings, alternately over and under, along a stretch both ropes
+      share. The taut minimum puts every turn at one point (design.md
+      § "The taut drawing"), so turns must take up length in the model or
+      the drawing; decide which, and record why.
+- [ ] 5.2 Room is a rule: a move that would wind a pair once more where the
+      stretch has no room for another crossing is refused, and the search,
+      deal and hint follow. An ID with more turns than fit is refused; Knots
+      shipped 2026-12-21, so the owner's direction covers that break.
+- [ ] 5.3 A fresh board never has more than two crossings at one spot.
+- [ ] 5.4 Free ropes stay until the player takes them out: taking out a free
+      rope is its own move, refused for a rope that is not free. A free rope
+      shows that it is free; it is taken out by a tap or click on its peg, or
+      Enter on it. The hint offers taking out as a step, and "takes off"
+      becomes "frees". Solved is every rope taken out.
+- [ ] 5.5 What 4.2's reader found hard to read, for 4.5 if 5.1 and 5.3 do
+      not settle it: a knot over the ringed peg; a hooked rope's taut line
+      through another rope's peg, where "caught on it" and "lies across it"
+      look alike; the target hole's ring is dark on a dark hole, and ring and
+      outline differ by color alone (the engine's marks, in every game); the
+      "Look here." tier outlines the other rope before ringing the end.
