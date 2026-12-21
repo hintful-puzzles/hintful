@@ -2,11 +2,11 @@
  * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes
  * laid at random at a random height order, tangled by random moves with
  * no rope taken out and none leaving a twist without room, and kept where no
- * rope is free, no more than two crossings are drawn at one spot, no rope is
- * drawn over another's peg, and the search
- * (`hooked-ropes-search.ts`) clears it in a line with as many moves of an end
- * as asked for, within its budget. A board the search cannot see through from the start
- * is one whose hint never helps.
+ * rope is free, none is caught on two ropes at one point, no more than two
+ * crossings are drawn at one spot, no rope is drawn over another's peg, and
+ * the search (`hooked-ropes-search.ts`) clears it in a line with as many
+ * moves of an end as asked for, within its budget. A board the search cannot
+ * see through from the start is one whose hint never helps.
  */
 
 import { shuffle } from "../board/shuffle.ts";
@@ -22,7 +22,11 @@ import {
 } from "./hooked-ropes.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
-import { mostCrossingsAtOneSpot, ropeOverPeg } from "./hooked-ropes-twist.ts";
+import {
+  caughtOnTwoAtOnce,
+  mostCrossingsAtOneSpot,
+  ropeOverPeg,
+} from "./hooked-ropes-twist.ts";
 
 /** What a deal is asked for: the grid of sockets, how many ropes, the
  * random moves that tangle them, the length of line to keep, and the
@@ -101,6 +105,10 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
     }
     if (freeRopes(board, memo.taut).length > 0) {
       drawRejected("hooked-ropes: a rope free at the start");
+      continue;
+    }
+    if (caughtOnTwoAtOnce(board, memo.taut(board))) {
+      drawRejected("hooked-ropes: a rope caught on two at one point");
       continue;
     }
     if (mostCrossingsAtOneSpot(board, memo.taut(board)) > 2) {

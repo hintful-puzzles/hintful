@@ -879,6 +879,25 @@ export function ropeOverPeg(board: HookedBoard, shapes: Shapes): boolean {
   });
 }
 
+/** Whether some rope is caught on two ropes at one point of the taut
+ * shapes: their twists are drawn apart along its legs, so the rope folds
+ * back between them, and their crossings pile up round the point. */
+export function caughtOnTwoAtOnce(board: HookedBoard, shapes: Shapes): boolean {
+  return board.ropes.some((_, a) => {
+    const runs = runsOf(board, shapes, a);
+    const shape = shapes[a];
+    return (
+      shape !== null &&
+      runs.some(
+        (run, i) =>
+          i > 0 &&
+          run.other !== runs[i - 1].other &&
+          dist(shape[run.from + 1], shape[runs[i - 1].to + 1]) < AT_ONE,
+      )
+    );
+  });
+}
+
 /** How near crossings lie to be at one spot, in holes: about one and a half
  * ropes' width, under a twist's crossings' spacing, so that its own are
  * never at one. */

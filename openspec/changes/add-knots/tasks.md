@@ -112,8 +112,11 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       should keep such a cluster (5.3's pile-up rule did not catch it).
       Done in part: a self-crossing is painted as a crossing and a fold with
       an edge. Self-crossings come of a V-shaped rope hooked round a straight
-      one, which a straight twist cannot draw without them. Left: the
-      cluster question.
+      one, which a straight twist cannot draw without them. The cluster:
+      B4's olive is caught on yellow and orange at one point, and the deal
+      now rejects a rope caught on two at one point (design.md § "The
+      board, the id and the deal"). Left: such a rope in play still folds
+      back between its two twists.
 - [ ] 5.14 A hook drawn with no twist where none could be placed (B3 after
       step 1: teal on purple at purple's peg 17, `clear: false`): teal
       looks held by a peg, which the help says never happens. Done in part:

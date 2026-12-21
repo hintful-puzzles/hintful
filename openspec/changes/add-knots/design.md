@@ -231,7 +231,13 @@ a board with one (`DESC_CRAMPED`). The rule is a state of the board, not a
 fact of the move, so that every position play reaches loads from its ID.
 The deal also rejects a board with more than two crossings within 0.15 of
 a hole, a rope and a half's width, of one spot (§ "Measured: twists and
-room").
+room"), and one with a rope caught on two ropes at one point of the taut
+shapes. The drawing moves those two twists apart along the rope's legs, so
+the pile-up rule, which reads the drawing, does not see them, and the rope
+folds back between them into a cluster (the third reading's B4, task 5.13).
+That rule costs a deal up to a third more: 56 to 67 ms at 4×4 with 3 ropes,
+82 to 79 at 4×6 with 4, 198 to 264 at 5×6 with 5, 466 to 571 at 6×6 with 6,
+25 deals a size, under load.
 
 **The board as layers** (`hooked-ropes-layers.ts`). A planning position is
 a value a cell in each layer, and a rope's contacts are a list as long as
@@ -529,9 +535,9 @@ still draws a single hook short where it lies near a peg
 - **A single hook may be drawn short.** Room binds a coil only, as the
   owner put it ("wind a pair once more"): a first hook is always made, and
   where its stretch has no room its crossings are drawn closer. Two single
-  hooks at one point (a rope caught on two at once) are allowed in play and
-  drawn over each other; the deal keeps none, as no more than two crossings
-  lie at one spot on a dealt board. The owner judges the look (task 4.5).
+  hooks at one point (a rope caught on two at once) are allowed in play,
+  their twists drawn apart along the rope, which folds back between them;
+  the deal keeps none. The owner judges the look (task 4.5).
 - **Geometry changes which ropes cross when a contact is made or lets
   go**, where a real rope would catch: in a third to two thirds of the moves
   that let one go, by size. The help page states the rule a new crossing
