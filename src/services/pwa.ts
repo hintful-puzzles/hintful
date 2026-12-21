@@ -11,6 +11,7 @@ import {
   NO_DOWNLOAD,
   type PrecacheMessage,
 } from "./precache-plan.ts";
+import { markUpdateReload } from "./update-reload.ts";
 
 if (typeof window === "undefined") {
   throw new Error("PWAManager must run on main thread");
@@ -281,6 +282,7 @@ class PWAManager {
    */
   reloadApp() {
     this._status.set("reloading");
+    markUpdateReload(sessionStorage, Date.now());
     window.location.reload();
   }
 

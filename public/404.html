@@ -4,6 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hintful Puzzles – not found</title>
+  <script>
+    // An update reloads each open tab, and a puzzle renamed or removed since
+    // has no page here: such a tab goes home, before this page paints, since
+    // an installed app has no address bar to leave by. The key and the half
+    // minute are src/services/update-reload.ts's.
+    (() => {
+      const key = "hintful:update-reload";
+      let at = 0;
+      try {
+        at = Number(sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+      } catch {
+        // Storage refused, as a private window may: no note, so no redirect.
+      }
+      if (at > 0 && Date.now() - at < 30000) location.replace("/");
+    })();
+  </script>
 </head>
 <body>
   <h1>Nothing here</h1>
