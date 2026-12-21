@@ -267,6 +267,54 @@ describe("a rope caught on two at once", () => {
   });
 });
 
+describe("a crossing a move brings about", () => {
+  const at = (x: number, y: number) => x + y * 6;
+
+  it("lies under a rope that swept over its socket", () => {
+    // A (0) hangs from (2,0) and (3,0), hooked on B (1), which it pulls up
+    // clear of D (2), standing from (2,1) to (2,3) over B. A's over-leg laid
+    // back to (3,4) lets B go: B springs straight along y = 2, across D's
+    // socket at (2,1)'s side, and lies over D.
+    const start = board(
+      6,
+      [
+        { ends: [at(2, 0), at(3, 0)], hooks: [hook(0, 1, 1)] },
+        { ends: [at(0, 2), at(4, 2)], hooks: [hook(0, 0, 0)] },
+        { ends: [at(2, 1), at(2, 3)], hooks: [] },
+      ],
+      [[2, 1]],
+    );
+    const [, bentB, d] = tauten(start);
+    expect(crossings(bentB ?? [], d ?? [])).toEqual([]);
+    const after = moved(start, 0, 1, at(3, 4));
+    expect(after.ropes[1]?.hooks).toEqual([]);
+    expect(after.above[1][2]).toBe(true);
+  });
+
+  it("lies under a rope whose bend a hook swept across it", () => {
+    // A (0) runs up from (2,5) to (2,1), under B (1) across y = 2 and over
+    // D (2) along y = 4, which lies over B. A's end laid at (3,5) hooks B
+    // and pulls its bend down across D, over it.
+    const start = board(
+      6,
+      [
+        { ends: [at(2, 5), at(2, 1)], hooks: [] },
+        { ends: [at(0, 2), at(5, 2)], hooks: [] },
+        { ends: [at(1, 4), at(4, 4)], hooks: [] },
+      ],
+      [
+        [1, 0],
+        [2, 1],
+      ],
+    );
+    const after = moved(start, 0, 1, at(3, 5));
+    expect(legs(after, 1)).toEqual([[0, 0]]);
+    const [, b, d] = tauten(after);
+    expect(crossings(b ?? [], d ?? [])).toHaveLength(2);
+    expect(after.above[1][2]).toBe(true);
+  });
+});
+
 describe("the taut shape", () => {
   const at = (x: number, y: number) => x + y * 4;
 

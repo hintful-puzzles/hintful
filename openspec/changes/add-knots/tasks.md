@@ -1,8 +1,8 @@
 ## Next
 
-Task 1.5: choose the rule for a crossing that appears when a contact lets
-go; the counts are in design.md § "Measured: contacts hold every move".
-Then 2.1, whose search pays the taut drawing on every move.
+Task 2.1: the search, which keeps each board's taut shapes rather than
+solving them again (design.md § "A crossing that appears when a contact
+lets go": a move costs 0.73 ms to 4.3 ms, mostly the drawing).
 
 ## 1. The rope model
 
@@ -16,9 +16,9 @@ Then 2.1, whose search pays the taut drawing on every move.
 - [x] 1.4 Any number of contacts a pair, a new hook where its rope
       crossed; the taut shape of a coil and of a rope round two, checked by
       hand and by the pulls canceling. The random walk again: no refusal.
-- [ ] 1.5 Count the crossings that appear when a contact lets go apart
-      from those that vanish (counted), and choose the rule that makes the
-      top rope of an appearing one visible (design.md, "Open").
+- [x] 1.5 Count the crossings that appear when a contact lets go apart
+      from those that vanish, and choose the rule that makes the top rope
+      of an appearing one visible: the rope that swept lies over.
 
 ## 2. The deal and the search
 

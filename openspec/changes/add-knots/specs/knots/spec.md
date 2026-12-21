@@ -34,6 +34,18 @@ once more.
   B, and that end is moved to a socket across B
 - **THEN** A is wound round B twice, and both stay on the board
 
+### Requirement: Rules: A rope that sweeps across another lies over it
+
+Where a move brings two ropes to cross that did not, neither of them the
+moved rope nor caught on the other, the rope that swept over the other's
+socket, or swept its bend across the other, SHALL lie over it.
+
+#### Scenario: A rope let go springs over a socket
+
+- **WHEN** a move lets rope B go, and B straightens across the socket of
+  rope D, which lay over B but did not cross it
+- **THEN** B lies over D
+
 ### Requirement: Rules: A rope comes off when it is hooked on none and on top of every rope it crosses
 
 A rope with no hook that lies above every rope it crosses SHALL come off

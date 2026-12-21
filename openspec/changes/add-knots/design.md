@@ -79,9 +79,19 @@ on top" in the owner's words. Coming off moves no other rope's shape, since
 a rope with no contact bends nothing; ropes come off by themselves after each
 move, as many as are free.
 
-The idealization: a rope whose shape changes (a contact let go) slides over or
-under ropes as its height order says, where a real rope could catch. Only a
-contact holds. The help page says so in a sentence.
+The idealization: a rope whose shape changes (a contact made or let go)
+slides over or under ropes, where a real rope could catch. Only a contact
+holds. The help page says so in a sentence.
+
+**A crossing a move brings about** between two ropes neither of them the
+moved one, which did not cross before it, is ordered by which swept across
+the other: a rope cannot pass under a pegged end, so a rope that swept over
+another's socket lies over that rope, and a rope whose bend (a contact)
+swept across another lies over it too. Of the two ropes' vertices, the one
+nearest the new crossing says which: a socket, whose rope lies under; a
+contact, whose rope lies over. A pair that crossed before keeps its order.
+The player sees which rope swung across which, where a height order kept
+from before is shown by nothing.
 
 ### The taut drawing
 
@@ -164,7 +174,7 @@ Random walks wind ropes far more than a deal of a few moves will; the deal
 drawing, solved again for every move and every coming off: the search
 (task 2.1) measures whether that bounds its depth.
 
-**Open: a crossing that appears when a contact lets go.** When a rope
+**A crossing that appears when a contact lets go.** When a rope
 straightens, a pair that did not cross may come to, and which lies on top
 is then the height order, which nothing on the board shows. In the walks
 above, of the pairs neither of them the moved rope, with no contact, whose
@@ -176,17 +186,32 @@ crossings a contact let go changed:
 | 5×5, 5 ropes | 1,149 | 443 (39%) | 298 | 289 |
 | 6×6, 8 ropes | 1,246 | 823 (66%) | 923 | 876 |
 
-Those that came to cross need a rule a player can see (task 1.5): for
-example, the rope that straightened passes under, as a rope springing back
-along the table would.
+Counted over every move, not only those letting a contact go, the pairs
+that came to cross (the same walks, by what the move did; and of all of
+them, how many of the two ropes changed shape, and whether the crossings
+came odd, a rope swept over a socket, or even, a bend swept across):
+
+| Board | On a contact made | Let go | Neither | Both changed shape | One | Odd | Even |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4×4, 3 ropes | 59 | 68 | 55 | 85 | 97 | 162 | 20 |
+| 5×5, 5 ropes | 272 | 298 | 304 | 538 | 335 | 707 | 167 |
+| 6×6, 8 ropes | 1,149 | 923 | 737 | 1,898 | 901 | 2,250 | 559 |
+
+"The rope that straightened passes under" would leave the larger part
+undecided, both ropes having moved, and the crossings come on every kind
+of move. **Decided:** the rope that swept lies over (§ "The rope model"),
+which every case decides. It solves the taut drawing once more a move:
+0.73 ms on 4×4, 1.9 ms on 5×5 and 4.3 ms on 6×6, which the search (task
+2.1) brings down by keeping each board's shapes.
 
 ## Risks / Trade-offs
 
 - **A coil reads as a plain crossing**: two ropes wound round each other
   run straight through one point. The drawing (task 3.2) marks it, with its
   turns.
-- **Geometry may change which ropes cross when a contact lets go**, where a
-  real rope would catch. Measure how often letting a hook go changes
-  another pair's crossings; the help page states the rule.
+- **Geometry changes which ropes cross when a contact is made or lets
+  go**, where a real rope would catch: in a third to two thirds of the moves
+  that let one go, by size. The help page states the rule a new crossing
+  follows.
 - **Search size.** Two ends per rope times the empty sockets is the
   branching; measure the search's cost at each size before the menu.

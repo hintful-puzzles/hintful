@@ -467,5 +467,62 @@ export function moveEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusa
     if (i === a) ends[end] = to;
     return { ends, hooks };
   });
-  return renumbered({ sockets: board.sockets, ropes, above });
+  return swept(renumbered({ sockets: board.sockets, ropes, above }), shapes, a);
+}
+
+/** The rope of `x` and `y` that swept across the other to bring about a
+ * crossing at `at`: of the two ropes' vertices, the nearest to it is a
+ * socket the other swept over, or a contact whose rope swept its bend
+ * across the other. */
+function sweeper(x: readonly Point[], y: readonly Point[], at: Point): 0 | 1 {
+  let best = Number.POSITIVE_INFINITY;
+  let who: 0 | 1 = 0;
+  for (const [r, line] of [x, y].entries())
+    for (const [i, v] of line.entries()) {
+      const d = Math.hypot(v.x - at.x, v.y - at.y);
+      if (d >= best) continue;
+      best = d;
+      const socket = i === 0 || i === line.length - 1;
+      who = (socket ? 1 - r : r) as 0 | 1;
+    }
+  return who;
+}
+
+/** `board` after a move with each pair that came to cross, the moved rope
+ * `a` and pairs in contact aside, ordered by which swept across the other:
+ * a rope cannot pass under a pegged end, so the one that swept lies over.
+ * `before` is each rope's shape before the move. */
+function swept(board: HookedBoard, before: Shapes, a: number): HookedBoard {
+  const after = tauten(board);
+  let above: boolean[][] | null = null;
+  for (let p = 0; p < after.length; p++)
+    for (let q = p + 1; q < after.length; q++) {
+      const [sp, sq, bp, bq] = [after[p], after[q], before[p], before[q]];
+      if (
+        p === a ||
+        q === a ||
+        sp === null ||
+        sq === null ||
+        bp === null ||
+        bq === null
+      )
+        continue;
+      if (board.ropes[p]?.hooks.some((h) => h.rope === q)) continue;
+      if (crossings(bp, bq).length > 0) continue;
+      const met = crossings(sp, sq);
+      if (met.length === 0) continue;
+      const [i] = met[0];
+      // A crossing at a socket may lie a rounding past the polyline's ends.
+      const s = Math.max(0, Math.min(Math.floor(i), sp.length - 2));
+      const t = i - s;
+      const at = {
+        x: sp[s].x + t * (sp[s + 1].x - sp[s].x),
+        y: sp[s].y + t * (sp[s + 1].y - sp[s].y),
+      };
+      const [top, under] = sweeper(sp, sq, at) === 0 ? [p, q] : [q, p];
+      above ??= board.above.map((row) => [...row]);
+      above[top][under] = true;
+      above[under][top] = false;
+    }
+  return above === null ? board : { ...board, above };
 }
