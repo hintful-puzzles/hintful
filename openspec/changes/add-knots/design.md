@@ -322,6 +322,18 @@ refused in silence reads as broken in any game. Under random play from a
 deal, 12 deals a size and 20 moves each, the rule refuses 10.6% of
 candidate moves at 4×4 with 3 ropes, 4.9% at 4×6 with 4, 5.7% at 5×6 with
 5 and 6.4% at 6×6 with 6; random play winds more than a solver does.
+
+**Decided: a deal hooks a pair once at most** (the owner's third look,
+2026-12-21). A pair hooked twice is drawn as a coil of four or five
+crossings, and unwinding it is one move made twice: the owner found it
+repetitive, with no puzzle in it. The deal's random walk refuses a move
+that winds a pair past `DEALT_TURNS`, one; play keeps two. Rejecting a
+dealt coil afterwards instead was slower at every size (4×4 with 3 ropes
+1.8 s a deal, median of 12). With the walk's limit, 4×4 with 3 ropes took
+0.8 s (4 s at worst), as three ropes hooked once a pair are seldom all
+caught; with 4 ropes, 70 ms, so the smallest preset and the default have
+4. Medians at 4×6, 5×6 and 6×6: 150, 95 and 105 ms, against 50, 55 and
+105 with coils.
 The deal also rejects a board with more than two crossings within 0.15 of
 a hole, a rope and a half's width, of one spot (§ "Measured: twists and
 room"), and one with a rope caught on two ropes at one point of the taut

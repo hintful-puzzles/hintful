@@ -19,6 +19,7 @@ import {
   moveEnd,
   type Rope,
   straightOverPeg,
+  windsPast,
 } from "./hooked-ropes.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
@@ -77,8 +78,13 @@ export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
   }
 }
 
-/** `board` after a move at random among those it allows: one that leaves a
- * twist no room is refused. */
+/** How many times a deal winds two ropes round each other: once. A pair
+ * wound twice is drawn as a coil of four or five crossings, and unwinding it
+ * is the same move made twice, which the owner's playtest found tedious. */
+export const DEALT_TURNS = 1;
+
+/** `board` after a move at random among those it allows, winding no pair
+ * past {@link DEALT_TURNS}. */
 function randomMove(
   board: HookedBoard,
   memo: ShapeMemo,
@@ -88,7 +94,8 @@ function randomMove(
   shuffle(moves, rng);
   for (const move of moves) {
     const after = moveEnd(board, move, memo.taut);
-    if (typeof after !== "string") return after;
+    if (typeof after !== "string" && !windsPast(board, after, DEALT_TURNS))
+      return after;
   }
   return board;
 }

@@ -78,8 +78,8 @@ peg's rope.
 ### Requirement: A board of hooked ropes winds a pair twice at most
 
 A carry that leaves two ropes wound round each other more than twice, and
-more than they were, SHALL be refused by play, the search and the deal; an
-ID with such a pair SHALL load. A twist with no room along its ropes SHALL
+more than they were, SHALL be refused by play and the search; the deal
+SHALL hook a pair once at most; an ID with such a pair SHALL load. A twist with no room along its ropes SHALL
 be drawn shorter, its crossings never closer than 0.15 of a hole, or round
 a peg, never refused for want of room. Where a carry's drop is refused so,
 the status line SHALL say why until the next input.
@@ -95,6 +95,11 @@ the status line SHALL say why until the next input.
 - **WHEN** a rope hooked on another is wound round it again with its end a
   hole from the coil
 - **THEN** the move is made, and the coil is drawn shorter
+
+#### Scenario: A new board has no coil
+
+- **WHEN** a board of hooked ropes is dealt
+- **THEN** no two ropes are hooked together more than once
 
 ### Requirement: A carry's piece may be taken away by a tap on it
 

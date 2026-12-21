@@ -129,3 +129,7 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.18 The owner's second playtest: no rule of room; a pair wound twice
       at most, a third turn refused with its reason in the status line
       (design.md § "The board, the id and the deal").
+- [x] 5.19 The owner's third look: a deal hooks a pair once at most, and
+      4x4 has 4 ropes (design.md § "The board, the id and the deal").
+- [ ] 5.20 The owner asked for smooth animation everywhere: a move's ropes
+      glide from the old shapes to the new.

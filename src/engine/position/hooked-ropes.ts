@@ -661,13 +661,17 @@ function turnsOf(board: HookedBoard): Map<number, number> {
   return out;
 }
 
-/** Whether `after` winds a pair round each other more than
- * {@link MOST_TURNS} times, and more than `before` did: a board loaded so
- * may still be played, toward fewer. */
-export function windsPast(before: HookedBoard, after: HookedBoard): boolean {
+/** Whether `after` winds a pair round each other more than `most` times,
+ * and more than `before` did: a board loaded so may still be played, toward
+ * fewer. */
+export function windsPast(
+  before: HookedBoard,
+  after: HookedBoard,
+  most = MOST_TURNS,
+): boolean {
   const was = turnsOf(before);
   for (const [pair, turns] of turnsOf(after))
-    if (turns > MOST_TURNS && turns > (was.get(pair) ?? 0)) return true;
+    if (turns > most && turns > (was.get(pair) ?? 0)) return true;
   return false;
 }
 

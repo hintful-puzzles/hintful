@@ -35,7 +35,8 @@ help:
         Two hooked ropes are drawn twisted round each other along a short
         stretch, crossing over and under in turn: a hook shows two crossings,
         or three where both ropes run straight through it, and each turn two
-        more. Two ropes are wound round each other twice at most: a move that
+        more. A new board hooks two ropes together once at most. In play
+        they are wound round each other twice at most: a move that
         would wind them a third time cannot be made, and the line under the
         board says so. A twist with little room is drawn tighter.
   controls: |-
@@ -175,7 +176,9 @@ settings:
     doc: How many ropes there are.
     min: 2
     max: 6
-    default: 3
+    # A deal winds a pair once at most, and three ropes on 4x4 then take
+    # 0.8 s to deal (4 s at worst), four 70 ms.
+    default: 4
     words: "{n} ropes"
 id:
   - { ropes: peg, tangle: tangle }
@@ -194,7 +197,7 @@ play:
       takes: { move: takeOut, does: take out its rope }
   draw:
     - { ropes: peg, tangle: tangle }
-  boards: [4x4r3, 4x6r4, 5x6r5, 6x6r6]
+  boards: [4x4r4, 4x6r4, 5x6r5, 6x6r6]
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
     ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."
