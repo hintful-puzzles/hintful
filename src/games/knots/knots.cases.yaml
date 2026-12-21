@@ -43,19 +43,20 @@ hint:
 
 ids:
   # Two diagonals hooked where they cross, the first rope's leg toward its
-  # first end over the second.
-  - id: "4x4r2:0-15:0a;3-12:0b/1"
+  # first end over the second; a third rope along the bottom row, crossing
+  # nothing, as a board has three at least.
+  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
     writesBack: true
   # Two ends in one hole.
-  - {id: "4x4r2:0-15;0-12/1", refused: '/./'}
+  - {id: "4x5r3:0-15;0-12;16-19/111", refused: '/./'}
   # A contact on one rope alone.
-  - {id: "4x4r2:0-15:0a;3-12/1", refused: DESC_UNPAIRED_HOOK}
+  - {id: "4x5r3:0-15:0a;3-12;16-19/111", refused: DESC_UNPAIRED_HOOK}
   # The top row's rope runs straight over the peg in hole 1, which play
-  # reaches: it is drawn round the peg, crossing the peg's rope below it.
-  - id: "4x4r2:0-3;1-13/1"
+  # reaches: it is drawn round the peg's far side, crossing nothing.
+  - id: "4x5r3:0-3;1-13;16-19/111"
     writesBack: true
-  # Two ropes that cross nothing, free before the first move.
-  - id: "4x4r2:0-3;12-15/1"
+  # Ropes that cross nothing, free before the first move.
+  - id: "4x5r3:0-3;12-15;16-19/111"
     writesBack: true
 
 params:
@@ -63,19 +64,21 @@ params:
   - {read: 6x6r6, full: 6x6r6}
   - {read: 4x4r7, refused: '/./'}
   - {read: 3x4r2, refused: '/./'}
+  - {read: 4x4r2, refused: '/./'}
 
 positions:
-  - id: "4x4r2:0-15:0a;3-12:0b/1"
+  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
     status: ongoing
   # The first rope's end, whose leg lies over the second, laid back across
   # the second: the hook goes, and both ropes, hooked on nothing and crossing
   # nothing, are free; each taken out, the board is solved.
-  - id: "4x4r2:0-15:0a;3-12:0b/1"
+  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
     moves: [{move: carry, f: 0, t: 14}]
     status: ongoing
-  - id: "4x4r2:0-15:0a;3-12:0b/1"
+  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
     moves:
       - {move: carry, f: 0, t: 14}
       - {move: takeOut, f: 14, t: 15}
       - {move: takeOut, f: 3, t: 12}
+      - {move: takeOut, f: 16, t: 19}
     status: solved

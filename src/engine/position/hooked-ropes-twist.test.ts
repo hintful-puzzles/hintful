@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import type { Hook, HookedBoard } from "./hooked-ropes.ts";
-import { laidEnd, MOST_TURNS, moveEnd, tauten } from "./hooked-ropes.ts";
+import { crossings, laidEnd, MOST_TURNS, moveEnd, tauten } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
@@ -247,27 +247,27 @@ describe("a rope across another's peg", () => {
     return [s.at, t.at] as const;
   };
 
-  it("is drawn round the peg, crossing its rope, where it runs through it", () => {
+  it("is drawn round the peg's far side, crossing nothing, where it runs through it", () => {
     // The top row's rope runs through the peg in hole (1, 0), whose rope
-    // leaves it downward: the shapes count the two as crossing there.
+    // leaves it downward: the shapes take the peg's end a hair back along its
+    // rope, so the two do not cross, and the strand passes above the peg.
     const board = pair([at(0, 0), at(3, 0)], [], [at(1, 0), at(1, 3)], []);
     const [s, t] = drawn(board);
+    const shapes = tauten(board);
+    expect(crossings(shapes[0] as Point[], shapes[1] as Point[])).toEqual([]);
     expect(reachTo(board.sockets[at(1, 0)], s)).toBeGreaterThan(CLEAR);
-    expect(timesCrossed(s, t)).toBe(1);
-    expect(ropeOverPeg(board, tauten(board))).toBe(false);
-    // Far enough out that the peg's rope shows between its peg and the
-    // crossing, past both ropes' half widths: at the peg's rim, the rope on
-    // top hid where the other starts.
+    expect(timesCrossed(s, t)).toBe(0);
+    expect(ropeOverPeg(board, shapes)).toBe(false);
     const peg = board.sockets[at(1, 0)];
-    // The peg's rope runs straight down from it: where the strand meets that.
-    const below = s.flatMap((p, i) => {
+    // Where the strand passes the peg's column: above it, clear of its rim.
+    const over = s.flatMap((p, i) => {
       const q = s[i + 1];
       if (q === undefined || (p.x - peg.x) * (q.x - peg.x) > 0 || p.x === q.x)
         return [];
       return [p.y + ((peg.x - p.x) / (q.x - p.x)) * (q.y - p.y)];
     });
-    expect(below.length).toBeGreaterThan(0);
-    expect(Math.min(...below) - peg.y).toBeGreaterThan(PEG_RADIUS + 0.2);
+    expect(over.length).toBeGreaterThan(0);
+    expect(peg.y - Math.max(...over)).toBeGreaterThan(PEG_RADIUS);
   });
 
   it("bends past a peg on its line, never wrapping half round it", () => {

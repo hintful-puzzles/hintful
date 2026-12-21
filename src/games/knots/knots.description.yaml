@@ -174,7 +174,8 @@ settings:
     kw: ropes
     name: Ropes
     doc: How many ropes there are.
-    min: 2
+    # Two ropes, hooked once at most, make no tangle the deal's line asks.
+    min: 3
     max: 6
     # A deal winds a pair once at most, and three ropes on 4x4 then take
     # 0.8 s to deal (4 s at worst), four 70 ms.
