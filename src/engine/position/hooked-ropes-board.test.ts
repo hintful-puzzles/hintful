@@ -434,6 +434,11 @@ function underTop(a: Point, b: Point, t: number, u: Point, v: Point): Point[] {
     .map((s) => lerp(a, b, s));
 }
 
+/** Whether `at` lies under the middle half of the body of the rope drawn
+ * along `line`. */
+const underBody = (at: Point, line: readonly Point[]): boolean =>
+  line.some((e, n) => n > 0 && near(at, line[n - 1], e, BODY / 4 + 0.5));
+
 /** For each crossing of two ropes drawn on `board` outside a twist, the
  * points of the lower rope's middle line that lie under the top rope's body
  * and near no third rope, and the rope painted last over each. */
@@ -493,7 +498,8 @@ function lastOverCrossings(
           over.at[m],
           over.at[m + 1],
         )
-          .filter((at) => !crowded(at, [p, q]))
+          // A rope bent round a peg leaves the line of its segment.
+          .filter((at) => !crowded(at, [p, q]) && underBody(at, over.at))
           .map((at) => paintedLastAt(ops, at));
         out.push({ top, last, at: `ropes ${p} and ${q} at ${here.x},${here.y}` });
       }

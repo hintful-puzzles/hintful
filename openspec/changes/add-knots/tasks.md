@@ -1,9 +1,9 @@
 ## Next
 
-5.11 to 5.14's rest; then a fourth reading (a
-subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
-crossings and each turn one more, and that lines are now mostly 3 moves
-(design.md § "Measured: twists and room").
+5.13 and 5.14's rest; then a fourth reading (a subagent, as 4.2), then 4.5,
+the owner's look: tell them a hook shows two crossings and each turn two
+more, and that lines are now mostly 3 moves (design.md § "Measured: twists
+and room").
 
 ## 1. The rope model
 
@@ -88,22 +88,10 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.10 A twist crosses `2k` times, `2k + 1` where the legs set an odd
       count, strictly in turn, in the rules' length; plies drawn narrower
       (design.md § "The taut drawing").
-- [ ] 5.11 A twist lies lengthwise along a third rope, which weaves through
-      it and shows round end caps mid-rope (B1 after step 1, the hint's
-      step 2: purple/yellow along teal 14-1). A twist keeps clear of other
-      ropes as of pegs, and a rope is never drawn with a cap mid-way.
-      Done in part: a twist's crossings are painted run by run, so no cap
-      ends on the other strand; placement prefers no rope along the twist;
-      a crossing's repaint is as long as the crossing's angle needs and
-      stops short of a crossing where its rope lies under (B4 start: teal
-      over purple capped on olive).
-      Left: B1 step 2 itself, a coil of three on a peg whose only places
-      with room lie along teal. Making "clear of ropes" binding, as pegs
-      are, would refuse those moves as cramped: weigh it.
-- [ ] 5.12 A rope still drawn over another's peg (B2 after step 1: yellow
-      3-22 over magenta's peg at 14), and a free rope wrapped round
-      another's peg so that rope seems to start mid-air (B3 step 4: yellow
-      round teal's peg 12). 5.7's routing misses both.
+- [x] 5.11 No round cap mid-rope at a twist or crossing; a coil with room
+      only along a third rope (B1) stays, clear of ropes kept a preference.
+- [x] 5.12 Ropes round pegs: B2's yellow goes round; a strand crossing the
+      peg's rope beside the peg goes round wider, so that rope shows.
 - [ ] 5.13 A rope crossing itself merges into one shape that looks forked,
       and a hairpin's round cap reads as a cut end (B4 start: magenta, and
       purple inside it; B4 step 2: olive twice, its twists with teal, orange

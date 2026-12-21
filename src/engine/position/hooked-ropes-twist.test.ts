@@ -225,6 +225,19 @@ describe("a rope across another's peg", () => {
     expect(reachTo(board.sockets[at(1, 0)], s)).toBeGreaterThan(CLEAR);
     expect(timesCrossed(s, t)).toBe(1);
     expect(ropeOverPeg(board, tauten(board))).toBe(false);
+    // Far enough out that the peg's rope shows between its peg and the
+    // crossing, past both ropes' half widths: at the peg's rim, the rope on
+    // top hid where the other starts.
+    const peg = board.sockets[at(1, 0)];
+    // The peg's rope runs straight down from it: where the strand meets that.
+    const below = s.flatMap((p, i) => {
+      const q = s[i + 1];
+      if (q === undefined || (p.x - peg.x) * (q.x - peg.x) > 0 || p.x === q.x)
+        return [];
+      return [p.y + ((peg.x - p.x) / (q.x - p.x)) * (q.y - p.y)];
+    });
+    expect(below.length).toBeGreaterThan(0);
+    expect(Math.min(...below) - peg.y).toBeGreaterThan(PEG_RADIUS + 0.2);
   });
 
   it("is drawn round the peg on the side it passes, crossing nothing new", () => {

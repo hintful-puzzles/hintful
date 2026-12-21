@@ -176,12 +176,25 @@ drawing (`hooked-ropes-twist.ts`) does it:
   half a hole beyond the place that clears the pegs: a coil of five
   crossings spans a hole and a half, and a grid a hole apart has no room
   for it between holes.
+- **Decided: clear of ropes is a preference, not a rule.** A coil whose only
+  places with room have another rope along them (B1 of the third reading,
+  a coil of three on a peg, teal through it) would be refused as cramped if
+  it were binding, a refusal for a reason only the drawing has. Measured on
+  84 played boards a size (12 deals, 7 positions each): 0 of 66 coils at
+  4×4 with 3 ropes had a rope along them, 2 of 86 at 4×6 with 4, 2 of 58 at
+  5×6 with 5 and 3 of 35 at 6×6 with 6. Breaking ties among equally clear
+  places by the least rope alongside was tried and raised twists with a rope
+  along them from 13 to 23, 13 to 30 and 10 to 26 at the three larger sizes.
 - A rope that would run across another's peg goes round it, on the side it
   passes; through the peg's very center, on the side the peg's rope leaves
   by, so the two cross beside the peg as the taut shapes count them to (a
   segment through a socket meets that rope), or the other side where the
-  two are hooked and cross only in their twists. Going round on the side
-  it passes crosses nothing new, so the drawing shows the board the model
+  two are hooked and cross only in their twists. Where the peg's rope
+  leaves on the side the strand goes round, the two cross beside the peg,
+  and the strand goes round wider (0.48 of a hole from the peg's center, not
+  0.33) so a stretch of the peg's rope shows before the crossing: at the
+  rim, the rope on top hid where the other starts (task 5.12). Going round
+  on the side it passes crosses nothing new, so the drawing shows the board the model
   holds, and the crossing beside the peg is painted over or under as the
   pair's order says.
 - Where neither found room, the painter's order stands, and the deal

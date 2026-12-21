@@ -708,9 +708,21 @@ export function twistedStrands(
   });
 }
 
-/** The arc of points round `peg` at {@link ROUND_PEG} from `from` to `to`,
- * both at that distance, the way that passes `side`. */
-function arcRound(peg: Point, from: Point, to: Point, side: Point): Point[] {
+/** How far a strand keeps from another rope's peg, going round it on the
+ * side that rope leaves by, which it crosses there: far enough that a stretch
+ * of that rope shows between its peg and the crossing, where at
+ * {@link ROUND_PEG} the crossing hid where it starts. */
+const ROUND_CROSSING = ROUND_PEG + 0.15;
+
+/** The arc of points round `peg` at `radius` from `from` to `to`, both at
+ * that distance, the way that passes `side`. */
+function arcRound(
+  peg: Point,
+  from: Point,
+  to: Point,
+  side: Point,
+  radius: number,
+): Point[] {
   const angle = (p: Point) => Math.atan2(p.y - peg.y, p.x - peg.x);
   const [t0, t1, ts] = [angle(from), angle(to), angle(add(peg, side))];
   const turn = (x: number) => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -720,7 +732,7 @@ function arcRound(peg: Point, from: Point, to: Point, side: Point): Point[] {
   const n = Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 10)));
   return Array.from({ length: n - 1 }, (_, i) => {
     const t = t0 + (sweep * (i + 1)) / n;
-    return add(peg, { x: ROUND_PEG * Math.cos(t), y: ROUND_PEG * Math.sin(t) });
+    return add(peg, { x: radius * Math.cos(t), y: radius * Math.sin(t) });
   });
 }
 
@@ -752,6 +764,14 @@ function sideOf(
   return scale(normal, caught ? -toward : toward);
 }
 
+/** Whether a strand going round `peg` on `side` crosses the peg's rope
+ * there: the rope leaves its peg on that side. */
+function crossesBeside({ q, e, at: peg }: PegOf, side: Point, shapes: Shapes): boolean {
+  const line = shapes[q] as readonly Point[];
+  const leaves = unit(sub(e === 0 ? line[1] : line[line.length - 2], peg));
+  return leaves !== null && leaves.x * side.x + leaves.y * side.y > 0;
+}
+
 /** The points the segment `y z` of a strand takes round the pegs it would
  * run across, in order along it. A peg whose circle holds an end of the
  * segment is left: the strand starts or ends at its side, and the painter's
@@ -771,12 +791,18 @@ function detoursOf(
     const t = (peg.at.x - y.x) * u.x + (peg.at.y - y.y) * u.y;
     const off = sub(add(y, scale(u, t)), peg.at);
     if (len(off) >= ROUND_PEG) continue;
-    const half = Math.sqrt(ROUND_PEG ** 2 - len(off) ** 2);
-    if (t - half <= 0 || t + half >= span) continue;
     const side = sideOf(peg, off, u, shapes, caught.has(peg.q));
-    const from = add(y, scale(u, t - half));
-    const to = add(y, scale(u, t + half));
-    detours.push({ t, pts: [from, ...arcRound(peg.at, from, to, side), to] });
+    const radii = crossesBeside(peg, side, shapes)
+      ? [ROUND_CROSSING, ROUND_PEG]
+      : [ROUND_PEG];
+    for (const radius of radii) {
+      const half = Math.sqrt(radius ** 2 - len(off) ** 2);
+      if (t - half <= 0 || t + half >= span) continue;
+      const from = add(y, scale(u, t - half));
+      const to = add(y, scale(u, t + half));
+      detours.push({ t, pts: [from, ...arcRound(peg.at, from, to, side, radius), to] });
+      break;
+    }
   }
   return detours.sort((p, q) => p.t - q.t).flatMap((x) => x.pts);
 }
