@@ -1,7 +1,7 @@
 /**
  * A planning game's drawing where its description draws `ropes`: a board of
- * holes, a rope's two ends pegged in two of them, each rope taut between the
- * ropes it is caught on (`hooked-ropes.ts`). A hole is a dark well and a peg
+ * holes, a rope's two ends pegged in two of them, each rope running through
+ * the hooks it is caught at (`hooked-ropes.ts`). A hole is a dark well and a peg
  * a disc of its rope's color. A rope is a string with a dark edge, and where
  * two cross, the one on top is painted again over the other: the higher of
  * the pair, or in a twist the one its crossing says. A pair's contacts at
@@ -221,22 +221,15 @@ function onTop(
   return board.above[a][b];
 }
 
-/** How wide a rope's body is where it is twisted with another: narrower,
- * as a ply of the two, so that a coil's crossings, which come close, stay
- * apart. */
-const plyWidth = (width: number): number => Math.max(2, Math.round(width * 0.7));
-
-/** A rope's stretch: its edge, then its body, narrower in a twist. */
+/** A rope's stretch: its edge, then its body. */
 function paintRope(
   dr: GameDrawing,
-  { at, over }: Strand,
+  at: readonly Point[],
   color: number,
   width: number,
 ): void {
-  const wide = (k: number) => (over[k - 1] === null ? width : plyWidth(width));
-  for (let k = 1; k < at.length; k++)
-    dr.drawLine(at[k - 1], at[k], COL_EDGE, wide(k) + 2 * EDGE);
-  for (let k = 1; k < at.length; k++) dr.drawLine(at[k - 1], at[k], color, wide(k));
+  stroke(dr, at, COL_EDGE, width + 2 * EDGE);
+  stroke(dr, at, color, width);
 }
 
 /** What `board`, from its layers, is drawn from, worked out once a
@@ -315,7 +308,7 @@ function paintRopes(dr: GameDrawing, scene: RopesScene): void {
       (p, q) =>
         board.above[p].filter(Boolean).length - board.above[q].filter(Boolean).length,
     );
-  for (const a of order) paintRope(dr, drawn[a] as Strand, COL_ROPE + a, width);
+  for (const a of order) paintRope(dr, (drawn[a] as Strand).at, COL_ROPE + a, width);
   paintTwists(dr, scene, order);
   // The body reaches past the edge, so the stretch leaves no edge across the
   // rope's own body.
@@ -325,13 +318,12 @@ function paintRopes(dr: GameDrawing, scene: RopesScene): void {
     const room = roomAlong(line, along, unders.get(a) ?? [], width);
     paintOver(dr, scene, a, along, overReach(width, sine), room);
   }
-  paintFolds(dr, scene, order);
   // A free rope lies over every rope it crosses.
   for (const a of scene.free) {
     if (!order.includes(a)) continue;
     const strand = drawn[a] as Strand;
     stroke(dr, strand.at, COL_SHINE, width + 2 * EDGE + 2 * shineOf(width));
-    paintRope(dr, strand, COL_ROPE + a, width);
+    paintRope(dr, strand.at, COL_ROPE + a, width);
   }
   for (const a of order)
     for (const s of (board.ropes[a] ?? { ends: [] }).ends)
@@ -386,64 +378,12 @@ function paintTwists(
       if (over[i]?.over !== true) continue;
       let j = i;
       while (j + 1 < over.length && over[j + 1]?.over === true) j++;
-      paintRope(
-        dr,
-        { at: at.slice(i, j + 2), over: over.slice(i, j + 1) },
-        COL_ROPE + a,
-        width,
-      );
+      paintRope(dr, at.slice(i, j + 2), COL_ROPE + a, width);
       for (const end of [i, j + 1])
-        stroke(dr, around(at, end, EDGE + 1), COL_ROPE + a, plyWidth(width));
+        stroke(dr, around(at, end, EDGE + 1), COL_ROPE + a, width);
       i = j;
     }
   }
-}
-
-/** Where a rope folds back on itself, the stretch after the fold painted
- * over the one before it, edged, so the fold does not read as a cut end. */
-function paintFolds(
-  dr: GameDrawing,
-  { drawn, width }: RopesScene,
-  order: readonly number[],
-) {
-  for (const a of order) {
-    const { at } = drawn[a] as Strand;
-    for (const v of foldsOf(at))
-      paintRope(dr, { at: ahead(at, v, 2 * width), over: [] }, COL_ROPE + a, width);
-  }
-}
-
-/** The points of `line` where it turns back by more than {@link FOLD}. */
-function foldsOf(line: readonly Point[]): number[] {
-  const out: number[] = [];
-  for (let v = 1; v + 1 < line.length; v++) {
-    const [p, q, r] = [line[v - 1], line[v], line[v + 1]];
-    const [u, w] = [
-      { x: q.x - p.x, y: q.y - p.y },
-      { x: r.x - q.x, y: r.y - q.y },
-    ];
-    const n = Math.hypot(u.x, u.y) * Math.hypot(w.x, w.y);
-    if (n > 0 && (u.x * w.x + u.y * w.y) / n < Math.cos(FOLD)) out.push(v);
-  }
-  return out;
-}
-
-/** How sharply a rope turns to be folded back: past this angle, its two
- * stretches overlap by more than a rope's width near the turn. */
-const FOLD = (2 * Math.PI) / 3;
-
-/** The stretch of `line` from its point `v` on, `reach` pixels long. */
-function ahead(line: readonly Point[], v: number, reach: number): Point[] {
-  const out: Point[] = [line[v]];
-  let left = reach;
-  for (let k = v + 1; k < line.length && left > 0; k++) {
-    const [p, q] = [line[k - 1], line[k]];
-    const d = Math.hypot(q.x - p.x, q.y - p.y);
-    const f = Math.min(1, left / d);
-    out.push({ x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y) });
-    left -= d;
-  }
-  return out;
 }
 
 /** Where `line` crosses itself: along the later of the two stretches, which
@@ -591,7 +531,7 @@ function paintTraced(dr: GameDrawing, scene: RopesScene): void {
   if (rope === null || strand === null) return;
   if (scene.free.includes(traced))
     stroke(dr, strand.at, COL_SHINE, width + 2 * EDGE + 2 * shineOf(width));
-  paintRope(dr, strand, COL_ROPE + traced, width);
+  paintRope(dr, strand.at, COL_ROPE + traced, width);
   for (const s of rope.ends) paintPeg(dr, scene, pixel(board.sockets[s]), traced);
 }
 
@@ -619,8 +559,7 @@ function paintDragged(dr: GameDrawing, scene: RopesScene, lifted: Lifted): void 
   const twist = forward.over.findIndex((o) => o !== null);
   const from = twist < 0 ? forward.at.length - 1 : twist;
   const at = [pointer, ...forward.at.slice(from)];
-  const over = [null, ...forward.over.slice(from)];
-  paintRope(dr, { at, over }, COL_ROPE + held, scene.width);
+  paintRope(dr, at, COL_ROPE + held, scene.width);
   paintPeg(dr, scene, pixel(board.sockets[rope.ends[1 - end]]), held);
   paintPeg(dr, scene, pointer, held);
   paintHeld(dr, scene, pointer);
@@ -749,7 +688,7 @@ function paintGliding(
   for (const a of order) {
     const at = tweened(from[a], drawn[a]?.at ?? null, f);
     if (at === null) continue;
-    paintRope(dr, { at, over: at.map(() => null) }, COL_ROPE + a, width);
+    paintRope(dr, at, COL_ROPE + a, width);
     paintPeg(dr, scene, at[0], a);
     paintPeg(dr, scene, at[at.length - 1], a);
   }

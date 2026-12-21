@@ -2,22 +2,18 @@
  * deals one board. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew, randomUpto } from "../random/index.ts";
-import { freeRopes, moveEnd, tauten } from "./hooked-ropes.ts";
+import { randomNew } from "../random/index.ts";
+import { freeRopes } from "./hooked-ropes.ts";
 import {
   DEALT_TURNS,
   type HookedDeal,
   hookedStart,
   straightRopes,
 } from "./hooked-ropes-deal.ts";
-import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
-import {
-  caughtOnTwoAtOnce,
-  mostCrossingsAtOneSpot,
-  ropeOverPeg,
-} from "./hooked-ropes-twist.ts";
+import { clearing, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
+import { crowded } from "./hooked-ropes-twist.ts";
 
-const DEAL: HookedDeal = { w: 4, h: 4, ropes: 3, moves: 8, line: [2, 4], budget: 500 };
+const DEAL: HookedDeal = { w: 4, h: 4, ropes: 3, moves: 40, line: [2, 4], budget: 500 };
 
 describe("straightRopes", () => {
   it("lays no rope over a socket another rope's end is in", () => {
@@ -45,43 +41,24 @@ describe("straightRopes", () => {
 });
 
 describe("hookedStart", () => {
-  it("deals a board with no rope free, none caught on two at one point, no pair wound more than once, no crossings piled up and no rope over a peg, that the search clears in range", () => {
+  it("deals a board plain to read, with no rope free and no pair wound more than once, that the search clears in range", () => {
     for (let seed = 0; seed < 40; seed++) {
       const board = hookedStart(DEAL, randomNew(`deal ${seed}`));
       const memo = new ShapeMemo();
       expect(freeRopes(board, memo.taut)).toEqual([]);
-      expect(ropeOverPeg(board, memo.taut(board))).toBe(false);
-      expect(caughtOnTwoAtOnce(board, memo.taut(board))).toBe(false);
+      expect(crowded(board, memo.taut(board))).toBeNull();
       for (const rope of board.ropes) {
         const turns = new Map<number, number>();
         for (const h of rope?.hooks ?? [])
           turns.set(h.rope, (turns.get(h.rope) ?? 0) + 1);
         for (const n of turns.values()) expect(n).toBeLessThanOrEqual(DEALT_TURNS);
       }
-      expect(mostCrossingsAtOneSpot(board, memo.taut(board))).toBeLessThanOrEqual(2);
       const out = clearing(board, DEAL.budget, memo);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;
       expect(ends).toBeGreaterThanOrEqual(DEAL.line[0]);
       expect(ends).toBeLessThanOrEqual(DEAL.line[1]);
     }
-  });
-
-  it("rejects what play comes to: a rope caught on two ropes at one point", () => {
-    // Its two twists are drawn apart along its legs, so it folds back between
-    // them, a cluster a start should not open with.
-    const rng = randomNew("caught on two");
-    let caught = 0;
-    for (let g = 0; g < 10 && caught === 0; g++) {
-      let board = hookedStart({ ...DEAL, w: 5, h: 6, ropes: 5 }, rng);
-      for (let k = 0; k < 20; k++) {
-        if (caughtOnTwoAtOnce(board, tauten(board))) caught++;
-        const moves = endMoves(board);
-        const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
-        if (typeof after !== "string") board = after;
-      }
-    }
-    expect(caught).toBeGreaterThan(0);
   });
 
   it("deals one board for one seed", () => {

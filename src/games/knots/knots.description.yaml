@@ -26,11 +26,11 @@ help:
         rope, and winds the two round each other once more if it lay under. A
         rope is unhooked from another when its last turn round it is undone.
 
-        The ropes are pulled taut between their pegs and the hooks they are
-        caught on, and slide freely over and under each other: only a hook
-        holds. Where a move brings two other ropes to cross, the one that swung
-        across the other lies on top. A rope that passes another rope's peg is
-        drawn round it, but the peg does not hold it.
+        A hook rests in the middle of the pegs and hooks that pull on it, and
+        ropes slide freely over and under each other: only a hook holds. Where a move brings two other ropes to cross, the one that swung
+        across the other lies on top. A peg holds
+        only its own rope: another may lie across it, and an end carried
+        exactly over a peg crosses nothing there.
 
         Two hooked ropes are drawn twisted round each other along a short
         stretch, crossing over and under in turn: a hook shows two crossings,
@@ -38,7 +38,7 @@ help:
         more. A new board hooks two ropes together once at most. In play
         they are wound round each other twice at most: a move that
         would wind them a third time cannot be made, and the line under the
-        board says so. A twist with little room is drawn tighter.
+        board says so.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put
@@ -187,7 +187,7 @@ deal:
   # Measured in openspec/changes/add-knots/design.md § "Measured: the deal
   # and the menu": these keep 6 to 16 candidates in 40 at every size from
   # 4x4 with two ropes to 8x8 with six.
-  ropes: { layer: peg, moves: 16, line: [3, 6], budget: 500 }
+  ropes: { layer: peg, moves: 40, line: [3, 6], budget: 500 }
 play:
   gestures:
     carry:

@@ -1,12 +1,11 @@
 /**
  * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes
  * laid at random at a random height order, tangled by random moves with
- * no rope taken out and none leaving a twist without room, and kept where no
- * rope is free, none is caught on two ropes at one point, no more than two
- * crossings are drawn at one spot, no rope is drawn over another's peg, and
- * the search (`hooked-ropes-search.ts`) clears it in a line with as many
- * moves of an end as asked for, within its budget. A board the search cannot
- * see through from the start is one whose hint never helps.
+ * no rope taken out, each leaving the board plain to read (`crowded` in
+ * `hooked-ropes-twist.ts`), up to the first where no rope is free and the
+ * search (`hooked-ropes-search.ts`) finds a line with as many moves of an end
+ * as asked for, within its budget. A board the search cannot see through
+ * from the start is one whose hint never helps.
  */
 
 import { shuffle } from "../board/shuffle.ts";
@@ -18,19 +17,15 @@ import {
   type HookedBoard,
   moveEnd,
   type Rope,
-  straightOverPeg,
+  tauten,
   windsPast,
 } from "./hooked-ropes.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
-import {
-  caughtOnTwoAtOnce,
-  mostCrossingsAtOneSpot,
-  ropeOverPeg,
-} from "./hooked-ropes-twist.ts";
+import { crowded } from "./hooked-ropes-twist.ts";
 
 /** What a deal is asked for: the grid of sockets, how many ropes, the
- * random moves that tangle them, the length of line to keep, and the
+ * most random moves that tangle them, the length of line to keep, and the
  * positions the search may take. */
 export interface HookedDeal {
   readonly w: number;
@@ -52,11 +47,11 @@ export interface Ropes {
   readonly budget: number;
 }
 
-/** Straight ropes at random sockets, none over another's socket, at a
- * random height order. */
+/** Straight ropes at random sockets, plain to read (`crowded`), at a random
+ * height order. */
 export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
   const sockets = socketGrid(deal.w, deal.w * deal.h);
-  const attempt = retryLimit("hooked-ropes: straight ropes over no peg");
+  const attempt = retryLimit("hooked-ropes: straight ropes plain to read");
   for (;;) {
     attempt();
     const order = sockets.map((_, s) => s);
@@ -70,8 +65,9 @@ export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
     shuffle(rank, rng);
     const above = ropes.map((_, a) => ropes.map((_, b) => rank[a] < rank[b]));
     const board = { sockets, ropes, above };
-    if (straightOverPeg(board)) {
-      drawRejected("hooked-ropes: a straight rope over a peg");
+    const why = crowded(board, tauten(board));
+    if (why !== null) {
+      drawRejected(`hooked-ropes: straight ropes, ${why}`);
       continue;
     }
     return board;
@@ -83,8 +79,10 @@ export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
  * is the same move made twice, which the owner's playtest found tedious. */
 export const DEALT_TURNS = 1;
 
-/** `board` after a move at random among those it allows, winding no pair
- * past {@link DEALT_TURNS}. */
+/** `board` after a move at random among those that leave it plain to read
+ * and wind no pair past {@link DEALT_TURNS}; or as it is, where none does.
+ * Every step keeps to such boards, since of tangles made freely next to none
+ * is one. */
 function randomMove(
   board: HookedBoard,
   memo: ShapeMemo,
@@ -94,13 +92,30 @@ function randomMove(
   shuffle(moves, rng);
   for (const move of moves) {
     const after = moveEnd(board, move, memo.taut);
-    if (typeof after !== "string" && !windsPast(board, after, DEALT_TURNS))
-      return after;
+    if (typeof after === "string" || windsPast(board, after, DEALT_TURNS)) continue;
+    if (crowded(after, memo.taut(after)) === null) return after;
   }
   return board;
 }
 
-/** A board dealt as `deal` asks. */
+/** Whether `board` is one to deal: no rope free, and cleared by the search
+ * within `deal`'s budget in a line as long as it asks. */
+function dealable(board: HookedBoard, deal: HookedDeal, memo: ShapeMemo): boolean {
+  if (freeRopes(board, memo.taut).length > 0) return false;
+  const out = clearing(board, deal.budget, memo);
+  if (out.kind !== "found") {
+    drawRejected("hooked-ropes: past the search");
+    return false;
+  }
+  // The ropes' taking out is no part of the tangle's length.
+  const n = out.line.filter((m) => !isTakeOut(m)).length;
+  if (n >= deal.line[0] && n <= deal.line[1]) return true;
+  drawRejected("hooked-ropes: a line out of range");
+  return false;
+}
+
+/** A board dealt as `deal` asks: the first one to deal that its random moves
+ * come to. */
 export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
   const attempt = retryLimit("hooked-ropes: a tangle the search clears in its range");
   for (;;) {
@@ -109,35 +124,8 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
     let board = straightRopes(deal, rng);
     for (let i = 0; i < deal.moves; i++) {
       board = randomMove(board, memo, rng);
+      if (dealable(board, deal, memo)) return board;
     }
-    if (freeRopes(board, memo.taut).length > 0) {
-      drawRejected("hooked-ropes: a rope free at the start");
-      continue;
-    }
-    if (caughtOnTwoAtOnce(board, memo.taut(board))) {
-      drawRejected("hooked-ropes: a rope caught on two at one point");
-      continue;
-    }
-    if (mostCrossingsAtOneSpot(board, memo.taut(board)) > 2) {
-      drawRejected("hooked-ropes: more than two crossings at one spot");
-      continue;
-    }
-    // Play may come to one, but a start shows which rope lies on top.
-    if (ropeOverPeg(board, memo.taut(board))) {
-      drawRejected("hooked-ropes: a rope drawn over a peg");
-      continue;
-    }
-    const out = clearing(board, deal.budget, memo);
-    if (out.kind !== "found") {
-      drawRejected("hooked-ropes: past the search");
-      continue;
-    }
-    // The ropes' taking out is no part of the tangle's length.
-    const n = out.line.filter((m) => !isTakeOut(m)).length;
-    if (n < deal.line[0] || n > deal.line[1]) {
-      drawRejected("hooked-ropes: a line out of range");
-      continue;
-    }
-    return board;
+    drawRejected("hooked-ropes: random moves that came to no board to deal");
   }
 }

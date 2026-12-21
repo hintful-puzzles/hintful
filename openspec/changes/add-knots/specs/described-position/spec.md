@@ -29,8 +29,9 @@ it crosses.
 
 ### Requirement: A board of hooked ropes shows which rope lies over at each crossing
 
-Where a planning game draws `ropes`, each rope SHALL be drawn taut between
-its pegs and the ropes it is caught on, and where two cross the one on top
+Where a planning game draws `ropes`, each rope SHALL be drawn from
+peg to peg through its hooks, each hook at the middle of the four points its
+two ropes run on to, and where two cross the one on top
 SHALL be painted over the other: the higher of the pair, or in a twist the
 one its crossing says. A pair's contacts at one point SHALL be drawn as a
 twist: the two ropes cross over and under in turn along a short stretch,
@@ -47,41 +48,31 @@ twice a contact, and once more where their legs set an odd count.
   leaving on the side it came in by
 - **THEN** they cross five times there, over and under in turn
 
-### Requirement: A board of hooked ropes draws its ropes and twists off the pegs
+### Requirement: A board of hooked ropes is drawn as its rules hold it
 
-A twist SHALL be drawn at the nearest place along its legs clear of every
-peg, its crossings clear of every empty hole, the ropes through it crossing
-others as their taut shapes do. A rope SHALL be drawn round another's peg
-it would run across, on the side it passes, or through the center on the
-side that crosses the peg's rope as the shapes count. Where there is no
-room, a rope over a peg SHALL be painted over it where it lies over that
-peg's rope.
+A twist SHALL be drawn centered on the point its contacts lie at in the
+shapes the rules read, and a rope SHALL be drawn straight from there on, past
+any peg in its way: painted over a peg where it lies over that peg's rope. An
+end exactly on a rope's line SHALL lie on the side its own rope comes from,
+so a path or a rope exactly over a peg crosses nothing there.
 
-#### Scenario: A rope through a peg
+#### Scenario: An end carried exactly over a peg
 
-- **WHEN** a straight rope runs through the peg of a rope that leaves it
-  downward
-- **THEN** the rope is drawn round the peg's lower side, crossing the peg's
-  rope there, over or under as their order says
+- **WHEN** a rope's end is carried in a line exactly over the peg of a rope
+  it is hooked on
+- **THEN** the two stay hooked
 
-#### Scenario: A twist beside another rope's peg
+#### Scenario: A rope across a peg
 
-- **WHEN** a pair's contacts lie where its twist would cover a third rope's
-  peg
-- **THEN** the twist is drawn further along a leg, clear of that peg
-
-#### Scenario: A rope left across a peg
-
-- **WHEN** a rope is still drawn across the peg of a rope it lies over
+- **WHEN** a rope is drawn across the peg of a rope it lies over
 - **THEN** it is painted over that peg
 
 ### Requirement: A board of hooked ropes winds a pair twice at most
 
 A carry that leaves two ropes wound round each other more than twice, and
 more than they were, SHALL be refused by play and the search; the deal
-SHALL hook a pair once at most; an ID with such a pair SHALL load. A twist with no room along its ropes SHALL
-be drawn shorter, its crossings never closer than 0.15 of a hole, or round
-a peg, never refused for want of room. Where a carry's drop is refused so,
+SHALL hook a pair once at most; an ID with such a pair SHALL load. A twist with little room SHALL be drawn
+shorter, its crossings never closer than 0.2 of a hole, never refused. Where a carry's drop is refused so,
 the status line SHALL say why until the next input.
 
 #### Scenario: Wound a third time
@@ -132,18 +123,27 @@ no move goes there.
 
 A planning game whose `deal` names `ropes` SHALL deal as many ropes as its
 pegs' most value halved: laid straight at random at a random height order,
-none over another's peg, tangled by the stated number of random carries
-play allows, and kept only where no rope is free, none is drawn over another
-rope's peg, no more than two crossings are drawn within 0.15 of a hole of one,
-and the search clears it within the stated budget in a line whose moves of
-an end fall in the stated range.
+tangled by random carries play allows, no more than the stated number, and
+kept at the first board where no rope is free and the search clears it
+within the stated budget in a line whose moves of an end fall in the stated
+range.
 
-#### Scenario: A tangled rope comes to be drawn over a peg
+#### Scenario: One seed, one board
 
-- **WHEN** the random moves leave a rope drawn over another rope's peg,
-  with no room to go round it
-- **THEN** the board is dealt again, since a start shows which rope lies on
-  top
+- **WHEN** a board of hooked ropes is dealt twice from one seed
+- **THEN** the two boards are the same
+
+### Requirement: A board of hooked ropes is dealt plain to read
+
+Every board a deal's random carries come to SHALL be plain to read: each
+twist crossing twice a contact, its ropes running clear into it, off every
+peg and with no other rope through it, no rope drawn over a peg, and no more
+than two crossings within 0.15 of a hole of one.
+
+#### Scenario: A carry that would put a hook on a peg
+
+- **WHEN** a random carry of the deal would leave a hook drawn over a peg
+- **THEN** another carry is made instead
 
 ### Requirement: The planner unhooks plans a board of hooked ropes by its search
 

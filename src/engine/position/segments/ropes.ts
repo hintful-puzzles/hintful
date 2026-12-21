@@ -19,9 +19,8 @@ import type { SegmentKind } from "./segment.ts";
  * board's ropes are as many as the pegs' most value says, and `tangle` is
  * the layer of their contacts and height order (`hooked-ropes-layers.ts`).
  *
- * A board is refused where a hole holds two ends, where a contact is not on
- * two ropes once each, or where a pair's twist has no room for its crossings
- * (`hooked-ropes-twist.ts`).
+ * A board is refused where a hole holds two ends, or where a contact is not
+ * on two ropes once each.
  */
 export interface RopesSegment {
   readonly ropes: string;

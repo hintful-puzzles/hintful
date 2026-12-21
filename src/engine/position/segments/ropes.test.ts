@@ -93,8 +93,7 @@ describe("the ropes segment", () => {
   });
 
   it("reads a straight rope over another's peg, which play reaches", () => {
-    // Socket 5 lies on the diagonal from 0 to 15: the drawing takes the rope
-    // round the peg, crossing the peg's rope where it is seen to lie on top.
+    // Socket 5 lies on the diagonal from 0 to 15.
     expect(typeof board(4, 4, 2, "0-15;5-7/0")).not.toBe("string");
   });
 

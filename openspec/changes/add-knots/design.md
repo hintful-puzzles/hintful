@@ -52,6 +52,13 @@ Only contacts are topology; everything else is geometry and a height order.
 - A rope's shape is the polyline from its first socket through its
   contacts in order to its second socket. Two ropes cross wherever their
   polylines do, and the height order of the pair says which is on top.
+- **One rule for every tie**: an end exactly on a rope's line lies on the
+  side its own rope comes from, at the hole it leaves and the one it goes
+  to; so a path or a rope exactly over a peg crosses nothing there. A hole's
+  neighbors on a grid are in line, so ties are common: one legal move in six
+  carries an end exactly over a peg (2026-12-22). They were settled by a
+  hair's nudge of the path, which made the owner's move of task 5.24 unhook
+  a rope the path never crossed.
 
 A move takes one end of rope A from socket p to an empty socket q. The
 stretch p→q is laid over everything. For each other rope B, with "crosses"
@@ -68,9 +75,7 @@ shape:
 
 A new hook goes into A's contacts where A crossed B, and into B's where B
 crossed A, so a hook made round a stretch of A that is already caught on C
-comes before the contact with C: A is caught on B and then on C. The taut
-drawing then pulls the three together where that is shortest, which is how
-a rope wound round two at once lies. No move is refused but one to a socket
+comes before the contact with C: A is caught on B and then on C. No move is refused but one to a socket
 that holds an end.
 
 A rope is **free** when it has no contact and lies above every rope it
@@ -97,200 +102,40 @@ contact, whose rope lies over. A pair that crossed before keeps its order.
 The player sees which rope swung across which, where a height order kept
 from before is shown by nothing.
 
-### The taut drawing
+### The shapes and the drawing
 
-The contact points are placed where the total length of the ropes is least,
-which is what equal tension in every rope comes to at rest. The sum of
-Euclidean lengths of polylines through free points is convex in those
-points, so the minimum is found by a fixed iteration from a fixed start,
-the same on every run: Newton's step for every contact at once on the
-length with each segment smoothed, halved until the length falls, and the
-smoothing narrowed in steps (§ "Measured: the search"). All at once, because the contacts of a coil, and a rope round two
-others, lie at one point at the minimum, and stepping one point at a time
-holds each on the other; the smoothing lets a contact leave a socket it
-started on. A contact on a socket is reached within a thousandth of the
-grid's spacing. The rope is drawn as a string with a dark edge, and the
-sockets as holes, empty or holding a peg of the rope's color
-(`src/engine/position/hooked-ropes-draw.ts`). At a crossing the rope on
-top is painted again over the other: the higher of the pair, or in a twist
-the one its crossing says. It is painted for as far as the other covers it,
-which a shallow crossing makes long, and stops short of a crossing nearby
-where it lies under, so no repaint ends on another rope in a cap.
+**Decided (task 5.24, the owner's "something is overcomplicated"): what is
+drawn is what the model holds.** Each contact rests at the middle of the four
+points its two ropes run on to, as if each stretch pulled by its length: one
+linear system, one answer (`tauten`). A pair's contacts next to each other on
+both ropes are one knot, at one point. The ropes were drawn as short as they
+go before, by Newton's method, and the shortest shape slides a hook down onto
+a peg wherever it can: 29% to 44% of hooks lay exactly on one, so the drawing
+moved 67% to 84% of twists elsewhere and bent ropes round pegs, and the
+player read one board and the rules another. At rest among its pegs, 3 of
+1,885 hooks lie on one, and none has to be moved. The owner's references
+(two screenshots of games of the kind, for their layouts) show the same: a
+hook in the open between its pegs, each rope bent once through the other.
 
-**Decided: a pair's contacts at one point are drawn as a twist**
-(`src/engine/position/hooked-ropes-twist.ts`), the owner's direction of
-2026-12-21, which retired the knot bead and the turn number. The two ropes
-cross over and under in turn along a short stretch: `k` contacts give `2k`
-crossings, each turn a rope round the other once, and where the ropes' legs
-leave on the sides that make that count's parity wrong (two ropes crossing
-straight through one hook), one more. The parity is the legs': two curves
-between four fixed points cross an odd number of times where the points
-alternate round them, so a count that grew by one a turn (it was `k + 1`,
-and `k + 2` for the wrong parity) gave a coil of two the crossings of a
-straight-through hook, and "unwinds once" changed nothing drawn (task
-5.10). The first crossing has the first rope over where its first
-contact's leg 0 is over.
+**A knot is drawn as a twist centered on its point**
+(`hooked-ropes-twist.ts`), the ropes crossing over and under in turn: `k`
+contacts give `2k` crossings, and one more where the legs stand so that no
+even twist takes them (two ropes crossing straight through a hook). The
+twist's axis is the one its four legs run into clearest; each rope goes
+straight along its leg into the first crossing, bends between crossings, and
+its corners are rounded. A leg that would fold back over the twist comes in
+round its end instead. With less room the crossings come closer, down to 0.2
+of a hole. No twist is moved off its point and no rope bent round a peg: a
+rope across a peg is painted over it where it lies over the peg's rope.
 
-The twist keeps the length the rules read (0.3 of a hole for each contact
-and one more, and one more where the legs add a crossing), so room, the
-search, the deal and every ID that loads are as they were; its crossings are
-spread along it, as close as 0.19 of a hole on a coil of four. To keep
-those apart, a rope is drawn narrower inside a twist, a ply of the two, and
-a coil is drawn longer, up to 0.3 a crossing, where that still keeps clear
-of its neighbors, the pegs and the twists placed before it. Each crossing is
-painted as the run of its top strand between the two points where the
-strands lie furthest apart, so no paint of one ends on the other. The stretch is straight, from the side both ropes come in on to the
-side they leave by: where their legs alternate round the point, as a
-sharp V hooked on another does, any bend crossed a leg.
-
-**Decided: ropes and twists keep off the pegs, in the drawing** (task 5.7
-and 5.8, the second reading of the hints). The taut shapes ignore pegs, so
-a rope ran across another's peg on most boards read: over it, the peg hid
-the crossing; under it, the rope was held with nothing to show by what. A
-twist sat on a peg, or over a hole, the hint's target hole among them.
-Refusing such a lay in play, as the deal refuses a straight one, was
-measured and dropped: from dealt boards played on, 40% of legal moves at
-4×4 with 3 ropes left a drawn rope within a rope's half width of another's
-peg, 60% at 4×6 with 4, 65% at 5×6 with 5, 73% at 6×6 with 6. So the
-drawing (`hooked-ropes-twist.ts`) does it:
-
-- A twist is drawn at the nearest place along its four legs where its
-  stretch keeps clear of every peg and its crossings clear of every empty
-  hole, with room to its neighbors, its strands' ends far enough from every
-  peg for a rope leaving there to go round it, no other rope lying along it
-  (no more than 0.72 of one within 0.24 of its middle line, what a rope
-  crossing it at forty degrees has), and clear of the twists placed before
-  it (in that order, where not all can be had), and
-  where the ropes drawn through it cross every rope, their own other
-  stretches included, as many times as
-  their taut shapes do there and pass no peg on its other side. A twist on
-  a peg of its pair is one case of it. A single hook with no such place at
-  its length is tried at half of it, as short as it is drawn where it lacks
-  room, which a hook on its pair's peg often needs, but only after every
-  place at its full length round a peg (below): at a third, tried until
-  task 5.15, its crossings came a tenth of a hole apart, closer than the
-  strands swing, and read as a lump (the fourth reading's C1 and C4). With
-  the half and the third, before the rings: twists
-  left on their point, 72 played boards a size (12 deals, 7 positions each),
-  went from 5 to 2 at 4×4 with 3 ropes, 16 to 9 at 4×6 with 4, 51 to 45 at
-  5×6 with 5 and 55 to 35 at 6×6 with 6, of 126 to 325 twists; none at a
-  deal's start. Room reads the hook's own length, but a coil's room reads
-  where a twist beside it is drawn, so a coil next to such a hook may gain
-  room or lose it: the same random walks took other moves from there. A hole is given up for no more than
-  half a hole beyond the place that clears the pegs: a coil of five
-  crossings spans a hole and a half, and a grid a hole apart has no room
-  for it between holes.
-- **A single hook hemmed in by a peg is drawn round it** (task 5.14). The
-  taut shapes pull contacts to a peg, a rope's foot most often, where no
-  place along a leg clears it: the hook is then tried on rings round each
-  peg within its clearance of the point, nearest first, under the same
-  checks, and round its own rope's peg only on the side that rope leaves
-  by, since behind it the rope ran on past its end (B3 after its first
-  move). Twists left on their point, on the same 84 played boards a size
-  (12 deals, 7 positions each): 0 to 0 at 4×4 with 3 ropes, 8 to 6 at 4×6
-  with 4, 6 to 4 at 5×6 with 5, 33 to 17 at 6×6 with 6; the deal's cost
-  did not move past its noise. Not for a coil: its room reads where it is
-  drawn, and one drawn off its ropes' lines had room it lacks, so it stays
-  cramped. Tried and dropped: a hemmed twist painted over its peg, where a
-  rope's ply vanished on its own peg's color and three hooks at one peg
-  made a knot of plies (E3 below); and, for a rope caught on two at one
-  point, its twists along its own legs, which left 41 of 55 such ropes at
-  6×6 folding where 42 had, as most of them sit at a peg where no place
-  along a leg clears it. What is left is the model's: see § "Risks /
-  Trade-offs", a hook hemmed in.
-- **No rope folds back over a twist** where any place clearing the pegs
-  folds none (task 5.15). Each rope comes into the stretch at its start and
-  leaves at its end, so a place where a rope's leg lies behind the end it
-  joins, a turn past 120 degrees, runs that rope back alongside the twist:
-  a hook at one rope's own peg drawn along the other rope's leg did so, the
-  rope going on past the twist's far end and back to its peg (the fourth
-  reading's C4 at its start, the twist over the hint's ringed hole
-  besides). Where every place folds one, the best of them stands. And a
-  twist's axis, from the side its ropes come in on to the side they leave
-  by, is turned where it folds a rope to the way that turns the ropes least:
-  two ropes each bent round the other come in from opposite sides, so the
-  sum of their legs' ways pointed nowhere in particular, and one rope came
-  in at the stretch's far end. The best way is one of the four legs' or a
-  bisector of two, so ten are tried, not a ring of them (72 cost deals five
-  times as much).
-- **A single hook is first sought clear of the holes and other ropes**,
-  unfolded, within half a hole of its point, at full length or half, along
-  its legs or round a peg; then as above. Where it lacks room it is only
-  drawn shorter, but over a hole it hides a place an end may be moved to,
-  as the hint's ringed hole in C4 at its start.
-
-  Measured with the other changes of task 5.15, on 84 played boards a size
-  (12 deals, 7 positions each, a scratch test), before and after, at 4×4
-  with 3 ropes, 4×6 with 4, 5×6 with 5 and 6×6 with 6: twists whose
-  crossings come closer than 0.15 of a hole, 5, 28, 63, 55 to none;
-  twists folding a rope past 120 degrees, 59 to 35, 93 to 68, 118 to 73,
-  109 to 66; with a rope within its clearance of an end, 8 to 5, 56 to 27,
-  131 to 83, 141 to 92; positions with a rope drawn over a peg, 4 to 1, 13
-  to 8, 13 to 17, 15 to 17. Moves refused as cramped went from 33.1% to
-  33.4%, 20.1% to 18.5%, 17.8% to 17.9% and 20.5% to 20.7%. A deal (25 a
-  size, 16 moves, line 3 to 6, budget 500) costs more, 82 to 108 ms at
-  4×4, 131 to 232 at 4×6, 162 to 244 at 5×5, 632 to 765 at 6×6, its
-  rejections
-  much as they were: the placing passes are more.
-- **Decided: clear of ropes is a preference, not a rule.** A coil whose only
-  places with room have another rope along them (B1 of the third reading,
-  a coil of three on a peg, teal through it) would be refused as cramped if
-  it were binding, a refusal for a reason only the drawing has. Measured on
-  84 played boards a size (12 deals, 7 positions each): 0 of 66 coils at
-  4×4 with 3 ropes had a rope along them, 2 of 86 at 4×6 with 4, 2 of 58 at
-  5×6 with 5 and 3 of 35 at 6×6 with 6. Breaking ties among equally clear
-  places by the least rope alongside was tried and raised twists with a rope
-  along them from 13 to 23, 13 to 30 and 10 to 26 at the three larger sizes.
-  A rope within a twist's own clearance of either end of its stretch, where
-  the strands part, is along it too, however steeply it crosses: it read as
-  one of them (the fourth reading's C1, a coil's end on purple). A twist
-  moves for clear ropes no further than for clear holes, half a hole past
-  the nearest place that clears the pegs: further, the two ropes ran side by
-  side down a leg to it (C2 after its first step). So where the taut point
-  lies on a third rope, as in C2 after its first step and C1 after its
-  first, no place near it is clear, and that rope still crosses the twist.
-- A rope that would run across another's peg goes round it, on the side it
-  passes; through the peg's very center, on the side the peg's rope leaves
-  by, so the two cross beside the peg as the taut shapes count them to (a
-  segment through a socket meets that rope), or the other side where the
-  two are hooked and cross only in their twists. Where the peg's rope
-  leaves on the side the strand goes round, the two cross beside the peg,
-  and the strand goes round wider (0.48 of a hole from the peg's center, not
-  0.33) so a stretch of the peg's rope shows before the crossing: at the
-  rim, the rope on top hid where the other starts (task 5.12). Going round
-  on the side it passes crosses nothing new, so the drawing shows the board the model
-  holds, and the crossing beside the peg is painted over or under as the
-  pair's order says. The strand leaves its line two radii before the peg
-  and comes back two after, or halfway to the next peg it goes round, along
-  tangents to the arc (task 5.15): an arc from the line itself went half
-  round a peg on its line, and a rope through two pegs whose ropes leave on
-  either side wound an S that read as caught on both (the fourth reading's
-  C4, its last steps). Where an end of the strand's segment lies inside the
-  wide arc, as a twist's end beside the peg may, the arc spirals out from
-  it; the arc there had been the rim's (C3 after its third step).
-- Where neither found room, the painter's order stands, and the deal
-  rejects such a board (`ropeOverPeg`).
-
-Measured, before and after, on 72 boards a size: 12 deals each played 6
-random moves on (a scratch test). Drawn ropes within a rope's half width
-of a foreign peg: 73 to 15 at 4×4 with 3 ropes, 149 to 5 at 4×6 with 4,
-149 to 11 at 5×6 with 5, 216 to 27 at 6×6 with 6. Twists over a peg: 48 to
-14, 82 to 5, 55 to 12, 94 to 22. Twists with a crossing on a hole: 27 to
-19, 26 to 26, 47 to 45, 57 to 19, what is left mostly the long coils, which
-no place between holes holds. No dealt board holds a rope over a peg, which
-the deal now rejects. The coil's room rule reads the place, so a coil with
-no place clear of the pegs is cramped; moves refused as cramped fell, the
-place giving more room than it takes: 40% to 32% at 4×4, 26% to 15% at
-4×6, 46% to 37% at 5×6, 31% to 24% at 6×6.
-
-**Decided: turns take up length in the drawing, not the model.** The model
-keeps its contacts at the taut point, so the move rules, the search and
-every measured table above stand; the twist's length, a crossing every
-0.3 of a hole, is a fact of the drawing in hole units, and the rules that
-read it (room, § "The board, the id and the deal") read the same module,
-so a refusal and the picture agree. Putting length in the model would
-make the taut minimum place a coil as a stretch, a new solver, for no
-change a player sees that the drawing does not already give.
+**A move glides** (the owner's third look, 2026-12-21: ropes re-laid at once
+jumped in surprising ways). For 0.2 s every rope is drawn along its line from
+the board before to the board after, each resampled to 64 points by length,
+plainly, in the new height order, with its pegs at its ends; a rope taken out
+shrinks into its middle and one an undo puts back grows from it. A drag
+showed its end where it lands already, so that end starts there
+(`PositionUi.dropped`, kept by the carry input until the move lands). The
+glide draws no twist's over and under: they come back at rest.
 
 ### The board, the id and the deal
 
@@ -298,12 +143,22 @@ The board is a grid of holes (the owner's: 4 by 4 with 3 ropes; the size
 menu is measured). The id writes each rope's two sockets and its hooks in
 order, each with its leg bit, and each pair's height order; it refuses a
 hook the shapes cannot hold. The deal lays straight ropes at random with a
-random height order, none lying over another's peg, then makes random
-moves of an end, and keeps a board whose clearing, found
-by the hint's search within its budget, is in the size's range and has no
-rope free at the start (`src/engine/position/hooked-ropes-deal.ts`). The
-range's low end is exact at two, since the search tries every first move,
-and above that a guess: the search's line is short, not proved shortest.
+random height order, then makes random moves of an end, up to 40, each
+leaving the board plain to read, and keeps the first board with no rope free
+whose clearing, found by the hint's search within its budget, is in the
+size's range (`src/engine/position/hooked-ropes-deal.ts`). The range's low
+end is exact at two, since the search tries every first move, and above that
+a guess: the search's line is short, not proved shortest.
+
+**Plain to read** (`crowded`): every knot crosses twice a turn, its legs
+running clear into it, off every peg, with no other rope through it; no rope
+lies over a peg; no more than two crossings lie at one spot. Of tangles made
+freely about half the hooks are so, and next to no board, so the walk keeps
+to such boards at every step rather than rejecting its last. Play may come to
+any board. Medians of 12 deals (2026-12-22): 97 ms at 4×4 with 4 ropes, 68 at
+4×6 with 4, 198 at 5×6 with 5, 299 at 6×6 with 6, the longest 1.04 s. Every
+one of those deals clears in 3 moves of an end: asked for 4 or more, the four
+sizes' 48 deals did not finish in 280 s.
 
 **Decided: two turns at most, and no rule of room** (the owner's second
 playtest, 2026-12-21, replacing room as a rule for a coil). Room refused
@@ -314,9 +169,7 @@ turns of one pair is tedious, with no puzzle in it. `moveEnd` refuses a
 carry that leaves a pair wound more than twice, and more than before
 (`"wound"`), so play, the search, the deal and the hint follow at once; it
 counts contacts and solves no shape. The ID loads any board, and play on
-one wound more is toward fewer. A twist with no room is drawn shorter, a
-coil as a single hook was, never with its crossings closer than half
-`CROSSING_GAP`, or round a peg. A refused drop says why in the status line
+one wound more is toward fewer. A refused drop says why in the status line
 until the next input (`PositionRules.refusal`), the engine's, since a carry
 refused in silence reads as broken in any game. Under random play from a
 deal, 12 deals a size and 20 moves each, the rule refuses 10.6% of
@@ -327,22 +180,7 @@ candidate moves at 4×4 with 3 ropes, 4.9% at 4×6 with 4, 5.7% at 5×6 with
 2026-12-21). A pair hooked twice is drawn as a coil of four or five
 crossings, and unwinding it is one move made twice: the owner found it
 repetitive, with no puzzle in it. The deal's random walk refuses a move
-that winds a pair past `DEALT_TURNS`, one; play keeps two. Rejecting a
-dealt coil afterwards instead was slower at every size (4×4 with 3 ropes
-1.8 s a deal, median of 12). With the walk's limit, 4×4 with 3 ropes took
-0.8 s (4 s at worst), as three ropes hooked once a pair are seldom all
-caught; with 4 ropes, 70 ms, so the smallest preset and the default have
-4. Medians at 4×6, 5×6 and 6×6: 150, 95 and 105 ms, against 50, 55 and
-105 with coils.
-The deal also rejects a board with more than two crossings within 0.15 of
-a hole, a rope and a half's width, of one spot (§ "Measured: twists and
-room"), and one with a rope caught on two ropes at one point of the taut
-shapes. The drawing moves those two twists apart along the rope's legs, so
-the pile-up rule, which reads the drawing, does not see them, and the rope
-folds back between them into a cluster (the third reading's B4, task 5.13).
-That rule costs a deal up to a third more: 56 to 67 ms at 4×4 with 3 ropes,
-82 to 79 at 4×6 with 4, 198 to 264 at 5×6 with 5, 466 to 571 at 6×6 with 6,
-25 deals a size, under load.
+that winds a pair past `DEALT_TURNS`, one; play keeps two.
 
 **The board as layers** (`hooked-ropes-layers.ts`). A planning position is
 a value a cell in each layer, and a rope's contacts are a list as long as
@@ -365,8 +203,7 @@ for its leg over, then `/` and each pair's height order as a bit. It
 refuses two ends in a hole, a contact not on two ropes once each (the
 "hook the shapes cannot hold": any other contacts the taut drawing places).
 A straight rope over another's peg loads: play reaches one, and every
-position play reaches loads from its ID; the drawing takes the rope round
-the peg, so its order shows. A rope free at the start loads, though a dealt
+position play reaches loads from its ID. A rope free at the start loads, though a dealt
 board never has one: free ropes are a state play reaches.
 
 ### The hint
@@ -435,19 +272,15 @@ the board's cells, read apart from the source, walks the cursor while the
 end is lifted; the compiler derives it from the move, as Ball Sort's tubes
 walk theirs.
 
-**A press judges one piece's moves.** A move's legality lays it and, for
-room, solves the laid board's shapes and places its twists. The carry input
-asked a position's every move on a press that met it first, 288 at 6×6 with
-6 ropes, which took 90 to 360 ms in the dev process (the owner found moving
-an end too slow; the view drops drag events while a press is pending). Now
-`PositionRules.moves` takes a `keep` the input fills with the pressed
-piece, asked before legality; `ropesLaid` keeps each verdict per position;
-and a laid board with no coil, the most, has room without its shapes
-solved, the sweep's height orders, which room never reads, left out. A
-press measured 0 to 13 ms on the same boards, the drag and the drop 1 to
-3 ms (2026-12-21).
+**A press judges one piece's moves.** The carry input asked a position's
+every move on a press that met it first, 288 at 6×6 with 6 ropes, which the
+owner found too slow. Now `PositionRules.moves` takes a `keep` the input
+fills with the pressed piece, asked before legality; `ropesLaid` keeps each verdict per position.
 
 ### Measured: one hook a pair refuses too often (2026-12-21)
+
+This and the measures below were taken on the shortest shapes, before task
+5.24; what they decided stands.
 
 The model first held one hook a pair, and refused the two moves that would
 wind a rope further: laying a hook's under-leg over again, and hooking a
@@ -466,8 +299,7 @@ four is too many: the refusals are what the model could not hold, not rules
 a player would guess. **Decided: the model holds them** (§ "The rope
 model"): a pair holds any number of contacts, and a new hook goes where its
 rope crossed. The cases of each, worked by hand, are in
-`hooked-ropes.test.ts`, the taut shapes checked against the point where the
-pulls on each contact cancel.
+`hooked-ropes.test.ts`.
 
 ### Measured: contacts hold every move (2026-12-21)
 
@@ -613,57 +445,14 @@ costs a thousand times its median and ran past 3,000 positions on one of
 ten (§ "Measured: the search"), which a player's position can stray into. How many turns a coil
 may keep is the drawing's question (task 3.2): the deal rejects none yet.
 
-### Measured: twists and room (2026-12-21)
-
-Deals of 25 boards each at 4×4 with 3 ropes, 4×6 with 4 and 5×5 with 5,
-16 moves, line 3 to 6, budget 500 (a scratch run of `hookedStart`). Before
-the room rule: 1, 3 and 1 of the 25 had room for every twist, single hooks
-counted, and the most crossings within 0.15 of one spot ran to 12, 30 and
-72, contacts the taut minimum pulls to one point. With every move of the
-deal one that leaves room, and the pile-up rejected: 25 of 25 at each
-size, the most at one spot 2.
-
-The deal as it stands (room binding coils, one spot 0.15 of a hole), 25
-deals a size, 16 moves, line 3 to 6, budget 500, with what it rejected a
-deal on average:
-
-| Board | ms a deal | Lines (length: deals) | Free | Over a peg | Piled up | Line out of range |
-| --- | ---: | --- | ---: | ---: | ---: | ---: |
-| 4×4, 3 ropes | 78 | 3:23 4:2 | 52.0 | 35.6 | 17.5 | 13.2 |
-| 4×6, 4 ropes | 58 | 3:21 4:4 | 17.9 | 18.8 | 8.1 | 1.7 |
-| 5×5, 5 ropes | 132 | 3:22 4:2 5:1 | 32.6 | 71.4 | 17.7 | 1.8 |
-| 6×6, 6 ropes | 173 | 3:20 4:5 | 22.6 | 60.9 | 14.4 | 0.3 |
-
-Within what a deal may cost (a large preset up to a second). The lines
-are shorter than before the rules: a tangle long to clear is mostly one
-whose crossings pile up at a point, a rope caught on two others at once,
-and the pile-up rejects it (of 300 candidates at 5×5 with 5 ropes, those
-with a line of 3 or more numbered 9 unpiled and 49 piled). A dealt board
-still draws a single hook short where it lies near a peg
-(`hooked-ropes-twist.test.ts`).
-
-
-**A move glides** (the owner's third look, 2026-12-21: ropes re-laid at
-once jumped in surprising ways). For 0.2 s every rope is drawn along its
-line from the board before to the board after, each resampled to 64 points
-by length, plainly, in the new height order, with its pegs at its ends; a
-rope taken out shrinks into its middle and one an undo puts back grows from
-it. A drag showed its end where it lands already, so that end starts there
-(`PositionUi.dropped`, kept by the carry input until the move lands). The
-glide draws no twist's over and under: they come back at rest.
 ## Risks / Trade-offs
 
-- **Shorter lines.** Since room and the pile-up, nine deals in ten clear
-  in a line of 3 moves of an end, the range's low end (§ "Measured: twists
-  and room"); before them the lines ran 3 to 6. The owner judges whether
-  the boards are still hard enough (task 4.5): a longer range would
-  reject more, the deal's cost growing with it.
-- **A twist may be drawn short.** No move is refused for room (the
-  owner's second playtest): where a twist's stretch has none its crossings
-  are drawn closer, down to half their gap. Two single
-  hooks at one point (a rope caught on two at once) are allowed in play,
-  their twists drawn apart along the rope, which folds back between them;
-  the deal keeps none. The owner judges the look (task 4.5).
+- **Short lines.** Nearly every deal clears in 3 moves of an end, the range's
+  low end, as nine in ten did before. The owner judges whether the boards are
+  hard enough (task 4.5): boards both plain to read and longer are rare.
+- **Play may come to a crowded board**, which only a deal avoids: a leg that
+  folds back at a knot, a rope through one, a knot over a peg. It is drawn as
+  it stands. The owner judges the look (task 4.5).
 - **Geometry changes which ropes cross when a contact is made or lets
   go**, where a real rope would catch: in a third to two thirds of the moves
   that let one go, by size. The help page states the rule a new crossing
@@ -674,23 +463,6 @@ glide draws no twist's over and under: they come back at rest.
   ropes and 5×5 with 4, played 40 random moves past the deal (ropes coming
   off), the search allowed 20,000 positions found a line from every one,
   of 1 to 8 moves (`no-solution-load.test.ts`'s `ALWAYS_SOLVABLE`).
-- **A rope drawn round a peg, a twist drawn off its point.** The drawing
-  bends a rope where the model has it straight, and moves a twist up to a
-  hole and a half from where the taut shapes put its contacts. Both keep
-  every crossing the model counts (§ "The taut drawing"), but a rope bent
-  round a peg reads as if the peg held it, which it does not: moving that
-  peg leaves the rope as it was. Where no place has room a rope still runs
-  over a peg (13 to 19 in 72 played boards a size) and the painter's order
-  shows which lies on top. The owner judges the look (task 4.5).
-- **A hook hemmed in.** Contacts pulled to a peg, a rope caught at another's
-  foot or on two ropes there, may find no place clear of it even round it
-  (17 twists in 84 played boards at 6×6 with 6 ropes, 4 to 6 at 4×6 and
-  5×6, none at 4×4, none at a deal's start): drawn at its point under the
-  peg, the hook shows no crossing. E3,
-  `6x6r6:13-1:0b;22-7:1a2b;21-35:3a;16-10:4a3a0a;4-9:2a;26-20:1b4b/001100111011110`,
-  has three at teal's peg. A rule of room for a single hook would end it,
-  refusing 1.9% of legal moves at 4×4 to 15% at 6×6; the owner chose
-  fewer refusals, and no rule of room at all (2026-12-21).
 - **Search size.** Two ends per rope times the empty sockets is the
   branching, and the search's worst board at 6×6 costs a thousand times its
   median (§ "Measured: the search"). The deal keeps only boards it finishes

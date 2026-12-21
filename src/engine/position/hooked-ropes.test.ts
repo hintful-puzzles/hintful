@@ -49,32 +49,20 @@ const left = (b: HookedBoard) => b.ropes.flatMap((r, i) => (r === null ? [] : [i
 const legs = (b: HookedBoard, r: number) =>
   b.ropes[r]?.hooks.map(({ rope, overLeg }) => [rope, overLeg]);
 
-/** The pull on each point where contacts lie: the sum of the unit vectors
- * from it along every segment that leaves it, which is zero where the ropes
- * through it are at their shortest, unless it lies on a socket. Contacts
- * drawn together, as a coil's or a rope's round two, are one point. */
-function pulls(b: HookedBoard, shapes: ReturnType<typeof tauten>): Point[] {
-  const points: { at: Point; pull: Point }[] = [];
-  const near = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y) < 1e-4;
-  b.ropes.forEach((rope, r) => {
-    const line = shapes[r] ?? [];
-    rope?.hooks.forEach((_, i) => {
-      const c = line[i + 1];
-      const point = points.find((p) => near(p.at, c)) ?? {
-        at: c,
-        pull: { x: 0, y: 0 },
-      };
-      if (!points.includes(point)) points.push(point);
-      for (const q of [line[i], line[i + 2]]) {
-        if (near(q, c)) continue;
-        const d = Math.hypot(q.x - c.x, q.y - c.y);
-        point.pull.x += (q.x - c.x) / d;
-        point.pull.y += (q.y - c.y) / d;
-      }
-    });
-  });
-  return points.map((p) => p.pull);
-}
+/** How far each contact lies from the middle of the four points its two
+ * ropes run on to, where it is a knot of its own. */
+const offMiddle = (b: HookedBoard, shapes: ReturnType<typeof tauten>): number[] =>
+  b.ropes.flatMap((rope, r) =>
+    (rope?.hooks ?? []).flatMap(({ id, rope: other }, i) => {
+      if (other < r) return [];
+      const [mine, theirs] = [shapes[r], shapes[other]] as (readonly Point[])[];
+      const j = (b.ropes[other] as Rope).hooks.findIndex((h) => h.id === id);
+      const on = [mine[i], mine[i + 2], theirs[j], theirs[j + 2]];
+      const mid = (of: (p: Point) => number) => on.reduce((t, p) => t + of(p), 0) / 4;
+      const c = mine[i + 1];
+      return [Math.hypot(mid((p) => p.x) - c.x, mid((p) => p.y) - c.y)];
+    }),
+  );
 
 describe("the owner's screenshots, replayed", () => {
   // Yellow (0) runs down from (1,1), hooked on red (1) and then blue (2), and
@@ -254,24 +242,15 @@ describe("a rope caught on two at once", () => {
     expect(left(drain(both))).toEqual([0, 1, 2]);
   });
 
-  it("places each contact where the ropes through it are shortest", () => {
-    const shapes = tauten(both);
-    const balance = pulls(both, shapes);
-    expect(balance).toHaveLength(1);
-    for (const pull of balance) expect(Math.hypot(pull.x, pull.y)).toBeLessThan(1e-3);
-    // A's loop draws C up to B: the three meet at one point, between B's
-    // line and A's sockets, as a rope round two others pulls them together.
-    const [a, b, c] = shapes.map((l) => l?.[1]);
-    expect(a?.y).toBeLessThan(1);
-    expect(b).toEqual(a);
-    expect(
-      Math.hypot((c?.x ?? 0) - (a?.x ?? 0), (c?.y ?? 0) - (a?.y ?? 0)),
-    ).toBeLessThan(1e-4);
+  it("rests each contact in the middle of what its ropes run on to", () => {
+    const off = offMiddle(both, tauten(both));
+    expect(off).toHaveLength(2);
+    for (const d of off) expect(d).toBeLessThan(1e-9);
   });
 
   it("laying A's end back across the pair it holds frees it from both", () => {
-    // C now runs up to B, so the end laid back to (3,2) crosses both.
-    const back = moved(both, 0, 1, at(3, 2));
+    // C sags up toward B, and the end laid back to (3,4) crosses both.
+    const back = moved(both, 0, 1, at(3, 4));
     expect(back.ropes.map((r) => r?.hooks)).toEqual([[], [], []]);
     expect(back.above[1][0] && back.above[2][0]).toBe(true);
     expect(left(drain(back))).toEqual([]);
@@ -283,15 +262,15 @@ describe("a crossing a move brings about", () => {
 
   it("lies under a rope that swept over its socket", () => {
     // A (0) hangs from (2,0) and (3,0), hooked on B (1), which it pulls up
-    // clear of D (2), standing from (2,1) to (2,3) over B. A's over-leg laid
-    // back to (3,4) lets B go: B springs straight along y = 2, across D's
-    // socket at (2,1)'s side, and lies over D.
+    // clear of D (2), standing from (2,2) to (2,4) over B. A's over-leg laid
+    // back to (3,4) lets B go: B springs straight along y = 3, across D's
+    // socket at (2,2), and lies over D.
     const start = board(
       6,
       [
         { ends: [at(2, 0), at(3, 0)], hooks: [hook(0, 1, 1)] },
-        { ends: [at(0, 2), at(4, 2)], hooks: [hook(0, 0, 0)] },
-        { ends: [at(2, 1), at(2, 3)], hooks: [] },
+        { ends: [at(0, 3), at(4, 3)], hooks: [hook(0, 0, 0)] },
+        { ends: [at(2, 2), at(2, 4)], hooks: [] },
       ],
       [[2, 1]],
     );
@@ -304,14 +283,14 @@ describe("a crossing a move brings about", () => {
 
   it("lies under a rope whose bend a hook swept across it", () => {
     // A (0) runs up from (2,5) to (2,1), under B (1) across y = 2 and over
-    // D (2) along y = 4, which lies over B. A's end laid at (3,5) hooks B
+    // D (2) along y = 3, which lies over B. A's end laid at (3,5) hooks B
     // and pulls its bend down across D, over it.
     const start = board(
       6,
       [
         { ends: [at(2, 5), at(2, 1)], hooks: [] },
         { ends: [at(0, 2), at(5, 2)], hooks: [] },
-        { ends: [at(1, 4), at(4, 4)], hooks: [] },
+        { ends: [at(0, 3), at(5, 3)], hooks: [] },
       ],
       [
         [1, 0],
@@ -337,7 +316,7 @@ describe("the taut shape", () => {
     ]);
   });
 
-  it("puts a hook's contact where the four legs are shortest in all", () => {
+  it("rests a hook in the middle of its four pegs", () => {
     // Two V's caught in each other: A from (0,0) to (2,0), B from (0,2) to
     // (2,2). By symmetry the contact sits at (1,1).
     const b = board(4, [
@@ -349,18 +328,14 @@ describe("the taut shape", () => {
     expect(a?.[1].y).toBeCloseTo(1, 6);
   });
 
-  it("pulls a hook onto a socket when the shortest shape lies there", () => {
+  it("rests a hook clear of a peg its rope could slide down to", () => {
     // B's first end (1,1) lies on the straight way from A's end to A's
-    // other: A's V closes onto it.
+    // other: ropes drawn as short as they go close onto it.
     const b = board(4, [
       { ends: [at(1, 0), at(1, 2)], hooks: [hook(0, 1, 0)] },
       { ends: [at(1, 1), at(3, 1)], hooks: [hook(0, 0, 1)] },
     ]);
-    // A contact on a socket is reached slowest: within a thousandth of the
-    // grid's spacing.
-    const [a] = tauten(b);
-    expect(a?.[1].x).toBeCloseTo(1, 2);
-    expect(a?.[1].y).toBeCloseTo(1, 2);
+    expect(tauten(b)[0]?.[1]).toEqual({ x: 1.5, y: 1 });
   });
 
   it("counts no crossing at a hook's shared contact", () => {
@@ -378,5 +353,69 @@ describe("the taut shape", () => {
       { ends: [at(0, 2), at(2, 2)], hooks: [] },
     ]);
     expect(() => tauten(b)).toThrow(/contact 0/);
+  });
+});
+
+describe("an end or a path exactly on a line", () => {
+  const at = (x: number, y: number) => x + y * 4;
+  // B (1) runs along y = 1 through the hole at (1,1).
+  const across: Rope = { ends: [at(0, 1), at(3, 1)], hooks: [] };
+
+  it("carried off a line, crosses it only where it goes to its other side", () => {
+    // A's peg is on B's line, its rope below, under B.
+    const start = board(
+      4,
+      [{ ends: [at(1, 1), at(1, 3)], hooks: [] }, across],
+      [[1, 0]],
+    );
+    const [a, b] = tauten(start) as Point[][];
+    expect(crossings(a, b)).toEqual([]);
+    expect(moved(start, 0, 0, at(0, 2)).ropes[0]?.hooks).toEqual([]);
+    const above = moved(start, 0, 0, at(1, 0));
+    expect(above.above[0][1]).toBe(true);
+    expect(crossings(...(tauten(above) as [Point[], Point[]]))).toHaveLength(1);
+  });
+
+  it("put down on a line, lies on the side its rope comes from", () => {
+    // A runs down under B; its lower end laid on B's line comes back over it.
+    const start = board(
+      4,
+      [{ ends: [at(1, 0), at(1, 2)], hooks: [] }, across],
+      [[1, 0]],
+    );
+    expect(legs(moved(start, 0, 1, at(2, 1)), 0)).toEqual([[1, 1]]);
+  });
+
+  it("carried exactly over a peg, crosses nothing there", () => {
+    // B's peg at (1,1) is on A's path from (0,0) to (2,2), its rope on the
+    // side A's comes from; under B, A would be hooked were it crossed.
+    const start = board(
+      4,
+      [
+        { ends: [at(0, 0), at(1, 3)], hooks: [] },
+        { ends: [at(1, 1), at(0, 2)], hooks: [] },
+      ],
+      [[1, 0]],
+    );
+    expect(crossings(...(tauten(start) as [Point[], Point[]]))).toHaveLength(1);
+    expect(moved(start, 0, 0, at(2, 2)).ropes[0]?.hooks).toEqual([]);
+  });
+
+  it("unhooks from one rope alone on the owner's board", () => {
+    // The third rope's end from (2,2) to (4,4), straight over the fourth's
+    // peg at (3,3): once off the sixth rope and the fourth together.
+    const n = [
+      [12, 5, hook(0, 5, 1)],
+      [2, 29, hook(1, 4, 1)],
+      [31, 14, hook(2, 3, 1), hook(3, 5, 1)],
+      [32, 21, hook(2, 2, 0)],
+      [0, 27, hook(1, 1, 0)],
+      [10, 25, hook(0, 0, 1), hook(3, 2, 1)],
+    ] as [number, number, ...Hook[]][];
+    const start = board(
+      6,
+      n.map(([p, q, ...hooks]) => ({ ends: [p, q], hooks })),
+    );
+    expect(legs(moved(start, 2, 1, 28), 2)).toEqual([[3, 1]]);
   });
 });

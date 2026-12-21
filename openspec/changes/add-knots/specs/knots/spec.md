@@ -106,16 +106,15 @@ the drawing shows which lies on top.
 #### Scenario: A rope straight over a peg
 
 - **WHEN** `4x4r2:0-3;1-13/1` is loaded
-- **THEN** it loads, the top row's rope drawn round the peg in hole 1 and
-  crossing that peg's rope below it
+- **THEN** it loads, the top row's rope drawn over the peg in hole 1
 
 ### Requirement: Generation: A tangle the search clears in three to six moves
 
 The generator SHALL lay straight ropes at random at a random height order,
-none over another's peg, tangle them with 16 random moves of an end, and
-keep the board only where no rope is free, none is drawn over another's
-peg, no more than two crossings lie at one spot, and the search clears it within
-500 positions in a line of 3 to 6 moves of an end. The game has no difficulty tiers: its difficulty is the
+tangle them with at most 40 random moves of an end, each leaving the board
+plain to read (`described-position`), and keep the first board where no rope
+is free and the search clears it within 500 positions in a line of 3 to 6
+moves of an end. The game has no difficulty tiers: its difficulty is the
 board's size and ropes.
 
 #### Scenario: Every preset deals a board that loads
@@ -220,22 +219,15 @@ ends moved on the board.
 - **WHEN** the player takes out a free rope
 - **THEN** the count of moves goes up by one
 
-### Requirement: Look: Taut ropes between pegs, twisted where hooked, and a mark round a peg
+### Requirement: Look: Ropes between pegs, twisted where hooked, and a mark round a peg
 
 The ropes SHALL be drawn as the rope board draws them
 (`described-position`), each in a color of its own, hooked ropes twisted
 round each other, and a free rope SHALL shine with a light halo. A hint's ring and outline SHALL be drawn round the peg, not the hole's
-square: the ring round, the outline a box. Ropes and twists SHALL keep off
-the pegs as the rope board draws them.
+square: the ring round, the outline a box.
 
-#### Scenario: A straight rope over a peg
+#### Scenario: A new board
 
-- **WHEN** play leaves a rope with no hook running straight over another
-  rope's peg
-- **THEN** the rope is drawn round the peg, and the crossing with the peg's
-  rope shows which lies on top
-
-#### Scenario: A twist on a peg
-
-- **WHEN** a hook is pulled onto a peg of one of its ropes
-- **THEN** its twist is drawn up the other leg, clear of the peg
+- **WHEN** a board is dealt
+- **THEN** each hook is drawn in the open, its two ropes bent once through
+  each other, clear of every peg and every other rope
