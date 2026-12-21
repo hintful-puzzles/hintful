@@ -131,5 +131,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       (design.md § "The board, the id and the deal").
 - [x] 5.19 The owner's third look: a deal hooks a pair once at most, and
       4x4 has 4 ropes (design.md § "The board, the id and the deal").
-- [ ] 5.20 The owner asked for smooth animation everywhere: a move's ropes
-      glide from the old shapes to the new.
+- [x] 5.20 The owner asked for smooth animation everywhere: a move's ropes
+      glide 0.2 s from the old lines to the new, a dragged end from where
+      it was let go (design.md § "The taut drawing").

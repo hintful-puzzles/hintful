@@ -58,9 +58,12 @@ describe("a piece carried by the pointer", () => {
     expect(ui.lifted?.pointer).toEqual(middle(1, 0));
     const made = at(2, 0, LEFT_RELEASE);
     expect(made).toEqual(hop(0, 1, 2));
-    expect(ui.lifted).toBeNull();
     const end = game.executeMove(s, made as Move);
     expect([...end.position.grid]).toEqual([0, 0, 1, 1, 0, 0, 0, 0, 0]);
+    // The piece is let go of as the move lands, which a drag dropped.
+    game.changedState?.(ui, s, end);
+    expect(ui.lifted).toBeNull();
+    expect(ui.dropped).toBe(true);
   });
 
   it("is tapped and then put down by a tap on its target", () => {

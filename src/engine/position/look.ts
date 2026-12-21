@@ -51,6 +51,7 @@ import {
 } from "./discs-draw.ts";
 import {
   newRopesDrawState,
+  ROPE_TIME,
   type RopesDraw,
   redrawRopes,
   ropesColors,
@@ -278,8 +279,7 @@ function networkLook(
 }
 
 const ropesLook = (draw: RopesDraw): PositionLook => ({
-  // A rope is laid as its end lands.
-  moveTime: () => 0,
+  moveTime: () => ROPE_TIME,
   colors: ropesColors,
   newDrawState: newRopesDrawState,
   redraw: (dr, ds, frame) => redrawRopes(draw, dr, ds, frame),

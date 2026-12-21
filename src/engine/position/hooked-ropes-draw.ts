@@ -48,6 +48,7 @@ import {
   tauten,
 } from "./hooked-ropes.ts";
 import { hookedOf } from "./hooked-ropes-layers.ts";
+import { tweened } from "./hooked-ropes-tween.ts";
 import {
   HOLE_RADIUS,
   PEG_RADIUS,
@@ -101,6 +102,9 @@ interface Shaped {
 
 interface RopesDrawState extends PositionDrawState {
   shaped: Shaped | null;
+  /** The board a move glides from, kept apart so that neither board's
+   * shapes are worked out again each frame. */
+  before: Shaped | null;
 }
 
 /** A board of ropes has no tiles to cache. */
@@ -108,7 +112,12 @@ export const newRopesDrawState = (_: Size, tileSize: number): RopesDrawState => 
   tileSize,
   tiles: new TileCache(0),
   shaped: null,
+  before: null,
 });
+
+/** How long a move's ropes take to glide from their old lines to their new:
+ * laid at once, a rope a move re-lays jumps, which reads as a fault. */
+export const ROPE_TIME = 0.2;
 
 /** How wide a rope's body is at `ts` a hole. */
 const ropeWidth = (ts: number): number => Math.max(3, Math.round(ts / 9));
@@ -231,18 +240,24 @@ function paintRope(
 }
 
 /** What `board`, from its layers, is drawn from, worked out once a
- * position. */
-function shapedOf(ds: RopesDrawState, board: HookedBoard, key: string): Shaped {
-  if (ds.shaped?.key !== key) {
-    const shapes = tauten(board);
-    ds.shaped = {
-      key,
-      shapes,
-      twisted: twistedStrands(board, shapes),
-      free: freeRopes(board, () => shapes),
-    };
-  }
-  return ds.shaped;
+ * position, kept in `slot`. */
+function shapedOf(
+  ds: RopesDrawState,
+  board: HookedBoard,
+  key: string,
+  slot: "shaped" | "before" = "shaped",
+): Shaped {
+  const kept = ds[slot];
+  if (kept?.key === key) return kept;
+  const shapes = tauten(board);
+  const made = {
+    key,
+    shapes,
+    twisted: twistedStrands(board, shapes),
+    free: freeRopes(board, () => shapes),
+  };
+  ds[slot] = made;
+  return made;
 }
 
 /** What every part of one frame is painted from. */
@@ -681,6 +696,53 @@ function sceneOf<P extends Layers, B>(
   };
 }
 
+/** Each rope's line on the board a move glides from, in pixels. A drag
+ * showed its end where it lands already, so that end starts there. */
+function linesBefore<P extends Layers, B, M>(
+  draw: RopesDraw["ropes"],
+  ds: RopesDrawState,
+  prev: PositionState<P, B>,
+  { board, pixel, w }: RopesScene,
+  { ui, dir }: Frame<PositionState<P, B>, PositionUi, M>,
+): (Point[] | null)[] {
+  const pegs = prev.position[draw.pegs];
+  const tangle = prev.position[draw.tangle];
+  const was = hookedOf(w, pegs, tangle);
+  const { twisted } = shapedOf(ds, was, `${pegs.join()}/${tangle.join()}`, "before");
+  return strands(twisted, pixel).map((strand, a) => {
+    const now = board.ropes[a];
+    const then = was.ropes[a];
+    if (strand === null) return null;
+    const at = [...strand.at];
+    if (ui.dropped !== true || dir < 0 || now === null || then === null) return at;
+    if (now.ends[0] !== then.ends[0]) at[0] = pixel(board.sockets[now.ends[0]]);
+    if (now.ends[1] !== then.ends[1])
+      at[at.length - 1] = pixel(board.sockets[now.ends[1]]);
+    return at;
+  });
+}
+
+/** The ropes `f` of the way from their lines before a move to their lines
+ * after, each plain, lowest first, with its pegs: a twist's crossings are
+ * drawn again once the ropes come to rest. */
+function paintGliding(
+  dr: GameDrawing,
+  scene: RopesScene,
+  from: readonly (Point[] | null)[],
+  f: number,
+): void {
+  const { board, drawn, width } = scene;
+  const height = (a: number) => (board.above[a] ?? []).filter(Boolean).length;
+  const order = from.map((_, a) => a).sort((p, q) => height(p) - height(q));
+  for (const a of order) {
+    const at = tweened(from[a], drawn[a]?.at ?? null, f);
+    if (at === null) continue;
+    paintRope(dr, { at, over: at.map(() => null) }, COL_ROPE + a, width);
+    paintPeg(dr, scene, at[0], a);
+    paintPeg(dr, scene, at[at.length - 1], a);
+  }
+}
+
 /** How far from `p` the segment from `a` to `b` comes. */
 function segmentDistance(p: Point, a: Point, b: Point): number {
   const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
@@ -747,7 +809,12 @@ export function redrawRopes<P extends Layers, B, M>(
   const marks = stepMarks(hint ?? frame.deadEnd);
   const index = (p: Point) => p.y * scene.w + p.x;
   paintHoles(dr, scene, flash, new Set(marks.of("stripes", CELL).map(index)));
-  paintRopes(dr, scene);
+  const { prev, animTime } = frame;
+  if (prev === null || animTime >= ROPE_TIME) paintRopes(dr, scene);
+  else {
+    const from = linesBefore(draw, ds as RopesDrawState, prev, scene, frame);
+    paintGliding(dr, scene, from, animTime / ROPE_TIME);
+  }
   if (scene.traced >= 0) paintTraced(dr, scene);
   if (lifted !== null && dragged === null)
     paintHeld(dr, scene, scene.pixel(scene.board.sockets[lifted.from]));

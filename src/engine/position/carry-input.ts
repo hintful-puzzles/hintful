@@ -118,8 +118,10 @@ export function liftInput<
 }
 
 /** A lifted piece's moves are the replaced board's, and a refusal was of
- * it: both go. The cursor is only a place on the grid, so it stays. */
+ * it: both go. The cursor is only a place on the grid, so it stays. A piece
+ * a drag let go of is kept until here, to say so. */
 function letGo(ui: PositionUi): void {
+  ui.dropped = ui.lifted?.dragged === true;
   ui.lifted = null;
   ui.traced = null;
   ui.refused = null;
@@ -374,10 +376,12 @@ function release<P extends Layers, M, B>(
       : { from: lifted.from, dragged: false, pointer: null, again: false };
     return UI_UPDATE;
   }
-  ui.lifted = null;
   const [made, ...rest] =
     pointed === null ? [] : between(cx, s, lifted.from, pointed, ui);
-  return made !== undefined && rest.length === 0 ? made : UI_UPDATE;
+  const one = made !== undefined && rest.length === 0 ? made : UI_UPDATE;
+  // A move's piece stays lifted until the move lands, which lets it go.
+  ui.lifted = one === UI_UPDATE || one === null ? null : lifted;
+  return one;
 }
 
 /** Among the tubes: along a row of them, or to the row above or below. */

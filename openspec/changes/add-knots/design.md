@@ -642,6 +642,15 @@ with a line of 3 or more numbered 9 unpiled and 49 piled). A dealt board
 still draws a single hook short where it lies near a peg
 (`hooked-ropes-twist.test.ts`).
 
+
+**A move glides** (the owner's third look, 2026-12-21: ropes re-laid at
+once jumped in surprising ways). For 0.2 s every rope is drawn along its
+line from the board before to the board after, each resampled to 64 points
+by length, plainly, in the new height order, with its pegs at its ends; a
+rope taken out shrinks into its middle and one an undo puts back grows from
+it. A drag showed its end where it lands already, so that end starts there
+(`PositionUi.dropped`, kept by the carry input until the move lands). The
+glide draws no twist's over and under: they come back at rest.
 ## Risks / Trade-offs
 
 - **Shorter lines.** Since room and the pile-up, nine deals in ten clear

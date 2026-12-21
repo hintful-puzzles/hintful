@@ -50,11 +50,14 @@ const pour = (from: number, to: number, row: number): Move => ({
 
 describe("a tube carried by the pointer", () => {
   it("is dragged to its target tube, anywhere in it", () => {
-    const { ui, at } = play();
+    const { s, ui, at } = play();
     expect(at(2, LEFT_BUTTON)).toBe(UI_UPDATE);
     expect(ui.lifted?.from).toBe(2);
     expect(at(5, LEFT_DRAG)).toBe(UI_UPDATE);
-    expect(at(5, LEFT_RELEASE)).toEqual(pour(2, 5, H - 1));
+    const made = at(5, LEFT_RELEASE);
+    expect(made).toEqual(pour(2, 5, H - 1));
+    // The tube is let go of as the pour lands.
+    game.changedState?.(ui, s, game.executeMove(s, made as Move));
     expect(ui.lifted).toBeNull();
   });
 
