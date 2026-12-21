@@ -14,23 +14,7 @@ hint:
     - {w: 4, h: 3, sizes: {colors: 3, capacity: 3, spare: 1}}
     - {w: 5, h: 3, sizes: {colors: 3, capacity: 3, spare: 2}}
   pins:
-    # Found by hand, on the 4h3e1 and 5h3e1 boards the scan does not walk:
-    # hint-guided play does not reach a board with two pours, one of them a
-    # dead end, nor a pour that does none of the other things.
-    either:
-      id: "4h3e1:dca,bca,bad,cbd,"
-      moves:
-        - {move: pour, f: 0, t: 14}
-        - {move: pour, f: 1, t: 9}
-    plain:
-      id: "5h3e1:ceb,eda,aad,ccb,deb,"
-      moves:
-        - {move: pour, f: 0, t: 17}
-        - {move: pour, f: 4, t: 11}
-        - {move: pour, f: 6, t: 4}
-        - {move: pour, f: 3, t: 5}
-        - {move: pour, f: 12, t: 3}
-    # Held on 72 of 1506 positions walked.
+    # Held on 72 of 897 positions walked.
     last:
       id: "7h4e2:adcg,dffg,adab,fbaf,edbg,eeec,bgcc,,"
       moves:
@@ -52,14 +36,20 @@ hint:
         - {move: pour, f: 9, t: 19}
         - {move: pour, f: 2, t: 18}
         - {move: pour, f: 20, t: 1}
-    # Held on 432 of 1506 positions walked.
+    # Held on 252 of 897 positions walked.
     fills:
       id: "7h4e2:baaa,eecb,edcd,dgdf,gcfa,fgec,gbbf,,"
       moves:
         - {move: pour, f: 4, t: 34}
-    # Held on 426 of 1506 positions walked.
+    # Held on 23 of 897 positions walked.
+    either:
+      id: "4h3e1:dca,bca,bad,cbd,"
+      moves:
+        - {move: pour, f: 0, t: 14}
+        - {move: pour, f: 1, t: 9}
+    # Held on 216 of 897 positions walked.
     frees: "7h4e2:gcab,ecff,fgab,gefb,ddga,adbe,ccde,,"
-    # Held on 78 of 1506 positions walked.
+    # Held on 21 of 897 positions walked.
     empties:
       id: "7h4e2:bbac,gcea,dfbb,gdgc,ecfa,fedd,eafg,,"
       moves:
@@ -70,19 +60,28 @@ hint:
         - {move: pour, f: 13, t: 6}
         - {move: pour, f: 22, t: 16}
         - {move: pour, f: 1, t: 35}
-    # Held on 42 of 1506 positions walked.
+    # Held on 98 of 897 positions walked.
     roomiest:
       id: "7h4e2:dccg,efdb,gedc,eaaa,ebbc,gbdf,fagf,,"
       moves:
         - {move: pour, f: 4, t: 34}
         - {move: pour, f: 1, t: 4}
-    # Held on 348 of 1506 positions walked.
+    # Held on 139 of 897 positions walked.
     joins:
       id: "7h4e2:efbe,fcea,gbgc,bdea,gcba,fadd,cfgd,,"
       moves:
         - {move: pour, f: 5, t: 34}
-    # Held on 108 of 1506 positions walked.
+    # Held on 72 of 897 positions walked.
     starts: "7h4e2:gbeb,ceae,cgda,cgcg,bdfd,aedf,bfaf,,"
+    # Held on 4 of 897 positions walked.
+    plain:
+      id: "5h3e1:ceb,eda,aad,ccb,deb,"
+      moves:
+        - {move: pour, f: 0, t: 17}
+        - {move: pour, f: 4, t: 11}
+        - {move: pour, f: 6, t: 4}
+        - {move: pour, f: 3, t: 5}
+        - {move: pour, f: 12, t: 3}
 
 ids:
   - id: "3h3e1:abc,bca,cab,"
