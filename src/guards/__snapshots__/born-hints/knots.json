@@ -1,9 +1,9 @@
 {
-  "last": "Move the ringed end to the ringed hole: that takes every rope off.",
-  "offWith": "Move the ringed end to the ringed hole: that takes off its rope and the rope on the outlined pegs.",
-  "frees": "Move the ringed end to the ringed hole: that takes off the rope on the outlined pegs.",
-  "comesOff": "Move the ringed end to the ringed hole: that takes its rope off.",
+  "takeOut": "The rope on the ringed pegs is free: it is hooked on nothing and lies on top of every rope it crosses, so take it out.",
+  "last": "Move the ringed end to the ringed hole: that frees every rope left.",
+  "offWith": "Move the ringed end to the ringed hole: that frees its rope and the rope on the outlined pegs.",
+  "frees": "Move the ringed end to the ringed hole: that frees the rope on the outlined pegs.",
+  "comesOff": "Move the ringed end to the ringed hole: that frees its rope.",
   "unhooks": "Move the ringed end to the ringed hole: that unhooks its rope from the rope on the outlined pegs.",
-  "unwinds": "Move the ringed end to the ringed hole: that unwinds its rope once from the rope on the outlined pegs, still hooked.",
-  "plain": "Move the ringed end to the ringed hole."
+  "unwinds": "Move the ringed end to the ringed hole: that unwinds its rope once from the rope on the outlined pegs, still hooked."
 }

@@ -2,7 +2,7 @@
  * The planner `unhooks`: the first move of a short line that takes every
  * rope out of a board of hooked ropes (`hooked-ropes-search.ts`), and what
  * that move does on the board: a free rope taken out, or the ropes a move of
- * an end frees, the hook it lets go or the turn it takes out of a knot, the
+ * an end frees, the hook it lets go or the turn it takes out of a twist, the
  * rope it lays itself over.
  *
  * The search is best first and its line short, not proved shortest

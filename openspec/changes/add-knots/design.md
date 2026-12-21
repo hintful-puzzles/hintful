@@ -112,15 +112,30 @@ started on. A contact on a socket is reached within a thousandth of the
 grid's spacing. The rope is drawn as a string with a dark edge, and the
 sockets as holes, empty or holding a peg of the rope's color
 (`src/engine/position/hooked-ropes-draw.ts`). At a crossing the rope on
-top is painted again over the other: the higher of the pair, or at a hook
-the leg that lies over there. A hook whose ropes bend reads as two V's
-caught in each other, as in the owner's screenshots: each bend is pushed
-back past the other rope, so one leg of each crosses over the other and
-one under. **Decided: a hook whose ropes run straight through it, and a
-coil, are drawn as a knot**, a bead of both ropes' colors, with a coil's
-turns written on it. The taut minimum puts the simplest hook there, two
-ropes crossing straight, and no nudge shows over and under on two
-near-straight strands, which cross an odd number of times.
+top is painted again over the other: the higher of the pair, or in a twist
+the one its crossing says.
+
+**Decided: a pair's contacts at one point are drawn as a twist**
+(`src/engine/position/hooked-ropes-twist.ts`), the owner's direction of
+2026-12-21, which retired the knot bead and the turn number. The two ropes
+cross over and under in turn along a short stretch: `k` contacts give
+`k + 1` crossings, one each side of each contact, and where the ropes'
+legs leave on the sides that make that count's parity wrong (two ropes
+crossing straight through one hook), one more, the way of the last. The
+first crossing has the first rope over where its first contact's leg 0 is
+over. The stretch is straight, from the side both ropes come in on to the
+side they leave by: where their legs alternate round the point, as a
+sharp V hooked on another does, any bend crossed a leg. A twist pulled onto
+a peg of its pair is drawn up the other leg, clear of the peg.
+
+**Decided: turns take up length in the drawing, not the model.** The model
+keeps its contacts at the taut point, so the move rules, the search and
+every measured table above stand; the twist's length, a crossing every
+0.3 of a hole, is a fact of the drawing in hole units, and the rules that
+read it (room, § "The board, the id and the deal") read the same module,
+so a refusal and the picture agree. Putting length in the model would
+make the taut minimum place a coil as a stretch, a new solver, for no
+change a player sees that the drawing does not already give.
 
 ### The board, the id and the deal
 
@@ -134,6 +149,18 @@ by the hint's search within its budget, is in the size's range and has no
 rope free at the start (`src/engine/position/hooked-ropes-deal.ts`). The
 range's low end is exact at two, since the search tries every first move,
 and above that a guess: the search's line is short, not proved shortest.
+
+**Decided: room is a rule, for a coil** (the owner's playtest of
+2026-12-21). A pair caught twice or more at one point needs room for its
+twist: from its center to each neighbor along both ropes, its half length
+and the neighbor's (a peg's radius, or the next twist's half length) fit.
+`moveEnd` refuses a carry that leaves a coil without room (`"cramped"`), so
+play, the search, the deal and the hint follow at once, and the ID refuses
+a board with one (`DESC_CRAMPED`). The rule is a state of the board, not a
+fact of the move, so that every position play reaches loads from its ID.
+The deal also rejects a board with more than two crossings within 0.15 of
+a hole, a rope and a half's width, of one spot (§ "Measured: twists and
+room").
 
 **The board as layers** (`hooked-ropes-layers.ts`). A planning position is
 a value a cell in each layer, and a rope's contacts are a list as long as
@@ -180,8 +207,7 @@ Ball Sort names a ball's color because each color has a symbol of its own;
 a rope has none, and `docs/hints.md` forbids telling marks apart by hue.
 The step outlines the other rope's two pegs and says "the rope on the
 outlined pegs". The ring and the outline are drawn round the peg, not the
-hole's square: a hook is pulled to a peg it bends round, and a knot there
-sat under a ring as wide as the square.
+hole's square, which would sit over the ropes and twists beside the peg.
 
 **"Lays it across" is a new crossing, not a change of order.** Under the
 move's rules a rope that crossed under another and is laid back over it is
@@ -377,11 +403,48 @@ costs a thousand times its median and ran past 3,000 positions on one of
 ten (§ "Measured: the search"), which a player's position can stray into. How many turns a coil
 may keep is the drawing's question (task 3.2): the deal rejects none yet.
 
+### Measured: twists and room (2026-12-21)
+
+Deals of 25 boards each at 4×4 with 3 ropes, 4×6 with 4 and 5×5 with 5,
+16 moves, line 3 to 6, budget 500 (a scratch run of `hookedStart`). Before
+the room rule: 1, 3 and 1 of the 25 had room for every twist, single hooks
+counted, and the most crossings within 0.15 of one spot ran to 12, 30 and
+72, contacts the taut minimum pulls to one point. With every move of the
+deal one that leaves room, and the pile-up rejected: 25 of 25 at each
+size, the most at one spot 2.
+
+The deal as it stands (room binding coils, one spot 0.15 of a hole), 25
+deals a size, 16 moves, line 3 to 6, budget 500, with what it rejected a
+deal on average:
+
+| Board | ms a deal | Lines (length: deals) | Free | Over a peg | Piled up | Line out of range |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| 4×4, 3 ropes | 78 | 3:23 4:2 | 52.0 | 35.6 | 17.5 | 13.2 |
+| 4×6, 4 ropes | 58 | 3:21 4:4 | 17.9 | 18.8 | 8.1 | 1.7 |
+| 5×5, 5 ropes | 132 | 3:22 4:2 5:1 | 32.6 | 71.4 | 17.7 | 1.8 |
+| 6×6, 6 ropes | 173 | 3:20 4:5 | 22.6 | 60.9 | 14.4 | 0.3 |
+
+Within what a deal may cost (a large preset up to a second). The lines
+are shorter than before the rules: a tangle long to clear is mostly one
+whose crossings pile up at a point, a rope caught on two others at once,
+and the pile-up rejects it (of 300 candidates at 5×5 with 5 ropes, those
+with a line of 3 or more numbered 9 unpiled and 49 piled). A dealt board
+still draws a single hook short where it lies near a peg
+(`hooked-ropes-twist.test.ts`).
+
 ## Risks / Trade-offs
 
-- **A knot is a mark, not a picture of the rope**: a straight-through hook
-  and a coil show as a bead (§ "The taut drawing"). The owner judges the
-  look (task 4.5).
+- **Shorter lines.** Since room and the pile-up, nine deals in ten clear
+  in a line of 3 moves of an end, the range's low end (§ "Measured: twists
+  and room"); before them the lines ran 3 to 6. The owner judges whether
+  the boards are still hard enough (task 4.5): a longer range would
+  reject more, the deal's cost growing with it.
+- **A single hook may be drawn short.** Room binds a coil only, as the
+  owner put it ("wind a pair once more"): a first hook is always made, and
+  where its stretch has no room its crossings are drawn closer. Two single
+  hooks at one point (a rope caught on two at once) are allowed in play and
+  drawn over each other; the deal keeps none, as no more than two crossings
+  lie at one spot on a dealt board. The owner judges the look (task 4.5).
 - **Geometry changes which ropes cross when a contact is made or lets
   go**, where a real rope would catch: in a third to two thirds of the moves
   that let one go, by size. The help page states the rule a new crossing
@@ -402,8 +465,9 @@ may keep is the drawing's question (task 3.2): the deal rejects none yet.
   play loses nothing; the drawing shows it by painting the rope across a
   peg whose rope it lies over, where every other peg is painted over the
   ropes.
-- **A knot on a peg.** The taut drawing pulls a hook round a rope's end onto
-  its peg, so a knot there is painted after the pegs, or the peg hides it.
+- **A rope across a peg.** The taut drawing ignores pegs, so a hooked rope
+  may run across another's peg; it is painted over the peg where it lies
+  over the peg's rope, and under it otherwise, as a straight rope is.
 - **Search size.** Two ends per rope times the empty sockets is the
   branching, and the search's worst board at 6×6 costs a thousand times its
   median (§ "Measured: the search"). The deal keeps only boards it finishes

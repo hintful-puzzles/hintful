@@ -20,6 +20,7 @@ import {
   type HookedBoard,
   laidEnd,
   moveEnd,
+  roomyOr,
   type Shapes,
   swept,
   type Taut,
@@ -190,8 +191,9 @@ interface Node {
   board: HookedBoard | null;
 }
 
-/** `node`'s board: `start`, or the board before it with its move made. */
-function settled(node: Node, start: HookedBoard, memo: ShapeMemo): HookedBoard {
+/** `node`'s board: `start`, or the board before it with its move made, or
+ * `null` where the move leaves a twist no room. */
+function settled(node: Node, start: HookedBoard, memo: ShapeMemo): HookedBoard | null {
   const { from, move } = node;
   if (from === null || move === null) return start;
   const before = from.board as HookedBoard;
@@ -199,7 +201,11 @@ function settled(node: Node, start: HookedBoard, memo: ShapeMemo): HookedBoard {
   const laid = laidEnd(before, move, memo.taut);
   if (typeof laid === "string")
     throw new Error(`hooked-ropes: a move refused: ${laid}`);
-  return swept(laid, memo.taut(before), move.rope, memo.taut);
+  const after = roomyOr(
+    swept(laid, memo.taut(before), move.rope, memo.taut),
+    memo.taut,
+  );
+  return typeof after === "string" ? null : after;
 }
 
 /** The moves from the start to `node`, then `after`. */
@@ -245,6 +251,7 @@ export function clearing(
   enqueue({ from: null, move: null, made: 0, board: null }, 0, 0);
   for (let node = queue.next(); node !== null; node = queue.next()) {
     const now = settle(node);
+    if (now === null) continue;
     if (cleared(now)) return lineTo(node);
     const key = positionKey(now, memo);
     const had = fewest.get(key);
@@ -267,7 +274,7 @@ export function clearing(
       // With no contact the ropes are straight, which costs no solve, and
       // a board whose ropes then all come out is told at once.
       if (contacts === 0) {
-        const { out, left } = drained(settle(child), memo.taut);
+        const { out, left } = drained(settle(child) as HookedBoard, memo.taut);
         if (cleared(left)) return lineTo(child, out);
       }
       enqueue(child, contacts, ropes);

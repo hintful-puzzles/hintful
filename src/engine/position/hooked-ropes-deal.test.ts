@@ -6,6 +6,7 @@ import { randomNew } from "../random/index.ts";
 import { freeRopes, straightOverPeg } from "./hooked-ropes.ts";
 import { type HookedDeal, hookedStart, straightRopes } from "./hooked-ropes-deal.ts";
 import { clearing, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
+import { allRoomy, mostCrossingsAtOneSpot } from "./hooked-ropes-twist.ts";
 
 const DEAL: HookedDeal = { w: 4, h: 4, ropes: 3, moves: 8, line: [2, 4], budget: 500 };
 
@@ -35,13 +36,15 @@ describe("straightRopes", () => {
 });
 
 describe("hookedStart", () => {
-  it("deals a board with no rope free that the search clears in range", () => {
+  it("deals a board with no rope free, no coil cramped and no crossings piled up, that the search clears in range", () => {
     for (let seed = 0; seed < 40; seed++) {
       const board = hookedStart(DEAL, randomNew(`deal ${seed}`));
       const memo = new ShapeMemo();
       expect(freeRopes(board, memo.taut)).toEqual([]);
       // Which the ID refuses.
       expect(straightOverPeg(board)).toBe(false);
+      expect(allRoomy(board, memo.taut(board))).toBe(true);
+      expect(mostCrossingsAtOneSpot(board, memo.taut(board))).toBeLessThanOrEqual(2);
       const out = clearing(board, DEAL.budget, memo);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;

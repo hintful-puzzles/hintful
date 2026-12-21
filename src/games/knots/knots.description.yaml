@@ -29,10 +29,13 @@ help:
         The ropes are pulled taut between their pegs and the hooks they are
         caught on, and slide freely over and under each other: only a hook
         holds. Where a move brings two other ropes to cross, the one that swung
-        across the other lies on top. A hook the ropes run straight through, or
-        two ropes wound round each other more than once, is drawn as a knot, a
-        bead in both ropes' colors, with the number of turns written on it
-        where there is more than one.
+        across the other lies on top.
+
+        Two hooked ropes are drawn twisted round each other along a short
+        stretch, crossing over and under in turn: one crossing more for each
+        turn. Turns take up rope, so a move that would wind two ropes round
+        each other once more where the stretch has no room for another
+        crossing cannot be made.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put
@@ -140,7 +143,7 @@ steps:
     marks: { outline: [rope] }
     move: "{carry}"
     effect: "that unhooks its rope from the rope on {outline rope: the outlined pegs}"
-  # The move takes one turn out of a knot its rope is wound in with the rope
+  # The move takes one turn out of a twist its rope is wound in with the rope
   # on the outlined pegs, which still holds it.
   unwinds:
     ring: [end, hole]

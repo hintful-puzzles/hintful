@@ -12,42 +12,35 @@ hint:
     - {w: 4, h: 6, sizes: {ropes: 4}}
     - {w: 5, h: 5, sizes: {ropes: 5}}
   unreached:
+    plain: >-
+      A line's first move almost always frees a rope, lets a hook go or unwinds one, which is said first; since the room rule and the deal's pile-up check none of 649 positions walked (257 on the scan's boards, 392 on 48 dealt 5x5 boards of 5 ropes) moved an end alone.
     across: >-
-      A line's first move almost always lets a hook go or frees a rope, which is said first: none of 273 positions walked, though 77 of 1,200 legal moves from 20 dealt 4x4 boards lay their rope across a new one on top.
+      A line's first move almost always lets a hook go or frees a rope, which is said first: none of 257 positions walked, though 77 of 1,200 legal moves from 20 dealt 4x4 boards lay their rope across a new one on top.
   pins:
-    # Held on 144 of 273 positions walked.
+    # Held on 144 of 257 positions walked.
     takeOut: "4x4r3:0-3;4-7;12-15/111"
-    # Held on 36 of 273 positions walked.
+    # Held on 36 of 257 positions walked.
     last:
-      id: "4x4r3:5-3:0a1a2b;2-12:0a3b;11-13:3a2b1b/101"
+      id: "4x4r3:4-3:0a1b2a;6-13:2a1b0a;7-0/011"
       moves:
-        - {move: carry, f: 5, t: 10}
-        - {move: carry, f: 3, t: 14}
-    # Held on 4 of 273 positions walked.
+        - {move: carry, f: 6, t: 5}
+        - {move: carry, f: 4, t: 6}
+    # Held on 2 of 257 positions walked.
     offWith:
-      id: "4x6r4:12-6:0b1a;8-16:2b3b;22-14:3a;0-1:1a0b2b/111010"
+      id: "4x6r4:18-10:0a1b;23-20:2b3a;3-4:1b0a;21-19:3a2b/101011"
       moves:
-        - {move: carry, f: 1, t: 13}
-    # Held on 20 of 273 positions walked.
+        - {move: carry, f: 18, t: 0}
+    # Held on 21 of 257 positions walked.
     frees: "4x6r3:13-0:0a1b2a;22-20:0b1a2b3b;5-12:3a/100"
-    # Held on 4 of 273 positions walked.
+    # Held on 3 of 257 positions walked.
     comesOff:
-      id: "4x4r3:15-0:0a1b;10-14:2b;3-4:2a0b1a/101"
+      id: "4x4r3:10-0:0a1b;7-11:0b1a2b;14-13:2b/111"
       moves:
-        - {move: carry, f: 15, t: 1}
-    # Held on 31 of 273 positions walked.
-    unhooks: "4x4r3:5-3:0a1a2b;2-12:0a3b;11-13:3a2b1b/101"
-    # Held on 33 of 273 positions walked.
-    unwinds: "4x4r3:9-15:0a;12-4:1a2b3b;7-10:2a3b1a0a/010"
-    # Held on 1 of 273 positions walked.
-    plain:
-      id: "5x5r5:15-10:0a1b;24-17:2b0b;19-18:3a4b;1-14:1b5a4b3a;9-3:2a5a/0101100111"
-      moves:
-        - {move: carry, f: 9, t: 22}
-        - {move: carry, f: 19, t: 2}
-        - {move: carry, f: 14, t: 11}
-        - {move: takeOut, f: 2, t: 18}
-        - {move: takeOut, f: 1, t: 11}
+        - {move: carry, f: 10, t: 1}
+    # Held on 17 of 257 positions walked.
+    unhooks: "4x4r3:3-11:0a;13-15:1b2a;12-4:1a2b0a/001"
+    # Held on 34 of 257 positions walked.
+    unwinds: "4x4r3:4-3:0a1b2a;6-13:2a1b0a;7-0/011"
 
 ids:
   # Two diagonals hooked where they cross, the first rope's leg toward its

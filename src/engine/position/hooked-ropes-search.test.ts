@@ -7,6 +7,7 @@ import {
   type Hook,
   type HookedBoard,
   laidEnd,
+  moveEnd,
   type Rope,
 } from "./hooked-ropes.ts";
 import {
@@ -86,7 +87,10 @@ describe("contactsAfter", () => {
     const memo = new ShapeMemo();
     const boards = [
       SCREENSHOT,
-      ...endMoves(SCREENSHOT).map((m) => played(SCREENSHOT, m, memo)),
+      ...endMoves(SCREENSHOT).flatMap((m) => {
+        const after = moveEnd(SCREENSHOT, m, memo.taut);
+        return typeof after === "string" ? [] : [after];
+      }),
     ];
     const counted = new Map<number, number>();
     for (const b of boards)
@@ -98,7 +102,7 @@ describe("contactsAfter", () => {
         counted.set(n, (counted.get(n) ?? 0) + 1);
       }
     // The moves make, keep and let go of contacts.
-    expect([...counted.keys()].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect([...counted.keys()].sort()).toEqual([0, 1, 2, 3, 4]);
   });
 });
 

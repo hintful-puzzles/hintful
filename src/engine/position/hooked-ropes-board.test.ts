@@ -27,10 +27,11 @@ import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-draw
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
-import { moveEnd, renumbered, straightOverPegs } from "./hooked-ropes.ts";
+import { moveEnd, renumbered, straightOverPegs, tauten } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { hookedLayers, laidRopes } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
+import { PEG_RADIUS, twistsOf } from "./hooked-ropes-twist.ts";
 import type { Lifted } from "./input.ts";
 import { border } from "./render.ts";
 
@@ -83,9 +84,10 @@ describe("the compiled rules of a board of ropes", () => {
         const rope = board.ropes[m.rope];
         if (rope === null) continue;
         const move = { move: "carry", f: rope.ends[m.end], t: m.to } as const;
-        expect(rules.legal(p, move)).toBe(true);
         const laid = moveEnd(board, m);
-        if (typeof laid === "string") throw new Error(laid);
+        // A carry is refused just where the model refuses it.
+        expect(rules.legal(p, move)).toBe(typeof laid !== "string");
+        if (typeof laid === "string") continue;
         const want = hookedLayers(renumbered(laid));
         const got = rules.play(p, move);
         expect([...got.peg]).toEqual([...want.peg]);
@@ -214,7 +216,7 @@ function crossingTops(ops: ReturnType<typeof frame>): { at: Point; top: number }
 }
 
 describe("a board of ropes, drawn", () => {
-  it("shows a hook as two V's caught in each other, each over the other once", () => {
+  it("shows a hook as a twist, each rope over the other once", () => {
     const tops = crossingTops(frame(FACING));
     expect(tops).toHaveLength(2);
     // The first rope's leg toward its first end, on the left, lies over.
@@ -223,22 +225,28 @@ describe("a board of ropes, drawn", () => {
     expect(right.top).toBe(1);
   });
 
-  it("paints a knot pulled onto a peg over the peg", () => {
-    // Dealt 3-rope boards, a coil of a rope round another's end pulled onto
-    // its peg, which a peg painted after the knot hid.
-    const deal = positionDeal(hooking);
-    const p = game.decodeParams("4x4r3");
+  it("draws a twist pulled onto a peg of its pair clear of the peg", () => {
+    // Dealt 3-rope boards, a twist of a rope round another's end pulled onto
+    // its peg, which a peg painted over it hid.
     let seen = 0;
     for (let seed = 0; seed < 40; seed++) {
-      const ops = frame(deal(p, randomNew(`hooking knot ${seed}`)).desc, null, 3);
-      const circles = opsOfKind(ops, "circle");
-      const at = (o: (typeof circles)[number]) => ops.indexOf(o);
-      const pegs = circles.filter((o) => o.r === Math.round(TS * 0.22));
-      for (const bead of circles.filter((o) => o.r < Math.round(TS * 0.22) - 2)) {
-        const peg = pegs.find((o) => Math.hypot(o.cx - bead.cx, o.cy - bead.cy) < 1);
-        if (peg === undefined || !ROPE_LABELS.includes(bead.fillRgb)) continue;
+      const board = hookedStart(
+        { w: 4, h: 4, ropes: 3, moves: 16, line: [3, 5], budget: 500 },
+        randomNew(`hooking twist ${seed}`),
+      );
+      for (const t of twistsOf(board, tauten(board))) {
+        const pegs = t.ropes.flatMap((r) => board.ropes[r]?.ends ?? []);
+        const on = pegs.filter((s) => {
+          const q = board.sockets[s];
+          return Math.hypot(q.x - t.point.x, q.y - t.point.y) < 1e-3;
+        });
+        if (on.length === 0) continue;
         seen++;
-        expect(at(bead)).toBeGreaterThan(at(peg));
+        for (const strand of t.strands)
+          for (const p of strand) {
+            const q = board.sockets[on[0]];
+            expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(PEG_RADIUS);
+          }
       }
     }
     expect(seen).toBeGreaterThan(0);
@@ -296,18 +304,13 @@ describe("a board of ropes, drawn", () => {
     expect(seen.under).toBeGreaterThan(0);
   });
 
-  it("shows a hook where both ropes run straight through it as a knot", () => {
-    const ops = frame(CROSSED);
-    const mid = {
-      x: (hole(0, 0).x + hole(3, 3).x) / 2,
-      y: (hole(0, 0).y + hole(3, 3).y) / 2,
-    };
-    const bead = opsOfKind(ops, "circle").filter(
-      (o) => Math.hypot(o.cx - mid.x, o.cy - mid.y) < 1 && o.fillRgb === ROPE_LABELS[0],
-    );
-    expect(bead).toHaveLength(1);
-    const half = opsOfKind(ops, "polygon").filter((o) => o.fillRgb === ROPE_LABELS[1]);
-    expect(half).toHaveLength(1);
+  it("shows a hook both ropes run straight through as a twist of three crossings", () => {
+    // Each rope leaves on the side it came in by the other's: two crossings
+    // cannot show that, so a third lies the way of the second.
+    const tops = crossingTops(frame(CROSSED));
+    expect(tops).toHaveLength(3);
+    const along = [...tops].sort((p, q) => p.at.x + p.at.y - (q.at.x + q.at.y));
+    expect(along.map((t) => t.top)).toEqual([0, 1, 1]);
   });
 
   it("draws a peg dragged at the pointer, held, and its hole empty", () => {
@@ -355,10 +358,10 @@ describe("a rope's end, carried", () => {
     expect(ui.lifted?.from).toBe(0);
     // An arrow walks the cursor with the end still lifted, past the empty
     // hole beside it and any other its way.
-    for (const arrow of [CURSOR_RIGHT, CURSOR_RIGHT, CURSOR_DOWN])
+    for (const arrow of [CURSOR_RIGHT, CURSOR_DOWN, CURSOR_DOWN])
       expect(key(arrow)).toBe(UI_UPDATE);
     expect(ui.lifted?.from).toBe(0);
-    expect(key(CURSOR_SELECT)).toEqual(carry(0, 6));
+    expect(key(CURSOR_SELECT)).toEqual(carry(0, 9));
     expect(ui.lifted).toBeNull();
   });
 

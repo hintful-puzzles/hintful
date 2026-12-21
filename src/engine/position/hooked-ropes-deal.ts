@@ -1,7 +1,8 @@
 /**
  * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes
  * laid at random at a random height order, tangled by random moves with
- * no rope taken out, and kept where no rope is free and the search
+ * no rope taken out and none leaving a twist without room, and kept where no
+ * rope is free, no more than two crossings are drawn at one spot, and the search
  * (`hooked-ropes-search.ts`) clears it in a line with as many moves of an end
  * as asked for, within its budget. A board the search cannot see through from the start
  * is one whose hint never helps.
@@ -10,7 +11,7 @@
 import { shuffle } from "../board/shuffle.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
-import { type RandomState, randomUpto } from "../random/index.ts";
+import type { RandomState } from "../random/index.ts";
 import {
   freeRopes,
   type HookedBoard,
@@ -20,6 +21,7 @@ import {
 } from "./hooked-ropes.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
+import { mostCrossingsAtOneSpot } from "./hooked-ropes-twist.ts";
 
 /** What a deal is asked for: the grid of sockets, how many ropes, the
  * random moves that tangle them, the length of line to keep, and the
@@ -70,6 +72,22 @@ export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
   }
 }
 
+/** `board` after a move at random among those it allows: one that leaves a
+ * twist no room is refused. */
+function randomMove(
+  board: HookedBoard,
+  memo: ShapeMemo,
+  rng: RandomState,
+): HookedBoard {
+  const moves = endMoves(board);
+  shuffle(moves, rng);
+  for (const move of moves) {
+    const after = moveEnd(board, move, memo.taut);
+    if (typeof after !== "string") return after;
+  }
+  return board;
+}
+
 /** A board dealt as `deal` asks. */
 export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
   const attempt = retryLimit("hooked-ropes: a tangle the search clears in its range");
@@ -78,13 +96,14 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
     const memo = new ShapeMemo();
     let board = straightRopes(deal, rng);
     for (let i = 0; i < deal.moves; i++) {
-      const moves = endMoves(board);
-      const after = moveEnd(board, moves[randomUpto(rng, moves.length)], memo.taut);
-      if (typeof after === "string") throw new Error(`hooked-ropes: ${after}`);
-      board = after;
+      board = randomMove(board, memo, rng);
     }
     if (freeRopes(board, memo.taut).length > 0) {
       drawRejected("hooked-ropes: a rope free at the start");
+      continue;
+    }
+    if (mostCrossingsAtOneSpot(board, memo.taut(board)) > 2) {
+      drawRejected("hooked-ropes: more than two crossings at one spot");
       continue;
     }
     // The ID refuses it, since neither rope can be seen to lie on top.

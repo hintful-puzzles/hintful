@@ -16,7 +16,10 @@ import {
   moveEnd,
   type Rope,
   renumbered,
+  type Shapes,
+  type Taut,
   takenOut,
+  tauten,
 } from "./hooked-ropes.ts";
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
@@ -151,8 +154,9 @@ export function laidRopes<P extends Layers>(
   return { ...after, [pegs]: peg, [tangle]: tangled };
 }
 
-/** Which of `rules`' moves may be made on `p`: a move that takes a rope out
- * only where the rope is free, which is solved for once. */
+/** Which of `rules`' moves may be made on `p`: a carry that leaves every
+ * twist room, and a move that takes a rope out only where the rope is free.
+ * The board's shapes are solved once. */
 function allowedOn<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
@@ -160,19 +164,30 @@ function allowedOn<P extends Layers, M, D extends string>(
   rules: PositionRules<P, M, D>,
   p: P,
 ): (m: M) => boolean {
+  const board = hookedOf(w, p[pegs], p[tangle]);
+  let shapes: Shapes | null = null;
+  const taut: Taut = (b) => {
+    if (b !== board) return tauten(b);
+    shapes ??= tauten(board);
+    return shapes;
+  };
   let free: number[] | null = null;
   return (m) => {
     const change = pegChange(p[pegs], rules.play(p, m)[pegs]);
-    if (change.kind === "carry") return true;
-    free ??= freeRopes(hookedOf(w, p[pegs], p[tangle]));
-    return free.includes(change.rope);
+    if (change.kind === "out") {
+      free ??= freeRopes(board, taut);
+      return free.includes(change.rope);
+    }
+    const { rope, end } = endOfPeg(p[pegs][change.from]);
+    return typeof moveEnd(board, { rope, end, to: change.to }, taut) !== "string";
   };
 }
 
 /** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
  * segment): `rules`, the description's, whose move carries a peg of layer
  * `pegs` or empties a rope's two holes, with the rope then laid or taken
- * out, and a rope taken out only where it is free. */
+ * out, a carry refused where it leaves a twist no room, and a rope taken out
+ * only where it is free. */
 export function ropesLaid<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,

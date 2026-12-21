@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  DESC_CRAMPED,
   DESC_HIDDEN_ORDER,
   DESC_REPEATED,
   DESC_TOO_SHORT,
@@ -96,6 +97,13 @@ describe("the ropes segment", () => {
   it("refuses a straight rope over another's peg", () => {
     // Socket 5 lies on the diagonal from 0 to 15.
     expect(board(4, 4, 2, "0-15;5-7/0")).toBe(DESC_HIDDEN_ORDER);
+  });
+
+  it("refuses a coil with no room for its crossings", () => {
+    // The first rope wound twice round the second, which runs from hole 4 to
+    // hole 6, with its end in hole 5 between them; from hole 8 the coil fits.
+    expect(board(4, 4, 2, "5-0:0a1b;4-6:1b0a/0")).toBe(DESC_CRAMPED);
+    expect(board(4, 4, 2, "8-0:0a1b;4-6:1b0a/0")).toHaveProperty("ropes");
   });
 
   it("refuses a desc cut short", () => {

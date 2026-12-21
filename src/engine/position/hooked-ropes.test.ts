@@ -134,6 +134,14 @@ describe("a hook made and undone", () => {
     expect(left(drain(after))).toEqual([0, 1]);
   });
 
+  it("winding A round B again is refused where the coil has no room", () => {
+    const hooked = moved(start, 0, 1, at(0, 0));
+    // A's first end round B once more: next to B, the coil's crossings
+    // reach B's peg; a hole further, they fit.
+    expect(moveEnd(hooked, { rope: 0, end: 0, to: at(1, 1) })).toBe("cramped");
+    expect(moved(hooked, 0, 0, at(0, 2)).ropes[0]?.hooks).toHaveLength(2);
+  });
+
   it("laying the over-leg back undoes the hook, and both are free", () => {
     const hooked = moved(start, 0, 1, at(0, 0));
     const after = moved(hooked, 0, 1, at(1, 2));

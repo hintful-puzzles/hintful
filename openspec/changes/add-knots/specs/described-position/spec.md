@@ -31,17 +31,41 @@ it crosses.
 
 Where a planning game draws `ropes`, each rope SHALL be drawn taut between
 its pegs and the ropes it is caught on, and where two cross the one on top
-SHALL be painted over the other: the higher of the pair, or at a hook the
-leg that lies over there. A hook whose ropes bend SHALL show one leg of
-each over the other, and a hook whose ropes run straight through it, or a
-coil, SHALL be drawn as a knot of both ropes' colors, a coil's with its
-turns.
+SHALL be painted over the other: the higher of the pair, or in a twist the
+one its crossing says. A pair's contacts at one point SHALL be drawn as a
+twist: the two ropes cross over and under in turn along a short stretch,
+once more than its contacts, or twice where they leave on the sides they
+came in by.
 
-#### Scenario: Two ropes hooked, each a V
+#### Scenario: Two ropes hooked
 
-- **WHEN** two ropes are hooked and each bends at the hook
-- **THEN** each rope is drawn over the other at one crossing beside the hook
-  and under it at the other
+- **WHEN** two ropes are hooked once, each bending back at the hook
+- **THEN** they cross twice beside the hook, each over the other once
+
+#### Scenario: A coil of two
+
+- **WHEN** two ropes are wound round each other twice at one point
+- **THEN** they cross three times there, over, under and over
+
+#### Scenario: A rope across a peg
+
+- **WHEN** a rope is drawn across the peg of a rope it lies over
+- **THEN** it is painted over that peg
+
+### Requirement: A board of hooked ropes keeps room for a coil's crossings
+
+A pair caught twice or more at one point SHALL need room for its twist:
+from its center to each neighbor along both ropes, half its crossings'
+length and the neighbor's (a peg's radius, or a neighbor twist's half
+length) SHALL fit. A carry that leaves a coil without room SHALL be refused
+by play, the search and the deal, and an ID with one SHALL be refused. A
+single hook SHALL always be made, and drawn shorter where it has no room.
+
+#### Scenario: Wound again next to a peg
+
+- **WHEN** a rope hooked on another is wound round it again with its end a
+  hole from the coil
+- **THEN** the move is refused
 
 ### Requirement: A carry's piece may be taken away by a tap on it
 
@@ -74,10 +98,11 @@ no move goes there.
 
 A planning game whose `deal` names `ropes` SHALL deal as many ropes as its
 pegs' most value halved: laid straight at random at a random height order,
-none over another's peg, tangled by the stated number of random moves of an
-end, and kept only where no rope is free, none runs straight over a peg, and
-the rope board's search clears it within the stated budget in a line whose
-moves of an end are as many as the stated range allows.
+none over another's peg, tangled by the stated number of random carries
+play allows, and kept only where no rope is free, none runs straight over a
+peg, no more than two crossings are drawn within 0.15 of a hole of one,
+and the search clears it within the stated budget in a line whose moves of
+an end fall in the stated range.
 
 #### Scenario: A tangled rope comes to lie straight over a peg
 

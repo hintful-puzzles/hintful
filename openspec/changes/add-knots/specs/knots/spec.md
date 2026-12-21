@@ -34,6 +34,12 @@ once more.
   B, and that end is moved to a socket across B
 - **THEN** A is wound round B twice, and both stay on the board
 
+#### Scenario: Wound once more with no room
+
+- **WHEN** the stretch between the coil and the ropes' neighbors has no room
+  for another crossing
+- **THEN** the move cannot be made
+
 ### Requirement: Rules: A rope that sweeps across another lies over it
 
 Where a move brings two ropes to cross that did not, neither of them the
@@ -92,8 +98,8 @@ bit.
 ### Requirement: Description: A board no rope could be seen on is refused
 
 `newState` SHALL refuse two ends in a hole, a hook not written by two ropes
-once each, and a rope with no hook running straight over another's peg,
-where neither can be seen to lie on top.
+once each, a rope with no hook running straight over another's peg, where
+neither can be seen to lie on top, and a coil with no room for its turns.
 
 #### Scenario: A rope straight over a peg
 
@@ -106,8 +112,8 @@ where neither can be seen to lie on top.
 The generator SHALL lay straight ropes at random at a random height order,
 none over another's peg, tangle them with 16 random moves of an end, and
 keep the board only where no rope is free, none runs straight over a peg,
-and the search clears it within 500 positions in a line of 3 to 6 moves of
-an end. The game has no difficulty tiers: its difficulty is the
+no more than two crossings lie at one spot, and the search clears it within
+500 positions in a line of 3 to 6 moves of an end. The game has no difficulty tiers: its difficulty is the
 board's size and ropes.
 
 #### Scenario: Every preset deals a board that loads
@@ -162,10 +168,10 @@ Where a rope is free, the hint SHALL ring its pegs and say to take it out.
 Else it SHALL ring the end and the hole of the search's first move, and say
 the first that holds: it frees every rope left; frees the moved rope and
 others; frees others; frees the moved rope; lets go its rope's last hook on
-another; unwinds a knot that still holds; lays its rope across one, on top;
+another; unwinds a twist that still holds; lays its rope across one, on top;
 else the move alone. Past its budget it SHALL say so.
 
-#### Scenario: A move that takes one turn out of a knot
+#### Scenario: A move that takes one turn out of a coil
 
 - **WHEN** a hint is asked on `4x4r3:9-15:0a;12-4:1a2b3b;7-10:2a3b1a0a/010`
 - **THEN** it says the move unwinds its rope once from the outlined rope,
@@ -205,15 +211,15 @@ ends moved on the board.
 - **WHEN** the player takes out a free rope
 - **THEN** the count of moves goes up by one
 
-### Requirement: Look: Taut ropes between pegs, and a mark round a peg
+### Requirement: Look: Taut ropes between pegs, twisted where hooked, and a mark round a peg
 
 The ropes SHALL be drawn as the rope board draws them
-(`described-position`), each in a color of its own, and a free rope SHALL
-shine with a light halo round it. A hint's ring and
-outline SHALL be drawn round the peg, not the hole's square, so a hook pulled
-to a peg, or a knot there, is not under the mark. A knot SHALL be drawn over
-the peg it sits on, and a straight rope that runs over a peg SHALL be drawn
-across it where it lies over that peg's rope, and under it otherwise.
+(`described-position`), each in a color of its own, hooked ropes twisted
+round each other, and a free rope SHALL shine with a light halo round it. A
+hint's ring and outline SHALL be drawn round the peg, not the hole's
+square. A twist pulled onto a peg of its pair SHALL be drawn clear of the
+peg, and a rope that runs over a peg SHALL be drawn across it where it lies
+over that peg's rope, and under it otherwise.
 
 #### Scenario: A straight rope over a peg
 
@@ -222,7 +228,7 @@ across it where it lies over that peg's rope, and under it otherwise.
 - **THEN** the rope is drawn across the peg, and across no peg of a rope it
   lies under
 
-#### Scenario: A ring beside a knot
+#### Scenario: A twist on a peg
 
-- **WHEN** the hint rings a peg that a knot sits beside
-- **THEN** the ring crosses neither the knot nor the turns written on it
+- **WHEN** a hook is pulled onto a peg of one of its ropes
+- **THEN** its twist is drawn up the other leg, clear of the peg

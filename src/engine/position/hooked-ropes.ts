@@ -18,6 +18,7 @@
  */
 
 import type { Point } from "../contract/types.ts";
+import { allRoomy } from "./hooked-ropes-twist.ts";
 
 /** A contact on a rope: its id, which the other rope's entry shares, the
  * rope it is caught on, and which of this rope's two legs there lies over
@@ -51,9 +52,9 @@ export interface EndMove {
   readonly to: number;
 }
 
-/** Why a move cannot be made: the socket is taken or not one, or the rope is
- * off. */
-export type Refusal = "occupied" | "off";
+/** Why a move cannot be made: the socket is taken or not one, the rope is
+ * off, or a twist would have no room (`hooked-ropes-twist.ts`). */
+export type Refusal = "occupied" | "off" | "cramped";
 
 /** Each rope's shape, `null` for a rope that is off. */
 export type Shapes = readonly (readonly Point[] | null)[];
@@ -630,8 +631,15 @@ export function moveEnd(
   taut: Taut = tauten,
 ): HookedBoard | Refusal {
   const laid = laidEnd(board, move, taut);
-  return typeof laid === "string" ? laid : swept(laid, taut(board), move.rope, taut);
+  return typeof laid === "string"
+    ? laid
+    : roomyOr(swept(laid, taut(board), move.rope, taut), taut);
 }
+
+/** `board`, or `"cramped"` where a twist on it has no room: a move may not
+ * leave one so. */
+export const roomyOr = (board: HookedBoard, taut: Taut): HookedBoard | "cramped" =>
+  allRoomy(board, taut(board)) ? board : "cramped";
 
 /** The board after `move` as far as the shapes before it say: the moved
  * rope's contacts and height orders, but not the order of a pair the move

@@ -1,9 +1,11 @@
 ## Next
 
-Section 5, the owner's playtest of 2026-12-21: 5.4 is done (its save break,
-this morning's Knots saves no longer opening, follows from the owner's rule
-as the ID break does). 5.1 next, since the room rule (5.2) and the deal (5.3)
-read the twist's length. Re-run 4.2's reading after 5.1.
+Section 5, the owner's playtest of 2026-12-21: 5.1 to 5.4 are done. Next,
+5.5's three marks (each the engine's, in every game: weigh them as such),
+then re-run 4.2's reading (a subagent reads the hint words against the
+running board), then 4.5, the owner's look: tell them a hook shows two
+crossings and each turn one more, and that lines are now mostly 3 moves
+(design.md § "Measured: twists and room").
 
 ## 1. The rope model
 
@@ -64,22 +66,18 @@ reference screenshot (another game): two ropes twisted round each other
 along the stretch between their pegs, each turn a visible crossing, over
 and under in turn; no numbers. Take the mechanic, never that game's look.
 
-- [ ] 5.1 Draw turns as a twist, never a number: a pair wound n times shows
-      n crossings, alternately over and under, along a stretch both ropes
-      share. The taut minimum puts every turn at one point (design.md
-      § "The taut drawing"), so turns must take up length in the model or
-      the drawing; decide which, and record why.
-- [ ] 5.2 Room is a rule: a move that would wind a pair once more where the
-      stretch has no room for another crossing is refused, and the search,
-      deal and hint follow. An ID with more turns than fit is refused; Knots
-      shipped 2026-12-21, so the owner's direction covers that break.
-- [ ] 5.3 A fresh board never has more than two crossings at one spot.
+- [x] 5.1 Turns are drawn as a twist, over and under in turn; they take up
+      length in the drawing, not the model (design.md § "The taut drawing").
+- [x] 5.2 A coil wound where it has no room is refused, by play, search,
+      deal and ID (`DESC_CRAMPED`); a single hook is drawn shorter instead.
+- [x] 5.3 The deal rejects more than two crossings within 0.15 of a hole.
 - [x] 5.4 Free ropes stay until the player takes them out, by a tap along
       the rope or Enter on its peg; a free rope shines; the hint offers it,
       and "takes off" becomes "frees".
-- [ ] 5.5 What 4.2's reader found hard to read, for 4.5 if 5.1 and 5.3 do
-      not settle it: a knot over the ringed peg; a hooked rope's taut line
-      through another rope's peg, where "caught on it" and "lies across it"
-      look alike; the target hole's ring is dark on a dark hole, and ring and
-      outline differ by color alone (the engine's marks, in every game); the
-      "Look here." tier outlines the other rope before ringing the end.
+- [ ] 5.5 What 4.2's reader found hard to read, for 4.5 if not settled.
+      Settled by 5.1: the knot over the ringed peg (no knot; a twist is drawn
+      clear of its peg), and a hooked rope across another's peg (painted
+      over it where it lies over that rope). Open: the target hole's ring is
+      dark on a dark hole, and ring and outline differ by color alone (the
+      engine's marks, in every game); the "Look here." tier outlines the
+      other rope before ringing the end.
