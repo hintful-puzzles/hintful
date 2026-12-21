@@ -13,6 +13,7 @@ import {
   freeRopes,
   type Hook,
   type HookedBoard,
+  laidRoomy,
   moveEnd,
   type Rope,
   renumbered,
@@ -154,8 +155,8 @@ export function laidRopes<P extends Layers>(
 
 /** Which of `rules`' moves may be made on `p`: a carry that leaves every
  * twist room, and a move that takes a rope out only where the rope is free.
- * Each set of ropes' shapes is solved once: a carry lays a board whose
- * height orders the sweep then changes, which bends no rope. */
+ * A carry is judged as laid, before the sweep orders its new crossings,
+ * which neither bends a rope nor moves a twist. */
 function allowedOn<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
@@ -173,11 +174,11 @@ function allowedOn<P extends Layers, M, D extends string>(
       return free.includes(change.rope);
     }
     const { rope, end } = endOfPeg(p[pegs][change.from]);
-    return typeof moveEnd(board, { rope, end, to: change.to }, taut) !== "string";
+    return typeof laidRoomy(board, { rope, end, to: change.to }, taut) !== "string";
   };
 }
 
-/** How many positions' moves {@link ropesLaid} keeps. */
+/** How many positions' verdicts {@link ropesLaid} keeps. */
 const KEPT_POSITIONS = 16;
 
 /** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
@@ -191,23 +192,32 @@ export function ropesLaid<P extends Layers, M, D extends string>(
   tangle: keyof P & string,
   rules: PositionRules<P, M, D>,
 ): PositionRules<P, M, D> {
-  const on = (p: P) => allowedOn(w, pegs, tangle, rules, p);
-  // A carry's input asks a position's moves on every press, and each move's
-  // room is a carry laid: the last few positions' are kept.
-  const known = new Map<string, M[]>();
-  const moves = (p: P, only?: string): M[] => {
-    const key = `${only ?? ""}|${p[pegs].join()}|${p[tangle].join()}`;
-    let out = known.get(key);
-    if (out === undefined) {
-      out = rules.moves(p, only).filter(on(p));
-      if (known.size >= KEPT_POSITIONS) known.clear();
-      known.set(key, out);
+  // A carry's input asks a piece's moves on every press, and each move's
+  // room is a carry laid: the last few positions' verdicts are kept, a move
+  // judged once.
+  const judges = new Map<string, (m: M) => boolean>();
+  const on = (p: P): ((m: M) => boolean) => {
+    const key = `${p[pegs].join()}|${p[tangle].join()}`;
+    let judge = judges.get(key);
+    if (judge === undefined) {
+      const allowed = allowedOn(w, pegs, tangle, rules, p);
+      const verdicts = new Map<string, boolean>();
+      judge = (m) => {
+        const id = JSON.stringify(m);
+        const known = verdicts.get(id);
+        if (known !== undefined) return known;
+        const ok = allowed(m);
+        verdicts.set(id, ok);
+        return ok;
+      };
+      if (judges.size >= KEPT_POSITIONS) judges.clear();
+      judges.set(key, judge);
     }
-    return [...out];
+    return judge;
   };
   return {
     ...rules,
-    moves,
+    moves: (p, only, keep) => rules.moves(p, only, keep).filter(on(p)),
     legal: (p, m) => rules.legal(p, m) && on(p)(m),
     play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle),
   };

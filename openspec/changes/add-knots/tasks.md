@@ -126,3 +126,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       - Twists of three turns or more too small to count unzoomed (D1 s0,
         D2 s0 to s2); ropes drawn round pegs reading as held (D3 s3 to s5
         yellow between 2,2 and 3,2).
+- [x] 5.17 The owner found moving an end too slow to playtest: a press
+      judged the position's every move; now its piece's alone, a board with
+      no coil judged without its shapes (design.md § "Input").

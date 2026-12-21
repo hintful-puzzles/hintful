@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import type { Hook, HookedBoard } from "./hooked-ropes.ts";
-import { moveEnd, tauten } from "./hooked-ropes.ts";
+import { laidEnd, moveEnd, roomyOr, swept, tauten } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
@@ -151,6 +151,25 @@ describe("room", () => {
         }
     });
     expect(squeezed).toBeGreaterThan(0);
+  });
+
+  it("is judged on the board as laid, a board with no coil without its shapes", () => {
+    // What a move's legality skips: the sweep, and on most boards the solve.
+    const judged = { cramped: 0, roomy: 0 };
+    played("judged", { w: 5, h: 5, ropes: 4 }, 10, (board) => {
+      const rng = randomNew(JSON.stringify(board.ropes));
+      const moves = endMoves(board);
+      for (let k = 0; k < 12; k++) {
+        const move = moves[randomUpto(rng, moves.length)];
+        const laid = laidEnd(board, move);
+        if (typeof laid === "string") continue;
+        const full = swept(laid, tauten(board), move.rope);
+        const roomy = allRoomy(full, tauten(full));
+        expect(typeof roomyOr(laid, tauten) !== "string").toBe(roomy);
+        judged[roomy ? "roomy" : "cramped"]++;
+      }
+    });
+    expect(judged.cramped).toBeGreaterThan(10);
   });
 });
 

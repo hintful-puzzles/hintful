@@ -414,6 +414,18 @@ the board's cells, read apart from the source, walks the cursor while the
 end is lifted; the compiler derives it from the move, as Ball Sort's tubes
 walk theirs.
 
+**A press judges one piece's moves.** A move's legality lays it and, for
+room, solves the laid board's shapes and places its twists. The carry input
+asked a position's every move on a press that met it first, 288 at 6×6 with
+6 ropes, which took 90 to 360 ms in the dev process (the owner found moving
+an end too slow; the view drops drag events while a press is pending). Now
+`PositionRules.moves` takes a `keep` the input fills with the pressed
+piece, asked before legality; `ropesLaid` keeps each verdict per position;
+and a laid board with no coil, the most, has room without its shapes
+solved, the sweep's height orders, which room never reads, left out. A
+press measured 0 to 13 ms on the same boards, the drag and the drop 1 to
+3 ms (2026-12-21).
+
 ### Measured: one hook a pair refuses too often (2026-12-21)
 
 The model first held one hook a pair, and refused the two moves that would

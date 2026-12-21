@@ -631,16 +631,34 @@ export function moveEnd(
   move: EndMove,
   taut: Taut = tauten,
 ): HookedBoard | Refusal {
-  const laid = laidEnd(board, move, taut);
-  return typeof laid === "string"
-    ? laid
-    : roomyOr(swept(laid, taut(board), move.rope, taut), taut);
+  const laid = laidRoomy(board, move, taut);
+  return typeof laid === "string" ? laid : swept(laid, taut(board), move.rope, taut);
 }
 
+/** The board after `move` as {@link laidEnd} lays it, or why it cannot be
+ * made: whether a move is legal, short of the height orders it brings
+ * about, which neither the shapes nor a twist's room read. */
+export function laidRoomy(
+  board: HookedBoard,
+  move: EndMove,
+  taut: Taut = tauten,
+): HookedBoard | Refusal {
+  const laid = laidEnd(board, move, taut);
+  return typeof laid === "string" ? laid : roomyOr(laid, taut);
+}
+
+/** Whether some rope on `board` has two contacts in a row on one rope, as a
+ * coil's are: only a coil needs room. */
+const mayCoil = (board: HookedBoard): boolean =>
+  board.ropes.some(
+    (r) => r?.hooks.some((h, i) => i > 0 && r.hooks[i - 1].rope === h.rope) ?? false,
+  );
+
 /** `board`, or `"cramped"` where a twist on it has no room: a move may not
- * leave one so. */
+ * leave one so. A board with no coil has room without its shapes solved,
+ * the most of a position's moves. */
 export const roomyOr = (board: HookedBoard, taut: Taut): HookedBoard | "cramped" =>
-  allRoomy(board, taut(board)) ? board : "cramped";
+  !mayCoil(board) || allRoomy(board, taut(board)) ? board : "cramped";
 
 /** The board after `move` as far as the shapes before it say: the moved
  * rope's contacts and height orders, but not the order of a pair the move

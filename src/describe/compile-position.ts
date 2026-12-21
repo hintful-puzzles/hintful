@@ -879,14 +879,14 @@ function rulesBody(
     ropes === null
       ? "  return {"
       : `  return ropesLaid<Position, Move, DeadEndId>(sp.w, ${JSON.stringify(ropes.pegs)}, ${JSON.stringify(ropes.tangle)}, {`,
-    "    moves: (p, only) => {",
+    "    moves: (p, only, keep) => {",
     "      const into: Move[] = [];",
     ...(loses ? ["      if (lost(p)) return into;"] : []),
     ...moves.map(
       (m) =>
         `      if (only === undefined || only === "${m.name}") ${m.name}Moves(p, into);`,
     ),
-    "      return into;",
+    "      return keep === undefined ? into : into.filter(keep);",
     "    },",
     "    legal: (p, m) => {",
     ...(loses ? ["      if (lost(p)) return false;"] : []),

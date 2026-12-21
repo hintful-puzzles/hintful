@@ -352,10 +352,10 @@ export function rules(sp: GridSpace, cl: Dealt, variations: readonly string[]): 
   const deadEnd = (_p: Position): DeadEndId | null => null;
 
   return {
-    moves: (p, only) => {
+    moves: (p, only, keep) => {
       const into: Move[] = [];
       if (only === undefined || only === "press") pressMoves(p, into);
-      return into;
+      return keep === undefined ? into : into.filter(keep);
     },
     legal: (p, m) => {
       switch (m.move) {

@@ -133,15 +133,13 @@ function carryOf<
   along: PieceAt<PositionState<P, B>> | null,
 ): Carry<P, M, B> {
   const { lifts, takes } = gesture;
-  const named = (s: PositionState<P, B>, name: string) =>
-    rulesOf(s)
-      .moves(s.position)
-      .filter((m) => m.move === name);
+  const named = (s: PositionState<P, B>, name: string, keep?: (m: M) => boolean) =>
+    rulesOf(s).moves(s.position, name, keep);
   return {
     ...gesture,
     columns: gesture.columns === true,
     walks: gesture.walks === true,
-    movesOf: (s) => named(s, lifts),
+    movesOf: (s, keep) => named(s, lifts, keep),
     takesOf: (s) => (takes === undefined ? [] : named(s, takes.move)),
     along,
   };
@@ -158,7 +156,9 @@ interface Carry<P extends Layers, M, B> {
   readonly columns: boolean;
   /** Whether the cursor walks while a piece is lifted, to put it down. */
   readonly walks: boolean;
-  readonly movesOf: (s: PositionState<P, B>) => M[];
+  /** `keep`, where given, says which to ask for: the rules may judge a
+   * move dearly, so an input asks for the piece it handles alone. */
+  readonly movesOf: (s: PositionState<P, B>, keep?: (m: M) => boolean) => M[];
   /** The legal moves that take a piece away. */
   readonly takesOf: (s: PositionState<P, B>) => M[];
   readonly along: PieceAt<PositionState<P, B>> | null;
@@ -204,7 +204,7 @@ function sourceIn<P extends Layers, M, B>(
   s: PositionState<P, B>,
   unit: number,
 ): number | null {
-  const m = cx.movesOf(s).find((move) => unitOf(cx, s, cellOf(move, cx.from)) === unit);
+  const [m] = cx.movesOf(s, (move) => unitOf(cx, s, cellOf(move, cx.from)) === unit);
   return m === undefined ? null : cellOf(m, cx.from);
 }
 
@@ -215,12 +215,10 @@ const between = <P extends Layers, M, B>(
   source: number,
   target: number,
 ): M[] =>
-  cx
-    .movesOf(s)
-    .filter(
-      (m) =>
-        cellOf(m, cx.from) === source && unitOf(cx, s, cellOf(m, cx.to)) === target,
-    );
+  cx.movesOf(
+    s,
+    (m) => cellOf(m, cx.from) === source && unitOf(cx, s, cellOf(m, cx.to)) === target,
+  );
 
 /** The legal move that takes away the piece with a cell on `at`. */
 const takeAt = <P extends Layers, M, B>(
@@ -397,11 +395,12 @@ function carryArrow<P extends Layers, M, B>(
   const delta = cursorDelta(button);
   if (delta === null) return null;
   const at = squareAt(lifted.from, s.board);
-  const going = cx.movesOf(s).filter((m) => {
-    if (cellOf(m, cx.from) !== lifted.from) return false;
-    const t = squareAt(cellOf(m, cx.to), s.board);
-    return Math.sign(t.x - at.x) === delta.dx && Math.sign(t.y - at.y) === delta.dy;
-  });
+  const going = cx
+    .movesOf(s, (m) => cellOf(m, cx.from) === lifted.from)
+    .filter((m) => {
+      const t = squareAt(cellOf(m, cx.to), s.board);
+      return Math.sign(t.x - at.x) === delta.dx && Math.sign(t.y - at.y) === delta.dy;
+    });
   ui.lifted = null;
   const [made, ...rest] = going;
   if (made === undefined || rest.length > 0) return UI_UPDATE;
