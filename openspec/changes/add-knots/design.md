@@ -117,9 +117,12 @@ The board is a grid of holes (the owner's: 4 by 4 with 3 ropes; the size
 menu is measured). The id writes each rope's two sockets and its hooks in
 order, each with its leg bit, and each pair's height order; it refuses a
 hook the shapes cannot hold. The deal lays straight ropes at random with a
-random height order, then makes random moves with coming off turned off,
-and keeps a board whose clearing, found by the hint's search, is in the
-size's range and has no rope free at the start.
+random height order, none lying over another's peg, then makes random
+moves with coming off turned off, and keeps a board whose clearing, found
+by the hint's search within its budget, is in the size's range and has no
+rope free at the start (`src/engine/position/hooked-ropes-deal.ts`). The
+range's low end is exact at two, since the search tries every first move,
+and above that a guess: the search's line is short, not proved shortest.
 
 ### The hint
 
@@ -251,6 +254,39 @@ a shorter one on the other, and on one 6×6 board solved 513 shapes against
 A search ranks 15 to 200 children for each shape it solves. A deal keeps
 only a board the search finishes within its budget, which task 2.2 sets by
 size with the menu.
+
+### Measured: the deal and the menu (2026-12-21)
+
+Forty candidates a row, the search allowed 1,000 positions. "Free" is a
+board with a rope free at the start; the lines are the search's:
+
+| Board | Moves | Free | Lines found (length: boards) | Positions, mean / most |
+| --- | ---: | ---: | --- | ---: |
+| 4×4, 3 ropes | 8 | 28 | 1:7 2:1 3:3 4:1 | 21 / 181 |
+| 4×4, 3 ropes | 16 | 19 | 1:5 2:5 3:8 4:1 5:2 | 8 / 59 |
+| 4×4, 3 ropes | 24 | 16 | 1:4 2:12 3:3 4:5 | 27 / 253 |
+| 5×5, 4 ropes | 16 | 24 | 1:2 2:4 3:4 4:5 5:1 | 25 / 258 |
+| 5×5, 4 ropes | 24 | 22 | 1:1 2:3 3:6 4:5 5:3 | 24 / 202 |
+| 5×5, 5 ropes | 16 | 20 | 2:4 3:4 4:7 5:2 6:1, 2 past | 135 / 1,001 |
+| 5×5, 5 ropes | 24 | 22 | 2:4 3:5 4:5 5:3 6:1 | 24 / 136 |
+| 6×6, 6 ropes | 16 | 18 | 2:2 3:4 4:7 5:7 6:2 | 41 / 203 |
+| 6×6, 6 ropes | 24 | 22 | 3:1 4:5 5:7 6:3 7:1, 1 past | 185 / 1,001 |
+
+All 640 candidates were dealt and searched in under six seconds under
+load, so a deal's cost is no constraint at these rates. **The menu**, a
+deal budget of 500 positions:
+
+| Preset | Board | Ropes | Moves | Line | Candidates kept |
+| --- | --- | ---: | ---: | --- | ---: |
+| Small (the owner's) | 4×4 | 3 | 16 | 3–5 | 11 of 40 |
+| Medium | 5×5 | 4 | 24 | 3–5 | 14 of 40 |
+| Large | 5×5 | 5 | 24 | 4–6 | 9 of 40 |
+| Huge | 6×6 | 6 | 16 | 4–6 | 16 of 40 |
+
+The menu stops at six ropes: with eight on 6×6 the search's worst board
+costs a thousand times its median and ran past 3,000 positions on one of
+ten (§ "Measured: the search"), which a player's position can stray into. How many turns a coil
+may keep is the drawing's question (task 3.2): the deal rejects none yet.
 
 ## Risks / Trade-offs
 

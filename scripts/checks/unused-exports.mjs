@@ -170,10 +170,10 @@ const KEPT_UNUSED = {
  */
 const KEPT_FOR_TESTS = {
   // The rope board add-knots builds first; its board reads them (tasks 3.1-3.3).
-  "src/engine/position/hooked-ropes-search.ts::clearing":
-    "add-knots' search, held to its cases until the Knots hint consumes it",
   "src/engine/position/hooked-ropes-search.ts::played":
     "add-knots' move and coming off, played by its cases until the Knots board consumes it",
+  "src/engine/position/hooked-ropes-deal.ts::hookedStart":
+    "add-knots' deal, held to its cases until the Knots description deals with it",
   "src/engine/hint/hint-reference.ts::referenceDefects":
     "hint-quality.test.ts holds every walked step to it, over the judge the describe compiler asks",
   // A description built with its formulas and clauses written as text.

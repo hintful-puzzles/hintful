@@ -1,7 +1,8 @@
 ## Next
 
-Task 2.2: the deal, held to the search's budget by size
-(design.md § "Measured: the search").
+Task 3.1: the id segment for ropes, sockets and hooks (design.md § "The
+board, the id and the deal"); the deal and menu are measured in design.md
+§ "Measured: the deal and the menu".
 
 ## 1. The rope model
 
@@ -23,8 +24,8 @@ Task 2.2: the deal, held to the search's budget by size
 
 - [x] 2.1 The search over boards (the hint's planner), and its cost by size:
       best first, recorded in design.md; the drawing takes Newton's step.
-- [ ] 2.2 The deal: straight ropes, random moves with coming off off, kept
-      by the search's depth; the deal rate by size; the size menu.
+- [x] 2.2 The deal: straight ropes, random moves with coming off off, kept
+      by the search's line; the deal rate by size; the size menu.
 
 ## 3. The board in the engine
 
@@ -32,8 +33,8 @@ Task 2.2: the deal, held to the search's budget by size
 - [ ] 3.2 The drawing: holes, pegs, taut strings, hooks, the lifted end.
 - [ ] 3.3 Input: drag, tap-tap, keyboard cursor; touch.
 - [ ] 3.4 A capability fixture under `src/engine/testing/fixtures/`.
-- [ ] 3.5 Take `clearing` and `played` off `KEPT_FOR_TESTS` in
-      `scripts/checks/unused-exports.mjs` once the board reads them.
+- [ ] 3.5 Take `played` and `hookedStart` off `KEPT_FOR_TESTS`
+      in `scripts/checks/unused-exports.mjs` once the board reads them.
 
 ## 4. Knots
 
