@@ -41,7 +41,7 @@ import {
   verbGesture,
 } from "../../input/target-verb.ts";
 import { computeActive, offset } from "../../mechanics/wires.ts";
-import { type RandomState, randomNew, randomUpto } from "../../random/index.ts";
+import { randomNew, randomUpto } from "../../random/index.ts";
 import type { FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
@@ -108,10 +108,6 @@ interface TurningCx<Draw extends FillDrawState> {
   readonly module: FillModule;
   readonly targetVerbs: TargetVerbs<FillBoard, FillUi, Draw, Point, Edit>;
   readonly noteVerbs: TargetVerbs<FillBoard, FillUi, Draw, NoteSpot, Edit>;
-  /** The jumble's RNG, seeded from entropy on first use. It is neither the
-   * player's position nor anything replay reads (a jumble is recorded as the
-   * turns it made), so it stays out of the `Ui`. */
-  readonly jumbling: { rs: RandomState | null };
 }
 
 export function turningInput<Draw extends FillDrawState>(
@@ -122,7 +118,6 @@ export function turningInput<Draw extends FillDrawState>(
     module,
     targetVerbs: turnVerbs(geometry),
     noteVerbs: noteVerbsOf(module, geometry),
-    jumbling: { rs: null },
   };
   return {
     targetVerbs: cx.targetVerbs,
@@ -467,13 +462,15 @@ function scrollDrag(
   return UI_UPDATE;
 }
 
-/** Turn every unlocked square a random amount. */
-function jumble(jumbling: { rs: RandomState | null }, b: FillBoard): Edit {
-  jumbling.rs ??= randomNew(crypto.getRandomValues(new Uint8Array(16)));
+/** Turn every unlocked square a random amount, drawn from the board's turns:
+ * from entropy, a test whose random keys pressed it played a different game
+ * each run. A jumble is recorded as the turns it made. */
+function jumble(b: FillBoard): Edit {
+  const rs = randomNew(`jumble ${b.values.join()}`);
   const turns: number[] = [];
   for (let i = 0; i < b.w * b.h; i++) {
     if (lockedAt(b, i)) continue;
-    const r = randomUpto(jumbling.rs, 4);
+    const r = randomUpto(rs, 4);
     if (r) turns.push(i, [1, 2, -1][r - 1]);
   }
   return { turn: turns };
@@ -558,7 +555,7 @@ function interpreted<Draw extends FillDrawState>(
   if (isCursorMove(button) && (shift || ctrl))
     return moveView(b, ui, arrowDir(button), { shift, ctrl, wraps });
 
-  if (isKey(button, KEY_JUMBLE)) return jumble(cx.jumbling, b);
+  if (isKey(button, KEY_JUMBLE)) return jumble(b);
   return interpretTargetVerbs(cx.targetVerbs, b, ui, ds, p, rawButton);
 }
 
