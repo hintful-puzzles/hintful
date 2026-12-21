@@ -18,6 +18,7 @@ import { type SlidesMove, slidesPlanner } from "./slides.ts";
 import { type StagesMove, stagesPlanner } from "./stages.ts";
 import { type TogglesMove, togglesPlanner } from "./toggles.ts";
 import { type ToursMove, toursPlanner } from "./tours.ts";
+import { type UnhooksMove, unhooksPlanner } from "./unhooks.ts";
 import { type UntanglesMove, untanglesPlanner } from "./untangles.ts";
 
 /** What each planner is told of its move, under the key that names it. */
@@ -37,6 +38,7 @@ export interface PlannerMoves {
   readonly folds: FoldsMove;
   readonly gathers: GathersMove;
   readonly untangles: UntanglesMove;
+  readonly unhooks: UnhooksMove;
 }
 
 const PLANNERS: { readonly [K in PlannerName]: Builder<PlannerMoves[K]> } = {
@@ -55,6 +57,7 @@ const PLANNERS: { readonly [K in PlannerName]: Builder<PlannerMoves[K]> } = {
   folds: foldsPlanner,
   gathers: gathersPlanner,
   untangles: untanglesPlanner,
+  unhooks: unhooksPlanner,
 };
 
 /** The key `how` names its planner by. A compiled planner has exactly one, so

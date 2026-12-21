@@ -1,0 +1,7 @@
+{
+  "last": "Move the ringed end to the ringed hole: that takes every rope off.",
+  "frees": "Move the ringed end to the ringed hole: that frees the rope on the outlined pegs.",
+  "comesOff": "Move the ringed end to the ringed hole: that takes its rope off.",
+  "unhooks": "Move the ringed end to the ringed hole: that unhooks its rope from the rope on the outlined pegs.",
+  "plain": "Move the ringed end to the ringed hole."
+}

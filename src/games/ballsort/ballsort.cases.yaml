@@ -7,12 +7,12 @@
 
 hint:
   params:
-    - {w: 6, h: 4, settings: {colors: 4, capacity: 4, spare: 2}}
-    - {w: 9, h: 4, settings: {colors: 7, capacity: 4, spare: 2}}
-    - {w: 6, h: 5, settings: {colors: 5, capacity: 5, spare: 1}}
-    - {w: 6, h: 4, settings: {colors: 5, capacity: 4, spare: 1}}
-    - {w: 4, h: 3, settings: {colors: 3, capacity: 3, spare: 1}}
-    - {w: 5, h: 3, settings: {colors: 3, capacity: 3, spare: 2}}
+    - {w: 6, h: 4, sizes: {colors: 4, capacity: 4, spare: 2}}
+    - {w: 9, h: 4, sizes: {colors: 7, capacity: 4, spare: 2}}
+    - {w: 6, h: 5, sizes: {colors: 5, capacity: 5, spare: 1}}
+    - {w: 6, h: 4, sizes: {colors: 5, capacity: 4, spare: 1}}
+    - {w: 4, h: 3, sizes: {colors: 3, capacity: 3, spare: 1}}
+    - {w: 5, h: 3, sizes: {colors: 3, capacity: 3, spare: 2}}
   pins:
     # Found by hand, on the 4h3e1 and 5h3e1 boards the scan does not walk:
     # hint-guided play does not reach a board with two pours, one of them a

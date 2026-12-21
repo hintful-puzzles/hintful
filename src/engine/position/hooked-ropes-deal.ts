@@ -33,6 +33,17 @@ export interface HookedDeal {
   readonly budget: number;
 }
 
+/** The start a description deals: the board's pegs in layer `ropes` and
+ * its tangle in `tangle` (`hooked-ropes-layers.ts`), as many ropes as the
+ * pegs' most value halved, and the rest of a {@link HookedDeal}. */
+export interface Ropes {
+  readonly ropes: string;
+  readonly tangle: string;
+  readonly moves: number;
+  readonly line: readonly [number, number];
+  readonly budget: number;
+}
+
 /** Straight ropes at random sockets, none over another's socket, at a
  * random height order. */
 export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
@@ -74,6 +85,11 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
     }
     if (clear(board, memo.taut).ropes.some((r) => r === null)) {
       drawRejected("hooked-ropes: a rope free at the start");
+      continue;
+    }
+    // The ID refuses it, since neither rope can be seen to lie on top.
+    if (straightOverPeg(board)) {
+      drawRejected("hooked-ropes: a straight rope over a peg");
       continue;
     }
     const out = clearing(board, deal.budget, memo);

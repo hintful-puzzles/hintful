@@ -187,6 +187,7 @@ type GathersJson = Extract<PlannerJson, { gathers: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 type UntanglesJson = Extract<PlannerJson, { untangles: string }>;
+type UnhooksJson = Extract<PlannerJson, { unhooks: string }>;
 
 /** Whether a fact is a place on a board of points, which no formula reads. */
 const isPlace = (of: string): of is "spot" | "crossings" =>
@@ -444,6 +445,34 @@ function reachedTubes(
   const tubes = (play?.draw ?? []).flatMap((d) => ("tubes" in d ? [d] : []))[0];
   if (tubes === undefined) return refuse("the board is not drawn as tubes");
   return { layer: tubes.tubes };
+}
+
+/**
+ * What the planner `unhooks` reads beside its budget: the layers of the pegs
+ * and the tangle the ID writes as `ropes`. Refused unless the board is drawn
+ * as those ropes, the move is the game's one, and `from` and `to` are two of
+ * its binders.
+ */
+function unhookedRopes(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { unhooks, from, to }: UnhooksJson,
+): { pegs: string; tangle: string } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and unhooks plans the one move of a board drawn as ropes, that carries the peg on from to the empty hole on to`,
+    );
+  };
+  if (moves.length !== 1) refuse(`the game has moves beside ${unhooks}`);
+  const names = moves[0].binders.map((b) => b.name);
+  for (const b of [from, to])
+    if (!names.includes(b)) refuse(`${unhooks} binds no ${b}`);
+  if (from === to) refuse("from and to are one");
+  const [ropes] = (applied.json.play?.draw ?? []).flatMap((d) =>
+    "ropes" in d ? [d] : [],
+  );
+  if (ropes === undefined) return refuse("the board is not drawn as ropes");
+  return { pegs: ropes.ropes, tangle: ropes.tangle };
 }
 
 /**
@@ -1216,6 +1245,19 @@ export function positionHintBlock(
   ];
 }
 
+/** What a planner of the game's one move on a board drawn its own way reads
+ * of the board beside its budget: the tubes it reaches, the ropes it unhooks,
+ * or the token it tours. */
+function boardTold(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  planner: ReachesJson | UnhooksJson | ToursJson,
+): object {
+  if ("reaches" in planner) return reachedTubes(applied, moves, planner);
+  if ("unhooks" in planner) return unhookedRopes(applied, moves, planner);
+  return toured(applied, moves, planner);
+}
+
 /** The planner the hint names, checked against the description, with what
  * the module tells the engine of it. */
 function plannerTold(
@@ -1285,10 +1327,8 @@ function plannerFields(c: {
         ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
       },
     };
-  else if ("reaches" in planner)
-    return { told: { ...planner, ...reachedTubes(applied, moves, planner) } };
-  else if ("tours" in planner)
-    return { told: { ...planner, ...toured(applied, moves, planner) } };
+  else if ("reaches" in planner || "unhooks" in planner || "tours" in planner)
+    return { told: { ...planner, ...boardTold(applied, moves, planner) } };
   else if ("pushes" in planner)
     return { told: { ...planner, ...pushedBy(applied, move, planner) } };
   else if ("gathers" in planner)

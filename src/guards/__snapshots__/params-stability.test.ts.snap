@@ -318,6 +318,17 @@ bump:w  full=7dn  brief=7
 bump:h  full=6dn  brief=6"
 `;
 
+exports[`encoded params are byte-stable > knots 1`] = `
+"default  full=4x4r3
+preset:4x6, 4 ropes  full=4x6r4
+preset:5x6, 5 ropes  full=5x6r5
+preset:6x6, 6 ropes  full=6x6r6
+bump:w  full=5x4r3
+bump:h  full=4x5r3
+bump:diff  full=4x4r3
+bump:sizes.ropes  full=4x4r4"
+`;
+
 exports[`encoded params are byte-stable > lightup 1`] = `
 "default  full=7x7b20s4d0  brief=7x7
 preset:7x7 Normal  full=7x7b20s4d1  brief=7x7

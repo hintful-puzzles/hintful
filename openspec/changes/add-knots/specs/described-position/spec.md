@@ -49,3 +49,33 @@ no move goes there.
 - **WHEN** the player lifts a rope's end at the cursor, walks the cursor
   past an empty hole to another, and presses Enter
 - **THEN** the end is carried to the hole the cursor is on
+
+### Requirement: A board of hooked ropes is dealt tangled, and kept where its search clears it
+
+A planning game whose `deal` names `ropes` SHALL deal as many ropes as its
+pegs' most value halved: laid straight at random at a random height order,
+none over another's peg, tangled by the stated number of random moves with
+nothing coming off, and kept only where no rope is free, none runs straight
+over a peg, and the rope board's search clears it within the stated budget
+in a line whose length is in the stated range.
+
+#### Scenario: A tangled rope comes to lie straight over a peg
+
+- **WHEN** the random moves leave a rope with no hook running straight over
+  another rope's peg
+- **THEN** the board is dealt again, since its description would not load
+
+### Requirement: The planner unhooks plans a board of hooked ropes by its search
+
+A planning game whose hint names the planner `unhooks` SHALL offer the first
+move of the rope board's search's line as the description's carry from the
+end's hole to the empty hole, with facts of what the move does: the line's
+length, the other ropes it frees and their holes, whether the moved rope
+comes off, the rope it lets a hook go of, and a rope it newly crosses on top.
+It SHALL refuse a game whose board is not drawn as ropes, or whose move is
+not its one carry.
+
+#### Scenario: A board drawn some other way
+
+- **WHEN** a description's hint names `unhooks` and draws no ropes
+- **THEN** the description does not compile

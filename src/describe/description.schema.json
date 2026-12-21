@@ -1604,7 +1604,8 @@
                     "lay",
                     "starts",
                     "graph",
-                    "pile"
+                    "pile",
+                    "ropes"
                   ]
                 }
               }
@@ -4777,6 +4778,23 @@
               "type": "string",
               "description": "A planning game's start of balls in tubes (`engine/position/tubes-deal.ts`): this layer, which the ID writes as `tubes` and is the position's only one, has each color from 1 to its most as many balls as a tube is high, shuffled into the first tubes (the columns) from the bottom up, the other tubes empty. Dealt again while a tube holds one color. Any game of balls or discs sorted into columns."
             },
+            "ropes": {
+              "type": "object",
+              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes-deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, none over another's peg, then tangled by `moves` random moves of an end with nothing coming off. Dealt again while a rope is free, or until the rope board's search clears it within `budget` positions in a line of `line` moves, least and most. Any game of ropes or strings hooked round each other between pegs.",
+              "required": ["layer", "moves", "line", "budget"],
+              "additionalProperties": false,
+              "properties": {
+                "layer": { "type": "string" },
+                "moves": { "type": "integer", "minimum": 1 },
+                "line": {
+                  "type": "array",
+                  "items": { "type": "integer", "minimum": 1 },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "budget": { "type": "integer", "minimum": 1 }
+              }
+            },
             "shapes": {
               "type": "object",
               "description": "A planning game's start by its ruleset, of a board of pieces on cells that jump (`engine/position/shapes-deal.ts`): `by` is the choice that gives a size, and `from` is the board of each of its choices, by its name. `layer` is the one the ID writes as free values, a cell each `piece`, `hole` where a piece is missing and `off` where there is no square; no other layer is made. A board is either its `squares`, a formula of the cells that hold a piece, off the rest, with a `holes` list of classes, a formula each of the cells a hole may be at (one class is picked at random and then a cell of it; where there is one of either, no draw is made), or grown: `reverse` names a move that carries a piece from a cell over a cell to a cell (the carry's source, the one fixed and its target), which is played backward from the `seed` cells' pieces, each time one of the cheapest, the dearest, adding two squares, only in the first half of as many moves as there are cells (upstream pegs.c's `pegs_generate`); `spans` deals it again until the board touches all four edges. Any game of pieces that jump on a board of squares: peg solitaire, Hi-Q, Halma's endgames.",
@@ -6292,6 +6310,18 @@
                   "additionalProperties": false,
                   "properties": {
                     "untangles": { "type": "string" }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`unhooks: M`: on a board of hooked ropes, the ID's `ropes` segment and drawn as `ropes`, the game's one move `M` carries the peg in the hole `from` binds to the empty hole `to` binds. The search over rope boards (`engine/position/hooked-ropes-search.ts`) finds a short line that takes every rope off, best first, at most `budget` positions; past that the hint says the position is out of its reach. The line is short, not proved shortest. Solve is the whole line. Its facts are `left`, how many moves the line has; `freed`, how many other ropes come off after the move, and `freedAt`, their holes; `comesOff`, whether the moved rope comes off; `unhooked`, whether the move lets a hook go, and `unhookedAt`, the holes of the rope it lets go of; and `liesOver`, whether the moved rope now crosses one it did not, on top and hooked on neither, and `liesOverAt`, that rope's holes. Any game of ropes hooked round each other that the player frees.",
+                  "required": ["unhooks", "from", "to", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "unhooks": { "type": "string" },
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 }
                   }
                 },
                 {

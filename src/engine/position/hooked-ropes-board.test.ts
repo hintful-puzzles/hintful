@@ -19,15 +19,15 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../input/pointer.ts";
-import { randomNew } from "../random/index.ts";
+import { randomNew, randomUpto } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { describedSpace } from "../solve/describe-runtime/space.ts";
 import { opened as openedIn } from "../testing/dealt.ts";
 import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
-import { positionParts } from "./game.ts";
-import { clear, moveEnd, renumbered } from "./hooked-ropes.ts";
+import { positionDeal, positionParts } from "./game.ts";
+import { clear, moveEnd, renumbered, straightOverPegs } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { hookedLayers, laidRopes } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
@@ -49,6 +49,20 @@ const opened = (desc: string, ropes = 2) =>
 /** The fixture's rules on a 4 by 4 board of `ropes` ropes. */
 const rulesOf = (ropes: number) =>
   hooking.rules(describedSpace(hooking.units, 4, 4), { ropes }, []);
+
+describe("the deal of a board of ropes", () => {
+  it("deals boards whose ID loads, with every rope on", () => {
+    const deal = positionDeal(hooking);
+    // A tangled board with a straight rope over a peg, which the ID refuses,
+    // came of 7 deals in 60 here, and of none in 60 at 5x5 with four ropes.
+    const p = game.decodeParams("6x6r6");
+    for (let seed = 0; seed < 20; seed++) {
+      const { desc } = deal(p, randomNew(`hooking deal ${seed}`));
+      const pegs = game.newState(p, desc).position.peg;
+      expect(pegs.filter((v) => v !== 0).length).toBe(12);
+    }
+  });
+});
 
 describe("the compiled rules of a board of ropes", () => {
   it("lay the rope a move carries as the rope model does", () => {
@@ -111,8 +125,12 @@ describe("the compiled rules of a board of ropes", () => {
 const ROPE_LABELS = FREE.map(rgbLabel);
 
 /** The ops of one frame of `desc`'s board, with `lifted` held. */
-function frame(desc: string, lifted: Lifted | null = null) {
-  const s = opened(desc);
+function frame(desc: string, lifted: Lifted | null = null, ropes = 2) {
+  return frameOf(opened(desc, ropes), lifted);
+}
+
+/** The ops of one frame of the state `s`, with `lifted` held. */
+function frameOf(s: ReturnType<typeof opened>, lifted: Lifted | null = null) {
   const ui = game.newUi(s);
   ui.lifted = lifted;
   const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
@@ -183,6 +201,79 @@ describe("a board of ropes, drawn", () => {
     const [left, right] = [...tops].sort((p, q) => p.at.x - q.at.x);
     expect(left.top).toBe(0);
     expect(right.top).toBe(1);
+  });
+
+  it("paints a knot pulled onto a peg over the peg", () => {
+    // Dealt 3-rope boards, a coil of a rope round another's end pulled onto
+    // its peg, which a peg painted after the knot hid.
+    const deal = positionDeal(hooking);
+    const p = game.decodeParams("4x4r3");
+    let seen = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const ops = frame(deal(p, randomNew(`hooking knot ${seed}`)).desc, null, 3);
+      const circles = opsOfKind(ops, "circle");
+      const at = (o: (typeof circles)[number]) => ops.indexOf(o);
+      const pegs = circles.filter((o) => o.r === Math.round(TS * 0.22));
+      for (const bead of circles.filter((o) => o.r < Math.round(TS * 0.22) - 2)) {
+        const peg = pegs.find((o) => Math.hypot(o.cx - bead.cx, o.cy - bead.cy) < 1);
+        if (peg === undefined || !ROPE_LABELS.includes(bead.fillRgb)) continue;
+        seen++;
+        expect(at(bead)).toBeGreaterThan(at(peg));
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("paints a straight rope over a peg where it lies over the peg's rope", () => {
+    // Play reaches these, and an ID cannot state one; the rope model's order
+    // decides whether the rope comes off once the peg moves.
+    const p = game.decodeParams("4x4r3");
+    const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 3);
+    const rng = randomNew("over a peg, played");
+    const seen = { over: 0, under: 0 };
+    for (let g = 0; g < 60; g++) {
+      let board = hookedStart(
+        { w: 4, h: 4, ropes: 3, moves: 16, line: [3, 5], budget: 500 },
+        rng,
+      );
+      for (let k = 0; k < 20; k++) {
+        const moves = endMoves(board);
+        if (moves.length === 0) break;
+        const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
+        if (typeof after === "string") continue;
+        board = clear(after);
+        for (const { rope, socket, pegged } of straightOverPegs(board)) {
+          const ops = frameOf({
+            ...base,
+            position: { ...base.position, ...hookedLayers(board) },
+          });
+          const peg = hole(socket % 4, Math.floor(socket / 4));
+          const pegAt = ops.findIndex(
+            (o) =>
+              o.op === "circle" &&
+              Math.hypot(o.cx - peg.x, o.cy - peg.y) < 1 &&
+              o.fillRgb === ROPE_LABELS[pegged],
+          );
+          const across = opsOfKind(ops, "line").filter((o) => {
+            if (o.rgb !== ROPE_LABELS[rope]) return false;
+            const len2 = (o.x2 - o.x1) ** 2 + (o.y2 - o.y1) ** 2;
+            const t =
+              ((peg.x - o.x1) * (o.x2 - o.x1) + (peg.y - o.y1) * (o.y2 - o.y1)) / len2;
+            const d = Math.hypot(
+              o.x1 + t * (o.x2 - o.x1) - peg.x,
+              o.y1 + t * (o.y2 - o.y1) - peg.y,
+            );
+            return t >= 0 && t <= 1 && d < 1;
+          });
+          const over = across.some((o) => ops.indexOf(o) > pegAt);
+          expect(pegAt).toBeGreaterThanOrEqual(0);
+          expect(over).toBe(board.above[rope][pegged]);
+          seen[over ? "over" : "under"]++;
+        }
+      }
+    }
+    expect(seen.over).toBeGreaterThan(0);
+    expect(seen.under).toBeGreaterThan(0);
   });
 
   it("shows a hook where both ropes run straight through it as a knot", () => {

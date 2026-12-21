@@ -759,6 +759,34 @@ function tubesBlock(applied: PlanningApplied, layer: string): string[] {
   ];
 }
 
+/** `start` of hooked ropes, tangled by random moves. Refused unless the ID
+ * writes `layer` as the pegs of its `ropes`, whose tangle is the position's
+ * only other layer, and the line's least is no more than its most. */
+function ropesBlock(
+  applied: PlanningApplied,
+  { layer, moves, line, budget }: NonNullable<DealJson["ropes"]>,
+): string[] {
+  const { position, id } = applied.json;
+  const where = "deal ropes";
+  const [segment] = (id ?? []).flatMap((s) =>
+    "ropes" in s && s.ropes === layer ? [s] : [],
+  );
+  if (segment === undefined)
+    throw new CompileError(`${where}: ${layer}, no ropes the id writes`);
+  if (Object.keys(position).sort().join() !== [layer, segment.tangle].sort().join())
+    throw new CompileError(
+      `${where}: ${layer} and its tangle are not the position's layers`,
+    );
+  if (line[0] > line[1])
+    throw new CompileError(`${where}: a line of ${line[0]} to ${line[1]} moves`);
+  const start = { ropes: layer, tangle: segment.tangle, moves, line, budget };
+  return [
+    "/** The start the engine deals: ropes tangled by random moves. */",
+    `export const start = ${JSON.stringify(start)} as const;`,
+    "",
+  ];
+}
+
 /** `start` of a board of pieces that jump, a shape or jumps undone for each
  * choice of a ruleset. Refused unless the ID writes `layer` as its only layer,
  * each choice has a board, a value is outside the layer's domain, and a
@@ -884,6 +912,17 @@ function pileBlock(
   ];
 }
 
+/** `start` that reads nothing of the description but its own fields and the
+ * board's layers: unplayed, built backward, in tubes or of ropes; `null`
+ * where `deal` states none of them. */
+function ownStartBlock(applied: PlanningApplied, deal: DealJson): string[] | null {
+  if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);
+  if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
+  if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
+  if (deal.ropes !== undefined) return ropesBlock(applied, deal.ropes);
+  return null;
+}
+
 /** `start` of a list board's places laid out at random, a graph's points or
  * a pile's sticks, or `null` where `deal` lays out neither. */
 function listStartBlock(applied: PlanningApplied, deal: DealJson): string[] | null {
@@ -907,6 +946,7 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
     deal?.random,
     deal?.backward,
     deal?.tubes,
+    deal?.ropes,
     deal?.shapes,
     deal?.cards,
     deal?.graph,
@@ -915,7 +955,7 @@ function statesStart(deal: PlanningApplied["json"]["deal"]): boolean {
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph or as a pile, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile or as ropes, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -1011,11 +1051,10 @@ export function positionDealBlock(
       return shuffleBlock(applied, deal, moves, settings, turning, { env, bare });
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
-    if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
-    if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
-    if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
+    const own = ownStartBlock(applied, deal);
+    if (own !== null) return own;
     if (deal.cards !== undefined) return cardsBlock(applied, deal.cards, settings);
     if (deal.shapes !== undefined)
       return shapesBlock(applied, deal.shapes, moves, settings, cellsOfGrid);

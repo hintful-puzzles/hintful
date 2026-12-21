@@ -2642,7 +2642,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph or as a pile, one of them",
+        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards, as a graph, as a pile or as ropes, one of them",
       ],
       [
         "a scramble by no move",
@@ -3508,6 +3508,8 @@ describe("the position compiler refuses an ill-formed move", () => {
               knots: { domain: "integers", over: "tangle" },
             },
             id: [...(hooking.id ?? []), { blank: "knots" }],
+            // The ropes deal refuses a third layer before the id is read.
+            deal: undefined,
           } as Partial<Planning>,
           "position: knots is over tangle, and no ropes in the id",
         ],
@@ -4316,7 +4318,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a start beside another",
           { ...fall, deal: { ...fall.deal, random: "tile" } },
-          "shaped, dealt as cards, as a graph or as a pile, one of them",
+          "shaped, dealt as cards, as a graph, as a pile or as ropes, one of them",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json as Planning)).toThrow(message);

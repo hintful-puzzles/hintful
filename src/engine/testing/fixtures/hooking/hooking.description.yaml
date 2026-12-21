@@ -49,6 +49,8 @@ finish:
   - "forall c in cells: peg(c) = 0"
 id:
   - { ropes: peg, tangle: tangle }
+deal:
+  ropes: { layer: peg, moves: 16, line: [3, 5], budget: 500 }
 play:
   gestures:
     carry: { carry: true, from: f, to: t, does: carry the end there }

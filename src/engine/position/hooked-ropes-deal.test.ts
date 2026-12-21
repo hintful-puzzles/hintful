@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { randomNew } from "../random/index.ts";
-import { clear } from "./hooked-ropes.ts";
+import { clear, straightOverPeg } from "./hooked-ropes.ts";
 import { type HookedDeal, hookedStart, straightRopes } from "./hooked-ropes-deal.ts";
 import { clearing, ShapeMemo } from "./hooked-ropes-search.ts";
 
@@ -40,6 +40,8 @@ describe("hookedStart", () => {
       const board = hookedStart(DEAL, randomNew(`deal ${seed}`));
       const memo = new ShapeMemo();
       expect(clear(board, memo.taut).ropes.every((r) => r !== null)).toBe(true);
+      // Which the ID refuses.
+      expect(straightOverPeg(board)).toBe(false);
       const out = clearing(board, DEAL.budget, memo);
       if (out.kind !== "found") throw new Error(out.kind);
       expect(out.line.length).toBeGreaterThanOrEqual(DEAL.line[0]);

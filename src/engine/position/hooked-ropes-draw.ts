@@ -37,7 +37,13 @@ import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
-import { crossings, type HookedBoard, type Shapes, tauten } from "./hooked-ropes.ts";
+import {
+  crossings,
+  type HookedBoard,
+  type Shapes,
+  straightOverPegs,
+  tauten,
+} from "./hooked-ropes.ts";
 import { hookedOf } from "./hooked-ropes-layers.ts";
 import type { Lifted, PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
@@ -185,6 +191,25 @@ function onTop(
     return hook?.overLeg === mine.leg;
   }
   return board.above[a][b];
+}
+
+/** Where along `line` (segment index plus fraction) it comes nearest `p`. */
+function alongAt(line: readonly Point[], p: Point): number {
+  let best = { along: 0, d: Infinity };
+  for (let s = 0; s + 1 < line.length; s++) {
+    const [a, b] = [line[s], line[s + 1]];
+    const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t =
+      len2 === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2),
+          );
+    const d = Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y);
+    if (d < best.d) best = { along: s + t, d };
+  }
+  return best.along;
 }
 
 /** The stretch of `line` within `reach` pixels either way of the point `along`
@@ -344,8 +369,8 @@ function paintHoles(
 }
 
 /** Every rope but the held one, lowest first, then each crossing painted
- * again with its top rope over, the higher ropes' last, then the knots and
- * the pegs. */
+ * again with its top rope over, the higher ropes' last, then the pegs, a
+ * straight rope over a peg it lies over, and the knots. */
 function paintRopes(dr: GameDrawing, scene: RopesScene): void {
   const { board, drawn, held, width } = scene;
   const order = drawn
@@ -355,9 +380,39 @@ function paintRopes(dr: GameDrawing, scene: RopesScene): void {
       (p, q) =>
         board.above[p].filter(Boolean).length - board.above[q].filter(Boolean).length,
     );
-  const rank = new Map(order.map((a, k) => [a, k]));
   for (const a of order) paintRope(dr, (drawn[a] as Strand).at, COL_ROPE + a, width);
-  const fixes: { a: number; along: number }[] = [];
+  // The body reaches past the edge, so the stretch leaves no edge across the
+  // rope's own body.
+  for (const { a, along } of crossingTops(board, drawn, order))
+    paintOver(dr, scene, a, along, 2 * width);
+  for (const a of order)
+    for (const s of (board.ropes[a] ?? { ends: [] }).ends)
+      paintPeg(dr, scene, scene.pixel(board.sockets[s]), a);
+  // A straight rope run over a peg lies over it where it lies over the
+  // peg's rope: the peg painted over it would say it lies under.
+  for (const { rope, socket, pegged } of straightOverPegs(board)) {
+    if (!order.includes(rope) || !board.above[rope][pegged]) continue;
+    const along = alongAt(
+      (drawn[rope] as Strand).at,
+      scene.pixel(board.sockets[socket]),
+    );
+    paintOver(dr, scene, rope, along, scene.pegR + 2 * EDGE + width);
+  }
+  // After the pegs: the taut drawing pulls a hook round a rope's end onto
+  // its peg, where a peg painted later hid a coil of several turns.
+  for (const knot of knotsOf(board, scene.shapes, drawn, scene.pixel))
+    if (knot.ropes[0] !== held && knot.ropes[1] !== held)
+      paintKnot(dr, knot, Math.max(3, Math.round(1.6 * width)));
+}
+
+/** Each crossing of the ropes in `order` (lowest first): the rope on top
+ * and where along it, the higher ropes' last. */
+function crossingTops(
+  board: HookedBoard,
+  drawn: readonly (Strand | null)[],
+  order: readonly number[],
+): { a: number; along: number }[] {
+  const tops: { a: number; along: number }[] = [];
   for (const p of order)
     for (const q of order) {
       if (p >= q) continue;
@@ -365,24 +420,24 @@ function paintRopes(dr: GameDrawing, scene: RopesScene): void {
       for (const [x, y] of crossings(sp.at, sq.at)) {
         const [i, j] = [Math.floor(x), Math.floor(y)];
         const top = onTop(board, [sp, sq], [p, q], [i, x - i], [j, y - j]);
-        fixes.push(top ? { a: p, along: x } : { a: q, along: y });
+        tops.push(top ? { a: p, along: x } : { a: q, along: y });
       }
     }
-  fixes.sort((f, g) => (rank.get(f.a) ?? 0) - (rank.get(g.a) ?? 0));
-  // The body reaches past the edge, so the stretch leaves no edge across the
-  // rope's own body.
-  const reach = 2 * width;
-  for (const { a, along } of fixes) {
-    const line = (drawn[a] as Strand).at;
-    stroke(dr, around(line, along, reach), COL_EDGE, width + 2 * EDGE);
-    stroke(dr, around(line, along, reach + 2 * EDGE + width / 2), COL_ROPE + a, width);
-  }
-  for (const knot of knotsOf(board, scene.shapes, drawn, scene.pixel))
-    if (knot.ropes[0] !== held && knot.ropes[1] !== held)
-      paintKnot(dr, knot, Math.max(3, Math.round(1.6 * width)));
-  for (const a of order)
-    for (const s of (board.ropes[a] ?? { ends: [] }).ends)
-      paintPeg(dr, scene, scene.pixel(board.sockets[s]), a);
+  return tops.sort((f, g) => order.indexOf(f.a) - order.indexOf(g.a));
+}
+
+/** Rope `a` painted again within `reach` pixels of the point `along` it, its
+ * body reaching past its edge. */
+function paintOver(
+  dr: GameDrawing,
+  { drawn, width }: RopesScene,
+  a: number,
+  along: number,
+  reach: number,
+): void {
+  const line = (drawn[a] as Strand).at;
+  stroke(dr, around(line, along, reach), COL_EDGE, width + 2 * EDGE);
+  stroke(dr, around(line, along, reach + 2 * EDGE + width / 2), COL_ROPE + a, width);
 }
 
 /** Rope `a`'s peg at `at`. */
@@ -413,21 +468,25 @@ function paintDragged(dr: GameDrawing, scene: RopesScene, lifted: Lifted): void 
 /** A step's rings and outlines, and the cursor. */
 function paintMarks(
   dr: GameDrawing,
-  { ts, w, cellAt }: RopesScene,
+  { ts, w, cellAt, pegR }: RopesScene,
   marks: ReturnType<typeof stepMarks>,
   ui: PositionUi,
 ): void {
   const half = Math.floor(ts / 2);
   const index = (p: Point) => p.y * w + p.x;
+  // Round the peg, not the hole's square: a hook is pulled to a peg it
+  // bends round, and a knot there would sit under a ring as wide as the
+  // square.
+  const r = pegR + Math.max(4, Math.round(ts * 0.08));
   for (const p of marks.of("ring", CELL)) {
     const at = cellAt(index(p));
-    const box = { x: at.x + 1, y: at.y + 1, w: ts - 2, h: ts - 2 };
+    const box = { x: at.x + half - r, y: at.y + half - r, w: 2 * r, h: 2 * r };
     dr.drawRing(box, NOTHING_TO_CLEAR, 2);
   }
   for (const p of marks.of("outline", CELL)) {
     const at = cellAt(index(p));
     const mid = { x: at.x + half, y: at.y + half };
-    for (const d of [0, 1]) dr.drawCircle(mid, half - 2 - d, -1, COL_HINT_OUTLINE);
+    for (const d of [0, 1]) dr.drawCircle(mid, r - d, -1, COL_HINT_OUTLINE);
   }
   if (ui.cursor?.visible !== true) return;
   const at = cellAt(ui.cursor.y * w + ui.cursor.x);

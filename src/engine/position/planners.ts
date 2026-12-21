@@ -284,6 +284,23 @@ export const PLANNER_FACTS = {
     rest: "cells",
     relation: "relation",
   },
+  /** A move of an end of a hooked rope, the first of a short line the search
+   * over rope boards (`unhooks.ts`) found that takes every rope off, told
+   * by: the moves the line has; how many other ropes come off after it, and
+   * their holes; whether the moved one comes off; a rope it
+   * lets a hook go of (`unhooked`), and its holes; and a rope it did not
+   * cross, which it now crosses on top, hooked on neither (`liesOver`), and
+   * its holes. */
+  unhooks: {
+    left: "number",
+    freed: "number",
+    freedAt: "cells",
+    comesOff: "flag",
+    unhooked: "flag",
+    unhookedAt: "cells",
+    liesOver: "flag",
+    liesOverAt: "cells",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

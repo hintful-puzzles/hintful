@@ -160,9 +160,26 @@ of a short clearing: best first, guessing a move for each contact left
 (`src/engine/position/hooked-ropes-search.ts`). A shortest one is out of
 reach past three moves (§ "Measured: the search"), so the words never say
 "fewest". Its words
-say what the move does on the board: lets a hook go, lays the rope over
-another, frees ropes that then come off. A rope's coming off is no step:
-it happens by itself.
+say what the move does on the board: lets a hook go, lays the rope across
+another on top, frees ropes that then come off. A rope's coming off is no
+step: it happens by itself. The planner is `unhooks`
+(`planners/unhooks.ts`), with a budget of 3,000 positions.
+
+**Decided: another rope is shown by its pegs, never named by its color.**
+Ball Sort names a ball's color because each color has a symbol of its own;
+a rope has none, and `docs/hints.md` forbids telling marks apart by hue.
+The step outlines the other rope's two pegs and says "the rope on the
+outlined pegs". The ring and the outline are drawn round the peg, not the
+hole's square: a hook is pulled to a peg it bends round, and a knot there
+sat under a ring as wide as the square.
+
+**"Lays it across" is a new crossing, not a change of order.** Under the
+move's rules a rope that crossed under another and is laid back over it is
+hooked, never simply over it; what a move can do without a hook is bring
+its rope to cross one it did not, on top. That holds on 77 of 1,200 legal
+moves from 20 dealt 4×4 boards, but the search's line almost never opens
+with one (none of 129 positions the scan walked), so its step is listed
+unreached in the cases.
 
 ### Input
 
@@ -307,8 +324,28 @@ board with a rope free at the start; the lines are the search's:
 | 6×6, 6 ropes | 24 | 22 | 3:1 4:5 5:7 6:3 7:1, 1 past | 185 / 1,001 |
 
 All 640 candidates were dealt and searched in under six seconds under
-load, so a deal's cost is no constraint at these rates. **The menu**, a
-deal budget of 500 positions:
+load, so a deal's cost is no constraint at these rates.
+
+**Decided: one deal for every size**, 16 moves, a line of 3 to 6, a budget
+of 500, which the description states once. Forty candidates a size:
+
+| Board | Kept | Free | Past the budget | Line out of range |
+| --- | ---: | ---: | ---: | ---: |
+| 4×4, 2 ropes | 6 | 20 | 0 | 14 |
+| 4×4, 3 ropes | 7 | 24 | 0 | 9 |
+| 5×5, 4 ropes | 14 | 16 | 0 | 10 |
+| 5×5, 5 ropes | 7 | 29 | 1 | 3 |
+| 6×6, 6 ropes | 14 | 22 | 1 | 3 |
+| 4×4, 6 ropes | 16 | 22 | 0 | 2 |
+| 8×8, 3 ropes | 6 | 23 | 0 | 11 |
+| 8×8, 6 ropes | 12 | 20 | 3 | 5 |
+| 7×4, 4 ropes | 6 | 22 | 2 | 10 |
+
+So a side is 4 to 8 holes and a board 2 to 6 ropes, and no size of those
+needs a table of its own. The menu offers half its boards taller than wide,
+as every game's does: 4×6 with 4 ropes kept 9 candidates in 40, and 5×6
+with 5 kept 12, in place of 5×5 with 4 and with 5. The table before, by
+size, at a deal budget of 500 positions:
 
 | Preset | Board | Ropes | Moves | Line | Candidates kept |
 | --- | --- | ---: | ---: | --- | ---: |
@@ -331,6 +368,24 @@ may keep is the drawing's question (task 3.2): the deal rejects none yet.
   go**, where a real rope would catch: in a third to two thirds of the moves
   that let one go, by size. The help page states the rule a new crossing
   follows.
+- **No proof that every board clears.** A pair may be wound any number of
+  times, so the search's positions are unbounded and it never proves a
+  board lost; a board with no clearing, if there is one, loads and the hint
+  says it is out of reach. Measured: from 40 boards each at 4×4 with 3
+  ropes and 5×5 with 4, played 40 random moves past the deal (ropes coming
+  off), the search allowed 20,000 positions found a line from every one,
+  of 1 to 8 moves (`no-solution-load.test.ts`'s `ALWAYS_SOLVABLE`).
+- **A straight rope over a peg.** A tangled board can come to hold one,
+  where neither rope shows which lies on top, and the ID refuses it; the
+  deal rejects such a board as it does a straight lay (7 of 60 deals at
+  6×6 with 6 ropes; none in 60 at 5×5 with 4). Play can still reach one,
+  and there the hidden order decides whether the rope comes off once the
+  peg moves (10 of 10 reached by random play). The layers keep the order, so
+  play loses nothing; the drawing shows it by painting the rope across a
+  peg whose rope it lies over, where every other peg is painted over the
+  ropes.
+- **A knot on a peg.** The taut drawing pulls a hook round a rope's end onto
+  its peg, so a knot there is painted after the pegs, or the peg hides it.
 - **Search size.** Two ends per rope times the empty sockets is the
   branching, and the search's worst board at 6×6 costs a thousand times its
   median (§ "Measured: the search"). The deal keeps only boards it finishes

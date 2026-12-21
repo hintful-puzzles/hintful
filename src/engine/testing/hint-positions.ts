@@ -198,6 +198,11 @@ function scanHintPositions<P, S, M, U, D, H, R extends string>(
     // (Group's 6x6 at Hard, identity shown), which the scan passes over.
     if (!dealsPromptly(game, params)) continue;
     const encoded = game.encodeParams(params, true);
+    const lost = unstated(params, game.decodeParams(encoded));
+    if (lost !== null)
+      throw new Error(
+        `${game.id}: hint params ${p + 1} state ${lost}, which ${encoded} does not hold: a setting that gives a size goes under sizes`,
+      );
     for (let n = 0; n < seeds; n++) {
       const desc = dealtDesc(scan, params, n);
       if (desc === null) continue;
@@ -216,6 +221,20 @@ function scanHintPositions<P, S, M, U, D, H, R extends string>(
     boards: tally.boards,
     kinds: Object.fromEntries(names.map((k) => [k, kindReport(tally, k)])),
   };
+}
+
+/** The first of the `sizes` and `settings` `params` states that `read`, the
+ * params its encoding reads as, does not hold, or `null`. */
+function unstated(params: unknown, read: unknown): string | null {
+  const map = (o: unknown, key: string) =>
+    ((o as Record<string, Record<string, unknown> | undefined>)[key] ?? {}) as Record<
+      string,
+      unknown
+    >;
+  for (const key of ["sizes", "settings"])
+    for (const [name, v] of Object.entries(map(params, key)))
+      if (map(read, key)[name] !== v) return `${key}.${name}: ${String(v)}`;
+  return null;
 }
 
 /** The scan's `n`th board at `params`; `null` where it cannot be dealt.

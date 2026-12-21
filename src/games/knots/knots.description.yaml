@@ -1,0 +1,176 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: knots
+catalog:
+  name: Knots
+  description: Rope-untangling puzzle
+  objective: Move the ends of hooked ropes between holes until every rope comes off.
+  collection: own
+  family: moves
+help:
+  rules: |-
+    Each rope runs between two pegs in a board of holes, and the ropes are
+    hooked round each other. Take every rope off the board.
+
+    A move lifts one end of a rope out of its hole and drops it into an
+    empty one, over every rope in its way. A rope comes off by itself when
+    it is hooked on nothing and lies on top of every rope it crosses.
+  sections:
+    - heading: How ropes hook
+      body: |-
+        A rope that lay under another and is laid back over it is hooked on it.
+
+        Laying the end of a hooked rope back over the rope it is hooked on again
+        undoes the hook if the end's side of the hook lay over that rope, and
+        winds the two round each other once more if it lay under.
+
+        The ropes are pulled taut between their pegs and the hooks they are
+        caught on, and slide freely over and under each other: only a hook
+        holds. Where a move brings two other ropes to cross, the one that swung
+        across the other lies on top. A hook the ropes run straight through, or
+        two ropes wound round each other more than once, is drawn as a knot, with
+        the number of turns written on it.
+  controls: |-
+    Drag a rope's end from its hole to an empty one. Or tap the end to pick
+    it up, then tap an empty hole to drop it there; tap the end again to put
+    it back.
+
+    With the keyboard, the arrow keys move a cursor from hole to hole. Press
+    Enter or Space to pick up the end on the hole the cursor is on, move the
+    cursor to an empty hole, and press Enter or Space again to drop it.
+  hints: |-
+    **Hint** shows the next move rather than making it. No move in Knots is
+    forced by logic, so the hint looks for a short way to take every rope
+    off from here and shows you its first move. The way it finds is short,
+    but not always the shortest.
+
+    {{hint-marks}}
+
+    Each hint says what its move does: takes the last ropes off, frees
+    other ropes, takes the moved rope off, unhooks it, or lays it across
+    another rope, on top.
+  callouts:
+    - for: "c in cells where index(c, cells) = 0"
+      marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }
+      says: "{outline holes: the holes} are empty: every rope has come off"
+produces: position
+sizes:
+  w: { min: 4, max: 8 }
+  h: { min: 4, max: 8 }
+  ropes: { min: 2, max: 6 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # Each hole's peg: 0 where it is empty, else `2 * r + e + 1` for end `e`
+  # of rope `r`.
+  peg: { domain: "range(0, 2 * ropes)" }
+  # Each rope's contacts and each pair's height order.
+  tangle: { domain: integers, over: tangle }
+freedom: { kind: transition }
+moves:
+  # The end in f is lifted and dropped into the empty hole t.
+  carry:
+    for: "f in cells where peg(f) != 0, t in cells where peg(t) = 0"
+    set:
+      - for: "c = f"
+        peg: "0"
+      - for: "c = t"
+        peg: "peg(f)"
+finish:
+  - "forall c in cells: peg(c) = 0"
+phrases:
+  # The step's move, mid-sentence: the end it lifts and the hole it drops
+  # it in, both ringed.
+  carry: "move {ring end: the ringed end} to {ring hole: the ringed hole}"
+steps:
+  # A step offers the first move of a short line that takes every rope off,
+  # and says what that move does on the board.
+  # After this move every rope left comes off.
+  last:
+    ring: [end, hole]
+    move: "{carry}"
+    effect: "that takes every rope off"
+  # Other ropes come off after this move, their pegs outlined.
+  frees:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    terms: { n: number }
+    move: "{carry}"
+    effect: "that frees {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+  # The moved rope comes off after this move.
+  comesOff:
+    ring: [end, hole]
+    move: "{carry}"
+    effect: "that takes its rope off"
+  # The move lets a hook go of the rope on the outlined pegs.
+  unhooks:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    move: "{carry}"
+    effect: "that unhooks its rope from the rope on {outline rope: the outlined pegs}"
+  # The moved rope did not cross the outlined one, and now crosses it on
+  # top.
+  across:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    move: "{carry}"
+    effect: "that lays its rope across the rope on {outline rope: the outlined pegs}, on top"
+  # None of those: the move alone.
+  plain:
+    ring: [end, hole]
+    move: "{carry}"
+settings:
+  ropes:
+    kind: number
+    gives: size
+    letter: r
+    kw: ropes
+    name: Ropes
+    doc: How many ropes there are.
+    min: 2
+    max: 6
+    default: 3
+    words: "{n} ropes"
+id:
+  - { ropes: peg, tangle: tangle }
+deal:
+  # Measured in openspec/changes/add-knots/design.md § "Measured: the deal
+  # and the menu": these keep 6 to 16 candidates in 40 at every size from
+  # 4x4 with two ropes to 8x8 with six.
+  ropes: { layer: peg, moves: 16, line: [3, 6], budget: 500 }
+play:
+  gestures:
+    carry: { carry: true, from: f, to: t, does: move the end there }
+  draw:
+    - { ropes: peg, tangle: tangle }
+  boards: [4x4r3, 4x6r4, 5x6r5, 6x6r6]
+  noMistakes: A move is never a mistake, since any move can be undone.
+  hintMarks:
+    ring: "the move to make: the end to lift and the hole to drop it in."
+    outline: "the pegs of another rope: the one the move frees, unhooks its rope from, or lays its rope across."
+hint:
+  planner:
+    unhooks: carry
+    from: f
+    to: t
+    budget: 3000
+  say:
+    - step: last
+      when: "left = 1"
+      ring: &move { end: "{c in cells where c = f}", hole: "{c in cells where c = t}" }
+    - step: frees
+      when: "freed > 0"
+      ring: *move
+      marks: { outline: { rope: freedAt } }
+      terms: { n: freed }
+    - { step: comesOff, when: comesOff, ring: *move }
+    - step: unhooks
+      when: unhooked
+      ring: *move
+      marks: { outline: { rope: unhookedAt } }
+    - step: across
+      when: liesOver
+      ring: *move
+      marks: { outline: { rope: liesOverAt } }
+    - { step: plain, ring: *move }

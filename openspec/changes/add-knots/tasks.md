@@ -1,8 +1,7 @@
 ## Next
 
-Task 4.1: the Knots description, on the `hooking` fixture's board, with the
-deal (`hookedStart`) wired as its start and the menu of design.md § "Measured:
-the deal and the menu"; then 3.5.
+4.2's subagent reads the hint words against the running board. 4.5 is the
+owner's.
 
 ## 1. The rope model
 
@@ -39,14 +38,18 @@ the deal and the menu"; then 3.5.
 - [x] 3.4 The `hooking` fixture and the compiler's side: the `ropes` id
       entry, the `over: tangle` layer, and `ropesLaid` round the compiled
       `rules()`, so every caller lays a rope one way.
-- [ ] 3.5 Take `played`, `hookedStart` and `ropesLaid` off `KEPT_FOR_TESTS`
+- [x] 3.5 Take `played`, `hookedStart` and `ropesLaid` off `KEPT_FOR_TESTS`
       in `scripts/checks/unused-exports.mjs` once the board reads them.
 
 ## 4. Knots
 
-- [ ] 4.1 The description, cases and plants; `npm run game -- knots` green.
+- [x] 4.1 The description and cases (no plants: no technique is stated),
+      the `ropes` deal and the `unhooks` planner; `npm run game -- knots`
+      green.
 - [ ] 4.2 The hint's steps and words; a subagent reads them against the
       running board.
-- [ ] 4.3 Help page, spec, icons, first save fixture.
-- [ ] 4.4 Play it in the app with pointer, keyboard and touch.
+- [x] 4.3 Help page, spec, icons, first save fixture.
+- [x] 4.4 Play it in the app with pointer, keyboard and touch. Two drawing
+      faults found and fixed: a knot on a peg was hidden under it, and a
+      straight rope over a peg showed under it whatever the order.
 - [ ] 4.5 The owner's word on the look and the play (asked for by name).

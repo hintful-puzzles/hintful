@@ -903,6 +903,8 @@ export function markedOn({ play }: PlanningJson): {
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tubes" in d)
       return { sort: d.tubes, striped: true, squares: null, onCells: true };
+    if ("ropes" in d)
+      return { sort: d.ropes, striped: true, squares: null, onCells: true };
     // Only an outline stands on a square of cells, which has no stripes.
     // A push stands on two squares, which are striped across.
     if ("cells" in d)

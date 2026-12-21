@@ -373,23 +373,31 @@ function onSegment(s: Point, p: Point, q: Point): boolean {
   return t > EPS && t < 1 - EPS;
 }
 
-/** Whether a rope with no contact, so straight, runs over a socket another
- * rope's end is in: it would cross that rope at its peg, where neither can
- * be seen to lie on top. */
-export function straightOverPeg(board: HookedBoard): boolean {
+/** Each rope with no contact, so straight, that runs over a socket another
+ * rope's end is in, with that socket and rope: the two meet at the peg,
+ * where the ID cannot say which lies on top and the drawing must. */
+export function straightOverPegs(
+  board: HookedBoard,
+): { rope: number; socket: number; pegged: number }[] {
   const { sockets, ropes } = board;
-  const pegged = ropes.flatMap((r) => r?.ends ?? []);
-  return ropes.some(
-    (r) =>
-      r !== null &&
-      r.hooks.length === 0 &&
-      pegged.some(
-        (s) =>
-          !r.ends.includes(s) &&
-          onSegment(sockets[s], sockets[r.ends[0]], sockets[r.ends[1]]),
-      ),
+  return ropes.flatMap((r, rope) =>
+    r === null || r.hooks.length > 0
+      ? []
+      : ropes.flatMap((q, pegged) =>
+          q === null || pegged === rope
+            ? []
+            : q.ends
+                .filter((s) =>
+                  onSegment(sockets[s], sockets[r.ends[0]], sockets[r.ends[1]]),
+                )
+                .map((socket) => ({ rope, socket, pegged })),
+        ),
   );
 }
+
+/** Whether any straight rope runs over another rope's peg. */
+export const straightOverPeg = (board: HookedBoard): boolean =>
+  straightOverPegs(board).length > 0;
 
 /** The socket each end of each rope is in, `occupied[s]` true where one is. */
 function occupied(board: HookedBoard): boolean[] {

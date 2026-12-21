@@ -54,7 +54,14 @@ const LET_THROUGH: Record<string, string> = {
 
 /** Games no board of which lacks a solution, each with why. A code-breaking
  * game is one, read off its working row ({@link ALWAYS_GUESSABLE}). */
-const ALWAYS_SOLVABLE: Record<string, string> = {};
+const ALWAYS_SOLVABLE: Record<string, string> = {
+  // Not proved: a pair may be wound any number of times, so the search's
+  // positions are unbounded and it can never prove a board lost, and no
+  // argument is known that every board clears. Measured 2026-12-21
+  // (openspec/changes/add-knots/design.md § "Risks / Trade-offs").
+  knots:
+    "every end may go to any empty hole and only a hook holds; the search cleared all 80 positions 40 random moves past a deal",
+};
 
 const ALWAYS_GUESSABLE = workingRowExemption(
   UNCHECKED.map(([id]) => id),

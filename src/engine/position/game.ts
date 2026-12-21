@@ -81,6 +81,8 @@ import { grownFinish, statedFinish } from "./finished.ts";
 import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
+import { hookedStart, type Ropes } from "./hooked-ropes-deal.ts";
+import { hookedLayers } from "./hooked-ropes-layers.ts";
 import {
   type PositionGesture,
   type PositionUi,
@@ -238,6 +240,7 @@ type DealtStart<P extends Layers, M, B> =
   | RandomStart
   | Backward
   | Tubes
+  | Ropes
   | Shapes
   | Sprinkle<P, B>
   | Unplay
@@ -1199,7 +1202,13 @@ function laidOut<
   rules: PositionRules<P, M, D>,
   start: Exclude<
     DealtStart<P, M, B>,
-    Graph | Pile | RandomStart | Cards | { backward: unknown } | { tubes: unknown }
+    | Graph
+    | Pile
+    | RandomStart
+    | Cards
+    | { backward: unknown }
+    | { tubes: unknown }
+    | { tangle: unknown }
   >,
 ): Started<P> {
   const { module, p, sp, dealt, rng } = d;
@@ -1248,6 +1257,14 @@ function startedBy<
   if ("tubes" in start) {
     const most = mostOf(d, start.tubes, "dealt in tubes");
     return { position: sortedTubes(d, rules, start.tubes, most), par: null };
+  }
+  if ("tangle" in start) {
+    const ropes = mostOf(d, start.ropes, "dealt as ropes") / 2;
+    const { p, rng } = d;
+    const board = hookedStart({ ...start, w: p.w, h: p.h, ropes }, rng);
+    const { peg, tangle } = hookedLayers(board);
+    const position = { [start.ropes]: peg, [start.tangle]: tangle };
+    return { position: position as unknown as P, par: null };
   }
   return laidOut(d, rules, start);
 }
