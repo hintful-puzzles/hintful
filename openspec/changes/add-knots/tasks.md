@@ -1,8 +1,7 @@
 ## Next
 
-Task 2.1: the search, which keeps each board's taut shapes rather than
-solving them again (design.md § "A crossing that appears when a contact
-lets go": a move costs 0.73 ms to 4.3 ms, mostly the drawing).
+Task 2.2: the deal, held to the search's budget by size
+(design.md § "Measured: the search").
 
 ## 1. The rope model
 
@@ -22,7 +21,8 @@ lets go": a move costs 0.73 ms to 4.3 ms, mostly the drawing).
 
 ## 2. The deal and the search
 
-- [ ] 2.1 The search over boards (the hint's planner), and its cost by size.
+- [x] 2.1 The search over boards (the hint's planner), and its cost by size:
+      best first, recorded in design.md; the drawing takes Newton's step.
 - [ ] 2.2 The deal: straight ropes, random moves with coming off off, kept
       by the search's depth; the deal rate by size; the size menu.
 
@@ -32,7 +32,7 @@ lets go": a move costs 0.73 ms to 4.3 ms, mostly the drawing).
 - [ ] 3.2 The drawing: holes, pegs, taut strings, hooks, the lifted end.
 - [ ] 3.3 Input: drag, tap-tap, keyboard cursor; touch.
 - [ ] 3.4 A capability fixture under `src/engine/testing/fixtures/`.
-- [ ] 3.5 Take `moveEnd` and `clear` off `KEPT_FOR_TESTS` in
+- [ ] 3.5 Take `clearing` and `played` off `KEPT_FOR_TESTS` in
       `scripts/checks/unused-exports.mjs` once the board reads them.
 
 ## 4. Knots

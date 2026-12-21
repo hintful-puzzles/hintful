@@ -99,9 +99,9 @@ The contact points are placed where the total length of the ropes is least,
 which is what equal tension in every rope comes to at rest. The sum of
 Euclidean lengths of polylines through free points is convex in those
 points, so the minimum is found by a fixed iteration from a fixed start,
-the same on every run: Weiszfeld's step for every contact at once, each
-segment weighted by its inverse length, smoothed and the smoothing narrowed
-in steps. All at once, because the contacts of a coil, and a rope round two
+the same on every run: Newton's step for every contact at once on the
+length with each segment smoothed, halved until the length falls, and the
+smoothing narrowed in steps (§ "Measured: the search"). All at once, because the contacts of a coil, and a rope round two
 others, lie at one point at the minimum, and stepping one point at a time
 holds each on the other; the smoothing lets a contact leave a socket it
 started on. A contact on a socket is reached within a thousandth of the
@@ -118,13 +118,16 @@ menu is measured). The id writes each rope's two sockets and its hooks in
 order, each with its leg bit, and each pair's height order; it refuses a
 hook the shapes cannot hold. The deal lays straight ropes at random with a
 random height order, then makes random moves with coming off turned off,
-and keeps a board whose shortest clearing, found by the hint's search, is
-in the size's range and has no rope free at the start.
+and keeps a board whose clearing, found by the hint's search, is in the
+size's range and has no rope free at the start.
 
 ### The hint
 
-A search over boards (sockets, hooks, height orders), as Ball Sort's
-`reaches` planner, gives the first move of a shortest clearing. Its words
+A search over boards (sockets, hooks, height orders) gives the first move
+of a short clearing: best first, guessing a move for each contact left
+(`src/engine/position/hooked-ropes-search.ts`). A shortest one is out of
+reach past three moves (§ "Measured: the search"), so the words never say
+"fewest". Its words
 say what the move does on the board: lets a hook go, lays the rope over
 another, frees ropes that then come off. A rope's coming off is no step:
 it happens by itself.
@@ -204,6 +207,51 @@ which every case decides. It solves the taut drawing once more a move:
 0.73 ms on 4×4, 1.9 ms on 5×5 and 4.3 ms on 6×6, which the search (task
 2.1) brings down by keeping each board's shapes.
 
+### Measured: the search (2026-12-21)
+
+Boards dealt from straight ropes at a random height order by 8 or 16
+random moves, none coming off, and kept where no rope is free, in a
+scratch test, counting work rather than time.
+
+**The drawing first.** Weiszfeld's step, which the drawing used to take,
+hit its 200-round cap at each of the four finest smoothings on a third of
+the boards a search met: two contacts closing on one socket together
+converge slowly under it. Newton's step on the same smoothed length takes
+37 to 42 rounds a board, against 468 to 532 (109 to 189 boards a size, from
+random walks), and is the more accurate: at the cap Weiszfeld left contacts
+up to 0.01 to 0.03 of a spacing off the socket the minimum puts them on,
+which changed how many times a pair crosses on 1, 2 and 12 pairs at 4×4,
+5×5 and 6×6. The drawing takes Newton's step.
+
+**Breadth first is out of reach.** Every move from a 4×4 board with 3 ropes
+leads to about 60 positions, and a 6×6 one with 8 ropes to about 320. A
+breadth-first search of 250 positions finished on 12 of 20 boards at 4×4,
+none deeper than 2 moves.
+
+**Best first.** The search takes positions in order of moves made plus a
+guess at moves to come, one a contact and one to take the ropes off. That
+guess is no bound, since one move can let go of contacts on several pairs,
+so a line is short and not proved shortest. Solving every child's shapes,
+it found breadth first's length on each of those 12 boards, and finished
+the other 8 in 3 to 133 positions. It now ranks a child by the contacts it
+leaves, counted from its parent's shapes, and builds the child's board and
+solves its shapes only when it takes it. Of the 32 boards from 4×4 to 6×6
+both finished within 300 positions, that found the same length on 31 and
+a shorter one on the other, and on one 6×6 board solved 513 shapes against
+85,202. Ten boards a size and depth, 3,000 positions allowed:
+
+| Board | Line | Out of reach | Positions taken, median / most | Children ranked | Shapes solved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4×4, 3 ropes | 1–4 | 0 | 2 / 21 | 96 / 1,141 | 6 / 34 |
+| 5×5, 4 ropes | 1–5 | 0 | 2 / 275 | 218 / 36,827 | 7 / 319 |
+| 5×5, 5 ropes | 1–6 | 0 | 13 / 718 | 1,810 / 103,606 | 23 / 1,083 |
+| 6×6, 6 ropes | 1–5 | 1 | 14 / 3,001 | 3,698 / 860,152 | 52 / 4,402 |
+| 6×6, 8 ropes | 3–8 | 1 | 18 / 3,001 | 5,428 / 911,856 | 72 / 11,416 |
+
+A search ranks 15 to 200 children for each shape it solves. A deal keeps
+only a board the search finishes within its budget, which task 2.2 sets by
+size with the menu.
+
 ## Risks / Trade-offs
 
 - **A coil reads as a plain crossing**: two ropes wound round each other
@@ -214,4 +262,7 @@ which every case decides. It solves the taut drawing once more a move:
   that let one go, by size. The help page states the rule a new crossing
   follows.
 - **Search size.** Two ends per rope times the empty sockets is the
-  branching; measure the search's cost at each size before the menu.
+  branching, and the search's worst board at 6×6 costs a thousand times its
+  median (§ "Measured: the search"). The deal keeps only boards it finishes
+  within budget, but a player's position can stray beyond: the hint then
+  says it is out of reach, as other searched games do.

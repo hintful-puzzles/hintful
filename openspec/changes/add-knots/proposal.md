@@ -25,8 +25,8 @@ exact model: only the drawing looks physical.
 - **A taut drawing**: each rope is straight between the hooks it is caught
   on, and each hook sits where the ropes through it are shortest, a convex
   problem the engine solves the same way every time.
-- **A hint by search**, as Ball Sort's: the first move of a shortest way to
-  clear the board, saying what it does (unhooks a rope, frees a rope).
+- **A hint by search**: the first move of a short way to clear the board,
+  saying what it does (unhooks a rope, frees a rope).
 - Only the mechanic is taken from the boards the owner showed: no other
   game's name, look, art, coins, lives or levels.
 
