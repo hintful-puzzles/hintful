@@ -1,10 +1,9 @@
 ## Next
 
-Read the hints against the running board once more (a subagent, as 4.2),
-since 5.7 and 5.8 moved ropes and twists; then 4.5,
-the owner's look: tell them a hook shows two crossings and each turn one
-more, and that lines are now mostly 3 moves (design.md § "Measured: twists
-and room").
+5.9 to 5.14, what the third reading found; then a fourth reading (a
+subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
+crossings and each turn one more, and that lines are now mostly 3 moves
+(design.md § "Measured: twists and room").
 
 ## 1. The rope model
 
@@ -84,3 +83,35 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       the deal rejects one still drawn over it (design.md § "The taut drawing").
 - [x] 5.8 A twist is drawn along its legs clear of every peg, and where it
       can, of other twists and holes; a coil with no such place is cramped.
+- [x] 5.9 The third reading (4 boards, 33 steps): no sentence false,
+      every mark on what it names. B1 to B4 are in the commit that added it.
+- [ ] 5.10 A turn is not always a crossing more: `placedAt` draws k or
+      k + 1 contacts with the same count where the legs' sides fix the
+      parity (`m = k + 1` or `k + 2`), so "unwinds once" changes nothing
+      drawn (B1 step 1: 4 contacts to 3, 5 crossings both; B2 step 1: 2 to
+      1, 3 both), and the parity's extra crossing repeats the last one's
+      way (B2 step 2 reads Y, Y, P over), against the help's "over and
+      under in turn" and "one crossing more for each turn". Make the count
+      tell every k apart, alternating, and the help say what it shows.
+- [ ] 5.11 A twist lies lengthwise along a third rope, which weaves through
+      it and shows round end caps mid-rope (B1 after step 1, the hint's
+      step 2: purple/yellow along teal 14-1). A twist keeps clear of other
+      ropes as of pegs, and a rope is never drawn with a cap mid-way.
+- [ ] 5.12 A rope still drawn over another's peg (B2 after step 1: yellow
+      3-22 over magenta's peg at 14), and a free rope wrapped round
+      another's peg so that rope seems to start mid-air (B3 step 4: yellow
+      round teal's peg 12). 5.7's routing misses both.
+- [ ] 5.13 A rope crossing itself merges into one shape that looks forked,
+      and a hairpin's round cap reads as a cut end (B4 start: magenta, and
+      purple inside it; B4 step 2: olive twice, its twists with teal, orange
+      and yellow in one cluster round holes 15/16/21/22 with a stray edge).
+      Draw a self-crossing as a crossing, edged; and ask whether a deal
+      should keep such a cluster (5.3's pile-up rule did not catch it).
+- [ ] 5.14 A hook drawn with no twist where none could be placed (B3 after
+      step 1: teal on purple at purple's peg 17, `clear: false`): teal
+      looks held by a peg, which the help says never happens. And lesser:
+      a target hole under ropes (B1 s1, B2 s2, B3 s1 and s3), a straight
+      rope over a run of empty holes (B4 orange 24-29), a coil over holes
+      (B1 start). The reader also found "unhooks" naming one rope where the
+      move unhooks several (B4 steps 1 and 2): say "and others" there, as
+      "frees" does.
