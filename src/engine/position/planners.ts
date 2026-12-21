@@ -293,7 +293,9 @@ export const PLANNER_FACTS = {
    * round once less and still hooked on (`unwound`), and its holes; and a
    * rope it did not
    * cross, which it now crosses on top, hooked on neither (`liesOver`), and
-   * its holes. */
+   * its holes; how many other ropes the line's next move of an end unhooks
+   * from each other or from the moved one (`readied`), and their holes; and
+   * whether that move goes to the hole this one empties. */
   unhooks: {
     takesOut: "flag",
     left: "number",
@@ -306,6 +308,9 @@ export const PLANNER_FACTS = {
     unwoundAt: "cells",
     liesOver: "flag",
     liesOverAt: "cells",
+    readied: "number",
+    readiedAt: "cells",
+    empties: "flag",
   },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */

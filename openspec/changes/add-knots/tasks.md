@@ -1,7 +1,7 @@
 ## Next
 
 4.5, the owner's look at the ropes as 5.24 draws them, with whether a board
-is hard enough at 3 moves; then 5.22, and archive on their word. 5.16's list
+is hard enough at 3 moves; then archive on their word. 5.16's list
 is of the old drawing: read a new set of boards before fixing any of it.
 
 ## 1. The rope model
@@ -138,9 +138,8 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.21 The owner's fourth look: a rope's taut line exactly through
       another's peg made a hook nothing showed; an end on a line is no
       crossing, and a dragged rope runs straight to its first twist.
-- [ ] 5.22 The plain step ("Move the ringed end to the ringed hole.") says
-      no reason, and fires on 18 of 793 positions the scan walked
-      (2026-12-21): say what the move prepares, or find a line that does.
+- [x] 5.22 The plain step gave no reason: a move that readies the next one
+      now says so, and which ropes that unhooks. No plain step in 264 walked.
 - [x] 5.23 Ropes' minimum is 3: two ropes, hooked once, never dealt. The
       owner allowed refusing two-rope IDs (2026-12-21). 5x5 with 3 ropes
       takes up to 5 s to deal (Custom only).

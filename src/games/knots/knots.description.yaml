@@ -162,6 +162,22 @@ steps:
     marks: { outline: [rope] }
     move: "{carry}"
     effect: "that lays its rope across the rope on {outline rope: the outlined pegs}, on top"
+  # The move empties the hole the next one needs, to unhook the ropes on the
+  # outlined pegs.
+  empties:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    terms: { n: number }
+    move: "{carry}"
+    effect: "the hole it leaves lets the next move unhook {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+  # The move brings an end to where the next one can unhook the ropes on the
+  # outlined pegs.
+  readies:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    terms: { n: number }
+    move: "{carry}"
+    effect: "the next move can then unhook {n: the rope | the ropes} on {outline rope: the outlined pegs}"
   # None of those: the move alone.
   plain:
     ring: [end, hole]
@@ -202,7 +218,7 @@ play:
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
     ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."
-    outline: "the pegs of another rope: the one the move frees, unhooks its rope from, or lays its rope across."
+    outline: "the pegs of another rope: the one the move frees, unhooks its rope from, or lays its rope across, or one the next move can unhook."
 hint:
   planner:
     unhooks: carry
@@ -241,4 +257,14 @@ hint:
       when: liesOver
       ring: *move
       marks: { outline: { rope: liesOverAt } }
+    - step: empties
+      when: "readied > 0 and empties"
+      ring: *move
+      marks: { outline: { rope: readiedAt } }
+      terms: { n: readied }
+    - step: readies
+      when: "readied > 0"
+      ring: *move
+      marks: { outline: { rope: readiedAt } }
+      terms: { n: readied }
     - { step: plain, ring: *move }

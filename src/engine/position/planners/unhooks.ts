@@ -3,7 +3,7 @@
  * rope out of a board of hooked ropes (`hooked-ropes-search.ts`), and what
  * that move does on the board: a free rope taken out, or the ropes a move of
  * an end frees, the hook it lets go or the turn it takes out of a twist, the
- * rope it lays itself over.
+ * rope it lays itself over, or the hook it readies the next move to let go.
  *
  * The search is best first and its line short, not proved shortest
  * (`openspec/changes/add-knots/design.md` § "The hint"), so no fact claims a
@@ -54,6 +54,9 @@ interface UnhooksFacts {
   readonly unwoundAt: readonly number[];
   readonly liesOver: boolean;
   readonly liesOverAt: readonly number[];
+  readonly readied: number;
+  readonly readiedAt: readonly number[];
+  readonly empties: boolean;
 }
 
 /** How many contacts rope `a` holds with rope `b`. */
@@ -77,20 +80,50 @@ const TAKES_OUT: UnhooksFacts = {
   unwoundAt: [],
   liesOver: false,
   liesOverAt: [],
+  readied: 0,
+  readiedAt: [],
+  empties: false,
 };
 
+/** What a move from hole `left`, of rope `a`, readies `next` for, the move
+ * after it on `board`: the other ropes whose last hook on each other, or on
+ * `a`, that lets go, and whether it goes to the hole left. */
+function readiedFor(
+  board: HookedBoard,
+  a: number,
+  left: number,
+  next: RopeMove | null,
+  memo: ShapeMemo,
+): Pick<UnhooksFacts, "readied" | "readiedAt" | "empties"> {
+  if (next === null || isTakeOut(next))
+    return { readied: 0, readiedAt: [], empties: false };
+  const laid = played(board, next, memo);
+  const holds = (at: HookedBoard, b: number) => contacts(at, next.rope, b) > 0;
+  const from = board.ropes.flatMap((_, b) =>
+    holds(board, b) && !holds(laid, b) ? [b] : [],
+  );
+  const readied = from.length === 0 ? [] : [next.rope, ...from].filter((r) => r !== a);
+  return {
+    readied: readied.length,
+    readiedAt: readied.flatMap((r) => holesOf(board, r)),
+    empties: next.to === left,
+  };
+}
+
 /** What `move` does on `before`, the first of a line with `left` moves of
- * an end. */
+ * an end, `next` the one after it. */
 function factsOf(
   before: HookedBoard,
   move: RopeMove,
   left: number,
+  next: RopeMove | null,
   memo: ShapeMemo,
 ): UnhooksFacts {
   if (isTakeOut(move)) return TAKES_OUT;
   const laid = moveEnd(before, move, memo.taut);
   if (typeof laid === "string") throw new Error(`unhooks: a move refused: ${laid}`);
   const a = move.rope;
+  const was = holesOf(before, a);
   const wasFree = new Set(freeRopes(before, memo.taut));
   const freed = freeRopes(laid, memo.taut).filter((r) => !wasFree.has(r));
   const others = before.ropes.flatMap((r, b) => (r !== null && b !== a ? [b] : []));
@@ -125,6 +158,7 @@ function factsOf(
     unwoundAt: holesOf(before, unwound),
     liesOver: over !== undefined,
     liesOverAt: holesOf(before, over),
+    ...readiedFor(laid, a, move.end === 0 ? was[0] : was[1], next, memo),
   };
 }
 
@@ -173,6 +207,7 @@ function build<
     const found = clearing(board, how.budget, memo);
     if (found.kind !== "found") return { found, facts: null };
     const [first] = found.line;
+    const ends = found.line.filter((m) => !isTakeOut(m)).length;
     return {
       found: {
         kind: "found",
@@ -181,7 +216,7 @@ function build<
       facts:
         first === undefined
           ? null
-          : factsOf(board, first, found.line.filter((m) => !isTakeOut(m)).length, memo),
+          : factsOf(board, first, ends, found.line[1] ?? null, memo),
     };
   };
   return {

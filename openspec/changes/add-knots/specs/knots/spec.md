@@ -170,7 +170,7 @@ Else it SHALL ring the end and the hole of the search's first move, and say
 the first that holds: it leaves only ropes to take out; frees the moved rope and
 others; frees others; frees the moved rope; lets go its rope's last hook on
 others; unwinds a twist that still holds; lays its rope across one, on top;
-else the move alone. Past its budget it SHALL say so.
+readies the next move to unhook ropes; else the move alone. Past its budget it SHALL say so.
 
 #### Scenario: A move that takes one turn out of a coil
 

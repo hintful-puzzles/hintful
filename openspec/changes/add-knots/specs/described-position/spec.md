@@ -151,7 +151,8 @@ A planning game whose hint names the planner `unhooks` SHALL offer the first
 move of the rope board's search's line as its carry or its take-out
 (`takes`), with facts of what it does: a take-out, the line's moves of an
 end, the ropes it frees, the hook it lets go, the turn it unwinds, a rope it
-newly crosses on top. It SHALL refuse a game not drawn as ropes, or whose
+newly crosses on top, the ropes the next move unhooks and whether it needs
+the hole left. It SHALL refuse a game not drawn as ropes, or whose
 moves are not those two, each binding `from` and `to`.
 
 #### Scenario: A board drawn some other way

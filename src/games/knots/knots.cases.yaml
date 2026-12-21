@@ -12,27 +12,25 @@ hint:
     - {w: 4, h: 6, sizes: {ropes: 4}}
     - {w: 5, h: 5, sizes: {ropes: 5}}
   pins:
-    # Held on 18 of 793 positions walked.
-    plain: "4x4r4:8-13:0a;11-15:0b;5-12:1b;1-2:1b/000001"
-    # Held on 468 of 793 positions walked.
-    takeOut: "4x4r3:0-3;4-7;12-15/111"
-    # Held on 108 of 793 positions walked.
+    # Held on 156 of 264 positions walked.
+    takeOut:
+      id: "4x4r4:3-1:0b;7-10:0a1b;13-12:2b;0-15:1a2b/100100"
+      moves:
+        - {move: carry, f: 1, t: 6}
+    # Held on 36 of 264 positions walked.
     last:
-      id: "4x4r3:1-0:0a1b;4-8:1a;3-2:0a/000"
+      id: "4x4r4:11-7:0b;6-2:1a;14-1:0a2b1b;8-12:2b/101011"
       moves:
-        - {move: carry, f: 1, t: 5}
-        - {move: carry, f: 4, t: 1}
-    # Held on 31 of 793 positions walked.
-    offWith:
-      id: "4x6r4:18-10:0a1b;23-20:2b3a;3-4:1b0a;21-19:3a2b/101011"
-      moves:
-        - {move: carry, f: 18, t: 0}
-    # Held on 55 of 793 positions walked.
-    frees: "4x4r3:12-9:0a1b;2-6:0b;10-7:1b/110"
-    # Held on 49 of 793 positions walked.
-    comesOff: "4x4r3:1-2:0b;11-10:1b;8-12:0b1a/111"
-    # Held on 62 of 793 positions walked.
-    unhooks: "4x4r3:3-11:0a;13-15:1b2a;12-4:1a2b0a/001"
+        - {move: carry, f: 7, t: 0}
+        - {move: carry, f: 6, t: 4}
+    # Held on 8 of 264 positions walked.
+    offWith: "4x4r4:1-2:0b;13-10:1b;5-0:1b;15-11:0b/000111"
+    # Held on 22 of 264 positions walked.
+    frees: "4x4r4:14-4:0a1b2b;12-8:1a;7-11:0a;0-3:2b/111011"
+    # Held on 16 of 264 positions walked.
+    comesOff: "4x4r4:3-1:0b;7-10:0a1b;13-12:2b;0-15:1a2b/100100"
+    # Held on 16 of 264 positions walked.
+    unhooks: "4x4r4:14-13:0b1b;11-15:0b;7-3:1a2b;1-8:2b/101010"
     # Held on 29 of 258 positions walked.
     unwinds: "4x4r3:4-3:0a1b2a;6-13:2a1b0a;7-0/011"
     # Held on 2 of 793 positions walked.
@@ -40,6 +38,21 @@ hint:
       id: "4x4r4:4-8:0b;11-2:0b;15-7:1a;0-5:1b/011011"
       moves:
         - {move: carry, f: 8, t: 3}
+    # Held on 2 of 264 positions walked.
+    empties:
+      id: "4x4r4:1-2:0b;13-10:1b;5-0:1b;15-11:0b/000111"
+      moves:
+        - {move: carry, f: 0, t: 9}
+        - {move: takeOut, f: 13, t: 10}
+        - {move: takeOut, f: 5, t: 9}
+    # Held on 8 of 264 positions walked.
+    readies:
+      id: "4x4r4:8-14;1-2:0b;3-7:1b;13-12:1b0b/110100"
+      moves:
+        - {move: carry, f: 2, t: 9}
+        - {move: takeOut, f: 1, t: 9}
+    # No hint-guided walk reaches one: from boards played on at random.
+    plain: "4x4r4:12-13:0a;10-15:0b;7-3:1a2b;11-14:1a2a/000000"
 
 ids:
   # Two diagonals hooked where they cross, the first rope's leg toward its
