@@ -2499,7 +2499,21 @@ moves never listed).
   legal moves fit a source and target the gesture makes none, since choosing
   between them would be game logic bent to fit the contract. A `hold` is the
   other gesture of a piece: it takes the piece a square at a time, along any
-  route, where a carry has one hop and no route.
+  route, where a carry has one hop and no route. **A carry whose `to` is any
+  of `cells`, read apart from every binder before it, lands anywhere**, so no
+  arrow from the piece names one target: the compiler then has the arrows
+  walk the cursor while the piece is lifted, and Enter put it down there
+  (`walks`; the `hooking` fixture).
+- **A board of hooked ropes is the ID's `ropes` segment** (the `hooking`
+  fixture): a layer of pegs a move carries as any piece, and a layer `over:
+  tangle`, the ropes' contacts and height order, as long as it needs, which
+  no formula reads and no move assigns. A rope's winding is a list no value
+  a cell can hold, and the engine's rope model, not a formula, decides what a
+  carried end does to it. So the compiled `rules()` play the description's
+  move and then lay the rope and take off what comes off
+  ([`hooked-ropes-layers.ts`](../src/engine/position/hooked-ropes-layers.ts)'s
+  `laidRopes`), and play, the hint, the deal and Solve all lay a rope one
+  way.
 - **A token sent one way of eight is an `aim`**
   (`play.gestures`; [`aim-input.ts`](../src/engine/position/aim-input.ts),
   the `gliding` fixture). It names the binder that is the token's cell, which

@@ -174,6 +174,8 @@ const KEPT_FOR_TESTS = {
     "add-knots' move and coming off, played by its cases until the Knots board consumes it",
   "src/engine/position/hooked-ropes-deal.ts::hookedStart":
     "add-knots' deal, held to its cases until the Knots description deals with it",
+  "src/engine/position/hooked-ropes-layers.ts::ropesLaid":
+    "add-knots' rope board, compiled into the hooking fixture until Knots is born",
   "src/engine/hint/hint-reference.ts::referenceDefects":
     "hint-quality.test.ts holds every walked step to it, over the judge the describe compiler asks",
   // A description built with its formulas and clauses written as text.

@@ -836,7 +836,7 @@ export const MODULES = [
       {
         within: "select",
         why: "Enter on a tube with a run picked up puts it down, and never pours it into that tube",
-        find: "const found = cx.columns ? between(cx, s, lifted.from, at) : [];",
+        find: "const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at) : [];",
         replace: "const found: M[] = [];",
       },
       {

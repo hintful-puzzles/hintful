@@ -1343,8 +1343,8 @@
           "description": "A value a move copies and no rule reads, such as a barrel's letter: the compiler refuses a read of it but in an assignment to itself, and the dead-end checker holds it at 0."
         },
         "over": {
-          "enum": ["faces", "board"],
-          "description": "The layer holds a value a face of `space.faces`, or one value for the whole board, read by its name alone, in place of a value a cell."
+          "enum": ["faces", "board", "tangle"],
+          "description": "The layer holds a value a face of `space.faces`, or one value for the whole board, read by its name alone, in place of a value a cell. `tangle` is a board of hooked ropes' contacts and height order, as many `integers` as it needs, which the ID's `ropes` segment writes and the rope board alone sets after each move: no formula reads it, and no move assigns it."
         }
       }
     },
@@ -1545,6 +1545,7 @@
                   { "required": ["list"] },
                   { "required": ["values"] },
                   { "required": ["tubes"] },
+                  { "required": ["ropes"] },
                   { "required": ["table"] },
                   { "required": ["network"] },
                   { "required": ["pieces"] },
@@ -2403,6 +2404,20 @@
                     "description": "A layer the `id` writes, from 0, each column of the grid a tube standing in a row of tubes (`engine/position/tubes-draw.ts`), its top row the mouth: a ball of the layer's value as a disc of that color with a symbol of its own on it, so no two colors are told apart by hue alone, and 0 an empty slot. The tubes reflow into as many rows as keep the board no wider than tall. The cursor is a bar under a tube; the run a `carry` gesture has picked up, the balls of one color from the source down, rises out of its tube, and one the pointer drags hangs from it, so the game's pour flies between its tubes. A step's marks are on cells: a ring on slots (one ring to each unbroken run of them in a tube) or stripes. The win flash sweeps the board's diagonal of tubes. The text format is a row to each slot, a color a letter from `a`, and a dot for an empty slot.",
                     "properties": {
                       "tubes": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["ropes", "tangle"],
+                    "additionalProperties": false,
+                    "description": "The layers of the ID's `ropes` segment, drawn alone (`engine/position/hooked-ropes-draw.ts`): each cell a hole, a peg a disc of its rope's color, and each rope a string with a dark edge, taut between the ropes it is caught on. Where two cross, the one on top is painted over the other, the higher of the pair or at a hook the leg that lies over there; a hook is two V's caught in each other. A peg picked up wears the held ring, and one the pointer drags is drawn at the pointer, its rope over everything. A step's marks are on cells: a ring, an outline or stripes. The win flash sweeps the board's diagonal. The text format is a row to each row of holes, a peg its rope's letter from `a` and an empty hole a dot.",
+                    "properties": {
+                      "ropes": {
+                        "type": "string"
+                      },
+                      "tangle": {
                         "type": "string"
                       }
                     }
@@ -3977,6 +3992,20 @@
                     "description": "What is written between one tube and the next."
                   },
                   "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["ropes", "tangle"],
+                "additionalProperties": false,
+                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their contacts and height order. Each rope is written as its two holes, then its contacts in order, each a number the rope it is caught on writes too and which of its two legs lies over; then each pair's height order. A board is refused where a hole holds two ends, a contact is not on two ropes once each, a rope with no contact runs over another's peg, or a rope would come off before the first move. After each move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and hooks or unhooks as it crosses) and takes off every rope that then lies on top of every rope it crosses and is caught on none.",
+                "properties": {
+                  "ropes": {
+                    "type": "string"
+                  },
+                  "tangle": {
                     "type": "string"
                   }
                 }

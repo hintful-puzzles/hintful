@@ -736,7 +736,9 @@ for a game whose clues are on rows and columns.
 
 **A move that carries a piece from one cell to another is a `carry`
 gesture (`play.gestures`, [`position/carry-input.ts`](../src/engine/position/carry-input.ts)):
-Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any
+Pegs declares it, and Ball Sort with `target: col`, a tube the target; a
+target that may be any square has the arrows walk the cursor while the piece
+is lifted (`walks`, which the compiler derives). For any
 other, copy [`fill/follow/input.ts`](../src/engine/fill/follow/input.ts):** a
 `GridDrag` in pixels, the square it began on in `of`, and the target cell read
 from the pointer's end.

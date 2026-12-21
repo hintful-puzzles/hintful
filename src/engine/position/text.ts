@@ -5,10 +5,12 @@ import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import { cardsText } from "./cards-draw.ts";
 import { cellsText } from "./cells-draw.ts";
+import type { RopesDraw } from "./hooked-ropes-draw.ts";
 import type { PositionDraw } from "./look.ts";
 import { pathLetter } from "./paths.ts";
 import type { PiecesDraw } from "./pieces.ts";
 import { membersOf } from "./render.ts";
+import type { TubesDraw } from "./tubes-draw.ts";
 
 /** How many characters a cell that shows its diagram takes each way, the rule
  * on its top or left among them. */
@@ -65,19 +67,8 @@ export function positionText<P extends Layers, B>(
     return gridText(w, h, (x, y) => String(values[y * w + x]));
   }
   if ("cells" in draw) return cellsText(draw, w, h, position, lost);
-  if ("tubes" in draw) {
-    // A color is a letter, from `a`, and an empty slot a dot.
-    const values = position[draw.tubes.layer];
-    return gridText(
-      w,
-      h,
-      (x, y) => {
-        const v = values[y * w + x];
-        return v === 0 ? "." : String.fromCharCode(96 + v);
-      },
-      { finalNewline: false },
-    );
-  }
+  if ("ropes" in draw) return ropesText(draw, w, h, position);
+  if ("tubes" in draw) return tubesText(draw, w, h, position);
   if ("paths" in draw) {
     const { paths } = draw;
     return gridText(w, h, (x, y) => {
@@ -97,6 +88,39 @@ export function positionText<P extends Layers, B>(
     const y = (ty - inY) / PITCH;
     return marked(board, diagram, x, y, inX - 2, inY - 2) ? glyph(y * w + x) : " ";
   });
+}
+
+/** A peg as its rope's letter, from `a`, and an empty hole a dot. */
+function ropesText(
+  { ropes }: RopesDraw,
+  w: number,
+  h: number,
+  position: Layers,
+): string {
+  const pegs = position[ropes.pegs];
+  return gridText(w, h, (x, y) => {
+    const v = pegs[y * w + x];
+    return v === 0 ? "." : String.fromCharCode(97 + ((v - 1) >> 1));
+  });
+}
+
+/** A ball as its color's letter, from `a`, and an empty slot a dot. */
+function tubesText(
+  { tubes }: TubesDraw,
+  w: number,
+  h: number,
+  position: Layers,
+): string {
+  const values = position[tubes.layer];
+  return gridText(
+    w,
+    h,
+    (x, y) => {
+      const v = values[y * w + x];
+      return v === 0 ? "." : String.fromCharCode(96 + v);
+    },
+    { finalNewline: false },
+  );
 }
 
 /** Each cell filled as what stands on it, `*` the main piece, `%` another,

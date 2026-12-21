@@ -648,17 +648,19 @@ export function compilePlanning(
   const loses = (d.lose ?? []).length > 0;
   const ids = applied.deadEnds.map((c) => JSON.stringify(c.id));
   const sizes = [...env.sizes.read].sort();
+  const ropes = ropesOf(d);
   const inner = rulesBody(moves, finished, lost, {
     ids,
     loses,
     called: pointed.length > 0,
+    ropes,
   });
   const runtimeNames = runtimeImports(pointed, used);
   return `${[
-    HEADER(source),
-    "",
-    `import { ${runtimeNames.join(", ")} } from "${runtime}";`,
-    `import type { PositionRules${dealing.length === 0 ? "" : ", RelationDeal"} } from "${positionRuntime}";`,
+    ...importLines(
+      { source, runtime, positionRuntime },
+      { names: runtimeNames, dealt: dealing.length > 0, ropes: ropes !== null },
+    ),
     "",
     "/** The space's units, for `describedSpace`: the description's. */",
     `export const units: readonly string[] = ${JSON.stringify(d.space.units)};`,
@@ -696,6 +698,23 @@ function boardSizes(
   return new Set(Object.keys(d.sizes).filter((n) => grid === null || !side(n)));
 }
 
+/** What a formula reads of each layer of `d`'s position. A tangle is the
+ * rope board's alone: no formula reads it. */
+const layerSorts = (d: PlanningApplied["json"]): Map<string, LayerSort> =>
+  new Map(
+    Object.entries(d.position)
+      .filter(([, layer]) => layer.over !== "tangle")
+      .map(([l, layer]) => [
+        l,
+        {
+          over:
+            layer.over === "faces" ? "face" : layer.over === "board" ? "board" : "cell",
+          carried: layer.carried === true,
+          open: isOpen(layer),
+        },
+      ]),
+  );
+
 /** The environment a planning game's formulas compile in, as its description
  * starts it. */
 function planningEnv(
@@ -730,17 +749,7 @@ function planningEnv(
     used,
     concluding: false,
     answer: null,
-    position: new Map(
-      Object.entries(d.position).map(([l, layer]) => [
-        l,
-        {
-          over:
-            layer.over === "faces" ? "face" : layer.over === "board" ? "board" : "cell",
-          carried: layer.carried === true,
-          open: isOpen(layer),
-        },
-      ]),
-    ),
+    position: layerSorts(d),
     carrying: null,
     tables: new Map(
       tables.map(([t, { of, to }]) => [t, { of: of.map(elemOf), to: elemOf(to) }]),
@@ -761,8 +770,84 @@ function planningEnv(
   };
 }
 
+/** The module's header and imports: the runtime names it calls, the rules'
+ * types, and the rope board's rules where it has one. */
+function importLines(
+  {
+    source,
+    runtime,
+    positionRuntime,
+  }: {
+    readonly source: string;
+    readonly runtime: string;
+    readonly positionRuntime: string;
+  },
+  {
+    names,
+    dealt,
+    ropes,
+  }: {
+    readonly names: readonly string[];
+    readonly dealt: boolean;
+    readonly ropes: boolean;
+  },
+): string[] {
+  const ropesModule = besideRuntime(positionRuntime, "position/hooked-ropes-layers.ts");
+  return [
+    HEADER(source),
+    "",
+    `import { ${names.join(", ")} } from "${runtime}";`,
+    `import type { PositionRules${dealt ? ", RelationDeal" : ""} } from "${positionRuntime}";`,
+    ...(ropes ? [`import { ropesLaid } from "${ropesModule}";`] : []),
+  ];
+}
+
+/** The path of engine module `module` (from the engine's directory), seen
+ * from where `positionRuntime`, the engine's `solve/position-runtime.ts`,
+ * is. */
+function besideRuntime(positionRuntime: string, module: string): string {
+  const at = /solve\/position-runtime\.ts$/;
+  if (!at.test(positionRuntime))
+    throw new Error(`describe: ${positionRuntime} is not the position runtime`);
+  return positionRuntime.replace(at, module);
+}
+
+/** The layers of a board of hooked ropes, as its ID's `ropes` segment names
+ * them, or `null` on a board of none. Refused where a layer `over: tangle`
+ * is no such segment's tangle. */
+function ropesOf(
+  d: PlanningApplied["json"],
+): { readonly pegs: string; readonly tangle: string } | null {
+  const segments = (d.id ?? []).flatMap((s) => ("ropes" in s ? [s] : []));
+  if (segments.length > 1)
+    throw new CompileError("id: a board has one segment of ropes");
+  for (const [l, layer] of Object.entries(d.position))
+    if (layer.over === "tangle" && segments[0]?.tangle !== l)
+      throw new CompileError(`position: ${l} is over tangle, and no ropes in the id`);
+  const [s] = segments;
+  return s === undefined ? null : { pegs: s.ropes, tangle: s.tangle };
+}
+
+/** `rules`' `deadEnd`, by the claims `ids` names, and the cells each holds
+ * of. */
+const deadEndLines = (ids: readonly string[]): string[] =>
+  ids.length === 0
+    ? [
+        "  // The description states no claim: nothing is a proved dead end.",
+        "  const deadEnd = (_p: Position): DeadEndId | null => null;",
+      ]
+    : [
+        "  const holds = claims(sp, cl, variations);",
+        "  function deadEnd(p: Position): DeadEndId | null {",
+        "    for (const id of deadEnds) if (holds[id](p)) return id;",
+        "    return null;",
+        "  }",
+        "  const at = claimWitnesses(sp, cl, variations);",
+      ];
+
 /** The body of `rules`: each move's functions, the finished and lost tests,
- * the dead-end claims, and the rules they make. */
+ * the dead-end claims, and the rules they make, with a rope laid after each
+ * move on a board of hooked ropes. */
 function rulesBody(
   moves: readonly CompiledMove[],
   finished: readonly string[],
@@ -771,10 +856,12 @@ function rulesBody(
     ids,
     loses,
     called,
+    ropes,
   }: {
     readonly ids: readonly string[];
     readonly loses: boolean;
     readonly called: boolean;
+    readonly ropes: ReturnType<typeof ropesOf>;
   },
 ): string[] {
   const dispatch = (fn: "Legal" | "Play", args: string): string[] =>
@@ -787,21 +874,11 @@ function rulesBody(
     "",
     ...lost,
     "",
-    ...(ids.length === 0
-      ? [
-          "  // The description states no claim: nothing is a proved dead end.",
-          "  const deadEnd = (_p: Position): DeadEndId | null => null;",
-        ]
-      : [
-          "  const holds = claims(sp, cl, variations);",
-          "  function deadEnd(p: Position): DeadEndId | null {",
-          "    for (const id of deadEnds) if (holds[id](p)) return id;",
-          "    return null;",
-          "  }",
-          "  const at = claimWitnesses(sp, cl, variations);",
-        ]),
+    ...deadEndLines(ids),
     "",
-    "  return {",
+    ropes === null
+      ? "  return {"
+      : `  return ropesLaid<Position, Move, DeadEndId>(sp.w, ${JSON.stringify(ropes.pegs)}, ${JSON.stringify(ropes.tangle)}, {`,
     "    moves: (p, only) => {",
     "      const into: Move[] = [];",
     ...(loses ? ["      if (lost(p)) return into;"] : []),
@@ -831,7 +908,7 @@ function rulesBody(
     !called
       ? "    callouts: () => ({ w: 0, stated: [], found: [] }),"
       : "    callouts: (p) => ({ w: sp.w, stated: CALLOUTS, found: callouts(p, sp, cl, variations) }),",
-    "  };",
+    ropes === null ? "  };" : "  });",
   ];
 }
 

@@ -26,7 +26,7 @@ const compile = (callout: Partial<Written<CalloutJson>>): string => {
     treesOf<PlanningJson>(d),
     "toy",
     "./runtime.ts",
-    "./position.ts",
+    "./solve/position-runtime.ts",
     "./step-voice.ts",
   );
 };

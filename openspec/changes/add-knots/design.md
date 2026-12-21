@@ -105,11 +105,18 @@ smoothing narrowed in steps (§ "Measured: the search"). All at once, because th
 others, lie at one point at the minimum, and stepping one point at a time
 holds each on the other; the smoothing lets a contact leave a socket it
 started on. A contact on a socket is reached within a thousandth of the
-grid's spacing. A hook drawn this way reads as two V's caught in each
-other, as in the owner's screenshots; a coil, as two ropes running
-straight through one point, which the drawing marks. The
-rope is drawn with Skein's thin string where it suits, and the sockets as
-holes, empty or holding a peg of the rope's color.
+grid's spacing. The rope is drawn as a string with a dark edge, and the
+sockets as holes, empty or holding a peg of the rope's color
+(`src/engine/position/hooked-ropes-draw.ts`). At a crossing the rope on
+top is painted again over the other: the higher of the pair, or at a hook
+the leg that lies over there. A hook whose ropes bend reads as two V's
+caught in each other, as in the owner's screenshots: each bend is pushed
+back past the other rope, so one leg of each crosses over the other and
+one under. **Decided: a hook whose ropes run straight through it, and a
+coil, are drawn as a knot**, a bead of both ropes' colors, with a coil's
+turns written on it. The taut minimum puts the simplest hook there, two
+ropes crossing straight, and no nudge shows over and under on two
+near-straight strands, which cross an odd number of times.
 
 ### The board, the id and the deal
 
@@ -162,7 +169,12 @@ it happens by itself.
 Drag an end to an empty socket, or tap the end and then the socket (Ball
 Sort's carry). The arrows move a cursor between sockets; Enter lifts the
 end on it and drops it on another. The lifted end is drawn raised over
-everything, its rope following, before it lands.
+everything, its rope following, before it lands. A carry on a grid had an
+arrow name the target that lies that way, which suits a hop and not an end
+that may go to any empty hole. **Decided:** a carry whose target is any of
+the board's cells, read apart from the source, walks the cursor while the
+end is lifted; the compiler derives it from the move, as Ball Sort's tubes
+walk theirs.
 
 ### Measured: one hook a pair refuses too often (2026-12-21)
 
@@ -312,9 +324,9 @@ may keep is the drawing's question (task 3.2): the deal rejects none yet.
 
 ## Risks / Trade-offs
 
-- **A coil reads as a plain crossing**: two ropes wound round each other
-  run straight through one point. The drawing (task 3.2) marks it, with its
-  turns.
+- **A knot is a mark, not a picture of the rope**: a straight-through hook
+  and a coil show as a bead (§ "The taut drawing"). The owner judges the
+  look (task 4.5).
 - **Geometry changes which ropes cross when a contact is made or lets
   go**, where a real rope would catch: in a third to two thirds of the moves
   that let one go, by size. The help page states the rule a new crossing

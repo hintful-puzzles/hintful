@@ -119,11 +119,7 @@ function paired(
 
 export const ropes: SegmentKind<RopesSegment> = {
   encode(seg, { w, position }) {
-    const board = hookedOf(
-      w,
-      position[seg.ropes] as Int32Array,
-      position[seg.tangle] as Int32Array,
-    );
+    const board = hookedOf(w, position[seg.ropes], position[seg.tangle]);
     const ids = new Map<number, number>();
     const written = board.ropes.map((rope) => {
       if (rope === null)

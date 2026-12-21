@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: ropes between the holes of a grid, hooked round each
+# other (the ID's `ropes` segment), for the tests of a board of hooked ropes.
+# A move carries one rope's end from its hole to an empty one, and the rope
+# board lays the rope and takes off what comes off; the board is finished
+# when every rope is off.
+game: hooking
+help:
+  rules: Take every rope off.
+  controls: Carry a rope's end to an empty hole.
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+  ropes: { min: 1, max: 8 }
+settings:
+  ropes:
+    kind: number
+    gives: size
+    letter: r
+    kw: ropes
+    name: Ropes
+    doc: How many ropes there are.
+    min: 1
+    max: 8
+    default: 3
+    words: "{n} ropes"
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # Each hole's peg: 0 where it is empty, else `2 * r + e + 1` for end `e`
+  # of rope `r`.
+  peg: { domain: "range(0, 2 * ropes)" }
+  # Each rope's contacts and each pair's height order.
+  tangle: { domain: integers, over: tangle }
+freedom: { kind: transition }
+moves:
+  # The end in f is lifted and dropped into the empty hole t.
+  carry:
+    for: "f in cells where peg(f) != 0, t in cells where peg(t) = 0"
+    set:
+      - for: "c = f"
+        peg: "0"
+      - for: "c = t"
+        peg: "peg(f)"
+finish:
+  - "forall c in cells: peg(c) = 0"
+id:
+  - { ropes: peg, tangle: tangle }
+play:
+  gestures:
+    carry: { carry: true, from: f, to: t, does: carry the end there }
+  draw:
+    - { ropes: peg, tangle: tangle }
+  boards: [4x4r3]
+  noMistakes: A move cannot be a mistake.

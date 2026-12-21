@@ -4,7 +4,8 @@
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
  * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`),
  * cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`), points
- * (`points-draw.ts`) or a pile of sticks (`sticks-draw.ts`). */
+ * (`points-draw.ts`), a pile of sticks (`sticks-draw.ts`) or hooked ropes
+ * (`hooked-ropes-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -48,6 +49,12 @@ import {
   newDiscsDrawState,
   redrawDiscs,
 } from "./discs-draw.ts";
+import {
+  newRopesDrawState,
+  type RopesDraw,
+  redrawRopes,
+  ropesColors,
+} from "./hooked-ropes-draw.ts";
 import type { PositionUi } from "./input.ts";
 import { joinedColors, newJoinedDrawState, redrawJoined } from "./joined-draw.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
@@ -130,7 +137,8 @@ export type PositionDraw =
   | CardsDraw
   | TilingDraw
   | PointsDraw
-  | SticksDraw;
+  | SticksDraw
+  | RopesDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -269,6 +277,22 @@ function networkLook(
   };
 }
 
+const ropesLook = (draw: RopesDraw): PositionLook => ({
+  // A rope is laid as its end lands.
+  moveTime: () => 0,
+  colors: ropesColors,
+  newDrawState: newRopesDrawState,
+  redraw: (dr, ds, frame) => redrawRopes(draw, dr, ds, frame),
+});
+
+const tubesLook = (draw: TubesDraw): PositionLook => ({
+  // A pour flies from its tube to the other.
+  moveTime: () => POUR_SECONDS,
+  colors: tubesColors,
+  newDrawState: newTubesDrawState,
+  redraw: (dr, ds, frame) => redrawTubes(draw, dr, ds, frame),
+});
+
 function cellsLook(
   draw: CellsDraw,
   rulesOn: RulesOn | null,
@@ -341,14 +365,8 @@ function drawnLook(
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
     };
   if ("cells" in draw) return cellsLook(draw, rulesOn, lost);
-  if ("tubes" in draw)
-    return {
-      // A pour flies from its tube to the other.
-      moveTime: () => POUR_SECONDS,
-      colors: tubesColors,
-      newDrawState: newTubesDrawState,
-      redraw: (dr, ds, frame) => redrawTubes(draw, dr, ds, frame),
-    };
+  if ("ropes" in draw) return ropesLook(draw);
+  if ("tubes" in draw) return tubesLook(draw);
   if ("cards" in draw)
     return {
       // A merge's card slides onto the other.

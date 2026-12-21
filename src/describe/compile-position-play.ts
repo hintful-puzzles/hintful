@@ -650,6 +650,41 @@ function besideTap(keyed: GestureEntries, runs: GestureEntries) {
  * or the one it makes `otherwise`, so it could not tell another from it. A
  * block has one move for each button. Beside a tap, the keys may make a move
  * of their own, and a drag a run of another: each has its own input. */
+/** Whether move `move`'s binder `to` is any of the board's cells, read
+ * apart from every binder before it: the target of a carry that lands
+ * anywhere, which no arrow from the source names. */
+function landsAnywhere(
+  moves: readonly MoveBinders[],
+  move: string,
+  to: string,
+): boolean {
+  const binders = moves.find((m) => m.name === move)?.binders ?? [];
+  const at = binders.findIndex((b) => b.name === to);
+  const b = binders[at];
+  if (b === undefined || b.kind !== "in" || !isName(b.of, "cells")) return false;
+  const where = b.where;
+  return where === null || binders.slice(0, at).every((e) => !names(where, e.name));
+}
+
+/** A carry of `move` as the engine plays it: to a column, a tube, where it
+ * names one, and walked to by the cursor where it lands anywhere. */
+function liftingOf(
+  move: string,
+  { from, to, does, target }: Extract<Gesture, { carry: true }>,
+  moves: readonly MoveBinders[],
+) {
+  return {
+    lifts: move,
+    from,
+    to,
+    does,
+    ...(target === undefined ? {} : { columns: true as const }),
+    ...(target === undefined && landsAnywhere(moves, move, to)
+      ? { walks: true as const }
+      : {}),
+  };
+}
+
 export function gestureOf(
   gestures: PositionPlayJson["gestures"],
   applied: PlanningJson,
@@ -703,16 +738,7 @@ export function gestureOf(
   }
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("aim" in gesture) return { aims: move, ...gesture };
-  if ("carry" in gesture) {
-    const { from, to, does, target } = gesture;
-    return {
-      lifts: move,
-      from,
-      to,
-      does,
-      ...(target === undefined ? {} : { columns: true as const }),
-    };
-  }
+  if ("carry" in gesture) return liftingOf(move, gesture, moves);
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
   if ("keys" in gesture || "drag" in gesture)
@@ -1083,6 +1109,28 @@ function freeFromZero(applied: PlanningJson, layer: string): void {
     throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
 }
 
+/** What a grid of slots or holes draws alone, tubes or hooked ropes, or
+ * `null` where `draw` is neither. */
+function drawnContainer(draw: Drawn, applied: PlanningJson) {
+  const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
+  if (tubes !== undefined) {
+    drawnAlone(draw, "tubes are");
+    freeFromZero(applied, tubes.tubes);
+    return { tubes: { layer: tubes.tubes } };
+  }
+  const [ropes] = draw.flatMap((d) => ("ropes" in d ? [d] : []));
+  if (ropes === undefined) return null;
+  drawnAlone(draw, "ropes are");
+  const written = (applied.id ?? []).some(
+    (s) => "ropes" in s && s.ropes === ropes.ropes && s.tangle === ropes.tangle,
+  );
+  if (!written)
+    throw new CompileError(
+      `play draw: ropes ${ropes.ropes} and ${ropes.tangle}, no ropes the id writes`,
+    );
+  return { ropes: { pegs: ropes.ropes, tangle: ropes.tangle } };
+}
+
 /** What the engine draws: an arranged layer's tiles alone, the network's wires
  * alone, a layer's pieces or paths alone, or one pair, of a layer of two values, and at most one diagram, of a
  * dealt relation. */
@@ -1118,12 +1166,8 @@ function drawOf(draw: Drawn, applied: PlanningJson) {
       throw new CompileError("play draw: a tiling is drawn alone, with its solid");
     return drawnTiling(tiling, solid ?? null, applied);
   }
-  const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
-  if (tubes !== undefined) {
-    drawnAlone(draw, "tubes are");
-    freeFromZero(applied, tubes.tubes);
-    return { tubes: { layer: tubes.tubes } };
-  }
+  const container = drawnContainer(draw, applied);
+  if (container !== null) return container;
   return drawnPair(draw, applied);
 }
 
@@ -1443,7 +1487,7 @@ function checkLetters(
     );
 }
 
-export function freeValues({ id = [], position, deal }: PlanningJson): {
+export function freeValues({ id = [], position, deal, space }: PlanningJson): {
   readonly layer: string;
   readonly least: Expr;
   readonly most: Expr;
@@ -1451,7 +1495,8 @@ export function freeValues({ id = [], position, deal }: PlanningJson): {
 }[] {
   const written = sizesWritten(id);
   return id.flatMap((s) => {
-    if ("tubes" in s) return [tubesBounds(s, position, written)];
+    const contained = containerBounds(s, { position, space }, written);
+    if (contained !== null) return [contained];
     if (!("values" in s)) return [];
     const where = `id: values of ${s.values}`;
     const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
@@ -1542,6 +1587,56 @@ function tubesBounds(
       );
   return {
     layer: s.tubes,
+    least: { k: "num", v: 1 } as Expr,
+    most,
+    domainLeast: least,
+  };
+}
+
+/** The values a segment of tubes or of hooked ropes writes, refused where
+ * its layers do not fit it, or `null` for a segment of another kind. */
+function containerBounds(
+  s: PositionSegmentJson,
+  json: Pick<PlanningJson, "position" | "space">,
+  written: readonly string[],
+) {
+  if ("tubes" in s) return tubesBounds(s, json.position, written);
+  if ("ropes" in s) return ropesBounds(s, json, written);
+  return null;
+}
+
+/** The values a `ropes` segment writes of its pegs: 1 to the domain's most,
+ * `2 * n` for `n` ropes, since 0 is an empty hole. Refused unless the pegs
+ * are a value a cell of a grid from 0, and `tangle` is the layer of their
+ * contacts. */
+function ropesBounds(
+  s: Extract<PositionSegmentJson, { ropes: string }>,
+  { position, space }: Pick<PlanningJson, "position" | "space">,
+  written: readonly string[],
+) {
+  const where = `id: ropes of ${s.ropes}`;
+  if (space.grid === undefined) throw new CompileError(`${where}, on no grid of holes`);
+  const tangle = Object.hasOwn(position, s.tangle) ? position[s.tangle] : null;
+  if (tangle?.over !== "tangle")
+    throw new CompileError(
+      `${where}, whose tangle ${s.tangle} is no layer over tangle`,
+    );
+  const layer = Object.hasOwn(position, s.ropes) ? position[s.ropes] : null;
+  if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
+    throw new CompileError(`${where}, no layer of a value a cell`);
+  const domain = layer.domain;
+  if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
+    throw new CompileError(`${where}, whose domain is no range(a, b)`);
+  const [least, most] = domain.args;
+  if (least.k !== "num" || least.v !== 0)
+    throw new CompileError(`${where}, whose domain is not from 0`);
+  for (const size of written)
+    if (names(domain, size))
+      throw new CompileError(
+        `${where}, whose domain reads ${size}, which the id writes`,
+      );
+  return {
+    layer: s.ropes,
     least: { k: "num", v: 1 } as Expr,
     most,
     domainLeast: least,
@@ -1690,6 +1785,7 @@ function writtenBy(
   if ("values" in s)
     return s.mark === undefined ? [s.values] : [s.values, s.mark.layer];
   if ("tubes" in s) return [s.tubes];
+  if ("ropes" in s) return [s.ropes, s.tangle];
   if ("table" in s) return [...s.table];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];
@@ -1880,8 +1976,8 @@ function checkSegment(
     if (s.mark !== undefined) checkMark(s, s.mark, applied);
     return;
   }
-  if ("tubes" in s) {
-    tubesBounds(s, applied.position, sizesWritten(id));
+  if ("tubes" in s || "ropes" in s) {
+    containerBounds(s, applied, sizesWritten(id));
     return;
   }
   if ("table" in s) {

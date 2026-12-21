@@ -11,7 +11,8 @@
  * source is the top of the tube pressed and the move made the one whose
  * target lies in the tube let go on. The cursor is a tube, moved among them
  * by the arrows whether or not one is picked up, and Enter or Space picks up
- * at it, or puts down into it.
+ * at it, or puts down into it. A piece that may land on any square (`walks`)
+ * is carried the same way over the grid: no arrow from it names one target.
  */
 
 import { fromCoord } from "../board/geometry.ts";
@@ -51,17 +52,13 @@ export function liftInput<
   M extends { readonly move: string },
   B,
   D extends string,
->(
-  { lifts, from, to, off, columns = false }: LiftingMove,
-  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
-) {
+>(gesture: LiftingMove, rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>) {
   type State = PositionState<P, B>;
+  const { lifts, columns = false } = gesture;
   const cx: Carry<P, M, B> = {
-    lifts,
-    from,
-    to,
-    off,
+    ...gesture,
     columns,
+    walks: gesture.walks === true,
     movesOf: (s) =>
       rulesOf(s)
         .moves(s.position)
@@ -120,8 +117,10 @@ interface Carry<P extends Layers, M, B> {
   readonly lifts: string;
   readonly from: string;
   readonly to: string;
-  readonly off: LiftingMove["off"];
+  readonly off?: LiftingMove["off"];
   readonly columns: boolean;
+  /** Whether the cursor walks while a piece is lifted, to put it down. */
+  readonly walks: boolean;
   readonly movesOf: (s: PositionState<P, B>) => M[];
 }
 
@@ -209,7 +208,8 @@ function interpret<P extends Layers, M, B>(
     return release(cx, held, lifted, pointedAt(cx, s, ds, p));
   if (isCursorMove(button)) {
     if (cx.columns) return tubeArrow(s.board, cursor, button);
-    if (lifted === null || lifted.dragged) return gridArrow(cx, s, cursor, button);
+    if (lifted === null || lifted.dragged || cx.walks)
+      return gridArrow(cx, s, cursor, button);
     return carryArrow(cx, held, lifted, button);
   }
   if (button === CURSOR_SELECT || button === CURSOR_SELECT2) return select(cx, held);
@@ -328,8 +328,8 @@ function carryArrow<P extends Layers, M, B>(
   return made;
 }
 
-/** Enter or Space picks up at the cursor, or puts down into the tube it
- * is on, where the run goes. */
+/** Enter or Space picks up at the cursor, or puts down into the tube or the
+ * square it is on, where the piece goes. */
 function select<P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   { s, ui, cursor, lifted }: Held<P, B>,
@@ -337,7 +337,7 @@ function select<P extends Layers, M, B>(
   const shown = showCursor(cursor);
   const at = cx.columns ? cursor.x : cursor.y * s.board.w + cursor.x;
   if (lifted !== null) {
-    const found = cx.columns ? between(cx, s, lifted.from, at) : [];
+    const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at) : [];
     ui.lifted = null;
     return found.length === 1 ? found[0] : UI_UPDATE;
   }

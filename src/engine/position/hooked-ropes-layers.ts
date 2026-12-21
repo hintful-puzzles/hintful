@@ -8,7 +8,15 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import type { Hook, HookedBoard, Rope } from "./hooked-ropes.ts";
+import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import {
+  clear,
+  type Hook,
+  type HookedBoard,
+  moveEnd,
+  type Rope,
+  renumbered,
+} from "./hooked-ropes.ts";
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
  * order. */
@@ -29,14 +37,18 @@ const endOfPeg = (peg: number): { rope: number; end: 0 | 1 } => ({
  * of ropes, then each rope's count of contacts and each contact's id, rope
  * and leg over, then each pair's height order, row by row. A rope with no
  * peg is off. */
-export function hookedOf(w: number, peg: Int32Array, tangle: Int32Array): HookedBoard {
+export function hookedOf(
+  w: number,
+  peg: ArrayLike<number>,
+  tangle: ArrayLike<number>,
+): HookedBoard {
   const n = tangle[0];
   const ends: [number, number][] = Array.from({ length: n }, () => [-1, -1]);
-  peg.forEach((v, s) => {
-    if (v === 0) return;
-    const { rope, end } = endOfPeg(v);
+  for (let s = 0; s < peg.length; s++) {
+    if (peg[s] === 0) continue;
+    const { rope, end } = endOfPeg(peg[s]);
     ends[rope][end] = s;
-  });
+  }
   let at = 1;
   const ropes: (Rope | null)[] = ends.map((e) => {
     const k = tangle[at++];
@@ -58,10 +70,11 @@ export function hookedOf(w: number, peg: Int32Array, tangle: Int32Array): Hooked
   return { sockets: socketGrid(w, peg.length), ropes, above };
 }
 
-/** The layers that hold `board` ({@link hookedOf}). */
+/** The layers that hold `board` ({@link hookedOf}): the tangle a layer of
+ * `integers`, as a description declares it. */
 export function hookedLayers(board: HookedBoard): {
   peg: Int32Array;
-  tangle: Int32Array;
+  tangle: Float64Array;
 } {
   const peg = new Int32Array(board.sockets.length);
   const n = board.ropes.length;
@@ -75,5 +88,57 @@ export function hookedLayers(board: HookedBoard): {
   });
   for (let a = 0; a < n; a++)
     for (let b = 0; b < n; b++) tangle.push(board.above[a][b] ? 1 : 0);
-  return { peg, tangle: Int32Array.from(tangle) };
+  return { peg, tangle: Float64Array.from(tangle) };
+}
+
+/** The hole a peg left and the hole it went to, where `after` differs from
+ * `before` in that alone. */
+function carried(
+  before: ArrayLike<number>,
+  after: ArrayLike<number>,
+): { from: number; to: number } {
+  const changed: number[] = [];
+  for (let s = 0; s < before.length; s++) if (before[s] !== after[s]) changed.push(s);
+  const [p, q] = changed;
+  const fits = (from: number, to: number) =>
+    before[to] === 0 && after[from] === 0 && after[to] === before[from];
+  if (changed.length === 2 && fits(p, q)) return { from: p, to: q };
+  if (changed.length === 2 && fits(q, p)) return { from: q, to: p };
+  throw new Error("hooked-ropes: a move that does not carry one peg to an empty hole");
+}
+
+/**
+ * The position a move leaves on a board of hooked ropes: `after` is what the
+ * move set, which carries one peg of layer `pegs` from a hole to an empty one
+ * and leaves `tangle` as `before` held it. The rope board lays that rope as
+ * the end lifted and dropped (`moveEnd`) and takes off every rope that then
+ * comes off, so play, the hint, the deal and Solve lay a rope one way.
+ */
+export function laidRopes<P extends Layers>(
+  w: number,
+  before: P,
+  after: P,
+  pegs: keyof P & string,
+  tangle: keyof P & string,
+): P {
+  if (after[tangle] !== before[tangle])
+    throw new Error(`hooked-ropes: a move that sets ${tangle}`);
+  const { from, to } = carried(before[pegs], after[pegs]);
+  const { rope, end } = endOfPeg(before[pegs][from]);
+  const moved = moveEnd(hookedOf(w, before[pegs], before[tangle]), { rope, end, to });
+  if (typeof moved === "string") throw new Error(`hooked-ropes: a move ${moved}`);
+  const { peg, tangle: tangled } = hookedLayers(renumbered(clear(moved)));
+  return { ...after, [pegs]: peg, [tangle]: tangled };
+}
+
+/** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
+ * segment): `rules`, the description's, whose move carries a peg of layer
+ * `pegs`, with the rope then laid and what comes off taken off. */
+export function ropesLaid<P extends Layers, M, D extends string>(
+  w: number,
+  pegs: keyof P & string,
+  tangle: keyof P & string,
+  rules: PositionRules<P, M, D>,
+): PositionRules<P, M, D> {
+  return { ...rules, play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle) };
 }

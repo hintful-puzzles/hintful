@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import combiningYaml from "../engine/testing/fixtures/combining/combining.description.yaml?raw";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
+import hookingYaml from "../engine/testing/fixtures/hooking/hooking.description.yaml?raw";
 import pavingYaml from "../engine/testing/fixtures/paving/paving.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
@@ -43,7 +44,7 @@ const compile = (d: Planning): string =>
     treesOf<PlanningJson>(d),
     "toy",
     "./runtime.ts",
-    "./position.ts",
+    "./solve/position-runtime.ts",
     "./step-voice.ts",
   );
 
@@ -3441,6 +3442,94 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tubed(over))).toThrow(message);
+      });
+    });
+
+    describe("a board of hooked ropes,", () => {
+      const hooking = loadDescriptionFile(
+        hookingYaml,
+        "hooking.description.yaml",
+      ) as Planning;
+      const hooked = (over: Partial<Planning>): Planning =>
+        ({ ...hooking, ...over }) as Planning;
+      const carry = (hooking.moves as Record<string, MoveJson>)["carry"];
+
+      it("lays the rope after each move, and reads the pegs from 1", () => {
+        const code = compile(hooking);
+        expect(code).toContain(
+          'return ropesLaid<Position, Move, DeadEndId>(sp.w, "peg", "tangle", {',
+        );
+        expect(code).toContain("readonly tangle: Float64Array;");
+        expect(code).toContain(
+          'import { ropesLaid } from "./position/hooked-ropes-layers.ts";',
+        );
+        // Its end may land in any empty hole: the arrows walk the cursor.
+        expect(code).toContain('"does":"carry the end there","walks":true}');
+        expect(code).toContain("return { peg: [1, (2 * cl.ropes)] };");
+      });
+
+      it.each<[string, Partial<Planning>, string]>([
+        [
+          "a formula that reads the tangle",
+          {
+            moves: {
+              carry: {
+                ...carry,
+                for: "f in cells where peg(f) != 0 and tangle(f) = 0, t in cells where peg(t) = 0",
+              },
+            } as Planning["moves"],
+          },
+          'unknown function "tangle"',
+        ],
+        [
+          "a move that sets the tangle",
+          {
+            moves: {
+              carry: { ...carry, set: [...carry.set, { for: "c = t", tangle: "0" }] },
+            } as Planning["moves"],
+          },
+          "no layer tangle",
+        ],
+        [
+          "a tangle that is no layer over tangle",
+          {
+            position: {
+              ...hooking.position,
+              tangle: { domain: "integers", over: "board" },
+            },
+          } as Partial<Planning>,
+          "id: ropes of peg, whose tangle tangle is no layer over tangle",
+        ],
+        [
+          "a layer over tangle that no ropes segment names",
+          {
+            position: {
+              ...hooking.position,
+              knots: { domain: "integers", over: "tangle" },
+            },
+            id: [...(hooking.id ?? []), { blank: "knots" }],
+          } as Partial<Planning>,
+          "position: knots is over tangle, and no ropes in the id",
+        ],
+        [
+          "pegs whose domain does not begin at 0",
+          {
+            position: { ...hooking.position, peg: { domain: "range(1, 2 * ropes)" } },
+          } as Partial<Planning>,
+          "id: ropes of peg, whose domain is not from 0",
+        ],
+        [
+          "ropes drawn that the id does not write",
+          {
+            play: {
+              ...hooking.play,
+              draw: [{ ropes: "peg", tangle: "knots" }],
+            } as Planning["play"],
+          },
+          "play draw: ropes peg and knots, no ropes the id writes",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(hooked(over))).toThrow(message);
       });
     });
 
