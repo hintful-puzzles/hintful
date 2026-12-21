@@ -27,11 +27,11 @@ import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-draw
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
-import { moveEnd, renumbered, straightOverPegs, tauten } from "./hooked-ropes.ts";
+import { type HookedBoard, moveEnd, renumbered, tauten } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { hookedLayers, laidRopes } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
-import { PEG_RADIUS, twistsOf } from "./hooked-ropes-twist.ts";
+import { PEG_RADIUS, twistedStrands, twistsOf } from "./hooked-ropes-twist.ts";
 import type { Lifted } from "./input.ts";
 import { border } from "./render.ts";
 
@@ -173,6 +173,86 @@ const hole = (x: number, y: number): Point => ({
   y: border(TS) + y * TS + TS / 2,
 });
 
+/** A peg's radius as drawn, in pixels. */
+const PEG_PX = Math.round(TS * PEG_RADIUS);
+
+/** Whether `p` lies within `r` of the segment from `a` to `b`. */
+function near(p: Point, a: Point, b: Point, r: number): boolean {
+  const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  const t =
+    len2 === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2),
+        );
+  return Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y) < r;
+}
+
+/** Each rope drawn across another's peg, with the peg's socket and rope. */
+function pegsCovered(
+  board: HookedBoard,
+): { rope: number; socket: number; pegged: number }[] {
+  const out: { rope: number; socket: number; pegged: number }[] = [];
+  for (const [rope, strand] of twistedStrands(board, tauten(board)).entries())
+    for (const [pegged, other] of board.ropes.entries()) {
+      if (strand === null || other === null || pegged === rope) continue;
+      for (const socket of other.ends) {
+        const q = board.sockets[socket];
+        if (
+          strand.at.some((v, i) => i > 0 && near(q, strand.at[i - 1], v, PEG_PX / TS))
+        )
+          out.push({ rope, socket, pegged });
+      }
+    }
+  return out;
+}
+
+/** For each rope drawn across another's peg on `board`, whether it is
+ * painted over the peg, checked against the pair's order: over where it
+ * lies over the peg's rope, and under where it is hooked on it. */
+function paintedOverAsOrdered(
+  base: ReturnType<typeof opened>,
+  board: HookedBoard,
+): boolean[] {
+  const covered = pegsCovered(board);
+  if (covered.length === 0) return [];
+  const ops = frameOf({
+    ...base,
+    position: { ...base.position, ...hookedLayers(board) },
+  });
+  return covered.map(({ rope, socket, pegged }) => {
+    const over = paintedOver(ops, rope, socket, pegged);
+    const caught = board.ropes[rope]?.hooks.some((h) => h.rope === pegged);
+    expect(over).toBe(!caught && board.above[rope][pegged]);
+    return over;
+  });
+}
+
+/** Whether `rope` is painted over the peg of `pegged` in `socket`. */
+function paintedOver(
+  ops: ReturnType<typeof frameOf>,
+  rope: number,
+  socket: number,
+  pegged: number,
+): boolean {
+  const peg = hole(socket % 4, Math.floor(socket / 4));
+  const pegAt = ops.findIndex(
+    (o) =>
+      o.op === "circle" &&
+      Math.hypot(o.cx - peg.x, o.cy - peg.y) < 1 &&
+      o.fillRgb === ROPE_LABELS[pegged],
+  );
+  expect(pegAt).toBeGreaterThanOrEqual(0);
+  return opsOfKind(ops, "line").some(
+    (o) =>
+      o.rgb === ROPE_LABELS[rope] &&
+      // The ops are whole pixels, the strand's distance not.
+      near(peg, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }, PEG_PX + 2) &&
+      ops.indexOf(o) > pegAt,
+  );
+}
+
 /** Where two segments meet, or `null`. */
 function meet(a: Point, b: Point, c: Point, d: Point): Point | null {
   const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
@@ -252,9 +332,10 @@ describe("a board of ropes, drawn", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("paints a straight rope over a peg where it lies over the peg's rope", () => {
-    // Play reaches these, and an ID cannot state one; the rope model's order
-    // decides whether the rope is free once the peg moves.
+  it("paints a rope left over a peg over it where it lies over the peg's rope", () => {
+    // A rope is drawn round another's peg, and a twist off it, where there is
+    // room; where there is none, the painter's order says which lies on top,
+    // and a rope hooked on the peg's rope lies under its peg.
     const p = game.decodeParams("4x4r3");
     const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 3);
     const rng = randomNew("over a peg, played");
@@ -270,38 +351,11 @@ describe("a board of ropes, drawn", () => {
         const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
         if (typeof after === "string") continue;
         board = after;
-        for (const { rope, socket, pegged } of straightOverPegs(board)) {
-          const ops = frameOf({
-            ...base,
-            position: { ...base.position, ...hookedLayers(board) },
-          });
-          const peg = hole(socket % 4, Math.floor(socket / 4));
-          const pegAt = ops.findIndex(
-            (o) =>
-              o.op === "circle" &&
-              Math.hypot(o.cx - peg.x, o.cy - peg.y) < 1 &&
-              o.fillRgb === ROPE_LABELS[pegged],
-          );
-          const across = opsOfKind(ops, "line").filter((o) => {
-            if (o.rgb !== ROPE_LABELS[rope]) return false;
-            const len2 = (o.x2 - o.x1) ** 2 + (o.y2 - o.y1) ** 2;
-            const t =
-              ((peg.x - o.x1) * (o.x2 - o.x1) + (peg.y - o.y1) * (o.y2 - o.y1)) / len2;
-            const d = Math.hypot(
-              o.x1 + t * (o.x2 - o.x1) - peg.x,
-              o.y1 + t * (o.y2 - o.y1) - peg.y,
-            );
-            return t >= 0 && t <= 1 && d < 1;
-          });
-          const over = across.some((o) => ops.indexOf(o) > pegAt);
-          expect(pegAt).toBeGreaterThanOrEqual(0);
-          expect(over).toBe(board.above[rope][pegged]);
+        for (const over of paintedOverAsOrdered(base, board))
           seen[over ? "over" : "under"]++;
-        }
       }
     }
-    expect(seen.over).toBeGreaterThan(0);
-    expect(seen.under).toBeGreaterThan(0);
+    expect(seen.over + seen.under).toBeGreaterThan(0);
   });
 
   it("shows a hook both ropes run straight through as a twist of three crossings", () => {

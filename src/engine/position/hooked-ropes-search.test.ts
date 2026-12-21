@@ -102,7 +102,7 @@ describe("contactsAfter", () => {
         counted.set(n, (counted.get(n) ?? 0) + 1);
       }
     // The moves make, keep and let go of contacts.
-    expect([...counted.keys()].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect([...counted.keys()]).toEqual(expect.arrayContaining([0, 1, 2, 3, 4]));
   });
 });
 

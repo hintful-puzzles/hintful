@@ -376,9 +376,9 @@ function onSegment(s: Point, p: Point, q: Point): boolean {
 }
 
 /** Each rope with no contact, so straight, that runs over a socket another
- * rope's end is in, with that socket and rope: the two meet at the peg,
- * where the ID cannot say which lies on top and the drawing must. */
-export function straightOverPegs(
+ * rope's end is in, with that socket and rope: the two meet at the peg, and
+ * the rope is drawn round it (`hooked-ropes-twist.ts`). */
+function straightOverPegs(
   board: HookedBoard,
 ): { rope: number; socket: number; pegged: number }[] {
   const { sockets, ropes } = board;
@@ -397,7 +397,8 @@ export function straightOverPegs(
   );
 }
 
-/** Whether any straight rope runs over another rope's peg. */
+/** Whether any straight rope runs over another rope's peg: a deal lays its
+ * ropes straight past every peg. */
 export const straightOverPeg = (board: HookedBoard): boolean =>
   straightOverPegs(board).length > 0;
 

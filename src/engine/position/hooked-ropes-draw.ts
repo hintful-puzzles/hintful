@@ -50,6 +50,8 @@ import {
 import { hookedOf } from "./hooked-ropes-layers.ts";
 import {
   CROSSING_GAP,
+  HOLE_RADIUS,
+  PEG_RADIUS,
   type TwistedStrand,
   twistedStrands,
 } from "./hooked-ropes-twist.ts";
@@ -256,7 +258,7 @@ function paintHoles(
     if (tone !== WIN_NONE) dr.drawRect({ ...at, w: ts, h: ts }, winSlot(tone));
     if (striped.has(c)) dr.drawHatch({ ...at, w: ts, h: ts }, hatchPeriod(ts));
     const mid = { x: at.x + ts / 2, y: at.y + ts / 2 };
-    dr.drawCircle(mid, Math.max(2, Math.round(ts / 6)), COL_HOLE, COL_HOLE);
+    dr.drawCircle(mid, Math.max(2, Math.round(ts * HOLE_RADIUS)), COL_HOLE, COL_HOLE);
   }
 }
 
@@ -455,7 +457,7 @@ function sceneOf<P extends Layers, B>(
     w,
     h,
     width,
-    pegR: Math.max(3, Math.round(ts * 0.22)),
+    pegR: Math.max(3, Math.round(ts * PEG_RADIUS)),
     pixel,
     cellAt: (c) => ({ x: b + (c % w) * ts, y: b + Math.floor(c / w) * ts }),
     drawn: strands(board, shapes, pixel),

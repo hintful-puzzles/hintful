@@ -47,9 +47,32 @@ came in by.
 - **WHEN** two ropes are wound round each other twice at one point
 - **THEN** they cross three times there, over, under and over
 
-#### Scenario: A rope across a peg
+### Requirement: A board of hooked ropes draws its ropes and twists off the pegs
 
-- **WHEN** a rope is drawn across the peg of a rope it lies over
+A twist SHALL be drawn at the nearest place along its legs clear of every
+peg, its crossings clear of every empty hole, the ropes through it crossing
+others as their taut shapes do. A rope SHALL be drawn round another's peg
+it would run across, on the side it passes, or through the center on the
+side that crosses the peg's rope as the shapes count. Where there is no
+room, a rope over a peg SHALL be painted over it where it lies over that
+peg's rope.
+
+#### Scenario: A rope through a peg
+
+- **WHEN** a straight rope runs through the peg of a rope that leaves it
+  downward
+- **THEN** the rope is drawn round the peg's lower side, crossing the peg's
+  rope there, over or under as their order says
+
+#### Scenario: A twist beside another rope's peg
+
+- **WHEN** a pair's contacts lie where its twist would cover a third rope's
+  peg
+- **THEN** the twist is drawn further along a leg, clear of that peg
+
+#### Scenario: A rope left across a peg
+
+- **WHEN** a rope is still drawn across the peg of a rope it lies over
 - **THEN** it is painted over that peg
 
 ### Requirement: A board of hooked ropes keeps room for a coil's crossings
@@ -57,7 +80,8 @@ came in by.
 A pair caught twice or more at one point SHALL need room for its twist:
 from its center to each neighbor along both ropes, half its crossings'
 length and the neighbor's (a peg's radius, or a neighbor twist's half
-length) SHALL fit. A carry that leaves a coil without room SHALL be refused
+length) SHALL fit, and a place along its legs SHALL keep it clear of every
+peg. A carry that leaves a coil without room SHALL be refused
 by play, the search and the deal, and an ID with one SHALL be refused. A
 single hook SHALL always be made, and drawn shorter where it has no room.
 
@@ -99,16 +123,17 @@ no move goes there.
 A planning game whose `deal` names `ropes` SHALL deal as many ropes as its
 pegs' most value halved: laid straight at random at a random height order,
 none over another's peg, tangled by the stated number of random carries
-play allows, and kept only where no rope is free, none runs straight over a
-peg, no more than two crossings are drawn within 0.15 of a hole of one,
+play allows, and kept only where no rope is free, none is drawn over another
+rope's peg, no more than two crossings are drawn within 0.15 of a hole of one,
 and the search clears it within the stated budget in a line whose moves of
 an end fall in the stated range.
 
-#### Scenario: A tangled rope comes to lie straight over a peg
+#### Scenario: A tangled rope comes to be drawn over a peg
 
-- **WHEN** the random moves leave a rope with no hook running straight over
-  another rope's peg
-- **THEN** the board is dealt again, since its description would not load
+- **WHEN** the random moves leave a rope drawn over another rope's peg,
+  with no room to go round it
+- **THEN** the board is dealt again, since a start shows which rope lies on
+  top
 
 ### Requirement: The planner unhooks plans a board of hooked ropes by its search
 

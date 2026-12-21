@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DESC_CRAMPED,
-  DESC_HIDDEN_ORDER,
   DESC_REPEATED,
   DESC_TOO_SHORT,
   DESC_UNPAIRED_HOOK,
@@ -94,9 +93,10 @@ describe("the ropes segment", () => {
     expect(board(4, 4, 3, "0-15:0a;3-12:0b;1-13:0a/111")).toBe(DESC_UNPAIRED_HOOK);
   });
 
-  it("refuses a straight rope over another's peg", () => {
-    // Socket 5 lies on the diagonal from 0 to 15.
-    expect(board(4, 4, 2, "0-15;5-7/0")).toBe(DESC_HIDDEN_ORDER);
+  it("reads a straight rope over another's peg, which play reaches", () => {
+    // Socket 5 lies on the diagonal from 0 to 15: the drawing takes the rope
+    // round the peg, crossing the peg's rope where it is seen to lie on top.
+    expect(typeof board(4, 4, 2, "0-15;5-7/0")).not.toBe("string");
   });
 
   it("refuses a coil with no room for its crossings", () => {

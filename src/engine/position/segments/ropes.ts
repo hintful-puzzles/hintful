@@ -3,19 +3,12 @@
 
 import {
   DESC_CRAMPED,
-  DESC_HIDDEN_ORDER,
   DESC_REPEATED,
   DESC_UNPAIRED_HOOK,
 } from "../../contract/desc-error.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
-import {
-  type Hook,
-  type HookedBoard,
-  renumbered,
-  straightOverPeg,
-  tauten,
-} from "../hooked-ropes.ts";
+import { type Hook, type HookedBoard, renumbered, tauten } from "../hooked-ropes.ts";
 import { hookedLayers, hookedOf, socketGrid } from "../hooked-ropes-layers.ts";
 import { allRoomy } from "../hooked-ropes-twist.ts";
 import type { SegmentKind } from "./segment.ts";
@@ -32,8 +25,7 @@ import type { SegmentKind } from "./segment.ts";
  * the layer of their contacts and height order (`hooked-ropes-layers.ts`).
  *
  * A board is refused where a hole holds two ends, where a contact is not on
- * two ropes once each, where a rope with no contact runs over another's
- * peg, or where a pair's twist has no room for its crossings
+ * two ropes once each, or where a pair's twist has no room for its crossings
  * (`hooked-ropes-twist.ts`).
  */
 export interface RopesSegment {
@@ -145,7 +137,6 @@ export const ropes: SegmentKind<RopesSegment> = {
     position[seg.ropes] = peg;
     position[seg.tangle] = tangle;
     afterEnd.push(() => {
-      if (straightOverPeg(board)) r.fail(DESC_HIDDEN_ORDER);
       if (!allRoomy(board, tauten(board))) r.fail(DESC_CRAMPED);
     });
   },

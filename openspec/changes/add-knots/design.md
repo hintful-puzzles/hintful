@@ -125,8 +125,52 @@ crossing straight through one hook), one more, the way of the last. The
 first crossing has the first rope over where its first contact's leg 0 is
 over. The stretch is straight, from the side both ropes come in on to the
 side they leave by: where their legs alternate round the point, as a
-sharp V hooked on another does, any bend crossed a leg. A twist pulled onto
-a peg of its pair is drawn up the other leg, clear of the peg.
+sharp V hooked on another does, any bend crossed a leg.
+
+**Decided: ropes and twists keep off the pegs, in the drawing** (task 5.7
+and 5.8, the second reading of the hints). The taut shapes ignore pegs, so
+a rope ran across another's peg on most boards read: over it, the peg hid
+the crossing; under it, the rope was held with nothing to show by what. A
+twist sat on a peg, or over a hole, the hint's target hole among them.
+Refusing such a lay in play, as the deal refuses a straight one, was
+measured and dropped: from dealt boards played on, 40% of legal moves at
+4×4 with 3 ropes left a drawn rope within a rope's half width of another's
+peg, 60% at 4×6 with 4, 65% at 5×6 with 5, 73% at 6×6 with 6. So the
+drawing (`hooked-ropes-twist.ts`) does it:
+
+- A twist is drawn at the nearest place along its four legs where its
+  stretch keeps clear of every peg and its crossings clear of every empty
+  hole, with room to its neighbors and clear of the twists placed before it
+  (room, then the twists, then the holes, where not all can be had), and
+  where the ropes drawn through it cross every rope, their own other
+  stretches included, as many times as
+  their taut shapes do there and pass no peg on its other side. A twist on
+  a peg of its pair is one case of it. A hole is given up for no more than
+  half a hole beyond the place that clears the pegs: a coil of five
+  crossings spans a hole and a half, and a grid a hole apart has no room
+  for it between holes.
+- A rope that would run across another's peg goes round it, on the side it
+  passes; through the peg's very center, on the side the peg's rope leaves
+  by, so the two cross beside the peg as the taut shapes count them to (a
+  segment through a socket meets that rope), or the other side where the
+  two are hooked and cross only in their twists. Going round on the side
+  it passes crosses nothing new, so the drawing shows the board the model
+  holds, and the crossing beside the peg is painted over or under as the
+  pair's order says.
+- Where neither found room, the painter's order stands, and the deal
+  rejects such a board (`ropeOverPeg`).
+
+Measured, before and after, on 72 boards a size: 12 deals each played 6
+random moves on (a scratch test). Drawn ropes within a rope's half width
+of a foreign peg: 73 to 15 at 4×4 with 3 ropes, 149 to 5 at 4×6 with 4,
+149 to 11 at 5×6 with 5, 216 to 27 at 6×6 with 6. Twists over a peg: 48 to
+14, 82 to 5, 55 to 12, 94 to 22. Twists with a crossing on a hole: 27 to
+19, 26 to 26, 47 to 45, 57 to 19, what is left mostly the long coils, which
+no place between holes holds. No dealt board holds a rope over a peg, which
+the deal now rejects. The coil's room rule reads the place, so a coil with
+no place clear of the pegs is cramped; moves refused as cramped fell, the
+place giving more room than it takes: 40% to 32% at 4×4, 26% to 15% at
+4×6, 46% to 37% at 5×6, 31% to 24% at 6×6.
 
 **Decided: turns take up length in the drawing, not the model.** The model
 keeps its contacts at the taut point, so the move rules, the search and
@@ -181,10 +225,11 @@ past the cap, and the spec refuses none.
 contacts in order, each a number the other rope writes too and `a` or `b`
 for its leg over, then `/` and each pair's height order as a bit. It
 refuses two ends in a hole, a contact not on two ropes once each (the
-"hook the shapes cannot hold": any other contacts the taut drawing places),
-and a straight rope over another's peg, as the deal does. A rope free at the
-start loads, though a dealt board never has one: free ropes are a state
-play reaches.
+"hook the shapes cannot hold": any other contacts the taut drawing places).
+A straight rope over another's peg loads: play reaches one, and every
+position play reaches loads from its ID; the drawing takes the rope round
+the peg, so its order shows. A rope free at the start loads, though a dealt
+board never has one: free ropes are a state play reaches.
 
 ### The hint
 
@@ -229,9 +274,8 @@ and in Chrome it stands apart from it.
 move's rules a rope that crossed under another and is laid back over it is
 hooked, never simply over it; what a move can do without a hook is bring
 its rope to cross one it did not, on top. That holds on 77 of 1,200 legal
-moves from 20 dealt 4×4 boards, but the search's line almost never opens
-with one (none of 273 positions the scan walked), so its step is listed
-unreached in the cases.
+moves from 20 dealt 4×4 boards, and the search's line seldom opens with
+one: 2 of the 258 positions the scan walked, one of them pinned.
 
 ### Input
 
@@ -472,18 +516,14 @@ still draws a single hook short where it lies near a peg
   ropes and 5×5 with 4, played 40 random moves past the deal (ropes coming
   off), the search allowed 20,000 positions found a line from every one,
   of 1 to 8 moves (`no-solution-load.test.ts`'s `ALWAYS_SOLVABLE`).
-- **A straight rope over a peg.** A tangled board can come to hold one,
-  where neither rope shows which lies on top, and the ID refuses it; the
-  deal rejects such a board as it does a straight lay (7 of 60 deals at
-  6×6 with 6 ropes; none in 60 at 5×5 with 4). Play can still reach one,
-  and there the hidden order decides whether the rope is free once the
-  peg moves (10 of 10 reached by random play). The layers keep the order, so
-  play loses nothing; the drawing shows it by painting the rope across a
-  peg whose rope it lies over, where every other peg is painted over the
-  ropes.
-- **A rope across a peg.** The taut drawing ignores pegs, so a hooked rope
-  may run across another's peg; it is painted over the peg where it lies
-  over the peg's rope, and under it otherwise, as a straight rope is.
+- **A rope drawn round a peg, a twist drawn off its point.** The drawing
+  bends a rope where the model has it straight, and moves a twist up to a
+  hole and a half from where the taut shapes put its contacts. Both keep
+  every crossing the model counts (§ "The taut drawing"), but a rope bent
+  round a peg reads as if the peg held it, which it does not: moving that
+  peg leaves the rope as it was. Where no place has room a rope still runs
+  over a peg (13 to 19 in 72 played boards a size) and the painter's order
+  shows which lies on top. The owner judges the look (task 4.5).
 - **Search size.** Two ends per rope times the empty sockets is the
   branching, and the search's worst board at 6×6 costs a thousand times its
   median (§ "Measured: the search"). The deal keeps only boards it finishes

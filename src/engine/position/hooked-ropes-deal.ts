@@ -2,7 +2,8 @@
  * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes
  * laid at random at a random height order, tangled by random moves with
  * no rope taken out and none leaving a twist without room, and kept where no
- * rope is free, no more than two crossings are drawn at one spot, and the search
+ * rope is free, no more than two crossings are drawn at one spot, no rope is
+ * drawn over another's peg, and the search
  * (`hooked-ropes-search.ts`) clears it in a line with as many moves of an end
  * as asked for, within its budget. A board the search cannot see through from the start
  * is one whose hint never helps.
@@ -21,7 +22,7 @@ import {
 } from "./hooked-ropes.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
-import { mostCrossingsAtOneSpot } from "./hooked-ropes-twist.ts";
+import { mostCrossingsAtOneSpot, ropeOverPeg } from "./hooked-ropes-twist.ts";
 
 /** What a deal is asked for: the grid of sockets, how many ropes, the
  * random moves that tangle them, the length of line to keep, and the
@@ -106,9 +107,9 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
       drawRejected("hooked-ropes: more than two crossings at one spot");
       continue;
     }
-    // The ID refuses it, since neither rope can be seen to lie on top.
-    if (straightOverPeg(board)) {
-      drawRejected("hooked-ropes: a straight rope over a peg");
+    // Play may come to one, but a start shows which rope lies on top.
+    if (ropeOverPeg(board, memo.taut(board))) {
+      drawRejected("hooked-ropes: a rope drawn over a peg");
       continue;
     }
     const out = clearing(board, deal.budget, memo);

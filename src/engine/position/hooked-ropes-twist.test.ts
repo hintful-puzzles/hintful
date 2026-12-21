@@ -2,14 +2,18 @@
  * which lies over at each crossing, and the room a coil needs. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew } from "../random/index.ts";
+import type { Point } from "../contract/types.ts";
+import { randomNew, randomUpto } from "../random/index.ts";
 import type { Hook, HookedBoard } from "./hooked-ropes.ts";
-import { tauten } from "./hooked-ropes.ts";
+import { moveEnd, tauten } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
+import { endMoves } from "./hooked-ropes-search.ts";
 import {
   allRoomy,
   mostCrossingsAtOneSpot,
+  PEG_RADIUS,
+  ropeOverPeg,
   type Twist,
   twistedStrands,
   twistsOf,
@@ -120,18 +124,121 @@ describe("room", () => {
   });
 
   it("binds no single hook, which is drawn shorter where it has none", () => {
+    // A deal seldom holds one, since a twist is drawn where it has room; play
+    // past it comes to them.
     let squeezed = 0;
-    for (let seed = 0; seed < 20; seed++) {
-      const board = hookedStart(
-        { w: 4, h: 4, ropes: 3, moves: 16, line: [3, 6], budget: 500 },
-        randomNew(`squeezed ${seed}`),
-      );
+    played("squeezed", { w: 4, h: 4, ropes: 3 }, 12, (board) => {
       for (const t of twistsOf(board, tauten(board)))
         if (t.half < t.reach) {
           expect(t.contacts).toBe(1);
           squeezed++;
         }
-    }
+    });
     expect(squeezed).toBeGreaterThan(0);
+  });
+});
+
+/** Each board of 20 deals of `size`, each played on `steps` random moves. */
+function played(
+  name: string,
+  size: { w: number; h: number; ropes: number },
+  steps: number,
+  each: (board: HookedBoard) => void,
+): void {
+  for (let seed = 0; seed < 20; seed++) {
+    const rng = randomNew(`${name} ${seed}`);
+    let board = hookedStart({ ...size, moves: 16, line: [3, 6], budget: 500 }, rng);
+    for (let k = 0; k < steps; k++) {
+      each(board);
+      const moves = endMoves(board);
+      const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
+      if (typeof after !== "string") board = after;
+    }
+  }
+}
+
+/** How far `p` comes to the polyline `line`. */
+function reachTo(p: Point, line: readonly Point[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]];
+    const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t = Math.max(
+      0,
+      Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2),
+    );
+    best = Math.min(
+      best,
+      Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y),
+    );
+  }
+  return best;
+}
+
+/** How many times polylines `s` and `t` cross. */
+function timesCrossed(s: readonly Point[], t: readonly Point[]): number {
+  const cross = (p: Point, q: Point) => p.x * q.y - p.y * q.x;
+  const sub = (p: Point, q: Point) => ({ x: p.x - q.x, y: p.y - q.y });
+  let n = 0;
+  for (let i = 0; i + 1 < s.length; i++)
+    for (let j = 0; j + 1 < t.length; j++) {
+      const d = cross(sub(s[i + 1], s[i]), sub(t[j + 1], t[j]));
+      if (d === 0) continue;
+      const u = cross(sub(t[j], s[i]), sub(t[j + 1], t[j])) / d;
+      const v = cross(sub(t[j], s[i]), sub(s[i + 1], s[i])) / d;
+      if (u >= 0 && u < 1 && v >= 0 && v < 1) n++;
+    }
+  return n;
+}
+
+describe("a rope across another's peg", () => {
+  /** Clear of a peg: past its edge by a rope's half width and a gap. */
+  const CLEAR = PEG_RADIUS + 0.09;
+  /** The first rope's strand and the second's, drawn. */
+  const drawn = (board: HookedBoard) => {
+    const [s, t] = twistedStrands(board, tauten(board));
+    if (s === null || t === null) throw new Error("a rope off");
+    return [s.at, t.at] as const;
+  };
+
+  it("is drawn round the peg, crossing its rope, where it runs through it", () => {
+    // The top row's rope runs through the peg in hole (1, 0), whose rope
+    // leaves it downward: the shapes count the two as crossing there.
+    const board = pair([at(0, 0), at(3, 0)], [], [at(1, 0), at(1, 3)], []);
+    const [s, t] = drawn(board);
+    expect(reachTo(board.sockets[at(1, 0)], s)).toBeGreaterThan(CLEAR);
+    expect(timesCrossed(s, t)).toBe(1);
+    expect(ropeOverPeg(board, tauten(board))).toBe(false);
+  });
+
+  it("is drawn round the peg on the side it passes, crossing nothing new", () => {
+    // From (0, 0) to (3, 2) the rope passes 0.28 above the peg in (1, 1),
+    // over its edge, whose rope runs down away from it.
+    const board = pair([at(0, 0), at(3, 2)], [], [at(1, 1), at(1, 3)], []);
+    const [s, t] = drawn(board);
+    expect(reachTo(board.sockets[at(1, 1)], s)).toBeGreaterThan(CLEAR);
+    expect(timesCrossed(s, t)).toBe(0);
+  });
+});
+
+describe("where a twist is drawn", () => {
+  it("keeps a twist that has room clear of every peg, not only its own pair's", () => {
+    let clear = 0;
+    let moved = 0;
+    played("clear", { w: 5, h: 6, ropes: 5 }, 6, (board) => {
+      const pegs = board.ropes
+        .flatMap((r) => r?.ends ?? [])
+        .map((s) => board.sockets[s]);
+      for (const t of twistsOf(board, tauten(board))) {
+        if (!t.clear) continue;
+        clear++;
+        if (t.center.x !== t.point.x || t.center.y !== t.point.y) moved++;
+        for (const q of pegs)
+          for (const strand of t.strands)
+            expect(reachTo(q, strand)).toBeGreaterThan(PEG_RADIUS);
+      }
+    });
+    expect(clear).toBeGreaterThan(0);
+    expect(moved).toBeGreaterThan(0);
   });
 });

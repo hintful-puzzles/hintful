@@ -98,21 +98,22 @@ bit.
 ### Requirement: Description: A board no rope could be seen on is refused
 
 `newState` SHALL refuse two ends in a hole, a hook not written by two ropes
-once each, a rope with no hook running straight over another's peg, where
-neither can be seen to lie on top, and a coil with no room for its turns.
+once each, and a coil with no room for its turns. A rope with no hook
+running straight over another's peg SHALL load, since play reaches one and
+the drawing shows which lies on top.
 
 #### Scenario: A rope straight over a peg
 
 - **WHEN** `4x4r2:0-3;1-13/1` is loaded
-- **THEN** it is refused, since the top row's rope runs over the peg in
-  hole 1
+- **THEN** it loads, the top row's rope drawn round the peg in hole 1 and
+  crossing that peg's rope below it
 
 ### Requirement: Generation: A tangle the search clears in three to six moves
 
 The generator SHALL lay straight ropes at random at a random height order,
 none over another's peg, tangle them with 16 random moves of an end, and
-keep the board only where no rope is free, none runs straight over a peg,
-no more than two crossings lie at one spot, and the search clears it within
+keep the board only where no rope is free, none is drawn over another's
+peg, no more than two crossings lie at one spot, and the search clears it within
 500 positions in a line of 3 to 6 moves of an end. The game has no difficulty tiers: its difficulty is the
 board's size and ropes.
 
@@ -216,16 +217,15 @@ ends moved on the board.
 The ropes SHALL be drawn as the rope board draws them
 (`described-position`), each in a color of its own, hooked ropes twisted
 round each other, and a free rope SHALL shine with a light halo. A hint's ring and outline SHALL be drawn round the peg, not the hole's
-square: the ring round, the outline a box. A twist pulled onto a peg of its pair SHALL be drawn clear of the
-peg, and a rope that runs over a peg SHALL be drawn across it where it lies
-over that peg's rope, and under it otherwise.
+square: the ring round, the outline a box. Ropes and twists SHALL keep off
+the pegs as the rope board draws them.
 
 #### Scenario: A straight rope over a peg
 
 - **WHEN** play leaves a rope with no hook running straight over another
-  rope's peg, and lying over that rope
-- **THEN** the rope is drawn across the peg, and across no peg of a rope it
-  lies under
+  rope's peg
+- **THEN** the rope is drawn round the peg, and the crossing with the peg's
+  rope shows which lies on top
 
 #### Scenario: A twist on a peg
 
