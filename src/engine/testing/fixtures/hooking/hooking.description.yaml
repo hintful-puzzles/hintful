@@ -3,11 +3,11 @@
 # A fixture, not a game: ropes between the holes of a grid, hooked round each
 # other (the ID's `ropes` segment), for the tests of a board of hooked ropes.
 # A move carries one rope's end from its hole to an empty one, and the rope
-# board lays the rope and takes off what comes off; the board is finished
-# when every rope is off.
+# board lays the rope; another takes a free rope out. The board is finished
+# when every rope is out.
 game: hooking
 help:
-  rules: Take every rope off.
+  rules: Take every rope out.
   controls: Carry a rope's end to an empty hole.
 produces: position
 sizes:
@@ -45,6 +45,13 @@ moves:
         peg: "0"
       - for: "c = t"
         peg: "peg(f)"
+  # The rope with its first end in f and its second in t, taken out where
+  # it is free.
+  takeOut:
+    for: "f in cells where peg(f) mod 2 = 1, t in cells where peg(t) = peg(f) + 1"
+    set:
+      - for: "c in cells where c = f or c = t"
+        peg: "0"
 finish:
   - "forall c in cells: peg(c) = 0"
 id:
@@ -53,7 +60,12 @@ deal:
   ropes: { layer: peg, moves: 16, line: [3, 5], budget: 500 }
 play:
   gestures:
-    carry: { carry: true, from: f, to: t, does: carry the end there }
+    carry:
+      carry: true
+      from: f
+      to: t
+      does: carry the end there
+      takes: { move: takeOut, does: take out its rope }
   draw:
     - { ropes: peg, tangle: tangle }
   boards: [4x4r3]

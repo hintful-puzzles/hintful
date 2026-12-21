@@ -12,7 +12,7 @@ move to an empty socket SHALL be refused.
 
 - **WHEN** rope A crosses under rope B, and A's end is moved to a socket
   back across B
-- **THEN** A and B are hooked, and neither comes off
+- **THEN** A and B are hooked, and neither is free
 
 ### Requirement: Rules: A hooked rope's leg laid over again unhooks or winds once more
 
@@ -46,17 +46,23 @@ socket, or swept its bend across the other, SHALL lie over it.
   rope D, which lay over B but did not cross it
 - **THEN** B lies over D
 
-### Requirement: Rules: A rope comes off when it is hooked on none and on top of every rope it crosses
+### Requirement: Rules: A free rope stays until the player takes it out
 
-A rope with no hook that lies above every rope it crosses SHALL come off
-the board by itself after the move that frees it. The board SHALL be solved
-when no rope is left.
+A rope with no hook that lies above every rope it crosses SHALL be free. A
+free rope SHALL stay on the board until the player takes it out, which is a
+move of its own; taking out a rope that is not free SHALL be refused. The
+board SHALL be solved when every rope is taken out.
 
 #### Scenario: A move frees a rope under which nothing lies
 
 - **WHEN** a move unhooks rope B from the moved rope, and B then lies above
   every rope it crosses
-- **THEN** B comes off
+- **THEN** B is free and stays on the board, and a move may take it out
+
+#### Scenario: A rope under another is not taken out
+
+- **WHEN** on `4x4r2:0-15;3-12/0` the first rope is taken out
+- **THEN** the move is refused, since the second rope lies over it
 
 ### Requirement: Params: The grid of holes is at least 4 by 4
 
@@ -86,9 +92,8 @@ bit.
 ### Requirement: Description: A board no rope could be seen on is refused
 
 `newState` SHALL refuse two ends in a hole, a hook not written by two ropes
-once each, a rope with no hook running straight over another's peg, where
-neither can be seen to lie on top, and a board on which a rope would come
-off before the first move.
+once each, and a rope with no hook running straight over another's peg,
+where neither can be seen to lie on top.
 
 #### Scenario: A rope straight over a peg
 
@@ -99,10 +104,10 @@ off before the first move.
 ### Requirement: Generation: A tangle the search clears in three to six moves
 
 The generator SHALL lay straight ropes at random at a random height order,
-none over another's peg, tangle them with 16 random moves of an end with no
-rope coming off, and keep the board only where no rope is free, none runs
-straight over a peg, and the search clears it within 500 positions in a line
-of 3 to 6 moves. The game has no difficulty tiers: its difficulty is the
+none over another's peg, tangle them with 16 random moves of an end, and
+keep the board only where no rope is free, none runs straight over a peg,
+and the search clears it within 500 positions in a line of 3 to 6 moves of
+an end. The game has no difficulty tiers: its difficulty is the
 board's size and ropes.
 
 #### Scenario: Every preset deals a board that loads
@@ -110,18 +115,19 @@ board's size and ropes.
 - **WHEN** any preset is dealt
 - **THEN** its description loads, with every rope on the board
 
-### Requirement: Solver: A short line that takes every rope off
+### Requirement: Solver: A short line that takes every rope out
 
 The search SHALL take positions best first, in order of the moves made and
-a guess at those to come, one for each hook and one to take the ropes off,
-and return the first line that clears the board, within 3,000 positions.
-The line is short and not proved shortest. Solve SHALL play the line from
-the player's position, else from the board as dealt.
+a guess at those to come, one for each hook and one for each rope to take
+it out, and return the first line that clears the board, within 3,000
+positions. Where a rope is free, the one move it SHALL try is taking out the
+first free rope. The line is short and not proved shortest. Solve SHALL
+play the line from the player's position, else from the board as dealt.
 
 #### Scenario: Solve from the deal
 
 - **WHEN** Solve is chosen on a dealt board
-- **THEN** every rope comes off
+- **THEN** every rope is taken out
 
 ### Requirement: Controls: Carry an end by drag, two taps or the keyboard
 
@@ -133,17 +139,31 @@ cursor from hole to hole, and Enter or Space SHALL do what a tap there does.
 #### Scenario: An end carried by two taps
 
 - **WHEN** on `4x4r2:0-15:0a;3-12:0b/1` hole 0 is tapped and then hole 14
-- **THEN** the first rope's end is carried to hole 14, both ropes come off,
-  and the board is solved
+- **THEN** the first rope's end is carried to hole 14, and both ropes are
+  free
+
+### Requirement: Controls: A free rope is taken out by a tap along it
+
+A tap on a free rope, on either peg or anywhere along it, SHALL take it
+out, and so SHALL Enter or Space with the cursor on either of its pegs. A
+press held on a rope SHALL draw it over the rest, and letting go on it SHALL
+take it out where it is free. A tap on the peg of a rope that is not free
+SHALL pick its end up.
+
+#### Scenario: A tap along a free rope
+
+- **WHEN** on `4x4r2:0-15;3-12/0` the second rope is tapped between its
+  pegs, clear of the first
+- **THEN** the second rope is taken out
 
 ### Requirement: Hint: The first move of a short line, and what it does
 
-The hint SHALL ring the end to lift and the hole for the first move of the
-search's line, and say the first that holds: it takes every rope off; takes
-the moved rope and others off; takes others off; takes the moved rope off;
-lets go its rope's last hook on another; takes a turn out of a knot that
-still holds; lays its rope across one, on top; else the move alone. Past its
-budget it SHALL say the position is out of its reach.
+Where a rope is free, the hint SHALL ring its pegs and say to take it out.
+Else it SHALL ring the end and the hole of the search's first move, and say
+the first that holds: it frees every rope left; frees the moved rope and
+others; frees others; frees the moved rope; lets go its rope's last hook on
+another; unwinds a knot that still holds; lays its rope across one, on top;
+else the move alone. Past its budget it SHALL say so.
 
 #### Scenario: A move that takes one turn out of a knot
 
@@ -180,10 +200,16 @@ ends moved on the board.
 - **WHEN** the player moves one end and a rope is still on
 - **THEN** the status bar reads `Moves: 1`
 
+#### Scenario: A rope taken out
+
+- **WHEN** the player takes out a free rope
+- **THEN** the count of moves goes up by one
+
 ### Requirement: Look: Taut ropes between pegs, and a mark round a peg
 
 The ropes SHALL be drawn as the rope board draws them
-(`described-position`), each in a color of its own. A hint's ring and
+(`described-position`), each in a color of its own, and a free rope SHALL
+shine with a light halo round it. A hint's ring and
 outline SHALL be drawn round the peg, not the hole's square, so a hook pulled
 to a peg, or a knot there, is not under the mark. A knot SHALL be drawn over
 the peg it sits on, and a straight rope that runs over a peg SHALL be drawn

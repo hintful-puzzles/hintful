@@ -1,7 +1,7 @@
 /**
  * A board of hooked ropes as a description states it, on the `hooking`
- * fixture: the compiled rules lay the rope a move carries and take off what
- * comes off, as the rope model does, and the drawing shows which rope lies
+ * fixture: the compiled rules lay the rope a move carries and take out a
+ * free rope, as the rope model does, and the drawing shows which rope lies
  * over at each crossing and hook.
  */
 
@@ -27,7 +27,7 @@ import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-draw
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
-import { clear, moveEnd, renumbered, straightOverPegs } from "./hooked-ropes.ts";
+import { moveEnd, renumbered, straightOverPegs } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { hookedLayers, laidRopes } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
@@ -86,7 +86,7 @@ describe("the compiled rules of a board of ropes", () => {
         expect(rules.legal(p, move)).toBe(true);
         const laid = moveEnd(board, m);
         if (typeof laid === "string") throw new Error(laid);
-        const want = hookedLayers(renumbered(clear(laid)));
+        const want = hookedLayers(renumbered(laid));
         const got = rules.play(p, move);
         expect([...got.peg]).toEqual([...want.peg]);
         expect([...got.tangle]).toEqual([...want.tangle]);
@@ -96,15 +96,35 @@ describe("the compiled rules of a board of ropes", () => {
     expect(moves).toBeGreaterThan(100);
   });
 
-  it("take off both ropes when one end lifted across the other frees them", () => {
+  it("free both ropes when one end lifted across the other lets the hook go, and take each out", () => {
     const s = opened(CROSSED);
     const rules = rulesOf(2);
-    expect(rules.finished(s.position)).toBe(false);
+    const takeOut = (f: number, t: number) => ({ move: "takeOut", f, t }) as const;
+    // Hooked, neither rope may be taken out.
+    expect(rules.moves(s.position, "takeOut")).toEqual([]);
+    expect(rules.legal(s.position, takeOut(0, 15))).toBe(false);
     // The first rope's end over its hook, from the corner across the second
-    // rope to (2, 2): the hook lets go, and neither rope is then held.
+    // rope to (2, 2): the hook lets go, and neither rope is then held, but
+    // both stay until taken out.
     const after = rules.play(s.position, { move: "carry", f: 0, t: 10 });
-    expect([...after.peg].every((v) => v === 0)).toBe(true);
-    expect(rules.finished(after)).toBe(true);
+    expect([...after.peg].filter((v) => v !== 0)).toHaveLength(4);
+    expect(rules.finished(after)).toBe(false);
+    expect(rules.moves(after, "takeOut")).toEqual([takeOut(3, 12), takeOut(10, 15)]);
+    const one = rules.play(after, takeOut(10, 15));
+    expect([...one.peg].filter((v) => v !== 0)).toHaveLength(2);
+    expect(rules.finished(rules.play(one, takeOut(3, 12)))).toBe(true);
+  });
+
+  it("refuse to take out a rope that lies under one it crosses", () => {
+    // The second diagonal over the first, neither hooked: the second is
+    // free, and the first under it is not until the second is out.
+    const s = opened("0-15;3-12/0");
+    const rules = rulesOf(2);
+    expect(rules.moves(s.position, "takeOut")).toEqual([
+      { move: "takeOut", f: 3, t: 12 },
+    ]);
+    const after = rules.play(s.position, { move: "takeOut", f: 3, t: 12 });
+    expect(rules.moves(after, "takeOut")).toEqual([{ move: "takeOut", f: 0, t: 15 }]);
   });
 
   it("refuse a move that does other than carry one peg to an empty hole", () => {
@@ -226,7 +246,7 @@ describe("a board of ropes, drawn", () => {
 
   it("paints a straight rope over a peg where it lies over the peg's rope", () => {
     // Play reaches these, and an ID cannot state one; the rope model's order
-    // decides whether the rope comes off once the peg moves.
+    // decides whether the rope is free once the peg moves.
     const p = game.decodeParams("4x4r3");
     const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 3);
     const rng = randomNew("over a peg, played");
@@ -241,7 +261,7 @@ describe("a board of ropes, drawn", () => {
         if (moves.length === 0) break;
         const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
         if (typeof after === "string") continue;
-        board = clear(after);
+        board = after;
         for (const { rope, socket, pegged } of straightOverPegs(board)) {
           const ops = frameOf({
             ...base,
@@ -340,6 +360,37 @@ describe("a rope's end, carried", () => {
     expect(ui.lifted?.from).toBe(0);
     expect(key(CURSOR_SELECT)).toEqual(carry(0, 6));
     expect(ui.lifted).toBeNull();
+  });
+
+  it("takes out a free rope by a tap anywhere along it, or Enter on its end", () => {
+    // Two diagonals, the second over the first and free.
+    const board = openedIn(game, "4x4r2", "0-15;3-12/0", TS);
+    const takeOut = { move: "takeOut", f: 3, t: 12 };
+    // Along the second rope, between the holes at (2, 1) and (1, 2), clear
+    // of the first rope's crossing at the middle.
+    const along = {
+      x: (hole(2, 1).x * 3 + hole(1, 2).x) / 4,
+      y: (hole(2, 1).y * 3 + hole(1, 2).y) / 4,
+    };
+    expect(board.press(along, LEFT_BUTTON)).toBe(UI_UPDATE);
+    expect(board.ui.traced).toBe(3);
+    expect(board.press(along, LEFT_RELEASE)).toEqual(takeOut);
+    // Let go off the rope, the press takes nothing.
+    board.press(along, LEFT_BUTTON);
+    expect(board.press(hole(0, 1), LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(board.ui.traced).toBeNull();
+    // A tap on either end, or Enter on it.
+    board.press(hole(0, 3), LEFT_BUTTON);
+    expect(board.press(hole(0, 3), LEFT_RELEASE)).toEqual(takeOut);
+    for (let i = 0; i < 3; i++) board.key(CURSOR_RIGHT);
+    expect(board.key(CURSOR_SELECT)).toEqual(takeOut);
+  });
+
+  it("does not take out a rope that is not free: a tap on its end lifts it", () => {
+    const board = openedIn(game, "4x4r2", "0-15;3-12/0", TS);
+    board.press(hole(0, 0), LEFT_BUTTON);
+    expect(board.press(hole(0, 0), LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(board.ui.lifted?.from).toBe(0);
   });
 
   it("is put back by Enter on its own hole or on a hole that holds an end", () => {

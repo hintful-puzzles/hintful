@@ -82,6 +82,7 @@ import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import { hookedStart, type Ropes } from "./hooked-ropes-deal.ts";
+import { ropeAt } from "./hooked-ropes-draw.ts";
 import { hookedLayers } from "./hooked-ropes-layers.ts";
 import {
   type PositionGesture,
@@ -631,7 +632,12 @@ function positionInput<P extends Layers, M extends Named, B, D extends string>(
       rulesOf,
       "cells" in play.draw ? play.draw.cells.mover : null,
     );
-  if ("lifts" in gesture) return liftInput(gesture, rulesOf);
+  if ("lifts" in gesture)
+    return liftInput(
+      gesture,
+      rulesOf,
+      "ropes" in play.draw ? ropeAt<P, B>(play.draw) : null,
+    );
   if ("slides" in gesture) return slideInput(gesture, on);
   if ("block" in gesture) return blockInput(gesture, rulesOf);
   if ("puts" in gesture) {

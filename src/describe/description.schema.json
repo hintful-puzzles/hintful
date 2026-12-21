@@ -2175,6 +2175,16 @@
                       "carry": {
                         "const": true
                       },
+                      "takes": {
+                        "type": "object",
+                        "required": ["move", "does"],
+                        "additionalProperties": false,
+                        "description": "A move that takes the piece itself away, binding `from` and `to` as the carry does, which a tap makes in place of picking the piece up where it is legal: a tap on a source, or, on a board drawn as ropes, anywhere along the rope, which a press holds traced whole over the rest; and Enter or Space at the cursor. The move is that of a legal one whose `from` or `to` is the cell tapped, or whose rope it is. `does` is what it does, as the controls say it.",
+                        "properties": {
+                          "move": { "type": "string" },
+                          "does": { "type": "string" }
+                        }
+                      },
                       "from": {
                         "type": "string"
                       },
@@ -4001,7 +4011,7 @@
                 "type": "object",
                 "required": ["ropes", "tangle"],
                 "additionalProperties": false,
-                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their contacts and height order. Each rope is written as its two holes, then its contacts in order, each a number the rope it is caught on writes too and which of its two legs lies over; then each pair's height order. A board is refused where a hole holds two ends, a contact is not on two ropes once each, a rope with no contact runs over another's peg, or a rope would come off before the first move. After each move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and hooks or unhooks as it crosses) and takes off every rope that then lies on top of every rope it crosses and is caught on none.",
+                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their contacts and height order. Each rope is written as its two holes, then its contacts in order, each a number the rope it is caught on writes too and which of its two legs lies over; then each pair's height order. A board is refused where a hole holds two ends, a contact is not on two ropes once each, or a rope with no contact runs over another's peg. After a move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and hooks or unhooks as it crosses). A move that empties one rope's two holes takes the rope out, and the rope board refuses it unless the rope is free: caught on none and on top of every rope it crosses.",
                 "properties": {
                   "ropes": {
                     "type": "string"
@@ -6314,11 +6324,12 @@
                 },
                 {
                   "type": "object",
-                  "description": "`unhooks: M`: on a board of hooked ropes, the ID's `ropes` segment and drawn as `ropes`, the game's one move `M` carries the peg in the hole `from` binds to the empty hole `to` binds. The search over rope boards (`engine/position/hooked-ropes-search.ts`) finds a short line that takes every rope off, best first, at most `budget` positions; past that the hint says the position is out of its reach. The line is short, not proved shortest. Solve is the whole line. Its facts are `left`, how many moves the line has; `freed`, how many other ropes come off after the move, and `freedAt`, their holes; `comesOff`, whether the moved rope comes off; `unhooked`, whether the move lets go the last hook it holds on another rope, and `unhookedAt`, the holes of that rope; `unwound`, whether it takes one turn out of a knot that still holds, and `unwoundAt`, the holes of the rope it is wound round; and `liesOver`, whether the moved rope now crosses one it did not, on top and hooked on neither, and `liesOverAt`, that rope's holes. Any game of ropes hooked round each other that the player frees.",
-                  "required": ["unhooks", "from", "to", "budget"],
+                  "description": "`unhooks: M`: on a board of hooked ropes, the ID's `ropes` segment and drawn as `ropes`, the move `M` carries the peg in the hole `from` binds to the empty hole `to` binds, and the game's one other move `takes` empties the holes of one rope, its first end's bound by `from` and its second's by `to`, which takes it out. The search over rope boards (`engine/position/hooked-ropes-search.ts`) finds a short line that takes every rope out, best first, at most `budget` positions; past that the hint says the position is out of its reach. Where a rope is free, its first move takes one out. The line is short, not proved shortest. Solve is the whole line. Its facts are `takesOut`, whether the move takes a free rope out; `left`, how many moves of an end the line has; `freed`, how many other ropes are free after the move that were not before, and `freedAt`, their holes; `comesOff`, whether the moved rope is free after it; `unhooked`, whether the move lets go the last hook it holds on another rope, and `unhookedAt`, the holes of that rope; `unwound`, whether it takes one turn out of a knot that still holds, and `unwoundAt`, the holes of the rope it is wound round; and `liesOver`, whether the moved rope now crosses one it did not, on top and hooked on neither, and `liesOverAt`, that rope's holes. Any game of ropes hooked round each other that the player frees.",
+                  "required": ["unhooks", "takes", "from", "to", "budget"],
                   "additionalProperties": false,
                   "properties": {
                     "unhooks": { "type": "string" },
+                    "takes": { "type": "string" },
                     "from": { "type": "string" },
                     "to": { "type": "string" },
                     "budget": { "type": "integer", "minimum": 1 }

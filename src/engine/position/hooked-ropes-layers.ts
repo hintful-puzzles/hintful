@@ -10,12 +10,13 @@
 import type { Point } from "../contract/types.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import {
-  clear,
+  freeRopes,
   type Hook,
   type HookedBoard,
   moveEnd,
   type Rope,
   renumbered,
+  takenOut,
 } from "./hooked-ropes.ts";
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
@@ -91,28 +92,41 @@ export function hookedLayers(board: HookedBoard): {
   return { peg, tangle: Float64Array.from(tangle) };
 }
 
-/** The hole a peg left and the hole it went to, where `after` differs from
- * `before` in that alone. */
-function carried(
-  before: ArrayLike<number>,
-  after: ArrayLike<number>,
-): { from: number; to: number } {
+/** What a move set in the layer of pegs: one peg carried from a hole to an
+ * empty one, or one rope's two pegs taken out. */
+type PegChange =
+  | { readonly kind: "carry"; readonly from: number; readonly to: number }
+  | { readonly kind: "out"; readonly rope: number };
+
+/** What changed from `before` to `after`, where they differ in one of those
+ * ways alone. */
+function pegChange(before: ArrayLike<number>, after: ArrayLike<number>): PegChange {
   const changed: number[] = [];
   for (let s = 0; s < before.length; s++) if (before[s] !== after[s]) changed.push(s);
   const [p, q] = changed;
   const fits = (from: number, to: number) =>
     before[to] === 0 && after[from] === 0 && after[to] === before[from];
-  if (changed.length === 2 && fits(p, q)) return { from: p, to: q };
-  if (changed.length === 2 && fits(q, p)) return { from: q, to: p };
-  throw new Error("hooked-ropes: a move that does not carry one peg to an empty hole");
+  if (changed.length === 2 && fits(p, q)) return { kind: "carry", from: p, to: q };
+  if (changed.length === 2 && fits(q, p)) return { kind: "carry", from: q, to: p };
+  if (
+    changed.length === 2 &&
+    after[p] === 0 &&
+    after[q] === 0 &&
+    before[p] !== 0 &&
+    endOfPeg(before[p]).rope === endOfPeg(before[q]).rope
+  )
+    return { kind: "out", rope: endOfPeg(before[p]).rope };
+  throw new Error(
+    "hooked-ropes: a move that neither carries one peg to an empty hole nor takes out one rope",
+  );
 }
 
 /**
  * The position a move leaves on a board of hooked ropes: `after` is what the
- * move set, which carries one peg of layer `pegs` from a hole to an empty one
- * and leaves `tangle` as `before` held it. The rope board lays that rope as
- * the end lifted and dropped (`moveEnd`) and takes off every rope that then
- * comes off, so play, the hint, the deal and Solve lay a rope one way.
+ * move set in layer `pegs`, leaving `tangle` as `before` held it. A peg
+ * carried to an empty hole, the rope board lays that rope as the end lifted
+ * and dropped (`moveEnd`); a rope's two pegs emptied, it takes the rope out.
+ * So play, the hint, the deal and Solve lay a rope one way.
  */
 export function laidRopes<P extends Layers>(
   w: number,
@@ -123,22 +137,53 @@ export function laidRopes<P extends Layers>(
 ): P {
   if (after[tangle] !== before[tangle])
     throw new Error(`hooked-ropes: a move that sets ${tangle}`);
-  const { from, to } = carried(before[pegs], after[pegs]);
-  const { rope, end } = endOfPeg(before[pegs][from]);
-  const moved = moveEnd(hookedOf(w, before[pegs], before[tangle]), { rope, end, to });
-  if (typeof moved === "string") throw new Error(`hooked-ropes: a move ${moved}`);
-  const { peg, tangle: tangled } = hookedLayers(renumbered(clear(moved)));
+  const change = pegChange(before[pegs], after[pegs]);
+  const board = hookedOf(w, before[pegs], before[tangle]);
+  let next: HookedBoard;
+  if (change.kind === "out") next = takenOut(board, change.rope);
+  else {
+    const { rope, end } = endOfPeg(before[pegs][change.from]);
+    const moved = moveEnd(board, { rope, end, to: change.to });
+    if (typeof moved === "string") throw new Error(`hooked-ropes: a move ${moved}`);
+    next = moved;
+  }
+  const { peg, tangle: tangled } = hookedLayers(renumbered(next));
   return { ...after, [pegs]: peg, [tangle]: tangled };
+}
+
+/** Which of `rules`' moves may be made on `p`: a move that takes a rope out
+ * only where the rope is free, which is solved for once. */
+function allowedOn<P extends Layers, M, D extends string>(
+  w: number,
+  pegs: keyof P & string,
+  tangle: keyof P & string,
+  rules: PositionRules<P, M, D>,
+  p: P,
+): (m: M) => boolean {
+  let free: number[] | null = null;
+  return (m) => {
+    const change = pegChange(p[pegs], rules.play(p, m)[pegs]);
+    if (change.kind === "carry") return true;
+    free ??= freeRopes(hookedOf(w, p[pegs], p[tangle]));
+    return free.includes(change.rope);
+  };
 }
 
 /** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
  * segment): `rules`, the description's, whose move carries a peg of layer
- * `pegs`, with the rope then laid and what comes off taken off. */
+ * `pegs` or empties a rope's two holes, with the rope then laid or taken
+ * out, and a rope taken out only where it is free. */
 export function ropesLaid<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
   tangle: keyof P & string,
   rules: PositionRules<P, M, D>,
 ): PositionRules<P, M, D> {
-  return { ...rules, play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle) };
+  const on = (p: P) => allowedOn(w, pegs, tangle, rules, p);
+  return {
+    ...rules,
+    moves: (p, only) => rules.moves(p, only).filter(on(p)),
+    legal: (p, m) => rules.legal(p, m) && on(p)(m),
+    play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle),
+  };
 }

@@ -13,37 +13,41 @@ hint:
     - {w: 5, h: 5, sizes: {ropes: 5}}
   unreached:
     across: >-
-      A line's first move almost always lets a hook go or frees a rope, which is said first: none of 129 positions walked, though 77 of 1,200 legal moves from 20 dealt 4x4 boards lay their rope across a new one on top.
+      A line's first move almost always lets a hook go or frees a rope, which is said first: none of 273 positions walked, though 77 of 1,200 legal moves from 20 dealt 4x4 boards lay their rope across a new one on top.
   pins:
-    # Held on 36 of 129 positions walked.
+    # Held on 144 of 273 positions walked.
+    takeOut: "4x4r3:0-3;4-7;12-15/111"
+    # Held on 36 of 273 positions walked.
     last:
       id: "4x4r3:5-3:0a1a2b;2-12:0a3b;11-13:3a2b1b/101"
       moves:
         - {move: carry, f: 5, t: 10}
         - {move: carry, f: 3, t: 14}
-    # Held on 9 of 129 positions walked.
+    # Held on 4 of 273 positions walked.
     offWith:
       id: "4x6r4:12-6:0b1a;8-16:2b3b;22-14:3a;0-1:1a0b2b/111010"
       moves:
         - {move: carry, f: 1, t: 13}
-    # Held on 15 of 129 positions walked.
+    # Held on 20 of 273 positions walked.
     frees: "4x6r3:13-0:0a1b2a;22-20:0b1a2b3b;5-12:3a/100"
-    # Held on 4 of 129 positions walked.
+    # Held on 4 of 273 positions walked.
     comesOff:
       id: "4x4r3:15-0:0a1b;10-14:2b;3-4:2a0b1a/101"
       moves:
         - {move: carry, f: 15, t: 1}
-    # Held on 31 of 129 positions walked.
+    # Held on 31 of 273 positions walked.
     unhooks: "4x4r3:5-3:0a1a2b;2-12:0a3b;11-13:3a2b1b/101"
-    # Held on 33 of 129 positions walked.
+    # Held on 33 of 273 positions walked.
     unwinds: "4x4r3:9-15:0a;12-4:1a2b3b;7-10:2a3b1a0a/010"
-    # Held on 1 of 129 positions walked.
+    # Held on 1 of 273 positions walked.
     plain:
       id: "5x5r5:15-10:0a1b;24-17:2b0b;19-18:3a4b;1-14:1b5a4b3a;9-3:2a5a/0101100111"
       moves:
         - {move: carry, f: 9, t: 22}
         - {move: carry, f: 19, t: 2}
         - {move: carry, f: 14, t: 11}
+        - {move: takeOut, f: 2, t: 18}
+        - {move: takeOut, f: 1, t: 11}
 
 ids:
   # Two diagonals hooked where they cross, the first rope's leg toward its
@@ -56,8 +60,9 @@ ids:
   - {id: "4x4r2:0-15:0a;3-12/1", refused: DESC_UNPAIRED_HOOK}
   # The top row's rope runs straight over the peg in hole 1.
   - {id: "4x4r2:0-3;1-13/1", refused: DESC_HIDDEN_ORDER}
-  # Two ropes that cross nothing, which come off before the first move.
-  - {id: "4x4r2:0-3;12-15/1", refused: DESC_FREE_ROPE}
+  # Two ropes that cross nothing, free before the first move.
+  - id: "4x4r2:0-3;12-15/1"
+    writesBack: true
 
 params:
   - {read: 4x4r3, full: 4x4r3}
@@ -70,7 +75,13 @@ positions:
     status: ongoing
   # The first rope's end, whose leg lies over the second, laid back across
   # the second: the hook goes, and both ropes, hooked on nothing and crossing
-  # nothing, come off.
+  # nothing, are free; each taken out, the board is solved.
   - id: "4x4r2:0-15:0a;3-12:0b/1"
     moves: [{move: carry, f: 0, t: 14}]
+    status: ongoing
+  - id: "4x4r2:0-15:0a;3-12:0b/1"
+    moves:
+      - {move: carry, f: 0, t: 14}
+      - {move: takeOut, f: 14, t: 15}
+      - {move: takeOut, f: 3, t: 12}
     status: solved

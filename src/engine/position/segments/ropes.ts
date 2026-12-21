@@ -2,7 +2,6 @@
  * other (`hooked-ropes.ts`). */
 
 import {
-  DESC_FREE_ROPE,
   DESC_HIDDEN_ORDER,
   DESC_REPEATED,
   DESC_UNPAIRED_HOOK,
@@ -10,7 +9,6 @@ import {
 import { isDigit } from "../../game-id/decimal.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
 import {
-  clear,
   type Hook,
   type HookedBoard,
   renumbered,
@@ -31,8 +29,8 @@ import type { SegmentKind } from "./segment.ts";
  * the layer of their contacts and height order (`hooked-ropes-layers.ts`).
  *
  * A board is refused where a hole holds two ends, where a contact is not on
- * two ropes once each, where a rope with no contact runs over another's peg,
- * or where a rope would come off before the first move.
+ * two ropes once each, or where a rope with no contact runs over another's
+ * peg.
  */
 export interface RopesSegment {
   readonly ropes: string;
@@ -144,7 +142,6 @@ export const ropes: SegmentKind<RopesSegment> = {
     position[seg.tangle] = tangle;
     afterEnd.push(() => {
       if (straightOverPeg(board)) r.fail(DESC_HIDDEN_ORDER);
-      if (clear(board).ropes.includes(null)) r.fail(DESC_FREE_ROPE);
     });
   },
 };

@@ -13,6 +13,11 @@
  * by the arrows whether or not one is picked up, and Enter or Space picks up
  * at it, or puts down into it. A piece that may land on any square (`walks`)
  * is carried the same way over the grid: no arrow from it names one target.
+ *
+ * Where the piece may be taken away (`takes`), a tap on it takes it where
+ * that is legal, and so do Enter and Space at the cursor. Where the board
+ * draws a piece reaching past its cell (a rope), a press anywhere along it
+ * holds it traced over the rest, and letting go on it takes it.
  */
 
 import { fromCoord } from "../board/geometry.ts";
@@ -46,24 +51,29 @@ import type { Lifted, LiftingMove, PositionUi } from "./input.ts";
 import { border } from "./render.ts";
 import { perRowOf, tubeFoot, tubeUnder } from "./tubes-layout.ts";
 
-/** The input of a game whose move `gesture.lifts` is made by carrying. */
+/** Where a press lands on a piece the board draws past its cell: a cell
+ * that a move taking the piece binds, or `null` where it is on none. */
+export type PieceAt<S> = (
+  s: S,
+  ds: { readonly tileSize: number },
+  p: Point,
+) => number | null;
+
+/** The input of a game whose move `gesture.lifts` is made by carrying, with
+ * `along` where the board draws a piece past its cell. */
 export function liftInput<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
->(gesture: LiftingMove, rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>) {
+>(
+  gesture: LiftingMove,
+  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
+  along: PieceAt<PositionState<P, B>> | null = null,
+) {
   type State = PositionState<P, B>;
-  const { lifts, columns = false } = gesture;
-  const cx: Carry<P, M, B> = {
-    ...gesture,
-    columns,
-    walks: gesture.walks === true,
-    movesOf: (s) =>
-      rulesOf(s)
-        .moves(s.position)
-        .filter((m) => m.move === lifts),
-  };
+  const cx = carryOf(gesture, rulesOf, along);
+  const { columns } = cx;
 
   return {
     /** The cursor starts on the first square the board has. */
@@ -75,7 +85,7 @@ export function liftInput<
         ),
       );
       const { x, y } = squareAt(first, s.board);
-      return { cursor: newCursor(x, y), lifted: null };
+      return { cursor: newCursor(x, y), lifted: null, traced: null };
     },
 
     /** A tube's own point is its foot, which the cursor's bar lies under; a
@@ -98,6 +108,7 @@ export function liftInput<
      * place on the grid, so it stays. */
     changedState(ui: PositionUi): void {
       ui.lifted = null;
+      ui.traced = null;
     },
 
     interpretMove: (
@@ -107,6 +118,32 @@ export function liftInput<
       p: Point,
       rawButton: number,
     ): Made<M> => interpret(cx, s, ui, { ds, p }, stripModifiers(rawButton)),
+  };
+}
+
+/** What the input of `gesture` reads. */
+function carryOf<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  gesture: LiftingMove,
+  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
+  along: PieceAt<PositionState<P, B>> | null,
+): Carry<P, M, B> {
+  const { lifts, takes } = gesture;
+  const named = (s: PositionState<P, B>, name: string) =>
+    rulesOf(s)
+      .moves(s.position)
+      .filter((m) => m.move === name);
+  return {
+    ...gesture,
+    columns: gesture.columns === true,
+    walks: gesture.walks === true,
+    movesOf: (s) => named(s, lifts),
+    takesOf: (s) => (takes === undefined ? [] : named(s, takes.move)),
+    along,
   };
 }
 
@@ -122,6 +159,9 @@ interface Carry<P extends Layers, M, B> {
   /** Whether the cursor walks while a piece is lifted, to put it down. */
   readonly walks: boolean;
   readonly movesOf: (s: PositionState<P, B>) => M[];
+  /** The legal moves that take a piece away. */
+  readonly takesOf: (s: PositionState<P, B>) => M[];
+  readonly along: PieceAt<PositionState<P, B>> | null;
 }
 
 type Made<M> = M | UiUpdate | null;
@@ -182,6 +222,15 @@ const between = <P extends Layers, M, B>(
         cellOf(m, cx.from) === source && unitOf(cx, s, cellOf(m, cx.to)) === target,
     );
 
+/** The legal move that takes away the piece with a cell on `at`. */
+const takeAt = <P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  s: PositionState<P, B>,
+  at: number,
+): M | null =>
+  cx.takesOf(s).find((m) => cellOf(m, cx.from) === at || cellOf(m, cx.to) === at) ??
+  null;
+
 /** Lifts the piece on `at`, which stays lifted until put down. */
 const pickUp = (ui: PositionUi, at: number, pointer: Point | null) => {
   ui.lifted = { from: at, dragged: pointer !== null, pointer, again: false };
@@ -199,7 +248,9 @@ function interpret<P extends Layers, M, B>(
   const { cursor, lifted = null } = ui;
   if (cursor === undefined) throw new Error("position: a lift with no cursor");
   const held: Held<P, B> = { s, ui, cursor, lifted };
-  if (button === LEFT_BUTTON) return press(cx, held, pointedAt(cx, s, ds, p), p);
+  if (button === LEFT_BUTTON) return pressAlong(cx, held, { ds, p });
+  if (button === LEFT_RELEASE && ui.traced != null)
+    return releaseTraced(cx, held, { ds, p });
   if (button === LEFT_DRAG && lifted?.dragged) {
     ui.lifted = { ...lifted, pointer: p };
     return UI_UPDATE;
@@ -219,6 +270,34 @@ function interpret<P extends Layers, M, B>(
     return UI_UPDATE;
   }
   return null;
+}
+
+/** A press, and where it is on no piece's cell, along a piece drawn past
+ * it, which it holds traced. */
+function pressAlong<P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  held: Held<P, B>,
+  { ds, p }: Pointer,
+): Made<M> {
+  const { s, ui, lifted } = held;
+  const made = press(cx, held, pointedAt(cx, s, ds, p), p);
+  if (lifted !== null || ui.lifted !== null || cx.along === null) return made;
+  const at = cx.along(s, ds, p);
+  if (at === null) return made;
+  ui.traced = at;
+  return UI_UPDATE;
+}
+
+/** The release of a press held along a piece: on it still, it takes it. */
+function releaseTraced<P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  { s, ui }: Held<P, B>,
+  { ds, p }: Pointer,
+): Made<M> {
+  const traced = ui.traced ?? null;
+  ui.traced = null;
+  const at = cx.along?.(s, ds, p) ?? null;
+  return (traced !== null && at === traced ? takeAt(cx, s, traced) : null) ?? UI_UPDATE;
 }
 
 /** A press: a second tap puts the lifted piece down, and a press on a
@@ -259,6 +338,12 @@ function release<P extends Layers, M, B>(
   pointed: number | null,
 ): Made<M> {
   if (pointed === unitOf(cx, s, lifted.from)) {
+    // A tap takes the piece away where it may be.
+    const taken = lifted.again ? null : takeAt(cx, s, lifted.from);
+    if (taken !== null) {
+      ui.lifted = null;
+      return taken;
+    }
     // A tap: the piece stays lifted for the second, or goes back.
     ui.lifted = lifted.again
       ? null
@@ -343,6 +428,8 @@ function select<P extends Layers, M, B>(
   }
   const source = sourceIn(cx, s, at);
   if (source === null) return shown ? UI_UPDATE : null;
+  const taken = takeAt(cx, s, source);
+  if (taken !== null) return taken;
   pickUp(ui, source, null);
   return UI_UPDATE;
 }

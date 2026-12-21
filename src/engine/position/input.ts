@@ -74,6 +74,10 @@ export interface LiftingMove {
   /** The value of `layer` on a square the board has none of, which the
    * cursor never stands on. */
   readonly off?: { readonly layer: string; readonly value: number };
+  /** The move that takes the piece itself away, binding `from` and `to` as
+   * the carry does: a tap on the piece makes it where it is legal, in place
+   * of picking the piece up, and so do Enter and Space at the cursor. */
+  readonly takes?: { readonly move: string; readonly does: string };
 }
 
 /** How a planning game is played: by taps, by holding a piece, by lifting a
@@ -100,6 +104,9 @@ export interface PositionUi {
   held?: HeldPiece | null;
   /** The piece lifted, in a game whose gesture lifts a piece to a cell. */
   lifted?: Lifted | null;
+  /** The cell of the piece a press holds, traced whole over the rest, in a
+   * game whose piece is taken by a tap anywhere along it. */
+  traced?: number | null;
   /** The path picked as the one that waits, until the other is, in a game
    * whose player marks paths. */
   picked?: number | null;

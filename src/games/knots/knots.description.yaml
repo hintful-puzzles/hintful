@@ -4,17 +4,18 @@ game: knots
 catalog:
   name: Knots
   description: Rope-untangling puzzle
-  objective: Move the ends of hooked ropes between holes until every rope comes off.
+  objective: Move the ends of hooked ropes between holes until every rope is free, and take each out.
   collection: own
   family: moves
 help:
   rules: |-
     Each rope runs between two pegs in a board of holes, and the ropes are
-    hooked round each other. Take every rope off the board.
+    hooked round each other. Take every rope out of the board.
 
     A move lifts one end of a rope out of its hole and drops it into an
-    empty one, over every rope in its way. A rope comes off by itself when
-    it is hooked on nothing and lies on top of every rope it crosses.
+    empty one, over every rope in its way. A rope hooked on nothing and on
+    top of every rope it crosses is free: it shines, and only a free rope
+    can be taken out.
   sections:
     - heading: How ropes hook
       body: |-
@@ -37,27 +38,32 @@ help:
     it up, then tap an empty hole to drop it there; tap the end again to put
     it back.
 
+    Tap a free rope, anywhere along it, to take it out. While you hold the
+    mouse button or your finger down on a rope, it is drawn over the rest;
+    it is taken out when you let go on it, if it is free.
+
     With the keyboard, the arrow keys move a cursor from hole to hole. Press
     Enter or Space to pick up the end on the hole the cursor is on, move the
-    cursor to an empty hole, and press Enter or Space again to drop it.
+    cursor to an empty hole, and press Enter or Space again to drop it. On
+    an end of a free rope, Enter or Space takes the rope out.
   hints: |-
     **Hint** shows the next move rather than making it. No move in Knots is
     forced by logic, so the hint looks for a short way to take every rope
-    off from here and shows you its first move. The way it finds is short,
-    but not always the shortest.
+    out from here and shows you its first move. The way it finds is short,
+    but not always the shortest. Where a rope is free, the hint takes it out
+    first.
 
     {{hint-marks}}
 
-    Each hint says what its move does: it takes every rope left off; takes
-    other ropes off, whose pegs are outlined, with or without the moved one;
-    takes the moved rope off; unhooks it from the outlined rope, so the two
-    are no longer caught; unwinds it once from the outlined rope, which still
-    holds it; or lays it across the outlined rope, on top. A rope taken off
-    comes off as the move ends.
+    Each hint says what its move does: it takes a free rope out; frees every
+    rope left; frees other ropes, whose pegs are outlined, with or without
+    the moved one; frees the moved rope; unhooks it from the outlined rope,
+    so the two are no longer caught; unwinds it once from the outlined rope,
+    which still holds it; or lays it across the outlined rope, on top.
   callouts:
     - for: "c in cells where index(c, cells) = 0"
       marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }
-      says: "{outline holes: the holes} are empty: every rope has come off"
+      says: "{outline holes: the holes} are empty: every rope has been taken out"
 produces: position
 sizes:
   w: { min: 4, max: 8 }
@@ -82,6 +88,13 @@ moves:
         peg: "0"
       - for: "c = t"
         peg: "peg(f)"
+  # The rope with its first end in f and its second in t is taken out. The
+  # rope board refuses it unless the rope is free.
+  takeOut:
+    for: "f in cells where peg(f) mod 2 = 1, t in cells where peg(t) = peg(f) + 1"
+    set:
+      - for: "c in cells where c = f or c = t"
+        peg: "0"
 finish:
   - "forall c in cells: peg(c) = 0"
 phrases:
@@ -89,32 +102,37 @@ phrases:
   # it in, both ringed.
   carry: "move {ring end: the ringed end} to {ring hole: the ringed hole}"
 steps:
-  # A step offers the first move of a short line that takes every rope off,
+  # A step offers the first move of a short line that takes every rope out,
   # and says what that move does on the board.
-  # After this move every rope left comes off.
+  # A free rope, its two pegs ringed, taken out.
+  takeOut:
+    ring: rope
+    look: "{ring: the rope on the ringed pegs} is free: it is hooked on nothing and lies on top of every rope it crosses"
+    move: "take it out"
+  # After this move every rope left is free.
   last:
     ring: [end, hole]
     move: "{carry}"
-    effect: "that takes every rope off"
-  # The moved rope and others come off after this move, theirs outlined.
+    effect: "that frees every rope left"
+  # The moved rope and others are free after this move, theirs outlined.
   offWith:
     ring: [end, hole]
     marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that takes off its rope and {n: the rope | the ropes} on {outline rope: the outlined pegs}"
-  # Other ropes come off after this move, their pegs outlined.
+    effect: "that frees its rope and {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+  # Other ropes are free after this move, their pegs outlined.
   frees:
     ring: [end, hole]
     marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that takes off {n: the rope | the ropes} on {outline rope: the outlined pegs}"
-  # The moved rope comes off after this move.
+    effect: "that frees {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+  # The moved rope is free after this move.
   comesOff:
     ring: [end, hole]
     move: "{carry}"
-    effect: "that takes its rope off"
+    effect: "that frees its rope"
   # The move lets go the last hook its rope holds on the rope on the
   # outlined pegs.
   unhooks:
@@ -161,21 +179,30 @@ deal:
   ropes: { layer: peg, moves: 16, line: [3, 6], budget: 500 }
 play:
   gestures:
-    carry: { carry: true, from: f, to: t, does: move the end there }
+    carry:
+      carry: true
+      from: f
+      to: t
+      does: move the end there
+      takes: { move: takeOut, does: take out its rope }
   draw:
     - { ropes: peg, tangle: tangle }
   boards: [4x4r3, 4x6r4, 5x6r5, 6x6r6]
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
-    ring: "the move to make: the end to lift and the hole to drop it in."
+    ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."
     outline: "the pegs of another rope: the one the move frees, unhooks its rope from, or lays its rope across."
 hint:
   planner:
     unhooks: carry
+    takes: takeOut
     from: f
     to: t
     budget: 3000
   say:
+    - step: takeOut
+      when: takesOut
+      ring: "{c in cells where c = f or c = t}"
     - step: last
       when: "left = 1"
       ring: &move { end: "{c in cells where c = f}", hole: "{c in cells where c = t}" }

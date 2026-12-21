@@ -13,6 +13,7 @@ import {
   cleared,
   clearing,
   endMoves,
+  isTakeOut,
   played,
   positionKey,
   type SearchWork,
@@ -49,21 +50,25 @@ const SCREENSHOT = board([
 ]);
 
 describe("clearing", () => {
-  it("clears the screenshot in two moves, which no one move does", () => {
+  it("clears the screenshot in two moves of an end, which no one move does, each rope taken out once free", () => {
     const memo = new ShapeMemo();
     const out = clearing(SCREENSHOT, 200, memo);
     if (out.kind !== "found") throw new Error(out.kind);
-    expect(out.line).toHaveLength(2);
+    // The first frees red, which is taken out before the second move.
+    expect(out.line.map(isTakeOut)).toEqual([false, true, false, true, true]);
     const end = out.line.reduce((b, m) => played(b, m, memo), SCREENSHOT);
     expect(cleared(end)).toBe(true);
   });
 
-  it("answers a board that comes off by itself with no move", () => {
+  it("takes out free ropes one by one, a board whose ropes are free with no other move", () => {
     const apart = board([
       { ends: [at(0, 0), at(0, 3)], hooks: [] },
       { ends: [at(3, 0), at(3, 3)], hooks: [] },
     ]);
-    expect(clearing(apart, 0)).toEqual({ kind: "found", line: [] });
+    expect(clearing(apart, 3)).toEqual({
+      kind: "found",
+      line: [{ takeOut: 0 }, { takeOut: 1 }],
+    });
   });
 
   it("is out of reach once its budget of positions is spent", () => {

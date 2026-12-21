@@ -143,18 +143,8 @@ function othersMade(
     }
     if (!moves.some((m) => m.name === name))
       throw new CompileError(`play gestures: no move ${name}`);
-    const [key, other] =
-      "block" in gesture
-        ? ["back", gesture.back.move]
-        : [
-            "otherwise",
-            "tap" in gesture
-              ? gesture.otherwise
-              : "keys" in gesture
-                ? gesture.otherwise?.move
-                : undefined,
-          ];
-    if (other === undefined) continue;
+    const [key, other] = otherNamed(gesture);
+    if (other === null) continue;
     if ("keys" in gesture && gesture.otherwise !== undefined) {
       // The other move has a gesture of its own, or the keys alone make it.
       const { keys, toward } = gesture.otherwise;
@@ -173,6 +163,15 @@ function othersMade(
     others.set(other, gesture);
   }
   return others;
+}
+
+/** The other move a gesture makes, if any, and the key that names it. */
+function otherNamed(gesture: Gesture): [string, string | null] {
+  if ("block" in gesture) return ["back", gesture.back.move];
+  if ("carry" in gesture) return ["takes", gesture.takes?.move ?? null];
+  if ("tap" in gesture) return ["otherwise", gesture.otherwise ?? null];
+  if ("keys" in gesture) return ["otherwise", gesture.otherwise?.move ?? null];
+  return ["otherwise", null];
 }
 
 /** A pick is named for itself, and makes the moves of its buttons. */
@@ -670,7 +669,7 @@ function landsAnywhere(
  * names one, and walked to by the cursor where it lands anywhere. */
 function liftingOf(
   move: string,
-  { from, to, does, target }: Extract<Gesture, { carry: true }>,
+  { from, to, does, target, takes }: Extract<Gesture, { carry: true }>,
   moves: readonly MoveBinders[],
 ) {
   return {
@@ -678,6 +677,7 @@ function liftingOf(
     from,
     to,
     does,
+    ...(takes === undefined ? {} : { takes }),
     ...(target === undefined ? {} : { columns: true as const }),
     ...(target === undefined && landsAnywhere(moves, move, to)
       ? { walks: true as const }

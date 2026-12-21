@@ -1,9 +1,9 @@
 /**
  * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes
  * laid at random at a random height order, tangled by random moves with
- * nothing coming off, and kept where no rope is free and the search
- * (`hooked-ropes-search.ts`) clears it in a line of the length asked for,
- * within its budget. A board the search cannot see through from the start
+ * no rope taken out, and kept where no rope is free and the search
+ * (`hooked-ropes-search.ts`) clears it in a line with as many moves of an end
+ * as asked for, within its budget. A board the search cannot see through from the start
  * is one whose hint never helps.
  */
 
@@ -12,14 +12,14 @@ import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import {
-  clear,
+  freeRopes,
   type HookedBoard,
   moveEnd,
   type Rope,
   straightOverPeg,
 } from "./hooked-ropes.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
-import { clearing, endMoves, ShapeMemo } from "./hooked-ropes-search.ts";
+import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
 
 /** What a deal is asked for: the grid of sockets, how many ropes, the
  * random moves that tangle them, the length of line to keep, and the
@@ -83,7 +83,7 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
       if (typeof after === "string") throw new Error(`hooked-ropes: ${after}`);
       board = after;
     }
-    if (clear(board, memo.taut).ropes.some((r) => r === null)) {
+    if (freeRopes(board, memo.taut).length > 0) {
       drawRejected("hooked-ropes: a rope free at the start");
       continue;
     }
@@ -97,7 +97,8 @@ export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
       drawRejected("hooked-ropes: past the search");
       continue;
     }
-    const n = out.line.length;
+    // The ropes' taking out is no part of the tangle's length.
+    const n = out.line.filter((m) => !isTakeOut(m)).length;
     if (n < deal.line[0] || n > deal.line[1]) {
       drawRejected("hooked-ropes: a line out of range");
       continue;

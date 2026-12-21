@@ -13,14 +13,20 @@
  * point, a coil, the turns do not show; either is drawn as a knot, a bead
  * of both ropes' colors, with a coil's turns written on it.
  *
+ * A free rope, which the player may take out, shines: a light halo round
+ * its body, painted over the ropes it lies on, as it lies over every rope
+ * it crosses.
+ *
  * The cursor is corner brackets round a hole, a peg picked up wears the held
  * ring, and a peg the pointer drags is drawn at the pointer, its rope
  * following over everything, as an end lifted goes over every rope in its
- * way. Ropes cross anywhere, so every frame is painted whole.
+ * way. A rope a press holds along its body is painted over everything, so
+ * the player sees which one letting go takes. Ropes cross anywhere, so every
+ * frame is painted whole.
  */
 
 import { FREE } from "../color/colors.ts";
-import { cellSurface, GRID_DARK, HELD, INK } from "../color/palette.ts";
+import { cellSurface, GRID_DARK, HELD, INK, PAPER } from "../color/palette.ts";
 import {
   COL_CURSOR,
   COL_HINT_OUTLINE,
@@ -39,6 +45,7 @@ import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import {
   crossings,
+  freeRopes,
   type HookedBoard,
   type Shapes,
   straightOverPegs,
@@ -63,9 +70,11 @@ const COL_BOARD = FIRST_GAME_SLOT;
 const COL_HOLE = FIRST_GAME_SLOT + 1;
 const COL_EDGE = FIRST_GAME_SLOT + 2;
 const COL_HELD = FIRST_GAME_SLOT + 3;
+/** The halo of a free rope. */
+const COL_SHINE = FIRST_GAME_SLOT + 4;
 /** The first of the ropes' colors, one a rope, which tell the ropes apart
  * and mean nothing else. */
-const COL_ROPE = FIRST_GAME_SLOT + 4;
+const COL_ROPE = FIRST_GAME_SLOT + 5;
 
 export function ropesColors(background: Color): Color[] {
   const out = rolePalette(background);
@@ -73,6 +82,7 @@ export function ropesColors(background: Color): Color[] {
   out[COL_HOLE] = GRID_DARK;
   out[COL_EDGE] = INK;
   out[COL_HELD] = HELD;
+  out[COL_SHINE] = PAPER;
   for (const [k, color] of FREE.entries()) out[COL_ROPE + k] = color;
   return out;
 }
@@ -345,6 +355,11 @@ interface RopesScene {
   readonly drawn: readonly (Strand | null)[];
   /** The rope a drag holds, painted apart, or -1. */
   readonly held: number;
+  /** The ropes that are free. */
+  readonly free: readonly number[];
+  /** The rope a press holds along its body, painted over everything, or
+   * -1. */
+  readonly traced: number;
 }
 
 /** The surface, the win flash and a step's stripes on it, and the holes. */
@@ -385,6 +400,13 @@ function paintRopes(dr: GameDrawing, scene: RopesScene): void {
   // rope's own body.
   for (const { a, along } of crossingTops(board, drawn, order))
     paintOver(dr, scene, a, along, 2 * width);
+  // A free rope lies over every rope it crosses.
+  for (const a of scene.free) {
+    if (!order.includes(a)) continue;
+    const at = (drawn[a] as Strand).at;
+    stroke(dr, at, COL_SHINE, width + 2 * EDGE + 2 * shineOf(width));
+    paintRope(dr, at, COL_ROPE + a, width);
+  }
   for (const a of order)
     for (const s of (board.ropes[a] ?? { ends: [] }).ends)
       paintPeg(dr, scene, scene.pixel(board.sockets[s]), a);
@@ -438,6 +460,21 @@ function paintOver(
   const line = (drawn[a] as Strand).at;
   stroke(dr, around(line, along, reach), COL_EDGE, width + 2 * EDGE);
   stroke(dr, around(line, along, reach + 2 * EDGE + width / 2), COL_ROPE + a, width);
+}
+
+/** How wide a free rope's halo is beyond its edge, on each side. */
+const shineOf = (width: number): number => Math.max(2, Math.round(width / 2));
+
+/** The rope a press holds, painted over everything with its pegs. */
+function paintTraced(dr: GameDrawing, scene: RopesScene): void {
+  const { board, drawn, traced, width, pixel } = scene;
+  const rope = board.ropes[traced];
+  const strand = drawn[traced];
+  if (rope === null || strand === null) return;
+  if (scene.free.includes(traced))
+    stroke(dr, strand.at, COL_SHINE, width + 2 * EDGE + 2 * shineOf(width));
+  paintRope(dr, strand.at, COL_ROPE + traced, width);
+  for (const s of rope.ends) paintPeg(dr, scene, pixel(board.sockets[s]), traced);
 }
 
 /** Rope `a`'s peg at `at`. */
@@ -499,6 +536,7 @@ function sceneOf<P extends Layers, B>(
   draw: RopesDraw["ropes"],
   ds: RopesDrawState,
   state: PositionState<P, B>,
+  ui: PositionUi,
   dragged: Lifted | null,
 ): RopesScene {
   const { w, h } = state.board;
@@ -513,6 +551,7 @@ function sceneOf<P extends Layers, B>(
     y: b + p.y * ts + ts / 2,
   });
   const width = ropeWidth(ts);
+  const traced = ui.traced ?? null;
   return {
     board,
     shapes,
@@ -528,6 +567,60 @@ function sceneOf<P extends Layers, B>(
       dragged === null
         ? -1
         : board.ropes.findIndex((r) => r?.ends.includes(dragged.from)),
+    free: freeRopes(board, () => shapes),
+    traced:
+      traced === null ? -1 : board.ropes.findIndex((r) => r?.ends.includes(traced)),
+  };
+}
+
+/** How far from `p` the segment from `a` to `b` comes. */
+function segmentDistance(p: Point, a: Point, b: Point): number {
+  const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  const t =
+    len2 === 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2),
+        );
+  return Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y);
+}
+
+/** The shapes last solved for a press, by the board's layers. */
+let pressedShapes: { key: string; shapes: Shapes } | null = null;
+
+/** Where a press lands on a board of ropes: the hole of the first end of the
+ * rope drawn nearest the pointer, within a fingertip's reach of its body, or
+ * `null` where none is. The top one of two equally near. */
+export function ropeAt<P extends Layers, B>({ ropes: draw }: RopesDraw) {
+  return (
+    state: PositionState<P, B>,
+    { tileSize: ts }: { readonly tileSize: number },
+    p: Point,
+  ): number | null => {
+    const pegs = state.position[draw.pegs];
+    const tangle = state.position[draw.tangle];
+    const board = hookedOf(state.board.w, pegs, tangle);
+    const key = `${state.board.w}:${pegs.join()}/${tangle.join()}`;
+    if (pressedShapes?.key !== key) pressedShapes = { key, shapes: tauten(board) };
+    const b = border(ts);
+    const pixel = (q: Point): Point => ({
+      x: b + q.x * ts + ts / 2,
+      y: b + q.y * ts + ts / 2,
+    });
+    const reach = ropeWidth(ts) / 2 + Math.max(4, Math.round(ts * 0.2));
+    let best: { rope: number; d: number } | null = null;
+    pressedShapes.shapes.forEach((shape, a) => {
+      if (shape === null) return;
+      const at = shape.map(pixel);
+      let d = Infinity;
+      for (let i = 0; i + 1 < at.length; i++)
+        d = Math.min(d, segmentDistance(p, at[i], at[i + 1]));
+      const higher = best !== null && d === best.d && board.above[a][best.rope];
+      if (d <= reach && (best === null || d < best.d || higher)) best = { rope: a, d };
+    });
+    const found = best as { rope: number; d: number } | null;
+    return found === null ? null : (board.ropes[found.rope]?.ends[0] ?? null);
   };
 }
 
@@ -541,11 +634,12 @@ export function redrawRopes<P extends Layers, B, M>(
   const { state, ui, flash, hint } = frame;
   const lifted = ui.lifted ?? null;
   const dragged = lifted?.dragged === true && lifted.pointer !== null ? lifted : null;
-  const scene = sceneOf(draw, ds as RopesDrawState, state, dragged);
+  const scene = sceneOf(draw, ds as RopesDrawState, state, ui, dragged);
   const marks = stepMarks(hint ?? frame.deadEnd);
   const index = (p: Point) => p.y * scene.w + p.x;
   paintHoles(dr, scene, flash, new Set(marks.of("stripes", CELL).map(index)));
   paintRopes(dr, scene);
+  if (scene.traced >= 0) paintTraced(dr, scene);
   if (lifted !== null && dragged === null)
     paintHeld(dr, scene, scene.pixel(scene.board.sockets[lifted.from]));
   if (dragged !== null && scene.held >= 0) paintDragged(dr, scene, dragged);

@@ -1,8 +1,9 @@
 ## Next
 
-Section 5, the owner's playtest of 2026-12-21: 5.1 first, since the room
-rule (5.2) and the deal (5.3) need turns that take up length. 5.4 is
-independent. Re-run 4.2's reading after 5.1 and 5.4.
+Section 5, the owner's playtest of 2026-12-21: 5.4 is done (its save break,
+this morning's Knots saves no longer opening, follows from the owner's rule
+as the ID break does). 5.1 next, since the room rule (5.2) and the deal (5.3)
+read the twist's length. Re-run 4.2's reading after 5.1.
 
 ## 1. The rope model
 
@@ -73,12 +74,9 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       deal and hint follow. An ID with more turns than fit is refused; Knots
       shipped 2026-12-21, so the owner's direction covers that break.
 - [ ] 5.3 A fresh board never has more than two crossings at one spot.
-- [ ] 5.4 Free ropes stay until the player takes them out: taking out a free
-      rope is its own move, refused for a rope that is not free. A free rope
-      shows that it is free; it is taken out by a tap or click on it, or
-      Enter on it. The owner points at Skein's pick (its `pick` gesture, a
-      tap along a rope, the press tracing the whole rope): reuse what fits. The hint offers taking out as a step, and "takes off"
-      becomes "frees". Solved is every rope taken out.
+- [x] 5.4 Free ropes stay until the player takes them out, by a tap along
+      the rope or Enter on its peg; a free rope shines; the hint offers it,
+      and "takes off" becomes "frees".
 - [ ] 5.5 What 4.2's reader found hard to read, for 4.5 if 5.1 and 5.3 do
       not settle it: a knot over the ringed peg; a hooked rope's taut line
       through another rope's peg, where "caught on it" and "lies across it"

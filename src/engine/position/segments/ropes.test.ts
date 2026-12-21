@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  DESC_FREE_ROPE,
   DESC_HIDDEN_ORDER,
   DESC_REPEATED,
   DESC_TOO_SHORT,
@@ -97,12 +96,6 @@ describe("the ropes segment", () => {
   it("refuses a straight rope over another's peg", () => {
     // Socket 5 lies on the diagonal from 0 to 15.
     expect(board(4, 4, 2, "0-15;5-7/0")).toBe(DESC_HIDDEN_ORDER);
-  });
-
-  it("refuses a rope that would come off before the first move", () => {
-    expect(board(4, 4, 2, "0-15;3-12/1")).toBe(DESC_FREE_ROPE);
-    // Under the other, the first is held; the second still comes off.
-    expect(board(4, 4, 2, "0-15;3-12/0")).toBe(DESC_FREE_ROPE);
   });
 
   it("refuses a desc cut short", () => {

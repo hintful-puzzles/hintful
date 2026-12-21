@@ -165,9 +165,28 @@ function movingGesture<
     // The press is on the token, and the pointer lets go on the neighbor it
     // goes to, which lies in the octant it is aimed.
     return between(cx, gesture.aim, gesture.toward, "aim");
-  // The press is on the source, and the pointer lets go on the target.
-  if ("lifts" in gesture) return between(cx, gesture.from, gesture.to, "lift");
+  if ("lifts" in gesture) return liftGesture(cx, gesture);
   return null;
+}
+
+/** A lift's gesture: the press is on the source, and the pointer lets go on
+ * the target; a move that takes the piece away is a tap on it. */
+function liftGesture<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  cx: PlannerContext<P, M, B, D>,
+  gesture: Extract<PositionGesture, { lifts: string }>,
+): Gesturing<P, M, B> {
+  const lift = between(cx, gesture.from, gesture.to, "lift");
+  const { takes } = gesture;
+  if (takes === undefined) return lift;
+  return (s, ui, tileSize, m) =>
+    "move" in m && m.move === takes.move
+      ? [click(middle(cx, s, tileSize, cellOf(m, gesture.from)))]
+      : lift(s, ui, tileSize, m);
 }
 
 /** A drag from the cell of a move's binder `from` to that of its `to`. */

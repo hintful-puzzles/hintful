@@ -1,6 +1,6 @@
 /**
  * The search over boards of hooked ropes (`hooked-ropes.ts`): a short line
- * of moves that takes every rope off, best first ({@link clearing}),
+ * of moves that takes every rope out, best first ({@link clearing}),
  * budgeted in positions.
  *
  * Nearly all of a move's cost is the taut drawing, so the search keeps each
@@ -13,18 +13,30 @@
 
 import type { SearchOutcome } from "../hint/search-outcome.ts";
 import {
-  clear,
   contactsAfter,
   crossings,
   type EndMove,
+  freeRopes,
   type HookedBoard,
   laidEnd,
   moveEnd,
   type Shapes,
   swept,
   type Taut,
+  takenOut,
   tauten,
 } from "./hooked-ropes.ts";
+
+/** A free rope taken out. */
+export interface TakeOut {
+  readonly takeOut: number;
+}
+
+/** A move on a board of hooked ropes: an end to a socket, or a free rope
+ * taken out. */
+export type RopeMove = EndMove | TakeOut;
+
+export const isTakeOut = (m: RopeMove): m is TakeOut => "takeOut" in m;
 
 /** A board's ropes, written so that two boards with the same ropes, ends and
  * contacts write the same; contacts are numbered as `moveEnd` leaves them, in
@@ -101,16 +113,36 @@ export function endMoves(board: HookedBoard): EndMove[] {
   return out;
 }
 
-/** `board` after `move`, with every rope it frees taken off. */
+/** `board` after `move`. */
 export function played(
   board: HookedBoard,
-  move: EndMove,
+  move: RopeMove,
   memo: ShapeMemo,
 ): HookedBoard {
+  if (isTakeOut(move)) return takenOut(board, move.takeOut);
   const after = moveEnd(board, move, memo.taut);
   if (typeof after === "string")
     throw new Error(`hooked-ropes: a move refused: ${after}`);
-  return clear(after, memo.taut);
+  return after;
+}
+
+/** The ropes taken out of `board` one at a time, each free once those before
+ * it are out, until none is: the moves, and the board they leave. */
+export function drained(
+  board: HookedBoard,
+  taut: Taut,
+): { readonly out: TakeOut[]; readonly left: HookedBoard } {
+  const out: TakeOut[] = [];
+  let left = board;
+  for (
+    let [free] = freeRopes(left, taut);
+    free !== undefined;
+    [free] = freeRopes(left, taut)
+  ) {
+    out.push({ takeOut: free });
+    left = takenOut(left, free);
+  }
+  return { out, left };
 }
 
 export const cleared = (board: HookedBoard): boolean =>
@@ -153,36 +185,43 @@ class Buckets<T> {
  * moves made to it, and its board once it is taken. */
 interface Node {
   readonly from: Node | null;
-  readonly move: EndMove | null;
+  readonly move: RopeMove | null;
   readonly made: number;
   board: HookedBoard | null;
 }
 
-/** `node`'s board, with every rope it frees taken off: `start`, or the
- * board before it with its move made. */
+/** `node`'s board: `start`, or the board before it with its move made. */
 function settled(node: Node, start: HookedBoard, memo: ShapeMemo): HookedBoard {
   const { from, move } = node;
-  if (from === null || move === null) return clear(start, memo.taut);
+  if (from === null || move === null) return start;
   const before = from.board as HookedBoard;
+  if (isTakeOut(move)) return takenOut(before, move.takeOut);
   const laid = laidEnd(before, move, memo.taut);
   if (typeof laid === "string")
     throw new Error(`hooked-ropes: a move refused: ${laid}`);
-  return clear(swept(laid, memo.taut(before), move.rope, memo.taut), memo.taut);
+  return swept(laid, memo.taut(before), move.rope, memo.taut);
 }
 
-/** The moves from the start to `node`. */
-function lineTo(node: Node): SearchOutcome<EndMove> {
-  const line: EndMove[] = [];
+/** The moves from the start to `node`, then `after`. */
+function lineTo(node: Node, after: readonly RopeMove[] = []): SearchOutcome<RopeMove> {
+  const line: RopeMove[] = [];
   for (let n: Node = node; n.move !== null && n.from !== null; n = n.from)
     line.push(n.move);
-  return { kind: "found", line: line.reverse() };
+  return { kind: "found", line: [...line.reverse(), ...after] };
 }
+
+/** How many ropes `board` still holds. */
+const ropesOn = (board: HookedBoard): number =>
+  board.ropes.filter((r) => r !== null).length;
 
 /**
  * A short line of moves that clears `board`: best first, each position taken
  * in order of the moves made to it and those still to come as it guesses
  * them, one for each contact, since a move lets go of at most one a pair,
- * and one more to take the ropes off; among equals, in the order reached.
+ * and one for each rope to take it out; among equals, in the order reached.
+ * Where a rope is free, the one move tried is taking out the first free one:
+ * a free rope is held by nothing and holds nothing, so it only waits to be
+ * taken out, and the order free ropes go in changes no other.
  * The guess is no bound: a move lets go of contacts on several pairs at once.
  * Or a proof that none does (every position reached, none clear), or out of
  * reach once `budget` positions are taken from the queue.
@@ -197,13 +236,13 @@ export function clearing(
   budget: number,
   memo: ShapeMemo = new ShapeMemo(),
   work: SearchWork = { expanded: 0, children: 0 },
-): SearchOutcome<EndMove> {
+): SearchOutcome<RopeMove> {
   const queue = new Buckets<Node>();
-  const enqueue = (node: Node, contacts: number) =>
-    queue.push(node.made + contacts + 1, node);
+  const enqueue = (node: Node, contacts: number, ropes: number) =>
+    queue.push(node.made + contacts + ropes, node);
   const settle = (node: Node) => settled(node, board, memo);
   const fewest = new Map<string, number>();
-  enqueue({ from: null, move: null, made: 0, board: null }, 0);
+  enqueue({ from: null, move: null, made: 0, board: null }, 0, 0);
   for (let node = queue.next(); node !== null; node = queue.next()) {
     const now = settle(node);
     if (cleared(now)) return lineTo(node);
@@ -213,14 +252,25 @@ export function clearing(
     fewest.set(key, node.made);
     if (++work.expanded > budget) return { kind: "out-of-reach" };
     node.board = now;
+    const ropes = ropesOn(now);
+    const [free] = freeRopes(now, memo.taut);
+    if (free !== undefined) {
+      work.children++;
+      const move = { takeOut: free };
+      enqueue({ from: node, move, made: node.made + 1, board: null }, 0, ropes - 1);
+      continue;
+    }
     for (const move of endMoves(now)) {
       work.children++;
       const child = { from: node, move, made: node.made + 1, board: null };
       const contacts = contactsAfter(now, move, memo.taut);
       // With no contact the ropes are straight, which costs no solve, and
-      // a board that clears is told at once.
-      if (contacts === 0 && cleared(settle(child))) return lineTo(child);
-      enqueue(child, contacts);
+      // a board whose ropes then all come out is told at once.
+      if (contacts === 0) {
+        const { out, left } = drained(settle(child), memo.taut);
+        if (cleared(left)) return lineTo(child, out);
+      }
+      enqueue(child, contacts, ropes);
     }
   }
   return { kind: "lost" };

@@ -73,11 +73,15 @@ drawing then pulls the three together where that is shortest, which is how
 a rope wound round two at once lies. No move is refused but one to a socket
 that holds an end.
 
-A rope **comes off** when it has no contact and lies above every rope it
+A rope is **free** when it has no contact and lies above every rope it
 crosses. It then has no obstacle, so it is straight: "straight with nothing
-on top" in the owner's words. Coming off moves no other rope's shape, since
-a rope with no contact bends nothing; ropes come off by themselves after each
-move, as many as are free.
+on top" in the owner's words. **Decided (the owner's playtest, 2026-12-21):
+a free rope stays until the player takes it out**, a move of its own,
+refused for a rope that is not free; the board is solved when every rope is
+taken out. Taking one out moves no other rope's shape, since a rope with no
+contact bends nothing. The player sees a rope come free and chooses when to
+clear it, where ropes vanishing by themselves took the last step of every
+untangling out of their hands.
 
 The idealization: a rope whose shape changes (a contact made or let go)
 slides over or under ropes, where a real rope could catch. Only a contact
@@ -125,7 +129,7 @@ menu is measured). The id writes each rope's two sockets and its hooks in
 order, each with its leg bit, and each pair's height order; it refuses a
 hook the shapes cannot hold. The deal lays straight ropes at random with a
 random height order, none lying over another's peg, then makes random
-moves with coming off turned off, and keeps a board whose clearing, found
+moves of an end, and keeps a board whose clearing, found
 by the hint's search within its budget, is in the size's range and has no
 rope free at the start (`src/engine/position/hooked-ropes-deal.ts`). The
 range's low end is exact at two, since the search tries every first move,
@@ -141,7 +145,8 @@ gestures and `finish` (no peg left) stay formulas. The **tangle**, each
 rope's contacts in order and each pair's height order, is one layer of
 numbers as long as it needs, which only the rope board writes and no
 formula reads; after the compiled move carries a peg, the rope board lays
-the rope (`moveEnd`) and takes off what comes off. A capped encoding in
+the rope (`moveEnd`), and after one that empties a rope's two holes it
+takes the rope out, which it refuses unless the rope is free. A capped encoding in
 layers of a value a cell was weighed and refused: it would refuse a move
 past the cap, and the spec refuses none.
 
@@ -150,19 +155,24 @@ contacts in order, each a number the other rope writes too and `a` or `b`
 for its leg over, then `/` and each pair's height order as a bit. It
 refuses two ends in a hole, a contact not on two ropes once each (the
 "hook the shapes cannot hold": any other contacts the taut drawing places),
-a straight rope over another's peg, as the deal does, and a rope that would
-come off before the first move, which a dealt board never has.
+and a straight rope over another's peg, as the deal does. A rope free at the
+start loads, though a dealt board never has one: free ropes are a state
+play reaches.
 
 ### The hint
 
 A search over boards (sockets, hooks, height orders) gives the first move
-of a short clearing: best first, guessing a move for each contact left
-(`src/engine/position/hooked-ropes-search.ts`). A shortest one is out of
+of a short clearing: best first, guessing a move for each contact left and
+one for each rope to take out (`src/engine/position/hooked-ropes-search.ts`).
+Where a rope is free, the one move it tries is taking out the first free
+one: a free rope is held by nothing and holds nothing, so it only waits, and
+the order free ropes go in changes no other. A line's take-outs are no part
+of its length as the deal and the hint's `left` count it, so the measures
+below still read in moves of an end. A shortest one is out of
 reach past three moves (§ "Measured: the search"), so the words never say
 "fewest". Its words
-say what the move does on the board: lets a hook go, lays the rope across
-another on top, frees ropes that then come off. A rope's coming off is no
-step: it happens by itself. The planner is `unhooks`
+say what the move does on the board: takes a free rope out, lets a hook go,
+lays the rope across another on top, frees ropes. The planner is `unhooks`
 (`planners/unhooks.ts`), with a budget of 3,000 positions.
 
 **Decided: another rope is shown by its pegs, never named by its color.**
@@ -178,10 +188,18 @@ move's rules a rope that crossed under another and is laid back over it is
 hooked, never simply over it; what a move can do without a hook is bring
 its rope to cross one it did not, on top. That holds on 77 of 1,200 legal
 moves from 20 dealt 4×4 boards, but the search's line almost never opens
-with one (none of 129 positions the scan walked), so its step is listed
+with one (none of 273 positions the scan walked), so its step is listed
 unreached in the cases.
 
 ### Input
+
+A free rope shines, a light halo round its body, and is taken out by a tap
+on it: on either peg, or anywhere along it as Skein picks a rope up, a press
+held on it drawing it over the rest until it is let go; or by Enter on
+either peg. The carry states its take-out (`takes`), so the engine's carry
+input makes it, and a rope's body is found by the rope board's drawing
+(`ropeAt`). A tap on a peg of a rope that is not free picks its end up as
+before.
 
 Drag an end to an empty socket, or tap the end and then the socket (Ball
 Sort's carry). The arrows move a cursor between sockets; Enter lifts the
@@ -379,7 +397,7 @@ may keep is the drawing's question (task 3.2): the deal rejects none yet.
   where neither rope shows which lies on top, and the ID refuses it; the
   deal rejects such a board as it does a straight lay (7 of 60 deals at
   6×6 with 6 ropes; none in 60 at 5×5 with 4). Play can still reach one,
-  and there the hidden order decides whether the rope comes off once the
+  and there the hidden order decides whether the rope is free once the
   peg moves (10 of 10 reached by random play). The layers keep the order, so
   play loses nothing; the drawing shows it by painting the rope across a
   peg whose rope it lies over, where every other peg is painted over the

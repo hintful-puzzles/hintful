@@ -1,6 +1,7 @@
 /**
  * Ropes between sockets, caught on each other at contacts: the board, the
- * move that takes one end to another socket, and ropes coming off. Only a
+ * move that takes one end to another socket, and which ropes are free to be
+ * taken out. Only a
  * contact is topology. Every other pair of ropes has a height order, and
  * crosses wherever the two ropes' shapes do, the higher on top; a rope whose
  * shape changes slides over and under the rest as that order says. The rules
@@ -338,9 +339,9 @@ export function crossings(s: readonly Point[], t: readonly Point[]): [Along, Alo
   return out;
 }
 
-/** Whether rope `a` comes off: on, with no contact, and above every rope its
- * shape crosses. Such a rope is straight. */
-function comesOff(board: HookedBoard, shapes: Shapes, a: number): boolean {
+/** Whether rope `a` is free: on, with no contact, and above every rope its
+ * shape crosses. Such a rope is straight, and nothing holds it. */
+function isFree(board: HookedBoard, shapes: Shapes, a: number): boolean {
   const rope = board.ropes[a];
   const shape = shapes[a];
   if (rope === null || shape === null || rope.hooks.length > 0) return false;
@@ -351,16 +352,16 @@ function comesOff(board: HookedBoard, shapes: Shapes, a: number): boolean {
   });
 }
 
-/** The board with every rope that comes off taken off, again until none
- * does: a rope with no contact bends no other, so the order is immaterial. */
-export function clear(board: HookedBoard, taut: Taut = tauten): HookedBoard {
-  let now = board;
-  for (;;) {
-    const shapes = taut(now);
-    const off = now.ropes.map((_, a) => comesOff(now, shapes, a));
-    if (!off.includes(true)) return now;
-    now = { ...now, ropes: now.ropes.map((r, a) => (off[a] ? null : r)) };
-  }
+/** The ropes that are free, which the player may take out, lowest first. */
+export function freeRopes(board: HookedBoard, taut: Taut = tauten): number[] {
+  const shapes = taut(board);
+  return board.ropes.flatMap((_, a) => (isFree(board, shapes, a) ? [a] : []));
+}
+
+/** The board with rope `a` taken out. A free rope bends no other, so no
+ * other's shape changes. */
+export function takenOut(board: HookedBoard, a: number): HookedBoard {
+  return { ...board, ropes: board.ropes.map((r, i) => (i === a ? null : r)) };
 }
 
 /** Whether socket `s` lies on the segment from `p` to `q`, short of its
@@ -622,8 +623,7 @@ export function renumbered(board: HookedBoard): HookedBoard {
   };
 }
 
-/** The board after `move`, with nothing yet taken off, or why it cannot be
- * made. */
+/** The board after `move`, or why it cannot be made. */
 export function moveEnd(
   board: HookedBoard,
   move: EndMove,

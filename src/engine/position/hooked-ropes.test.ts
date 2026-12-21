@@ -1,10 +1,9 @@
-/** The rope model's move, taut shapes and coming off, each case worked out
+/** The rope model's move, taut shapes and free ropes, each case worked out
  * by hand from the table in the add-knots design. */
 
 import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
 import {
-  clear,
   crossings,
   type Hook,
   type HookedBoard,
@@ -12,6 +11,7 @@ import {
   type Rope,
   tauten,
 } from "./hooked-ropes.ts";
+import { drained } from "./hooked-ropes-search.ts";
 
 /** A grid of sockets `w` across and `h` down, socket `x + y * w` at (x, y). */
 const grid = (w: number, h: number) =>
@@ -39,6 +39,9 @@ const moved = (b: HookedBoard, rope: number, end: 0 | 1, to: number): HookedBoar
   if (typeof after === "string") throw new Error(`refused: ${after}`);
   return after;
 };
+
+/** `b` with each free rope taken out, again until none is free. */
+const drain = (b: HookedBoard) => drained(b, tauten).left;
 
 const left = (b: HookedBoard) => b.ropes.flatMap((r, i) => (r === null ? [] : [i]));
 
@@ -86,25 +89,25 @@ describe("the owner's screenshots, replayed", () => {
     { ends: [at(3, 2), at(2, 3)], hooks: [hook(1, YELLOW, 1)] },
   ]);
 
-  it("lifts nothing off at the start: every rope is hooked", () => {
-    expect(left(clear(start))).toEqual([YELLOW, RED, BLUE]);
+  it("frees nothing at the start: every rope is hooked", () => {
+    expect(left(drain(start))).toEqual([YELLOW, RED, BLUE]);
   });
 
-  it("moving yellow's end over red unhooks red, which comes off; blue's hook holds", () => {
+  it("moving yellow's end over red unhooks red, which is free; blue's hook holds", () => {
     const after = moved(start, YELLOW, 0, at(0, 3));
     expect(after.ropes[RED]?.hooks).toEqual([]);
     expect(after.ropes[YELLOW]?.hooks).toEqual([hook(0, BLUE, 1)]);
     expect(after.ropes[BLUE]?.hooks).toEqual([hook(0, YELLOW, 1)]);
     expect(after.above[RED][YELLOW]).toBe(true);
-    expect(left(clear(after))).toEqual([YELLOW, BLUE]);
+    expect(left(drain(after))).toEqual([YELLOW, BLUE]);
   });
 
   it("then moving blue's end over yellow frees both", () => {
-    const second = clear(moved(start, YELLOW, 0, at(0, 3)));
+    const second = drain(moved(start, YELLOW, 0, at(0, 3)));
     const after = moved(second, BLUE, 1, at(1, 1));
     expect(after.ropes[YELLOW]?.hooks).toEqual([]);
     expect(after.above[YELLOW][BLUE]).toBe(true);
-    expect(left(clear(after))).toEqual([]);
+    expect(left(drain(after))).toEqual([]);
   });
 });
 
@@ -120,24 +123,24 @@ describe("a hook made and undone", () => {
     [[1, 0]],
   );
 
-  it("a rope crossed by none above it comes off, and then the other", () => {
-    expect(left(clear(start))).toEqual([]);
+  it("a rope crossed by none above it is free, and then the other", () => {
+    expect(left(drain(start))).toEqual([]);
   });
 
   it("laying the end of the rope beneath back over the other hooks them", () => {
     const after = moved(start, 0, 1, at(0, 0));
     expect(after.ropes[0]?.hooks).toEqual([hook(0, 1, 1)]);
     expect(legs(after, 1)).toEqual([[0, 1]]);
-    expect(left(clear(after))).toEqual([0, 1]);
+    expect(left(drain(after))).toEqual([0, 1]);
   });
 
-  it("laying the over-leg back undoes the hook, and both come off", () => {
+  it("laying the over-leg back undoes the hook, and both are free", () => {
     const hooked = moved(start, 0, 1, at(0, 0));
     const after = moved(hooked, 0, 1, at(1, 2));
     expect(after.ropes[0]?.hooks).toEqual([]);
     expect(after.ropes[1]?.hooks).toEqual([]);
     expect(after.above[1][0]).toBe(true);
-    expect(left(clear(after))).toEqual([]);
+    expect(left(drain(after))).toEqual([]);
   });
 
   it("a rope over the other, laid over it again, slides off it: no hook", () => {
@@ -192,7 +195,7 @@ describe("a coil: the under-leg of a hook laid over again", () => {
     const coiled = moved(hooked, 0, 0, at(3, 4));
     expect(coiled.ropes[0]?.hooks).toEqual([hook(0, 1, 0), hook(1, 1, 1)]);
     expect(coiled.ropes[1]?.hooks.map((h) => h.rope)).toEqual([0, 0]);
-    expect(left(clear(coiled))).toEqual([0, 1]);
+    expect(left(drain(coiled))).toEqual([0, 1]);
   });
 
   it("draws both ropes straight through one point, where they cross", () => {
@@ -240,7 +243,7 @@ describe("a rope caught on two at once", () => {
       [2, 1],
     ]);
     expect(legs(both, 1)?.map(([r]) => r)).toEqual([0]);
-    expect(left(clear(both))).toEqual([0, 1, 2]);
+    expect(left(drain(both))).toEqual([0, 1, 2]);
   });
 
   it("places each contact where the ropes through it are shortest", () => {
@@ -263,7 +266,7 @@ describe("a rope caught on two at once", () => {
     const back = moved(both, 0, 1, at(3, 2));
     expect(back.ropes.map((r) => r?.hooks)).toEqual([[], [], []]);
     expect(back.above[1][0] && back.above[2][0]).toBe(true);
-    expect(left(clear(back))).toEqual([]);
+    expect(left(drain(back))).toEqual([]);
   });
 });
 

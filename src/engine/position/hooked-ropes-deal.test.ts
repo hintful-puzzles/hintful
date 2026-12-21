@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { randomNew } from "../random/index.ts";
-import { clear, straightOverPeg } from "./hooked-ropes.ts";
+import { freeRopes, straightOverPeg } from "./hooked-ropes.ts";
 import { type HookedDeal, hookedStart, straightRopes } from "./hooked-ropes-deal.ts";
-import { clearing, ShapeMemo } from "./hooked-ropes-search.ts";
+import { clearing, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
 
 const DEAL: HookedDeal = { w: 4, h: 4, ropes: 3, moves: 8, line: [2, 4], budget: 500 };
 
@@ -39,13 +39,14 @@ describe("hookedStart", () => {
     for (let seed = 0; seed < 40; seed++) {
       const board = hookedStart(DEAL, randomNew(`deal ${seed}`));
       const memo = new ShapeMemo();
-      expect(clear(board, memo.taut).ropes.every((r) => r !== null)).toBe(true);
+      expect(freeRopes(board, memo.taut)).toEqual([]);
       // Which the ID refuses.
       expect(straightOverPeg(board)).toBe(false);
       const out = clearing(board, DEAL.budget, memo);
       if (out.kind !== "found") throw new Error(out.kind);
-      expect(out.line.length).toBeGreaterThanOrEqual(DEAL.line[0]);
-      expect(out.line.length).toBeLessThanOrEqual(DEAL.line[1]);
+      const ends = out.line.filter((m) => !isTakeOut(m)).length;
+      expect(ends).toBeGreaterThanOrEqual(DEAL.line[0]);
+      expect(ends).toBeLessThanOrEqual(DEAL.line[1]);
     }
   });
 

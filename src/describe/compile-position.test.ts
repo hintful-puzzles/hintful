@@ -3463,8 +3463,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain(
           'import { ropesLaid } from "./position/hooked-ropes-layers.ts";',
         );
-        // Its end may land in any empty hole: the arrows walk the cursor.
-        expect(code).toContain('"does":"carry the end there","walks":true}');
+        // Its end may land in any empty hole: the arrows walk the cursor; a
+        // tap on a free rope takes it out.
+        expect(code).toContain(
+          '"does":"carry the end there","takes":{"move":"takeOut","does":"take out its rope"},"walks":true}',
+        );
         expect(code).toContain("return { peg: [1, (2 * cl.ropes)] };");
       });
 

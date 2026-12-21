@@ -1,8 +1,9 @@
 /**
  * The planner `unhooks`: the first move of a short line that takes every
- * rope off a board of hooked ropes (`hooked-ropes-search.ts`), and what that
- * move does on the board: the ropes it frees, the hook it lets go or the
- * turn it takes out of a knot, the rope it lays itself over.
+ * rope out of a board of hooked ropes (`hooked-ropes-search.ts`), and what
+ * that move does on the board: a free rope taken out, or the ropes a move of
+ * an end frees, the hook it lets go or the turn it takes out of a knot, the
+ * rope it lays itself over.
  *
  * The search is best first and its line short, not proved shortest
  * (`openspec/changes/add-knots/design.md` § "The hint"), so no fact claims a
@@ -12,17 +13,25 @@
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import { clear, type EndMove, type HookedBoard, moveEnd } from "../hooked-ropes.ts";
+import { freeRopes, type HookedBoard, moveEnd } from "../hooked-ropes.ts";
 import { hookedOf } from "../hooked-ropes-layers.ts";
-import { clearing, played, ShapeMemo } from "../hooked-ropes-search.ts";
+import {
+  clearing,
+  isTakeOut,
+  played,
+  type RopeMove,
+  ShapeMemo,
+} from "../hooked-ropes-search.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `unhooks` plans, which carries a peg from the hole `from` binds
- * to the empty one `to` binds; the layers of the pegs and the tangle, as the
- * ID's `ropes` segment names them; and how many positions the search may
- * take. */
+ * to the empty one `to` binds; the move `takes`, which takes out the rope
+ * whose ends' holes `from` and `to` bind; the layers of the pegs and the
+ * tangle, as the ID's `ropes` segment names them; and how many positions the
+ * search may take. */
 export interface UnhooksMove {
   readonly unhooks: string;
+  readonly takes: string;
   readonly from: string;
   readonly to: string;
   readonly pegs: string;
@@ -34,6 +43,7 @@ export interface UnhooksMove {
  * `unhooks` planner (`planners.ts`) hold them; a rope is told by its two
  * holes. */
 interface UnhooksFacts {
+  readonly takesOut: boolean;
   readonly left: number;
   readonly freed: number;
   readonly freedAt: readonly number[];
@@ -54,20 +64,35 @@ const contacts = (board: HookedBoard, a: number, b: number): number =>
 const holesOf = (board: HookedBoard, r?: number): readonly number[] =>
   r === undefined ? [] : [...(board.ropes[r]?.ends ?? [])];
 
-/** What `move` does on `before`, the first of a line `left` long. */
+/** What a take-out says: nothing but that it is one. */
+const TAKES_OUT: UnhooksFacts = {
+  takesOut: true,
+  left: 0,
+  freed: 0,
+  freedAt: [],
+  comesOff: false,
+  unhooked: false,
+  unhookedAt: [],
+  unwound: false,
+  unwoundAt: [],
+  liesOver: false,
+  liesOverAt: [],
+};
+
+/** What `move` does on `before`, the first of a line with `left` moves of
+ * an end. */
 function factsOf(
   before: HookedBoard,
-  move: EndMove,
+  move: RopeMove,
   left: number,
   memo: ShapeMemo,
 ): UnhooksFacts {
+  if (isTakeOut(move)) return TAKES_OUT;
   const laid = moveEnd(before, move, memo.taut);
   if (typeof laid === "string") throw new Error(`unhooks: a move refused: ${laid}`);
-  const after = clear(laid, memo.taut);
   const a = move.rope;
-  const freed = laid.ropes.flatMap((r, i) =>
-    r !== null && after.ropes[i] === null ? [i] : [],
-  );
+  const wasFree = new Set(freeRopes(before, memo.taut));
+  const freed = freeRopes(laid, memo.taut).filter((r) => !wasFree.has(r));
   const others = before.ropes.flatMap((r, b) => (r !== null && b !== a ? [b] : []));
   // A pair wound round each other more than once stays hooked when one
   // turn comes out, so that is told apart from letting go.
@@ -89,6 +114,7 @@ function factsOf(
       laid.above[a][b],
   );
   return {
+    takesOut: false,
     left,
     freed: freed.filter((r) => r !== a).length,
     freedAt: freed.filter((r) => r !== a).flatMap((r) => holesOf(before, r)),
@@ -103,19 +129,24 @@ function factsOf(
 }
 
 /** `line`, from `board`, as the moves of the description `how` names: each
- * carries the peg of its end, made on the board the one before leaves. */
+ * carries the peg of its end, or takes out a rope by its two holes, made on
+ * the board the one before leaves. */
 function described<M>(
   how: UnhooksMove,
   board: HookedBoard,
-  line: readonly EndMove[],
+  line: readonly RopeMove[],
   memo: ShapeMemo,
 ): M[] {
   const out: M[] = [];
   let at = board;
   for (const m of line) {
-    const rope = at.ropes[m.rope];
-    if (rope === null) throw new Error("unhooks: a move of a rope that is off");
-    out.push({ move: how.unhooks, [how.from]: rope.ends[m.end], [how.to]: m.to } as M);
+    const rope = at.ropes[isTakeOut(m) ? m.takeOut : m.rope];
+    if (rope === null) throw new Error("unhooks: a move of a rope already taken out");
+    out.push(
+      (isTakeOut(m)
+        ? { move: how.takes, [how.from]: rope.ends[0], [how.to]: rope.ends[1] }
+        : { move: how.unhooks, [how.from]: rope.ends[m.end], [how.to]: m.to }) as M,
+    );
     at = played(at, m, memo);
   }
   return out;
@@ -148,7 +179,9 @@ function build<
         line: described<M>(how, board, found.line, memo),
       } as const,
       facts:
-        first === undefined ? null : factsOf(board, first, found.line.length, memo),
+        first === undefined
+          ? null
+          : factsOf(board, first, found.line.filter((m) => !isTakeOut(m)).length, memo),
     };
   };
   return {

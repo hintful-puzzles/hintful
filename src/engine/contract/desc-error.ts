@@ -147,11 +147,6 @@ export const DESC_UNPAIRED_HOOK = descError(
   "This game ID hooks a rope on a rope that is not hooked on it.",
 );
 
-/** Ropes where one would come off before the first move. */
-export const DESC_FREE_ROPE = descError(
-  "This game ID has a rope that would come off before the first move.",
-);
-
 /** The puzzle has more than one solution. A game whose mistake check compares
  * the board with its answer plays only boards that have exactly one
  * ({@link loadDesc}). */

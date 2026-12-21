@@ -450,23 +450,27 @@ function reachedTubes(
 /**
  * What the planner `unhooks` reads beside its budget: the layers of the pegs
  * and the tangle the ID writes as `ropes`. Refused unless the board is drawn
- * as those ropes, the move is the game's one, and `from` and `to` are two of
- * its binders.
+ * as those ropes, the moves are the game's two, and `from` and `to` are two
+ * of each one's binders.
  */
 function unhookedRopes(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
-  { unhooks, from, to }: UnhooksJson,
+  { unhooks, takes, from, to }: UnhooksJson,
 ): { pegs: string; tangle: string } {
   const refuse = (why: string): never => {
     throw new CompileError(
-      `hint planner: ${why}, and unhooks plans the one move of a board drawn as ropes, that carries the peg on from to the empty hole on to`,
+      `hint planner: ${why}, and unhooks plans the two moves of a board drawn as ropes, one that carries the peg on from to the empty hole on to and one that takes out the rope on from and to`,
     );
   };
-  if (moves.length !== 1) refuse(`the game has moves beside ${unhooks}`);
-  const names = moves[0].binders.map((b) => b.name);
-  for (const b of [from, to])
-    if (!names.includes(b)) refuse(`${unhooks} binds no ${b}`);
+  if (unhooks === takes) refuse(`${unhooks} is both moves`);
+  for (const name of [unhooks, takes]) {
+    const move = moves.find((m) => m.name === name);
+    if (move === undefined) return refuse(`the game has no move ${name}`);
+    const names = move.binders.map((b) => b.name);
+    for (const b of [from, to]) if (!names.includes(b)) refuse(`${name} binds no ${b}`);
+  }
+  if (moves.length !== 2) refuse(`the game has moves beside ${unhooks} and ${takes}`);
   if (from === to) refuse("from and to are one");
   const [ropes] = (applied.json.play?.draw ?? []).flatMap((d) =>
     "ropes" in d ? [d] : [],
@@ -1284,7 +1288,26 @@ function plannerTold(
     binds: [...move.sorts].map(([name, sort]) => ({ name, field: name, sort })),
     type: `Extract<Move, { move: ${JSON.stringify(move.name)} }>`,
   };
-  return { ...plain, ...plannerFields({ applied, planner, moves, env, plain }) };
+  const fields =
+    "unhooks" in planner
+      ? unhooksFields(applied, moves, planner, plain)
+      : plannerFields({ applied, planner, moves, env, plain });
+  return { ...plain, ...fields };
+}
+
+/** What the planner `unhooks` changes in `plain`: it plans the carry and the
+ * take-out, which binds the rope's two holes as the carry binds its two. */
+function unhooksFields(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  planner: UnhooksJson,
+  { move, binds }: PlannerTold,
+): Partial<PlannerTold> {
+  return {
+    told: { ...planner, ...boardTold(applied, moves, planner) },
+    binds: binds.filter(({ name }) => name === planner.from || name === planner.to),
+    type: `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(planner.takes)} }>`,
+  };
 }
 
 /** What a planner of each kind changes in `plain`, the planner told as it is
@@ -1327,7 +1350,7 @@ function plannerFields(c: {
         ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
       },
     };
-  else if ("reaches" in planner || "unhooks" in planner || "tours" in planner)
+  else if ("reaches" in planner || "tours" in planner)
     return { told: { ...planner, ...boardTold(applied, moves, planner) } };
   else if ("pushes" in planner)
     return { told: { ...planner, ...pushedBy(applied, move, planner) } };
