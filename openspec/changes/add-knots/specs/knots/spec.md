@@ -169,7 +169,7 @@ Where a rope is free, the hint SHALL ring its pegs and say to take it out.
 Else it SHALL ring the end and the hole of the search's first move, and say
 the first that holds: it leaves only ropes to take out; frees the moved rope and
 others; frees others; frees the moved rope; lets go its rope's last hook on
-another; unwinds a twist that still holds; lays its rope across one, on top;
+others; unwinds a twist that still holds; lays its rope across one, on top;
 else the move alone. Past its budget it SHALL say so.
 
 #### Scenario: A move that takes one turn out of a coil
@@ -183,6 +183,13 @@ else the move alone. Past its budget it SHALL say so.
 - **WHEN** a hint is asked on `4x4r3:5-3:0a1a2b;2-12:0a3b;11-13:3a2b1b/101`
 - **THEN** it reads "Move the ringed end to the ringed hole: that unhooks
   its rope from the rope on the outlined pegs."
+
+#### Scenario: A move that unhooks two ropes at once
+
+- **WHEN** a hint is asked on
+  `6x6r6:28-17:0a1b;0-32:2b;19-11:3a1a;35-33:2a4a;24-29:4a5b;13-4:0b5b3b/000110101110011`
+- **THEN** it says the move unhooks its rope from the ropes on the outlined
+  pegs, and outlines the pegs of both
 
 ### Requirement: Hint: Another rope is shown by its pegs, never its color
 

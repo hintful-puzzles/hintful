@@ -62,8 +62,8 @@ help:
 
     Each hint says what its move does: it takes a free rope out; leaves no
     end to move, only ropes to take out, the top ones first; frees other ropes, whose pegs are outlined, with or without
-    the moved one; frees the moved rope; unhooks it from the outlined rope,
-    so the two are no longer caught; unwinds it once from the outlined rope,
+    the moved one; frees the moved rope; unhooks it from the outlined ropes,
+    so they are no longer caught; unwinds it once from the outlined rope,
     which still holds it; or lays it across the outlined rope, on top.
   callouts:
     - for: "c in cells where index(c, cells) = 0"
@@ -139,13 +139,14 @@ steps:
     ring: [end, hole]
     move: "{carry}"
     effect: "that frees its rope"
-  # The move lets go the last hook its rope holds on the rope on the
+  # The move lets go the last hook its rope holds on each rope on the
   # outlined pegs.
   unhooks:
     ring: [end, hole]
     marks: { outline: [rope] }
+    terms: { n: number }
     move: "{carry}"
-    effect: "that unhooks its rope from the rope on {outline rope: the outlined pegs}"
+    effect: "that unhooks its rope from {n: the rope | the ropes} on {outline rope: the outlined pegs}"
   # The move takes one turn out of a twist its rope is wound in with the rope
   # on the outlined pegs, which still holds it.
   unwinds:
@@ -224,9 +225,10 @@ hint:
       terms: { n: freed }
     - { step: comesOff, when: comesOff, ring: *move }
     - step: unhooks
-      when: unhooked
+      when: "unhooked > 0"
       ring: *move
       marks: { outline: { rope: unhookedAt } }
+      terms: { n: unhooked }
     - step: unwinds
       when: unwound
       ring: *move

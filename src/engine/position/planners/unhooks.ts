@@ -48,7 +48,7 @@ interface UnhooksFacts {
   readonly freed: number;
   readonly freedAt: readonly number[];
   readonly comesOff: boolean;
-  readonly unhooked: boolean;
+  readonly unhooked: number;
   readonly unhookedAt: readonly number[];
   readonly unwound: boolean;
   readonly unwoundAt: readonly number[];
@@ -71,7 +71,7 @@ const TAKES_OUT: UnhooksFacts = {
   freed: 0,
   freedAt: [],
   comesOff: false,
-  unhooked: false,
+  unhooked: 0,
   unhookedAt: [],
   unwound: false,
   unwoundAt: [],
@@ -97,7 +97,7 @@ function factsOf(
   // A pair wound round each other more than once stays hooked when one
   // turn comes out, so that is told apart from letting go.
   const loosened = others.filter((b) => contacts(laid, a, b) < contacts(before, a, b));
-  const unhooked = loosened.find((b) => contacts(laid, a, b) === 0);
+  const unhooked = loosened.filter((b) => contacts(laid, a, b) === 0);
   const unwound = loosened.find((b) => contacts(laid, a, b) > 0);
   // A rope it did not cross, which it now crosses on top, hooked on neither.
   const pair =
@@ -119,8 +119,8 @@ function factsOf(
     freed: freed.filter((r) => r !== a).length,
     freedAt: freed.filter((r) => r !== a).flatMap((r) => holesOf(before, r)),
     comesOff: freed.includes(a),
-    unhooked: unhooked !== undefined,
-    unhookedAt: holesOf(before, unhooked),
+    unhooked: unhooked.length,
+    unhookedAt: unhooked.flatMap((r) => holesOf(before, r)),
     unwound: unwound !== undefined,
     unwoundAt: holesOf(before, unwound),
     liesOver: over !== undefined,

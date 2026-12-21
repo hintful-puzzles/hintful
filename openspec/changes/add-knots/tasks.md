@@ -1,6 +1,6 @@
 ## Next
 
-5.11 to 5.14's rest (5.14's "unhooks" wording first); then a fourth reading (a
+5.11 to 5.14's rest; then a fourth reading (a
 subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
 crossings and each turn one more, and that lines are now mostly 3 moves
 (design.md § "Measured: twists and room").
@@ -116,6 +116,4 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       looks held by a peg, which the help says never happens. And lesser:
       a target hole under ropes (B1 s1, B2 s2, B3 s1 and s3), a straight
       rope over a run of empty holes (B4 orange 24-29), a coil over holes
-      (B1 start). The reader also found "unhooks" naming one rope where the
-      move unhooks several (B4 steps 1 and 2): say "and others" there, as
-      "frees" does.
+      (B1 start). "Unhooks" now names every rope a move lets go (B4).

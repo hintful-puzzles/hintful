@@ -288,8 +288,8 @@ export const PLANNER_FACTS = {
    * of a short line the search over rope boards (`unhooks.ts`) found that
    * takes every rope out, told by: whether it takes a rope out; the moves of
    * an end the line has; how many other ropes are free after it that were
-   * not, and their holes; whether the moved one is free after it; a rope it
-   * lets its last hook go of (`unhooked`), and its holes; a rope it is wound
+   * not, and their holes; whether the moved one is free after it; how many
+   * ropes it lets its last hook go of (`unhooked`), and their holes; a rope it is wound
    * round once less and still hooked on (`unwound`), and its holes; and a
    * rope it did not
    * cross, which it now crosses on top, hooked on neither (`liesOver`), and
@@ -300,7 +300,7 @@ export const PLANNER_FACTS = {
     freed: "number",
     freedAt: "cells",
     comesOff: "flag",
-    unhooked: "flag",
+    unhooked: "number",
     unhookedAt: "cells",
     unwound: "flag",
     unwoundAt: "cells",
