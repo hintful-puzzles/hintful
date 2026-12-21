@@ -34,6 +34,7 @@ import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Size } from "../contract/types.ts";
 import { drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
+import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
@@ -413,10 +414,12 @@ function paintMarks(
     const box = { x: at.x + half - r, y: at.y + half - r, w: 2 * r, h: 2 * r };
     dr.drawRing(box, NOTHING_TO_CLEAR, 2);
   }
+  // The outline is a box, the shape it has in every game, so that it and
+  // the ring round the next peg differ by more than their color.
   for (const p of marks.of("outline", CELL)) {
     const at = cellAt(index(p));
-    const mid = { x: at.x + half, y: at.y + half };
-    for (const d of [0, 1]) dr.drawCircle(mid, r - d, -1, COL_HINT_OUTLINE);
+    const box = { x: at.x + half - r, y: at.y + half - r, w: 2 * r, h: 2 * r };
+    drawMarkSides(dr, { box, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
   }
   if (ui.cursor?.visible !== true) return;
   const at = cellAt(ui.cursor.y * w + ui.cursor.x);

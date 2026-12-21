@@ -208,6 +208,22 @@ a rope has none, and `docs/hints.md` forbids telling marks apart by hue.
 The step outlines the other rope's two pegs and says "the rope on the
 outlined pegs". The ring and the outline are drawn round the peg, not the
 hole's square, which would sit over the ropes and twists beside the peg.
+The outline is a box and the ring round, as in every game: drawn both
+round, they differed by color alone, and the where-to-look tier's lone
+outline read as the move.
+
+**Where to look shows the outlined rope, as the engine orders it.** The
+outline names what the move is for: the rope it frees, unhooks its rope
+from, or lays its rope across. That is the pointer Slide's "makes room for
+the outlined block" and Inertia's outlined gem give, and it leaves the move
+itself (which end, which hole) for the player to find; ringing the end
+first would give half the answer. A step with no outline shows its end
+alone.
+
+**The target hole's ring is the engine's.** It reads dark because the app
+rims a light ink in black (`edgeFor`, `puzzle/mark-flash.ts`) so that a
+mark reads on any content. It sits on the board clear of the dark hole,
+and in Chrome it stands apart from it.
 
 **"Lays it across" is a new crossing, not a change of order.** Under the
 move's rules a rope that crossed under another and is laid back over it is

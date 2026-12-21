@@ -206,7 +206,11 @@ describe("a glyph over the hatch", () => {
     over.set(id, n);
   });
 
-  it("was looked at over the notes and digits of a game that keeps them", () => {
+  // A run filtered to other games never walks Keen's frames; Keen leaving
+  // the hatching games still fails.
+  it("was looked at over the notes and digits of a game that keeps them", (ctx) => {
+    expect(hatching).toContain("keen");
+    ctx.skip(!over.has("keen"), "the run was filtered to other games");
     expect(over.get("keen") ?? 0, [...over].join(" ")).toBeGreaterThan(0);
   });
 });

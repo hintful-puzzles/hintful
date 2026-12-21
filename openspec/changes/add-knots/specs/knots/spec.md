@@ -215,9 +215,8 @@ ends moved on the board.
 
 The ropes SHALL be drawn as the rope board draws them
 (`described-position`), each in a color of its own, hooked ropes twisted
-round each other, and a free rope SHALL shine with a light halo round it. A
-hint's ring and outline SHALL be drawn round the peg, not the hole's
-square. A twist pulled onto a peg of its pair SHALL be drawn clear of the
+round each other, and a free rope SHALL shine with a light halo. A hint's ring and outline SHALL be drawn round the peg, not the hole's
+square: the ring round, the outline a box. A twist pulled onto a peg of its pair SHALL be drawn clear of the
 peg, and a rope that runs over a peg SHALL be drawn across it where it lies
 over that peg's rope, and under it otherwise.
 

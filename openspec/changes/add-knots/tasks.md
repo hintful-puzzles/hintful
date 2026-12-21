@@ -1,8 +1,7 @@
 ## Next
 
-Section 5, the owner's playtest of 2026-12-21: 5.1 to 5.4 are done. Next,
-5.5's three marks (each the engine's, in every game: weigh them as such),
-then re-run 4.2's reading (a subagent reads the hint words against the
+Section 5, the owner's playtest of 2026-12-21, is done. Next, re-run 4.2's
+reading (a subagent reads the hint words against the
 running board), then 4.5, the owner's look: tell them a hook shows two
 crossings and each turn one more, and that lines are now mostly 3 moves
 (design.md § "Measured: twists and room").
@@ -74,10 +73,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.4 Free ropes stay until the player takes them out, by a tap along
       the rope or Enter on its peg; a free rope shines; the hint offers it,
       and "takes off" becomes "frees".
-- [ ] 5.5 What 4.2's reader found hard to read, for 4.5 if not settled.
-      Settled by 5.1: the knot over the ringed peg (no knot; a twist is drawn
-      clear of its peg), and a hooked rope across another's peg (painted
-      over it where it lies over that rope). Open: the target hole's ring is
-      dark on a dark hole, and ring and outline differ by color alone (the
-      engine's marks, in every game); the "Look here." tier outlines the
-      other rope before ringing the end.
+- [x] 5.5 What 4.2's reader found hard to read: the outline is a box, as in
+      every game; the hole's ring and where to look are the engine's, kept
+      (design.md § "The hint").
