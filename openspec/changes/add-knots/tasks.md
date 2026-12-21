@@ -1,7 +1,7 @@
 ## Next
 
-4.5, the owner's look, the playtest going on (2026-12-21); fix what they
-choose of 5.16, and archive on their word.
+5.24 first, then 5.25 (CI is red on it); then 4.5, the owner's look, the
+playtest going on; fix what they choose of 5.16, and archive on their word.
 
 ## 1. The rope model
 
@@ -143,3 +143,13 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.23 Ropes' minimum is 3: two ropes, hooked once, never dealt. The
       owner allowed refusing two-rope IDs (2026-12-21). 5x5 with 3 ropes
       takes up to 5 s to deal (Custom only).
+- [ ] 5.24 The owner (2026-12-22): "something is overcomplicated in the
+      algorithm"; examine what could be simplified while making this board
+      play as it looks: `6x6r6:12-5:0b;2-29:1b;31-14:2b3b;32-21:2a;0-27:1a;10-25:0b3b/011100010110100`.
+      Its hint moves teal's end from (2,2) to (4,4): in one move teal comes
+      off both olive and pink, and lies under pink, which the owner could
+      not follow. The end's path runs exactly over pink's peg at (3,3).
+      Report the simplification to the owner before building it.
+- [ ] 5.25 hooked-ropes-board.test.ts costs 189 s on CI, over the 120 s a
+      file (gate run 50907490176); locally "draws a twist pulled onto a peg
+      of its pair clear of the peg" takes 40 s of its 58.
