@@ -3,10 +3,10 @@
  * pair's contacts at one point, a hook or a coil, as a twist, the two ropes
  * crossing each other along a short stretch, over and under in turn
  * (`openspec/changes/add-knots/design.md` § "The taut drawing"). A pair
- * caught `k` times crosses `k + 1` times there, a crossing each side of each
- * contact; where its legs leave on the sides that make that count odd when it
- * should be even, or even when it should be odd, it crosses once more, the
- * last crossing's way again.
+ * caught `k` times crosses `2k` times there, each turn a rope round the other
+ * once; where its legs leave on the sides that make that count's parity wrong,
+ * as two ropes crossing straight through a hook do, once more. So every count
+ * of turns has a count of crossings of its own, and the crossings alternate.
  *
  * The taut shapes put a coil's contacts at one point, so the twist's length is
  * the drawing's, in units of the hole spacing, and the rules the rope board
@@ -24,8 +24,15 @@
 import type { Point } from "../contract/types.ts";
 import type { HookedBoard, Rope, Shapes } from "./hooked-ropes.ts";
 
-/** How far apart a twist's crossings are along it. */
-export const CROSSING_GAP = 0.3;
+/** How much of a twist's length each of its contacts takes up, and the
+ * ropes' coming in and going out one more: the length the rules read. */
+const TURN_LENGTH = 0.3;
+
+/** How far apart a twist's crossings are drawn where there is room. */
+const CROSSING_GAP = 0.3;
+
+/** The step a coil's drawn length is tried at, from the longest down. */
+const LENGTH_STEP = 0.05;
 
 /** How far either rope of a twist swings from its middle line. */
 const SWAY = 0.12;
@@ -55,6 +62,15 @@ const TWIST_CLEAR = 2 * (SWAY + ROPE_HALF);
 /** How far a strand keeps from another rope's peg, going round it: the peg,
  * a rope's half width and a gap the eye can see. */
 const ROUND_PEG = PEG_RADIUS + ROPE_HALF + 0.05;
+
+/** How far a twist's middle line keeps from another rope, where it can: both
+ * strands' sway and a rope's width, so the rope does not weave through it. */
+const ROPE_CLEAR = SWAY + 2 * ROPE_HALF;
+
+/** The most of another rope a twist's stretch may have within
+ * {@link ROPE_CLEAR} of it, where it can: what a rope crossing it at about
+ * forty degrees has, so a rope that runs along it is too much. */
+const ROPE_ALONG = 3 * ROPE_CLEAR;
 
 /** How much further a twist may be drawn than the nearest place it clears
  * every peg, to keep its crossings clear of an empty hole: past that, it
@@ -163,6 +179,33 @@ function segmentsApart(a: Point, b: Point, c: Point, d: Point): number {
   );
 }
 
+/** How much of the segment `p q` lies within `r` of the segment `y z`. The
+ * distance is convex along `p q`, so the part within is one stretch: its
+ * nearest point found by thirds, and each end of it by halves. */
+function lengthWithin(p: Point, q: Point, y: Point, z: Point, r: number): number {
+  const at = (t: number) => add(p, scale(sub(q, p), t));
+  const far = (t: number) => segmentDistance(at(t), y, z);
+  let [lo, hi] = [0, 1];
+  for (let i = 0; i < 40; i++) {
+    const [u, v] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3];
+    if (far(u) < far(v)) hi = v;
+    else lo = u;
+  }
+  const mid = (lo + hi) / 2;
+  if (far(mid) >= r) return 0;
+  const edge = (out: number) => {
+    if (far(out) < r) return out;
+    let [inner, outer] = [mid, out];
+    for (let i = 0; i < 30; i++) {
+      const t = (inner + outer) / 2;
+      if (far(t) < r) inner = t;
+      else outer = t;
+    }
+    return inner;
+  };
+  return (edge(1) - edge(0)) * dist(p, q);
+}
+
 /** What a twist is drawn clear of: the pegs, and where it can, the empty
  * holes and the twists already placed. */
 interface Around {
@@ -240,8 +283,13 @@ function heldOn(
   return { bFrom, bTo: Math.max(...onB), bForward };
 }
 
-/** How far a twist of `m` crossings reaches either way of its center. */
-const reachOf = (m: number): number => (m * CROSSING_GAP) / 2;
+/** How far a twist of `k` contacts and `m` crossings reaches either way of
+ * its center: a turn's length for each contact and one more, and one more
+ * where that count and `m` differ in parity, as the legs set it. Its
+ * crossings are spread along that, so a coil's come closer the more turns it
+ * has, and its length is what the rules that read room have always read. */
+const reachOf = (k: number, m: number): number =>
+  (((k + 1) % 2 === m % 2 ? k + 1 : k + 2) * TURN_LENGTH) / 2;
 
 /** The two strands of a twist of `m` crossings from `y` to `z`, the first
  * starting on side `side` (1 its left) and lying over at crossing `i` where
@@ -339,8 +387,8 @@ function placedAt(
 ): Placed {
   const { axis, sIn, sOut } = axisOf(center, legs, bForward);
   // A strand ends on the side it started where the crossings are even.
-  const m = sIn * (k % 2 === 0 ? -1 : 1) === sOut ? k + 1 : k + 2;
-  return { center, axis, sIn, sOut, m, reach: reachOf(m) };
+  const m = sIn === sOut ? 2 * k : 2 * k + 1;
+  return { center, axis, sIn, sOut, m, reach: reachOf(k, m) };
 }
 
 /** Whether the ropes drawn through `c` in place of their contacts' `point`
@@ -392,6 +440,23 @@ function clearances(around: Around) {
       const [y, z] = ends(p);
       return around.pegs.every((q) => segmentDistance(q, y, z) >= PEG_CLEAR);
     },
+    // Each strand's ends far enough from every peg that a rope leaving
+    // there can be drawn round it.
+    roundable: (p: Placed) => {
+      const n = scale({ x: -p.axis.y, y: p.axis.x }, SWAY);
+      return ends(p)
+        .flatMap((e) => [add(e, n), sub(e, n)])
+        .every((x) => around.pegs.every((q) => dist(q, x) > ROUND_PEG + 0.01));
+    },
+    ropes: (p: Placed, lines: readonly (readonly Point[])[]) => {
+      const [y, z] = ends(p);
+      return lines.every((line) => {
+        let near = 0;
+        for (let i = 1; i < line.length; i++)
+          near += lengthWithin(line[i - 1], line[i], y, z, ROPE_CLEAR);
+        return near <= ROPE_ALONG;
+      });
+    },
     holes: (p: Placed) => {
       const [y, z] = ends(p);
       return Array.from({ length: p.m }, (_, i) =>
@@ -423,8 +488,9 @@ function placeOf(
 ): { placed: Placed; clear: boolean } {
   const clearOf = clearances(around);
   // The nearest place that clears the pegs and is drawn faithfully, by what
-  // else it clears: room first, then the other twists, then the holes.
-  const ALL = 7;
+  // else it clears: room first, then a rope round a peg beside it, the other
+  // ropes, the other twists, and the holes.
+  const ALL = 31;
   let best: { p: Placed; score: number } | null = null;
   let nearest: number | null = null;
   for (const { c, d } of triesOf(point, legs)) {
@@ -433,7 +499,9 @@ function placeOf(
     if (d > 0 && !faithful(point, c, legs, others, around.pegs)) continue;
     nearest ??= d;
     const score =
-      (roomAt(c, legs) >= p.reach ? 4 : 0) +
+      (roomAt(c, legs) >= p.reach ? 16 : 0) +
+      (clearOf.roundable(p) ? 8 : 0) +
+      (clearOf.ropes(p, others) ? 4 : 0) +
       (clearOf.twists(p) ? 2 : 0) +
       (d <= nearest + HOLE_SHIFT && clearOf.holes(p) ? 1 : 0);
     if (best === null || score > best.score) best = { p, score };
@@ -473,6 +541,39 @@ function othersOf(
   ];
 }
 
+/** How far a twist is drawn either way of its center: a coil, which has
+ * room by the rules, as {@link coilHalf} says; a single hook, which may not,
+ * its reach or less. */
+function halfOf(
+  placed: Placed,
+  k: number,
+  legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
+  around: Around,
+): number {
+  if (k > 1) return coilHalf(placed, legs, around);
+  const { center, reach } = placed;
+  return Math.min(reach, Math.max(roomAt(center, legs), reach / 3));
+}
+
+/** How far a coil is drawn either way of its center: the length the rules
+ * give it, or longer, up to {@link CROSSING_GAP} a crossing, where that still
+ * keeps clear of its neighbors, the pegs and the twists placed before it. A
+ * coil's turns come two crossings each, too close at the rules' length to
+ * tell apart once it has three. */
+function coilHalf(
+  placed: Placed,
+  legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
+  around: Around,
+): number {
+  const clearOf = clearances(around);
+  const room = roomAt(placed.center, legs);
+  for (let h = (placed.m * CROSSING_GAP) / 2; h > placed.reach; h -= LENGTH_STEP) {
+    const longer = { ...placed, reach: h };
+    if (h <= room && clearOf.pegs(longer) && clearOf.twists(longer)) return h;
+  }
+  return placed.reach;
+}
+
 /** A twist's middle line, `half` either way of `center` along `axis`. */
 const stretchOf = (center: Point, axis: Point, half: number) =>
   [sub(center, scale(axis, half)), add(center, scale(axis, half))] as const;
@@ -496,16 +597,14 @@ function twistOf(
   const others = othersOf(shapes, [a, from, to], [b, bFrom, bTo]);
   const { placed, clear } = placeOf(sa[from + 1], legs, bForward, k, around, others);
   const { center, axis, sIn, m, reach } = placed;
-  // A coil has room by the rules; a single hook may not.
-  const half =
-    k > 1 ? reach : Math.min(reach, Math.max(roomAt(center, legs), reach / 3));
+  const half = halfOf(placed, k, legs, around);
   const enterOver = ra.hooks[from].overLeg === 0;
   const stretch = stretchOf(center, axis, half);
   const { pts, tops } = strandsOf(
     ...stretch,
     m,
     sIn,
-    (i) => (Math.min(i, k) % 2 === 0) === enterOver,
+    (i) => (i % 2 === 0) === enterOver,
   );
   if (!bForward) reverseSecond(pts, tops);
   return {

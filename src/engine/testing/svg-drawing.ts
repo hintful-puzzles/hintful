@@ -29,8 +29,9 @@ function opToSvg(op: DrawOp): string {
   switch (op.op) {
     case "rect":
       return `<rect x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" fill="${op.rgb}"/>`;
+    // Round caps, as the canvas strokes a line (`puzzle/worker/drawing.ts`).
     case "line":
-      return `<line x1="${op.x1}" y1="${op.y1}" x2="${op.x2}" y2="${op.y2}" stroke="${op.rgb}" stroke-width="${Math.max(op.thickness, 1)}"/>`;
+      return `<line x1="${op.x1}" y1="${op.y1}" x2="${op.x2}" y2="${op.y2}" stroke="${op.rgb}" stroke-width="${Math.max(op.thickness, 1)}" stroke-linecap="round"/>`;
     case "polygon": {
       const pts = op.points.map(([x, y]) => `${x},${y}`).join(" ");
       return `<polygon points="${pts}" fill="${op.fillRgb}" stroke="${op.outlineRgb}"/>`;

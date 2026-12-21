@@ -34,8 +34,7 @@ its pegs and the ropes it is caught on, and where two cross the one on top
 SHALL be painted over the other: the higher of the pair, or in a twist the
 one its crossing says. A pair's contacts at one point SHALL be drawn as a
 twist: the two ropes cross over and under in turn along a short stretch,
-once more than its contacts, or twice where they leave on the sides they
-came in by.
+twice a contact, and once more where their legs set an odd count.
 
 #### Scenario: Two ropes hooked
 
@@ -44,8 +43,9 @@ came in by.
 
 #### Scenario: A coil of two
 
-- **WHEN** two ropes are wound round each other twice at one point
-- **THEN** they cross three times there, over, under and over
+- **WHEN** two ropes are wound round each other twice at one point, each
+  leaving on the side it came in by
+- **THEN** they cross five times there, over and under in turn
 
 ### Requirement: A board of hooked ropes draws its ropes and twists off the pegs
 
@@ -78,9 +78,8 @@ peg's rope.
 ### Requirement: A board of hooked ropes keeps room for a coil's crossings
 
 A pair caught twice or more at one point SHALL need room for its twist:
-from its center to each neighbor along both ropes, half its crossings'
-length and the neighbor's (a peg's radius, or a neighbor twist's half
-length) SHALL fit, and a place along its legs SHALL keep it clear of every
+from its center to each neighbor along both ropes, half its length (0.3 of
+a hole a contact, and one or two more) and the neighbor's SHALL fit, and a place along its legs SHALL keep it clear of every
 peg. A carry that leaves a coil without room SHALL be refused
 by play, the search and the deal, and an ID with one SHALL be refused. A
 single hook SHALL always be made, and drawn shorter where it has no room.

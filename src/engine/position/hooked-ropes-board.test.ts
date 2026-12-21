@@ -360,11 +360,11 @@ describe("a board of ropes, drawn", () => {
 
   it("shows a hook both ropes run straight through as a twist of three crossings", () => {
     // Each rope leaves on the side it came in by the other's: two crossings
-    // cannot show that, so a third lies the way of the second.
+    // cannot show that, so a third, over and under still in turn.
     const tops = crossingTops(frame(CROSSED));
     expect(tops).toHaveLength(3);
     const along = [...tops].sort((p, q) => p.at.x + p.at.y - (q.at.x + q.at.y));
-    expect(along.map((t) => t.top)).toEqual([0, 1, 1]);
+    expect(along.map((t) => t.top)).toEqual([0, 1, 0]);
   });
 
   it("draws a peg dragged at the pointer, held, and its hole empty", () => {

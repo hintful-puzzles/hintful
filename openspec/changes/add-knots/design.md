@@ -118,12 +118,26 @@ the one its crossing says.
 **Decided: a pair's contacts at one point are drawn as a twist**
 (`src/engine/position/hooked-ropes-twist.ts`), the owner's direction of
 2026-12-21, which retired the knot bead and the turn number. The two ropes
-cross over and under in turn along a short stretch: `k` contacts give
-`k + 1` crossings, one each side of each contact, and where the ropes'
-legs leave on the sides that make that count's parity wrong (two ropes
-crossing straight through one hook), one more, the way of the last. The
-first crossing has the first rope over where its first contact's leg 0 is
-over. The stretch is straight, from the side both ropes come in on to the
+cross over and under in turn along a short stretch: `k` contacts give `2k`
+crossings, each turn a rope round the other once, and where the ropes' legs
+leave on the sides that make that count's parity wrong (two ropes crossing
+straight through one hook), one more. The parity is the legs': two curves
+between four fixed points cross an odd number of times where the points
+alternate round them, so a count that grew by one a turn (it was `k + 1`,
+and `k + 2` for the wrong parity) gave a coil of two the crossings of a
+straight-through hook, and "unwinds once" changed nothing drawn (task
+5.10). The first crossing has the first rope over where its first
+contact's leg 0 is over.
+
+The twist keeps the length the rules read (0.3 of a hole for each contact
+and one more, and one more where the legs add a crossing), so room, the
+search, the deal and every ID that loads are as they were; its crossings are
+spread along it, as close as 0.19 of a hole on a coil of four. To keep
+those apart, a rope is drawn narrower inside a twist, a ply of the two, and
+a coil is drawn longer, up to 0.3 a crossing, where that still keeps clear
+of its neighbors, the pegs and the twists placed before it. Each crossing is
+painted as the run of its top strand between the two points where the
+strands lie furthest apart, so no paint of one ends on the other. The stretch is straight, from the side both ropes come in on to the
 side they leave by: where their legs alternate round the point, as a
 sharp V hooked on another does, any bend crossed a leg.
 
@@ -140,8 +154,11 @@ drawing (`hooked-ropes-twist.ts`) does it:
 
 - A twist is drawn at the nearest place along its four legs where its
   stretch keeps clear of every peg and its crossings clear of every empty
-  hole, with room to its neighbors and clear of the twists placed before it
-  (room, then the twists, then the holes, where not all can be had), and
+  hole, with room to its neighbors, its strands' ends far enough from every
+  peg for a rope leaving there to go round it, no other rope lying along it
+  (no more than 0.72 of one within 0.24 of its middle line, what a rope
+  crossing it at forty degrees has), and clear of the twists placed before
+  it (in that order, where not all can be had), and
   where the ropes drawn through it cross every rope, their own other
   stretches included, as many times as
   their taut shapes do there and pass no peg on its other side. A twist on

@@ -1,6 +1,6 @@
 ## Next
 
-5.9 to 5.14, what the third reading found; then a fourth reading (a
+5.11 to 5.14's rest (5.14's "unhooks" wording first); then a fourth reading (a
 subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
 crossings and each turn one more, and that lines are now mostly 3 moves
 (design.md § "Measured: twists and room").
@@ -85,18 +85,18 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       can, of other twists and holes; a coil with no such place is cramped.
 - [x] 5.9 The third reading (4 boards, 33 steps): no sentence false,
       every mark on what it names. B1 to B4 are in the commit that added it.
-- [ ] 5.10 A turn is not always a crossing more: `placedAt` draws k or
-      k + 1 contacts with the same count where the legs' sides fix the
-      parity (`m = k + 1` or `k + 2`), so "unwinds once" changes nothing
-      drawn (B1 step 1: 4 contacts to 3, 5 crossings both; B2 step 1: 2 to
-      1, 3 both), and the parity's extra crossing repeats the last one's
-      way (B2 step 2 reads Y, Y, P over), against the help's "over and
-      under in turn" and "one crossing more for each turn". Make the count
-      tell every k apart, alternating, and the help say what it shows.
+- [x] 5.10 A twist crosses `2k` times, `2k + 1` where the legs set an odd
+      count, strictly in turn, in the rules' length; plies drawn narrower
+      (design.md § "The taut drawing").
 - [ ] 5.11 A twist lies lengthwise along a third rope, which weaves through
       it and shows round end caps mid-rope (B1 after step 1, the hint's
       step 2: purple/yellow along teal 14-1). A twist keeps clear of other
       ropes as of pegs, and a rope is never drawn with a cap mid-way.
+      Done in part: a twist's crossings are painted run by run, so no cap
+      ends on the other strand; placement prefers no rope along the twist.
+      Left: B1 step 2 itself, a coil of three on a peg whose only places
+      with room lie along teal. Making "clear of ropes" binding, as pegs
+      are, would refuse those moves as cramped: weigh it.
 - [ ] 5.12 A rope still drawn over another's peg (B2 after step 1: yellow
       3-22 over magenta's peg at 14), and a free rope wrapped round
       another's peg so that rope seems to start mid-air (B3 step 4: yellow
@@ -107,6 +107,10 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       and yellow in one cluster round holes 15/16/21/22 with a stray edge).
       Draw a self-crossing as a crossing, edged; and ask whether a deal
       should keep such a cluster (5.3's pile-up rule did not catch it).
+      Done in part: a self-crossing is painted as a crossing and a fold with
+      an edge. Self-crossings come of a V-shaped rope hooked round a straight
+      one, which a straight twist cannot draw without them. Left: the
+      cluster question.
 - [ ] 5.14 A hook drawn with no twist where none could be placed (B3 after
       step 1: teal on purple at purple's peg 17, `clear: false`): teal
       looks held by a peg, which the help says never happens. And lesser:

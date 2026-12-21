@@ -80,18 +80,34 @@ describe("a twist", () => {
     expect(overs(t)).toEqual([false, true]);
   });
 
-  it("crosses a coil of two three times, over and under in turn", () => {
+  it("crosses a coil of two twice a turn and once more, over and under in turn", () => {
+    // Its legs leave on the sides that make the crossings odd.
     const [t] = twistsOf(COILED, tauten(COILED));
     expect(t.contacts).toBe(2);
-    expect(t.crossings).toBe(3);
-    expect(overs(t)).toEqual([true, false, true]);
+    expect(t.crossings).toBe(5);
+    expect(overs(t)).toEqual([true, false, true, false, true]);
   });
 
   it("crosses once more where the ropes leave on the sides they came in by", () => {
     const [t] = twistsOf(CROSSED, tauten(CROSSED));
     expect(t.crossings).toBe(3);
-    // The third lies as the second.
-    expect(overs(t)).toEqual([true, false]);
+    expect(overs(t)).toEqual([true, false, true]);
+  });
+
+  it("gives every count of turns its own count of crossings", () => {
+    // Twice a turn, and once more where the legs make it odd: a coil of k
+    // turns crosses 2k or 2k + 1 times, never as one of k - 1 or k + 1 does.
+    const seen = new Map<number, Set<number>>();
+    played("counts", { w: 5, h: 6, ropes: 5 }, 6, (board) => {
+      for (const t of twistsOf(board, tauten(board))) {
+        expect(t.crossings - 2 * t.contacts).toBeGreaterThanOrEqual(0);
+        expect(t.crossings - 2 * t.contacts).toBeLessThanOrEqual(1);
+        const of = seen.get(t.crossings) ?? new Set();
+        seen.set(t.crossings, of.add(t.contacts));
+      }
+    });
+    for (const turns of seen.values()) expect(turns.size).toBe(1);
+    expect(seen.size).toBeGreaterThan(3);
   });
 
   it("draws each rope from its first peg through its twists to its second", () => {

@@ -37,7 +37,7 @@ once more.
 #### Scenario: Wound once more with no room
 
 - **WHEN** the stretch between the coil and the ropes' neighbors has no room
-  for another crossing
+  for another turn
 - **THEN** the move cannot be made
 
 ### Requirement: Rules: A rope that sweeps across another lies over it
