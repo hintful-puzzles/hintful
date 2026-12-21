@@ -1,7 +1,8 @@
 ## Next
 
-5.24 first, then 5.25 (CI is red on it); then 4.5, the owner's look, the
-playtest going on; fix what they choose of 5.16, and archive on their word.
+5.24 waits on the owner's word on its proposal (below); build what they
+choose, then 4.5, the owner's look, the playtest going on; fix what they
+choose of 5.16, and archive on their word.
 
 ## 1. The rope model
 
@@ -150,6 +151,23 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       off both olive and pink, and lies under pink, which the owner could
       not follow. The end's path runs exactly over pink's peg at (3,3).
       Report the simplification to the owner before building it.
-- [ ] 5.25 hooked-ropes-board.test.ts costs 189 s on CI, over the 120 s a
-      file (gate run 50907490176); locally "draws a twist pulled onto a peg
-      of its pair clear of the peg" takes 40 s of its 58.
+      Found (2026-12-22): `NUDGE` tilts the carried end's path 1e-5 so the
+      path passes a hair on pink's rope's side of its peg; it counts as
+      crossing pink, teal's over leg slides off and teal is left under pink.
+      With the path as drawn, over the peg, teal unhooks from olive alone
+      and stays hooked on pink. Census, 8 deals a size played 6 random moves
+      (4x4r4, 4x6r4, 5x6r5, 6x6r6): hooks exactly on a peg 41%, 36%, 29%,
+      44%; twists drawn off their point 67%, 81%, 82%, 84%, past half a hole
+      29%, 35%, 31%, 48%; legal moves carrying an end exactly over a peg
+      17%, 15%, 13%, 16%, over a hook 5%, 4%, 3%, 2%. Weighed and dropped:
+      straight ropes with hooks only at crossings, which cannot draw a hook
+      between ropes that do not cross. **Asked of the owner:** (1) one tie
+      rule in place of the nudge: a path meeting a rope only at its peg
+      crosses nothing there, the hole an end leaves settled by the side its
+      rope came from; (2) every hook drawn where the model holds it, a hook
+      on a peg as its rope bent round that peg, no twist moved and no rope
+      bent round a peg it passes; most of `hooked-ropes-twist.ts`'s placing
+      and the deal's `ropeOverPeg` and `caughtOnTwoAtOnce` go.
+- [x] 5.25 hooked-ropes-board.test.ts cost 189 s on CI, over 120 s a file:
+      its peg twist test deals 10 boards of 4 ropes, not 40 of 3 (13 such
+      twists); the file takes 20 s locally, not 60.

@@ -344,12 +344,13 @@ describe("a board of ropes, drawn", () => {
   });
 
   it("draws a twist pulled onto a peg of its pair clear of the peg", () => {
-    // Dealt 3-rope boards, a twist of a rope round another's end pulled onto
-    // its peg, which a peg painted over it hid.
+    // Dealt boards, a twist of a rope round another's end pulled onto its
+    // peg, which a peg painted over it hid. Four ropes: three deal ten times
+    // slower, and these ten boards hold 13 such twists.
     let seen = 0;
-    for (let seed = 0; seed < 40; seed++) {
+    for (let seed = 0; seed < 10; seed++) {
       const board = hookedStart(
-        { w: 4, h: 4, ropes: 3, moves: 16, line: [3, 5], budget: 500 },
+        { w: 4, h: 4, ropes: 4, moves: 16, line: [3, 5], budget: 500 },
         randomNew(`hooking twist ${seed}`),
       );
       for (const t of twistsOf(board, tauten(board))) {
@@ -367,7 +368,7 @@ describe("a board of ropes, drawn", () => {
           }
       }
     }
-    expect(seen).toBeGreaterThan(0);
+    expect(seen).toBeGreaterThanOrEqual(10);
   });
 
   it("paints a rope left over a peg over it where it lies over the peg's rope", () => {
