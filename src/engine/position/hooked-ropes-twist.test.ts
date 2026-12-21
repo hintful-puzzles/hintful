@@ -257,4 +257,26 @@ describe("where a twist is drawn", () => {
     expect(clear).toBeGreaterThan(0);
     expect(moved).toBeGreaterThan(0);
   });
+
+  it("draws a hook on its pair's peg shorter where that clears the pegs", () => {
+    // A hook made round a rope right at its peg, where a twist of the hook's
+    // length clears no peg along any leg: drawn at a half or a third of it,
+    // which a single hook may be, it clears them, where it sat on the peg.
+    let onPeg = 0;
+    let shorter = 0;
+    played("on a peg", { w: 4, h: 6, ropes: 4 }, 8, (board) => {
+      for (const t of twistsOf(board, tauten(board))) {
+        const pegs = t.ropes.flatMap((r) => board.ropes[r]?.ends ?? []);
+        const on = pegs.some((s) => {
+          const q = board.sockets[s];
+          return Math.hypot(q.x - t.point.x, q.y - t.point.y) < 1e-3;
+        });
+        if (!on || t.contacts > 1) continue;
+        onPeg++;
+        if (t.clear && t.half <= t.reach / 2 + 1e-9) shorter++;
+      }
+    });
+    expect(onPeg).toBeGreaterThan(0);
+    expect(shorter).toBeGreaterThan(0);
+  });
 });

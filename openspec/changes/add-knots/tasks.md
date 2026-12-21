@@ -116,7 +116,15 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       cluster question.
 - [ ] 5.14 A hook drawn with no twist where none could be placed (B3 after
       step 1: teal on purple at purple's peg 17, `clear: false`): teal
-      looks held by a peg, which the help says never happens. And lesser:
+      looks held by a peg, which the help says never happens. Done in part:
+      a single hook is placed shorter where that clears the pegs, which
+      halves the twists left on their point at 4×4 and 4×6 (design.md
+      § "The taut drawing"). Left: B3's own, hemmed in, its only clear
+      places up purple's leg across yellow, which is hooked on teal beside
+      it: a place that is not faithful was tried and drew teal back past
+      purple's peg across yellow and orange, worse; 2 to 45 such twists in
+      72 played boards a size, none at a start. Weigh drawing it round the
+      peg's foot instead. And lesser:
       a target hole under ropes (B1 s1, B2 s2, B3 s1 and s3), a straight
       rope over a run of empty holes (B4 orange 24-29), a coil over holes
       (B1 start). "Unhooks" now names every rope a move lets go (B4).

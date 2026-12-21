@@ -164,7 +164,15 @@ drawing (`hooked-ropes-twist.ts`) does it:
   where the ropes drawn through it cross every rope, their own other
   stretches included, as many times as
   their taut shapes do there and pass no peg on its other side. A twist on
-  a peg of its pair is one case of it. A hole is given up for no more than
+  a peg of its pair is one case of it. A single hook with no such place at
+  its length is tried at a half and a third of it, as short as it is drawn
+  where it lacks room, which a hook on its pair's peg often needs: twists
+  left on their point, 72 played boards a size (12 deals, 7 positions each),
+  went from 5 to 2 at 4×4 with 3 ropes, 16 to 9 at 4×6 with 4, 51 to 45 at
+  5×6 with 5 and 55 to 35 at 6×6 with 6, of 126 to 325 twists; none at a
+  deal's start. Room reads the hook's own length, but a coil's room reads
+  where a twist beside it is drawn, so a coil next to such a hook may gain
+  room or lose it: the same random walks took other moves from there. A hole is given up for no more than
   half a hole beyond the place that clears the pegs: a coil of five
   crossings spans a hole and a half, and a grid a hole apart has no room
   for it between holes.

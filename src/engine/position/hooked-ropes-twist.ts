@@ -376,6 +376,8 @@ interface Placed {
   readonly sOut: number;
   readonly m: number;
   readonly reach: number;
+  /** How far either way of its center it may be drawn, at most. */
+  readonly most: number;
 }
 
 /** The twist of `k` contacts placed round `center`. */
@@ -388,7 +390,8 @@ function placedAt(
   const { axis, sIn, sOut } = axisOf(center, legs, bForward);
   // A strand ends on the side it started where the crossings are even.
   const m = sIn === sOut ? 2 * k : 2 * k + 1;
-  return { center, axis, sIn, sOut, m, reach: reachOf(k, m) };
+  const reach = reachOf(k, m);
+  return { center, axis, sIn, sOut, m, reach, most: reach };
 }
 
 /** Whether the ropes drawn through `c` in place of their contacts' `point`
@@ -486,15 +489,39 @@ function placeOf(
   around: Around,
   others: readonly (readonly Point[])[],
 ): { placed: Placed; clear: boolean } {
+  // A single hook may be drawn shorter where it has no room ({@link halfOf}),
+  // so where no place clears the pegs at its length, one may at a half or a
+  // third of it, as a hook on its pair's peg needs.
+  for (const f of k > 1 ? [1] : SHORTER) {
+    const at = (c: Point): Placed => {
+      const full = placedAt(c, legs, bForward, k);
+      return { ...full, most: full.reach * f };
+    };
+    const placed = nearestPlace(point, legs, at, around, others);
+    if (placed !== null) return { placed, clear: true };
+  }
+  return { placed: placedAt(point, legs, bForward, k), clear: false };
+}
+
+/** The nearest place along the legs that clears the pegs, drawn as long as
+ * `at` says it may be, and is drawn faithfully, by what else it clears: room
+ * first, then a rope round a peg beside it, the other ropes, the other
+ * twists, and the holes; or `null`. */
+function nearestPlace(
+  point: Point,
+  legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
+  at: (c: Point) => Placed,
+  around: Around,
+  others: readonly (readonly Point[])[],
+): Placed | null {
   const clearOf = clearances(around);
-  // The nearest place that clears the pegs and is drawn faithfully, by what
-  // else it clears: room first, then a rope round a peg beside it, the other
-  // ropes, the other twists, and the holes.
   const ALL = 31;
   let best: { p: Placed; score: number } | null = null;
   let nearest: number | null = null;
   for (const { c, d } of triesOf(point, legs)) {
-    const p = placedAt(c, legs, bForward, k);
+    const placed = at(c);
+    // What it is drawn as, which the clearances read.
+    const p = { ...placed, reach: placed.most };
     if (!clearOf.pegs(p)) continue;
     if (d > 0 && !faithful(point, c, legs, others, around.pegs)) continue;
     nearest ??= d;
@@ -504,13 +531,15 @@ function placeOf(
       (clearOf.ropes(p, others) ? 4 : 0) +
       (clearOf.twists(p) ? 2 : 0) +
       (d <= nearest + HOLE_SHIFT && clearOf.holes(p) ? 1 : 0);
-    if (best === null || score > best.score) best = { p, score };
+    if (best === null || score > best.score) best = { p: placed, score };
     if (score === ALL) break;
   }
-  return best === null
-    ? { placed: placedAt(point, legs, bForward, k), clear: false }
-    : { placed: best.p, clear: true };
+  return best?.p ?? null;
 }
+
+/** The lengths a single hook's twist is tried at, as fractions of its own,
+ * down to the shortest {@link halfOf} draws. */
+const SHORTER = [1, 1 / 2, 1 / 3];
 
 /** The second strand of a twist turned to run the other way, as its rope
  * does: a segment's top is the point it leaves's, so each moves one on. */
@@ -551,8 +580,8 @@ function halfOf(
   around: Around,
 ): number {
   if (k > 1) return coilHalf(placed, legs, around);
-  const { center, reach } = placed;
-  return Math.min(reach, Math.max(roomAt(center, legs), reach / 3));
+  const { center, reach, most } = placed;
+  return Math.min(most, Math.max(roomAt(center, legs), reach / 3));
 }
 
 /** How far a coil is drawn either way of its center: the length the rules
