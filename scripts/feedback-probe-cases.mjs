@@ -816,10 +816,10 @@ export const MODULES = [
         replace: "return hid || lifted !== null ? UI_UPDATE : null;",
       },
       {
-        within: "changedState",
+        within: "letGo",
         why: "a piece lifted through an undo is still lifted on the board it left",
-        find: "changedState(ui: PositionUi): void {\n      ui.lifted = null;",
-        replace: "changedState(_ui: PositionUi): void {",
+        find: "  ui.lifted = null;\n  ui.traced = null;",
+        replace: "  ui.traced = null;",
       },
       {
         within: "carryArrow",
@@ -836,7 +836,7 @@ export const MODULES = [
       {
         within: "select",
         why: "Enter on a tube with a run picked up puts it down, and never pours it into that tube",
-        find: "const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at) : [];",
+        find: "const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at, ui) : [];",
         replace: "const found: M[] = [];",
       },
       {

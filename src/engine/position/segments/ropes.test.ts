@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  DESC_CRAMPED,
   DESC_REPEATED,
   DESC_TOO_SHORT,
   DESC_UNPAIRED_HOOK,
@@ -99,11 +98,10 @@ describe("the ropes segment", () => {
     expect(typeof board(4, 4, 2, "0-15;5-7/0")).not.toBe("string");
   });
 
-  it("refuses a coil with no room for its crossings", () => {
+  it("reads a coil with no room for its crossings, which is drawn shorter", () => {
     // The first rope wound twice round the second, which runs from hole 4 to
-    // hole 6, with its end in hole 5 between them; from hole 8 the coil fits.
-    expect(board(4, 4, 2, "5-0:0a1b;4-6:1b0a/0")).toBe(DESC_CRAMPED);
-    expect(board(4, 4, 2, "8-0:0a1b;4-6:1b0a/0")).toHaveProperty("ropes");
+    // hole 6, with its end in hole 5 between them.
+    expect(board(4, 4, 2, "5-0:0a1b;4-6:1b0a/0")).toHaveProperty("ropes");
   });
 
   it("refuses a desc cut short", () => {

@@ -18,7 +18,6 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import { allRoomy } from "./hooked-ropes-twist.ts";
 
 /** A contact on a rope: its id, which the other rope's entry shares, the
  * rope it is caught on, and which of this rope's two legs there lies over
@@ -53,8 +52,12 @@ export interface EndMove {
 }
 
 /** Why a move cannot be made: the socket is taken or not one, the rope is
- * off, or a twist would have no room (`hooked-ropes-twist.ts`). */
-export type Refusal = "occupied" | "off" | "cramped";
+ * off, or it would wind two ropes round each other past {@link MOST_TURNS}. */
+export type Refusal = "occupied" | "off" | "wound";
+
+/** How many times two ropes may be wound round each other: the owner's
+ * playtest found more tedious, with no puzzle in it. */
+export const MOST_TURNS = 2;
 
 /** Each rope's shape, `null` for a rope that is off. */
 export type Shapes = readonly (readonly Point[] | null)[];
@@ -631,34 +634,42 @@ export function moveEnd(
   move: EndMove,
   taut: Taut = tauten,
 ): HookedBoard | Refusal {
-  const laid = laidRoomy(board, move, taut);
+  const laid = laidWithin(board, move, taut);
   return typeof laid === "string" ? laid : swept(laid, taut(board), move.rope, taut);
 }
 
 /** The board after `move` as {@link laidEnd} lays it, or why it cannot be
  * made: whether a move is legal, short of the height orders it brings
- * about, which neither the shapes nor a twist's room read. */
-export function laidRoomy(
+ * about. */
+export function laidWithin(
   board: HookedBoard,
   move: EndMove,
   taut: Taut = tauten,
 ): HookedBoard | Refusal {
   const laid = laidEnd(board, move, taut);
-  return typeof laid === "string" ? laid : roomyOr(laid, taut);
+  return typeof laid === "string" || !windsPast(board, laid) ? laid : "wound";
 }
 
-/** Whether some rope on `board` has two contacts in a row on one rope, as a
- * coil's are: only a coil needs room. */
-const mayCoil = (board: HookedBoard): boolean =>
-  board.ropes.some(
-    (r) => r?.hooks.some((h, i) => i > 0 && r.hooks[i - 1].rope === h.rope) ?? false,
-  );
+/** How many contacts each pair of ropes holds, keyed `a * n + b`, `a < b`. */
+function turnsOf(board: HookedBoard): Map<number, number> {
+  const n = board.ropes.length;
+  const out = new Map<number, number>();
+  board.ropes.forEach((r, a) => {
+    for (const { rope: b } of r?.hooks ?? [])
+      if (a < b) out.set(a * n + b, (out.get(a * n + b) ?? 0) + 1);
+  });
+  return out;
+}
 
-/** `board`, or `"cramped"` where a twist on it has no room: a move may not
- * leave one so. A board with no coil has room without its shapes solved,
- * the most of a position's moves. */
-export const roomyOr = (board: HookedBoard, taut: Taut): HookedBoard | "cramped" =>
-  !mayCoil(board) || allRoomy(board, taut(board)) ? board : "cramped";
+/** Whether `after` winds a pair round each other more than
+ * {@link MOST_TURNS} times, and more than `before` did: a board loaded so
+ * may still be played, toward fewer. */
+export function windsPast(before: HookedBoard, after: HookedBoard): boolean {
+  const was = turnsOf(before);
+  for (const [pair, turns] of turnsOf(after))
+    if (turns > MOST_TURNS && turns > (was.get(pair) ?? 0)) return true;
+  return false;
+}
 
 /** The board after `move` as far as the shapes before it say: the moved
  * rope's contacts and height orders, but not the order of a pair the move

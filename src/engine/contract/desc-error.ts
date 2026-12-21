@@ -58,12 +58,6 @@ export const DESC_SELF_JOIN = descError(
   "This game ID has a line that joins a point to itself.",
 );
 
-/** A pair of ropes wound round each other more times than the stretch
- * between their neighbors has room to show. */
-export const DESC_CRAMPED = descError(
-  "This game ID winds two ropes more times than there is room for.",
-);
-
 /** Pieces laid on one another so that which lies on top cannot be seen: an
  * end on another piece, or two along each other. */
 export const DESC_HIDDEN_ORDER = descError(

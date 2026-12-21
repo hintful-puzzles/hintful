@@ -3,11 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import { randomNew, randomUpto } from "../random/index.ts";
-import { freeRopes, moveEnd, tauten } from "./hooked-ropes.ts";
+import { freeRopes, MOST_TURNS, moveEnd, tauten } from "./hooked-ropes.ts";
 import { type HookedDeal, hookedStart, straightRopes } from "./hooked-ropes-deal.ts";
 import { clearing, endMoves, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
 import {
-  allRoomy,
   caughtOnTwoAtOnce,
   mostCrossingsAtOneSpot,
   ropeOverPeg,
@@ -41,14 +40,19 @@ describe("straightRopes", () => {
 });
 
 describe("hookedStart", () => {
-  it("deals a board with no rope free, none caught on two at one point, no coil cramped, no crossings piled up and no rope over a peg, that the search clears in range", () => {
+  it("deals a board with no rope free, none caught on two at one point, no pair wound more than twice, no crossings piled up and no rope over a peg, that the search clears in range", () => {
     for (let seed = 0; seed < 40; seed++) {
       const board = hookedStart(DEAL, randomNew(`deal ${seed}`));
       const memo = new ShapeMemo();
       expect(freeRopes(board, memo.taut)).toEqual([]);
       expect(ropeOverPeg(board, memo.taut(board))).toBe(false);
       expect(caughtOnTwoAtOnce(board, memo.taut(board))).toBe(false);
-      expect(allRoomy(board, memo.taut(board))).toBe(true);
+      for (const rope of board.ropes) {
+        const turns = new Map<number, number>();
+        for (const h of rope?.hooks ?? [])
+          turns.set(h.rope, (turns.get(h.rope) ?? 0) + 1);
+        for (const n of turns.values()) expect(n).toBeLessThanOrEqual(MOST_TURNS);
+      }
       expect(mostCrossingsAtOneSpot(board, memo.taut(board))).toBeLessThanOrEqual(2);
       const out = clearing(board, DEAL.budget, memo);
       if (out.kind !== "found") throw new Error(out.kind);

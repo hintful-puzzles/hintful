@@ -1,16 +1,11 @@
 /** The `ropes` segment: ropes between the holes of a grid, hooked on each
  * other (`hooked-ropes.ts`). */
 
-import {
-  DESC_CRAMPED,
-  DESC_REPEATED,
-  DESC_UNPAIRED_HOOK,
-} from "../../contract/desc-error.ts";
+import { DESC_REPEATED, DESC_UNPAIRED_HOOK } from "../../contract/desc-error.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
-import { type Hook, type HookedBoard, renumbered, tauten } from "../hooked-ropes.ts";
+import { type Hook, type HookedBoard, renumbered } from "../hooked-ropes.ts";
 import { hookedLayers, hookedOf, socketGrid } from "../hooked-ropes-layers.ts";
-import { allRoomy } from "../hooked-ropes-twist.ts";
 import type { SegmentKind } from "./segment.ts";
 
 /**
@@ -130,14 +125,11 @@ export const ropes: SegmentKind<RopesSegment> = {
         order += board.above[a][b] ? "1" : "0";
     return `${written.join(";")}/${order}`;
   },
-  decode(seg, { r, board: { w }, size, bounds, position, afterEnd }) {
+  decode(seg, { r, board: { w }, size, bounds, position }) {
     const read = readRopes(r, size, bounds()[seg.ropes][1] >> 1);
     const board = paired(r, read, socketGrid(w, size));
     const { peg, tangle } = hookedLayers(board);
     position[seg.ropes] = peg;
     position[seg.tangle] = tangle;
-    afterEnd.push(() => {
-      if (!allRoomy(board, tauten(board))) r.fail(DESC_CRAMPED);
-    });
   },
 };

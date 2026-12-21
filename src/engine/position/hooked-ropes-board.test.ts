@@ -35,7 +35,7 @@ import {
   tauten,
 } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
-import { hookedLayers, laidRopes } from "./hooked-ropes-layers.ts";
+import { hookedLayers, laidRopes, WOUND_WORDS } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
 import { PEG_RADIUS, twistedStrands, twistsOf } from "./hooked-ropes-twist.ts";
 import type { Lifted } from "./input.ts";
@@ -556,6 +556,43 @@ describe("a rope's end, carried", () => {
     expect(at(0, 0, LEFT_BUTTON)).toBe(UI_UPDATE);
     expect(at(1, 2, LEFT_DRAG)).toBe(UI_UPDATE);
     expect(at(2, 2, LEFT_RELEASE)).toEqual(carry(0, 10));
+  });
+
+  it("is put back, the status line saying why, where it would wind a pair a third time", () => {
+    // A played board and a carry on it that the model refuses so.
+    const rng = randomNew("wound in play");
+    let board = hookedStart(
+      { w: 4, h: 4, ropes: 3, moves: 16, line: [3, 5], budget: 500 },
+      rng,
+    );
+    let refused: { f: number; t: number } | null = null;
+    for (let k = 0; k < 200 && refused === null; k++) {
+      const moves = endMoves(board);
+      const wound = moves.find((m) => moveEnd(board, m) === "wound");
+      if (wound !== undefined) {
+        const rope = board.ropes[wound.rope];
+        if (rope !== null) refused = { f: rope.ends[wound.end], t: wound.to };
+        break;
+      }
+      const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
+      if (typeof after !== "string") board = after;
+    }
+    if (refused === null) throw new Error("no carry winding a pair a third time");
+    const desc = encodePosition(hooking.play.id, 4, {
+      position: hookedLayers(board),
+      dealt: {},
+      par: null,
+    });
+    const { s, ui, press } = openedIn(game, "4x4r3", desc, TS);
+    const at = (c: number) => hole(c % 4, Math.floor(c / 4));
+    expect(press(at(refused.f), LEFT_BUTTON)).toBe(UI_UPDATE);
+    expect(press(at(refused.t), LEFT_DRAG)).toBe(UI_UPDATE);
+    expect(press(at(refused.t), LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(ui.refused).toBe(WOUND_WORDS);
+    expect(game.statusbarText?.(s, ui)).toContain(WOUND_WORDS);
+    // Said until the next input.
+    press(at(refused.f), LEFT_BUTTON);
+    expect(ui.refused).toBeNull();
   });
 
   it("is tapped and then put down by a tap on an empty hole", () => {

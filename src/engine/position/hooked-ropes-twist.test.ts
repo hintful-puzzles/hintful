@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import type { Hook, HookedBoard } from "./hooked-ropes.ts";
-import { laidEnd, moveEnd, roomyOr, swept, tauten } from "./hooked-ropes.ts";
+import { laidEnd, MOST_TURNS, moveEnd, tauten } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
 import {
-  allRoomy,
   mostCrossingsAtOneSpot,
   PEG_RADIUS,
   ropeOverPeg,
@@ -125,51 +124,63 @@ describe("a twist", () => {
 });
 
 describe("room", () => {
-  it("is had by a coil with its neighbors a coil's length off", () => {
-    expect(allRoomy(COILED, tauten(COILED))).toBe(true);
+  it("draws a coil with its neighbors a coil's length off at its length", () => {
+    const [t] = twistsOf(COILED, tauten(COILED));
+    expect(t.contacts).toBe(2);
+    expect(t.half).toBeGreaterThanOrEqual(t.reach);
   });
 
-  it("is lacking for a coil whose end is a hole from it", () => {
+  it("draws a coil whose end is a hole from it, where it has no room", () => {
     const cramped = pair(
       [at(1, 1), at(0, 0)],
       [hook(0, 1, 0), hook(1, 1, 1)],
       [at(0, 1), at(2, 1)],
       [hook(1, 0, 1), hook(0, 0, 0)],
     );
-    expect(allRoomy(cramped, tauten(cramped))).toBe(false);
+    // Not refused: drawn shorter, or round a peg where that has room.
+    const [t] = twistsOf(cramped, tauten(cramped));
+    expect(t.contacts).toBe(2);
+    expect(
+      t.half < t.reach ||
+        Math.hypot(t.center.x - t.point.x, t.center.y - t.point.y) > 0,
+    ).toBe(true);
   });
 
-  it("binds no single hook, which is drawn shorter where it has none", () => {
+  it("draws a twist with no room shorter, a hook or a coil", () => {
     // A deal seldom holds one, since a twist is drawn where it has room; play
     // past it comes to them.
-    let squeezed = 0;
+    const squeezed = [0, 0];
     played("squeezed", { w: 4, h: 4, ropes: 3 }, 12, (board) => {
       for (const t of twistsOf(board, tauten(board)))
-        if (t.half < t.reach) {
-          expect(t.contacts).toBe(1);
-          squeezed++;
-        }
+        if (t.half < t.reach) squeezed[t.contacts > 1 ? 1 : 0]++;
     });
-    expect(squeezed).toBeGreaterThan(0);
+    expect(squeezed[0]).toBeGreaterThan(0);
+    expect(squeezed[1]).toBeGreaterThan(0);
   });
+});
 
-  it("is judged on the board as laid, a board with no coil without its shapes", () => {
-    // What a move's legality skips: the sweep, and on most boards the solve.
-    const judged = { cramped: 0, roomy: 0 };
-    played("judged", { w: 5, h: 5, ropes: 4 }, 10, (board) => {
-      const rng = randomNew(JSON.stringify(board.ropes));
-      const moves = endMoves(board);
-      for (let k = 0; k < 12; k++) {
-        const move = moves[randomUpto(rng, moves.length)];
+describe("turns", () => {
+  it("refuses a move only where it winds a pair a third time", () => {
+    let wound = 0;
+    played("wound", { w: 5, h: 5, ropes: 4 }, 8, (board) => {
+      for (const move of endMoves(board)) {
         const laid = laidEnd(board, move);
         if (typeof laid === "string") continue;
-        const full = swept(laid, tauten(board), move.rope);
-        const roomy = allRoomy(full, tauten(full));
-        expect(typeof roomyOr(laid, tauten) !== "string").toBe(roomy);
-        judged[roomy ? "roomy" : "cramped"]++;
+        const most = Math.max(
+          0,
+          ...laid.ropes.map((r) => {
+            const turns = new Map<number, number>();
+            for (const h of r?.hooks ?? [])
+              turns.set(h.rope, (turns.get(h.rope) ?? 0) + 1);
+            return Math.max(0, ...turns.values());
+          }),
+        );
+        const after = moveEnd(board, move);
+        expect(after === "wound").toBe(most > MOST_TURNS);
+        if (after === "wound") wound++;
       }
     });
-    expect(judged.cramped).toBeGreaterThan(10);
+    expect(wound).toBeGreaterThan(0);
   });
 });
 

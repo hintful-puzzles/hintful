@@ -20,12 +20,12 @@ import {
   type HookedBoard,
   laidEnd,
   moveEnd,
-  roomyOr,
   type Shapes,
   swept,
   type Taut,
   takenOut,
   tauten,
+  windsPast,
 } from "./hooked-ropes.ts";
 
 /** A free rope taken out. */
@@ -192,7 +192,7 @@ interface Node {
 }
 
 /** `node`'s board: `start`, or the board before it with its move made, or
- * `null` where the move leaves a twist no room. */
+ * `null` where the move winds a pair past the most turns. */
 function settled(node: Node, start: HookedBoard, memo: ShapeMemo): HookedBoard | null {
   const { from, move } = node;
   if (from === null || move === null) return start;
@@ -201,11 +201,9 @@ function settled(node: Node, start: HookedBoard, memo: ShapeMemo): HookedBoard |
   const laid = laidEnd(before, move, memo.taut);
   if (typeof laid === "string")
     throw new Error(`hooked-ropes: a move refused: ${laid}`);
-  const after = roomyOr(
-    swept(laid, memo.taut(before), move.rope, memo.taut),
-    memo.taut,
-  );
-  return typeof after === "string" ? null : after;
+  return windsPast(before, laid)
+    ? null
+    : swept(laid, memo.taut(before), move.rope, memo.taut);
 }
 
 /** The moves from the start to `node`, then `after`. */

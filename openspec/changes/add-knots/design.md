@@ -305,14 +305,23 @@ rope free at the start (`src/engine/position/hooked-ropes-deal.ts`). The
 range's low end is exact at two, since the search tries every first move,
 and above that a guess: the search's line is short, not proved shortest.
 
-**Decided: room is a rule, for a coil** (the owner's playtest of
-2026-12-21). A pair caught twice or more at one point needs room for its
-twist: from its center to each neighbor along both ropes, its half length
-and the neighbor's (a peg's radius, or the next twist's half length) fit.
-`moveEnd` refuses a carry that leaves a coil without room (`"cramped"`), so
-play, the search, the deal and the hint follow at once, and the ID refuses
-a board with one (`DESC_CRAMPED`). The rule is a state of the board, not a
-fact of the move, so that every position play reaches loads from its ID.
+**Decided: two turns at most, and no rule of room** (the owner's second
+playtest, 2026-12-21, replacing room as a rule for a coil). Room refused
+moves for a reason the board showed nowhere: the owner, moving an end to
+take its rope's crossing with another away, was refused in silence, the
+move winding that pair a second time in a crowded middle. More than two
+turns of one pair is tedious, with no puzzle in it. `moveEnd` refuses a
+carry that leaves a pair wound more than twice, and more than before
+(`"wound"`), so play, the search, the deal and the hint follow at once; it
+counts contacts and solves no shape. The ID loads any board, and play on
+one wound more is toward fewer. A twist with no room is drawn shorter, a
+coil as a single hook was, never with its crossings closer than half
+`CROSSING_GAP`, or round a peg. A refused drop says why in the status line
+until the next input (`PositionRules.refusal`), the engine's, since a carry
+refused in silence reads as broken in any game. Under random play from a
+deal, 12 deals a size and 20 moves each, the rule refuses 10.6% of
+candidate moves at 4×4 with 3 ropes, 4.9% at 4×6 with 4, 5.7% at 5×6 with
+5 and 6.4% at 6×6 with 6; random play winds more than a solver does.
 The deal also rejects a board with more than two crossings within 0.15 of
 a hole, a rope and a half's width, of one spot (§ "Measured: twists and
 room"), and one with a rope caught on two ropes at one point of the taut
@@ -628,9 +637,9 @@ still draws a single hook short where it lies near a peg
   and room"); before them the lines ran 3 to 6. The owner judges whether
   the boards are still hard enough (task 4.5): a longer range would
   reject more, the deal's cost growing with it.
-- **A single hook may be drawn short.** Room binds a coil only, as the
-  owner put it ("wind a pair once more"): a first hook is always made, and
-  where its stretch has no room its crossings are drawn closer. Two single
+- **A twist may be drawn short.** No move is refused for room (the
+  owner's second playtest): where a twist's stretch has none its crossings
+  are drawn closer, down to half their gap. Two single
   hooks at one point (a rope caught on two at once) are allowed in play,
   their twists drawn apart along the rope, which folds back between them;
   the deal keeps none. The owner judges the look (task 4.5).
@@ -638,9 +647,8 @@ still draws a single hook short where it lies near a peg
   go**, where a real rope would catch: in a third to two thirds of the moves
   that let one go, by size. The help page states the rule a new crossing
   follows.
-- **No proof that every board clears.** A pair may be wound any number of
-  times, so the search's positions are unbounded and it never proves a
-  board lost; a board with no clearing, if there is one, loads and the hint
+- **No proof that every board clears.** The search's positions are many,
+  a pair wound up to twice, and it never proves a board lost; a board with no clearing, if there is one, loads and the hint
   says it is out of reach. Measured: from 40 boards each at 4×4 with 3
   ropes and 5×5 with 4, played 40 random moves past the deal (ropes coming
   off), the search allowed 20,000 positions found a line from every one,
@@ -659,11 +667,9 @@ still draws a single hook short where it lies near a peg
   5×6, none at 4×4, none at a deal's start): drawn at its point under the
   peg, the hook shows no crossing. E3,
   `6x6r6:13-1:0b;22-7:1a2b;21-35:3a;16-10:4a3a0a;4-9:2a;26-20:1b4b/001100111011110`,
-  has three at teal's peg. A rule would end it: a single hook needs room as
-  a coil does, so a move that leaves one hemmed in is refused. From the
-  same boards, that refuses 1.9% of legal moves at 4×4, 5.0% at 4×6, 5.2%
-  at 5×6 and 15% at 6×6, and leaves no board without a move. It changes
-  the rules a player meets, so it is the owner's call (task 4.5).
+  has three at teal's peg. A rule of room for a single hook would end it,
+  refusing 1.9% of legal moves at 4×4 to 15% at 6×6; the owner chose
+  fewer refusals, and no rule of room at all (2026-12-21).
 - **Search size.** Two ends per rope times the empty sockets is the
   branching, and the search's worst board at 6×6 costs a thousand times its
   median (§ "Measured: the search"). The deal keeps only boards it finishes

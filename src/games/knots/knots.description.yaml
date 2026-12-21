@@ -35,9 +35,9 @@ help:
         Two hooked ropes are drawn twisted round each other along a short
         stretch, crossing over and under in turn: a hook shows two crossings,
         or three where both ropes run straight through it, and each turn two
-        more. Turns take up rope, so a move that would wind two ropes round
-        each other once more where the stretch has no room for another turn
-        cannot be made.
+        more. Two ropes are wound round each other twice at most: a move that
+        would wind them a third time cannot be made, and the line under the
+        board says so. A twist with little room is drawn tighter.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put

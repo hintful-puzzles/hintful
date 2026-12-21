@@ -43,6 +43,11 @@ export interface PositionRules<P extends Layers, M, D extends string = string> {
    * those it keeps alone. `keep` is asked before a move's legality, which
    * may cost: an input asks for one piece's moves so. */
   moves(p: P, only?: string, keep?: (m: M) => boolean): M[];
+  /** Why the rules refuse a move `moves` would offer by its shape, of those
+   * `keep` keeps, where they refuse one for a reason the board does not
+   * show: an input says it, where a refusal would otherwise read as broken.
+   * Absent where every refusal shows. */
+  refusal?(p: P, only: string, keep: (m: M) => boolean): string | null;
   legal(p: P, m: M): boolean;
   /** The position after `m`, a new one: `p` is left as it was. `m` must be
    * legal. */

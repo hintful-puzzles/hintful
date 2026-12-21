@@ -34,11 +34,11 @@ once more.
   B, and that end is moved to a socket across B
 - **THEN** A is wound round B twice, and both stay on the board
 
-#### Scenario: Wound once more with no room
+#### Scenario: Wound a third time
 
-- **WHEN** the stretch between the coil and the ropes' neighbors has no room
-  for another turn
-- **THEN** the move cannot be made
+- **WHEN** a rope wound twice round another is laid back over it with its
+  under-leg
+- **THEN** the move cannot be made, and the line under the board says why
 
 ### Requirement: Rules: A rope that sweeps across another lies over it
 
@@ -97,8 +97,9 @@ bit.
 
 ### Requirement: Description: A board no rope could be seen on is refused
 
-`newState` SHALL refuse two ends in a hole, a hook not written by two ropes
-once each, and a coil with no room for its turns. A rope with no hook
+`newState` SHALL refuse two ends in a hole and a hook not written by two
+ropes once each. A coil with no room for its turns SHALL load, drawn
+tighter. A rope with no hook
 running straight over another's peg SHALL load, since play reaches one and
 the drawing shows which lies on top.
 

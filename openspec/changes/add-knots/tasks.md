@@ -1,7 +1,7 @@
 ## Next
 
-4.5, the owner's look, asked on 2026-12-21 with 5.16's frames: wait for
-their word. Then fix what they choose of 5.16, and archive.
+4.5, the owner's look, the playtest going on (2026-12-21); fix what they
+choose of 5.16, and archive on their word.
 
 ## 1. The rope model
 
@@ -53,11 +53,8 @@ their word. Then fix what they choose of 5.16, and archive.
       faults found and fixed: a knot on a peg was hidden under it, and a
       straight rope over a peg showed under it whatever the order.
 - [ ] 4.5 The owner's word on the look and the play (asked for by name),
-      after section 5. And one question: should a single hook need room
-      as a coil does, a move that leaves one hemmed in at a peg refused?
-      It refuses 1.9% of legal moves at 4×4 to 15% at 6×6, and ends the
-      hooks drawn under a peg (design.md § "Risks / Trade-offs", a hook
-      hemmed in). Show them, too, what was weighed and kept: ropes lie over
+      after section 5. Its question, room for a single hook, is answered
+      by 5.18: no rule of room at all. Show them, too, what was weighed and kept: ropes lie over
       empty holes as on a pegboard, and the hint's ring is painted over the
       ropes, so a target hole under them still shows (5.14); and a rope
       going round two pegs on either side draws an S that can sit beside
@@ -129,3 +126,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.17 The owner found moving an end too slow to playtest: a press
       judged the position's every move; now its piece's alone, a board with
       no coil judged without its shapes (design.md § "Input").
+- [x] 5.18 The owner's second playtest: no rule of room; a pair wound twice
+      at most, a third turn refused with its reason in the status line
+      (design.md § "The board, the id and the deal").

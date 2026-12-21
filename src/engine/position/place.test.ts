@@ -108,8 +108,10 @@ describe("a compiled move whose binders are called `line` and `place`", () => {
             -1,
           k: place,
         });
+        // Every member typed by the move is the test's own.
+        const { refusal: _, ...unmoved } = rules;
         return {
-          ...rules,
+          ...unmoved,
           moves: () => [],
           legal: (p: rolling.Position, m: Named) => rules.legal(p, own(m)),
           play: (p: rolling.Position, m: Named) => rules.play(p, own(m)),

@@ -75,20 +75,26 @@ peg's rope.
 - **WHEN** a rope is still drawn across the peg of a rope it lies over
 - **THEN** it is painted over that peg
 
-### Requirement: A board of hooked ropes keeps room for a coil's crossings
+### Requirement: A board of hooked ropes winds a pair twice at most
 
-A pair caught twice or more at one point SHALL need room for its twist:
-from its center to each neighbor along both ropes, half its length (0.3 of
-a hole a contact, and one or two more) and the neighbor's SHALL fit, and a place along its legs SHALL keep it clear of every
-peg. A carry that leaves a coil without room SHALL be refused
-by play, the search and the deal, and an ID with one SHALL be refused. A
-single hook SHALL always be made, and drawn shorter where it has no room.
+A carry that leaves two ropes wound round each other more than twice, and
+more than they were, SHALL be refused by play, the search and the deal; an
+ID with such a pair SHALL load. A twist with no room along its ropes SHALL
+be drawn shorter, its crossings never closer than 0.15 of a hole, or round
+a peg, never refused for want of room. Where a carry's drop is refused so,
+the status line SHALL say why until the next input.
+
+#### Scenario: Wound a third time
+
+- **WHEN** a rope wound twice round another is wound round it again
+- **THEN** the move is refused, and the status line says two turns is the
+  most
 
 #### Scenario: Wound again next to a peg
 
 - **WHEN** a rope hooked on another is wound round it again with its end a
   hole from the coil
-- **THEN** the move is refused
+- **THEN** the move is made, and the coil is drawn shorter
 
 ### Requirement: A carry's piece may be taken away by a tap on it
 

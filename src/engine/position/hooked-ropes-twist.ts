@@ -591,9 +591,9 @@ const FOLD_COS = -0.5;
  * other ropes and its crossings of every empty hole, the board drawn through
  * it the same. Clearing a rope or a hole moves it no more than
  * {@link HOLE_SHIFT} further than clearing the pegs does. Where no place
- * along a leg clears the pegs, a single hook is drawn at the nearest round a
- * peg its point is pulled to, then at half its length; one that clears no
- * peg either way is drawn at its point. */
+ * along a leg clears the pegs, a twist is drawn at the nearest round a peg
+ * its point is pulled to, then at half its length; one that clears no peg
+ * either way is drawn at its point. */
 function placeOf(
   point: Point,
   legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
@@ -602,14 +602,12 @@ function placeOf(
   around: Around,
   others: readonly (readonly Point[])[],
 ): { placed: Placed; clear: boolean } {
-  // A single hook may be drawn shorter where it has no room ({@link halfOf}),
-  // so where no place clears the pegs at its length, one may at half of it,
-  // as a hook on its pair's peg needs: at a third, its crossings ran
-  // together. Round a peg for a single hook only: a coil's room reads where
-  // it is drawn, and a coil drawn off its ropes' lines would have room it
-  // lacks. A place that folds a rope back over the twist only where every
-  // place does.
-  const rings = k > 1 ? [] : [ringTries(point, legs, around.pegs)];
+  // A twist may be drawn shorter where it has no room ({@link halfOf}), so
+  // where no place clears the pegs at its length, one may at half of it, as
+  // a hook on its pair's peg needs: at a third, its crossings ran together.
+  // A place that folds a rope back over the twist only where every place
+  // does.
+  const rings = [ringTries(point, legs, around.pegs)];
   const placing = { point, legs, around, others, single: k === 1 };
   const folds = foldsOf(legs, bForward);
   const clearOf = clearances(around);
@@ -634,11 +632,11 @@ function placeOf(
     return placed;
   };
   for (const { far, must } of musts)
-    for (const f of k > 1 ? [1] : SHORTER)
+    for (const f of SHORTER)
       for (const tries of sets) {
         const at = (c: Point): Placed => {
           const placed = fullAt(c);
-          return f === 1 ? placed : { ...placed, most: placed.reach * f };
+          return f === 1 ? placed : { ...placed, most: shortened(placed, f) };
         };
         const near = tries.filter(({ d }) => d <= far);
         const placed = nearestPlace(placing, at, near, must);
@@ -710,8 +708,8 @@ function nearestPlace(
   return best?.p ?? null;
 }
 
-/** The lengths a single hook's twist is tried at, as fractions of its own,
- * down to the shortest {@link halfOf} draws. */
+/** The lengths a twist is tried at, as fractions of its own, down to the
+ * shortest {@link halfOf} draws. */
 const SHORTER = [1, 1 / 2];
 
 /** The second strand of a twist turned to run the other way, as its rope
@@ -743,19 +741,26 @@ function othersOf(
   ];
 }
 
-/** How far a twist is drawn either way of its center: a coil, which has
- * room by the rules, as {@link coilHalf} says; a single hook, which may not,
- * its reach or less. */
+/** How far a twist is drawn either way of its center: a coil with room as
+ * {@link coilHalf} says, and else its reach or less, down to
+ * {@link shortened}'s half. */
 function halfOf(
   placed: Placed,
   k: number,
   legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
   around: Around,
 ): number {
-  if (k > 1) return coilHalf(placed, legs, around);
   const { center, reach, most } = placed;
-  return Math.min(most, Math.max(roomAt(center, legs), reach / 2));
+  const room = roomAt(center, legs);
+  if (k > 1 && room >= reach && most >= reach) return coilHalf(placed, legs, around);
+  return Math.min(most, Math.max(room, shortened(placed, 1 / 2)));
 }
+
+/** How far either way of its center a twist is drawn at fraction `f` of
+ * its length, never so short that its crossings come closer than half
+ * {@link CROSSING_GAP}: closer, they read as a lump. */
+const shortened = ({ reach, m }: Placed, f: number): number =>
+  Math.min(reach, Math.max(reach * f, (m * CROSSING_GAP) / 4));
 
 /** How far a coil is drawn either way of its center: the length the rules
  * give it, or longer, up to {@link CROSSING_GAP} a crossing, where that still
@@ -1051,31 +1056,6 @@ function roundPegs(
     }
   }
   return { at, over };
-}
-
-/** Whether `t` has room along both its ropes, where it is a coil: from
- * its center to each neighbor, its reach and the neighbor's (a peg's radius,
- * or the other twist's reach) fit. */
-function roomy(t: Twist, twists: readonly Twist[]): boolean {
-  if (t.contacts < 2) return true;
-  if (!t.clear) return false;
-  for (const legs of t.legs)
-    for (const leg of legs) {
-      const next = leg.socket
-        ? null
-        : (twists.find((u) => u !== t && dist(u.point, leg.at) < AT_ONE) ?? null);
-      const [at, reach] =
-        next === null
-          ? [leg.at, leg.socket ? PEG_RADIUS : 0]
-          : [next.center, next.reach];
-      if (dist(at, t.center) + 1e-6 < t.reach + reach) return false;
-    }
-  return true;
-}
-
-/** Whether every coil on the board has room ({@link roomy}). */
-export function allRoomy(board: HookedBoard, shapes: Shapes): boolean {
-  return twistsOf(board, shapes).every((t, _, twists) => roomy(t, twists));
 }
 
 /** Where two drawn ropes cross, every pair, each crossing once. */

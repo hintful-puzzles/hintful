@@ -104,12 +104,7 @@ export function liftInput<
         }
       : {}),
 
-    /** A lifted piece's moves are the replaced board's. The cursor is only a
-     * place on the grid, so it stays. */
-    changedState(ui: PositionUi): void {
-      ui.lifted = null;
-      ui.traced = null;
-    },
+    changedState: letGo,
 
     interpretMove: (
       s: State,
@@ -117,8 +112,26 @@ export function liftInput<
       ds: { readonly tileSize: number },
       p: Point,
       rawButton: number,
-    ): Made<M> => interpret(cx, s, ui, { ds, p }, stripModifiers(rawButton)),
+    ): Made<M> =>
+      unsaid(ui, () => interpret(cx, s, ui, { ds, p }, stripModifiers(rawButton))),
   };
+}
+
+/** A lifted piece's moves are the replaced board's, and a refusal was of
+ * it: both go. The cursor is only a place on the grid, so it stays. */
+function letGo(ui: PositionUi): void {
+  ui.lifted = null;
+  ui.traced = null;
+  ui.refused = null;
+}
+
+/** What an input makes, the refusal said before it taken off the status
+ * line: a refusal is said until the next input. */
+function unsaid<M>(ui: PositionUi, made: () => Made<M>): Made<M> {
+  const said = ui.refused != null;
+  ui.refused = null;
+  const out = made();
+  return out === null && said ? UI_UPDATE : out;
 }
 
 /** What the input of `gesture` reads. */
@@ -135,11 +148,14 @@ function carryOf<
   const { lifts, takes } = gesture;
   const named = (s: PositionState<P, B>, name: string, keep?: (m: M) => boolean) =>
     rulesOf(s).moves(s.position, name, keep);
+  const why = (s: PositionState<P, B>, keep: (m: M) => boolean) =>
+    rulesOf(s).refusal?.(s.position, lifts, keep) ?? null;
   return {
     ...gesture,
     columns: gesture.columns === true,
     walks: gesture.walks === true,
     movesOf: (s, keep) => named(s, lifts, keep),
+    refusalOf: why,
     takesOf: (s) => (takes === undefined ? [] : named(s, takes.move)),
     along,
   };
@@ -159,6 +175,12 @@ interface Carry<P extends Layers, M, B> {
   /** `keep`, where given, says which to ask for: the rules may judge a
    * move dearly, so an input asks for the piece it handles alone. */
   readonly movesOf: (s: PositionState<P, B>, keep?: (m: M) => boolean) => M[];
+  /** Why the rules refuse a move `keep` keeps that the board does not show,
+   * or `null`. */
+  readonly refusalOf: (
+    s: PositionState<P, B>,
+    keep: (m: M) => boolean,
+  ) => string | null;
   /** The legal moves that take a piece away. */
   readonly takesOf: (s: PositionState<P, B>) => M[];
   readonly along: PieceAt<PositionState<P, B>> | null;
@@ -208,17 +230,21 @@ function sourceIn<P extends Layers, M, B>(
   return m === undefined ? null : cellOf(m, cx.from);
 }
 
-/** The legal moves that carry the piece on `source` to `target`, a unit. */
+/** The legal moves that carry the piece on `source` to `target`, a unit.
+ * Where there is none for a reason the board does not show, `ui` says why. */
 const between = <P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   s: PositionState<P, B>,
   source: number,
   target: number,
-): M[] =>
-  cx.movesOf(
-    s,
-    (m) => cellOf(m, cx.from) === source && unitOf(cx, s, cellOf(m, cx.to)) === target,
-  );
+  ui: PositionUi,
+): M[] => {
+  const keep = (m: M) =>
+    cellOf(m, cx.from) === source && unitOf(cx, s, cellOf(m, cx.to)) === target;
+  const found = cx.movesOf(s, keep);
+  if (found.length === 0) ui.refused = cx.refusalOf(s, keep);
+  return found;
+};
 
 /** The legal move that takes away the piece with a cell on `at`. */
 const takeAt = <P extends Layers, M, B>(
@@ -310,7 +336,7 @@ function press<P extends Layers, M, B>(
   const hid = hideCursor(cursor);
   if (pointed !== null && lifted !== null && !lifted.dragged) {
     // A second tap puts the piece down where it goes.
-    const [made, ...rest] = between(cx, s, lifted.from, pointed);
+    const [made, ...rest] = between(cx, s, lifted.from, pointed, ui);
     if (made !== undefined && rest.length === 0) {
       ui.lifted = null;
       return made;
@@ -349,7 +375,8 @@ function release<P extends Layers, M, B>(
     return UI_UPDATE;
   }
   ui.lifted = null;
-  const [made, ...rest] = pointed === null ? [] : between(cx, s, lifted.from, pointed);
+  const [made, ...rest] =
+    pointed === null ? [] : between(cx, s, lifted.from, pointed, ui);
   return made !== undefined && rest.length === 0 ? made : UI_UPDATE;
 }
 
@@ -421,7 +448,7 @@ function select<P extends Layers, M, B>(
   const shown = showCursor(cursor);
   const at = cx.columns ? cursor.x : cursor.y * s.board.w + cursor.x;
   if (lifted !== null) {
-    const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at) : [];
+    const found = cx.columns || cx.walks ? between(cx, s, lifted.from, at, ui) : [];
     ui.lifted = null;
     return found.length === 1 ? found[0] : UI_UPDATE;
   }

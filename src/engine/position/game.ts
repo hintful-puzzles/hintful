@@ -556,7 +556,7 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
       ...(unturned === null ? {} : { transposeParams: unturned }),
     },
     statusbarText: (s, ui) =>
-      `${progress(cx, s)}${powered(cx, s)}${selectedText(cx, s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
+      `${progress(cx, s)}${powered(cx, s)}${selectedText(cx, s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}${ui.refused ? `   ${ui.refused}` : ""}`,
     textFormat: (s) =>
       positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
     preferredTileSize: preferredTileOf(play.draw),

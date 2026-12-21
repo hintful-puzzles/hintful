@@ -292,6 +292,8 @@ export const puzzleScreenStyles = [
       text-align: center;
       color: var(--app-color-text-secondary);
       font-variant-numeric: tabular-nums;
+      /* A game parts its status line's pieces by runs of spaces. */
+      white-space: pre-wrap;
     }
 
     /* The room the longest hint takes at this width, kept in a game with a

@@ -13,7 +13,7 @@ import {
   freeRopes,
   type Hook,
   type HookedBoard,
-  laidRoomy,
+  laidWithin,
   moveEnd,
   type Rope,
   renumbered,
@@ -153,17 +153,22 @@ export function laidRopes<P extends Layers>(
   return { ...after, [pegs]: peg, [tangle]: tangled };
 }
 
-/** Which of `rules`' moves may be made on `p`: a carry that leaves every
- * twist room, and a move that takes a rope out only where the rope is free.
- * A carry is judged as laid, before the sweep orders its new crossings,
- * which neither bends a rope nor moves a twist. */
-function allowedOn<P extends Layers, M, D extends string>(
+/** What the status line says of a carry that would wind a pair past
+ * `MOST_TURNS`, two, which the board does not show. */
+export const WOUND_WORDS =
+  "That would wind two ropes round each other a third time: two turns is the most.";
+
+/** Why `rules`' move may not be made on `p`, or `null` where it may: a
+ * carry that winds a pair past the most turns, and a rope taken out that
+ * is not free. A carry is judged as laid, before the sweep orders its new
+ * crossings, which adds no turn. */
+function refusalsOn<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
   tangle: keyof P & string,
   rules: PositionRules<P, M, D>,
   p: P,
-): (m: M) => boolean {
+): (m: M) => string | null {
   const board = hookedOf(w, p[pegs], p[tangle]);
   const { taut } = new ShapeMemo();
   let free: number[] | null = null;
@@ -171,10 +176,11 @@ function allowedOn<P extends Layers, M, D extends string>(
     const change = pegChange(p[pegs], rules.play(p, m)[pegs]);
     if (change.kind === "out") {
       free ??= freeRopes(board, taut);
-      return free.includes(change.rope);
+      return free.includes(change.rope) ? null : "not free";
     }
     const { rope, end } = endOfPeg(p[pegs][change.from]);
-    return typeof laidRoomy(board, { rope, end, to: change.to }, taut) !== "string";
+    const laid = laidWithin(board, { rope, end, to: change.to }, taut);
+    return laid === "wound" ? WOUND_WORDS : typeof laid === "string" ? laid : null;
   };
 }
 
@@ -184,41 +190,47 @@ const KEPT_POSITIONS = 16;
 /** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
  * segment): `rules`, the description's, whose move carries a peg of layer
  * `pegs` or empties a rope's two holes, with the rope then laid or taken
- * out, a carry refused where it leaves a twist no room, and a rope taken out
- * only where it is free. */
+ * out, a carry refused where it winds a pair past the most turns, and a rope
+ * taken out only where it is free. */
 export function ropesLaid<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
   tangle: keyof P & string,
   rules: PositionRules<P, M, D>,
 ): PositionRules<P, M, D> {
-  // A carry's input asks a piece's moves on every press, and each move's
-  // room is a carry laid: the last few positions' verdicts are kept, a move
+  // A carry's input asks a piece's moves on every press, and each move is
+  // judged by laying it: the last few positions' verdicts are kept, a move
   // judged once.
-  const judges = new Map<string, (m: M) => boolean>();
-  const on = (p: P): ((m: M) => boolean) => {
+  const judges = new Map<string, (m: M) => string | null>();
+  const why = (p: P): ((m: M) => string | null) => {
     const key = `${p[pegs].join()}|${p[tangle].join()}`;
     let judge = judges.get(key);
     if (judge === undefined) {
-      const allowed = allowedOn(w, pegs, tangle, rules, p);
-      const verdicts = new Map<string, boolean>();
+      const refusal = refusalsOn(w, pegs, tangle, rules, p);
+      const verdicts = new Map<string, string | null>();
       judge = (m) => {
         const id = JSON.stringify(m);
         const known = verdicts.get(id);
         if (known !== undefined) return known;
-        const ok = allowed(m);
-        verdicts.set(id, ok);
-        return ok;
+        const said = refusal(m);
+        verdicts.set(id, said);
+        return said;
       };
       if (judges.size >= KEPT_POSITIONS) judges.clear();
       judges.set(key, judge);
     }
     return judge;
   };
+  const on = (p: P) => (m: M) => why(p)(m) === null;
   return {
     ...rules,
     moves: (p, only, keep) => rules.moves(p, only, keep).filter(on(p)),
     legal: (p, m) => rules.legal(p, m) && on(p)(m),
+    refusal: (p, only, keep) =>
+      rules
+        .moves(p, only, keep)
+        .map(why(p))
+        .find((said) => said === WOUND_WORDS) ?? null,
     play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle),
   };
 }
