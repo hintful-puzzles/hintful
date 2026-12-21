@@ -334,12 +334,43 @@ function axisOf(
   const d2 = toward(bIn) ?? scale(d1, -1);
   const e1 = toward(legs[0][1]) ?? scale(d1, -1);
   const e2 = toward(bOut) ?? scale(d2, -1);
-  const axis = unit(sub(add(e1, e2), add(d1, d2))) ?? { x: -d1.y, y: d1.x };
+  const axis = unfoldedAxis(
+    unit(sub(add(e1, e2), add(d1, d2))) ?? { x: -d1.y, y: d1.x },
+    [d1, d2],
+    [e1, e2],
+  );
   return {
     axis,
     sIn: crossOf(axis, d1) >= 0 ? 1 : -1,
     sOut: crossOf(axis, e1) >= 0 ? 1 : -1,
   };
+}
+
+/** `axis`, or where a rope's leg lies behind the end of the stretch it
+ * joins, the way that turns the ropes least into and out of it. Two ropes
+ * each bent round the other, a hook of two V's, come in from opposite sides:
+ * the sum of their legs' ways, one rope's against the other's, then points
+ * nowhere in particular, and one rope came in at the stretch's far end. */
+function unfoldedAxis(
+  axis: Point,
+  ins: readonly Point[],
+  outs: readonly Point[],
+): Point {
+  // Each rope comes in against the axis and leaves along it.
+  const worst = (a: Point) =>
+    Math.min(
+      ...ins.map((d) => -(d.x * a.x + d.y * a.y)),
+      ...outs.map((e) => e.x * a.x + e.y * a.y),
+    );
+  if (worst(axis) >= FOLD_COS) return axis;
+  // The least of four cosines is greatest along one of the ways, or where
+  // two of them are equal, along the two's bisector.
+  const ways = [...ins.map((d) => scale(d, -1)), ...outs];
+  let best = axis;
+  for (const [i, a] of ways.entries())
+    for (const b of [a, ...ways.slice(i + 1).map((w) => unit(add(a, w)))])
+      if (b !== null && worst(b) > worst(best)) best = b;
+  return best;
 }
 
 /** How far a twist at `center` may reach before it meets a neighbor: a
@@ -494,12 +525,22 @@ function clearances(around: Around) {
         .flatMap((e) => [add(e, n), sub(e, n)])
         .every((x) => around.pegs.every((q) => dist(q, x) > ROUND_PEG + 0.01));
     },
+    // A rope crossing the twist at its end, where the strands part, reads
+    // as one of them, however steeply it crosses.
     ropes: (p: Placed, lines: readonly (readonly Point[])[]) => {
       const [y, z] = ends(p);
       return lines.every((line) => {
         let near = 0;
-        for (let i = 1; i < line.length; i++)
-          near += lengthWithin(line[i - 1], line[i], y, z, ROPE_CLEAR);
+        for (let i = 1; i < line.length; i++) {
+          if (
+            segmentDistance(y, line[i - 1], line[i]) < ROPE_CLEAR ||
+            segmentDistance(z, line[i - 1], line[i]) < ROPE_CLEAR
+          )
+            return false;
+          // Most of a rope lies far from the twist, which no search need show.
+          if (segmentsApart(line[i - 1], line[i], y, z) < ROPE_CLEAR)
+            near += lengthWithin(line[i - 1], line[i], y, z, ROPE_CLEAR);
+        }
         return near <= ROPE_ALONG;
       });
     },
@@ -516,15 +557,43 @@ function clearances(around: Around) {
   };
 }
 
+/** Whether a twist placed at `p` folds a rope back over itself. Each rope
+ * comes into the stretch at its start and leaves at its end, so a leg that
+ * lies behind the end it joins turns the rope back alongside the twist: as a
+ * hook at one rope's peg drawn along the other rope's leg does, that rope
+ * running past its peg to the twist and back. */
+function foldsOf(
+  legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
+  bForward: boolean,
+): (p: Placed) => boolean {
+  const ins = [legs[0][0], bForward ? legs[1][0] : legs[1][1]];
+  const outs = [legs[0][1], bForward ? legs[1][1] : legs[1][0]];
+  return (p) => {
+    const y = sub(p.center, scale(p.axis, p.most));
+    const z = add(p.center, scale(p.axis, p.most));
+    const sharp = (from: Point, to: Point) => {
+      const u = unit(sub(to, from));
+      return u !== null && u.x * p.axis.x + u.y * p.axis.y < FOLD_COS;
+    };
+    return ins.some((l) => sharp(l.at, y)) || outs.some((l) => sharp(z, l.at));
+  };
+}
+
+/** How sharply a rope may turn into or out of a twist's stretch, as the
+ * cosine of the angle: past 120 degrees, its leg runs back alongside the
+ * twist. */
+const FOLD_COS = -0.5;
+
 /** Where a twist of `k` contacts at `point` is drawn: there, or the nearest
  * place along one of its four legs where its stretch keeps clear of every
- * peg, and where it can, with room to its neighbors along both ropes, clear
- * of the twists placed before it, and its crossings clear of every empty
- * hole, the board drawn through it the same. Clearing a hole moves it no
- * more than {@link HOLE_SHIFT} further than clearing the pegs does, and past
- * that a twist sits over the hole. Where no place along a leg clears the
- * pegs, a single hook is drawn at the nearest round a peg its point is
- * pulled to; one that clears no peg there either is drawn at its point. */
+ * peg and folds no rope back over it, and where it can, with room to its
+ * neighbors along both ropes, clear of the twists placed before it, of the
+ * other ropes and its crossings of every empty hole, the board drawn through
+ * it the same. Clearing a rope or a hole moves it no more than
+ * {@link HOLE_SHIFT} further than clearing the pegs does. Where no place
+ * along a leg clears the pegs, a single hook is drawn at the nearest round a
+ * peg its point is pulled to, then at half its length; one that clears no
+ * peg either way is drawn at its point. */
 function placeOf(
   point: Point,
   legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
@@ -534,35 +603,95 @@ function placeOf(
   others: readonly (readonly Point[])[],
 ): { placed: Placed; clear: boolean } {
   // A single hook may be drawn shorter where it has no room ({@link halfOf}),
-  // so where no place clears the pegs at its length, one may at a half or a
-  // third of it, as a hook on its pair's peg needs.
-  // Round a peg for a single hook only: a coil's room reads where it is
-  // drawn, and a coil drawn off its ropes' lines would have room it lacks.
+  // so where no place clears the pegs at its length, one may at half of it,
+  // as a hook on its pair's peg needs: at a third, its crossings ran
+  // together. Round a peg for a single hook only: a coil's room reads where
+  // it is drawn, and a coil drawn off its ropes' lines would have room it
+  // lacks. A place that folds a rope back over the twist only where every
+  // place does.
   const rings = k > 1 ? [] : [ringTries(point, legs, around.pegs)];
-  for (const tries of [triesOf(point, legs), ...rings])
-    for (const f of k > 1 ? [1] : SHORTER) {
-      const at = (c: Point): Placed => {
-        const full = placedAt(c, legs, bForward, k);
-        return { ...full, most: full.reach * f };
-      };
-      const placed = nearestPlace(point, legs, at, around, others, tries);
-      if (placed !== null) return { placed, clear: true };
-    }
+  const placing = { point, legs, around, others, single: k === 1 };
+  const folds = foldsOf(legs, bForward);
+  const clearOf = clearances(around);
+  // What a place must be, strictest first: a single hook, which may be drawn
+  // shorter or round a peg, is first sought clear of the holes and the other
+  // ropes near it.
+  const clean = (p: Placed) =>
+    !folds(p) && clearOf.holes(p) && clearOf.ropes(p, others);
+  const musts: { far: number; must: (p: Placed) => boolean }[] = [
+    ...(k > 1 ? [] : [{ far: HOLE_SHIFT, must: clean }]),
+    { far: Number.POSITIVE_INFINITY, must: (p) => !folds(p) },
+    { far: Number.POSITIVE_INFINITY, must: () => true },
+  ];
+  const sets = [triesOf(point, legs), ...rings];
+  // A place's axis and crossings are the same on every pass and length.
+  const full = new Map<Point, Placed>();
+  const fullAt = (c: Point): Placed => {
+    const known = full.get(c);
+    if (known !== undefined) return known;
+    const placed = placedAt(c, legs, bForward, k);
+    full.set(c, placed);
+    return placed;
+  };
+  for (const { far, must } of musts)
+    for (const f of k > 1 ? [1] : SHORTER)
+      for (const tries of sets) {
+        const at = (c: Point): Placed => {
+          const placed = fullAt(c);
+          return f === 1 ? placed : { ...placed, most: placed.reach * f };
+        };
+        const near = tries.filter(({ d }) => d <= far);
+        const placed = nearestPlace(placing, at, near, must);
+        if (placed !== null) return { placed, clear: true };
+      }
   return { placed: placedAt(point, legs, bForward, k), clear: false };
 }
 
+/** What a twist's place is chosen by: its contacts' point, its legs, what it
+ * keeps clear of, the other ropes it must cross as before, and whether it is
+ * a single hook. */
+interface Placing {
+  readonly point: Point;
+  readonly legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]];
+  readonly around: Around;
+  readonly others: readonly (readonly Point[])[];
+  readonly single: boolean;
+}
+
+/** What a place `p` that clears the pegs clears besides, as bits, the
+ * first the weightiest ({@link nearestPlace}); ropes and holes only where it
+ * lies `near`, no more than {@link HOLE_SHIFT} past the nearest such place. */
+function scoreOf(
+  { legs, others, single }: Placing,
+  clearOf: ReturnType<typeof clearances>,
+  p: Placed,
+  near: boolean,
+): number {
+  const room = roomAt(p.center, legs) >= p.reach;
+  const holes = near && clearOf.holes(p);
+  return (
+    ((single ? holes : room) ? 16 : 0) +
+    (clearOf.roundable(p) ? 8 : 0) +
+    (near && clearOf.ropes(p, others) ? 4 : 0) +
+    (clearOf.twists(p) ? 2 : 0) +
+    ((single ? room : holes) ? 1 : 0)
+  );
+}
+
 /** The nearest place of `tries` that clears the pegs, drawn as long as
- * `at` says it may be, and is drawn faithfully, by what else it clears: room
- * first, then a rope round a peg beside it, the other ropes, the other
- * twists, and the holes; or `null`. */
+ * `at` says it may be, is drawn faithfully and is what `must` asks, by what
+ * else it clears: room first, then a rope round a peg beside
+ * it, the other ropes, the other twists, and the holes; or `null`. A single
+ * hook puts the holes first and room last: where it lacks room it is only
+ * drawn shorter, but over a hole it hides a place an end may be moved to
+ * (the fourth hint reading's C4, over the ringed hole). */
 function nearestPlace(
-  point: Point,
-  legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
+  placing: Placing,
   at: (c: Point) => Placed,
-  around: Around,
-  others: readonly (readonly Point[])[],
   tries: readonly Try[],
+  must: (p: Placed) => boolean,
 ): Placed | null {
+  const { point, legs, around, others } = placing;
   const clearOf = clearances(around);
   const ALL = 31;
   let best: { p: Placed; score: number } | null = null;
@@ -571,15 +700,10 @@ function nearestPlace(
     const placed = at(c);
     // What it is drawn as, which the clearances read.
     const p = { ...placed, reach: placed.most };
-    if (!clearOf.pegs(p)) continue;
+    if (!clearOf.pegs(p) || !must(p)) continue;
     if (d > 0 && !faithful(point, c, legs, others, around.pegs)) continue;
     nearest ??= d;
-    const score =
-      (roomAt(c, legs) >= p.reach ? 16 : 0) +
-      (clearOf.roundable(p) ? 8 : 0) +
-      (clearOf.ropes(p, others) ? 4 : 0) +
-      (clearOf.twists(p) ? 2 : 0) +
-      (d <= nearest + HOLE_SHIFT && clearOf.holes(p) ? 1 : 0);
+    const score = scoreOf(placing, clearOf, p, d <= nearest + HOLE_SHIFT);
     if (best === null || score > best.score) best = { p: placed, score };
     if (score === ALL) break;
   }
@@ -588,7 +712,7 @@ function nearestPlace(
 
 /** The lengths a single hook's twist is tried at, as fractions of its own,
  * down to the shortest {@link halfOf} draws. */
-const SHORTER = [1, 1 / 2, 1 / 3];
+const SHORTER = [1, 1 / 2];
 
 /** The second strand of a twist turned to run the other way, as its rope
  * does: a segment's top is the point it leaves's, so each moves one on. */
@@ -630,7 +754,7 @@ function halfOf(
 ): number {
   if (k > 1) return coilHalf(placed, legs, around);
   const { center, reach, most } = placed;
-  return Math.min(most, Math.max(roomAt(center, legs), reach / 3));
+  return Math.min(most, Math.max(roomAt(center, legs), reach / 2));
 }
 
 /** How far a coil is drawn either way of its center: the length the rules
@@ -763,8 +887,10 @@ export function twistedStrands(
  * {@link ROUND_PEG} the crossing hid where it starts. */
 const ROUND_CROSSING = ROUND_PEG + 0.15;
 
-/** The arc of points round `peg` at `radius` from `from` to `to`, both at
- * that distance, the way that passes `side`. */
+/** The arc of points round `peg` at `radius` from `from` to `to`, the way
+ * that passes `side`. An end nearer the peg than `radius`, a strand leaving a
+ * twist there, is spiraled out from over the arc's first half, or in to over
+ * its second: a jump straight out to the arc read as a notch in the rope. */
 function arcRound(
   peg: Point,
   from: Point,
@@ -779,9 +905,15 @@ function arcRound(
   const ccw = turn(ts - t0) <= turn(t1 - t0);
   const sweep = ccw ? turn(t1 - t0) : -turn(t0 - t1);
   const n = Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 10)));
+  const [r0, r1] = [from, to].map((p) => Math.min(radius, dist(p, peg)));
   return Array.from({ length: n - 1 }, (_, i) => {
-    const t = t0 + (sweep * (i + 1)) / n;
-    return add(peg, { x: radius * Math.cos(t), y: radius * Math.sin(t) });
+    const f = (i + 1) / n;
+    const t = t0 + sweep * f;
+    const r =
+      radius -
+      (radius - r0) * Math.max(0, 1 - 2 * f) -
+      (radius - r1) * Math.max(0, 2 * f - 1);
+    return add(peg, { x: r * Math.cos(t), y: r * Math.sin(t) });
   });
 }
 
@@ -822,8 +954,8 @@ function crossesBeside({ q, e, at: peg }: PegOf, side: Point, shapes: Shapes): b
 }
 
 /** The points the segment `y z` of a strand takes round the pegs it would
- * run across, in order along it. A peg whose circle holds an end of the
- * segment is left: the strand starts or ends at its side, and the painter's
+ * run across, in order along it. A peg within {@link ROUND_PEG} of an end of
+ * the segment is left: the strand starts or ends at its side, and the painter's
  * order shows it. */
 function detoursOf(
   y: Point,
@@ -835,25 +967,59 @@ function detoursOf(
   const u = unit(sub(z, y));
   if (u === null) return [];
   const span = dist(y, z);
-  const detours: { t: number; pts: Point[] }[] = [];
+  const found: { t: number; at: Point; side: Point; radius: number }[] = [];
   for (const peg of pegs) {
     const t = (peg.at.x - y.x) * u.x + (peg.at.y - y.y) * u.y;
     const off = sub(add(y, scale(u, t)), peg.at);
-    if (len(off) >= ROUND_PEG) continue;
+    if (len(off) >= ROUND_PEG || t <= 0 || t >= span) continue;
+    if (dist(y, peg.at) < ROUND_PEG || dist(z, peg.at) < ROUND_PEG) continue;
     const side = sideOf(peg, off, u, shapes, caught.has(peg.q));
-    const radii = crossesBeside(peg, side, shapes)
-      ? [ROUND_CROSSING, ROUND_PEG]
-      : [ROUND_PEG];
-    for (const radius of radii) {
-      const half = Math.sqrt(radius ** 2 - len(off) ** 2);
-      if (t - half <= 0 || t + half >= span) continue;
-      const from = add(y, scale(u, t - half));
-      const to = add(y, scale(u, t + half));
-      detours.push({ t, pts: [from, ...arcRound(peg.at, from, to, side, radius), to] });
-      break;
-    }
+    const radius = crossesBeside(peg, side, shapes) ? ROUND_CROSSING : ROUND_PEG;
+    found.push({ t, at: peg.at, side, radius });
   }
-  return detours.sort((p, q) => p.t - q.t).flatMap((x) => x.pts);
+  found.sort((p, q) => p.t - q.t);
+  const out: Point[] = [];
+  found.forEach(({ t, at, side, radius }, i) => {
+    // The strand leaves its line a lead before the peg and comes back to it
+    // a lead after, along tangents: it bends past the peg, where an arc from
+    // the line itself wrapped half round a peg on its line, as if held by it.
+    const lead = LEAD * radius;
+    const back = Math.min(lead, i > 0 ? (t - found[i - 1].t) / 2 : t);
+    const ahead = Math.min(
+      lead,
+      i + 1 < found.length ? (found[i + 1].t - t) / 2 : span - t,
+    );
+    const p = back >= t ? y : add(y, scale(u, t - back));
+    const q = ahead >= span - t ? z : add(y, scale(u, t + ahead));
+    const [tin, tout] = [
+      tangentAt(p, at, radius, side),
+      tangentAt(q, at, radius, side),
+    ];
+    for (const x of [p, tin, ...arcRound(at, tin, tout, side, radius), tout, q]) {
+      const last = out[out.length - 1] ?? y;
+      if (x !== z && dist(x, last) > 1e-9) out.push(x);
+    }
+  });
+  return out;
+}
+
+/** How far before and after a peg a strand going round it leaves its line,
+ * in the radius it goes round at. */
+const LEAD = 2;
+
+/** Where a strand from `p`, on or outside the circle of `radius` round
+ * `peg`, meets it on `side` along a tangent. */
+function tangentAt(p: Point, peg: Point, radius: number, side: Point): Point {
+  const away = sub(p, peg);
+  const d = len(away);
+  if (d <= radius) return p;
+  const a = Math.atan2(away.y, away.x);
+  const turn = Math.acos(radius / d);
+  const [t1, t2] = [a + turn, a - turn].map((b) =>
+    add(peg, { x: radius * Math.cos(b), y: radius * Math.sin(b) }),
+  );
+  const toward = (x: Point) => (x.x - peg.x) * side.x + (x.y - peg.y) * side.y;
+  return toward(t1) >= toward(t2) ? t1 : t2;
 }
 
 /** Rope `r`'s strand taken round every other rope's peg it would run across,

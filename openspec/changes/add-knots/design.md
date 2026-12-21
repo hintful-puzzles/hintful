@@ -165,8 +165,12 @@ drawing (`hooked-ropes-twist.ts`) does it:
   stretches included, as many times as
   their taut shapes do there and pass no peg on its other side. A twist on
   a peg of its pair is one case of it. A single hook with no such place at
-  its length is tried at a half and a third of it, as short as it is drawn
-  where it lacks room, which a hook on its pair's peg often needs: twists
+  its length is tried at half of it, as short as it is drawn where it lacks
+  room, which a hook on its pair's peg often needs, but only after every
+  place at its full length round a peg (below): at a third, tried until
+  task 5.15, its crossings came a tenth of a hole apart, closer than the
+  strands swing, and read as a lump (the fourth reading's C1 and C4). With
+  the half and the third, before the rings: twists
   left on their point, 72 played boards a size (12 deals, 7 positions each),
   went from 5 to 2 at 4×4 with 3 ropes, 16 to 9 at 4×6 with 4, 51 to 45 at
   5×6 with 5 and 55 to 35 at 6×6 with 6, of 126 to 325 twists; none at a
@@ -194,6 +198,40 @@ drawing (`hooked-ropes-twist.ts`) does it:
   6×6 folding where 42 had, as most of them sit at a peg where no place
   along a leg clears it. What is left is the model's: see § "Risks /
   Trade-offs", a hook hemmed in.
+- **No rope folds back over a twist** where any place clearing the pegs
+  folds none (task 5.15). Each rope comes into the stretch at its start and
+  leaves at its end, so a place where a rope's leg lies behind the end it
+  joins, a turn past 120 degrees, runs that rope back alongside the twist:
+  a hook at one rope's own peg drawn along the other rope's leg did so, the
+  rope going on past the twist's far end and back to its peg (the fourth
+  reading's C4 at its start, the twist over the hint's ringed hole
+  besides). Where every place folds one, the best of them stands. And a
+  twist's axis, from the side its ropes come in on to the side they leave
+  by, is turned where it folds a rope to the way that turns the ropes least:
+  two ropes each bent round the other come in from opposite sides, so the
+  sum of their legs' ways pointed nowhere in particular, and one rope came
+  in at the stretch's far end. The best way is one of the four legs' or a
+  bisector of two, so ten are tried, not a ring of them (72 cost deals five
+  times as much).
+- **A single hook is first sought clear of the holes and other ropes**,
+  unfolded, within half a hole of its point, at full length or half, along
+  its legs or round a peg; then as above. Where it lacks room it is only
+  drawn shorter, but over a hole it hides a place an end may be moved to,
+  as the hint's ringed hole in C4 at its start.
+
+  Measured with the other changes of task 5.15, on 84 played boards a size
+  (12 deals, 7 positions each, a scratch test), before and after, at 4×4
+  with 3 ropes, 4×6 with 4, 5×6 with 5 and 6×6 with 6: twists whose
+  crossings come closer than 0.15 of a hole, 5, 28, 63, 55 to none;
+  twists folding a rope past 120 degrees, 59 to 35, 93 to 68, 118 to 73,
+  109 to 66; with a rope within its clearance of an end, 8 to 5, 56 to 27,
+  131 to 83, 141 to 92; positions with a rope drawn over a peg, 4 to 1, 13
+  to 8, 13 to 17, 15 to 17. Moves refused as cramped went from 33.1% to
+  33.4%, 20.1% to 18.5%, 17.8% to 17.9% and 20.5% to 20.7%. A deal (25 a
+  size, 16 moves, line 3 to 6, budget 500) costs more, 82 to 108 ms at
+  4×4, 131 to 232 at 4×6, 162 to 244 at 5×5, 632 to 765 at 6×6, its
+  rejections
+  much as they were: the placing passes are more.
 - **Decided: clear of ropes is a preference, not a rule.** A coil whose only
   places with room have another rope along them (B1 of the third reading,
   a coil of three on a peg, teal through it) would be refused as cramped if
@@ -203,6 +241,14 @@ drawing (`hooked-ropes-twist.ts`) does it:
   5×6 with 5 and 3 of 35 at 6×6 with 6. Breaking ties among equally clear
   places by the least rope alongside was tried and raised twists with a rope
   along them from 13 to 23, 13 to 30 and 10 to 26 at the three larger sizes.
+  A rope within a twist's own clearance of either end of its stretch, where
+  the strands part, is along it too, however steeply it crosses: it read as
+  one of them (the fourth reading's C1, a coil's end on purple). A twist
+  moves for clear ropes no further than for clear holes, half a hole past
+  the nearest place that clears the pegs: further, the two ropes ran side by
+  side down a leg to it (C2 after its first step). So where the taut point
+  lies on a third rope, as in C2 after its first step and C1 after its
+  first, no place near it is clear, and that rope still crosses the twist.
 - A rope that would run across another's peg goes round it, on the side it
   passes; through the peg's very center, on the side the peg's rope leaves
   by, so the two cross beside the peg as the taut shapes count them to (a
@@ -214,7 +260,14 @@ drawing (`hooked-ropes-twist.ts`) does it:
   rim, the rope on top hid where the other starts (task 5.12). Going round
   on the side it passes crosses nothing new, so the drawing shows the board the model
   holds, and the crossing beside the peg is painted over or under as the
-  pair's order says.
+  pair's order says. The strand leaves its line two radii before the peg
+  and comes back two after, or halfway to the next peg it goes round, along
+  tangents to the arc (task 5.15): an arc from the line itself went half
+  round a peg on its line, and a rope through two pegs whose ropes leave on
+  either side wound an S that read as caught on both (the fourth reading's
+  C4, its last steps). Where an end of the strand's segment lies inside the
+  wide arc, as a twist's end beside the peg may, the arc spirals out from
+  it; the arc there had been the rim's (C3 after its third step).
 - Where neither found room, the painter's order stands, and the deal
   rejects such a board (`ropeOverPeg`).
 

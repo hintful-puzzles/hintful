@@ -1,7 +1,6 @@
 ## Next
 
-5.15, the fourth reading's drawing faults; then a fifth reading (a
-subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
+A fifth reading (a subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
 crossings and each turn two more, that lines are now mostly 3 moves
 (design.md § "Measured: twists and room"), and ask the question in 4.5.
 
@@ -63,7 +62,8 @@ crossings and each turn two more, that lines are now mostly 3 moves
       empty holes as on a pegboard, and the hint's ring is painted over the
       ropes, so a target hole under them still shows (5.14); and a rope
       going round two pegs on either side draws an S that can sit beside
-      another rope's (B4 after its second step, purple by magenta).
+      another rope's (B4 after its second step, purple by magenta); and
+      5.15's kept faults.
 
 ## 5. The owner's playtest (2026-12-21)
 
@@ -106,20 +106,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.14 A single hook hemmed in along its legs is drawn round the peg,
       on its own rope's side; B3's own stays (4.5's question). The lesser
       faults are kept for the owner's look (4.5); "unhooks" names every rope.
-- [ ] 5.15 The fourth reading (34 steps; boards by `npm run game-id -- knots
-      <size> --seed fourth-a` to `-d`: C1 4x4r3, C2 4x6r4, C3 5x6r5, C4
-      6x6r6). Every sentence true, every mark on what it names. Drawing:
-      - A hook hemmed between two pegs drawn as a lump, its crossings
-        uncountable (C1 s2, s3 by teal's peg 3,2; C4 s1, s2 by 5,2).
-      - A twist jumps place when only another rope moves (C1 s2 to s3; C4
-        olive-orange between 5,3 and 4.5,2): placement is greedy over the
-        board, so a player reads the knot as changed.
-      - A hairpin's turn drawn with a round cap reads as a cut end (C4 s0
-        olive at 5.38,3.04 and 2.15,2.99), and a hook laid over the ringed
-        target hole (C4 s0, 5,3).
-      - A twist's end along a third rope, merging with it (C1 s0, s1 purple;
-        C2 s1 teal along yellow).
-      - A rope wrapped round a peg covering where the peg's own rope leaves
-        it, which then seems to start mid-air (C3 s0, s3 magenta at 2,2), and
-        an S round two pegs reading as hooked on both (C4 s4 to s6 olive);
-        a rope still straight across a peg (C4 s1, s2 olive over teal's 4,2).
+- [x] 5.15 The fourth reading (C1 to C4, seeds `fourth-a` to `-d`): every
+      sentence true; its drawing faults fixed but two kept for 4.5: a third
+      rope across a hook on its taut point (C2 s1), a twist moved by a move.

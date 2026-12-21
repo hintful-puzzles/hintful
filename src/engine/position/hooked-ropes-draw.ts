@@ -453,7 +453,8 @@ interface Top {
  * `y` (each a segment index plus fraction). */
 function sineAt(line: readonly Point[], x: number, other: readonly Point[], y: number) {
   const dir = (l: readonly Point[], t: number) => {
-    const i = Math.min(Math.floor(t), l.length - 2);
+    // A crossing at a line's very start may lie a rounding error before it.
+    const i = Math.max(0, Math.min(Math.floor(t), l.length - 2));
     return { x: l[i + 1].x - l[i].x, y: l[i + 1].y - l[i].y };
   };
   const [u, v] = [dir(line, x), dir(other, y)];

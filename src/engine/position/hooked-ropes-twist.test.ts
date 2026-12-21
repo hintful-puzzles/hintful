@@ -240,6 +240,92 @@ describe("a rope across another's peg", () => {
     expect(Math.min(...below) - peg.y).toBeGreaterThan(PEG_RADIUS + 0.2);
   });
 
+  it("bends past a peg on its line, never wrapping half round it", () => {
+    // The fourth hint reading's C4, its last ropes: the sixth rope straight
+    // from (2, 2) to (5, 2) through the pegs in (3, 2) and (4, 2), whose ropes
+    // leave down and up. Round each at its rim, the rope wound an S that read
+    // as caught on both.
+    const board: HookedBoard = {
+      sockets: socketGrid(6, 36),
+      ropes: [
+        null,
+        { ends: [27, 11], hooks: [] },
+        { ends: [16, 0], hooks: [] },
+        { ends: [26, 15], hooks: [] },
+        { ends: [35, 19], hooks: [] },
+        { ends: [14, 17], hooks: [] },
+      ],
+      above: [
+        [false, true, true, true, true, false],
+        [false, false, true, false, false, true],
+        [false, false, false, false, false, false],
+        [false, true, true, false, false, false],
+        [false, true, true, true, false, false],
+        [true, false, true, true, true, false],
+      ],
+    };
+    const s = twistedStrands(board, tauten(board))[5]?.at;
+    if (s === undefined) throw new Error("the sixth rope off");
+    let turned = 0;
+    for (let i = 1; i + 1 < s.length; i++) {
+      const [u, v] = [
+        { x: s[i].x - s[i - 1].x, y: s[i].y - s[i - 1].y },
+        { x: s[i + 1].x - s[i].x, y: s[i + 1].y - s[i].y },
+      ];
+      turned += Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y));
+    }
+    // Wrapped half round each, it turned through two full turns.
+    expect(turned).toBeLessThan(2 * Math.PI);
+    for (const q of [board.sockets[15], board.sockets[16]])
+      expect(reachTo(q, s)).toBeGreaterThan(CLEAR);
+  });
+
+  it("crosses a peg's rope clear of its rim, leaving a twist beside the peg", () => {
+    // The fourth hint reading's C3 after its third step: the second rope
+    // leaves its twist with the fifth just below the fourth rope's peg in
+    // (2, 2), and goes round it on the side the fourth leaves by, over it.
+    // Too near for the wide arc to start on its line, it went round at the
+    // rim, hiding where the fourth rope starts.
+    const h = (id: number, rope: number, overLeg: 0 | 1) => hook(id, rope, overLeg);
+    const board: HookedBoard = {
+      sockets: socketGrid(5, 30),
+      ropes: [
+        { ends: [19, 25], hooks: [] },
+        { ends: [0, 8], hooks: [h(0, 4, 0)] },
+        null,
+        { ends: [24, 12], hooks: [] },
+        { ends: [23, 16], hooks: [h(0, 1, 0)] },
+      ],
+      above: [
+        [false, true, false, false, true],
+        [false, false, false, true, true],
+        [true, true, false, true, true],
+        [true, false, false, false, false],
+        [false, false, false, true, false],
+      ],
+    };
+    const strands = twistedStrands(board, tauten(board));
+    const [s, t] = [strands[1]?.at, strands[3]?.at];
+    if (s === undefined || t === undefined) throw new Error("a rope off");
+    const peg = board.sockets[12];
+    const meets = s.flatMap((p, i) => {
+      const q = s[i + 1];
+      if (q === undefined) return [];
+      const [a, b] = [t[0], t[t.length - 1]];
+      const d = (b.x - a.x) * (q.y - p.y) - (b.y - a.y) * (q.x - p.x);
+      if (Math.abs(d) < 1e-12) return [];
+      const f = ((b.x - a.x) * (a.y - p.y) - (b.y - a.y) * (a.x - p.x)) / d;
+      const g = ((q.x - p.x) * (a.y - p.y) - (q.y - p.y) * (a.x - p.x)) / d;
+      return f >= 0 && f < 1 && g >= 0 && g <= 1
+        ? [{ x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y) }]
+        : [];
+    });
+    expect(meets).toHaveLength(1);
+    expect(Math.hypot(meets[0].x - peg.x, meets[0].y - peg.y)).toBeGreaterThan(
+      PEG_RADIUS + 0.2,
+    );
+  });
+
   it("is drawn round the peg on the side it passes, crossing nothing new", () => {
     // From (0, 0) to (3, 2) the rope passes 0.28 above the peg in (1, 1),
     // over its edge, whose rope runs down away from it.
@@ -273,8 +359,8 @@ describe("where a twist is drawn", () => {
 
   it("draws a hook on its pair's peg shorter where that clears the pegs", () => {
     // A hook made round a rope right at its peg, where a twist of the hook's
-    // length clears no peg along any leg: drawn at a half or a third of it,
-    // which a single hook may be, it clears them, where it sat on the peg.
+    // length clears no peg along any leg: drawn at half of it, which a single
+    // hook may be, it clears them, where it sat on the peg.
     let onPeg = 0;
     let shorter = 0;
     played("on a peg", { w: 4, h: 6, ropes: 4 }, 8, (board) => {
@@ -291,6 +377,67 @@ describe("where a twist is drawn", () => {
     });
     expect(onPeg).toBeGreaterThan(0);
     expect(shorter).toBeGreaterThan(0);
+  });
+
+  it("never draws a hook so short that its crossings run together", () => {
+    // At a third of its length a hook's crossings came a tenth of a hole
+    // apart, closer than the strands swing, and read as a lump.
+    let twists = 0;
+    played("lump", { w: 6, h: 6, ropes: 6 }, 6, (board) => {
+      for (const t of twistsOf(board, tauten(board))) {
+        twists++;
+        expect((2 * t.half) / t.crossings).toBeGreaterThan(0.149);
+      }
+    });
+    expect(twists).toBeGreaterThan(100);
+  });
+
+  it("draws no twist that folds a rope back over it, where another place has room", () => {
+    // The fourth hint reading's C4 at its start: the sixth rope hooked on the
+    // fifth at its own peg in (5, 2), the fifth running straight down through
+    // it. Drawn down the fifth rope's leg, over the hole in (5, 3), the sixth
+    // came to the twist's far end and ran back up past it to its peg.
+    const h = (id: number, rope: number, overLeg: 0 | 1) => hook(id, rope, overLeg);
+    const board: HookedBoard = {
+      sockets: socketGrid(6, 36),
+      ropes: [
+        { ends: [6, 32], hooks: [h(0, 5, 0)] },
+        { ends: [27, 11], hooks: [] },
+        { ends: [16, 0], hooks: [] },
+        { ends: [26, 3], hooks: [h(1, 5, 1)] },
+        { ends: [35, 5], hooks: [h(2, 5, 1)] },
+        { ends: [14, 17], hooks: [h(0, 0, 0), h(1, 3, 1), h(2, 4, 1)] },
+      ],
+      above: [
+        [false, false, true, true, true, true],
+        [true, false, true, true, false, true],
+        [false, false, false, false, false, false],
+        [false, false, true, false, true, true],
+        [false, true, true, false, false, true],
+        [false, false, true, false, false, false],
+      ],
+    };
+    const t = twistsOf(board, tauten(board)).find((u) => u.ropes.join() === "4,5");
+    if (t === undefined) throw new Error("no hook of the fifth and sixth ropes");
+    expect(t.clear).toBe(true);
+    for (const [s, pts] of t.strands.entries()) {
+      const axis = {
+        x: pts[pts.length - 1].x - pts[0].x,
+        y: pts[pts.length - 1].y - pts[0].y,
+      };
+      const [before, after] = t.legs[s];
+      const into = { x: pts[0].x - before.at.x, y: pts[0].y - before.at.y };
+      const out = {
+        x: after.at.x - pts[pts.length - 1].x,
+        y: after.at.y - pts[pts.length - 1].y,
+      };
+      for (const v of [into, out]) {
+        const n = Math.hypot(v.x, v.y) * Math.hypot(axis.x, axis.y);
+        if (n > 0) expect((v.x * axis.x + v.y * axis.y) / n).toBeGreaterThan(-0.5);
+      }
+    }
+    // Clear of the hole below the peg.
+    expect(Math.hypot(t.center.x - 5, t.center.y - 3)).toBeGreaterThan(0.4);
   });
 
   it("draws a twist hemmed in along its legs round the peg, on its rope's side", () => {
