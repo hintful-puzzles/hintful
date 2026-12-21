@@ -2925,7 +2925,7 @@ moves never listed).
   outlines the sort `dot` given as ropes the ringed one meets, and the board
   draws, for each, the chain of dots that shows the higher of the two above
   the lower. Exemplar:
-  [`tangle`](../src/games/tangle/tangle.description.yaml), and the `roping`
+  [`skein`](../src/games/skein/skein.description.yaml), and the `roping`
   fixture.
 - **A list board's numbers are drawn as `cards`**
   ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in

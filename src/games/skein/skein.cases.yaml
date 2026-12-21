@@ -1,4 +1,4 @@
-# Tangle's cases, which the engine's tests read
+# Skein's cases, which the engine's tests read
 # (src/engine/testing/game-cases.ts). Each expectation is worked out from the
 # rules by hand. The pile, its drawing, its input and its deal are tested on
 # the `roping` fixture (engine/position/sticks.test.ts).

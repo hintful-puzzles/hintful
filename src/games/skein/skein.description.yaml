@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
-game: tangle
+game: skein
 catalog:
-  name: Tangle
-  description: Rope untangling puzzle
+  name: Skein
+  description: Rope pile puzzle
   objective: Pick up every rope from the pile without a snag.
   collection: own
   family: moves

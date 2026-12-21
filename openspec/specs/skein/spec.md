@@ -1,7 +1,7 @@
-# tangle Specification
+# skein Specification
 
 ## Purpose
-Tangle, the puzzle of picking ropes up from a pile whose crossings show no
+Skein, the puzzle of picking ropes up from a pile whose crossings show no
 order, reading which rope lies on top from the dots at the ropes' ends. This
 spec holds the rules, the snag, the params, the description format, the
 controls, what the hint says, and the status bar.
@@ -10,7 +10,7 @@ controls, what the hint says, and the status bar.
 
 ### Requirement: Rules: A rope comes off when no rope crossing it lies above it
 
-A Tangle board SHALL be a pile of ropes, each a curve with a dot at both
+A Skein board SHALL be a pile of ropes, each a curve with a dot at both
 ends, each lying above or below every other in one stacking order. A rope is
 covered by each rope that crosses it and lies above it. Picking up a rope
 that nothing covers SHALL take it off the board, and no other rope SHALL
@@ -34,9 +34,9 @@ back the board from before the pick.
 - **THEN** the board is lost with every rope where it was
 - **AND** after Undo the board is in play again
 
-### Requirement: Params: Tangle's param is the number of ropes
+### Requirement: Params: Skein's param is the number of ropes
 
-Tangle's params SHALL be the number of ropes, encoded as its declared codec
+Skein's params SHALL be the number of ropes, encoded as its declared codec
 gives them. The number of ropes SHALL be what makes a board harder, and
 there SHALL be no difficulty setting.
 
@@ -45,9 +45,9 @@ there SHALL be no difficulty setting.
 - **WHEN** the params string `12` is decoded
 - **THEN** the board holds twelve ropes
 
-### Requirement: Description: A Tangle description whose dots do not settle the order is refused
+### Requirement: Description: A Skein description whose dots do not settle the order is refused
 
-A Tangle description SHALL be refused when two crossing ropes' order is not
+A Skein description SHALL be refused when two crossing ropes' order is not
 settled by the dots, directly or through a chain of ropes each settled so,
 when two ropes run along each other, or when a dot lies where two ropes
 cross.
@@ -84,7 +84,7 @@ ropes from the ringed one down to it.
 - **THEN** the step outlines both dots, and says that going by them each
   rope across the ringed rope lies below it
 
-### Requirement: Status bar: Tangle counts the ropes left and the snags
+### Requirement: Status bar: Skein counts the ropes left and the snags
 
 The status bar SHALL give the number of ropes left and, after the first
 snag, how many there have been, kept through Undo, Redo and a save.

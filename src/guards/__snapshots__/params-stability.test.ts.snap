@@ -776,6 +776,17 @@ bump:diff  full=4x4
 bump:settings.shuffles  full=4x4m1"
 `;
 
+exports[`encoded params are byte-stable > skein 1`] = `
+"default  full=20
+preset:8 ropes  full=8
+preset:50 ropes  full=50
+preset:100 ropes  full=100
+bump:w  full=20
+bump:h  full=20
+bump:diff  full=20
+bump:sizes.n  full=21"
+`;
+
 exports[`encoded params are byte-stable > slant 1`] = `
 "default  full=8x8de  brief=8x8
 preset:5x5 Easy  full=5x5de  brief=5x5
@@ -889,17 +900,6 @@ preset:4x4 Normal, 4 letters  full=4x4n4dt  brief=4x4n4
 bump:w  full=5x4n4de  brief=5x4n4
 bump:h  full=4x5n4de  brief=4x5n4
 bump:sizes.n  full=4x4n5de  brief=4x4n5"
-`;
-
-exports[`encoded params are byte-stable > tangle 1`] = `
-"default  full=20
-preset:8 ropes  full=8
-preset:50 ropes  full=50
-preset:100 ropes  full=100
-bump:w  full=20
-bump:h  full=20
-bump:diff  full=20
-bump:sizes.n  full=21"
 `;
 
 exports[`encoded params are byte-stable > tents 1`] = `
