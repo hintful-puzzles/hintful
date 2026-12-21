@@ -75,8 +75,9 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [ ] 5.3 A fresh board never has more than two crossings at one spot.
 - [ ] 5.4 Free ropes stay until the player takes them out: taking out a free
       rope is its own move, refused for a rope that is not free. A free rope
-      shows that it is free; it is taken out by a tap or click on its peg, or
-      Enter on it. The hint offers taking out as a step, and "takes off"
+      shows that it is free; it is taken out by a tap or click on it, or
+      Enter on it. The owner points at Skein's pick (its `pick` gesture, a
+      tap along a rope, the press tracing the whole rope): reuse what fits. The hint offers taking out as a step, and "takes off"
       becomes "frees". Solved is every rope taken out.
 - [ ] 5.5 What 4.2's reader found hard to read, for 4.5 if 5.1 and 5.3 do
       not settle it: a knot over the ringed peg; a hooked rope's taut line
