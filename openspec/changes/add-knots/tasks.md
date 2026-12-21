@@ -140,3 +140,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [ ] 5.22 The plain step ("Move the ringed end to the ringed hole.") says
       no reason, and fires on 18 of 793 positions the scan walked
       (2026-12-21): say what the move prepares, or find a line that does.
+- [ ] 5.23 Owner's call: two ropes, hooked once, never deal (every try
+      fails, after the 2-minute deadline). Raising Ropes' minimum to 3
+      refuses two-rope IDs. 5x5 with 3 ropes takes up to 5 s to deal.
