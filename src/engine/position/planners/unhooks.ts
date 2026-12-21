@@ -1,8 +1,8 @@
 /**
  * The planner `unhooks`: the first move of a short line that takes every
  * rope off a board of hooked ropes (`hooked-ropes-search.ts`), and what that
- * move does on the board: the ropes it frees, the hook it lets go, the rope
- * it lays itself over.
+ * move does on the board: the ropes it frees, the hook it lets go or the
+ * turn it takes out of a knot, the rope it lays itself over.
  *
  * The search is best first and its line short, not proved shortest
  * (`openspec/changes/add-knots/design.md` § "The hint"), so no fact claims a
@@ -40,6 +40,8 @@ interface UnhooksFacts {
   readonly comesOff: boolean;
   readonly unhooked: boolean;
   readonly unhookedAt: readonly number[];
+  readonly unwound: boolean;
+  readonly unwoundAt: readonly number[];
   readonly liesOver: boolean;
   readonly liesOverAt: readonly number[];
 }
@@ -67,7 +69,11 @@ function factsOf(
     r !== null && after.ropes[i] === null ? [i] : [],
   );
   const others = before.ropes.flatMap((r, b) => (r !== null && b !== a ? [b] : []));
-  const unhooked = others.find((b) => contacts(laid, a, b) < contacts(before, a, b));
+  // A pair wound round each other more than once stays hooked when one
+  // turn comes out, so that is told apart from letting go.
+  const loosened = others.filter((b) => contacts(laid, a, b) < contacts(before, a, b));
+  const unhooked = loosened.find((b) => contacts(laid, a, b) === 0);
+  const unwound = loosened.find((b) => contacts(laid, a, b) > 0);
   // A rope it did not cross, which it now crosses on top, hooked on neither.
   const pair =
     (a2: number, b2: number) =>
@@ -89,6 +95,8 @@ function factsOf(
     comesOff: freed.includes(a),
     unhooked: unhooked !== undefined,
     unhookedAt: holesOf(before, unhooked),
+    unwound: unwound !== undefined,
+    unwoundAt: holesOf(before, unwound),
     liesOver: over !== undefined,
     liesOverAt: holesOf(before, over),
   };

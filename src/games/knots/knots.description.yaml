@@ -21,15 +21,17 @@ help:
         A rope that lay under another and is laid back over it is hooked on it.
 
         Laying the end of a hooked rope back over the rope it is hooked on again
-        undoes the hook if the end's side of the hook lay over that rope, and
-        winds the two round each other once more if it lay under.
+        undoes one turn of the hook if the end's side of the hook lay over that
+        rope, and winds the two round each other once more if it lay under. A
+        rope is unhooked from another when its last turn round it is undone.
 
         The ropes are pulled taut between their pegs and the hooks they are
         caught on, and slide freely over and under each other: only a hook
         holds. Where a move brings two other ropes to cross, the one that swung
         across the other lies on top. A hook the ropes run straight through, or
-        two ropes wound round each other more than once, is drawn as a knot, with
-        the number of turns written on it.
+        two ropes wound round each other more than once, is drawn as a knot, a
+        bead in both ropes' colors, with the number of turns written on it
+        where there is more than one.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put
@@ -46,9 +48,12 @@ help:
 
     {{hint-marks}}
 
-    Each hint says what its move does: takes the last ropes off, frees
-    other ropes, takes the moved rope off, unhooks it, or lays it across
-    another rope, on top.
+    Each hint says what its move does: it takes every rope left off; takes
+    other ropes off, whose pegs are outlined, with or without the moved one;
+    takes the moved rope off; unhooks it from the outlined rope, so the two
+    are no longer caught; unwinds it once from the outlined rope, which still
+    holds it; or lays it across the outlined rope, on top. A rope taken off
+    comes off as the move ends.
   callouts:
     - for: "c in cells where index(c, cells) = 0"
       marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }
@@ -91,24 +96,39 @@ steps:
     ring: [end, hole]
     move: "{carry}"
     effect: "that takes every rope off"
+  # The moved rope and others come off after this move, theirs outlined.
+  offWith:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    terms: { n: number }
+    move: "{carry}"
+    effect: "that takes off its rope and {n: the rope | the ropes} on {outline rope: the outlined pegs}"
   # Other ropes come off after this move, their pegs outlined.
   frees:
     ring: [end, hole]
     marks: { outline: [rope] }
     terms: { n: number }
     move: "{carry}"
-    effect: "that frees {n: the rope | the ropes} on {outline rope: the outlined pegs}"
+    effect: "that takes off {n: the rope | the ropes} on {outline rope: the outlined pegs}"
   # The moved rope comes off after this move.
   comesOff:
     ring: [end, hole]
     move: "{carry}"
     effect: "that takes its rope off"
-  # The move lets a hook go of the rope on the outlined pegs.
+  # The move lets go the last hook its rope holds on the rope on the
+  # outlined pegs.
   unhooks:
     ring: [end, hole]
     marks: { outline: [rope] }
     move: "{carry}"
     effect: "that unhooks its rope from the rope on {outline rope: the outlined pegs}"
+  # The move takes one turn out of a knot its rope is wound in with the rope
+  # on the outlined pegs, which still holds it.
+  unwinds:
+    ring: [end, hole]
+    marks: { outline: [rope] }
+    move: "{carry}"
+    effect: "that unwinds its rope once from the rope on {outline rope: the outlined pegs}, still hooked"
   # The moved rope did not cross the outlined one, and now crosses it on
   # top.
   across:
@@ -159,6 +179,11 @@ hint:
     - step: last
       when: "left = 1"
       ring: &move { end: "{c in cells where c = f}", hole: "{c in cells where c = t}" }
+    - step: offWith
+      when: "freed > 0 and comesOff"
+      ring: *move
+      marks: { outline: { rope: freedAt } }
+      terms: { n: freed }
     - step: frees
       when: "freed > 0"
       ring: *move
@@ -169,6 +194,10 @@ hint:
       when: unhooked
       ring: *move
       marks: { outline: { rope: unhookedAt } }
+    - step: unwinds
+      when: unwound
+      ring: *move
+      marks: { outline: { rope: unwoundAt } }
     - step: across
       when: liesOver
       ring: *move

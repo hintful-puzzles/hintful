@@ -288,7 +288,9 @@ export const PLANNER_FACTS = {
    * over rope boards (`unhooks.ts`) found that takes every rope off, told
    * by: the moves the line has; how many other ropes come off after it, and
    * their holes; whether the moved one comes off; a rope it
-   * lets a hook go of (`unhooked`), and its holes; and a rope it did not
+   * lets its last hook go of (`unhooked`), and its holes; a rope it is wound
+   * round once less and still hooked on (`unwound`), and its holes; and a
+   * rope it did not
    * cross, which it now crosses on top, hooked on neither (`liesOver`), and
    * its holes. */
   unhooks: {
@@ -298,6 +300,8 @@ export const PLANNER_FACTS = {
     comesOff: "flag",
     unhooked: "flag",
     unhookedAt: "cells",
+    unwound: "flag",
+    unwoundAt: "cells",
     liesOver: "flag",
     liesOverAt: "cells",
   },

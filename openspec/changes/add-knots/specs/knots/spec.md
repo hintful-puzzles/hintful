@@ -138,12 +138,18 @@ cursor from hole to hole, and Enter or Space SHALL do what a tap there does.
 
 ### Requirement: Hint: The first move of a short line, and what it does
 
-The hint SHALL offer the first move of the search's line, ringing the end
-to lift and the hole to drop it in, and SHALL say the first that holds of:
-it takes every rope off; it frees other ropes; it takes the moved rope off;
-it lets a hook go; it lays its rope across a rope it did not cross, on top;
-else the move alone. Past its budget it SHALL say the position is out of its
-reach.
+The hint SHALL ring the end to lift and the hole for the first move of the
+search's line, and say the first that holds: it takes every rope off; takes
+the moved rope and others off; takes others off; takes the moved rope off;
+lets go its rope's last hook on another; takes a turn out of a knot that
+still holds; lays its rope across one, on top; else the move alone. Past its
+budget it SHALL say the position is out of its reach.
+
+#### Scenario: A move that takes one turn out of a knot
+
+- **WHEN** a hint is asked on `4x4r3:9-15:0a;12-4:1a2b3b;7-10:2a3b1a0a/010`
+- **THEN** it says the move unwinds its rope once from the outlined rope,
+  still hooked, and not that it unhooks it
 
 #### Scenario: A move that unhooks
 

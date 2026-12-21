@@ -1,7 +1,7 @@
 ## Next
 
-4.2's subagent reads the hint words against the running board. 4.5 is the
-owner's.
+4.6's drawing questions go to the owner with 4.5: the owner's word on the
+look and the play. Nothing else is open.
 
 ## 1. The rope model
 
@@ -46,7 +46,7 @@ owner's.
 - [x] 4.1 The description and cases (no plants: no technique is stated),
       the `ropes` deal and the `unhooks` planner; `npm run game -- knots`
       green.
-- [ ] 4.2 The hint's steps and words; a subagent reads them against the
+- [x] 4.2 The hint's steps and words; a subagent reads them against the
       running board.
 - [x] 4.3 Help page, spec, icons, first save fixture.
 - [x] 4.4 Play it in the app with pointer, keyboard and touch. Two drawing

@@ -1,1 +1,1 @@
-4x4, 3 ropes #0: 6 steps, solved, c6ade6a8a2718b0a [last:1 unhooks:5]
+4x4, 3 ropes #0: 6 steps, solved, 52b8e370bcfcf0aa [last:1 unhooks:1 unwinds:4]

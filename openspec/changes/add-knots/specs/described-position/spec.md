@@ -68,10 +68,11 @@ in a line whose length is in the stated range.
 ### Requirement: The planner unhooks plans a board of hooked ropes by its search
 
 A planning game whose hint names the planner `unhooks` SHALL offer the first
-move of the rope board's search's line as the description's carry from the
-end's hole to the empty hole, with facts of what the move does: the line's
-length, the other ropes it frees and their holes, whether the moved rope
-comes off, the rope it lets a hook go of, and a rope it newly crosses on top.
+move of the rope board's search's line as the description's carry, with
+facts of what it does: the line's length, the other ropes it frees, whether
+the moved rope comes off, the rope it lets its last hook go of, the rope it
+is wound round once less and still hooked on, and a rope it newly crosses on
+top.
 It SHALL refuse a game whose board is not drawn as ropes, or whose move is
 not its one carry.
 
