@@ -169,6 +169,11 @@ const KEPT_UNUSED = {
  * @type {Record<string, string>}
  */
 const KEPT_FOR_TESTS = {
+  // The rope model add-knots builds first; its board reads them (tasks 3.1-3.3).
+  "src/engine/position/hooked-ropes.ts::moveEnd":
+    "add-knots' rope model, played by its cases until the Knots board consumes it",
+  "src/engine/position/hooked-ropes.ts::clear":
+    "add-knots' rope model, played by its cases until the Knots board consumes it",
   "src/engine/hint/hint-reference.ts::referenceDefects":
     "hint-quality.test.ts holds every walked step to it, over the judge the describe compiler asks",
   // A description built with its formulas and clauses written as text.
