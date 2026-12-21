@@ -58,8 +58,8 @@ help:
 
     {{hint-marks}}
 
-    Each hint says what its move does: it takes a free rope out; frees every
-    rope left; frees other ropes, whose pegs are outlined, with or without
+    Each hint says what its move does: it takes a free rope out; leaves no
+    end to move, only ropes to take out, the top ones first; frees other ropes, whose pegs are outlined, with or without
     the moved one; frees the moved rope; unhooks it from the outlined rope,
     so the two are no longer caught; unwinds it once from the outlined rope,
     which still holds it; or lays it across the outlined rope, on top.
@@ -112,11 +112,12 @@ steps:
     ring: rope
     look: "{ring: the rope on the ringed pegs} is free: it is hooked on nothing and lies on top of every rope it crosses"
     move: "take it out"
-  # After this move every rope left is free.
+  # After this move no end needs moving: every rope left comes out in turn,
+  # each once the ropes on top of it are out.
   last:
     ring: [end, hole]
     move: "{carry}"
-    effect: "that frees every rope left"
+    effect: "after that, no end needs moving: take the ropes out, the top ones first"
   # The moved rope and others are free after this move, theirs outlined.
   offWith:
     ring: [end, hole]

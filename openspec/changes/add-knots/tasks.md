@@ -1,10 +1,10 @@
 ## Next
 
-Section 5, the owner's playtest of 2026-12-21, is done. Next, re-run 4.2's
-reading (a subagent reads the hint words against the
-running board), then 4.5, the owner's look: tell them a hook shows two
-crossings and each turn one more, and that lines are now mostly 3 moves
-(design.md § "Measured: twists and room").
+5.7 and 5.8, the drawing faults 4.2's second reading found; then read the
+hints against the running board once more (a subagent, as 4.2), then 4.5,
+the owner's look: tell them a hook shows two crossings and each turn one
+more, and that lines are now mostly 3 moves (design.md § "Measured: twists
+and room").
 
 ## 1. The rope model
 
@@ -76,3 +76,17 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.5 What 4.2's reader found hard to read: the outline is a box, as in
       every game; the hole's ring and where to look are the engine's, kept
       (design.md § "The hint").
+- [x] 5.6 4.2's second reading (4 boards, 31 steps, 4x4 to 6x6): marks
+      match the words; "last" said "frees every rope left" where ropes lay
+      under the freed ones, and now says only ropes are left to take out.
+- [ ] 5.7 A rope runs straight across another rope's peg on every board
+      read, including where the hint's own move drops an end in a hole a
+      rope crosses (6x6r6): the rope over a peg hides it, and a rope under
+      a peg is held by it with nothing to show why. Route a taut rope round
+      a peg it would cross in the drawing (or refuse such a lay in play as
+      the deal does), and see what a player can read.
+- [ ] 5.8 A twist the player cannot count: one wholly under a peg (5x6r5,
+      purple and magenta looked side by side for five moves), one squeezed
+      into a lump beside a peg after an unwind (4x4r3), one redrawn sideways
+      between two pegs, and one over the hint's ringed target hole. A twist
+      keeps clear of every peg and hole, not only its own pair's.

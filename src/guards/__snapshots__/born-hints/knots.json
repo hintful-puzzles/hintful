@@ -1,6 +1,6 @@
 {
   "takeOut": "The rope on the ringed pegs is free: it is hooked on nothing and lies on top of every rope it crosses, so take it out.",
-  "last": "Move the ringed end to the ringed hole: that frees every rope left.",
+  "last": "Move the ringed end to the ringed hole: after that, no end needs moving: take the ropes out, the top ones first.",
   "offWith": "Move the ringed end to the ringed hole: that frees its rope and the rope on the outlined pegs.",
   "frees": "Move the ringed end to the ringed hole: that frees the rope on the outlined pegs.",
   "comesOff": "Move the ringed end to the ringed hole: that frees its rope.",

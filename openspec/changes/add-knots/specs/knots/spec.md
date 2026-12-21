@@ -166,7 +166,7 @@ SHALL pick its end up.
 
 Where a rope is free, the hint SHALL ring its pegs and say to take it out.
 Else it SHALL ring the end and the hole of the search's first move, and say
-the first that holds: it frees every rope left; frees the moved rope and
+the first that holds: it leaves only ropes to take out; frees the moved rope and
 others; frees others; frees the moved rope; lets go its rope's last hook on
 another; unwinds a twist that still holds; lays its rope across one, on top;
 else the move alone. Past its budget it SHALL say so.
