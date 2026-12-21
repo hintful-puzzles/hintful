@@ -1,8 +1,7 @@
 ## Next
 
-A fifth reading (a subagent, as 4.2), then 4.5, the owner's look: tell them a hook shows two
-crossings and each turn two more, that lines are now mostly 3 moves
-(design.md § "Measured: twists and room"), and ask the question in 4.5.
+4.5, the owner's look, asked on 2026-12-21 with 5.16's frames: wait for
+their word. Then fix what they choose of 5.16, and archive.
 
 ## 1. The rope model
 
@@ -109,3 +108,21 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.15 The fourth reading (C1 to C4, seeds `fourth-a` to `-d`): every
       sentence true; its drawing faults fixed but two kept for 4.5: a third
       rope across a hook on its taut point (C2 s1), a twist moved by a move.
+- [ ] 5.16 The fifth reading (31 steps; `npm run game-id -- knots <size>
+      --seed fifth-a` to `-d`: D1 4x4r3, D2 4x6r4, D3 5x6r5, D4 6x6r6).
+      Every sentence true, every mark on what it names, every freed rope
+      shining. A step says one effect, the first in `say`'s order: D2 s3
+      unhooks yellow from magenta and unwinds it once from teal, and says the
+      first; kept. Drawing, worst first, held for 4.5:
+      - A hook hidden under a peg, no crossing shown (D3 s2, s3: magenta on
+        orange at orange's peg 3,2): 4.5's question.
+      - A lump with capped stubs on the ringed target hole (D2 s0, magenta
+        and purple at 2,1); a center where teal seems cut and doubles past its
+        own peg (D4 s0, s1, 2 to 3.7 by 1.4 to 3).
+      - Ropes folding back past a hook in capped hairpins (D1 s1 teal, D2 s0
+        to s3 yellow, teal and magenta, D3 s0 and s1 orange).
+      - A twist moving when only another rope moved (D1 s0 to s1, D2 s0 to
+        s1, D4 s0 to s1).
+      - Twists of three turns or more too small to count unzoomed (D1 s0,
+        D2 s0 to s2); ropes drawn round pegs reading as held (D3 s3 to s5
+        yellow between 2,2 and 3,2).
