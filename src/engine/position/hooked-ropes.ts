@@ -363,6 +363,34 @@ export function clear(board: HookedBoard, taut: Taut = tauten): HookedBoard {
   }
 }
 
+/** Whether socket `s` lies on the segment from `p` to `q`, short of its
+ * ends. */
+function onSegment(s: Point, p: Point, q: Point): boolean {
+  if (Math.abs(cross(p, q, s)) > EPS) return false;
+  const t =
+    ((s.x - p.x) * (q.x - p.x) + (s.y - p.y) * (q.y - p.y)) /
+    ((q.x - p.x) ** 2 + (q.y - p.y) ** 2);
+  return t > EPS && t < 1 - EPS;
+}
+
+/** Whether a rope with no contact, so straight, runs over a socket another
+ * rope's end is in: it would cross that rope at its peg, where neither can
+ * be seen to lie on top. */
+export function straightOverPeg(board: HookedBoard): boolean {
+  const { sockets, ropes } = board;
+  const pegged = ropes.flatMap((r) => r?.ends ?? []);
+  return ropes.some(
+    (r) =>
+      r !== null &&
+      r.hooks.length === 0 &&
+      pegged.some(
+        (s) =>
+          !r.ends.includes(s) &&
+          onSegment(sockets[s], sockets[r.ends[0]], sockets[r.ends[1]]),
+      ),
+  );
+}
+
 /** The socket each end of each rope is in, `occupied[s]` true where one is. */
 function occupied(board: HookedBoard): boolean[] {
   const out = board.sockets.map(() => false);
@@ -572,7 +600,7 @@ function rebuilt(
 
 /** The board with its contacts numbered in order of first appearance, rope
  * by rope, so that one position has one board. */
-function renumbered(board: HookedBoard): HookedBoard {
+export function renumbered(board: HookedBoard): HookedBoard {
   const ids = new Map<number, number>();
   for (const rope of board.ropes)
     for (const { id } of rope?.hooks ?? []) if (!ids.has(id)) ids.set(id, ids.size);

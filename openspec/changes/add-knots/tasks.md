@@ -1,8 +1,8 @@
 ## Next
 
-Task 3.1: the id segment for ropes, sockets and hooks (design.md § "The
-board, the id and the deal"); the deal and menu are measured in design.md
-§ "Measured: the deal and the menu".
+Task 3.4's compiler side, then its fixture: the drawing (3.2) and input
+(3.3) are seen on it. The board is the pegs and the tangle layers (design.md
+§ "The board, the id and the deal"), its id the engine's `ropes` segment.
 
 ## 1. The rope model
 
@@ -29,10 +29,17 @@ board, the id and the deal"); the deal and menu are measured in design.md
 
 ## 3. The board in the engine
 
-- [ ] 3.1 The id segment for ropes, sockets and hooks, with its refusals.
+- [x] 3.1 The id segment for ropes, sockets and hooks, with its refusals:
+      `segments/ropes.ts`, the board as layers in `hooked-ropes-layers.ts`.
 - [ ] 3.2 The drawing: holes, pegs, taut strings, hooks, the lifted end.
 - [ ] 3.3 Input: drag, tap-tap, keyboard cursor; touch.
-- [ ] 3.4 A capability fixture under `src/engine/testing/fixtures/`.
+- [ ] 3.4 A capability fixture under `src/engine/testing/fixtures/`, with
+      the compiler's side: the schema's `ropes` id entry and its check, a
+      layer the rope board alone writes (the tangle), and the rules that
+      lay the moved rope and take off what comes off after the compiled
+      move carries a peg. Those rules wrap the compiled module's own
+      `rules()` (written in `compile-position.ts`), so play, the hint, the
+      deal and Solve all lay a rope the same way.
 - [ ] 3.5 Take `played` and `hookedStart` off `KEPT_FOR_TESTS`
       in `scripts/checks/unused-exports.mjs` once the board reads them.
 

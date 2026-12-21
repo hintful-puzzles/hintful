@@ -1,6 +1,7 @@
 /**
- * The search over boards of hooked ropes (`hooked-ropes.ts`): the fewest
- * moves that take every rope off, breadth first, budgeted in positions.
+ * The search over boards of hooked ropes (`hooked-ropes.ts`): a short line
+ * of moves that takes every rope off, best first ({@link clearing}),
+ * budgeted in positions.
  *
  * Nearly all of a move's cost is the taut drawing, so the search keeps each
  * board's shapes in a memo keyed on its ropes alone (the height order bends

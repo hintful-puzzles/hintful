@@ -18,6 +18,7 @@ import { network } from "./segments/network.ts";
 import { number } from "./segments/number.ts";
 import { paths } from "./segments/paths.ts";
 import { pieces } from "./segments/pieces.ts";
+import { ropes } from "./segments/ropes.ts";
 import type { Decoding, Encoding, ValueBounds } from "./segments/segment.ts";
 import { sticks } from "./segments/sticks.ts";
 import { table } from "./segments/table.ts";
@@ -30,6 +31,7 @@ const SEGMENT_KINDS = {
   blank,
   circle,
   sticks,
+  ropes,
   joins,
   number,
   values,

@@ -124,6 +124,28 @@ rope free at the start (`src/engine/position/hooked-ropes-deal.ts`). The
 range's low end is exact at two, since the search tries every first move,
 and above that a guess: the search's line is short, not proved shortest.
 
+**The board as layers** (`hooked-ropes-layers.ts`). A planning position is
+a value a cell in each layer, and a rope's contacts are a list as long as
+its winding, which no formula can state or play. So the holes are the
+grid's cells, and the board is two layers. The **pegs**, a value a hole (0
+empty, else the rope and which end), are what the description's move
+carries from hole to hole, as Ball Sort's carry does, so the move, its
+gestures and `finish` (no peg left) stay formulas. The **tangle**, each
+rope's contacts in order and each pair's height order, is one layer of
+numbers as long as it needs, which only the rope board writes and no
+formula reads; after the compiled move carries a peg, the rope board lays
+the rope (`moveEnd`) and takes off what comes off. A capped encoding in
+layers of a value a cell was weighed and refused: it would refuse a move
+past the cap, and the spec refuses none.
+
+**The id** (`segments/ropes.ts`): each rope's holes `a-b`, then its
+contacts in order, each a number the other rope writes too and `a` or `b`
+for its leg over, then `/` and each pair's height order as a bit. It
+refuses two ends in a hole, a contact not on two ropes once each (the
+"hook the shapes cannot hold": any other contacts the taut drawing places),
+a straight rope over another's peg, as the deal does, and a rope that would
+come off before the first move, which a dealt board never has.
+
 ### The hint
 
 A search over boards (sockets, hooks, height orders) gives the first move
