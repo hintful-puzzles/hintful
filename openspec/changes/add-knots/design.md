@@ -113,7 +113,9 @@ grid's spacing. The rope is drawn as a string with a dark edge, and the
 sockets as holes, empty or holding a peg of the rope's color
 (`src/engine/position/hooked-ropes-draw.ts`). At a crossing the rope on
 top is painted again over the other: the higher of the pair, or in a twist
-the one its crossing says.
+the one its crossing says. It is painted for as far as the other covers it,
+which a shallow crossing makes long, and stops short of a crossing nearby
+where it lies under, so no repaint ends on another rope in a cap.
 
 **Decided: a pair's contacts at one point are drawn as a twist**
 (`src/engine/position/hooked-ropes-twist.ts`), the owner's direction of

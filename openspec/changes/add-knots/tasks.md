@@ -93,7 +93,10 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       step 2: purple/yellow along teal 14-1). A twist keeps clear of other
       ropes as of pegs, and a rope is never drawn with a cap mid-way.
       Done in part: a twist's crossings are painted run by run, so no cap
-      ends on the other strand; placement prefers no rope along the twist.
+      ends on the other strand; placement prefers no rope along the twist;
+      a crossing's repaint is as long as the crossing's angle needs and
+      stops short of a crossing where its rope lies under (B4 start: teal
+      over purple capped on olive).
       Left: B1 step 2 itself, a coil of three on a peg whose only places
       with room lie along teal. Making "clear of ropes" binding, as pegs
       are, would refuse those moves as cramped: weigh it.

@@ -135,9 +135,14 @@ function alongAt(line: readonly Point[], p: Point): number {
   return best.along;
 }
 
-/** The stretch of `line` within `reach` pixels either way of the point `along`
- * it (segment index plus fraction). */
-function around(line: readonly Point[], along: number, reach: number): Point[] {
+/** The stretch of `line` from `back` pixels before the point `along` it
+ * (segment index plus fraction) to `reach` pixels after it. */
+function around(
+  line: readonly Point[],
+  along: number,
+  reach: number,
+  back: number = reach,
+): Point[] {
   const s = Math.max(0, Math.min(Math.floor(along), line.length - 2));
   const t = along - s;
   const lerp = (p: Point, q: Point, f: number): Point => ({
@@ -147,10 +152,10 @@ function around(line: readonly Point[], along: number, reach: number): Point[] {
   const mid = lerp(line[s], line[s + 1], t);
   // Walks from `mid` toward one end, a vertex at a time, until `reach` is
   // spent.
-  const walk = (vertices: readonly Point[]): Point[] => {
+  const walk = (vertices: readonly Point[], spend: number): Point[] => {
     const out: Point[] = [];
     let from = mid;
-    let left = reach;
+    let left = spend;
     for (const v of vertices) {
       const d = Math.hypot(v.x - from.x, v.y - from.y);
       if (d >= left) {
@@ -163,9 +168,9 @@ function around(line: readonly Point[], along: number, reach: number): Point[] {
     }
     return out;
   };
-  const back = walk(line.slice(0, s + 1).reverse());
-  const ahead = walk(line.slice(s + 1));
-  return [...back.reverse(), mid, ...ahead];
+  const before = walk(line.slice(0, s + 1).reverse(), back);
+  const ahead = walk(line.slice(s + 1), reach);
+  return [...before.reverse(), mid, ...ahead];
 }
 
 /** A polyline `width` wide in `color`. */
@@ -299,8 +304,12 @@ function paintRopes(dr: GameDrawing, scene: RopesScene): void {
   paintTwists(dr, scene, order);
   // The body reaches past the edge, so the stretch leaves no edge across the
   // rope's own body.
-  for (const { a, along } of crossingTops(board, drawn, order))
-    paintOver(dr, scene, a, along, 2 * width);
+  const { tops, unders } = crossingTops(board, drawn, order);
+  for (const { a, along, sine } of tops) {
+    const line = (drawn[a] as Strand).at;
+    const room = roomAlong(line, along, unders.get(a) ?? [], width);
+    paintOver(dr, scene, a, along, overReach(width, sine), room);
+  }
   paintFolds(dr, scene, order);
   // A free rope lies over every rope it crosses.
   for (const a of scene.free) {
@@ -422,14 +431,77 @@ function ahead(line: readonly Point[], v: number, reach: number): Point[] {
   return out;
 }
 
-/** Where `line` crosses itself: the later of the two stretches along it, at
- * the crossing, which is painted over the earlier. */
-function selfCrossings(line: readonly Point[]): number[] {
-  const out: number[] = [];
+/** Where `line` crosses itself: along the later of the two stretches, which
+ * is painted over the earlier, and along the earlier. */
+function selfCrossings(line: readonly Point[]): { along: number; other: number }[] {
+  const out: { along: number; other: number }[] = [];
   for (let j = 2; j + 1 < line.length; j++)
-    for (const [, y] of crossings(line.slice(0, j), line.slice(j, j + 2)))
-      out.push(j + y);
+    for (const [x, y] of crossings(line.slice(0, j), line.slice(j, j + 2)))
+      out.push({ along: j + y, other: x });
   return out;
+}
+
+/** A crossing painted again: the rope on top, where along it, and the sine
+ * of the angle the two cross at. */
+interface Top {
+  readonly a: number;
+  readonly along: number;
+  readonly sine: number;
+}
+
+/** The sine of the angle between `line`'s segment at `x` and `other`'s at
+ * `y` (each a segment index plus fraction). */
+function sineAt(line: readonly Point[], x: number, other: readonly Point[], y: number) {
+  const dir = (l: readonly Point[], t: number) => {
+    const i = Math.min(Math.floor(t), l.length - 2);
+    return { x: l[i + 1].x - l[i].x, y: l[i + 1].y - l[i].y };
+  };
+  const [u, v] = [dir(line, x), dir(other, y)];
+  const n = Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y);
+  return n === 0 ? 1 : Math.abs(u.x * v.y - u.y * v.x) / n;
+}
+
+/** How far either way of a crossing a rope's edged body, centered on its
+ * own line, touches the other's: long where they cross at a shallow angle. */
+const touching = (width: number, sine: number): number =>
+  (width + 2 * EDGE) / Math.max(sine, 0.05);
+
+/** How far either way of a crossing its top rope's edge is painted again:
+ * past the other rope, so the repaint's end lies clear of it. */
+const overReach = (width: number, sine: number): number =>
+  Math.min(8 * width, touching(width, sine) + EDGE);
+
+/** How far, in pixels, `line` is the rope's own from `along` it, back and
+ * ahead: up to where it passes under another rope, so a repaint stops short
+ * of the other's body, and its cap meets that rope's edge. */
+function roomAlong(
+  line: readonly Point[],
+  along: number,
+  unders: readonly { along: number; sine: number }[],
+  width: number,
+): { back: number; ahead: number } {
+  // The body's cap reaches past its end by half its width, which the
+  // distance at which two edged bodies touch counts.
+  const here = arcAt(line, along);
+  let [back, ahead] = [Infinity, Infinity];
+  for (const u of unders) {
+    const d = arcAt(line, u.along) - here;
+    const clear = Math.max(0, Math.abs(d) - touching(width, u.sine));
+    if (d > 0) ahead = Math.min(ahead, clear);
+    else if (d < 0) back = Math.min(back, clear);
+  }
+  return { back, ahead };
+}
+
+/** How far along `line`, in pixels, its point `along` lies. */
+function arcAt(line: readonly Point[], along: number): number {
+  let total = 0;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const seg = Math.hypot(line[i + 1].x - line[i].x, line[i + 1].y - line[i].y);
+    if (along < i + 1) return total + (along - i) * seg;
+    total += seg;
+  }
+  return total;
 }
 
 /** Each crossing of the ropes in `order` (lowest first) outside a twist: the
@@ -439,8 +511,11 @@ function crossingTops(
   board: HookedBoard,
   drawn: readonly (Strand | null)[],
   order: readonly number[],
-): { a: number; along: number }[] {
-  const tops: { a: number; along: number }[] = [];
+): { tops: Top[]; unders: Map<number, { along: number; sine: number }[]> } {
+  const tops: Top[] = [];
+  const unders = new Map<number, { along: number; sine: number }[]>();
+  const under = (a: number, along: number, sine: number) =>
+    unders.set(a, [...(unders.get(a) ?? []), { along, sine }]);
   for (const p of order)
     for (const q of order) {
       if (p >= q) continue;
@@ -448,27 +523,45 @@ function crossingTops(
       for (const [x, y] of crossings(sp.at, sq.at)) {
         const [i, j] = [Math.floor(x), Math.floor(y)];
         const top = onTop(board, [sp, sq], [p, q], i, j);
+        const sine = sineAt(sp.at, x, sq.at, y);
+        if (top) under(q, y, sine);
+        else under(p, x, sine);
         if (sp.over[i]?.rope === q || sq.over[j]?.rope === p) continue;
-        tops.push(top ? { a: p, along: x } : { a: q, along: y });
+        tops.push(top ? { a: p, along: x, sine } : { a: q, along: y, sine });
       }
     }
-  for (const a of order)
-    for (const along of selfCrossings((drawn[a] as Strand).at)) tops.push({ a, along });
-  return tops.sort((f, g) => order.indexOf(f.a) - order.indexOf(g.a));
+  for (const a of order) {
+    const line = (drawn[a] as Strand).at;
+    for (const { along, other } of selfCrossings(line))
+      tops.push({ a, along, sine: sineAt(line, along, line, other) });
+  }
+  tops.sort((f, g) => order.indexOf(f.a) - order.indexOf(g.a));
+  return { tops, unders };
 }
 
 /** Rope `a` painted again within `reach` pixels of the point `along` it, its
- * body reaching past its edge. */
+ * body reaching past its edge, and no further than `room` says. */
 function paintOver(
   dr: GameDrawing,
   { drawn, width }: RopesScene,
   a: number,
   along: number,
   reach: number,
+  room: { readonly back: number; readonly ahead: number } = {
+    back: Infinity,
+    ahead: Infinity,
+  },
 ): void {
   const line = (drawn[a] as Strand).at;
-  stroke(dr, around(line, along, reach), COL_EDGE, width + 2 * EDGE);
-  stroke(dr, around(line, along, reach + 2 * EDGE + width / 2), COL_ROPE + a, width);
+  const past = 2 * EDGE + width / 2;
+  const [back, ahead] = [room.back, room.ahead].map((r) => Math.min(reach + past, r));
+  stroke(
+    dr,
+    around(line, along, Math.max(0, ahead - past), Math.max(0, back - past)),
+    COL_EDGE,
+    width + 2 * EDGE,
+  );
+  stroke(dr, around(line, along, ahead, back), COL_ROPE + a, width);
 }
 
 /** How wide a free rope's halo is beyond its edge, on each side. */

@@ -27,7 +27,13 @@ import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-draw
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
-import { type HookedBoard, moveEnd, renumbered, tauten } from "./hooked-ropes.ts";
+import {
+  crossings,
+  type HookedBoard,
+  moveEnd,
+  renumbered,
+  tauten,
+} from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { hookedLayers, laidRopes } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
@@ -379,6 +385,154 @@ describe("a board of ropes, drawn", () => {
     // The dragged rope is painted last of the ropes, over the other.
     const bodies = opsOfKind(ops, "line").filter((o) => ROPE_LABELS.includes(o.rgb));
     expect(bodies[bodies.length - 1].rgb).toBe(ROPE_LABELS[0]);
+  });
+});
+
+/** The last body of a rope `ops` paints over the point `p`, by its color's
+ * place in {@link ROPE_LABELS}: -1 for a rope's edge, and `null` where a peg
+ * or no rope lies over it. */
+function paintedLastAt(ops: ReturnType<typeof frameOf>, p: Point): number | null {
+  let last: number | null = null;
+  for (const o of ops) {
+    if (o.op === "circle" && Math.hypot(o.cx - p.x, o.cy - p.y) <= o.r) last = null;
+    if (o.op !== "line") continue;
+    const at = [
+      { x: o.x1, y: o.y1 },
+      { x: o.x2, y: o.y2 },
+    ] as const;
+    if (near(p, ...at, o.thickness / 2)) last = ROPE_LABELS.indexOf(o.rgb);
+  }
+  return last;
+}
+
+type Drawn = { readonly at: readonly Point[]; readonly over: readonly unknown[] };
+
+/** A rope's body width at {@link TS}, as the drawing gives it. */
+const BODY = Math.max(3, Math.round(TS / 9));
+
+/** The point `t` of the way along the segment `a b`. */
+const lerp = (a: Point, b: Point, t: number): Point => ({
+  x: a.x + t * (b.x - a.x),
+  y: a.y + t * (b.y - a.y),
+});
+
+/** The sine of the angle between the segments `a b` and `u v`. */
+const sineOf = (a: Point, b: Point, u: Point, v: Point): number =>
+  Math.abs((b.x - a.x) * (v.y - u.y) - (b.y - a.y) * (v.x - u.x)) /
+  (Math.hypot(b.x - a.x, b.y - a.y) * Math.hypot(v.x - u.x, v.y - u.y));
+
+/** Points of the lower rope's segment `a b`, about the point `t` of the way
+ * along it where the top rope's segment `u v` crosses, that lie under the
+ * middle half of the top rope's body: ops are whole pixels, so a repaint's
+ * edge may stand a pixel off the body it runs beside. */
+function underTop(a: Point, b: Point, t: number, u: Point, v: Point): Point[] {
+  const half = BODY / 4 / Math.max(sineOf(a, b, u, v), 1e-3);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  return [-1, -0.5, 0, 0.5, 1]
+    .map((f) => t + (f * half) / len)
+    .filter((s) => s >= 0 && s <= 1)
+    .map((s) => lerp(a, b, s));
+}
+
+/** For each crossing of two ropes drawn on `board` outside a twist, the
+ * points of the lower rope's middle line that lie under the top rope's body
+ * and near no third rope, and the rope painted last over each. */
+function lastOverCrossings(
+  base: ReturnType<typeof opened>,
+  board: HookedBoard,
+): { top: number; last: (number | null)[]; at: string }[] {
+  const ops = frameOf({
+    ...base,
+    position: { ...base.position, ...hookedLayers(board) },
+  });
+  const px = (p: Point): Point => ({
+    x: border(TS) + p.x * TS + TS / 2,
+    y: border(TS) + p.y * TS + TS / 2,
+  });
+  const shapes = tauten(board);
+  const twists = twistsOf(board, shapes);
+  const drawn: (Drawn | null)[] = twistedStrands(board, shapes, twists).map((s) =>
+    s === null ? null : { at: s.at.map(px), over: s.over },
+  );
+  // Where a rope runs into a twist, the twist's own painting decides.
+  const byTwist = (here: Point) =>
+    twists.some((tw) => {
+      const c = px(tw.center);
+      return Math.hypot(c.x - here.x, c.y - here.y) < (tw.half + 0.3) * TS;
+    });
+  const crowded = (at: Point, pair: readonly number[]) =>
+    drawn.some(
+      (o, r) =>
+        o !== null &&
+        !pair.includes(r) &&
+        o.at.some((e, n) => n > 0 && near(at, o.at[n - 1], e, 2 * BODY)),
+    );
+  const out: { top: number; last: (number | null)[]; at: string }[] = [];
+  for (const [p, sp] of drawn.entries())
+    for (const [q, sq] of drawn.entries()) {
+      if (sp === null || sq === null || q <= p) continue;
+      for (const [x, y] of crossings(sp.at, sq.at)) {
+        const [i, j] = [Math.floor(x), Math.floor(y)];
+        const here = lerp(sp.at[i], sp.at[i + 1], x - i);
+        if (sp.over[i] !== null || sq.over[j] !== null || byTwist(here)) continue;
+        const top = board.above[p][q] ? p : q;
+        const [[under, k, t], [over, m]] =
+          top === p
+            ? [
+                [sq, j, y - j],
+                [sp, i],
+              ]
+            : [
+                [sp, i, x - i],
+                [sq, j],
+              ];
+        const last = underTop(
+          under.at[k],
+          under.at[k + 1],
+          t,
+          over.at[m],
+          over.at[m + 1],
+        )
+          .filter((at) => !crowded(at, [p, q]))
+          .map((at) => paintedLastAt(ops, at));
+        out.push({ top, last, at: `ropes ${p} and ${q} at ${here.x},${here.y}` });
+      }
+    }
+  return out;
+}
+
+describe("a board of ropes, painted at its crossings", () => {
+  it("paints the top rope's body last where two ropes cross", () => {
+    // Played 6x6 boards: two ropes crossing at a shallow angle, where a repaint
+    // of a fixed length ended on the rope over it in a cap, or ran on over a
+    // crossing nearby where it lies under.
+    const p = game.decodeParams("6x6r6");
+    const base = game.newState(
+      p,
+      positionDeal(hooking)(p, randomNew("crossings")).desc,
+    );
+    const rng = randomNew("crossings, played");
+    let points = 0;
+    const wrong: string[] = [];
+    for (let g = 0; g < 6; g++) {
+      let board = hookedStart(
+        { w: 6, h: 6, ropes: 6, moves: 16, line: [3, 5], budget: 500 },
+        rng,
+      );
+      for (let k = 0; k < 4; k++) {
+        for (const { top, last, at } of lastOverCrossings(base, board))
+          for (const l of last) {
+            points++;
+            if (l !== null && l !== top)
+              wrong.push(`${at}: painted last ${last}, ${top} on top`);
+          }
+        const moves = endMoves(board);
+        const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
+        if (typeof after !== "string") board = after;
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(points).toBeGreaterThan(100);
   });
 });
 
