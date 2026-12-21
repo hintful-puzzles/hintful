@@ -33,6 +33,6 @@ asked for it by name.
 - [x] 3.3 Help page, the game's spec, icons, first save.
 - [x] 3.4 Play it in Chrome with mouse, touch and keyboard, and ask for a
       hint at each stage; each hint read against the board (2026-12-20).
-- [ ] 3.5 The owner's word on the look and the play, then archive.
+- [x] 3.5 The owner's word on the look and the play (2026-12-21), then archive.
 - [x] 3.6 The owner's first word (2026-12-21): up to 100 ropes, and strings
       with no rim or gray joint; Mikado's limit raised, to 500.
