@@ -35,7 +35,12 @@ import {
   tauten,
 } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
-import { hookedLayers, laidRopes, WOUND_WORDS } from "./hooked-ropes-layers.ts";
+import {
+  hookedLayers,
+  hookedOf,
+  laidRopes,
+  WOUND_WORDS,
+} from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
 import { PEG_RADIUS, twistedStrands, twistsOf } from "./hooked-ropes-twist.ts";
 import type { Lifted } from "./input.ts";
@@ -301,6 +306,33 @@ function crossingTops(ops: ReturnType<typeof frame>): { at: Point; top: number }
   return found;
 }
 
+describe("a rope run exactly through another's peg", () => {
+  // The owner's playtest: pink (3) runs taut from its hook with purple
+  // through yellow's (0) peg at (3, 3). Drawn beside the peg, it crossed
+  // nothing there, but the touch was counted, and again as yellow's end
+  // left the peg, and the move hooked the two.
+  const s = game.newState(
+    game.decodeParams("6x6r5"),
+    "11-21;15-25:0a;18-19:1b;32-17:0a;12-34:1a/1101101000",
+  );
+  const board = hookedOf(6, s.position.peg, s.position.tangle);
+  const shapes = tauten(board);
+
+  it("lies beside it, crossing nothing there", () => {
+    expect(crossings(shapes[0] as Point[], shapes[3] as Point[])).toEqual([]);
+  });
+
+  it("is crossed by the peg's end only where the end goes to its other side", () => {
+    const up = moveEnd(board, { rope: 0, end: 1, to: 3 });
+    const down = moveEnd(board, { rope: 0, end: 1, to: 33 });
+    if (typeof up === "string" || typeof down === "string") throw new Error("refused");
+    expect(up.ropes[0]?.hooks).toEqual([]);
+    expect(crossings(tauten(up)[0] as Point[], tauten(up)[3] as Point[])).toEqual([]);
+    expect(down.ropes[0]?.hooks).toEqual([]);
+    expect(down.above[0][3]).toBe(true);
+  });
+});
+
 describe("a board of ropes, drawn", () => {
   it("shows a hook as a twist, each rope over the other once", () => {
     const tops = crossingTops(frame(FACING));
@@ -342,13 +374,13 @@ describe("a board of ropes, drawn", () => {
     // A rope is drawn round another's peg, and a twist off it, where there is
     // room; where there is none, the painter's order says which lies on top,
     // and a rope hooked on the peg's rope lies under its peg.
-    const p = game.decodeParams("4x4r3");
-    const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 3);
+    const p = game.decodeParams("4x4r4");
+    const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 4);
     const rng = randomNew("over a peg, played");
     const seen = { over: 0, under: 0 };
     for (let g = 0; g < 60; g++) {
       let board = hookedStart(
-        { w: 4, h: 4, ropes: 3, moves: 16, line: [3, 5], budget: 500 },
+        { w: 4, h: 4, ropes: 4, moves: 16, line: [3, 5], budget: 500 },
         rng,
       );
       for (let k = 0; k < 20; k++) {

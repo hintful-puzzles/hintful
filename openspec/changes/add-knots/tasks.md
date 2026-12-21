@@ -134,3 +134,9 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.20 The owner asked for smooth animation everywhere: a move's ropes
       glide 0.2 s from the old lines to the new, a dragged end from where
       it was let go (design.md § "The taut drawing").
+- [x] 5.21 The owner's fourth look: a rope's taut line exactly through
+      another's peg made a hook nothing showed; an end on a line is no
+      crossing, and a dragged rope runs straight to its first twist.
+- [ ] 5.22 The plain step ("Move the ringed end to the ringed hole.") says
+      no reason, and fires on 18 of 793 positions the scan walked
+      (2026-12-21): say what the move prepares, or find a line that does.

@@ -604,7 +604,10 @@ function paintHeld(dr: GameDrawing, { pegR }: RopesScene, at: Point): void {
   for (const d of [0, 1]) dr.drawCircle(at, pegR + 3 - d, -1, COL_HELD);
 }
 
-/** The rope a drag holds, its end at the pointer, over everything. */
+/** The rope a drag holds, its end at the pointer, over everything: straight
+ * from the pointer to its first twist, or to its other end. The bends of
+ * its line beside the socket it left, kept, pulled it back there and out in
+ * a kink round nothing. */
 function paintDragged(dr: GameDrawing, scene: RopesScene, lifted: Lifted): void {
   const { board, drawn, held, pixel } = scene;
   const rope = board.ropes[held];
@@ -612,12 +615,21 @@ function paintDragged(dr: GameDrawing, scene: RopesScene, lifted: Lifted): void 
   const pointer = lifted.pointer;
   if (rope === null || strand === null || pointer === null) return;
   const end = rope.ends[0] === lifted.from ? 0 : 1;
-  const at = [...strand.at];
-  at[end === 0 ? 0 : at.length - 1] = pointer;
-  paintRope(dr, { at, over: strand.over }, COL_ROPE + held, scene.width);
+  const forward = end === 0 ? strand : reversed(strand);
+  const twist = forward.over.findIndex((o) => o !== null);
+  const from = twist < 0 ? forward.at.length - 1 : twist;
+  const at = [pointer, ...forward.at.slice(from)];
+  const over = [null, ...forward.over.slice(from)];
+  paintRope(dr, { at, over }, COL_ROPE + held, scene.width);
   paintPeg(dr, scene, pixel(board.sockets[rope.ends[1 - end]]), held);
   paintPeg(dr, scene, pointer, held);
   paintHeld(dr, scene, pointer);
+}
+
+/** `strand` from its other end: segment `k` of it is segment `n - 2 - k`
+ * of `strand`, `n` its points. */
+function reversed({ at, over }: Strand): Strand {
+  return { at: [...at].reverse(), over: over.slice(0, at.length - 1).reverse() };
 }
 
 /** A step's rings and outlines, and the cursor. */

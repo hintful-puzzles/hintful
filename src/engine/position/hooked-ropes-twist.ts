@@ -930,16 +930,10 @@ interface PegOf {
 }
 
 /** The side of a peg a strand from `y` along `u` goes round, passing it
- * `off` from its center: that side, or through the center, the side the
- * peg's rope leaves by, or the other where the strand's rope is `caught` on
- * it. */
-function sideOf(
-  { q, e, at: peg }: PegOf,
-  off: Point,
-  u: Point,
-  shapes: Shapes,
-  caught: boolean,
-): Point {
+ * `off` from its center: that side, or through the center, the side away
+ * from the peg's rope, which the rope board takes it to lie on
+ * (`crossings` in `hooked-ropes.ts`). */
+function sideOf({ q, e, at: peg }: PegOf, off: Point, u: Point, shapes: Shapes): Point {
   const side = unit(off);
   if (side !== null && len(off) >= 1e-6) return side;
   const line = shapes[q] as readonly Point[];
@@ -947,7 +941,7 @@ function sideOf(
   const normal = { x: -u.y, y: u.x };
   const leaves = unit(sub(next, peg)) ?? normal;
   const toward = normal.x * leaves.x + normal.y * leaves.y >= 0 ? 1 : -1;
-  return scale(normal, caught ? -toward : toward);
+  return scale(normal, -toward);
 }
 
 /** Whether a strand going round `peg` on `side` crosses the peg's rope
@@ -967,7 +961,6 @@ function detoursOf(
   z: Point,
   pegs: readonly PegOf[],
   shapes: Shapes,
-  caught: ReadonlySet<number>,
 ): Point[] {
   const u = unit(sub(z, y));
   if (u === null) return [];
@@ -978,7 +971,7 @@ function detoursOf(
     const off = sub(add(y, scale(u, t)), peg.at);
     if (len(off) >= ROUND_PEG || t <= 0 || t >= span) continue;
     if (dist(y, peg.at) < ROUND_PEG || dist(z, peg.at) < ROUND_PEG) continue;
-    const side = sideOf(peg, off, u, shapes, caught.has(peg.q));
+    const side = sideOf(peg, off, u, shapes);
     const radius = crossesBeside(peg, side, shapes) ? ROUND_CROSSING : ROUND_PEG;
     found.push({ t, at: peg.at, side, radius });
   }
@@ -1045,12 +1038,11 @@ function roundPegs(
       ? []
       : rope.ends.map((s, e) => ({ q, e: e as 0 | 1, at: board.sockets[s] })),
   );
-  const caught = new Set((board.ropes[r]?.hooks ?? []).map((h) => h.rope));
   const at: Point[] = [strand.at[0]];
   const over: TwistedStrand["over"][number][] = [];
   for (let i = 0; i + 1 < strand.at.length; i++) {
     const z = strand.at[i + 1];
-    for (const p of [...detoursOf(strand.at[i], z, pegs, shapes, caught), z]) {
+    for (const p of [...detoursOf(strand.at[i], z, pegs, shapes), z]) {
       at.push(p);
       over.push(strand.over[i]);
     }

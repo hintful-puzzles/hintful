@@ -6,5 +6,6 @@
   "comesOff": "Move the ringed end to the ringed hole: that frees its rope.",
   "unhooks": "Move the ringed end to the ringed hole: that unhooks its rope from the rope on the outlined pegs.",
   "unwinds": "Move the ringed end to the ringed hole: that unwinds its rope once from the rope on the outlined pegs, still hooked.",
-  "across": "Move the ringed end to the ringed hole: that lays its rope across the rope on the outlined pegs, on top."
+  "across": "Move the ringed end to the ringed hole: that lays its rope across the rope on the outlined pegs, on top.",
+  "plain": "Move the ringed end to the ringed hole."
 }

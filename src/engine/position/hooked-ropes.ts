@@ -315,15 +315,34 @@ function meet(p0: Point, p1: Point, q0: Point, q1: Point): [number, number] | nu
 
 const near = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y) < TOUCH;
 
+/** Whether a meeting `m` of segment `i` of `s` and `j` of `t` is at an end
+ * of either polyline. */
+const atAnEnd = (
+  s: readonly Point[],
+  t: readonly Point[],
+  i: number,
+  j: number,
+  [u, v]: readonly [number, number],
+): boolean =>
+  (i === 0 && u < EPS) ||
+  (i === s.length - 2 && u > 1 - EPS) ||
+  (j === 0 && v < EPS) ||
+  (j === t.length - 2 && v > 1 - EPS);
+
 /** Where polylines `s` and `t` cross, each as its place along both; a
- * point the two share as a vertex (a contact) is not a crossing. */
+ * point the two share as a vertex (a contact) is not a crossing. Nor is an
+ * end of either lying on the other: the end is taken a hair back along its
+ * own line, the side it comes from. A rope whose taut line runs exactly
+ * through another's peg lies beside it, crossing nothing there, as it is
+ * drawn; counted, the touch was counted again by a move of that end, and
+ * made a hook nothing showed. */
 export function crossings(s: readonly Point[], t: readonly Point[]): [Along, Along][] {
   const out: [Along, Along][] = [];
   const shared = s.slice(1, -1).filter((p) => t.slice(1, -1).some((q) => near(p, q)));
   for (let i = 0; i + 1 < s.length; i++) {
     for (let j = 0; j + 1 < t.length; j++) {
       const m = meet(s[i], s[i + 1], t[j], t[j + 1]);
-      if (m === null) continue;
+      if (m === null || atAnEnd(s, t, i, j, m)) continue;
       const here = {
         x: s[i].x + m[0] * (s[i + 1].x - s[i].x),
         y: s[i].y + m[0] * (s[i + 1].y - s[i].y),
@@ -428,6 +447,29 @@ interface Changes {
   readonly removed: Set<number>;
   /** Pairs `[a, b]` whose height order becomes `a` over `b`. */
   readonly over: [number, number][];
+}
+
+/** How far along its rope a carried end's stretch starts from its socket. */
+const NUDGE = 1e-5;
+
+/** The stretch a move carries its end along, to its new socket from the old
+ * one taken a hair along its rope, as {@link crossings} takes an end: so a
+ * rope running exactly through the old socket is crossed by the stretch
+ * only where the end goes to its other side. */
+function stretchOf(
+  board: HookedBoard,
+  shapes: Shapes,
+  { rope: a, end, to }: EndMove,
+): Point[] {
+  const line = shapes[a] as readonly Point[];
+  const [from, next] = end === 0 ? [line[0], line[1]] : [line.at(-1), line.at(-2)];
+  if (from === undefined || next === undefined) throw new Error("a rope of one point");
+  const k = NUDGE / Math.max(Math.hypot(next.x - from.x, next.y - from.y), NUDGE);
+  const start = {
+    x: from.x + (next.x - from.x) * k,
+    y: from.y + (next.y - from.y) * k,
+  };
+  return [start, board.sockets[to]];
 }
 
 /** Of the stretch's crossings with another rope, each as its place along
@@ -689,7 +731,7 @@ export function laidEnd(
   if (rope === null) return "off";
   if (to < 0 || to >= board.sockets.length || occupied(board)[to]) return "occupied";
   const shapes = taut(board);
-  const stretch = [board.sockets[rope.ends[end]], board.sockets[to]];
+  const stretch = stretchOf(board, shapes, move);
   const changes: Changes = { inserts: new Map(), removed: new Set(), over: [] };
   let last = Math.max(
     -1,
@@ -740,12 +782,9 @@ export function contactsAfter(
   move: EndMove,
   taut: Taut = tauten,
 ): number {
-  const { rope: a, end, to } = move;
+  const a = move.rope;
   const shapes = taut(board);
-  const stretch = [
-    board.sockets[(board.ropes[a] as Rope).ends[end]],
-    board.sockets[to],
-  ];
+  const stretch = stretchOf(board, shapes, move);
   let count = 0;
   for (const rope of board.ropes) count += (rope?.hooks.length ?? 0) / 2;
   for (const [b, line] of shapes.entries()) {
