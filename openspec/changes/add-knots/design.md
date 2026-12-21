@@ -33,23 +33,25 @@ that reads as taut ropes; a deal whose boards the search clears; the game as
 a description, with the rope board an engine capability another game could
 adopt.
 
-**Non-goals:** simulating ropes; a rope wound round another more than once;
-progression (levels, coins, lives).
+**Non-goals:** simulating ropes; progression (levels, coins, lives).
 
 ## Decisions
 
 ### The rope model
 
-Only hooks are topology; everything else is geometry and a height order.
+Only contacts are topology; everything else is geometry and a height order.
 
-- A rope runs between two sockets. Each pair of ropes is either **hooked**,
-  or has a **height order**: one lies above the other wherever they cross.
-- A hook bends both ropes into one contact point. Each rope keeps the order
-  of its hooks from its first end to its second, and for each hook which of
-  its two legs lies over the other rope.
-- A rope's shape is the polyline from its first socket through its hooks'
-  contact points in order to its second socket. Two ropes cross wherever
-  their polylines do, and the height order of the pair says which is on top.
+- A rope runs between two sockets. A **contact** is where two ropes are
+  wound round each other: each has one leg over the other there and one
+  under. A pair with no contact has a **height order**: one lies above the
+  other wherever they cross. A pair may hold several contacts (a **coil**,
+  each a further turn), and its height order waits for the last to go.
+- Each rope keeps its contacts in order from its first end to its second,
+  and for each which of its two legs lies over the other rope. A rope with
+  contacts on two ropes holds them in the order it reached them.
+- A rope's shape is the polyline from its first socket through its
+  contacts in order to its second socket. Two ropes cross wherever their
+  polylines do, and the height order of the pair says which is on top.
 
 A move takes one end of rope A from socket p to an empty socket q. The
 stretch p→q is laid over everything. For each other rope B, with "crosses"
@@ -61,33 +63,41 @@ shape:
 | A crosses B, under it | hooked: A passed under B and is laid back over it | unchanged |
 | A crosses B, over it | A over B (slides off) | unchanged |
 | A does not cross B | A over B | A over B (it was lifted) |
-| Hooked, A's moving leg the over-leg | unhooked, A under B | unchanged |
-| Hooked, A's moving leg the under-leg | refused: it would wind A round B twice | unchanged |
+| Caught on B, the leg from A's nearest contact with B to the moving end over B | that contact goes; with none left, A under B | unchanged |
+| Caught on B, that leg under B | wound again: a new contact beside that one, on both ropes | unchanged |
 
-A new hook goes into A's hooks where A crossed B, and into B's where B
-crossed A. Where A holds another hook between that crossing and the moving
-end, the move is refused too: A would wrap round two ropes at once, which
-the model does not hold. How often the two refusals meet a player is the
-first measure (Risks).
+A new hook goes into A's contacts where A crossed B, and into B's where B
+crossed A, so a hook made round a stretch of A that is already caught on C
+comes before the contact with C: A is caught on B and then on C. The taut
+drawing then pulls the three together where that is shortest, which is how
+a rope wound round two at once lies. No move is refused but one to a socket
+that holds an end.
 
-A rope **comes off** when it has no hook and lies above every rope it
+A rope **comes off** when it has no contact and lies above every rope it
 crosses. It then has no obstacle, so it is straight: "straight with nothing
 on top" in the owner's words. Coming off moves no other rope's shape, since
-a rope with no hook bends nothing; ropes come off by themselves after each
+a rope with no contact bends nothing; ropes come off by themselves after each
 move, as many as are free.
 
-The idealization: a rope whose shape changes (a hook let go) slides over or
+The idealization: a rope whose shape changes (a contact let go) slides over or
 under ropes as its height order says, where a real rope could catch. Only a
-hook holds. The help page says so in a sentence.
+contact holds. The help page says so in a sentence.
 
 ### The taut drawing
 
 The contact points are placed where the total length of the ropes is least,
 which is what equal tension in every rope comes to at rest. The sum of
 Euclidean lengths of polylines through free points is convex in those
-points, so the minimum is found by a fixed iteration (Weiszfeld's, per
-point) from a fixed start, the same on every run. A hook drawn this way
-reads as two V's caught in each other, as in the owner's screenshots. The
+points, so the minimum is found by a fixed iteration from a fixed start,
+the same on every run: Weiszfeld's step for every contact at once, each
+segment weighted by its inverse length, smoothed and the smoothing narrowed
+in steps. All at once, because the contacts of a coil, and a rope round two
+others, lie at one point at the minimum, and stepping one point at a time
+holds each on the other; the smoothing lets a contact leave a socket it
+started on. A contact on a socket is reached within a thousandth of the
+grid's spacing. A hook drawn this way reads as two V's caught in each
+other, as in the owner's screenshots; a coil, as two ropes running
+straight through one point, which the drawing marks. The
 rope is drawn with Skein's thin string where it suits, and the sockets as
 holes, empty or holding a peg of the rope's color.
 
@@ -116,11 +126,13 @@ Sort's carry). The arrows move a cursor between sockets; Enter lifts the
 end on it and drops it on another. The lifted end is drawn raised over
 everything, its rope following, before it lands.
 
-### Measured: the pairwise model refuses too often (2026-12-21)
+### Measured: one hook a pair refuses too often (2026-12-21)
 
-`src/engine/position/hooked-ropes.ts` holds the model above, with its
-cases. Random walks of 40 moves from straight ropes at random heights, 200
-walks a size, the move's end, rope and empty socket drawn at random:
+The model first held one hook a pair, and refused the two moves that would
+wind a rope further: laying a hook's under-leg over again, and hooking a
+rope round a stretch already caught on another. Random walks of 40 moves from straight ropes at random heights, 200
+walks a size, the move's end, rope and empty socket drawn at random, no
+rope coming off:
 
 | Board | Refused: winds twice | Refused: round two at once | Hooks let go | Of those, another pair's crossings changed |
 | --- | ---: | ---: | ---: | ---: |
@@ -129,30 +141,51 @@ walks a size, the move's end, rope and empty socket drawn at random:
 | 6×6, 8 ropes | 12.7% | 11.0% | 396 | 201 (51%) |
 
 Random moves are not a player's, but a refusal in one move of six to
-four is too many: the refusals are what the model cannot hold, not rules a
-player would guess. **Decided: the model grows to hold them.** A rope's
-state becomes its word, the sequence of (rope, over or under) it is wound
-through from its first end, reduced by canceling neighbors alike (the
-free-group word of the prior art); a hook is the word `u o` with one rope,
-a coil `o u o`, a wrap round two `u B, u o C, o B`. What is open is the taut
-shape of a word longer than a hook: the next task finds it (a contact per
-wind, ordered along both ropes, still by least total length) and measures it
-against hand-drawn cases.
+four is too many: the refusals are what the model could not hold, not rules
+a player would guess. **Decided: the model holds them** (§ "The rope
+model"): a pair holds any number of contacts, and a new hook goes where its
+rope crossed. The cases of each, worked by hand, are in
+`hooked-ropes.test.ts`, the taut shapes checked against the point where the
+pulls on each contact cancel.
 
-**Open: a crossing that appears when a hook lets go.** When a rope
+### Measured: contacts hold every move (2026-12-21)
+
+The model above, the same walks (`hooked-ropes.ts`, the walk a scratch
+test, 8,000 moves a size):
+
+| Board | Refused | Contacts made | Of those, a coil's further turn | Most on one pair | Most on one rope | Cost of a move |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4×4, 3 ropes | 0 | 1,354 | 715 | 8 | 9 | 0.35 ms |
+| 5×5, 5 ropes | 0 | 2,255 | 1,056 | 7 | 12 | 0.98 ms |
+| 6×6, 8 ropes | 0 | 3,443 | 1,246 | 6 | 11 | 2.2 ms |
+
+Random walks wind ropes far more than a deal of a few moves will; the deal
+(task 2.2) bounds the turns it keeps. A move's cost is mostly the taut
+drawing, solved again for every move and every coming off: the search
+(task 2.1) measures whether that bounds its depth.
+
+**Open: a crossing that appears when a contact lets go.** When a rope
 straightens, a pair that did not cross may come to, and which lies on top
-is then the height order, which nothing on the board shows. Of the changed
-pairs above, those that came to cross are what needs a rule a player can
-see; count them apart from those that stopped crossing, then choose (for
-example: the rope that straightened passes under, as a rope springing back
-along the table would).
+is then the height order, which nothing on the board shows. In the walks
+above, of the pairs neither of them the moved rope, with no contact, whose
+crossings a contact let go changed:
+
+| Board | Moves letting a contact go | Of those, another pair's crossings changed | Pairs that came to cross | Pairs that stopped |
+| --- | ---: | ---: | ---: | ---: |
+| 4×4, 3 ropes | 908 | 104 (11%) | 68 | 35 |
+| 5×5, 5 ropes | 1,149 | 443 (39%) | 298 | 289 |
+| 6×6, 8 ropes | 1,246 | 823 (66%) | 923 | 876 |
+
+Those that came to cross need a rule a player can see (task 1.5): for
+example, the rope that straightened passes under, as a rope springing back
+along the table would.
 
 ## Risks / Trade-offs
 
-- **The refusals may read as arbitrary.** Measure, over random play on
-  dealt boards, how often a legal-looking move is refused. If often, the
-  model grows a coil (a rope wound round another twice) instead.
-- **Geometry may change which ropes cross when a hook lets go**, where a
+- **A coil reads as a plain crossing**: two ropes wound round each other
+  run straight through one point. The drawing (task 3.2) marks it, with its
+  turns.
+- **Geometry may change which ropes cross when a contact lets go**, where a
   real rope would catch. Measure how often letting a hook go changes
   another pair's crossings; the help page states the rule.
 - **Search size.** Two ends per rope times the empty sockets is the

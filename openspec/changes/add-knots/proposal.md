@@ -19,7 +19,8 @@ exact model: only the drawing looks physical.
 - **Moves follow rules, not physics** (design.md § "The rope model"): an end
   lifted goes over every rope in its way; a rope that passed under another
   and is laid back over it is hooked on it; a hooked rope whose over-leg is
-  laid over the other again slides off it. Ropes otherwise slide freely
+  laid over the other again slides off it, and one whose under-leg is laid
+  over it again is wound round it once more. Ropes otherwise slide freely
   over and under each other: only a hook holds.
 - **A taut drawing**: each rope is straight between the hooks it is caught
   on, and each hook sits where the ropes through it are shortest, a convex

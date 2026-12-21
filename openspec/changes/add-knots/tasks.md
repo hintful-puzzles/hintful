@@ -1,8 +1,8 @@
 ## Next
 
-Task 1.4: grow the model from pairwise hooks to each rope's reduced word,
-so that no move is refused for winding (design.md § "Measured: the pairwise
-model refuses too often"). Then 1.5.
+Task 1.5: choose the rule for a crossing that appears when a contact lets
+go; the counts are in design.md § "Measured: contacts hold every move".
+Then 2.1, whose search pays the taut drawing on every move.
 
 ## 1. The rope model
 
@@ -13,14 +13,12 @@ model refuses too often"). Then 1.5.
 - [x] 1.3 Measure over random play: how often each refusal meets a move,
       and how often a hook let go changes another pair's crossings. Recorded
       in design.md: the refusals are too frequent; the model needs coils.
-- [ ] 1.4 Each rope's state as its reduced word; the move appends the
-      stretch's letters and reduces; the taut shape of a coil and of a wrap
-      round two ropes, by least total length, checked against hand-drawn
-      cases. The pairwise cases stay as the word's hook case. The random walk
-      measure again: no refusal for winding.
-- [ ] 1.5 Count the crossings that appear when a hook lets go apart from
-      those that vanish, and choose the rule that makes the top rope of an
-      appearing one visible (design.md, "Open").
+- [x] 1.4 Any number of contacts a pair, a new hook where its rope
+      crossed; the taut shape of a coil and of a rope round two, checked by
+      hand and by the pulls canceling. The random walk again: no refusal.
+- [ ] 1.5 Count the crossings that appear when a contact lets go apart
+      from those that vanish (counted), and choose the rule that makes the
+      top rope of an appearing one visible (design.md, "Open").
 
 ## 2. The deal and the search
 
