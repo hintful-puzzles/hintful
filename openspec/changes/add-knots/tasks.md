@@ -1,9 +1,9 @@
 ## Next
 
-5.13 and 5.14's rest; then a fourth reading (a subagent, as 4.2), then 4.5,
-the owner's look: tell them a hook shows two crossings and each turn two
-more, and that lines are now mostly 3 moves (design.md § "Measured: twists
-and room").
+A fourth reading (a subagent, as 4.2), then 4.5, the owner's look: tell
+them a hook shows two crossings and each turn two more, that lines are now
+mostly 3 moves (design.md § "Measured: twists and room"), and ask the
+question in 4.5.
 
 ## 1. The rope model
 
@@ -55,7 +55,15 @@ and room").
       faults found and fixed: a knot on a peg was hidden under it, and a
       straight rope over a peg showed under it whatever the order.
 - [ ] 4.5 The owner's word on the look and the play (asked for by name),
-      after section 5.
+      after section 5. And one question: should a single hook need room
+      as a coil does, a move that leaves one hemmed in at a peg refused?
+      It refuses 1.9% of legal moves at 4×4 to 15% at 6×6, and ends the
+      hooks drawn under a peg (design.md § "Risks / Trade-offs", a hook
+      hemmed in). Show them, too, what was weighed and kept: ropes lie over
+      empty holes as on a pegboard, and the hint's ring is painted over the
+      ropes, so a target hole under them still shows (5.14); and a rope
+      going round two pegs on either side draws an S that can sit beside
+      another rope's (B4 after its second step, purple by magenta).
 
 ## 5. The owner's playtest (2026-12-21)
 
@@ -92,30 +100,9 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       only along a third rope (B1) stays, clear of ropes kept a preference.
 - [x] 5.12 Ropes round pegs: B2's yellow goes round; a strand crossing the
       peg's rope beside the peg goes round wider, so that rope shows.
-- [ ] 5.13 A rope crossing itself merges into one shape that looks forked,
-      and a hairpin's round cap reads as a cut end (B4 start: magenta, and
-      purple inside it; B4 step 2: olive twice, its twists with teal, orange
-      and yellow in one cluster round holes 15/16/21/22 with a stray edge).
-      Draw a self-crossing as a crossing, edged; and ask whether a deal
-      should keep such a cluster (5.3's pile-up rule did not catch it).
-      Done in part: a self-crossing is painted as a crossing and a fold with
-      an edge. Self-crossings come of a V-shaped rope hooked round a straight
-      one, which a straight twist cannot draw without them. The cluster:
-      B4's olive is caught on yellow and orange at one point, and the deal
-      now rejects a rope caught on two at one point (design.md § "The
-      board, the id and the deal"). Left: such a rope in play still folds
-      back between its two twists.
-- [ ] 5.14 A hook drawn with no twist where none could be placed (B3 after
-      step 1: teal on purple at purple's peg 17, `clear: false`): teal
-      looks held by a peg, which the help says never happens. Done in part:
-      a single hook is placed shorter where that clears the pegs, which
-      halves the twists left on their point at 4×4 and 4×6 (design.md
-      § "The taut drawing"). Left: B3's own, hemmed in, its only clear
-      places up purple's leg across yellow, which is hooked on teal beside
-      it: a place that is not faithful was tried and drew teal back past
-      purple's peg across yellow and orange, worse; 2 to 45 such twists in
-      72 played boards a size, none at a start. Weigh drawing it round the
-      peg's foot instead. And lesser:
-      a target hole under ropes (B1 s1, B2 s2, B3 s1 and s3), a straight
-      rope over a run of empty holes (B4 orange 24-29), a coil over holes
-      (B1 start). "Unhooks" now names every rope a move lets go (B4).
+- [x] 5.13 A self-crossing painted as a crossing and an edged fold; no
+      dealt rope caught on two at one point. Such a rope in play folding at
+      a peg is the question in 4.5 (design.md § "Risks / Trade-offs").
+- [x] 5.14 A single hook hemmed in along its legs is drawn round the peg,
+      on its own rope's side; B3's own stays (4.5's question). The lesser
+      faults are kept for the owner's look (4.5); "unhooks" names every rope.

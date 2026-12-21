@@ -292,4 +292,63 @@ describe("where a twist is drawn", () => {
     expect(onPeg).toBeGreaterThan(0);
     expect(shorter).toBeGreaterThan(0);
   });
+
+  it("draws a twist hemmed in along its legs round the peg, on its rope's side", () => {
+    // Contacts pulled to a peg, where no place along any leg clears it: the
+    // twist is drawn on a ring round the peg, and round its own rope's peg
+    // only on the side that rope leaves by.
+    let rounded = 0;
+    played("round a peg", { w: 4, h: 6, ropes: 4 }, 8, (board) => {
+      for (const t of twistsOf(board, tauten(board))) {
+        const off = { x: t.center.x - t.point.x, y: t.center.y - t.point.y };
+        const alongLeg = t.legs.flat().some(({ at: q }) => {
+          const leg = { x: q.x - t.point.x, y: q.y - t.point.y };
+          const n = Math.hypot(leg.x, leg.y) * Math.hypot(off.x, off.y);
+          return n > 0 && Math.abs(leg.x * off.y - leg.y * off.x) / n < 1e-6;
+        });
+        if (!t.clear || Math.hypot(off.x, off.y) < 1e-9 || alongLeg) continue;
+        rounded++;
+        for (const [l0, l1] of t.legs)
+          for (const [s, o] of [
+            [l0, l1],
+            [l1, l0],
+          ])
+            if (s.socket && Math.hypot(s.at.x - t.point.x, s.at.y - t.point.y) < 0.4) {
+              const leaves = { x: o.at.x - s.at.x, y: o.at.y - s.at.y };
+              const side = { x: t.center.x - s.at.x, y: t.center.y - s.at.y };
+              expect(leaves.x * side.x + leaves.y * side.y).toBeGreaterThan(0);
+            }
+      }
+    });
+    expect(rounded).toBeGreaterThan(0);
+  });
+
+  it("never draws a hook behind its rope's own peg, where the rope would run on", () => {
+    // The third hint reading's B3 after its first move: the third rope hooked
+    // on the second at the second's peg in hole 17, (2, 3), from which the
+    // second rope leaves upward, and the first rope crosses it there.
+    const h = (id: number, rope: number, overLeg: 0 | 1) => hook(id, rope, overLeg);
+    const board: HookedBoard = {
+      sockets: socketGrid(5, 30),
+      ropes: [
+        { ends: [1, 23], hooks: [h(0, 2, 1)] },
+        { ends: [17, 2], hooks: [h(1, 2, 0), h(2, 3, 1), h(3, 3, 0)] },
+        { ends: [28, 27], hooks: [h(0, 0, 1), h(1, 1, 1)] },
+        { ends: [4, 7], hooks: [h(3, 1, 0), h(2, 1, 1)] },
+        { ends: [9, 16], hooks: [] },
+      ],
+      above: [
+        [false, true, true, true, false],
+        [false, false, false, false, false],
+        [false, true, false, true, true],
+        [false, true, false, false, false],
+        [true, true, false, true, false],
+      ],
+    };
+    const t = twistsOf(board, tauten(board)).find((u) => u.ropes.join() === "1,2");
+    if (t === undefined) throw new Error("no hook of the second and third ropes");
+    expect(Math.hypot(t.point.x - 2, t.point.y - 3)).toBeLessThan(1e-3);
+    // Down is behind the peg: drawn there, the rope ran on below it.
+    expect(t.center.y).toBeLessThan(3 + 1e-3);
+  });
 });

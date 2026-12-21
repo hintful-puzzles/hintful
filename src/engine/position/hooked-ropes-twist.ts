@@ -416,13 +416,56 @@ function faithful(
   return true;
 }
 
+/** A place a twist is tried at, and how far it is from the twist's point. */
+interface Try {
+  readonly c: Point;
+  readonly d: number;
+}
+
+/** The places round each peg near `point` a twist hemmed in by it is tried
+ * at, nearest first, where no place along its legs clears the pegs: a peg its
+ * contacts are pulled to, at a rope's foot, is no place along a leg away. */
+function ringTries(
+  point: Point,
+  legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
+  pegs: readonly Point[],
+): Try[] {
+  const tries: Try[] = [];
+  for (const peg of pegs) {
+    if (dist(peg, point) > PEG_CLEAR) continue;
+    // Round one of the pair's own pegs, only on the side its rope leaves
+    // by: behind the peg, the rope would run on past its own end.
+    const leaves = legs.flatMap(([l0, l1]) =>
+      [
+        [l0, l1],
+        [l1, l0],
+      ].flatMap(([s, o]) => {
+        const u = s.socket && dist(s.at, peg) < AT_ONE ? unit(sub(o.at, peg)) : null;
+        return u === null ? [] : [u];
+      }),
+    );
+    for (let r = PEG_CLEAR; r <= PEG_CLEAR + SHIFT_MOST / 2 + 1e-9; r += SHIFT_STEP)
+      for (let i = 0; i < RING_STEPS; i++) {
+        const t = (2 * Math.PI * i) / RING_STEPS;
+        const off = { x: Math.cos(t), y: Math.sin(t) };
+        if (leaves.some((u) => u.x * off.x + u.y * off.y <= 0)) continue;
+        const c = add(peg, scale(off, r));
+        tries.push({ c, d: dist(c, point) });
+      }
+  }
+  return tries.sort((p, q) => p.d - q.d);
+}
+
+/** How many places round a peg a ring is tried at. */
+const RING_STEPS = 24;
+
 /** The places a twist at `point` is tried at, nearest first: there, then
  * along each of its four legs, short of the leg's far end. */
 function triesOf(
   point: Point,
   legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
-): { c: Point; d: number }[] {
-  const tries: { c: Point; d: number }[] = [{ c: point, d: 0 }];
+): Try[] {
+  const tries: Try[] = [{ c: point, d: 0 }];
   for (let d = SHIFT_STEP; d <= SHIFT_MOST + 1e-9; d += SHIFT_STEP)
     for (const leg of legs.flat()) {
       const away = unit(sub(leg.at, point));
@@ -479,8 +522,9 @@ function clearances(around: Around) {
  * of the twists placed before it, and its crossings clear of every empty
  * hole, the board drawn through it the same. Clearing a hole moves it no
  * more than {@link HOLE_SHIFT} further than clearing the pegs does, and past
- * that a twist sits over the hole; one that clears no peg is drawn at its
- * point. */
+ * that a twist sits over the hole. Where no place along a leg clears the
+ * pegs, a single hook is drawn at the nearest round a peg its point is
+ * pulled to; one that clears no peg there either is drawn at its point. */
 function placeOf(
   point: Point,
   legs: readonly [readonly [Leg, Leg], readonly [Leg, Leg]],
@@ -492,18 +536,22 @@ function placeOf(
   // A single hook may be drawn shorter where it has no room ({@link halfOf}),
   // so where no place clears the pegs at its length, one may at a half or a
   // third of it, as a hook on its pair's peg needs.
-  for (const f of k > 1 ? [1] : SHORTER) {
-    const at = (c: Point): Placed => {
-      const full = placedAt(c, legs, bForward, k);
-      return { ...full, most: full.reach * f };
-    };
-    const placed = nearestPlace(point, legs, at, around, others);
-    if (placed !== null) return { placed, clear: true };
-  }
+  // Round a peg for a single hook only: a coil's room reads where it is
+  // drawn, and a coil drawn off its ropes' lines would have room it lacks.
+  const rings = k > 1 ? [] : [ringTries(point, legs, around.pegs)];
+  for (const tries of [triesOf(point, legs), ...rings])
+    for (const f of k > 1 ? [1] : SHORTER) {
+      const at = (c: Point): Placed => {
+        const full = placedAt(c, legs, bForward, k);
+        return { ...full, most: full.reach * f };
+      };
+      const placed = nearestPlace(point, legs, at, around, others, tries);
+      if (placed !== null) return { placed, clear: true };
+    }
   return { placed: placedAt(point, legs, bForward, k), clear: false };
 }
 
-/** The nearest place along the legs that clears the pegs, drawn as long as
+/** The nearest place of `tries` that clears the pegs, drawn as long as
  * `at` says it may be, and is drawn faithfully, by what else it clears: room
  * first, then a rope round a peg beside it, the other ropes, the other
  * twists, and the holes; or `null`. */
@@ -513,12 +561,13 @@ function nearestPlace(
   at: (c: Point) => Placed,
   around: Around,
   others: readonly (readonly Point[])[],
+  tries: readonly Try[],
 ): Placed | null {
   const clearOf = clearances(around);
   const ALL = 31;
   let best: { p: Placed; score: number } | null = null;
   let nearest: number | null = null;
-  for (const { c, d } of triesOf(point, legs)) {
+  for (const { c, d } of tries) {
     const placed = at(c);
     // What it is drawn as, which the clearances read.
     const p = { ...placed, reach: placed.most };

@@ -176,6 +176,24 @@ drawing (`hooked-ropes-twist.ts`) does it:
   half a hole beyond the place that clears the pegs: a coil of five
   crossings spans a hole and a half, and a grid a hole apart has no room
   for it between holes.
+- **A single hook hemmed in by a peg is drawn round it** (task 5.14). The
+  taut shapes pull contacts to a peg, a rope's foot most often, where no
+  place along a leg clears it: the hook is then tried on rings round each
+  peg within its clearance of the point, nearest first, under the same
+  checks, and round its own rope's peg only on the side that rope leaves
+  by, since behind it the rope ran on past its end (B3 after its first
+  move). Twists left on their point, on the same 84 played boards a size
+  (12 deals, 7 positions each): 0 to 0 at 4×4 with 3 ropes, 8 to 6 at 4×6
+  with 4, 6 to 4 at 5×6 with 5, 33 to 17 at 6×6 with 6; the deal's cost
+  did not move past its noise. Not for a coil: its room reads where it is
+  drawn, and one drawn off its ropes' lines had room it lacks, so it stays
+  cramped. Tried and dropped: a hemmed twist painted over its peg, where a
+  rope's ply vanished on its own peg's color and three hooks at one peg
+  made a knot of plies (E3 below); and, for a rope caught on two at one
+  point, its twists along its own legs, which left 41 of 55 such ropes at
+  6×6 folding where 42 had, as most of them sit at a peg where no place
+  along a leg clears it. What is left is the model's: see § "Risks /
+  Trade-offs", a hook hemmed in.
 - **Decided: clear of ropes is a preference, not a rule.** A coil whose only
   places with room have another rope along them (B1 of the third reading,
   a coil of three on a peg, teal through it) would be refused as cramped if
@@ -570,6 +588,17 @@ still draws a single hook short where it lies near a peg
   peg leaves the rope as it was. Where no place has room a rope still runs
   over a peg (13 to 19 in 72 played boards a size) and the painter's order
   shows which lies on top. The owner judges the look (task 4.5).
+- **A hook hemmed in.** Contacts pulled to a peg, a rope caught at another's
+  foot or on two ropes there, may find no place clear of it even round it
+  (17 twists in 84 played boards at 6×6 with 6 ropes, 4 to 6 at 4×6 and
+  5×6, none at 4×4, none at a deal's start): drawn at its point under the
+  peg, the hook shows no crossing. E3,
+  `6x6r6:13-1:0b;22-7:1a2b;21-35:3a;16-10:4a3a0a;4-9:2a;26-20:1b4b/001100111011110`,
+  has three at teal's peg. A rule would end it: a single hook needs room as
+  a coil does, so a move that leaves one hemmed in is refused. From the
+  same boards, that refuses 1.9% of legal moves at 4×4, 5.0% at 4×6, 5.2%
+  at 5×6 and 15% at 6×6, and leaves no board without a move. It changes
+  the rules a player meets, so it is the owner's call (task 4.5).
 - **Search size.** Two ends per rope times the empty sockets is the
   branching, and the search's worst board at 6×6 costs a thousand times its
   median (§ "Measured: the search"). The deal keeps only boards it finishes
