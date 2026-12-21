@@ -16,11 +16,9 @@ import {
   moveEnd,
   type Rope,
   renumbered,
-  type Shapes,
-  type Taut,
   takenOut,
-  tauten,
 } from "./hooked-ropes.ts";
+import { ShapeMemo } from "./hooked-ropes-search.ts";
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
  * order. */
@@ -156,7 +154,8 @@ export function laidRopes<P extends Layers>(
 
 /** Which of `rules`' moves may be made on `p`: a carry that leaves every
  * twist room, and a move that takes a rope out only where the rope is free.
- * The board's shapes are solved once. */
+ * Each set of ropes' shapes is solved once: a carry lays a board whose
+ * height orders the sweep then changes, which bends no rope. */
 function allowedOn<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
@@ -165,12 +164,7 @@ function allowedOn<P extends Layers, M, D extends string>(
   p: P,
 ): (m: M) => boolean {
   const board = hookedOf(w, p[pegs], p[tangle]);
-  let shapes: Shapes | null = null;
-  const taut: Taut = (b) => {
-    if (b !== board) return tauten(b);
-    shapes ??= tauten(board);
-    return shapes;
-  };
+  const { taut } = new ShapeMemo();
   let free: number[] | null = null;
   return (m) => {
     const change = pegChange(p[pegs], rules.play(p, m)[pegs]);
@@ -182,6 +176,9 @@ function allowedOn<P extends Layers, M, D extends string>(
     return typeof moveEnd(board, { rope, end, to: change.to }, taut) !== "string";
   };
 }
+
+/** How many positions' moves {@link ropesLaid} keeps. */
+const KEPT_POSITIONS = 16;
 
 /** The rules of a board of hooked ropes `w` holes wide (the ID's `ropes`
  * segment): `rules`, the description's, whose move carries a peg of layer
@@ -195,9 +192,22 @@ export function ropesLaid<P extends Layers, M, D extends string>(
   rules: PositionRules<P, M, D>,
 ): PositionRules<P, M, D> {
   const on = (p: P) => allowedOn(w, pegs, tangle, rules, p);
+  // A carry's input asks a position's moves on every press, and each move's
+  // room is a carry laid: the last few positions' are kept.
+  const known = new Map<string, M[]>();
+  const moves = (p: P, only?: string): M[] => {
+    const key = `${only ?? ""}|${p[pegs].join()}|${p[tangle].join()}`;
+    let out = known.get(key);
+    if (out === undefined) {
+      out = rules.moves(p, only).filter(on(p));
+      if (known.size >= KEPT_POSITIONS) known.clear();
+      known.set(key, out);
+    }
+    return [...out];
+  };
   return {
     ...rules,
-    moves: (p, only) => rules.moves(p, only).filter(on(p)),
+    moves,
     legal: (p, m) => rules.legal(p, m) && on(p)(m),
     play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle),
   };

@@ -90,10 +90,18 @@ export function ropesColors(background: Color): Color[] {
   return out;
 }
 
-/** The shapes of the board last drawn, by its layers, which a frame with no
- * move in it draws again. */
+/** What the board last drawn, by its layers, was drawn from: its shapes,
+ * its ropes with their twists and the pegs they go round, and its free ropes,
+ * which a frame with no move in it draws again. */
+interface Shaped {
+  readonly key: string;
+  readonly shapes: Shapes;
+  readonly twisted: readonly (TwistedStrand | null)[];
+  readonly free: readonly number[];
+}
+
 interface RopesDrawState extends PositionDrawState {
-  shaped: { key: string; shapes: Shapes } | null;
+  shaped: Shaped | null;
 }
 
 /** A board of ropes has no tiles to cache. */
@@ -175,11 +183,10 @@ interface Strand {
 
 /** Each rope's strand, its twists drawn, in pixels. */
 function strands(
-  board: HookedBoard,
-  shapes: Shapes,
+  twisted: readonly (TwistedStrand | null)[],
   pixel: (p: Point) => Point,
 ): (Strand | null)[] {
-  return twistedStrands(board, shapes).map((s) =>
+  return twisted.map((s) =>
     s === null ? null : { at: s.at.map(pixel), over: s.over },
   );
 }
@@ -212,11 +219,19 @@ function paintRope(
   stroke(dr, at, color, width);
 }
 
-/** The board's ropes, from `board`'s layers, and their shapes, solved once a
+/** What `board`, from its layers, is drawn from, worked out once a
  * position. */
-function shapedOf(ds: RopesDrawState, board: HookedBoard, key: string): Shapes {
-  if (ds.shaped?.key !== key) ds.shaped = { key, shapes: tauten(board) };
-  return ds.shaped.shapes;
+function shapedOf(ds: RopesDrawState, board: HookedBoard, key: string): Shaped {
+  if (ds.shaped?.key !== key) {
+    const shapes = tauten(board);
+    ds.shaped = {
+      key,
+      shapes,
+      twisted: twistedStrands(board, shapes),
+      free: freeRopes(board, () => shapes),
+    };
+  }
+  return ds.shaped;
 }
 
 /** What every part of one frame is painted from. */
@@ -443,7 +458,11 @@ function sceneOf<P extends Layers, B>(
   const pegs = state.position[draw.pegs];
   const tangle = state.position[draw.tangle];
   const board = hookedOf(w, pegs, tangle);
-  const shapes = shapedOf(ds, board, `${pegs.join()}/${tangle.join()}`);
+  const { shapes, twisted, free } = shapedOf(
+    ds,
+    board,
+    `${pegs.join()}/${tangle.join()}`,
+  );
   const pixel = (p: Point): Point => ({
     x: b + p.x * ts + ts / 2,
     y: b + p.y * ts + ts / 2,
@@ -460,12 +479,12 @@ function sceneOf<P extends Layers, B>(
     pegR: Math.max(3, Math.round(ts * PEG_RADIUS)),
     pixel,
     cellAt: (c) => ({ x: b + (c % w) * ts, y: b + Math.floor(c / w) * ts }),
-    drawn: strands(board, shapes, pixel),
+    drawn: strands(twisted, pixel),
     held:
       dragged === null
         ? -1
         : board.ropes.findIndex((r) => r?.ends.includes(dragged.from)),
-    free: freeRopes(board, () => shapes),
+    free,
     traced:
       traced === null ? -1 : board.ropes.findIndex((r) => r?.ends.includes(traced)),
   };
