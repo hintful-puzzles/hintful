@@ -182,7 +182,7 @@ export function layered(picture: Picture, pegR: number): Piece[] {
     // A ring no cut opens is of crossings all in one place.
     if (cut === null) return [...order, ...ring];
     const { piece, at, clear } = cut;
-    const past = Math.min(piece.past, clear / 4);
+    const past = Math.min(piece.past, clear / 8);
     pieces = pieces.flatMap((p) =>
       p === piece
         ? [

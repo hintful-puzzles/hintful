@@ -10,7 +10,7 @@ import {
 import { randomNew } from "../../random/index.ts";
 import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "../desc.ts";
-import type { HookedBoard } from "../hooked-ropes.ts";
+import { type HookedBoard, takenOut } from "../hooked-ropes.ts";
 import { hookedStart } from "../hooked-ropes-deal.ts";
 import { hookedLayers, hookedOf } from "../hooked-ropes-layers.ts";
 
@@ -114,5 +114,24 @@ describe("the ropes segment", () => {
     expect(typeof b === "string" ? board(4, 4, 2, "0-15;5-7/0") : b).toHaveProperty(
       "ropes",
     );
+  });
+});
+
+describe("a rope still held when another is taken out", () => {
+  /** The owner's board: rope 0 lies over rope 10, which its peg and rope 2 both
+   * hold. */
+  const BOARD =
+    "19-14;62-63:680.642;1-11:281.222;45-61:617.572;60-66:378.602;" +
+    "23-47:619.372:587.607:688.687;26-21:283.459;59-36:293.623;22-37:649.407;" +
+    "27-44:372.648;25-20:296.189;65-40:338.613:311.422/110011001010010101";
+
+  it("lies as it lay when one across it is taken out", () => {
+    // The owner's playtest: "surprising and attention grabbing".
+    const before = board(8, 10, 12, BOARD);
+    if (typeof before === "string") throw new Error(before);
+    expect(before.crossings.some((c) => c.a === 0 && c.b === 10)).toBe(true);
+    const after = takenOut(before, 0);
+    expect(after.ropes[0]).toBeNull();
+    expect(after.ropes.slice(1)).toEqual(before.ropes.slice(1));
   });
 });

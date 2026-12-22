@@ -59,6 +59,12 @@ import { TintedDrawing } from "./tinted-drawing.ts";
  * draws where, at any zoom: fine enough to tell a cursor's thin outline. */
 const MINIATURE_PX = 512;
 
+/** The most of an animation, in seconds, that one frame runs it on by, however
+ * long the frame before it stood. Applying a hint computes for longer than its
+ * move takes to show on a slow phone, and the move was over before a frame of
+ * it was painted. */
+const MOST_SHOWN_S = 0.05;
+
 export class TsWorkerPuzzle implements PuzzleEngineSurface {
   private drawing?: Drawing;
   /** The canvas `Drawing` throws if asked to paint before a palette is
@@ -514,7 +520,8 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
 
   private onAnimationFrame = (timestampMs: number): void => {
     if (this.timerActive) {
-      this.engine.timer((timestampMs - this.lastTimeMs) / 1000);
+      const passed = (timestampMs - this.lastTimeMs) / 1000;
+      this.engine.timer(passed, Math.min(passed, MOST_SHOWN_S));
       this.lastTimeMs = timestampMs;
       self.requestAnimationFrame(this.onAnimationFrame);
     }

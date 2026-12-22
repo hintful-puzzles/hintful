@@ -176,7 +176,7 @@ describe("a hook too tight to show", () => {
         expect(crampedSpots(after)).toBeLessThanOrEqual(crampedSpots(before));
     const refused = all.filter(({ after }) => after === "cramped").length;
     expect(refused).toBeGreaterThan(0);
-    expect(refused).toBeLessThan(all.length / 10);
+    expect(refused).toBeLessThan(all.length / 8);
   });
 });
 

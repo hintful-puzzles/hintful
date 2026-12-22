@@ -1,6 +1,6 @@
 ## Next
 
-4.5, the owner's look, the playtest going on, with whether the larger
+5.32, harder boards; then 4.5, the owner's look, the playtest going on, with whether the larger
 boards deal soon enough on a phone; then archive on their word. 5.16's list is of an old
 drawing: read new boards before fixing any of it.
 
@@ -161,3 +161,13 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.29 The owner: a rope over and under another in one spot "should be
       rejected as invalid". Bends are loops, and such a move is refused with
       its reason (design.md § "The board, the id and the deal").
+- [x] 5.30 The owner: taking a rope out shifted one still hooked elsewhere. A
+      move pulls the ropes it affects, and one still held near where it lay
+      stays (design.md § "The rope model").
+- [x] 5.31 The owner: an applied hint skipped its animation. A frame after a
+      stall runs an animation on 0.05 s at most, in every game (the time a
+      hint took to apply was longer than its move takes to show).
+- [ ] 5.32 The owner: "still a bit too easy"; wants moves that depend on each
+      other, through a chain, on something "at the opposite side of the board".
+      Longer lines alone cost too much (10 moves on 8x10: 55 s to deal), and a
+      line now has about a move a hook. Measure how moves depend, deal for it.

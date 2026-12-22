@@ -307,7 +307,9 @@ export interface EngineCore {
   formatAsText(): string | null;
   saveGame(): Uint8Array<ArrayBuffer>;
   loadGame(data: Uint8Array): string | null;
-  timer(tplus: number): void;
+  /** `tplus` seconds have passed, of which an animation is to run on by
+   * `shown`: less, where the frontend was kept from painting. */
+  timer(tplus: number, shown?: number): void;
   /** Hold the solve timer while the player cannot be playing (the page is
    * hidden); animation still ticks. */
   setTimerPaused(paused: boolean): void;
@@ -1930,14 +1932,14 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.emit({ type: "timer-change", timer });
   }
 
-  timer(tplus: number): void {
+  timer(tplus: number, shown = tplus): void {
     if (this.timerRunning()) {
       this.timerElapsed += tplus;
       this.emitTimer();
     }
     if (this.animating) {
       const wasMoving = !this.moveAtRest;
-      this.animation.advance(tplus);
+      this.animation.advance(shown);
       // The move has landed, whatever flash is still to play.
       if (this.moveAtRest) {
         this.hints.settle();

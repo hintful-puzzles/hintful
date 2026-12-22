@@ -231,8 +231,8 @@ const besides = (t: Tangle, r: number, k: number): [Point, Point] => {
 /** Brings the bend `k` of rope `r` to rest against what holds it: round a
  * peg, close to it on the far side; hooked on a rope, the two bent through
  * each other at the middle of the four points they run on to. Gives whether
- * anything moved. */
-function rest(t: Tangle, r: number, k: number): boolean {
+ * anything moved, or `"astray"` where something else keeps it far from there. */
+function rest(t: Tangle, r: number, k: number): boolean | "astray" {
   const held = straighten(t, r, k, true);
   if (held === null) return false;
   const { by, at } = held;
@@ -264,13 +264,20 @@ function rest(t: Tangle, r: number, k: number): boolean {
 /** How far from its rest a bend still is that something else keeps from it. */
 const ASTRAY = 0.5;
 
-/** Moves bend `k` of rope `r`, kept far from its rest `goal`, toward straight
- * instead, as far as it goes. */
-function creep(t: Tangle, r: number, k: number, goal: Point, mine: Point): boolean {
+/** Moves bend `k` of rope `r`, where it is kept far from its rest `goal`,
+ * toward straight instead, as far as it goes. */
+function creep(
+  t: Tangle,
+  r: number,
+  k: number,
+  goal: Point,
+  mine: Point,
+): false | "astray" {
   const at = (t.lines[r] as Line).pts[k];
   if (Math.hypot(at.x - goal.x, at.y - goal.y) < ASTRAY) return false;
   const [u, w] = besides(t, r, k);
-  return [mine, u, w].some((p) => settle(t, r, k, p));
+  [mine, u, w].some((p) => settle(t, r, k, p));
+  return "astray";
 }
 
 /** Gives rope `r`, held at bend `k` by `peg` and by something past it, a bend
@@ -291,31 +298,69 @@ function split(t: Tangle, r: number, k: number, peg: Point): boolean {
   return false;
 }
 
-/** Pulls every rope tight, until nothing moves or the ropes come back to
- * where they were. */
-function pull(t: Tangle): void {
+/** Adds to `stirred` each rope of `t` that lies otherwise than in `was`, and
+ * each with a bend one in it holds. */
+function stir(
+  t: Tangle,
+  was: readonly (readonly Point[] | null)[],
+  stirred: Set<number>,
+): void {
+  for (const [r, line] of t.lines.entries())
+    if (line?.pts.some((p, i) => p !== was[r]?.[i])) stirred.add(r);
+  for (const r of t.lines.keys())
+    if (
+      !stirred.has(r) &&
+      holding(t, r).some(({ by }) => by.some((b) => stirred.has(b)))
+    )
+      stirred.add(r);
+}
+
+/** Brings each bend of the ropes `stirred` to rest, once; gives whether
+ * anything moved, or `"astray"` where a bend is kept from its place. */
+function restEach(t: Tangle, stirred: ReadonlySet<number>): boolean | "astray" {
+  let all: boolean | "astray" = false;
+  for (const r of stirred)
+    for (let k = 1; k + 1 < (t.lines[r]?.pts.length ?? 0); k++) {
+      const one = rest(t, r, k);
+      if (all !== "astray" && one !== false) all = one;
+    }
+  return all;
+}
+
+/** Pulls the ropes `stirred` tight, and each a rope pulled holds or moves,
+ * until nothing moves or the ropes come back to where they were. The rest lie
+ * as they lay, since a rope that shifts when one it has nothing to do with goes
+ * draws the eye for no reason; but where one pulled is kept astray, they all
+ * give way. */
+function pull(t: Tangle, stirred: Set<number>): void {
+  const lay = () => t.lines.map((l) => l?.pts.slice() ?? null);
+  let was = lay();
   unbend(t);
   const seen = new Set<string>();
   for (let round = 0; round < ROUNDS; round++) {
-    let moved = false;
-    for (const [r, line] of t.lines.entries())
-      for (let k = 1; line !== null && k + 1 < line.pts.length; k++)
-        if (rest(t, r, k)) moved = true;
+    stir(t, was, stirred);
+    was = lay();
+    const moved = restEach(t, stirred);
     unbend(t);
+    if (moved === "astray" && stirred.size < t.lines.length) {
+      for (const r of t.lines.keys()) stirred.add(r);
+      continue;
+    }
     const now = t.lines
       .map((l) => l?.pts.slice(1, -1).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`))
       .join("|");
-    if (!moved || seen.has(now)) return;
+    if (moved === false || seen.has(now)) return;
     seen.add(now);
   }
 }
 
-/** Pulls every rope tight, then has each bend round a rope that stays straight
- * stand past it, where the hook shows. */
-function tighten(t: Tangle): void {
-  pull(t);
+/** Pulls the ropes `stirred` tight ({@link pull}), then has each bend of
+ * theirs round a rope that stays straight stand past it, where the hook
+ * shows. */
+function tighten(t: Tangle, stirred: Set<number>): void {
+  pull(t, stirred);
   for (const [r, line] of t.lines.entries())
-    for (let k = 1; line !== null && k + 1 < line.pts.length; k++) {
+    for (let k = 1; line !== null && stirred.has(r) && k + 1 < line.pts.length; k++) {
       const at = straighten(t, r, k, true)?.at;
       if (at == null || !("segment" in at)) continue;
       const mine = middle(...besides(t, r, k));
@@ -409,13 +454,32 @@ export function freeRopes(board: HookedBoard): number[] {
   return board.ropes.flatMap((r, a) => (r === null || under.has(a) ? [] : [a]));
 }
 
-/** The board with rope `a` taken out, and what its peg held let go. */
-export const takenOut = (board: HookedBoard, a: number): HookedBoard =>
-  tightened({
+/** Whether every bend of `p` is one of `q`, less than {@link ASTRAY} from it. */
+const nearly = (p: HookedBoard, q: HookedBoard): boolean =>
+  p.ropes.every((r, a) => {
+    const to = q.ropes[a]?.bends ?? [];
+    const from = r?.bends ?? [];
+    return (
+      from.length === to.length &&
+      from.every((v, k) => Math.hypot(v.x - to[k].x, v.y - to[k].y) < ASTRAY)
+    );
+  });
+
+/** The board with rope `a` taken out, and what its peg held let go. A rope
+ * still held near where it lay lies as it lay: its small shift would draw the
+ * eye for no reason. */
+export function takenOut(board: HookedBoard, a: number): HookedBoard {
+  const left = {
     ...board,
     ropes: board.ropes.map((r, i) => (i === a ? null : r)),
     crossings: board.crossings.filter((c) => c.a !== a && c.b !== a),
-  });
+  };
+  const still = tightened(left, []);
+  const pulled = tightened(left, hookedOn(board)[a]);
+  return nearly(still, pulled) && crampedSpots(still) <= crampedSpots(pulled)
+    ? still
+    : pulled;
+}
 
 /** Whether socket `s` holds an end. */
 const taken = ({ ropes }: HookedBoard, s: number): boolean =>
@@ -487,10 +551,14 @@ export function laidEnd(
   return closed(board.sockets, t, ends);
 }
 
-/** `board` with every rope pulled as straight as it goes. */
-export function tightened(board: HookedBoard): HookedBoard {
+/** `board` with the ropes `stirred` pulled as straight as they go, and those
+ * their pull moves; every rope, where none is named. */
+export function tightened(
+  board: HookedBoard,
+  stirred: Iterable<number> = board.ropes.keys(),
+): HookedBoard {
   const t = opened(board);
-  tighten(t);
+  tighten(t, new Set(stirred));
   return closed(
     board.sockets,
     t,
@@ -502,9 +570,13 @@ export function tightened(board: HookedBoard): HookedBoard {
 export function moveEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusal {
   const laid = laidEnd(board, move);
   if (typeof laid === "string") return laid;
-  const after = tightened(laid);
+  const after = tightened(laid, [move.rope]);
   if (windsPast(board, after)) return "wound";
-  return crampedSpots(after) > crampedSpots(board) ? "cramped" : after;
+  const most = crampedSpots(board);
+  if (crampedSpots(after) <= most) return after;
+  // The ropes that lay still give way before the move is refused.
+  const eased = tightened(after);
+  return crampedSpots(eased) > most ? "cramped" : eased;
 }
 
 /** How near two crossings are one spot, in holes: a rope's width with its

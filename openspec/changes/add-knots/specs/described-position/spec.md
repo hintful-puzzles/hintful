@@ -78,6 +78,18 @@ deal SHALL have such a spot; an ID with one SHALL load.
 - **THEN** the move is refused, and the status line says you could not see
   which rope is on top
 
+### Requirement: A board of hooked ropes moves only the ropes a move affects
+
+After a move, a rope hooked on none the move pulled SHALL lie as it lay, except
+where it keeps one of those far from its rest or the move would be refused as
+too tight to show.
+
+#### Scenario: A rope lying across another is taken out
+
+- **WHEN** a free rope that lies over another is taken out, and a third still
+  holds the other within half a hole of where it lay
+- **THEN** the other rope lies as it lay
+
 ### Requirement: A board of hooked ropes winds a pair twice at most
 
 A carry that leaves two ropes crossing more than five times, wound round each

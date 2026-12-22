@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../generated/games.ts";
 import type { GameDrawing } from "../../engine/contract/game.ts";
 import type { ChangeNotification } from "../../engine/contract/types.ts";
@@ -288,6 +288,54 @@ describe("TsWorkerPuzzle — marks a move carries off", () => {
     expect(colors).toEqual(["#fff", "#000", null]);
     worker.redraw();
     expect(colors.length).toBeGreaterThan(3);
+  });
+});
+
+describe("TsWorkerPuzzle: a frame that comes late", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("skips none of a move's animation, and all of it counts as time played", () => {
+    let frame: ((ms: number) => void) | null = null;
+    let now = 0;
+    vi.stubGlobal("self", {
+      performance: { now: () => now },
+      requestAnimationFrame: (f: (ms: number) => void) => {
+        frame = f;
+        return 1;
+      },
+    });
+    const painted = (ms: number) => {
+      now += ms;
+      frame?.(now);
+    };
+    const engine = engineOf("knots");
+    const worker = new TsWorkerPuzzle("knots", engine);
+    worker.setCallbacks(
+      () => {},
+      () => {},
+    );
+    const passed: number[][] = [];
+    const timer = engine.timer.bind(engine);
+    engine.timer = (tplus, shown = tplus) => {
+      passed.push([tplus, shown]);
+      timer(tplus, shown);
+    };
+    worker.newGame();
+    worker.hint();
+    worker.executeHint(true);
+    expect(engine.currentAnimationMs()).toBeGreaterThan(0);
+    // The hint took three seconds to apply.
+    painted(3000);
+    expect(passed).toEqual([[3, 0.05]]);
+    expect(engine.currentAnimationMs()).toBeGreaterThan(0);
+    // Frames at their own pace then play it to its end.
+    let frames = 0;
+    while (engine.currentAnimationMs() > 0 && frames < 200) {
+      painted(16);
+      frames++;
+    }
+    expect(frames).toBeGreaterThan(50);
+    expect(frames).toBeLessThan(70);
   });
 });
 

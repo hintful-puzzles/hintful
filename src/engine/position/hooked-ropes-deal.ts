@@ -150,13 +150,15 @@ function tangledMore(board: HookedBoard, rng: RandomState): HookedBoard {
   // that hook most as laid are.
   const laid = moves
     .slice(0, LAID)
-    .map((move) => laidEnd(board, move) as HookedBoard)
-    .map((after) => ({ after, hooks: outlook(after).hooks }))
+    .map((move) => {
+      const after = laidEnd(board, move) as HookedBoard;
+      return { move, after, hooks: outlook(after).hooks };
+    })
     .sort((p, q) => q.hooks - p.hooks)
     .slice(0, RESTED);
   const found: HookedBoard[] = [];
-  for (const { after } of laid) {
-    const at = tightened(after);
+  for (const { move, after } of laid) {
+    const at = tightened(after, [move.rope]);
     if (windsPast(board, at, DEALT_CROSSINGS) || crowded(at) !== null) continue;
     if (found.push(at) === PICKED_FROM) break;
   }

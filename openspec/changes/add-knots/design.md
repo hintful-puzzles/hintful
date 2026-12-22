@@ -66,6 +66,13 @@ went so (2026-12-22).
   of the middle of the four points they run on to, one round a peg close to it,
   one round a rope that cannot give past it, where the hook shows. Where it
   rests is no part of which position it is.
+- **A rope a move has nothing to do with lies still** (the owner, 2026-12-22:
+  a rope that shifted when one lying across it was taken out was "surprising
+  and attention grabbing"). Only the rope moved is pulled, with those it holds
+  or lets go and those their pull moves. Where one of them is kept far from its
+  rest, or the move would be refused as cramped, the rest give way. A rope a
+  taken-out rope's peg held, and another still holds within half a hole of
+  there, stays too: on the owner's board it was that.
 - **No three points are in line**: pegs and bends stand a hair off the grid,
   by their numbers, so a rope always passes a peg on one side. Which side never
   matters to a carried end, since a rope on top slides over a peg.
