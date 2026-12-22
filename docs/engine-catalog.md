@@ -105,6 +105,7 @@ boards and compiler are built from.
 | – `call-log.ts` — what two frames draw differently |
 | – `win-wave.ts` — the win flash |
 | – `easing.ts` — the curve a move animates along |
+| – `motion.ts` — a motion that starts from what the screen shows |
 | – `pencil-indicator.ts` — the pencil-mode indicator |
 | `mechanics/` — the mechanics several games share |
 | – `line-drawing.ts` — drawn lines |
@@ -1199,6 +1200,13 @@ unordered links in route order first. The rules and the table of routes:
 `easeOut` is the curve the midend applies to every move animation's
 `animTime`. What a game does with the eased time: `rendering.md` §
 "Animation and flash".
+
+### `motion.ts` — a motion that starts from what the screen shows
+
+`MovingDrawState` is a draw state that keeps such a motion apart, in `motion`,
+a new value each frame. The repaint comparison hands it to the fresh draw
+state, which cannot know it. Keep no cache in it: the comparison would not
+convict one.
 
 ### `pencil-indicator.ts` — the pencil-mode indicator
 

@@ -453,7 +453,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "glide resting shown tileSize tiles",
+    "drawState": "motion resting tileSize tiles",
     "id": "knots",
     "members": [
       "changedState",

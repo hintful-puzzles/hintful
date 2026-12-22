@@ -33,6 +33,7 @@ import type { Color, Point, Size } from "../contract/types.ts";
 import { drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
+import type { MovingDrawState } from "../render/motion.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
@@ -82,15 +83,24 @@ export function ropesColors(background: Color): Color[] {
   return out;
 }
 
-interface RopesDrawState extends PositionDrawState {
+/** What a glide goes on from. */
+interface RopesMotion {
+  /** The glide on screen: the picture it left and the way from there, which
+   * board it goes to, and how far it was at its last frame. */
+  readonly glide: {
+    readonly from: Picture;
+    readonly way: Glide;
+    readonly key: string;
+    readonly time: number;
+  } | null;
+  /** What the screen shows, which the next glide starts from. */
+  readonly shown: Picture | null;
+}
+
+interface RopesDrawState extends PositionDrawState, MovingDrawState<RopesMotion> {
   /** The board last drawn, by its layers, at rest: a frame with no move in it
    * draws it again. */
   resting: { readonly key: string; readonly picture: Picture } | null;
-  /** The glide on screen: the picture it left and the way from there, which
-   * board it goes to, and how far it was at its last frame. */
-  glide: { from: Picture; way: Glide; key: string; time: number } | null;
-  /** What the screen shows, which the next glide starts from. */
-  shown: Picture | null;
 }
 
 /** A board of ropes has no tiles to cache. */
@@ -98,8 +108,7 @@ export const newRopesDrawState = (_: Size, tileSize: number): RopesDrawState => 
   tileSize,
   tiles: new TileCache(0),
   resting: null,
-  glide: null,
-  shown: null,
+  motion: { glide: null, shown: null },
 });
 
 /** How long a move's ropes take to glide from their old lines to their new:
@@ -267,8 +276,9 @@ function pulledBy(
   };
 }
 
-/** The picture of this frame: the board at rest or with an end pulled, or on
- * the way there from what the screen showed when the glide began. */
+/** The picture of this frame, which it leaves as the one shown: the board at
+ * rest or with an end pulled, or on the way there from what the screen showed
+ * when the glide began. */
 function pictured<P extends Layers, B, M>(
   draw: RopesDraw["ropes"],
   ds: RopesDrawState,
@@ -281,19 +291,22 @@ function pictured<P extends Layers, B, M>(
     ds.resting = { key, picture: pictureOf(board, pixel, null) };
   const to = pulled === null ? ds.resting.picture : pictureOf(board, pixel, pulled);
   if (prev === null || animTime >= ROPE_TIME) {
-    ds.glide = null;
+    ds.motion = { glide: null, shown: to };
     return to;
   }
-  const { glide } = ds;
+  let { glide } = ds.motion;
   if (glide === null || glide.key !== key || animTime < glide.time) {
-    const from = ds.shown ?? pictureOf(sceneOf(draw, ds, prev).board, pixel, null);
-    ds.glide = { from, way: new Glide(from, to), key, time: animTime };
+    const from =
+      ds.motion.shown ?? pictureOf(sceneOf(draw, ds, prev).board, pixel, null);
+    glide = { from, way: new Glide(from, to), key, time: animTime };
   } else {
-    glide.time = animTime;
     // An end pulled anew moves where the glide goes.
-    if (pulled !== null) glide.way = new Glide(glide.from, to);
+    const way = pulled === null ? glide.way : new Glide(glide.from, to);
+    glide = { ...glide, way, time: animTime };
   }
-  return (ds.glide as { way: Glide }).way.at(animTime / ROPE_TIME);
+  const shown = glide.way.at(animTime / ROPE_TIME);
+  ds.motion = { glide, shown };
+  return shown;
 }
 
 /** How far from `p` the segment from `a` to `b` comes. */
@@ -364,7 +377,6 @@ export function redrawRopes<P extends Layers, B, M>(
   const index = (p: Point) => p.y * scene.w + p.x;
   paintHoles(dr, scene, flash, new Set(marks.of("stripes", CELL).map(index)));
   const picture = pictured(draw, ds, scene, pulled, frame);
-  ds.shown = picture;
   paintRopes(dr, scene, picture, pulled);
   if (pulled !== null) {
     const at = endOf(picture.lines[pulled.rope] as readonly Point[], pulled.end);

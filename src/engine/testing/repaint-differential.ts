@@ -51,6 +51,7 @@ import {
 import { Midend } from "../midend/midend.ts";
 import { copyUi } from "../midend/ui-snapshot.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
+import type { MovingDrawState } from "../render/motion.ts";
 import type { AnyGame, AnyMidend } from "./input-probe.ts";
 import { type DrawOp, RecordingDrawing } from "./recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "./render-scenario.ts";
@@ -544,7 +545,7 @@ function spyOn(run: Run): AnyGame {
         return;
       }
       noteReach(run, frame);
-      const cold = paintFresh(run, frame);
+      const cold = paintFresh(run, frame, ds);
       const hot = new BlitterRecording(run.palette);
       game.redraw(hot, ds, frame);
       run.frames++;
@@ -572,9 +573,14 @@ function noteReach(run: Run, frame: Frame): void {
     reached.marks.add(`${r.role}|${r.kind.name}`);
 }
 
+/** Whether `ds` keeps a motion apart. */
+const keepsMotion = (ds: unknown): ds is MovingDrawState =>
+  typeof ds === "object" && ds !== null && "motion" in ds;
+
 /** `frame` painted on a fresh draw state, noting every mark pair its renderer
- * asks for. */
-function paintFresh(run: Run, frame: Frame): BlitterRecording {
+ * asks for. A motion that starts from what the screen shows is taken over from
+ * `warm`, the draw state the screen's frame is about to be painted on. */
+function paintFresh(run: Run, frame: Frame, warm: unknown): BlitterRecording {
   const read = StepMarks.prototype.of;
   // The fresh twin runs first, on its own copy of the Ui, so neither call
   // can see what the other one wrote.
@@ -585,8 +591,10 @@ function paintFresh(run: Run, frame: Frame): BlitterRecording {
     run.reached.asked.add(`${role}|${kind.name}`);
     return read.call(this, role, kind);
   } as typeof read;
+  const ds = run.game.newDrawState(frame.state, run.tileSize);
+  if (keepsMotion(ds) && keepsMotion(warm)) ds.motion = warm.motion;
   try {
-    run.game.redraw(cold, run.game.newDrawState(frame.state, run.tileSize), {
+    run.game.redraw(cold, ds, {
       ...frame,
       // As the midend copies it: a `GridDrag` answers from its prototype.
       ui: copyUi(frame.ui),
