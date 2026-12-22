@@ -118,21 +118,23 @@ export function liftInput<
 }
 
 /** A lifted piece's moves are the replaced board's, and a refusal was of
- * it: both go. The cursor is only a place on the grid, so it stays. A piece
- * a drag let go of is kept until here, to say so. */
+ * it: both go. The cursor is only a place on the grid, so it stays. */
 function letGo(ui: PositionUi): void {
-  ui.dropped = ui.lifted?.dragged === true;
   ui.lifted = null;
   ui.traced = null;
   ui.refused = null;
 }
 
 /** What an input makes, the refusal said before it taken off the status
- * line: a refusal is said until the next input. */
+ * line: a refusal is said until the next input. Notes a dragged piece it lets
+ * go back. */
 function unsaid<M>(ui: PositionUi, made: () => Made<M>): Made<M> {
   const said = ui.refused != null;
+  const dragged = ui.lifted?.dragged === true;
   ui.refused = null;
   const out = made();
+  // A drag over, the piece neither carried on nor put down by a move.
+  ui.returned = dragged && out === UI_UPDATE && ui.lifted?.dragged !== true;
   return out === null && said ? UI_UPDATE : out;
 }
 

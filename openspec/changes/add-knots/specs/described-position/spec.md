@@ -89,7 +89,7 @@ until the next input.
 Where a carry states a move that takes its piece away (`takes`), a tap on a
 source SHALL make that move where it is legal, in place of picking the piece
 up, and so SHALL Enter or Space at the cursor. On a board drawn as ropes a
-press anywhere along a rope SHALL hold that rope drawn over the rest, and
+press anywhere along a rope SHALL hold that rope, its pegs ringed, and
 letting go on it SHALL make the move. A hint's step of that move SHALL be a
 tap.
 
@@ -97,6 +97,19 @@ tap.
 
 - **WHEN** the player taps a free rope between its pegs
 - **THEN** the rope is taken out
+
+### Requirement: A board of hooked ropes moves without a jump
+
+A move, an undo and a dragged end let go of where it has no move SHALL each be
+shown as a glide from what the screen shows to the board, which rope lies over
+shown at every crossing on the way. A dragged end SHALL lie over everything
+with its stretch alone, the rest of its rope as it lay. Nothing SHALL mark a
+rope that is free.
+
+#### Scenario: An end let go of between holes
+
+- **WHEN** a dragged end is let go of where no hole takes it
+- **THEN** it glides back to its own hole from there
 
 ### Requirement: A carry that lands anywhere is walked to by the cursor
 

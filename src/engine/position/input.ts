@@ -126,9 +126,9 @@ export interface PositionUi {
   /** Whether the last change of the board was a drag let go of, whose line
    * was there already. */
   settled?: boolean;
-  /** Whether the last change of the board was a carried piece a drag let
-   * go of, which the drag showed where it lands already. */
-  dropped?: boolean;
+  /** Whether the last input let go of a dragged piece where it has no move,
+   * so that it goes back. */
+  returned?: boolean;
   /** How many boards the player's own move lost, in a game that has a lost
    * position. */
   deaths?: number;

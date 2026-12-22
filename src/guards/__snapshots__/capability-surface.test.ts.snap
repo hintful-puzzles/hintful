@@ -453,7 +453,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "autoPencil candidateReading cursor cursorFromKeyboard dragOk hiddenShown last linkArmed path pencilKeepHighlight pencilMode pencilSticky pressed washedMarks",
   },
   {
-    "drawState": "before shaped tileSize tiles",
+    "drawState": "glide resting shown tileSize tiles",
     "id": "knots",
     "members": [
       "changedState",
@@ -466,6 +466,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusbarText",
       "textFormat",
       "transposeParams",
+      "uiAnimLength",
     ],
     "ui": "cursor lifted traced",
   },

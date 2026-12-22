@@ -529,7 +529,7 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
           turnedOf: turnedOn,
         }
       : null;
-  const { moveTime, newDrawState, ...painted } = lookFor(cx, blocks);
+  const { moveTime, returnTime = null, newDrawState, ...painted } = lookFor(cx, blocks);
   const unturned = unturnedOf(play);
   return {
     id,
@@ -566,21 +566,30 @@ export function positionParts<P extends Layers, M extends Named, B, D extends st
       dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,
     computeSize: (p: Size, tileSize: number) => sizeOf(cx, inset, p, tileSize),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
+    ...returning(returnTime),
     animLength: (from, to, dir, { settled }) =>
-      settled === true
-        ? 0
-        : // An undo's line is the later state's, the one it is undone from.
-          moveTime(
-            to.board,
-            from.position,
-            to.position,
-            dir,
-            (dir < 0 ? from : to).via,
-          ),
+      settled === true ? 0 : timed(moveTime, from, to, dir),
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;
 }
+
+/** The way back of a dragged piece let go of, in a drawing that shows it in
+ * `time`. */
+const returning = (time: number | null) =>
+  time === null
+    ? {}
+    : { uiAnimLength: ({ returned }: PositionUi) => (returned === true ? time : 0) };
+
+/** How long the move between `from` and `to` takes to show. An undo's line is
+ * the later state's, the one it is undone from. */
+const timed = <P extends Layers, B>(
+  moveTime: ReturnType<typeof lookFor>["moveTime"],
+  from: PositionState<P, B>,
+  to: PositionState<P, B>,
+  dir: number,
+): number =>
+  moveTime(to.board, from.position, to.position, dir, (dir < 0 ? from : to).via);
 
 /** How many cells are selected, and what the move they make would add to the
  * score, as the status bar says them. */

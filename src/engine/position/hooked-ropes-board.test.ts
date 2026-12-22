@@ -25,6 +25,7 @@ import { describedSpace } from "../solve/describe-runtime/space.ts";
 import { opened as openedIn } from "../testing/dealt.ts";
 import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { randomlyMoved } from "../testing/ropes.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
 import { type HookedBoard, liesOn, moveEnd } from "./hooked-ropes.ts";
@@ -205,12 +206,12 @@ function pegsCovered(
 }
 
 /** For each rope drawn across another's peg on `board`, whether it is
- * painted over the peg, checked against the pair's order: over where it
- * lies over the peg's rope wherever they cross. */
+ * painted over the peg, and whether that is right by the pair's order: over
+ * where it lies over the peg's rope wherever they cross. */
 function paintedOverAsOrdered(
   base: ReturnType<typeof opened>,
   board: HookedBoard,
-): boolean[] {
+): { over: boolean; right: boolean }[] {
   const covered = pegsCovered(board);
   if (covered.length === 0) return [];
   const ops = frameOf({
@@ -219,8 +220,10 @@ function paintedOverAsOrdered(
   });
   return covered.map(({ rope, socket, pegged }) => {
     const over = paintedOver(ops, rope, socket, pegged);
-    expect(over).toBe(liesOn(board, rope, pegged));
-    return over;
+    // Where the two lie over and under each other in turn, the crossing nearest
+    // the peg says; the rest have one answer.
+    const [on, under] = [liesOn(board, rope, pegged), liesOn(board, pegged, rope)];
+    return { over, right: (on === under && !on) || over === on };
   });
 }
 
@@ -305,27 +308,26 @@ describe("a board of ropes, drawn", () => {
     const p = game.decodeParams("4x4r4");
     const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 4);
     const rng = randomNew("over a peg, played");
-    const seen = { over: 0, under: 0 };
+    const seen: { over: boolean; right: boolean }[] = [];
     for (let g = 0; g < 60; g++) {
       let board = hookedStart(
         { w: 4, h: 4, ropes: 4, moves: 24, line: [3, 7], budget: 100 },
         rng,
       );
-      for (let k = 0; k < 20; k++) {
-        const moves = endMoves(board);
-        if (moves.length === 0) break;
-        const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
-        if (typeof after === "string") continue;
-        board = after;
-        for (const over of paintedOverAsOrdered(base, board))
-          seen[over ? "over" : "under"]++;
+      for (let k = 0; k < 6; k++) {
+        board = randomlyMoved(board, rng);
+        seen.push(...paintedOverAsOrdered(base, board));
       }
     }
-    expect(seen.over + seen.under).toBeGreaterThan(0);
+    const over = seen.filter((s) => s.over).length;
+    expect(over).toBeGreaterThan(50);
+    expect(seen.length - over).toBeGreaterThan(50);
+    // A crossing under a peg's own disc may cut the rope there.
+    expect(seen.filter((s) => !s.right).length).toBeLessThan(seen.length / 40);
   });
 
   it("draws a peg dragged at the pointer, held, and its hole empty", () => {
-    const pointer = { x: 70, y: 150 };
+    const pointer = { x: 50, y: 120 };
     const ops = frame(FACING, { from: 0, dragged: true, pointer, again: false });
     const circles = opsOfKind(ops, "circle");
     const at = (p: Point) =>
@@ -333,9 +335,9 @@ describe("a board of ropes, drawn", () => {
     expect(at(pointer).map((o) => o.fillRgb)).toContain(ROPE_LABELS[0]);
     expect(at(pointer).map((o) => o.outlineRgb)).toContain(rgbLabel(HELD));
     expect(at(hole(0, 0)).map((o) => o.fillRgb)).not.toContain(ROPE_LABELS[0]);
-    // The dragged rope is painted last of the ropes, over the other.
-    const bodies = opsOfKind(ops, "line").filter((o) => ROPE_LABELS.includes(o.rgb));
-    expect(bodies[bodies.length - 1].rgb).toBe(ROPE_LABELS[0]);
+    // Its stretch lies over the other rope, where the rest lies under it.
+    const tops = crossingTops(ops).sort((p, q) => p.at.x - q.at.x);
+    expect(tops.map((t) => t.top)).toEqual([0, 1]);
   });
 });
 

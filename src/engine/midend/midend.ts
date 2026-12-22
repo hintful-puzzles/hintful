@@ -978,6 +978,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * game that tidies its `Ui` there, and must not end the win's highlight.
    * A displayed hint stays: only a move or the hint's own controls end it. */
   private uiUpdated(): void {
+    const length = this.game.uiAnimLength?.(this.ui) ?? 0;
+    if (length > 0) this.animation.begin(this.state, 1, length, 0, () => false);
     this.afterTransition();
   }
 

@@ -14,7 +14,8 @@ help:
 
     A move lifts one end of a rope out of its hole and drops it into an
     empty one, over every rope in its way. A rope on top of every rope it
-    crosses is free: it shines, and only a free rope can be taken out.
+    crosses is free, and only a free rope can be taken out. Finding it is up
+    to you.
   sections:
     - heading: How ropes hook
       body: |-
@@ -41,8 +42,8 @@ help:
     it back.
 
     Tap a free rope, anywhere along it, to take it out. While you hold the
-    mouse button or your finger down on a rope, it is drawn over the rest;
-    it is taken out when you let go on it, if it is free.
+    mouse button or your finger down on a rope, its two pegs are ringed; it is
+    taken out when you let go on it, if it is free.
 
     With the keyboard, the arrow keys move a cursor from hole to hole. Press
     Enter or Space to pick up the end on the hole the cursor is on, move the

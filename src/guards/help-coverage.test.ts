@@ -718,6 +718,7 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
   },
   paletteScheme: { kind: "internal", why: "how the palette adapts to a scheme" },
   flashLength: { kind: "internal", why: "animation timing" },
+  uiAnimLength: { kind: "internal", why: "animation timing" },
   "deal.timerHolds": { kind: "internal", why: "when the solve timer waits" },
   uiCodec: { kind: "internal", why: "save format" },
 };

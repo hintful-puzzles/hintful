@@ -79,17 +79,28 @@ the one before.
 ### The drawing
 
 Each rope is drawn along its line with its bends rounded
-(`hooked-ropes-strands.ts`), and at each crossing the rope on top is painted
-again over the other. A rope across a peg is painted over it where it lies on
-the peg's rope wherever they cross.
+(`hooked-ropes-strands.ts`), and ropes are painted from the lowest up
+(`hooked-ropes-layering.ts`), so they lie on each other. Where they lie over
+and under in a ring, as two hooked do, one is cut where it runs clear longest
+and painted in two. Each crossing painted again over the last, as it was, left
+a rope ending in the middle of the next where three met (the owner's
+playtest, 2026-12-22). A rope across a peg lies on it as on the peg's rope at
+the crossing nearest.
 
-**A move glides** (the owner's third look, 2026-12-21: ropes re-laid at once
-jumped in surprising ways). For 0.2 s every rope is drawn along its line from
-the board before to the board after, each resampled to 64 points by length,
-with its pegs at its ends; a rope taken out shrinks into its middle and one an
-undo puts back grows from it. A drag showed its end where it lands already, so
-that end starts there (`PositionUi.dropped`). Which lies over at each crossing
-comes back at rest.
+**Nothing marks a rope that is free** (the owner, 2026-12-22: "identifying
+them is part of the fun"). The halo it had cut a gap in the ropes beneath,
+like a bridge.
+
+**Every motion is a glide from what the screen shows** (the owner, 2026-12-22:
+"all animations continuous and smooth"; `hooked-ropes-picture.ts`). A frame is
+of a picture: each rope's line and who lies over at each crossing. A glide goes
+from the picture painted last to the board's in 0.25 s, both told by how far
+along a rope they are, each crossing on the way ordered as the nearest at
+either end. So a move, an undo, a move made before the last came to rest, and
+an end let go of where it has no move (`Game.uiAnimLength`) all start where
+the rope is. A dragged end stays in its hole until the pointer leaves it and
+comes under the pointer a little way out; its stretch lies over everything and
+the rest of its rope as it lay. A rope taken out thins into its middle.
 
 ### The board, the id and the deal
 
@@ -203,9 +214,9 @@ one: 2 of the 258 positions the scan walked, one of them pinned.
 
 ### Input
 
-A free rope shines, a light halo round its body, and is taken out by a tap
+A free rope is taken out by a tap
 on it: on either peg, or anywhere along it as Skein picks a rope up, a press
-held on it drawing it over the rest until it is let go; or by Enter on
+held on it ringing its pegs until it is let go; or by Enter on
 either peg. The carry states its take-out (`takes`), so the engine's carry
 input makes it, and a rope's body is found by the rope board's drawing
 (`ropeAt`). A tap on a peg of a rope that is not free picks its end up as

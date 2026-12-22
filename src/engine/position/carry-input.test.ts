@@ -60,10 +60,22 @@ describe("a piece carried by the pointer", () => {
     expect(made).toEqual(hop(0, 1, 2));
     const end = game.executeMove(s, made as Move);
     expect([...end.position.grid]).toEqual([0, 0, 1, 1, 0, 0, 0, 0, 0]);
-    // The piece is let go of as the move lands, which a drag dropped.
+    // The piece is let go of as the move lands.
     game.changedState?.(ui, s, end);
     expect(ui.lifted).toBeNull();
-    expect(ui.dropped).toBe(true);
+    expect(ui.returned).toBe(false);
+  });
+
+  it("goes back from where a drag lets go of it with no move there", () => {
+    const { ui, at } = play();
+    at(0, 0, LEFT_BUTTON);
+    at(1, 0, LEFT_DRAG);
+    expect(at(1, 1, LEFT_RELEASE)).toBe(UI_UPDATE);
+    expect(ui.lifted).toBeNull();
+    expect(ui.returned).toBe(true);
+    // Said of that input alone.
+    at(2, 2, LEFT_BUTTON);
+    expect(ui.returned).toBe(false);
   });
 
   it("is tapped and then put down by a tap on its target", () => {

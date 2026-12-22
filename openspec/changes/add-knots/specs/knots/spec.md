@@ -143,13 +143,13 @@ cursor from hole to hole, and Enter or Space SHALL do what a tap there does.
 
 A tap on a free rope, on either peg or anywhere along it, SHALL take it
 out, and so SHALL Enter or Space with the cursor on either of its pegs. A
-press held on a rope SHALL draw it over the rest, and letting go on it SHALL
-take it out where it is free. A tap on the peg of a rope that is not free
+press held on a rope SHALL ring its pegs, and letting go on it SHALL take it
+out where it is free. A tap on the peg of a rope that is not free
 SHALL pick its end up.
 
 #### Scenario: A tap along a free rope
 
-- **WHEN** on `4x4r2:0-15;3-12/0` the second rope is tapped between its
+- **WHEN** on `4x4r3:0-15;3-12;1-2/00` the second rope is tapped between its
   pegs, clear of the first
 - **THEN** the second rope is taken out
 
@@ -207,7 +207,7 @@ ends moved on the board.
 
 The ropes SHALL be drawn as the rope board draws them
 (`described-position`), each in a color of its own, hooked ropes twisted
-round each other, and a free rope SHALL shine with a light halo. A hint's ring and outline SHALL be drawn round the peg, not the hole's
+round each other, and nothing SHALL mark a rope that is free. A hint's ring and outline SHALL be drawn round the peg, not the hole's
 square: the ring round, the outline a box.
 
 #### Scenario: A new board

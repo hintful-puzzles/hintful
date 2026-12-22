@@ -1071,6 +1071,10 @@ export interface Game<
     frame: Frame<State, Ui, Move, Highlights, Mistake>,
   ): void;
   animLength(a: State, b: State, dir: number, ui: Ui): number;
+  /** How long an input that changed the `Ui` alone takes to show: a dragged
+   * piece let go of where it has no move, on its way back. The frames of it
+   * have the board as both `state` and `prev`. */
+  uiAnimLength?(ui: Ui): number;
   /** A flash for an outcome the status does not show (a Mines death, a Same
    * Game board with no move left), read in `redraw` as `flash.time`. Asked on
    * every transition, and a nonzero answer replaces the win flash. That one is

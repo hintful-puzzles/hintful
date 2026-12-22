@@ -1,7 +1,7 @@
 ## Next
 
-4.5, the owner's look at 5.26: the ropes in play, and whether 3 moves of an
-end is hard enough; then archive on their word. 5.16's list is of an old
+5.28, larger and harder boards; then 4.5, the owner's look, the playtest
+going on; then archive on their word. 5.16's list is of an old
 drawing: read new boards before fixing any of it.
 
 ## 1. The rope model
@@ -152,3 +152,7 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.26 The owner: a move "would not physically untangle it". Ropes are
       lines with real crossings, pulled only as real ones go, proved by a knot
       invariant; deals varied and spread out (design.md § "The rope model").
+- [x] 5.27 The owner's playtest of 5.26: no mark on a free rope, ropes that
+      lie on each other where three meet, and every motion a glide from what
+      the screen shows (design.md § "The drawing").
+- [ ] 5.28 The owner: too easy; much larger boards, and lines longer than 3.

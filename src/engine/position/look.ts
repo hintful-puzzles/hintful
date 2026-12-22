@@ -153,6 +153,8 @@ interface PositionLook {
     dir: number,
     via: readonly Layers[],
   ): number;
+  /** How long a dragged piece let go of takes to go back to its place. */
+  readonly returnTime?: number;
   readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
   newDrawState(size: Size, tileSize: number): PositionDrawState;
@@ -280,6 +282,7 @@ function networkLook(
 
 const ropesLook = (draw: RopesDraw): PositionLook => ({
   moveTime: () => ROPE_TIME,
+  returnTime: ROPE_TIME,
   colors: ropesColors,
   newDrawState: newRopesDrawState,
   redraw: (dr, ds, frame) => redrawRopes(draw, dr, ds, frame),
