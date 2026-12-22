@@ -1,8 +1,8 @@
 ## Next
 
-4.5, the owner's look at the ropes as 5.24 draws them, with whether a board
-is hard enough at 3 moves; then archive on their word. 5.16's list
-is of the old drawing: read a new set of boards before fixing any of it.
+5.26 first: ropes come undone that physically would not. Then 4.5, the
+owner's look, with whether a board is hard enough; archive on their word.
+5.16's list is of the old drawing: read new boards before fixing any of it.
 
 ## 1. The rope model
 
@@ -149,3 +149,14 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.25 hooked-ropes-board.test.ts cost 189 s on CI, over 120 s a file:
       its peg twist test deals 10 boards of 4 ropes, not 40 of 3 (13 such
       twists); the file takes 20 s locally, not 60.
+- [ ] 5.26 The owner (2026-12-22), on 5.24's board with teal's end moved from
+      (2,2) to (2,4): "moving this node down would not physically untangle
+      it". They are right. Letting a hook go leaves the moved rope under the
+      other once (design.md § "The rope model", the table), yet the straight
+      shapes then need not cross, so it slips out from under past a peg,
+      which no real rope can. Measured on 30 deals a size (4x4r4, 4x6r4,
+      5x6r5, 6x6r6): 181 of the 309 hooks the hint's lines let go, on 105 of
+      120 boards. Proposed: a pair holds its real crossings in order, over
+      and under; an end carried across a rope adds one on top, and only two
+      overs next to each other cancel; a rope on top may slip off another's
+      end, one beneath may not, and stays caught round that peg.
