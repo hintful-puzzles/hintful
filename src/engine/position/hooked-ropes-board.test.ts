@@ -66,10 +66,7 @@ describe("the compiled rules of a board of ropes", () => {
   it("lay the rope a move carries as the rope model does", () => {
     let moves = 0;
     for (let seed = 0; seed < 4; seed++) {
-      const board = hookedStart(
-        { w: 4, h: 4, ropes: 3, moves: 24, line: [3, 7], budget: 100 },
-        randomNew(`hooking ${seed}`),
-      );
+      const board = hookedStart({ w: 4, h: 4, ropes: 3 }, randomNew(`hooking ${seed}`));
       const desc = encodePosition(hooking.play.id, 4, {
         position: hookedLayers(board),
         dealt: {},
@@ -310,10 +307,7 @@ describe("a board of ropes, drawn", () => {
     const rng = randomNew("over a peg, played");
     const seen: { over: boolean; right: boolean }[] = [];
     for (let g = 0; g < 60; g++) {
-      let board = hookedStart(
-        { w: 4, h: 4, ropes: 4, moves: 24, line: [3, 7], budget: 100 },
-        rng,
-      );
+      let board = hookedStart({ w: 4, h: 4, ropes: 4 }, rng);
       for (let k = 0; k < 6; k++) {
         board = randomlyMoved(board, rng);
         seen.push(...paintedOverAsOrdered(base, board));
@@ -419,9 +413,19 @@ function lastOverCrossings(
   for (const [p, sp] of drawn.entries())
     for (const [q, sq] of drawn.entries()) {
       if (sp === null || sq === null || q <= p) continue;
-      for (const [x, y] of meetings(sp.at, sq.at)) {
+      const met = meetings(sp.at, sq.at);
+      const placeOf = (x: number) =>
+        lerp(sp.at[Math.floor(x)], sp.at[Math.floor(x) + 1], x - Math.floor(x));
+      for (const [x, y] of met) {
         const [i, j] = [Math.floor(x), Math.floor(y)];
-        const here = lerp(sp.at[i], sp.at[i + 1], x - i);
+        const here = placeOf(x);
+        // A rope that doubles back crosses another twice in one spot, over it
+        // and under, which no order of painting shows.
+        const twice = met.some(([u]) => {
+          const at = placeOf(u);
+          return u !== x && Math.hypot(at.x - here.x, at.y - here.y) < 1.5 * BODY;
+        });
+        if (twice) continue;
         const over = overAt(board, p, sp.of[i], q, sq.of[j]);
         const [[under, k, t], [upper, m]] = over
           ? [
@@ -463,10 +467,7 @@ describe("a board of ropes, painted at its crossings", () => {
     let points = 0;
     const wrong: string[] = [];
     for (let g = 0; g < 6; g++) {
-      let board = hookedStart(
-        { w: 6, h: 6, ropes: 6, moves: 24, line: [3, 7], budget: 100 },
-        rng,
-      );
+      let board = hookedStart({ w: 6, h: 6, ropes: 6 }, rng);
       for (let k = 0; k < 4; k++) {
         for (const { top, last, at } of lastOverCrossings(base, board))
           for (const l of last) {
@@ -503,10 +504,7 @@ describe("a rope's end, carried", () => {
   it("is put back, the status line saying why, where it would wind a pair a third time", () => {
     // A played board and a carry on it that the model refuses so.
     const rng = randomNew("wound in play");
-    let board = hookedStart(
-      { w: 4, h: 4, ropes: 3, moves: 24, line: [3, 7], budget: 100 },
-      rng,
-    );
+    let board = hookedStart({ w: 4, h: 4, ropes: 3 }, rng);
     let refused: { f: number; t: number } | null = null;
     for (let k = 0; k < 200 && refused === null; k++) {
       const moves = endMoves(board);

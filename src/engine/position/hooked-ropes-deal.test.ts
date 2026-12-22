@@ -9,12 +9,14 @@ import {
   DEALT_CROSSINGS,
   type HookedDeal,
   hookedStart,
+  leastLine,
+  mostFree,
   straightRopes,
 } from "./hooked-ropes-deal.ts";
 import { clearing, isTakeOut } from "./hooked-ropes-search.ts";
 import { bunched, crowded } from "./hooked-ropes-strands.ts";
 
-const DEAL: HookedDeal = { w: 4, h: 6, ropes: 4, moves: 24, line: [3, 7], budget: 100 };
+const DEAL: HookedDeal = { w: 4, h: 6, ropes: 4 };
 
 describe("straightRopes", () => {
   it("lays straight ropes, their ends in holes of their own, plain to read", () => {
@@ -33,21 +35,27 @@ describe("hookedStart", () => {
     hookedStart(DEAL, randomNew(`deal ${seed}`)),
   );
 
-  it("deals a board plain to read, no rope free and no pair crossed more than a hook does, that the search clears in range", () => {
+  it("deals a board plain to read, no pair crossed more than a hook does, that the search clears in as many moves as its ropes ask", () => {
     for (const board of deals) {
-      expect(freeRopes(board)).toEqual([]);
+      expect(freeRopes(board).length).toBeLessThanOrEqual(mostFree(DEAL.ropes));
       expect(crowded(board)).toBeNull();
       for (const a of board.ropes.keys())
         for (const b of board.ropes.keys())
           expect(a < b ? timesCrossed(board, a, b) : 0).toBeLessThanOrEqual(
             DEALT_CROSSINGS,
           );
-      const out = clearing(board, DEAL.budget);
+      const out = clearing(board, 25, 4);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;
-      expect(ends).toBeGreaterThanOrEqual(DEAL.line[0]);
-      expect(ends).toBeLessThanOrEqual(DEAL.line[1]);
+      expect(ends).toBeGreaterThanOrEqual(leastLine(DEAL.ropes));
     }
+  });
+
+  it("deals a large board, longer to clear", () => {
+    const large = { w: 6, h: 8, ropes: 8 };
+    const out = clearing(hookedStart(large, randomNew("large 1")), 25, 4);
+    if (out.kind !== "found") throw new Error(out.kind);
+    expect(out.line.filter((m) => !isTakeOut(m)).length).toBeGreaterThanOrEqual(5);
   });
 
   it("varies which ropes are hooked on which", () => {

@@ -761,10 +761,10 @@ function tubesBlock(applied: PlanningApplied, layer: string): string[] {
 
 /** `start` of hooked ropes, tangled by random moves. Refused unless the ID
  * writes `layer` as the pegs of its `ropes`, whose tangle is the position's
- * only other layer, and the line's least is no more than its most. */
+ * only other layer. */
 function ropesBlock(
   applied: PlanningApplied,
-  { layer, moves, line, budget }: NonNullable<DealJson["ropes"]>,
+  { layer }: NonNullable<DealJson["ropes"]>,
 ): string[] {
   const { position, id } = applied.json;
   const where = "deal ropes";
@@ -777,11 +777,9 @@ function ropesBlock(
     throw new CompileError(
       `${where}: ${layer} and its tangle are not the position's layers`,
     );
-  if (line[0] > line[1])
-    throw new CompileError(`${where}: a line of ${line[0]} to ${line[1]} moves`);
-  const start = { ropes: layer, tangle: segment.tangle, moves, line, budget };
+  const start = { ropes: layer, tangle: segment.tangle };
   return [
-    "/** The start the engine deals: ropes tangled by random moves. */",
+    "/** The start the engine deals: ropes tangled a move at a time. */",
     `export const start = ${JSON.stringify(start)} as const;`,
     "",
   ];

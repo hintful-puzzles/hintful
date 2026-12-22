@@ -85,7 +85,7 @@ export function liftInput<
         ),
       );
       const { x, y } = squareAt(first, s.board);
-      return { cursor: newCursor(x, y), lifted: null, traced: null };
+      return { cursor: newCursor(x, y), lifted: null, traced: null, returned: false };
     },
 
     /** A tube's own point is its foot, which the cursor's bar lies under; a

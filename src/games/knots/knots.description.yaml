@@ -69,9 +69,9 @@ help:
       says: "{outline holes: the holes} are empty: every rope has been taken out"
 produces: position
 sizes:
-  w: { min: 4, max: 8 }
-  h: { min: 4, max: 8 }
-  ropes: { min: 2, max: 6 }
+  w: { min: 4, max: 12 }
+  h: { min: 4, max: 12 }
+  ropes: { min: 2, max: 12 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -79,7 +79,7 @@ position:
   # Each hole's peg: 0 where it is empty, else `2 * r + e + 1` for end `e`
   # of rope `r`.
   peg: { domain: "range(0, 2 * ropes)" }
-  # Each rope's contacts and each pair's height order.
+  # Each rope's bends, and which lies over at each crossing.
   tangle: { domain: integers, over: tangle }
 freedom: { kind: transition }
 moves:
@@ -186,21 +186,17 @@ settings:
     letter: r
     kw: ropes
     name: Ropes
-    doc: How many ropes there are.
+    doc: How many ropes there are, one to every four holes at most.
     # Two ropes, hooked once at most, make no tangle the deal's line asks.
     min: 3
-    max: 6
-    # A deal winds a pair once at most, and three ropes on 4x4 then take
-    # 0.8 s to deal (4 s at worst), four 70 ms.
+    # The colors that tell the ropes apart are twelve.
+    max: 12
     default: 4
     words: "{n} ropes"
 id:
   - { ropes: peg, tangle: tangle }
 deal:
-  # Measured in openspec/changes/add-knots/design.md § "Measured: the deal
-  # and the menu": these keep 6 to 16 candidates in 40 at every size from
-  # 4x4 with two ropes to 8x8 with six.
-  ropes: { layer: peg, moves: 24, line: [3, 7], budget: 100 }
+  ropes: { layer: peg }
 play:
   gestures:
     carry:
@@ -211,7 +207,7 @@ play:
       takes: { move: takeOut, does: take out its rope }
   draw:
     - { ropes: peg, tangle: tangle }
-  boards: [4x4r4, 4x6r4, 5x6r5, 6x6r6]
+  boards: [4x4r4, 4x6r4, 5x6r5, 6x6r6, 6x8r8, 8x8r10, 8x10r12]
   noMistakes: A move is never a mistake, since any move can be undone.
   hintMarks:
     ring: "the move to make: the end to lift and the hole to drop it in, or the pegs of a free rope to take out."

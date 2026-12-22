@@ -8,6 +8,6 @@
   "unwinds": "Move the ringed end to the ringed hole: that unwinds its rope once from the rope on the outlined pegs, still hooked.",
   "across": "Move the ringed end to the ringed hole: that lays its rope across the rope on the outlined pegs, on top.",
   "empties": "Move the ringed end to the ringed hole: the hole it leaves lets the next move unhook the rope on the outlined pegs.",
-  "readies": "Move the ringed end to the ringed hole: the next move can then unhook the rope on the outlined pegs.",
+  "readies": "Move the ringed end to the ringed hole: the next move can then unhook the ropes on the outlined pegs.",
   "plain": "Move the ringed end to the ringed hole."
 }

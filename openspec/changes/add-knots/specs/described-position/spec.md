@@ -128,10 +128,10 @@ no move goes there.
 
 A planning game whose `deal` names `ropes` SHALL deal as many ropes as its
 pegs' most value halved: laid straight at random at a random height order,
-tangled by no more than the stated number of carries, each the most tangling of
-a few at random, and kept at the first board where no rope is free and the
-search clears it within the stated budget in a line whose moves of an end fall
-in the stated range, or for a board of few ropes number one fewer than they.
+most of them short, tangled a carry at a time, each the most tangling of a few
+at random, and kept at the first board the search clears in as many moves of an
+end as half the ropes and one more. No more than one rope in six SHALL be free
+at the start. Params with fewer than four holes a rope SHALL be refused.
 
 #### Scenario: One seed, one board
 

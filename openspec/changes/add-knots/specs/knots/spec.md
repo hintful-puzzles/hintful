@@ -60,19 +60,19 @@ board SHALL be solved when every rope is taken out.
 
 #### Scenario: A rope under another is not taken out
 
-- **WHEN** on `4x4r2:0-15;3-12/0` the first rope is taken out
+- **WHEN** on `4x4r3:0-15;3-12;1-2/00` the first rope is taken out
 - **THEN** the move is refused, since the second rope lies over it
 
-### Requirement: Params: The grid of holes is at least 4 by 4
+### Requirement: Params: A grid 4 to 12 holes a side, 3 to 12 ropes
 
-Params SHALL be the grid's width and height and the number of ropes, as
-the description declares them, encoded `<w>x<h>r<ropes>`. A side SHALL be at
-least 4 holes, so that six ropes' ends leave holes free on the smallest grid.
+Params SHALL be the grid's width and height and the number of ropes, as the
+description declares them, encoded `<w>x<h>r<ropes>`: a side of 4 to 12 holes,
+and 3 to 12 ropes, one to every four holes at most.
 
-#### Scenario: A grid 3 holes wide
+#### Scenario: More ropes than the grid holds
 
-- **WHEN** `3x4r2` is read
-- **THEN** it is refused
+- **WHEN** `4x4r5` is asked for
+- **THEN** it is refused, the grid too small to place 5 ropes
 
 ### Requirement: Description: Each rope's holes and bends, then each crossing
 
@@ -99,12 +99,12 @@ order of crossings SHALL load.
 - **WHEN** `4x5r3:0-3:200.225;12-15:200.180;16-19/1` is loaded
 - **THEN** it is refused
 
-### Requirement: Generation: A tangle the search clears in three moves or more
+### Requirement: Generation: A longer tangle the more ropes there are
 
-The generator SHALL lay straight ropes at random at a random height order,
-tangle them by at most 24 moves of an end, and keep the first board where no
-rope is free and the search clears it within 100 positions in a line of 3 to 7
-moves of an end, or 2 for three ropes (`described-position`). The game has no difficulty tiers: its difficulty is the
+The generator SHALL deal a tangle the search clears in as many moves of an end
+as half the ropes and one more, or longer (`described-position`): 3 on 4 ropes,
+4 on 6 and 7 on 12. The menu SHALL run from 4 by 4 with 4 ropes to 8 by 10 with
+12. The game has no difficulty tiers: its difficulty is the
 board's size and ropes.
 
 #### Scenario: Every preset deals a board that loads
@@ -135,7 +135,7 @@ cursor from hole to hole, and Enter or Space SHALL do what a tap there does.
 
 #### Scenario: An end carried by two taps
 
-- **WHEN** on `4x4r2:0-15:0a;3-12:0b/1` hole 0 is tapped and then hole 14
+- **WHEN** on `4x5r3:0-3:200.225;12-15:200.180;16-19/10` hole 0 is tapped and then hole 14
 - **THEN** the first rope's end is carried to hole 14, and both ropes are
   free
 

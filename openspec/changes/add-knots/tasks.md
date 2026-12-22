@@ -1,7 +1,7 @@
 ## Next
 
-5.28, larger and harder boards; then 4.5, the owner's look, the playtest
-going on; then archive on their word. 5.16's list is of an old
+4.5, the owner's look, the playtest going on, with whether the larger
+boards deal soon enough on a phone; then archive on their word. 5.16's list is of an old
 drawing: read new boards before fixing any of it.
 
 ## 1. The rope model
@@ -155,4 +155,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.27 The owner's playtest of 5.26: no mark on a free rope, ropes that
       lie on each other where three meet, and every motion a glide from what
       the screen shows (design.md § "The drawing").
-- [ ] 5.28 The owner: too easy; much larger boards, and lines longer than 3.
+- [x] 5.28 The owner: too easy; much larger boards. To 12 by 12 with 12
+      ropes, 7 moves of an end on the largest preset (design.md § "The board,
+      the id and the deal").

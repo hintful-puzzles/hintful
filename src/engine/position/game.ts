@@ -81,7 +81,7 @@ import { grownFinish, statedFinish } from "./finished.ts";
 import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
-import { hookedStart, type Ropes } from "./hooked-ropes-deal.ts";
+import { HOLES_A_ROPE, hookedStart, type Ropes } from "./hooked-ropes-deal.ts";
 import { ropeAt } from "./hooked-ropes-draw.ts";
 import { hookedLayers } from "./hooked-ropes-layers.ts";
 import {
@@ -264,7 +264,19 @@ function roomOf<P extends Layers, M, B, D extends string>(
   module: PlayedPosition<P, M, B, D>,
 ): DealRoom | null {
   const { start, play, units } = module;
-  if (start === undefined || !("sprinkle" in start) || start.room === null) return null;
+  if (start === undefined) return null;
+  if ("tangle" in start) {
+    const { ropes } = start;
+    return {
+      doc: `Each rope needs ${HOLES_A_ROPE} holes of the grid.`,
+      refusal: (p) => {
+        const sp = describedSpace(units, p.w, p.h);
+        const most = module.valueBounds?.(sp, { ...p.sizes } as B)[ropes]?.[1] ?? 0;
+        return p.w * p.h < (HOLES_A_ROPE * most) / 2 ? `${most / 2} ropes` : null;
+      },
+    };
+  }
+  if (!("sprinkle" in start) || start.room === null) return null;
   return {
     doc: start.room.doc,
     refusal: (p) =>

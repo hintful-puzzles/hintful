@@ -203,7 +203,7 @@ function spread(
     const child = childOf(node, move);
     const laid = laidEnd(now, move);
     if (typeof laid === "string") throw new Error(`hooked-ropes: a move ${laid}`);
-    const { hooks, comesOut } = outlook(laid);
+    const { hooks, stuck, comesOut } = outlook(laid);
     // Straight ropes that then all come out are told at once; where they lie
     // round in a ring, one more move is to come at least.
     if (comesOut !== null)
@@ -211,7 +211,7 @@ function spread(
         child,
         comesOut.map((a) => ({ takeOut: a })),
       );
-    frontier.add(child, Math.max(1, hooks), ropes);
+    frontier.add(child, Math.max(1, hooks), ropes + stuck);
   }
   return null;
 }
@@ -219,7 +219,8 @@ function spread(
 /**
  * A short line of moves that clears `board`: best first, each position taken
  * in order of the moves made to it and those still to come as it guesses
- * them, by the pairs of ropes hooked and one for each rope to take it out;
+ * them, by the pairs of ropes hooked, the ropes that would stay however the
+ * free ones are taken out, and one for each rope to take it out;
  * among equals, in the order reached. Where a rope is free, the one move
  * tried is taking out the first free one: a free rope is held by nothing and
  * can only hold others, so taking it out costs no way on. The guess is no

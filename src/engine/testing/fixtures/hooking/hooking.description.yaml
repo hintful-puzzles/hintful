@@ -57,7 +57,7 @@ finish:
 id:
   - { ropes: peg, tangle: tangle }
 deal:
-  ropes: { layer: peg, moves: 24, line: [3, 7], budget: 100 }
+  ropes: { layer: peg }
 play:
   gestures:
     carry:

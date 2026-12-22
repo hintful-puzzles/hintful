@@ -104,25 +104,46 @@ the rest of its rope as it lay. A rope taken out thins into its middle.
 
 ### The board, the id and the deal
 
-The board is a grid of holes (the owner's: 4 by 4 with 3 ropes; the size menu
-is measured). The deal lays straight ropes at random with a random height
-order and tangles them a move at a time: each step takes the most tangling of
-the first four moves drawn that leave the board plain to read, and stops at
-the first board with no rope free that the hint's search clears in 3 moves of
-an end or more (`hooked-ropes-deal.ts`). Moves taken as they come leave a rope
-free 19 times in 20, now that no hook is made by mistake. Four, not more: the
+The board is a grid of holes, 4 to 12 a side, with 3 to 12 ropes, one to every
+four holes at most: the colors that tell ropes apart are twelve.
+
+**Decided: a board asks for a move of an end for each two ropes, and one more**
+(the owner's playtest, 2026-12-22: "it is too easy; please add support for much
+larger boards"). The description says only that ropes are dealt
+(`hooked-ropes-deal.ts`), and the engine takes the rest from the board. Straight
+ropes are laid, four in five with ends within 3.7 holes of each other, since
+ropes that all run across the board tangle in its middle (the owner: "avoid
+tangling all the ropes in a single spot"). They are tangled a move at a time:
+of 80 moves at random the 16 that hook most as laid are brought to rest, and of
+the first three plain to read the most tangled is taken. Three, not more: the
 owner asked for a variety of tangles, not forced, and the best of many is the
-same kind of board each time. Three ropes clear in 2.
+same kind of board each time. A board with a hook for nearly every move wanted
+is searched, and after it only one with more hooks, since the search is nearly
+all of a large deal's cost. A tangling that grows no more for 4 steps, or on more
+than 6 ropes for twice as many as the ropes, is given up.
 
-**Spread out, by preference** (the owner's playtest, 2026-12-22, with two
-boards of another game for their layouts): ropes past a hook's two that run by
-it count against a step (`bunched`). **Plain to read, by rule** (`crowded`):
-both ropes of a hook bend at it, no bend is sharp or at a peg, no rope lies
-over a peg or itself, and no two crossings lie within 0.2 of a hole.
+**A large board may have a rope or two free at the start**, one in six at most:
+nothing marks them, so they are there to be found. A small board has none.
 
-Medians of 24 deals (2026-12-22): 249 ms at 4×4 with 4 ropes, 296 at 4×6 with
-4, 262 at 5×6 with 5, 437 at 6×6 with 6, the longest 4.2 s. Of the 96, 92
-clear in 3 moves of an end and 4 in 4.
+**Plain to read, by rule** (`crowded`): both ropes of a hook bend at it, no
+bend is sharp or at a peg, no rope lies over a peg or itself, and no two
+crossings lie within 0.2 of a hole. **Spread out, by preference** (`bunched`):
+ropes past a hook's two that run by it count against a step.
+
+Sixteen deals a size, fewer where 24 s ran out (2026-12-22), in ms, and the
+search's lines:
+
+| Board | Median | Longest | Moves of an end |
+| --- | ---: | ---: | --- |
+| 4×4, 4 ropes | 114 | 490 | 3 |
+| 4×6, 4 ropes | 103 | 409 | 3, one 4 |
+| 5×6, 5 ropes | 76 | 270 | 3, one 4 |
+| 6×6, 6 ropes | 709 | 2,577 | 4 |
+| 6×8, 8 ropes | 1,061 | 3,381 | 5, one 6 |
+| 8×8, 10 ropes | 2,647 | 8,262 | 6 to 8 |
+
+8×10 with 12 ropes took 0.6 to 5.7 s over 14 deals, once the search was kept to
+boards with more hooks; the rows above were taken before that.
 
 **Decided: two turns at most, and no rule of room** (the owner's second
 playtest, 2026-12-21, replacing room as a rule for a coil). Room refused
@@ -239,8 +260,10 @@ fills with the pressed piece, asked before legality; `ropesLaid` keeps each verd
 
 ### Measured: the search (2026-12-22)
 
-Best first, by the moves made, two for each pair hooked and one for each rope
-to take out. Weighing a hook two and not one found a deal's line in 13 ms and
+Best first, by the moves made, two for each pair hooked, one for each rope that
+would stay however the free ones are taken out, and one for each rope to take
+out. Counting the ropes that would stay took the worst search on 10×12 with 12
+ropes from 13 s to 2. Weighing a hook two and not one found a deal's line in 13 ms and
 not 76 (medians of 24 deals), of 3.08 moves and not 3.00. Children are ranked
 as laid, with what nothing holds pulled straight, and brought to rest only
 when taken. Boards moved on at random from a deal are another matter: of 864,
@@ -250,9 +273,8 @@ times at most, each going on from the nearest the last came by.
 
 ## Risks / Trade-offs
 
-- **Short lines.** Nearly every deal clears in 3 moves of an end. The owner
-  judges whether the boards are hard enough (task 4.5); asked for 4, a deal at
-  6×6 took 17 s.
+- **A large deal takes seconds.** The owner judges the wait and the lengths
+  (task 4.5).
 - **A tangle may rest in two shapes.** Pulling straight goes a step at a time
   and may stop short of the simplest drawing, on 5% to 8% of positions after
   14 random moves. Both are drawings of the same tangle, so no rule is wrong,

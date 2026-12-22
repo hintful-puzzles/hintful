@@ -4790,19 +4790,11 @@
             },
             "ropes": {
               "type": "object",
-              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes-deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled by up to `moves` moves of an end, each the most tangling of a few at random that leave the board plain to read, to the first board with no rope free that the rope board's search clears within `budget` positions in a line of `line` moves, least and most (of fewer ropes than the least, one fewer than they). Any game of ropes or strings hooked round each other between pegs.",
-              "required": ["layer", "moves", "line", "budget"],
+              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes-deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled a move of an end at a time, each leaving the board plain to read (every hook in the open, no rope over a peg), to the first board the rope board's search clears in a move of an end for each two ropes and one more, or longer. Any game of ropes or strings hooked round each other between pegs.",
+              "required": ["layer"],
               "additionalProperties": false,
               "properties": {
-                "layer": { "type": "string" },
-                "moves": { "type": "integer", "minimum": 1 },
-                "line": {
-                  "type": "array",
-                  "items": { "type": "integer", "minimum": 1 },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "budget": { "type": "integer", "minimum": 1 }
+                "layer": { "type": "string" }
               }
             },
             "shapes": {

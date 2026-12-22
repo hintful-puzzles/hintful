@@ -11,43 +11,35 @@ hint:
     - {w: 4, h: 4, sizes: {ropes: 4}}
     - {w: 4, h: 6, sizes: {ropes: 4}}
     - {w: 5, h: 5, sizes: {ropes: 5}}
+    - {w: 6, h: 8, sizes: {ropes: 8}}
   pins:
-    # Held on 156 of 265 positions walked.
-    takeOut:
-      id: "4x4r4:8-12:198.266;11-15:251.134:153.276;4-2;3-1:251.180/10010"
-      moves:
-        - {move: carry, f: 8, t: 10}
-    # Held on 36 of 265 positions walked.
+    # Held on 252 of 422 positions walked.
+    takeOut: "6x8r8:37-42:273.700;47-38:227.700;19-16:172.265:265.398;8-12:186.309;29-41:465.453;9-26;25-36:279.355:316.541;39-17:271.530:495.487/101001001101"
+    # Held on 48 of 422 positions walked.
     last:
-      id: "4x4r4:4-2:166.189;9-6:165.129;8-14:158.144:299.216;7-11:255.231/0110110"
+      id: "4x4r4:2-12:283.125:126.122;7-15:275.235;3-14:240.108:320.244;0-1:141.165/011010"
       moves:
-        - {move: carry, f: 9, t: 0}
-        - {move: carry, f: 4, t: 9}
-    # Held on 6 of 265 positions walked.
-    offWith:
-      id: "4x4r4:12-4:168.242:103.100;2-7:259.192;1-0:106.146;11-13:277.150:122.233/101001"
-      moves:
-        - {move: carry, f: 12, t: 9}
-    # Held on 16 of 265 positions walked.
-    frees: "4x4r4:4-14:109.246:203.142:310.215;15-3:267.231;7-0:206.188;13-8:117.200/1001100"
-    # Held on 15 of 265 positions walked.
-    comesOff: "4x4r4:8-12:198.266;11-15:251.134:153.276;4-2;3-1:251.180/10010"
-    # Held on 34 of 265 positions walked.
-    unhooks: "4x4r4:4-2:166.189;9-6:165.129;8-14:158.144:299.216;7-11:255.231/0110110"
+        - {move: carry, f: 7, t: 6}
+        - {move: carry, f: 0, t: 5}
+        - {move: takeOut, f: 5, t: 1}
+    # Held on 8 of 422 positions walked.
+    offWith: "5x5r5:13-24:281.121:151.223:207.407;1-4:269.166;16-0:193.241;22-20:244.379;21-15/1010011"
+    # Held on 54 of 422 positions walked.
+    frees: "4x4r4:12-14:182.200;3-2:270.143;8-15;5-7:158.233:284.99/100101"
+    # Held on 47 of 422 positions walked.
+    comesOff: "4x4r4:15-14:266.259;2-4:194.183;12-6:182.300:172.142;7-13:282.302:145.272/011001"
+    # Held on 12 of 422 positions walked.
+    unhooks: "4x4r4:2-12:283.125:126.122;7-15:275.235;3-14:240.108:320.244;0-1:141.165/011010"
     unwinds: "4x4r4:6-10:241.94:192.215;1-3:231.139;7-2;13-12:207.167:202.209/10101110"
-    # Held on 1 of 265 positions walked.
-    across:
-      id: "4x6r4:20-2:268.211;18-23:177.500;11-3:232.239;21-16:223.500/01010"
+    across: "4x4r4:0-2:216.149;13-10:264.168:191.110;5-11;3-7:226.193:288.210/01001101110"
+    empties: "4x4r4:0-7:137.194;4-13:183.176;9-15;1-11:173.181/010101"
+    # Held on 1 of 422 positions walked.
+    readies:
+      id: "6x8r8:7-15:144.348:284.370;27-17:450.227;18-25:173.312;37-28:391.641;9-11:450.273;45-41:359.609;46-33:437.625;26-21:263.329/1001010101"
       moves:
-        - {move: carry, f: 2, t: 7}
-        - {move: takeOut, f: 11, t: 3}
-    # Held on 1 of 265 positions walked.
-    empties:
-      id: "4x4r4:8-12:198.266;11-15:251.134:153.276;4-2;3-1:251.180/10010"
-      moves:
-        - {move: carry, f: 8, t: 10}
-        - {move: takeOut, f: 10, t: 12}
-    readies: "4x6r4:23-20:146.277;12-11;1-0:210.406;21-6/1110000011"
+        - {move: carry, f: 17, t: 3}
+        - {move: takeOut, f: 9, t: 11}
+        - {move: takeOut, f: 27, t: 3}
     plain: "4x6r4:8-10:202.213:278.272;4-15;1-12;5-11:175.250/01101000"
 
 ids:
@@ -67,7 +59,10 @@ ids:
 params:
   - {read: 4x4r3, full: 4x4r3}
   - {read: 6x6r6, full: 6x6r6}
-  - {read: 4x4r7, refused: '/./'}
+  - {read: 8x10r12, full: 8x10r12}
+  # Four holes to a rope at least.
+  - {read: 4x4r5, refused: '/too small to place 5 ropes/'}
+  - {read: 12x12r13, refused: '/./'}
   - {read: 3x4r2, refused: '/./'}
   - {read: 4x4r2, refused: '/./'}
 

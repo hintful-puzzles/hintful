@@ -347,18 +347,19 @@ export const hookedOn = (board: HookedBoard): readonly ReadonlySet<number>[] =>
   hooksOf(opened(board));
 
 /** What a search ranks `board` by, short of bringing its ropes to rest: with
- * every bend nothing holds straight, how many pairs are hooked, and where every
- * rope is then straight, the ropes in an order they come out in, each under
+ * every bend nothing holds straight, how many pairs are hooked, how many
+ * ropes stay when each that lies under none left is taken out, and where every
+ * rope is straight, the ropes in an order they come out in, each under
  * none left, or `null` where some lie round in a ring. */
 export function outlook(board: HookedBoard): {
   readonly hooks: number;
+  readonly stuck: number;
   readonly comesOut: readonly number[] | null;
 } {
   const t = opened(board);
   unbend(t);
   const hooks = hooksOf(t).reduce((n, on) => n + on.size, 0) / 2;
-  if (t.lines.some((l) => l !== null && l.pts.length > 2))
-    return { hooks, comesOut: null };
+  const bent = t.lines.some((l) => l !== null && l.pts.length > 2);
   const { crossings } = closed(
     board.sockets,
     t,
@@ -378,7 +379,11 @@ export function outlook(board: HookedBoard): {
     comesOut.push(a);
     left.delete(a);
   }
-  return { hooks, comesOut: left.size === 0 ? comesOut : null };
+  return {
+    hooks,
+    stuck: left.size,
+    comesOut: bent || left.size > 0 ? null : comesOut,
+  };
 }
 
 /** How many times each two ropes cross. */
