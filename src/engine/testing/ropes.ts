@@ -1,0 +1,47 @@
+/** Boards of hooked ropes for tests, written as an ID writes them. */
+
+import type { Point } from "../contract/types.ts";
+import {
+  bendPoint,
+  crossed,
+  type HookedBoard,
+  moveEnd,
+  type Rope,
+} from "../position/hooked-ropes.ts";
+import { socketGrid } from "../position/hooked-ropes-layers.ts";
+import { endMoves } from "../position/hooked-ropes-search.ts";
+import { type RandomState, randomUpto } from "../random/index.ts";
+
+/** Ropes on a grid `w` by `h`, each its two sockets and its bends in holes,
+ * `over` saying of each crossing in order (`crossed`) whether the first of
+ * its two lies over. */
+export function ropeBoard(
+  w: number,
+  h: number,
+  ropes: readonly (readonly [number, number, ...Point[]] | null)[],
+  over: string,
+): HookedBoard {
+  const sockets = socketGrid(w, w * h);
+  const laid = ropes.map((r, a): Rope | null => {
+    if (r === null) return null;
+    const [p, q, ...bends] = r;
+    return { ends: [p, q], bends: bends.map((b) => bendPoint(a, b)) };
+  });
+  const at = crossed(sockets, laid);
+  if (at.length !== over.length)
+    throw new Error(`ropes cross at ${at.length} places, not ${over.length}`);
+  return {
+    sockets,
+    ropes: laid,
+    crossings: at.map((c, i) => ({ ...c, over: over[i] === "1" })),
+  };
+}
+
+/** `board` after a move at random that it allows, or itself where the one
+ * drawn is refused. */
+export function randomlyMoved(board: HookedBoard, rng: RandomState): HookedBoard {
+  const moves = endMoves(board);
+  if (moves.length === 0) return board;
+  const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
+  return typeof after === "string" ? board : after;
+}

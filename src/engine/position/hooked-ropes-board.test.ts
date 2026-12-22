@@ -27,28 +27,20 @@ import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-draw
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
-import {
-  crossings,
-  type HookedBoard,
-  moveEnd,
-  renumbered,
-  tauten,
-} from "./hooked-ropes.ts";
+import { type HookedBoard, liesOn, moveEnd } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
 import { hookedLayers, laidRopes, WOUND_WORDS } from "./hooked-ropes-layers.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
-import { PEG_RADIUS, twistedStrands, twistsOf } from "./hooked-ropes-twist.ts";
+import { meetings, overAt, PEG_RADIUS, strandsOf } from "./hooked-ropes-strands.ts";
 import type { Lifted } from "./input.ts";
 import { border } from "./render.ts";
 
 const game = positionParts("hooking", hooking);
 const TS = 40;
 
-/** Two diagonals of a 4 by 4 grid, hooked where they cross. */
-const CROSSED = "0-15:0a;3-12:0b/1";
 /** The top row's ends and the bottom row's, hooked between them: each rope a
- * V, the first's leg toward its first end over the second. */
-const FACING = "0-3:0a;12-15:0b/1";
+ * V, the first over the second on the left and under it on the right. */
+const FACING = "0-3:200.225;12-15:200.180/10";
 
 const opened = (desc: string, ropes = 2) =>
   game.newState(game.decodeParams(`4x4r${ropes}`), desc);
@@ -60,8 +52,6 @@ const rulesOf = (ropes: number) =>
 describe("the deal of a board of ropes", () => {
   it("deals boards whose ID loads, with every rope on", () => {
     const deal = positionDeal(hooking);
-    // A tangled board with a straight rope over a peg, which the ID refuses,
-    // came of 7 deals in 60 here, and of none in 60 at 5x5 with four ropes.
     const p = game.decodeParams("6x6r6");
     for (let seed = 0; seed < 20; seed++) {
       const { desc } = deal(p, randomNew(`hooking deal ${seed}`));
@@ -76,7 +66,7 @@ describe("the compiled rules of a board of ropes", () => {
     let moves = 0;
     for (let seed = 0; seed < 4; seed++) {
       const board = hookedStart(
-        { w: 4, h: 4, ropes: 3, moves: 40, line: [3, 5], budget: 500 },
+        { w: 4, h: 4, ropes: 3, moves: 24, line: [3, 7], budget: 100 },
         randomNew(`hooking ${seed}`),
       );
       const desc = encodePosition(hooking.play.id, 4, {
@@ -94,7 +84,7 @@ describe("the compiled rules of a board of ropes", () => {
         // A carry is refused just where the model refuses it.
         expect(rules.legal(p, move)).toBe(typeof laid !== "string");
         if (typeof laid === "string") continue;
-        const want = hookedLayers(renumbered(laid));
+        const want = hookedLayers(laid);
         const got = rules.play(p, move);
         expect([...got.peg]).toEqual([...want.peg]);
         expect([...got.tangle]).toEqual([...want.tangle]);
@@ -105,22 +95,22 @@ describe("the compiled rules of a board of ropes", () => {
   });
 
   it("free both ropes when one end lifted across the other lets the hook go, and take each out", () => {
-    const s = opened(CROSSED);
+    const s = opened(FACING);
     const rules = rulesOf(2);
     const takeOut = (f: number, t: number) => ({ move: "takeOut", f, t }) as const;
     // Hooked, neither rope may be taken out.
     expect(rules.moves(s.position, "takeOut")).toEqual([]);
-    expect(rules.legal(s.position, takeOut(0, 15))).toBe(false);
-    // The first rope's end over its hook, from the corner across the second
-    // rope to (2, 2): the hook lets go, and neither rope is then held, but
-    // both stay until taken out.
-    const after = rules.play(s.position, { move: "carry", f: 0, t: 10 });
+    expect(rules.legal(s.position, takeOut(0, 3))).toBe(false);
+    // The first rope's end over the leg it lies over, from the corner to
+    // (1, 2): the hook lets go, and neither rope is then held, but both stay
+    // until taken out.
+    const after = rules.play(s.position, { move: "carry", f: 0, t: 9 });
     expect([...after.peg].filter((v) => v !== 0)).toHaveLength(4);
     expect(rules.finished(after)).toBe(false);
-    expect(rules.moves(after, "takeOut")).toEqual([takeOut(3, 12), takeOut(10, 15)]);
-    const one = rules.play(after, takeOut(10, 15));
+    expect(rules.moves(after, "takeOut")).toEqual([takeOut(9, 3), takeOut(12, 15)]);
+    const one = rules.play(after, takeOut(9, 3));
     expect([...one.peg].filter((v) => v !== 0)).toHaveLength(2);
-    expect(rules.finished(rules.play(one, takeOut(3, 12)))).toBe(true);
+    expect(rules.finished(rules.play(one, takeOut(12, 15)))).toBe(true);
   });
 
   it("refuse to take out a rope that lies under one it crosses", () => {
@@ -136,10 +126,10 @@ describe("the compiled rules of a board of ropes", () => {
   });
 
   it("refuse a move that does other than carry one peg to an empty hole", () => {
-    const s = opened(CROSSED);
+    const s = opened(FACING);
     const p = s.position;
     const swapped = Int32Array.from(p.peg);
-    [swapped[0], swapped[15]] = [swapped[15], swapped[0]];
+    [swapped[0], swapped[3]] = [swapped[3], swapped[0]];
     expect(() => laidRopes(4, p, { ...p, peg: swapped }, "peg", "tangle")).toThrow();
     const tangle = Float64Array.from(p.tangle);
     const moved = Int32Array.from(p.peg);
@@ -200,7 +190,7 @@ function pegsCovered(
   board: HookedBoard,
 ): { rope: number; socket: number; pegged: number }[] {
   const out: { rope: number; socket: number; pegged: number }[] = [];
-  for (const [rope, strand] of twistedStrands(board, tauten(board)).entries())
+  for (const [rope, strand] of strandsOf(board).entries())
     for (const [pegged, other] of board.ropes.entries()) {
       if (strand === null || other === null || pegged === rope) continue;
       for (const socket of other.ends) {
@@ -216,7 +206,7 @@ function pegsCovered(
 
 /** For each rope drawn across another's peg on `board`, whether it is
  * painted over the peg, checked against the pair's order: over where it
- * lies over the peg's rope, and under where it is hooked on it. */
+ * lies over the peg's rope wherever they cross. */
 function paintedOverAsOrdered(
   base: ReturnType<typeof opened>,
   board: HookedBoard,
@@ -229,8 +219,7 @@ function paintedOverAsOrdered(
   });
   return covered.map(({ rope, socket, pegged }) => {
     const over = paintedOver(ops, rope, socket, pegged);
-    const caught = board.ropes[rope]?.hooks.some((h) => h.rope === pegged);
-    expect(over).toBe(!caught && board.above[rope][pegged]);
+    expect(over).toBe(liesOn(board, rope, pegged));
     return over;
   });
 }
@@ -302,7 +291,7 @@ function crossingTops(ops: ReturnType<typeof frame>): { at: Point; top: number }
 }
 
 describe("a board of ropes, drawn", () => {
-  it("shows a hook as a twist, each rope over the other once", () => {
+  it("shows a hook as two crossings, each rope over the other once", () => {
     const tops = crossingTops(frame(FACING));
     expect(tops).toHaveLength(2);
     // The first rope's leg toward its first end, on the left, lies over.
@@ -312,15 +301,14 @@ describe("a board of ropes, drawn", () => {
   });
 
   it("paints a rope left over a peg over it where it lies over the peg's rope", () => {
-    // The painter's order says which lies on top, and a rope hooked on the
-    // peg's rope lies under its peg.
+    // A rope under the peg's rope anywhere lies under its peg.
     const p = game.decodeParams("4x4r4");
     const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 4);
     const rng = randomNew("over a peg, played");
     const seen = { over: 0, under: 0 };
     for (let g = 0; g < 60; g++) {
       let board = hookedStart(
-        { w: 4, h: 4, ropes: 4, moves: 40, line: [3, 5], budget: 500 },
+        { w: 4, h: 4, ropes: 4, moves: 24, line: [3, 7], budget: 100 },
         rng,
       );
       for (let k = 0; k < 20; k++) {
@@ -334,15 +322,6 @@ describe("a board of ropes, drawn", () => {
       }
     }
     expect(seen.over + seen.under).toBeGreaterThan(0);
-  });
-
-  it("shows a hook both ropes run straight through as a twist of three crossings", () => {
-    // Each rope leaves on the side it came in by the other's: two crossings
-    // cannot show that, so a third, over and under still in turn.
-    const tops = crossingTops(frame(CROSSED));
-    expect(tops).toHaveLength(3);
-    const along = [...tops].sort((p, q) => p.at.x + p.at.y - (q.at.x + q.at.y));
-    expect(along.map((t) => t.top)).toEqual([0, 1, 0]);
   });
 
   it("draws a peg dragged at the pointer, held, and its hole empty", () => {
@@ -377,8 +356,6 @@ function paintedLastAt(ops: ReturnType<typeof frameOf>, p: Point): number | null
   return last;
 }
 
-type Drawn = { readonly at: readonly Point[]; readonly over: readonly unknown[] };
-
 /** A rope's body width at {@link TS}, as the drawing gives it. */
 const BODY = Math.max(3, Math.round(TS / 9));
 
@@ -411,9 +388,9 @@ function underTop(a: Point, b: Point, t: number, u: Point, v: Point): Point[] {
 const underBody = (at: Point, line: readonly Point[]): boolean =>
   line.some((e, n) => n > 0 && near(at, line[n - 1], e, BODY / 4 + 0.5));
 
-/** For each crossing of two ropes drawn on `board` outside a twist, the
- * points of the lower rope's middle line that lie under the top rope's body
- * and near no third rope, and the rope painted last over each. */
+/** For each crossing of two ropes drawn on `board`, the points of the lower
+ * rope's middle line that lie under the top rope's body and near no third
+ * rope, and the rope painted last over each. */
 function lastOverCrossings(
   base: ReturnType<typeof opened>,
   board: HookedBoard,
@@ -426,19 +403,10 @@ function lastOverCrossings(
     x: border(TS) + p.x * TS + TS / 2,
     y: border(TS) + p.y * TS + TS / 2,
   });
-  const shapes = tauten(board);
-  const twists = twistsOf(board, shapes);
-  const drawn: (Drawn | null)[] = twistedStrands(board, shapes, twists).map((s) =>
-    s === null ? null : { at: s.at.map(px), over: s.over },
+  const drawn = strandsOf(board).map((s) =>
+    s === null ? null : { at: s.at.map(px), of: s.of },
   );
-  // Where a rope runs into a twist, the twist's own painting decides.
-  const byTwist = (here: Point) =>
-    twists.some((tw) => {
-      const [c, e] = [tw.point, tw.stretch[1]].map(px);
-      const half = Math.hypot(e.x - c.x, e.y - c.y);
-      return Math.hypot(c.x - here.x, c.y - here.y) < half + 0.3 * TS;
-    });
-  const crowded = (at: Point, pair: readonly number[]) =>
+  const beside = (at: Point, pair: readonly number[]) =>
     drawn.some(
       (o, r) =>
         o !== null &&
@@ -449,32 +417,31 @@ function lastOverCrossings(
   for (const [p, sp] of drawn.entries())
     for (const [q, sq] of drawn.entries()) {
       if (sp === null || sq === null || q <= p) continue;
-      for (const [x, y] of crossings(sp.at, sq.at)) {
+      for (const [x, y] of meetings(sp.at, sq.at)) {
         const [i, j] = [Math.floor(x), Math.floor(y)];
         const here = lerp(sp.at[i], sp.at[i + 1], x - i);
-        if (sp.over[i] !== null || sq.over[j] !== null || byTwist(here)) continue;
-        const top = board.above[p][q] ? p : q;
-        const [[under, k, t], [over, m]] =
-          top === p
-            ? [
-                [sq, j, y - j],
-                [sp, i],
-              ]
-            : [
-                [sp, i, x - i],
-                [sq, j],
-              ];
+        const over = overAt(board, p, sp.of[i], q, sq.of[j]);
+        const [[under, k, t], [upper, m]] = over
+          ? [
+              [sq, j, y - j],
+              [sp, i],
+            ]
+          : [
+              [sp, i, x - i],
+              [sq, j],
+            ];
         const last = underTop(
           under.at[k],
           under.at[k + 1],
           t,
-          over.at[m],
-          over.at[m + 1],
+          upper.at[m],
+          upper.at[m + 1],
         )
           // A rounded corner leaves the line of its segment.
-          .filter((at) => !crowded(at, [p, q]) && underBody(at, over.at))
+          .filter((at) => !beside(at, [p, q]) && underBody(at, upper.at))
           .map((at) => paintedLastAt(ops, at));
-        out.push({ top, last, at: `ropes ${p} and ${q} at ${here.x},${here.y}` });
+        const where = `ropes ${p} and ${q} at ${here.x},${here.y}`;
+        out.push({ top: over ? p : q, last, at: where });
       }
     }
   return out;
@@ -495,7 +462,7 @@ describe("a board of ropes, painted at its crossings", () => {
     const wrong: string[] = [];
     for (let g = 0; g < 6; g++) {
       let board = hookedStart(
-        { w: 6, h: 6, ropes: 6, moves: 40, line: [3, 5], budget: 500 },
+        { w: 6, h: 6, ropes: 6, moves: 24, line: [3, 7], budget: 100 },
         rng,
       );
       for (let k = 0; k < 4; k++) {
@@ -535,7 +502,7 @@ describe("a rope's end, carried", () => {
     // A played board and a carry on it that the model refuses so.
     const rng = randomNew("wound in play");
     let board = hookedStart(
-      { w: 4, h: 4, ropes: 3, moves: 40, line: [3, 5], budget: 500 },
+      { w: 4, h: 4, ropes: 3, moves: 24, line: [3, 7], budget: 100 },
       rng,
     );
     let refused: { f: number; t: number } | null = null;

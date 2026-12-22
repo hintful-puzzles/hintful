@@ -13,32 +13,28 @@ help:
     hooked round each other. Take every rope out of the board.
 
     A move lifts one end of a rope out of its hole and drops it into an
-    empty one, over every rope in its way. A rope hooked on nothing and on
-    top of every rope it crosses is free: it shines, and only a free rope
-    can be taken out.
+    empty one, over every rope in its way. A rope on top of every rope it
+    crosses is free: it shines, and only a free rope can be taken out.
   sections:
     - heading: How ropes hook
       body: |-
-        A rope that lay under another and is laid back over it is hooked on it.
+        The end you carry pulls its rope along in a straight line from the
+        nearest thing that holds it, and lays it over everything on its way.
+        Then every rope pulls straight, as far as a real one could.
 
-        Laying the end of a hooked rope back over the rope it is hooked on again
-        undoes one turn of the hook if the end's side of the hook lay over that
-        rope, and winds the two round each other once more if it lay under. A
-        rope is unhooked from another when its last turn round it is undone.
+        A rope that lay under another and is laid back over it is hooked on it:
+        the two bend through each other, each over the other once. Take the end
+        back across the way it went over, and the hook is undone. Take it across
+        where it went under instead, and the two are wound round each other once
+        more.
 
-        A hook rests in the middle of the pegs and hooks that pull on it, and
-        ropes slide freely over and under each other: only a hook holds. Where a move brings two other ropes to cross, the one that swung
-        across the other lies on top. A peg holds
-        only its own rope: another may lie across it, and an end carried
-        exactly over a peg crosses nothing there.
+        A rope that lies on top can slip off the end of the one below it. A rope
+        underneath cannot slip past the other's peg: it stays caught there, bent
+        round the peg, until the rope over it is moved or taken out.
 
-        Two hooked ropes are drawn twisted round each other along a short
-        stretch, crossing over and under in turn: a hook shows two crossings,
-        or three where both ropes run straight through it, and each turn two
-        more. A new board hooks two ropes together once at most. In play
-        they are wound round each other twice at most: a move that
-        would wind them a third time cannot be made, and the line under the
-        board says so.
+        A new board hooks two ropes together once at most. In play they are
+        wound round each other twice at most: a move that would wind them a
+        third time cannot be made, and the line under the board says so.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put
@@ -113,7 +109,7 @@ steps:
   # A free rope, its two pegs ringed, taken out.
   takeOut:
     ring: rope
-    look: "{ring: the rope on the ringed pegs} is free: it is hooked on nothing and lies on top of every rope it crosses"
+    look: "{ring: the rope on the ringed pegs} is free: it lies on top of every rope it crosses"
     move: "take it out"
   # After this move no end needs moving: every rope left comes out in turn,
   # each once the ropes on top of it are out.
@@ -203,7 +199,7 @@ deal:
   # Measured in openspec/changes/add-knots/design.md § "Measured: the deal
   # and the menu": these keep 6 to 16 candidates in 40 at every size from
   # 4x4 with two ropes to 8x8 with six.
-  ropes: { layer: peg, moves: 40, line: [3, 6], budget: 500 }
+  ropes: { layer: peg, moves: 24, line: [3, 7], budget: 100 }
 play:
   gestures:
     carry:
@@ -225,7 +221,7 @@ hint:
     takes: takeOut
     from: f
     to: t
-    budget: 3000
+    budget: 160
   say:
     - step: takeOut
       when: takesOut

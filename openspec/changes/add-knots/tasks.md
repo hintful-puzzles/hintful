@@ -1,8 +1,8 @@
 ## Next
 
-5.26 first: ropes come undone that physically would not. Then 4.5, the
-owner's look, with whether a board is hard enough; archive on their word.
-5.16's list is of the old drawing: read new boards before fixing any of it.
+4.5, the owner's look at 5.26: the ropes in play, and whether 3 moves of an
+end is hard enough; then archive on their word. 5.16's list is of an old
+drawing: read new boards before fixing any of it.
 
 ## 1. The rope model
 
@@ -70,7 +70,7 @@ along the stretch between their pegs, each turn a visible crossing, over
 and under in turn; no numbers. Take the mechanic, never that game's look.
 
 - [x] 5.1 Turns are drawn as a twist, over and under in turn; they take up
-      length in the drawing, not the model (design.md § "The taut drawing").
+      length in the drawing, not the model (superseded by 5.26).
 - [x] 5.2 A coil wound where it has no room is refused, by play, search,
       deal and ID (`DESC_CRAMPED`); a single hook is drawn shorter instead.
 - [x] 5.3 The deal rejects more than two crossings within 0.15 of a hole.
@@ -85,14 +85,14 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       under the freed ones, and now says only ropes are left to take out.
 - [x] 5.7 A rope goes round another's peg in the drawing; refusing the lay
       was measured and dropped; the ID loads a straight rope over a peg, and
-      the deal rejects one still drawn over it (design.md § "The taut drawing").
+      the deal rejects one still drawn over it (superseded by 5.26).
 - [x] 5.8 A twist is drawn along its legs clear of every peg, and where it
       can, of other twists and holes; a coil with no such place is cramped.
 - [x] 5.9 The third reading (4 boards, 33 steps): no sentence false,
       every mark on what it names. B1 to B4 are in the commit that added it.
 - [x] 5.10 A twist crosses `2k` times, `2k + 1` where the legs set an odd
       count, strictly in turn, in the rules' length; plies drawn narrower
-      (design.md § "The taut drawing").
+      (superseded by 5.26).
 - [x] 5.11 No round cap mid-rope at a twist or crossing; a coil with room
       only along a third rope (B1) stays, clear of ropes kept a preference.
 - [x] 5.12 Ropes round pegs: B2's yellow goes round; a strand crossing the
@@ -134,7 +134,7 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       4x4 has 4 ropes (design.md § "The board, the id and the deal").
 - [x] 5.20 The owner asked for smooth animation everywhere: a move's ropes
       glide 0.2 s from the old lines to the new, a dragged end from where
-      it was let go (design.md § "The taut drawing").
+      it was let go (superseded by 5.26).
 - [x] 5.21 The owner's fourth look: a rope's taut line exactly through
       another's peg made a hook nothing showed; an end on a line is no
       crossing, and a dragged rope runs straight to its first twist.
@@ -145,18 +145,10 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
       takes up to 5 s to deal (Custom only).
 - [x] 5.24 The owner (2026-12-22): "something is overcomplicated"; approved.
       Hooks rest among their pegs, drawn where the rules hold them; one tie
-      rule, no nudge; deals plain to read (design.md § "The shapes and the drawing").
+      rule, no nudge; deals plain to read (superseded by 5.26).
 - [x] 5.25 hooked-ropes-board.test.ts cost 189 s on CI, over 120 s a file:
       its peg twist test deals 10 boards of 4 ropes, not 40 of 3 (13 such
       twists); the file takes 20 s locally, not 60.
-- [ ] 5.26 The owner (2026-12-22), on 5.24's board with teal's end moved from
-      (2,2) to (2,4): "moving this node down would not physically untangle
-      it". They are right. Letting a hook go leaves the moved rope under the
-      other once (design.md § "The rope model", the table), yet the straight
-      shapes then need not cross, so it slips out from under past a peg,
-      which no real rope can. Measured on 30 deals a size (4x4r4, 4x6r4,
-      5x6r5, 6x6r6): 181 of the 309 hooks the hint's lines let go, on 105 of
-      120 boards. Proposed: a pair holds its real crossings in order, over
-      and under; an end carried across a rope adds one on top, and only two
-      overs next to each other cancel; a rope on top may slip off another's
-      end, one beneath may not, and stays caught round that peg.
+- [x] 5.26 The owner: a move "would not physically untangle it". Ropes are
+      lines with real crossings, pulled only as real ones go, proved by a knot
+      invariant; deals varied and spread out (design.md § "The rope model").

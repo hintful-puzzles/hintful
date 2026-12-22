@@ -1344,7 +1344,7 @@
         },
         "over": {
           "enum": ["faces", "board", "tangle"],
-          "description": "The layer holds a value a face of `space.faces`, or one value for the whole board, read by its name alone, in place of a value a cell. `tangle` is a board of hooked ropes' contacts and height order, as many `integers` as it needs, which the ID's `ropes` segment writes and the rope board alone sets after each move: no formula reads it, and no move assigns it."
+          "description": "The layer holds a value a face of `space.faces`, or one value for the whole board, read by its name alone, in place of a value a cell. `tangle` is a board of hooked ropes' bends and which lies over at each crossing, as many `integers` as it needs, which the ID's `ropes` segment writes and the rope board alone sets after each move: no formula reads it, and no move assigns it."
         }
       }
     },
@@ -2423,7 +2423,7 @@
                     "type": "object",
                     "required": ["ropes", "tangle"],
                     "additionalProperties": false,
-                    "description": "The layers of the ID's `ropes` segment, drawn alone (`engine/position/hooked-ropes-draw.ts`): each cell a hole, a peg a disc of its rope's color, and each rope a string with a dark edge, running through the hooks it is caught at, each at the middle of what pulls on it. Where two cross, the one on top is painted over the other, the higher of the pair or at a hook the leg that lies over there; a hook is two V's caught in each other. A peg picked up wears the held ring, and one the pointer drags is drawn at the pointer, its rope over everything. A step's marks are on cells: a ring, an outline or stripes. The win flash sweeps the board's diagonal. The text format is a row to each row of holes, a peg its rope's letter from `a` and an empty hole a dot.",
+                    "description": "The layers of the ID's `ropes` segment, drawn alone (`engine/position/hooked-ropes-draw.ts`): each cell a hole, a peg a disc of its rope's color, and each rope a string with a dark edge, along the line it is held by, its bends rounded. Where two cross, the one on top is painted over the other; a hook is two V's caught in each other. A peg picked up wears the held ring, and one the pointer drags is drawn at the pointer, its rope over everything. A step's marks are on cells: a ring, an outline or stripes. The win flash sweeps the board's diagonal. The text format is a row to each row of holes, a peg its rope's letter from `a` and an empty hole a dot.",
                     "properties": {
                       "ropes": {
                         "type": "string"
@@ -4011,7 +4011,7 @@
                 "type": "object",
                 "required": ["ropes", "tangle"],
                 "additionalProperties": false,
-                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their contacts and height order. Each rope is written as its two holes, then its contacts in order, each a number the rope it is caught on writes too and which of its two legs lies over; then each pair's height order. A board is refused where a hole holds two ends, a contact is not on two ropes once each, or a rope with no contact runs over another's peg. After a move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and hooks or unhooks as it crosses). A move that empties one rope's two holes takes the rope out, and the rope board refuses it unless the rope is free: caught on none and on top of every rope it crosses.",
+                "description": "A grid of holes with ropes between them, hooked round each other (`engine/position/segments/ropes.ts`): `ropes` the layer of pegs, of domain `range(0, 2 * n)` for `n` ropes, 0 an empty hole and else the rope and which of its ends, and `tangle` the layer `over: tangle` of their bends and which lies over at each crossing. Each rope is written as its two holes, then its bends in order, in hundredths of a hole; then for each crossing, whether the earlier rope lies over. A board is refused where a hole holds two ends, or a rope is bent twice in one place. After a move carries a peg from a hole to a hole, the rope board lays that rope (an end lifted goes over every rope in its way, and then each rope pulls straight as far as a real one could). A move that empties one rope's two holes takes the rope out, and the rope board refuses it unless the rope is free: on top of every rope it crosses.",
                 "properties": {
                   "ropes": {
                     "type": "string"
@@ -4790,7 +4790,7 @@
             },
             "ropes": {
               "type": "object",
-              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes-deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled by up to `moves` random moves of an end with nothing coming off, each leaving the board plain to read (every hook in the open, no rope over a peg), to the first board with no rope free that the rope board's search clears within `budget` positions in a line of `line` moves, least and most. Any game of ropes or strings hooked round each other between pegs.",
+              "description": "A planning game's start of hooked ropes (`engine/position/hooked-ropes-deal.ts`): the pegs `layer`, which the ID writes as `ropes` with its tangle, holds as many ropes as its domain's most halved, laid straight between holes at random at a random height order, then tangled by up to `moves` moves of an end, each the most tangling of a few at random that leave the board plain to read, to the first board with no rope free that the rope board's search clears within `budget` positions in a line of `line` moves, least and most (of fewer ropes than the least, one fewer than they). Any game of ropes or strings hooked round each other between pegs.",
               "required": ["layer", "moves", "line", "budget"],
               "additionalProperties": false,
               "properties": {

@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 import {
   DESC_REPEATED,
   DESC_TOO_SHORT,
-  DESC_UNPAIRED_HOOK,
   type DescError,
 } from "../../contract/desc-error.ts";
 import { randomNew } from "../../random/index.ts";
+import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "../desc.ts";
 import type { HookedBoard } from "../hooked-ropes.ts";
-import { type HookedDeal, hookedStart } from "../hooked-ropes-deal.ts";
+import { hookedStart } from "../hooked-ropes-deal.ts";
 import { hookedLayers, hookedOf } from "../hooked-ropes-layers.ts";
 
 const ID: readonly PositionSegment[] = [{ ropes: "peg", tangle: "tangle" }];
@@ -40,71 +40,79 @@ const written = (w: number, b: HookedBoard): string =>
   encodePosition(ID, w, { position: hookedLayers(b), dealt: {}, par: null });
 
 describe("the ropes segment", () => {
-  it("reads a hook as one contact on both ropes, each with its leg over", () => {
-    // Two diagonals of a 4 by 4 grid, hooked where they cross.
-    const b = board(4, 4, 2, "0-15:0a;3-12:0b/1");
-    if (typeof b === "string") throw new Error(b);
-    expect(b.ropes).toEqual([
-      { ends: [0, 15], hooks: [{ id: 0, rope: 1, overLeg: 0 }] },
-      { ends: [3, 12], hooks: [{ id: 0, rope: 0, overLeg: 1 }] },
-    ]);
-    expect(b.above).toEqual([
-      [false, true],
-      [false, false],
-    ]);
-  });
+  // Two V's caught in each other, the first over at its first crossing.
+  const HOOK = "0-3:200.225;12-15:200.180/10";
 
-  it("numbers contacts in order of first appearance, so a board has one desc", () => {
-    const b = board(4, 4, 2, "0-15:7b;3-12:7a/0");
+  it("reads each rope's bends, and which lies over at each crossing", () => {
+    const b = board(4, 4, 2, HOOK);
     if (typeof b === "string") throw new Error(b);
-    expect(written(4, b)).toBe("0-15:0b;3-12:0a/0");
+    expect(b.ropes.map((r) => r?.ends)).toEqual([
+      [0, 3],
+      [12, 15],
+    ]);
+    // A hair off the place written, so that no three points are in line.
+    expect(b.ropes[0]?.bends[0].x).toBeCloseTo(1.5, 2);
+    expect(b.ropes[0]?.bends[0].y).toBeCloseTo(1.75, 2);
+    expect(b.crossings.map((c) => c.over)).toEqual([true, false]);
+    expect(written(4, b)).toBe(HOOK);
   });
 
   it("writes and reads back every dealt board as it was", () => {
-    const deal: HookedDeal = {
+    const deal = {
       w: 4,
       h: 4,
-      ropes: 3,
-      moves: 16,
-      line: [3, 5],
-      budget: 500,
-    };
-    let hooks = 0;
+      ropes: 4,
+      moves: 24,
+      line: [3, 7],
+      budget: 100,
+    } as const;
+    let bends = 0;
     for (let seed = 0; seed < 8; seed++) {
       const dealt = hookedStart(deal, randomNew(`ropes segment ${seed}`));
-      const desc = written(4, dealt);
-      const back = board(4, 4, 3, desc);
-      expect(back).toEqual(dealt);
-      hooks += dealt.ropes.reduce((n, r) => n + (r?.hooks.length ?? 0), 0);
+      expect(board(4, 4, 4, written(4, dealt))).toEqual(dealt);
+      bends += dealt.ropes.reduce((n, r) => n + (r?.bends.length ?? 0), 0);
     }
-    // The boards held contacts to write.
-    expect(hooks).toBeGreaterThan(8);
+    expect(bends).toBeGreaterThan(24);
+  });
+
+  it("writes and reads back boards play comes to", () => {
+    const rng = randomNew("ropes segment played");
+    let b = ropeBoard(
+      4,
+      4,
+      [
+        [0, 15],
+        [3, 12],
+        [1, 14],
+      ],
+      "010",
+    );
+    for (let i = 0; i < 60; i++) {
+      b = randomlyMoved(b, rng);
+      expect(board(4, 4, 3, written(4, b))).toEqual(b);
+    }
   });
 
   it("refuses two ends in one hole", () => {
-    expect(board(4, 4, 2, "0-15:0a;0-12:0b/1")).toBe(DESC_REPEATED);
-    expect(board(4, 4, 2, "0-0:0a;3-12:0b/1")).toBe(DESC_REPEATED);
+    expect(board(4, 4, 2, "0-15;0-12/")).toBe(DESC_REPEATED);
+    expect(board(4, 4, 2, "0-0;3-12/")).toBe(DESC_REPEATED);
   });
 
-  it("refuses a contact not on two ropes once each", () => {
-    expect(board(4, 4, 2, "0-15:0a;3-12:1b/1")).toBe(DESC_UNPAIRED_HOOK);
-    expect(board(4, 4, 2, "0-15:0a0b;3-12/1")).toBe(DESC_UNPAIRED_HOOK);
-    expect(board(4, 4, 3, "0-15:0a;3-12:0b;1-13:0a/111")).toBe(DESC_UNPAIRED_HOOK);
+  it("refuses a rope bent twice in one place", () => {
+    expect(board(4, 4, 2, "0-3:200.225:200.225;12-15/00")).toBe(DESC_REPEATED);
+  });
+
+  it("refuses a bend off the board, and a desc cut short", () => {
+    expect(typeof board(4, 4, 2, "0-3:400.225;12-15/")).toBe("string");
+    expect(board(4, 4, 2, "0-3:200.225;12-15:200.180/1")).toBe(DESC_TOO_SHORT);
+    expect(board(4, 4, 2, "0-3:200")).toBe(DESC_TOO_SHORT);
   });
 
   it("reads a straight rope over another's peg, which play reaches", () => {
-    // Socket 5 lies on the diagonal from 0 to 15.
-    expect(typeof board(4, 4, 2, "0-15;5-7/0")).not.toBe("string");
-  });
-
-  it("reads a coil with no room for its crossings, which is drawn shorter", () => {
-    // The first rope wound twice round the second, which runs from hole 4 to
-    // hole 6, with its end in hole 5 between them.
-    expect(board(4, 4, 2, "5-0:0a1b;4-6:1b0a/0")).toHaveProperty("ropes");
-  });
-
-  it("refuses a desc cut short", () => {
-    expect(board(4, 4, 2, "0-15:0a;3-12:0b/")).toBe(DESC_TOO_SHORT);
-    expect(board(4, 4, 2, "0-15:0a")).toBe(DESC_TOO_SHORT);
+    // Hole 5 lies on the diagonal from 0 to 15.
+    const b = board(4, 4, 2, "0-15;5-7/");
+    expect(typeof b === "string" ? board(4, 4, 2, "0-15;5-7/0") : b).toHaveProperty(
+      "ropes",
+    );
   });
 });

@@ -14,25 +14,17 @@ move to an empty socket SHALL be refused.
   back across B
 - **THEN** A and B are hooked, and neither is free
 
-### Requirement: Rules: A hooked rope's leg laid over again unhooks or winds once more
+### Requirement: Rules: A hook is undone by taking an end back the way it went over
 
-Of a rope hooked on another, the leg from the hook nearest the moving end
-to that end SHALL decide what laying the end over the other again does: an
-over-leg SHALL slide off, undoing that hook, and with none left the rope
-SHALL lie under the other; an under-leg SHALL wind the rope round the other
-once more.
+An end carried back across a hooked rope where its own rope lies over it SHALL
+undo that crossing, and with it the hook; carried across where its rope lies
+under, it SHALL wind the two round each other once more, up to twice.
 
-#### Scenario: Laying a hooked rope's over-leg back over unhooks it
+#### Scenario: Taken back the way it went over
 
-- **WHEN** rope A is hooked on rope B with the leg to A's moving end over B,
-  and that end is moved to a socket across B
-- **THEN** A and B are no longer hooked, and A lies under B where they cross
-
-#### Scenario: Laying a hooked rope's under-leg back over winds it once more
-
-- **WHEN** rope A is hooked on rope B with the leg to A's moving end under
-  B, and that end is moved to a socket across B
-- **THEN** A is wound round B twice, and both stay on the board
+- **WHEN** a rope lay under another, was hooked on it by carrying an end back
+  over, and that end is carried back again
+- **THEN** the hook is undone, and the rope lies under the other as before
 
 #### Scenario: Wound a third time
 
@@ -40,21 +32,22 @@ once more.
   under-leg
 - **THEN** the move cannot be made, and the line under the board says why
 
-### Requirement: Rules: A rope that sweeps across another lies over it
+### Requirement: Rules: A rope beneath another cannot slip past its peg
 
-Where a move brings two ropes to cross that did not, neither of them the
-moved rope nor caught on the other, the rope that swept over the other's
-socket, or swept its bend across the other, SHALL lie over it.
+Every rope SHALL be pulled straight as far as a real one could go
+(`described-position`): one on top slips off another's end, and one beneath
+stays caught round the other's peg.
 
-#### Scenario: A rope let go springs over a socket
+#### Scenario: An end carried straight down
 
-- **WHEN** a move lets rope B go, and B straightens across the socket of
-  rope D, which lay over B but did not cross it
-- **THEN** B lies over D
+- **WHEN** a rope runs from (1, 5) to (2, 2) under one from (4, 1) to (1, 4),
+  and its end is carried from (2, 2) to (2, 4)
+- **THEN** the two are hooked, though straight lines between their pegs would
+  not cross
 
 ### Requirement: Rules: A free rope stays until the player takes it out
 
-A rope with no hook that lies above every rope it crosses SHALL be free. A
+A rope that lies under none SHALL be free. A
 free rope SHALL stay on the board until the player takes it out, which is a
 move of its own; taking out a rope that is not free SHALL be refused. The
 board SHALL be solved when every rope is taken out.
@@ -81,40 +74,37 @@ least 4 holes, so that six ropes' ends leave holes free on the smallest grid.
 - **WHEN** `3x4r2` is read
 - **THEN** it is refused
 
-### Requirement: Description: Each rope's holes and hooks, then each pair's order
+### Requirement: Description: Each rope's holes and bends, then each crossing
 
-A description SHALL write each rope as its two holes `a-b`, by their index
-in reading order, then after `:` its hooks in order from its first end, each
-a number the other rope writes too and `a` or `b` for the leg that lies over
-there; ropes split by `;`, then `/` and the height order of each pair as a
-bit.
+A description SHALL write each rope as its two holes `a-b`, by their index in
+reading order, then each bend from its first end as `:x.y`, in hundredths of a
+hole from the board's top left corner; ropes split by `;`, then `/` and for
+each crossing, by the earlier rope, the later, then along each, `1` where the
+earlier lies over.
 
-#### Scenario: Two diagonals hooked
+#### Scenario: Two ropes hooked
 
-- **WHEN** `4x4r2:0-15:0a;3-12:0b/1` is loaded
-- **THEN** the two diagonals are hooked where they cross, the first rope's
-  leg toward its first end over the second, and both stay on the board
+- **WHEN** `4x5r3:0-3:200.225;12-15:200.180;16-19/10` is loaded
+- **THEN** the first two ropes bend through each other, the first over on the
+  left and under on the right
 
 ### Requirement: Description: A board no rope could be seen on is refused
 
-`newState` SHALL refuse two ends in a hole and a hook not written by two
-ropes once each. A coil with no room for its turns SHALL load, drawn
-tighter. A rope with no hook
-running straight over another's peg SHALL load, since play reaches one and
-the drawing shows which lies on top.
+`newState` SHALL refuse two ends in a hole, a rope bent twice in one place, a
+bend off the board, and more or fewer orders than the ropes cross at. Any
+order of crossings SHALL load.
 
-#### Scenario: A rope straight over a peg
+#### Scenario: A crossing with no order
 
-- **WHEN** `4x4r2:0-3;1-13/1` is loaded
-- **THEN** it loads, the top row's rope drawn over the peg in hole 1
+- **WHEN** `4x5r3:0-3:200.225;12-15:200.180;16-19/1` is loaded
+- **THEN** it is refused
 
-### Requirement: Generation: A tangle the search clears in three to six moves
+### Requirement: Generation: A tangle the search clears in three moves or more
 
 The generator SHALL lay straight ropes at random at a random height order,
-tangle them with at most 40 random moves of an end, each leaving the board
-plain to read (`described-position`), and keep the first board where no rope
-is free and the search clears it within 500 positions in a line of 3 to 6
-moves of an end. The game has no difficulty tiers: its difficulty is the
+tangle them by at most 24 moves of an end, and keep the first board where no
+rope is free and the search clears it within 100 positions in a line of 3 to 7
+moves of an end, or 2 for three ropes (`described-position`). The game has no difficulty tiers: its difficulty is the
 board's size and ropes.
 
 #### Scenario: Every preset deals a board that loads
@@ -172,24 +162,18 @@ others; frees others; frees the moved rope; lets go its rope's last hook on
 others; unwinds a twist that still holds; lays its rope across one, on top;
 readies the next move to unhook ropes; else the move alone. Past its budget it SHALL say so.
 
-#### Scenario: A move that takes one turn out of a coil
+#### Scenario: A move that takes one turn out of two
 
-- **WHEN** a hint is asked on `4x4r3:9-15:0a;12-4:1a2b3b;7-10:2a3b1a0a/010`
+- **WHEN** a hint is asked on
+  `4x4r4:6-10:241.94:192.215;1-3:231.139;7-2;13-12:207.167:202.209/10101110`
 - **THEN** it says the move unwinds its rope once from the outlined rope,
   still hooked, and not that it unhooks it
 
-#### Scenario: A move that unhooks
-
-- **WHEN** a hint is asked on `4x4r3:5-3:0a1a2b;2-12:0a3b;11-13:3a2b1b/101`
-- **THEN** it reads "Move the ringed end to the ringed hole: that unhooks
-  its rope from the rope on the outlined pegs."
-
-#### Scenario: A move that unhooks two ropes at once
+#### Scenario: A move that only readies the next
 
 - **WHEN** a hint is asked on
-  `6x6r6:28-17:0a1b;0-32:2b;19-11:3a1a;35-33:2a4a;24-29:4a5b;13-4:0b5b3b/000110101110011`
-- **THEN** it says the move unhooks its rope from the ropes on the outlined
-  pegs, and outlines the pegs of both
+  `4x6r4:23-20:146.277;12-11;1-0:210.406;21-6/1110000011`
+- **THEN** it says the next move can then unhook the outlined rope
 
 ### Requirement: Hint: Another rope is shown by its pegs, never its color
 

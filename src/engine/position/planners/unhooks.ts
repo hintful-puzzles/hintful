@@ -13,15 +13,16 @@
 import { searchRefusal, solveBySearch } from "../../hint/search-outcome.ts";
 import type { Layers } from "../../solve/position-runtime.ts";
 import type { PositionState } from "../board.ts";
-import { freeRopes, type HookedBoard, moveEnd } from "../hooked-ropes.ts";
-import { hookedOf } from "../hooked-ropes-layers.ts";
 import {
-  clearing,
-  isTakeOut,
-  played,
-  type RopeMove,
-  ShapeMemo,
-} from "../hooked-ropes-search.ts";
+  freeRopes,
+  type HookedBoard,
+  hookedOn,
+  liesOn,
+  moveEnd,
+  timesCrossed,
+} from "../hooked-ropes.ts";
+import { hookedOf } from "../hooked-ropes-layers.ts";
+import { clearing, isTakeOut, played, type RopeMove } from "../hooked-ropes-search.ts";
 import type { Builder, Planner, PlannerContext } from "./planner.ts";
 
 /** The move `unhooks` plans, which carries a peg from the hole `from` binds
@@ -38,6 +39,10 @@ export interface UnhooksMove {
   readonly tangle: string;
   readonly budget: number;
 }
+
+/** How many positions the search takes before it goes on from the one it came
+ * nearest by. */
+const LEG = 40;
 
 /** What the planner says of the first move of a line, as the facts of the
  * `unhooks` planner (`planners.ts`) hold them; a rope is told by its two
@@ -58,10 +63,6 @@ interface UnhooksFacts {
   readonly readiedAt: readonly number[];
   readonly empties: boolean;
 }
-
-/** How many contacts rope `a` holds with rope `b`. */
-const contacts = (board: HookedBoard, a: number, b: number): number =>
-  board.ropes[a]?.hooks.filter((h) => h.rope === b).length ?? 0;
 
 /** The holes of rope `r` on `board`. */
 const holesOf = (board: HookedBoard, r?: number): readonly number[] =>
@@ -93,15 +94,12 @@ function readiedFor(
   a: number,
   left: number,
   next: RopeMove | null,
-  memo: ShapeMemo,
 ): Pick<UnhooksFacts, "readied" | "readiedAt" | "empties"> {
   if (next === null || isTakeOut(next))
     return { readied: 0, readiedAt: [], empties: false };
-  const laid = played(board, next, memo);
-  const holds = (at: HookedBoard, b: number) => contacts(at, next.rope, b) > 0;
-  const from = board.ropes.flatMap((_, b) =>
-    holds(board, b) && !holds(laid, b) ? [b] : [],
-  );
+  const laid = played(board, next);
+  const [had, has] = [hookedOn(board)[next.rope], hookedOn(laid)[next.rope]];
+  const from = board.ropes.flatMap((_, b) => (had.has(b) && !has.has(b) ? [b] : []));
   const readied = from.length === 0 ? [] : [next.rope, ...from].filter((r) => r !== a);
   return {
     readied: readied.length,
@@ -117,34 +115,30 @@ function factsOf(
   move: RopeMove,
   left: number,
   next: RopeMove | null,
-  memo: ShapeMemo,
 ): UnhooksFacts {
   if (isTakeOut(move)) return TAKES_OUT;
-  const laid = moveEnd(before, move, memo.taut);
+  const laid = moveEnd(before, move);
   if (typeof laid === "string") throw new Error(`unhooks: a move refused: ${laid}`);
   const a = move.rope;
   const was = holesOf(before, a);
-  const wasFree = new Set(freeRopes(before, memo.taut));
-  const freed = freeRopes(laid, memo.taut).filter((r) => !wasFree.has(r));
+  const wasFree = new Set(freeRopes(before));
+  const freed = freeRopes(laid).filter((r) => !wasFree.has(r));
   const others = before.ropes.flatMap((r, b) => (r !== null && b !== a ? [b] : []));
   // A pair wound round each other more than once stays hooked when one
   // turn comes out, so that is told apart from letting go.
-  const loosened = others.filter((b) => contacts(laid, a, b) < contacts(before, a, b));
-  const unhooked = loosened.filter((b) => contacts(laid, a, b) === 0);
-  const unwound = loosened.find((b) => contacts(laid, a, b) > 0);
+  const [hooks, held] = [hookedOn(before)[a], hookedOn(laid)[a]];
+  const unhooked = others.filter((b) => hooks.has(b) && !held.has(b));
+  const times = (at: HookedBoard, b: number) => timesCrossed(at, a, b);
+  const unwound = others.find(
+    (b) => hooks.has(b) && held.has(b) && times(laid, b) < times(before, b),
+  );
   // A rope it did not cross, which it now crosses on top, hooked on neither.
-  const pair =
-    (a2: number, b2: number) =>
-    ([p, q]: readonly [number, number]) =>
-      (p === a2 && q === b2) || (p === b2 && q === a2);
-  const crossedBefore = memo.of(before).crossing;
-  const crossedAfter = memo.of(laid).crossing;
   const over = others.find(
     (b) =>
-      contacts(laid, a, b) === 0 &&
-      !crossedBefore.some(pair(a, b)) &&
-      crossedAfter.some(pair(a, b)) &&
-      laid.above[a][b],
+      !held.has(b) &&
+      times(before, b) === 0 &&
+      times(laid, b) > 0 &&
+      liesOn(laid, a, b),
   );
   return {
     takesOut: false,
@@ -158,7 +152,7 @@ function factsOf(
     unwoundAt: holesOf(before, unwound),
     liesOver: over !== undefined,
     liesOverAt: holesOf(before, over),
-    ...readiedFor(laid, a, move.end === 0 ? was[0] : was[1], next, memo),
+    ...readiedFor(laid, a, move.end === 0 ? was[0] : was[1], next),
   };
 }
 
@@ -169,7 +163,6 @@ function described<M>(
   how: UnhooksMove,
   board: HookedBoard,
   line: readonly RopeMove[],
-  memo: ShapeMemo,
 ): M[] {
   const out: M[] = [];
   let at = board;
@@ -181,7 +174,7 @@ function described<M>(
         ? { move: how.takes, [how.from]: rope.ends[0], [how.to]: rope.ends[1] }
         : { move: how.unhooks, [how.from]: rope.ends[m.end], [how.to]: m.to }) as M,
     );
-    at = played(at, m, memo);
+    at = played(at, m);
   }
   return out;
 }
@@ -192,31 +185,24 @@ function build<
   B,
   D extends string,
 >(cx: PlannerContext<P, M, B, D>, how: UnhooksMove): Planner<PositionState<P, B>, M> {
-  // The shapes of each game's boards, kept while the board is: a walk's next
-  // hint is asked of a position the search before it met.
-  const memos = new WeakMap<object, ShapeMemo>();
   /** The line from `s` and what its first move does, or why there is none. */
   const find = (s: PositionState<P, B>) => {
-    const memo = memos.get(s.board) ?? new ShapeMemo();
-    memos.set(s.board, memo);
     const board = hookedOf(
       cx.spaceOf(s).w,
       s.position[how.pegs],
       s.position[how.tangle],
     );
-    const found = clearing(board, how.budget, memo);
+    const found = clearing(board, LEG, Math.ceil(how.budget / LEG));
     if (found.kind !== "found") return { found, facts: null };
     const [first] = found.line;
     const ends = found.line.filter((m) => !isTakeOut(m)).length;
     return {
       found: {
         kind: "found",
-        line: described<M>(how, board, found.line, memo),
+        line: described<M>(how, board, found.line),
       } as const,
       facts:
-        first === undefined
-          ? null
-          : factsOf(board, first, ends, found.line[1] ?? null, memo),
+        first === undefined ? null : factsOf(board, first, ends, found.line[1] ?? null),
     };
   };
   return {

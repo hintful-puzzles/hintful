@@ -18,13 +18,11 @@ exact model: only the drawing looks physical.
   none, comes off by itself. The board is solved when every rope is off.
 - **Moves follow rules, not physics** (design.md § "The rope model"): an end
   lifted goes over every rope in its way; a rope that passed under another
-  and is laid back over it is hooked on it; a hooked rope whose over-leg is
-  laid over the other again slides off it, and one whose under-leg is laid
-  over it again is wound round it once more. Ropes otherwise slide freely
-  over and under each other: only a hook holds.
-- **A taut drawing**: each rope is straight between the hooks it is caught
-  on, and each hook sits where the ropes through it are shortest, a convex
-  problem the engine solves the same way every time.
+  and is laid back over it is hooked on it. Then every
+  rope pulls straight as far as a real one could: one on top slips off
+  another's end, and one beneath stays caught round its peg.
+- **A drawing that is the state**: a rope is the line it lies along, and at
+  each crossing one lies over, which is all the board holds.
 - **A hint by search**: the first move of a short way to clear the board,
   saying what it does (unhooks a rope, frees a rope).
 - Only the mechanic is taken from the boards the owner showed: no other
@@ -40,7 +38,7 @@ exact model: only the drawing looks physical.
 ### Modified Capabilities
 
 - `described-position`: a board of ropes between sockets with hooks, its
-  move, its taut drawing, its id segment and its deal.
+  move, its drawing, its id segment and its deal.
 
 ## Impact
 

@@ -1,43 +1,47 @@
-/** The `ropes` segment: ropes between the holes of a grid, hooked on each
- * other (`hooked-ropes.ts`). */
+/** The `ropes` segment: ropes between the holes of a grid, over and under
+ * each other (`hooked-ropes.ts`). */
 
-import { DESC_REPEATED, DESC_UNPAIRED_HOOK } from "../../contract/desc-error.ts";
-import { isDigit } from "../../game-id/decimal.ts";
+import { DESC_REPEATED } from "../../contract/desc-error.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
-import { type Hook, type HookedBoard, renumbered } from "../hooked-ropes.ts";
+import {
+  bendPoint,
+  crossed,
+  GRAIN,
+  type HookedBoard,
+  type Rope,
+} from "../hooked-ropes.ts";
 import { hookedLayers, hookedOf, socketGrid } from "../hooked-ropes-layers.ts";
 import type { SegmentKind } from "./segment.ts";
 
 /**
- * Each rope of layer `ropes`, the pegs, as its two holes `a-b`, then, after
- * a `:` where it has any, its contacts in order from its first end: each a
- * number the rope it is caught on writes too, then `a` or `b`, which of the
- * rope's two legs there lies over the other rope, the one toward its first
- * end or its second. Ropes are split by `;`. Then `/`, and for each pair of
- * ropes, the first with the second, the first with the third and on, `1`
- * where the earlier lies over the later and `0` where it lies under. The
- * board's ropes are as many as the pegs' most value says, and `tangle` is
- * the layer of their contacts and height order (`hooked-ropes-layers.ts`).
+ * Each rope of layer `ropes`, the pegs, as its two holes `a-b`, then its bends
+ * in order from its first end, each `:x.y`, in hundredths of a hole from the
+ * board's top left corner. Ropes are split by `;`. Then `/`, and for each
+ * place two ropes cross, or one crosses itself, `1` where the earlier rope
+ * (or the earlier stretch of the one) lies over and `0` where it lies under,
+ * by the earlier rope, the later, then along each. The board's ropes are as
+ * many as the pegs' most value says, and `tangle` is the layer of their bends
+ * and crossings (`hooked-ropes-layers.ts`).
  *
- * A board is refused where a hole holds two ends, or where a contact is not
- * on two ropes once each.
+ * A board is refused where a hole holds two ends, or a rope has two bends in
+ * one place.
  */
 export interface RopesSegment {
   readonly ropes: string;
   readonly tangle: string;
 }
 
-/** The most a contact's number may be: far past any board's count. */
-const MOST_CONTACT = 9999;
+/** Where the board's corner lies from its first hole's middle, in bends. */
+const CORNER = GRAIN / 2;
 
-/** A rope as the desc writes it: its holes, and its contacts by number. */
-interface Written {
-  readonly ends: [number, number];
-  readonly hooks: readonly { readonly id: number; readonly overLeg: 0 | 1 }[];
-}
-
-/** One rope's holes and contacts, refused where a hole is `taken`. */
-function readRope(r: DescReader, size: number, taken: Set<number>): Written {
+/** One rope, the `a`th, refused where a hole is `taken`. */
+function readRope(
+  r: DescReader,
+  a: number,
+  w: number,
+  size: number,
+  taken: Set<number>,
+): Rope {
   const ends: [number, number] = [r.int(0, size - 1), -1];
   r.expect("-");
   ends[1] = r.int(0, size - 1);
@@ -45,89 +49,45 @@ function readRope(r: DescReader, size: number, taken: Set<number>): Written {
     if (taken.has(s)) r.fail(DESC_REPEATED);
     taken.add(s);
   }
-  const hooks: { id: number; overLeg: 0 | 1 }[] = [];
-  if (r.accept(":"))
-    do
-      hooks.push({
-        id: r.int(0, MOST_CONTACT),
-        overLeg: r.char((c) => c === "a" || c === "b") === "a" ? 0 : 1,
-      });
-    while (r.peekIs(isDigit));
-  return { ends, hooks };
-}
-
-/** `n` ropes, and each pair's height order. */
-function readRopes(
-  r: DescReader,
-  size: number,
-  n: number,
-): { ropes: Written[]; above: boolean[][] } {
-  const taken = new Set<number>();
-  const ropes: Written[] = [];
-  for (let a = 0; a < n; a++) {
-    if (a > 0) r.expect(";");
-    ropes.push(readRope(r, size, taken));
+  const bends: Rope["bends"][number][] = [];
+  while (r.accept(":")) {
+    const x = r.int(0, w * GRAIN - 1);
+    r.expect(".");
+    const y = r.int(0, (size / w) * GRAIN - 1);
+    const at = bendPoint(a, { x: (x - CORNER) / GRAIN, y: (y - CORNER) / GRAIN });
+    if (bends.some((p) => p.x === at.x && p.y === at.y)) r.fail(DESC_REPEATED);
+    bends.push(at);
   }
-  r.expect("/");
-  const above = ropes.map(() => ropes.map(() => false));
-  for (let a = 0; a < n; a++)
-    for (let b = a + 1; b < n; b++) {
-      above[a][b] = r.char((c) => c === "0" || c === "1") === "1";
-      above[b][a] = !above[a][b];
-    }
-  return { ropes, above };
-}
-
-/** The board the ropes make, each contact paired with the other rope that
- * writes its number: a contact on one rope, on three, or twice on one is no
- * contact. */
-function paired(
-  r: DescReader,
-  { ropes, above }: { ropes: readonly Written[]; above: boolean[][] },
-  sockets: HookedBoard["sockets"],
-): HookedBoard {
-  const holders = new Map<number, number[]>();
-  ropes.forEach(({ hooks }, a) => {
-    for (const { id } of hooks) holders.set(id, [...(holders.get(id) ?? []), a]);
-  });
-  for (const on of holders.values())
-    if (on.length !== 2 || on[0] === on[1]) r.fail(DESC_UNPAIRED_HOOK);
-  return renumbered({
-    sockets,
-    ropes: ropes.map(({ ends, hooks }, a) => ({
-      ends,
-      hooks: hooks.map(({ id, overLeg }): Hook => {
-        const [p, q] = holders.get(id) as number[];
-        return { id, rope: p === a ? q : p, overLeg };
-      }),
-    })),
-    above,
-  });
+  return { ends, bends };
 }
 
 export const ropes: SegmentKind<RopesSegment> = {
   encode(seg, { w, position }) {
     const board = hookedOf(w, position[seg.ropes], position[seg.tangle]);
-    const ids = new Map<number, number>();
+    const place = (v: number) => Math.round(v * GRAIN) + CORNER;
     const written = board.ropes.map((rope) => {
       if (rope === null)
         throw new Error("position: a rope off, which a desc never starts");
-      const hooks = rope.hooks.map(({ id, overLeg }) => {
-        if (!ids.has(id)) ids.set(id, ids.size);
-        return `${ids.get(id)}${overLeg === 0 ? "a" : "b"}`;
-      });
-      return `${rope.ends[0]}-${rope.ends[1]}${hooks.length > 0 ? `:${hooks.join("")}` : ""}`;
+      const bends = rope.bends.map(({ x, y }) => `:${place(x)}.${place(y)}`);
+      return `${rope.ends[0]}-${rope.ends[1]}${bends.join("")}`;
     });
-    let order = "";
-    for (let a = 0; a < board.ropes.length; a++)
-      for (let b = a + 1; b < board.ropes.length; b++)
-        order += board.above[a][b] ? "1" : "0";
-    return `${written.join(";")}/${order}`;
+    const order = board.crossings.map(({ over }) => (over ? "1" : "0"));
+    return `${written.join(";")}/${order.join("")}`;
   },
   decode(seg, { r, board: { w }, size, bounds, position }) {
-    const read = readRopes(r, size, bounds()[seg.ropes][1] >> 1);
-    const board = paired(r, read, socketGrid(w, size));
-    const { peg, tangle } = hookedLayers(board);
+    const taken = new Set<number>();
+    const read: Rope[] = [];
+    for (let a = 0; a < bounds()[seg.ropes][1] >> 1; a++) {
+      if (a > 0) r.expect(";");
+      read.push(readRope(r, a, w, size, taken));
+    }
+    r.expect("/");
+    const sockets = socketGrid(w, size);
+    const crossings: HookedBoard["crossings"] = crossed(sockets, read).map((c) => ({
+      ...c,
+      over: r.char((v) => v === "0" || v === "1") === "1",
+    }));
+    const { peg, tangle } = hookedLayers({ sockets, ropes: read, crossings });
     position[seg.ropes] = peg;
     position[seg.tangle] = tangle;
   },

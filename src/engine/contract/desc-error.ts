@@ -143,9 +143,6 @@ export const DESC_UNBALANCED_TUBES = descError(
 
 /** Ropes where one is hooked on another that is not hooked on it, or on
  * itself. */
-export const DESC_UNPAIRED_HOOK = descError(
-  "This game ID hooks a rope on a rope that is not hooked on it.",
-);
 
 /** The puzzle has more than one solution. A game whose mistake check compares
  * the board with its answer plays only boards that have exactly one

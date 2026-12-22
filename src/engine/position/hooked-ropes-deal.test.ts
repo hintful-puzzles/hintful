@@ -1,59 +1,48 @@
-/** The deal of a board of hooked ropes: what it keeps, and that a seed
- * deals one board. */
+/** The deal of a board of hooked ropes: what it keeps, that it varies, and
+ * that a seed deals one board. */
 
 import { describe, expect, it } from "vitest";
 import { randomNew } from "../random/index.ts";
-import { freeRopes } from "./hooked-ropes.ts";
+import { ropeBoard } from "../testing/ropes.ts";
+import { freeRopes, hookedOn, timesCrossed } from "./hooked-ropes.ts";
 import {
-  DEALT_TURNS,
+  DEALT_CROSSINGS,
   type HookedDeal,
   hookedStart,
   straightRopes,
 } from "./hooked-ropes-deal.ts";
-import { clearing, isTakeOut, ShapeMemo } from "./hooked-ropes-search.ts";
-import { crowded } from "./hooked-ropes-twist.ts";
+import { clearing, isTakeOut } from "./hooked-ropes-search.ts";
+import { bunched, crowded } from "./hooked-ropes-strands.ts";
 
-const DEAL: HookedDeal = { w: 4, h: 4, ropes: 3, moves: 40, line: [2, 4], budget: 500 };
+const DEAL: HookedDeal = { w: 4, h: 6, ropes: 4, moves: 24, line: [3, 7], budget: 100 };
 
 describe("straightRopes", () => {
-  it("lays no rope over a socket another rope's end is in", () => {
+  it("lays straight ropes, their ends in holes of their own, plain to read", () => {
     for (let seed = 0; seed < 50; seed++) {
-      const { sockets, ropes } = straightRopes(DEAL, randomNew(`straight ${seed}`));
-      const ends = ropes.flatMap((r) => r?.ends ?? []);
+      const board = straightRopes(DEAL, randomNew(`straight ${seed}`));
+      const ends = board.ropes.flatMap((r) => r?.ends ?? []);
       expect(new Set(ends).size).toBe(2 * DEAL.ropes);
-      for (const r of ropes) {
-        if (r === null) throw new Error("a rope dealt off");
-        const [p, q] = r.ends.map((s) => sockets[s]);
-        for (const s of ends) {
-          if (r.ends.includes(s)) continue;
-          const c = sockets[s];
-          const cross = (q.x - p.x) * (c.y - p.y) - (q.y - p.y) * (c.x - p.x);
-          const inside =
-            Math.min(p.x, q.x) <= c.x &&
-            c.x <= Math.max(p.x, q.x) &&
-            Math.min(p.y, q.y) <= c.y &&
-            c.y <= Math.max(p.y, q.y);
-          expect(cross !== 0 || !inside).toBe(true);
-        }
-      }
+      expect(board.ropes.every((r) => r?.bends.length === 0)).toBe(true);
+      expect(crowded(board)).toBeNull();
     }
   });
 });
 
 describe("hookedStart", () => {
-  it("deals a board plain to read, with no rope free and no pair wound more than once, that the search clears in range", () => {
-    for (let seed = 0; seed < 40; seed++) {
-      const board = hookedStart(DEAL, randomNew(`deal ${seed}`));
-      const memo = new ShapeMemo();
-      expect(freeRopes(board, memo.taut)).toEqual([]);
-      expect(crowded(board, memo.taut(board))).toBeNull();
-      for (const rope of board.ropes) {
-        const turns = new Map<number, number>();
-        for (const h of rope?.hooks ?? [])
-          turns.set(h.rope, (turns.get(h.rope) ?? 0) + 1);
-        for (const n of turns.values()) expect(n).toBeLessThanOrEqual(DEALT_TURNS);
-      }
-      const out = clearing(board, DEAL.budget, memo);
+  const deals = Array.from({ length: 20 }, (_, seed) =>
+    hookedStart(DEAL, randomNew(`deal ${seed}`)),
+  );
+
+  it("deals a board plain to read, no rope free and no pair crossed more than a hook does, that the search clears in range", () => {
+    for (const board of deals) {
+      expect(freeRopes(board)).toEqual([]);
+      expect(crowded(board)).toBeNull();
+      for (const a of board.ropes.keys())
+        for (const b of board.ropes.keys())
+          expect(a < b ? timesCrossed(board, a, b) : 0).toBeLessThanOrEqual(
+            DEALT_CROSSINGS,
+          );
+      const out = clearing(board, DEAL.budget);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;
       expect(ends).toBeGreaterThanOrEqual(DEAL.line[0]);
@@ -61,9 +50,40 @@ describe("hookedStart", () => {
     }
   });
 
+  it("varies which ropes are hooked on which", () => {
+    // The ropes by how many each is hooked on, whatever their numbers and
+    // places: a chain, a star, two pairs.
+    const kinds = new Set(
+      deals.map((b) =>
+        hookedOn(b)
+          .map((on) => on.size)
+          .sort()
+          .join(""),
+      ),
+    );
+    expect(kinds.size).toBeGreaterThan(1);
+  });
+
   it("deals one board for one seed", () => {
     expect(hookedStart(DEAL, randomNew("same"))).toEqual(
       hookedStart(DEAL, randomNew("same")),
     );
+  });
+});
+
+describe("what a deal reads a board by", () => {
+  it("finds a rope over a peg hard to read, and one clear of it not", () => {
+    const down = [5, 13] as const;
+    expect(crowded(ropeBoard(4, 4, [[0, 3], down], ""))).toBeNull();
+    expect(crowded(ropeBoard(4, 4, [[4, 7], down], "1"))).toBe("a rope over a peg");
+  });
+
+  it("counts the ropes that run through one spot", () => {
+    const hook = [
+      [0, 2, { x: 1, y: 1.2 }],
+      [12, 14, { x: 1, y: 0.8 }],
+    ] as const;
+    expect(bunched(ropeBoard(4, 4, hook, "10"))).toBe(0);
+    expect(bunched(ropeBoard(4, 4, [...hook, [4, 7]], "101010"))).toBeGreaterThan(0);
   });
 });

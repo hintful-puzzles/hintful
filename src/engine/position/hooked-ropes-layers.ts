@@ -2,24 +2,23 @@
  * A board of hooked ropes (`hooked-ropes.ts`) as a planning game's layers:
  * the holes are the grid's cells, and two layers hold the rest. The pegs are
  * a layer of a value a hole, which a description's move carries from hole to
- * hole as any piece. The tangle, each rope's contacts in order and the
- * height order of each pair, is one layer no formula reads: a list of
+ * hole as any piece. The tangle, each rope's bends in order and which lies
+ * over at each crossing, is one layer no formula reads: a list of
  * numbers as long as it needs, which the rope board alone writes.
  */
 
 import type { Point } from "../contract/types.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import {
+  bendPoint,
+  crossed,
   freeRopes,
-  type Hook,
+  GRAIN,
   type HookedBoard,
-  laidWithin,
   moveEnd,
   type Rope,
-  renumbered,
   takenOut,
 } from "./hooked-ropes.ts";
-import { ShapeMemo } from "./hooked-ropes-search.ts";
 
 /** The sockets of a grid `w` wide of `size` holes, a unit apart, in reading
  * order. */
@@ -37,9 +36,9 @@ const endOfPeg = (peg: number): { rope: number; end: 0 | 1 } => ({
 });
 
 /** The board the layers hold: `peg` a value a hole, and `tangle` the number
- * of ropes, then each rope's count of contacts and each contact's id, rope
- * and leg over, then each pair's height order, row by row. A rope with no
- * peg is off. */
+ * of ropes, then each rope's count of bends and each bend's place on their
+ * grid, then for each crossing, in the order `crossed` gives them, 1 where
+ * the first of its two lies over. A rope with no peg is off. */
 export function hookedOf(
   w: number,
   peg: ArrayLike<number>,
@@ -53,24 +52,22 @@ export function hookedOf(
     ends[rope][end] = s;
   }
   let at = 1;
-  const ropes: (Rope | null)[] = ends.map((e) => {
+  const ropes: (Rope | null)[] = ends.map((e, a) => {
     const k = tangle[at++];
-    const hooks: Hook[] = [];
-    for (let i = 0; i < k; i++, at += 3)
-      hooks.push({
-        id: tangle[at],
-        rope: tangle[at + 1],
-        overLeg: tangle[at + 2] as 0 | 1,
-      });
-    if (e[0] === -1 || e[1] === -1) {
-      if (e[0] !== e[1] || k > 0)
-        throw new Error("hooked-ropes: a rope half off, or hooked and off");
-      return null;
-    }
-    return { ends: e, hooks };
+    const bends: Point[] = [];
+    for (let i = 0; i < k; i++, at += 2)
+      bends.push(bendPoint(a, { x: tangle[at] / GRAIN, y: tangle[at + 1] / GRAIN }));
+    if (e[0] !== -1 && e[1] !== -1) return { ends: e, bends };
+    if (e[0] !== e[1] || k > 0)
+      throw new Error("hooked-ropes: a rope half off, or bent and off");
+    return null;
   });
-  const above = ends.map((_, a) => ends.map((_, b) => tangle[at + a * n + b] === 1));
-  return { sockets: socketGrid(w, peg.length), ropes, above };
+  const sockets = socketGrid(w, peg.length);
+  const crossings = crossed(sockets, ropes).map((c) => ({
+    ...c,
+    over: tangle[at++] === 1,
+  }));
+  return { sockets, ropes, crossings };
 }
 
 /** The layers that hold `board` ({@link hookedOf}): the tangle a layer of
@@ -80,17 +77,16 @@ export function hookedLayers(board: HookedBoard): {
   tangle: Float64Array;
 } {
   const peg = new Int32Array(board.sockets.length);
-  const n = board.ropes.length;
-  const tangle = [n];
+  const tangle = [board.ropes.length];
   board.ropes.forEach((rope, a) => {
-    tangle.push(rope?.hooks.length ?? 0);
+    tangle.push(rope?.bends.length ?? 0);
     if (rope === null) return;
     peg[rope.ends[0]] = pegOf(a, 0);
     peg[rope.ends[1]] = pegOf(a, 1);
-    for (const h of rope.hooks) tangle.push(h.id, h.rope, h.overLeg);
+    for (const p of rope.bends)
+      tangle.push(Math.round(p.x * GRAIN), Math.round(p.y * GRAIN));
   });
-  for (let a = 0; a < n; a++)
-    for (let b = 0; b < n; b++) tangle.push(board.above[a][b] ? 1 : 0);
+  for (const { over } of board.crossings) tangle.push(over ? 1 : 0);
   return { peg, tangle: Float64Array.from(tangle) };
 }
 
@@ -149,19 +145,18 @@ export function laidRopes<P extends Layers>(
     if (typeof moved === "string") throw new Error(`hooked-ropes: a move ${moved}`);
     next = moved;
   }
-  const { peg, tangle: tangled } = hookedLayers(renumbered(next));
+  const { peg, tangle: tangled } = hookedLayers(next);
   return { ...after, [pegs]: peg, [tangle]: tangled };
 }
 
 /** What the status line says of a carry that would wind a pair past
- * `MOST_TURNS`, two, which the board does not show. */
+ * `MOST_CROSSINGS`, which the board does not show. */
 export const WOUND_WORDS =
   "That would wind two ropes round each other a third time: two turns is the most.";
 
 /** Why `rules`' move may not be made on `p`, or `null` where it may: a
  * carry that winds a pair past the most turns, and a rope taken out that
- * is not free. A carry is judged as laid, before the sweep orders its new
- * crossings, which adds no turn. */
+ * is not free. */
 function refusalsOn<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
@@ -170,16 +165,15 @@ function refusalsOn<P extends Layers, M, D extends string>(
   p: P,
 ): (m: M) => string | null {
   const board = hookedOf(w, p[pegs], p[tangle]);
-  const { taut } = new ShapeMemo();
   let free: number[] | null = null;
   return (m) => {
     const change = pegChange(p[pegs], rules.play(p, m)[pegs]);
     if (change.kind === "out") {
-      free ??= freeRopes(board, taut);
+      free ??= freeRopes(board);
       return free.includes(change.rope) ? null : "not free";
     }
     const { rope, end } = endOfPeg(p[pegs][change.from]);
-    const laid = laidWithin(board, { rope, end, to: change.to }, taut);
+    const laid = moveEnd(board, { rope, end, to: change.to });
     return laid === "wound" ? WOUND_WORDS : typeof laid === "string" ? laid : null;
   };
 }

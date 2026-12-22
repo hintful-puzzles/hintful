@@ -2506,7 +2506,7 @@ moves never listed).
   (`walks`; the `hooking` fixture).
 - **A board of hooked ropes is the ID's `ropes` segment** (the `hooking`
   fixture): a layer of pegs a move carries as any piece, and a layer `over:
-  tangle`, the ropes' contacts and height order, as long as it needs, which
+  tangle`, the ropes' bends and crossings, as long as it needs, which
   no formula reads and no move assigns. A rope's winding is a list no value
   a cell can hold, and the engine's rope model, not a formula, decides what a
   carried end does to it. So the compiled `rules()` play the description's

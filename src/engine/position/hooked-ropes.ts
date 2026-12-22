@@ -1,47 +1,54 @@
 /**
- * Ropes between sockets, caught on each other at contacts: the board, the
+ * Ropes between sockets, lying over and under each other: the board, the
  * move that takes one end to another socket, and which ropes are free to be
- * taken out. Only a
- * contact is topology. Every other pair of ropes has a height order, and
- * crosses wherever the two ropes' shapes do, the higher on top; a rope whose
- * shape changes slides over and under the rest as that order says. The rules
- * are `openspec/changes/add-knots/design.md` § "The rope model".
+ * taken out.
  *
- * A contact is where one rope is wound round another: each of the two has
- * one leg over the other there and one under. A pair may hold several (a
- * coil), and a rope holds its contacts in order from its first end, so a
- * rope wound round two others holds both, in the order it reached them.
- *
- * A rope's shape is the polyline from its first socket through its contacts
- * to its second, each contact at the middle of the four points its two ropes
- * run on to ({@link tauten}): ropes that pull like springs, at rest.
+ * A rope is the line it lies along, from peg to peg through its bends, and
+ * the board says at each place two ropes cross which lies over. That is all
+ * there is to know of it, so what is drawn is what is held. A move lays the
+ * end's stretch straight to its new socket over everything in its way; then
+ * every rope pulls straight as far as a real one could
+ * (`hooked-ropes-sweep.ts`), so a bend that stays is held there, by a rope it
+ * is hooked on or by the peg of one it lies under. The rules are
+ * `openspec/changes/add-knots/design.md` § "The rope model".
  */
 
 import type { Point } from "../contract/types.ts";
+import {
+  bend,
+  crossedAt,
+  forget,
+  type Held,
+  type Line,
+  pairOf,
+  setOver,
+  shift,
+  straighten,
+  type Tangle,
+} from "./hooked-ropes-sweep.ts";
 
-/** A contact on a rope: its id, which the other rope's entry shares, the
- * rope it is caught on, and which of this rope's two legs there lies over
- * that rope, 0 the leg toward the first end. */
-export interface Hook {
-  readonly id: number;
-  readonly rope: number;
-  readonly overLeg: 0 | 1;
-}
-
-/** A rope: its two sockets, and its contacts in order from its first end. */
+/** A rope: its two sockets, and its bends in order from its first end. */
 export interface Rope {
   readonly ends: readonly [number, number];
-  readonly hooks: readonly Hook[];
+  readonly bends: readonly Point[];
 }
 
-/** A board: the sockets, the ropes (`null` once off), and the height order
- * of each pair, `above[a][b]` true where `a` lies over `b`. A pair with a
- * contact crosses only there, and its height order waits for the last one to
- * go. */
+/** A place two ropes cross, or one crosses itself: segment `i` of rope `a`
+ * and segment `j` of rope `b`, and whether `a` lies over. */
+export interface Crossing {
+  readonly a: number;
+  readonly i: number;
+  readonly b: number;
+  readonly j: number;
+  readonly over: boolean;
+}
+
+/** A board: the sockets, the ropes (`null` once off), and every crossing, in
+ * the order {@link crossed} gives them. */
 export interface HookedBoard {
   readonly sockets: readonly Point[];
   readonly ropes: readonly (Rope | null)[];
-  readonly above: readonly (readonly boolean[])[];
+  readonly crossings: readonly Crossing[];
 }
 
 /** One end of a rope to a socket. */
@@ -52,620 +59,458 @@ export interface EndMove {
 }
 
 /** Why a move cannot be made: the socket is taken or not one, the rope is
- * off, or it would wind two ropes round each other past {@link MOST_TURNS}. */
+ * off, or it would wind two ropes round each other past
+ * {@link MOST_CROSSINGS}. */
 export type Refusal = "occupied" | "off" | "wound";
 
-/** How many times two ropes may be wound round each other: the owner's
- * playtest found more tedious, with no puzzle in it. */
-export const MOST_TURNS = 2;
+/** How many times two ropes may cross each other: twice wound round, which
+ * the owner's playtest found as far as winding is a puzzle. */
+const MOST_CROSSINGS = 5;
 
-/** Each rope's shape, `null` for a rope that is off. */
-export type Shapes = readonly (readonly Point[] | null)[];
+/** The bends' grid, in parts of a hole: what an ID writes. */
+export const GRAIN = 100;
 
-/** What gives a board's shapes: {@link tauten}, or a search's memo of it,
- * which may key on the ropes alone, since the height order bends none. */
-export type Taut = (board: HookedBoard) => Shapes;
-
-const EPS = 1e-9;
-
-/** How close two points are one: a rounding of {@link tauten}'s. */
-const TOUCH = 1e-6;
-
-/** Each contact's knot: the contacts that lie at one point, by the least id
- * of them. A pair's contacts next to each other on both ropes are turns of
- * one knot. Throws on a contact not on two ropes that name each other. */
-function knotsOf({ ropes }: HookedBoard): Map<number, number> {
-  const held = new Map<number, { a: number; b: number; i: number }[]>();
-  ropes.forEach((rope, a) => {
-    rope?.hooks.forEach(({ id, rope: b }, i) => {
-      held.set(id, [...(held.get(id) ?? []), { a, b, i }]);
-    });
-  });
-  for (const [id, on] of held)
-    if (on.length !== 2 || on[0].a !== on[1].b || on[0].b !== on[1].a)
-      throw new Error(`hooked-ropes: contact ${id} is not one pair's`);
-  const knots = new Map([...held.keys()].map((id) => [id, id]));
-  for (const rope of ropes)
-    rope?.hooks.forEach((h, i) => {
-      const next = rope.hooks[i + 1];
-      if (next === undefined || next.rope !== h.rope) return;
-      const [p, q] = [h.id, next.id].map((id) =>
-        (ropes[h.rope] as Rope).hooks.findIndex((x) => x.id === id),
-      );
-      if (Math.abs(p - q) !== 1) return;
-      const [from, to] = [knots.get(next.id), knots.get(h.id)] as [number, number];
-      const least = Math.min(from, to);
-      for (const [id, k] of knots) if (k === from || k === to) knots.set(id, least);
-    });
-  return knots;
+/** A hair either way, scrambled from two whole numbers: evenly spaced ones
+ * give no even spacing. */
+function hair(m: number, n: number): number {
+  let h = Math.imul(m + 0x9e37, 0x85ebca6b) ^ Math.imul(n + 0x79b9, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return (((h ^ (h >>> 15)) >>> 0) / 2 ** 32 - 0.5) * 2e-3;
 }
 
-/** Rope `a`'s polyline through the contacts as they stand. */
-function lineOf(board: HookedBoard, contacts: Map<number, Point>, a: number): Point[] {
-  const rope = board.ropes[a];
-  if (rope === null) return [];
-  return [
-    board.sockets[rope.ends[0]],
-    ...rope.hooks.map(({ id }) => contacts.get(id) as Point),
-    board.sockets[rope.ends[1]],
-  ];
-}
-
-/** `x` solving `m x = r` for a symmetric positive definite `m`, which
- * Gaussian elimination needs no pivot for. `m` and `r` are overwritten. */
-function solve(m: number[][], r: number[]): number[] {
-  const n = r.length;
-  for (let i = 0; i < n; i++)
-    for (let j = i + 1; j < n; j++) {
-      const f = m[j][i] / m[i][i];
-      if (f === 0) continue;
-      for (let k = i; k < n; k++) m[j][k] -= f * m[i][k];
-      r[j] -= f * r[i];
-    }
-  const x = new Array<number>(n).fill(0);
-  for (let i = n - 1; i >= 0; i--) {
-    let s = r[i];
-    for (let k = i + 1; k < n; k++) s -= m[i][k] * x[k];
-    x[i] = s / m[i][i];
-  }
-  return x;
-}
-
-/** Each rope's shape, its contacts where the ropes rest if each stretch pulls
- * as a spring does, by its length: every knot at the middle of the four
- * points its two ropes run on to. One linear system, with one answer. A knot
- * so lies among what holds it, clear of the pegs, where ropes drawn as short
- * as they go pull a knot onto a peg whenever it can slide there. */
-export function tauten(board: HookedBoard): Shapes {
-  const knots = knotsOf(board);
-  const index = new Map([...new Set(knots.values())].map((k, i) => [k, i]));
-  const n = index.size;
-  const at = (id: number) => index.get(knots.get(id) as number) as number;
-  const pull = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  const x = new Array<number>(n).fill(0);
-  const y = new Array<number>(n).fill(0);
-  for (const rope of board.ropes) {
-    if (rope === null) continue;
-    const [first, last] = rope.ends.map((s) => board.sockets[s]);
-    const line = [first, ...rope.hooks.map(({ id }) => at(id)), last];
-    for (let s = 0; s + 1 < line.length; s++) {
-      const ends = [line[s], line[s + 1]];
-      if (ends[0] === ends[1]) continue;
-      for (const [p, q] of [ends, [ends[1], ends[0]]]) {
-        if (typeof p !== "number") continue;
-        pull[p][p]++;
-        if (typeof q === "number") pull[p][q]--;
-        else {
-          x[p] += q.x;
-          y[p] += q.y;
-        }
-      }
-    }
-  }
-  const xs = solve(
-    pull.map((row) => [...row]),
-    x,
-  );
-  const ys = solve(pull, y);
-  const contacts = new Map(
-    [...knots.keys()].map((id) => [id, { x: xs[at(id)], y: ys[at(id)] }]),
-  );
-  return board.ropes.map((rope, a) =>
-    rope === null ? null : lineOf(board, contacts, a),
-  );
-}
-
-/** Where a crossing lies along a polyline: the segment and how far along
- * it, as one number, segment index plus fraction. */
-type Along = number;
-
-function cross(o: Point, p: Point, q: Point): number {
-  return (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-}
-
-const near = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y) < TOUCH;
-
-/** Which side of the line from `p` to `q` each point of `s` lies on, as
- * whether it is the left. An end on the line is taken a hair toward its
- * `lean`; a point between, on the line, as on the left. */
-function sidesOf(
-  s: readonly Point[],
-  p: Point,
-  q: Point,
-  leans: readonly [Point, Point],
-): boolean[] {
-  const left = (v: Point) => cross(p, q, v) >= -EPS;
-  const on = (v: Point) => Math.abs(cross(p, q, v)) <= EPS;
-  return s.map((v, i) => {
-    if (i === 0 && on(v)) return left(leans[0]);
-    if (i === s.length - 1 && on(v)) return left(leans[1]);
-    return left(v);
-  });
-}
-
-/** The points either end of `s` runs on to. */
-const inward = (s: readonly Point[]): [Point, Point] => [s[1], s[s.length - 2]];
-
-/** Where polylines `s` and `t` cross, each as its place along both; a
- * point the two share as a vertex (a contact) is not a crossing. Nor is an
- * end of either lying on the other: the end is taken a hair back along its
- * own line, the side it comes from, so a rope whose line runs exactly
- * through another's peg passes over the peg and crosses nothing there. Where
- * `s` is no rope, `leans` says which way each of its ends is taken. */
-export function crossings(
-  s: readonly Point[],
-  t: readonly Point[],
-  leans: readonly [Point, Point] = inward(s),
-): [Along, Along][] {
-  const shared = s.slice(1, -1).filter((p) => t.slice(1, -1).some((q) => near(p, q)));
-  const ofS = t.slice(1).map((q, j) => sidesOf(s, t[j], q, leans));
-  const ofT = s.slice(1).map((q, i) => sidesOf(t, s[i], q, inward(t)));
-  const out: { along: [Along, Along]; here: Point }[] = [];
-  for (let i = 0; i + 1 < s.length; i++)
-    for (let j = 0; j + 1 < t.length; j++) {
-      if (ofS[j][i] === ofS[j][i + 1] || ofT[i][j] === ofT[i][j + 1]) continue;
-      const [p, q, y, z] = [s[i], s[i + 1], t[j], t[j + 1]];
-      // Of the two ends' distances from the other's line, the share before it.
-      const share = (d0: number, d1: number) => (d0 === d1 ? 0 : d0 / (d0 - d1));
-      const clamp = (f: number) => Math.max(0, Math.min(1, f));
-      const u = clamp(share(cross(y, z, p), cross(y, z, q)));
-      const v = clamp(share(cross(p, q, y), cross(p, q, z)));
-      const here = { x: p.x + u * (q.x - p.x), y: p.y + u * (q.y - p.y) };
-      if (shared.some((c) => near(c, here))) continue;
-      // A line that only touches a bend meets both its stretches there.
-      const twin = out.findIndex((o) => near(o.here, here));
-      if (twin >= 0) out.splice(twin, 1);
-      else out.push({ along: [i + u, j + v], here });
-    }
-  return out.map(({ along }) => along);
-}
-
-/** Whether rope `a` is free: on, with no contact, and above every rope its
- * shape crosses. Such a rope is straight, and nothing holds it. */
-function isFree(board: HookedBoard, shapes: Shapes, a: number): boolean {
-  const rope = board.ropes[a];
-  const shape = shapes[a];
-  if (rope === null || shape === null || rope.hooks.length > 0) return false;
-  return board.ropes.every((other, b) => {
-    const line = shapes[b];
-    if (b === a || other === null || line === null) return true;
-    return board.above[a][b] || crossings(shape, line).length === 0;
-  });
-}
-
-/** The ropes that are free, which the player may take out, lowest first. */
-export function freeRopes(board: HookedBoard, taut: Taut = tauten): number[] {
-  const shapes = taut(board);
-  return board.ropes.flatMap((_, a) => (isFree(board, shapes, a) ? [a] : []));
-}
-
-/** The board with rope `a` taken out. A free rope bends no other, so no
- * other's shape changes. */
-export function takenOut(board: HookedBoard, a: number): HookedBoard {
-  return { ...board, ropes: board.ropes.map((r, i) => (i === a ? null : r)) };
-}
-
-/** The socket each end of each rope is in, `occupied[s]` true where one is. */
-function occupied(board: HookedBoard): boolean[] {
-  const out = board.sockets.map(() => false);
-  for (const rope of board.ropes)
-    if (rope !== null) for (const s of rope.ends) out[s] = true;
-  return out;
-}
-
-/** A contact to add to a rope: in which segment of its polyline as it stood
- * (segment `s` runs from its `s`th vertex, the socket at 0, to the next),
- * where along the polyline, to order two in one segment, and the entry. */
-interface Insert {
-  readonly segment: number;
-  readonly along: number;
-  readonly hook: Hook;
-}
-
-/** A move's changes, worked out on the board as it stood. */
-interface Changes {
-  readonly inserts: Map<number, Insert[]>;
-  readonly removed: Set<number>;
-  /** Pairs `[a, b]` whose height order becomes `a` over `b`. */
-  readonly over: [number, number][];
-}
-
-/** Where the stretch a move carries its end along crosses the rope drawn as
- * `line`: straight from the old socket to the new. An end on `line`, at
- * either socket, lies on the side its own rope comes from. */
-function stretchCrossings(
-  board: HookedBoard,
-  shapes: Shapes,
-  { rope: a, end, to }: EndMove,
-  line: readonly Point[],
-): [Along, Along][] {
-  const mine = shapes[a] as readonly Point[];
-  const [from, next] =
-    end === 0 ? mine : [mine[mine.length - 1], mine[mine.length - 2]];
-  return crossings([from, board.sockets[to]], line, [next, next]);
-}
-
-/** Of the stretch's crossings with another rope, each as its place along
- * the stretch and along that rope, the place along that rope nearest to
- * `along`. */
-function nearestOf(stretchMet: readonly [Along, Along][], along: number): number {
-  return stretchMet.reduce(
-    (best, [, y]) => (Math.abs(y - along) < Math.abs(best - along) ? y : best),
-    stretchMet[0][1],
-  );
-}
-
-/** A move being worked out: the board as it stood, the move, the changes
- * so far, and the next contact's id. */
-interface Working {
-  readonly board: HookedBoard;
-  readonly move: EndMove;
-  readonly changes: Changes;
-  readonly nextId: () => number;
-}
-
-/** A contact put on `rope` by the move being worked out. */
-function add({ board, changes }: Working, rope: number, insert: Insert): void {
-  const list = changes.inserts.get(rope) ?? [];
-  // A crossing at a socket may lie a rounding past the polyline's ends.
-  const last = (board.ropes[rope] as Rope).hooks.length;
-  list.push({ ...insert, segment: Math.max(0, Math.min(insert.segment, last)) });
-  changes.inserts.set(rope, list);
-}
-
-/** What a move does to the pair the moved rope `a` makes with another rope
- * `b`, by the table: `stretchMet` is where the stretch crosses `b`. */
-type PairEffect =
-  | { readonly kind: "unchanged" }
-  /** `a` lies over `b`. */
-  | { readonly kind: "over" }
-  /** `a` passed under `b` and is laid back over it, where `met` says they
-   * crossed. */
-  | {
-      readonly kind: "hook";
-      readonly met: readonly [Along, Along][];
-      readonly stretchMet: readonly [Along, Along][];
-    }
-  /** `a`'s contact `i` with `b` slides off; `last` where it was the pair's
-   * only one. */
-  | { readonly kind: "unhook"; readonly i: number; readonly last: boolean }
-  /** `a` is wound round `b` again beside its contact `i`. */
-  | {
-      readonly kind: "wind";
-      readonly i: number;
-      readonly stretchMet: readonly [Along, Along][];
-    };
-
-const UNCHANGED: PairEffect = { kind: "unchanged" };
-const OVER: PairEffect = { kind: "over" };
-
-/** The table, for the moved rope and one other rope `b`, on the shapes
- * before the move and the stretch from the old socket to the new. */
-function pairEffect(
-  board: HookedBoard,
-  move: EndMove,
-  shapes: Shapes,
-  b: number,
-): PairEffect {
-  const { rope: a, end } = move;
-  const line = shapes[b] as Point[];
-  const stretchMet = stretchCrossings(board, shapes, move, line);
-  const laidOver = stretchMet.length % 2 === 1;
-  const mine = (board.ropes[a] as Rope).hooks.flatMap((h, i) =>
-    h.rope === b ? [i] : [],
-  );
-  if (mine.length > 0) {
-    if (!laidOver) return UNCHANGED;
-    // The contact nearest the moving end, and the leg from it to that end:
-    // laid over B again, a leg that lay over it slides off, and one that lay
-    // under it is wound round again.
-    const i = end === 1 ? mine[mine.length - 1] : mine[0];
-    return (board.ropes[a] as Rope).hooks[i].overLeg === end
-      ? { kind: "unhook", i, last: mine.length === 1 }
-      : { kind: "wind", i, stretchMet };
-  }
-  const met = crossings(shapes[a] as Point[], line);
-  const crossed = met.length % 2 === 1;
-  if (crossed && !laidOver) return UNCHANGED;
-  if (!crossed || board.above[a][b]) return OVER;
-  return { kind: "hook", met, stretchMet };
-}
-
-/** The changes `effect` makes to the pair the moved rope makes with `b`. */
-function pairChanges(working: Working, b: number, effect: PairEffect): void {
-  const { board, move, changes } = working;
-  const a = move.rope;
-  switch (effect.kind) {
-    case "unchanged":
-      return;
-    case "over":
-      changes.over.push([a, b]);
-      return;
-    case "unhook": {
-      changes.removed.add((board.ropes[a] as Rope).hooks[effect.i].id);
-      if (effect.last) changes.over.push([b, a]);
-      return;
-    }
-    case "wind":
-      wound(working, b, effect.i, effect.stretchMet);
-      return;
-    case "hook":
-      hooked(working, b, effect.met, effect.stretchMet);
-      return;
-  }
-}
-
-/** The moved rope wound round `b` again beside its contact `i`, on both
- * ropes, where the stretch crosses `b` at `stretchMet`. */
-function wound(
-  working: Working,
-  b: number,
-  i: number,
-  stretchMet: readonly [Along, Along][],
-): void {
-  const { board, move } = working;
-  const { rope: a, end } = move;
-  const { id } = (board.ropes[a] as Rope).hooks[i];
-  const j = (board.ropes[b] as Rope).hooks.findIndex((h) => h.id === id);
-  const after = nearestOf(stretchMet, j + 1) > j + 1;
-  const fresh = working.nextId();
-  add(working, a, {
-    segment: end === 1 ? i + 1 : i,
-    along: end === 1 ? i + 1 : i + 1 - EPS,
-    hook: { id: fresh, rope: b, overLeg: end },
-  });
-  add(working, b, {
-    segment: after ? j + 1 : j,
-    along: after ? j + 1 : j + 1 - EPS,
-    hook: { id: fresh, rope: a, overLeg: after ? 0 : 1 },
-  });
-}
-
-/** The moved rope caught on `b` where it crossed it (`met`), at its
- * crossing nearest the moving end, between the contacts it had there. */
-function hooked(
-  working: Working,
-  b: number,
-  met: readonly [Along, Along][],
-  stretchMet: readonly [Along, Along][],
-): void {
-  const { rope: a, end } = working.move;
-  const [alongA, alongB] = end === 1 ? met[met.length - 1] : met[0];
-  const fresh = working.nextId();
-  add(working, a, {
-    segment: Math.floor(alongA),
-    along: alongA,
-    hook: { id: fresh, rope: b, overLeg: end },
-  });
-  add(working, b, {
-    segment: Math.floor(alongB),
-    along: alongB,
-    hook: {
-      id: fresh,
-      rope: a,
-      overLeg: alongB < nearestOf(stretchMet, alongB) ? 0 : 1,
-    },
-  });
-}
-
-/** `hooks` with the contacts `removed` taken out and `inserts` put in their
- * segments, in order along the rope. */
-function rebuilt(
-  hooks: readonly Hook[],
-  inserts: readonly Insert[],
-  removed: ReadonlySet<number>,
-): Hook[] {
-  const out: Hook[] = [];
-  for (let s = 0; s <= hooks.length; s++) {
-    for (const { hook } of inserts
-      .filter((x) => x.segment === s)
-      .sort((p, q) => p.along - q.along))
-      out.push(hook);
-    if (s < hooks.length && !removed.has(hooks[s].id)) out.push(hooks[s]);
-  }
-  return out;
-}
-
-/** The board with its contacts numbered in order of first appearance, rope
- * by rope, so that one position has one board. */
-export function renumbered(board: HookedBoard): HookedBoard {
-  const ids = new Map<number, number>();
-  for (const rope of board.ropes)
-    for (const { id } of rope?.hooks ?? []) if (!ids.has(id)) ids.set(id, ids.size);
+/** Where a bend of rope `a` is that lies nearest `p`: on the grid, but for a
+ * hair, by the place and the rope, so that no three points are in line. */
+export function bendPoint(a: number, p: Point): Point {
+  const [x, y] = [Math.round(p.x * GRAIN), Math.round(p.y * GRAIN)];
   return {
-    ...board,
-    ropes: board.ropes.map((r) =>
-      r === null
-        ? null
-        : { ...r, hooks: r.hooks.map((h) => ({ ...h, id: ids.get(h.id) as number })) },
-    ),
+    x: x / GRAIN + hair(x + 31 * a, y),
+    y: y / GRAIN + hair(y, x * 3 + 17 * a + 5),
   };
 }
 
-/** The board after `move`, or why it cannot be made. */
-export function moveEnd(
-  board: HookedBoard,
-  move: EndMove,
-  taut: Taut = tauten,
-): HookedBoard | Refusal {
-  const laid = laidWithin(board, move, taut);
-  return typeof laid === "string" ? laid : swept(laid, taut(board), move.rope, taut);
+/** Where the peg in socket `s` stands: a hair off the socket's middle, by its
+ * number, so that no three pegs are in line, as three holes of a grid are, and
+ * a rope always passes a peg on one side. */
+const pegPoint = (sockets: readonly Point[], s: number): Point => ({
+  x: sockets[s].x + hair(s, 1),
+  y: sockets[s].y + hair(3 * s + 1, 7 * s + 2),
+});
+
+/** Rope `a`'s points, peg to peg. */
+export function lineOf({ sockets, ropes }: HookedBoard, a: number): Point[] {
+  const rope = ropes[a];
+  if (rope === null) return [];
+  const [p, q] = rope.ends.map((s) => pegPoint(sockets, s));
+  return [p, ...rope.bends, q];
 }
 
-/** The board after `move` as {@link laidEnd} lays it, or why it cannot be
- * made: whether a move is legal, short of the height orders it brings
- * about. */
-export function laidWithin(
-  board: HookedBoard,
-  move: EndMove,
-  taut: Taut = tauten,
-): HookedBoard | Refusal {
-  const laid = laidEnd(board, move, taut);
-  return typeof laid === "string" || !windsPast(board, laid) ? laid : "wound";
-}
-
-/** How many contacts each pair of ropes holds, keyed `a * n + b`, `a < b`. */
-function turnsOf(board: HookedBoard): Map<number, number> {
-  const n = board.ropes.length;
-  const out = new Map<number, number>();
-  board.ropes.forEach((r, a) => {
-    for (const { rope: b } of r?.hooks ?? [])
-      if (a < b) out.set(a * n + b, (out.get(a * n + b) ?? 0) + 1);
-  });
+/** Every place `ropes` cross, by rope, then segment, then the other's. */
+export function crossed(
+  sockets: readonly Point[],
+  ropes: readonly (Rope | null)[],
+): Omit<Crossing, "over">[] {
+  const board = { sockets, ropes, crossings: [] };
+  const lines = ropes.map((_, a) => lineOf(board, a));
+  const out: Omit<Crossing, "over">[] = [];
+  for (const [a, s] of lines.entries())
+    for (let b = a; b < lines.length; b++) {
+      const t = lines[b];
+      for (let i = 0; i + 1 < s.length; i++)
+        for (let j = a === b ? i + 2 : 0; j + 1 < t.length; j++)
+          if (crossedAt(s[i], s[i + 1], t[j], t[j + 1]) !== null)
+            out.push({ a, i, b, j });
+    }
   return out;
 }
 
-/** Whether `after` winds a pair round each other more than `most` times,
- * and more than `before` did: a board loaded so may still be played, toward
+/** `board` opened to be worked on. */
+function opened(board: HookedBoard): Tangle {
+  let next = 0;
+  const lines = board.ropes.map((rope, a): Line | null => {
+    if (rope === null) return null;
+    const pts = lineOf(board, a);
+    return { pts, ids: pts.slice(1).map(() => next++) };
+  });
+  const last = board.sockets[board.sockets.length - 1];
+  const t: Tangle = { lines, over: new Map(), last, next, undo: null };
+  const id = (r: number, i: number) => (lines[r] as Line).ids[i];
+  for (const { a, i, b, j, over } of board.crossings)
+    setOver(t, id(a, i), id(b, j), over);
+  return t;
+}
+
+/** The board `t` was worked into, its ropes' ends in `ends`. */
+function closed(
+  sockets: readonly Point[],
+  t: Tangle,
+  ends: readonly (readonly [number, number] | null)[],
+): HookedBoard {
+  const ropes = t.lines.map((line, a): Rope | null => {
+    const e = ends[a];
+    return line === null || e === null
+      ? null
+      : { ends: e, bends: line.pts.slice(1, -1) };
+  });
+  const id = (r: number, i: number) => (t.lines[r] as Line).ids[i];
+  const crossings = crossed(sockets, ropes).map((c) => {
+    const [p, q] = [id(c.a, c.i), id(c.b, c.j)];
+    const low = t.over.get(pairOf(p, q));
+    if (low === undefined) throw new Error("hooked-ropes: a crossing with no order");
+    return { ...c, over: low === p < q };
+  });
+  return { sockets, ropes, crossings };
+}
+
+/** Straightens every bend nothing holds, until none is left. */
+function unbend(t: Tangle): void {
+  for (let again = true; again; ) {
+    again = false;
+    for (const [r, line] of t.lines.entries())
+      for (let k = 1; line !== null && k + 1 < line.pts.length; )
+        if (straighten(t, r, k) === null) again = true;
+        else k++;
+  }
+}
+
+/** How far a rope's bend stands off a peg that holds it: its edge, and a rope
+ * beside it. */
+const OFF_PEG = 0.4;
+
+/** How far the bends of two hooked ropes stand off the middle of the hook. */
+const OFF_HOOK = 0.23;
+
+/** How far a bend stands past a rope it is hooked on that stays straight. */
+const OFF_ROPE = 0.35;
+
+/** The most rounds of pulling, and the most bends a rope is given. */
+const ROUNDS = 40;
+const MOST_BENDS = 8;
+
+/** The parts of the way to its rest a bend is tried at. */
+const WAYS = [1, 0.5, 0.25, 0.1, 0.04];
+
+const middle = (p: Point, q: Point): Point => ({
+  x: (p.x + q.x) / 2,
+  y: (p.y + q.y) / 2,
+});
+
+/** `d` from `p`, the way that leads from `q` to `r`; or there, where they
+ * are one. */
+function offset(p: Point, q: Point, r: Point, d: number): Point {
+  const n = Math.hypot(r.x - q.x, r.y - q.y);
+  return n < 1e-6
+    ? p
+    : { x: p.x + ((r.x - q.x) * d) / n, y: p.y + ((r.y - q.y) * d) / n };
+}
+
+/** Moves bend `k` of rope `r` toward `to` as far as it goes; gives whether it
+ * moved by more than a grain. */
+function settle(t: Tangle, r: number, k: number, to: Point): boolean {
+  const from = (t.lines[r] as Line).pts[k];
+  for (const way of WAYS) {
+    const goal = bendPoint(r, {
+      x: from.x + (to.x - from.x) * way,
+      y: from.y + (to.y - from.y) * way,
+    });
+    if (goal.x === from.x && goal.y === from.y) return false;
+    if (shift(t, r, k, goal) === null)
+      return Math.hypot(goal.x - from.x, goal.y - from.y) > 1.5 / GRAIN;
+  }
+  return false;
+}
+
+/** The points a bend runs on to. */
+const besides = (t: Tangle, r: number, k: number): [Point, Point] => {
+  const { pts } = t.lines[r] as Line;
+  return [pts[k - 1], pts[k + 1]];
+};
+
+/** Brings the bend `k` of rope `r` to rest against what holds it: round a
+ * peg, close to it on the far side; hooked on a rope, the two bent through
+ * each other at the middle of the four points they run on to. Gives whether
+ * anything moved. */
+function rest(t: Tangle, r: number, k: number): boolean {
+  const held = straighten(t, r, k, true);
+  if (held === null) return false;
+  const { by, at } = held;
+  const mine = middle(...besides(t, r, k));
+  if (at === null) return settle(t, r, k, mine);
+  if ("peg" in at) {
+    const goal = offset(at.peg, mine, at.peg, OFF_PEG);
+    return (
+      settle(t, r, k, goal) || split(t, r, k, at.peg) || creep(t, r, k, goal, mine)
+    );
+  }
+  const b = by[0];
+  const j = "bend" in at ? at.bend : at.segment + 1;
+  if ("segment" in at && !bend(t, b, at.segment, bendPoint(b, at.point))) return false;
+  const theirs = middle(...besides(t, b, j));
+  const hub = middle(mine, theirs);
+  // Each bend past the middle, to the side the other rope pulls from.
+  let moved = false;
+  for (let i = 0; i < 3; i++) {
+    const gives = settle(t, b, j, offset(hub, theirs, mine, OFF_HOOK));
+    if (i === 0 && !gives && "segment" in at) return false;
+    const goes = settle(t, r, k, offset(hub, mine, theirs, OFF_HOOK));
+    moved ||= goes;
+    if (!goes && !gives) break;
+  }
+  return moved || creep(t, r, k, hub, mine);
+}
+
+/** How far from its rest a bend still is that something else keeps from it. */
+const ASTRAY = 0.5;
+
+/** Moves bend `k` of rope `r`, kept far from its rest `goal`, toward straight
+ * instead, as far as it goes. */
+function creep(t: Tangle, r: number, k: number, goal: Point, mine: Point): boolean {
+  const at = (t.lines[r] as Line).pts[k];
+  if (Math.hypot(at.x - goal.x, at.y - goal.y) < ASTRAY) return false;
+  const [u, w] = besides(t, r, k);
+  return [mine, u, w].some((p) => settle(t, r, k, p));
+}
+
+/** Gives rope `r`, held at bend `k` by `peg` and by something past it, a bend
+ * of its own by the peg, where it runs near it on the way. */
+function split(t: Tangle, r: number, k: number, peg: Point): boolean {
+  const { pts } = t.lines[r] as Line;
+  if (pts.length - 2 >= MOST_BENDS) return false;
+  for (const s of [k - 1, k]) {
+    const [p, q] = [pts[s], pts[s + 1]];
+    const l2 = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+    const f = ((peg.x - p.x) * (q.x - p.x) + (peg.y - p.y) * (q.y - p.y)) / l2;
+    const at = { x: p.x + f * (q.x - p.x), y: p.y + f * (q.y - p.y) };
+    const near = Math.hypot(at.x - peg.x, at.y - peg.y) < OFF_PEG;
+    if (f * f * l2 < 0.09 || (1 - f) ** 2 * l2 < 0.09 || f < 0 || f > 1 || !near)
+      continue;
+    if (bend(t, r, s, bendPoint(r, at))) return true;
+  }
+  return false;
+}
+
+/** Pulls every rope tight, until nothing moves or the ropes come back to
+ * where they were. */
+function pull(t: Tangle): void {
+  unbend(t);
+  const seen = new Set<string>();
+  for (let round = 0; round < ROUNDS; round++) {
+    let moved = false;
+    for (const [r, line] of t.lines.entries())
+      for (let k = 1; line !== null && k + 1 < line.pts.length; k++)
+        if (rest(t, r, k)) moved = true;
+    unbend(t);
+    const now = t.lines
+      .map((l) => l?.pts.slice(1, -1).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`))
+      .join("|");
+    if (!moved || seen.has(now)) return;
+    seen.add(now);
+  }
+}
+
+/** Pulls every rope tight, then has each bend round a rope that stays straight
+ * stand past it, where the hook shows. */
+function tighten(t: Tangle): void {
+  pull(t);
+  for (const [r, line] of t.lines.entries())
+    for (let k = 1; line !== null && k + 1 < line.pts.length; k++) {
+      const at = straighten(t, r, k, true)?.at;
+      if (at == null || !("segment" in at)) continue;
+      const mine = middle(...besides(t, r, k));
+      settle(t, r, k, offset(at.point, mine, at.point, OFF_ROPE));
+    }
+}
+
+/** Each bend of rope `a` with what holds it there. */
+function holding(t: Tangle, a: number): Held[] {
+  const line = t.lines[a];
+  if (line === null) return [];
+  return line.pts.slice(1, -1).flatMap((_, k) => straighten(t, a, k + 1, true) ?? []);
+}
+
+/** For each rope of `t`, the ropes it is hooked on: those that hold a bend of
+ * it, or that it holds. */
+function hooksOf(t: Tangle): Set<number>[] {
+  const out = t.lines.map(() => new Set<number>());
+  for (const a of t.lines.keys())
+    for (const { by } of holding(t, a))
+      for (const b of by) {
+        if (b === a) continue;
+        out[a].add(b);
+        out[b].add(a);
+      }
+  return out;
+}
+
+/** For each rope, the ropes it is hooked on. */
+export const hookedOn = (board: HookedBoard): readonly ReadonlySet<number>[] =>
+  hooksOf(opened(board));
+
+/** What a search ranks `board` by, short of bringing its ropes to rest: with
+ * every bend nothing holds straight, how many pairs are hooked, and where every
+ * rope is then straight, the ropes in an order they come out in, each under
+ * none left, or `null` where some lie round in a ring. */
+export function outlook(board: HookedBoard): {
+  readonly hooks: number;
+  readonly comesOut: readonly number[] | null;
+} {
+  const t = opened(board);
+  unbend(t);
+  const hooks = hooksOf(t).reduce((n, on) => n + on.size, 0) / 2;
+  if (t.lines.some((l) => l !== null && l.pts.length > 2))
+    return { hooks, comesOut: null };
+  const { crossings } = closed(
+    board.sockets,
+    t,
+    board.ropes.map((r) => r?.ends ?? null),
+  );
+  const left = new Set(board.ropes.flatMap((r, a) => (r === null ? [] : [a])));
+  const comesOut: number[] = [];
+  const free = () =>
+    [...left].find(
+      (a) =>
+        !crossings.some((c) => {
+          const [under, over] = c.over ? [c.b, c.a] : [c.a, c.b];
+          return under === a && left.has(over);
+        }),
+    );
+  for (let a = free(); a !== undefined; a = free()) {
+    comesOut.push(a);
+    left.delete(a);
+  }
+  return { hooks, comesOut: left.size === 0 ? comesOut : null };
+}
+
+/** How many times each two ropes cross. */
+export function timesCrossed({ crossings }: HookedBoard, a: number, b: number): number {
+  return crossings.filter((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a))
+    .length;
+}
+
+/** Whether rope `a` lies over rope `b` wherever they cross. */
+export const liesOn = ({ crossings }: HookedBoard, a: number, b: number): boolean =>
+  crossings.every(
+    (c) => !((c.a === a && c.b === b && !c.over) || (c.a === b && c.b === a && c.over)),
+  );
+
+/** The ropes that are free, which the player may take out, lowest first: on,
+ * and under no other anywhere. */
+export function freeRopes(board: HookedBoard): number[] {
+  const under = new Set(
+    board.crossings.flatMap((c) => (c.a === c.b ? [] : [c.over ? c.b : c.a])),
+  );
+  return board.ropes.flatMap((r, a) => (r === null || under.has(a) ? [] : [a]));
+}
+
+/** The board with rope `a` taken out, and what its peg held let go. */
+export const takenOut = (board: HookedBoard, a: number): HookedBoard =>
+  tightened({
+    ...board,
+    ropes: board.ropes.map((r, i) => (i === a ? null : r)),
+    crossings: board.crossings.filter((c) => c.a !== a && c.b !== a),
+  });
+
+/** Whether socket `s` holds an end. */
+const taken = ({ ropes }: HookedBoard, s: number): boolean =>
+  ropes.some((r) => r?.ends.includes(s));
+
+/** The segments the way from `p` to `q` crosses, but `line`'s own last, which
+ * runs to one of them. */
+const meeting = ({ lines }: Tangle, line: Line, p: Point, q: Point): number[] =>
+  lines.flatMap(
+    (other) =>
+      other?.ids.filter(
+        (_, i) =>
+          (other !== line || i < line.ids.length - 1) &&
+          crossedAt(p, q, other.pts[i], other.pts[i + 1]) !== null,
+      ) ?? [],
+  );
+
+/** How far from its peg an end is tried as a bend, in the bends' grid. */
+const NUDGES = [0, 1, -1, 2, -2, 3, -3];
+
+/** Takes the last end of `line`, rope `a`, off its peg, to be a bend beside
+ * it: the nearest place where its last stretch crosses what it did. */
+function lift(t: Tangle, a: number, line: Line): void {
+  const n = line.pts.length;
+  const [next, peg] = [line.pts[n - 2], line.pts[n - 1]];
+  // Its last stretch, but where the one before it is the rope's own too.
+  const own = line.ids[n - 3];
+  const met = (p: Point) => meeting(t, line, next, p).filter((q) => q !== own);
+  const was = met(peg);
+  const places = NUDGES.flatMap((dy) =>
+    NUDGES.map((dx) => bendPoint(a, { x: peg.x + dx / GRAIN, y: peg.y + dy / GRAIN })),
+  ).filter((p) => !line.pts.some((q) => q.x === p.x && q.y === p.y));
+  const at = places.find((p) => met(p).join() === was.join()) ?? places[0];
+  const id = line.ids[n - 2];
+  const now = met(at);
+  for (const q of was) if (!now.includes(q)) forget(t, id, q);
+  for (const q of now) if (!was.includes(q)) setOver(t, id, q, true);
+  line.pts[n - 1] = at;
+}
+
+/** The board with rope `a`'s end laid at its new socket and no rope pulled
+ * straight yet: its stretch over everything, from a bend where it was. */
+export function laidEnd(
+  board: HookedBoard,
+  { rope: a, end, to }: EndMove,
+): HookedBoard | Refusal {
+  const rope = board.ropes[a];
+  if (rope === null) return "off";
+  if (to < 0 || to >= board.sockets.length || taken(board, to)) return "occupied";
+  const t = opened(board);
+  const line = t.lines[a] as Line;
+  const turn = () => {
+    if (end === 1) return;
+    line.pts.reverse();
+    line.ids.reverse();
+  };
+  turn();
+  lift(t, a, line);
+  const [from, goal] = [line.pts[line.pts.length - 1], pegPoint(board.sockets, to)];
+  const id = t.next++;
+  for (const q of meeting(t, line, from, goal)) setOver(t, id, q, true);
+  line.pts.push(goal);
+  line.ids.push(id);
+  turn();
+  const ends = board.ropes.map((r, i): readonly [number, number] | null => {
+    if (r === null || i !== a) return r?.ends ?? null;
+    return end === 0 ? [to, r.ends[1]] : [r.ends[0], to];
+  });
+  return closed(board.sockets, t, ends);
+}
+
+/** `board` with every rope pulled as straight as it goes. */
+export function tightened(board: HookedBoard): HookedBoard {
+  const t = opened(board);
+  tighten(t);
+  return closed(
+    board.sockets,
+    t,
+    board.ropes.map((r) => r?.ends ?? null),
+  );
+}
+
+/** The board after `move`, or why it cannot be made. */
+export function moveEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusal {
+  const laid = laidEnd(board, move);
+  if (typeof laid === "string") return laid;
+  const after = tightened(laid);
+  return windsPast(board, after) ? "wound" : after;
+}
+
+/** Whether two ropes cross more than `most` times on `after`, and more than
+ * they did on `before`: a board loaded so may still be played, toward
  * fewer. */
 export function windsPast(
   before: HookedBoard,
   after: HookedBoard,
-  most = MOST_TURNS,
+  most = MOST_CROSSINGS,
 ): boolean {
-  const was = turnsOf(before);
-  for (const [pair, turns] of turnsOf(after))
-    if (turns > most && turns > (was.get(pair) ?? 0)) return true;
-  return false;
-}
-
-/** The board after `move` as far as the shapes before it say: the moved
- * rope's contacts and height orders, but not the order of a pair the move
- * brings to cross ({@link moveEnd} finishes it). Its contacts are the move's
- * whole topology, so a search can rank the board before solving its shapes. */
-export function laidEnd(
-  board: HookedBoard,
-  move: EndMove,
-  taut: Taut = tauten,
-): HookedBoard | Refusal {
-  const { rope: a, end, to } = move;
-  const rope = board.ropes[a];
-  if (rope === null) return "off";
-  if (to < 0 || to >= board.sockets.length || occupied(board)[to]) return "occupied";
-  const shapes = taut(board);
-  const changes: Changes = { inserts: new Map(), removed: new Set(), over: [] };
-  let last = Math.max(
-    -1,
-    ...board.ropes.flatMap((r) => r?.hooks.map((h) => h.id) ?? []),
+  return after.ropes.some((_, a) =>
+    after.ropes.some((_, b) => {
+      const n = b > a ? timesCrossed(after, a, b) : 0;
+      return n > most && n > timesCrossed(before, a, b);
+    }),
   );
-  const nextId = () => ++last;
-  const working = { board, move, changes, nextId };
-  for (const [b, line] of shapes.entries())
-    if (b !== a && line !== null)
-      pairChanges(working, b, pairEffect(board, move, shapes, b));
-  const above = board.above.map((row) => [...row]);
-  for (const [p, q] of changes.over) {
-    above[p][q] = true;
-    above[q][p] = false;
-  }
-  const ropes = board.ropes.map((r, i) => {
-    if (r === null) return null;
-    const hooks = rebuilt(r.hooks, changes.inserts.get(i) ?? [], changes.removed);
-    const ends: [number, number] = [...r.ends];
-    if (i === a) ends[end] = to;
-    return { ends, hooks };
-  });
-  return renumbered({ sockets: board.sockets, ropes, above });
-}
-
-/** The rope of `x` and `y` that swept across the other to bring about a
- * crossing at `at`: of the two ropes' vertices, the nearest to it is a
- * socket the other swept over, or a contact whose rope swept its bend
- * across the other. */
-function sweeper(x: readonly Point[], y: readonly Point[], at: Point): 0 | 1 {
-  let best = Number.POSITIVE_INFINITY;
-  let who: 0 | 1 = 0;
-  for (const [r, line] of [x, y].entries())
-    for (const [i, v] of line.entries()) {
-      const d = Math.hypot(v.x - at.x, v.y - at.y);
-      if (d >= best) continue;
-      best = d;
-      const socket = i === 0 || i === line.length - 1;
-      who = (socket ? 1 - r : r) as 0 | 1;
-    }
-  return who;
-}
-
-/** How many contacts `board` holds after `move`, which must be one it can
- * make: what a search ranks a board by before it lays it. */
-export function contactsAfter(
-  board: HookedBoard,
-  move: EndMove,
-  taut: Taut = tauten,
-): number {
-  const a = move.rope;
-  const shapes = taut(board);
-  let count = 0;
-  for (const rope of board.ropes) count += (rope?.hooks.length ?? 0) / 2;
-  for (const [b, line] of shapes.entries()) {
-    if (b === a || line === null) continue;
-    const { kind } = pairEffect(board, move, shapes, b);
-    if (kind === "hook" || kind === "wind") count++;
-    else if (kind === "unhook") count--;
-  }
-  return count;
-}
-
-/** `board`, laid by a move of rope `a` ({@link laidEnd}), with each pair
- * that came to cross, `a` and pairs in contact aside, ordered by which swept
- * across the other: a rope cannot pass under a pegged end, so the one that
- * swept lies over. `before` is each rope's shape before the move. */
-export function swept(
-  board: HookedBoard,
-  before: Shapes,
-  a: number,
-  taut: Taut = tauten,
-): HookedBoard {
-  const after = taut(board);
-  let above: boolean[][] | null = null;
-  for (let p = 0; p < after.length; p++)
-    for (let q = p + 1; q < after.length; q++) {
-      const [sp, sq, bp, bq] = [after[p], after[q], before[p], before[q]];
-      if (
-        p === a ||
-        q === a ||
-        sp === null ||
-        sq === null ||
-        bp === null ||
-        bq === null
-      )
-        continue;
-      if (board.ropes[p]?.hooks.some((h) => h.rope === q)) continue;
-      if (crossings(bp, bq).length > 0) continue;
-      const met = crossings(sp, sq);
-      if (met.length === 0) continue;
-      const [i] = met[0];
-      // A crossing at a socket may lie a rounding past the polyline's ends.
-      const s = Math.max(0, Math.min(Math.floor(i), sp.length - 2));
-      const t = i - s;
-      const at = {
-        x: sp[s].x + t * (sp[s + 1].x - sp[s].x),
-        y: sp[s].y + t * (sp[s + 1].y - sp[s].y),
-      };
-      const [top, under] = sweeper(sp, sq, at) === 0 ? [p, q] : [q, p];
-      above ??= board.above.map((row) => [...row]);
-      above[top][under] = true;
-      above[under][top] = false;
-    }
-  return above === null ? board : { ...board, above };
 }

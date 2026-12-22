@@ -12,64 +12,56 @@ hint:
     - {w: 4, h: 6, sizes: {ropes: 4}}
     - {w: 5, h: 5, sizes: {ropes: 5}}
   pins:
-    # Held on 156 of 264 positions walked.
+    # Held on 156 of 265 positions walked.
     takeOut:
-      id: "4x4r4:3-1:0b;7-10:0a1b;13-12:2b;0-15:1a2b/100100"
+      id: "4x4r4:8-12:198.266;11-15:251.134:153.276;4-2;3-1:251.180/10010"
       moves:
-        - {move: carry, f: 1, t: 6}
-    # Held on 36 of 264 positions walked.
+        - {move: carry, f: 8, t: 10}
+    # Held on 36 of 265 positions walked.
     last:
-      id: "4x4r4:11-7:0b;6-2:1a;14-1:0a2b1b;8-12:2b/101011"
+      id: "4x4r4:4-2:166.189;9-6:165.129;8-14:158.144:299.216;7-11:255.231/0110110"
       moves:
-        - {move: carry, f: 7, t: 0}
-        - {move: carry, f: 6, t: 4}
-    # Held on 8 of 264 positions walked.
-    offWith: "4x4r4:1-2:0b;13-10:1b;5-0:1b;15-11:0b/000111"
-    # Held on 22 of 264 positions walked.
-    frees: "4x4r4:14-4:0a1b2b;12-8:1a;7-11:0a;0-3:2b/111011"
-    # Held on 16 of 264 positions walked.
-    comesOff: "4x4r4:3-1:0b;7-10:0a1b;13-12:2b;0-15:1a2b/100100"
-    # Held on 16 of 264 positions walked.
-    unhooks: "4x4r4:14-13:0b1b;11-15:0b;7-3:1a2b;1-8:2b/101010"
-    # Held on 29 of 258 positions walked.
-    unwinds: "4x4r3:4-3:0a1b2a;6-13:2a1b0a;7-0/011"
-    # Held on 2 of 793 positions walked.
+        - {move: carry, f: 9, t: 0}
+        - {move: carry, f: 4, t: 9}
+    # Held on 6 of 265 positions walked.
+    offWith:
+      id: "4x4r4:12-4:168.242:103.100;2-7:259.192;1-0:106.146;11-13:277.150:122.233/101001"
+      moves:
+        - {move: carry, f: 12, t: 9}
+    # Held on 16 of 265 positions walked.
+    frees: "4x4r4:4-14:109.246:203.142:310.215;15-3:267.231;7-0:206.188;13-8:117.200/1001100"
+    # Held on 15 of 265 positions walked.
+    comesOff: "4x4r4:8-12:198.266;11-15:251.134:153.276;4-2;3-1:251.180/10010"
+    # Held on 34 of 265 positions walked.
+    unhooks: "4x4r4:4-2:166.189;9-6:165.129;8-14:158.144:299.216;7-11:255.231/0110110"
+    unwinds: "4x4r4:6-10:241.94:192.215;1-3:231.139;7-2;13-12:207.167:202.209/10101110"
+    # Held on 1 of 265 positions walked.
     across:
-      id: "4x4r4:4-8:0b;11-2:0b;15-7:1a;0-5:1b/011011"
+      id: "4x6r4:20-2:268.211;18-23:177.500;11-3:232.239;21-16:223.500/01010"
       moves:
-        - {move: carry, f: 8, t: 3}
-    # Held on 2 of 264 positions walked.
+        - {move: carry, f: 2, t: 7}
+        - {move: takeOut, f: 11, t: 3}
+    # Held on 1 of 265 positions walked.
     empties:
-      id: "4x4r4:1-2:0b;13-10:1b;5-0:1b;15-11:0b/000111"
+      id: "4x4r4:8-12:198.266;11-15:251.134:153.276;4-2;3-1:251.180/10010"
       moves:
-        - {move: carry, f: 0, t: 9}
-        - {move: takeOut, f: 13, t: 10}
-        - {move: takeOut, f: 5, t: 9}
-    # Held on 8 of 264 positions walked.
-    readies:
-      id: "4x4r4:8-14;1-2:0b;3-7:1b;13-12:1b0b/110100"
-      moves:
-        - {move: carry, f: 2, t: 9}
-        - {move: takeOut, f: 1, t: 9}
-    # No hint-guided walk reaches one: from boards played on at random.
-    plain: "4x4r4:12-13:0a;10-15:0b;7-3:1a2b;11-14:1a2a/000000"
+        - {move: carry, f: 8, t: 10}
+        - {move: takeOut, f: 10, t: 12}
+    readies: "4x6r4:23-20:146.277;12-11;1-0:210.406;21-6/1110000011"
+    plain: "4x6r4:8-10:202.213:278.272;4-15;1-12;5-11:175.250/01101000"
 
 ids:
-  # Two diagonals hooked where they cross, the first rope's leg toward its
-  # first end over the second; a third rope along the bottom row, crossing
-  # nothing, as a board has three at least.
-  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
+  # Two V's caught in each other between the top row and the bottom, the first
+  # over the second and then under it; a third rope crossing nothing, as a
+  # board has three at least.
+  - id: "4x5r3:0-3:200.225;12-15:200.180;16-19/10"
     writesBack: true
   # Two ends in one hole.
-  - {id: "4x5r3:0-15;0-12;16-19/111", refused: '/./'}
-  # A contact on one rope alone.
-  - {id: "4x5r3:0-15:0a;3-12;16-19/111", refused: DESC_UNPAIRED_HOOK}
-  # The top row's rope runs straight over the peg in hole 1, which play
-  # reaches: it is drawn round the peg's far side, crossing nothing.
-  - id: "4x5r3:0-3;1-13;16-19/111"
-    writesBack: true
+  - {id: "4x5r3:0-15;0-12;16-19/", refused: '/./'}
+  # A crossing whose order is not said.
+  - {id: "4x5r3:0-3:200.225;12-15:200.180;16-19/1", refused: '/./'}
   # Ropes that cross nothing, free before the first move.
-  - id: "4x5r3:0-3;12-15;16-19/111"
+  - id: "4x5r3:0-3;12-15;16-19/"
     writesBack: true
 
 params:
@@ -80,18 +72,18 @@ params:
   - {read: 4x4r2, refused: '/./'}
 
 positions:
-  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
+  - id: "4x5r3:0-3:200.225;12-15:200.180;16-19/10"
     status: ongoing
-  # The first rope's end, whose leg lies over the second, laid back across
-  # the second: the hook goes, and both ropes, hooked on nothing and crossing
-  # nothing, are free; each taken out, the board is solved.
-  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
-    moves: [{move: carry, f: 0, t: 14}]
+  # The first rope's end, over the second's left leg, laid back across it: the
+  # hook goes, and each rope, under none, is free; each taken out, the board is
+  # solved.
+  - id: "4x5r3:0-3:200.225;12-15:200.180;16-19/10"
+    moves: [{move: carry, f: 0, t: 9}]
     status: ongoing
-  - id: "4x5r3:0-15:0a;3-12:0b;16-19/111"
+  - id: "4x5r3:0-3:200.225;12-15:200.180;16-19/10"
     moves:
-      - {move: carry, f: 0, t: 14}
-      - {move: takeOut, f: 14, t: 15}
-      - {move: takeOut, f: 3, t: 12}
+      - {move: carry, f: 0, t: 9}
+      - {move: takeOut, f: 9, t: 3}
+      - {move: takeOut, f: 12, t: 15}
       - {move: takeOut, f: 16, t: 19}
     status: solved

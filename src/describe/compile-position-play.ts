@@ -1610,7 +1610,7 @@ function containerBounds(
 /** The values a `ropes` segment writes of its pegs: 1 to the domain's most,
  * `2 * n` for `n` ropes, since 0 is an empty hole. Refused unless the pegs
  * are a value a cell of a grid from 0, and `tangle` is the layer of their
- * contacts. */
+ * bends and crossings. */
 function ropesBounds(
   s: Extract<PositionSegmentJson, { ropes: string }>,
   { position, space }: Pick<PlanningJson, "position" | "space">,
