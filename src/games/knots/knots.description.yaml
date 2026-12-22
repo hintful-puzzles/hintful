@@ -35,7 +35,9 @@ help:
 
         A new board hooks two ropes together once at most. In play they are
         wound round each other twice at most: a move that would wind them a
-        third time cannot be made, and the line under the board says so.
+        third time cannot be made, and neither can one that would pull a hook so
+        tight that you could not see which rope is on top. The line under the
+        board says so.
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put

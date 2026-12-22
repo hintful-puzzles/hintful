@@ -11,13 +11,8 @@
 
 import type { Point } from "../contract/types.ts";
 import { type HookedBoard, lineOf } from "./hooked-ropes.ts";
-import {
-  meetings,
-  overAt,
-  rounded,
-  type Strand,
-  strandsOf,
-} from "./hooked-ropes-strands.ts";
+import { meetings, overAt, rounded, type Strand } from "./hooked-ropes-loops.ts";
+import { strandsOf } from "./hooked-ropes-strands.ts";
 import { tweened } from "./hooked-ropes-tween.ts";
 
 /** A place two ropes cross, `a` not after `b`, or one crosses itself: how far
@@ -89,7 +84,7 @@ export function pictureOf(
       (strands[b] as Strand).of[Math.floor(y)],
     ];
     if (aloft(a, i) || aloft(b, j)) return a === b && i === j ? null : aloft(a, i);
-    if (a !== b) return overAt(board, a, i, b, j);
+    if (a !== b) return overAt(board.crossings, a, i, b, j);
     const own = board.crossings.find(
       (c) => c.a === a && c.b === a && c.i === i && c.j === j,
     );

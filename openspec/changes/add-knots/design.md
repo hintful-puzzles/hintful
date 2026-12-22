@@ -78,8 +78,8 @@ the one before.
 
 ### The drawing
 
-Each rope is drawn along its line with its bends rounded
-(`hooked-ropes-strands.ts`), and ropes are painted from the lowest up
+Each rope is drawn along its line with a loop at each bend
+(`hooked-ropes-loops.ts`), and ropes are painted from the lowest up
 (`hooked-ropes-layering.ts`), so they lie on each other. Where they lie over
 and under in a ring, as two hooked do, one is cut where it runs clear longest
 and painted in two. Each crossing painted again over the last, as it was, left
@@ -130,20 +130,26 @@ bend is sharp or at a peg, no rope lies over a peg or itself, and no two
 crossings lie within 0.2 of a hole. **Spread out, by preference** (`bunched`):
 ropes past a hook's two that run by it count against a step.
 
-Sixteen deals a size, fewer where 24 s ran out (2026-12-22), in ms, and the
-search's lines:
+Twelve deals a size, nine at 8×10 (2026-12-22), in ms, and the search's lines:
 
 | Board | Median | Longest | Moves of an end |
 | --- | ---: | ---: | --- |
-| 4×4, 4 ropes | 114 | 490 | 3 |
-| 4×6, 4 ropes | 103 | 409 | 3, one 4 |
-| 5×6, 5 ropes | 76 | 270 | 3, one 4 |
-| 6×6, 6 ropes | 709 | 2,577 | 4 |
-| 6×8, 8 ropes | 1,061 | 3,381 | 5, one 6 |
-| 8×8, 10 ropes | 2,647 | 8,262 | 6 to 8 |
+| 4×4, 4 ropes | 88 | 741 | 3 |
+| 5×6, 5 ropes | 206 | 681 | 3, one 4 |
+| 6×6, 6 ropes | 388 | 1,529 | 4 |
+| 6×8, 8 ropes | 1,110 | 3,346 | 5, one 6 |
+| 8×8, 10 ropes | 1,456 | 6,489 | 6 to 8 |
+| 8×10, 12 ropes | 1,986 | 11,339 | 7 |
 
-8×10 with 12 ropes took 0.6 to 5.7 s over 14 deals, once the search was kept to
-boards with more hooks; the rows above were taken before that.
+**Decided: no rope over another and under it in one spot** (the owner,
+2026-12-22: "should be rejected as invalid"). No order of painting shows both
+crossings. Bends drawn to a point put them there often, so a rope makes a loop
+at each bend, 0.15 of a hole in radius (`hooked-ropes-loops.ts`), and the rule
+and the drawing read the same loops. `moveEnd` refuses a carry that leaves more
+such spots than before (`"cramped"`), with its reason in the status line, and no
+deal has one. One spot is 0.15 of a hole, a rope with its edges: at 0.13 a
+crossing was still painted over. Of moves at random it refuses 4% on a new
+board and 4 to 17% after a few more at random.
 
 **Decided: two turns at most, and no rule of room** (the owner's second
 playtest, 2026-12-21, replacing room as a rule for a coil). Room refused

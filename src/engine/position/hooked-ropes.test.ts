@@ -2,10 +2,11 @@
  * what it may not, and which ropes are free. */
 
 import { describe, expect, it } from "vitest";
-import { randomNew } from "../random/index.ts";
+import { randomNew, randomUpto } from "../random/index.ts";
 import { endColors } from "../testing/rope-coloring.ts";
 import { randomlyMoved, ropeBoard } from "../testing/ropes.ts";
 import {
+  crampedSpots,
   freeRopes,
   type HookedBoard,
   hookedOn,
@@ -15,6 +16,7 @@ import {
   tightened,
   timesCrossed,
 } from "./hooked-ropes.ts";
+import { hookedStart } from "./hooked-ropes-deal.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
 
 const at = (x: number, y: number) => x + y * 4;
@@ -146,6 +148,35 @@ describe("the owner's board", () => {
     const after = moved(board, 0, 1, 26);
     expect(hooks(after)).toEqual([[1], [0]]);
     expect(timesCrossed(after, 0, 1)).toBe(2);
+  });
+});
+
+describe("a hook too tight to show", () => {
+  /** What moves at random from boards a few moves from their deal come to. */
+  const outcomes = () => {
+    const rng = randomNew("cramped");
+    const out: { before: HookedBoard; after: ReturnType<typeof moveEnd> }[] = [];
+    for (let g = 0; g < 10; g++) {
+      let before = hookedStart({ w: 4, h: 6, ropes: 4 }, rng);
+      for (let k = 0; k < 40; k++) {
+        const moves = endMoves(before);
+        const after = moveEnd(before, moves[randomUpto(rng, moves.length)]);
+        out.push({ before, after });
+        if (typeof after !== "string" && k % 10 === 9) before = after;
+      }
+    }
+    return out;
+  };
+
+  it("is refused, a rope over another and under it in one spot, and seldom", () => {
+    // The owner's playtest: "this kind of situation should be rejected".
+    const all = outcomes();
+    for (const { before, after } of all)
+      if (typeof after !== "string")
+        expect(crampedSpots(after)).toBeLessThanOrEqual(crampedSpots(before));
+    const refused = all.filter(({ after }) => after === "cramped").length;
+    expect(refused).toBeGreaterThan(0);
+    expect(refused).toBeLessThan(all.length / 10);
   });
 });
 

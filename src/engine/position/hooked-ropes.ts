@@ -14,6 +14,7 @@
  */
 
 import type { Point } from "../contract/types.ts";
+import { meetings, overAt, rounded } from "./hooked-ropes-loops.ts";
 import {
   bend,
   crossedAt,
@@ -59,9 +60,10 @@ export interface EndMove {
 }
 
 /** Why a move cannot be made: the socket is taken or not one, the rope is
- * off, or it would wind two ropes round each other past
- * {@link MOST_CROSSINGS}. */
-export type Refusal = "occupied" | "off" | "wound";
+ * off, it would wind two ropes round each other past {@link MOST_CROSSINGS},
+ * or it would leave one over another and under it in one spot, which no
+ * drawing can show ({@link crampedSpots}). */
+export type Refusal = "occupied" | "off" | "wound" | "cramped";
 
 /** How many times two ropes may cross each other: twice wound round, which
  * the owner's playtest found as far as winding is a puzzle. */
@@ -501,7 +503,41 @@ export function moveEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusa
   const laid = laidEnd(board, move);
   if (typeof laid === "string") return laid;
   const after = tightened(laid);
-  return windsPast(board, after) ? "wound" : after;
+  if (windsPast(board, after)) return "wound";
+  return crampedSpots(after) > crampedSpots(board) ? "cramped" : after;
+}
+
+/** How near two crossings are one spot, in holes: a rope's width with its
+ * edges, within which one crossing is painted over the other. */
+const ONE_SPOT = 0.15;
+
+/** How many places two ropes of `board` lie over each other and under in one
+ * spot, as they are drawn. */
+export function crampedSpots(board: HookedBoard): number {
+  const strands = board.ropes.map((r, a) =>
+    r === null ? null : rounded(lineOf(board, a)),
+  );
+  let n = 0;
+  for (const [a, s] of strands.entries())
+    for (const [b, t] of strands.entries()) {
+      if (s === null || t === null || b <= a) continue;
+      const met = meetings(s.at, t.at).map(([x, y]) => {
+        const i = Math.floor(x);
+        const [p, q] = [s.at[i], s.at[i + 1]];
+        return {
+          x: p.x + (x - i) * (q.x - p.x),
+          y: p.y + (x - i) * (q.y - p.y),
+          over: overAt(board.crossings, a, s.of[i], b, t.of[Math.floor(y)]),
+        };
+      });
+      for (const [i, p] of met.entries())
+        n += met
+          .slice(i + 1)
+          .filter(
+            (q) => p.over !== q.over && Math.hypot(p.x - q.x, p.y - q.y) < ONE_SPOT,
+          ).length;
+    }
+  return n;
 }
 
 /** Whether two ropes cross more than `most` times on `after`, and more than

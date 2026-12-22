@@ -30,7 +30,7 @@ it crosses.
 ### Requirement: A board of hooked ropes shows which rope lies over at each crossing
 
 Where a planning game draws `ropes`, each rope SHALL be drawn along the line
-the rules hold it by, its bends rounded, and where two cross the one on top
+the rules hold it by, a loop at each bend, and where two cross the one on top
 SHALL be painted over the other. A rope across the peg of a rope it lies over
 wherever they cross SHALL be painted over that peg.
 
@@ -64,6 +64,19 @@ SHALL be one something holds.
 - **WHEN** both ends of a rope that lies over another are carried past the
   other's peg
 - **THEN** it slips off, and the two no longer cross
+
+### Requirement: A board of hooked ropes shows every hook it holds
+
+A carry that leaves a rope over another and under it within a rope's width of
+one spot, as the two are drawn, in more places than before SHALL be refused by
+play and the search, and the status line SHALL say why until the next input. No
+deal SHALL have such a spot; an ID with one SHALL load.
+
+#### Scenario: A hook pulled too tight to show
+
+- **WHEN** a carry would leave a rope's two crossings with another in one spot
+- **THEN** the move is refused, and the status line says you could not see
+  which rope is on top
 
 ### Requirement: A board of hooked ropes winds a pair twice at most
 

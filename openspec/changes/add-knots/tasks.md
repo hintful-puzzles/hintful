@@ -158,3 +158,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.28 The owner: too easy; much larger boards. To 12 by 12 with 12
       ropes, 7 moves of an end on the largest preset (design.md § "The board,
       the id and the deal").
+- [x] 5.29 The owner: a rope over and under another in one spot "should be
+      rejected as invalid". Bends are loops, and such a move is refused with
+      its reason (design.md § "The board, the id and the deal").

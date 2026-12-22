@@ -1,7 +1,7 @@
 /**
  * A planning game's drawing where its description draws `ropes`: a board of
  * holes, a rope's two ends pegged in two of them, each rope along its line
- * with its bends rounded (`hooked-ropes-strands.ts`). A hole is a dark well
+ * with a loop at each bend (`hooked-ropes-loops.ts`). A hole is a dark well
  * and a peg a disc of its rope's color. A rope is a string with a dark edge,
  * and ropes are painted from the lowest up (`hooked-ropes-layering.ts`), so
  * they lie on each other.
@@ -41,6 +41,7 @@ import type { PositionState } from "./board.ts";
 import { type HookedBoard, liesOn } from "./hooked-ropes.ts";
 import { layered, stretch } from "./hooked-ropes-layering.ts";
 import { hookedOf } from "./hooked-ropes-layers.ts";
+import type { Strand } from "./hooked-ropes-loops.ts";
 import {
   Glide,
   type Picture,
@@ -48,12 +49,7 @@ import {
   pictureOf,
   pulledTo,
 } from "./hooked-ropes-picture.ts";
-import {
-  HOLE_RADIUS,
-  PEG_RADIUS,
-  type Strand,
-  strandsOf,
-} from "./hooked-ropes-strands.ts";
+import { HOLE_RADIUS, PEG_RADIUS, strandsOf } from "./hooked-ropes-strands.ts";
 import type { Lifted, PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
 

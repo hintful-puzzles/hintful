@@ -5,8 +5,9 @@
 A Knots board SHALL be ropes between sockets on a grid of holes. A move
 SHALL take one end of a rope to an empty socket, and the stretch from the
 old socket to the new one SHALL lie over every rope it crosses. A rope that
-crossed under another and is laid back over it SHALL be hooked on it. No
-move to an empty socket SHALL be refused.
+crossed under another and is laid back over it SHALL be hooked on it. A
+move to an empty socket SHALL be refused only where it winds a pair a third time
+or pulls a hook too tight to show (`described-position`).
 
 #### Scenario: Laying a rope back over one it passed under hooks them
 

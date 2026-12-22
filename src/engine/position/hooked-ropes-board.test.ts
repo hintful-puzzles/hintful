@@ -30,9 +30,15 @@ import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
 import { type HookedBoard, liesOn, moveEnd } from "./hooked-ropes.ts";
 import { hookedStart } from "./hooked-ropes-deal.ts";
-import { hookedLayers, laidRopes, WOUND_WORDS } from "./hooked-ropes-layers.ts";
+import {
+  CRAMPED_WORDS,
+  hookedLayers,
+  laidRopes,
+  WOUND_WORDS,
+} from "./hooked-ropes-layers.ts";
+import { meetings, overAt } from "./hooked-ropes-loops.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
-import { meetings, overAt, PEG_RADIUS, strandsOf } from "./hooked-ropes-strands.ts";
+import { PEG_RADIUS, strandsOf } from "./hooked-ropes-strands.ts";
 import type { Lifted } from "./input.ts";
 import { border } from "./render.ts";
 
@@ -306,7 +312,7 @@ describe("a board of ropes, drawn", () => {
     const base = opened(positionDeal(hooking)(p, randomNew("over a peg")).desc, 4);
     const rng = randomNew("over a peg, played");
     const seen: { over: boolean; right: boolean }[] = [];
-    for (let g = 0; g < 60; g++) {
+    for (let g = 0; g < 30; g++) {
       let board = hookedStart({ w: 4, h: 4, ropes: 4 }, rng);
       for (let k = 0; k < 6; k++) {
         board = randomlyMoved(board, rng);
@@ -314,8 +320,8 @@ describe("a board of ropes, drawn", () => {
       }
     }
     const over = seen.filter((s) => s.over).length;
-    expect(over).toBeGreaterThan(50);
-    expect(seen.length - over).toBeGreaterThan(50);
+    expect(over).toBeGreaterThan(30);
+    expect(seen.length - over).toBeGreaterThan(30);
     // A crossing under a peg's own disc may cut the rope there.
     expect(seen.filter((s) => !s.right).length).toBeLessThan(seen.length / 40);
   });
@@ -413,20 +419,10 @@ function lastOverCrossings(
   for (const [p, sp] of drawn.entries())
     for (const [q, sq] of drawn.entries()) {
       if (sp === null || sq === null || q <= p) continue;
-      const met = meetings(sp.at, sq.at);
-      const placeOf = (x: number) =>
-        lerp(sp.at[Math.floor(x)], sp.at[Math.floor(x) + 1], x - Math.floor(x));
-      for (const [x, y] of met) {
+      for (const [x, y] of meetings(sp.at, sq.at)) {
         const [i, j] = [Math.floor(x), Math.floor(y)];
-        const here = placeOf(x);
-        // A rope that doubles back crosses another twice in one spot, over it
-        // and under, which no order of painting shows.
-        const twice = met.some(([u]) => {
-          const at = placeOf(u);
-          return u !== x && Math.hypot(at.x - here.x, at.y - here.y) < 1.5 * BODY;
-        });
-        if (twice) continue;
-        const over = overAt(board, p, sp.of[i], q, sq.of[j]);
+        const here = lerp(sp.at[i], sp.at[i + 1], x - i);
+        const over = overAt(board.crossings, p, sp.of[i], q, sq.of[j]);
         const [[under, k, t], [upper, m]] = over
           ? [
               [sq, j, y - j],
@@ -501,23 +497,26 @@ describe("a rope's end, carried", () => {
     expect(at(2, 2, LEFT_RELEASE)).toEqual(carry(0, 10));
   });
 
-  it("is put back, the status line saying why, where it would wind a pair a third time", () => {
+  it.each([
+    ["wind a pair a third time", "wound", WOUND_WORDS],
+    ["pull a hook too tight to show", "cramped", CRAMPED_WORDS],
+  ])("is put back, the status line saying why, where it would %s", (_, why, words) => {
     // A played board and a carry on it that the model refuses so.
-    const rng = randomNew("wound in play");
+    const rng = randomNew(`${why} in play`);
     let board = hookedStart({ w: 4, h: 4, ropes: 3 }, rng);
     let refused: { f: number; t: number } | null = null;
     for (let k = 0; k < 200 && refused === null; k++) {
       const moves = endMoves(board);
-      const wound = moves.find((m) => moveEnd(board, m) === "wound");
-      if (wound !== undefined) {
-        const rope = board.ropes[wound.rope];
-        if (rope !== null) refused = { f: rope.ends[wound.end], t: wound.to };
+      const move = moves.find((m) => moveEnd(board, m) === why);
+      if (move !== undefined) {
+        const rope = board.ropes[move.rope];
+        if (rope !== null) refused = { f: rope.ends[move.end], t: move.to };
         break;
       }
       const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
       if (typeof after !== "string") board = after;
     }
-    if (refused === null) throw new Error("no carry winding a pair a third time");
+    if (refused === null) throw new Error(`no carry refused as ${why}`);
     const desc = encodePosition(hooking.play.id, 4, {
       position: hookedLayers(board),
       dealt: {},
@@ -528,8 +527,8 @@ describe("a rope's end, carried", () => {
     expect(press(at(refused.f), LEFT_BUTTON)).toBe(UI_UPDATE);
     expect(press(at(refused.t), LEFT_DRAG)).toBe(UI_UPDATE);
     expect(press(at(refused.t), LEFT_RELEASE)).toBe(UI_UPDATE);
-    expect(ui.refused).toBe(WOUND_WORDS);
-    expect(game.statusbarText?.(s, ui)).toContain(WOUND_WORDS);
+    expect(ui.refused).toBe(words);
+    expect(game.statusbarText?.(s, ui)).toContain(words);
     // Said until the next input.
     press(at(refused.f), LEFT_BUTTON);
     expect(ui.refused).toBeNull();

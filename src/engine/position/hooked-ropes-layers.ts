@@ -16,6 +16,7 @@ import {
   GRAIN,
   type HookedBoard,
   moveEnd,
+  type Refusal,
   type Rope,
   takenOut,
 } from "./hooked-ropes.ts";
@@ -154,9 +155,20 @@ export function laidRopes<P extends Layers>(
 export const WOUND_WORDS =
   "That would wind two ropes round each other a third time: two turns is the most.";
 
+/** What the status line says of a carry that would leave a rope over another
+ * and under it in one spot, which the board cannot show. */
+export const CRAMPED_WORDS =
+  "That would pull a hook too tight to see which rope is on top.";
+
+/** What the status line says of a carry the model refuses for a reason the
+ * board does not show. */
+const WORDS: Partial<Record<Refusal, string>> = {
+  wound: WOUND_WORDS,
+  cramped: CRAMPED_WORDS,
+};
+
 /** Why `rules`' move may not be made on `p`, or `null` where it may: a
- * carry that winds a pair past the most turns, and a rope taken out that
- * is not free. */
+ * carry the model refuses (`Refusal`), and a rope taken out that is not free. */
 function refusalsOn<P extends Layers, M, D extends string>(
   w: number,
   pegs: keyof P & string,
@@ -174,7 +186,7 @@ function refusalsOn<P extends Layers, M, D extends string>(
     }
     const { rope, end } = endOfPeg(p[pegs][change.from]);
     const laid = moveEnd(board, { rope, end, to: change.to });
-    return laid === "wound" ? WOUND_WORDS : typeof laid === "string" ? laid : null;
+    return typeof laid === "string" ? (WORDS[laid] ?? laid) : null;
   };
 }
 
@@ -224,7 +236,7 @@ export function ropesLaid<P extends Layers, M, D extends string>(
       rules
         .moves(p, only, keep)
         .map(why(p))
-        .find((said) => said === WOUND_WORDS) ?? null,
+        .find((said) => said === WOUND_WORDS || said === CRAMPED_WORDS) ?? null,
     play: (p, m) => laidRopes(w, p, rules.play(p, m), pegs, tangle),
   };
 }
