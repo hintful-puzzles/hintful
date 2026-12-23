@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { randomNew, randomUpto } from "../random/index.ts";
 import { endColors } from "../testing/rope-coloring.ts";
-import { randomlyMoved, ropeBoard } from "../testing/ropes.ts";
+import { anyTangle, randomlyMoved, ropeBoard } from "../testing/ropes.ts";
 import {
   crampedSpots,
   freeRopes,
@@ -16,7 +16,6 @@ import {
   tightened,
   timesCrossed,
 } from "./hooked-ropes.ts";
-import { hookedStart } from "./hooked-ropes-deal.ts";
 import { endMoves } from "./hooked-ropes-search.ts";
 
 const at = (x: number, y: number) => x + y * 4;
@@ -157,7 +156,7 @@ describe("a hook too tight to show", () => {
     const rng = randomNew("cramped");
     const out: { before: HookedBoard; after: ReturnType<typeof moveEnd> }[] = [];
     for (let g = 0; g < 10; g++) {
-      let before = hookedStart({ w: 4, h: 6, ropes: 4 }, rng);
+      let before = anyTangle(4, 6, 4, rng);
       for (let k = 0; k < 40; k++) {
         const moves = endMoves(before);
         const after = moveEnd(before, moves[randomUpto(rng, moves.length)]);

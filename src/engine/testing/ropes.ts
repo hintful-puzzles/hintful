@@ -8,6 +8,7 @@ import {
   moveEnd,
   type Rope,
 } from "../position/hooked-ropes.ts";
+import { straightRopes } from "../position/hooked-ropes-deal.ts";
 import { socketGrid } from "../position/hooked-ropes-layers.ts";
 import { endMoves } from "../position/hooked-ropes-search.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
@@ -44,4 +45,18 @@ export function randomlyMoved(board: HookedBoard, rng: RandomState): HookedBoard
   if (moves.length === 0) return board;
   const after = moveEnd(board, moves[randomUpto(rng, moves.length)]);
   return typeof after === "string" ? board : after;
+}
+
+/** A tangle to draw, write or play on, no puzzle: straight ropes after a few
+ * moves each at random. A deal looks for hooks that block each other, which
+ * costs seconds and which such a test asks nothing of. */
+export function anyTangle(
+  w: number,
+  h: number,
+  ropes: number,
+  rng: RandomState,
+): HookedBoard {
+  let board = straightRopes({ w, h, ropes }, rng);
+  for (let k = 0; k < 3 * ropes; k++) board = randomlyMoved(board, rng);
+  return board;
 }

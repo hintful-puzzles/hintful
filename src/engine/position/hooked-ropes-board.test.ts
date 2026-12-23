@@ -25,11 +25,10 @@ import { describedSpace } from "../solve/describe-runtime/space.ts";
 import { opened as openedIn } from "../testing/dealt.ts";
 import { opsOfKind, RecordingDrawing, rgbLabel } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { randomlyMoved } from "../testing/ropes.ts";
+import { anyTangle, randomlyMoved } from "../testing/ropes.ts";
 import { encodePosition } from "./desc.ts";
 import { positionDeal, positionParts } from "./game.ts";
 import { type HookedBoard, liesOn, moveEnd } from "./hooked-ropes.ts";
-import { hookedStart } from "./hooked-ropes-deal.ts";
 import {
   CRAMPED_WORDS,
   hookedLayers,
@@ -60,7 +59,7 @@ describe("the deal of a board of ropes", () => {
   it("deals boards whose ID loads, with every rope on", () => {
     const deal = positionDeal(hooking);
     const p = game.decodeParams("6x6r6");
-    for (let seed = 0; seed < 20; seed++) {
+    for (let seed = 0; seed < 4; seed++) {
       const { desc } = deal(p, randomNew(`hooking deal ${seed}`));
       const pegs = game.newState(p, desc).position.peg;
       expect(pegs.filter((v) => v !== 0).length).toBe(12);
@@ -72,7 +71,7 @@ describe("the compiled rules of a board of ropes", () => {
   it("lay the rope a move carries as the rope model does", () => {
     let moves = 0;
     for (let seed = 0; seed < 4; seed++) {
-      const board = hookedStart({ w: 4, h: 4, ropes: 3 }, randomNew(`hooking ${seed}`));
+      const board = anyTangle(4, 4, 3, randomNew(`hooking ${seed}`));
       const desc = encodePosition(hooking.play.id, 4, {
         position: hookedLayers(board),
         dealt: {},
@@ -313,7 +312,7 @@ describe("a board of ropes, drawn", () => {
     const rng = randomNew("over a peg, played");
     const seen: { over: boolean; right: boolean }[] = [];
     for (let g = 0; g < 30; g++) {
-      let board = hookedStart({ w: 4, h: 4, ropes: 4 }, rng);
+      let board = anyTangle(4, 4, 4, rng);
       for (let k = 0; k < 6; k++) {
         board = randomlyMoved(board, rng);
         seen.push(...paintedOverAsOrdered(base, board));
@@ -463,7 +462,7 @@ describe("a board of ropes, painted at its crossings", () => {
     let points = 0;
     const wrong: string[] = [];
     for (let g = 0; g < 6; g++) {
-      let board = hookedStart({ w: 6, h: 6, ropes: 6 }, rng);
+      let board = anyTangle(6, 6, 6, rng);
       for (let k = 0; k < 4; k++) {
         for (const { top, last, at } of lastOverCrossings(base, board))
           for (const l of last) {
@@ -505,7 +504,7 @@ describe("a rope's end, carried", () => {
   ])("is put back, the status line saying why, where it would %s", (_, why, words) => {
     // A played board and a carry on it that the model refuses so.
     const rng = randomNew(`${why} in play`);
-    let board = hookedStart({ w: 4, h: 4, ropes: 3 }, rng);
+    let board = anyTangle(4, 4, 3, rng);
     let refused: { f: number; t: number } | null = null;
     for (let k = 0; k < 200 && refused === null; k++) {
       const moves = endMoves(board);

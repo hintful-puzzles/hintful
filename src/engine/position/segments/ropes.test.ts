@@ -8,10 +8,9 @@ import {
   type DescError,
 } from "../../contract/desc-error.ts";
 import { randomNew } from "../../random/index.ts";
-import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
+import { anyTangle, randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "../desc.ts";
 import { type HookedBoard, takenOut } from "../hooked-ropes.ts";
-import { hookedStart } from "../hooked-ropes-deal.ts";
 import { hookedLayers, hookedOf } from "../hooked-ropes-layers.ts";
 
 const ID: readonly PositionSegment[] = [{ ropes: "peg", tangle: "tangle" }];
@@ -57,20 +56,12 @@ describe("the ropes segment", () => {
     expect(written(4, b)).toBe(HOOK);
   });
 
-  it("writes and reads back every dealt board as it was", () => {
-    const deal = {
-      w: 4,
-      h: 4,
-      ropes: 4,
-      moves: 24,
-      line: [3, 7],
-      budget: 100,
-    } as const;
+  it("writes and reads back a tangled board as it was", () => {
     let bends = 0;
-    for (let seed = 0; seed < 8; seed++) {
-      const dealt = hookedStart(deal, randomNew(`ropes segment ${seed}`));
-      expect(board(4, 4, 4, written(4, dealt))).toEqual(dealt);
-      bends += dealt.ropes.reduce((n, r) => n + (r?.bends.length ?? 0), 0);
+    for (let seed = 0; seed < 20; seed++) {
+      const tangled = anyTangle(4, 4, 4, randomNew(`ropes segment ${seed}`));
+      expect(board(4, 4, 4, written(4, tangled))).toEqual(tangled);
+      bends += tangled.ropes.reduce((n, r) => n + (r?.bends.length ?? 0), 0);
     }
     expect(bends).toBeGreaterThan(24);
   });
