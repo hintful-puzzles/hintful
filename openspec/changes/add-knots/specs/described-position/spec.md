@@ -152,11 +152,11 @@ no move goes there.
 ### Requirement: A board of hooked ropes is dealt tangled, and kept where its search clears it
 
 A planning game whose `deal` names `ropes` SHALL deal as many ropes as its
-pegs' most value halved: laid straight at random at a random height order,
-most of them short, tangled a carry at a time, each the most tangling of a few
-at random, and kept at the first board the search clears in as many moves of an
-end as half the ropes and one more. No more than one rope in six SHALL be free
-at the start. Params with fewer than four holes a rope SHALL be refused.
+pegs' most value halved, tangled from straight ones, most of them short. The
+search SHALL clear the board in as many moves of an end as half the ropes and
+one more, or longer. One hook at least SHALL be blocked: no one move of an end
+undoes it without making another. No more than one rope in six SHALL be free.
+Params with fewer than four holes a rope SHALL be refused.
 
 #### Scenario: One seed, one board
 

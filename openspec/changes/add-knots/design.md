@@ -114,20 +114,25 @@ the rest of its rope as it lay. A rope taken out thins into its middle.
 The board is a grid of holes, 4 to 12 a side, with 3 to 12 ropes, one to every
 four holes at most: the colors that tell ropes apart are twelve.
 
-**Decided: a board asks for a move of an end for each two ropes, and one more**
-(the owner's playtest, 2026-12-22: "it is too easy; please add support for much
-larger boards"). The description says only that ropes are dealt
-(`hooked-ropes-deal.ts`), and the engine takes the rest from the board. Straight
-ropes are laid, four in five with ends within 3.7 holes of each other, since
-ropes that all run across the board tangle in its middle (the owner: "avoid
-tangling all the ropes in a single spot"). They are tangled a move at a time:
-of 80 moves at random the 16 that hook most as laid are brought to rest, and of
-the first three plain to read the most tangled is taken. Three, not more: the
-owner asked for a variety of tangles, not forced, and the best of many is the
-same kind of board each time. A board with a hook for nearly every move wanted
-is searched, and after it only one with more hooks, since the search is nearly
-all of a large deal's cost. A tangling that grows no more for 4 steps, or on more
-than 6 ropes for twice as many as the ropes, is given up.
+**Decided: a board's hooks block each other** (the owner's playtest, 2026-12-22:
+"still a bit too easy"; interesting is "spooky action at a distance", an element
+"dependent (often through a chain) on something seemingly unrelated at the
+opposite side of the board"). A hook is blocked where no one move of an end
+undoes it without making another (`hooked-ropes-blocked.ts`). Of the hooks of
+deals picked for their number alone, 3 to 20% were blocked, so a larger board was
+more small puzzles and no order mattered; longer lines alone cost up to a minute
+a deal. Now a board has one blocked at least, and the tangling ends at half of
+them, or three.
+
+The description says only that ropes are dealt (`hooked-ropes-deal.ts`).
+Straight ropes are laid, four in five with ends within 3.7 holes of each other,
+since ropes that all run across the board tangle in its middle. They are tangled
+a move at random at a time, kept by what it does for the hooks, the ropes free,
+and the hooks' legs that lie under a third rope that is not free: such a leg's
+end cannot be carried out, which is what blocks a hook and costs no move to
+count. A step for the worse is taken at times. The search is given four boards a
+round at most, those with most blocked. A board still takes a move of an end for
+each two ropes, and one more, at least.
 
 **A large board may have a rope or two free at the start**, one in six at most:
 nothing marks them, so they are there to be found. A small board has none.
@@ -137,16 +142,20 @@ bend is sharp or at a peg, no rope lies over a peg or itself, and no two
 crossings lie within 0.2 of a hole. **Spread out, by preference** (`bunched`):
 ropes past a hook's two that run by it count against a step.
 
-Twelve deals a size, nine at 8×10 (2026-12-22), in ms, and the search's lines:
+Ten deals a size (2026-12-24), in ms, with the search's lines:
 
-| Board | Median | Longest | Moves of an end |
-| --- | ---: | ---: | --- |
-| 4×4, 4 ropes | 88 | 741 | 3 |
-| 5×6, 5 ropes | 206 | 681 | 3, one 4 |
-| 6×6, 6 ropes | 388 | 1,529 | 4 |
-| 6×8, 8 ropes | 1,110 | 3,346 | 5, one 6 |
-| 8×8, 10 ropes | 1,456 | 6,489 | 6 to 8 |
-| 8×10, 12 ropes | 1,986 | 11,339 | 7 |
+| Board | Median | Longest | Hooks blocked | Moves of an end |
+| --- | ---: | ---: | --- | --- |
+| 4×4, 4 ropes | 517 | 2,775 | 1 or 2 of 2 to 4 | 3 to 5 |
+| 4×6, 4 ropes | 653 | 1,043 | 1 to 3 of 2 to 4 | 3 to 5 |
+| 5×6, 5 ropes | 593 | 3,435 | 1 or 2 of 2 to 5 | 3 to 5 |
+| 6×6, 6 ropes | 1,676 | 4,799 | 1 or 2 of 4 to 6 | 4 or 5 |
+| 6×8, 8 ropes | 3,936 | 6,750 | 1 to 3 of 5 to 7 | 5 to 9 |
+| 8×8, 10 ropes | 6,098 | 32,951 | 1 to 3 of 6 to 9 | 6 to 8 |
+| 8×10, 12 ropes | 6,702 | 10,637 | 1 to 3 of 6 to 10 | 7 to 9 |
+
+The app deals the next board while one is played, so the wait shows only on the
+first board of a size.
 
 **Decided: no rope over another and under it in one spot** (the owner,
 2026-12-22: "should be rejected as invalid"). No order of painting shows both

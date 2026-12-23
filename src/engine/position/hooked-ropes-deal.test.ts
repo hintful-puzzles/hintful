@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { randomNew } from "../random/index.ts";
 import { ropeBoard } from "../testing/ropes.ts";
 import { freeRopes, hookedOn, timesCrossed } from "./hooked-ropes.ts";
+import { blockedHooks, hooksIn } from "./hooked-ropes-blocked.ts";
 import {
   DEALT_CROSSINGS,
   type HookedDeal,
@@ -44,16 +45,28 @@ describe("hookedStart", () => {
           expect(a < b ? timesCrossed(board, a, b) : 0).toBeLessThanOrEqual(
             DEALT_CROSSINGS,
           );
-      const out = clearing(board, 25, 4);
+      const out = clearing(board, 25, 6);
       if (out.kind !== "found") throw new Error(out.kind);
       const ends = out.line.filter((m) => !isTakeOut(m)).length;
       expect(ends).toBeGreaterThanOrEqual(leastLine(DEAL.ropes));
     }
   });
 
+  it("deals boards with a hook no one move undoes, to be found the way to", () => {
+    // The owner's playtest: every hook came undone by itself, in any order.
+    const parts = deals.map((board) => {
+      const hooks = hooksIn(board);
+      const blocked = blockedHooks(board, hooks);
+      expect(blocked).toBeGreaterThan(0);
+      return blocked / hooks.length;
+    });
+    // Dealt for the number of their hooks alone, 0.07 of them were.
+    expect(parts.reduce((n, p) => n + p, 0) / parts.length).toBeGreaterThan(0.25);
+  });
+
   it("deals a large board, longer to clear", () => {
     const large = { w: 6, h: 8, ropes: 8 };
-    const out = clearing(hookedStart(large, randomNew("large 1")), 25, 4);
+    const out = clearing(hookedStart(large, randomNew("large 1")), 25, 6);
     if (out.kind !== "found") throw new Error(out.kind);
     expect(out.line.filter((m) => !isTakeOut(m)).length).toBeGreaterThanOrEqual(5);
   });

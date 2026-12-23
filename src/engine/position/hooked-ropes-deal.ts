@@ -1,11 +1,12 @@
 /**
  * A start for a board of hooked ropes (`hooked-ropes.ts`): straight ropes,
  * most of them short, laid at random at a random height order, then tangled a
- * move at a time, each the most tangling of a few at random that leave the
- * board plain to read (`crowded` in `hooked-ropes-strands.ts`), up to the first
- * board the search (`hooked-ropes-search.ts`) clears in as many moves of an end
- * as its ropes ask for ({@link leastLine}). A board the search cannot see
- * through from the start is one whose hint never helps.
+ * move at random at a time, each kept or not by what it does for the tangle,
+ * and dealt where the hooks block each other (`hooked-ropes-blocked.ts`), the
+ * board is plain to read (`crowded` in `hooked-ropes-strands.ts`) and the
+ * search (`hooked-ropes-search.ts`) clears it in as many moves of an end as its
+ * ropes ask for ({@link leastLine}). A board the search cannot see through
+ * from the start is one whose hint never helps.
  */
 
 import { shuffle } from "../board/shuffle.ts";
@@ -15,16 +16,19 @@ import type { Point } from "../contract/types.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import {
   crossed,
-  type EndMove,
   freeRopes,
   type HookedBoard,
-  hookedOn,
   laidEnd,
-  outlook,
   type Rope,
   tightened,
   windsPast,
 } from "./hooked-ropes.ts";
+import {
+  blockedHooks,
+  type Hook,
+  hooksIn,
+  pinnedLegs,
+} from "./hooked-ropes-blocked.ts";
 import { socketGrid } from "./hooked-ropes-layers.ts";
 import { clearing, endMoves, isTakeOut } from "./hooked-ropes-search.ts";
 import { bunched, crowded } from "./hooked-ropes-strands.ts";
@@ -57,11 +61,10 @@ export const mostFree = (ropes: number): number => Math.floor(ropes / 6);
  * no tangle leaves a hook in the open, and a move finds hardly a hole. */
 export const HOLES_A_ROPE = 4;
 
-/** How far apart a rope's ends lie in a deal, in holes, but for a rope or a
- * move in so many: ropes that all run across the board tangle in its middle. */
+/** How far apart a rope's ends lie in a deal, in holes, but for a rope in so
+ * many: ropes that all run across the board tangle in its middle. */
 const REACH = 3.7;
 const LONG_ROPES = 5;
-const LONG_MOVES = 12;
 
 const within = (p: Point, q: Point): boolean =>
   Math.hypot(p.x - q.x, p.y - q.y) <= REACH;
@@ -117,102 +120,145 @@ export function straightRopes(deal: HookedDeal, rng: RandomState): HookedBoard {
  * found tedious. */
 export const DEALT_CROSSINGS = 2;
 
-/** How many moves a step of the tangling lays, how many of those that hook
- * most it brings to rest, and how many boards plain to read it picks from.
- * Few, so that the tangles vary: of many, the pick would be the same kind of
- * board each time. */
-const LAID = 80;
-const RESTED = 16;
-const PICKED_FROM = 3;
+/** What a tangling is steered to: a rope's hook, a leg of a hook pinned
+ * (`pinnedLegs`), a rope free past {@link mostFree}, and three ropes that crowd
+ * one spot (`bunched`). */
+const WORTH = { hook: 2, pinned: 1.2, free: -2, bunched: -1 / 3 };
 
-const hooksOn = (board: HookedBoard): number =>
-  hookedOn(board).reduce((n, on) => n + on.size, 0) / 2;
+/** How much worse a step may leave the tangle, in {@link WORTH}, to be taken
+ * about one time in three: without any, a tangling soon comes to where no one
+ * move betters it. */
+const HEAT = 0.8;
 
-/** How tangled `board` is, to pick by: the pairs hooked, less the ropes free
- * and those that crowd one spot. */
-const tangled = (board: HookedBoard): number =>
-  2 * hooksOn(board) - freeRopes(board).length - bunched(board) / 2;
+/** How many steps a board of `ropes` ropes is tangled for: fewer the more
+ * ropes there are, as a step then costs more. */
+const stepsFor = (ropes: number): number => Math.ceil(6000 / ropes);
 
-/** `board` a step more tangled: of a few moves at random that leave it plain
- * to read and wind no pair past {@link DEALT_CROSSINGS}, the one that tangles
- * most; or as it is, where none does. */
-function tangledMore(board: HookedBoard, rng: RandomState): HookedBoard {
-  const inReach = ({ rope, end, to }: EndMove): boolean => {
-    const other = (board.ropes[rope] as Rope).ends[1 - end];
-    return (
-      randomUpto(rng, LONG_MOVES) === 0 ||
-      within(board.sockets[to], board.sockets[other])
-    );
-  };
-  const moves = endMoves(board).filter(inReach);
-  shuffle(moves, rng);
-  // Bringing ropes to rest is nearly all of a move's cost, so only the moves
-  // that hook most as laid are.
-  const laid = moves
-    .slice(0, LAID)
-    .map((move) => {
-      const after = laidEnd(board, move) as HookedBoard;
-      return { move, after, hooks: outlook(after).hooks };
-    })
-    .sort((p, q) => q.hooks - p.hooks)
-    .slice(0, RESTED);
-  const found: HookedBoard[] = [];
-  for (const { move, after } of laid) {
-    const at = tightened(after, [move.rope]);
-    if (windsPast(board, at, DEALT_CROSSINGS) || crowded(at) !== null) continue;
-    if (found.push(at) === PICKED_FROM) break;
-  }
-  return found.reduce(
-    (best, at) => (tangled(at) > tangled(best) ? at : best),
-    found[0] ?? board,
+/** How far `board`'s tangle has come, to steer by. */
+function worth(board: HookedBoard, hooks: readonly Hook[]): number {
+  const free = freeRopes(board).length - mostFree(board.ropes.length);
+  return (
+    WORTH.hook * Math.min(hooks.length, board.ropes.length) +
+    WORTH.pinned * pinnedLegs(board, hooks) +
+    WORTH.free * Math.max(0, free) +
+    WORTH.bunched * bunched(board)
   );
+}
+
+/** `board` after a move at random, or `null` where it leaves the board hard to
+ * read or winds a pair past {@link DEALT_CROSSINGS}. */
+function steppedFrom(board: HookedBoard, rng: RandomState): HookedBoard | null {
+  const moves = endMoves(board).filter(({ rope, end, to }) => {
+    const other = (board.ropes[rope] as Rope).ends[1 - end];
+    return within(board.sockets[to], board.sockets[other]);
+  });
+  if (moves.length === 0) return null;
+  const move = moves[randomUpto(rng, moves.length)];
+  const after = tightened(laidEnd(board, move) as HookedBoard, [move.rope]);
+  return windsPast(board, after, DEALT_CROSSINGS) || crowded(after) !== null
+    ? null
+    : after;
 }
 
 /** How many positions the search takes at a time to clear a board of the
  * tangling, and how many times it goes on (`clearing`). */
 const BUDGET = 25;
-const LEGS = 4;
+const LEGS = 6;
 
-/** Whether `board` is one to deal: few ropes free, and cleared by the search
- * in as many moves as its ropes ask for. */
-function dealable(board: HookedBoard): boolean {
-  const ropes = board.ropes.length;
-  if (freeRopes(board).length > mostFree(ropes)) return false;
+/** Whether the search clears `board` in as many moves of an end as its ropes
+ * ask for. */
+function clearsInRange(board: HookedBoard): boolean {
   const out = clearing(board, BUDGET, LEGS);
   if (out.kind !== "found") {
     drawRejected("hooked-ropes: past the search");
     return false;
   }
   // The ropes' taking out is no part of the tangle's length.
-  return out.line.filter((m) => !isTakeOut(m)).length >= leastLine(ropes);
+  const moves = out.line.filter((m) => !isTakeOut(m)).length;
+  return moves >= leastLine(board.ropes.length);
 }
 
-/** How many steps in a row may tangle a board no more before it is given up.
- * A small one is soon laid anew; a large one is slow to come to its tangle and
- * worth more of them. */
-const patience = (ropes: number): number => (ropes <= 6 ? 4 : 2 * ropes);
+/** Whether `board` may be one to deal, as far as is told without a move: few
+ * ropes free, hooks enough, and legs of them pinned. */
+const promising = (board: HookedBoard, hooks: readonly Hook[]): boolean =>
+  freeRopes(board).length <= mostFree(board.ropes.length) &&
+  hooks.length >= leastLine(board.ropes.length) - 1 &&
+  pinnedLegs(board, hooks) >= 1.5 * hooks.length;
 
-/** A board dealt as `deal` asks: the first one to deal that its tangling
- * comes to. */
+/** A board a tangling came to, with how many of its hooks are blocked. */
+interface Candidate {
+  readonly board: HookedBoard;
+  readonly blocked: number;
+}
+
+/** How many boards of a tangling the search is given at most, the dearest part
+ * of a large deal; and how many steps lie between two of them, as boards nearer
+ * than that are mostly past the search alike. */
+const SEARCHED = 4;
+const APART = 40;
+
+/** Whether `blocked` of `hooks` hooks are enough to end a tangling: half, or
+ * three on a board of many. */
+const enough = (blocked: number, hooks: number): boolean =>
+  blocked >= Math.min(3, hooks / 2);
+
+/** What a round of tangling came to: a board to deal, or `null`, and the board
+ * the next goes on from. */
+interface Round {
+  readonly dealt: HookedBoard | null;
+  readonly board: HookedBoard;
+}
+
+/** A round of tangling from `start`: the first board it comes to with
+ * {@link enough} hooks blocked, or else the one with most; of those the search
+ * clears, given {@link SEARCHED} at most. */
+function tangledFrom(start: HookedBoard, rng: RandomState): Round {
+  let board = start;
+  let now = worth(board, hooksIn(board));
+  let kept: Candidate[] = [];
+  let searches = 0;
+  let last = -APART;
+  for (let step = 0; step < stepsFor(start.ropes.length); step++) {
+    const after = steppedFrom(board, rng);
+    if (after === null) continue;
+    const hooks = hooksIn(after);
+    const then = worth(after, hooks);
+    const chance = Math.exp((then - now) / HEAT);
+    if (randomUpto(rng, 1 << 20) >= chance * (1 << 20)) continue;
+    [board, now] = [after, then];
+    if (!promising(board, hooks)) continue;
+    // Only a board that betters one kept is worth the count.
+    const least = 1 + (kept[SEARCHED - 1]?.blocked ?? 0);
+    const blocked = blockedHooks(board, hooks, least);
+    if (blocked < least) continue;
+    kept = [...kept, { board, blocked }]
+      .sort((p, q) => q.blocked - p.blocked)
+      .slice(0, SEARCHED);
+    if (!enough(blocked, hooks.length) || step - last < APART) continue;
+    last = step;
+    if (clearsInRange(board)) return { dealt: board, board };
+    if (++searches === SEARCHED) return { dealt: null, board };
+  }
+  const left = kept.slice(0, SEARCHED - searches);
+  return { dealt: left.find((c) => clearsInRange(c.board))?.board ?? null, board };
+}
+
+/** How many rounds one tangling goes on for: a large board takes most of the
+ * first to tangle at all, and a small one can come to where no move leads on. */
+const ROUNDS = 3;
+
+/** A board dealt as `deal` asks: straight ropes, tangled until their hooks
+ * block each other. */
 export function hookedStart(deal: HookedDeal, rng: RandomState): HookedBoard {
-  const attempt = retryLimit("hooked-ropes: a tangle the search clears in its range");
+  const attempt = retryLimit("hooked-ropes: a tangle whose hooks block each other");
   for (;;) {
     attempt();
     let board = straightRopes(deal, rng);
-    let most = tangled(board);
-    // A line is seldom longer than the hooks it lets go, and the search is
-    // nearly all of a large deal's cost: only a board with enough of them is
-    // searched, and after it only one with more.
-    let searched = leastLine(deal.ropes) - 2;
-    for (let idle = 0; idle < patience(deal.ropes); idle++) {
-      board = tangledMore(board, rng);
-      const [now, hooks] = [tangled(board), hooksOn(board)];
-      if (hooks > searched) {
-        if (dealable(board)) return board;
-        if (freeRopes(board).length <= mostFree(deal.ropes)) searched = hooks;
-      }
-      if (now > most) [most, idle] = [now, -1];
+    for (let round = 0; round < ROUNDS; round++) {
+      const { dealt, board: onward } = tangledFrom(board, rng);
+      if (dealt !== null) return dealt;
+      drawRejected("hooked-ropes: a round of tangling that came to no board to deal");
+      board = onward;
     }
-    drawRejected("hooked-ropes: a tangling that came to no board to deal");
   }
 }
