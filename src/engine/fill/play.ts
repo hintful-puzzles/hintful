@@ -381,12 +381,24 @@ export interface FillPlay {
   /** The clue kind at a cell drawn as a disc on its square, dark or light
    * by what its kind says its value is (`said`): `black` or `white`. */
   readonly stones?: string;
+  /** On a board on a tiling, the clue kind at a face drawn as pictures, each
+   * value by the painter its kind says it is (`said`). */
+  readonly pictures?: string;
   /** What a board on a tiling (`deal.tiling`) has of its own; absent where
    * the description says none of it. */
   readonly tiling?: {
     /** The notes the player may make (`tiling/notes.ts`):
      * of a corner, the angle two edges make at a dot, and of a pair of edges. */
     readonly noted?: { readonly corners?: true; readonly pairs?: true };
+    /** The marks the player puts on a face, 1 by the left button and 2 by the
+     * right: what placing each does, and its key. */
+    readonly faces?: {
+      readonly values: Readonly<
+        Record<1 | 2, { readonly does: string; readonly key: string }>
+      >;
+      /** The clue kind whose value is its face's mark for good. */
+      readonly given?: string;
+    };
     /** Where the board takes notes, how the hint's planner reads
      * the ladder (`tiling/hint.ts`). */
     readonly reasoning?: TilingReasoning;

@@ -649,9 +649,11 @@ function boardEdgeMark(
   const marked =
     mark.sort === "angle"
       ? sp.angles.length
-      : mark.sort === "cell"
-        ? sp.cells.length
-        : sp.edgeEnds.length / 2;
+      : mark.sort === "face"
+        ? sp.faces.length
+        : mark.sort === "cell"
+          ? sp.cells.length
+          : sp.edgeEnds.length / 2;
   return {
     name: mark.name,
     sort: mark.sort,
@@ -2144,6 +2146,35 @@ function through(fn: string, vs: readonly V[], ctx: Ctx): V {
   return lift(vs[0], fn, (c) => (c < 0 ? allOf("cell", []) : joinedTo(ctx, c, E)));
 }
 
+/** `joined_faces(f, E)`, read as reach: a face is in it where a face across an
+ * edge of the set is, in as many steps as there are faces. */
+function joinedFaces(fn: string, vs: readonly V[], ctx: Ctx): V {
+  const { sp } = ctx.board;
+  const E = edgeSetArg(vs[1], fn);
+  return lift(vs[0], fn, (f) => {
+    if (f < 0) return allOf("face", []);
+    let reach: Bx[] = sp.faces.map((x) => x === f);
+    for (let step = 1; step < sp.faces.length; step++) {
+      const was = reach;
+      reach = sp.faces.map((x) =>
+        or(
+          was[x],
+          ...sp.faceEdges[x].flatMap((e) =>
+            sp.edgeFaces[e].flatMap((y) =>
+              y === x ? [] : [and(was[y], inEset(e, E))],
+            ),
+          ),
+        ),
+      );
+    }
+    return {
+      k: "eset",
+      sort: "face",
+      mem: sp.faces.map((x) => [x, reach[x]] as const).filter(([, g]) => g !== false),
+    };
+  });
+}
+
 const joinedCache = new WeakMap<Board, Map<string, V>>();
 
 /** The cells joined to `c` across the edges of `E`; kept by board where the
@@ -2609,6 +2640,10 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
     case "cut_edges":
     case "opp":
       return diagonalCall(fn, vs, ctx);
+    case "way_out":
+      return lift(vs[0], fn, (f) => allOf("edge", f < 0 ? [] : sp.faceWayOut[f]));
+    case "joined_faces":
+      return joinedFaces(fn, vs, ctx);
     case "edges":
     case "angles":
     case "faces":
@@ -3057,6 +3092,7 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
         vs[0].k === "elem" &&
         ((vs[0].sort === "edge" && ctx.d.answerSort !== "edge") ||
           vs[0].sort === "angle" ||
+          vs[0].sort === "face" ||
           (vs[0].sort === "cell" &&
             ctx.d.answerSort !== "cell" &&
             board.edgeMark?.sort === "cell"))

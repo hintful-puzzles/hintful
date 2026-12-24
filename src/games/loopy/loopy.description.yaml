@@ -515,7 +515,7 @@ techniques:
     says:
       terms: { f: f, n: "clue(number, f)" }
       marks: { outline: { face: "{f}", cell: "{apex(a)}" } }
-      look: "{outline face: this {n}} can spare one edge and must spare it at {outline cell: the outlined dot}, which has a line"
+      look: "{outline face: this {n}} can spare one open edge, and must at {outline cell: the outlined dot}, which has a line"
       move: "{ring: the ringed edge | each ringed edge} must be a line"
   # An open edge whose dots the lines already join: a line on it would
   # close a loop, which leaves a line out of it, or a clue unmet.

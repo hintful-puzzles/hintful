@@ -3246,6 +3246,87 @@ describe("a board on a tiling whose hint reasons over notes", () => {
   });
 });
 
+describe("a board on a tiling whose faces the player marks", () => {
+  const source = "src/engine/testing/fixtures/penning/penning.description.yaml";
+  type Json = {
+    marks: { side: { notation: string } };
+    clues: { animal: { said: Record<string, string> } };
+    deal: { oneKind: Record<string, unknown> };
+    play: {
+      pictures: string;
+      faces: {
+        mark: string;
+        given?: string;
+        values: Record<string, { does: string; key: string }>;
+      };
+    };
+  };
+  const compiling = (edit: (j: Json) => void) => () => {
+    const file = sources.get(source);
+    if (file === undefined || !isFormal(file)) throw new Error("no penning");
+    const j = structuredClone(file) as unknown as Json;
+    edit(j);
+    return compileGame(
+      j as never,
+      [...sources.values()].filter(isLibrary),
+      source,
+      "../../engine/describe-runtime.ts",
+      "./step-voice.ts",
+    );
+  };
+
+  it("compiles as the fixture writes it", () => {
+    const out = compiling(() => {})();
+    expect(out).toContain('export const edgeMarkOn = "face"');
+    expect(out).toContain('"anyKind":["number","animal"]');
+  });
+
+  it("refuses marks on faces the board or its keys cannot carry", () => {
+    const faces = (edit: (f: Json["play"]["faces"]) => void) =>
+      compiling((j) => {
+        edit(j.play.faces);
+      });
+    expect(
+      faces((f) => {
+        f.mark = "noSuch";
+      }),
+    ).toThrow(/play faces: noSuch is no mark on a tiling's faces/);
+    expect(
+      faces((f) => {
+        f.values["1"].key = "L";
+      }),
+    ).toThrow(/play faces: L places another value/);
+    expect(
+      faces((f) => {
+        f.given = "number";
+      }),
+    ).toThrow(/given number is no clue kind of range\(1, 2\) at a face/);
+    expect(
+      compiling((j) => {
+        j.marks.side.notation = "set of range(0, 2)";
+      }),
+    ).toThrow(/side is a set of range\(1, 2\)/);
+  });
+
+  it("refuses a picture no painter draws, and one kind a face it cannot pick", () => {
+    expect(
+      compiling((j) => {
+        j.clues.animal.said["2"] = "fox";
+      }),
+    ).toThrow(/animal's value 2 is said "fox", which no painter draws/);
+    expect(
+      compiling((j) => {
+        j.play.pictures = "noSuch";
+      }),
+    ).toThrow(/noSuch is no clue kind at a face/);
+    expect(
+      compiling((j) => {
+        j.deal.oneKind["never"] = { number: "v = 0" };
+      }),
+    ).toThrow(/choose in turn, and it picks any/);
+  });
+});
+
 describe("a board of turned pieces", () => {
   const source = "src/engine/testing/fixtures/turning/turning.description.yaml";
   type Json = {

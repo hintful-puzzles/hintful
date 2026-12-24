@@ -48,6 +48,10 @@ const CLOSE_ON_PURPOSE: Record<string, Record<string, string>> = {
   pearl: {
     "area:11:19": "a white pearl on the loop; its black outline carries it",
   },
+  sheepfold: {
+    "mark:17:14":
+      "a white fleece's ink rim, white in the dark scheme; the fleece carries it",
+  },
 };
 
 /**

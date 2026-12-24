@@ -32,6 +32,8 @@ import {
 } from "../../input/pointer.ts";
 import {
   interpretTargetVerbs,
+  type KeyOnlyVerb,
+  letterKey,
   rulingOut,
   type TargetGeometry,
   type TargetVerb,
@@ -48,10 +50,12 @@ import { applyMove, type FillMove } from "../notes.ts";
 import { type FillUi, isLineValue } from "../play.ts";
 import { type Button, clickOf } from "../square-click.ts";
 import { aidedPress } from "./aid.ts";
-import { tilingGridPoint, tilingPoint } from "./geometry.ts";
+import { faceMiddles, faceNear, tilingGridPoint, tilingPoint } from "./geometry.ts";
 import {
   CORNER_NOTES,
   cornerArc,
+  cursorFace,
+  givenFace,
   notesInput,
   PAIR_NOTES,
   pairEnds,
@@ -94,6 +98,22 @@ function cornerPoint(g: Grid, sp: GridSpace, ts: number, angle: number): Point {
   );
 }
 
+/** The marks a board of `module` puts on its faces (`play.faces`), or `null`. */
+const facesOf = (module: BornModule) => module.play?.tiling?.faces ?? null;
+
+/** A target is an edge, by its index, or a face where faces are marked, by its
+ * index past the edges'. */
+const faceTarget = (g: Grid, f: number): number => g.numEdges + f;
+
+/** The face target `t` is, `-1` where it is an edge. */
+const faceOf = (g: Grid, t: number): number => (t < g.numEdges ? -1 : t - g.numEdges);
+
+/** What target `t` holds: an edge's value, or a face's mark. */
+function heldAt(b: FillBoard, t: number): number {
+  const f = faceOf(gridOf(b), t);
+  return f < 0 ? b.values[t] : (tilingNoteSlot.of(b).faces?.[f] ?? 0);
+}
+
 /** The edge nearest pixel `p`, or `null` off the grid. */
 function edgeAt(g: Grid, ts: number, p: Point): number | null {
   const { x, y } = tilingGridPoint(g, ts, p);
@@ -102,12 +122,16 @@ function edgeAt(g: Grid, ts: number, p: Point): number | null {
 
 const cursorOf = (ui: FillUi): DotCursor => tilingUi.of(ui).dotCursor;
 
-/** A target is an edge, by its index. */
 const geometry: TargetGeometry<FillBoard, FillUi, Tiled, number> = {
   noun: "edge",
   pointerTarget: (b, ds, p) => edgeAt(gridOf(b), ds.tileSize, p),
   pointAt(b, ds, e) {
     const g = gridOf(b);
+    const f = faceOf(g, e);
+    if (f >= 0) {
+      const { x, y } = faceMiddles(g)[f];
+      return tilingPoint(g, ds.tileSize, x, y);
+    }
     const { dot1, dot2 } = g.edges[e];
     return tilingPoint(g, ds.tileSize, (dot1.x + dot2.x) / 2, (dot1.y + dot2.y) / 2);
   },
@@ -237,28 +261,109 @@ function stepGesture<D extends Tiled>(
   const wanted = new Map<number, number>();
   const set = move.set ?? [];
   for (let i = 0; i < set.length; i += 2) wanted.set(set[i], set[i + 1]);
+  const face = move.face ?? [];
+  for (let i = 0; i < face.length; i += 2)
+    wanted.set(faceTarget(gridOf(b), face[i]), face[i + 1]);
   const pressed = verbClicks(
     input.targetVerbs,
     {
       executeMove: (s, m: FillMove) => applyMove(module, s, m),
       keepTrack: played.keepTrack,
-      settled: (s, e) => s.values[e] === wanted.get(e),
+      settled: (s, e) => heldAt(s, e) === wanted.get(e),
     },
     { state: b, ui, ds },
     // A board of buttons keeps no notes, so its steps are the fill walk's.
     played.step as HintStep<FillMove, FiringFillHint, string>,
-    [...wanted.keys()].filter((e) => b.values[e] !== wanted.get(e)),
+    [...wanted.keys()].filter((e) => heldAt(b, e) !== wanted.get(e)),
   );
   return notes === null ? pressed : moded(false, pressed);
+}
+
+/** What a drag over targets takes: those that held what the first did, an edge
+ * near its middle, by its own length, since a tiling's edges are not one size,
+ * and a face anywhere the press is the face's. */
+const SWEEP = {
+  holds: (b: FillBoard, e: number): string | number =>
+    faceOf(gridOf(b), e) < 0 ? b.values[e] : `face ${heldAt(b, e)}`,
+  within(ds: Tiled, b: FillBoard, e: number): number {
+    const g = gridOf(b);
+    const f = faceOf(g, e);
+    if (f >= 0) return (faceMiddles(g)[f].r * ds.tileSize) / g.tileSize;
+    const { dot1, dot2 } = g.edges[e];
+    const from = tilingPoint(g, ds.tileSize, dot1.x, dot1.y);
+    const to = tilingPoint(g, ds.tileSize, dot2.x, dot2.y);
+    return Math.hypot(to.x - from.x, to.y - from.y) * 0.3;
+  },
+};
+
+/** Aims the cursor at its dot's next edge toward `button` without moving, for
+ * the edges no walk can choose. */
+function aimed(g: Grid, ui: FillUi, button: number): UiUpdate | null {
+  const cursor = cursorOf(ui);
+  reseat(g, ui);
+  const e = nextEdgeFor(cursor, g.dots[cursor.dot], button);
+  if (e === null) return null;
+  cursor.edge = e.index;
+  cursor.arrow = button;
+  ui.cursor.visible = true;
+  return UI_UPDATE;
+}
+
+/** Face `f`'s mark set to `v`, or nothing where it is so already or the board
+ * gives it. */
+function faceSet(module: BornModule, b: FillBoard, f: number, v: number): Edit | null {
+  if (givenFace(module, b, f) !== 0) return null;
+  return v === (tilingNoteSlot.of(b).faces?.[f] ?? 0) ? null : { face: [f, v] };
+}
+
+/** The verbs that mark the face beside the cursor's edge, where faces are
+ * marked. */
+function faceKeys(module: BornModule): KeyOnlyVerb<FillBoard, FillUi, number, Edit>[] {
+  const faces = facesOf(module);
+  if (faces === null) return [];
+  return ([1, 2] as const).map((v) => ({
+    does: `${faces.values[v].does}, the one outlined beside the cursor`,
+    keys: [letterKey(faces.values[v].key)],
+    at(b, ui) {
+      const f = cursorFace(gridOf(b), spaceOf(module, b), cursorOf(ui));
+      return f === null ? null : faceTarget(gridOf(b), f);
+    },
+    apply(b, t) {
+      const f = faceOf(gridOf(b), t);
+      return faceSet(module, b, f, heldAt(b, t) === v ? 0 : v);
+    },
+    pointer: { kind: "cycle", button: v === 1 ? "primary" : "secondary" },
+  }));
+}
+
+/** Where a board of `module` is pressed: the nearest edge, or a face near its
+ * middle where faces are marked. */
+function pointedAt(module: BornModule): typeof geometry {
+  if (facesOf(module) === null) return geometry;
+  return {
+    ...geometry,
+    pointerTarget(b, ds, p, ui) {
+      const g = gridOf(b);
+      const f = faceNear(g, tilingGridPoint(g, ds.tileSize, p));
+      return f === null ? geometry.pointerTarget(b, ds, p, ui) : faceTarget(g, f);
+    },
+    parkCursor(ui, t) {
+      // A face has no edge of its own for the cursor to rest on.
+      if (t < tilingUi.of(ui).edges) geometry.parkCursor(ui, t);
+    },
+  };
 }
 
 export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D> {
   const play: ButtonPlay = buttonsOf(module.play);
   const click = clickOf(play);
+  const faces = facesOf(module);
   const setting =
     (to: (v: number) => number) =>
     (b: FillBoard, e: number, ui: FillUi): Edit | null => {
-      const v = to(b.values[e]);
+      const v = to(heldAt(b, e));
+      const f = faceOf(gridOf(b), e);
+      if (f >= 0) return faceSet(module, b, f, v);
       return b.fixed[e] || v === b.values[e]
         ? null
         : aidedPress(module, play, b, ui, e, v);
@@ -268,51 +373,42 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
       ? null
       : notesInput<D>((b) => spaceOf(module, b));
   const clicking = (button: Button): TargetVerb<FillBoard, FillUi, number, Edit> => ({
-    does: click.does(button),
+    does:
+      faces === null
+        ? click.does(button)
+        : `${play.values[play[button]].does}, or near a cell's middle to ` +
+          `${faces.values[button === "primary" ? 1 : 2].does}; do it again to take either away`,
     apply: setting((v) => click.next(button, v)),
   });
   const targetVerbs: TargetVerbs<FillBoard, FillUi, D, number, Edit> = {
-    geometry: geometry as unknown as TargetGeometry<FillBoard, FillUi, D, number>,
+    geometry: pointedAt(module) as unknown as TargetGeometry<
+      FillBoard,
+      FillUi,
+      D,
+      number
+    >,
     primary: clicking("primary"),
     secondary: rulingOut(clicking("secondary")),
-    keyOnly: valueVerbs<FillBoard, number, Edit>(
-      play,
-      click,
-      setting as unknown as (
-        to: (v: number) => number,
-      ) => (b: FillBoard, e: number) => Edit | null,
-    ),
-    // An edge is taken near its middle, by its own length, since a tiling's
-    // edges are not one size.
-    sweep: {
-      holds: (b, e) => b.values[e],
-      within(ds, b, e) {
-        const g = gridOf(b);
-        const { dot1, dot2 } = g.edges[e];
-        const from = tilingPoint(g, ds.tileSize, dot1.x, dot1.y);
-        const to = tilingPoint(g, ds.tileSize, dot2.x, dot2.y);
-        return Math.hypot(to.x - from.x, to.y - from.y) * 0.3;
-      },
-    },
+    keyOnly: [
+      ...valueVerbs<FillBoard, number, Edit>(
+        play,
+        click,
+        setting as unknown as (
+          to: (v: number) => number,
+        ) => (b: FillBoard, e: number) => Edit | null,
+      ),
+      ...faceKeys(module),
+    ],
+    sweep: SWEEP,
   };
   return {
     targetVerbs,
     interpretMove(b, ui, ds, p, raw) {
       const g = gridOf(b);
       const button = stripModifiers(raw);
-      const cursor = cursorOf(ui);
       const noted = notes?.interpret(b, ui, ds, p, raw) ?? "pass";
       if (noted !== "pass") return noted;
-      if (isCursorMove(button) && raw & MOD_SHFT) {
-        // Aim without moving, for the edges no walk can choose.
-        reseat(g, ui);
-        const e = nextEdgeFor(cursor, g.dots[cursor.dot], button);
-        if (e === null) return null;
-        cursor.edge = e.index;
-        cursor.arrow = button;
-        ui.cursor.visible = true;
-        return UI_UPDATE;
-      }
+      if (isCursorMove(button) && raw & MOD_SHFT) return aimed(g, ui, button);
       if (isCancelKey(button) && !isEraseKey(button)) {
         if (!ui.cursor.visible) return null;
         ui.cursor.visible = false;
@@ -348,6 +444,7 @@ export function tilingInput<D extends Tiled>(module: BornModule): TilingInput<D>
 const startTiling = (ui: FillUi, g: Grid) =>
   tilingUi.put(ui, {
     dotCursor: newDotCursor(g),
+    edges: g.numEdges,
     parked: false,
     hoverEdge: -1,
     noteDrag: null,

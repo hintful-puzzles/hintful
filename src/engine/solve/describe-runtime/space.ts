@@ -163,6 +163,11 @@ export interface GridSpace {
   readonly faceAngles: readonly (readonly number[])[];
   /** The faces either side of each edge, one at the tiling's rim. */
   readonly edgeFaces: readonly (readonly number[])[];
+  /** The edges crossed on a fixed shortest way from each face to the outside,
+   * nearest the face first. Where every dot has an even number of lines, a
+   * face is inside them exactly when an odd number of these are lines,
+   * whichever way out is taken. */
+  readonly faceWayOut: readonly (readonly number[])[];
   /** Every angle: two edges side by side round a dot, numbered
    * `2·e + (1 where the dot is e's first end)` for its first edge `e`, the
    * other following it in the dot's turn. */
@@ -198,6 +203,30 @@ function facesBeside(e: Tiling["edges"][number]): number[] {
   return [e.face1, e.face2].flatMap((f) => (f === null ? [] : [f.index]));
 }
 
+/** {@link GridSpace.faceWayOut}, found from the rim inward, a face's edges in
+ * their order round it. */
+function waysOut(
+  faceEdges: readonly (readonly number[])[],
+  edgeFaces: readonly (readonly number[])[],
+): number[][] {
+  const out: (number[] | null)[] = faceEdges.map((es) => {
+    const rim = es.find((e) => edgeFaces[e].length === 1);
+    return rim === undefined ? null : [rim];
+  });
+  const queue = [...out.keys()].filter((f) => out[f] !== null);
+  for (const f of queue)
+    for (const e of faceEdges[f])
+      for (const g of edgeFaces[e])
+        if (out[g] === null) {
+          out[g] = [e, ...(out[f] as number[])];
+          queue.push(g);
+        }
+  return out.map((way) => {
+    if (way === null) throw new Error("tiling: a face with no way out");
+    return way;
+  });
+}
+
 /** A tiling's angles, from its edges' ends and each dot's edges in turn. */
 function tilingAngles(
   ends: readonly number[],
@@ -217,6 +246,22 @@ function tilingAngles(
   return { angleOf, cellAngles, angleEdges, angleCell };
 }
 
+/** A tiling's edges on its `n` dots: each one's two ends, in turn, and the
+ * edge between two dots, `-1` where they share none. */
+function tilingEnds(t: Tiling, n: number) {
+  const ends: number[] = [];
+  const key = new Map<number, number>();
+  t.edges.forEach((e, i) => {
+    ends.push(e.dot1.index, e.dot2.index);
+    const lo = Math.min(e.dot1.index, e.dot2.index);
+    const hi = Math.max(e.dot1.index, e.dot2.index);
+    key.set(lo * n + hi, i);
+  });
+  const edgeOf = (a: number, b: number): number =>
+    key.get(Math.min(a, b) * n + Math.max(a, b)) ?? -1;
+  return { ends, edgeOf };
+}
+
 /**
  * The space of a tiling (Loopy's): its dots are the cells, each edge joins
  * two, and its faces and angles are elements of their own. It has no rows,
@@ -229,16 +274,7 @@ export function tilingSpace(t: Tiling): GridSpace {
   if (kept !== undefined) return kept;
   const n = t.dots.length;
   const cells = Array.from({ length: n }, (_, c) => c);
-  const ends: number[] = [];
-  const key = new Map<number, number>();
-  t.edges.forEach((e, i) => {
-    ends.push(e.dot1.index, e.dot2.index);
-    const lo = Math.min(e.dot1.index, e.dot2.index);
-    const hi = Math.max(e.dot1.index, e.dot2.index);
-    key.set(lo * n + hi, i);
-  });
-  const edgeOf = (a: number, b: number): number =>
-    key.get(Math.min(a, b) * n + Math.max(a, b)) ?? -1;
+  const { ends, edgeOf } = tilingEnds(t, n);
   const cellEdges = t.dots.map((d) => d.edges.map((e) => e.index));
   const edgeAdj = cellEdges.map((es, c) =>
     es.map((e) => (ends[2 * e] === c ? ends[2 * e + 1] : ends[2 * e])),
@@ -252,6 +288,7 @@ export function tilingSpace(t: Tiling): GridSpace {
   );
   const edgeFaces = t.edges.map(facesBeside);
   const none: readonly (readonly number[])[] = [];
+  let ways: number[][] | null = null;
   const sp: GridSpace = {
     w: n,
     h: 1,
@@ -296,6 +333,11 @@ export function tilingSpace(t: Tiling): GridSpace {
     faceEdges,
     faceAngles,
     edgeFaces,
+    // Made when it is first read: a board that wraps has no outside.
+    get faceWayOut() {
+      ways ??= waysOut(faceEdges, edgeFaces);
+      return ways;
+    },
     angles: Array.from({ length: ends.length }, (_, a) => a),
     angleEdges,
     angleCell,
@@ -478,6 +520,7 @@ function gridSpace(
     faceCells: [],
     faceEdges: [],
     faceAngles: [],
+    faceWayOut: [],
     edgeFaces: [],
     angles: [],
     angleEdges: [],

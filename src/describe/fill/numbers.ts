@@ -4,6 +4,7 @@
  */
 
 import { isSign } from "../../engine/fill/glyphs.ts";
+import { PAINTERS } from "../../engine/render/pieces/index.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   type ClueKind,
@@ -175,8 +176,11 @@ export function saidOf(
   const stones = json.play?.stones;
   if (stones !== undefined)
     checkDrawn("stones", stones, d, numbers, json.clues?.[stones]?.said);
+  const pictured = json.play?.pictures;
+  if (pictured !== undefined) checkPictured(pictured, json, d);
   if (said.length === 0) return null;
   for (const [kind, by] of said) {
+    if (kind === pictured) continue;
     if (!numbers.includes(kind))
       throw new CompileError(`clue ${kind}: said, and no number on its cell`);
     // The board draws a sign in place of its numeral, and a word only as a
@@ -193,6 +197,27 @@ export function saidOf(
       Object.fromEntries(Object.entries(by).map(([v, w]) => [Number(v), w])),
     ]),
   );
+}
+
+/** Refuses `play.pictures` that name no kind at a tiling's faces, or one some
+ * value of which is not said as the painter that draws it. */
+function checkPictured(kind: string, json: DescriptionJson, d: Description): void {
+  const clue = d.clueKinds.get(kind);
+  if (clue?.at !== "face")
+    throw new CompileError(`play pictures: ${kind} is no clue kind at a face`);
+  const { value } = clue;
+  const [lo, hi] = value?.k === "call" && value.fn === "range" ? value.args : [];
+  if (lo?.k !== "num" || hi?.k !== "num")
+    throw new CompileError(
+      `play pictures: ${kind}'s values are no range(a, b) of numbers`,
+    );
+  for (let v = lo.v; v <= hi.v; v++) {
+    const name = json.clues?.[kind]?.said?.[v] ?? "";
+    if (!(name in PAINTERS))
+      throw new CompileError(
+        `play pictures: ${kind}'s value ${v} is said ${JSON.stringify(name)}, which no painter draws`,
+      );
+  }
 }
 
 /** The words a value of a kind drawn as frames or as stones may be said as. */

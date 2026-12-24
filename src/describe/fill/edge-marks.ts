@@ -15,7 +15,7 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import { type DescriptionJson, edgeMarkOf, relationMarkOf } from "../description.ts";
-import { type Expr, filled, parse } from "../expr.ts";
+import { type Expr, filled, parse, states } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
 
 /**
@@ -41,7 +41,9 @@ export function edgeMarkValuesOf(json: DescriptionJson): string[] {
     "",
     `/** Every meaning \`${read.name}\` starts with, on each ${squares ? "square" : read.sort}. */`,
     `export const edgeMarkValues = ${((2 << to) - 1) & ~((1 << from) - 1)};`,
-    ...(squares ? [`export const edgeMarkOn = "cell";`] : []),
+    ...(read.sort === "cell" || read.sort === "face"
+      ? [`export const edgeMarkOn = ${JSON.stringify(read.sort)};`]
+      : []),
   ];
 }
 
@@ -80,29 +82,65 @@ export function notedMarks(
 }
 
 /**
- * `notedOf(g, sp, cl, a)`: the count the corner notes' mark gives angle `a`
- * on the values `g`, by which Check & Save judges a note.
+ * The marks `play.faces` puts on a tiling's faces, as the engine's
+ * `FillPlay.tiling.faces`. Refuses a board with no tiling, a name that is no
+ * mark on the faces of two meanings, 1 and 2, and a key the edges take.
+ */
+export function faceMarks(
+  json: DescriptionJson,
+): Omit<NonNullable<NonNullable<DescriptionJson["play"]>["faces"]>, "mark"> | null {
+  const faces = json.play?.faces;
+  if (faces === undefined) return null;
+  const { mark, values, given } = faces;
+  const read = edgeMarkOf(json);
+  if (read?.name !== mark || read.sort !== "face")
+    throw new CompileError(
+      `play faces: ${mark} is no mark on a tiling's faces with an \`of\``,
+    );
+  if (json.marks?.[mark]?.notation !== "set of range(1, 2)")
+    throw new CompileError(`play faces: ${mark} is a set of range(1, 2)`);
+  const taken = Object.values(json.play?.values ?? {}).flatMap((v) => v.key);
+  for (const { key } of [values[1], values[2]]) {
+    if (taken.includes(key))
+      throw new CompileError(`play faces: ${key} places another value`);
+    taken.push(key);
+  }
+  if (given !== undefined) {
+    const clue = json.clues?.[given];
+    if (clue?.at !== "face" || !states(clue.value ?? null, "range(1, 2)"))
+      throw new CompileError(
+        `play faces: given ${given} is no clue kind of range(1, 2) at a face`,
+      );
+  }
+  return { values, ...(given === undefined ? {} : { given }) };
+}
+
+/**
+ * `notedOf(g, sp, cl, a)`: what the corner notes' mark, or the faces', gives
+ * angle or face `a` on the values `g`, by which Check & Save judges a note.
  */
 export function cornerCountOf(
   json: DescriptionJson,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
-  if (notedMarks(json)?.corners !== true) return [];
-  const { name, of } = edgeMarkOf(json) as { name: string; of: Expr };
+  if (notedMarks(json)?.corners !== true && faceMarks(json) === null) return [];
+  const { name, of, sort } = edgeMarkOf(json) as NonNullable<
+    ReturnType<typeof edgeMarkOf>
+  >;
   const readsClues = { yes: false };
   const scratch: string[] = [];
   const out = new Out(1);
   const v = compileExpr(
     measured(of),
-    new Map<string, Val>([["at", { code: "a", sort: elem("angle") }]]),
+    new Map<string, Val>([["at", { code: "a", sort: elem(sort) }]]),
     answerEnv(env, readsClues, scratch),
     out,
   );
   const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
   return [
     "",
-    `/** The count of \`${name}\` on angle \`a\` on the values \`g\`. */`,
+    `/** What \`${name}\` is on ${sort} \`a\` on the values \`g\`. */`,
     `export function notedOf(${[
       "g: ArrayLike<number>",
       param("sp", "GridSpace", body),

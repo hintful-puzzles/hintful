@@ -1,0 +1,315 @@
+# Sheepfold's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# A value is an edge's: 1 a line of the fence, 2 none. A face's mark is 1
+# inside and 2 outside.
+
+values:
+  line: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 2}
+    - {w: 7, h: 7, diff: 2}
+  unreached:
+    # An open edge at a dot with its two lines reads as none to the board
+    # (`play.lines`), so no step asks for it.
+    dotFull: "the board reads a full dot's other edges as ruled out, so no step rules them out"
+  pins:
+    # Held on 2086 of 2107 positions walked.
+    between: "5x5t0dt:d3S3bSWWWSa223a3c13"
+    # Held on 2027 of 2107 positions walked.
+    rim: "5x5t0dt:a0aS311a2cW1aSbS332c"
+    # Held on 2056 of 2107 positions walked.
+    across:
+      id: "5x5t0dt:a0aS311a2cW1aSbS332c"
+      moves:
+        - {set: [10, 1]}
+        - {set: [40, 1]}
+        - {set: [4, 2, 5, 2, 6, 2, 1, 2]}
+        - {face: [1, 2]}
+    # Held on 518 of 2107 positions walked.
+    rimSide:
+      id: "5x5t0dt:a0aS311a2cW1aSbS332c"
+      moves:
+        - {set: [10, 1]}
+        - {set: [40, 1]}
+        - {set: [4, 2, 5, 2, 6, 2, 1, 2]}
+    # Held on 40 of 2107 positions walked.
+    deadEnd:
+      id: "7x7t0dt:3Sa11a3aWbWd0aW1a3eWbWa3g3aS3122b"
+      moves:
+        - {set: [6, 1]}
+        - {set: [32, 2]}
+        - {set: [4, 1]}
+        - {set: [65, 2]}
+        - {set: [98, 1]}
+        - {set: [99, 1]}
+        - {set: [28, 2, 42, 2, 43, 2, 40, 2]}
+        - {set: [0, 1, 2, 1, 3, 1]}
+        - {face: [0, 1]}
+        - {face: [7, 2]}
+        - {set: [5, 2]}
+        - {face: [2, 1]}
+        - {set: [7, 1]}
+        - {set: [86, 1, 100, 1]}
+        - {set: [102, 2, 103, 2]}
+        - {face: [44, 2]}
+        - {face: [43, 1]}
+        - {set: [97, 2]}
+        - {set: [101, 1]}
+        - {face: [36, 2]}
+        - {face: [45, 2]}
+        - {set: [105, 2]}
+        - {face: [37, 2]}
+        - {set: [73, 2]}
+        - {set: [90, 1, 104, 1]}
+        - {face: [38, 1]}
+        - {set: [87, 1]}
+        - {face: [46, 1]}
+        - {set: [83, 2]}
+        - {set: [107, 1]}
+        - {face: [35, 1]}
+        - {set: [82, 1]}
+        - {set: [84, 1]}
+        - {set: [68, 2]}
+        - {face: [28, 1]}
+        - {set: [69, 1]}
+        - {face: [39, 1]}
+        - {set: [106, 2]}
+        - {face: [47, 1]}
+        - {set: [109, 1]}
+        - {set: [38, 1, 52, 1]}
+    # Held on 1 of 2107 positions walked.
+    lineContinues:
+      id: "7x7t0dt:3Sa11a3aWbWd0aW1a3eWbWa3g3aS3122b"
+      moves:
+        - {set: [6, 1]}
+        - {set: [32, 2]}
+        - {set: [4, 1]}
+        - {set: [65, 2]}
+        - {set: [98, 1]}
+        - {set: [99, 1]}
+        - {set: [28, 2, 42, 2, 43, 2, 40, 2]}
+        - {set: [0, 1, 2, 1, 3, 1]}
+        - {face: [0, 1]}
+        - {face: [7, 2]}
+        - {set: [5, 2]}
+        - {face: [2, 1]}
+        - {set: [7, 1]}
+        - {set: [86, 1, 100, 1]}
+        - {set: [102, 2, 103, 2]}
+        - {face: [44, 2]}
+        - {face: [43, 1]}
+        - {set: [97, 2]}
+        - {set: [101, 1]}
+        - {face: [36, 2]}
+        - {face: [45, 2]}
+        - {set: [105, 2]}
+        - {face: [37, 2]}
+        - {set: [73, 2]}
+        - {set: [90, 1, 104, 1]}
+        - {face: [38, 1]}
+        - {set: [87, 1]}
+        - {face: [46, 1]}
+        - {set: [83, 2]}
+        - {set: [107, 1]}
+        - {face: [35, 1]}
+        - {set: [82, 1]}
+        - {set: [84, 1]}
+        - {set: [68, 2]}
+        - {face: [28, 1]}
+        - {set: [69, 1]}
+        - {face: [39, 1]}
+        - {set: [106, 2]}
+        - {face: [47, 1]}
+        - {set: [109, 1]}
+        - {set: [38, 1, 52, 1]}
+        - {set: [55, 2]}
+        - {face: [40, 2]}
+        - {set: [91, 1]}
+        - {set: [94, 1]}
+        - {set: [62, 1, 74, 1]}
+        - {face: [4, 2]}
+        - {set: [15, 2]}
+        - {set: [13, 2]}
+        - {face: [3, 2]}
+        - {set: [8, 1]}
+        - {set: [9, 2]}
+        - {set: [11, 2]}
+        - {face: [9, 1]}
+        - {set: [25, 1]}
+    # Held on 1469 of 2107 positions walked.
+    clueFull:
+      id: "5x5t0dt:a0aS311a2cW1aSbS332c"
+      moves:
+        - {set: [10, 1]}
+        - {set: [40, 1]}
+    # Held on 1146 of 2107 positions walked.
+    clueStarved:
+      id: "5x5t0dt:321Sb2Sa3bSa31d33aWS"
+      moves:
+        - {set: [22, 2]}
+        - {set: [56, 1]}
+        - {set: [10, 1]}
+        - {set: [57, 2]}
+        - {set: [58, 1]}
+        - {set: [59, 1]}
+        - {set: [48, 2]}
+        - {face: [19, 1]}
+        - {set: [47, 1]}
+        - {set: [26, 1, 34, 1]}
+    # Held on 154 of 2107 positions walked.
+    clueBlockedPair:
+      id: "7x7t0dt:3Sa11a3aWbWd0aW1a3eWbWa3g3aS3122b"
+      moves:
+        - {set: [6, 1]}
+        - {set: [32, 2]}
+        - {set: [4, 1]}
+        - {set: [65, 2]}
+        - {set: [98, 1]}
+        - {set: [99, 1]}
+        - {set: [28, 2, 42, 2, 43, 2, 40, 2]}
+    # Held on 1112 of 2107 positions walked.
+    clueOneShort:
+      id: "5x5t0dt:d3S3bSWWWSa223a3c13"
+      moves:
+        - {set: [17, 1]}
+        - {set: [27, 2]}
+        - {set: [30, 2]}
+        - {set: [32, 1]}
+        - {set: [18, 1]}
+        - {set: [25, 1]}
+    # Held on 1657 of 2107 positions walked.
+    earlyLoop:
+      id: "5x5t0dt:321Sb2Sa3bSa31d33aWS"
+      moves:
+        - {set: [22, 2]}
+        - {set: [56, 1]}
+        - {set: [10, 1]}
+        - {set: [57, 2]}
+        - {set: [58, 1]}
+        - {set: [59, 1]}
+    # Held on 872 of 2107 positions walked.
+    clueSide:
+      id: "5x5t0dt:a2aSaWWWeWbWcS122a"
+      moves:
+        - {set: [16, 2]}
+        - {set: [19, 2]}
+        - {set: [10, 1]}
+        - {set: [18, 2]}
+        - {set: [50, 1]}
+        - {set: [51, 1]}
+    # Held on 868 of 2107 positions walked.
+    insideWay:
+      id: "5x5t0dt:3WSSbWaS3b1Wb3b2SSaWa"
+      moves:
+        - {set: [5, 1]}
+        - {set: [6, 2]}
+        - {set: [8, 2]}
+        - {set: [12, 2]}
+        - {set: [24, 1]}
+        - {set: [49, 2]}
+        - {set: [4, 2]}
+        - {set: [7, 1]}
+        - {set: [10, 1]}
+        - {set: [50, 1]}
+        - {set: [51, 1]}
+        - {set: [53, 1]}
+        - {set: [57, 2]}
+        - {set: [15, 1, 25, 1]}
+        - {face: [9, 1]}
+        - {set: [23, 2]}
+        - {face: [4, 2]}
+        - {set: [11, 1]}
+        - {set: [26, 1]}
+        - {face: [14, 2]}
+        - {face: [0, 1]}
+        - {set: [1, 1]}
+        - {set: [0, 1]}
+        - {set: [3, 1]}
+        - {set: [2, 2]}
+        - {face: [5, 1]}
+        - {set: [16, 1]}
+        - {set: [18, 1]}
+        - {set: [17, 2]}
+        - {face: [10, 1]}
+        - {set: [29, 1]}
+    # Held on 80 of 2107 positions walked.
+    outsideWay:
+      id: "5x5t0dt:3cSWSS32S1cSSaWSWWaSa"
+      moves:
+        - {set: [16, 1]}
+        - {set: [17, 1]}
+        - {set: [19, 2]}
+        - {set: [28, 2]}
+        - {set: [38, 2]}
+        - {set: [39, 1]}
+        - {set: [42, 1]}
+        - {set: [45, 1]}
+        - {set: [46, 1]}
+        - {set: [40, 1]}
+        - {set: [50, 2]}
+        - {set: [53, 2]}
+        - {set: [13, 1]}
+        - {set: [14, 1]}
+        - {set: [18, 2]}
+        - {set: [29, 1]}
+        - {set: [47, 1]}
+        - {set: [57, 1]}
+        - {face: [11, 1]}
+        - {set: [31, 2]}
+        - {set: [30, 1]}
+        - {face: [12, 2]}
+        - {set: [22, 1]}
+        - {face: [24, 1]}
+        - {set: [58, 1]}
+        - {set: [59, 1]}
+        - {set: [0, 1, 3, 1]}
+        - {face: [0, 1]}
+        - {set: [2, 1]}
+        - {face: [1, 1]}
+        - {set: [4, 1]}
+        - {set: [12, 1, 23, 1]}
+        - {face: [3, 1]}
+        - {set: [10, 1]}
+        - {face: [8, 2]}
+        - {set: [21, 1]}
+        - {face: [9, 1]}
+        - {set: [25, 1]}
+        - {face: [13, 2]}
+        - {set: [26, 2]}
+        - {face: [14, 1]}
+        - {set: [34, 1]}
+        - {set: [36, 1]}
+        - {face: [2, 1]}
+        - {set: [5, 2]}
+        - {set: [7, 1]}
+
+ids:
+  # A number or an animal a face, S a sheep and W a wolf, and a letter a run of
+  # faces with neither.
+  - {id: "5x5t0de:WaSWSSWa3e2SWWb32bS", writesBack: true}
+  - {id: "5x5t1dn:a24WdSaS4b4SaSaSWSW5a", writesBack: true}
+  - {id: "5x5t0de:a", refused: DESC_TOO_SHORT}
+  - {id: "5x5t0de:zz", refused: DESC_TOO_LONG}
+
+params:
+  # A string with no type is the square grid, one with no difficulty Easy, and
+  # one with no height square.
+  - {read: "7", full: "7x7t0de", brief: "7x7t0"}
+  - {read: "6x8t1dt", full: "6x8t1dt", label: "6x8 Honeycomb Tricky"}
+  # The index after `t` is what a game ID carries: a tiling is only added at
+  # the end.
+  - {read: "4x5t3dn", label: "4x5 Kites Normal"}
+  - {read: "2x5t0de", refused: "/at least 3/"}
+  - {read: "3x3t2de", refused: "/Cairo: width or height must be at least 4/"}
+
+positions:
+  - id: "5x5t0de:WaSWSSWa3e2SWWb32bS"
+    solve: true
+    status: solved
+    mistakes: 0

@@ -74,12 +74,12 @@ export class CellMarks implements Marks {
   /** The values each cell may still hold, as a bitmask (bit `d`). */
   readonly cands: Int32Array;
   /** The values each edge's mark may still hold, as a bitmask, where the
-   * description marks the edges, or on a tiling each angle's, or each
+   * description marks the edges, or on a tiling each angle's or face's, or each
    * cell's where the answer is on the edges ({@link markOn}); the game seeds
    * them. */
   readonly edgeCands: Int32Array;
   /** What the mark {@link edgeCands} holds sits on. */
-  readonly markOn: "edge" | "angle" | "cell";
+  readonly markOn: "edge" | "angle" | "face" | "cell";
   /** How the edges' values are known to relate, where the description
    * keeps a relation over them (Loopy's pairs); made at its first use. */
   private relation: EdgeRelation | null = null;
@@ -141,7 +141,7 @@ export class CellMarks implements Marks {
     grid: Uint8Array | Int8Array | Int16Array,
     repeat: { value: number; times: number } | null = null,
     held: "cell" | "edge" = "cell",
-    markOn: "edge" | "angle" | "cell" = sp.tiling ? "angle" : "edge",
+    markOn: "edge" | "angle" | "face" | "cell" = sp.tiling ? "angle" : "edge",
   ) {
     this.sp = sp;
     this.domain = domain;
@@ -152,9 +152,11 @@ export class CellMarks implements Marks {
     this.edgeCands = new Int32Array(
       markOn === "angle"
         ? sp.angles.length
-        : markOn === "cell"
-          ? sp.cells.length
-          : sp.edgeEnds.length / 2,
+        : markOn === "face"
+          ? sp.faces.length
+          : markOn === "cell"
+            ? sp.cells.length
+            : sp.edgeEnds.length / 2,
     );
     this.marked = new Int32Array(sp.cells.length).fill(-1);
     this.repeat = repeat?.value ?? 0;

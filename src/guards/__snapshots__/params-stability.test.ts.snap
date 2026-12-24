@@ -757,6 +757,24 @@ bump:h  full=5x6n5de  brief=5x6n5
 bump:sizes.k  full=5x5n6de  brief=5x5n6"
 `;
 
+exports[`encoded params are byte-stable > sheepfold 1`] = `
+"default  full=7x7t0de  brief=7x7t0
+preset:5x5 Squares Easy  full=5x5t0de  brief=5x5t0
+preset:5x5 Squares Normal  full=5x5t0dn  brief=5x5t0
+preset:5x5 Squares Tricky  full=5x5t0dt  brief=5x5t0
+preset:7x7 Squares Normal  full=7x7t0dn  brief=7x7t0
+preset:7x7 Squares Tricky  full=7x7t0dt  brief=7x7t0
+preset:10x10 Squares Easy  full=10x10t0de  brief=10x10t0
+preset:10x10 Squares Normal  full=10x10t0dn  brief=10x10t0
+preset:10x10 Squares Tricky  full=10x10t0dt  brief=10x10t0
+preset:6x8 Honeycomb Tricky  full=6x8t1dt  brief=6x8t1
+preset:6x7 Cairo Tricky  full=6x7t2dt  brief=6x7t2
+preset:4x5 Kites Tricky  full=4x5t3dt  brief=4x5t3
+bump:w  full=8x7t0de  brief=8x7t0
+bump:h  full=7x8t0de  brief=7x8t0
+bump:sizes.type  full=7x7t1de  brief=7x7t1"
+`;
+
 exports[`encoded params are byte-stable > signpost 1`] = `
 "default  full=4x4cde  brief=4x4
 preset:4x4 Unreasonable  full=4x4cdu  brief=4x4

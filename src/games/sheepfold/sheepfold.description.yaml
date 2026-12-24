@@ -1,0 +1,557 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: sheepfold
+catalog:
+  name: Sheepfold
+  aliases: [Sheep and Wolves]
+  description: Fence-drawing puzzle
+  objective: Draw one closed fence with every sheep inside it and every wolf outside, given clues about the number of lines round a cell.
+  collection: own
+  family: lines
+  similar: Slitherlink with sheep and wolves
+help:
+  rules: |-
+    Draw a single closed fence along the grid's edges, so that:
+
+    - every **sheep** is inside the fence;
+    - every **wolf** is outside it;
+    - every **number** has exactly that many lines of the fence around its
+      cell.
+
+    The fence never crosses or touches itself. An animal says nothing about how
+    many lines are around its cell, and a number does not say which side its
+    cell is on. Look in the Type menu for cells of other shapes.
+  controls: |-
+    {{controls}}
+
+    Press near the middle of a cell to mark the cell, and anywhere else to take
+    the nearest edge. A cell marked inside is colored to its edges, and one
+    marked outside has a smaller patch. A sheep's cell and a wolf's are colored
+    for you.
+
+    Resting the mouse pointer on a line highlights every line joined to it, so you
+    can see at a glance which pieces of the fence are already one piece.
+
+    When you draw a line, the app also rules out the edges that plain counting
+    has already settled for you: the other edges at a dot that now has its two
+    lines, and the other edges of a number that now has as many lines as it asks
+    for. A single undo takes the whole lot back together. If you would rather do
+    this yourself, turn off **Rule out edges that counting has already settled**
+    under Sheepfold preferences.
+
+    From the keyboard, the cursor sits on a **dot**, where edges meet, and the
+    arrow keys walk it from dot to dot. The edge you just walked along is the one
+    your keys act on, and the cell beside it, outlined in green, is the one **S**
+    marks as inside, with the sheep, and **W** as outside, with the wolves.
+
+    - **Shift + arrow** aims at an edge leaving your dot in that direction
+      without moving; press it again to step round to the next edge that way.
+    - **Escape** hides the cursor; any click hides it too.
+  sections:
+    - heading: Edges, lines and sides
+      body: |-
+        An **edge** is one segment of the grid, between two neighboring dots:
+        somewhere the fence *could* run. A **line** is an edge you have marked as
+        part of the fence. An edge still undecided is drawn bold and colored, and one
+        ruled out is thin and faint.
+
+        The two sides of a line are always different: one cell is inside the fence
+        and the other outside. Two cells with no line between them are always on the
+        same side. Everything past the edge of the board is outside.
+    - heading: Checking your work
+      body: |-
+        **Check & save** compares your board with the puzzle's answer. A line the
+        fence does not use turns red, an edge you ruled out that the fence needs gets
+        a red cross, and a cell marked on the wrong side is outlined in red.
+
+        Some red appears without asking, too, when the lines you have drawn break a
+        rule: a dot with three lines, a number that can no longer be met, or an
+        animal on the wrong side of a finished fence.
+
+        The puzzle is finished once the fence is. You need not mark any cell.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. It reasons from
+    your lines, the edges you have ruled out and the cells you have marked, so it
+    carries on from wherever you are, as long as none of them is wrong; if one is,
+    it asks you to fix the highlighted mistakes first.
+
+    {{hint-marks}}
+
+    Most steps carry a side across an edge. Two cells known to be on the same side
+    have no line between them, and two on different sides must have one. The other
+    way round, once an edge is settled, knowing one of its cells gives you the
+    other.
+
+    A number can settle its own cell. Suppose a 1 in a square has two sheep beside
+    it. If the 1 were outside, both of those edges would be lines, which is one too
+    many, so **the 1 is inside**. A 3 beside two wolves is inside as well: outside,
+    those two edges could not be lines, and only two would be left.
+
+    On Tricky boards the last thing to look for is a gap. The inside is all one
+    piece, so if a group of inside cells can reach the rest through only one cell,
+    **that cell is inside**. In the same way, outside cells can always reach the edge
+    of the board, so the only cell that lets them out is outside.
+  origins: |-
+    This is a variation of Slitherlink. Grandmaster Puzzles publishes it as
+    [Slitherlink (Sheep and Wolves)](https://www.gmpuzzles.com/blog/?p=3614).
+  callouts:
+    - for: "k in clues(number), f = at(k) where v(k) = max(j in clues(number) of v(j))"
+      marks: { outline: { number: "{f}", lines: "{e in edges(f) where value(e) = 1}" } }
+      says: "{outline number: a number} counts {outline lines: the lines of the fence} around it"
+produces: lines
+sizes:
+  w: { min: 3 }
+  h: { min: 3 }
+  type: { min: 0, max: 3 }
+space:
+  # The tiling the type and size give: its dots are the cells, joined by its
+  # edges, round its faces.
+  tiling: { by: type }
+  units: []
+answer:
+  # Each edge: 1 a line of the fence, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+marks:
+  # Which side of the fence a face is on: 1 inside, 2 outside.
+  side:
+    sort: face
+    notation: "set of range(1, 2)"
+    of: "2 - crossed(at) mod 2"
+define:
+  # The lines crossed on the way out from a face: an odd number from inside.
+  crossed(f): "count(e in way_out(f) where value(e) = 1)"
+  # A face known to be inside, by its sheep or its mark, or outside, by its
+  # wolf or its mark.
+  isIn(f): "clue(animal, f) = 1 or side(f) = {1}"
+  isOut(f): "clue(animal, f) = 2 or side(f) = {2}"
+  sided(f): "isIn(f) or isOut(f)"
+  # The lines at a dot, and its edges still open.
+  dotLines(c): "count(e in edges(c) where value(e) = 1)"
+  dotOpen(c): "count(e in edges(c) where not known(e))"
+  # The lines round a face, its edges still open, and how many more lines its
+  # number needs.
+  faceLines(f): "count(e in edges(f) where value(e) = 1)"
+  faceOpen(f): "count(e in edges(f) where not known(e))"
+  need(f): "clue(number, f) - faceLines(f)"
+  # The edges of S still open.
+  open(S): "{e in S where not known(e)}"
+  # Whether both of a corner's edges are open.
+  bare(a): "forall e in edges(a): not known(e)"
+  # The edges with a cell of known inside on both sides, and of known outside.
+  inLinks: "{e in edges where |faces(e)| = 2 and (forall g in faces(e): isIn(g))}"
+  outLinks: "{e in edges where |faces(e)| = 2 and (forall g in faces(e): isOut(g))}"
+  # The cells of no known side that no line parts from a cell of G.
+  beyond(G): "{x in faces where not sided(x) and (exists e in edges(x) where value(e) != 1: exists g in faces(e): g in G)}"
+  # The open edges of a face to a cell known inside, and to one known outside
+  # or the outside of the board itself.
+  toInner(f): "{e in edges(f) where not known(e) and (exists g in faces(e): g != f and isIn(g))}"
+  toOuter(f): "{e in edges(f) where not known(e) and (|faces(e)| = 1 or (exists g in faces(e): g != f and isOut(g)))}"
+shape:
+  # A dot takes two lines, or none.
+  - "forall c in cells: dotLines(c) = 0 or dotLines(c) = 2"
+rules:
+  # The lines are one loop: every dot with a line reaches every other along
+  # them, and there is a line.
+  loop: >-
+    (exists e in edges: value(e) = 1)
+    and (forall L = {e in edges where value(e) = 1},
+    a in cells where dotLines(a) > 0, b in cells where dotLines(b) > 0:
+    b in through(a, L))
+implied:
+  # A line meets one other at each of its dots: the dot's shape, said of the
+  # line, so a line that dead-ends or meets two others is where it breaks.
+  meets: "forall c in cells, e in edges(c) where value(e) = 1: dotLines(c) = 2"
+clues:
+  # A face's number: how many of its edges are lines.
+  number:
+    at: face
+    value: "range(0, 9)"
+    means: "count(e in edges(at) where value(e) = 1) = v"
+  # An animal on a face: a sheep is inside the fence and a wolf outside.
+  animal:
+    at: face
+    value: "range(1, 2)"
+    said: { 1: sheep, 2: wolf }
+    means: "crossed(at) mod 2 = 2 - v"
+freedom: { kind: fill }
+play:
+  values:
+    1:
+      does: mark it as part of the fence (black)
+      key: L
+      paint: line
+    2:
+      does: mark it as definitely not part of the fence (faint gray)
+      key: X
+      paint: cross
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: "2", one: true }
+  faces:
+    mark: side
+    given: animal
+    values:
+      1: { does: mark the cell as inside the fence (green), key: S }
+      2: { does: mark the cell as outside the fence (gray), key: W }
+  pictures: animal
+  ruledOut: { kw: draw-faint-lines, name: Draw excluded grid lines faintly }
+  autoRuleOut:
+    kw: auto-rule-out
+    name: Rule out edges that counting has already settled
+    counts: number
+  boards: [5x5, 7x7, 10x10]
+  default: 7x7
+  # A board of each other tiling. One that cannot turn has a size that draws
+  # taller than wide.
+  variants:
+    - { board: 6x8t1, tier: Tricky }
+    - { board: 6x7t2, tier: Tricky }
+    - { board: 4x5t3, tier: Tricky }
+  hintMarks:
+    ring: "what the step decides: a band along an edge it sets, solid when it must be a line and broken when it can't be one, or the cell whose side it settles."
+    outline: "what the step reasons from: a clue or a cell of known side outlined, a dot ringed, or a band under the edges it cites."
+settings:
+  type:
+    kind: choice
+    gives: size
+    letter: t
+    kw: type
+    name: Grid type
+    doc: "The tiling the fence is drawn on: Squares, Honeycomb (hexagons), Cairo (pentagons) or Kites. The size counts the tiling's own repeating units rather than cells, and each side is at least 3, with one side at least 4 for Cairo."
+    # The index is what a game ID writes after `t`: a tiling is only ever added
+    # at the end.
+    choices:
+      - name: Squares
+        tiling: square
+        turns: true
+        bounds: { shorter: { min: 3 } }
+      - name: Honeycomb
+        tiling: honeycomb
+        bounds: { shorter: { min: 3 } }
+      - name: Cairo
+        tiling: cairo
+        turns: true
+        bounds: { shorter: { min: 3 }, longer: { min: 4 } }
+      - name: Kites
+        tiling: kites
+        bounds: { shorter: { min: 3 } }
+deal:
+  tiling: the tiling of the type, at the size
+  answer: a loop grown over the faces at random
+  number: >-
+    each face's lines in the answer, or its animal, then removed in a random
+    order while the ladder still finishes the board at the tier; dealt where it
+    does not finish it at the tier below
+  tier: one of the tiers
+  sample:
+    loop: { value: 1 }
+    rest: 2
+  # A face holds a number or an animal.
+  oneKind: { pick: any, kinds: [number, animal] }
+  hide:
+    number: {}
+    animal: {}
+id:
+  - digits: number
+    codes: { S: animal 1, W: animal 2 }
+tiers: [Easy, Normal, Tricky]
+# A clue's count: the group a count kind reads, which a dot's overrides.
+kindWords:
+  group: "f in faces where clue(number, f) != none"
+  set: "edges(f)"
+  need: "need(f)"
+  rest: 2
+  fill: 1
+  zero: "clue(number, f) = 0"
+  unit: "this {clue}"
+  mark: outline face
+  marks: { outline: { face: "{f}" } }
+  has: "{clue: its line | all {clue} of its lines}"
+  items: "{n: line | lines}"
+  slots: "open {n: edge | edges}"
+  restWord: "can't be a line"
+  fillWord: must be a line
+names:
+  between: "an edge between two cells of known sides"
+  rim: "an edge at the rim of a cell of known side"
+  across: "a cell across a settled edge"
+  rimSide: "a cell with a settled edge at the rim"
+  clueSide: "a number that fits one side only"
+  insideWay: "the only way between two parts of the inside"
+  outsideWay: "the only way out for cells outside"
+  deadEnd: "a line that would dead-end"
+  lineContinues: "a line with one way to go on"
+  dotFull: "a dot with its two lines"
+  clueFull: "a clue with all its lines"
+  clueStarved: "a clue needing every open edge"
+  clueBlockedPair: "an edge joining two dots with lines"
+  clueOneShort: "the one edge a clue can spare"
+  earlyLoop: "a loop closing too early"
+  closed: "the loop already closed"
+techniques:
+  # An edge between two faces of known sides: a line where they differ, none
+  # where they are alike.
+  - id: between
+    tier: Easy
+    for: >-
+      e in edges where not known(e) and |faces(e)| = 2,
+      f = nth(faces(e), 0), g = nth(faces(e), 1) where sided(f) and sided(g)
+    conclude: >-
+      ((isIn(f) iff isIn(g)) implies place(e, 2))
+      and (not (isIn(f) iff isIn(g)) implies place(e, 1))
+    says:
+      terms: { apart: "not (isIn(f) iff isIn(g))", within: "isIn(f)" }
+      marks: { outline: { face: "{f, g}" } }
+      wordings:
+        - when: apart
+          look: "one of {outline face: the outlined cells} is inside and the other outside"
+          move: "{ring} must be a line"
+        - when: within
+          look: "{outline face: both outlined cells} are inside"
+          move: "{ring} can't be a line"
+        - look: "{outline face: both outlined cells} are outside"
+          move: "{ring} can't be a line"
+  # An edge at the rim of a face of known side: a line where the face is
+  # inside, as beyond it is the outside.
+  - id: rim
+    tier: Easy
+    for: >-
+      e in edges where not known(e) and |faces(e)| = 1,
+      f = first(faces(e)) where sided(f)
+    conclude: "(isIn(f) implies place(e, 1)) and (isOut(f) implies place(e, 2))"
+    says:
+      terms: { within: "isIn(f)" }
+      marks: { outline: { face: "{f}" } }
+      wordings:
+        - when: within
+          look: "{outline face: the outlined cell} is inside and at the edge of the board"
+          move: "{ring} must be a line"
+        - look: "{outline face: the outlined cell} is outside, as is everything past the edge of the board"
+          move: "{ring} can't be a line"
+  # A face across a settled edge from one of known side: the other side of a
+  # line, the same side where there is none.
+  - id: across
+    tier: Easy
+    for: >-
+      e in edges where known(e), f in faces(e) where sided(f),
+      g in faces(e) where g != f and not sided(g)
+    conclude: >-
+      ((isIn(f) iff value(e) = 2) implies strike(g, 2))
+      and (not (isIn(f) iff value(e) = 2) implies strike(g, 1))
+    says:
+      terms: { line: "value(e) = 1", within: "isIn(f)" }
+      marks: { outline: { face: "{f}", edge: "{e}" } }
+      wordings:
+        - when: line
+          look: "{outline edge: the outlined line} parts {ring: this cell} from {outline face: the outlined one}, which is {if within: inside | outside}"
+          move: "it must be {if within: outside | inside}"
+        - look: "{outline face: the outlined cell} is {if within: inside | outside}, and {outline edge: the outlined edge} between it and {ring: this cell} is ruled out"
+          move: "it must be {if within: inside | outside} too"
+  # A face with a settled edge at the rim.
+  - id: rimSide
+    tier: Easy
+    for: >-
+      e in edges where known(e) and |faces(e)| = 1,
+      g = first(faces(e)) where not sided(g)
+    conclude: >-
+      (value(e) = 1 implies strike(g, 2)) and (value(e) = 2 implies strike(g, 1))
+    says:
+      terms: { line: "value(e) = 1" }
+      marks: { outline: { edge: "{e}" } }
+      wordings:
+        - when: line
+          look: "{outline edge: the outlined line} at the edge of the board has {ring: this cell} behind it"
+          move: "it must be inside"
+        - look: "{outline edge: the outlined edge} at the edge of the board is ruled out, leaving {ring: this cell} open to the outside"
+          move: "it must be outside"
+  # The dots' techniques come first: they cost a scan of the dots, and a
+  # firing runs the ladder again from its top, so a line forced along a
+  # chain of dots is drawn before the clues are counted again.
+  #
+  # A dot with no line and one edge open: a line there would end there.
+  - id: deadEnd
+    tier: Easy
+    for: "c in cells where dotLines(c) = 0 and dotOpen(c) = 1"
+    conclude: "forall e in edges(c) where not known(e): place(e, 2)"
+    says:
+      terms: { c: c }
+      marks: { outline: { cell: "{c}" } }
+      look: "{outline cell: The outlined dot} has no line and no other open edge"
+      follows: "a line on {ring} would dead-end"
+      move: "it can't be a line"
+  # A dot with one line and one edge open: the line goes on along it. One
+  # with no edge open is inconsistent.
+  - id: lineContinues
+    tier: Easy
+    for: "c in cells, o = dotOpen(c) where dotLines(c) = 1 and o <= 1"
+    conclude: "o = 1 and (forall e in edges(c) where not known(e): place(e, 1))"
+    says:
+      terms: { c: c }
+      marks: { outline: { cell: "{c}" } }
+      look: "The line at {outline cell: the outlined dot} has no other way to go on"
+      move: "{ring} must be a line"
+  # A dot with two lines: its other edges are empty. One with more is
+  # inconsistent.
+  - kind: count.met
+    as: dotFull
+    tier: Easy
+    with:
+      group: "c in cells"
+      set: "edges(c)"
+      need: "2 - dotLines(c)"
+      zero: "false"
+      unit: the outlined dot
+      mark: outline cell
+      marks: { outline: { cell: "{c}" } }
+      has: its two lines
+      terms: { c: c }
+  # A clue with all its lines: its other edges are empty. One with more is
+  # inconsistent.
+  - kind: count.met
+    as: clueFull
+    tier: Easy
+    with:
+      terms: { f: f, clue: "clue(number, f)" }
+  # A clue with only as many edges open as it still needs: each is a
+  # line. One with fewer is inconsistent.
+  - kind: count.exact
+    as: clueStarved
+    tier: Easy
+    with:
+      terms: { f: f, clue: "clue(number, f)", placed: "n < clue(number, f)" }
+  # A clue that needs all but one of its open edges, and an open edge
+  # whose dots both have a line from outside the face with the face's other
+  # edges there open: a line on it would fill both dots, leave the edges
+  # either side empty, and the clue short. It is empty, and the rest are
+  # lines.
+  - id: clueBlockedPair
+    tier: Easy
+    for: >-
+      f in faces where clue(number, f) != none and need(f) = faceOpen(f) - 1
+      and faceOpen(f) > 2,
+      e in edges(f) where not known(e)
+      and (forall c in ends(e): dotLines(c) > 0
+      and (forall g in edges(f) where g != e and c in ends(g): not known(g)))
+    conclude: >-
+      place(e, 2) and (forall g in edges(f) where g != e and not known(g): place(g, 1))
+    # The edge between the dots is no part of the step: with the others drawn,
+    # both dots are full, and the board reads it as ruled out.
+    says:
+      terms: { f: f, n: "clue(number, f)" }
+      # Both dots: the words say "both outlined dots", and with one the reader
+      # cannot tell which edge joins them.
+      marks: { outline: { face: "{f}", cell: "ends(e)" } }
+      look: "{outline cell: Both outlined dots} have a line"
+      follows: "joining them leaves {outline face: this {n}} short"
+      move: "{ring: its other open edges} must be lines"
+  # A clue that needs all but one of its open edges, two of which meet at
+  # a dot with a line: they cannot both be lines, so every other open edge
+  # is.
+  - id: clueOneShort
+    tier: Easy
+    for: >-
+      f in faces where clue(number, f) != none and need(f) = faceOpen(f) - 1
+      and faceOpen(f) > 2,
+      a in angles(f) where bare(a) and dotLines(apex(a)) > 0
+    conclude: >-
+      forall g in edges(f) where not known(g) and g not in edges(a): place(g, 1)
+    says:
+      terms: { f: f, n: "clue(number, f)" }
+      marks: { outline: { face: "{f}", cell: "{apex(a)}" } }
+      look: "{outline face: this {n}} can spare one open edge, and must at {outline cell: the outlined dot}, which has a line"
+      move: "{ring: the ringed edge | each ringed edge} must be a line"
+  # An open edge whose dots the lines already join: a line on it would
+  # close a loop, which leaves a line out of it, or a clue unmet.
+  - kind: loop.early
+    as: earlyLoop
+    tier: Easy
+    with:
+      elsewhere: >-
+        (exists g in L: end1(g) not in G)
+        or (exists f in faces where clue(number, f) != none:
+        need(f) != count(x in edges(f) where x = e))
+      # The lines the edge would close into a loop, and where no line would
+      # be left out of it, the clues it would leave unmet: so the clues are
+      # none exactly where a line left out is the reason.
+      marks:
+        outline:
+          edge: "{g in L where end1(g) in G}"
+          face: >-
+            {f in faces where not (exists g in L: end1(g) not in G)
+            and clue(number, f) != none
+            and need(f) != count(x in edges(f) where x = e)}
+      line: outline edge
+      off: "|outlineFace| > 0"
+      offWords: "leaves {outline face: the outlined clue | the outlined clues} unmet"
+  # The lines are closed: they are the loop, and every other edge is empty.
+  # Lines closed into more than one loop are inconsistent.
+  - kind: loop.closed
+    as: closed
+    tier: Easy
+    with: { lines: dotLines }
+  # A number that its lines and neighbors let be met on one side only. Inside,
+  # an edge to a face known outside is a line; outside, one to a face known
+  # inside.
+  - id: clueSide
+    tier: Normal
+    for: >-
+      f in faces where clue(number, f) != none and not sided(f),
+      n = need(f), i = |toInner(f)|, o = |toOuter(f)|, u = faceOpen(f) - i - o,
+      IN = (o <= n and n <= o + u), OUT = (i <= n and n <= i + u)
+      where not IN or not OUT,
+      C = {e in edges(f) where
+      (e in toOuter(f) and ((not IN and o > n) or (IN and n > i + u)))
+      or (e in toInner(f) and ((not IN and n > o + u) or (IN and i > n)))}
+    conclude: "(IN or OUT) and (not OUT implies strike(f, 2)) and (not IN implies strike(f, 1))"
+    says:
+      # C is the edges that decide it: those to the other side would each be a
+      # line, taking the number past its count, or those to the same side would
+      # each be none, leaving it short. The words count what is on the board too,
+      # since a number may already have lines, or edges ruled out.
+      terms:
+        n: "clue(number, f)"
+        out: "not IN"
+        many: "(not IN and o > n) or (IN and i > n)"
+      marks: { outline: { edge: "C" } }
+      wordings:
+        - when: "out and many"
+          look: "with {outline edge: the outlined edge | the outlined edges} leading outside, {ring: this {n}} would have more than {n} {n: line | lines} if it were inside"
+          move: "it must be outside"
+        - when: out
+          look: "with {outline edge: the outlined edge | the outlined edges} leading inside, {ring: this {n}} could not reach {n} {n: line | lines} if it were inside"
+          move: "it must be outside"
+        - when: many
+          look: "with {outline edge: the outlined edge | the outlined edges} leading inside, {ring: this {n}} would have more than {n} {n: line | lines} if it were outside"
+          move: "it must be inside"
+        - look: "with {outline edge: the outlined edge | the outlined edges} leading outside, {ring: this {n}} could not reach {n} {n: line | lines} if it were outside"
+          move: "it must be inside"
+  # Cells known inside that one more cell parts from the rest of the inside:
+  # the inside is one piece, so that cell is inside.
+  - id: insideWay
+    tier: Tricky
+    for: >-
+      E = inLinks, f in faces where isIn(f), G = joined_faces(f, E)
+      where f = first(G) and (exists h in faces: isIn(h) and h not in G),
+      X = beyond(G) where |X| = 1
+    conclude: "strike(first(X), 2)"
+    says:
+      terms: { x: "first(X)" }
+      marks: { outline: { face: "G" } }
+      look: "{outline face: the outlined cell | the outlined cells} can join the rest of the inside only through {ring: this cell}"
+      move: "it must be inside too"
+  # Cells known outside with one cell left to reach the edge of the board by.
+  - id: outsideWay
+    tier: Tricky
+    for: >-
+      E = outLinks, f in faces where isOut(f), G = joined_faces(f, E)
+      where f = first(G) and (forall g in G, e in edges(g): |faces(e)| = 2),
+      X = beyond(G) where |X| = 1
+    conclude: "strike(first(X), 1)"
+    says:
+      terms: { x: "first(X)" }
+      marks: { outline: { face: "G" } }
+      look: "{outline face: the outlined cell | the outlined cells} can reach the edge of the board only through {ring: this cell}"
+      move: "it must be outside too"

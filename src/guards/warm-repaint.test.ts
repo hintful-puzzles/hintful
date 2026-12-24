@@ -150,6 +150,14 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "it decides as one block, and no square; the engine's fill board reads " +
       "a ringed square for every game.",
   },
+  sheepfold: Object.fromEntries(
+    ["outline|corner", "outline|edge", "outline|pair", "ring|pair"].map((mark) => [
+      mark,
+      "The player marks its cells and no corner or pair, and its hint cites an " +
+        "edge by its line; the engine's board on a tiling reads every note's " +
+        "marks for every game.",
+    ]),
+  ),
   separate: {
     "ring|cell":
       "Every step decides edges, so its hint rings edges and no square; the " +

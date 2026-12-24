@@ -1,0 +1,6 @@
+5x5 Squares Easy #0: 63 steps, solved, ab5a458d310d86e5 [across:16 between:17 clueBlockedPair:1 clueOneShort:1 earlyLoop:10 rim:17 rimSide:1]
+5x5 Squares Normal #0: 57 steps, solved, 6c6eb1531c1710dd [across:15 between:17 clueBlockedPair:1 clueOneShort:2 clueSide:1 clueStarved:1 earlyLoop:5 rim:13 rimSide:2]
+5x5 Squares Tricky #0: 64 steps, solved, 3d821c51e99d0697 [across:16 between:18 clueFull:3 clueOneShort:1 clueSide:2 clueStarved:2 earlyLoop:2 insideWay:1 rim:19]
+6x8 Honeycomb Tricky #0: 172 steps, solved, 942ecc23b030de01 [across:29 between:63 clueFull:4 clueOneShort:1 clueSide:10 clueStarved:9 earlyLoop:3 insideWay:1 rim:52]
+6x7 Cairo Tricky #0: 218 steps, solved, 7d03f3014fe25ab1 [across:42 between:85 clueFull:8 clueOneShort:2 clueSide:12 clueStarved:7 earlyLoop:5 insideWay:2 rim:55]
+4x5 Kites Tricky #0: 274 steps, solved, a17d14abdd3c39cf [across:86 between:79 clueBlockedPair:1 clueFull:4 clueOneShort:9 clueSide:3 clueStarved:10 deadEnd:1 earlyLoop:21 insideWay:1 rim:56 rimSide:3]

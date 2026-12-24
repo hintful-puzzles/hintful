@@ -1,0 +1,57 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened or a side read the wrong way
+# round, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # A line drawn between two cells on the same side.
+  between:
+    conclude: >-
+      ((isIn(f) iff isIn(g)) implies place(e, 1))
+      and (not (isIn(f) iff isIn(g)) implies place(e, 2))
+  # The board's edge read as inside.
+  rim:
+    conclude: "(isIn(f) implies place(e, 2)) and (isOut(f) implies place(e, 1))"
+  # A line read as joining two cells and an empty edge as parting them.
+  across:
+    conclude: >-
+      ((isIn(f) iff value(e) = 2) implies strike(g, 1))
+      and (not (isIn(f) iff value(e) = 2) implies strike(g, 2))
+  # A cell behind a line at the rim read as outside.
+  rimSide:
+    conclude: >-
+      (value(e) = 1 implies strike(g, 1)) and (value(e) = 2 implies strike(g, 2))
+  # A dot with two edges open read as a dead end.
+  deadEnd:
+    for: c in cells where dotLines(c) = 0 and dotOpen(c) = 2
+  # A line with two ways on read as going on along both.
+  lineContinues:
+    for: c in cells, o = dotOpen(c) where dotLines(c) = 1 and o <= 2
+    conclude: "forall e in edges(c) where not known(e): place(e, 1)"
+  # An edge blocked at one of its dots read as blocked at both.
+  clueBlockedPair:
+    for: >-
+      f in faces where clue(number, f) != none and need(f) = faceOpen(f) - 1 and
+      faceOpen(f) > 2, e in edges(f) where not known(e) and (exists c in
+      ends(e): dotLines(c) > 0 and (forall g in edges(f) where g != e and c in
+      ends(g): not known(g)))
+  # Any two open edges of the clue side by side read as not both lines.
+  clueOneShort:
+    for: >-
+      f in faces where clue(number, f) != none and need(f) = faceOpen(f) - 1 and
+      faceOpen(f) > 2, a in angles(f) where bare(a)
+  # The two sides' counts read the wrong way round.
+  clueSide:
+    conclude: "(IN or OUT) and (not OUT implies strike(f, 1)) and (not IN implies strike(f, 2))"
+  # Either of two ways on read as the only one.
+  insideWay:
+    for: >-
+      E = inLinks, f in faces where isIn(f), G = joined_faces(f, E)
+      where f = first(G) and (exists h in faces: isIn(h) and h not in G),
+      X = beyond(G) where |X| = 2
+  # Either of two ways out read as the only one.
+  outsideWay:
+    for: >-
+      E = outLinks, f in faces where isOut(f), G = joined_faces(f, E)
+      where f = first(G) and (forall g in G, e in edges(g): |faces(e)| = 2),
+      X = beyond(G) where |X| = 2

@@ -743,6 +743,19 @@ function it does not have, naming it. What a description author acts on:
   the marks the player may write in notes mode (`tiling/notes.ts`): the one
   on the angles and the relation over the edges. A note narrows what the
   ladder reads of its mark, so a walk from the player's board starts from it.
+- **A mark may sit on a tiling's faces** (`marks.<name>.sort: face`, the
+  `penning` fixture), read and struck as one on the angles is; a description
+  has one mark beside the answer, whichever it sits on. `play.faces` lets the
+  player make it, by a press near a face's middle and not in notes mode, and
+  the ladder's own hint places it, with no `play.reasoning`. It counts for
+  nothing once the board is finished, where a mark on a square
+  (`play.squares`) must hold.
+- **Which side of a loop a face is on is a parity**: `way_out(f)` is a fixed
+  way from the face to the outside, and an odd number of its edges are lines
+  exactly from inside, since every dot has an even number of them. State it
+  so in a clue's meaning and a mark's `of`, and never read it in a technique:
+  a player cannot see which way was taken. A technique carries a side across
+  an edge instead.
   `play.reasoning` then makes the hint the planner of notes
   (`tiling/walk.ts`, `tiling/hint.ts`): it names the technique that reasons in
   each role (`tiling/reasons.ts` lists the roles, the terms each must say and

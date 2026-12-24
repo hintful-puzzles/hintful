@@ -71,6 +71,8 @@ export function cellsOfFacts(m: CellMarks, facts: readonly number[]): number[] {
     else if (facts[i] === STRIKE_EDGE && m.markOn === "cell") out.push(at);
     else if (facts[i] === STRIKE_EDGE && m.markOn === "angle")
       out.push(m.sp.angleCell[at]);
+    else if (facts[i] === STRIKE_EDGE && m.markOn === "face")
+      out.push(...m.sp.faceCells[at]);
     else if (facts[i] === RELATE) {
       const f = facts[i + 2] >> 2;
       out.push(ends[2 * at], ends[2 * at + 1], ends[2 * f], ends[2 * f + 1]);

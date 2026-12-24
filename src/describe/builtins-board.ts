@@ -72,6 +72,7 @@ const fact: Builtin = {
       at.sort.k === "elem" &&
       ((at.sort.e === "edge" && env.answerSort !== "edge") ||
         at.sort.e === "angle" ||
+        at.sort.e === "face" ||
         (at.sort.e === "cell" &&
           env.answerSort !== "cell" &&
           env.edgeMarkSort === "cell"))

@@ -23,7 +23,7 @@ import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import { type Expr, equalTrees, nameOf } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
-import { notedMarks } from "./edge-marks.ts";
+import { faceMarks, notedMarks } from "./edge-marks.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
 import { checkFollow, toOfFn } from "./follow.ts";
@@ -299,12 +299,38 @@ function checkEnds(d: Description, env: Env, p: PlayJson): void {
   }
 }
 
+/** `p` less the keys {@link tilingPlayOf} gives the engine under `tiling`. */
+function withoutTiling(p: PlayJson) {
+  const {
+    noted: _noted,
+    faces: _faces,
+    reasoning: _reasoning,
+    ruledOut: _ruledOut,
+    autoFollow: _autoFollow,
+    autoRuleOut: _autoRuleOut,
+    ...rest
+  } = p;
+  return rest;
+}
+
+/** The notes and the marks on faces a board on a tiling takes. */
+interface TilingMarks {
+  readonly noted: ReturnType<typeof notedMarks>;
+  readonly faces: ReturnType<typeof faceMarks>;
+}
+
+const tilingMarksOf = (json: DescriptionJson): TilingMarks => ({
+  noted: notedMarks(json),
+  faces: faceMarks(json),
+});
+
 /** The play's `tiling`, what that mode reads of its own, where the
  * description says any of it. */
-function tilingPlayOf(p: PlayJson, noted: ReturnType<typeof notedMarks>) {
+function tilingPlayOf(p: PlayJson, { noted, faces }: TilingMarks) {
   const { reasoning, ruledOut, autoFollow, autoRuleOut } = p;
   const tiling = {
     ...(noted === null ? {} : { noted }),
+    ...(faces === null ? {} : { faces }),
     ...(reasoning === undefined ? {} : { reasoning }),
     ...(ruledOut === undefined ? {} : { ruledOut }),
     ...(autoFollow === undefined ? {} : { autoFollow }),
@@ -332,7 +358,7 @@ function tracePlayOf({ trace, carries, lattice }: PlayJson) {
  * dots and noted marks it found. */
 function plainPlayOf(
   p: PlayJson,
-  noted: ReturnType<typeof notedMarks>,
+  marks: TilingMarks,
   { notes, fullNotes, dotted }: { notes: boolean; fullNotes: boolean; dotted: boolean },
 ) {
   const {
@@ -361,19 +387,14 @@ function plainPlayOf(
     whole,
     trace: _trace,
     lines,
-    noted: _noted,
-    reasoning: _reasoning,
-    ruledOut: _ruledOut,
-    autoFollow: _autoFollow,
-    autoRuleOut: _autoRuleOut,
     carries: _carries,
     lattice: _lattice,
     ...rest
-  } = p;
+  } = withoutTiling(p);
   const features = rest.numbers?.features;
   return {
     ...rest,
-    ...tilingPlayOf(p, noted),
+    ...tilingPlayOf(p, marks),
     // A feature's formula is compiled to `featuresOf`; the engine reads the
     // words alone.
     ...(features === undefined
@@ -501,18 +522,18 @@ export function playOf(
   checkGaps(p, d, env);
   checkDone(d, env, p);
   checkEnds(d, env, p);
-  // A selection is the typed board's: a board of buttons drags a sweep.
-  if (p.select !== undefined && p.numbers === undefined)
-    throw new CompileError(
-      "play select: a selection is typed into, and play has no `numbers`",
-    );
+  checkSelect(p);
   checkCarry(p);
   checkBeneath(json, d, measured);
   checkSquareLines(p, json, d);
   if (p.cornerCrosses !== undefined && json.variations?.[p.cornerCrosses] === undefined)
     throw new CompileError(`play cornerCrosses: no variation ${p.cornerCrosses}`);
   const features = p.numbers?.features;
-  const plainPlay = plainPlayOf(p, notedMarks(json), { notes, fullNotes, dotted });
+  const plainPlay = plainPlayOf(p, tilingMarksOf(json), {
+    notes,
+    fullNotes,
+    dotted,
+  });
   const play = playData(p, plainPlay, linked);
   const margins = marginsOf(d, env, p.labels?.start !== undefined);
   const partRules = partRulesOf(json, env);
@@ -541,6 +562,14 @@ export function playOf(
     ...namedListLines({ glyphClues, partRules, distinctParts }),
     ...menuLinesOf(json, p, env),
   ];
+}
+
+/** Refuses a selection on a board of buttons, which drags a sweep. */
+function checkSelect(p: PlayJson): void {
+  if (p.select !== undefined && p.numbers === undefined)
+    throw new CompileError(
+      "play select: a selection is typed into, and play has no `numbers`",
+    );
 }
 
 /** The exports that list names, each left out where its list is empty. */

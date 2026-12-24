@@ -54,7 +54,7 @@ export function marksOf(
           values,
           module.repeatOf?.(sp, board.dealt) ?? null,
           module.answerSort,
-          module.edgeMarkOn === "cell" ? "cell" : undefined,
+          module.edgeMarkOn,
         );
   const { entries, placing, striking } = ladderOf(module, board);
   marks.placing = placing;

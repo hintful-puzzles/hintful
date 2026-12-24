@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
+import { TILING_COL_PICTURES } from "../engine/fill/tiling/draw.ts";
 import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";
 import {
   COL_EDGE,
@@ -147,6 +148,12 @@ const lineBesideFrame = {
   why: "a line beside the board's frame: a line ends at a point at each end",
 };
 
+const FLEECE_IN_ITS_RIM: Declared = {
+  among: [TILING_COL_PICTURES],
+  against: [TILING_COL_PICTURES + 3],
+  why: "a sheep's white fleece inside its own ink rim, which is white too in the dark scheme",
+};
+
 const DECLARED: Record<string, Declared[]> = {
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
@@ -160,6 +167,8 @@ const DECLARED: Record<string, Declared[]> = {
   knots: [ROPE_SYMBOLS],
   path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
+  penning: [FLEECE_IN_ITS_RIM],
+  sheepfold: [FLEECE_IN_ITS_RIM],
   // A picture board with no numerals, its areas walled.
   rome: [
     {

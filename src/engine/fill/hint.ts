@@ -73,7 +73,8 @@ import type { SequenceHighlights } from "./sequence/hint.ts";
 import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans/hint.ts";
-import { tiledPoint } from "./tessellation.ts";
+import { askedFaceOf, askedFacePoint, tiledPoint } from "./tessellation.ts";
+import { tilingNoteSlot } from "./tiling/notes.ts";
 import type { TurnedHighlights } from "./turning/hint.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
@@ -248,6 +249,41 @@ export function tierOfBoard(module: LadderedFillModule): (board: FillBoard) => n
   };
 }
 
+/** The marks the player puts beside an answer on the edges, each a step's
+ * target past the edges: on the squares (`play.squares`), or on a tiling's
+ * faces (`play.faces`). */
+interface Beside {
+  /** What each is marked, 0 for none. */
+  held(b: FillBoard): ArrayLike<number>;
+  /** The point a step names one by, and the one a point names, `-1` where it
+   * is an edge's. */
+  point(b: FillBoard, i: number): Point;
+  index(b: FillBoard, p: Point): number;
+  readonly noun: string;
+  /** The edit's field that marks them. */
+  readonly field: "square" | "face";
+}
+
+function besideOf(module: FillHintModule): Beside | null {
+  if (module.play?.squares !== undefined)
+    return {
+      held: (b) => b.squares ?? [],
+      point: (b, c) => pointOfSquare(b.w, c),
+      index: (b, p) => squareAtPoint(b.w, p),
+      noun: "square",
+      field: "square",
+    };
+  if (module.play?.tiling?.faces !== undefined)
+    return {
+      held: (b) => tilingNoteSlot.of(b).faces ?? [],
+      point: (_, f) => askedFacePoint(f),
+      index: (_, p) => askedFaceOf(p),
+      noun: "cell",
+      field: "face",
+    };
+  return null;
+}
+
 /** What the fill walk gives the firing hint, a part at a time. */
 type FillSpec = FiringHintSpec<
   FillBoard,
@@ -313,9 +349,7 @@ export function fillHint(
     ...(mode.ringSorts === undefined ? {} : { ringSorts: mode.ringSorts(module) }),
     ...answerElements(module, mode),
     ...boardReads(module),
-    size: (b) => b.values.length + (b.squares?.length ?? 0),
-    valueAt: (b, c) =>
-      c < b.values.length ? b.values[c] : (b.squares?.[c - b.values.length] ?? 0),
+    ...elementValues(module),
     execute: (b, m) => applyMove(module, b, m),
     ...notThePlayers(module, mode),
     // A board opened a square at a time marks first, then opens.
@@ -349,6 +383,17 @@ export function fillHint(
   return {
     hint: { ...described.hint, rungs: module.SAYS_KINDS ?? [] },
     ...(described.rulesOut === undefined ? {} : { rulesOut: described.rulesOut }),
+  };
+}
+
+/** How many elements a step may decide, the answer's and the marks beside it,
+ * and what each holds. */
+function elementValues(module: FillHintModule): Pick<FillSpec, "size" | "valueAt"> {
+  const beside = besideOf(module);
+  return {
+    size: (b) => b.values.length + (beside?.held(b).length ?? 0),
+    valueAt: (b, c) =>
+      c < b.values.length ? b.values[c] : (beside?.held(b)[c - b.values.length] ?? 0),
   };
 }
 
@@ -493,27 +538,28 @@ function answerElements(
   mode: ModeHint,
 ): Pick<FillSpec, "elements"> {
   if (module.answerSort !== "edge") return {};
+  const beside = besideOf(module);
   return {
     elements: {
-      // A square the player marks is an element past the edges.
+      // A square or a face the player marks is an element past the edges.
       point: (b, e) =>
-        b.tiling !== undefined
-          ? tiledPoint(e)
-          : e < b.values.length
-            ? pointOfElement(spaceOf(module, b), e)
-            : pointOfSquare(b.w, e - b.values.length),
+        beside !== null && e >= b.values.length
+          ? beside.point(b, e - b.values.length)
+          : b.tiling !== undefined
+            ? tiledPoint(e)
+            : pointOfElement(spaceOf(module, b), e),
       index: (b, p) => {
-        const c = b.squares === null ? -1 : squareAtPoint(b.w, p);
+        const c = beside?.index(b, p) ?? -1;
         return c < 0 ? edgeOf(module, b, p) : b.values.length + c;
       },
       ringKind: ASKED_EDGE,
-      // A step rings edges, or the squares marked beside them, or what the
-      // mode names them.
+      // A step rings edges, or what is marked beside them, or what the mode
+      // names them.
       ringNoun: (b, rung) =>
         mode.ringNoun !== undefined
           ? mode.ringNoun
-          : b.squares !== null && rung.every((p) => squareAtPoint(b.w, p) >= 0)
-            ? "square"
+          : beside !== null && rung.every((p) => beside.index(b, p) >= 0)
+            ? beside.noun
             : "edge",
     },
   };
@@ -525,6 +571,7 @@ function boardReads(
   module: FillHintModule,
 ): Pick<FillSpec, "holds" | "struck" | "unseen"> {
   const { play } = module;
+  const beside = besideOf(module);
   return {
     // What the board reads of an open edge is never asked for: a closed
     // group's inside (`play.closed`), beside a value held alone
@@ -543,16 +590,20 @@ function boardReads(
                 lineAt(play ?? {}, spaceOf(module, b), grid, f.at)
               : f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
         }),
-    // A square's mark is decided by striking the other value from it, and one
-    // a line runs to already shows it holds one.
-    ...(play?.squares === undefined
+    // A mark is decided by striking the other value from it, and a square a
+    // line runs to already shows it holds one.
+    ...(beside === null
       ? {}
       : {
           struck: (b: FillBoard, grid: CellMarks["grid"], c: number, gone: number) => {
             const { primary = 0, secondary = 0 } = play ?? {};
             const value = primary + secondary - gone;
-            if (b.squares?.[c] === value) return null;
-            if (value === primary && lineAt(play ?? {}, spaceOf(module, b), grid, c))
+            if (beside.held(b)[c] === value) return null;
+            if (
+              b.squares !== null &&
+              value === primary &&
+              lineAt(play ?? {}, spaceOf(module, b), grid, c)
+            )
               return null;
             return { element: b.values.length + c, value };
           },
@@ -674,13 +725,13 @@ function fillMoveOf(
     return { probe: targets.map((t) => t.y * b.w + t.x) };
   const element = (t: FillTarget) =>
     module.answerSort === "edge" ? [edgeOf(module, b, t), t.value] : cell(t);
-  const squareOf = (t: FillTarget): number =>
-    b.squares === null ? -1 : squareAtPoint(b.w, t);
+  const beside = besideOf(module);
+  const besideAt = (t: FillTarget): number => beside?.index(b, t) ?? -1;
   const values = targets.filter((t) => t.mark !== true && t.tie !== true);
-  const set = values.filter((t) => squareOf(t) < 0).flatMap(element);
-  const square = values
-    .filter((t) => squareOf(t) >= 0)
-    .flatMap((t) => [squareOf(t), t.value]);
+  const set = values.filter((t) => besideAt(t) < 0).flatMap(element);
+  const marked = values
+    .filter((t) => besideAt(t) >= 0)
+    .flatMap((t) => [besideAt(t), t.value]);
   const tie = targets
     .filter((t) => t.tie === true)
     .flatMap((t) => [edgeOf(module, b, t), t.value]);
@@ -689,7 +740,7 @@ function fillMoveOf(
     ...(set.length > 0 ? { set } : {}),
     ...(mark.length > 0 ? { mark } : {}),
     ...(tie.length > 0 ? { tie } : {}),
-    ...(square.length > 0 ? { square } : {}),
+    ...(beside !== null && marked.length > 0 ? { [beside.field]: marked } : {}),
   };
 }
 

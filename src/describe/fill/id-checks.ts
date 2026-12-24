@@ -194,8 +194,13 @@ function checkCodes(
     throw new CompileError(
       "id: codes of kinds that are not all clues at one place of the space",
     );
-  if (own !== null && at !== "cell")
-    throw new CompileError(`id: codes beside digits of ${own.kind}, not at cells`);
+  if (
+    own !== null &&
+    ((at !== "cell" && at !== "face") || d.clueKinds.get(own.kind)?.at !== at)
+  )
+    throw new CompileError(
+      `id: codes beside digits of ${own.kind}, not at its cells or faces`,
+    );
   for (const c of said) checkCode(seg, cx, own, c);
   // A kind is written by its number after its code, or wholly by the codes
   // of each of its values; the stream's own kind by its digits.
@@ -356,13 +361,13 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
     const written = (v: number): boolean => v <= 9 || coded.has(v);
     if (
       seg.apart === undefined &&
-      ((c.at !== "cell" && c.at !== "point") ||
+      ((c.at !== "cell" && c.at !== "point" && c.at !== "face") ||
         (values?.[0] ?? lowBound(c.value)) < 0 ||
         !Number.isFinite(top) ||
         !Array.from({ length: top + 1 }, (_, v) => v).every(written))
     )
       throw new CompileError(
-        `id: digits of ${kind}, which is not a cell's or a point's clue of the values 0 to 9, or past them a code each`,
+        `id: digits of ${kind}, which is not a cell's, a point's or a face's clue of the values 0 to 9, or past them a code each`,
       );
     // A part's clue is written at the part's first cell (Solo's Killer
     // totals), so its partition is read before it, and nothing else is.

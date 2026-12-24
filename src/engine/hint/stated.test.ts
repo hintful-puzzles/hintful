@@ -169,11 +169,36 @@ describe("a stated clause", () => {
         consequences: [],
         carried: undefined,
         ringKind: edge,
+        ringAt: undefined,
         ring: ["a", "b"],
       },
     );
     expect(s.text).toBe("It sits by these edges, so go.");
     expect(stepMarks({ words: s }).of("ring", edge)).toEqual(["a", "b"]);
+  });
+
+  it("rings a named term where the step decides it, and not where it lies", () => {
+    const edge: MarkKind<string> = { name: "edge", key: (e) => e };
+    const named = (tried: number) =>
+      statedSentence(
+        { look: "it sits by {ring tried: that edge}", move: "go" },
+        {
+          kind: CELL,
+          at: (i) => ({ x: i, y: 0 }),
+          marks: {},
+          value: String,
+          ringKind: edge,
+          ring: ["a", "b"],
+          ringAt: (i) => {
+            const e = ["a", "b"][i];
+            if (e === undefined) throw new Error(`no edge ${i} decided`);
+            return e;
+          },
+          terms: { tried },
+        },
+      );
+    expect(stepMarks({ words: named(1) }).of("ring", edge)).toEqual(["b"]);
+    expect(() => named(2)).toThrow(/no edge 2 decided/);
   });
 
   it("counts a reference's live elements, so a narrowed reference re-counts", () => {

@@ -1,0 +1,16 @@
+{
+  "between": "One of the outlined cells is inside and the other outside, so this edge must be a line.",
+  "rim": "The outlined cell is inside and at the edge of the board, so this edge must be a line.",
+  "across": "The outlined cell is outside, and the outlined edge between it and this cell is ruled out, so it must be outside too.",
+  "rimSide": "The outlined edge at the edge of the board is ruled out, leaving this cell open to the outside, so it must be outside.",
+  "deadEnd": "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "lineContinues": "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "clueFull": "This 0 takes no lines, so each ringed edge can't be a line.",
+  "clueStarved": "This 3 needs 2 more lines and has only 2 open edges, so each ringed edge must be a line.",
+  "clueBlockedPair": "Both outlined dots have a line, so joining them leaves this 3 short: its other open edges must be lines.",
+  "clueOneShort": "This 3 can spare one open edge, and must at the outlined dot, which has a line, so each ringed edge must be a line.",
+  "earlyLoop": "This edge would close the outlined line into a loop that leaves other lines out, so it can't be a line.",
+  "clueSide": "With the outlined edges leading outside, this 1 would have more than 1 line if it were inside, so it must be outside.",
+  "insideWay": "The outlined cells can join the rest of the inside only through this cell, so it must be inside too.",
+  "outsideWay": "The outlined cells can reach the edge of the board only through this cell, so it must be outside too."
+}

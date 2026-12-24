@@ -102,6 +102,7 @@ export type FootprintStep =
   | "angleEdges"
   | "cellEdges"
   | "faceAngles"
+  | "faceWayOut"
   | "cellAngles"
   | "faceCells"
   | "edgeFaces"

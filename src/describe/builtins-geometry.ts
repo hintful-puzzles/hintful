@@ -537,6 +537,44 @@ export const GEOMETRY_BUILTINS = {
       return { code: `sp.edgeFaces[${e.code}]`, sort: setOf(elem("face")) };
     },
   },
+  // `joined_faces(f, E)`, the faces joined to face f across edges E.
+  joined_faces: {
+    arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "tiling",
+    early: true,
+    answerFree: false,
+    cost: { walks: true, nests: false, code: { over: "board", as: ["joinedFaces"] } },
+    footprint: "whole",
+    when: tiling,
+    compile: ([f, E], { fn, env }) => {
+      expectElem(f, "face", fn);
+      if (!isSetOf(E.sort, "edge"))
+        throw new CompileError(`${fn}(f, E): E is a set of edges, not ${show(E.sort)}`);
+      env.used.add("joinedFaces");
+      return {
+        code: `joinedFaces(sp, ${f.code}, ${E.code})`,
+        sort: setOf(elem("face")),
+      };
+    },
+  },
+  // The edges crossed on a fixed way from a face to the outside.
+  way_out: {
+    arity: 1,
+    reads: "nothing",
+    makesFact: false,
+    board: "tiling",
+    early: true,
+    answerFree: false,
+    cost: null,
+    footprint: { steps: { face: ["faceWayOut", "edge"] } },
+    when: tiling,
+    compile: ([f], { fn }) => {
+      expectElem(f, "face", fn);
+      return { code: `sp.faceWayOut[${f.code}]`, sort: setOf(elem("edge")) };
+    },
+  },
   apex: {
     arity: 1,
     reads: "nothing",

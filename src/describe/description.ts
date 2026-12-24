@@ -549,11 +549,11 @@ export function isFormal(file: DescriptionFile): file is DescriptionJson {
 }
 
 /** What a mark that narrows a number of the answer sits on. */
-export type MarkSort = "edge" | "angle" | "cell";
+export type MarkSort = "edge" | "angle" | "face" | "cell";
 
 /** The one mark a description keeps for its techniques to read that narrows
  * a number of the answer (its `of`), its name and what it sits on, or
- * `null`: on the edges, a tiling's angles, or the cells where the answer is
+ * `null`: on the edges, a tiling's angles or faces, or the cells where the answer is
  * on the edges (Tracks' squares). A mark with no `of` is a play aid no
  * technique reads, or the candidates. */
 export function edgeMarkOf(
@@ -561,7 +561,10 @@ export function edgeMarkOf(
 ): { name: string; of: Expr; sort: MarkSort } | null {
   const read = Object.entries(json.marks ?? {}).filter(
     ([, m]) =>
-      (m.sort === "edge" || m.sort === "angle" || m.sort === "cell") &&
+      (m.sort === "edge" ||
+        m.sort === "angle" ||
+        m.sort === "face" ||
+        m.sort === "cell") &&
       m.of !== undefined &&
       !candidates(json, m),
   );
@@ -571,8 +574,8 @@ export function edgeMarkOf(
     );
   if (read.length === 0) return null;
   const [name, m] = read[0];
-  if (m.sort === "angle" && json.space.tiling === undefined)
-    throw new Error(`${name}: a mark on the angles is a tiling's`);
+  if ((m.sort === "angle" || m.sort === "face") && json.space.tiling === undefined)
+    throw new Error(`${name}: a mark on the ${m.sort}s is a tiling's`);
   if (m.sort === json.answer.value.sort)
     throw new Error(`${name}: a mark that narrows the answer sits off its elements`);
   return { name, of: m.of as Expr, sort: m.sort as MarkSort };

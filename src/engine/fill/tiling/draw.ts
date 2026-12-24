@@ -17,10 +17,14 @@ import {
   gridFindIncenter,
 } from "../../board/grid/index.ts";
 import { boxedGridText } from "../../board/grid-text.ts";
+import { between } from "../../board/plane.ts";
 import {
   clueDoneColor,
   INK,
+  INSIDE_WASH,
   openEdgeColor,
+  outsideWash,
+  PAPER,
   PENCIL_BODY,
   pencilColor,
   ruledEdgeColor,
@@ -50,6 +54,7 @@ import { liveDrag } from "../../input/pointer.ts";
 import { glyphFont, strokeScaledPolygon } from "../../render/draw.ts";
 import { liveErrors } from "../../render/live-errors.ts";
 import { drawPencilGlyph, pencilIndicatorBox } from "../../render/pencil-indicator.ts";
+import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
 import { type RingClear, ringFits, textBox } from "../../render/ring.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { loopSteps, WIN_NONE, walkLoop, winSlot } from "../../render/win-wave.ts";
@@ -62,16 +67,17 @@ import { type FillPlay, type FillUi, isLineValue } from "../play.ts";
 import { bareDrawState, NO_MARGINS } from "../render/bare.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import type { FillFrame, FillRender } from "../render.ts";
-import { tilingType } from "../tessellation.ts";
+import { askedFaceOf, tilingType } from "../tessellation.ts";
 import {
   dotRadius,
+  faceMiddles,
   faintThickness,
   lineThickness,
   tilingBorder,
   tilingPoint,
 } from "./geometry.ts";
 import { lineRun } from "./input.ts";
-import { cursorCorner, tilingNoteSlot } from "./notes.ts";
+import { cursorCorner, cursorFace, givenFace, tilingNoteSlot } from "./notes.ts";
 import {
   cornerBox,
   type Drawn,
@@ -97,6 +103,10 @@ const COL_RULED_OUT = FIRST_GAME_SLOT + 3;
 const COL_PENCIL = FIRST_GAME_SLOT + 4;
 /** The notes-mode indicator's pencil body. */
 const COL_PENCIL_BODY = FIRST_GAME_SLOT + 5;
+/** The washes of a face marked 1 and 2 (`play.faces`), on a board that marks
+ * them, and past them the colors of the pictures on its faces. */
+const COL_FACE = FIRST_GAME_SLOT + 6;
+export const TILING_COL_PICTURES = COL_FACE + 2;
 
 /** The colors an edge draws in, in paint order: a later one lies over. */
 const PHASES = [
@@ -108,6 +118,31 @@ const PHASES = [
   COL_ERROR,
 ] as const;
 
+/** The painters of a board's pictures on its faces (`play.pictures`), by its
+ * clue's value, each with the slot its colors start at. */
+function picturesOf(module: FillRenderModule): {
+  readonly kind: string | null;
+  readonly by: ReadonlyMap<number, { painter: Painter; first: number }>;
+  colors(background: Color): Color[];
+} {
+  const kind = module.play?.pictures ?? null;
+  const said = kind === null ? {} : (module.deal?.said?.[kind] ?? {});
+  const painters = Object.entries(said).map(
+    ([v, name]) => [Number(v), PAINTERS[name as PainterName] as Painter] as const,
+  );
+  const by = new Map<number, { painter: Painter; first: number }>();
+  let first = TILING_COL_PICTURES;
+  for (const [v, painter] of painters) {
+    by.set(v, { painter, first });
+    first += painter.colors(PAPER).length;
+  }
+  return {
+    kind,
+    by,
+    colors: (background) => painters.flatMap(([, p]) => p.colors(background)),
+  };
+}
+
 function colors(background: Color): Color[] {
   const out = rolePalette(background);
   out[COL_LINE] = INK;
@@ -116,6 +151,8 @@ function colors(background: Color): Color[] {
   out[COL_RULED_OUT] = ruledEdgeColor(background);
   out[COL_PENCIL] = pencilColor(background);
   out[COL_PENCIL_BODY] = PENCIL_BODY;
+  out[COL_FACE] = INSIDE_WASH;
+  out[COL_FACE + 1] = outsideWash(background);
   return out;
 }
 
@@ -320,16 +357,19 @@ function mistakesOn(mistakes: FillFrame["mistakes"]): {
   readonly edges: Set<number>;
   readonly corners: Set<number>;
   readonly pairs: Set<number>;
+  readonly faces: Set<number>;
 } {
   const on = {
     edges: new Set<number>(),
     corners: new Set<number>(),
     pairs: new Set<number>(),
+    faces: new Set<number>(),
   };
   for (const m of mistakes ?? [])
     if (m.kind === "value") on.edges.add(m.cell);
     else if (m.kind === "corner") on.corners.add(m.cell);
     else if (m.kind === "pair") on.pairs.add(m.cell);
+    else if (m.kind === "face") on.faces.add(m.cell);
   return on;
 }
 
@@ -484,18 +524,23 @@ function drawFrameNotes(
 export function tilingRender(module: FillRenderModule, play: FillPlay): FillRender {
   const rules = rulesOf(module);
   const deal = module.deal as FillDeal;
+  const pictures = picturesOf(module);
   return {
     ...NO_MARGINS,
     preferredTileSize: PREFERRED_TILE_SIZE,
     origin: tilingBorder,
     gap: () => 0,
     computeSize: (p, ts) => canvasSize(deal, p, ts),
-    colors,
+    colors: (background) => [...colors(background), ...pictures.colors(background)],
     newDrawState: (_, ts) => bareDrawState(ts, new TileCache(0)),
     numbersLeft: (b) => faceClues(module, b).filter((c) => !c.met).length,
     keySwatch: () => null,
     redraw: (dr, ds, frame) => {
-      const scene = tilingScene(module, deal, play, dr, ds.tileSize, frame.state);
+      const scene = {
+        ...tilingScene(module, deal, play, dr, ds.tileSize, frame.state),
+        pictures,
+        module,
+      };
       const under = drawUnderNotes(scene, frame, rules);
       drawOverNotes(scene, frame, play, under);
       dr.drawUpdate(scene.canvas);
@@ -538,7 +583,10 @@ function tilingScene(
   };
 }
 
-type TilingScene = ReturnType<typeof tilingScene>;
+type TilingScene = ReturnType<typeof tilingScene> & {
+  readonly pictures: ReturnType<typeof picturesOf>;
+  readonly module: FillRenderModule;
+};
 
 /** Draws the frame up to its notes: the canvas, the halos, the outlines and
  * the notes. Returns what the rest of the frame is drawn by. */
@@ -562,8 +610,10 @@ function drawUnderNotes(
   // The run of lines under the pointer and the edge the keyboard is at,
   // haloed under the edges so each edge's own color reads on top.
   const cursor = ui.cursor.visible ? tilingUi.of(ui).dotCursor : null;
-  drawHalos(dr, g, ts, ui, { ends, lined }, cursor?.edge ?? -1);
   const marks = stepMarks(frame.hint);
+  drawFaceMarks(scene, frame);
+  // Under the outlines, which it would hide.
+  drawHalos(dr, g, ts, ui, { ends, lined }, cursor?.edge ?? -1);
   drawOutlines(dr, g, ts, marks);
   const options: DrawTextOptions = glyphFont(Math.floor(ts / 2));
   const texts: Rect[] = scene.numbers.map((c) => textBox(c.at, options, c.text));
@@ -594,10 +644,7 @@ function drawOverNotes(
   const { cursor, marks, texts, placing } = under;
   const { laid, keys, ringed, clearOfPair, ringedPair, pairColor } = under.notes;
   drawNotePreviews(dr, on, ui, cursor);
-  for (const c of scene.numbers) {
-    const color = c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE;
-    dr.drawText(c.at, under.options, color, c.text);
-  }
+  drawClues(scene, under.options);
   drawPhases(dr, under.phases, ends, ts, tilingUi.of(ui).ruledOutShown);
   // Drawn whether or not ruled-out edges are shown: a mistake is never hidden
   // by a preference.
@@ -605,8 +652,7 @@ function drawOverNotes(
     if (b.values[e] !== 0 && !scene.lined(e)) drawMistakenCross(dr, ...ends(e), ts);
   // Over the edges, so what each ring holds reads on top of the edge's own
   // line.
-  for (const { x: e, value } of marks.of("ring", ASKED_EDGE))
-    drawEdgeRing(dr, ends(e), isLineValue(play, value), ts, texts, canvas);
+  drawAskedRings(scene, play, marks, texts, under.options);
   drawCornerRings(dr, on, marks, placing?.corner?.[1] ?? null, texts, canvas);
   if (ringed >= 0)
     drawPairRing(dr, on, laid[ringed], ringThickness(ts), clearOfPair, canvas);
@@ -621,6 +667,108 @@ function drawOverNotes(
     const box = pencilIndicatorBox(canvas, ts);
     drawPencilGlyph(dr, box.x, box.y, box.size, COL_PENCIL_BODY, COL_LINE);
   }
+}
+
+/** The clues on the faces, each its number or its picture. */
+function drawClues(scene: TilingScene, options: DrawTextOptions): void {
+  const { kind, by } = scene.pictures;
+  for (const c of scene.numbers) {
+    const picture = c.kind === kind ? by.get(c.value) : undefined;
+    if (picture !== undefined) drawPicture(scene, c, picture);
+    else {
+      const color = c.broken ? COL_ERROR : c.met ? COL_SATISFIED : COL_LINE;
+      scene.dr.drawText(c.at, options, color, c.text);
+    }
+  }
+}
+
+/** The rings of the edges and faces a step decides. */
+function drawAskedRings(
+  scene: TilingScene,
+  play: FillPlay,
+  marks: StepMarks,
+  texts: readonly Rect[],
+  options: DrawTextOptions,
+): void {
+  const { dr, ts, ends, canvas } = scene;
+  for (const { x, y, value } of marks.of("ring", ASKED_EDGE)) {
+    const f = askedFaceOf({ x, y });
+    if (f >= 0) drawFaceRing(scene, f, options);
+    else drawEdgeRing(dr, ends(x), isLineValue(play, value), ts, texts, canvas);
+  }
+}
+
+/** Face `f`'s outline, `scale` of the way out from its middle. */
+function facePolygon({ g, ts, dot }: TilingScene, f: number, scale: number): Point[] {
+  const { x, y } = faceMiddles(g)[f];
+  const mid = tilingPoint(g, ts, x, y);
+  return g.faces[f].dots.flatMap((d) =>
+    d === null ? [] : [between(mid, dot(d), scale)],
+  );
+}
+
+/** How far out from its middle a marked face's wash reaches, by its mark: 1 to
+ * its edges and 2 short of them, so the two differ without their color. */
+const WASH_REACH = [1, 0.72] as const;
+
+/** The marks on the faces, each a wash, with the mark a step asks drawn as it
+ * must become, a mistaken one ringed, and the face the keys act on outlined. */
+function drawFaceMarks(scene: TilingScene, frame: FillFrame): void {
+  const { dr, g, ts } = scene;
+  const { faces } = tilingNoteSlot.of(frame.state);
+  if (faces === undefined) return;
+  const shown = faces.map((v, f) => givenFace(scene.module, frame.state, f) || v);
+  for (const asked of stepMarks(frame.hint).of("ring", ASKED_EDGE)) {
+    const f = askedFaceOf(asked);
+    if (f >= 0) shown[f] = asked.value;
+  }
+  shown.forEach((v, f) => {
+    if (v === 0) return;
+    const color = COL_FACE + v - 1;
+    dr.drawPolygon(facePolygon(scene, f, WASH_REACH[v - 1]), color, color);
+  });
+  const outlined = (f: number, scale: number, color: number): void =>
+    strokeScaledPolygon(
+      dr,
+      facePolygon(scene, f, 1),
+      facePolygon(scene, f, 0)[0],
+      scale,
+      color,
+      Math.max(2, Math.round(lineThickness(ts) * 0.7)),
+    );
+  for (const f of mistakesOn(frame.mistakes).faces) outlined(f, 0.84, COL_ERROR);
+  if (!frame.ui.cursor.visible) return;
+  const f = cursorFace(g, scene.on.sp, tilingUi.of(frame.ui).dotCursor);
+  if (f !== null) outlined(f, 0.9, COL_CURSOR);
+}
+
+/** The ring on a face a step asks a mark of, round its number where it has
+ * one: the mark itself is drawn as the step makes it. */
+function drawFaceRing(
+  { dr, g, ts, canvas, numbers }: TilingScene,
+  f: number,
+  options: DrawTextOptions,
+): void {
+  const { x, y, r } = faceMiddles(g)[f];
+  const at = tilingPoint(g, ts, x, y);
+  const side = Math.round((1.4 * r * ts) / g.tileSize);
+  const box = { x: at.x - (side >> 1), y: at.y - (side >> 1), w: side, h: side };
+  const enclose = numbers.flatMap((c) =>
+    c.face === f ? [textBox(c.at, options, c.text)] : [],
+  );
+  dr.drawRing(box, { enclose, avoid: [] }, ringThickness(ts), { room: canvas });
+}
+
+/** A clue drawn as a picture, as large as its face takes. */
+function drawPicture(
+  { dr, g, ts }: TilingScene,
+  { face, at, broken }: { face: number; at: Point; broken: boolean },
+  { painter, first }: { painter: Painter; first: number },
+): void {
+  const side = Math.round((1.7 * faceMiddles(g)[face].r * ts) / g.tileSize);
+  const box = { x: at.x - side / 2, y: at.y - side / 2, w: side, h: side };
+  const slots = painter.colors(PAPER).map((_, i) => first + i);
+  painter.paint(dr, box, slots, broken);
 }
 
 /** Each phase's edges in its color, in the order of {@link PHASES}; the
@@ -734,7 +882,9 @@ export function tilingText(
       const ys = corners(face).map((d) => d.y);
       numbers.set(
         row(Math.min(...ys)) * (w + 1) + col(Math.min(...xs)),
-        n2cUpper(list.v[k]),
+        kind === play.pictures
+          ? (deal.said?.[kind]?.[list.v[k]] ?? "")[0].toUpperCase()
+          : n2cUpper(list.v[k]),
       );
     });
   }

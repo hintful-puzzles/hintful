@@ -96,6 +96,10 @@ export interface StatedContext<E, R = E> {
   readonly termAt?: Readonly<Record<string, (index: number) => E>>;
   /** The element a term's index names. */
   at(index: number): E;
+  /** What the step decides at a term's index, for a `ring` naming a term, where
+   * the step decides elements of another kind than `at` gives ({@link ringKind}).
+   * Throws where it decides nothing there: a ring is on the step's own move. */
+  ringAt?(index: number): R;
   /** What the step decides. */
   readonly ring: readonly R[];
   /** What the step decides to be `n`, for `{ring n}`. */
@@ -484,6 +488,25 @@ function squaresNamed<E>(name: string, cx: StatedContext<E>): readonly E[] {
   });
 }
 
+/** The elements the term `name`, holding `t`, is drawn as in a `role`
+ * reference: a ring's are what the step decides there. */
+function termElements<E>(
+  name: string,
+  t: unknown,
+  role: string,
+  cx: StatedContext<E>,
+): readonly E[] {
+  // In a ring drawn on a kind of its own, `R` is that kind's element.
+  const decided =
+    role === "ring" && cx.termKinds?.[name] === undefined
+      ? (cx.ringAt as typeof cx.at | undefined)
+      : undefined;
+  const at = cx.termAt?.[name] ?? decided ?? cx.at;
+  if (typeof t === "number") return [at(t)];
+  if (Array.isArray(t)) return (t as number[]).map((i) => at(i));
+  throw new Error(`stated clause: {${role} ${name}} names no element term`);
+}
+
 function reference<E>(
   p: Extract<Piece, { role: string | null }>,
   cx: StatedContext<E>,
@@ -517,10 +540,7 @@ function reference<E>(
   else if (p.name !== "") {
     const t = cx.terms[p.name];
     kind = cx.termKinds?.[p.name] ?? kind;
-    const at = cx.termAt?.[p.name] ?? cx.at;
-    if (typeof t === "number") els = [at(t)];
-    else if (Array.isArray(t)) els = (t as number[]).map((i) => at(i));
-    else throw new Error(`stated clause: {${role} ${p.name}} names no element term`);
+    els = termElements(p.name, t, role, cx);
   } else if (role === "ring") els = cx.ring;
   else els = (ofRole as readonly E[] | undefined) ?? [];
   const forms = p.words ?? DEFAULT_FORMS[role].map(parseClause);

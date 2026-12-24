@@ -218,7 +218,7 @@ export interface FillModule {
    * it starts with, as a mask, and what it sits on where that is not the
    * edges. */
   readonly edgeMarkValues?: number;
-  readonly edgeMarkOn?: string;
+  readonly edgeMarkOn?: "cell" | "face";
   /** The count the corner notes' mark gives angle `a` on the values `g`
    * (`play.noted`), by which Check & Save judges a note. */
   notedOf?(g: ArrayLike<number>, sp: GridSpace, cl: Clues, a: number): number;

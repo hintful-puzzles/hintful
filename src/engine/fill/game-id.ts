@@ -299,6 +299,9 @@ export interface FillDeal extends SettingDeal {
   /** Kinds at one place of which an element holds one clue: the first in
    * this order the answer makes there (`deal.oneKind`'s `pick: first`). */
   readonly firstKind?: readonly string[];
+  /** Kinds at one place of which an element holds one clue, any the answer
+   * makes there (`deal.oneKind`'s `pick: any`). */
+  readonly anyKind?: readonly string[];
   readonly id: readonly IdSegment[];
   /** Each of `id`'s segments' clue kinds, by its index, where a ruleset
    * deals a kind (`Choice.deals`): a segment whose every kind the board is

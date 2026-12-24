@@ -558,11 +558,14 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
       // Keys are pressed where a shown cursor rests on a target, which is all the
       // paragraph speaks for: a hidden cursor's first key only shows it, and a
       // rest on none is an arm's (Subsets' tally band).
-      const pairAt = (s: unknown, ui: unknown, ds: unknown) => {
-        if ((ui as TargetVerbUi).cursor?.visible !== true) return null;
-        const t = geometry.cursorTarget(s, ui);
-        return t === null ? null : geometry.pointAt(s, ds, t, ui);
-      };
+      const pairedWith =
+        (targetOf: (s: unknown, ui: unknown) => unknown) =>
+        (s: unknown, ui: unknown, ds: unknown) => {
+          if ((ui as TargetVerbUi).cursor?.visible !== true) return null;
+          const t = targetOf(s, ui);
+          return t === null ? null : geometry.pointAt(s, ds, t, ui);
+        };
+      const pairAt = pairedWith((s, ui) => geometry.cursorTarget(s, ui));
       const fresh = boardsReached(game, id, () => {}, pairAt);
       const primed = boardsReached(game, id, primeWithAClick(game), pairAt);
       const arming = armingClicks(game, id);
@@ -647,11 +650,16 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
       if (!verbs.keyOnly?.length) return;
       // And one primed with the right button, where the left one places nothing
       // to empty: on a board opened a square at a time it opens a square.
-      const sighted = [LEFT_BUTTON, ...(verbs.secondary ? [RIGHT_BUTTON] : [])].map(
-        (b) =>
-          boardsReached(game, id, primeWithAClick(game, b), pairAt, { bySight: true }),
-      );
+      const sightedAt = (paired: typeof pairAt) =>
+        [LEFT_BUTTON, ...(verbs.secondary ? [RIGHT_BUTTON] : [])].map((b) =>
+          boardsReached(game, id, primeWithAClick(game, b), paired, { bySight: true }),
+        );
+      const atCursor = sightedAt(pairAt);
+      // Keys that act on a target of their own are held to a press there.
+      const sightedFor = (at?: (s: unknown, ui: unknown) => unknown) =>
+        at === undefined ? atCursor : sightedAt(pairedWith(at));
       for (const verb of verbs.keyOnly) {
+        const sighted = sightedFor(verb.at);
         const route = verb.pointer;
         const button = route.button === "primary" ? LEFT_BUTTON : RIGHT_BUTTON;
         const byPointer = sighted.map((r) =>

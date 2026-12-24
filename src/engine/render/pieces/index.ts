@@ -1,5 +1,6 @@
 /** The painters a description's `paint:` may name, by name. */
 
+import { sheep, wolf } from "./animal.ts";
 import { arrowDown, arrowLeft, arrowRight, arrowUp, goal } from "./arrow.ts";
 import { across, down } from "./bar.ts";
 import { ground, tent, tree } from "./camp.ts";
@@ -64,6 +65,7 @@ export const PAINTERS = {
   rising,
   sea,
   shade,
+  sheep,
   star,
   teal,
   tent,
@@ -71,6 +73,7 @@ export const PAINTERS = {
   vampire: vampirePiece,
   violet,
   wall,
+  wolf,
   yellow,
   zombie: zombiePiece,
 } as const satisfies Record<string, Painter>;

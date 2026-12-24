@@ -11,6 +11,7 @@ import type { RandomState } from "../../random/index.ts";
 import { clueList, type GridSpace } from "../../solve/describe-runtime.ts";
 import type { Clues } from "../board.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
+import { anyKindEach } from "./any-kind.ts";
 import type { DealContext } from "./context.ts";
 import { everySetDealt } from "./every-set.ts";
 import { firstKindEach } from "./first-kind.ts";
@@ -71,6 +72,7 @@ export const CLUE_STEPS: readonly ClueStep[] = [
     return everySetDealt(cx, sample, g, clues, everySet, tier);
   },
   (clues, cx) => firstKindEach(cx.deal, cx.p, clues),
+  (clues, cx) => anyKindEach(cx.deal, clues, cx.rs),
   (clues, cx, { on, tier }) =>
     oneKindEach(
       cx.module,

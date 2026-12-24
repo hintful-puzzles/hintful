@@ -543,6 +543,18 @@ function sweepWords<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): string {
   );
 }
 
+/** The target a verb's key acts on: the cursor's, or the key's own
+ * (`KeyOnlyVerb.at`). */
+function keyTarget<S, U, D, T, M>(
+  v: Verbs<S, U, D, T, M>,
+  verb: TargetVerb<S, U, T, M> | KeyOnlyVerb<S, U, T, M>,
+  state: S,
+  ui: U,
+): T | null {
+  const own = "at" in verb ? verb.at : undefined;
+  return own === undefined ? v.geometry.cursorTarget(state, ui) : own(state, ui);
+}
+
 /** The verb a key applies at the cursor. */
 function keyVerb<S, U, D, T, M>(v: Verbs<S, U, D, T, M>, button: number) {
   if (button === CURSOR_SELECT) return v.primary;
@@ -603,7 +615,7 @@ export function interpretTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
       ui.cursor.visible = true;
       return UI_UPDATE;
     }
-    const target = geometry.cursorTarget(state, ui);
+    const target = keyTarget(verbs, keyed, state, ui);
     return target === null ? null : keyed.apply(state, target, ui);
   }
   return null;

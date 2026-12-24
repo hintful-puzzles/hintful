@@ -343,6 +343,15 @@ export class Planner {
         kind: ASKED_EDGE,
         kinds: KINDS,
         at: tiledPoint,
+        // With the value it is set to, which its ring draws.
+        ringAt: (e) => {
+          const set = ring.find((r) => r.x === e);
+          if (set === undefined)
+            throw new Error(
+              `tiling hint: a ring on edge ${e}, which no line is set on`,
+            );
+          return set;
+        },
         ring,
         marks,
         terms: said.terms,

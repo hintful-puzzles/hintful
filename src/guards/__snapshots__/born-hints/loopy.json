@@ -5,7 +5,7 @@
   "clueFull": "This 0 takes no lines, so each ringed edge can't be a line.",
   "clueStarved": "This 3 needs 3 lines and has only 3 open edges, so each ringed edge must be a line.",
   "clueBlockedPair": "Both outlined dots have a line, so joining them leaves this 2 short: that edge can't be one and the other edges must be lines.",
-  "clueOneShort": "This 3 can spare one edge and must spare it at the outlined dot, which has a line, so each ringed edge must be a line.",
+  "clueOneShort": "This 3 can spare one open edge, and must at the outlined dot, which has a line, so each ringed edge must be a line.",
   "earlyLoop": "This edge would close the outlined line into a loop that leaves other lines out, so it can't be a line.",
   "clueBound": "This 1 already has its line, counting the marked corner as one, so this edge can't be a line.",
   "cornerOther": "The marked corner can take one line at most; one edge there is already a line, so this edge can't be one.",

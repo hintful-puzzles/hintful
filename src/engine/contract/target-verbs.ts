@@ -140,6 +140,9 @@ export interface KeyOnlyVerb<State, Ui, Target, Move>
   extends TargetVerb<State, Ui, Target, Move> {
   readonly keys: readonly VerbKey[];
   readonly pointer: PointerRoute;
+  /** The target its keys act on, where that is not the cursor's own: the face
+   * beside a tiling's cursor edge. */
+  at?(state: State, ui: Ui): Target | null;
 }
 
 /** A game's whole target-verb input: its geometry and the verbs by button. */

@@ -64,19 +64,20 @@ export function exchangedOf(
   return kind;
 }
 
-/** `deal.oneKind` with `pick: first`: kinds at one place of which each
- * element keeps the first the answer makes there; `null` where there is
- * none. */
-export function firstKindOf(
+/** `deal.oneKind` with `pick: first` or `any`: kinds at one place of which
+ * each element keeps the first the answer makes there, or any; `null` where it
+ * picks another way. */
+function kindsPickedOf(
   json: DescriptionJson,
   d: Description,
+  pick: "first" | "any",
 ): readonly string[] | null {
   const one = oneKindOf(json);
-  if (one?.pick !== "first") return null;
+  if (one?.pick !== pick) return null;
   const { kinds } = one;
   if (one.poor !== undefined || one.never !== undefined || one.alone !== undefined)
     throw new CompileError(
-      "deal oneKind: poor, never and alone choose in turn, and it picks first",
+      `deal oneKind: poor, never and alone choose in turn, and it picks ${pick}`,
     );
   const places = new Set(kinds.map((k) => d.clueKinds.get(k)?.at));
   for (const k of kinds) {
@@ -88,6 +89,20 @@ export function firstKindOf(
   if (places.size !== 1 || kinds.length < 2)
     throw new CompileError("deal oneKind: two kinds or more, at one place");
   return kinds;
+}
+
+/** The engine's `firstKind` or `anyKind`, whichever the deal's `oneKind`
+ * picks by; neither where it picks another way. */
+export function pickedKindsOf(
+  json: DescriptionJson,
+  d: Description,
+): { readonly firstKind?: readonly string[]; readonly anyKind?: readonly string[] } {
+  const firstKind = kindsPickedOf(json, d, "first");
+  const anyKind = kindsPickedOf(json, d, "any");
+  return {
+    ...(firstKind === null ? {} : { firstKind }),
+    ...(anyKind === null ? {} : { anyKind }),
+  };
 }
 
 /** `deal.oneKind`'s kinds, at the partition the deal divides, with the
@@ -107,7 +122,7 @@ export function oneKindDeal(
   };
 } | null {
   const one = oneKindOf(json);
-  if (one === null || one.pick === "first") return null;
+  if (one === null || one.pick === "first" || one.pick === "any") return null;
   const { alone } = one;
   if (partition === null)
     throw new CompileError(

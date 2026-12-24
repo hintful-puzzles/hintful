@@ -42,6 +42,7 @@ import {
   GRAY_BOLD,
   GRAY_WASH,
   GREEN,
+  GREEN_WASH,
   HINT_REFERENCE_COLORS,
   PURPLE_BED,
   RED,
@@ -399,6 +400,11 @@ export const GOAL_WASH: Color = TWO_WASH[1];
  * lifted cell ({@link givenSurface}).
  */
 export const REGION_DONE: Color = TWO_WASH[0];
+
+/** A cell the player marked as inside a loop, and as outside it: grass, and the
+ * bare ground beyond, a step apart in lightness as well as in hue. */
+export const INSIDE_WASH: Color = GREEN_WASH;
+export const outsideWash = (background: Color): Color => scale(background, 0.9);
 
 /**
  * **The line between two cells of a surface**, thin and quiet: the grid is

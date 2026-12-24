@@ -4,7 +4,8 @@
  */
 
 import { clamp } from "../../board/clamp.ts";
-import type { Grid } from "../../board/grid/index.ts";
+import { type Grid, gridFindIncenter } from "../../board/grid/index.ts";
+import { segDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { pencilIndicatorReach } from "../../render/pencil-indicator.ts";
 
@@ -40,4 +41,41 @@ export function tilingGridPoint(g: Grid, ts: number, p: Point): Point {
     x: Math.trunc(((p.x - border) * g.tileSize) / ts) + g.lowestX,
     y: Math.trunc(((p.y - border) * g.tileSize) / ts) + g.lowestY,
   };
+}
+
+/** The middle of a face, where what is on it is drawn, and how far its nearest
+ * edge is, in the grid's own units. */
+export interface FaceMiddle extends Point {
+  readonly r: number;
+}
+
+const middles = new WeakMap<Grid, FaceMiddle[]>();
+
+export function faceMiddles(g: Grid): readonly FaceMiddle[] {
+  const kept = middles.get(g);
+  if (kept !== undefined) return kept;
+  const made = g.faces.map((f): FaceMiddle => {
+    gridFindIncenter(f);
+    const at = { x: f.ix, y: f.iy };
+    const r = Math.min(
+      ...f.edges.flatMap((e) =>
+        e === null ? [] : [Math.sqrt(segDist2(at, e.dot1, e.dot2))],
+      ),
+    );
+    return { ...at, r };
+  });
+  middles.set(g, made);
+  return made;
+}
+
+/** How much of the way from a face's middle to its nearest edge a press on the
+ * face reaches; past it the press is the edge's. */
+const FACE_REACH = 0.55;
+
+/** The face whose middle the grid point `p` is near, or `null`. */
+export function faceNear(g: Grid, p: Point): number | null {
+  const f = faceMiddles(g).findIndex(
+    ({ x, y, r }) => Math.hypot(p.x - x, p.y - y) <= FACE_REACH * r,
+  );
+  return f < 0 ? null : f;
 }

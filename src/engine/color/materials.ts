@@ -34,7 +34,8 @@
  */
 
 import type { Color } from "../contract/types.ts";
-import { scale } from "./color-token.ts";
+import { mix, scale } from "./color-token.ts";
+import { GRAY, GRAY_BOLD } from "./colors.ts";
 
 export const wallMaterial = (background: Color): Color => scale(background, 0.58);
 
@@ -98,3 +99,7 @@ export const vampireMaterial = (background: Color): Color => [
   background[0] * 0.9,
   background[0] * 0.9,
 ];
+
+/** A wolf's fur (`render/pieces/animal.ts`): gray in both schemes, clear of the
+ * white of a sheep and of the ground either stands on. */
+export const WOLF_FUR: Color = mix(GRAY, GRAY_BOLD, 0.5);

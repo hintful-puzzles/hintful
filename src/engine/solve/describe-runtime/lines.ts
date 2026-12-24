@@ -368,6 +368,22 @@ export function slash(sp: GridSpace, c: number, k: number): number {
   return d === 0 || d === sp.w + 2 ? 1 : d === 1 || d === sp.w + 1 ? 2 : -1;
 }
 
+/** `joined_faces(f, E)`: face `f` of a tiling and the faces reached from it
+ * across the edges `E`, in the tiling's order. */
+export function joinedFaces(
+  sp: GridSpace,
+  f: number,
+  E: readonly number[],
+): readonly number[] {
+  if (f < 0) return [];
+  const crossable = new Set(E);
+  const reached = new Set([f]);
+  for (const g of reached)
+    for (const e of sp.faceEdges[g])
+      if (crossable.has(e)) for (const h of sp.edgeFaces[e]) reached.add(h);
+  return [...reached].sort((a, b) => a - b);
+}
+
 /**
  * `through(c, E)`: `c` and the cells reached from it across the edges `E`,
  * each between two orthogonal neighbors, in reading order.

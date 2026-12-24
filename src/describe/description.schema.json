@@ -14,6 +14,15 @@
     "$ref": "#/$defs/game"
   },
   "$defs": {
+    "faceValue": {
+      "type": "object",
+      "required": ["does", "key"],
+      "additionalProperties": false,
+      "properties": {
+        "does": { "type": "string" },
+        "key": { "type": "string", "pattern": "^[A-Z]$" }
+      }
+    },
     "probedStep": {
       "type": "object",
       "required": ["move"],
@@ -3209,6 +3218,32 @@
               "type": "string",
               "description": "The clue kind at a cell drawn as a disc on its square in place of a number, dark or light by what the kind says its value is (`said`), every value of its `range(a, b)` said `black` or `white` (Pearl's pearls). A broken one is ringed in the mistake's color."
             },
+            "pictures": {
+              "type": "string",
+              "description": "On a board on a tiling, the clue kind at a face drawn as pictures in place of its numbers: each value of its `range(a, b)` is `said` by the name of the painter that draws it (`sheep`, `wolf`), which the text copy writes as its capital."
+            },
+            "faces": {
+              "type": "object",
+              "required": ["mark", "values"],
+              "additionalProperties": false,
+              "description": "On a board on a tiling, a mark the player puts on a face, by its middle, where a press anywhere else takes the nearest edge: `mark` is the mark on the faces, a set of `range(1, 2)` whose `of` reads the answer. `values` says of each what placing it does and the key that places it, on the face beside the cursor's edge; the left button places 1 and the right 2, and either takes a mark away. A note: it narrows what the ladder reads, the hint places it, Check & Save marks a wrong one, and a finished board needs none. Value 1 is a wash to the face's edges and 2 a fainter one short of them.",
+              "properties": {
+                "mark": { "type": "string" },
+                "given": {
+                  "type": "string",
+                  "description": "The clue kind at a face, of `range(1, 2)`, whose value is the mark its face has: the face wears it from the start and takes none of the player's. The techniques read the clue itself."
+                },
+                "values": {
+                  "type": "object",
+                  "required": ["1", "2"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "1": { "$ref": "#/$defs/faceValue" },
+                    "2": { "$ref": "#/$defs/faceValue" }
+                  }
+                }
+              }
+            },
             "turns": {
               "type": "object",
               "required": ["piece", "wall", "wraps", "reasons"],
@@ -5399,7 +5434,7 @@
             },
             "oneKind": {
               "type": "object",
-              "description": "One clue a place of `kinds`, dealt from those the answer derives there. With `pick: first`, kinds at one place, each element keeping the first in `kinds`' order that the answer makes there, of those on (upstream mathrax.c's cascade). Else, `pick: turn`, kinds at a dealt partition's parts, the kinds in turn, in `kinds`' order and over and over, each to the first part in a random order that holds none yet and where its clue is not poor, or else where it is; until a round deals none (upstream keen.c's even mix). `poor` and `never` are formulas of the part `at` and the clue's value `v`; a poor clue may be poor only from a tier (`from`), and a clue `never` refuses is not dealt.",
+              "description": "One clue a place of `kinds`, dealt from those the answer derives there. With `pick: first`, kinds at one place, each element keeping the first in `kinds`' order that the answer makes there, of those on (upstream mathrax.c's cascade). With `pick: any`, kinds at one place, each element keeping one of those the answer makes there at random, each as likely. Else, `pick: turn`, kinds at a dealt partition's parts, the kinds in turn, in `kinds`' order and over and over, each to the first part in a random order that holds none yet and where its clue is not poor, or else where it is; until a round deals none (upstream keen.c's even mix). `poor` and `never` are formulas of the part `at` and the clue's value `v`; a poor clue may be poor only from a tier (`from`), and a clue `never` refuses is not dealt.",
               "required": ["kinds"],
               "additionalProperties": false,
               "properties": {
@@ -5412,7 +5447,7 @@
                   "uniqueItems": true
                 },
                 "pick": {
-                  "enum": ["turn", "first"]
+                  "enum": ["turn", "first", "any"]
                 },
                 "poor": {
                   "type": "object",

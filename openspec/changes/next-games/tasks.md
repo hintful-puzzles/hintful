@@ -1,7 +1,7 @@
 ## Next
 
-2.1, Sheep and Wolves. Plugs is the change `add-plugs-to-knots`, which goes
-first.
+2.2, Rikudo. Sheep and Wolves is the change `add-sheepfold`, built and waiting on
+the owner playing it, as Plugs is (`add-plugs-to-knots`).
 
 ## 1. Plugs
 
@@ -12,7 +12,7 @@ first.
 
 ## 2. The rest, each a change of its own
 
-- [ ] 2.1 Sheep and Wolves
+- [x] 2.1 Sheep and Wolves: `add-sheepfold`, the game Sheepfold
 - [ ] 2.2 Rikudo
 - [ ] 2.3 The Net variant with loops: prove unique boards deal, or drop it
 - [ ] 2.4 Rubber bands: prove a deal of one answer first

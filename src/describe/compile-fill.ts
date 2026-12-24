@@ -32,9 +32,9 @@ import {
 import { type Expr, equalTrees, filled } from "./expr.ts";
 import {
   exchangedOf,
-  firstKindOf,
   latinOf,
   oneKindDeal,
+  pickedKindsOf,
   suitsOf,
 } from "./fill/clue-steps.ts";
 import { derivedClues } from "./fill/derive.ts";
@@ -402,7 +402,7 @@ function dealtTierFields(
     unnamedTier,
     unusedLetters: json.unusedLetters ?? null,
     sizeLetters: json.sizeLetters ?? null,
-    firstKind: firstKindOf(json, d),
+    picked: pickedKindsOf(json, d),
     tierAliases: tierAliasesOf(json, tiers, tierLetters),
   };
 }
@@ -508,7 +508,7 @@ function dealOf(
     ...present("divide", divided),
     ...present("merge", merge),
     ...(oneKind === null ? {} : { oneKind: oneKind.deal }),
-    ...present("firstKind", tiered.firstKind),
+    ...tiered.picked,
     ...growField(grow, sample),
     // A record's sides of a kind valued 0 or 1 are written from both ends,
     // and of one valued 0 to 2 from the end it names.

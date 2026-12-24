@@ -13,6 +13,7 @@ import * as joining from "../../generated/engine/testing/fixtures/joining/joinin
 import * as leaning from "../../generated/engine/testing/fixtures/leaning/leaning.compiled.ts";
 import * as linking from "../../generated/engine/testing/fixtures/linking/linking.compiled.ts";
 import * as painting from "../../generated/engine/testing/fixtures/painting/painting.compiled.ts";
+import * as penning from "../../generated/engine/testing/fixtures/penning/penning.compiled.ts";
 import * as playing from "../../generated/engine/testing/fixtures/playing/playing.compiled.ts";
 import * as poling from "../../generated/engine/testing/fixtures/poling/poling.compiled.ts";
 import * as tallying from "../../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
@@ -228,7 +229,7 @@ describe("each painter a description may name", () => {
     // neighbors (`joining`), or a part played whole (`poling`); a mark on a
     // covered square, the opened one and what a square opened to its loss
     // shows are a dug board's (`digging`), and the pegs a board of rows'
-    // (`guessing`).
+    // (`guessing`). A clue at a tiling's face may be a picture (`penning`).
     const named = [
       ...[...placed, ...givens].map((p) => p.paint),
       ...Object.values(joining.play.values).map((p) => p.paint),
@@ -237,6 +238,7 @@ describe("each painter a description may name", () => {
       ...Object.values(digging.play.values).map((p) => p.paint),
       digging.probed.trap,
       ...Object.values(guessing.play.numbers.pictures.paint),
+      ...Object.values(penning.deal.said.animal),
     ];
     expect(named.sort()).toEqual(Object.keys(PAINTERS).sort());
   });

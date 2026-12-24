@@ -1212,6 +1212,7 @@ function statedWords<
         : {
             ringKind: elements.ringKind as MarkKind<Point>,
             ringNoun: elements.ringNoun(state, cells.map(ring)),
+            ringAt: (e: number) => ring(decidedAt(cells, at.index, e)),
           }),
       later: firing.continued && leg > 0,
       ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
@@ -1237,6 +1238,18 @@ function statedWords<
     null,
     spec.searching === true ? forced : null,
   );
+}
+
+/** The target among `cells` on element `e`, which a step's words ring. */
+function decidedAt<Target extends Point>(
+  cells: readonly Target[],
+  index: (t: Target) => number,
+  e: number,
+): Target {
+  const target = cells.find((t) => index(t) === e);
+  if (target === undefined)
+    throw new Error(`stated hint: a ring on element ${e}, which the step leaves alone`);
+  return target;
 }
 
 /** Each carried clause a firing's step adds, with the lines it rings. */

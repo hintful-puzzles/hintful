@@ -86,6 +86,7 @@ export {
   chainHolds,
   chainLength,
   compass,
+  joinedFaces,
   lastOf,
   onward,
   path,

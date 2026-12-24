@@ -39,8 +39,8 @@ import {
   RIGHT_BUTTON,
   stripModifiers,
 } from "../../input/pointer.ts";
-import type { GridSpace } from "../../solve/describe-runtime.ts";
-import type { FillBoard } from "../board.ts";
+import type { ClueList, GridSpace } from "../../solve/describe-runtime.ts";
+import type { ClueKind, FillBoard, FillModule } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import type { FillUi } from "../play.ts";
 import { boardSlot } from "../state.ts";
@@ -54,6 +54,9 @@ export interface TilingNotes {
   /** The relation noted of each pair of edges, by `pairKey`; `null` on a
    * board that keeps none. */
   readonly pairs: ReadonlyMap<number, number> | null;
+  /** The value the player marked each face with (`play.faces`), 0 for none,
+   * on a board that marks them. */
+  readonly faces?: Uint8Array;
 }
 
 export const tilingNoteSlot = boardSlot<TilingNotes>("tiling");
@@ -201,6 +204,27 @@ export function cornerAt(g: Grid, sp: GridSpace, x: number, y: number): number |
 export function cursorCorner(sp: GridSpace, cursor: DotCursor): number | null {
   const j = sp.cellEdges[cursor.dot].indexOf(cursor.edge);
   return j < 0 ? null : sp.cellAngles[cursor.dot][j];
+}
+
+/** The mark the board gives face `f` for good (`play.faces`' `given`), 0 where
+ * it gives none. */
+export function givenFace(
+  module: Pick<FillModule, "play">,
+  b: FillBoard,
+  f: number,
+): number {
+  const given = module.play?.tiling?.faces?.given;
+  if (given === undefined) return 0;
+  return Math.max(0, (b.dealt[given as ClueKind] as ClueList).valueAt[f]);
+}
+
+/** The face the mark's keys act on: the one between the cursor's edge and the
+ * next round its dot, or the edge's other face where that is the outside.
+ * `null` until an edge is chosen. */
+export function cursorFace(g: Grid, sp: GridSpace, cursor: DotCursor): number | null {
+  const angle = cursorCorner(sp, cursor);
+  if (angle === null) return null;
+  return faceOfCorner(g, sp, angle)?.index ?? sp.edgeFaces[cursor.edge][0] ?? null;
 }
 
 /** A press in notes mode until its release, which says whether it was a tap

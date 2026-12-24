@@ -9,6 +9,8 @@ import type { NoteDrag } from "./notes.ts";
 interface TilingUi {
   /** The dot and edge the keyboard is at, shown while `cursor.visible`. */
   dotCursor: DotCursor;
+  /** How many edges the board has: a target past them is a face. */
+  edges: number;
   /** Whether a press has parked that cursor on an edge its dot may not be on,
    * which the next arrow key puts right. */
   parked: boolean;

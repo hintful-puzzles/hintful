@@ -30,6 +30,14 @@ const SEPARATOR = "_";
  * mark or target names it by: a tiling has no grid of squares to lie on. */
 export const tiledPoint = (e: number): { x: number; y: number } => ({ x: e, y: 0 });
 
+/** The face `f` of a tiling as the point a step asks a mark of it by, beside
+ * the edges it asks a value of. */
+export const askedFacePoint = (f: number): { x: number; y: number } => ({ x: f, y: 1 });
+
+/** The face {@link askedFacePoint} named, `-1` where the point is an edge's. */
+export const askedFaceOf = (p: { x: number; y: number }): number =>
+  p.y === 1 ? p.x : -1;
+
 /** The choice of the params `p`, which says the board's tiling. */
 export function tilingChoice(deal: FillDeal, p: FillParams): Choice {
   const by = deal.tiling?.by;
