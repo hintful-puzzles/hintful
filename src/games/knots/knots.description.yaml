@@ -99,11 +99,11 @@ help:
     - for: "c in cells where index(c, cells) = 0"
       on: Plugs
       marks: { outline: { holes: "{d in cells where home(d) = 1}" } }
-      says: "with Plugs, {outline holes: the sockets} of one rope each hold one of its ends"
+      says: "where ropes have sockets, {outline holes: the two of one rope} each hold one of its ends"
     - for: "c in cells where index(c, cells) = 0"
       on: Take out
       marks: { outline: { holes: "{d in cells where peg(d) = 0}" } }
-      says: "with Take out, {outline holes: the holes} are empty: every rope has been taken out"
+      says: "where ropes are taken out, {outline holes: the holes} are all empty"
 produces: position
 sizes:
   w: { min: 4, max: 12 }
