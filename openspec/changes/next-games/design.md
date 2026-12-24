@@ -40,7 +40,7 @@ adopt.
 Built 2026-12-24 in `research/plugs/`: a page on Knots' rope board, drawing and
 glides, none of them changed. `node research/plugs/build.ts <out.html>` writes
 it, and `npm run scratch -- research/plugs/measure.ts` measures its deals. It
-goes when task 1.2 is answered.
+goes when Knots has the ruleset.
 
 - **The rules it tries.** Each rope has two sockets, and either plug fits
   either. No rope comes off. Done is every plug in a socket of its rope and no
@@ -68,15 +68,35 @@ goes when task 1.2 is answered.
 - **Lines are long**, two to three times Knots' on boards of a size, as nearly
   every plug starts away from home and must be carried there. Deals with some
   plugs home already would shorten them.
-- **As a game or as a mode.** The board, the carry, the drawing and the glides
-  are shared either way. The finish, the deal, the hint's guess and its words
-  are not, and a free rope means nothing here. A mode would put two sets of
-  rules on one help page and one menu.
+- **Decided: a ruleset of Knots** (the owner, 2026-12-24), not a game of its own.
+
+## Fixed ends
+
+The owner's idea, 2026-12-24, from other games of the kind: some ropes, or all,
+have one end that cannot be moved. Twisted Tangle has such pins
+(<https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles>).
+
+Recommended: a modifier and not a ruleset, since it changes which ends move and
+not the goal, so it goes with either. Measured on twelve boards a row, one end
+of each rope fixed against none, with a throwaway search:
+
+| Board | Moves, none fixed: median (most) | Every rope fixed | Solved with every rope fixed |
+| --- | --- | --- | --- |
+| Knots 4×4, 4 ropes | 3 (5) | 5 (8) | 12 of 12 |
+| Knots 5×6, 5 ropes | 4 (5) | 4 (9) | 12 of 12 |
+| Knots 6×6, 6 ropes | 4 (5) | 6 (11) | 10 of 12, 2 past the search |
+| Plugs 4×4, 4 ropes | 19 (35) | 11 (18) | 12 of 12 |
+| Plugs 5×6, 6 ropes | 31 (42) | 24 (32) | 12 of 12 |
+| Plugs 6×8, 8 ropes | 41 (66) | 43 (60) | 9 of 12, 3 past the search |
+
+The Knots boards are dealt ones with ends then fixed at random. The Plugs ones
+are tangled by random moves from the finish, a fixed end in its own socket, so
+their lines are longer than the prototype's deals and compare only along a row.
 
 ## Open Questions
 
-- **Is Plugs different enough from Knots, and is it a game or a mode?** The
-  owner's, from the prototype (task 1.2).
+- **Fixed ends: a modifier of both of Knots' rulesets, or a ruleset?** The
+  owner's (task 1.2).
 
 - **One engine-plugin slot instead of one-game description keys?** A selector
   such as `untangles`, `pushes` or `tubes` would give way to one generic slot,
