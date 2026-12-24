@@ -1,6 +1,6 @@
 ## Next
 
-4.1: the owner plays both on the deployed app. Then archive.
+Done: the owner accepted it (2026-12-24).
 
 ## 1. The rules
 
@@ -26,4 +26,4 @@
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays both, and says
+- [x] 4.1 The owner plays both, and says

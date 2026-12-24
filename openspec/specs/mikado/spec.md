@@ -209,7 +209,7 @@ apart by color. The game SHALL take no other game's art, boards or name.
 
 Each stick marked as waiting SHALL have a knot on it, clear of every stick
 crossing it, and each mark SHALL be drawn at all times as the collection's path arrow, from the knot
-onto the stick it waits for. While the player holds a press on a stick, and
+onto the stick it waits for, however near the knot that stick lies. While the player holds a press on a stick, and
 has not dragged from it, that stick's whole length SHALL be traced above the
 pile, so that it can be followed under the sticks that cover it.
 
@@ -218,6 +218,12 @@ pile, so that it can be followed under the sticks that cover it.
 - **WHEN** the player holds the left button on a stick that others cover
 - **THEN** a line traces it end to end over the sticks above it, until the
   button lifts
+
+#### Scenario: A knot close beside the stick waited for
+
+- **WHEN** a stick's knot lies so near the stick it waits for that no arrow
+  fits straight between them
+- **THEN** the arrow runs to a farther point of that stick
 
 ### Requirement: Look: A pick-up of several sticks shows them leaving one at a time
 

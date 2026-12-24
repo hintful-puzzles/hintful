@@ -1,6 +1,6 @@
 ## Next
 
-4.1, which waits on the owner.
+Done: the owner accepted it (2026-12-24).
 
 ## 1. The grouping, with Ropes
 
@@ -35,7 +35,7 @@
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays Mikado and Loopy. Archive on their word. Two things
+- [x] 4.1 The owner plays Mikado and Loopy. Archive on their word. Two things
       to ask of them: whether an animal turning red before the loop closes reads as
       arbitrary (the archived `add-sheepfold` design.md § "Risks"), and whether
       Animals, under 18 types of Numbers in Loopy's Type menu, is found
