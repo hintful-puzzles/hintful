@@ -37,7 +37,7 @@ ends". Its code is a sketch: port what it does, not how.
 - **A rope can hide a socket's corner symbol.** Seen on 6×8. Try the corner no
   rope covers, or the rope's plugs' symbol alone, on a phone-sized board.
 - **Whether a setting of three values is a modifier to the engine**
-  (`src/engine/params/`'s `modifierItem`), or the engine's modifier is to
+  (`src/engine/game-id/modifier.ts`'s `modifierItem`), or the engine's modifier is to
   stretch. A planning game's ruleset is a size a choice gives (Slide's `mode`,
   `docs/descriptions.md`), and its modifiers may have no exemplar.
 - **Where the sockets live.** They are fixed for a board, so a dealt relation
