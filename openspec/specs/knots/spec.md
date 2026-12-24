@@ -1,4 +1,13 @@
-## ADDED Requirements
+# knots Specification
+
+## Purpose
+Knots, the puzzle of ropes hooked round each other between pegs in a board of
+holes: ends are carried from hole to hole until every rope lies free and is
+taken out. This spec holds the rules, the params, the description format, the
+deal, the controls, what the hint says, the status bar and the look; how the
+ropes lie, move and are drawn is `described-position`'s.
+
+## Requirements
 
 ### Requirement: Rules: A move lays the lifted end over every rope in its way
 
@@ -115,12 +124,12 @@ board's size and ropes.
 
 ### Requirement: Solver: A short line that takes every rope out
 
-The search SHALL take positions best first, in order of the moves made and
-a guess at those to come, one for each hook and one for each rope to take
-it out, and return the first line that clears the board, within 3,000
-positions. Where a rope is free, the one move it SHALL try is taking out the
-first free rope. The line is short and not proved shortest. Solve SHALL
-play the line from the player's position, else from the board as dealt.
+Solve SHALL play a line that takes every rope out, from the player's position,
+else from the board as dealt. The search SHALL take positions best first, by the
+moves made and a guess at those to come: the hooks, the ropes that would stay,
+and the ropes to take out. Its budget spent, it SHALL go on from the nearest
+position it came to, a few times. Where a rope is free, the one move it SHALL
+try is taking out the first. The line is short, not proved shortest.
 
 #### Scenario: Solve from the deal
 
@@ -166,14 +175,14 @@ readies the next move to unhook ropes; else the move alone. Past its budget it S
 #### Scenario: A move that takes one turn out of two
 
 - **WHEN** a hint is asked on
-  `4x4r4:6-10:241.94:192.215;1-3:231.139;7-2;13-12:207.167:202.209/10101110`
+  `4x6r4:12-7:144.199:189.308;16-14:208.266;3-15:224.168;0-1:135.244:269.179/1010101`
 - **THEN** it says the move unwinds its rope once from the outlined rope,
   still hooked, and not that it unhooks it
 
 #### Scenario: A move that only readies the next
 
 - **WHEN** a hint is asked on
-  `4x6r4:23-20:146.277;12-11;1-0:210.406;21-6/1110000011`
+  `4x4r4:15-13:218.236;5-14:297.218;6-1:237.280;11-7:253.232/0010010`
 - **THEN** it says the next move can then unhook the outlined rope
 
 ### Requirement: Hint: Another rope is shown by its pegs, never its color
@@ -204,15 +213,15 @@ ends moved on the board.
 - **WHEN** the player takes out a free rope
 - **THEN** the count of moves goes up by one
 
-### Requirement: Look: Ropes between pegs, twisted where hooked, and a mark round a peg
+### Requirement: Look: Ropes between pegs, looped where hooked, and a mark round a peg
 
 The ropes SHALL be drawn as the rope board draws them
-(`described-position`), each in a color of its own, hooked ropes twisted
-round each other, and nothing SHALL mark a rope that is free. A hint's ring and outline SHALL be drawn round the peg, not the hole's
+(`described-position`), each in a color of its own, hooked ropes looped
+through each other, and nothing SHALL mark a rope that is free. A hint's ring and outline SHALL be drawn round the peg, not the hole's
 square: the ring round, the outline a box.
 
 #### Scenario: A new board
 
 - **WHEN** a board is dealt
 - **THEN** each hook is drawn in the open, its two ropes bent once through
-  each other, clear of every peg and every other rope
+  each other, clear of every peg

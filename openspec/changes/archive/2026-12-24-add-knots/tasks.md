@@ -1,8 +1,6 @@
 ## Next
 
-4.5, the owner's look, the playtest going on, with whether the larger
-boards deal soon enough on a phone; then archive on their word. 5.16's list is of an old
-drawing: read new boards before fixing any of it.
+Nothing: accepted, and archived.
 
 ## 1. The rope model
 
@@ -53,14 +51,8 @@ drawing: read new boards before fixing any of it.
 - [x] 4.4 Play it in the app with pointer, keyboard and touch. Two drawing
       faults found and fixed: a knot on a peg was hidden under it, and a
       straight rope over a peg showed under it whatever the order.
-- [ ] 4.5 The owner's word on the look and the play (asked for by name),
-      after section 5. Its question, room for a single hook, is answered
-      by 5.18: no rule of room at all. Show them, too, what was weighed and kept: ropes lie over
-      empty holes as on a pegboard, and the hint's ring is painted over the
-      ropes, so a target hole under them still shows (5.14); and a rope
-      going round two pegs on either side draws an S that can sit beside
-      another rope's (B4 after its second step, purple by magenta); and
-      5.15's kept faults.
+- [x] 4.5 The owner's word on the look and the play: accepted 2026-12-24,
+      after section 5's rounds of playtesting.
 
 ## 5. The owner's playtest (2026-12-21)
 
@@ -106,24 +98,8 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.15 The fourth reading (C1 to C4, seeds `fourth-a` to `-d`): every
       sentence true; its drawing faults fixed but two kept for 4.5: a third
       rope across a hook on its taut point (C2 s1), a twist moved by a move.
-- [ ] 5.16 The fifth reading (31 steps; `npm run game-id -- knots <size>
-      --seed fifth-a` to `-d`: D1 4x4r3, D2 4x6r4, D3 5x6r5, D4 6x6r6).
-      Every sentence true, every mark on what it names, every freed rope
-      shining. A step says one effect, the first in `say`'s order: D2 s3
-      unhooks yellow from magenta and unwinds it once from teal, and says the
-      first; kept. Drawing, worst first, held for 4.5:
-      - A hook hidden under a peg, no crossing shown (D3 s2, s3: magenta on
-        orange at orange's peg 3,2): 4.5's question.
-      - A lump with capped stubs on the ringed target hole (D2 s0, magenta
-        and purple at 2,1); a center where teal seems cut and doubles past its
-        own peg (D4 s0, s1, 2 to 3.7 by 1.4 to 3).
-      - Ropes folding back past a hook in capped hairpins (D1 s1 teal, D2 s0
-        to s3 yellow, teal and magenta, D3 s0 and s1 orange).
-      - A twist moving when only another rope moved (D1 s0 to s1, D2 s0 to
-        s1, D4 s0 to s1).
-      - Twists of three turns or more too small to count unzoomed (D1 s0,
-        D2 s0 to s2); ropes drawn round pegs reading as held (D3 s3 to s5
-        yellow between 2,2 and 3,2).
+- [x] 5.16 The fifth reading of the hint, 31 steps: every sentence true. The
+      faults it found in the drawing went with that drawing (5.26, 5.27).
 - [x] 5.17 The owner found moving an end too slow to playtest: a press
       judged the position's every move; now its piece's alone, a board with
       no coil judged without its shapes (design.md § "Input").
@@ -170,3 +146,6 @@ and under in turn; no numbers. Take the mechanic, never that game's look.
 - [x] 5.32 The owner: "still a bit too easy"; wants moves that depend on each
       other through a chain across the board. A deal's hooks block each other
       (design.md § "The board, the id and the deal").
+- [x] 5.33 The owner: three ropes in one spot, "not clear what's on top". A
+      move spreads crossings piled up, and is refused where none can be
+      (design.md § "The rope model").

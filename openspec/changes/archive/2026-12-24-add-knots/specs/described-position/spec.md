@@ -72,6 +72,14 @@ one spot, as the two are drawn, in more places than before SHALL be refused by
 play and the search, and the status line SHALL say why until the next input. No
 deal SHALL have such a spot; an ID with one SHALL load.
 
+Before a move is refused so, its ropes SHALL be moved apart where crossings
+pile up in one spot, as far as real ropes could go.
+
+#### Scenario: A third rope through a hook
+
+- **WHEN** a carry leaves two hooked ropes and a third crossing in one spot
+- **THEN** the ropes are moved apart, and it is plain which lies on which
+
 #### Scenario: A hook pulled too tight to show
 
 - **WHEN** a carry would leave a rope's two crossings with another in one spot

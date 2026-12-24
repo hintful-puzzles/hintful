@@ -73,6 +73,12 @@ went so (2026-12-22).
   rest, or the move would be refused as cramped, the rest give way. A rope a
   taken-out rope's peg held, and another still holds within half a hole of
   there, stays too: on the owner's board it was that.
+- **Crossings piled up in one spot are spread** (the owner, 2026-12-24: a
+  "triple intersection point where it's not clear what's on top"). Ropes pulled
+  tight rest where they are tightest, readable or not. After a move, a bend by
+  crossings nearer than 0.22 of a hole is moved a little, by the same step as
+  any (`hooked-ropes-apart.ts`). Of positions in sensible play, 2.7% had such a
+  spot, and 0.8% then. A deal goes without, as it keeps no such board.
 - **No three points are in line**: pegs and bends stand a hair off the grid,
   by their numbers, so a rope always passes a peg on one side. Which side never
   matters to a carried end, since a rope on top slides over a peg.
@@ -164,7 +170,7 @@ at each bend, 0.15 of a hole in radius (`hooked-ropes-loops.ts`), and the rule
 and the drawing read the same loops. `moveEnd` refuses a carry that leaves more
 such spots than before (`"cramped"`), with its reason in the status line, and no
 deal has one. One spot is 0.15 of a hole, a rope with its edges: at 0.13 a
-crossing was still painted over. Of moves at random it refuses 4% on a new
+crossing was still painted over. It is 0.2 where a third rope runs through. Of moves at random it refuses 4% on a new
 board and 4 to 17% after a few more at random.
 
 **Decided: two turns at most, and no rule of room** (the owner's second

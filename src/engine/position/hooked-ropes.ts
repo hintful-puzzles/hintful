@@ -14,6 +14,7 @@
  */
 
 import type { Point } from "../contract/types.ts";
+import { spreadApart } from "./hooked-ropes-apart.ts";
 import { meetings, overAt, rounded } from "./hooked-ropes-loops.ts";
 import {
   bend,
@@ -475,7 +476,7 @@ export function takenOut(board: HookedBoard, a: number): HookedBoard {
     crossings: board.crossings.filter((c) => c.a !== a && c.b !== a),
   };
   const still = tightened(left, []);
-  const pulled = tightened(left, hookedOn(board)[a]);
+  const pulled = settled(left, hookedOn(board)[a], true);
   return nearly(still, pulled) && crampedSpots(still) <= crampedSpots(pulled)
     ? still
     : pulled;
@@ -557,8 +558,24 @@ export function tightened(
   board: HookedBoard,
   stirred: Iterable<number> = board.ropes.keys(),
 ): HookedBoard {
+  return settled(board, stirred, false);
+}
+
+/** `board` with the ropes `stirred` pulled tight ({@link tightened}), and with
+ * `spread` then moved apart where they leave crossings piled up in one spot.
+ * A deal, which keeps no such board, goes without: it is most of the cost. */
+function settled(
+  board: HookedBoard,
+  stirred: Iterable<number>,
+  spread: boolean,
+): HookedBoard {
   const t = opened(board);
-  tighten(t, new Set(stirred));
+  const pulled = new Set(stirred);
+  tighten(t, pulled);
+  if (spread) {
+    spreadApart(t, pulled, bendPoint);
+    unbend(t);
+  }
   return closed(
     board.sockets,
     t,
@@ -570,46 +587,71 @@ export function tightened(
 export function moveEnd(board: HookedBoard, move: EndMove): HookedBoard | Refusal {
   const laid = laidEnd(board, move);
   if (typeof laid === "string") return laid;
-  const after = tightened(laid, [move.rope]);
+  const after = settled(laid, [move.rope], true);
   if (windsPast(board, after)) return "wound";
   const most = crampedSpots(board);
   if (crampedSpots(after) <= most) return after;
   // The ropes that lay still give way before the move is refused.
-  const eased = tightened(after);
+  const eased = settled(after, after.ropes.keys(), true);
   return crampedSpots(eased) > most ? "cramped" : eased;
 }
 
 /** How near two crossings are one spot, in holes: a rope's width with its
- * edges, within which one crossing is painted over the other. */
+ * edges, within which one crossing is painted over the other; and where a third
+ * rope runs through there too, which leaves less of either to see. */
 const ONE_SPOT = 0.15;
+const ONE_SPOT_OF_THREE = 0.2;
 
-/** How many places two ropes of `board` lie over each other and under in one
- * spot, as they are drawn. */
-export function crampedSpots(board: HookedBoard): number {
+/** A crossing as drawn: where, of which ropes, and whether the first lies
+ * over. */
+interface DrawnCrossing extends Point {
+  readonly a: number;
+  readonly b: number;
+  readonly over: boolean;
+}
+
+/** Every crossing of two ropes of `board`, as they are drawn. */
+function drawnCrossings(board: HookedBoard): DrawnCrossing[] {
   const strands = board.ropes.map((r, a) =>
     r === null ? null : rounded(lineOf(board, a)),
   );
-  let n = 0;
-  for (const [a, s] of strands.entries())
-    for (const [b, t] of strands.entries()) {
-      if (s === null || t === null || b <= a) continue;
-      const met = meetings(s.at, t.at).map(([x, y]) => {
+  return strands.flatMap((s, a) =>
+    strands.flatMap((t, b) => {
+      if (s === null || t === null || b <= a) return [];
+      return meetings(s.at, t.at).map(([x, y]) => {
         const i = Math.floor(x);
         const [p, q] = [s.at[i], s.at[i + 1]];
         return {
+          a,
+          b,
           x: p.x + (x - i) * (q.x - p.x),
           y: p.y + (x - i) * (q.y - p.y),
           over: overAt(board.crossings, a, s.of[i], b, t.of[Math.floor(y)]),
         };
       });
-      for (const [i, p] of met.entries())
-        n += met
-          .slice(i + 1)
-          .filter(
-            (q) => p.over !== q.over && Math.hypot(p.x - q.x, p.y - q.y) < ONE_SPOT,
-          ).length;
-    }
-  return n;
+    }),
+  );
+}
+
+/** How many places two ropes of `board` lie over each other and under in one
+ * spot, as they are drawn. */
+export function crampedSpots(board: HookedBoard): number {
+  const met = drawnCrossings(board);
+  const far = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y);
+  const cramped = (p: DrawnCrossing, q: DrawnCrossing): boolean => {
+    if (p.a !== q.a || p.b !== q.b || p.over === q.over) return false;
+    const d = far(p, q);
+    if (d >= ONE_SPOT_OF_THREE) return false;
+    const hub = middle(p, q);
+    return (
+      d < ONE_SPOT ||
+      met.some((c) => (c.a !== p.a || c.b !== p.b) && far(c, hub) < ONE_SPOT_OF_THREE)
+    );
+  };
+  return met.reduce(
+    (n, p, i) => n + met.slice(i + 1).filter((q) => cramped(p, q)).length,
+    0,
+  );
 }
 
 /** Whether two ropes cross more than `most` times on `after`, and more than

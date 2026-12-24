@@ -212,6 +212,9 @@ describe("pulling ropes straight", () => {
       if (typeof laid === "string") continue;
       const tight = tightened(laid);
       expect(endColors(tight)).toBe(endColors(laid));
+      // A move also spreads crossings piled up, as a real rope could.
+      const played = moveEnd(board, move);
+      if (typeof played !== "string") expect(endColors(played)).toBe(endColors(laid));
       if (endColors(tight) !== endColors(board)) changed++;
       judged++;
     }
