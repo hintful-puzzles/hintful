@@ -1,7 +1,12 @@
 ## Next
 
-2.2, Rikudo. Sheep and Wolves is the change `add-sheepfold`, built and waiting on
-the owner playing it, as Plugs is (`add-plugs-to-knots`).
+2.3. Before it, two games go back into the ones they vary, each a change of its
+own: `skein-into-mikado`, then `sheepfold-into-loopy`, soonest first, since each
+day public adds saves that break. Then `add-links-to-ascent`, which is Rikudo.
+Plugs waits on the owner playing it (`add-plugs-to-knots`).
+
+Ask of 2.3 and 2.4 first whether each is a game (`docs/new-game.md` § "Before you
+start"): Net with loops allowed may be a ruleset of Net.
 
 ## 1. Plugs
 
@@ -12,7 +17,9 @@ the owner playing it, as Plugs is (`add-plugs-to-knots`).
 
 ## 2. The rest, each a change of its own
 
-- [x] 2.1 Sheep and Wolves: `add-sheepfold`, the game Sheepfold
-- [ ] 2.2 Rikudo
+- [x] 2.1 Sheep and Wolves: built as the game Sheepfold (`add-sheepfold`), and to
+      be a modifier of Loopy (`sheepfold-into-loopy`)
+- [x] 2.2 Rikudo: filed as `add-links-to-ascent`, a modifier (the owner,
+      2026-12-24)
 - [ ] 2.3 The Net variant with loops: prove unique boards deal, or drop it
 - [ ] 2.4 Rubber bands: prove a deal of one answer first

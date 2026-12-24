@@ -1,8 +1,8 @@
 ## Next
 
-3.1: the owner plays Sheepfold. Nothing else is open. A question to look at in
-play: whether an animal turning red before the fence is closed reads as arbitrary
-(design.md § "Risks").
+Nothing here. The owner chose (2026-12-24) to make Sheepfold a modifier of Loopy:
+`sheepfold-into-loopy` takes over this change's engine deltas and its open
+question (design.md § "Risks"), and ends it.
 
 ## 1. The engine
 
@@ -26,4 +26,4 @@ play: whether an animal turning red before the fence is closed reads as arbitrar
 
 ## 3. Acceptance
 
-- [ ] 3.1 The owner plays it. Archive on their word
+- [ ] 3.1 Ended by `sheepfold-into-loopy` 2.6, not archived on its own

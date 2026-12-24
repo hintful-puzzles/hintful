@@ -49,7 +49,7 @@ one set of names.
 | --- | --- |
 | The route by kind of game | you are starting a game, or a concern of one, and want only the sections its kind needs |
 | A game born from its description | you are writing a game's files, or the description cannot say something |
-| Before you start | the game comes from upstream or from an unfinished port, or its board is not fixed until the first move |
+| Before you start | always, for whether it is a game or a variation of one here; and where it comes from upstream or an unfinished port, or its board is not fixed until the first move |
 | What a game's spec holds | you are writing or changing `openspec/specs/<game>/spec.md` |
 | Comments, and what earns one | you are about to write a comment, or to cite a guide from one |
 | A game with no upstream to check against | the game is new to the collection and nothing says what a right board is |
@@ -185,6 +185,21 @@ source rule [`games-hold-yaml.ts`](../scripts/checks/source-rules/games-hold-yam
 refuses anything there but YAML.
 
 ## Before you start
+
+**Ask first whether it is a game at all** (the owner, 2026-10-31). Compare its
+rules with those of its nearest game here, as descriptions:
+
+- it only adds a rule or a clue, so that game's techniques all stay sound: a
+  **modifier** of that game;
+- each game's techniques stay sound in the other: a **ruleset** of that game;
+- only how boards are dealt differs: a **setting**;
+- neither keeps the other's techniques: a game of its own.
+
+Notes the player makes, how a piece is drawn and what the hint reasons from do
+not make a game. A puzzle asked for by name as a game is put to the owner with
+this answer before it is built: a split or a merge later costs saves and links.
+Where reading the rules does not settle it, the report of
+[`descriptions.md`](./descriptions.md) § "What a candidate inherits" computes it.
 
 **Triage what the game's author already knew was wrong with it**, where the
 game came from upstream or from an unfinished port. The authors' status notes

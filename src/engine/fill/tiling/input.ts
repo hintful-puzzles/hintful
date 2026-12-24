@@ -321,13 +321,14 @@ function faceSet(module: BornModule, b: FillBoard, f: number, v: number): Edit |
 function faceKeys(module: BornModule): KeyOnlyVerb<FillBoard, FillUi, number, Edit>[] {
   const faces = facesOf(module);
   if (faces === null) return [];
+  const at = (b: FillBoard, ui: FillUi): number | null => {
+    const f = cursorFace(gridOf(b), spaceOf(module, b), cursorOf(ui));
+    return f === null ? null : faceTarget(gridOf(b), f);
+  };
   return ([1, 2] as const).map((v) => ({
     does: `${faces.values[v].does}, the one outlined beside the cursor`,
     keys: [letterKey(faces.values[v].key)],
-    at(b, ui) {
-      const f = cursorFace(gridOf(b), spaceOf(module, b), cursorOf(ui));
-      return f === null ? null : faceTarget(gridOf(b), f);
-    },
+    at,
     apply(b, t) {
       const f = faceOf(gridOf(b), t);
       return faceSet(module, b, f, heldAt(b, t) === v ? 0 : v);

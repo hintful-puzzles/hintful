@@ -28,7 +28,9 @@ const INCLUDE = ["src/**/*.test.ts", "vite-plugins/**/*.test.ts"];
  * every mode of every game (110 s here, 2026-11-20), and so is the gesture
  * walk, which plays every game's hints (134 s, Gate run 51473042354,
  * 2026-12-24), and so is input parity, which tries every key on every game's
- * board (up to 143 s in CI runs of that day).
+ * board (up to 143 s in CI runs of that day), and so are the declared verbs,
+ * each key held to its button at every target of every game (180 s, Gate run
+ * 51628211833, 2026-12-24).
  */
 const SPREAD = [
   "src/guards/born-game-cases.test.ts",
@@ -40,6 +42,7 @@ const SPREAD = [
   "src/puzzle/mark-collisions.test.ts",
   "src/engine/solve/hint-frontier.test.ts",
   "src/engine/input/hint-gesture.test.ts",
+  "src/engine/input/target-verb.test.ts",
   "src/guards/input-parity.test.ts",
 ];
 

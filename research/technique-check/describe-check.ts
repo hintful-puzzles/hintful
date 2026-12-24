@@ -639,6 +639,17 @@ export function checkedEdgeMark(d: Description | null) {
   return { ...mark, values: set[1] };
 }
 
+/** How many places on `sp` a mark of `sort` sits on. */
+export function markPlaces(sort: MarkSort, sp: Board["sp"]): number {
+  const places: Record<MarkSort, number> = {
+    edge: sp.edgeEnds.length / 2,
+    angle: sp.angles.length,
+    face: sp.faces.length,
+    cell: sp.cells.length,
+  };
+  return places[sort];
+}
+
 /** An unknown for each value each place of `mark` may hold, on board `tag`. */
 function boardEdgeMark(
   mark: NonNullable<ReturnType<typeof checkedEdgeMark>>,
@@ -646,14 +657,7 @@ function boardEdgeMark(
   tag: string,
   top: number,
 ): Board["edgeMark"] {
-  const marked =
-    mark.sort === "angle"
-      ? sp.angles.length
-      : mark.sort === "face"
-        ? sp.faces.length
-        : mark.sort === "cell"
-          ? sp.cells.length
-          : sp.edgeEnds.length / 2;
+  const marked = markPlaces(mark.sort, sp);
   return {
     name: mark.name,
     sort: mark.sort,

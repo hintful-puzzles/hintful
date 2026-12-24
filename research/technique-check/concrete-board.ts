@@ -28,6 +28,7 @@ import {
   type Ctx,
   checkedEdgeMark,
   evaluate,
+  markPlaces,
   type Nx,
   type V,
 } from "./describe-check.ts";
@@ -94,17 +95,12 @@ function relationsOf({ d, sp, clues }: DealtBoard): Board["relations"] {
   );
 }
 
-/** The mark on the edges, the angles or the cells' own values. */
+/** The mark on the edges, the angles, a tiling's faces or the cells' own
+ * values. */
 function edgeMarkOn({ d, sp }: DealtBoard, marks: Position | null): Board["edgeMark"] {
   const mark = checkedEdgeMark(d);
   if (mark === null) return null;
-  // What the mark sits on, as the checker counts its places.
-  const marked =
-    mark.sort === "angle"
-      ? sp.angles.length
-      : mark.sort === "cell"
-        ? sp.cells.length
-        : sp.edgeEnds.length / 2;
+  const marked = markPlaces(mark.sort, sp);
   return {
     name: mark.name,
     sort: mark.sort,
