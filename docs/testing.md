@@ -294,8 +294,12 @@ screenshots: the smoke checks that the game plays, never how it looks, and
 the traps it handles are in its header
 ([`scripts/play-smoke.ts`](../scripts/play-smoke.ts)).
 
-It plays the default board, or the `--type` given; a frame deeper in a game
-is § "A frame that needs the browser".
+It plays the default board, the `--type` given, or the `--id` of one board.
+**To look at one position, or at how a move is shown, add `--look <n>`**: it
+applies n steps of the hint, screenshots the board and the next step's words,
+and films that step being applied into `film.png`. `--phone` shows the page as
+a phone in the dark scheme does. A frame no hint leads to is § "A frame that
+needs the browser".
 
 ## Render scenarios
 
@@ -1143,7 +1147,9 @@ take more than half a CI shard's run is spread: list it in `SPREAD` in
 `vitest.config.ts`, and it runs once per share, each run walking the share
 [`sweep-share.ts`](../src/engine/testing/sweep-share.ts) gives it. The
 `build-pipeline` spec's "No one test file sets the gate's wall clock" is the
-bound.
+bound. CI walks it in sixteen shares, a few games each, where a check that
+reads across its cases may not hold: a commit that stages a spread file runs it
+so, and `GATE_CI_SHARES=1` does by hand.
 
 - **Share what the sweep loops over with `ofThisShare`**, over a list derived
   from the games: games when no game holds most of the cost, boards when one
@@ -1256,6 +1262,9 @@ field only a gesture assigns is absent, and the draw-state half holds only
 what `newDrawState` returned at the preferred tile size, before any `redraw`.
 
 ## Metrics and instruments
+
+A measurement no test should hold is a script of your own, anywhere, run by
+`npm run scratch -- <file.ts> [args]`: it imports the engine as `@/engine/…`.
 
 Run `npm run metrics` at the start and end of a refactoring change and quote
 the difference. It records duplication (jscpd), runtime import cycles (madge,

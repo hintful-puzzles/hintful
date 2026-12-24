@@ -28,6 +28,26 @@ ends `clean-after-the-restructuring` (its design.md § "The order", 7).
   `test-support-diet` was refused by `tasks-next`, `engine-catalog`,
   `unused-exports` and Biome.
 
+## Decided, 2026-12-24
+
+The owner: "we have enough data", and the rest left to the session. The log
+held 211 refusals over six days and 112 commits.
+
+- **One check is cut**: `fill-lines`, a cap of 800 lines a file in the fill
+  engine. It never refused, and `new-complexity`, which refused most (47 times),
+  holds the functions such files are made of.
+- **Four more never refused and stay**: `brief-size`, `typescript-projects`,
+  `openspec-version` and `spec-citations`. Each takes under a second or two and
+  guards something rare and dear, which silence does not argue against.
+- **No size bound for a spec.** Each requirement has one, and a bound on the
+  whole would mean rewriting text for no reader.
+- **`gate.sh` is not rewritten.** It is long and it works.
+
+What cost the session that closed this the most is mended with it: the probe's
+verifier names every stale anchor and not the first; a commit that stages a
+spread sweep walks it in CI's sixteen shares; `npm run scratch` runs a script
+against the engine; and `play-smoke --look` shows one position and films a move.
+
 ## Decisions
 
 Owner, 2026-12-19:

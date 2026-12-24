@@ -4,12 +4,7 @@
 and only new games change that. The owner chose three to add (2026-12-19),
 those that would give a second user to the most one-game code.
 
-**Blocked (owner, 2026-12-19): not before all of the tech debt work is
-finished.** That is every other cleanup change being archived,
-`process-layer-weight` and its wait for the log included (the route
-`ready-the-engine-for-next-games` is archived). It has no
-`tasks.md`, so no session starts it; the session that archives the last of
-that work writes the tasks.
+The tech debt work they waited for is done (2026-12-24).
 
 ## What Changes
 
@@ -40,7 +35,7 @@ Neither is prototyped, and prior art is not looked up.
 
 ### New Capabilities
 
-One per game, written when the block lifts.
+One per game, in the game's own change.
 
 ### Modified Capabilities
 

@@ -1529,8 +1529,7 @@ grammar. What a game's module holds for these is the compiler's
 concept a module of `describe/fill/`; a segment kind the compiler reads is
 a line of `fill/id-checks.ts`'s `SEGMENTS`, keyed as `desc.ts`'s, and a
 params letter is claimed in `fill/letters.ts`. A new concept is a new
-module: no file of the fill engine is over 800 lines, which
-`scripts/checks/fill-lines.ts` holds.
+module.
 `hint.ts` is the hint, `describedFiringHint`'s hooks read off the board,
 the walk begun at the lowest tier that finishes the board as dealt; a step
 decides values (`PLACE` facts) and, where the game's mark is a link, marks

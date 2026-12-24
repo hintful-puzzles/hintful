@@ -1,6 +1,6 @@
 /**
  * A game played in the browser, end to end: `npm run play-smoke -- <game>
- * [--type <params>] [--out <dir>]`.
+ * [--type <params>] [--id <game id>] [--look <steps>] [--phone] [--out <dir>]`.
  *
  * What a flip runs before it is done (`docs/testing.md` § "A game played in
  * the browser"), and what each flip scripted again by hand: it starts this
@@ -24,6 +24,12 @@
  *   6. reports the console's errors, the page's exceptions and the failed
  *      requests, and exits 1 where the walk did not solve the board or any of
  *      those is not empty.
+ *
+ * `--id` opens a board by its game ID, as a shared link does. `--look n`
+ * walks nothing: it applies n steps of the hint, screenshots the board and the
+ * next step's words, and films that step being applied, its frames side by side
+ * in `film.png`. It is for looking at one position, and at how a move is shown.
+ * `--phone` shows the page as a phone in the dark scheme does.
  *
  * It is a smoke, not a judgment: the screenshots are for looking at, and
  * the sentences for reading. It kills only the server it started.
@@ -56,22 +62,33 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 
 function usage(why: string): never {
   console.error(`play-smoke: ${why}`);
-  console.error("usage: npm run play-smoke -- <game> [--type <params>] [--out <dir>]");
+  console.error(
+    "usage: npm run play-smoke -- <game> [--type <params>] [--id <game id>] [--look <steps>] [--phone] [--out <dir>]",
+  );
   process.exit(2);
 }
 
 const argv = process.argv.slice(2);
 let game: string | null = null;
 let type: string | null = null;
+let id: string | null = null;
+let steps: number | null = null;
+let phone = false;
 let out: string | null = null;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === "--type") type = argv[++i] ?? usage("--type needs params");
-  else if (argv[i] === "--out")
+  else if (argv[i] === "--id") id = argv[++i] ?? usage("--id needs a game ID");
+  else if (argv[i] === "--phone") phone = true;
+  else if (argv[i] === "--look") {
+    steps = Number(argv[++i]);
+    if (!Number.isInteger(steps) || steps < 0) usage("--look needs a count of steps");
+  } else if (argv[i] === "--out")
     out = path.resolve(argv[++i] ?? usage("--out needs a directory"));
   else if (argv[i].startsWith("-")) usage(`no option ${argv[i]}`);
   else game = argv[i];
 }
 if (game === null) usage("name the game");
+if (id !== null && type !== null) usage("--id says the type itself");
 const shots = out ?? mkdtempSync(path.join(tmpdir(), `play-smoke-${game}-`));
 mkdirSync(shots, { recursive: true });
 
@@ -95,6 +112,9 @@ interface WalkOptions {
   shots: string;
   /** Presses of the Hint control before the walk gives up. */
   presses: number;
+  /** The hint's steps to apply before looking, or `null` to walk the game. */
+  look: number | null;
+  phone: boolean;
 }
 
 /** What a page walk returns. */
@@ -123,9 +143,16 @@ interface Locator {
 }
 interface Page {
   goto(url: string): Promise<unknown>;
+  setViewportSize(o: { width: number; height: number }): Promise<void>;
+  setContent(html: string): Promise<void>;
+  close(): Promise<void>;
+  context(): {
+    newPage(): Promise<Page>;
+    newCDPSession(page: Page): Promise<Devtools>;
+  };
   emulateMedia(o: { colorScheme: "dark" | "light" }): Promise<void>;
   waitForTimeout(ms: number): Promise<void>;
-  screenshot(o: { path: string }): Promise<unknown>;
+  screenshot(o: { path: string; fullPage?: boolean }): Promise<unknown>;
   evaluate<T>(fn: () => T | Promise<T>): Promise<T>;
   getByRole(role: string, o: { name: RegExp | string; exact?: boolean }): Locator;
   locator(selector: string): Locator;
@@ -136,6 +163,12 @@ interface Page {
     up(o?: { button: "left" | "right" }): Promise<void>;
   };
   keyboard: { press(key: string): Promise<void> };
+}
+
+/** What films the page: Chrome's own protocol. */
+interface Devtools {
+  on(event: string, fn: (frame: { data: string; sessionId: number }) => void): void;
+  send(method: string, params?: object): Promise<unknown>;
 }
 
 /**
@@ -163,7 +196,15 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
     r,
     undo: page.getByRole("button", { name: "Undo", exact: true }).first(),
   };
+  if (o.phone) {
+    await page.setViewportSize({ width: 412, height: 860 });
+    await page.emulateMedia({ colorScheme: "dark" });
+  }
   if (!(await deal(w))) return r;
+  if (o.look !== null) {
+    await lookAt(w, o.look);
+    return r;
+  }
   const board = (await look(page)).canvas;
   if (board === null) return r;
   await tryInput(w, board);
@@ -458,6 +499,55 @@ async function walkHint(w: Walk): Promise<void> {
   await shot(w, "solved");
 }
 
+/** `steps` of the hint applied, the board and the next step's words shot, and
+ * that step filmed as it is applied. */
+async function lookAt(w: Walk, steps: number): Promise<void> {
+  const { page, o, r } = w;
+  const hint = page
+    .getByRole("button", {
+      name: /^(Hint|Explain the hint|Apply the hint|Thinking…)$/,
+    })
+    .first();
+  // Up to the words of the step after them, which "Apply the hint" follows.
+  for (let p = 0; p < o.presses && !(await hint.isDisabled()); p++) {
+    const label = (await hint.innerText()).trim();
+    if (label === "Apply the hint" && r.steps === steps) break;
+    if (label === "Thinking…") await page.waitForTimeout(100);
+    else await pressHint(w, hint, label);
+    // A step applied is on its way for a while.
+    if (label === "Apply the hint") await page.waitForTimeout(1500);
+  }
+  await shot(w, "looked");
+  if (await hint.isDisabled()) {
+    r.solved = true;
+    return;
+  }
+  const film = await page.context().newCDPSession(page);
+  const frames: string[] = [];
+  film.on("Page.screencastFrame", ({ data, sessionId }) => {
+    frames.push(data);
+    void film.send("Page.screencastFrameAck", { sessionId });
+  });
+  await film.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+  await hint.click();
+  await page.waitForTimeout(2000);
+  await film.send("Page.stopScreencast");
+  const every = Math.max(1, Math.ceil(frames.length / 12));
+  const strip = await page.context().newPage();
+  await strip.setViewportSize({ width: 1600, height: 900 });
+  await strip.setContent(
+    frames
+      .filter((_, i) => i % every === 0)
+      .map((data) => `<img width="390" src="data:image/png;base64,${data}">`)
+      .join(""),
+  );
+  await strip.waitForTimeout(500);
+  const file = `${o.shots}/film.png`;
+  await strip.screenshot({ path: file, fullPage: true });
+  r.shots.push(file);
+  await strip.close();
+}
+
 /** Press the Hint control showing `label`, wait for its answer, and note a
  * sentence explained or a step applied. */
 async function pressHint(
@@ -507,6 +597,7 @@ const WALK_PARTS = [
   followZoom,
   lookAtKeys,
   walkHint,
+  lookAt,
   pressHint,
   darkScheme,
 ];
@@ -555,11 +646,14 @@ async function main(): Promise<void> {
   }
   if (!up) throw new Error(`the dev server at ${origin} did not answer in a minute`);
 
-  const url = `${origin}/${game}${type === null ? "" : `?type=${encodeURIComponent(type)}`}`;
+  const query = Object.entries({ type, id }).flatMap(([k, v]) =>
+    v === null ? [] : [`?${k}=${encodeURIComponent(v)}`],
+  );
+  const url = `${origin}/${game}${query.join("")}`;
   cli([`-s=${session}`, "open", "about:blank"]);
   opened = true;
   console.error(`play-smoke: walking ${url}`);
-  const options: WalkOptions = { url, shots, presses: 3000 };
+  const options: WalkOptions = { url, shots, presses: 3000, look: steps, phone };
   const printed = cli([
     `-s=${session}`,
     "run-code",
@@ -569,6 +663,29 @@ async function main(): Promise<void> {
   if (result === undefined) throw new Error(`no result from the walk:\n${printed}`);
   const r = JSON.parse(JSON.parse(result) as string) as WalkReport;
 
+  // The server would hold the process open: the exit closes both.
+  process.exit(steps === null ? reportWalk(r) : reportLook(r, steps));
+}
+
+/** What a look saw, printed; the exit's status. */
+function reportLook(r: WalkReport, asked: number): number {
+  const lines = [
+    `${game}: ${r.dealt ? "dealt" : "NOT DEALT"}, ${r.steps} of ${asked} steps applied${r.solved ? ", solved" : ""}`,
+    ...r.sentences.slice(-1).map((l) => `  "${l}"`),
+    ...problems(r),
+    `  screenshots: ${r.shots.join(", ")}`,
+  ];
+  console.log(lines.join("\n"));
+  return r.dealt && r.errors.length + r.failed.length === 0 ? 0 : 1;
+}
+
+const problems = (r: WalkReport): string[] => [
+  ...r.errors.map((e) => `  error: ${e}`),
+  ...r.failed.map((f) => `  request: ${f}`),
+];
+
+/** What the walk saw, printed; the exit's status. */
+function reportWalk(r: WalkReport): number {
   const lines = [
     `${game}${type === null ? "" : ` (${type})`}: ${r.dealt ? "dealt" : "NOT DEALT"}`,
     ...r.input.map((l) => `  input: ${l}`),
@@ -576,13 +693,11 @@ async function main(): Promise<void> {
     `  hint: ${r.steps} steps applied, ${r.solved ? "solved" : "NOT SOLVED"}${r.stalled === null ? "" : `; stalled at: ${r.stalled}`}`,
     ...r.sentences.slice(0, 5).map((s) => `    "${s}"`),
     ...(r.sentences.length > 5 ? [`    … ${r.sentences.length - 5} more`] : []),
-    ...r.errors.map((e) => `  error: ${e}`),
-    ...r.failed.map((f) => `  request: ${f}`),
+    ...problems(r),
     `  screenshots: ${r.shots.join(", ")}`,
   ];
   console.log(lines.join("\n"));
-  // The server would hold the process open: the exit closes both.
-  process.exit(r.dealt && r.solved && r.errors.length + r.failed.length === 0 ? 0 : 1);
+  return r.dealt && r.solved && r.errors.length + r.failed.length === 0 ? 0 : 1;
 }
 
 await main();

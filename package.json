@@ -48,6 +48,7 @@
     "prefan-in": "node scripts/describe.ts --quiet",
     "fan-in": "node scripts/fan-in.ts",
     "play-smoke": "node scripts/play-smoke.ts",
+    "scratch": "node scripts/scratch.ts",
     "offline-smoke": "node scripts/offline-smoke.ts",
     "replace": "node scripts/replace.ts",
     "describe": "node scripts/describe.ts",

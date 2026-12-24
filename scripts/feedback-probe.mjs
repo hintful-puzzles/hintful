@@ -446,13 +446,20 @@ function main() {
   }
 
   // Verify every anchor across every module *before* running anything, so a
-  // typo in the last case does not surface twenty minutes into a run.
+  // typo in the last case does not surface twenty minutes into a run. Every
+  // one that fails is named: a refactor moves several at once.
+  const stale = [];
   for (const mod of modules) {
     const source = readFileSync(mod.module, "utf8");
     for (const probe of mod.cases) {
-      applyCase(source, probe, `${mod.module} — ${probe.why}`);
+      try {
+        applyCase(source, probe, `${mod.module} — ${probe.why}`);
+      } catch (e) {
+        stale.push(e instanceof Error ? e.message : String(e));
+      }
     }
   }
+  if (stale.length) throw new Error(stale.join("\n"));
   // …and check the instrument can still see, which the anchors cannot tell us.
   const files = engineFiles();
   const found = checkTestFileFloor(files);

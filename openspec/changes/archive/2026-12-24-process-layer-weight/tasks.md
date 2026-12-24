@@ -1,7 +1,6 @@
 ## Next
 
-Task 3.1, which waits for three weeks of log: not before
-2027-01-09. Its cuts add the `build-pipeline` deltas.
+Nothing: done, and archived.
 
 ## 1. The log
 
@@ -16,5 +15,5 @@ Task 3.1, which waits for three weeks of log: not before
 
 ## 3. The checks
 
-- [ ] 3.1 Read the log, cut the checks that never refused, and put the
+- [x] 3.1 Read the log, cut the checks that never refused, and put the
       figures and the two undecided questions to the owner.

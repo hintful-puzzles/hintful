@@ -508,13 +508,6 @@ step node scripts/checks/vacuous-assertions.mjs
 # vitest.
 step node scripts/checks/unused-exports.mjs
 
-# --- 1b-v-b. No file of the fill engine is over 800 lines. ~0s. ---
-#
-# A concept of the fill board is one module that registers with the code that
-# runs it (`fill-engine-by-concern`); a runner that gathers concepts again
-# grows past the bound. A line count, so here rather than in vitest.
-step node scripts/checks/fill-lines.ts
-
 # --- 1b-vi. Absence has one spelling. ~7s. ---
 #
 # `undefined` written into a union, and a strict comparison testing for an
@@ -775,6 +768,13 @@ fi
 if [ "$ci_part" = checks ]; then
   npx vite build
   exit 0
+fi
+# **A commit that stages a spread sweep walks it in as many shares as CI does.**
+# A check that reads across a sweep's cases can hold over a quarter of the
+# games and fail over a sixteenth, which only CI's Gate would then say.
+spread=$(sed -n '/^const SPREAD = \[/,/^\];/s/^ *"\(.*\)",$/\1/p' vitest.config.ts)
+if [ -n "$spread" ] && printf '%s\n' "$changed" | grep -qFx -e "$spread" -e vitest.config.ts; then
+  export GATE_CI_SHARES=1
 fi
 # Every vitest run below appends what each test file cost in CPU time to one
 # log (`scripts/checks/test-cost.ts`), read once the suite has run.

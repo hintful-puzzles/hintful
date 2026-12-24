@@ -1,6 +1,7 @@
 ## Context
 
-Blocked (proposal.md).
+This change is the list and its order. Each game is a change of its own
+(`docs/work-management.md`).
 
 ## Each game's own engine work
 

@@ -51,6 +51,13 @@ const SHARES = 4;
 /** The shard of CI's suite this run is, or `null` for the whole suite. */
 const SHARD = shardFromEnv(process.env);
 
+/** How many shards CI's suite runs in (the matrix of `gate.yml`), and whether
+ * a run of the whole suite walks each spread file in as many shares as they do
+ * together, few games to a share: `GATE_CI_SHARES=1`, which `scripts/gate.sh`
+ * sets for a commit that stages one. */
+const CI_SHARDS = 4;
+const AS_CI = SHARD === null && process.env["GATE_CI_SHARES"] === "1";
+
 /**
  * The suite as vitest projects: the spread files once per share, every other
  * file once. A project's own `include` and `exclude` are kept apart from the
@@ -68,7 +75,7 @@ function projects(): TestProjectInlineConfiguration[] {
   }
   return [
     { extends: true, test: { name: "main", ...own } },
-    ...sharesOf(SHARD, SHARES).map(
+    ...sharesOf(SHARD, AS_CI ? SHARES * CI_SHARDS : SHARES).map(
       (share): TestProjectInlineConfiguration => ({
         extends: true,
         test: {
