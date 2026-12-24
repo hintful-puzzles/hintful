@@ -1,7 +1,8 @@
 ## Next
 
-3.1. Built, played and pushed. The owner plays it; archive on their word.
-Archiving deletes `openspec/specs/skein/` (every requirement is removed).
+Nothing here. The owner chose (2026-12-24, after this was built) to list Skein as
+Mikado's ruleset, a game whole as it was: `rulesets-are-games` 1.5 ends this
+change. Do not archive it: its deltas remove Skein's spec.
 
 ## 1. The engine
 
@@ -25,4 +26,4 @@ Archiving deletes `openspec/specs/skein/` (every requirement is removed).
 
 ## 3. Acceptance
 
-- [ ] 3.1 The owner plays it. Archive on their word
+- [ ] 3.1 Ended by `rulesets-are-games` 1.5, not archived

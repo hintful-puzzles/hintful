@@ -1,8 +1,7 @@
 ## Next
 
-Nothing here. The owner chose (2026-12-24) to make Sheepfold a modifier of Loopy:
-`sheepfold-into-loopy` takes over this change's engine deltas and its open
-question (design.md § "Risks"), and ends it.
+Nothing here. The owner chose (2026-12-24) to list Sheepfold as a ruleset of
+Loopy, a game whole as it is: `rulesets-are-games` 2 does it and ends this change.
 
 ## 1. The engine
 
@@ -26,4 +25,4 @@ question (design.md § "Risks"), and ends it.
 
 ## 3. Acceptance
 
-- [ ] 3.1 Ended by `sheepfold-into-loopy` 2.6, not archived on its own
+- [ ] 3.1 Ended by `rulesets-are-games` 2.2, not archived on its own

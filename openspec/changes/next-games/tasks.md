@@ -1,9 +1,8 @@
 ## Next
 
-2.3. Before it, `sheepfold-into-loopy`, since each day public adds saves that
-break. Then `add-links-to-ascent`, which is Rikudo. Two wait on the owner
-playing them: Plugs (`add-plugs-to-knots`) and Mikado's Ropes
-(`skein-into-mikado`).
+2.3. Before it, `rulesets-are-games`, which lists Skein under Mikado and Sheepfold
+under Loopy. Then `add-links-to-ascent`, which is Rikudo. Plugs waits on the owner
+playing it (`add-plugs-to-knots`).
 
 Ask of 2.3 and 2.4 first whether each is a game (`docs/new-game.md` § "Before you
 start"): Net with loops allowed may be a ruleset of Net.
@@ -18,7 +17,7 @@ start"): Net with loops allowed may be a ruleset of Net.
 ## 2. The rest, each a change of its own
 
 - [x] 2.1 Sheep and Wolves: built as the game Sheepfold (`add-sheepfold`), and to
-      be a modifier of Loopy (`sheepfold-into-loopy`)
+      be a ruleset of Loopy (`rulesets-are-games`)
 - [x] 2.2 Rikudo: filed as `add-links-to-ascent`, a modifier (the owner,
       2026-12-24)
 - [ ] 2.3 The Net variant with loops: prove unique boards deal, or drop it
