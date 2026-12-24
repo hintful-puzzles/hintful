@@ -2,13 +2,14 @@
  * A pile of ropes whose order is read at their dots, on the `roping`
  * fixture: its desc and the piles it refuses, the relations the desc reads
  * off the ropes, the rope deal, a press on a curve, the chain of dots a hint
- * names, and how the pile is drawn.
+ * names, and how the pile is drawn. The fixture's other ruleset piles straight
+ * sticks, and shows what a ruleset chooses of a pile.
  */
 
 import { describe, expect, it } from "vitest";
 import * as roping from "../../generated/engine/testing/fixtures/roping/roping.compiled.ts";
 import { COL_HINT_OUTLINE } from "../color/roles.ts";
-import { DESC_HIDDEN_ORDER, loadDesc } from "../contract/desc-error.ts";
+import { DESC_HIDDEN_ORDER, DESC_TOO_LONG, loadDesc } from "../contract/desc-error.ts";
 import { mark, phrase, unshaped } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { LEFT_BUTTON, LEFT_RELEASE } from "../input/pointer.ts";
@@ -17,21 +18,25 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodePosition } from "./desc.ts";
-import { positionParts } from "./game.ts";
+import { positionDeal, positionParts } from "./game.ts";
+import { pileFor } from "./pile-deal.ts";
 import { ropedStart } from "./rope-deal.ts";
 import {
   crossingsBetween,
   dotChain,
   dotsReadable,
+  pileReadable,
   STICKS_SIDE,
   stickDistance2,
   sticksOf,
 } from "./sticks.ts";
-import { DOT, sticksLayout } from "./sticks-draw.ts";
+import { DOT, pileDrawn, sticksLayout } from "./sticks-draw.ts";
 
 const game = positionParts("roping", roping);
 const TS = game.preferredTileSize;
-const draw = roping.play.draw.sticks;
+const BENT = { mode: 0 };
+const draw = pileDrawn(roping.play.draw, BENT);
+const piled = pileFor(roping.start, BENT);
 
 /**
  * Each rope from its first dot through its bend to its second dot, from the
@@ -90,7 +95,7 @@ describe("the pile a rope deal lays", () => {
   const seeds = Array.from({ length: 8 }, (_, k) => `ropes-${k}`);
   it.each(seeds)("can be read at its dots, and keeps its dots clear (%s)", (seed) => {
     const n = 8;
-    const position = ropedStart(roping.start, n, randomNew(seed));
+    const position = ropedStart(piled, n, randomNew(seed));
     const ropes = sticksOf(position, draw.ends);
     const read = dotsReadable(ropes);
     expect(read).not.toBeNull();
@@ -109,10 +114,7 @@ describe("the pile a rope deal lays", () => {
   it("lays ropes that cross, and not merely a chain of ties", () => {
     let crossings = 0;
     for (let k = 0; k < 4; k++) {
-      const ropes = sticksOf(
-        ropedStart(roping.start, 8, randomNew(`cross-${k}`)),
-        draw.ends,
-      );
+      const ropes = sticksOf(ropedStart(piled, 8, randomNew(`cross-${k}`)), draw.ends);
       for (const [i, s] of ropes.entries())
         for (const t of ropes.slice(i + 1)) crossings += crossingsBetween(s, t).length;
     }
@@ -240,5 +242,93 @@ describe("a pile of ropes, drawn", () => {
       (c) => c.outline === COL_HINT_OUTLINE && near({ x: c.cx, y: c.cy }, tie),
     );
     expect(outlined.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a ruleset whose pieces are straight sticks", () => {
+  /** Stick 1 lies across stick 0, on top of it, and stick 2 apart. */
+  const STICKS = "100,500,900,500;500,100,500,900;100,150,300,350";
+  const params = () => game.decodeParams("3S");
+  const straight = () => game.newState(params(), STICKS);
+  const straightDraw = pileDrawn(roping.play.draw, { mode: 1 });
+
+  it("writes and reads two points a piece, the other layers 0", () => {
+    const s = straight();
+    expect(Array.from(s.position.x2)).toEqual([900, 500, 300]);
+    expect(Array.from(s.position.x3)).toEqual([0, 0, 0]);
+    expect(
+      encodePosition(roping.play.id, s.board.w, { ...s.board, position: s.position }),
+    ).toBe(STICKS);
+    expect(loadDesc(game, params(), DESC)).toMatchObject({ ok: false });
+    expect(loadDesc(game, params(), `${STICKS};1,1,2,2`)).toEqual({
+      ok: false,
+      error: DESC_TOO_LONG,
+    });
+  });
+
+  it("reads the order at the crossings, with no dots", () => {
+    const { dealt } = straight().board;
+    expect(dealt.meets).toEqual([[1], [0], []]);
+    expect(dealt.dots).toEqual([[], [], []]);
+    // An end on another stick, which a rope's bend may hold and a stick's
+    // side may not.
+    expect(loadDesc(game, params(), "100,500,900,500;500,500,500,900;1,1,2,2")).toEqual(
+      { ok: false, error: DESC_HIDDEN_ORDER },
+    );
+  });
+
+  it("is dealt straight, at its own density and length", () => {
+    const n = 12;
+    const newDesc = positionDeal(roping);
+    let crossings = 0;
+    for (let k = 0; k < 4; k++) {
+      const p = game.decodeParams(`${n}S`);
+      const s = game.newState(p, newDesc(p, randomNew(`straight-${k}`)).desc);
+      const sticks = sticksOf(s.position, straightDraw.ends);
+      expect(pileReadable(sticks)).toBe(true);
+      crossings += s.board.dealt.meets.flat().length;
+      const tile = STICKS_SIDE / sticksLayout(straightDraw, n, TS).extent;
+      for (const { a, b } of sticks) {
+        const len = Math.hypot(b.x - a.x, b.y - a.y) / tile;
+        expect(len).toBeGreaterThan(3.9);
+        expect(len).toBeLessThan(7.1);
+      }
+    }
+    expect(crossings).toBeGreaterThan(0);
+  });
+
+  it("is drawn with the rim a crossing shows its order by, on its own square", () => {
+    const s = straight();
+    const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+    game.redraw(dr, game.newDrawState(s, TS), {
+      prev: null,
+      state: s,
+      dir: 1,
+      ui: game.newUi(s),
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    const { width } = sticksLayout(straightDraw, 3, TS);
+    const widths = new Set(opsOfKind(dr.ops, "line").map((l) => l.thickness));
+    expect([...widths]).toEqual([width + 2, width]);
+    expect(opsOfKind(dr.ops, "circle")).toEqual([]);
+    const sizeAt = (text: string) => game.computeSize(game.decodeParams(text), TS).w;
+    // The side is the root of 24 pieces' 8 units each, or 6.
+    expect(sizeAt("24")).toBeGreaterThan(sizeAt("24S"));
+  });
+
+  it("is called by its own name in the status bar", () => {
+    const bent = start();
+    expect(game.statusbarText(bent, game.newUi(bent))).toContain("Ropes left: 4");
+    const s = straight();
+    expect(game.statusbarText(s, game.newUi(s))).toContain("Sticks left: 3");
+  });
+
+  it("bounds the pieces a board of it has", () => {
+    expect(game.validateParams(game.decodeParams("2"), true)).toBeNull();
+    expect(game.validateParams(game.decodeParams("2S"), true)).toBe(
+      "Straight: ropes must be at least 3.",
+    );
+    expect(game.validateParams(game.decodeParams("3S"), true)).toBeNull();
   });
 });

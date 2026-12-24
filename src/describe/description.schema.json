@@ -2647,8 +2647,15 @@
                         "type": "string"
                       },
                       "density": {
-                        "type": "integer",
-                        "minimum": 1
+                        "oneOf": [
+                          { "type": "integer", "minimum": 1 },
+                          {
+                            "type": "object",
+                            "minProperties": 2,
+                            "additionalProperties": { "type": "integer", "minimum": 1 }
+                          }
+                        ],
+                        "description": "One number, or one for each ruleset, by its choice's name."
                       },
                       "lost": {
                         "type": "string"
@@ -2716,9 +2723,15 @@
               "description": "The layer of a planning game's position that its moves score, a count `over: board` of `integers`, which the status bar says after the moves made (`Moves: 7   Score: 12`), as Same Game's is."
             },
             "left": {
-              "type": "string",
-              "minLength": 1,
-              "description": "What the status bar of a planning game of paths calls them, with how many are left (`Threads`, for `Threads left: 12`), in place of the moves. Only where the `id` writes paths, where the places are the pieces `waits` marks, which it counts while `present` is not 0 on them (`Sticks left: 12`), or where the board draws `cells`, whose squares painted as a gem it counts (`Gems: 4`)."
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "minProperties": 2,
+                  "additionalProperties": { "type": "string", "minLength": 1 }
+                }
+              ],
+              "description": "One word, or one for each ruleset, by its choice's name: what the status bar of a planning game of paths calls them, with how many are left (`Threads`, for `Threads left: 12`), in place of the moves. Only where the `id` writes paths, where the places are the pieces `waits` marks, which it counts while `present` is not 0 on them (`Sticks left: 12`), or where the board draws `cells`, whose squares painted as a gem it counts (`Gems: 4`)."
             },
             "noMistakes": {
               "type": "string",
@@ -4182,6 +4195,12 @@
                       "type": "string"
                     }
                   },
+                  "through": {
+                    "type": "object",
+                    "minProperties": 2,
+                    "additionalProperties": { "type": "integer", "minimum": 2 },
+                    "description": "How many points a piece runs through under each ruleset, by its choice's name, where a ruleset's run through fewer than `sticks` has layers for (Mikado's straight sticks beside its ropes): the desc writes those alone, and the other layers are 0. Pieces through two points have no dots, so under such a ruleset `dots` is empty and the order shows at the crossings."
+                  },
                   "meets": {
                     "type": "string"
                   },
@@ -4997,12 +5016,25 @@
               "additionalProperties": false,
               "properties": {
                 "length": {
-                  "type": "array",
-                  "minItems": 2,
-                  "maxItems": 2,
-                  "items": {
-                    "type": "integer"
-                  }
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": { "type": "integer" }
+                    },
+                    {
+                      "type": "object",
+                      "minProperties": 2,
+                      "additionalProperties": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": { "type": "integer" }
+                      }
+                    }
+                  ],
+                  "description": "One span, or one for each ruleset, by its choice's name."
                 }
               }
             },
@@ -7580,6 +7612,12 @@
                       },
                       "longer": {
                         "$ref": "#/$defs/sizeBound"
+                      },
+                      "numbers": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": { "$ref": "#/$defs/sizeBound" },
+                        "description": "By a number setting that gives a size, the least and the most of it a board of the choice has, within the setting's own (Mikado's ropes, fewer than its sticks)."
                       },
                       "width": {
                         "$ref": "#/$defs/sizeBound",

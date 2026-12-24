@@ -25,12 +25,16 @@ import {
 } from "./setting.ts";
 
 /** Bounds on a board's size a choice sets: on its sides, that it is
- * square, and a tier's own, by the tier's index, kept only on a board
+ * square, on its number sizes, and a tier's own, by the tier's index, kept only on a board
  * whose number sizes are `sizes` where given. */
 export type ChoiceBounds = SizeBounds & {
   readonly square?: true;
   /** Both sides odd. */
   readonly odd?: true;
+  /** By a number setting that gives a size, the bounds of it. */
+  readonly numbers?: Readonly<
+    Record<string, { readonly min?: number; readonly max?: number }>
+  >;
   readonly tiers?: readonly (SizeBounds & {
     readonly tier: number;
     readonly sizes?: Readonly<Record<string, number>>;
@@ -149,6 +153,23 @@ function codesSegment(s: ChoiceSetting): ParamsSegment<BoardParams> {
   };
 }
 
+/** What a board `p` past one of a choice's bounds, on a number size or on its
+ * sides, is told, without its full stop, or `null` within them. */
+function beyondChoice(
+  { numbers = {}, ...sides }: ChoiceBounds,
+  p: BoardParams,
+  cx: SettingContext,
+): string | null {
+  for (const [id, { min, max }] of Object.entries(numbers)) {
+    const n = p.sizes?.[id] ?? 0;
+    const s = cx.deal.settings.find((x) => x.id === id);
+    const what = s !== undefined && isNumber(s) ? s.name : id;
+    if (min !== undefined && n < min) return `${what} must be at least ${min}`;
+    if (max !== undefined && n > max) return `${what} must be at most ${max}`;
+  }
+  return beyond(sides, p);
+}
+
 /** Why board `p` cannot have choice `s` as it is: a ruleset's least board,
  * or the bounds a choice sets. A choice of the deal's is held to them in a
  * full ID alone, which names it, and a tier's bounds hold only there. */
@@ -176,7 +197,7 @@ export function choiceRefusal(
   if (b.square === true && p.w !== p.h) return `${c.name}: the grid must be square.`;
   if (b.odd === true && (p.w % 2 === 0 || p.h % 2 === 0))
     return `${c.name}: width and height must both be odd.`;
-  const past = beyond(b, p);
+  const past = beyondChoice(b, p, cx);
   if (past !== null) return `${c.name}: ${past[0].toLowerCase()}${past.slice(1)}.`;
   if (!full) return null;
   for (const { tier, sizes, ...tb } of b.tiers ?? []) {

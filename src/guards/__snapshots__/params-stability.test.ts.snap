@@ -430,13 +430,18 @@ bump:settings.clueTypes  full=5de  brief=5"
 
 exports[`encoded params are byte-stable > mikado 1`] = `
 "default  full=30
-preset:15 sticks  full=15
-preset:60 sticks  full=60
-preset:100 sticks  full=100
+preset:Sticks/Sticks: 15 pieces  full=15
+preset:Sticks/Sticks: 60 pieces  full=60
+preset:Sticks/Sticks: 100 pieces  full=100
+preset:Ropes/Ropes: 8 pieces  full=8R
+preset:Ropes/Ropes: 20 pieces  full=20R
+preset:Ropes/Ropes: 50 pieces  full=50R
+preset:Ropes/Ropes: 100 pieces  full=100R
 bump:w  full=30
 bump:h  full=30
 bump:diff  full=30
-bump:sizes.n  full=31"
+bump:sizes.n  full=31
+bump:sizes.mode  full=30R"
 `;
 
 exports[`encoded params are byte-stable > mines 1`] = `
@@ -815,17 +820,6 @@ preset:5x5  full=5x5
 bump:w  full=5x4
 bump:diff  full=4x4
 bump:settings.shuffles  full=4x4m1"
-`;
-
-exports[`encoded params are byte-stable > skein 1`] = `
-"default  full=20
-preset:8 ropes  full=8
-preset:50 ropes  full=50
-preset:100 ropes  full=100
-bump:w  full=20
-bump:h  full=20
-bump:diff  full=20
-bump:sizes.n  full=21"
 `;
 
 exports[`encoded params are byte-stable > slant 1`] = `

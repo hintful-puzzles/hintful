@@ -123,6 +123,16 @@ function codeOut(
   };
 }
 
+/** Refuses `whose` bounds of setting `id` on `size`, unless a number setting
+ * gives it. */
+function numberSize(json: SettingsJson, id: string, size: string, whose: string): void {
+  const by = json.settings?.[size];
+  if (by?.kind !== "number" || by.gives !== "size")
+    throw new CompileError(
+      `settings ${id}: ${whose}bounds on ${size}, which no number setting gives`,
+    );
+}
+
 /** `s`'s choices as the engine holds them: the tiers each takes, and its
  * bounds, a tier's by its index, the sizes a tier's are kept on each a
  * number setting's that gives a size. */
@@ -143,14 +153,10 @@ function choicesOut(
     };
     if (bounds === undefined) return bare;
     const { tiers: byTier, ...all } = bounds;
+    for (const size of Object.keys(all.numbers ?? {})) numberSize(json, id, size, "");
     for (const b of Object.values(byTier ?? {}))
-      for (const size of Object.keys(b.sizes ?? {})) {
-        const by = json.settings?.[size];
-        if (by?.kind !== "number" || by.gives !== "size")
-          throw new CompileError(
-            `settings ${id}: a tier's bounds on ${size}, which no number setting gives`,
-          );
-      }
+      for (const size of Object.keys(b.sizes ?? {}))
+        numberSize(json, id, size, "a tier's ");
     return {
       ...bare,
       bounds: {

@@ -93,7 +93,7 @@ jobs:
       # (`scripts/checks/test-cost.ts`, `BUDGET.shard`). The count is read
       # from here, so this list is the only place it is written.
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     env:
       GATE_CI_PART: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:

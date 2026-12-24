@@ -24,7 +24,13 @@ import {
   stickDistance2,
   sticksOf,
 } from "./sticks.ts";
-import { type SticksDraw, shownAt, sticksLayout } from "./sticks-draw.ts";
+import {
+  type PileDraw,
+  pileDrawn,
+  type SticksDraw,
+  shownAt,
+  sticksLayout,
+} from "./sticks-draw.ts";
 
 /** Each arrow's step along the two axes, `y` growing downward. */
 const DELTA: Readonly<Record<number, readonly [number, number]>> = {
@@ -34,12 +40,21 @@ const DELTA: Readonly<Record<number, readonly [number, number]>> = {
   [CURSOR_RIGHT]: [1, 0],
 };
 
-/** The sticks of `s`, and which are still in the pile. */
+/** The sticks of `s`, which are still in the pile, and how it is drawn. */
 function pileOf(
-  draw: SticksDraw["sticks"],
+  sticks: SticksDraw,
   s: PositionState<Layers, unknown>,
-): { readonly sticks: readonly Stick[]; readonly on: ArrayLike<number> } {
-  return { sticks: sticksOf(s.position, draw.ends), on: s.position[draw.present] };
+): {
+  readonly sticks: readonly Stick[];
+  readonly on: ArrayLike<number>;
+  readonly draw: PileDraw;
+} {
+  const draw = pileDrawn(sticks, s.board.dealt as object);
+  return {
+    sticks: sticksOf(s.position, draw.ends),
+    on: s.position[draw.present],
+    draw,
+  };
 }
 
 /** How near a press must come to a stick to take it, in pixels, at `ts` a
@@ -141,7 +156,7 @@ function nearestOf(
  * still there, and moves on the same press, as a grid's does: to the nearest
  * stick of all where none lies that way. `true` where anything changed. */
 function stepCursor(
-  { sticks, on }: ReturnType<typeof pileOf>,
+  { sticks, on }: Pick<ReturnType<typeof pileOf>, "sticks" | "on">,
   cursor: GridCursor,
   button: number,
 ): boolean {
@@ -161,11 +176,7 @@ function stepCursor(
 
 /** The layout of `draw` on `s`'s board at tile size `ts`, the reach of a
  * press in units, and the units of a pixel. */
-function scaled(
-  draw: SticksDraw["sticks"],
-  s: PositionState<Layers, unknown>,
-  ts: number,
-) {
+function scaled(draw: PileDraw, s: PositionState<Layers, unknown>, ts: number) {
   const layout = sticksLayout(draw, s.board.w * s.board.h, ts);
   const perPixel = STICKS_SIDE / layout.area.w;
   return { layout, perPixel, reach: reachOf(layout.width, ts) * perPixel };
@@ -173,13 +184,13 @@ function scaled(
 
 /** The pixel a press on stick `i` lands at: where the most of it shows. */
 export function stickPoint(
-  draw: SticksDraw["sticks"],
+  pile: SticksDraw,
   s: PositionState<Layers, unknown>,
   tileSize: number,
   i: number,
 ): Point {
+  const { sticks, on, draw } = pileOf(pile, s);
   const { layout, reach } = scaled(draw, s, tileSize);
-  const { sticks, on } = pileOf(draw, s);
   const { x, y } = layout.pixel(pressPoint(sticks, on, i, reach));
   return { x: Math.round(x), y: Math.round(y) };
 }
@@ -189,14 +200,14 @@ export function sticksGeometry<
   P extends Layers,
   B,
   Ds extends { readonly tileSize: number },
->({
-  sticks: draw,
-}: SticksDraw): TargetGeometry<PositionState<P, B>, { cursor: GridCursor }, Ds, Point> {
+>(
+  pile: SticksDraw,
+): TargetGeometry<PositionState<P, B>, { cursor: GridCursor }, Ds, Point> {
   return {
     noun: "stick",
     pointerTarget(s, ds, p) {
+      const { sticks, on, draw } = pileOf(pile, s);
       const { layout, perPixel, reach } = scaled(draw, s, ds.tileSize);
-      const { sticks, on } = pileOf(draw, s);
       const at = {
         x: (p.x - layout.area.x) * perPixel,
         y: (p.y - layout.area.y) * perPixel,
@@ -204,9 +215,9 @@ export function sticksGeometry<
       const i = topmostAt(sticks, on, at, reach);
       return i < 0 ? null : { x: i, y: 0 };
     },
-    pointAt: (s, ds, { x: i }) => stickPoint(draw, s, ds.tileSize, i),
+    pointAt: (s, ds, { x: i }) => stickPoint(pile, s, ds.tileSize, i),
     cursorTarget(s, { cursor }) {
-      const on = s.position[draw.present];
+      const on = s.position[pile.sticks.present];
       return cursor.x >= 0 && cursor.x < on.length && on[cursor.x] !== 0
         ? { x: cursor.x, y: 0 }
         : null;
@@ -215,6 +226,6 @@ export function sticksGeometry<
       cursor.x = x;
       cursor.y = 0;
     },
-    moveCursor: (s, { cursor }, button) => stepCursor(pileOf(draw, s), cursor, button),
+    moveCursor: (s, { cursor }, button) => stepCursor(pileOf(pile, s), cursor, button),
   };
 }

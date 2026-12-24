@@ -1,21 +1,35 @@
 # Mikado's cases, which the engine's tests read
 # (src/engine/testing/game-cases.ts). Each expectation is worked out from the
 # rules by hand. The pile, its drawing, its input and its deal are tested on
-# the `piling` fixture (engine/position/sticks.test.ts).
+# the `piling` fixture (engine/position/sticks.test.ts), and a pile of ropes
+# on `roping` (engine/position/ropes.test.ts).
 #
-# The board most cases are played on, on the square of 1000 a side, listed
-# from the bottom up. Stick 1 lies across the middle; 2 and 3 cross it, on
+# The board most cases of sticks are played on, on the square of 1000 a side,
+# listed from the bottom up. Stick 1 lies across the middle; 2 and 3 cross it, on
 # top of it; 4 lies apart in a corner.
 #
 #   1: 100,500 to 900,500
 #   2: 500,100 to 500,900
 #   3: 300,100 to 300,900
 #   4: 700,700 to 900,900
+#
+# The board most cases of ropes are played on, each rope from its first dot
+# through its two bends to its second dot.
+#
+#   1: 100,500  300,520  500,480  700,500   along the middle
+#   2: 500,480  520,350  600,250  800,200   its first dot on 1's second bend
+#   3: 600,250  450,350  400,600  420,800   its first dot on 2's second bend,
+#                                            and across 1
+#   4: 800,700  850,750  900,820  880,900   apart, in a corner
+#
+# 2's dot lies over 1, and 3's over 2, so 3 lies over 1, which it crosses.
 
 hint:
   params:
     - {n: 10}
     - {n: 20}
+    - {n: 8, mode: 1}
+    - {n: 12, mode: 1}
   seeds: 4
   # By hand: a walk by hints alone makes no mark, so it never meets `waits`
   # or `chainOut`. 1 is marked as waiting for 2, but 3 lies on it too; and
@@ -25,6 +39,15 @@ hint:
     chainOut: {id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900", moves: [{wait: 1, on: 2}, {wait: 1, on: 3}]}
     # Held on 160 of 160 positions walked.
     comesOut: "20:410,365,949,492;584,881,83,914;873,421,524,466;101,209,410,646;315,105,62,364;474,507,895,892;238,346,297,785;60,478,421,807;843,180,680,537;798,84,771,595;533,201,902,338;146,414,479,629;582,373,911,592;46,799,387,928;323,332,174,761;135,671,700,814;369,183,42,310;685,160,432,435;880,245,377,276;879,729,484,812"
+
+    # By hand, on the board of ropes. 1 is marked as waiting for 2, which 3
+    # lies on; with 2 marked as waiting for 3 too, the pull of 1 takes all
+    # three; with 4 gone, 3 is free over a chain of dots; and 4, left alone,
+    # crosses nothing.
+    ropeWaits: {id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900", moves: [{wait: 1, on: 2}]}
+    ropeChainOut: {id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900", moves: [{wait: 1, on: 2}, {wait: 2, on: 3}]}
+    ropeOverDots: {id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900", moves: [{move: pick, a: 3}]}
+    ropeComesOut: {id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900", moves: [{move: pick, a: 2}, {move: pick, a: 1}, {move: pick, a: 0}]}
 
 ids:
   - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
@@ -40,9 +63,25 @@ ids:
   - {id: "2:100,500,1001,500;1,1,2,2", refused: DESC_OUT_OF_RANGE}
   - {id: "2:100,500,900,500", refused: DESC_TOO_SHORT}
 
+  - id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900"
+    holds:
+      position.x1: [100, 500, 600, 800]
+      position.present: [1, 1, 1, 1]
+    writesBack: true
+  # Two ropes that cross, and no dot to show which is on top.
+  - {id: "2R:100,500,300,450,700,550,900,500;500,100,450,300,550,700,500,900", refused: DESC_HIDDEN_ORDER}
+  # A dot that touches a rope it is not tied to, at no point it bends at.
+  - {id: "2R:100,500,300,450,700,550,900,500;500,500,500,600,600,700,700,800", refused: DESC_HIDDEN_ORDER}
+  - {id: "2R:100,500,300,450,700,550,1001,500;1,1,2,2,3,3,4,4", refused: DESC_OUT_OF_RANGE}
+  - {id: "2R:100,500,300,450,700,550,900,500", refused: DESC_TOO_SHORT}
+
 params:
   - {read: "20", full: "20", refused: false}
   - {read: "3", refused: /at least 4/}
+  - {read: "12R", full: "12R", refused: false}
+  - {read: "100R", refused: false}
+  - {read: "101R", refused: "/^Ropes: number of pieces must be at most 100/"}
+  - {read: "101", refused: false}
 
 positions:
   - id: "4:100,500,900,500;500,100,500,900;300,100,300,900;700,700,900,900"
@@ -62,6 +101,24 @@ positions:
     steps:
       - {rung: waits, says: /must wait for/}
       - {rung: chainOut, step: 2, says: "/the marks put each stick joined to it/"}
+
+  - id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900"
+    solve: true
+    status: solved
+  # 1 lies under 3, which crosses it.
+  - id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900"
+    moves: [{move: catch, a: 0}]
+    status: lost
+  # A mark that is so, and one that is not.
+  - id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900"
+    moves: [{wait: 1, on: 2}, {wait: 1, on: 4}]
+    mistakes: 1
+  # With 4 gone, 3 is the free rope: the dots of 3 on 2 and of 2 on 1 show it
+  # lies over 1, which crosses it.
+  - id: "4R:100,500,300,520,500,480,700,500;500,480,520,350,600,250,800,200;600,250,450,350,400,600,420,800;800,700,850,750,900,820,880,900"
+    moves: [{move: pick, a: 3}]
+    steps:
+      - {rung: ropeOverDots, says: "/^The ringed rope cannot snag: going by the outlined dots, it lies above every rope across it/"}
 
 # A pull of a stick with marks takes out every stick joined to it by marks,
 # each after those it waits for, and stops where one snags.

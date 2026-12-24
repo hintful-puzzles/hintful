@@ -114,6 +114,7 @@ function plain(value: unknown): string {
  * only where they hold something. */
 const GAINED: Readonly<Record<string, readonly string[]>> = {
   knots: ["home", "fixed"],
+  mikado: ["x3", "y3", "x4", "y4"],
 };
 
 /** `value`, a board's field, without the layers it gained that are all 0. */

@@ -37,8 +37,15 @@ import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
 import { LEAVE_TIME } from "./path-draw.ts";
 import { piledStart } from "./pile-deal.ts";
-import { crossingOf, pileReadable, STICKS_SIDE, sticksOf } from "./sticks.ts";
-import { sticksLayout } from "./sticks-draw.ts";
+import {
+  crossingOf,
+  pileReadable,
+  pointAlong,
+  STICKS_SIDE,
+  sticksOf,
+} from "./sticks.ts";
+import { arrowTo, shownAt, sticksLayout } from "./sticks-draw.ts";
+import { knotOutline, waitLine } from "./wait-draw.ts";
 
 const game = positionParts("piling", piling);
 const TS = game.preferredTileSize;
@@ -246,6 +253,48 @@ describe("marks between sticks", () => {
   it("leave the sticks left counted", () => {
     const s = played(take(2));
     expect(game.statusbarText(s, game.newUi(s))).toContain("Sticks left: 2");
+  });
+});
+
+describe("a mark's arrow", () => {
+  it("is drawn from every stick to each one on it, however near its knot", () => {
+    let near = 0;
+    let marks = 0;
+    for (let k = 0; k < 12; k++) {
+      const n = 15;
+      const sticks = sticksOf(
+        piledStart(piling.start, n, randomNew(`near-${k}`)),
+        draw.ends,
+      );
+      const on = sticks.map(() => 1);
+      const pile = sticksLayout(draw, n, TS);
+      for (const [i, s] of sticks.entries())
+        for (const t of sticks.slice(i + 1)) {
+          if (crossingOf(s, t) === null) continue;
+          marks++;
+          const at = pile.pixel(shownAt(sticks, on, i));
+          const line = arrowTo({ layout: pile, ts: TS }, "mark", at, t, 0);
+          if (line === null) throw new Error(`no arrow on pile ${k}, stick ${i}`);
+          const { tail, tip } = line.segment;
+          expect(Math.hypot(tip.x - tail.x, tip.y - tail.y)).toBeGreaterThan(0.5);
+          // Its tip is at the stick it names.
+          const tipOff = Math.min(
+            ...Array.from({ length: 201 }, (_, m) => {
+              const p = pile.pixel(pointAlong(t, m / 200));
+              return Math.hypot(p.x - tip.x, p.y - tip.y);
+            }),
+          );
+          expect(tipOff).toBeLessThan(pile.width + TS / 4);
+          const stroke = {
+            points: t.line.map((p) => pile.pixel(p)),
+            width: pile.width,
+          };
+          if (waitLine("mark", TS, knotOutline(TS, at), { stroke }, 0) === null) near++;
+        }
+    }
+    // Piles with no knot too near for the straight way would test nothing.
+    expect(marks).toBeGreaterThan(50);
+    expect(near).toBeGreaterThan(0);
   });
 });
 

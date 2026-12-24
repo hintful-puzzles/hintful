@@ -2,8 +2,10 @@
 
 # A fixture, not a game: ropes in a pile whose order is read at their dots,
 # for the tests of a board of curves, its rope deal, the relations the id
-# reads off it and the hint's dots. A rope comes off when no rope above it
-# meets it; one taken while covered snags, which loses the board.
+# reads off it and the hint's dots; and under a second ruleset straight sticks,
+# for the tests of a board whose pieces a ruleset chooses. A piece comes off
+# when no piece above it meets it; one taken while covered snags, which loses
+# the board.
 game: roping
 help:
   rules: Take every rope off the pile.
@@ -11,6 +13,8 @@ help:
 produces: position
 sizes:
   n: { min: 2 }
+  # 1 where the pieces are straight sticks.
+  mode: { min: 0, max: 1 }
 space:
   cells: "n"
   units: []
@@ -68,7 +72,7 @@ hint:
       ring: "{head}"
       marks: { outline: { rope: "{on}", wait: "{on}" } }
     - step: shown
-      when: "exists d in meets(head): present(d) = 1"
+      when: "mode = 0 and exists d in meets(head): present(d) = 1"
       ring: "{head}"
       marks: { outline: { dot: "{d in meets(head) where present(d) = 1}" } }
     - { step: leaves, ring: "{head}" }
@@ -82,21 +86,36 @@ settings:
     gives: size
     min: 2
     default: 6
-    words: "{n} ropes"
+    words: "{n} pieces"
+  mode:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Bent, code: "", rule: The order shows at the dots. }
+      - name: Straight
+        code: S
+        rule: The order shows at the crossings.
+        bounds: { numbers: { n: { min: 3 } } }
 deal:
-  pile: { length: [3, 5] }
+  pile: { length: { Bent: [3, 5], Straight: [4, 7] } }
 id:
-  - { sticks: [x1, y1, x2, y2, x3, y3], meets: meets, dots: dots }
+  - sticks: [x1, y1, x2, y2, x3, y3]
+    through: { Bent: 3, Straight: 2 }
+    meets: meets
+    dots: dots
   - { blank: present, start: 1 }
   - { blank: snag }
 play:
   gestures:
     take: { tap: a, does: take its rope, otherwise: stuck }
   draw:
-    - { sticks: [x1, y1, x2, y2, x3, y3], present: present, density: 8, lost: snag }
-  boards: ["4", "6"]
+    - sticks: [x1, y1, x2, y2, x3, y3]
+      present: present
+      density: { Bent: 8, Straight: 6 }
+      lost: snag
+  boards: ["4", "6", "6S"]
   losses: Snags
-  left: Ropes
+  left: { Bent: Ropes, Straight: Sticks }
   waits: { noun: rope, blocks: onTop, present: present }
   hintMarks:
     ring: the rope to mark or take.

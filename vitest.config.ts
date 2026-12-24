@@ -1,4 +1,4 @@
-import { globSync, readdirSync } from "node:fs";
+import { globSync, readdirSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import {
   configDefaults,
@@ -58,8 +58,17 @@ const SHARD = shardFromEnv(process.env);
  * a run of the whole suite walks each spread file in as many shares as they do
  * together, few games to a share: `GATE_CI_SHARES=1`, which `scripts/gate.sh`
  * sets for a commit that stages one. */
-const CI_SHARDS = 4;
+const CI_SHARDS = ciShards();
 const AS_CI = SHARD === null && process.env["GATE_CI_SHARES"] === "1";
+
+/** The shards `gate.yml`'s matrix lists, the one place their count is
+ * written. */
+function ciShards(): number {
+  const workflow = readFileSync(".github/workflows/gate.yml", "utf8");
+  const listed = /^\s*shard: \[([\d, ]+)\]$/m.exec(workflow);
+  if (listed === null) throw new Error("vitest.config: gate.yml lists no shards");
+  return listed[1].split(",").length;
+}
 
 /**
  * The suite as vitest projects: the spread files once per share, every other

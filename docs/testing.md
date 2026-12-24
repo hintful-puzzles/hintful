@@ -1147,7 +1147,7 @@ take more than half a CI shard's run is spread: list it in `SPREAD` in
 `vitest.config.ts`, and it runs once per share, each run walking the share
 [`sweep-share.ts`](../src/engine/testing/sweep-share.ts) gives it. The
 `build-pipeline` spec's "No one test file sets the gate's wall clock" is the
-bound. CI walks it in sixteen shares, a few games each, where a check that
+bound. CI walks it in more shares, a few games each, where a check that
 reads across its cases may not hold: a commit that stages a spread file runs it
 so, and `GATE_CI_SHARES=1` does by hand.
 
@@ -1157,8 +1157,8 @@ so, and `GATE_CI_SHARES=1` does by hand.
   is a walk to trim, not to share.
 - **Put a check that walks nothing under `FIRST_SHARE`**, so it runs once.
 - **CI walks more, smaller shares than a runner has workers**: each of its
-  shards walks four shares of its own, so a share holds a sixteenth of the
-  sweep's list with four shards, and less with each shard added
+  shards walks four shares of its own, so a share holds less of the
+  sweep's list with each shard added
   ([`gate-shard.ts`](../src/engine/testing/gate-shard.ts)). A share may hold
   three or four games, so a floor summed over a share's games passes or fails
   by which games it drew.

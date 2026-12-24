@@ -6,6 +6,7 @@
  */
 
 import { MAX_BOARD_AREA } from "../engine/game-id/params.ts";
+import type { OfRuleset } from "../engine/position/of-ruleset.ts";
 import type { ListSize } from "../engine/position/params.ts";
 import { SIDE_WAYS, SOLID_TILINGS } from "../engine/position/tiling.ts";
 import { compileExpr } from "./compile-expr.ts";
@@ -981,10 +982,39 @@ function drawnPoints(
   };
 }
 
+/** `value` as the engine reads it, where a ruleset may choose it: itself, or
+ * the value of each of the ruleset's choices, in their order. Refused where it
+ * is given by names that are not all of them, or the game has no rulesets that
+ * a size gives. */
+export function byRuleset<T extends string | number | readonly number[]>(
+  where: string,
+  value: T | Readonly<Record<string, T>>,
+  { settings = {}, sizes }: Pick<PlanningJson, "settings" | "sizes">,
+): OfRuleset<T> {
+  if (typeof value !== "object" || Array.isArray(value)) return value as T;
+  const named = value as Readonly<Record<string, T>>;
+  const [ruleset] = Object.entries(settings).flatMap(([by, s]) =>
+    s.kind === "choice" && s.gives === "size" && s.kw === undefined ? [{ by, s }] : [],
+  );
+  if (ruleset === undefined)
+    throw new CompileError(`${where}: by ruleset, and no size is one`);
+  const { by, s } = ruleset;
+  const names = (s.choices ?? []).map((c) => c.name);
+  for (const name of Object.keys(named))
+    if (!names.includes(name))
+      throw new CompileError(`${where}: ${by} has no choice ${name}`);
+  const each = names.map((name) => {
+    if (!Object.hasOwn(named, name))
+      throw new CompileError(`${where}: none for ${name}`);
+    return named[name];
+  });
+  return { by, from: sizes[by].min, each };
+}
+
 /** A list board's sticks: refused but on a list board, their ends the layers
  * the ID's `sticks` segment writes, and the layers `present` and `lost` of 0
  * and 1 a stick. */
-function drawnSticks(
+export function drawnSticks(
   drawn: Extract<DrawJson, { sticks: readonly string[] }>,
   json: PlanningJson,
 ) {
@@ -995,7 +1025,7 @@ function drawnSticks(
     );
   const ends = drawn.sticks;
   const segment = id.find(
-    (s) =>
+    (s): s is SticksJson =>
       "sticks" in s &&
       s.sticks.length === ends.length &&
       s.sticks.every((name, k) => name === ends[k]),
@@ -1008,15 +1038,46 @@ function drawnSticks(
     if (!Object.hasOwn(position, name) || !isBit(position[name]))
       throw new CompileError(`play draw: ${name}, no layer of 0 and 1 a stick`);
   const { present, density, lost } = drawn;
+  const through = throughOf(segment, json);
   return {
     sticks: {
       ends,
+      ...(through === null ? {} : { through }),
       present,
-      density,
+      density: byRuleset("play draw: density", density, json),
       ...(lost === undefined ? {} : { lost }),
-      ...("dots" in segment && segment.dots !== undefined ? { dots: true } : {}),
+      ...(segment.dots === undefined ? {} : { dots: true }),
     },
   };
+}
+
+type SticksJson = Extract<
+  NonNullable<PlanningJson["id"]>[number],
+  { sticks: string[] }
+>;
+
+/** How many points a pile's pieces run through under each ruleset, or
+ * `null` where it is every one `sticks` has layers for. Refused where a
+ * ruleset's are fewer than two or more than there are layers for, or no
+ * ruleset's are all of them; or where the pile has dots, and no ruleset's
+ * pieces have a point between their ends for a dot to lie on. */
+function throughOf(
+  { sticks, through, dots }: SticksJson,
+  json: PlanningJson,
+): OfRuleset<number> | null {
+  const most = sticks.length / 2;
+  if (dots !== undefined && most < 3)
+    throw new CompileError(
+      "id: sticks with dots, and no point for a dot to lie on between a stick's ends",
+    );
+  if (through === undefined) return null;
+  const points = byRuleset("id: sticks through", through, json);
+  const each = typeof points === "number" ? [points] : points.each;
+  if (each.some((n) => n < 2 || n > most) || Math.max(...each) !== most)
+    throw new CompileError(
+      `id: sticks through ${each.join(", ")} points, of ${most} there are layers for`,
+    );
+  return points;
 }
 
 /** A list board's cards: refused but on a list board, its target a size,
@@ -2092,6 +2153,7 @@ function checkSticks(
       `id: sticks ${s.sticks.join(", ")}, not an x and a y for each point`,
     );
   checkOpen("sticks", s.sticks, applied);
+  throughOf(s, applied);
   for (const name of [s.meets, s.dots])
     if (name !== undefined && !relationIn(applied, name))
       throw new CompileError(`id: sticks reads ${name}, no dealt relation`);
@@ -2178,15 +2240,7 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
     return { ...s, once };
   }
   // `valueBounds` carries the least.
-  if ("values" in s) {
-    const { least: _, mark, ...plain } = s;
-    const values = isName(applied.position[s.values].domain, OPEN_DOMAIN)
-      ? { ...plain, open: true as const }
-      : plain;
-    if (mark === undefined) return values;
-    const once = applied.position[mark.layer].once;
-    return { ...values, mark: { ...mark, once: once?.k === "num" ? once.v : 1 } };
-  }
+  if ("values" in s) return valuesRead(s, applied);
   if ("blank" in s) {
     const layer = applied.position[s.blank];
     if (layer.over === "board") return { ...s, board: true };
@@ -2216,6 +2270,7 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
     const { across, wraps } = networkOf(applied);
     return { ...s, across, wraps };
   }
+  if ("sticks" in s) return sticksRead(s, applied);
   if (!("bits" in s)) return s;
   if (relationIn(applied, s.bits)) return { ...s, relation: true };
   const { once } = applied.position[s.bits];
@@ -2224,6 +2279,27 @@ function segmentRead(s: Segment, applied: PlanningJson, turning: Turning | null)
   if (value.k !== "num")
     throw new CompileError(`id: ${s.bits} holds once what is no number`);
   return { ...s, once: value.v };
+}
+
+/** A segment of free values, open where their domain is, and what its mark is
+ * once. */
+function valuesRead(
+  { least: _, mark, ...plain }: Extract<Segment, { values: string }>,
+  { position }: PlanningJson,
+) {
+  const values = isName(position[plain.values].domain, OPEN_DOMAIN)
+    ? { ...plain, open: true as const }
+    : plain;
+  if (mark === undefined) return values;
+  const once = position[mark.layer].once;
+  return { ...values, mark: { ...mark, once: once?.k === "num" ? once.v : 1 } };
+}
+
+/** A pile's segment, its pieces' points as each ruleset has them. */
+function sticksRead(s: SticksJson, applied: PlanningJson) {
+  const { through: _, ...plain } = s;
+  const through = throughOf(s, applied);
+  return through === null ? plain : { ...plain, through };
 }
 
 /** The square's units of area to a point, which the points are drawn and
@@ -2665,7 +2741,7 @@ export function positionPlayBlock(
     losses,
     limit,
     score,
-    left,
+    left: left === undefined ? undefined : byRuleset("play left", left, json),
     shuffles,
     places,
     ...(unused.length === 0 ? {} : { unused }),

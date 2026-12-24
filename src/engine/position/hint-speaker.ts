@@ -25,7 +25,7 @@ import { wiredKind } from "./network-draw.ts";
 import { BUTTON } from "./pick-input.ts";
 import type { Planner } from "./planners/planner.ts";
 import { dotChain, sticksOf } from "./sticks.ts";
-import { DOT, type DotMark } from "./sticks-draw.ts";
+import { DOT, type DotMark, pileDrawn } from "./sticks-draw.ts";
 import { pieceKind } from "./tiles.ts";
 
 /** What a step is told by, its elements the cells' indices, and its ring by
@@ -247,9 +247,10 @@ export function speakerOf<P extends Layers, B, R extends string>(
   type State = PositionState<P, B>;
   const { draw, gesture } = on;
   if ("sticks" in draw && draw.sticks.dots === true) {
-    const { ends, present } = draw.sticks;
-    const dotted = (s: State, from: number, to: number) =>
-      dotChain(sticksOf(s.position, ends), s.position[present], from, to);
+    const dotted = (s: State, from: number, to: number) => {
+      const { ends, present } = pileDrawn(draw, s.board.dealt as object);
+      return dotChain(sticksOf(s.position, ends), s.position[present], from, to);
+    };
     return speaker({ ...on, dotted }, CELL, (s: State, c: number) =>
       squareAt(c, s.board),
     );

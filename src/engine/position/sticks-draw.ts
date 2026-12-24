@@ -37,7 +37,7 @@ import { CELL, type MarkKind, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../contract/types.ts";
 import { extentOf } from "../points/points.ts";
 import { drawRectCorners } from "../render/draw.ts";
-import { drawConnection } from "../render/path-arrow.ts";
+import { connectGap, drawConnection } from "../render/path-arrow.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { spreadByNearness } from "../render/spread-colors.ts";
 import { TileCache } from "../render/tile-cache.ts";
@@ -52,9 +52,11 @@ import {
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { type OfRuleset, ofRuleset } from "./of-ruleset.ts";
 import { paintCross } from "./path-art.ts";
 import { leaveTime, leavingStep } from "./path-draw.ts";
 import type { PositionDrawState } from "./render.ts";
+import { pointLayers } from "./segments/sticks.ts";
 import {
   crossingsBetween,
   crossingsOf,
@@ -86,20 +88,42 @@ export const DOT: MarkKind<DotMark> = {
   key: ({ of, on }) => `${of}@${on}`,
 };
 
-/** What a board of sticks draws. */
+/** The pile one board draws. */
+export interface PileDraw {
+  readonly ends: StickEnds;
+  /** The layer that is not 0 on a stick still in the pile. */
+  readonly present: string;
+  /** How many units of the square's area, a tile each side, there are to a
+   * stick. */
+  readonly density: number;
+  /** The layer that is 1 on the stick that lost the board. */
+  readonly lost?: string;
+  /** Whether the order is read at the pieces' dots, and not at their
+   * crossings. */
+  readonly dots?: boolean;
+}
+
+/** What a board of sticks draws, of which a ruleset may choose how many
+ * points a piece runs through and how close the pile lies. */
 export interface SticksDraw {
-  readonly sticks: {
-    readonly ends: StickEnds;
-    /** The layer that is not 0 on a stick still in the pile. */
-    readonly present: string;
-    /** How many units of the square's area, a tile each side, there are to a
-     * stick. */
-    readonly density: number;
-    /** The layer that is 1 on the stick that lost the board. */
-    readonly lost?: string;
-    /** Whether the order is read at the pieces' dots, and not at their
-     * crossings. */
-    readonly dots?: boolean;
+  readonly sticks: Omit<PileDraw, "density"> & {
+    readonly through?: OfRuleset<number>;
+    readonly density: OfRuleset<number>;
+  };
+}
+
+/** The pile `draw` draws on a board of `sizes`. Pieces through two points
+ * have no dots. */
+export function pileDrawn(
+  { sticks: { through, ...draw } }: SticksDraw,
+  sizes: object,
+): PileDraw {
+  const ends = pointLayers({ sticks: draw.ends, through }, sizes);
+  return {
+    ...draw,
+    ends,
+    density: ofRuleset(draw.density, sizes),
+    dots: draw.dots === true && ends.length > 4,
   };
 }
 
@@ -154,7 +178,7 @@ export interface SticksLayout {
 }
 
 export function sticksLayout(
-  { density, dots }: SticksDraw["sticks"],
+  { density, dots }: Pick<PileDraw, "density" | "dots">,
   n: number,
   ts: number,
 ): SticksLayout {
@@ -177,8 +201,8 @@ export function sticksLayout(
 }
 
 /** The size of a board of `n` sticks drawn at `ts` a tile. */
-export function sticksSize(draw: SticksDraw, n: number, ts: number): Size {
-  const { area, border } = sticksLayout(draw.sticks, n, ts);
+export function sticksSize(draw: PileDraw, n: number, ts: number): Size {
+  const { area, border } = sticksLayout(draw, n, ts);
   return { w: area.w + 2 * border, h: area.h + 2 * border };
 }
 
@@ -315,13 +339,43 @@ function trace(dr: GameDrawing, layout: SticksLayout, s: Stick, color: number): 
   stroke(dr, layout, s, color, Math.max(2, Math.round(layout.width / 3)));
 }
 
+/** How long an arrow is drawn, at least, in tiles. */
+const LEAST_ARROW = 0.35;
+
+/** The arrow of a mark from the knot `at` to piece `s`: to the piece's
+ * nearest point, or where the knot lies too close to it for an arrow, to the
+ * nearest that leaves room for one, since a mark always shows what it waits
+ * for. */
+export function arrowTo(
+  { layout, ts }: Pick<SticksScene, "layout" | "ts">,
+  name: string,
+  at: Point,
+  s: Stick,
+  color: number,
+): WaitLine | null {
+  const knot = knotOutline(ts, at);
+  const { width } = layout;
+  const points = s.line.map((p) => layout.pixel(p));
+  const nearest = waitLine(name, ts, knot, { stroke: { points, width } }, color);
+  if (nearest !== null) return nearest;
+  const room = knot.disc.r + width / 2 + 2 * connectGap(ts) + LEAST_ARROW * ts;
+  const [tip] = Array.from({ length: 101 }, (_, k) =>
+    layout.pixel(pointAlong(s, k / 100)),
+  )
+    .filter((p) => distance(at, p) >= room)
+    .sort((p, q) => distance(at, p) - distance(at, q));
+  return tip === undefined
+    ? null
+    : waitLine(name, ts, knot, { disc: { at: tip, r: width / 2 } }, color);
+}
+
 /** The arrow of each mark shown between sticks at rest. */
 function waitArrows(
   scene: SticksScene,
   after: ArrayLike<number>,
   shown: ReturnType<typeof marksShown>,
 ): readonly WaitLine[] {
-  const { layout, ts, sticks, resting } = scene;
+  const { layout, sticks, resting } = scene;
   const lines = new Map<string, WaitLine>();
   const at = (piece: number): number | null =>
     piece >= 1 && piece <= sticks.length && resting[piece - 1] ? piece - 1 : null;
@@ -330,15 +384,9 @@ function waitArrows(
       const from = at(m.wait);
       const to = at(m.on);
       if (from === null || to === null) continue;
-      const knot = knotOutline(ts, layout.pixel(shownAt(sticks, after, from)));
-      const stick = {
-        stroke: {
-          points: sticks[to].line.map((p) => layout.pixel(p)),
-          width: layout.width,
-        },
-      };
+      const knot = layout.pixel(shownAt(sticks, after, from));
       const name = WAIT.key(m);
-      const line = waitLine(name, ts, knot, stick, color);
+      const line = arrowTo(scene, name, knot, sticks[to], color);
       if (line === null) lines.delete(name);
       else lines.set(name, line);
     }
@@ -366,7 +414,7 @@ function paintFlash(
  * step of a line it shows leaves them, which of them are in the pile before
  * and after it, and how far it is. */
 function sceneOf<P extends Layers, B, M>(
-  draw: SticksDraw["sticks"],
+  draw: PileDraw,
   ts: number,
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
 ) {
@@ -601,17 +649,18 @@ function paintMarks(
 
 /** Paint the board of sticks `draw` describes. */
 export function redrawSticks<P extends Layers, B, M>(
-  { sticks: draw }: SticksDraw,
+  sticks: SticksDraw,
   dr: GameDrawing,
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
 ): void {
   const { state, ui, flash, hint, mistakes = [] } = frame;
+  const draw = pileDrawn(sticks, state.board.dealt as object);
   // A dead end's outline shows where no hint does.
   const marked = hint ?? frame.deadEnd;
   const { scene, before, after, progress } = sceneOf(draw, ds.tileSize, frame);
   const n = state.board.w * state.board.h;
-  const board = { x: 0, y: 0, ...sticksSize({ sticks: draw }, n, ds.tileSize) };
+  const board = { x: 0, y: 0, ...sticksSize(draw, n, ds.tileSize) };
   dr.drawRect(board, COL_AREA);
   if (flash.winning) paintFlash(dr, scene, (step) => flash.win(step));
   const marks = stepMarks(marked);

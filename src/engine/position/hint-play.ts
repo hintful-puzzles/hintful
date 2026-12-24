@@ -103,7 +103,7 @@ function middle<
 ): Point {
   if ("tubes" in cx.draw) return tubeCenter(s.board, tileSize, cell % s.board.w);
   if ("cards" in cx.draw) return onCards(cx, s, tileSize, { x: cell, y: 0 });
-  if ("sticks" in cx.draw) return stickPoint(cx.draw.sticks, s, tileSize, cell);
+  if ("sticks" in cx.draw) return stickPoint(cx.draw, s, tileSize, cell);
   return middleAt(cx.gesture, tileSize, squareAt(cell, s.board));
 }
 

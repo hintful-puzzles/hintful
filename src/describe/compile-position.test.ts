@@ -6,6 +6,7 @@ import hookingYaml from "../engine/testing/fixtures/hooking/hooking.description.
 import pavingYaml from "../engine/testing/fixtures/paving/paving.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
+import ropingYaml from "../engine/testing/fixtures/roping/roping.description.yaml?raw";
 import seatingYaml from "../engine/testing/fixtures/seating/seating.description.yaml?raw";
 import summingYaml from "../engine/testing/fixtures/summing/summing.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
@@ -3442,6 +3443,100 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tubed(over))).toThrow(message);
+      });
+    });
+
+    describe("a pile whose pieces a ruleset chooses,", () => {
+      const roping = loadDescriptionFile(
+        ropingYaml,
+        "roping.description.yaml",
+      ) as Planning;
+      const [segment, ...blanks] = roping.id ?? [];
+      const through = (points: Record<string, number>, over: object = {}) => ({
+        id: [{ ...segment, through: points, ...over }, ...blanks],
+      });
+      const piled = (over: object): Planning => ({ ...roping, ...over }) as Planning;
+
+      it("has each ruleset's values in the order of its choices", () => {
+        const swapped = piled({
+          deal: { pile: { length: { Straight: [4, 7], Bent: [3, 5] } } },
+        });
+        for (const d of [roping, swapped])
+          expect(compile(d)).toContain(
+            '"length":{"by":"mode","from":0,"each":[[3,5],[4,7]]}',
+          );
+      });
+
+      it.each([
+        [
+          "a value for no ruleset of its",
+          { deal: { pile: { length: { Bent: [3, 5], Curled: [4, 7] } } } },
+          "deal pile length: mode has no choice Curled",
+        ],
+        [
+          "a ruleset with no value",
+          through({ Bent: 3 }),
+          "id: sticks through: none for Straight",
+        ],
+        [
+          "a span that is none under one ruleset",
+          { deal: { pile: { length: { Bent: [3, 5], Straight: [7, 4] } } } },
+          "deal pile: length 7 to 4, no span of tiles",
+        ],
+        [
+          "a piece of more points than there are layers for",
+          through({ Bent: 4, Straight: 2 }),
+          "id: sticks through 4, 2 points, of 3 there are layers for",
+        ],
+        [
+          "layers no ruleset's pieces reach",
+          through({ Bent: 2, Straight: 2 }),
+          "id: sticks through 2, 2 points, of 3 there are layers for",
+        ],
+        [
+          "values by ruleset, where the choice is a field of its own",
+          {
+            settings: {
+              ...roping.settings,
+              mode: {
+                kind: "choice",
+                gives: "size",
+                kw: "bend",
+                name: "Bend",
+                doc: "How a piece bends.",
+                choices: [
+                  { name: "Bent", code: "" },
+                  { name: "Straight", code: "S" },
+                ],
+              },
+            },
+          },
+          "by ruleset, and no size is one",
+        ],
+        [
+          "a choice's bounds on what is no number",
+          {
+            settings: {
+              ...roping.settings,
+              mode: {
+                kind: "choice",
+                gives: "size",
+                choices: [
+                  { name: "Bent", code: "", rule: "a" },
+                  {
+                    name: "Straight",
+                    code: "S",
+                    rule: "b",
+                    bounds: { numbers: { mode: { max: 3 } } },
+                  },
+                ],
+              },
+            },
+          },
+          "settings mode: bounds on mode, which no number setting gives",
+        ],
+      ])("refuses %s", (_, over, why) => {
+        expect(() => compile(piled(over))).toThrow(why);
       });
     });
 
