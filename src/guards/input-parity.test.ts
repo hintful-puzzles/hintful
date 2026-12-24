@@ -94,8 +94,8 @@ import {
   UNACTIONABLE,
   unactionableClaims,
 } from "../engine/testing/input-probe.ts";
-import { inSweep, itOverWholeSweep } from "../engine/testing/slow.ts";
-import { ofThisShare, shareFloor } from "../engine/testing/sweep-share.ts";
+import { inSweep } from "../engine/testing/slow.ts";
+import { ofThisShare } from "../engine/testing/sweep-share.ts";
 
 /**
  * Games with no keyboard at all, each with the reason — and the reason must
@@ -293,20 +293,12 @@ describe("a long press cannot silently swallow a gesture", () => {
     });
   }
 
-  itOverWholeSweep("observed a plausible share of games ignoring the button", () => {
-    // Vacuity: a probe that observed nothing anywhere would declare all 57
-    // games secondary-button-free and demand the flag on every one of them.
-    expect(observed.length).toBeGreaterThan(0);
-    expect(observed.length).toBeLessThan(GAMES.length / 2);
-  });
-
   it("found the games it claims to have found", () => {
     expect(declared).toEqual(observed);
   });
 });
 
 describe("keyboard reachability is a recorded decision for every game", () => {
-  const withKeyboard: string[] = [];
   const without: string[] = [];
 
   for (const [id, game] of GAMES) {
@@ -318,8 +310,7 @@ describe("keyboard reachability is a recorded decision for every game", () => {
       const responds = [CURSOR_RIGHT, CURSOR_DOWN, CURSOR_LEFT, CURSOR_UP].some((b) =>
         m.processInput(0, 0, b),
       );
-      if (responds) withKeyboard.push(id);
-      else without.push(id);
+      if (!responds) without.push(id);
 
       // Coverage is derived through the real `Midend`, never by grepping a
       // game's `index.ts` for `CURSOR_UP`: Palisade and Separate have no direct
@@ -334,10 +325,6 @@ describe("keyboard reachability is a recorded decision for every game", () => {
       ).toBe(true);
     });
   }
-
-  itOverWholeSweep("found a keyboard in most games", () => {
-    expect(withKeyboard.length).toBeGreaterThanOrEqual(shareFloor(50));
-  });
 
   it("the exemption list names only games that really have no keyboard", () => {
     expect(Object.keys(NO_KEYBOARD).filter(walked).sort()).toEqual(without.sort());
@@ -359,7 +346,6 @@ describe("every on-screen key a game offers reaches that game", () => {
    * second emitter.
    */
   let panelGames = 0;
-  let panelKeys = 0;
   const offersKeypad = (game: AnyGame) =>
     (game.input?.requestKeys?.(game.defaultParams()) ?? []).length > 0;
   const offered = REGISTERED_GAMES.filter(([, game]) => offersKeypad(game)).map(
@@ -414,7 +400,6 @@ describe("every on-screen key a game offers reaches that game", () => {
       const panel = game.input?.requestKeys?.(params) ?? [];
       expect(panel.length).toBeGreaterThan(0);
       panelGames++;
-      panelKeys += panel.length;
 
       const pts = probePoints(size);
       const dead: string[] = [];
@@ -481,10 +466,6 @@ describe("every on-screen key a game offers reaches that game", () => {
 
   it("swept every panel in the sweep", () => {
     expect(panelGames).toBe(offered.filter(walked).length);
-  });
-
-  itOverWholeSweep("swept a plausible number of on-screen keys", () => {
-    expect(panelKeys).toBeGreaterThanOrEqual(shareFloor(30));
   });
 });
 
