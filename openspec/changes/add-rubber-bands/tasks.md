@@ -1,6 +1,12 @@
 ## Next
 
-1.2 (design.md § "How a player paints" is settled).
+1.2, in the order of work at the end of design.md § "What the engine gains". The
+dealer is written and tested but has no caller, which the gate refuses, so it waits
+here: move `bands.ts.txt` and `bands.test.ts.txt` to `src/engine/generate/bands.ts` and
+`bands.test.ts` when the deal calls it, with an entry in `docs/engine-catalog.md`.
+`pieces.ts.txt` counted the pieces (rename it and `npm run scratch`). The soundness
+check takes a tiling's boards from its `TILINGS` table, and a board of lines wants a
+table beside it of small dealt boards, several bands sharing a peg on each.
 
 ## 1. The engine, on a fixture first
 
@@ -9,8 +15,8 @@
       segment. Whether `through` works on lines that cross
 - [ ] 1.3 The built-in for an order with no circle, compiled and read by the
       soundness check
-- [ ] 1.4 The dealer: convex bands, crowded, no narrow angles, one answer. Its
-      counter checked against the prototype's
+- [ ] 1.4 The dealer: convex bands, crowded, no narrow angles (written, see Next), one
+      answer. The boards it deals held to one by the prototype's counter
 - [ ] 1.5 The mode: drawing, pointer, touch, keyboard, hint marks, Check & Save
 - [ ] 1.6 The deltas of `described-fill-game` and `description-formulas`
 

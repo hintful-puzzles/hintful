@@ -16,7 +16,8 @@ it and run it with `npm run scratch`. The owner has a page of twenty of its boar
 - **Color is how the player says it.** Two lines painted alike are said to be one
   band. Two painted differently are not said to be two: the player may find later
   that two pieces are one band. So only a wrong likeness is a mistake.
-- **The deal is crowded, and refuses narrow angles.** Each band is the best of
+- **The deal is crowded, and refuses narrow angles**, a band's own among them, which the
+  prototype let through. Each band is the best of
   many tries at sharing pegs, and no two lines meet at a peg or cross at under 15°.
   Without crowding most boards are shallow; without the angle, lines run together.
 - **A line runs from peg to peg with none between**, and no two bands share a line.
