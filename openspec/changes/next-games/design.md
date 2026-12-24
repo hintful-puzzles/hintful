@@ -27,12 +27,6 @@ adopt.
   refuses `play.reasoning` without `autoRuleOut.counts`, which a board of
   animals and no numbers lacks. Face two-coloring is a standard Slitherlink
   technique: Loopy's hints could use it too.
-- **The Net variant with loops.** `fill/deal/turned.ts` always grows a
-  spanning tree. The lighting and win flash
-  spread from the one source (`fill/turning/draw.ts`), so a board of several
-  pieces lights one; the Source key is offered unconditionally. A
-  `turns.network` switch would gate the source, lighting, flash and the
-  connectivity words.
 
 ## Net with loops, the measurements
 
@@ -57,11 +51,8 @@ every wire meets a wire.
 - **Net asks more.** Fitting alone finishes 74, 63 and 30 of 100 dealt Easy
   boards at 5×5, 7×7 and 9×11, and starts none of the wrapping ones.
 
-**For the owner: drop it, or a ruleset of Net?** Recommended: drop it. On a
-bordered board it is Net with only its first idea left, and its hint would teach
-nothing Net's does not. The case for it is an easier, more relaxed Net, with loops
-to look at; it would need the `turns.network` switch above, and its one harder
-tier is on wrapping boards.
+**Decided: dropped** (the owner, 2026-12-24). On a bordered board it is Net with only
+its first idea left, and its hint would teach nothing Net's does not.
 
 ## Rubber bands, the measurements
 
@@ -103,11 +94,8 @@ every pairing of lines on 300 boards of 3×3.
   be rebuilt by stacking tiles. None found asks which lines
   of a one-color picture are one band.
 
-**For the owner: build it, as a game of its own?** Twenty boards to play:
-<https://claude.ai/artifact/UbjULoEtNSHWTicAPGZYDF> (private to the owner). Recommended: play the
-Middle and Crowded ones and build it only if they are fun. The logic holds up;
-what no measurement settles is whether following lines through a crowded
-picture is pleasant.
+**Decided: built, as a game of its own** (the owner, 2026-12-24, to "try it in
+earnest"): `add-rubber-bands`.
 
 ## Plugs, the prototype
 

@@ -1,9 +1,8 @@
 ## Next
 
-Nothing here can start without the owner. Waiting on them: 2.5 and 2.6, a question
-each, 2.6 with a page to play; and three to play, Links
-(`add-links-to-ascent`, which is Rikudo), Plugs (`add-plugs-to-knots`), and Skein
-and Sheepfold listed under Mikado and Loopy (`rulesets-are-games`).
+Nothing here can start without the owner, who is still playing Links
+(`add-links-to-ascent`). Rubber bands goes on in `add-rubber-bands`. Once both are
+done, judge design.md § "Open Questions" and archive this.
 
 ## 1. Plugs
 
@@ -22,7 +21,7 @@ and Sheepfold listed under Mikado and Loopy (`rulesets-are-games`).
       idea of Net solves them (design.md § "Net with loops, the measurements")
 - [x] 2.4 Rubber bands: boards of one answer deal, with deductions for a hint, once
       the picture is one color (design.md § "Rubber bands, the measurements")
-- [ ] 2.5 The owner decides on the Net variant: drop it (recommended), or file it
-      as a ruleset of Net
-- [ ] 2.6 The owner plays the Rubber bands page and decides: file it as a game of
-      its own, or drop it
+- [x] 2.5 The Net variant is dropped (the owner, 2026-12-24)
+- [x] 2.6 Rubber bands: filed as `add-rubber-bands`, a game of its own (the owner,
+      2026-12-24)
+- [ ] 2.7 Judge design.md § "Open Questions" once the games are in
