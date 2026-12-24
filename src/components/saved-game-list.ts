@@ -2,7 +2,7 @@ import { computed, type Signal, SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
-import { puzzleDataMap } from "../puzzle/main/catalog.ts";
+import { titleOf } from "../puzzle/main/catalog.ts";
 import type { SavedGameMetadata } from "../store/db.ts";
 import { savedGames } from "../store/saved-games.ts";
 import { cssWATweaks } from "../utils/css.ts";
@@ -40,8 +40,7 @@ const sortFunctions: {
 } = {
   filename: ({ filename: a }, { filename: b }) => a.localeCompare(b),
   timestamp: ({ timestamp: a }, { timestamp: b }) => Math.sign(a - b),
-  puzzleId: ({ puzzleId: a }, { puzzleId: b }) =>
-    (puzzleDataMap[a].name ?? a).localeCompare(puzzleDataMap[b].name ?? b),
+  puzzleId: ({ puzzleId: a }, { puzzleId: b }) => titleOf(a).localeCompare(titleOf(b)),
 } as const;
 
 const makeKey = ({ puzzleId, filename }: SavedGameMetadata) =>
@@ -196,7 +195,7 @@ export class SavedGameList extends SignalWatcher(LitElement) {
           value = dateFormat.format(item.timestamp);
           break;
         case "puzzleId":
-          value = puzzleDataMap[item.puzzleId]?.name ?? item.puzzleId;
+          value = titleOf(item.puzzleId);
           break;
         default:
           value = String(item[field]);

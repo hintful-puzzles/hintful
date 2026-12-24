@@ -1,6 +1,6 @@
 /**
- * A page that is gone after an update. A puzzle renamed or merged into another
- * while its page was open (Skein, now a ruleset of Mikado) has no page in the new build, so the reload an
+ * A page that is gone after an update. A puzzle renamed while its page was
+ * open (Tangle, now Skein) has no page in the new build, so the reload an
  * update makes landed on the host's bare not-found page, which leaves an
  * installed app with no address bar to leave by. The not-found page sends a
  * tab an update just reloaded home; any other missing page stays a plain

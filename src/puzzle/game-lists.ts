@@ -3,8 +3,8 @@
  * a marker, so a new game is on them by being what it is
  * (`vite-plugins/game-lists.ts` runs this over every `help/*.md`):
  *
- * - `{{puzzle-list}}`, on a line of its own: the table of every cataloged
- *   game, sorted by name, with its link, its help link and the puzzles it is
+ * - `{{puzzle-list}}`, on a line of its own: the table of every game with a
+ *   card, sorted by name, with its link, its help link and the puzzles it is
  *   similar to (`PuzzleData.similar`).
  * - `{{no-right-click-games}}`: the names of the games given, as "A, B and
  *   C". The plugin gives those that declare `ignoresSecondaryButton`.
@@ -13,20 +13,21 @@
  * may import it.
  */
 
-import type { PuzzleData } from "../engine/contract/catalog.ts";
+import type { CatalogLookups } from "./catalog-lookups.ts";
 
-type Catalog = Readonly<Record<string, PuzzleData>>;
+type Catalog = Pick<CatalogLookups, "cardIds" | "nameOf" | "similarTo">;
 
 const TABLE = /^\{\{puzzle-list\}\}$/m;
 export const NO_RIGHT_CLICK = "{{no-right-click-games}}";
 
 /** The table, as markdown. */
 function puzzleListMarkdown(catalog: Catalog): string {
-  const rows = Object.entries(catalog)
-    .sort(([, a], [, b]) => a.name.localeCompare(b.name, "en"))
+  const rows = catalog.cardIds
+    .map((id) => ({ id, name: catalog.nameOf(id) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"))
     .map(
-      ([id, { name, similar }]) =>
-        `| [${name}](../${id}) | [help](${id}) | ${similar ?? ""} |`,
+      ({ id, name }) =>
+        `| [${name}](../${id}) | [help](${id}) | ${catalog.similarTo(id)} |`,
     );
   return [
     "| Puzzle | Instructions | Similar/related puzzles[\\*](#tm) |",
@@ -37,7 +38,7 @@ function puzzleListMarkdown(catalog: Catalog): string {
 
 /** The catalog names of `ids`, sorted, as "A, B and C". */
 function gameNames(catalog: Catalog, ids: readonly string[]): string {
-  const names = ids.map((id) => catalog[id]?.name ?? id).sort();
+  const names = [...new Set(ids.map((id) => catalog.nameOf(id)))].sort();
   return names.length < 2
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;

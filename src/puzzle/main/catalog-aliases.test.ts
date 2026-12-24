@@ -24,7 +24,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { gameDescriptions, helpProse } from "../../describe/help-pages.ts";
-import { puzzleDataMap, puzzleIds } from "./catalog.ts";
+import { aliasesOf, nameOf, otherNames, puzzleIds } from "./catalog.ts";
 import { matchesQuery } from "./catalog-search.ts";
 
 /**
@@ -62,7 +62,7 @@ describe("catalog aliases", () => {
   it("carries every alternative name a help page states", () => {
     const missing: string[] = [];
     for (const [puzzleId, names] of stated) {
-      const declared = (puzzleDataMap[puzzleId]?.aliases ?? []).map(norm);
+      const declared = [nameOf(puzzleId), ...otherNames(puzzleId)].map(norm);
       for (const name of names) {
         if (!declared.includes(norm(name))) missing.push(`${puzzleId}: ${name}`);
       }
@@ -79,8 +79,8 @@ describe("catalog aliases", () => {
     const problems: string[] = [];
     let aliasCount = 0;
     for (const puzzleId of puzzleIds) {
-      const { name, aliases = [] } = puzzleDataMap[puzzleId];
-      for (const alias of aliases) {
+      const name = nameOf(puzzleId);
+      for (const alias of aliasesOf(puzzleId)) {
         aliasCount++;
         if (norm(alias) === norm(name)) {
           problems.push(`${puzzleId}: "${alias}" is just its own name`);

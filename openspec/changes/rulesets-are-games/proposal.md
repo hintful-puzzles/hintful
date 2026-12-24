@@ -36,10 +36,10 @@ and cost its players their saves.
 
 ### Modified Capabilities
 
-- `mikado`, `skein`, `loopy`, `sheepfold`, `described-position`,
-  `described-fill-game`, `description-formulas`, `engine-params`, and the
-  app's capabilities for the catalog, the Type menu and help. Named exactly with
-  the deltas.
+- `app-shell`: how a game is listed as a ruleset, the card, the Type menu and
+  the Custom dialog of a group.
+- `help-pages`: the pages of a group.
+- `mikado`: every mark shows its arrow.
 
 ## Impact
 

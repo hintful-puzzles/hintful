@@ -36,15 +36,41 @@
   module reads the generated map. A list that grows while the app runs, which the
   vision needs, then changes one module.
 
+## Settled while building 1 (2026-12-24)
+
+- **A ruleset's page** keeps its own address, its canonical and its place in the
+  sitemap: it is another puzzle, and links to it exist. It is headed by the card's
+  name; the browser's title, its help page, its first-open card and its saves in a
+  list say "Mikado: Ropes".
+- **Its help is its own page**, its rules, controls and hints as they were, and
+  each page of a group lists every ruleset's rule. One page would mix the controls
+  of two games.
+- **A favorite, a recent game and one in progress are kept by the game's id** and
+  shown by the card where any of its games has it (`src/store/cards.ts`), so
+  listing a game either way loses nothing. The card opens the game last opened or
+  played, which a new `lastOpened` in a puzzle's settings says.
+- **Another ruleset's presets and Custom fields are asked of a second puzzle**, a
+  worker with no board (`src/puzzle/main/other-rulesets.ts`), not written at build
+  time: a game that arrived while the app ran would answer the same way.
+- **A type chosen on another ruleset goes in the address as `choose`**, not `type`:
+  a type link leaves the game in progress alone and deals beside it, where a choice
+  does on the page it reaches what that page's own menu does.
+- **A game's own rulesets come before those listed under it**, at the same places,
+  so a game that states rulesets may have others listed too. The compiler writes
+  them into the catalog, as the page of a listed one must name them without loading
+  their game.
+- **The label leaves the ruleset off where its words say it**: "20 ropes", not
+  "Ropes: 20 ropes".
+- **`collection`, `aliases` and `similar` stay a listed game's own**: Sheepfold is
+  no part of Simon Tatham's collection though Loopy is.
+- **Preferences stay each game's own**: a preference is a field of one game's
+  description.
+
 ## To settle
 
-- **What a ruleset's page is called**: its title, its canonical address, whether
-  it is in the sitemap, and its help page (its own controls and hints under the
-  group's rules, or a section of one page).
-- **What a favorite, the switcher's recent list and "continue" key on**: the
-  group's card, with the ruleset last played opened from it.
 - **What Loopy's own ruleset is called** beside Animals.
-- **How the Custom dialog changes engine** when its Game mode is another game's.
+- **How a group's menu reads where a game has sections of its own**, as the
+  headings are one level.
 - **Whether a description may extend another**, sharing words and techniques:
   nine of Sheepfold's sixteen technique ids are Loopy's. It serves an author who
   starts from a published game too. Decide it from what the two pairs repeat, once
@@ -59,8 +85,5 @@ Once Skein is its own game again nothing uses `of-ruleset.ts` but
 
 ## Risks
 
-- **Boards of Ropes kept or shared as `mikado` with `R`**, from 8f202d5e9 until
-  Skein is back, would not open. Shorten it by doing 1 first, and say so to the
-  owner.
-- **Skein's saves**: nothing in `src/store/` drops a save for having an id the app
-  does not know. Read, not tried: try it with a save made before the merge.
+- **Boards of Ropes kept or shared as `mikado` with `R`**, made between 8f202d5e9
+  and Skein's return on the same day, do not open.

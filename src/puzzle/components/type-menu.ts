@@ -9,8 +9,10 @@ import { mountDialog } from "../../dialogs/mount-dialog.ts";
 import type { PresetMenuEntry } from "../../engine/contract/types.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { closest } from "../../utils/dom.ts";
+import { groupOf, rulesetOf } from "../main/catalog.ts";
 import { puzzleContext } from "../main/contexts.ts";
 import { dealNewGame } from "../main/deal-actions.ts";
+import { playRuleset, presetsOf } from "../main/other-rulesets.ts";
 import type { Puzzle } from "../main/puzzle.ts";
 import type { PuzzleCustomParamsDialog } from "./config.ts";
 
@@ -69,6 +71,13 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
   @state()
   private presets: PresetMenuEntry[] = [];
 
+  /** The presets of the games whose rulesets are offered beside this one's,
+   * by id, once each has answered. */
+  @state()
+  private others: ReadonlyMap<string, PresetMenuEntry[]> = new Map();
+
+  private othersAskedFor: string | null = null;
+
   // Params for the current game
   @state()
   private currentParams: string | null = null;
@@ -94,6 +103,12 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
     if (changedProperties.has("puzzle")) {
       void this.loadPresets();
     }
+    const { puzzle } = this;
+    // After the first board, which the player is waiting for.
+    if (puzzle?.hasBoard && this.othersAskedFor !== puzzle.puzzleId) {
+      this.othersAskedFor = puzzle.puzzleId;
+      void this.loadOthers(puzzle.puzzleId);
+    }
     const currentParams = this.puzzle?.currentParams ?? null;
     if (currentParams !== this.currentParams) {
       this.currentParams = currentParams;
@@ -110,6 +125,16 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
 
   private async loadPresets(): Promise<void> {
     this.presets = (await this.puzzle?.getPresets(true)) ?? [];
+  }
+
+  private async loadOthers(puzzleId: string): Promise<void> {
+    this.others = new Map();
+    for (const id of groupOf(puzzleId)) {
+      if (id === puzzleId) continue;
+      const presets = await presetsOf(id);
+      if (this.puzzle?.puzzleId !== puzzleId) return;
+      this.others = new Map(this.others).set(id, presets);
+    }
   }
 
   override render(): TemplateResult {
@@ -187,32 +212,15 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
   }
 
   private renderPresetMenuItems(): TemplateResult[] {
-    const result: TemplateResult[] = [];
-    // Show the checkmark by params that will be used for the next "new game".
-    // (This may not match "currentParams" after loading a game by id, or after
-    // undoing into an earlier game with different params.)
-    const checkedParams = this.puzzle?.params;
-    const isCustom = !this.presets.some((preset) => preset.params === checkedParams);
-
-    for (const { submenu, title, params } of this.presets) {
-      if (submenu) {
-        result.push(html`<wa-divider></wa-divider>`);
-        result.push(html`<h3>${title}</h3>`);
-      } else {
-        result.push(html`
-          <wa-dropdown-item
-              type="checkbox"
-              role="menuitemradio"
-              ?checked=${params === checkedParams}
-              value=${params}
-            >${title}</wa-dropdown-item>
-        `);
-      }
-    }
+    const result = groupOf(this.puzzle?.puzzleId ?? "").flatMap((id) =>
+      this.renderPresets(id),
+    );
 
     // Every game has a custom-params form (`custom-params.test.ts` asserts it),
     // so the only condition is that there is a puzzle to configure.
     if (this.puzzle) {
+      const checkedParams = this.puzzle.params;
+      const isCustom = !this.presets.some((preset) => preset.params === checkedParams);
       result.push(html`<wa-divider></wa-divider>`);
       result.push(html`
         <wa-dropdown-item 
@@ -222,6 +230,39 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
             value="#custom"
           >Custom type…</wa-dropdown-item>
       `);
+    }
+
+    return result;
+  }
+
+  /** The presets of game `id` of the group, under its ruleset's name where it
+   * has one there. */
+  private renderPresets(id: string): TemplateResult[] {
+    const own = id === this.puzzle?.puzzleId;
+    const presets = own ? this.presets : (this.others.get(id) ?? []);
+    const heading = (title: string) => html`<wa-divider></wa-divider><h3>${title}</h3>`;
+    const ruleset = rulesetOf(id);
+    const result: TemplateResult[] = [];
+    if (ruleset !== null && presets.length > 0) result.push(heading(ruleset.name));
+    // Show the checkmark by params that will be used for the next "new game".
+    // (This may not match "currentParams" after loading a game by id, or after
+    // undoing into an earlier game with different params.)
+    const checkedParams = this.puzzle?.params;
+
+    for (const { submenu, title, params } of presets) {
+      if (submenu) {
+        result.push(heading(title));
+      } else {
+        result.push(html`
+          <wa-dropdown-item
+              type="checkbox"
+              role="menuitemradio"
+              ?checked=${own && params === checkedParams}
+              value=${params}
+              data-puzzle=${own ? nothing : id}
+            >${title}</wa-dropdown-item>
+        `);
+      }
     }
 
     return result;
@@ -251,9 +292,13 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
     }
   }
 
-  private async handleDropdownSelect(event: CustomEvent<{ item: { value: string } }>) {
+  private async handleDropdownSelect(event: CustomEvent<{ item: WaDropdownItem }>) {
     if (!this.puzzle) return;
-    const value = event.detail.item.value;
+    const { value, dataset } = event.detail.item;
+    if (dataset["puzzle"] !== undefined) {
+      playRuleset(dataset["puzzle"], value);
+      return;
+    }
     if (value === "#custom") {
       // wa-dropdown automatically toggles checked, which results in custom getting
       // stuck in checked state even if user cancels dialog or matches some other
@@ -290,7 +335,10 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
     }
     const dialog = mountDialog("puzzle-custom-params-dialog", container, (made) => {
       made.addEventListener("puzzle-custom-params-change", async (event) => {
-        if (Object.keys(event.detail.changes).length > 0 && this.puzzle) {
+        const { puzzle, changes } = event.detail;
+        if (puzzle.puzzleId !== this.puzzle?.puzzleId) {
+          playRuleset(puzzle.puzzleId, await puzzle.getParams());
+        } else if (Object.keys(changes).length > 0) {
           await dealNewGame(this.puzzle);
         }
       });

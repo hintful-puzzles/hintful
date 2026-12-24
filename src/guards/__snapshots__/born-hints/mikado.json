@@ -1,8 +1,4 @@
 {
-  "ropeWaits": "Going by the outlined dot, the outlined rope lies on the ringed rope, which must wait for it, so add the outlined mark.",
-  "ropeChainOut": "Nothing lies on the ringed rope, and the marks put each rope joined to it after all that lie on it, so pick them up.",
-  "ropeOverDots": "The ringed rope cannot snag: going by the outlined dots, it lies above every rope across it, so pick it up.",
-  "ropeComesOut": "With no rope across it, the ringed rope cannot snag, so pick it up.",
   "waits": "The ringed stick must wait for the outlined stick, which lies across it on top, so add the outlined mark.",
   "chainOut": "Nothing lies on the ringed stick, and the marks put each stick joined to it after all that lie on it, so pick them up.",
   "comesOut": "With no stick across it on top, the ringed stick cannot snag, so pick it up."

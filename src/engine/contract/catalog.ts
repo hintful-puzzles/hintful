@@ -2,7 +2,7 @@
  * What a game declares about itself for the catalog, in its description's
  * `catalog:`: the shape of the entry, and the families it names one of. The
  * compiler writes the entries into one module (`src/generated/catalog.ts`),
- * which the app reads (`src/puzzle/main/catalog.ts`); the engine imports
+ * which the app asks through lookups (`src/puzzle/catalog-lookups.ts`); the engine imports
  * nothing of the app, so this is where the shape is declared.
  *
  * The upstream games' entries came from upstream's `puzzle()` calls in its
@@ -33,8 +33,15 @@ export const puzzleFamilies = [
 
 export type PuzzleFamily = (typeof puzzleFamilies)[number]["id"];
 
-export interface PuzzleData {
-  name: string;
+/** One puzzle of a game that is several: what a player picks it by, and the
+ * rule that sets it apart, as a phrase that ends in a full stop. */
+export interface CatalogRuleset {
+  readonly name: string;
+  readonly rule: string;
+}
+
+/** What every entry carries, listed as a game or as a ruleset. */
+interface AnyEntry {
   /**
    * Other names this puzzle is widely known by, for search to match on.
    *
@@ -52,11 +59,27 @@ export interface PuzzleData {
    * a wrong alias sends a player to the wrong game.
    */
   aliases?: readonly string[];
-  description: string;
-  objective: string;
   /** Where the puzzle comes from: Simon Tatham's collection, the unreleased
    * puzzles ported with it, or this app's own, which has no upstream. */
   collection: "original" | "unreleased" | "own";
+  /**
+   * The puzzles a reader may know this one as elsewhere, as the "All the
+   * puzzles" help page shows them (`game-lists.ts`): markdown,
+   * with a trademark marked ® and a name in its own script beside it.
+   *
+   * Not `aliases`, which are what a player types into search: plain
+   * spellings, and names of the puzzle itself only. This names related
+   * puzzles too (Killer Sudoku beside Solo), and a search for one should not
+   * find the other.
+   */
+  similar?: string;
+}
+
+/** The entry of a game with a card of its own. */
+export interface PuzzleData extends AnyEntry {
+  name: string;
+  description: string;
+  objective: string;
   /**
    * The one family this puzzle belongs to — what a player browses the
    * collection by ("what else is like this one?"), and what maintenance work
@@ -70,18 +93,30 @@ export interface PuzzleData {
    * per-game subtitle, nearly unique per game.
    */
   family: PuzzleFamily;
-  /**
-   * The puzzles a reader may know this one as elsewhere, as the "All the
-   * puzzles" help page shows them (`game-lists.ts`): markdown,
-   * with a trademark marked ® and a name in its own script beside it.
-   *
-   * Not `aliases`, which are what a player types into search: plain
-   * spellings, and names of the puzzle itself only. This names related
-   * puzzles too (Killer Sudoku beside Solo), and a search for one should not
-   * find the other.
-   */
-  similar?: string;
+  /** What its own puzzle is called beside the games listed as its rulesets,
+   * where any is. */
+  ruleset?: CatalogRuleset;
+  /** The rulesets its description states, which the compiler reads there. */
+  rulesets?: readonly CatalogRuleset[];
   // Whether a game is a draft is not here: the home screen reads it from the
   // game's own contract sections, computed at build time
   // (`vite-plugins/draft-puzzles.ts`).
 }
+
+/**
+ * The entry of a whole game listed as a ruleset of another: the app shows the
+ * two as one, under the other's card. Its id stays its own, and with it a
+ * player's saves, links and preferences, so listing a game either way is an
+ * edit to this block alone.
+ */
+export interface ListedRuleset extends AnyEntry {
+  ruleset: CatalogRuleset & {
+    /** The id of the game it is listed under, which is listed under none. */
+    readonly of: string;
+  };
+}
+
+export type CatalogEntry = PuzzleData | ListedRuleset;
+
+/** The generated catalog: every game's entry, by id, in id order. */
+export type Catalog = Readonly<Record<string, CatalogEntry>>;

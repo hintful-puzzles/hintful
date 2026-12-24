@@ -273,7 +273,7 @@ async function siteOf(command: string, mode: string): Promise<Site> {
     // out — "Fifty-seven" appeared in the front page's intro and again in its
     // meta description, and the 58th game would have left both of them lying
     // in a place nobody re-reads.
-    puzzleCount: Object.keys(puzzles).length,
+    puzzleCount: puzzles.cardIds.length,
     preflightSrc,
     analytics_html,
     colorSchemeInitScript,
@@ -309,7 +309,7 @@ function playPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
       ],
     },
     {
-      virtualPages: Object.entries(puzzles).map(([id, puzzleData]) => {
+      virtualPages: puzzles.puzzleIds.map((id) => {
         let iconUrl: string | null = `src/assets/icons/${id}-64d8.png`;
         if (!fs.existsSync(iconUrl)) {
           iconUrl = null;
@@ -319,9 +319,14 @@ function playPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
           data: {
             ...commonTemplateData,
             puzzle: {
-              id,
-              isOriginal: puzzleData.collection === "original",
-              ...puzzleData,
+              name: puzzles.nameOf(id),
+              title: puzzles.titleOf(id),
+              description: puzzles.cardData(id)?.description,
+              // A game listed as a ruleset is told from its card by its rule.
+              objective:
+                puzzles.cardOf(id) === id
+                  ? puzzles.cardData(id)?.objective
+                  : puzzles.rulesetOf(id)?.rule,
             },
             iconUrl,
           },
@@ -356,9 +361,9 @@ function helpPages({ withCanonicalUrl, commonTemplateData }: Site): PageSet[] {
     {
       // The per-puzzle help pages, one per cataloged game, served at
       // /help/<puzzleId>.html and rendered from the game's description.
-      virtualPages: Object.entries(puzzles).map(([gameId, { name }]) => ({
+      virtualPages: puzzles.puzzleIds.map((gameId) => ({
         urlPathname: `help/${gameId}.html`,
-        data: { gameId, gameName: name },
+        data: { gameId },
       })),
       transforms: [
         withDescription,

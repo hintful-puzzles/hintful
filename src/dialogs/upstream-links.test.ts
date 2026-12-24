@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { puzzleDataMap } from "../puzzle/main/catalog.ts";
+import { collectionOf, puzzleIds } from "../puzzle/main/catalog.ts";
 import { readGameLink } from "./game-link.ts";
 import { upstreamLinks } from "./upstream-links.ts";
 
 const byCollection = (original: boolean) =>
-  Object.keys(puzzleDataMap).filter(
-    (id) => (puzzleDataMap[id]?.collection === "original") === original,
-  );
+  puzzleIds.filter((id) => (collectionOf(id) === "original") === original);
 
 describe("upstreamLinks", () => {
   it("links the board on screen by its game ID, never by a seed", () => {

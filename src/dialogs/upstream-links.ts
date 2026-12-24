@@ -1,4 +1,4 @@
-import { puzzleDataMap } from "../puzzle/main/catalog.ts";
+import { collectionOf } from "../puzzle/main/catalog.ts";
 
 export interface UpstreamLink {
   url: URL;
@@ -21,7 +21,7 @@ export function upstreamLinks({
   puzzleParams: string | null;
   gameId: string | null;
 }): UpstreamLink[] {
-  if (!puzzleId || puzzleDataMap[puzzleId]?.collection !== "original") return [];
+  if (!puzzleId || collectionOf(puzzleId) !== "original") return [];
 
   const base = `https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/${encodeURIComponent(puzzleId)}.html`;
   const at = (hash: string) =>

@@ -18,7 +18,15 @@ import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { PlanningJson } from "./description.ts";
 import { loadDescriptionFile, treesOf, type Written } from "./load.ts";
-import { CATALOG, GAME_LOADERS, GAMES, gameModule, indexFiles } from "./sources.ts";
+import {
+  CATALOG,
+  checkListing,
+  compileSource,
+  GAME_LOADERS,
+  GAMES,
+  gameModule,
+  indexFiles,
+} from "./sources.ts";
 
 /** A planning game as a test writes it, a formula a string or a tree. */
 type Planning = Written<PlanningJson>;
@@ -3446,100 +3454,6 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
-    describe("a pile whose pieces a ruleset chooses,", () => {
-      const roping = loadDescriptionFile(
-        ropingYaml,
-        "roping.description.yaml",
-      ) as Planning;
-      const [segment, ...blanks] = roping.id ?? [];
-      const through = (points: Record<string, number>, over: object = {}) => ({
-        id: [{ ...segment, through: points, ...over }, ...blanks],
-      });
-      const piled = (over: object): Planning => ({ ...roping, ...over }) as Planning;
-
-      it("has each ruleset's values in the order of its choices", () => {
-        const swapped = piled({
-          deal: { pile: { length: { Straight: [4, 7], Bent: [3, 5] } } },
-        });
-        for (const d of [roping, swapped])
-          expect(compile(d)).toContain(
-            '"length":{"by":"mode","from":0,"each":[[3,5],[4,7]]}',
-          );
-      });
-
-      it.each([
-        [
-          "a value for no ruleset of its",
-          { deal: { pile: { length: { Bent: [3, 5], Curled: [4, 7] } } } },
-          "deal pile length: mode has no choice Curled",
-        ],
-        [
-          "a ruleset with no value",
-          through({ Bent: 3 }),
-          "id: sticks through: none for Straight",
-        ],
-        [
-          "a span that is none under one ruleset",
-          { deal: { pile: { length: { Bent: [3, 5], Straight: [7, 4] } } } },
-          "deal pile: length 7 to 4, no span of tiles",
-        ],
-        [
-          "a piece of more points than there are layers for",
-          through({ Bent: 4, Straight: 2 }),
-          "id: sticks through 4, 2 points, of 3 there are layers for",
-        ],
-        [
-          "layers no ruleset's pieces reach",
-          through({ Bent: 2, Straight: 2 }),
-          "id: sticks through 2, 2 points, of 3 there are layers for",
-        ],
-        [
-          "values by ruleset, where the choice is a field of its own",
-          {
-            settings: {
-              ...roping.settings,
-              mode: {
-                kind: "choice",
-                gives: "size",
-                kw: "bend",
-                name: "Bend",
-                doc: "How a piece bends.",
-                choices: [
-                  { name: "Bent", code: "" },
-                  { name: "Straight", code: "S" },
-                ],
-              },
-            },
-          },
-          "by ruleset, and no size is one",
-        ],
-        [
-          "a choice's bounds on what is no number",
-          {
-            settings: {
-              ...roping.settings,
-              mode: {
-                kind: "choice",
-                gives: "size",
-                choices: [
-                  { name: "Bent", code: "", rule: "a" },
-                  {
-                    name: "Straight",
-                    code: "S",
-                    rule: "b",
-                    bounds: { numbers: { mode: { max: 3 } } },
-                  },
-                ],
-              },
-            },
-          },
-          "settings mode: bounds on mode, which no number setting gives",
-        ],
-      ])("refuses %s", (_, over, why) => {
-        expect(() => compile(piled(over))).toThrow(why);
-      });
-    });
-
     describe("a board of hooked ropes,", () => {
       const hooking = loadDescriptionFile(
         hookingYaml,
@@ -4905,6 +4819,87 @@ describe("the position compiler refuses an ill-formed move", () => {
       ],
     ])("a setting %s", (_, settings, message) => {
       expect(() => compile(dealing(undefined, { settings }))).toThrow(message);
+    });
+  });
+
+  describe("a game listed as a ruleset of another", () => {
+    type Catalog = Planning["catalog"];
+    // The fixture's game, by another id and with a `catalog:` of its own.
+    const played = loadDescriptionFile(ropingYaml, "roping.description.yaml");
+    const born = (id: string, catalog: Catalog) =>
+      ({ ...played, game: id, catalog }) as PlanningJson;
+    const at = (id: string) => `src/games/${id}/${id}.description.yaml`;
+    const all = (toy: object, top: object) =>
+      new Map([
+        [at("top"), top],
+        [at("toy"), toy],
+      ]) as Parameters<typeof indexFiles>[0];
+    const card = (name: string) => ({
+      name,
+      description: "A toy",
+      objective: "Play.",
+      collection: "own",
+      family: "moves",
+    });
+    const plain = { name: "Plain", rule: "As it is." };
+    const listing = { collection: "own", ruleset: { of: "top", ...plain } };
+    const written = (toy: ReturnType<typeof born>, top: ReturnType<typeof born>) => {
+      const files = all(toy, top);
+      for (const f of files.values()) checkListing(f, files);
+      return {
+        code: compileSource(at("toy"), files),
+        module: gameModule(at("toy"), toy),
+        indexes: indexFiles(files),
+      };
+    };
+
+    it("differs from one with a card in the catalog's entries and nothing else", () => {
+      const own = written(born("toy", card("Toy")), born("top", card("Top")));
+      const under = written(
+        born("toy", listing),
+        born("top", { ...card("Top"), ruleset: plain }),
+      );
+      expect(under.code).toBe(own.code);
+      expect(under.module).toEqual(own.module);
+      for (const [path, text] of own.indexes)
+        if (path === CATALOG) expect(under.indexes.get(path)).not.toBe(text);
+        else expect(under.indexes.get(path)).toBe(text);
+      expect(under.indexes.get(CATALOG)).toContain('"of": "top"');
+    });
+
+    it.each<[string, Catalog, Catalog, string]>([
+      [
+        "under no game",
+        { ...listing, ruleset: { ...listing.ruleset, of: "gone" } },
+        card("Top"),
+        "a ruleset of gone, which is no game",
+      ],
+      [
+        "under one that is a ruleset too",
+        listing,
+        { collection: "own", ruleset: { of: "toy", ...plain } },
+        "which is itself a ruleset",
+      ],
+      [
+        "beside a puzzle with no name of its own",
+        listing,
+        card("Top"),
+        "other games are its rulesets, so it names its own",
+      ],
+      [
+        "and a card that names its puzzle with none beside it",
+        card("Toy"),
+        { ...card("Top"), ruleset: plain },
+        "names its ruleset, and no game is listed beside it",
+      ],
+    ])("is refused %s", (_, toy, top, why) => {
+      expect(() => written(born("toy", toy), born("top", top))).toThrow(why);
+    });
+
+    it("is left out of the indexes with the game it is under", () => {
+      const toy = born("toy", listing);
+      const indexes = indexFiles(new Map([[at("toy"), toy]]));
+      expect(indexes.get(GAMES)).not.toContain("toy");
     });
   });
 

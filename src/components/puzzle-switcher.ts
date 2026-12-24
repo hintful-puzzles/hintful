@@ -21,21 +21,24 @@
  * `app-shell` Escape requirement is unaffected — that arm still runs whenever
  * this dialog is closed, which is every moment it is not on screen.
  *
- * The list is built from `puzzleIds` — the catalog itself — so a new game joins
- * by being in the catalog and by nothing else.
+ * The list is built from `cardIds` — the catalog itself — so a new game joins
+ * by being in the catalog and by nothing else, and a game listed as another's
+ * ruleset is reached from that one's Type menu.
  */
+import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
+  cardData,
+  cardIds,
+  cardOf,
   familyLabel,
-  puzzleDataMap,
-  puzzleIds,
   puzzlesInFamily,
 } from "../puzzle/main/catalog.ts";
 import { searchResults } from "../puzzle/main/catalog-search.ts";
 import { puzzlePageUrl } from "../routing.ts";
-import { settings } from "../store/settings.ts";
+import { openedFrom, recentCards } from "../store/cards.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
 
 /** How many recently played games head the list: a few, so the family's
@@ -45,7 +48,7 @@ const RECENT_SHOWN = 3;
 import "@awesome.me/webawesome/dist/components/icon/icon.js";
 
 @customElement("puzzle-switcher")
-export class PuzzleSwitcher extends LitElement {
+export class PuzzleSwitcher extends SignalWatcher(LitElement) {
   /** The puzzle currently being played, marked in the list so a player can see
    * where they are. Empty on the home screen.
    *
@@ -93,19 +96,16 @@ export class PuzzleSwitcher extends LitElement {
    * nothing is current, and the list is the catalog.
    */
   private get sections(): readonly { label: string | null; ids: readonly string[] }[] {
-    const family = puzzleDataMap[this.current]?.family;
+    const current = cardOf(this.current);
+    const family = cardData(current)?.family;
     if (this.search.trim() || !family) {
-      return [{ label: null, ids: searchResults(puzzleIds, this.search) }];
+      return [{ label: null, ids: searchResults(cardIds, this.search) }];
     }
-    const recent = this.recent
-      .filter((id) => id !== this.current)
-      .slice(0, RECENT_SHOWN);
+    const recent = this.recent.filter((id) => id !== current).slice(0, RECENT_SHOWN);
     const related = puzzlesInFamily(family).filter(
-      (id) => id !== this.current && !recent.includes(id),
+      (id) => id !== current && !recent.includes(id),
     );
-    const rest = puzzleIds.filter(
-      (id) => !recent.includes(id) && !related.includes(id),
-    );
+    const rest = cardIds.filter((id) => !recent.includes(id) && !related.includes(id));
     return [
       { label: "Recently played", ids: recent },
       { label: `More ${familyLabel(family)}`, ids: related },
@@ -122,8 +122,8 @@ export class PuzzleSwitcher extends LitElement {
   open() {
     this.search = "";
     this.active = 0;
-    void settings.recentlyPlayed().then((ids) => {
-      this.recent = ids.filter((id) => id in puzzleDataMap);
+    void recentCards().then((ids) => {
+      this.recent = ids.filter((id) => cardIds.includes(id));
     });
     this.dialog?.showModal();
     // After the update that renders the cleared value, or the caret lands in
@@ -182,19 +182,21 @@ export class PuzzleSwitcher extends LitElement {
   }
 
   private renderMatch(puzzleId: string, isActive: boolean) {
-    const { name, objective } = puzzleDataMap[puzzleId];
+    const card = cardData(puzzleId);
+    if (card === null) return nothing;
+    const { name, objective } = card;
     return html`
       <li role="option" aria-selected=${String(isActive)}>
         <a
             part="match"
             class=${isActive ? "active" : nothing}
-            href=${puzzlePageUrl({ puzzleId })}
+            href=${puzzlePageUrl({ puzzleId: openedFrom(puzzleId) })}
             tabindex="-1"
         >
           <span part="match-name">${name}</span>
           <span part="match-objective">${objective}</span>
           ${
-            puzzleId === this.current
+            puzzleId === cardOf(this.current)
               ? html`<span part="match-current">Playing</span>`
               : nothing
           }
@@ -225,7 +227,9 @@ export class PuzzleSwitcher extends LitElement {
         const puzzleId = hits[this.active];
         if (puzzleId) {
           event.preventDefault();
-          window.location.href = puzzlePageUrl({ puzzleId }).toString();
+          window.location.href = puzzlePageUrl({
+            puzzleId: openedFrom(puzzleId),
+          }).toString();
         }
         return;
       }

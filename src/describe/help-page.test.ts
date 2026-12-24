@@ -4,10 +4,12 @@ import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import { parseClause } from "../language/clause-notation.ts";
 import type { HelpJson } from "./description.ts";
 import { parse, parseBinders } from "./expr.ts";
-import { renderHelpPage } from "./help-page.ts";
+import { groupMarkdown, renderHelpPage } from "./help-page.ts";
 
 const facts = {
   name: "Test",
+  title: "Test",
+  group: null,
   rulesets: false,
   parameters: PARAMETERS_PLACEHOLDER,
   touch: TOUCH_PLACEHOLDER,
@@ -52,6 +54,25 @@ describe("a help page rendered from its description", () => {
         "After.",
       ].join("\n\n")}\n`,
     );
+  });
+
+  it("lists a group's rulesets between its rules and its Controls", () => {
+    const rulesets = [
+      { puzzleId: "test", name: "Plain", rule: "As it is." },
+      { puzzleId: "other", name: "Bent", rule: "It bends." },
+    ];
+    const group = groupMarkdown("Test", rulesets, "test");
+    const page = renderHelpPage(
+      help,
+      { ...facts, title: "Test: Plain", group },
+      "t.yaml",
+    );
+    expect(page).toContain(
+      "# Test: Plain\n\nPlay it.\n\n## Game modes\n\nThe Type menu offers Test in more " +
+        "than one mode:\n\n* Plain (this page): As it is.\n* [Bent](other): It bends.\n\n" +
+        "## Controls",
+    );
+    expect(groupMarkdown("Test", [], "test")).toBeNull();
   });
 
   it("heads a game with rulesets' origins in the plural", () => {

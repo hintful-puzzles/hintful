@@ -14,7 +14,7 @@
  * health.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { puzzleDataMap, puzzleIds, puzzlesInFamily } from "../puzzle/main/catalog.ts";
+import { cardIds, nameOf, puzzlesInFamily } from "../puzzle/main/catalog.ts";
 import { db } from "../store/db.ts";
 import { settings } from "../store/settings.ts";
 import { PuzzleSwitcher } from "./puzzle-switcher.ts";
@@ -56,18 +56,18 @@ describe("the quick-switch reaches every game", () => {
 
   it("lists the whole catalog with an empty search", async () => {
     const listed = await search("");
-    expect(listed.length).toBe(puzzleIds.length);
-    expect([...listed].sort()).toEqual([...puzzleIds].sort());
+    expect(listed.length).toBe(cardIds.length);
+    expect([...listed].sort()).toEqual([...cardIds].sort());
   });
 
   it("finds every game first by typing its name, so Enter takes it", async () => {
     // The vacuity guard is the count: an empty catalog, or a `search` setter
     // that stopped taking effect, would make the loop below assert nothing.
-    expect(puzzleIds.length).toBeGreaterThan(50);
+    expect(cardIds.length).toBeGreaterThan(50);
 
     const notFirst: string[] = [];
-    for (const puzzleId of puzzleIds) {
-      const listed = await search(puzzleDataMap[puzzleId].name);
+    for (const puzzleId of cardIds) {
+      const listed = await search(nameOf(puzzleId));
       if (listed[0] !== puzzleId) notFirst.push(puzzleId);
     }
     expect(
@@ -108,7 +108,7 @@ describe("from a game, the empty switcher opens on that game's family", () => {
 
     const listed = await search("");
     expect(listed.slice(0, siblings.length)).toEqual(siblings);
-    expect([...listed].sort()).toEqual([...puzzleIds].sort());
+    expect([...listed].sort()).toEqual([...cardIds].sort());
     const groups = switcher.shadowRoot?.querySelectorAll("[part='group']");
     expect([...(groups ?? [])].map((g) => g.textContent?.trim())).toEqual([
       "More Latin squares",
@@ -141,7 +141,7 @@ describe("from a game, the empty switcher opens on that game's family", () => {
     const listed = await search("");
     // Keen is Solo's family too, and is listed among the recent, not again.
     expect(listed.slice(0, 3)).toEqual(["pearl", "keen", "mines"]);
-    expect([...listed].sort()).toEqual([...puzzleIds].sort());
+    expect([...listed].sort()).toEqual([...cardIds].sort());
     const groups = switcher.shadowRoot?.querySelectorAll("[part='group']");
     expect([...(groups ?? [])].map((g) => g.textContent?.trim())).toEqual([
       "Recently played",

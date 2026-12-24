@@ -16,8 +16,14 @@ import { descriptionPath } from "./paths.ts";
 
 /** What a page needs of its game. */
 export interface PageFacts {
-  /** The catalog's name, the page's title. */
+  /** The catalog's name. */
   name: string;
+  /** The page's title: the name, with the ruleset where the game is one of a
+   * group. */
+  title: string;
+  /** The rulesets of the game's group (`groupMarkdown`), or `null` where the
+   * catalog lists no other game beside it. */
+  group: string | null;
   /** Whether the game declares rulesets, which makes it several puzzles. */
   rulesets: boolean;
   /** The placeholder the build replaces with the parameter list. */
@@ -26,11 +32,44 @@ export interface PageFacts {
   touch: string;
 }
 
+/** The list of a group's rulesets, the same on each of its games' pages but
+ * for which it is on: each by its rule, and the others by a link to theirs.
+ * `null` for no rulesets. */
+export function groupMarkdown(
+  name: string,
+  rulesets: readonly { puzzleId: string; name: string; rule: string }[],
+  id: string,
+): string | null {
+  if (rulesets.length === 0) return null;
+  const lines = rulesets.map((r) =>
+    r.puzzleId === id
+      ? `* ${r.name} (this page): ${r.rule}`
+      : `* [${r.name}](${r.puzzleId}): ${r.rule}`,
+  );
+  return `The Type menu offers ${name} in more than one mode:\n\n${lines.join("\n")}`;
+}
+
+const groupSection = ({ group }: PageFacts): string[] =>
+  group === null ? [] : ["## Game modes", group];
+
 /** A callout's words as the page says them, each reference its words alone:
  * the sentence the example view says (`play-out.test.ts` compares them). */
 export function calloutText(says: Clause): string {
   const words = printClause(says).replace(/\{\w+ \w+:\s*([^{}]*?)\s*\}/g, "$1");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+}
+
+function parametersSection(
+  { parameters: { before, after } = {} }: HelpJson,
+  facts: PageFacts,
+  prose: (text: string, field: string) => string,
+): string[] {
+  return [
+    `## ${facts.name} parameters`,
+    ...(before === undefined ? [] : [prose(before, "parameters.before")]),
+    facts.parameters,
+    ...(after === undefined ? [] : [prose(after, "parameters.after")]),
+  ];
 }
 
 /**
@@ -62,8 +101,9 @@ export function renderHelpPage(
   // Nothing but the rules comes between the title and the first `##`: the
   // first-open card shows that span.
   const parts = [
-    `# ${facts.name}`,
+    `# ${facts.title}`,
     prose(help.rules, "rules"),
+    ...groupSection(facts),
     "## Controls",
     facts.touch,
     prose(help.controls, "controls"),
@@ -83,11 +123,7 @@ export function renderHelpPage(
       prose(help.origins, "origins"),
     );
   if (help.hints !== undefined) parts.push("## Hints", prose(help.hints, "hints"));
-  parts.push(`## ${facts.name} parameters`);
-  const { before, after } = help.parameters ?? {};
-  if (before !== undefined) parts.push(prose(before, "parameters.before"));
-  parts.push(facts.parameters);
-  if (after !== undefined) parts.push(prose(after, "parameters.after"));
+  parts.push(...parametersSection(help, facts, prose));
   return `${parts.join("\n\n")}\n`;
 }
 

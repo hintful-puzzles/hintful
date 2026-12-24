@@ -1,6 +1,4 @@
-import { puzzleIds } from "../puzzle/main/catalog.ts";
-
-const knownPuzzles = new Set<string>(puzzleIds);
+import { isPuzzle } from "../puzzle/main/catalog.ts";
 
 /**
  * What a pasted link says about the game to open: its game ID and, when the link
@@ -32,5 +30,5 @@ export function readGameLink(text: string): GameLinkReading {
   );
   const gameId = url.searchParams.get("id") || decodeURIComponent(url.hash.slice(1));
   if (!gameId) return { error: "That link is to a puzzle type, not to one game." };
-  return { gameId, puzzleId: knownPuzzles.has(page) ? page : null };
+  return { gameId, puzzleId: isPuzzle(page) ? page : null };
 }

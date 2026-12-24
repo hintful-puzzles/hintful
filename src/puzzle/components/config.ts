@@ -3,6 +3,7 @@ import { ResizeController } from "@lit-labs/observers/resize-controller.js";
 import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, query, queryAll, state } from "lit/decorators.js";
+import { keyed } from "lit/directives/keyed.js";
 import { when } from "lit/directives/when.js";
 import { AppDialog } from "../../dialogs/app-dialog.ts";
 import type {
@@ -11,10 +12,14 @@ import type {
   ConfigValues,
 } from "../../engine/contract/types.ts";
 import { offeredOf, offeredValues } from "../../engine/game-id/config-narrowing.ts";
+import { RULESET_KW } from "../../engine/game-id/ruleset.ts";
 import { cssWATweaks } from "../../utils/css.ts";
 import { equalSet } from "../../utils/equal.ts";
+import { rulesetsOf } from "../main/catalog.ts";
 import { puzzleContext } from "../main/contexts.ts";
+import { askingPuzzle } from "../main/other-rulesets.ts";
 import type { Puzzle } from "../main/puzzle.ts";
+import "./context.ts";
 
 // Register components
 import "@awesome.me/webawesome/dist/components/button/button.js";
@@ -37,6 +42,9 @@ interface PuzzleConfigChangeDetail {
   value: ConfigValues;
 }
 export type PuzzleConfigChangeEvent = CustomEvent<PuzzleConfigChangeDetail>;
+
+/** The Game mode chosen is another game's, whose fields the form should show. */
+export type PuzzleRulesetChangeEvent = CustomEvent<{ puzzleId: string }>;
 
 /**
  * Common code for configuration forms.
@@ -88,8 +96,19 @@ abstract class PuzzleConfigForm extends SignalWatcher(LitElement) {
 
   protected override willUpdate(changedProperties: Map<string, unknown>) {
     if (changedProperties.has("puzzle") && this.puzzle) {
-      void this.loadConfig();
+      this.configLoaded = this.loadConfig();
     }
+  }
+
+  private configLoaded: Promise<void> = Promise.resolve();
+
+  /** Put the keyboard in field `id`, once the form shows it. */
+  async focusField(id: string): Promise<void> {
+    // A new form asks for its fields in its first update.
+    await this.updateComplete;
+    await this.configLoaded;
+    await this.updateComplete;
+    this.shadowRoot?.querySelector<HTMLElement>(`[name="${id}"]:not(.hidden)`)?.focus();
   }
 
   protected override updated(changedProperties: Map<string, unknown>) {
@@ -259,7 +278,7 @@ abstract class PuzzleConfigForm extends SignalWatcher(LitElement) {
     }
   }
 
-  private async updateSelectValue(event: CustomEvent) {
+  protected async updateSelectValue(event: CustomEvent) {
     const target = event.target as HTMLInputElement;
     this.changes[target.name] = Number.parseInt(target.value, 10); // doesn't force redraw
     await this.showNarrowedBy(target.name);
@@ -346,7 +365,11 @@ abstract class PuzzleConfigForm extends SignalWatcher(LitElement) {
       }
     }
     if (!equalSet(this.showAsButtonGroup, idsThatFit)) {
+      const focused = this.shadowRoot?.activeElement?.closest("[name]");
       this.showAsButtonGroup = idsThatFit;
+      // The control the keyboard is in may be the one now hidden.
+      const id = focused?.getAttribute("name");
+      if (id) void this.focusField(id);
     }
   };
 
@@ -433,16 +456,64 @@ PuzzleConfigForm.disableWarning?.("change-in-update");
 export class PuzzleCustomParamsForm extends PuzzleConfigForm {
   protected override submitEventType = "puzzle-custom-params-change";
 
+  /**
+   * The Game mode field where other games are listed as this one's rulesets.
+   * A game that states rulesets has the field already, whose choices are the
+   * first here at the same places; one that states none gains the field, and
+   * its engine is told nothing of it.
+   */
+  private get gameMode() {
+    const puzzleId = this.puzzle?.puzzleId ?? "";
+    const rulesets = rulesetsOf(puzzleId);
+    const own = rulesets.filter((r) => r.puzzleId === puzzleId);
+    return { rulesets, at: rulesets.indexOf(own[0]), added: own.length === 1 };
+  }
+
   protected override async getConfig() {
-    return (await this.puzzle?.getCustomParamsConfig()) ?? null;
+    const config = (await this.puzzle?.getCustomParamsConfig()) ?? null;
+    const { rulesets } = this.gameMode;
+    if (config === null || rulesets.length === 0) return config;
+    const { [RULESET_KW]: _, ...items } = config.items;
+    const mode: ConfigItem = {
+      type: "choices",
+      name: "Game mode",
+      choicenames: rulesets.map((r) => r.name),
+    };
+    return { ...config, items: { [RULESET_KW]: mode, ...items } };
   }
 
   protected override async getValues() {
-    return this.puzzle?.getCustomParams() ?? {};
+    const values = (await this.puzzle?.getCustomParams()) ?? {};
+    const { at, added } = this.gameMode;
+    return added ? { ...values, [RULESET_KW]: at } : values;
   }
 
   protected override async setValues(values: ConfigValues) {
-    return (await this.puzzle?.setCustomParams(values)) ?? null;
+    return (await this.puzzle?.setCustomParams(this.engineValues(values))) ?? null;
+  }
+
+  private engineValues(values: ConfigValues): ConfigValues {
+    if (!this.gameMode.added) return values;
+    const { [RULESET_KW]: _, ...rest } = values;
+    return rest;
+  }
+
+  protected override async updateSelectValue(event: CustomEvent) {
+    const { name, value } = event.target as HTMLInputElement;
+    const chosen = this.gameMode.rulesets[Number(value)];
+    if (
+      name !== RULESET_KW ||
+      chosen === undefined ||
+      chosen.puzzleId === this.puzzle?.puzzleId
+    )
+      return super.updateSelectValue(event);
+    this.dispatchEvent(
+      new CustomEvent("puzzle-ruleset-change", {
+        bubbles: true,
+        composed: true,
+        detail: { puzzleId: chosen.puzzleId },
+      }),
+    );
   }
 
   /**
@@ -450,7 +521,9 @@ export class PuzzleCustomParamsForm extends PuzzleConfigForm {
    */
   async getParams(): Promise<string | null> {
     if (this.puzzle) {
-      const result = await this.puzzle.encodeCustomParams(this.shown);
+      const result = await this.puzzle.encodeCustomParams(
+        this.engineValues(this.shown),
+      );
       if (result.ok) {
         return result.params;
       }
@@ -506,12 +579,48 @@ export class PuzzleCustomParamsDialog extends SignalWatcher(AppDialog) {
   @query("puzzle-custom-params-form")
   protected form?: PuzzleCustomParamsForm;
 
+  /** The puzzle of the Game mode chosen where that is another game's, whose
+   * fields the form shows in place of the page's. */
+  @state()
+  private other: Puzzle | null = null;
+
+  /** Show the fields of game `puzzleId` of the group. */
+  private handleRulesetChange = async (event: PuzzleRulesetChangeEvent) => {
+    const { puzzleId } = event.detail;
+    const before = this.other;
+    this.other =
+      puzzleId === this.puzzle?.puzzleId ? null : await askingPuzzle(puzzleId);
+    await this.updateComplete;
+    // The form is another one now, and the control the player was at is gone.
+    await this.form?.focusField(RULESET_KW);
+    await before?.delete();
+  };
+
+  private async dropOther() {
+    const { other } = this;
+    this.other = null;
+    await this.updateComplete;
+    await other?.delete();
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    void this.dropOther();
+  }
+
   protected override render() {
+    const shown = this.other ?? this.puzzle ?? null;
     const title = this.puzzle ? `Custom ${this.puzzle.displayName}` : "Custom type";
     return html`
       <wa-dialog label=${title}>
         <wa-scroller orientation="vertical">
-          <puzzle-custom-params-form part="form"></puzzle-custom-params-form>
+          <puzzle-context
+              .puzzle=${shown}
+              @puzzle-ruleset-change=${this.handleRulesetChange}
+          >${keyed(
+            shown?.puzzleId,
+            html`<puzzle-custom-params-form part="form"></puzzle-custom-params-form>`,
+          )}</puzzle-context>
         </wa-scroller>
 
         <div slot="footer" part="footer">
@@ -539,6 +648,7 @@ export class PuzzleCustomParamsDialog extends SignalWatcher(AppDialog) {
   }
 
   protected override async prepare() {
+    await this.dropOther();
     // The current params may have changed since the form last read them.
     await this.form?.reloadValues();
   }
@@ -603,6 +713,7 @@ declare global {
 
   interface HTMLElementEventMap {
     "puzzle-custom-params-change": PuzzleConfigChangeEvent;
+    "puzzle-ruleset-change": PuzzleRulesetChangeEvent;
     "puzzle-preferences-change": PuzzleConfigChangeEvent;
   }
 }

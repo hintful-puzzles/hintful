@@ -26,6 +26,7 @@ import { type AnyGame, HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { type WalkBoard, walkBoards } from "../engine/testing/hint-walk.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
+import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
 
 const texts = import.meta.glob<string>(
   ["../games/*/*.description.yaml", "../engine/testing/fixtures/*/*.description.yaml"],
@@ -97,13 +98,13 @@ function checkCallouts(
   }
 }
 
-it("every game's description states a callout", () => {
+it.runIf(FIRST_SHARE)("every game's description states a callout", () => {
   expect(HINT_GAMES.length).toBeGreaterThan(0);
   const none = HINT_GAMES.filter(([id]) => (stated.get(id) ?? []).length === 0);
   expect(none.map(([id]) => id)).toEqual([]);
 });
 
-for (const [id, game] of [...HINT_GAMES, ...FIXTURE_GAMES]) {
+for (const [id, game] of ofThisShare([...HINT_GAMES, ...FIXTURE_GAMES])) {
   it(`${id}: a dealt board plays out to its solved end, its callouts drawn`, () => {
     const found = new Map<string, number>();
     let boards = 0;

@@ -12,9 +12,7 @@ import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
-  byRuleset,
   densityOf,
-  drawnSticks,
   everyCellFrom,
   freeValues,
   gestureOf,
@@ -526,11 +524,9 @@ function piecesBlock(
     "/** The start the engine deals under each ruleset, its pieces made for its",
     " * planner. */",
     "export const start = {",
-    "  starts: {",
-    `    by: ${JSON.stringify(by)},`,
-    `    from: ${s.from},`,
-    `    each: [${each.join(", ")}],`,
-    "  },",
+    `  by: ${JSON.stringify(by)},`,
+    `  from: ${s.from},`,
+    `  starts: [${each.join(", ")}],`,
     "};",
     "",
   ];
@@ -900,7 +896,6 @@ function pileBlock(
   const where = "deal pile";
   const [drawn] = (json.play?.draw ?? []).flatMap((d) => ("sticks" in d ? [d] : []));
   if (drawn === undefined) throw new CompileError(`${where}: and no sticks drawn`);
-  const { sticks } = drawnSticks(drawn, json);
   const id = json.id ?? [];
   const blank = id.flatMap((s) => ("blank" in s ? [s.blank] : []));
   for (const layer of Object.keys(json.position))
@@ -908,17 +903,22 @@ function pileBlock(
       throw new CompileError(
         `${where}: ${layer}, which is no stick's end, and not blank`,
       );
-  const lengths = byRuleset(`${where} length`, length, json);
-  for (const [least, most] of "by" in lengths ? lengths.each : [lengths])
-    if (least < 1 || least > most)
-      throw new CompileError(`${where}: length ${least} to ${most}, no span of tiles`);
-  const { through, density, dots } = sticks;
+  if (length[0] < 1 || length[0] > length[1])
+    throw new CompileError(`${where}: length ${length.join(" to ")}, no span of tiles`);
+  // A pile whose order shows at its dots is laid as ropes tied by them.
+  const dots = id.some(
+    (s) =>
+      "sticks" in s && s.dots !== undefined && s.sticks.join() === drawn.sticks.join(),
+  );
+  if (dots && drawn.sticks.length < 6)
+    throw new CompileError(
+      `${where}: dots, and no point for a dot to lie on between a stick's ends`,
+    );
   const start = {
     pile: drawn.sticks,
-    ...(through === undefined ? {} : { through }),
-    density,
-    length: lengths,
-    ...(dots === undefined ? {} : { dots }),
+    density: drawn.density,
+    length,
+    ...(dots ? { dots } : {}),
   };
   return [
     "/** The start the engine deals: sticks in a pile, in a random order. */",

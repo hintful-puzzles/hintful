@@ -1,27 +1,36 @@
+/** The app's catalog: the lookups over the one `npm run describe` writes. No
+ * other module of the app reads that one. */
+
 import { type PuzzleFamily, puzzleFamilies } from "../../engine/contract/catalog.ts";
 import { catalog } from "../../generated/catalog.ts";
+import { CatalogLookups } from "../catalog-lookups.ts";
 
 export type { PuzzleData, PuzzleFamily } from "../../engine/contract/catalog.ts";
 export { puzzleFamilies };
 
-/** Every game's catalog entry, by id, in id order. */
-export const puzzleDataMap = catalog;
+/** The whole of it, for what takes any catalog's. */
+export const appCatalog = new CatalogLookups(catalog);
 
-/** Catalog ids, sorted — the display order the home screen and menus use. */
-export const puzzleIds: readonly string[] = Object.keys(puzzleDataMap);
+export const {
+  puzzleIds,
+  cardIds,
+  isPuzzle,
+  cardOf,
+  cardData,
+  groupOf,
+  rulesetsOf,
+  rulesetOf,
+  nameOf,
+  titleOf,
+  otherNames,
+  puzzlesInFamily,
+  collectionOf,
+  aliasesOf,
+} = appCatalog;
 
 /** A family's player-facing name. */
 export function familyLabel(family: PuzzleFamily): string {
   const entry = puzzleFamilies.find(({ id }) => id === family);
   if (!entry) throw new Error(`Unknown puzzle family ${family}`);
   return entry.label;
-}
-
-/**
- * The puzzles in `family`, in catalog order. This is the query to write
- * wherever a family is the population — a corpus, an audit, a campaign — so
- * that it stays true as games join, where a list typed out would not.
- */
-export function puzzlesInFamily(family: PuzzleFamily): readonly string[] {
-  return puzzleIds.filter((puzzleId) => puzzleDataMap[puzzleId]?.family === family);
 }

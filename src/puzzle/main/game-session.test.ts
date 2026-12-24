@@ -19,7 +19,11 @@ import {
 import * as alertDialog from "../../dialogs/alert-dialog.ts";
 import { savedGames } from "../../store/saved-games.ts";
 import { settings } from "../../store/settings.ts";
-import { GameSession, type SessionReport } from "./game-session.ts";
+import {
+  GameSession,
+  type SessionReport,
+  type SessionRequest,
+} from "./game-session.ts";
 import { type DealOutcome, Puzzle } from "./puzzle.ts";
 
 /** Every board dealt gets a distinct id, across instances too, or "the same
@@ -121,7 +125,7 @@ afterEach(async () => {
 });
 
 /** One page load, up to the first board. */
-async function load(puzzle: Fake, request: { gameId?: string; params?: string } = {}) {
+async function load(puzzle: Fake, request: Omit<SessionRequest, "puzzleId"> = {}) {
   vi.spyOn(Puzzle, "create").mockResolvedValue(puzzle as unknown as Puzzle);
   const reports: SessionReport[] = [];
   const session = new GameSession({ puzzleId: "abcd", ...request }, (report) =>
@@ -182,6 +186,28 @@ describe("which board a puzzle page opens with", () => {
     expect(restore).toHaveBeenCalledWith(puzzle, "autosave-9");
     puzzle.move();
     await vi.waitFor(() => expect(autoSave).toHaveBeenCalledWith(puzzle, "autosave-9"));
+  });
+
+  describe("a type chosen on another ruleset's page", () => {
+    it("keeps the board left here where it is of that type", async () => {
+      await settings.setLastGameId("abcd", "5x5n4d1:remembered");
+      const puzzle = fakePuzzle();
+      await load(puzzle, { chosenParams: "5x5n4d1" });
+      expect(puzzle.currentGameId).toBe("5x5n4d1:remembered");
+      expect(puzzle.newGame).not.toHaveBeenCalled();
+    });
+
+    it.each([["5x5n4d1:remembered"], [null]])(
+      "is dealt, and remembered, over a board of another type or none (%s)",
+      async (left) => {
+        await settings.setLastGameId("abcd", left);
+        const puzzle = fakePuzzle();
+        await load(puzzle, { chosenParams: "4x4n4d0" });
+        expect(puzzle.params).toBe("4x4n4d0");
+        expect(puzzle.newGame).toHaveBeenCalledTimes(1);
+        expect(await settings.getParams("abcd")).toBe("4x4n4d0");
+      },
+    );
   });
 
   it("ignores the remembered boards when the URL asks for a type", async () => {

@@ -174,7 +174,7 @@ export function waitInput<
     primary: { ...taps.primary, apply: chainPull(taps, pieces, playing) },
     secondary: {
       does:
-        `pick its ${noun}, and then another to mark that the first ${noun} ` +
+        `pick ${taps.geometry.noun === noun ? "it" : `its ${noun}`}, and then another to mark that the first ${noun} ` +
         `waits on the second, or to take that mark off; the first again ` +
         `calls it off`,
       apply(s, at, ui) {

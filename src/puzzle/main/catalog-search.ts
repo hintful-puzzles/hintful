@@ -11,19 +11,20 @@
  * they did not.
  */
 import {
+  cardData,
   familyLabel,
+  otherNames,
   type PuzzleFamily,
-  puzzleDataMap,
   puzzleFamilies,
 } from "./catalog.ts";
 
 /** Everything a query is matched against for `puzzleId`, lowercased. Built per
- * call: the catalog is 57 entries and a keystroke is not a hot loop. */
+ * call: a keystroke is not a hot loop. */
 function searchHaystack(puzzleId: string): string {
-  const data = puzzleDataMap[puzzleId];
+  const data = cardData(puzzleId);
   if (!data) return "";
-  const { name, aliases, description, objective, family } = data;
-  return [name, ...(aliases ?? []), description, familyLabel(family), objective]
+  const { name, description, objective, family } = data;
+  return [name, ...otherNames(puzzleId), description, familyLabel(family), objective]
     .join(" ")
     .toLowerCase();
 }
@@ -49,10 +50,10 @@ export function searchResults(ids: readonly string[], query: string): string[] {
   const hits = ids.filter((id) => matchesQuery(id, query));
   if (!needle) return hits;
   const rank = (id: string): number => {
-    const data = puzzleDataMap[id];
+    const data = cardData(id);
     if (!data) return 4;
     const name = data.name.toLowerCase();
-    const others = (data.aliases ?? []).map((a) => a.toLowerCase());
+    const others = otherNames(id).map((a) => a.toLowerCase());
     if (name === needle) return 0;
     if (name.startsWith(needle)) return 1;
     if (others.includes(needle)) return 2;

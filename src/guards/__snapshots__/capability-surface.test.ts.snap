@@ -1041,6 +1041,26 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "ui": "cursor dragged lock settled",
   },
   {
+    "drawState": "tileSize tiles",
+    "id": "skein",
+    "members": [
+      "changedState",
+      "deal.finishesByDeduction",
+      "flashLength",
+      "hint",
+      "hint.play.gesture",
+      "mistakes.clear",
+      "mistakes.find",
+      "notApplicable",
+      "paletteScheme",
+      "statusbarText",
+      "targetVerbs",
+      "textFormat",
+      "uiCodec",
+    ],
+    "ui": "cursor deaths",
+  },
+  {
     "drawState": "badges band boxes breaches carried centers chained check clues counts dark discs gaps highlit joints labeled labels lists margins marks parts pencilModeShown recordList ringedNotes slots struck tally tied tileSize tiles",
     "id": "slant",
     "members": [

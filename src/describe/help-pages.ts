@@ -9,9 +9,9 @@ import { PARAMETERS_PLACEHOLDER } from "../engine/game-id/param-help.ts";
 import { rulesetField } from "../engine/game-id/ruleset.ts";
 import { TOUCH_PLACEHOLDER } from "../engine/input/touch-help.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
-import { puzzleDataMap } from "../puzzle/main/catalog.ts";
+import { nameOf, rulesetsOf, titleOf } from "../puzzle/main/catalog.ts";
 import type { HelpJson } from "./description.ts";
-import { gameHelpPage } from "./help-page.ts";
+import { gameHelpPage, groupMarkdown } from "./help-page.ts";
 import { loadDescriptionFile } from "./load.ts";
 import { descriptionPath } from "./paths.ts";
 
@@ -41,7 +41,9 @@ export function helpPage(id: string): string {
     const game = getTsGame(id);
     if (!game) throw new Error(`${descriptionPath(id)}: no registered game "${id}"`);
     page = gameHelpPage(id, textOf(id), {
-      name: puzzleDataMap[id].name,
+      name: nameOf(id),
+      title: titleOf(id),
+      group: groupMarkdown(nameOf(id), rulesetsOf(id), id),
       rulesets: rulesetField(game) !== null,
       parameters: PARAMETERS_PLACEHOLDER,
       touch: TOUCH_PLACEHOLDER,

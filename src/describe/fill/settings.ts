@@ -123,16 +123,6 @@ function codeOut(
   };
 }
 
-/** Refuses `whose` bounds of setting `id` on `size`, unless a number setting
- * gives it. */
-function numberSize(json: SettingsJson, id: string, size: string, whose: string): void {
-  const by = json.settings?.[size];
-  if (by?.kind !== "number" || by.gives !== "size")
-    throw new CompileError(
-      `settings ${id}: ${whose}bounds on ${size}, which no number setting gives`,
-    );
-}
-
 /** `s`'s choices as the engine holds them: the tiers each takes, and its
  * bounds, a tier's by its index, the sizes a tier's are kept on each a
  * number setting's that gives a size. */
@@ -153,10 +143,14 @@ function choicesOut(
     };
     if (bounds === undefined) return bare;
     const { tiers: byTier, ...all } = bounds;
-    for (const size of Object.keys(all.numbers ?? {})) numberSize(json, id, size, "");
     for (const b of Object.values(byTier ?? {}))
-      for (const size of Object.keys(b.sizes ?? {}))
-        numberSize(json, id, size, "a tier's ");
+      for (const size of Object.keys(b.sizes ?? {})) {
+        const by = json.settings?.[size];
+        if (by?.kind !== "number" || by.gives !== "size")
+          throw new CompileError(
+            `settings ${id}: a tier's bounds on ${size}, which no number setting gives`,
+          );
+      }
     return {
       ...bare,
       bounds: {
@@ -604,6 +598,21 @@ function settingOut(
     case "code":
       return codeOut(json, id, s, letters);
   }
+}
+
+/** The rulesets a description's `settings` state, each by its name with its
+ * rule: those of the one setting whose Custom field is the engine's ruleset
+ * field (`settingsOf`). */
+export function statedRulesets(
+  settings: Readonly<Record<string, SettingJson>>,
+): { name: string; rule: string }[] {
+  return Object.values(settings).flatMap((s) =>
+    s.kind === "blocks"
+      ? Object.entries(s.rulesets ?? {}).map(([name, rule]) => ({ name, rule }))
+      : s.kind === "choice" && s.gives !== undefined && s.kw === undefined
+        ? (s.choices ?? []).map(({ name, rule = "" }) => ({ name, rule }))
+        : [],
+  );
 }
 
 /**

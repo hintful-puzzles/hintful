@@ -1,7 +1,7 @@
 /**
  * A game's help page, read from its description: the first transform of the
- * per-game pages, which are virtual pages each naming its game in `gameId`
- * and its catalog name in `gameName`. It renders the description's `help` to
+ * per-game pages, which are virtual pages each naming its game in `gameId`.
+ * It renders the description's `help` to
  * the markdown the transforms after it take (`src/describe/help-page.ts`).
  *
  * The description is read and validated here, on the configuration's side:
@@ -12,8 +12,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { gameHelpPage } from "../src/describe/help-page.ts";
+import { gameHelpPage, groupMarkdown } from "../src/describe/help-page.ts";
 import { descriptionPath } from "../src/describe/paths.ts";
+import { puzzleCatalog } from "./catalog.ts";
 import type { Transform, TransformData } from "./extra-pages.ts";
 import { gameCode } from "./game-code.ts";
 
@@ -31,8 +32,11 @@ export const withDescription: Transform = async (data, addWatchFile) => {
   const code = await gameCode(addWatchFile);
   const game = code.getTsGame(id);
   if (!game) throw new Error(`${descriptionPath(id)}: no registered game "${id}"`);
+  const name = puzzleCatalog.nameOf(id);
   const source = gameHelpPage(id, fs.readFileSync(sourceFile, "utf8"), {
-    name: String(data["gameName"]),
+    name,
+    title: puzzleCatalog.titleOf(id),
+    group: groupMarkdown(name, puzzleCatalog.rulesetsOf(id), id),
     rulesets: code.rulesetField(game) !== null,
     parameters: code.PARAMETERS_PLACEHOLDER,
     touch: code.TOUCH_PLACEHOLDER,

@@ -191,13 +191,21 @@ rules with those of its nearest game here, as descriptions:
 
 - it only adds a rule or a clue, so that game's techniques all stay sound: a
   **modifier** of that game;
-- each game's techniques stay sound in the other: a **ruleset** of that game;
+- it shares that game's board and most of its techniques, which stay sound in
+  the other: a **ruleset** in that game's description;
+- it is a kind of that game to a player, and brings pieces, marks, a deal or a
+  hint of its own: a whole game **listed as a ruleset** of it
+  (`catalog: { ruleset: { of } }`), with its own id, saves and links and no
+  card. A modifier that would crowd the board with another kind of mark is one
+  too (Sheepfold beside Loopy);
 - only how boards are dealt differs: a **setting**;
 - neither keeps the other's techniques: a game of its own.
 
 Notes the player makes, how a piece is drawn and what the hint reasons from do
 not make a game. A puzzle asked for by name as a game is put to the owner with
-this answer before it is built: a split or a merge later costs saves and links.
+this answer before it is built. Listing a game either way is an edit to its
+`catalog:` block, which costs a player nothing; folding one description into
+another costs its saves and links.
 Where reading the rules does not settle it, the report of
 [`descriptions.md`](./descriptions.md) § "What a candidate inherits" computes it.
 

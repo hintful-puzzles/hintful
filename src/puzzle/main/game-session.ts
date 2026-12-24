@@ -18,6 +18,9 @@ export interface SessionRequest {
   gameId?: string;
   /** Encoded params from the URL. */
   params?: string;
+  /** The type the player chose on the page of another ruleset of this
+   * puzzle. */
+  chosenParams?: string;
 }
 
 /** Something that did not open as asked, for the screen to say. */
@@ -81,9 +84,12 @@ export class GameSession {
     await this.handleReducedMotion();
 
     await settings.loaded;
+    void settings.setLastOpened(puzzle.puzzleId, Date.now());
     await this.followPreferences(puzzle);
     await this.chooseParams(puzzle);
-    if (!(await this.openRememberedGame(puzzle)) && !(await dealNewGame(puzzle))) {
+    const opened = await this.openRememberedGame(puzzle);
+    const kept = !(await this.chooseType(puzzle)) && opened;
+    if (!kept && !(await dealNewGame(puzzle)) && !opened) {
       // The remembered type found no board, or the player stopped the search
       // for one, and there is none on screen to keep.
       await dealFirstPreset(puzzle);
@@ -193,6 +199,21 @@ export class GameSession {
     // use the easiest game type"). Every presets menu ran smallest and easiest
     // first when all of them were read on that date.
     await chooseFirstPreset(puzzle);
+  }
+
+  /** Choose the type the player chose on another ruleset's page, as this
+   * page's own menu would. Whether that calls for a new board: one already of
+   * the type is kept. */
+  private async chooseType(puzzle: Puzzle): Promise<boolean> {
+    const { chosenParams: params } = this.request;
+    if (!params || params === puzzle.currentParams) return false;
+    const error = await puzzle.setParams(params);
+    if (error) {
+      this.report({ kind: "bad-url-type", params, error });
+      return false;
+    }
+    await settings.setParams(puzzle.puzzleId, params);
+    return true;
   }
 
   /** Put a game on the board from, in order of preference, the URL's game id,

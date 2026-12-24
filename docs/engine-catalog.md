@@ -271,8 +271,8 @@ returns or refuses. What every game imports from here:
 - `game.ts`: the `Game` contract ([`mechanics.md`](./mechanics.md)).
 - `types.ts`: the shared vocabulary (`Color`, `Point`, `Rect`, config
   descriptions, change notifications).
-- `catalog.ts`: `PuzzleData`, the shape of a description's `catalog:`
-  entry, and the families it names one of.
+- `catalog.ts`: the shapes of a description's `catalog:` entry, a game's
+  own or one that lists it as another's ruleset, and the families.
 - `color-word.ts`: the word a hint says for a color, in each scheme.
 - `target-verbs.ts`: the shape of a game's targets and verbs, which
   `hint.play` names; `input/target-verb.ts` acts on it.

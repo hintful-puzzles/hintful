@@ -9,7 +9,7 @@ import { assertNever } from "../engine/contract/assert-never.ts";
 import { MARK_ALL_BUTTON, PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts";
 import type { PuzzleBarFitEvent, SwapButtonsEvent } from "../puzzle/components/bar.ts";
 import type { PuzzleKeyUnhandledEvent } from "../puzzle/components/view-interactive.ts";
-import { type PuzzleData, puzzleDataMap } from "../puzzle/main/catalog.ts";
+import { cardData, type PuzzleData, titleOf } from "../puzzle/main/catalog.ts";
 import type { PuzzleCommandId } from "../puzzle/main/command-list.ts";
 import { MIN_BAR_LENGTH } from "../puzzle/main/command-list.ts";
 import { dealNewGame } from "../puzzle/main/deal-actions.ts";
@@ -81,6 +81,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   @property({ type: String, attribute: "params" })
   params?: string;
 
+  /** Encoded params chosen on the page of another ruleset of this puzzle */
+  @property({ type: String, attribute: "chosenparams" })
+  chosenParams?: string;
+
   /** Dev-only icon-capture mode (set by `?screenshot`; see
    * `src/puzzle/main/icon-capture.ts`). Honored only in dev builds. */
   @property({ type: Boolean })
@@ -146,7 +150,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
 
   protected override willUpdate(changedProperties: Map<string, unknown>) {
     if (changedProperties.has("puzzleId") && this.puzzleId) {
-      const data = puzzleDataMap[this.puzzleId];
+      const data = cardData(this.puzzleId);
       if (!data) {
         throw new Error(`Unknown puzzleId ${this.puzzleId}`);
       }
@@ -1039,7 +1043,12 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   private async openSession(): Promise<void> {
     void this.session?.dispose();
     const session = new GameSession(
-      { puzzleId: this.puzzleId, gameId: this.gameId, params: this.params },
+      {
+        puzzleId: this.puzzleId,
+        gameId: this.gameId,
+        params: this.params,
+        chosenParams: this.chosenParams,
+      },
       this.showSessionReport,
     );
     this.session = session;
@@ -1055,7 +1064,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     const { puzzle } = session;
     if (rules && puzzle && this.session === session) {
       await this.updateComplete;
-      await this.showFirstOpenCard(puzzleId, puzzle.displayName, rules);
+      await this.showFirstOpenCard(puzzleId, titleOf(puzzleId), rules);
     }
   }
 
@@ -1127,7 +1136,11 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
           <example-view @example-closed=${this.handleExampleClosed}></example-view>
         `,
       });
-      await example?.show(puzzle.puzzleId, puzzle.displayName, puzzle.currentParams);
+      await example?.show(
+        puzzle.puzzleId,
+        titleOf(puzzle.puzzleId),
+        puzzle.currentParams,
+      );
     } catch (error) {
       this.exampleOpen = false;
       throw error;

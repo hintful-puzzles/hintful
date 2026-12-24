@@ -18,7 +18,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
-import type { PuzzleData } from "../src/engine/contract/catalog.ts";
+import type { Catalog } from "../src/engine/contract/catalog.ts";
+import { CatalogLookups } from "../src/puzzle/catalog-lookups.ts";
 import { describeNow } from "./describe.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -27,14 +28,15 @@ const CATALOG = path.join(ROOT, "src/generated/catalog.ts");
 
 /** Every game's catalog entry, by id, in id order, as the module is now. This
  * config may read it before any plugin has generated it. */
-async function readCatalog(): Promise<Readonly<Record<string, PuzzleData>>> {
+async function readCatalog(): Promise<Catalog> {
   if (!fs.existsSync(CATALOG)) describeNow();
   const url = `${pathToFileURL(CATALOG).href}#${fs.statSync(CATALOG).mtimeMs}.ts`;
-  const module: { catalog: Readonly<Record<string, PuzzleData>> } = await import(url);
+  const module: { catalog: Catalog } = await import(url);
   return module.catalog;
 }
 
-export const puzzleCatalog = await readCatalog();
+/** The lookups over it, as `src/puzzle/main/catalog.ts` has the app's. */
+export const puzzleCatalog = new CatalogLookups(await readCatalog());
 
 /** Restarts the dev server when the catalog is written or removed, so the
  * pages built from it follow it. */

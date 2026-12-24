@@ -1,2 +1,1 @@
-Sticks: 15 pieces #0: 15 steps, solved, fb9ac7939719144f [comesOut:15]
-Ropes: 8 pieces #0: 8 steps, solved, 5b9d6cd8785611ca [ropeComesOut:1 ropeOverDots:7]
+15 sticks #0: 15 steps, solved, fb9ac7939719144f [comesOut:15]

@@ -33,6 +33,7 @@ import { expandedDescription, loadDescriptionFile } from "../src/describe/load.t
 import { SCHEMA_TYPES, schemaTypes } from "../src/describe/schema-types.ts";
 import { unchecked } from "../src/describe/soundness.ts";
 import {
+  checkListing,
   compiledPath,
   compileSource,
   compiles,
@@ -123,10 +124,10 @@ for (const [f, file] of sources) {
     continue;
   }
   const out = compiledPath(f);
-  const made = tried(f, () => ({
-    code: compileSource(f, sources),
-    game: gameModule(f, file),
-  }));
+  const made = tried(f, () => {
+    checkListing(file, sources);
+    return { code: compileSource(f, sources), game: gameModule(f, file) };
+  });
   // Its modules are not wanted, so the last run's are removed below.
   if (made === null) continue;
   const { code, game } = made;

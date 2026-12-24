@@ -30,7 +30,8 @@ const INCLUDE = ["src/**/*.test.ts", "vite-plugins/**/*.test.ts"];
  * 2026-12-24), and so is input parity, which tries every key on every game's
  * board (up to 143 s in CI runs of that day), and so are the declared verbs,
  * each key held to its button at every target of every game (180 s, Gate run
- * 51628211833, 2026-12-24).
+ * 51628211833, 2026-12-24), and so is the example played out, a board of every
+ * type of every game (156 s, Gate run 51645868316, 2026-12-24).
  */
 const SPREAD = [
   "src/guards/born-game-cases.test.ts",
@@ -44,6 +45,7 @@ const SPREAD = [
   "src/engine/input/hint-gesture.test.ts",
   "src/engine/input/target-verb.test.ts",
   "src/guards/input-parity.test.ts",
+  "src/guards/play-out.test.ts",
 ];
 
 /** How many shares of a spread file one runner walks: CI's core count, so

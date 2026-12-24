@@ -66,13 +66,13 @@ import { HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { itOverWholeSweep } from "../engine/testing/slow.ts";
 import { nodesOf, parsed } from "../engine/testing/syntax.ts";
 import { insertGameLists, NO_RIGHT_CLICK } from "../puzzle/game-lists.ts";
-import { puzzleDataMap, puzzleIds } from "../puzzle/main/catalog.ts";
+import { appCatalog, cardIds, nameOf, puzzleIds } from "../puzzle/main/catalog.ts";
 import { type CommandPuzzle, commandList } from "../puzzle/main/command-list.ts";
 
 // The "All the puzzles" page, whose table rows link `../<puzzleId>`, as the
 // build renders its source.
 const puzzlesPage = insertGameLists(
-  puzzleDataMap,
+  appCatalog,
   import.meta.glob<string>("../../help/puzzles.md", {
     query: "?raw",
     import: "default",
@@ -342,7 +342,7 @@ describe("every game's page has the one skeleton", () => {
     for (const item of config) {
       if (item.type !== "choices" || item === tiers) continue;
       item.choices.forEach((name, index) => {
-        if (!/[a-z]/i.test(name) || name === puzzleDataMap[id].name) return;
+        if (!/[a-z]/i.test(name) || name === nameOf(id)) return;
         named++;
         const word = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         if (new RegExp(`(?<![\\w-])${word}(?![\\w-])`).test(page))
@@ -366,9 +366,9 @@ describe("the All-the-puzzles page lists the whole collection", () => {
     ...puzzlesPage.matchAll(/^\|\s*\[[^\]]+]\(\.\.\/([a-z0-9]+)\)/gm),
   ].map((m) => m[1]);
 
-  it("lists every cataloged puzzle", () => {
+  it("lists every card", () => {
     const known = new Set(listed);
-    expect(puzzleIds.filter((id) => !known.has(id))).toEqual([]);
+    expect(cardIds.filter((id) => !known.has(id))).toEqual([]);
   });
 
   it("lists nothing that is not a cataloged puzzle", () => {
@@ -377,7 +377,7 @@ describe("the All-the-puzzles page lists the whole collection", () => {
   });
 
   it("is not vacuous — the row pattern matched", () => {
-    expect(listed.length).toBe(puzzleIds.length);
+    expect(listed.length).toBe(cardIds.length);
   });
 });
 
@@ -426,8 +426,9 @@ describe("a game's page stands alone for a newcomer", () => {
     const { rules, controls } = gameHelp(id);
     read++;
     for (const other of puzzleIds) {
-      if (other === id) continue;
-      const name = puzzleDataMap[other].name;
+      // One of its own group is this puzzle too.
+      if (nameOf(other) === nameOf(id)) continue;
+      const name = nameOf(other);
       const named = new RegExp(`(?<!^\\s*|[.!?]\\s+)\\b${name}\\b`, "m").exec(
         `${rules}\n\n${controls}`,
       );
@@ -790,7 +791,7 @@ describe("the populations the help asserts are derived, not trusted", () => {
     const flaggedIds = REGISTERED_GAMES.filter(
       ([, g]) => g.input?.ignoresSecondaryButton === true,
     ).map(([id]) => id);
-    const flagged = flaggedIds.map((id) => puzzleDataMap[id]?.name ?? id).sort();
+    const flagged = [...new Set(flaggedIds.map(nameOf))].sort();
     expect(
       flagged.length,
       "no game declares the flag — derivation is vacuous",
@@ -800,7 +801,7 @@ describe("the populations the help asserts are derived, not trusted", () => {
     );
 
     const paragraph = /have no use for a right-click[^.]*?:([^.]*)\./s.exec(
-      insertGameLists(puzzleDataMap, featuresPage ?? "", flaggedIds),
+      insertGameLists(appCatalog, featuresPage ?? "", flaggedIds),
     )?.[1];
     expect(paragraph, "the §Right mouse sentence naming them has moved").toBeDefined();
     const named = (paragraph ?? "")

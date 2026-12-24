@@ -12,6 +12,7 @@ function initialize({
   puzzleId,
   puzzleParams,
   puzzleGameId,
+  chosenParams,
   screenshot,
 }: PuzzleUrlParams) {
   const appRoot = document.getElementById("app");
@@ -19,11 +20,12 @@ function initialize({
     throw new Error("Missing #app in puzzle page");
   }
 
-  if (puzzleParams || puzzleGameId) {
+  if (puzzleParams || puzzleGameId || chosenParams) {
     // Strip params we consume from the url
     const url = new URL(window.location.href);
     url.searchParams.delete("type"); // puzzleParams
     url.searchParams.delete("id"); // puzzleGameId
+    url.searchParams.delete("choose"); // chosenParams
     window.history.replaceState(window.history.state, "", url.href);
   }
 
@@ -34,6 +36,9 @@ function initialize({
   }
   if (puzzleGameId) {
     puzzleScreen.setAttribute("gameid", puzzleGameId);
+  }
+  if (chosenParams) {
+    puzzleScreen.setAttribute("chosenparams", chosenParams);
   }
   // Dev-only icon-capture mode (see src/puzzle/main/icon-capture.ts). Left in
   // the URL so reload / New-game keep capture mode; inert in production.

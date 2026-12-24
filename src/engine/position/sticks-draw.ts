@@ -52,11 +52,9 @@ import {
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
-import { type OfRuleset, ofRuleset } from "./of-ruleset.ts";
 import { paintCross } from "./path-art.ts";
 import { leaveTime, leavingStep } from "./path-draw.ts";
 import type { PositionDrawState } from "./render.ts";
-import { pointLayers } from "./segments/sticks.ts";
 import {
   crossingsBetween,
   crossingsOf,
@@ -88,42 +86,20 @@ export const DOT: MarkKind<DotMark> = {
   key: ({ of, on }) => `${of}@${on}`,
 };
 
-/** The pile one board draws. */
-export interface PileDraw {
-  readonly ends: StickEnds;
-  /** The layer that is not 0 on a stick still in the pile. */
-  readonly present: string;
-  /** How many units of the square's area, a tile each side, there are to a
-   * stick. */
-  readonly density: number;
-  /** The layer that is 1 on the stick that lost the board. */
-  readonly lost?: string;
-  /** Whether the order is read at the pieces' dots, and not at their
-   * crossings. */
-  readonly dots?: boolean;
-}
-
-/** What a board of sticks draws, of which a ruleset may choose how many
- * points a piece runs through and how close the pile lies. */
+/** What a board of sticks draws. */
 export interface SticksDraw {
-  readonly sticks: Omit<PileDraw, "density"> & {
-    readonly through?: OfRuleset<number>;
-    readonly density: OfRuleset<number>;
-  };
-}
-
-/** The pile `draw` draws on a board of `sizes`. Pieces through two points
- * have no dots. */
-export function pileDrawn(
-  { sticks: { through, ...draw } }: SticksDraw,
-  sizes: object,
-): PileDraw {
-  const ends = pointLayers({ sticks: draw.ends, through }, sizes);
-  return {
-    ...draw,
-    ends,
-    density: ofRuleset(draw.density, sizes),
-    dots: draw.dots === true && ends.length > 4,
+  readonly sticks: {
+    readonly ends: StickEnds;
+    /** The layer that is not 0 on a stick still in the pile. */
+    readonly present: string;
+    /** How many units of the square's area, a tile each side, there are to a
+     * stick. */
+    readonly density: number;
+    /** The layer that is 1 on the stick that lost the board. */
+    readonly lost?: string;
+    /** Whether the order is read at the pieces' dots, and not at their
+     * crossings. */
+    readonly dots?: boolean;
   };
 }
 
@@ -178,7 +154,7 @@ export interface SticksLayout {
 }
 
 export function sticksLayout(
-  { density, dots }: Pick<PileDraw, "density" | "dots">,
+  { density, dots }: SticksDraw["sticks"],
   n: number,
   ts: number,
 ): SticksLayout {
@@ -201,8 +177,8 @@ export function sticksLayout(
 }
 
 /** The size of a board of `n` sticks drawn at `ts` a tile. */
-export function sticksSize(draw: PileDraw, n: number, ts: number): Size {
-  const { area, border } = sticksLayout(draw, n, ts);
+export function sticksSize(draw: SticksDraw, n: number, ts: number): Size {
+  const { area, border } = sticksLayout(draw.sticks, n, ts);
   return { w: area.w + 2 * border, h: area.h + 2 * border };
 }
 
@@ -414,7 +390,7 @@ function paintFlash(
  * step of a line it shows leaves them, which of them are in the pile before
  * and after it, and how far it is. */
 function sceneOf<P extends Layers, B, M>(
-  draw: PileDraw,
+  draw: SticksDraw["sticks"],
   ts: number,
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
 ) {
@@ -649,18 +625,17 @@ function paintMarks(
 
 /** Paint the board of sticks `draw` describes. */
 export function redrawSticks<P extends Layers, B, M>(
-  sticks: SticksDraw,
+  { sticks: draw }: SticksDraw,
   dr: GameDrawing,
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
 ): void {
   const { state, ui, flash, hint, mistakes = [] } = frame;
-  const draw = pileDrawn(sticks, state.board.dealt as object);
   // A dead end's outline shows where no hint does.
   const marked = hint ?? frame.deadEnd;
   const { scene, before, after, progress } = sceneOf(draw, ds.tileSize, frame);
   const n = state.board.w * state.board.h;
-  const board = { x: 0, y: 0, ...sticksSize(draw, n, ds.tileSize) };
+  const board = { x: 0, y: 0, ...sticksSize({ sticks: draw }, n, ds.tileSize) };
   dr.drawRect(board, COL_AREA);
   if (flash.winning) paintFlash(dr, scene, (step) => flash.win(step));
   const marks = stepMarks(marked);

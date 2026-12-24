@@ -35,7 +35,7 @@ import type {
   PuzzleEngineSurface,
 } from "../worker/engine-surface.ts";
 import type { RemoteWorkerPuzzle } from "../worker/worker.ts";
-import { puzzleDataMap } from "./catalog.ts";
+import { nameOf, rulesetOf } from "./catalog.ts";
 import { Checkpoints } from "./checkpoints.ts";
 import { DealAhead } from "./deal-ahead.ts";
 import { DealWait } from "./deal-wait.ts";
@@ -101,7 +101,9 @@ export class Puzzle {
     puzzleId: string,
     { dealsAhead = true } = {},
   ): Promise<Puzzle> {
-    if (import.meta.env.VITE_SENTRY_DSN) {
+    // The page's own puzzle deals ahead; one made beside it does not name the
+    // page's reports.
+    if (import.meta.env.VITE_SENTRY_DSN && dealsAhead) {
       Sentry.setTag("puzzleId", puzzleId);
     }
     const worker = spawnPuzzleWorker(`puzzle-worker-${puzzleId}`);
@@ -140,10 +142,7 @@ export class Puzzle {
     private readonly dealAhead: DealAhead | null = null,
   ) {
     // The catalog is the only place a display name lives.
-    // `catalog-registry.test.ts` holds the catalog and the registry equal in both
-    // directions, so `?? puzzleId` is unreachable for any puzzle the app can
-    // route to.
-    this.displayName = puzzleDataMap[puzzleId]?.name ?? puzzleId;
+    this.displayName = nameOf(puzzleId);
     this.canHint = canHint;
     this.canCheck = canCheck;
     this.referenceTitle = referenceTitle;
@@ -1141,7 +1140,18 @@ export class Puzzle {
     return this.workerPuzzle.setParams(params);
   }
 
+  /** What a board of `params` is called, behind the ruleset this game is
+   * where the catalog lists it beside others, unless the words say it ("20
+   * ropes" of Ropes). */
   public async getParamsDescription(params: string): Promise<string> {
+    const ruleset = rulesetOf(this.puzzleId);
+    const words = await this.describeParams(params);
+    return ruleset === null || words.toLowerCase().includes(ruleset.name.toLowerCase())
+      ? words
+      : `${ruleset.name}: ${words}`;
+  }
+
+  private async describeParams(params: string): Promise<string> {
     const presets = await this.getPresets(true);
     // A board dealt turned on its side keeps its preset's title, which names
     // the kind of board chosen; the Custom dialog shows the size as dealt.

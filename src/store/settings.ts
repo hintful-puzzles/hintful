@@ -491,6 +491,34 @@ class Settings {
     }));
   }
 
+  /** Record that this puzzle's page is being opened now. */
+  async setLastOpened(puzzleId: PuzzleId, at: number): Promise<void> {
+    await this.updatePuzzleSettings(puzzleId, (current) => ({
+      ...current,
+      lastOpened: at,
+    }));
+  }
+
+  /** Reactive: when each puzzle was last opened or played here. */
+  get lastSeen(): ReadonlyMap<PuzzleId, number> {
+    return this._lastSeen.get();
+  }
+
+  private readonly _lastSeen = liveQuerySignal<ReadonlyMap<PuzzleId, number>>(
+    new Map(),
+    async () => {
+      const records = await db.settings.where("type").equals("puzzle").toArray();
+      return new Map(
+        records.flatMap((r) => {
+          if (r.type !== "puzzle") return [];
+          const { lastOpened = 0, lastPlayed = 0 } = r.data;
+          const at = Math.max(lastOpened, lastPlayed);
+          return at > 0 ? [[r.id, at] as const] : [];
+        }),
+      );
+    },
+  );
+
   /** The puzzles played here, the most recently played first. */
   async recentlyPlayed(): Promise<PuzzleId[]> {
     const records = await db.settings.where("type").equals("puzzle").toArray();

@@ -4,6 +4,7 @@
  * repository's root.
  */
 
+import type { CatalogRuleset } from "../engine/contract/catalog.ts";
 import { compileGame, compileLibrary } from "./compile.ts";
 import { compilePlanning } from "./compile-position.ts";
 import {
@@ -13,6 +14,7 @@ import {
   isPlanning,
 } from "./description.ts";
 import { CompileError } from "./errors.ts";
+import { statedRulesets } from "./fill/settings.ts";
 import { withNotes } from "./notes.ts";
 
 const RUNTIME = "src/engine/solve/describe-runtime.ts";
@@ -94,6 +96,61 @@ export function gameModule(
   ];
 }
 
+type CatalogJson = NonNullable<
+  Extract<DescriptionFile, { catalog?: unknown }>["catalog"]
+>;
+
+const catalogOf = (file: DescriptionFile): CatalogJson | null =>
+  "catalog" in file && file.catalog !== undefined ? file.catalog : null;
+
+/** The game `file` is listed as a ruleset of, or `null` for one with a card
+ * of its own. */
+function listedUnder(file: DescriptionFile): string | null {
+  const ruleset = catalogOf(file)?.ruleset;
+  return ruleset !== undefined && "of" in ruleset ? ruleset.of : null;
+}
+
+/** The rulesets `file` states among its settings. */
+const ownRulesets = (file: DescriptionFile): readonly CatalogRuleset[] =>
+  "settings" in file && file.settings !== undefined
+    ? statedRulesets(file.settings)
+    : [];
+
+/** Refuses a `catalog:` whose `ruleset` does not agree with the other games'
+ * of `all`: a game is listed under one with a card, and a card's own puzzle
+ * is named where, and only where, others are listed beside it. */
+export function checkListing(
+  file: DescriptionFile,
+  all: ReadonlyMap<string, DescriptionFile>,
+): void {
+  const entry = catalogOf(file);
+  if (entry === null || !("game" in file)) return;
+  const { game } = file;
+  const own = ownRulesets(file);
+  const of = listedUnder(file);
+  if (of !== null) {
+    const under = [...all.values()].find((f) => "game" in f && f.game === of);
+    if (under === undefined || catalogOf(under) === null)
+      throw new CompileError(`catalog: a ruleset of ${of}, which is no game`);
+    if (listedUnder(under) !== null)
+      throw new CompileError(`catalog: a ruleset of ${of}, which is itself a ruleset`);
+    if (own.length > 0)
+      throw new CompileError("catalog: a ruleset, and has rulesets of its own");
+    return;
+  }
+  const listed = [...all.values()].some((f) => listedUnder(f) === game);
+  if (entry.ruleset !== undefined && own.length > 0)
+    throw new CompileError("catalog: names its ruleset, and its settings name theirs");
+  if (entry.ruleset !== undefined && !listed)
+    throw new CompileError(
+      "catalog: names its ruleset, and no game is listed beside it",
+    );
+  if (entry.ruleset === undefined && own.length === 0 && listed)
+    throw new CompileError(
+      "catalog: other games are its rulesets, so it names its own (`ruleset`)",
+    );
+}
+
 /** The collection's catalog, which the home screen and the Vite config read:
  * every game's entry by id, in id order. It imports nothing but a type, so
  * the config may load it, and none of a game's engine. */
@@ -104,6 +161,24 @@ export const GAMES = `${GENERATED}/games.ts`;
  * the game it runs. */
 export const GAME_LOADERS = `${GENERATED}/game-loaders.ts`;
 
+/** Every game of `games` under `src/games/`, with its catalog entry, in id
+ * order. One listed under a game left out for an error is left out with it. */
+function bornOf(games: ReadonlyMap<string, DescriptionFile>) {
+  const ids = new Set([...games.values()].map((f) => ("game" in f ? f.game : null)));
+  return [...games]
+    .flatMap(([source, file]) => {
+      const entry = catalogOf(file);
+      if (!source.startsWith("src/games/") || entry === null || !("game" in file))
+        return [];
+      const of = listedUnder(file);
+      if (of !== null && !ids.has(of)) return [];
+      const rulesets = ownRulesets(file);
+      const stated = rulesets.length === 0 ? entry : { ...entry, rulesets };
+      return [{ source, id: file.game, entry: stated }];
+    })
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 /** The indexes of the collection, by path, from every description under
  * `src/games/` that is a game's (`gameModule`): its catalog, the module that
  * loads every game's, and the loader of each. All are written from one list,
@@ -111,13 +186,7 @@ export const GAME_LOADERS = `${GENERATED}/game-loaders.ts`;
 export function indexFiles(
   games: ReadonlyMap<string, DescriptionFile>,
 ): ReadonlyMap<string, string> {
-  const born = [...games]
-    .flatMap(([source, file]) =>
-      source.startsWith("src/games/") && "catalog" in file && file.catalog !== undefined
-        ? [{ source, id: file.game, entry: file.catalog }]
-        : [],
-    )
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const born = bornOf(games);
   const header =
     "// Written by `npm run describe` from every game's description: edit those, not this.\n\n";
   const entries = Object.fromEntries(born.map(({ id, entry }) => [id, entry]));
@@ -131,7 +200,7 @@ export function indexFiles(
   return new Map([
     [
       CATALOG,
-      `${header}import type { PuzzleData } from "${importPath(CATALOG, "src/engine/contract/catalog.ts")}";\n\nexport const catalog: Readonly<Record<string, PuzzleData>> = ${JSON.stringify(entries, null, 2)};\n`,
+      `${header}import type { Catalog } from "${importPath(CATALOG, "src/engine/contract/catalog.ts")}";\n\nexport const catalog: Catalog = ${JSON.stringify(entries, null, 2)};\n`,
     ],
     [
       GAMES,

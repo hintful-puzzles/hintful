@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import "../generated/games.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
-import { puzzleDataMap as catalog } from "./main/catalog.ts";
+import { collectionOf, puzzleIds } from "./main/catalog.ts";
 
 /**
  * What upstream's `encode_params` writes, per game: forms chosen so that every
@@ -126,9 +126,7 @@ const UPSTREAM: Record<string, string[]> = {
 
 describe("a params string upstream's encoder writes", () => {
   it("is recorded for exactly the games with an upstream", () => {
-    const upstream = Object.keys(catalog)
-      .filter((id) => catalog[id].collection !== "own")
-      .sort();
+    const upstream = puzzleIds.filter((id) => collectionOf(id) !== "own").sort();
     expect(upstream.length).toBeGreaterThanOrEqual(57);
     expectLedger(upstream, UPSTREAM, {
       table: "UPSTREAM",

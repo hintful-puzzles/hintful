@@ -1,6 +1,4 @@
-import { puzzleIds } from "./puzzle/main/catalog.ts";
-
-const validPuzzleIds = new Set(puzzleIds);
+import { isPuzzle } from "./puzzle/main/catalog.ts";
 
 const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href);
 
@@ -10,6 +8,7 @@ export interface PuzzleUrlParams {
   puzzleId: string; // from path
   puzzleParams?: string; // from type param
   puzzleGameId?: string; // from id param
+  chosenParams?: string; // from choose param (the type chosen on another ruleset's page)
   screenshot?: boolean; // from presence of the `screenshot` param (dev icon capture)
 }
 
@@ -17,6 +16,7 @@ export const puzzlePageUrl = ({
   puzzleId,
   puzzleParams,
   puzzleGameId,
+  chosenParams,
 }: PuzzleUrlParams) => {
   const searchParams = new URLSearchParams();
   if (puzzleParams) {
@@ -24,6 +24,9 @@ export const puzzlePageUrl = ({
   }
   if (puzzleGameId) {
     searchParams.set("id", puzzleGameId);
+  }
+  if (chosenParams) {
+    searchParams.set("choose", chosenParams);
   }
   const url = new URL(`./${puzzleId}`, baseUrl);
   if (searchParams.size > 0) {
@@ -61,7 +64,7 @@ export function parsePuzzleUrl(href?: string | URL): PuzzleUrlParams | null {
   // Extract puzzleId from /:puzzleId
   const url = new URL(href ?? window.location.href, baseUrl);
   const path = relativePathname(url);
-  if (path === null || !validPuzzleIds.has(path)) {
+  if (path === null || !isPuzzle(path)) {
     return null;
   }
 
@@ -71,6 +74,7 @@ export function parsePuzzleUrl(href?: string | URL): PuzzleUrlParams | null {
     puzzleId: path,
     puzzleParams: url.searchParams.get("type") ?? undefined,
     puzzleGameId: url.searchParams.get("id") ?? undefined,
+    chosenParams: url.searchParams.get("choose") ?? undefined,
     screenshot: url.searchParams.has("screenshot"),
   };
 }

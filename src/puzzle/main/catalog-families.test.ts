@@ -11,18 +11,18 @@ import {
   gamesUsing,
   SCANNED_SOURCE_FILES,
 } from "../../engine/testing/enrollment.ts";
-import { puzzleFamilies, puzzleIds, puzzlesInFamily } from "./catalog.ts";
+import { cardIds, puzzleFamilies, puzzlesInFamily } from "./catalog.ts";
 import { familiesOffered } from "./catalog-search.ts";
 
 describe("the family taxonomy", () => {
-  it("puts every game in exactly one family, with no family of fewer than two", () => {
+  it("puts every card in exactly one family, with no family of fewer than two", () => {
     // Vacuity: a family list or catalog that came back empty would make every
     // assertion below hold over nothing.
     expect(puzzleFamilies.length).toBeGreaterThan(5);
-    expect(puzzleIds.length).toBeGreaterThan(50);
+    expect(cardIds.length).toBeGreaterThan(50);
 
     const placed = puzzleFamilies.flatMap(({ id }) => puzzlesInFamily(id));
-    expect([...placed].sort()).toEqual([...puzzleIds].sort());
+    expect([...placed].sort()).toEqual([...cardIds].sort());
 
     // A chip that shows one game is a link, not a family; one that shows none
     // is a dead control.

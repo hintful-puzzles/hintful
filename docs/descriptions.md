@@ -2956,17 +2956,9 @@ moves never listed).
   their dots ([`rope-deal.ts`](../src/engine/position/rope-deal.ts)). A step
   outlines the sort `dot` given as ropes the ringed one meets, and the board
   draws, for each, the chain of dots that shows the higher of the two above
-  the lower. Exemplar: Mikado's Ropes, and the `roping` fixture.
-- **What a ruleset chooses of a pile is stated by the ruleset's name**
-  ([`of-ruleset.ts`](../src/engine/position/of-ruleset.ts)): how many points
-  a piece runs through (`through` in the `sticks` segment), the drawing's
-  `density`, the deal's `length` and the status bar's `left` are each one
-  value, or one by each choice's name. The layers a ruleset's pieces have no
-  points for are 0 and never written, so a game that gains a ruleset of longer
-  pieces reads and writes its old IDs as before. A choice's `bounds.numbers`
-  narrows a number setting (fewer ropes than sticks). A step that names a piece
-  is said once a ruleset, with a `when` on the size, since its nouns are
-  marked sorts and no term.
+  the lower. Exemplar:
+  [`skein`](../src/games/skein/skein.description.yaml), and the `roping`
+  fixture.
 - **A list board's numbers are drawn as `cards`**
   ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in
   [`cards-layout.ts`](../src/engine/position/cards-layout.ts)): each place a

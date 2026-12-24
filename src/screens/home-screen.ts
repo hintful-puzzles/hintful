@@ -21,15 +21,19 @@ import type { FavoriteChangeEvent } from "../components/catalog-card.ts";
 import rawHomeScreenCSS from "../css/home-screen.css?inline";
 import { APP_NAME, APP_TAGLINE } from "../project-identity.ts";
 import {
+  cardData,
+  cardIds,
   familyLabel,
   type PuzzleFamily,
-  puzzleDataMap,
-  puzzleIds,
 } from "../puzzle/main/catalog.ts";
 import { familiesOffered, searchResults } from "../puzzle/main/catalog-search.ts";
 import { puzzlePageUrl } from "../routing.ts";
-import { savedGames } from "../store/saved-games.ts";
-import { settings } from "../store/settings.ts";
+import {
+  isCardInProgress,
+  isFavoriteCard,
+  openedFrom,
+  setFavoriteCard,
+} from "../store/cards.ts";
 import { cssNative, cssWATweaks } from "../utils/css.ts";
 import { ScrollAnimationController } from "../utils/scroll-animation-controller.ts";
 import { Screen } from "./screen.ts";
@@ -183,7 +187,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
   /** Every puzzle this player can see, which is all of them: nothing in the
    * catalog is held back. The search and the filters narrow *this*. */
   private get visibleIds(): readonly string[] {
-    return puzzleIds;
+    return cardIds;
   }
 
   /** The rows the list is showing, after the filter and the search box. */
@@ -191,15 +195,15 @@ export class HomeScreen extends SignalWatcher(Screen) {
     const filtered = this.visibleIds.filter((puzzleId) => {
       switch (this.filter) {
         case "favorites":
-          if (!settings.favoritePuzzles.has(puzzleId)) return false;
+          if (!isFavoriteCard(puzzleId)) return false;
           break;
         case "in-progress":
-          if (!savedGames.autoSavedPuzzles.has(puzzleId)) return false;
+          if (!isCardInProgress(puzzleId)) return false;
           break;
         case "all":
           break;
       }
-      return this.family === null || puzzleDataMap[puzzleId]?.family === this.family;
+      return this.family === null || cardData(puzzleId)?.family === this.family;
     });
     return searchResults(filtered, this.search);
   }
@@ -285,9 +289,10 @@ export class HomeScreen extends SignalWatcher(Screen) {
   }
 
   private renderCatalogRow(puzzleId: string) {
-    const { name, description, objective } = puzzleDataMap[puzzleId];
-    const isFavorite = settings.favoritePuzzles.has(puzzleId);
-    const href = puzzlePageUrl({ puzzleId });
+    const card = cardData(puzzleId);
+    if (card === null) return null;
+    const { name, description, objective } = card;
+    const href = puzzlePageUrl({ puzzleId: openedFrom(puzzleId) });
     return html`
       <catalog-card
         puzzleid=${puzzleId}
@@ -295,8 +300,8 @@ export class HomeScreen extends SignalWatcher(Screen) {
         name=${name}
         description=${description}
         objective=${objective}
-        ?game-in-progress=${savedGames.autoSavedPuzzles.has(puzzleId)}
-        ?favorite=${isFavorite}
+        ?game-in-progress=${isCardInProgress(puzzleId)}
+        ?favorite=${isFavoriteCard(puzzleId)}
         .missing=${draftPuzzles[puzzleId] ?? []}
       ></catalog-card>
     `;
@@ -356,7 +361,7 @@ export class HomeScreen extends SignalWatcher(Screen) {
 
   private handleFavoriteChange(event: FavoriteChangeEvent) {
     const { puzzleId, isFavorite } = event.detail;
-    settings.setFavoritePuzzle(puzzleId, isFavorite);
+    setFavoriteCard(puzzleId, isFavorite);
   }
 
   //

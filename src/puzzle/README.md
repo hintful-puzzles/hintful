@@ -31,8 +31,11 @@ without the DOM, so reaching for `document` there is a type error.
   running in the worker.
 - **`main/catalog.ts`** — the game catalog, which `npm run describe` writes
   from each description's `catalog:` (`src/generated/catalog.ts`, whose shape
-  is `src/engine/contract/catalog.ts`), and the lookups over it. The Vite
-  config reads the same module.
+  is `src/engine/contract/catalog.ts`), asked through the lookups of
+  `catalog-lookups.ts`, which the Vite config asks too. No other module reads
+  the generated one, so a list that changed while the app ran would change this
+  module alone. Ask for `cardIds` where a player chooses a puzzle, and
+  `puzzleIds` where a page or a game's code is meant.
 - **`main/contexts.ts`** — the `@lit/context` token for the `Puzzle` object. It lives
   outside `components/` because dialogs and panels outside
   this directory consume it too.

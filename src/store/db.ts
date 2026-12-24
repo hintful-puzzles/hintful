@@ -82,6 +82,13 @@ export interface PuzzleSettings {
    * played games (owner, 2026-11-09), and is never shown or counted.
    */
   lastPlayed?: number;
+
+  /**
+   * When this game's page was last opened, in milliseconds since the epoch.
+   * The card of a game with others listed as its rulesets opens the one last
+   * open. Never shown or counted.
+   */
+  lastOpened?: number;
 }
 
 export type SettingsRecord =

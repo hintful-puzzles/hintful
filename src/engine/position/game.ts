@@ -97,12 +97,6 @@ import { lookOf, type PositionDraw } from "./look.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
 import {
-  type OfRuleset,
-  ofRuleset,
-  type RulesetValues,
-  rulesetValue,
-} from "./of-ruleset.ts";
-import {
   type DealRoom,
   isList,
   type PositionParams,
@@ -112,7 +106,7 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
-import { type PileDeal, pileDealt } from "./pile-deal.ts";
+import { type Pile, piledStart } from "./pile-deal.ts";
 import { folder } from "./planners/folds.ts";
 import { looksLine } from "./planners/looks.ts";
 import { reacher } from "./planners/reaches.ts";
@@ -131,13 +125,14 @@ import {
   type SolidTiled,
   tileClasses,
 } from "./rolls.ts";
+import { ropedStart } from "./rope-deal.ts";
 import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { sideAimInput } from "./side-aim-input.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
-import { pileDrawn, sticksSize } from "./sticks-draw.ts";
+import { sticksSize } from "./sticks-draw.ts";
 import { sticksGeometry } from "./sticks-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
@@ -176,7 +171,7 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly score?: string;
     /** What the status bar calls the paths it counts in place of the moves,
      * in a game that counts them. */
-    readonly left?: OfRuleset<string>;
+    readonly left?: string;
     /** The number setting that says how many moves shuffle the start, in a
      * game whose deal shuffles it. */
     readonly shuffles?: string;
@@ -253,12 +248,15 @@ type DealtStart<P extends Layers, M, B> =
   | Unplay
   | Cards
   | Graph
-  | PileDeal
+  | Pile
   | RulesetStarts;
 
-/** How the deal makes the start under each ruleset. */
+/** How the deal makes the start under each value of the size `by`, the
+ * ruleset's, from `from` up. */
 interface RulesetStarts {
-  readonly starts: RulesetValues<Carve | Scatter>;
+  readonly by: string;
+  readonly from: number;
+  readonly starts: readonly (Carve | Scatter)[];
 }
 
 /** The room `module`'s deal needs, which its params refuse a board short of,
@@ -679,8 +677,10 @@ function laidOutOf<P extends Layers, M extends Named, B, D extends string>(
 ) {
   const { play, cards } = cx;
   if (cards !== null) return { laidOut: cardsOn(cx, cards) };
-  if ("sticks" in play.draw)
-    return { laidOut: sticksGeometry<P, B, PositionDrawState>(play.draw) };
+  if ("sticks" in play.draw) {
+    const noun = play.waits?.noun ?? "stick";
+    return { laidOut: sticksGeometry<P, B, PositionDrawState>(play.draw, noun) };
+  }
   return {};
 }
 
@@ -954,13 +954,11 @@ function progress<P extends Layers, M extends Named, B, D extends string>(
   { play, paths, pieces }: PartsCx<P, M, B, D>,
   { board, count, position }: PositionState<P, B>,
 ): string {
-  const left =
-    play.left === undefined ? null : ofRuleset(play.left, board.dealt as object);
-  if (left !== null && paths !== null)
-    return `${left} left: ${pathsLeft(paths, position)}`;
-  if (left !== null && pieces !== null)
-    return `${left} left: ${pieces.keys(position).size}`;
-  if (left !== null && "cells" in play.draw) {
+  if (play.left !== undefined && paths !== null)
+    return `${play.left} left: ${pathsLeft(paths, position)}`;
+  if (play.left !== undefined && pieces !== null)
+    return `${play.left} left: ${pieces.keys(position).size}`;
+  if (play.left !== undefined && "cells" in play.draw) {
     const gems = play.draw.cells.layers
       .map(
         ({ layer, painters }) =>
@@ -969,7 +967,7 @@ function progress<P extends Layers, M extends Named, B, D extends string>(
           ).length,
       )
       .reduce((a, n) => a + n, 0);
-    return `${left}: ${gems}`;
+    return `${play.left}: ${gems}`;
   }
   const { par, target, dealt } = board;
   const least = par === null ? "" : ` (min ${par})`;
@@ -1059,12 +1057,7 @@ function sizeOf<P extends Layers, M extends Named, B, D extends string>(
   return "points" in play.draw
     ? pointsSize(play.draw, p.w, tileSize)
     : "sticks" in play.draw
-      ? sticksSize(
-          // A board's size is its params', which name the ruleset.
-          pileDrawn(play.draw, (p as BoardParams).sizes ?? {}),
-          p.w * p.h,
-          tileSize,
-        )
+      ? sticksSize(play.draw, p.w * p.h, tileSize)
       : "tubes" in play.draw
         ? tubesSize(p, tileSize)
         : "cards" in play.draw
@@ -1249,7 +1242,7 @@ function laidOut<
   start: Exclude<
     DealtStart<P, M, B>,
     | Graph
-    | PileDeal
+    | Pile
     | RandomStart
     | Cards
     | { backward: unknown }
@@ -1264,8 +1257,8 @@ function laidOut<
     return { position: { [start.shaped]: grid } as unknown as P, par: null };
   }
   if ("starts" in start) {
-    const { by } = start.starts;
-    const own = rulesetValue(start.starts, p.sizes ?? {});
+    const { by, from, starts } = start;
+    const own = starts[(p.sizes?.[by] ?? from) - from];
     if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
     const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variationsOf(p));
     return scatteredStart(own, play, p, { rules, easier }, sp, rng);
@@ -1312,7 +1305,7 @@ function startedBy<
 >(
   d: Dealing<P, M, B, D>,
   rules: PositionRules<P, M, D>,
-  start: Exclude<DealtStart<P, M, B>, Graph | PileDeal>,
+  start: Exclude<DealtStart<P, M, B>, Graph | Pile>,
 ): Started<P> {
   if ("random" in start) return randomlyDealt(d, start, rules);
   if ("cards" in start) return cardsDealt(d, start);
@@ -1370,7 +1363,8 @@ export function positionDeal<
       return { desc: encodePosition(play.id, w, board), aux };
     }
     if ("pile" in start) {
-      const position = pileDealt(start, w * h, p.sizes ?? {}, rng);
+      const position =
+        "dots" in start ? ropedStart(start, w * h, rng) : piledStart(start, w * h, rng);
       const board = { position, dealt: dealt as object, par: null, variations };
       return { desc: encodePosition(play.id, w, board) };
     }

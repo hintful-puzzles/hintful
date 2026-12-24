@@ -17,9 +17,6 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import { extentOf } from "../points/points.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { Layers } from "../solve/position-runtime.ts";
-import { type OfRuleset, ofRuleset } from "./of-ruleset.ts";
-import { ropedStart } from "./rope-deal.ts";
-import { pointLayers } from "./segments/sticks.ts";
 import {
   crossingOf,
   STICKS_SIDE,
@@ -29,34 +26,17 @@ import {
   stickThrough,
 } from "./sticks.ts";
 
-/** The start of one board a deal piles. */
+/** The start a deal piles. */
 export interface Pile {
-  /** The layers of the pieces' points. */
   readonly pile: StickEnds;
   /** The square's units of area a stick, as the board is drawn. */
   readonly density: number;
   /** The shortest and the longest stick, in tiles. */
   readonly length: readonly [number, number];
-}
-
-/** What a deal piles, of which a ruleset may choose how many points a piece
- * runs through, how close the pile lies and how long its pieces are. */
-export interface PileDeal {
-  readonly pile: StickEnds;
-  readonly through?: OfRuleset<number>;
-  readonly density: OfRuleset<number>;
-  readonly length: OfRuleset<readonly [number, number]>;
-  /** Whether the order of pieces through more than two points shows at their
-   * dots, so they are laid as ropes (`rope-deal.ts`). */
+  /** Whether the pile's order shows at its dots, so it is laid as ropes
+   * (`rope-deal.ts`). */
   readonly dots?: boolean;
 }
-
-/** The start `deal` piles on a board of `sizes`. */
-export const pileFor = (deal: PileDeal, sizes: object): Pile => ({
-  pile: pointLayers({ sticks: deal.pile, through: deal.through }, sizes),
-  density: ofRuleset(deal.density, sizes),
-  length: ofRuleset(deal.length, sizes),
-});
 
 /** How far a stick's end keeps from another stick, and a crossing from either
  * stick's end, in tiles of the board as drawn. */
@@ -138,21 +118,7 @@ function pileOf(start: Pile, n: number, rng: RandomState): Stick[] {
   }
 }
 
-/** The layers of the pile `deal` lays of `n` pieces on a board of
- * `sizes`. */
-export function pileDealt(
-  deal: PileDeal,
-  n: number,
-  sizes: object,
-  rng: RandomState,
-): Layers {
-  const start = pileFor(deal, sizes);
-  return deal.dots === true && start.pile.length > 4
-    ? ropedStart(start, n, rng)
-    : piledStart(start, n, rng);
-}
-
-/** The layers of the pile `start` deals of `n` straight sticks. */
+/** The layers of the pile `start` deals of `n` sticks. */
 export function piledStart(start: Pile, n: number, rng: RandomState): Layers {
   const sticks = pileOf(start, n, rng);
   const [x1, y1, x2, y2] = start.pile;
