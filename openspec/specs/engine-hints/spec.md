@@ -2866,6 +2866,13 @@ From any position a player can reach, pressing Hint repeatedly, each refusal app
 - **WHEN** a dealt board is played by random input, and Hint is pressed and applied until the board's status stops changing
 - **THEN** the board's status is solved
 
+#### Scenario: Past a search's reach
+
+- **WHEN** a hint that searches refuses past its reach, and found a way from an
+  earlier position of this board
+- **THEN** applying it undoes the moves since the last such position, which Redo
+  puts back
+
 ### Requirement: The toolbar Hint button walks where to look, why, and apply
 
 The app shell's Hint control SHALL walk three beats over one hint step: show

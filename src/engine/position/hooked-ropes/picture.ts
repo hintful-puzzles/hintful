@@ -11,7 +11,7 @@
 
 import { between, distance, lengthTo } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
-import { type HookedBoard, lineOf } from "./board.ts";
+import { type HookedBoard, lineOf, pegPoint, type Rope } from "./board.ts";
 import { type DrawnRope, drawnRopes, meetings, overAt, rounded } from "./drawn.ts";
 import { tweened } from "./tween.ts";
 
@@ -176,6 +176,116 @@ export class Glide {
     if (best !== null) return best.over;
     return a === b ? null : heightIn(this.to, a) >= heightIn(this.to, b);
   }
+}
+
+/** Part of the way a move is shown: how long it takes, in seconds, and the
+ * picture so far of it, 0 to 1. */
+export interface Leg {
+  readonly time: number;
+  at(f: number): Picture;
+}
+
+/** The picture `time` seconds into `legs`, one after the other. */
+export function alongLegs(legs: readonly Leg[], time: number): Picture {
+  let left = time;
+  const last = legs[legs.length - 1];
+  for (const leg of legs) {
+    if (left < leg.time || leg === last) return leg.at(Math.min(1, left / leg.time));
+    left -= leg.time;
+  }
+  throw new Error("hooked-ropes: a move shown in no legs");
+}
+
+/** How long the end a move carries, or the rope it takes out, is on its way
+ * alone; and how long every rope then takes to come to rest. */
+export const CARRY_TIME = 0.2;
+export const SETTLE_TIME = 0.25;
+
+/** Every rope on its way at once from one picture to another. */
+export function glide(from: Picture, to: Picture, time = SETTLE_TIME): Leg {
+  const way = new Glide(from, to);
+  return { time, at: (f) => way.at(f) };
+}
+
+/** What a move did from one board to the next: the end it carried and where
+ * to, or the rope it took out. */
+type Made =
+  | { readonly rope: number; readonly end: 0 | 1; readonly to: number }
+  | { readonly rope: number; readonly end: null };
+
+/** The one move between `before` and `after`, or `null` where more than one
+ * lies between them, or none. */
+function madeBetween(before: HookedBoard, after: HookedBoard): Made | null {
+  const made = before.ropes.flatMap((r, rope): Made[] => {
+    const now = after.ropes[rope];
+    if (r === null) return [];
+    if (now === null) return [{ rope, end: null }];
+    return ([0, 1] as const).flatMap((end) =>
+      now.ends[end] === r.ends[end] ? [] : [{ rope, end, to: now.ends[end] }],
+    );
+  });
+  const back = before.ropes.some((r, a) => r === null && after.ropes[a] !== null);
+  return made.length === 1 && !back ? made[0] : null;
+}
+
+/** What a move's way is shown from: the boards before the move and after it,
+ * whether it is undone, and the picture on the screen, with whether that is of
+ * a board at rest. */
+export interface Shown {
+  readonly before: HookedBoard;
+  readonly after: HookedBoard;
+  readonly undone: boolean;
+  readonly shown: Picture;
+  readonly resting: boolean;
+}
+
+/**
+ * The way a move is shown, from what the screen shows to `to`, the board it
+ * leads to at rest. A rope is let go only once what held it is out of its way,
+ * so a move takes two legs: its end is carried to its hole, or its rope taken
+ * out, with every other rope lying as it lay; then all come to rest. Undone,
+ * the same the other way round. An end a drag has carried already has the
+ * second leg alone.
+ */
+export function wayOf(
+  { before, after, undone, shown, resting }: Shown,
+  to: Picture,
+  pixel: (p: Point) => Point,
+): Leg[] {
+  const made = madeBetween(before, after);
+  if (made === null) return [glide(shown, to)];
+  const { rope } = made;
+  const start = pictureOf(before, pixel, null);
+  /** The board before the move, with its move `f` of the way made and no other
+   * rope stirred. */
+  let carried: (f: number) => Picture;
+  if (made.end === null) {
+    const without: Picture = {
+      ...start,
+      lines: start.lines.map((l, a) => (a === rope ? null : l)),
+      meets: start.meets.filter(({ a, b }) => a !== rope && b !== rope),
+    };
+    const out = new Glide(start, without);
+    carried = (f) => out.at(f);
+  } else {
+    const { end, to: hole } = made;
+    const home = (before.ropes[rope] as Rope).ends[end];
+    const [p, q] = [home, hole].map((s) => pegPoint(before.sockets, s));
+    carried = (f) => pictureOf(before, pixel, { rope, end, at: between(p, q, f) });
+  }
+  if (undone)
+    return [glide(shown, carried(1)), { time: CARRY_TIME, at: (f) => carried(1 - f) }];
+  if (resting) return [{ time: CARRY_TIME, at: carried }, glide(carried(1), to)];
+  const [now, was] = [shown, start].map(({ lines }) => {
+    const line = lines[rope];
+    return line == null || made.end === null
+      ? null
+      : line[made.end * (line.length - 1)];
+  });
+  const byHand = now !== null && was !== null && distance(now, was) > 1;
+  return byHand
+    ? [glide(shown, to)]
+    : [glide(shown, carried(1), CARRY_TIME), glide(carried(1), to)];
 }
 
 /** How many places rope `a` lies over another, less those it lies under. */

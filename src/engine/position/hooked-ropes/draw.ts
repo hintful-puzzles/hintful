@@ -45,7 +45,18 @@ import type { HookedBoard } from "./board.ts";
 import { HOLE_RADIUS, PEG_RADIUS } from "./drawn.ts";
 import { type CutEnd, endAt, layered, type Piece, stretch } from "./layering.ts";
 import { hookedOf, layersKey } from "./layers.ts";
-import { Glide, type Picture, type Pulled, pictureOf, pulledTo } from "./picture.ts";
+import {
+  alongLegs,
+  CARRY_TIME,
+  glide as glideTo,
+  type Leg,
+  type Picture,
+  type Pulled,
+  pictureOf,
+  pulledTo,
+  SETTLE_TIME,
+  wayOf,
+} from "./picture.ts";
 
 /** What a board of hooked ropes draws: the layers the ID's `ropes` segment
  * writes. */
@@ -82,12 +93,14 @@ interface RopesMotion {
    * board it goes to, and how far it was at its last frame. */
   readonly glide: {
     readonly from: Picture;
-    readonly way: Glide;
+    readonly way: readonly Leg[];
     readonly key: string;
     readonly time: number;
   } | null;
   /** What the screen shows, which the next glide starts from. */
   readonly shown: Picture | null;
+  /** The board that is of, by its layers, where it is of one at rest. */
+  readonly still: string | null;
 }
 
 interface RopesDrawState extends PositionDrawState, MovingDrawState<RopesMotion> {
@@ -101,12 +114,12 @@ export const newRopesDrawState = (_: Size, tileSize: number): RopesDrawState => 
   tileSize,
   tiles: new TileCache(0),
   resting: null,
-  motion: { glide: null, shown: null },
+  motion: { glide: null, shown: null, still: null },
 });
 
-/** How long a move's ropes take to glide from their old lines to their new:
+/** How long a move takes to show, its end carried and then its ropes at rest:
  * laid at once, a rope a move re-lays jumps, which reads as a fault. */
-export const ROPE_TIME = 0.25;
+export const ROPE_TIME = CARRY_TIME + SETTLE_TIME;
 
 /** How wide a rope's body is at `ts` a hole. */
 export const ropeWidth = (ts: number): number => Math.max(3, Math.round(ts / 9));
@@ -324,28 +337,37 @@ function pictured<P extends Layers, B, M>(
   ds: RopesDrawState,
   scene: RopesScene,
   pulled: Pulled | null,
-  { prev, animTime }: Frame<PositionState<P, B>, PositionUi, M>,
+  { prev, animTime, dir }: Frame<PositionState<P, B>, PositionUi, M>,
 ): Picture {
   const { board, key, pixel } = scene;
   if (ds.resting?.key !== key)
     ds.resting = { key, picture: pictureOf(board, pixel, null) };
   const to = pulled === null ? ds.resting.picture : pictureOf(board, pixel, pulled);
   if (prev === null || animTime >= ROPE_TIME) {
-    ds.motion = { glide: null, shown: to };
+    ds.motion = { glide: null, shown: to, still: pulled === null ? key : null };
     return to;
   }
   let { glide } = ds.motion;
   if (glide === null || glide.key !== key || animTime < glide.time) {
-    const from =
-      ds.motion.shown ?? pictureOf(sceneOf(draw, ds, prev).board, pixel, null);
-    glide = { from, way: new Glide(from, to), key, time: animTime };
+    const { board: was, key: wasKey } = sceneOf(draw, ds, prev);
+    const from = ds.motion.shown ?? pictureOf(was, pixel, null);
+    const undone = dir < 0;
+    const move = {
+      before: undone ? board : was,
+      after: undone ? was : board,
+      undone,
+      shown: from,
+      resting: ds.motion.shown === null || ds.motion.still === wasKey,
+    };
+    const way = pulled === null ? wayOf(move, to, pixel) : [glideTo(from, to)];
+    glide = { from, way, key, time: animTime };
   } else {
     // An end pulled anew moves where the glide goes.
-    const way = pulled === null ? glide.way : new Glide(glide.from, to);
+    const way = pulled === null ? glide.way : [glideTo(glide.from, to)];
     glide = { ...glide, way, time: animTime };
   }
-  const shown = glide.way.at(animTime / ROPE_TIME);
-  ds.motion = { glide, shown };
+  const shown = alongLegs(glide.way, animTime);
+  ds.motion = { glide, shown, still: null };
   return shown;
 }
 

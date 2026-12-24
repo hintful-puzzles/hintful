@@ -8,7 +8,18 @@ import { randomNew } from "../../random/index.ts";
 import { randomlyMoved, ropeBoard } from "../../testing/ropes.ts";
 import type { HookedBoard } from "./board.ts";
 import { endAt, layered, type Piece, stretch } from "./layering.ts";
-import { Glide, type Picture, pictureOf, pulledTo } from "./picture.ts";
+import { moveEnd, takenOut } from "./moves.ts";
+import {
+  alongLegs,
+  CARRY_TIME,
+  Glide,
+  type Picture,
+  pictureOf,
+  pulledTo,
+  SETTLE_TIME,
+  type Shown,
+  wayOf,
+} from "./picture.ts";
 import { resampled } from "./tween.ts";
 
 const TS = 40;
@@ -98,6 +109,61 @@ describe("a glide", () => {
       0.5,
       expect.closeTo(0.1, 9),
     ]);
+  });
+});
+
+describe("the way a move is shown", () => {
+  /** The hook, and it let go: the first rope's end carried across to hole 14. */
+  const move = { rope: 0, end: 0, to: 14 } as const;
+  const after = moveEnd(HOOK, move) as HookedBoard;
+  const [held, loose] = [HOOK, after].map((b) => pictureOf(b, pixel, null));
+  const way = (from: Partial<Shown> = {}) =>
+    wayOf(
+      { before: HOOK, after, undone: false, shown: held, resting: true, ...from },
+      loose,
+      pixel,
+    );
+  const whole = CARRY_TIME + SETTLE_TIME;
+
+  it("carries the end there first, the rope it held as it lay, and then has both at rest", () => {
+    const legs = way();
+    for (const t of [0, 0.5, 0.99].map((f) => f * CARRY_TIME))
+      expect(alongLegs(legs, t).lines[1]).toEqual(held.lines[1]);
+    expect(alongLegs(legs, CARRY_TIME).lines[0]?.[0]).toEqual(loose.lines[0]?.[0]);
+    expect(alongLegs(legs, whole)).toEqual(loose);
+  });
+
+  it("is shown the other way round where it is undone", () => {
+    const back = { undone: true, shown: loose };
+    const legs = wayOf({ before: HOOK, after, resting: true, ...back }, held, pixel);
+    expect(alongLegs(legs, 0)).toEqual(loose);
+    // The rope it held bends first, and then lies still as the end goes home.
+    for (const t of [0.01, 0.5, 1].map((f) => SETTLE_TIME + f * CARRY_TIME))
+      expect(alongLegs(legs, t).lines[1]).toEqual(held.lines[1]);
+    expect(alongLegs(legs, whole).lines).toEqual(held.lines);
+  });
+
+  it("comes to rest at once from where a drag has the end", () => {
+    const shown = pictureOf(HOOK, pixel, { rope: 0, end: 0, at: { x: 1.8, y: 3 } });
+    const legs = way({ shown, resting: false });
+    expect(legs.map((l) => l.time)).toEqual([SETTLE_TIME]);
+    expect(alongLegs(legs, 0)).toEqual(shown);
+  });
+
+  it("takes a rope out before those it held stir", () => {
+    const out = takenOut(HOOK, 0);
+    const to = pictureOf(out, pixel, null);
+    const legs = wayOf(
+      { before: HOOK, after: out, undone: false, shown: held, resting: true },
+      to,
+      pixel,
+    );
+    const half = alongLegs(legs, CARRY_TIME / 2);
+    expect(half.sizes).toEqual([0.5, 1]);
+    // Its points are spread anew along the line it lies on.
+    for (const p of half.lines[1] ?? [])
+      expect(lineDist2(p, held.lines[1] as Point[])).toBeLessThan(0.01);
+    expect(alongLegs(legs, whole)).toEqual(to);
   });
 });
 

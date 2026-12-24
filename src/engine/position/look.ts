@@ -56,6 +56,7 @@ import {
   redrawRopes,
   ropesColors,
 } from "./hooked-ropes/draw.ts";
+import { SETTLE_TIME } from "./hooked-ropes/picture.ts";
 import type { PositionUi } from "./input.ts";
 import { joinedColors, newJoinedDrawState, redrawJoined } from "./joined-draw.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
@@ -282,7 +283,7 @@ function networkLook(
 
 const ropesLook = (draw: RopesDraw): PositionLook => ({
   moveTime: () => ROPE_TIME,
-  returnTime: ROPE_TIME,
+  returnTime: SETTLE_TIME,
   colors: ropesColors,
   newDrawState: newRopesDrawState,
   redraw: (dr, ds, frame) => redrawRopes(draw, dr, ds, frame),

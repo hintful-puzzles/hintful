@@ -1,6 +1,6 @@
 ## Next
 
-Waits for the owner's look at 3.4 and 3.5, then archive.
+Nothing: the owner accepted all of it, and it is archived.
 
 ## 1. Hints
 
@@ -21,6 +21,6 @@ Waits for the owner's look at 3.4 and 3.5, then archive.
 - [x] 3.2 The owner: the hint shows too much. It marks its move alone
 - [x] 3.3 The owner: a triple point looks weird. Drawn as the ropes lie, and
       given room
-- [ ] 3.4 The owner: hints put ends in holes partly covered, where a player
+- [x] 3.4 The owner: hints put ends in holes partly covered, where a player
       cannot see what it would tangle with. Clear holes are preferred
-- [ ] 3.5 The owner: an end dropped between holes springs back. It lands near
+- [x] 3.5 The owner: an end dropped between holes springs back. It lands near
