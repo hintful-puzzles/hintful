@@ -76,7 +76,7 @@ The owner's idea, 2026-12-24, from other games of the kind: some ropes, or all,
 have one end that cannot be moved. Twisted Tangle has such pins
 (<https://rollic.helpshift.com/hc/en/11-twisted-tangle/faq/559-what-are-the-obstacles>).
 
-Recommended: a modifier and not a ruleset, since it changes which ends move and
+**Decided: a modifier and not a ruleset** (the owner, 2026-12-24), since it changes which ends move and
 not the goal, so it goes with either. Measured on twelve boards a row, one end
 of each rope fixed against none, with a throwaway search:
 
@@ -95,8 +95,6 @@ their lines are longer than the prototype's deals and compare only along a row.
 
 ## Open Questions
 
-- **Fixed ends: a modifier of both of Knots' rulesets, or a ruleset?** The
-  owner's (task 1.2).
 
 - **One engine-plugin slot instead of one-game description keys?** A selector
   such as `untangles`, `pushes` or `tubes` would give way to one generic slot,
