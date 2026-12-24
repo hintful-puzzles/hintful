@@ -19,7 +19,7 @@
  * anywhere, so every frame is painted whole.
  */
 
-import { FREE } from "../../color/colors.ts";
+import { FREE_TWELVE } from "../../color/colors.ts";
 import { cellSurface, GRID_DARK, HELD, INK } from "../../color/palette.ts";
 import {
   COL_CURSOR,
@@ -77,13 +77,16 @@ const COL_HELD = FIRST_GAME_SLOT + 3;
  * and mean nothing else. */
 const COL_ROPE = FIRST_GAME_SLOT + 4;
 
+/** The most ropes a board draws, each in a color of its own. */
+export const MOST_ROPES = FREE_TWELVE.length;
+
 export function ropesColors(background: Color): Color[] {
   const out = rolePalette(background);
   out[COL_BOARD] = cellSurface(background);
   out[COL_HOLE] = GRID_DARK;
   out[COL_EDGE] = INK;
   out[COL_HELD] = HELD;
-  for (const [k, color] of FREE.entries()) out[COL_ROPE + k] = color;
+  for (const [k, color] of FREE_TWELVE.entries()) out[COL_ROPE + k] = color;
   return out;
 }
 

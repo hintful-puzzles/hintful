@@ -640,6 +640,18 @@ export const FREE: readonly Color[] = FREE_DESIGN.map((d) =>
   ),
 );
 
+/**
+ * **{@link FREE} and two more**, an indigo and a slate, for a board of up to
+ * twelve pieces told apart by color: ropes, where two of one color could not be
+ * followed. Both are dark, where the set has room left beside the hint's blue
+ * and the cursor, so a board that needs ten or fewer takes `FREE`.
+ */
+export const FREE_TWELVE: readonly Color[] = [
+  ...FREE,
+  token(oklch(0.33, 0.17, 275), oklch(0.42, 0.2, 295)),
+  token(oklch(0.46, 0.09, 230), oklch(0.46, 0.09, 230)),
+];
+
 /** How near in hue two members of {@link FREE} are one hue on
  * {@link FREE_RAMP}: olive's and yellow's, brown's and orange's. */
 const SAME_HUE = 15;
@@ -677,13 +689,16 @@ const luminance = (c: Color): number => {
 /** {@link BLACK}, or {@link WHITE} where black on `c` reads under 3:1. */
 const textOn = (c: Color): Color => ((luminance(c) + 0.05) / 0.05 >= 3 ? BLACK : WHITE);
 
+/** What is written on a filled disc of `c`. */
+function discTextOn(c: Color): Color {
+  const lightText = textOn(c);
+  const darkText = textOn(darkValue(c) ?? c);
+  return lightText === darkText ? lightText : token(lightText, darkText);
+}
+
 /**
  * **The number on a filled disc of each member**, indexed alike: black, as a
  * number on any piece of color is, except where black on the member would
  * read under 3:1, which only the light brown does.
  */
-export const FREE_TEXT: readonly Color[] = FREE.map((c) => {
-  const lightText = textOn(c);
-  const darkText = textOn(darkValue(c) ?? c);
-  return lightText === darkText ? lightText : token(lightText, darkText);
-});
+export const FREE_TEXT: readonly Color[] = FREE.map(discTextOn);

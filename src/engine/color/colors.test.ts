@@ -319,6 +319,19 @@ describe("the named colors", () => {
       );
   });
 
+  it("tells twelve free colors apart as well as the ten, and from the hint's first marks", () => {
+    expect(new Set(colors.FREE_TWELVE).size).toBe(12);
+    for (const scheme of [light, dark]) {
+      const twelve = colors.FREE_TWELVE.map((c, i): [string, Color] => [`${i}`, c]);
+      const ten = worstPair(twelve.slice(0, colors.FREE.length), scheme).d;
+      expect(worstPair(twelve, scheme).d).toBeCloseTo(ten, 6);
+      const { ring, outline } = colors.HINT_REFERENCE_COLORS;
+      for (const [i, c] of twelve.slice(colors.FREE.length))
+        for (const mark of [ring[0], outline[0]])
+          expect(distance(scheme(c), scheme(mark)), i).toBeGreaterThan(0.1);
+    }
+  });
+
   it("puts a number on each free color that reads on it", () => {
     // Path's filled disc carries its number in the member's text color.
     expect(colors.FREE_TEXT.length).toBe(colors.FREE.length);

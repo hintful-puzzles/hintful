@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import * as hooking from "../../../generated/engine/testing/fixtures/hooking/hooking.compiled.ts";
 import { between, segDist2 } from "../../board/plane.ts";
-import { FREE } from "../../color/colors.ts";
+import { FREE_TWELVE } from "../../color/colors.ts";
 import { HELD } from "../../color/palette.ts";
 import { UI_UPDATE } from "../../contract/game.ts";
 import type { Point } from "../../contract/types.ts";
@@ -158,7 +158,7 @@ describe("the compiled rules of a board of ropes", () => {
   });
 });
 
-const ROPE_LABELS = FREE.map(rgbLabel);
+const ROPE_LABELS = FREE_TWELVE.map(rgbLabel);
 
 /** The ops of one frame of `desc`'s board, with `lifted` held. */
 function frame(desc: string, lifted: Lifted | null = null, ropes = 2) {

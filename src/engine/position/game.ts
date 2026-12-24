@@ -82,6 +82,7 @@ import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import { HOLES_A_ROPE, hookedStart, type Ropes } from "./hooked-ropes/deal.ts";
+import { MOST_ROPES } from "./hooked-ropes/draw.ts";
 import { hookedLayers } from "./hooked-ropes/layers.ts";
 import { ropeAt } from "./hooked-ropes/press.ts";
 import {
@@ -987,6 +988,22 @@ function powered<P extends Layers, M extends Named, B, D extends string>(
   return `   ${play.draw.network.count}: ${lit.length}/${s.board.w * s.board.h}`;
 }
 
+/** Throws where the board has more pieces told apart by color than there are
+ * colors: past the last a slot is the hint's. */
+function checkColored(
+  draw: PositionDraw,
+  bounds: () => Readonly<Record<string, readonly [number, number]>>,
+): void {
+  // The compiler holds a layer of colors to free values the ID writes.
+  if ("colors" in draw) {
+    const { layer, empty } = draw.colors;
+    if (bounds()[layer][1] - (empty === undefined ? 0 : 1) >= MOST_COLORS)
+      throw new Error(`position: more values than the ${MOST_COLORS} colors`);
+  }
+  if ("ropes" in draw && bounds()[draw.ropes.pegs][1] > 2 * MOST_ROPES)
+    throw new Error(`position: more ropes than the ${MOST_ROPES} colors`);
+}
+
 /** The state a board of `module` starts as, read off its params and desc. */
 function newStateOf<P extends Layers, M extends Named, B, D extends string>(
   module: PlayedPosition<P, M, B, D>,
@@ -1004,14 +1021,7 @@ function newStateOf<P extends Layers, M extends Named, B, D extends string>(
     const finished = () =>
       module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
     const bounds = () => module.valueBounds?.(sp, { ...sizes } as B) ?? {};
-    // The compiler holds a layer of colors to free values the ID writes.
-    if (
-      "colors" in play.draw &&
-      bounds()[play.draw.colors.layer][1] -
-        (play.draw.colors.empty === undefined ? 0 : 1) >=
-        MOST_COLORS
-    )
-      throw new Error(`position: more values than the ${MOST_COLORS} colors`);
+    checkColored(play.draw, bounds);
     const start = descValue(decodePosition(play.id, p, desc, finished, bounds));
     const position = start.position as P;
     return {
