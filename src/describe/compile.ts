@@ -390,6 +390,14 @@ function unmeasured(
   );
 }
 
+/** What the board's mode adds: the sorts its steps ring, where they are not
+ * the answer's, and a space of lines. */
+function modeEnv(json: DescriptionJson): Pick<Env, "rings" | "laid"> {
+  if (json.play?.follow !== undefined) return { rings: ["arrow", "square"] };
+  if (json.space.tiling === "lines") return { rings: ["line"], laid: true };
+  return {};
+}
+
 /** What a game's module compiles in: its space, its partitions and marks,
  * and the sizes the engine reads off its board. */
 function gameEnv(
@@ -420,7 +428,7 @@ function gameEnv(
     },
     cellDomain: false,
     numerals: json.play?.numbers !== undefined,
-    ...(json.play?.follow === undefined ? {} : { rings: ["arrow", "square"] }),
+    ...modeEnv(json),
     used,
     concluding: false,
     answer: null,
@@ -1491,7 +1499,8 @@ function spaceBlock(
 }
 
 /** The interface of what the board deals: its partitions, its clues and the
- * sizes read that the grid does not give; nothing where it deals none. */
+ * sizes read that the grid does not give; nothing where it deals none and has
+ * no deal to say so of. */
 function dealtBlock(
   json: DescriptionJson,
   clues: ReadonlyMap<string, ClueKind>,
@@ -1500,7 +1509,14 @@ function dealtBlock(
   boxes: string | null,
   squares: string | null,
 ): string[] {
-  if (clues.size + dealtParts.length + sizes.length === 0) return [];
+  if (clues.size + dealtParts.length + sizes.length === 0)
+    return json.deal === undefined
+      ? []
+      : [
+          "/** The board deals nothing a rule or a technique names. */",
+          "export type Dealt = Readonly<Record<string, never>>;",
+          "",
+        ];
   return [
     "/** What the board deals: its partitions by name, its clues by kind, and",
     " * the sizes a technique or the rules read that the grid does not give. */",

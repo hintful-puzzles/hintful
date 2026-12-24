@@ -51,10 +51,14 @@ import {
 } from "../../src/describe/expr.ts";
 import { treesOf } from "../../src/describe/load.ts";
 import { type GridType, gridNew } from "../../src/engine/board/grid/index.ts";
+import { descValue } from "../../src/engine/contract/desc-error.ts";
+import { readLines } from "../../src/engine/fill/segments/bands.ts";
+import { readDesc } from "../../src/engine/game-id/desc-reader.ts";
 import {
   compass,
   describedSpace,
   type GridSpace,
+  laidSpace,
   latinSpace,
   opp,
   perElement,
@@ -370,6 +374,42 @@ const TILINGS: Readonly<
   ],
 };
 
+/**
+ * The boards of lines laid across pegs a description of them is checked on
+ * (`space.tiling: lines`), by order: pegs across and down, and the lines and
+ * crossings as an ID writes them. Dealt boards (2026-12-24) whose pegs take
+ * four lines and six, on which every kind of step is made, and one at each
+ * order with more answers than one.
+ */
+const LAID: Readonly<Record<number, readonly (readonly [number, number, string])[]>> = {
+  3: [
+    [4, 4, "0-11,0-14,3-7,3-8,7-8,7-12,7-14,8-12,8-14,11-14_uouououo"],
+    [4, 4, "2-3,2-13,3-4,3-7,3-8,3-13,3-14,4-13,7-8,13-14_uuuuuoo"],
+    [4, 4, "0-7,0-9,2-7,2-9,4-8,4-9,7-9,7-14,8-9,9-14_o"],
+  ],
+  4: [
+    [4, 4, "1-8,1-14,3-4,3-8,3-13,3-14,4-8,8-12,8-13,8-14,12-13,13-14_uuuou"],
+    [4, 4, "1-6,1-7,1-10,1-12,5-10,5-11,6-10,6-11,6-15,7-10,10-11,10-12,11-15_uoouuuu"],
+    [4, 4, "2-4,2-7,2-11,2-13,4-8,4-11,4-13,7-8,7-11,7-12,8-12,8-13,11-13_uuuuuuuuuo"],
+  ],
+};
+
+/** The space of the `i`th of {@link LAID} at `order`. */
+function laidOf(order: number, i: number): GridSpace {
+  const at = LAID[order]?.[i];
+  if (at === undefined) throw new Error(`no lines ${i} at order ${order}`);
+  const [w, h, desc] = at;
+  const key = `lines ${desc}`;
+  const kept = tilingGrids.get(key);
+  if (kept !== undefined) return kept;
+  const sp = laidSpace(descValue(readDesc(desc, (r) => readLines(r, w, h))), w, h);
+  tilingGrids.set(key, sp);
+  return sp;
+}
+
+/** The size naming which of {@link LAID} a board of lines is. */
+const LAID_SIZE = "lines";
+
 /** The size naming which of {@link TILINGS} a board of a tiling is. */
 const TILING_SIZE = "tiling";
 
@@ -487,6 +527,16 @@ export function unbuilt(d: Description, file: DescriptionJson): string | null {
  * line at every order, as a literal 1 does. */
 const oneRow = (d: Description, name: string): boolean => d.json.sizes[name]?.max === 1;
 
+/** The board of a tiling, or of lines laid across pegs, that `more` names. */
+const tiledSpace = (
+  tiling: unknown,
+  order: number,
+  more: ReadonlyMap<string, number>,
+): GridSpace =>
+  tiling === "lines"
+    ? laidOf(order, more.get(LAID_SIZE) ?? 0)
+    : tilingOf(order, more.get(TILING_SIZE) ?? 0);
+
 function spaceOf(
   order: number,
   d?: Description,
@@ -496,9 +546,9 @@ function spaceOf(
   const unit = unitRegion(d);
   if (d === undefined || space === undefined)
     return { sp: latinSpace(order), sizes: new Map() };
-  // A tiling is one of the order's, which its sizing names.
+  // A tiling or a board of lines is one of the order's, which its sizing names.
   if (space.tiling !== undefined)
-    return { sp: tilingOf(order, more.get(TILING_SIZE) ?? 0), sizes: new Map() };
+    return { sp: tiledSpace(space.tiling, order, more), sizes: new Map() };
   // A board of parts (Map's regions) has as many cells as the square of the
   // order, their count a size left open up to it; their neighbors are any
   // relation on them.
@@ -2179,6 +2229,50 @@ function joinedFaces(fn: string, vs: readonly V[], ctx: Ctx): V {
   });
 }
 
+/** The readings of a board of lines (`laidSpace`); `null` on any other, whose
+ * description may define the name. */
+function laidCall(
+  fn: "above" | "left" | "right" | "upward",
+  vs: readonly V[],
+  ctx: Ctx,
+): V | null {
+  if (ctx.d.json.space.tiling !== "lines") return null;
+  if (fn === "upward") return upwardOf(fn, vs, ctx);
+  const { above, leftOf, rightOf } = ctx.board.sp;
+  const table = { above, left: leftOf, right: rightOf }[fn];
+  return looked(fn, vs[0], (c) => table[c], "cell", allOf("cell", []));
+}
+
+/** `upward(c, E)`, read as reach: a line is in it where it lies over a line
+ * joined to `c`, or over a line of it, or is joined to a line of it. */
+function upwardOf(fn: string, vs: readonly V[], ctx: Ctx): V {
+  const { sp } = ctx.board;
+  const E = edgeSetArg(vs[1], fn);
+  return lift(vs[0], fn, (c) => {
+    if (c < 0) return allOf("cell", []);
+    const own = reachedFrom(ctx, c, (e) => inEset(e, E));
+    const over = (from: readonly Bx[], x: number): Bx =>
+      or(...sp.cells.map((y) => (sp.above[y].includes(x) ? from[y] : false)));
+    let up: Bx[] = sp.cells.map((x) => over(own, x));
+    for (let step = 1; step < sp.cells.length; step++) {
+      const was = up;
+      up = sp.cells.map((x) =>
+        or(
+          was[x],
+          over(was, x),
+          ...sp.edgeAdj[x].map((y, k) => and(was[y], inEset(sp.cellEdges[x][k], E))),
+        ),
+      );
+      if (up.every((g, x) => g === was[x])) break;
+    }
+    return {
+      k: "eset",
+      sort: "cell",
+      mem: sp.cells.map((x) => [x, up[x]] as const).filter(([, g]) => g !== false),
+    };
+  });
+}
+
 const joinedCache = new WeakMap<Board, Map<string, V>>();
 
 /** The cells joined to `c` across the edges of `E`; kept by board where the
@@ -2360,8 +2454,6 @@ function tilingCall(fn: string, vs: readonly V[], ctx: Ctx): V | null {
     case "angles":
       if (sortOf === "face") return listed("angle", sp.faceAngles);
       return listed("angle", sp.cellAngles);
-    case "cells":
-      return sortOf === "face" ? listed("cell", sp.faceCells) : null;
     case "faces":
       return listed("face", sp.edgeFaces);
     case "apex":
@@ -2648,6 +2740,11 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
       return lift(vs[0], fn, (f) => allOf("edge", f < 0 ? [] : sp.faceWayOut[f]));
     case "joined_faces":
       return joinedFaces(fn, vs, ctx);
+    case "above":
+    case "left":
+    case "right":
+    case "upward":
+      return laidCall(fn, vs, ctx);
     case "edges":
     case "angles":
     case "faces":
@@ -2676,6 +2773,8 @@ function builtinTerm(fn: BuiltinName, vs: readonly V[], ctx: Ctx): V | null {
           : undefined;
       if (part !== undefined)
         return lift(s, fn, (r) => allOf("cell", r < 0 ? [] : part.parts[r]));
+      if (s.k === "elem" && s.sort === "face")
+        return lift(s, fn, (f) => allOf("cell", f < 0 ? [] : sp.faceCells[f]));
       if (s.k === "elem" && s.sort === "corner")
         return lift(s, fn, (k) => allOf("cell", sp.cornerCells[k]));
       if (s.k === "elem" && s.sort === "point")
@@ -3571,6 +3670,15 @@ export async function impossibleKinds(
 const sideNames = (grid: DescriptionJson["space"]["grid"]): string[] =>
   grid === undefined ? [] : [grid.w, grid.h].map((e) => nameOf(e) ?? "");
 
+/** The boards of a tiling: the order's, one a board, and only the square ones
+ * where it is the grid of squares; or of lines, the order's pictures. */
+const tiledSizings = (tiling: unknown, order: number): Map<string, number>[] =>
+  tiling === "lines"
+    ? (LAID[order] ?? []).map((_, i) => new Map([[LAID_SIZE, i]]))
+    : (TILINGS[order] ?? []).flatMap(([type], i) =>
+        tiling === "square" && type !== "square" ? [] : [new Map([[TILING_SIZE, i]])],
+      );
+
 /**
  * Each assignment of the sizes an `order` board does not fix (Salad's
  * `nums`, Seismic's `mode`), over their ranges, where a repeated value
@@ -3578,13 +3686,8 @@ const sideNames = (grid: DescriptionJson["space"]["grid"]): string[] =>
  * board: one map a board, and one empty map where there are none.
  */
 export function sizings(d: Description, order: number): Map<string, number>[] {
-  // A tiling's boards are the order's tilings, one a board, and only the
-  // square ones where the description's tiling is the grid of squares.
   const { tiling } = d.json.space;
-  if (tiling !== undefined)
-    return (TILINGS[order] ?? []).flatMap(([type], i) =>
-      tiling === "square" && type !== "square" ? [] : [new Map([[TILING_SIZE, i]])],
-    );
+  if (tiling !== undefined) return tiledSizings(tiling, order);
   // A board in blocks no allowed sizes tile (a 3x3 in blocks(2, 2)), or
   // dealt blocks no two sides of 2 or more stand in for, is no board.
   const unit = unitRegion(d);

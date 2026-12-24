@@ -514,6 +514,13 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
       }
     },
   },
+  bands: {
+    names: () => [],
+    check(_, { json }) {
+      if (json.play?.bands === undefined)
+        throw new CompileError("id: bands, which are a board of `play.bands`");
+    },
+  },
   turned: {
     names: (seg) => [seg.turned, seg.wall],
     check(seg, { json }) {

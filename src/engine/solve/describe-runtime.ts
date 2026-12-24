@@ -79,6 +79,12 @@ export {
   keptStore,
 } from "./describe-runtime/kept.ts";
 export {
+  type LaidLines,
+  laidSpace,
+  upward,
+  upwardWhere,
+} from "./describe-runtime/laid.ts";
+export {
   chain,
   chainEnd,
   chainHas,

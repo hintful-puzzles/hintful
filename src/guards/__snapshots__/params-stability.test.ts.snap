@@ -687,6 +687,22 @@ bump:w  full=7x6de  brief=7x6
 bump:h  full=6x7de  brief=6x7"
 `;
 
+exports[`encoded params are byte-stable > rubberbands 1`] = `
+"default  full=4x4n4de  brief=4x4n4
+preset:4x4 Normal, 4 bands  full=4x4n4dn  brief=4x4n4
+preset:4x5 Easy, 5 bands  full=4x5n5de  brief=4x5n5
+preset:4x5 Normal, 5 bands  full=4x5n5dn  brief=4x5n5
+preset:5x5 Easy, 6 bands  full=5x5n6de  brief=5x5n6
+preset:5x5 Normal, 6 bands  full=5x5n6dn  brief=5x5n6
+preset:5x6 Easy, 7 bands  full=5x6n7de  brief=5x6n7
+preset:5x6 Normal, 7 bands  full=5x6n7dn  brief=5x6n7
+preset:6x6 Easy, 8 bands  full=6x6n8de  brief=6x6n8
+preset:6x6 Normal, 8 bands  full=6x6n8dn  brief=6x6n8
+bump:w  full=5x4n4de  brief=5x4n4
+bump:h  full=4x5n4de  brief=4x5n4
+bump:sizes.bands  full=4x4n5de  brief=4x4n5"
+`;
+
 exports[`encoded params are byte-stable > salad 1`] = `
 "default  full=4n3Lde  brief=4n3L
 preset:Letters/Letters: 5x5 Easy, 3 symbols  full=5n3Lde  brief=5n3L

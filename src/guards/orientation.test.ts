@@ -54,6 +54,7 @@ function wideByNature(): string[] {
 const UNEVEN_FRAME: Record<string, string> = {
   boats: "The fleet is drawn in a panel below the grid.",
   crossing: "The list of numbers to place is drawn below the grid.",
+  rubberbands: "The colors to paint in are drawn below the pegs.",
   subsets: "The band of every set is drawn below the grid.",
   undead: "The monster counts are drawn in a row below the grid.",
   wordtrail: "The list of word lengths is drawn below the grid.",

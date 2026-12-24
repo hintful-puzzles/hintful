@@ -22,6 +22,7 @@ import type { ClueMax, FillDeal } from "./game-id.ts";
 import { boardGlyphs, type ValueGlyphs } from "./glyphs.ts";
 import type { GrowSizes } from "./grow.ts";
 import { offKinds } from "./params/settings.ts";
+import { bands } from "./segments/bands.ts";
 import { blocks } from "./segments/blocks.ts";
 import { borders } from "./segments/borders.ts";
 import { cells } from "./segments/cells.ts";
@@ -52,6 +53,7 @@ import { letterRuns, repeated } from "./segments/words.ts";
  * codes, or both; they come last, as a `parts` entry holds `codes` too, and
  * a kind is read by the first of these keys its entry holds. */
 const SEGMENT_KINDS = {
+  bands,
   blocks,
   borders,
   cells,

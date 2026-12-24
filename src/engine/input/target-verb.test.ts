@@ -206,7 +206,7 @@ describe.runIf(FIRST_SHARE)("the model", () => {
         ],
       });
     expect(say({ kind: "cycle", button: "secondary" })).toMatch(
-      /Press Delete to clear it; right-clicking it round gets there too\.$/,
+      /Press Delete to clear it; right-clicking it once or more does the same\.$/,
     );
     expect(say({ kind: "notes", button: "primary", where: "its middle" })).toMatch(
       /Press Delete to clear it, or, in notes mode, click its middle\.$/,

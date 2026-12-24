@@ -129,6 +129,25 @@ const grouped = (name: "connected" | "cuts"): Builtin => ({
 });
 
 const tiling = (env: { readonly tiling: boolean }): boolean => env.tiling;
+const laid = (env: { readonly laid?: true }): boolean => env.laid === true;
+
+/** `above(c)`, `left(c)` and `right(c)`: the lines over line c, and those
+ * wholly on one side of it. */
+const lineRelation = (table: "above" | "leftOf" | "rightOf"): Builtin => ({
+  arity: 1,
+  reads: "nothing",
+  makesFact: false,
+  board: "laid",
+  early: true,
+  answerFree: true,
+  cost: null,
+  footprint: "whole",
+  when: laid,
+  compile: ([c], { fn }) => ({
+    code: `sp.${table}[${cellCode(c, fn)}]`,
+    sort: setOf(elem("cell")),
+  }),
+});
 
 export const GEOMETRY_BUILTINS = {
   cells,
@@ -588,6 +607,36 @@ export const GEOMETRY_BUILTINS = {
     compile: ([a], { fn }) => {
       expectElem(a, "angle", fn);
       return { code: `sp.angleCell[${a.code}]`, sort: elem("cell") };
+    },
+  },
+  // A board of lines' own (`laidSpace`).
+  above: lineRelation("above"),
+  left: lineRelation("leftOf"),
+  right: lineRelation("rightOf"),
+  // `upward(c, E)`, the lines over line c's band and up from there, where E
+  // joins the lines of each band.
+  upward: {
+    arity: 2,
+    reads: "nothing",
+    makesFact: false,
+    board: "laid",
+    early: true,
+    answerFree: false,
+    cost: {
+      walks: true,
+      nests: false,
+      code: { over: "board", as: ["upward", "upwardWhere"] },
+    },
+    footprint: "whole",
+    when: laid,
+    compile: ([c, E], { fn, env }) => {
+      if (!isSetOf(E.sort, "edge"))
+        throw new CompileError(`${fn}(c, E): E is a set of edges, not ${show(E.sort)}`);
+      env.used.add("upward");
+      return {
+        code: `upward(sp, ${cellCode(c, fn)}, ${E.code})`,
+        sort: setOf(elem("cell")),
+      };
     },
   },
 } satisfies Record<string, Builtin>;

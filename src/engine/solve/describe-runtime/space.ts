@@ -178,6 +178,13 @@ export interface GridSpace {
   /** Each dot's angles, in its turn: angle `j` between its edges `j` and
    * `j + 1`. */
   readonly cellAngles: readonly (readonly number[])[];
+  /** On a board of lines laid across pegs ({@link laidSpace}), for each line
+   * those that cross over it, and those wholly on its left and on its right,
+   * an end on the line counting as on the other end's side. None on any other
+   * board. */
+  readonly above: readonly (readonly number[])[];
+  readonly leftOf: readonly (readonly number[])[];
+  readonly rightOf: readonly (readonly number[])[];
 }
 
 /** A tiling's dots, edges and faces, as `engine/board/grid` makes them: each
@@ -262,34 +269,13 @@ function tilingEnds(t: Tiling, n: number) {
   return { ends, edgeOf };
 }
 
-/**
- * The space of a tiling (Loopy's): its dots are the cells, each edge joins
- * two, and its faces and angles are elements of their own. It has no rows,
- * columns, points or corners, which the compiler refuses on it, and is a
- * row of its dots where a structure reads `w` and `h`. Kept for the life of
- * the tiling.
- */
-export function tilingSpace(t: Tiling): GridSpace {
-  const kept = tilings.get(t);
-  if (kept !== undefined) return kept;
-  const n = t.dots.length;
+/** What a space whose `n` cells are no squares has of a grid's: a row of its
+ * cells where a structure reads `w` and `h`, and nothing else. The edges, faces
+ * and what else joins its cells are its own. */
+export function offGrid(n: number) {
   const cells = Array.from({ length: n }, (_, c) => c);
-  const { ends, edgeOf } = tilingEnds(t, n);
-  const cellEdges = t.dots.map((d) => d.edges.map((e) => e.index));
-  const edgeAdj = cellEdges.map((es, c) =>
-    es.map((e) => (ends[2 * e] === c ? ends[2 * e + 1] : ends[2 * e])),
-  );
-  const { angleOf, cellAngles, angleEdges, angleCell } = tilingAngles(ends, cellEdges);
-  const faceCells = t.faces.map((f) => f.dots.map((d) => d?.index ?? -1));
-  const faceEdges = t.faces.map((f) => f.edges.map((e) => e?.index ?? -1));
-  // A face's angle at its dot `i` lies between its edges `i − 1` and `i`.
-  const faceAngles = faceCells.map((ds, f) =>
-    ds.map((c, i) => angleOf(c, faceEdges[f][i])),
-  );
-  const edgeFaces = t.edges.map(facesBeside);
   const none: readonly (readonly number[])[] = [];
-  let ways: number[][] | null = null;
-  const sp: GridSpace = {
+  return {
     w: n,
     h: 1,
     cells,
@@ -310,12 +296,6 @@ export function tilingSpace(t: Tiling): GridSpace {
     adj8: none,
     adj8Edges: none,
     king: false,
-    edgeAdj,
-    cellEdges,
-    edgeEnds: Int32Array.from(ends),
-    edges: t.edges.map((_, e) => e),
-    crossing: new Int32Array(t.edges.length).fill(-1),
-    edgeOf,
     slots: [],
     sight: [],
     opposite: new Int32Array(0),
@@ -328,6 +308,46 @@ export function tilingSpace(t: Tiling): GridSpace {
     centers: [],
     centerCells: [],
     tiling: true,
+    above: none,
+    leftOf: none,
+    rightOf: none,
+    kept: spaceKept(),
+  } satisfies Partial<GridSpace>;
+}
+
+/**
+ * The space of a tiling (Loopy's): its dots are the cells, each edge joins
+ * two, and its faces and angles are elements of their own. It has no rows,
+ * columns, points or corners, which the compiler refuses on it, and is a
+ * row of its dots where a structure reads `w` and `h`. Kept for the life of
+ * the tiling.
+ */
+export function tilingSpace(t: Tiling): GridSpace {
+  const kept = tilings.get(t);
+  if (kept !== undefined) return kept;
+  const n = t.dots.length;
+  const { ends, edgeOf } = tilingEnds(t, n);
+  const cellEdges = t.dots.map((d) => d.edges.map((e) => e.index));
+  const edgeAdj = cellEdges.map((es, c) =>
+    es.map((e) => (ends[2 * e] === c ? ends[2 * e + 1] : ends[2 * e])),
+  );
+  const { angleOf, cellAngles, angleEdges, angleCell } = tilingAngles(ends, cellEdges);
+  const faceCells = t.faces.map((f) => f.dots.map((d) => d?.index ?? -1));
+  const faceEdges = t.faces.map((f) => f.edges.map((e) => e?.index ?? -1));
+  // A face's angle at its dot `i` lies between its edges `i − 1` and `i`.
+  const faceAngles = faceCells.map((ds, f) =>
+    ds.map((c, i) => angleOf(c, faceEdges[f][i])),
+  );
+  const edgeFaces = t.edges.map(facesBeside);
+  let ways: number[][] | null = null;
+  const sp: GridSpace = {
+    ...offGrid(n),
+    edgeAdj,
+    cellEdges,
+    edgeEnds: Int32Array.from(ends),
+    edges: t.edges.map((_, e) => e),
+    crossing: new Int32Array(t.edges.length).fill(-1),
+    edgeOf,
     faces: t.faces.map((_, f) => f),
     faceCells,
     faceEdges,
@@ -342,7 +362,6 @@ export function tilingSpace(t: Tiling): GridSpace {
     angleEdges,
     angleCell,
     cellAngles,
-    kept: spaceKept(),
   };
   tilings.set(t, sp);
   return sp;
@@ -526,6 +545,9 @@ function gridSpace(
     angleEdges: [],
     angleCell: new Int32Array(0),
     cellAngles: [],
+    above: [],
+    leftOf: [],
+    rightOf: [],
     kept: spaceKept(),
   };
 }

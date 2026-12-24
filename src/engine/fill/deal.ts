@@ -21,6 +21,7 @@ import { encodeAnswer } from "./answer.ts";
 import { boardSizeOf, type Clues, spaceOf } from "./board.ts";
 import { refusalOf } from "./deal/accept.ts";
 import { addUpTo } from "./deal/add.ts";
+import { dealLaid } from "./deal/bands.ts";
 import { climbBuild } from "./deal/build.ts";
 import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
@@ -145,6 +146,9 @@ export function dealFill(
   p: FillParams,
   rs: RandomState,
 ): { desc: string; aux: string } {
+  const { sample } = deal;
+  if (sample !== null && "bands" in sample)
+    return dealLaid(module, deal, p, rs, sample);
   if (deal.tiling === undefined) return dealBoard(module, deal, p, rs);
   return dealOnPatches(tilingType(deal, p), p.w, p.h, rs, (grid, boards) =>
     dealBoard(module, deal, p, rs, grid, boards),

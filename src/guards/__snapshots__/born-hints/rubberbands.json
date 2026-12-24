@@ -1,0 +1,5 @@
+{
+  "last": "Only two lines are left at this peg, so these two lines must be one band.",
+  "bend": "All but one line left at this peg would bend this line's band inward, so these two lines must be one band.",
+  "layer": "All but one line left at this peg would bend this line's band or put it both over and under a striped line, so these two lines must be one band."
+}

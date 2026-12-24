@@ -468,7 +468,7 @@ function name(n: string, scope: Scope, env: Env, out: Out): Val {
   if (refused !== null) throw new CompileError(refused);
   if (env.tiling && n === "faces")
     return { code: "sp.faces", sort: setOf(elem("face")) };
-  if (env.tiling && n === "angles")
+  if (env.tiling && !env.laid && n === "angles")
     return { code: "sp.angles", sort: setOf(elem("angle")) };
   const layer = env.position?.get(n);
   if (layer?.over === "board") return layerRead(n, layer, "0", env);
@@ -2710,7 +2710,7 @@ function call(
   if (declared !== null) return declared;
   const refused = noGeometry(fn, env);
   if (refused !== null) throw new CompileError(refused);
-  if (!env.tiling && traitsOf(fn)?.board === "tiling")
+  if ((!env.tiling || env.laid) && traitsOf(fn)?.board === "tiling")
     throw new CompileError(`${fn}: only a tiling has angles`);
   const unevaluated = boardCall(fn, args, scope, env, out);
   if (unevaluated !== null) return unevaluated;

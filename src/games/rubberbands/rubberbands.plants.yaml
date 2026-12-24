@@ -1,0 +1,21 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # Any two of the lines left at a peg read as the last two.
+  last:
+    for: >-
+      p in faces, L = loose(p) where |L| >= 2, c in L, d in before(c, L)
+  # A line on the left of another read as one it could not go on into.
+  bend:
+    for: >-
+      E = joined, p in faces, L = loose(p) where |L| > 2, c in L,
+      F = {d in L where d != c and d in right(c) and tight(both(c, d, E))}
+      where |F| = 1, d in F
+  # A line with any other over it read as out of order.
+  layer:
+    for: >-
+      E = joined, p in faces, L = loose(p) where |L| > 2, c in L,
+      F = {d in L where d != c and tight(both(c, d, E)) and |above(d)| = 0}
+      where |F| = 1, d in F

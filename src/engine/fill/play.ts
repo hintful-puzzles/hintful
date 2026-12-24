@@ -322,6 +322,10 @@ export interface FillPlay {
      * default. */
     readonly satisfied: { readonly kw: string; readonly name: string };
   };
+  /** On a board of lines laid across pegs (`space.tiling: lines`), a board of
+   * rubber bands (`bands/bands.ts`): the player paints lines, two alike being
+   * one band. `count` is the size saying how many bands there are. */
+  readonly bands?: { readonly count: string };
   /** On an answer on the edges whose values count lines, a board of spans
    * (`spans.ts`): each square with a number of the clue kind `clue` an
    * island, a line between two islands in a row or column played as one, the

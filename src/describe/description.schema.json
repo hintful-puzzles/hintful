@@ -969,7 +969,7 @@
         },
         "tiling": {
           "oneOf": [
-            { "enum": [true, "square"] },
+            { "enum": [true, "square", "lines"] },
             {
               "type": "object",
               "required": ["by"],
@@ -982,7 +982,7 @@
               }
             }
           ],
-          "description": "A board that is a tiling the deal decides (Loopy's), in place of `grid`: its cells are the dots, `edges` join them (`edges(c)` a dot's, in its turn), and two sorts of element more, `faces` (`cells(f)` and `edges(f)` round a face, `faces(e)` either side of an edge) and `angles`, two edges side by side round a dot (`angles(c)` a dot's in its turn, `angles(f)` a face's, `edges(a)`, `apex(a)` its dot). Rows, columns, neighbors by direction and coordinates are refused on it. `square` where the tiling is always the grid of squares, the dots its squares (Pearl's): the techniques are checked on square tilings alone."
+          "description": "A board that is a tiling the deal decides (Loopy's), in place of `grid`: its cells are the dots, `edges` join them (`edges(c)` a dot's, in its turn), and two sorts of element more, `faces` (`cells(f)` and `edges(f)` round a face, `faces(e)` either side of an edge) and `angles`, two edges side by side round a dot (`angles(c)` a dot's in its turn, `angles(f)` a face's, `edges(a)`, `apex(a)` its dot). Rows, columns, neighbors by direction and coordinates are refused on it. `square` where the tiling is always the grid of squares, the dots its squares (Pearl's): the techniques are checked on square tilings alone. `lines` is no tiling but read as one, a board of lines laid across the pegs of a `w` by `h` rectangle, some over others (`play.bands`): its cells are the lines, an edge joins each two that share a peg, and its faces are the pegs, `cells(p)` the lines at one. It has no angles. `above(c)` is the lines that cross over line `c`, `left(c)` and `right(c)` those wholly on one side of it, and `upward(c, E)` every line over `c`'s band and up from there, where `E` joins the lines of each band."
         },
         "cells": {
           "type": "string",
@@ -1984,6 +1984,17 @@
                   {
                     "required": ["numbers"]
                   }
+                ]
+              }
+            },
+            {
+              "required": ["bands"],
+              "not": {
+                "anyOf": [
+                  { "required": ["values"] },
+                  { "required": ["primary"] },
+                  { "required": ["secondary"] },
+                  { "required": ["numbers"] }
                 ]
               }
             },
@@ -3276,6 +3287,13 @@
               },
               "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning/`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls. `loops`, where given, names a rule also read on the squares as turned, before they are locked, its breaking sides drawn in error, and the preference that switches that off. `reasons` names the ladder's techniques by the idea each rules a turning out with, for the hint's words, and each technique once: `fit`, a known side; `loop`, also a loop; `seal`, also a group sealed off; `strand`, also a square beside it left no way to turn. Each idea rules out what the ones before it do, of those named: only `fit` must be, and `steps` words the hint's steps for the ideas named. A firing that leaves a square one way locks it, and one that leaves a side one way notes it (`turning/hint.ts`, whose step ids `steps` words)."
             },
+            "bands": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["count"],
+              "properties": { "count": { "type": "string" } },
+              "description": "On a board of lines laid across pegs (`space.tiling: lines`) with its answer on the edges, 1 two lines at a peg that are one band and 2 two that are not, a board of rubber bands (`engine/fill/bands/`): the lines are drawn in one color, the one on top seen at each crossing, and the player paints them, two alike being one band. The answer is read off the paint: once a line is joined at a peg, its other pairs there are 2. Two lines painted differently say nothing, so every firing the hint shows is a join. `count` is the size that says how many bands there are."
+            },
             "hubs": {
               "type": "object",
               "additionalProperties": false,
@@ -4330,6 +4348,13 @@
                   "count": { "type": "string" },
                   "before": { "type": "string", "minLength": 1, "maxLength": 1 }
                 }
+              },
+              {
+                "type": "object",
+                "required": ["bands"],
+                "additionalProperties": false,
+                "description": "The lines of a board of rubber bands (`play.bands`), each its two pegs, `0-7`, in the order of the pegs with commas between, then `_` and a letter for each two that cross, in the same order: `o` where the first lies over the second, `u` where under. Neither says which lines are one band.",
+                "properties": { "bands": { "const": "lines" } }
               },
               {
                 "type": "object",
@@ -6093,6 +6118,20 @@
                       "properties": {
                         "corners": { "type": "string" }
                       }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "Rubber bands laid one on another on a board of them (`play.bands`): as many as the size `bands.count`, each a convex band round some pegs, the best of many tries at sharing pegs with those laid, no two lines meeting or crossing at a narrow angle.",
+                  "required": ["bands"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "bands": {
+                      "type": "object",
+                      "required": ["count"],
+                      "additionalProperties": false,
+                      "properties": { "count": { "type": "string" } }
                     }
                   }
                 },

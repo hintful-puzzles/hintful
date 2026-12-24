@@ -1,0 +1,213 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: rubberbands
+catalog:
+  name: Rubber Bands
+  aliases: [Elastic Bands]
+  description: Tangled-bands puzzle
+  objective: Work out which lines are the same rubber band, and paint each band in a color of its own.
+  collection: own
+  family: lines
+help:
+  rules: |-
+    Several rubber bands are stretched round pegs, one on top of another, and
+    they all look the same. Paint each band in a color of its own.
+
+    - A band is **pulled tight**: it goes round its pegs in one loop that never
+      bends inward and never crosses itself.
+    - The bands were **put on one at a time**, so one that lies on top of another
+      where they cross lies on top of it everywhere.
+  controls: |-
+    {{controls}}
+
+    The twelve colors are beneath the board, each with a symbol that its lines
+    wear too. Click one to pick it, or press its key: **1** to **9**, then
+    **A**, **B** and **C**. A drag picks the color it paints with, so you can go
+    on clicking lines of the same band.
+
+    When a drag takes in a line that is already painted, the whole piece that
+    line belongs to takes the new color.
+  sections:
+    - heading: What a band can be
+      body: |-
+        Because a band is pulled tight, the whole of it is on one side of each of
+        its lines. Two lines that cross are never the same band.
+
+        Every line runs from one large peg to another. A band turns at every peg it
+        touches, and goes to each of them once, and the peg hides which line goes
+        on into which: that is what you work out. No band touches a small peg.
+
+        Bands never go round in a circle, each on top of the next, since one of them
+        was put on last.
+
+        The board is solved when every line is painted, the lines of each band alike
+        and no two bands alike. Which color a band has does not matter.
+    - heading: Pieces of a band
+      body: |-
+        You need not know a whole band to start on it. Paint the lines you are
+        sure of, and when two pieces in different colors turn out to be one band,
+        drag from one to the other.
+
+        Two pieces in different colors are never counted as a mistake, even if they
+        are the same band. **Check & save** only marks lines painted like one of
+        another band. Lines are also edged in red as you paint them when their band
+        breaks a rule: it bends inward, crosses itself, has three lines at a peg, or
+        lies both over and under another.
+  hints: |-
+    **Hint** finds two lines that must be one band and says why. It carries on
+    from the lines you have painted, as long as none of them is wrong; if one
+    is, it asks you to fix the highlighted mistakes first.
+
+    {{hint-marks}}
+
+    It always looks at one peg, and only at the lines there that have not yet
+    been joined to another:
+
+    * **The last two lines at a peg.** Every line goes on at each of its pegs, so
+      when only two are left they go on into each other.
+    * **A line's one way on that stays tight.** Try a line with each of the
+      others, together with everything already painted like either. The band must
+      be able to stay on one side of every one of its lines. If only one of the
+      others allows that, the two are one band.
+    * **A line's one way on that keeps the order.** On Normal boards, two lines
+      may fit together and still not be one band, because one lies on top of the
+      other by way of a band between them. If A lies on top of B, and B on top
+      of C, then A and C are two bands, even where they never cross.
+  callouts:
+    - for: "c in cells where |through(c, joined)| = max(d in cells of |through(d, joined)|)"
+      marks: { outline: { cell: "through(c, joined)" } }
+      says: "{outline cell: a band} is one loop, all of it on one side of each of its lines"
+    - for: "c in cells, d in above(c) where |through(d, joined)| = max(e in above(c) of |through(e, joined)|)"
+      marks: { outline: { cell: "through(d, joined)" } }
+      says: "{outline cell: a band} lies on top of another, and so on top of it everywhere they cross"
+produces: regions
+sizes:
+  # Pegs across and down.
+  w: { min: 3, max: 8 }
+  h: { min: 3, max: 8 }
+  bands: { min: 1, max: 8 }
+space:
+  # The cells are the lines, an edge joins two lines that share a peg, and a
+  # face is a peg.
+  tiling: lines
+  units: []
+answer:
+  # Two lines at a peg: 1 they are one band, 2 they are not.
+  value: { sort: edge, domain: "range(1, 2)" }
+define:
+  # The pairs known to be one band.
+  joined: "{e in edges where value(e) = 1}"
+  # Whether line c is joined at peg p.
+  held(c, p): "exists e in edges(c): p in faces(e) and value(e) = 1"
+  # The lines at peg p not joined there.
+  loose(p): "{c in cells(p) where not held(c, p)}"
+  # Whether the lines S can all be of one tight band: each has every other
+  # wholly on one side of it.
+  tight(S): "forall c in S: S - {c} subset left(c) or S - {c} subset right(c)"
+  # The lines of one band were c and d joined, E the pairs that are.
+  both(c, d, E): "through(c, E) + through(d, E)"
+  # Whether the band of one of c and d lies over the other's, by way of the
+  # bands between.
+  ordered(c, d, E): "c in upward(d, E) or d in upward(c, E)"
+  # Whether line x lies over one of c and y and under the other, by way of the
+  # bands between.
+  between(c, x, y, E): >-
+    x in upward(c, E) and y in upward(x, E)
+    or x in upward(y, E) and c in upward(x, E)
+rules:
+  # Each line goes on at each of its pegs, into one other.
+  pairs: >-
+    forall p in faces, c in cells(p):
+    count(e in edges(c) where p in faces(e) and value(e) = 1) = 1
+  # A band is pulled tight: it never bends inward or crosses itself, and it
+  # turns at a peg once.
+  # Said of each pair j of a line c, and each two more of its band, so that a
+  # band breaks as soon as what is painted of it does, at that pair.
+  tight: >-
+    forall E = joined, c in cells, j in edges(c) where value(j) = 1,
+    d in through(c, E), f in through(c, E) where d != c and f != c:
+    d in left(c) or f in right(c)
+  # A band on top of another anywhere is on top of it everywhere, and none go
+  # round in a circle.
+  order: >-
+    forall E = joined, c in cells, j in edges(c) where value(j) = 1:
+    c not in upward(c, E)
+freedom: { kind: fill }
+settings:
+  bands:
+    kind: number
+    gives: size
+    letter: n
+    kw: bands
+    name: Bands
+    doc: How many bands are on the board.
+    min: 1
+    max: 8
+    default: 4
+    words: "{n} bands"
+deal:
+  sample: { bands: { count: bands } }
+play:
+  bands: { count: bands }
+  boards: [4x4n4, 4x5n5, 5x5n6, 5x6n7, 6x6n8]
+  hintMarks:
+    ring: the two lines to paint alike.
+    outline: the peg the step looks at, and the line there that has one way on.
+    stripes: the lines a wrong choice would put the band both over and under.
+id:
+  - { bands: lines }
+tiers: [Easy, Normal]
+names:
+  last: "the last two lines at a peg"
+  bend: "a line's one way on that stays tight"
+  layer: "a line's one way on that keeps the order"
+techniques:
+  # The two lines left at a peg are one band.
+  - id: last
+    tier: Easy
+    for: >-
+      p in faces, L = loose(p) where |L| = 2, c in L, d in before(c, L)
+    conclude: "place(edge(c, d), 1)"
+    says:
+      marks: { outline: { face: "{p}" } }
+      look: "only two lines are left at {outline face: this peg}"
+      move: "{ring line: these two lines} must be one band"
+  # Of the others left at a peg, a line could go on into only one and leave
+  # the band tight.
+  - id: bend
+    tier: Easy
+    for: >-
+      E = joined, p in faces, L = loose(p) where |L| > 2, c in L,
+      F = {d in L where d != c and tight(both(c, d, E))} where |F| = 1, d in F
+    conclude: "place(edge(c, d), 1)"
+    says:
+      marks: { outline: { cell: "{c}", face: "{p}" } }
+      look: >-
+        all but one line left at {outline face: this peg} would bend
+        {outline cell: this line}'s band inward
+      move: "{ring line: these two lines} must be one band"
+  # The same, where another would stay tight and lie both over and under some
+  # band.
+  - id: layer
+    tier: Normal
+    for: >-
+      E = joined, p in faces, L = loose(p) where |L| > 2, c in L,
+      F = {d in L where d != c and tight(both(c, d, E)) and not ordered(c, d, E)}
+      where |F| = 1, d in F
+    conclude: "place(edge(c, d), 1)"
+    says:
+      marks:
+        outline: { cell: "{c}", face: "{p}" }
+        # The lines between the band and another that fits its shape.
+        stripes:
+          cell: >-
+            {x in cells where exists y in L: y != c and tight(both(c, y, E))
+            and between(c, x, y, E)}
+      look: >-
+        all but one line left at {outline face: this peg} would bend
+        {outline cell: this line}'s band or put it both over and under
+        {stripes cell: a striped line}
+      move: "{ring line: these two lines} must be one band"
+      long: >-
+        a line there is ruled out by one of two faults, its shape or its place
+        among the layers, and with either left unsaid a line stays unexplained

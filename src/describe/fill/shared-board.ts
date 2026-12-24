@@ -3,18 +3,21 @@
 import { modesKeyed } from "../../engine/fill/mode-keys.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
+import { checkBands } from "./bands.ts";
 
 /** The capabilities a mode that draws its board whole takes none of. */
 const DRAWN_ON_THE_GRID = ["lines", "squares", "claims", "links", "alone"] as const;
 
-/** Refuses a board with the keys of two modes, and one a mode draws whole
- * with a capability of the grid's beside it. */
+/** Refuses a board with the keys of two modes, one a mode draws whole with a
+ * capability of the grid's beside it, and one of bands that is not whole. */
 export function checkSharedBoard(json: DescriptionJson, p: PlayJson): void {
+  checkBands(json, p);
   const modes = modesKeyed({ play: p, deal: json.deal });
   if (modes.length > 1)
     throw new CompileError(`play: one board has one mode, not ${modes.join(" and ")}`);
   const [mode] = modes;
-  if (mode !== "turning" && mode !== "spans" && mode !== "hubs") return;
+  if (mode !== "turning" && mode !== "spans" && mode !== "hubs" && mode !== "bands")
+    return;
   // A hub's lines a square takes are `lines`, which it asks for.
   const beside = DRAWN_ON_THE_GRID.filter(
     (k) => p[k] !== undefined && !(mode === "hubs" && k === "lines"),

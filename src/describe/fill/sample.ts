@@ -34,6 +34,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if (
     sample === null ||
     "areas" in sample ||
+    "bands" in sample ||
     "build" in sample ||
     "group" in sample ||
     "latin" in sample ||
@@ -303,6 +304,8 @@ function checkShape(site: SampleSite, sample: SampleJson): void {
   )
     throw new CompileError("deal sample tour: an answer on a grid's cells");
   if ("trail" in sample) checkTrail(site, sample);
+  if ("bands" in sample && json.play?.bands === undefined)
+    throw new CompileError("deal sample bands: a board of rubber bands");
   if ("turned" in sample) checkTurned(site, sample);
   if ("walk" in sample) checkWalk(site, sample);
   if ("words" in sample) checkWords(site, sample);

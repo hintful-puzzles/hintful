@@ -27,6 +27,7 @@ type Near = "adj4" | "adj8";
  * named there: built by the ladder, scattered, as dominoes, a group's table,
  * a count to every line, and the rest. */
 export type Sample =
+  | BandsSample
   | BuiltSample
   | ScatterSample
   | DominoSample
@@ -51,6 +52,12 @@ export type Sample =
   | WordSample
   | WordsSample
   | WallsSample;
+
+/** Rubber bands laid one on another (`deal/bands.ts`), as many as the size
+ * `count`, on a board of them (`play.bands`). */
+export interface BandsSample {
+  readonly bands: { readonly count: string };
+}
 
 /** The answer a word of the word list's answers, a letter a cell in reading
  * order (a = 1), each word alike. */

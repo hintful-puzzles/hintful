@@ -822,7 +822,7 @@ function routeWords(route: PointerRoute): string {
       return `, or ${click} it${times}`;
     }
     case "cycle":
-      return `; ${click}ing it round gets there too`;
+      return `; ${click}ing it once or more does the same`;
     case "notes":
       return `, or, in notes mode, ${click} ${route.where ?? "it"}`;
   }

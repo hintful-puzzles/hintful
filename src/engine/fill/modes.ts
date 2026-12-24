@@ -1,5 +1,6 @@
 /** The fill modes, registered. */
 
+import { bands } from "./bands/mode.ts";
 import { buttons } from "./buttons/mode.ts";
 import { follow } from "./follow/mode.ts";
 import type { BornModule } from "./game.ts";
@@ -25,6 +26,7 @@ export const FILL_MODES: readonly FillMode[] = [
   follow,
   hubs,
   spans,
+  bands,
   trace,
   // Before `numbers`: a board of parts is typed into as well.
   parts,

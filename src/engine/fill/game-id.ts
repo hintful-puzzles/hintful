@@ -642,7 +642,7 @@ function sizeConfig(deal: FillDeal): ParamConfigItem<FillParams>[] {
       },
     ];
   return dimensionParamConfig<FillParams>({
-    doc: `Size of the grid in squares.${w?.step === 2 ? " Both must be even." : ""}${least}`,
+    doc: `Size of the ${deal.sample !== null && "bands" in deal.sample ? "board in pegs" : "grid in squares"}.${w?.step === 2 ? " Both must be even." : ""}${least}`,
     ...sizeBounds,
     ...heightBounds,
   });

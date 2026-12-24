@@ -8,13 +8,8 @@
 
 import type { TargetGeometry } from "../contract/target-verbs.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  CURSOR_DOWN,
-  CURSOR_LEFT,
-  CURSOR_RIGHT,
-  CURSOR_UP,
-  type GridCursor,
-} from "../input/pointer.ts";
+import { stepToNearest } from "../input/nearest-step.ts";
+import type { GridCursor } from "../input/pointer.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import {
@@ -25,14 +20,6 @@ import {
   sticksOf,
 } from "./sticks.ts";
 import { type SticksDraw, shownAt, sticksLayout } from "./sticks-draw.ts";
-
-/** Each arrow's step along the two axes, `y` growing downward. */
-const DELTA: Readonly<Record<number, readonly [number, number]>> = {
-  [CURSOR_UP]: [0, -1],
-  [CURSOR_DOWN]: [0, 1],
-  [CURSOR_LEFT]: [-1, 0],
-  [CURSOR_RIGHT]: [1, 0],
-};
 
 /** The sticks of `s`, and which are still in the pile. */
 function pileOf(
@@ -59,47 +46,6 @@ function topmostAt(
   return -1;
 }
 
-/** The stick nearest stick `from` within an eighth of a turn either side of
- * the arrow's way, or -1. Each is where the cursor shows on it, clear of
- * every crossing: two sticks that cross at their middles share a middle,
- * which no arrow could step between. */
-function nearestToward(
-  sticks: readonly Stick[],
-  on: ArrayLike<number>,
-  from: number,
-  button: number,
-): number {
-  const [ux, uy] = DELTA[button];
-  const here = shownAt(sticks, on, from);
-  let best = -1;
-  let bestd = 0;
-  for (const i of sticks.keys()) {
-    if (i === from || on[i] === 0) continue;
-    const { x, y } = shownAt(sticks, on, i);
-    const dx = x - here.x;
-    const dy = y - here.y;
-    const ahead = ux === 0 ? uy * dy >= Math.abs(dx) : ux * dx >= Math.abs(dy);
-    if (!ahead || (dx === 0 && dy === 0)) continue;
-    const d = dx * dx + dy * dy;
-    if (best === -1 || d < bestd) {
-      best = i;
-      bestd = d;
-    }
-  }
-  return best;
-}
-
-/** The first stick still in the pile from `from`, `step` at a time round
- * them, or -1 where none is. */
-function nextOn(on: ArrayLike<number>, from: number, step: number): number {
-  const n = on.length;
-  for (let k = 1; k <= n; k++) {
-    const i = (((from + k * step) % n) + n) % n;
-    if (on[i] !== 0) return i;
-  }
-  return -1;
-}
-
 /** Where a press lands on stick `i`: clear of every crossing, or else the
  * point along it nearest that which a press within `reach` takes for it, so
  * that a hint's press lands on it. In units. */
@@ -117,47 +63,11 @@ function pressPoint(
   return [shown, ...along].find((p) => topmostAt(sticks, on, p, reach) === i) ?? shown;
 }
 
-/** The stick present whose shown point lies nearest stick `from`'s, or -1
- * where it is alone. */
-function nearestOf(
-  sticks: readonly Stick[],
-  on: ArrayLike<number>,
-  from: number,
-): number {
-  const at = shownAt(sticks, on, from);
-  let best = -1;
-  let bestD = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < sticks.length; i++) {
-    if (i === from || on[i] === 0) continue;
-    const p = shownAt(sticks, on, i);
-    const d = (p.x - at.x) ** 2 + (p.y - at.y) ** 2;
-    if (d < bestD) [best, bestD] = [i, d];
-  }
-  return best;
-}
-
-/** An arrow moves the cursor to the nearest stick that way, a shown cursor
- * staying where none is. A hidden one is shown, where it was if that stick is
- * still there, and moves on the same press, as a grid's does: to the nearest
- * stick of all where none lies that way. `true` where anything changed. */
-function stepCursor(
-  { sticks, on }: ReturnType<typeof pileOf>,
-  cursor: GridCursor,
-  button: number,
-): boolean {
-  const shown = cursor.visible;
-  cursor.visible = true;
-  const from = on[cursor.x] !== 0 ? cursor.x : nextOn(on, cursor.x, 1);
-  if (from < 0) return !shown;
-  const toward =
-    DELTA[button] === undefined ? -1 : nearestToward(sticks, on, from, button);
-  const to = toward < 0 && !shown ? nearestOf(sticks, on, from) : toward;
-  const next = to < 0 ? from : to;
-  const moved = next !== cursor.x;
-  cursor.x = next;
-  cursor.y = 0;
-  return moved || !shown;
-}
+/** Where the cursor shows on each stick present, clear of every crossing: two
+ * sticks that cross at their middles share a middle, which no arrow could step
+ * between. */
+const shownPoints = ({ sticks, on }: ReturnType<typeof pileOf>): (Point | null)[] =>
+  sticks.map((_, i) => (on[i] === 0 ? null : shownAt(sticks, on, i)));
 
 /** The layout of `draw` on `s`'s board at tile size `ts`, the reach of a
  * press in units, and the units of a pixel. */
@@ -216,6 +126,7 @@ export function sticksGeometry<
       cursor.x = x;
       cursor.y = 0;
     },
-    moveCursor: (s, { cursor }, button) => stepCursor(pileOf(draw, s), cursor, button),
+    moveCursor: (s, { cursor }, button) =>
+      stepToNearest(shownPoints(pileOf(draw, s)), cursor, button),
   };
 }

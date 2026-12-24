@@ -1569,7 +1569,9 @@ class Check {
    * `null` where its set reads a name `scope` binds (the line Path's loop
    * rule leaves out), so that the walks differ from binding to binding. */
   private walkCache(e: Expr, scope: Scope): { sure: string; may: string } | null {
-    if (e.k !== "call") return null;
+    // A line that lies over another does not lie over what that one does, so
+    // only a walk across edges is every cell's it reaches.
+    if (e.k !== "call" || e.fn !== "through") return null;
     const free = new Set<string>();
     freeNames(e.args[1], free, new Set());
     if ([...free].some((n) => scope.has(n))) return null;
@@ -1711,11 +1713,12 @@ class Check {
           );
     out.emit(`return ${p};`);
     out.close("};");
-    env.used.add("throughWhere");
+    const by = e.k === "call" && e.fn === "upward" ? "upwardWhere" : "throughWhere";
+    env.used.add(by);
     const walks = {
       c,
-      sure: `[...throughWhere(sp, ${c}, (x) => ${crosses}(x) === ${T})]`,
-      may: `[...throughWhere(sp, ${c}, (x) => ${crosses}(x) !== ${F})]`,
+      sure: `[...${by}(sp, ${c}, (x) => ${crosses}(x) === ${T})]`,
+      may: `[...${by}(sp, ${c}, (x) => ${crosses}(x) !== ${F})]`,
       n: Out.fresh("_n"),
       cache: this.walkCache(e, scope),
       hit: Out.fresh("_hit"),
@@ -1871,11 +1874,12 @@ class Check {
   }
 }
 
-/** `through(c, {e in edges where P})`, its set stated in place and its cell
- * reading no value of the answer, as the cell and the set's binder; `null`
- * for any other term. */
+/** `through(c, {e in edges where P})`, or `upward` of the same, its set stated
+ * in place and its cell reading no value of the answer, as the cell and the
+ * set's binder; `null` for any other term. */
 function throughSet(e: Expr, scope: Scope, env: Env): [Expr, Binder] | null {
-  if (e.k !== "call" || e.fn !== "through" || e.args.length !== 2) return null;
+  if (e.k !== "call" || e.args.length !== 2) return null;
+  if (e.fn !== "through" && !(e.fn === "upward" && env.laid)) return null;
   const [c, S0] = e.args;
   const S = inlined(S0, scope, env);
   if (readsHeld(c) || S.k !== "agg" || S.fn !== "set" || S.where !== null) return null;

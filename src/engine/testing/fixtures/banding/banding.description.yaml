@@ -1,0 +1,140 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: bands stretched round pegs, laid one on another and
+# seen in one color, which the player tells apart by painting. For the fill
+# engine's tests of a board of rubber bands (`play.bands`): the space of lines
+# laid across pegs, `above`, `left`, `right` and `upward`, the ID of lines and
+# crossings, and the pairs read off the paint, on a description that names no
+# game.
+game: banding
+produces: regions
+sizes:
+  # Pegs across and down.
+  w: { min: 3, max: 8 }
+  h: { min: 3, max: 8 }
+  bands: { min: 1, max: 8 }
+space:
+  # The cells are the lines, an edge joins two lines that share a peg, and a
+  # face is a peg.
+  tiling: lines
+  units: []
+answer:
+  # Two lines at a peg: 1 they are one band, 2 they are not.
+  value: { sort: edge, domain: "range(1, 2)" }
+define:
+  # The pairs known to be one band.
+  joined: "{e in edges where value(e) = 1}"
+  # Whether line c is joined at peg p.
+  held(c, p): "exists e in edges(c): p in faces(e) and value(e) = 1"
+  # The lines at peg p not joined there.
+  loose(p): "{c in cells(p) where not held(c, p)}"
+  # Whether the lines S can all be of one tight band: each has every other
+  # wholly on one side of it.
+  tight(S): "forall c in S: S - {c} subset left(c) or S - {c} subset right(c)"
+  # The lines of one band were c and d joined, E the pairs that are.
+  both(c, d, E): "through(c, E) + through(d, E)"
+  # Whether the band of one of c and d lies over the other's, by way of the
+  # bands between.
+  ordered(c, d, E): "c in upward(d, E) or d in upward(c, E)"
+  # Whether line x lies over one of c and y and under the other, by way of the
+  # bands between.
+  between(c, x, y, E): >-
+    x in upward(c, E) and y in upward(x, E)
+    or x in upward(y, E) and c in upward(x, E)
+rules:
+  # Each line goes on at each of its pegs, into one other.
+  pairs: >-
+    forall p in faces, c in cells(p):
+    count(e in edges(c) where p in faces(e) and value(e) = 1) = 1
+  # A band is pulled tight: it never bends inward or crosses itself, and it
+  # turns at a peg once.
+  # Said of each pair j of a line c, and each two more of its band, so that a
+  # band breaks as soon as what is painted of it does, at that pair.
+  tight: >-
+    forall E = joined, c in cells, j in edges(c) where value(j) = 1,
+    d in through(c, E), f in through(c, E) where d != c and f != c:
+    d in left(c) or f in right(c)
+  # A band on top of another anywhere is on top of it everywhere, and none go
+  # round in a circle.
+  order: >-
+    forall E = joined, c in cells, j in edges(c) where value(j) = 1:
+    c not in upward(c, E)
+freedom: { kind: fill }
+settings:
+  bands:
+    kind: number
+    gives: size
+    letter: n
+    kw: bands
+    name: Bands
+    doc: How many bands are on the board.
+    min: 1
+    max: 8
+    default: 4
+    words: "{n} bands"
+deal:
+  sample: { bands: { count: bands } }
+play:
+  bands: { count: bands }
+  boards: [4x4n4, 4x5n5]
+  hintMarks:
+    ring: the two lines to paint alike.
+    outline: the peg the step looks at, and the line there that has one way on.
+    stripes: the lines a wrong choice would put the band both over and under.
+id:
+  - { bands: lines }
+tiers: [Easy, Normal]
+names:
+  last: "the last two lines at a peg"
+  bend: "a line's one way on that stays tight"
+  layer: "a line's one way on that keeps the order"
+techniques:
+  # The two lines left at a peg are one band.
+  - id: last
+    tier: Easy
+    for: >-
+      p in faces, L = loose(p) where |L| = 2, c in L, d in before(c, L)
+    conclude: "place(edge(c, d), 1)"
+    says:
+      marks: { outline: { face: "{p}" } }
+      look: "only two lines are left at {outline face: this peg}"
+      move: "{ring line: these two lines} must be one band"
+  # Of the others left at a peg, a line could go on into only one and leave
+  # the band tight.
+  - id: bend
+    tier: Easy
+    for: >-
+      E = joined, p in faces, L = loose(p) where |L| > 2, c in L,
+      F = {d in L where d != c and tight(both(c, d, E))} where |F| = 1, d in F
+    conclude: "place(edge(c, d), 1)"
+    says:
+      marks: { outline: { cell: "{c}", face: "{p}" } }
+      look: >-
+        all but one line left at {outline face: this peg} would bend
+        {outline cell: this line}'s band inward
+      move: "{ring line: these two lines} must be one band"
+  # The same, where another would stay tight and lie both over and under some
+  # band.
+  - id: layer
+    tier: Normal
+    for: >-
+      E = joined, p in faces, L = loose(p) where |L| > 2, c in L,
+      F = {d in L where d != c and tight(both(c, d, E)) and not ordered(c, d, E)}
+      where |F| = 1, d in F
+    conclude: "place(edge(c, d), 1)"
+    says:
+      marks:
+        outline: { cell: "{c}", face: "{p}" }
+        # The lines between the band and another that fits its shape.
+        stripes:
+          cell: >-
+            {x in cells where exists y in L: y != c and tight(both(c, y, E))
+            and between(c, x, y, E)}
+      look: >-
+        all but one line left at {outline face: this peg} would bend
+        {outline cell: this line}'s band or put it both over and under
+        {stripes cell: a striped line}
+      move: "{ring line: these two lines} must be one band"
+      long: >-
+        a line there is ruled out by one of two faults, its shape or its place
+        among the layers, and with either left unsaid a line stays unexplained

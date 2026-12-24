@@ -57,13 +57,18 @@ export function tooNarrow(w: number, s: BandLine, t: BandLine): boolean {
   return segmentsCross(p, q, r, u);
 }
 
+/** The longest line there is, squared: a line `n` long passes a peg as near as
+ * `1 / n`, and a longer one would look to go to it. */
+const LONGEST = 5 * 5;
+
 /** The band round `corners`, or `null` where one of its lines has a peg between
- * its ends. */
+ * its ends or is too long to tell from one that goes to a peg beside it. */
 function bandRound(w: number, corners: readonly Point[]): BandLine[] | null {
   const out: BandLine[] = [];
   for (const [k, p] of corners.entries()) {
     const q = corners[(k + 1) % corners.length];
-    if (gcd(p.x - q.x, p.y - q.y) !== 1) return null;
+    const [dx, dy] = [p.x - q.x, p.y - q.y];
+    if (gcd(dx, dy) !== 1 || dx * dx + dy * dy > LONGEST) return null;
     const [i, j] = [p.y * w + p.x, q.y * w + q.x];
     out.push({ a: Math.min(i, j), b: Math.max(i, j) });
   }

@@ -674,6 +674,18 @@ function it does not have, naming it. What a description author acts on:
   mirrors and checks the firing against. Only `fit` must be named: a board
   words the steps of the ideas it names (`turning/step-ids.ts`; the `piping`
   fixture names no loop and no seal).
+- **A board of lines laid across pegs says `tiling: lines` and `play.bands`**
+  (the `banding` fixture, `fill/bands/bands.ts`, segment `bands`): the space is
+  the lines' graph (`solve/describe-runtime/laid.ts`), which each deal makes
+  anew, and what the picture fixes of two lines is a relation, `above`, `left`
+  and `right`. The answer is which two lines at a peg are joined, never which
+  color a line has: colors would give a board as many answers as they have
+  orders. So a firing must end in a join, the paint having no way to say "not
+  joined", and the 2s follow from the paint. A technique asks of one line which
+  others it could join and not of a peg how all its lines pair off: that
+  finishes nearly as many boards (2026-12-24, 160 to 169 of 200 at 4x4 with 5
+  bands and 181 to 189 at 5x5 with 8), and a peg of 8 lines has 105 pairings.
+  The checker's boards are pictures in `LAID`.
 - **A board whose links make one sequence says `play.follow`** (Signpost,
   the `stringing` fixture): each square's value is how far along its arrow
   the next square lies, 1 for none, exported as `to`. The board derives each

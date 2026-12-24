@@ -33,9 +33,9 @@ export type Reads = "nothing" | "placed" | "bound" | "struck" | "naming" | "rela
 /**
  * The boards that have it: `any`; `rect`, only a board with a rectangle's
  * geometry; `edges`, one with edges, a tiling among them; `tiling`, only a
- * tiling.
+ * tiling; `laid`, only a board of lines laid across pegs.
  */
-export type Board = "any" | "rect" | "edges" | "tiling";
+export type Board = "any" | "rect" | "edges" | "tiling" | "laid";
 
 /** What a call costs as the board grows; `null` on an entry for a lookup. */
 export interface Cost {

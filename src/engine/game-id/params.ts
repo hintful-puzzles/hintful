@@ -211,11 +211,15 @@ export function dimensionParamConfig<P>(
   const fields = opts.fields ?? (DEFAULT_DIMENSION_FIELDS as DimensionFields<P>);
   const bounds = opts.bounds ? { bounds: opts.bounds } : {};
   const height = opts.heightBounds ? { bounds: opts.heightBounds } : bounds;
+  const max = opts.maxArea ?? MAX_BOARD_AREA;
+  // A limit the two sides' own never let a board reach is not worth saying.
+  const [most, tallest] = [opts.bounds?.max, (opts.heightBounds ?? opts.bounds)?.max];
+  const reached = (most ?? Infinity) * (tallest ?? Infinity) > max;
   return [
     numberItem<P>("width", "Width", fields.w, {
       doc: opts.doc,
       ...bounds,
-      area: { times: "height", max: opts.maxArea ?? MAX_BOARD_AREA },
+      ...(reached ? { area: { times: "height" as const, max } } : {}),
       label: {
         slot: "size",
         words: opts.size ?? ((p) => `${p[fields.w]}x${p[fields.h]}`),

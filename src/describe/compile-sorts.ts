@@ -467,6 +467,9 @@ export interface Env {
   /** Whether the space is a tiling (`tilingSpace`): edges join its cells,
    * and it has faces and angles, but nothing of a rectangle's. */
   tiling: boolean;
+  /** Set where it is one of lines laid across pegs (`laidSpace`), with faces
+   * and no angles. */
+  laid?: true;
   /** The size counting the faces, a second sort of element, or `null` where
    * the space has none. */
   faces: string | null;

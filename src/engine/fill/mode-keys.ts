@@ -12,6 +12,7 @@ export const MODE_KEYS = {
   follow: { in: "play", key: "follow" },
   hubs: { in: "play", key: "hubs" },
   spans: { in: "play", key: "spans" },
+  bands: { in: "play", key: "bands" },
   trace: { in: "play", key: "trace" },
 } as const;
 

@@ -1,0 +1,56 @@
+# Rubber Bands' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read, its params with their bounds, and boards as they are
+# played.
+#
+# A line is numbered by its place in the ID, a peg by its place in reading
+# order, and a color from 1, 0 being none.
+
+hint:
+  params:
+    - {w: 4, h: 4, diff: 1, sizes: {bands: 5}}
+    - {w: 5, h: 5, diff: 1, sizes: {bands: 6}}
+  pins:
+    # Held on 378 of 378 positions walked.
+    last: "4x4n5dn:0-4,0-6,2-6,2-11,3-5,3-7,4-5,4-8,4-15,5-8,5-11,6-7,6-11,6-13,6-15,7-8,7-11,8-15,11-13,11-15_uuuuuuuuuuouuoouuu"
+    # Held on 302 of 378 positions walked.
+    bend:
+      id: "4x4n5dn:0-1,0-4,0-6,0-9,1-2,1-4,1-10,2-4,2-6,2-11,4-8,4-9,4-11,6-8,6-9,6-10,6-11,9-10,10-11_uuuouuouuoouooo"
+      moves:
+        - {set: [48, 1]}
+        - {set: [24, 1]}
+    # Held on 281 of 378 positions walked.
+    layer:
+      id: "4x4n5dn:0-1,0-4,0-6,0-9,1-2,1-4,1-10,2-4,2-6,2-11,4-8,4-9,4-11,6-8,6-9,6-10,6-11,9-10,10-11_uuuouuouuoouooo"
+      moves:
+        - {set: [48, 1]}
+
+ids:
+  # Two pegs a line, then for each two lines that cross whether the first is
+  # over or under.
+  - {id: "4x4n3dn:0-11,0-14,3-7,3-8,7-8,7-12,7-14,8-12,8-14,11-14_uouououo", writesBack: true}
+  - {id: "4x4n3dn:0-11,0-14,3-7,3-8,7-8,7-12,7-14,8-12,8-14,11-14_uououou", refused: DESC_TOO_SHORT}
+  - {id: "4x4n3dn:0-11,0-14,3-7,3-8,7-8,7-12,7-14,8-12,8-14,11-14_uououououu", refused: DESC_TOO_LONG}
+  # A line written the other way about, and two out of order.
+  - {id: "4x4n1de:1-0,0-4,1-4_", refused: DESC_MALFORMED}
+  - {id: "4x4n1de:0-4,0-1,1-4_", refused: DESC_MALFORMED}
+  - {id: "4x4n1de:0-0,0-1,1-4_", refused: DESC_SELF_JOIN}
+  # Peg 1 is on the way from 0 to 2.
+  - {id: "4x4n1de:0-2,0-4,2-4_", refused: DESC_HIDDEN_ORDER}
+  # A band goes on at every peg.
+  - {id: "4x4n1de:0-1,0-4_", refused: DESC_NO_SOLUTION}
+  - {id: "4x4n1de:0-1,0-4,1-16_", refused: DESC_OUT_OF_RANGE}
+
+params:
+  - {read: "5x5n6dn", full: "5x5n6dn", label: "5x5 Normal, 6 bands"}
+  - {read: "4", full: "4x4n4de", brief: "4x4n4"}
+  - {read: "4x4n9de", refused: "/8/"}
+  - {read: "2x9n1de", refused: "/at least 3/"}
+  - {read: "9x4n1de", refused: "/at most 8/"}
+
+positions:
+  - id: "4x4n3dn:0-11,0-14,3-7,3-8,7-8,7-12,7-14,8-12,8-14,11-14_uouououo"
+    solve: true
+    status: solved
+    mistakes: 0
+    statusbar: "Bands: 3/3"

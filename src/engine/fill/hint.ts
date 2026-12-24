@@ -184,7 +184,8 @@ export function pairPieces(
 export function markedSorts(
   module: FillModule,
 ): Readonly<Record<string, MarkedSort<FillBoard>>> {
-  if (module.deal?.tiling !== undefined)
+  // Lines laid across pegs are read as a tiling: a peg is its face.
+  if (module.deal?.tiling !== undefined || module.play?.bands !== undefined)
     return {
       cell: { at: (_, c) => tiledPoint(c), kind: CELL },
       edge: { at: (_, e) => tiledPoint(e), kind: SIDE },
@@ -415,7 +416,8 @@ function linkedCells(
 
 /** The edge a step's point names: a tiling's by its number. */
 function edgeOf(module: FillHintModule, b: FillBoard, p: Point): number {
-  return b.tiling === undefined ? elementAtPoint(spaceOf(module, b), p) : p.x;
+  const sp = spaceOf(module, b);
+  return sp.tiling ? p.x : elementAtPoint(sp, p);
 }
 
 /** The walk of `board` at tier `cap`: from the board as the player has it, or
@@ -545,7 +547,7 @@ function answerElements(
       point: (b, e) =>
         beside !== null && e >= b.values.length
           ? beside.point(b, e - b.values.length)
-          : b.tiling !== undefined
+          : spaceOf(module, b).tiling
             ? tiledPoint(e)
             : pointOfElement(spaceOf(module, b), e),
       index: (b, p) => {

@@ -2,8 +2,8 @@
 
 What was measured, the prior art, and why it is a game of its own are
 `openspec/changes/next-games/design.md` § "Rubber bands, the measurements". The
-dealer, counter and solver behind them are `prototype-solver.ts.txt` here: rename
-it and run it with `npm run scratch`. The owner has a page of twenty of its boards
+prototype behind them is in this change's git history (`prototype-solver.ts.txt`,
+removed once `banding.test.ts` counted answers in its place). The owner has a page of twenty of its boards
 (<https://claude.ai/artifact/UbjULoEtNSHWTicAPGZYDF>).
 
 ## Decisions
@@ -23,13 +23,16 @@ it and run it with `npm run scratch`. The owner has a page of twenty of its boar
 - **A line runs from peg to peg with none between**, and no two bands share a line.
 - **An ID never lists lines in the order the bands were laid**, nor a band's lines
   together: either gives the answer away.
-- **Tiers, from the solver's three outcomes**: shape alone; shape and the order; and
-  a third for boards neither finishes a peg at a time, offered only if a technique
-  a person can follow is found for it.
+- **Two tiers**: Easy by shape alone, Normal by shape and the order. A technique asks
+  which others one line at a peg could join, never how all the peg's lines pair off:
+  of 200 boards of one answer a size, that finishes 160 of the 169 the pairings do at
+  4×4 with 5 bands and 181 of 189 at 5×5 with 8. No third tier, as no technique a
+  person can follow was found for the rest.
 
 ## What the engine gains
 
-Read from the code on 2026-12-24 and not run; re-check before relying on it.
+As planned on 2026-12-24. Built so but for one thing: Mikado's strokes stayed where
+they are, only the cursor's walk being shared (`input/nearest-step.ts`).
 
 1. **A board that is a line graph.** Its cells are the lines, its edges the pairs of
    lines that share a peg, its faces the pegs. The answer is on the edges, 1 joined and
@@ -91,9 +94,13 @@ at once, two painted alike counting as one:
 - **A step may join two painted pieces**, up to 4 times a board (median 0 or 1). It then
   repaints one whole piece in the other's color, since a line left behind would say
   nothing of the join.
-- A color is picked from a row and lines tapped; a drag that starts on a painted line
-  paints with its color. Painting a line of one piece in another's color asks nothing
-  and paints only that line.
+- **A tap paints one line in the color picked, and a drag joins**: the lines it is
+  traced along, or the one it ends on, take the color of the line it began on, each
+  with its whole piece. So a hint's step is one drag, whatever is painted already. The
+  right button starts a band in a color no line has, or clears a line.
+- **The order is shown at crossings alone.** Lines leaving a peg close together
+  overlapped in the first picture, which a reader took for one lying on the other, so
+  each now keeps to its own side of the way between them.
 
 ## Risks
 

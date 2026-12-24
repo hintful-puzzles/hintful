@@ -66,6 +66,7 @@ boards and compiler are built from.
 | – `pointer.ts` — button codes and cursor helpers |
 | – `octants.ts` — the way of eight a drag points |
 | – `dot-cursor.ts` — a cursor on a tiling's dots |
+| – `nearest-step.ts` — a cursor among targets that lie anywhere |
 | – `key-map.ts` — what the keyboard sends |
 | – `key-labels.ts` — on-screen keypad builders |
 | `game-id/` — descs and params |
@@ -135,6 +136,7 @@ boards and compiler are built from.
 | – `loopgen.ts` — random loop generation |
 | – `wire-network.ts` — rewiring and scrambling wire tiles |
 | – `patch.ts` — which patch of a tiling a deal is given |
+| – `bands.ts` — convex bands round pegs, one on another |
 | – `word-list/` — English words to deal and to accept |
 | – `region-fill.ts` — a fill for each region of a division |
 | `solve/` — the deduction ladder and what compiled descriptions run on |
@@ -659,6 +661,12 @@ step. What counts as too near to aim is the caller's. Exemplars:
 Reach for it where the targets are a grid's edges, which no row or column
 reaches: `walkEdge` steps to the next dot, `nextEdgeFor` aims without moving
 ([`input.md`](./input.md) § "Giving a geometric game a keyboard").
+
+### `nearest-step.ts` — a cursor among targets that lie anywhere
+
+Reach for it where each target shows at a point of its own, in no rows or
+columns (Mikado's sticks, a board of bands' lines): `stepToNearest` takes the
+points and moves a `GridCursor` whose `x` is a target's index.
 
 ### `key-map.ts` — what the keyboard sends
 
@@ -1305,7 +1313,8 @@ island to island are a board of spans (`play.spans`: `fill/spans/draw.ts` with i
 `spans/pieces.ts`, `spans/input.ts`), aimed by a drag between two islands. Squares linked into one
 numbered sequence are a board of chains (`play.follow`: `fill/follow/follow.ts`, its
 numbers and letters; `follow/input.ts`, `follow/draw.ts`), linked by a drag
-from one square to another. Lines between numbered discs,
+from one square to another. Lines laid across pegs, painted a band at a time,
+are a board of bands (`play.bands`: `fill/bands/bands.ts`). Lines between numbered discs,
 corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs/draw.ts`,
 `hubs/input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
 does"). Such a board draws a clue as
@@ -1775,6 +1784,12 @@ For a deal of a wired grid (`mechanics/wires.ts`): `rewireStalled` perturbs a
 grown network where a solver stalled, and `scrambleTurns` turns its tiles at
 random until they make no loop. Both draw in upstream Net's order. Exemplar:
 `fill/deal/turned.ts`.
+
+### `bands.ts` — convex bands round pegs, one on another
+
+`dealBands`: bands for a board of them (`fill/deal/bands.ts`), each the one of
+many tries that shares most pegs with those laid, no two lines at so narrow an
+angle, or so near a peg, that the picture would mislead.
 
 ### `patch.ts` — which patch of a tiling a deal is given
 

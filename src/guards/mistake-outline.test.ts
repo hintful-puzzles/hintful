@@ -16,6 +16,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { COL_ERROR } from "../engine/color/roles.ts";
+import { JOINED } from "../engine/fill/bands/bands.ts";
 import type { FillModule } from "../engine/fill/board.ts";
 import { turnedValues } from "../engine/fill/turning/turning.ts";
 import {
@@ -52,6 +53,9 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
 
   for (const { id, game, compiled } of FILL_GAMES)
     it(id, () => {
+      // A board of bands is entered by joining two lines, which parts them from
+      // each other line at the peg: one mistake, however many pairs it writes.
+      const banded = "bands" in (compiled["play"] as object);
       const spanned = "spans" in (compiled["play"] as object);
       // Beside rows with no notes a player marks nothing a check could read.
       if (bornProbedByRows(id) && bornWithoutNotes(id)) {
@@ -95,7 +99,7 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       // The values the player enters: those the answer holds on open cells.
       const entered = [
         ...new Set(Array.from(answer).filter((v, c) => !fresh.fixed[c] && v !== 0)),
-      ];
+      ].filter((v) => !banded || v === JOINED);
       expect(entered.length, `${board}: values entered`).toBeGreaterThan(0);
       const found = quietWrongEntry(
         { game, board, fresh, opening, spanned },
@@ -111,7 +115,7 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       const written = after.filter(
         (x, d) => x !== fresh.values[d] && x !== answer[d],
       ).length;
-      const wrong = spanned ? Math.min(written, 1) : written;
+      const wrong = spanned || banded ? Math.min(written, 1) : written;
       expect(wrong, `${board}: ${v} at ${c}, written wrong`).toBeGreaterThan(0);
       const shown = renderScenario({
         game,
