@@ -36,8 +36,6 @@ export function hideSettingsOf(
   const kinds = hiddenKinds(deal, p, variations);
   const kind = (kinds.length === 0 ? null : kinds[0]) as ClueKind | null;
   const symmetry = symmetricOf(deal, p);
-  if (kinds.length > 1 && symmetry !== "none")
-    throw new Error("deal: a symmetric hide is of one kind");
   const whole = kinds.filter((k) => {
     const h = deal.hide?.find((x) => x.kind === k)?.whole;
     return (

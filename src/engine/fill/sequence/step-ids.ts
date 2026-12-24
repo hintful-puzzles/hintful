@@ -33,7 +33,19 @@ const ARROW_STEP_IDS = [
   "pointers",
 ] as const satisfies readonly (keyof SequenceSteps<number>)[];
 
+/** The steps it speaks only on a board dealt links. */
+const LINK_STEP_IDS = [
+  "linked",
+  "turned",
+  "along",
+  "alongOnly",
+  "linkedRun",
+] as const satisfies readonly (keyof SequenceSteps<number>)[];
+
 /** The steps a description of a numbered path words, by id, which the
  * compiler holds it to. */
-export const sequenceStepIds = (arrows: boolean): readonly string[] =>
-  arrows ? [...PATH_STEP_IDS, ...ARROW_STEP_IDS] : PATH_STEP_IDS;
+export const sequenceStepIds = (arrows: boolean, links: boolean): readonly string[] => [
+  ...PATH_STEP_IDS,
+  ...(arrows ? ARROW_STEP_IDS : []),
+  ...(links ? LINK_STEP_IDS : []),
+];

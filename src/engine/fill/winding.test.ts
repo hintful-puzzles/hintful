@@ -56,7 +56,8 @@ function dealt(shown: (n: number, c: number) => boolean) {
     CELLS,
   );
   const none = clueList([], [], CELLS);
-  const clues = { number, wall: none, arrow: none, ...PLAIN, top: CELLS };
+  const link = clueList([], [], 2 * W * (W - 1) + 2 * (W - 1) ** 2);
+  const clues = { number, wall: none, arrow: none, link, ...PLAIN, top: CELLS };
   return newBoard(stepping, W, W, clues);
 }
 

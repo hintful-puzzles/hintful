@@ -72,6 +72,45 @@ export function mustVisit(b: PathRead, run: Run): number[] {
  * sentence claiming one would ask the player to check too much. */
 export const WHOLE_RUN_MAX = 8;
 
+/** The squares each square is linked to by `links`, by their edges. */
+function tiesOf(f: SequenceFacts, links: readonly number[]): number[][] {
+  const out: number[][] = Array.from({ length: f.w * f.h }, () => []);
+  for (const e of links) {
+    const [a, b] = f.links.get(e) ?? [];
+    if (a === undefined || b === undefined) continue;
+    out[a].push(b);
+    out[b].push(a);
+  }
+  return out;
+}
+
+/** What the squares' links ask of a route, `path` the squares it has so far and
+ * `numberOf` the number its `k`th takes. */
+function linkRule(
+  { f, values }: PathRead,
+  ties: readonly (readonly number[])[],
+  path: readonly number[],
+  numberOf: (k: number) => number,
+) {
+  /** The empty squares the `k`th square, `c`, is linked to but the one before it:
+   * the route goes on to the one there is. */
+  const onward = (c: number, k: number): number[] =>
+    ties[c].filter((p) => p !== path[k - 1] && numberAt(values, f, p) === 0);
+  /** Whether square `c`, `k`th on the route and entered from `from`, can keep its
+   * links, and `from` its own: one to a number leads to the next or the one
+   * before, and one to an empty square is how it was entered or how it is left. */
+  const keepsLinks = (c: number, k: number, from: number): boolean => {
+    if (k > 0 && onward(from, k - 1).some((p) => p !== c)) return false;
+    const others = ties[c].filter((p) => p !== from);
+    if (others.length > 1) return false;
+    return others.every((p) => {
+      const m = numberAt(values, f, p);
+      return m > 0 ? Math.abs(m - numberOf(k)) === 1 : !path.includes(p);
+    });
+  };
+  return { onward, keepsLinks };
+}
+
 /** Past this many search steps a route count gives up, and says "not one". */
 const ROUTE_SEARCH_LIMIT = 200_000;
 
@@ -81,16 +120,26 @@ const ROUTE_SEARCH_LIMIT = 200_000;
  * square of `must`, and keeping each number with an arrow on its line. Stops at
  * `limit`: two answers "is there exactly one?", more lists them all when there
  * are few. `null` when the search gives up first. Without `onArrows`, the
- * arrows are ignored: whether they are what makes a route the only one.
+ * arrows are ignored: whether they are what makes a route the only one. It
+ * keeps to `links` alone of the board's, by their edges, and to none of them
+ * where none is given: a square of the route with a link has it on the route.
  */
 export function runRoutes(
   b: PathRead,
   run: Run,
   must: readonly number[],
-  limit = 2,
-  onArrows = true,
+  {
+    limit = 2,
+    onArrows = true,
+    links = [],
+  }: {
+    readonly limit?: number;
+    readonly onArrows?: boolean;
+    readonly links?: readonly number[];
+  } = {},
 ): number[][] | null {
   const { f, values } = b;
+  const ties = tiesOf(f, links);
   const len = run.hi - run.lo + 1;
   // Walk from a placed end; with none, there is nothing to anchor a route to.
   const forward = run.a !== null;
@@ -103,20 +152,25 @@ export function runRoutes(
   const path: number[] = [];
   const used = new Set<number>();
   let steps = 0;
+  const { onward, keepsLinks } = linkRule(b, ties, path, numberOf);
+  /** Whether square `c` could be the route's `k`th, its links aside. It must still
+   * be able to reach the far end in the numbers left, so the last is beside it. */
+  const mayTake = (c: number, k: number): boolean => {
+    if (!f.open(c) || numberAt(values, f, c) !== 0 || used.has(c)) return false;
+    const arrow = onArrows ? b.arrows[numberOf(k)] : NOWHERE;
+    if (arrow !== NOWHERE && !onLine(f, arrow, c)) return false;
+    return !far || stepDistance(f, c, far.cell) <= len - k;
+  };
   const dfs = (from: number, k: number): boolean => {
     if (++steps > ROUTE_SEARCH_LIMIT) return false;
     if (k === len) {
+      if (onward(from, k - 1).length > 0) return true;
       if ([...mustSet].some((c) => !used.has(c))) return true;
       found.push(forward ? [...path] : [...path].reverse());
       return found.length < limit;
     }
-    // A square must still be able to reach the far end in the numbers left, so
-    // the last one is beside it.
     for (const c of f.steps[from]) {
-      if (!f.open(c) || numberAt(values, f, c) !== 0 || used.has(c)) continue;
-      const arrow = onArrows ? b.arrows[numberOf(k)] : NOWHERE;
-      if (arrow !== NOWHERE && !onLine(f, arrow, c)) continue;
-      if (far && stepDistance(f, c, far.cell) > len - k) continue;
+      if (!mayTake(c, k) || !keepsLinks(c, k, from)) continue;
       path.push(c);
       used.add(c);
       const go = dfs(c, k + 1);
@@ -148,7 +202,7 @@ export function leavesRoom(
   run: Run,
   reread: (values: Int16Array) => PathRead,
 ): { route: number[]; other: Run } | null {
-  const routes = runRoutes(b, run, [], ROOM_ROUTES_MAX + 1);
+  const routes = runRoutes(b, run, [], { limit: ROOM_ROUTES_MAX + 1 });
   if (!routes || routes.length < 2 || routes.length > ROOM_ROUTES_MAX) return null;
   const squares = new Set(routes.flat());
   const neighbors = runsOf(b).filter(
@@ -163,7 +217,7 @@ export function leavesRoom(
       route.forEach((c, k) => {
         values[c] = run.lo + k;
       });
-      const found = runRoutes(reread(values), other, [], 1);
+      const found = runRoutes(reread(values), other, [], { limit: 1 });
       return found === null || found.length > 0;
     });
     // `null` above counts as fitting: a search that gave up has shown nothing.

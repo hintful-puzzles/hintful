@@ -38,3 +38,24 @@ techniques:
     conclude: >-
       forall c in cells where n in cand(c) and n > 2 and not (exists p in
       nbr(c): n - 2 in cand(p)): strike(c, n)
+  # A square linked to a placed number read as holding the one two along.
+  linkNext:
+    conclude: "forall d in cand(p) where abs(d - value(c)) != 2: strike(p, d)"
+  # A square with two numbers left read as holding its first.
+  linked:
+    for: >-
+      c in cells where not known(c) and open(c) and |cand(c)| = 2
+      and (exists p in nbr(c): tied(c, p) and known(p))
+  # The next number read as always being along the link.
+  linkPair:
+    conclude: "forall d in cand(c) where not (d + 1 in cand(p)): strike(c, d)"
+  # The links read as leading up from one square to the other in one order.
+  linkMiddle:
+    conclude: "forall d in cand(c) where not (d - 1 in cand(a) and d + 1 in cand(b)): strike(c, d)"
+  # A square with one link read as closed to its other neighbors.
+  linkFull:
+    conclude: >-
+      forall c in cells where n in cand(c)
+      and ((n > 1 and not (exists p in nbr(c) where tied(c, p) or (ties(c) < 1 and ties(p) < 1): n - 1 in cand(p)))
+      or (n < top and not (exists p in nbr(c) where tied(c, p) or (ties(c) < 1 and ties(p) < 1): n + 1 in cand(p)))):
+      strike(c, n)

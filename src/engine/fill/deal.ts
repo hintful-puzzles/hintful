@@ -16,7 +16,7 @@ import type { Grid } from "../board/grid/index.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
-import type { ClueList } from "../solve/describe-runtime.ts";
+import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
 import { encodeAnswer } from "./answer.ts";
 import { boardSizeOf, type Clues, spaceOf } from "./board.ts";
 import { refusalOf } from "./deal/accept.ts";
@@ -43,8 +43,17 @@ import { dealThinned } from "./deal/thinned.ts";
 import { encodeDesc, holdsAnswer } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
+import { placeCount } from "./segments/segment.ts";
 import { stateOf } from "./states.ts";
 import { tilingType } from "./tessellation.ts";
+
+/** The clues of each modifier a board has off: none (`FillDeal.variationKinds`). */
+const noneOff = (deal: FillDeal, sp: GridSpace, on: readonly string[]) =>
+  Object.fromEntries(
+    Object.entries(deal.variationKinds ?? {})
+      .filter(([, by]) => !on.includes(by))
+      .map(([k]) => [k, clueList([], [], placeCount(deal, sp, k))]),
+  );
 
 /**
  * A deal's draws: each a board with its answer and every clue it shows,
@@ -63,7 +72,7 @@ export function fillDraws(
   if (sample === null) throw new Error("deal: the description samples no answer");
   const cx = dealContext(module, deal, p, rs, tiling);
   const { sp, sizes, variations, given } = cx;
-  const { kind, symmetry } = cx.hide;
+  const { kind } = cx.hide;
   const hide = hideOf(cx);
   const holds = rulesHeld(module, "fill: deal");
   /** `clues` with none of a hidden kind at a cell of `blank`. */
@@ -101,6 +110,7 @@ export function fillDraws(
         : sp;
     let derived = {
       ...module.deriveClues(g, on, grown, given, (n) => randomUpto(rs, n)),
+      ...noneOff(deal, sp, variations),
       ...own,
     };
     derived = { ...derived, ...module.spelled?.(on, derived) };
@@ -117,13 +127,7 @@ export function fillDraws(
       return drawRejected("fill: the deal's keep refuses the board");
     if (kind === null) return { g, clues: derived };
     if (blank.length > 0) derived = blanked(derived, blank);
-    const list = derived[kind] as ClueList;
-    // A clue a square of whose orbit has none cannot be shown symmetrically.
-    const shown =
-      symmetry === "none"
-        ? hide.allShown(derived)
-        : shownOf(list).filter((i) => hide.orbitClues(list, i) !== null);
-    return { g, clues: hide.keeping(derived, shown) };
+    return { g, clues: hide.keeping(derived, hide.dealtShown(derived)) };
   };
   const draw: Draw = (tier) => {
     const got = drawSample(sample, cx);

@@ -154,7 +154,8 @@ function placesNext({ read: { f, at, offers }, s, i, n }: Pressing): boolean {
 function placeNext(p: Pressing): Edit | null {
   const { ui, i, keyboard, read, s, start } = p;
   const { f, at, values, joins } = read;
-  if (segmentsAt(values, joins, f, i) === 2) return null;
+  // A square with both its ways is entered by one of its links alone.
+  if (segmentsAt(values, joins, f, i) === 2 && !f.ties[i].includes(s.held)) return null;
   const placed = s.select;
   const dir = s.dir;
   const anchor = s.held;
@@ -192,6 +193,23 @@ const inSequence = ({ s, n, start }: Pressing): boolean =>
   ((n > start && s.next.connected && n <= s.next.n) ||
     (n < start && s.prev.connected && n >= s.prev.n));
 
+/** Whether a stroke through empty squares goes along a dealt link, where there
+ * is no line to draw. */
+const followsLink = ({ read: { f }, s, i, n, button, keyboard }: Pressing): boolean =>
+  (keyboard || button === LEFT_DRAG) &&
+  s.dir === 0 &&
+  s.held >= 0 &&
+  !s.fromArrow &&
+  n === 0 &&
+  f.ties[s.held].includes(i);
+
+/** The selection moved to the square pressed, with no move made. */
+function goTo({ read, s, i }: Pressing): null {
+  s.held = i;
+  seek(read, s);
+  return null;
+}
+
 /** A press or drag that goes on from the square held. */
 function onward(p: Pressing): Edit | null {
   const { ui, i, button, keyboard, read, s, n } = p;
@@ -200,12 +218,11 @@ function onward(p: Pressing): Edit | null {
   if (s.fromArrow && button === LEFT_DRAG) return guideArrow(p);
   // A drag along numbers already in sequence takes the selection along.
   if (inSequence(p)) {
-    s.held = i;
-    seek(read, s);
     hideCursor(ui.cursor);
-    return null;
+    return goTo(p);
   }
   if (placesNext(p)) return placeNext(p);
+  if (followsLink(p)) return goTo(p);
   if (keyboard && s.dir === 0 && mayLine(read, s.held, i)) {
     const move = lineTo(p, i);
     s.held = i;

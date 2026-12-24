@@ -43,6 +43,7 @@ preset:Hex/Hex: 6x8 Hard, Honeycomb  full=6x8mCdh  brief=6x8mC
 preset:Hex/Hex: 7x7 Normal, Hexagon  full=7x7mHdn  brief=7x7mH
 preset:Hex/Hex: 7x7 Tricky, Hexagon  full=7x7mHdt  brief=7x7mH
 preset:Hex/Hex: 7x7 Hard, Hexagon  full=7x7mHdh  brief=7x7mH
+preset:Hex/Hex: 7x7 Normal, Hexagon, Links  full=7x7mHLdn  brief=7x7mHL
 preset:Classic/Classic: 6x7 Easy  full=6x7mRde  brief=6x7mR
 preset:Classic/Classic: 6x7 Normal  full=6x7mRdn  brief=6x7mR
 preset:Classic/Classic: 6x7 Tricky  full=6x7mRdt  brief=6x7mR

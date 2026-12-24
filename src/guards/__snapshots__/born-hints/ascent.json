@@ -4,10 +4,13 @@
   "deadEnd": "Only the outlined square leads into the ringed one, so the path must end on it: with 1 placed, it must be 36.",
   "onlyBeside": "Only 25, between 24 and 26, can reach the ringed square (its area, striped), so it must be 25.",
   "only": "No other run comes close to this square, and 8 steps from 12 and 4 from 24 leave no other number, so it must be 20.",
-  "route": "The run between 11 and 16 must step through the outlined squares, so 15 can only go in the ringed square.",
+  "route": "The run between 11 and 16 can only use the outlined squares, so 15 can only go in the ringed square.",
   "routeBeside": "Only 13, between 12 and 14, steps to the ringed square by the striped squares, so it must be 13.",
   "routeOnly": "Only the run between 31 and 37 steps to the ringed square by the striped squares, and only its 34 can, so it must be 34.",
   "lines": "2 must be on its row, within a step of 1's column and 3's column. Only this square is, so it must be 2.",
   "pointers": "Of the missing numbers, only 3, 7, 10 and 14 point here (ringed), and the striped lines leave only one, so it must be 10.",
-  "wholeRun": "The run between 3 and 6 has only one route through the empty squares, so it must go along the drawn route."
+  "wholeRun": "The run between 3 and 6 has only one route through the empty squares, so it must go along the drawn route.",
+  "linked": "A link joins this square to 1, an end of the path, so it must be 2.",
+  "along": "Next to both 4 and 6, the links lead the wrong way from the striped square, so 5 must be in the ringed one.",
+  "alongOnly": "With these links, only the run between 1 and 6 (striped) can fill this square, and only with 5, so it must be 5."
 }

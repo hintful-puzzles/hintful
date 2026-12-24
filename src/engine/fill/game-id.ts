@@ -235,7 +235,7 @@ export interface FillDeal extends SettingDeal {
   readonly unreached?: readonly {
     readonly tiers: readonly number[];
     readonly with?: string;
-    readonly without?: string;
+    readonly without?: readonly string[];
     /** What the refusal says has no board; unsaid, the board's size and
      * ruleset. */
     readonly of?: string;
@@ -304,9 +304,12 @@ export interface FillDeal extends SettingDeal {
   readonly anyKind?: readonly string[];
   readonly id: readonly IdSegment[];
   /** Each of `id`'s segments' clue kinds, by its index, where a ruleset
-   * deals a kind (`Choice.deals`): a segment whose every kind the board is
+   * deals a kind (`Choice.deals`) or a modifier does (`variationKinds`): a segment whose every kind the board is
    * not dealt is neither written nor read. */
   readonly idKinds?: readonly (readonly string[])[];
+  /** Each clue kind a modifier adds, to the modifier: a board without it is
+   * dealt none (Ascent's links). */
+  readonly variationKinds?: Readonly<Record<string, string>>;
   /** Where each clue kind sits. */
   readonly universes: Readonly<Record<string, ClueUniverse>>;
   /** The kinds dealt one a value at each element (`per: value`), each clue
@@ -770,7 +773,7 @@ function unreachedRefusal(
     if (
       u.tiers.includes(p.diff) &&
       (u.with === undefined || on.includes(u.with)) &&
-      (u.without === undefined || !on.includes(u.without)) &&
+      !u.without?.some((v) => on.includes(v)) &&
       holds.unreached?.(p, values, i)
     )
       return noSuchTier(u.of ?? boardWords(p), tiers[p.diff]);

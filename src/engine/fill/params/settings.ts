@@ -76,14 +76,20 @@ export const symmetricOf = (deal: FillDeal, p: FillParams): Symmetry => {
   return typeof s === "string" ? s : symmetryOf(deal, p, s.option);
 };
 
-/** The clue kinds a board of the sizes `sizes` is not dealt: each a
- * ruleset names (`Choice.deals`) and the board's does not. A size `sizes`
+/** The clue kinds a board of the sizes `sizes` with `variations` on is not
+ * dealt: each a ruleset names (`Choice.deals`) and the board's does not, and
+ * each of a modifier that is off (`FillDeal.variationKinds`). A size `sizes`
  * lacks is its default. */
 export function offKinds(
   deal: FillDeal,
   sizes: Readonly<Record<string, number>>,
+  variations: readonly string[],
 ): ReadonlySet<string> {
-  const off = new Set<string>();
+  const off = new Set(
+    Object.entries(deal.variationKinds ?? {}).flatMap(([kind, by]) =>
+      variations.includes(by) ? [] : [kind],
+    ),
+  );
   for (const s of sizeChoices(deal)) {
     const on = s.choices[(sizes[s.id] ?? s.from + s.default) - s.from]?.deals ?? [];
     for (const c of s.choices)

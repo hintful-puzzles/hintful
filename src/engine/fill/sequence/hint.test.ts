@@ -37,6 +37,10 @@ const BOARDS = [
   ["6x6mFdn", "h0"],
   ["6x6mFdn", "h1"],
   ["6x6mFdt", "h3"],
+  ["5x5mCKdh", "a"],
+  ["5x5mCKdh", "b"],
+  ["5x5mCKdh", "c"],
+  ["5x5mCKdh", "d"],
 ] as const;
 
 function dealt(params: string, seed: string): FillBoard {
@@ -77,7 +81,7 @@ describe("a numbered path's hint", () => {
     for (const { board } of walks) expect(game.status(board)).toBe("solved");
   });
 
-  it("reaches every technique, the arrowed ones on a framed board", () => {
+  it("reaches every technique, the arrowed ones on a framed board and the links' on a linked one", () => {
     const reached = new Set(walks.flatMap((w) => w.shown.map((s) => s.step.rung)));
     expect([...reached].sort()).toEqual([...SEQUENCE_RUNGS].sort());
   });
@@ -168,7 +172,7 @@ describe("a run's routes", () => {
       const read = readPath(f, board.values, positionsOf(board.values, f));
       for (const run of runsOf(read)) {
         if (!run.a || !run.b || run.hi - run.lo >= 8) continue;
-        for (const route of runRoutes(read, run, [], 30) ?? []) {
+        for (const route of runRoutes(read, run, [], { limit: 30 }) ?? []) {
           const walk = [run.a.cell, ...route, run.b.cell];
           for (let i = 1; i < walk.length; i++)
             expect(f.steps[walk[i - 1]]).toContain(walk[i]);

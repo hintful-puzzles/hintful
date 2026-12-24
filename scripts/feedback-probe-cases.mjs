@@ -8025,8 +8025,8 @@ export const MODULES = [
       {
         within: "lineOffers",
         why: "a line's end offers only what counts on",
-        find: "prev: n - length >= 1 ? n - length : PAST_END,",
-        replace: "prev: PAST_END,",
+        find: "if (m < 1 || m > f.last || at[m] !== NOWHERE) return PAST_END;",
+        replace: "if (m < 1 || m > f.last) return PAST_END;",
       },
     ],
   },
@@ -8091,8 +8091,8 @@ export const MODULES = [
       {
         within: "runRoutes",
         why: "a route need not reach the run's far end",
-        find: "if (far && stepDistance(f, c, far.cell) > len - k) continue;",
-        replace: "",
+        find: "return !far || stepDistance(f, c, far.cell) <= len - k;",
+        replace: "return true;",
       },
     ],
   },

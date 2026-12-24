@@ -707,6 +707,15 @@ function it does not have, naming it. What a description author acts on:
   words are the description's `steps`, the ids `sequence/step-ids.ts` gives,
   which the compiler requires: the arrows' only where `deal.move` moves numbers
   out to them (the `pacing` fixture has none).
+  **Links between squares are a clue at an edge** (`play.sequence.links`,
+  `edges: king`), on a hexagonal board too: the space's sheared diagonals are
+  no neighbors, and the answer's rule deals no link there. `fill/sequence/links.ts`
+  says what a hint reads of them. A link fills in no number, as the player could
+  not take it away again.
+- **A modifier may deal clues of its own** (`variations.<name>.add.clues`): a
+  board without it is dealt, writes and reads none, and `deal.hide` hides them
+  under it (`when`). Their ID segment must write nothing for none, which
+  `wallRuns` alone does.
 - **A board may be any tiling** (`space: { tiling: true }`, or
   `{ by: <setting> }` where a setting's choices name the grid, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and

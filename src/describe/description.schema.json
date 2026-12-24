@@ -3306,6 +3306,25 @@
               "required": ["number", "readings", "places"],
               "properties": {
                 "number": { "type": "string" },
+                "links": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["clue", "readings", "place"],
+                  "properties": {
+                    "clue": { "type": "string" },
+                    "readings": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["next", "along", "full"],
+                      "properties": {
+                        "next": { "type": "array", "items": { "type": "string" } },
+                        "along": { "type": "array", "items": { "type": "string" } },
+                        "full": { "type": "array", "items": { "type": "string" } }
+                      }
+                    },
+                    "place": { "type": "string" }
+                  }
+                },
                 "readings": {
                   "type": "object",
                   "additionalProperties": false,
@@ -3328,7 +3347,7 @@
                   }
                 }
               },
-              "description": "On an answer on the cells numbered along one path (`engine/fill/sequence/sequence.ts`): `number` is the clue kind at a cell that gives a square's number, a clue meaning `value(at) = v`, whose square is dealt holding it. `readings` and `places` name the ladder's techniques as the hint planner asks them (`sequence/hint.ts`): each reading the striking techniques it runs, `touch` then `reach` then `route`, and each of `places` the placing technique asked of a reading, a number's only square, the square a path ends in, the only number left beside its neighbor and the only number left. The steps the planner speaks are the description's `steps`."
+              "description": "On an answer on the cells numbered along one path (`engine/fill/sequence/sequence.ts`): `number` is the clue kind at a cell that gives a square's number, a clue meaning `value(at) = v`, whose square is dealt holding it. `links`, where a board is dealt links, has the clue kind at an edge whose two squares hold a number and the next (`clue`), drawn as a bar between them, which the player neither draws nor takes away; the striking techniques of the readings that keep to the links, `next` of a square linked to a placed number, `along` from square to square and `full` closing a square with both its links; and the technique placing a number in a square linked to a placed one (`place`). `readings` and `places` name the ladder's techniques as the hint planner asks them (`sequence/hint.ts`): each reading the striking techniques it runs, `touch` then `reach` then `route`, and each of `places` the placing technique asked of a reading, a number's only square, the square a path ends in, the only number left beside its neighbor and the only number left. The steps the planner speaks are the description's `steps`."
             },
             "follow": {
               "type": "object",
@@ -5638,8 +5657,11 @@
                     "description": "A variation that must be on for it to hold."
                   },
                   "without": {
-                    "type": "string",
-                    "description": "A variation that must be off for it to hold."
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "array", "items": { "type": "string" }, "minItems": 2 }
+                    ],
+                    "description": "A variation that must be off for it to hold, or a list of them."
                   },
                   "of": {
                     "type": "string",

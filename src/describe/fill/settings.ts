@@ -698,16 +698,17 @@ export function noBoardOf(json: DescriptionJson, env: Env): string[] {
 export function unreachedData(
   json: DescriptionJson,
   tiers: readonly string[],
-): { tiers: number[]; with?: string; without?: string; of?: string }[] {
+): { tiers: number[]; with?: string; without?: readonly string[]; of?: string }[] {
   return (json.deal?.unreached ?? []).map(
     ({ tiers: named, when: _when, with: on, without: off, of }) => {
-      for (const v of [on, off])
-        if (v !== undefined && json.variations?.[v] === undefined)
+      const without = typeof off === "string" ? [off] : (off ?? []);
+      for (const v of on === undefined ? without : [on, ...without])
+        if (json.variations?.[v] === undefined)
           throw new CompileError(`deal unreached: no variation ${v}`);
       return {
         tiers: named.map((t) => tierIndex(tiers, t, "deal unreached")),
         ...(on === undefined ? {} : { with: on }),
-        ...(off === undefined ? {} : { without: off }),
+        ...(off === undefined ? {} : { without }),
         ...(of === undefined ? {} : { of }),
       };
     },

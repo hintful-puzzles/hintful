@@ -2597,7 +2597,7 @@ describe("what the fill board reads of a description", () => {
     refused((j) => delete j.settings.shape.choices[1]?.outline, /every choice gives/);
     refused((j) => (j.space.grid.outline.shape = "square"), /which no `space.grid/);
     refused(
-      (j) => (j.id = [{ digits: "wall", capitals: "number", rim: "arrow" }]),
+      (j) => (j.id[0] = { digits: "wall", capitals: "number", rim: "arrow" }),
       /capitals of number/,
     );
     // A rim kind is written on the rim of an outline that has one.

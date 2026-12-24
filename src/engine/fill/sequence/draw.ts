@@ -3,7 +3,9 @@
  * unreleased ascent.c): each square its number, the lifted surface of a given
  * under one the puzzle fixed, and an arrow from each number to the next where
  * the next is beside it. Where the next is placed apart both are struck, and
- * a number placed twice is red.
+ * a number placed twice is red. A link the board is dealt is a bar between its
+ * two squares, under their numbers and the arrows, red where the two numbers
+ * do not follow each other.
  *
  * The squares are square, or hexagons where the deal's outline is sheared or
  * hexagonal (`deal.outline`). A square off the board is not drawn, a wall is
@@ -20,7 +22,7 @@
  */
 
 import { mkhighlight } from "../../color/color-mkhighlight.ts";
-import { YELLOW_WASH } from "../../color/colors.ts";
+import { PURPLE, YELLOW_WASH } from "../../color/colors.ts";
 import {
   cellSurface,
   GOAL_WASH,
@@ -132,6 +134,8 @@ export const SEQUENCE_HELD = FIRST_GAME_SLOT + 9;
 /** A square the number held leads to, and the lane a number is dragged
  * along. */
 export const SEQUENCE_TARGET = FIRST_GAME_SLOT + 10;
+/** A link the puzzle dealt. */
+export const SEQUENCE_LINK = FIRST_GAME_SLOT + 12;
 /** A number offered and not placed. */
 export const SEQUENCE_OFFERED = FIRST_GAME_SLOT + 11;
 
@@ -150,6 +154,7 @@ function colors(defaultBackground: Color): Color[] {
   out[SEQUENCE_HELD] = highlightWash(background);
   out[SEQUENCE_TARGET] = GOAL_WASH;
   out[SEQUENCE_OFFERED] = pencilColor(background);
+  out[SEQUENCE_LINK] = PURPLE;
   return out;
 }
 
@@ -171,6 +176,13 @@ interface Link {
   readonly from: number;
   readonly to: number;
   readonly drawn?: true;
+}
+
+/** A dealt link, and the color of its bar. */
+interface Bar {
+  readonly from: number;
+  readonly to: number;
+  readonly ink: number;
 }
 
 /** What a wall or an arrow shows of a number: none. */
@@ -208,12 +220,24 @@ interface SequenceScene {
   readonly apart: ReadonlySet<number>;
   readonly hinted: Uint8Array;
   readonly routed: readonly (readonly number[])[];
+  /** Each square's part of the dealt links (`dealtLinks`). */
+  readonly dealt: readonly (readonly Bar[])[];
   /** The squares a check found wrong. */
   readonly wrong: ReadonlySet<number>;
   /** The arrows whose number lies off their line. */
   readonly offLine: ReadonlySet<number>;
   /** The keyboard cursor's square, -1 where it is hidden. */
   readonly cursor: number;
+}
+
+/** The squares a step between `from` and `to` is drawn over: its two, and on
+ * square tiles the two whose corners it crosses. */
+function touching(w: number, hex: boolean, from: number, to: number): number[] {
+  const [x1, y1] = [from % w, Math.floor(from / w)];
+  const [x2, y2] = [to % w, Math.floor(to / w)];
+  return !hex && x1 !== x2 && y1 !== y2
+    ? [from, to, y1 * w + x2, y2 * w + x1]
+    : [from, to];
 }
 
 /**
@@ -235,19 +259,7 @@ function pathThrough(
   const through: Link[][] = Array.from({ length: w * h }, () => []);
   const apart = new Set<number>();
   const carry = (link: Link): void => {
-    const { from, to } = link;
-    through[from].push(link);
-    through[to].push(link);
-    const [x1, y1, x2, y2] = [
-      from % w,
-      Math.floor(from / w),
-      to % w,
-      Math.floor(to / w),
-    ];
-    if (!hex && x1 !== x2 && y1 !== y2) {
-      through[y1 * w + x2].push(link);
-      through[y2 * w + x1].push(link);
-    }
+    for (const c of touching(w, hex, link.from, link.to)) through[c].push(link);
   };
   for (const key of joins) {
     const [from, to] = lineEnds(w * h, key);
@@ -295,7 +307,7 @@ const singleAt = ({ at }: SequenceScene, v: number): number | null =>
 /** What crosses the corner of square `c` toward (`sx`, `sy`), so that
  * each of the four squares round a corner leaves its pixel the same. */
 function cornerInk(
-  { f, through }: SequenceScene,
+  { f, through, dealt }: SequenceScene,
   c: number,
   sx: number,
   sy: number,
@@ -314,8 +326,33 @@ function cornerInk(
       (l) => (l.from === p && l.to === q) || (l.from === q && l.to === p),
     ),
   );
-  if (crossing.length === 0) return COL_BACKGROUND;
+  const bar = corners
+    .flatMap(([p, q]) =>
+      dealt[p].filter(
+        (l) => (l.from === p && l.to === q) || (l.from === q && l.to === p),
+      ),
+    )
+    .at(0);
+  if (crossing.length === 0) return bar?.ink ?? COL_BACKGROUND;
   return crossing.some((l) => l.drawn) ? SEQUENCE_ENTRY : SEQUENCE_PATH;
+}
+
+/** Each square's part of the dealt links, by square: its own, and those
+ * crossing one of its corners. */
+function dealtLinks(
+  f: SequenceFacts,
+  hex: boolean,
+  values: ArrayLike<number>,
+  asked: ReadonlySet<number>,
+): Bar[][] {
+  const out: Bar[][] = Array.from({ length: f.w * f.h }, () => []);
+  for (const [e, [from, to]] of f.links) {
+    const [m, n] = [numberAt(values, f, from), numberAt(values, f, to)];
+    const broken = m > 0 && n > 0 && Math.abs(m - n) !== 1;
+    const ink = broken ? COL_ERROR : asked.has(e) ? COL_HINT_OUTLINE : SEQUENCE_LINK;
+    for (const c of touching(f.w, hex, from, to)) out[c].push({ from, to, ink });
+  }
+  return out;
 }
 
 /** Everything square `c` is drawn from, so that it is redrawn only when one
@@ -346,6 +383,7 @@ function squareKey(
     arrow === undefined
       ? ""
       : [offLine.has(arrow.k), singleAt(scene, arrow.n) !== null],
+    scene.dealt[c].map((l) => l.ink),
     through[c].map((l) => `${l.from}>${l.to}${l.drawn ? "d" : ""}`),
     cut > 0
       ? [-1, 1].flatMap((sx) => [
@@ -356,6 +394,10 @@ function squareKey(
   ].join("|");
 }
 
+/** A dealt link's thickness: wider than a line the player draws, which shows
+ * along its middle. */
+const linkThickness = (ts: number): number => Math.max(4, Math.round(ts / 4));
+
 /** One square's place on the canvas. */
 interface SquareAt {
   readonly c: number;
@@ -365,6 +407,16 @@ interface SquareAt {
    * line past the board. */
   readonly corner: Point;
 }
+
+/** The corners of the hexagon `sq`, each on a whole pixel worked out from the
+ * layout's own middle: two hexagons that share an edge then draw it alike,
+ * whichever is painted last. */
+const cornersOf = ({ layout, ts }: SequenceScene, { c }: SquareAt): Point[] =>
+  hexCorners(layout.center(c), ts).map(({ x, y }) => ({
+    // Off the half pixel, where two sums of one corner would round apart.
+    x: Math.round(x + 1e-6),
+    y: Math.round(y + 1e-6),
+  }));
 
 /** The square's ground, hatch and cut corners, inside its own clip. */
 function paintGround(scene: SequenceScene, sq: SquareAt, color: number): void {
@@ -382,7 +434,7 @@ function paintGround(scene: SequenceScene, sq: SquareAt, color: number): void {
   dr.clip(clip);
   dr.drawUpdate(clip);
   const inner = { x: corner.x + 1, y: corner.y + 1, w: ts - 1, h: ts - 1 };
-  if (hex) dr.drawPolygon(hexCorners(center, ts), color, color);
+  if (hex) dr.drawPolygon(cornersOf(scene, sq), color, color);
   else dr.drawRect(inner, color);
   if (hinted[c] & HINT_HATCH)
     for (const rect of hex ? hexHatchRects(center, ts) : [inner])
@@ -437,15 +489,46 @@ function paintHintRing(
   );
 }
 
+/** A straight line through square `c` from the middle of `from` to that of
+ * `to`: of a hexagon its own half, to stay inside it. */
+function drawAcross(
+  scene: SequenceScene,
+  { center }: SquareAt,
+  { from, to }: { readonly from: number; readonly to: number },
+  ink: number,
+  thickness: number,
+): void {
+  const [a, b] = [middleOf(scene, from), middleOf(scene, to)];
+  if (scene.layout.hex)
+    scene.dr.drawLine(
+      center,
+      { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      ink,
+      thickness,
+    );
+  else scene.dr.drawLine(a, b, ink, thickness);
+}
+
+/** The dealt links through the square. */
+function paintBars(scene: SequenceScene, sq: SquareAt): void {
+  const { dr, ts, dealt } = scene;
+  const { c, center } = sq;
+  for (const bar of dealt[c]) {
+    drawAcross(scene, sq, bar, bar.ink, linkThickness(ts));
+    if (bar.from === c || bar.to === c)
+      dr.drawCircle(center, linkThickness(ts) / 2, bar.ink, bar.ink);
+  }
+}
+
 /** The grid line round the square, its corner pixels, and the links through
  * it over them, which a grid line would cut in two. */
 function paintLinks(scene: SequenceScene, sq: SquareAt): void {
   const { dr, ts, layout, cut, through, thickness, f } = scene;
-  const { c, center, corner } = sq;
+  const { c, corner } = sq;
   const { hex } = layout;
   if (!f.arrows.has(c))
     dr.drawPolygon(
-      hex ? hexCorners(center, ts) : cutSquare(corner, ts, cut),
+      hex ? cornersOf(scene, sq) : cutSquare(corner, ts, cut),
       -1,
       COL_GRID,
     );
@@ -457,26 +540,17 @@ function paintLinks(scene: SequenceScene, sq: SquareAt): void {
       const sy = k >= 2 ? 1 : -1;
       dr.drawRect({ x: p.x, y: p.y, w: 1, h: 1 }, cornerInk(scene, c, sx, sy));
     });
-  for (const { from, to, drawn: byPlayer } of through[c]) {
-    const [a, b] = [middleOf(scene, from), middleOf(scene, to)];
-    if (!byPlayer)
+  paintBars(scene, sq);
+  for (const link of through[c])
+    if (link.drawn) drawAcross(scene, sq, link, SEQUENCE_ENTRY, thickness);
+    else
       connect(
         dr,
         ts,
-        numberOutline(scene, from),
-        numberOutline(scene, to),
+        numberOutline(scene, link.from),
+        numberOutline(scene, link.to),
         SEQUENCE_PATH,
       );
-    else if (!hex) dr.drawLine(a, b, SEQUENCE_ENTRY, thickness);
-    // Each hexagon draws its own half, to stay inside itself.
-    else
-      dr.drawLine(
-        center,
-        { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-        SEQUENCE_ENTRY,
-        thickness,
-      );
-  }
 }
 
 /** The disc a number sits on along the path, the ring round an end offered
@@ -490,11 +564,13 @@ function paintDiscs(
 ): void {
   const { dr, ts, through, thickness, board, f } = scene;
   const { c, center } = sq;
-  const onPath = through[c].some((l) => l.from === c || l.to === c);
+  const ends = (l: { from: number; to: number }) => l.from === c || l.to === c;
+  const linked = scene.dealt[c].some(ends);
+  const onPath = through[c].some(ends);
   // A number offered for an empty square: an end of the path rings it.
   if (square.offered && board.values[c] === 0 && (v === 1 || v === f.last))
     dr.drawCircle(center, Math.trunc(ts / 3), color, SEQUENCE_DONE);
-  else if (v > 1 && v < f.last && onPath)
+  else if (v > 1 && ((v < f.last && onPath) || linked))
     dr.drawCircle(center, numberDisc(ts), color, color);
   else if (v === 0 && onPath && through[c].some((l) => l.drawn))
     dr.drawCircle(center, Math.ceil(thickness / 2), SEQUENCE_ENTRY, SEQUENCE_ENTRY);
@@ -643,13 +719,14 @@ function sceneOf(
   const joins = joinSlot.of(board);
   const at = positionsOf(values, f);
   const { through, apart } = pathThrough(f, layout.hex, at, joins, sequenceUiOf(ui));
-  const { hinted, routed } = sequenceHintMarks(values, w * h, hint);
+  const { hinted, routed, links } = sequenceHintMarks(values, w * h, hint);
   const offLine =
     game.arrowKind === null
       ? []
       : [...(liveErrors(game.rules, board).clues.get(game.arrowKind as string) ?? [])];
   return {
     ...{ dr, board, f, layout, ts, at, through, apart, hinted, routed },
+    dealt: dealtLinks(f, layout.hex, values, links),
     cut: diagonal ? cornerCut(ts) : 0,
     thickness: Math.max(2, Math.round(ts / 7)),
     offers: lineOffers(values, joins, f),
@@ -689,6 +766,31 @@ function groundFor(
   };
 }
 
+/** Every square whose picture changed since `drawnKeys` was filled in. */
+function paintStale(
+  scene: SequenceScene,
+  drawnKeys: string[],
+  groundOf: ReturnType<typeof groundFor>,
+): void {
+  const { f, layout, through } = scene;
+  const painted = new Set<number>();
+  for (let c = 0; c < f.w * f.h; c++) {
+    if (!f.drawn(c)) continue;
+    const wall = f.walls.has(c) && !f.arrows.has(c);
+    const square = wall || f.arrows.has(c) ? NOTHING : scene.shown(c);
+    const color = groundOf(c, wall);
+    const key = squareKey(scene, c, color, square);
+    // Two hexagons' clips overlap, and each draws the arrow they share whole:
+    // the later lies over the earlier, so it is painted again after it.
+    const over =
+      layout.hex && through[c].some((l) => painted.has(l.from) || painted.has(l.to));
+    if (drawnKeys[c] === key && !over) continue;
+    drawnKeys[c] = key;
+    painted.add(c);
+    paintSquare(scene, c, color, square.n);
+  }
+}
+
 export function sequenceRender(module: FillRenderModule): SequenceRender {
   const rules = rulesOf(module);
   const deal = module.deal;
@@ -721,24 +823,12 @@ export function sequenceRender(module: FillRenderModule): SequenceRender {
 
   const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame): void => {
     const ds = base as SequenceDrawState;
-    const f = ds.sequence.facts;
-    const { w, h } = frame.state;
     const scene = sceneOf(dr, ds, frame, {
       module,
       rules,
       arrowKind: arrowKind ?? null,
     });
-    const groundOf = groundFor(module, frame, f);
-    for (let c = 0; c < w * h; c++) {
-      if (!f.drawn(c)) continue;
-      const wall = f.walls.has(c) && !f.arrows.has(c);
-      const square = wall || f.arrows.has(c) ? NOTHING : scene.shown(c);
-      const color = groundOf(c, wall);
-      const key = squareKey(scene, c, color, square);
-      if (ds.drawnKeys[c] === key) continue;
-      ds.drawnKeys[c] = key;
-      paintSquare(scene, c, color, square.n);
-    }
+    paintStale(scene, ds.drawnKeys, groundFor(module, frame, ds.sequence.facts));
   };
 
   return {

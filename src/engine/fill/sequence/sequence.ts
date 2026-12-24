@@ -11,9 +11,14 @@
  * ({@link settleLines}): none between two numbers, none at a square that
  * would take a third, and a number filled in where a line from a numbered
  * square forces it.
+ *
+ * A link the board is dealt says the same of its two squares, and is the
+ * puzzle's: the player neither draws nor takes it away, and it fills in
+ * nothing.
  */
 
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import type { ClueKind, FillBoard } from "../board.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import { listOf, spaceOf } from "../space.ts";
@@ -45,10 +50,34 @@ export interface SequenceFacts {
   readonly last: number;
   /** The squares the path may go to from each. */
   readonly steps: readonly (readonly number[])[];
+  /** The links the board is dealt, each by its edge's number, to its two
+   * squares. */
+  readonly links: ReadonlyMap<number, readonly [number, number]>;
+  /** The squares each square is linked to. */
+  readonly ties: readonly (readonly number[])[];
 }
 
 /** Kept by the clues, which every board of one game shares. */
 const factsKept = new WeakMap<object, SequenceFacts>();
+
+/** The links the board is dealt, and the squares each square is linked to. */
+function linksOf(
+  module: FillRenderModule,
+  sp: GridSpace,
+  { dealt }: FillBoard,
+): Pick<SequenceFacts, "links" | "ties"> {
+  const kind = module.play?.sequence?.links?.clue as ClueKind | undefined;
+  const at = kind === undefined ? [] : [...listOf(dealt, kind).at];
+  const links = new Map(
+    at.map((e) => [e, [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]] as const] as const),
+  );
+  const ties: number[][] = sp.cells.map(() => []);
+  for (const [a, b] of links.values()) {
+    ties[a].push(b);
+    ties[b].push(a);
+  }
+  return { links, ties };
+}
 
 export function sequenceFacts(
   module: FillRenderModule,
@@ -91,6 +120,7 @@ export function sequenceFacts(
     open,
     last: sp.cells.filter(open).length,
     steps: module.tourSteps(sp, board.dealt),
+    ...linksOf(module, sp, board),
   };
   factsKept.set(board.dealt as object, facts);
   return facts;
@@ -152,9 +182,14 @@ export const linesAt = (
   c: number,
 ): number[] => f.steps[c].filter((p) => joined(joins, f.w * f.h, c, p));
 
+/** The squares the path is known to step to from `c`: along the lines the player
+ * drew and the links the board is dealt. */
+const waysAt = (joins: ReadonlySet<number>, f: SequenceFacts, c: number): number[] =>
+  f.links.size === 0 ? linesAt(joins, f, c) : [...linesAt(joins, f, c), ...f.ties[c]];
+
 /** How much of the path square `c` already has, of the two sides a square has:
- * the path's own end, a line to a number not beside its own in the sequence,
- * and each neighbor's number placed on the board. A wall has both. */
+ * the path's own end, a line or a link to a number not beside its own in the
+ * sequence, and each neighbor's number placed on the board. A wall has both. */
 export function segmentsAt(
   values: ArrayLike<number>,
   joins: ReadonlySet<number>,
@@ -164,7 +199,7 @@ export function segmentsAt(
   if (!f.open(c)) return 2;
   const n = numberAt(values, f, c);
   let count = n === 1 || n === f.last ? 1 : 0;
-  for (const p of linesAt(joins, f, c)) {
+  for (const p of waysAt(joins, f, c)) {
     const m = numberAt(values, f, p);
     if (n === 0 || m === 0 || Math.abs(n - m) !== 1) count++;
   }
@@ -176,9 +211,9 @@ export function segmentsAt(
   return count;
 }
 
-/** The first number met following the lines from `c`, not going back to
+/** The first number met following the lines and links from `c`, not going back to
  * `prev` (-1 for either way), and how many squares along it is. `n` is 0 at a
- * dead end. No square has more than two lines ({@link settleLines}). */
+ * dead end. No square has more than two ({@link settleLines}). */
 function followLines(
   values: ArrayLike<number>,
   joins: ReadonlySet<number>,
@@ -191,7 +226,7 @@ function followLines(
   let start = prev;
   let length = 0;
   while (numberAt(values, f, at) === 0 && at !== start) {
-    const to = linesAt(joins, f, at).find((p) => p !== from);
+    const to = waysAt(joins, f, at).find((p) => p !== from);
     if (to === undefined) return { n: 0, length };
     from = at;
     at = to;
@@ -203,24 +238,30 @@ function followLines(
 
 /** The numbers an empty square at the open end of a line can take: counting
  * back and on from the number the line leads to, {@link PAST_END} where that
- * passes an end of the path. */
+ * passes an end of the path, or a number placed already. */
 export function lineOffers(
   values: ArrayLike<number>,
   joins: ReadonlySet<number>,
   f: SequenceFacts,
 ): Map<number, { readonly prev: number; readonly next: number }> {
   const out = new Map<number, { prev: number; next: number }>();
-  if (joins.size === 0) return out;
+  if (joins.size === 0 && f.links.size === 0) return out;
+  const at = positionsOf(values, f);
+  /** The number `length` from `n` one way, where each up to it is missing. */
+  const counted = (n: number, dir: -1 | 1, length: number): number => {
+    for (let k = 1; k <= length; k++) {
+      const m = n + dir * k;
+      if (m < 1 || m > f.last || at[m] !== NOWHERE) return PAST_END;
+    }
+    return n + dir * length;
+  };
   for (let c = 0; c < f.w * f.h; c++) {
     if (!f.open(c) || numberAt(values, f, c) !== 0) continue;
-    if (linesAt(joins, f, c).length === 0) continue;
+    if (waysAt(joins, f, c).length === 0) continue;
     if (segmentsAt(values, joins, f, c) === 2) continue;
     const { n, length } = followLines(values, joins, f, c, -1);
     if (n === 0) continue;
-    out.set(c, {
-      prev: n - length >= 1 ? n - length : PAST_END,
-      next: n + length <= f.last ? n + length : PAST_END,
-    });
+    out.set(c, { prev: counted(n, -1, length), next: counted(n, 1, length) });
   }
   return out;
 }
@@ -243,7 +284,8 @@ function cleanLines(
 }
 
 /** Number the empty squares the lines from a numbered square force; whether
- * any was. */
+ * any was. A dealt link numbers none: the player could not empty the square
+ * again, where a line they drew goes with it. */
 function numberAlongLines(
   values: Int16Array,
   joins: ReadonlySet<number>,

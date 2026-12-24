@@ -15,25 +15,38 @@ uniqueness. The puzzle is by two French authors and is played at rikudo.fr.
 **The blocked center is left out.** The modifier is the links alone. A wall is
 already a clue of Ascent's, so a holed Hexagon could be a board shape later.
 
-## To settle
+**A link is a clue at an edge of a king's space**, on a hexagonal board too. The
+space's sheared diagonal joins two squares that are no neighbors, but the answer's
+rule says a link's squares hold a number and the next, so none is dealt there, and
+an ID holding one has no answer and is refused at load. A wall holds one more than
+the last number, so the rule also says neither square is a wall.
 
-- **Where a link sits.** Ascent's space declares no edges. `next-games` said
-  `edges: king` cannot do, as on a sheared hex board it holds a diagonal pair
-  that are no neighbors. That may not matter: a link means its two cells hold
-  consecutive numbers, the path never steps over that pair, so none is ever
-  dealt there, and the ID can refuse one. Try it before building an edge space
-  of hex neighbors.
-- **What the player sees.** The player already draws lines between cells whose
-  numbers are unknown (`joinSlot`). A given link must look given, must not be
-  taken away, and must feed the same line-end offers and the same filling in of
-  numbers a line forces (`settleLines`).
-- **The deal.** Numbers and links are both hidden while the board stays at its
-  tier. Measure how many of each are left: a board with many links and few
-  numbers is what sets this apart from plain Hexagon.
-- **The techniques.** `premises.ts` and `runs.ts` know numbers, walls and arrows.
-  At least: a placed number's linked cell holds the number before or after it; a
-  cell with two links is closed to its other neighbors, which bears on dead ends
-  and routes; a chain of links is a stretch of the path as long as it is, so it
-  fits only a run with room for it. A sentence must name the link it rests on,
-  so no reading may strike by a link the words do not show.
-- **Links with Edge clues, and with symmetrical clues**: offered or held off.
+**A link fills in no number.** A line the player draws from a numbered square fills
+in what it forces, and goes. A link stays, so a number it filled in could never be
+cleared: the square would fill again at once. It feeds the offers at its open end
+instead, and those now leave out a number already placed, for a line's end too.
+
+**An empty square held offers no number.** Pressing the far end of a line used to
+select the number after the one the line comes from, which the next press then put
+beside the end, a wrong place. Links made that common.
+
+**Numbers and links are hidden in one random order.** Measured 2026-12-24 on 20
+boards of 7x7 Hexagon at Normal (37 squares): 9.7 numbers and 6.5 links, against
+13.6 numbers without Links. Numbers hidden first left the 2 ends and 24 links, a
+drawn answer. A deal takes some 10 ms, and at Hard 13.
+
+**Symmetrical clues go with Links.** The setting speaks of the given numbers, so the
+first hidden kind alone is symmetric. **Edge clues do not**: their numbers sit in
+arrows, and a board that hides none has nothing for a link to replace.
+
+**The ladder's five techniques, and what the hint says of them**: `linkNext` and
+`linked` (Easy), `linkPair` and `linkMiddle` (Normal), `linkFull` (Hard). The hint
+gives a fact on the board where there is one (`links.ts`: why the other number is
+ruled out, or the squares whose link leads the wrong way), and otherwise says what a
+run can still use with as few links as make the step. On 180 boards the general
+sentence was 73 of 220 such steps, the rest the plain one. An independent reading of
+24 positions against their boards found every conclusion sound and changed four
+wordings, `route`'s among them.
+
+**Found on the way and fixed**: two hexagons side by side drew their shared edge a
+pixel apart, and one repainted alone lost the end of an arrow.

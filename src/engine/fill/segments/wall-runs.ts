@@ -9,7 +9,7 @@ import type { SegmentKind } from "./segment.ts";
 export type WallRunsSegment = { readonly wallRuns: string; readonly after: string };
 
 /** The grid's edges in the order the list writes them: those inside the rows
- * first, then those between them. */
+ * first, then those between them, then those corner to corner. */
 function listed(sp: GridSpace): number[] {
   const { w, h } = sp;
   const out: number[] = [];
@@ -17,6 +17,9 @@ function listed(sp: GridSpace): number[] {
     for (let x = 0; x < w - 1; x++) out.push(sp.edgeOf(y * w + x, y * w + x + 1));
   for (let y = 0; y < h - 1; y++)
     for (let x = 0; x < w; x++) out.push(sp.edgeOf(y * w + x, (y + 1) * w + x));
+  // Then the king's edges, corner to corner, where the space has them.
+  const plain = new Set(out);
+  for (let e = 0; e < sp.edges.length; e++) if (!plain.has(e)) out.push(e);
   return out;
 }
 

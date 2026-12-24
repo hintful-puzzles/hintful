@@ -131,7 +131,13 @@ export function encodeDesc(
     values: perValuesOf(module, sp, dealt),
     glyphs: glyphsIn(module, sp, dealt),
   };
-  const off = offKinds(deal, dealt as unknown as Readonly<Record<string, number>>);
+  const off = offKinds(
+    deal,
+    dealt as unknown as Readonly<Record<string, number>>,
+    // A modifier's kind is written as nothing where the board has none, which
+    // the compiler holds its segment to.
+    Object.values(deal.variationKinds ?? {}),
+  );
   return codec.encode(segmentsOn(deal, off), cx);
 }
 
@@ -192,7 +198,7 @@ export function decodeDesc<D extends Clues = Clues>(
     squares = null,
   }: DescBoard = {},
 ): DescParse<DescRead<D>> {
-  const off = offKinds(deal, sizes);
+  const off = offKinds(deal, sizes, variations);
   // A kind's most reads the board's sizes beside the clues read before it
   // (Salad's letters, to `n`).
   const sized = Object.fromEntries(

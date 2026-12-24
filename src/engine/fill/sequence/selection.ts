@@ -12,7 +12,6 @@ import {
   joined,
   joinSlot,
   lineOffers,
-  linesAt,
   NOWHERE,
   numberAt,
   positionsOf,
@@ -127,15 +126,31 @@ export function readOf(module: FillRenderModule, board: FillBoard): Read {
 /** Whether a line may be drawn, or taken away, between the square held and
  * `i`. */
 export function mayLine(read: Read, held: number, i: number): boolean {
-  const { f, values, joins, offers } = read;
+  const { f, values, joins } = read;
   if (held < 0 || held === i || !f.steps[held].includes(i)) return false;
   if (!f.open(held) || !f.open(i)) return false;
   const from = numberAt(values, f, held);
   const to = numberAt(values, f, i);
   if (from > 0 && to > 0) return false;
+  if (f.ties[held].includes(i)) return false;
   if (joined(joins, f.w * f.h, held, i)) return true;
   if (segmentsAt(values, joins, f, held) === 2) return false;
   if (segmentsAt(values, joins, f, i) === 2) return false;
+  return offersFit(read, held, i);
+}
+
+/** Whether the number held at `held` may go on into square `i`: along a link
+ * the board is dealt, or where a line could be drawn. */
+const mayStep = (read: Read, held: number, i: number): boolean =>
+  held >= 0 && read.f.ties[held].includes(i)
+    ? numberAt(read.values, read.f, i) === 0 && offersFit(read, held, i)
+    : mayLine(read, held, i);
+
+/** Whether the numbers offered at the ends `held` and `i` of two lines could
+ * follow each other. */
+function offersFit({ f, values, offers }: Read, held: number, i: number): boolean {
+  const from = numberAt(values, f, held);
+  const to = numberAt(values, f, i);
   // A line's end already counts from a number, which the new one must fit.
   const oi = offers.get(i);
   const oh = offers.get(held);
@@ -173,6 +188,21 @@ export interface Shown {
   readonly mark: "line" | "unline" | null;
 }
 
+/** What square `c` shows of the number held beside it: that number, or on an
+ * empty square with nothing to place, the line the keyboard would draw. */
+function heldOn(
+  read: Read,
+  s: SequenceUi,
+  keyboard: boolean,
+  c: number,
+): Pick<Shown, "n" | "mark"> {
+  const n = numberAt(read.values, read.f, c);
+  if (s.fromArrow || !mayStep(read, s.held, c)) return { n, mark: null };
+  if (n === 0 && s.select > 0 && read.at[s.select] === NOWHERE)
+    return { n: s.select, mark: null };
+  return { n, mark: keyboard && mayLine(read, s.held, c) ? "line" : null };
+}
+
 /** What each square of `board` shows under `ui`. */
 export function shownOn(
   module: FillRenderModule,
@@ -180,7 +210,7 @@ export function shownOn(
   ui: FillUi,
 ): (c: number) => Shown {
   const read = readOf(module, board);
-  const { f, values, at, offers, joins } = read;
+  const { f, values, offers, joins } = read;
   const s = sequenceUiOf(ui);
   const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
   const cursor = ui.cursor.y * f.w + ui.cursor.x;
@@ -188,12 +218,7 @@ export function shownOn(
     const own = numberAt(values, f, c);
     if (!f.open(c)) return { n: 0, offered: false, mark: null };
     if (s.typingCell === c) return { n: s.typingNumber, offered: false, mark: null };
-    let n = own;
-    let mark: Shown["mark"] = null;
-    if (!s.fromArrow && s.held >= 0 && mayLine(read, s.held, c)) {
-      if (n === 0 && s.select > 0 && at[s.select] === NOWHERE) n = s.select;
-      else if (keyboard) mark = "line";
-    }
+    let { n, mark } = heldOn(read, s, keyboard, c);
     const offer = offers.get(c);
     if (
       offer &&
@@ -231,14 +256,11 @@ export function targetSquares(
 // --- the selection ----------------------------------------------------------
 
 /** Set what the square held offers: the number after or before it, and the
- * far ends of the gaps on each side. */
+ * far ends of the gaps on each side. An empty square offers none, a line's end
+ * too: what follows it is a number away. */
 export function seek(read: Read, s: SequenceUi): void {
-  const { f, at, values, offers, joins } = read;
-  let start = 0;
-  if (s.held >= 0)
-    start = offers.has(s.held)
-      ? followFrom(read, s.held, joins)
-      : numberAt(values, f, s.held);
+  const { f, at, values } = read;
+  const start = s.held >= 0 ? numberAt(values, f, s.held) : 0;
   s.next = noTarget();
   s.prev = noTarget();
   if (start <= 0) {
@@ -277,35 +299,12 @@ export function seek(read: Read, s: SequenceUi): void {
   if (s.prev.n < 1) s.prev.n = 0;
 }
 
-/** The number the line from square `c` leads to. */
-function followFrom(read: Read, c: number, joins: ReadonlySet<number>): number {
-  const { f, values } = read;
-  let from = -1;
-  let at = c;
-  const seen = new Set<number>();
-  while (numberAt(values, f, at) === 0 && !seen.has(at)) {
-    seen.add(at);
-    const to = linesAt(joins, f, at).find((p) => p !== from);
-    if (to === undefined) return 0;
-    from = at;
-    at = to;
-  }
-  return numberAt(values, f, at);
-}
-
 /** Take the selection back to a number still placed, after the square held
  * was emptied, and offer the one after it again. */
 export function backtrack(read: Read, s: SequenceUi): void {
-  const { f, at, values, joins } = read;
+  const { f, at } = read;
   let n = s.select;
   if (s.dir === 0 || n <= 0) {
-    let lead = 0;
-    if (s.held >= 0 && numberAt(values, f, s.held) === 0)
-      for (const p of linesAt(joins, f, s.held)) {
-        lead = followFrom(read, p, joins);
-        if (lead !== 0) break;
-      }
-    s.select = lead > 0 ? lead : n;
     s.dir = 0;
     seek(read, s);
     return;

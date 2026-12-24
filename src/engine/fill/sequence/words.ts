@@ -10,9 +10,11 @@
 import { type Sentence, SQUARE } from "../../contract/hint-words.ts";
 import { NARRATION_LIMIT } from "../../contract/wording-rules.ts";
 import type { StepClause, StepVoice, Voice } from "../../hint/step-voice.ts";
-import { ROUTE_PATH } from "../marks.ts";
+import { PATH_LINK, ROUTE_PATH } from "../marks.ts";
 import { lineOf, nearClauses, pointersSentence } from "./arrow-words.ts";
 import type { RuledOut } from "./arrows.ts";
+import type { LinkReading } from "./hint.ts";
+import { type Linked, type Turned, whyTurned } from "./links.ts";
 import {
   type PathRead,
   type Placed,
@@ -28,7 +30,7 @@ type Shape = "row" | "column" | "diagonal";
 
 /** What the planner supplies for each step it words, over the squares `E` it
  * marks: its terms, and the squares marked by role and sort. */
-export interface SequenceSteps<E> {
+export interface SequenceSteps<E> extends LinkSteps<E> {
   run: End<E>;
   span: End<E>;
   touch: {
@@ -171,6 +173,58 @@ export interface SequenceSteps<E> {
   };
 }
 
+/** What the planner supplies for the steps it words only of a board dealt
+ * links, whose marks `links` are on the links, by their edges. */
+interface LinkSteps<E> {
+  linked: {
+    ring: "square";
+    terms: {
+      n: number;
+      m: number;
+      other: number;
+      why: number;
+      q: number;
+      missing: number;
+      below: boolean;
+    };
+    marks: {
+      outline: { at: readonly E[]; placed: readonly E[]; links: readonly E[] };
+      stripes: { chain: readonly E[] };
+    };
+  };
+  turned: {
+    ring: "square";
+    terms: {
+      n: number;
+      m1: number;
+      d1: number;
+      m2: number;
+      d2: number;
+      one: boolean;
+      single: boolean;
+    };
+    marks: {
+      outline: { at1: readonly E[]; at2: readonly E[]; links: readonly E[] };
+      stripes: { wrong: readonly E[] };
+    };
+  };
+  along: {
+    ring: "square";
+    terms: { n: number; run: StepClause<SequenceSteps<E>, "run", E> };
+    marks: { outline: { links: readonly E[]; through: readonly E[] } };
+  };
+  alongOnly: {
+    ring: "square";
+    terms: { n: number; run: StepClause<SequenceSteps<E>, "run", E>; one: boolean };
+    marks: { outline: { links: readonly E[] }; stripes: { reach: readonly E[] } };
+  };
+  linkedRun: {
+    ring: "path";
+    terms: { run: StepClause<SequenceSteps<E>, "run", E> };
+    marks: { outline: { links: readonly E[] } };
+  };
+}
+
 interface End<E> {
   ring: "square";
   terms: { lo: number; hi: number };
@@ -204,7 +258,7 @@ interface SequenceVoiceModule {
 export const sequenceVoice = (module: object): SequenceVoice =>
   (module as SequenceVoiceModule).voice<number>({
     kind: SQUARE,
-    kinds: { path: ROUTE_PATH },
+    kinds: { path: ROUTE_PATH, links: PATH_LINK },
     value: String,
   });
 
@@ -243,8 +297,24 @@ export type SequenceReason =
       /** The route is the only one because each number keeps to its arrow's
        * line; ignoring the arrows, there are more. */
       readonly arrows: boolean;
+      /** The links the route is the only one keeping to, none where it is the
+       * only one without them. */
+      readonly links: readonly number[];
       readonly tier: number;
-    };
+    }
+  /** Linked boards only: a placed number's link leads to the square, and one
+   * fact rules out the number on its other side. */
+  | { readonly kind: "linked"; readonly by: Linked; readonly tier: number }
+  | Along;
+
+/** Linked boards only: keeping to the links, the number has only this square,
+ * or the square only this number. */
+export interface Along {
+  readonly kind: "along" | "alongOnly";
+  readonly how: LinkReading;
+  readonly placer: "onlySquare" | "beside" | "only" | "linked";
+  readonly tier: number;
+}
 
 /** One placement, with the board it was read from. */
 export interface SequenceFiring {
@@ -496,6 +566,12 @@ function wholeRunSentence(
     ...path,
     ...(run.b ? [run.b.cell] : []),
   ];
+  if (reason.links.length > 0)
+    return speak.sentence("linkedRun", {
+      ring: route,
+      terms: { run: runClause(endsOf(run)) },
+      marks: { outline: { links: reason.links } },
+    });
   // The neighboring run the route leaves room for is named by its ends,
   // so they are outlined too.
   if (other)
@@ -616,15 +692,136 @@ function onlyRunSentence(
   return speak.sentence("onlyOne", { ring: at, terms: { n, span, byRoute }, marks });
 }
 
+const WHYS = ["end", "placed", "far", "room", "leads"] as const;
+
+/** A number that a placed one's link leaves a square. */
+function linkedSentence(
+  speak: SequenceVoice,
+  { f }: PathRead,
+  n: number,
+  { m, at, why }: Linked,
+  ring: readonly number[],
+): Sentence {
+  // The links the sentence follows: out of the placed number, and on.
+  const along = [at, ...ring, ...("chain" in why ? why.chain : [])];
+  if (why.why === "leads") along.push(why.cell);
+  const links = [...f.links]
+    .filter(([, ends]) => ends.every((c) => along.includes(c)))
+    .map(([e]) => e);
+  return speak.sentence("linked", {
+    ring,
+    terms: {
+      n,
+      m,
+      other: 2 * m - n,
+      why: WHYS.indexOf(why.why),
+      q: "q" in why ? why.q : 0,
+      missing: why.why === "room" ? why.missing : 0,
+      below: n > m,
+    },
+    marks: {
+      outline: { at: [at], placed: "cell" in why ? [why.cell] : [], links },
+      // The square itself is ringed.
+      stripes: {
+        chain: "chain" in why ? why.chain.filter((c) => !ring.includes(c)) : [],
+      },
+    },
+  });
+}
+
+/** A number whose other squares each have a link that leads the wrong way. */
+function turnedSentence(
+  speak: SequenceVoice,
+  { f }: PathRead,
+  n: number,
+  { bounds: [b1, b2], wrong }: Turned,
+  ring: readonly number[],
+): Sentence {
+  const links = [...f.links].filter(([, ends]) => ends.some((c) => wrong.includes(c)));
+  return speak.sentence("turned", {
+    ring,
+    terms: {
+      n,
+      m1: b1.m,
+      d1: b1.d,
+      m2: b2?.m ?? 0,
+      d2: b2?.d ?? 0,
+      one: wrong.length === 1,
+      single: links.length === 1,
+    },
+    marks: {
+      outline: {
+        at1: [b1.cell],
+        at2: b2 === undefined ? [] : [b2.cell],
+        links: links.map(([e]) => e),
+      },
+      stripes: { wrong },
+    },
+  });
+}
+
+/** A square the path ends in, and which of its ends that is. */
+function deadEndSentence(
+  speak: SequenceVoice,
+  before: PathRead,
+  n: number,
+  open: number,
+  ring: readonly number[],
+): Sentence {
+  const other = n === 1 ? before.f.last : 1;
+  const why = whyNotEnd(before, other, ring[0]);
+  return speak.sentence("deadEnd", {
+    ring,
+    terms: {
+      n,
+      other,
+      why: why === "placed" ? 0 : why === "reach" ? 1 : 2,
+      // The dead end gives "the path must end here", and the second reason
+      // picks which end: 1 when the last is out of reach.
+      last: n === 1,
+    },
+    marks: { outline: { open: [open] } },
+  });
+}
+
+/** A placement keeping to `links`: by the other squares' links where they say it,
+ * else by what the run can still use. */
+function alongSentence(
+  speak: SequenceVoice,
+  f: SequenceFiring,
+  ring: readonly number[],
+  may: May,
+  links: readonly number[],
+): Sentence {
+  const { n, cell, before } = f;
+  const turned = whyTurned(before, n, cell);
+  if (turned) return turnedSentence(speak, before, n, turned, ring);
+  const run = runSquares(f, may);
+  const clause = runClause(endsOf({ a: run.below, b: run.above }));
+  return f.reason.kind === "along"
+    ? speak.sentence("along", {
+        ring,
+        terms: { n, run: clause },
+        marks: {
+          outline: { links, through: run.squares.filter((i) => i !== cell) },
+        },
+      })
+    : speak.sentence("alongOnly", {
+        ring,
+        terms: { n, run: clause, one: run.lo === run.hi },
+        marks: { outline: { links }, stripes: { reach: run.squares } },
+      });
+}
+
 /** The sentence a firing's step shows. `may` reads the board by the readings
- * the firing's technique was asked of. */
+ * the firing's technique was asked of, and `links` are those an `along`
+ * placement rests on. */
 export function sentenceOf(
   speak: SequenceVoice,
   f: SequenceFiring,
-  may: (byRoute: boolean) => May,
+  { may, links }: { may: (byRoute: boolean) => May; links: readonly number[] },
 ): Sentence {
   const { n, cell, before } = f;
-  const { last } = before.f;
   const at = cellsOf(f);
   switch (f.reason.kind) {
     case "wholeRun":
@@ -649,27 +846,18 @@ export function sentenceOf(
     case "pointers":
       // Every arrow pointing here is outlined, the rivals' reasons with them.
       return pointersSentence(speak, before, at, n, f.reason.ruledOut);
-    case "deadEnd": {
-      const other = n === 1 ? last : 1;
-      const why = whyNotEnd(before, other, cell);
-      return speak.sentence("deadEnd", {
-        ring: at,
-        terms: {
-          n,
-          other,
-          why: why === "placed" ? 0 : why === "reach" ? 1 : 2,
-          // The dead end gives "the path must end here", and the second reason
-          // picks which end: 1 when the last is out of reach.
-          last: n === 1,
-        },
-        marks: { outline: { open: [f.reason.open] } },
-      });
-    }
+    case "deadEnd":
+      return deadEndSentence(speak, before, n, f.reason.open, at);
     case "onlyBeside":
     case "only":
     case "routeBeside":
     case "routeOnly":
       return countedSentence(speak, f, at) ?? onlyRunSentence(speak, f, at, may);
+    case "linked":
+      return linkedSentence(speak, before, n, f.reason.by, at);
+    case "along":
+    case "alongOnly":
+      return alongSentence(speak, f, at, may(true), links);
     case "route": {
       const run = runSquares(f, may(true));
       return speak.sentence("route", {

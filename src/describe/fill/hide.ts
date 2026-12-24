@@ -221,7 +221,7 @@ function whenOf(
   when: string,
 ): { when: string } | { under: Under } {
   const where = `deal hide: ${kind}'s when`;
-  if (settings.some((s) => s.id === when && s.kind === "flag"))
+  if (settings.some((s) => s.id === when && s.kind === "flag" && s.gives === undefined))
     return { when: dealFlag(settings, when, where) };
   return { under: underOf(json, settings, when, where) };
 }

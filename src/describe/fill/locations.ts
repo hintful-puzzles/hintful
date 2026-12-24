@@ -166,6 +166,8 @@ export function checkGaps(p: PlayJson, d: Description, env: Env): void {
       c.at === "edge" &&
       p.gaps?.[k] === undefined &&
       !walled.has(k) &&
+      // A board numbered along one path draws its links itself.
+      p.sequence?.links?.clue !== k &&
       // A board of turned pieces draws its walls itself.
       p.turns?.wall !== k
     )

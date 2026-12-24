@@ -41,6 +41,7 @@ import { derivedClues } from "./fill/derive.ts";
 import { cornerCountOf, edgeMarkValuesOf, tieHoldsOf } from "./fill/edge-marks.ts";
 import { answerEnv, param, present, tierIndex } from "./fill/emit.ts";
 import {
+  type HiddenKindOut,
   hideFormulasOf,
   hideOf,
   moveOf,
@@ -54,7 +55,12 @@ import {
   segmentNames,
 } from "./fill/id-checks.ts";
 import { Letters } from "./fill/letters.ts";
-import { partsOfKinds, recordsOfKinds, universesOf } from "./fill/locations.ts";
+import {
+  partsOfKinds,
+  recordsOfKinds,
+  UNIVERSE,
+  universesOf,
+} from "./fill/locations.ts";
 import { markHoldsOf } from "./fill/mark-holds.ts";
 import { letteredOf, numbersOf, saidOf } from "./fill/numbers.ts";
 import { tierAliasesOf } from "./fill/params.ts";
@@ -150,17 +156,49 @@ function probedRowScoreOf(
  * its `value: range(lo, hi)`, which bounds what a game ID may say. Nothing
  * where there is no `play:`.
  */
+/** The clue kinds a modifier adds that the answer derives, each to its
+ * modifier: not one at a partition's parts, which a board without the modifier
+ * has none of, nor one the deal moves another out to. Each is written as
+ * nothing where the board has none, and only a list of walls is. */
+function modifierKinds(json: DescriptionJson): object | null {
+  const out = Object.entries(json.variations ?? {}).flatMap(([name, v]) =>
+    Object.entries(v.add?.clues ?? {}).flatMap(([kind, c]) =>
+      UNIVERSE[c.at] === undefined || kind === json.deal?.move?.to
+        ? []
+        : [[kind, name]],
+    ),
+  );
+  for (const [kind, name] of out)
+    if (!(json.id ?? []).some((s) => "wallRuns" in s && s.wallRuns === kind))
+      throw new CompileError(
+        `variations ${name}: ${kind}, which the id writes as something where there is none`,
+      );
+  return out.length === 0 ? null : Object.fromEntries(out);
+}
+
+/** What the deal says of the kinds only some boards are dealt, by their ruleset
+ * or their modifier. */
+function kindsOnSome(json: DescriptionJson, id: readonly IdSegmentJson[]): object {
+  const modified = modifierKinds(json);
+  if (ruledKinds(json).size === 0 && modified === null) return {};
+  return { idKinds: id.map(segmentNames), ...present("variationKinds", modified) };
+}
+
 /** The deal's hiding fields each need a hide: `stripFrom` and `hideFrom`
- * any, and `symmetric` one of a single kind. */
-function checkHiding(json: DescriptionJson, hide: readonly unknown[] | null): void {
+ * any, and `symmetric` one whose first kind is at cells: its clues are the
+ * symmetric ones. */
+function checkHiding(
+  json: DescriptionJson,
+  hide: readonly HiddenKindOut[] | null,
+): void {
   const { stripFrom, hideFrom, symmetric } = json.deal ?? {};
   if (stripFrom !== undefined && hide === null)
     throw new CompileError("deal stripFrom: everyClue, where the deal hides");
   if (hideFrom !== undefined && hide === null)
     throw new CompileError("deal hideFrom: askedTier, where the deal hides");
-  if (symmetric !== undefined && hide?.length !== 1)
+  if (symmetric !== undefined && json.clues?.[hide?.[0]?.kind ?? ""]?.at !== "cell")
     throw new CompileError(
-      "deal symmetric: the symmetry of the clues left, and no hide of one kind",
+      "deal symmetric: the symmetry of the first hidden kind's clues, and it is none at a cell",
     );
 }
 
@@ -513,7 +551,7 @@ function dealOf(
     // A record's sides of a kind valued 0 or 1 are written from both ends,
     // and of one valued 0 to 2 from the end it names.
     id: id.map((seg) => idSegment(seg, json, d, probed)),
-    ...(ruledKinds(json).size === 0 ? {} : { idKinds: id.map(segmentNames) }),
+    ...kindsOnSome(json, id),
     universes,
     ...perKinds.perValue,
     ...present("lettered", lettered),

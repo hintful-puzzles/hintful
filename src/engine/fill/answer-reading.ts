@@ -158,7 +158,8 @@ export function readingOf(module: BornModule): AnswerReading {
     ...(module.probed === undefined ? {} : { probed: module.probed }),
     ...(counted === null ? {} : { counts: (b) => countRecords(b, counted) }),
     ...(listed === null ? {} : { list: (b) => listRecords(b, listed) }),
-    off: (b) => offKinds(deal, b.dealt as Readonly<Record<string, number>>),
+    off: (b) =>
+      offKinds(deal, b.dealt as Readonly<Record<string, number>>, b.variations),
     ...edgeReading(module),
     ...clueReading(module),
   };

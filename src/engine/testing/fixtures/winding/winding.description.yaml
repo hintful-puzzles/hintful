@@ -7,6 +7,7 @@
 # (`wide: true`), of a board whose outline a setting shapes and a variation
 # rims, of a size read off the clues, and of settings that narrow each other
 # and are written as one letter, on a menu that names a board by that letter;
+# and of links between squares, which a variation deals beside the numbers;
 # and of flags of the deal's that keep the path's ends and turn a symmetry
 # on, on a description that names no game.
 game: winding
@@ -22,6 +23,7 @@ sizes:
   top: { min: 1, of: "count(c in cells where clue(wall, c) = none)" }
 space:
   grid: { w: "w", h: "h", outline: { off: wall, shape: { by: shape }, rim: Framed } }
+  edges: king
   units: []
 answer:
   # A square off the board holds top + 1.
@@ -101,6 +103,64 @@ variations:
             and ((n > 1 and not (exists p in nbr(c): n - 1 in cand(p)))
             or (n < top and not (exists p in nbr(c): n + 1 in cand(p)))):
             strike(c, n)
+  # Some pairs of neighbors are joined: the path steps between the two.
+  Linked:
+    add:
+      define:
+        # Whether a link joins squares a and b, corner to corner or side by
+        # side.
+        tied(a, b): "clue(link, edge(a, b)) != none"
+        # The links at square c.
+        ties(c): "count(p in nbr(c) where tied(c, p))"
+        # Whether the path may step between neighbors c and p: along their
+        # link, or where neither has both its links elsewhere.
+        way(c, p): "tied(c, p) or (ties(c) < 2 and ties(p) < 2)"
+      clues:
+        link:
+          at: edge
+          value: "range(1, 1)"
+          # A wall holds one more than the last number, and is linked to
+          # nothing.
+          means: >-
+            clue(wall, end1(at)) = none and clue(wall, end2(at)) = none
+            and abs(value(end1(at)) - value(end2(at))) = 1
+      techniques:
+        # A square linked to a placed number holds the one before or after.
+        - id: linkNext
+          tier: Easy
+          for: "c in cells where known(c) and clue(wall, c) = none, p in nbr(c) where tied(c, p) and not known(p)"
+          conclude: "forall d in cand(p) where abs(d - value(c)) != 1: strike(p, d)"
+        # With one of the two left, the square holds it.
+        - id: linked
+          tier: Easy
+          for: >-
+            c in cells where not known(c) and clue(wall, c) = none and |cand(c)| = 1
+            and (exists p in nbr(c): tied(c, p) and known(p))
+          conclude: "place(c, first(cand(c)))"
+        # A number in a square with a link has the one before it or after it
+        # along the link, and with two links, one along each.
+        - id: linkPair
+          tier: Normal
+          for: "c in cells where not known(c) and clue(wall, c) = none, p in nbr(c) where tied(c, p)"
+          conclude: "forall d in cand(c) where not (d - 1 in cand(p) or d + 1 in cand(p)): strike(c, d)"
+        - id: linkMiddle
+          tier: Normal
+          for: >-
+            c in cells where not known(c) and clue(wall, c) = none,
+            a in nbr(c) where tied(c, a), b in nbr(c) where b != a and tied(c, b)
+          conclude: >-
+            forall d in cand(c) where not ((d - 1 in cand(a) and d + 1 in cand(b))
+            or (d - 1 in cand(b) and d + 1 in cand(a))): strike(c, d)
+        # A missing number has a square to come from and one to go on to, and
+        # neither is one whose links both lead elsewhere.
+        - id: linkFull
+          tier: Hard
+          for: "n in range(1, top) where not held(n)"
+          conclude: >-
+            forall c in cells where n in cand(c)
+            and ((n > 1 and not (exists p in nbr(c) where way(c, p): n - 1 in cand(p)))
+            or (n < top and not (exists p in nbr(c) where way(c, p): n + 1 in cand(p)))):
+            strike(c, n)
 settings:
   mode:
     kind: code
@@ -159,10 +219,20 @@ settings:
     words: framed
     rule: a ring of squares round the grid is left out.
     tiers: [Normal, Tricky]
+    only: { Linked: false }
+  Linked:
+    kind: flag
+    gives: variation
+    letter: K
+    kw: linked
+    name: Linked
+    words: linked
+    rule: some neighboring squares are linked, a number and the next.
 freedom: { kind: fill }
 deal:
   answer: a path through every square, each number beside the next
   number: as many hidden as the board stays at its tier
+  link: as many hidden as the board stays at its tier
   tier: one of the tiers
   sample:
     tour: { step: "p in nbr(c)" }
@@ -171,6 +241,7 @@ deal:
     # where both ends are kept.
     number:
       keep: "clue(number, at) = 1 or (ends = 1 and clue(number, at) = top)"
+    link: { when: Linked, last: true }
   symmetric: symmetrical
   # Measured by no one: a board this small stands for a size with no tier.
   unreached:
@@ -185,10 +256,18 @@ deal:
     when: Framed
 id:
   - { digits: number, apart: "_", capitals: wall, rim: arrow }
+  - { wallRuns: link, after: "," }
 tierLetters: enth
 play:
   sequence:
     number: number
+    links:
+      clue: link
+      readings:
+        next: [nextTo, linkNext]
+        along: [nextTo, linkNext, reach, linkPair, linkMiddle]
+        full: [nextTo, linkNext, reach, linkPair, linkMiddle, overlap, linkFull]
+      place: linked
     readings:
       touch: [onLine, nextTo]
       reach: [onLine, nextTo, reach]
@@ -215,6 +294,11 @@ names:
   overlap: "a square beside neither neighbor"
   onlyNumberNear: "the only number left beside its neighbor"
   overlapEdges: "a square beside neither neighbor"
+  linkNext: "a link from a placed number"
+  linked: "a square linked to a placed number"
+  linkPair: "a link between two empty squares"
+  linkMiddle: "a square with both its links"
+  linkFull: "a square with both its links"
 techniques:
   - kind: peer.placed
     as: once
@@ -302,6 +386,8 @@ phrases:
   reaches: >-
     {if byRoute: steps to {ring: the ringed square} by {stripes reach: the striped squares}
     | can reach {ring: the ringed square} ({stripes reach: its area, striped})}
+  # A square whose link leads where the path could not go on.
+  wrongWay: "{outline links: {if single: the link | the links}} {if single: leads | lead} the wrong way from {stripes wrong: the striped {if one: square | squares}}"
   # How the missing numbers a pointers step lists stand to the square.
   pointed: "{if loose: could go | point}"
 steps:
@@ -457,7 +543,7 @@ steps:
     ring: square
     terms: { n: number, run: { clause: [run] } }
     marks: { outline: [through] }
-    look: "{run} must step through {outline through: the outlined squares}"
+    look: "{run} can only use {outline through: the outlined squares}"
     move: "{n} can only go in {ring: the ringed square}"
   # What a number must be near, in Edges mode: `d` steps of each of
   # `targets`, a placed number or the line of a missing one.
@@ -586,4 +672,70 @@ steps:
     ring: path
     terms: { run: { clause: [run] }, other: { clause: [run] } }
     look: "Only one route for {run} lets {other} through"
+    move: "it must take {ring: the drawn route}"
+  # A placed number's link leads to the square, so it holds the number before
+  # or after, and one of the two cannot be there: the path ends (`why` 0), it,
+  # `q`, is placed (1), the square is too far from `q` (2), the links run through
+  # more squares than the numbers `missing` that way (3), or they lead to `q`,
+  # the other way (4). `other` is the one ruled out, and `below` says it is the lower.
+  linked:
+    ring: square
+    terms: { n: number, m: number, other: number, why: number, q: number, missing: number, below: flag }
+    marks: { outline: [at, placed, links], stripes: [chain] }
+    move: "it must be {n}"
+    wordings:
+      - when: "why = 0"
+        look: "{outline links: A link} joins {ring: this square} to {outline at: {m}}, an end of the path"
+      - when: "why = 1"
+        look: "{outline links: A link} joins {outline at: {m}} to {ring: this square}, and {outline placed: {q}} is placed already"
+      - when: "why = 2"
+        look: "{outline links: A link} joins {outline at: {m}} to {ring: this square}, and {other} would be too far from {outline placed: {q}}"
+      - when: "why = 3"
+        look: "{outline at: {m}}'s {outline links: links} go on through {stripes chain: the striped squares}, too many for the {missing: one number | {missing} numbers} missing {if below: below | above} it"
+      - look: "{outline at: {m}}'s {outline links: links} lead from {ring: this square} to {outline placed: {q}}"
+  # A number must be within `d1` steps of `m1`, and `d2` of `m2` where both are
+  # given, and each other square that is has a link leading where the path
+  # could not go: away from the number's neighbors, or too far for them.
+  turned:
+    ring: square
+    terms: { n: number, m1: number, d1: number, m2: number, d2: number, one: flag, single: flag }
+    marks: { outline: [at1, at2, links], stripes: [wrong] }
+    move: "{n} must be in {ring: the ringed one}"
+    wordings:
+      - when: "|outlineAt2| = 0 and d1 = 1"
+        look: "Next to {outline at1: {m1}}, {wrongWay}"
+      - when: "|outlineAt2| = 0"
+        look: "In reach of {outline at1: {m1}}, {wrongWay}"
+      - when: "d1 = 1 and d2 = 1"
+        look: "Next to both {outline at1: {m1}} and {outline at2: {m2}}, {wrongWay}"
+      - look: "In reach of both {outline at1: {m1}} and {outline at2: {m2}}, {wrongWay}"
+  # Keeping to the links, a run steps through the outlined squares, and `n`
+  # has only this one on any such route.
+  along:
+    ring: square
+    terms: { n: number, run: { clause: [run] } }
+    marks: { outline: [links, through] }
+    wordings:
+      - when: "|outlineThrough| = 0"
+        look: "With {outline links: these links}, {run} can only take {ring: this square}"
+        move: "it must be {n}"
+      - look: "With {outline links: these links}, {run} can only use {outline through: the outlined squares}"
+        move: "{n} must be in {ring: the ringed one}"
+  # Keeping to the links, one run steps to the square, and of its numbers
+  # only `n` can stand there; `one` where it is the run's only number.
+  alongOnly:
+    ring: square
+    terms: { n: number, run: { clause: [run] }, one: flag }
+    marks: { outline: [links], stripes: [reach] }
+    move: "it must be {n}"
+    wordings:
+      - when: "one"
+        look: "With {outline links: these links}, only {run} ({stripes reach: striped}) can fill {ring: this square}"
+      - look: "With {outline links: these links}, only {run} ({stripes reach: striped}) can fill {ring: this square}, and only with {n}"
+  # Keeping to the links, a run has one route.
+  linkedRun:
+    ring: path
+    terms: { run: { clause: [run] } }
+    marks: { outline: [links] }
+    look: "With {outline links: these links}, {run} has only one route"
     move: "it must take {ring: the drawn route}"

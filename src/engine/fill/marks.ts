@@ -91,6 +91,10 @@ export const ASKED_ARROW: MarkKind<Point> = {
   key: (p) => `${p.x},${p.y}`,
 };
 
+/** A link between two squares of a numbered path, by its edge's number: its bar
+ * is drawn in the hint's outline color. */
+export const PATH_LINK: MarkKind<number> = { name: "path-link", key: String };
+
 /** A square of a whole run's route on a numbered path: each square it fills is
  * ringed, with the path's line through it inside the ring. */
 export const ROUTE_PATH: MarkKind<number> = {

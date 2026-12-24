@@ -4,7 +4,7 @@
  */
 
 import { type Narration, SQUARE, stepMarks } from "../../contract/hint-words.ts";
-import { ROUTE_PATH } from "../marks.ts";
+import { PATH_LINK, ROUTE_PATH } from "../marks.ts";
 
 export const HINT_RING = 1;
 export const HINT_OUTLINE = 2;
@@ -15,6 +15,8 @@ export interface SequenceHintMarks {
   readonly hinted: Uint8Array;
   /** The squares each route square's line runs toward. */
   readonly routed: readonly (readonly number[])[];
+  /** The dealt links a step reasons from, by their edges. */
+  readonly links: ReadonlySet<number>;
 }
 
 /** The marks of `step` on a board of `size` squares holding `values`. */
@@ -39,5 +41,5 @@ export function sequenceHintMarks(
     routed[route[k - 1]].push(route[k]);
     routed[route[k]].push(route[k - 1]);
   }
-  return { hinted, routed };
+  return { hinted, routed, links: new Set(marks.of("outline", PATH_LINK)) };
 }

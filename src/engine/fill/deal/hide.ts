@@ -30,6 +30,9 @@ export interface Hide {
   /** Every hidden clue's index in that numbering, but those of a kind hidden
    * whole: a board that does not finish without them is drawn again. */
   allShown(clues: Clues): number[];
+  /** Those a deal starts from: where the clues are symmetric, no clue of the
+   * first kind a square of whose orbit has none, which cannot be shown so. */
+  dealtShown(clues: Clues): number[];
   /** The indices of the clues at the squares of clue `i`'s orbit under the
    * deal's symmetry, its own first, or `null` where a square has none. */
   orbitClues(list: ClueList, i: number): number[] | null;
@@ -83,6 +86,7 @@ export function hideOf(cx: DealContext): Hide {
     keeping: (clues, shown) => keeping(cx, clues, shown),
     keptOf: (clues) => keptOf(cx, clues),
     allShown: (clues) => allShown(cx, clues),
+    dealtShown: (clues) => dealtShown(cx, clues),
     orbitClues: (list, i) => orbitClues(cx, list, i),
     unitsOf: (clues, shown) => unitsOf(cx, clues, shown),
     groupsOf: (clues, units) => groupsOf(cx, clues, units),
@@ -108,6 +112,13 @@ function allShown({ hide }: DealContext, clues: Clues): number[] {
   return Array.from({ length: offsets[offsets.length - 1] }, (_, i) => i).filter(
     (i) => !hiddenWhole(i),
   );
+}
+
+function dealtShown(cx: DealContext, clues: Clues): number[] {
+  const all = allShown(cx, clues);
+  if (cx.hide.symmetry === "none") return all;
+  const list = clues[cx.hide.kind as ClueKind] as ClueList;
+  return all.filter((i) => i >= list.at.length || orbitClues(cx, list, i) !== null);
 }
 
 function orbitClues(
@@ -203,7 +214,7 @@ function keptOf(cx: DealContext, clues: Clues): Set<number> {
       if (hideKeep(cx.sp, read, k, at)) {
         out.add(offsets[n] + i);
         // Where the clues left are symmetric, its orbit is kept with it.
-        if (symmetry !== "none")
+        if (symmetry !== "none" && n === 0)
           for (const j of orbitClues(cx, list, i) ?? []) out.add(j);
       }
   }
@@ -233,7 +244,9 @@ function unitsOf(
   const of = new Set(shown);
   const out: number[][] = [];
   for (const i of shown) {
-    const unit = (orbitClues(cx, list, i) ?? [i]).filter((j) => of.has(j));
+    // The first kind's clues are the symmetric ones, and come first.
+    const orbit = i < list.at.length ? orbitClues(cx, list, i) : null;
+    const unit = (orbit ?? [i]).filter((j) => of.has(j));
     // Once, at the orbit's first clue still shown.
     if (Math.min(...unit) === i) out.push(unit);
   }

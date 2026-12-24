@@ -14,49 +14,60 @@ hint:
     - {w: 5, h: 5, diff: 3, sizes: {moves: 2}, settings: {ends: 0}, variations: [Edges]}
     - {w: 6, h: 6, diff: 2, settings: {ends: 0}}
     - {w: 6, h: 6, diff: 3, settings: {ends: 0}}
+    - {w: 5, h: 5, diff: 3, sizes: {moves: 2}, variations: [Links]}
+    - {w: 6, h: 6, diff: 3, variations: [Links]}
   pins:
-    # Held on 718 of 864 positions walked.
+    # Held on 917 of 1126 positions walked.
     touch: "5x5mRdn:c10a21_22_25_12b19_15_13_7c4b1c"
-    # Held on 105 of 864 positions walked.
+    # Held on 196 of 1126 positions walked.
     reach: "5x5mRdn:10a1_2_3a9_7d22b15_13_20_18e25"
-    # Held on 36 of 864 positions walked.
+    # Held on 28 of 1126 positions walked.
     deadEnd:
       id: "6x6mOEdh:m28g7i3_2_15b"
       moves:
         - {set: [26, 1]}
         - {set: [25, 4, 19, 5, 20, 6]}
-    # Held on 121 of 864 positions walked.
+    # Held on 205 of 1126 positions walked.
     onlyBeside:
       id: "6x7mRdh:a36_1i21_33a42d18c24b15_7b26_30a10_8_27c12a"
       moves:
         - {set: [37, 28, 38, 29]}
-    # Held on 83 of 864 positions walked.
+    # Held on 94 of 1126 positions walked.
     only: "6x6mOEdh:c12e7e2d24a34e29g"
-    # Held on 35 of 864 positions walked.
+    # Held on 67 of 1126 positions walked.
     route:
       id: "6x6mOEdh:f11b32a34_10f16_19b24l"
       moves:
         - {set: [10, 33]}
-    # Held on 58 of 864 positions walked.
+    # Held on 191 of 1126 positions walked.
     routeBeside:
       id: "6x7mRdh:5a8d3a14_10_12a1e18d20a29_30a34a22_25_38_36f42"
       moves:
         - {set: [3, 9]}
         - {set: [5, 11]}
         - {set: [22, 31, 17, 32, 23, 33]}
-    # Held on 12 of 864 positions walked.
+    # Held on 22 of 1126 positions walked.
     routeOnly:
       id: "6x7mRdh:28b7c29a31_1_4e2b24_11a42b23_12c37_38d19a39b"
       moves:
         - {set: [16, 3]}
         - {set: [5, 5, 4, 6]}
         - {set: [13, 25, 6, 26, 1, 27]}
-    # Held on 146 of 864 positions walked.
+    # Held on 141 of 1126 positions walked.
     lines: "5x5mEEdn:13_4_3_10_1_14_18_5e2_9e16_15e7_20_25d23_22e12_24_6_8_21_19_17_11"
-    # Held on 77 of 864 positions walked.
+    # Held on 101 of 1126 positions walked.
     pointers: "5x5mEEdh:18_22_15_16_3_1_9_14e10_11e13_2e12_19e6_5a24c25_8_23_21_20_7_4_17"
-    # Held on 779 of 864 positions walked.
+    # Held on 1037 of 1126 positions walked.
     wholeRun: "5x5mRdn:25c6a1_3_8_7_22_16a11e12b18_14a"
+    # Held on 94 of 1126 positions walked.
+    linked: "5x5mRLdh:d1b11b7b13_25c14b20c,nujx"
+    # Held on 66 of 1126 positions walked.
+    along: "5x5mRLdh:c6a12c4a14b1_17h25,faiwaohb"
+    # Held on 33 of 1126 positions walked.
+    alongOnly:
+      id: "5x5mRLdh:a25b1_6f10_20a13g17a,tkjaz"
+      moves:
+        - {set: [24, 18]}
 
 tiers:
   # The smallest boards, by grid: O the rectangle without diagonals, R with
@@ -93,6 +104,12 @@ tiers:
     - 3x2mCdh
     - 4x2mCdh
     - 3x3mHdn
+    # With links, far fewer.
+    - 2x2mRLdn
+    - 2x3mHLdn
+    - 3x2mOLdt
+    - 2x3mRLdh
+    - 2x3mCLdh
   # The tiers those sizes do have, and the sizes beside them.
   dealt:
     - 2x4mOdn
@@ -112,9 +129,17 @@ tiers:
     - 4x3mHdn
     - 2x3mEEdn
     - 2x5mEEdh
+    - 2x3mOLdn
+    - 2x3mCLdt
+    - 3x3mRLdn
+    - 2x7mRLdh
+    - 3x3mHLdn
 
 ids:
   - {id: "3x3mOdn:c4_9c1", writesBack: true}
+  # Links follow the numbers, and only on a board with them.
+  - {id: "3x3mOLdn:c4_9c1,2r", writesBack: true}
+  - {id: "3x3mOdn:c4_9c1,2r", refused: DESC_TOO_LONG}
   # A clue of 0 would read as an empty square the player cannot fill.
   - {id: "3x3mO:0_2eA9", refused: DESC_OUT_OF_RANGE}
   - {id: "3x3mO:1_2eA10", refused: DESC_OUT_OF_RANGE}
@@ -132,6 +157,7 @@ params:
   # Hexagon mode's board is a regular hexagon, wider across its corners than
   # across its flats at every size.
   - {read: "7x7mH", wide: true}
+  - {read: "7x7mHL", wide: true}
   - {read: "6x7mEEdn", full: "6x7mEEdn", label: "Classic: 6x7 Normal, Edges, hidden ends"}
   # An Edges string that names no tier is Normal, Edges having no Easy.
   - {read: "5x5mE", full: "5x5mEdn"}
@@ -140,6 +166,8 @@ params:
   - {read: "6x7mundefinedde", full: "6x7mRde"}
   - {read: "5x5mEEde", refused: "Difficulty must be Normal, Tricky or Hard while Edge clues is on."}
   - {read: "5x5mEEdnS", refused: "Symmetrical clues must be off while Edge clues is on."}
+  - {read: "7x7mHLdn", full: "7x7mHLdn", label: "Hex: 7x7 Normal, Hexagon, Links"}
+  - {read: "3x3mRLdn"}
   - {read: "3x3mRdn", refused: "No 3x3 Classic puzzle is Normal."}
   - {read: "2x9mRdh", refused: "No 2x9 Classic puzzle is Hard."}
   - {read: "2x4mOdh", refused: "No 2x4 Orthogonal puzzle is Hard."}

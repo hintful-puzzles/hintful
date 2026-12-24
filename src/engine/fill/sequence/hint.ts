@@ -38,23 +38,26 @@
 import type { HintStep, HintTrackVerdict } from "../../contract/game.ts";
 import { DEDUCTION_EXHAUSTED, type HintRefusal } from "../../contract/hint-refusal.ts";
 import { deduceHintPlan } from "../../hint/hint-plan.ts";
-import { PLACE } from "../../solve/describe-runtime.ts";
+import { clueList, PLACE } from "../../solve/describe-runtime.ts";
 import { type FrontierCandidate, HintFrontier } from "../../solve/hint-frontier.ts";
 import {
   type LadderEntry,
   ladderTechniques,
   runLadder,
 } from "../../solve/ladder-runtime.ts";
-import type { FillBoard } from "../board.ts";
+import type { ClueKind, FillBoard } from "../board.ts";
 import type { Edit } from "../edit.ts";
 import { applyMove, type FillMove } from "../notes.ts";
 import type { FillRenderModule } from "../render/setup.ts";
 import { capsOf, isAnswerOf, ladderOf, marksOf } from "../solving.ts";
+import { listOf } from "../space.ts";
 import { linesAt, linesCost, pointersAt } from "./arrows.ts";
+import { fewestLinks, linkedRoute, whyLinked } from "./links.ts";
 import { type PathRead, readPath } from "./premises.ts";
 import {
   leavesRoom,
   mustVisit,
+  type Run,
   runRoutes,
   runsOf,
   runWith,
@@ -62,6 +65,7 @@ import {
 } from "./runs.ts";
 import { positionsOf, sequenceFacts } from "./sequence.ts";
 import {
+  type Along,
   cellsOf,
   openNeighbors,
   type SequenceFiring,
@@ -78,19 +82,36 @@ export interface SequencePlay {
    * measures a missing number from the placed numbers beside it on the path,
    * `reach` from the nearest placed either way, and `route` also asks that a
    * number touch squares the numbers before and after it may take. */
-  readonly readings: Readonly<Record<Reading, readonly string[]>>;
+  readonly readings: Readonly<Record<StepReading, readonly string[]>>;
   /** The placing techniques the planner asks of a reading. */
-  readonly places: Readonly<Record<Placer, string>>;
+  readonly places: Readonly<Record<Exclude<Placer, "linked">, string>>;
+  /** Of a board dealt links (`links.ts`). */
+  readonly links?: LinksPlay;
 }
 
-export type Reading = "touch" | "reach" | "route";
+/** How a board's links are read. */
+interface LinksPlay {
+  /** The clue kind at an edge whose two squares hold a number and the next. */
+  readonly clue: string;
+  /** The striking techniques of the readings that keep to the links: `next`
+   * strikes a square linked to a placed number, `along` follows the links from
+   * square to square, and `full` also closes a square that has both its links
+   * to the squares beside it. */
+  readonly readings: Readonly<Record<LinkReading, readonly string[]>>;
+  /** The placing technique of a square linked to a placed number. */
+  readonly place: string;
+}
+
+export type LinkReading = "next" | "along" | "full";
+type Reading = "touch" | "reach" | "route" | LinkReading;
 
 /** A placing technique, as the planner asks it: a number with one square left,
  * a square the path ends in, a square with one number left beside a placed
  * neighbor, and any square with one number left. */
-export type Placer = "onlySquare" | "deadEnd" | "beside" | "only";
+export type Placer = "onlySquare" | "deadEnd" | "beside" | "only" | "linked";
 
-const READINGS: readonly Reading[] = ["touch", "reach", "route"];
+type StepReading = Exclude<Reading, LinkReading>;
+const READINGS: readonly StepReading[] = ["touch", "reach", "route"];
 
 /**
  * How far ahead the plan is computed: a UX bound, not a correctness one. A
@@ -116,11 +137,17 @@ export const SEQUENCE_RUNGS = [
   "lines",
   "pointers",
   "wholeRun",
+  "linked",
+  "along",
+  "alongOnly",
 ] as const satisfies readonly SequenceReason["kind"][];
 
 /** A technique that is one reading asked of one placer: every one but those
  * told apart by their own reasons. */
-type PlainKind = Exclude<SequenceReason["kind"], "wholeRun" | "pointers" | "lines">;
+type PlainKind = Exclude<
+  SequenceReason["kind"],
+  "wholeRun" | "pointers" | "lines" | "linked" | "along" | "alongOnly"
+>;
 
 /** A board read by one of the readings. */
 interface BoardReading {
@@ -205,6 +232,17 @@ function pathOf(cx: SequenceCx, board: FillBoard): PathRead {
   return read;
 }
 
+/** The striking techniques of reading `how`. */
+function techniquesOf(play: SequencePlay, how: Reading): readonly string[] {
+  if (how === "next" || how === "along" || how === "full")
+    return play.links?.readings[how] ?? [];
+  return play.readings[how];
+}
+
+/** The technique placer `p` is. */
+const placerOf = (play: SequencePlay, p: Placer): string | null =>
+  p === "linked" ? (play.links?.place ?? null) : play.places[p];
+
 /** The board as reading `how` narrows it, from the board alone, so nothing it
  * holds outlives the board it was read from; `null` where its numbers
  * contradict one another, or the reading finds the marks inconsistent. */
@@ -215,14 +253,14 @@ function narrowed(
 ): BoardReading | null {
   const { marks, ok, entries } = marksOf(module, board);
   if (!ok) return null;
-  const ids = play.readings[how];
+  const ids = techniquesOf(play, how);
   const strikes = entries.filter((e) => ids.includes(e.id));
   if (runLadder(marks, ladderTechniques(marks, strikes, capsOf(module, tiers), {})))
     return null;
   return {
     may: (cell, n) => marks.has(cell, n),
     placements(placer) {
-      const entry = entries.find((e) => e.id === play.places[placer]);
+      const entry = entries.find((e) => e.id === placerOf(play, placer));
       const got = entry?.run.firings?.(marks);
       if (got === undefined || got === "contradiction") return [];
       const out: { cell: number; n: number }[] = [];
@@ -257,17 +295,21 @@ function tiersOf({ play, tiers }: SequenceCx, entries: readonly LadderEntry[]) {
   };
   // A reading is as hard as the techniques it adds to the one before it, the
   // easiest of them that the board has.
-  const of: Record<Reading, number> = { touch: 0, reach: 0, route: 0 };
-  let tier = 0;
-  let before: readonly string[] = [];
-  for (const how of READINGS) {
-    const added = play.readings[how].filter((id) => !before.includes(id));
-    tier = Math.max(tier, lowest(added) ?? tier);
-    of[how] = tier;
-    before = play.readings[how];
-  }
+  const of = { touch: 0, reach: 0, route: 0, next: 0, along: 0, full: 0 };
+  const climb = (readings: readonly Reading[]): void => {
+    let tier = 0;
+    let before: readonly string[] = [];
+    for (const how of readings) {
+      const ids = techniquesOf(play, how);
+      tier = Math.max(tier, lowest(ids.filter((id) => !before.includes(id))) ?? tier);
+      of[how] = tier;
+      before = ids;
+    }
+  };
+  climb(READINGS);
+  climb(["next", "along", "full"]);
   return (how: Reading, placer: Placer): number =>
-    Math.max(of[how], lowest([play.places[placer]]) ?? tiers);
+    Math.max(of[how], lowest([placerOf(play, placer) ?? ""]) ?? tiers);
 }
 
 /** The reading and placer each plain technique is. */
@@ -311,6 +353,59 @@ function deadEnd(cx: SequenceCx): Finder {
     const [open] = openNeighbors(pathOf(cx, board), first.cell);
     return { reason: { kind: "deadEnd", open }, ...first };
   };
+}
+
+/** A square a link from a placed number leaves one number for, where a fact on
+ * the board says which. */
+function linkedFinder(cx: SequenceCx, how: LinkReading, tier: number): Finder {
+  return (board, focus) => {
+    for (const p of placementsBy(cx, board, [how, "linked"], focus)) {
+      const by = whyLinked(pathOf(cx, board), p.n, p.cell);
+      if (by) return { reason: { kind: "linked", by, tier }, ...p };
+    }
+    return null;
+  };
+}
+
+/** A placement the links make, by a number's squares or a square's numbers. */
+function alongFinder(
+  cx: SequenceCx,
+  how: LinkReading,
+  placer: "onlySquare" | "beside" | "only" | "linked",
+  tier: number,
+): Finder {
+  const kind = placer === "onlySquare" ? "along" : "alongOnly";
+  return (board, focus) => {
+    const [first] = placementsBy(cx, board, [how, placer], focus);
+    return first ? { reason: { kind, how, placer, tier }, ...first } : null;
+  };
+}
+
+/** The links an `along` placement rests on: as few of the board's as still
+ * make it. */
+function linksOf(
+  cx: SequenceCx,
+  f: SequenceFiring,
+  { how, placer }: Along,
+): readonly number[] {
+  const board = cx.boardsOf.get(f.before);
+  const clue = cx.play.links?.clue;
+  if (board === undefined || clue === undefined) return [];
+  const { byAt } = listOf(board.dealt, clue as ClueKind);
+  return fewestLinks([...f.before.f.links.keys()], (kept) => {
+    const dealt = {
+      ...board.dealt,
+      [clue]: clueList(
+        [...kept],
+        kept.map(() => 1),
+        byAt.length,
+      ),
+    };
+    const got = narrowed(cx, { ...board, dealt } as FillBoard, how);
+    return (
+      got?.placements(placer).some((p) => p.n === f.n && p.cell === f.cell) === true
+    );
+  });
 }
 
 /** The route placement the lines explain most simply. */
@@ -360,6 +455,44 @@ const spilled = (
   own: readonly number[],
 ): boolean => after.values.some((v, i) => v !== before.values[i] && !own.includes(i));
 
+/** A run's one route, and why there is no other. */
+interface OnlyRoute {
+  readonly route: readonly number[];
+  /** The squares no other run reaches, where it is the only one to take them. */
+  readonly must: readonly number[];
+  /** The first number of the run it leaves a way through, where that is why. */
+  readonly room: number | null;
+  /** The links it is the only one keeping to, where that is why. */
+  readonly links: readonly number[];
+}
+
+/** The one route `run` could take that `agrees`, by the simplest reason there is
+ * only one; `null` where none leaves one. */
+function onlyRoute(
+  before: PathRead,
+  run: Run,
+  agrees: (route: readonly number[]) => boolean,
+): OnlyRoute | null {
+  const plainly = { must: [], room: null, links: [] };
+  const one = (must: number[]): readonly number[] | null => {
+    const routes = runRoutes(before, run, must);
+    return routes?.length === 1 && agrees(routes[0]) ? routes[0] : null;
+  };
+  const free = one([]);
+  if (free) return { ...plainly, route: free };
+  const must = mustVisit(before, run);
+  const taking = must.length > 0 ? one(must) : null;
+  if (taking) return { ...plainly, route: taking, must };
+  const kept = before.f.links.size > 0 ? linkedRoute(before, run) : null;
+  if (kept && agrees(kept.route)) return { ...plainly, ...kept };
+  const left = leavesRoom(before, run, (values) =>
+    readPath(before.f, values, positionsOf(values, before.f)),
+  );
+  if (left && agrees(left.route))
+    return { ...plainly, route: left.route, room: left.other.lo };
+  return null;
+}
+
 /**
  * The whole run `first` belongs to as one step, when the run has exactly one
  * route: through the empty squares at all, or through every square no other
@@ -375,42 +508,19 @@ function wholeRun(first: SequenceFiring, tier: number): SequenceFiring | null {
   const { before } = first;
   const run = runWith(before, first.n);
   if (!run || run.lo === run.hi || run.hi - run.lo + 1 > WHOLE_RUN_MAX) return null;
-  const agrees = (route: readonly number[] | null) =>
-    route !== null && route[first.n - run.lo] === first.cell;
-  // The one route, if there is one; it must agree with the step that began it.
-  const one = (must: number[]) => {
-    const routes = runRoutes(before, run, must);
-    const route = routes !== null && routes.length === 1 ? routes[0] : null;
-    return agrees(route) ? route : null;
-  };
-  let must: number[] = [];
-  let room: number | null = null;
-  let route = one(must);
-  if (!route) {
-    must = mustVisit(before, run);
-    route = must.length > 0 ? one(must) : null;
-  }
-  if (!route) {
-    must = [];
-    const left = leavesRoom(before, run, (values) =>
-      readPath(before.f, values, positionsOf(values, before.f)),
-    );
-    if (left && agrees(left.route)) {
-      route = left.route;
-      room = left.other.lo;
-    }
-  }
-  if (!route) return null;
+  const only = onlyRoute(before, run, (r) => r[first.n - run.lo] === first.cell);
+  if (!only) return null;
+  const { route, must, room, links } = only;
   // Say the arrows decide it only when a count without them finds another
   // route; a count that gave up has shown nothing either way.
   const loose =
     before.f.arrows.size > 0 && room === null
-      ? runRoutes(before, run, must, 2, false)
+      ? runRoutes(before, run, must, { onArrows: false })
       : null;
   const arrows = loose !== null && loose.length > 1;
   const cells = route.map((cell, k) => ({ cell, n: run.lo + k }));
   return {
-    reason: { kind: "wholeRun", cells, must, room, arrows, tier },
+    reason: { kind: "wholeRun", cells, must, room, arrows, links, tier },
     n: first.n,
     cell: first.cell,
     before,
@@ -432,20 +542,54 @@ interface Tech {
   readonly find: Finder;
 }
 
+type TierOf = ReturnType<typeof tiersOf>;
+
+/** The techniques of a board with arrows, none on any other. */
+function arrowTechs(cx: SequenceCx, tierOf: TierOf, arrowed: boolean): Tech[] {
+  if (!arrowed) return [];
+  const pointers = (placer: Placer): Tech => {
+    const tier = tierOf("route", placer);
+    return { kind: "pointers", tier, find: pointersFinder(cx, placer, tier) };
+  };
+  return [
+    { kind: "lines", tier: tierOf("route", "onlySquare"), find: linesFinder(cx) },
+    pointers("beside"),
+    pointers("only"),
+  ];
+}
+
+/** The techniques of a board with links, none on any other: by each of the
+ * links' readings, a square linked to a placed number, then the rest. */
+function linkTechs(cx: SequenceCx, tierOf: TierOf, linked: boolean): Tech[] {
+  if (!linked) return [];
+  const onLink = (how: LinkReading): Tech => {
+    const tier = tierOf(how, "linked");
+    return { kind: "linked", tier, find: linkedFinder(cx, how, tier) };
+  };
+  const along = (how: LinkReading): Tech[] =>
+    (["onlySquare", "linked", "beside", "only"] as const).map((placer) => {
+      const tier = tierOf(how, placer);
+      const find = alongFinder(cx, how, placer, tier);
+      return { kind: placer === "onlySquare" ? "along" : "alongOnly", tier, find };
+    });
+  return [
+    onLink("next"),
+    onLink("along"),
+    ...along("along"),
+    onLink("full"),
+    ...along("full"),
+  ];
+}
+
 /** The techniques a plan from `start` tries, easiest first, and the tier of a
  * firing one of them made. */
 function sequenceLadder(cx: SequenceCx, start: FillBoard) {
   const tierOf = tiersOf(cx, ladderOf(cx.module, start).entries);
-  const arrowed = pathOf(cx, start).f.arrows.size > 0;
   const tech = (kind: PlainKind, find: Finder): Tech => ({
     kind,
     tier: tierOf(...ASKS[kind]),
     find,
   });
-  const pointers = (placer: Placer): Tech => {
-    const tier = tierOf("route", placer);
-    return { kind: "pointers", tier, find: pointersFinder(cx, placer, tier) };
-  };
   // Easiest first; the sort is stable, so within a tier the order is as
   // listed. The arrows' techniques are listed ahead of the run techniques of
   // their tier: on an arrowed board the arrows decide more than the runs do.
@@ -454,25 +598,16 @@ function sequenceLadder(cx: SequenceCx, start: FillBoard) {
     tech("touch", plain(cx, "touch")),
     tech("reach", plain(cx, "reach")),
     tech("deadEnd", deadEnd(cx)),
-    ...(arrowed
-      ? [
-          {
-            kind: "lines" as const,
-            tier: tierOf("route", "onlySquare"),
-            find: linesFinder(cx),
-          },
-          pointers("beside"),
-          pointers("only"),
-        ]
-      : []),
+    ...arrowTechs(cx, tierOf, pathOf(cx, start).f.arrows.size > 0),
     tech("onlyBeside", plain(cx, "onlyBeside")),
     tech("only", plain(cx, "only")),
     tech("route", plain(cx, "route")),
     tech("routeBeside", plain(cx, "routeBeside")),
     tech("routeOnly", plain(cx, "routeOnly")),
+    ...linkTechs(cx, tierOf, pathOf(cx, start).f.links.size > 0),
   ].sort((a, b) => a.tier - b.tier);
   const tierOfFiring = (f: SequenceFiring): number =>
-    f.reason.kind === "wholeRun" || f.reason.kind === "pointers"
+    "tier" in f.reason
       ? f.reason.tier
       : (ladder.find((t) => t.kind === f.reason.kind)?.tier ?? cx.tiers);
   return { ladder, tierOfFiring };
@@ -622,11 +757,16 @@ function followRun(
 
 /** The step a firing shows: its move, its sentence and its marks. */
 function stepOf(cx: SequenceCx, f: SequenceFiring): SequenceStep {
-  const words = sentenceOf(cx.speak, f, (byRoute) => {
-    const board = cx.boardsOf.get(f.before);
-    const read =
-      board === undefined ? null : reading(cx, board, byRoute ? "route" : "reach");
-    return (cell, n) => read?.may(cell, n) ?? false;
+  const { reason } = f;
+  const isAlong = reason.kind === "along" || reason.kind === "alongOnly";
+  const words = sentenceOf(cx.speak, f, {
+    may(byRoute) {
+      const board = cx.boardsOf.get(f.before);
+      const how = isAlong ? reason.how : byRoute ? "route" : "reach";
+      const read = board === undefined ? null : reading(cx, board, how);
+      return (cell, n) => read?.may(cell, n) ?? false;
+    },
+    links: isAlong ? linksOf(cx, f, reason) : [],
   });
   return {
     move: moveOf(filled(f)),

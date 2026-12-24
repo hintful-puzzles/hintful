@@ -4,6 +4,7 @@ Orthogonal: 6x7 Tricky #0: 21 steps, solved, aec5bd3a790573b0 [onlyBeside:1 touc
 Orthogonal: 6x7 Hard #0: 20 steps, solved, fe47ace66736343c [only:3 reach:2 routeBeside:3 touch:6 wholeRun:6]
 Hex: 6x8 Easy, Honeycomb #0: 14 steps, solved, b99693726b4fee46 [touch:7 wholeRun:7]
 Hex: 7x7 Normal, Hexagon #0: 11 steps, solved, 04b0167376536fd3 [touch:6 wholeRun:5]
+Hex: 7x7 Normal, Hexagon, Links #0: 18 steps, solved, be05ab0eafa92118 [along:2 linked:4 touch:9 wholeRun:3]
 Classic: 6x7 Easy #0: 14 steps, solved, 37c87081c624bf69 [touch:8 wholeRun:6]
 Classic: 5x5 Normal, Edges, hidden ends #0: 12 steps, solved, d3cb317f0ccd237b [lines:3 touch:6 wholeRun:3]
 Orthogonal: 6x7 Easy, Symmetrical clues: on #0: 11 steps, solved, 08808938b089d3ca [touch:6 wholeRun:5]
