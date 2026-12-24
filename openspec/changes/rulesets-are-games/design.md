@@ -66,15 +66,18 @@
 - **Preferences stay each game's own**: a preference is a field of one game's
   description.
 
-## To settle
+## Settled while listing Sheepfold (2026-12-24)
 
-- **What Loopy's own ruleset is called** beside Animals.
-- **How a group's menu reads where a game has sections of its own**, as the
-  headings are one level.
-- **Whether a description may extend another**, sharing words and techniques:
-  nine of Sheepfold's sixteen technique ids are Loopy's. It serves an author who
-  starts from a published game too. Decide it from what the two pairs repeat, once
-  both are listed; a move does not wait on it.
+- **Loopy's own ruleset is Numbers**, beside Animals. The two `catalog:` blocks were
+  the whole of the move.
+- **A game's own menu section says whose it is** ("Numbers: More..."), as the headings
+  of the menu are one level.
+- **A description does not extend another for now.** Measured over the values of the
+  two descriptions, by path: of Sheepfold's help 2% are Loopy's and of its
+  techniques 23% (four of twelve the same whole), and of Skein's help 2% are
+  Mikado's. What repeats whole is the rules, moves and shape, a few lines each. The
+  words, which are most of a description, differ by design. A technique two games
+  share has a home already, a library. Ask again of a pair that repeats its words.
 
 ## What goes with Ropes
 

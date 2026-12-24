@@ -1,8 +1,8 @@
 ## Next
 
-2.3. Before it, `rulesets-are-games`, which lists Skein under Mikado and Sheepfold
-under Loopy. Then `add-links-to-ascent`, which is Rikudo. Plugs waits on the owner
-playing it (`add-plugs-to-knots`).
+2.3. Before it, `add-links-to-ascent`, which is Rikudo. Two wait on the owner
+playing them: Plugs (`add-plugs-to-knots`), and Skein and Sheepfold listed under
+Mikado and Loopy (`rulesets-are-games`).
 
 Ask of 2.3 and 2.4 first whether each is a game (`docs/new-game.md` § "Before you
 start"): Net with loops allowed may be a ruleset of Net.

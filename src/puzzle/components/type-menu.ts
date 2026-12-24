@@ -251,7 +251,8 @@ export class PuzzleTypeMenu extends SignalWatcher(LitElement) {
 
     for (const { submenu, title, params } of presets) {
       if (submenu) {
-        result.push(heading(title));
+        // The headings are one level, so a section says whose it is.
+        result.push(heading(ruleset === null ? title : `${ruleset.name}: ${title}`));
       } else {
         result.push(html`
           <wa-dropdown-item

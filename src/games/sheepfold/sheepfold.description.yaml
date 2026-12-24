@@ -2,13 +2,13 @@
 
 game: sheepfold
 catalog:
-  name: Sheepfold
-  aliases: [Sheep and Wolves]
-  description: Fence-drawing puzzle
-  objective: Draw one closed fence with every sheep inside it and every wolf outside, given clues about the number of lines round a cell.
+  aliases: [Sheepfold, Sheep and Wolves]
   collection: own
-  family: lines
   similar: Slitherlink with sheep and wolves
+  ruleset:
+    of: loopy
+    name: Animals
+    rule: Sheep go inside the loop and wolves outside it, and the other clues are numbers.
 help:
   rules: |-
     Draw a single closed fence along the grid's edges, so that:

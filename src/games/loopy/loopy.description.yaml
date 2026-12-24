@@ -9,6 +9,9 @@ catalog:
   collection: original
   family: lines
   similar: Slitherlink
+  ruleset:
+    name: Numbers
+    rule: Every clue is a number, of the edges around it that are in the loop.
 help:
   rules: |-
     Form a single closed loop out of the grid edges, in such a way that

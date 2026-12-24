@@ -136,7 +136,10 @@ describe("a puzzle with other games listed as its rulesets", () => {
     const other = {
       ...page,
       puzzleId: listed,
-      getPresets: async () => [{ title: "8 ropes", params: "8" }],
+      getPresets: async () => [
+        { title: "8 ropes", params: "8" },
+        { title: "More", params: "", submenu: [] },
+      ],
       getCustomParamsConfig: async () => ({
         items: { n: { type: "string", name: "Ropes" } },
       }),
@@ -166,7 +169,11 @@ describe("a puzzle with other games listed as its rulesets", () => {
     await vi.waitFor(() => {
       const heads = [...(menu.shadowRoot?.querySelectorAll("h3") ?? [])];
       expect(heads.map((h) => h.textContent)).toEqual(
-        [card, listed].map((id) => rulesetOf(id)?.name),
+        // A section of a game's own is told from the rulesets.
+        [card, listed, listed].map((id, i) => {
+          const name = rulesetOf(id)?.name;
+          return i < 2 ? name : `${name}: More`;
+        }),
       );
     });
     const items = itemsOf(menu);

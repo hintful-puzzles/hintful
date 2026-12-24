@@ -25,4 +25,4 @@ Loopy, a game whole as it is: `rulesets-are-games` 2 does it and ends this chang
 
 ## 3. Acceptance
 
-- [ ] 3.1 Ended by `rulesets-are-games` 2.2, not archived on its own
+- [x] 3.1 Archived by `rulesets-are-games` 2.2, whose acceptance is this one's

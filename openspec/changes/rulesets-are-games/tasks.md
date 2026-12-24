@@ -1,7 +1,6 @@
 ## Next
 
-2.1. The grouping is built and Ropes is listed with it. Then
-`add-links-to-ascent`, then `next-games` 2.3.
+4.1, which waits on the owner. Then `add-links-to-ascent`, then `next-games` 2.3.
 
 ## 1. The grouping, with Ropes
 
@@ -22,18 +21,21 @@
 
 ## 2. Sheepfold
 
-- [ ] 2.1 Sheepfold listed as Loopy's ruleset, by metadata alone. Whatever else it
+- [x] 2.1 Sheepfold listed as Loopy's ruleset, by metadata alone. Whatever else it
       needs is a fault of 1
-- [ ] 2.2 `add-sheepfold` archived with its deltas, or its delta here. Its open
+- [x] 2.2 `add-sheepfold` archived with its deltas, or its delta here. Its open
       question stays: whether an animal turning red before the loop closes reads as
       arbitrary (its design.md § "Risks")
-- [ ] 2.3 Played in the app; pushed
+- [x] 2.3 Played in the app; pushed
 
 ## 3. Sharing
 
-- [ ] 3.1 What the two pairs repeat, measured, and whether a description may
+- [x] 3.1 What the two pairs repeat, measured, and whether a description may
       extend another. If so, a change of its own
 
 ## 4. Acceptance
 
-- [ ] 4.1 The owner plays Mikado and Loopy. Archive on their word
+- [ ] 4.1 The owner plays Mikado and Loopy. Archive on their word. Two things
+      to ask of them: whether an animal turning red before the loop closes reads as
+      arbitrary (the archived `add-sheepfold` design.md § "Risks"), and whether
+      Animals, under 18 types of Numbers in Loopy's Type menu, is found

@@ -4,7 +4,7 @@
 
 A description's `catalog:` SHALL either give the game a card of its own or list
 it as a ruleset of a game that has one. Listing it either way SHALL change the
-entries of the generated catalog and no other generated module, and SHALL keep
+entries of the generated catalog and no code of any other module, and SHALL keep
 the game's id, and with it its page, saves, links, favorites and preferences.
 The compiler SHALL refuse a ruleset of no game or of a ruleset, one that states
 rulesets of its own, and a game with others listed beside it whose own puzzle
