@@ -15,8 +15,8 @@ import {
   straightRopes,
 } from "./deal.ts";
 import { hookedOn } from "./pull.ts";
-import { bunched, crowded } from "./readable.ts";
-import { clearing, isTakeOut } from "./search.ts";
+import { bunched, coveredHoles, crowded } from "./readable.ts";
+import { clearing, isTakeOut, played } from "./search.ts";
 
 const DEAL: HookedDeal = { w: 4, h: 6, ropes: 4 };
 
@@ -74,6 +74,26 @@ describe("hookedStart", () => {
         expect(clearing(at, 400).kind, `deal ${seed}, move ${k + 1}`).toBe("found");
       }
     }
+  });
+
+  it("deals boards whose lines seldom put an end in a hole a rope covers", () => {
+    // Chosen by the line alone, four moves in ten did, and a player cannot see
+    // whether the end would tangle there.
+    let [covered, ends] = [0, 0];
+    for (const board of deals) {
+      const out = clearing(board, 100);
+      if (out.kind !== "found") throw new Error(out.kind);
+      let at = board;
+      for (const move of out.line) {
+        if (!isTakeOut(move)) {
+          ends++;
+          if (coveredHoles(at)[move.to]) covered++;
+        }
+        at = played(at, move);
+      }
+    }
+    expect(ends).toBeGreaterThan(25);
+    expect(covered).toBeLessThan(ends / 8);
   });
 
   it("deals a large board, longer to clear", () => {

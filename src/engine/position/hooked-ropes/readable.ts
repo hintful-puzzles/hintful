@@ -6,10 +6,17 @@
  * a deal keeps a board that has none ({@link crowded}).
  */
 
-import { between, distance, segDist2 } from "../../board/plane.ts";
+import { between, distance, lineDist2, segDist2 } from "../../board/plane.ts";
 import type { Point } from "../../contract/types.ts";
 import { type HookedBoard, lineOf } from "./board.ts";
-import { drawnRopes, meetings, overAt, PEG_RADIUS, ROPE_HALF } from "./drawn.ts";
+import {
+  drawnRopes,
+  HOLE_RADIUS,
+  meetings,
+  overAt,
+  PEG_RADIUS,
+  ROPE_HALF,
+} from "./drawn.ts";
 import { crossedAt } from "./geometry.ts";
 
 /** How near two crossings are one spot, in holes: a rope's width with its
@@ -122,6 +129,15 @@ export function crampedSpots(board: HookedBoard): number {
     (n, p, i) => n + met.slice(i + 1).filter((q) => cramped(p, q)).length,
     0,
   );
+}
+
+/** For each socket of `board`, whether a rope is drawn over some of its hole:
+ * what then lies there, and so where an end put in it would run, is hard to
+ * see. */
+export function coveredHoles(board: HookedBoard): boolean[] {
+  const ropes = drawnRopes(board).flatMap((r) => (r === null ? [] : [r.at]));
+  const near = (HOLE_RADIUS + ROPE_HALF) ** 2;
+  return board.sockets.map((s) => ropes.some((line) => lineDist2(s, line) < near));
 }
 
 /** Whether the segment from `a` to `b` comes within `d` of `p`. */

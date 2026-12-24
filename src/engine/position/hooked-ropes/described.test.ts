@@ -481,6 +481,23 @@ describe("a rope's end, carried", () => {
     expect(at(2, 2, LEFT_RELEASE)).toEqual(carry(0, 10));
   });
 
+  it("lands on the nearest hole it may go to, let go of between holes or just off the board", () => {
+    const dropped = (x: number, y: number) => {
+      const { at } = play();
+      at(0, 0, LEFT_BUTTON);
+      at(x, y, LEFT_DRAG);
+      return at(x, y, LEFT_RELEASE);
+    };
+    // Nearest the taken hole at (3, 0), then the free one beside it.
+    expect(dropped(2.6, 0)).toEqual(carry(0, 2));
+    expect(dropped(1.4, 1.45)).toEqual(carry(0, 5));
+    expect(dropped(1.1, -0.8)).toEqual(carry(0, 1));
+    // On a taken hole's middle, in its own hole's square, and far off the board.
+    expect(dropped(3, 0.1)).toBe(UI_UPDATE);
+    expect(dropped(0.3, 0.3)).toBe(UI_UPDATE);
+    expect(dropped(1, -2)).toBe(UI_UPDATE);
+  });
+
   it.each([
     ["wind a pair a third time", "wound", WOUND_WORDS],
     ["pull a hook too tight to show", "cramped", CRAMPED_WORDS],

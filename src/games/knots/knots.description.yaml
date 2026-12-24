@@ -41,7 +41,8 @@ help:
   controls: |-
     Drag a rope's end from its hole to an empty one. Or tap the end to pick
     it up, then tap an empty hole to drop it there; tap the end again to put
-    it back.
+    it back. An end you let go of between holes lands in the nearest one it
+    may go to.
 
     Tap a free rope, anywhere along it, to take it out. While you hold the
     mouse button or your finger down on a rope, its two pegs are ringed; it is

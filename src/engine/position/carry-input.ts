@@ -13,6 +13,9 @@
  * by the arrows whether or not one is picked up, and Enter or Space picks up
  * at it, or puts down into it. A piece that may land on any square (`walks`)
  * is carried the same way over the grid: no arrow from it names one target.
+ * Dragged and let go of anywhere, it lands on the nearest square it may
+ * ({@link LANDS_WITHIN}): with a square every way, a drop between them means
+ * whichever is near.
  *
  * Where the piece may be taken away (`takes`), a tap on it takes it where
  * that is legal, and so do Enter and Space at the cursor. Where the board
@@ -21,6 +24,7 @@
  */
 
 import { fromCoord } from "../board/geometry.ts";
+import { distance } from "../board/plane.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
@@ -294,7 +298,7 @@ function interpret<P extends Layers, M, B>(
     return UI_UPDATE;
   }
   if (button === LEFT_RELEASE && lifted?.dragged)
-    return release(cx, held, lifted, pointedAt(cx, s, ds, p));
+    return release(cx, held, lifted, { ds, p });
   if (isCursorMove(button)) {
     if (cx.columns) return tubeArrow(s.board, cursor, button);
     if (lifted === null || lifted.dragged || cx.walks)
@@ -368,13 +372,52 @@ function press<P extends Layers, M, B>(
   return hid || lifted !== null ? UI_UPDATE : null;
 }
 
+/** How far from a square's middle, in squares, a piece that may land anywhere is
+ * let go of and still lands there; and how near to it a drop means that square
+ * and no other, so that one it may not go to sends it back, saying why. */
+const LANDS_WITHIN = 1.25;
+const AIMED_WITHIN = 0.25;
+
+/** The move that carries the piece on `source` to the nearest square to the
+ * pointer that it may go to, itself left out, or `null` where it is
+ * near none, or on the middle of one it may not. */
+function nearestTo<P extends Layers, M, B>(
+  cx: Carry<P, M, B>,
+  s: PositionState<P, B>,
+  source: number,
+  { ds: { tileSize: ts }, p }: Pointer,
+  ui: PositionUi,
+): M | null {
+  const { w, h } = s.board;
+  const at = { x: (p.x - border(ts)) / ts - 0.5, y: (p.y - border(ts)) / ts - 0.5 };
+  const near = Array.from({ length: w * h }, (_, c) => ({
+    c,
+    d: distance(at, squareAt(c, s.board)),
+  }))
+    .filter(({ c, d }) => c !== source && d <= LANDS_WITHIN)
+    .sort((a, b) => a.d - b.d);
+  if (near.length === 0 || near[0].d < AIMED_WITHIN) return null;
+  const why = ui.refused;
+  for (const { c } of near) {
+    const [made, ...rest] = between(cx, s, source, c, ui);
+    if (made !== undefined && rest.length === 0) {
+      ui.refused = null;
+      return made;
+    }
+  }
+  // What is said is of the square let go on.
+  ui.refused = why;
+  return null;
+}
+
 /** The release of a dragged piece, which puts it down where it goes. */
 function release<P extends Layers, M, B>(
   cx: Carry<P, M, B>,
   { s, ui }: Held<P, B>,
   lifted: Lifted,
-  pointed: number | null,
+  { ds, p }: Pointer,
 ): Made<M> {
+  const pointed = pointedAt(cx, s, ds, p);
   if (pointed === unitOf(cx, s, lifted.from)) {
     // A tap takes the piece away where it may be.
     const taken = lifted.again ? null : takeAt(cx, s, lifted.from);
@@ -388,9 +431,12 @@ function release<P extends Layers, M, B>(
       : { from: lifted.from, dragged: false, pointer: null, again: false };
     return UI_UPDATE;
   }
-  const [made, ...rest] =
-    pointed === null ? [] : between(cx, s, lifted.from, pointed, ui);
-  const one = made !== undefined && rest.length === 0 ? made : UI_UPDATE;
+  const found = pointed === null ? [] : between(cx, s, lifted.from, pointed, ui);
+  const near =
+    found.length === 0 && cx.walks
+      ? nearestTo(cx, s, lifted.from, { ds, p }, ui)
+      : null;
+  const one = found.length === 1 ? found[0] : (near ?? UI_UPDATE);
   // A move's piece stays lifted until the move lands, which lets it go.
   ui.lifted = one === UI_UPDATE || one === null ? null : lifted;
   return one;

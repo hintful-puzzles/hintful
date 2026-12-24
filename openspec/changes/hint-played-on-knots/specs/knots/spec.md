@@ -11,7 +11,8 @@ Solve SHALL play a line that takes every rope out, from the player's position,
 else from the board as dealt. The search SHALL take positions best first, by the
 moves made and what is left to undo: the hooks, the places ropes cross, the
 ropes that would stay and the ropes to take out. Where a rope is free, the one
-move it SHALL try is taking out the first. The line is short, not proved
+move it SHALL try is taking out the first. It SHALL take an end to a hole partly
+covered only where clear ones lead to a much longer line. The line is short, not proved
 shortest.
 
 #### Scenario: Solve from the deal

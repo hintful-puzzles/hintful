@@ -62,3 +62,24 @@ moves are not those two, each binding `from` and `to`.
 
 - **WHEN** a description's hint names `unhooks` and draws no ropes
 - **THEN** the description does not compile
+
+### Requirement: A carry that lands anywhere is walked to by the cursor
+
+Where a carry's target is any of the board's cells, read apart from its
+source, the arrow keys SHALL walk the cursor while a piece is lifted, and
+Enter or Space SHALL put it down where the cursor is, or put it back where
+no move goes there. A piece dragged and let go of between squares SHALL land on
+the nearest one it may go to, within a square and a quarter; let go of on the
+middle of a square it may not go to, or back in its own, it SHALL go back.
+
+#### Scenario: An end carried by the keyboard
+
+- **WHEN** the player lifts a rope's end at the cursor, walks the cursor
+  past an empty hole to another, and presses Enter
+- **THEN** the end is carried to the hole the cursor is on
+
+#### Scenario: An end let go of beside a taken hole
+
+- **WHEN** a dragged end is let go of nearest a taken hole, off its middle, with
+  a free hole beside it
+- **THEN** the end lands in the free hole

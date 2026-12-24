@@ -794,8 +794,8 @@ export const MODULES = [
       {
         within: "release",
         why: "a release on a cell two legal moves reach makes the first, a guess between a peg and another",
-        find: "made !== undefined && rest.length === 0 ? made : UI_UPDATE",
-        replace: "made !== undefined ? made : UI_UPDATE",
+        find: "found.length === 1 ? found[0] : (near ?? UI_UPDATE)",
+        replace: "found.length > 0 ? found[0] : (near ?? UI_UPDATE)",
       },
       {
         within: "carryArrow",

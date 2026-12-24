@@ -4,7 +4,7 @@
   "offWith": "Move the ringed end to the ringed hole: that frees its rope and another rope.",
   "frees": "Move the ringed end to the ringed hole: that frees another rope.",
   "comesOff": "Move the ringed end to the ringed hole: that frees its rope.",
-  "unhooks": "Move the ringed end to the ringed hole: that unhooks its rope from another rope.",
+  "unhooks": "Move the ringed end to the ringed hole: that unhooks its rope from other ropes.",
   "unwinds": "Move the ringed end to the ringed hole: that unwinds its rope once from another, still hooked.",
   "empties": "Move the ringed end to the ringed hole: the hole it leaves lets the next move unhook other ropes.",
   "readies": "Move the ringed end to the ringed hole: the next move can then unhook another rope.",

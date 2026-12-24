@@ -11,6 +11,9 @@ import { crossedAt } from "./geometry.ts";
 /** A peg's radius, in holes. */
 export const PEG_RADIUS = 0.22;
 
+/** An empty hole's radius, in holes. */
+export const HOLE_RADIUS = 1 / 6;
+
 /** Half a rope's width with its edge. */
 export const ROPE_HALF = 0.06;
 

@@ -8,6 +8,7 @@ import { BucketQueue } from "../../board/bucket-queue.ts";
 import type { SearchOutcome } from "../../hint/search-outcome.ts";
 import { freeRopes, type HookedBoard } from "./board.ts";
 import { type EndMove, endMoves, moveEnd, outlookAfter, takenOut } from "./moves.ts";
+import { coveredHoles } from "./readable.ts";
 
 /** A free rope taken out. */
 export interface TakeOut {
@@ -95,6 +96,12 @@ const ropesOn = (board: HookedBoard): number =>
  * from it, and gives up on one played far from its deal. */
 const LEFT_WEIGHS = 2;
 
+/** How many moves more a line may take to keep an end out of a hole a rope
+ * covers some of (`coveredHoles`): a player shown such a hole cannot see
+ * whether the end would tangle there. Of the moves hinted from 32 boards at
+ * each of four sizes, 41% went to one with no such cost, and 2% do. */
+const COVERED_COSTS = 8;
+
 const childOf = (from: Node, move: RopeMove): Node => ({
   from,
   move,
@@ -111,7 +118,10 @@ function spread(
   work: SearchWork,
 ): SearchOutcome<RopeMove> | null {
   const ropes = ropesOn(now);
-  for (const move of endMoves(now)) {
+  const covered = coveredHoles(now);
+  // A clear hole first, as the first move that ends the tangle is taken.
+  const moves = endMoves(now).sort((p, q) => +covered[p.to] - +covered[q.to]);
+  for (const move of moves) {
     work.children++;
     const child = childOf(node, move);
     const after = outlookAfter(now, move);
@@ -124,7 +134,10 @@ function spread(
         comesOut.map((a) => ({ takeOut: a })),
       );
     const left = hooks + crossings + stuck + ropes;
-    queue.push(child.made + LEFT_WEIGHS * left, child);
+    queue.push(
+      child.made + LEFT_WEIGHS * left + (covered[move.to] ? COVERED_COSTS : 0),
+      child,
+    );
   }
   return null;
 }
@@ -137,7 +150,8 @@ function spread(
  * what tells a tangle that is coming undone from one that is not: most moves
  * let go of no hook. Where a rope is free, the one move tried is taking out
  * the first free one: a free rope is held by nothing and can only hold
- * others, so taking it out costs no way on.
+ * others, so taking it out costs no way on. An end goes to a hole a rope covers
+ * only where the clear ones lead to a much longer line.
  *
  * Or a proof that no line clears it (every position reached, none clear), or
  * out of reach once `budget` moves are brought to rest, those refused and

@@ -42,7 +42,7 @@ import type { PositionState } from "../board.ts";
 import type { Lifted, PositionUi } from "../input.ts";
 import { border, type PositionDrawState } from "../render.ts";
 import type { HookedBoard } from "./board.ts";
-import { PEG_RADIUS } from "./drawn.ts";
+import { HOLE_RADIUS, PEG_RADIUS } from "./drawn.ts";
 import { type CutEnd, endAt, layered, type Piece, stretch } from "./layering.ts";
 import { hookedOf, layersKey } from "./layers.ts";
 import { Glide, type Picture, type Pulled, pictureOf, pulledTo } from "./picture.ts";
@@ -107,9 +107,6 @@ export const newRopesDrawState = (_: Size, tileSize: number): RopesDrawState => 
 /** How long a move's ropes take to glide from their old lines to their new:
  * laid at once, a rope a move re-lays jumps, which reads as a fault. */
 export const ROPE_TIME = 0.25;
-
-/** An empty hole's radius, in holes. */
-const HOLE_RADIUS = 1 / 6;
 
 /** How wide a rope's body is at `ts` a hole. */
 export const ropeWidth = (ts: number): number => Math.max(3, Math.round(ts / 9));

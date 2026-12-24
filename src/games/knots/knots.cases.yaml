@@ -13,40 +13,40 @@ hint:
     - {w: 5, h: 5, sizes: {ropes: 5}}
     - {w: 6, h: 8, sizes: {ropes: 8}}
   pins:
-    # Held on 252 of 445 positions walked.
+    # Held on 252 of 453 positions walked.
     takeOut: "6x8r8:24-27:316.334;25-18;7-10:363.244;23-14:334.201;33-13;28-38:252.519;22-9:284.366;19-37:272.531/010101010101"
-    # Held on 48 of 445 positions walked.
+    # Held on 48 of 453 positions walked.
     last:
       id: "4x4r4:15-13:218.236;5-14:297.218;6-1:237.280;11-7:253.232/0010010"
       moves:
         - {move: carry, f: 13, t: 4}
         - {move: carry, f: 6, t: 8}
-    # Held on 15 of 445 positions walked.
+    # Held on 16 of 453 positions walked.
     offWith:
       id: "4x4r4:11-14:288.199;3-7:214.139:294.245;1-15:260.143:155.219;4-8:200.227/0100101"
       moves:
         - {move: carry, f: 1, t: 6}
-    # Held on 34 of 445 positions walked.
+    # Held on 41 of 453 positions walked.
     frees: "4x4r4:2-13:262.237:152.218;8-4:178.255:197.109;3-1:178.121;11-14:239.197/1011010"
-    # Held on 58 of 445 positions walked.
-    comesOff: "4x4r4:0-2:118.252:254.270;15-14:230.231;7-4;13-8:134.208/100101"
-    # Held on 35 of 445 positions walked.
-    unhooks: "4x4r4:0-2:176.171;12-13:117.203:217.276;15-14:259.202:171.276;4-7:124.248:166.126:260.248/10101001"
-    # Held on 1 of 442 positions walked.
+    # Held on 39 of 453 positions walked.
+    comesOff: "4x4r4:8-1:228.135;4-12:153.266;11-7:224.200;13-3:107.259:270.200:182.140/1101001"
+    # Held on 48 of 453 positions walked.
+    unhooks: "4x4r4:15-13:233.228;3-11:249.158;7-9:250.298;1-5:295.154:239.274/1001010"
+    # Held on 1 of 453 positions walked.
     unwinds: "4x6r4:20-15:162.333;23-21:211.368;9-8:177.377;6-4:221.413:125.364/0110100"
-    # Held on 2 of 445 positions walked.
+    # Held on 2 of 453 positions walked.
     empties:
       id: "5x5r5:15-12:119.178;10-17;5-1:131.222;2-4:205.137;0-16:245.113/11001010"
       moves:
         - {move: carry, f: 2, t: 6}
         - {move: takeOut, f: 6, t: 4}
-    # Held on 5 of 442 positions walked.
+    # Held on 3 of 453 positions walked.
     readies:
       id: "4x4r4:14-15:185.263:276.236;5-13:228.280;7-11:209.174:271.282;2-8:233.175/1001101"
       moves:
         - {move: carry, f: 5, t: 10}
         - {move: takeOut, f: 10, t: 13}
-    # Held on 1 of 445 positions walked.
+    # Held on 3 of 453 positions walked.
     plain:
       id: "4x4r4:12-2:125.208:287.203;15-7:250.176;8-4:149.247:108.119;0-3:103.165/1010110"
       moves:

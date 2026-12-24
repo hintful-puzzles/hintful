@@ -85,6 +85,31 @@ refused. The owner (2026-12-24): "no harm in breaking old saves; the game is
 still in active development". So the committed save of Knots, and no other
 game's, was written anew.
 
+## Decided: a hint keeps to clear holes
+
+The owner, on hints to a hole a rope runs over: a player "actually can't tell if
+it wouldn't entangle the rope". Hinted moves from 32 boards a size, some played
+on, that went to such a hole, by what one costs in the search's queue (2 to a
+crossing left):
+
+| Cost | 4×4 | 6×6 | 6×8 | 8×10 |
+| --- | --- | --- | --- | --- |
+| 0 | 34% | 47% | 39% | 42% |
+| 4 | 12% | 11% | 15% | 8% |
+| 8 | 4% | 3% | 2% | 1% |
+
+At 8 a line is 0.2 to 0.5 moves longer on the smaller sizes, no longer on the
+largest, and as quick to find.
+
+## Decided: a loose drop lands
+
+Every point of the board was some hole's square, and a drop in the square of a
+taken hole, or one the end may not go to, sent it back though a free hole lay
+beside it. It now lands in the nearest it may go to. A drop on the middle of
+a hole it may not go to still sends it back, and says why where the board does
+not show it: there the player meant that hole. Only pieces that may land
+anywhere do this; a peg that jumps has one or two squares to go to.
+
 ## What is shared, and what only looks alike
 
 Shared: the facts of the plane (which side of a line a point lies on, whether

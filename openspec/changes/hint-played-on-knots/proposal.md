@@ -21,6 +21,8 @@ of none.
   to the last position it finds a way from, where it showed the answer.
 - A press where two ropes cross takes the top one.
 - A Knots hint marks only the move, and says in words what it is for.
+- A hint takes an end to a hole no rope covers, where one will do.
+- An end let go of between holes lands in the nearest it may go to.
 - Ropes in a ring in one spot are drawn as they lie, and crossings on a slant
   are given more room.
 - `board/plane.ts` holds the plane geometry the rope board, the piles of
